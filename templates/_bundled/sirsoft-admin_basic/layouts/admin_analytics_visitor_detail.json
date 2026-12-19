@@ -549,7 +549,21 @@
                                                         "props": {
                                                             "className": "text-body text-right break-all"
                                                         },
-                                                        "text": "{{analytics_visitor?.data?.visitor?.country_name ?? analytics_visitor?.data?.visitor?.country_code ?? '-'}}"
+                                                        "children": [
+                                                            {
+                                                                "type": "basic",
+                                                                "name": "Span",
+                                                                "if": "{{(analytics_visitor?.data?.visitor?.country_code ?? '').length === 2}}",
+                                                                "props": {
+                                                                    "className": "{{'fi fi-' + (analytics_visitor?.data?.visitor?.country_code ?? '').toLowerCase() + ' mr-1.5'}}"
+                                                                }
+                                                            },
+                                                            {
+                                                                "type": "basic",
+                                                                "name": "Span",
+                                                                "text": "{{analytics_visitor?.data?.visitor?.country_name ?? analytics_visitor?.data?.visitor?.country_code ?? '-'}}"
+                                                            }
+                                                        ]
                                                     }
                                                 ]
                                             },
@@ -1255,7 +1269,21 @@
                                                                         "props": {
                                                                             "className": "text-body break-all"
                                                                         },
-                                                                        "text": "{{[visit.country_name ?? visit.country_code, visit.region_code, visit.city].filter(Boolean).join(' · ') || '-'}}"
+                                                                        "children": [
+                                                                            {
+                                                                                "type": "basic",
+                                                                                "name": "Span",
+                                                                                "if": "{{(visit.country_code ?? '').length === 2}}",
+                                                                                "props": {
+                                                                                    "className": "{{'fi fi-' + (visit.country_code ?? '').toLowerCase() + ' mr-1.5'}}"
+                                                                                }
+                                                                            },
+                                                                            {
+                                                                                "type": "basic",
+                                                                                "name": "Span",
+                                                                                "text": "{{[visit.country_name ?? visit.country_code, visit.region_code, visit.city].filter(Boolean).join(' · ') || '-'}}"
+                                                                            }
+                                                                        ]
                                                                     }
                                                                 ]
                                                             },

@@ -1,0 +1,49 @@
+{
+  "title": "Product Labels",
+  "description": "Labels appear as badges on product cards, and each label has its own product list page.",
+  "empty": "No labels have been registered.",
+  "help": "\"Save order\" becomes available when you change the order. Click a product count to open the product list filtered by that label.",
+  "products_count": "{{count}}",
+  "active_row": "Use label {{name}}",
+  "order_group": "Order of label {{name}}",
+  "move_up": "Move label {{name}} up",
+  "move_down": "Move label {{name}} down",
+  "copy_url_row": "Copy address of label {{name}}",
+  "edit_row": "Edit label {{name}}",
+  "delete_row": "Delete label {{name}}",
+  "columns": {
+    "label": "Label",
+    "slug": "Address name",
+    "active": "Use",
+    "products": "Products"
+  },
+  "actions": {
+    "create": "Add label",
+    "copy_url": "Copy address",
+    "edit": "Edit",
+    "save_order": "Save order"
+  },
+  "form": {
+    "title_create": "Add label",
+    "title_edit": "Edit label",
+    "name": "Name",
+    "name_placeholder": "New",
+    "preview": "Preview",
+    "color": "Color",
+    "color_picker": "Pick a color",
+    "slug": "Address name",
+    "slug_hint": "Lowercase letters, numbers and hyphens. Leave blank to use label-number.",
+    "slug_hint_edit": "Lowercase letters, numbers and hyphens. Leave blank to keep the current one.",
+    "slug_change_notice": "If you change it, update the address used in menus and widgets too.",
+    "active": "Use"
+  },
+  "delete_modal": {
+    "title": "Delete label",
+    "message": "Delete the label \"{{name}}\"?",
+    "view_products": "View products"
+  },
+  "messages": {
+    "url_copied": "The label address was copied.",
+    "url_copy_failed": "Could not copy the address."
+  }
+}

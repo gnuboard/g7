@@ -203,7 +203,20 @@
                             "props": {
                                 "className": "text-gray-900 dark:text-white"
                             },
-                            "text": "{{$localized(order.data.shipping_address?.recipient_country_name) || order.data.shipping_address?.recipient_country_code || 'KR'}}"
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "props": {
+                                        "className": "{{'fi fi-' + (order.data.shipping_address?.recipient_country_code || 'KR').toLowerCase() + ' mr-1.5'}}"
+                                    }
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "text": "{{$localized(order.data.shipping_address?.recipient_country_name) || order.data.shipping_address?.recipient_country_code || 'KR'}}"
+                                }
+                            ]
                         }
                     ]
                 },

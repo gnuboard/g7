@@ -200,6 +200,16 @@
       }
     },
     {
+      "_comment": "라벨별 상품 목록 — 운영자가 라벨에 정한 주소 이름으로 연다. 비회원도 본다",
+      "path": "/{{_global.modules?.['sirsoft-ecommerce']?.basic_info?.no_route ? '' : (_global.modules?.['sirsoft-ecommerce']?.basic_info?.route_path ?? 'shop')}}/label/:slug",
+      "layout": "shop/label",
+      "requires": {"modules": ["sirsoft-ecommerce"]},
+      "auth_required": false,
+      "meta": {
+        "title": "$t:user.shop.label_title"
+      }
+    },
+    {
       "path": "/{{_global.modules?.['sirsoft-ecommerce']?.basic_info?.no_route ? '' : (_global.modules?.['sirsoft-ecommerce']?.basic_info?.route_path ?? 'shop')}}/products/:product_code",
       "layout": "shop/show",
       "requires": {"modules": ["sirsoft-ecommerce"]},

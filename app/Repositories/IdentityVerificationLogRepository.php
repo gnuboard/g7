@@ -7,6 +7,7 @@ use App\Enums\IdentityVerificationStatus;
 use App\Helpers\TimezoneHelper;
 use App\Models\IdentityPolicy;
 use App\Models\IdentityVerificationLog;
+use App\Models\User;
 use App\Repositories\Concerns\DeletesInBatches;
 use App\Repositories\Concerns\PaginatesWithDeferredJoin;
 use App\Support\Query\PaginationLimits;
@@ -473,6 +474,8 @@ class IdentityVerificationLogRepository implements IdentityVerificationLogReposi
             // 로그 테이블은 계속 쌓이기만 한다. 총 건수는 상한까지만 세고 "다음" 이동은
             // per_page + 1 실측으로 끝까지 열어 둔다 (계산 불가는 마지막 페이지 번호 하나뿐).
             resultCap: PaginationLimits::resultCap('admin.identity_logs'),
+            // 회원 칸은 표시 이름으로 보인다 — 이름 계산에 필요한 회원 컬럼만 함께 읽는다.
+            relations: ['user:'.User::displayColumns()],
         );
     }
 

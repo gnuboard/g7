@@ -4,7 +4,80 @@
     "version": "1.4.3",
     "components": {
         "basic": [],
-        "composite": [],
+        "composite": [
+            {
+                "name": "LabelProducts",
+                "type": "composite",
+                "path": "modules/_bundled/sirsoft-ecommerce/resources/js/components/composite/LabelProducts.tsx",
+                "props": {
+                    "label": {
+                        "type": "LabelProductsLabel | null",
+                        "required": false,
+                        "description": "라벨 정보 — 정하지 않았거나 꺼진·없는 라벨이면 null"
+                    },
+                    "products": {
+                        "type": "array",
+                        "required": false,
+                        "description": "상품 목록"
+                    },
+                    "view": {
+                        "type": "'grid' | 'rail' | 'list'",
+                        "required": false,
+                        "description": "형태 — 격자·가로 줄·목록"
+                    },
+                    "showTitle": {
+                        "type": "boolean",
+                        "required": false,
+                        "description": "머리 줄의 라벨 이름 표시. 편집기가 끌 때 속성을 지우므로 없으면 꺼진 것이다(팔레트가 놓을 때는 켜서 놓는다)"
+                    },
+                    "showMore": {
+                        "type": "boolean",
+                        "required": false,
+                        "description": "머리 줄의 「더보기」 표시. 없으면 꺼진 것이다"
+                    },
+                    "loading": {
+                        "type": "boolean",
+                        "required": false,
+                        "description": "아직 받는 중인가 — 참이면 빈 문구를 보이지 않는다"
+                    },
+                    "shopBase": {
+                        "type": "string",
+                        "required": false,
+                        "description": "쇼핑몰 주소 접두"
+                    },
+                    "emptyText": {
+                        "type": "string",
+                        "required": false,
+                        "description": "상품이 없을 때 문구"
+                    },
+                    "labels": {
+                        "type": "LabelProductsTexts",
+                        "required": false,
+                        "description": "화면 문구 묶음"
+                    },
+                    "id": {
+                        "type": "string",
+                        "required": false,
+                        "description": "DOM id"
+                    },
+                    "className": {
+                        "type": "string",
+                        "required": false,
+                        "description": "바깥에서 더하는 클래스"
+                    },
+                    "style": {
+                        "type": "React.CSSProperties",
+                        "required": false,
+                        "description": "바깥에서 더하는 인라인 스타일 — 편집기의 「폭」 이 이 자리로 내려온다"
+                    },
+                    "editorAttrs": {
+                        "type": "object",
+                        "required": false,
+                        "description": "레이아웃 편집기 주입 속성 (편집 모드 전용, 시각적 루트에 spread)"
+                    }
+                }
+            }
+        ],
         "layout": []
     }
 }

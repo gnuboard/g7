@@ -17,7 +17,7 @@ type Json = Record<string, any>;
 
 /** DOM 에 그대로 실을 속성만 고른다. */
 function domProps(props: Json): Json {
-  return Object.fromEntries(Object.entries(props).filter(([k]) => k.startsWith('data-') || k.startsWith('aria-') || k === 'role' || k === 'href'));
+  return Object.fromEntries(Object.entries(props).filter(([k]) => k.startsWith('data-') || k.startsWith('aria-') || k === 'role' || k === 'href' || k === 'title'));
 }
 
 /** 태그 하나를 그대로 그리는 시험 컴포넌트를 만든다. */
@@ -29,6 +29,8 @@ function passthrough(Tag: string): React.FC<any> {
 function registry() {
   const r = createMockComponentRegistry();
   r.register('basic', 'Div', passthrough('div'));
+  // 이름 메뉴는 자식(이름)만 그린다 — 메뉴 펼침은 컴포넌트 시험의 몫이다
+  r.register('composite', 'ActionMenu', passthrough('div'));
   r.register('basic', 'Span', passthrough('span'));
   r.register('basic', 'A', passthrough('a'));
   r.register('layout', 'Fragment', ({ children }: any) => React.createElement(React.Fragment, null, children));
@@ -55,7 +57,9 @@ describe('회원 연결 목록 — 회원 실명 보조 줄', () => {
     expect(nodes).toHaveLength(1);
     expect(nodes[0].if).toBe('{{!!row.user?.real_name}}');
     // 표 칸 안에서는 `$t:키|인자={{row.값}}` 이 행 값을 받지 못하므로 식 안의 번역 호출을 쓴다
-    expect(nodes[0].props['aria-label']).toContain("$t('sirsoft-sso.admin.common.real_name_sub', { name: row.user?.real_name })");
+    expect(nodes[0].text).toContain("$t('sirsoft-sso.admin.list_tools.real_name', { name: row.user?.real_name })");
+    // 보이는 줄은 이름 한 줄뿐이다 — 실명은 낭독기용 줄과 이름 툴팁으로만 알린다
+    expect(nodes[0].props.className).toContain('sr-only');
     expect(JSON.stringify(column.cellChildren)).toContain('row.user?.name');
 
     expect(lang('ko').admin.common.real_name_sub).toBe('실명 {{name}}');
@@ -92,10 +96,9 @@ describe('회원 연결 목록 — 회원 실명 보조 줄', () => {
 
     const subs = drawn[0].querySelectorAll('[data-testid="real-name-sub"]');
     expect(subs).toHaveLength(1);
-    expect(subs[0].textContent).toBe('홍길동');
-    expect(subs[0].getAttribute('aria-label')).toBe('실명 홍길동');
-    expect(subs[0].getAttribute('role')).toBe('note');
-    expect(drawn[0].querySelector('a')?.textContent).toBe('길동이');
+    expect(subs[0].textContent).toBe('실명 홍길동');
+    expect(drawn[0].querySelector('[title]')?.textContent).toBe('길동이');
+    expect(drawn[0].querySelector('[title]')?.getAttribute('title')).toBe('실명 홍길동 · a@example.test');
 
     // 키가 없으면 줄 자체가 없다
     expect(drawn[1].querySelectorAll('[data-testid="real-name-sub"]')).toHaveLength(0);

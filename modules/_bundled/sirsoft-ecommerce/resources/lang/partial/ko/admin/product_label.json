@@ -1,0 +1,49 @@
+{
+  "title": "상품 라벨 관리",
+  "description": "라벨은 상품 카드의 뱃지로 보이고, 라벨마다 상품 목록 화면이 생깁니다.",
+  "empty": "등록한 라벨이 없습니다.",
+  "help": "순서를 바꾸면 「순서 저장」이 켜집니다. 붙은 상품 수를 누르면 그 라벨로 거른 상품 목록이 열립니다.",
+  "products_count": "{{count}}개",
+  "active_row": "{{name}} 라벨 사용",
+  "order_group": "{{name}} 라벨 순서",
+  "move_up": "{{name}} 라벨 위로",
+  "move_down": "{{name}} 라벨 아래로",
+  "copy_url_row": "{{name}} 라벨 주소 복사",
+  "edit_row": "{{name}} 라벨 수정",
+  "delete_row": "{{name}} 라벨 삭제",
+  "columns": {
+    "label": "라벨",
+    "slug": "주소 이름",
+    "active": "사용",
+    "products": "붙은 상품"
+  },
+  "actions": {
+    "create": "라벨 추가",
+    "copy_url": "주소 복사",
+    "edit": "수정",
+    "save_order": "순서 저장"
+  },
+  "form": {
+    "title_create": "라벨 추가",
+    "title_edit": "라벨 수정",
+    "name": "이름",
+    "name_placeholder": "신상품",
+    "preview": "미리보기",
+    "color": "색",
+    "color_picker": "색 고르기",
+    "slug": "주소 이름",
+    "slug_hint": "영문 소문자·숫자·하이픈. 비우면 label-번호 로 정해집니다.",
+    "slug_hint_edit": "영문 소문자·숫자·하이픈. 비우면 지금 주소 이름을 유지합니다.",
+    "slug_change_notice": "바꾸면 메뉴·위젯에 넣은 주소도 고쳐야 합니다.",
+    "active": "사용"
+  },
+  "delete_modal": {
+    "title": "라벨 삭제",
+    "message": "「{{name}}」 라벨을 삭제할까요?",
+    "view_products": "상품 보기"
+  },
+  "messages": {
+    "url_copied": "라벨 주소를 복사했습니다.",
+    "url_copy_failed": "주소를 복사하지 못했습니다."
+  }
+}

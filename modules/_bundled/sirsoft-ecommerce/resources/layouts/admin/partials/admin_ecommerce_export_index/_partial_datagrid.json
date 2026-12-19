@@ -309,6 +309,7 @@
                                                 "type": "basic",
                                                 "name": "Span",
                                                 "props": {
+                                                    "title": "{{row.requester?.email ?? ''}}",
                                                     "className": "ecommerce-text-body ecommerce:font-medium ecommerce:truncate"
                                                 },
                                                 "text": "{{row.requester?.name ?? '-'}}"
@@ -318,7 +319,7 @@
                                                 "name": "Span",
                                                 "if": "{{row.requester?.email}}",
                                                 "props": {
-                                                    "className": "ecommerce:text-xs ecommerce-text-muted ecommerce:truncate"
+                                                    "className": "ecommerce:sr-only"
                                                 },
                                                 "text": "{{row.requester?.email}}"
                                             }
@@ -341,6 +342,7 @@
                                 "type": "basic",
                                 "name": "Span",
                                 "props": {
+                                    "title": "{{row.requester?.email ?? ''}}",
                                     "className": "ecommerce-text-body ecommerce:truncate"
                                 },
                                 "text": "{{row.requester?.name ?? '-'}}"
@@ -350,7 +352,7 @@
                                 "name": "Span",
                                 "if": "{{row.requester?.email}}",
                                 "props": {
-                                    "className": "ecommerce:text-xs ecommerce-text-muted ecommerce:truncate"
+                                    "className": "ecommerce:sr-only"
                                 },
                                 "text": "{{row.requester?.email}}"
                             }
@@ -470,7 +472,7 @@
                                 "name": "Span",
                                 "if": "{{row.contains_personal_data}}",
                                 "props": {
-                                    "className": "ecommerce:inline-flex ecommerce:items-center ecommerce:px-1.5 ecommerce:py-0.5 ecommerce:rounded ecommerce:text-xs ecommerce:bg-red-100 ecommerce:text-red-800 ecommerce:dark:bg-red-900/30 ecommerce:dark:text-red-300"
+                                    "className": "ecommerce:inline-flex ecommerce:items-center ecommerce:px-1.5 ecommerce:py-0.5 ecommerce:rounded ecommerce:whitespace-nowrap ecommerce:text-xs ecommerce:bg-red-100 ecommerce:text-red-800 ecommerce:dark:bg-red-900/30 ecommerce:dark:text-red-300"
                                 },
                                 "text": "$t:sirsoft-ecommerce.admin.export.table.personal_badge"
                             },
@@ -540,7 +542,7 @@
                                 "type": "basic",
                                 "name": "Span",
                                 "props": {
-                                    "className": "{{row.status === 'completed' ? 'ecommerce:inline-flex ecommerce:w-fit ecommerce:items-center ecommerce:px-2 ecommerce:py-0.5 ecommerce:rounded-full ecommerce:text-xs ecommerce:font-medium ecommerce:bg-green-100 ecommerce:text-green-800 ecommerce:dark:bg-green-900/30 ecommerce:dark:text-green-300' : row.status === 'processing' ? 'ecommerce:inline-flex ecommerce:w-fit ecommerce:items-center ecommerce:px-2 ecommerce:py-0.5 ecommerce:rounded-full ecommerce:text-xs ecommerce:font-medium ecommerce:bg-blue-100 ecommerce:text-blue-800 ecommerce:dark:bg-blue-900/30 ecommerce:dark:text-blue-300' : row.status === 'failed' ? 'ecommerce:inline-flex ecommerce:w-fit ecommerce:items-center ecommerce:px-2 ecommerce:py-0.5 ecommerce:rounded-full ecommerce:text-xs ecommerce:font-medium ecommerce:bg-red-100 ecommerce:text-red-800 ecommerce:dark:bg-red-900/30 ecommerce:dark:text-red-300' : 'ecommerce:inline-flex ecommerce:w-fit ecommerce:items-center ecommerce:px-2 ecommerce:py-0.5 ecommerce:rounded-full ecommerce:text-xs ecommerce:font-medium ecommerce:bg-gray-200 ecommerce:text-gray-700 ecommerce:dark:bg-gray-700 ecommerce:dark:text-gray-300'}}"
+                                    "className": "{{row.status === 'completed' ? 'ecommerce:inline-flex ecommerce:w-fit ecommerce:items-center ecommerce:px-2 ecommerce:py-0.5 ecommerce:rounded-full ecommerce:whitespace-nowrap ecommerce:text-xs ecommerce:font-medium ecommerce:bg-green-100 ecommerce:text-green-800 ecommerce:dark:bg-green-900/30 ecommerce:dark:text-green-300' : row.status === 'processing' ? 'ecommerce:inline-flex ecommerce:w-fit ecommerce:items-center ecommerce:px-2 ecommerce:py-0.5 ecommerce:rounded-full ecommerce:whitespace-nowrap ecommerce:text-xs ecommerce:font-medium ecommerce:bg-blue-100 ecommerce:text-blue-800 ecommerce:dark:bg-blue-900/30 ecommerce:dark:text-blue-300' : row.status === 'failed' ? 'ecommerce:inline-flex ecommerce:w-fit ecommerce:items-center ecommerce:px-2 ecommerce:py-0.5 ecommerce:rounded-full ecommerce:whitespace-nowrap ecommerce:text-xs ecommerce:font-medium ecommerce:bg-red-100 ecommerce:text-red-800 ecommerce:dark:bg-red-900/30 ecommerce:dark:text-red-300' : 'ecommerce:inline-flex ecommerce:w-fit ecommerce:items-center ecommerce:px-2 ecommerce:py-0.5 ecommerce:rounded-full ecommerce:whitespace-nowrap ecommerce:text-xs ecommerce:font-medium ecommerce:bg-gray-200 ecommerce:text-gray-700 ecommerce:dark:bg-gray-700 ecommerce:dark:text-gray-300'}}"
                                 },
                                 "text": "{{row.status_label}}"
                             },
@@ -894,7 +896,7 @@
                             "item_var": "warning"
                         },
                         "props": {
-                            "className": "ecommerce:inline-flex ecommerce:items-center ecommerce:px-1.5 ecommerce:py-0.5 ecommerce:rounded ecommerce:text-xs ecommerce:bg-yellow-100 ecommerce:text-yellow-800 ecommerce:dark:bg-yellow-900/30 ecommerce:dark:text-yellow-300"
+                            "className": "ecommerce:inline-flex ecommerce:items-center ecommerce:px-1.5 ecommerce:py-0.5 ecommerce:rounded ecommerce:whitespace-nowrap ecommerce:text-xs ecommerce:bg-yellow-100 ecommerce:text-yellow-800 ecommerce:dark:bg-yellow-900/30 ecommerce:dark:text-yellow-300"
                         },
                         "text": "{{warning.label}}"
                     }

@@ -259,6 +259,7 @@ return [
         'board' => ['name' => 'boards', 'symptom' => 'Post links in comment and reply notifications and in search results open a 404 page.'],
         'page' => ['name' => 'pages', 'symptom' => 'Links to the terms, the privacy policy and pages in search results open a 404 page.'],
         'shop' => ['name' => 'products', 'symptom' => 'Product links in search results and the sitemap open a 404 page.'],
+        'label' => ['name' => 'products by label', 'symptom' => 'Label addresses copied from the admin and those in the sitemap open a 404 page.'],
         'exhibition' => ['name' => 'exhibitions', 'symptom' => 'Exhibition links and their sitemap addresses open a 404 page.'],
         'checkout' => ['name' => 'checkout and order complete', 'symptom' => 'The screen customers return to after paying or cancelling opens a 404 page.'],
         'order' => ['name' => 'order lookup', 'symptom' => 'Order links in order and delivery notifications open a 404 page.'],

@@ -1,0 +1,255 @@
+<!-- 상품 라벨 관리 (운영자) — 라벨을 만들고 고치고 켜고 끄며 순서를 정한다. 라벨은 상품 카드의 뱃지로 보이고, 라벨마다
+  사용자 상품 목록 화면(주소 이름)이 하나씩 있다. 상품에 붙이는 일은 상품 등록·수정 화면과 상품 목록의 [라벨] 단추가 한다.
+  화면에 보이는 줄(`labelRows`)은 바꿔 둔 순서가 있으면 그 순서이고, 그 사이 새로 생긴 라벨은 끝에 붙는다.
+  순서는 화면에서만 바꿔 두었다가(`_local.labelOrder` = 라벨 id 배열, 없으면 저장된 순서) [순서 저장] 이 한 번에 보낸다.
+  무엇을 할 수 있는지는 서버가 준 `abilities` 가 정한다 — 조회 권한만 있으면 조작 단추가 모두 잠긴다. -->
+<layout name="admin_ecommerce_product_label_index" version="1.0.0" extends="_admin_base">
+  <meta title="$t:sirsoft-ecommerce.admin.product_label.title"/>
+  <!-- 라벨 전체(꺼진 라벨 포함, 저장된 순서대로). 쪽 나눔이 없다 — 순서를 정하려면 전부 보여야 한다 -->
+  <data-source id="product_labels_admin" label_key="$t:sirsoft-ecommerce.editor.data_source.product_labels_admin" type="api" endpoint="/api/modules/sirsoft-ecommerce/admin/product-labels" method="GET" :auto_fetch="true" :auth_required="true" loading_strategy="progressive">
+    <error-handling>
+      <on-code code="403">
+        <show-error-page target="content"/>
+      </on-code>
+      <default>
+        <!-- 다시 받기 실패는 받아 둔 목록을 그대로 두고 알린다 — 처음 받기 실패만 본문 오류 화면 -->
+        <conditions>
+          <when if="{{error.refetch}}">
+            <toast type="error" message="$t:core.errors.refresh_failed"/>
+          </when>
+          <else>
+            <show-error-page errorCode="{{error.status}}" target="content"/>
+          </else>
+        </conditions>
+      </default>
+    </error-handling>
+  </data-source>
+  <init-local>
+    <field name="labelOrder" :value="null"/>
+    <field name="labelOrderSaving" :value="false"/>
+    <field name="labelTogglingId" :value="null"/>
+  </init-local>
+  <init-global>
+    <field name="productLabelForm" :value="null"/>
+    <field name="productLabelFormErrors" :value="null"/>
+    <field name="productLabelFormSaving" :value="false"/>
+    <field name="productLabelDeleteTarget" :value="null"/>
+    <field name="productLabelDeleteError" :value="null"/>
+    <field name="productLabelDeleting" :value="false"/>
+  </init-global>
+  <computed name="labelRows">{{(() =&gt; { const all = product_labels_admin?.data?.data ?? []; const order = _local.labelOrder; const sorted = order ? [...order.map(id =&gt; all.find(l =&gt; l.id === id)).filter(l =&gt; !!l), ...all.filter(l =&gt; !order.includes(l.id))] : all; return sorted.map((l, i) =&gt; ({ ...l, _idx: i })); })()}}</computed>
+  <computed name="labelOrderChanged">{{!!_local.labelOrder &amp;&amp; _local.labelOrder.join(',') !== (product_labels_admin?.data?.data ?? []).map(l =&gt; l.id).join(',')}}</computed>
+  <computed name="canUpdateLabel">{{product_labels_admin?.data?.abilities?.can_update === true}}</computed>
+  <permissions>
+    <permission>sirsoft-ecommerce.product-labels.read</permission>
+  </permissions>
+  <transition-overlay>
+    <wait-for>product_labels_admin</wait-for>
+  </transition-overlay>
+  <!-- 라벨 추가 창 열기 — 머리 줄과 빈 상태의 단추가 함께 쓴다 -->
+  <action name="openLabelCreate">
+    <sequence>
+      <set-state target="global" merge="shallow" productLabelForm="{{ { id: null, name: {}, slug: '', color: '#2563EB', is_active: true } }}" :productLabelFormErrors="null" :productLabelFormSaving="false"/>
+      <open-modal target="product_label_form_modal"/>
+    </sequence>
+  </action>
+  <slot name="content">
+    <div data-ref="product_label_content" class="ecommerce-admin-page-content">
+      <div data-ref="page_header" class="ecommerce:flex ecommerce:flex-col ecommerce:items-start ecommerce:gap-3 ecommerce:mb-6">
+        <responsive on="768-" class-merge="ecommerce:flex-row ecommerce:justify-between"/>
+        <div>
+          <h1 class="ecommerce:text-xl ecommerce:font-semibold ecommerce:text-gray-900 ecommerce:dark:text-white"><responsive on="640-" class-merge="ecommerce:text-2xl"/>$t:sirsoft-ecommerce.admin.product_label.title</h1>
+          <p class="ecommerce-text-label-subtle ecommerce:mt-1">$t:sirsoft-ecommerce.admin.product_label.description</p>
+        </div>
+        <button data-ref="create_label_button" type="button" class="ecommerce-btn ecommerce-btn-primary ecommerce-flex-center ecommerce:gap-1.5 ecommerce:shrink-0 ecommerce:whitespace-nowrap" disabled="{{product_labels_admin?.data?.abilities?.can_create !== true}}">
+          <on type="click">
+            <action-ref name="openLabelCreate"/>
+          </on>
+          <icon name="plus" class="ecommerce:text-sm"/>
+          <span>$t:sirsoft-ecommerce.admin.product_label.actions.create</span>
+        </button>
+      </div>
+      <!-- audit:allow layout-inline-semantic-duplicate reason: 라벨이 하나도 없을 때의 점선 안내 상자 — 가운데 정렬과 넓은 위아래 여백이 카드와 다르다 -->
+      <div data-ref="product_labels_empty" data-if="{{Array.isArray(product_labels_admin?.data?.data) &amp;&amp; product_labels_admin.data.data.length === 0}}" class="ecommerce:flex ecommerce:flex-col ecommerce:items-center ecommerce:gap-3 ecommerce:rounded-lg ecommerce:border ecommerce:border-dashed ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:bg-white ecommerce:dark:bg-gray-800 ecommerce:px-4 ecommerce:py-12 ecommerce:text-center">
+        <p class="ecommerce:text-sm ecommerce-text-muted">$t:sirsoft-ecommerce.admin.product_label.empty</p>
+        <button data-ref="create_label_button_empty" type="button" class="ecommerce-btn ecommerce-btn-outline" disabled="{{product_labels_admin?.data?.abilities?.can_create !== true}}">
+          <on type="click">
+            <action-ref name="openLabelCreate"/>
+          </on>
+          $t:sirsoft-ecommerce.admin.product_label.actions.create
+        </button>
+      </div>
+      <div data-ref="product_labels_section" data-if="{{(_computed.labelRows ?? []).length &gt; 0}}">
+        <!-- audit:allow layout-inline-semantic-duplicate reason: 표를 가로로 미는 감싸개 — 줄이 테두리까지 닿아야 해서 안쪽 여백을 두지 않는다.
+             데스크톱은 표, 휴대폰·태블릿(portable)은 줄마다 카드로 접는다 — 가로로 밀지 않는다 -->
+        <div data-ref="product_labels_scroll" :tabIndex="0" role="region" aria-label="$t:sirsoft-ecommerce.admin.product_label.title" class="ecommerce:overflow-x-auto ecommerce:rounded-lg ecommerce:border ecommerce:border-gray-200 ecommerce:dark:border-gray-700 ecommerce:bg-white ecommerce:dark:bg-gray-800">
+          <responsive on="portable" class="ecommerce:rounded-lg ecommerce:border ecommerce:border-gray-200 ecommerce:dark:border-gray-700 ecommerce:bg-white ecommerce:dark:bg-gray-800"/>
+          <div data-ref="product_labels_table" class="ecommerce:min-w-[60rem]">
+            <responsive on="portable" class="ecommerce:min-w-0"/>
+            <div data-ref="product_labels_head" class="ecommerce:grid ecommerce:grid-cols-[2.5rem_minmax(8rem,1fr)_minmax(8rem,1fr)_5rem_7rem_24rem] ecommerce:items-center ecommerce:gap-3 ecommerce:border-b ecommerce:border-gray-200 ecommerce:dark:border-gray-700 ecommerce:px-4 ecommerce:py-3 ecommerce:text-sm ecommerce:font-semibold ecommerce:text-gray-900 ecommerce:dark:text-white">
+              <responsive on="portable" class="ecommerce:hidden"/>
+              <span/>
+              <span>$t:sirsoft-ecommerce.admin.product_label.columns.label</span>
+              <span>$t:sirsoft-ecommerce.admin.product_label.columns.slug</span>
+              <span>$t:sirsoft-ecommerce.admin.product_label.columns.active</span>
+              <span>$t:sirsoft-ecommerce.admin.product_label.columns.products</span>
+              <span/>
+            </div>
+            <!-- 정렬 노드 — 엔진이 항목만 그리므로 테두리·구분선은 바깥 상자가 맡는다 -->
+            <div data-ref="product_labels_sortable" class="ecommerce:divide-y ecommerce:divide-gray-100 ecommerce:dark:divide-gray-700">
+              <sortable source="{{_computed.labelRows ?? []}}" item-var="label" item-key="id" index-var="labelIdx" strategy="verticalList" handle="[data-drag-handle]"/>
+              <item-template>
+                <div role="group" aria-label="{{$localized(label.name)}}" class="ecommerce:grid ecommerce:grid-cols-[2.5rem_minmax(8rem,1fr)_minmax(8rem,1fr)_5rem_7rem_24rem] ecommerce:items-center ecommerce:gap-3 ecommerce:bg-white ecommerce:dark:bg-gray-800 ecommerce:px-4 ecommerce:py-3 ecommerce:text-sm">
+                  <!-- 카드 — 첫 줄 손잡이·뱃지·사용 토글, 그 아래 주소 이름, 붙은 상품 수, 단추 줄 -->
+                  <responsive on="portable" class="ecommerce:grid ecommerce:grid-cols-[1.5rem_minmax(0,1fr)_auto] ecommerce:items-center ecommerce:gap-x-3 ecommerce:gap-y-2 ecommerce:bg-white ecommerce:dark:bg-gray-800 ecommerce:px-4 ecommerce:py-4 ecommerce:text-sm"/>
+                  <div>
+                    <responsive on="portable" class="ecommerce:col-start-1 ecommerce:row-start-1"/>
+                    <!-- 끌기 손잡이 — 순서를 바꿀 권한이 있을 때만 놓는다(키보드는 옆의 ↑↓ 가 맡는다) -->
+                    <div data-if="{{_computed.canUpdateLabel}}" :data-drag-handle="true" aria-hidden="true" class="ecommerce:inline-flex ecommerce:cursor-grab ecommerce:text-gray-400 ecommerce:hover:text-gray-600 ecommerce:dark:text-gray-500 ecommerce:dark:hover:text-gray-300">
+                      <icon name="grip-vertical" class="ecommerce:text-sm"/>
+                    </div>
+                  </div>
+                  <div class="ecommerce:min-w-0">
+                    <responsive on="portable" class-merge="ecommerce:col-start-2 ecommerce:row-start-1"/>
+                    <!-- 라벨 칩 — 운영자 색은 바탕에만 쓰고 글자색은 Badge 가 바탕과 4.5 이상이 되도록 계산한다 -->
+                    <badge data-type="composite" size="md" customColor="{{label.color ?? '#6B7280'}}">{{$localized(label.name) ?? ''}}</badge>
+                  </div>
+                  <div class="ecommerce:min-w-0 ecommerce:break-all ecommerce:font-mono ecommerce:text-gray-700 ecommerce:dark:text-gray-300">
+                    <responsive on="portable" class="ecommerce:min-w-0 ecommerce:break-all ecommerce:col-start-2 ecommerce:col-span-2 ecommerce:row-start-2 ecommerce:text-gray-700 ecommerce:dark:text-gray-300"/>
+                    <!-- 카드에서는 열 머리가 없으므로 칸 이름을 앞에 붙인다 -->
+                    <span class="ecommerce:hidden">
+                      <responsive on="portable" class="ecommerce:mr-2 ecommerce:font-sans ecommerce:text-xs ecommerce-text-muted"/>
+                      $t:sirsoft-ecommerce.admin.product_label.columns.slug
+                    </span>
+                    <span class="ecommerce:font-mono">{{label.slug ?? '-'}}</span>
+                  </div>
+                  <div class="ecommerce:flex ecommerce:items-center">
+                    <responsive on="portable" class-merge="ecommerce:justify-end ecommerce:col-start-3 ecommerce:row-start-1"/>
+                    <toggle data-type="composite" size="sm" ariaLabel="{{$t('sirsoft-ecommerce.admin.product_label.active_row', { name: $localized(label.name) })}}" checked="{{label.is_active === true}}" :awaitConfirmation="true" pending="{{_local.labelTogglingId === label.id}}" disabled="{{!_computed.canUpdateLabel || _local.labelTogglingId === label.id}}">
+                    <on type="change">
+                      <!-- 사용 켬/끔 — 끄면 사용자 화면의 뱃지와 그 라벨의 상품 목록이 사라진다(상품 연결은 남는다).
+                           스위치는 누른다고 스스로 바뀌지 않고(`awaitConfirmation`) 다시 받은 서버 값으로만 바뀐다. 실패하면 원래 모양 그대로다. -->
+                      <sequence>
+                        <set-state target="local" labelTogglingId="{{label.id}}"/>
+                        <api-call :auth_required="true" target="/api/modules/sirsoft-ecommerce/admin/product-labels/{{label.id}}/toggle-status" method="PATCH">
+                          <success>
+                            <set-state target="local" :labelTogglingId="null"/>
+                            <toast type="success" message="{{response?.message}}"/>
+                            <refetch-data-source dataSourceId="product_labels_admin"/>
+                          </success>
+                          <fail>
+                            <set-state target="local" :labelTogglingId="null"/>
+                            <toast type="error" message="{{error.message}}"/>
+                          </fail>
+                        </api-call>
+                      </sequence>
+                    </on>
+                  </toggle>
+                  </div>
+                  <div>
+                    <responsive on="portable" class="ecommerce:col-start-2 ecommerce:col-span-2 ecommerce:row-start-3"/>
+                    <!-- 붙은 상품 수 — 기간·판매 상태와 무관한 전체 수. 누르면 그 라벨로 거른 상품 목록이 열린다 -->
+                    <a data-if="{{(label.products_count ?? 0) &gt; 0}}" href="/admin/ecommerce/products?label_id={{label.id}}" class="ecommerce:text-blue-600 ecommerce:underline ecommerce:dark:text-blue-400">$t:sirsoft-ecommerce.admin.product_label.products_count|count={{label.products_count}}</a>
+                    <span data-if="{{(label.products_count ?? 0) === 0}}" class="ecommerce-text-muted">$t:sirsoft-ecommerce.admin.product_label.products_count|count=0</span>
+                  </div>
+                  <div class="ecommerce:flex ecommerce:items-center ecommerce:justify-end ecommerce:gap-1.5">
+                    <responsive on="portable" class="ecommerce:col-span-3 ecommerce:row-start-4 ecommerce:flex ecommerce:flex-wrap ecommerce:items-center ecommerce:gap-1.5 ecommerce:border-t ecommerce:border-gray-100 ecommerce:dark:border-gray-700 ecommerce:pt-3"/>
+                    <div role="group" aria-label="{{$t('sirsoft-ecommerce.admin.product_label.order_group', { name: $localized(label.name) })}}" class="ecommerce-btn-group ecommerce:shrink-0">
+                      <button type="button" aria-label="{{$t('sirsoft-ecommerce.admin.product_label.move_up', { name: $localized(label.name) })}}" title="{{$t('sirsoft-ecommerce.admin.product_label.move_up', { name: $localized(label.name) })}}" class="ecommerce-btn-group-item ecommerce:px-2 ecommerce:py-1.5 ecommerce:disabled:opacity-40 ecommerce:disabled:cursor-not-allowed" disabled="{{!_computed.canUpdateLabel || label._idx === 0}}">
+                        <on type="click">
+                          <!-- 한 칸 위로 — 화면 순서만 바꾼다([순서 저장] 이 보낸다) -->
+                          <set-state target="local" labelOrder="{{(_computed.labelRows ?? []).map((l, i, a) =&gt; (i === label._idx - 1 ? a[label._idx] : (i === label._idx ? a[label._idx - 1] : l)).id)}}"/>
+                        </on>
+                        <icon name="arrow-up" class="ecommerce:text-xs"/>
+                      </button>
+                      <button type="button" aria-label="{{$t('sirsoft-ecommerce.admin.product_label.move_down', { name: $localized(label.name) })}}" title="{{$t('sirsoft-ecommerce.admin.product_label.move_down', { name: $localized(label.name) })}}" class="ecommerce-btn-group-item ecommerce:px-2 ecommerce:py-1.5 ecommerce:disabled:opacity-40 ecommerce:disabled:cursor-not-allowed" disabled="{{!_computed.canUpdateLabel || label._idx === (_computed.labelRows ?? []).length - 1}}">
+                        <on type="click">
+                          <!-- 한 칸 아래로 -->
+                          <set-state target="local" labelOrder="{{(_computed.labelRows ?? []).map((l, i, a) =&gt; (i === label._idx ? a[label._idx + 1] : (i === label._idx + 1 ? a[label._idx] : l)).id)}}"/>
+                        </on>
+                        <icon name="arrow-down" class="ecommerce:text-xs"/>
+                      </button>
+                    </div>
+                    <button type="button" aria-label="{{$t('sirsoft-ecommerce.admin.product_label.copy_url_row', { name: $localized(label.name) })}}" class="ecommerce-btn ecommerce-btn-outline ecommerce-btn-sm ecommerce:shrink-0 ecommerce:whitespace-nowrap" disabled="{{!label.site_url}}">
+                      <on type="click">
+                        <!-- 라벨 상품 목록 주소 복사 — 배너 링크·사이트 메뉴의 「주소 직접 입력」 칸에 붙여 넣는다 -->
+                        <action handler="sirsoft-ecommerce.copyToClipboard" text="{{label.site_url ?? ''}}">
+                          <success>
+                            <conditions>
+                              <when if="{{result === true}}">
+                                <toast type="success" message="$t:sirsoft-ecommerce.admin.product_label.messages.url_copied"/>
+                              </when>
+                              <else>
+                                <toast type="error" message="$t:sirsoft-ecommerce.admin.product_label.messages.url_copy_failed"/>
+                              </else>
+                            </conditions>
+                          </success>
+                        </action>
+                      </on>
+                      $t:sirsoft-ecommerce.admin.product_label.actions.copy_url
+                    </button>
+                    <button type="button" aria-label="{{$t('sirsoft-ecommerce.admin.product_label.edit_row', { name: $localized(label.name) })}}" class="ecommerce-btn ecommerce-btn-outline ecommerce-btn-sm ecommerce:shrink-0 ecommerce:whitespace-nowrap" disabled="{{!_computed.canUpdateLabel}}">
+                      <on type="click">
+                        <!-- 라벨 수정 창 — 지금 값을 작업본으로 옮겨 담는다(창은 별도 컨텍스트라 이 화면의 줄을 보지 못한다) -->
+                        <sequence>
+                          <set-state target="global" merge="shallow" productLabelForm="{{ { id: label.id, name: label.name ?? {}, slug: label.slug ?? '', color: label.color ?? '#6B7280', is_active: label.is_active === true } }}" :productLabelFormErrors="null" :productLabelFormSaving="false"/>
+                          <open-modal target="product_label_form_modal"/>
+                        </sequence>
+                      </on>
+                      $t:sirsoft-ecommerce.admin.product_label.actions.edit
+                    </button>
+                    <button type="button" aria-label="{{$t('sirsoft-ecommerce.admin.product_label.delete_row', { name: $localized(label.name) })}}" class="ecommerce-btn ecommerce-btn-outline ecommerce-btn-sm ecommerce:shrink-0 ecommerce:whitespace-nowrap ecommerce:text-red-600 ecommerce:border-red-300 ecommerce:hover:bg-red-50 ecommerce:dark:text-red-400 ecommerce:dark:border-red-800 ecommerce:dark:hover:bg-red-900/30" disabled="{{product_labels_admin?.data?.abilities?.can_delete !== true}}">
+                      <on type="click">
+                        <!-- 삭제 확인 창 — 상품에 붙어 있으면 서버가 거부하고 창이 그 사유를 보여 준다 -->
+                        <sequence>
+                          <set-state target="global" merge="shallow" productLabelDeleteTarget="{{ { id: label.id, name: $localized(label.name), products_count: label.products_count ?? 0 } }}" :productLabelDeleteError="null" :productLabelDeleting="false"/>
+                          <open-modal target="product_label_delete_modal"/>
+                        </sequence>
+                      </on>
+                      $t:common.delete
+                    </button>
+                  </div>
+                </div>
+              </item-template>
+              <on event="onSortEnd">
+                <!-- 끌어 놓은 순서 — 화면 순서만 바꾼다 -->
+                <set-state target="local" labelOrder="{{$sortedItems.map(l =&gt; l.id)}}"/>
+              </on>
+            </div>
+          </div>
+        </div>
+        <div class="ecommerce:mt-4 ecommerce:flex ecommerce:flex-col ecommerce:items-end ecommerce:gap-3">
+          <button data-ref="save_label_order_button" type="button" :lockRepeatClick="true" class="ecommerce-btn ecommerce-btn-primary ecommerce-flex-center ecommerce:gap-2" disabled="{{!_computed.labelOrderChanged || !_computed.canUpdateLabel || _local.labelOrderSaving}}">
+            <on type="click">
+              <!-- 순서 저장 — 화면에 보이는 순서 전체를 보낸다. 실패하면 바꿔 둔 순서를 남겨 다시 저장할 수 있게 한다 -->
+              <sequence>
+                <set-state target="local" :labelOrderSaving="true"/>
+                <api-call :auth_required="true" target="/api/modules/sirsoft-ecommerce/admin/product-labels/order" method="PUT">
+                  <field name="body">
+                    <field name="ids" value="{{(_computed.labelRows ?? []).map(l =&gt; l.id)}}"/>
+                  </field>
+                  <success>
+                    <set-state target="local" :labelOrderSaving="false" :labelOrder="null"/>
+                    <toast type="success" message="{{response?.message}}"/>
+                    <refetch-data-source dataSourceId="product_labels_admin"/>
+                  </success>
+                  <fail>
+                    <set-state target="local" :labelOrderSaving="false"/>
+                    <toast type="error" message="{{error.message}}"/>
+                  </fail>
+                </api-call>
+              </sequence>
+            </on>
+            <icon data-if="{{_local.labelOrderSaving}}" name="spinner" class="ecommerce-spinner-sm"/>
+            <span>$t:sirsoft-ecommerce.admin.product_label.actions.save_order</span>
+          </button>
+          <p class="ecommerce:w-full ecommerce:text-xs ecommerce:text-gray-600 ecommerce:dark:text-gray-400">$t:sirsoft-ecommerce.admin.product_label.help</p>
+        </div>
+      </div>
+    </div>
+  </slot>
+  <!-- 라벨 추가·수정 -->
+  <modal src="partials/admin_ecommerce_product_label_index/_modal_label_form.g7.html"/>
+  <!-- 라벨 삭제 확인 — 상품에 붙어 있으면 사유와 상품 보기를 보여 준다 -->
+  <modal src="partials/admin_ecommerce_product_label_index/_modal_delete_confirm.g7.html"/>
+</layout>

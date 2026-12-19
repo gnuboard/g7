@@ -8,7 +8,7 @@
   <meta title="$t:sirsoft-ecommerce.admin.product_review.title" description="$t:sirsoft-ecommerce.admin.product_review.description"/>
   <!-- 목록 본체. 조회 조건을 전부 URL 쿼리에서 읽으므로 주소가 바뀌는 것이 곧 재조회다. 답글을 달거나 지운 뒤에는 이 소스를 다시 태워 행의 답글 상태를 맞춘다. 조회가 실패해도 표 골격은 서도록 빈 페이지네이션을 fallback 으로 둔다 -->
   <data-source id="reviews" label_key="$t:sirsoft-ecommerce.editor.data_source.reviews" type="api" endpoint="/api/modules/sirsoft-ecommerce/admin/reviews" method="GET" :auto_fetch="true" :auth_required="true" loading_strategy="progressive">
-    <params page="{{query.page || 1}}" per_page="{{query.per_page || 20}}" sort="{{query.sort || 'created_at_desc'}}" search_field="{{query.search_field || 'product_name'}}" search_keyword="{{query.search_keyword || ''}}" rating="{{query.rating || ''}}" reply_status="{{query.reply_status || ''}}" photo="{{query.photo || ''}}" status="{{query.status || ''}}" start_date="{{query.start_date || ''}}" end_date="{{query.end_date || ''}}"/>
+    <params page="{{query.page || 1}}" per_page="{{query.per_page || 20}}" sort="{{query.sort || 'created_at_desc'}}" search_field="{{query.search_field || 'product_name'}}" search_keyword="{{query.search_keyword || ''}}" user_uuid="{{query.user_uuid}}" rating="{{query.rating || ''}}" reply_status="{{query.reply_status || ''}}" photo="{{query.photo || ''}}" status="{{query.status || ''}}" start_date="{{query.start_date || ''}}" end_date="{{query.end_date || ''}}"/>
     <error-handling>
       <on-code code="403">
         <show-error-page target="content"/>
@@ -42,6 +42,19 @@
       <field name="startDate" value=""/>
       <field name="endDate" value=""/>
       <field name="dateQuick" value=""/>
+      <field name="rating" value=""/>
+      <field name="replyStatus" value=""/>
+      <field name="photo" value=""/>
+      <field name="status" value=""/>
+    </field>
+    <field name="showDetailFilter" :value="false"/>
+    <field name="isEditMode" :value="false"/>
+    <field name="visibleFilters">
+      <item>searchField</item>
+      <item>searchKeyword</item>
+      <item>replyStatus</item>
+      <item>status</item>
+      <item>date</item>
     </field>
     <field name="selectedReviews" :value="[]"/>
     <field name="selectAll" :value="false"/>
@@ -72,19 +85,79 @@
   <transition-overlay>
     <wait-for>reviews</wait-for>
   </transition-overlay>
+  <!-- 검색 — 검색 버튼과 Enter 가 함께 쓴다. 담아 둔 조건을 한 번에 주소로 옮기고 쪽은 비운다. 정렬·쪽당 개수·회원 한정은 건드리지 않는다(병합) -->
+  <action name="searchReviews">
+    <sequence>
+      <!-- 다른 행 집합이 되므로 고른 행을 먼저 비운다 -->
+      <set-state target="_local" :selectedReviews="[]"/>
+      <navigate path="/admin/ecommerce/reviews" :mergeQuery="true" :replace="true" transition_overlay_target="review_datagrid__body">
+        <query page="" search_field="{{_local.filter.searchField !== 'product_name' ? _local.filter.searchField : ''}}" search_keyword="{{_local.filter.searchKeyword ?? ''}}" start_date="{{_local.filter.startDate ?? ''}}" end_date="{{_local.filter.endDate ?? ''}}" rating="{{_local.filter.rating ?? ''}}" reply_status="{{_local.filter.replyStatus ?? ''}}" photo="{{_local.filter.photo ?? ''}}" status="{{_local.filter.status ?? ''}}"/>
+      </navigate>
+    </sequence>
+  </action>
+  <!-- 필터 초기화. 폼 상태와 주소 양쪽을 비운다 — 한쪽만 비우면 입력칸에 남은 값이 다음 검색에 되살아나거나, 주소에 남은 조건이 화면 표시와 어긋난다 -->
+  <action name="resetReviewFilters">
+    <sequence>
+      <set-state target="_local" :selectedReviews="[]">
+        <field name="filter">
+          <field name="searchField" value="product_name"/>
+          <field name="searchKeyword" value=""/>
+          <field name="startDate" value=""/>
+          <field name="endDate" value=""/>
+          <field name="dateQuick" value=""/>
+          <field name="rating" value=""/>
+          <field name="replyStatus" value=""/>
+          <field name="photo" value=""/>
+          <field name="status" value=""/>
+        </field>
+      </set-state>
+      <!-- audit:allow layout-list-context-navigate-merge-query 필터 초기화 — 걸려 있던 조건을 전부 비우는 것이 이 버튼의 목적이므로 병합하지 않는다. -->
+      <navigate path="/admin/ecommerce/reviews" :mergeQuery="false" :replace="true"/>
+    </sequence>
+  </action>
   <init>
-    <set-state target="local">
+    <action handler="sirsoft-ecommerce.loadVisibleFilters" id="admin_ecommerce_product_review_filters">
+      <field name="defaultFilters">
+        <item>searchField</item>
+        <item>searchKeyword</item>
+        <item>replyStatus</item>
+        <item>status</item>
+        <item>date</item>
+      </field>
+      <field name="resultTo">
+        <field name="target" value="_local"/>
+        <field name="key" value="visibleFilters"/>
+      </field>
+    </action>
+    <set-state target="local" showDetailFilter="{{!!(query.rating || query.photo)}}">
       <field name="filter">
         <field name="searchField" value="{{query.search_field || 'product_name'}}"/>
         <field name="searchKeyword" value="{{query.search_keyword || ''}}"/>
         <field name="startDate" value="{{query.start_date || ''}}"/>
         <field name="endDate" value="{{query.end_date || ''}}"/>
         <field name="dateQuick" value=""/>
+        <field name="rating" value="{{query.rating || ''}}"/>
+        <field name="replyStatus" value="{{query.reply_status || ''}}"/>
+        <field name="photo" value="{{query.photo || ''}}"/>
+        <field name="status" value="{{query.status || ''}}"/>
       </field>
     </set-state>
   </init>
   <slot name="content">
     <div data-ref="product_review_content" class="ecommerce-admin-page-content">
+      <filter-visibility-selector data-type="composite" data-ref="filter_visibility_selector" id="admin_ecommerce_product_review_filters" visibleFilters="{{_local.visibleFilters}}">
+        <prop name="defaultFilters">
+          <item>searchField</item>
+          <item>searchKeyword</item>
+          <item>replyStatus</item>
+          <item>status</item>
+          <item>date</item>
+        </prop>
+        <on type="change" event="onFilterVisibilityChange">
+          <!-- 화면에 세울 필터 목록만 바꾼다 — 저장은 컴포넌트가 사용자별로 직접 처리한다 -->
+          <set-state target="_local" visibleFilters="{{$args[0]}}"/>
+        </on>
+      </filter-visibility-selector>
       <div data-ref="page_header" class="ecommerce:flex ecommerce:justify-between ecommerce:mb-6 ecommerce:flex-col ecommerce:items-start ecommerce:gap-4">
         <responsive on="641-" class="ecommerce:flex ecommerce:items-center ecommerce:justify-between ecommerce:mb-6"/>
         <div data-ref="page_header_left">
@@ -93,18 +166,318 @@
         </div>
         <div data-ref="page_header_actions" class="ecommerce:flex ecommerce:flex-wrap ecommerce:items-center ecommerce:gap-3 ecommerce:justify-start ecommerce:w-full">
           <responsive on="641-" class="ecommerce:flex ecommerce:flex-wrap ecommerce:items-center ecommerce:gap-3"/>
-          <button data-ref="refresh_button" type="button" class="ecommerce-btn-icon ecommerce:shrink-0 ecommerce:whitespace-nowrap" aria-label="$t:sirsoft-ecommerce.common.refresh">
+          <button data-ref="refresh_button" type="button" class="ecommerce-btn ecommerce-btn-icon ecommerce:shrink-0" aria-label="$t:common.refresh" title="$t:common.refresh">
             <on type="click">
-              <!-- 새로고침은 보고 있던 목록을 그대로 다시 부르는 것이다 — 페이지/검색/필터를 유지한다 (공개 #75). -->
-              <navigate path="/admin/ecommerce/reviews" :mergeQuery="true" :replace="true">
-                <query/>
-              </navigate>
+              <!-- 새로고침 — 보고 있던 목록(같은 조건·쪽)을 다시 부른다 -->
+              <refetch-data-source dataSourceId="reviews"/>
             </on>
-            <icon name="arrows-rotate" size="sm"/>
+            <icon name="arrows-rotate" class="ecommerce:text-xl"/>
           </button>
         </div>
       </div>
-      <div data-ref="filter_card" class="ecommerce-admin-card ecommerce:mb-6">
+      <!-- 회원 필터 배너 — 작성자 메뉴의 「이 회원으로 검색」으로 좁힌 상태를 화면이 말해 준다(장바구니·찜·문의 목록과 같다) -->
+      <div data-ref="member_filter_banner" data-if="{{!!query.user_uuid}}" class="ecommerce:bg-blue-50 ecommerce:dark:bg-blue-900/20 ecommerce:border ecommerce:border-blue-200 ecommerce:dark:border-blue-800 ecommerce:rounded-lg ecommerce:p-3 ecommerce:mb-4 ecommerce:flex ecommerce:items-center ecommerce:gap-2">
+        <icon name="circle-info" class="ecommerce:text-base ecommerce:text-blue-600 ecommerce:dark:text-blue-400"/>
+        <span class="ecommerce:text-sm ecommerce:text-blue-700 ecommerce:dark:text-blue-300 ecommerce:flex-1">$t:sirsoft-ecommerce.admin.product_review.filter.member_filter_notice</span>
+        <button data-ref="member_filter_clear" type="button" class="ecommerce-btn ecommerce-btn-secondary ecommerce-btn-sm">
+          <on type="click">
+            <!-- 회원 한정만 떼고 다른 조건은 남긴다 -->
+            <navigate path="/admin/ecommerce/reviews" :mergeQuery="true" :replace="true" transition_overlay_target="review_datagrid__body">
+              <query user_uuid="" page=""/>
+            </navigate>
+          </on>
+          <span>$t:sirsoft-ecommerce.admin.product_review.filter.member_filter_clear</span>
+        </button>
+      </div>
+      <div data-ref="filter_card" data-key="filter" class="ecommerce-admin-card ecommerce:mb-6">
+        <!-- 필터 행은 화면 밖 등록 영역에 한 번만 두고 `data-slot` 이 기본·상세를 고른다 — 보이고 숨겨도 행이 다시 만들어지지 않아 입력값이 남는다.
+             고른 값은 `_local.filter` 에 담아만 두고, 검색 버튼·Enter 가 searchReviews 하나로 주소에 옮긴다(주문·쿠폰 목록과 같다) -->
+        <div data-ref="slot_registration_area" class="ecommerce:hidden ecommerce-hidden ecommerce-filter-grid" aria-hidden="true">
+          <div data-ref="filter_reply_status_row" data-slot="{{(_local.visibleFilters || []).includes('replyStatus') ? 'basic_filters' : 'detail_filters'}}" data-slot-order="1" class="ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-start">
+            <responsive on="portable" class="ecommerce:flex ecommerce:gap-2 ecommerce:flex-col ecommerce:items-start"/>
+            <input type="checkbox" aria-label="$t:sirsoft-ecommerce.admin.product_review.filter.reply_status" class="{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2' : 'ecommerce:hidden ecommerce-hidden'}}" checked="{{(_local.visibleFilters || []).includes('replyStatus')}}">
+              <on type="change">
+                <!-- 답변 상태 필터 노출 스위치. 상태만 바꾸고, 저장은 필터 표시 선택기가 브라우저에 남긴다 -->
+                <set-state target="_local" visibleFilters="{{(_local.visibleFilters || []).includes('replyStatus') ? (_local.visibleFilters || []).filter(f => f !== 'replyStatus') : [...(_local.visibleFilters || []), 'replyStatus']}}"/>
+              </on>
+            </input>
+            <span class="ecommerce:text-sm ecommerce:text-gray-600 ecommerce:block ecommerce:mb-2 ecommerce:dark:text-gray-400 ecommerce:w-28">
+              <responsive on="768-" class="ecommerce:text-sm ecommerce:text-gray-600 ecommerce:dark:text-gray-400 ecommerce:mb-0 ecommerce:shrink-0 ecommerce:flex ecommerce:items-center ecommerce:w-28"/>
+              $t:sirsoft-ecommerce.admin.product_review.filter.reply_status</span>
+            <div class="ecommerce-filter-options">
+              <label class="ecommerce-filter-option">
+                <input type="radio" :autoBinding="false" name="replyStatus" value="" checked="{{(_local.filter.replyStatus || '') === ''}}" class="ecommerce-radio">
+                  <on type="change">
+                    <!-- 답글 여부를 가리지 않고 모두 -->
+                    <set-state target="_local" filter.replyStatus=""/>
+                  </on>
+                </input>
+                <span class="ecommerce-text-body">$t:sirsoft-ecommerce.admin.product_review.filter.all</span>
+              </label>
+              <label class="ecommerce-filter-option">
+                <input type="radio" :autoBinding="false" name="replyStatus" value="replied" checked="{{(_local.filter.replyStatus || '') === 'replied'}}" class="ecommerce-radio">
+                  <on type="change">
+                    <!-- 답글을 이미 단 후기 -->
+                    <set-state target="_local" filter.replyStatus="replied"/>
+                  </on>
+                </input>
+                <span class="ecommerce-text-body">$t:sirsoft-ecommerce.admin.product_review.filter.replied</span>
+              </label>
+              <label class="ecommerce-filter-option">
+                <input type="radio" :autoBinding="false" name="replyStatus" value="unreplied" checked="{{(_local.filter.replyStatus || '') === 'unreplied'}}" class="ecommerce-radio">
+                  <on type="change">
+                    <!-- 답글 없는 후기 — 운영자가 손대야 할 몫이다. 값은 서버가 받는 `unreplied` 다(화면만 `not_replied` 를 보내 조회가 거절됐었다) -->
+                    <set-state target="_local" filter.replyStatus="unreplied"/>
+                  </on>
+                </input>
+                <span class="ecommerce-text-body">$t:sirsoft-ecommerce.admin.product_review.filter.not_replied</span>
+              </label>
+            </div>
+          </div>
+          <div data-ref="filter_review_status_row" data-slot="{{(_local.visibleFilters || []).includes('status') ? 'basic_filters' : 'detail_filters'}}" data-slot-order="2" class="ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-start">
+            <responsive on="portable" class="ecommerce:flex ecommerce:gap-2 ecommerce:flex-col ecommerce:items-start"/>
+            <input type="checkbox" aria-label="$t:sirsoft-ecommerce.admin.product_review.filter.review_status" class="{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2' : 'ecommerce:hidden ecommerce-hidden'}}" checked="{{(_local.visibleFilters || []).includes('status')}}">
+              <on type="change">
+                <!-- 노출 상태 필터 노출 스위치. 상태만 바꾸고, 저장은 필터 표시 선택기가 브라우저에 남긴다 -->
+                <set-state target="_local" visibleFilters="{{(_local.visibleFilters || []).includes('status') ? (_local.visibleFilters || []).filter(f => f !== 'status') : [...(_local.visibleFilters || []), 'status']}}"/>
+              </on>
+            </input>
+            <span class="ecommerce:text-sm ecommerce:text-gray-600 ecommerce:block ecommerce:mb-2 ecommerce:dark:text-gray-400 ecommerce:w-28">
+              <responsive on="768-" class="ecommerce:text-sm ecommerce:text-gray-600 ecommerce:dark:text-gray-400 ecommerce:mb-0 ecommerce:shrink-0 ecommerce:flex ecommerce:items-center ecommerce:w-28"/>
+              $t:sirsoft-ecommerce.admin.product_review.filter.review_status</span>
+            <div class="ecommerce-filter-options">
+              <label class="ecommerce-filter-option">
+                <input type="radio" :autoBinding="false" name="status" value="" checked="{{(_local.filter.status || '') === ''}}" class="ecommerce-radio">
+                  <on type="change">
+                    <!-- 노출 여부를 가리지 않고 모두 -->
+                    <set-state target="_local" filter.status=""/>
+                  </on>
+                </input>
+                <span class="ecommerce-text-body">$t:sirsoft-ecommerce.admin.product_review.filter.all</span>
+              </label>
+              <label class="ecommerce-filter-option">
+                <input type="radio" :autoBinding="false" name="status" value="visible" checked="{{(_local.filter.status || '') === 'visible'}}" class="ecommerce-radio">
+                  <on type="change">
+                    <!-- 상품 화면에 보이는 후기 -->
+                    <set-state target="_local" filter.status="visible"/>
+                  </on>
+                </input>
+                <span class="ecommerce-text-body">$t:sirsoft-ecommerce.admin.product_review.filter.visible</span>
+              </label>
+              <label class="ecommerce-filter-option">
+                <input type="radio" :autoBinding="false" name="status" value="hidden" checked="{{(_local.filter.status || '') === 'hidden'}}" class="ecommerce-radio">
+                  <on type="change">
+                    <!-- 숨긴 후기 — 신고·부적절로 내린 것이 여기 모인다 -->
+                    <set-state target="_local" filter.status="hidden"/>
+                  </on>
+                </input>
+                <span class="ecommerce-text-body">$t:sirsoft-ecommerce.admin.product_review.filter.hidden</span>
+              </label>
+              <label class="ecommerce-filter-option">
+                <input type="radio" :autoBinding="false" name="status" value="pending" checked="{{(_local.filter.status || '') === 'pending'}}" class="ecommerce-radio">
+                  <on type="change">
+                    <!-- 아직 승인하지 않은 후기 — 상품 화면에 보이지 않는다 -->
+                    <set-state target="_local" filter.status="pending"/>
+                  </on>
+                </input>
+                <span class="ecommerce-text-body">$t:sirsoft-ecommerce.admin.product_review.filter.pending</span>
+              </label>
+              <label class="ecommerce-filter-option">
+                <input type="radio" :autoBinding="false" name="status" value="rejected" checked="{{(_local.filter.status || '') === 'rejected'}}" class="ecommerce-radio">
+                  <on type="change">
+                    <!-- 반려한 후기 — 작성자는 마이페이지에서 사유를 본다 -->
+                    <set-state target="_local" filter.status="rejected"/>
+                  </on>
+                </input>
+                <span class="ecommerce-text-body">$t:sirsoft-ecommerce.admin.product_review.filter.rejected</span>
+              </label>
+            </div>
+          </div>
+          <div data-ref="filter_date_row" data-slot="{{(_local.visibleFilters || []).includes('date') ? 'basic_filters' : 'detail_filters'}}" data-slot-order="3" class="ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-start">
+            <responsive on="portable" class="ecommerce:flex ecommerce:gap-2 ecommerce:flex-col ecommerce:items-start"/>
+            <input type="checkbox" aria-label="$t:sirsoft-ecommerce.admin.product_review.filter.date_range" class="{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2' : 'ecommerce:hidden ecommerce-hidden'}}" checked="{{(_local.visibleFilters || []).includes('date')}}">
+              <on type="change">
+                <!-- 작성일 필터 노출 스위치. 상태만 바꾸고, 저장은 필터 표시 선택기가 브라우저에 남긴다 -->
+                <set-state target="_local" visibleFilters="{{(_local.visibleFilters || []).includes('date') ? (_local.visibleFilters || []).filter(f => f !== 'date') : [...(_local.visibleFilters || []), 'date']}}"/>
+              </on>
+            </input>
+            <span class="ecommerce:text-sm ecommerce:text-gray-600 ecommerce:block ecommerce:mb-2 ecommerce:dark:text-gray-400 ecommerce:w-28">
+              <responsive on="768-" class="ecommerce:text-sm ecommerce:text-gray-600 ecommerce:dark:text-gray-400 ecommerce:mb-0 ecommerce:shrink-0 ecommerce:flex ecommerce:items-center ecommerce:w-28"/>
+              $t:sirsoft-ecommerce.admin.product_review.filter.date_range</span>
+            <div class="ecommerce-flex-center ecommerce:flex-wrap ecommerce:gap-2">
+              <input aria-label="$t:common.range_start|label={{$t('sirsoft-ecommerce.admin.product_review.filter.date_range')}}" type="date" class="ecommerce-input ecommerce:w-36" value="{{_local.filter.startDate ?? ''}}">
+                <on type="change">
+                  <!-- 날짜를 직접 고르면 빠른 선택 표시를 푼다 — 둘 다 켜져 있으면 어느 쪽이 지금 조건인지 알 수 없다 -->
+                  <set-state target="_local" filter.startDate="{{$event.target.value}}" filter.dateQuick=""/>
+                </on>
+              </input>
+              <span class="ecommerce-text-secondary">~</span>
+              <input aria-label="$t:common.range_end|label={{$t('sirsoft-ecommerce.admin.product_review.filter.date_range')}}" type="date" class="ecommerce-input ecommerce:w-36" value="{{_local.filter.endDate ?? ''}}">
+                <on type="change">
+                  <!-- 종료일도 같다 -->
+                  <set-state target="_local" filter.endDate="{{$event.target.value}}" filter.dateQuick=""/>
+                </on>
+              </input>
+              <!-- 기간 빠른 선택 — 핸들러가 오늘 기준으로 시작·종료일을 계산해 돌려주면 그 값($prev)을 폼에 담는다. 직접 고른 날짜와 섞이지 않도록 어느 쪽을 썼는지도 함께 기록한다 -->
+              <button type="button" class="{{_local.filter.dateQuick === 'today' ? 'ecommerce-btn-date ecommerce-active' : 'ecommerce-btn-date ecommerce:cursor-pointer'}}" aria-pressed="{{_local.filter.dateQuick === 'today'}}">
+                <on type="click">
+                  <action handler="sirsoft-ecommerce.setDateRange" preset="today"/>
+                  <set-state target="_local" filter.dateQuick="today" filter.startDate="{{$prev.startDate}}" filter.endDate="{{$prev.endDate}}"/>
+                </on>
+                $t:sirsoft-ecommerce.admin.product_review.filter.date_quick.today
+              </button>
+              <!-- 최근 3일 -->
+              <button type="button" class="{{_local.filter.dateQuick === '3days' ? 'ecommerce-btn-date ecommerce-active' : 'ecommerce-btn-date ecommerce:cursor-pointer'}}" aria-pressed="{{_local.filter.dateQuick === '3days'}}">
+                <on type="click">
+                  <action handler="sirsoft-ecommerce.setDateRange" preset="3days"/>
+                  <set-state target="_local" filter.dateQuick="3days" filter.startDate="{{$prev.startDate}}" filter.endDate="{{$prev.endDate}}"/>
+                </on>
+                $t:sirsoft-ecommerce.admin.product_review.filter.date_quick.3days
+              </button>
+              <!-- 최근 1주일 -->
+              <button type="button" class="{{_local.filter.dateQuick === 'week' ? 'ecommerce-btn-date ecommerce-active' : 'ecommerce-btn-date ecommerce:cursor-pointer'}}" aria-pressed="{{_local.filter.dateQuick === 'week'}}">
+                <on type="click">
+                  <action handler="sirsoft-ecommerce.setDateRange" preset="week"/>
+                  <set-state target="_local" filter.dateQuick="week" filter.startDate="{{$prev.startDate}}" filter.endDate="{{$prev.endDate}}"/>
+                </on>
+                $t:sirsoft-ecommerce.admin.product_review.filter.date_quick.week
+              </button>
+              <!-- 최근 1개월 -->
+              <button type="button" class="{{_local.filter.dateQuick === 'month' ? 'ecommerce-btn-date ecommerce-active' : 'ecommerce-btn-date ecommerce:cursor-pointer'}}" aria-pressed="{{_local.filter.dateQuick === 'month'}}">
+                <on type="click">
+                  <action handler="sirsoft-ecommerce.setDateRange" preset="month"/>
+                  <set-state target="_local" filter.dateQuick="month" filter.startDate="{{$prev.startDate}}" filter.endDate="{{$prev.endDate}}"/>
+                </on>
+                $t:sirsoft-ecommerce.admin.product_review.filter.date_quick.month
+              </button>
+              <!-- 최근 3개월 -->
+              <button type="button" class="{{_local.filter.dateQuick === '3months' ? 'ecommerce-btn-date ecommerce-active' : 'ecommerce-btn-date ecommerce:cursor-pointer'}}" aria-pressed="{{_local.filter.dateQuick === '3months'}}">
+                <on type="click">
+                  <action handler="sirsoft-ecommerce.setDateRange" preset="3months"/>
+                  <set-state target="_local" filter.dateQuick="3months" filter.startDate="{{$prev.startDate}}" filter.endDate="{{$prev.endDate}}"/>
+                </on>
+                $t:sirsoft-ecommerce.admin.product_review.filter.date_quick.3months
+              </button>
+              <!-- 기간 제한 없음 — 날짜 입력을 비운다 -->
+              <button type="button" class="{{_local.filter.dateQuick === 'all' ? 'ecommerce-btn-date ecommerce-active' : 'ecommerce-btn-date ecommerce:cursor-pointer'}}" aria-pressed="{{_local.filter.dateQuick === 'all'}}">
+                <on type="click">
+                  <action handler="sirsoft-ecommerce.setDateRange" preset="all"/>
+                  <set-state target="_local" filter.dateQuick="all" filter.startDate="{{$prev.startDate}}" filter.endDate="{{$prev.endDate}}"/>
+                </on>
+                $t:sirsoft-ecommerce.admin.product_review.filter.date_quick.all
+              </button>
+            </div>
+          </div>
+          <div data-ref="filter_rating_row" data-slot="{{(_local.visibleFilters || []).includes('rating') ? 'basic_filters' : 'detail_filters'}}" data-slot-order="4" class="ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-start">
+            <responsive on="portable" class="ecommerce:flex ecommerce:gap-2 ecommerce:flex-col ecommerce:items-start"/>
+            <input type="checkbox" aria-label="$t:sirsoft-ecommerce.admin.product_review.filter.rating" class="{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2' : 'ecommerce:hidden ecommerce-hidden'}}" checked="{{(_local.visibleFilters || []).includes('rating')}}">
+              <on type="change">
+                <!-- 별점 필터 노출 스위치. 상태만 바꾸고, 저장은 필터 표시 선택기가 브라우저에 남긴다 -->
+                <set-state target="_local" visibleFilters="{{(_local.visibleFilters || []).includes('rating') ? (_local.visibleFilters || []).filter(f => f !== 'rating') : [...(_local.visibleFilters || []), 'rating']}}"/>
+              </on>
+            </input>
+            <span class="ecommerce:text-sm ecommerce:text-gray-600 ecommerce:block ecommerce:mb-2 ecommerce:dark:text-gray-400 ecommerce:w-28">
+              <responsive on="768-" class="ecommerce:text-sm ecommerce:text-gray-600 ecommerce:dark:text-gray-400 ecommerce:mb-0 ecommerce:shrink-0 ecommerce:flex ecommerce:items-center ecommerce:w-28"/>
+              $t:sirsoft-ecommerce.admin.product_review.filter.rating</span>
+            <div class="ecommerce-filter-options">
+              <label class="ecommerce-filter-option">
+                <input type="radio" :autoBinding="false" name="rating" value="" checked="{{(_local.filter.rating || '') === ''}}" class="ecommerce-radio">
+                  <on type="change">
+                    <!-- 별점을 가리지 않고 모두 -->
+                    <set-state target="_local" filter.rating=""/>
+                  </on>
+                </input>
+                <span class="ecommerce-text-body">$t:sirsoft-ecommerce.admin.product_review.filter.all</span>
+              </label>
+              <label class="ecommerce-filter-option">
+                <input type="radio" :autoBinding="false" name="rating" value="5" checked="{{(_local.filter.rating || '') === '5'}}" class="ecommerce-radio">
+                  <on type="change">
+                    <!-- 5점만 -->
+                    <set-state target="_local" filter.rating="5"/>
+                  </on>
+                </input>
+                <span class="ecommerce-text-body">★★★★★</span>
+              </label>
+              <label class="ecommerce-filter-option">
+                <input type="radio" :autoBinding="false" name="rating" value="4" checked="{{(_local.filter.rating || '') === '4'}}" class="ecommerce-radio">
+                  <on type="change">
+                    <!-- 4점만 -->
+                    <set-state target="_local" filter.rating="4"/>
+                  </on>
+                </input>
+                <span class="ecommerce-text-body">★★★★☆</span>
+              </label>
+              <label class="ecommerce-filter-option">
+                <input type="radio" :autoBinding="false" name="rating" value="3" checked="{{(_local.filter.rating || '') === '3'}}" class="ecommerce-radio">
+                  <on type="change">
+                    <!-- 3점만 -->
+                    <set-state target="_local" filter.rating="3"/>
+                  </on>
+                </input>
+                <span class="ecommerce-text-body">★★★☆☆</span>
+              </label>
+              <label class="ecommerce-filter-option">
+                <input type="radio" :autoBinding="false" name="rating" value="2" checked="{{(_local.filter.rating || '') === '2'}}" class="ecommerce-radio">
+                  <on type="change">
+                    <!-- 2점만 -->
+                    <set-state target="_local" filter.rating="2"/>
+                  </on>
+                </input>
+                <span class="ecommerce-text-body">★★☆☆☆</span>
+              </label>
+              <label class="ecommerce-filter-option">
+                <input type="radio" :autoBinding="false" name="rating" value="1" checked="{{(_local.filter.rating || '') === '1'}}" class="ecommerce-radio">
+                  <on type="change">
+                    <!-- 1점만 -->
+                    <set-state target="_local" filter.rating="1"/>
+                  </on>
+                </input>
+                <span class="ecommerce-text-body">★☆☆☆☆</span>
+              </label>
+            </div>
+          </div>
+          <div data-ref="filter_photo_row" data-slot="{{(_local.visibleFilters || []).includes('photo') ? 'basic_filters' : 'detail_filters'}}" data-slot-order="5" class="ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-start">
+            <responsive on="portable" class="ecommerce:flex ecommerce:gap-2 ecommerce:flex-col ecommerce:items-start"/>
+            <input type="checkbox" aria-label="$t:sirsoft-ecommerce.admin.product_review.filter.photo" class="{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2' : 'ecommerce:hidden ecommerce-hidden'}}" checked="{{(_local.visibleFilters || []).includes('photo')}}">
+              <on type="change">
+                <!-- 사진 유무 필터 노출 스위치. 상태만 바꾸고, 저장은 필터 표시 선택기가 브라우저에 남긴다 -->
+                <set-state target="_local" visibleFilters="{{(_local.visibleFilters || []).includes('photo') ? (_local.visibleFilters || []).filter(f => f !== 'photo') : [...(_local.visibleFilters || []), 'photo']}}"/>
+              </on>
+            </input>
+            <span class="ecommerce:text-sm ecommerce:text-gray-600 ecommerce:block ecommerce:mb-2 ecommerce:dark:text-gray-400 ecommerce:w-28">
+              <responsive on="768-" class="ecommerce:text-sm ecommerce:text-gray-600 ecommerce:dark:text-gray-400 ecommerce:mb-0 ecommerce:shrink-0 ecommerce:flex ecommerce:items-center ecommerce:w-28"/>
+              $t:sirsoft-ecommerce.admin.product_review.filter.photo</span>
+            <div class="ecommerce-filter-options">
+              <label class="ecommerce-filter-option">
+                <input type="radio" :autoBinding="false" name="photo" value="" checked="{{(_local.filter.photo || '') === ''}}" class="ecommerce-radio">
+                  <on type="change">
+                    <!-- 사진 유무를 가리지 않고 모두 -->
+                    <set-state target="_local" filter.photo=""/>
+                  </on>
+                </input>
+                <span class="ecommerce-text-body">$t:sirsoft-ecommerce.admin.product_review.filter.all</span>
+              </label>
+              <label class="ecommerce-filter-option">
+                <input type="radio" :autoBinding="false" name="photo" value="photo" checked="{{(_local.filter.photo || '') === 'photo'}}" class="ecommerce-radio">
+                  <on type="change">
+                    <!-- 사진이 붙은 후기 — 상품 화면에 크게 노출되므로 따로 살핀다 -->
+                    <set-state target="_local" filter.photo="photo"/>
+                  </on>
+                </input>
+                <span class="ecommerce-text-body">$t:sirsoft-ecommerce.admin.product_review.filter.photo_review</span>
+              </label>
+              <label class="ecommerce-filter-option">
+                <input type="radio" :autoBinding="false" name="photo" value="normal" checked="{{(_local.filter.photo || '') === 'normal'}}" class="ecommerce-radio">
+                  <on type="change">
+                    <!-- 글만 있는 후기 -->
+                    <set-state target="_local" filter.photo="normal"/>
+                  </on>
+                </input>
+                <span class="ecommerce-text-body">$t:sirsoft-ecommerce.admin.product_review.filter.text_review</span>
+              </label>
+            </div>
+          </div>
+        </div>
         <div data-ref="search_row" class="ecommerce:mb-4">
           <div class="ecommerce-flex-center ecommerce:flex-wrap ecommerce:gap-3 ecommerce:mb-3">
             <select name="searchField" aria-label="$t:common.search_field" class="ecommerce:w-36 ecommerce:text-sm" value="{{_local.filter.searchField ?? 'product_name'}}">
@@ -133,6 +506,9 @@
                       <field name="searchKeyword" value="{{$event.target.value}}"/>
                     </field>
                   </set-state>
+                </on>
+                <on type="keypress" key="Enter">
+                  <action-ref name="searchReviews"/>
                 </on>
               </input>
               <icon name="magnifying-glass" size="sm" class="ecommerce:absolute ecommerce:right-3 ecommerce:top-1/2 ecommerce:-translate-y-1/2 ecommerce-icon-muted ecommerce-text-muted ecommerce:pointer-events-none"/>
@@ -163,354 +539,62 @@
                 <set-state target="local" visibleColumns="{{$args[0]}}"/>
               </on>
             </column-selector>
-          </div>
-        </div>
-        <div data-ref="filter_rating_row" class="ecommerce-flex-center ecommerce:flex-wrap ecommerce:gap-3 ecommerce:mb-4">
-          <span class="ecommerce-text-label-subtle ecommerce:text-sm ecommerce:w-20 ecommerce:flex-shrink-0">$t:sirsoft-ecommerce.admin.product_review.filter.rating</span>
-          <div class="ecommerce:flex ecommerce:flex-wrap ecommerce:gap-2">
-            <!-- 별점을 가리지 않고 모두. 이 줄 아래 필터 버튼들은 값을 화면에 담지 않고 곧바로 주소를 바꾼다 — 조회 조건이 URL 에 있어야 재진입·뒤로가기에서 같은 목록이 다시 선다. 값을 바꿀 때마다 페이지를 1로 되돌리는 것은 조건이 좁아지면 보던 페이지가 결과 범위를 벗어나기 때문이다 -->
-            <button type="button" class="ecommerce-btn ecommerce-btn-sm">
-              <class-map key="{{(query.rating ?? '') === '' ? 'active' : 'inactive'}}">
-                <variant when="active">ecommerce:bg-gray-900 ecommerce:text-white ecommerce:dark:bg-white ecommerce:dark:text-gray-900</variant>
-                <variant when="inactive">ecommerce:bg-white ecommerce:border ecommerce:border-gray-300 ecommerce:text-gray-700 ecommerce:dark:bg-gray-800 ecommerce:dark:border-gray-600 ecommerce:dark:text-gray-300</variant>
-              </class-map>
+            <!-- 상세검색 — 기본에 두지 않은 조건(별점·사진)을 펼치고 접는다 -->
+            <button data-ref="detail_filter_toggle" type="button" class="ecommerce-btn ecommerce-btn-outline ecommerce-flex-center ecommerce:gap-2 ecommerce:shrink-0 ecommerce:whitespace-nowrap" aria-expanded="{{_local.showDetailFilter === true}}">
               <on type="click">
-                <navigate path="/admin/ecommerce/reviews" :mergeQuery="true" :replace="true" transition_overlay_target="review_datagrid__body">
-                  <query rating="" :page="1"/>
-                </navigate>
+                <set-state target="_local" showDetailFilter="{{!_local.showDetailFilter}}"/>
               </on>
-              $t:sirsoft-ecommerce.admin.product_review.filter.all
-            </button>
-            <!-- 5점만 -->
-            <button type="button" class="ecommerce-btn ecommerce-btn-sm">
-              <class-map key="{{(query.rating ?? '') === '5' ? 'active' : 'inactive'}}">
-                <variant when="active">ecommerce:bg-gray-900 ecommerce:text-white ecommerce:dark:bg-white ecommerce:dark:text-gray-900</variant>
-                <variant when="inactive">ecommerce:bg-white ecommerce:border ecommerce:border-gray-300 ecommerce:text-gray-700 ecommerce:dark:bg-gray-800 ecommerce:dark:border-gray-600 ecommerce:dark:text-gray-300</variant>
-              </class-map>
-              <on type="click">
-                <navigate path="/admin/ecommerce/reviews" :mergeQuery="true" :replace="true" transition_overlay_target="review_datagrid__body">
-                  <query rating="5" :page="1"/>
-                </navigate>
-              </on>
-              ★★★★★
-            </button>
-            <!-- 4점만 -->
-            <button type="button" class="ecommerce-btn ecommerce-btn-sm">
-              <class-map key="{{(query.rating ?? '') === '4' ? 'active' : 'inactive'}}">
-                <variant when="active">ecommerce:bg-gray-900 ecommerce:text-white ecommerce:dark:bg-white ecommerce:dark:text-gray-900</variant>
-                <variant when="inactive">ecommerce:bg-white ecommerce:border ecommerce:border-gray-300 ecommerce:text-gray-700 ecommerce:dark:bg-gray-800 ecommerce:dark:border-gray-600 ecommerce:dark:text-gray-300</variant>
-              </class-map>
-              <on type="click">
-                <navigate path="/admin/ecommerce/reviews" :mergeQuery="true" :replace="true" transition_overlay_target="review_datagrid__body">
-                  <query rating="4" :page="1"/>
-                </navigate>
-              </on>
-              ★★★★☆
-            </button>
-            <!-- 3점만 -->
-            <button type="button" class="ecommerce-btn ecommerce-btn-sm">
-              <class-map key="{{(query.rating ?? '') === '3' ? 'active' : 'inactive'}}">
-                <variant when="active">ecommerce:bg-gray-900 ecommerce:text-white ecommerce:dark:bg-white ecommerce:dark:text-gray-900</variant>
-                <variant when="inactive">ecommerce:bg-white ecommerce:border ecommerce:border-gray-300 ecommerce:text-gray-700 ecommerce:dark:bg-gray-800 ecommerce:dark:border-gray-600 ecommerce:dark:text-gray-300</variant>
-              </class-map>
-              <on type="click">
-                <navigate path="/admin/ecommerce/reviews" :mergeQuery="true" :replace="true" transition_overlay_target="review_datagrid__body">
-                  <query rating="3" :page="1"/>
-                </navigate>
-              </on>
-              ★★★☆☆
-            </button>
-            <!-- 2점만 -->
-            <button type="button" class="ecommerce-btn ecommerce-btn-sm">
-              <class-map key="{{(query.rating ?? '') === '2' ? 'active' : 'inactive'}}">
-                <variant when="active">ecommerce:bg-gray-900 ecommerce:text-white ecommerce:dark:bg-white ecommerce:dark:text-gray-900</variant>
-                <variant when="inactive">ecommerce:bg-white ecommerce:border ecommerce:border-gray-300 ecommerce:text-gray-700 ecommerce:dark:bg-gray-800 ecommerce:dark:border-gray-600 ecommerce:dark:text-gray-300</variant>
-              </class-map>
-              <on type="click">
-                <navigate path="/admin/ecommerce/reviews" :mergeQuery="true" :replace="true" transition_overlay_target="review_datagrid__body">
-                  <query rating="2" :page="1"/>
-                </navigate>
-              </on>
-              ★★☆☆☆
-            </button>
-            <!-- 1점만 — 낮은 별점부터 훑어 답글을 다는 것이 이 화면의 주된 쓰임이다 -->
-            <button type="button" class="ecommerce-btn ecommerce-btn-sm">
-              <class-map key="{{(query.rating ?? '') === '1' ? 'active' : 'inactive'}}">
-                <variant when="active">ecommerce:bg-gray-900 ecommerce:text-white ecommerce:dark:bg-white ecommerce:dark:text-gray-900</variant>
-                <variant when="inactive">ecommerce:bg-white ecommerce:border ecommerce:border-gray-300 ecommerce:text-gray-700 ecommerce:dark:bg-gray-800 ecommerce:dark:border-gray-600 ecommerce:dark:text-gray-300</variant>
-              </class-map>
-              <on type="click">
-                <navigate path="/admin/ecommerce/reviews" :mergeQuery="true" :replace="true" transition_overlay_target="review_datagrid__body">
-                  <query rating="1" :page="1"/>
-                </navigate>
-              </on>
-              ★☆☆☆☆
+              <span>$t:sirsoft-ecommerce.admin.product_review.filter.detail_search</span>
+              <icon name="{{_local.showDetailFilter ? 'chevron-up' : 'chevron-down'}}" class="ecommerce:text-sm"/>
             </button>
           </div>
         </div>
-        <div data-ref="filter_reply_status_row" class="ecommerce-flex-center ecommerce:flex-wrap ecommerce:gap-3 ecommerce:mb-4">
-          <span class="ecommerce-text-label-subtle ecommerce:text-sm ecommerce:w-20 ecommerce:flex-shrink-0">$t:sirsoft-ecommerce.admin.product_review.filter.reply_status</span>
-          <div class="ecommerce:flex ecommerce:flex-wrap ecommerce:gap-2">
-            <!-- 답글 여부를 가리지 않고 모두 -->
-            <button type="button" class="ecommerce-btn ecommerce-btn-sm">
-              <class-map key="{{(query.reply_status ?? '') === '' ? 'active' : 'inactive'}}">
-                <variant when="active">ecommerce:bg-gray-900 ecommerce:text-white ecommerce:dark:bg-white ecommerce:dark:text-gray-900</variant>
-                <variant when="inactive">ecommerce:bg-white ecommerce:border ecommerce:border-gray-300 ecommerce:text-gray-700 ecommerce:dark:bg-gray-800 ecommerce:dark:border-gray-600 ecommerce:dark:text-gray-300</variant>
-              </class-map>
-              <on type="click">
-                <navigate path="/admin/ecommerce/reviews" :mergeQuery="true" :replace="true" transition_overlay_target="review_datagrid__body">
-                  <query reply_status="" :page="1"/>
-                </navigate>
-              </on>
-              $t:sirsoft-ecommerce.admin.product_review.filter.all
-            </button>
-            <!-- 답글을 이미 단 후기 -->
-            <button type="button" class="ecommerce-btn ecommerce-btn-sm">
-              <class-map key="{{(query.reply_status ?? '') === 'replied' ? 'active' : 'inactive'}}">
-                <variant when="active">ecommerce:bg-gray-900 ecommerce:text-white ecommerce:dark:bg-white ecommerce:dark:text-gray-900</variant>
-                <variant when="inactive">ecommerce:bg-white ecommerce:border ecommerce:border-gray-300 ecommerce:text-gray-700 ecommerce:dark:bg-gray-800 ecommerce:dark:border-gray-600 ecommerce:dark:text-gray-300</variant>
-              </class-map>
-              <on type="click">
-                <navigate path="/admin/ecommerce/reviews" :mergeQuery="true" :replace="true" transition_overlay_target="review_datagrid__body">
-                  <query reply_status="replied" :page="1"/>
-                </navigate>
-              </on>
-              $t:sirsoft-ecommerce.admin.product_review.filter.replied
-            </button>
-            <!-- 답글 없는 후기 — 운영자가 손대야 할 몫이다 -->
-            <button type="button" class="ecommerce-btn ecommerce-btn-sm">
-              <class-map key="{{(query.reply_status ?? '') === 'not_replied' ? 'active' : 'inactive'}}">
-                <variant when="active">ecommerce:bg-gray-900 ecommerce:text-white ecommerce:dark:bg-white ecommerce:dark:text-gray-900</variant>
-                <variant when="inactive">ecommerce:bg-white ecommerce:border ecommerce:border-gray-300 ecommerce:text-gray-700 ecommerce:dark:bg-gray-800 ecommerce:dark:border-gray-600 ecommerce:dark:text-gray-300</variant>
-              </class-map>
-              <on type="click">
-                <navigate path="/admin/ecommerce/reviews" :mergeQuery="true" :replace="true" transition_overlay_target="review_datagrid__body">
-                  <query reply_status="not_replied" :page="1"/>
-                </navigate>
-              </on>
-              $t:sirsoft-ecommerce.admin.product_review.filter.not_replied
-            </button>
-          </div>
-        </div>
-        <div data-ref="filter_photo_row" class="ecommerce-flex-center ecommerce:flex-wrap ecommerce:gap-3 ecommerce:mb-4">
-          <span class="ecommerce-text-label-subtle ecommerce:text-sm ecommerce:w-20 ecommerce:flex-shrink-0">$t:sirsoft-ecommerce.admin.product_review.filter.photo</span>
-          <div class="ecommerce:flex ecommerce:flex-wrap ecommerce:gap-2">
-            <!-- 사진 유무를 가리지 않고 모두 -->
-            <button type="button" class="ecommerce-btn ecommerce-btn-sm">
-              <class-map key="{{(query.photo ?? '') === '' ? 'active' : 'inactive'}}">
-                <variant when="active">ecommerce:bg-gray-900 ecommerce:text-white ecommerce:dark:bg-white ecommerce:dark:text-gray-900</variant>
-                <variant when="inactive">ecommerce:bg-white ecommerce:border ecommerce:border-gray-300 ecommerce:text-gray-700 ecommerce:dark:bg-gray-800 ecommerce:dark:border-gray-600 ecommerce:dark:text-gray-300</variant>
-              </class-map>
-              <on type="click">
-                <navigate path="/admin/ecommerce/reviews" :mergeQuery="true" :replace="true" transition_overlay_target="review_datagrid__body">
-                  <query photo="" :page="1"/>
-                </navigate>
-              </on>
-              $t:sirsoft-ecommerce.admin.product_review.filter.all
-            </button>
-            <!-- 사진이 붙은 후기 — 상품 화면에 크게 노출되므로 따로 살핀다 -->
-            <button type="button" class="ecommerce-btn ecommerce-btn-sm">
-              <class-map key="{{(query.photo ?? '') === 'photo' ? 'active' : 'inactive'}}">
-                <variant when="active">ecommerce:bg-gray-900 ecommerce:text-white ecommerce:dark:bg-white ecommerce:dark:text-gray-900</variant>
-                <variant when="inactive">ecommerce:bg-white ecommerce:border ecommerce:border-gray-300 ecommerce:text-gray-700 ecommerce:dark:bg-gray-800 ecommerce:dark:border-gray-600 ecommerce:dark:text-gray-300</variant>
-              </class-map>
-              <on type="click">
-                <navigate path="/admin/ecommerce/reviews" :mergeQuery="true" :replace="true" transition_overlay_target="review_datagrid__body">
-                  <query photo="photo" :page="1"/>
-                </navigate>
-              </on>
-              $t:sirsoft-ecommerce.admin.product_review.filter.photo_review
-            </button>
-            <!-- 글만 있는 후기 -->
-            <button type="button" class="ecommerce-btn ecommerce-btn-sm">
-              <class-map key="{{(query.photo ?? '') === 'normal' ? 'active' : 'inactive'}}">
-                <variant when="active">ecommerce:bg-gray-900 ecommerce:text-white ecommerce:dark:bg-white ecommerce:dark:text-gray-900</variant>
-                <variant when="inactive">ecommerce:bg-white ecommerce:border ecommerce:border-gray-300 ecommerce:text-gray-700 ecommerce:dark:bg-gray-800 ecommerce:dark:border-gray-600 ecommerce:dark:text-gray-300</variant>
-              </class-map>
-              <on type="click">
-                <navigate path="/admin/ecommerce/reviews" :mergeQuery="true" :replace="true" transition_overlay_target="review_datagrid__body">
-                  <query photo="normal" :page="1"/>
-                </navigate>
-              </on>
-              $t:sirsoft-ecommerce.admin.product_review.filter.text_review
-            </button>
-          </div>
-        </div>
-        <div data-ref="filter_review_status_row" class="ecommerce-flex-center ecommerce:flex-wrap ecommerce:gap-3 ecommerce:mb-4">
-          <span class="ecommerce-text-label-subtle ecommerce:text-sm ecommerce:w-20 ecommerce:flex-shrink-0">$t:sirsoft-ecommerce.admin.product_review.filter.review_status</span>
-          <div class="ecommerce:flex ecommerce:flex-wrap ecommerce:gap-2">
-            <!-- 노출 여부를 가리지 않고 모두 -->
-            <button type="button" class="ecommerce-btn ecommerce-btn-sm">
-              <class-map key="{{(query.status ?? '') === '' ? 'active' : 'inactive'}}">
-                <variant when="active">ecommerce:bg-gray-900 ecommerce:text-white ecommerce:dark:bg-white ecommerce:dark:text-gray-900</variant>
-                <variant when="inactive">ecommerce:bg-white ecommerce:border ecommerce:border-gray-300 ecommerce:text-gray-700 ecommerce:dark:bg-gray-800 ecommerce:dark:border-gray-600 ecommerce:dark:text-gray-300</variant>
-              </class-map>
-              <on type="click">
-                <navigate path="/admin/ecommerce/reviews" :mergeQuery="true" :replace="true" transition_overlay_target="review_datagrid__body">
-                  <query status="" :page="1"/>
-                </navigate>
-              </on>
-              $t:sirsoft-ecommerce.admin.product_review.filter.all
-            </button>
-            <!-- 상품 화면에 보이는 후기 -->
-            <button type="button" class="ecommerce-btn ecommerce-btn-sm">
-              <class-map key="{{(query.status ?? '') === 'visible' ? 'active' : 'inactive'}}">
-                <variant when="active">ecommerce:bg-gray-900 ecommerce:text-white ecommerce:dark:bg-white ecommerce:dark:text-gray-900</variant>
-                <variant when="inactive">ecommerce:bg-white ecommerce:border ecommerce:border-gray-300 ecommerce:text-gray-700 ecommerce:dark:bg-gray-800 ecommerce:dark:border-gray-600 ecommerce:dark:text-gray-300</variant>
-              </class-map>
-              <on type="click">
-                <navigate path="/admin/ecommerce/reviews" :mergeQuery="true" :replace="true" transition_overlay_target="review_datagrid__body">
-                  <query status="visible" :page="1"/>
-                </navigate>
-              </on>
-              $t:sirsoft-ecommerce.admin.product_review.filter.visible
-            </button>
-            <!-- 숨긴 후기 — 신고·부적절로 내린 것이 여기 모인다 -->
-            <button type="button" class="ecommerce-btn ecommerce-btn-sm">
-              <class-map key="{{(query.status ?? '') === 'hidden' ? 'active' : 'inactive'}}">
-                <variant when="active">ecommerce:bg-gray-900 ecommerce:text-white ecommerce:dark:bg-white ecommerce:dark:text-gray-900</variant>
-                <variant when="inactive">ecommerce:bg-white ecommerce:border ecommerce:border-gray-300 ecommerce:text-gray-700 ecommerce:dark:bg-gray-800 ecommerce:dark:border-gray-600 ecommerce:dark:text-gray-300</variant>
-              </class-map>
-              <on type="click">
-                <navigate path="/admin/ecommerce/reviews" :mergeQuery="true" :replace="true" transition_overlay_target="review_datagrid__body">
-                  <query status="hidden" :page="1"/>
-                </navigate>
-              </on>
-              $t:sirsoft-ecommerce.admin.product_review.filter.hidden
-            </button>
-            <!-- 아직 승인하지 않은 후기 — 상품 화면에 보이지 않는다 -->
-            <button type="button" class="ecommerce-btn ecommerce-btn-sm">
-              <class-map key="{{(query.status ?? '') === 'pending' ? 'active' : 'inactive'}}">
-                <variant when="active">ecommerce:bg-gray-900 ecommerce:text-white ecommerce:dark:bg-white ecommerce:dark:text-gray-900</variant>
-                <variant when="inactive">ecommerce:bg-white ecommerce:border ecommerce:border-gray-300 ecommerce:text-gray-700 ecommerce:dark:bg-gray-800 ecommerce:dark:border-gray-600 ecommerce:dark:text-gray-300</variant>
-              </class-map>
-              <on type="click">
-                <navigate path="/admin/ecommerce/reviews" :mergeQuery="true" :replace="true" transition_overlay_target="review_datagrid__body">
-                  <query status="pending" :page="1"/>
-                </navigate>
-              </on>
-              $t:sirsoft-ecommerce.admin.product_review.filter.pending
-            </button>
-            <!-- 반려한 후기 — 작성자는 마이페이지에서 사유를 본다 -->
-            <button type="button" class="ecommerce-btn ecommerce-btn-sm">
-              <class-map key="{{(query.status ?? '') === 'rejected' ? 'active' : 'inactive'}}">
-                <variant when="active">ecommerce:bg-gray-900 ecommerce:text-white ecommerce:dark:bg-white ecommerce:dark:text-gray-900</variant>
-                <variant when="inactive">ecommerce:bg-white ecommerce:border ecommerce:border-gray-300 ecommerce:text-gray-700 ecommerce:dark:bg-gray-800 ecommerce:dark:border-gray-600 ecommerce:dark:text-gray-300</variant>
-              </class-map>
-              <on type="click">
-                <navigate path="/admin/ecommerce/reviews" :mergeQuery="true" :replace="true" transition_overlay_target="review_datagrid__body">
-                  <query status="rejected" :page="1"/>
-                </navigate>
-              </on>
-              $t:sirsoft-ecommerce.admin.product_review.filter.rejected
-            </button>
-          </div>
-        </div>
-        <div data-ref="filter_date_row" class="ecommerce-flex-center ecommerce:flex-wrap ecommerce:gap-3">
-          <span class="ecommerce-text-label-subtle ecommerce:text-sm ecommerce:w-20 ecommerce:flex-shrink-0">$t:sirsoft-ecommerce.admin.product_review.filter.date_range</span>
-          <div class="ecommerce-flex-center ecommerce:flex-wrap ecommerce:gap-2">
-            <input aria-label="$t:common.range_start|label={{$t('sirsoft-ecommerce.admin.product_review.filter.date_range')}}" type="date" class="ecommerce-input ecommerce:w-36" value="{{_local.filter.startDate ?? ''}}">
-              <on type="change">
-                <!-- 날짜를 직접 고르면 빠른 선택 표시를 푼다 — 둘 다 켜져 있으면 어느 쪽이 지금 조건인지 알 수 없다 -->
-                <set-state target="local" filter.startDate="{{$event.target.value}}" filter.dateQuick=""/>
-              </on>
-            </input>
-            <span class="ecommerce-text-secondary">~</span>
-            <input aria-label="$t:common.range_end|label={{$t('sirsoft-ecommerce.admin.product_review.filter.date_range')}}" type="date" class="ecommerce-input ecommerce:w-36" value="{{_local.filter.endDate ?? ''}}">
-              <on type="change">
-                <!-- 종료일도 같다 -->
-                <set-state target="local" filter.endDate="{{$event.target.value}}" filter.dateQuick=""/>
-              </on>
-            </input>
-            <!-- 기간 빠른 선택 — 핸들러가 오늘 기준으로 시작·종료일을 계산해 돌려주면 그 값($prev)을 폼에 담는다. 직접 고른 날짜와 섞이지 않도록 어느 쪽을 썼는지도 함께 기록한다 -->
-            <button type="button" class="{{_local.filter.dateQuick === 'today' ? 'ecommerce-btn-date ecommerce-active' : 'ecommerce-btn-date ecommerce:cursor-pointer'}}" aria-pressed="{{_local.filter.dateQuick === 'today'}}">
-              <on type="click">
-                <action handler="sirsoft-ecommerce.setDateRange" preset="today"/>
-                <set-state target="local" filter.dateQuick="today" filter.startDate="{{$prev.startDate}}" filter.endDate="{{$prev.endDate}}"/>
-              </on>
-              $t:sirsoft-ecommerce.admin.product_review.filter.date_quick.today
-            </button>
-            <!-- 최근 3일 -->
-            <button type="button" class="{{_local.filter.dateQuick === '3days' ? 'ecommerce-btn-date ecommerce-active' : 'ecommerce-btn-date ecommerce:cursor-pointer'}}" aria-pressed="{{_local.filter.dateQuick === '3days'}}">
-              <on type="click">
-                <action handler="sirsoft-ecommerce.setDateRange" preset="3days"/>
-                <set-state target="local" filter.dateQuick="3days" filter.startDate="{{$prev.startDate}}" filter.endDate="{{$prev.endDate}}"/>
-              </on>
-              $t:sirsoft-ecommerce.admin.product_review.filter.date_quick.3days
-            </button>
-            <!-- 최근 1주일 -->
-            <button type="button" class="{{_local.filter.dateQuick === 'week' ? 'ecommerce-btn-date ecommerce-active' : 'ecommerce-btn-date ecommerce:cursor-pointer'}}" aria-pressed="{{_local.filter.dateQuick === 'week'}}">
-              <on type="click">
-                <action handler="sirsoft-ecommerce.setDateRange" preset="week"/>
-                <set-state target="local" filter.dateQuick="week" filter.startDate="{{$prev.startDate}}" filter.endDate="{{$prev.endDate}}"/>
-              </on>
-              $t:sirsoft-ecommerce.admin.product_review.filter.date_quick.week
-            </button>
-            <!-- 최근 1개월 -->
-            <button type="button" class="{{_local.filter.dateQuick === 'month' ? 'ecommerce-btn-date ecommerce-active' : 'ecommerce-btn-date ecommerce:cursor-pointer'}}" aria-pressed="{{_local.filter.dateQuick === 'month'}}">
-              <on type="click">
-                <action handler="sirsoft-ecommerce.setDateRange" preset="month"/>
-                <set-state target="local" filter.dateQuick="month" filter.startDate="{{$prev.startDate}}" filter.endDate="{{$prev.endDate}}"/>
-              </on>
-              $t:sirsoft-ecommerce.admin.product_review.filter.date_quick.month
-            </button>
-            <!-- 최근 3개월 -->
-            <button type="button" class="{{_local.filter.dateQuick === '3months' ? 'ecommerce-btn-date ecommerce-active' : 'ecommerce-btn-date ecommerce:cursor-pointer'}}" aria-pressed="{{_local.filter.dateQuick === '3months'}}">
-              <on type="click">
-                <action handler="sirsoft-ecommerce.setDateRange" preset="3months"/>
-                <set-state target="local" filter.dateQuick="3months" filter.startDate="{{$prev.startDate}}" filter.endDate="{{$prev.endDate}}"/>
-              </on>
-              $t:sirsoft-ecommerce.admin.product_review.filter.date_quick.3months
-            </button>
-            <!-- 기간 제한 없음 — 날짜 입력을 비운다 -->
-            <button type="button" class="{{_local.filter.dateQuick === 'all' ? 'ecommerce-btn-date ecommerce-active' : 'ecommerce-btn-date ecommerce:cursor-pointer'}}" aria-pressed="{{_local.filter.dateQuick === 'all'}}">
-              <on type="click">
-                <action handler="sirsoft-ecommerce.setDateRange" preset="all"/>
-                <set-state target="local" filter.dateQuick="all" filter.startDate="{{$prev.startDate}}" filter.endDate="{{$prev.endDate}}"/>
-              </on>
-              $t:sirsoft-ecommerce.admin.product_review.filter.date_quick.all
-            </button>
-          </div>
-        </div>
+        <slot-container data-type="composite" data-ref="basic_filters_section" slotId="basic_filters" class="ecommerce-filter-grid"/>
+        <slot-container data-type="composite" data-ref="detail_filters_section" data-if="{{_local.showDetailFilter}}" slotId="detail_filters" class="ecommerce-filter-grid ecommerce:mt-4 ecommerce:pt-4"/>
         <div data-ref="filter_actions" class="ecommerce-flex-center ecommerce:border-t ecommerce:border-gray-200 ecommerce:dark:border-gray-700 ecommerce:pt-4 ecommerce:mt-4">
           <responsive on="portable" class="ecommerce-row-stack ecommerce:border-t ecommerce:border-gray-200 ecommerce:dark:border-gray-700 ecommerce:pt-4 ecommerce:mt-4"/>
           <div class="ecommerce:flex-1">
             <responsive on="portable" class="ecommerce:hidden ecommerce-hidden"/>
+            <button data-ref="edit_search_button_pc" type="button" class="{{_local.isEditMode ? 'ecommerce-btn ecommerce-btn-primary' : 'ecommerce-btn ecommerce-btn-outline'}}">
+              <on type="click">
+                <!-- 검색편집을 켜면 상세 필터를 함께 펼친다 — 숨겨 둔 조건을 기본으로 올리려면 보여야 한다 -->
+                <set-state target="_local" isEditMode="{{!_local.isEditMode}}" showDetailFilter="{{!_local.isEditMode ? true : _local.showDetailFilter}}"/>
+              </on>
+              <icon name="sliders" class="ecommerce:text-base"/>
+              <span>$t:sirsoft-ecommerce.admin.product_review.filter.edit_search</span>
+            </button>
           </div>
           <div class="ecommerce-flex-center ecommerce:justify-center ecommerce:gap-2 ecommerce:flex-1">
             <responsive on="portable" class="ecommerce:flex ecommerce:gap-2 ecommerce:w-full"/>
-            <!-- 검색 — 담아 둔 입력값을 주소로 옮긴다. 위 필터 버튼들이 이미 주소에 올려 둔 조건(별점·답글·사진·노출·정렬·쪽크기)은 그대로 들고 가야 하므로 함께 다시 실어 준다
-                 초기화 — 입력값을 비우고 조건 없는 주소로 옮긴다(주소를 안 바꾸면 화면만 비고 목록은 그대로다) -->
-            <button type="button" class="ecommerce-btn ecommerce-btn-primary ecommerce:text-sm">
+            <button data-ref="search_button" type="button" class="ecommerce-btn ecommerce-btn-primary">
               <responsive on="portable" class-merge="ecommerce:flex-1"/>
               <on type="click">
-                <navigate path="/admin/ecommerce/reviews" :mergeQuery="true" :replace="true" transition_overlay_target="review_datagrid__body">
-                  <query search_field="{{_local.filter.searchField !== 'product_name' ? _local.filter.searchField : ''}}" search_keyword="{{_local.filter.searchKeyword ?? ''}}" start_date="{{_local.filter.startDate ?? ''}}" end_date="{{_local.filter.endDate ?? ''}}" rating="{{query.rating || ''}}" reply_status="{{query.reply_status || ''}}" photo="{{query.photo || ''}}" status="{{query.status || ''}}" sort="{{query.sort || 'created_at_desc'}}" per_page="{{query.per_page || 20}}" :page="1"/>
-                </navigate>
+                <action-ref name="searchReviews"/>
               </on>
               $t:sirsoft-ecommerce.admin.product_review.filter.search
             </button>
-            <!-- 필터 초기화. 폼 상태와 주소 양쪽을 비운다 — 한쪽만 비우면 입력칸에 남은 값이 다음 검색에 되살아나거나, 주소에 남은 조건이 화면 표시와 어긋난다 -->
-            <button type="button" class="ecommerce-btn ecommerce-btn-outline ecommerce:text-sm">
+            <button data-ref="reset_button" type="button" class="ecommerce-btn ecommerce-btn-outline">
               <responsive on="portable" class-merge="ecommerce:flex-1"/>
               <on type="click">
-                <set-state target="local">
-                  <field name="filter">
-                    <field name="searchField" value="product_name"/>
-                    <field name="searchKeyword" value=""/>
-                    <field name="startDate" value=""/>
-                    <field name="endDate" value=""/>
-                    <field name="dateQuick" value=""/>
-                  </field>
-                </set-state>
-                <!-- audit:allow layout-list-context-navigate-merge-query 필터 초기화 — 걸려 있던 조건을 전부 비우는 것이 이 버튼의 목적이므로 병합하지 않는다. -->
-                <navigate path="/admin/ecommerce/reviews" :replace="true"/>
+                <action-ref name="resetReviewFilters"/>
               </on>
               $t:sirsoft-ecommerce.admin.product_review.filter.reset
             </button>
           </div>
           <div class="ecommerce:flex-1">
             <responsive on="portable" class="ecommerce:hidden ecommerce-hidden"/>
+          </div>
+          <!-- 검색편집(좁은 화면) — 넓은 화면 버튼과 같은 일을 한다 -->
+          <div data-ref="edit_search_row_mobile" class="ecommerce:hidden ecommerce-hidden">
+            <responsive on="portable" class="ecommerce:flex ecommerce:gap-2 ecommerce:w-full"/>
+            <button data-ref="edit_search_button_mobile" type="button" class="{{_local.isEditMode ? 'ecommerce-btn ecommerce-btn-primary ecommerce:flex-1' : 'ecommerce-btn ecommerce-btn-outline ecommerce:flex-1'}}">
+              <on type="click">
+                <!-- 검색편집을 켜면 상세 필터를 함께 펼친다 — 숨겨 둔 조건을 기본으로 올리려면 보여야 한다 -->
+                <set-state target="_local" isEditMode="{{!_local.isEditMode}}" showDetailFilter="{{!_local.isEditMode ? true : _local.showDetailFilter}}"/>
+              </on>
+              <icon name="sliders" class="ecommerce:text-base"/>
+              <span>$t:sirsoft-ecommerce.admin.product_review.filter.edit_search</span>
+            </button>
           </div>
         </div>
       </div>
@@ -549,9 +633,13 @@
               <variant when="inactive">ecommerce:bg-amber-50 ecommerce:border ecommerce:border-amber-300 ecommerce:text-amber-800 ecommerce:dark:bg-amber-900/30 ecommerce:dark:border-amber-700 ecommerce:dark:text-amber-300</variant>
             </class-map>
             <on type="click">
-              <navigate path="/admin/ecommerce/reviews" :mergeQuery="true" :replace="true" transition_overlay_target="review_datagrid__body">
-                <query status="{{query.status === 'pending' ? '' : 'pending'}}" :page="1"/>
-              </navigate>
+              <!-- 검색 필터의 상태 라디오도 같은 값으로 맞춘다 — 주소만 바꾸면 다음 [검색]이 옛 상태로 되돌린다 -->
+              <sequence>
+                <set-state target="_local" filter.status="{{query.status === 'pending' ? '' : 'pending'}}"/>
+                <navigate path="/admin/ecommerce/reviews" :mergeQuery="true" :replace="true" transition_overlay_target="review_datagrid__body">
+                  <query status="{{query.status === 'pending' ? '' : 'pending'}}" :page="1"/>
+                </navigate>
+              </sequence>
             </on>
             <span><blur-until-loaded sources="reviews"/>$t:sirsoft-ecommerce.admin.product_review.table.pending_count|count={{reviews.data?.meta?.pending_count ?? 0}}</span>
           </button>
@@ -605,7 +693,9 @@
                   <icon name="image" class="ecommerce:text-lg ecommerce-text-muted"/>
                 </div>
                 <div>
-                  <div class="ecommerce-text-primary ecommerce:font-medium">{{row.product?.name ?? ''}}</div>
+                  <!-- 상품 이름을 누르면 상품 수정 화면이 새 창으로 열린다(주문 목록과 같다) -->
+                  <a data-if="{{!!row.product?.product_code}}" href="{{'/admin/ecommerce/products/' + row.product?.product_code + '/edit'}}" target="_blank" class="ecommerce-text-primary ecommerce:font-medium ecommerce:cursor-pointer ecommerce:hover:underline ecommerce:hover:text-blue-600 ecommerce:dark:hover:text-blue-400">{{row.product?.name}}</a>
+                  <div data-if="{{!row.product?.product_code}}" class="ecommerce-text-primary ecommerce:font-medium">{{row.product?.name ?? ''}}</div>
                   <div data-if="{{row.option_snapshot_label}}" class="ecommerce-text-secondary ecommerce:text-xs">{{row.option_snapshot_label}}</div>
                 </div>
               </div>
@@ -628,33 +718,47 @@
           <column field="reviewer" header="$t:sirsoft-ecommerce.admin.product_review.table.columns.reviewer" width="120px" :sortable="false">
             <cell>
               <div>
-                <a data-if="{{!!row.user_id}}" href="/admin/users/{{row.user_id}}" class="ecommerce:text-blue-600 ecommerce:dark:text-blue-400 ecommerce:hover:underline ecommerce:cursor-pointer ecommerce:font-medium">
-                  <on type="click">
-                    <navigate/>
+                <action-menu data-type="composite" data-if="{{!!row.user_id}}" position="right">
+                  <prop name="items">
+                    <item id="view_member" href="/admin/users/{{row.user_id}}" target="_blank" label="$t:sirsoft-ecommerce.admin.product_review.table.view_member" iconName="user"/>
+                    <item id="search_member" label="$t:sirsoft-ecommerce.admin.product_review.table.search_member" iconName="magnifying-glass"/>
+                  </prop>
+                  <on event="onItemClick">
+                    <!-- 작성자 이름 메뉴 — 「회원 정보 보기」는 항목 자체가 새 창 링크라 갈래가 없고, 「이 회원으로 검색」만 회원 한정(user_uuid)을 건다 -->
+                    <switch>
+                      <case when="search_member">
+                        <sequence>
+                          <set-state target="_local" :selectedReviews="[]"/>
+                          <navigate path="/admin/ecommerce/reviews" :mergeQuery="true" :replace="true" transition_overlay_target="review_datagrid__body">
+                            <query user_uuid="{{row.user_id}}" page=""/>
+                          </navigate>
+                        </sequence>
+                      </case>
+                    </switch>
                   </on>
-                  {{row.user?.name ?? ''}}
-                </a>
+                  <span title="{{[(row.author_real_name ?? row.user?.real_name) ? $t('sirsoft-ecommerce.admin.common.real_name_sub', { name: row.author_real_name ?? row.user?.real_name }) : '', row.user?.email ?? ''].filter(Boolean).join(' · ')}}" class="ecommerce:font-medium ecommerce:whitespace-nowrap ecommerce:text-gray-900 ecommerce:dark:text-white ecommerce:cursor-pointer ecommerce:hover:underline">{{row.user?.name ?? ''}}</span>
+                </action-menu>
                 <!-- 회원이 없는 후기(다른 쇼핑몰에서 이관) — 저장된 작성자 이름 그대로 + 「이관」 표시 -->
                 <span data-if="{{!row.user_id}}" class="ecommerce:text-gray-700 ecommerce:dark:text-gray-300 ecommerce:font-medium">
                   <span>{{row.author_name ?? row.user?.name ?? ''}}</span>
                   <span data-if="{{row.is_imported}}" class="ecommerce-text-muted ecommerce:ml-1">($t:sirsoft-ecommerce.admin.product_review.table.imported)</span>
                   <span data-if="{{!row.is_imported}}" class="ecommerce-text-muted ecommerce:ml-1">($t:sirsoft-ecommerce.admin.order.detail.order_info.non_member)</span>
                 </span>
-                <!-- 실명 보조 줄 — 작성자 칸은 관리자 영역 표시 이름이다. 서버가 실명 키를 줄 때만(회원 조회 권한이 있고 표시 이름과 다를 때) 그린다. -->
-                <span data-if="{{!!(row.author_real_name ?? row.user?.real_name)}}" data-testid="real-name-sub" role="note" aria-label="{{$t('sirsoft-ecommerce.admin.common.real_name_sub', { name: row.author_real_name ?? row.user?.real_name })}}" class="ecommerce:text-xs ecommerce-text-muted ecommerce:block">{{row.author_real_name ?? row.user?.real_name}}</span>
+                <!-- 실명 보조 — 작성자 칸은 표시 이름 한 줄이다. 눈으로는 이름 풍선이 맡고 이 줄은 화면 낭독기만 읽는다. 서버가 실명 키를 줄 때만 있다. -->
+                <span data-if="{{!!(row.author_real_name ?? row.user?.real_name)}}" data-testid="real-name-sub" role="note" aria-label="{{$t('sirsoft-ecommerce.admin.common.real_name_sub', { name: row.author_real_name ?? row.user?.real_name })}}" class="ecommerce:sr-only">{{row.author_real_name ?? row.user?.real_name}}</span>
               </div>
             </cell>
           </column>
           <column field="order_number" header="$t:sirsoft-ecommerce.admin.product_review.table.columns.order_number" width="120px" :sortable="false">
             <cell>
-              <a data-if="{{!!row.orderOption?.order_number}}" href="{{`/admin/ecommerce/orders/${row.orderOption?.order_number}`}}" class="ecommerce:text-blue-600 ecommerce:hover:underline ecommerce:dark:text-blue-400">{{row.orderOption?.order_number ?? ''}}</a>
+              <a data-if="{{!!row.orderOption?.order_number}}" href="{{`/admin/ecommerce/orders/${row.orderOption?.order_number}`}}" target="_blank" class="ecommerce:whitespace-nowrap ecommerce:text-blue-600 ecommerce:hover:underline ecommerce:dark:text-blue-400">{{row.orderOption?.order_number ?? ''}}</a>
               <!-- 주문 없이 등록된 후기 -->
               <span data-if="{{!row.orderOption?.order_number}}" class="ecommerce-text-muted">—</span>
             </cell>
           </column>
           <column field="created_at" header="$t:sirsoft-ecommerce.admin.product_review.table.columns.created_at" width="120px" :sortable="false">
             <cell>
-              <div class="ecommerce-text-primary">{{row.created_at ?? ''}}</div>
+              <div class="ecommerce-text-primary ecommerce:whitespace-nowrap">{{row.created_at ?? ''}}</div>
             </cell>
           </column>
           <column field="reply" header="$t:sirsoft-ecommerce.admin.product_review.table.columns.reply" width="90px" :sortable="false">
@@ -1008,6 +1112,11 @@
               </div>
             </div>
           </expand>
+          <prop name="rowActions">
+            <item id="view_product" href="/admin/ecommerce/products/{{row.product?.product_code}}/edit" target="_blank" label="$t:sirsoft-ecommerce.admin.product_review.table.view_product" iconName="box" disabledField="product.product_code"/>
+            <item id="view_order" href="/admin/ecommerce/orders/{{row.orderOption?.order_number}}" target="_blank" label="$t:sirsoft-ecommerce.admin.product_review.table.view_order" iconName="receipt" disabledField="orderOption.order_number"/>
+            <item id="view_member" href="/admin/users/{{row.user_id}}" target="_blank" label="$t:sirsoft-ecommerce.admin.product_review.table.view_member" iconName="user" disabledField="user_id"/>
+          </prop>
           <on event="onSelectionChange">
             <!-- 표에서 고른 행 목록 — 위 일괄처리 줄이 이 값을 대상으로 삼는다 -->
             <set-state target="local" selectedReviews="{{$args[0]}}"/>

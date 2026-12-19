@@ -60,6 +60,16 @@
     color: oklch(87.2% .01 258.338);
   }
 
+  .koreaexim-text-label {
+    font-size: .875rem;
+    line-height: var(--tw-leading,calc(1.25 / .875));
+    color: oklch(44.6% .03 256.802);
+  }
+
+  .koreaexim-text-label:is([data-g7-color-scheme="dark"] *, [data-g7-color-scheme="dark"]):not(:where([data-g7-color-scheme="dark"] [data-g7-color-scheme="light"] *, [data-g7-color-scheme="dark"] [data-g7-color-scheme="light"])) {
+    color: oklch(87.2% .01 258.338);
+  }
+
   .koreaexim-text-label-subtle {
     font-size: .875rem;
     line-height: var(--tw-leading,calc(1.25 / .875));
@@ -222,6 +232,56 @@
 
   @media (hover:hover) {
     .koreaexim-btn-secondary:hover:is([data-g7-color-scheme="dark"] *, [data-g7-color-scheme="dark"]):not(:where([data-g7-color-scheme="dark"] [data-g7-color-scheme="light"] *, [data-g7-color-scheme="dark"] [data-g7-color-scheme="light"])) {
+      background-color: oklch(37.3% .034 259.733);
+    }
+  }
+
+  .koreaexim-btn-outline {
+    border-style: var(--tw-border-style);
+    border-width: 1px;
+    border-color: oklch(87.2% .01 258.338);
+    color: oklch(37.3% .034 259.733);
+    background-color: #0000;
+  }
+
+  @media (hover:hover) {
+    .koreaexim-btn-outline:hover {
+      background-color: oklch(98.5% .002 247.839);
+    }
+  }
+
+  .koreaexim-btn-outline:is([data-g7-color-scheme="dark"] *, [data-g7-color-scheme="dark"]):not(:where([data-g7-color-scheme="dark"] [data-g7-color-scheme="light"] *, [data-g7-color-scheme="dark"] [data-g7-color-scheme="light"])) {
+    border-color: oklch(44.6% .03 256.802);
+    color: oklch(87.2% .01 258.338);
+  }
+
+  @media (hover:hover) {
+    .koreaexim-btn-outline:hover:is([data-g7-color-scheme="dark"] *, [data-g7-color-scheme="dark"]):not(:where([data-g7-color-scheme="dark"] [data-g7-color-scheme="light"] *, [data-g7-color-scheme="dark"] [data-g7-color-scheme="light"])) {
+      background-color: oklch(37.3% .034 259.733);
+    }
+  }
+
+  .koreaexim-btn-icon {
+    border-radius: .5rem;
+    padding: calc(.25rem * 2);
+    color: oklch(55.1% .027 264.364);
+    transition-property: color,background-color,border-color,outline-color,text-decoration-color,fill,stroke,--tw-gradient-from,--tw-gradient-via,--tw-gradient-to;
+    transition-timing-function: var(--tw-ease,cubic-bezier(.4, 0, .2, 1));
+    transition-duration: var(--tw-duration,.15s);
+  }
+
+  @media (hover:hover) {
+    .koreaexim-btn-icon:hover {
+      background-color: oklch(96.7% .003 264.542);
+    }
+  }
+
+  .koreaexim-btn-icon:is([data-g7-color-scheme="dark"] *, [data-g7-color-scheme="dark"]):not(:where([data-g7-color-scheme="dark"] [data-g7-color-scheme="light"] *, [data-g7-color-scheme="dark"] [data-g7-color-scheme="light"])) {
+    color: oklch(70.7% .022 261.325);
+  }
+
+  @media (hover:hover) {
+    .koreaexim-btn-icon:hover:is([data-g7-color-scheme="dark"] *, [data-g7-color-scheme="dark"]):not(:where([data-g7-color-scheme="dark"] [data-g7-color-scheme="light"] *, [data-g7-color-scheme="dark"] [data-g7-color-scheme="light"])) {
       background-color: oklch(37.3% .034 259.733);
     }
   }
@@ -732,6 +792,10 @@
     background-color: oklch(21% .034 264.665);
   }
 
+  .koreaexim\:\[\&_\.btn\]\:\!w-auto .koreaexim-btn {
+    width: auto !important;
+  }
+
   .koreaexim\:\[\&_\.btn\]\:w-full .koreaexim-btn {
     width: 100%;
   }
@@ -816,6 +880,6 @@
 }
 
 /* 아이콘(<icon>)에 단 글자 크기 유틸리티 — 템플릿 아이콘 글꼴 CSS 의 line-height:1 이 이기던 것을 보존한다 */
-i:is(.koreaexim\:leading-none, .koreaexim\:text-xl, .koreaexim\:text-xs) {
+i:is(.koreaexim\:leading-none, .koreaexim\:text-base, .koreaexim\:text-xl, .koreaexim\:text-xs) {
   line-height: 1;
 }

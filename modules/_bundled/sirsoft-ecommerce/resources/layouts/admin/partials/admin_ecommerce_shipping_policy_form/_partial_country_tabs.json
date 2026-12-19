@@ -166,6 +166,13 @@
                         {
                             "type": "basic",
                             "name": "Span",
+                            "props": {
+                                "className": "ecommerce-flag ecommerce-flag-{{tabItem.country_code?.toLowerCase()}} ecommerce:mr-1.5"
+                            }
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Span",
                             "text": "{{tabItem.country_code}}"
                         }
                     ]

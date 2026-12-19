@@ -49,12 +49,14 @@ class IndexUploadsRequest extends FormRequest
      *
      * 화면은 값을 비울 때 `?referenced=` 처럼 빈 문자열을 보냅니다 — 그대로 두면
      * `Rule::in` 에 걸려 목록 전체가 422 가 됩니다.
+     *
+     * @return void
      */
     protected function prepareForValidation(): void
     {
         $cleared = [];
 
-        foreach (['search', 'referenced', 'date_from', 'date_to', 'sort_by', 'sort_order', 'per_page', 'page'] as $key) {
+        foreach (['search', 'referenced', 'date_from', 'date_to', 'uploader_uuid', 'sort_by', 'sort_order', 'per_page', 'page'] as $key) {
             if ($this->has($key) && $this->input($key) === '') {
                 $cleared[$key] = null;
             }
@@ -77,6 +79,8 @@ class IndexUploadsRequest extends FormRequest
             'referenced' => ['nullable', 'string', Rule::in(self::REFERENCED_STATES)],
             'date_from' => ['nullable', 'date'],
             'date_to' => ['nullable', 'date'],
+            // 올린 회원 한정 — 업로더 이름 메뉴의 「이 회원으로 검색」이 싣는다
+            'uploader_uuid' => ['nullable', 'string', 'uuid'],
             'sort_by' => ['nullable', 'string', Rule::in(self::SORTABLE)],
             'sort_order' => ['nullable', 'string', Rule::in(['asc', 'desc'])],
             'page' => ['nullable', 'integer', 'min:1'],
@@ -96,6 +100,7 @@ class IndexUploadsRequest extends FormRequest
             'referenced' => $this->validated('referenced') ?? 'all',
             'date_from' => $this->validated('date_from'),
             'date_to' => $this->validated('date_to'),
+            'uploader_uuid' => $this->validated('uploader_uuid'),
             'sort_by' => $this->validated('sort_by'),
             'sort_order' => $this->validated('sort_order'),
         ];

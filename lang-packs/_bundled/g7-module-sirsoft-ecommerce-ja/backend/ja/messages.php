@@ -72,6 +72,9 @@ return [
         'options_fetch_success' => '商品オプションを閲覧しました。',
         'options_fetch_failed' => '商品オプション閲覧に失敗しました。',
         'saved_mutual_skipped' => '保存しました。相手商品の関連商品がすでに上限に達しているため、「相互リンク」:count件は相手側に追加できませんでした。',
+        'bulk_labels_attached' => 'ラベルを付けました。付与 :attached · 期間変更 :updated',
+        'bulk_labels_detached' => 'ラベルを外しました。解除 :detached',
+        'bulk_labels_failed' => 'ラベルの一括変更に失敗しました。',
     ],
     'presets' => [
         'created' => '検索プリセットが保存されました。',
@@ -245,6 +248,7 @@ return [
         'status_changed' => 'ラベルステータスが変更されました。',
         'update_failed' => 'ラベル編集に失敗しました。',
         'delete_failed' => 'ラベル削除に失敗しました。',
+        'reorder_success' => 'ラベルの順序を保存しました。',
     ],
     'currency' => [
         'suffix' => [

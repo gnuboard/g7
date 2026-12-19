@@ -68,7 +68,7 @@ _목록 응답: `data.data[]` 배열 항목의 필드 + `data.pagination`._
 | number | integer | `166` | 목록에서의 순번 (페이지네이션 반영 행 번호 — HasRowNumber 파생) |
 | id | integer | `471` | 식별자 (삭제·답변이 받는 값) |
 | member | object | `{"uuid":"a2d5ad2e-4d99-46fe-9b64-d743f65f961f","name":"탈퇴…` | 회원. 비회원 문의거나 회원이 지워졌으면 `null` |
-| product | object | `{"id":513,"name":"무선 마우스 세트 #99","display_status":"visibl…` | 문의 대상 상품 (id · 이름 · 노출/판매 상태 라벨) |
+| product | object | `{"id":513,"name":"무선 마우스 세트 #99","display_status":"visibl…` | 문의 대상 상품 (id · 이름 · 노출/판매 상태 라벨). `product_code` 는 목록의 상품 링크(상품 수정 화면)가 쓴다 |
 | content_excerpt | string | `제품 구매 후 하자가 발생한 경우 A/S나 보증이 어떻게 되는지 궁…` | 본문 요약 100자. 질문 글 타입을 해석할 수 없으면 `null` |
 | is_answered | boolean | `false` | 답변 여부 — 행 배지가 이 값으로 갈립니다 |
 | answered_at | string | `2026-08-29 11:19:33` | answered 일시 |

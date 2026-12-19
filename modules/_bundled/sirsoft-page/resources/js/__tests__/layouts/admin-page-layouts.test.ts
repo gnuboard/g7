@@ -267,11 +267,14 @@ describe('admin_page_list.json', () => {
 
     // @scenario case=list_columns
     // @effects admin_page_list_title_and_slug_columns_link_to_public_page
-    it('title 컬럼의 제목이 Span 컴포넌트로 렌더링됨 (링크 없음)', () => {
+    it('title 컬럼의 제목을 누르면 관리자 상세로 간다', () => {
         const grids = findComponentsByName(adminPageList, 'DataGrid');
         const titleColumn = grids[0].props.columns.find((c: any) => c.field === 'title');
         const firstChild = titleColumn?.cellChildren?.[0]?.children?.[0];
-        expect(firstChild?.name).toBe('Span');
+        // 공개 화면 주소는 바로 아래 줄이 맡고, 제목은 다른 관리자 목록처럼 상세로 간다(돌아올 목록 조건을 싣는다)
+        expect(firstChild?.name).toBe('A');
+        expect(firstChild?.props?.href).toBe('/admin/pages/{{row.id}}');
+        expect(firstChild?.props?.mergeQuery).toBe(true);
     });
 
     // @scenario case=list_columns
@@ -320,22 +323,22 @@ describe('admin_page_list.json', () => {
 
     // @scenario case=list_published_filter
     // @effects admin_page_list_published_filter_select_drives_query
-    it('published_filter_select 가 list_options 안에서 sort_select 보다 앞에 위치함', () => {
-        const listOptions = findById(adminPageList, 'list_options');
-        expect(listOptions).not.toBeNull();
-        const childIds = asArray(listOptions?.children).map((c: any) => c.id);
-        const publishedIdx = childIds.indexOf('published_filter_select');
-        const sortIdx = childIds.indexOf('sort_select');
-        expect(publishedIdx).toBeGreaterThanOrEqual(0);
-        expect(sortIdx).toBeGreaterThanOrEqual(0);
-        expect(publishedIdx).toBeLessThan(sortIdx);
+    it('게시 상태는 검색 줄에서 검색·초기화 버튼 앞에 있고, 목록 도구 줄에는 정렬·쪽당 개수만 남는다', () => {
+        const searchRow = findById(adminPageList, 'search_row');
+        const ids = asArray(searchRow?.children).map((c: any) => c.id);
+        const at = (id: string) => ids.indexOf(id);
+        expect(at('published_filter_select')).toBeGreaterThanOrEqual(0);
+        expect(at('published_filter_select')).toBeLessThan(at('search_button'));
+        expect(at('search_button')).toBeLessThan(at('reset_button'));
+        expect(asArray(findById(adminPageList, 'list_options')?.children).map((c: any) => c.id)).toEqual(['sort_select', 'per_page_select']);
     });
 
     // @scenario case=list_published_filter
     // @effects admin_page_list_published_filter_select_drives_query
-    it("published_filter_select 가 query.published 를 value 로 바인딩하고 nullish fallback '' 을 사용함", () => {
+    it("published_filter_select 는 담아 둔 조건을 보이고, 그 조건은 진입할 때 주소에서 채운다", () => {
         const select = findById(adminPageList, 'published_filter_select');
-        expect(select.props.value).toContain('query.published');
+        expect(select.props.value).toContain('_local.filter.published');
+        expect(JSON.stringify((adminPageList as any).init_actions)).toContain('"published":"{{query.published ?? \'\'}}"');
         expect(select.props.value).toMatch(/\?\?\s*''/);
     });
 
@@ -353,15 +356,18 @@ describe('admin_page_list.json', () => {
 
     // @scenario case=list_published_filter
     // @effects admin_page_list_published_filter_select_drives_query
-    it("published_filter_select change 가 navigate 로 published 쿼리를 갱신하고 페이지를 1 로 리셋함", () => {
+    it('게시 상태를 고르면 담기만 하고, 검색이 검색어와 함께 적용하며 쪽을 비운다', () => {
         const select = findById(adminPageList, 'published_filter_select');
         const changeAction = asArray(select?.actions).find((a: any) => a.type === 'change');
-        expect(changeAction).toBeDefined();
-        expect(changeAction.handler).toBe('navigate');
-        expect(changeAction.params.path).toBe('/admin/pages');
-        expect(changeAction.params.mergeQuery).toBe(true);
-        expect(changeAction.params.query.published).toContain('$event.target.value');
-        expect(changeAction.params.query.page).toBe(1);
+        expect(changeAction.handler).toBe('setState');
+        expect(changeAction.params['filter.published']).toContain('$event.target.value');
+
+        // 적용은 검색 버튼·Enter 가 함께 쓰는 searchPages 하나가 맡는다
+        const search = JSON.stringify((adminPageList as any).named_actions.searchPages);
+        expect(search).toContain('"published":"{{_local.filter.published');
+        expect(search).toContain('"filters[0][value]":"{{_local.filter.searchKeyword');
+        expect(search).toContain('"page":""');
+        expect(JSON.stringify(findById(adminPageList, 'search_button').actions)).toContain('"actionRef":"searchPages"');
     });
 
     // @scenario case=list_published_filter
@@ -423,8 +429,8 @@ describe('admin_page_list.json', () => {
         const changeAction = asArray(input?.actions).find((a: any) => a.type === 'change');
         expect(changeAction?.handler).toBe('setState');
         expect(changeAction?.params?.target).not.toBe('global');
-        // 저장 키는 searchQuery 유지
-        expect(changeAction?.params).toHaveProperty('searchQuery');
+        // 검색 액션이 읽는 자리와 같은 키에 담는다
+        expect(changeAction?.params).toHaveProperty(['filter.searchKeyword']);
     });
 
     // @scenario case=list_search

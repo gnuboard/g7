@@ -55,5 +55,8 @@
   },
   "sirsoft-ecommerce-exhibitions": {
     "name": "特集管理"
+  },
+  "sirsoft-ecommerce-product-labels": {
+    "name": "商品ラベル管理"
   }
 }

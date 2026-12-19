@@ -169,7 +169,7 @@ $t:sirsoft-ecommerce.admin.product.filter.date</span>
         </div>
       </div>
       <div data-ref="sales_status_filter_row" data-slot="{{(_local.visibleFilters || []).includes('salesStatus') ? 'basic_filters' : 'detail_filters'}}" data-slot-order="3" class="ecommerce:flex ecommerce:flex-col ecommerce:gap-2">
-        <responsive on="768-" class="ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-center"/>
+        <responsive on="768-" class="ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-start"/>
         <input type="checkbox" aria-label="$t:sirsoft-ecommerce.admin.product.filter.sales_status" class="{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2' : 'ecommerce:hidden ecommerce-hidden'}}" checked="{{(_local.visibleFilters || []).includes('salesStatus')}}">
           <on type="change">
             <!-- 판매상태 필터 노출 스위치. 네 상태를 겹쳐 고를 수 있어 배열로 담긴다. 어떤 필터를 기본에 둘지는 운영자별 취향이라 서버가 아니라 브라우저에 남긴다 — 여기서는 상태만 바꾸고, 저장은 셸의 필터 표시 선택기가 바뀐 값을 받아 브라우저에 남긴다. -->
@@ -179,8 +179,8 @@ $t:sirsoft-ecommerce.admin.product.filter.date</span>
         <span class="ecommerce:text-sm ecommerce:text-gray-600 ecommerce:block ecommerce:mb-2 ecommerce:dark:text-gray-400 ecommerce:w-32">
           <responsive on="768-" class="ecommerce:text-sm ecommerce:text-gray-600 ecommerce:dark:text-gray-400 ecommerce:mb-0 ecommerce:shrink-0 ecommerce:flex ecommerce:items-center ecommerce:w-32"/>
 $t:sirsoft-ecommerce.admin.product.filter.sales_status</span>
-        <div class="ecommerce-filter-buttons">
-          <label class="ecommerce-flex-center ecommerce:gap-2 ecommerce:cursor-pointer ecommerce-text-label">
+        <div class="ecommerce-filter-options">
+          <label class="ecommerce-filter-option ecommerce-text-label">
             <input type="checkbox" class="ecommerce-checkbox" checked="{{!_local.filter.salesStatus || (_local.filter.salesStatus || []).length === 0}}">
               <on type="change">
                 <!-- "전체" 는 별도 값이 아니라 **빈 배열**이다 — 상태를 하나도 고르지 않은 것과 전부 고른 것이 같은 결과이므로 조건 자체를 뺀다. -->
@@ -189,7 +189,7 @@ $t:sirsoft-ecommerce.admin.product.filter.sales_status</span>
             </input>
             <span>$t:sirsoft-ecommerce.admin.product.filter.sales_status_options.all</span>
           </label>
-          <label class="ecommerce-flex-center ecommerce:gap-2 ecommerce:cursor-pointer ecommerce-text-label">
+          <label class="ecommerce-filter-option ecommerce-text-label">
             <input type="checkbox" class="ecommerce-checkbox" checked="{{(_local.filter.salesStatus || []).includes('on_sale')}}">
               <on type="change">
                 <!-- 판매중. 네 상태는 겹쳐 고를 수 있어 배열에 넣고 뺀다(주문 상태 필터와 같은 관용구). -->
@@ -198,7 +198,7 @@ $t:sirsoft-ecommerce.admin.product.filter.sales_status</span>
             </input>
             <span>$t:sirsoft-ecommerce.enums.sales_status.on_sale</span>
           </label>
-          <label class="ecommerce-flex-center ecommerce:gap-2 ecommerce:cursor-pointer ecommerce-text-label">
+          <label class="ecommerce-filter-option ecommerce-text-label">
             <input type="checkbox" class="ecommerce-checkbox" checked="{{(_local.filter.salesStatus || []).includes('suspended')}}">
               <on type="change">
                 <!-- 판매중지. 품절과 달리 운영자가 명시적으로 내린 상태다. -->
@@ -207,7 +207,7 @@ $t:sirsoft-ecommerce.admin.product.filter.sales_status</span>
             </input>
             <span>$t:sirsoft-ecommerce.enums.sales_status.suspended</span>
           </label>
-          <label class="ecommerce-flex-center ecommerce:gap-2 ecommerce:cursor-pointer ecommerce-text-label">
+          <label class="ecommerce-filter-option ecommerce-text-label">
             <input type="checkbox" class="ecommerce-checkbox" checked="{{(_local.filter.salesStatus || []).includes('sold_out')}}">
               <on type="change">
                 <!-- 품절. 재고가 0 이 되면 자동으로 잡히는 상태라 재고 필터와 겹쳐 쓰면 교집합이 된다. -->
@@ -216,7 +216,7 @@ $t:sirsoft-ecommerce.admin.product.filter.sales_status</span>
             </input>
             <span>$t:sirsoft-ecommerce.enums.sales_status.sold_out</span>
           </label>
-          <label class="ecommerce-flex-center ecommerce:gap-2 ecommerce:cursor-pointer ecommerce-text-label">
+          <label class="ecommerce-filter-option ecommerce-text-label">
             <input type="checkbox" class="ecommerce-checkbox" checked="{{(_local.filter.salesStatus || []).includes('coming_soon')}}">
               <on type="change">
                 <!-- 판매예정. 판매 시작일이 아직 오지 않은 상품이다. -->
@@ -228,7 +228,7 @@ $t:sirsoft-ecommerce.admin.product.filter.sales_status</span>
         </div>
       </div>
       <div data-ref="display_status_filter_row" data-slot="{{(_local.visibleFilters || []).includes('displayStatus') ? 'basic_filters' : 'detail_filters'}}" data-slot-order="4" class="ecommerce:flex ecommerce:flex-col ecommerce:gap-2">
-        <responsive on="768-" class="ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-center"/>
+        <responsive on="768-" class="ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-start"/>
         <input type="checkbox" aria-label="$t:sirsoft-ecommerce.admin.product.filter.display_status" class="{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2' : 'ecommerce:hidden ecommerce-hidden'}}" checked="{{(_local.visibleFilters || []).includes('displayStatus')}}">
           <on type="change">
             <!-- 전시상태 필터 노출 스위치. 판매상태와 달리 하나만 고르는 값이다. 어떤 필터를 기본에 둘지는 운영자별 취향이라 서버가 아니라 브라우저에 남긴다 — 여기서는 상태만 바꾸고, 저장은 셸의 필터 표시 선택기가 바뀐 값을 받아 브라우저에 남긴다. -->
@@ -238,8 +238,8 @@ $t:sirsoft-ecommerce.admin.product.filter.sales_status</span>
         <span class="ecommerce:text-sm ecommerce:text-gray-600 ecommerce:block ecommerce:mb-2 ecommerce:dark:text-gray-400 ecommerce:w-32">
           <responsive on="768-" class="ecommerce:text-sm ecommerce:text-gray-600 ecommerce:dark:text-gray-400 ecommerce:mb-0 ecommerce:shrink-0 ecommerce:flex ecommerce:items-center ecommerce:w-32"/>
 $t:sirsoft-ecommerce.admin.product.filter.display_status</span>
-        <div class="ecommerce-filter-buttons">
-          <label class="ecommerce-flex-center ecommerce:gap-2 ecommerce:cursor-pointer ecommerce-text-label">
+        <div class="ecommerce-filter-options">
+          <label class="ecommerce-filter-option ecommerce-text-label">
             <input type="radio" :autoBinding="false" value="all" name="display_status" class="ecommerce-radio" checked="{{(_local.filter.displayStatus || 'all') === 'all'}}">
               <on type="change">
                 <!-- 전시상태는 판매상태와 달리 **하나만** 고른다 — 그래서 배열이 아니라 라디오이고 "전체" 도 값(`all`)이다. -->
@@ -248,7 +248,7 @@ $t:sirsoft-ecommerce.admin.product.filter.display_status</span>
             </input>
             <span>$t:sirsoft-ecommerce.admin.product.filter.display_status_options.all</span>
           </label>
-          <label class="ecommerce-flex-center ecommerce:gap-2 ecommerce:cursor-pointer ecommerce-text-label">
+          <label class="ecommerce-filter-option ecommerce-text-label">
             <input type="radio" :autoBinding="false" value="visible" name="display_status" class="ecommerce-radio" checked="{{_local.filter.displayStatus === 'visible'}}">
               <on type="change">
                 <!-- 노출. 전시상태는 쇼핑몰에서 보이는지만 정하고 살 수 있는지는 판매상태가 정한다 — 둘은 독립이다. -->
@@ -257,7 +257,7 @@ $t:sirsoft-ecommerce.admin.product.filter.display_status</span>
             </input>
             <span>$t:sirsoft-ecommerce.enums.display_status.visible</span>
           </label>
-          <label class="ecommerce-flex-center ecommerce:gap-2 ecommerce:cursor-pointer ecommerce-text-label">
+          <label class="ecommerce-filter-option ecommerce-text-label">
             <input type="radio" :autoBinding="false" value="hidden" name="display_status" class="ecommerce-radio" checked="{{_local.filter.displayStatus === 'hidden'}}">
               <on type="change">
                 <!-- 숨김. 숨긴 상품도 주소를 알면 들어갈 수 있으므로 "판매중지" 와 같지 않다. -->
@@ -298,7 +298,7 @@ $t:sirsoft-ecommerce.admin.product.filter.brand</span>
         </div>
       </div>
       <div data-ref="tax_status_filter_row" data-slot="{{(_local.visibleFilters || []).includes('taxStatus') ? 'basic_filters' : 'detail_filters'}}" data-slot-order="6" class="ecommerce:flex ecommerce:flex-col ecommerce:gap-2">
-        <responsive on="768-" class="ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-center"/>
+        <responsive on="768-" class="ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-start"/>
         <input type="checkbox" aria-label="$t:sirsoft-ecommerce.admin.product.filter.tax_status" class="{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2' : 'ecommerce:hidden ecommerce-hidden'}}" checked="{{(_local.visibleFilters || []).includes('taxStatus')}}">
           <on type="change">
             <!-- 과세구분 필터 노출 스위치. 면세 상품을 따로 쓰는 몰에서만 의미가 있다. 어떤 필터를 기본에 둘지는 운영자별 취향이라 서버가 아니라 브라우저에 남긴다 — 여기서는 상태만 바꾸고, 저장은 셸의 필터 표시 선택기가 바뀐 값을 받아 브라우저에 남긴다. -->
@@ -308,8 +308,8 @@ $t:sirsoft-ecommerce.admin.product.filter.brand</span>
         <span class="ecommerce:text-sm ecommerce:text-gray-600 ecommerce:block ecommerce:mb-2 ecommerce:dark:text-gray-400 ecommerce:w-32">
           <responsive on="768-" class="ecommerce:text-sm ecommerce:text-gray-600 ecommerce:dark:text-gray-400 ecommerce:mb-0 ecommerce:shrink-0 ecommerce:flex ecommerce:items-center ecommerce:w-32"/>
 $t:sirsoft-ecommerce.admin.product.filter.tax_status</span>
-        <div class="ecommerce-filter-buttons">
-          <label class="ecommerce-flex-center ecommerce:gap-2 ecommerce:cursor-pointer ecommerce-text-label">
+        <div class="ecommerce-filter-options">
+          <label class="ecommerce-filter-option ecommerce-text-label">
             <input type="radio" :autoBinding="false" value="all" name="tax_status" class="ecommerce-radio" checked="{{(_local.filter.taxStatus || 'all') === 'all'}}">
               <on type="change">
                 <!-- 과세구분도 하나만 고르는 값이라 "전체" 가 값(`all`)이다. -->
@@ -318,7 +318,7 @@ $t:sirsoft-ecommerce.admin.product.filter.tax_status</span>
             </input>
             <span>$t:sirsoft-ecommerce.admin.product.filter.tax_status_options.all</span>
           </label>
-          <label class="ecommerce-flex-center ecommerce:gap-2 ecommerce:cursor-pointer ecommerce-text-label">
+          <label class="ecommerce-filter-option ecommerce-text-label">
             <input type="radio" :autoBinding="false" value="taxable" name="tax_status" class="ecommerce-radio" checked="{{_local.filter.taxStatus === 'taxable'}}">
               <on type="change">
                 <!-- 과세. 부가세 계산 대상이라 주문 금액 구성이 면세 상품과 다르다. -->
@@ -327,7 +327,7 @@ $t:sirsoft-ecommerce.admin.product.filter.tax_status</span>
             </input>
             <span>$t:sirsoft-ecommerce.enums.tax_status.taxable</span>
           </label>
-          <label class="ecommerce-flex-center ecommerce:gap-2 ecommerce:cursor-pointer ecommerce-text-label">
+          <label class="ecommerce-filter-option ecommerce-text-label">
             <input type="radio" :autoBinding="false" value="tax_free" name="tax_status" class="ecommerce-radio" checked="{{_local.filter.taxStatus === 'tax_free'}}">
               <on type="change">
                 <!-- 면세. 도서·농산물처럼 법으로 정해진 품목에 쓴다. -->
@@ -336,7 +336,7 @@ $t:sirsoft-ecommerce.admin.product.filter.tax_status</span>
             </input>
             <span>$t:sirsoft-ecommerce.enums.tax_status.tax_free</span>
           </label>
-          <label class="ecommerce-flex-center ecommerce:gap-2 ecommerce:cursor-pointer ecommerce-text-label">
+          <label class="ecommerce-filter-option ecommerce-text-label">
             <input type="radio" :autoBinding="false" value="zero_rated" name="tax_status" class="ecommerce-radio" checked="{{_local.filter.taxStatus === 'zero_rated'}}">
               <on type="change">
                 <!-- 영세(세율 0%). 상품 기본값이 영세이거나 옵션 중 하나라도 영세로 지정한 상품을 찾는다 -->
@@ -358,8 +358,8 @@ $t:sirsoft-ecommerce.admin.product.filter.tax_status</span>
         <span class="ecommerce:text-sm ecommerce:text-gray-600 ecommerce:block ecommerce:mb-2 ecommerce:dark:text-gray-400 ecommerce:w-32">
           <responsive on="768-" class="ecommerce:text-sm ecommerce:text-gray-600 ecommerce:dark:text-gray-400 ecommerce:mb-0 ecommerce:shrink-0 ecommerce:flex ecommerce:items-center ecommerce:w-32"/>
 $t:sirsoft-ecommerce.admin.product.filter.price</span>
-        <div>
-          <responsive on="768-" class="ecommerce:flex-row ecommerce:items-center"/>
+        <div class="ecommerce:flex ecommerce:flex-col ecommerce:gap-2">
+          <responsive on="768-" class="ecommerce:flex ecommerce:flex-row ecommerce:flex-wrap ecommerce:items-center ecommerce:gap-2"/>
           <select name="priceType" aria-label="$t:sirsoft-ecommerce.admin.product.filter.price_type_select" class="ecommerce:w-full" value="{{_local.filter.priceType || 'selling_price'}}">
             <responsive on="768-" class="ecommerce:w-28"/>
             <options>
@@ -372,17 +372,17 @@ $t:sirsoft-ecommerce.admin.product.filter.price</span>
             </on>
           </select>
           <div class="ecommerce-flex-center ecommerce:gap-2">
-            <input type="number" value="{{_local.filter?.minPrice ?? ''}}" min="0" step="1" placeholder="$t:sirsoft-ecommerce.admin.product.filter.min_price" class="ecommerce:w-32">
+            <input id="product_filter_min_price" type="number" value="{{_local.filter?.minPrice ?? ''}}" min="0" step="1" placeholder="$t:sirsoft-ecommerce.admin.product.filter.min_price" class="ecommerce:w-32">
               <on type="change">
-                <!-- 숫자를 한 자리씩 칠 때마다 담지 않고 300ms 묶는다(자릿수를 늘리는 동안 중간값이 조건이 되지 않게). -->
-                <set-state :debounce="300" target="_local" filter.minPrice="{{$event.target.value}}"/>
+                <!-- 치는 대로 담는다. 조회는 [검색] 을 눌러야 나가므로 묶을 이유가 없고, 묶으면 같은 `filter` 를 고치는 옆 칸의 쓰기가 예전 값으로 덮어써 앞 칸이 빠진다. -->
+                <set-state target="_local" filter.minPrice="{{$event.target.value}}"/>
               </on>
             </input>
             <span class="ecommerce-text-muted ecommerce:shrink-0">~</span>
-            <input type="number" value="{{_local.filter?.maxPrice ?? ''}}" min="0" step="1" placeholder="$t:sirsoft-ecommerce.admin.product.filter.max_price" class="ecommerce:w-32">
+            <input id="product_filter_max_price" type="number" value="{{_local.filter?.maxPrice ?? ''}}" min="0" step="1" placeholder="$t:sirsoft-ecommerce.admin.product.filter.max_price" class="ecommerce:w-32">
               <on type="change">
-                <!-- 최소값과 같은 이유로 묶는다. 한쪽만 넣어도 서버는 열린 구간으로 받는다. -->
-                <set-state :debounce="300" target="_local" filter.maxPrice="{{$event.target.value}}"/>
+                <!-- 최소값과 같은 이유로 바로 담는다. 한쪽만 넣어도 서버는 열린 구간으로 받는다. -->
+                <set-state target="_local" filter.maxPrice="{{$event.target.value}}"/>
               </on>
             </input>
           </div>
@@ -400,19 +400,19 @@ $t:sirsoft-ecommerce.admin.product.filter.price</span>
           <responsive on="768-" class="ecommerce:text-sm ecommerce:text-gray-600 ecommerce:dark:text-gray-400 ecommerce:mb-0 ecommerce:shrink-0 ecommerce:flex ecommerce:items-center ecommerce:w-32"/>
 $t:sirsoft-ecommerce.admin.product.filter.stock</span>
         <div class="ecommerce-flex-center ecommerce:gap-2">
-          <input type="text" value="{{_local.filter?.minStock ?? ''}}" placeholder="$t:sirsoft-ecommerce.admin.product.filter.min" class="ecommerce-input">
+          <input id="product_filter_min_stock" type="text" value="{{_local.filter?.minStock ?? ''}}" placeholder="$t:sirsoft-ecommerce.admin.product.filter.min" class="ecommerce-input">
             <responsive on="768-" class-merge="ecommerce:w-28"/>
             <on type="change">
               <!-- 재고는 옵션 단위로 잡히므로 이 범위는 상품 기준 합계에 걸린다. 가격 칸과 달리 `type="text"` 라 숫자 아닌 입력도 들어올 수 있고 판정은 서버가 한다. -->
-              <set-state :debounce="300" target="_local" filter.minStock="{{$event.target.value}}"/>
+              <set-state target="_local" filter.minStock="{{$event.target.value}}"/>
             </on>
           </input>
           <span class="ecommerce-text-muted ecommerce:shrink-0">~</span>
-          <input type="text" value="{{_local.filter?.maxStock ?? ''}}" placeholder="$t:sirsoft-ecommerce.admin.product.filter.max" class="ecommerce-input">
+          <input id="product_filter_max_stock" type="text" value="{{_local.filter?.maxStock ?? ''}}" placeholder="$t:sirsoft-ecommerce.admin.product.filter.max" class="ecommerce-input">
             <responsive on="768-" class-merge="ecommerce:w-28"/>
             <on type="change">
-              <!-- 최소 재고와 같은 이유로 묶는다. 0 을 넣으면 품절만 보는 것과 비슷하지만 품절 상태와 재고 0 이 항상 같지는 않다. -->
-              <set-state :debounce="300" target="_local" filter.maxStock="{{$event.target.value}}"/>
+              <!-- 가격 칸과 같은 이유로 바로 담는다. 0 을 넣으면 품절만 보는 것과 비슷하지만 품절 상태와 재고 0 이 항상 같지는 않다. -->
+              <set-state target="_local" filter.maxStock="{{$event.target.value}}"/>
             </on>
           </input>
           <span class="ecommerce-text-muted ecommerce:shrink-0">$t:sirsoft-ecommerce.admin.product.filter.stock_unit</span>
@@ -436,6 +436,40 @@ $t:sirsoft-ecommerce.admin.product.filter.shipping_policy</span>
               <set-state target="_local" filter.shippingPolicy="{{$event.target.value}}"/>
             </on>
           </select>
+        </div>
+      </div>
+      <div data-ref="label_filter_row" data-slot="{{(_local.visibleFilters || []).includes('label') ? 'basic_filters' : 'detail_filters'}}" data-slot-order="10" class="ecommerce:flex ecommerce:flex-col ecommerce:gap-2">
+        <responsive on="768-" class="ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-start"/>
+        <input type="checkbox" aria-label="$t:sirsoft-ecommerce.admin.product.filter.label" class="{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2' : 'ecommerce:hidden ecommerce-hidden'}}" checked="{{(_local.visibleFilters || []).includes('label')}}">
+          <on type="change">
+            <!-- 라벨 필터 노출 스위치. 어떤 필터를 기본에 둘지는 운영자별 취향이라 서버가 아니라 브라우저에 남긴다 — 여기서는 상태만 바꾸고, 저장은 셸의 필터 표시 선택기가 바뀐 값을 받아 브라우저에 남긴다. -->
+              <set-state target="_local" visibleFilters="{{(_local.visibleFilters || []).includes('label') ? (_local.visibleFilters || []).filter(f => f !== 'label') : [...(_local.visibleFilters || []), 'label']}}"/>
+          </on>
+        </input>
+        <span class="ecommerce:text-sm ecommerce:text-gray-600 ecommerce:block ecommerce:mb-2 ecommerce:dark:text-gray-400 ecommerce:w-32">
+          <responsive on="768-" class="ecommerce:text-sm ecommerce:text-gray-600 ecommerce:dark:text-gray-400 ecommerce:mb-0 ecommerce:shrink-0 ecommerce:flex ecommerce:items-center ecommerce:w-32"/>
+$t:sirsoft-ecommerce.admin.product.filter.label</span>
+        <div data-ref="label_filter_options" class="ecommerce-filter-options">
+          <label class="ecommerce-filter-option ecommerce-text-label">
+            <input type="checkbox" class="ecommerce-checkbox" checked="{{(_local.filter.labelIds || []).length === 0}}">
+              <on type="change">
+                <!-- "전체" 는 빈 배열이다 — 라벨 조건을 뺀다. -->
+                <set-state target="_local" :filter.labelIds="[]"/>
+              </on>
+            </input>
+            <span>$t:common.all</span>
+          </label>
+          <label data-each="label in {{product_labels?.data?.data ?? []}}" class="ecommerce-filter-option ecommerce-text-label">
+            <input type="checkbox" class="ecommerce-checkbox" data-ref="label_filter_{{label.id}}" checked="{{(_local.filter.labelIds || []).includes(String(label.id))}}" disabled="{{!(_local.filter.labelIds || []).includes(String(label.id)) &amp;&amp; (_local.filter.labelIds || []).length >= 10}}">
+              <on type="change">
+                <!-- 붙은 라벨로 거른다. 여럿을 고르면 고른 라벨이 모두 붙은 상품만 남는다(사용자 목록의 라벨 칩과 같다, 최대 10개).
+                     기간이 끝났거나 꺼진 라벨이 붙은 상품도 나온다 — 찾아서 뗄 수 있어야 한다. -->
+                <set-state target="_local" filter.labelIds="{{(_local.filter.labelIds || []).includes(String(label.id)) ? (_local.filter.labelIds || []).filter(id => id !== String(label.id)) : [...(_local.filter.labelIds || []), String(label.id)]}}"/>
+              </on>
+            </input>
+            <span>{{$localized(label.name) + (label.is_active ? '' : ' (' + $t('sirsoft-ecommerce.admin.product.labels.inactive') + ')')}}</span>
+          </label>
+          <span class="ecommerce-filter-hint">$t:sirsoft-ecommerce.admin.product.filter.label_all_hint</span>
         </div>
       </div>
     </div>
@@ -475,12 +509,13 @@ $t:sirsoft-ecommerce.admin.product.filter.shipping_policy</span>
               <field name="minStock" value="{{preset.conditions?.minStock || ''}}"/>
               <field name="maxStock" value="{{preset.conditions?.maxStock || ''}}"/>
               <field name="shippingPolicy" value="{{preset.conditions?.shippingPolicy || ''}}"/>
+              <field name="labelIds" value="{{[].concat(preset.conditions?.labelIds ?? (preset.conditions?.labelId ? [preset.conditions.labelId] : [])).map(String)}}"/>
             </field>
           </set-state>
           <action-ref name="resetExpandedOptionState"/>
           <!-- audit:allow layout-list-context-navigate-merge-query 프리셋 적용 — 프리셋은 조건 세트를 통째로 갈아끼우는 것이므로 병합하면 직전 조건이 섞인다. 주문 목록의 프리셋 규약과 동일. -->
           <navigate path="/admin/ecommerce/products" :replace="true" :mergeQuery="false">
-            <query :page="1" preset_id="{{preset.id}}" search_field="{{(preset.conditions?.searchField || 'all') !== 'all' ? preset.conditions?.searchField : null}}" search_keyword="{{preset.conditions?.searchKeyword || null}}" category_id1="{{preset.conditions?.category1 || null}}" category_id2="{{preset.conditions?.category2 || null}}" category_id3="{{preset.conditions?.category3 || null}}" category_id4="{{preset.conditions?.category4 || null}}" category_id="{{preset.conditions?.category4 || preset.conditions?.category3 || preset.conditions?.category2 || preset.conditions?.category1 || null}}" no_category="{{preset.conditions?.noCategoryRegistered ? 'true' : null}}" sales_status="{{(preset.conditions?.salesStatus || []).length > 0 ? preset.conditions?.salesStatus : null}}" display_status="{{(preset.conditions?.displayStatus || 'all') !== 'all' ? preset.conditions?.displayStatus : null}}" brand_id="{{preset.conditions?.brandId || null}}" no_brand="{{preset.conditions?.noBrandRegistered ? 'true' : null}}" tax_status="{{(preset.conditions?.taxStatus || 'all') !== 'all' ? preset.conditions?.taxStatus : null}}" date_type="{{(preset.conditions?.dateType || 'created_at') !== 'created_at' ? preset.conditions?.dateType : null}}" start_date="{{preset.conditions?.startDate || null}}" end_date="{{preset.conditions?.endDate || null}}" price_type="{{(preset.conditions?.priceType || 'selling_price') !== 'selling_price' ? preset.conditions?.priceType : null}}" min_price="{{preset.conditions?.minPrice || null}}" max_price="{{preset.conditions?.maxPrice || null}}" min_stock="{{preset.conditions?.minStock || null}}" max_stock="{{preset.conditions?.maxStock || null}}" shipping_policy_id="{{preset.conditions?.shippingPolicy || null}}"/>
+            <query :page="1" preset_id="{{preset.id}}" search_field="{{(preset.conditions?.searchField || 'all') !== 'all' ? preset.conditions?.searchField : null}}" search_keyword="{{preset.conditions?.searchKeyword || null}}" category_id1="{{preset.conditions?.category1 || null}}" category_id2="{{preset.conditions?.category2 || null}}" category_id3="{{preset.conditions?.category3 || null}}" category_id4="{{preset.conditions?.category4 || null}}" category_id="{{preset.conditions?.category4 || preset.conditions?.category3 || preset.conditions?.category2 || preset.conditions?.category1 || null}}" no_category="{{preset.conditions?.noCategoryRegistered ? 'true' : null}}" sales_status="{{(preset.conditions?.salesStatus || []).length > 0 ? preset.conditions?.salesStatus : null}}" display_status="{{(preset.conditions?.displayStatus || 'all') !== 'all' ? preset.conditions?.displayStatus : null}}" brand_id="{{preset.conditions?.brandId || null}}" no_brand="{{preset.conditions?.noBrandRegistered ? 'true' : null}}" tax_status="{{(preset.conditions?.taxStatus || 'all') !== 'all' ? preset.conditions?.taxStatus : null}}" date_type="{{(preset.conditions?.dateType || 'created_at') !== 'created_at' ? preset.conditions?.dateType : null}}" start_date="{{preset.conditions?.startDate || null}}" end_date="{{preset.conditions?.endDate || null}}" price_type="{{(preset.conditions?.priceType || 'selling_price') !== 'selling_price' ? preset.conditions?.priceType : null}}" min_price="{{preset.conditions?.minPrice || null}}" max_price="{{preset.conditions?.maxPrice || null}}" min_stock="{{preset.conditions?.minStock || null}}" max_stock="{{preset.conditions?.maxStock || null}}" shipping_policy_id="{{preset.conditions?.shippingPolicy || null}}" label_ids="{{[].concat(preset.conditions?.labelIds ?? (preset.conditions?.labelId ? [preset.conditions.labelId] : [])).length > 0 ? [].concat(preset.conditions?.labelIds ?? [preset.conditions.labelId]).map(String) : null}}" label_id="{{null}}"/>
           </navigate>
           <toast type="info" message="$t:sirsoft-ecommerce.admin.product.preset.applied|name={{preset.name}}"/>
         </on>
@@ -509,7 +544,7 @@ $t:sirsoft-ecommerce.admin.product.filter.shipping_policy</span>
         <div class="ecommerce:flex-1 ecommerce:min-w-64 ecommerce:relative">
           <responsive on="portable" class="ecommerce:flex-1 ecommerce:min-w-0 ecommerce:relative"/>
           <icon name="search" class="ecommerce:text-base ecommerce:absolute ecommerce:left-3 ecommerce:top-1/2 ecommerce:-translate-y-1/2 ecommerce-text-muted"/>
-          <input type="text" placeholder="$t:sirsoft-ecommerce.admin.product.search.placeholder" class="ecommerce-input ecommerce:pl-10" value="{{_local.filter.searchKeyword}}">
+          <input id="product_filter_keyword" type="text" placeholder="$t:sirsoft-ecommerce.admin.product.search.placeholder" class="ecommerce-input ecommerce:pl-10" value="{{_local.filter.searchKeyword}}">
             <on type="change">
               <!-- 타이핑은 300ms 묶어 담기만 한다 — 글자마다 조회하면 목록 API 를 계속 친다. 실제 조회는 Enter 나 검색 버튼이다. -->
               <set-state :debounce="300" target="_local" filter.searchKeyword="{{$event.target.value}}"/>
@@ -636,6 +671,7 @@ $t:sirsoft-ecommerce.admin.product.filter.shipping_policy</span>
                   <field name="minStock" value=""/>
                   <field name="maxStock" value=""/>
                   <field name="shippingPolicy" value=""/>
+                  <field name="labelIds" :value="[]"/>
                 </field>
               </set-state>
               <action-ref name="resetExpandedOptionState"/>

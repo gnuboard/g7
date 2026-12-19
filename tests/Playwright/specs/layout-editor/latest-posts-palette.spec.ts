@@ -207,6 +207,8 @@ test.describe('@layout-editor 최신글 블록 — 확장 묶음 탭', () => {
     await expect(guestPage.locator('[data-testid="lp-root"]').first(), '사용자 화면에 위젯이 그려져야 한다').toBeVisible(
       { timeout: 15_000 },
     );
+    // 상자는 받는 중에도 먼저 선다 — 줄이 그려질 때까지 기다린 뒤 센다
+    await expect(guestPage.locator('[data-testid="lp-item"]').first(), '글이 그려져야 한다').toBeVisible({ timeout: 15_000 });
     const rows = await guestPage.locator('[data-testid="lp-item"]').count();
     const titles = await guestPage.locator('[data-testid="lp-title"]').allInnerTexts();
     const boards = await guestPage.locator('[data-testid="lp-board"]').allInnerTexts();

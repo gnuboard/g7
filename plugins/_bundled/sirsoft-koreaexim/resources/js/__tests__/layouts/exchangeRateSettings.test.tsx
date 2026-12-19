@@ -155,10 +155,14 @@ describe('Exchange rate history controls', () => {
     const {container}=await utils.render();
     const select=container.querySelectorAll('select')[0];
     fireEvent.change(select,{target:{value:'auth_error'}});
+    // 고르기만 해서는 조회하지 않는다 — 검색 버튼이 담아 둔 조건을 주소로 옮긴다
+    await waitFor(() => expect(select.value).toBe('auth_error'));
+    expect(utils.mockNavigate).not.toHaveBeenCalled();
+    fireEvent.click(container.querySelector('#history_search_button')!);
     await waitFor(() => expect(utils.mockNavigate).toHaveBeenCalled());
     const target=utils.mockNavigate.mock.calls[0][0];
     expect(target).toContain('status=auth_error');
-    expect(target).toContain('page=1');
+    expect(target).not.toContain('page=3');
   });
   /** @scenario flow=expand
    * @effects admin_ui_contract */

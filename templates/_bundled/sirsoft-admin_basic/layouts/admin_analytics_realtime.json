@@ -542,7 +542,21 @@
                                                                     "props": {
                                                                         "className": "text-label"
                                                                     },
-                                                                    "text": "{{row.country_name ?? row.country_code ?? '-'}}"
+                                                                    "children": [
+                                                                        {
+                                                                            "type": "basic",
+                                                                            "name": "Span",
+                                                                            "if": "{{(row.country_code ?? '').length === 2}}",
+                                                                            "props": {
+                                                                                "className": "{{'fi fi-' + (row.country_code ?? '').toLowerCase() + ' mr-1.5'}}"
+                                                                            }
+                                                                        },
+                                                                        {
+                                                                            "type": "basic",
+                                                                            "name": "Span",
+                                                                            "text": "{{row.country_name ?? row.country_code ?? '-'}}"
+                                                                        }
+                                                                    ]
                                                                 }
                                                             ]
                                                         },
@@ -610,28 +624,52 @@
                                                                     "text": "{{row.user.name}}"
                                                                 },
                                                                 {
-                                                                    "id": "realtime_member_link_{{$idx}}",
-                                                                    "type": "basic",
-                                                                    "name": "A",
+                                                                    "id": "realtime_member_menu_{{$idx}}",
+                                                                    "type": "composite",
+                                                                    "name": "ActionMenu",
                                                                     "if": "{{!!row.user?.uuid && (current_user?.data?.permissions ?? []).some(p => (p?.identifier ?? p) === 'core.users.read')}}",
                                                                     "props": {
-                                                                        "href": "/admin/users/{{row.user.uuid}}",
-                                                                        "target": "_blank",
-                                                                        "className": "text-hint underline block text-left"
+                                                                        "position": "right",
+                                                                        "items": [
+                                                                            {
+                                                                                "id": "view_member",
+                                                                                "label": "$t:admin.analytics.visitors.action.view_member",
+                                                                                "iconName": "user",
+                                                                                "href": "/admin/users/{{row.user.uuid}}",
+                                                                                "target": "_blank"
+                                                                            },
+                                                                            {
+                                                                                "id": "timeline",
+                                                                                "label": "$t:admin.analytics.visitors.timeline_button",
+                                                                                "iconName": "clock-rotate-left",
+                                                                                "href": "/admin/analytics/visitors/{{row.visitor_key}}",
+                                                                                "target": "_blank",
+                                                                                "if": "{{!!row.visitor_key && (current_user?.data?.permissions ?? []).some(p => (p?.identifier ?? p) === 'core.analytics.privacy')}}"
+                                                                            }
+                                                                        ]
                                                                     },
-                                                                    "text": "{{row.user.name}}"
+                                                                    "children": [
+                                                                        {
+                                                                            "comment": "이 화면은 조회 조건이 없는 실시간 현황이라 「이 회원으로 검색」 대신 그 방문자의 타임라인을 준다. 실명은 툴팁과 낭독기용 줄로만 알린다.",
+                                                                            "type": "basic",
+                                                                            "name": "Span",
+                                                                            "props": {
+                                                                                "title": "{{row.user.real_name ? $t('admin.common.real_name.label') + ': ' + row.user.real_name : ''}}",
+                                                                                "className": "text-hint underline whitespace-nowrap cursor-pointer"
+                                                                            },
+                                                                            "text": "{{row.user.name}}"
+                                                                        }
+                                                                    ]
                                                                 },
                                                                 {
-                                                                    "comment": "실명 보조 줄. 서버는 회원 조회 권한이 있는 관리자에게, 실명이 표시 이름과 다를 때만 real_name 을 싣는다.",
                                                                     "id": "realtime_member_real_name_{{$rowNumber}}",
                                                                     "type": "basic",
                                                                     "name": "Span",
                                                                     "if": "{{!!row.user?.real_name}}",
                                                                     "props": {
-                                                                        "title": "$t:admin.common.real_name.label",
-                                                                        "className": "text-hint block"
+                                                                        "className": "sr-only"
                                                                     },
-                                                                    "text": "{{row.user.real_name}}"
+                                                                    "text": "{{$t('admin.common.real_name.label') + ': ' + row.user.real_name}}"
                                                                 }
                                                             ]
                                                         }

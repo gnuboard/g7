@@ -257,9 +257,22 @@
                                 "type": "basic",
                                 "name": "Div",
                                 "props": {
-                                    "className": "board:flex board:justify-end board:mb-6"
+                                    "className": "board-flex-center board:flex-wrap board:gap-3 board:mb-6"
                                 },
                                 "children": [
+                                    {
+                                        "id": "total_count",
+                                        "type": "basic",
+                                        "name": "Span",
+                                        "blur_until_loaded": {
+                                            "enabled": true,
+                                            "data_sources": "boards"
+                                        },
+                                        "props": {
+                                            "className": "board-text-label board:mr-auto"
+                                        },
+                                        "text": "$t:sirsoft-board.admin.posts.total_count|count={{boards?.data?.pagination?.total ?? 0}}"
+                                    },
                                     {
                                         "id": "search_bar",
                                         "type": "composite",
@@ -283,7 +296,53 @@
                                             "name": "search",
                                             "placeholder": "$t:sirsoft-board.admin.board.index.search_placeholder",
                                             "value": "{{query.search || ''}}",
-                                            "className": "board:w-64"
+                                            "className": "board:w-64",
+                                            "showButton": true
+                                        }
+                                    },
+                                    {
+                                        "id": "per_page_select",
+                                        "type": "basic",
+                                        "name": "Select",
+                                        "actions": [
+                                            {
+                                                "comment": "한 쪽에 몇 개 — 개수를 바꾸면 쪽 번호의 뜻이 달라지므로 1 로 되돌린다",
+                                                "type": "change",
+                                                "handler": "navigate",
+                                                "params": {
+                                                    "path": "/admin/boards",
+                                                    "mergeQuery": true,
+                                                    "replace": true,
+                                                    "query": {
+                                                        "per_page": "{{$event.target.value}}",
+                                                        "page": 1
+                                                    }
+                                                }
+                                            }
+                                        ],
+                                        "props": {
+                                            "name": "per_page",
+                                            "aria-label": "$t:common.per_page",
+                                            "className": "board:w-36",
+                                            "value": "{{query.per_page || '10'}}",
+                                            "options": [
+                                                {
+                                                    "value": "10",
+                                                    "label": "$t:sirsoft-board.admin.posts.per_page.10"
+                                                },
+                                                {
+                                                    "value": "20",
+                                                    "label": "$t:sirsoft-board.admin.posts.per_page.20"
+                                                },
+                                                {
+                                                    "value": "50",
+                                                    "label": "$t:sirsoft-board.admin.posts.per_page.50"
+                                                },
+                                                {
+                                                    "value": "100",
+                                                    "label": "$t:sirsoft-board.admin.posts.per_page.100"
+                                                }
+                                            ]
                                         }
                                     }
                                 ]

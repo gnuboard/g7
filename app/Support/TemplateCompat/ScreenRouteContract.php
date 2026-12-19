@@ -50,6 +50,7 @@ final class ScreenRouteContract
             ['key' => 'ecommerce.product', 'path' => '/{shop}/products/{product_code}', 'symptom' => 'shop'],
             ['key' => 'ecommerce.products', 'path' => '/{shop}/products', 'symptom' => 'shop'],
             ['key' => 'ecommerce.category', 'path' => '/{shop}/category/{slug}', 'symptom' => 'shop'],
+            ['key' => 'ecommerce.label', 'path' => '/{shop}/label/{slug}', 'symptom' => 'label'],
             ['key' => 'ecommerce.exhibitions', 'path' => '/{shop}/exhibitions', 'symptom' => 'exhibition'],
             ['key' => 'ecommerce.exhibition', 'path' => '/{shop}/exhibition/{slug}', 'symptom' => 'exhibition'],
             ['key' => 'ecommerce.coupons', 'path' => '/{shop}/coupons', 'symptom' => 'coupon'],

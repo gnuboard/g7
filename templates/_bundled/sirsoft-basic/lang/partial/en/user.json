@@ -153,6 +153,7 @@
     "list_title": "Products",
     "show_title": "Product Detail",
     "category_title": "Category",
+    "label_title": "Label products",
     "cart_title": "Cart",
     "checkout_title": "Checkout",
     "order_complete_title": "Order Complete",

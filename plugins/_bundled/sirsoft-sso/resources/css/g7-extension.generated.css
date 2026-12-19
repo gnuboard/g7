@@ -161,6 +161,11 @@
     opacity: .5;
   }
 
+  .sso-btn-sm {
+    padding-inline: calc(.25rem * 3);
+    padding-block: calc(.25rem * 1.5);
+  }
+
   .sso-btn-primary {
     background-color: oklch(21% .034 264.665);
     color: #fff;
@@ -205,6 +210,31 @@
 
   @media (hover:hover) {
     .sso-btn-secondary:hover:is([data-g7-color-scheme="dark"] *, [data-g7-color-scheme="dark"]):not(:where([data-g7-color-scheme="dark"] [data-g7-color-scheme="light"] *, [data-g7-color-scheme="dark"] [data-g7-color-scheme="light"])) {
+      background-color: oklch(37.3% .034 259.733);
+    }
+  }
+
+  .sso-btn-outline {
+    border-style: var(--tw-border-style);
+    border-width: 1px;
+    border-color: oklch(87.2% .01 258.338);
+    color: oklch(37.3% .034 259.733);
+    background-color: #0000;
+  }
+
+  @media (hover:hover) {
+    .sso-btn-outline:hover {
+      background-color: oklch(98.5% .002 247.839);
+    }
+  }
+
+  .sso-btn-outline:is([data-g7-color-scheme="dark"] *, [data-g7-color-scheme="dark"]):not(:where([data-g7-color-scheme="dark"] [data-g7-color-scheme="light"] *, [data-g7-color-scheme="dark"] [data-g7-color-scheme="light"])) {
+    border-color: oklch(44.6% .03 256.802);
+    color: oklch(87.2% .01 258.338);
+  }
+
+  @media (hover:hover) {
+    .sso-btn-outline:hover:is([data-g7-color-scheme="dark"] *, [data-g7-color-scheme="dark"]):not(:where([data-g7-color-scheme="dark"] [data-g7-color-scheme="light"] *, [data-g7-color-scheme="dark"] [data-g7-color-scheme="light"])) {
       background-color: oklch(37.3% .034 259.733);
     }
   }
@@ -430,6 +460,12 @@
 
   .sso-form-hint:is([data-g7-color-scheme="dark"] *, [data-g7-color-scheme="dark"]):not(:where([data-g7-color-scheme="dark"] [data-g7-color-scheme="light"] *, [data-g7-color-scheme="dark"] [data-g7-color-scheme="light"])) {
     color: oklch(87.2% .01 258.338);
+  }
+
+  .sso-flex-between {
+    justify-content: space-between;
+    align-items: center;
+    display: flex;
   }
 
   .sso-row-stack {
@@ -701,12 +737,22 @@
     word-break: break-all;
   }
 
+  .sso\:\[\&_\.btn\]\:\!w-auto .sso-btn {
+    width: auto !important;
+  }
+
   .sso\:\[\&_\.btn\]\:w-full .sso-btn {
     width: 100%;
   }
 }
 
 /* 템플릿에서 층 밖이던 의미 규칙 — 확장 유틸리티 뒤에서 이기도록 층 밖에 둔다 */
+.sso-flex-between {
+  justify-content: space-between;
+  align-items: center;
+  display: flex;
+}
+
 @media (max-width:640px) {
   .sso-modal-footer,
   .sso-modal-footer-row {
@@ -825,6 +871,6 @@
 }
 
 /* 아이콘(<icon>)에 단 글자 크기 유틸리티 — 템플릿 아이콘 글꼴 CSS 의 line-height:1 이 이기던 것을 보존한다 */
-i:is(.sso\:text-lg, .sso\:text-sm, .sso\:text-xl, .sso\:text-xs) {
+i:is(.sso\:leading-none, .sso\:text-base, .sso\:text-sm, .sso\:text-xl, .sso\:text-xs) {
   line-height: 1;
 }

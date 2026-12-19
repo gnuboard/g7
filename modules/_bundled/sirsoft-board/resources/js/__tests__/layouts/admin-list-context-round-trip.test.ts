@@ -12,8 +12,7 @@
  *   손으로 쓴 조각이 아니라 실 레이아웃 JSON 을 읽는다. 실파일이 규약을 어기면 red 여야 한다.
  *   선언만 검사하면 "JSON 에 리터럴이 적혀 있다" 까지만 고정되고 병합 결과는 미검증으로 남는다.
  *
- * @scenario leg=row_click|prev|next|form_cancel|delete_return
- * @effects navigation_preserves_list_query
+ * @scenario-manifest modules/_bundled/sirsoft-board/tests/scenarios/board-list-context-round-trip.yaml
  *
  * @vitest-environment jsdom
  */
@@ -309,10 +308,11 @@ describe('#75 관리자 게시판 목록 컨텍스트 왕복 — 실행 결과 U
     it('검색 실행(Enter) 은 page 를 떨구고 표시 개수는 유지한다', async () => {
         window.history.replaceState({}, '', '/admin/board/free?page=5&per_page=30&sort_by=created_at');
 
-        const action = collectNavActions(readLayout('admin_board_posts_index.json')).find(
-            (a) => (a as unknown as { type?: string }).type === 'keypress'
-        );
-        expect(action, 'admin_board_posts_index.json 에 검색 Enter navigate 가 없습니다.').toBeTruthy();
+        // Enter 는 검색 버튼과 같은 명명 액션(searchPosts)을 부른다
+        const layout = readLayout('admin_board_posts_index.json') as any;
+        expect(JSON.stringify(layout)).toContain('"key":"Enter","actionRef":"searchPosts"');
+        const action = collectNavActions(layout.named_actions.searchPosts)[0];
+        expect(action, 'searchPosts 에 navigate 가 없습니다.').toBeTruthy();
 
         const q = queryOf(await runNav(action as NavAction));
 

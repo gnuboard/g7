@@ -144,7 +144,7 @@
                                 "name": "country_code",
                                 "aria-label": "$t:shop.checkout.shipping_country",
                                 "value": "{{_global.editingAddress?.country_code ?? 'KR'}}",
-                                "options": "{{(_global.modules?.['sirsoft-ecommerce']?.shipping?.available_countries ?? []).filter(c => c.is_active).map(c => ({ value: c.code, label: ($localized(c.name) || c.code) }))}}",
+                                "options": "{{(_global.modules?.['sirsoft-ecommerce']?.shipping?.available_countries ?? []).filter(c => c.is_active).map(c => ({ value: c.code, label: ($localized(c.name) || c.code), iconClass: 'fi fi-' + (c.code ?? '').toLowerCase() }))}}",
                                 "className": "w-full"
                             }
                         }

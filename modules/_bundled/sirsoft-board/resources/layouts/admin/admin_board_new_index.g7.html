@@ -64,6 +64,23 @@
       <!-- 건수 줄 — 형제 관리자 목록과 같은 자리. 필터를 걸었을 때 몇 건이 남았는지 표를 세지 않고 안다. -->
       <div data-ref="table_header_bar" class="board-flex-between board:flex-wrap board:gap-3 board:mb-4">
         <span class="board-text-label"><blur-until-loaded sources="adminNewList"/>$t:sirsoft-board.admin.new.total_count|count={{adminNewList?.data?.pagination?.total ?? 0}}</span>
+        <select name="per_page" data-ref="per_page_select" aria-label="$t:common.per_page" class="board:w-36" value="{{query.per_page || '20'}}">
+          <options>
+            <option value="20">$t:sirsoft-board.admin.posts.per_page.20</option>
+            <option value="30">$t:sirsoft-board.admin.posts.per_page.30</option>
+            <option value="50">$t:sirsoft-board.admin.posts.per_page.50</option>
+            <option value="100">$t:sirsoft-board.admin.posts.per_page.100</option>
+          </options>
+          <on type="change">
+            <!-- 한 쪽에 몇 건 — 개수를 바꾸면 쪽 번호의 뜻이 달라지므로 1 로 되돌리고, 화면에 없는 행이 선택된 채 남지 않게 비운다 -->
+            <sequence>
+              <set-state target="global" :selectedIds="[]"/>
+              <navigate path="/admin/boards/new" :mergeQuery="true" :replace="true" transition_overlay_target="board_new_data_grid__body">
+                <query per_page="{{$event.target.value}}" :page="1"/>
+              </navigate>
+            </sequence>
+          </on>
+        </select>
       </div>
       <!-- 선택 식별자는 집계 행 id 다 — 글과 댓글이 각자 쓰는 번호가 아니라 목록 전체에서 하나뿐인 값이라, 유형이 섞여도 값이 겹치지 않는다. 지울 때 이 id 로 행을 되찾아 유형·게시판·번호를 싣는다. -->
       <data-grid :pageHrefMergeQuery="true" pageHref="/admin/boards/new?page={page}" data-type="composite" data-ref="board_new_data_grid" rowLabelField="title" :data-blur-until-loaded="true" data="{{raw:adminNewList?.data?.data}}" :sortable="false" :pagination="true" :alwaysShowPagination="true" :pageSize="20" :serverSidePagination="true" serverCurrentPage="{{adminNewList?.data?.pagination?.current_page ?? 1}}" serverTotalPages="{{adminNewList?.data?.pagination?.last_page ?? null}}" serverHasMorePages="{{adminNewList?.data?.pagination?.has_more_pages ?? false}}" selectable="{{adminNewList?.data?.abilities?.can_manage === true}}" selectionScope="page" selectedIds="{{_global.selectedIds || []}}" idField="id" :showColumnSelector="false" :responsiveBreakpoint="768" :showFirstLast="true" emptyMessage="{{adminNewList === undefined ? '' : (adminNewList === null ? $t('sirsoft-board.common.list_load_failed') : $t('sirsoft-board.admin.new.table_empty'))}}" actionsColumnHeader="$t:common.actions" selectedCountText="">
@@ -126,6 +143,10 @@
             <span class="board:text-sm board:text-gray-900 board:dark:text-white board:whitespace-nowrap">{{row.created_at}}</span>
           </cell>
         </column>
+        <prop name="rowActions">
+          <item href="{{row.url}}" target="_blank" id="go_to_post" label="$t:sirsoft-board.admin.scraps.actions.go_to_post" iconName="file-lines" disabledField="url"/>
+          <item href="/admin/users/{{row.author?.uuid}}" target="_blank" id="view_member" label="$t:sirsoft-board.admin.new.cell.view_member" iconName="user" disabledField="author.uuid"/>
+        </prop>
         <on type="change" event="onSelectionChange">
           <!-- 체크한 행들을 전역에 모은다 — 위 일괄 삭제 버튼이 이 목록을 보고 잠기거나 풀린다 -->
           <set-state target="global" selectedIds="{{$args[0]}}"/>

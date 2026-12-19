@@ -280,7 +280,9 @@ describe('관리자 스크랩 관리 — 레이아웃 계약', () => {
             const cases = actionForEvent(grid, 'onRowAction').cases;
 
             expect(cases.go_to_post.params.path).toMatch(/\/admin\/board\//);
-            expect(cases.go_to_member.params.path).toMatch(/\/admin\/users\//);
+            // 회원 상세는 항목 자체가 새 창 링크라 갈래가 없다
+            expect(asArray(grid.props.rowActions)[1]).toMatchObject({ target: '_blank', disabledField: 'member.uuid' });
+            expect(cases.go_to_member).toBeUndefined();
             expect(JSON.stringify(cases.delete)).toMatch(/delete_modal/);
         });
 

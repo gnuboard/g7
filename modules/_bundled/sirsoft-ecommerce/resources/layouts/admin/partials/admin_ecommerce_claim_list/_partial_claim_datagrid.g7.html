@@ -32,7 +32,7 @@
         <blur-until-loaded sources="claims"/>
         <column field="requested_at" header="$t:sirsoft-ecommerce.admin.claim.column.requested_at" width="140px" :sortable="false" :required="true">
           <cell>
-            <span>{{row.requested_at_formatted ?? '-'}}</span>
+            <span class="ecommerce:whitespace-nowrap">{{row.requested_at_formatted ?? '-'}}</span>
           </cell>
         </column>
         <column field="claim_number" header="$t:sirsoft-ecommerce.admin.claim.column.claim_number" width="160px" :sortable="false" :required="true">
@@ -78,7 +78,9 @@
           <cell>
             <div class="ecommerce-stack-flush ecommerce:gap-1 ecommerce:min-w-0">
               <div class="ecommerce:font-medium ecommerce:truncate">
-                <span>{{row.item_summary?.product_name ?? '-'}}</span>
+                <!-- 상품 이름을 누르면 상품 수정 화면이 새 창으로 열린다(주문 목록과 같다). 지워진 상품은 글자만 -->
+                <a data-if="{{!!row.item_summary?.product_code}}" href="{{'/admin/ecommerce/products/' + row.item_summary?.product_code + '/edit'}}" target="_blank" class="ecommerce:cursor-pointer ecommerce:hover:underline ecommerce:hover:text-blue-600 ecommerce:dark:hover:text-blue-400">{{row.item_summary?.product_name}}</a>
+                <span data-if="{{!row.item_summary?.product_code}}">{{row.item_summary?.product_name ?? '-'}}</span>
                 <span data-if="{{(row.item_summary?.item_count ?? 0) > 1}}" class="ecommerce-text-muted ecommerce:font-normal ecommerce:ml-1">$t:defer:sirsoft-ecommerce.admin.claim.column.item_more|count={{(row.item_summary?.item_count ?? 1) - 1}}</span>
               </div>
               <div data-if="{{(row.item_summary?.total_quantity ?? 0) > 0}}" class="ecommerce-text-tertiary ecommerce:text-xs">$t:defer:sirsoft-ecommerce.admin.claim.column.item_quantity|count={{row.item_summary?.total_quantity ?? 0}}</div>
@@ -88,7 +90,33 @@
         <column field="requester_name" header="$t:sirsoft-ecommerce.admin.claim.column.requester" width="130px" :sortable="false" :required="false">
           <cell>
             <div class="ecommerce-stack-flush ecommerce:gap-1 ecommerce:min-w-0">
-              <span class="ecommerce:truncate ecommerce:block">{{row.requester_name ?? '-'}}</span>
+              <span data-if="{{!row.requester_name}}" class="ecommerce-text-muted">-</span>
+              <action-menu data-type="composite" data-if="{{!!row.requester_name}}" position="right">
+                <prop name="items">
+                  <item id="view_member" href="/admin/users/{{row.requester_uuid}}" target="_blank" label="$t:sirsoft-ecommerce.admin.claim.action.view_member" iconName="user" if="{{!!row.requester_uuid}}"/>
+                  <item id="search_by_requester_member" label="$t:sirsoft-ecommerce.admin.claim.action.search_by_requester" iconName="magnifying-glass" if="{{!!row.requester_uuid}}"/>
+                  <item id="search_by_requester_guest" label="$t:sirsoft-ecommerce.admin.claim.action.search_by_requester" iconName="magnifying-glass" if="{{!row.requester_uuid}}"/>
+                </prop>
+                <on event="onItemClick">
+                  <!-- 신청자 이름 메뉴 — 주문 목록의 주문자 메뉴와 같다. 회원은 고유번호로(동명이인이 섞이지 않는다), 비회원은 특정할 키가 없어 이름으로 찾는다.
+                       두 갈래가 서로의 조건을 비운다 — 남겨 두면 두 조건이 겹쳐 결과가 비어 보인다 -->
+                  <switch>
+                    <case when="search_by_requester_member">
+                      <set-state target="_local" filter.searchField="requester" filter.searchKeyword="" :selectedItems="[]"/>
+                      <navigate path="/admin/ecommerce/claims" :mergeQuery="true" :replace="true" transition_overlay_target="claim_datagrid__body">
+                        <query requester_uuid="{{row.requester_uuid}}" search_field="" search_keyword="" :page="1"/>
+                      </navigate>
+                    </case>
+                    <case when="search_by_requester_guest">
+                      <set-state target="_local" filter.searchField="requester" filter.searchKeyword="{{row.requester_name}}" :selectedItems="[]"/>
+                      <navigate path="/admin/ecommerce/claims" :mergeQuery="true" :replace="true" transition_overlay_target="claim_datagrid__body">
+                        <query search_field="requester" search_keyword="{{row.requester_name}}" requester_uuid="" :page="1"/>
+                      </navigate>
+                    </case>
+                  </switch>
+                </on>
+                <span class="ecommerce:truncate ecommerce:block ecommerce:font-medium ecommerce:text-gray-900 ecommerce:dark:text-gray-100 ecommerce:cursor-pointer ecommerce:hover:underline">{{row.requester_name}}</span>
+              </action-menu>
               <span data-if="{{row.is_guest_request}}" class="ecommerce:text-xs ecommerce-text-muted">$t:sirsoft-ecommerce.admin.claim.column.guest_badge</span>
               <!-- 환불 출처 뱃지. 취소 발 환불이 환불 탭에 서게 되면서(D6) `고객 신청`/`운영자 접수`/`반품 발`/`교환 발` 을 구분해야 한다 — 구분이 없으면 운영자가 자기가 건 취소를 고객 신청으로 읽고, 고객이 철회할 수 있다고 오해한다. 고객 신청(direct)은 기본값이라 뱃지를 세우지 않는다(모든 줄에 같은 뱃지가 서면 정보가 되지 않는다). -->
               <span data-if="{{(row.refund_source_type ?? '') !== '' &amp;&amp; row.refund_source_type !== 'direct'}}" class="ecommerce:text-xs ecommerce:text-blue-600 ecommerce:dark:text-blue-400">{{row.refund_source_type_label ?? ''}}</span>
@@ -132,7 +160,7 @@
         </column>
         <column field="completed_at" header="$t:sirsoft-ecommerce.admin.claim.column.completed_at" width="140px" :sortable="false" :required="false">
           <cell>
-            <span>{{row.completed_at_formatted ?? '-'}}</span>
+            <span class="ecommerce:whitespace-nowrap">{{row.completed_at_formatted ?? '-'}}</span>
           </cell>
         </column>
         <prop name="rowActions">

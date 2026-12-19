@@ -145,7 +145,8 @@
     "reviews_title": "レビュー一覧",
     "coupons_title": "クーポンゾーン",
     "exhibitions_title": "特集",
-    "exhibition_title": "特集詳細"
+    "exhibition_title": "特集詳細",
+    "label_title": "ラベル別商品一覧"
   },
   "search": {
     "page_title": "検索"

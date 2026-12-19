@@ -133,6 +133,7 @@ _목록 응답: `data.data[]` 배열 항목의 필드 + `data.pagination`._
 | purpose | string | `checkout_verification` | 인증 목적 (signup/password_reset/self_update/sensitive_action/login 또는 모듈 정의 목적) |
 | channel | string | `email` | 인증에 사용된 전송 채널 (email 등 코어 채널 또는 모듈 provider 자체 식별자) |
 | user_id | integer | `1209` | user 식별자 (연관 리소스 참조) |
+| user | object\|null | `{"uuid":"a21d03b4-…","name":"길동이"}` | 본인인증을 한 회원 `{uuid, name, real_name?, email}`. `name` 은 관리자 화면의 표시 이름이고 `real_name` 은 회원 조회 권한이 있고 표시 이름과 다를 때만 실린다. 회원이 없으면 null |
 | target_hash | string | `eebbbc80cbc838162aaa9437c7aba415dc81d…` | 인증 대상 해시 (SHA256(email\|phone) — PII 원본 저장 회피) |
 | status | string | `verified` | 인증 시도 결과 상태 (requested/sent/processing/verified/failed/expired/cancelled/policy_violation_logged) |
 | attempts | integer | `2` | 현재까지 누적된 검증 시도 횟수 |

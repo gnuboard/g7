@@ -487,6 +487,7 @@
     line-height: var(--tw-leading,calc(1 / .75));
     --tw-font-weight: 500;
     font-weight: 500;
+    white-space: nowrap;
     display: inline-flex;
   }
 
@@ -517,6 +518,21 @@
     gap: calc(.25rem * 4);
     flex-direction: column;
     display: flex;
+  }
+
+  .gdpr-filter-options {
+    align-items: center;
+    column-gap: calc(.25rem * 4);
+    row-gap: calc(.25rem * 2);
+    flex-wrap: wrap;
+    display: flex;
+  }
+
+  .gdpr-filter-option {
+    cursor: pointer;
+    align-items: center;
+    gap: calc(.25rem * 1.5);
+    display: inline-flex;
   }
 
   .gdpr-alert-error {
@@ -1233,13 +1249,6 @@
     display: flex;
   }
 
-  .gdpr-inline-clickable {
-    cursor: pointer;
-    align-items: center;
-    gap: calc(.25rem * 2);
-    display: inline-flex;
-  }
-
   .gdpr-panel-header-row {
     border-bottom-style: var(--tw-border-style);
     border-bottom-width: 1px;
@@ -1322,6 +1331,10 @@
 
   .gdpr-break-all {
     word-break: break-all;
+  }
+
+  .gdpr\:\[\&_\.btn\]\:\!w-auto .gdpr-btn {
+    width: auto !important;
   }
 
   .gdpr\:\[\&_\.btn\]\:w-full .gdpr-btn {
@@ -1454,6 +1467,6 @@
 }
 
 /* 아이콘(<icon>)에 단 글자 크기 유틸리티 — 템플릿 아이콘 글꼴 CSS 의 line-height:1 이 이기던 것을 보존한다 */
-i:is(.gdpr\:leading-none, .gdpr\:text-4xl, .gdpr\:text-sm, .gdpr\:text-xl, .gdpr\:text-xs) {
+i:is(.gdpr\:leading-none, .gdpr\:text-4xl, .gdpr\:text-base, .gdpr\:text-sm, .gdpr\:text-xl, .gdpr\:text-xs) {
   line-height: 1;
 }

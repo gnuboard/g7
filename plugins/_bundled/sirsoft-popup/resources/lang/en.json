@@ -352,6 +352,9 @@
             "ctr": "CTR {{value}}",
             "empty": "No records yet.",
             "partial_note": "* 12 months is shown by month; the first and current months cover only part of the period."
+        },
+        "list_tools": {
+            "per_page": "{{count}} per page"
         }
     },
     "settings": {

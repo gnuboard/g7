@@ -770,6 +770,21 @@
     display: flex;
   }
 
+  .board-filter-options {
+    align-items: center;
+    column-gap: calc(.25rem * 4);
+    row-gap: calc(.25rem * 2);
+    flex-wrap: wrap;
+    display: flex;
+  }
+
+  .board-filter-option {
+    cursor: pointer;
+    align-items: center;
+    gap: calc(.25rem * 1.5);
+    display: inline-flex;
+  }
+
   .board-alert-error {
     align-items: center;
     gap: calc(.25rem * 3);

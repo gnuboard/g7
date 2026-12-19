@@ -639,6 +639,7 @@
                                                                                 }
                                                                             ],
                                                                             "props": {
+                                                                                "id": "option_row_{{optIdx}}_list_price",
                                                                                 "aria-label": "$t:common.row_cell|row={{$localized(opt.option_name) || $t('common.row_n', {n: optIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.product.options.columns.list_price')}}",
                                                                                 "type": "number",
                                                                                 "className": "ecommerce-input ecommerce:text-right",
@@ -687,6 +688,7 @@
                                                                                                 }
                                                                                             ],
                                                                                             "props": {
+                                                                                                "id": "option_row_{{optIdx}}_selling_price",
                                                                                                 "aria-label": "$t:common.row_cell|row={{$localized(opt.option_name) || $t('common.row_n', {n: optIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.product.options.columns.selling_price')}}",
                                                                                                 "type": "number",
                                                                                                 "className": "{{ _local.errors?.['options.' + optIdx + '.selling_price'] ? 'ecommerce-input ecommerce-input-error ecommerce:w-24 ecommerce:text-right' : 'ecommerce-input ecommerce:w-24 ecommerce:text-right' }}",
@@ -834,6 +836,7 @@
                                                                                 }
                                                                             ],
                                                                             "props": {
+                                                                                "id": "option_row_{{optIdx}}_sku",
                                                                                 "aria-label": "$t:common.row_cell|row={{$localized(opt.option_name) || $t('common.row_n', {n: optIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.product.options.columns.sku')}}",
                                                                                 "type": "text",
                                                                                 "className": "ecommerce-input",
@@ -875,6 +878,7 @@
                                                                                         }
                                                                                     ],
                                                                                     "props": {
+                                                                                        "id": "option_row_{{optIdx}}_stock_quantity",
                                                                                         "aria-label": "$t:common.row_cell|row={{$localized(opt.option_name) || $t('common.row_n', {n: optIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.product.options.columns.stock')}}",
                                                                                         "type": "number",
                                                                                         "className": "{{ _local.errors?.['options.' + optIdx + '.stock_quantity'] ? 'ecommerce-input ecommerce-input-error ecommerce:w-full ecommerce:text-right' : 'ecommerce-input ecommerce:w-full ecommerce:text-right' }}",
@@ -920,6 +924,7 @@
                                                                                 }
                                                                             ],
                                                                             "props": {
+                                                                                "id": "option_row_{{optIdx}}_safe_stock_quantity",
                                                                                 "aria-label": "$t:common.row_cell|row={{$localized(opt.option_name) || $t('common.row_n', {n: optIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.product.options.columns.safe_stock')}}",
                                                                                 "type": "number",
                                                                                 "className": "ecommerce-input ecommerce:text-right",
@@ -954,6 +959,7 @@
                                                                                 }
                                                                             ],
                                                                             "props": {
+                                                                                "id": "option_row_{{optIdx}}_weight",
                                                                                 "aria-label": "$t:common.row_cell|row={{$localized(opt.option_name) || $t('common.row_n', {n: optIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.product.options.columns.weight')}}",
                                                                                 "type": "number",
                                                                                 "className": "ecommerce-input ecommerce:text-right",
@@ -989,6 +995,7 @@
                                                                                 }
                                                                             ],
                                                                             "props": {
+                                                                                "id": "option_row_{{optIdx}}_volume",
                                                                                 "aria-label": "$t:common.row_cell|row={{$localized(opt.option_name) || $t('common.row_n', {n: optIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.product.options.columns.volume')}}",
                                                                                 "type": "number",
                                                                                 "className": "ecommerce-input ecommerce:text-right",
@@ -1031,6 +1038,7 @@
                                                                                         }
                                                                                     ],
                                                                                     "props": {
+                                                                                        "id": "option_row_{{optIdx}}_mileage_value",
                                                                                         "type": "number",
                                                                                         "className": "ecommerce-input ecommerce:w-16 ecommerce:text-right",
                                                                                         "value": "{{opt.mileage_value ?? 0}}",
@@ -1410,6 +1418,7 @@
                                                                 }
                                                             ],
                                                             "props": {
+                                                                "id": "option_card_{{optIdx}}_list_price",
                                                                 "aria-label": "$t:common.row_cell|row={{$localized(opt.option_name) || $t('common.row_n', {n: optIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.product.options.columns.list_price')}}",
                                                                 "type": "number",
                                                                 "className": "ecommerce-input",
@@ -1452,6 +1461,7 @@
                                                                 }
                                                             ],
                                                             "props": {
+                                                                "id": "option_card_{{optIdx}}_selling_price",
                                                                 "aria-label": "$t:common.row_cell|row={{$localized(opt.option_name) || $t('common.row_n', {n: optIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.product.options.columns.selling_price')}}",
                                                                 "type": "number",
                                                                 "className": "{{ _local.errors?.['options.' + optIdx + '.selling_price'] ? 'ecommerce-input ecommerce-input-error ecommerce:w-full' : 'ecommerce-input ecommerce:w-full' }}",
@@ -1569,6 +1579,7 @@
                                                                 }
                                                             ],
                                                             "props": {
+                                                                "id": "option_card_{{optIdx}}_sku",
                                                                 "aria-label": "$t:common.row_cell|row={{$localized(opt.option_name) || $t('common.row_n', {n: optIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.product.options.columns.sku')}}",
                                                                 "type": "text",
                                                                 "className": "ecommerce-input",
@@ -1611,6 +1622,7 @@
                                                                 }
                                                             ],
                                                             "props": {
+                                                                "id": "option_card_{{optIdx}}_stock_quantity",
                                                                 "aria-label": "$t:common.row_cell|row={{$localized(opt.option_name) || $t('common.row_n', {n: optIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.product.options.columns.stock')}}",
                                                                 "type": "number",
                                                                 "className": "{{ _local.errors?.['options.' + optIdx + '.stock_quantity'] ? 'ecommerce-input ecommerce-input-error ecommerce:w-full' : 'ecommerce-input ecommerce:w-full' }}",
@@ -1662,6 +1674,7 @@
                                                                 }
                                                             ],
                                                             "props": {
+                                                                "id": "option_card_{{optIdx}}_safe_stock_quantity",
                                                                 "aria-label": "$t:common.row_cell|row={{$localized(opt.option_name) || $t('common.row_n', {n: optIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.product.options.columns.safe_stock')}}",
                                                                 "type": "number",
                                                                 "className": "ecommerce-input",
@@ -1704,6 +1717,7 @@
                                                                 }
                                                             ],
                                                             "props": {
+                                                                "id": "option_card_{{optIdx}}_weight",
                                                                 "aria-label": "$t:common.row_cell|row={{$localized(opt.option_name) || $t('common.row_n', {n: optIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.product.options.columns.weight')}}",
                                                                 "type": "number",
                                                                 "className": "ecommerce-input",
@@ -1747,6 +1761,7 @@
                                                                 }
                                                             ],
                                                             "props": {
+                                                                "id": "option_card_{{optIdx}}_volume",
                                                                 "aria-label": "$t:common.row_cell|row={{$localized(opt.option_name) || $t('common.row_n', {n: optIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.product.options.columns.volume')}}",
                                                                 "type": "number",
                                                                 "className": "ecommerce-input",
@@ -1797,6 +1812,7 @@
                                                                         }
                                                                     ],
                                                                     "props": {
+                                                                        "id": "option_card_{{optIdx}}_mileage_value",
                                                                         "type": "number",
                                                                         "className": "ecommerce-input ecommerce:flex-1",
                                                                         "value": "{{opt.mileage_value ?? 0}}",
@@ -2279,6 +2295,7 @@
                                                                                     }
                                                                                 ],
                                                                                 "props": {
+                                                                                    "id": "additional_option_{{addIdx}}_value_{{addValIdx}}_price_adjustment",
                                                                                     "type": "number",
                                                                                     "aria-label": "$t:common.row_cell|row={{$localized(addVal.name) || $t('common.row_n', {n: addValIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.product.options.additional_value_price_label')}}",
                                                                                     "className": "{{_local.errors?.['additional_options.' + addIdx + '.values.' + addValIdx + '.price_adjustment'] ? 'ecommerce-input ecommerce-input-error ecommerce:w-full ecommerce:text-right' : 'ecommerce-input ecommerce:w-full ecommerce:text-right'}}",

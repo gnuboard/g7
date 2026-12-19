@@ -63,7 +63,8 @@
                                     "maxPrice": "{{_global.savingPresetConditions.maxPrice || ''}}",
                                     "minStock": "{{_global.savingPresetConditions.minStock || ''}}",
                                     "maxStock": "{{_global.savingPresetConditions.maxStock || ''}}",
-                                    "shippingPolicy": "{{_global.savingPresetConditions.shippingPolicy || ''}}"
+                                    "shippingPolicy": "{{_global.savingPresetConditions.shippingPolicy || ''}}",
+                                    "labelIds": "{{_global.savingPresetConditions.labelIds || []}}"
                                 }
                             }
                         },

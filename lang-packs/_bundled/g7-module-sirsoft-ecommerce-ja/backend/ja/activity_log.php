@@ -86,6 +86,8 @@ return [
         ],
         'signup_earn' => '会員登録積立',
         'update_product_order' => '商品の並び順を保存',
+        'bulk_label_attach' => 'ラベル一括付与',
+        'bulk_label_detach' => 'ラベル一括解除',
     ],
     'description' => [
         'coupon_auto_issue' => 'クーポン自動発行(クーポン #:coupon_id → 会員 #:user_id、:source)',
@@ -299,6 +301,9 @@ return [
         'product_review_approve' => '商品レビュー承認 (レビューID: :review_id)',
         'product_review_reject' => '商品レビュー却下 (レビューID: :review_id)',
         'product_review_status_change' => '商品レビュー状態変更 (レビューID: :review_id)',
+        'product_bulk_label_attach' => '商品ラベル一括付与(ラベル :count件)',
+        'product_bulk_label_detach' => '商品ラベル一括解除(ラベル :count件)',
+        'label_reorder' => '商品ラベルの順序保存',
     ],
     'manual_paid' => [
         'items' => [

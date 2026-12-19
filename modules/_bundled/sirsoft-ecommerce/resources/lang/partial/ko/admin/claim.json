@@ -380,7 +380,9 @@
       "customer": "고객 신청"
     },
     "collection_overdue": "회수 지연만",
-    "pending_refund": "환불 미접수만"
+    "pending_refund": "환불 미접수만",
+    "member_filter_notice": "한 회원의 신청만 보고 있습니다.",
+    "member_filter_clear": "회원 필터 해제"
   },
   "search": {
     "placeholder": "검색어를 입력하세요...",
@@ -426,7 +428,9 @@
     "cancel": "취소",
     "edit": "수정",
     "delete": "삭제",
-    "view_detail": "상세 보기"
+    "view_detail": "상세 보기",
+    "view_member": "회원정보 보기",
+    "search_by_requester": "신청자로 검색"
   },
   "column": {
     "refund_progress_more": "외 {{count}}건",

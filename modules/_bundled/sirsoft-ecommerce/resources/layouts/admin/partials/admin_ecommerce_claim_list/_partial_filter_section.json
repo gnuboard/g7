@@ -1332,7 +1332,7 @@
                         }
                     },
                     "props": {
-                        "className": "ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-center"
+                        "className": "ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-start"
                     },
                     "children": [
                         {
@@ -1376,7 +1376,7 @@
                             "type": "basic",
                             "name": "Div",
                             "props": {
-                                "className": "ecommerce-flex-center ecommerce:flex-wrap ecommerce:gap-4"
+                                "className": "ecommerce-filter-options"
                             },
                             "children": [
                                 {
@@ -1384,7 +1384,7 @@
                                     "type": "basic",
                                     "name": "Label",
                                     "props": {
-                                        "className": "ecommerce-flex-center ecommerce:gap-2 ecommerce:cursor-pointer ecommerce-text-label"
+                                        "className": "ecommerce-filter-option ecommerce-text-label"
                                     },
                                     "children": [
                                         {
@@ -1421,7 +1421,7 @@
                                     "type": "basic",
                                     "name": "Label",
                                     "props": {
-                                        "className": "ecommerce-flex-center ecommerce:gap-2 ecommerce:cursor-pointer ecommerce-text-label"
+                                        "className": "ecommerce-filter-option ecommerce-text-label"
                                     },
                                     "children": [
                                         {
@@ -1458,7 +1458,7 @@
                                     "type": "basic",
                                     "name": "Label",
                                     "props": {
-                                        "className": "ecommerce-flex-center ecommerce:gap-2 ecommerce:cursor-pointer ecommerce-text-label"
+                                        "className": "ecommerce-filter-option ecommerce-text-label"
                                     },
                                     "children": [
                                         {
@@ -1510,7 +1510,7 @@
                         }
                     },
                     "props": {
-                        "className": "ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-center"
+                        "className": "ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-start"
                     },
                     "children": [
                         {
@@ -1554,7 +1554,7 @@
                             "type": "basic",
                             "name": "Div",
                             "props": {
-                                "className": "ecommerce-flex-center ecommerce:flex-wrap ecommerce:gap-4"
+                                "className": "ecommerce-filter-options"
                             },
                             "children": [
                                 {
@@ -1562,7 +1562,7 @@
                                     "type": "basic",
                                     "name": "Label",
                                     "props": {
-                                        "className": "ecommerce-flex-center ecommerce:gap-2 ecommerce:cursor-pointer ecommerce-text-label"
+                                        "className": "ecommerce-filter-option ecommerce-text-label"
                                     },
                                     "children": [
                                         {
@@ -1599,7 +1599,7 @@
                                     "type": "basic",
                                     "name": "Label",
                                     "props": {
-                                        "className": "ecommerce-flex-center ecommerce:gap-2 ecommerce:cursor-pointer ecommerce-text-label"
+                                        "className": "ecommerce-filter-option ecommerce-text-label"
                                     },
                                     "children": [
                                         {
@@ -1636,7 +1636,7 @@
                                     "type": "basic",
                                     "name": "Label",
                                     "props": {
-                                        "className": "ecommerce-flex-center ecommerce:gap-2 ecommerce:cursor-pointer ecommerce-text-label"
+                                        "className": "ecommerce-filter-option ecommerce-text-label"
                                     },
                                     "children": [
                                         {
@@ -2006,7 +2006,7 @@
                         }
                     },
                     "props": {
-                        "className": "ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-center"
+                        "className": "ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-start"
                     },
                     "children": [
                         {
@@ -2050,7 +2050,7 @@
                             "type": "basic",
                             "name": "Div",
                             "props": {
-                                "className": "ecommerce-flex-center ecommerce:flex-wrap ecommerce:gap-4"
+                                "className": "ecommerce-filter-options"
                             },
                             "children": [
                                 {
@@ -2066,7 +2066,7 @@
                                             "type": "basic",
                                             "name": "Label",
                                             "props": {
-                                                "className": "ecommerce-flex-center ecommerce:gap-2 ecommerce:cursor-pointer ecommerce-text-label"
+                                                "className": "ecommerce-filter-option ecommerce-text-label"
                                             },
                                             "children": [
                                                 {
@@ -2120,7 +2120,7 @@
                         }
                     },
                     "props": {
-                        "className": "ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-center"
+                        "className": "ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-start"
                     },
                     "children": [
                         {
@@ -2151,7 +2151,7 @@
                             "responsive": {
                                 "768-": {
                                     "props": {
-                                        "className": "ecommerce:text-sm ecommerce:text-gray-600 ecommerce:dark:text-gray-400 ecommerce:mb-0 ecommerce:shrink-0 ecommerce:flex ecommerce:items-center ecommerce:w-20"
+                                        "className": "ecommerce:text-sm ecommerce:text-gray-600 ecommerce:dark:text-gray-400 ecommerce:mb-0 ecommerce:shrink-0 ecommerce:flex ecommerce:items-center ecommerce:min-h-10 ecommerce:w-20"
                                     }
                                 }
                             },
@@ -2164,7 +2164,7 @@
                             "type": "basic",
                             "name": "Div",
                             "props": {
-                                "className": "ecommerce-flex-center ecommerce:flex-wrap ecommerce:gap-4"
+                                "className": "ecommerce-filter-options"
                             },
                             "children": [
                                 {
@@ -2210,7 +2210,7 @@
                                     "name": "Label",
                                     "if": "{{(query.type || 'exchange') === 'exchange'}}",
                                     "props": {
-                                        "className": "ecommerce-flex-center ecommerce:gap-2 ecommerce:text-sm ecommerce:text-gray-700 ecommerce:dark:text-gray-300 ecommerce:cursor-pointer"
+                                        "className": "ecommerce-filter-option ecommerce:text-sm ecommerce:text-gray-700 ecommerce:dark:text-gray-300"
                                     },
                                     "children": [
                                         {
@@ -2246,7 +2246,7 @@
                                     "name": "Label",
                                     "if": "{{['exchange', 'return'].includes(query.type || 'exchange')}}",
                                     "props": {
-                                        "className": "ecommerce-flex-center ecommerce:gap-2 ecommerce:text-sm ecommerce:text-gray-700 ecommerce:dark:text-gray-300 ecommerce:cursor-pointer"
+                                        "className": "ecommerce-filter-option ecommerce:text-sm ecommerce:text-gray-700 ecommerce:dark:text-gray-300"
                                     },
                                     "children": [
                                         {
@@ -2539,6 +2539,7 @@
                                         }
                                     ],
                                     "props": {
+                                        "id": "claim_filter_keyword",
                                         "type": "text",
                                         "placeholder": "$t:sirsoft-ecommerce.admin.claim.search.placeholder",
                                         "className": "ecommerce-input ecommerce:w-full ecommerce:pr-10",

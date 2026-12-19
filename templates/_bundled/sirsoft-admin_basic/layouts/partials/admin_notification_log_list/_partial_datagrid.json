@@ -310,6 +310,7 @@
                                 "type": "basic",
                                 "name": "Div",
                                 "props": {
+                                    "title": "{{[row.recipient.real_name ? $t('admin.common.real_name.with_label', { name: row.recipient.real_name }) : '', row.recipient.email ?? ''].filter(Boolean).join(' · ')}}",
                                     "className": "flex-center gap-2 hover:bg-gray-50 dark:hover:bg-gray-700 rounded-lg px-1 py-0.5 transition-colors"
                                 },
                                 "children": [
@@ -337,25 +338,15 @@
                                                 "text": "{{row.recipient.name}}"
                                             },
                                             {
-                                                "comment": "실명 보조 줄. 서버는 회원 조회 권한이 있는 관리자에게, 실명이 표시 이름과 다를 때만 real_name 을 싣는다.",
+                                                "comment": "이름은 한 줄만 보인다 — 실명·이메일은 툴팁과 낭독기용 줄로 알린다. 서버는 회원 조회 권한이 있는 관리자에게, 실명이 표시 이름과 다를 때만 real_name 을 싣는다.",
                                                 "id": "notification_log_recipient_real_name_{{$rowNumber}}",
                                                 "type": "basic",
                                                 "name": "Span",
                                                 "if": "{{!!row.recipient?.real_name}}",
                                                 "props": {
-                                                    "title": "$t:admin.common.real_name.label",
-                                                    "className": "text-tertiary truncate block"
+                                                    "className": "sr-only"
                                                 },
-                                                "text": "{{row.recipient.real_name}}"
-                                            },
-                                            {
-                                                "type": "basic",
-                                                "name": "Span",
-                                                "if": "{{!!row.recipient.email}}",
-                                                "props": {
-                                                    "className": "text-tertiary truncate block"
-                                                },
-                                                "text": "({{row.recipient.email}})"
+                                                "text": "{{$t('admin.common.real_name.with_label', { name: row.recipient.real_name })}}"
                                             }
                                         ]
                                     }
@@ -428,6 +419,7 @@
                                 "type": "basic",
                                 "name": "Div",
                                 "props": {
+                                    "title": "{{[row.sender.real_name ? $t('admin.common.real_name.with_label', { name: row.sender.real_name }) : '', row.sender.email ?? ''].filter(Boolean).join(' · ')}}",
                                     "className": "flex-center gap-2 hover:bg-gray-50 dark:hover:bg-gray-700 rounded-lg px-1 py-0.5 transition-colors"
                                 },
                                 "children": [
@@ -455,24 +447,15 @@
                                                 "text": "{{row.sender.name}}"
                                             },
                                             {
+                                                "comment": "이름은 한 줄만 보인다 — 실명·이메일은 툴팁과 낭독기용 줄로 알린다. 서버는 회원 조회 권한이 있는 관리자에게, 실명이 표시 이름과 다를 때만 real_name 을 싣는다.",
                                                 "id": "notification_log_sender_real_name_{{$rowNumber}}",
                                                 "type": "basic",
                                                 "name": "Span",
                                                 "if": "{{!!row.sender?.real_name}}",
                                                 "props": {
-                                                    "title": "$t:admin.common.real_name.label",
-                                                    "className": "text-tertiary truncate block"
+                                                    "className": "sr-only"
                                                 },
-                                                "text": "{{row.sender.real_name}}"
-                                            },
-                                            {
-                                                "type": "basic",
-                                                "name": "Span",
-                                                "if": "{{!!row.sender.email}}",
-                                                "props": {
-                                                    "className": "text-tertiary truncate block"
-                                                },
-                                                "text": "({{row.sender.email}})"
+                                                "text": "{{$t('admin.common.real_name.with_label', { name: row.sender.real_name })}}"
                                             }
                                         ]
                                     }
@@ -537,7 +520,7 @@
                         "type": "basic",
                         "name": "Span",
                         "props": {
-                            "className": "{{row.status === 'sent' ? 'inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300' : row.status === 'failed' ? 'inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300' : 'inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-300'}}"
+                            "className": "{{row.status === 'sent' ? 'inline-flex items-center px-2 py-0.5 rounded-full whitespace-nowrap text-xs font-medium bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300' : row.status === 'failed' ? 'inline-flex items-center px-2 py-0.5 rounded-full whitespace-nowrap text-xs font-medium bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300' : 'inline-flex items-center px-2 py-0.5 rounded-full whitespace-nowrap text-xs font-medium bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-300'}}"
                         },
                         "text": "{{row.status === 'sent' ? '$t:admin.notification_log.status_sent' : row.status === 'failed' ? '$t:admin.notification_log.status_failed' : '$t:admin.notification_log.status_skipped'}}"
                     }

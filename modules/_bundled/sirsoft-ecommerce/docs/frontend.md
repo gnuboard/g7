@@ -11,11 +11,11 @@
 `gap` 을 쓰는 flex 줄 안에서 자식이 모두 `if` 로 숨을 수 있는 묶음 칸은 자식 조건의 합(OR)을 자기 `if` 로도 건다. 묶음 칸만 남으면 0×0 이어도 `gap` 은 한 번 더 붙는다 — 클레임 상세 일괄 바(`claim_item_bulk_bar`)의 상태 셀렉트·안내 묶음이 처음 화면에서 「선택 0건」 뒤 간격을 12→24px 로 벌렸고, 세로 배치 줄에서는 빈 칸 아래로 같은 만큼 늘어난다. 축 전체가 없는 유형이면(취소 탭의 「추가 조건」 필터 줄처럼) 묶음이 아니라 줄째로 뺀다. 렌더 회귀는 바의 직계 자식 중 내용 없는 칸이 없는지로 잰다(`flex-1` 여백 칸은 의도된 빈 칸이라 뺀다).
 
 <!-- @generated:layouts START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
-레이아웃 280개 (루트: `resources/layouts` — 작성 지점은 `.g7.html`, 짝 `.json` 은 `php artisan layout:decompile <경로> --sync` 굽기 산출).
+레이아웃 284개 (루트: `resources/layouts` — 작성 지점은 `.g7.html`, 짝 `.json` 은 `php artisan layout:decompile <경로> --sync` 굽기 산출).
 
 | 그룹 | 개수 |
 |---|---|
-| `admin` | 280개 |
+| `admin` | 284개 |
 
 | 레이아웃 | 그룹 | 종류 | extends |
 |---|---|---|---|
@@ -40,6 +40,7 @@
 | `admin_ecommerce_personal_payment_detail` | `admin` | 화면 | `_admin_base` |
 | `admin_ecommerce_product_common_info_index` | `admin` | 화면 | `_admin_base` |
 | `admin_ecommerce_product_form` | `admin` | 화면 | `_admin_base` |
+| `admin_ecommerce_product_label_index` | `admin` | 화면 | `_admin_base` |
 | `admin_ecommerce_product_list` | `admin` | 화면 | `_admin_base` |
 | `admin_ecommerce_product_notice_index` | `admin` | 화면 | `_admin_base` |
 | `admin_ecommerce_product_review_index` | `admin` | 화면 | `_admin_base` |
@@ -184,7 +185,10 @@
 | `_partial_seo_settings` | `admin` | partial | - |
 | `_partial_shipping` | `admin` | partial | - |
 | `_partial_shopping_integration` | `admin` | partial | - |
+| `_modal_delete_confirm` | `admin` | partial | - |
+| `_modal_label_form` | `admin` | partial | - |
 | `_modal_bulk_confirm` | `admin` | partial | - |
+| `_modal_bulk_label` | `admin` | partial | - |
 | `_modal_bulk_price` | `admin` | partial | - |
 | `_modal_bulk_stock` | `admin` | partial | - |
 | `_modal_copy_product` | `admin` | partial | - |
@@ -383,6 +387,15 @@
 <!-- @intent END -->
 
 
+### 상품 라벨 관리와 일괄 라벨
+
+`admin_ecommerce_product_label_index` 는 라벨의 추가·수정·삭제·사용 여부와 순서를 다룬다. 순서는 끌거나 ↑·↓ 로 바꾼 뒤
+[순서 저장] 한 번에 보낸다(바뀐 것이 없으면 잠긴다). 상품에 붙어 있어 지우지 못하면 서버가 준 사유와 그 상품 목록으로
+가는 단추를 보인다. 사용 스위치는 `awaitConfirmation` 이라 다시 받은 서버 값으로만 바뀐다 — 저장에 실패하면 원래 모양 그대로다.
+
+상품 목록의 [라벨] 은 고른 상품에 라벨을 한 번에 붙이거나 떼는 창(`_modal_bulk_label`)을 연다. 빠른 기간(계속·7일·14일·30일)은
+`setBulkLabelPeriod` 가 계정 시간대의 오늘을 기준으로 채운다.
+
 ### 환경설정 본인인증 정책 탭의 목록 조작
 
 환경설정 「본인인증 정책」 탭(`_tab_identity_policies`)의 검색·필터·초기화·쪽 넘김은 `navigate`(replace)에 `refetch_data_sources="ecommerceIdentityPolicies"` 를 붙여 목록 소스만 다시 받습니다(7.1.0~). 붙이지 않으면 설정 본체(`settings`, initLocal)까지 다시 받아 다른 구획의 설정 폼을 서버 값으로 되돌립니다. 목록만 다시 받을 때도 목록 영역 덮개가 뜨도록 `ecommerceIdentityPolicies` 를 `transition_overlay` 의 `wait_for` 에 둡니다. 잠금: `admin-ecommerce-settings-unsaved-tab-confirm.test.ts`. 필터 칸과 검색칸은 설정 폼 밖이라 자동 바인딩을 끄고(`:autoBinding="false"`), 입력 중인 검색어는 `_local.identityPolicySearch` 에 받아 두었다가 Enter 나 검색 단추가 쿼리로 싣습니다. 자동 바인딩되면 `form.filter.*` 에 남아 「변경 있음」을 켜고 탭 전환 확인 창을 잘못 띄웠습니다(7.1.0 G2 실측).
@@ -414,7 +427,7 @@
 ## 액션 핸들러
 
 <!-- @generated:handlers START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
-핸들러 232개 (정의: `resources/js/handlers/index.ts`).
+핸들러 233개 (정의: `resources/js/handlers/index.ts`).
 
 | 핸들러 | 레이아웃에서 부르는 이름 |
 |---|---|
@@ -504,6 +517,7 @@
 | `deleteLabel` | `sirsoft-ecommerce.deleteLabel` |
 | `updateLabelPeriodInline` | `sirsoft-ecommerce.updateLabelPeriodInline` |
 | `setLabelDatePresetInline` | `sirsoft-ecommerce.setLabelDatePresetInline` |
+| `setBulkLabelPeriod` | `sirsoft-ecommerce.setBulkLabelPeriod` |
 | `confirmUncheckLabel` | `sirsoft-ecommerce.confirmUncheckLabel` |
 | `removeDescriptionLocale` | `sirsoft-ecommerce.removeDescriptionLocale` |
 | `showAddLocaleModal` | `sirsoft-ecommerce.showAddLocaleModal` |

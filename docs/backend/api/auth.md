@@ -1627,12 +1627,14 @@ Accept-Language: ko
 | fields[].readonly | boolean | `false` | 읽기 전용인지 |
 | fields[].locked_reason | string\|null | `null` | 잠긴 사유 |
 | fields[].deferred | boolean | `false` | 가입 화면에서 받지 않는 유형(파일, 이미지)이면 true. 화면은 안내 줄만 그리고 값은 가입 뒤에 받습니다 |
-| fields[].options[] | array | `[{"value":"ko","label":"한국어"}]` | 선택지(요청 로케일의 글자) |
+| fields[].options[] | array | `[{"value":"ko","label":"한국어"}]` | 선택지(요청 로케일의 글자). 확장이 그림을 실은 선택지에는 라벨 앞에 그릴 클래스 `iconClass` 가 더 있습니다 |
 | fields[].constraints | object | `{"max_length":255}` | 화면이 쓰는 제한 값(길이, 범위, 표시 방식 등) |
 | fields[].default | mixed | `null` | 값이 없을 때 화면이 골라 보일 값. 언어 항목은 요청 로케일 |
 | fields[].ui | object | `{"group":"basic"}` | 묶음 등 표시 힌트 |
 | fields[].parts | object\|null | `null` | 여러 칸으로 받는 유형(주소)의 부분별 폼 경로 |
 | fields[].display_value | string\|null | `null` | 보기용 문자열(가입에서는 항상 null) |
+| fields[].display_country | string\|null | `null` | 국가 항목 값의 두 글자 코드(가입에서는 항상 null) |
+| fields[].display_icon_class | string\|null | `null` | 고른 선택지의 그림 클래스(가입에서는 항상 null) |
 | fields[].files | array\|null | `null` | 파일, 이미지 항목에 올라가 있는 파일(가입에서는 빈 배열). 그 밖의 유형은 null |
 | fields[].file_rules | object\|null | `null` | 파일, 이미지 항목의 업로드 제한(`extensions`, `max_count`, `max_size_mb`). 그 밖의 유형은 null |
 | fields_version | string | `55e0c42db93a` | 항목 정의 버전. 가입 요청에 실어 보냅니다 |

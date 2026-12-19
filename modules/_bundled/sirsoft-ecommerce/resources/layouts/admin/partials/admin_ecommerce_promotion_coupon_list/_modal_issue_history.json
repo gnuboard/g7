@@ -212,120 +212,90 @@
                         "width": "200px",
                         "cellChildren": [
                             {
-                                "type": "basic",
-                                "name": "Div",
+                                "type": "composite",
+                                "name": "ActionMenu",
+                                "if": "{{!!row.user_id}}",
+                                "actions": [
+                                    {
+                                        "comment": "회원 이름 메뉴. \"회원 보기\" 는 항목 자체가 새 창 링크라 갈래가 없고(창을 열어 둔 채 본다), \"이 회원만\" 은 창을 벗어나지 않고 목록만 좁힌다 — 필터를 담고 페이지를 1로 되돌린 뒤 다시 부른다.",
+                                        "event": "onItemClick",
+                                        "handler": "switch",
+                                        "cases": {
+                                            "filter_by_user": {
+                                                "handler": "sequence",
+                                                "actions": [
+                                                    {
+                                                        "handler": "setState",
+                                                        "params": {
+                                                            "target": "global",
+                                                            "issueHistoryPage": 1,
+                                                            "issueHistoryFilterUser": {
+                                                                "uuid": "{{row.user_id}}",
+                                                                "name": "{{row.user_name}}"
+                                                            }
+                                                        }
+                                                    },
+                                                    {
+                                                        "handler": "refetchDataSource",
+                                                        "params": {
+                                                            "dataSourceId": "couponIssues"
+                                                        }
+                                                    }
+                                                ]
+                                            }
+                                        }
+                                    }
+                                ],
                                 "props": {
-                                    "className": "ecommerce:group ecommerce-flex-between"
+                                    "position": "right",
+                                    "items": [
+                                        {
+                                            "id": "view_member",
+                                            "href": "/admin/users/{{row.user_id}}",
+                                            "target": "_blank",
+                                            "label": "$t:sirsoft-ecommerce.admin.promotion_coupon.action.view_member",
+                                            "iconName": "user"
+                                        },
+                                        {
+                                            "id": "filter_by_user",
+                                            "label": "$t:sirsoft-ecommerce.admin.promotion_coupon.modal.issue_history.action.filter_by_user",
+                                            "iconName": "filter"
+                                        }
+                                    ]
                                 },
                                 "children": [
                                     {
                                         "type": "basic",
-                                        "name": "Div",
+                                        "name": "Span",
                                         "props": {
-                                            "className": "ecommerce:flex ecommerce:flex-col"
+                                            "title": "{{row.user_real_name ? $t('sirsoft-ecommerce.admin.common.real_name_sub', { name: row.user_real_name }) : ''}}",
+                                            "className": "ecommerce:font-medium ecommerce:whitespace-nowrap ecommerce:text-gray-900 ecommerce:dark:text-white ecommerce:cursor-pointer ecommerce:hover:underline"
                                         },
-                                        "children": [
-                                            {
-                                                "type": "basic",
-                                                "name": "Div",
-                                                "props": {
-                                                    "className": "ecommerce:flex ecommerce:items-center ecommerce:gap-1"
-                                                },
-                                                "children": [
-                                                    {
-                                                        "type": "basic",
-                                                        "name": "Icon",
-                                                        "props": {
-                                                            "name": "user",
-                                                            "className": "ecommerce:text-base ecommerce-text-muted"
-                                                        }
-                                                    },
-                                                    {
-                                                        "type": "basic",
-                                                        "name": "Span",
-                                                        "props": {
-                                                            "className": "ecommerce:font-medium ecommerce:text-gray-900 ecommerce:dark:text-white"
-                                                        },
-                                                        "text": "{{row.user_name}}"
-                                                    }
-                                                ]
-                                            },
-                                            {
-                                                "comment": "실명 보조 줄 — 이름 칸은 관리자 영역 표시 이름이다. 서버가 실명 키를 줄 때만(회원 조회 권한이 있고 표시 이름과 다를 때) 그린다.",
-                                                "type": "basic",
-                                                "name": "Span",
-                                                "if": "{{!!row.user_real_name}}",
-                                                "props": {
-                                                    "data-testid": "real-name-sub",
-                                                    "role": "note",
-                                                    "aria-label": "{{$t('sirsoft-ecommerce.admin.common.real_name_sub', { name: row.user_real_name })}}",
-                                                    "className": "ecommerce:text-xs ecommerce-text-muted"
-                                                },
-                                                "text": "{{row.user_real_name}}"
-                                            }
-                                        ]
-                                    },
-                                    {
-                                        "type": "composite",
-                                        "name": "ActionMenu",
-                                        "actions": [
-                                            {
-                                                "comment": "회원 이름을 눌렀을 때의 갈래. \"회원 보기\" 는 관리자 회원 화면으로 나가고, \"이 회원만\" 은 창을 벗어나지 않고 목록만 좁힌다 — 후자는 필터를 담고 페이지를 1로 되돌린 뒤 다시 부른다.",
-                                                "event": "onItemClick",
-                                                "handler": "switch",
-                                                "cases": {
-                                                    "view_member": {
-                                                        "handler": "navigate",
-                                                        "params": {
-                                                            "path": "/admin/users/{{row.user_id}}"
-                                                        }
-                                                    },
-                                                    "filter_by_user": {
-                                                        "handler": "sequence",
-                                                        "actions": [
-                                                            {
-                                                                "handler": "setState",
-                                                                "params": {
-                                                                    "target": "global",
-                                                                    "issueHistoryPage": 1,
-                                                                    "issueHistoryFilterUser": {
-                                                                        "uuid": "{{row.user_id}}",
-                                                                        "name": "{{row.user_name}}"
-                                                                    }
-                                                                }
-                                                            },
-                                                            {
-                                                                "handler": "refetchDataSource",
-                                                                "params": {
-                                                                    "dataSourceId": "couponIssues"
-                                                                }
-                                                            }
-                                                        ]
-                                                    }
-                                                }
-                                            }
-                                        ],
-                                        "props": {
-                                            "triggerLabel": "",
-                                            "triggerIconName": "ellipsis-vertical",
-                                            "position": "right",
-                                            "className": "ecommerce:opacity-0 ecommerce:group-hover:opacity-100",
-                                            "items": [
-                                                {
-                                                    "id": "view_member",
-                                                    "href": "/admin/users/{{row.user_id}}",
-                                                    "label": "$t:sirsoft-ecommerce.admin.promotion_coupon.action.view_member",
-                                                    "iconName": "user"
-                                                },
-                                                {
-                                                    "id": "filter_by_user",
-                                                    "label": "$t:sirsoft-ecommerce.admin.promotion_coupon.modal.issue_history.action.filter_by_user",
-                                                    "iconName": "filter"
-                                                }
-                                            ]
-                                        }
+                                        "text": "{{row.user_name}}"
                                     }
                                 ]
+                            },
+                            {
+                                "type": "basic",
+                                "name": "Span",
+                                "if": "{{!row.user_id}}",
+                                "props": {
+                                    "className": "ecommerce-text-muted"
+                                },
+                                "text": "{{row.user_name ?? '-'}}"
+                            },
+                            {
+                                "comment": "실명 보조 — 이름 칸은 표시 이름 한 줄이다. 눈으로는 이름 풍선이 맡고 이 줄은 화면 낭독기만 읽는다. 서버가 실명 키를 줄 때만 있다.",
+                                "type": "basic",
+                                "name": "Span",
+                                "if": "{{!!row.user_real_name}}",
+                                "props": {
+                                    "data-testid": "real-name-sub",
+                                    "role": "note",
+                                    "aria-label": "{{$t('sirsoft-ecommerce.admin.common.real_name_sub', { name: row.user_real_name })}}",
+                                    "className": "ecommerce:sr-only"
+                                },
+                                "text": "{{row.user_real_name}}"
                             }
                         ]
                     },
@@ -375,7 +345,8 @@
                                 "if": "{{!!row.order_number}}",
                                 "props": {
                                     "href": "/admin/ecommerce/orders/{{row.order_number}}",
-                                    "className": "ecommerce:text-blue-600 ecommerce:dark:text-blue-400 ecommerce:hover:underline ecommerce:text-sm ecommerce:font-medium"
+                                    "target": "_blank",
+                                    "className": "ecommerce:whitespace-nowrap ecommerce:text-blue-600 ecommerce:dark:text-blue-400 ecommerce:hover:underline ecommerce:text-sm ecommerce:font-medium"
                                 },
                                 "text": "{{row.order_number}}"
                             },
@@ -427,7 +398,7 @@
                                 ],
                                 "props": {
                                     "type": "button",
-                                    "className": "ecommerce:px-2 ecommerce:py-1 ecommerce:text-xs ecommerce:font-medium ecommerce:text-red-700 ecommerce:dark:text-red-400 ecommerce:border ecommerce:border-red-300 ecommerce:dark:border-red-600 ecommerce:rounded ecommerce:hover:bg-red-50 ecommerce:dark:hover:bg-red-900/20 ecommerce:disabled:opacity-50 ecommerce:disabled:cursor-not-allowed",
+                                    "className": "ecommerce:px-2 ecommerce:py-1 ecommerce:text-xs ecommerce:font-medium ecommerce:text-red-700 ecommerce:dark:text-red-400 ecommerce:border ecommerce:border-red-300 ecommerce:dark:border-red-600 ecommerce:rounded ecommerce:whitespace-nowrap ecommerce:hover:bg-red-50 ecommerce:dark:hover:bg-red-900/20 ecommerce:disabled:opacity-50 ecommerce:disabled:cursor-not-allowed",
                                     "disabled": "{{_global.issueHistoryCoupon?.can_update !== true}}"
                                 },
                                 "text": "$t:sirsoft-ecommerce.admin.promotion_coupon.modal.issue_history.action.cancel_issue"

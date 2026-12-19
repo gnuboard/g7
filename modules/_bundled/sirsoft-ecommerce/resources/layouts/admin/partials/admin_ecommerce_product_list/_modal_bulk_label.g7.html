@@ -1,0 +1,84 @@
+<!-- 상품 목록 — 일괄 라벨 창. 판매가·재고 일괄 창과 같이 조건만 담는다 — [변경] 은 아무것도 보내지 않고, 목록의 [일괄 적용] 이
+  확인 창을 거쳐 판매 상태·가격·재고와 함께 보낸다(대상은 그때 체크한 상품). 고른 값은 `_global.bulkLabel`, 단추 옆과 확인 창에 보일
+  문구는 `_global.bulkLabelCondition` 에 담는다. 붙이기는 고른 라벨에만 기간을 씌우고, 떼기는 고른 라벨만 뗀다 — 고르지 않은 라벨은 그대로 남는다. -->
+<partial description="Product Index - Bulk Label Modal">
+  <modal data-type="composite" data-ref="modal_bulk_label" title="{{$t('sirsoft-ecommerce.admin.product.modal.bulk_label.title', { count: (_global.bulkLabel?.ids ?? []).length })}}" size="md">
+    <responsive on="-767" width="100vw"/>
+    <div data-ref="bulk_label_form" class="ecommerce:flex ecommerce:flex-col ecommerce:gap-4">
+      <tab-navigation data-type="composite" data-ref="bulk_label_tabs" activeTabId="{{_global.bulkLabel?.action ?? 'attach'}}" variant="default">
+        <prop name="tabs">
+          <item id="attach" label="$t:sirsoft-ecommerce.admin.product.modal.bulk_label.attach"/>
+          <item id="detach" label="$t:sirsoft-ecommerce.admin.product.modal.bulk_label.detach"/>
+        </prop>
+        <on type="change" event="onTabChange">
+          <!-- 붙이기 ↔ 떼기. 고른 라벨은 그대로 둔다 -->
+          <set-state target="global" merge="shallow" bulkLabel="{{ { ...(_global.bulkLabel ?? {}), action: $args[0] } }}"/>
+        </on>
+      </tab-navigation>
+      <div data-ref="bulk_label_field_labels">
+        <span class="ecommerce-form-label"><span>{{$t('sirsoft-ecommerce.admin.product.modal.bulk_label.labels', { count: (_global.bulkLabel?.label_ids ?? []).length, max: 10 })}}</span><span aria-hidden="true" class="ecommerce:ml-1 ecommerce:text-red-600 ecommerce:dark:text-red-400">*</span></span>
+        <div role="group" aria-label="$t:sirsoft-ecommerce.admin.product.labels.title" class="ecommerce:flex ecommerce:flex-wrap ecommerce:gap-2">
+          <div data-each="label, labelIdx in {{product_labels?.data?.data ?? []}}" class="ecommerce:contents">
+            <chip-checkbox data-type="composite" data-ref="bulk_label_chip_{{label.id}}" value="{{String(label.id)}}" icon="{{(_global.bulkLabel?.label_ids ?? []).includes(label.id) ? 'check' : ''}}" checked="{{(_global.bulkLabel?.label_ids ?? []).includes(label.id)}}" label="{{$localized(label.name) + (label.is_active === true ? '' : ' (' + $t('sirsoft-ecommerce.admin.product.labels.inactive') + ')')}}" customColor="{{label.color ?? '#6B7280'}}" disabled="{{!(_global.bulkLabel?.label_ids ?? []).includes(label.id) &amp;&amp; (_global.bulkLabel?.label_ids ?? []).length &gt;= 10}}">
+              <on type="change">
+                <!-- 라벨 고르기/빼기 — 10개를 고르면 나머지가 잠긴다 -->
+                <set-state target="global" merge="shallow" bulkLabel="{{ { ...(_global.bulkLabel ?? {}), label_ids: (_global.bulkLabel?.label_ids ?? []).includes(label.id) ? (_global.bulkLabel?.label_ids ?? []).filter(id =&gt; id !== label.id) : [...(_global.bulkLabel?.label_ids ?? []), label.id] } }}"/>
+              </on>
+            </chip-checkbox>
+          </div>
+          <p data-ref="bulk_label_empty" data-if="{{product_labels?.data?.unavailable !== true &amp;&amp; product_labels?.data?.data?.length === 0}}" class="ecommerce:text-sm ecommerce-text-muted">$t:sirsoft-ecommerce.admin.product.labels.no_available</p>
+          <p data-ref="bulk_label_forbidden" data-if="{{product_labels?.data?.unavailable === true}}" class="ecommerce:text-sm ecommerce:text-amber-700 ecommerce:dark:text-amber-300">$t:sirsoft-ecommerce.admin.product.selector_forbidden.product_labels</p>
+        </div>
+      </div>
+      <div data-ref="bulk_label_period" data-if="{{(_global.bulkLabel?.action ?? 'attach') === 'attach'}}" class="ecommerce:flex ecommerce:flex-col ecommerce:gap-3">
+        <span class="ecommerce-form-label ecommerce:mb-0">$t:sirsoft-ecommerce.admin.product.modal.bulk_label.period</span>
+        <div role="group" aria-label="$t:sirsoft-ecommerce.admin.product.modal.bulk_label.period" class="ecommerce:flex ecommerce:flex-wrap ecommerce:gap-2">
+          <button type="button" data-ref="bulk_label_preset_{{preset}}" data-each="preset, presetIdx in {{['7d', '14d', '30d', 'permanent']}}" aria-pressed="{{_global.bulkLabel?.preset === preset}}" class="{{_global.bulkLabel?.preset === preset ? 'ecommerce:px-3 ecommerce:py-1.5 ecommerce:text-sm ecommerce:rounded-lg ecommerce:border ecommerce:border-gray-700 ecommerce:bg-gray-700 ecommerce:text-white ecommerce:dark:border-gray-200 ecommerce:dark:bg-gray-200 ecommerce:dark:text-gray-900' : 'ecommerce:px-3 ecommerce:py-1.5 ecommerce:text-sm ecommerce:rounded-lg ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:text-gray-700 ecommerce:dark:text-gray-300 ecommerce:hover:bg-gray-100 ecommerce:dark:hover:bg-gray-700'}}">
+            <on type="click">
+              <!-- 빠른 기간 — 오늘부터 n일, 「상시」 는 기간을 비운다 -->
+              <action handler="sirsoft-ecommerce.setBulkLabelPeriod" preset="{{preset}}"/>
+            </on>
+            {{preset === 'permanent' ? $t('sirsoft-ecommerce.admin.product.modal.bulk_label.always') : $t('sirsoft-ecommerce.admin.product.labels.preset_' + preset)}}
+          </button>
+        </div>
+        <div class="ecommerce-flex-center ecommerce:gap-2">
+          <input type="date" data-ref="bulk_label_start" :autoBinding="false" aria-label="$t:common.range_start|label={{$t('sirsoft-ecommerce.admin.product.modal.bulk_label.period')}}" class="ecommerce-input ecommerce:min-w-0 ecommerce:flex-1" value="{{_global.bulkLabel?.start_date ?? ''}}">
+            <on type="change">
+              <!-- 시작일 직접 지정 — 빠른 기간 표시는 푼다 -->
+              <set-state target="global" merge="shallow" bulkLabel="{{ { ...(_global.bulkLabel ?? {}), start_date: $event.target.value || null, preset: null } }}"/>
+            </on>
+          </input>
+          <span class="ecommerce-text-muted">~</span>
+          <input type="date" data-ref="bulk_label_end" :autoBinding="false" aria-label="$t:common.range_end|label={{$t('sirsoft-ecommerce.admin.product.modal.bulk_label.period')}}" class="ecommerce-input ecommerce:min-w-0 ecommerce:flex-1" value="{{_global.bulkLabel?.end_date ?? ''}}">
+            <on type="change">
+              <!-- 종료일 직접 지정 -->
+              <set-state target="global" merge="shallow" bulkLabel="{{ { ...(_global.bulkLabel ?? {}), end_date: $event.target.value || null, preset: null } }}"/>
+            </on>
+          </input>
+        </div>
+        <p data-ref="bulk_label_overwrite_notice" class="ecommerce:rounded-lg ecommerce:border ecommerce:border-blue-200 ecommerce:dark:border-blue-800 ecommerce:bg-blue-50 ecommerce:dark:bg-blue-900/20 ecommerce:px-4 ecommerce:py-3 ecommerce:text-sm ecommerce:text-blue-900 ecommerce:dark:text-blue-200">$t:sirsoft-ecommerce.admin.product.modal.bulk_label.overwrite_notice</p>
+      </div>
+      <!-- 여기서는 보내지 않는다는 안내 — 판매가·재고 창과 같은 흐름 -->
+      <p data-ref="bulk_label_deferred_notice" class="ecommerce:text-xs ecommerce-text-muted">$t:sirsoft-ecommerce.admin.product.modal.bulk_label.deferred_notice</p>
+    </div>
+    <footer>
+      <button type="button" class="ecommerce-btn ecommerce-btn-outline">
+        <on type="click">
+          <close-modal/>
+        </on>
+        $t:sirsoft-ecommerce.admin.product.modal.common.cancel
+      </button>
+      <button data-ref="bulk_label_apply" type="button" class="ecommerce-btn ecommerce-btn-primary" disabled="{{(_global.bulkLabel?.label_ids ?? []).length === 0 &amp;&amp; !_global.bulkLabelCondition}}">
+        <on type="click">
+          <!-- 변경 — 조건 문구만 만든다(창은 이 문구를 확인 창에 넘길 수 없어 여기서 만든다). 라벨을 다 빼고 누르면 담아 둔 조건을 지운다.
+               떼기에는 기간이 없다. 라벨 이름은 이 창이 받은 라벨 목록에서 고른 순서가 아니라 목록 순서로 잇는다 -->
+          <sequence>
+            <set-state target="global" bulkLabelCondition="{{(_global.bulkLabel?.label_ids ?? []).length === 0 ? null : ((names) =&gt; ((_global.bulkLabel?.action ?? 'attach') === 'detach' ? $t('sirsoft-ecommerce.admin.product.modal.bulk_label.condition_detach', { labels: names }) : $t('sirsoft-ecommerce.admin.product.modal.bulk_label.condition_attach', { labels: names, period: (_global.bulkLabel?.start_date || _global.bulkLabel?.end_date) ? ((_global.bulkLabel?.start_date ?? '') + ' ~ ' + (_global.bulkLabel?.end_date ?? '')) : $t('sirsoft-ecommerce.admin.product.modal.bulk_label.always') })))((product_labels?.data?.data ?? []).filter((l) =&gt; (_global.bulkLabel?.label_ids ?? []).includes(l.id)).map((l) =&gt; $localized(l.name)).join(', '))}}"/>
+            <close-modal/>
+          </sequence>
+        </on>
+        $t:sirsoft-ecommerce.admin.product.modal.common.change
+      </button>
+    </footer>
+  </modal>
+</partial>

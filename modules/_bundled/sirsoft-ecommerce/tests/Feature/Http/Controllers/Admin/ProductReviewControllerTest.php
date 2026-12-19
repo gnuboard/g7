@@ -226,9 +226,31 @@ class ProductReviewControllerTest extends ModuleTestCase
         // Then
         $response->assertOk();
         $data = $response->json('data.data');
+        $this->assertCount(1, $data);
         foreach ($data as $item) {
             $this->assertFalse($item['has_reply']);
         }
+    }
+
+    /**
+     * 회원 한정(작성자 메뉴의 「이 회원으로 검색」)은 그 회원의 후기만, 없는 회원이면 빈 목록을 준다.
+     *
+     * @scenario operation=list
+     *
+     * @effects admin_review_list_filters_by_user_uuid
+     *
+     * @return void 반환값 없음
+     */
+    #[Test]
+    public function test_review_list_can_filter_by_user_uuid(): void
+    {
+        $mine = $this->createReview();
+        $this->createReview(['user_id' => $this->createUser()->id]);
+
+        $ids = $this->actingAs($this->adminUser)->getJson("{$this->apiBase}?user_uuid={$this->reviewer->uuid}")->assertOk()->json('data.data.*.id');
+        $this->assertSame([$mine->id], $ids);
+
+        $this->actingAs($this->adminUser)->getJson("{$this->apiBase}?user_uuid=00000000-0000-4000-8000-000000000000")->assertOk()->assertJsonCount(0, 'data.data');
     }
 
     // ========================================

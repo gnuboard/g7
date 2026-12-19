@@ -202,6 +202,7 @@ fault_type}` 목록, 판매자 귀책 사유 포함) · `charge_methods`(`{value
 | charge_methods[] | string[] | 아니오 | 청구 방식 필터 (`pay_on_request`/`pay_on_approval`/`deduct_from_refund`) — `type=cancel`/`refund` 에는 사용 불가(422) |
 | reason_code | string | 아니오 | 사유 코드 (max 50 — 취소는 `cancel_reason_type` 대조) |
 | requester_type | string | 아니오 | 회원구분 (`member`/`guest`) |
+| requester_uuid | string(uuid) | 아니오 | 신청한 회원 한정 (회원 UUID). 목록의 이름 메뉴 「이 회원으로 검색」이 쓴다. 그런 회원이 없으면 빈 결과 |
 | request_source | string | 아니오 | 접수 출처 (`admin` = 판매자 접수 / `customer`). 교환·반품은 `requested_by_admin`, 환불은 `refund_source_type = admin` 으로 가른다. `type=cancel` 에는 사용 불가(422) |
 | collection_overdue | boolean | 아니오 | 선교환 반송 기한 경과 — 끝나지 않은 행 중 회수 송장·도착·미회수 표시가 모두 없는 행이 있는 선교환. `type=exchange` 전용(그 밖 422) |
 | pending_refund | boolean | 아니오 | 환불 미접수(D9) — 완료됐는데 환불신청서가 연결되지 않은 상품이 있는 신청서(반품은 행 `refund_id` 없음·연결 신청서 반려/철회, 교환은 저가 차액 완료 행 + 살아 있는 차액 환불신청서 없음). 금액 0 판정은 상세 `pending_refund` 가 한다. `type=exchange`/`return` 전용(그 밖 422) |
@@ -221,6 +222,7 @@ fault_type}` 목록, 판매자 귀책 사유 포함) · `charge_methods`(`{value
 | claim_type / claim_type_label | string | `return` / `반품` | 유형과 라벨 |
 | order_id / order_number | integer / string\|null | `120` / `20260825-1121449057` | 주문 |
 | requester_name | string\|null | `홍길동` | 신청자 표기 (주문자명 — 비회원 신청도 값이 있다) |
+| requester_uuid | string\|null | `a21d03b4-…` | 신청한 회원의 UUID. 비회원 주문이면 null |
 | requested_by | integer\|null | `7` | 신청 회원 ID (비회원 `null`, 취소는 `cancelled_by`) |
 | is_guest_request | boolean | `false` | 비회원 신청 여부 |
 | status / status_label / status_variant / status_icon | string / string\|null / string\|null / string\|null | `requested` / `반품신청` / `secondary` / `status-request` | 유형별 상태 (아이콘은 상태 Enum `icon()` 의 의미 토큰 — 진행단계 칸과 같은 그림) |
@@ -228,7 +230,7 @@ fault_type}` 목록, 판매자 귀책 사유 포함) · `charge_methods`(`{value
 | reason_code / reason_label | string\|null | `changed_mind` / `단순 변심` | 사유 |
 | fault_type / fault_type_label | string\|null | `customer` / `고객 귀책` | 귀책 (취소는 `null`) |
 | currency_code | string\|null | `KRW` | 금액 통화 (주문 통화 스냅샷 기준) |
-| item_summary | object | `{"product_name":"티셔츠","item_count":2,"total_quantity":3}` | 상품 요약 (첫 상품명·건수·수량 합계) |
+| item_summary | object | `{"product_name":"티셔츠","product_code":"P-0012","item_count":2,"total_quantity":3}` | 상품 요약 (첫 상품명·그 상품의 상품코드·건수·수량 합계). 상품코드는 주문 당시 기록에 없으면 null |
 | requested_at / requested_at_formatted | string\|null | ISO 8601 / 사용자 타임존 표기 | 신청 일시 |
 | completed_at_formatted | string\|null | `null` | 종결 일시 |
 | charge_method / charge_method_label | string\|null | `pay_on_request` / `신청 시 결제` | 청구 방식 (교환·반품만) |

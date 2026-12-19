@@ -124,7 +124,7 @@
             "loading_strategy": "progressive",
             "params": {
                 "page": "{{query.runs_page || 1}}",
-                "per_page": 10
+                "per_page": "{{query.runs_per_page || 10}}"
             },
             "fallback": {
                 "data": {
@@ -155,7 +155,7 @@
             "loading_strategy": "progressive",
             "params": {
                 "page": "{{query.failures_page || 1}}",
-                "per_page": 10,
+                "per_page": "{{query.failures_per_page || 10}}",
                 "reason": "{{query.reason}}"
             },
             "fallback": {
@@ -1247,6 +1247,60 @@
                                 "text": "$t:admin.analytics.diagnostics.runs_title"
                             },
                             {
+                                "id": "runs_list_toolbar",
+                                "type": "basic",
+                                "name": "Div",
+                                "props": {
+                                    "className": "flex justify-end mb-3"
+                                },
+                                "children": [
+                                    {
+                                        "id": "runs_per_page_select",
+                                        "type": "basic",
+                                        "name": "Select",
+                                        "actions": [
+                                            {
+                                                "comment": "한 쪽에 담는 수가 달라지면 보던 쪽 번호는 뜻을 잃으므로 1쪽으로 되돌린다",
+                                                "type": "change",
+                                                "handler": "navigate",
+                                                "params": {
+                                                    "path": "/admin/analytics/diagnostics",
+                                                    "mergeQuery": true,
+                                                    "replace": true,
+                                                    "query": {
+                                                        "runs_per_page": "{{$event.target.value}}",
+                                                        "runs_page": 1
+                                                    }
+                                                }
+                                            }
+                                        ],
+                                        "props": {
+                                            "aria-label": "$t:common.per_page",
+                                            "value": "{{query.runs_per_page || '10'}}",
+                                            "className": "px-3 py-2 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-700 dark:text-gray-200 text-sm focus:ring-2 focus:ring-blue-500",
+                                            "options": [
+                                                {
+                                                    "value": "10",
+                                                    "label": "$t:admin.users.per_page|count=10"
+                                                },
+                                                {
+                                                    "value": "20",
+                                                    "label": "$t:admin.users.per_page|count=20"
+                                                },
+                                                {
+                                                    "value": "50",
+                                                    "label": "$t:admin.users.per_page|count=50"
+                                                },
+                                                {
+                                                    "value": "100",
+                                                    "label": "$t:admin.users.per_page|count=100"
+                                                }
+                                            ]
+                                        }
+                                    }
+                                ]
+                            },
+                            {
                                 "type": "basic",
                                 "name": "Div",
                                 "props": {
@@ -1281,7 +1335,7 @@
                                             "pageHrefMergeQuery": true,
                                             "serverCurrentPage": "{{analytics_archive_runs?.data?.pagination?.current_page ?? 1}}",
                                             "serverTotalPages": "{{analytics_archive_runs?.data?.pagination?.last_page ?? null}}",
-                                            "pageSize": 10,
+                                            "pageSize": "{{+(query.runs_per_page || 10)}}",
                                             "alwaysShowPagination": true,
                                             "idField": "id",
                                             "selectable": false,
@@ -1503,17 +1557,12 @@
                                                 "name": "Select",
                                                 "actions": [
                                                     {
-                                                        "comment": "실패 사유 필터 — 질의 `reason` 에 싣고(전체면 키를 지운다) 실패 로그만 1쪽으로 돌린다. 집계 이력의 쪽은 건드리지 않는다.",
+                                                        "comment": "담아만 둔다 — 조회는 옆 검색 버튼 때 한다.",
                                                         "type": "change",
-                                                        "handler": "navigate",
+                                                        "handler": "setState",
                                                         "params": {
-                                                            "path": "/admin/analytics/diagnostics",
-                                                            "mergeQuery": true,
-                                                            "replace": true,
-                                                            "query": {
-                                                                "reason": "{{$event.target.value || undefined}}",
-                                                                "failures_page": 1
-                                                            }
+                                                            "target": "local",
+                                                            "failureReason": "{{$event.target.value}}"
                                                         }
                                                     }
                                                 ],
@@ -1521,7 +1570,7 @@
                                                     "aria-label": "$t:admin.analytics.diagnostics.failure_columns.reason",
                                                     "name": "analytics_failure_reason",
                                                     "className": "w-40",
-                                                    "value": "{{query.reason || ''}}",
+                                                    "value": "{{_local.failureReason ?? query.reason ?? ''}}",
                                                     "options": [
                                                         {
                                                             "value": "",
@@ -1555,12 +1604,12 @@
                                                 }
                                             },
                                             {
-                                                "comment": "실패 로그 조건 초기화 — 사유 필터를 걷고 첫 쪽으로. 이미 전체면 잠근다.",
-                                                "id": "failure_filter_reset",
+                                                "id": "failure_search_button",
                                                 "type": "basic",
                                                 "name": "Button",
                                                 "actions": [
                                                     {
+                                                        "comment": "실패 로그 검색 — 질의 `reason` 에 싣고(전체면 키를 지운다) 실패 로그만 1쪽으로 돌린다. 집계 이력의 쪽은 건드리지 않는다.",
                                                         "type": "click",
                                                         "handler": "navigate",
                                                         "params": {
@@ -1568,7 +1617,7 @@
                                                             "mergeQuery": true,
                                                             "replace": true,
                                                             "query": {
-                                                                "reason": "{{undefined}}",
+                                                                "reason": "{{(_local.failureReason ?? query.reason) || undefined}}",
                                                                 "failures_page": 1
                                                             }
                                                         }
@@ -1576,18 +1625,54 @@
                                                 ],
                                                 "props": {
                                                     "type": "button",
-                                                    "className": "btn btn-secondary btn-sm flex-center gap-1.5",
-                                                    "disabled": "{{!query.reason}}"
+                                                    "className": "btn btn-primary btn-sm"
                                                 },
                                                 "children": [
                                                     {
                                                         "type": "basic",
-                                                        "name": "Icon",
-                                                        "props": {
-                                                            "name": "rotate-left",
-                                                            "size": "sm"
-                                                        }
-                                                    },
+                                                        "name": "Span",
+                                                        "text": "$t:common.search"
+                                                    }
+                                                ]
+                                            },
+                                            {
+                                                "comment": "실패 로그 조건 초기화 — 사유를 걷고 첫 쪽으로.",
+                                                "id": "failure_filter_reset",
+                                                "type": "basic",
+                                                "name": "Button",
+                                                "actions": [
+                                                    {
+                                                        "type": "click",
+                                                        "handler": "sequence",
+                                                        "actions": [
+                                                            {
+                                                                "handler": "setState",
+                                                                "params": {
+                                                                    "target": "local",
+                                                                    "failureReason": ""
+                                                                }
+                                                            },
+                                                            {
+                                                                "handler": "navigate",
+                                                                "params": {
+                                                                    "path": "/admin/analytics/diagnostics",
+                                                                    "mergeQuery": true,
+                                                                    "replace": true,
+                                                                    "query": {
+                                                                        "reason": "{{undefined}}",
+                                                                        "failures_page": 1
+                                                                    }
+                                                                }
+                                                            }
+                                                        ]
+                                                    }
+                                                ],
+                                                "props": {
+                                                    "type": "button",
+                                                    "className": "btn btn-outline btn-sm",
+                                                    "disabled": "{{!query.reason && !_local.failureReason}}"
+                                                },
+                                                "children": [
                                                     {
                                                         "type": "basic",
                                                         "name": "Span",
@@ -1596,6 +1681,60 @@
                                                 ]
                                             }
                                         ]
+                                    }
+                                ]
+                            },
+                            {
+                                "id": "failures_list_toolbar",
+                                "type": "basic",
+                                "name": "Div",
+                                "props": {
+                                    "className": "flex justify-end mb-3"
+                                },
+                                "children": [
+                                    {
+                                        "id": "failures_per_page_select",
+                                        "type": "basic",
+                                        "name": "Select",
+                                        "actions": [
+                                            {
+                                                "comment": "한 쪽에 담는 수가 달라지면 보던 쪽 번호는 뜻을 잃으므로 1쪽으로 되돌린다",
+                                                "type": "change",
+                                                "handler": "navigate",
+                                                "params": {
+                                                    "path": "/admin/analytics/diagnostics",
+                                                    "mergeQuery": true,
+                                                    "replace": true,
+                                                    "query": {
+                                                        "failures_per_page": "{{$event.target.value}}",
+                                                        "failures_page": 1
+                                                    }
+                                                }
+                                            }
+                                        ],
+                                        "props": {
+                                            "aria-label": "$t:common.per_page",
+                                            "value": "{{query.failures_per_page || '10'}}",
+                                            "className": "px-3 py-2 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-700 dark:text-gray-200 text-sm focus:ring-2 focus:ring-blue-500",
+                                            "options": [
+                                                {
+                                                    "value": "10",
+                                                    "label": "$t:admin.users.per_page|count=10"
+                                                },
+                                                {
+                                                    "value": "20",
+                                                    "label": "$t:admin.users.per_page|count=20"
+                                                },
+                                                {
+                                                    "value": "50",
+                                                    "label": "$t:admin.users.per_page|count=50"
+                                                },
+                                                {
+                                                    "value": "100",
+                                                    "label": "$t:admin.users.per_page|count=100"
+                                                }
+                                            ]
+                                        }
                                     }
                                 ]
                             },
@@ -1634,7 +1773,7 @@
                                             "pageHrefMergeQuery": true,
                                             "serverCurrentPage": "{{analytics_collect_failures?.data?.pagination?.current_page ?? 1}}",
                                             "serverTotalPages": "{{analytics_collect_failures?.data?.pagination?.last_page ?? null}}",
-                                            "pageSize": 10,
+                                            "pageSize": "{{+(query.failures_per_page || 10)}}",
                                             "alwaysShowPagination": true,
                                             "idField": "id",
                                             "selectable": false,

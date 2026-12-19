@@ -16,7 +16,7 @@
                 }
             },
             "props": {
-                "className": "ecommerce:flex ecommerce:gap-2 ecommerce:flex-row ecommerce:items-center"
+                "className": "ecommerce:flex ecommerce:gap-2 ecommerce:flex-row ecommerce:items-start"
             },
             "children": [
                 {
@@ -25,7 +25,7 @@
                     "responsive": {
                         "768-": {
                             "props": {
-                                "className": "ecommerce:w-32 ecommerce:text-sm ecommerce:text-gray-600 ecommerce:dark:text-gray-400 ecommerce:mb-0 ecommerce:shrink-0 ecommerce:flex ecommerce:items-center"
+                                "className": "ecommerce:w-32 ecommerce:text-sm ecommerce:text-gray-600 ecommerce:dark:text-gray-400 ecommerce:mb-0 ecommerce:shrink-0 ecommerce:flex ecommerce:items-center ecommerce:min-h-10"
                             }
                         }
                     },
@@ -38,7 +38,7 @@
                     "type": "basic",
                     "name": "Div",
                     "props": {
-                        "className": "ecommerce:flex ecommerce:items-center ecommerce:flex-wrap ecommerce:gap-3"
+                        "className": "ecommerce-filter-options"
                     },
                     "children": [
                         {
@@ -74,7 +74,7 @@
                                 "aria-label": "$t:sirsoft-ecommerce.admin.user_filter.shipping_country",
                                 "disabled": "{{(_local.userFilterExtraQuery || []).includes('sirsoft-ecommerce.has_address=0')}}",
                                 "value": "{{((_local.userFilterExtraQuery || []).find(e => e.startsWith('sirsoft-ecommerce.shipping_country=')) || '').slice('sirsoft-ecommerce.shipping_country='.length)}}",
-                                "options": "{{[{ value: '', label: '$t:sirsoft-ecommerce.admin.user_filter.shipping_country_all' }, ...((_global.modules?.['sirsoft-ecommerce']?.shipping?.available_countries ?? []).filter(c => c.is_active).map(c => ({ value: c.code, label: ($localized(c.name, 'sirsoft-ecommerce::settings.countries.' + (c.code ?? '') + '.name') || c.code) })))]}}"
+                                "options": "{{[{ value: '', label: '$t:sirsoft-ecommerce.admin.user_filter.shipping_country_all' }, ...((_global.modules?.['sirsoft-ecommerce']?.shipping?.available_countries ?? []).filter(c => c.is_active).map(c => ({ value: c.code, label: ($localized(c.name, 'sirsoft-ecommerce::settings.countries.' + (c.code ?? '') + '.name') || c.code), iconClass: 'ecommerce-flag ecommerce-flag-' + (c.code ?? '').toLowerCase() })))]}}"
                             }
                         },
                         {
@@ -89,7 +89,7 @@
                             "type": "basic",
                             "name": "Label",
                             "props": {
-                                "className": "ecommerce:flex ecommerce:items-center ecommerce:gap-1 ecommerce:cursor-pointer"
+                                "className": "ecommerce-filter-option"
                             },
                             "children": [
                                 {
@@ -141,7 +141,7 @@
                             "type": "basic",
                             "name": "Label",
                             "props": {
-                                "className": "ecommerce:flex ecommerce:items-center ecommerce:gap-1 ecommerce:cursor-pointer"
+                                "className": "ecommerce-filter-option"
                             },
                             "children": [
                                 {
@@ -193,7 +193,7 @@
                             "type": "basic",
                             "name": "Label",
                             "props": {
-                                "className": "ecommerce:flex ecommerce:items-center ecommerce:gap-1 ecommerce:cursor-pointer"
+                                "className": "ecommerce-filter-option"
                             },
                             "children": [
                                 {

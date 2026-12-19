@@ -83,7 +83,7 @@ _목록 응답: `data.data[]` 배열 항목의 필드 + `data.abilities` + `data
 | member.name | string | `홍길동` | 회원 이름. 탈퇴 회원(`status=withdrawn`)이면 이름 대신 「탈퇴한 사용자」(`user.withdrawn_user`) |
 | member.email | string\|null | `user@example.com` | 회원 이메일. 회원 이메일 노출 게이트(`canExposeMemberEmail`)를 통과할 때만 싣고, 아니면 `null` |
 | member.is_withdrawn | boolean | `false` | 탈퇴 회원 여부 |
-| product | object\|null | `{"id":415,"name":"베이직 티셔츠",…}` | 찜한 상품. 상품이 지워져 관계가 없으면 `null`. 숨김 상품과 판매중지 상품도 그대로 싣는다 |
+| product | object\|null | `{"id":415,"name":"베이직 티셔츠",…}` | 찜한 상품. 상품이 지워져 관계가 없으면 `null`. 숨김 상품과 판매중지 상품도 그대로 싣는다. `product_code` 는 목록의 상품 링크(상품 수정 화면)가 쓴다 |
 | product.id | integer | `415` | 상품 ID |
 | product.name | string | `베이직 티셔츠` | 상품명 (요청 로케일 기준 다국어 해석값) |
 | product.display_status | string\|null | `hidden` | 전시 상태 (`visible` 전시 / `hidden` 숨김) |

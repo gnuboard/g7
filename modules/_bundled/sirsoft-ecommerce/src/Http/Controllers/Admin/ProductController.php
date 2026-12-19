@@ -15,6 +15,7 @@ use Modules\Sirsoft\Ecommerce\Exceptions\ProductPriceRelationException;
 use Modules\Sirsoft\Ecommerce\Exceptions\ProductStockRequiresOptionEditException;
 use Modules\Sirsoft\Ecommerce\Exceptions\ResourceScopeMismatchException;
 use Modules\Sirsoft\Ecommerce\Http\Requests\Admin\BulkUpdatePriceRequest;
+use Modules\Sirsoft\Ecommerce\Http\Requests\Admin\BulkUpdateProductLabelsRequest;
 use Modules\Sirsoft\Ecommerce\Http\Requests\Admin\BulkUpdateProductsRequest;
 use Modules\Sirsoft\Ecommerce\Http\Requests\Admin\BulkUpdateStatusRequest;
 use Modules\Sirsoft\Ecommerce\Http\Requests\Admin\BulkUpdateStockRequest;
@@ -386,6 +387,38 @@ class ProductController extends AdminBaseController
             return ResponseHelper::moduleError(
                 'sirsoft-ecommerce',
                 'messages.products.bulk_update_failed',
+                500
+            );
+        }
+    }
+
+    /**
+     * 여러 상품에 라벨을 일괄로 붙이거나 뗍니다.
+     *
+     * @param  BulkUpdateProductLabelsRequest  $request  일괄 라벨 요청 데이터
+     * @return JsonResponse 붙임·기간 변경·뗌 건수를 포함한 JSON 응답
+     */
+    public function bulkUpdateLabels(BulkUpdateProductLabelsRequest $request): JsonResponse
+    {
+        try {
+            $validated = $request->validated();
+            $result = $this->productService->bulkUpdateLabels($validated);
+
+            return ResponseHelper::moduleSuccess(
+                'sirsoft-ecommerce',
+                $validated['action'] === 'detach' ? 'messages.products.bulk_labels_detached' : 'messages.products.bulk_labels_attached',
+                $result,
+                200,
+                ['attached' => $result['attached'], 'updated' => $result['updated'], 'detached' => $result['detached']]
+            );
+        } catch (AccessDeniedHttpException $e) {
+            return ResponseHelper::forbidden('auth.scope_denied');
+        } catch (Exception $e) {
+            Log::error('products.bulk-labels failed', ['exception' => $e::class, 'message' => $e->getMessage()]);
+
+            return ResponseHelper::moduleError(
+                'sirsoft-ecommerce',
+                'messages.products.bulk_labels_failed',
                 500
             );
         }

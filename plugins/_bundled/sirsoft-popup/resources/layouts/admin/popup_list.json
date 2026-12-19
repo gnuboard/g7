@@ -145,6 +145,37 @@
                 }
             ]
         },
+        "resetPopupFilters": {
+            "comment": "조건 초기화 — 칸과 주소의 조건·쪽을 함께 비운다",
+            "handler": "sequence",
+            "actions": [
+                {
+                    "handler": "setState",
+                    "params": {
+                        "target": "local",
+                        "filter.search": "",
+                        "filter.status": "",
+                        "filter.device": ""
+                    }
+                },
+                {
+                    "handler": "setState",
+                    "params": {
+                        "target": "global",
+                        "bulkSelectedIds": []
+                    }
+                },
+                {
+                    "comment": "audit:allow layout-list-context-navigate-merge-query 필터 초기화 — 검색·상태·기기와 쪽을 모두 비우는 의도적 리셋이므로 병합하지 않는다",
+                    "handler": "navigate",
+                    "params": {
+                        "path": "/admin/plugins/sirsoft-popup/popups",
+                        "replace": true,
+                        "query": {}
+                    }
+                }
+            ]
+        },
         "reloadPopups": {
             "comment": "목록·요약 다시 받기 — 저장·일괄·순서 변경 뒤",
             "handler": "sequence",
@@ -308,6 +339,33 @@
                                                 "type": "basic",
                                                 "name": "Span",
                                                 "text": "$t:sirsoft-popup.admin.actions.create"
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "id": "refresh_button",
+                                        "type": "basic",
+                                        "name": "Button",
+                                        "actions": [
+                                            {
+                                                "type": "click",
+                                                "actionRef": "reloadPopups"
+                                            }
+                                        ],
+                                        "props": {
+                                            "type": "button",
+                                            "className": "g7pp-btn-icon",
+                                            "title": "$t:common.refresh",
+                                            "aria-label": "$t:common.refresh"
+                                        },
+                                        "children": [
+                                            {
+                                                "type": "basic",
+                                                "name": "Icon",
+                                                "props": {
+                                                    "name": "arrows-rotate",
+                                                    "className": "gpp:text-xl gpp:leading-none"
+                                                }
                                             }
                                         ]
                                     }
@@ -711,21 +769,13 @@
                                         "name": "Select",
                                         "actions": [
                                             {
-                                                "comment": "상태 필터 — 조건을 담고 선택을 푼 뒤 첫 쪽부터 다시 찾는다",
+                                                "comment": "상태 조건을 담아 둔다 — 찾기는 Enter 나 「검색」 버튼 때 한다",
                                                 "type": "change",
-                                                "handler": "sequence",
-                                                "actions": [
-                                                    {
-                                                        "handler": "setState",
-                                                        "params": {
-                                                            "target": "local",
-                                                            "filter.status": "{{$event.target.value}}"
-                                                        }
-                                                    },
-                                                    {
-                                                        "actionRef": "searchPopups"
-                                                    }
-                                                ]
+                                                "handler": "setState",
+                                                "params": {
+                                                    "target": "local",
+                                                    "filter.status": "{{$event.target.value}}"
+                                                }
                                             }
                                         ],
                                         "props": {
@@ -776,21 +826,13 @@
                                         "name": "Select",
                                         "actions": [
                                             {
-                                                "comment": "기기 필터 — 조건을 담고 선택을 푼 뒤 첫 쪽부터 다시 찾는다",
+                                                "comment": "기기 조건을 담아 둔다 — 찾기는 Enter 나 「검색」 버튼 때 한다",
                                                 "type": "change",
-                                                "handler": "sequence",
-                                                "actions": [
-                                                    {
-                                                        "handler": "setState",
-                                                        "params": {
-                                                            "target": "local",
-                                                            "filter.device": "{{$event.target.value}}"
-                                                        }
-                                                    },
-                                                    {
-                                                        "actionRef": "searchPopups"
-                                                    }
-                                                ]
+                                                "handler": "setState",
+                                                "params": {
+                                                    "target": "local",
+                                                    "filter.device": "{{$event.target.value}}"
+                                                }
                                             }
                                         ],
                                         "props": {
@@ -869,9 +911,31 @@
                                 ],
                                 "props": {
                                     "type": "button",
-                                    "className": "g7pp-btn g7pp-btn-secondary"
+                                    "className": "g7pp-btn g7pp-btn-primary"
                                 },
                                 "text": "$t:sirsoft-popup.admin.list.search_button"
+                            },
+                            {
+                                "id": "reset_button",
+                                "type": "basic",
+                                "name": "Button",
+                                "actions": [
+                                    {
+                                        "type": "click",
+                                        "actionRef": "resetPopupFilters"
+                                    }
+                                ],
+                                "props": {
+                                    "type": "button",
+                                    "className": "g7pp-btn g7pp-btn-outline"
+                                },
+                                "children": [
+                                    {
+                                        "type": "basic",
+                                        "name": "Span",
+                                        "text": "$t:common.reset"
+                                    }
+                                ]
                             },
                             {
                                 "type": "basic",
@@ -1209,61 +1273,127 @@
                             },
                             {
                                 "type": "basic",
-                                "name": "Select",
-                                "actions": [
+                                "name": "Div",
+                                "props": {
+                                    "className": "gpp:flex gpp:flex-wrap gpp:items-center gpp:gap-3"
+                                },
+                                "children": [
                                     {
-                                        "comment": "정렬은 서버가 한다 — 주소만 바꾼다",
-                                        "type": "change",
-                                        "handler": "sequence",
+                                        "type": "basic",
+                                        "name": "Select",
                                         "actions": [
                                             {
-                                                "handler": "setState",
-                                                "params": {
-                                                    "target": "global",
-                                                    "bulkSelectedIds": []
-                                                }
-                                            },
-                                            {
-                                                "handler": "navigate",
-                                                "params": {
-                                                    "path": "/admin/plugins/sirsoft-popup/popups",
-                                                    "mergeQuery": true,
-                                                    "replace": true,
-                                                    "transition_overlay_target": "popup_datagrid__body",
-                                                    "query": {
-                                                        "sort_by": "{{$event.target.value.split(':')[0]}}",
-                                                        "sort_order": "{{$event.target.value.split(':')[1]}}",
-                                                        "page": 1
+                                                "comment": "정렬은 서버가 한다 — 주소만 바꾼다",
+                                                "type": "change",
+                                                "handler": "sequence",
+                                                "actions": [
+                                                    {
+                                                        "handler": "setState",
+                                                        "params": {
+                                                            "target": "global",
+                                                            "bulkSelectedIds": []
+                                                        }
+                                                    },
+                                                    {
+                                                        "handler": "navigate",
+                                                        "params": {
+                                                            "path": "/admin/plugins/sirsoft-popup/popups",
+                                                            "mergeQuery": true,
+                                                            "replace": true,
+                                                            "transition_overlay_target": "popup_datagrid__body",
+                                                            "query": {
+                                                                "sort_by": "{{$event.target.value.split(':')[0]}}",
+                                                                "sort_order": "{{$event.target.value.split(':')[1]}}",
+                                                                "page": 1
+                                                            }
+                                                        }
                                                     }
-                                                }
+                                                ]
                                             }
-                                        ]
-                                    }
-                                ],
-                                "props": {
-                                    "name": "sortBy",
-                                    "aria-label": "$t:common.sort_order",
-                                    "className": "gpp:w-40 gpp:px-3 gpp:py-2 gpp:bg-white gpp:dark:bg-gray-700 gpp:border gpp:border-gray-300 gpp:dark:border-gray-600 gpp:rounded-lg gpp:text-sm",
-                                    "value": "{{(query.sort_by || 'sort_order') + ':' + (query.sort_order || 'asc')}}",
-                                    "options": [
-                                        {
-                                            "value": "sort_order:asc",
-                                            "label": "$t:sirsoft-popup.admin.list.sort.sort_order"
-                                        },
-                                        {
-                                            "value": "status:asc",
-                                            "label": "$t:sirsoft-popup.admin.list.sort.status"
-                                        },
-                                        {
-                                            "value": "created_at:desc",
-                                            "label": "$t:sirsoft-popup.admin.list.sort.created_desc"
-                                        },
-                                        {
-                                            "value": "created_at:asc",
-                                            "label": "$t:sirsoft-popup.admin.list.sort.created_asc"
+                                        ],
+                                        "props": {
+                                            "name": "sortBy",
+                                            "aria-label": "$t:common.sort_order",
+                                            "className": "gpp:w-40 gpp:px-3 gpp:py-2 gpp:bg-white gpp:dark:bg-gray-700 gpp:border gpp:border-gray-300 gpp:dark:border-gray-600 gpp:rounded-lg gpp:text-sm",
+                                            "value": "{{(query.sort_by || 'sort_order') + ':' + (query.sort_order || 'asc')}}",
+                                            "options": [
+                                                {
+                                                    "value": "sort_order:asc",
+                                                    "label": "$t:sirsoft-popup.admin.list.sort.sort_order"
+                                                },
+                                                {
+                                                    "value": "status:asc",
+                                                    "label": "$t:sirsoft-popup.admin.list.sort.status"
+                                                },
+                                                {
+                                                    "value": "created_at:desc",
+                                                    "label": "$t:sirsoft-popup.admin.list.sort.created_desc"
+                                                },
+                                                {
+                                                    "value": "created_at:asc",
+                                                    "label": "$t:sirsoft-popup.admin.list.sort.created_asc"
+                                                }
+                                            ]
                                         }
-                                    ]
-                                }
+                                    },
+                                    {
+                                        "id": "per_page_select",
+                                        "type": "basic",
+                                        "name": "Select",
+                                        "actions": [
+                                            {
+                                                "comment": "한 쪽에 담는 수가 달라지면 보던 쪽 번호는 뜻을 잃으므로 1쪽으로 되돌린다",
+                                                "type": "change",
+                                                "handler": "sequence",
+                                                "actions": [
+                                                    {
+                                                        "handler": "setState",
+                                                        "params": {
+                                                            "target": "global",
+                                                            "bulkSelectedIds": []
+                                                        }
+                                                    },
+                                                    {
+                                                        "handler": "navigate",
+                                                        "params": {
+                                                            "path": "/admin/plugins/sirsoft-popup/popups",
+                                                            "mergeQuery": true,
+                                                            "replace": true,
+                                                            "transition_overlay_target": "popup_datagrid__body",
+                                                            "query": {
+                                                                "per_page": "{{$event.target.value}}",
+                                                                "page": ""
+                                                            }
+                                                        }
+                                                    }
+                                                ]
+                                            }
+                                        ],
+                                        "props": {
+                                            "aria-label": "$t:common.per_page",
+                                            "className": "gpp:w-32 gpp:text-sm",
+                                            "value": "{{query.per_page || '20'}}",
+                                            "options": [
+                                                {
+                                                    "value": "10",
+                                                    "label": "$t:sirsoft-popup.admin.list_tools.per_page|count=10"
+                                                },
+                                                {
+                                                    "value": "20",
+                                                    "label": "$t:sirsoft-popup.admin.list_tools.per_page|count=20"
+                                                },
+                                                {
+                                                    "value": "50",
+                                                    "label": "$t:sirsoft-popup.admin.list_tools.per_page|count=50"
+                                                },
+                                                {
+                                                    "value": "100",
+                                                    "label": "$t:sirsoft-popup.admin.list_tools.per_page|count=100"
+                                                }
+                                            ]
+                                        }
+                                    }
+                                ]
                             }
                         ]
                     },

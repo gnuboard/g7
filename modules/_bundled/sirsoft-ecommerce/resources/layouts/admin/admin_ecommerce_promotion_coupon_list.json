@@ -385,38 +385,79 @@
                                 ]
                             },
                             {
+                                "id": "page_header_actions",
                                 "type": "basic",
-                                "name": "A",
-                                "actions": [
-                                    {
-                                        "comment": "쿠폰 등록 폼 진입 — 폼에서 취소하고 돌아왔을 때 보던 목록으로 복귀하려면 진입 시점에 목록 상태를 넘겨야 한다 (공개 #75).",
-                                        "type": "click",
-                                        "handler": "navigate",
-                                        "params": {
-                                            "mergeQuery": true,
-                                            "query": {}
-                                        }
-                                    }
-                                ],
+                                "name": "Div",
                                 "props": {
-                                    "href": "/admin/ecommerce/promotion-coupon-create",
-                                    "mergeQuery": true,
-                                    "className": "ecommerce-button ecommerce-btn ecommerce-btn-primary ecommerce:aria-disabled:opacity-50 ecommerce:aria-disabled:cursor-not-allowed",
-                                    "disabled": "{{coupons?.data?.abilities?.can_create !== true}}"
+                                    "className": "ecommerce-flex-center ecommerce:gap-2"
                                 },
                                 "children": [
                                     {
+                                        "id": "refresh_button",
                                         "type": "basic",
-                                        "name": "Icon",
+                                        "name": "Button",
+                                        "actions": [
+                                            {
+                                                "comment": "새로고침 — 보고 있던 목록(같은 조건·쪽)을 다시 부른다",
+                                                "type": "click",
+                                                "handler": "refetchDataSource",
+                                                "params": {
+                                                    "dataSourceId": "coupons"
+                                                }
+                                            }
+                                        ],
                                         "props": {
-                                            "name": "plus",
-                                            "className": "ecommerce:text-base ecommerce:mr-2"
-                                        }
+                                            "type": "button",
+                                            "className": "ecommerce-btn ecommerce-btn-icon ecommerce:shrink-0",
+                                            "aria-label": "$t:common.refresh",
+                                            "title": "$t:common.refresh"
+                                        },
+                                        "children": [
+                                            {
+                                                "type": "basic",
+                                                "name": "Icon",
+                                                "props": {
+                                                    "name": "arrows-rotate",
+                                                    "className": "ecommerce:text-xl"
+                                                }
+                                            }
+                                        ]
                                     },
                                     {
                                         "type": "basic",
-                                        "name": "Span",
-                                        "text": "$t:sirsoft-ecommerce.admin.promotion_coupon.actions.create"
+                                        "name": "A",
+                                        "actions": [
+                                            {
+                                                "comment": "쿠폰 등록 폼 진입 — 폼에서 취소하고 돌아왔을 때 보던 목록으로 복귀하려면 진입 시점에 목록 상태를 넘겨야 한다 (공개 #75).",
+                                                "type": "click",
+                                                "handler": "navigate",
+                                                "params": {
+                                                    "mergeQuery": true,
+                                                    "query": {}
+                                                }
+                                            }
+                                        ],
+                                        "props": {
+                                            "href": "/admin/ecommerce/promotion-coupon-create",
+                                            "mergeQuery": true,
+                                            "className": "ecommerce-button ecommerce-btn ecommerce-btn-primary ecommerce:aria-disabled:opacity-50 ecommerce:aria-disabled:cursor-not-allowed",
+                                            "disabled": "{{coupons?.data?.abilities?.can_create !== true}}"
+                                        },
+                                        "children": [
+                                            {
+                                                "type": "basic",
+                                                "name": "Icon",
+                                                "props": {
+                                                    "name": "plus",
+                                                    "className": "ecommerce:text-base ecommerce:mr-2"
+                                                }
+                                            },
+                                            {
+                                                "type": "basic",
+                                                "name": "Span",
+                                                "text": "$t:sirsoft-ecommerce.admin.promotion_coupon.actions.create"
+                                            }
+                                        ]
                                     }
                                 ]
                             }

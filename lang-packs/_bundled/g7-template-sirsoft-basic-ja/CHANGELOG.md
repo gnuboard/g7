@@ -16,6 +16,8 @@
 - 후기 작성 창의 승인 안내(`mypage.order_detail.review_modal.approval_notice`) 일본어 번역을 추가했습니다.
 - 상품 상세의 제조사·원산지·모델명(`shop.product.manufacturer`·`origin`·`model_name`) 일본어 번역을 추가했습니다.
 - 상품 상세의 조회수(`shop.product.view_count`)와 상품 목록·통합검색의 조회순 정렬(`shop.sort.views`·`search.sort.views`) 일본어 번역을 추가했습니다.
+- 라벨별 상품 목록 화면과 라벨 칩 줄·라벨 뱃지 링크(`shop.label.*`·`shop.label_filter.*`·`shop.product_card.label_link`·`shop.product.label_link`), 레이아웃 편집기의 「라벨 상품 진열」 블록 컨트롤과 데이터 소스 이름(`editor.control.lb_*`)의 일본어 번역을 추가했습니다.
+- 레이아웃 편집기 홈 화면 상태의 페이지 노출 항목 이름(`editor.state.page_placements_home_*`)을 「ページ項目あり」·「ページ項目0件」·「ページ本文が空」으로 바꿨습니다 — 편집기가 처음에는 페이지 항목 없이 보이게 바뀐 데 맞췄습니다.
 
 ## [1.4.0] - 2026-12-11
 

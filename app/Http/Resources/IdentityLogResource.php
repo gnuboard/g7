@@ -25,6 +25,12 @@ class IdentityLogResource extends BaseApiResource
             'purpose' => $this->getValue('purpose'),
             'channel' => $this->getValue('channel'),
             'user_id' => $this->getValue('user_id'),
+            // 회원 칸은 다른 관리자 목록과 같이 표시 이름 + 이름 메뉴다. 비회원 시도·삭제된 회원은 null 이다.
+            'user' => $this->whenLoaded('user', fn () => $this->user !== null ? [
+                'uuid' => $this->user->uuid,
+                ...$this->memberNameFields($this->user, $request),
+                'email' => $this->canExposeMemberEmail($request, $this->user->id) ? $this->user->email : null,
+            ] : null),
             'target_hash' => $this->getValue('target_hash'),
             'status' => $this->getValue('status'),
             'attempts' => $this->getValue('attempts'),

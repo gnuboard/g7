@@ -28,7 +28,7 @@
   </data-source>
   <!-- 이 카테고리에 속한 상품. 조건이 URL 에 살아 있어 `navigate` 로 쿼리만 바꾸면 다시 받는다 -->
   <data-source id="products" label_key="$t:editor.data_source.products" type="api" endpoint="/api/modules/sirsoft-ecommerce/products" method="GET" :auto_fetch="true" auth_mode="optional">
-    <params page="{{query.page ?? 1}}" :per_page="12" category_slug="{{route.slug}}" sort="{{query.sort ?? 'default'}}" search="{{query.keyword ?? ''}}" exclude_sold_out="{{query.exclude_sold_out ?? ''}}"/>
+    <params page="{{query.page ?? 1}}" :per_page="12" category_slug="{{route.slug}}" sort="{{query.sort ?? 'default'}}" search="{{query.keyword ?? ''}}" exclude_sold_out="{{query.exclude_sold_out ?? ''}}" label="{{query.label ?? ''}}"/>
     <fallback>
       <field name="data" :value="[]"/>
       <field name="meta">
@@ -37,6 +37,12 @@
         <field name="per_page" :value="12"/>
         <field name="total" :value="0"/>
       </field>
+    </fallback>
+  </data-source>
+  <!-- 목록 위 라벨 칩 줄 — 켜져 있고 보이는 상품에 붙은 라벨만 온다. 받지 못하면 줄을 그리지 않을 뿐 목록은 그대로다 -->
+  <data-source id="shop_labels" label_key="$t:editor.data_source.shop_labels" type="api" endpoint="/api/modules/sirsoft-ecommerce/product-labels" method="GET" auth_mode="optional" :auto_fetch="true" loading_strategy="progressive">
+    <fallback>
+      <field name="data" :value="[]"/>
     </fallback>
   </data-source>
   <permissions/>
@@ -105,6 +111,8 @@
           </a>
         </div>
       </chip-rows>
+      <!-- 라벨 칩 줄 — 전체 상품 목록과 같이 쓰는 조각 -->
+      <include src="partials/shop/list/_label_filter.g7.html"/>
       <!-- 정렬 줄(총 상품 수·초기화·품절 제외·정렬) — 전체 상품 목록과 같이 쓰는 조각 -->
       <include src="partials/shop/list/_sort_bar.g7.html"/>
       <include src="partials/shop/list/_product_grid.g7.html"/>

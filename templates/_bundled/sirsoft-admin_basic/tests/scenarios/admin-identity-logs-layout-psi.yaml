@@ -41,7 +41,9 @@ effects:
   - filter_channel_labels_translated_via_channel_labels        # 채널 체크박스 라벨이 channel_labels 로 바뀌고 없으면 ch 로 떨어진다
   # 표
   - datagrid_composite_with_server_pagination                  # composite DataGrid, serverSidePagination
-  - datagrid_not_selectable_without_row_actions                # 감사 로그라 선택과 행 액션이 없다
+  - datagrid_not_selectable_without_row_actions                # 감사 로그라 선택이 없고 행 메뉴에 바꾸는 동작이 없다
+  - datagrid_member_cell_name_menu                             # 회원 칸은 이름 한 줄 메뉴(회원정보 보기, 이 회원으로 검색)이고 회원이 없으면 번호나 '-' 다
+  - datagrid_row_menu_opens_detail                             # 행의 점 세 개 메뉴가 상세 창과 회원정보를 연다
   - datagrid_rows_expand_inline_detail                         # 행을 펼쳐 target_hash, origin_type, properties, metadata 를 본다
   - datagrid_binds_logs_data_and_pagination                    # identityLogs?.data?.data 와 pagination 경로로 묶인다
   - datagrid_page_change_uses_body_overlay                     # 쪽 이동이 표 본문만 부분 로딩한다

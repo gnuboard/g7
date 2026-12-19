@@ -1828,7 +1828,7 @@
                                                         "name": "recipient_country_code",
                                                         "aria-label": "$t:sirsoft-ecommerce.common.shipping_country_label",
                                                         "value": "{{_local.form.recipient_country_code ?? order?.data?.shipping_address?.recipient_country_code ?? 'KR'}}",
-                                                        "options": "{{(_global.modules?.['sirsoft-ecommerce']?.shipping?.available_countries ?? []).filter(c => c.is_active).map(c => ({ value: c.code, label: ($localized(c.name, 'sirsoft-ecommerce::settings.countries.' + (c.code ?? '') + '.name') || c.code) }))}}",
+                                                        "options": "{{(_global.modules?.['sirsoft-ecommerce']?.shipping?.available_countries ?? []).filter(c => c.is_active).map(c => ({ value: c.code, label: ($localized(c.name, 'sirsoft-ecommerce::settings.countries.' + (c.code ?? '') + '.name') || c.code), iconClass: 'ecommerce-flag ecommerce-flag-' + (c.code ?? '').toLowerCase() }))}}",
                                                         "className": "ecommerce:w-full",
                                                         "disabled": "{{order?.data?.abilities?.can_update !== true}}"
                                                     }
@@ -1840,7 +1840,20 @@
                                                     "props": {
                                                         "className": "ecommerce:text-gray-900 ecommerce:dark:text-white"
                                                     },
-                                                    "text": "{{$localized(order?.data?.shipping_address?.recipient_country_name) || order?.data?.shipping_address?.recipient_country_code || 'KR'}}"
+                                                    "children": [
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Span",
+                                                            "props": {
+                                                                "className": "{{(order?.data?.shipping_address?.recipient_country_code ? 'ecommerce-flag ecommerce-flag-' + order.data.shipping_address.recipient_country_code.toLowerCase() : 'ecommerce-flag ecommerce-flag-kr') + ' ecommerce:mr-2'}}"
+                                                            }
+                                                        },
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Span",
+                                                            "text": "{{$localized(order?.data?.shipping_address?.recipient_country_name) || order?.data?.shipping_address?.recipient_country_code || 'KR'}}"
+                                                        }
+                                                    ]
                                                 }
                                             ]
                                         },

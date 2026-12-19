@@ -4,6 +4,8 @@ export interface SearchableDropdownOption {
     value: string | number;
     label: string;
     description?: string;
+    /** 라벨 앞에 그릴 장식 그림의 클래스(국기 등) — 목록과 고른 값(하나일 때) 양쪽에 보인다 */
+    iconClass?: string;
     disabled?: boolean;
 }
 export interface SearchableDropdownProps {

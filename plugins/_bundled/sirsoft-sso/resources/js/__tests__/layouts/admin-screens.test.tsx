@@ -67,8 +67,8 @@ describe('SSO 운영 화면', () => {
     const grid = byId(accounts, 'accounts_datagrid');
     expect(JSON.stringify(grid.props.columns)).not.toContain('_computed');
 
-    const button = flatten(grid.props.columns).find((n) => n?.id === 'unlink_{{row.id}}');
-    const disabled: string = button.props.disabled;
+    const item = grid.props.rowActions.find((a: any) => a.id === 'unlink');
+    const disabled: string = item.disabled;
     const evaluate = (abilities: unknown) =>
       new Function('ssoAccounts', '_computed', `return (${disabled.replace(/^\{\{|\}\}$/g, '')});`)({ data: { abilities } }, {});
     expect(evaluate({ can_unlink: true })).toBe(false);
@@ -96,7 +96,12 @@ describe('SSO 운영 화면', () => {
   it('마지막 수단 해제는 서버의 last_method 를 받아 경고 뒤 confirm_last_method 로 다시 지운다', () => {
     const s = text(accounts);
     expect(s).toContain("error.errors?.code === 'last_method'");
-    expect(s).toContain('confirm_last_method: true');
+    expect(s).toContain('confirm_last_method: _global.ssoUnlinkLastMethod === true');
+    // 행 메뉴는 바로 지우지 않고 확인 창을 먼저 연다 — 창을 열 때마다 앞 행의 경고 상태를 비운다
+    const row = JSON.stringify(byId(accounts, 'accounts_datagrid').actions.find((a: any) => a.event === 'onRowAction'));
+    expect(row).toContain('unlink_confirm_modal');
+    expect(row).toContain('"ssoUnlinkLastMethod":false');
+    expect(row).not.toContain('"DELETE"');
   });
 
   /**

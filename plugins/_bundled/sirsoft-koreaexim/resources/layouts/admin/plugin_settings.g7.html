@@ -44,7 +44,7 @@
 </data-source>
 <!-- 이력 탭에서만 실행 이력을 받는다 — 페이지·결과·계기·기간을 전부 쿼리에서 읽으므로 필터 변경은 navigate 로만 한다. 종료일이 시작일보다 앞선 기간은 서버가 422 로 거절하므로 조회하지 않는다(필터 아래 안내가 이유를 적는다) -->
 <data-source id="koreaeximRuns" if="{{query.tab === 'history' &amp;&amp; !(query.date_from &amp;&amp; query.date_to &amp;&amp; query.date_to &lt; query.date_from)}}" label_key="$t:sirsoft-koreaexim.history_tab" type="api" endpoint="/api/plugins/sirsoft-koreaexim/admin/runs" method="GET" :auto_fetch="true" :auth_required="true">
-<params page="{{query.page ?? 1}}" :per_page="20" status="{{query.status}}" trigger="{{query.trigger}}" date_from="{{query.date_from}}" date_to="{{query.date_to}}"/>
+<params page="{{query.page ?? 1}}" per_page="{{query.per_page || 20}}" status="{{query.status}}" trigger="{{query.trigger}}" date_from="{{query.date_from}}" date_to="{{query.date_to}}"/>
 <fallback>
 <field name="data">
 <field name="data" :value="[]"/>

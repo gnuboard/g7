@@ -559,6 +559,10 @@
                 "rendered_body": "Rendered Body",
                 "btn_close": "Close"
             }
+        },
+        "list_tools": {
+            "per_page": "{{count}} per page",
+            "total_count": "{{count}} total"
         }
     }
 }

@@ -2131,12 +2131,14 @@ Authorization: Bearer {YOUR_TOKEN}
 | readonly | boolean | `false` | 이 요청자가 바꿀 수 없는 칸 (외부가 관리하는 칸, 확장이 자기 권한이 없는 관리자에게 잠근 칸) |
 | locked_reason | string\|null | `null` | 잠근 사유. `sso` 등 외부가 관리하는 칸의 사유, `permission`(확장이 선언한 항목을 바꿀 확장 권한이 요청자에게 없음. sirsoft-ecommerce 의 결제 통화와 배송국가) |
 | deferred | boolean | `false` | 지금 화면에서 받지 않는 항목. 회원 추가 화면의 파일 항목이 true 다(저장한 뒤 올린다) |
-| options[] | array | `[]` | 선택지 (`value`, `label`) |
+| options[] | array | `[]` | 선택지 (`value`, `label`, 확장이 그림을 실은 선택지는 `iconClass`) |
 | constraints | object | `{"max_length":50}` | 입력 제한과 표시 옵션 |
 | default | mixed | `null` | 기본값 |
 | ui | object | `{"group":"basic"}` | 화면 배치 |
 | parts | object\|null | `null` | 주소 항목의 부분 폼 경로 (`zipcode`, `address`, `address_detail`) |
 | display_value | string\|null | `null` | 현재 값의 보기용 글자 (회원이 있을 때) |
+| display_country | string\|null | `null` | 국가 항목의 값(대문자 두 글자). 국기를 그릴 때 쓴다 |
+| display_icon_class | string\|null | `null` | 고른 선택지의 그림 클래스. 선택지에 그림이 없으면 null |
 | files[] | array\|null | `null` | 파일 항목에 올라가 있는 파일 (`id`, `name`, `url`) |
 | file_rules | object\|null | `null` | 파일 항목의 업로드 제한 (`extensions`, `max_count`, `max_size_mb`) |
 | edit_scope | string | `self` | 범위 (`self` 본인 수정, `admin_edit` 관리자만 수정, `admin_only` 관리자만 열람) |

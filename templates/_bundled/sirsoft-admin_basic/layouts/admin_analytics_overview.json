@@ -1341,7 +1341,21 @@
                                                             "className": "text-body truncate",
                                                             "title": "{{row.label ?? ''}}"
                                                         },
-                                                        "text": "{{row.label_display ?? row.label ?? '-'}}"
+                                                        "children": [
+                                                            {
+                                                                "type": "basic",
+                                                                "name": "Span",
+                                                                "if": "{{(row.label ?? '').length === 2}}",
+                                                                "props": {
+                                                                    "className": "{{'fi fi-' + (row.label ?? '').toLowerCase() + ' mr-1.5'}}"
+                                                                }
+                                                            },
+                                                            {
+                                                                "type": "basic",
+                                                                "name": "Span",
+                                                                "text": "{{row.label_display ?? row.label ?? '-'}}"
+                                                            }
+                                                        ]
                                                     },
                                                     {
                                                         "type": "basic",

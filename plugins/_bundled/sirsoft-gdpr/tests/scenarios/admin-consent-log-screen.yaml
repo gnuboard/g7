@@ -2,8 +2,8 @@ feature: GDPR 관리자 동의 이력 화면 — 필터 · 주체 열 · 정책 
 
 description: |
   관리자 동의 이력 레이아웃(gdpr_consent_log.g7.html)이 지키는 화면 계약. 검색은 named_actions.searchConsentLogs
-  (navigate) 한 곳에서 _local.filter 의 모든 키를 query 로 넘긴다. 체크박스 필터는 setState 뒤 검색을 잇는
-  sequence 로 즉시 적용되고, 이메일·세션 ID 텍스트 입력은 검색 버튼·Enter 로만 적용된다. 회원 행은 회원 상세로
+  (navigate) 한 곳에서 _local.filter 의 모든 키를 query 로 넘긴다. 체크박스 필터와
+  이메일·세션 ID 텍스트 입력은 모두 담아 두었다가 검색 버튼·Enter 로만 적용된다(목록 화면 공통 조작). 회원 행은 회원 상세로
   이동하고 게스트 행은 이동하지 않는다. 정책 버전은 평문으로 보이고 값이 있을 때만 본문 보기 버튼이 스냅샷 창을 연다.
   카테고리 스냅샷은 배열 순회 표(동의/거부 배지·라벨 번역·안내 문구)로 그리고, 액션 배지 문구는 action 값으로 번역한다.
 
@@ -15,7 +15,7 @@ axes:
 
 effects:
   - consent_log_search_carries_all_filters            # searchConsentLogs 는 navigate 이고 검색어·동의 항목·액션·출처를 모두 query 로 넘긴다
-  - consent_log_checkbox_filters_apply_immediately    # 동의 항목·액션·출처 체크박스가 모두 setState → searchConsentLogs sequence 다
+  - consent_log_checkbox_filters_wait_for_search      # 동의 항목·액션·출처 체크박스는 _local.filter 에 담기만 하고 검색 단추·Enter 에서 적용된다
   - consent_log_text_search_waits_for_submit          # 텍스트 입력의 변경 액션은 검색을 직접 부르지 않는다
   - consent_log_member_row_links_to_user_detail       # 회원 행은 회원 상세 경로로 이동한다
   - consent_log_guest_row_has_no_link                 # 게스트 행에는 이동 액션이 없다

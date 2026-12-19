@@ -1,0 +1,49 @@
+{
+  "title": "商品ラベル管理",
+  "description": "ラベルは商品カードのバッジとして表示され、ラベルごとに商品一覧ページが作られます。",
+  "empty": "登録されたラベルがありません。",
+  "help": "順序を変えると「順序を保存」が有効になります。付いている商品数を押すと、そのラベルで絞り込んだ商品一覧が開きます。",
+  "products_count": "{{count}}件",
+  "active_row": "{{name}} ラベルの使用",
+  "order_group": "{{name}} ラベルの順序",
+  "move_up": "{{name}} ラベルを上へ",
+  "move_down": "{{name}} ラベルを下へ",
+  "copy_url_row": "{{name}} ラベルのアドレスをコピー",
+  "edit_row": "{{name}} ラベルを編集",
+  "delete_row": "{{name}} ラベルを削除",
+  "columns": {
+    "label": "ラベル",
+    "slug": "アドレス名",
+    "active": "使用",
+    "products": "付いている商品"
+  },
+  "actions": {
+    "create": "ラベル追加",
+    "copy_url": "アドレスをコピー",
+    "edit": "編集",
+    "save_order": "順序を保存"
+  },
+  "form": {
+    "title_create": "ラベル追加",
+    "title_edit": "ラベル編集",
+    "name": "名前",
+    "name_placeholder": "新商品",
+    "preview": "プレビュー",
+    "color": "色",
+    "color_picker": "色を選ぶ",
+    "slug": "アドレス名",
+    "slug_hint": "英小文字・数字・ハイフン。空欄にすると label-番号 に決まります。",
+    "slug_hint_edit": "英小文字・数字・ハイフン。空欄にすると現在のアドレス名を維持します。",
+    "slug_change_notice": "変更すると、メニューやウィジェットに入れたアドレスも直す必要があります。",
+    "active": "使用"
+  },
+  "delete_modal": {
+    "title": "ラベル削除",
+    "message": "「{{name}}」ラベルを削除しますか?",
+    "view_products": "商品を見る"
+  },
+  "messages": {
+    "url_copied": "ラベルのアドレスをコピーしました。",
+    "url_copy_failed": "アドレスをコピーできませんでした。"
+  }
+}

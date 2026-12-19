@@ -1,0 +1,39 @@
+# 시나리오 매니페스트 — 라벨별 상품 목록 화면
+# 참조: docs/testing-guide.md "기능 단위 시나리오 매트릭스"
+
+feature: shop_label_screen
+
+description: >-
+  라벨 주소 이름으로 여는 상품 목록. 머리 줄에 라벨 뱃지와 이름이 있고, 정렬 줄과 격자는 분류 화면과 같은 조각을 쓴다.
+  꺼진 라벨과 없는 라벨은 없는 페이지 화면이 된다.
+
+test_files:
+  - templates/_bundled/sirsoft-basic/__tests__/layouts/shop-label.test.tsx
+  - templates/_bundled/sirsoft-basic/tests/Playwright/specs/shop-label.spec.ts
+
+axes:
+  case:
+    - label_screen     # 요청·머리 줄·공용 조각·편집기 표본
+    - label_empty      # 상품 없음
+    - label_not_found  # 꺼진·없는 라벨
+    - label_seo        # 검색엔진 선언
+
+coverage_strategy: pairwise
+
+exclusions:
+  - { case: label_screen, reason: "제외 없음 — 단일 축" }
+
+effects:
+  - label_screen_requests      # 라벨·상품 요청 주소와 값
+  - label_screen_header        # 뱃지 색과 이름
+  - label_screen_shared_parts  # 정렬·쪽 이동은 쿼리만
+  - label_screen_empty_text    # 라벨 전용 빈 문구
+  - label_screen_not_found     # 404 본문
+  - label_screen_seo           # 종류·토글·변수
+  - label_screen_editor_ready  # 표본과 이름표
+  - label_screen_reached_from_badge  # 뱃지는 필터 목록으로, 라벨 화면은 주소로 열어 정렬까지
+
+validation:
+  audit_rule: test-scenario-reverse-mapping
+  note: |
+    실제 목록·쪽 이동·기기 폭은 브라우저 실측이 함께 덮는다.

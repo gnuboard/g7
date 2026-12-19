@@ -619,7 +619,9 @@
       "product_description_placeholder": "商品詳細ページの説明",
       "shop_index_description_placeholder": "ショップメインページの説明",
       "exhibition_page": "特集詳細",
-      "exhibition_description_placeholder": "特集詳細ページの説明"
+      "exhibition_description_placeholder": "特集詳細ページの説明",
+      "label_page": "ラベル別商品一覧",
+      "label_description_placeholder": "ラベル別商品一覧ページの説明"
     },
     "seo_friendly": {
       "title": "検索エンジン対応ページ設定",
@@ -642,7 +644,8 @@
       "cache_description": "検索エンジン対応ページのキャッシュを管理します。",
       "current_cache_size": "現在のキャッシュサイズ：",
       "clear_cache": "キャッシュ削除",
-      "exhibition": "特集(一覧·詳細)"
+      "exhibition": "特集(一覧·詳細)",
+      "label": "ラベル別商品一覧"
     }
   },
   "review_settings": {

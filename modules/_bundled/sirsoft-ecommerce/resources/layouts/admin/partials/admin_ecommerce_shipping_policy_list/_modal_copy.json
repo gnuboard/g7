@@ -139,11 +139,24 @@
                                         },
                                         {
                                             "type": "basic",
-                                            "name": "Span",
+                                            "name": "Div",
                                             "props": {
-                                                "className": "ecommerce:text-gray-700 ecommerce:dark:text-gray-300"
+                                                "className": "ecommerce:flex ecommerce:flex-wrap ecommerce:items-center ecommerce:gap-1 ecommerce:min-w-0"
                                             },
-                                            "text": "{{_global.targetPolicy?.countries_display ?? ''}}"
+                                            "children": [
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Span",
+                                                    "iteration": {
+                                                        "source": "(_global.targetPolicy?.country_settings ?? []).filter(cs => cs.is_active).map(cs => cs.country_code)",
+                                                        "item_var": "countryCode"
+                                                    },
+                                                    "props": {
+                                                        "className": "ecommerce-flag ecommerce-flag-{{countryCode?.toLowerCase()}} ecommerce-flag--square ecommerce:rounded",
+                                                        "title": "{{countryCode}}"
+                                                    }
+                                                }
+                                            ]
                                         }
                                     ]
                                 },

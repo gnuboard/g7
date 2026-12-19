@@ -114,6 +114,16 @@ return [
         'no_brand' => [
             'boolean' => '브랜드 미등록 필터는 true 또는 false여야 합니다.',
         ],
+        'label_id' => [
+            'integer' => '라벨 번호는 숫자여야 합니다.',
+            'exists' => '없는 라벨입니다.',
+        ],
+        'label_ids' => [
+            'array' => '라벨 조건 형식이 올바르지 않습니다.',
+            'max' => '라벨은 최대 :max개까지 고를 수 있습니다.',
+            'integer' => '라벨 번호는 숫자여야 합니다.',
+            'exists' => '없는 라벨입니다.',
+        ],
         'tax_status' => [
             'in' => '올바른 과세여부를 선택해주세요.',
         ],
@@ -405,6 +415,9 @@ return [
         'invalid_display_status' => '잘못된 전시상태입니다.',
         // 상품 일괄 처리
         'bulk' => [
+            'label_ids_required' => '라벨을 선택해주세요.',
+            'label_ids_max' => '라벨은 최대 :max개까지 고를 수 있습니다.',
+            'label_period_order' => '종료일은 시작일과 같거나 그 뒤여야 합니다.',
             'ids_required' => '변경할 상품을 선택해주세요.',
             'ids_min' => '최소 1개 이상의 상품을 선택해주세요.',
             'product_not_found' => '존재하지 않는 상품입니다.',
@@ -492,6 +505,8 @@ return [
         'name_required' => '라벨명을 입력해주세요.',
         'color_required' => '라벨 색상을 입력해주세요.',
         'color_invalid' => '라벨 색상은 #RRGGBB 형식이어야 합니다.',
+        'slug_format' => '주소 이름은 영소문자·숫자·하이픈(-)만 쓸 수 있고 하이픈으로 시작하거나 끝날 수 없습니다.',
+        'slug_taken' => '이미 사용 중인 주소 이름입니다.',
     ],
 
     // 카테고리 검증 메시지
@@ -1445,6 +1460,11 @@ return [
             'string' => '검색어는 문자열이어야 합니다.',
             'max' => '검색어는 최대 :max자까지 입력 가능합니다.',
         ],
+        'label' => [
+            'regex' => '라벨은 주소 이름(영소문자·숫자·하이픈)을 쉼표로 이어 적어주세요.',
+            'max' => '라벨 주소 이름은 최대 :max자까지 입력 가능합니다.',
+            'count' => '라벨은 최대 :max개까지 고를 수 있습니다.',
+        ],
         'sort' => [
             'in' => '올바른 정렬 기준을 선택해주세요.',
         ],
@@ -1501,6 +1521,9 @@ return [
         'meta_exhibition_title' => '기획전 페이지 타이틀',
         'meta_exhibition_description' => '기획전 페이지 설명',
         'seo_exhibition' => '기획전 SEO 제공',
+        'meta_label_title' => '라벨 상품 목록 타이틀',
+        'meta_label_description' => '라벨 상품 목록 설명',
+        'seo_label' => '라벨 상품 목록 SEO 제공',
         'hosting_provider' => '호스팅 서비스 제공자',
         'show_business_footer' => '사업자 정보 표시',
         'author_name_masking' => '공개 후기 작성자 이름 가림',
@@ -1521,8 +1544,17 @@ return [
     'user_coupon_attributes' => [
         'coupon_ids' => '쿠폰 번호 목록',
     ],
+    'bulk_label_attributes' => [
+        'ids' => '대상 상품',
+        'action' => '붙이기/떼기',
+        'label_ids' => '라벨',
+        'start_date' => '시작일',
+        'end_date' => '종료일',
+    ],
     'public_list_attributes' => [
         'sort' => '정렬 기준',
+        'label' => '라벨',
+        'limit' => '조회 개수',
         'photo_only' => '사진 후기만 보기',
         'rating' => '별점',
         'exclude_sold_out' => '품절 제외',
@@ -1701,6 +1733,9 @@ return [
         'seo.meta_exhibition_title' => '기획전 페이지 타이틀',
         'seo.meta_exhibition_description' => '기획전 페이지 설명',
         'seo.seo_exhibition' => '기획전 SEO 제공',
+        'seo.meta_label_title' => '라벨 상품 목록 타이틀',
+        'seo.meta_label_description' => '라벨 상품 목록 설명',
+        'seo.seo_label' => '라벨 상품 목록 SEO 제공',
         'seo.meta_search_title' => '검색 페이지 타이틀',
         'seo.meta_search_description' => '검색 페이지 설명',
         'seo.meta_product_title' => '상품 페이지 타이틀',
@@ -1760,6 +1795,8 @@ return [
         // 상품 라벨
         'label_name' => '라벨명',
         'label_color' => '라벨 색상',
+        'label_slug' => '라벨 주소 이름',
+        'label_order' => '라벨 순서',
         'is_active' => '사용여부',
         'sort_order' => '정렬순서',
 
@@ -2527,6 +2564,7 @@ return [
         'fault_type' => '귀책 구분',
         'charge_methods' => '청구 방식',
         'requester_type' => '신청자 구분',
+        'claim_requester_uuid' => '신청 회원',
         'request_source' => '접수 경로',
         'collection_overdue' => '회수 지연',
         'pending_refund' => '환불 대기',

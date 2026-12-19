@@ -380,7 +380,9 @@
       "customer": "顧客申請"
     },
     "collection_overdue": "回収遅延のみ",
-    "pending_refund": "返金未受付のみ"
+    "pending_refund": "返金未受付のみ",
+    "member_filter_notice": "1人の会員の申請だけを表示しています。",
+    "member_filter_clear": "会員フィルターを解除"
   },
   "search": {
     "placeholder": "検索ワードを入力してください...",
@@ -426,7 +428,9 @@
     "cancel": "キャンセル",
     "edit": "編集",
     "delete": "削除",
-    "view_detail": "詳細を見る"
+    "view_detail": "詳細を見る",
+    "view_member": "会員情報を表示",
+    "search_by_requester": "申請者で検索"
   },
   "column": {
     "refund_progress_more": "ほか{{count}}件",

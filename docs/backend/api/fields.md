@@ -52,6 +52,8 @@ Authorization: Bearer {YOUR_TOKEN}
 | fields[].locked_reason | string\|null | `nickname_interval` | 잠긴 사유. `admin_only`(관리자만 수정 항목), `nickname_interval`(닉네임 변경 주기), `identity`(본인인증 값으로 채워져 잠긴 항목. 다른 값을 보내면 422), `sso`, `locked` 등 확장이 잠근 사유 |
 | fields[].locked_until | string\|null | `2026-12-11 17:23` | 닉네임을 다시 바꿀 수 있는 시각(회원 시간대). 주기 잠금이 아니면 null |
 | fields[].display_value | string\|null | `직장인` | 보기 화면용 문자열(선택지는 이름, 파일은 파일 이름) |
+| fields[].display_country | string\|null | `KR` | 국가 항목의 값(대문자 두 글자). 보기 화면이 국기를 그릴 때 쓴다. 국가 항목이 아니거나 값이 없으면 null |
+| fields[].display_icon_class | string\|null | `ecommerce-flag ecommerce-flag-kr` | 확장이 선택지에 그림을 실은 항목에서 고른 선택지의 그림 클래스. 없으면 null |
 | fields[].files[] | array\|null | `[{"id":812,"name":"biz.pdf"}]` | 파일·이미지 항목에 올라가 있는 파일. 그 밖의 유형은 null |
 | fields[].file_rules | object\|null | `{"extensions":["pdf"],"max_count":1,"max_size_mb":10}` | 파일·이미지 항목의 업로드 제한. 그 밖의 유형은 null |
 | fields_version | string | `55e0c42db93a` | 항목 정의 버전 |
@@ -103,6 +105,8 @@ Authorization: Bearer {YOUR_TOKEN}
                 "ui": { "group": "basic" },
                 "parts": null,
                 "display_value": "길동이",
+                "display_country": null,
+                "display_icon_class": null,
                 "files": null,
                 "file_rules": null
             }

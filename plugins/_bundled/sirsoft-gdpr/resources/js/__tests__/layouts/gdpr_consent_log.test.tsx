@@ -16,7 +16,7 @@ import type { AnyNode } from './helpers';
 import { findById } from './helpers';
 import { asArray, callbacksOf } from '@core/template-engine/__tests__/utils/layoutShapeUtils';
 
-describe('layouts/admin/gdpr_consent_log.json — 27 체크박스 즉시 적용 + debounce', () => {
+describe('layouts/admin/gdpr_consent_log.json — 체크박스는 담고 검색 버튼이 조회', () => {
     const root = layout as unknown as AnyNode;
 
     type ActionDef = {
@@ -60,43 +60,18 @@ describe('layouts/admin/gdpr_consent_log.json — 27 체크박스 즉시 적용 
         });
     });
 
-    describe('체크박스 onChange 액션 패턴 (sequence: setState → searchConsentLogs)', () => {
+    describe('체크박스 onChange 액션 패턴 (담기만 — 조회는 검색 버튼)', () => {
         /**
-         * 한 체크박스의 actions 가 sequence 패턴을 따르는지 검증.
-         *
-         * sequence 패턴 (27 옵션 A 최종 형태):
-         *   - actions[0]: handler=sequence, type=change
-         *   - callbacksOf(actions[0], 'actions')[0]: setState (filter.{key} 갱신)
-         *   - callbacksOf(actions[0], 'actions')[1]: actionRef=searchConsentLogs
-         *
-         * 왜 sequence 인가:
-         *   actions 배열을 그냥 [setState, navigate] 로 두면 두 액션이 *같은 dataContext closure* 를
-         *   공유. React 의 setState 는 비동기 스케줄링이라 actions[1] 시점의 dataContext 는 *클릭 직전*
-         *   stale 값 → URL query 가 한 박자 늦은 값 (첫 클릭은 빈 배열로 누락) 으로 회귀.
-         *
-         *   sequence 핸들러는 ActionDispatcher.handleSequence 가 각 액션 사이에 `currentState` 를
-         *   추적하고 sequenceContext.data._local 을 최신 상태로 갱신하므로 actions[1] (navigate) 가
-         *   setState 직후의 새 `_local.filter.consentKeys` 를 보고 query 평가 — stale closure 해결.
+         * 체크박스는 조건을 담기만 한다 — 조회는 검색 버튼·Enter 가 searchConsentLogs 로 한 번에 한다
+         * (관리자 목록 공통 규정: docs/frontend/admin-list-filter-convention.md).
          */
-        function expectSequencePattern(checkbox: AnyNode | null, debugLabel: string): void {
+        function expectCollectOnly(checkbox: AnyNode | null, debugLabel: string): void {
             expect(checkbox, `${debugLabel}: 체크박스 노드 존재`).toBeTruthy();
             const actions = actionsOf(checkbox);
-
-            expect(actions.length, `${debugLabel}: 외곽 actions 가 1개 (sequence wrapper)`).toBe(1);
-
-            const outer = actions[0];
-            expect(outer.handler, `${debugLabel}: outer handler=sequence`).toBe('sequence');
-            expect(outer.type, `${debugLabel}: outer type=change`).toBe('change');
-
-            // 제어 핸들러의 하위 액션은 `params.actions` 에서 top-level 로 올라간다 — 양쪽을 본다.
-            const innerActions = callbacksOf(outer, 'actions') as ActionDef[];
-            expect(innerActions.length, `${debugLabel}: sequence.actions 가 2개`).toBe(2);
-
-            // 첫 번째 inner: setState
-            expect(innerActions[0].handler, `${debugLabel}: inner[0]=setState`).toBe('setState');
-
-            // 두 번째 inner: searchConsentLogs actionRef
-            expect(innerActions[1].actionRef, `${debugLabel}: inner[1]=searchConsentLogs actionRef`).toBe('searchConsentLogs');
+            expect(actions.length, `${debugLabel}: 액션 1개`).toBe(1);
+            expect(actions[0].handler, `${debugLabel}: setState 로 담기`).toBe('setState');
+            expect(actions[0].type, `${debugLabel}: type=change`).toBe('change');
+            expect(JSON.stringify(actions), `${debugLabel}: 고르는 즉시 조회하지 않는다`).not.toMatch(/searchConsentLogs|"navigate"/);
         }
 
         /**
@@ -120,22 +95,22 @@ describe('layouts/admin/gdpr_consent_log.json — 27 체크박스 즉시 적용 
         }
 
         // @scenario area=filter
-        // @effects consent_log_checkbox_filters_apply_immediately
-        it('consent_keys 필터의 체크박스 5개 모두 옵션 C 패턴', () => {
+        // @effects consent_log_checkbox_filters_wait_for_search
+        it('consent_keys 필터의 체크박스 5개 모두 담기만 한다', () => {
             // Phase 1 ICO/CNIL 4분류 체계 도입으로 functional 카테고리 추가됨 →
             // 「전체」 + necessary + functional + analytics + marketing = 5개.
             const checkboxes = findCheckboxesIn('consent_key_filter');
             expect(checkboxes.length, '체크박스 5개 (전체 / necessary / functional / analytics / marketing)').toBe(5);
-            checkboxes.forEach((cb, idx) => expectSequencePattern(cb, `consent_keys[${idx}]`));
+            checkboxes.forEach((cb, idx) => expectCollectOnly(cb, `consent_keys[${idx}]`));
         });
 
         // @scenario area=filter
-        // @effects consent_log_checkbox_filters_apply_immediately
-        it('action 필터의 체크박스 4개 모두 옵션 C 패턴 (거부 추가)', () => {
+        // @effects consent_log_checkbox_filters_wait_for_search
+        it('action 필터의 체크박스 4개 모두 담기만 한다 (거부 추가)', () => {
             const checkboxes = findCheckboxesIn('action_filter');
             // 전체 / granted / revoked / rejected — 거부(rejected) 필터 추가
             expect(checkboxes.length, '체크박스 4개 (전체 / granted / revoked / rejected)').toBe(4);
-            checkboxes.forEach((cb, idx) => expectSequencePattern(cb, `action[${idx}]`));
+            checkboxes.forEach((cb, idx) => expectCollectOnly(cb, `action[${idx}]`));
         });
 
         /**
@@ -149,8 +124,8 @@ describe('layouts/admin/gdpr_consent_log.json — 27 체크박스 즉시 적용 
         });
 
         // @scenario area=filter
-        // @effects consent_log_checkbox_filters_apply_immediately
-        it('source 필터의 체크박스 7개 모두 옵션 C 패턴', () => {
+        // @effects consent_log_checkbox_filters_wait_for_search
+        it('source 필터의 체크박스 7개 모두 담기만 한다', () => {
             const checkboxes = findCheckboxesIn('source_filter');
             // 허용 어휘의 SSoT 는 ConsentSource enum 6종 — 화면 필터가 그 부분집합이면
             // 일부 이력이 어떤 필터로도 도달 불가해진다 (회원탈퇴 철회 `withdraw` 는 1.0.4).
@@ -158,7 +133,7 @@ describe('layouts/admin/gdpr_consent_log.json — 27 체크박스 즉시 적용 
                 checkboxes.length,
                 '체크박스 7개 (전체 / banner / preference_center / register / mypage / mypage_renew_all / withdraw)'
             ).toBe(7);
-            checkboxes.forEach((cb, idx) => expectSequencePattern(cb, `source[${idx}]`));
+            checkboxes.forEach((cb, idx) => expectCollectOnly(cb, `source[${idx}]`));
         });
     });
 
@@ -203,13 +178,10 @@ describe('layouts/admin/gdpr_consent_log.json — 27 체크박스 즉시 적용 
 
         // @scenario area=subject_column
         // @effects consent_log_member_row_links_to_user_detail
-        it('회원 row 가 Button + navigate 액션으로 회원 상세 페이지 경로를 가진다', () => {
-            // subject 컬럼의 회원 row 식별 — if 조건이 !!row.user_id
-            expect(layoutJson).toContain('"if":"{{!!row.user_id}}"');
-            // navigate 경로 — /admin/users/{{row.user.uuid}}
-            expect(layoutJson).toContain('/admin/users/{{row.user.uuid}}');
-            // click 타입 + navigate 핸들러
-            expect(layoutJson).toMatch(/"type":"click"[^}]*"handler":"navigate"/);
+        it('회원 이름 메뉴가 새 창 회원정보와 「이 회원으로 검색」을 준다', () => {
+            expect(layoutJson).toContain('"if":"{{!!row.user?.uuid}}"');
+            expect(layoutJson).toContain('"href":"/admin/users/{{row.user.uuid}}"');
+            expect(layoutJson).toContain('"user_uuid":"{{row.user.uuid}}"');
         });
 
         // @scenario area=subject_column

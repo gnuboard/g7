@@ -109,11 +109,11 @@
                                 {
                                     "type": "basic",
                                     "name": "P",
-                                    "if": "{{($parent._local.form.label_assignments ?? []).find(a => a.label_id === _global.labelToUncheckId)?.started_at || ($parent._local.form.label_assignments ?? []).find(a => a.label_id === _global.labelToUncheckId)?.ended_at}}",
+                                    "if": "{{($parent._local.form.label_assignments ?? []).find(a => a.label_id === _global.labelToUncheckId)?.start_date || ($parent._local.form.label_assignments ?? []).find(a => a.label_id === _global.labelToUncheckId)?.end_date}}",
                                     "props": {
                                         "className": "ecommerce-text-label-subtle ecommerce:mt-2 ecommerce:font-medium"
                                     },
-                                    "text": "{{($parent._local.form.label_assignments ?? []).find(a => a.label_id === _global.labelToUncheckId)?.started_at ?? ''}} ~ {{($parent._local.form.label_assignments ?? []).find(a => a.label_id === _global.labelToUncheckId)?.ended_at ?? ''}}"
+                                    "text": "{{($parent._local.form.label_assignments ?? []).find(a => a.label_id === _global.labelToUncheckId)?.start_date ?? ''}} ~ {{($parent._local.form.label_assignments ?? []).find(a => a.label_id === _global.labelToUncheckId)?.end_date ?? ''}}"
                                 }
                             ]
                         }

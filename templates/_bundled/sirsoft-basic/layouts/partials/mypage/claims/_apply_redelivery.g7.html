@@ -104,7 +104,7 @@
           </input>
         </div>
       </div>
-      <p class="text-xs text-muted">$t:claim.apply.redelivery_country_locked|country={{$localized(order.data.shipping_address?.recipient_country_name) || order.data.shipping_address?.recipient_country_code || ''}}</p>
+      <p class="text-xs text-muted"><span data-if="{{!!order.data.shipping_address?.recipient_country_code}}" class="{{'fi fi-' + (order.data.shipping_address?.recipient_country_code ?? '').toLowerCase() + ' mr-1.5'}}"/><span>$t:claim.apply.redelivery_country_locked|country={{$localized(order.data.shipping_address?.recipient_country_name) || order.data.shipping_address?.recipient_country_code || ''}}</span></p>
       <div class="flex gap-2 pt-1">
         <!-- [적용] — 편집을 닫고 미리보기를 다시 부른다. 미리보기에는 우편번호·국가만 실려 도서산간 여부가 다시 판정되고, 나머지 칸은 제출할 때 함께 간다. -->
         <button type="button" class="px-4 py-2 text-sm bg-gray-900 dark:bg-white text-white dark:text-gray-900 rounded-lg font-medium hover:bg-gray-800 dark:hover:bg-gray-100 transition-colors cursor-pointer">

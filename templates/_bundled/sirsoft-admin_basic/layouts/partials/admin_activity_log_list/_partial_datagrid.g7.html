@@ -78,7 +78,7 @@
     </column>
     <column field="log_type" header="$t:admin.activity_log.table.column.log_type" width="90px">
       <cell>
-        <span class="{{row.log_type === 'admin' ? 'inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300' : row.log_type === 'user' ? 'inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300' : 'inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300'}}">{{row.log_type_label}}</span>
+        <span class="{{row.log_type === 'admin' ? 'inline-flex items-center px-2 py-0.5 rounded-full whitespace-nowrap text-xs font-medium bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300' : row.log_type === 'user' ? 'inline-flex items-center px-2 py-0.5 rounded-full whitespace-nowrap text-xs font-medium bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300' : 'inline-flex items-center px-2 py-0.5 rounded-full whitespace-nowrap text-xs font-medium bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300'}}">{{row.log_type_label}}</span>
       </cell>
     </column>
     <column field="action" header="$t:admin.activity_log.table.column.action" width="100px">
@@ -120,13 +120,12 @@
               </case>
             </switch>
           </on>
-          <div class="flex-center gap-2 hover:bg-gray-50 dark:hover:bg-gray-700 rounded-lg px-1 py-0.5 transition-colors">
+          <div title="{{[row.user.real_name ? $t('admin.common.real_name.with_label', { name: row.user.real_name }) : '', row.user.email ?? ''].filter(Boolean).join(' · ')}}" class="flex-center gap-2 hover:bg-gray-50 dark:hover:bg-gray-700 rounded-lg px-1 py-0.5 transition-colors">
             <icon name="fa-regular fa-user" class="text-muted flex-shrink-0"/>
             <div class="min-w-0 flex-1">
               <span class="font-medium text-gray-900 dark:text-gray-100 truncate block">{{row.user.name}}</span>
-              <!-- 실명 보조 줄. 서버는 회원 조회 권한이 있는 관리자에게, 실명이 표시 이름과 다를 때만 real_name 을 싣는다. -->
-              <span data-ref="activity_log_actor_real_name_{{$rowNumber}}" data-if="{{!!row.user?.real_name}}" title="$t:admin.common.real_name.label" class="text-tertiary truncate block">{{row.user.real_name}}</span>
-              <span data-if="{{!!row.user.email}}" class="text-tertiary truncate block">({{row.user.email}})</span>
+              <!-- 이름은 한 줄만 보인다 — 실명·이메일은 툴팁과 낭독기용 줄로 알린다. 서버는 회원 조회 권한이 있는 관리자에게, 실명이 표시 이름과 다를 때만 real_name 을 싣는다. -->
+              <span data-ref="activity_log_actor_real_name_{{$rowNumber}}" data-if="{{!!row.user?.real_name}}" class="sr-only">{{$t('admin.common.real_name.with_label', { name: row.user.real_name })}}</span>
             </div>
           </div>
         </action-menu>

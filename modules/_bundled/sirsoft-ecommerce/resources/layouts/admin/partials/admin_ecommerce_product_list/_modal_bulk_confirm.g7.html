@@ -14,6 +14,7 @@
           <li data-if="{{_global.bulkDisplayStatus}}">$t:sirsoft-ecommerce.admin.product.modal.bulk_confirm.display_status|value={{_global.bulkDisplayStatus === 'visible' ? '$t:sirsoft-ecommerce.enums.display_status.visible' : '$t:sirsoft-ecommerce.enums.display_status.hidden'}}</li>
           <li data-if="{{_global.bulkPriceCondition}}">$t:sirsoft-ecommerce.admin.product.modal.bulk_confirm.price_change</li>
           <li data-if="{{_global.bulkStockCondition}}">$t:sirsoft-ecommerce.admin.product.modal.bulk_confirm.stock_change</li>
+          <li data-if="{{!!_global.bulkLabelCondition}}">$t:sirsoft-ecommerce.admin.product.modal.bulk_confirm.label_change|value={{_global.bulkLabelCondition}}</li>
         </ul>
       </div>
       <div data-if="{{_global.bulkConfirmData?.products?.length > 0}}">

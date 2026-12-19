@@ -31,6 +31,7 @@
 | status | query | string | 아니오 | `active`, `inactive` | 활성 연결 또는 퇴사 처리된(비활성) 연결만 |
 | via | query | string | 아니오 | `jit`, `domain`, `verify`, `admin`, `csv`, `scim` | 연결 방식으로 거른다 |
 | q | query | string | 아니오 | 최대 100자 | 회원 이름, 닉네임, 이메일 부분 일치. `%`, `_` 는 글자 그대로 찾는다 |
+| user_uuid | query | string(uuid) | 아니오 | uuid | 회원 한정 (회원 UUID). 목록의 이름 메뉴 「이 회원으로 검색」이 쓴다. 그런 회원이 없으면 빈 결과 |
 | page | query | integer | 아니오 | 1 이상 | 페이지 번호 |
 | per_page | query | integer | 아니오 | 1~100 | 페이지당 건수(기본 20) |
 

@@ -239,7 +239,7 @@
                   </sequence>
                 </on>
               </select>
-              <input data-ref="thumbnail_scope_search" data-if="{{(thumbnailStats?.data?.sources ?? []).find(s =&gt; s.key === _local.thumbnailSourcePurge?.source)?.scoped === true}}" type="search" class="input w-full" placeholder="$t:admin.settings.upload.thumbnail.storage.scope_search" aria-label="$t:admin.settings.upload.thumbnail.storage.scope_search" value="{{_local.thumbnailSourcePurge?.q ?? ''}}" disabled="{{_computed.isReadOnly || !!_global.thumbnailPurgeRun}}" data-testid="thumbnail-scope-search">
+              <input data-ref="thumbnail_scope_search" id="thumbnail_scope_search" data-if="{{(thumbnailStats?.data?.sources ?? []).find(s =&gt; s.key === _local.thumbnailSourcePurge?.source)?.scoped === true}}" type="search" class="input w-full" placeholder="$t:admin.settings.upload.thumbnail.storage.scope_search" aria-label="$t:admin.settings.upload.thumbnail.storage.scope_search" value="{{_local.thumbnailSourcePurge?.q ?? ''}}" disabled="{{_computed.isReadOnly || !!_global.thumbnailPurgeRun}}" data-testid="thumbnail-scope-search">
                 <responsive on="desktop" class="input w-40"/>
                 <on type="change">
                   <!-- 검색어가 멎으면 범위 목록을 다시 받는다(최대 50개). 고른 범위는 비운다 — 새 목록에 없을 수 있다. -->

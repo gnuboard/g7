@@ -15,6 +15,7 @@ axes:
   operation: [list, show, update_status, save_reply, delete_reply, delete_review, bulk]
 
 effects:
+  - admin_review_list_filters_by_user_uuid
   - admin_review_list_returns_paginated_reviews              # 목록 응답에 data·meta(페이지 정보)
   - admin_review_list_filters_by_status_rating_reply_status  # status·rating·reply_status 필터가 결과를 거른다
   - admin_review_api_requires_authentication                 # 비로그인은 401

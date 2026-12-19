@@ -6,6 +6,7 @@ import { Icon } from '../basic/Icon';
 import { Section } from '../basic/Section';
 import { Span } from '../basic/Span';
 import type { EditorAttrs } from '../../types';
+import { MoreLink } from '../../support/MoreLink';
 import { productRailColumnClass, useViewportWidth } from '../layout/viewportWidth';
 
 export interface ProductRailProps {
@@ -19,6 +20,10 @@ export interface ProductRailProps {
   prevLabel?: string;
   /** 다음 단추 이름 (없으면 영문 기본값) */
   nextLabel?: string;
+  /** 머리 줄 끝의 「더보기」 주소 — 없으면 그리지 않는다 */
+  moreHref?: string;
+  /** 「더보기」 글자 (레이아웃이 `$t:` 로 번역해 넘긴다) */
+  moreLabel?: string;
   /** 스크린리더가 읽는 영역 종류 (예: 「상품 줄」) */
   roleDescription?: string;
   /** 추가 CSS 클래스 */
@@ -59,6 +64,8 @@ export const ProductRail: React.FC<ProductRailProps> = ({
   iconClassName = 'text-xl text-orange-600 dark:text-orange-400',
   prevLabel = 'Previous',
   nextLabel = 'Next',
+  moreHref,
+  moreLabel,
   roleDescription,
   className = '',
   id,
@@ -116,11 +123,15 @@ export const ProductRail: React.FC<ProductRailProps> = ({
       {...editorAttrs}
     >
       <Div className="flex justify-between items-center mb-4">
-        <H2 id={headingId} className="text-lg font-bold text-gray-900 dark:text-white flex items-center gap-2">
-          {icon ? <Icon name={icon} className={iconClassName} /> : null}
-          <Span>{title}</Span>
-        </H2>
-        <Div className="flex gap-2">
+        {title || icon ? (
+          <H2 id={headingId} className="min-w-0 text-lg font-bold text-gray-900 dark:text-white flex items-center gap-2">
+            {icon ? <Icon name={icon} className={iconClassName} /> : null}
+            <Span className="min-w-0 truncate">{title}</Span>
+          </H2>
+        ) : (
+          <Span />
+        )}
+        <Div className="flex shrink-0 items-center gap-2">
           <Button
             type="button"
             aria-label={prevLabel}
@@ -141,6 +152,7 @@ export const ProductRail: React.FC<ProductRailProps> = ({
           >
             <Icon name="chevron-right" className="text-base" />
           </Button>
+          {moreHref ? <MoreLink href={moreHref} label={moreLabel} context={title} /> : null}
         </Div>
       </Div>
       <Div

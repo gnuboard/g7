@@ -3,6 +3,8 @@
 namespace App\Services;
 
 use App\Contracts\Repositories\IdentityVerificationLogRepositoryInterface;
+use App\DisplayName\DisplayNameAreaRegistry;
+use App\DisplayName\MemberNamePresenter;
 use App\Enums\IdentityVerificationStatus;
 use App\Extension\HookManager;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -32,7 +34,11 @@ class IdentityLogService
      */
     public function search(array $filters, int $perPage = 20)
     {
-        return $this->logRepository->search($filters, $perPage);
+        $page = $this->logRepository->search($filters, $perPage);
+        // 회원 칸 표시 이름 계산에 필요한 값을 한 번에 읽어 둔다 (행마다 조회하지 않게)
+        app(MemberNamePresenter::class)->preloadRelations($page->items(), ['user'], null, DisplayNameAreaRegistry::AREA_ADMIN);
+
+        return $page;
     }
 
     /**

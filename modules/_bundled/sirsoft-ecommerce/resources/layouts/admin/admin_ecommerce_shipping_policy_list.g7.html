@@ -82,16 +82,25 @@
           <h1 class="ecommerce:text-xl ecommerce:font-semibold ecommerce:text-gray-900 ecommerce:dark:text-white"><responsive on="640-" class="ecommerce:text-2xl ecommerce:font-semibold ecommerce:text-gray-900 ecommerce:dark:text-white"/>$t:sirsoft-ecommerce.admin.shipping_policy.title</h1>
           <p class="ecommerce-text-label-subtle ecommerce:mt-1">$t:sirsoft-ecommerce.admin.shipping_policy.description</p>
         </div>
-        <a href="/admin/ecommerce/shipping-policies/create" :mergeQuery="true" class="ecommerce-button ecommerce-btn ecommerce-btn-primary ecommerce:aria-disabled:opacity-50 ecommerce:aria-disabled:cursor-not-allowed" disabled="{{shipping_policies?.data?.abilities?.can_create !== true}}">
-          <on type="click">
-            <!-- 새 배송정책 등록. 등록을 취소하고 돌아왔을 때를 위해 목록 상태를 넘긴다 -->
-            <navigate :mergeQuery="true">
-              <query/>
-            </navigate>
-          </on>
-          <icon name="plus" size="sm"/>
-          <span>$t:sirsoft-ecommerce.admin.shipping_policy.add</span>
-        </a>
+        <div data-ref="page_header_actions" class="ecommerce-flex-center ecommerce:gap-2">
+          <button data-ref="refresh_button" type="button" class="ecommerce-btn ecommerce-btn-icon ecommerce:shrink-0" aria-label="$t:common.refresh" title="$t:common.refresh">
+            <on type="click">
+              <!-- 새로고침 — 보고 있던 목록(같은 조건·쪽)을 다시 부른다 -->
+              <refetch-data-source dataSourceId="shipping_policies"/>
+            </on>
+            <icon name="arrows-rotate" class="ecommerce:text-xl"/>
+          </button>
+          <a href="/admin/ecommerce/shipping-policies/create" :mergeQuery="true" class="ecommerce-button ecommerce-btn ecommerce-btn-primary ecommerce:aria-disabled:opacity-50 ecommerce:aria-disabled:cursor-not-allowed" disabled="{{shipping_policies?.data?.abilities?.can_create !== true}}">
+            <on type="click">
+              <!-- 새 배송정책 등록. 등록을 취소하고 돌아왔을 때를 위해 목록 상태를 넘긴다 -->
+              <navigate :mergeQuery="true">
+                <query/>
+              </navigate>
+            </on>
+            <icon name="plus" size="sm"/>
+            <span>$t:sirsoft-ecommerce.admin.shipping_policy.add</span>
+          </a>
+        </div>
       </div>
       <include src="partials/admin_ecommerce_shipping_policy_list/_partial_filter.g7.html"/>
       <div data-ref="data_table_section" class="ecommerce:mt-6">

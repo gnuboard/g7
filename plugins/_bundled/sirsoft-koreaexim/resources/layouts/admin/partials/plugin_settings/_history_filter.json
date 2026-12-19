@@ -3,7 +3,7 @@
         "is_partial": true,
         "description": "실행 이력의 기간·결과·계기 필터"
     },
-    "comment": "이력 필터 — 값은 전부 query 에 실린다(새로고침·뒤로 가기에도 유지). 어느 필터를 바꾸든 1페이지부터 다시 조회하고, 데이터소스 koreaeximRuns 가 쿼리에서 읽는다",
+    "comment": "이력 필터 — 고른 값은 화면에 담아 두고 「검색」이 한 번에 query 로 옮긴다(새로고침·공유 주소에도 유지). 검색하면 1페이지부터 조회하고, 데이터소스 koreaeximRuns 가 쿼리에서 읽는다",
     "type": "basic",
     "name": "Div",
     "props": {
@@ -41,25 +41,20 @@
                             "name": "Input",
                             "actions": [
                                 {
-                                    "comment": "시작일 변경 — 이력 탭을 유지한 채 date_from 만 바꾸고 1페이지로 돌아간다",
+                                    "comment": "조건을 담아 둔다 — 조회는 「검색」 버튼 때 한다",
                                     "type": "change",
-                                    "handler": "navigate",
+                                    "handler": "setState",
                                     "params": {
-                                        "path": "/admin/plugins/sirsoft-koreaexim/settings",
-                                        "mergeQuery": true,
-                                        "query": {
-                                            "tab": "history",
-                                            "page": 1,
-                                            "date_from": "{{$event.target.value}}"
-                                        }
+                                        "target": "local",
+                                        "historyFilter.date_from": "{{$event.target.value}}"
                                     }
                                 }
                             ],
                             "props": {
                                 "aria-label": "$t:sirsoft-koreaexim.date_from",
                                 "type": "date",
-                                "value": "{{query.date_from ?? ''}}",
-                                "max": "{{query.date_to ?? ''}}"
+                                "value": "{{_local.historyFilter?.date_from ?? query.date_from ?? ''}}",
+                                "max": "{{_local.historyFilter?.date_to ?? query.date_to ?? ''}}"
                             }
                         }
                     ]
@@ -81,25 +76,20 @@
                             "name": "Input",
                             "actions": [
                                 {
-                                    "comment": "종료일 변경 — 이력 탭을 유지한 채 date_to 만 바꾸고 1페이지로 돌아간다",
+                                    "comment": "조건을 담아 둔다 — 조회는 「검색」 버튼 때 한다",
                                     "type": "change",
-                                    "handler": "navigate",
+                                    "handler": "setState",
                                     "params": {
-                                        "path": "/admin/plugins/sirsoft-koreaexim/settings",
-                                        "mergeQuery": true,
-                                        "query": {
-                                            "tab": "history",
-                                            "page": 1,
-                                            "date_to": "{{$event.target.value}}"
-                                        }
+                                        "target": "local",
+                                        "historyFilter.date_to": "{{$event.target.value}}"
                                     }
                                 }
                             ],
                             "props": {
                                 "aria-label": "$t:sirsoft-koreaexim.date_to",
                                 "type": "date",
-                                "value": "{{query.date_to ?? ''}}",
-                                "min": "{{query.date_from ?? ''}}"
+                                "value": "{{_local.historyFilter?.date_to ?? query.date_to ?? ''}}",
+                                "min": "{{_local.historyFilter?.date_from ?? query.date_from ?? ''}}"
                             }
                         }
                     ]
@@ -121,23 +111,18 @@
                             "name": "Select",
                             "actions": [
                                 {
-                                    "comment": "결과 상태 필터 — RunStatus 코드 하나(빈 값은 전체)로 좁히고 1페이지로 돌아간다",
+                                    "comment": "조건을 담아 둔다 — 조회는 「검색」 버튼 때 한다",
                                     "type": "change",
-                                    "handler": "navigate",
+                                    "handler": "setState",
                                     "params": {
-                                        "path": "/admin/plugins/sirsoft-koreaexim/settings",
-                                        "mergeQuery": true,
-                                        "query": {
-                                            "tab": "history",
-                                            "page": 1,
-                                            "status": "{{$event.target.value}}"
-                                        }
+                                        "target": "local",
+                                        "historyFilter.status": "{{$event.target.value}}"
                                     }
                                 }
                             ],
                             "props": {
                                 "aria-label": "$t:sirsoft-koreaexim.result",
-                                "value": "{{query.status ?? ''}}",
+                                "value": "{{_local.historyFilter?.status ?? query.status ?? ''}}",
                                 "options": [
                                     {
                                         "value": "",
@@ -217,23 +202,18 @@
                             "name": "Select",
                             "actions": [
                                 {
-                                    "comment": "실행 계기 필터 — 예약·재시도·수동·모의·통화 변경 중 하나로 좁히고 1페이지로 돌아간다",
+                                    "comment": "조건을 담아 둔다 — 조회는 「검색」 버튼 때 한다",
                                     "type": "change",
-                                    "handler": "navigate",
+                                    "handler": "setState",
                                     "params": {
-                                        "path": "/admin/plugins/sirsoft-koreaexim/settings",
-                                        "mergeQuery": true,
-                                        "query": {
-                                            "tab": "history",
-                                            "page": 1,
-                                            "trigger": "{{$event.target.value}}"
-                                        }
+                                        "target": "local",
+                                        "historyFilter.trigger": "{{$event.target.value}}"
                                     }
                                 }
                             ],
                             "props": {
                                 "aria-label": "$t:sirsoft-koreaexim.trigger",
-                                "value": "{{query.trigger ?? ''}}",
+                                "value": "{{_local.historyFilter?.trigger ?? query.trigger ?? ''}}",
                                 "options": [
                                     {
                                         "value": "",
@@ -261,6 +241,105 @@
                                     }
                                 ]
                             }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "history_filter_actions",
+            "type": "basic",
+            "name": "Div",
+            "props": {
+                "className": "koreaexim:flex koreaexim:justify-end koreaexim:gap-2 koreaexim:mt-4"
+            },
+            "children": [
+                {
+                    "id": "history_search_button",
+                    "type": "basic",
+                    "name": "Button",
+                    "actions": [
+                        {
+                            "comment": "이력 탭을 유지한 채 담아 둔 조건을 주소로 옮기고 첫 쪽부터 조회한다",
+                            "type": "click",
+                            "handler": "navigate",
+                            "params": {
+                                "path": "/admin/plugins/sirsoft-koreaexim/settings",
+                                "mergeQuery": true,
+                                "replace": true,
+                                "transition_overlay_target": "koreaexim_runs__body",
+                                "query": {
+                                    "tab": "history",
+                                    "page": "",
+                                    "date_from": "{{_local.historyFilter?.date_from ?? query.date_from ?? ''}}",
+                                    "date_to": "{{_local.historyFilter?.date_to ?? query.date_to ?? ''}}",
+                                    "status": "{{_local.historyFilter?.status ?? query.status ?? ''}}",
+                                    "trigger": "{{_local.historyFilter?.trigger ?? query.trigger ?? ''}}"
+                                }
+                            }
+                        }
+                    ],
+                    "props": {
+                        "type": "button",
+                        "className": "koreaexim-btn koreaexim-btn-primary"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "text": "$t:common.search"
+                        }
+                    ]
+                },
+                {
+                    "id": "history_reset_button",
+                    "type": "basic",
+                    "name": "Button",
+                    "actions": [
+                        {
+                            "comment": "칸과 주소의 조건을 함께 비운다 — 이력 탭은 그대로",
+                            "type": "click",
+                            "handler": "sequence",
+                            "actions": [
+                                {
+                                    "handler": "setState",
+                                    "params": {
+                                        "target": "local",
+                                        "historyFilter.date_from": "",
+                                        "historyFilter.date_to": "",
+                                        "historyFilter.status": "",
+                                        "historyFilter.trigger": ""
+                                    }
+                                },
+                                {
+                                    "handler": "navigate",
+                                    "params": {
+                                        "path": "/admin/plugins/sirsoft-koreaexim/settings",
+                                        "mergeQuery": true,
+                                        "replace": true,
+                                        "transition_overlay_target": "koreaexim_runs__body",
+                                        "query": {
+                                            "tab": "history",
+                                            "page": "",
+                                            "date_from": "",
+                                            "date_to": "",
+                                            "status": "",
+                                            "trigger": ""
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    ],
+                    "props": {
+                        "type": "button",
+                        "className": "koreaexim-btn koreaexim-btn-outline"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "text": "$t:common.reset"
                         }
                     ]
                 }

@@ -29,6 +29,7 @@
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
 | search_field | query | string | 아니오 | `all`, `product_name`, `reviewer`, `content`, `order_number`, `option_name` | 검색 대상 필드명 (검색어를 적용할 컬럼) |
+| user_uuid | query | string(uuid) | 아니오 | uuid | 회원 한정 (회원 UUID). 목록의 이름 메뉴 「이 회원으로 검색」이 쓴다. 그런 회원이 없으면 빈 결과 |
 | search_keyword | query | string | 아니오 | max 200 | 검색 키워드 (부분 일치) |
 | rating | query | string | 아니오 | `1`, `2`, `3`, `4`, `5`, `` | 별점 필터 (해당 별점의 리뷰만 조회, 빈 값은 전체) |
 | reply_status | query | string | 아니오 | `all`, `replied`, `unreplied` | 답변 상태 필터 (답변완료/미답변) |

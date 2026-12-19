@@ -32,7 +32,7 @@
         <div>
           <label class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.shipping_policy.form.base_fee</label>
           <div class="ecommerce:relative">
-            <input type="number" class="{{_local.errors?.['country_settings.' + (_local.activeCountryTab ?? 0) + '.base_fee'] ? 'ecommerce-input ecommerce-input-error ecommerce:pr-12' : 'ecommerce-input ecommerce:pr-12'}}" value="{{_computed.activeCountrySetting?.base_fee ?? 0}}" :min="0" :step="100" disabled="{{_computed.isReadOnly}}">
+            <input id="shipping_base_fee" type="number" class="{{_local.errors?.['country_settings.' + (_local.activeCountryTab ?? 0) + '.base_fee'] ? 'ecommerce-input ecommerce-input-error ecommerce:pr-12' : 'ecommerce-input ecommerce:pr-12'}}" value="{{_computed.activeCountrySetting?.base_fee ?? 0}}" :min="0" :step="100" disabled="{{_computed.isReadOnly}}">
               <on type="change">
                 <!-- 기본 배송비 — 빈 칸이나 숫자가 아닌 입력은 **0** 으로 굳힌다(`|| 0`). 배송비가 없는 상태를 `null` 이 아니라 0 으로 적는다는 뜻이다. -->
                 <action handler="sirsoft-ecommerce.updateCountryField" :debounce="300" field="base_fee" value="{{parseFloat($event.target.value) || 0}}"/>
@@ -47,7 +47,7 @@
         <div>
           <label class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.shipping_policy.form.free_threshold</label>
           <div class="ecommerce:relative">
-            <input type="number" class="{{_local.errors?.['country_settings.' + (_local.activeCountryTab ?? 0) + '.free_threshold'] ? 'ecommerce-input ecommerce-input-error ecommerce:pr-12' : 'ecommerce-input ecommerce:pr-12'}}" value="{{_computed.activeCountrySetting?.free_threshold ?? ''}}" :min="0" :step="1000" placeholder="$t:sirsoft-ecommerce.admin.shipping_policy.form.free_threshold_placeholder" disabled="{{_computed.isReadOnly}}">
+            <input id="shipping_free_threshold" type="number" class="{{_local.errors?.['country_settings.' + (_local.activeCountryTab ?? 0) + '.free_threshold'] ? 'ecommerce-input ecommerce-input-error ecommerce:pr-12' : 'ecommerce-input ecommerce:pr-12'}}" value="{{_computed.activeCountrySetting?.free_threshold ?? ''}}" :min="0" :step="1000" placeholder="$t:sirsoft-ecommerce.admin.shipping_policy.form.free_threshold_placeholder" disabled="{{_computed.isReadOnly}}">
               <on type="change">
                 <!-- 무료배송 기준액 — 위 기본 배송비와 달리 빈 칸을 **`null`** 로 둔다. 0 으로 두면 '0원 이상 무료', 즉 언제나 무료가 되어 버린다. -->
                 <action handler="sirsoft-ecommerce.updateCountryField" :debounce="300" field="free_threshold" value="{{parseFloat($event.target.value) || null}}"/>
@@ -64,7 +64,7 @@
           <label class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.shipping_policy.form.per_unit_value</label>
           <!-- 단위값(수량·무게 단위마다 얼마) — 이 값만 전용 핸들러를 쓴다. 부과 방식에 따라 저장 자리가 갈리기 때문이고, 그래서 여기서는 글자 그대로 넘긴다. -->
           <div class="ecommerce:flex ecommerce:items-center ecommerce:gap-2">
-            <input type="number" class="{{_local.errors?.['country_settings.' + (_local.activeCountryTab ?? 0) + '.ranges.unit_value'] ? 'ecommerce-input ecommerce-input-error' : 'ecommerce-input'}}" value="{{_computed.activeCountrySetting?.ranges?.unit_value ?? ''}}" :min="0.01" :step="0.01" disabled="{{_computed.isReadOnly}}">
+            <input id="shipping_unit_value" type="number" class="{{_local.errors?.['country_settings.' + (_local.activeCountryTab ?? 0) + '.ranges.unit_value'] ? 'ecommerce-input ecommerce-input-error' : 'ecommerce-input'}}" value="{{_computed.activeCountrySetting?.ranges?.unit_value ?? ''}}" :min="0.01" :step="0.01" disabled="{{_computed.isReadOnly}}">
               <on type="change">
                 <!-- 구간 단위값. 입력할 때마다 구간 표 전체를 다시 계산해야 해서 전용 핸들러가 맡고, 타이핑 도중 매 글자마다 재계산하지 않도록 짧게 묶어 처리한다 -->
                 <action handler="sirsoft-ecommerce.updateUnitValue" :debounce="300" value="{{$event.target.value}}"/>
@@ -106,7 +106,7 @@
                   <span data-if="{{_local.rangeErrors?.[_computed.activeCountryCode]?.[tierIdx]?.min}}" class="ecommerce-form-error-xs">{{_local.rangeErrors?.[_computed.activeCountryCode]?.[tierIdx]?.min ?? ''}}</span>
                 </td>
                 <td>
-                  <input type="number" aria-label="$t:common.row_cell|row={{$t('common.row_n', {n: tierIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.shipping_policy.form.range_max')}}" class="{{_local.rangeErrors?.[_computed.activeCountryCode]?.[tierIdx]?.max ? 'ecommerce-input ecommerce-input-error' : 'ecommerce-input'}}" value="{{tier.max ?? ''}}" :min="0" placeholder="$t:sirsoft-ecommerce.admin.shipping_policy.form.range_unlimited" disabled="{{_computed.isReadOnly}}">
+                  <input id="shipping_range_tier_{{tierIdx}}_max" type="number" aria-label="$t:common.row_cell|row={{$t('common.row_n', {n: tierIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.shipping_policy.form.range_max')}}" class="{{_local.rangeErrors?.[_computed.activeCountryCode]?.[tierIdx]?.max ? 'ecommerce-input ecommerce-input-error' : 'ecommerce-input'}}" value="{{tier.max ?? ''}}" :min="0" placeholder="$t:sirsoft-ecommerce.admin.shipping_policy.form.range_unlimited" disabled="{{_computed.isReadOnly}}">
                     <on type="change">
                       <!-- 구간 끝값 — 시작값과 달리 빈 칸을 **`null`** 로 둔다. 마지막 구간의 '이상' (상한 없음)을 그렇게 적기 때문이고, 0 으로 굳히면 그 구간이 아무것도 담지 못한다. -->
                       <action handler="sirsoft-ecommerce.updateRangeTierField" :debounce="300" countryIndex="{{_local.activeCountryTab ?? 0}}" tierIndex="{{tierIdx}}" field="max" value="{{$event.target.value}}"/>
@@ -115,7 +115,7 @@
                   <span data-if="{{_local.rangeErrors?.[_computed.activeCountryCode]?.[tierIdx]?.max}}" class="ecommerce-form-error-xs">{{_local.rangeErrors?.[_computed.activeCountryCode]?.[tierIdx]?.max ?? ''}}</span>
                 </td>
                 <td>
-                  <input type="number" aria-label="$t:common.row_cell|row={{$t('common.row_n', {n: tierIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.shipping_policy.form.range_fee')}}" class="{{_local.rangeErrors?.[_computed.activeCountryCode]?.[tierIdx]?.fee ? 'ecommerce-input ecommerce-input-error' : 'ecommerce-input'}}" value="{{tier.fee ?? ''}}" :min="0" :step="100" disabled="{{_computed.isReadOnly}}">
+                  <input id="shipping_range_tier_{{tierIdx}}_fee" type="number" aria-label="$t:common.row_cell|row={{$t('common.row_n', {n: tierIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.shipping_policy.form.range_fee')}}" class="{{_local.rangeErrors?.[_computed.activeCountryCode]?.[tierIdx]?.fee ? 'ecommerce-input ecommerce-input-error' : 'ecommerce-input'}}" value="{{tier.fee ?? ''}}" :min="0" :step="100" disabled="{{_computed.isReadOnly}}">
                     <on type="change">
                       <!-- 그 구간의 배송비 — 빈 칸은 0(무료)으로 굳힌다. -->
                       <action handler="sirsoft-ecommerce.updateRangeTierField" :debounce="300" countryIndex="{{_local.activeCountryTab ?? 0}}" tierIndex="{{tierIdx}}" field="fee" value="{{$event.target.value}}"/>
@@ -146,7 +146,7 @@
         <div data-ref="field_api_endpoint">
           <div>
             <label class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.shipping_policy.form.api_endpoint</label>
-            <input type="url" class="{{_local.errors?.['country_settings.' + (_local.activeCountryTab ?? 0) + '.api_endpoint'] ? 'ecommerce-input ecommerce-input-error ecommerce:font-mono' : 'ecommerce-input ecommerce:font-mono'}}" value="{{_computed.activeCountrySetting?.api_endpoint ?? ''}}" placeholder="https://api.example.com/shipping/calculate" disabled="{{_computed.isReadOnly}}">
+            <input id="shipping_api_endpoint" type="url" class="{{_local.errors?.['country_settings.' + (_local.activeCountryTab ?? 0) + '.api_endpoint'] ? 'ecommerce-input ecommerce-input-error ecommerce:font-mono' : 'ecommerce-input ecommerce:font-mono'}}" value="{{_computed.activeCountrySetting?.api_endpoint ?? ''}}" placeholder="https://api.example.com/shipping/calculate" disabled="{{_computed.isReadOnly}}">
               <on type="change">
                 <!-- 외부 배송비 API 주소 — 부과 방식을 'API' 로 골랐을 때만 나타나는 묶음의 첫 칸이다. 빈 칸은 `null` 로 둔다(빈 문자열이면 서버가 주소로 읽으려 든다). -->
                 <action handler="sirsoft-ecommerce.updateCountryField" :debounce="300" field="api_endpoint" value="{{$event.target.value || null}}"/>
@@ -178,7 +178,7 @@
         </div>
         <div data-ref="field_api_auth_header_name" data-if="{{_computed.activeCountrySetting?.api_config?.auth_type === 'custom_header'}}">
           <label class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.shipping_policy.form.api_auth_header_name</label>
-          <input type="text" class="ecommerce-input ecommerce:font-mono" value="{{_computed.activeCountrySetting?.api_config?.auth_header_name ?? ''}}" placeholder="X-Api-Key" disabled="{{_computed.isReadOnly}}">
+          <input id="shipping_auth_header_name" type="text" class="ecommerce-input ecommerce:font-mono" value="{{_computed.activeCountrySetting?.api_config?.auth_header_name ?? ''}}" placeholder="X-Api-Key" disabled="{{_computed.isReadOnly}}">
             <on type="change">
               <!-- 커스텀 헤더 이름 — 인증 방식이 '커스텀 헤더' 일 때만 보인다. 방식을 바꿔 이 칸이 사라져도 값은 남으므로, 되돌아오면 이전 입력이 그대로 있다. -->
               <action handler="sirsoft-ecommerce.updateApiConfigField" :debounce="300" field="auth_header_name" value="{{$event.target.value || null}}"/>
@@ -187,7 +187,7 @@
         </div>
         <div data-ref="field_api_auth_token" data-if="{{_computed.activeCountrySetting?.api_config?.auth_type &amp;&amp; _computed.activeCountrySetting?.api_config?.auth_type !== 'none'}}">
           <label class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.shipping_policy.form.api_auth_token</label>
-          <input type="password" class="ecommerce-input ecommerce:font-mono" value="{{_computed.activeCountrySetting?.api_config?.auth_token ?? ''}}" placeholder="{{_computed.activeCountrySetting?.api_config?.has_auth_token ? '••••••••' : ''}}" disabled="{{_computed.isReadOnly}}">
+          <input id="shipping_auth_token" type="password" class="ecommerce-input ecommerce:font-mono" value="{{_computed.activeCountrySetting?.api_config?.auth_token ?? ''}}" placeholder="{{_computed.activeCountrySetting?.api_config?.has_auth_token ? '••••••••' : ''}}" disabled="{{_computed.isReadOnly}}">
             <on type="change">
               <!-- 인증 토큰 — 인증을 쓰는 모든 방식에서 보인다. 정책 설정에 저장되는 값이라 이 화면을 볼 수 있는 관리자에게는 그대로 노출된다. -->
               <action handler="sirsoft-ecommerce.updateApiConfigField" :debounce="300" field="auth_token" value="{{$event.target.value || null}}"/>
@@ -215,7 +215,7 @@
             <span class="ecommerce-text-tertiary ecommerce:block">$t:sirsoft-ecommerce.admin.shipping_policy.form.api_field_map_hint</span>
             <div data-each="mapOption, mapOptionIdx in {{(_computed.apiRequestFieldOptions ?? []).filter(o => (_computed.activeCountrySetting?.api_request_fields ?? []).includes(o.value))}}" class="ecommerce:grid ecommerce:grid-cols-2 ecommerce:gap-2 ecommerce:items-center">
               <span class="ecommerce:text-sm ecommerce-text-secondary">{{mapOption.label}}</span>
-              <input type="text" aria-label="{{mapOption.label}}" class="ecommerce-input ecommerce:text-sm ecommerce:font-mono" value="{{_computed.activeCountrySetting?.api_config?.field_map?.[mapOption.value] ?? ''}}" placeholder="{{mapOption.value}}" disabled="{{_computed.isReadOnly}}">
+              <input id="shipping_api_field_map_{{mapOption.value}}" type="text" aria-label="{{mapOption.label}}" class="ecommerce-input ecommerce:text-sm ecommerce:font-mono" value="{{_computed.activeCountrySetting?.api_config?.field_map?.[mapOption.value] ?? ''}}" placeholder="{{mapOption.value}}" disabled="{{_computed.isReadOnly}}">
                 <on type="change">
                   <!-- 항목별 이름 바꾸기 — 우리 쪽 이름을 상대 API 가 기대하는 이름으로 옮기는 표다. 상대 API 를 우리 규약에 맞추라고 요구할 수 없어 이 표가 필요하다. -->
                   <action handler="sirsoft-ecommerce.updateApiFieldMap" :debounce="300" field="{{mapOption.value}}" value="{{$event.target.value}}"/>
@@ -239,7 +239,7 @@
         <div data-ref="field_api_response_path" data-if="{{(_computed.activeCountrySetting?.api_config?.response_type ?? 'json') === 'json'}}">
           <div>
             <label class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.shipping_policy.form.api_response_path</label>
-            <input type="text" class="ecommerce-input ecommerce:font-mono" value="{{_computed.activeCountrySetting?.api_config?.response_path ?? ''}}" placeholder="data.shipping.fee" disabled="{{_computed.isReadOnly}}">
+            <input id="shipping_response_path" type="text" class="ecommerce-input ecommerce:font-mono" value="{{_computed.activeCountrySetting?.api_config?.response_path ?? ''}}" placeholder="data.shipping.fee" disabled="{{_computed.isReadOnly}}">
               <on type="change">
                 <!-- 응답에서 결과가 담긴 자리 — 상대가 `{data: {...}}` 처럼 한 겹 감쌌을 때 그 경로를 적는다. 비우면 응답 최상위를 본다. -->
                 <action handler="sirsoft-ecommerce.updateApiConfigField" :debounce="300" field="response_path" value="{{$event.target.value || null}}"/>
@@ -251,7 +251,7 @@
         <div data-ref="field_api_response_fee_field" data-if="{{(_computed.activeCountrySetting?.api_config?.response_type ?? 'json') === 'json'}}">
           <div>
             <label class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.shipping_policy.form.api_response_fee_field</label>
-            <input type="text" class="ecommerce-input ecommerce:font-mono" value="{{_computed.activeCountrySetting?.api_response_fee_field ?? ''}}" placeholder="shipping_fee" disabled="{{_computed.isReadOnly}}">
+            <input id="shipping_api_response_fee_field" type="text" class="ecommerce-input ecommerce:font-mono" value="{{_computed.activeCountrySetting?.api_response_fee_field ?? ''}}" placeholder="shipping_fee" disabled="{{_computed.isReadOnly}}">
               <on type="change">
                 <!-- 응답에서 배송비를 담은 항목 이름. 위 응답 경로와 달리 이 값만 `api_config` 가 아니라 **나라 설정 바로 아래**에 저장된다(핸들러가 갈린다). -->
                 <action handler="sirsoft-ecommerce.updateCountryField" :debounce="300" field="api_response_fee_field" value="{{$event.target.value || null}}"/>

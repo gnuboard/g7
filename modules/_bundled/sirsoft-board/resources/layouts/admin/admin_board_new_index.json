@@ -229,6 +229,64 @@
                                     "className": "board-text-label"
                                 },
                                 "text": "$t:sirsoft-board.admin.new.total_count|count={{adminNewList?.data?.pagination?.total ?? 0}}"
+                            },
+                            {
+                                "id": "per_page_select",
+                                "type": "basic",
+                                "name": "Select",
+                                "actions": [
+                                    {
+                                        "comment": "한 쪽에 몇 건 — 개수를 바꾸면 쪽 번호의 뜻이 달라지므로 1 로 되돌리고, 화면에 없는 행이 선택된 채 남지 않게 비운다",
+                                        "type": "change",
+                                        "handler": "sequence",
+                                        "actions": [
+                                            {
+                                                "handler": "setState",
+                                                "params": {
+                                                    "target": "global",
+                                                    "selectedIds": []
+                                                }
+                                            },
+                                            {
+                                                "handler": "navigate",
+                                                "params": {
+                                                    "path": "/admin/boards/new",
+                                                    "mergeQuery": true,
+                                                    "replace": true,
+                                                    "transition_overlay_target": "board_new_data_grid__body",
+                                                    "query": {
+                                                        "per_page": "{{$event.target.value}}",
+                                                        "page": 1
+                                                    }
+                                                }
+                                            }
+                                        ]
+                                    }
+                                ],
+                                "props": {
+                                    "name": "per_page",
+                                    "aria-label": "$t:common.per_page",
+                                    "className": "board:w-36",
+                                    "value": "{{query.per_page || '20'}}",
+                                    "options": [
+                                        {
+                                            "value": "20",
+                                            "label": "$t:sirsoft-board.admin.posts.per_page.20"
+                                        },
+                                        {
+                                            "value": "30",
+                                            "label": "$t:sirsoft-board.admin.posts.per_page.30"
+                                        },
+                                        {
+                                            "value": "50",
+                                            "label": "$t:sirsoft-board.admin.posts.per_page.50"
+                                        },
+                                        {
+                                            "value": "100",
+                                            "label": "$t:sirsoft-board.admin.posts.per_page.100"
+                                        }
+                                    ]
+                                }
                             }
                         ]
                     },
@@ -300,6 +358,24 @@
                             "emptyMessage": "{{adminNewList === undefined ? '' : (adminNewList === null ? $t('sirsoft-board.common.list_load_failed') : $t('sirsoft-board.admin.new.table_empty'))}}",
                             "actionsColumnHeader": "$t:common.actions",
                             "selectedCountText": "",
+                            "rowActions": [
+                                {
+                                    "href": "{{row.url}}",
+                                    "target": "_blank",
+                                    "id": "go_to_post",
+                                    "label": "$t:sirsoft-board.admin.scraps.actions.go_to_post",
+                                    "iconName": "file-lines",
+                                    "disabledField": "url"
+                                },
+                                {
+                                    "href": "/admin/users/{{row.author?.uuid}}",
+                                    "target": "_blank",
+                                    "id": "view_member",
+                                    "label": "$t:sirsoft-board.admin.new.cell.view_member",
+                                    "iconName": "user",
+                                    "disabledField": "author.uuid"
+                                }
+                            ],
                             "columns": [
                                 {
                                     "field": "type",

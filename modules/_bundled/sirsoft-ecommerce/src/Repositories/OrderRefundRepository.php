@@ -232,7 +232,7 @@ class OrderRefundRepository implements OrderRefundRepositoryInterface
         // 출처로 거르지 않는다(D6) — 목록의 출처 뱃지가 `고객 신청`/`운영자 접수`/`반품 발`
         // 을 구분해 보여 준다.
         $query = $this->model->newQuery()
-            ->with(['order.shippingAddress', 'refundOptions.orderOption']);
+            ->with(['order.shippingAddress', 'order.user:id,uuid', 'refundOptions.orderOption', 'refundOptions.orderOption.product:id,product_code']);
 
         $this->applyAdminClaimFilters($query, $filters);
 

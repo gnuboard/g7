@@ -29,6 +29,14 @@ use Modules\Sirsoft\Ecommerce\Support\CurrencySettingsCache;
  */
 class EcommerceSettingsService implements ModuleSettingsInterface
 {
+    /** @var array<string, string> 통화 코드 => 국기 그림 코드 (환경설정 화면 `currencyToFlag` 와 같은 표) */
+    private const CURRENCY_FLAG_CODES = [
+        'KRW' => 'kr', 'USD' => 'us', 'JPY' => 'jp', 'CNY' => 'cn', 'EUR' => 'eu',
+        'GBP' => 'gb', 'AUD' => 'au', 'CAD' => 'ca', 'CHF' => 'ch', 'HKD' => 'hk',
+        'SGD' => 'sg', 'THB' => 'th', 'VND' => 'vn', 'TWD' => 'tw', 'INR' => 'in',
+        'RUB' => 'ru', 'BRL' => 'br', 'MXN' => 'mx', 'ZAR' => 'za', 'NZD' => 'nz',
+    ];
+
     /**
      * 사용자 화면 푸터에 싣는 사업자 항목 — 푸터 사업자 정보 조각(user_global_footer)이 그리는 칸 전부
      *
@@ -239,6 +247,8 @@ class EcommerceSettingsService implements ModuleSettingsInterface
                     }
                     // flag 는 표시 전용 메타 — 항상 표준 매핑으로 채운다
                     $settings['language_currency']['currencies'][$idx]['flag'] = $meta['flag'];
+                    // 화면은 이모지(flag) 대신 이 코드로 모듈이 동봉한 국기 그림을 그린다 — Windows 는 이모지 국기를 글자로 보인다
+                    $settings['language_currency']['currencies'][$idx]['flag_code'] = self::currencyFlagCode($currency['code']);
                 }
             }
         }
@@ -1882,6 +1892,19 @@ class EcommerceSettingsService implements ModuleSettingsInterface
 
         // 상주 프로세스의 config 미러도 함께 갱신한다 (공개이슈 #109)
         g7_refresh_module_settings_config('sirsoft-ecommerce');
+    }
+
+    /**
+     * 통화를 쓰는 대표 국가·지역의 국기 코드를 반환합니다 (`ecommerce-flag-{코드}` 그림 이름).
+     *
+     * 환경설정 화면의 `currencyToFlag`(admin_ecommerce_settings)와 같은 표다.
+     *
+     * @param  string  $code  통화 코드 (예: 'KRW')
+     * @return string 소문자 두 글자 코드 (표에 없는 통화는 빈 문자열)
+     */
+    public static function currencyFlagCode(string $code): string
+    {
+        return self::CURRENCY_FLAG_CODES[strtoupper($code)] ?? '';
     }
 
     /**

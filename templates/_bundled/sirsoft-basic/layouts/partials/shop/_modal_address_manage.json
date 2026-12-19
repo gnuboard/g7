@@ -273,6 +273,13 @@
                                                         {
                                                             "type": "basic",
                                                             "name": "Span",
+                                                            "props": {
+                                                                "className": "{{'fi fi-' + (addr.country_code ?? '').toLowerCase() + ' mr-1.5'}}"
+                                                            }
+                                                        },
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Span",
                                                             "text": "{{addr.full_address ?? ''}}"
                                                         }
                                                     ]
@@ -620,7 +627,7 @@
                                         "name": "country_code",
                                         "aria-label": "$t:shop.checkout.shipping_country",
                                         "value": "{{_global.checkoutAddressModal?.editing?.country_code ?? 'KR'}}",
-                                        "options": "{{(_global.modules?.['sirsoft-ecommerce']?.shipping?.available_countries ?? []).filter(c => c.is_active).map(c => ({ value: c.code, label: ($localized(c.name) || c.code) }))}}",
+                                        "options": "{{(_global.modules?.['sirsoft-ecommerce']?.shipping?.available_countries ?? []).filter(c => c.is_active).map(c => ({ value: c.code, label: ($localized(c.name) || c.code), iconClass: 'fi fi-' + (c.code ?? '').toLowerCase() }))}}",
                                         "className": "w-full"
                                     }
                                 }

@@ -437,7 +437,21 @@
                     "props": {
                         "className": "text-xs text-muted"
                     },
-                    "text": "$t:claim.apply.redelivery_country_locked|country={{$localized(order.data.shipping_address?.recipient_country_name) || order.data.shipping_address?.recipient_country_code || ''}}"
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "if": "{{!!order.data.shipping_address?.recipient_country_code}}",
+                            "props": {
+                                "className": "{{'fi fi-' + (order.data.shipping_address?.recipient_country_code ?? '').toLowerCase() + ' mr-1.5'}}"
+                            }
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "text": "$t:claim.apply.redelivery_country_locked|country={{$localized(order.data.shipping_address?.recipient_country_name) || order.data.shipping_address?.recipient_country_code || ''}}"
+                        }
+                    ]
                 },
                 {
                     "type": "basic",

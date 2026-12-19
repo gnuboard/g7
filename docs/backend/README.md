@@ -179,7 +179,7 @@ auth()->user();
 |--------|------|------|
 | ResponseHelper | `app/Helpers/ResponseHelper.php` | API 응답 표준화 |
 | BaseApiResource | `app/Http/Resources/BaseApiResource.php` | API 리소스 기본 클래스 |
-| AdminBaseController | `app/Http/Controllers/Api/Admin/AdminBaseController.php` | 관리자 컨트롤러 |
+| AdminBaseController | `app/Http/Controllers/Api/Base/AdminBaseController.php` | 관리자 컨트롤러 |
 
 ### 훅 네이밍 규칙
 

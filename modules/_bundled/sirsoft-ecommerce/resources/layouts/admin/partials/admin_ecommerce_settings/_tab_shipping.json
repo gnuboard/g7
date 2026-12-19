@@ -78,7 +78,7 @@
                                     "props": {
                                         "value": "{{_local.form?.shipping?.default_country ?? 'KR'}}",
                                         "className": "ecommerce:w-full",
-                                        "options": "{{(_local.form?.shipping?.available_countries ?? []).filter(c => c.is_active).map(c => ({value: c.code, label: ($localized(c.name, 'sirsoft-ecommerce::settings.countries.' + (c.code ?? '') + '.name') || c.code)}))}}",
+                                        "options": "{{(_local.form?.shipping?.available_countries ?? []).filter(c => c.is_active).map(c => ({value: c.code, label: ($localized(c.name, 'sirsoft-ecommerce::settings.countries.' + (c.code ?? '') + '.name') || c.code), iconClass: 'ecommerce-flag ecommerce-flag-' + (c.code ?? '').toLowerCase()}))}}",
                                         "disabled": "{{_computed.isReadOnly}}"
                                     }
                                 }

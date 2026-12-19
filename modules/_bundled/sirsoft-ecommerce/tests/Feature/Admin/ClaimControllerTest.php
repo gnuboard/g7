@@ -374,6 +374,32 @@ class ClaimControllerTest extends ModuleTestCase
     }
 
     /**
+     * 신청자 메뉴의 「이 회원으로 검색」은 주문 주인으로 가르고, 행에는 회원 식별자가 실린다. 없는 회원이면 빈 목록이다.
+     *
+     * @effects claim_list_filters_by_requester_uuid
+     *
+     * @return void 반환값 없음
+     */
+    public function test_list_filters_by_requester_uuid(): void
+    {
+        foreach (['refund' => $this->makeRefundRequest(), 'return' => $this->makeReturn(), 'exchange' => $this->makeExchange()] as $type => $claim) {
+            $uuid = $claim->order->user->uuid;
+
+            $rows = $this->actingAs($this->admin)
+                ->getJson($this->base().'/claims?type='.$type.'&requester_uuid='.$uuid)
+                ->assertOk()
+                ->json('data.data');
+            $this->assertNotEmpty($rows, $type);
+            $this->assertSame([$uuid], array_values(array_unique(array_column($rows, 'requester_uuid'))), $type);
+
+            $this->actingAs($this->admin)
+                ->getJson($this->base().'/claims?type='.$type.'&requester_uuid=00000000-0000-4000-8000-000000000000')
+                ->assertOk()
+                ->assertJsonCount(0, 'data.data');
+        }
+    }
+
+    /**
      * 그 유형에 없는 축(취소의 귀책 · 환불의 청구 방식)을 조용히 무시하면 **필터가 걸리지 않은
      * 목록이 필터 결과로 보인다**. 그래서 무시가 아니라 422 다.
      *

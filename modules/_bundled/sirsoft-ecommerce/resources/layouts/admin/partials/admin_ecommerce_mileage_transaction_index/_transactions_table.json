@@ -274,7 +274,8 @@
                                                 "type": "basic",
                                                 "name": "Span",
                                                 "props": {
-                                                    "className": "ecommerce:font-medium ecommerce:text-gray-900 ecommerce:dark:text-gray-100 ecommerce:truncate"
+                                                    "className": "ecommerce:font-medium ecommerce:text-gray-900 ecommerce:dark:text-gray-100 ecommerce:truncate",
+                                                    "title": "{{row.user_real_name ? $t('sirsoft-ecommerce.admin.common.real_name_sub', { name: row.user_real_name }) : ''}}"
                                                 },
                                                 "text": "{{row.user_name ?? ('#' + (row.user_id ?? ''))}}"
                                             }
@@ -292,7 +293,7 @@
                                 "text": "{{row.user_name ?? ('#' + (row.user_id ?? ''))}}"
                             },
                             {
-                                "comment": "실명 보조 줄 — 이름 칸은 관리자 영역 표시 이름이다. 서버가 실명 키를 줄 때만(회원 조회 권한이 있고 표시 이름과 다를 때) 그린다.",
+                                "comment": "실명 보조 — 이름 칸은 관리자 영역 표시 이름 한 줄이다. 눈으로는 이름 풍선이 맡고 이 줄은 화면 낭독기만 읽는다. 서버가 실명 키를 줄 때만(회원 조회 권한이 있고 표시 이름과 다를 때) 그린다.",
                                 "type": "basic",
                                 "name": "Span",
                                 "if": "{{!!row.user_real_name}}",
@@ -300,7 +301,7 @@
                                     "data-testid": "real-name-sub",
                                     "role": "note",
                                     "aria-label": "{{$t('sirsoft-ecommerce.admin.common.real_name_sub', { name: row.user_real_name })}}",
-                                    "className": "ecommerce:text-xs ecommerce-text-muted ecommerce:block ecommerce:px-1"
+                                    "className": "ecommerce:sr-only"
                                 },
                                 "text": "{{row.user_real_name}}"
                             },
@@ -326,7 +327,7 @@
                                 "type": "basic",
                                 "name": "Span",
                                 "props": {
-                                    "className": "{{'ecommerce:inline-flex ecommerce:items-center ecommerce:px-2 ecommerce:py-0.5 ecommerce:rounded-full ecommerce:text-xs ecommerce:font-medium ' + (row.admin_badge_group === 'green' ? 'ecommerce:bg-green-100 ecommerce:text-green-800 ecommerce:dark:bg-green-900/30 ecommerce:dark:text-green-300' : (row.admin_badge_group === 'blue' ? 'ecommerce:bg-blue-100 ecommerce:text-blue-700 ecommerce:dark:bg-blue-900/30 ecommerce:dark:text-blue-300' : (row.admin_badge_group === 'teal' ? 'ecommerce:bg-teal-100 ecommerce:text-teal-700 ecommerce:dark:bg-teal-900/30 ecommerce:dark:text-teal-300' : (row.admin_badge_group === 'amber' ? 'ecommerce:bg-amber-100 ecommerce:text-amber-700 ecommerce:dark:bg-amber-900/30 ecommerce:dark:text-amber-300' : 'ecommerce:bg-gray-100 ecommerce:text-gray-600 ecommerce:dark:bg-gray-700 ecommerce:dark:text-gray-300'))))}}"
+                                    "className": "{{'ecommerce:inline-flex ecommerce:items-center ecommerce:px-2 ecommerce:py-0.5 ecommerce:rounded-full ecommerce:whitespace-nowrap ecommerce:text-xs ecommerce:font-medium ' + (row.admin_badge_group === 'green' ? 'ecommerce:bg-green-100 ecommerce:text-green-800 ecommerce:dark:bg-green-900/30 ecommerce:dark:text-green-300' : (row.admin_badge_group === 'blue' ? 'ecommerce:bg-blue-100 ecommerce:text-blue-700 ecommerce:dark:bg-blue-900/30 ecommerce:dark:text-blue-300' : (row.admin_badge_group === 'teal' ? 'ecommerce:bg-teal-100 ecommerce:text-teal-700 ecommerce:dark:bg-teal-900/30 ecommerce:dark:text-teal-300' : (row.admin_badge_group === 'amber' ? 'ecommerce:bg-amber-100 ecommerce:text-amber-700 ecommerce:dark:bg-amber-900/30 ecommerce:dark:text-amber-300' : 'ecommerce:bg-gray-100 ecommerce:text-gray-600 ecommerce:dark:bg-gray-700 ecommerce:dark:text-gray-300'))))}}"
                                 },
                                 "text": "{{row.type_label}}"
                             }
@@ -398,7 +399,7 @@
                                                 "type": "basic",
                                                 "name": "Span",
                                                 "props": {
-                                                    "className": "ecommerce:inline-flex ecommerce:items-center ecommerce:px-1.5 ecommerce:py-0.5 ecommerce:rounded ecommerce:text-xs ecommerce:font-medium ecommerce:bg-red-100 ecommerce:text-red-700 ecommerce:dark:bg-red-900/30 ecommerce:dark:text-red-300 ecommerce:w-fit"
+                                                    "className": "ecommerce:inline-flex ecommerce:items-center ecommerce:px-1.5 ecommerce:py-0.5 ecommerce:rounded ecommerce:whitespace-nowrap ecommerce:text-xs ecommerce:font-medium ecommerce:bg-red-100 ecommerce:text-red-700 ecommerce:dark:bg-red-900/30 ecommerce:dark:text-red-300 ecommerce:w-fit"
                                                 },
                                                 "text": "{{row.expiry_state === 'partial_expired' ? $t('sirsoft-ecommerce.admin.mileage_transactions.cell.partial_expired') : $t('sirsoft-ecommerce.admin.mileage_transactions.cell.expired')}}"
                                             },
@@ -514,7 +515,8 @@
                                                 "type": "basic",
                                                 "name": "Span",
                                                 "props": {
-                                                    "className": "ecommerce:font-medium ecommerce:text-gray-900 ecommerce:dark:text-gray-100 ecommerce:truncate"
+                                                    "className": "ecommerce:font-medium ecommerce:text-gray-900 ecommerce:dark:text-gray-100 ecommerce:truncate",
+                                                    "title": "{{row.granted_by_real_name ? $t('sirsoft-ecommerce.admin.common.real_name_sub', { name: row.granted_by_real_name }) : ''}}"
                                                 },
                                                 "text": "{{row.granted_by_name}}"
                                             }
@@ -523,7 +525,7 @@
                                 ]
                             },
                             {
-                                "comment": "처리자 실명 보조 줄 — 처리자 칸도 관리자 영역 표시 이름이다. 서버가 실명 키를 줄 때만 그린다.",
+                                "comment": "처리자 실명 보조 — 처리자 칸도 표시 이름 한 줄이고 실명은 이름 풍선과 낭독기에만 알린다. 서버가 실명 키를 줄 때만 그린다.",
                                 "type": "basic",
                                 "name": "Span",
                                 "if": "{{!!row.granted_by_real_name}}",
@@ -531,7 +533,7 @@
                                     "data-testid": "real-name-sub",
                                     "role": "note",
                                     "aria-label": "{{$t('sirsoft-ecommerce.admin.common.real_name_sub', { name: row.granted_by_real_name })}}",
-                                    "className": "ecommerce:text-xs ecommerce-text-muted ecommerce:block ecommerce:px-1"
+                                    "className": "ecommerce:sr-only"
                                 },
                                 "text": "{{row.granted_by_real_name}}"
                             },
@@ -595,7 +597,7 @@
                                                 "type": "basic",
                                                 "name": "Span",
                                                 "props": {
-                                                    "className": "ecommerce:inline-flex ecommerce:items-center ecommerce:px-2 ecommerce:py-0.5 ecommerce:rounded-full ecommerce:text-xs ecommerce:bg-gray-100 ecommerce:text-gray-600 ecommerce:dark:bg-gray-700 ecommerce:dark:text-gray-300"
+                                                    "className": "ecommerce:inline-flex ecommerce:items-center ecommerce:px-2 ecommerce:py-0.5 ecommerce:rounded-full ecommerce:whitespace-nowrap ecommerce:text-xs ecommerce:bg-gray-100 ecommerce:text-gray-600 ecommerce:dark:bg-gray-700 ecommerce:dark:text-gray-300"
                                                 },
                                                 "text": "{{linked.type_label}}"
                                             },

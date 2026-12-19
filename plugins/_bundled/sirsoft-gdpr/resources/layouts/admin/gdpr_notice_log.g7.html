@@ -3,27 +3,84 @@
   <meta title="$t:sirsoft-gdpr.annual_notice.log_title"/>
   <!-- 통지 이력 한 쪽 — 쪽 번호는 질의 `page` 라 새로고침에 살아난다. 화면에 들어올 때마다 다시 받아(`refetchOnMount`)
        설정 화면에서 시험 발송을 접수하고 넘어와도 최신 이력을 본다. -->
-  <data-source id="gdprNoticeLog" label_key="$t:sirsoft-gdpr.editor.data_source.gdprNoticeLog" type="api" endpoint="/api/plugins/sirsoft-gdpr/admin/notice-log?page={{query.page || 1}}" method="GET" :auto_fetch="true" :auth_required="true" :refetchOnMount="true"/>
+  <data-source id="gdprNoticeLog" label_key="$t:sirsoft-gdpr.editor.data_source.gdprNoticeLog" type="api" endpoint="/api/plugins/sirsoft-gdpr/admin/notice-log" method="GET" :auto_fetch="true" :auth_required="true" :refetchOnMount="true">
+    <params page="{{query.page || 1}}" per_page="{{query.per_page || 20}}" user_uuid="{{query.user_uuid}}"/>
+  </data-source>
   <permissions><permission>sirsoft-gdpr.privacy.view</permission></permissions>
   <transition-overlay><wait-for>gdprNoticeLog</wait-for></transition-overlay>
   <slot name="content">
     <div class="gdpr-admin-page-content">
       <page-header data-type="composite" title="$t:sirsoft-gdpr.annual_notice.log_title" description="$t:sirsoft-gdpr.annual_notice.log_description" backPath="/admin/plugins/sirsoft-gdpr/settings"/>
-      <div class="gdpr-flex-between gdpr:my-4">
-        <span>
-          <blur-until-loaded sources="gdprNoticeLog"/>
-          $t:sirsoft-gdpr.annual_notice.total|count={{gdprNoticeLog?.data?.pagination?.total ?? 0}}
-        </span>
-        <button type="button" class="gdpr-btn gdpr-btn-secondary">
+      <div data-ref="notice_list_actions" class="gdpr:flex gdpr:justify-end gdpr:my-4">
+        <button data-ref="refresh_button" type="button" class="gdpr-btn-icon" title="$t:common.refresh" aria-label="$t:common.refresh">
           <on type="click"><refetch-data-source dataSourceId="gdprNoticeLog"/></on>
-          <span>$t:common.refresh</span>
+          <icon name="arrows-rotate" class="gdpr:text-xl gdpr:leading-none"/>
         </button>
       </div>
-      <data-grid :pageHrefMergeQuery="true" pageHref="/admin/plugins/sirsoft-gdpr/notice-log?page={page}" data-type="composite" data-ref="gdpr_notice_log_grid" data="{{gdprNoticeLog?.data?.data ?? []}}" :pagination="true" :serverSidePagination="true" serverCurrentPage="{{gdprNoticeLog?.data?.pagination?.current_page ?? 1}}" serverTotalPages="{{gdprNoticeLog?.data?.pagination?.last_page ?? null}}" :pageSize="20" :alwaysShowPagination="true" :selectable="false" idField="id" serverHasMorePages="{{gdprNoticeLog?.data?.pagination?.has_more_pages ?? false}}" emptyMessage="{{gdprNoticeLog === undefined ? '' : (gdprNoticeLog === null ? $t('sirsoft-gdpr.common.list_load_failed') : $t('sirsoft-gdpr.annual_notice.empty'))}}">
+      <div data-ref="member_filter_banner" data-if="{{!!query.user_uuid}}" class="gdpr:bg-blue-50 gdpr:dark:bg-blue-900/20 gdpr:border gdpr:border-blue-200 gdpr:dark:border-blue-800 gdpr:rounded-lg gdpr:p-3 gdpr:mb-4 gdpr:flex gdpr:items-center gdpr:gap-2">
+        <icon name="circle-info" class="gdpr:text-base gdpr:text-blue-600 gdpr:dark:text-blue-400"/>
+        <span class="gdpr:text-sm gdpr:text-blue-700 gdpr:dark:text-blue-300 gdpr:flex-1">$t:sirsoft-gdpr.admin.list_tools.member_filter_notice</span>
+        <button data-ref="member_filter_clear" type="button" class="gdpr-btn gdpr-btn-secondary gdpr-btn-sm">
+          <on type="click">
+            <!-- 회원 한정만 풀고 다른 조건은 남긴다 -->
+            <navigate path="/admin/plugins/sirsoft-gdpr/notice-log" :mergeQuery="true" :replace="true" transition_overlay_target="gdpr_notice_log_grid__body">
+              <query user_uuid="" page=""/>
+            </navigate>
+          </on>
+          <span>$t:sirsoft-gdpr.admin.list_tools.member_filter_clear</span>
+        </button>
+      </div>
+      <div data-ref="list_toolbar" class="gdpr:flex gdpr:flex-wrap gdpr:items-center gdpr:justify-between gdpr:gap-3 gdpr:mb-4">
+        <span data-ref="total_count" class="gdpr-text-label">
+          <blur-until-loaded sources="gdprNoticeLog"/>
+          $t:sirsoft-gdpr.admin.list_tools.total_count|count={{gdprNoticeLog?.data?.pagination?.total ?? 0}}
+        </span>
+        <select data-ref="per_page_select" aria-label="$t:common.per_page" class="gdpr:w-32 gdpr:text-sm" value="{{query.per_page || '20'}}">
+          <options>
+            <option value="10">$t:sirsoft-gdpr.admin.list_tools.per_page|count=10</option>
+            <option value="20">$t:sirsoft-gdpr.admin.list_tools.per_page|count=20</option>
+            <option value="50">$t:sirsoft-gdpr.admin.list_tools.per_page|count=50</option>
+            <option value="100">$t:sirsoft-gdpr.admin.list_tools.per_page|count=100</option>
+          </options>
+          <on type="change">
+            <!-- 한 쪽에 담는 수가 달라지면 보던 쪽 번호는 뜻을 잃으므로 1쪽으로 되돌린다 -->
+            <navigate path="/admin/plugins/sirsoft-gdpr/notice-log" :mergeQuery="true" :replace="true" transition_overlay_target="gdpr_notice_log_grid__body">
+              <query per_page="{{$event.target.value}}" page=""/>
+            </navigate>
+          </on>
+        </select>
+      </div>
+      <data-grid :pageHrefMergeQuery="true" pageHref="/admin/plugins/sirsoft-gdpr/notice-log?page={page}" data-type="composite" data-ref="gdpr_notice_log_grid" data="{{gdprNoticeLog?.data?.data ?? []}}" :pagination="true" :serverSidePagination="true" serverCurrentPage="{{gdprNoticeLog?.data?.pagination?.current_page ?? 1}}" serverTotalPages="{{gdprNoticeLog?.data?.pagination?.last_page ?? null}}" pageSize="{{+(query.per_page || 20)}}" :alwaysShowPagination="true" :selectable="false" idField="id" serverHasMorePages="{{gdprNoticeLog?.data?.pagination?.has_more_pages ?? false}}" emptyMessage="{{gdprNoticeLog === undefined ? '' : (gdprNoticeLog === null ? $t('sirsoft-gdpr.common.list_load_failed') : $t('sirsoft-gdpr.annual_notice.empty'))}}">
         <blur-until-loaded sources="gdprNoticeLog"/>
         <responsive on="mobile" visibleColumns="{{['created_at', 'user_id', 'status_label', 'is_test']}}"/>
         <column field="created_at" header="$t:sirsoft-gdpr.annual_notice.created_at" :sortable="false"/>
-        <column field="user_id" header="$t:sirsoft-gdpr.annual_notice.user_id" :sortable="false"/>
+        <column field="user_id" header="$t:sirsoft-gdpr.annual_notice.member" :sortable="false">
+          <cell>
+            <div>
+              <action-menu data-type="composite" data-if="{{!!row.user?.uuid}}" position="right">
+                <prop name="items">
+                  <item id="view_member" href="/admin/users/{{row.user.uuid}}" target="_blank" label="$t:sirsoft-gdpr.admin.list_tools.view_member" iconName="user"/>
+                  <item id="search_member" label="$t:sirsoft-gdpr.admin.list_tools.search_member" iconName="magnifying-glass"/>
+                </prop>
+                <on event="onItemClick">
+                  <!-- 이름 메뉴 — 「회원정보 보기」는 항목 자체가 새 창 링크라 갈래가 없고, 「이 회원으로 검색」만 회원 한정(user_uuid)을 건다 -->
+                  <switch>
+                    <case when="search_member">
+                      <navigate path="/admin/plugins/sirsoft-gdpr/notice-log" :mergeQuery="true" :replace="true" transition_overlay_target="gdpr_notice_log_grid__body">
+                        <query user_uuid="{{row.user.uuid}}" page=""/>
+                      </navigate>
+                    </case>
+                  </switch>
+                </on>
+                <span title="{{[row.user?.real_name ? $t('sirsoft-gdpr.admin.list_tools.real_name', { name: row.user?.real_name }) : '', row.user?.email ?? ''].filter(Boolean).join(' · ')}}" class="gdpr:font-medium gdpr:whitespace-nowrap gdpr:text-gray-900 gdpr:dark:text-white gdpr:cursor-pointer gdpr:hover:underline">{{row.user?.name ?? '-'}}</span>
+              </action-menu>
+              <!-- 실명은 이름 툴팁과 이 낭독기용 줄로만 알린다 — 회원 조회 권한이 있고 실명이 표시 이름과 다를 때만 응답에 실린다 -->
+              <span data-if="{{!!row.user?.real_name}}" data-testid="real-name-sub" class="gdpr:sr-only">{{$t('sirsoft-gdpr.admin.list_tools.real_name', { name: row.user?.real_name })}}</span>
+              <!-- 완전 삭제된 회원은 연결이 끊겨 이력만 남는다 -->
+              <span data-if="{{!row.user?.uuid}}" class="gdpr-text-body">-</span>
+            </div>
+          </cell>
+        </column>
         <column field="status_label" header="$t:sirsoft-gdpr.annual_notice.status" :sortable="false"/>
         <column field="channels_label" header="$t:sirsoft-gdpr.annual_notice.channels" :sortable="false"/>
         <column field="is_test" header="$t:sirsoft-gdpr.annual_notice.kind" :sortable="false">

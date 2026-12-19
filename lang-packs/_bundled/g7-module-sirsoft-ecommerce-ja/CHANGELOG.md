@@ -22,6 +22,11 @@
 - 분류 추가 항목 문구의 일본어 번역을 추가했습니다 — 환경설정 상품 진열의 「カテゴリ追加項目」 표·추가/수정/삭제 창(`admin.settings.category_fields.*`), 분류 화면의 「追加項目」 구획, 항목 집합 이름(`fields.category.set_label`)과 편집기 데이터 소스 이름
 - 분류 담당 회원 문구(`admin.category.form.managers*`), 지정 권한 검증 문구, 활동 로그 항목 이름(「担当会員」)의 일본어 번역을 추가했습니다.
 
+- 상품 라벨 문구의 일본어 번역을 추가했습니다 — 관리자 「상품 라벨 관리」 화면(「商品ラベル管理」)과 등록·수정·삭제 창(`admin.product_label.*`, 수정할 때 주소 이름을 비우면 지금 값을 유지한다는 안내 `form.slug_hint_edit` 포함), 상품 목록의 라벨 조건과 라벨 일괄 변경 창(`admin.product.modal.bulk_label.*`), 상품 폼의 라벨 기간 상태, 환경설정 SEO 의 라벨 상품 목록 항목(「ラベル別商品一覧」), API 응답·검증 문구·활동 로그, 레이아웃 편집기의 「라벨 상품 진열」 블록(「ラベル商品の陳列」).
+- 라벨 일괄 변경을 목록 [일괄 적용]에서 확정하게 바뀌면서 생긴 문구의 일본어 번역을 추가했습니다 — 창이 담는 조건(`modal.bulk_label.condition_attach`·`condition_detach`, 「{{labels}} を付ける（{{period}}）」), 창 안내(`deferred_notice`), 확인 창의 라벨 줄(`modal.bulk_confirm.label_change`)과 상품별 요약(`messages.bulk_summary_label`). 창에서 바로 반영하던 단추 문구(`modal.bulk_label.apply`)는 뺐습니다.
+- 상품 라벨 관리 화면이 휴대폰·태블릿에서 카드로 보이면서 칸 이름 캡션에 쓰는 문구를 확인했습니다(새 키 없음).
+- 관리자 상품 목록의 라벨 검색 조건이 여러 개를 고르게 바뀌고 상품명 아래 라벨 뱃지로 거르게 되면서 생긴 문구의 일본어 번역을 추가했습니다 — 조건 칸 안내(`admin.product.filter.label_all_hint`), 뱃지의 읽기 이름(`admin.product.table.label_filter`, 「{{name}} ラベルで絞り込む」), 여러 라벨 조건의 검증 문구(`validation.list.label_ids.*`).
+- 관리자 목록 화면의 총 건수·쪽당 개수·회원 이름 메뉴 등 새 문구의 일본어 번역을 추가했습니다.
 ### Changed
 
 - 적립 제외 결제수단의 검증 이름을 설정 화면과 같은 「積立対象外の決済手段」으로 맞췄습니다. 활동 로그도 이 이름으로 나옵니다.

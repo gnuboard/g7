@@ -161,8 +161,8 @@ $t:sirsoft-ecommerce.admin.personal_payment.filter.payment_method</span>
           <span class="ecommerce:text-sm ecommerce:text-gray-600 ecommerce:block ecommerce:mb-2 ecommerce:dark:text-gray-400">
             <responsive on="768-" class="ecommerce:text-sm ecommerce:text-gray-600 ecommerce:dark:text-gray-400 ecommerce:mb-0 ecommerce:w-14 ecommerce:shrink-0 ecommerce:flex ecommerce:items-center"/>
 $t:sirsoft-ecommerce.admin.personal_payment.filter.date_search</span>
-          <div>
-            <responsive on="768-" class="ecommerce:flex-row ecommerce:items-center"/>
+          <div class="ecommerce:flex ecommerce:flex-col ecommerce:gap-3">
+            <responsive on="768-" class="ecommerce:flex ecommerce:flex-row ecommerce:flex-wrap ecommerce:items-center ecommerce:gap-3"/>
             <select name="dateType" aria-label="$t:sirsoft-ecommerce.admin.personal_payment.filter.date_type" class="ecommerce:h-9 ecommerce:w-full" value="{{_local.dateType}}">
               <responsive on="768-" class="ecommerce:h-9 ecommerce:w-24"/>
               <options>
@@ -202,8 +202,8 @@ $t:sirsoft-ecommerce.admin.personal_payment.filter.date_search</span>
           <span class="ecommerce:text-sm ecommerce:text-gray-600 ecommerce:block ecommerce:mb-2 ecommerce:dark:text-gray-400">
             <responsive on="768-" class="ecommerce:text-sm ecommerce:text-gray-600 ecommerce:dark:text-gray-400 ecommerce:mb-0 ecommerce:w-14 ecommerce:shrink-0 ecommerce:flex ecommerce:items-center"/>
 $t:sirsoft-ecommerce.admin.personal_payment.filter.amount</span>
-          <div>
-            <responsive on="768-" class="ecommerce:flex-row ecommerce:items-center"/>
+          <div class="ecommerce:flex ecommerce:flex-col ecommerce:gap-3">
+            <responsive on="768-" class="ecommerce:flex ecommerce:flex-row ecommerce:flex-wrap ecommerce:items-center ecommerce:gap-3"/>
             <input type="text" class="ecommerce-input" placeholder="$t:sirsoft-ecommerce.admin.personal_payment.filter.min_amount" value="{{_local.minAmount}}">
               <responsive on="768-" class-merge="ecommerce:w-28"/>
               <on type="change">

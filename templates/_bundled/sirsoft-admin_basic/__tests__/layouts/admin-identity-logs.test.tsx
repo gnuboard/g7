@@ -204,9 +204,34 @@ describe('본인인증 이력 — 알림 발송 이력과 동일 수준 UI 회�
          * @scenario surface=datagrid
          * @effects datagrid_not_selectable_without_row_actions
          */
-        it('selectable=false (감사 로그 무결성 — 일괄/단건 삭제 미지원)', () => {
+        it('selectable=false 이고 행 메뉴에 삭제가 없다 (감사 로그 무결성 — 일괄/단건 삭제 미지원)', () => {
             expect(datagridPartial.props.selectable).toBe(false);
-            expect(datagridPartial.props.rowActions).toBeUndefined();
+            expect(datagridPartial.props.rowActions.map((a: any) => a.id)).toEqual(['detail', 'view_member']);
+            expect(JSON.stringify(datagridPartial)).not.toContain('"DELETE"');
+        });
+
+        /**
+         * @scenario surface=datagrid
+         * @effects datagrid_member_cell_name_menu
+         */
+        it('회원 칸은 이름 메뉴(회원 정보 보기·이 회원으로 검색)이고, 회원이 없으면 번호나 - 만 보인다', () => {
+            const column = datagridPartial.props.columns.find((c: any) => c.field === 'user_id');
+            const menu = collectNodes(column.cellChildren, (n) => n.name === 'ActionMenu')[0];
+            expect(menu.if).toBe('{{!!row.user?.uuid}}');
+            expect(menu.props.items.map((i: any) => i.id)).toEqual(['view_member', 'search_by_member']);
+            expect(menu.props.items[0]).toMatchObject({ href: '/admin/users/{{row.user.uuid}}', target: '_blank' });
+            const fallback = column.cellChildren.find((n: any) => n.if === '{{!row.user?.uuid}}');
+            expect(fallback.text).toBe("{{row.user_id ? '#' + row.user_id : '-'}}");
+        });
+
+        /**
+         * @scenario surface=datagrid
+         * @effects datagrid_row_menu_opens_detail
+         */
+        it('행 메뉴의 상세는 펼친 줄의 단추와 같은 상세 창을 연다', () => {
+            const json = JSON.stringify(asArray<any>(datagridPartial.actions).find((a) => a.event === 'onRowAction'));
+            expect(json).toContain('identity_log_modal_data');
+            expect(json).toContain('identity_log_detail_modal');
         });
 
         /**

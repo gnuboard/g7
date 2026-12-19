@@ -106,6 +106,7 @@ export declare const compositeComponents: {
     Modal: () => Promise<typeof import("./Modal")>;
     TabNavigation: () => Promise<typeof import("./TabNavigation")>;
     'sirsoft-board.LatestPosts': () => Promise<typeof import("../overrides/sirsoft-board/LatestPosts")>;
+    'sirsoft-ecommerce.LabelProducts': () => Promise<typeof import("../overrides/sirsoft-ecommerce/LabelProducts")>;
 };
 /**
  * 컴포넌트 타입 정의 (TypeScript 자동완성용)

@@ -1,0 +1,31 @@
+# 시나리오 매니페스트 — 레이아웃 편집기의 히어로 자리 표본
+# 참조: docs/testing-guide.md "기능 단위 시나리오 매트릭스"
+
+feature: hero_editor_sample_defaults
+
+description: >-
+  사용자 화면의 히어로 자리(홈·쇼핑몰·게시판·카테고리·상품)는 운영자가 배너를 올렸을 때만 그려진다. 레이아웃 편집기의 기본
+  표본은 배너 0건이라 실제 화면처럼 비어 보이고, 그 화면 상단 「상태」에서 「히어로 배너 있음」을 고를 때만 표본 배너가 보인다.
+
+test_files:
+  - plugins/_bundled/sirsoft-hero_section/resources/js/__tests__/layouts/editor_sample_defaults.test.ts
+
+axes:
+  case:
+    - default_empty        # 기본 표본 — 배너 0건
+    - state_with_banners   # 상태 「히어로 배너 있음」
+    - store_prefix         # 상점 주소 접두가 바뀌거나 없을 때
+
+coverage_strategy: pairwise
+
+exclusions:
+  - { case: default_empty, reason: "제외 없음 — 단일 축" }
+
+effects:
+  - editor_hides_unplaced_hero   # 배치하지 않은 배너가 편집기에 보이지 않음
+  - editor_shows_hero_on_state   # 상태를 고르면 표본 배너가 보임
+
+validation:
+  audit_rule: test-scenario-reverse-mapping
+  note: |
+    편집기 캔버스에서의 실제 표시는 브라우저 실측이 함께 덮는다.

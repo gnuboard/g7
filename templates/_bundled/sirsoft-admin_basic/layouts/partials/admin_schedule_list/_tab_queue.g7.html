@@ -108,7 +108,7 @@
     </div>
     <div data-ref="queue_filter_card" class="admin-card">
       <div data-ref="queue_slot_registration_area" class="hidden filter-grid" aria-hidden="true">
-        <div data-ref="queue_name_filter_row" data-slot="{{(_local.queueVisibleFilters || []).includes('queue') ? 'queue_basic_filters' : 'queue_detail_filters'}}" data-slot-order="1" class="flex flex-row gap-2 items-center">
+        <div data-ref="queue_name_filter_row" data-slot="{{(_local.queueVisibleFilters || []).includes('queue') ? 'queue_basic_filters' : 'queue_detail_filters'}}" data-slot-order="1" class="flex flex-row gap-2 items-start">
           <responsive on="portable" class="flex gap-2 flex-col items-start"/>
           <input type="checkbox" class="{{_local.isQueueEditMode ? 'checkbox mr-2' : 'hidden'}}" checked="{{(_local.queueVisibleFilters || []).includes('queue')}}" aria-label="$t:admin.schedules.filter.show_in_basic|label=$t:admin.schedules.queue.filter.queue">
             <on type="change">
@@ -117,8 +117,8 @@
             </on>
           </input>
           <span class="filter-field-label w-32"><responsive on="768-" class-merge="mb-0 shrink-0 flex items-center"/>$t:admin.schedules.queue.filter.queue</span>
-          <div class="flex-center flex-wrap gap-2">
-            <label class="flex-center gap-1 cursor-pointer">
+          <div class="filter-options">
+            <label class="filter-option">
               <input type="radio" :autoBinding="false" name="queueName" value="all" checked="{{(_local.queueFilter?.queue || 'all') === 'all'}}" class="radio">
                 <on type="change">
                   <!-- 큐 — 전체. 하나만 고르는 값이라 「전체」도 값(`all`)이고 서버는 `all` 을 조건 없음으로 본다. -->
@@ -128,7 +128,7 @@
               <span class="text-body">$t:common.all</span>
             </label>
             <!-- 큐 이름은 등록 현황(queue_status.entries)에서 겹치지 않게 뽑는다 — 워커가 등록한 큐만 고를 수 있다. -->
-            <label data-each="queueName, $idx in {{[...new Set((queue_status?.data?.entries ?? []).map(e => e.queue))]}}" class="flex-center gap-1 cursor-pointer">
+            <label data-each="queueName, $idx in {{[...new Set((queue_status?.data?.entries ?? []).map(e => e.queue))]}}" class="filter-option">
               <input type="radio" :autoBinding="false" name="queueName" value="{{queueName}}" checked="{{_local.queueFilter?.queue === queueName}}" class="radio">
                 <on type="change">
                   <!-- 등록된 큐 하나. -->
@@ -159,7 +159,7 @@
             </select>
           </div>
         </div>
-        <div data-ref="queue_status_filter_row" data-if="{{query.view === 'logs'}}" data-slot="{{(_local.queueVisibleFilters || []).includes('status') ? 'queue_basic_filters' : 'queue_detail_filters'}}" data-slot-order="3" class="flex flex-row gap-2 items-center">
+        <div data-ref="queue_status_filter_row" data-if="{{query.view === 'logs'}}" data-slot="{{(_local.queueVisibleFilters || []).includes('status') ? 'queue_basic_filters' : 'queue_detail_filters'}}" data-slot-order="3" class="flex flex-row gap-2 items-start">
           <responsive on="portable" class="flex gap-2 flex-col items-start"/>
           <input type="checkbox" class="{{_local.isQueueEditMode ? 'checkbox mr-2' : 'hidden'}}" checked="{{(_local.queueVisibleFilters || []).includes('status')}}" aria-label="$t:admin.schedules.filter.show_in_basic|label=$t:admin.schedules.queue.filter.result">
             <on type="change">
@@ -168,8 +168,8 @@
             </on>
           </input>
           <span class="filter-field-label w-32"><responsive on="768-" class-merge="mb-0 shrink-0 flex items-center"/>$t:admin.schedules.queue.filter.result</span>
-          <div class="flex-center flex-wrap gap-2">
-            <label class="flex-center gap-1 cursor-pointer">
+          <div class="filter-options">
+            <label class="filter-option">
               <input type="radio" :autoBinding="false" name="queueLogStatus" value="all" checked="{{(_local.queueFilter?.status || 'all') === 'all'}}" class="radio">
                 <on type="change">
                   <!-- 처리 결과 — 전체. -->
@@ -178,7 +178,7 @@
               </input>
               <span class="text-body">$t:common.all</span>
             </label>
-            <label class="flex-center gap-1 cursor-pointer">
+            <label class="filter-option">
               <input type="radio" :autoBinding="false" name="queueLogStatus" value="processed" checked="{{_local.queueFilter?.status === 'processed'}}" class="radio">
                 <on type="change">
                   <!-- 처리 완료 — 재시도 대기(release)는 기록하지 않으므로 끝까지 성공한 것만이다. -->
@@ -187,7 +187,7 @@
               </input>
               <span class="text-body">$t:admin.schedules.queue.log_status.processed</span>
             </label>
-            <label class="flex-center gap-1 cursor-pointer">
+            <label class="filter-option">
               <input type="radio" :autoBinding="false" name="queueLogStatus" value="failed" checked="{{_local.queueFilter?.status === 'failed'}}" class="radio">
                 <on type="change">
                   <!-- 실패. -->

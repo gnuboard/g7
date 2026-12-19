@@ -882,7 +882,7 @@
 
   /* Base Badge */
   .badge {
-    @apply inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium;
+    @apply inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium whitespace-nowrap;
   }
 
   /* Order Status Badges */
@@ -921,7 +921,7 @@
 
   /* Status Badges (엑셀 다운로드) */
   .badge-status {
-    @apply inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium;
+    @apply inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium whitespace-nowrap;
   }
   .badge-status-success {
     @apply bg-green-50 text-green-700;
@@ -1037,6 +1037,23 @@
   }
   .filter-buttons {
     @apply flex flex-wrap items-center gap-2;
+  }
+  /*
+   * 검색 필터의 체크 상자·라디오 묶음 — 선택지 사이(16px)를 상자와 글자 사이(6px)보다 넉넉히 두어
+   * 어느 글자가 어느 상자 것인지 경계가 보이게 한다. 여러 줄로 넘어가면 줄 사이는 8px.
+   * 규정: docs/frontend/admin-list-filter-convention.md 「선택지 묶음」. 감사 규칙 layout-filter-option-group 이 막는다.
+   */
+  .filter-options {
+    @apply flex flex-wrap items-center gap-x-4 gap-y-2;
+  }
+  /* 선택지 하나(Label) — 상자와 글자 사이 6px */
+  .filter-option {
+    @apply inline-flex items-center gap-1.5 cursor-pointer;
+  }
+  /* 묶음 안 안내 문구 — 선택지 뒤에 붙지 않고 묶음 아래 자기 줄에 놓는다 */
+  .filter-hint {
+    @apply basis-full text-xs text-gray-500;
+    @apply dark:text-gray-400;
   }
 
   /* Dropdown */

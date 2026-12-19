@@ -265,14 +265,7 @@ class SearchProductsListener implements HookListenerInterface
         $descriptionExcerpt = $this->extractContentPreview($description, $keyword, 100);
         $primaryCategory = $product->primaryCategory->first();
 
-        $labels = $product->activeLabelAssignments->map(function ($assignment) {
-            $label = $assignment->label;
-
-            return [
-                'name' => $label->getLocalizedName(),
-                'color' => $label->color,
-            ];
-        })->toArray();
+        $labels = $product->publicLabels();
 
         return $this->maskPhoneInquiryPrice([
             'id' => $product->id,

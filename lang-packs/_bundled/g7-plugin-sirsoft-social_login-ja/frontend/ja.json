@@ -559,6 +559,10 @@
         "rendered_body": "レンダリング済み本文",
         "btn_close": "閉じる"
       }
+    },
+    "list_tools": {
+      "per_page": "{{count}}件",
+      "total_count": "合計 {{count}}件"
     }
   }
 }

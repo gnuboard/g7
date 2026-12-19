@@ -231,7 +231,7 @@ function getG7Core(): G7CoreInterface | null {
  * - selectedItems.length > 0 → 상품 API 호출 (옵션 자동 포함)
  * - selectedItems.length === 0 && selectedOptionIds.length > 0 → 옵션 API 호출
  */
-export function bulkUpdateHandler(action: ActionWithParams, context: ActionContext): void {
+export function bulkUpdateHandler(_action: ActionWithParams, _context: ActionContext): void {
     const G7Core = getG7Core();
     if (!G7Core) return;
 
@@ -441,14 +441,34 @@ function bulkUpdateProductsInternal(
     // 재시도 시 이전 실패 상세를 초기화하여 stale 에러가 모달에 남지 않도록 한다
     G7Core.state.set({ isProcessing: true, bulkUpdateErrors: [] });
 
-    G7Core.api.patch('/api/modules/sirsoft-ecommerce/admin/products/bulk-update', payload)
-        .then((response: any) => {
+    // 라벨 일괄 변경 — 라벨 창이 담아 둔 조건을 같은 확인 창에서 함께 보낸다. 대상은 창을 열 때가 아니라 지금 체크한 상품이다.
+    const labelBody = buildBulkLabelBody(globalState, selectedIds);
+    const hasProductChanges = Object.keys(payload).length > 1;
+
+    // 상품 변경이 먼저, 라벨이 다음이다. 상품 쪽이 성공한 뒤 라벨만 거부되면 상품 쪽 조건은 지우고(가격 증감을 두 번 보내지 않게)
+    // 라벨 조건만 남겨 사유를 확인 창에 보인다.
+    let productsDone = false;
+    const productStep: Promise<void> = hasProductChanges || !labelBody
+        ? G7Core.api.patch('/api/modules/sirsoft-ecommerce/admin/products/bulk-update', payload).then((response: any) => {
+            productsDone = true;
             G7Core.toast.success(
                 G7Core.t('sirsoft-ecommerce.admin.product.bulk.update_success', {
                     products: response?.data?.products_updated || 0,
                     options: response?.data?.options_updated || 0,
                 })
             );
+        })
+        : Promise.resolve();
+
+    productStep
+        .then(() => (labelBody
+            ? G7Core.api.patch(BULK_LABELS_ENDPOINT, labelBody).then((response: any) => {
+                if (response?.message) {
+                    G7Core.toast.success(response.message);
+                }
+            })
+            : undefined))
+        .then(() => {
             // 상태 초기화
             resetBulkState(G7Core);
             // DataSource 리프레시 + 펼친 행 옵션 재로드
@@ -458,11 +478,40 @@ function bulkUpdateProductsInternal(
         })
         .catch((error: any) => {
             logger.error('[bulkUpdateProducts] Error:', error);
+            if (productsDone) {
+                resetBulkState(G7Core, { keepLabel: true });
+                refetchProductsAndReloadExpanded(G7Core);
+            }
             handleBulkUpdateError(G7Core, error, 'sirsoft-ecommerce.admin.product.bulk.update_error');
         })
         .finally(() => {
             G7Core.state.set({ isProcessing: false });
         });
+}
+
+/** 라벨 일괄 변경 API */
+const BULK_LABELS_ENDPOINT = '/api/modules/sirsoft-ecommerce/admin/products/bulk-labels';
+
+/**
+ * 라벨 창이 담아 둔 조건으로 라벨 일괄 변경 본문을 만든다. 조건이 없거나 고른 라벨이 없으면 null.
+ *
+ * 떼기는 기간을 싣지 않는다(서버가 기간을 받지 않는다). 대상은 [일괄 적용] 때 체크한 상품이다.
+ *
+ * @param globalState 전역 상태 (`bulkLabel`·`bulkLabelCondition`)
+ * @param selectedIds 지금 체크한 상품 id
+ * @return 요청 본문 또는 null
+ */
+function buildBulkLabelBody(globalState: Record<string, any>, selectedIds: number[]): Record<string, any> | null {
+    const label = globalState.bulkLabel;
+    const labelIds: number[] = Array.isArray(label?.label_ids) ? label.label_ids : [];
+    if (!globalState.bulkLabelCondition || labelIds.length === 0 || selectedIds.length === 0) {
+        return null;
+    }
+    if ((label?.action ?? 'attach') === 'detach') {
+        return { ids: selectedIds, action: 'detach', label_ids: labelIds };
+    }
+
+    return { ids: selectedIds, action: 'attach', label_ids: labelIds, start_date: label?.start_date ?? null, end_date: label?.end_date ?? null };
 }
 
 /**
@@ -614,8 +663,11 @@ function refetchProductsAndReloadExpanded(G7Core: G7CoreInterface): void {
 
 /**
  * 일괄 변경 상태 초기화
+ *
+ * @param G7Core G7Core 인스턴스
+ * @param options keepLabel — 상품 쪽만 반영되고 라벨이 거부됐을 때 라벨 조건을 남긴다
  */
-function resetBulkState(G7Core: G7CoreInterface): void {
+function resetBulkState(G7Core: G7CoreInterface, options: { keepLabel?: boolean } = {}): void {
     // 로컬 상태 초기화
     G7Core.state.setLocal({
         modifiedProductIds: [],
@@ -634,6 +686,7 @@ function resetBulkState(G7Core: G7CoreInterface): void {
         bulkStockCondition: null,
         bulkConfirmData: null,
         bulkUpdateErrors: [],
+        ...(options.keepLabel ? {} : { bulkLabel: null, bulkLabelCondition: null }),
     });
 }
 
@@ -643,9 +696,10 @@ function resetBulkState(G7Core: G7CoreInterface): void {
  * DataSource에서 체크된 항목 중 변경 사항 추출,
  * 상단 일괄 변경 설정 + 인라인 수정 사항 병합하여 요약 생성
  */
-export function buildConfirmDataHandler(action: ActionWithParams, context: ActionContext): void {
+export function buildConfirmDataHandler(_action: ActionWithParams, _context: ActionContext): void {
     const G7Core = getG7Core();
     if (!G7Core) return;
+    const core: G7CoreInterface = G7Core;
 
     const localState = G7Core.state.getLocal() || {};
     const globalState = G7Core.state.get() || {};
@@ -670,11 +724,14 @@ export function buildConfirmDataHandler(action: ActionWithParams, context: Actio
     };
 
     // 일괄 변경 조건 확인
+    // 라벨은 상품 단위라 상품을 체크했을 때만 실린다(옵션만 체크하면 보내지 않는다)
+    const labelCondition: string | null = selectedItems.length > 0 && globalState.bulkLabelCondition ? globalState.bulkLabelCondition : null;
     const hasBulkChanges = !!(
         globalState.bulkSalesStatus ||
         globalState.bulkDisplayStatus ||
         globalState.bulkPriceCondition ||
-        globalState.bulkStockCondition
+        globalState.bulkStockCondition ||
+        labelCondition
     );
     confirmData.summary.hasBulkChanges = hasBulkChanges;
 
@@ -700,7 +757,7 @@ export function buildConfirmDataHandler(action: ActionWithParams, context: Actio
         // 객체(.method/.value)로 접근하면 "재고: undefined undefined" 가 되므로 문자열을 그대로 사용
         if (globalState.bulkPriceCondition) {
             optChanges.push(
-                G7Core.t('sirsoft-ecommerce.admin.product.messages.bulk_summary_price_adjustment_inline', {
+                core.t('sirsoft-ecommerce.admin.product.messages.bulk_summary_price_adjustment_inline', {
                     value: globalState.bulkPriceCondition,
                 })
                 || `Price adjustment: ${globalState.bulkPriceCondition}`
@@ -708,7 +765,7 @@ export function buildConfirmDataHandler(action: ActionWithParams, context: Actio
         }
         if (globalState.bulkStockCondition) {
             optChanges.push(
-                G7Core.t('sirsoft-ecommerce.admin.product.messages.bulk_summary_stock_inline', {
+                core.t('sirsoft-ecommerce.admin.product.messages.bulk_summary_stock_inline', {
                     value: globalState.bulkStockCondition,
                 })
                 || `Stock: ${globalState.bulkStockCondition}`
@@ -720,7 +777,7 @@ export function buildConfirmDataHandler(action: ActionWithParams, context: Actio
             if (!globalState.bulkPriceCondition && optModifiedFields.includes('price_adjustment')) {
                 const priceValue = opt.price_adjustment?.toLocaleString?.() ?? opt.price_adjustment;
                 optChanges.push(
-                    G7Core.t('sirsoft-ecommerce.admin.product.messages.bulk_summary_price_adjustment_inline', {
+                    core.t('sirsoft-ecommerce.admin.product.messages.bulk_summary_price_adjustment_inline', {
                         value: priceValue,
                     })
                     || `Price adjustment: ${priceValue}`
@@ -728,7 +785,7 @@ export function buildConfirmDataHandler(action: ActionWithParams, context: Actio
             }
             if (!globalState.bulkPriceCondition && optModifiedFields.includes('selling_price')) {
                 optChanges.push(
-                    G7Core.t('sirsoft-ecommerce.admin.product.messages.bulk_summary_selling_price', {
+                    core.t('sirsoft-ecommerce.admin.product.messages.bulk_summary_selling_price', {
                         price: opt.selling_price?.toLocaleString?.() ?? opt.selling_price,
                     })
                     || `Selling price: ${opt.selling_price}`
@@ -736,7 +793,7 @@ export function buildConfirmDataHandler(action: ActionWithParams, context: Actio
             }
             if (!globalState.bulkStockCondition && optModifiedFields.includes('stock_quantity')) {
                 optChanges.push(
-                    G7Core.t('sirsoft-ecommerce.admin.product.messages.bulk_summary_stock_inline', {
+                    core.t('sirsoft-ecommerce.admin.product.messages.bulk_summary_stock_inline', {
                         value: opt.stock_quantity,
                     })
                     || `Stock: ${opt.stock_quantity}`
@@ -744,7 +801,7 @@ export function buildConfirmDataHandler(action: ActionWithParams, context: Actio
             }
             if (optModifiedFields.includes('option_name')) {
                 optChanges.push(
-                    G7Core.t('sirsoft-ecommerce.admin.product.messages.bulk_summary_option_name', {
+                    core.t('sirsoft-ecommerce.admin.product.messages.bulk_summary_option_name', {
                         name: localizeValue(opt.option_name),
                     })
                     || `Option name: ${localizeValue(opt.option_name)}`
@@ -752,13 +809,13 @@ export function buildConfirmDataHandler(action: ActionWithParams, context: Actio
             }
             if (optModifiedFields.includes('sku')) {
                 optChanges.push(
-                    G7Core.t('sirsoft-ecommerce.admin.product.messages.bulk_summary_sku', { sku: opt.sku })
+                    core.t('sirsoft-ecommerce.admin.product.messages.bulk_summary_sku', { sku: opt.sku })
                     || `SKU: ${opt.sku}`
                 );
             }
             if (optModifiedFields.includes('list_price')) {
                 optChanges.push(
-                    G7Core.t('sirsoft-ecommerce.admin.product.messages.bulk_summary_list_price', {
+                    core.t('sirsoft-ecommerce.admin.product.messages.bulk_summary_list_price', {
                         price: formatAmountInCurrency(Number(opt.list_price ?? 0)),
                     })
                     || `List price: ${opt.list_price}`
@@ -766,7 +823,7 @@ export function buildConfirmDataHandler(action: ActionWithParams, context: Actio
             }
             if (optModifiedFields.includes('safe_stock_quantity')) {
                 optChanges.push(
-                    G7Core.t('sirsoft-ecommerce.admin.product.messages.bulk_summary_safe_stock', {
+                    core.t('sirsoft-ecommerce.admin.product.messages.bulk_summary_safe_stock', {
                         value: opt.safe_stock_quantity,
                     })
                     || `Safe stock: ${opt.safe_stock_quantity}`
@@ -774,7 +831,7 @@ export function buildConfirmDataHandler(action: ActionWithParams, context: Actio
             }
             if (optModifiedFields.includes('is_active')) {
                 optChanges.push(
-                    G7Core.t('sirsoft-ecommerce.admin.product.messages.bulk_summary_is_active', {
+                    core.t('sirsoft-ecommerce.admin.product.messages.bulk_summary_is_active', {
                         value: opt.is_active ? 'ON' : 'OFF',
                     })
                     || `Active: ${opt.is_active ? 'ON' : 'OFF'}`
@@ -808,6 +865,12 @@ export function buildConfirmDataHandler(action: ActionWithParams, context: Actio
                     changes.push(
                         G7Core.t('sirsoft-ecommerce.admin.product.messages.bulk_summary_display_status', { status: displayLabel })
                         || `Display status: ${displayLabel}`
+                    );
+                }
+                if (labelCondition) {
+                    changes.push(
+                        G7Core.t('sirsoft-ecommerce.admin.product.messages.bulk_summary_label', { value: labelCondition })
+                        || `Labels: ${labelCondition}`
                     );
                 }
 

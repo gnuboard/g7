@@ -341,7 +341,7 @@ class CartRepository implements CartRepositoryInterface
             perPage: $perPage,
             relations: [
                 'user:'.User::displayColumns(),
-                'product:id,name,display_status,sales_status',
+                'product:id,product_code,name,display_status,sales_status',
                 'productOption',
             ],
             resultCap: PaginationLimits::resultCap('admin.carts'),

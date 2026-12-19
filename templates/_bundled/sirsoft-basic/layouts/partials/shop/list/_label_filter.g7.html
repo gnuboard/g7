@@ -1,0 +1,27 @@
+<!-- 목록 위의 라벨 칩 줄 — 전체 상품 목록과 분류 화면이 같이 쓴다. 칩을 여럿 켜면 그 라벨이 모두 붙은 상품만 남는다.
+     켠 라벨은 주소의 `label`(주소 이름을 쉼표로 이은 글자)에 살고, 이동은 보던 화면 주소(`route.path`)로 한다 — 정렬 줄과 같은 규칙이다.
+     서버가 받는 라벨은 10개까지라, 10개를 켜면 나머지 칩은 잠근다. 보일 라벨이 없거나 아직 받는 중이면 줄을 그리지 않는다.
+     칩이 넘치면 줄을 바꾸지 않고 이 칸 안에서 좌우로 민다. 안쪽 여백 4px 은 초점 테두리가 잘리지 않게 하는 자리다. -->
+<partial description="라벨 칩 줄 (전체, 라벨들)">
+  <div data-if="{{(shop_labels?.data ?? []).length > 0}}" data-ref="shop_label_filter" role="group" aria-label="$t:shop.label_filter.group" class="flex gap-2 overflow-x-auto p-1 -mx-1 -mt-1 mb-3">
+    <button type="button" aria-pressed="{{String(query.label ?? '').split(',').filter((v) => v !== '').length === 0}}" class="inline-flex items-center gap-1.5 shrink-0 h-8 px-3 rounded-full border text-sm whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 {{String(query.label ?? '').split(',').filter((v) => v !== '').length === 0 ? 'bg-gray-900 dark:bg-white border-gray-900 dark:border-white text-white dark:text-gray-900 font-medium' : 'bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700'}}">
+      <on type="click">
+        <navigate path="{{route.path}}" :mergeQuery="true">
+          <query label="" page=""/>
+        </navigate>
+      </on>
+      $t:shop.label_filter.all
+    </button>
+    <button type="button" data-each="labelChip in {{shop_labels?.data ?? []}}" aria-pressed="{{String(query.label ?? '').split(',').filter((v) => v !== '').includes(labelChip.slug)}}" disabled="{{!String(query.label ?? '').split(',').filter((v) => v !== '').includes(labelChip.slug) &amp;&amp; String(query.label ?? '').split(',').filter((v) => v !== '').length >= 10}}" class="inline-flex items-center gap-1.5 shrink-0 h-8 px-3 rounded-full border text-sm whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed {{String(query.label ?? '').split(',').filter((v) => v !== '').includes(labelChip.slug) ? 'border-transparent font-medium' : 'bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700'}}" style="{{String(query.label ?? '').split(',').filter((v) => v !== '').includes(labelChip.slug) ? 'background-color: ' + (String(labelChip.color ?? '').length === 7 &amp;&amp; String(labelChip.color).startsWith('#') ? labelChip.color : '#6B7280') + '; color: ' + ((h) => ((c) => (0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]) > 0.179 ? '#000000' : '#ffffff')([1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((v) => v &lt;= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4))))((String(labelChip.color ?? '').length === 7 &amp;&amp; String(labelChip.color).startsWith('#') ? labelChip.color : '#6B7280')) : ''}}">
+      <on type="click">
+        <!-- 켜져 있으면 빼고 꺼져 있으면 더한다. 조건이 바뀌면 쪽수 구성이 달라지므로 1쪽으로 돌아간다(빈 값은 주소에서 빠진다) -->
+        <navigate path="{{route.path}}" :mergeQuery="true">
+          <query label="{{(String(query.label ?? '').split(',').filter((v) => v !== '').includes(labelChip.slug) ? String(query.label ?? '').split(',').filter((v) => v !== '').filter((v) => v !== labelChip.slug) : String(query.label ?? '').split(',').filter((v) => v !== '').concat([labelChip.slug])).join(',')}}" page=""/>
+        </navigate>
+      </on>
+      <icon data-if="{{String(query.label ?? '').split(',').filter((v) => v !== '').includes(labelChip.slug)}}" name="check" class="text-xs"/>
+      <span data-if="{{!String(query.label ?? '').split(',').filter((v) => v !== '').includes(labelChip.slug)}}" aria-hidden="true" class="inline-block size-2.5 rounded-full" style="background-color: {{(String(labelChip.color ?? '').length === 7 &amp;&amp; String(labelChip.color).startsWith('#') ? labelChip.color : '#6B7280')}}"/>
+      <span>{{labelChip.name}}</span>
+    </button>
+  </div>
+</partial>

@@ -207,6 +207,56 @@
     }
   }
 
+  .g7pp-btn-outline {
+    border-style: var(--tw-border-style);
+    border-width: 1px;
+    border-color: oklch(87.2% .01 258.338);
+    color: oklch(37.3% .034 259.733);
+    background-color: #0000;
+  }
+
+  @media (hover:hover) {
+    .g7pp-btn-outline:hover {
+      background-color: oklch(98.5% .002 247.839);
+    }
+  }
+
+  .g7pp-btn-outline:is([data-g7-color-scheme="dark"] *, [data-g7-color-scheme="dark"]):not(:where([data-g7-color-scheme="dark"] [data-g7-color-scheme="light"] *, [data-g7-color-scheme="dark"] [data-g7-color-scheme="light"])) {
+    border-color: oklch(44.6% .03 256.802);
+    color: oklch(87.2% .01 258.338);
+  }
+
+  @media (hover:hover) {
+    .g7pp-btn-outline:hover:is([data-g7-color-scheme="dark"] *, [data-g7-color-scheme="dark"]):not(:where([data-g7-color-scheme="dark"] [data-g7-color-scheme="light"] *, [data-g7-color-scheme="dark"] [data-g7-color-scheme="light"])) {
+      background-color: oklch(37.3% .034 259.733);
+    }
+  }
+
+  .g7pp-btn-icon {
+    border-radius: .5rem;
+    padding: calc(.25rem * 2);
+    color: oklch(55.1% .027 264.364);
+    transition-property: color,background-color,border-color,outline-color,text-decoration-color,fill,stroke,--tw-gradient-from,--tw-gradient-via,--tw-gradient-to;
+    transition-timing-function: var(--tw-ease,cubic-bezier(.4, 0, .2, 1));
+    transition-duration: var(--tw-duration,.15s);
+  }
+
+  @media (hover:hover) {
+    .g7pp-btn-icon:hover {
+      background-color: oklch(96.7% .003 264.542);
+    }
+  }
+
+  .g7pp-btn-icon:is([data-g7-color-scheme="dark"] *, [data-g7-color-scheme="dark"]):not(:where([data-g7-color-scheme="dark"] [data-g7-color-scheme="light"] *, [data-g7-color-scheme="dark"] [data-g7-color-scheme="light"])) {
+    color: oklch(70.7% .022 261.325);
+  }
+
+  @media (hover:hover) {
+    .g7pp-btn-icon:hover:is([data-g7-color-scheme="dark"] *, [data-g7-color-scheme="dark"]):not(:where([data-g7-color-scheme="dark"] [data-g7-color-scheme="light"] *, [data-g7-color-scheme="dark"] [data-g7-color-scheme="light"])) {
+      background-color: oklch(37.3% .034 259.733);
+    }
+  }
+
   .g7pp-input {
     height: calc(.25rem * 9);
     border-radius: .5rem;
@@ -830,6 +880,10 @@
     display: none;
   }
 
+  .gpp\:\[\&_\.btn\]\:\!w-auto .g7pp-btn {
+    width: auto !important;
+  }
+
   .gpp\:\[\&_\.btn\]\:w-full .g7pp-btn {
     width: 100%;
   }
@@ -965,6 +1019,6 @@
 }
 
 /* 아이콘(<icon>)에 단 글자 크기 유틸리티 — 템플릿 아이콘 글꼴 CSS 의 line-height:1 이 이기던 것을 보존한다 */
-i:is(.gpp\:text-base, .gpp\:text-sm, .gpp\:text-xl, .gpp\:text-xs) {
+i:is(.gpp\:leading-none, .gpp\:text-base, .gpp\:text-sm, .gpp\:text-xl, .gpp\:text-xs) {
   line-height: 1;
 }

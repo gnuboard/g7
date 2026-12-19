@@ -1171,6 +1171,7 @@
     line-height: var(--tw-leading,calc(1 / .75));
     --tw-font-weight: 500;
     font-weight: 500;
+    white-space: nowrap;
     display: inline-flex;
   }
 
@@ -1243,6 +1244,7 @@
     line-height: var(--tw-leading,calc(1 / .75));
     --tw-font-weight: 500;
     font-weight: 500;
+    white-space: nowrap;
     border-radius: 3.40282e38px;
     display: inline-flex;
   }
@@ -1363,6 +1365,32 @@
     gap: calc(.25rem * 2);
     flex-wrap: wrap;
     display: flex;
+  }
+
+  .ecommerce-filter-options {
+    align-items: center;
+    column-gap: calc(.25rem * 4);
+    row-gap: calc(.25rem * 2);
+    flex-wrap: wrap;
+    display: flex;
+  }
+
+  .ecommerce-filter-option {
+    cursor: pointer;
+    align-items: center;
+    gap: calc(.25rem * 1.5);
+    display: inline-flex;
+  }
+
+  .ecommerce-filter-hint {
+    font-size: .75rem;
+    line-height: var(--tw-leading,calc(1 / .75));
+    color: oklch(55.1% .027 264.364);
+    flex-basis: 100%;
+  }
+
+  .ecommerce-filter-hint:is([data-g7-color-scheme="dark"] *, [data-g7-color-scheme="dark"]):not(:where([data-g7-color-scheme="dark"] [data-g7-color-scheme="light"] *, [data-g7-color-scheme="dark"] [data-g7-color-scheme="light"])) {
+    color: oklch(70.7% .022 261.325);
   }
 
   .ecommerce-pagination {

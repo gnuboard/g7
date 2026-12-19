@@ -16,7 +16,9 @@
           </div>
           <div class="ecommerce-flex-start ecommerce:gap-2">
             <span class="ecommerce-text-label-subtle ecommerce:w-24 ecommerce:flex-shrink-0 ecommerce:pt-0.5">$t:sirsoft-ecommerce.admin.shipping_policy.modal.copy.country_count</span>
-            <span class="ecommerce:text-gray-700 ecommerce:dark:text-gray-300">{{_global.targetPolicy?.countries_display ?? ''}}</span>
+            <div class="ecommerce:flex ecommerce:flex-wrap ecommerce:items-center ecommerce:gap-1 ecommerce:min-w-0">
+              <span data-each="countryCode in (_global.targetPolicy?.country_settings ?? []).filter(cs => cs.is_active).map(cs => cs.country_code)" class="ecommerce-flag ecommerce-flag-{{countryCode?.toLowerCase()}} ecommerce-flag--square ecommerce:rounded" title="{{countryCode}}"/>
+            </div>
           </div>
           <div data-if="{{(_global.targetPolicy?.country_settings ?? []).length > 0}}" class="ecommerce:border-t ecommerce:border-gray-200 ecommerce:dark:border-gray-600 ecommerce:pt-3 ecommerce:mt-2 ecommerce:space-y-2">
             <div data-each="cs, csIdx in {{_global.targetPolicy?.country_settings ?? []}}" class="ecommerce-flex-center ecommerce:gap-2 ecommerce:text-sm">

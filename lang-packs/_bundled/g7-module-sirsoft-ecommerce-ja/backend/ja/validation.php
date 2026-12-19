@@ -220,6 +220,16 @@ return [
         'include_descendants' => [
             'boolean' => '下位カテゴリを含めるかどうかは true または false である必要があります。',
         ],
+        'label_id' => [
+            'integer' => 'ラベル番号は数字で入力してください。',
+            'exists' => '存在しないラベルです。',
+        ],
+        'label_ids' => [
+            'array' => 'ラベル条件の形式が正しくありません。',
+            'max' => 'ラベルは最大:max個まで選択できます。',
+            'integer' => 'ラベル番号は数字で入力してください。',
+            'exists' => '存在しないラベルです。',
+        ],
     ],
     'category_required' => 'カテゴリを選択してください。',
     'category_min' => '最小1個以上のカテゴリを選択してください。',
@@ -350,6 +360,9 @@ return [
             'ids_min' => '最小1個以上の商品を選択してください。',
             'product_not_found' => '存在しない商品です。',
             'option_not_found' => '存在しないオプションです。',
+            'label_ids_required' => 'ラベルを選択してください。',
+            'label_ids_max' => 'ラベルは最大:max個まで選択できます。',
+            'label_period_order' => '終了日は開始日と同じかそれ以降の日付にしてください。',
         ],
         'allowed_roles' => [
             'required_when_restricted' => '購入対象制限を選択した場合、許可するロールを1つ以上選択してください。',
@@ -448,6 +461,8 @@ return [
         'name_required' => 'ラベル名を入力してください。',
         'color_required' => 'ラベルカラーを入力してください。',
         'color_invalid' => 'ラベルカラーは#RRGGBB形式である必要があります。',
+        'slug_format' => 'アドレス名には英小文字・数字・ハイフン(-)のみ使用でき、ハイフンで始めたり終えたりすることはできません。',
+        'slug_taken' => 'すでに使用されているアドレス名です。',
     ],
     'category' => [
         // 담당 회원은 데이터 범위를 넓히므로 상품 수정 「전체」 범위 관리자만 바꾼다
@@ -1268,6 +1283,11 @@ return [
             'string' => '商品 ID リストは文字列である必要があります。',
             'max' => '商品 ID リストは最大 :max 文字まで入力できます。',
         ],
+        'label' => [
+            'regex' => 'ラベルはアドレス名(英小文字・数字・ハイフン)をカンマでつないで入力してください。',
+            'max' => 'ラベルのアドレス名は最大:max文字まで入力できます。',
+            'count' => 'ラベルは最大:max個まで選択できます。',
+        ],
     ],
     'public_review' => [
         'sort' => [
@@ -1512,6 +1532,11 @@ return [
         'category_seller_email' => '販売者メール',
         'category_default_stock_quantity' => '基本在庫',
         'category_manager_uuids' => '担当会員',
+        'seo.meta_label_title' => 'ラベル別商品一覧のタイトル',
+        'seo.meta_label_description' => 'ラベル別商品一覧の説明',
+        'seo.seo_label' => 'ラベル別商品一覧のSEO提供',
+        'label_slug' => 'ラベルのアドレス名',
+        'label_order' => 'ラベルの順序',
     ],
     'custom' => [
         'basic_info' => [
@@ -2238,6 +2263,7 @@ return [
         'fault_type' => '帰責区分',
         'charge_methods' => '請求方式',
         'requester_type' => '申請者区分',
+        'claim_requester_uuid' => '申請会員',
         'request_source' => '受付経路',
         'collection_overdue' => '回収遅延',
         'pending_refund' => '返金待ち',
@@ -2384,6 +2410,9 @@ return [
         'guest_privacy_consent' => '非会員注文の個人情報収集・利用同意文',
         'desired_delivery_min_days' => 'お届け希望日の選択開始(注文日からN日後)',
         'desired_delivery_window_days' => 'お届け希望日の選択可能期間(日)',
+        'meta_label_title' => 'ラベル別商品一覧のタイトル',
+        'meta_label_description' => 'ラベル別商品一覧の説明',
+        'seo_label' => 'ラベル別商品一覧のSEO提供',
     ],
     'user_coupon_attributes' => [
         'coupon_ids' => 'クーポン番号リスト',
@@ -2393,6 +2422,8 @@ return [
         'photo_only' => '写真レビューのみ表示',
         'rating' => '評価',
         'exclude_sold_out' => '品切れを除く',
+        'label' => 'ラベル',
+        'limit' => '取得件数',
     ],
     'exhibition' => [
         'slug_format' => 'URL名には英小文字·数字·ハイフン(-)のみ使用でき、ハイフンで始めたり終えたりすることはできません。',
@@ -2478,5 +2509,12 @@ return [
         'attributes' => [
             'product_ids' => '商品の並び順',
         ],
+    ],
+    'bulk_label_attributes' => [
+        'ids' => '対象商品',
+        'action' => '付与/解除',
+        'label_ids' => 'ラベル',
+        'start_date' => '開始日',
+        'end_date' => '終了日',
     ],
 ];

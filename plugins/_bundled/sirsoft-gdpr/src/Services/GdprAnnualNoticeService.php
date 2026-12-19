@@ -5,6 +5,7 @@ namespace Plugins\Sirsoft\Gdpr\Services;
 use App\Contracts\Notifications\ChannelReadinessCheckerInterface;
 use App\DisplayName\DisplayNameAreaRegistry;
 use App\DisplayName\DisplayNameResolver;
+use App\DisplayName\MemberNamePresenter;
 use App\Enums\UserStatus;
 use App\Extension\HookManager;
 use App\Models\User;
@@ -309,11 +310,15 @@ class GdprAnnualNoticeService
      * 관리자용 발송 이벤트 목록을 반환합니다.
      *
      * @param  int  $perPage  페이지당 행 수
+     * @param  ?string  $userUuid  회원 한정 (없으면 전체)
      * @return LengthAwarePaginator 처리 결과
      */
-    public function paginate(int $perPage): LengthAwarePaginator
+    public function paginate(int $perPage, ?string $userUuid = null): LengthAwarePaginator
     {
-        return $this->notices->paginate($perPage);
+        $page = $this->notices->paginate($perPage, $userUuid);
+        app(MemberNamePresenter::class)->preloadRelations($page->items(), ['user'], null, DisplayNameAreaRegistry::AREA_ADMIN);
+
+        return $page;
     }
 
     /**

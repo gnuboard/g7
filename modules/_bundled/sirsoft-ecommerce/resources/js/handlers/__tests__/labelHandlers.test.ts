@@ -106,6 +106,8 @@ describe('labelHandlers', () => {
 
     describe('toggleLabelAssignmentHandler', () => {
         describe('라벨 추가 (미할당 라벨 클릭)', () => {
+            // @scenario case=form_handlers
+            // @effects label_period_sent_with_server_names
             it('빈 배열에 새 라벨을 추가해야 한다', () => {
                 const { action, context, g7CoreMock } = createMockSetup({
                     localState: {
@@ -122,8 +124,8 @@ describe('labelHandlers', () => {
                     'form.label_assignments': [
                         {
                             label_id: 1,
-                            started_at: null,
-                            ended_at: null,
+                            start_date: null,
+                            end_date: null,
                         },
                     ],
                     'ui.lastClickedLabelId': 1,
@@ -131,9 +133,11 @@ describe('labelHandlers', () => {
                 });
             });
 
+            // @scenario case=form_handlers
+            // @effects label_period_sent_with_server_names
             it('기존 라벨이 있는 경우 배열 끝에 추가해야 한다', () => {
                 const existingAssignments = [
-                    { label_id: 2, started_at: null, ended_at: null },
+                    { label_id: 2, start_date: null, end_date: null },
                 ];
 
                 const { action, context, g7CoreMock } = createMockSetup({
@@ -152,8 +156,8 @@ describe('labelHandlers', () => {
                         ...existingAssignments,
                         {
                             label_id: 3,
-                            started_at: null,
-                            ended_at: null,
+                            start_date: null,
+                            end_date: null,
                         },
                     ],
                     'ui.lastClickedLabelId': 3,
@@ -161,6 +165,8 @@ describe('labelHandlers', () => {
                 });
             });
 
+            // @scenario case=form_handlers
+            // @effects label_period_sent_with_server_names
             it('label_assignments가 undefined인 경우에도 정상 동작해야 한다', () => {
                 const { action, context, g7CoreMock } = createMockSetup({
                     localState: {
@@ -175,8 +181,8 @@ describe('labelHandlers', () => {
                     'form.label_assignments': [
                         {
                             label_id: 5,
-                            started_at: null,
-                            ended_at: null,
+                            start_date: null,
+                            end_date: null,
                         },
                     ],
                     'ui.lastClickedLabelId': 5,
@@ -186,10 +192,12 @@ describe('labelHandlers', () => {
         });
 
         describe('A31 — 이미 할당된 라벨 클릭 = 기간 패널 전환만 (해제 안 함)', () => {
+            // @scenario chip=assigned_no_period_click
+            // @effects assigned_chip_panel_switch_only, chip_checked_preserved
             it('기간 없는 할당 칩 클릭 시 label_assignments 불변 + lastClickedLabelId 만 변경', () => {
                 const existingAssignments = [
-                    { label_id: 1, started_at: null, ended_at: null },
-                    { label_id: 2, started_at: null, ended_at: null },
+                    { label_id: 1, start_date: null, end_date: null },
+                    { label_id: 2, start_date: null, end_date: null },
                 ];
 
                 const { action, context, g7CoreMock } = createMockSetup({
@@ -213,9 +221,11 @@ describe('labelHandlers', () => {
                 );
             });
 
+            // @scenario chip=assigned_with_period_click
+            // @effects assigned_chip_panel_switch_only, chip_checked_preserved
             it('기간 있는 할당 칩 클릭 시에도 패널 전환만 (해제 모달 미호출)', () => {
                 const existingAssignments = [
-                    { label_id: 1, started_at: '2026-06-01', ended_at: '2026-06-30' },
+                    { label_id: 1, start_date: '2026-06-01', end_date: '2026-06-30' },
                 ];
 
                 const { action, context, g7CoreMock } = createMockSetup({
@@ -236,10 +246,12 @@ describe('labelHandlers', () => {
                 expect(g7CoreMock.modal.open).not.toHaveBeenCalled();
             });
 
+            // @scenario chip=sequential_switch
+            // @effects chip_checked_preserved, last_clicked_label_id_moves
             it('다른 할당 칩으로 전환 시 둘 다 유지 + lastClickedLabelId 만 이동', () => {
                 const existingAssignments = [
-                    { label_id: 1, started_at: '2026-06-01', ended_at: null },
-                    { label_id: 2, started_at: null, ended_at: null },
+                    { label_id: 1, start_date: '2026-06-01', end_date: null },
+                    { label_id: 2, start_date: null, end_date: null },
                 ];
 
                 const { action, context, g7CoreMock } = createMockSetup({
@@ -261,6 +273,8 @@ describe('labelHandlers', () => {
         });
 
         describe('유효성 검사', () => {
+            // @scenario case=handler_guard
+            // @effects handler_ignores_missing_target
             it('labelId가 없으면 아무 동작도 하지 않아야 한다', () => {
                 const { action, context, g7CoreMock } = createMockSetup({
                     localState: {
@@ -274,6 +288,8 @@ describe('labelHandlers', () => {
                 expect(g7CoreMock.state.setLocal).not.toHaveBeenCalled();
             });
 
+            // @scenario case=handler_guard
+            // @effects handler_ignores_missing_target
             it('labelId가 null이면 아무 동작도 하지 않아야 한다', () => {
                 const { action, context, g7CoreMock } = createMockSetup({
                     localState: {
@@ -287,6 +303,8 @@ describe('labelHandlers', () => {
                 expect(g7CoreMock.state.setLocal).not.toHaveBeenCalled();
             });
 
+            // @scenario case=handler_guard
+            // @effects handler_ignores_missing_target
             it('labelId가 0이면 아무 동작도 하지 않아야 한다', () => {
                 const { action, context, g7CoreMock } = createMockSetup({
                     localState: {
@@ -302,6 +320,8 @@ describe('labelHandlers', () => {
         });
 
         describe('상태 플래그', () => {
+            // @scenario chip=unassigned_click
+            // @effects last_clicked_label_id_moves
             it('hasChanges 플래그가 true로 설정되어야 한다', () => {
                 const { action, context, g7CoreMock } = createMockSetup({
                     localState: {
@@ -316,6 +336,8 @@ describe('labelHandlers', () => {
                 expect(setLocalCall[0].hasChanges).toBe(true);
             });
 
+            // @scenario chip=unassigned_click
+            // @effects last_clicked_label_id_moves
             it('lastClickedLabelId가 클릭한 라벨 ID로 설정되어야 한다', () => {
                 const { action, context, g7CoreMock } = createMockSetup({
                     localState: {
@@ -330,6 +352,8 @@ describe('labelHandlers', () => {
                 expect(setLocalCall[0]['ui.lastClickedLabelId']).toBe(42);
             });
 
+            // @scenario chip=unassigned_click
+            // @effects last_clicked_label_id_moves
             it('문자열 labelId도 Number 변환하여 정상 동작해야 한다', () => {
                 const { action, context, g7CoreMock } = createMockSetup({
                     localState: {
@@ -342,7 +366,7 @@ describe('labelHandlers', () => {
 
                 expect(g7CoreMock.state.setLocal).toHaveBeenCalledWith({
                     'form.label_assignments': [
-                        { label_id: 7, started_at: null, ended_at: null },
+                        { label_id: 7, start_date: null, end_date: null },
                     ],
                     'ui.lastClickedLabelId': 7,
                     hasChanges: true,
@@ -353,10 +377,12 @@ describe('labelHandlers', () => {
 
     describe('saveLabelSettingsHandler', () => {
         describe('성공 시나리오', () => {
+            // @scenario case=label_modal_save
+            // @effects label_modal_reports_result
             it('라벨 name/color를 API로 저장하고 기간을 로컬 업데이트해야 한다', async () => {
                 const existingAssignments = [
-                    { label_id: 1, started_at: null, ended_at: null },
-                    { label_id: 2, started_at: null, ended_at: null },
+                    { label_id: 1, start_date: null, end_date: null },
+                    { label_id: 2, start_date: null, end_date: null },
                 ];
 
                 const { action, context, g7CoreMock } = createMockSetup({
@@ -370,8 +396,8 @@ describe('labelHandlers', () => {
                         labelFormData: {
                             name: { ko: '할인', en: 'Sale' },
                             color: '#FF0000',
-                            started_at: '2025-01-01',
-                            ended_at: '2025-12-31',
+                            start_date: '2025-01-01',
+                            end_date: '2025-12-31',
                         },
                     },
                     apiResponse: { success: true },
@@ -391,8 +417,8 @@ describe('labelHandlers', () => {
                 // 로컬 상태에서 기간 업데이트 확인
                 expect(g7CoreMock.state.setLocal).toHaveBeenCalledWith({
                     'form.label_assignments': [
-                        { label_id: 1, started_at: '2025-01-01', ended_at: '2025-12-31' },
-                        { label_id: 2, started_at: null, ended_at: null },
+                        { label_id: 1, start_date: '2025-01-01', end_date: '2025-12-31', period_status: 'ended' },
+                        { label_id: 2, start_date: null, end_date: null },
                     ],
                     hasChanges: true,
                 });
@@ -405,12 +431,14 @@ describe('labelHandlers', () => {
                 expect(g7CoreMock.modal.close).toHaveBeenCalled();
             });
 
+            // @scenario case=label_modal_save
+            // @effects label_modal_reports_result
             it('날짜가 없어도 저장이 가능해야 한다', async () => {
                 const { action, context, g7CoreMock } = createMockSetup({
                     localState: {
                         form: {
                             label_assignments: [
-                                { label_id: 5, started_at: null, ended_at: null },
+                                { label_id: 5, start_date: null, end_date: null },
                             ],
                         },
                     },
@@ -419,8 +447,8 @@ describe('labelHandlers', () => {
                         labelFormData: {
                             name: { ko: '신상', en: 'New' },
                             color: null,
-                            started_at: null,
-                            ended_at: null,
+                            start_date: null,
+                            end_date: null,
                         },
                     },
                     apiResponse: { success: true },
@@ -438,7 +466,7 @@ describe('labelHandlers', () => {
 
                 expect(g7CoreMock.state.setLocal).toHaveBeenCalledWith({
                     'form.label_assignments': [
-                        { label_id: 5, started_at: null, ended_at: null },
+                        { label_id: 5, start_date: null, end_date: null },
                     ],
                     hasChanges: true,
                 });
@@ -448,12 +476,14 @@ describe('labelHandlers', () => {
         });
 
         describe('A31 — 생성 시나리오 (editingLabelId 없음 → POST)', () => {
+            // @scenario mode=create
+            // @effects create_posts_and_assigns
             it('신규 라벨을 POST 로 생성하고 새 id 를 label_assignments 에 추가', async () => {
                 const { action, context, g7CoreMock } = createMockSetup({
                     localState: {
                         form: {
                             label_assignments: [
-                                { label_id: 2, started_at: null, ended_at: null },
+                                { label_id: 2, start_date: null, end_date: null },
                             ],
                         },
                     },
@@ -462,8 +492,8 @@ describe('labelHandlers', () => {
                         labelFormData: {
                             name: { ko: '신규라벨', en: 'New Label' },
                             color: '#6B7280',
-                            started_at: null,
-                            ended_at: null,
+                            start_date: null,
+                            end_date: null,
                         },
                     },
                     apiResponse: { success: true, data: { id: 99 } },
@@ -485,8 +515,8 @@ describe('labelHandlers', () => {
                 // 새 id 가 label_assignments 에 추가 + lastClickedLabelId 설정
                 expect(g7CoreMock.state.setLocal).toHaveBeenCalledWith({
                     'form.label_assignments': [
-                        { label_id: 2, started_at: null, ended_at: null },
-                        { label_id: 99, started_at: null, ended_at: null },
+                        { label_id: 2, start_date: null, end_date: null },
+                        { label_id: 99, start_date: null, end_date: null },
                     ],
                     'ui.lastClickedLabelId': 99,
                     hasChanges: true,
@@ -496,6 +526,8 @@ describe('labelHandlers', () => {
                 expect(g7CoreMock.modal.close).toHaveBeenCalled();
             });
 
+            // @scenario mode=create
+            // @effects create_posts_and_assigns
             it('color 미지정 시 기본 색상(#6B7280)으로 보정', async () => {
                 const { action, context, g7CoreMock } = createMockSetup({
                     localState: { form: { label_assignments: [] } },
@@ -504,8 +536,8 @@ describe('labelHandlers', () => {
                         labelFormData: {
                             name: { ko: '색상없음', en: 'No Color' },
                             color: null,
-                            started_at: null,
-                            ended_at: null,
+                            start_date: null,
+                            end_date: null,
                         },
                     },
                     apiResponse: { success: true, data: { id: 50 } },
@@ -522,6 +554,8 @@ describe('labelHandlers', () => {
                 );
             });
 
+            // @scenario case=handler_guard
+            // @effects handler_ignores_missing_target
             it('name.ko 가 없으면 아무 동작도 하지 않는다', async () => {
                 const { action, context, g7CoreMock } = createMockSetup({
                     localState: { form: { label_assignments: [] } },
@@ -530,8 +564,8 @@ describe('labelHandlers', () => {
                         labelFormData: {
                             name: { ko: '', en: 'No Korean' },
                             color: '#6B7280',
-                            started_at: null,
-                            ended_at: null,
+                            start_date: null,
+                            end_date: null,
                         },
                     },
                 });
@@ -544,11 +578,13 @@ describe('labelHandlers', () => {
         });
 
         describe('에러 시나리오', () => {
+            // @scenario case=label_modal_save
+            // @effects label_modal_reports_result
             it('API가 실패 응답을 반환하면 에러 토스트를 표시해야 한다', async () => {
                 const { action, context, g7CoreMock } = createMockSetup({
                     localState: {
                         form: {
-                            label_assignments: [{ label_id: 1, started_at: null, ended_at: null }],
+                            label_assignments: [{ label_id: 1, start_date: null, end_date: null }],
                         },
                     },
                     globalState: {
@@ -556,8 +592,8 @@ describe('labelHandlers', () => {
                         labelFormData: {
                             name: { ko: '할인', en: 'Sale' },
                             color: '#FF0000',
-                            started_at: null,
-                            ended_at: null,
+                            start_date: null,
+                            end_date: null,
                         },
                     },
                     apiResponse: { success: false, message: 'Server error' },
@@ -572,11 +608,13 @@ describe('labelHandlers', () => {
                 expect(g7CoreMock.modal.close).not.toHaveBeenCalled();
             });
 
+            // @scenario case=label_modal_save
+            // @effects label_modal_reports_result
             it('API 요청이 예외를 던지면 에러 토스트를 표시해야 한다', async () => {
                 const { action, context, g7CoreMock } = createMockSetup({
                     localState: {
                         form: {
-                            label_assignments: [{ label_id: 1, started_at: null, ended_at: null }],
+                            label_assignments: [{ label_id: 1, start_date: null, end_date: null }],
                         },
                     },
                     globalState: {
@@ -584,8 +622,8 @@ describe('labelHandlers', () => {
                         labelFormData: {
                             name: { ko: '할인', en: 'Sale' },
                             color: '#FF0000',
-                            started_at: null,
-                            ended_at: null,
+                            start_date: null,
+                            end_date: null,
                         },
                     },
                     apiError: { message: 'Network error' },
@@ -599,6 +637,8 @@ describe('labelHandlers', () => {
         });
 
         describe('유효성 검사', () => {
+            // @scenario mode=create
+            // @effects create_posts_and_assigns
             it('A31: editingLabelId 없음 + name.ko 있음 → 생성(POST) 경로로 동작한다', async () => {
                 const { action, context, g7CoreMock } = createMockSetup({
                     localState: {
@@ -609,8 +649,8 @@ describe('labelHandlers', () => {
                         labelFormData: {
                             name: { ko: '할인', en: 'Sale' },
                             color: '#FF0000',
-                            started_at: null,
-                            ended_at: null,
+                            start_date: null,
+                            end_date: null,
                         },
                     },
                     apiResponse: { success: true, data: { id: 7 } },
@@ -623,6 +663,8 @@ describe('labelHandlers', () => {
                 expect(g7CoreMock.api.post).toHaveBeenCalled();
             });
 
+            // @scenario case=handler_guard
+            // @effects handler_ignores_missing_target
             it('name.ko가 비어있으면 아무 동작도 하지 않아야 한다', async () => {
                 const { action, context, g7CoreMock } = createMockSetup({
                     localState: {
@@ -633,8 +675,8 @@ describe('labelHandlers', () => {
                         labelFormData: {
                             name: { ko: '', en: 'Sale' },
                             color: '#FF0000',
-                            started_at: null,
-                            ended_at: null,
+                            start_date: null,
+                            end_date: null,
                         },
                     },
                 });
@@ -647,11 +689,13 @@ describe('labelHandlers', () => {
         });
 
         describe('저장 상태 관리', () => {
+            // @scenario case=label_modal_save
+            // @effects label_modal_reports_result
             it('저장 시작 시 isSavingLabel이 true가 되어야 한다', async () => {
                 const { action, context, g7CoreMock } = createMockSetup({
                     localState: {
                         form: {
-                            label_assignments: [{ label_id: 1, started_at: null, ended_at: null }],
+                            label_assignments: [{ label_id: 1, start_date: null, end_date: null }],
                         },
                     },
                     globalState: {
@@ -659,8 +703,8 @@ describe('labelHandlers', () => {
                         labelFormData: {
                             name: { ko: '할인', en: 'Sale' },
                             color: '#FF0000',
-                            started_at: null,
-                            ended_at: null,
+                            start_date: null,
+                            end_date: null,
                         },
                     },
                     apiResponse: { success: true },
@@ -671,11 +715,13 @@ describe('labelHandlers', () => {
                 expect(g7CoreMock.state.setGlobal).toHaveBeenCalledWith({ isSavingLabel: true });
             });
 
+            // @scenario case=label_modal_save
+            // @effects label_modal_reports_result
             it('저장 완료 시 isSavingLabel이 false가 되어야 한다', async () => {
                 const { action, context, g7CoreMock } = createMockSetup({
                     localState: {
                         form: {
-                            label_assignments: [{ label_id: 1, started_at: null, ended_at: null }],
+                            label_assignments: [{ label_id: 1, start_date: null, end_date: null }],
                         },
                     },
                     globalState: {
@@ -683,8 +729,8 @@ describe('labelHandlers', () => {
                         labelFormData: {
                             name: { ko: '할인', en: 'Sale' },
                             color: '#FF0000',
-                            started_at: null,
-                            ended_at: null,
+                            start_date: null,
+                            end_date: null,
                         },
                     },
                     apiResponse: { success: true },
@@ -695,11 +741,13 @@ describe('labelHandlers', () => {
                 expect(g7CoreMock.state.setGlobal).toHaveBeenCalledWith({ isSavingLabel: false });
             });
 
+            // @scenario case=label_modal_save
+            // @effects label_modal_reports_result
             it('에러 발생 시에도 isSavingLabel이 false로 복원되어야 한다', async () => {
                 const { action, context, g7CoreMock } = createMockSetup({
                     localState: {
                         form: {
-                            label_assignments: [{ label_id: 1, started_at: null, ended_at: null }],
+                            label_assignments: [{ label_id: 1, start_date: null, end_date: null }],
                         },
                     },
                     globalState: {
@@ -707,8 +755,8 @@ describe('labelHandlers', () => {
                         labelFormData: {
                             name: { ko: '할인', en: 'Sale' },
                             color: '#FF0000',
-                            started_at: null,
-                            ended_at: null,
+                            start_date: null,
+                            end_date: null,
                         },
                     },
                     apiError: new Error('Network error'),
@@ -738,8 +786,10 @@ describe('labelHandlers', () => {
             return g7CoreMock;
         };
 
+        // @scenario chip=assigned_with_period_click
+        // @effects assigned_chip_panel_switch_only, chip_checked_preserved
         it('기간 설정된 라벨 클릭 시 해제 모달을 열지 않는다 (패널 전환만)', () => {
-            const g7CoreMock = setup({ label_id: 1, started_at: '2025-01-01', ended_at: '2025-12-31' });
+            const g7CoreMock = setup({ label_id: 1, start_date: '2025-01-01', end_date: '2025-12-31' });
 
             toggleLabelAssignmentHandler({ handler: 'toggleLabelAssignment', params: { labelId: 1 } }, {});
 
@@ -748,8 +798,10 @@ describe('labelHandlers', () => {
             expect(g7CoreMock.state.setLocal).toHaveBeenCalledWith({ 'ui.lastClickedLabelId': 1 });
         });
 
-        it('started_at만 있어도 패널 전환만 (해제 모달 미호출)', () => {
-            const g7CoreMock = setup({ label_id: 1, started_at: '2025-01-01', ended_at: null });
+        // @scenario chip=assigned_with_period_click
+        // @effects assigned_chip_panel_switch_only, chip_checked_preserved
+        it('start_date만 있어도 패널 전환만 (해제 모달 미호출)', () => {
+            const g7CoreMock = setup({ label_id: 1, start_date: '2025-01-01', end_date: null });
 
             toggleLabelAssignmentHandler({ handler: 'toggleLabelAssignment', params: { labelId: 1 } }, {});
 
@@ -757,8 +809,10 @@ describe('labelHandlers', () => {
             expect(g7CoreMock.state.setLocal).toHaveBeenCalledWith({ 'ui.lastClickedLabelId': 1 });
         });
 
+        // @scenario chip=assigned_no_period_click
+        // @effects assigned_chip_panel_switch_only, chip_checked_preserved
         it('기간 없는 할당 라벨도 제거하지 않고 패널 전환만 한다', () => {
-            const g7CoreMock = setup({ label_id: 1, started_at: null, ended_at: null });
+            const g7CoreMock = setup({ label_id: 1, start_date: null, end_date: null });
 
             toggleLabelAssignmentHandler({ handler: 'toggleLabelAssignment', params: { labelId: 1 } }, {});
 
@@ -773,67 +827,73 @@ describe('labelHandlers', () => {
 
     describe('updateLabelPeriodInlineHandler', () => {
         describe('성공 시나리오', () => {
-            it('started_at를 업데이트해야 한다', () => {
+            // @scenario case=form_handlers
+            // @effects label_period_sent_with_server_names
+            it('start_date를 업데이트해야 한다', () => {
                 const { action, context, g7CoreMock } = createMockSetup({
                     localState: {
                         form: {
                             label_assignments: [
-                                { label_id: 1, started_at: null, ended_at: null },
+                                { label_id: 1, start_date: null, end_date: null },
                             ],
                         },
                     },
-                    params: { labelId: 1, field: 'started_at', value: '2025-01-01' },
+                    params: { labelId: 1, field: 'start_date', value: '2025-01-01' },
                 });
 
                 updateLabelPeriodInlineHandler(action, context);
 
                 expect(g7CoreMock.state.setLocal).toHaveBeenCalledWith({
                     'form.label_assignments': [
-                        { label_id: 1, started_at: '2025-01-01', ended_at: null },
+                        { label_id: 1, start_date: '2025-01-01', end_date: null },
                     ],
                     hasChanges: true,
                 });
             });
 
-            it('ended_at를 업데이트해야 한다', () => {
+            // @scenario case=form_handlers
+            // @effects label_period_sent_with_server_names
+            it('end_date를 업데이트해야 한다', () => {
                 const { action, context, g7CoreMock } = createMockSetup({
                     localState: {
                         form: {
                             label_assignments: [
-                                { label_id: 1, started_at: '2025-01-01', ended_at: null },
+                                { label_id: 1, start_date: '2025-01-01', end_date: null },
                             ],
                         },
                     },
-                    params: { labelId: 1, field: 'ended_at', value: '2025-12-31' },
+                    params: { labelId: 1, field: 'end_date', value: '2025-12-31' },
                 });
 
                 updateLabelPeriodInlineHandler(action, context);
 
                 expect(g7CoreMock.state.setLocal).toHaveBeenCalledWith({
                     'form.label_assignments': [
-                        { label_id: 1, started_at: '2025-01-01', ended_at: '2025-12-31' },
+                        { label_id: 1, start_date: '2025-01-01', end_date: '2025-12-31', period_status: 'ended' },
                     ],
                     hasChanges: true,
                 });
             });
 
+            // @scenario case=form_handlers
+            // @effects label_period_sent_with_server_names
             it('value가 빈 문자열이면 null로 설정해야 한다', () => {
                 const { action, context, g7CoreMock } = createMockSetup({
                     localState: {
                         form: {
                             label_assignments: [
-                                { label_id: 1, started_at: '2025-01-01', ended_at: null },
+                                { label_id: 1, start_date: '2025-01-01', end_date: null },
                             ],
                         },
                     },
-                    params: { labelId: 1, field: 'started_at', value: '' },
+                    params: { labelId: 1, field: 'start_date', value: '' },
                 });
 
                 updateLabelPeriodInlineHandler(action, context);
 
                 expect(g7CoreMock.state.setLocal).toHaveBeenCalledWith({
                     'form.label_assignments': [
-                        { label_id: 1, started_at: null, ended_at: null },
+                        { label_id: 1, start_date: null, end_date: null },
                     ],
                     hasChanges: true,
                 });
@@ -841,10 +901,12 @@ describe('labelHandlers', () => {
         });
 
         describe('유효성 검사', () => {
+            // @scenario case=handler_guard
+            // @effects handler_ignores_missing_target
             it('labelId가 없으면 아무 동작도 하지 않아야 한다', () => {
                 const { action, context, g7CoreMock } = createMockSetup({
                     localState: { form: { label_assignments: [] } },
-                    params: { field: 'started_at', value: '2025-01-01' },
+                    params: { field: 'start_date', value: '2025-01-01' },
                 });
 
                 updateLabelPeriodInlineHandler(action, context);
@@ -852,6 +914,8 @@ describe('labelHandlers', () => {
                 expect(g7CoreMock.state.setLocal).not.toHaveBeenCalled();
             });
 
+            // @scenario case=handler_guard
+            // @effects handler_ignores_missing_target
             it('field가 없으면 아무 동작도 하지 않아야 한다', () => {
                 const { action, context, g7CoreMock } = createMockSetup({
                     localState: { form: { label_assignments: [] } },
@@ -863,16 +927,18 @@ describe('labelHandlers', () => {
                 expect(g7CoreMock.state.setLocal).not.toHaveBeenCalled();
             });
 
+            // @scenario case=handler_guard
+            // @effects handler_ignores_missing_target
             it('존재하지 않는 labelId면 아무 동작도 하지 않아야 한다', () => {
                 const { action, context, g7CoreMock } = createMockSetup({
                     localState: {
                         form: {
                             label_assignments: [
-                                { label_id: 1, started_at: null, ended_at: null },
+                                { label_id: 1, start_date: null, end_date: null },
                             ],
                         },
                     },
-                    params: { labelId: 999, field: 'started_at', value: '2025-01-01' },
+                    params: { labelId: 999, field: 'start_date', value: '2025-01-01' },
                 });
 
                 updateLabelPeriodInlineHandler(action, context);
@@ -892,13 +958,15 @@ describe('labelHandlers', () => {
             vi.useRealTimers();
         });
 
+        // @scenario case=form_handlers
+        // @effects label_period_sent_with_server_names
         it('7d 프리셋: 오늘부터 7일 후까지 설정해야 한다', () => {
             const { action, context, g7CoreMock } = createMockSetup({
                 localState: {
                     ui: { lastClickedLabelId: 1 },
                     form: {
                         label_assignments: [
-                            { label_id: 1, started_at: null, ended_at: null },
+                            { label_id: 1, start_date: null, end_date: null },
                         ],
                     },
                 },
@@ -909,19 +977,21 @@ describe('labelHandlers', () => {
 
             expect(g7CoreMock.state.setLocal).toHaveBeenCalledWith({
                 'form.label_assignments': [
-                    { label_id: 1, started_at: '2025-01-28', ended_at: '2025-02-04' },
+                    { label_id: 1, start_date: '2025-01-28', end_date: '2025-02-04' },
                 ],
                 hasChanges: true,
             });
         });
 
+        // @scenario case=form_handlers
+        // @effects label_period_sent_with_server_names
         it('14d 프리셋: 오늘부터 14일 후까지 설정해야 한다', () => {
             const { action, context, g7CoreMock } = createMockSetup({
                 localState: {
                     ui: { lastClickedLabelId: 1 },
                     form: {
                         label_assignments: [
-                            { label_id: 1, started_at: null, ended_at: null },
+                            { label_id: 1, start_date: null, end_date: null },
                         ],
                     },
                 },
@@ -932,19 +1002,21 @@ describe('labelHandlers', () => {
 
             expect(g7CoreMock.state.setLocal).toHaveBeenCalledWith({
                 'form.label_assignments': [
-                    { label_id: 1, started_at: '2025-01-28', ended_at: '2025-02-11' },
+                    { label_id: 1, start_date: '2025-01-28', end_date: '2025-02-11' },
                 ],
                 hasChanges: true,
             });
         });
 
+        // @scenario case=form_handlers
+        // @effects label_period_sent_with_server_names
         it('30d 프리셋: 오늘부터 30일 후까지 설정해야 한다', () => {
             const { action, context, g7CoreMock } = createMockSetup({
                 localState: {
                     ui: { lastClickedLabelId: 1 },
                     form: {
                         label_assignments: [
-                            { label_id: 1, started_at: null, ended_at: null },
+                            { label_id: 1, start_date: null, end_date: null },
                         ],
                     },
                 },
@@ -955,19 +1027,21 @@ describe('labelHandlers', () => {
 
             expect(g7CoreMock.state.setLocal).toHaveBeenCalledWith({
                 'form.label_assignments': [
-                    { label_id: 1, started_at: '2025-01-28', ended_at: '2025-02-27' },
+                    { label_id: 1, start_date: '2025-01-28', end_date: '2025-02-27' },
                 ],
                 hasChanges: true,
             });
         });
 
-        it('permanent 프리셋: started_at만 설정하고 ended_at는 null이어야 한다', () => {
+        // @scenario case=form_handlers
+        // @effects label_period_sent_with_server_names
+        it('permanent 프리셋: start_date만 설정하고 end_date는 null이어야 한다', () => {
             const { action, context, g7CoreMock } = createMockSetup({
                 localState: {
                     ui: { lastClickedLabelId: 1 },
                     form: {
                         label_assignments: [
-                            { label_id: 1, started_at: null, ended_at: null },
+                            { label_id: 1, start_date: null, end_date: null },
                         ],
                     },
                 },
@@ -978,19 +1052,21 @@ describe('labelHandlers', () => {
 
             expect(g7CoreMock.state.setLocal).toHaveBeenCalledWith({
                 'form.label_assignments': [
-                    { label_id: 1, started_at: '2025-01-28', ended_at: null },
+                    { label_id: 1, start_date: '2025-01-28', end_date: null },
                 ],
                 hasChanges: true,
             });
         });
 
+        // @scenario case=handler_guard
+        // @effects handler_ignores_missing_target
         it('lastClickedLabelId가 없으면 아무 동작도 하지 않아야 한다', () => {
             const { action, context, g7CoreMock } = createMockSetup({
                 localState: {
                     ui: { lastClickedLabelId: null },
                     form: {
                         label_assignments: [
-                            { label_id: 1, started_at: null, ended_at: null },
+                            { label_id: 1, start_date: null, end_date: null },
                         ],
                     },
                 },
@@ -1004,14 +1080,16 @@ describe('labelHandlers', () => {
     });
 
     describe('confirmUncheckLabelHandler', () => {
+        // @scenario unassign=unassign_affordance
+        // @effects unassign_affordance_separated
         it('부모 레이아웃의 label_assignments 에서 라벨을 제거해야 한다', () => {
             // 모달 partial 분리 → 모달은 isolated scope, 부모 레이아웃의 _local 을
             // 직접 수정해야 하므로 setParentLocal/getParent API 사용으로 변경됨
             const parentLocal = {
                 form: {
                     label_assignments: [
-                        { label_id: 1, started_at: '2025-01-01', ended_at: '2025-12-31' },
-                        { label_id: 2, started_at: null, ended_at: null },
+                        { label_id: 1, start_date: '2025-01-01', end_date: '2025-12-31' },
+                        { label_id: 2, start_date: null, end_date: null },
                     ],
                 },
             };
@@ -1030,7 +1108,7 @@ describe('labelHandlers', () => {
 
             expect(g7CoreMock.state.setParentLocal).toHaveBeenCalledWith({
                 'form.label_assignments': [
-                    { label_id: 2, started_at: null, ended_at: null },
+                    { label_id: 2, start_date: null, end_date: null },
                 ],
                 hasChanges: true,
             });
@@ -1038,6 +1116,8 @@ describe('labelHandlers', () => {
             expect(g7CoreMock.modal.close).toHaveBeenCalled();
         });
 
+        // @scenario case=handler_guard
+        // @effects handler_ignores_missing_target
         it('labelToUncheckId 가 없으면 아무 동작도 하지 않아야 한다', () => {
             const g7CoreMock = {
                 state: {
@@ -1054,6 +1134,35 @@ describe('labelHandlers', () => {
 
             expect(g7CoreMock.state.setParentLocal).not.toHaveBeenCalled();
             expect(g7CoreMock.modal.close).not.toHaveBeenCalled();
+        });
+    });
+
+    describe('기간 상태(예정·종료) 표시값', () => {
+        afterEach(() => vi.useRealTimers());
+
+        const change = (field: string, value: string, start: string | null, end: string | null, period_status?: string) => {
+            vi.useFakeTimers();
+            vi.setSystemTime(new Date(Date.UTC(2026, 11, 17, 3, 0, 0)));
+            const { action, context, g7CoreMock } = createMockSetup({
+                localState: { form: { label_assignments: [{ label_id: 1, start_date: start, end_date: end, ...(period_status ? { period_status } : {}) }] } },
+                params: { labelId: 1, field, value },
+            });
+            updateLabelPeriodInlineHandler(action, context);
+            return (g7CoreMock.state.setLocal as Mock).mock.calls[0][0]['form.label_assignments'][0];
+        };
+
+        // @scenario case=form_handlers
+        // @effects label_period_sent_with_server_names
+        it('내일 시작은 예정, 어제 끝은 종료, 오늘이 끼면 상태가 없다', () => {
+            expect(change('start_date', '2026-12-18', null, null)).toEqual({ label_id: 1, start_date: '2026-12-18', end_date: null, period_status: 'scheduled' });
+            expect(change('end_date', '2026-12-16', null, null)).toEqual({ label_id: 1, start_date: null, end_date: '2026-12-16', period_status: 'ended' });
+            expect(change('end_date', '2026-12-17', '2026-12-17', null)).toEqual({ label_id: 1, start_date: '2026-12-17', end_date: '2026-12-17' });
+        });
+
+        // @scenario case=form_handlers
+        // @effects label_period_sent_with_server_names
+        it('끝난 기간을 늘리면 서버가 준 「종료」가 사라진다', () => {
+            expect(change('end_date', '2026-12-31', '2026-12-01', '2026-12-10', 'ended')).not.toHaveProperty('period_status');
         });
     });
 });

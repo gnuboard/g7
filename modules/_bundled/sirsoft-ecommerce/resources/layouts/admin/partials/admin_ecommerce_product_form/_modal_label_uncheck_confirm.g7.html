@@ -13,7 +13,7 @@
             <badge data-type="composite" size="md" customColor="{{(product_labels?.data?.data ?? []).find(l => l.id === _global.labelToUncheckId)?.color ?? '#6B7280'}}">{{$localized((product_labels?.data?.data ?? []).find(l => l.id === _global.labelToUncheckId)?.name) ?? ''}}</badge>
           </p>
           <p class="ecommerce-text-label">$t:sirsoft-ecommerce.admin.product.labels.uncheck_modal.message</p>
-          <p data-if="{{($parent._local.form.label_assignments ?? []).find(a => a.label_id === _global.labelToUncheckId)?.started_at || ($parent._local.form.label_assignments ?? []).find(a => a.label_id === _global.labelToUncheckId)?.ended_at}}" class="ecommerce-text-label-subtle ecommerce:mt-2 ecommerce:font-medium">{{($parent._local.form.label_assignments ?? []).find(a => a.label_id === _global.labelToUncheckId)?.started_at ?? ''}} ~ {{($parent._local.form.label_assignments ?? []).find(a => a.label_id === _global.labelToUncheckId)?.ended_at ?? ''}}</p>
+          <p data-if="{{($parent._local.form.label_assignments ?? []).find(a => a.label_id === _global.labelToUncheckId)?.start_date || ($parent._local.form.label_assignments ?? []).find(a => a.label_id === _global.labelToUncheckId)?.end_date}}" class="ecommerce-text-label-subtle ecommerce:mt-2 ecommerce:font-medium">{{($parent._local.form.label_assignments ?? []).find(a => a.label_id === _global.labelToUncheckId)?.start_date ?? ''}} ~ {{($parent._local.form.label_assignments ?? []).find(a => a.label_id === _global.labelToUncheckId)?.end_date ?? ''}}</p>
         </div>
       </div>
     </div>

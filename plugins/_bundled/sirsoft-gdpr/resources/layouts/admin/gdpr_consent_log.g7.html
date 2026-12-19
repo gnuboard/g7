@@ -3,7 +3,7 @@
   <meta title="$t:sirsoft-gdpr.admin.consent_log.title" description="$t:sirsoft-gdpr.admin.consent_log.description"/>
   <!-- 동의 이력. 검색어·필터·페이지를 URL query 에서 그대로 읽으므로 조회 조건이 주소로 공유된다 -->
   <data-source id="gdprConsentLog" label_key="$t:sirsoft-gdpr.editor.data_source.gdprConsentLog" type="api" endpoint="/api/plugins/sirsoft-gdpr/admin/consent-log" method="GET" :auto_fetch="true" :auth_required="true" loading_strategy="progressive">
-    <params page="{{query.page || 1}}" per_page="{{query.per_page || 20}}" email="{{query.email}}" session_id="{{query.session_id}}" consent_keys="{{query['consent_keys[]'] || query.consent_keys}}" actions="{{query['actions[]'] || query.actions}}" sources="{{query['sources[]'] || query.sources}}"/>
+    <params page="{{query.page || 1}}" per_page="{{query.per_page || 20}}" email="{{query.email}}" session_id="{{query.session_id}}" user_uuid="{{query.user_uuid}}" consent_keys="{{query['consent_keys[]'] || query.consent_keys}}" actions="{{query['actions[]'] || query.actions}}" sources="{{query['sources[]'] || query.sources}}"/>
     <error-handling>
       <on-code code="403">
         <show-error-page target="content"/>
@@ -40,7 +40,7 @@
   <transition-overlay>
     <wait-for>gdprConsentLog</wait-for>
   </transition-overlay>
-  <!-- 검색 실행 — 필터가 여러 곳(입력·체크박스 3종)에서 호출하므로 명명 액션으로 한 벌만 두고 참조한다 -->
+  <!-- 검색 실행 — Enter 와 검색 버튼이 함께 부르므로 명명 액션으로 한 벌만 두고 참조한다 -->
   <action name="searchConsentLogs">
     <navigate path="/admin/plugins/sirsoft-gdpr/consent-log" :replace="true" :mergeQuery="true" transition_overlay_target="gdpr_consent_log_datagrid__body">
       <query :page="1" email="{{_local.filter.searchType === 'email' &amp;&amp; _local.filter.search ? _local.filter.search : ''}}" session_id="{{_local.filter.searchType === 'session_id' &amp;&amp; _local.filter.search ? _local.filter.search : ''}}" consent_keys="{{_local.filter.consentKeys &amp;&amp; _local.filter.consentKeys.length > 0 ? _local.filter.consentKeys : []}}" actions="{{_local.filter.actions &amp;&amp; _local.filter.actions.length > 0 ? _local.filter.actions : []}}" sources="{{_local.filter.sources &amp;&amp; _local.filter.sources.length > 0 ? _local.filter.sources : []}}"/>
@@ -116,77 +116,68 @@
                 </on>
               </input>
             </div>
-            <button type="button" class="gdpr-btn gdpr-btn-primary gdpr:py-2.5 gdpr:rounded-xl">
+            <button type="button" class="gdpr-btn gdpr-btn-primary">
               <on type="click">
                 <action-ref name="searchConsentLogs"/>
               </on>
               <span>$t:sirsoft-gdpr.admin.consent_log.search_button</span>
             </button>
+            <button data-ref="reset_button" type="button" class="gdpr-btn gdpr-btn-outline">
+              <on type="click">
+                <action-ref name="clearFilters"/>
+              </on>
+              <span>$t:common.reset</span>
+            </button>
           </div>
         </div>
         <div data-ref="filter_grid" class="gdpr-filter-grid">
           <div data-ref="consent_key_filter" class="gdpr:flex gdpr:flex-col gdpr:gap-2">
-            <responsive on="768-" class="gdpr:flex gdpr:flex-row gdpr:gap-2 gdpr:items-center"/>
+            <responsive on="768-" class="gdpr:flex gdpr:flex-row gdpr:gap-2 gdpr:items-start"/>
             <span class="gdpr:text-sm gdpr:text-gray-600 gdpr:block gdpr:mb-2 gdpr:dark:text-gray-400 gdpr:w-32">
               <responsive on="768-" class="gdpr:text-sm gdpr:text-gray-600 gdpr:dark:text-gray-400 gdpr:mb-0 gdpr:shrink-0 gdpr:flex gdpr:items-center gdpr:w-32"/>
 $t:sirsoft-gdpr.admin.consent_log.filter.consent_key_label</span>
-            <div class="gdpr-flex-center gdpr:flex-wrap gdpr:gap-2">
-              <label class="gdpr-inline-clickable">
+            <div class="gdpr-filter-options">
+              <label class="gdpr-filter-option">
                 <input type="checkbox" class="gdpr-checkbox" checked="{{!_local.filter.consentKeys || _local.filter.consentKeys.length === 0}}">
                   <on type="change">
                     <!-- 동의 항목 필터 전체 해제 — 빈 배열이 곧 「전체」다(별도 플래그를 두지 않는다). 필터를 바꾸면 곧바로 검색까지 태운다 -->
-                    <sequence>
-                      <set-state target="local" filter.consentKeys="{{[]}}"/>
-                      <action-ref name="searchConsentLogs"/>
-                    </sequence>
+                    <set-state target="local" filter.consentKeys="{{[]}}"/>
                   </on>
                 </input>
                 <span class="gdpr-text-label">$t:sirsoft-gdpr.admin.consent_log.filter.option_all</span>
               </label>
-              <label class="gdpr-inline-clickable">
+              <label class="gdpr-filter-option">
                 <input type="checkbox" class="gdpr-checkbox" checked="{{(_local.filter.consentKeys || []).includes('cookie_necessary')}}">
                   <on type="change">
                     <!-- 동의 항목 개별 선택 — 체크 상태에 따라 배열에서 넣고 빼고 바로 검색한다 -->
-                    <sequence>
-                      <set-state target="local" filter.consentKeys="{{$event.target.checked ? [...(_local.filter.consentKeys || []).filter(k => k !== 'cookie_necessary'), 'cookie_necessary'] : (_local.filter.consentKeys || []).filter(k => k !== 'cookie_necessary')}}"/>
-                      <action-ref name="searchConsentLogs"/>
-                    </sequence>
+                    <set-state target="local" filter.consentKeys="{{$event.target.checked ? [...(_local.filter.consentKeys || []).filter(k => k !== 'cookie_necessary'), 'cookie_necessary'] : (_local.filter.consentKeys || []).filter(k => k !== 'cookie_necessary')}}"/>
                   </on>
                 </input>
                 <span class="gdpr-text-label">$t:sirsoft-gdpr.consent.category_cookie_necessary</span>
               </label>
-              <label class="gdpr-inline-clickable">
+              <label class="gdpr-filter-option">
                 <input type="checkbox" class="gdpr-checkbox" checked="{{(_local.filter.consentKeys || []).includes('cookie_functional')}}">
                   <on type="change">
                     <!-- 동의 항목 개별 선택 (위와 같은 형태의 다음 항목) -->
-                    <sequence>
-                      <set-state target="local" filter.consentKeys="{{$event.target.checked ? [...(_local.filter.consentKeys || []).filter(k => k !== 'cookie_functional'), 'cookie_functional'] : (_local.filter.consentKeys || []).filter(k => k !== 'cookie_functional')}}"/>
-                      <action-ref name="searchConsentLogs"/>
-                    </sequence>
+                    <set-state target="local" filter.consentKeys="{{$event.target.checked ? [...(_local.filter.consentKeys || []).filter(k => k !== 'cookie_functional'), 'cookie_functional'] : (_local.filter.consentKeys || []).filter(k => k !== 'cookie_functional')}}"/>
                   </on>
                 </input>
                 <span class="gdpr-text-label">$t:sirsoft-gdpr.consent.category_cookie_functional</span>
               </label>
-              <label class="gdpr-inline-clickable">
+              <label class="gdpr-filter-option">
                 <input type="checkbox" class="gdpr-checkbox" checked="{{(_local.filter.consentKeys || []).includes('cookie_analytics')}}">
                   <on type="change">
                     <!-- 동의 항목 개별 선택 (위와 같은 형태의 다음 항목) -->
-                    <sequence>
-                      <set-state target="local" filter.consentKeys="{{$event.target.checked ? [...(_local.filter.consentKeys || []).filter(k => k !== 'cookie_analytics'), 'cookie_analytics'] : (_local.filter.consentKeys || []).filter(k => k !== 'cookie_analytics')}}"/>
-                      <action-ref name="searchConsentLogs"/>
-                    </sequence>
+                    <set-state target="local" filter.consentKeys="{{$event.target.checked ? [...(_local.filter.consentKeys || []).filter(k => k !== 'cookie_analytics'), 'cookie_analytics'] : (_local.filter.consentKeys || []).filter(k => k !== 'cookie_analytics')}}"/>
                   </on>
                 </input>
                 <span class="gdpr-text-label">$t:sirsoft-gdpr.consent.category_cookie_analytics</span>
               </label>
-              <label class="gdpr-inline-clickable">
+              <label class="gdpr-filter-option">
                 <input type="checkbox" class="gdpr-checkbox" checked="{{(_local.filter.consentKeys || []).includes('cookie_marketing')}}">
                   <on type="change">
                     <!-- 동의 항목 개별 선택 (위와 같은 형태의 마지막 항목) -->
-                    <sequence>
-                      <set-state target="local" filter.consentKeys="{{$event.target.checked ? [...(_local.filter.consentKeys || []).filter(k => k !== 'cookie_marketing'), 'cookie_marketing'] : (_local.filter.consentKeys || []).filter(k => k !== 'cookie_marketing')}}"/>
-                      <action-ref name="searchConsentLogs"/>
-                    </sequence>
+                    <set-state target="local" filter.consentKeys="{{$event.target.checked ? [...(_local.filter.consentKeys || []).filter(k => k !== 'cookie_marketing'), 'cookie_marketing'] : (_local.filter.consentKeys || []).filter(k => k !== 'cookie_marketing')}}"/>
                   </on>
                 </input>
                 <span class="gdpr-text-label">$t:sirsoft-gdpr.consent.category_cookie_marketing</span>
@@ -194,56 +185,44 @@ $t:sirsoft-gdpr.admin.consent_log.filter.consent_key_label</span>
             </div>
           </div>
           <div data-ref="action_filter" class="gdpr:flex gdpr:flex-col gdpr:gap-2">
-            <responsive on="768-" class="gdpr:flex gdpr:flex-row gdpr:gap-2 gdpr:items-center"/>
+            <responsive on="768-" class="gdpr:flex gdpr:flex-row gdpr:gap-2 gdpr:items-start"/>
             <span class="gdpr:text-sm gdpr:text-gray-600 gdpr:block gdpr:mb-2 gdpr:dark:text-gray-400 gdpr:w-32">
               <responsive on="768-" class="gdpr:text-sm gdpr:text-gray-600 gdpr:dark:text-gray-400 gdpr:mb-0 gdpr:shrink-0 gdpr:flex gdpr:items-center gdpr:w-32"/>
 $t:sirsoft-gdpr.admin.consent_log.filter.action_label</span>
-            <div class="gdpr-flex-center gdpr:flex-wrap gdpr:gap-2">
-              <label class="gdpr-inline-clickable">
+            <div class="gdpr-filter-options">
+              <label class="gdpr-filter-option">
                 <input type="checkbox" class="gdpr-checkbox" checked="{{!_local.filter.actions || _local.filter.actions.length === 0}}">
                   <on type="change">
                     <!-- 동작 필터 전체 해제 — 동의 항목 쪽과 같은 규칙(빈 배열 = 전체) -->
-                    <sequence>
-                      <set-state target="local" filter.actions="{{[]}}"/>
-                      <action-ref name="searchConsentLogs"/>
-                    </sequence>
+                    <set-state target="local" filter.actions="{{[]}}"/>
                   </on>
                 </input>
                 <span class="gdpr-text-label">$t:sirsoft-gdpr.admin.consent_log.filter.option_all</span>
               </label>
-              <label class="gdpr-inline-clickable">
+              <label class="gdpr-filter-option">
                 <input type="checkbox" class="gdpr-checkbox" checked="{{(_local.filter.actions || []).includes('granted')}}">
                   <on type="change">
                     <!-- 동작 개별 선택 — 체크 상태에 따라 배열에서 넣고 빼고 바로 검색한다 -->
-                    <sequence>
-                      <set-state target="local" filter.actions="{{$event.target.checked ? [...(_local.filter.actions || []).filter(a => a !== 'granted'), 'granted'] : (_local.filter.actions || []).filter(a => a !== 'granted')}}"/>
-                      <action-ref name="searchConsentLogs"/>
-                    </sequence>
+                    <set-state target="local" filter.actions="{{$event.target.checked ? [...(_local.filter.actions || []).filter(a => a !== 'granted'), 'granted'] : (_local.filter.actions || []).filter(a => a !== 'granted')}}"/>
                   </on>
                 </input>
                 <span class="gdpr-text-label">$t:sirsoft-gdpr.admin.consent_log.action.granted</span>
               </label>
-              <label class="gdpr-inline-clickable">
+              <label class="gdpr-filter-option">
                 <input type="checkbox" class="gdpr-checkbox" checked="{{(_local.filter.actions || []).includes('revoked')}}">
                   <on type="change">
                     <!-- 동작 개별 선택 (위와 같은 형태의 다음 항목) -->
-                    <sequence>
-                      <set-state target="local" filter.actions="{{$event.target.checked ? [...(_local.filter.actions || []).filter(a => a !== 'revoked'), 'revoked'] : (_local.filter.actions || []).filter(a => a !== 'revoked')}}"/>
-                      <action-ref name="searchConsentLogs"/>
-                    </sequence>
+                    <set-state target="local" filter.actions="{{$event.target.checked ? [...(_local.filter.actions || []).filter(a => a !== 'revoked'), 'revoked'] : (_local.filter.actions || []).filter(a => a !== 'revoked')}}"/>
                   </on>
                 </input>
                 <span class="gdpr-text-label">$t:sirsoft-gdpr.admin.consent_log.action.revoked</span>
               </label>
               <!-- 거부 필터 — action=rejected 행만 조회. 백엔드 actions[] whereIn 이 rejected 를 자동 지원하므로 백엔드 무수정. -->
-              <label class="gdpr-inline-clickable">
+              <label class="gdpr-filter-option">
                 <input type="checkbox" class="gdpr-checkbox" checked="{{(_local.filter.actions || []).includes('rejected')}}">
                   <on type="change">
                     <!-- 거부 이력 필터. 체크를 켜고 끌 때마다 목록을 다시 부른다. 값을 배열에서 빼고 다시 넣는 식으로 쓰는 것은 같은 값이 두 번 들어가는 것을 막기 위해서다 -->
-                    <sequence>
-                      <set-state target="local" filter.actions="{{$event.target.checked ? [...(_local.filter.actions || []).filter(a => a !== 'rejected'), 'rejected'] : (_local.filter.actions || []).filter(a => a !== 'rejected')}}"/>
-                      <action-ref name="searchConsentLogs"/>
-                    </sequence>
+                    <set-state target="local" filter.actions="{{$event.target.checked ? [...(_local.filter.actions || []).filter(a => a !== 'rejected'), 'rejected'] : (_local.filter.actions || []).filter(a => a !== 'rejected')}}"/>
                   </on>
                 </input>
                 <span class="gdpr-text-label">$t:sirsoft-gdpr.admin.consent_log.action.rejected</span>
@@ -251,106 +230,110 @@ $t:sirsoft-gdpr.admin.consent_log.filter.action_label</span>
             </div>
           </div>
           <div data-ref="source_filter" class="gdpr:flex gdpr:flex-col gdpr:gap-2">
-            <responsive on="768-" class="gdpr:flex gdpr:flex-row gdpr:gap-2 gdpr:items-center"/>
+            <responsive on="768-" class="gdpr:flex gdpr:flex-row gdpr:gap-2 gdpr:items-start"/>
             <span class="gdpr:text-sm gdpr:text-gray-600 gdpr:block gdpr:mb-2 gdpr:dark:text-gray-400 gdpr:w-32">
               <responsive on="768-" class="gdpr:text-sm gdpr:text-gray-600 gdpr:dark:text-gray-400 gdpr:mb-0 gdpr:shrink-0 gdpr:flex gdpr:items-center gdpr:w-32"/>
 $t:sirsoft-gdpr.admin.consent_log.filter.source_label</span>
-            <div class="gdpr-flex-center gdpr:flex-wrap gdpr:gap-2">
-              <label class="gdpr-inline-clickable">
+            <div class="gdpr-filter-options">
+              <label class="gdpr-filter-option">
                 <input type="checkbox" class="gdpr-checkbox" checked="{{!_local.filter.sources || _local.filter.sources.length === 0}}">
                   <on type="change">
                     <!-- 수집 경로 필터 전체 해제 — 위 둘과 같은 규칙(빈 배열 = 전체) -->
-                    <sequence>
-                      <set-state target="local" filter.sources="{{[]}}"/>
-                      <action-ref name="searchConsentLogs"/>
-                    </sequence>
+                    <set-state target="local" filter.sources="{{[]}}"/>
                   </on>
                 </input>
                 <span class="gdpr-text-label">$t:sirsoft-gdpr.admin.consent_log.filter.option_all</span>
               </label>
-              <label class="gdpr-inline-clickable">
+              <label class="gdpr-filter-option">
                 <input type="checkbox" class="gdpr-checkbox" checked="{{(_local.filter.sources || []).includes('banner')}}">
                   <on type="change">
                     <!-- 수집 경로 개별 선택 — 체크 상태에 따라 배열에서 넣고 빼고 바로 검색한다 -->
-                    <sequence>
-                      <set-state target="local" filter.sources="{{$event.target.checked ? [...(_local.filter.sources || []).filter(s => s !== 'banner'), 'banner'] : (_local.filter.sources || []).filter(s => s !== 'banner')}}"/>
-                      <action-ref name="searchConsentLogs"/>
-                    </sequence>
+                    <set-state target="local" filter.sources="{{$event.target.checked ? [...(_local.filter.sources || []).filter(s => s !== 'banner'), 'banner'] : (_local.filter.sources || []).filter(s => s !== 'banner')}}"/>
                   </on>
                 </input>
                 <span class="gdpr-text-label">$t:sirsoft-gdpr.admin.consent_log.source.banner</span>
               </label>
-              <label class="gdpr-inline-clickable">
+              <label class="gdpr-filter-option">
                 <input type="checkbox" class="gdpr-checkbox" checked="{{(_local.filter.sources || []).includes('preference_center')}}">
                   <on type="change">
                     <!-- 수집 경로 개별 선택 (위와 같은 형태의 다음 항목) -->
-                    <sequence>
-                      <set-state target="local" filter.sources="{{$event.target.checked ? [...(_local.filter.sources || []).filter(s => s !== 'preference_center'), 'preference_center'] : (_local.filter.sources || []).filter(s => s !== 'preference_center')}}"/>
-                      <action-ref name="searchConsentLogs"/>
-                    </sequence>
+                    <set-state target="local" filter.sources="{{$event.target.checked ? [...(_local.filter.sources || []).filter(s => s !== 'preference_center'), 'preference_center'] : (_local.filter.sources || []).filter(s => s !== 'preference_center')}}"/>
                   </on>
                 </input>
                 <span class="gdpr-text-label">$t:sirsoft-gdpr.admin.consent_log.source.preference_center</span>
               </label>
-              <label class="gdpr-inline-clickable">
+              <label class="gdpr-filter-option">
                 <input type="checkbox" class="gdpr-checkbox" checked="{{(_local.filter.sources || []).includes('mypage')}}">
                   <on type="change">
                     <!-- 수집 경로 개별 선택 (위와 같은 형태의 마지막 항목) -->
-                    <sequence>
-                      <set-state target="local" filter.sources="{{$event.target.checked ? [...(_local.filter.sources || []).filter(s => s !== 'mypage'), 'mypage'] : (_local.filter.sources || []).filter(s => s !== 'mypage')}}"/>
-                      <action-ref name="searchConsentLogs"/>
-                    </sequence>
+                    <set-state target="local" filter.sources="{{$event.target.checked ? [...(_local.filter.sources || []).filter(s => s !== 'mypage'), 'mypage'] : (_local.filter.sources || []).filter(s => s !== 'mypage')}}"/>
                   </on>
                 </input>
                 <span class="gdpr-text-label">$t:sirsoft-gdpr.admin.consent_log.source.mypage</span>
               </label>
-              <label class="gdpr-inline-clickable">
+              <label class="gdpr-filter-option">
                 <input type="checkbox" class="gdpr-checkbox" checked="{{(_local.filter.sources || []).includes('register')}}">
                   <on type="change">
                     <!-- 가입 시점에 받은 동의만 추린다. 유입 경로별로 동의를 나눠 보는 것이 이 필터 묶음의 목적이다 -->
-                    <sequence>
-                      <set-state target="local" filter.sources="{{$event.target.checked ? [...(_local.filter.sources || []).filter(s => s !== 'register'), 'register'] : (_local.filter.sources || []).filter(s => s !== 'register')}}"/>
-                      <action-ref name="searchConsentLogs"/>
-                    </sequence>
+                    <set-state target="local" filter.sources="{{$event.target.checked ? [...(_local.filter.sources || []).filter(s => s !== 'register'), 'register'] : (_local.filter.sources || []).filter(s => s !== 'register')}}"/>
                   </on>
                 </input>
                 <span class="gdpr-text-label">$t:sirsoft-gdpr.admin.consent_log.source.register</span>
               </label>
-              <label class="gdpr-inline-clickable">
+              <label class="gdpr-filter-option">
                 <input type="checkbox" class="gdpr-checkbox" checked="{{(_local.filter.sources || []).includes('mypage_renew_all')}}">
                   <on type="change">
                     <!-- 마이페이지에서 전체 재동의를 눌러 들어온 동의만 추린다. 정책 버전을 새로 발행한 뒤 재동의가 실제로 걷혔는지 확인할 때 쓴다 -->
-                    <sequence>
-                      <set-state target="local" filter.sources="{{$event.target.checked ? [...(_local.filter.sources || []).filter(s => s !== 'mypage_renew_all'), 'mypage_renew_all'] : (_local.filter.sources || []).filter(s => s !== 'mypage_renew_all')}}"/>
-                      <action-ref name="searchConsentLogs"/>
-                    </sequence>
+                    <set-state target="local" filter.sources="{{$event.target.checked ? [...(_local.filter.sources || []).filter(s => s !== 'mypage_renew_all'), 'mypage_renew_all'] : (_local.filter.sources || []).filter(s => s !== 'mypage_renew_all')}}"/>
                   </on>
                 </input>
                 <span class="gdpr-text-label">$t:sirsoft-gdpr.admin.consent_log.source.mypage_renew_all</span>
               </label>
-              <label class="gdpr-inline-clickable">
+              <label class="gdpr-filter-option">
                 <input type="checkbox" class="gdpr-checkbox" checked="{{(_local.filter.sources || []).includes('withdraw')}}">
                   <on type="change">
                     <!-- 회원탈퇴로 자동 철회된 기록만 추린다. 사람이 누른 철회와 시스템이 남긴 철회를 갈라 봐야 탈퇴 정리가 실제로 돌았는지 확인할 수 있다 — 이 출처가 필터에 없으면 그 기록은 어떤 조합으로도 골라낼 수 없었다. -->
-                    <sequence>
-                      <set-state target="local" filter.sources="{{$event.target.checked ? [...(_local.filter.sources || []).filter(s => s !== 'withdraw'), 'withdraw'] : (_local.filter.sources || []).filter(s => s !== 'withdraw')}}"/>
-                      <action-ref name="searchConsentLogs"/>
-                    </sequence>
+                    <set-state target="local" filter.sources="{{$event.target.checked ? [...(_local.filter.sources || []).filter(s => s !== 'withdraw'), 'withdraw'] : (_local.filter.sources || []).filter(s => s !== 'withdraw')}}"/>
                   </on>
                 </input>
                 <span class="gdpr-text-label">$t:sirsoft-gdpr.admin.consent_log.source.withdraw</span>
               </label>
             </div>
           </div>
-          <div data-ref="clear_filters_row" data-if="{{!!(query.email || query.session_id || query['consent_keys[]'] || query['actions[]'] || query['sources[]'])}}" class="gdpr:flex gdpr:justify-end gdpr:mt-2">
-            <button type="button" class="gdpr-text-tertiary gdpr:hover:text-gray-700 gdpr:dark:hover:text-gray-200 gdpr:underline">
-              <on type="click">
-                <action-ref name="clearFilters"/>
-              </on>
-              $t:sirsoft-gdpr.admin.consent_log.clear_filters
-            </button>
-          </div>
         </div>
+      </div>
+      <div data-ref="member_filter_banner" data-if="{{!!query.user_uuid}}" class="gdpr:bg-blue-50 gdpr:dark:bg-blue-900/20 gdpr:border gdpr:border-blue-200 gdpr:dark:border-blue-800 gdpr:rounded-lg gdpr:p-3 gdpr:mb-4 gdpr:flex gdpr:items-center gdpr:gap-2">
+        <icon name="circle-info" class="gdpr:text-base gdpr:text-blue-600 gdpr:dark:text-blue-400"/>
+        <span class="gdpr:text-sm gdpr:text-blue-700 gdpr:dark:text-blue-300 gdpr:flex-1">$t:sirsoft-gdpr.admin.list_tools.member_filter_notice</span>
+        <button data-ref="member_filter_clear" type="button" class="gdpr-btn gdpr-btn-secondary gdpr-btn-sm">
+          <on type="click">
+            <!-- 회원 한정만 풀고 다른 조건은 남긴다 -->
+            <navigate path="/admin/plugins/sirsoft-gdpr/consent-log" :mergeQuery="true" :replace="true" transition_overlay_target="gdpr_consent_log_datagrid__body">
+              <query user_uuid="" page=""/>
+            </navigate>
+          </on>
+          <span>$t:sirsoft-gdpr.admin.list_tools.member_filter_clear</span>
+        </button>
+      </div>
+      <div data-ref="list_toolbar" class="gdpr:flex gdpr:flex-wrap gdpr:items-center gdpr:justify-between gdpr:gap-3 gdpr:mb-4">
+        <span data-ref="total_count" class="gdpr-text-label">
+          <blur-until-loaded sources="gdprConsentLog"/>
+          $t:sirsoft-gdpr.admin.list_tools.total_count|count={{gdprConsentLog?.data?.pagination?.total ?? 0}}
+        </span>
+        <select data-ref="per_page_select" aria-label="$t:common.per_page" class="gdpr:w-32 gdpr:text-sm" value="{{query.per_page || '20'}}">
+          <options>
+            <option value="10">$t:sirsoft-gdpr.admin.list_tools.per_page|count=10</option>
+            <option value="20">$t:sirsoft-gdpr.admin.list_tools.per_page|count=20</option>
+            <option value="50">$t:sirsoft-gdpr.admin.list_tools.per_page|count=50</option>
+            <option value="100">$t:sirsoft-gdpr.admin.list_tools.per_page|count=100</option>
+          </options>
+          <on type="change">
+            <!-- 한 쪽에 담는 수가 달라지면 보던 쪽 번호는 뜻을 잃으므로 1쪽으로 되돌린다 -->
+            <navigate path="/admin/plugins/sirsoft-gdpr/consent-log" :mergeQuery="true" :replace="true" transition_overlay_target="gdpr_consent_log_datagrid__body">
+              <query per_page="{{$event.target.value}}" page=""/>
+            </navigate>
+          </on>
+        </select>
       </div>
       <data-grid :pageHrefMergeQuery="true" pageHref="/admin/plugins/sirsoft-gdpr/consent-log?page={page}" data-type="composite" data-ref="gdpr_consent_log_datagrid" data="{{gdprConsentLog?.data?.data}}" :pagination="true" :serverSidePagination="true" serverCurrentPage="{{gdprConsentLog?.data?.pagination?.current_page ?? 1}}" serverTotalPages="{{gdprConsentLog?.data?.pagination?.last_page ?? null}}" serverHasMorePages="{{gdprConsentLog?.data?.pagination?.has_more_pages ?? false}}" pageSize="{{+(query.per_page || 20)}}" :alwaysShowPagination="true" idField="id" :selectable="false" :expandable="true" emptyMessage="{{gdprConsentLog === undefined ? '' : $t('sirsoft-gdpr.admin.consent_log.empty')}}">
         <blur-until-loaded sources="gdprConsentLog"/>
@@ -373,8 +356,8 @@ $t:sirsoft-gdpr.admin.consent_log.filter.source_label</span>
                 <div class="gdpr:bg-white gdpr:dark:bg-gray-800 gdpr:border gdpr:border-gray-200 gdpr:dark:border-gray-700 gdpr:rounded gdpr:divide-y gdpr:divide-gray-200 gdpr:dark:divide-gray-700">
                   <div data-each="snapshot_item in row.categories_snapshot" class="gdpr-flex-between gdpr:gap-3 gdpr:px-3 gdpr:py-2 gdpr:text-xs">
                     <span class="gdpr:text-gray-700 gdpr:dark:text-gray-300">{{$t(snapshot_item.label_key) ?? snapshot_item.key}}</span>
-                    <span data-if="{{snapshot_item.granted}}" class="gdpr:inline-flex gdpr:items-center gdpr:px-2 gdpr:py-0.5 gdpr:rounded gdpr:text-xs gdpr:font-medium gdpr:bg-green-50 gdpr:text-green-700 gdpr:dark:bg-green-900 gdpr:dark:text-green-300">$t:sirsoft-gdpr.admin.consent_log.detail.snapshot_granted</span>
-                    <span data-if="{{!snapshot_item.granted}}" class="gdpr:inline-flex gdpr:items-center gdpr:px-2 gdpr:py-0.5 gdpr:rounded gdpr:text-xs gdpr:font-medium gdpr:bg-gray-100 gdpr:text-gray-600 gdpr:dark:bg-gray-700 gdpr:dark:text-gray-300">$t:sirsoft-gdpr.admin.consent_log.detail.snapshot_revoked</span>
+                    <span data-if="{{snapshot_item.granted}}" class="gdpr:inline-flex gdpr:items-center gdpr:px-2 gdpr:py-0.5 gdpr:rounded gdpr:whitespace-nowrap gdpr:text-xs gdpr:font-medium gdpr:bg-green-50 gdpr:text-green-700 gdpr:dark:bg-green-900 gdpr:dark:text-green-300">$t:sirsoft-gdpr.admin.consent_log.detail.snapshot_granted</span>
+                    <span data-if="{{!snapshot_item.granted}}" class="gdpr:inline-flex gdpr:items-center gdpr:px-2 gdpr:py-0.5 gdpr:rounded gdpr:whitespace-nowrap gdpr:text-xs gdpr:font-medium gdpr:bg-gray-100 gdpr:text-gray-600 gdpr:dark:bg-gray-700 gdpr:dark:text-gray-300">$t:sirsoft-gdpr.admin.consent_log.detail.snapshot_revoked</span>
                   </div>
                 </div>
               </div>
@@ -388,26 +371,36 @@ $t:sirsoft-gdpr.admin.consent_log.filter.source_label</span>
         </column>
         <column field="subject" header="$t:sirsoft-gdpr.admin.consent_log.col.subject" :sortable="false" width="260px">
           <cell>
-            <!-- 회원 row 의 이름·이메일 클릭 시 회원 상세 페이지로 이동 (검토 26). DPO 가 이상 패턴 발견 시 즉시 회원 상세 조회 가능. 게스트 row 는 user_id 가 없어 분기가 다름. -->
-            <a href="/admin/users/{{row.user.uuid}}" data-if="{{!!row.user_id}}" title="$t:sirsoft-gdpr.admin.consent_log.view_member_tooltip" class="gdpr-button gdpr:inline-flex gdpr:items-center gdpr:px-2 gdpr:py-0.5 gdpr:rounded-full gdpr:text-xs gdpr:font-medium gdpr:bg-blue-100 gdpr:text-blue-800 gdpr:dark:bg-blue-900/30 gdpr:dark:text-blue-300 gdpr:hover:bg-blue-200 gdpr:dark:hover:bg-blue-900/50 gdpr:hover:underline gdpr:cursor-pointer gdpr:focus:outline-none gdpr:focus:ring-2 gdpr:focus:ring-blue-500 gdpr:dark:focus:ring-blue-400">
-              <on type="click">
-                <navigate/>
+            <action-menu data-type="composite" data-if="{{!!row.user?.uuid}}" position="right">
+              <prop name="items">
+                <item id="view_member" href="/admin/users/{{row.user.uuid}}" target="_blank" label="$t:sirsoft-gdpr.admin.list_tools.view_member" iconName="user"/>
+                <item id="search_member" label="$t:sirsoft-gdpr.admin.list_tools.search_member" iconName="magnifying-glass"/>
+              </prop>
+              <on event="onItemClick">
+                <!-- 이름 메뉴 — 「회원정보 보기」는 항목 자체가 새 창 링크라 갈래가 없고, 「이 회원으로 검색」만 회원 한정(user_uuid)을 건다 -->
+                <switch>
+                  <case when="search_member">
+                    <navigate path="/admin/plugins/sirsoft-gdpr/consent-log" :mergeQuery="true" :replace="true" transition_overlay_target="gdpr_consent_log_datagrid__body">
+                      <query user_uuid="{{row.user.uuid}}" page=""/>
+                    </navigate>
+                  </case>
+                </switch>
               </on>
-              <span>{{(row.user?.name ?? '') + ' (' + (row.user?.email ?? '') + ')'}}</span>
-            </a>
-            <!-- 실명 보조 줄 — 회원 조회 권한이 있고 실명이 표시 이름과 다를 때만 응답에 실린다 -->
-            <span data-if="{{!!row.user?.real_name}}" data-testid="real-name-sub" role="note" aria-label="{{$t('sirsoft-gdpr.common.real_name_sub', { name: row.user.real_name })}}" class="gdpr:block gdpr:mt-0.5 gdpr-text-tertiary">{{row.user.real_name}}</span>
-            <span data-if="{{!row.user_id}}" class="gdpr:inline-flex gdpr:items-center gdpr:px-2 gdpr:py-0.5 gdpr:rounded-full gdpr:text-xs gdpr:font-medium gdpr:bg-gray-100 gdpr:text-gray-700 gdpr:dark:bg-gray-700 gdpr:dark:text-gray-300 gdpr:font-mono">{{$t('sirsoft-gdpr.admin.consent_log.guest_label') + ' ' + (row.session_id ? row.session_id.substring(0, 8) + '…' : '-')}}</span>
+              <span title="{{[row.user?.real_name ? $t('sirsoft-gdpr.admin.list_tools.real_name', { name: row.user?.real_name }) : '', row.user?.email ?? ''].filter(Boolean).join(' · ')}}" class="gdpr:font-medium gdpr:whitespace-nowrap gdpr:text-gray-900 gdpr:dark:text-white gdpr:cursor-pointer gdpr:hover:underline">{{row.user?.name ?? '-'}}</span>
+            </action-menu>
+            <!-- 실명은 이름 툴팁과 이 낭독기용 줄로만 알린다 — 회원 조회 권한이 있고 실명이 표시 이름과 다를 때만 응답에 실린다 -->
+            <span data-if="{{!!row.user?.real_name}}" data-testid="real-name-sub" class="gdpr:sr-only">{{$t('sirsoft-gdpr.admin.list_tools.real_name', { name: row.user?.real_name })}}</span>
+            <span data-if="{{!row.user_id}}" class="gdpr:inline-flex gdpr:items-center gdpr:px-2 gdpr:py-0.5 gdpr:rounded-full gdpr:whitespace-nowrap gdpr:text-xs gdpr:font-medium gdpr:bg-gray-100 gdpr:text-gray-700 gdpr:dark:bg-gray-700 gdpr:dark:text-gray-300 gdpr:font-mono">{{$t('sirsoft-gdpr.admin.consent_log.guest_label') + ' ' + (row.session_id ? row.session_id.substring(0, 8) + '…' : '-')}}</span>
           </cell>
         </column>
         <column field="consent_key" header="$t:sirsoft-gdpr.admin.consent_log.col.consent_key" :sortable="false" width="120px">
           <cell>
-            <span class="gdpr:inline-flex gdpr:items-center gdpr:px-2 gdpr:py-0.5 gdpr:rounded-full gdpr:text-xs gdpr:font-medium gdpr:bg-indigo-100 gdpr:text-indigo-800 gdpr:dark:bg-indigo-900/30 gdpr:dark:text-indigo-300">{{$t('sirsoft-gdpr.consent.category_' + (row.consent_key ?? 'cookie_necessary'))}}</span>
+            <span class="gdpr:inline-flex gdpr:items-center gdpr:px-2 gdpr:py-0.5 gdpr:rounded-full gdpr:whitespace-nowrap gdpr:text-xs gdpr:font-medium gdpr:bg-indigo-100 gdpr:text-indigo-800 gdpr:dark:bg-indigo-900/30 gdpr:dark:text-indigo-300">{{$t('sirsoft-gdpr.consent.category_' + (row.consent_key ?? 'cookie_necessary'))}}</span>
           </cell>
         </column>
         <column field="action" header="$t:sirsoft-gdpr.admin.consent_log.col.action" :sortable="false" width="100px">
           <cell>
-            <span class="{{row.action === 'granted' ? 'gdpr:inline-flex gdpr:items-center gdpr:px-2 gdpr:py-0.5 gdpr:rounded-full gdpr:text-xs gdpr:font-medium gdpr:bg-green-100 gdpr:text-green-800 gdpr:dark:bg-green-900/30 gdpr:dark:text-green-300' : (row.action === 'rejected' ? 'gdpr:inline-flex gdpr:items-center gdpr:px-2 gdpr:py-0.5 gdpr:rounded-full gdpr:text-xs gdpr:font-medium gdpr:bg-amber-100 gdpr:text-amber-800 gdpr:dark:bg-amber-900/30 gdpr:dark:text-amber-300' : (row.action === 'revoked' ? 'gdpr:inline-flex gdpr:items-center gdpr:px-2 gdpr:py-0.5 gdpr:rounded-full gdpr:text-xs gdpr:font-medium gdpr:bg-red-100 gdpr:text-red-800 gdpr:dark:bg-red-900/30 gdpr:dark:text-red-300' : 'gdpr:inline-flex gdpr:items-center gdpr:px-2 gdpr:py-0.5 gdpr:rounded-full gdpr:text-xs gdpr:font-medium gdpr:bg-gray-100 gdpr:text-gray-700 gdpr:dark:bg-gray-700 gdpr:dark:text-gray-300'))}}">{{$t('sirsoft-gdpr.admin.consent_log.action.' + (row.action ?? 'granted'))}}</span>
+            <span class="{{row.action === 'granted' ? 'gdpr:inline-flex gdpr:items-center gdpr:px-2 gdpr:py-0.5 gdpr:rounded-full gdpr:whitespace-nowrap gdpr:text-xs gdpr:font-medium gdpr:bg-green-100 gdpr:text-green-800 gdpr:dark:bg-green-900/30 gdpr:dark:text-green-300' : (row.action === 'rejected' ? 'gdpr:inline-flex gdpr:items-center gdpr:px-2 gdpr:py-0.5 gdpr:rounded-full gdpr:whitespace-nowrap gdpr:text-xs gdpr:font-medium gdpr:bg-amber-100 gdpr:text-amber-800 gdpr:dark:bg-amber-900/30 gdpr:dark:text-amber-300' : (row.action === 'revoked' ? 'gdpr:inline-flex gdpr:items-center gdpr:px-2 gdpr:py-0.5 gdpr:rounded-full gdpr:whitespace-nowrap gdpr:text-xs gdpr:font-medium gdpr:bg-red-100 gdpr:text-red-800 gdpr:dark:bg-red-900/30 gdpr:dark:text-red-300' : 'gdpr:inline-flex gdpr:items-center gdpr:px-2 gdpr:py-0.5 gdpr:rounded-full gdpr:whitespace-nowrap gdpr:text-xs gdpr:font-medium gdpr:bg-gray-100 gdpr:text-gray-700 gdpr:dark:bg-gray-700 gdpr:dark:text-gray-300'))}}">{{$t('sirsoft-gdpr.admin.consent_log.action.' + (row.action ?? 'granted'))}}</span>
           </cell>
         </column>
         <column field="source" header="$t:sirsoft-gdpr.admin.consent_log.col.source" :sortable="false" width="130px">
@@ -420,7 +413,7 @@ $t:sirsoft-gdpr.admin.consent_log.filter.source_label</span>
             <!-- policy_version 셀 — 평문 Span + 본문 보기 버튼 분리. row.policy_version 이 null 인 옛 행은 '-' 만 표시. -->
             <div class="gdpr-flex-center gdpr:gap-2">
               <span class="gdpr:text-sm gdpr:font-mono gdpr:text-gray-600 gdpr:dark:text-gray-400">{{row.policy_version ?? '-'}}</span>
-              <button data-if="{{row.policy_version}}" type="button" class="gdpr:px-2 gdpr:py-0.5 gdpr:text-xs gdpr:font-medium gdpr:text-blue-700 gdpr:dark:text-blue-300 gdpr:bg-blue-50 gdpr:dark:bg-blue-900/30 gdpr:border gdpr:border-blue-200 gdpr:dark:border-blue-700 gdpr:rounded gdpr:hover:bg-blue-100 gdpr:dark:hover:bg-blue-900/50 gdpr:transition-colors" title="$t:defer:sirsoft-gdpr.settings.policy_version.snapshot_modal.view_button|version={{row.policy_version}}">
+              <button data-if="{{row.policy_version}}" type="button" class="gdpr:px-2 gdpr:py-0.5 gdpr:text-xs gdpr:font-medium gdpr:text-blue-700 gdpr:dark:text-blue-300 gdpr:bg-blue-50 gdpr:dark:bg-blue-900/30 gdpr:border gdpr:border-blue-200 gdpr:dark:border-blue-700 gdpr:rounded gdpr:whitespace-nowrap gdpr:hover:bg-blue-100 gdpr:dark:hover:bg-blue-900/50 gdpr:transition-colors" title="$t:defer:sirsoft-gdpr.settings.policy_version.snapshot_modal.view_button|version={{row.policy_version}}">
                 <on type="click">
                   <!-- 그 행이 동의받던 시점의 정책 본문 보기 — 볼 버전을 전역에 심고 스냅샷을 다시 받은 뒤 창을 연다 -->
                   <sequence>

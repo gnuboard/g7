@@ -35,6 +35,8 @@ class AccountListRequest extends FormRequest
             'status' => ['nullable', Rule::in(['active', 'inactive'])],
             'via' => ['nullable', Rule::in(SsoAccount::VIA)],
             'q' => ['nullable', 'string', 'max:100'],
+            // 회원 한정 — 이름 메뉴의 「이 회원으로 검색」이 싣는다
+            'user_uuid' => ['nullable', 'string', 'uuid'],
             'page' => ['nullable', 'integer', 'min:1'],
             'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],
         ];
@@ -54,6 +56,7 @@ class AccountListRequest extends FormRequest
             'status' => __($p.'status'),
             'via' => __($p.'via'),
             'q' => __($p.'q'),
+            'user_uuid' => __($p.'user_uuid'),
             'page' => __($p.'page'),
             'per_page' => __($p.'per_page'),
         ];

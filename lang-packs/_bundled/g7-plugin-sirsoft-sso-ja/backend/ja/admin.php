@@ -133,6 +133,7 @@ return [
         'status' => '状態',
         'via' => '連携方式',
         'q' => '検索語',
+        'user_uuid' => '会員',
         'page' => 'ページ',
         'per_page' => '1ページあたりの件数',
         'subject' => 'IdP 固有識別子',

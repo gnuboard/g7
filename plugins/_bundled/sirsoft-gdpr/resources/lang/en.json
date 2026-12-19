@@ -256,9 +256,7 @@
             "description": "Audit consent and revocation history of members and guests. IP and User-Agent are included.",
             "refresh": "Refresh",
             "empty": "No consent log entries found.",
-            "clear_filters": "Clear filters",
             "guest_label": "Guest",
-            "view_member_tooltip": "Open member detail page",
             "search_placeholder": "Search by Email or Session ID",
             "search_button": "Search",
             "search_type": {
@@ -301,6 +299,15 @@
                 "snapshot_granted": "Granted",
                 "snapshot_revoked": "Not Consented"
             }
+        },
+        "list_tools": {
+            "total_count": "{{count}} total",
+            "per_page": "{{count}} per page",
+            "view_member": "View member",
+            "search_member": "Search by this member",
+            "member_filter_notice": "Showing records of one member only.",
+            "member_filter_clear": "Clear member filter",
+            "real_name": "Real name {{name}}"
         }
     },
     "mypage": {
@@ -386,11 +393,10 @@
         "save_before_test": "Save settings first. Tests do not change the annual notice schedule.",
         "log_title": "Privacy notice log",
         "log_description": "Requests and per-channel results are recorded separately. Queued does not mean delivered.",
-        "total": "{count} events",
         "total_one": "{count} event",
         "empty": "No notice history.",
         "created_at": "Recorded at",
-        "user_id": "Member ID",
+        "member": "Member",
         "status": "Status",
         "kind": "Kind",
         "test": "Test",

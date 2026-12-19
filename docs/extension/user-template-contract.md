@@ -203,7 +203,7 @@
 
 ### 보기 조각 `partials/member/_member_fields_view`
 
-내 정보 보기 화면이 쓴다. 같은 반복 변수 `memberFieldGroup` 을 받아 라벨과 보기용 값(`display_value`, 없으면 「-」)을 그린다. 여러 줄 글은 줄바꿈을 살리고, 파일 항목은 파일 이름 목록을 그린다. 노드 id 는 `member_fields_view_group_{묶음 key}`, `field_view_{항목 키}`, `mf_view_files_{항목 키}` 다.
+내 정보 보기 화면이 쓴다. 같은 반복 변수 `memberFieldGroup` 을 받아 라벨과 보기용 값(`display_value`, 없으면 「-」)을 그린다. `display_icon_class` 가 있으면 그 그림을, 없고 `display_country` 가 있으면 그 국가의 국기를 값 앞에 그린다. 여러 줄 글은 줄바꿈을 살리고, 파일 항목은 파일 이름 목록을 그린다. 노드 id 는 `member_fields_view_group_{묶음 key}`, `field_view_{항목 키}`, `mf_view_files_{항목 키}` 다.
 
 ### 내 정보 화면의 묶음
 

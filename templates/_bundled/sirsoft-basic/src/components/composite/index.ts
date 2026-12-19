@@ -149,6 +149,8 @@ export const compositeComponents = {
   // 최신글 위젯(게시판 모듈 컴포넌트의 템플릿 대체본) — 등록맵에 없으면 편집기 캔버스 번들에서 빠진다.
   // 좌표는 레지스트리 키와 같은 `sirsoft-board.LatestPosts` 다.
   'sirsoft-board.LatestPosts': () => import('../overrides/sirsoft-board/LatestPosts'),
+  // 라벨 상품 진열(이커머스 모듈 컴포넌트의 템플릿 대체본) — 위와 같은 까닭으로 등재한다
+  'sirsoft-ecommerce.LabelProducts': () => import('../overrides/sirsoft-ecommerce/LabelProducts'),
   // AddressSearch는 sirsoft-daum_postcode 플러그인의 extension_point 방식 사용
 };
 

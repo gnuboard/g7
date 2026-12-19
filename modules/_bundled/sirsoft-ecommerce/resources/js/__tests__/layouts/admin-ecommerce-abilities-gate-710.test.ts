@@ -194,9 +194,9 @@ describe('이커머스 설정 SEO 탭은 읽기 전용이면 입력과 [캐시 �
      * @scenario surface=admin, permission=missing
      * @effects admin_settings_seo_tab_locked
      */
-    it('seo.* 입력 15개(기획전 상세 제목·설명·검색봇 체크 포함)가 모두 _computed.isReadOnly 로 잠긴다', () => {
+    it('seo.* 입력 18개(라벨 상품 목록·기획전 상세 제목·설명·검색봇 체크 포함)가 모두 _computed.isReadOnly 로 잠긴다', () => {
         const fields = inputs(tab).filter((n) => String(n.props.name).startsWith('seo.'));
-        expect(fields.length).toBe(15);
+        expect(fields.length).toBe(18);
         for (const field of fields) {
             expect(own(field)).toContain('_computed.isReadOnly');
         }

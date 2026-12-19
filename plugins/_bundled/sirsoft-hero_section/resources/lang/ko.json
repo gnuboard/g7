@@ -23,7 +23,9 @@
             "empty_data": "배너 없음",
             "delete_confirm": "삭제 확인",
             "bulk_delete_confirm": "일괄 삭제 확인",
-            "reorder_open": "순서 변경 창"
+            "reorder_open": "순서 변경 창",
+            "hero_banners_none": "히어로 배너 없음",
+            "hero_banners_shown": "히어로 배너 있음"
         },
         "palette": {
             "group": "히어로섹션",
@@ -552,6 +554,9 @@
             "ctr": "클릭률 {{value}}",
             "empty": "아직 기록이 없습니다.",
             "partial_note": "* 12개월은 월 단위이고, 첫 달과 이번 달은 기간 일부만 합한 값입니다."
+        },
+        "list_tools": {
+            "per_page": "{{count}}개"
         }
     }
 }

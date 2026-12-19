@@ -1,0 +1,60 @@
+# 시나리오 매니페스트 — 라벨 상품 진열 위젯
+# 참조: docs/testing-guide.md "기능 단위 시나리오 매트릭스"
+
+feature: label_products_widget
+
+description: >-
+  레이아웃 편집기에서 놓는 라벨 상품 블록. 조회 조건(라벨·개수·정렬)은 데이터소스가, 형태·제목·더보기는 노드 속성이 갖는다.
+  라벨을 정하지 않았거나 꺼진·없는 라벨이면 방문자에게 아무것도 그리지 않고, 편집기에서는 안내 상자를 그린다.
+
+test_files:
+  - modules/_bundled/sirsoft-ecommerce/resources/js/components/composite/__tests__/LabelProducts.test.tsx
+  - modules/_bundled/sirsoft-ecommerce/resources/js/__tests__/spec/paletteDefaultDataSource.test.ts
+  - templates/_bundled/sirsoft-basic/src/components/overrides/__tests__/LabelProducts.override.test.tsx
+  - tests/Playwright/specs/layout-editor/label-products-palette.spec.ts
+
+axes:
+  case:
+    - views            # 세 형태
+    - head             # 제목·더보기 조합
+    - no_label         # 라벨 없음
+    - empty            # 상품 0개·받는 중
+    - editor           # 편집기 속성
+    - palette          # 팔레트 선언
+    - override_wiring  # 템플릿 대체 판본의 등재
+    - override_views   # 대체 판본의 세 형태
+    - override_states  # 대체 판본의 상태
+    - palette_insert   # 편집기에서 놓고 저장
+    - view_switch      # 속성 패널에서 형태 전환
+
+coverage_strategy: pairwise
+
+exclusions:
+  - { case: views, reason: "제외 없음 — 단일 축" }
+
+effects:
+  - widget_draws_three_views              # 격자·가로 줄·목록
+  - widget_head_toggles                   # 머리 줄
+  - widget_head_off_when_unset            # 편집기에서 끄면 속성이 사라진다
+  - widget_renders_nothing_without_label  # 방문자에게는 없음·편집기는 안내
+  - widget_empty_and_loading_differ       # 빈 문구와 받는 중
+  - widget_root_takes_editor_props        # 루트에 id·폭·편집기 속성
+  - widget_palette_declared               # 팔레트·부품·번들 이름
+  - widget_palette_gated_by_module        # 모듈이 꺼지면 그리지도 요청하지도 않음
+  - widget_sample_matches_response        # 캔버스 표본
+  - override_registered_everywhere        # 등재 세 자리
+  - override_keeps_prop_contract          # 속성 계약
+  - override_controls_connected           # 컨트롤
+  - override_grid_columns                 # 폭별 열 수
+  - override_rail                         # 가로 줄
+  - override_head_off_when_unset          # 편집기에서 끄면 세 형태 모두 머리 줄이 빈다
+  - override_list_rows                    # 목록 줄
+  - override_states                       # 0개·받는 중·라벨 없음
+  - widget_insert_creates_source          # 놓으면 데이터소스가 생김
+  - widget_saved_screen_shows_products    # 저장한 화면에 실제 상품
+  - widget_view_switch_redraws_canvas     # 형태를 바꾸면 캔버스가 바로 바뀜
+
+validation:
+  audit_rule: test-scenario-reverse-mapping
+  note: |
+    편집기 속성 패널 조작과 기기 폭은 브라우저 실측이 함께 덮는다.

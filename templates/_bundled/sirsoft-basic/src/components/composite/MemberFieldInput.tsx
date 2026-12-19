@@ -42,7 +42,20 @@ const t = (key: string, params?: Record<string, string | number>): string =>
 export interface MemberFieldOption {
   value: string;
   label: string;
+  /** 라벨 앞 그림 클래스 — 확장이 선택지에 실어 보낸다(배송국가·결제 통화의 국기) */
+  iconClass?: string;
 }
+
+/**
+ * 국가 선택지에 국기 그림 클래스를 붙인다 (값이 두 글자 국가 코드일 때만). 그림은 템플릿에 동봉한 flag-icons 다.
+ *
+ * @param option 선택지
+ * @returns 국기 클래스를 더한 선택지
+ */
+const withCountryFlag = (option: MemberFieldOption): MemberFieldOption =>
+  !option.iconClass && /^[A-Za-z]{2}$/.test(option.value)
+    ? { ...option, iconClass: `fi fi-${option.value.toLowerCase()}` }
+    : option;
 
 /** 서버가 주는 항목 계약 (`GET /api/auth/register/fields` 등) */
 export interface MemberFieldContract {
@@ -281,7 +294,9 @@ const MemberFieldInput: React.FC<MemberFieldInputProps> = ({
           : timezones ?? readGlobalTimezones();
     const widgetOptions = [
       ...(field.required && shown !== '' ? [] : [{ value: '', label: field.placeholder ?? t('member.fields.select_placeholder') }]),
-      ...source.map((option) => (typeof option === 'string' ? { value: option, label: option } : option)),
+      ...source
+        .map((option) => (typeof option === 'string' ? { value: option, label: option } : option))
+        .map((option) => (isCountry ? withCountryFlag(option) : option)),
     ];
 
     return root(

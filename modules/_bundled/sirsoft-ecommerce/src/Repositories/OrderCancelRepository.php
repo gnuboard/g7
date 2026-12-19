@@ -163,7 +163,9 @@ class OrderCancelRepository implements OrderCancelRepositoryInterface
     {
         // 취소는 환불 정보 표기를 위해 `refund` 를 함께 싣는다. 상품 요약은 헤더
         // `items_snapshot` 이 담당한다 (목록 응답의 하위 컬렉션 규율).
-        $query = $this->model->newQuery()->with(['order.shippingAddress', 'refund']);
+        $query = $this->model->newQuery()->with(['order.shippingAddress', 'order.user:id,uuid', 'refund',
+            // 상품 이름 링크(상품 코드) — 요약의 첫 상품을 찾는 칸만
+            'cancelOptions:id,order_cancel_id,order_option_id', 'cancelOptions.orderOption:id,product_id', 'cancelOptions.orderOption.product:id,product_code']);
 
         $this->applyAdminClaimFilters($query, $filters);
 

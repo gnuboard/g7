@@ -56,7 +56,7 @@
 | `ProductCommonInfo` | `ecommerce_product_common_infos` | 6 | products→Product | 검색 색인 |
 | `ProductImage` | `ecommerce_product_images` | 16 | product→Product, creator→User | SoftDeletes |
 | `ProductInquiry` | `ecommerce_product_inquiries` | 7 | product→Product, user→User, inquirable→? | SoftDeletes |
-| `ProductLabel` | `ecommerce_product_labels` | 4 | assignments→ProductLabelAssignment | - |
+| `ProductLabel` | `ecommerce_product_labels` | 5 | assignments→ProductLabelAssignment | - |
 | `ProductLabelAssignment` | `ecommerce_product_label_assignments` | 4 | product→Product, label→ProductLabel | - |
 | `ProductNotice` | `ecommerce_product_notices` | 2 | product→Product | - |
 | `ProductNoticeTemplate` | `ecommerce_product_notice_templates` | 6 | - | - |
@@ -258,6 +258,13 @@
 `desired_delivery_date` 는 모델에서 날짜로 변환하지 않고 `Y-m-d` 문자열로 둔다 — 시각이 없는 값을 날짜 객체로 바꾸면 보는 사람의 시간대에 따라
 하루가 밀릴 수 있다. 기본 품목군은 `database/seeders/data/product_notice_templates.json` 이 원천이고, 업그레이드 스텝은 그 시점의 사본을 따로 들고 있다.
 
+### 상품 라벨 (1.4.3)
+
+- `ecommerce_product_labels.slug` — 라벨의 주소 이름(유일, 최대 100자, 소문자·숫자·하이픈). 사용자 라벨 목록 주소와 목록 필터 `label` 이 이 값을 쓴다. 기존 라벨은 업데이트할 때 `label-{번호}` 로 채운다.
+- 사용자 화면의 라벨은 `Product::publicLabels()` 한 곳에서 고른다 — 켜져 있고 오늘 유효한 연결만, 라벨 순서대로. 관리자 화면은 종료·예정·꺼진 연결까지 모두 본다.
+- 상품 저장은 보낸 라벨 연결 전체를 그대로 저장한다. 예정이거나 끝난 연결도 지우지 않는다.
+- 라벨 순서는 관리자 목록·뱃지·라벨 칩이 모두 `ProductLabel::scopeOrdered`(`sort_order` → `id`)를 쓴다. 순서를 주지 않은 새 라벨은 `ProductLabelRepository::create()` 가 맨 끝 번호를 준다.
+
 ### 기획전 (1.4.3)
 
 기획전 하나 = `ecommerce_exhibitions`(머리 정보·기간·종료 후 처리·노출·조회수·스타일 판) + 탭(`ecommerce_exhibition_tabs`) + 구역(`ecommerce_exhibition_sections`, 종류 content·image·products·coupons, 위치는 공통 또는 탭 하나) + 구역의 상품 연결(`ecommerce_exhibition_products`)·쿠폰 연결(`ecommerce_exhibition_coupons`) + 이미지(`ecommerce_exhibition_images`, 자리 thumbnail·banner_pc·banner_mobile·section_pc·section_mobile) + 분류(`ecommerce_exhibition_categories`, 목록 탭용 이름표 — 상품 분류와 무관).
@@ -387,7 +394,7 @@ NULL 로 끊습니다(nullOnDelete 와 같은 결과를 명시적으로). 새 �
 ## 마이그레이션
 
 <!-- @generated:migrations START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
-마이그레이션 159개.
+마이그레이션 160개.
 
 | 파일 | 생성 테이블 | 변경 테이블 | down() |
 |---|---|---|---|
@@ -540,6 +547,7 @@ NULL 로 끊습니다(nullOnDelete 와 같은 결과를 명시적으로). 새 �
 | `2026_12_12_000007_create_ecommerce_exhibition_products_table.php` | `ecommerce_exhibition_products` | `ecommerce_exhibition_products` | ✅ |
 | `2026_12_12_000008_create_ecommerce_exhibition_coupons_table.php` | `ecommerce_exhibition_coupons` | `ecommerce_exhibition_coupons` | ✅ |
 | `2026_12_12_000009_create_ecommerce_exhibition_images_table.php` | `ecommerce_exhibition_images` | `ecommerce_exhibition_images` | ✅ |
+| `2026_12_12_100001_add_slug_to_ecommerce_product_labels_table.php` | - | `ecommerce_product_labels` | ✅ |
 | `2026_12_17_000001_add_desired_delivery_date_to_ecommerce_orders_table.php` | - | `ecommerce_orders` | ✅ |
 | `2026_12_17_000002_add_phone_inquiry_and_seller_fields_to_ecommerce_products_table.php` | - | `ecommerce_products` | ✅ |
 | `2026_12_17_000003_add_seller_email_and_default_stock_to_ecommerce_categories_table.php` | - | `ecommerce_categories` | ✅ |

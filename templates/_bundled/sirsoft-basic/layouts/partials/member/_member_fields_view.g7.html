@@ -8,7 +8,7 @@
       <!-- 한 줄 항목 — 라벨은 왼쪽, 값은 오른쪽. 긴 값(주소, 공백 없는 홈페이지 주소 등)은 줄 폭의 60% 안에서 줄을 바꾼다. -->
       <div data-if="{{field.type !== 'textarea' &amp;&amp; field.renderer !== 'file'}}" class="flex justify-between items-start gap-3">
         <span class="text-sm text-gray-600 dark:text-gray-400 min-w-0 break-words">{{field.label}}</span>
-        <span class="text-sm text-gray-900 dark:text-white text-right min-w-0 max-w-[60%] wrap-anywhere">{{field.display_value || '-'}}</span>
+        <span class="text-sm text-gray-900 dark:text-white text-right min-w-0 max-w-[60%] wrap-anywhere"><span data-if="{{!!(field.display_icon_class || field.display_country)}}" class="{{(field.display_icon_class || ('fi fi-' + (field.display_country ?? '').toLowerCase())) + ' mr-1.5'}}" aria-hidden="true"/><span>{{field.display_value || '-'}}</span></span>
       </div>
       <!-- 여러 줄 글 — 라벨 아래에 줄바꿈을 살려 그린다. -->
       <div data-if="{{field.type === 'textarea' &amp;&amp; field.renderer !== 'file'}}" class="space-y-2">

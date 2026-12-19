@@ -29,6 +29,7 @@
 | --- | --- | --- | --- | --- | --- |
 | email | query | string | 아니오 | max 255 | 회원 이메일 부분 일치 검색 |
 | session_id | query | string | 아니오 | max 100 | 게스트 세션 ID 부분 일치 검색. 목록이 앞 8자만 보여 주므로 앞부분이나 중간 부분으로도 찾을 수 있다 |
+| user_uuid | query | string(uuid) | 아니오 | uuid | 회원 한정 (회원 UUID). 목록의 이름 메뉴 「이 회원으로 검색」이 쓴다. 그런 회원이 없으면 빈 결과 |
 | consent_keys | query | array | 아니오 | 항목마다 max 100 | 동의 항목 키 필터 (일치하는 키 중 하나). 배열이 아닌 단일 값도 한 항목짜리 배열로 받는다 |
 | actions | query | array | 아니오 | `granted`, `revoked`, `rejected` (`ConsentAction` 전 케이스) | 변경 유형 필터 (일치하는 값 중 하나). 단일 값도 받는다 |
 | sources | query | array | 아니오 | `banner`, `preference_center`, `register`, `mypage`, `mypage_renew_all`, `withdraw` (`ConsentSource` 전 케이스) | 변경 경로 필터 (일치하는 값 중 하나). 단일 값도 받는다. `withdraw` 는 회원 탈퇴 시 활성 동의 일괄 철회 기록이다 |

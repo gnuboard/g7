@@ -75,7 +75,8 @@
             "link_password": "계정 연결 — 비밀번호 확인",
             "link_email_code": "계정 연결 — 메일 코드",
             "link_expired": "계정 연결 — 만료",
-            "unlink_confirm": "연결 해제 — 확인"
+            "unlink_confirm": "연결 해제 — 확인",
+            "unlink_last_method": "연결 해제 — 마지막 로그인 수단"
         }
     },
     "mypage": {
@@ -571,6 +572,15 @@
             "saml_idp_initiated_warning": "요청을 G7 이 시작하지 않아 위조 위험이 더 큽니다. 응답은 한 번만 받고 유효 시각을 엄격히 봅니다.",
             "saml_lookup_directory_none": "재직 조회용 디렉터리를 고르지 않으면 SAML 주기 점검은 꺼져 있습니다. SCIM 또는 세션 수명 상한을 쓰세요.",
             "saml_site_url_invalid": "사이트 주소의 호스트에 밑줄(_) 등이 있어 SAML 을 쓸 수 없습니다. 밑줄 없는 호스트로 사이트 주소를 바꾸세요."
+        },
+        "list_tools": {
+            "total_count": "총 {{count}}건",
+            "per_page": "{{count}}개",
+            "view_member": "회원정보 보기",
+            "search_member": "이 회원으로 검색",
+            "member_filter_notice": "회원 한 명의 기록만 표시 중입니다.",
+            "member_filter_clear": "회원 필터 해제",
+            "real_name": "실명 {{name}}"
         }
     }
 }

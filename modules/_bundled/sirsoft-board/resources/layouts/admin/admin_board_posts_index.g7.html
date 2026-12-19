@@ -22,9 +22,44 @@
     </error-handling>
   </data-source>
   <init-local>
-    <field name="searchField" value="all"/>
-    <field name="searchQuery" value=""/>
+    <field name="showDetailFilter" :value="false"/>
+    <field name="filter">
+      <field name="searchField" value="all"/>
+      <field name="searchKeyword" value=""/>
+      <field name="category" value=""/>
+      <field name="dateFrom" value=""/>
+      <field name="dateTo" value=""/>
+      <field name="status" value=""/>
+    </field>
   </init-local>
+  <!-- 검색 — 검색 버튼과 Enter 가 함께 쓴다. 담아 둔 조건을 한 번에 주소로 옮기고 쪽은 비운다(뒤쪽 페이지를 보던 중 검색해 빈 화면이 열리지 않게 — 공개 #75). 정렬·쪽당 개수·회원 한정은 건드리지 않는다 -->
+  <action name="searchPosts">
+    <sequence>
+      <!-- 다른 행 집합이 되므로 고른 글을 먼저 비운다 -->
+      <set-state target="global" :selectedIds_board_posts="[]"/>
+      <navigate path="/admin/board/{{route.slug}}" :mergeQuery="true" :replace="true" transition_overlay_target="posts_data_grid__body">
+        <query page="" filters[0][field]="{{_local.filter.searchField || 'all'}}" filters[0][value]="{{_local.filter.searchKeyword || ''}}" filters[0][operator]="like" category="{{_local.filter.category || ''}}" created_at_from="{{_local.filter.dateFrom || ''}}" created_at_to="{{_local.filter.dateTo || ''}}" status="{{_local.filter.status || ''}}"/>
+      </navigate>
+    </sequence>
+  </action>
+  <!-- 초기화 — 입력값과 주소를 함께 비운다. 한쪽만 비우면 입력칸에 지운 값이 남아 다음 검색에 되살아난다 -->
+  <action name="resetPostFilters">
+    <sequence>
+      <set-state target="_local">
+        <field name="filter">
+          <field name="searchField" value="all"/>
+          <field name="searchKeyword" value=""/>
+          <field name="category" value=""/>
+          <field name="dateFrom" value=""/>
+          <field name="dateTo" value=""/>
+          <field name="status" value=""/>
+        </field>
+      </set-state>
+      <set-state target="global" :selectedIds_board_posts="[]"/>
+      <!-- audit:allow layout-list-context-navigate-merge-query 초기화 버튼 — 목록 상태를 전부 비우는 것이 이 버튼의 목적이므로 병합하지 않는다. -->
+      <navigate path="/admin/board/{{route.slug}}" :mergeQuery="false" :replace="true"/>
+    </sequence>
+  </action>
   <permissions>
     <permission>sirsoft-board.boards.read</permission>
   </permissions>
@@ -34,8 +69,15 @@
   <init>
     <set-state target="global">
       <field name="_local">
-        <field name="searchField" value="{{query['filters[0][field]'] || 'all'}}"/>
-        <field name="searchQuery" value="{{query['filters[0][value]'] || ''}}"/>
+        <field name="showDetailFilter" value="{{!!(query.category || query.created_at_from || query.created_at_to || query.status)}}"/>
+        <field name="filter">
+          <field name="searchField" value="{{query['filters[0][field]'] || 'all'}}"/>
+          <field name="searchKeyword" value="{{query['filters[0][value]'] || ''}}"/>
+          <field name="category" value="{{query.category || ''}}"/>
+          <field name="dateFrom" value="{{query.created_at_from || ''}}"/>
+          <field name="dateTo" value="{{query.created_at_to || ''}}"/>
+          <field name="status" value="{{query.status || ''}}"/>
+        </field>
       </field>
     </set-state>
     <!-- 다른 게시판 목록으로 넘어오면 앞 게시판에서 고른 글이 남아 일괄 처리에 실렸다 — 화면에 들어올 때마다 비운다 -->
@@ -91,63 +133,58 @@
       <div data-ref="search_filter_area" class="board-admin-card">
         <div data-ref="search_row" class="board-flex-center board:flex-row board:gap-3">
           <!-- 검색 대상 — 고정 대상 뒤에 이 게시판에서 「검색 대상」을 켠 글 추가 항목이 이름으로 붙는다(값은 `field:{항목 키}`) -->
-          <select data-ref="search_field_select" aria-label="$t:common.search_field" value="{{_local.searchField || 'all'}}" class="board:h-9 board:w-32" options="{{[{ value: 'all', label: $t('sirsoft-board.admin.posts.search_fields.all') }, { value: 'title_content', label: $t('sirsoft-board.admin.posts.search_fields.title_content') }, { value: 'title', label: $t('sirsoft-board.admin.posts.search_fields.title') }, { value: 'content', label: $t('sirsoft-board.admin.posts.search_fields.content') }, { value: 'author', label: $t('sirsoft-board.admin.posts.search_fields.author') }].concat((posts?.data?.board?.settings?.post_field_search ?? []).map(f =&gt; ({ value: 'field:' + f.key, label: f.label })))}}">
+          <select data-ref="search_field_select" aria-label="$t:common.search_field" value="{{_local.filter.searchField || 'all'}}" class="board:h-9 board:w-32" options="{{[{ value: 'all', label: $t('sirsoft-board.admin.posts.search_fields.all') }, { value: 'title_content', label: $t('sirsoft-board.admin.posts.search_fields.title_content') }, { value: 'title', label: $t('sirsoft-board.admin.posts.search_fields.title') }, { value: 'content', label: $t('sirsoft-board.admin.posts.search_fields.content') }, { value: 'author', label: $t('sirsoft-board.admin.posts.search_fields.author') }].concat((posts?.data?.board?.settings?.post_field_search ?? []).map(f =&gt; ({ value: 'field:' + f.key, label: f.label })))}}">
             <on type="change">
-              <set-state searchField="{{$event.target.value}}"/>
+              <set-state target="_local" filter.searchField="{{$event.target.value}}"/>
             </on>
           </select>
-          <input data-ref="search_input" type="text" placeholder="$t:sirsoft-board.admin.posts.search_placeholder" value="{{_local.searchQuery || ''}}" class="board:flex-1 board:min-w-0 board:px-3 board:py-2 board:border board:border-gray-300 board:dark:border-gray-600 board:rounded-lg board:bg-white board:dark:bg-gray-800 board:text-gray-900 board:dark:text-white board:text-sm board:mr-4">
+          <input data-ref="search_input" type="text" placeholder="$t:sirsoft-board.admin.posts.search_placeholder" value="{{_local.filter.searchKeyword || ''}}" class="board:flex-1 board:min-w-0 board:px-3 board:py-2 board:border board:border-gray-300 board:dark:border-gray-600 board:rounded-lg board:bg-white board:dark:bg-gray-800 board:text-gray-900 board:dark:text-white board:text-sm board:mr-4">
             <on type="change">
-              <set-state searchQuery="{{$event.target.value}}"/>
+              <set-state target="_local" filter.searchKeyword="{{$event.target.value}}"/>
             </on>
             <on type="keypress" key="Enter">
-              <!-- 검색 실행 — 검색 버튼과 동일하게 page 는 1페이지로 되돌린다. 되돌리지 않으면 5페이지를 보던 중 검색 시 결과의 5페이지로 가 빈 화면이 열린다 (공개 #75). -->
-              <navigate path="/admin/board/{{route.slug}}" :mergeQuery="true" :replace="true" transition_overlay_target="posts_data_grid__body">
-                <query page="" filters[0][field]="{{_local.searchField || 'all'}}" filters[0][value]="{{$event.target.value}}" filters[0][operator]="like"/>
-              </navigate>
+              <action-ref name="searchPosts"/>
             </on>
           </input>
           <button type="button" data-ref="advanced_search_toggle" class="board-flex-center board:gap-2 board:px-4 board:py-2.5 board:bg-gray-800 board:dark:bg-gray-700 board:border-0 board:rounded-xl board:text-white board:dark:text-gray-200 board:font-medium board:hover:bg-gray-900 board:dark:hover:bg-gray-600 board:focus:ring-2 board:focus:ring-blue-500 board:dark:focus:ring-blue-400 board:transition-colors board:text-sm">
             <on type="click">
-              <!-- 고급 검색을 펼치고 접는다 — 화면 표시일 뿐이라 URL 에 남기지 않는다(새로고침하면 접힌 채로 시작한다) -->
-              <set-state target="global" showAdvancedSearch="{{!_global.showAdvancedSearch}}"/>
+              <!-- 고급 검색을 펼치고 접는다 — 화면 표시일 뿐이라 URL 에 남기지 않는다. 걸린 상세 조건이 있으면 펼친 채로 시작한다(무엇으로 좁혔는지 보이게) -->
+              <set-state target="_local" showDetailFilter="{{!_local.showDetailFilter}}"/>
             </on>
             <span>$t:sirsoft-board.admin.posts.advanced_search</span>
-            <icon name="{{_global.showAdvancedSearch ? 'chevron-up' : 'chevron-down'}}" class="board:text-base board:text-white board:dark:text-gray-300"/>
+            <icon name="{{_local.showDetailFilter ? 'chevron-up' : 'chevron-down'}}" class="board:text-base board:text-white board:dark:text-gray-300"/>
           </button>
         </div>
-        <div data-ref="advanced_filters" data-if="{{_global.showAdvancedSearch}}" class="board:space-y-4 board:mt-4">
+        <div data-ref="advanced_filters" data-if="{{_local.showDetailFilter}}" class="board:space-y-4 board:mt-4">
           <div data-ref="category_filter_row" data-if="{{posts?.data?.board?.categories &amp;&amp; posts?.data?.board?.categories.length > 0}}" class="board-flex-center board:flex-wrap board:gap-3">
             <span class="board-text-body board:font-medium board:min-w-[80px]">$t:sirsoft-board.admin.posts.filters.category_label</span>
-            <select data-ref="category_filter" aria-label="$t:sirsoft-board.admin.posts.filters.category_label" value="{{query.category || 'all'}}" class="board:h-9 board:min-w-[200px]" options="{{([{value:'all', label:'$t:sirsoft-board.admin.posts.filters.category_all'},{value:'unclassified', label:'$t:sirsoft-board.admin.posts.filters.category_unclassified'}].concat((posts?.data?.board?.categories||[]).map(function(c){return{value:c,label:c};}))) ?? []}}">
+            <select data-ref="category_filter" aria-label="$t:sirsoft-board.admin.posts.filters.category_label" value="{{_local.filter.category || 'all'}}" class="board:h-9 board:min-w-[200px]" options="{{([{value:'all', label:'$t:sirsoft-board.admin.posts.filters.category_all'},{value:'unclassified', label:'$t:sirsoft-board.admin.posts.filters.category_unclassified'}].concat((posts?.data?.board?.categories||[]).map(function(c){return{value:c,label:c};}))) ?? []}}">
               <on type="change">
-                <!-- 분류는 고르는 즉시 적용된다. 「전체」는 빈 문자열로 보내 서버가 조건 없음으로 읽게 하고, 페이지는 1 로 되돌린다. 가려지는 것은 표 본문뿐이라 필터 줄은 그대로 손에 남는다 -->
-                <navigate path="/admin/board/{{route.slug}}" :mergeQuery="true" :replace="true" transition_overlay_target="posts_data_grid__body">
-                  <query category="{{$event.target.value === 'all' ? '' : $event.target.value}}" :page="1"/>
-                </navigate>
+                <!-- 고른 분류는 담아만 둔다. 「전체」는 빈 값이라 주소에서 빠진다 -->
+                <set-state target="_local" filter.category="{{$event.target.value === 'all' ? '' : $event.target.value}}"/>
               </on>
             </select>
           </div>
           <div data-ref="date_filter_row" class="board-flex-center board:flex-wrap board:gap-3">
             <span class="board-text-body board:font-medium board:min-w-[80px]">$t:sirsoft-board.admin.posts.filters.date_from</span>
-            <input data-ref="date_from" type="date" aria-label="$t:sirsoft-board.admin.posts.filters.date_from" value="{{query.created_at_from || ''}}" class="board-input board:min-w-[200px]">
+            <input data-ref="date_from" type="date" aria-label="$t:sirsoft-board.admin.posts.filters.date_from" value="{{_local.filter.dateFrom || ''}}" class="board-input board:min-w-[200px]">
               <on type="change">
-                <!-- 시작 날짜는 고른 즉시 적용하지 않고 전역에 담아 둔다 — 끝 날짜와 짝을 이루어야 뜻이 서므로, 한쪽만 정해진 상태로 목록이 다시 읽히지 않게 검색 버튼까지 미룬다 -->
-                <set-state target="global" dateFrom="{{$event.target.value}}"/>
+                <!-- 시작 날짜 — 끝 날짜와 짝을 이루어야 뜻이 서므로 담아만 두고 검색 버튼이 적용한다 -->
+                <set-state target="_local" filter.dateFrom="{{$event.target.value}}"/>
               </on>
             </input>
             <span class="board-text-label-subtle">~</span>
             <span class="board-text-body board:font-medium board:min-w-[80px]">$t:sirsoft-board.admin.posts.filters.date_to</span>
-            <input data-ref="date_to" type="date" aria-label="$t:sirsoft-board.admin.posts.filters.date_to" value="{{query.created_at_to || ''}}" class="board-input board:min-w-[200px]">
+            <input data-ref="date_to" type="date" aria-label="$t:sirsoft-board.admin.posts.filters.date_to" value="{{_local.filter.dateTo || ''}}" class="board-input board:min-w-[200px]">
               <on type="change">
-                <!-- 끝 날짜 — 시작 날짜와 같은 이유로 담아만 둔다. 두 값 다 「손대지 않음(undefined)」과 「비움('')」이 구분되고, 검색 버튼이 그 차이로 기존 URL 값을 이어받을지 지울지를 가른다 -->
-                <set-state target="global" dateTo="{{$event.target.value}}"/>
+                <!-- 끝 날짜 — 시작 날짜와 같은 이유로 담아만 둔다 -->
+                <set-state target="_local" filter.dateTo="{{$event.target.value}}"/>
               </on>
             </input>
           </div>
           <div data-ref="status_filter_row" class="board-flex-center board:flex-wrap board:gap-3">
             <span class="board-text-body board:font-medium board:min-w-[80px]">$t:sirsoft-board.admin.posts.filters.status_label</span>
-            <radio-group data-type="composite" data-ref="status_filter" name="status_filter" value="{{query.status || ''}}" :inline="true">
+            <radio-group data-type="composite" data-ref="status_filter" name="status_filter" value="{{_local.filter.status || ''}}" :inline="true">
               <prop name="options">
                 <item label="$t:sirsoft-board.admin.posts.filters.status_all" value=""/>
                 <item label="$t:sirsoft-board.admin.posts.filters.status_published" value="published"/>
@@ -156,41 +193,33 @@
                 <item label="$t:sirsoft-board.admin.posts.filters.status_secret" value="secret"/>
               </prop>
               <on type="change">
-                <!-- 상태 필터 변경 — 카테고리 필터와 동일하게 page 를 1페이지로 되돌린다. 되돌리지 않으면 뒤쪽 페이지에서 필터를 바꿀 때 빈 화면이 열린다 (공개 #75). -->
-                <navigate path="/admin/board/{{route.slug}}" :mergeQuery="true" :replace="true" transition_overlay_target="posts_data_grid__body">
-                  <query status="{{$event.target.value}}" :page="1"/>
-                </navigate>
+                <!-- 고른 상태는 담아만 둔다 — 검색 버튼이 다른 조건과 함께 적용한다 -->
+                <set-state target="_local" filter.status="{{$event.target.value}}"/>
               </on>
             </radio-group>
           </div>
         </div>
         <div data-ref="search_buttons" class="board:flex board:justify-center board:gap-2 board:mt-4">
           <responsive on="portable" class="board:grid board:grid-cols-2 board:gap-2 board:mt-4"/>
-          <button type="button" data-ref="reset_button" class="board:px-4 board:py-2 board:bg-white board:dark:bg-gray-800 board-text-body board:border board:border-gray-300 board:dark:border-gray-600 board:rounded-lg board:hover:bg-gray-50 board:dark:hover:bg-gray-700 board:transition-colors board:font-medium">
+          <button type="button" data-ref="search_button" class="board-btn board-btn-primary">
             <responsive on="portable" class-merge="board:w-full"/>
             <on type="click">
-              <!-- 초기화 ①  손에 들고 있던 검색·필터 값을 먼저 비운다 — 아래 이동이 URL 만 털기 때문에, 이것을 빼면 화면의 입력칸에 지운 값이 남는다 -->
-              <set-state target="global" searchField="all" searchQuery="" categoryFilter="" dateFrom="" dateTo=""/>
-            </on>
-            <on type="click">
-              <!-- audit:allow layout-list-context-navigate-merge-query 초기화 버튼 — 목록 상태를 전부 비우는 것이 이 버튼의 목적이므로 병합하지 않는다. -->
-              <navigate path="/admin/board/{{route.slug}}" :mergeQuery="false"/>
-            </on>
-            <span>$t:sirsoft-board.admin.posts.reset</span>
-          </button>
-          <button type="button" data-ref="search_button" class="board:px-4 board:py-2 board:bg-gray-800 board:dark:bg-gray-600 board:text-white board:rounded-lg board:hover:bg-gray-900 board:dark:hover:bg-gray-500 board:transition-colors board:text-sm board:font-medium">
-            <responsive on="portable" class-merge="board:w-full"/>
-            <on type="click">
-              <!-- 검색 실행 — 열거한 검색 조건만 덮어쓰고 정렬/페이지당 개수 등 나머지 목록 상태는 유지한다. page 는 새 검색이므로 1페이지로 되돌린다 (공개 #75). -->
-              <navigate path="/admin/board/{{route.slug}}" :mergeQuery="true" :replace="true" transition_overlay_target="posts_data_grid__body">
-                <query page="" filters[0][field]="{{_local.searchField || 'all'}}" filters[0][value]="{{_local.searchQuery || ''}}" filters[0][operator]="like" category="{{_global.categoryFilter !== undefined ? _global.categoryFilter : (query.category || '')}}" created_at_from="{{_global.dateFrom !== undefined ? _global.dateFrom : (query.created_at_from || '')}}" created_at_to="{{_global.dateTo !== undefined ? _global.dateTo : (query.created_at_to || '')}}"/>
-              </navigate>
+              <action-ref name="searchPosts"/>
             </on>
             <span>$t:sirsoft-board.admin.posts.search</span>
           </button>
+          <button type="button" data-ref="reset_button" class="board-btn board-btn-outline">
+            <responsive on="portable" class-merge="board:w-full"/>
+            <on type="click">
+              <action-ref name="resetPostFilters"/>
+            </on>
+            <span>$t:sirsoft-board.admin.posts.reset</span>
+          </button>
         </div>
       </div>
-      <div class="board-flex-center board:justify-end board:gap-3 board:mb-4">
+      <!-- 건수·정렬·쪽당 개수 줄 — 형제 관리자 목록과 같은 자리. 필터를 걸었을 때 몇 건이 남았는지 표를 세지 않고 안다 -->
+      <div data-ref="table_header_bar" class="board-flex-center board:flex-wrap board:gap-3 board:mb-4">
+        <span data-ref="total_count" class="board-text-label board:mr-auto"><blur-until-loaded sources="posts"/>$t:sirsoft-board.admin.posts.total_count|count={{posts?.data?.pagination?.total ?? 0}}</span>
         <!-- 정렬 — 고정 기준 뒤에 정렬할 수 있는 글 추가 항목이 오름차순·내림차순 두 줄씩 붙는다(기준 이름은 `field:{항목 키}`) -->
         <select name="sort_by" aria-label="$t:common.sort_order" class="board:w-40" value="{{(query.sort_by || 'created_at') + '_' + (query.sort_order || 'desc')}}" options="{{[{ value: 'created_at_desc', label: $t('sirsoft-board.admin.posts.sort.latest') }, { value: 'created_at_asc', label: $t('sirsoft-board.admin.posts.sort.oldest') }, { value: 'view_count_desc', label: $t('sirsoft-board.admin.posts.sort.view_count_high') }, { value: 'view_count_asc', label: $t('sirsoft-board.admin.posts.sort.view_count_low') }].concat((posts?.data?.board?.settings?.post_field_sort ?? []).flatMap(f =&gt; [{ value: 'field:' + f.key + '_asc', label: $t('sirsoft-board.admin.posts.sort.field_asc', { name: f.label }) }, { value: 'field:' + f.key + '_desc', label: $t('sirsoft-board.admin.posts.sort.field_desc', { name: f.label }) }]))}}">
           <on type="change">
@@ -281,8 +310,8 @@
       <data-grid :pageHrefMergeQuery="true" pageHref="/admin/board/{{route.slug}}?page={page}" data-type="composite" selectedCountText="" data-ref="posts_data_grid" rowLabelField="title" :data-blur-until-loaded="true" rowClassName="{{row.row_type === 'notice' ? ($selected ? 'board:bg-blue-50/50' : 'board:bg-blue-50') + ' board:dark:bg-blue-900/20 board:hover:bg-gray-50 board:dark:hover:bg-gray-700/30' :(row.row_type === 'reply' ? 'board:bg-gray-50 board:dark:bg-gray-800/50 board:hover:bg-gray-50 board:dark:hover:bg-gray-700/30' : '')}}" data="{{raw:posts?.data?.data}}" :sortable="true" :pagination="true" :alwaysShowPagination="true" :pageSize="15" :serverSidePagination="true" serverCurrentPage="{{posts?.data?.pagination?.current_page ?? 1}}" serverTotalPages="{{posts?.data?.pagination?.last_page ?? null}}" serverHasMorePages="{{posts?.data?.pagination?.has_more_pages ?? false}}" selectable="{{posts?.data?.abilities?.can_manage === true}}" selectionScope="page" selectedIds="{{_global.selectedIds_board_posts || []}}" idField="id" :responsiveBreakpoint="768" :showFirstLast="true" columnSelectorText="$t:common.column_selector" emptyMessage="{{posts === undefined ? '' : (posts === null ? $t('sirsoft-board.common.list_load_failed') : $t('common.no_data'))}}" requiredText="$t:common.required">
         <column field="number" header="$t:sirsoft-board.admin.posts.columns.number" :sortable="false" :required="true">
           <cell>
-            <span data-if="{{row.row_type === 'notice'}}" class="board:inline-flex board:items-center board:px-2.5 board:py-0.5 board:rounded board:text-xs board:font-bold board:bg-blue-600 board:text-white board:dark:bg-blue-600">{{row.number ?? '-'}}</span>
-            <span data-if="{{row.row_type === 'reply'}}" class="board:inline-flex board:items-center board:px-2.5 board:py-0.5 board:rounded board:text-xs board:font-medium board:bg-purple-100 board:text-purple-800 board:dark:bg-purple-900 board:dark:text-purple-200">{{row.number ?? '-'}}</span>
+            <span data-if="{{row.row_type === 'notice'}}" class="board:inline-flex board:items-center board:px-2.5 board:py-0.5 board:rounded board:whitespace-nowrap board:text-xs board:font-bold board:bg-blue-600 board:text-white board:dark:bg-blue-600">{{row.number ?? '-'}}</span>
+            <span data-if="{{row.row_type === 'reply'}}" class="board:inline-flex board:items-center board:px-2.5 board:py-0.5 board:rounded board:whitespace-nowrap board:text-xs board:font-medium board:bg-purple-100 board:text-purple-800 board:dark:bg-purple-900 board:dark:text-purple-200">{{row.number ?? '-'}}</span>
             <span data-if="{{row.row_type === 'normal'}}" class="board:font-medium board:text-gray-900 board:dark:text-white">{{row.number ?? '-'}}</span>
           </cell>
         </column>
@@ -297,11 +326,11 @@
               <div class="board:flex-1 board:min-w-0">
                 <div class="board-flex-center board:gap-2 board:flex-wrap">
                   <!-- 카테고리 배지 -->
-                  <span data-if="{{row.category}}" class="board:inline-flex board:items-center board:px-2.5 board:py-0.5 board:rounded-full board:text-xs board:font-medium board:bg-gray-100 board:text-gray-800 board:dark:bg-gray-700 board:dark:text-gray-200">{{raw:row.category}}</span>
+                  <span data-if="{{row.category}}" class="board:inline-flex board:items-center board:px-2.5 board:py-0.5 board:rounded-full board:whitespace-nowrap board:text-xs board:font-medium board:bg-gray-100 board:text-gray-800 board:dark:bg-gray-700 board:dark:text-gray-200">{{raw:row.category}}</span>
                   <!-- 비밀글 아이콘 -->
                   <icon data-if="{{row.is_secret}}" name="lock" class="board:text-sm board-text-muted"/>
                   <!-- 블라인드 배지 -->
-                  <span data-if="{{row?.status === 'blinded'}}" class="board:inline-flex board:items-center board:px-2 board:py-0.5 board:rounded board:text-xs board:font-medium board:bg-orange-100 board:text-orange-800 board:dark:bg-orange-900 board:dark:text-orange-200">$t:sirsoft-board.admin.posts.status.blinded</span>
+                  <span data-if="{{row?.status === 'blinded'}}" class="board:inline-flex board:items-center board:px-2 board:py-0.5 board:rounded board:whitespace-nowrap board:text-xs board:font-medium board:bg-orange-100 board:text-orange-800 board:dark:bg-orange-900 board:dark:text-orange-200">$t:sirsoft-board.admin.posts.status.blinded</span>
                   <!-- 제목 -->
                   <a href="/admin/board/{{row.slug}}/post/{{row.id}}" :mergeQuery="true" class="board:min-w-0 board:wrap-anywhere board-wrap-anywhere board:whitespace-normal board:font-medium board:text-blue-600 board:dark:text-blue-400 board:hover:underline board:cursor-pointer">
                     <on type="click">
@@ -316,9 +345,9 @@
                   <!-- 댓글 수 -->
                   <span data-if="{{row?.comment_count &amp;&amp; row?.comment_count > 0}}" class="board:text-xs board:text-blue-600 board:dark:text-blue-400 board:font-medium">[{{row?.comment_count}}]</span>
                   <!-- 신규 배지 -->
-                  <span data-if="{{row?.is_new}}" class="board:inline-flex board:items-center board:px-2 board:py-0.5 board:rounded board:text-xs board:font-bold board:bg-red-600 board:dark:bg-red-600 board:text-white">N</span>
+                  <span data-if="{{row?.is_new}}" class="board:inline-flex board:items-center board:px-2 board:py-0.5 board:rounded board:whitespace-nowrap board:text-xs board:font-bold board:bg-red-600 board:dark:bg-red-600 board:text-white">N</span>
                   <!-- 삭제됨 배지 -->
-                  <span data-if="{{row?.status === 'deleted'}}" class="board:inline-flex board:items-center board:px-2.5 board:py-0.5 board:rounded-full board:text-xs board:font-medium board:bg-gray-800 board:text-white board:dark:bg-gray-600 board:dark:text-gray-100">$t:sirsoft-board.admin.posts.detail.status_deleted</span>
+                  <span data-if="{{row?.status === 'deleted'}}" class="board:inline-flex board:items-center board:px-2.5 board:py-0.5 board:rounded-full board:whitespace-nowrap board:text-xs board:font-medium board:bg-gray-800 board:text-white board:dark:bg-gray-600 board:dark:text-gray-100">$t:sirsoft-board.admin.posts.detail.status_deleted</span>
                 </div>
                 <!-- 글 추가 항목 — 「목록 표시」를 켠 항목의 값을 제목 아래 한 줄에 「이름 값」으로 잇는다(열을 늘리지 않는다). 볼 수 없는 글은 서버가 값을 싣지 않는다 -->
                 <p data-ref="row_extra_fields" data-if="{{(row.extra_fields ?? []).length &gt; 0}}" title="{{(row.extra_fields ?? []).map(f =&gt; f.label + ' ' + f.display_value).join(' · ')}}" class="board:mt-1 board:text-xs board:text-gray-600 board:dark:text-gray-400 board:truncate">{{(row.extra_fields ?? []).map(f =&gt; f.label + ' ' + f.display_value).join(' · ')}}</p>
@@ -352,7 +381,7 @@
                 <span title="{{row.author.real_name ? $t('sirsoft-board.common.real_name_label', { name: row.author.real_name }) + ' · ' + (row.author.email ?? '') : (row.author.email ?? '')}}" class="board:font-medium board:text-blue-600 board:dark:text-blue-400 board:hover:underline board:cursor-pointer">{{raw:row.author.name}}</span>
               </action-menu>
               <span data-if="{{row.author.is_guest || !row.author.uuid}}" class="board:font-medium board:text-gray-900 board:dark:text-white">{{raw:row.author.name ?? $t('sirsoft-board.admin.posts.unknown_author')}}</span>
-              <span data-if="{{row.author.is_guest}}" class="board:inline-flex board:items-center board:px-2 board:py-0.5 board:rounded board:text-xs board:font-medium board:bg-gray-100 board:text-gray-800 board:dark:bg-gray-700 board:dark:text-gray-200">$t:sirsoft-board.admin.posts.guest</span>
+              <span data-if="{{row.author.is_guest}}" class="board:inline-flex board:items-center board:px-2 board:py-0.5 board:rounded board:whitespace-nowrap board:text-xs board:font-medium board:bg-gray-100 board:text-gray-800 board:dark:bg-gray-700 board:dark:text-gray-200">$t:sirsoft-board.admin.posts.guest</span>
               <!-- 실명 보조 — 회원 조회 권한이 있고 실명이 표시 이름과 다를 때만 응답에 실린다. 눈으로는
                 이름 곁 풍선(`title`)과 메뉴가 맡고, 이 줄은 화면 낭독기에만 「실명: 홍길동」으로 읽힌다. -->
               <span data-testid="author-real-name" data-if="{{!!row.author.real_name}}" class="board-text-tertiary board:sr-only" aria-label="{{raw:$t('sirsoft-board.common.real_name_label', { name: row.author.real_name })}}">{{raw:row.author.real_name}}</span>
@@ -372,6 +401,12 @@
           </cell>
         </column>
         <column field="created_at" header="$t:sirsoft-board.admin.posts.columns.created_at" :sortable="false"/>
+        <prop name="rowActions">
+          <item href="/admin/board/{{row.slug}}/post/{{row.id}}" :mergeQuery="true" id="view" label="$t:sirsoft-board.admin.posts.actions.view" iconName="eye"/>
+          <item href="/admin/board/{{row.slug}}/{{row.id}}/edit" :mergeQuery="true" id="edit" label="$t:sirsoft-board.admin.posts.actions.edit" iconName="pencil" if="{{posts?.data?.abilities?.can_manage === true}}"/>
+          <item href="/board/{{row.slug}}/{{row.id}}" target="_blank" id="view_user_page" label="$t:sirsoft-board.admin.posts.actions.view_user_page" iconName="arrow-up-right-from-square"/>
+          <item href="/admin/users/{{row.author.uuid}}" target="_blank" id="view_member" label="$t:sirsoft-board.admin.posts.cell.view_member" iconName="user" disabledField="author.uuid"/>
+        </prop>
         <on type="change" event="onSelectionChange">
           <!-- 체크한 행들을 전역에 모은다 — 위 일괄 처리 버튼들이 이 목록을 보고 잠기거나 풀린다 -->
           <set-state target="global" selectedIds_board_posts="{{$args[0]}}"/>

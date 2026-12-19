@@ -49,6 +49,14 @@
 같은 규약이 이 모듈의 다른 목록 응답(주문·쿠폰·마일리지·문의·리뷰 등)에도 적용됩니다.
 상세 규약은 [pagination.md](../../../../../docs/backend/pagination.md) 를 참고하세요.
 
+## 상품 응답의 라벨 (`labels`)
+
+사용자 상품 응답의 `labels` 는 켜져 있고 오늘 유효한 라벨만 라벨 순서대로 담으며, 항목은 `slug`·`name`·`color` 다. 목록·상세·찜·통합검색이 모두 같은 규칙을 쓴다. 상품 카드는 `slug` 로 라벨별 상품 목록 화면에 연결한다.
+
+관리자 상품 응답의 `label_assignments` 는 꺼진 라벨과 기간이 지난 연결까지 모두 담는다. 항목마다 `start_date`·`end_date` 와 오늘 기준 상태 `period_status`(`active` 진행 중 · `scheduled` 예정 · `ended` 종료)가 있다.
+
+관리자 상품 **목록** 응답의 행에도 `label_assignments` 가 같은 기준(꺼진 라벨·기간 밖 연결 포함)으로 라벨 순서대로 실린다. 항목은 `label_id`·`slug`·`name`(현재 로케일)·`color`·`is_active`(라벨이 켜졌는지)·`period_status`·`start_date`·`end_date` 다. 라벨 조건 `label_ids[]` 와 같은 기준이라 걸러진 행에는 그 라벨이 늘 보인다.
+
 ## 목록 응답의 리뷰 통계
 
 `review_count` 와 `rating_avg` 는 상품 표에 저장된 값이 아니라 조회 시 함께 계산되는 집계입니다.
@@ -86,6 +94,8 @@
 | end_date | query | date | 아니오 | — | 조회 기간 종료일 (이 날짜 이전 데이터) |
 | sales_status | query | array | 아니오 | — | 판매상태 다중 필터 (on_sale/suspended/sold_out/coming_soon 값 배열, 해당 상태만 조회) |
 | display_status | query | string | 아니오 | — | 전시상태 필터 (visible 전시 / hidden 숨김) |
+| label_ids | query | array | 아니오 | max 10 | 라벨 식별자 배열(`label_ids[]=1&label_ids[]=2`). 여럿이면 **모두** 붙은 상품만 찾습니다. 기간이 지났거나 아직 시작하지 않은 상품, 꺼진 라벨의 상품도 찾습니다 |
+| label_id | query | integer | 아니오 | — | 라벨 식별자 하나(예전 주소 호환). `label_ids` 와 함께 오면 같은 목록에 합쳐 모두 붙은 상품만 찾습니다 |
 | brand_id | query | integer | 아니오 | — | brand 식별자 |
 | no_brand | query | boolean | 아니오 | — | 브랜드 미지정 상품만 필터 (true 시 브랜드가 없는 상품 조회) |
 | tax_status | query | string | 아니오 | — | 과세여부 필터 (taxable 과세 / tax_free 면세 / zero_rated 영세) — 상품 기본값이 그 값이거나 옵션 중 하나라도 그 값으로 지정한 상품 (1.3.3) |
@@ -142,6 +152,7 @@ _목록 응답: `data.data[]` 배열 항목의 필드 + `data.pagination`._
 | display_status | string | `visible` | 전시상태 값 (visible 전시 / hidden 숨김) |
 | display_status_label | string | `전시` | `display_status` 값의 사람이 읽는 라벨 (현지화/Enum 파생) |
 | display_status_variant | string | `success` | `display_status` 값의 표시 변형 키 (UI 배지 색상/스타일) |
+| label_assignments | array | `[{"label_id":3,"slug":"new","name":"신상","color":"#FF5733","is_active":true,"period_status":"scheduled","start_date":"2026-12-20","end_date":null}]` | 붙은 라벨 전부(꺼진 라벨·기간 밖 포함, 라벨 순서). 관리자 목록 상품명 아래 뱃지가 쓴다 |
 | categories | array | `[{"id":56,"name":"스포츠","is_primary":0},{"id":57,"name":"축…` | 소속 카테고리 목록 (각 항목: id·현지화 이름·대표 여부. categories 관계 eager load 시에만 채워짐) |
 | primary_category | string | `축구` | 대표 카테고리명 (is_primary 카테고리의 현지화 이름) |
 | categories_with_path | array | `[{"id":56,"path":[{"id":56,"name":"스포츠","slug":"sports"}]…` | 소속 카테고리 목록 + 경로 (각 항목: id·breadcrumb path·대표 여부) |
@@ -528,6 +539,80 @@ HTTP/1.1 201
 <!-- @generated:end -->
 
 **설명** 새 상품을 생성합니다. `auth:sanctum` + `sirsoft-ecommerce.products.create` 권한이 필요하며, `StoreProductRequest`로 검증된 데이터를 `ProductService::create()`에 넘겨 상품·옵션·카테고리·이미지·SEO 메타를 함께 저장하고 성공 시 201과 `ProductResource`를 반환합니다. 이미지는 사전에 `POST .../products/images`로 임시 업로드한 뒤 `image_temp_key`(또는 `images`/`thumbnail_hash`)로 연결하며, `options`는 최소 1건 필수입니다. 검증 실패는 422, 그 외 오류는 500으로 응답합니다. 다국어 `option_groups.*.name`·`additional_options.*.name`·`additional_options.*.values.*.name`·`notice_items.*.name`·`notice_items.*.content` 에서 사이트 기본 언어(환경설정 「기본 언어」) 값을 비우면 422 오류가 칸 이름과 언어 이름을 함께 알립니다(「옵션그룹명의 한국어(ko) 값은 필수입니다.」 / "The English (en) value of the option group name field is required."). 칸 이름은 차례로 「옵션그룹명」·「추가옵션 그룹명」·「추가옵션 선택지명」·「상품정보제공고시 항목명」·「상품정보제공고시 내용」입니다.
+
+
+### PATCH /api/modules/sirsoft-ecommerce/admin/products/bulk-labels
+<!-- @generated:start:api.modules.sirsoft-ecommerce.admin.products.bulk-labels -->
+- **라우트명**: `api.modules.sirsoft-ecommerce.admin.products.bulk-labels`
+- **컨트롤러**: `Modules\Sirsoft\Ecommerce\Http\Controllers\Admin\ProductController@bulkUpdateLabels`
+- **인증/권한**: `auth:sanctum` + `permission:sirsoft-ecommerce.products.update`
+
+**요청 파라미터**
+
+| 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
+| --- | --- | --- | --- | --- | --- |
+| ids | body | array | 예 | min 1 | 라벨을 붙이거나 뗄 상품 식별자 배열 |
+| action | body | string | 예 | `attach`, `detach` | 붙이기 / 떼기 |
+| label_ids | body | array | 예 | min 1, max 10 | 라벨 식별자 배열 (중복 불가) |
+| start_date | body | date | 아니오 | — | 붙이기에서만 — 시작일 (비우면 바로) |
+| end_date | body | date | 아니오 | `start_date` 이후 | 붙이기에서만 — 종료일 (비우면 계속) |
+
+> 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`sirsoft-ecommerce.product.bulk_label_validation_rules`).
+
+**요청 예시**
+
+```http
+PATCH /api/modules/sirsoft-ecommerce/admin/products/bulk-labels HTTP/1.1
+Host: api.example.com
+Accept: application/json
+Authorization: Bearer {YOUR_TOKEN}
+Content-Type: application/json
+
+{
+    "ids": [101, 102],
+    "action": "attach",
+    "label_ids": [1],
+    "start_date": "2026-01-01",
+    "end_date": "2026-01-31"
+}
+```
+
+**응답 필드** (`data` 내부)
+
+_단건 응답: 처리 결과 (`data` 객체)._
+
+| 필드 | 타입 | 실측 예시값 | 용도/설명 |
+| --- | --- | --- | --- |
+| attached | integer | `2` | 새로 붙인 상품–라벨 쌍 수 |
+| updated | integer | `0` | 이미 붙어 있어 기간만 바꾼 쌍 수 |
+| detached | integer | `0` | 뗀 쌍 수 |
+| requested_count | integer | `2` | 요청한 상품 수 |
+
+**응답 예시**
+
+```http
+HTTP/1.1 200
+```
+
+```json
+{
+    "success": true,
+    "message": "라벨을 붙였습니다. 붙임 2 · 기간 변경 0",
+    "data": { "attached": 2, "updated": 0, "detached": 0, "requested_count": 2 }
+}
+```
+
+**에러 응답**
+
+| 상태코드 | 의미 | 발생 조건 |
+| --- | --- | --- |
+| 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
+| 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.products.update`)이 없는 경우 |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
+
+<!-- @generated:end -->
+
+**설명** 고른 상품에 라벨을 한 번에 붙이거나 뗍니다. 이미 붙은 라벨을 다시 붙이면 기간을 새 값으로 바꾸고, 고르지 않은 라벨은 그대로 둡니다. 떼기에서는 기간을 보지 않습니다. 상품마다 활동 로그를 남기고 상품 화면의 검색엔진용 캐시를 비웁니다.
 
 
 ### PATCH /api/modules/sirsoft-ecommerce/admin/products/bulk-price
@@ -2705,6 +2790,7 @@ HTTP/1.1 200
 | max_price | query | integer | 아니오 | min 0 | 판매가 범위 필터 상한 (판매가가 이 값 이하인 상품) |
 | per_page | query | integer | 아니오 | min 1, max 100 | 페이지당 항목 수 |
 | exclude_sold_out | query | string | 아니오 | `0`, `1` | 품절 제외. `1` 이면 판매상태가 「품절」이거나 활성 옵션 재고가 모두 0 인 상품을 뺍니다 |
+| label | query | string | 아니오 | 주소 이름을 쉼표로, 최대 10개(하나에 최대 100자) | 라벨 필터. 여러 개면 **모두** 붙은 상품만 돌려줍니다. 오늘 유효한 기간의 연결만 보며, 꺼졌거나 없는 라벨이 섞이면 결과는 0건입니다 |
 
 > 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`sirsoft-ecommerce.product.public_list_validation_rules`, `sirsoft-ecommerce.product.public_list_validation_messages`).
 
@@ -2827,6 +2913,71 @@ HTTP/1.1 200
 <!-- @generated:end -->
 
 **설명** 쇼핑몰 프런트용 공개 상품 목록을 조회합니다. `optional.sanctum`(회원/비회원 모두 접근) + `sirsoft-ecommerce.user-products.read` 권한이 적용되며, `ProductService::getPublicList()`가 전시 중이고 판매중지가 아닌 상품만 반환합니다(품절·출시예정은 포함, 판매중지 상품은 상세 주소로만 열립니다). 카테고리/브랜드/검색어/가격 범위 필터와 `sort`(default/latest/sales/reviews/price_asc/price_desc) 정렬을 지원하고(`default` 는 분류 수동 순서 — 1.4.3)(reviews 는 노출 리뷰 수 내림차순, 같으면 최신 등록순) 결과는 `ProductCollection`으로 페이지네이션됩니다. 확장은 `sirsoft-ecommerce.product.public_list_validation_rules` 훅으로 필터를 추가할 수 있습니다. 목록의 각 상품에는 카드 단추용 값이 실립니다 — `is_wishlisted`(보는 회원의 찜 여부, 비회원은 `false`), `options_count`(활성 옵션 수), `has_additional_options`(추가옵션 그룹 유무). 인기·신상품·최근 본·관련 상품 응답과 통합검색 상품 결과에도 같은 값이 실립니다.
+
+
+### GET /api/modules/sirsoft-ecommerce/products/by-label
+<!-- @generated:start:api.modules.sirsoft-ecommerce.products.by-label -->
+- **라우트명**: `api.modules.sirsoft-ecommerce.products.by-label`
+- **컨트롤러**: `Modules\Sirsoft\Ecommerce\Http\Controllers\Public\ProductController@byLabel`
+- **인증/권한**: `optional.sanctum` (선택적 인증: 회원/비회원 모두 접근) + `permission:sirsoft-ecommerce.user-products.read`
+
+**요청 파라미터**
+
+| 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
+| --- | --- | --- | --- | --- | --- |
+| label | query | string | 아니오 | max 100 | 라벨의 주소 이름 하나 |
+| limit | query | integer | 아니오 | min 1 | 가져올 개수. 비우면 8, 24 를 넘으면 24 |
+| sort | query | string | 아니오 | `default`, `latest`, `sales`, `reviews`, `price_asc`, `price_desc` | 정렬 기준 |
+
+> 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`sirsoft-ecommerce.product.public_label_products_validation_rules`).
+
+**요청 예시**
+
+```http
+GET /api/modules/sirsoft-ecommerce/products/by-label?label=new&limit=4&sort=latest HTTP/1.1
+Host: api.example.com
+Accept: application/json
+Authorization: Bearer {YOUR_TOKEN}   (optional.sanctum: 비회원은 헤더 생략 가능)
+```
+
+**응답 필드** (`data` 내부)
+
+_단건 응답: `data` 객체의 필드._
+
+| 필드 | 타입 | 실측 예시값 | 용도/설명 |
+| --- | --- | --- | --- |
+| label | object | `{"slug":"new","name":"신상품","color":"#22C55E","url":"/shop/label/new"}` | 라벨 정보와 라벨별 상품 목록 화면의 주소. 라벨이 비었거나 꺼졌거나 없으면 `null` |
+| products | array | `[{"id":101}]` | 상품 배열. 항목의 필드는 **GET /api/modules/sirsoft-ecommerce/products** 의 상품과 같습니다 |
+
+**응답 예시**
+
+```http
+HTTP/1.1 200
+```
+
+```json
+{
+    "success": true,
+    "message": "상품 정보를 조회했습니다.",
+    "data": {
+        "label": { "slug": "new", "name": "신상품", "color": "#22C55E", "url": "/shop/label/new" },
+        "products": [
+            { "id": 101, "product_code": "SAMPLE-101", "name_localized": "베이직 티셔츠" }
+        ]
+    }
+}
+```
+
+**에러 응답**
+
+| 상태코드 | 의미 | 발생 조건 |
+| --- | --- | --- |
+| 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.user-products.read`)이 없는 경우 |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
+
+<!-- @generated:end -->
+
+**설명** 라벨 하나의 상품을 화면 조각에 담을 때 씁니다(레이아웃 편집기의 「라벨 상품 진열」 블록). 라벨 정보와 상품을 한 번에 주고, 라벨이 비었거나 꺼졌거나 없으면 오류 대신 `label: null`·빈 `products` 로 답해 화면이 조각을 그리지 않게 합니다. 상품 제외 규칙은 사용자 상품 목록과 같습니다.
 
 
 ### GET /api/modules/sirsoft-ecommerce/products/new

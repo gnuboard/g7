@@ -286,6 +286,64 @@
                                     "className": "board-text-label"
                                 },
                                 "text": "$t:sirsoft-board.admin.scraps.total_count|count={{scraps?.data?.pagination?.total ?? 0}}"
+                            },
+                            {
+                                "id": "per_page_select",
+                                "type": "basic",
+                                "name": "Select",
+                                "actions": [
+                                    {
+                                        "comment": "한 쪽에 몇 건 — 개수를 바꾸면 쪽 번호의 뜻이 달라지므로 1 로 되돌리고, 화면에 없는 행이 선택된 채 남지 않게 비운다",
+                                        "type": "change",
+                                        "handler": "sequence",
+                                        "actions": [
+                                            {
+                                                "handler": "setState",
+                                                "params": {
+                                                    "target": "global",
+                                                    "selectedIds": []
+                                                }
+                                            },
+                                            {
+                                                "handler": "navigate",
+                                                "params": {
+                                                    "path": "/admin/boards/scraps",
+                                                    "mergeQuery": true,
+                                                    "replace": true,
+                                                    "transition_overlay_target": "scraps_data_grid__body",
+                                                    "query": {
+                                                        "per_page": "{{$event.target.value}}",
+                                                        "page": 1
+                                                    }
+                                                }
+                                            }
+                                        ]
+                                    }
+                                ],
+                                "props": {
+                                    "name": "per_page",
+                                    "aria-label": "$t:common.per_page",
+                                    "className": "board:w-36",
+                                    "value": "{{query.per_page || '20'}}",
+                                    "options": [
+                                        {
+                                            "value": "20",
+                                            "label": "$t:sirsoft-board.admin.posts.per_page.20"
+                                        },
+                                        {
+                                            "value": "30",
+                                            "label": "$t:sirsoft-board.admin.posts.per_page.30"
+                                        },
+                                        {
+                                            "value": "50",
+                                            "label": "$t:sirsoft-board.admin.posts.per_page.50"
+                                        },
+                                        {
+                                            "value": "100",
+                                            "label": "$t:sirsoft-board.admin.posts.per_page.100"
+                                        }
+                                    ]
+                                }
                             }
                         ]
                     },
@@ -373,12 +431,6 @@
                                             "path": "/admin/board/{{$args[1]?.board?.slug}}/post/{{$args[1]?.post_id}}"
                                         }
                                     },
-                                    "go_to_member": {
-                                        "handler": "navigate",
-                                        "params": {
-                                            "path": "/admin/users/{{$args[1]?.member?.uuid}}"
-                                        }
-                                    },
                                     "delete": {
                                         "handler": "sequence",
                                         "actions": [
@@ -433,6 +485,7 @@
                                 },
                                 {
                                     "href": "/admin/users/{{row.member?.uuid}}",
+                                    "target": "_blank",
                                     "id": "go_to_member",
                                     "label": "$t:sirsoft-board.admin.scraps.actions.go_to_member",
                                     "iconName": "user",
@@ -683,21 +736,51 @@
                                             },
                                             "children": [
                                                 {
+                                                    "comment": "글 작성자도 회원이면 이름 메뉴를 준다. 이 목록의 회원 조건은 「스크랩한 회원」이라 「이 회원으로 검색」은 두지 않는다",
+                                                    "type": "composite",
+                                                    "name": "ActionMenu",
+                                                    "if": "{{!!row.author_uuid}}",
+                                                    "props": {
+                                                        "position": "right",
+                                                        "items": [
+                                                            {
+                                                                "href": "/admin/users/{{row.author_uuid}}",
+                                                                "target": "_blank",
+                                                                "id": "view_member",
+                                                                "label": "$t:sirsoft-board.admin.scraps.cell.view_member",
+                                                                "iconName": "user"
+                                                            }
+                                                        ]
+                                                    },
+                                                    "children": [
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Span",
+                                                            "props": {
+                                                                "title": "{{row.author_real_name ? $t('sirsoft-board.common.real_name_label', { name: row.author_real_name }) : ''}}",
+                                                                "className": "board-text-heading board:whitespace-nowrap board:cursor-pointer board:hover:underline"
+                                                            },
+                                                            "text": "{{row.author_name}}"
+                                                        }
+                                                    ]
+                                                },
+                                                {
                                                     "type": "basic",
                                                     "name": "Span",
+                                                    "if": "{{!row.author_uuid}}",
                                                     "props": {
                                                         "className": "board-text-heading"
                                                     },
                                                     "text": "{{row.author_name ?? ''}}"
                                                 },
                                                 {
-                                                    "comment": "실명 보조 줄 — 회원 조회 권한이 있고 실명이 표시 이름과 다를 때만 응답에 실린다",
+                                                    "comment": "실명 보조 — 작성자 칸은 표시 이름 한 줄이다. 눈으로는 이름 풍선이 맡고 이 줄은 화면 낭독기만 읽는다",
                                                     "type": "basic",
                                                     "name": "Span",
                                                     "if": "{{!!row.author_real_name}}",
                                                     "props": {
                                                         "data-testid": "author-real-name",
-                                                        "className": "board-text-tertiary",
+                                                        "className": "board-text-tertiary board:sr-only",
                                                         "aria-label": "{{$t('sirsoft-board.common.real_name_label', { name: row.author_real_name })}}"
                                                     },
                                                     "text": "{{row.author_real_name}}"
@@ -715,7 +798,7 @@
                                             "type": "basic",
                                             "name": "Span",
                                             "props": {
-                                                "className": "board:inline-flex board:items-center board:px-2.5 board:py-0.5 board:rounded-full board:text-xs board:font-medium {{row.post_status === 'published' ? 'board:bg-green-100 board:text-green-800 board:dark:bg-green-900 board:dark:text-green-200' : row.post_status === 'blinded' ? 'board:bg-orange-100 board:text-orange-800 board:dark:bg-orange-900 board:dark:text-orange-200' : row.post_status === 'deleted' ? 'board:bg-gray-600 board:text-white board:dark:bg-gray-600 board:dark:text-gray-100' : 'board:bg-gray-100 board:text-gray-800 board:dark:bg-gray-700 board:dark:text-gray-200'}}"
+                                                "className": "board:inline-flex board:items-center board:px-2.5 board:py-0.5 board:rounded-full board:whitespace-nowrap board:text-xs board:font-medium {{row.post_status === 'published' ? 'board:bg-green-100 board:text-green-800 board:dark:bg-green-900 board:dark:text-green-200' : row.post_status === 'blinded' ? 'board:bg-orange-100 board:text-orange-800 board:dark:bg-orange-900 board:dark:text-orange-200' : row.post_status === 'deleted' ? 'board:bg-gray-600 board:text-white board:dark:bg-gray-600 board:dark:text-gray-100' : 'board:bg-gray-100 board:text-gray-800 board:dark:bg-gray-700 board:dark:text-gray-200'}}"
                                             },
                                             "text": "{{row.post_status_label}}"
                                         }

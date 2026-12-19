@@ -32,6 +32,7 @@
 | per_page | query | integer | 아니오 | 1 ~ 100 | 페이지 크기 (기본 20). 참조 판정을 페이지 단위로 수행하므로 이 값이 곧 판정 비용의 상한이다. |
 | search | query | string | 아니오 | max 255 | 원본 파일명 또는 해시 부분 일치 |
 | referenced | query | string | 아니오 | `all`, `referenced`, `unreferenced` | 참조 상태 필터 (기본 `all`) |
+| uploader_uuid | query | string(uuid) | 아니오 | uuid | 올린 회원 한정 (회원 UUID). 목록의 이름 메뉴 「이 회원으로 검색」이 쓴다. 그런 회원이 없으면 빈 결과 |
 | date_from | query | date | 아니오 | — | 업로드 시작일 (그날 00:00:00 포함 — 날짜는 보는 사람의 시간대 하루로 해석) |
 | date_to | query | date | 아니오 | — | 업로드 종료일 (그날 23:59:59 포함 — 날짜는 보는 사람의 시간대 하루로 해석) |
 | sort_by | query | string | 아니오 | `created_at`, `file_size`, `original_name` | 정렬 컬럼 (기본 `created_at`). 목록 밖 컬럼은 422 |
@@ -58,6 +59,7 @@ _목록 응답: `data.data[]` 배열 항목의 필드 + `data.pagination`._
 | data[].file_size | integer | `78310` | 파일 크기 (bytes) |
 | data[].mime_type | string | `image/png` | MIME 타입 |
 | data[].uploaded_by | integer\|null | `1` | 업로드한 사용자 ID (탈퇴·미상이면 null) |
+| data[].uploader_uuid | string\|null | `a21d03b4-df0b-4aa6-ab7a-f51143f6375a` | 올린 회원의 UUID. 이름 메뉴(회원정보 보기, 이 회원으로 검색)가 쓴다. 올린 회원이 없으면 null |
 | data[].uploader_name | string\|null | `관리자` | 올린 사람의 이름. 관리자 화면의 표시 이름(환경설정 > 회원의 관리자 화면 설정)이다. 올린 사람이 없으면 null |
 | data[].uploader_real_name | string | `홍길동` | 올린 사람의 실명. 보는 운영자에게 회원 조회 권한이 있고 실명이 `uploader_name` 과 다를 때만 실린다(조건에 맞지 않으면 키가 없다) |
 | data[].created_at | string | `2026-08-14 19:20:11` | 업로드 일시 (요청자 시간대 기준 포맷) |

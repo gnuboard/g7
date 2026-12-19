@@ -352,6 +352,9 @@
       "ctr": "クリック率 {{value}}",
       "empty": "まだ記録がありません。",
       "partial_note": "* 12か月は月単位で、最初の月と今月は期間の一部のみを合計した値です。"
+    },
+    "list_tools": {
+      "per_page": "{{count}}件"
     }
   },
   "settings": {

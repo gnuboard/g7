@@ -12,8 +12,7 @@
  *   손으로 쓴 조각이 아니라 실파일을 읽는다. 선언만 검사하면 "JSON 에 리터럴이 적혀 있다"
  *   까지만 고정되고 병합 결과는 미검증으로 남는다.
  *
- * @scenario leg=row_click|detail_return|form_cancel|filter_apply
- * @effects navigation_preserves_list_query
+ * @scenario-manifest modules/_bundled/sirsoft-ecommerce/tests/scenarios/order-admin-list-context-round-trip.yaml
  *
  * @vitest-environment jsdom
  */
@@ -406,7 +405,9 @@ describe('행 메뉴 링크(href)도 목록 조건을 싣는다 (7.1.1 출시 �
      * `mergeQuery: true` 로 목록 조건을 싣는데 항목에 `mergeQuery` 가 없으면 새 탭만 조건 없이 열린다
      * (실측: 상품·쿠폰·배송정책 「수정」, 주문·클레임 「상세보기」). 관리자 템플릿 ActionMenu 는 항목의
      * `mergeQuery` 가 참일 때만 href 에 현재 쿼리를 병합하므로, 이 확장 목록 화면으로 가는 항목에 켠다.
-     * 다른 화면으로 가는 항목(「회원 보기」 `/admin/users/…`)은 목록 조건을 실으면 안 되므로 모집단에서 뺀다.
+     * 다른 화면으로 가는 항목(「회원 보기」 `/admin/users/…`)은 목록 조건을 실으면 안 되므로 모집단에서 뺀다. 새 창으로 다른
+     * 자원을 여는 항목(상품 후기의 「상품 보기」·「주문 보기」, `target: _blank`)도 돌아올 목록이 없고, 실으면 후기의
+     * `status=hidden` 같은 조건이 상품 화면으로 새므로 뺀다.
      */
     function rowActionItems(node: any, file: string, acc: Array<[string, any]> = []): Array<[string, any]> {
         if (Array.isArray(node)) {
@@ -442,7 +443,7 @@ describe('행 메뉴 링크(href)도 목록 조건을 싣는다 (7.1.1 출시 �
         const items = jsonFiles(LAYOUTS_ROOT).flatMap((full) =>
             rowActionItems(JSON.parse(fs.readFileSync(full, 'utf-8')), path.relative(LAYOUTS_ROOT, full).split(path.sep).join('/')),
         );
-        const targets = items.filter(([, item]) => typeof item?.href === 'string' && item.href.startsWith('/admin/ecommerce/'));
+        const targets = items.filter(([, item]) => typeof item?.href === 'string' && item.href.startsWith('/admin/ecommerce/') && item.target !== '_blank');
         expect(targets.length).toBeGreaterThanOrEqual(5);
 
         const missing = targets.filter(([, item]) => item.mergeQuery !== true).map(([file, item]) => `${file}: ${item.id} ${item.href}`);

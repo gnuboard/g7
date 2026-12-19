@@ -5,7 +5,7 @@
  * 다중 통화를 지원하며, 할인율 뱃지를 표시합니다.
  */
 
-import React, { useEffect, useState, useSyncExternalStore } from 'react';
+import React, { useState, useSyncExternalStore } from 'react';
 
 // @ts-ignore - DOMPurify 타입 정의 없음
 import DOMPurify from 'dompurify';
@@ -22,6 +22,7 @@ import { LinkButton } from '../../support/LinkButton';
 import { solidChipColors } from '../../support/accessibleColor';
 import { sanitizeDeferred } from '../../support/inlineStyleDeferral';
 import { mergeQueryIntoHref, useLocationSearch } from '../../support/navigationLink';
+import { usePreferredCurrency } from '../../support/preferredCurrency';
 import { getWishlistOverride, subscribeWishlistOverrides } from '../../support/wishlistOverrides';
 import { quickAddToCartHandler, toggleWishlistQuickHandler } from '../../handlers/productQuickActions';
 
@@ -33,41 +34,6 @@ const t = (key: string, params?: Record<string, string | number>): string =>
  * 미리보기에서 담기·찜을 누르면 실제 장바구니·찜 목록이 바뀌므로 단추를 그리기만 한다.
  */
 const isLayoutPreview = (): boolean => !!(window as any).G7Core?.state?.get?.()?.__isPreview;
-
-/**
- * 선호 통화를 전역 상태에서 읽고, 변경을 구독하는 훅.
- *
- * 회귀 배경: 종전 `G7Core.state.get('preferredCurrency')` 는 key 를 무시하고
- * _global 전체 객체를 반환해(G7CoreGlobals: get: () => getGlobalState()) 통화 코드가
- * 아닌 객체가 들어가 multi_currency 조회가 항상 KRW 폴백되었고, 단발 get 이라 헤더에서
- * 통화를 바꿔도 카드가 리렌더되지 않았다(상품 리스트/검색/캐러셀 KRW 고정 결함).
- * → 전체 객체에서 `.preferredCurrency` 키로 접근 + state.subscribe 로 리렌더한다.
- *
- * 표시 통화 미설정 시에는 쇼핑몰 기본 통화로 폴백한다 — 특정 통화를 못 박으면
- * 그 통화를 쓰지 않는 상점에서 multi_currency 조회가 늘 빗나가 기준통화 폴백이 된다.
- *
- * @returns 현재 선호 통화 코드 (없으면 기본 통화, 그것도 없으면 빈 문자열)
- */
-const usePreferredCurrency = (): string => {
-  const read = (): string => {
-    const state = (window as any).G7Core?.state?.get?.();
-    return (state && (state.preferredCurrency || state.defaultCurrency)) || '';
-  };
-  const [currency, setCurrency] = useState<string>(read);
-
-  useEffect(() => {
-    const subscribe = (window as any).G7Core?.state?.subscribe;
-    // 구독 시점과 마운트 사이 변경분 보정
-    setCurrency(read());
-    if (typeof subscribe !== 'function') return;
-    const unsubscribe = subscribe((state: Record<string, any>) => {
-      setCurrency((state && (state.preferredCurrency || state.defaultCurrency)) || '');
-    });
-    return typeof unsubscribe === 'function' ? unsubscribe : undefined;
-  }, []);
-
-  return currency;
-};
 
 // G7Core.dispatch() navigate 헬퍼
 // preserveListQuery 면 목록 컨텍스트 왕복 규약(공개 #75)에 따라 현재 URL 의 목록 상태를 승계한다.
@@ -86,6 +52,8 @@ interface CurrencyPrice {
 interface ProductLabel {
   name: string;
   color: string;
+  /** 주소 이름 — 라벨 상품 목록 주소에 쓴다. 주지 않는 옛 이커머스 응답이면 뱃지는 글자로만 그린다 */
+  slug?: string | null;
 }
 
 interface ProductCardProps {
@@ -311,6 +279,54 @@ const ProductCardActions: React.FC<ProductCardActionsProps> = ({ product, name, 
   );
 };
 
+/**
+ * 카드 사진 오른쪽 아래의 라벨 뱃지 묶음
+ *
+ * 카드 본체가 링크라 뱃지 링크를 그 안에 넣을 수 없다(대화형 요소 중첩). 사진 칸과 같은 자리·같은 비율의 투명한 층을
+ * 카드의 형제로 겹쳐 놓는다 — 층은 누름을 받지 않아 빈 자리는 그대로 카드가 눌리고, 뱃지만 누름을 받는다.
+ * 보이는 칩은 20px 이고 위아래 2px 씩 넓혀 누르는 높이를 24px 로 맞춘다(줄 간격은 그만큼 줄여 서로 겹치지 않는다).
+ */
+const ProductCardLabels: React.FC<{ labels: ProductLabel[]; base: string }> = ({ labels, base }) => (
+  <Div data-card-labels="" className="absolute inset-x-px top-px aspect-square overflow-hidden pointer-events-none">
+    <Div className="absolute bottom-1.5 right-2 flex gap-x-1 flex-wrap justify-end">
+      {labels.map((label, idx) => {
+        // 바탕은 운영자 라벨 색 그대로, 글자는 검정·흰색 중 그 바탕과 대비가 큰 쪽 — 흰 글자 고정이면 밝은 라벨 색
+        // (초록·노랑 500 등)에서 2 안팎으로 읽히지 않는다. 읽을 수 없는 색 값은 기본 회색으로 그린다.
+        const chip = solidChipColors(label.color) ?? solidChipColors('#6b7280')!;
+        const badge = (
+          <Span
+            className="text-xs font-medium px-1.5 py-0.5 rounded"
+            style={{ backgroundColor: chip.background, color: chip.color }}
+          >
+            {label.name}
+          </Span>
+        );
+        if (!label.slug) {
+          return (
+            <Span key={idx} className="inline-flex py-0.5">
+              {badge}
+            </Span>
+          );
+        }
+        // 뱃지는 전체 상품 목록을 그 라벨로 거른 화면으로 간다(목록의 라벨 칩과 같은 목적지). 라벨 전용 화면은
+        // 메뉴·주소 복사·위젯 「더보기」로만 연다. 지금 목록의 다른 조건은 이어받지 않는다.
+        const labelPath = `${base}/products?label=${encodeURIComponent(label.slug)}`;
+        return (
+          <LinkButton
+            key={idx}
+            href={labelPath}
+            onNavigate={() => navigate(labelPath)}
+            aria-label={t('shop.product_card.label_link', { name: label.name })}
+            className="pointer-events-auto py-0.5 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500"
+          >
+            {badge}
+          </LinkButton>
+        );
+      })}
+    </Div>
+  </Div>
+);
+
 const ProductCard: React.FC<ProductCardProps> = ({
   product,
   onClick,
@@ -381,6 +397,8 @@ const ProductCard: React.FC<ProductCardProps> = ({
   const inEditor = (editorAttrs !== undefined && editorAttrs !== null) || isLayoutPreview();
   const actions = showActions ? <ProductCardActions product={product} name={displayName} inert={inEditor} /> : null;
 
+  const labelBadges = labels.length > 0 ? <ProductCardLabels labels={labels} base={base} /> : null;
+
   const cardClassName = `block w-full h-full text-left group bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 overflow-hidden hover:shadow-lg transition-shadow cursor-pointer ${className}`;
 
   const content = (
@@ -415,26 +433,6 @@ const ProductCard: React.FC<ProductCardProps> = ({
           <Span className="absolute top-2 left-2 px-2 py-1 bg-red-600 dark:bg-red-600 text-white dark:text-white text-xs font-bold rounded">
             {product.discount_rate}%
           </Span>
-        )}
-
-        {/* 상품 라벨/뱃지 (우하단) */}
-        {labels.length > 0 && (
-          <Div className="absolute bottom-2 right-2 flex gap-1 flex-wrap justify-end">
-            {labels.map((label, idx) => {
-              // 바탕은 운영자 라벨 색 그대로, 글자는 검정·흰색 중 그 바탕과 대비가 큰 쪽 — 흰 글자 고정이면 밝은 라벨 색
-              // (초록·노랑 500 등)에서 2 안팎으로 읽히지 않는다. 읽을 수 없는 색 값은 기본 회색으로 그린다.
-              const chip = solidChipColors(label.color) ?? solidChipColors('#6b7280')!;
-              return (
-                <Span
-                  key={idx}
-                  className="text-xs font-medium px-1.5 py-0.5 rounded"
-                  style={{ backgroundColor: chip.background, color: chip.color }}
-                >
-                  {label.name}
-                </Span>
-              );
-            })}
-          </Div>
         )}
       </Div>
 
@@ -515,7 +513,7 @@ const ProductCard: React.FC<ProductCardProps> = ({
 
   // 상세로 가는 카드는 링크 — 가운데 클릭·Ctrl+클릭으로 새 탭에 연다. 목록 문맥을 승계하면 href 에도 같은 쿼리를 싣는다.
   // 레이아웃이 onClick 으로 따로 처리하는 카드는 주소를 알 수 없으므로 단추 그대로다.
-  // 겉 칸이 편집기 식별 속성과 id 를 받고, 카드 본체(링크·단추)와 장바구니·찜 단추가 그 안의 형제로 선다 —
+  // 겉 칸이 편집기 식별 속성과 id 를 받고, 카드 본체(링크·단추)·라벨 뱃지·장바구니·찜 단추가 그 안의 형제로 선다 —
   // 단추를 링크 안에 넣으면 대화형 요소가 겹쳐 키보드·보조 기술이 둘을 가르지 못한다.
   if (onClick) {
     return (
@@ -523,6 +521,7 @@ const ProductCard: React.FC<ProductCardProps> = ({
         <Button onClick={handleClick} className={cardClassName}>
           {content}
         </Button>
+        {labelBadges}
         {actions}
       </Div>
     );
@@ -537,6 +536,7 @@ const ProductCard: React.FC<ProductCardProps> = ({
       >
         {content}
       </LinkButton>
+      {labelBadges}
       {actions}
     </Div>
   );

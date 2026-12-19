@@ -49,8 +49,11 @@
         }
     ],
     "initLocal": {
-        "searchField": "all",
-        "searchQuery": ""
+        "filter": {
+            "searchField": "all",
+            "searchKeyword": "",
+            "published": ""
+        }
     },
     "permissions": [
         "sirsoft-page.pages.read"
@@ -60,6 +63,71 @@
             "pages"
         ]
     },
+    "named_actions": {
+        "searchPages": {
+            "comment": "검색 — 넓은 화면·좁은 화면의 검색 버튼과 Enter 가 함께 쓴다. 담아 둔 조건을 한 번에 주소로 옮기고 1페이지부터 다시 본다. 정렬·쪽당 개수는 건드리지 않는다",
+            "handler": "sequence",
+            "actions": [
+                {
+                    "comment": "다른 행 집합이 되므로 고른 페이지를 먼저 비운다",
+                    "handler": "setState",
+                    "params": {
+                        "target": "global",
+                        "selectedIds_admin_pages": []
+                    }
+                },
+                {
+                    "handler": "navigate",
+                    "params": {
+                        "path": "/admin/pages",
+                        "mergeQuery": true,
+                        "replace": true,
+                        "transition_overlay_target": "pages_data_grid__body",
+                        "query": {
+                            "filters[0][field]": "{{_local.filter.searchField || 'all'}}",
+                            "filters[0][value]": "{{_local.filter.searchKeyword || ''}}",
+                            "filters[0][operator]": "like",
+                            "published": "{{_local.filter.published ?? ''}}",
+                            "page": ""
+                        }
+                    }
+                }
+            ]
+        },
+        "resetPageFilters": {
+            "comment": "초기화 — 입력값과 주소를 함께 비운다",
+            "handler": "sequence",
+            "actions": [
+                {
+                    "handler": "setState",
+                    "params": {
+                        "target": "_local",
+                        "filter": {
+                            "searchField": "all",
+                            "searchKeyword": "",
+                            "published": ""
+                        }
+                    }
+                },
+                {
+                    "handler": "setState",
+                    "params": {
+                        "target": "global",
+                        "selectedIds_admin_pages": []
+                    }
+                },
+                {
+                    "comment": "audit:allow layout-list-context-navigate-merge-query 필터 초기화 — 걸려 있던 조건을 전부 비우는 것이 이 버튼의 목적이므로 병합하지 않는다.",
+                    "handler": "navigate",
+                    "params": {
+                        "path": "/admin/pages",
+                        "mergeQuery": false,
+                        "replace": true
+                    }
+                }
+            ]
+        }
+    },
     "init_actions": [
         {
             "handler": "setState",
@@ -68,8 +136,11 @@
                 "selectedIds_admin_pages": [],
                 "isBulkPublishing": false,
                 "_local": {
-                    "searchField": "{{query['filters[0][field]'] || 'all'}}",
-                    "searchQuery": "{{query['filters[0][value]'] || ''}}"
+                    "filter": {
+                        "searchField": "{{query['filters[0][field]'] || 'all'}}",
+                        "searchKeyword": "{{query['filters[0][value]'] || ''}}",
+                        "published": "{{query.published ?? ''}}"
+                    }
                 }
             }
         }
@@ -267,13 +338,14 @@
                                                                         "type": "change",
                                                                         "handler": "setState",
                                                                         "params": {
-                                                                            "searchField": "{{$event.target.value}}"
+                                                                            "target": "_local",
+                                                                            "filter.searchField": "{{$event.target.value}}"
                                                                         }
                                                                     }
                                                                 ],
                                                                 "props": {
                                                                     "aria-label": "$t:common.search_field",
-                                                                    "value": "{{_local.searchField || 'all'}}",
+                                                                    "value": "{{_local.filter.searchField || 'all'}}",
                                                                     "className": "page:w-24 page:px-3 page:py-2 page:bg-gray-100 page:dark:bg-gray-700 page:border-0 page:rounded-lg page:text-gray-700 page:dark:text-gray-200 page:text-sm page:font-medium page:focus:ring-2 page:focus:ring-blue-500 page:dark:focus:ring-blue-400",
                                                                     "options": [
                                                                         {
@@ -300,69 +372,110 @@
                                                                         "type": "change",
                                                                         "handler": "setState",
                                                                         "params": {
-                                                                            "searchQuery": "{{$event.target.value}}"
+                                                                            "target": "_local",
+                                                                            "filter.searchKeyword": "{{$event.target.value}}"
                                                                         }
                                                                     },
                                                                     {
-                                                                        "comment": "모바일 검색 — Enter 로 실행. 입력값을 상태가 아니라 이벤트에서 직접 읽어 마지막 글자가 빠지는 것을 막는다",
                                                                         "type": "keypress",
                                                                         "key": "Enter",
-                                                                        "handler": "navigate",
-                                                                        "params": {
-                                                                            "path": "/admin/pages",
-                                                                            "mergeQuery": true,
-                                                                            "replace": true,
-                                                                            "transition_overlay_target": "pages_data_grid__body",
-                                                                            "query": {
-                                                                                "filters[0][field]": "{{_local.searchField || 'all'}}",
-                                                                                "filters[0][value]": "{{$event.target.value}}",
-                                                                                "filters[0][operator]": "like",
-                                                                                "page": 1
-                                                                            }
-                                                                        }
+                                                                        "actionRef": "searchPages"
                                                                     }
                                                                 ],
                                                                 "props": {
                                                                     "type": "text",
                                                                     "placeholder": "$t:sirsoft-page.admin.page.search_placeholder",
-                                                                    "value": "{{_local.searchQuery || ''}}",
+                                                                    "value": "{{_local.filter.searchKeyword || ''}}",
                                                                     "className": "page-input page:flex-1 page:min-w-[120px]"
                                                                 }
                                                             }
                                                         ]
                                                     },
                                                     {
-                                                        "id": "mobile_search_button",
+                                                        "id": "mobile_published_filter_select",
                                                         "type": "basic",
-                                                        "name": "Button",
+                                                        "name": "Select",
                                                         "actions": [
                                                             {
-                                                                "comment": "모바일 검색 버튼 — 이쪽은 이미 상태에 쌓인 입력값을 쓴다",
-                                                                "type": "click",
-                                                                "handler": "navigate",
+                                                                "comment": "게시 상태 — 담아만 두고 검색 버튼이 검색어와 함께 적용한다",
+                                                                "type": "change",
+                                                                "handler": "setState",
                                                                 "params": {
-                                                                    "path": "/admin/pages",
-                                                                    "mergeQuery": true,
-                                                                    "replace": true,
-                                                                    "transition_overlay_target": "pages_data_grid__body",
-                                                                    "query": {
-                                                                        "filters[0][field]": "{{_local.searchField || 'all'}}",
-                                                                        "filters[0][value]": "{{_local.searchQuery || ''}}",
-                                                                        "filters[0][operator]": "like",
-                                                                        "page": 1
-                                                                    }
+                                                                    "target": "_local",
+                                                                    "filter.published": "{{$event.target.value}}"
                                                                 }
                                                             }
                                                         ],
                                                         "props": {
-                                                            "type": "button",
-                                                            "className": "page-btn page-btn-primary page:w-full"
+                                                            "aria-label": "$t:sirsoft-page.admin.page.columns.published",
+                                                            "value": "{{_local.filter.published ?? ''}}",
+                                                            "className": "page:w-full page:px-3 page:py-2 page:bg-white page:dark:bg-gray-700 page:border page:border-gray-300 page:dark:border-gray-600 page:rounded-lg page:text-sm",
+                                                            "options": [
+                                                                {
+                                                                    "value": "",
+                                                                    "label": "$t:sirsoft-page.admin.page.published_filter.all"
+                                                                },
+                                                                {
+                                                                    "value": "1",
+                                                                    "label": "$t:sirsoft-page.admin.page.published_filter.published"
+                                                                },
+                                                                {
+                                                                    "value": "0",
+                                                                    "label": "$t:sirsoft-page.admin.page.published_filter.unpublished"
+                                                                }
+                                                            ]
+                                                        }
+                                                    },
+                                                    {
+                                                        "type": "basic",
+                                                        "name": "Div",
+                                                        "props": {
+                                                            "className": "page:grid page:grid-cols-2 page:gap-2"
                                                         },
                                                         "children": [
                                                             {
+                                                                "id": "mobile_search_button",
                                                                 "type": "basic",
-                                                                "name": "Span",
-                                                                "text": "$t:sirsoft-page.admin.page.search"
+                                                                "name": "Button",
+                                                                "actions": [
+                                                                    {
+                                                                        "type": "click",
+                                                                        "actionRef": "searchPages"
+                                                                    }
+                                                                ],
+                                                                "props": {
+                                                                    "type": "button",
+                                                                    "className": "page-btn page-btn-primary page:w-full"
+                                                                },
+                                                                "children": [
+                                                                    {
+                                                                        "type": "basic",
+                                                                        "name": "Span",
+                                                                        "text": "$t:sirsoft-page.admin.page.search"
+                                                                    }
+                                                                ]
+                                                            },
+                                                            {
+                                                                "id": "mobile_reset_button",
+                                                                "type": "basic",
+                                                                "name": "Button",
+                                                                "actions": [
+                                                                    {
+                                                                        "type": "click",
+                                                                        "actionRef": "resetPageFilters"
+                                                                    }
+                                                                ],
+                                                                "props": {
+                                                                    "type": "button",
+                                                                    "className": "page-btn page-btn-outline page:w-full"
+                                                                },
+                                                                "children": [
+                                                                    {
+                                                                        "type": "basic",
+                                                                        "name": "Span",
+                                                                        "text": "$t:sirsoft-page.admin.page.reset"
+                                                                    }
+                                                                ]
                                                             }
                                                         ]
                                                     }
@@ -384,13 +497,14 @@
                                                 "type": "change",
                                                 "handler": "setState",
                                                 "params": {
-                                                    "searchField": "{{$event.target.value}}"
+                                                    "target": "_local",
+                                                    "filter.searchField": "{{$event.target.value}}"
                                                 }
                                             }
                                         ],
                                         "props": {
                                             "aria-label": "$t:common.search_field",
-                                            "value": "{{_local.searchField || 'all'}}",
+                                            "value": "{{_local.filter.searchField || 'all'}}",
                                             "className": "page:h-9 page:w-28",
                                             "options": [
                                                 {
@@ -409,6 +523,41 @@
                                         }
                                     },
                                     {
+                                        "id": "published_filter_select",
+                                        "type": "basic",
+                                        "name": "Select",
+                                        "actions": [
+                                            {
+                                                "comment": "게시 상태 — 담아만 두고 검색 버튼이 검색어와 함께 적용한다",
+                                                "type": "change",
+                                                "handler": "setState",
+                                                "params": {
+                                                    "target": "_local",
+                                                    "filter.published": "{{$event.target.value}}"
+                                                }
+                                            }
+                                        ],
+                                        "props": {
+                                            "aria-label": "$t:sirsoft-page.admin.page.columns.published",
+                                            "value": "{{_local.filter.published ?? ''}}",
+                                            "className": "page:w-32 page:px-3 page:py-2 page:bg-white page:dark:bg-gray-700 page:border page:border-gray-300 page:dark:border-gray-600 page:rounded-lg page:text-sm",
+                                            "options": [
+                                                {
+                                                    "value": "",
+                                                    "label": "$t:sirsoft-page.admin.page.published_filter.all"
+                                                },
+                                                {
+                                                    "value": "1",
+                                                    "label": "$t:sirsoft-page.admin.page.published_filter.published"
+                                                },
+                                                {
+                                                    "value": "0",
+                                                    "label": "$t:sirsoft-page.admin.page.published_filter.unpublished"
+                                                }
+                                            ]
+                                        }
+                                    },
+                                    {
                                         "id": "search_input",
                                         "type": "basic",
                                         "name": "Input",
@@ -417,32 +566,20 @@
                                                 "type": "change",
                                                 "handler": "setState",
                                                 "params": {
-                                                    "searchQuery": "{{$event.target.value}}"
+                                                    "target": "_local",
+                                                    "filter.searchKeyword": "{{$event.target.value}}"
                                                 }
                                             },
                                             {
-                                                "comment": "검색 — Enter 로 실행. 입력값은 이벤트에서 직접 읽는다",
                                                 "type": "keypress",
                                                 "key": "Enter",
-                                                "handler": "navigate",
-                                                "params": {
-                                                    "path": "/admin/pages",
-                                                    "mergeQuery": true,
-                                                    "replace": true,
-                                                    "transition_overlay_target": "pages_data_grid__body",
-                                                    "query": {
-                                                        "filters[0][field]": "{{_local.searchField || 'all'}}",
-                                                        "filters[0][value]": "{{$event.target.value}}",
-                                                        "filters[0][operator]": "like",
-                                                        "page": 1
-                                                    }
-                                                }
+                                                "actionRef": "searchPages"
                                             }
                                         ],
                                         "props": {
                                             "type": "text",
                                             "placeholder": "$t:sirsoft-page.admin.page.search_placeholder",
-                                            "value": "{{_local.searchQuery || ''}}",
+                                            "value": "{{_local.filter.searchKeyword || ''}}",
                                             "className": "page-input page:flex-1 page:min-w-[200px]"
                                         }
                                     },
@@ -452,21 +589,8 @@
                                         "name": "Button",
                                         "actions": [
                                             {
-                                                "comment": "검색 버튼 — 상태에 쌓인 입력값으로 1페이지부터 다시 조회한다",
                                                 "type": "click",
-                                                "handler": "navigate",
-                                                "params": {
-                                                    "path": "/admin/pages",
-                                                    "mergeQuery": true,
-                                                    "replace": true,
-                                                    "transition_overlay_target": "pages_data_grid__body",
-                                                    "query": {
-                                                        "filters[0][field]": "{{_local.searchField || 'all'}}",
-                                                        "filters[0][value]": "{{_local.searchQuery || ''}}",
-                                                        "filters[0][operator]": "like",
-                                                        "page": 1
-                                                    }
-                                                }
+                                                "actionRef": "searchPages"
                                             }
                                         ],
                                         "props": {
@@ -478,6 +602,28 @@
                                                 "type": "basic",
                                                 "name": "Span",
                                                 "text": "$t:sirsoft-page.admin.page.search"
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "id": "reset_button",
+                                        "type": "basic",
+                                        "name": "Button",
+                                        "actions": [
+                                            {
+                                                "type": "click",
+                                                "actionRef": "resetPageFilters"
+                                            }
+                                        ],
+                                        "props": {
+                                            "type": "button",
+                                            "className": "page-btn page-btn-outline"
+                                        },
+                                        "children": [
+                                            {
+                                                "type": "basic",
+                                                "name": "Span",
+                                                "text": "$t:sirsoft-page.admin.page.reset"
                                             }
                                         ]
                                     }
@@ -514,47 +660,6 @@
                                     "className": "page-flex-center page:gap-3"
                                 },
                                 "children": [
-                                    {
-                                        "id": "published_filter_select",
-                                        "type": "basic",
-                                        "name": "Select",
-                                        "actions": [
-                                            {
-                                                "comment": "게시 상태 필터 — 조건이 바뀌면 페이지를 1로 되돌린다(현재 페이지를 유지하면 빈 목록이 나올 수 있다)",
-                                                "type": "change",
-                                                "handler": "navigate",
-                                                "params": {
-                                                    "path": "/admin/pages",
-                                                    "mergeQuery": true,
-                                                    "replace": true,
-                                                    "transition_overlay_target": "pages_data_grid__body",
-                                                    "query": {
-                                                        "published": "{{$event.target.value}}",
-                                                        "page": 1
-                                                    }
-                                                }
-                                            }
-                                        ],
-                                        "props": {
-                                            "aria-label": "$t:sirsoft-page.admin.page.columns.published",
-                                            "value": "{{query.published ?? ''}}",
-                                            "className": "page:w-32 page:px-3 page:py-2 page:bg-white page:dark:bg-gray-700 page:border page:border-gray-300 page:dark:border-gray-600 page:rounded-lg page:text-sm",
-                                            "options": [
-                                                {
-                                                    "value": "",
-                                                    "label": "$t:sirsoft-page.admin.page.published_filter.all"
-                                                },
-                                                {
-                                                    "value": "1",
-                                                    "label": "$t:sirsoft-page.admin.page.published_filter.published"
-                                                },
-                                                {
-                                                    "value": "0",
-                                                    "label": "$t:sirsoft-page.admin.page.published_filter.unpublished"
-                                                }
-                                            ]
-                                        }
-                                    },
                                     {
                                         "id": "sort_select",
                                         "type": "basic",
@@ -889,9 +994,22 @@
                                             "children": [
                                                 {
                                                     "type": "basic",
-                                                    "name": "Span",
+                                                    "name": "A",
+                                                    "actions": [
+                                                        {
+                                                            "comment": "제목을 누르면 상세로 — 돌아올 때 보던 목록이 유지되도록 조건을 싣는다",
+                                                            "type": "click",
+                                                            "handler": "navigate",
+                                                            "params": {
+                                                                "mergeQuery": true,
+                                                                "query": {}
+                                                            }
+                                                        }
+                                                    ],
                                                     "props": {
-                                                        "className": "page:font-medium page:text-gray-900 page:dark:text-white"
+                                                        "href": "/admin/pages/{{row.id}}",
+                                                        "mergeQuery": true,
+                                                        "className": "page:font-medium page:text-gray-900 page:dark:text-white page:hover:underline page:hover:text-blue-600 page:dark:hover:text-blue-400"
                                                     },
                                                     "text": "{{raw:row.title ?? ''}}"
                                                 },

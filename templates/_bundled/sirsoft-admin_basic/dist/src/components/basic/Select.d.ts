@@ -4,6 +4,8 @@ export interface SelectOption {
     label: string;
     /** 드롭다운 목록에서 라벨 아래 작은 글자로 보이는 설명 (트리거 버튼에는 보이지 않는다) */
     description?: string;
+    /** 라벨 앞에 그릴 장식 그림의 클래스(국기 등) — 목록과 고른 값 양쪽에 보인다. 이모지 국기는 Windows 에서 글자로 보여 쓰지 않는다 */
+    iconClass?: string;
     disabled?: boolean;
 }
 export interface SelectProps extends Omit<React.SelectHTMLAttributes<HTMLSelectElement>, 'onChange'> {

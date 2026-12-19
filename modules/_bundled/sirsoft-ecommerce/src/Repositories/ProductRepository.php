@@ -92,9 +92,14 @@ class ProductRepository implements ProductRepositoryInterface
     {
         $optionRelation = $includeInactive ? 'options' : 'activeOptions';
 
-        return $this->model
-            ->with([$optionRelation, 'additionalOptions.values', 'categories', 'images', 'notice', 'activeLabelAssignments.label'])
-            ->find($id);
+        $relations = [$optionRelation, 'additionalOptions.values', 'categories', 'images', 'notice', 'activeLabelAssignments.label'];
+
+        // 관리자 화면은 예정·만료 라벨까지 폼에 채워야 저장할 때 그 연결이 지워지지 않는다
+        if ($includeInactive) {
+            $relations[] = 'labelAssignments.label';
+        }
+
+        return $this->model->with($relations)->find($id);
     }
 
     /**
@@ -114,6 +119,10 @@ class ProductRepository implements ProductRepositoryInterface
         // 합계뿐이라 아래 DB 집계로 대체하고, 옵션 상세는 행을 펼칠 때 배치 엔드포인트
         // (`GET admin/products/options`)로 가져간다. `?with_options=1` 은 종전 동작을 위한 opt-in.
         $listRelations = ['categories', 'images', 'brand', 'shippingPolicy'];
+
+        // 상품마다 붙은 라벨 — 기간·사용 여부와 무관하게 전부 싣는다. 라벨 검색 조건(`label_id`)이 같은
+        // 기준으로 거르므로, 걸러진 행에 그 라벨이 보여야 한다(예정·만료·꺼진 라벨은 화면이 상태를 붙인다)
+        $listRelations[] = 'labelAssignments.label';
 
         if (! empty($filters['with_options'])) {
             $listRelations[] = 'options';
@@ -725,6 +734,9 @@ class ProductRepository implements ProductRepositoryInterface
             $query->where('brand_id', $filters['brand_id']);
         }
 
+        // 라벨 필터 — 여러 개면 모두 붙은 상품만
+        $this->whereHasLabels($query, $filters['label'] ?? null);
+
         // 정렬 — 주소에 sort 가 없으면 「기본순」(default) 이다
         $sort = $filters['sort'] ?? 'default';
 
@@ -802,6 +814,55 @@ class ProductRepository implements ProductRepositoryInterface
             outerUsing: $this->reviewAggregateForOuter(),
             resultCap: PaginationLimits::resultCap('shop.products'),
         );
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function getLabelProducts(string $slug, string $sort, int $limit): Collection
+    {
+        $productsTable = $this->model->getTable();
+        $query = $this->model->newQuery()
+            ->with(['images', 'categories', 'brand', 'activeLabelAssignments.label'])
+            ->listable();
+
+        $this->whereHasLabels($query, [$slug]);
+        $this->joinReviewAggregate($query);
+
+        // 공개 목록(getPublicList)과 같은 기준이다. 분류가 없으므로 「기본순」은 최신순과 같다
+        match ($sort) {
+            'sales' => $this->joinSalesAggregate($query)->orderByDesc($this->salesAlias().'.total_sold'),
+            'reviews' => $query->orderByDesc($this->reviewAlias().'.review_count'),
+            'price_asc' => $query->orderBy($productsTable.'.selling_price'),
+            'price_desc' => $query->orderByDesc($productsTable.'.selling_price'),
+            default => $query,
+        };
+
+        return $query
+            ->orderByDesc($productsTable.'.created_at')
+            ->orderByDesc($productsTable.'.id')
+            ->limit(max(0, $limit))
+            ->get();
+    }
+
+    /**
+     * 라벨이 모두 붙은 상품만 남깁니다.
+     *
+     * 라벨마다 조건을 하나씩 걸어 「모두 붙은 상품」이 되고, 조인이 아니라 존재 조건이라 한 상품이 두 번 나오지 않는다.
+     * 사용 중인 라벨의 오늘 유효한 연결만 센다(뱃지와 같은 판정). 꺼졌거나 없는 주소 이름이 섞이면 결과가 비어 있다.
+     *
+     * @param  Builder  $query  대상 쿼리
+     * @param  array<int, string>|string|null  $slugs  주소 이름 (배열 또는 쉼표로 이은 글자, 비면 조건 없음)
+     * @return void 반환값 없음
+     */
+    private function whereHasLabels($query, array|string|null $slugs): void
+    {
+        $slugs = is_string($slugs) ? explode(',', $slugs) : (array) $slugs;
+
+        foreach (array_unique(array_filter($slugs, fn ($slug) => (string) $slug !== '')) as $slug) {
+            $query->whereHas('activeLabelAssignments', fn ($assignment) => $assignment
+                ->whereHas('label', fn ($label) => $label->active()->bySlug((string) $slug)));
+        }
     }
 
     /**
@@ -1414,6 +1475,17 @@ class ProductRepository implements ProductRepositoryInterface
         // 브랜드 미부여 상품
         if (! empty($filters['no_brand']) && $filters['no_brand'] === true) {
             $query->whereNull('brand_id');
+        }
+
+        // 라벨 필터 — 운영자가 끝난 연결도 찾아 뗄 수 있게 기간·사용 여부를 보지 않는다(사용자 목록의 라벨 필터와 다르다).
+        // 여럿이면 고른 라벨이 모두 붙은 상품만 남긴다 — 라벨마다 조건을 하나씩 건다(사용자 목록의 라벨 칩과 같은 결합).
+        // 예전 한 개짜리 `label_id` 도 같은 목록에 합친다
+        $labelIds = array_values(array_unique(array_filter(array_map('intval', array_merge(
+            (array) ($filters['label_ids'] ?? []),
+            empty($filters['label_id']) ? [] : [$filters['label_id']],
+        )))));
+        foreach ($labelIds as $labelId) {
+            $query->whereHas('labelAssignments', fn ($q) => $q->where('label_id', $labelId));
         }
 
         // 과세여부 필터 — 상품 기본값이 그 값이거나, 옵션 중 하나라도 그 값으로 지정한 상품.

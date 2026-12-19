@@ -82,7 +82,9 @@
       "all": "All"
     },
     "detail_filter_label": "Detail Search Filter",
-    "category_step": "Category step {{n}}"
+    "category_step": "Category step {{n}}",
+    "label": "Label",
+    "label_all_hint": "With several selected, only products that carry all of them are shown (up to 10)"
   },
   "action": {
     "edit": "Edit",
@@ -129,7 +131,8 @@
       "price": "Change Price",
       "price_bulk": "Bulk Change Price",
       "stock_bulk": "Bulk Change Stock",
-      "apply": "Apply Changes"
+      "apply": "Apply Changes",
+      "label": "Labels"
     },
     "sort": {
       "label": "Sort",
@@ -231,7 +234,8 @@
     },
     "no_data": "No products found",
     "phone_inquiry": "Phone inquiry",
-    "memo_mark": "Store memo: {{memo}}"
+    "memo_mark": "Store memo: {{memo}}",
+    "label_filter": "Filter by the {{name}} label"
   },
   "validation": {
     "selling_price_exceeds_list_price": "Selling price cannot exceed list price"
@@ -608,7 +612,8 @@
       "no_changes": "No items to change.",
       "error_section": "Change failed",
       "options_aggregate": "{{product}} > all {{count}} options",
-      "options_aggregate_one": "{{product}} > {{count}} option"
+      "options_aggregate_one": "{{product}} > {{count}} option",
+      "label_change": "Change labels: {{value}}"
     },
     "bulk_placeholder": {
       "sales_status": "Select Sales Status",
@@ -683,6 +688,19 @@
       "more_fields": "more fields",
       "info": "Templates can be quickly loaded when entering product notice information.",
       "save_button": "Save Template"
+    },
+    "bulk_label": {
+      "title": "Bulk change labels — {{count}} products",
+      "title_one": "Bulk change labels — {{count}} product",
+      "attach": "Attach",
+      "detach": "Detach",
+      "labels": "Labels ({{count}}/{{max}})",
+      "period": "Period",
+      "always": "Always",
+      "overwrite_notice": "Products that already have this label will have their period replaced with this one.",
+      "condition_attach": "Attach {{labels}} ({{period}})",
+      "condition_detach": "Detach {{labels}}",
+      "deferred_notice": "[Change] only sets the condition. It is saved after you press [Apply] in the list and confirm."
     }
   },
   "description": {
@@ -723,7 +741,8 @@
     "bulk_summary_is_active": "Active: {value}",
     "bulk_summary_option_name": "Option Name: {name}",
     "bulk_summary_sku": "SKU: {sku}",
-    "bulk_summary_selected": "Selected"
+    "bulk_summary_selected": "Selected",
+    "bulk_summary_label": "Labels: {value}"
   },
   "buttons": {
     "auto_generate": "Auto Generate",
@@ -1189,6 +1208,8 @@
     "unassign": "Unassign",
     "delete": "Delete Label",
     "no_period": "No period set",
+    "period_scheduled": "Scheduled",
+    "period_ended": "Ended",
     "modal_title": "Label Settings",
     "modal_title_create": "Create Label",
     "modal_title_edit": "Edit Label",
@@ -1227,7 +1248,8 @@
       "preset_14d": "14 Days",
       "preset_30d": "30 Days",
       "preset_permanent": "Permanent"
-    }
+    },
+    "inactive": "off"
   },
   "roles": {
     "system": "System Roles",

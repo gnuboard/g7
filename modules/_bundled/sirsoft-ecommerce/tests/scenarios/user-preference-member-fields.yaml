@@ -19,6 +19,7 @@ effects:
   - listeners_do_not_subscribe_validation_or_save_hooks
   # 가입 (PHPUnit)
   - signup_schema_lists_preference_fields_with_site_options
+  - preference_options_carry_flag_icons
   - currency_hidden_on_signup_when_single_option
   - shipping_country_hidden_when_international_shipping_off
   - signup_saves_preferences_with_canonical_keys

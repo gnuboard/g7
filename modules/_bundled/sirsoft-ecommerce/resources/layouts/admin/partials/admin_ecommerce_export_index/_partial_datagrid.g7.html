@@ -40,15 +40,15 @@
           <div class="ecommerce:flex ecommerce:items-center ecommerce:gap-2 ecommerce:min-w-0 ecommerce:hover:bg-gray-50 ecommerce:dark:hover:bg-gray-700 ecommerce:rounded-lg ecommerce:px-1 ecommerce:py-0.5 ecommerce:transition-colors ecommerce:cursor-pointer">
             <icon name="fa-regular fa-user" class="ecommerce:text-gray-400 ecommerce:dark:text-gray-500 ecommerce:flex-shrink-0"/>
             <div class="ecommerce:flex ecommerce:flex-col ecommerce:min-w-0">
-              <span class="ecommerce-text-body ecommerce:font-medium ecommerce:truncate">{{row.requester?.name ?? '-'}}</span>
-              <span data-if="{{row.requester?.email}}" class="ecommerce:text-xs ecommerce-text-muted ecommerce:truncate">{{row.requester?.email}}</span>
+              <span title="{{row.requester?.email ?? ''}}" class="ecommerce-text-body ecommerce:font-medium ecommerce:truncate">{{row.requester?.name ?? '-'}}</span>
+              <span data-if="{{row.requester?.email}}" class="ecommerce:sr-only">{{row.requester?.email}}</span>
             </div>
           </div>
         </action-menu>
         <!-- 회원이 탈퇴·삭제돼 연결이 끊긴 요청자는 요청 때 남긴 이름만 글자로 보인다 -->
         <div data-if="{{!row.requester?.uuid}}" class="ecommerce:flex ecommerce:flex-col ecommerce:min-w-0">
-          <span class="ecommerce-text-body ecommerce:truncate">{{row.requester?.name ?? '-'}}</span>
-          <span data-if="{{row.requester?.email}}" class="ecommerce:text-xs ecommerce-text-muted ecommerce:truncate">{{row.requester?.email}}</span>
+          <span title="{{row.requester?.email ?? ''}}" class="ecommerce-text-body ecommerce:truncate">{{row.requester?.name ?? '-'}}</span>
+          <span data-if="{{row.requester?.email}}" class="ecommerce:sr-only">{{row.requester?.email}}</span>
         </div>
       </cell>
     </column>
@@ -77,7 +77,7 @@
             <span>{{row.file_name}}</span>
           </button>
           <span data-if="{{!(row.abilities?.can_download === true &amp;&amp; row.file_name)}}" class="ecommerce:text-sm ecommerce:text-gray-600 ecommerce:dark:text-gray-400 ecommerce:break-all ecommerce-break-all">{{row.file_name ?? $t('sirsoft-ecommerce.admin.export.table.file_waiting')}}</span>
-          <span data-if="{{row.contains_personal_data}}" class="ecommerce:inline-flex ecommerce:items-center ecommerce:px-1.5 ecommerce:py-0.5 ecommerce:rounded ecommerce:text-xs ecommerce:bg-red-100 ecommerce:text-red-800 ecommerce:dark:bg-red-900/30 ecommerce:dark:text-red-300">$t:sirsoft-ecommerce.admin.export.table.personal_badge</span>
+          <span data-if="{{row.contains_personal_data}}" class="ecommerce:inline-flex ecommerce:items-center ecommerce:px-1.5 ecommerce:py-0.5 ecommerce:rounded ecommerce:whitespace-nowrap ecommerce:text-xs ecommerce:bg-red-100 ecommerce:text-red-800 ecommerce:dark:bg-red-900/30 ecommerce:dark:text-red-300">$t:sirsoft-ecommerce.admin.export.table.personal_badge</span>
           <button data-if="{{row.abilities?.can_view_downloads === true}}" type="button" class="ecommerce:text-xs ecommerce-text-muted ecommerce:hover:underline ecommerce:whitespace-nowrap">
             <on type="click">
               <!-- 다운로드 횟수 — 누르면 이 작업의 다운로드 이력 창을 연다(창이 열릴 때 이력을 받는다. 서버가 「이력 조회」 활동 로그를 남긴다). -->
@@ -99,7 +99,7 @@
     <column field="status" header="$t:sirsoft-ecommerce.admin.export.table.column.status" width="170px">
       <cell>
         <div class="ecommerce:flex ecommerce:flex-col ecommerce:gap-1">
-          <span class="{{row.status === 'completed' ? 'ecommerce:inline-flex ecommerce:w-fit ecommerce:items-center ecommerce:px-2 ecommerce:py-0.5 ecommerce:rounded-full ecommerce:text-xs ecommerce:font-medium ecommerce:bg-green-100 ecommerce:text-green-800 ecommerce:dark:bg-green-900/30 ecommerce:dark:text-green-300' : row.status === 'processing' ? 'ecommerce:inline-flex ecommerce:w-fit ecommerce:items-center ecommerce:px-2 ecommerce:py-0.5 ecommerce:rounded-full ecommerce:text-xs ecommerce:font-medium ecommerce:bg-blue-100 ecommerce:text-blue-800 ecommerce:dark:bg-blue-900/30 ecommerce:dark:text-blue-300' : row.status === 'failed' ? 'ecommerce:inline-flex ecommerce:w-fit ecommerce:items-center ecommerce:px-2 ecommerce:py-0.5 ecommerce:rounded-full ecommerce:text-xs ecommerce:font-medium ecommerce:bg-red-100 ecommerce:text-red-800 ecommerce:dark:bg-red-900/30 ecommerce:dark:text-red-300' : 'ecommerce:inline-flex ecommerce:w-fit ecommerce:items-center ecommerce:px-2 ecommerce:py-0.5 ecommerce:rounded-full ecommerce:text-xs ecommerce:font-medium ecommerce:bg-gray-200 ecommerce:text-gray-700 ecommerce:dark:bg-gray-700 ecommerce:dark:text-gray-300'}}">{{row.status_label}}</span>
+          <span class="{{row.status === 'completed' ? 'ecommerce:inline-flex ecommerce:w-fit ecommerce:items-center ecommerce:px-2 ecommerce:py-0.5 ecommerce:rounded-full ecommerce:whitespace-nowrap ecommerce:text-xs ecommerce:font-medium ecommerce:bg-green-100 ecommerce:text-green-800 ecommerce:dark:bg-green-900/30 ecommerce:dark:text-green-300' : row.status === 'processing' ? 'ecommerce:inline-flex ecommerce:w-fit ecommerce:items-center ecommerce:px-2 ecommerce:py-0.5 ecommerce:rounded-full ecommerce:whitespace-nowrap ecommerce:text-xs ecommerce:font-medium ecommerce:bg-blue-100 ecommerce:text-blue-800 ecommerce:dark:bg-blue-900/30 ecommerce:dark:text-blue-300' : row.status === 'failed' ? 'ecommerce:inline-flex ecommerce:w-fit ecommerce:items-center ecommerce:px-2 ecommerce:py-0.5 ecommerce:rounded-full ecommerce:whitespace-nowrap ecommerce:text-xs ecommerce:font-medium ecommerce:bg-red-100 ecommerce:text-red-800 ecommerce:dark:bg-red-900/30 ecommerce:dark:text-red-300' : 'ecommerce:inline-flex ecommerce:w-fit ecommerce:items-center ecommerce:px-2 ecommerce:py-0.5 ecommerce:rounded-full ecommerce:whitespace-nowrap ecommerce:text-xs ecommerce:font-medium ecommerce:bg-gray-200 ecommerce:text-gray-700 ecommerce:dark:bg-gray-700 ecommerce:dark:text-gray-300'}}">{{row.status_label}}</span>
           <div data-if="{{row.status === 'processing'}}" class="ecommerce:flex ecommerce:items-center ecommerce:gap-2">
             <div class="ecommerce:w-24 ecommerce:h-1.5 ecommerce:rounded-full ecommerce:bg-gray-200 ecommerce:dark:bg-gray-700 ecommerce:overflow-hidden">
               <div class="ecommerce:h-full ecommerce:bg-blue-500 ecommerce:dark:bg-blue-400">
@@ -139,7 +139,7 @@
       <div data-if="{{row.reason}}" class="ecommerce:mt-2 ecommerce:flex ecommerce:gap-1"><span class="ecommerce-text-muted ecommerce:shrink-0">$t:sirsoft-ecommerce.admin.export.sub_row.reason</span><span class="ecommerce:whitespace-pre-line ecommerce:break-all ecommerce-break-all">{{row.reason}}</span></div>
       <div data-if="{{(row.warnings ?? []).length > 0}}" class="ecommerce:mt-2 ecommerce:flex ecommerce:items-center ecommerce:gap-2 ecommerce:flex-wrap">
         <span class="ecommerce-text-muted">$t:sirsoft-ecommerce.admin.export.sub_row.warnings</span>
-        <span data-each="warning in row.warnings ?? []" class="ecommerce:inline-flex ecommerce:items-center ecommerce:px-1.5 ecommerce:py-0.5 ecommerce:rounded ecommerce:text-xs ecommerce:bg-yellow-100 ecommerce:text-yellow-800 ecommerce:dark:bg-yellow-900/30 ecommerce:dark:text-yellow-300">{{warning.label}}</span>
+        <span data-each="warning in row.warnings ?? []" class="ecommerce:inline-flex ecommerce:items-center ecommerce:px-1.5 ecommerce:py-0.5 ecommerce:rounded ecommerce:whitespace-nowrap ecommerce:text-xs ecommerce:bg-yellow-100 ecommerce:text-yellow-800 ecommerce:dark:bg-yellow-900/30 ecommerce:dark:text-yellow-300">{{warning.label}}</span>
       </div>
       <div data-if="{{row.error_message}}" class="ecommerce:mt-2 ecommerce:flex ecommerce:gap-1"><span class="ecommerce-text-muted ecommerce:shrink-0">$t:sirsoft-ecommerce.admin.export.sub_row.error</span><span class="ecommerce:text-red-600 ecommerce:dark:text-red-400">{{row.error_message}}</span></div>
     </sub-row>

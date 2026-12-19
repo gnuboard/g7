@@ -5,14 +5,14 @@
 ## 제공 컴포넌트
 
 <!-- @generated:components START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
-컴포넌트 89개 (루트: `src/components`).
+컴포넌트 90개 (루트: `src/components`).
 
 | 분류 | 개수 |
 |---|---|
 | `basic` | 40개 |
 | `composite` | 43개 |
 | `layout` | 5개 |
-| `overrides` | 1개 |
+| `overrides` | 2개 |
 <!-- @generated:components END -->
 
 ## 상태 의미 토큰 (`status-*`)
@@ -139,7 +139,7 @@ HTML 태그를 래핑하는 최소 단위 컴포넌트입니다.
 | 컴포넌트 | 설명 | 주요 Props | 바인딩 |
 |----------|------|-----------|--------|
 | `Input` | 텍스트 입력 | label, error | checkable |
-| `Select` | 선택 박스. `searchable` 이면 펼침 목록 위에 검색칸이 생기고, 검색칸 안내·화면 읽기 이름·「결과 없음」 문구는 `searchPlaceholder` 가 없으면 화면 언어(`common.search_placeholder`·`common.search`·`common.no_results`)를 따른다. `options` 로 그리는 목록형은 `aria-label`(또는 `aria-labelledby`)을 단추에 이어 「{이름} {현재 값}」으로 읽힌다 — `placeholder`·`title` 은 단추 이름이 되지 않는다. 목록형 키보드: 단추에서 ↓(고른 값·없으면 첫 항목)·↑(고른 값·없으면 마지막 항목)로 열고 항목에 초점, 목록 안 ↓/↑(잠긴 항목 건너뛰며 순환)·Home·End, Enter·Space 로 고름, Esc 는 목록만 닫고 단추로(바깥 창 Esc 로 번지지 않음), Tab 은 닫고 단추 다음 칸으로, 펼쳤을 때만 단추 `aria-controls` 가 목록을 가리킨다. 회귀 테스트: `src/components/basic/__tests__/Select.keyboard.test.tsx` | label, error, options, searchable, searchPlaceholder, aria-label, aria-labelledby | - |
+| `Select` | 선택 박스. 선택지의 `iconClass` 는 라벨 앞 그림(국기 등)으로 목록과 닫힌 상자에 그린다. `searchable` 이면 펼침 목록 위에 검색칸이 생기고, 검색칸 안내·화면 읽기 이름·「결과 없음」 문구는 `searchPlaceholder` 가 없으면 화면 언어(`common.search_placeholder`·`common.search`·`common.no_results`)를 따른다. `options` 로 그리는 목록형은 `aria-label`(또는 `aria-labelledby`)을 단추에 이어 「{이름} {현재 값}」으로 읽힌다 — `placeholder`·`title` 은 단추 이름이 되지 않는다. 목록형 키보드: 단추에서 ↓(고른 값·없으면 첫 항목)·↑(고른 값·없으면 마지막 항목)로 열고 항목에 초점, 목록 안 ↓/↑(잠긴 항목 건너뛰며 순환)·Home·End, Enter·Space 로 고름, Esc 는 목록만 닫고 단추로(바깥 창 Esc 로 번지지 않음), Tab 은 닫고 단추 다음 칸으로, 펼쳤을 때만 단추 `aria-controls` 가 목록을 가리킨다. 회귀 테스트: `src/components/basic/__tests__/Select.keyboard.test.tsx` | label, error, options, searchable, searchPlaceholder, aria-label, aria-labelledby | - |
 | `Option` | Select 내부 옵션 | value, disabled | - |
 | `Textarea` | 텍스트 영역 | label, error | - |
 | `Checkbox` | 체크박스 | label | checked |
@@ -204,8 +204,9 @@ HTML 태그를 래핑하는 최소 단위 컴포넌트입니다.
 
 | 컴포넌트 | 설명 | 주요 Props |
 |----------|------|-----------|
-| `ProductCard` | 상품 카드 (이미지, 제목, 가격) — `onClick` 이 없으면 카드 전체가 상세 주소 링크(`preserveListQuery` 면 현재 쿼리도 href 에). 링크 밖 형제로 장바구니·찜 단추(`showActions`, 기본 켬 — 찜은 `is_wishlisted` 가 참/거짓일 때만, 담기는 판매 중이고 옵션이 있을 때만) | product, onClick, shopBase, preserveListQuery, showActions |
-| `ProductRail` | 가로 상품 줄 컨테이너 — 레이아웃이 넘긴 자식 카드를 감싸 손가락 넘김·이전/다음 단추(카드 한 장씩, 끝에서 잠김)를 맡는다. 한 화면 2·3·4장 | title, icon, iconClassName, prevLabel, nextLabel, roleDescription |
+| `ProductCard` | 상품 카드 (이미지, 제목, 가격) — `onClick` 이 없으면 카드 전체가 상세 주소 링크(`preserveListQuery` 면 현재 쿼리도 href 에). 링크 밖 형제로 장바구니·찜 단추(`showActions`, 기본 켬 — 찜은 `is_wishlisted` 가 참/거짓일 때만, 담기는 판매 중이고 옵션이 있을 때만). 라벨 뱃지도 링크 밖 형제이며, `slug` 가 있는 라벨은 라벨별 상품 목록으로 가는 링크(누르는 높이 24px)다 | product, onClick, shopBase, preserveListQuery, showActions |
+| `ProductRail` | 가로 상품 줄 컨테이너 — 레이아웃이 넘긴 자식 카드를 감싸 손가락 넘김·이전/다음 단추(카드 한 장씩, 끝에서 잠김)를 맡는다. 한 화면 2·3·4장. `moreHref` 가 있으면 머리 줄 끝에 「더보기」 링크를 둔다 | title, icon, iconClassName, prevLabel, nextLabel, roleDescription, moreHref, moreLabel |
+| `LabelProducts` (`overrides`) | 이커머스 모듈 「라벨 상품 진열」 블록의 이 템플릿 판본 — 격자·가로 줄은 `ProductCard`·`ProductRail`, 목록은 사진 64px 한 줄. 속성은 모듈 판본과 같다 | label, products, view, showTitle, showMore, loading, shopBase, labels, emptyText |
 | `ChipRows` | 분류 칩 줄 — 자식 칩을 그대로 두고 폭을 재어 많으면 두 줄 가로 스크롤, 두 줄로도 넘치면 칩 여백·글자를 조금씩 줄인다 | ariaLabel |
 | `MobileBuyBar` | 좁은 화면(768 미만) 하단 고정 구매바 — 상품 상세(`variant="product"`: 찜·장바구니·바로구매)와 장바구니(`variant="cart"`: 주문하기) | variant, priceText, wished, showWish, cartDisabled, buyDisabled, primaryLabel, primaryDisabled |
 | `BottomSheet` | 좁은 화면 아래에서 올라오는 시트 — 레이아웃이 넘긴 자식(구매 옵션)을 그대로 그린다. 배경·Esc·닫기로 닫힘, 초점 가둠, 본문 스크롤 잠금 | open, title |

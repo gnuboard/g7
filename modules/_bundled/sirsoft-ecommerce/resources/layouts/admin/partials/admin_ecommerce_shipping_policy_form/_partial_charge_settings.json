@@ -134,6 +134,7 @@
                                                 }
                                             ],
                                             "props": {
+                                                "id": "shipping_base_fee",
                                                 "type": "number",
                                                 "className": "{{_local.errors?.['country_settings.' + (_local.activeCountryTab ?? 0) + '.base_fee'] ? 'ecommerce-input ecommerce-input-error ecommerce:pr-12' : 'ecommerce-input ecommerce:pr-12'}}",
                                                 "value": "{{_computed.activeCountrySetting?.base_fee ?? 0}}",
@@ -206,6 +207,7 @@
                                                 }
                                             ],
                                             "props": {
+                                                "id": "shipping_free_threshold",
                                                 "type": "number",
                                                 "className": "{{_local.errors?.['country_settings.' + (_local.activeCountryTab ?? 0) + '.free_threshold'] ? 'ecommerce-input ecommerce-input-error ecommerce:pr-12' : 'ecommerce-input ecommerce:pr-12'}}",
                                                 "value": "{{_computed.activeCountrySetting?.free_threshold ?? ''}}",
@@ -287,6 +289,7 @@
                                                 }
                                             ],
                                             "props": {
+                                                "id": "shipping_unit_value",
                                                 "type": "number",
                                                 "className": "{{_local.errors?.['country_settings.' + (_local.activeCountryTab ?? 0) + '.ranges.unit_value'] ? 'ecommerce-input ecommerce-input-error' : 'ecommerce-input'}}",
                                                 "value": "{{_computed.activeCountrySetting?.ranges?.unit_value ?? ''}}",
@@ -500,6 +503,7 @@
                                                                         }
                                                                     ],
                                                                     "props": {
+                                                                        "id": "shipping_range_tier_{{tierIdx}}_max",
                                                                         "type": "number",
                                                                         "aria-label": "$t:common.row_cell|row={{$t('common.row_n', {n: tierIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.shipping_policy.form.range_max')}}",
                                                                         "className": "{{_local.rangeErrors?.[_computed.activeCountryCode]?.[tierIdx]?.max ? 'ecommerce-input ecommerce-input-error' : 'ecommerce-input'}}",
@@ -542,6 +546,7 @@
                                                                         }
                                                                     ],
                                                                     "props": {
+                                                                        "id": "shipping_range_tier_{{tierIdx}}_fee",
                                                                         "type": "number",
                                                                         "aria-label": "$t:common.row_cell|row={{$t('common.row_n', {n: tierIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.shipping_policy.form.range_fee')}}",
                                                                         "className": "{{_local.rangeErrors?.[_computed.activeCountryCode]?.[tierIdx]?.fee ? 'ecommerce-input ecommerce-input-error' : 'ecommerce-input'}}",
@@ -683,6 +688,7 @@
                                                 }
                                             ],
                                             "props": {
+                                                "id": "shipping_api_endpoint",
                                                 "type": "url",
                                                 "className": "{{_local.errors?.['country_settings.' + (_local.activeCountryTab ?? 0) + '.api_endpoint'] ? 'ecommerce-input ecommerce-input-error ecommerce:font-mono' : 'ecommerce-input ecommerce:font-mono'}}",
                                                 "value": "{{_computed.activeCountrySetting?.api_endpoint ?? ''}}",
@@ -820,6 +826,7 @@
                                         }
                                     ],
                                     "props": {
+                                        "id": "shipping_auth_header_name",
                                         "type": "text",
                                         "className": "ecommerce-input ecommerce:font-mono",
                                         "value": "{{_computed.activeCountrySetting?.api_config?.auth_header_name ?? ''}}",
@@ -859,6 +866,7 @@
                                         }
                                     ],
                                     "props": {
+                                        "id": "shipping_auth_token",
                                         "type": "password",
                                         "className": "ecommerce-input ecommerce:font-mono",
                                         "value": "{{_computed.activeCountrySetting?.api_config?.auth_token ?? ''}}",
@@ -998,6 +1006,7 @@
                                                         }
                                                     ],
                                                     "props": {
+                                                        "id": "shipping_api_field_map_{{mapOption.value}}",
                                                         "type": "text",
                                                         "aria-label": "{{mapOption.label}}",
                                                         "className": "ecommerce-input ecommerce:text-sm ecommerce:font-mono",
@@ -1101,6 +1110,7 @@
                                                 }
                                             ],
                                             "props": {
+                                                "id": "shipping_response_path",
                                                 "type": "text",
                                                 "className": "ecommerce-input ecommerce:font-mono",
                                                 "value": "{{_computed.activeCountrySetting?.api_config?.response_path ?? ''}}",
@@ -1154,6 +1164,7 @@
                                                 }
                                             ],
                                             "props": {
+                                                "id": "shipping_api_response_fee_field",
                                                 "type": "text",
                                                 "className": "ecommerce-input ecommerce:font-mono",
                                                 "value": "{{_computed.activeCountrySetting?.api_response_fee_field ?? ''}}",

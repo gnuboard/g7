@@ -32,6 +32,7 @@ use Modules\Sirsoft\Ecommerce\Exceptions\ProductStockRequiresOptionEditException
 use Modules\Sirsoft\Ecommerce\Exceptions\StockMismatchException;
 use Modules\Sirsoft\Ecommerce\Models\Product;
 use Modules\Sirsoft\Ecommerce\Models\ProductAdditionalOption;
+use Modules\Sirsoft\Ecommerce\Models\ProductLabel;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\CategoryProductOrderRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\CouponRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ExhibitionSectionRepositoryInterface;
@@ -231,6 +232,33 @@ class ProductService
         $result = $this->repository->getPublicList($filters, $perPage);
 
         HookManager::doAction('sirsoft-ecommerce.product.after_public_list', $result);
+
+        return $result;
+    }
+
+    /**
+     * 라벨 하나와 그 라벨이 붙은 상품을 함께 조회합니다 (「라벨 상품 진열」 블록).
+     *
+     * 라벨을 비웠거나 꺼졌거나 없으면 `label` 이 null 이고 상품이 비어 있다 — 「상품 0개」와 「라벨이 정해지지 않음」을 가른다.
+     *
+     * @param  string|null  $slug  라벨 주소 이름
+     * @param  string  $sort  정렬 (공개 목록과 같은 값)
+     * @param  int  $limit  최대 개수
+     * @return array{label: ProductLabel|null, products: Collection<int, Product>} 라벨과 상품
+     */
+    public function getLabelProducts(?string $slug, string $sort, int $limit): array
+    {
+        HookManager::doAction('sirsoft-ecommerce.product.before_label_list', $slug, $sort, $limit);
+
+        $label = filled($slug) ? $this->productLabelRepository->findActiveBySlug($slug) : null;
+        $result = [
+            'label' => $label,
+            'products' => $label ? $this->repository->getLabelProducts((string) $label->slug, $sort, $limit) : new Collection,
+        ];
+
+        $result = HookManager::applyFilters('sirsoft-ecommerce.product.filter_label_list_result', $result, $slug);
+
+        HookManager::doAction('sirsoft-ecommerce.product.after_label_list', $result);
 
         return $result;
     }
@@ -925,6 +953,36 @@ class ProductService
             'updated_count' => $updatedCount,
             'requested_count' => count($ids),
         ];
+    }
+
+    /**
+     * 다수 상품에 라벨을 일괄로 붙이거나 뗍니다.
+     *
+     * before/after_bulk_label_update 훅을 발화합니다. 상품 저장의 라벨 처리(전부 지우고 다시 만들기)와 달리 고르지
+     * 않은 라벨은 건드리지 않습니다. 이미 붙은 라벨은 이번 기간으로 덮어씁니다.
+     *
+     * @param  array{ids: array<int, int>, action: string, label_ids: array<int, int>, start_date?: string|null, end_date?: string|null}  $data  요청 데이터
+     * @return array{attached: int, updated: int, detached: int, requested_count: int} 붙임·기간 변경·뗀 쌍의 수와 요청 상품 수
+     */
+    public function bulkUpdateLabels(array $data): array
+    {
+        $ids = array_values(array_unique(array_map('intval', $data['ids'])));
+        $labelIds = array_values(array_unique(array_map('intval', $data['label_ids'])));
+        $action = $data['action'];
+
+        $this->assertAllWithinScope($this->repository->findByIdsKeyed($ids), 'sirsoft-ecommerce.products.update');
+
+        HookManager::doAction('sirsoft-ecommerce.product.before_bulk_label_update', $ids, $action, $labelIds, $data);
+
+        $counts = DB::transaction(fn () => $action === 'detach'
+            ? ['detached' => $this->productLabelRepository->detachFromProducts($ids, $labelIds)]
+            : $this->productLabelRepository->attachToProducts($ids, $labelIds, $data['start_date'] ?? null, $data['end_date'] ?? null));
+
+        $result = [...['attached' => 0, 'updated' => 0, 'detached' => 0], ...$counts, 'requested_count' => count($ids)];
+
+        HookManager::doAction('sirsoft-ecommerce.product.after_bulk_label_update', $ids, $action, $labelIds, $result);
+
+        return $result;
     }
 
     /**

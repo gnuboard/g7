@@ -32,7 +32,7 @@
            선택 칸과 주소 칸이 같은 값(editingAddress.country_code, 없으면 KR)을 본다 — 새 배송지의 기본 국가는 「추가」 버튼이 채운다. -->
       <div data-if="{{_global.modules?.['sirsoft-ecommerce']?.shipping?.international_shipping_enabled === true}}">
         <label class="form-label">$t:shop.checkout.shipping_country</label>
-        <select name="country_code" aria-label="$t:shop.checkout.shipping_country" value="{{_global.editingAddress?.country_code ?? 'KR'}}" options="{{(_global.modules?.['sirsoft-ecommerce']?.shipping?.available_countries ?? []).filter(c => c.is_active).map(c => ({ value: c.code, label: ($localized(c.name) || c.code) }))}}" class="w-full">
+        <select name="country_code" aria-label="$t:shop.checkout.shipping_country" value="{{_global.editingAddress?.country_code ?? 'KR'}}" options="{{(_global.modules?.['sirsoft-ecommerce']?.shipping?.available_countries ?? []).filter(c => c.is_active).map(c => ({ value: c.code, label: ($localized(c.name) || c.code), iconClass: 'fi fi-' + (c.code ?? '').toLowerCase() }))}}" class="w-full">
           <on type="change">
             <!-- 배송 국가 — 이 값이 아래 주소 칸을 국내형/해외형으로 갈라 놓는다. 주문서와 달리 여기서는
                  배송비를 다시 계산하지 않는다(저장만 하는 자리라 계산할 주문이 없다) -->

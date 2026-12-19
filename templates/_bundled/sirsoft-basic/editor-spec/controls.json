@@ -1,4 +1,42 @@
 {
+  "lbView": {
+    "label": "$t:editor.control.lb_view.label",
+    "widget": "select",
+    "apply": {
+      "type": "propValue",
+      "propKey": "view"
+    },
+    "options": [
+      {
+        "value": "grid",
+        "label": "$t:editor.control.lb_view.grid"
+      },
+      {
+        "value": "rail",
+        "label": "$t:editor.control.lb_view.rail"
+      },
+      {
+        "value": "list",
+        "label": "$t:editor.control.lb_view.list"
+      }
+    ]
+  },
+  "lbShowTitle": {
+    "label": "$t:editor.control.lb_show_title.label",
+    "widget": "toggle",
+    "apply": {
+      "type": "propValue",
+      "propKey": "showTitle"
+    }
+  },
+  "lbShowMore": {
+    "label": "$t:editor.control.lb_show_more.label",
+    "widget": "toggle",
+    "apply": {
+      "type": "propValue",
+      "propKey": "showMore"
+    }
+  },
   "pgSlug": {
     "label": "$t:editor.control.pg_slug.label",
     "widget": "text",

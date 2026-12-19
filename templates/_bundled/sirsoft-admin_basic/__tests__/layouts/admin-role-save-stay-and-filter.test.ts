@@ -72,14 +72,44 @@ describe('역할 목록 — 소유 구분 필터', () => {
 
   // @scenario surface=list_filter
   // @effects filter_select_resets_page
-  it('「구분」 선택 상자는 전체·시스템·모듈·플러그인·직접 추가 다섯 값을 갖고 바꾸면 쪽을 1로 되돌린다', () => {
+  it('「구분」 선택 상자는 전체·시스템·모듈·플러그인·직접 추가 다섯 값을 갖고, 고르면 담기만 한다', () => {
     const select = listNodes.find((n) => n.id === 'extension_type_filter');
     expect(select, '구분 선택 상자를 찾지 못했습니다.').toBeDefined();
     expect(select.props?.options.map((o: any) => o.value)).toEqual(['', 'core', 'module', 'plugin', 'custom']);
-    expect(select.props?.value).toBe("{{query.extension_type || ''}}");
+    expect(select.props?.value).toBe("{{_local.filter.extensionType || ''}}");
+    const acts = flattenActions(select.actions);
+    expect(acts.some((a) => a.handler === 'navigate')).toBe(false);
+    expect(acts[0]?.params?.['filter.extensionType']).toBe('{{$event.target.value}}');
+  });
+
+  // @scenario surface=list_filter
+  // @effects filter_select_resets_page
+  it('검색은 검색어와 구분을 함께 싣고 쪽을 1로, 초기화는 조건을 모두 비운다', () => {
+    const named = (roleList as any).named_actions;
+    const nav = named.searchRoles;
+    expect(nav.params.mergeQuery).toBe(true);
+    expect(nav.params.query).toEqual({
+      search: '{{_local.filter.search || undefined}}',
+      extension_type: '{{_local.filter.extensionType || undefined}}',
+      page: '',
+    });
+    const reset = JSON.stringify(named.resetRoleFilters);
+    expect(reset).toContain('"filter.search":""');
+    expect(reset).toContain('"filter.extensionType":""');
+    expect(reset).not.toContain('"mergeQuery":true');
+    const bar = listNodes.find((n) => n.id === 'search_bar');
+    expect(bar.props.showButton).toBe(true);
+    expect(JSON.stringify(bar.actions)).toContain('searchRoles');
+  });
+
+  // @scenario surface=list_filter
+  // @effects list_per_page_from_query
+  it('쪽당 개수는 주소에서 읽고, 바꾸면 1쪽으로 간다', () => {
+    const ds = asArray<any>((roleList as any).data_sources).find((d) => d.id === 'roles');
+    expect(ds?.params?.per_page).toBe('{{query.per_page || 20}}');
+    const select = listNodes.find((n) => n.id === 'per_page_select');
     const nav = flattenActions(select.actions).find((a) => a.handler === 'navigate');
-    expect(nav?.params?.query?.extension_type).toBe('{{$event.target.value || undefined}}');
-    expect(nav?.params?.query?.page).toBe(1);
+    expect(nav?.params?.query).toEqual({ per_page: '{{$event.target.value}}', page: 1 });
   });
 });
 

@@ -98,10 +98,7 @@ class PublicProductResource extends BaseApiResource
             'brand_name' => $this->whenLoaded('brand', fn () => $this->brand?->getLocalizedName()),
 
             // 라벨
-            'labels' => $this->whenLoaded('activeLabelAssignments', fn () => $this->activeLabelAssignments->map(fn ($a) => [
-                'name' => $a->label?->getLocalizedName(),
-                'color' => $a->label?->color,
-            ])->filter(fn ($l) => $l['name'])->values()),
+            'labels' => $this->whenLoaded('activeLabelAssignments', fn () => $this->resource->publicLabels()),
 
             // 추가옵션 (그룹 + 선택지)
             'additional_options' => $this->whenLoaded('additionalOptions', fn () => $this->additionalOptions->sortBy('sort_order')->map(fn ($o) => [

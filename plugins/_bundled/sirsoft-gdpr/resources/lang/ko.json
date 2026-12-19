@@ -255,9 +255,7 @@
             "description": "회원·게스트의 동의/철회 변경 이력을 조회합니다. IP·User-Agent 등 감사 정보가 함께 노출됩니다.",
             "refresh": "새로고침",
             "empty": "조회된 동의 이력이 없습니다.",
-            "clear_filters": "필터 초기화",
             "guest_label": "게스트",
-            "view_member_tooltip": "회원 상세 페이지로 이동",
             "search_placeholder": "이메일 또는 세션 ID 로 검색",
             "search_button": "검색",
             "search_type": {
@@ -300,6 +298,15 @@
                 "snapshot_granted": "동의",
                 "snapshot_revoked": "미동의"
             }
+        },
+        "list_tools": {
+            "total_count": "총 {{count}}건",
+            "per_page": "{{count}}개",
+            "view_member": "회원정보 보기",
+            "search_member": "이 회원으로 검색",
+            "member_filter_notice": "회원 한 명의 기록만 표시 중입니다.",
+            "member_filter_clear": "회원 필터 해제",
+            "real_name": "실명 {{name}}"
         }
     },
     "mypage": {
@@ -384,10 +391,9 @@
         "save_before_test": "설정을 먼저 저장하세요. 시험 발송은 정기 통지 주기에 영향을 주지 않습니다.",
         "log_title": "개인정보 통지 이력",
         "log_description": "접수와 채널별 성공·실패를 각각 기록합니다. 접수 상태는 발송 완료를 뜻하지 않습니다.",
-        "total": "전체 {count}건",
         "empty": "통지 이력이 없습니다.",
         "created_at": "기록 시각",
-        "user_id": "회원 번호",
+        "member": "회원",
         "status": "상태",
         "kind": "구분",
         "test": "시험",

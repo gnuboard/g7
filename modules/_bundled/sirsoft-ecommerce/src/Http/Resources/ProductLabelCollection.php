@@ -2,9 +2,11 @@
 
 namespace Modules\Sirsoft\Ecommerce\Http\Resources;
 
+use App\Http\Resources\BaseApiCollection;
 use App\Http\Resources\Traits\HasAbilityCheck;
 use Illuminate\Http\Request;
-use App\Http\Resources\BaseApiCollection;
+use Illuminate\Support\Str;
+use Modules\Sirsoft\Ecommerce\Support\EcommerceScreenUrl;
 
 /**
  * 상품 라벨 컬렉션 리소스
@@ -46,6 +48,8 @@ class ProductLabelCollection extends BaseApiCollection
     {
         return [
             'data' => $this->collection,
+            // 라벨 상품 목록 주소의 앞부분 — 등록 창이 주소 이름을 붙여 미리 보여 준다
+            'site_url_base' => Str::beforeLast(EcommerceScreenUrl::label('slug', absolute: true), 'slug'),
             'abilities' => $this->resolveAbilitiesFromMap($this->abilityMap(), $request->user()),
         ];
     }

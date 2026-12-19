@@ -210,6 +210,10 @@ class ImageUploadRepository implements ImageUploadRepositoryInterface
             });
         }
 
+        if (! empty($filters['uploader_uuid'])) {
+            $query->whereHas('uploader', fn (Builder $user) => $user->where('uuid', (string) $filters['uploader_uuid']));
+        }
+
         // 목록은 업로드 시각을 보는 사람의 시간대로 그린다 — 같은 하루로 자른다.
         $this->applyViewerDateRangeFilter(
             $query,

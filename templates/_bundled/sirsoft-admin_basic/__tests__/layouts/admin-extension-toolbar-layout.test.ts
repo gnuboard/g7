@@ -52,11 +52,11 @@ const childIds = (node: Json): string[] => (node.children ?? []).map((c: Json) =
 
 /**
  * 검색칸 너비 래퍼 — SearchBar 는 받은 class 를 안쪽 input 에만 걸어 바깥 div 가 내용 폭이 된다.
- * 한 줄 flex 툴바에서 늘어나려면 래퍼가 PC w-64, 모바일 w-full 을 가져야 한다(390px 실측 245.7px 로 줄었다).
+ * 한 줄 flex 툴바에서 늘어나려면 래퍼가 PC w-80([검색] 단추 포함), 모바일 w-full 을 가져야 한다(390px 실측 245.7px 로 줄었다).
  */
 function expectSearchBox(tree: unknown): void {
   const box = nodeById(tree, 'search_bar_box');
-  expect(tokens(box.props?.className)).toEqual(['w-64']);
+  expect(tokens(box.props?.className)).toEqual(['w-80']);
   expect(tokens(portableClass(box))).toEqual(['w-full']);
   const bar = (box.children ?? []).find((c: Json) => c.id === 'search_bar');
   expect(bar, 'search_bar 가 래퍼 바로 안에 없습니다.').toBeDefined();

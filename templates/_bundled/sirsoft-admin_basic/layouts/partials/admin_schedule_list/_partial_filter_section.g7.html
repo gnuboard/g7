@@ -13,7 +13,7 @@
 <partial description="Schedule List - Filter Section with Slot System">
   <div data-ref="filter_card" data-key="filter" class="admin-card">
     <div data-ref="slot_registration_area" class="hidden filter-grid" aria-hidden="true">
-      <div data-ref="owner_filter_row" data-slot="{{(_local.visibleFilters || []).includes('owner') ? 'basic_filters' : 'detail_filters'}}" data-slot-order="1" class="flex flex-row gap-2 items-center">
+      <div data-ref="owner_filter_row" data-slot="{{(_local.visibleFilters || []).includes('owner') ? 'basic_filters' : 'detail_filters'}}" data-slot-order="1" class="flex flex-row gap-2 items-start">
         <responsive on="portable" class="flex gap-2 flex-col items-start"/>
         <input type="checkbox" class="{{_local.isEditMode ? 'checkbox mr-2' : 'hidden'}}" checked="{{(_local.visibleFilters || []).includes('owner')}}" aria-label="$t:admin.schedules.filter.show_in_basic|label=$t:admin.schedules.filter.owner">
           <on type="change">
@@ -22,8 +22,8 @@
           </on>
         </input>
         <span class="filter-field-label w-32"><responsive on="768-" class-merge="mb-0 shrink-0 flex items-center"/>$t:admin.schedules.filter.owner</span>
-        <div class="flex-center flex-wrap gap-2">
-          <label class="flex-center gap-1 cursor-pointer">
+        <div class="filter-options">
+          <label class="filter-option">
             <input type="radio" :autoBinding="false" name="ownerType" value="all" checked="{{(_local.filter.ownerType || 'all') === 'all'}}" class="radio">
               <on type="change">
                 <!-- 소유 — 전체. 하나만 고르는 값이라 「전체」도 값(`all`)이다. 종류가 바뀌면 고른 확장을 비운다 — 모듈을 고른 채 플러그인으로 옮기면 없는 조합이 남는다. -->
@@ -32,7 +32,7 @@
             </input>
             <span class="text-body">$t:common.all</span>
           </label>
-          <label class="flex-center gap-1 cursor-pointer">
+          <label class="filter-option">
             <input type="radio" :autoBinding="false" name="ownerType" value="core" checked="{{(_local.filter.ownerType || 'all') === 'core'}}" class="radio">
               <on type="change">
                 <!-- 코어가 카탈로그로 등록한 작업. 종류가 바뀌면 고른 확장을 비운다 — 모듈을 고른 채 플러그인으로 옮기면 없는 조합이 남는다. -->
@@ -41,7 +41,7 @@
             </input>
             <span class="text-body">$t:admin.schedules.owner.core</span>
           </label>
-          <label class="flex-center gap-1 cursor-pointer">
+          <label class="filter-option">
             <input type="radio" :autoBinding="false" name="ownerType" value="module" checked="{{(_local.filter.ownerType || 'all') === 'module'}}" class="radio">
               <on type="change">
                 <!-- 모듈이 선언한 작업 — 오른쪽 선택 상자로 모듈 하나를 더 좁힐 수 있다. 종류가 바뀌면 고른 확장을 비운다 — 모듈을 고른 채 플러그인으로 옮기면 없는 조합이 남는다. -->
@@ -50,7 +50,7 @@
             </input>
             <span class="text-body">$t:admin.schedules.owner.module</span>
           </label>
-          <label class="flex-center gap-1 cursor-pointer">
+          <label class="filter-option">
             <input type="radio" :autoBinding="false" name="ownerType" value="plugin" checked="{{(_local.filter.ownerType || 'all') === 'plugin'}}" class="radio">
               <on type="change">
                 <!-- 플러그인이 선언한 작업. 종류가 바뀌면 고른 확장을 비운다 — 모듈을 고른 채 플러그인으로 옮기면 없는 조합이 남는다. -->
@@ -59,7 +59,7 @@
             </input>
             <span class="text-body">$t:admin.schedules.owner.plugin</span>
           </label>
-          <label class="flex-center gap-1 cursor-pointer">
+          <label class="filter-option">
             <input type="radio" :autoBinding="false" name="ownerType" value="custom" checked="{{(_local.filter.ownerType || 'all') === 'custom'}}" class="radio">
               <on type="change">
                 <!-- 운영자가 이 화면에서 직접 등록한 작업(소유자 없음). 종류가 바뀌면 고른 확장을 비운다 — 모듈을 고른 채 플러그인으로 옮기면 없는 조합이 남는다. -->
@@ -88,7 +88,7 @@
           </div>
         </div>
       </div>
-      <div data-ref="type_filter_row" data-slot="{{(_local.visibleFilters || []).includes('type') ? 'basic_filters' : 'detail_filters'}}" data-slot-order="2" class="flex flex-row gap-2 items-center">
+      <div data-ref="type_filter_row" data-slot="{{(_local.visibleFilters || []).includes('type') ? 'basic_filters' : 'detail_filters'}}" data-slot-order="2" class="flex flex-row gap-2 items-start">
         <responsive on="portable" class="flex gap-2 flex-col items-start"/>
         <input type="checkbox" class="{{_local.isEditMode ? 'checkbox mr-2' : 'hidden'}}" checked="{{(_local.visibleFilters || []).includes('type')}}" aria-label="$t:admin.schedules.filter.show_in_basic|label=$t:admin.schedules.filter.type">
           <on type="change">
@@ -97,8 +97,8 @@
           </on>
         </input>
         <span class="filter-field-label w-32"><responsive on="768-" class-merge="mb-0 shrink-0 flex items-center"/>$t:admin.schedules.filter.type</span>
-        <div class="flex-center flex-wrap gap-2">
-          <label class="flex-center gap-1 cursor-pointer">
+        <div class="filter-options">
+          <label class="filter-option">
             <input type="radio" :autoBinding="false" name="type" value="all" checked="{{(_local.filter.type || 'all') === 'all'}}" class="radio">
               <on type="change">
                 <!-- 작업 유형 — 전체. -->
@@ -107,7 +107,7 @@
             </input>
             <span class="text-body">$t:common.all</span>
           </label>
-          <label class="flex-center gap-1 cursor-pointer">
+          <label class="filter-option">
             <input type="radio" :autoBinding="false" name="type" value="artisan" checked="{{(_local.filter.type || 'all') === 'artisan'}}" class="radio">
               <on type="change">
                 <!-- Artisan 명령. -->
@@ -116,7 +116,7 @@
             </input>
             <span class="text-body">$t:admin.schedules.type.artisan</span>
           </label>
-          <label class="flex-center gap-1 cursor-pointer">
+          <label class="filter-option">
             <input type="radio" :autoBinding="false" name="type" value="shell" checked="{{(_local.filter.type || 'all') === 'shell'}}" class="radio">
               <on type="change">
                 <!-- 쉘 명령 — 서버 설정으로 막혀 있으면 새로 만들 수 없다. -->
@@ -125,7 +125,7 @@
             </input>
             <span class="text-body">$t:admin.schedules.type.shell</span>
           </label>
-          <label class="flex-center gap-1 cursor-pointer">
+          <label class="filter-option">
             <input type="radio" :autoBinding="false" name="type" value="url" checked="{{(_local.filter.type || 'all') === 'url'}}" class="radio">
               <on type="change">
                 <!-- URL 호출. -->
@@ -134,7 +134,7 @@
             </input>
             <span class="text-body">$t:admin.schedules.type.url</span>
           </label>
-          <label class="flex-center gap-1 cursor-pointer">
+          <label class="filter-option">
             <input type="radio" :autoBinding="false" name="type" value="job" checked="{{(_local.filter.type || 'all') === 'job'}}" class="radio">
               <on type="change">
                 <!-- 큐 Job 클래스(보안 허용목록에 든 것만). -->
@@ -145,7 +145,7 @@
           </label>
         </div>
       </div>
-      <div data-ref="status_filter_row" data-slot="{{(_local.visibleFilters || []).includes('status') ? 'basic_filters' : 'detail_filters'}}" data-slot-order="3" class="flex flex-row gap-2 items-center">
+      <div data-ref="status_filter_row" data-slot="{{(_local.visibleFilters || []).includes('status') ? 'basic_filters' : 'detail_filters'}}" data-slot-order="3" class="flex flex-row gap-2 items-start">
         <responsive on="portable" class="flex gap-2 flex-col items-start"/>
         <input type="checkbox" class="{{_local.isEditMode ? 'checkbox mr-2' : 'hidden'}}" checked="{{(_local.visibleFilters || []).includes('status')}}" aria-label="$t:admin.schedules.filter.show_in_basic|label=$t:admin.schedules.filter.status">
           <on type="change">
@@ -154,8 +154,8 @@
           </on>
         </input>
         <span class="filter-field-label w-32"><responsive on="768-" class-merge="mb-0 shrink-0 flex items-center"/>$t:admin.schedules.filter.status</span>
-        <div class="flex-center flex-wrap gap-2">
-          <label class="flex-center gap-1 cursor-pointer">
+        <div class="filter-options">
+          <label class="filter-option">
             <input type="radio" :autoBinding="false" name="status" value="all" checked="{{(_local.filter.status || 'all') === 'all'}}" class="radio">
               <on type="change">
                 <!-- 상태 — 전체. -->
@@ -164,7 +164,7 @@
             </input>
             <span class="text-body">$t:common.all</span>
           </label>
-          <label class="flex-center gap-1 cursor-pointer">
+          <label class="filter-option">
             <input type="radio" :autoBinding="false" name="status" value="active" checked="{{(_local.filter.status || 'all') === 'active'}}" class="radio">
               <on type="change">
                 <!-- 켜짐 — 「도는가」이지 「마지막에 성공했는가」가 아니다. 결과로 좁히려면 최근 결과를 쓴다. -->
@@ -173,7 +173,7 @@
             </input>
             <span class="text-body">$t:admin.schedules.status.active</span>
           </label>
-          <label class="flex-center gap-1 cursor-pointer">
+          <label class="filter-option">
             <input type="radio" :autoBinding="false" name="status" value="inactive" checked="{{(_local.filter.status || 'all') === 'inactive'}}" class="radio">
               <on type="change">
                 <!-- 꺼짐. -->
@@ -184,7 +184,7 @@
           </label>
         </div>
       </div>
-      <div data-ref="last_result_filter_row" data-slot="{{(_local.visibleFilters || []).includes('lastResult') ? 'basic_filters' : 'detail_filters'}}" data-slot-order="4" class="flex flex-row gap-2 items-center">
+      <div data-ref="last_result_filter_row" data-slot="{{(_local.visibleFilters || []).includes('lastResult') ? 'basic_filters' : 'detail_filters'}}" data-slot-order="4" class="flex flex-row gap-2 items-start">
         <responsive on="portable" class="flex gap-2 flex-col items-start"/>
         <input type="checkbox" class="{{_local.isEditMode ? 'checkbox mr-2' : 'hidden'}}" checked="{{(_local.visibleFilters || []).includes('lastResult')}}" aria-label="$t:admin.schedules.filter.show_in_basic|label=$t:admin.schedules.filter.last_result">
           <on type="change">
@@ -193,8 +193,8 @@
           </on>
         </input>
         <span class="filter-field-label w-32"><responsive on="768-" class-merge="mb-0 shrink-0 flex items-center"/>$t:admin.schedules.filter.last_result</span>
-        <div class="flex-center flex-wrap gap-2">
-          <label class="flex-center gap-1 cursor-pointer">
+        <div class="filter-options">
+          <label class="filter-option">
             <input type="radio" :autoBinding="false" name="lastResult" value="all" checked="{{(_local.filter.lastResult || 'all') === 'all'}}" class="radio">
               <on type="change">
                 <!-- 최근 결과 — 전체. -->
@@ -203,7 +203,7 @@
             </input>
             <span class="text-body">$t:common.all</span>
           </label>
-          <label class="flex-center gap-1 cursor-pointer">
+          <label class="filter-option">
             <input type="radio" :autoBinding="false" name="lastResult" value="success" checked="{{(_local.filter.lastResult || 'all') === 'success'}}" class="radio">
               <on type="change">
                 <!-- 성공. -->
@@ -212,7 +212,7 @@
             </input>
             <span class="text-body">$t:admin.schedules.result.success</span>
           </label>
-          <label class="flex-center gap-1 cursor-pointer">
+          <label class="filter-option">
             <input type="radio" :autoBinding="false" name="lastResult" value="failed" checked="{{(_local.filter.lastResult || 'all') === 'failed'}}" class="radio">
               <on type="change">
                 <!-- 실패 — 실패 알림을 받은 작업을 찾을 때. -->
@@ -221,7 +221,7 @@
             </input>
             <span class="text-body">$t:admin.schedules.result.failed</span>
           </label>
-          <label class="flex-center gap-1 cursor-pointer">
+          <label class="filter-option">
             <input type="radio" :autoBinding="false" name="lastResult" value="running" checked="{{(_local.filter.lastResult || 'all') === 'running'}}" class="radio">
               <on type="change">
                 <!-- 실행 중. -->
@@ -230,7 +230,7 @@
             </input>
             <span class="text-body">$t:admin.schedules.result.running</span>
           </label>
-          <label class="flex-center gap-1 cursor-pointer">
+          <label class="filter-option">
             <input type="radio" :autoBinding="false" name="lastResult" value="never" checked="{{(_local.filter.lastResult || 'all') === 'never'}}" class="radio">
               <on type="change">
                 <!-- 한 번도 안 돎 — 만들어 놓고 실제로는 돈 적 없는 작업을 찾는 갈래다. -->
@@ -241,7 +241,7 @@
           </label>
         </div>
       </div>
-      <div data-ref="frequency_filter_row" data-slot="{{(_local.visibleFilters || []).includes('frequency') ? 'basic_filters' : 'detail_filters'}}" data-slot-order="5" class="flex flex-row gap-2 items-center">
+      <div data-ref="frequency_filter_row" data-slot="{{(_local.visibleFilters || []).includes('frequency') ? 'basic_filters' : 'detail_filters'}}" data-slot-order="5" class="flex flex-row gap-2 items-start">
         <responsive on="portable" class="flex gap-2 flex-col items-start"/>
         <input type="checkbox" class="{{_local.isEditMode ? 'checkbox mr-2' : 'hidden'}}" checked="{{(_local.visibleFilters || []).includes('frequency')}}" aria-label="$t:admin.schedules.filter.show_in_basic|label=$t:admin.schedules.filter.frequency">
           <on type="change">
@@ -250,8 +250,8 @@
           </on>
         </input>
         <span class="filter-field-label w-32"><responsive on="768-" class-merge="mb-0 shrink-0 flex items-center"/>$t:admin.schedules.filter.frequency</span>
-        <div class="flex-center flex-wrap gap-2">
-          <label class="flex-center gap-1 cursor-pointer">
+        <div class="filter-options">
+          <label class="filter-option">
             <input type="radio" :autoBinding="false" name="frequency" value="all" checked="{{(_local.filter.frequency || 'all') === 'all'}}" class="radio">
               <on type="change">
                 <!-- 실행 주기 — 전체. -->
@@ -260,7 +260,7 @@
             </input>
             <span class="text-body">$t:common.all</span>
           </label>
-          <label class="flex-center gap-1 cursor-pointer">
+          <label class="filter-option">
             <input type="radio" :autoBinding="false" name="frequency" value="everyThirtySeconds" checked="{{(_local.filter.frequency || 'all') === 'everyThirtySeconds'}}" class="radio">
               <on type="change">
                 <!-- 30초마다. -->
@@ -269,7 +269,7 @@
             </input>
             <span class="text-body">$t:admin.schedules.frequency.everyThirtySeconds</span>
           </label>
-          <label class="flex-center gap-1 cursor-pointer">
+          <label class="filter-option">
             <input type="radio" :autoBinding="false" name="frequency" value="everyMinute" checked="{{(_local.filter.frequency || 'all') === 'everyMinute'}}" class="radio">
               <on type="change">
                 <!-- 매분. -->
@@ -278,7 +278,7 @@
             </input>
             <span class="text-body">$t:admin.schedules.frequency.everyMinute</span>
           </label>
-          <label class="flex-center gap-1 cursor-pointer">
+          <label class="filter-option">
             <input type="radio" :autoBinding="false" name="frequency" value="hourly" checked="{{(_local.filter.frequency || 'all') === 'hourly'}}" class="radio">
               <on type="change">
                 <!-- 매시간. -->
@@ -287,7 +287,7 @@
             </input>
             <span class="text-body">$t:admin.schedules.frequency.hourly</span>
           </label>
-          <label class="flex-center gap-1 cursor-pointer">
+          <label class="filter-option">
             <input type="radio" :autoBinding="false" name="frequency" value="daily" checked="{{(_local.filter.frequency || 'all') === 'daily'}}" class="radio">
               <on type="change">
                 <!-- 매일. -->
@@ -296,7 +296,7 @@
             </input>
             <span class="text-body">$t:admin.schedules.frequency.daily</span>
           </label>
-          <label class="flex-center gap-1 cursor-pointer">
+          <label class="filter-option">
             <input type="radio" :autoBinding="false" name="frequency" value="weekly" checked="{{(_local.filter.frequency || 'all') === 'weekly'}}" class="radio">
               <on type="change">
                 <!-- 매주. -->
@@ -305,7 +305,7 @@
             </input>
             <span class="text-body">$t:admin.schedules.frequency.weekly</span>
           </label>
-          <label class="flex-center gap-1 cursor-pointer">
+          <label class="filter-option">
             <input type="radio" :autoBinding="false" name="frequency" value="monthly" checked="{{(_local.filter.frequency || 'all') === 'monthly'}}" class="radio">
               <on type="change">
                 <!-- 매월. -->
@@ -314,7 +314,7 @@
             </input>
             <span class="text-body">$t:admin.schedules.frequency.monthly</span>
           </label>
-          <label class="flex-center gap-1 cursor-pointer">
+          <label class="filter-option">
             <input type="radio" :autoBinding="false" name="frequency" value="custom" checked="{{(_local.filter.frequency || 'all') === 'custom'}}" class="radio">
               <on type="change">
                 <!-- 직접 지정 — 식을 손으로 적은 작업들. 그 식이 무엇인지는 여기서 좁히지 못한다. -->
@@ -325,7 +325,7 @@
           </label>
         </div>
       </div>
-      <div data-ref="dispatch_mode_filter_row" data-slot="{{(_local.visibleFilters || []).includes('dispatchMode') ? 'basic_filters' : 'detail_filters'}}" data-slot-order="6" class="flex flex-row gap-2 items-center">
+      <div data-ref="dispatch_mode_filter_row" data-slot="{{(_local.visibleFilters || []).includes('dispatchMode') ? 'basic_filters' : 'detail_filters'}}" data-slot-order="6" class="flex flex-row gap-2 items-start">
         <responsive on="portable" class="flex gap-2 flex-col items-start"/>
         <input type="checkbox" class="{{_local.isEditMode ? 'checkbox mr-2' : 'hidden'}}" checked="{{(_local.visibleFilters || []).includes('dispatchMode')}}" aria-label="$t:admin.schedules.filter.show_in_basic|label=$t:admin.schedules.filter.dispatch_mode">
           <on type="change">
@@ -334,8 +334,8 @@
           </on>
         </input>
         <span class="filter-field-label w-32"><responsive on="768-" class-merge="mb-0 shrink-0 flex items-center"/>$t:admin.schedules.filter.dispatch_mode</span>
-        <div class="flex-center flex-wrap gap-2">
-          <label class="flex-center gap-1 cursor-pointer">
+        <div class="filter-options">
+          <label class="filter-option">
             <input type="radio" :autoBinding="false" name="dispatchMode" value="all" checked="{{(_local.filter.dispatchMode || 'all') === 'all'}}" class="radio">
               <on type="change">
                 <!-- 실행 방식 — 전체. -->
@@ -344,7 +344,7 @@
             </input>
             <span class="text-body">$t:common.all</span>
           </label>
-          <label class="flex-center gap-1 cursor-pointer">
+          <label class="filter-option">
             <input type="radio" :autoBinding="false" name="dispatchMode" value="sync" checked="{{(_local.filter.dispatchMode || 'all') === 'sync'}}" class="radio">
               <on type="change">
                 <!-- 바로 실행 — 스케줄러 프로세스 안에서 돈다(워커 없이도 동작). -->
@@ -353,7 +353,7 @@
             </input>
             <span class="text-body">$t:admin.schedules.dispatch_mode.sync</span>
           </label>
-          <label class="flex-center gap-1 cursor-pointer">
+          <label class="filter-option">
             <input type="radio" :autoBinding="false" name="dispatchMode" value="queue" checked="{{(_local.filter.dispatchMode || 'all') === 'queue'}}" class="radio">
               <on type="change">
                 <!-- 큐로 보내기 — 워커가 있어야 실행된다. -->
@@ -364,7 +364,7 @@
           </label>
         </div>
       </div>
-      <div data-ref="overlap_filter_row" data-slot="{{(_local.visibleFilters || []).includes('overlap') ? 'basic_filters' : 'detail_filters'}}" data-slot-order="7" class="flex flex-row gap-2 items-center">
+      <div data-ref="overlap_filter_row" data-slot="{{(_local.visibleFilters || []).includes('overlap') ? 'basic_filters' : 'detail_filters'}}" data-slot-order="7" class="flex flex-row gap-2 items-start">
         <responsive on="portable" class="flex gap-2 flex-col items-start"/>
         <input type="checkbox" class="{{_local.isEditMode ? 'checkbox mr-2' : 'hidden'}}" checked="{{(_local.visibleFilters || []).includes('overlap')}}" aria-label="$t:admin.schedules.filter.show_in_basic|label=$t:admin.schedules.filter.without_overlapping">
           <on type="change">
@@ -373,8 +373,8 @@
           </on>
         </input>
         <span class="filter-field-label w-32"><responsive on="768-" class-merge="mb-0 shrink-0 flex items-center"/>$t:admin.schedules.filter.without_overlapping</span>
-        <div class="flex-center flex-wrap gap-2">
-          <label class="flex-center gap-1 cursor-pointer">
+        <div class="filter-options">
+          <label class="filter-option">
             <input type="radio" :autoBinding="false" name="overlap" value="all" checked="{{(_local.filter.overlap || 'all') === 'all'}}" class="radio">
               <on type="change">
                 <!-- 중복 실행 방지 — 전체. -->
@@ -383,7 +383,7 @@
             </input>
             <span class="text-body">$t:common.all</span>
           </label>
-          <label class="flex-center gap-1 cursor-pointer">
+          <label class="filter-option">
             <input type="radio" :autoBinding="false" name="overlap" value="on" checked="{{(_local.filter.overlap || 'all') === 'on'}}" class="radio">
               <on type="change">
                 <!-- 켬 — 앞 회차가 끝나지 않았으면 이번 회차를 건너뛰는 작업. 오래 걸리는 작업이 쌓이는지 볼 때. -->
@@ -392,7 +392,7 @@
             </input>
             <span class="text-body">$t:admin.schedules.filter.overlap_on</span>
           </label>
-          <label class="flex-center gap-1 cursor-pointer">
+          <label class="filter-option">
             <input type="radio" :autoBinding="false" name="overlap" value="off" checked="{{(_local.filter.overlap || 'all') === 'off'}}" class="radio">
               <on type="change">
                 <!-- 끔. -->
@@ -403,7 +403,7 @@
           </label>
         </div>
       </div>
-      <div data-ref="history_mode_filter_row" data-slot="{{(_local.visibleFilters || []).includes('historyMode') ? 'basic_filters' : 'detail_filters'}}" data-slot-order="8" class="flex flex-row gap-2 items-center">
+      <div data-ref="history_mode_filter_row" data-slot="{{(_local.visibleFilters || []).includes('historyMode') ? 'basic_filters' : 'detail_filters'}}" data-slot-order="8" class="flex flex-row gap-2 items-start">
         <responsive on="portable" class="flex gap-2 flex-col items-start"/>
         <input type="checkbox" class="{{_local.isEditMode ? 'checkbox mr-2' : 'hidden'}}" checked="{{(_local.visibleFilters || []).includes('historyMode')}}" aria-label="$t:admin.schedules.filter.show_in_basic|label=$t:admin.schedules.filter.history_mode">
           <on type="change">
@@ -412,8 +412,8 @@
           </on>
         </input>
         <span class="filter-field-label w-32"><responsive on="768-" class-merge="mb-0 shrink-0 flex items-center"/>$t:admin.schedules.filter.history_mode</span>
-        <div class="flex-center flex-wrap gap-2">
-          <label class="flex-center gap-1 cursor-pointer">
+        <div class="filter-options">
+          <label class="filter-option">
             <input type="radio" :autoBinding="false" name="historyMode" value="" checked="{{(_local.filter.historyMode || '') === ''}}" class="radio">
               <on type="change">
                 <!-- 실행 이력 — 전체. 이 축만 「전체」가 빈 값이다 — 아래 「모든 실행 기록」의 값이 `all` 이라 겹친다. -->
@@ -422,7 +422,7 @@
             </input>
             <span class="text-body">$t:common.all</span>
           </label>
-          <label class="flex-center gap-1 cursor-pointer">
+          <label class="filter-option">
             <input type="radio" :autoBinding="false" name="historyMode" value="all" checked="{{(_local.filter.historyMode || '') === 'all'}}" class="radio">
               <on type="change">
                 <!-- 모든 실행을 이력에 남기는 작업. -->
@@ -431,7 +431,7 @@
             </input>
             <span class="text-body">$t:admin.schedules.history_mode.all</span>
           </label>
-          <label class="flex-center gap-1 cursor-pointer">
+          <label class="filter-option">
             <input type="radio" :autoBinding="false" name="historyMode" value="failures_only" checked="{{(_local.filter.historyMode || '') === 'failures_only'}}" class="radio">
               <on type="change">
                 <!-- 실패만 남기는 작업 — 30초 주기 작업이 이력을 쌓지 않게 한 것들. -->

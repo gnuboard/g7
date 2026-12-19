@@ -57,6 +57,9 @@
   "buy_now": "Buy Now",
   "add_to_cart": "Add to Cart",
   "cart_added": "Added to cart.",
+  "label": {
+    "empty": "There are no products with this label."
+  },
   "no_products": "No products found.",
   "no_search_results": "No search results.",
   "no_image": "No image available.",
@@ -182,6 +185,7 @@
     "views": "Most Viewed"
   },
   "product": {
+    "label_link": "View {{name}} products",
     "new": "NEW",
     "discount": "{{percent}}% OFF",
     "original_price": "Regular Price",
@@ -688,7 +692,12 @@
     "total_count_one": "{{count}} review"
   },
   "exclude_sold_out": "Hide sold out",
+  "label_filter": {
+    "group": "Filter by label",
+    "all": "All"
+  },
   "product_card": {
+    "label_link": "View {{name}} products",
     "add_to_cart": "Add to cart: {{name}}",
     "wishlist": "Add to wishlist: {{name}}"
   },

@@ -83,6 +83,7 @@
               </span>
               <!-- 주소 (해외: 서버가 조립한 full_address — 국내 전용 형식으로 찍으면 '()' 만 보인다. 마이페이지 배송지 목록과 동일 규칙.) -->
               <span data-if="{{(addr.country_code ?? 'KR') !== 'KR'}}" class="block text-sm text-gray-600 dark:text-gray-400 break-words">
+                <span class="{{'fi fi-' + (addr.country_code ?? '').toLowerCase() + ' mr-1.5'}}"/>
                 <span>{{addr.full_address ?? ''}}</span>
               </span>
             </span>
@@ -200,7 +201,7 @@
         <!-- 배송국가 (D10 — 해외배송 활성 시에만 표시. change 로 checkoutAddressModal.editing.country_code 에 쓴다. 선택에 따라 국내/해외 주소 입력 분기.) -->
         <div data-if="{{_global.modules?.['sirsoft-ecommerce']?.shipping?.international_shipping_enabled === true}}">
           <label class="form-label">$t:shop.checkout.shipping_country</label>
-          <select name="country_code" aria-label="$t:shop.checkout.shipping_country" value="{{_global.checkoutAddressModal?.editing?.country_code ?? 'KR'}}" options="{{(_global.modules?.['sirsoft-ecommerce']?.shipping?.available_countries ?? []).filter(c => c.is_active).map(c => ({ value: c.code, label: ($localized(c.name) || c.code) }))}}" class="w-full">
+          <select name="country_code" aria-label="$t:shop.checkout.shipping_country" value="{{_global.checkoutAddressModal?.editing?.country_code ?? 'KR'}}" options="{{(_global.modules?.['sirsoft-ecommerce']?.shipping?.available_countries ?? []).filter(c => c.is_active).map(c => ({ value: c.code, label: ($localized(c.name) || c.code), iconClass: 'fi fi-' + (c.code ?? '').toLowerCase() }))}}" class="w-full">
             <on type="change">
               <!-- 칸 값을 편집 중인 배송지의 국가(`_global.checkoutAddressModal.editing.country_code`)에 옮긴다 -->
               <set-state target="global" checkoutAddressModal.editing.country_code="{{$event.target.value}}"/>

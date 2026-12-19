@@ -494,8 +494,14 @@ describe('회원 항목 보기 조각 (관리자, 상세)', () => {
     expect(viewRow.id).toBe('field_{{field.key}}');
 
     const value = viewNodes.find((node) => node.id === 'mf_view_value_{{field.key}}')!;
-    expect(evaluate(value.text, { field: { display_value: '직장인' } })).toBe('직장인');
-    expect(evaluate(value.text, { field: { display_value: null } })).toBe('-');
+    const [flag, text] = value.children;
+    expect(evaluate(text.text, { field: { display_value: '직장인' } })).toBe('직장인');
+    expect(evaluate(text.text, { field: { display_value: null } })).toBe('-');
+    // 국가 값은 국기를, 확장이 선택지에 실은 그림은 그 그림을 앞에 그린다. 그 밖의 항목에는 없다
+    expect(evaluate(flag.if, { field: { display_value: '직장인' } })).toBe(false);
+    expect(evaluate(flag.if, { field: { display_country: 'KR' } })).toBe(true);
+    expect(evaluate(flag.props.className, { field: { display_country: 'KR' } })).toBe('fi fi-kr mr-1.5');
+    expect(evaluate(flag.props.className, { field: { display_icon_class: 'shop-flag shop-flag-us' } })).toBe('shop-flag shop-flag-us mr-1.5');
     expect(evaluate(value.if, { field: { renderer: 'file' } })).toBe(false);
     expect(evaluate(value.props.className, { field: { type: 'textarea' } })).toContain('whitespace-pre-line');
     expect(evaluate(value.props.className, { field: { type: 'text' } })).not.toContain('whitespace-pre-line');

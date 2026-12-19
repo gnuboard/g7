@@ -10,8 +10,7 @@
  *   ① 링크·메뉴 항목의 uuid 가 자기 또는 조상의 `if` 에 들어 있다 — 행 메뉴(rowActions)는 `disabledField` 로 막는다.
  *   ② 링크·메뉴 바로 옆에 uuid 가 없을 때 이름을 그리는 자리가 있다(조건에 그 uuid 를 부정으로 쓴다) — 행 메뉴는 제외.
  *
- * @scenario guard=member_link
- * @effects member_link_requires_uuid, member_name_shown_without_uuid
+ * @scenario-manifest modules/_bundled/sirsoft-board/tests/scenarios/member-detail-link.yaml
  */
 
 import fs from 'node:fs';
@@ -25,8 +24,8 @@ const MEMBER_HREF = /^\/admin\/users\/\{\{(.+)\}\}$/;
 
 type Site = { where: string; kind: 'link' | 'menu' | 'row_action'; uuids: string[]; guard: string; siblings: string[]; disabledField?: string };
 
-/** 식에서 `…uuid` 경로를 뽑아 `?` 를 지운다. */
-const uuidPaths = (expr: string): string[] => [...new Set((expr.match(/[\w?.]+\?*\.uuid/g) ?? []).map((p) => p.replace(/\?/g, '')))];
+/** 식에서 `….uuid`·`…_uuid` 경로를 뽑아 `?` 를 지운다. */
+const uuidPaths = (expr: string): string[] => [...new Set((expr.match(/[\w?.]+\?*[._]uuid/g) ?? []).map((p) => p.replace(/\?/g, '')))];
 const norm = (s: string): string => s.replace(/\?/g, '').replace(/\s+/g, ' ');
 
 function collect(): Site[] {

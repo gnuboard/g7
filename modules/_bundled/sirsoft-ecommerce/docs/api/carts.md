@@ -77,7 +77,7 @@ _목록 응답: `data.data[]` 배열 항목의 필드 + `data.pagination`._
 | number | integer | `358` | 목록에서의 순번 (페이지네이션 반영 행 번호 — HasRowNumber 파생) |
 | id | integer | `1074` | 식별자 (삭제가 받는 값) |
 | member | null | `null` | 회원. 지워졌으면 `null` |
-| product | object | `{"id":424,"name":"프리미엄 샤인머스캣 2kg #10","display_status":"v…` | 담은 상품 |
+| product | object | `{"id":424,"name":"프리미엄 샤인머스캣 2kg #10","display_status":"v…` | 담은 상품. `product_code` 는 목록의 상품 링크(상품 수정 화면)가 쓴다 |
 | option_name | null | `null` | 선택한 옵션 |
 | quantity | integer | `2` | 수량 |
 | owner | string | `guest` | 행의 소유 구분. 회원 행(`user_id` 있음)은 `member`, 비회원 세션 행은 `guest` |

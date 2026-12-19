@@ -42,6 +42,8 @@
 
 관리자 주 버튼은 검정(다크 흰색)이다. 7.2.1 에서 파랑 인라인 주 버튼과 오류 문구 색을 이 표로 통일했다.
 
+검색 필터의 체크 상자·라디오 묶음은 `filter-options`(묶음)·`filter-option`(선택지)·`filter-hint`(묶음 아래 안내 문구)로 간격을 정한다 — [관리자 목록 필터 컨벤션 — 선택지 묶음](admin-list-filter-convention.md#선택지-묶음). 감사 규칙 `layout-filter-option-group` 이 막는다.
+
 ### 여백이 다른 카드
 
 관리자 화면에서 카드 모양(`bg-white` + `dark:bg-gray-800` + `rounded-lg` + `border`, 테두리 색은 무엇이든)인 상자는 둘 중 하나로 적는다.

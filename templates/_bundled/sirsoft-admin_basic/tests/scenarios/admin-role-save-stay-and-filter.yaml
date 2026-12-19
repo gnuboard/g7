@@ -24,7 +24,8 @@ effects:
   - update_stays_and_refetches          # 수정 저장 → role 재조회
   - create_goes_to_new_edit             # 등록·복제 저장 → /admin/roles/{id}/edit (라우트 전환, clone_from 제거)
   - list_passes_extension_type          # 목록 데이터 소스가 query.extension_type 을 API 로 넘김
-  - filter_select_resets_page           # 선택 상자 변경 → extension_type 쿼리 + page 1
+  - filter_select_resets_page           # 선택 상자는 담기만 하고 검색이 extension_type 쿼리 + page 1 로 보낸다
+  - list_per_page_from_query            # 쪽당 개수가 query.per_page 로 API 에 실린다
   - guest_hint_single_line              # 안내 flex-center, 아이콘 위 여백 없음
 
 validation:

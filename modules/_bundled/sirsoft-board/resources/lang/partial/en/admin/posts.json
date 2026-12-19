@@ -311,7 +311,9 @@
     "field_desc": "{{name}} descending"
   },
   "per_page": {
+    "10": "10 per page",
     "15": "15 per page",
+    "20": "20 per page",
     "30": "30 per page",
     "50": "50 per page",
     "100": "100 per page"
@@ -378,5 +380,6 @@
   "cell": {
     "view_member": "View member",
     "search_member": "Search by this member"
-  }
+  },
+  "total_count": "{{count}} total"
 }

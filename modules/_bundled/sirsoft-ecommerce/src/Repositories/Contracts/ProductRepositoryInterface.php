@@ -231,12 +231,25 @@ interface ProductRepositoryInterface
      * 전시 중이고 판매중지가 아닌 상품(`Product::scopeListable()`)만 대상으로 하고,
      * sales 정렬 시 OrderOption 판매량 집계 파생 테이블을 사용합니다. 정렬 `default`(기본순)는
      * 분류 필터가 있고 그 분류에 수동 순서가 있을 때만 순서를 앞세우고, 그 밖에는 `latest` 와 같습니다.
+     * `label`(주소 이름 배열 또는 쉼표로 이은 글자)은 사용 중인 라벨이 오늘 유효하게 모두 붙은 상품만 남깁니다.
      *
      * @param  array  $filters  필터 조건
      * @param  int  $perPage  페이지당 개수
      * @return LengthAwarePaginator 페이지네이션된 공개 상품 목록
      */
     public function getPublicList(array $filters, int $perPage = 20): LengthAwarePaginator;
+
+    /**
+     * 라벨 하나가 붙은 상품을 정해진 개수만 조회합니다 (「라벨 상품 진열」 블록).
+     *
+     * 대상·정렬 기준은 공개 상품 목록과 같습니다.
+     *
+     * @param  string  $slug  라벨 주소 이름
+     * @param  string  $sort  정렬 (공개 목록과 같은 값)
+     * @param  int  $limit  최대 개수
+     * @return Collection<int, Product> 상품 컬렉션 (꺼졌거나 없는 라벨이면 빈 컬렉션)
+     */
+    public function getLabelProducts(string $slug, string $sort, int $limit): Collection;
 
     /**
      * 기획전 상품 묶음의 목록 대상 상품을 진열 순서로 조회합니다.

@@ -1,7 +1,8 @@
 /**
  * sirsoft-ecommerce 모듈 엔트리포인트
  *
- * 모듈 활성화 시 자동으로 로드되어 핸들러를 등록합니다.
+ * 모듈 활성화 시 자동으로 로드되어 핸들러와 컴포넌트를 등록합니다.
+ * 컴포넌트는 레지스트리에 `sirsoft-ecommerce.{이름}` 으로 올립니다 — 레이아웃 편집기 팔레트(`editor-spec.json`)와 레이아웃이 그 이름으로 씁니다.
  */
 
 // CSS 임포트 (Vite 번들링)
@@ -9,6 +10,7 @@ import '../css/main.css';
 
 // 핸들러 맵 임포트
 import { handlerMap } from './handlers';
+import { LabelProducts } from './components/composite/LabelProducts';
 
 // 모듈 식별자 (전체 식별자 사용)
 const MODULE_IDENTIFIER = 'sirsoft-ecommerce';
@@ -91,6 +93,45 @@ function registerHandlers(retry: boolean = false): void {
 }
 
 /**
+ * 이 모듈이 제공하는 컴포넌트를 레지스트리에 등록합니다.
+ *
+ * @returns 등록했으면 true, 레지스트리가 아직 없으면 false
+ */
+function registerComponents(): boolean {
+    const registry = (window as any).G7Core?.getComponentRegistry?.();
+
+    if (!registry?.registerExtensionComponent) {
+        return false;
+    }
+
+    registry.registerExtensionComponent(`${MODULE_IDENTIFIER}.LabelProducts`, LabelProducts, {
+        name: `${MODULE_IDENTIFIER}.LabelProducts`,
+        type: 'composite',
+    });
+
+    return true;
+}
+
+/**
+ * 레지스트리가 준비될 때까지 잠시 재시도하며 컴포넌트를 등록합니다(최대 5초).
+ *
+ * 레지스트리는 핸들러를 받는 ActionDispatcher 와 따로 준비되므로 따로 기다립니다 — 늦게 서면 팔레트 이름이 해석되지
+ * 않아 「컴포넌트 로드 실패」로 보입니다.
+ *
+ * @param retriesLeft 남은 재시도 횟수
+ */
+function registerComponentsWithRetry(retriesLeft: number = 50): void {
+    if (registerComponents()) {
+        return;
+    }
+    if (retriesLeft <= 0) {
+        logger.error('Component registry not available after maximum retries — components not registered');
+        return;
+    }
+    setTimeout(() => registerComponentsWithRetry(retriesLeft - 1), 100);
+}
+
+/**
  * 모듈 초기화 함수
  *
  * ActionDispatcher에 핸들러를 등록합니다.
@@ -101,6 +142,8 @@ function registerHandlers(retry: boolean = false): void {
  * 2. 언어 전환 시 ActionDispatcher 재생성 후 (TemplateApp.reinitializeModuleHandlers)
  */
 export function initModule(): void {
+    registerComponentsWithRetry();
+
     // DOMContentLoaded 이벤트 사용 (DOM 파싱 완료 후, init_actions보다 먼저 실행되도록)
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', () => registerHandlers(true));
@@ -120,6 +163,7 @@ if (typeof window !== 'undefined') {
     (window as any).__SirsoftEcommerce = {
         identifier: MODULE_IDENTIFIER,
         handlers: Object.keys(handlerMap),
+        components: [`${MODULE_IDENTIFIER}.LabelProducts`],
         initModule,
     };
 }

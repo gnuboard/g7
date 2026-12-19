@@ -287,26 +287,12 @@
                             },
                             "actions": [
                                 {
-                                    "comment": "범위 필터. 빈 값이면 query 에서 아예 빼고(`undefined`), 쪽은 1로 되돌린다.",
+                                    "comment": "담아만 둔다 — 조회는 검색 버튼·Enter 때 다른 조건과 함께 한다.",
                                     "type": "change",
-                                    "handler": "navigate",
+                                    "handler": "setState",
                                     "params": {
-                                        "path": "/admin/ecommerce/settings",
-                                        "replace": true,
-                                        "mergeQuery": true,
-                                        "transition_overlay_target": "policy_table_card",
-                                        "refetch_data_sources": "ecommerceIdentityPolicies",
-                                        "query": {
-                                            "tab": "identity_policies",
-                                            "scope": "{{$event.target.value || undefined}}",
-                                            "page": 1
-                                        },
-                                        "scroll": {
-                                            "container": "#right_content_area",
-                                            "to": "#identity_section_policies",
-                                            "offset": 180,
-                                            "block": "start"
-                                        }
+                                        "target": "local",
+                                        "identityPolicyScope": "{{$event.target.value}}"
                                     }
                                 }
                             ],
@@ -314,7 +300,7 @@
                                 "name": "filter.scope",
                                 "aria-label": "$t:admin.identity.policies.col.scope",
                                 "autoBinding": false,
-                                "value": "{{query.scope ?? ''}}",
+                                "value": "{{_local.identityPolicyScope ?? query.scope ?? ''}}",
                                 "className": "ecommerce:w-full ecommerce:px-3 ecommerce:py-2 ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:rounded-lg ecommerce:bg-white ecommerce:dark:bg-gray-800 ecommerce:text-sm",
                                 "options": [
                                     {
@@ -368,6 +354,7 @@
                                         "refetch_data_sources": "ecommerceIdentityPolicies",
                                         "query": {
                                             "tab": "identity_policies",
+                                            "scope": "{{(_local.identityPolicyScope ?? query.scope) || undefined}}",
                                             "search": "{{$event.target.value || undefined}}",
                                             "page": 1
                                         },
@@ -405,6 +392,7 @@
                                         "refetch_data_sources": "ecommerceIdentityPolicies",
                                         "query": {
                                             "tab": "identity_policies",
+                                            "scope": "{{(_local.identityPolicyScope ?? query.scope) || undefined}}",
                                             "search": "{{(_local.identityPolicySearch ?? query.search) || undefined}}",
                                             "page": 1
                                         },
@@ -440,7 +428,8 @@
                                     "handler": "setState",
                                     "params": {
                                         "target": "local",
-                                        "identityPolicySearch": ""
+                                        "identityPolicySearch": "",
+                                        "identityPolicyScope": ""
                                     }
                                 },
                                 {

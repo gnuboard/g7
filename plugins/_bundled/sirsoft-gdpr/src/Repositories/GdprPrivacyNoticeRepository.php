@@ -184,15 +184,20 @@ class GdprPrivacyNoticeRepository implements GdprPrivacyNoticeRepositoryInterfac
      * 관리자 이력은 최신 이벤트부터 조회합니다.
      *
      * @param  int  $perPage  페이지당 행 수
+     * @param  ?string  $userUuid  회원 한정 (없으면 전체)
      * @return LengthAwarePaginator 처리 결과
      */
-    public function paginate(int $perPage): LengthAwarePaginator
+    public function paginate(int $perPage, ?string $userUuid = null): LengthAwarePaginator
     {
         return $this->paginateWithDeferredJoin(
-            GdprPrivacyNoticeLog::query(),
+            GdprPrivacyNoticeLog::query()->when(
+                $userUuid !== null && $userUuid !== '',
+                fn (Builder $query) => $query->whereHas('user', fn (Builder $user) => $user->where('uuid', $userUuid)),
+            ),
             columns: ['id', 'user_id', 'attempt_id', 'status', 'channels', 'is_test', 'sent_at', 'created_at'],
             sort: [['column' => 'id', 'direction' => 'desc']],
             perPage: $perPage,
+            relations: ['user:'.User::displayColumns()],
         );
     }
 

@@ -347,6 +347,10 @@ inquiry: {mode, kind} }` 를 함께 싣습니다. 서버는 이 값을 설정 �
 
 기획전 상세의 제목·설명 형식(변수 `{exhibition_title}`·`{exhibition_subtitle}`·`{commerce_name}`)과 기획전 화면의 검색봇 제공·사이트맵 포함 토글이다. 토글을 끄면 사이트맵에서 기획전 목록·상세 주소가 빠진다.
 
+### SEO — 라벨별 상품 목록 (`seo.meta_label_title` · `seo.meta_label_description` · `seo.seo_label`, 1.4.3)
+
+라벨별 상품 목록 화면의 제목·설명 형식과 이 화면의 검색봇 제공·사이트맵 포함 토글이다. 라벨을 켜거나 끄거나 지우면 사이트맵에 바로 반영되고, 토글 자체를 바꾼 것은 사이트맵을 다시 만들 때 반영된다.
+
 ## 권한
 
 <!-- @generated:permissions START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
@@ -422,7 +426,7 @@ inquiry: {mode, kind} }` 를 함께 싣습니다. 서버는 이 값을 설정 �
 <!-- @generated:menus START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
 | 구분 | slug | 이름 | URL | 하위 |
 |---|---|---|---|---|
-| 관리자 | `sirsoft-ecommerce` | 이커머스 | - | 18개 |
+| 관리자 | `sirsoft-ecommerce` | 이커머스 | - | 19개 |
 <!-- @generated:menus END -->
 
 <!-- @intent START -->
@@ -433,10 +437,9 @@ inquiry: {mode, kind} }` 를 함께 싣습니다. 서버는 이 값을 설정 �
 없으면 메뉴가 렌더되지 않으므로, 새 화면을 추가할 때는 `getPermissions()` 와 `getAdminMenus()`
 를 함께 바꿉니다.
 
-권한 표에는 있는데 메뉴가 없는 것들(`dashboard` · `identity.policies` · `product-labels` 등)은
+권한 표에는 있는데 메뉴가 없는 것들(`dashboard` · `identity.policies` 등)은
 독립 메뉴가 아니라 다른 화면 안에 들어 있기 때문입니다 — 대시보드는 코어 관리자 첫 화면의
-「커머스」 구역(위쪽 바로가기 탭과 함께)으로 주입되고(이 권한이 없으면 구역째 숨는다), 본인인증 정책은 쇼핑몰 환경설정의 「본인인증 정책」 탭에서 다뤄지며, 상품 라벨은
-상품 관리 화면 안에 있습니다.
+「커머스」 구역(위쪽 바로가기 탭과 함께)으로 주입되고(이 권한이 없으면 구역째 숨는다), 본인인증 정책은 쇼핑몰 환경설정의 「본인인증 정책」 탭에서 다뤄집니다.
 
 「본인인증 정책」 탭은 7.1.0 부터 `identity.policies.read`(조회)·`identity.policies.update`(추가·수정·삭제) 권한으로
 동작합니다. 탭은 이커머스 경로(`/api/modules/sirsoft-ecommerce/admin/identity-policies`)를 쓰고, 그 경로는 코어 정책 표에서

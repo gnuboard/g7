@@ -13,6 +13,8 @@ description: |
 
 axes:
   case:
+    - consent_log_member_filter
+    - notice_log_member
     # 응답
     - consent_log_nickname_with_member_read
     - consent_log_nickname_without_member_read
@@ -29,6 +31,10 @@ axes:
     - policy_current_and_snapshot_sub_line_rendering
 
 effects:
+  - consent_log_filters_by_member_uuid
+  - notice_log_member_name_follows_admin_area
+  - notice_log_member_real_name_needs_member_read
+  - notice_log_filters_by_member_uuid
   - consent_log_member_name_follows_admin_area
   - consent_log_real_name_added_for_member_readers
   - consent_log_real_name_hidden_without_member_read

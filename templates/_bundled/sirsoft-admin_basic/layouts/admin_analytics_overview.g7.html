@@ -353,7 +353,7 @@
             <responsive on="768-" class="block"/>
           <p data-if="{{analytics_overview !== undefined &amp;&amp; (analytics_overview?.data?.top?.countries ?? []).length === 0}}" class="text-label-subtle py-4 text-center">$t:admin.analytics.common.empty_title</p>
           <div data-each="row, $idx in {{analytics_overview?.data?.top?.countries ?? []}}" class="flex-between gap-3 py-1.5 border-b border-gray-100 dark:border-gray-700 last:border-0">
-            <span class="text-body truncate" title="{{row.label ?? ''}}">{{row.label_display ?? row.label ?? '-'}}</span>
+            <span class="text-body truncate" title="{{row.label ?? ''}}"><span data-if="{{(row.label ?? '').length === 2}}" class="{{'fi fi-' + (row.label ?? '').toLowerCase() + ' mr-1.5'}}"/><span>{{row.label_display ?? row.label ?? '-'}}</span></span>
             <span class="text-heading whitespace-nowrap">{{(row.visits ?? 0) | number}}</span>
           </div>
           </div>

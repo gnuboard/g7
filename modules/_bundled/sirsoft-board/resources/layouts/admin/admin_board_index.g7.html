@@ -67,8 +67,9 @@
         </a>
       </page-header>
       <div data-ref="content_area" class="board-admin-card">
-        <div data-ref="search_area" class="board:flex board:justify-end board:mb-6">
-          <search-bar data-type="composite" data-ref="search_bar" name="search" placeholder="$t:sirsoft-board.admin.board.index.search_placeholder" value="{{query.search || ''}}" class="board:w-64">
+        <div data-ref="search_area" class="board-flex-center board:flex-wrap board:gap-3 board:mb-6">
+          <span data-ref="total_count" class="board-text-label board:mr-auto"><blur-until-loaded sources="boards"/>$t:sirsoft-board.admin.posts.total_count|count={{boards?.data?.pagination?.total ?? 0}}</span>
+          <search-bar data-type="composite" data-ref="search_bar" name="search" placeholder="$t:sirsoft-board.admin.board.index.search_placeholder" value="{{query.search || ''}}" class="board:w-64" :showButton="true">
             <on type="submit">
               <!-- 검색은 URL 로 남긴다 — 다른 query(per_page 등)는 두고 검색어만 갈아 끼우되 페이지는 1 로 되돌린다(3페이지에서 검색하면 결과가 없는 페이지에 떨어지므로) -->
               <navigate path="/admin/boards" :mergeQuery="true">
@@ -76,6 +77,20 @@
               </navigate>
             </on>
           </search-bar>
+          <select name="per_page" data-ref="per_page_select" aria-label="$t:common.per_page" class="board:w-36" value="{{query.per_page || '10'}}">
+            <options>
+              <option value="10">$t:sirsoft-board.admin.posts.per_page.10</option>
+              <option value="20">$t:sirsoft-board.admin.posts.per_page.20</option>
+              <option value="50">$t:sirsoft-board.admin.posts.per_page.50</option>
+              <option value="100">$t:sirsoft-board.admin.posts.per_page.100</option>
+            </options>
+            <on type="change">
+              <!-- 한 쪽에 몇 개 — 개수를 바꾸면 쪽 번호의 뜻이 달라지므로 1 로 되돌린다 -->
+              <navigate path="/admin/boards" :mergeQuery="true" :replace="true">
+                <query per_page="{{$event.target.value}}" :page="1"/>
+              </navigate>
+            </on>
+          </select>
         </div>
         <card-grid data-type="composite" data-ref="boards_card_grid" pageHref="/admin/boards?page={page}" :pageHrefMergeQuery="true" :data-blur-until-loaded="true" data="{{boards.data.data}}" :gridColumns="1" :gap="4" :pagination="true" :serverSidePagination="true" serverCurrentPage="{{boards?.data?.pagination?.current_page ?? 1}}" serverTotalPages="{{boards?.data?.pagination?.last_page ?? null}}" serverHasMorePages="{{boards?.data?.pagination?.has_more_pages ?? false}}" :alwaysShowPagination="true" emptyMessage="$t:sirsoft-board.admin.board.index.empty_description" cardClassName="board:rounded-lg board:bg-white board:dark:bg-gray-800 board:shadow-md board:hover:shadow-lg board:transition-shadow board:border board:border-gray-200 board:dark:border-gray-700 board:p-6 board:space-y-4">
           <card id="board_card">

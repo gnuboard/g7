@@ -245,6 +245,9 @@ class ProductLabelServiceTest extends ModuleTestCase
             ->with($data)
             ->once()
             ->andReturn($createdLabel);
+        // 주소 이름을 주지 않았으므로 label-번호 로 채운다
+        $this->mockRepository->shouldReceive('slugExists')->once()->with('label-1')->andReturn(false);
+        $this->mockRepository->shouldReceive('update')->once()->with(1, ['slug' => 'label-1'])->andReturn($createdLabel);
 
         // When: createLabel 호출
         $result = $this->service->createLabel($data);

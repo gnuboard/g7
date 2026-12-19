@@ -1876,35 +1876,19 @@
                                                         },
                                                         "actions": [
                                                             {
-                                                                "comment": "상태 필터 — 쿼리 bz_status 로 싣고 페이지는 1로 되돌린다(bz_page 를 비움). 목록 데이터소스는 auto_fetch 가 아니라 직접 다시 부른다.",
+                                                                "comment": "상태도 초안(bzStatusDraft)에만 담는다 — 옆 검색 버튼·Enter 가 검색어와 함께 쿼리로 싣는다.",
                                                                 "type": "change",
-                                                                "handler": "sequence",
-                                                                "actions": [
-                                                                    {
-                                                                        "handler": "navigate",
-                                                                        "params": {
-                                                                            "path": "/admin/plugins/{{route.identifier}}/settings",
-                                                                            "replace": true,
-                                                                            "mergeQuery": true,
-                                                                            "query": {
-                                                                                "bz_status": "{{$event.target.value}}",
-                                                                                "bz_page": ""
-                                                                            }
-                                                                        }
-                                                                    },
-                                                                    {
-                                                                        "handler": "refetchDataSource",
-                                                                        "params": {
-                                                                            "dataSourceId": "bizppurio_templates_list"
-                                                                        }
-                                                                    }
-                                                                ]
+                                                                "handler": "setState",
+                                                                "params": {
+                                                                    "target": "local",
+                                                                    "bzStatusDraft": "{{$event.target.value}}"
+                                                                }
                                                             }
                                                         ],
                                                         "props": {
                                                             "aria-label": "$t:sirsoft-message_bizppurio.manage.columns.status",
                                                             "className": "bizppurio:w-40 bizppurio:text-sm bizppurio:flex-shrink-0",
-                                                            "value": "{{query.bz_status ?? ''}}",
+                                                            "value": "{{_local.bzStatusDraft ?? (query.bz_status ?? '')}}",
                                                             "options": "{{[{value: '', label: $t('sirsoft-message_bizppurio.manage.filter_all')}, ...['draft','requested','approved','rejected','stopped','blocked','dormant'].map(s => ({value: s, label: $t('sirsoft-message_bizppurio.template.status.' + s)}))]}}"
                                                         }
                                                     },
@@ -1927,6 +1911,33 @@
                                                                     "target": "local",
                                                                     "bzSearchDraft": "{{$event.target.value}}"
                                                                 }
+                                                            },
+                                                            {
+                                                                "comment": "Enter 도 검색 버튼과 같다 — 상태·검색어 초안을 쿼리(bz_status·bz_search)로 싣고 페이지를 되돌린 뒤 목록을 다시 받는다.",
+                                                                "type": "keydown",
+                                                                "key": "Enter",
+                                                                "handler": "sequence",
+                                                                "actions": [
+                                                                    {
+                                                                        "handler": "navigate",
+                                                                        "params": {
+                                                                            "path": "/admin/plugins/{{route.identifier}}/settings",
+                                                                            "replace": true,
+                                                                            "mergeQuery": true,
+                                                                            "query": {
+                                                                                "bz_status": "{{_local.bzStatusDraft ?? query.bz_status ?? ''}}",
+                                                                                "bz_search": "{{_local.bzSearchDraft ?? query.bz_search ?? ''}}",
+                                                                                "bz_page": ""
+                                                                            }
+                                                                        }
+                                                                    },
+                                                                    {
+                                                                        "handler": "refetchDataSource",
+                                                                        "params": {
+                                                                            "dataSourceId": "bizppurio_templates_list"
+                                                                        }
+                                                                    }
+                                                                ]
                                                             }
                                                         ],
                                                         "props": {
@@ -1940,7 +1951,7 @@
                                                         "name": "Button",
                                                         "actions": [
                                                             {
-                                                                "comment": "검색 실행 — 초안을 쿼리 bz_search 로 싣고 페이지를 되돌린 뒤 목록을 다시 받는다.",
+                                                                "comment": "검색 실행 — 상태·검색어 초안을 쿼리(bz_status·bz_search)로 싣고 페이지를 되돌린 뒤 목록을 다시 받는다.",
                                                                 "type": "click",
                                                                 "handler": "sequence",
                                                                 "actions": [
@@ -1951,7 +1962,8 @@
                                                                             "replace": true,
                                                                             "mergeQuery": true,
                                                                             "query": {
-                                                                                "bz_search": "{{_local.bzSearchDraft ?? ''}}",
+                                                                                "bz_status": "{{_local.bzStatusDraft ?? query.bz_status ?? ''}}",
+                                                                                "bz_search": "{{_local.bzSearchDraft ?? query.bz_search ?? ''}}",
                                                                                 "bz_page": ""
                                                                             }
                                                                         }
@@ -1970,6 +1982,58 @@
                                                             "className": "bizppurio-btn bizppurio-btn-primary bizppurio:whitespace-nowrap bizppurio:flex-shrink-0"
                                                         },
                                                         "text": "$t:sirsoft-message_bizppurio.manage.btn_search"
+                                                    },
+                                                    {
+                                                        "id": "bz_manage_reset",
+                                                        "type": "basic",
+                                                        "name": "Button",
+                                                        "actions": [
+                                                            {
+                                                                "comment": "초기화 — 초안과 쿼리의 조건·페이지를 함께 비우고 목록을 다시 받는다.",
+                                                                "type": "click",
+                                                                "handler": "sequence",
+                                                                "actions": [
+                                                                    {
+                                                                        "handler": "setState",
+                                                                        "params": {
+                                                                            "target": "local",
+                                                                            "bzStatusDraft": "",
+                                                                            "bzSearchDraft": ""
+                                                                        }
+                                                                    },
+                                                                    {
+                                                                        "handler": "navigate",
+                                                                        "params": {
+                                                                            "path": "/admin/plugins/{{route.identifier}}/settings",
+                                                                            "replace": true,
+                                                                            "mergeQuery": true,
+                                                                            "query": {
+                                                                                "bz_status": "",
+                                                                                "bz_search": "",
+                                                                                "bz_page": ""
+                                                                            }
+                                                                        }
+                                                                    },
+                                                                    {
+                                                                        "handler": "refetchDataSource",
+                                                                        "params": {
+                                                                            "dataSourceId": "bizppurio_templates_list"
+                                                                        }
+                                                                    }
+                                                                ]
+                                                            }
+                                                        ],
+                                                        "props": {
+                                                            "type": "button",
+                                                            "className": "bizppurio-btn bizppurio-btn-outline bizppurio:whitespace-nowrap bizppurio:flex-shrink-0"
+                                                        },
+                                                        "children": [
+                                                            {
+                                                                "type": "basic",
+                                                                "name": "Span",
+                                                                "text": "$t:common.reset"
+                                                            }
+                                                        ]
                                                     }
                                                 ]
                                             },

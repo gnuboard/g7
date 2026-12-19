@@ -126,6 +126,29 @@ class UploaderDisplayNameTest extends PluginTestCase
     }
 
     /**
+     * 올린 회원 한정(이름 메뉴의 「이 회원으로 검색」)은 그 회원의 파일만 주고, 행에는 회원 식별자가 실린다. 올린 사람이 없는 행은 null 이다.
+     *
+     * @scenario case=uploader_filter
+     *
+     * @effects uploads_filter_by_uploader_uuid, uploader_uuid_exposed_for_member_menu
+     *
+     * @return void 반환값 없음
+     */
+    #[Test]
+    public function uploads_are_filtered_by_uploader_uuid(): void
+    {
+        $member = $this->member('홍길동', '길동이');
+        $this->makeUpload($member);
+        $this->makeUpload($this->member('홍길동', '다른이'));
+        $this->makeUpload(null);
+        $viewer = $this->viewer(withMemberRead: false);
+
+        $this->assertSame([$member->uuid], $this->actingAs($viewer)->getJson(self::INDEX_URL.'?uploader_uuid='.$member->uuid)->assertOk()->json('data.data.*.uploader_uuid'));
+        $this->assertContains(null, $this->actingAs($viewer)->getJson(self::INDEX_URL)->assertOk()->json('data.data.*.uploader_uuid'));
+        $this->actingAs($viewer)->getJson(self::INDEX_URL.'?uploader_uuid=00000000-0000-4000-8000-000000000000')->assertOk()->assertJsonCount(0, 'data.data');
+    }
+
+    /**
      * 영역 설정을 바꿉니다.
      *
      * @param  array<string, array<string, mixed>>  $areas  영역 키 => 설정

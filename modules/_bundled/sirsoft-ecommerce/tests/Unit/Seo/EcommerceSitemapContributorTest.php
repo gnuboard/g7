@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Config;
 use Modules\Sirsoft\Ecommerce\Models\Category;
 use Modules\Sirsoft\Ecommerce\Models\Exhibition;
 use Modules\Sirsoft\Ecommerce\Models\Product;
+use Modules\Sirsoft\Ecommerce\Models\ProductLabel;
 use Modules\Sirsoft\Ecommerce\Seo\EcommerceSitemapContributor;
 use Modules\Sirsoft\Ecommerce\Tests\ModuleTestCase;
 use PHPUnit\Framework\Attributes\Group;
@@ -308,6 +309,31 @@ class EcommerceSitemapContributorTest extends ModuleTestCase
         $urlPaths = array_column($urls, 'url');
 
         $this->assertNotContains("/{$this->routePath}/products/{$product->product_code}", $urlPaths);
+    }
+
+    /**
+     * getUrls: 켜진 라벨의 상품 목록만 싣고, 「라벨 상품 목록」 토글을 끄면 모두 뺀다
+     *
+     * @scenario case=sitemap
+     *
+     * @effects sitemap_toggles_respected
+     *
+     * @return void 반환값 없음
+     */
+    public function test_get_urls_includes_active_labels_and_respects_toggle(): void
+    {
+        foreach (['sm-on' => true, 'sm-off' => false] as $slug => $active) {
+            ProductLabel::create(['name' => ['ko' => $slug], 'slug' => $slug, 'color' => '#1447E6', 'is_active' => $active, 'sort_order' => 1]);
+        }
+
+        $urls = $this->contributor->getUrls();
+        $paths = array_column($urls, 'url');
+        $this->assertContains("/{$this->routePath}/label/sm-on", $paths);
+        $this->assertNotContains("/{$this->routePath}/label/sm-off", $paths);
+
+        Config::set('g7_settings.modules.sirsoft-ecommerce.seo.seo_label', false);
+        $off = array_column($this->contributor->getUrls(), 'url');
+        $this->assertNotContains("/{$this->routePath}/label/sm-on", $off);
     }
 
     /**

@@ -87,7 +87,7 @@
               </on>
               {{row.label_display ?? row.label ?? '-'}}
             </a>
-            <span data-if="{{_local.labelDrilldownKey !== 'host'}}" class="text-heading whitespace-normal break-all" title="{{row.label ?? ''}}">{{row.label_display ?? row.label ?? '-'}}</span>
+            <span data-if="{{_local.labelDrilldownKey !== 'host'}}" class="text-heading whitespace-normal break-all" title="{{row.label ?? ''}}"><span data-if="{{analytics_report?.data?.report === 'country' &amp;&amp; (row.label ?? '').length === 2}}" class="{{'fi fi-' + (row.label ?? '').toLowerCase() + ' mr-1.5'}}"/><span>{{row.label_display ?? row.label ?? '-'}}</span></span>
           </cell>
         </column>
         <column field="visits" header="$t:admin.analytics.common.visits" width="90px" align="right">

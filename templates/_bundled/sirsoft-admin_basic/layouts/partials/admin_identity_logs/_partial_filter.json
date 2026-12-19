@@ -132,7 +132,7 @@
                     "responsive": {
                         "768-": {
                             "props": {
-                                "className": "flex flex-row gap-2 items-center"
+                                "className": "flex flex-row gap-2 items-start"
                             }
                         }
                     },
@@ -157,14 +157,14 @@
                             "type": "basic",
                             "name": "Div",
                             "props": {
-                                "className": "flex-center flex-wrap gap-2"
+                                "className": "filter-options"
                             },
                             "children": [
                                 {
                                     "type": "basic",
                                     "name": "Label",
                                     "props": {
-                                        "className": "inline-clickable"
+                                        "className": "filter-option"
                                     },
                                     "children": [
                                         {
@@ -205,7 +205,7 @@
                                         "item_var": "st"
                                     },
                                     "props": {
-                                        "className": "inline-clickable"
+                                        "className": "filter-option"
                                     },
                                     "children": [
                                         {
@@ -249,7 +249,7 @@
                     "responsive": {
                         "768-": {
                             "props": {
-                                "className": "flex flex-row gap-2 items-center"
+                                "className": "flex flex-row gap-2 items-start"
                             }
                         }
                     },
@@ -274,14 +274,14 @@
                             "type": "basic",
                             "name": "Div",
                             "props": {
-                                "className": "flex-center flex-wrap gap-2"
+                                "className": "filter-options"
                             },
                             "children": [
                                 {
                                     "type": "basic",
                                     "name": "Label",
                                     "props": {
-                                        "className": "inline-clickable"
+                                        "className": "filter-option"
                                     },
                                     "children": [
                                         {
@@ -322,7 +322,7 @@
                                         "item_var": "pp"
                                     },
                                     "props": {
-                                        "className": "inline-clickable"
+                                        "className": "filter-option"
                                     },
                                     "children": [
                                         {
@@ -460,7 +460,7 @@
             "responsive": {
                 "768-": {
                     "props": {
-                        "className": "flex flex-row gap-2 items-center"
+                        "className": "flex flex-row gap-2 items-start"
                     }
                 }
             },
@@ -485,7 +485,7 @@
                     "type": "basic",
                     "name": "Div",
                     "props": {
-                        "className": "flex-center flex-wrap gap-2"
+                        "className": "filter-options"
                     },
                     "children": [
                         {
@@ -496,7 +496,7 @@
                                 "item_var": "ch"
                             },
                             "props": {
-                                "className": "inline-clickable"
+                                "className": "filter-option"
                             },
                             "children": [
                                 {
@@ -594,7 +594,7 @@
                     "responsive": {
                         "768-": {
                             "props": {
-                                "className": "flex flex-row gap-2 items-center"
+                                "className": "flex flex-row gap-2 items-start"
                             }
                         }
                     },
@@ -619,7 +619,7 @@
                             "type": "basic",
                             "name": "Div",
                             "props": {
-                                "className": "flex-center flex-wrap gap-2"
+                                "className": "filter-options"
                             },
                             "children": [
                                 {
@@ -630,7 +630,7 @@
                                         "item_var": "ot"
                                     },
                                     "props": {
-                                        "className": "inline-clickable"
+                                        "className": "filter-option"
                                     },
                                     "children": [
                                         {

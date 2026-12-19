@@ -113,8 +113,8 @@
                                                                 "en": ""
                                                             },
                                                             "color": "#6B7280",
-                                                            "started_at": null,
-                                                            "ended_at": null
+                                                            "start_date": null,
+                                                            "end_date": null
                                                         }
                                                     }
                                                 },
@@ -169,7 +169,7 @@
                                             "props": {
                                                 "value": "{{String(label.id)}}",
                                                 "checked": "{{(_local.form.label_assignments ?? []).some(a => a.label_id === label.id)}}",
-                                                "label": "{{$localized(label.name) + ((_local.form.label_assignments ?? []).find(a => a.label_id === label.id)?.started_at ? ' (' + (_local.form.label_assignments ?? []).find(a => a.label_id === label.id).started_at.substring(5) + '~' + ((_local.form.label_assignments ?? []).find(a => a.label_id === label.id)?.ended_at?.substring(5) ?? '') + ')' : '')}}",
+                                                "label": "{{$localized(label.name) + (((_local.form.label_assignments ?? []).find(a => a.label_id === label.id)?.start_date || (_local.form.label_assignments ?? []).find(a => a.label_id === label.id)?.end_date) ? ' (' + ((_local.form.label_assignments ?? []).find(a => a.label_id === label.id)?.start_date?.substring(5) ?? '') + '~' + ((_local.form.label_assignments ?? []).find(a => a.label_id === label.id)?.end_date?.substring(5) ?? '') + ')' : '') + ((_local.form.label_assignments ?? []).find(a => a.label_id === label.id)?.period_status === 'scheduled' ? ' · ' + $t('sirsoft-ecommerce.admin.product.labels.period_scheduled') : (_local.form.label_assignments ?? []).find(a => a.label_id === label.id)?.period_status === 'ended' ? ' · ' + $t('sirsoft-ecommerce.admin.product.labels.period_ended') : '')}}",
                                                 "customColor": "{{label.color ?? '#3B82F6'}}",
                                                 "disabled": "{{_computed.isReadOnly}}"
                                             }
@@ -255,18 +255,30 @@
                                                     "text": "{{$localized((product_labels?.data?.data ?? []).find(l => l.id === _local.ui.lastClickedLabelId)?.name) ?? ''}}"
                                                 },
                                                 {
+                                                    "id": "label_period_text",
                                                     "type": "basic",
                                                     "name": "Span",
-                                                    "if": "{{(_local.form.label_assignments ?? []).find(a => a.label_id === _local.ui.lastClickedLabelId)?.started_at}}",
+                                                    "if": "{{(_local.form.label_assignments ?? []).find(a => a.label_id === _local.ui.lastClickedLabelId)?.start_date || (_local.form.label_assignments ?? []).find(a => a.label_id === _local.ui.lastClickedLabelId)?.end_date}}",
                                                     "props": {
                                                         "className": "ecommerce-text-label-subtle"
                                                     },
-                                                    "text": "{{(_local.form.label_assignments ?? []).find(a => a.label_id === _local.ui.lastClickedLabelId)?.started_at}} ~ {{(_local.form.label_assignments ?? []).find(a => a.label_id === _local.ui.lastClickedLabelId)?.ended_at ?? ''}}"
+                                                    "text": "{{(_local.form.label_assignments ?? []).find(a => a.label_id === _local.ui.lastClickedLabelId)?.start_date ?? ''}} ~ {{(_local.form.label_assignments ?? []).find(a => a.label_id === _local.ui.lastClickedLabelId)?.end_date ?? ''}}"
+                                                },
+                                                {
+                                                    "comment": "예정·종료 — 붙어 있지만 오늘은 사용자 화면에 보이지 않는 기간",
+                                                    "id": "label_period_status",
+                                                    "type": "basic",
+                                                    "name": "Span",
+                                                    "if": "{{(_local.form.label_assignments ?? []).find(a => a.label_id === _local.ui.lastClickedLabelId)?.period_status === 'scheduled' || (_local.form.label_assignments ?? []).find(a => a.label_id === _local.ui.lastClickedLabelId)?.period_status === 'ended'}}",
+                                                    "props": {
+                                                        "className": "ecommerce:text-sm ecommerce:font-medium ecommerce:text-amber-700 ecommerce:dark:text-amber-400"
+                                                    },
+                                                    "text": "{{(_local.form.label_assignments ?? []).find(a => a.label_id === _local.ui.lastClickedLabelId)?.period_status === 'scheduled' ? $t('sirsoft-ecommerce.admin.product.labels.period_scheduled') : $t('sirsoft-ecommerce.admin.product.labels.period_ended')}}"
                                                 },
                                                 {
                                                     "type": "basic",
                                                     "name": "Span",
-                                                    "if": "{{!(_local.form.label_assignments ?? []).find(a => a.label_id === _local.ui.lastClickedLabelId)?.started_at}}",
+                                                    "if": "{{!(_local.form.label_assignments ?? []).find(a => a.label_id === _local.ui.lastClickedLabelId)?.start_date && !(_local.form.label_assignments ?? []).find(a => a.label_id === _local.ui.lastClickedLabelId)?.end_date}}",
                                                     "props": {
                                                         "className": "ecommerce:text-sm ecommerce-text-muted ecommerce:italic"
                                                     },
@@ -301,8 +313,8 @@
                                                                             "label_id": "{{_local.ui.lastClickedLabelId}}",
                                                                             "name": "{{(product_labels?.data?.data ?? []).find(l => l.id === _local.ui.lastClickedLabelId)?.name ?? { ko: '', en: '' }}}",
                                                                             "color": "{{(product_labels?.data?.data ?? []).find(l => l.id === _local.ui.lastClickedLabelId)?.color ?? '#6B7280'}}",
-                                                                            "started_at": "{{(_local.form.label_assignments ?? []).find(a => a.label_id === _local.ui.lastClickedLabelId)?.started_at ?? null}}",
-                                                                            "ended_at": "{{(_local.form.label_assignments ?? []).find(a => a.label_id === _local.ui.lastClickedLabelId)?.ended_at ?? null}}"
+                                                                            "start_date": "{{(_local.form.label_assignments ?? []).find(a => a.label_id === _local.ui.lastClickedLabelId)?.start_date ?? null}}",
+                                                                            "end_date": "{{(_local.form.label_assignments ?? []).find(a => a.label_id === _local.ui.lastClickedLabelId)?.end_date ?? null}}"
                                                                         }
                                                                     }
                                                                 },
@@ -508,7 +520,7 @@
                                                             "handler": "sirsoft-ecommerce.updateLabelPeriodInline",
                                                             "params": {
                                                                 "labelId": "{{_local.ui.lastClickedLabelId}}",
-                                                                "field": "started_at",
+                                                                "field": "start_date",
                                                                 "value": "{{$event.target.value}}"
                                                             }
                                                         }
@@ -517,7 +529,7 @@
                                                         "type": "date",
                                                         "aria-label": "$t:common.range_start|label={{$t('sirsoft-ecommerce.admin.product.labels.title')}}",
                                                         "className": "ecommerce-input",
-                                                        "value": "{{(_local.form.label_assignments ?? []).find(a => a.label_id === _local.ui.lastClickedLabelId)?.started_at ?? ''}}",
+                                                        "value": "{{(_local.form.label_assignments ?? []).find(a => a.label_id === _local.ui.lastClickedLabelId)?.start_date ?? ''}}",
                                                         "placeholder": "$t:sirsoft-ecommerce.admin.product.labels.started_at",
                                                         "disabled": "{{_computed.isReadOnly}}"
                                                     }
@@ -540,7 +552,7 @@
                                                             "handler": "sirsoft-ecommerce.updateLabelPeriodInline",
                                                             "params": {
                                                                 "labelId": "{{_local.ui.lastClickedLabelId}}",
-                                                                "field": "ended_at",
+                                                                "field": "end_date",
                                                                 "value": "{{$event.target.value}}"
                                                             }
                                                         }
@@ -549,7 +561,7 @@
                                                         "type": "date",
                                                         "aria-label": "$t:common.range_end|label={{$t('sirsoft-ecommerce.admin.product.labels.title')}}",
                                                         "className": "ecommerce-input",
-                                                        "value": "{{(_local.form.label_assignments ?? []).find(a => a.label_id === _local.ui.lastClickedLabelId)?.ended_at ?? ''}}",
+                                                        "value": "{{(_local.form.label_assignments ?? []).find(a => a.label_id === _local.ui.lastClickedLabelId)?.end_date ?? ''}}",
                                                         "placeholder": "$t:sirsoft-ecommerce.admin.product.labels.ended_at",
                                                         "disabled": "{{_computed.isReadOnly}}"
                                                     }
