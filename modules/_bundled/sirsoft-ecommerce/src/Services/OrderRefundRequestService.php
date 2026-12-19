@@ -1237,7 +1237,7 @@ class OrderRefundRequestService
      * `LEDGER_COMMIT_FAILED`)을 남기고, 다음 [환불하기]는 PG 를 건너뛰고 장부만 확정한다(§14-C).
      * PG 가 결과 불명(`RefundExecutionService::PG_RESULT_UNKNOWN`)으로 답하면 롤백 뒤 신청서에 같은 코드를 표식으로
      * 남기고, 다음 실행은 운영자가 고른 처리(`$pgResultResolution` — `settled` 장부만 확정 / `not_refunded` 다시
-     * 환불)가 있어야 진행한다. 두 표식 판정은 저장 수단을 보지 않는다(계좌 폴백 건 — 11-16 3차 결함 1).
+     * 환불)가 있어야 진행한다. 두 표식 판정은 저장 수단을 보지 않는다(계좌 폴백 건).
      *
      * 이미 실행됐거나 실행 중인 건의 재실행(더블클릭)은 `claim_refund_already_executed` 로
      * 거절한다 — 컨트롤러가 이 사유만 409 로 바꾼다.
@@ -1367,7 +1367,7 @@ class OrderRefundRequestService
         // 조합은 그 표식에서만 생긴다(`pg_transaction_id` 는 완료와 함께만 쓰인다). PG 를 다시 부르면
         // 같은 돈이 두 번 나가므로(NICE·KG·KCP 는 멱등키가 없다) 장부만 확정한다.
         //
-        // 두 표식 판정은 저장 수단을 보지 않는다(B3 · 11-16 3차 결함 1). 계좌 폴백 건(P14)은 실행 안에서 PG 로
+        // 두 표식 판정은 저장 수단을 보지 않는다(결정 B3). 계좌 폴백 건(P14)은 실행 안에서 PG 로
         // 되돌린 뒤(P-D3) PG 를 부르는데, 롤백되면 저장 수단이 다시 계좌라 `refund_method === PG` 조건은 표식을
         // 지나쳐 PG 를 또 불렀다. PG 에서 이미 나간 것으로 정해지면 아래에서 수단을 PG 로 고정한다.
         $settledByMarker = false;
