@@ -168,7 +168,7 @@ class GithubHelper
     /**
      * 릴리스 자산 목록에서 서명된 ZIP 과 서명 파일 짝을 찾습니다.
      *
-     * `{base}.zip` 과 `{base}.zip.sig.json` 이 함께 있어야 짝이다. `$preferredBase`(예 `sirsoft-board-1.3.0`)가 있으면 그
+     * `{base}.zip` 과 서명 파일 `{base}.sig.json`(7.2.1+ 이름, 없으면 옛 이름 `{base}.zip.sig.json`)이 함께 있어야 짝이다. `$preferredBase`(예 `sirsoft-board-1.3.0`)가 있으면 그
      * 이름을 먼저 찾고, 없으면(GitHub 주소로 처음 설치 — 식별자를 모름) 짝이 맞는 첫 ZIP 을 쓴다.
      *
      * @param  array<int, array<string, mixed>>  $assets  릴리스 자산 목록

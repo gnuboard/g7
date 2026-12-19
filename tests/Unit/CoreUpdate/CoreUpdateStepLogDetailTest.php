@@ -12,6 +12,7 @@ use App\CoreUpdate\CoreUpdateStep;
 use App\CoreUpdate\CoreUpdateTimeBudget;
 use App\Execution\CommandRunnerResolver;
 use App\Services\CoreUpdateService;
+use App\Support\PhpBinaryResolver;
 use Illuminate\Support\Facades\File;
 use Mockery;
 use PHPUnit\Framework\Attributes\Test;
@@ -254,8 +255,8 @@ class CoreUpdateStepLogDetailTest extends TestCase
 
         (new CoreUpdateOrchestrator($service, $this->state(), new CoreUpdatePreflight($service), app(CommandRunnerResolver::class), $budget))->advance();
 
-        $message = (string) __('settings.core_update.web.log_finalize_autoload_failed');
-        $this->assertStringContainsString('php artisan extension:update-autoload', $message);
+        $message = (string) __('settings.core_update.web.log_finalize_autoload_failed', ['command' => PhpBinaryResolver::artisanCommand('extension:update-autoload')]);
+        $this->assertStringContainsString(' artisan extension:update-autoload', $message);
         $this->assertContains($message, $this->state()->all()['warnings'] ?? [], '재생성 실패가 경고로 남지 않았다');
         $this->assertTrue($this->hasLogEndingWith($message));
     }

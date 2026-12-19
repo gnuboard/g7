@@ -476,6 +476,15 @@
                                         "className": "mt-1 rounded bg-gray-900 dark:bg-gray-950 text-gray-100 dark:text-gray-200 text-xs p-2 whitespace-pre-wrap break-all"
                                     },
                                     "text": "{{recoveredItem.activate_command}}"
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "P",
+                                    "if": "{{!!recoveredItem?.php_note}}",
+                                    "props": {
+                                        "className": "mt-1 text-xs text-secondary"
+                                    },
+                                    "text": "{{recoveredItem.php_note ?? ''}}"
                                 }
                             ]
                         }

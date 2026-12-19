@@ -104,7 +104,7 @@ final class CoreUpdateOptions
      *
      * 표식이 없는 착수(옛 관리자 화면)는 `legacyClient` 로 넘긴다 — 미서명 허용 판정은 `UnsignedPackagePolicy` 가 한다.
      *
-     * @return PackageIntegrityOptions 무결성 선택 (서명 파일은 ZIP 옆 `.sig.json` 자동 인식)
+     * @return PackageIntegrityOptions 무결성 선택 (서명 파일은 ZIP 옆 `<ZIP 이름>.sig.json`, 없으면 `<.zip 을 뺀 이름>.sig.json`(릴리스 자산 이름, 7.2.1+) 을 자동 인식)
      */
     public function integrityOptions(): PackageIntegrityOptions
     {

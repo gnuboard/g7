@@ -1,5 +1,5 @@
 {
-    "comment": "e2e:allow 진행 중 번들 선택 창·확인 창 링크·미서명 경고는 새 판으로 올라가는 실제 코어 업데이트 도중에만 나타나 E2E 로 재현할 대상 릴리스가 없다 — 레이아웃·핸들러 단위 시험이 잠그고, 개선분이 든 시험 릴리스로 서버 재시험 때 브라우저 실측.\n  업데이트 탭 — 명령줄 없이 화면에서 코어를 업데이트한다. 코어 업데이트 권한(`can_core_update`)이 있을 때만 탭과 본문이 보인다.\n  상태는 넷이다: 대기(새 버전 확인·함께 할 일 고르기) → 진행 중(단계 목록·진행 막대) → 완료 → 실패(되돌림 결과).\n  진행 상태는 서버 기록(`core_update_status`, 진행 중이면 `_global.coreUpdateStatus`)이 소유하고, 화면을 새로 열어도\n  진행 중이면 자동으로 이어 받는다. 공용 저장 버튼은 이 탭에서 숨는다(저장할 설정이 없다).\n  패키지 무결성: 새 버전 확인 결과에 최신 릴리스의 서명 자산 유무(`signature_available`)를 배지로 보인다(모르면 null 이라 그리지 않는다).\n  착수가 미서명(409)·서명 불일치(422)로 거절되면 착수 핸들러가 거절 내용을 전역에 싣고 공용 안내 조각이 시작 버튼 위에 그린다.\n  정책이 허용하면 시작 버튼이 「미서명으로 계속」이 되어 같은 선택에 `allow_unsigned` 만 더해 다시 착수한다.",
+    "comment": "e2e:allow 진행 중 번들 선택 창·확인 창 링크·미서명 경고는 새 판으로 올라가는 실제 코어 업데이트 도중에만 나타나 E2E 로 재현할 대상 릴리스가 없다 — 레이아웃·핸들러 단위 시험이 잠그고, 개선분이 든 시험 릴리스로 서버 재시험 때 브라우저 실측.\n  업데이트 탭 — 명령줄 없이 화면에서 코어를 업데이트한다. 코어 업데이트 권한(`can_core_update`)이 있을 때만 탭과 본문이 보인다.\n  상태는 넷이다: 대기(새 버전 확인·함께 할 일 고르기) → 진행 중(단계 목록·진행 막대) → 완료 → 실패(되돌림 결과).\n  진행 상태는 서버 기록(`core_update_status`, 진행 중이면 `_global.coreUpdateStatus`)이 소유하고, 화면을 새로 열어도\n  진행 중이면 자동으로 이어 받는다. 공용 저장 버튼은 이 탭에서 숨는다(저장할 설정이 없다).\n  패키지 무결성: 새 버전 확인 결과에 최신 릴리스의 서명 자산 유무(`signature_available`)를 배지로 보인다(모르면 null 이라 그리지 않는다).\n  서명이 있어도 이 서버가 확인할 수 없으면(`signature_verifiable === false`, sodium 확장·순수 PHP 모두 불가) 노란 「확인 불가」 배지로,\n  순수 PHP 로 확인하면(`signature_backend === 'compat'`) 초록 배지에 작은 글씨를 덧붙인다(7.2.3). 「이 서버의 서명 확인」 한 줄도 같은 값을 쓴다.\n  안내 명령(`php artisan …`)은 상태 응답 `commands` 가 이 서버의 실제 PHP 경로로 만든 값을 쓴다(7.2.3) — 화면에 `php` 를 고정하지 않는다.\n  착수가 미서명(409)·서명 불일치(422)로 거절되면 착수 핸들러가 거절 내용을 전역에 싣고 공용 안내 조각이 시작 버튼 위에 그린다.\n  정책이 허용하면 시작 버튼이 「미서명으로 계속」이 되어 같은 선택에 `allow_unsigned` 만 더해 다시 착수한다.",
     "meta": {
         "is_partial": true,
         "description": "환경설정 업데이트 탭 콘텐츠 (코어 업데이트 웹 동선 — W6 4상태)"
@@ -112,13 +112,34 @@
                                     "text": "$t:admin.package_integrity.core_signature_label"
                                 },
                                 {
+                                    "id": "core_update_signature_verified",
                                     "type": "basic",
                                     "name": "Span",
-                                    "if": "{{_local.coreUpdateInfo?.signature_available === true}}",
+                                    "if": "{{_local.coreUpdateInfo?.signature_available === true && _local.coreUpdateInfo?.signature_verifiable !== false}}",
                                     "props": {
                                         "className": "badge badge-green"
                                     },
                                     "text": "$t:admin.package_integrity.core_signature_available"
+                                },
+                                {
+                                    "id": "core_update_signature_compat",
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "if": "{{_local.coreUpdateInfo?.signature_available === true && _local.coreUpdateInfo?.signature_verifiable !== false && _local.coreUpdateInfo?.signature_backend === 'compat'}}",
+                                    "props": {
+                                        "className": "text-secondary text-xs"
+                                    },
+                                    "text": "$t:admin.package_integrity.core_signature_compat"
+                                },
+                                {
+                                    "id": "core_update_signature_unverifiable",
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "if": "{{_local.coreUpdateInfo?.signature_available === true && _local.coreUpdateInfo?.signature_verifiable === false}}",
+                                    "props": {
+                                        "className": "badge badge-yellow"
+                                    },
+                                    "text": "$t:admin.package_integrity.core_signature_unverifiable"
                                 },
                                 {
                                     "type": "basic",
@@ -130,6 +151,17 @@
                                     "text": "$t:admin.package_integrity.core_signature_missing"
                                 }
                             ]
+                        },
+                        {
+                            "comment": "이 서버의 서명 확인 방식 — 확인 응답이 싣는다(7.2.3). 옛 서버 응답(값 없음)이면 그리지 않는다",
+                            "id": "core_update_signature_backend",
+                            "type": "basic",
+                            "name": "Span",
+                            "if": "{{!!_local.coreUpdateInfo?.signature_backend}}",
+                            "props": {
+                                "className": "text-secondary text-xs"
+                            },
+                            "text": "$t:admin.package_integrity.signature_backend_line|backend={{$t('admin.package_integrity.backend_' + (['native', 'compat', 'none'].includes(_local.coreUpdateInfo?.signature_backend) ? _local.coreUpdateInfo?.signature_backend : 'none'))}}"
                         },
                         {
                             "id": "core_update_up_to_date",
@@ -1705,9 +1737,19 @@
                                                             "props": {
                                                                 "className": "font-mono break-all select-all"
                                                             },
-                                                            "text": "php artisan template:check-compat"
+                                                            "text": "{{_computed.coreUpdateCommands?.check_compat ?? 'php artisan template:check-compat'}}"
                                                         }
                                                     ]
+                                                },
+                                                {
+                                                    "id": "core_update_check_compat_php_note",
+                                                    "type": "basic",
+                                                    "name": "P",
+                                                    "if": "{{!!_computed.coreUpdateCommands?.php_note}}",
+                                                    "props": {
+                                                        "className": "text-xs text-secondary"
+                                                    },
+                                                    "text": "{{_computed.coreUpdateCommands?.php_note ?? ''}}"
                                                 }
                                             ]
                                         }
@@ -1886,6 +1928,16 @@
                                                     ]
                                                 }
                                             ]
+                                        },
+                                        {
+                                            "id": "core_update_bundled_failed_php_note",
+                                            "type": "basic",
+                                            "name": "P",
+                                            "if": "{{!!_computed.coreUpdateCommands?.php_note && (_computed.coreUpdateBundledResult?.failed_items ?? []).length > 0}}",
+                                            "props": {
+                                                "className": "mt-1 text-xs text-secondary"
+                                            },
+                                            "text": "{{_computed.coreUpdateCommands?.php_note ?? ''}}"
                                         }
                                     ]
                                 }
@@ -1969,6 +2021,115 @@
                                         "className": "text-secondary text-xs break-all"
                                     },
                                     "text": "{{$t('admin.settings.core_update.backup_path') + ': ' + (_computed.coreUpdateRun?.rollback?.backup_path ?? '')}}"
+                                },
+                                {
+                                    "comment": "파일을 바꾸기 전에 멈춘 실패(7.2.3) — 되돌릴 것이 없으므로 수동 복구 안내 대신 이 한 줄만 보인다",
+                                    "id": "core_update_unchanged_hint",
+                                    "type": "basic",
+                                    "name": "P",
+                                    "if": "{{_computed.coreUpdateRun?.status === 'rolled_back' && _computed.coreUpdateRun?.rollback?.files_were_applied === false}}",
+                                    "props": {
+                                        "className": "text-secondary text-xs"
+                                    },
+                                    "text": "$t:admin.settings.core_update.recovery.unchanged_hint"
+                                },
+                                {
+                                    "comment": "내려받기 단계 무결성 거절(7.2.3, 착수 전 판정이 놓친 경우의 안전망) — 정책이 허용하면 기록을 정리하고 같은 선택에 allow_unsigned 를 더해 다시 착수한다.\n               기록이 끝난 실행(rolled_back)은 착수를 막지 않지만, 화면 상태를 대기로 되돌리려고 정리(dismiss)를 먼저 한다.",
+                                    "id": "core_update_integrity_retry",
+                                    "type": "basic",
+                                    "name": "Div",
+                                    "if": "{{_computed.coreUpdateRun?.status === 'rolled_back' && !!_computed.coreUpdateRun?.error?.integrity}}",
+                                    "props": {
+                                        "className": "flex flex-wrap items-center gap-2"
+                                    },
+                                    "children": [
+                                        {
+                                            "id": "core_update_restart_unsigned",
+                                            "type": "basic",
+                                            "name": "Button",
+                                            "if": "{{_computed.coreUpdateRun?.error?.integrity?.can_continue === true}}",
+                                            "actions": [
+                                                {
+                                                    "comment": "미서명으로 계속 — 거절된 실행 기록을 먼저 정리해 화면을 대기로 돌린 뒤, 같은 선택지에 미서명 허용만 더해 다시 착수한다",
+                                                    "type": "click",
+                                                    "handler": "sequence",
+                                                    "actions": [
+                                                        {
+                                                            "handler": "dismissCoreUpdate"
+                                                        },
+                                                        {
+                                                            "handler": "startCoreUpdate",
+                                                            "params": {
+                                                                "update_bundled_extensions": "{{_computed.coreUpdateRun?.options?.update_bundled_extensions !== false}}",
+                                                                "rebuild_search_index": "{{_computed.coreUpdateRun?.options?.rebuild_search_index === true}}",
+                                                                "layout_strategy": "{{_computed.coreUpdateRun?.options?.layout_strategy ?? 'overwrite'}}",
+                                                                "zip_file": "{{_computed.coreUpdateRun?.options?.zip_file ?? ''}}",
+                                                                "allow_unsigned": true
+                                                            }
+                                                        }
+                                                    ]
+                                                }
+                                            ],
+                                            "props": {
+                                                "type": "button",
+                                                "className": "btn btn-primary",
+                                                "disabled": "{{_global.coreUpdateBusy === true || _global.appConfig?.runtime_role === 'stage'}}"
+                                            },
+                                            "children": [
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Icon",
+                                                    "if": "{{_global.coreUpdateBusy === true}}",
+                                                    "props": {
+                                                        "name": "spinner",
+                                                        "className": "spinner-sm"
+                                                    }
+                                                },
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Span",
+                                                    "text": "$t:admin.package_integrity.restart_unsigned"
+                                                }
+                                            ]
+                                        },
+                                        {
+                                            "id": "core_update_blocked_settings_link",
+                                            "type": "basic",
+                                            "name": "A",
+                                            "if": "{{_computed.coreUpdateRun?.error?.integrity?.blocked_by_policy === true}}",
+                                            "actions": [
+                                                {
+                                                    "comment": "정책 차단 안내 — 보안 탭을 활성 탭으로 지정하고 그 탭 주소로 이동해 미서명 허용 정책을 바로 볼 수 있게 한다",
+                                                    "type": "click",
+                                                    "handler": "sequence",
+                                                    "actions": [
+                                                        {
+                                                            "handler": "setState",
+                                                            "params": {
+                                                                "target": "global",
+                                                                "activeSettingsTab": "security"
+                                                            }
+                                                        },
+                                                        {
+                                                            "comment": "audit:allow layout-list-context-navigate-merge-query 탭 전환 — 보안 탭은 업데이트 탭의 목록 상태를 물려받지 않는다.",
+                                                            "handler": "navigate",
+                                                            "params": {
+                                                                "path": "/admin/settings",
+                                                                "query": {
+                                                                    "tab": "security"
+                                                                }
+                                                            }
+                                                        }
+                                                    ]
+                                                }
+                                            ],
+                                            "props": {
+                                                "href": "/admin/settings?tab=security",
+                                                "className": "text-link text-sm"
+                                            },
+                                            "text": "$t:admin.package_integrity.blocked_settings_link"
+                                        }
+                                    ]
                                 }
                             ]
                         },
@@ -1977,7 +2138,7 @@
                             "id": "core_update_recovery_guide",
                             "type": "basic",
                             "name": "Div",
-                            "if": "{{(_computed.coreUpdateRun?.status === 'rolled_back' || _computed.coreUpdateRun?.status === 'rollback_failed') && (_local.coreUpdateRecoveryOpen ?? (_computed.coreUpdateRun?.status === 'rollback_failed' || _computed.coreUpdateRun?.maintenance_left_on === true)) === true}}",
+                            "if": "{{(_computed.coreUpdateRun?.status === 'rollback_failed' || (_computed.coreUpdateRun?.status === 'rolled_back' && _computed.coreUpdateRun?.rollback?.files_were_applied !== false)) && (_local.coreUpdateRecoveryOpen ?? (_computed.coreUpdateRun?.status === 'rollback_failed' || _computed.coreUpdateRun?.maintenance_left_on === true)) === true}}",
                             "props": {
                                 "className": "rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 p-4 space-y-3"
                             },
@@ -1993,7 +2154,7 @@
                                 {
                                     "type": "basic",
                                     "name": "P",
-                                    "if": "{{_computed.coreUpdateRun?.rollback?.restored === true}}",
+                                    "if": "{{_computed.coreUpdateRun?.rollback?.restored === true && _computed.coreUpdateRun?.rollback?.files_were_applied === true}}",
                                     "props": {
                                         "className": "text-secondary text-xs"
                                     },
@@ -2115,12 +2276,22 @@
                                                     "text": "$t:admin.settings.core_update.recovery.step_maintenance"
                                                 },
                                                 {
+                                                    "id": "core_update_recovery_up_cmd",
                                                     "type": "basic",
                                                     "name": "Span",
                                                     "props": {
                                                         "className": "block mt-1 rounded bg-gray-900 dark:bg-gray-950 text-gray-100 dark:text-gray-200 font-mono text-xs p-2 whitespace-pre-wrap break-all select-all"
                                                     },
-                                                    "text": "php artisan up"
+                                                    "text": "{{_computed.coreUpdateCommands?.up ?? 'php artisan up'}}"
+                                                },
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Span",
+                                                    "if": "{{!!_computed.coreUpdateCommands?.php_note}}",
+                                                    "props": {
+                                                        "className": "block mt-1 text-secondary text-xs"
+                                                    },
+                                                    "text": "{{_computed.coreUpdateCommands?.php_note ?? ''}}"
                                                 }
                                             ]
                                         }
@@ -2279,7 +2450,7 @@
                                     "id": "core_update_guide_button",
                                     "type": "basic",
                                     "name": "Button",
-                                    "if": "{{_computed.coreUpdateRun?.status === 'rolled_back' || _computed.coreUpdateRun?.status === 'rollback_failed'}}",
+                                    "if": "{{_computed.coreUpdateRun?.status === 'rollback_failed' || (_computed.coreUpdateRun?.status === 'rolled_back' && _computed.coreUpdateRun?.rollback?.files_were_applied !== false)}}",
                                     "actions": [
                                         {
                                             "type": "click",
@@ -2561,12 +2732,30 @@
                                     "text": "$t:admin.settings.info.update_guide_desc"
                                 },
                                 {
+                                    "id": "core_update_cli_guide_cmd",
                                     "type": "basic",
                                     "name": "Pre",
                                     "props": {
                                         "className": "rounded-lg bg-gray-900 dark:bg-gray-950 text-gray-100 dark:text-gray-200 text-xs p-3 whitespace-pre-wrap"
                                     },
-                                    "text": "$t:admin.settings.info.update_guide_cmd"
+                                    "text": "{{_computed.coreUpdateCommands?.update ? '$ ' + _computed.coreUpdateCommands?.update : $t('admin.settings.info.update_guide_cmd')}}"
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "P",
+                                    "if": "{{!!_computed.coreUpdateCommands?.php_note}}",
+                                    "props": {
+                                        "className": "text-secondary text-xs"
+                                    },
+                                    "text": "{{_computed.coreUpdateCommands?.php_note ?? ''}}"
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "P",
+                                    "props": {
+                                        "className": "text-secondary text-xs"
+                                    },
+                                    "text": "$t:admin.settings.core_update.owner_hint"
                                 },
                                 {
                                     "id": "core_update_cli_guide_button",

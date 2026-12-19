@@ -5,6 +5,7 @@ namespace App\Console\Commands\Template;
 use App\Console\Commands\Traits\LocalizesDescription;
 use App\Contracts\Repositories\TemplateRepositoryInterface;
 use App\Services\TemplateCompat\TemplateCompatibilityService;
+use App\Support\PhpBinaryResolver;
 use App\Support\SafeExceptionMessage;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
@@ -82,7 +83,7 @@ class CheckTemplateCompatCommand extends Command
                 return $this->notChecked('failed', __('template_compat.console.failed', ['identifier' => $identifier, 'error' => SafeExceptionMessage::for($e)]));
             }
             if ($result === null) {
-                return $this->notChecked('not_installed', __('template_compat.messages.not_installed', ['identifier' => $identifier]), __('template_compat.console.list_hint'));
+                return $this->notChecked('not_installed', __('template_compat.messages.not_installed', ['identifier' => $identifier]), __('template_compat.console.list_hint', ['command' => PhpBinaryResolver::artisanCommand('template:list')]));
             }
             $results[] = $result;
         }

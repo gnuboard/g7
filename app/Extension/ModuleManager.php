@@ -92,8 +92,10 @@ use App\Services\Layout\LayoutDeletionService;
 use App\Services\LayoutExtensionService;
 use App\Services\ModuleSettingsService;
 use App\Support\AssetUrl;
+use App\Support\DiskSpace\DiskSpaceGuard;
 use App\Support\ExtensionStoragePath;
 use App\Support\LocalizedValue;
+use App\Support\PhpBinaryResolver;
 use App\Support\PublicApiManifest;
 use App\Support\RouteCacheHelper;
 use App\Support\RuntimeRole;
@@ -266,7 +268,7 @@ class ModuleManager implements ModuleManagerInterface
                     'directory' => $directory,
                     'module_php' => File::exists($moduleFile),
                     'module_json' => File::exists($moduleJson),
-                    'hint' => "복구: php artisan module:install {$moduleName} --force",
+                    'hint' => __('extensions.incomplete_directory_recovery_hint', ['command' => PhpBinaryResolver::artisanCommand("module:install {$moduleName} --force")]),
                 ]);
             }
 
@@ -4593,6 +4595,8 @@ class ModuleManager implements ModuleManagerInterface
         // _bundled 확인
         if (ExtensionPendingHelper::isBundled($this->modulesPath, $moduleName)) {
             $sourcePath = ExtensionPendingHelper::getBundledPath($this->modulesPath, $moduleName);
+            // 번들 설치는 받는 단계가 없어 복사 전에 공간을 잰다 — ZIP 설치와 같은 판정·같은 문장(P6, 7.2.3 계획 대조 3회차)
+            app(DiskSpaceGuard::class)->assertForDirectory($sourcePath, null, $this->modulesPath);
             $carried = ExtensionPendingHelper::copyToActive($sourcePath, $activePath, $onProgress, retainRemovedClassFiles: $force);
             Log::info('모듈을 _bundled에서 활성 디렉토리로 복사', ['module' => $moduleName, 'force' => $force]);
 
@@ -5357,6 +5361,16 @@ class ModuleManager implements ModuleManagerInterface
             $zipTempDir = $acquired['temp_dir'];
             $zipExtractedDir = $acquired['extracted_dir'];
             $integrityVerification = $acquired['verification'];
+        }
+
+        // 번들 소스는 받는 단계가 없다 — 백업(지금 폴더)과 새 파일(번들 폴더) 몫을 상태를 바꾸기 전에 잰다
+        // (P6 「설치와 업데이트에도 코어와 같은 검사」, 7.2.3 계획 대조 3회차). 코어 업데이트 뒤 가장 흔한 경로다
+        if ($updateSource === 'bundled') {
+            app(DiskSpaceGuard::class)->assertForDirectory(
+                ExtensionPendingHelper::getBundledPath($this->modulesPath, $identifier),
+                $this->modulesPath.DIRECTORY_SEPARATOR.$identifier,
+                $this->modulesPath,
+            );
         }
 
         $backupPath = null;

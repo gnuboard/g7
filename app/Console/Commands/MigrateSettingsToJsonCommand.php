@@ -6,6 +6,7 @@ use App\Console\Commands\Traits\HasUnifiedConfirm;
 use App\Console\Commands\Traits\LocalizesDescription;
 use App\Models\SystemConfig;
 use App\Repositories\JsonConfigRepository;
+use App\Support\PhpBinaryResolver;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Schema;
 
@@ -178,7 +179,7 @@ class MigrateSettingsToJsonCommand extends Command
             if (! $this->canAnswerConfirmation()) {
                 return $this->refuseUnanswerableConfirmation(
                     __('settings.console.migrate_to_json.confirm_unavailable'),
-                    __('settings.console.migrate_to_json.confirm_unavailable_hint'),
+                    __('settings.console.migrate_to_json.confirm_unavailable_hint', ['command' => PhpBinaryResolver::artisanCommand('settings:migrate-to-json --force')]),
                 );
             }
 
@@ -271,7 +272,7 @@ class MigrateSettingsToJsonCommand extends Command
         if (! $this->canAnswerConfirmation()) {
             return $this->refuseUnanswerableConfirmation(
                 __('settings.console.migrate_to_json.reset_unavailable'),
-                __('settings.console.migrate_to_json.reset_unavailable_hint'),
+                __('settings.console.migrate_to_json.reset_unavailable_hint', ['command' => PhpBinaryResolver::artisanCommand('settings:migrate-to-json --force --yes')]),
             );
         }
 

@@ -7,6 +7,7 @@ use App\Console\Commands\Core\ExecuteBundledUpdatesCommand;
 use App\Extension\ModuleManager;
 use App\Extension\PluginManager;
 use App\Support\ConfigCacheHelper;
+use App\Support\PhpBinaryResolver;
 use App\Support\RouteCacheHelper;
 use Illuminate\Console\OutputStyle;
 use Illuminate\Contracts\Console\Kernel;
@@ -193,16 +194,18 @@ class BundledUpdateItemProcessIsolationTest extends TestCase
      */
     public function test_retry_command_per_item_type(): void
     {
+        // 명령은 지금 실행 중인 PHP 경로를 쓴다(7.2.3, 계획 §H) — PATH 의 `php` 가 옛 판인 공유 호스팅 대비
+        $php = PhpBinaryResolver::shellToken(PHP_BINARY);
         $this->assertSame(
-            'php artisan module:update acme --source=bundled --force --layout-strategy=keep',
+            $php.' artisan module:update acme --source=bundled --force --layout-strategy=keep',
             ExecuteBundledUpdatesCommand::retryCommand(['type' => 'module', 'identifier' => 'acme', 'strategy' => 'keep']),
         );
         $this->assertSame(
-            'php artisan template:update sirsoft-basic --source=bundled --force --layout-strategy=overwrite',
+            $php.' artisan template:update sirsoft-basic --source=bundled --force --layout-strategy=overwrite',
             ExecuteBundledUpdatesCommand::retryCommand(['type' => 'template', 'identifier' => 'sirsoft-basic']),
         );
         $this->assertSame(
-            'php artisan language-pack:update g7-core-ja --source=bundled',
+            $php.' artisan language-pack:update g7-core-ja --source=bundled',
             ExecuteBundledUpdatesCommand::retryCommand(['type' => 'lang_pack', 'identifier' => 'g7-core-ja']),
         );
     }

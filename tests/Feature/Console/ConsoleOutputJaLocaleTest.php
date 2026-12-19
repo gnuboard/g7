@@ -19,6 +19,7 @@ use App\Services\ModuleService;
 use App\Services\PluginService;
 use App\Services\TemplateService;
 use App\Support\BootDeferredLog;
+use App\Support\PhpBinaryResolver;
 use Illuminate\Console\Command;
 use Illuminate\Console\OutputStyle;
 use Illuminate\Foundation\Application;
@@ -229,7 +230,7 @@ class ConsoleOutputJaLocaleTest extends TestCase
 
         $this->artisan('template:check-compat', ['identifier' => 'r1-no-such-template'])
             ->expectsOutputToContain($this->ja('template_compat', 'messages.not_installed', ['identifier' => 'r1-no-such-template']))
-            ->expectsOutputToContain($this->ja('template_compat', 'console.list_hint'))
+            ->expectsOutputToContain($this->ja('template_compat', 'console.list_hint', ['command' => PhpBinaryResolver::artisanCommand('template:list')]))
             ->assertExitCode(2);
     }
 
@@ -312,7 +313,7 @@ class ConsoleOutputJaLocaleTest extends TestCase
 
         Log::shouldHaveReceived('warning')->withArgs(fn ($message, $context = []) => $message === $this->ja('hooks', 'cache_invalid_structure')
             && $context['path'] === $this->tmpHookCache)->once();
-        Log::shouldHaveReceived('warning')->withArgs(fn ($message, $context = []) => $message === $this->ja('hooks', 'cache_stale')
+        Log::shouldHaveReceived('warning')->withArgs(fn ($message, $context = []) => $message === $this->ja('hooks', 'cache_stale', ['command' => PhpBinaryResolver::artisanCommand('hooks:cache')])
             && $context['core_version'] === '0.0.1')->once();
     }
 }

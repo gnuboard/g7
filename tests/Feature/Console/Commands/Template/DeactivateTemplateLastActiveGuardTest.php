@@ -4,6 +4,7 @@ namespace Tests\Feature\Console\Commands\Template;
 
 use App\Extension\TemplateManager;
 use App\Models\Template;
+use App\Support\PhpBinaryResolver;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Mockery;
 use Tests\TestCase;
@@ -58,7 +59,7 @@ class DeactivateTemplateLastActiveGuardTest extends TestCase
 
         $this->artisan('template:deactivate', ['identifier' => 'acme-admin'])
             ->expectsOutput('❌ '.__('templates.errors.last_active_deactivate', ['type' => __('templates.types.admin')]))
-            ->expectsOutput(__('templates.commands.deactivate.last_active_force_hint', ['template' => 'acme-admin']))
+            ->expectsOutput(__('templates.commands.deactivate.last_active_force_hint', ['command' => PhpBinaryResolver::artisanCommand('template:deactivate acme-admin --force')]))
             ->assertExitCode(1);
 
         $this->assertSame([], $this->calls, '마지막 활성 템플릿을 --force 없이 껐다');

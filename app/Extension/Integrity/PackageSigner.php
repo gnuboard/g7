@@ -295,7 +295,10 @@ class PackageSigner
     }
 
     /**
-     * 이 PHP 에 sodium 서명 함수가 있는지 확인합니다 (선택 확장 — 없으면 키를 만들거나 서명할 수 없다).
+     * 이 PHP 에 sodium 확장이 있는지 확인합니다 (선택 확장 — 없으면 키를 만들거나 서명할 수 없다).
+     *
+     * 순수 PHP sodium_compat 은 확인(verify) 전용이다. compat 이 전역 `sodium_*` 함수를 폴리필하므로
+     * `function_exists` 가 아니라 `extension_loaded('sodium')` 로 판정한다(7.2.3+).
      *
      * @return void 반환값 없음
      *
@@ -303,7 +306,7 @@ class PackageSigner
      */
     private function assertSodium(): void
     {
-        if (! function_exists('sodium_crypto_sign_detached') || ! function_exists('sodium_crypto_sign_seed_keypair')) {
+        if (! SodiumExtension::loaded() || ! function_exists('sodium_crypto_sign_detached') || ! function_exists('sodium_crypto_sign_seed_keypair')) {
             throw new \RuntimeException(__('extensions.commands.keygen.sodium_missing'));
         }
     }

@@ -191,6 +191,16 @@
                                 "className": "mt-1 rounded bg-gray-900 dark:bg-gray-950 text-gray-100 dark:text-gray-200 text-xs p-2 whitespace-pre-wrap break-all"
                             },
                             "text": "{{_global.extUpdateFailure?.retry_command}}"
+                        },
+                        {
+                            "id": "ext_update_failure_php_note",
+                            "type": "basic",
+                            "name": "P",
+                            "if": "{{!!_global.extUpdateFailure?.php_note}}",
+                            "props": {
+                                "className": "mt-1 text-xs text-secondary"
+                            },
+                            "text": "{{_global.extUpdateFailure?.php_note ?? ''}}"
                         }
                     ]
                 }

@@ -427,8 +427,8 @@ return [
         ],
         'docs_hint' => '자세한 문서: :doc',
         'none_active' => '켜진 템플릿이 없습니다.',
-        'list_hint' => '설치된 템플릿 목록: php artisan template:list',
+        'list_hint' => '설치된 템플릿 목록: :command',
         'failed' => ':identifier 템플릿을 점검하지 못했습니다: :error',
-        'update_hint' => '기본 템플릿을 복사해 만든 템플릿을 쓰면 php artisan template:check-compat 로 빠진 자리가 없는지 확인하세요.',
+        'update_hint' => '기본 템플릿을 복사해 만든 템플릿을 쓰면 :command 로 빠진 자리가 없는지 확인하세요.',
     ],
 ];

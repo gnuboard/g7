@@ -805,6 +805,7 @@
               <span class="text-sm font-medium text-gray-800 dark:text-gray-200">$t:admin.settings.drivers.queue.worker.supervisor.title</span>
               <p class="text-label-subtle">$t:admin.settings.drivers.queue.worker.supervisor.desc</p>
               <code data-each="cmd in queueStatus?.data?.commands ?? []" data-testid="queue-supervisor-command" class="block text-xs bg-gray-100 dark:bg-gray-900/50 text-gray-800 dark:text-gray-200 px-2 py-1 rounded font-mono break-all">{{cmd.command}}</code>
+              <p data-ref="queue_supervisor_php_note" data-testid="queue-supervisor-php-note" data-if="{{!!queueStatus?.data?.php_note}}" class="text-label-subtle">{{queueStatus?.data?.php_note ?? ''}}</p>
             </div>
           </div>
         </div>
@@ -1030,7 +1031,9 @@
               <icon name="triangle-exclamation" class="text-base text-amber-600 dark:text-amber-400 mt-0.5 flex-shrink-0"/>
               <div>
                 <p class="text-warning-soft">$t:admin.settings.drivers.websocket.reverb_notice</p>
-                <code class="block mt-1 text-xs bg-amber-50 dark:bg-amber-900/40 px-2 py-1 rounded font-mono text-warning-soft">php artisan reverb:start</code>
+                <code data-ref="drivers_reverb_start_cmd" class="block mt-1 text-xs bg-amber-50 dark:bg-amber-900/40 px-2 py-1 rounded font-mono text-warning-soft">{{systemInfo?.data?.artisan_commands?.reverb_start ?? 'php artisan reverb:start'}}</code>
+                <!-- 웹에서 실제 PHP 경로를 못 찾아 명령이 `php` 그대로면 서버가 꼬리표를 싣는다(7.2.3) — 명령 줄은 복사해 그대로 칠 수 있게 따로 둔다 -->
+                <p data-ref="drivers_reverb_php_note" data-if="{{!!systemInfo?.data?.artisan_commands?.php_note}}" class="mt-1 text-xs text-warning-soft">{{systemInfo?.data?.artisan_commands?.php_note ?? ''}}</p>
               </div>
             </div>
           </div>

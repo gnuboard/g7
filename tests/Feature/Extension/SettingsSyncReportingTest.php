@@ -11,6 +11,7 @@ use App\Extension\Settings\SettingsThreeWayMerger;
 use App\Http\Resources\ActivityLogResource;
 use App\Listeners\CoreActivityLogListener;
 use App\Models\ActivityLog;
+use App\Support\PhpBinaryResolver;
 use Illuminate\Console\Command;
 use Illuminate\Console\OutputStyle;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -245,7 +246,7 @@ class SettingsSyncReportingTest extends TestCase
             app()->setLocale($locale);
             $text = SettingsSyncSummary::text($deferred);
 
-            $this->assertSame(__('extensions.settings_sync.deferred_to_live'), $text);
+            $this->assertSame(__('extensions.settings_sync.deferred_to_live', ['command' => PhpBinaryResolver::artisanCommand('stage:apply-to-live')]), $text);
             $this->assertStringNotContainsString('settings_sync.', (string) $text, "{$locale}: 번역 누락");
             $this->assertStringContainsString('stage:apply-to-live', (string) $text);
         }

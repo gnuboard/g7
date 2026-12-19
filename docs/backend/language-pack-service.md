@@ -92,6 +92,19 @@ LanguagePackRegistry::invalidate()
 HookManager::doAction('core.language_packs.activated', $pack)  (active 진입한 경우만)
 ```
 
+## 업데이트 흐름 (performUpdate, 7.2.3)
+
+`performUpdate($pack, $force, $integrity, $source)` 는 **바꾸기 전에 판정할 수 있는 것을 먼저** 한다.
+
+1. 소스 결정(번들·GitHub, `$source` 고정) · 같은 팩 작업 잠금(`ExtensionOperationLock`)
+2. GitHub 소스면 패키지 받기 + 서명 검증(`acquireGithubPackage`) + 공간 검사(`DiskSpaceGuard::assertForZip` — 해제 크기 + 지금 팩 폴더 + ZIP)
+3. 상태 → `updating`(검수 서버는 쓰지 않음) → 백업 → 설치(`finalizeInstall`) → 상태 복원
+
+2 에서 멈추면(미서명 확인 409·불일치 422·릴리스 없음·공간 부족) 백업도 상태 변경도 없다 — 7.2.2 까지는 백업·`updating` 기록 뒤에 던져 되돌리기 경로를 탔다.
+실패 뒤 상태는 `lastUpdateOutcome()` 이 돌려준다: `unchanged`(설치 착수 전 — 새 판 받기·공간 검사 실패 포함, 서명 거절은 컨트롤러가 따로 받아 판정하지 않는다) · `restored`(백업으로 되돌림) · `restore_failed`(백업은 있으나 되돌리기 실패) · `null`(판정 못 함 또는 실패 없음). 컨트롤러는 이 값으로 실패 응답의 `outcome`·`retry_command` 를 만든다(`ExtensionUpdateReport::retryCommand('lang_pack', …)` — `restore_failed` 면 `--force`, PHP 경로는 `PhpBinaryResolver::artisanCommand()`).
+
+공간 부족은 어느 단계에서 나도 `InsufficientDiskSpaceException` 그대로 올라간다 — 사전 검사(ZIP·GitHub·URL·번들 설치·업데이트·ZIP 미리보기)와, 그 검사를 지나 활성 폴더로 옮기는 복사(`placeInstallDirectory`)에서 공간이 찬 경우 모두. 컨트롤러는 설치·업데이트·미리보기 전부에서 이 예외를 받아 코어 업데이트와 같은 문장(`common.errors.disk_space_insufficient`, 422, `errors.disk`)으로 답한다. 배치 복사의 그 밖 실패만 `install_directory_replace_failed` 다.
+
 ## 프로비저닝 커맨드 (`language-pack:provision`)
 
 fresh install · 복구 · 시더가 공유하는 멱등 프로비저닝 SSoT 입니다.

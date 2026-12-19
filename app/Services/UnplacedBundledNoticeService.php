@@ -7,6 +7,7 @@ use App\Extension\CoreVersionChecker;
 use App\Services\Core\BundledInventory;
 use App\Services\Core\BundledSourcePlanner;
 use App\Support\LocalizedValue;
+use App\Support\PhpBinaryResolver;
 
 /**
  * 미배치 공식 번들 안내 서비스 (공개 #146).
@@ -51,13 +52,13 @@ class UnplacedBundledNoticeService
      *
      * @param  int|null  $userId  관리자 ID (닫기 이력 조회)
      * @param  array<int, string>  $allowedTypes  조회 권한이 있는 유형 (module|plugin|template|language_pack)
-     * @return array{items: array<string, array<int, array{identifier: string, name: string, version: string}>>, hash: string|null, core_version: string, command: string, commands: array<string, string>}
+     * @return array{items: array<string, array<int, array{identifier: string, name: string, version: string}>>, hash: string|null, core_version: string, command: string, commands: array<string, string>, php_note: string|null}
      */
     public function noticeFor(?int $userId, array $allowedTypes): array
     {
         $current = CoreVersionChecker::getCoreVersion();
         $items = array_fill_keys(array_values(self::TYPE_KEYS), []);
-        $result = ['items' => $items, 'hash' => null, 'core_version' => $current, 'command' => 'php artisan core:bundled-sources place', 'commands' => []];
+        $result = ['items' => $items, 'hash' => null, 'core_version' => $current, 'command' => PhpBinaryResolver::artisanCommand('core:bundled-sources place'), 'commands' => [], 'php_note' => PhpBinaryResolver::artisanCommandNote()];
 
         $record = $this->planner->readRecord();
         if ($record === null || ($record['core_version'] ?? null) !== $current) {

@@ -10,6 +10,7 @@ use App\Extension\Support\LifecycleWarnings;
 use App\Support\AtomicBootstrapCache;
 use App\Support\BootDeferredLog;
 use App\Support\CacheSelfHeal;
+use App\Support\PhpBinaryResolver;
 use Illuminate\Support\Facades\File;
 
 /**
@@ -166,7 +167,7 @@ class HookCacheManager
         $format = $data['format'] ?? null;
         $coreVersion = $data['core_version'] ?? null;
         if ($format !== self::FORMAT || $coreVersion !== CoreVersionChecker::getCoreVersion()) {
-            BootDeferredLog::warning('hooks.cache_stale', [], [
+            BootDeferredLog::warning('hooks.cache_stale', ['command' => PhpBinaryResolver::artisanCommand('hooks:cache')], [
                 'path' => $this->cacheFilePath,
                 'format' => $format,
                 'core_version' => $coreVersion,

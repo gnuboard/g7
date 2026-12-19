@@ -6,6 +6,7 @@ use App\Services\Core\BundledInventory;
 use App\Services\Core\BundledPlacementPlan;
 use App\Services\Core\BundledSourcePlanner;
 use App\Support\LocalizedValue;
+use App\Support\PhpBinaryResolver;
 
 /**
  * 코어 업데이트가 이 프로젝트에 없는 공식 번들 소스를 배치할지 묻고 결과를 요약하는 트레이트 (공개 #146).
@@ -201,7 +202,7 @@ trait BundledSourcePlacementPrompt
             $this->line(__('settings.bundled_sources.summary_unplaced_item', ['label' => $this->bundledLabel($entry)]));
         }
         if ($plan->unplaced !== []) {
-            $this->line(__('settings.bundled_sources.summary_place_hint'));
+            $this->line(__('settings.bundled_sources.summary_place_hint', ['command' => PhpBinaryResolver::artisanCommand('core:bundled-sources place')]));
         }
 
         $onDisk = count($plan->placedBy('on_disk'));

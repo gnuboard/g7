@@ -421,8 +421,8 @@ return [
         ],
         'docs_hint' => 'Details: :doc',
         'none_active' => 'No template is active.',
-        'list_hint' => 'Installed templates: php artisan template:list',
+        'list_hint' => 'Installed templates: :command',
         'failed' => 'The template :identifier could not be checked: :error',
-        'update_hint' => 'If you use a template copied from the default one, run php artisan template:check-compat to see whether anything is missing.',
+        'update_hint' => 'If you use a template copied from the default one, run :command to see whether anything is missing.',
     ],
 ];

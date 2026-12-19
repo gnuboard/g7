@@ -22,8 +22,14 @@ use Tests\TestCase;
  */
 class ExtensionPendingOwnershipTest extends TestCase
 {
+    /** 시험 작업 폴더 */
     private string $root;
 
+    /**
+     * 시험 작업 폴더를 비운다.
+     *
+     * @return void 반환값 없음
+     */
     protected function setUp(): void
     {
         parent::setUp();
@@ -32,6 +38,11 @@ class ExtensionPendingOwnershipTest extends TestCase
         File::deleteDirectory($this->root);
     }
 
+    /**
+     * 시험 작업 폴더를 지운다.
+     *
+     * @return void 반환값 없음
+     */
     protected function tearDown(): void
     {
         File::deleteDirectory($this->root);
@@ -47,6 +58,8 @@ class ExtensionPendingOwnershipTest extends TestCase
      * 떨어진 교체에서만 소유권이 어긋나, Windows 잠금 상황에서만 재현되는 결함이 된다.
      *
      * @effects extension_copy_paths_inherit_directory_ownership
+     *
+     * @return void 반환값 없음
      */
     public function test_every_directory_creating_copy_path_inherits_ownership(): void
     {
@@ -60,7 +73,7 @@ class ExtensionPendingOwnershipTest extends TestCase
 
             $this->assertNotSame('', $body, "{$method} 을 소스에서 찾지 못했다 — 검사가 공허하다");
             $this->assertStringContainsString(
-                'ensureDirectoryExists($dest',
+                'DiskSpaceGuard::ensureDirectory($dest',
                 $body,
                 "{$method} 이 디렉토리를 만들지 않는다 — 대상 목록이 낡았다"
             );
@@ -76,6 +89,8 @@ class ExtensionPendingOwnershipTest extends TestCase
      * 형제 구현(`ExtensionBackupHelper`)과 방어 수준이 같다 — 계층 불균형이 남지 않는다.
      *
      * @effects extension_copy_ownership_matches_sibling_helper
+     *
+     * @return void 반환값 없음
      */
     public function test_matches_sibling_backup_helper_defense(): void
     {
@@ -94,6 +109,8 @@ class ExtensionPendingOwnershipTest extends TestCase
      * 상속 호출을 추가한 뒤에도 실제 복사가 정상 동작한다 (회귀 가드).
      *
      * @effects extension_copy_still_produces_expected_tree
+     *
+     * @return void 반환값 없음
      */
     public function test_copy_still_produces_expected_tree(): void
     {

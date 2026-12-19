@@ -14,7 +14,8 @@ use App\Contracts\Repositories\ExtensionTrustKeyRepositoryInterface;
  *
  * 키 신뢰: 코어 패키지는 내장 키(`BuiltinTrustKeys`)만. 확장·언어팩은 내장 키 또는 제작자 키 — 제작자 키는 패키지
  * vendor 가 그 키의 `vendor_scope` 안이어야 한다. key_id 는 저장된 label·공개키로 다시 계산해 대조한다.
- * sodium 확장이 없으면 서명을 확인할 수 없으므로 `unverifiable`(미서명 정책을 따름)이 된다.
+ * 서명 확인은 sodium 확장(Native) 또는 순수 PHP sodium_compat(Compat)으로 한다(`SignatureBackend`). 둘 다 쓸 수 없거나
+ * 설정으로 끄면(`G7_SIGNATURE_BACKEND=none`) `unverifiable`(미서명 정책을 따름)이 된다.
  *
  * @since 7.2.0
  */
@@ -32,6 +33,9 @@ class PackageSignatureVerifier
     /**
      * ZIP 바이트와 서명 파일을 검증합니다 (해제 전).
      *
+     * 문서 단계(형식 → 기대 패키지 → 키 신뢰 → 백엔드)는 `inspectDocument()` 와 같은 경로를 쓰고,
+     * 그 뒤에 ZIP 바이트(크기·SHA-256)와 서명을 대조한다. 백엔드가 없어도(검증 불가) 바이트 대조는 한다.
+     *
      * @param  string  $zipPath  ZIP 경로
      * @param  string|null  $signatureJson  서명 파일 내용 (없으면 null → unsigned)
      * @param  PackageExpectation  $expectation  기대 패키지
@@ -43,9 +47,62 @@ class PackageSignatureVerifier
             return PackageVerification::unsigned();
         }
 
+        [$inspected, $doc, $rawKey, $signature] = $this->inspect($signatureJson, $expectation);
+        if ($doc === null || $inspected->status->isRejected()) {
+            return $inspected;
+        }
+
+        // 바이트 대조
+        if (! is_file($zipPath) || filesize($zipPath) !== $doc['artifact']['size']) {
+            return $inspected->withStatus(PackageVerificationStatus::Invalid, 'size_mismatch');
+        }
+        if (! hash_equals(strtolower($doc['artifact']['sha256']), (string) hash_file('sha256', $zipPath))) {
+            return $inspected->withStatus(PackageVerificationStatus::Invalid, 'digest_mismatch');
+        }
+
+        if ($inspected->status === PackageVerificationStatus::Unverifiable) {
+            return $inspected;
+        }
+
+        $backend = $this->backend();
+        $ok = $backend->verifyDetached((string) $signature, PackageSignatureFormat::signingString($doc), (string) $rawKey);
+
+        return $ok ? $inspected : $inspected->withStatus(PackageVerificationStatus::Invalid, 'signature_mismatch');
+    }
+
+    /**
+     * ZIP 없이 서명 파일만으로 판정합니다 (착수 전 판정용).
+     *
+     * 형식 → 기대 패키지 대조 → 키 신뢰 → 서명 값 형식 → 이 서버의 확인 능력(백엔드)까지 본다.
+     * ZIP 바이트와 서명 자체의 대조는 하지 않으므로, 결과가 Verified 여도 내려받은 뒤 `verify()` 가 다시 판정한다.
+     * Invalid·Untrusted 는 늘 차단, Unverifiable 은 미서명 정책을 따른다.
+     *
+     * @param  string  $signatureJson  서명 파일 내용
+     * @param  PackageExpectation  $expectation  기대 패키지
+     * @return PackageVerification 문서 판정 결과
+     */
+    public function inspectDocument(string $signatureJson, PackageExpectation $expectation): PackageVerification
+    {
+        if (trim($signatureJson) === '') {
+            return PackageVerification::unsigned();
+        }
+
+        return $this->inspect($signatureJson, $expectation)[0];
+    }
+
+    /**
+     * 서명 문서 단계를 판정하고, 이어지는 바이트·서명 대조에 쓸 값을 함께 돌려줍니다.
+     *
+     * @param  string  $signatureJson  서명 파일 내용
+     * @param  PackageExpectation  $expectation  기대 패키지
+     * @return array{0: PackageVerification, 1: array<string, mixed>|null, 2: string|null, 3: string|null} [판정, 해석한 문서, 공개키 원본, 서명 원본]
+     */
+    private function inspect(string $signatureJson, PackageExpectation $expectation): array
+    {
+        $backend = $this->backend();
         $doc = PackageSignatureFormat::parse($signatureJson);
         if ($doc === null) {
-            return new PackageVerification(PackageVerificationStatus::Invalid, 'format_unknown');
+            return [new PackageVerification(PackageVerificationStatus::Invalid, 'format_unknown', backend: $backend->value), null, null, null];
         }
 
         $package = [
@@ -55,58 +112,46 @@ class PackageSignatureVerifier
         ];
         $keyId = $doc['signer']['key_id'];
         $label = is_string($doc['signer']['label'] ?? null) ? $doc['signer']['label'] : null;
-        $base = new PackageVerification(PackageVerificationStatus::Invalid, null, $package, $keyId, $label);
+        $base = new PackageVerification(PackageVerificationStatus::Invalid, null, $package, $keyId, $label, backend: $backend->value);
 
         // 기대 패키지 대조 — 다른 확장·다른 판의 정상 서명 파일을 붙여 통과시키는 것을 막는다
         if ($package['type'] !== $expectation->type) {
-            return $base->withStatus(PackageVerificationStatus::Invalid, 'type_mismatch', [
+            return [$base->withStatus(PackageVerificationStatus::Invalid, 'type_mismatch', [
                 'expected' => $expectation->type, 'actual' => $package['type'],
-            ]);
+            ]), null, null, null];
         }
         if ($expectation->identifier !== null && $package['identifier'] !== $expectation->identifier) {
-            return $base->withStatus(PackageVerificationStatus::Invalid, 'identifier_mismatch', [
+            return [$base->withStatus(PackageVerificationStatus::Invalid, 'identifier_mismatch', [
                 'expected' => $expectation->identifier, 'actual' => $package['identifier'],
-            ]);
+            ]), null, null, null];
         }
         $expectedVersion = PackageExpectation::normalizeVersion($expectation->version);
         if ($expectedVersion !== null && PackageExpectation::normalizeVersion($package['version']) !== $expectedVersion) {
-            return $base->withStatus(PackageVerificationStatus::Invalid, 'version_mismatch', [
+            return [$base->withStatus(PackageVerificationStatus::Invalid, 'version_mismatch', [
                 'expected' => $expectedVersion, 'actual' => $package['version'],
-            ]);
-        }
-
-        // 바이트 대조
-        if (! is_file($zipPath) || filesize($zipPath) !== $doc['artifact']['size']) {
-            return $base->withStatus(PackageVerificationStatus::Invalid, 'size_mismatch');
-        }
-        if (! hash_equals(strtolower($doc['artifact']['sha256']), (string) hash_file('sha256', $zipPath))) {
-            return $base->withStatus(PackageVerificationStatus::Invalid, 'digest_mismatch');
+            ]), null, null, null];
         }
 
         // 키 신뢰
         $trust = $this->resolveTrust($keyId, $package['type'], $package['identifier']);
         if ($trust['status'] !== null) {
-            return new PackageVerification($trust['status'], $trust['reason'], $package, $keyId, $trust['label'] ?? $label, $trust['source'], $trust['params'] ?? []);
+            return [new PackageVerification($trust['status'], $trust['reason'], $package, $keyId, $trust['label'] ?? $label, $trust['source'], $trust['params'] ?? [], $backend->value), null, null, null];
         }
 
-        $verified = new PackageVerification(PackageVerificationStatus::Verified, null, $package, $keyId, $trust['label'], $trust['source']);
-
-        if (! $this->sodiumAvailable()) {
-            return $verified->withStatus(PackageVerificationStatus::Unverifiable, 'sodium_missing');
-        }
+        $verified = new PackageVerification(PackageVerificationStatus::Verified, null, $package, $keyId, $trust['label'], $trust['source'], backend: $backend->value);
 
         $signature = base64_decode($doc['signature'], true);
         if (! is_string($signature) || strlen($signature) !== 64) {
-            return $verified->withStatus(PackageVerificationStatus::Invalid, 'signature_mismatch');
+            return [$verified->withStatus(PackageVerificationStatus::Invalid, 'signature_mismatch'), null, null, null];
         }
 
-        try {
-            $ok = sodium_crypto_sign_verify_detached($signature, PackageSignatureFormat::signingString($doc), $trust['raw_public_key']);
-        } catch (\SodiumException) {
-            $ok = false;
+        if (! $backend->canVerify()) {
+            $reason = SignatureBackend::disabledBySetting() ? 'verification_disabled' : 'sodium_missing';
+
+            return [$verified->withStatus(PackageVerificationStatus::Unverifiable, $reason), $doc, $trust['raw_public_key'], $signature];
         }
 
-        return $ok ? $verified : $verified->withStatus(PackageVerificationStatus::Invalid, 'signature_mismatch');
+        return [$verified, $doc, $trust['raw_public_key'], $signature];
     }
 
     /**
@@ -157,13 +202,15 @@ class PackageSignatureVerifier
     }
 
     /**
-     * 이 서버에서 서명을 확인할 수 있는지(sodium 확장) 확인합니다.
+     * 이 서버의 서명 확인 방식을 돌려줍니다.
      *
-     * @return bool sodium 서명 검증 함수가 있으면 true
+     * 시험은 익명 하위 클래스로 이 메서드를 바꿔 sodium 이 없는 서버를 흉내 낸다.
+     *
+     * @return SignatureBackend 서명 확인 방식 (Native · Compat · None)
      */
-    public function sodiumAvailable(): bool
+    public function backend(): SignatureBackend
     {
-        return function_exists('sodium_crypto_sign_verify_detached');
+        return SignatureBackend::resolve();
     }
 
     /**

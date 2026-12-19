@@ -3,10 +3,12 @@
 namespace App\Http\Controllers\Api\Admin;
 
 use App\Exceptions\ExtensionOperationLockException;
+use App\Exceptions\InsufficientDiskSpaceException;
 use App\Exceptions\LanguagePackOperationException;
 use App\Exceptions\LanguagePackSlotConflictException;
 use App\Exceptions\PackageIntegrityException;
 use App\Extension\Helpers\ChangelogParser;
+use App\Extension\Support\ExtensionUpdateReport;
 use App\Helpers\ResponseHelper;
 use App\Http\Controllers\Api\Base\AdminBaseController;
 use App\Http\Requests\LanguagePack\BulkActivateRequest;
@@ -21,6 +23,7 @@ use App\Http\Requests\LanguagePack\UninstallLanguagePackRequest;
 use App\Http\Resources\LanguagePackCollection;
 use App\Http\Resources\LanguagePackResource;
 use App\Services\LanguagePackService;
+use App\Support\PhpBinaryResolver;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -147,6 +150,9 @@ class LanguagePackController extends AdminBaseController
         } catch (LanguagePackOperationException $e) {
             // 이미 최신·보호 팩·매니페스트 없음·다운그레이드 같은 안내성 실패 — 서버 오류(500)가 아니라 422 와 그 사유 문구로 답한다
             return $this->error($e->errorKey, 422, null, $e->params);
+        } catch (InsufficientDiskSpaceException $e) {
+            // 공간 부족 — 모듈·플러그인·템플릿·코어와 같은 문장(필요·여유·정리 확인 명령)을 운영 모드에서도 싣는다(계획 P6, 7.2.3)
+            return $this->diskSpaceError($e);
         } catch (\Throwable $e) {
             // 예상하지 못한 실패 — 운영 모드 응답에는 사유를 싣지 않으므로 원인을 로그에 남긴다
             report($e);
@@ -189,6 +195,9 @@ class LanguagePackController extends AdminBaseController
         } catch (LanguagePackOperationException $e) {
             // 이미 최신·보호 팩·매니페스트 없음·다운그레이드 같은 안내성 실패 — 서버 오류(500)가 아니라 422 와 그 사유 문구로 답한다
             return $this->error($e->errorKey, 422, null, $e->params);
+        } catch (InsufficientDiskSpaceException $e) {
+            // 공간 부족 — 모듈·플러그인·템플릿·코어와 같은 문장(필요·여유·정리 확인 명령)을 운영 모드에서도 싣는다(계획 P6, 7.2.3)
+            return $this->diskSpaceError($e);
         } catch (\Throwable $e) {
             // 예상하지 못한 실패 — 운영 모드 응답에는 사유를 싣지 않으므로 원인을 로그에 남긴다
             report($e);
@@ -226,6 +235,9 @@ class LanguagePackController extends AdminBaseController
         } catch (LanguagePackOperationException $e) {
             // 이미 최신·보호 팩·매니페스트 없음·다운그레이드 같은 안내성 실패 — 서버 오류(500)가 아니라 422 와 그 사유 문구로 답한다
             return $this->error($e->errorKey, 422, null, $e->params);
+        } catch (InsufficientDiskSpaceException $e) {
+            // 번들 설치도 복사 전에 공간을 잰다 — ZIP·GitHub·URL 설치와 같은 문장을 운영 모드에서도 싣는다(계획 P6, 7.2.3 계획 대조 4회차)
+            return $this->diskSpaceError($e);
         } catch (\Throwable $e) {
             // 예상하지 못한 실패 — 운영 모드 응답에는 사유를 싣지 않으므로 원인을 로그에 남긴다
             report($e);
@@ -270,6 +282,9 @@ class LanguagePackController extends AdminBaseController
         } catch (LanguagePackOperationException $e) {
             // 이미 최신·보호 팩·매니페스트 없음·다운그레이드 같은 안내성 실패 — 서버 오류(500)가 아니라 422 와 그 사유 문구로 답한다
             return $this->error($e->errorKey, 422, null, $e->params);
+        } catch (InsufficientDiskSpaceException $e) {
+            // 공간 부족 — 모듈·플러그인·템플릿·코어와 같은 문장(필요·여유·정리 확인 명령)을 운영 모드에서도 싣는다(계획 P6, 7.2.3)
+            return $this->diskSpaceError($e);
         } catch (\Throwable $e) {
             // 예상하지 못한 실패 — 운영 모드 응답에는 사유를 싣지 않으므로 원인을 로그에 남긴다
             report($e);
@@ -477,18 +492,35 @@ class LanguagePackController extends AdminBaseController
                 'outcome' => null,
                 'warnings' => [],
                 'retry_command' => null,
+                'php_note' => null,
+            ]);
+        } catch (InsufficientDiskSpaceException $e) {
+            // 공간 부족은 받은 뒤·바꾸기 전에 멈춘다 — 같은 공간 문장에 실패 뒤 상태와 재시도 명령을 함께 싣는다(계획 P6·§E, 7.2.3)
+            $outcome = $this->service->lastUpdateOutcome();
+
+            return $this->diskSpaceError($e, [
+                'no_update' => false,
+                'outcome' => $outcome,
+                'warnings' => [],
+                'retry_command' => $retryCommand = ExtensionUpdateReport::retryCommand('lang_pack', $pack->identifier, $outcome, ['source' => $source]),
+                // 재시도 명령이 `php` 그대로인 웹 안내의 꼬리표(명령이 없거나 실제 경로를 알면 null, 7.2.3)
+                'php_note' => $retryCommand === null ? null : PhpBinaryResolver::artisanCommandNote(),
             ]);
         } catch (\Throwable $e) {
             // 예상하지 못한 실패 — 운영 모드 응답에는 사유를 싣지 않으므로 원인을 로그에 남긴다
             report($e);
 
-            // 서비스가 백업으로 되돌린 뒤 올라온 실패다 — 터미널 재실행 명령을 함께 싣는다(7.2.1 출시 전)
+            // 재시도 안내는 실패 뒤 상태를 판정한 뒤에만 붙인다(7.2.3) — 바뀐 것 없음·되돌림이면 같은 명령, 되돌리기가 실패했으면
+            // --force 를 붙인다. 판정하지 못했으면(null) 지어내지 않는다. 명령은 확장 업데이트와 같은 규칙으로 만든다
+            $outcome = $this->service->lastUpdateOutcome();
+
             return ResponseHelper::error('language_packs.update_failed', 500, $e, [], 'core', [
                 'no_update' => false,
-                'outcome' => null,
+                'outcome' => $outcome,
                 'warnings' => [],
-                'retry_command' => 'php artisan language-pack:update '.$pack->identifier
-                    .(is_string($source) && $source !== 'auto' ? ' --source='.$source : ''),
+                'retry_command' => $retryCommand = ExtensionUpdateReport::retryCommand('lang_pack', $pack->identifier, $outcome, ['source' => $source]),
+                // 재시도 명령이 `php` 그대로인 웹 안내의 꼬리표(명령이 없거나 실제 경로를 알면 null, 7.2.3)
+                'php_note' => $retryCommand === null ? null : PhpBinaryResolver::artisanCommandNote(),
             ]);
         }
     }
@@ -526,6 +558,9 @@ class LanguagePackController extends AdminBaseController
             $result = $this->service->previewManifest($request->file('file'));
 
             return $this->success('language_packs.preview_success', $result);
+        } catch (InsufficientDiskSpaceException $e) {
+            // 미리보기가 ZIP 설치의 첫 관문이다 — 여기서 공간 문장이 빠지면 설치 단계의 문장에 닿지 못한다(계획 P6, 7.2.3 계획 대조 4회차)
+            return $this->diskSpaceError($e);
         } catch (\Throwable $e) {
             // 업로드 ZIP 검증 실패는 의도적 422 로 존치하되, 예외 원문은 싣지 않는다
             // (다른 manifestPreview 컨트롤러 3종과 동형).
@@ -566,5 +601,24 @@ class LanguagePackController extends AdminBaseController
 
             return $this->error('language_packs.fetch_failed', 500, $e);
         }
+    }
+
+    /**
+     * 공간 부족 응답을 만듭니다 — 코어 업데이트 착수(`CoreUpdateController`)와 같은 문구 키·자리값·`disk` 오류 칸(7.2.3).
+     *
+     * @param  InsufficientDiskSpaceException  $e  공간 부족 예외
+     * @param  array<string, mixed>|null  $data  함께 실을 응답 data (업데이트 실패의 outcome·retry_command)
+     * @return JsonResponse 422 응답
+     */
+    private function diskSpaceError(InsufficientDiskSpaceException $e, ?array $data = null): JsonResponse
+    {
+        return ResponseHelper::error(
+            InsufficientDiskSpaceException::MESSAGE_KEY,
+            422,
+            ['disk' => ['required_bytes' => $e->requiredBytes, 'free_bytes' => $e->freeBytes]],
+            $e->messageParams(),
+            'core',
+            $data,
+        );
     }
 }

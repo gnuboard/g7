@@ -31,6 +31,7 @@
       <div data-ref="ext_update_failure_retry" data-if="{{!!_global.extUpdateFailure?.retry_command}}" class="mt-2">
         <p class="text-xs text-secondary">$t:admin.extension_update.retry_command_hint</p>
         <pre class="mt-1 rounded bg-gray-900 dark:bg-gray-950 text-gray-100 dark:text-gray-200 text-xs p-2 whitespace-pre-wrap break-all">{{_global.extUpdateFailure?.retry_command}}</pre>
+        <p data-ref="ext_update_failure_php_note" data-if="{{!!_global.extUpdateFailure?.php_note}}" class="mt-1 text-xs text-secondary">{{_global.extUpdateFailure?.php_note ?? ''}}</p>
       </div>
     </div>
   </div>

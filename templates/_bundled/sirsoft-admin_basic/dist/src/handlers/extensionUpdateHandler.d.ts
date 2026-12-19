@@ -55,7 +55,7 @@ export declare function judgeReconcile(row: any, fromVersion: string | null, toV
  */
 export declare function reconcileExtensionUpdateHandler(action?: any): Promise<ReconcileVerdict>;
 /**
- * 실패 응답 본문에서 업데이트 실패 결과(outcome·warnings·retry_command·recovered)를 꺼낸다.
+ * 실패 응답 본문에서 업데이트 실패 결과(outcome·warnings·retry_command·php_note·recovered)를 꺼낸다.
  *
  * 서버는 이 값을 오류 응답 본문 최상위 `data` 에 싣는다. 레이아웃 바인딩은 `error.errors` 만 읽게 돼 있어
  * (응답 본문 경로를 레이아웃에 적지 않는다) 여기서 꺼내 전역 상태로 넘긴다. 필드가 없는 옛 응답이면 null 이다.

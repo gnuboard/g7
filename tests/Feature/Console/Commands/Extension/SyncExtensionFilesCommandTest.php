@@ -375,7 +375,7 @@ class SyncExtensionFilesCommandTest extends TestCase
         $code = Artisan::call('extension:reset-files-from-bundled', ['identifier' => self::PACK_ID, '--type' => 'language-pack'], $buffer);
 
         $this->assertSame(1, $code);
-        $this->assertStringContainsString('php artisan language-pack:update '.self::PACK_ID, $buffer->fetch());
+        $this->assertStringContainsString(PHP_BINARY.' artisan language-pack:update '.self::PACK_ID, $buffer->fetch());
         $this->assertSame('old', File::get(base_path('lang-packs/'.self::PACK_ID.'/backend/zz/probe.php')));
     }
 }

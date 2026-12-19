@@ -8,6 +8,7 @@ use App\Contracts\Extension\ModuleManagerInterface;
 use App\Contracts\Extension\PluginManagerInterface;
 use App\Enums\ExtensionStatus;
 use App\Services\Analytics\ExtensionPurgeService;
+use App\Support\PhpBinaryResolver;
 use Illuminate\Console\Command;
 
 /**
@@ -89,7 +90,10 @@ class PurgeExtensionCommand extends Command
         if (! $this->canAnswerConfirmation()) {
             return $this->refuseUnanswerableConfirmation(
                 __('analytics.console.purge_extension.confirm_unavailable', ['type' => $type, 'identifier' => $identifier]),
-                __('analytics.console.purge_extension.confirm_unavailable_hint', ['type' => $type, 'identifier' => $identifier]),
+                __('analytics.console.purge_extension.confirm_unavailable_hint', [
+                    'command' => PhpBinaryResolver::artisanCommand('analytics:purge-extension '.$type.' '.$identifier.' --confirm'),
+                    'command2' => PhpBinaryResolver::artisanCommand('analytics:purge-extension '.$type.' '.$identifier.' --confirm --yes'),
+                ]),
             );
         }
 

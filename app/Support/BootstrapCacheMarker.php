@@ -103,13 +103,13 @@ final class BootstrapCacheMarker
      * 배너는 Laravel 기본 명령(`php artisan route:cache` 등)을 안내하는데 그 명령은 이 표식을 모른다. 그래서 읽을 때
      * 실제 캐시 파일이 표식보다 새로우면 「운영자가 다시 구웠다」로 보고 표식을 지운다 — 안내대로 했는데 경고가 남지 않게.
      *
-     * @return array{unavailable: list<array{cache: string, at: string|null, reason: string, limit: string|null, command: string}>} 요약
+     * @return array{unavailable: list<array{cache: string, at: string|null, reason: string, limit: string|null, command: string}>, php_note: string|null} 요약
      */
     public static function summary(): array
     {
         $unavailable = [];
 
-        foreach ([self::ROUTES => 'php artisan route:cache', self::CONFIG => 'php artisan config:cache'] as $name => $command) {
+        foreach ([self::ROUTES => PhpBinaryResolver::artisanCommand('route:cache'), self::CONFIG => PhpBinaryResolver::artisanCommand('config:cache')] as $name => $command) {
             $marker = self::read($name);
 
             if ($marker === null) {
@@ -131,7 +131,8 @@ final class BootstrapCacheMarker
             ];
         }
 
-        return ['unavailable' => $unavailable];
+        // 명령이 `php` 그대로인 웹 안내의 꼬리표(실제 경로를 알면 null) — 배너가 명령 아래 따로 보인다(7.2.3)
+        return ['unavailable' => $unavailable, 'php_note' => $unavailable === [] ? null : PhpBinaryResolver::artisanCommandNote()];
     }
 
     /**

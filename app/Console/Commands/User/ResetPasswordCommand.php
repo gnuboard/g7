@@ -13,6 +13,7 @@ use App\Rules\PasswordNotReused;
 use App\Rules\PasswordPolicy;
 use App\Services\PasswordResetService;
 use App\Support\ExecutionEnvironment;
+use App\Support\PhpBinaryResolver;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Validator;
 use Throwable;
@@ -147,7 +148,7 @@ class ResetPasswordCommand extends Command
                 $this->line('   - '.$super->email);
             }
             $this->line(__('user.commands.reset_password.super_admin_rerun_hint', [
-                'command' => 'php artisan user:reset-password '.$supers->first()->email,
+                'command' => PhpBinaryResolver::artisanCommand('user:reset-password '.$supers->first()->email),
             ]));
 
             return self::FAILURE;

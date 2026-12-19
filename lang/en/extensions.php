@@ -22,6 +22,8 @@ return [
 
     // 멈춘 업데이트 정리 안내 (7.1.1)
     'stuck_update_recovered' => 'Cleaned up a stuck update (restored state: :status): :name — the update ended midway and left it in "updating".',
+    // Recovery hint for an active directory missing its manifest (log, 7.2.3)
+    'incomplete_directory_recovery_hint' => 'To recover: :command',
     'stuck_update_activate_hint' => 'The cleaned-up extension is now inactive. To turn it back on: :command',
     // The update stopped before finishing the version change (files, recorded version, upgrade steps) (7.1.1)
     'stuck_update_unfinished_hint' => 'This update (:from → :to) did not finish — the files may already be the new version, so the recorded version was set back to :from. Run the update again to finish only the remaining steps: :command',
@@ -166,7 +168,7 @@ return [
         'recover_action' => 'Re-activate',
         'dismiss_action' => 'Dismiss alert',
         'static_publish_failed_title' => 'Failed to generate startup files',
-        'static_publish_failed_parent_not_writable' => 'Could not write to the folder for startup files — :count consecutive failures. The site works normally but the first screen loads more slowly. Run `php artisan ext-static:status` on the server to see the cause. You can retry right away with "Rebuild now" under Admin > Settings > General.',
+        'static_publish_failed_parent_not_writable' => 'Could not write to the folder for startup files — :count consecutive failures. The site works normally but the first screen loads more slowly. Run `:command` on the server to see the cause. You can retry right away with "Rebuild now" under Admin > Settings > General.',
         'static_publish_failed_write_failed' => 'Generating startup files failed :count times in a row. Check available disk space. The site works normally but the first screen loads more slowly. You can retry right away with "Rebuild now" under Admin > Settings > General.',
         'static_publish_failed_lock_unavailable' => 'Startup file generation was skipped :count times in a row. Check the cache store. The site works normally but the first screen loads more slowly. You can retry right away with "Rebuild now" under Admin > Settings > General.',
         'static_publish_recover_label' => 'Rebuild',
@@ -218,7 +220,7 @@ return [
             'key_file' => 'Secret key file: :path (mode 0600 — never commit it or ship it in a package)',
             'public_key' => 'Public key: :key',
             'key_id' => 'key_id: :key',
-            'register_hint' => 'Site operators register this public key in Settings > Security "Extension trust keys" or with php artisan extension:trust-key add.',
+            'register_hint' => 'Site operators register this public key in Settings > Security "Extension trust keys" or with :command.',
             'file_exists' => 'A file already exists at: :path',
             'write_failed' => 'Could not write the key file: :path',
             'sodium_missing' => 'This PHP has no sodium extension, so a key cannot be created.',
@@ -233,7 +235,7 @@ return [
             'key_invalid' => 'The key file is not valid: :path',
             'key_missing' => 'Specify the secret key file with --key.',
             'zip_failed' => 'Could not create the ZIP file: :path',
-            'upload_hint' => 'Upload the ZIP and the signature file (.sig.json) together to the release.',
+            'upload_hint' => 'Upload the signature to the release as <name>.sig.json (the name 7.2.1+ looks for). Do not upload a <name>.zip.sig.json pair — 7.2.0 updaters fail on it (7.2.0 sites proceed with "Continue unsigned").',
         ],
         // Cascade options of the install commands (--with-dependencies · --with-language-packs)
         'cascade' => [
@@ -320,7 +322,7 @@ return [
             'search_index_result' => 'Search index: :summary',
             'manifest_required' => 'The --manifest option is required and must point to an existing file.',
             'manifest_parse_failed' => 'Failed to parse manifest JSON: :path',
-            'lang_pack_phase_in_process' => 'Could not run the language pack phase in a separate process; continuing in this process — if extension data translations are empty afterwards, run php artisan language-pack:update <pack> --force.',
+            'lang_pack_phase_in_process' => 'Could not run the language pack phase in a separate process; continuing in this process — if extension data translations are empty afterwards, run :command <pack> --force.',
             'item_process_aborted' => 'The process handling this item ended without a result (exit code :code). If it ran out of memory, the PHP error log shows "Allowed memory size".',
             'failed_items_header' => ':count item was not updated — update it again with the command below:|:count items were not updated — update each one again with the command below:',
             'failed_item_labels' => [
@@ -546,7 +548,7 @@ return [
             'surface_error' => ':label failed to collect declarative surface :getter(): :message',
             'malformed' => '[:type] :id — excluded from checks because :manifest could not be read (:reason). This means "could not read", not "no extension".',
             'summary' => 'Processed :count extensions (scope=:scope, mode=:mode) — :issues issues',
-            'check_hint' => 'Create skeletons with `php artisan ext:docgen --init`, then update blocks with `php artisan ext:docgen`.',
+            'check_hint' => 'Create skeletons with `:init_command`, then update blocks with `:command`.',
         ],
         // Build output cleanup notice shared by module:build, plugin:build and template:build
         'prune_build_output' => [
@@ -647,7 +649,7 @@ return [
         'summary_conflicts' => 'Settings: kept the operator value at :conflict_places that could not be merged automatically.',
         'no_base' => '(:count settings group without a comparison base was kept as is)|(:count settings groups without a comparison base were kept as is)',
         'invalid' => '(:count settings group whose merge result failed validation was kept as is)|(:count settings groups whose merge result failed validation were kept as is)',
-        'deferred_to_live' => 'Settings: the new default settings were not merged on the review server — the production server merges them when it applies the review (php artisan stage:apply-to-live).',
+        'deferred_to_live' => 'Settings: the new default settings were not merged on the review server — the production server merges them when it applies the review (:command).',
         // 두 수가 한 문장에 들어가는 요약의 수+명사 — 수마다 단·복수를 따로 고른다.
         'counted' => [
             'items' => ':count change|:count changes',

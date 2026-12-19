@@ -2,6 +2,7 @@
 
 namespace App\Extension\Helpers;
 
+use App\Support\DiskSpace\DiskSpaceGuard;
 use App\Support\ExecutionEnvironment;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
@@ -718,7 +719,7 @@ class FilePermissionHelper
             return false;
         }
 
-        File::ensureDirectoryExists(dirname($parking));
+        DiskSpaceGuard::ensureDirectory(dirname($parking));
 
         $parked = false;
 
@@ -1085,8 +1086,19 @@ class FilePermissionHelper
             $existingGroup = filegroup($destination);
         }
 
-        File::ensureDirectoryExists(dirname($destination));
-        File::copy($source, $destination);
+        DiskSpaceGuard::ensureDirectory(dirname($destination));
+        // 복사 결과를 본다(F26, 7.2.3) — 종전에는 실패해도 조용히 넘어가, 쿼터가 찬 사이트에서 파일이 빠진 채 업데이트가 이어졌다
+        // 경고는 임시 처리기로 받는다 — 앱 오류 처리기 아래에서는 `@` 로 가린 경고가 error_get_last() 에 남지 않는다
+        [$copied, $lastError] = DiskSpaceGuard::captureWriteWarnings(static fn (): bool => File::copy($source, $destination));
+        if (! $copied) {
+            if (DiskSpaceGuard::isSpaceError($lastError)) {
+                throw app(DiskSpaceGuard::class)->wrapIfSpaceError(new \RuntimeException((string) $lastError, 28), dirname($destination));
+            }
+            throw new \RuntimeException(__('common.errors.file_write_failed', [
+                'path' => $destination,
+                'error' => (string) ($lastError ?? '-'),
+            ]));
+        }
 
         if ($isExisting) {
             // 기존 파일: 원래 퍼미션/소유권 복원
@@ -1178,7 +1190,7 @@ class FilePermissionHelper
         $parentExists = File::isDirectory($parentDir);
         $parentPerms = $parentExists ? (fileperms($parentDir) & 0777) : 0755;
 
-        File::ensureDirectoryExists($path, $parentPerms, true);
+        DiskSpaceGuard::ensureDirectory($path, $parentPerms, true);
 
         // mkdir 의 mode 인자는 umask 로 깎인다(umask 0027 이면 0755 요청이 0750) — 그대로 두면 웹서버가
         // 직접 내주는 public/ 아래 새 폴더(public/build/core 등)에 웹서버 계정이 들어가지 못한다. 명시 chmod.

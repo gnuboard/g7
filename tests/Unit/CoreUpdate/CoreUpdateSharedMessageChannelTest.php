@@ -29,8 +29,10 @@ class CoreUpdateSharedMessageChannelTest extends TestCase
      *
      * 옵션 표기(`--xxx`)와 실행 지시(`php artisan …`) 둘 다 본다 — 앞의 것만 막으면
      * 「서버에 접속해 `php artisan core:update` 를 실행하세요」가 그대로 통과한다.
+     * 7.2.3 부터 「이 명령을 실행하세요」의 명령은 `` `:command` `` 자리표시자로 들어간다(이 서버의 PHP 경로로 채움) —
+     * 백틱으로 감싼 그 자리도 실행 지시로 본다. 실행한 명령을 알리는 맨 `:command`(「… 실패: :command」)는 지시가 아니다.
      */
-    private const CLI_ONLY_MARKERS = ['--', 'php artisan'];
+    private const CLI_ONLY_MARKERS = ['--', 'php artisan', '`:command`'];
 
     /**
      * 명령줄 지시를 담아도 되는 키와 그 사유.

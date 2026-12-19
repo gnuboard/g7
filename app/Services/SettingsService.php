@@ -31,6 +31,7 @@ use App\Support\ExecutionEnvironment;
 use App\Support\ExtensionSettingsMirror;
 use App\Support\Favicon\FaviconPolicy;
 use App\Support\OpcacheStatus;
+use App\Support\PhpBinaryResolver;
 use App\Support\PhpExtensionProbe;
 use App\Support\PhpExtensionRequirements;
 use App\Support\PrivateAttachmentDisk;
@@ -1901,6 +1902,12 @@ class SettingsService
 
         // 확장 카드 — 캐시된 응답에서도 매 요청 새로 계산한다. 리스너 하나가 던져도 이 응답은 계속 200 이다.
         $info['extra_sections'] = app(SystemInfoSectionService::class)->collect();
+
+        // 화면이 보여 줄 `php artisan …` 안내 명령 (7.2.3) — 이 서버의 실제 PHP 경로. 캐시하지 않는다(PHP_BINARY 설정을 바로 따른다)
+        $info['artisan_commands'] = [
+            'reverb_start' => PhpBinaryResolver::artisanCommand('reverb:start'),
+            'php_note' => PhpBinaryResolver::artisanCommandNote(),
+        ];
 
         return $info;
     }

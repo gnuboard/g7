@@ -25,6 +25,7 @@ return [
         'auth:process-password-expiry' => 'Notify members whose passwords are about to expire, notify members whose passwords have expired, and sign them out depending on the settings.',
         'core:build' => 'Build the Gnuboard7 core frontend assets',
         'core:bundled-sources' => 'Report, place or clean up official bundled sources that are not installed',
+        'core:doctor' => 'Diagnose the server (PHP, signature check, space, write access) before a core update',
         'core:check-updates' => 'Check for the latest Gnuboard7 core update',
         'core:deploy-ledger-seed' => 'Seed the hash ledger of the deploy/** server configuration snippets from the current disk contents (kept if it already exists)',
         'core:execute-bundled-updates' => 'Run the bulk update of bundled extensions (internal to CoreUpdateCommand — called in a fresh PHP process)',

@@ -15,9 +15,9 @@ class ExtensionUpdateRequestFailedException extends ValidationException
     /**
      * 응답 `data` 로 실을 값.
      *
-     * @var array{outcome: string|null, warnings: array<int, mixed>, retry_command: string|null}
+     * @var array{outcome: string|null, warnings: array<int, mixed>, retry_command: string|null, php_note?: string|null}
      */
-    public array $failureData = ['outcome' => null, 'warnings' => [], 'retry_command' => null];
+    public array $failureData = ['outcome' => null, 'warnings' => [], 'retry_command' => null, 'php_note' => null];
 
     /**
      * 실패 메시지와 응답 값을 갖는 예외를 만듭니다.

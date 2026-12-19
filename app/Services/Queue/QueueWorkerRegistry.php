@@ -5,6 +5,7 @@ namespace App\Services\Queue;
 use App\Contracts\Extension\CacheInterface;
 use App\Contracts\Repositories\Analytics\QueueStatsRepositoryInterface;
 use App\Jobs\GenerateSitemapJob;
+use App\Support\PhpBinaryResolver;
 use App\Support\Queue\ThrottledQueueWarning;
 use Illuminate\Support\Carbon;
 use Throwable;
@@ -511,6 +512,8 @@ class QueueWorkerRegistry
             'rows' => $rows,
             'long_worker' => $this->longWorkerStatus(),
             'commands' => $this->supervisorCommands(),
+            // 명령이 `php` 그대로인 웹 안내의 꼬리표(실제 경로를 알면 null) — 화면이 명령 목록 아래 따로 보인다(7.2.3)
+            'php_note' => PhpBinaryResolver::artisanCommandNote(),
             'placement' => [
                 'timeout_clamped' => $this->counterSummary(self::CLAMP_PREFIX),
                 'fallback' => $this->counterSummary(self::FALLBACK_PREFIX),
@@ -622,7 +625,7 @@ class QueueWorkerRegistry
 
         foreach ($this->registeredConnections() as $connection) {
             $queues = implode(',', $this->queueNamesFor($connection));
-            $command = "php artisan queue:work {$connection} --queue={$queues} --sleep=3 --tries=3 --max-time=3600";
+            $command = PhpBinaryResolver::artisanCommand("queue:work {$connection} --queue={$queues} --sleep=3 --tries=3 --max-time=3600");
 
             if ($this->isLongConnection($connection)) {
                 $command .= ' --timeout=3600';
@@ -636,7 +639,7 @@ class QueueWorkerRegistry
             $commands[] = [
                 'connection' => $default,
                 'queues' => $queue,
-                'command' => "php artisan queue:work {$default} --queue={$queue} --sleep=3 --tries=3 --max-time=3600 --timeout={$timeout}",
+                'command' => PhpBinaryResolver::artisanCommand("queue:work {$default} --queue={$queue} --sleep=3 --tries=3 --max-time=3600 --timeout={$timeout}"),
                 'dedicated' => true,
             ];
         }

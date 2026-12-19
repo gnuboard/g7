@@ -8,6 +8,7 @@ use App\Models\Role;
 use App\Models\Schedule;
 use App\Models\User;
 use App\Services\Schedule\ScheduleHeartbeat;
+use App\Support\PhpBinaryResolver;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Queue;
@@ -254,6 +255,37 @@ class ScheduleControllerRunStatusTest extends TestCase
         $this->assertTrue($fresh->json('data.heartbeat.healthy'));
         $this->assertSame(0, $fresh->json('data.heartbeat.minutes_ago'));
         $this->assertNotNull($fresh->json('data.heartbeat.last_tick_at'));
+    }
+
+    /**
+     * cron 안내 줄은 이 서버의 PHP 경로로 만들고, 웹에서 실제 경로를 몰라 `php` 그대로면 꼬리표(`php_note`)를 함께 싣는다 (7.2.3).
+     *
+     * @scenario case=status_heartbeat
+     *
+     * @effects schedule_status_heartbeat_health
+     *
+     * @return void 반환값 없음
+     */
+    public function test_status_cron_line_carries_php_note_when_path_unknown(): void
+    {
+        $detected = new \ReflectionProperty(PhpBinaryResolver::class, 'detectedWebBinary');
+        PhpBinaryResolver::$consoleOverrideForTests = false;
+
+        try {
+            $detected->setValue(null, 'php');
+            config(['process.php_binary' => '']);
+            $unknown = $this->authRequest()->getJson('/api/admin/schedules/status')->assertOk();
+            $this->assertSame('* * * * * php artisan schedule:run', $unknown->json('data.commands.schedule_run'));
+            $this->assertSame(__('common.php_binary_note'), $unknown->json('data.commands.php_note'));
+
+            $detected->setValue(null, '/usr/local/php84/bin/php');
+            $known = $this->authRequest()->getJson('/api/admin/schedules/status')->assertOk();
+            $this->assertSame('* * * * * /usr/local/php84/bin/php artisan schedule:run', $known->json('data.commands.schedule_run'));
+            $this->assertNull($known->json('data.commands.php_note'));
+        } finally {
+            PhpBinaryResolver::$consoleOverrideForTests = null;
+            $detected->setValue(null, null);
+        }
     }
 
     /**

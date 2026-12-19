@@ -145,16 +145,16 @@ class ExtensionUpdateJournalTest extends TestCase
     public function test_report_tells_to_finish_unfinished_update(): void
     {
         $output = $this->reportWith(false, false, ['from' => '1.1.0', 'to' => '1.1.4']);
-        $this->assertStringContainsString('php artisan module:update '.self::ID, $output);
+        $this->assertStringContainsString(PHP_BINARY.' artisan module:update '.self::ID, $output);
         $this->assertStringContainsString('1.1.0', $output);
         $this->assertStringNotContainsString('module:activate', $output);
 
         $updateSuccess = $this->reportWith(true, false, ['from' => '1.1.0', 'to' => '1.1.4']);
-        $this->assertStringContainsString('php artisan module:activate '.self::ID, $updateSuccess);
+        $this->assertStringContainsString(PHP_BINARY.' artisan module:activate '.self::ID, $updateSuccess);
         $this->assertStringNotContainsString('module:update', $updateSuccess);
 
         $updateFailed = $this->reportWith(true, true, ['from' => '1.1.0', 'to' => '1.1.4']);
-        $this->assertStringContainsString('php artisan module:update '.self::ID, $updateFailed);
+        $this->assertStringContainsString(PHP_BINARY.' artisan module:update '.self::ID, $updateFailed);
 
         $finishedChange = $this->reportWith(false, false, null);
         $this->assertStringNotContainsString('module:update', $finishedChange);

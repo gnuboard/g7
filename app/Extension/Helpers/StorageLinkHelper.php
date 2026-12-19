@@ -5,6 +5,7 @@ namespace App\Extension\Helpers;
 use App\Extension\ExtensionManager;
 use App\Services\PublicStorageService;
 use App\Support\ExecutionEnvironment;
+use App\Support\PhpBinaryResolver;
 use App\Support\PublicDiskHardening;
 use Illuminate\Support\Facades\Log;
 use Psr\Log\LoggerInterface;
@@ -687,7 +688,7 @@ class StorageLinkHelper
         // 버퍼에 실리는 형제 통보 둘은 이미 `__()` 를 쓰는데 이 자리만 하드코딩이었다.
         static::recordDocrootExposureWarning((string) __(
             'settings.core_update.storage_link_backup_accumulated',
-            ['count' => count($backups), 'path' => implode(', ', $locations)]
+            ['count' => count($backups), 'path' => implode(', ', $locations), 'command' => PhpBinaryResolver::artisanCommand('storage:prune-leftovers')]
         ));
     }
 

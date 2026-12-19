@@ -4,6 +4,7 @@ namespace App\Extension\Helpers;
 
 use App\Extension\ExtensionManager;
 use App\Extension\Support\CarriedClassFileLedger;
+use App\Support\DiskSpace\DiskSpaceGuard;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
 
@@ -198,7 +199,7 @@ class ExtensionPendingHelper
         // 않아 어떤 프로세스도 종료하지 않고 교체를 완료할 수 있다.
         $basePath = dirname($targetPath);
         $pendingPath = $basePath.DIRECTORY_SEPARATOR.'_pending';
-        File::ensureDirectoryExists($pendingPath, 0775);
+        DiskSpaceGuard::ensureDirectory($pendingPath, 0775);
 
         $identifier = basename($targetPath);
 
@@ -352,7 +353,7 @@ class ExtensionPendingHelper
                 continue;
             }
 
-            File::ensureDirectoryExists(dirname($target));
+            DiskSpaceGuard::ensureDirectory(dirname($target));
             File::copy($file->getPathname(), $target);
             $carried[] = $relative;
         }
@@ -490,7 +491,7 @@ class ExtensionPendingHelper
             $ancestors[$real] = true;
         }
 
-        File::ensureDirectoryExists($dest, 0775);
+        DiskSpaceGuard::ensureDirectory($dest, 0775);
         // 디렉토리도 부모 소유권을 상속시킨다 — 파일만 `copyFile` 로 상속시키면 sudo 로
         // 실행된 설치/업데이트가 만든 **디렉토리**가 root 소유로 남아, 이후 웹 프로세스의
         // 쓰기가 그 디렉토리에서 막힌다. 형제 구현 `ExtensionBackupHelper::
@@ -546,7 +547,7 @@ class ExtensionPendingHelper
      */
     private static function syncDirectoryContents(string $source, string $dest, ?\Closure $onProgress = null): void
     {
-        File::ensureDirectoryExists($dest, 0775);
+        DiskSpaceGuard::ensureDirectory($dest, 0775);
         FilePermissionHelper::inheritOwnershipFromParent($dest);
 
         $failed = [];
@@ -623,7 +624,7 @@ class ExtensionPendingHelper
         ?\Closure $onProgress,
         array &$failed
     ): void {
-        File::ensureDirectoryExists($dest, 0775);
+        DiskSpaceGuard::ensureDirectory($dest, 0775);
         // 제자리 동기화 폴백 경로도 동일 방어 — rename 경로만 고치면 파일 잠금으로
         // 이 경로로 떨어진 교체에서만 소유권이 조용히 어긋난다.
         FilePermissionHelper::inheritOwnershipFromParent($dest);
@@ -673,7 +674,7 @@ class ExtensionPendingHelper
      */
     private static function replaceFile(string $source, string $destination): bool
     {
-        File::ensureDirectoryExists(dirname($destination));
+        DiskSpaceGuard::ensureDirectory(dirname($destination));
 
         $isExisting = is_file($destination);
         $existingPerms = $isExisting ? @fileperms($destination) : null;
@@ -998,14 +999,14 @@ class ExtensionPendingHelper
         // 번들 확장 업데이트가 그 최초 생성자면 부모가 root 소유로 굳어, 이후 관리자 화면(웹 계정)의
         // 확장 업데이트가 임시 폴더를 만들지 못한다. 부모는 소유권 상속·그룹 쓰기까지
         // 정합화하는 프리미티브로 확보하고, 자식은 만든 뒤 부모 소유권을 상속시킨다.
-        // 확보 실패는 종전 동작(`ensureDirectoryExists` 의 예외 흐름)으로 폴백해 계약을 바꾸지 않는다.
+        // 확보 실패는 종전 동작(디렉터리 만들기의 예외 흐름 — 공간 부족이면 공간 부족 예외)으로 폴백해 계약을 바꾸지 않는다.
         if (! FilePermissionHelper::ensureWritableDirectory(dirname($tempDir))) {
-            File::ensureDirectoryExists($tempDir);
+            DiskSpaceGuard::ensureDirectory($tempDir);
 
             return;
         }
 
-        File::ensureDirectoryExists($tempDir);
+        DiskSpaceGuard::ensureDirectory($tempDir);
         FilePermissionHelper::inheritOwnershipFromParent($tempDir);
     }
 
@@ -1024,7 +1025,7 @@ class ExtensionPendingHelper
         $timestamp = date('Ymd_His');
         $stagingPath = $basePath.DIRECTORY_SEPARATOR.'_pending'.DIRECTORY_SEPARATOR.$identifier.'_'.$timestamp;
 
-        File::ensureDirectoryExists($stagingPath, 0775, true);
+        DiskSpaceGuard::ensureDirectory($stagingPath, 0775, true);
 
         return $stagingPath;
     }

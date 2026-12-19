@@ -6,6 +6,7 @@ use App\Console\Commands\Traits\LocalizesDescription;
 use App\Support\ExtensionDoc\ExtensionDocContext;
 use App\Support\ExtensionDoc\ExtensionDocScaffolder;
 use App\Support\ExtensionDoc\ExtensionInventory;
+use App\Support\PhpBinaryResolver;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\File;
 use InvalidArgumentException;
@@ -421,7 +422,10 @@ class ExtDocgenCommand extends Command
         $this->info(__('extensions.commands.ext_docgen.summary', ['count' => count($results), 'scope' => $scope, 'mode' => $this->mode(), 'issues' => $issues]));
 
         if ($this->option('check') && $issues > 0) {
-            $this->line(__('extensions.commands.ext_docgen.check_hint'));
+            $this->line(__('extensions.commands.ext_docgen.check_hint', [
+                'init_command' => PhpBinaryResolver::artisanCommand('ext:docgen --init'),
+                'command' => PhpBinaryResolver::artisanCommand('ext:docgen'),
+            ]));
 
             return self::FAILURE;
         }

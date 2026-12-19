@@ -171,7 +171,7 @@ describe('확장 업데이트 — 실패 결과 꺼내기', () => {
     it('오류 응답 본문 data 의 outcome·warnings·retry_command 를 전역에 담는다', () => {
         captureExtensionUpdateFailureHandler({}, { data: { error: { status: 422, message: '실패', errors: {}, data: { success: false, data: { outcome: 'restore_failed', warnings: ['w'], retry_command: 'php artisan module:update x --force' } } } } });
 
-        expect(globals.extUpdateFailure).toEqual({ outcome: 'restore_failed', warnings: ['w'], retry_command: 'php artisan module:update x --force', recovered: null });
+        expect(globals.extUpdateFailure).toEqual({ outcome: 'restore_failed', warnings: ['w'], retry_command: 'php artisan module:update x --force', php_note: null, recovered: null });
     });
 
     /**
@@ -184,7 +184,7 @@ describe('확장 업데이트 — 실패 결과 꺼내기', () => {
     it('엔진 오류 문맥 모양(error.data 가 실패 필드)에서 꺼낸다', () => {
         captureExtensionUpdateFailureHandler({}, { data: { error: { status: 422, message: '실패', errors: { module_name: ['x'] }, data: { outcome: 'restore_failed', warnings: ['w'], retry_command: 'cmd' }, statusText: 'Unprocessable Entity' } } });
 
-        expect(globals.extUpdateFailure).toEqual({ outcome: 'restore_failed', warnings: ['w'], retry_command: 'cmd', recovered: null });
+        expect(globals.extUpdateFailure).toEqual({ outcome: 'restore_failed', warnings: ['w'], retry_command: 'cmd', php_note: null, recovered: null });
     });
 
     /**
@@ -197,7 +197,20 @@ describe('확장 업데이트 — 실패 결과 꺼내기', () => {
     it('apiCall onError 처럼 본문이 response 에 있어도 꺼낸다', () => {
         captureExtensionUpdateFailureHandler({}, { data: { error: { status: 422, message: '실패', statusText: 'Unprocessable Entity', response: { success: false, message: '실패', errors: { module_name: ['x'] }, data: { outcome: 'restore_failed', warnings: ['w'], retry_command: 'php artisan module:update x --force', recovered: null } } } } });
 
-        expect(globals.extUpdateFailure).toEqual({ outcome: 'restore_failed', warnings: ['w'], retry_command: 'php artisan module:update x --force', recovered: null });
+        expect(globals.extUpdateFailure).toEqual({ outcome: 'restore_failed', warnings: ['w'], retry_command: 'php artisan module:update x --force', php_note: null, recovered: null });
+    });
+
+    /**
+     * 웹 PHP 꼬리표(7.2.3) — 서버가 재시도 명령과 함께 싣는 `php_note` 를 전역에 옮긴다. 옮기지 않으면 명령 아래 꼬리표가 늘 비었다
+     * (계획 대조 3회차가 찾은 결함).
+     *
+     * @scenario source=module, path=web_update_failure, unit=web_response
+     * @effects ext_update_failure_outcome_shown
+     */
+    it('재시도 명령의 PHP 꼬리표(php_note)를 함께 옮긴다', () => {
+        captureExtensionUpdateFailureHandler({}, { data: { error: { status: 422, message: '실패', errors: {}, data: { outcome: 'unchanged', warnings: [], retry_command: 'php artisan module:update x --force', php_note: '(php 는 이 서버의 PHP 8.2+ 경로로 바꿔 실행하세요)' } } } });
+
+        expect(globals.extUpdateFailure).toEqual({ outcome: 'unchanged', warnings: [], retry_command: 'php artisan module:update x --force', php_note: '(php 는 이 서버의 PHP 8.2+ 경로로 바꿔 실행하세요)', recovered: null });
     });
 
     /**
@@ -209,7 +222,7 @@ describe('확장 업데이트 — 실패 결과 꺼내기', () => {
     it('레이아웃이 params.error 로 넘긴 오류에서 꺼낸다(문맥에 오류가 없어도)', () => {
         captureExtensionUpdateFailureHandler({ params: { error: { status: 422, response: { data: { outcome: 'kept_new', warnings: [], retry_command: 'php artisan module:update x --force' } } } } }, { data: {} });
 
-        expect(globals.extUpdateFailure).toEqual({ outcome: 'kept_new', warnings: [], retry_command: 'php artisan module:update x --force', recovered: null });
+        expect(globals.extUpdateFailure).toEqual({ outcome: 'kept_new', warnings: [], retry_command: 'php artisan module:update x --force', php_note: null, recovered: null });
     });
 
     /**

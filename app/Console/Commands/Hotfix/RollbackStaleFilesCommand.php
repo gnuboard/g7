@@ -5,6 +5,7 @@ namespace App\Console\Commands\Hotfix;
 use App\Console\Commands\Traits\HasUnifiedConfirm;
 use App\Console\Commands\Traits\LocalizesDescription;
 use App\Extension\Helpers\CoreBackupHelper;
+use App\Support\PhpBinaryResolver;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
@@ -64,7 +65,7 @@ class RollbackStaleFilesCommand extends Command
         if (! $manifestAvailable) {
             $this->warn('⚠ '.__('common.console.hotfix_rollback_stale_files.manifest_missing'));
             $this->line('  '.__('common.console.hotfix_rollback_stale_files.manifest_missing_detail'));
-            $this->line('  '.__('common.console.hotfix_rollback_stale_files.manifest_missing_hint'));
+            $this->line('  '.__('common.console.hotfix_rollback_stale_files.manifest_missing_hint', ['command' => PhpBinaryResolver::artisanCommand('core:execute-upgrade-steps')]));
             $this->newLine();
         }
 
@@ -116,7 +117,10 @@ class RollbackStaleFilesCommand extends Command
         if (! $this->canAnswerConfirmation()) {
             return $this->refuseUnanswerableConfirmation(
                 __('common.console.hotfix_rollback_stale_files.confirm_unavailable'),
-                __('common.console.hotfix_rollback_stale_files.confirm_unavailable_hint'),
+                __('common.console.hotfix_rollback_stale_files.confirm_unavailable_hint', [
+                    'command' => PhpBinaryResolver::artisanCommand('hotfix:rollback-stale-files --prune'),
+                    'command2' => PhpBinaryResolver::artisanCommand('hotfix:rollback-stale-files --prune --yes'),
+                ]),
             );
         }
 

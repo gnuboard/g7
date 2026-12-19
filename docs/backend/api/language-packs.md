@@ -535,6 +535,7 @@ HTTP/1.1 201
 | 409 | Conflict | 같은 언어팩에 다른 작업(설치·업데이트·활성화·비활성화·제거)이 진행 중인 경우 — `errors.operation_in_progress: true`, 메시지 `extensions.errors.operation_already_running` (7.1.5) |
 | 422 | Unprocessable Entity | 이미 최신·업데이트 출처 없음·보호된 팩·매니페스트 없음·다운그레이드 같은 안내성 실패 — 사유 문구(`language_packs.errors.*`)를 `message` 로 싣는다. 7.1.4 까지는 500 이었다 (7.1.5) |
 | 503 | Service Unavailable | 작업 잠금 저장소(캐시)를 쓸 수 없어 작업을 시작하지 않은 경우 — `errors.operation_lock_unavailable: true`, 메시지 `extensions.errors.operation_lock_unavailable`. 원본 오류(서버 경로 등)는 응답에 싣지 않는다 (7.1.5) |
+| 422 | Unprocessable Entity | 공간 부족 — 번들 폴더를 복사하기 전에, 또는 활성 폴더로 옮기는 복사 중에 공간이 차면 멈추고, 운영 모드에서도 코어·모듈과 같은 공간 문장(`common.errors.disk_space_insufficient`: 필요·여유 용량과 `storage:prune-leftovers --dry-run --days=0` 확인 명령)을 `message` 로, `errors.disk` 에 `required_bytes`·`free_bytes` 를 싣는다 (7.2.3) |
 
 <!-- @generated:end -->
 
@@ -690,6 +691,7 @@ HTTP/1.1 201
 | 409 | Conflict | 미서명·검증 불가 패키지 (7.2.0) — `errors.package_unsigned: true` 와 `errors.integrity`. `errors.integrity.can_continue` 가 true 면 같은 요청을 `allow_unsigned=1` 로 다시 보내 계속하고, 「미서명 패키지 차단」이 켜져 있으면 false ([오류 응답](../../extension/package-signing.md#오류-응답)) |
 | 422 | Unprocessable Entity | 서명 불일치(`errors.package_signature_invalid: true`)·신뢰하지 않는 키(`errors.package_signer_untrusted: true`) — `errors.integrity.reason` 에 사유, 확인으로도 계속할 수 없다 (7.2.0) |
 | 422 | Unprocessable Entity | 이미 최신·업데이트 출처 없음·보호된 팩·매니페스트 없음·다운그레이드 같은 안내성 실패 — 사유 문구(`language_packs.errors.*`)를 `message` 로 싣는다. 7.1.4 까지는 500 이었다 (7.1.5) |
+| 422 | Unprocessable Entity | 공간 부족 — 해제 전에 멈추고, 운영 모드에서도 코어·모듈과 같은 공간 문장(`common.errors.disk_space_insufficient`: 필요·여유 용량과 `storage:prune-leftovers --dry-run --days=0` 확인 명령)을 `message` 로, `errors.disk` 에 `required_bytes`·`free_bytes` 를 싣는다 (7.2.3) |
 | 503 | Service Unavailable | 작업 잠금 저장소(캐시)를 쓸 수 없어 작업을 시작하지 않은 경우 — `errors.operation_lock_unavailable: true`, 메시지 `extensions.errors.operation_lock_unavailable`. 원본 오류(서버 경로 등)는 응답에 싣지 않는다 (7.1.5) |
 
 <!-- @generated:end -->
@@ -839,6 +841,7 @@ HTTP/1.1 201
 | 409 | Conflict | 미서명·검증 불가 패키지 (7.2.0) — `errors.package_unsigned: true` 와 `errors.integrity`. `errors.integrity.can_continue` 가 true 면 같은 요청을 `allow_unsigned=1` 로 다시 보내 계속하고, 「미서명 패키지 차단」이 켜져 있으면 false. 서명 자산이 없는 릴리스는 ZIP 을 받기 전에 이 응답을 낸다 ([오류 응답](../../extension/package-signing.md#오류-응답)) |
 | 422 | Unprocessable Entity | 서명 불일치(`errors.package_signature_invalid: true`)·신뢰하지 않는 키(`errors.package_signer_untrusted: true`) — `errors.integrity.reason` 에 사유, 확인으로도 계속할 수 없다 (7.2.0) |
 | 422 | Unprocessable Entity | 이미 최신·업데이트 출처 없음·보호된 팩·매니페스트 없음·다운그레이드 같은 안내성 실패 — 사유 문구(`language_packs.errors.*`)를 `message` 로 싣는다. 7.1.4 까지는 500 이었다 (7.1.5) |
+| 422 | Unprocessable Entity | 공간 부족 — 해제 전에 멈추고, 운영 모드에서도 코어·모듈과 같은 공간 문장(`common.errors.disk_space_insufficient`: 필요·여유 용량과 `storage:prune-leftovers --dry-run --days=0` 확인 명령)을 `message` 로, `errors.disk` 에 `required_bytes`·`free_bytes` 를 싣는다 (7.2.3) |
 | 503 | Service Unavailable | 작업 잠금 저장소(캐시)를 쓸 수 없어 작업을 시작하지 않은 경우 — `errors.operation_lock_unavailable: true`, 메시지 `extensions.errors.operation_lock_unavailable`. 원본 오류(서버 경로 등)는 응답에 싣지 않는다 (7.1.5) |
 
 <!-- @generated:end -->
@@ -993,6 +996,7 @@ HTTP/1.1 201
 | 409 | Conflict | 미서명·검증 불가 패키지 (7.2.0) — `errors.package_unsigned: true` 와 `errors.integrity`. `errors.integrity.can_continue` 가 true 면 같은 요청을 `allow_unsigned=1` 로 다시 보내 계속하고, 「미서명 패키지 차단」이 켜져 있으면 false ([오류 응답](../../extension/package-signing.md#오류-응답)) |
 | 422 | Unprocessable Entity | 서명 불일치(`errors.package_signature_invalid: true`)·신뢰하지 않는 키(`errors.package_signer_untrusted: true`) — `errors.integrity.reason` 에 사유, 확인으로도 계속할 수 없다 (7.2.0) |
 | 422 | Unprocessable Entity | 이미 최신·업데이트 출처 없음·보호된 팩·매니페스트 없음·다운그레이드 같은 안내성 실패 — 사유 문구(`language_packs.errors.*`)를 `message` 로 싣는다. 7.1.4 까지는 500 이었다 (7.1.5) |
+| 422 | Unprocessable Entity | 공간 부족 — 해제 전에 멈추고, 운영 모드에서도 코어·모듈과 같은 공간 문장(`common.errors.disk_space_insufficient`: 필요·여유 용량과 `storage:prune-leftovers --dry-run --days=0` 확인 명령)을 `message` 로, `errors.disk` 에 `required_bytes`·`free_bytes` 를 싣는다 (7.2.3) |
 | 503 | Service Unavailable | 작업 잠금 저장소(캐시)를 쓸 수 없어 작업을 시작하지 않은 경우 — `errors.operation_lock_unavailable: true`, 메시지 `extensions.errors.operation_lock_unavailable`. 원본 오류(서버 경로 등)는 응답에 싣지 않는다 (7.1.5) |
 
 <!-- @generated:end -->
@@ -1088,6 +1092,7 @@ HTTP/1.1 200
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`core.language_packs.install`)이 없는 경우 |
 | 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | 공간 부족 — 미리보기 해제 전에 멈추고, 설치와 같은 공간 문장(`common.errors.disk_space_insufficient`)을 `message` 로, `errors.disk` 에 `required_bytes`·`free_bytes` 를 싣는다 (7.2.3) |
 
 <!-- @generated:end -->
 
@@ -1804,6 +1809,7 @@ HTTP/1.1 200
 | 409 | Conflict | 미서명·검증 불가 패키지 (7.2.0) — `errors.package_unsigned: true` 와 `errors.integrity`. `errors.integrity.can_continue` 가 true 면 같은 요청을 `allow_unsigned=1` 로 다시 보내 계속하고, 「미서명 패키지 차단」이 켜져 있으면 false. 서명 자산이 없는 릴리스는 ZIP 을 받기 전에 이 응답을 낸다 ([오류 응답](../../extension/package-signing.md#오류-응답)) |
 | 422 | Unprocessable Entity | 서명 불일치(`errors.package_signature_invalid: true`)·신뢰하지 않는 키(`errors.package_signer_untrusted: true`) — `errors.integrity.reason` 에 사유, 확인으로도 계속할 수 없다 (7.2.0) |
 | 422 | Unprocessable Entity | 이미 최신·업데이트 출처 없음·보호된 팩·매니페스트 없음·다운그레이드 같은 안내성 실패 — 사유 문구(`language_packs.errors.*`)를 `message` 로 싣는다. 7.1.4 까지는 500 이었다 (7.1.5) |
+| 422 | Unprocessable Entity | 공간 부족 — 받은 뒤·바꾸기 전에 멈추고, 같은 공간 문장(`common.errors.disk_space_insufficient`)을 `message` 로, `errors.disk` 에 `required_bytes`·`free_bytes`, `data` 에 `outcome: "unchanged"`·`retry_command`·`php_note`(명령이 `php` 그대로일 때 보일 안내, 실제 경로를 알면 null) 를 싣는다 (7.2.3) |
 | 503 | Service Unavailable | 작업 잠금 저장소(캐시)를 쓸 수 없어 작업을 시작하지 않은 경우 — `errors.operation_lock_unavailable: true`, 메시지 `extensions.errors.operation_lock_unavailable`. 원본 오류(서버 경로 등)는 응답에 싣지 않는다 (7.1.5) |
 
 <!-- @generated:end -->

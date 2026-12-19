@@ -25,6 +25,7 @@ return [
         'auth:process-password-expiry' => '비밀번호 만료 예정 회원에게 사전 안내를 보내고, 만료된 회원에게 만료 알림을 보내며 설정에 따라 로그인을 해제합니다.',
         'core:build' => '그누보드7 코어 프론트엔드 에셋을 빌드합니다',
         'core:bundled-sources' => '설치하지 않은 공식 번들 소스를 보고·배치·정리합니다',
+        'core:doctor' => '코어 업데이트 전 서버 상태(PHP·서명 확인·공간·쓰기 권한)를 진단합니다',
         'core:check-updates' => '그누보드7 코어의 최신 업데이트를 확인합니다',
         'core:deploy-ledger-seed' => 'deploy/** 서버 설정 조각의 해시 원장을 현재 디스크 내용으로 씨앗합니다 (이미 있으면 유지)',
         'core:execute-bundled-updates' => '번들 확장 일괄 업데이트를 실행합니다 (CoreUpdateCommand 내부용 — fresh PHP 프로세스에서 호출)',

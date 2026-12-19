@@ -8,6 +8,7 @@ use App\Extension\Helpers\StuckUpdateRecovery;
 use App\Models\Module;
 use App\Models\Plugin;
 use App\Models\Template;
+use App\Support\PhpBinaryResolver;
 use App\Support\RouteCacheHelper;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Artisan;
@@ -100,7 +101,8 @@ class UnfinishedUpdateWithoutForceTest extends TestCase
                     'name' => $identifier,
                     'from' => '0.9.0',
                     'to' => '1.0.0',
-                    'command' => "php artisan {$type}:update {$identifier} --force",
+                    // 명령은 지금 실행 중인 PHP 경로를 쓴다(7.2.3, 계획 §H)
+                    'command' => PhpBinaryResolver::artisanCommand("{$type}:update {$identifier} --force"),
                 ]), $output, "{$label}: 끝나지 않은 업데이트와 --force 이어받기를 안내해야 합니다");
 
                 $left = ExtensionUpdateJournal::find($type, $identifier);

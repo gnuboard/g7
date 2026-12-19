@@ -17,6 +17,7 @@ use App\Execution\Contracts\CommandRunner;
 use App\Execution\ExecutionMode;
 use App\Services\CoreUpdateService;
 use App\Services\LanguagePackService;
+use App\Support\PhpBinaryResolver;
 use Illuminate\Support\Facades\File;
 use Mockery;
 use PHPUnit\Framework\Attributes\Test;
@@ -150,7 +151,7 @@ class CoreUpdateBundledProgressLogTest extends TestCase
         $this->assertSame((string) __('settings.core_update.web.log_bundled_item_failed', [
             'position' => '3', 'total' => '5', 'type' => '언어팩', 'identifier' => 'g7-core-ja',
             'reason' => (string) __('extensions.commands.bundled_update.item_process_aborted', ['code' => 255]),
-            'command' => 'php artisan language-pack:update g7-core-ja --source=bundled',
+            'command' => PhpBinaryResolver::artisanCommand('language-pack:update g7-core-ja --source=bundled'),
         ]), $line);
     }
 

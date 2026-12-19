@@ -6,6 +6,7 @@ use App\Console\Commands\Traits\HasUnifiedConfirm;
 use App\Console\Commands\Traits\LocalizesDescription;
 use App\Console\Commands\Traits\ReportsLifecycleWarnings;
 use App\Services\LanguagePackService;
+use App\Support\PhpBinaryResolver;
 use Illuminate\Console\Command;
 use Throwable;
 
@@ -64,7 +65,7 @@ class UninstallLanguagePackCommand extends Command
             if (! $this->canAnswerConfirmation()) {
                 return $this->refuseUnanswerableConfirmation(
                     __('language_packs.commands.uninstall.confirm_unavailable', ['identifier' => $identifier]),
-                    __('language_packs.commands.uninstall.confirm_unavailable_hint', ['identifier' => $identifier]),
+                    __('language_packs.commands.uninstall.confirm_unavailable_hint', ['command' => PhpBinaryResolver::artisanCommand('language-pack:uninstall '.$identifier.' --yes')]),
                 );
             }
 

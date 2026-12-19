@@ -4,6 +4,7 @@ namespace Plugins\Sirsoft\Totp\Listeners;
 
 use App\Contracts\Extension\HookListenerInterface;
 use App\Models\User;
+use App\Support\PhpBinaryResolver;
 use Illuminate\Database\QueryException;
 use Plugins\Sirsoft\Totp\Repositories\Contracts\TotpCredentialRepositoryInterface;
 
@@ -69,7 +70,7 @@ class ConsolePasswordResetNoticeListener implements HookListenerInterface
         }
 
         if ($enrolled) {
-            $notices[] = __('sirsoft-totp::messages.console.password_reset_notice', ['email' => $user->email]);
+            $notices[] = __('sirsoft-totp::messages.console.password_reset_notice', ['command' => PhpBinaryResolver::artisanCommand('totp:reset '.$user->email)]);
         }
 
         return $notices;

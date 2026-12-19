@@ -33,6 +33,8 @@ use App\Extension\Integrity\PackageAcquirer;
 use App\Extension\Integrity\PackageExpectation;
 use App\Extension\Integrity\PackageIntegrityOptions;
 use App\Extension\Integrity\PackageReleaseNotFoundException;
+use App\Extension\Integrity\PackageSignatureFormat;
+use App\Extension\Integrity\PackageSignatureVerifier;
 use App\Extension\Integrity\PackageVerification;
 use App\Extension\Integrity\PackageVerificationStatus;
 use App\Extension\Integrity\UnsignedPackagePolicy;
@@ -46,9 +48,11 @@ use App\Extension\Vendor\VendorInstallResult;
 use App\Extension\Vendor\VendorMode;
 use App\Extension\Vendor\VendorResolver;
 use App\Support\CoreVersionDiskReader;
+use App\Support\DiskSpace\DiskSpaceGuard;
 use App\Support\ExecutionEnvironment;
 use App\Support\OutboundRedirectGuard;
 use App\Support\PackageManifestCacheHelper;
+use App\Support\PhpBinaryResolver;
 use App\Support\RuntimeRole;
 use App\Support\ScopedPermissionEnforcement;
 use Database\Seeders\CoreFieldDefinitionSeeder;
@@ -208,7 +212,8 @@ class CoreUpdateService
      */
     public static function resumeCommand(string $fromVersion, string $toVersion): string
     {
-        return sprintf('APP_VERSION=%s php artisan core:execute-upgrade-steps --from=%s --to=%s --force', $toVersion, $fromVersion, $toVersion);
+        // 실행 PHP 는 이 서버의 실제 경로 (7.2.3) — 공유 호스팅의 PATH `php` 는 옛 판일 수 있다
+        return sprintf('APP_VERSION=%s %s', $toVersion, PhpBinaryResolver::artisanCommand(sprintf('core:execute-upgrade-steps --from=%s --to=%s --force', $fromVersion, $toVersion)));
     }
 
     /**
@@ -221,11 +226,10 @@ class CoreUpdateService
     public static function resumeCommandForShells(string $fromVersion, string $toVersion): string
     {
         return sprintf(
-            '%s (PowerShell: $env:APP_VERSION=\'%s\'; php artisan core:execute-upgrade-steps --from=%s --to=%s --force)',
+            '%s (PowerShell: $env:APP_VERSION=\'%s\'; %s)',
             self::resumeCommand($fromVersion, $toVersion),
             $toVersion,
-            $fromVersion,
-            $toVersion,
+            PhpBinaryResolver::artisanCommand(sprintf('core:execute-upgrade-steps --from=%s --to=%s --force', $fromVersion, $toVersion)),
         );
     }
 
@@ -589,7 +593,7 @@ class CoreUpdateService
             // 이름은 백업 이름 SSoT 가 만든다 — 정리자(`StorageLeftoverPruneService`)의 판정
             // 정규식도 같은 곳을 보므로 한쪽만 바뀌는 일이 없다. 같은 초 충돌 접미사도 거기서 온다.
             $directory = storage_path('app'.DIRECTORY_SEPARATOR.'core-update'.DIRECTORY_SEPARATOR.BackupDirectoryName::stamp());
-            File::ensureDirectoryExists($directory, 0775, true);
+            DiskSpaceGuard::ensureDirectory($directory, 0775, true);
 
             $path = $directory.DIRECTORY_SEPARATOR.'index.php';
             $suffix = 1;
@@ -881,6 +885,9 @@ class CoreUpdateService
             'github_url' => $githubUrl,
             // 최신 릴리스에 서명 자산이 있는지 (7.2.0, 모르면 null) — 없으면 업데이트가 「미서명」 확인을 요구한다
             'signature_available' => $result['signature_available'] ?? null,
+            // 이 서버가 서명을 확인할 수 있는지와 그 방식 (7.2.3) — 서명이 있어도 확인할 수 없으면 「검증 불가」 확인을 요구한다
+            'signature_verifiable' => ($backend = app(PackageSignatureVerifier::class)->backend())->canVerify(),
+            'signature_backend' => $backend->value,
         ];
     }
 
@@ -1292,9 +1299,13 @@ class CoreUpdateService
     }
 
     /**
-     * 착수 전에 릴리스의 서명 자산 유무로 미서명 정책을 묻습니다 (실제 검증은 내려받은 뒤).
+     * 착수 전에 릴리스의 서명을 판정해 미서명 정책을 묻습니다 (ZIP 바이트 대조는 내려받은 뒤).
      *
-     * 유지보수 모드·백업 전에 「미서명이라 확인이 필요함」(409)을 알리려는 것이다. 서명 자산이 있으면 아무것도 하지 않는다.
+     * 유지보수 모드·백업 전에 「확인이 필요함」(409)·「차단」(422)을 알리려는 것이다.
+     *  - 서명 짝이 없으면 미서명으로 정책을 묻는다.
+     *  - 서명 짝이 있으면 서명 파일만(최대 64KB) 임시 폴더로 받아 `PackageSignatureVerifier::inspectDocument()` 로
+     *    형식·기대 패키지·키 신뢰·이 서버의 확인 능력을 판정한다 — sodium 이 없는 서버(검증 불가)는 여기서 409 가 된다.
+     *  - 릴리스 조회·서명 파일 받기에 실패하면 막지 않는다. 다운로드 단계가 같은 판정을 다시 한다.
      *
      * @param  string  $version  받을 버전
      * @param  PackageIntegrityOptions  $integrity  패키지 무결성 선택
@@ -1316,17 +1327,56 @@ class CoreUpdateService
             return;
         }
 
-        if (GithubHelper::findSignedAssetPair($release['assets'] ?? [], PackageExpectation::CORE_IDENTIFIER.'-'.ltrim($version, 'vV')) !== null) {
+        $pair = GithubHelper::findSignedAssetPair($release['assets'] ?? [], PackageExpectation::CORE_IDENTIFIER.'-'.ltrim($version, 'vV'));
+        if ($pair === null) {
+            app(UnsignedPackagePolicy::class)->decide(PackageVerification::unsigned(), $integrity);
+
             return;
         }
 
-        app(UnsignedPackagePolicy::class)->decide(PackageVerification::unsigned(), $integrity);
+        $expectation = PackageExpectation::core($release['version'] ?? ltrim($version, 'vV'));
+
+        if ((int) ($pair['signature']['size'] ?? 0) > PackageSignatureFormat::MAX_FILE_BYTES) {
+            app(UnsignedPackagePolicy::class)->decide(new PackageVerification(PackageVerificationStatus::Invalid, 'format_unknown', [
+                'type' => $expectation->type, 'identifier' => (string) $expectation->identifier, 'version' => (string) $expectation->version,
+            ]), $integrity);
+        }
+
+        $tmpDir = storage_path('app/core_update/preflight_'.bin2hex(random_bytes(6)));
+        try {
+            DiskSpaceGuard::ensureDirectory($tmpDir);
+            $signaturePath = $tmpDir.DIRECTORY_SEPARATOR.'core'.PackageSignatureFormat::RELEASE_ASSET_SUFFIX;
+            try {
+                GithubHelper::downloadAsset($pair['signature'], $signaturePath, (string) (config('app.update.github_token') ?? ''));
+                $json = is_file($signaturePath) && filesize($signaturePath) <= PackageSignatureFormat::MAX_FILE_BYTES
+                    ? (string) File::get($signaturePath)
+                    : null;
+            } catch (\Throwable $e) {
+                // 받지 못하면 착수 전에 막지 않는다 — 다운로드 단계가 같은 판정을 다시 한다(그때는 실패 화면 안전망이 받는다)
+                Log::info('코어 업데이트 착수 전 서명 파일을 받지 못해 판정을 다운로드 단계로 미룹니다.', ['error' => $e->getMessage()]);
+
+                return;
+            }
+
+            if ($json === null) {
+                return;
+            }
+
+            $verification = app(PackageSignatureVerifier::class)->inspectDocument($json, $expectation);
+            if ($verification->status === PackageVerificationStatus::Verified) {
+                return;
+            }
+
+            app(UnsignedPackagePolicy::class)->decide($verification, $integrity);
+        } finally {
+            File::deleteDirectory($tmpDir);
+        }
     }
 
     /**
      * 운영자가 둔 코어 ZIP(`--zip`·웹 수동 ZIP)을 해제 전에 검증합니다.
      *
-     * 서명 파일은 `$integrity->signaturePath`, 없으면 ZIP 옆 `{zip}.sig.json` 을 자동으로 쓴다.
+     * 서명 파일은 `$integrity->signaturePath`, 없으면 ZIP 옆 `<ZIP 이름>.sig.json`, 없으면 `<.zip 을 뺀 이름>.sig.json`(릴리스 자산 이름, 7.2.1+) 을 자동으로 쓴다.
      *
      * @param  string  $zipPath  코어 ZIP 경로
      * @param  PackageIntegrityOptions  $integrity  패키지 무결성 선택
@@ -1448,7 +1498,7 @@ class CoreUpdateService
 
         $onProgress?->__invoke('copy', '소스 디렉토리 복제 중...');
 
-        FilePermissionHelper::copyDirectory($sourceDir, $pendingPath, $onProgress);
+        $this->cleanupPendingOnFailure($pendingPath, fn () => FilePermissionHelper::copyDirectory($sourceDir, $pendingPath, $onProgress));
 
         return $pendingPath;
     }
@@ -1477,49 +1527,81 @@ class CoreUpdateService
 
         $pendingPath = $this->createPendingDirectory();
         $extractDir = $pendingPath.DIRECTORY_SEPARATOR.'extracted';
-        File::ensureDirectoryExists($extractDir);
 
-        $strategies = $this->buildExtractionStrategies();
-        if (empty($strategies)) {
-            throw new CoreUpdateOperationException('settings.core_update.no_extract_method_available');
-        }
+        // 받은 배포본 폴더가 반쯤 풀린 채 남지 않게 한다 — 실패하면 호출자는 경로를 받지 못해 지울 수 없다(7.2.3 계획 대조 C2)
+        return $this->cleanupPendingOnFailure($pendingPath, function () use ($zipPath, $extractDir, $onProgress) {
+            DiskSpaceGuard::ensureDirectory($extractDir);
 
-        $lastError = null;
-        foreach ($strategies as $strategy) {
-            $method = $strategy['method'];
-            $label = $strategy['label'];
-
-            $onProgress?->__invoke('extract', __('settings.core_update.extracting_with', ['method' => $label]));
-
-            try {
-                // 전 전략 잔여물 제거
-                if (File::isDirectory($extractDir)) {
-                    File::deleteDirectory($extractDir);
-                }
-                File::ensureDirectoryExists($extractDir);
-
-                $this->$method($zipPath, $extractDir);
-
-                $sourcePath = $this->resolveExtractedRoot($extractDir);
-
-                $onProgress?->__invoke('validate', __('settings.core_update.validating'));
-                $this->validatePendingUpdate($sourcePath);
-
-                return $sourcePath;
-            } catch (\Throwable $e) {
-                $lastError = $e;
-                $onProgress?->__invoke('fallback', __('settings.core_update.extract_fallback', [
-                    'method' => $label,
-                    'error' => $e->getMessage(),
-                ]));
+            $strategies = $this->buildExtractionStrategies();
+            if (empty($strategies)) {
+                throw new CoreUpdateOperationException('settings.core_update.no_extract_method_available');
             }
-        }
 
-        throw new CoreUpdateOperationException(
-            'settings.core_update.all_extract_methods_failed',
-            [],
-            $lastError,
-        );
+            $lastError = null;
+            foreach ($strategies as $strategy) {
+                $method = $strategy['method'];
+                $label = $strategy['label'];
+
+                $onProgress?->__invoke('extract', __('settings.core_update.extracting_with', ['method' => $label]));
+
+                try {
+                    // 전 전략 잔여물 제거
+                    if (File::isDirectory($extractDir)) {
+                        File::deleteDirectory($extractDir);
+                    }
+                    DiskSpaceGuard::ensureDirectory($extractDir);
+
+                    $this->$method($zipPath, $extractDir);
+
+                    $sourcePath = $this->resolveExtractedRoot($extractDir);
+
+                    $onProgress?->__invoke('validate', __('settings.core_update.validating'));
+                    $this->validatePendingUpdate($sourcePath);
+
+                    return $sourcePath;
+                } catch (\Throwable $e) {
+                    // 공간 부족은 다른 해제 수단으로도 풀리지 않는다 — 그 사실 그대로 알린다(F26, 7.2.3). 웹 실패 화면 error.message,
+                    // 콘솔 update_failed 에 이 문장이 그대로 보인다
+                    if (DiskSpaceGuard::isSpaceError($e)) {
+                        throw app(DiskSpaceGuard::class)->wrapIfSpaceError($e, storage_path('app/core_pending'));
+                    }
+                    $lastError = $e;
+                    $onProgress?->__invoke('fallback', __('settings.core_update.extract_fallback', [
+                        'method' => $label,
+                        'error' => $e->getMessage(),
+                    ]));
+                }
+            }
+
+            throw new CoreUpdateOperationException(
+                'settings.core_update.all_extract_methods_failed',
+                [],
+                $lastError,
+            );
+        });
+    }
+
+    /**
+     * 격리 폴더를 만든 뒤의 작업을 실행하고, 예외로 끝나면 그 폴더를 지운 뒤 예외를 다시 던집니다.
+     *
+     * 해제·복제·로컬 사본 만들기가 도중에 실패하면 반쯤 찬 `core_*` 폴더가 남는다. 호출자(`core:update`·웹 업데이트)는 경로를
+     * 돌려받기 전이라 지울 수 없고, 공간이 모자라 멈춘 서버는 그 잔재 때문에 다시 실행해도 또 모자란다.
+     *
+     * @template T
+     *
+     * @param  string  $pendingPath  이번에 만든 격리 폴더
+     * @param  \Closure(): T  $work  실행할 작업
+     * @return T 작업의 결과
+     */
+    private function cleanupPendingOnFailure(string $pendingPath, \Closure $work): mixed
+    {
+        try {
+            return $work();
+        } catch (\Throwable $e) {
+            $this->cleanupPending($pendingPath);
+
+            throw $e;
+        }
     }
 
     /**
@@ -1575,7 +1657,7 @@ class CoreUpdateService
             File::deleteDirectory($extractDir);
         }
 
-        File::ensureDirectoryExists($extractDir);
+        DiskSpaceGuard::ensureDirectory($extractDir);
 
         $chunk = SafeArchiveExtractor::extractZipChunk($zipPath, $extractDir, $from, $shouldPause);
 
@@ -1785,7 +1867,7 @@ class CoreUpdateService
 
                     continue;
                 }
-                File::ensureDirectoryExists(dirname($dest));
+                DiskSpaceGuard::ensureDirectory(dirname($dest));
 
                 // 루트 `.htaccess`·`web.config` 는 운영자가 서버 규칙을 덧붙이는 파일이다 (D25).
                 // 증분 판정의 base 가 "현재 디스크 스냅샷"이라 운영자 수정본은 언제나
@@ -2354,7 +2436,7 @@ class CoreUpdateService
                     FilePermissionHelper::copyDirectory($absPath, $dest, $onProgress, $excludes, removeOrphans: false, skipPaths: $this->stripTargetPrefix($skipPaths, $normalized));
                 }
             } else {
-                File::ensureDirectoryExists(dirname($dest));
+                DiskSpaceGuard::ensureDirectory(dirname($dest));
 
                 // 자동 발견 폴백 경로에서도 루트 마커 파일은 블록 교체 규칙(D25)을 지킨다 —
                 // 구버전 targets 로 도는 첫 업데이트가 운영자 규칙을 덮어쓰지 않도록.
@@ -2623,7 +2705,7 @@ class CoreUpdateService
         if (File::isDirectory($destVendor)) {
             File::cleanDirectory($destVendor);
         } else {
-            File::ensureDirectoryExists($destVendor);
+            DiskSpaceGuard::ensureDirectory($destVendor);
         }
 
         FilePermissionHelper::copyDirectory($sourceVendor, $destVendor, $onProgress);
@@ -2683,7 +2765,7 @@ class CoreUpdateService
         $onProgress?->__invoke('composer', __('settings.core_update.running_composer'));
 
         $composerBin = config('process.composer_binary');
-        $phpBinary = config('process.php_binary', 'php');
+        $phpBinary = PhpBinaryResolver::resolve();
 
         if ($composerBin) {
             if (str_contains($composerBin, ' ')) {
@@ -3514,7 +3596,7 @@ class CoreUpdateService
         $timestamp = BackupDirectoryName::stamp();
         $pendingPath = $basePath.DIRECTORY_SEPARATOR.self::PENDING_DIR_PREFIX.$timestamp;
 
-        File::ensureDirectoryExists($pendingPath, 0770, true);
+        DiskSpaceGuard::ensureDirectory($pendingPath, 0770, true);
 
         return $pendingPath;
     }
@@ -3548,6 +3630,19 @@ class CoreUpdateService
      * @return string 격리 디렉토리 루트 또는 입력 경로 그대로
      */
     public function resolveStagingRoot(string $path): string
+    {
+        return self::stagingRootOf($path);
+    }
+
+    /**
+     * 경로가 속한 격리 디렉토리 루트 — {@see resolveStagingRoot()} 의 정적 판정 (설정만 읽는다).
+     *
+     * 명령이 정리 결과(무엇이 남았는가)를 잴 때 쓴다 — 서비스 대역(mock)을 거치지 않고 같은 규칙으로 판정한다.
+     *
+     * @param  string  $path  격리 디렉토리 또는 그 하위 경로
+     * @return string 격리 디렉토리 루트 또는 입력 경로 그대로
+     */
+    public static function stagingRootOf(string $path): string
     {
         $rawBase = rtrim((string) config('app.update.pending_path'), '/\\');
         $base = str_replace('\\', '/', $rawBase);
@@ -3660,32 +3755,35 @@ class CoreUpdateService
         $pendingPath = $this->createPendingDirectory();
         $sourcePath = $pendingPath.DIRECTORY_SEPARATOR.'local_source';
 
-        File::ensureDirectoryExists($sourcePath, 0770, true);
+        return $this->cleanupPendingOnFailure($pendingPath, function () use ($sourcePath, $onProgress) {
 
-        $targets = config('app.update.targets', []);
-        $excludes = config('app.update.excludes', []);
+            DiskSpaceGuard::ensureDirectory($sourcePath, 0770, true);
 
-        foreach ($targets as $target) {
-            $src = base_path($target);
+            $targets = config('app.update.targets', []);
+            $excludes = config('app.update.excludes', []);
 
-            if (! File::exists($src) && ! File::isDirectory($src)) {
-                continue;
+            foreach ($targets as $target) {
+                $src = base_path($target);
+
+                if (! File::exists($src) && ! File::isDirectory($src)) {
+                    continue;
+                }
+
+                $dest = $sourcePath.DIRECTORY_SEPARATOR.$target;
+                $onProgress?->__invoke('copy', $target);
+
+                if (File::isDirectory($src)) {
+                    FilePermissionHelper::copyDirectory($src, $dest, $onProgress, $excludes);
+                } else {
+                    FilePermissionHelper::copyFile($src, $dest);
+                }
             }
 
-            $dest = $sourcePath.DIRECTORY_SEPARATOR.$target;
-            $onProgress?->__invoke('copy', $target);
+            // 패키지 유효성 검증
+            $this->validatePendingUpdate($sourcePath);
 
-            if (File::isDirectory($src)) {
-                FilePermissionHelper::copyDirectory($src, $dest, $onProgress, $excludes);
-            } else {
-                FilePermissionHelper::copyFile($src, $dest);
-            }
-        }
-
-        // 패키지 유효성 검증
-        $this->validatePendingUpdate($sourcePath);
-
-        return $sourcePath;
+            return $sourcePath;
+        });
     }
 
     /**

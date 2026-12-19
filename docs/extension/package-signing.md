@@ -28,7 +28,7 @@
 - [검증 순서](#검증-순서)
 - [검증 상태](#검증-상태)
 - [오류 응답](#오류-응답)
-- [sodium 확장이 없을 때](#sodium-확장이-없을-때)
+- [sodium 확장이 없을 때](#sodium-확장이-없을-때) — 순수 PHP 확인(7.2.3+)
 - [GitHub 설치는 태그 릴리스만](#github-설치는-태그-릴리스만)
 - [서명이 시작되는 판](#서명이-시작되는-판)
 - [관련 문서](#관련-문서)
@@ -177,7 +177,7 @@ GitHub 릴리스에서는 두 자산이 **짝으로** 있어야 서명된 패키
 
 ## 제작자 절차
 
-`extension:keygen`·`extension:sign` 은 PHP sodium 확장이 있어야 동작합니다. 서명은 G7 이 설치된 개발 환경(코어 저장소 체크아웃)
+`extension:keygen`·`extension:sign` 은 PHP sodium 확장이 있어야 동작합니다(확인에 쓰는 순수 PHP 구현은 서명을 만들지 않습니다). 서명은 G7 이 설치된 개발 환경(코어 저장소 체크아웃)
 에서 합니다.
 
 ### 1. 서명 키 만들기 (한 번)
@@ -374,7 +374,7 @@ key_id 는 서버가 이름과 공개키로 계산합니다. 제작자가 알려
 | 항목 | 값 |
 | --- | --- |
 | 내장 신뢰 키 | 폐기되지 않은 코어 내장 키 수. 0 이면 노란 `0` 과 함께 「코어 내장 신뢰 키가 비어 있습니다 — 공식 서명 패키지도 「신뢰하지 않는 키」로 차단됩니다.」 |
-| PHP sodium 확장 | 사용 가능 / 없음(서명을 검증할 수 없어 미서명 패키지로 다룸) |
+| 서명 확인 방식 | sodium 확장 / 순수 PHP(sodium_compat) / 확인 불가(노란색 — 서명을 확인할 수 없어 미서명 패키지로 다룸) (7.2.3+) |
 | 미서명 패키지 차단 | 켜짐 / 꺼짐 (설정을 읽지 못하면 알 수 없음) |
 
 내장 키가 0 이면 코어 배포본은 내장 키로만 검증하므로 공식 서명 코어 업데이트도 `untrusted` 로 막힙니다. 그래서
@@ -487,12 +487,22 @@ API 문서에 있습니다.
 
 ## sodium 확장이 없을 때
 
-Ed25519 검증에는 PHP sodium 확장이 필요합니다. 설치 마법사의 요구사항 화면은 이를 권장 항목으로 보이고, 없어도 G7 은 동작합니다.
+7.2.3 부터 sodium 확장이 없는 서버는 코어에 함께 들어 있는 순수 PHP 구현(`paragonie/sodium_compat`)으로 Ed25519 서명을 **확인**합니다. 공유 호스팅처럼 확장을 켤 수 없는 서버에서도 공식 서명 배포본이 `verified` 가 됩니다. 판정 규칙과 결과는 확장과 같고, 느릴 뿐입니다(패키지 하나에 서명 한 번).
 
-- 서명 파일이 있는 패키지는 `unverifiable`(사유 `sodium_missing`)이 되고, 미서명과 같은 정책(관리자 확인·차단 스위치)을 따릅니다.
-  서명 파일의 형식·크기·SHA-256·키 신뢰는 sodium 없이도 확인하므로, 그 단계에서 걸리면 여전히 `invalid`·`untrusted` 로 차단됩니다.
-- 신뢰 키 화면에 이 서버에서 서명을 확인할 수 없다는 사실이 함께 보입니다(API `sodium_available`).
-- `extension:keygen`·`extension:sign` 은 sodium 이 없으면 실패합니다.
+| `.env` 의 `G7_SIGNATURE_BACKEND` | 동작 |
+| --- | --- |
+| `auto`(기본) | sodium 확장이 있으면 확장, 없으면 순수 PHP |
+| `native` | sodium 확장만. 없으면 확인 불가 |
+| `compat` | 순수 PHP 만(확장이 있어도) |
+| `none` | 확인을 끔 — 서명 파일이 있어도 `unverifiable`(사유 `verification_disabled`) |
+
+확인 방식이 「확인 불가」(`native` 인데 확장 없음, `none`, 7.2.2 이하 판)이면:
+
+- 서명 파일이 있는 패키지는 `unverifiable`(사유 `sodium_missing` 또는 `verification_disabled`)이 되고, 미서명과 같은 정책(관리자 확인·차단 스위치)을 따릅니다.
+  서명 파일의 형식·크기·SHA-256·키 신뢰는 서명 확인 없이도 확인하므로, 그 단계에서 걸리면 여전히 `invalid`·`untrusted` 로 차단됩니다.
+- 신뢰 키 화면에 이 서버에서 서명을 확인할 수 없다는 사실이 함께 보입니다(API `signature_backend: none`). `sodium_available` 은 확장 유무(서명을 만들 수 있는지)만 알립니다.
+
+`extension:keygen`·`extension:sign` 은 sodium 확장이 없으면 실패합니다 — 순수 PHP 구현은 확인에만 씁니다. 현재 방식은 `php artisan about` 「패키지 무결성」 또는 `php artisan core:doctor` 의 「서명 확인」 줄로 봅니다.
 
 요구사항 표: [requirements.md](../requirements.md)
 

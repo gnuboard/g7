@@ -10,6 +10,7 @@ use App\Console\Commands\Traits\ReportsLifecycleWarnings;
 use App\Contracts\Repositories\TemplateRepositoryInterface;
 use App\Extension\Helpers\TemplateLastActiveGuard;
 use App\Extension\TemplateManager;
+use App\Support\PhpBinaryResolver;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
 
@@ -88,7 +89,7 @@ class UninstallTemplateCommand extends Command
                 if (! $this->canAnswerConfirmation()) {
                     return $this->refuseUnanswerableConfirmation(
                         '❌ '.__('templates.commands.uninstall.confirm_unavailable', ['template' => $identifier]),
-                        __('templates.commands.uninstall.confirm_unavailable_hint', ['template' => $identifier]),
+                        __('templates.commands.uninstall.confirm_unavailable_hint', ['command' => PhpBinaryResolver::artisanCommand('template:uninstall '.$identifier.' --yes')]),
                     );
                 }
 

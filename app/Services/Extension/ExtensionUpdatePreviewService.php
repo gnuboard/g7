@@ -91,6 +91,8 @@ class ExtensionUpdatePreviewService
             'declarative_deletions' => [],
             // GitHub 조회에 실패했으면 그 사유 — 「업데이트 없음」·번들 대체와 「확인하지 못함」을 가른다
             'check_error' => isset($info['check_error']) ? (string) $info['check_error'] : null,
+            // 받아 둔 GitHub 새 판의 서명 검증 결과 (F29, 7.2.3) — 결과 창 표시용. 정책은 실제 업데이트가 다시 적용한다
+            'integrity' => null,
         ];
 
         if (! $base['update_available'] || $toVersion === null) {
@@ -103,6 +105,10 @@ class ExtensionUpdatePreviewService
 
         if ($acquired !== null) {
             $base['pending_token'] = $this->store->put($type, $identifier, $toVersion, $acquired['extracted_dir'], $acquired['verification']->toArray(), $acquired['temp_dir']);
+            $base['integrity'] = [
+                'status' => $acquired['verification']->status->value,
+                'backend' => $acquired['verification']->backend,
+            ];
         }
 
         $activePath = base_path($dir.DIRECTORY_SEPARATOR.$identifier);

@@ -9,6 +9,7 @@ use App\Contracts\Repositories\PluginRepositoryInterface;
 use App\Contracts\Repositories\TemplateRepositoryInterface;
 use App\Enums\LanguagePackStatus;
 use App\Exceptions\CoreUpdateOperationException;
+use App\Exceptions\InsufficientDiskSpaceException;
 use App\Exceptions\PackageIntegrityException;
 use App\Execution\CommandRunnerResolver;
 use App\Execution\CommandRunResult;
@@ -24,6 +25,7 @@ use App\Extension\Helpers\StorageLinkHelper;
 use App\Extension\Helpers\StuckUpdateRecovery;
 use App\Extension\HookManager;
 use App\Extension\Integrity\PackageVerification;
+use App\Extension\Integrity\PackageVerificationStatus;
 use App\Extension\ModuleManager;
 use App\Extension\PluginManager;
 use App\Extension\Support\ExtensionBatchUpdateContext;
@@ -39,7 +41,9 @@ use App\Services\ExtensionStaticCacheService;
 use App\Services\LanguagePackService;
 use App\Support\ComposerInstallInfo;
 use App\Support\ConfigCacheHelper;
+use App\Support\DiskSpace\DiskSpaceGuard;
 use App\Support\ExecutionEnvironment;
+use App\Support\PhpBinaryResolver;
 use App\Support\RouteCacheHelper;
 use Illuminate\Foundation\Http\MaintenanceModeBypassCookie;
 use Illuminate\Support\Facades\File;
@@ -186,6 +190,7 @@ class CoreUpdateOrchestrator
                 'manual_sources' => $this->manualSources(),
                 'current_version' => CoreVersionChecker::getCoreVersion(),
                 'time_budget' => $timeBudget,
+                'commands' => self::guidanceCommands(),
             ];
         }
 
@@ -236,6 +241,26 @@ class CoreUpdateOrchestrator
             'manual_sources' => $this->manualSources(),
             'current_version' => $this->currentVersionFor($raw),
             'time_budget' => $timeBudget,
+            'commands' => self::guidanceCommands(),
+        ];
+    }
+
+    /**
+     * 화면이 보여 줄 `php artisan …` 안내 명령을 이 서버의 실제 PHP 경로로 만듭니다 (7.2.3).
+     *
+     * 화면에 `php` 를 고정해 두면 명령줄 `php` 가 옛 판을 가리키는 공유호스팅에서 안내대로 쳐도 실패한다.
+     * `sudo` 는 넣지 않는다 — 소유자가 다른 서버의 안내는 화면이 따로 한 줄 보인다.
+     *
+     * @return array{update: string, manual_update: string, up: string, check_compat: string, php_note: string|null} 안내 명령
+     */
+    public static function guidanceCommands(): array
+    {
+        return [
+            'update' => PhpBinaryResolver::artisanCommand('core:update'),
+            'manual_update' => PhpBinaryResolver::artisanCommand('core:update --source=/path/to/extracted'),
+            'up' => PhpBinaryResolver::artisanCommand('up'),
+            'check_compat' => PhpBinaryResolver::artisanCommand('template:check-compat'),
+            'php_note' => PhpBinaryResolver::artisanCommandNote(),
         ];
     }
 
@@ -311,6 +336,7 @@ class CoreUpdateOrchestrator
      *
      * @throws CoreUpdateOperationException 이미 실행 중이거나 지정한 ZIP 이 없는 경우
      * @throws PackageIntegrityException 배포본 서명이 맞지 않거나·미신뢰 키거나·미서명 확인이 필요한 경우 (착수 전, 7.2.0)
+     * @throws InsufficientDiskSpaceException 공간이 모자란 경우 (실행 상태를 만들기 전, 7.2.3)
      */
     public function start(CoreUpdateOptions $options, ?int $userId): array
     {
@@ -335,7 +361,7 @@ class CoreUpdateOrchestrator
             }
 
             // 패키지 서명 검증(7.2.0) — 유지보수 모드를 켜기 전에 미서명 확인(409)·불일치(422)로 멈춘다.
-            // 서명 파일은 같은 폴더의 `{zip}.sig.json` 을 자동으로 쓴다. 내려받기 단계에서 한 번 더 확인한다.
+            // 서명 파일은 같은 폴더의 `<ZIP 이름>.sig.json`, 없으면 `<.zip 을 뺀 이름>.sig.json`(7.2.1+) 을 자동으로 쓴다. 내려받기 단계에서 한 번 더 확인한다.
             $this->service->verifyCoreZipIntegrity($zipPath, $options->integrityOptions());
         } else {
             $updateInfo = $this->service->checkForUpdates();
@@ -352,6 +378,18 @@ class CoreUpdateOrchestrator
 
             // 릴리스에 서명 자산이 없으면 착수 전에 미서명 정책을 묻는다(7.2.0) — 실제 검증은 내려받은 뒤
             $this->service->preflightReleaseIntegrity($toVersion, $options->integrityOptions());
+        }
+
+        // 공간 검사(F23·F24, 7.2.3) — 실행 상태를 만들기 전에 콘솔과 같은 깊은 검사를 한다. 종전에는 상태 응답의 얕은 값(필요량 모름)만
+        // 화면이 보여 주고 서버는 착수를 받아들여, 옛 화면·직접 호출은 첫 단계에서야 멈췄다. 잴 수 없으면 막지 않는다(첫 단계가 다시 잰다)
+        $disk = app(CoreUpdatePreflight::class)->checkDiskSpace(true);
+        if (! $disk['ok']) {
+            throw new InsufficientDiskSpaceException(
+                $disk['required_bytes'] !== null ? (int) $disk['required_bytes'] : null,
+                $disk['free_bytes'] !== null ? (int) $disk['free_bytes'] : null,
+                storage_path(),
+                app(DiskSpaceGuard::class)->reclaimableBytes(),
+            );
         }
 
         $runId = $this->state->start($options, $fromVersion, $toVersion, $userId);
@@ -937,7 +975,17 @@ class CoreUpdateOrchestrator
         // 우회 비밀값은 실행 기록에 남기지 않는다 — 우회 쿠키는 점검 모드 파일에서 바로 읽는다
         // (`maintenanceBypassCookie()`). 실행 기록은 저장소 폴더 안에 있어, 보호 규칙이 빠진
         // 웹 서버에서는 그대로 열리고 그 값으로 점검 중인 사이트에 들어갈 수 있다.
-        $this->service->enableMaintenanceMode();
+        try {
+            $this->service->enableMaintenanceMode();
+        } catch (\Throwable $e) {
+            // 켜기가 예외를 던져도 down 파일이 이미 생겼을 수 있다(F7, 7.2.3) — 그때는 켜진 것으로 기록해야
+            // 되돌리기가 점검 모드를 푼다. 기록하지 않으면 사이트가 점검 화면에 남는다.
+            if (app()->isDownForMaintenance()) {
+                $this->state->mergeContext(['maintenance_enabled' => true]);
+            }
+
+            throw $e;
+        }
 
         $this->state->mergeContext([
             'maintenance_enabled' => true,
@@ -2717,7 +2765,7 @@ class CoreUpdateOrchestrator
                 $autoloadFailed = false;
             }
             if ($autoloadFailed) {
-                $message = (string) __('settings.core_update.web.log_finalize_autoload_failed');
+                $message = (string) __('settings.core_update.web.log_finalize_autoload_failed', ['command' => PhpBinaryResolver::artisanCommand('extension:update-autoload')]);
                 $this->state->appendLog($message);
                 $this->state->appendWarnings([$message]);
             } else {
@@ -2935,28 +2983,59 @@ class CoreUpdateOrchestrator
         // 이 경고 버퍼를 비우므로 그 뒤에만 읽으면 사라진다.
         $this->appendApplyWarnings($this->service->getLastRootFileWarnings());
 
-        // 실패한 단계의 진행량은 더 쓰지 않는다 — 되돌리기가 자기 진행량을 새로 적는다
-        $this->state->mergeContext(['step_progress' => null]);
+        // 실패한 단계의 진행량은 더 쓰지 않는다 — 되돌리기가 자기 진행량을 새로 적는다.
+        // 실패한 단계 이름도 남긴다 — 적용(조각 복사)·vendor 교체가 도중에 실패하면 「적용 완료」 기록은 없어도 파일은 바뀌었을 수 있다(7.2.3)
+        $this->state->mergeContext(['step_progress' => null, 'failed_step' => $step->value]);
+
+        $error = [
+            'step' => $step->value,
+            'step_label' => (string) __($step->labelKey()),
+            'message' => $e->getMessage(),
+            'report_path' => $reportPath,
+        ];
+
+        // 착수 전 판정이 놓친 무결성 거절(릴리스 조회 실패 등)의 안전망(7.2.3) — 실패 화면 문장은 누를 수 없는 단추를
+        // 가리키지 않고, 화면이 「미서명으로 계속해 다시 시작」·차단 설정 링크를 고를 수 있게 판정 페이로드를 싣는다.
+        if ($e instanceof PackageIntegrityException) {
+            $error['message'] = (string) __(self::integrityFailureMessageKey($e), $e->getMessageParams());
+            $error['integrity'] = $e->getPayload();
+        }
 
         $this->state->patch([
             'status' => CoreUpdateRunState::STATUS_ROLLING_BACK,
-            'error' => [
-                'step' => $step->value,
-                'step_label' => (string) __($step->labelKey()),
-                'message' => $e->getMessage(),
-                'report_path' => $reportPath,
-            ],
+            'error' => $error,
         ]);
 
         $this->state->appendLog((string) __('settings.core_update.web.log_step_failed', [
             'step' => (string) __($step->labelKey()),
-            'error' => $e->getMessage(),
+            'error' => $error['message'],
         ]));
 
         Log::error('웹 코어 업데이트 단계 실패', [
             'step' => $step->value,
             'error' => $e->getMessage(),
         ]);
+    }
+
+    /**
+     * 단계 도중의 무결성 거절에 맞는 실패 화면 문장 키를 고릅니다.
+     *
+     * @param  PackageIntegrityException  $e  거절 예외
+     * @return string 다국어 키 (`extension_integrity.errors.package_*_update_failed`)
+     */
+    public static function integrityFailureMessageKey(PackageIntegrityException $e): string
+    {
+        if ($e->blockedByPolicy) {
+            return 'extension_integrity.errors.package_blocked_update_failed';
+        }
+
+        if ($e->integrityCode !== PackageIntegrityException::CODE_UNSIGNED) {
+            return 'extension_integrity.errors.package_rejected_update_failed';
+        }
+
+        return $e->verification->status === PackageVerificationStatus::Unverifiable
+            ? 'extension_integrity.errors.package_unverifiable_update_failed'
+            : 'extension_integrity.errors.package_unsigned_update_failed';
     }
 
     /**
@@ -2989,7 +3068,7 @@ class CoreUpdateOrchestrator
     private function performRollback(): void
     {
         $backupPath = (string) $this->state->context('backup_path', '');
-        $applied = in_array(CoreUpdateStep::Apply->value, $this->state->completedSteps(), true);
+        $applied = self::filesMayHaveChanged($this->state->completedSteps(), $this->state->context('failed_step'));
         $progress = (array) ($this->state->context('rollback_progress') ?? []);
         $phase = (string) ($progress['phase'] ?? 'vendor');
         $restored = (bool) ($progress['restored'] ?? false);
@@ -3256,6 +3335,28 @@ class CoreUpdateOrchestrator
     }
 
     /**
+     * 사이트 파일이 바뀌었을 수 있는지 판정합니다 — 실패 화면의 「바뀐 것 없음」·수동 복구 안내 분기(`rollback.files_were_applied`)와
+     * 백업이 없을 때의 복원 판정이 쓴다.
+     *
+     * 적용 단계를 끝냈으면 바뀌었다. 끝내지 못했어도 실패한 단계가 적용(조각 복사)이나 vendor 교체면 일부가 이미 바뀌었을 수 있다 —
+     * 그때 「파일을 바꾸기 전에 멈췄다」고 알리면 복원이 실패한 사이트에서 복구 안내를 숨기게 된다(7.2.3).
+     * vendor 교체는 적용 뒤의 `VendorCopy` 다. 적용 앞의 `Vendor` 는 받은 배포본(`_pending`) 안에서만 composer 를 돌려
+     * 사이트를 건드리지 않으므로 「바뀐 것 없음」이다 — 콘솔도 같은 실패를 정리 경로로 보낸다(7.2.3 계획 대조 3회차).
+     *
+     * @param  list<string>  $completedSteps  끝낸 단계
+     * @param  mixed  $failedStep  실패한 단계 값 (없으면 null)
+     * @return bool 바뀌었을 수 있으면 true
+     */
+    public static function filesMayHaveChanged(array $completedSteps, mixed $failedStep): bool
+    {
+        if (in_array(CoreUpdateStep::Apply->value, $completedSteps, true)) {
+            return true;
+        }
+
+        return in_array($failedStep, [CoreUpdateStep::Apply->value, CoreUpdateStep::VendorCopy->value], true);
+    }
+
+    /**
      * 되돌리기 결과를 확정합니다 (되돌리기 완료와, 끊긴 되돌리기의 재시도 소진이 함께 쓴다).
      *
      * @param  bool  $restored  백업본으로 되돌렸는지
@@ -3265,7 +3366,7 @@ class CoreUpdateOrchestrator
     private function finishRollback(bool $restored, array $failedTargets): void
     {
         $backupPath = (string) $this->state->context('backup_path', '');
-        $applied = in_array(CoreUpdateStep::Apply->value, $this->state->completedSteps(), true);
+        $applied = self::filesMayHaveChanged($this->state->completedSteps(), $this->state->context('failed_step'));
 
         $this->state->patch([
             'status' => $restored
@@ -3365,6 +3466,7 @@ class CoreUpdateOrchestrator
         } catch (\Throwable $e) {
             $this->state->appendWarnings([(string) __('settings.core_update.web.maintenance_off_failed', [
                 'error' => $e->getMessage(),
+                'command' => PhpBinaryResolver::artisanCommand('up'),
             ])]);
         }
     }

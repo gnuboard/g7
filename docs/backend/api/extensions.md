@@ -44,7 +44,7 @@ _단건 응답: `data` 객체의 필드._
 | --- | --- | --- | --- |
 | items | object | `{"plugins":[],"modules":[],"templates":[]}` | 코어 비호환으로 자동 비활성화된 확장을 타입별(`plugins`/`modules`/`templates`)로 묶은 목록. 각 원소는 식별자(`identifier`), 비호환 요구 버전(`incompatible_required_version`), 비활성화 시각(`deactivated_at`)을 가지며, 사용자가 dismiss했거나 hidden(학습용 샘플) 확장은 제외됨 |
 | current_core_version | string | `7.1.0` | 현재 설치된 코어 버전 |
-| bootstrap_cache | object | `{"unavailable":[]}` | (7.2.2) 라우트·설정 캐시를 굽지 못하고 지운 채 둔 상태. `unavailable` 의 원소마다 `cache`(`routes`·`config`)·`at`(ISO 8601)·`reason`(`insufficient_memory` = 메모리 여유가 없어 굽지 않음 · `bake_failed` = 굽기를 시도했지만 실패 · `unknown` = 표식을 읽을 수 없음)·`limit`(그때의 `memory_limit`)·`command`(운영자가 한 번 실행할 명령). 모두 구워져 있으면 빈 배열. 다음 굽기가 성공하거나, 운영자가 `command` 를 실행해 캐시 파일이 표식보다 새로워지면 다음 조회부터 빠진다. 모듈·플러그인 목록 상단 경고가 읽는다. `GET /api/admin/settings/system/status` 의 같은 이름 필드와 같은 모양 |
+| bootstrap_cache | object | `{"unavailable":[]}` | (7.2.2) 라우트·설정 캐시를 굽지 못하고 지운 채 둔 상태. `unavailable` 의 원소마다 `cache`(`routes`·`config`)·`at`(ISO 8601)·`reason`(`insufficient_memory` = 메모리 여유가 없어 굽지 않음 · `bake_failed` = 굽기를 시도했지만 실패 · `unknown` = 표식을 읽을 수 없음)·`limit`(그때의 `memory_limit`)·`command`(운영자가 한 번 실행할 명령). 모두 구워져 있으면 빈 배열. 다음 굽기가 성공하거나, 운영자가 `command` 를 실행해 캐시 파일이 표식보다 새로워지면 다음 조회부터 빠진다. 모듈·플러그인 목록 상단 경고가 읽는다. `GET /api/admin/settings/system/status` 의 같은 이름 필드와 같은 모양. `php_note` 는 명령이 `php` 그대로일 때(웹 서버가 실제 PHP 경로를 모를 때) 명령 아래에 보일 안내, 실제 경로를 알면 `null` — 표식이 없으면 `null` (7.2.3) |
 
 **응답 예시**
 
@@ -115,6 +115,7 @@ _단건 응답: `data` 객체의 필드._
 | core_version | string | `7.1.2` | 현재 설치된 코어 버전 |
 | command | string | `php artisan core:bundled-sources place` | 배치 명령의 앞부분 |
 | commands | object | `{"plugins":"php artisan core:bundled-sources place sirsoft-totp"}` | 유형별로 그 유형 항목을 모두 배치하는 복사용 명령. 항목이 없는 유형은 키가 없다 |
+| php_note | string\|null | `null` | 명령이 `php` 그대로일 때(웹 서버가 실제 PHP 경로를 모를 때) 명령 아래에 보일 안내, 실제 경로를 알면 `null` (7.2.3) |
 
 **응답 예시**
 

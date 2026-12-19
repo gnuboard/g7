@@ -34,7 +34,9 @@ class PhpBinaryResolverTest extends TestCase
     }
 
     /**
-     * resolve()는 config 값이 빈 문자열이면 'php'를 반환한다.
+     * resolve()는 config 값이 빈 문자열·null·기본값 `php` 면 「자동」 — 콘솔에서는 지금 실행 중인 PHP(PHP_BINARY)를 쓴다 (7.2.3).
+     *
+     * 종전에는 `php`(PATH 의 PHP)를 돌려줘, 부모를 전체 경로로 띄워도 자식 프로세스가 공유 호스팅의 옛 PHP 로 떴다.
      *
      * @scenario php_binary_probe=valid
      *
@@ -42,15 +44,17 @@ class PhpBinaryResolverTest extends TestCase
      *
      * @return void 반환값 없음
      */
-    public function test_resolve_returns_php_when_config_is_empty(): void
+    public function test_resolve_uses_running_php_when_config_is_auto(): void
     {
-        config(['process.php_binary' => '']);
+        foreach (['', null, 'php'] as $value) {
+            config(['process.php_binary' => $value]);
 
-        $this->assertEquals('php', PhpBinaryResolver::resolve());
+            $this->assertSame(PHP_BINARY, PhpBinaryResolver::resolve(), var_export($value, true));
+        }
     }
 
     /**
-     * resolve()는 config 값이 null이면 'php'를 반환한다.
+     * artisanCommand()는 콘솔에서 지금 실행 중인 PHP 경로로 명령을 만들고, 꼬리표는 붙이지 않는다 (7.2.3).
      *
      * @scenario php_binary_probe=valid
      *
@@ -58,11 +62,82 @@ class PhpBinaryResolverTest extends TestCase
      *
      * @return void 반환값 없음
      */
-    public function test_resolve_returns_php_when_config_is_null(): void
+    public function test_artisan_command_uses_running_php_on_console(): void
     {
-        config(['process.php_binary' => null]);
+        $this->assertSame(PHP_BINARY.' artisan core:update --allow-unsigned', PhpBinaryResolver::artisanCommand('core:update --allow-unsigned'));
+        $this->assertSame(PHP_BINARY.' artisan', PhpBinaryResolver::artisanCommand('  '));
+        $this->assertNull(PhpBinaryResolver::artisanCommandNote());
+    }
 
-        $this->assertEquals('php', PhpBinaryResolver::resolve());
+    /**
+     * 웹 요청의 안내 명령 — 탐지한 CLI 경로 → 설정값 → `php` 순, 공백 경로는 따옴표, `php` 그대로면 꼬리표를 따로 준다 (7.2.3, 계획 §5).
+     *
+     * @scenario php_binary_probe=valid
+     *
+     * @effects php_binary_and_composer_paths_follow_configured_values
+     *
+     * @return void 반환값 없음
+     */
+    public function test_artisan_command_on_web_prefers_detected_then_configured_binary(): void
+    {
+        $detected = new \ReflectionProperty(PhpBinaryResolver::class, 'detectedWebBinary');
+        PhpBinaryResolver::$consoleOverrideForTests = false;
+
+        try {
+            $detected->setValue(null, '/usr/local/php84/bin/php');
+            $this->assertSame('/usr/local/php84/bin/php artisan core:update', PhpBinaryResolver::artisanCommand('core:update'));
+            $this->assertNull(PhpBinaryResolver::artisanCommandNote());
+
+            $detected->setValue(null, 'php');
+            config(['process.php_binary' => '/opt/my php/bin/php']);
+            $this->assertSame(escapeshellarg('/opt/my php/bin/php').' artisan up', PhpBinaryResolver::artisanCommand('up'));
+
+            config(['process.php_binary' => '']);
+            $this->assertSame('php artisan up', PhpBinaryResolver::artisanCommand('up'));
+            $this->assertSame(__('common.php_binary_note'), PhpBinaryResolver::artisanCommandNote(), '실제 경로를 모르는 웹 안내는 꼬리표로 알린다');
+        } finally {
+            PhpBinaryResolver::$consoleOverrideForTests = null;
+            $detected->setValue(null, null);
+        }
+    }
+
+    /**
+     * 경로에 공백 같은 셸 특수 문자가 있으면 따옴표로 감싼다 — 그대로 붙이면 복사한 명령이 엉뚱한 실행 파일을 찾는다.
+     *
+     * @scenario php_binary_probe=valid
+     *
+     * @effects php_binary_and_composer_paths_follow_configured_values
+     *
+     * @return void 반환값 없음
+     */
+    public function test_shell_token_quotes_paths_with_spaces(): void
+    {
+        $method = new \ReflectionMethod(PhpBinaryResolver::class, 'shellToken');
+
+        $this->assertSame('/usr/local/php84/bin/php', $method->invoke(null, '/usr/local/php84/bin/php'));
+        $this->assertSame(escapeshellarg('/opt/my php/bin/php'), $method->invoke(null, '/opt/my php/bin/php'));
+    }
+
+    /**
+     * runtimeReport()는 지정 실행 파일이 없으면 불일치로 보지 않고, 자식 실행 파일은 resolve() 와 같다 (7.2.3).
+     *
+     * @scenario php_binary_probe=valid
+     *
+     * @effects php_binary_and_composer_paths_follow_configured_values
+     *
+     * @return void 반환값 없음
+     */
+    public function test_runtime_report_without_configured_binary(): void
+    {
+        config(['process.php_binary' => 'php']);
+
+        $report = PhpBinaryResolver::runtimeReport();
+
+        $this->assertNull(PhpBinaryResolver::configuredBinary());
+        $this->assertNull($report['configured']);
+        $this->assertFalse($report['mismatch']);
+        $this->assertSame(PHP_VERSION, $report['version']);
+        $this->assertSame(PhpBinaryResolver::resolve(), $report['child_binary']);
     }
 
     /**

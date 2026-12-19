@@ -4,6 +4,8 @@ namespace App\Console\Commands\Extension;
 
 use App\Console\Commands\Traits\LocalizesDescription;
 use App\Extension\Integrity\PackageSigner;
+use App\Extension\Integrity\SodiumExtension;
+use App\Support\PhpBinaryResolver;
 use Illuminate\Console\Command;
 
 /**
@@ -33,7 +35,8 @@ class ExtensionKeygenCommand extends Command
      */
     public function handle(PackageSigner $signer): int
     {
-        if (! function_exists('sodium_crypto_sign_seed_keypair')) {
+        // 서명 생성은 진짜 sodium 확장만 — sodium_compat 폴리필은 확인 전용이라 function_exists 로 판정하지 않는다
+        if (! SodiumExtension::loaded() || ! function_exists('sodium_crypto_sign_seed_keypair')) {
             $this->error('❌ '.__('extensions.commands.keygen.sodium_missing'));
 
             return Command::FAILURE;
@@ -66,7 +69,7 @@ class ExtensionKeygenCommand extends Command
         $this->line(__('extensions.commands.keygen.key_file', ['path' => $out]));
         $this->line(__('extensions.commands.keygen.public_key', ['key' => $key['public_key']]));
         $this->line(__('extensions.commands.keygen.key_id', ['key' => $key['key_id']]));
-        $this->line(__('extensions.commands.keygen.register_hint'));
+        $this->line(__('extensions.commands.keygen.register_hint', ['command' => PhpBinaryResolver::artisanCommand('extension:trust-key add')]));
 
         return Command::SUCCESS;
     }

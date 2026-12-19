@@ -213,6 +213,7 @@
               </div>
               <p class="text-xs text-info-soft mt-2">$t:extensions.unplaced_bundled.command_label</p>
               <code data-ref="unplaced_bundled_notice_command" class="block mt-1 px-2 py-1 rounded font-mono text-xs break-all select-all bg-white text-gray-800 dark:bg-gray-900 dark:text-gray-200">{{unplaced_bundled_notice?.data?.commands?.templates ?? ''}}</code>
+              <p data-ref="unplaced_bundled_notice_php_note" data-if="{{!!unplaced_bundled_notice?.data?.php_note}}" class="text-xs text-info-soft mt-1">{{unplaced_bundled_notice?.data?.php_note ?? ''}}</p>
             </div>
           </div>
           <button data-ref="unplaced_bundled_notice_dismiss" type="button" class="shrink-0 text-info-soft hover:underline" aria-label="$t:extensions.unplaced_bundled.dismiss">

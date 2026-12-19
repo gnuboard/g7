@@ -9,6 +9,7 @@ use App\Search\Contracts\SearchIndexMaintainer;
 use App\Search\DTO\SearchIndexHealth;
 use App\Search\Engines\Maintenance\FulltextIndexMaintainer;
 use App\Search\SearchIndexMaintenanceManager;
+use App\Support\PhpBinaryResolver;
 use Illuminate\Support\Facades\Log;
 use Tests\TestCase;
 
@@ -160,7 +161,7 @@ class SearchIndexPersistentStaleAdviceTest extends TestCase
         $this->artisan('search:index', ['--repair' => true, '--yes' => true])
             ->expectsOutputToContain(__('search.index.persistent_stale.title'))
             ->expectsOutputToContain('ALTER TABLE `g7_ecommerce_products` ENGINE=InnoDB, ALGORITHM=COPY;')
-            ->expectsOutputToContain(__('search.index.persistent_stale.caution'))
+            ->expectsOutputToContain(__('search.index.persistent_stale.caution', ['command' => PhpBinaryResolver::artisanCommand('search:index')]))
             ->assertExitCode(1);
     }
 

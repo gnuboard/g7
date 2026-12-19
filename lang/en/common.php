@@ -28,6 +28,9 @@ return [
     'unknown' => 'Unknown',
 
     // Common error messages
+    // Note appended when the guidance command still uses plain `php` (PhpBinaryResolver::artisanCommandNote)
+    'php_binary_note' => '(replace php with this server\'s PHP 8.2+ path)',
+
     'errors' => [
         'github_url_empty' => 'GitHub URL is empty.',
         'github_url_invalid' => 'Invalid GitHub URL format.',
@@ -38,6 +41,9 @@ return [
         'zip_file_not_found' => 'ZIP file not found.',
         'archive_php_extension_missing' => 'Extracting this archive requires PHP extension support on the server: :extensions. Ask your server administrator to install it.',
         'zip_open_failed' => 'Failed to open ZIP file.',
+        'disk_space_insufficient' => 'Not enough space — about :required is needed, :free is free. Leftover temporary files that can be removed: :reclaimable. Check first: :command',
+        'zip_write_failed' => 'Could not write a file while extracting (:path): :error',
+        'file_write_failed' => 'Could not write the file (:path): :error',
     ],
 
     // Common validation error label
@@ -207,8 +213,11 @@ return [
                 'legacy_browser_log' => 'Legacy browser log',
                 'carried_class_files' => 'Old class files left by extension replacement',
             ],
-            'group_count' => ':label: :count',
+            'group_count' => ':label: :count (:size)',
             'dry_run_total' => 'Total to delete: :count (dry-run — nothing deleted)',
+            'dry_run_total_bytes' => 'Space that cleanup would free: about :size (dry-run — nothing deleted)',
+            'done_total_bytes' => 'Space freed: about :size',
+            'latest_core_backup' => 'Latest core backup kept: :path (:size) — if the update works fine you may delete it yourself.',
             'done' => 'Deleted :count in total. (temporary retention: :days days, backup retention: :backup_days days)',
         ],
         'g7_bench' => [
@@ -361,6 +370,59 @@ return [
             'user_not_found' => 'No member matches --user: :user',
         ],
         // `core:check-updates` command output
+        // core:doctor — server diagnosis before a core update (7.2.3)
+        'core_doctor' => [
+            'items' => [
+                'php' => 'PHP',
+                'signature' => 'Signature check',
+                'update' => 'Update check',
+                'disk' => 'Space',
+                'writable' => 'Write access',
+                'layout' => 'Layout',
+                'last_failure' => 'Last failure',
+            ],
+            'yes' => 'yes',
+            'no' => 'no',
+            'on' => 'on',
+            'off' => 'off',
+            'php' => [
+                'summary' => ':path (:version, :sapi)',
+                'child' => 'Child process binary: :path',
+                'configured' => '.env PHP_BINARY: :value (version :version)',
+                'auto' => 'auto',
+                'mismatch' => 'PHP_BINARY in .env is a different PHP line than the one running now — child processes start with a different PHP.',
+            ],
+            'signature' => [
+                'sodium' => 'sodium extension: :state',
+                'block_unsigned' => 'Block unsigned packages: :state',
+            ],
+            'update' => [
+                'summary' => 'current :current · latest :latest',
+                'signed' => 'Signature file on the latest release: :state',
+                'check_failed' => 'Could not check the latest version on GitHub',
+            ],
+            'disk' => [
+                'summary' => ':free free · about :required needed for the update (:source)',
+                'source_budget' => 'based on the site space budget',
+                'source_disk' => 'based on free disk space',
+                'reclaimable' => 'Leftover temporary files that can be removed: :size',
+            ],
+            'writable' => [
+                'ok' => 'writable (:count places checked)',
+                'blocked' => ':count paths are not writable — check the file owner or permissions',
+            ],
+            'layout' => [
+                'summary' => 'app root :path',
+                'base_path' => 'Entry file outside the app root (G7_BASE_PATH): :state',
+            ],
+            'last_failure' => [
+                'none' => 'no failure recorded',
+                'found' => ':path (:at)',
+            ],
+            'next_steps' => 'Next steps:',
+            'result_ok' => 'Nothing blocks an update.',
+            'result_blocked' => 'Something blocks an update — fix the ❌ items above first.',
+        ],
         'core_check_updates' => [
             'checking' => 'Checking for core updates...',
             'current_version' => 'Current version: :version',
@@ -368,7 +430,7 @@ return [
             'failed' => 'Update check failed: :error',
             'unknown_error' => 'Unknown error',
             'update_available' => 'A new update is available!',
-            'update_hint' => 'To update: php artisan core:update',
+            'update_hint' => 'To update: :command',
             'up_to_date' => 'You are on the latest version.',
         ],
         // `core:build` command output
@@ -402,10 +464,10 @@ return [
             'direction' => 'Copies the production layouts to this review server (production → review server). This does not publish layouts edited on the review server to production.',
             'discard_summary' => 'Review server edits to be discarded: layouts that differ from production :layouts · fragments :extensions · review server version records :versions',
             'live_refused' => 'Not run on a production server (G7_RUNTIME_ROLE=live) — use it on a review server only.',
-            'tables_missing' => 'The review layout tables do not exist — run php artisan migrate first.',
+            'tables_missing' => 'The review layout tables do not exist — run :command first.',
             'confirm_question' => 'Discard the layout edits on this review server and refill them from production?',
             'confirm_unavailable' => 'Did not start because the confirmation cannot be answered in this run.',
-            'confirm_hint' => 'To proceed without confirmation, run it again with --yes. Example: php artisan stage-layouts:reset-from-live --yes',
+            'confirm_hint' => 'To proceed without confirmation, run it again with --yes. Example: :command',
             'aborted' => 'Cancelled.',
             'copied' => 'Copied — layouts: :layouts · fragments: :extensions',
             'checksum_ok' => 'Content and original hashes match the production tables.',
@@ -422,7 +484,7 @@ return [
             'stage_refused' => 'Not run on a review server (G7_RUNTIME_ROLE=stage) — run it on the production server.',
             'direction' => 'Direction: this server\'s bundled files → this server\'s active folders and this server\'s layout tables.',
             'not_copy' => 'Nothing is copied from the review server — layouts or settings edited on the review server are not moved to production.',
-            'core_first' => 'If the core changed, run php artisan core:update on this production server before this command.',
+            'core_first' => 'If the core changed, run :command on this production server before this command.',
             'steps_header' => 'Steps (stops at the first failed step):',
             'step' => [
                 'files' => 'Reset files (extension:reset-files-from-bundled — modules, plugins, templates, language packs, including merging the new default settings)',
@@ -432,7 +494,7 @@ return [
             'dry_run_notice' => 'Preview — each step runs as a dry run. The layout preview reads the current active folders, so files the first step would replace are not reflected.',
             'confirm_question' => 'Reset this server\'s files and layouts from the bundled files and run the deferred cleanup?',
             'confirm_unavailable' => 'Did not start because the confirmation cannot be answered in this run.',
-            'confirm_hint' => 'To proceed without confirmation, run it again with --yes. Example: php artisan stage:apply-to-live --yes',
+            'confirm_hint' => 'To proceed without confirmation, run it again with --yes. Example: :command',
             'aborted' => 'Cancelled.',
             'col_step' => 'Step',
             'col_status' => 'Status',
@@ -451,7 +513,7 @@ return [
             'done' => 'Finished applying on the production server.',
             'dry_run_done' => 'Preview finished — nothing was changed.',
             'stopped' => 'Stopped at step ":step" — later steps were not run.',
-            'cleanup_failed_hint' => 'Check that the file reset finished (this server\'s file versions must match the shared DB versions), then run php artisan extension:apply-deferred-cleanup again.',
+            'cleanup_failed_hint' => 'Check that the file reset finished (this server\'s file versions must match the shared DB versions), then run :command again.',
         ],
         'runtime_role' => [
             'invalid' => 'Invalid G7_RUNTIME_ROLE value: :role (live|stage)',
@@ -512,7 +574,7 @@ return [
             'backup_not_found' => 'The specified backup directory does not exist: :path',
             'manifest_missing' => '_new_files_manifest.json is missing — proceeding in conservative diagnostic mode.',
             'manifest_missing_detail' => 'Without the manifest, new-version files cannot be reliably told apart from files added by users.',
-            'manifest_missing_hint' => 'Users before beta.5: the beta.6 upgrade step writes the manifest afterwards, so it is recommended to first run `php artisan core:execute-upgrade-steps --from=<version> --to=7.0.0-beta.6 --force` and then rerun this command.',
+            'manifest_missing_hint' => 'Users before beta.5: the beta.6 upgrade step writes the manifest afterwards, so it is recommended to first run `:command --from=<version> --to=7.0.0-beta.6 --force` and then rerun this command.',
             'no_candidates' => 'No leftover candidates — the active directory is in a normal state.',
             'candidates' => 'Leftover candidates: :files files, :dirs directories',
             'candidate_file' => 'File: :path',
@@ -524,7 +586,7 @@ return [
             'confirm_prune' => 'Clean up the candidates above from the active directory?',
             'cancelled' => 'Cancelled.',
             'confirm_unavailable' => 'The leftover files were not cleaned up because this run cannot answer the confirmation prompt (no terminal, or --no-interaction). (No files were deleted.)',
-            'confirm_unavailable_hint' => 'Run php artisan hotfix:rollback-stale-files --prune in a server terminal and answer the prompt, or, when it must clean up without confirmation (cron, CI, remote commands), run it again with --yes as well. Example: php artisan hotfix:rollback-stale-files --prune --yes. Without --prune it only reports.',
+            'confirm_unavailable_hint' => 'Run :command in a server terminal and answer the prompt, or, when it must clean up without confirmation (cron, CI, remote commands), run it again with --yes as well. Example: :command2. Without --prune it only reports.',
             'done' => 'Cleanup complete: removed :files files and :dirs directories. Protected :protected, symlinks skipped :symlinks, failed :failed.',
             'log_path' => 'Log: :path',
         ],

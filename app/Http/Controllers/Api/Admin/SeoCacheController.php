@@ -10,6 +10,7 @@ use App\Seo\Contracts\SeoCacheManagerInterface;
 use App\Seo\SeoCacheStatsService;
 use App\Seo\SitemapManager;
 use App\Seo\SitemapProgress;
+use App\Support\PhpBinaryResolver;
 use Carbon\Carbon;
 use Illuminate\Bus\UniqueLock;
 use Illuminate\Contracts\Bus\Dispatcher;
@@ -147,6 +148,8 @@ class SeoCacheController extends AdminBaseController
                     ? 'seo.sitemap_regenerate_in_progress'
                     : 'seo.sitemap_regenerate_locked',
                 409,
+                null,
+                ['command' => PhpBinaryResolver::artisanCommand('cache:clear')],
             );
         }
 

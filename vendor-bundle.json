@@ -1,15 +1,15 @@
 {
     "schema_version": "1.0",
-    "generated_at": "2026-12-10T00:43:04+00:00",
+    "generated_at": "2026-12-18T19:14:50+00:00",
     "generator": "g7 vendor-bundle:build",
     "target": "core",
-    "composer_json_sha256": "dd923c873c069bf44a4a68a7da6b133914007ef46b48a089c8d6b2730e3f3606",
-    "composer_lock_sha256": "0bceb99c06431c4833db20d9079ea59bf909bc28942c2c309c117e64a4f42ed5",
-    "zip_sha256": "4338b578b8e32124ef9f73fa2d799f8b8a085b073e0492333035a5b41c75fae0",
-    "zip_size": 17876296,
-    "package_count": 107,
+    "composer_json_sha256": "e2ab32a16b056347ba0c06fd9a4fe00beb24770dca03796927c19597a311119e",
+    "composer_lock_sha256": "add6d9f49491ef009cc93c2ae425301b49a8fb8a97fd5606e7a2b4831e36d81e",
+    "zip_sha256": "36ec962cd4fd8f0deaf8780890cebb2b688ef5ea9679641dc51eaa23ce42f5d2",
+    "zip_size": 18105081,
+    "package_count": 108,
     "php_requirement": "^8.2",
-    "g7_version": "7.2.2",
+    "g7_version": "7.2.3",
     "packages": [
         {
             "name": "aws/aws-crt-php",
@@ -239,6 +239,11 @@
         {
             "name": "nunomaduro/termwind",
             "version": "v2.4.1",
+            "type": "library"
+        },
+        {
+            "name": "paragonie/sodium_compat",
+            "version": "v2.6.5",
             "type": "library"
         },
         {

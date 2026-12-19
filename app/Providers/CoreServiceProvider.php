@@ -94,6 +94,7 @@ use App\Extension\IdentityVerification\Providers\MailIdentityProvider;
 use App\Extension\IncompatibleExtensionDeactivator;
 use App\Extension\Integrity\BuiltinTrustKeys;
 use App\Extension\Integrity\PackageSignatureVerifier;
+use App\Extension\Integrity\SignatureBackend;
 use App\Extension\Integrity\UnsignedPackagePolicy;
 use App\Extension\Layout\LayoutRowSynchronizer;
 use App\Extension\ModuleManager;
@@ -298,9 +299,12 @@ class CoreServiceProvider extends ServiceProvider
 
             return [
                 __('extension_integrity.about.builtin_keys') => $builtin,
-                __('extension_integrity.about.sodium') => $this->app->make(PackageSignatureVerifier::class)->sodiumAvailable()
+                __('extension_integrity.about.sodium') => SignatureBackend::nativeAvailable()
                     ? __('extension_integrity.about.available')
                     : '<fg=yellow;options=bold>'.__('extension_integrity.about.missing').'</>',
+                __('extension_integrity.about.signature_backend') => ($backend = $this->app->make(PackageSignatureVerifier::class)->backend()) === SignatureBackend::None
+                    ? '<fg=yellow;options=bold>'.$backend->label().'</>'
+                    : $backend->label(),
                 __('extension_integrity.about.block_unsigned') => $block,
             ];
         });

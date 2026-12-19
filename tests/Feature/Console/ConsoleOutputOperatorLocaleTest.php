@@ -9,6 +9,7 @@ use App\Models\LanguagePack;
 use App\Providers\LanguagePackServiceProvider;
 use App\Services\LanguagePack\LanguagePackRegistry;
 use App\Services\LanguagePack\LanguagePackTranslator;
+use App\Support\PhpBinaryResolver;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Lang;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -220,7 +221,7 @@ class ConsoleOutputOperatorLocaleTest extends TestCase
 
         $this->artisan('template:check-compat', ['identifier' => 'qa166-none'])
             ->expectsOutputToContain($this->expected($locale, 'template_compat', 'messages.not_installed', ['identifier' => 'qa166-none']))
-            ->expectsOutputToContain($this->expected($locale, 'template_compat', 'console.list_hint'))
+            ->expectsOutputToContain($this->expected($locale, 'template_compat', 'console.list_hint', ['command' => PhpBinaryResolver::artisanCommand('template:list')]))
             ->assertExitCode(2);
 
         $this->artisan('template:check-compat')

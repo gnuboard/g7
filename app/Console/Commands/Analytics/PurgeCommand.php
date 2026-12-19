@@ -5,6 +5,7 @@ namespace App\Console\Commands\Analytics;
 use App\Console\Commands\Traits\HasUnifiedConfirm;
 use App\Console\Commands\Traits\LocalizesDescription;
 use App\Services\Analytics\PurgeService;
+use App\Support\PhpBinaryResolver;
 use Illuminate\Console\Command;
 
 /**
@@ -53,7 +54,10 @@ class PurgeCommand extends Command
         if (! $this->canAnswerConfirmation()) {
             return $this->refuseUnanswerableConfirmation(
                 __('analytics.console.purge.confirm_unavailable'),
-                __('analytics.console.purge.confirm_unavailable_hint'),
+                __('analytics.console.purge.confirm_unavailable_hint', [
+                    'command' => PhpBinaryResolver::artisanCommand('analytics:purge --confirm'),
+                    'command2' => PhpBinaryResolver::artisanCommand('analytics:purge --confirm --yes'),
+                ]),
             );
         }
 

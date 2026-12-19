@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Seo\Contracts\SeoCacheManagerInterface;
 use App\Seo\SitemapManager;
 use App\Seo\SitemapProgress;
+use App\Support\PhpBinaryResolver;
 use Illuminate\Bus\UniqueLock;
 use Illuminate\Contracts\Cache\Repository as Cache;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -708,7 +709,7 @@ class SeoCacheControllerTest extends TestCase
 
         $response->assertStatus(409);
         $this->assertFalse($response->json('success'));
-        $this->assertSame(__('seo.sitemap_regenerate_locked'), $response->json('message'));
+        $this->assertSame(__('seo.sitemap_regenerate_locked', ['command' => PhpBinaryResolver::artisanCommand('cache:clear')]), $response->json('message'));
         $this->assertNull(app(SitemapProgress::class)->get(), '거부한 요청이 진행 상태를 기록하면 안 됩니다');
     }
 

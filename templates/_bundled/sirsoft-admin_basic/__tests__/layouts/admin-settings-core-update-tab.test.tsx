@@ -1,6 +1,15 @@
 import { describe, it, expect } from 'vitest';
 import settings from '../../layouts/admin_settings.json';
 import updateTab from '../../layouts/partials/admin_settings/_tab_update.json';
+import driversTab from '../../layouts/partials/admin_settings/_tab_drivers.json';
+import scheduleStatusCard from '../../layouts/partials/admin_schedule_list/_status_card.json';
+import moduleList from '../../layouts/admin_module_list.json';
+import pluginList from '../../layouts/admin_plugin_list.json';
+import templateList from '../../layouts/admin_template_list.json';
+import languagePacksTab from '../../layouts/partials/admin_settings/_tab_language_packs.json';
+import extensionUpdateStatus from '../../layouts/partials/_shared/_extension_update_status.json';
+import extensionUpdateResultModal from '../../layouts/partials/_shared/_modal_extension_update_result.json';
+import coreUpdateGuideModal from '../../layouts/partials/admin_settings/_modal_core_update_guide.json';
 import koAdmin from '../../lang/partial/ko/admin.json';
 import enAdmin from '../../lang/partial/en/admin.json';
 // 번들 ja 팩도 같은 모집단이다 — ko·en 만 보면 ja 누락이 조용히 통과한다.
@@ -635,8 +644,8 @@ describe('환경설정 업데이트 탭 — 결과·실패·되돌림·시작 �
     expect(table, '실패 항목 표가 없다').toBeDefined();
     const tableJson = JSON.stringify(table);
     ['failedItem.type', 'failedItem.identifier', 'failedItem.reason', 'failedItem.retry_command'].forEach((field) => expect(tableJson).toContain(field));
-    // 반복 안에는 id 를 두지 않는다 — 표 바깥 하나만 id 를 가진다.
-    expect(collect(table, (obj) => typeof obj.id === 'string')).toHaveLength(1);
+    // 반복 안에는 id 를 두지 않는다 — 표 영역 자신과 표 아래 PHP 꼬리표 줄(반복 밖, D32)만 id 를 가진다.
+    expect(collect(table, (obj) => typeof obj.id === 'string').map((obj) => obj.id).sort()).toEqual(['core_update_bundled_failed_php_note', 'core_update_bundled_failures']);
     // 다시 시도 명령은 고정폭이고 한 번에 골라 복사하기 쉽다.
     const retry = collect(table, (obj) => String(obj.text ?? '').includes('retry_command'))[0];
     expect(retry, '다시 시도 명령 칸이 없다').toBeDefined();
@@ -729,5 +738,128 @@ describe('환경설정 업데이트 탭 — 결과·실패·되돌림·시작 �
     expect(changelog).toContain('from_version');
     expect(changelog).toContain('to_version');
     expect(changelog).toContain('coreUpdateInfo?.latest_version');
+  });
+});
+
+describe('환경설정 업데이트 탭 — 바뀐 것 없는 실패·무결성 다시 시작·서버 PHP 명령 (7.2.3)', () => {
+  const byId = (id: string): Json | undefined => collect(updateTab, (obj) => obj.id === id)[0];
+  const computed = (settings as Json).computed as Json;
+
+  // @scenario actor=with_permission, run_state=finished, rollback_outcome=restored
+  // @effects the_failed_screen_shows_recovery_only_when_files_were_applied
+  it('파일을 바꾸기 전 실패(files_were_applied=false)면 수동 복구 안내·버튼 대신 「바뀐 것 없음」 한 줄만 보인다', () => {
+    const hint = byId('core_update_unchanged_hint');
+    expect(hint, '바뀐 것 없음 안내가 없다').toBeDefined();
+    expect(String(hint?.if)).toContain('files_were_applied === false');
+
+    const guide = byId('core_update_recovery_guide');
+    const button = byId('core_update_guide_button');
+    for (const node of [guide, button]) {
+      expect(String(node?.if)).toContain("status === 'rollback_failed'");
+      expect(String(node?.if)).toContain('files_were_applied !== false');
+    }
+    // 「백업에서 복원했다」 줄은 파일을 실제로 적용했다가 되돌린 때만
+    expect(JSON.stringify(guide)).toContain('rollback?.files_were_applied === true');
+  });
+
+  // @scenario actor=with_permission, run_state=finished, failing_step=download
+  // @effects the_failed_screen_offers_restart_unsigned_or_blocked_settings_link
+  it('내려받기 단계 무결성 거절이면 can_continue 일 때 「미서명으로 계속해 다시 시작」(정리 → 같은 선택 + allow_unsigned), 차단이면 보안 설정 링크', () => {
+    const box = byId('core_update_integrity_retry');
+    expect(String(box?.if)).toContain('!!_computed.coreUpdateRun?.error?.integrity');
+
+    const restart = byId('core_update_restart_unsigned');
+    expect(String(restart?.if)).toContain('integrity?.can_continue === true');
+    const json = JSON.stringify(restart);
+    expect(json.indexOf('dismissCoreUpdate')).toBeGreaterThan(-1);
+    expect(json.indexOf('dismissCoreUpdate')).toBeLessThan(json.indexOf('startCoreUpdate'));
+    expect(json).toContain('allow_unsigned');
+    expect(json).toContain('options?.zip_file');
+
+    const link = byId('core_update_blocked_settings_link');
+    expect(String(link?.if)).toContain('integrity?.blocked_by_policy === true');
+    expect(JSON.stringify(link)).toContain('tab=security');
+  });
+
+  // @scenario actor=with_permission
+  // @effects guidance_commands_use_server_php_path
+  it('안내 명령은 상태 응답 commands(서버의 실제 PHP 경로)를 쓰고, 옛 서버 응답이면 php artisan 으로 대신한다', () => {
+    expect(String(computed.coreUpdateCommands)).toContain('?.commands ?? null');
+    const up = JSON.stringify(byId('core_update_recovery_up_cmd'));
+    expect(up).toContain('_computed.coreUpdateCommands?.up');
+    expect(up).toContain("'php artisan up'");
+    expect(JSON.stringify(byId('core_update_cli_guide_cmd'))).toContain('_computed.coreUpdateCommands?.update');
+  });
+
+  // @scenario actor=with_permission
+  // @effects guidance_commands_use_server_php_path
+  it('드라이버 탭 reverb 명령·스케줄 cron 줄도 명령이 php 그대로일 때 서버가 싣는 꼬리표를 명령 아래에 보인다', () => {
+    const text = (node: unknown): string => JSON.stringify(node);
+    const drivers = text(driversTab);
+    expect(drivers).toContain('drivers_reverb_php_note');
+    expect(drivers).toContain('systemInfo?.data?.artisan_commands?.php_note');
+    const schedule = text(scheduleStatusCard);
+    expect(schedule).toContain('schedule_cron_php_note');
+    expect(schedule).toContain('schedule_status?.data?.commands?.php_note');
+  });
+
+  // @scenario actor=with_permission
+  // @effects guidance_commands_use_server_php_path
+  it('복사해 칠 명령 블록마다 명령이 php 그대로일 때 서버가 싣는 꼬리표를 명령 아래에 보인다 (D32 — 10자리 + 3회차 안내 창 수동 업데이트)', () => {
+    const text = (node: unknown): string => JSON.stringify(node);
+    const sites: Array<[string, unknown, string, string]> = [
+      ['모듈 목록 미배치 안내', moduleList, 'unplaced_bundled_notice_php_note', 'unplaced_bundled_notice?.data?.php_note'],
+      ['플러그인 목록 미배치 안내', pluginList, 'unplaced_bundled_notice_php_note', 'unplaced_bundled_notice?.data?.php_note'],
+      ['템플릿 목록 미배치 안내', templateList, 'unplaced_bundled_notice_php_note', 'unplaced_bundled_notice?.data?.php_note'],
+      ['언어팩 탭 미배치 안내', languagePacksTab, 'unplaced_bundled_notice_php_note', 'unplaced_bundled_notice?.data?.php_note'],
+      ['모듈 목록 캐시 배너', moduleList, 'bootstrap_cache_banner_php_note', 'bootstrap_cache?.php_note'],
+      ['플러그인 목록 캐시 배너', pluginList, 'bootstrap_cache_banner_php_note', 'bootstrap_cache?.php_note'],
+      ['확장 업데이트 실패 재시도', extensionUpdateStatus, 'ext_update_failure_php_note', '_global.extUpdateFailure?.php_note'],
+      // 반복 안이라 id 를 두지 않는다 — 바인딩으로 찾는다
+      ['결과 창 다시 켜기', extensionUpdateResultModal, 'recoveredItem.php_note ??', 'recoveredItem?.php_note'],
+      ['업데이트 탭 호환 점검', updateTab, 'core_update_check_compat_php_note', '_computed.coreUpdateCommands?.php_note'],
+      ['업데이트 탭 번들 실패 재시도', updateTab, 'core_update_bundled_failed_php_note', '_computed.coreUpdateCommands?.php_note'],
+      ['큐 supervisor 명령', driversTab, 'queue_supervisor_php_note', 'queueStatus?.data?.php_note'],
+      // 계획 대조 3회차 — 안내 창의 둘째 명령 블록(수동 업데이트)도 같은 기준이다
+      ['안내 창 수동 업데이트 명령', coreUpdateGuideModal, 'core_update_guide_manual_php_note', '_computed.coreUpdateCommands?.php_note'],
+    ];
+    for (const [label, layout, ref, binding] of sites) {
+      const json = text(layout);
+      expect(json, label).toContain(ref);
+      expect(json, label).toContain(binding);
+    }
+  });
+
+  // @scenario actor=with_permission
+  // @effects guidance_commands_use_server_php_path
+  it('안내 창 명령 위 주석은 권한 상승(sudo·관리자 권한)을 권하지 않는다 — 소유자 안내 한 줄이 맡는다 (D31)', () => {
+    for (const [locale, src] of [['ko', koAdmin], ['en', enAdmin], ['ja', jaAdmin]] as Array<[string, Json]>) {
+      const comment = String((((src as Json).settings as Json | undefined)?.info as Json | undefined)?.update_guide_cmd_comment ?? '');
+      expect(comment, locale).not.toBe('');
+      expect(comment, locale).not.toMatch(/관리자 권한|administrator|管理者権限|sudo/i);
+      expect(comment, locale).toContain('artisan');
+    }
+  });
+
+  // @scenario actor=with_permission
+  // @effects new_update_tab_texts_exist_in_three_locales
+  it('새 문구 키가 세 로케일 모두에 있다', () => {
+    const keys = [
+      'package_integrity.core_signature_unverifiable',
+      'package_integrity.core_signature_compat',
+      'package_integrity.signature_backend_line',
+      'package_integrity.backend_native',
+      'package_integrity.backend_compat',
+      'package_integrity.backend_none',
+      'package_integrity.restart_unsigned',
+      'package_integrity.blocked_settings_link',
+      'settings.core_update.recovery.unchanged_hint',
+    ];
+    const get = (src: Json, path: string): unknown => path.split('.').reduce<unknown>((acc, k) => (acc as Json | undefined)?.[k], src);
+    for (const locale of [koAdmin, enAdmin, jaAdmin] as Json[]) {
+      for (const key of keys) {
+        expect(typeof get(locale, key), key).toBe('string');
+      }
+    }
   });
 });

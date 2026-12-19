@@ -4,7 +4,7 @@ namespace App\Extension\Helpers;
 
 use App\Extension\Exceptions\UnsafeArchiveException;
 use App\Extension\Support\LifecycleWarnings;
-use Illuminate\Support\Facades\File;
+use App\Support\DiskSpace\DiskSpaceGuard;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -407,7 +407,7 @@ class SafeArchiveExtractor
      */
     private static function prepareDestination(string $destination): string
     {
-        File::ensureDirectoryExists($destination);
+        DiskSpaceGuard::ensureDirectory($destination);
 
         $real = realpath($destination);
         if ($real === false) {
@@ -430,7 +430,7 @@ class SafeArchiveExtractor
      */
     private static function ensureDirectoryInside(string $root, string $directory): void
     {
-        File::ensureDirectoryExists($directory);
+        DiskSpaceGuard::ensureDirectory($directory);
 
         $real = realpath($directory);
         $real = $real === false ? '' : rtrim(str_replace('\\', '/', $real), '/');
@@ -449,19 +449,48 @@ class SafeArchiveExtractor
      */
     private static function writeStream($stream, string $target): void
     {
-        $out = @fopen($target, 'wb');
+        // 대상 파일을 만들지 못한 것도 쓰기 실패다 — 아이노드·쿼터가 차면 여기서 멈춘다. 읽을 ZIP 은 이미 열렸으므로
+        // 「압축 파일을 열 수 없음」이 아니다(F26, 7.2.3 계획 대조 3회차)
+        [$out, $openError] = DiskSpaceGuard::captureWriteWarnings(static fn () => fopen($target, 'wb'));
         if ($out === false) {
             fclose($stream);
-            throw new \RuntimeException(__('common.errors.zip_open_failed'));
+            if (DiskSpaceGuard::isSpaceError($openError)) {
+                throw app(DiskSpaceGuard::class)->wrapIfSpaceError(new \RuntimeException((string) $openError, 28), dirname($target));
+            }
+            throw new \RuntimeException(__('common.errors.zip_write_failed', [
+                'path' => basename($target),
+                'error' => (string) ($openError ?? '-'),
+            ]));
         }
 
+        // 쓰기 실패를 「압축 파일을 열 수 없음」으로 뭉개지 않는다(F26, 7.2.3) — 쿼터·디스크가 차면 fwrite 가 짧게 쓰고 알림만 남긴다.
+        // 복사 결과·닫기 결과·마지막 오류를 모두 보고, 공간 부족이면 그 사실로, 아니면 「파일을 쓰지 못함」으로 알린다
+        // 쓰기 알림은 임시 오류 처리기로 직접 받는다 — 앱 오류 처리기가 있는 실행(웹·artisan)에서는 `@` 로 가린 알림이
+        // error_get_last() 에 남지 않아 공간 부족을 알아보지 못했다
+        $closed = false;
         try {
-            if (stream_copy_to_stream($stream, $out) === false) {
-                throw new \RuntimeException(__('common.errors.zip_open_failed'));
+            [[$copied, $closed], $lastError] = DiskSpaceGuard::captureWriteWarnings(static function () use ($stream, $out): array {
+                $copied = stream_copy_to_stream($stream, $out);
+
+                return [$copied, fclose($out)];
+            });
+
+            if ($copied === false || ! $closed || ($lastError !== null && preg_match('/write|errno|space|quota/i', $lastError) === 1)) {
+                if (DiskSpaceGuard::isSpaceError($lastError)) {
+                    throw app(DiskSpaceGuard::class)->wrapIfSpaceError(new \RuntimeException((string) $lastError, 28), dirname($target));
+                }
+                throw new \RuntimeException(__('common.errors.zip_write_failed', [
+                    'path' => basename($target),
+                    'error' => (string) ($lastError ?? '-'),
+                ]));
             }
         } finally {
-            fclose($out);
-            fclose($stream);
+            if (! $closed && is_resource($out)) {
+                @fclose($out);
+            }
+            if (is_resource($stream)) {
+                fclose($stream);
+            }
         }
     }
 

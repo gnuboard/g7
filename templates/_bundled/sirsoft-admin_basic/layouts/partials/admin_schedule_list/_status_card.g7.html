@@ -45,7 +45,9 @@
         <p data-if="{{schedule_status?.data?.heartbeat?.minutes_ago !== null &amp;&amp; schedule_status?.data?.heartbeat?.minutes_ago !== undefined}}" class="text-tertiary mt-1">$t:admin.schedules.status_card.last_tick|minutes={{schedule_status?.data?.heartbeat?.minutes_ago}}</p>
         <p data-if="{{schedule_status?.data?.heartbeat?.minutes_ago === null || schedule_status?.data?.heartbeat?.minutes_ago === undefined}}" class="text-tertiary mt-1">$t:admin.schedules.status_card.never_ticked</p>
         <p class="text-xs text-gray-600 dark:text-gray-400 mt-2">$t:admin.schedules.status_card.cron_hint</p>
-        <code class="block mt-1 text-xs bg-gray-100 dark:bg-gray-700 px-2 py-1 rounded font-mono text-gray-700 dark:text-gray-300 break-all">* * * * * php artisan schedule:run</code>
+        <code class="block mt-1 text-xs bg-gray-100 dark:bg-gray-700 px-2 py-1 rounded font-mono text-gray-700 dark:text-gray-300 break-all">{{schedule_status?.data?.commands?.schedule_run ?? '* * * * * php artisan schedule:run'}}</code>
+        <!-- 웹에서 실제 PHP 경로를 못 찾아 명령이 `php` 그대로면 서버가 꼬리표를 싣는다(7.2.3) -->
+        <p data-ref="schedule_cron_php_note" data-if="{{!!schedule_status?.data?.commands?.php_note}}" class="text-xs text-gray-600 dark:text-gray-400 mt-1">{{schedule_status?.data?.commands?.php_note ?? ''}}</p>
       </div>
     </div>
     <div data-ref="schedule_count_card" class="admin-card">

@@ -15,6 +15,7 @@ use App\Enums\ExtensionStatus;
 use App\Enums\LayoutSyncMode;
 use App\Exceptions\ExtensionOperationLockException;
 use App\Exceptions\ExtensionUpdateRequestFailedException;
+use App\Exceptions\InsufficientDiskSpaceException;
 use App\Exceptions\PackageIntegrityException;
 use App\Exceptions\TemplateNotFoundException;
 use App\Exceptions\TemplateOperationException;
@@ -41,6 +42,7 @@ use App\Services\Extension\ExtensionIconResolver;
 use App\Services\Layout\LayoutDeletionService;
 use App\Services\Layout\TemplateChildrenDeleter;
 use App\Support\CustomAssets;
+use App\Support\DiskSpace\DiskSpaceGuard;
 use App\Support\ExtensionDependencies;
 use App\Support\Filesystem\PathGuard;
 use App\Support\LayoutMarkup\EmptyMap;
@@ -2432,7 +2434,7 @@ class TemplateService
         $icon = null;
 
         try {
-            File::ensureDirectoryExists($tempPath);
+            DiskSpaceGuard::ensureDirectory($tempPath);
 
             $result = ZipInstallHelper::extractAndValidate(
                 $file->getRealPath(), $extractPath, 'template.json', 'templates', UploadedFileName::original($file)
@@ -2484,7 +2486,7 @@ class TemplateService
         $extractPath = $tempPath.'/'.uniqid('template_');
 
         try {
-            File::ensureDirectoryExists($tempPath);
+            DiskSpaceGuard::ensureDirectory($tempPath);
 
             // 서명 검증(해제 전 바이트) — 업로드 임시 파일은 옆 서명 파일을 자동으로 찾지 않는다(서명 파일 칸으로만, 7.2.0)
             $acquirer = app(PackageAcquirer::class);
@@ -2559,7 +2561,7 @@ class TemplateService
         $downloadDir = $tempPath.'/'.uniqid('download_');
 
         try {
-            File::ensureDirectoryExists($tempPath);
+            DiskSpaceGuard::ensureDirectory($tempPath);
 
             [$owner, $repo] = GithubHelper::parseUrl($githubUrl);
 
@@ -2961,7 +2963,10 @@ class TemplateService
         } catch (\Exception $e) {
             // Manager의 RuntimeException은 이미 번역된 메시지를 포함하므로
             // getPrevious()로 원본 에러를 추출하여 이중 래핑 방지
-            $rawError = SafeExceptionMessage::for(SafeExceptionMessage::isInternal($e) ? $e : ($e->getPrevious() ?? $e));
+            // 공간 부족 예외는 그 문장(필요·여유·정리 명령)이 사용자용이다 — 벗기면 원문 쓰기 경고가 나간다(7.2.3 계획 대조 3회차, F26)
+            $rawError = SafeExceptionMessage::for(SafeExceptionMessage::isInternal($e) || $e instanceof InsufficientDiskSpaceException
+                ? $e
+                : ($e->getPrevious() ?? $e));
 
             // 실패 뒤 상태(outcome)·경고·재실행 명령을 함께 싣는다 — 같은 422 검증 오류라 기존 응답 모양은 그대로다(7.2.1 출시 전)
             throw ExtensionUpdateRequestFailedException::make(

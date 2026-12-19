@@ -3,6 +3,7 @@
 namespace App\Extension\Helpers;
 
 use App\Helpers\TimezoneHelper;
+use App\Support\DiskSpace\DiskSpaceGuard;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
@@ -50,9 +51,36 @@ class CoreBackupHelper
      */
     public static function createBackupChunk(array $targets, array $excludes = [], array $progress = [], ?\Closure $shouldPause = null, ?\Closure $onProgress = null): array
     {
-        $backupPath = is_string($progress['backup_path'] ?? null) && $progress['backup_path'] !== ''
-            ? $progress['backup_path']
-            : self::prepareBackupDirectory();
+        $resuming = is_string($progress['backup_path'] ?? null) && $progress['backup_path'] !== '';
+        $backupPath = $resuming ? $progress['backup_path'] : self::prepareBackupDirectory();
+
+        try {
+            return self::copyBackupTargets($backupPath, $targets, $excludes, $progress, $shouldPause, $onProgress);
+        } catch (\Throwable $e) {
+            // 이 호출이 만든 백업 폴더가 반쯤 찬 채 남으면 공간만 먹는다 — 호출자는 경로를 받지 못해 지울 수 없다.
+            // 공간 부족으로 멈춘 서버가 다시 실행할 때 그 잔재 때문에 또 모자라지 않게 여기서 지운다(7.2.3 계획 대조 C2).
+            // 이어 가던 백업(웹 다음 조각)은 실행 기록이 경로를 갖고 있어 되돌리기가 맡는다.
+            if (! $resuming) {
+                self::deleteBackup($backupPath);
+            }
+
+            throw $e;
+        }
+    }
+
+    /**
+     * 백업 대상을 순서대로 복사합니다 (`createBackupChunk()` 의 본체).
+     *
+     * @param  string  $backupPath  백업 디렉토리
+     * @param  array  $targets  백업 대상 경로 목록
+     * @param  array  $excludes  제외할 디렉토리/파일 이름 목록
+     * @param  array<string, mixed>  $progress  직전 호출이 돌려준 진행분
+     * @param  \Closure|null  $shouldPause  멈출 때인지 묻는 함수
+     * @param  \Closure|null  $onProgress  진행 콜백
+     * @return array{done: bool, backup_path: string, target: int, cursor: string|null} 진행분
+     */
+    private static function copyBackupTargets(string $backupPath, array $targets, array $excludes, array $progress, ?\Closure $shouldPause, ?\Closure $onProgress): array
+    {
 
         $targets = array_values($targets);
         $count = count($targets);
@@ -117,10 +145,10 @@ class CoreBackupHelper
         // 로 만들어 두면 이후 www-data 가 그 안에 mkdir 하지 못해 백업 생성이 실패한다
         // (mkdir(): Permission denied). 루트를 g+w(0775) 로 정상화하고 소유권을 부모에서
         // 상속한다(소유자 아님 → chmod 불가 환경은 silent no-op, 멱등).
-        File::ensureDirectoryExists($backupRoot, 0775);
+        DiskSpaceGuard::ensureDirectory($backupRoot, 0775);
         FilePermissionHelper::inheritOwnershipFromParent($backupRoot);
 
-        File::ensureDirectoryExists($backupPath, 0775, true);
+        DiskSpaceGuard::ensureDirectory($backupPath, 0775, true);
         FilePermissionHelper::inheritOwnershipFromParent($backupPath);
 
         // 그룹 쓰기는 부모 체인(백업 루트 → 새 폴더)만 맞춘다. 종전에는 백업 루트를 재귀로 정상화해, 남은 옛 백업
@@ -560,7 +588,7 @@ class CoreBackupHelper
             'new_dirs' => $newDirs,
         ];
 
-        File::ensureDirectoryExists($backupPath);
+        DiskSpaceGuard::ensureDirectory($backupPath);
         $manifestPath = $backupPath.DIRECTORY_SEPARATOR.self::NEW_FILES_MANIFEST;
         File::put($manifestPath, json_encode(
             $manifest,

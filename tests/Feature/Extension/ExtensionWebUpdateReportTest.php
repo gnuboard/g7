@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Extension;
 
+use App\Console\Commands\LanguagePack\UpdateLanguagePackCommand;
 use App\Enums\LanguagePackScope;
 use App\Enums\LanguagePackStatus;
 use App\Exceptions\ExtensionUpdateFailedException;
@@ -21,6 +22,7 @@ use App\Services\LanguagePackService;
 use App\Services\ModuleService;
 use App\Services\TemplateService;
 use Database\Seeders\RolePermissionSeeder;
+use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\File;
@@ -168,7 +170,7 @@ class ExtensionWebUpdateReportTest extends TestCase
             ->assertJsonPath('data.to_version', '1.1.0')
             ->assertJsonPath('data.dependency_warnings.0.identifier', 'other-module')
             ->assertJsonPath('data.recovered.0.identifier', 'web-report-module')
-            ->assertJsonPath('data.recovered.0.activate_command', 'php artisan module:activate web-report-module')
+            ->assertJsonPath('data.recovered.0.activate_command', PHP_BINARY.' artisan module:activate web-report-module')
             ->assertJsonPath('data.recovered.0.unfinished.to', '1.1.0')
             ->assertJsonPath('data.no_update', false)
             ->assertJsonPath('data.layout_warnings', []);
@@ -256,14 +258,14 @@ class ExtensionWebUpdateReportTest extends TestCase
 
         $this->assertSame('kept_new', $fields['outcome']);
         $this->assertNotEmpty($fields['warnings']);
-        $this->assertSame('php artisan module:update web-report-module --force --source=github', $fields['retry_command']);
+        $this->assertSame(PHP_BINARY.' artisan module:update web-report-module --force --source=github', $fields['retry_command']);
 
         $refused = ExtensionUpdateReport::failureFields(new \RuntimeException('거절'), 'module', 'web-report-module');
         $this->assertNull($refused['outcome']);
         $this->assertNull($refused['retry_command']);
 
         $this->assertSame(
-            'php artisan module:update web-report-module',
+            PHP_BINARY.' artisan module:update web-report-module',
             ExtensionUpdateReport::retryCommand('module', 'web-report-module', 'restored'),
         );
     }
@@ -492,9 +494,9 @@ class ExtensionWebUpdateReportTest extends TestCase
 
         // 콘솔 커널은 명령 객체를 부팅 때 만들어 둔다 — 컨테이너 바인딩만 바꾸면 옛 서비스가 그대로 쓰인다.
         // 가짜 서비스를 받은 명령을 같은 이름으로 다시 등록한다.
-        $command = new \App\Console\Commands\LanguagePack\UpdateLanguagePackCommand($service);
+        $command = new UpdateLanguagePackCommand($service);
         $command->setLaravel($this->app);
-        $this->app->make(\Illuminate\Contracts\Console\Kernel::class)->registerCommand($command);
+        $this->app->make(Kernel::class)->registerCommand($command);
 
         $this->artisan('language-pack:update', ['identifier' => 'sirsoft-core-ja', '--source' => 'github'])
             ->assertExitCode(0);
