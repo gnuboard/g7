@@ -256,7 +256,7 @@ class MobileApprovalController
                 // nonce 를 passthrough 파라미터로 실어 보내고, 콜백에서 되돌아온 값과
                 // 대조해 그 콜백이 이 결제 세션에서 비롯됐음을 확인한다.
                 // param_opt_1 은 간편결제 수단 식별자가 점유하므로 param_opt_2 를 쓴다.
-                $mobileVbankState = $this->issueMobileVbankState($order);
+                $mobileVbankState = $this->issueMobileVbankState($order, $useEscrow, $siteCd);
                 if ($mobileVbankState === null) {
                     return ResponseHelper::pluginError('sirsoft-pay_nhnkcp', 'messages.responses.vbank_session_failed', 500);
                 }

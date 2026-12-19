@@ -35,10 +35,15 @@ trait BindsMobileVbankSession
      * 저장에 실패하면 null 을 반환한다 — 호출부는 nonce 없이 결제창을 열지 않는다
      * (검증 불가능한 콜백을 만들지 않기 위해서다).
      *
+     * 서버가 정한 결제창 사실(에스크로 여부·결제창 site_cd)도 함께 남긴다 — 모바일 평문 발급 콜백에는 서버 승인 응답이
+     * 없어, 에스크로 표식과 거래 site_cd 의 근거를 브라우저 값 대신 이 기록에서 얻는다.
+     *
      * @param  OrderRecord  $order  대상 주문
+     * @param  bool  $escrow  서버가 결제창에 에스크로(escw_used=Y)를 실었는지
+     * @param  string  $siteCd  서버가 결제창에 실은 site_cd
      * @return string|null 발급된 nonce, 저장 실패 시 null
      */
-    protected function issueMobileVbankState(OrderRecord $order): ?string
+    protected function issueMobileVbankState(OrderRecord $order, bool $escrow = false, string $siteCd = ''): ?string
     {
         if ($order->payment === null) {
             return null;
@@ -50,6 +55,8 @@ trait BindsMobileVbankSession
             $this->bridge->mergePaymentMeta($order->orderNumber, 'nhnkcp', [
                 self::MOBILE_VBANK_STATE_KEY => [
                     'nonce' => $nonce,
+                    'escrow' => $escrow,
+                    'site_cd' => $siteCd,
                     // audit:allow datetime-display-user-timezone reason: ISO8601(오프셋 포함) API 기계값 — 표시는 *_formatted
                     'issued_at' => now()->toIso8601String(),
                 ],
@@ -93,5 +100,23 @@ trait BindsMobileVbankSession
         }
 
         return hash_equals($stored, $echoedState);
+    }
+
+    /**
+     * 승인키 발급 때 서버가 남긴 모바일 결제창 사실을 돌려줍니다.
+     *
+     * state 를 대조한 뒤에만 쓴다 — 기록이 없으면 에스크로 아님·site_cd 없음이다.
+     *
+     * @param  OrderRecord  $order  대상 주문
+     * @return array{escrow: bool, site_cd: string} 에스크로 여부와 결제창 site_cd
+     */
+    protected function mobileVbankWindowFacts(OrderRecord $order): array
+    {
+        $state = $order->payment?->paymentMeta[self::MOBILE_VBANK_STATE_KEY] ?? [];
+
+        return [
+            'escrow' => is_array($state) && ($state['escrow'] ?? false) === true,
+            'site_cd' => is_array($state) && is_string($state['site_cd'] ?? null) ? $state['site_cd'] : '',
+        ];
     }
 }

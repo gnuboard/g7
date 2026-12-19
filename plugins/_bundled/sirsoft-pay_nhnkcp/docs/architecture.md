@@ -68,9 +68,12 @@ Listener (RegisterPgProviderListener 등)
   수단과 대조하기 때문이다.
 - 승인 site_cd — 에스크로 결제창은 에스크로 site_cd(`escrow_test_site_cd`, 라이브는 일반 site_cd)로
   인증하므로 승인도 그 site_cd 로 보내야 한다(일반 site_cd 로 보내면 KCP 8014). 콜백의 `site_cd` 는
-  브라우저 값이라 `NhnKcpApiService::resolveApprovalSiteCd()` 가 설정의 에스크로 site_cd 와 같을 때만
-  따르고, 그 밖은 일반 site_cd 다. 승인한 값은 주문 결제 meta·클레임 결제 보관 응답의 `site_cd` 로
-  남아 입금 통보 대조와 취소·환급 자격 복원에 쓰인다. 입금 전 에스크로 가상계좌는 STE5 로 닫는다.
+  브라우저 값이라 `NhnKcpApiService::resolveApprovalSiteCd()` 가 설정이 정한 에스크로 site_cd·기존 방식
+  테스트 모드의 PAYCO 전용 site_cd(`easy_pay_test_site_cd`, 기본 S6729)와 같을 때만 따르고, 그 밖은 일반
+  site_cd 다. 승인한 값은 주문 결제 meta·클레임 결제 보관 응답의 `site_cd` 로 남아 입금 통보 대조와
+  취소·환급 자격 복원에 쓰인다. 서버 승인이 없는 모바일 평문 가상계좌 발급은 승인키 발급 때 서버가
+  `mobile_vbank_state` 에 남긴 `escrow`·`site_cd` 를 근거로 에스크로 표식과 발급 site_cd 를 정한다.
+  입금 전 에스크로 가상계좌는 STE5 로 닫는다.
 <!-- @intent END -->
 
 ## 디렉토리

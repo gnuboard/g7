@@ -751,6 +751,10 @@ class PaymentCallbackController
         $tno = $validated['tno'] ?? '';
         $pgResponse = [];
         $isMobile = $encData === '' || $encInfo === '';
+        // 발급 site_cd — 서버 승인은 결제창 site_cd 를 설정 허용값으로 거른 값, 모바일 평문 분기는 승인키 발급 때
+        // 서버가 결제창에 실은 site_cd(브라우저 값을 쓰지 않는다)
+        $issuedSiteCd = $this->apiService->resolveApprovalSiteCd((string) ($validated['site_cd'] ?? ''));
+        $isEscrowIssue = false;
 
         if ($isMobile) {
             // 모바일 분기는 PG 서버 호출이 없어 계좌 정보의 유일한 출처가 브라우저 평문이다.
@@ -770,6 +774,11 @@ class PaymentCallbackController
                     'orderId' => $ordrIdxx,
                 ]));
             }
+
+            // 에스크로 여부·발급 site_cd 는 승인키 발급 때 서버가 결제창에 실은 값이다(state 대조를 통과한 뒤라 이 주문의 기록)
+            $windowFacts = $this->mobileVbankWindowFacts($order);
+            $isEscrowIssue = $windowFacts['escrow'];
+            $issuedSiteCd = $this->apiService->resolveApprovalSiteCd($windowFacts['site_cd']);
 
             // 모바일: 콜백 POST 의 평문 필드를 그대로 응답으로 취급
             // KCP 변종 키 모두 대응 (bankname|bank_name, depositor|account_holder, va_date|vnbank_expire_date)
@@ -958,15 +967,15 @@ class PaymentCallbackController
                 vbankNumber: $this->stringOrNullValue($account),
                 vbankHolder: $this->stringOrNullValue($pgResponse['depositor'] ?? null),
                 vbankDueAt: $vbankDueAt,
-                // 에스크로 가상계좌 — KCP 발급 응답(서버 호출 결과)의 escw_yn 만 근거로 쓴다. 모바일 평문 분기는 브라우저
-                // 값이라 쓰지 않는다. 아니면 건드리지 않는다(카드 승인과 같은 규칙).
-                isEscrow: ! $isMobile && ($pgResponse['escw_yn'] ?? '') === 'Y' ? true : null,
+                // 에스크로 가상계좌 — 서버 승인 분기는 KCP 발급 응답의 escw_yn, 모바일 평문 분기는 승인키 발급 때 서버가
+                // 결제창에 에스크로를 실었다는 기록을 근거로 쓴다(브라우저 값은 쓰지 않는다). 아니면 건드리지 않는다.
+                isEscrow: ($isMobile ? $isEscrowIssue : ($pgResponse['escw_yn'] ?? '') === 'Y') ? true : null,
                 paymentDevice: $isMobile ? 'mobile' : DeviceDetector::detect($request),
                 paymentMeta: [
                     'result_code' => $pgResponse['res_cd'] ?? null,
                     'tno' => $tno ?: null,
                     // 발급한 site_cd 를 남긴다 — 에스크로 가상계좌의 입금 통보는 에스크로 site_cd 로 온다
-                    ...$this->currentCredentialMeta($this->apiService->resolveApprovalSiteCd((string) ($validated['site_cd'] ?? ''))),
+                    ...$this->currentCredentialMeta($issuedSiteCd),
                     ...$this->approvalTaxMeta($order),
                     ...$this->carriedApprovalResultUnknown($order),
                     'bankname' => $bankname,

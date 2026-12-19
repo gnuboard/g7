@@ -173,6 +173,38 @@ class EscrowApprovalSiteCodeTest extends PluginTestCase
     }
 
     /**
+     * 기존 방식(CLI) 테스트 모드: PAYCO 결제창(전용 site_cd S6729)으로 인증한 거래는 CLI 인수의 site_cd 도 S6729 다.
+     *
+     * @scenario mode=legacy, window=payco
+     *
+     * @effects payco_window_is_approved_with_the_payco_site_cd
+     *
+     * @return void 반환값 없음
+     */
+    public function test_legacy_cli_approval_of_a_payco_window_uses_the_payco_site_cd(): void
+    {
+        $this->assertStringContainsString('site_cd=S6729,', $this->legacyCliApprovalArgs('S6729'));
+    }
+
+    /**
+     * REST 는 S6729 를 받지 않는다 — PAYCO 결제창도 일반 site_cd 로 열리므로 S6729 가 와도 따르지 않는다.
+     *
+     * @scenario mode=rest, window=payco
+     *
+     * @effects payco_site_cd_is_not_followed_in_rest
+     *
+     * @return void 반환값 없음
+     */
+    public function test_rest_approval_does_not_follow_the_legacy_payco_site_cd(): void
+    {
+        Http::fake([self::APPROVE_URL => Http::response(['res_cd' => '0000', 'tno' => '26603090300003', 'amount' => '1000', 'pay_method' => 'PACA'])]);
+
+        $this->apiService('rest')->approvePayment('ENC', 'INFO', 'ORD-PAYCO-1', '203.0.113.1', 1000, '00100000', 'nhnkcp_payco', 'S6729');
+
+        Http::assertSent(fn (Request $request) => $request['site_cd'] === 'T0000');
+    }
+
+    /**
      * 인수를 기록하는 CLI 스텁으로 기존 방식 승인을 실행하고 CLI 에 넘긴 결제 인수를 돌려준다.
      *
      * @param  string  $windowSiteCd  결제창 콜백의 site_cd

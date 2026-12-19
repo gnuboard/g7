@@ -111,6 +111,8 @@ effects:
   - net_cancel_full_omits_amount_fields
   # KVE-2026-2434 — 결제창 닫힘 보고·재결제 준비·결제 인증 콜백의 주문 소유자 확인과 승인-주문 결속
   - mobile_vbank_callback_with_matching_state_persists_account
+  - mobile_plaintext_vbank_uses_the_server_window_facts_for_escrow  # 평문 발급 콜백 — 에스크로·site_cd 는 승인키 발급 때 서버 기록
+  - mobile_plaintext_vbank_ignores_the_browser_site_cd  # 브라우저 site_cd 로 에스크로 표식·상점 코드를 바꿀 수 없다
   - issued_state_round_trips_through_the_callback
   - card_approval_key_does_not_issue_a_vbank_state
   - mobile_vbank_approval_key_issues_and_persists_the_session_state

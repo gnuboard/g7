@@ -63,6 +63,9 @@ class NhnKcpApiService
 
     private string $escrowSiteCd;
 
+    /** 기존 방식 테스트 모드의 PAYCO 전용 site_cd(S6729) — 그 밖의 모드는 빈 문자열(일반 site_cd 와 같다) */
+    private string $easyPaySiteCd = '';
+
     private string $siteKey;
 
     private string $binDir;
@@ -83,6 +86,11 @@ class NhnKcpApiService
         $settings = $this->pluginSettingsService->get(self::PLUGIN_IDENTIFIER) ?? [];
         $this->applyCredentials($settings, (bool) ($settings['is_test_mode'] ?? true));
         $this->apiMode = KcpApiMode::fromSettings($settings);
+        // PAYCO 결제창은 기존 방식 테스트 모드에서 전용 site_cd(S6729)로 열린다(KcpSoapService·결제창 설정과 같은 규칙).
+        // REST 는 S6729 를 받지 않아 일반 site_cd 를 쓰고, 라이브는 일반 site_cd 와 같다.
+        $this->easyPaySiteCd = $this->isTest && $this->apiMode === KcpApiMode::LEGACY
+            ? trim((string) ($settings['easy_pay_test_site_cd'] ?? 'S6729'))
+            : '';
         $this->binDir = dirname(__DIR__, 2).'/bin';
     }
 
@@ -110,7 +118,8 @@ class NhnKcpApiService
      * 결제창이 인증한 site_cd 로 승인에 쓸 site_cd 를 고른다.
      *
      * 에스크로 결제창은 에스크로 site_cd(테스트 T0007)로 열린다. 그 인증값을 일반 site_cd 로 승인하면 KCP 가
-     * 「[8014] 에스크로 거래 불가 가맹점」으로 거절한다. 결제창 site_cd 는 브라우저가 보낸 값이므로 설정의 에스크로
+     * 「[8014] 에스크로 거래 불가 가맹점」으로 거절한다. 기존 방식 테스트 모드의 PAYCO 결제창도 전용 site_cd(S6729)로
+     * 열리므로 승인도 그 값이어야 한다. 결제창 site_cd 는 브라우저가 보낸 값이므로 설정이 정한 에스크로·PAYCO
      * site_cd 와 같을 때만 따르고, 그 밖에는 일반 site_cd 를 쓴다 — 요청 값으로 다른 상점 코드를 고를 수 없다.
      *
      * @param  string  $windowSiteCd  결제창 콜백의 site_cd (없으면 빈 문자열)
@@ -120,8 +129,14 @@ class NhnKcpApiService
     {
         $windowSiteCd = trim($windowSiteCd);
 
-        if ($windowSiteCd !== '' && $this->escrowSiteCd !== '' && hash_equals($this->escrowSiteCd, $windowSiteCd)) {
-            return $this->escrowSiteCd;
+        if ($windowSiteCd === '') {
+            return $this->siteCd;
+        }
+
+        foreach ([$this->escrowSiteCd, $this->easyPaySiteCd] as $allowedSiteCd) {
+            if ($allowedSiteCd !== '' && hash_equals($allowedSiteCd, $windowSiteCd)) {
+                return $allowedSiteCd;
+            }
         }
 
         return $this->siteCd;

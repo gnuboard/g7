@@ -343,6 +343,11 @@ class MobileVbankCallbackBindingTest extends PluginTestCase
 
         $stored = $order->fresh()->payment->payment_meta['mobile_vbank_state']['nonce'] ?? null;
         $this->assertSame($echoed, $stored, '결제창에 실은 값과 저장된 값이 다르다');
+
+        // 평문 발급 콜백이 쓸 서버 사실 — 결제창에 실은 site_cd 와 에스크로 여부
+        $state = $order->fresh()->payment->payment_meta['mobile_vbank_state'] ?? [];
+        $this->assertSame($response->json('data.fields.site_cd'), $state['site_cd'] ?? null);
+        $this->assertFalse($state['escrow'] ?? null);
     }
 
     /**
@@ -442,5 +447,87 @@ class MobileVbankCallbackBindingTest extends PluginTestCase
         $this->assertSame('mobile', $payment->payment_device);
         $this->assertSame(PaymentStatusEnum::WAITING_DEPOSIT, $payment->payment_status);
         $this->assertSame('nhnkcp', $payment->pg_provider);
+    }
+
+    /**
+     * 서버가 결제창에 에스크로를 실은 모바일 가상계좌는 평문 발급 콜백에서도 에스크로로 기록하고, 발급 site_cd 도
+     * 승인키 발급 때 서버가 실은 값(설정 에스크로 site_cd)이다.
+     *
+     * @effects mobile_plaintext_vbank_uses_the_server_window_facts_for_escrow
+     *
+     * @return void 반환값 없음
+     */
+    public function test_mobile_plaintext_escrow_vbank_is_recorded_from_the_server_window_facts(): void
+    {
+        $this->mockEscrowPluginSettings();
+        $nonce = bin2hex(random_bytes(16));
+        $order = $this->createVbankOrder([
+            'mobile_vbank_state' => ['nonce' => $nonce, 'issued_at' => now()->toIso8601String(), 'escrow' => true, 'site_cd' => 'T0007'],
+        ]);
+
+        // 브라우저가 보낸 site_cd 는 쓰지 않는다
+        $this->post(self::CALLBACK_URL, $this->mobileVbankPayload($order, [
+            'param_opt_2' => $nonce,
+            'site_cd' => 'T0000',
+            'bankname' => '정상은행',
+            'account' => 'T4444444444',
+            'depositor' => 'NHN KCP',
+        ]));
+
+        $payment = $order->fresh()->payment;
+        $this->assertSame('T4444444444', $payment->vbank_number);
+        $this->assertTrue((bool) $payment->is_escrow);
+        $this->assertSame('T0007', $payment->payment_meta['site_cd'] ?? null);
+    }
+
+    /**
+     * 서버가 에스크로를 싣지 않은 모바일 가상계좌는 브라우저가 에스크로 site_cd 를 보내도 에스크로가 아니다.
+     *
+     * @effects mobile_plaintext_vbank_ignores_the_browser_site_cd
+     *
+     * @return void 반환값 없음
+     */
+    public function test_mobile_plaintext_vbank_ignores_a_browser_escrow_site_cd(): void
+    {
+        $this->mockEscrowPluginSettings();
+        $nonce = bin2hex(random_bytes(16));
+        $order = $this->createVbankOrder([
+            'mobile_vbank_state' => ['nonce' => $nonce, 'issued_at' => now()->toIso8601String(), 'escrow' => false, 'site_cd' => self::TEST_SITE_CD],
+        ]);
+
+        $this->post(self::CALLBACK_URL, $this->mobileVbankPayload($order, [
+            'param_opt_2' => $nonce,
+            'site_cd' => 'T0007',
+            'bankname' => '정상은행',
+            'account' => 'T5555555555',
+            'depositor' => 'NHN KCP',
+        ]));
+
+        $payment = $order->fresh()->payment;
+        $this->assertSame('T5555555555', $payment->vbank_number);
+        $this->assertFalse((bool) $payment->is_escrow);
+        $this->assertSame(self::TEST_SITE_CD, $payment->payment_meta['site_cd'] ?? null);
+    }
+
+    /**
+     * 에스크로 테스트 site_cd 를 둔 테스트 모드 설정으로 고정합니다.
+     *
+     * @return void 반환값 없음
+     */
+    private function mockEscrowPluginSettings(): void
+    {
+        $mock = $this->createMock(PluginSettingsService::class);
+        $mock->method('get')->willReturn([
+            'is_test_mode' => true,
+            'test_site_cd' => self::TEST_SITE_CD,
+            'test_site_key' => self::TEST_SITE_KEY,
+            'use_escrow' => true,
+            'escrow_test_site_cd' => 'T0007',
+            'live_site_cd' => '',
+            'live_site_key' => '',
+            'redirect_success_url' => '/shop/orders/{orderId}/complete',
+            'redirect_fail_url' => '/shop/checkout',
+        ]);
+        $this->app->instance(PluginSettingsService::class, $mock);
     }
 }
