@@ -4,16 +4,16 @@ namespace Plugins\Sirsoft\PayNhnkcp\Tests\Unit\Upgrades;
 
 use App\Extension\UpgradeContext;
 use App\Support\ExtensionStoragePath;
-use App\Upgrades\Data\Ext\Plugins\SirsoftPayNhnkcp\V1_2_2\Migrations\KeepLegacyApiModeForExistingInstall;
+use App\Upgrades\Data\Ext\Plugins\SirsoftPayNhnkcp\V1_3_0\Migrations\KeepLegacyApiModeForExistingInstall;
 use Illuminate\Support\Facades\File;
 use Tests\TestCase;
 
 // audit:allow test-extension-base-class reason: 설정 파일(전역 페이크 settings 디스크)만 쓰는 업그레이드 스텝 테스트라 DB 가 필요 없다 — PluginTestCase 의 RefreshDatabase(migrate:fresh)는 로컬 MySQL OOM 규율(mem:migrate-fresh-ddl-crashes-local-mysql)에 걸린다
 
 /**
- * 1.2.2 업그레이드 스텝 — 기존 설치의 KCP 통신 방식을 기존 방식으로 고정
+ * 1.3.0 업그레이드 스텝 — 기존 설치의 KCP 연동 방식을 기존 방식으로 고정
  *
- * 1.2.2 의 `api_mode` 기본값은 REST 라, 저장 파일에 키가 없는 기존 설치는 업데이트만으로 REST 로 읽혀
+ * 1.3.0 의 `api_mode` 기본값은 REST 라, 저장 파일에 키가 없는 기존 설치는 업데이트만으로 REST 로 읽혀
  * 인증서 없이 결제가 멈춘다. 스텝이 키가 없을 때만 `legacy` 를 기록한다.
  *
  * 시나리오 매니페스트: `tests/scenarios/upgrade-keep-legacy-api-mode.yaml`
@@ -33,7 +33,7 @@ class KeepLegacyApiModeForExistingInstallTest extends TestCase
         parent::setUp();
 
         // DataMigration 은 AbstractUpgradeStep 이 동적으로 require 하므로 일반 autoload 대상이 아니다.
-        require_once base_path('plugins/_bundled/sirsoft-pay_nhnkcp/upgrades/data/1.2.2/migrations/01_KeepLegacyApiModeForExistingInstall.php');
+        require_once base_path('plugins/_bundled/sirsoft-pay_nhnkcp/upgrades/data/1.3.0/migrations/01_KeepLegacyApiModeForExistingInstall.php');
 
         $this->path = ExtensionStoragePath::plugin('sirsoft-pay_nhnkcp', 'settings').'/setting.json';
         File::delete($this->path);
@@ -52,7 +52,7 @@ class KeepLegacyApiModeForExistingInstallTest extends TestCase
     }
 
     /**
-     * 통신 방식 키가 없는 저장 설정에는 기존 방식을 기록하고 다른 키는 그대로 둔다.
+     * 연동 방식 키가 없는 저장 설정에는 기존 방식을 기록하고 다른 키는 그대로 둔다.
      *
      * @scenario stored=without_key
      *
@@ -70,7 +70,7 @@ class KeepLegacyApiModeForExistingInstallTest extends TestCase
     }
 
     /**
-     * 운영자가 이미 고른 통신 방식은 바꾸지 않고, 다시 실행해도 결과가 같다.
+     * 운영자가 이미 고른 연동 방식은 바꾸지 않고, 다시 실행해도 결과가 같다.
      *
      * @scenario stored=with_key
      *
@@ -90,7 +90,7 @@ class KeepLegacyApiModeForExistingInstallTest extends TestCase
     }
 
     /**
-     * 설정을 한 번도 저장하지 않은 설치에는 통신 방식만 담은 파일을 만든다.
+     * 설정을 한 번도 저장하지 않은 설치에는 연동 방식만 담은 파일을 만든다.
      *
      * @scenario stored=missing_file
      *
@@ -98,7 +98,7 @@ class KeepLegacyApiModeForExistingInstallTest extends TestCase
      *
      * @return void 반환값 없음
      */
-    public function test_설정_파일이_없으면_통신_방식만_담아_만든다(): void
+    public function test_설정_파일이_없으면_연동_방식만_담아_만든다(): void
     {
         $this->runStep();
 
@@ -133,8 +133,8 @@ class KeepLegacyApiModeForExistingInstallTest extends TestCase
     {
         (new KeepLegacyApiModeForExistingInstall)->run(new UpgradeContext(
             fromVersion: '1.1.2',
-            toVersion: '1.2.2',
-            currentStep: '1.2.2',
+            toVersion: '1.3.0',
+            currentStep: '1.3.0',
             logChannel: 'extension-upgrade',
         ));
     }

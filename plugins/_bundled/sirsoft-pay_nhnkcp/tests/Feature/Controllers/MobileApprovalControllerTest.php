@@ -5,6 +5,8 @@ namespace Plugins\Sirsoft\PayNhnkcp\Tests\Feature\Controllers;
 use App\Models\User;
 use App\Services\PluginSettingsService;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Modules\Sirsoft\Ecommerce\Database\Factories\OrderFactory;
 use Modules\Sirsoft\Ecommerce\Database\Factories\OrderPaymentFactory;
 use Modules\Sirsoft\Ecommerce\Enums\OrderStatusEnum;
@@ -12,7 +14,10 @@ use Modules\Sirsoft\Ecommerce\Enums\PaymentMethodEnum;
 use Modules\Sirsoft\Ecommerce\Enums\PaymentStatusEnum;
 use Modules\Sirsoft\Ecommerce\Models\Order;
 use Plugins\Sirsoft\PayNhnkcp\Exceptions\NhnKcpApiException;
+use Plugins\Sirsoft\PayNhnkcp\Services\KcpCredentialService;
 use Plugins\Sirsoft\PayNhnkcp\Services\KcpSoapService;
+use Plugins\Sirsoft\PayNhnkcp\Services\NhnKcpApiService;
+use Plugins\Sirsoft\PayNhnkcp\Services\RestKcpTransport;
 use Plugins\Sirsoft\PayNhnkcp\Tests\PluginTestCase;
 
 class MobileApprovalControllerTest extends PluginTestCase
@@ -353,6 +358,47 @@ class MobileApprovalControllerTest extends PluginTestCase
             ->assertJsonPath('message', __('sirsoft-pay_nhnkcp::messages.responses.approval_key_failed', [
                 'reason' => __('sirsoft-pay_nhnkcp::messages.errors.mobile_payment_unavailable'),
             ]));
+    }
+
+    /**
+     * REST 거래등록 결과를 알 수 없으면 구매자에게 운영자용 안내(「KCP 상점관리자에서 확인」)가 아니라 고객용 일반
+     * 문구를 보이고, 원문은 서버 로그에 남긴다.
+     *
+     * @return void 반환값 없음
+     *
+     * @scenario request=rest_registration_failure
+     *
+     * @effects mobile_failure_shows_buyer_generic_message
+     */
+    public function test_rest_registration_failure_shows_buyer_generic_message(): void
+    {
+        $order = $this->createOrder(10000);
+        $settings = $this->createMock(PluginSettingsService::class);
+        $settings->method('get')->willReturn([
+            'api_mode' => 'rest',
+            'is_test_mode' => true,
+            'test_site_cd' => 'T0000',
+        ]);
+        $this->app->instance(PluginSettingsService::class, $settings);
+        foreach ([NhnKcpApiService::class, KcpSoapService::class, RestKcpTransport::class, KcpCredentialService::class] as $service) {
+            $this->app->forgetInstance($service);
+        }
+        Http::fake(['*' => Http::response('gateway down', 502)]);
+        Log::spy();
+
+        $response = $this->actingAs($order->user)
+            ->postJson(self::APPROVAL_KEY_ENDPOINT, $this->approvalKeyPayload($order));
+
+        $response->assertStatus(422)
+            ->assertJsonPath('success', false)
+            ->assertJsonPath('message', __('sirsoft-pay_nhnkcp::messages.responses.approval_key_failed', [
+                'reason' => __('sirsoft-pay_nhnkcp::messages.errors.mobile_payment_unavailable'),
+            ]));
+        $this->assertStringNotContainsString('상점관리자', (string) $response->getContent());
+        Log::shouldHaveReceived('error')
+            ->withArgs(fn (string $message, array $context = []) => $message === 'KCP: mobile approval key failed'
+                && ($context['error'] ?? '') === __('sirsoft-pay_nhnkcp::messages.errors.rest.result_unknown'))
+            ->once();
     }
 
     /**

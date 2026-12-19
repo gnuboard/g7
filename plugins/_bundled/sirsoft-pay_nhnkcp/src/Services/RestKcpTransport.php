@@ -7,6 +7,7 @@ namespace Plugins\Sirsoft\PayNhnkcp\Services;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Plugins\Sirsoft\PayNhnkcp\Exceptions\KcpRequestNotSentException;
 use Plugins\Sirsoft\PayNhnkcp\Exceptions\KcpResultUnknownException;
 use Plugins\Sirsoft\PayNhnkcp\Exceptions\NhnKcpApiException;
 use Plugins\Sirsoft\PayNhnkcp\Support\KcpPayType;
@@ -17,7 +18,7 @@ use Throwable;
  * KCP REST API 통신 — 승인·취소류·모바일 거래등록.
  *
  * 주소는 상수로 고정하고 리다이렉트를 따르지 않는다. 요청 형식이 어긋나면 보내기 전에 거절하고
- * (NhnKcpApiException), 보낸 뒤 결과를 단정할 수 없으면 KcpResultUnknownException 을 던진다.
+ * (KcpRequestNotSentException — 운영자에게 그대로 보이는 고정 안내), 보낸 뒤 결과를 단정할 수 없으면 KcpResultUnknownException 을 던진다.
  * 승인 성공 응답의 금액·거래번호 대조는 호출부가 한다 — 기존 방식과 같은 처리(금액 불일치 시 승인분 취소)를
  * 두 방식이 함께 타게 하기 위해서다. 변경(취소·부분취소·에스크로) 성공 응답은 요청과 맞지 않으면 여기서 결과 불명으로 막는다.
  * 응답은 기존 방식과 같은 `array<string, string>` 모양으로 돌려준다.
@@ -88,7 +89,7 @@ class RestKcpTransport
      * @param  string  $encInfo  결제창 암호화 정보
      * @return array<string, string> KCP 승인 응답 (res_cd·res_msg·tno·amount·pay_method·…)
      *
-     * @throws NhnKcpApiException 요청 값이나 인증 자료가 쓸 수 없을 때 (요청을 보내지 않는다)
+     * @throws KcpRequestNotSentException 요청 값이나 인증 자료가 쓸 수 없을 때 (요청을 보내지 않는다)
      * @throws KcpResultUnknownException 보낸 뒤 결과를 알 수 없을 때
      */
     public function approve(
@@ -151,7 +152,7 @@ class RestKcpTransport
      * @param  array<string, string>  $fields  요청 필드 — tno·mod_type 필수, 그 밖은 유형별 (mod_desc·mod_mny·rem_mny·tax_flag·deli_numb·…)
      * @return array<string, string> KCP 응답 (res_cd·res_msg·tno·mod_mny·rem_mny·mod_pcan_seq_no·…)
      *
-     * @throws NhnKcpApiException 요청 값이나 인증 자료가 쓸 수 없을 때 (요청을 보내지 않는다)
+     * @throws KcpRequestNotSentException 요청 값이나 인증 자료가 쓸 수 없을 때 (요청을 보내지 않는다)
      * @throws KcpResultUnknownException 보낸 뒤 결과를 알 수 없을 때
      */
     public function modify(bool $isTestMode, string $siteCd, array $fields): array
@@ -255,7 +256,8 @@ class RestKcpTransport
      * @param  bool  $escrow  에스크로 여부
      * @return array<string, string> KCP 응답 (Code·Message·approvalKey·PayUrl·…) — Code 가 0000 이면 승인키·주소가 검증된 상태
      *
-     * @throws NhnKcpApiException 요청 값이 쓸 수 없거나 성공 응답의 승인키·주소가 어긋날 때
+     * @throws KcpRequestNotSentException 요청 값이 쓸 수 없을 때 (요청을 보내지 않는다)
+     * @throws NhnKcpApiException 성공 응답의 승인키·주소가 어긋날 때
      * @throws KcpResultUnknownException 보낸 뒤 결과를 알 수 없을 때
      */
     public function registerMobileTrade(
@@ -374,13 +376,13 @@ class RestKcpTransport
      * @param  string  $messageKey  `messages.errors.rest.*` 키
      * @return never 반환하지 않는다
      *
-     * @throws NhnKcpApiException 언제나
+     * @throws KcpRequestNotSentException 언제나
      */
     private function reject(string $reason, string $messageKey = 'request_invalid'): never
     {
         Log::warning('KCP REST request rejected before send', ['reason' => $reason]);
 
-        throw new NhnKcpApiException(__('sirsoft-pay_nhnkcp::messages.errors.rest.'.$messageKey));
+        throw new KcpRequestNotSentException(__('sirsoft-pay_nhnkcp::messages.errors.rest.'.$messageKey));
     }
 
     /**
@@ -404,7 +406,7 @@ class RestKcpTransport
      * @param  array<string, string>  $fields  요청 필드
      * @return void 반환값 없음
      *
-     * @throws NhnKcpApiException 금액이 형식에 맞지 않거나 맞지 않을 때
+     * @throws KcpRequestNotSentException 금액이 형식에 맞지 않거나 맞지 않을 때
      */
     private function assertPartialAmounts(array $fields): void
     {
@@ -441,7 +443,7 @@ class RestKcpTransport
      * @param  string  $siteCd  사이트 코드
      * @return void 반환값 없음
      *
-     * @throws NhnKcpApiException 형식이 어긋날 때
+     * @throws KcpRequestNotSentException 형식이 어긋날 때
      */
     private function assertSiteCd(string $siteCd): void
     {
@@ -456,7 +458,7 @@ class RestKcpTransport
      * @param  string  $orderNumber  주문번호
      * @return void 반환값 없음
      *
-     * @throws NhnKcpApiException 형식이 어긋날 때
+     * @throws KcpRequestNotSentException 형식이 어긋날 때
      */
     private function assertOrderNumber(string $orderNumber): void
     {

@@ -666,7 +666,7 @@ class PaymentCallbackController
                     'tx_cd' => $txCd,
                     'op_cd' => $opCd,
                     'noti_id' => $notiId,
-                    ...$this->currentCredentialMeta((string) ($validated['site_cd'] ?? '')),
+                    ...$this->currentCredentialMeta((string) ($validated['site_cd'] ?? ''), $order),
                     ...$this->approvalTaxMeta($order),
                     ...$this->carriedApprovalResultUnknown($order),
                     'bank_code' => $validated['bank_code'] ?? null,
@@ -1122,16 +1122,22 @@ class PaymentCallbackController
     /**
      * 결제 당시 KCP 상점 설정을 payment_meta 에 남겨 이후 환불/통보 검증에 사용한다.
      *
-     * site_key 같은 비밀값은 저장하지 않고, 공개 식별자인 site_cd 와 test/live 모드만 저장한다.
+     * site_key 같은 비밀값은 저장하지 않고, 공개 식별자인 site_cd 와 test/live 모드만 저장한다. 승인한 연동 방식
+     * (`kcp_api_mode`: rest·legacy)도 남기지만 **기록만** 한다 — 취소·배송등록은 그때의 설정 방식으로 보낸다(두 방식이
+     * 서로의 거래를 취소한다, 명세 6-2). 이 값은 실패 로그·KCP 상점관리자 대사에서 승인 방식을 가리는 근거다.
      *
      * @param  string  $siteCd  결제 당시 사이트 코드 (빈 값이면 현재 설정)
-     * @return array{site_cd: string, is_test_mode: bool}
+     * @param  OrderRecord|null  $issued  입금 통보처럼 앞선 승인(발급)이 있는 주문 — 그때의 방식을 그대로 넘긴다
+     * @return array{site_cd: string, is_test_mode: bool, kcp_api_mode: string}
      */
-    private function currentCredentialMeta(string $siteCd = ''): array
+    private function currentCredentialMeta(string $siteCd = '', ?OrderRecord $issued = null): array
     {
+        $issuedMode = ($issued?->payment?->paymentMeta ?? [])['kcp_api_mode'] ?? null;
+
         return [
             'site_cd' => $siteCd !== '' ? $siteCd : $this->apiService->getSiteCd(),
             'is_test_mode' => $this->apiService->isTestMode(),
+            'kcp_api_mode' => is_string($issuedMode) && $issuedMode !== '' ? $issuedMode : $this->apiService->getApiMode(),
         ];
     }
 

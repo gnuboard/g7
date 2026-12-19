@@ -419,6 +419,8 @@ class ClaimPaymentApproveListener implements HookListenerInterface
         return $this->sanitizePgResponse($pgResponse, self::CLAIM_AUTH_RESPONSE_KEYS) + [
             'site_cd' => $apiService->getSiteCd(),
             'is_test_mode' => $apiService->isTestMode(),
+            // 승인한 연동 방식 — 기록만 한다(취소는 그때의 설정 방식으로 보낸다)
+            'kcp_api_mode' => $apiService->getApiMode(),
         ];
     }
 

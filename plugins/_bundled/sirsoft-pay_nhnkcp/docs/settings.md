@@ -97,7 +97,7 @@ _등록하는 메뉴가 없습니다._
 
 | 확장 | 유형 | 버전 제약 | 번들 |
 |---|---|---|---|
-| `sirsoft-ecommerce` | 모듈 | `>=1.4.0` | ✅ |
+| `sirsoft-ecommerce` | 모듈 | `>=1.4.3` | ✅ |
 
 **이 확장에 의존하는 확장** (이 확장을 비활성화하면 함께 영향을 받습니다)
 
@@ -105,9 +105,9 @@ _등록하는 메뉴가 없습니다._
 <!-- @generated:dependencies END -->
 
 <!-- @intent START -->
-`sirsoft-ecommerce >=1.3.3` 하드 의존은 §data-model.md 에서 설명한 구조(결제 상태는
+`sirsoft-ecommerce >=1.4.3` 하드 의존은 §data-model.md 에서 설명한 구조(결제 상태는
 이커머스가 소유, 이 플러그인은 절차만 소유)의 직접적 결과입니다 — 이커머스 없이는 이
 플러그인이 다룰 주문 자체가 존재하지 않습니다. 이커머스의 PG 등록 훅이나 `Order` 모델
 구조가 바뀌면 이 최소 버전을 올려야 합니다(§코어 AGENTS.md "확장 → 확장 동기화").
-최소 버전 1.3.3 은 영세(세율 0%) 금액을 주문 정보로 나눠 주는 버전입니다 — 결제창·부분취소의 비과세 금액(면세 + 영세)을 이 값으로 계산합니다. 그 앞 1.3.0 은 관리자 주문 목록 결제수단 칸의 표시 자리(확장점 `admin_order_list_payment_method_badges`)와 표시 라벨 필터 훅(`sirsoft-ecommerce.order.filter_payment_method_display_label`)을 도입했습니다.
+최소 버전 1.4.3 은 결제 조회 계약에 「세금 값을 담은 가장 이른 환불 기록」 조회를 더하고 PG 환불 결과 불명 표식을 둔 버전입니다 — 승인 때 복합과세 기록이 없는 옛 결제의 부분취소 판정과 결과 불명 환불의 장부 표식을 이 계약으로 처리합니다(업그레이드 스텝 1.3.0 의 `00_RequireEcommerce143` 가 그보다 낮은 이커머스에서 갱신을 멈춥니다). 그 앞 1.3.3 은 영세(세율 0%) 금액을 주문 정보로 나눠 주는 버전입니다 — 결제창·부분취소의 비과세 금액(면세 + 영세)을 이 값으로 계산합니다. 그 앞 1.3.0 은 관리자 주문 목록 결제수단 칸의 표시 자리(확장점 `admin_order_list_payment_method_badges`)와 표시 라벨 필터 훅(`sirsoft-ecommerce.order.filter_payment_method_display_label`)을 도입했습니다.
 <!-- @intent END -->

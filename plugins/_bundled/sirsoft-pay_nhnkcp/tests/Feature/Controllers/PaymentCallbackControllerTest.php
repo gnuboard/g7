@@ -204,6 +204,7 @@ class PaymentCallbackControllerTest extends PluginTestCase
             ? $mock->method('approvePayment')
             : $mock->expects($this->exactly($approveCalls))->method('approvePayment');
         $expectation->willReturn($cliResponse);
+        $mock->method('getApiMode')->willReturn('legacy');
         $this->app->instance(NhnKcpApiService::class, $mock);
     }
 
@@ -698,6 +699,8 @@ class PaymentCallbackControllerTest extends PluginTestCase
         $payment->refresh();
         $this->assertEquals($tno, $payment->transaction_id);
         $this->assertFalse($payment->payment_meta['kcp_mixed_tax']);
+        // 승인한 연동 방식은 기록만 한다(취소는 그때의 설정 방식으로 보낸다)
+        $this->assertSame('legacy', $payment->payment_meta['kcp_api_mode']);
     }
 
     /**
@@ -1352,6 +1355,7 @@ class PaymentCallbackControllerTest extends PluginTestCase
     {
         $order = $this->createTestOrder(30000, [], PaymentMethodEnum::VBANK);
         $this->markVbankIssued($order, 'KCP_VBANK_TNO_50');
+        $order->payment->update(['payment_meta' => [...$order->payment->fresh()->payment_meta, 'kcp_api_mode' => 'legacy']]);
 
         $response = $this->postVbankNotify(
             $this->makeVbankNotifyPayload($order->order_number, 30000, [
@@ -1364,6 +1368,8 @@ class PaymentCallbackControllerTest extends PluginTestCase
 
         $order->refresh();
         $this->assertEquals(OrderStatusEnum::PAYMENT_COMPLETE, $order->order_status);
+        // 입금 통보는 meta 를 통째로 바꾸지만 발급 때의 연동 방식을 그대로 넘긴다 — 통보 시점 설정(rest)으로 덮지 않는다
+        $this->assertSame('legacy', $order->payment->fresh()->payment_meta['kcp_api_mode']);
     }
 
     /**

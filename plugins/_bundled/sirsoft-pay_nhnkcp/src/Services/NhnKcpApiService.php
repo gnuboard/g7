@@ -7,6 +7,7 @@ namespace Plugins\Sirsoft\PayNhnkcp\Services;
 use App\Extension\HookManager;
 use App\Services\PluginSettingsService;
 use Illuminate\Support\Facades\Log;
+use Plugins\Sirsoft\PayNhnkcp\Exceptions\KcpRequestNotSentException;
 use Plugins\Sirsoft\PayNhnkcp\Exceptions\KcpResultUnknownException;
 use Plugins\Sirsoft\PayNhnkcp\Exceptions\NhnKcpApiException;
 use Plugins\Sirsoft\PayNhnkcp\Exceptions\NhnKcpRejectedException;
@@ -725,7 +726,7 @@ class NhnKcpApiService
 
         if ($isPartial) {
             if (! isset($fields['rem_mny'], $fields['mod_mny'])) {
-                throw new NhnKcpApiException(__('sirsoft-pay_nhnkcp::messages.errors.rest.partial_amount_invalid'));
+                throw new KcpRequestNotSentException(__('sirsoft-pay_nhnkcp::messages.errors.rest.partial_amount_invalid'));
             }
 
             $fields['mod_type'] = 'STPC';

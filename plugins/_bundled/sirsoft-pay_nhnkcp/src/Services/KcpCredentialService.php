@@ -6,7 +6,7 @@ namespace Plugins\Sirsoft\PayNhnkcp\Services;
 
 use App\Services\PluginSettingsService;
 use OpenSSLAsymmetricKey;
-use Plugins\Sirsoft\PayNhnkcp\Exceptions\NhnKcpApiException;
+use Plugins\Sirsoft\PayNhnkcp\Exceptions\KcpRequestNotSentException;
 use Plugins\Sirsoft\PayNhnkcp\Support\KcpPublicTestCredentials;
 
 /**
@@ -129,14 +129,14 @@ class KcpCredentialService
      * @param  bool  $isTestMode  테스트 모드 여부
      * @return void 반환값 없음
      *
-     * @throws NhnKcpApiException 인증서·개인키가 없거나 맞지 않거나 만료됐을 때 (오류 코드만 담는다)
+     * @throws KcpRequestNotSentException 인증서·개인키가 없거나 맞지 않거나 만료됐을 때 (오류 코드만 담는다)
      */
     public function assertUsable(bool $isTestMode): void
     {
         $inspection = $this->inspectStored($isTestMode);
 
         if (! $inspection['ok']) {
-            throw new NhnKcpApiException($this->unusableMessage($inspection['errors']));
+            throw new KcpRequestNotSentException($this->unusableMessage($inspection['errors']));
         }
     }
 
@@ -146,14 +146,14 @@ class KcpCredentialService
      * @param  bool  $isTestMode  테스트 모드 여부
      * @return string 직렬화한 서비스 인증서
      *
-     * @throws NhnKcpApiException 인증서가 없거나 읽을 수 없을 때
+     * @throws KcpRequestNotSentException 인증서가 없거나 읽을 수 없을 때
      */
     public function certInfo(bool $isTestMode): string
     {
         $certPem = trim($this->stored($isTestMode)['cert']);
 
         if ($certPem === '' || strlen($certPem) > self::MAX_PEM_BYTES || @openssl_x509_read($certPem) === false) {
-            throw new NhnKcpApiException($this->unusableMessage(['cert_invalid']));
+            throw new KcpRequestNotSentException($this->unusableMessage(['cert_invalid']));
         }
 
         return str_replace(["\r", "\n"], '', $certPem);
@@ -170,7 +170,7 @@ class KcpCredentialService
      * @param  string  $modType  변경 유형 코드
      * @return string Base64 서명
      *
-     * @throws NhnKcpApiException 개인키를 읽을 수 없거나 서명에 실패했을 때
+     * @throws KcpRequestNotSentException 개인키를 읽을 수 없거나 서명에 실패했을 때
      */
     public function sign(bool $isTestMode, string $siteCd, string $tno, string $modType): string
     {
@@ -179,13 +179,13 @@ class KcpCredentialService
         $key = $this->loadPrivateKey($stored['key'], $stored['password'], $errors);
 
         if ($key === null) {
-            throw new NhnKcpApiException($this->unusableMessage($errors));
+            throw new KcpRequestNotSentException($this->unusableMessage($errors));
         }
 
         $signature = '';
 
         if (! openssl_sign($siteCd.'^'.$tno.'^'.$modType, $signature, $key, OPENSSL_ALGO_SHA256)) {
-            throw new NhnKcpApiException($this->unusableMessage(['key_invalid']));
+            throw new KcpRequestNotSentException($this->unusableMessage(['key_invalid']));
         }
 
         return base64_encode($signature);

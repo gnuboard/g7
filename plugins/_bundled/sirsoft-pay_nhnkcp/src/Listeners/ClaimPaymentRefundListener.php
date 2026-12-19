@@ -9,6 +9,8 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Modules\Sirsoft\Ecommerce\Contracts\Payment\ClaimPaymentLookup;
 use Modules\Sirsoft\Ecommerce\Models\ClaimPayment;
+use Plugins\Sirsoft\PayNhnkcp\Concerns\DescribesKcpFailure;
+use Plugins\Sirsoft\PayNhnkcp\Exceptions\KcpResultUnknownException;
 use Plugins\Sirsoft\PayNhnkcp\Services\NhnKcpApiService;
 use Plugins\Sirsoft\PayNhnkcp\Services\RestKcpTransport;
 
@@ -24,6 +26,11 @@ use Plugins\Sirsoft\PayNhnkcp\Services\RestKcpTransport;
  */
 class ClaimPaymentRefundListener implements HookListenerInterface
 {
+    use DescribesKcpFailure;
+
+    /** 보낸 뒤 결과를 단정할 수 없는 환불의 오류 코드 — 이커머스가 이 코드로 클레임 결제 환불에 결과 불명 표식을 남긴다 */
+    private const PG_RESULT_UNKNOWN = 'PG_RESULT_UNKNOWN';
+
     private const PG_PROVIDER_ID = 'nhnkcp';
 
     /**
@@ -137,7 +144,13 @@ class ClaimPaymentRefundListener implements HookListenerInterface
                 'error' => $e->getMessage(),
             ]);
 
-            return $this->failure('PG_API_ERROR', $e->getMessage());
+            // 보낸 뒤 결과를 단정할 수 없으면(시간 초과·응답 대조 불일치) 일반 실패와 다른 코드로 알린다 — 이커머스가
+            // 그 클레임 결제에 표식을 남겨 같은 환불을 다시 보내지 않게 한다. 사유는 거절·결과 불명·보내지 않음만
+            // 그대로 싣고 통신·내부 오류 원문은 위 로그에만 남긴다.
+            return $this->failure(
+                $e instanceof KcpResultUnknownException ? self::PG_RESULT_UNKNOWN : 'PG_API_ERROR',
+                $this->kcpFailureReason($e, 'refund.pg_failed'),
+            );
         }
     }
 

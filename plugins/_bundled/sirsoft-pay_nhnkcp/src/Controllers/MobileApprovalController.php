@@ -11,6 +11,7 @@ use App\Support\SiteUrl;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Log;
 use Modules\Sirsoft\Ecommerce\Contracts\Payment\Data\OrderRecord;
 use Modules\Sirsoft\Ecommerce\Contracts\Payment\PaymentGatewayBridge;
 use Plugins\Sirsoft\PayNhnkcp\Concerns\BindsMobileVbankSession;
@@ -266,9 +267,17 @@ class MobileApprovalController
             ]);
 
         } catch (NhnKcpApiException $e) {
-            // 예외 문구는 KCP 서비스가 번역 키로 만든 안내(연결 불가·승인키 거절 사유)라 사유 자리에 그대로 싣는다.
+            // 이 응답은 구매자 화면에 그대로 뜬다. 예외 문구는 운영자용(KCP 응답 코드·WSDL 파일 경로·「KCP 상점관리자에서
+            // 확인」 같은 REST 안내)이라 싣지 않고, 원문은 서버 로그에 남긴다. 승인키 단계는 돈이 움직이지 않으므로
+            // 구매자는 다른 결제수단을 고르거나 다시 시도하면 된다.
+            Log::error('KCP: mobile approval key failed', [
+                'order_number' => $validated['order_number'] ?? null,
+                'exception_class' => $e::class,
+                'error' => $e->getMessage(),
+            ]);
+
             return ResponseHelper::pluginError('sirsoft-pay_nhnkcp', 'messages.responses.approval_key_failed', 422, null, [
-                'reason' => $e->getMessage(),
+                'reason' => __('sirsoft-pay_nhnkcp::messages.errors.mobile_payment_unavailable'),
             ]);
         }
     }

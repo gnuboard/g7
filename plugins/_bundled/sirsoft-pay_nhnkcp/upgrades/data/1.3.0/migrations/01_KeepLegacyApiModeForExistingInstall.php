@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Upgrades\Data\Ext\Plugins\SirsoftPayNhnkcp\V1_2_2\Migrations;
+namespace App\Upgrades\Data\Ext\Plugins\SirsoftPayNhnkcp\V1_3_0\Migrations;
 
 use App\Extension\Helpers\FilePermissionHelper;
 use App\Extension\Upgrade\DataMigration;
@@ -11,11 +11,11 @@ use App\Support\ExtensionStoragePath;
 use Illuminate\Support\Facades\File;
 
 /**
- * 기존 설치의 KCP 통신 방식을 기존 방식(`legacy`)으로 고정한다.
+ * 기존 설치의 KCP 연동 방식을 기존 방식(`legacy`)으로 고정한다.
  *
  * 배경:
  *
- * 1.2.2 는 `api_mode` 설정을 새로 두고 기본값을 `rest` 로 한다. 설정 조회는 기본값 위에 저장 파일을 덮으므로,
+ * 1.3.0 은 `api_mode` 설정을 새로 두고 기본값을 `rest` 로 한다. 설정 조회는 기본값 위에 저장 파일을 덮으므로,
  * 저장 파일에 이 키가 없는 기존 설치는 업데이트하자마자 REST 로 읽힌다 — 그런데 REST 에 필요한 서비스 인증서·
  * 개인키가 없어 결제가 멈춘다. 그래서 키가 없으면 `legacy` 를 써 둔다.
  *
@@ -32,7 +32,7 @@ use Illuminate\Support\Facades\File;
  */
 final class KeepLegacyApiModeForExistingInstall implements DataMigration
 {
-    /** 1.2.2 시점 값 동결 */
+    /** 1.3.0 시점 값 동결 */
     private const KEY = 'api_mode';
 
     private const LEGACY = 'legacy';
@@ -48,7 +48,7 @@ final class KeepLegacyApiModeForExistingInstall implements DataMigration
     }
 
     /**
-     * 저장 설정에 통신 방식이 없으면 기존 방식을 기록한다. idempotent.
+     * 저장 설정에 연동 방식이 없으면 기존 방식을 기록한다. idempotent.
      *
      * @param  UpgradeContext  $context  업그레이드 컨텍스트 (로거 등)
      * @return void 반환값 없음
@@ -63,13 +63,13 @@ final class KeepLegacyApiModeForExistingInstall implements DataMigration
             $settings = json_decode(File::get($path), true);
 
             if (! is_array($settings)) {
-                $context->logger->warning('[sirsoft-pay_nhnkcp] 설정 JSON 형식 비정상 — 통신 방식 고정 skip (설정 화면에서 직접 선택 필요)');
+                $context->logger->warning('[sirsoft-pay_nhnkcp] 설정 JSON 형식 비정상 — 연동 방식 고정 skip (설정 화면에서 직접 선택 필요)');
 
                 return;
             }
 
             if (array_key_exists(self::KEY, $settings)) {
-                $context->logger->info('[sirsoft-pay_nhnkcp] 통신 방식이 이미 설정됨 — 변경 없음', [
+                $context->logger->info('[sirsoft-pay_nhnkcp] 연동 방식이 이미 설정됨 — 변경 없음', [
                     'api_mode' => $settings[self::KEY],
                 ]);
 
@@ -77,6 +77,7 @@ final class KeepLegacyApiModeForExistingInstall implements DataMigration
             }
         } else {
             File::ensureDirectoryExists($dir);
+            FilePermissionHelper::inheritOwnershipFromParent($dir);
         }
 
         $settings[self::KEY] = self::LEGACY;
@@ -84,6 +85,6 @@ final class KeepLegacyApiModeForExistingInstall implements DataMigration
         File::put($path, json_encode($settings, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT));
         FilePermissionHelper::inheritOwnershipFromParent($path);
 
-        $context->logger->info('[sirsoft-pay_nhnkcp] 기존 설치의 통신 방식을 기존 방식(legacy)으로 고정했습니다 — REST 전환은 인증서 등록 뒤 설정 화면에서');
+        $context->logger->info('[sirsoft-pay_nhnkcp] 기존 설치의 연동 방식을 기존 방식(legacy)으로 고정했습니다 — REST 전환은 인증서 등록 뒤 설정 화면에서');
     }
 }

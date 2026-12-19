@@ -13,13 +13,15 @@ use Modules\Sirsoft\Ecommerce\Contracts\Payment\PaymentLookup;
 use Modules\Sirsoft\Ecommerce\Models\Order;
 use Modules\Sirsoft\Ecommerce\Models\OrderPayment;
 use Modules\Sirsoft\Ecommerce\Models\OrderRefund;
+use Plugins\Sirsoft\PayNhnkcp\Concerns\DescribesKcpFailure;
 use Plugins\Sirsoft\PayNhnkcp\Exceptions\KcpResultUnknownException;
-use Plugins\Sirsoft\PayNhnkcp\Exceptions\NhnKcpRejectedException;
 use Plugins\Sirsoft\PayNhnkcp\Services\NhnKcpApiService;
 use Plugins\Sirsoft\PayNhnkcp\Services\RestKcpTransport;
 
 class PaymentRefundListener implements HookListenerInterface
 {
+    use DescribesKcpFailure;
+
     /** 보낸 뒤 결과를 단정할 수 없는 환불의 오류 코드 — 이커머스 실패 로그의 error_code 로 남는다 */
     private const PG_RESULT_UNKNOWN = 'PG_RESULT_UNKNOWN';
 
@@ -407,9 +409,9 @@ class PaymentRefundListener implements HookListenerInterface
                 // 보낸 뒤 결과를 단정할 수 없으면(시간 초과·응답 대조 불일치) 일반 실패와 다른 코드로 알린다 —
                 // 이커머스는 실패로 롤백하고, 이 코드는 그 실패 로그(error_code)에 남는다.
                 'error_code' => $e instanceof KcpResultUnknownException ? self::PG_RESULT_UNKNOWN : 'PG_API_ERROR',
-                // 이 사유는 쇼핑몰이 「PG 환불 처리에 실패했습니다. (…)」 안내에 끼워 회원·비회원·관리자 응답으로 낸다 —
-                // 결제대행사 거절 사유만 그대로 싣고 통신·내부 오류 원문은 위 로그에만 남긴다.
-                'error_message' => $this->refundFailureReason($e),
+                // 이 사유는 쇼핑몰이 관리자 응답의 「PG 환불 처리에 실패했습니다. (…)」 안내에 끼운다(회원·비회원 면은
+                // 쇼핑몰이 일반 문구로 바꾼다) — 거절·결과 불명·보내지 않음 사유만 그대로 싣고 통신·내부 오류 원문은 위 로그에만 남긴다.
+                'error_message' => $this->kcpFailureReason($e, 'refund.pg_failed'),
                 'transaction_id' => null,
             ];
         }
@@ -538,26 +540,5 @@ class PaymentRefundListener implements HookListenerInterface
         }
 
         return (float) $payment->cancelled_amount;
-    }
-
-    /**
-     * 환불 실패 결과에 실을 사유를 고릅니다.
-     *
-     * NHN KCP 가 돌려준 거절 사유는 운영자·구매자가 조치에 쓰는 정보라 그대로 싣는다. 결과 불명(보낸 뒤 결과를 받지
-     * 못함)은 고정 안내 문구(「KCP 상점관리자에서 결과를 확인」)라 원문 노출이 없고, 다시 시도하기 전에 대사하라는
-     * 조치 안내이므로 함께 싣는다. 통신 예외(연결·시간 초과)
-     * 원문에는 결제대행사 API 주소와 cURL 오류 문구가, DB 예외 원문에는 SQL·DB 접속 정보가 담기므로 운영 모드에서는
-     * 일반 문구로 바꾼다(원문은 호출 측이 서버 로그에 남긴다). 디버그 모드는 코어 관례(SafeExceptionMessage)대로 원문을 둔다.
-     *
-     * @param  \Throwable  $e  환불 중 잡은 예외
-     * @return string 결과에 실을 사유
-     */
-    private function refundFailureReason(\Throwable $e): string
-    {
-        if ($e instanceof NhnKcpRejectedException || $e instanceof KcpResultUnknownException || config('app.debug')) {
-            return $e->getMessage();
-        }
-
-        return __('sirsoft-pay_nhnkcp::messages.refund.pg_failed');
     }
 }
