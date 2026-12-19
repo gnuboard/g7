@@ -71,6 +71,7 @@
 
 - 훅 `sirsoft-ecommerce.review.after_status_change`·`sirsoft-ecommerce.order.after_seller_notify`(action), `sirsoft-ecommerce.inquiry.ensure_board`(filter)를 추가했습니다.
 - 주문 요청이 `payment_method_id`(고른 결제수단 id 그대로)·`desired_delivery_date`·`guest_privacy_agreed`·`guest_privacy_text`(보여 준 동의 글) 를, 주문서 응답이 `no_earn_payment_methods`·`guest_privacy_consent` 를 주고받습니다. 상품 응답에 `is_phone_inquiry`·`inquiry_phone` 이 생겼고, 전화 문의 상품의 가격 필드는 `null` 입니다. 직접 만든 템플릿은 가격이 `null` 일 때를 처리해 주세요.
+- 결제 플러그인 계약 `PaymentLookup` 에 `earliestRefundTaxSplit()` 을 추가했습니다. 승인 때 과세 구성을 남기지 않은 옛 결제의 부분취소에서, 세금 값을 담은 가장 이른 환불의 취소 전 과세 구분(면세·과세·부가세)을 읽습니다 — 교환 차액 환불처럼 세금 값이 없는 기록은 건너뜁니다.
 
 #### 상품 라벨
 

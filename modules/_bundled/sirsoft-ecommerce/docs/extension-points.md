@@ -1893,7 +1893,7 @@ NHN KCP·나이스페이먼츠·토스페이먼츠)은 이 표식으로만 항�
 | 계약 | 하는 일 | 주요 메서드 |
 |---|---|---|
 | `Contracts\Payment\PaymentGatewayBridge` | 아래 네 계약을 묶은 것. 보통 이것 하나를 주입받는다 | (하위 계약 전부) |
-| `Contracts\Payment\PaymentLookup` | 결제 행 조회와 금액 계산 | `isTransactionPaid`, `findPaymentByTransactionId`, `findPaymentByOrderNumber`, `listEscrowPayments`, `listPaymentsByProvider`, `listPaymentBriefsByProvider`, `findReceiptPayment`, `latestRefund`, `resolveChargeAmount`, `pgTaxSplit`, `describePayment`, `defaultPgProvider` |
+| `Contracts\Payment\PaymentLookup` | 결제 행 조회와 금액 계산 | `isTransactionPaid`, `findPaymentByTransactionId`, `findPaymentByOrderNumber`, `listEscrowPayments`, `listPaymentsByProvider`, `listPaymentBriefsByProvider`, `findReceiptPayment`, `latestRefund`, `resolveChargeAmount`, `pgTaxSplit`, `earliestRefundTaxSplit`(1.4.3), `describePayment`, `defaultPgProvider` |
 | `Contracts\Payment\OrderAccess` | 주문 조회, 구매자 연락처, 비회원 조회 토큰, 관리자 권한 범위 판정 | `findOrderByNumber`, `findOrderModel`, `getShippingAddress`, `findBuyerContact`, `getOrderMeta`, `verifyGuestOrderToken`, `issueGuestOrderToken`, `isOrderWithinScope`, `isTransactionWithinScope`, `orderNumbersWithinScope` |
 | `Contracts\Payment\ClaimPaymentLookup` | 클레임(교환, 반품) 추가 결제 건 조회 | `isClaimPaymentNumber`, `findClaimPayment`, `findClaimPaymentModel`, `describeClaimPayment`, `resolveClaimCharge`, `claimPaymentTotals` |
 | `Contracts\Payment\PaymentLifecycle` | 결제 상태 쓰기 | `completePayment`, `failPayment`, `recordPaymentCancellation`, `recordPaymentFailure`, `markPaymentWindowClosed`, `onVbankAccountIssued`, `expireAwaitingDeposit`, `recordDepositAfterCancel`, `cancelOrderForVbankRefund`, `restoreForRetry`, `recordPgAttributes`, `mergePaymentMeta`, `mutatePaymentMetaWithLock`, `scrubPaymentMetaKeys`, `mutateOrderMetaWithLock` |
@@ -1972,7 +1972,7 @@ NHN KCP·나이스페이먼츠·토스페이먼츠)은 이 표식으로만 항�
 
 결제 훅(`payment.refund`, `payment.close_vbank`, `claim_payment.*` 등)은 지금처럼 `Order`, `OrderPayment`, `ClaimPayment`, `OrderRefund`
 Model 을 넘긴다(매니페스트 `public_api.readonly_models`). 플러그인은 그 Model 을 타입힌트와 속성 읽기로만 쓰고, 판정 값(가상계좌 여부,
-취소 가능액 등)은 `describePayment()`, `describeClaimPayment()`, `pgTaxSplit()` 로 읽는다. 쓰기는 주문번호로 `PaymentLifecycle` 를 부른다.
+취소 가능액 등)은 `describePayment()`, `describeClaimPayment()`, `pgTaxSplit()` 로 읽는다. 승인 때 과세 구성을 남기지 않은 옛 결제는 `earliestRefundTaxSplit()`(세금 값을 담은 가장 이른 환불의 취소 전 값)로 판정한다 — 훅으로 받은 주문의 `refunds()` 관계를 직접 조회하지 않는다. 쓰기는 주문번호로 `PaymentLifecycle` 를 부른다.
 플러그인 자기 공개 훅이나 공개 Support 클래스(`ClaimPaymentCallback`, `ClaimPaymentRedirect`)에 Model 을 넘겨야 할 때는
 `findOrderModel()`, `findClaimPaymentModel()` 로 받는다 — 읽기 전용이며 그 Model 로 쓰기나 조회를 하지 않는다.
 

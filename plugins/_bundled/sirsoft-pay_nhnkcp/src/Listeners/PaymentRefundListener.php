@@ -199,7 +199,8 @@ class PaymentRefundListener implements HookListenerInterface
      * 이 결제가 복합과세(TG03)로 승인됐는지 판정합니다.
      *
      * 결제창은 면세분이 있는 주문을 TG03 으로 승인한다. 근거는 승인 때 payment_meta 에 남긴 `kcp_mixed_tax` 다.
-     * 그 값이 없는 옛 승인분은 세금 값을 담은 가장 이른 환불 기록의 취소 전 값으로 판정해, 면세분을 먼저 모두
+     * 그 값이 없는 옛 승인분은 세금 값을 담은 가장 이른 환불 기록의 취소 전 값(이커머스 계약
+     * `PaymentLookup::earliestRefundTaxSplit()`)으로 판정해, 면세분을 먼저 모두
      * 취소한 뒤의 회차도 TG03 으로 본다. 교환 차액 환불 기록은 세금 값을 싣지 않으므로 건너뛴다 — 그것을 첫
      * 기록으로 읽으면 면세분이 0 으로 보여 TG03 승인 건의 부분취소가 과세 분리 없이 나간다.
      *
@@ -216,10 +217,13 @@ class PaymentRefundListener implements HookListenerInterface
             return $recorded;
         }
 
-        $first = $order->refunds()->orderBy('id')->pluck('original_calculation_snapshot')
-            ->first(fn ($snapshot) => is_array($snapshot) && array_key_exists('total_tax_free_amount', $snapshot));
+        // 옛 승인분 — 세금 값을 담은 가장 이른 환불의 취소 전 값(이커머스 결제 조회 계약, 교환 차액 환불 기록은 건너뜀)
+        $earliest = $this->payments->earliestRefundTaxSplit($order);
+        if ($earliest !== null) {
+            return (int) round($earliest->taxFree) > 0;
+        }
 
-        return $this->snapshotTaxFree(is_array($first) ? $first : $before) > 0;
+        return $this->snapshotTaxFree($before) > 0;
     }
 
     /**

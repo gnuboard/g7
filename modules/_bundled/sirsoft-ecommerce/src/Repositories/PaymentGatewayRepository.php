@@ -81,6 +81,24 @@ class PaymentGatewayRepository implements PaymentGatewayRepositoryInterface
 
     /**
      * {@inheritDoc}
+     *
+     * @param  int  $orderId  주문 id
+     * @return array<string, mixed>|null 없으면 null
+     */
+    public function earliestRefundTaxSnapshot(int $orderId): ?array
+    {
+        // 스냅숏은 JSON 칸이라 키 유무는 읽은 뒤 가린다 — 주문 하나의 환불 기록이라 행 수가 작다.
+        $snapshot = OrderRefund::query()
+            ->where('order_id', $orderId)
+            ->orderBy('id')
+            ->pluck('original_calculation_snapshot')
+            ->first(fn ($value) => is_array($value) && array_key_exists('total_tax_free_amount', $value));
+
+        return is_array($snapshot) ? $snapshot : null;
+    }
+
+    /**
+     * {@inheritDoc}
      */
     public function findOrderByNumber(string $orderNumber, array $columns = ['*']): ?Order
     {

@@ -295,6 +295,30 @@ class EcommercePaymentGatewayBridge implements PaymentGatewayBridge
     /**
      * {@inheritDoc}
      *
+     * @param  Order|string  $order  주문 또는 주문번호
+     * @return TaxSplit|null 세금 값을 담은 환불 기록이 없으면 null
+     */
+    public function earliestRefundTaxSplit(Order|string $order): ?TaxSplit
+    {
+        $model = $order instanceof Order ? $order : $this->orderOrFail($order);
+        $snapshot = $this->gateway->earliestRefundTaxSnapshot((int) $model->id);
+        if ($snapshot === null) {
+            return null;
+        }
+
+        // pgTaxSplit() 과 같은 분류 — 면세 = 면세 + 영세, 과세 = 과세 − 영세(0 미만은 0)
+        $zeroRated = (float) ($snapshot['total_zero_rated_amount'] ?? 0);
+
+        return new TaxSplit(
+            taxFree: (float) ($snapshot['total_tax_free_amount'] ?? 0) + $zeroRated,
+            taxable: max(0.0, (float) ($snapshot['total_tax_amount'] ?? 0) - $zeroRated),
+            vat: (float) ($snapshot['total_vat_amount'] ?? 0),
+        );
+    }
+
+    /**
+     * {@inheritDoc}
+     *
      * @param  OrderPayment  $payment  훅 인자 결제 행
      * @return PaymentRecord DTO
      */
