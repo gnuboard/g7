@@ -7,6 +7,7 @@ use App\Services\PluginSettingsService;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Modules\Sirsoft\Ecommerce\Database\Factories\OrderAddressFactory;
 use Modules\Sirsoft\Ecommerce\Database\Factories\OrderFactory;
 use Modules\Sirsoft\Ecommerce\Database\Factories\OrderPaymentFactory;
 use Modules\Sirsoft\Ecommerce\Enums\OrderStatusEnum;
@@ -220,6 +221,55 @@ class MobileApprovalControllerTest extends PluginTestCase
         $phone = $this->actingAs($order->user)->postJson(self::APPROVAL_KEY_ENDPOINT, $this->approvalKeyPayload($order, ['pay_method' => 'phone']));
 
         $phone->assertOk()->assertJsonPath('data.fields.shop_user_id', $order->order_number);
+    }
+
+    /**
+     * 에스크로 결제창 필드는 KCP 「에스크로 파라미터」를 따른다 — PC·Mobile 필수 `pay_mod=Y`·`deli_term` 과
+     * 장바구니(`bask_cntx`·`good_info`), 주문 배송지로 채운 수취인(`rcvr_*`). 종전에는 `escw_used` 만 보냈다(B11).
+     *
+     * @return void 반환값 없음
+     *
+     * @scenario rule=escrow_fields
+     *
+     * @effects escrow_fields_follow_kcp_escrow_parameters
+     */
+    public function test_escrow_fields_follow_the_kcp_escrow_parameters(): void
+    {
+        $order = $this->createOrder(10000);
+        OrderAddressFactory::new()->create([
+            'order_id' => $order->id,
+            'address_type' => 'shipping',
+            'recipient_name' => '김수취',
+            'recipient_phone' => '010-1111-2222',
+            'zipcode' => '01853',
+            'address' => '서울시 구로구',
+            'address_detail' => '1층, 101호',
+        ]);
+        $this->mockSoapService('APPROVAL_ESCROW');
+        $mock = $this->createMock(PluginSettingsService::class);
+        $mock->method('get')->willReturn([
+            'is_test_mode' => true,
+            'test_site_cd' => 'T0000',
+            'test_site_key' => 'TEST_KEY',
+            'use_escrow' => true,
+        ]);
+        $this->app->instance(PluginSettingsService::class, $mock);
+
+        $response = $this->actingAs($order->user)->postJson(self::APPROVAL_KEY_ENDPOINT, $this->approvalKeyPayload($order, ['pay_method' => 'vbank']));
+
+        $response->assertOk()
+            ->assertJsonPath('data.fields.escw_used', 'Y')
+            ->assertJsonPath('data.fields.pay_mod', 'Y')
+            ->assertJsonPath('data.fields.deli_term', '03')
+            ->assertJsonPath('data.fields.bask_cntx', '1')
+            ->assertJsonPath('data.fields.rcvr_name', '김수취')
+            ->assertJsonPath('data.fields.rcvr_tel2', '010-1111-2222')
+            ->assertJsonPath('data.fields.rcvr_zipx', '01853')
+            ->assertJsonPath('data.fields.rcvr_add2', '1층  101호');
+        $this->assertSame(
+            implode("\x1F", ['seq=1', 'ordr_numb='.$order->order_number, 'good_name=테스트 상품', 'good_cntx=1', 'good_amtx=10000']),
+            $response->json('data.fields.good_info'),
+        );
     }
 
     /**

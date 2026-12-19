@@ -79,3 +79,53 @@ describe('KCP 표준결제 가이드 — 모바일 결제창', () => {
         expect(submittedName).toBe('tar_opener');
     });
 });
+
+describe('KCP 에스크로 파라미터 — PC 결제창', () => {
+    afterEach(() => {
+        delete (window as unknown as Record<string, unknown>).G7Core;
+        delete (window as unknown as Record<string, unknown>).__g7KcpFrame;
+        vi.restoreAllMocks();
+        document.body.innerHTML = '';
+    });
+
+    // @scenario rule=escrow_fields
+    // @effects escrow_fields_follow_kcp_escrow_parameters
+    it('에스크로 가상계좌는 pay_mod=Y·deli_term·장바구니를 싣는다(종전 pay_mod=O → 8014)', async () => {
+        (window as unknown as Record<string, unknown>).G7Core = {
+            api: {
+                get: vi.fn().mockResolvedValue({ data: {
+                    client_id: 'T0000',
+                    use_escrow: true,
+                    escrow_client_id: 'T0007',
+                    sdk_url: 'https://testpay.kcp.co.kr/plugin/payplus_web.jsp',
+                    callback_urls: { callback: 'https://shop.example.test/plugins/sirsoft-pay_nhnkcp/payment/callback' },
+                } }),
+                post: vi.fn().mockResolvedValue({ success: true }),
+            },
+            state: { setLocal: vi.fn() },
+            modal: { open: vi.fn() },
+            toast: { error: vi.fn() },
+        };
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+
+        void requestPaymentHandler({ params: {
+            paymentMethod: 'vbank',
+            pgPaymentData: { order_number: 'ORD-ESC-1', order_name: '양말, 2켤레', amount: 1000, payment_method: 'vbank' },
+        } });
+
+        const bridge = await vi.waitFor(() => {
+            const b = (window as unknown as Record<string, { fields: Record<string, string> } | undefined>).__g7KcpFrame;
+            if (!b) {
+                throw new Error('bridge not ready');
+            }
+            return b;
+        });
+
+        expect(bridge.fields.site_cd).toBe('T0007');
+        expect(bridge.fields.escw_used).toBe('Y');
+        expect(bridge.fields.pay_mod).toBe('Y');
+        expect(bridge.fields.deli_term).toBe('03');
+        expect(bridge.fields.bask_cntx).toBe('1');
+        expect(bridge.fields.good_info).toBe(['seq=1', 'ordr_numb=ORD-ESC-1', 'good_name=양말  2켤레', 'good_cntx=1', 'good_amtx=1000'].join(String.fromCharCode(31)));
+    });
+});

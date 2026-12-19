@@ -20,6 +20,7 @@ use Plugins\Sirsoft\PayNhnkcp\Concerns\RecordsPaymentWindowClosure;
 use Plugins\Sirsoft\PayNhnkcp\Concerns\VerifiesOrderOwnership;
 use Plugins\Sirsoft\PayNhnkcp\Exceptions\NhnKcpApiException;
 use Plugins\Sirsoft\PayNhnkcp\Services\KcpSoapService;
+use Plugins\Sirsoft\PayNhnkcp\Support\KcpEscrowFields;
 use Plugins\Sirsoft\PayNhnkcp\Support\KcpText;
 
 /**
@@ -227,6 +228,17 @@ class MobileApprovalController
                 'PayUrl' => $result['pay_url'],
                 ...($order !== null ? $this->buildTaxFields($order, (int) $validated['amount']) : []),
             ];
+
+            // 에스크로 — KCP 「에스크로 파라미터」 PC·Mobile 필수 pay_mod·deli_term 과 장바구니·수취인(B11).
+            // 클레임 추가결제는 배송지가 없어 수취인 칸이 빈다.
+            if ($useEscrow) {
+                $fields = [...$fields, ...KcpEscrowFields::build(
+                    $validated['order_number'],
+                    $validated['good_name'],
+                    (int) $validated['amount'],
+                    $order !== null ? $this->bridge->getShippingAddress($validated['order_number']) : null,
+                )];
+            }
 
             // 휴대폰 결제 필수 회원 식별값(가이드 p.11)
             if ($mobilePayMethod === 'MOBX') {

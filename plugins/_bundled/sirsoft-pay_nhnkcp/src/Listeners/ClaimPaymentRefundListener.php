@@ -108,6 +108,36 @@ class ClaimPaymentRefundListener implements HookListenerInterface
                 $totalAmt = max($cancelAmt, $paidLocal - $previousCancelled);
                 $isPartial = $previousCancelled > 0 || $cancelAmt < $paidLocal;
 
+                // 에스크로로 승인된 추가결제는 상태변경 즉시취소(STE2)로 취소한다 — 추가결제는 배송 등록이 없다.
+                $raw = is_array($payment->raw_response) ? $payment->raw_response : [];
+                if (($raw['escw_yn'] ?? '') === 'Y') {
+                    if ($isPartial) {
+                        return $this->failure('ESCROW_PARTIAL_NOT_SUPPORTED', __('sirsoft-pay_nhnkcp::messages.refund.escrow_partial_not_supported'));
+                    }
+
+                    $response = $apiService->cancelEscrow(
+                        $tno,
+                        (string) $payment->payment_number,
+                        $reason ?? __('sirsoft-pay_nhnkcp::messages.refund.default_reason'),
+                        false,
+                    );
+
+                    Log::info('KCP: claim payment escrow refund success', [
+                        'payment_number' => $payment->payment_number,
+                        'tno' => $tno,
+                        'cancel_amt' => $cancelAmt,
+                        'idempotency_key' => $idempotencyKey,
+                    ]);
+
+                    return [
+                        'handled' => true,
+                        'success' => true,
+                        'transaction_id' => (string) ($response['tno'] ?? $tno),
+                        'error_code' => null,
+                        'error_message' => null,
+                    ];
+                }
+
                 $response = $apiService->cancelPayment(
                     $tno,
                     $payment->payment_number,

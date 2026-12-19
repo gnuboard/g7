@@ -21,6 +21,7 @@ use Modules\Sirsoft\Ecommerce\Enums\ReturnStatusEnum;
 use Modules\Sirsoft\Ecommerce\Models\Order;
 use PHPUnit\Framework\Attributes\Group;
 use Plugins\Sirsoft\PayNhnkcp\Listeners\ClaimPaymentApproveListener;
+use Plugins\Sirsoft\PayNhnkcp\Listeners\ClaimPaymentRefundListener;
 use Plugins\Sirsoft\PayNhnkcp\Listeners\PaymentRefundListener;
 use Plugins\Sirsoft\PayNhnkcp\Services\KcpCredentialService;
 use Plugins\Sirsoft\PayNhnkcp\Services\KcpSoapService;
@@ -388,5 +389,91 @@ class RestModePaymentFlowsTest extends PluginTestCase
             && $request['mod_type'] === 'STE1'
             && $request['deli_numb'] === '1234567890'
             && filter_var($request['mod_ip'], FILTER_VALIDATE_IP) !== false);
+    }
+
+    /**
+     * 배송 전 에스크로 환불은 일반 전체취소(STSC)가 아니라 상태변경 즉시취소(STE2)로 보낸다 — 승인 상점 코드(T0007)로 서명한다.
+     *
+     * @scenario flow=escrow_refund
+     *
+     * @effects rest_flow_escrow_refund_before_delivery_sends_ste2
+     *
+     * @return void 반환값 없음
+     */
+    public function test_escrow_refund_before_delivery_sends_ste2(): void
+    {
+        $order = $this->settledOrder([
+            'payment_method' => PaymentMethodEnum::BANK,
+            'is_escrow' => true,
+            'payment_meta' => ['site_cd' => 'T0007', 'is_test_mode' => true, 'escw_yn' => 'Y'],
+        ]);
+        Http::fake([self::MODIFY_URL => Http::response(['res_cd' => '0000', 'res_msg' => '정상처리', 'tno' => self::TNO])]);
+
+        $result = app(PaymentRefundListener::class)->processRefund(['success' => false], $order, $order->payment, 30000.0, '단순변심');
+
+        $this->assertTrue($result['success']);
+        Http::assertSentCount(1);
+        Http::assertSent(fn (Request $request) => $request['mod_type'] === 'STE2'
+            && $request['site_cd'] === 'T0007'
+            && $request['tno'] === self::TNO
+            && $request['mod_desc'] === '단순변심');
+    }
+
+    /**
+     * 배송 등록(STE1) 뒤 에스크로 환불은 정산보류(STE3) 뒤 취소(STE4)로 보낸다. 다시 시도해 정산보류가 거절돼도 취소 결과로 판정한다.
+     *
+     * @scenario flow=escrow_refund
+     *
+     * @effects rest_flow_escrow_refund_after_delivery_holds_then_cancels
+     *
+     * @return void 반환값 없음
+     */
+    public function test_escrow_refund_after_delivery_holds_then_cancels(): void
+    {
+        $order = $this->settledOrder([
+            'payment_method' => PaymentMethodEnum::BANK,
+            'is_escrow' => true,
+            'payment_meta' => [
+                'site_cd' => 'T0007', 'is_test_mode' => true, 'escw_yn' => 'Y',
+                'escrow_delivery' => ['registered_at' => '2026-12-19 10:00:00', 'deli_numb' => '1234', 'deli_corp' => '04'],
+            ],
+        ]);
+        Http::fakeSequence(self::MODIFY_URL)
+            ->push(['res_cd' => '8XXX', 'res_msg' => '이미 정산보류된 거래'])
+            ->push(['res_cd' => '0000', 'res_msg' => '정상처리', 'tno' => self::TNO]);
+
+        $result = app(PaymentRefundListener::class)->processRefund(['success' => false], $order, $order->payment, 30000.0, '반품');
+
+        $this->assertTrue($result['success']);
+        $sent = collect(Http::recorded())->map(fn ($pair) => $pair[0]['mod_type'])->all();
+        $this->assertSame(['STE3', 'STE4'], $sent);
+    }
+
+    /**
+     * 에스크로로 승인된 클레임 추가결제 환불도 상태변경 즉시취소(STE2)로 보낸다.
+     *
+     * @scenario flow=escrow_refund
+     *
+     * @effects rest_flow_escrow_claim_refund_sends_ste2
+     *
+     * @return void 반환값 없음
+     */
+    public function test_escrow_claim_payment_refund_sends_ste2(): void
+    {
+        $payment = ClaimPaymentFactory::new()->create([
+            'pg_provider' => 'nhnkcp',
+            'payment_status' => ClaimPaymentStatusEnum::PAID,
+            'transaction_id' => self::TNO,
+            'amount' => 3000,
+            'paid_at' => now(),
+            'raw_response' => ['site_cd' => 'T0007', 'is_test_mode' => true, 'escw_yn' => 'Y'],
+        ]);
+        Http::fake([self::MODIFY_URL => Http::response(['res_cd' => '0000', 'res_msg' => '정상처리', 'tno' => self::TNO])]);
+
+        $result = app(ClaimPaymentRefundListener::class)
+            ->processRefund(['success' => false, 'handled' => false], $payment, 3000.0, null, 'g7-claimpay-1-0-3000');
+
+        $this->assertTrue($result['success'], (string) ($result['error_message'] ?? ''));
+        Http::assertSent(fn (Request $request) => $request['mod_type'] === 'STE2' && $request['site_cd'] === 'T0007');
     }
 }

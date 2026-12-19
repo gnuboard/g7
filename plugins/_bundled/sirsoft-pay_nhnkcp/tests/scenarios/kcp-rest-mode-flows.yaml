@@ -12,6 +12,7 @@ axes:
     - order_approval
     - order_approval_amount_mismatch
     - partial_refund
+    - escrow_refund
     - close_unpaid_vbank
     - claim_approval
     - escrow_delivery
@@ -23,6 +24,9 @@ effects:
   - rest_flow_unpaid_vbank_is_closed_through_rest               # 입금 전 취소 가상계좌 → REST STSC 사용중지 + mod_ip
   - rest_flow_claim_approval_confirms_through_rest              # 클레임 추가결제 → 결제 건 결제수단·tran_cd 로 REST 승인, 결제 건 확정
   - rest_flow_escrow_delivery_registers_through_rest            # 관리자 에스크로 배송등록 → 에스크로 site_cd(T0007)·STE1·운송장·mod_ip
+  - rest_flow_escrow_refund_before_delivery_sends_ste2           # 배송 전 에스크로 환불 → STE2 즉시취소(STSC 아님), 승인 상점 코드(B11)
+  - rest_flow_escrow_refund_after_delivery_holds_then_cancels    # 배송 등록 뒤 에스크로 환불 → STE3 정산보류 → STE4 취소, STE3 거절이어도 STE4 로 판정
+  - rest_flow_escrow_claim_refund_sends_ste2                     # 에스크로로 승인된 추가결제 환불 → STE2
 
 test_files:
   - plugins/_bundled/sirsoft-pay_nhnkcp/tests/Feature/RestModePaymentFlowsTest.php

@@ -366,6 +366,42 @@ class PaymentRefundListener implements HookListenerInterface
                 $previousCancelled = max(0, $cumulativeCancelled - $cancelAmt);
                 $totalAmt = max($cancelAmt, $paidAmount - $previousCancelled);
                 $isPartial = $previousCancelled > 0 || $cancelAmt < $paidAmount;
+
+                // 에스크로 거래는 상태변경으로 취소한다 — 배송 전 STE2, 배송 등록 뒤 STE3→STE4(KCP 「에스크로 상태변경」).
+                // 부분취소는 supportsPartialCancel 이 막지만, 그래도 들어오면 보내지 않는다(전액 취소만 있다).
+                if ((bool) $payment->is_escrow) {
+                    if ($isPartial) {
+                        return [
+                            'success' => false,
+                            'handled' => true,
+                            'error_code' => 'ESCROW_PARTIAL_NOT_SUPPORTED',
+                            'error_message' => __('sirsoft-pay_nhnkcp::messages.refund.escrow_partial_not_supported'),
+                            'transaction_id' => null,
+                        ];
+                    }
+
+                    $response = $apiService->cancelEscrow(
+                        $tno,
+                        $ordrIdxx,
+                        $cancelMsg,
+                        filled(($payment->payment_meta ?? [])['escrow_delivery']['registered_at'] ?? null),
+                    );
+
+                    Log::info('KCP: escrow refund success', [
+                        'order_id' => $order->id,
+                        'tno' => $tno,
+                        'cancel_amt' => $cancelAmt,
+                    ]);
+
+                    return [
+                        'success' => true,
+                        'handled' => true,
+                        'error_code' => null,
+                        'error_message' => null,
+                        'transaction_id' => (string) ($response['tno'] ?? $tno),
+                    ];
+                }
+
                 $response = $apiService->cancelPayment(
                     $tno,
                     $ordrIdxx,

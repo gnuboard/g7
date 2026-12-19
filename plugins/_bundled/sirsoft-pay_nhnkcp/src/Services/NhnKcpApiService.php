@@ -349,6 +349,78 @@ class NhnKcpApiService
     }
 
     /**
+     * KCP 에스크로 거래를 취소한다 — 배송 시작 전은 즉시취소(STE2), 배송 시작 뒤는 정산보류(STE3) 뒤 취소(STE4).
+     *
+     * KCP 「에스크로 상태변경」: 에스크로 거래는 일반 취소(STSC)가 아니라 상태변경으로 취소한다. 배송 중인 거래는 정산보류와
+     * 함께 취소한다. 다시 시도할 때 이미 정산보류된 거래는 STE3 를 거절할 수 있어, STE3 거절은 기록만 하고 STE4 결과로 판정한다.
+     * 에스크로는 부분취소 금액 필드가 없어 전액 취소만 한다(부분취소는 `supportsPartialCancel` 이 막는다).
+     *
+     * @param  string  $tno  KCP 에스크로 거래번호
+     * @param  string  $ordrIdxx  주문번호(또는 결제번호)
+     * @param  string  $cancelMsg  취소 사유
+     * @param  bool  $deliveryStarted  배송 시작(STE1)을 등록했는지
+     * @return array 파싱된 KCP 응답 (마지막 상태변경)
+     *
+     * @throws NhnKcpRejectedException KCP 가 거절 결과(res_cd != 0000)를 돌려줬을 때 — 메시지는 res_msg
+     * @throws NhnKcpApiException CLI 를 실행하지 못했을 때
+     */
+    public function cancelEscrow(string $tno, string $ordrIdxx, string $cancelMsg, bool $deliveryStarted): array
+    {
+        HookManager::doAction('sirsoft-pay_nhnkcp.payment.before_cancel', $tno, $ordrIdxx, 0, $cancelMsg);
+
+        if ($deliveryStarted) {
+            $hold = $this->modifyEscrow($ordrIdxx, ['tno' => $tno, 'mod_type' => 'STE3']);
+            if (($hold['res_cd'] ?? '') !== '0000') {
+                Log::warning('KCP escrow settlement hold rejected — trying cancel', [
+                    'api_mode' => $this->apiMode,
+                    'res_cd' => $hold['res_cd'] ?? '',
+                    'res_msg' => $hold['res_msg'] ?? '',
+                    'tno' => $tno,
+                ]);
+            }
+        }
+
+        $modType = $deliveryStarted ? 'STE4' : 'STE2';
+        $result = $this->modifyEscrow($ordrIdxx, ['tno' => $tno, 'mod_type' => $modType, 'mod_desc' => $cancelMsg]);
+
+        if (($result['res_cd'] ?? '') !== '0000') {
+            Log::error('KCP escrow cancel failed', [
+                'api_mode' => $this->apiMode,
+                'mod_type' => $modType,
+                'res_cd' => $result['res_cd'] ?? '',
+                'res_msg' => $result['res_msg'] ?? '',
+                'tno' => $tno,
+            ]);
+            throw new NhnKcpRejectedException(($result['res_msg'] ?? '') !== '' ? $result['res_msg'] : __('sirsoft-pay_nhnkcp::messages.errors.cancel_rejected'));
+        }
+
+        HookManager::doAction('sirsoft-pay_nhnkcp.payment.after_cancel', $tno, $result);
+
+        return $result;
+    }
+
+    /**
+     * 에스크로 상태변경 한 건을 지금 연동 방식으로 보낸다. 거래의 상점 코드(복원한 승인 상점)로 보낸다.
+     *
+     * @param  string  $ordrIdxx  주문번호
+     * @param  array<string, string>  $fields  상태변경 필드 (tno·mod_type 필수)
+     * @return array 파싱된 KCP 응답
+     */
+    private function modifyEscrow(string $ordrIdxx, array $fields): array
+    {
+        return $this->apiMode === KcpApiMode::REST
+            ? $this->rest()->modify($this->isTest, $this->siteCd, $fields)
+            : $this->executeCli(
+                txCd: self::TX_CANCEL,
+                ordrIdxx: $ordrIdxx,
+                encData: '',
+                encInfo: '',
+                custIp: '127.0.0.1',
+                modxData: $this->buildKcpFieldData($fields),
+            );
+    }
+
+    /**
      * 운영체제에 맞는 KCP CLI 를 실행하고 응답 문자열을 키-값 배열로 파싱한다.
      *
      * 응답이 비면 연동 모듈 호출 오류(9502)로 채우고, CP949 출력은 UTF-8 로 변환한다.

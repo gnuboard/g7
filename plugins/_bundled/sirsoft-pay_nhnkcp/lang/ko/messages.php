@@ -16,6 +16,7 @@ return [
         'default_reason' => '구매자 환불 요청',
         'pg_failed' => '결제대행사와 통신하는 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.',
         'in_progress' => 'NHN KCP 환불이 이미 처리 중입니다.',
+        'escrow_partial_not_supported' => '에스크로 결제는 부분 취소할 수 없습니다. 전액 취소만 할 수 있습니다.',
         'vbank_requires_bank_transfer' => '입금이 끝난 가상계좌 결제는 NHN KCP 로 자동 환불할 수 없습니다. 환불 수단을 계좌 환불로 바꿔 고객 계좌로 직접 송금해 주세요.',
     ],
     'escrow' => [

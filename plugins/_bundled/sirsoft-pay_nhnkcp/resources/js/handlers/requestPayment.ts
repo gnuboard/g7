@@ -298,6 +298,37 @@ export function kcpGoodName(value: string): string {
 }
 
 /**
+ * 에스크로 결제창 파라미터(KCP 「에스크로 파라미터」) — 서버 `KcpEscrowFields::build()` 와 같은 규칙.
+ *
+ * `pay_mod`(Y 에스크로)·`deli_term`(예상 배송 소요일 2자리)은 PC·Mobile 필수다. 종전 `pay_mod='O'` 에 `deli_term` 이 없어
+ * PC 결제창이 8014 「에스크로 거래 불가 가맹점」으로 끝났다. 장바구니는 주문 한 건을 상품 하나로 요약한다(항목 구분자 chr31).
+ * 수취인(`rcvr_*`)은 선택 항목이고 PC 결제 데이터에 배송지가 없어 싣지 않는다 — 모바일은 서버가 배송지로 채운다.
+ *
+ * @param pgPaymentData 결제 데이터
+ * @returns 에스크로 파라미터
+ */
+/** good_info 항목 구분자(chr31) — 실행 때 만든다. 상수식이면 번들러가 원시 제어문자로 굳혀 dist 가 소스 점검에 걸린다 */
+const KCP_GOOD_INFO_FIELD_SEPARATOR: string = JSON.parse('"\\u001f"');
+
+export function buildKcpEscrowFields(pgPaymentData: PgPaymentData): Record<string, string> {
+    const goodInfo = [
+        'seq=1',
+        `ordr_numb=${kcpCleanText(pgPaymentData.order_number, 70)}`,
+        `good_name=${kcpGoodName(pgPaymentData.order_name)}`,
+        'good_cntx=1',
+        `good_amtx=${pgPaymentData.amount}`,
+    ].join(KCP_GOOD_INFO_FIELD_SEPARATOR);
+
+    return {
+        escw_used: 'Y',
+        pay_mod: 'Y',
+        deli_term: '03',
+        bask_cntx: '1',
+        good_info: goodInfo,
+    };
+}
+
+/**
  * 휴대폰 결제 필수 회원 식별값(`shop_user_id`, 20 바이트, 가이드 p.21). 결제창 데이터에 회원 ID 가 없어
  * 주문마다 유일한 주문번호를 쓴다 — 서버 `KcpText::shopUserId()` 와 같다.
  *
@@ -703,8 +734,7 @@ async function handlePcPayment(
 
     // 에스크로 결제 파라미터 (간편결제 제외)
     if (config.use_escrow && !isEasyPay) {
-        fields['escw_used'] = 'Y';
-        fields['pay_mod'] = 'O';
+        Object.assign(fields, buildKcpEscrowFields(pgPaymentData));
     }
 
     // 간편결제: GNU5 규격과 동일하게 모든 direct 파라미터를 기본값("" 또는 "A")으로 초기화한 뒤

@@ -14,6 +14,7 @@ axes:
     - tar_opener
     - mobile_fields
     - bank_receipt
+    - escrow_fields
 
 effects:
   - good_name_strips_forbidden_chars            # 금지 문자는 공백, 제어문자는 삭제
@@ -22,6 +23,7 @@ effects:
   - mobile_window_named_tar_opener              # 모바일 결제창 폼 전송 직전 창 이름
   - mobile_fields_follow_kcp_guide              # 모바일 필드에 PayUrl·정리한 상품명·휴대폰 shop_user_id
   - bank_receipt_uses_account_bill_and_cash_authno  # 계좌이체 acnt_bill, 현금영수증 cash_authno
+  - escrow_fields_follow_kcp_escrow_parameters  # 에스크로 pay_mod=Y·deli_term·장바구니(+모바일 수취인) — 8014 원인(B11)
 
 test_files:
   - plugins/_bundled/sirsoft-pay_nhnkcp/tests/Unit/Support/KcpTextTest.php

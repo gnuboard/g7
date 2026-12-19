@@ -16,6 +16,7 @@ return [
         'default_reason' => 'Buyer refund request',
         'pg_failed' => 'An error occurred while communicating with the payment gateway. Please try again later.',
         'in_progress' => 'NHN KCP refund is already in progress.',
+        'escrow_partial_not_supported' => 'An escrow payment cannot be partially cancelled. Only a full cancellation is possible.',
         'vbank_requires_bank_transfer' => 'A settled virtual account payment cannot be refunded automatically through NHN KCP. Change the refund method to bank transfer and send the money to the customer account directly.',
     ],
     'escrow' => [
