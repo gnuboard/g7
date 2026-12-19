@@ -66,6 +66,14 @@ interface PaymentGatewayRepositoryInterface
     public function latestRefundForOrder(int $orderId): ?OrderRefund;
 
     /**
+     * 주문의 환불 기록 중 세금 값(`total_tax_free_amount`)을 담은 가장 이른 취소 전 스냅숏을 찾습니다.
+     *
+     * @param  int  $orderId  주문 id
+     * @return array<string, mixed>|null 없으면 null
+     */
+    public function earliestRefundTaxSnapshot(int $orderId): ?array;
+
+    /**
      * 주문번호로 주문을 찾습니다(관계 적재 없음).
      *
      * @param  string  $orderNumber  주문번호

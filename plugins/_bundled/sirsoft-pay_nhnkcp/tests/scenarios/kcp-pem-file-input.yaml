@@ -1,0 +1,38 @@
+# e2e:allow 라이브 인증 자료가 필요한 설정 화면이라 핸들러·실제 엔진 Vitest 로 잠근다
+feature: NHN KCP 인증서·개인키 PEM 파일 불러오기
+
+description: |
+  라이브 인증서·개인키 칸의 파일 선택. 파일은 서버로 보내지 않고 브라우저에서 글자로 읽어 폼 상태에 넣는다.
+  저장·검사·암호화는 붙여 넣을 때와 같은 설정 저장 경로가 맡는다.
+
+axes:
+  file:
+    - valid_cert
+    - valid_key
+    - key_in_cert_field
+    - cert_in_key_field
+    - not_pem
+    - too_large
+    - cancelled
+    - dropped
+    - drag_over
+    - read_only
+
+effects:
+  - pem_file_fills_field_and_marks_changed       # 칸을 채우고 변경 표시·파일 이름을 남긴다
+  - pem_file_clears_picker                       # 고른 파일을 입력칸에 남기지 않는다
+  - pem_file_normalizes_text                     # BOM·CRLF 를 걷어 낸다
+  - pem_file_rejects_private_key_in_cert_field   # 암호화되지 않는 인증서 칸에 개인키를 넣지 않는다
+  - pem_file_rejects_wrong_kind                  # 칸과 다른 종류·PEM 아닌 파일은 넣지 않는다
+  - pem_file_rejects_oversized                   # 서버 상한을 넘으면 넣지 않는다
+  - pem_file_ignores_unknown_field               # 정해진 칸 밖은 고치지 않는다
+  - pem_file_ignores_cancelled_pick              # 파일을 고르지 않으면 아무것도 하지 않는다
+  - pem_file_drop_fills_field                    # 끌어다 놓으면 칸을 채우고 놓은 자리의 글자 칸은 비우지 않는다
+  - pem_file_drop_reads_files_synchronously      # 이벤트가 끝나면 비는 드롭 파일 목록을 첫 비동기 경계 전에 집는다
+  - pem_file_dragover_does_nothing               # 끌고 지나가는 중에는 상태를 고치지 않는다
+  - pem_file_drop_blocked_when_read_only         # 읽기 전용이면 놓아도 칸을 고치지 않는다
+  - pem_file_reaches_autobound_field             # 실제 엔진에서 자동 바인딩 칸과 저장 본문까지 값이 닿는다
+
+test_files:
+  - plugins/_bundled/sirsoft-pay_nhnkcp/resources/js/__tests__/handlers/readPemFile.test.ts
+  - plugins/_bundled/sirsoft-pay_nhnkcp/resources/js/__tests__/layouts/pemFileRealEngine.test.tsx

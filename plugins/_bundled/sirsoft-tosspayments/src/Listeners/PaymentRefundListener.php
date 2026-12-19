@@ -188,7 +188,7 @@ class PaymentRefundListener implements HookListenerInterface
                 // R1: 전액취소는 cancelAmount 를 넣지 않는다 (토스: 미지정 = 전액취소).
                 $isPartial ? $cancelAmount : null,
                 // R2: 복합과세 상점에서 면세분이 공급가액으로 오산되지 않도록 동반 전달.
-                $this->resolveTaxFreeAmount($order, $payment, $cancelAmount),
+                $this->resolveTaxFreeAmount($order, $payment, $cancelAmount, $refund),
                 $refundReceiveAccount,
                 $this->buildIdempotencyKey($refund, $cancelAmount, $refundReceiveAccount['accountNumber'] ?? null),
             );
@@ -300,20 +300,25 @@ class PaymentRefundListener implements HookListenerInterface
      * 잔여 예산을 알 수 없는 결제(스냅샷 부재)는 종전대로 안분값을 그대로 둠 — 첫 취소는
      * 주문 합계가 아직 승인 시점과 같아 결과가 동일하다.
      *
+     * 환불 기록이 취소 전후 세금 값을 담고 있으면(이커머스 부분 환불) 비율은 그 **차이**에서 온다 — 잔여 주문 비율로 나누면
+     * 과세 상품만 취소해도 면세분이 섞여 나가고, 마지막 면세 상품을 취소해 잔여 면세가 0 이 되면 면세분이 빠진다
+     * (KCP P-D8 과 같은 규칙). 세금 값을 담지 않은 기록(교환 차액 환불)·기록이 없는 호출은 주문 비율로 나눈다.
+     *
      * @param  Order  $order  주문
      * @param  OrderPayment  $payment  결제 레코드 (승인 면세액·취소 장부의 출처)
      * @param  int  $cancelAmount  이번 취소 금액
+     * @param  OrderRefund|null  $refund  이번 환불 기록 (취소 전후 세금 값의 출처)
      * @return int|null 취소분에 해당하는 면세 금액 (없으면 null)
      */
-    private function resolveTaxFreeAmount(Order $order, OrderPayment $payment, int $cancelAmount): ?int
+    private function resolveTaxFreeAmount(Order $order, OrderPayment $payment, int $cancelAmount, ?OrderRefund $refund = null): ?int
     {
-        $taxFree = (int) round($this->pgTaxFreeOf($order));
+        [$taxFree, $taxable] = $this->refundTaxDifference($refund)
+            ?? [(int) round($this->pgTaxFreeOf($order)), (int) round($this->pgTaxableOf($order))];
 
         if ($taxFree <= 0 || $cancelAmount <= 0) {
             return null;
         }
 
-        $taxable = (int) round($this->pgTaxableOf($order));
         $classified = $taxFree + $taxable;
 
         if ($classified <= 0) {
@@ -337,6 +342,32 @@ class PaymentRefundListener implements HookListenerInterface
         }
 
         return max(0, $share);
+    }
+
+    /**
+     * 환불 기록의 취소 전후 세금 값 차이(면세 + 영세, 영세를 뺀 과세)를 읽습니다.
+     *
+     * 이커머스 부분 환불은 `original_calculation_snapshot`(취소 전)·`recalculated_snapshot`(취소 후)에 주문 세금 합계를 남긴다.
+     * 두 값이 없거나 세금 차이가 없으면(교환 차액 환불 기록 등) null 이다.
+     *
+     * @param  OrderRefund|null  $refund  이번 환불 기록
+     * @return array{0: int, 1: int}|null [면세, 과세] 차이, 읽을 수 없으면 null
+     */
+    private function refundTaxDifference(?OrderRefund $refund): ?array
+    {
+        $before = $refund?->original_calculation_snapshot;
+        $after = $refund?->recalculated_snapshot;
+        if (! is_array($before) || ! is_array($after)) {
+            return null;
+        }
+
+        $free = fn (array $s): int => (int) round((float) ($s['total_tax_free_amount'] ?? 0) + (float) ($s['total_zero_rated_amount'] ?? 0));
+        $taxed = fn (array $s): int => (int) round(max(0.0, (float) ($s['total_tax_amount'] ?? 0) - (float) ($s['total_zero_rated_amount'] ?? 0)));
+
+        $taxFree = max(0, $free($before) - $free($after));
+        $taxable = max(0, $taxed($before) - $taxed($after));
+
+        return $taxFree + $taxable > 0 ? [$taxFree, $taxable] : null;
     }
 
     /**

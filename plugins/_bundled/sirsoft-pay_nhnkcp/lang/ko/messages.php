@@ -16,6 +16,7 @@ return [
         'default_reason' => '구매자 환불 요청',
         'pg_failed' => '결제대행사와 통신하는 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.',
         'in_progress' => 'NHN KCP 환불이 이미 처리 중입니다.',
+        'escrow_partial_not_supported' => '에스크로 결제는 부분 취소할 수 없습니다. 전액 취소만 할 수 있습니다.',
         'vbank_requires_bank_transfer' => '입금이 끝난 가상계좌 결제는 NHN KCP 로 자동 환불할 수 없습니다. 환불 수단을 계좌 환불로 바꿔 고객 계좌로 직접 송금해 주세요.',
     ],
     'escrow' => [
@@ -34,6 +35,16 @@ return [
         'escrow_delivery_rejected' => 'NHN KCP 가 에스크로 배송 등록을 거절했습니다.',
         'cancel_rejected' => 'NHN KCP 가 결제 취소를 거절했습니다.',
         'escrow_delivery_failed' => '에스크로 배송 등록 중 오류가 발생해 등록을 마치지 못했습니다. 잠시 후 다시 시도하고, 계속 실패하면 서버 로그를 확인해 주세요.',
+        // REST API 연동 방식에서 요청을 보내지 않았거나 결과를 확인하지 못했을 때 — 관리자 환불·배송등록 실패 안내에 그대로 보인다
+        'rest' => [
+            'request_invalid' => 'KCP 로 보낼 요청 값이 올바르지 않아 요청을 보내지 않았습니다. 주문·취소 정보를 확인해 주세요.',
+            'tran_cd_missing' => '결제창 응답에 요청 코드가 없어 승인을 보내지 않았습니다. 결제를 다시 진행해 주세요.',
+            'unsupported_method' => '이 결제수단은 KCP REST API 로 승인할 수 없습니다.',
+            'partial_amount_invalid' => '부분취소 금액이 취소 가능 금액이나 과세·비과세 구분과 맞지 않아 요청을 보내지 않았습니다.',
+            'trade_registration_unexpected' => 'KCP 거래등록 응답의 승인키나 결제창 주소가 올바르지 않아 모바일 결제창을 열지 않았습니다.',
+            'credentials_unusable' => 'KCP 서비스 인증서·개인키를 쓸 수 없습니다: :reasons. 플러그인 설정의 「KCP 연동 방식」에서 인증 자료를 확인해 주세요.',
+            'result_unknown' => 'KCP 의 처리 결과를 확인하지 못했습니다. 다시 시도하기 전에 KCP 상점관리자에서 주문번호로 결과를 확인해 주세요.',
+        ],
     ],
     // 설정 화면 「시스템 점검」 카드의 항목 줄(항목 이름·결과·조치 안내)과 결제서버 IP 출처 — 서버가 만들어 보내는 문구
     'health' => [
@@ -84,9 +95,47 @@ return [
             'missing' => '누락: :files',
             'missing_remediation' => 'KCP 에서 제공받은 WSDL 파일을 bin/ 에 복사하세요. (테스트/라이브 별로 두 개)',
         ],
+        'curl' => [
+            'label' => 'PHP cURL 확장 (TLS 1.2)',
+            'ok' => 'cURL 과 TLS 1.2 사용 가능',
+            'missing' => 'KCP REST API 와 통신할 수 없습니다.',
+            'missing_remediation' => "PHP cURL 확장을 설치하고 PHP-FPM 을 재시작하세요:\nUbuntu/Debian: sudo apt install php8.x-curl && sudo systemctl restart php8.x-fpm\n확인: php -m | grep curl",
+        ],
+        'openssl' => [
+            'label' => 'PHP OpenSSL 확장',
+            'ok' => 'OpenSSL 사용 가능',
+            'missing' => '서비스 인증서를 읽거나 취소 요청에 서명할 수 없습니다.',
+            'missing_remediation' => 'PHP OpenSSL 확장을 켜고 PHP-FPM 을 재시작하세요. (php.ini 의 extension=openssl)',
+        ],
+        'rest_credentials' => [
+            'label' => '서비스 인증서·개인키 (REST)',
+            'ok' => '사용 가능 — :valid_to 까지 (:days일 남음)',
+            'invalid' => '결제·취소를 보낼 수 없습니다: :reasons',
+            'invalid_remediation' => '아래 「KCP 연동 방식」 구역에 현재 모드(테스트/라이브)의 서비스 인증서·개인키·비밀번호를 넣고 저장하세요. 운영용은 KCP 파트너관리자 → 기술관리센터 → 인증센터 → KCP-PG API 에서 발급합니다.',
+            'expiring' => ':valid_to 에 만료됩니다 (:days일 남음).',
+            'expiring_remediation' => 'KCP 파트너관리자에서 서비스 인증서를 다시 발급받아 바꿔 넣으세요. 만료되면 결제·취소가 멈춥니다.',
+            'public_test_label' => 'KCP 공개 테스트 인증서 사용 중',
+            'ok_public_test' => ':label — :valid_to 까지 (:days일 남음). 테스트 모드는 플러그인에 들어 있는 KCP 공개 테스트 인증서·개인키를 씁니다. 라이브로 바꾸기 전에 상점 인증서·개인키를 등록하세요.',
+        ],
+        'legacy' => [
+            'label' => 'KCP 연동 방식 — 기존 방식',
+            'deprecated' => '서버에서 실행파일(pp_cli)과 SOAP 으로 통신하는 기존 방식은 2.0.0 에서 제거됩니다.',
+            'deprecated_remediation' => 'KCP 에서 서비스 인증서·개인키를 발급받아 아래 「KCP 연동 방식」 구역에서 REST API 로 바꾸세요. REST 는 서버에 실행파일이 필요 없습니다.',
+        ],
     ],
     'settings' => [
         'redirect_url_format' => '결제 후 이동 주소는 {shopBase}, / 또는 http(s):// 로 시작해야 하며 공백을 넣을 수 없습니다. 다른 사이트로 보내는 //주소 와 javascript: 는 쓸 수 없습니다.',
+        'rest_credentials_invalid' => 'REST API 로 바꾸려면 현재 모드의 서비스 인증서와 개인키가 필요합니다: :reasons',
+        'credential_errors' => [
+            'cert_missing' => '서비스 인증서가 없습니다',
+            'cert_invalid' => '서비스 인증서 형식이 올바르지 않습니다',
+            'cert_expired' => '서비스 인증서가 만료됐습니다',
+            'cert_not_yet_valid' => '서비스 인증서의 사용 시작일이 지나지 않았습니다',
+            'key_missing' => '개인키가 없습니다',
+            'key_invalid' => '개인키를 열 수 없습니다(비밀번호를 확인하세요)',
+            'key_not_rsa' => '개인키가 RSA 키가 아닙니다',
+            'key_mismatch' => '개인키가 서비스 인증서와 짝이 맞지 않습니다',
+        ],
     ],
     'kcp_frame' => [
         // PC 결제창 프레임 요청 항목명(공개 #158) — 검증 실패는 빈 400 이라 화면에 나가지 않지만 항목명은 둔다.

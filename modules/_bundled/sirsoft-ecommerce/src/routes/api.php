@@ -1991,6 +1991,12 @@ Route::prefix('admin')->middleware(['auth:sanctum', 'admin'])->group(function ()
         ->middleware('permission:admin,sirsoft-ecommerce.claims.execute-refund')
         ->name('admin.claims.refunds.execute');
 
+    // 추가결제 환급 결과 불명 처리 (B2-2 — 장부만 확정 / 다시 환불)
+    // POST /api/modules/sirsoft-ecommerce/admin/claim-payments/{paymentNumber}/resolve-refund-result
+    Route::post('claim-payments/{paymentNumber}/resolve-refund-result', [AdminClaimController::class, 'resolveClaimPaymentRefundResult'])
+        ->middleware('permission:admin,sirsoft-ecommerce.claims.execute-refund')
+        ->name('admin.claims.claim-payments.resolve-refund-result');
+
     // 리뷰 관리 API (관리자)
     // GET    /api/modules/sirsoft-ecommerce/admin/reviews - 리뷰 목록 조회
     // GET    /api/modules/sirsoft-ecommerce/admin/reviews/{review} - 리뷰 상세 조회

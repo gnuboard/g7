@@ -206,6 +206,7 @@ import {
     saveClaimAmountsHandler,
     openClaimRefundExecuteHandler,
     executeClaimRefundHandler,
+    resolveClaimPaymentRefundResultHandler,
     formatRefundInputTotalHandler,
 } from './claimHandlers';
 
@@ -544,6 +545,7 @@ export const handlerMap = {
     saveClaimAmounts: saveClaimAmountsHandler,
     openClaimRefundExecute: openClaimRefundExecuteHandler,
     executeClaimRefund: executeClaimRefundHandler,
+    resolveClaimPaymentRefundResult: resolveClaimPaymentRefundResultHandler,
     formatRefundInputTotal: formatRefundInputTotalHandler,
 
     // ===== 상품 목록 =====

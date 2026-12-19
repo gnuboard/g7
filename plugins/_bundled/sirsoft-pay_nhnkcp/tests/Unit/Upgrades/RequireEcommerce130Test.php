@@ -50,6 +50,8 @@ class RequireEcommerce130Test extends PluginTestCase
 
         // DataMigration 은 AbstractUpgradeStep 이 동적으로 require 하므로 일반 autoload 대상이 아니다.
         UpgradeFiles::requireOnce(base_path('plugins/_bundled/'.self::SELF.'/upgrades/data/'.self::STEP.'/migrations/00_RequireEcommerce130.php'));
+        // 스텝 클래스도 테스트 자동 로더(src/ 기준) 밖의 upgrades/ 에 있다 — 설치본이 없으면 찾지 못하므로 직접 불러온다.
+        UpgradeFiles::requireOnce(base_path('plugins/_bundled/'.self::SELF.'/upgrades/Upgrade_1_1_0.php'));
     }
 
     /**

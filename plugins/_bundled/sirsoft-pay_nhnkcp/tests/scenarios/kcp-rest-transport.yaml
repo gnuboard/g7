@@ -1,0 +1,44 @@
+# e2e:allow 화면 변경 없음 — 서버가 KCP REST API 로 보내는 요청과 응답 판정만 다룬다.
+feature: NHN KCP REST 통신 (승인·취소류·모바일 거래등록)
+
+description: |
+  RestKcpTransport 는 고정 주소로 JSON 을 보낸다. 승인은 인증서·청구액·pay_type·tran_cd 를,
+  취소류는 site_cd^tno^mod_type 서명을, 모바일 거래등록은 결제수단·반환 주소를 싣는다.
+  형식이 어긋난 요청은 보내기 전에 거절하고(NhnKcpApiException), 보낸 뒤 HTTP 200 아님·리다이렉트·
+  JSON 아님·결과 코드 형식 위반·연결 실패면 결과 불명(KcpResultUnknownException)으로 다룬다.
+  승인 성공 응답의 금액·거래번호 대조는 호출부가 한다(기존 방식과 같은 처리). 변경(취소·부분취소·에스크로) 성공 응답은
+  거래번호·부분취소 금액이 요청과 맞지 않으면 결과 불명으로 막고, 변경 요청에는 요청 IP(mod_ip)를 싣는다.
+
+axes:
+  case:
+    - approve_success
+    - approve_rejected_before_send
+    - approve_vbank_issued
+    - modify_full_cancel
+    - modify_partial_cancel
+    - modify_unsupported_type
+    - modify_response_mismatch
+    - modify_escrow_response
+    - register_success
+    - register_unexpected_pay_url
+    - result_unknown_response
+    - result_unknown_connection
+    - messages_are_translated
+
+effects:
+  - kcp_rest_approve_posts_fixed_url_with_cert_and_amount        # 승인: 고정 주소·직렬화 인증서·ordr_mony·pay_type·tran_cd, 서명 없음
+  - kcp_rest_response_values_are_strings                         # 응답 스칼라 값은 문자열로 (기존 방식 응답과 같은 모양)
+  - kcp_rest_invalid_input_is_rejected_before_send               # tran_cd 없음·인증 자료 없음·허용 밖 mod_type·tno 형식 → 요청 없음
+  - kcp_rest_modify_signs_site_tno_mod_type                      # 취소: site^tno^mod_type SHA256withRSA 서명, 금지 문자 정리
+  - kcp_rest_partial_cancel_amounts_are_checked_before_send      # 부분취소: mod_mny ≤ rem_mny, TG03 합 = mod_mny, 금액 누락 거절
+  - kcp_rest_cancel_response_must_match_request                  # 취소 응답 tno 동일, 부분취소 mod_mny 동일·rem_mny = 요청 rem_mny − mod_mny, 에스크로는 tno 올 때만 → 어긋나면 결과 불명
+  - kcp_rest_modify_sends_request_ip                             # 변경 요청 mod_ip — 요청 IPv4, 없거나 IPv6 면 127.0.0.1
+  - kcp_rest_vbank_issuance_v000_returns_account_fields          # 가상계좌 발급 V000 응답의 account·depositor·va_date 를 그대로, 경고 없음
+  - kcp_rest_register_returns_approval_key_and_pay_url           # 거래등록: 승인키·결제창 주소, 에스크로 escw_used=Y
+  - kcp_rest_register_rejects_foreign_pay_url                    # 결제창 주소가 KCP 호스트가 아니면 거절
+  - kcp_rest_unexpected_response_is_result_unknown               # 500·302·비JSON·코드 형식 위반 → 결과 불명
+  - kcp_rest_connection_failure_is_result_unknown                # 연결 실패 → 결과 불명, 메시지에 인증 자료·전문 없음
+  - kcp_rest_exception_messages_are_translated                   # 관리자에 보이는 예외 메시지(거절·결과 불명·인증 자료)는 번역 문구, 원인 분류는 로그
+
+test_files:
+  - plugins/_bundled/sirsoft-pay_nhnkcp/tests/Unit/Services/RestKcpTransportTest.php

@@ -1122,6 +1122,8 @@ describe('환불 실행 (D18·D19)', () => {
             // 수단별 판정이 없는 응답이면 계좌 줄은 값이 있을 때 보인다(종전 동작).
             refundAccountUsed: true,
             pointsNotDeducted: false,
+            // 결과 불명 처리 선택이 없는 실행이다(1.4.3).
+            pgResultResolution: '',
         });
         expect(mockG7Core.modal.open).toHaveBeenCalledWith('modal_claim_refund_execute');
     });

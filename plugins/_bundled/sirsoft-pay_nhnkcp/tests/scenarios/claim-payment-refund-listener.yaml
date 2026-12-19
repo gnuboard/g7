@@ -13,7 +13,7 @@ description: |
     rem_mny 로 함께 보낸다. 결제대행사 호출 오류는 실패 결과다.
 
 axes:
-  case: [hook_subscription, other_provider, missing_transaction_id, full_refund, partial_refund, pg_api_error]
+  case: [hook_subscription, other_provider, missing_transaction_id, full_refund, partial_refund, pg_api_error, result_unknown]
 
 effects:
   - kcp_claim_refund_listener_subscribes_the_refund_filter         # 환급 훅을 필터로 구독
@@ -22,6 +22,7 @@ effects:
   - kcp_claim_full_refund_restores_credentials_and_cancels_in_full # 전액 환급 → 결제 당시 site_cd 복원 후 전체 취소
   - kcp_claim_partial_refund_passes_remaining_balance_as_rem_mny   # 부분 환급 → 취소 가능 잔액을 rem_mny 로 함께 보낸다
   - kcp_claim_refund_pg_api_error_returns_failure                  # 결제대행사 호출 오류 → 실패 결과
+  - kcp_claim_refund_result_unknown_is_reported                    # KCP 결과 불명 → PG_RESULT_UNKNOWN(이커머스가 결제 건에 표식, B2-2)
 
 test_files:
   - plugins/_bundled/sirsoft-pay_nhnkcp/tests/Unit/Listeners/ClaimPaymentRefundListenerTest.php

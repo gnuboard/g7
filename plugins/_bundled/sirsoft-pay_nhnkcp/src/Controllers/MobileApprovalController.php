@@ -11,6 +11,7 @@ use App\Support\SiteUrl;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Log;
 use Modules\Sirsoft\Ecommerce\Contracts\Payment\Data\OrderRecord;
 use Modules\Sirsoft\Ecommerce\Contracts\Payment\PaymentGatewayBridge;
 use Plugins\Sirsoft\PayNhnkcp\Concerns\BindsMobileVbankSession;
@@ -19,6 +20,8 @@ use Plugins\Sirsoft\PayNhnkcp\Concerns\RecordsPaymentWindowClosure;
 use Plugins\Sirsoft\PayNhnkcp\Concerns\VerifiesOrderOwnership;
 use Plugins\Sirsoft\PayNhnkcp\Exceptions\NhnKcpApiException;
 use Plugins\Sirsoft\PayNhnkcp\Services\KcpSoapService;
+use Plugins\Sirsoft\PayNhnkcp\Support\KcpEscrowFields;
+use Plugins\Sirsoft\PayNhnkcp\Support\KcpText;
 
 /**
  * KCP SmartPhone Pay 승인키 컨트롤러
@@ -193,7 +196,7 @@ class MobileApprovalController
 
             $result = $this->soapService->getApprovalKey(
                 orderNumber: $validated['order_number'],
-                goodName: $validated['good_name'],
+                goodName: KcpText::goodName($validated['good_name']),
                 amount: (int) $validated['amount'],
                 payMethod: $mobilePayMethod,
                 retUrl: $retUrl,
@@ -211,7 +214,7 @@ class MobileApprovalController
                 'ordr_idxx' => $validated['order_number'],
                 'pay_method' => $mobilePayMethod,
                 'good_mny' => (string) $validated['amount'],
-                'good_name' => $validated['good_name'],
+                'good_name' => KcpText::goodName($validated['good_name']),
                 'buyr_name' => $validated['buyr_name'] ?? '',
                 'buyr_mail' => $validated['buyr_mail'] ?? '',
                 'buyr_tel1' => $validated['buyr_tel1'] ?? '',
@@ -221,8 +224,26 @@ class MobileApprovalController
                 'quotaopt' => '12',
                 'currency' => '410',
                 'approval_key' => $result['approval_key'],
+                // 가이드 v1.0.2 p.11 필수 — 거래등록이 돌려준 결제창 주소를 그대로 싣는다(이미 호스트 검증을 거쳤다)
+                'PayUrl' => $result['pay_url'],
                 ...($order !== null ? $this->buildTaxFields($order, (int) $validated['amount']) : []),
             ];
+
+            // 에스크로 — KCP 「에스크로 파라미터」 PC·Mobile 필수 pay_mod·deli_term 과 장바구니·수취인(B11).
+            // 클레임 추가결제는 배송지가 없어 수취인 칸이 빈다.
+            if ($useEscrow) {
+                $fields = [...$fields, ...KcpEscrowFields::build(
+                    $validated['order_number'],
+                    $validated['good_name'],
+                    (int) $validated['amount'],
+                    $order !== null ? $this->bridge->getShippingAddress($validated['order_number']) : null,
+                )];
+            }
+
+            // 휴대폰 결제 필수 회원 식별값(가이드 p.11)
+            if ($mobilePayMethod === 'MOBX') {
+                $fields['shop_user_id'] = KcpText::shopUserId($validated['order_number']);
+            }
 
             // 가상계좌 전용 파라미터
             if ($mobilePayMethod === 'VCNT') {
@@ -235,7 +256,7 @@ class MobileApprovalController
                 // nonce 를 passthrough 파라미터로 실어 보내고, 콜백에서 되돌아온 값과
                 // 대조해 그 콜백이 이 결제 세션에서 비롯됐음을 확인한다.
                 // param_opt_1 은 간편결제 수단 식별자가 점유하므로 param_opt_2 를 쓴다.
-                $mobileVbankState = $this->issueMobileVbankState($order);
+                $mobileVbankState = $this->issueMobileVbankState($order, $useEscrow, $siteCd);
                 if ($mobileVbankState === null) {
                     return ResponseHelper::pluginError('sirsoft-pay_nhnkcp', 'messages.responses.vbank_session_failed', 500);
                 }
@@ -258,9 +279,17 @@ class MobileApprovalController
             ]);
 
         } catch (NhnKcpApiException $e) {
-            // 예외 문구는 KCP 서비스가 번역 키로 만든 안내(연결 불가·승인키 거절 사유)라 사유 자리에 그대로 싣는다.
+            // 이 응답은 구매자 화면에 그대로 뜬다. 예외 문구는 운영자용(KCP 응답 코드·WSDL 파일 경로·「KCP 상점관리자에서
+            // 확인」 같은 REST 안내)이라 싣지 않고, 원문은 서버 로그에 남긴다. 승인키 단계는 돈이 움직이지 않으므로
+            // 구매자는 다른 결제수단을 고르거나 다시 시도하면 된다.
+            Log::error('KCP: mobile approval key failed', [
+                'order_number' => $validated['order_number'] ?? null,
+                'exception_class' => $e::class,
+                'error' => $e->getMessage(),
+            ]);
+
             return ResponseHelper::pluginError('sirsoft-pay_nhnkcp', 'messages.responses.approval_key_failed', 422, null, [
-                'reason' => $e->getMessage(),
+                'reason' => __('sirsoft-pay_nhnkcp::messages.errors.mobile_payment_unavailable'),
             ]);
         }
     }

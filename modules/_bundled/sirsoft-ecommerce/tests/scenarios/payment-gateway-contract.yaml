@@ -18,7 +18,7 @@ description: |
   결제사별 전환 결과 대조는 각 PG 플러그인 `payment-gateway-contract.yaml` 이 소유한다.
 
 axes:
-  case: [bridge_and_sub_interfaces_resolve_to_same_instance, restore_for_retry_matches_recorded_legacy_bytes, restore_fires_transition_hooks_and_activity_log, restore_rejects_paid_and_partial_cancel_history, restore_provider_amount_and_prefix_guards, complete_payment_takes_over_pre_payment_row, complete_payment_without_takeover_and_with_guard, provider_mismatch_and_not_found, mark_payment_window_closed_sequence, vbank_issuance_and_failure_status_guard, record_pg_attributes_allow_list, merge_and_mutate_payment_meta_under_lock, order_meta_namespace_and_scrub, lookup_provider_scope, find_receipt_payment_requesters, order_record_tax_split_and_charge, describe_payment_matches_model_judgements, record_legacy_restore, sample_payment_is_idempotent, sample_payment_guards, payment_briefs_match_full_listing, buyer_contact_falls_back_per_field, contract_dtos_do_not_query, contract_exception_messages_translated]
+  case: [bridge_and_sub_interfaces_resolve_to_same_instance, restore_for_retry_matches_recorded_legacy_bytes, restore_fires_transition_hooks_and_activity_log, restore_rejects_paid_and_partial_cancel_history, restore_provider_amount_and_prefix_guards, complete_payment_takes_over_pre_payment_row, complete_payment_without_takeover_and_with_guard, provider_mismatch_and_not_found, mark_payment_window_closed_sequence, vbank_issuance_and_failure_status_guard, record_pg_attributes_allow_list, merge_and_mutate_payment_meta_under_lock, order_meta_namespace_and_scrub, lookup_provider_scope, find_receipt_payment_requesters, order_record_tax_split_and_charge, earliest_refund_tax_split, describe_payment_matches_model_judgements, record_legacy_restore, sample_payment_is_idempotent, sample_payment_guards, payment_briefs_match_full_listing, buyer_contact_falls_back_per_field, contract_dtos_do_not_query, contract_exception_messages_translated]
 
 effects:
   - payment_contract_sub_interfaces_share_one_instance           # 묶음 계약과 하위 인터페이스가 같은 구현 인스턴스로 풀리고 계약 판은 1
@@ -38,6 +38,7 @@ effects:
   - payment_lookup_returns_own_provider_rows                     # 결제 행 조회는 자기 결제사 행만, 주문번호 단건 조회는 결제 전 행도 보인다
   - receipt_lookup_honours_requester_ownership                   # 영수증 조회는 회원 본인·비회원 토큰·결제사가 확인한 비회원을 구분한다
   - order_record_tax_split_and_charge_match_services             # 주문 DTO 의 과세 구분·청구액이 서비스 계산과 같고 환율이 없으면 공개 예외
+  - earliest_refund_tax_split_skips_untaxed_records              # 가장 이른 환불의 과세 구분은 세금 값을 담은 첫 기록의 취소 전 값(교환 차액 환불은 건너뜀, 없으면 null)
   - describe_payment_mirrors_model_judgements                    # 훅 인자 결제 행을 조회 없이 DTO 로 바꾸고 판정 값은 Model 판정 메서드와 같다
   - legacy_retry_restore_is_recorded_as_fixture                  # 결제사 현행 복구 코드를 돌려 결과를 특성화 픽스처로 녹화한다
   - sample_payment_rows_exist_once                               # API 문서 샘플 주문·결제 행·배송지를 만들고 다시 불러도 늘지 않는다

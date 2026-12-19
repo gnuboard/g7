@@ -17,6 +17,7 @@ effects:
   - escrow_register_requires_fields_and_shows_server_reason
   - escrow_register_failure_hides_internal_detail
   - escrow_register_failure_keeps_pg_reason
+  - escrow_register_failure_keeps_not_sent_reason   # REST 가 보내기 전에 멈춘 사유는 운영 모드에서도 그대로
 
 test_files:
   - plugins/_bundled/sirsoft-pay_nhnkcp/resources/js/__tests__/layouts/escrowDeliveryRegisterGuard.test.tsx

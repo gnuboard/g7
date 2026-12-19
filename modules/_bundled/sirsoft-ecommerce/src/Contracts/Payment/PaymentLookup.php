@@ -131,6 +131,22 @@ interface PaymentLookup
     public function pgTaxSplit(Order|string $order): TaxSplit;
 
     /**
+     * 세금 값을 담은 가장 이른 환불 기록의 취소 전 과세 구분을 돌려줍니다(기준 통화).
+     *
+     * 결제 승인 때의 과세 구성(복합과세 여부)을 따로 남기지 않은 옛 결제의 판정에 쓴다. 승인 뒤 주문 합계는 취소·교환으로
+     * 바뀌므로 가장 이른 환불의 취소 전 값이 승인 때 구성에 가장 가깝다. 교환 차액 환불처럼 세금 값을 싣지 않은 기록은
+     * 건너뛴다. 분류는 `pgTaxSplit()` 과 같다 — 면세 = 면세 + 영세, 과세 = 과세 − 영세(0 미만은 0).
+     *
+     * @param  Order|string  $order  주문(훅으로 받은 주문 또는 주문번호)
+     * @return TaxSplit|null 세금 값을 담은 환불 기록이 없으면 null
+     *
+     * @throws PaymentNotFound 주문번호로 주문을 찾지 못했을 때
+     *
+     * @since 1.4.3
+     */
+    public function earliestRefundTaxSplit(Order|string $order): ?TaxSplit;
+
+    /**
      * 훅으로 받은 결제 행을 DTO 로 바꿉니다(조회 없음). 판정 값(가상계좌 여부, 취소 가능액 등)은 이 결과로 읽는다.
      *
      * @param  OrderPayment  $payment  훅 인자 결제 행

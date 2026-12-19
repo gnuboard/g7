@@ -70,7 +70,7 @@ class AdminTransactionController extends AdminBaseController
         );
 
         if (! $payment) {
-            return ResponseHelper::success('common.success', null);
+            return ResponseHelper::success('common.success', $this->approvalResultUnknownOf($orderNumber));
         }
 
         $settings = $this->pluginSettingsService->get(self::PLUGIN_IDENTIFIER) ?? [];
@@ -118,7 +118,54 @@ class AdminTransactionController extends AdminBaseController
             '_embedded_pg_provider_label' => $display['embedded_pg_provider_label'],
             '_pay_method_label' => $display['payment_method_display_label'],
             'payment_method_display_label' => $display['payment_method_display_label'],
+            // KCP 취소 결과를 받지 못한 환불 — 쇼핑몰은 실패로 되돌렸지만 KCP 에서는 취소됐을 수 있다
+            'refund_result_unknown_at' => $this->metaTimeToViewer($meta['kcp_refund_result_unknown']['at'] ?? null),
+            'refund_result_unknown_amount_formatted' => isset($meta['kcp_refund_result_unknown']['amount'])
+                ? $this->priceFormatter->format((float) $meta['kcp_refund_result_unknown']['amount'], $baseCurrency)
+                : null,
+            // 결과를 받지 못한 앞선 승인이 있었다 — 그 승인이 실제로 성립했다면 이 결제와 함께 이중 청구다
+            'approval_result_unknown_at' => $this->metaTimeToViewer($meta['kcp_approval_result_unknown_at'] ?? null),
         ]);
+    }
+
+    /**
+     * 거래번호가 없는 결제의 「승인 결과 불명」 흔적을 돌려줍니다. (승인 요청 뒤 결과를 받지 못한 결제)
+     *
+     * 거래번호가 없어 KCP 거래 정보 패널은 그리지 않지만, 화면은 이 값으로 운영자에게 KCP 상점관리자 대사를 알린다.
+     *
+     * @param  string  $orderNumber  주문번호
+     * @return array{approval_result_unknown_at: string|null}|null 흔적이 없으면 null
+     */
+    private function approvalResultUnknownOf(string $orderNumber): ?array
+    {
+        // 거래번호 유무와 무관한 이 PG 결제 행 — 위 거래 조회와 같은 이커머스 결제 계약으로 읽는다
+        $payment = $this->bridge->findPaymentByOrderNumber('nhnkcp', $orderNumber);
+        $at = $this->metaTimeToViewer($payment?->paymentMeta['kcp_approval_result_unknown_at'] ?? null);
+
+        return $at !== null ? ['approval_result_unknown_at' => $at] : null;
+    }
+
+    /**
+     * 결제 meta 에 ISO8601(오프셋 포함) 기계값으로 남긴 시각을 보는 사람 시간대 표시 문자열로 바꿉니다.
+     *
+     * 해석할 수 없는 값은 원문을 그대로 돌려준다 — 흔적이 있다는 사실은 운영자에게 남겨야 한다.
+     *
+     * @param  mixed  $value  결제 meta 의 시각 값
+     * @return string|null 표시용 일시 (값이 없으면 null)
+     */
+    private function metaTimeToViewer(mixed $value): ?string
+    {
+        if (! is_string($value) || $value === '') {
+            return null;
+        }
+
+        try {
+            $at = Carbon::parse($value)->utc();
+        } catch (\Throwable) {
+            return $value;
+        }
+
+        return $this->toViewerDateTime($at) ?? $value;
     }
 
     /**

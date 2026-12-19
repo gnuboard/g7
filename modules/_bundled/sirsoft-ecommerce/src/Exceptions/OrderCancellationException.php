@@ -23,6 +23,7 @@ class OrderCancellationException extends Exception
      */
     public const PG_DETAIL_MESSAGE_KEYS = [
         'sirsoft-ecommerce::exceptions.pg_refund_failed',
+        'sirsoft-ecommerce::exceptions.pg_refund_result_unknown',
     ];
 
     /**

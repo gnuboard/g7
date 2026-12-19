@@ -5,7 +5,7 @@ NHN KCP Standard Pay 결제를 sirsoft-ecommerce 에 연결하는 결제 플러�
 
 <!-- @generated:badges START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
 <p align="center">
-  <img src="https://img.shields.io/badge/version-1.2.2-0066FF?style=flat-square" alt="version 1.2.2">
+  <img src="https://img.shields.io/badge/version-1.3.0-0066FF?style=flat-square" alt="version 1.3.0">
   <img src="https://img.shields.io/badge/type-%ED%94%8C%EB%9F%AC%EA%B7%B8%EC%9D%B8-555555?style=flat-square" alt="type 플러그인">
   <img src="https://img.shields.io/badge/%EA%B7%B8%EB%88%84%EB%B3%B4%EB%93%9C7-%3E%3D7.2.1-1F883D?style=flat-square" alt="그누보드7 &gt;=7.2.1">
   <img src="https://img.shields.io/badge/license-MIT-8250DF?style=flat-square" alt="license MIT">
@@ -23,15 +23,20 @@ NHN KCP Standard Pay 결제를 sirsoft-ecommerce 에 연결하는 결제 플러�
 
 <!-- @intent START -->
 NHN KCP Standard Pay 결제를 그누보드7 `sirsoft-ecommerce` 모듈에 연결하는 결제 플러그인입니다. PC
-결제는 `payplus_web.jsp` 결제창 + 서버의 KCP CLI 승인 모듈을, 모바일 결제는 SmartPhone Pay
-SOAP 승인키 발급 + 모바일 결제창을 씁니다.
+결제는 `payplus_web.jsp` 결제창을, 모바일 결제는 SmartPhone Pay 모바일 결제창을 씁니다. KCP 서버와
+승인·취소를 주고받는 방식은 설정 「KCP 연동 방식」에서 고릅니다.
+
+- **REST API (권장, 신규 설치 기본값)** — 서버에 실행파일 없이 HTTPS JSON 으로 통신합니다. KCP 에서 발급받은
+  서비스 인증서·개인키가 필요합니다.
+- **기존 방식** — 서버의 KCP CLI 승인 모듈(`pp_cli`) 실행과 SOAP 승인키 발급. **2.0.0 에서 제거됩니다.**
+  1.2.0 으로 업데이트한 기존 사이트는 이 방식을 유지하므로, 인증서를 등록한 뒤 REST API 로 바꾸세요.
 
 `sirsoft-pay_kginicis`와 마찬가지로 이 플러그인은 결제 자체의 상태(주문·결제 성공/실패/취소)를
 소유하지 않습니다 — 그 상태는 `sirsoft-ecommerce`의 주문·결제 테이블에 있고, 이 플러그인은
 "그 상태를 KCP CLI/SOAP API 와 어떻게 주고받는가"만 책임집니다(§data-model.md). 다른 PG
-플러그인과 구별되는 이 플러그인만의 특징은 PC 결제 최종 승인이 HTTP API 호출이 아니라
-**서버에서 실행하는 CLI 바이너리**라는 점입니다 — KCP 가 표준결제 승인 로직을 컴파일된
-실행파일로만 배포하기 때문입니다.
+플러그인과 구별되던 이 플러그인만의 특징은 기존 방식의 PC 결제 최종 승인이 **서버에서 실행하는 CLI
+바이너리**라는 점이었습니다. KCP 가 REST API 를 제공하고 새 구축에는 이쪽을 권장하므로, 1.2.0 부터 REST 를
+기본으로 두고 실행파일 방식은 2.0.0 에서 걷어냅니다.
 <!-- @intent END -->
 
 ## 주요 기능
@@ -41,13 +46,13 @@ SOAP 승인키 발급 + 모바일 결제창을 씁니다.
 |---|---|
 | 결제수단 | 신용카드, 계좌이체, 가상계좌, 휴대폰결제 |
 | 간편결제 | PAYCO, 네이버페이, 네이버페이 포인트, 카카오페이, Apple Pay 결제수단 등록 (Apple Pay 는 iOS 기기에서만 노출) |
-| PC 결제 | `payplus_web.jsp` 표준결제창 + 서버 KCP CLI 승인 |
-| 모바일 결제 | SmartPhone Pay SOAP 승인키 발급 + 모바일 결제창 |
+| PC 결제 | `payplus_web.jsp` 표준결제창 + 서버 승인 (REST API 또는 기존 CLI) |
+| 모바일 결제 | 승인키 발급(REST 거래등록 API 또는 기존 SOAP) + 모바일 결제창 |
 | 가상계좌 | 발급, 입금통보, 테스트 모드 모의입금 |
 | 에스크로 | 결제, 배송 등록, 공통통보(구매확인/구매취소/구매취소확인/배송시작) |
 | 결제 취소 | 전액/부분취소, PG 취소 확인 시점 별도 활동 로그(PG 응답 시각·취소 거래번호) |
 | 영수증 | 주문 완료/마이페이지 영수증, 현금영수증 조회 버튼 |
-| 관리자 확장 | 주문 상세 KCP 거래 정보 표시, KCP 실행 환경(CLI/SOAP) 점검 |
+| 관리자 확장 | 주문 상세 KCP 거래 정보 표시, KCP 연동 환경 점검(REST: cURL·OpenSSL·인증서 / 기존: CLI·SOAP) |
 <!-- @intent END -->
 
 ## 동작 방식
@@ -56,7 +61,7 @@ SOAP 승인키 발급 + 모바일 결제창을 씁니다.
 ```mermaid
 flowchart LR
   A[체크아웃 주문 생성] -->|PC| B["payplus_web.jsp 결제창 iframe 로드"]
-  A -->|모바일| C["/mobile/approval-key 호출 → SOAP 승인키 발급"]
+  A -->|모바일| C["/mobile/approval-key 호출 → 승인키 발급(REST 거래등록 또는 기존 SOAP)"]
   B --> D["/payment/callback (enc_data·enc_info)"]
   C --> E["모바일 결제창 → /payment/callback"]
   D --> F[서버가 KCP CLI 실행해 승인 확인]
@@ -85,19 +90,25 @@ PC 결제 승인은 `NhnKcpApiService`가 OS 를 판별해 `pp_cli`/`pp_cli_x64`
 |---|---|
 | 그누보드7 코어 | `>=7.2.1` |
 | PHP | `^8.2` |
-| PHP 확장(권장) | `soap` — 모바일 결제(SmartPhone Pay) 승인키 발급에 필요 |
-| 의존 모듈 | `sirsoft-ecommerce` `>=1.4.0` |
+| PHP 확장(권장) | `soap` — 기존 방식(CLI·SOAP)의 모바일 결제 승인키 발급에 필요 — REST API 방식은 쓰지 않음 |
+| 의존 모듈 | `sirsoft-ecommerce` `>=1.4.3` |
 | 외부 스크립트 호스트 | `testpay.kcp.co.kr`, `pay.kcp.co.kr`, `testnpay.kcp.co.kr`, `npay.kcp.co.kr`, `testspay.kcp.co.kr`, `spay.kcp.co.kr` |
 <!-- @generated:requirements END -->
 
 <!-- @intent START -->
 | 항목 | 필요한 것 |
 |---|---|
-| PC 결제 | PHP `exec()` 사용 가능, KCP CLI 바이너리, `pub.key` |
-| 모바일 결제 | PHP SOAP 확장, KCP WSDL 파일 |
+| REST API | PHP cURL(TLS 1.2)·OpenSSL 확장, KCP 서비스 인증서·PKCS8 개인키·개인키 비밀번호(테스트·라이브 각각) |
+| 기존 방식 — PC 결제 | PHP `exec()` 사용 가능, KCP CLI 바이너리, `pub.key` |
+| 기존 방식 — 모바일 결제 | PHP SOAP 확장, KCP WSDL 파일 |
+| 취소 | KCP 파트너관리자 → 기술관리센터 → 보안관리 → 서버 IP 설정(결제)에 이 서버의 IP 등록 (두 방식 공통) |
 | 운영 환경 | HTTPS 도메인, 올바른 `APP_URL`, KCP 가맹점 계약 정보 |
 
-`bin/` 디렉토리에는 아래 파일이 필요합니다.
+REST API 테스트 모드는 입력할 것이 없습니다. 플러그인에 들어 있는 KCP 공개 테스트 인증서·개인키(KCP 발급, 2031-06-28 만료)를
+써서 새로 설치해도 바로 테스트 결제를 할 수 있고, 시스템 점검이 「KCP 공개 테스트 인증서 사용 중」으로 알립니다. 라이브 인증서·개인키는
+KCP 파트너관리자 → 기술관리센터 → 인증센터 → KCP-PG API 에서 발급해 라이브 칸에 넣어야 합니다(라이브는 대체값이 없습니다). 내려받은 파일을 고르거나 끌어다 놓으면 칸이 채워지고, 내용을 붙여 넣어도 됩니다.
+
+기존 방식을 쓸 때 `bin/` 디렉토리에는 아래 파일이 필요합니다.
 
 ```text
 bin/pp_cli
@@ -149,6 +160,10 @@ php artisan plugin:update sirsoft-pay_nhnkcp --force
 | `test_site_key` | 테스트 사이트 키 (site_key) | - |
 | `live_site_cd` | 라이브 사이트 코드 (site_cd) | - |
 | `live_site_key` | 라이브 사이트 키 (site_key) | - |
+| `api_mode` | KCP 연동 방식 | `rest` |
+| `live_cert_pem` | 라이브 서비스 인증서 (REST) | - |
+| `live_private_key_pem` | 라이브 개인키 (REST, PKCS8) | - |
+| `live_private_key_password` | 라이브 개인키 비밀번호 (REST) | - |
 | `redirect_success_url` | 결제 성공 리다이렉트 URL | `{shopBase}/orders/{orderId}/complete` |
 | `redirect_fail_url` | 결제 실패 리다이렉트 URL | `{shopBase}/checkout` |
 | `use_escrow` | 에스크로 결제 활성화 | `false` |
@@ -237,7 +252,7 @@ php artisan plugin:update sirsoft-pay_nhnkcp --force
 
 | 확장 | 유형 | 버전 제약 | 번들 |
 |---|---|---|---|
-| `sirsoft-ecommerce` | 모듈 | `>=1.4.0` | ✅ |
+| `sirsoft-ecommerce` | 모듈 | `>=1.4.3` | ✅ |
 
 **이 확장에 의존하는 확장** (이 확장을 비활성화하면 함께 영향을 받습니다)
 
@@ -282,7 +297,7 @@ php artisan plugin:update sirsoft-pay_nhnkcp --force
 | 결제 승인 시 res_cd=9502 오류 | `plugin:update` 가 CLI 바이너리 실행 권한을 0664 로 되돌림 | 관리자 설정 화면의 시스템 점검을 실행하거나 `chmod 755` 로 직접 복구 |
 | 가상계좌 입금통보가 반영되지 않음 | 운영 환경 IP 화이트리스트에 KCP 통보 서버 IP가 없음 | 최신 연동 가이드의 통보 서버 IP로 화이트리스트를 갱신 |
 | 결제 요청이 CLI 인자 오류로 거부됨 | 주문번호·인코딩 데이터 등에 위험 문자/제어문자 포함 | `assertSafeCliValue()`가 의도적으로 거부한 것 — 원인 값을 정제하지 말고 왜 그런 값이 만들어졌는지 상위 데이터를 확인 |
-| 모바일 결제 승인키 발급 실패 | PHP SOAP 확장 미설치 또는 WSDL 파일 누락 | `php -m`으로 soap 확장 확인, `bin/*.wsdl` 존재 확인 |
+| 모바일 결제 승인키 발급 실패 (기존 방식) | PHP SOAP 확장 미설치 또는 WSDL 파일 누락 | `php -m`으로 soap 확장 확인, `bin/*.wsdl` 존재 확인 |
 | 결제 성공했는데 간편결제 버튼 클릭 시 오류 | KCP 계약이 없는 결제수단/간편결제를 활성화 | 계약이 완료된 결제수단만 관리자 설정에서 활성화 |
 <!-- @intent END -->
 

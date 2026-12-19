@@ -1268,6 +1268,7 @@ return [
         'cancellable_retrieved' => 'キャンセル可能金額を算定しました。',
         'refund_executed' => '返金を実行しました。',
         'refund_execute_failed' => '返金の実行に失敗しました。',
+        'claim_payment_refund_result_resolved' => '追加決済の返金結果を処理しました。',
         'side_effect_failed' => 'クーポン・在庫・マイレージの復元に失敗したため、変更を取り消しました。',
         'completion_preview_retrieved' => '完了処理の要約を計算しました。',
         'refund_request_created' => '返金申請書を受け付けました。',

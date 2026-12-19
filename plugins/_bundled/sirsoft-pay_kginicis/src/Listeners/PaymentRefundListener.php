@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Log;
 use Modules\Sirsoft\Ecommerce\Contracts\Payment\PaymentGatewayBridge;
 use Modules\Sirsoft\Ecommerce\Models\Order;
 use Modules\Sirsoft\Ecommerce\Models\OrderPayment;
+use Modules\Sirsoft\Ecommerce\Models\OrderRefund;
 use Plugins\Sirsoft\PayKginicis\Concerns\DescribesRefundFailure;
 use Plugins\Sirsoft\PayKginicis\Concerns\SplitsInicisTax;
 use Plugins\Sirsoft\PayKginicis\Services\KgInicisApiService;
@@ -105,6 +106,7 @@ class PaymentRefundListener implements HookListenerInterface
      * @param  OrderPayment  $payment  결제 정보
      * @param  float  $refundAmount  환불 금액 (결제 통화 order_currency 기준)
      * @param  string|null  $reason  환불 사유
+     * @param  OrderRefund|null  $refund  이번 환불 기록 (부분취소 과세 구분의 취소 전후 세금 값)
      * @return array 환불 결과 {success, error_code, error_message, transaction_id}
      */
     public function processRefund(
@@ -113,6 +115,7 @@ class PaymentRefundListener implements HookListenerInterface
         OrderPayment $payment,
         float $refundAmount,
         ?string $reason = null,
+        ?OrderRefund $refund = null,
     ): array {
         if ($payment->pg_provider !== self::PG_PROVIDER_ID) {
             return $result;
@@ -151,7 +154,7 @@ class PaymentRefundListener implements HookListenerInterface
             // 판정 메서드는 훅 인자 Model 이 아니라 계약의 DTO 로 읽는다(읽기 전용 Model 은 속성 읽기만).
             $isVirtualAccount = $this->bridge->describePayment($payment)->isVirtualAccount;
             $taxSplit = $isPartial && ! $isCbt && ! $isVirtualAccount
-                ? $this->resolvePartialTaxSplit($order, $payment, $cancelAmt)
+                ? $this->resolvePartialTaxSplit($order, $payment, $cancelAmt, $refund)
                 : null;
             if ($isCbt) {
                 $this->useStoredCbtCredentials($apiService, $payment);

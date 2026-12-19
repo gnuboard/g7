@@ -14,7 +14,7 @@ description: |
   - CLI 승인 성공은 거래번호·결제 금액과 환급용 site_cd·모드 메타를, 거절은 PG 코드·메시지를 돌려준다.
 
 axes:
-  case: [hook_subscription, other_provider, window_failure, non_krw, deposit_method, cli_approved, cli_refused]
+  case: [hook_subscription, other_provider, window_failure, non_krw, deposit_method, cli_approved, cli_refused, escrow_window_approved]
 
 effects:
   - kcp_claim_approve_listener_subscribes_the_approve_filter      # 승인 훅을 필터로 구독
@@ -24,6 +24,7 @@ effects:
   - kcp_claim_deposit_pending_method_is_rejected_before_approval  # 콜백 결제수단 VCNT → 승인 전 거절
   - kcp_claim_cli_approval_returns_transaction_and_credential_meta # 승인 성공 → 거래번호·금액·환급 메타
   - kcp_claim_cli_refusal_returns_a_failure_result                # 승인 거절 → PG 코드·메시지
+  - kcp_claim_escrow_window_approval_keeps_the_escrow_site_cd     # 에스크로 결제창 승인 → 환급 메타 site_cd 도 에스크로 값
 
 test_files:
   - plugins/_bundled/sirsoft-pay_nhnkcp/tests/Unit/Listeners/ClaimPaymentApproveListenerTest.php

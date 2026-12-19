@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Plugins\Sirsoft\PayNhnkcp\Tests\Feature\Controllers;
 
 use App\Models\User;
+use App\Services\PluginSettingsService;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Testing\TestResponse;
 use Modules\Sirsoft\Ecommerce\Database\Factories\OrderFactory;
@@ -15,14 +17,18 @@ use Modules\Sirsoft\Ecommerce\Enums\PaymentStatusEnum;
 use Modules\Sirsoft\Ecommerce\Models\Order;
 use Plugins\Sirsoft\PayNhnkcp\Exceptions\NhnKcpApiException;
 use Plugins\Sirsoft\PayNhnkcp\Exceptions\NhnKcpRejectedException;
+use Plugins\Sirsoft\PayNhnkcp\Services\KcpCredentialService;
+use Plugins\Sirsoft\PayNhnkcp\Services\KcpSoapService;
 use Plugins\Sirsoft\PayNhnkcp\Services\NhnKcpApiService;
+use Plugins\Sirsoft\PayNhnkcp\Services\RestKcpTransport;
 use Plugins\Sirsoft\PayNhnkcp\Tests\PluginTestCase;
 
 /**
  * 관리자 에스크로 배송 등록 실패 응답의 사유 선택
  *
  * KCP 가 돌려준 거절 사유(res_msg)는 운영자에게 그대로 보이고, CLI 실행 실패 문구(서버 절대 경로 포함)는
- * 서버 로그에만 남고 응답에는 일반 문구가 실린다.
+ * 서버 로그에만 남고 응답에는 일반 문구가 실린다. REST 가 요청을 보내기 전에 멈춘 사유(요청 값 거절·인증 자료 사용
+ * 불가)는 다시 시도해도 풀리지 않으므로 그 번역 문구를 그대로 보인다.
  */
 class AdminEscrowDeliveryFailureReasonTest extends PluginTestCase
 {
@@ -107,6 +113,39 @@ class AdminEscrowDeliveryFailureReasonTest extends PluginTestCase
         $this->register()
             ->assertStatus(500)
             ->assertJsonPath('errors.message.0', $raw);
+    }
+
+    /**
+     * REST 가 요청 값을 보내기 전에 거절하면(거래번호 형식) 그 사유를 운영 모드에서도 보인다.
+     *
+     * 실제 서비스·전송 계층을 탄다 — 주문의 거래번호가 KCP 14자리 형식이 아니다. KCP 로는 아무것도 보내지 않는다.
+     *
+     * @scenario flow=escrow_delivery_register
+     *
+     * @effects escrow_register_failure_keeps_not_sent_reason
+     *
+     * @return void 반환값 없음
+     */
+    public function test_rest_not_sent_reason_is_kept(): void
+    {
+        $settings = $this->createMock(PluginSettingsService::class);
+        $settings->method('get')->willReturn([
+            'api_mode' => 'rest',
+            'is_test_mode' => true,
+            'test_site_cd' => 'T0000',
+            'escrow_test_site_cd' => 'T0007',
+            'use_escrow' => true,
+        ]);
+        $this->app->instance(PluginSettingsService::class, $settings);
+        foreach ([NhnKcpApiService::class, KcpSoapService::class, RestKcpTransport::class, KcpCredentialService::class] as $service) {
+            $this->app->forgetInstance($service);
+        }
+        Http::fake();
+
+        $this->register()
+            ->assertStatus(500)
+            ->assertJsonPath('errors.message.0', __('sirsoft-pay_nhnkcp::messages.errors.rest.request_invalid'));
+        Http::assertNothingSent();
     }
 
     /**

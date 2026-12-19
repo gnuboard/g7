@@ -21,6 +21,7 @@ use Modules\Sirsoft\Ecommerce\Http\Requests\Admin\ClaimListRequest;
 use Modules\Sirsoft\Ecommerce\Http\Requests\Admin\ClaimLogsRequest;
 use Modules\Sirsoft\Ecommerce\Http\Requests\Admin\DeliverClaimTrackingRequest;
 use Modules\Sirsoft\Ecommerce\Http\Requests\Admin\ExecuteRefundRequest;
+use Modules\Sirsoft\Ecommerce\Http\Requests\Admin\ResolveClaimPaymentRefundResultRequest;
 use Modules\Sirsoft\Ecommerce\Http\Requests\Admin\RestoreClaimStockRequest;
 use Modules\Sirsoft\Ecommerce\Http\Requests\Admin\UpdateClaimAmountsRequest;
 use Modules\Sirsoft\Ecommerce\Http\Requests\Admin\UpdateClaimItemTrackingRequest;
@@ -32,6 +33,7 @@ use Modules\Sirsoft\Ecommerce\Http\Requests\Admin\WithdrawClaimOnBehalfRequest;
 use Modules\Sirsoft\Ecommerce\Http\Resources\ClaimAdminCollection;
 use Modules\Sirsoft\Ecommerce\Http\Resources\ClaimImageResource;
 use Modules\Sirsoft\Ecommerce\Http\Resources\ClaimLinkResource;
+use Modules\Sirsoft\Ecommerce\Http\Resources\ClaimPaymentResource;
 use Modules\Sirsoft\Ecommerce\Http\Resources\ClaimResource;
 use Modules\Sirsoft\Ecommerce\Http\Resources\OrderClaimHistoryResource;
 use Modules\Sirsoft\Ecommerce\Http\Resources\OrderResource;
@@ -42,6 +44,7 @@ use Modules\Sirsoft\Ecommerce\Models\OrderRefund;
 use Modules\Sirsoft\Ecommerce\Models\OrderReturn;
 use Modules\Sirsoft\Ecommerce\Services\AdminClaimService;
 use Modules\Sirsoft\Ecommerce\Services\ClaimAttachmentService;
+use Modules\Sirsoft\Ecommerce\Services\ClaimPaymentService;
 use Modules\Sirsoft\Ecommerce\Services\ClaimScopeGuard;
 use Modules\Sirsoft\Ecommerce\Services\ShippingCarrierService;
 use Modules\Sirsoft\Ecommerce\Services\UserClaimService;
@@ -546,7 +549,7 @@ class ClaimController extends AdminBaseController
         try {
             $this->claimScope->assertAccessible($claim, self::PERMISSION_EXECUTE_REFUND);
 
-            $this->adminClaimService->executeRefund($claim, $request->overrides(), Auth::id());
+            $this->adminClaimService->executeRefund($claim, $request->overrides(), Auth::id(), $request->pgResultResolution());
 
             return ResponseHelper::moduleSuccess(
                 'sirsoft-ecommerce',
@@ -574,6 +577,44 @@ class ClaimController extends AdminBaseController
             return ResponseHelper::forbidden('auth.scope_denied');
         } catch (Exception $e) {
             return $this->claimServerError('admin-execute-refund', $e);
+        }
+    }
+
+    /**
+     * 추가결제 건의 PG 환급 결과 불명 표식을 운영자가 고른 처리로 닫습니다. (B2-2)
+     *
+     * PG 가 환급 결과를 알려 주지 않은 결제 건은 어떤 경로의 환급도 PG 를 다시 부르지 않는다. 운영자가 PG 관리 화면에서
+     * 확인한 뒤 이 API 로 「장부만 확정」(시도 금액을 환급으로 기록) 또는 「다시 환불」(표식만 지움)을 고른다.
+     *
+     * @param  ResolveClaimPaymentRefundResultRequest  $request  처리 요청
+     * @param  string  $paymentNumber  결제 번호
+     * @return JsonResponse 처리된 결제 건 응답
+     */
+    public function resolveClaimPaymentRefundResult(ResolveClaimPaymentRefundResultRequest $request, string $paymentNumber): JsonResponse
+    {
+        try {
+            $payment = app(ClaimPaymentService::class)->findByPaymentNumber($paymentNumber);
+            $claim = $payment !== null ? app(ClaimPaymentService::class)->resolveClaim($payment) : null;
+
+            if ($claim === null) {
+                return $this->claimNotFound();
+            }
+
+            $this->claimScope->assertAccessible($claim, self::PERMISSION_EXECUTE_REFUND);
+
+            $result = $this->adminClaimService->resolveClaimPaymentRefundResult($paymentNumber, $request->resolution(), Auth::id());
+
+            return ResponseHelper::moduleSuccess(
+                'sirsoft-ecommerce',
+                'messages.claims.claim_payment_refund_result_resolved',
+                ['claim_payment' => new ClaimPaymentResource($result['payment'])]
+            );
+        } catch (OrderClaimException $e) {
+            return $this->claimDomainError($e);
+        } catch (AccessDeniedHttpException $e) {
+            return ResponseHelper::forbidden('auth.scope_denied');
+        } catch (Exception $e) {
+            return $this->claimServerError('admin-resolve-claim-payment-refund', $e);
         }
     }
 

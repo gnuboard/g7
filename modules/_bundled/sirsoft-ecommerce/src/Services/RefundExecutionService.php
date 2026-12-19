@@ -55,6 +55,31 @@ class RefundExecutionService
     protected ?array $pgSettlement = null;
 
     /**
+     * 이번 실행에서 PG 가 결과 불명으로 답한 환불 기록 (결과 불명 표식용)
+     *
+     * 롤백 뒤 호출부가 이 값을 꺼내 신청서에 표식을 남긴다 — 트랜잭션 안의 `pg_error_code` 갱신은 롤백에 휩쓸린다.
+     *
+     * @var array<string, mixed>|null
+     */
+    protected ?array $pgResultUnknown = null;
+
+    /**
+     * 결제 플러그인이 `payment.refund` 결과 `error_code` 로 돌려주는 결과 불명 코드 (공개 계약)
+     *
+     * 시간 초과·응답 대조 불일치처럼 PG 가 취소했는지 알 수 없을 때 쓴다. 이 코드면 신청서에 표식을 남기고,
+     * 운영자가 PG 관리 화면에서 확인해 처리(`settled` 장부만 확정 / `not_refunded` 다시 환불)를 고르기 전까지
+     * [환불하기]가 PG 를 다시 부르지 않는다. 일반 실패 코드는 지금처럼 다시 시도할 수 있다.
+     *
+     * @since 1.4.3
+     */
+    public const PG_RESULT_UNKNOWN = 'PG_RESULT_UNKNOWN';
+
+    /**
+     * PG 승인 뒤 장부 확정이 롤백됐을 때 신청서에 남기는 코드 (§14-C)
+     */
+    public const LEDGER_COMMIT_FAILED = 'LEDGER_COMMIT_FAILED';
+
+    /**
      * 클레임 환불이 주문 헤더에 동기화할 수 있는 컬럼
      *
      * **세금 분류 + 현금성 금액만** 담는다. `total_paid_amount`·`total_amount` 가 섞여 들어오면
@@ -250,6 +275,20 @@ class RefundExecutionService
     public function forgetPgSettlement(): void
     {
         $this->pgSettlement = null;
+        $this->pgResultUnknown = null;
+    }
+
+    /**
+     * 이번 실행에서 PG 가 결과 불명으로 답한 환불 기록을 꺼내고 비웁니다.
+     *
+     * @return array<string, mixed>|null 결과 불명 기록 (없으면 null)
+     */
+    public function takePgResultUnknown(): ?array
+    {
+        $unknown = $this->pgResultUnknown;
+        $this->pgResultUnknown = null;
+
+        return $unknown;
     }
 
     /**
@@ -732,6 +771,26 @@ class RefundExecutionService
             // 아무 리스너도 자기 결제로 받지 않았으면 PG 거절이 아니라 플러그인 비활성이다(P-D6) — 사유와 해결책을
             // 따로 안내한다. 결과를 새 배열로 돌려주는 옛 리스너(`handled` 키 없음)는 응답한 것으로 본다.
             $unhandled = ($pgResult['handled'] ?? true) === false;
+
+            // 결과 불명 — 롤백 뒤 호출부가 표식을 남기도록 메모리에 둔다. 운영자에게는 「다시 시도」가 아니라
+            // PG 관리 화면에서 확인하라고 안내한다(같은 키를 다시 누르면 이중 환불일 수 있다).
+            if (! $unhandled && ($pgResult['error_code'] ?? null) === self::PG_RESULT_UNKNOWN) {
+                $this->pgResultUnknown = [
+                    'refund_id' => (int) $refund->id,
+                    'refund_number' => $refund->refund_number,
+                    'order_id' => (int) $order->id,
+                    'order_number' => $order->order_number,
+                    'amount_local' => $refundLocal,
+                    'currency' => $orderCurrency,
+                    'error_message' => $pgResult['error_message'] ?? null,
+                ];
+
+                $messageKey = 'sirsoft-ecommerce::exceptions.pg_refund_result_unknown';
+                $messageParams = ['error' => $pgResult['error_message'] ?? 'Unknown error'];
+
+                throw new OrderCancellationException(__($messageKey, $messageParams), $messageKey, $messageParams);
+            }
+
             $messageKey = $unhandled
                 ? 'sirsoft-ecommerce::exceptions.pg_provider_inactive'
                 : 'sirsoft-ecommerce::exceptions.pg_refund_failed';

@@ -8,6 +8,9 @@ use Modules\Sirsoft\Ecommerce\Database\Factories\OrderPaymentFactory;
 use Modules\Sirsoft\Ecommerce\Enums\OrderStatusEnum;
 use Modules\Sirsoft\Ecommerce\Enums\PaymentStatusEnum;
 use Modules\Sirsoft\Ecommerce\Models\Order;
+use Modules\Sirsoft\Ecommerce\Models\OrderRefund;
+use Plugins\Sirsoft\PayNhnkcp\Exceptions\KcpResultUnknownException;
+use Plugins\Sirsoft\PayNhnkcp\Exceptions\NhnKcpApiException;
 use Plugins\Sirsoft\PayNhnkcp\Listeners\PaymentRefundListener;
 use Plugins\Sirsoft\PayNhnkcp\Services\NhnKcpApiService;
 use Plugins\Sirsoft\PayNhnkcp\Tests\PluginTestCase;
@@ -172,6 +175,313 @@ class RefundSpecConformanceTest extends PluginTestCase
         $this->app->instance(NhnKcpApiService::class, $api);
 
         $result = app(PaymentRefundListener::class)->processRefund(['success' => false], $order, $order->payment, 15000.0, '부분');
+
+        $this->assertTrue($result['success']);
+    }
+
+    /**
+     * 복합과세 주문에서 과세 상품만 취소하면 그 상품의 과세 금액을 보낸다 — 주문 비율로 나누지 않는다.
+     *
+     * 이커머스는 세금 컬럼을 잔여값으로 줄인 뒤 주문을 다시 읽어 환불 훅을 부른다. 잔여값으로 나누면 과세 1,000 취소가
+     * 비과세 1,000 으로 나갔다(KCP 실측 주문 118, 2026-11-04).
+     *
+     * @scenario method=card
+     *
+     * @effects tg03_partial_cancel_follows_cancelled_items
+     *
+     * @return void 반환값 없음
+     */
+    public function test_tg03_partial_cancel_of_taxable_item_sends_its_tax(): void
+    {
+        $order = $this->paidOrder(
+            ['paid_amount_local' => 16000, 'paid_amount_base' => 16000, 'cancelled_amount' => 1000],
+            ['total_tax_amount' => 0, 'total_vat_amount' => 0, 'total_tax_free_amount' => 15000],
+        );
+        $refund = $this->refundOf($order, ['tax' => 1000, 'vat' => 91, 'free' => 15000], ['tax' => 0, 'vat' => 0, 'free' => 15000]);
+
+        $this->assertSplitSent($order, $refund, 1000, 16000, ['909', '91', '0']);
+    }
+
+    /**
+     * 복합과세 주문에서 면세 상품만 취소하면 과세만 남아도 비과세 금액을 보낸다.
+     *
+     * @scenario method=card
+     *
+     * @effects tg03_partial_cancel_follows_cancelled_items
+     *
+     * @return void 반환값 없음
+     */
+    public function test_tg03_partial_cancel_of_free_item_sends_free_amount(): void
+    {
+        $order = $this->paidOrder(
+            ['paid_amount_local' => 16000, 'paid_amount_base' => 16000, 'cancelled_amount' => 15000],
+            ['total_tax_amount' => 1000, 'total_vat_amount' => 91, 'total_tax_free_amount' => 0],
+        );
+        $refund = $this->refundOf($order, ['tax' => 1000, 'vat' => 91, 'free' => 15000], ['tax' => 1000, 'vat' => 91, 'free' => 0]);
+
+        $this->assertSplitSent($order, $refund, 15000, 16000, ['0', '0', '15000']);
+    }
+
+    /**
+     * 교환 차액 환불이 먼저 있어도 복합과세 판정은 세금 값을 담은 환불 기록으로 한다 — 교환 차액 환불 기록은 세금 값을
+     * 싣지 않아, 그것을 첫 기록으로 읽으면 면세분이 0 으로 보여 과세 분리 없이 나갔다.
+     *
+     * @scenario method=card
+     *
+     * @effects tg03_partial_cancel_follows_cancelled_items
+     *
+     * @return void 반환값 없음
+     */
+    public function test_tg03_kept_when_exchange_difference_refund_came_first(): void
+    {
+        $order = $this->paidOrder(
+            ['paid_amount_local' => 16000, 'paid_amount_base' => 16000, 'cancelled_amount' => 15500],
+            ['total_tax_amount' => 1000, 'total_vat_amount' => 91, 'total_tax_free_amount' => 0],
+        );
+        $this->exchangeDifferenceRefundOf($order, 500);
+        $refund = $this->refundOf($order, ['tax' => 1000, 'vat' => 91, 'free' => 15000], ['tax' => 1000, 'vat' => 91, 'free' => 0]);
+
+        $this->assertSplitSent($order, $refund, 15000, 15500, ['0', '0', '15000']);
+    }
+
+    /**
+     * 승인 때 남긴 과세 구분(payment_meta.kcp_mixed_tax)이 있으면 환불 기록보다 그 값을 따른다.
+     *
+     * @scenario method=card
+     *
+     * @effects tg03_partial_cancel_follows_cancelled_items
+     *
+     * @return void 반환값 없음
+     */
+    public function test_recorded_approval_tax_flag_decides_tg03(): void
+    {
+        $meta = ['site_cd' => 'T0000', 'is_test_mode' => true, 'kcp_mixed_tax' => true];
+        $order = $this->paidOrder(
+            ['paid_amount_local' => 16000, 'paid_amount_base' => 16000, 'cancelled_amount' => 1000, 'payment_meta' => $meta],
+            ['total_tax_amount' => 0, 'total_vat_amount' => 0, 'total_tax_free_amount' => 15000],
+        );
+        $this->exchangeDifferenceRefundOf($order, 0);
+        $refund = $this->refundOf($order, ['tax' => 1000, 'vat' => 91, 'free' => 0], ['tax' => 0, 'vat' => 0, 'free' => 0]);
+
+        $this->assertSplitSent($order, $refund, 1000, 16000, ['909', '91', '0']);
+
+        $order = $this->paidOrder(
+            ['cancelled_amount' => 10000, 'payment_meta' => ['site_cd' => 'T0000', 'is_test_mode' => true, 'kcp_mixed_tax' => false]],
+            ['total_tax_amount' => 20000, 'total_vat_amount' => 1818],
+        );
+        $refund = $this->refundOf($order, ['tax' => 20000, 'vat' => 1818, 'free' => 10000], ['tax' => 20000, 'vat' => 1818, 'free' => 0]);
+
+        $api = $this->createMock(NhnKcpApiService::class);
+        $api->expects($this->once())->method('cancelPayment')
+            ->with($this->anything(), $this->anything(), 10000, $this->anything(), true, 30000, null, [])
+            ->willReturn(['res_cd' => '0000', 'tno' => 'TNO']);
+        $this->app->instance(NhnKcpApiService::class, $api);
+
+        app(PaymentRefundListener::class)->processRefund(['success' => false], $order, $order->payment, 10000.0, '부분', $refund);
+    }
+
+    /**
+     * 면세분을 먼저 취소한 결제의 다음 회차도 TG03 으로 보낸다 — 승인 때 분류는 첫 환불의 취소 전 값이 정한다.
+     *
+     * @scenario method=card
+     *
+     * @effects tg03_partial_cancel_follows_cancelled_items
+     *
+     * @return void 반환값 없음
+     */
+    public function test_tg03_stays_for_later_round_after_free_part_is_gone(): void
+    {
+        $order = $this->paidOrder(
+            ['paid_amount_local' => 16000, 'paid_amount_base' => 16000, 'cancelled_amount' => 16000],
+            ['total_tax_amount' => 0, 'total_vat_amount' => 0, 'total_tax_free_amount' => 0],
+        );
+        $this->refundOf($order, ['tax' => 1000, 'vat' => 91, 'free' => 15000], ['tax' => 1000, 'vat' => 91, 'free' => 0]);
+        $refund = $this->refundOf($order, ['tax' => 1000, 'vat' => 91, 'free' => 0], ['tax' => 0, 'vat' => 0, 'free' => 0]);
+
+        $this->assertSplitSent($order, $refund, 1000, 1000, ['909', '91', '0']);
+    }
+
+    /**
+     * 운영자가 환불 금액을 줄이면 취소 상품의 과세 구성비로 나눈다 — 세 금액의 합은 취소 금액이다.
+     *
+     * @scenario method=card
+     *
+     * @effects tg03_partial_cancel_follows_cancelled_items
+     *
+     * @return void 반환값 없음
+     */
+    public function test_tg03_partial_cancel_scales_when_amount_differs_from_items(): void
+    {
+        $order = $this->paidOrder(
+            ['paid_amount_local' => 16000, 'paid_amount_base' => 16000, 'cancelled_amount' => 500],
+            ['total_tax_amount' => 0, 'total_vat_amount' => 0, 'total_tax_free_amount' => 15000],
+        );
+        $refund = $this->refundOf($order, ['tax' => 1000, 'vat' => 91, 'free' => 15000], ['tax' => 0, 'vat' => 0, 'free' => 15000]);
+
+        $this->assertSplitSent($order, $refund, 500, 16000, ['454', '46', '0']);
+    }
+
+    /**
+     * 영세 상품만 취소하면 승인 때 분류대로 비과세로 보낸다 (이커머스 1.3.3).
+     *
+     * @scenario method=card
+     *
+     * @effects tg03_partial_cancel_follows_cancelled_items
+     *
+     * @return void 반환값 없음
+     */
+    public function test_tg03_partial_cancel_of_zero_rated_item_is_free(): void
+    {
+        $order = $this->paidOrder(
+            ['cancelled_amount' => 10000],
+            ['total_tax_amount' => 20000, 'total_vat_amount' => 1818, 'total_tax_free_amount' => 0],
+        );
+        $refund = $this->refundOf(
+            $order,
+            ['tax' => 30000, 'vat' => 1818, 'free' => 0, 'zero' => 10000],
+            ['tax' => 20000, 'vat' => 1818, 'free' => 0, 'zero' => 0],
+        );
+
+        $this->assertSplitSent($order, $refund, 10000, 30000, ['0', '0', '10000']);
+    }
+
+    /**
+     * 과세만 있는 결제는 환불 기록이 있어도 과세 분리를 싣지 않는다.
+     *
+     * @scenario method=card
+     *
+     * @effects non_tg03_or_full_cancel_omits_tax_split
+     *
+     * @return void 반환값 없음
+     */
+    public function test_tax_split_is_omitted_for_taxable_only_order_with_refund_snapshots(): void
+    {
+        $order = $this->paidOrder(['cancelled_amount' => 10000], ['total_tax_amount' => 20000, 'total_vat_amount' => 1818]);
+        $refund = $this->refundOf($order, ['tax' => 30000, 'vat' => 2727, 'free' => 0], ['tax' => 20000, 'vat' => 1818, 'free' => 0]);
+
+        $api = $this->createMock(NhnKcpApiService::class);
+        $api->expects($this->once())->method('cancelPayment')
+            ->with($this->anything(), $this->anything(), 10000, $this->anything(), true, 30000, null, [])
+            ->willReturn(['res_cd' => '0000', 'tno' => 'TNO']);
+        $this->app->instance(NhnKcpApiService::class, $api);
+
+        app(PaymentRefundListener::class)->processRefund(['success' => false], $order, $order->payment, 10000.0, '부분', $refund);
+    }
+
+    /**
+     * 취소 전후 세금 값을 담은 환불 기록을 만듭니다.
+     *
+     * @param  Order  $order  주문
+     * @param  array{tax: int, vat: int, free: int, zero?: int}  $before  취소 전 세금 값
+     * @param  array{tax: int, vat: int, free: int, zero?: int}  $after  취소 후 세금 값
+     * @return OrderRefund 환불 기록
+     */
+    private function refundOf(Order $order, array $before, array $after): OrderRefund
+    {
+        $snapshot = fn (array $tax) => [
+            'total_tax_amount' => $tax['tax'],
+            'total_vat_amount' => $tax['vat'],
+            'total_tax_free_amount' => $tax['free'],
+            'total_zero_rated_amount' => $tax['zero'] ?? 0,
+        ];
+
+        return OrderRefund::query()->forceCreate([
+            'order_id' => $order->id,
+            'refund_number' => 'RF-KCPC8-'.random_int(100000, 999999),
+            'refund_status' => 'processing',
+            'refund_method' => 'pg',
+            'refund_source_type' => 'admin',
+            'refund_amount' => 0,
+            'original_calculation_snapshot' => $snapshot($before),
+            'recalculated_snapshot' => $snapshot($after),
+        ]);
+    }
+
+    /**
+     * KCP 결과를 알 수 없는 취소(시간 초과·응답 대조 불일치)는 결과 불명 코드로 알리고 결제 정보에 기록을 남긴다 —
+     * 이커머스 실패 로그에 코드가 남고, 관리자 KCP 거래 조회가 기록을 낸다. 일반 실패는 종전 코드 그대로, 기록도 없다.
+     *
+     * @scenario method=card
+     *
+     * @effects refund_result_unknown_is_reported_to_ecommerce
+     *
+     * @return void 반환값 없음
+     */
+    public function test_unknown_kcp_result_is_reported_as_pg_result_unknown(): void
+    {
+        foreach ([
+            'PG_RESULT_UNKNOWN' => new KcpResultUnknownException('result unknown'),
+            'PG_API_ERROR' => new NhnKcpApiException('rejected'),
+        ] as $code => $exception) {
+            $order = $this->paidOrder();
+            $api = $this->createMock(NhnKcpApiService::class);
+            $api->method('cancelPayment')->willThrowException($exception);
+            $this->app->instance(NhnKcpApiService::class, $api);
+
+            $result = app(PaymentRefundListener::class)->processRefund(['success' => false], $order, $order->payment, 30000.0, '전액');
+
+            $this->assertFalse($result['success']);
+            $this->assertSame($code, $result['error_code']);
+            $this->assertSame(
+                $code === 'PG_RESULT_UNKNOWN',
+                isset($order->payment->fresh()->payment_meta['kcp_refund_result_unknown']),
+                $code,
+            );
+        }
+    }
+
+    /**
+     * 교환 차액 환불 기록을 만듭니다. (이커머스 교환 완료가 남기는 모양 — 세금 값 없음)
+     *
+     * @param  Order  $order  주문
+     * @param  int  $amount  환불 금액
+     * @return OrderRefund 환불 기록
+     */
+    private function exchangeDifferenceRefundOf(Order $order, int $amount): OrderRefund
+    {
+        return OrderRefund::query()->forceCreate([
+            'order_id' => $order->id,
+            'refund_number' => 'RF-KCPEX-'.random_int(100000, 999999),
+            'refund_status' => 'completed',
+            'refund_method' => 'pg',
+            'refund_source_type' => 'admin',
+            'refund_amount' => $amount,
+            'original_calculation_snapshot' => [
+                'exchange_id' => 1,
+                'exchange_number' => 'EX-KCP-1',
+                'refund_product_amount' => $amount,
+                'offset_by_higher_priced_items' => 0,
+                'deducted_shipping_fee' => 0,
+                'exchange_option_ids' => [],
+            ],
+            'recalculated_snapshot' => null,
+        ]);
+    }
+
+    /**
+     * 부분취소가 기대한 과세 분리 금액으로 나가는지 확인합니다.
+     *
+     * @param  Order  $order  주문
+     * @param  OrderRefund  $refund  환불 기록
+     * @param  int  $cancelAmt  취소 금액
+     * @param  int  $remaining  부분취소 가능 금액
+     * @param  array{0: string, 1: string, 2: string}  $split  공급가·부가세·비과세
+     * @return void 반환값 없음
+     */
+    private function assertSplitSent(Order $order, OrderRefund $refund, int $cancelAmt, int $remaining, array $split): void
+    {
+        $api = $this->createMock(NhnKcpApiService::class);
+        $api->expects($this->once())->method('cancelPayment')
+            ->with($this->anything(), $this->anything(), $cancelAmt, $this->anything(), true, $remaining, null, [
+                'tax_flag' => 'TG03',
+                'mod_tax_mny' => $split[0],
+                'mod_vat_mny' => $split[1],
+                'mod_free_mny' => $split[2],
+            ])
+            ->willReturn(['res_cd' => '0000', 'tno' => $order->payment->transaction_id]);
+        $this->app->instance(NhnKcpApiService::class, $api);
+
+        $result = app(PaymentRefundListener::class)->processRefund(['success' => false], $order, $order->payment, (float) $cancelAmt, '부분', $refund);
 
         $this->assertTrue($result['success']);
     }

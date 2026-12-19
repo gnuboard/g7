@@ -89,6 +89,10 @@
           </div>
         </label>
       </div>
+      <!-- 결과 불명 표식의 「장부만 확정」을 골랐다 — PG 를 부르지 않는다는 사실을 실행 전에 다시 알린다. -->
+      <p data-ref="crm_013_resolution_settled" data-if="{{_global.claimRefundExecuteContext?.pgResultResolution === 'settled'}}" class="ecommerce:p-3 ecommerce:rounded-lg ecommerce:bg-amber-50 ecommerce:dark:bg-amber-900/20 ecommerce:text-sm ecommerce:text-amber-800 ecommerce:dark:text-amber-300">$t:sirsoft-ecommerce.admin.claim.detail.refund_execute.modal.resolution_settled</p>
+      <!-- 결과 불명 표식의 「다시 환불」을 골랐다 — PG 를 다시 부른다는 사실을 실행 전에 다시 알린다. -->
+      <p data-ref="crm_014_resolution_not_refunded" data-if="{{_global.claimRefundExecuteContext?.pgResultResolution === 'not_refunded'}}" class="ecommerce:p-3 ecommerce:rounded-lg ecommerce:bg-amber-50 ecommerce:dark:bg-amber-900/20 ecommerce:text-sm ecommerce:text-amber-800 ecommerce:dark:text-amber-300">$t:sirsoft-ecommerce.admin.claim.detail.refund_execute.modal.resolution_not_refunded</p>
       <p data-ref="crm_006_irreversible_notice" class="ecommerce:p-3 ecommerce:rounded-lg ecommerce:bg-yellow-50 ecommerce:dark:bg-yellow-900/20 ecommerce:text-sm ecommerce:text-yellow-700 ecommerce:dark:text-yellow-400">$t:sirsoft-ecommerce.admin.claim.detail.refund_execute.modal.warning</p>
     </div>
     <footer>

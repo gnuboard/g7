@@ -92,6 +92,48 @@ class UserReceiptControllerTest extends PluginTestCase
     }
 
     /**
+     * 계좌이체는 계좌이체 거래명세표(`acnt_bill`)를 열고, 현금영수증 번호는 승인 응답의 `cash_authno` 를 쓴다
+     * (표준결제 연동가이드 v1.0.2 p.29·p.37).
+     *
+     * @scenario rule=bank_receipt
+     *
+     * @effects bank_receipt_uses_account_bill_and_cash_authno
+     *
+     * @return void 반환값 없음
+     */
+    public function test_bank_transfer_receipt_uses_account_bill_and_cash_receipt_number(): void
+    {
+        $user = User::factory()->create();
+        $order = OrderFactory::new()->create([
+            'user_id' => $user->id,
+            'order_number' => 'ORD-KCP-BANK-'.random_int(10000, 99999),
+            'order_status' => OrderStatusEnum::PAYMENT_COMPLETE,
+            'total_amount' => 1000,
+            'total_due_amount' => 0,
+            'total_paid_amount' => 1000,
+            'paid_at' => now(),
+        ]);
+
+        OrderPaymentFactory::new()->create([
+            'order_id' => $order->id,
+            'payment_status' => PaymentStatusEnum::PAID,
+            'payment_method' => PaymentMethodEnum::BANK,
+            'pg_provider' => 'nhnkcp',
+            'transaction_id' => 'KCP_TNO_BANK',
+            'paid_amount_local' => 1000,
+            'paid_at' => now(),
+            'payment_meta' => ['pg_raw_response' => ['tno' => 'KCP_TNO_BANK', 'cash_authno' => '591234567', 'cash_no' => '20370466727800']],
+        ]);
+
+        $response = $this->actingAs($user)
+            ->getJson("/api/plugins/sirsoft-pay_nhnkcp/user/orders/{$order->order_number}/receipt");
+
+        $response->assertOk();
+        $this->assertStringContainsString('cmd=acnt_bill&tno=KCP_TNO_BANK', (string) $response->json('data.receipt_url'));
+        $this->assertStringContainsString('&authno=591234567', (string) $response->json('data.cash_receipt_url'));
+    }
+
+    /**
      * 조회 토큰이 없거나 위조되면 비회원 영수증을 대상 없음(공통 형식 404)으로 처리한다.
      *
      * @scenario viewer=guest_invalid_token

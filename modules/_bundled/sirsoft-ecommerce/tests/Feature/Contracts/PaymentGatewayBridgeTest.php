@@ -39,13 +39,14 @@ use Modules\Sirsoft\Ecommerce\Listeners\OrderActivityLogListener;
 use Modules\Sirsoft\Ecommerce\Models\ClaimPayment;
 use Modules\Sirsoft\Ecommerce\Models\Order;
 use Modules\Sirsoft\Ecommerce\Models\OrderPayment;
+use Modules\Sirsoft\Ecommerce\Models\OrderRefund;
 use Modules\Sirsoft\Ecommerce\Services\CurrencyConversionService;
 use Modules\Sirsoft\Ecommerce\Tests\Feature\Contracts\Support\RetryRestoreScenarios;
 use Modules\Sirsoft\Ecommerce\Tests\ModuleTestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
- * 결제사 플러그인 결제 공개 계약 
+ * 결제사 플러그인 결제 공개 계약
  *
  * 계약 구현은 기존 이커머스 서비스에 위임만 하고(동작 같음), 재결제 복구만 정상 전이로 바뀐다.
  * 복구 meta 는 결제사 현행 코드로 녹화한 값(tests/Fixtures/payment-retry-restore)과 DB 원문이 같아야 한다.
@@ -675,6 +676,47 @@ class PaymentGatewayBridgeTest extends ModuleTestCase
         DB::table($order->getTable())->where('id', $order->id)->update(['currency_snapshot' => json_encode(['base_currency' => 'KRW', 'order_currency' => 'ZZZ', 'exchange_rates' => []])]);
         $this->expectException(ChargeNotResolvable::class);
         $lookup->resolveChargeAmount($order->order_number);
+    }
+
+    /**
+     * 가장 이른 환불의 과세 구분은 세금 값을 담은 첫 환불 기록의 취소 전 값을 pgTaxSplit() 과 같은 분류로 돌려준다.
+     * 교환 차액 환불처럼 세금 값이 없는 기록은 건너뛰고, 그런 기록이 없으면 null, 없는 주문번호는 공개 예외다.
+     *
+     * @scenario case=earliest_refund_tax_split
+     *
+     * @effects earliest_refund_tax_split_skips_untaxed_records
+     *
+     * @return void 반환값 없음
+     */
+    public function test_earliest_refund_tax_split(): void
+    {
+        $order = $this->makeOrder();
+        $lookup = app(PaymentLookup::class);
+        $this->assertNull($lookup->earliestRefundTaxSplit($order));
+
+        $refund = fn (array $before) => OrderRefund::query()->forceCreate([
+            'order_id' => $order->id,
+            'refund_number' => 'RF-CONTRACT-'.random_int(100000, 999999),
+            'refund_status' => 'completed',
+            'refund_method' => 'pg',
+            'refund_source_type' => 'admin',
+            'refund_amount' => 1000,
+            'original_calculation_snapshot' => $before,
+            'recalculated_snapshot' => null,
+        ]);
+        // 교환 차액 환불 — 세금 값이 없다(건너뛴다)
+        $refund(['exchange_id' => 1, 'refund_product_amount' => 1000]);
+        $refund(['total_tax_amount' => 11000, 'total_vat_amount' => 1000, 'total_tax_free_amount' => 5000, 'total_zero_rated_amount' => 2000]);
+        $refund(['total_tax_amount' => 3000, 'total_vat_amount' => 273, 'total_tax_free_amount' => 0, 'total_zero_rated_amount' => 0]);
+
+        $split = $lookup->earliestRefundTaxSplit($order->order_number);
+        $this->assertSame(7000.0, $split?->taxFree);
+        $this->assertSame(9000.0, $split?->taxable);
+        $this->assertSame(1000.0, $split?->vat);
+        $this->assertEquals($split, $lookup->earliestRefundTaxSplit($order));
+
+        $this->expectException(PaymentNotFound::class);
+        $lookup->earliestRefundTaxSplit('NO-SUCH-ORDER');
     }
 
     /**

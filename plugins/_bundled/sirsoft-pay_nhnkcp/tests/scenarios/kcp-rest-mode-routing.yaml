@@ -1,0 +1,40 @@
+# e2e:allow 화면 변경 없음 — 통신 방식 설정에 따라 서버가 KCP 로 보내는 요청 경로만 다룬다.
+feature: NHN KCP 통신 방식 REST 선택 시 요청 경로
+
+description: |
+  api_mode=rest 면 NhnKcpApiService 의 승인·취소·에스크로 배송등록과 KcpSoapService 의 모바일 승인키가
+  RestKcpTransport 로 간다. 기존 방식(CLI·SOAP)으로 넘어가지 않고, 실패해도 기존 방식으로 다시 보내지 않는다.
+  승인 pay_type 은 저장된 결제수단으로, tran_cd 는 결제창 콜백 값으로 정한다. 부분취소는 RN07 대신 STPC.
+  환불계좌가 섞인 취소는 보내지 않는다(입금된 가상계좌 환불은 계좌 환불로 처리하는 기존 결정).
+  REST 테스트 모드의 PAYCO 는 S6729 대신 일반 테스트 사이트 코드를 쓴다(REST 는 S6729 를 받지 않는다).
+  값이 없거나 legacy 면 지금 동작을 그대로 쓴다.
+
+axes:
+  case:
+    - approve
+    - approve_unsupported_method
+    - cancel
+    - cancel_with_refund_account
+    - cancel_rejected
+    - escrow_delivery
+    - escrow_delivery_rejected
+    - mobile_approval_key
+    - mobile_approval_key_rejected
+    - legacy_mode
+
+effects:
+  - rest_mode_approval_uses_stored_payment_method_and_tran_cd   # 승인: 저장 결제수단 → pay_type, 콜백 tran_cd
+  - rest_mode_never_reaches_legacy_transport                    # REST 모드 결과는 REST 응답 — CLI 미실행
+  - rest_mode_unsupported_method_is_not_sent                    # 승인 불가 결제수단은 요청 없음
+  - rest_mode_cancel_maps_partial_to_stpc                       # 전체 STSC, 부분 STPC + rem_mny·mod_mny·TG03
+  - rest_mode_refund_account_cancel_is_rejected                 # 환불계좌 섞인 취소는 요청 없이 거절
+  - rest_mode_failed_cancel_throws                              # 실패 res_cd → 예외(메시지에 res_msg)
+  - rest_mode_failure_log_names_api_mode                        # 취소·에스크로 실패 로그에 api_mode — 「CLI」 문구로 남지 않음
+  - rest_mode_escrow_delivery_uses_escrow_site_cd               # 에스크로 배송 시작은 에스크로 site_cd·STE1
+  - rest_mode_mobile_approval_key_uses_trade_registration       # 모바일 승인키는 register.do
+  - rest_mode_payco_test_uses_regular_site_cd                   # REST 테스트 PAYCO → 일반 테스트 site_cd
+  - rest_mode_rejected_trade_registration_throws                # 거래등록 거절 → 예외
+  - legacy_mode_keeps_payco_test_site_cd                        # 값 없음·legacy → S6729 유지, legacy 판정
+
+test_files:
+  - plugins/_bundled/sirsoft-pay_nhnkcp/tests/Unit/Services/NhnKcpRestModeServiceTest.php

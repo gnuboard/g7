@@ -79,6 +79,23 @@ class OrderRefundRequestService
     public const BRANCH_REQUEST = 'request';
 
     /**
+     * 결과 불명 표식 처리 — PG 관리 화면에서 취소된 것을 확인했다(PG 를 부르지 않고 장부만 확정).
+     */
+    public const PG_RESULT_SETTLED = 'settled';
+
+    /**
+     * 결과 불명 표식 처리 — PG 관리 화면에서 취소되지 않은 것을 확인했다(PG 를 다시 부른다).
+     */
+    public const PG_RESULT_NOT_REFUNDED = 'not_refunded';
+
+    /**
+     * 결과 불명 표식 처리 값 목록 (실행 요청 검증·게이트가 같이 읽는다)
+     *
+     * @var array<int, string>
+     */
+    public const PG_RESULT_RESOLUTIONS = [self::PG_RESULT_SETTLED, self::PG_RESULT_NOT_REFUNDED];
+
+    /**
      * @param  OrderCancellationService  $cancellationService  취소 서비스 (즉시취소 분기·환불 미리보기)
      * @param  ClaimQuantityGuard  $claimQuantityGuard  수량 잠금 가드
      * @param  ClaimItemSplitter  $claimItemSplitter  신청 상품 수량 분할기
@@ -382,9 +399,12 @@ class OrderRefundRequestService
             $outcome = $this->requestInTransaction($order, $items, $reason, $payload, $refundPriority, $branch, $sourceType, $gateStatuses);
         } catch (\Throwable $e) {
             $settled = $this->refundExecutionService->takePgSettlement();
+            $unknown = $this->refundExecutionService->takePgResultUnknown();
 
             if ($settled !== null) {
                 $this->recordOrphanPgSettlement((int) $settled['refund_id'], $settled, $e);
+            } elseif ($unknown !== null) {
+                $this->recordPgResultUnknown((int) $unknown['refund_id'], $unknown, $e);
             }
 
             throw $e;
@@ -1215,6 +1235,9 @@ class OrderRefundRequestService
      * 완료 선언이다). 트랜잭션은 한 번만 시도한다 — 교착 재시도가 클로저를 다시 돌리면 PG 를 두 번
      * 부른다. PG 승인 직후 커밋이 실패하면 critical 로그와 신청서 표식(`pg_transaction_id` +
      * `LEDGER_COMMIT_FAILED`)을 남기고, 다음 [환불하기]는 PG 를 건너뛰고 장부만 확정한다(§14-C).
+     * PG 가 결과 불명(`RefundExecutionService::PG_RESULT_UNKNOWN`)으로 답하면 롤백 뒤 신청서에 같은 코드를 표식으로
+     * 남기고, 다음 실행은 운영자가 고른 처리(`$pgResultResolution` — `settled` 장부만 확정 / `not_refunded` 다시
+     * 환불)가 있어야 진행한다. 두 표식 판정은 저장 수단을 보지 않는다(계좌 폴백 건 — 11-16 3차 결함 1).
      *
      * 이미 실행됐거나 실행 중인 건의 재실행(더블클릭)은 `claim_refund_already_executed` 로
      * 거절한다 — 컨트롤러가 이 사유만 409 로 바꾼다.
@@ -1223,9 +1246,10 @@ class OrderRefundRequestService
      * @param  array  $overrides  실행 시점 금액 (refund_amount? / refund_points_amount? / refund_method?)
      * @param  int|null  $processedBy  처리 관리자 ID
      * @param  bool  $pgAlreadySettled  PG 환불이 바깥에서 이미 집행됐는지 (결제 플러그인의 가상계좌 환불 경로)
+     * @param  string|null  $pgResultResolution  결과 불명 표식 처리 (`settled` | `not_refunded`, 표식 없는 신청서는 무시)
      * @return OrderRefund 실행 완료된 환불신청서
      *
-     * @throws OrderClaimException 실행 불가 출처·상태 / D19 상한 초과 / 재실행 / 쓸 수 없는 환불수단
+     * @throws OrderClaimException 실행 불가 출처·상태 / D19 상한 초과 / 재실행 / 쓸 수 없는 환불수단 / 결과 불명 처리 미선택
      * @throws OrderCancellationException PG 환불 실패 / 마일리지 반환·지급, 쿠폰·재고 복원 실패
      */
     public function executeRefund(
@@ -1233,6 +1257,7 @@ class OrderRefundRequestService
         array $overrides = [],
         ?int $processedBy = null,
         bool $pgAlreadySettled = false,
+        ?string $pgResultResolution = null,
     ): OrderRefund {
         // 출처 가드는 두지 않는다. 구형 취소 발(`cancel`) 행도 운영자가 완료
         // 처리할 수 있어야 한다 — 그 행들은 지금 `approved` 에서 멈춰 있고, 막아 두면 완료로
@@ -1250,14 +1275,17 @@ class OrderRefundRequestService
         $this->refundExecutionService->forgetPgSettlement();
 
         try {
-            $executed = DB::transaction(function () use ($refundId, $overrides, $processedBy, $pgAlreadySettled, &$completedOptionChanges) {
-                return $this->executeRefundInTransaction($refundId, $overrides, $processedBy, $pgAlreadySettled, $completedOptionChanges);
+            $executed = DB::transaction(function () use ($refundId, $overrides, $processedBy, $pgAlreadySettled, $pgResultResolution, &$completedOptionChanges) {
+                return $this->executeRefundInTransaction($refundId, $overrides, $processedBy, $pgAlreadySettled, $completedOptionChanges, $pgResultResolution);
             });
         } catch (\Throwable $e) {
             $settled = $this->refundExecutionService->takePgSettlement();
+            $unknown = $this->refundExecutionService->takePgResultUnknown();
 
             if ($settled !== null) {
                 $this->recordOrphanPgSettlement($refundId, $settled, $e);
+            } elseif ($unknown !== null) {
+                $this->recordPgResultUnknown($refundId, $unknown, $e);
             }
 
             throw $e;
@@ -1306,6 +1334,7 @@ class OrderRefundRequestService
      * @param  int|null  $processedBy  처리 관리자 ID
      * @param  bool  $pgAlreadySettled  PG 환불이 바깥에서 이미 집행됐는지
      * @param  array  $completedOptionChanges  상품 행 상태 변경 캡처 (참조 — 커밋 뒤 훅이 쓴다)
+     * @param  string|null  $pgResultResolution  결과 불명 표식 처리 (`settled` | `not_refunded`)
      * @return OrderRefund 실행 완료된 환불신청서
      */
     protected function executeRefundInTransaction(
@@ -1314,6 +1343,7 @@ class OrderRefundRequestService
         ?int $processedBy,
         bool $pgAlreadySettled,
         array &$completedOptionChanges,
+        ?string $pgResultResolution = null,
     ): OrderRefund {
         // 잠금 후 상태를 다시 판정한다 — 동시 실행 두 건 중 나중 것이 완료 상태를 보고 물러난다.
         $refund = $this->refundRepository->findForUpdate($refundId);
@@ -1336,9 +1366,13 @@ class OrderRefundRequestService
         // 앞선 실행이 PG 승인 뒤 커밋에 실패해 남긴 표식(§14-C) — 「승인 상태인데 PG 거래 ID 가 있다」는
         // 조합은 그 표식에서만 생긴다(`pg_transaction_id` 는 완료와 함께만 쓰인다). PG 를 다시 부르면
         // 같은 돈이 두 번 나가므로(NICE·KG·KCP 는 멱등키가 없다) 장부만 확정한다.
-        if (! $pgAlreadySettled
-            && $refund->refund_method === RefundMethodEnum::PG
-            && filled($refund->pg_transaction_id)) {
+        //
+        // 두 표식 판정은 저장 수단을 보지 않는다(B3 · 11-16 3차 결함 1). 계좌 폴백 건(P14)은 실행 안에서 PG 로
+        // 되돌린 뒤(P-D3) PG 를 부르는데, 롤백되면 저장 수단이 다시 계좌라 `refund_method === PG` 조건은 표식을
+        // 지나쳐 PG 를 또 불렀다. PG 에서 이미 나간 것으로 정해지면 아래에서 수단을 PG 로 고정한다.
+        $settledByMarker = false;
+
+        if (! $pgAlreadySettled && filled($refund->pg_transaction_id)) {
             Log::warning('PG 기집행 표식 발견 — PG 를 다시 부르지 않고 장부만 확정합니다', [
                 'refund_id' => $refund->id,
                 'refund_number' => $refund->refund_number,
@@ -1346,6 +1380,28 @@ class OrderRefundRequestService
             ]);
 
             $pgAlreadySettled = true;
+            $settledByMarker = true;
+        } elseif (! $pgAlreadySettled && $refund->pg_error_code === RefundExecutionService::PG_RESULT_UNKNOWN) {
+            // 앞선 실행에서 PG 가 결과 불명으로 답한 신청서 — PG 가 취소했는지 모른다. 운영자가 PG 관리 화면에서
+            // 확인해 고른 처리 없이 다시 부르면 이중 환불일 수 있고, 장부만 닫으면 돈이 안 나갔을 수 있다.
+            if (! in_array($pgResultResolution, self::PG_RESULT_RESOLUTIONS, true)) {
+                throw OrderClaimException::refundPgResultUnknown();
+            }
+
+            Log::warning('PG 환불 결과 불명 표식 — 운영자가 고른 처리로 실행합니다', [
+                'refund_id' => $refund->id,
+                'refund_number' => $refund->refund_number,
+                'resolution' => $pgResultResolution,
+                'processed_by' => $processedBy,
+            ]);
+
+            // 표식은 완료와 같은 트랜잭션에서 지운다 — 이번 실행이 롤백되면 표식이 그대로 남는다.
+            $refund = $this->refundRepository->update($refund, ['pg_error_code' => null, 'pg_error_message' => null]);
+
+            if ($pgResultResolution === self::PG_RESULT_SETTLED) {
+                $pgAlreadySettled = true;
+                $settledByMarker = true;
+            }
         }
 
         $order = $this->orderRepository->findForUpdateOrFail($refund->order_id);
@@ -1356,6 +1412,11 @@ class OrderRefundRequestService
 
         if ($updates !== []) {
             $refund = $this->refundRepository->update($refund, $updates);
+        }
+
+        // PG 에서 이미 나간 돈의 장부만 닫는다 — 본문·저장 수단이 계좌여도 그 돈은 PG 로 나갔다(B3).
+        if ($settledByMarker && $refund->refund_method !== RefundMethodEnum::PG) {
+            $refund = $this->refundRepository->update($refund, ['refund_method' => RefundMethodEnum::PG]);
         }
 
         $amount = (float) $refund->refund_amount;
@@ -1614,7 +1675,7 @@ class OrderRefundRequestService
                 throw OrderClaimException::claimNotFound();
             }
 
-            $claimPayments->refundPayment($payment, $portion, $refund->reason_code);
+            $claimPayments->refundPayment($payment, $portion, $refund->reason_code, orderRefundId: (int) $refund->id);
         }
     }
 
@@ -1645,13 +1706,48 @@ class OrderRefundRequestService
                     && blank($row->pg_transaction_id)) {
                     $this->refundRepository->update($row, [
                         'pg_transaction_id' => $settled['transaction_id'] ?? null,
-                        'pg_error_code' => 'LEDGER_COMMIT_FAILED',
+                        'pg_error_code' => RefundExecutionService::LEDGER_COMMIT_FAILED,
                         'pg_error_message' => __('sirsoft-ecommerce::exceptions.refund_ledger_commit_failed'),
                     ]);
                 }
             });
         } catch (\Throwable $markerFailure) {
             Log::critical('PG 기집행 표식 기록 실패 — 재실행하면 이중 환불 위험', $settled + ['error' => $markerFailure->getMessage()]);
+        }
+    }
+
+    /**
+     * PG 가 환불 결과 불명으로 답해 롤백된 신청서에 표식을 남깁니다.
+     *
+     * ① 트랜잭션 밖 critical 로그 — 운영자가 PG 관리 화면과 대사할 값(주문·환불 번호·금액)만 싣는다.
+     * ② 새 트랜잭션으로 신청서(승인 상태·PG 거래 ID 없음)에 `pg_error_code = PG_RESULT_UNKNOWN` 을 남긴다 — 다음
+     *    [환불하기]는 운영자가 처리를 고를 때까지 PG 를 부르지 않는다(executeRefundInTransaction 의 표식 분기).
+     *    신청서가 같은 트랜잭션에서 생겨 함께 롤백됐으면(자동 전이) 표식은 건너뛰고 로그만 남는다.
+     *
+     * @param  int  $refundId  환불신청서 ID
+     * @param  array<string, mixed>  $unknown  결과 불명 기록 (RefundExecutionService::takePgResultUnknown)
+     * @param  \Throwable  $cause  롤백을 일으킨 예외
+     * @return void
+     */
+    protected function recordPgResultUnknown(int $refundId, array $unknown, \Throwable $cause): void
+    {
+        Log::critical('PG 환불 결과 불명 — PG 관리 화면에서 취소 여부 확인 필요', $unknown + ['error' => $cause->getMessage()]);
+
+        try {
+            DB::transaction(function () use ($refundId, $unknown) {
+                $row = $this->refundRepository->findForUpdate($refundId);
+
+                if ($row !== null
+                    && $row->refund_status === RefundStatusEnum::APPROVED
+                    && blank($row->pg_transaction_id)) {
+                    $this->refundRepository->update($row, [
+                        'pg_error_code' => RefundExecutionService::PG_RESULT_UNKNOWN,
+                        'pg_error_message' => $unknown['error_message'] ?? null,
+                    ]);
+                }
+            });
+        } catch (\Throwable $markerFailure) {
+            Log::critical('PG 환불 결과 불명 표식 기록 실패 — 다시 환불하기 전에 PG 관리 화면을 확인해야 함', $unknown + ['error' => $markerFailure->getMessage()]);
         }
     }
 

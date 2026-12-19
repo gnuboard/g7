@@ -1982,6 +1982,9 @@ return [
         'refund_method' => [
             'in' => '選択された返金手段は使用できません。',
         ],
+        'pg_result_resolution' => [
+            'in' => '結果不明の処理は「台帳のみ確定」または「再返金」から選択してください。',
+        ],
         'preview_claims' => [
             'required' => 'プレビューする申請書を選択してください。',
             'array' => '申請書リストは配列形式である必要があります。',
@@ -2277,6 +2280,7 @@ return [
         'refund_points_amount' => '返金マイレージ',
         'refund_method' => '返金手段',
         'force_without_refund_bank' => '返金口座なしで進行',
+        'pg_result_resolution' => '結果不明の処理',
         'claim_shipping_fee' => 'クレーム送料',
         'exchange_mode' => '交換の進行方式',
         'claim_addresses' => '返品・交換の回収先',

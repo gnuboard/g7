@@ -7,6 +7,7 @@ namespace Plugins\Sirsoft\PayNhnkcp\Listeners;
 use App\Contracts\Extension\HookListenerInterface;
 use App\Support\SiteUrl;
 use Modules\Sirsoft\Ecommerce\Contracts\Payment\PaymentLookup;
+use Plugins\Sirsoft\PayNhnkcp\Support\KcpApiMode;
 
 class RegisterPgProviderListener implements HookListenerInterface
 {
@@ -125,9 +126,12 @@ class RegisterPgProviderListener implements HookListenerInterface
             $enabledEasyPays = [];
         }
 
-        // 간편결제 테스트 site_cd: 레거시 코드와 동일하게 S6729 사용
-        // T0000(표준 테스트)은 간편결제 미지원 → [3101] 오류
-        $easyPayTestSiteCd = $settings['easy_pay_test_site_cd'] ?? 'S6729';
+        // 간편결제 테스트 site_cd: 기존 방식은 레거시 코드와 동일하게 S6729 사용
+        // (기존 방식에서 T0000 은 간편결제 미지원 → [3101] 오류).
+        // REST 는 S6729 를 받지 않으므로(거래등록 M021·취소 S032) 일반 테스트 site_cd 를 쓴다.
+        $easyPayTestSiteCd = KcpApiMode::fromSettings($settings) === KcpApiMode::REST
+            ? $siteCd
+            : ($settings['easy_pay_test_site_cd'] ?? 'S6729');
         $easyPayClientId = $isTest ? $easyPayTestSiteCd : $liveSiteCd;
 
         $useEscrow = (bool) ($settings['use_escrow'] ?? false);

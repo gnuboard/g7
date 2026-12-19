@@ -2276,6 +2276,9 @@ return [
         'refund_method' => [
             'in' => '선택한 환불 수단을 사용할 수 없습니다.',
         ],
+        'pg_result_resolution' => [
+            'in' => '결과 불명 처리는 「장부만 확정」 또는 「다시 환불」 중에서 골라 주세요.',
+        ],
         // 완료 처리 모달 미리보기 (D26)
         'preview_claims' => [
             'required' => '미리보기할 신청서를 선택해 주세요.',
@@ -2578,6 +2581,7 @@ return [
         'refund_points_amount' => '환불 마일리지',
         'refund_method' => '환불 수단',
         'force_without_refund_bank' => '환불 계좌 없이 진행',
+        'pg_result_resolution' => '결과 불명 처리',
         'claim_shipping_fee' => '클레임 배송비',
         'exchange_mode' => '교환 진행 방식',
         'claim_addresses' => '반품·교환 회수지',

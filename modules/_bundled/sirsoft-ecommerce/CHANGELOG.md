@@ -71,6 +71,9 @@
 
 - 훅 `sirsoft-ecommerce.review.after_status_change`·`sirsoft-ecommerce.order.after_seller_notify`(action), `sirsoft-ecommerce.inquiry.ensure_board`(filter)를 추가했습니다.
 - 주문 요청이 `payment_method_id`(고른 결제수단 id 그대로)·`desired_delivery_date`·`guest_privacy_agreed`·`guest_privacy_text`(보여 준 동의 글) 를, 주문서 응답이 `no_earn_payment_methods`·`guest_privacy_consent` 를 주고받습니다. 상품 응답에 `is_phone_inquiry`·`inquiry_phone` 이 생겼고, 전화 문의 상품의 가격 필드는 `null` 입니다. 직접 만든 템플릿은 가격이 `null` 일 때를 처리해 주세요.
+- 결제 플러그인 계약 `PaymentLookup` 에 `earliestRefundTaxSplit()` 을 추가했습니다. 승인 때 과세 구성을 남기지 않은 옛 결제의 부분취소에서, 세금 값을 담은 가장 이른 환불의 취소 전 과세 구분(면세·과세·부가세)을 읽습니다 — 교환 차액 환불처럼 세금 값이 없는 기록은 건너뜁니다.
+- 결제 플러그인이 환불 결과를 알 수 없다고 답하면(`payment.refund` 결과 `error_code` = `RefundExecutionService::PG_RESULT_UNKNOWN`) 환불을 되돌린 뒤 신청서에 「결과 불명」 표식을 남깁니다. 클레임 상세 결제 칸은 [환불하기] 대신 안내와 [장부만 확정]·[다시 환불]을 보이고, 운영자가 PG 관리 화면에서 확인해 고르기 전에는 같은 신청서로 PG 를 다시 부르지 않습니다. 실행 API 의 `pg_result_resolution`(`settled`·`not_refunded`), 상세 응답의 `pg_result_unknown` 을 더했습니다.
+- 교환·반품 추가결제의 환급도 결제 플러그인이 결과를 알 수 없다고 답하면(`claim_payment.refund` 결과 `error_code` = `PG_RESULT_UNKNOWN`) 결제 건에 표식과 시도 금액을 남기고, 운영자가 클레임 상세 결제 칸에서 [장부만 확정]·[다시 환불]을 고르기 전까지 철회·반려·차액 정산·교환 차액 환급 어느 경로에서도 PG 를 다시 부르지 않습니다. 처리 API `POST admin/claim-payments/{paymentNumber}/resolve-refund-result` 를 더했습니다.
 
 #### 상품 라벨
 
@@ -102,6 +105,8 @@
 
 ### Fixed
 
+- PG 환불 직후 장부 반영에 실패해 「장부만 확정」 표식이 남은 환불 신청서가, PG 결제 플러그인이 꺼져 있던 동안 계좌 환불로 접수된 카드 주문이면 다음 [환불하기]가 표식을 지나쳐 PG 환불을 한 번 더 요청하던 것을 고쳤습니다. 이제 저장된 환불 수단과 관계없이 PG 를 다시 부르지 않고 장부만 확정하며, 환불 수단은 PG 로 남깁니다.
+- 주문 환불을 실행하다 교환 차액 몫의 추가결제 환급이 실패해 환불 전체가 되돌아가면, 결제 건에 남겨야 할 환급 실패 사유도 함께 지워지던 것을 고쳤습니다.
 - 상품 공통정보의 「기본 상품 공통 정보 사용」을 켜도 켤 때의 공통정보만 저장돼, 나중에 공통정보 관리에서 기본값을 바꾸면 상품에는 옛 공통정보가 그대로 보이던 것을 고쳤습니다. 이제 켠 상품은 그때그때의 기본 공통정보를 보이고, 수정 화면에도 켠 상태가 남습니다(새 컬럼 `use_default_common_info`, 기존 상품은 꺼진 값).
 - 영어 화면에서 희망배송일 설정 칸의 검증 이름과 관리자 주문 목록의 희망배송일 열 이름이 다른 화면의 「Preferred Delivery Date」 표기와 어긋나던 것을 맞췄습니다.
 - 환경설정 › 주문설정의 비회원 개인정보 동의 문구 칸이 언어별 검증 오류를 칸 아래에 보이지 않던 것을 바로잡았습니다.

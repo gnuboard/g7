@@ -1,0 +1,23 @@
+# e2e:allow 화면 변경 없음 — 서버 안 잠금 순서와 유지 시간만 다룬다
+feature: NHN KCP 결제 콜백 잠금 (같은 주문 직렬화·유지 시간)
+
+description: |
+  같은 주문의 승인·입금통보 콜백은 잠금으로 한 번에 하나씩 처리한다. 잠금 유지 시간은 콜백 안의 KCP 요청
+  두 번(승인 뒤 자동취소)보다 길다 — 짧으면 응답을 기다리는 사이 잠금이 풀려 같은 주문이 동시에 처리된다.
+  환불 잠금도 같은 유지 시간을 쓴다.
+
+axes:
+  case:
+    - same_order
+    - released
+    - other_context_or_order
+    - ttl
+
+effects:
+  - same_order_callbacks_are_serialized      # 같은 콜백 종류·주문의 두 번째 잠금은 대기 뒤 실패
+  - released_lock_is_acquirable              # 풀린 잠금은 다시 잡힌다
+  - lock_key_is_scoped                       # 콜백 종류·주문번호마다 다른 키
+  - lock_ttl_outlasts_two_kcp_requests       # 유지 시간 > 2 × (연결 + 응답) 최대 대기
+
+test_files:
+  - plugins/_bundled/sirsoft-pay_nhnkcp/tests/Feature/Concerns/SerializesPaymentCallbacksTest.php

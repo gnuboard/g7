@@ -7,15 +7,16 @@ namespace Plugins\Sirsoft\PayNhnkcp\Services;
 use App\Services\PluginSettingsService;
 use Illuminate\Support\Facades\Log;
 use Plugins\Sirsoft\PayNhnkcp\Exceptions\NhnKcpApiException;
+use Plugins\Sirsoft\PayNhnkcp\Support\KcpApiMode;
 use SoapClient;
 use SoapFault;
 
 /**
- * KCP SmartPhone Pay SOAP 서비스
+ * KCP SmartPhone Pay 승인키 서비스
  *
  * 모바일 결제창 호출 전 서버에서 approval_key 와 pay_url 을 획득합니다.
  * PC Standard Pay(payplus_web.jsp iframe)와 달리 모바일은 2-step 방식:
- *   1) SOAP → approval_key + pay_url
+ *   1) 승인키 발급 → approval_key + pay_url (기존 방식은 SOAP, REST 는 거래등록 API)
  *   2) 브라우저 form submit → pay_url (페이지 전환)
  */
 class KcpSoapService
@@ -38,15 +39,22 @@ class KcpSoapService
 
     private string $binDir;
 
+    /** KCP 서버 통신 방식 (KcpApiMode) */
+    private string $apiMode;
+
     /**
-     * 플러그인 설정으로 테스트·운영 site_cd 와 바이너리 경로를 정합니다.
+     * 플러그인 설정을 읽어 모드별 사이트 코드와 통신 방식을 준비한다.
      *
      * @param  PluginSettingsService  $pluginSettingsService  플러그인 설정 서비스
+     * @param  RestKcpTransport|null  $restTransport  REST 통신 (null 이면 REST 모드에서 처음 쓸 때 컨테이너에서 받는다)
      */
-    public function __construct(PluginSettingsService $pluginSettingsService)
-    {
+    public function __construct(
+        PluginSettingsService $pluginSettingsService,
+        private ?RestKcpTransport $restTransport = null,
+    ) {
         $settings = $pluginSettingsService->get(self::PLUGIN_IDENTIFIER) ?? [];
         $this->isTest = $settings['is_test_mode'] ?? true;
+        $this->apiMode = KcpApiMode::fromSettings($settings);
 
         $liveSuffix = $settings['live_site_cd'] ?? '';
         $liveSiteCd = str_starts_with($liveSuffix, self::LIVE_SITE_CD_PREFIX)
@@ -64,14 +72,18 @@ class KcpSoapService
             $this->escrowSiteCd = $liveSiteCd;
         }
 
-        $easyPayTestSiteCd = $settings['easy_pay_test_site_cd'] ?? 'S6729';
+        // PAYCO 전용 테스트 site_cd(S6729)는 기존 방식에서만 쓴다 — REST 는 S6729 를 받지 않는다
+        // (거래등록 M021·취소 S032 실측). REST 테스트 모드는 일반 테스트 site_cd 를 쓴다.
+        $easyPayTestSiteCd = $this->apiMode === KcpApiMode::REST
+            ? $this->siteCd
+            : ($settings['easy_pay_test_site_cd'] ?? 'S6729');
         $this->easyPaySiteCd = $this->isTest ? $easyPayTestSiteCd : $liveSiteCd;
 
         $this->binDir = dirname(__DIR__, 2).'/bin';
     }
 
     /**
-     * KCP 모바일 결제 승인키 획득 (SOAP)
+     * KCP 모바일 결제 승인키 획득 — 기존 방식은 SOAP, REST 는 거래등록 API
      *
      * @param  string  $orderNumber  주문번호
      * @param  string  $goodName  상품명
@@ -93,6 +105,10 @@ class KcpSoapService
         string $payMethodKey = '',
         bool $escrow = false,
     ): array {
+        if ($this->apiMode === KcpApiMode::REST) {
+            return $this->registerRestTrade($orderNumber, $goodName, $amount, $payMethod, $retUrl, $payMethodKey, $escrow);
+        }
+
         // soap 은 「권장」 확장(composer.json suggest)이다 — 없으면 `new SoapClient` 가 치명 오류가 되어
         // 컨트롤러의 NhnKcpApiException 분기를 지나쳐 500 이 된다. 고객에게는 일반 문구만, 원인은 로그에 남긴다.
         if (! $this->soapAvailable()) {
@@ -171,6 +187,64 @@ class KcpSoapService
             ]);
             throw new NhnKcpApiException(__('sirsoft-pay_nhnkcp::messages.errors.soap_error', ['message' => $e->getMessage()]), 0, $e);
         }
+    }
+
+    /**
+     * REST 거래등록으로 모바일 승인키를 받는다.
+     *
+     * @param  string  $orderNumber  주문번호
+     * @param  string  $goodName  상품명
+     * @param  int  $amount  결제 금액
+     * @param  string  $payMethod  결제수단 코드 (CARD/BANK/MOBX/VCNT)
+     * @param  string  $retUrl  결제 결과 콜백 URL
+     * @param  string  $payMethodKey  원본 결제수단 키 (site_cd 분기용)
+     * @param  bool  $escrow  에스크로 여부
+     * @return array{approval_key: string, pay_url: string} 승인키와 결제창 주소
+     *
+     * @throws NhnKcpApiException 거래등록이 거절됐거나 요청 값이 쓸 수 없을 때
+     */
+    private function registerRestTrade(
+        string $orderNumber,
+        string $goodName,
+        int $amount,
+        string $payMethod,
+        string $retUrl,
+        string $payMethodKey,
+        bool $escrow,
+    ): array {
+        $siteCd = $escrow ? $this->escrowSiteCd : $this->resolveSiteCd($payMethodKey);
+        $this->restTransport ??= app(RestKcpTransport::class);
+
+        $result = $this->restTransport->registerMobileTrade(
+            isTestMode: $this->isTest,
+            siteCd: $siteCd,
+            ordrIdxx: $orderNumber,
+            goodName: $goodName,
+            goodMny: $amount,
+            payMethod: $payMethod,
+            retUrl: $retUrl,
+            userAgent: request()->userAgent() ?? '',
+            escrow: $escrow,
+        );
+
+        if ($result['Code'] !== '0000') {
+            Log::warning('[nhnkcp] mobile REST trade registration error', [
+                'order' => $orderNumber,
+                'res_cd' => $result['Code'],
+                'res_msg' => $result['Message'] ?? '',
+                'site_cd' => $siteCd,
+            ]);
+
+            throw new NhnKcpApiException(__('sirsoft-pay_nhnkcp::messages.errors.approval_key_error', [
+                'code' => $result['Code'],
+                'message' => $result['Message'] ?? '',
+            ]));
+        }
+
+        return [
+            'approval_key' => $result['approvalKey'],
+            'pay_url' => $result['PayUrl'],
+        ];
     }
 
     /**

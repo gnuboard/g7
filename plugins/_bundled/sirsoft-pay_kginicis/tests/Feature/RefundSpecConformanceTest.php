@@ -11,6 +11,7 @@ use Modules\Sirsoft\Ecommerce\Database\Factories\OrderPaymentFactory;
 use Modules\Sirsoft\Ecommerce\Enums\OrderStatusEnum;
 use Modules\Sirsoft\Ecommerce\Enums\PaymentStatusEnum;
 use Modules\Sirsoft\Ecommerce\Models\Order;
+use Modules\Sirsoft\Ecommerce\Models\OrderRefund;
 use Plugins\Sirsoft\PayKginicis\Concerns\SplitsInicisTax;
 use Plugins\Sirsoft\PayKginicis\Listeners\PaymentRefundListener;
 use Plugins\Sirsoft\PayKginicis\Services\KgInicisApiService;
@@ -348,6 +349,119 @@ class RefundSpecConformanceTest extends PluginTestCase
 
         // 비과세 몫 2667 → 잔여 예산 1000 으로 상한, 부가세 = 9000 × 2000/22000 = 818
         $this->assertSame(['tax' => 818, 'taxFree' => 1000], $captured);
+    }
+
+    /**
+     * 환불 기록에 취소 전후 세금 값이 있으면 그 차이로 과세 구분을 나눈다 — 주문의 잔여 비율로 나누면 과세 상품만 취소해도
+     * 비과세가 섞여 나간다(KCP P-D8 과 같은 규칙). 면세 상품만 취소하면 전액 비과세로 나간다.
+     *
+     * 주문(취소 전): 과세 22,000(부가세 2,000)·면세 8,000. 과세 상품 11,000 취소 → 취소 후 과세 11,000(부가세 1,000)·면세 8,000.
+     * 종전 판정은 잔여 비율 11000×8000/19000 = 4,632 를 비과세로 보냈다.
+     *
+     * @scenario method=card
+     *
+     * @effects partial_refund_tax_split_follows_refund_snapshot_difference
+     *
+     * @return void 반환값 없음
+     */
+    public function test_partial_refund_tax_split_follows_refund_snapshot_difference(): void
+    {
+        $captured = [];
+        $api = $this->createMock(KgInicisApiService::class);
+        $api->method('cancelPayment')->willReturnCallback(function (...$args) use (&$captured) {
+            $captured[] = $args[6] ?? null;
+
+            return ['resultCode' => '00', 'prtcTid' => 'PRTC_S'.count($captured)];
+        });
+        $this->app->instance(KgInicisApiService::class, $api);
+
+        // 과세 상품 11,000 취소 — 훅이 넘기는 주문은 이미 취소 후 잔여 합계다.
+        $order = $this->paidOrder(['payment_meta' => ['tax_split' => ['tax_free_amount' => 8000, 'tax_free_cancelled' => 0]]]);
+        $order->forceFill(['total_tax_amount' => 11000, 'total_vat_amount' => 1000, 'total_tax_free_amount' => 8000])->save();
+        $refund = $this->taxRefundOf($order, ['tax' => 22000, 'vat' => 2000, 'free' => 8000], ['tax' => 11000, 'vat' => 1000, 'free' => 8000]);
+
+        $result = app(PaymentRefundListener::class)->processRefund(['success' => false], $order->fresh(), $order->payment, 11000.0, '부분', $refund);
+
+        $this->assertTrue($result['success']);
+        $this->assertSame(['tax' => 1000, 'taxFree' => 0], $captured[0], '과세 상품 취소는 비과세 0');
+        $this->assertSame(0, $order->payment->fresh()->payment_meta['tax_split']['tax_free_cancelled']);
+
+        // 면세 상품 8,000 취소 — 전액 비과세, 부가세 0.
+        $free = $this->paidOrder(['payment_meta' => ['tax_split' => ['tax_free_amount' => 8000, 'tax_free_cancelled' => 0]]]);
+        $free->forceFill(['total_tax_amount' => 22000, 'total_vat_amount' => 2000, 'total_tax_free_amount' => 0])->save();
+        $freeRefund = $this->taxRefundOf($free, ['tax' => 22000, 'vat' => 2000, 'free' => 8000], ['tax' => 22000, 'vat' => 2000, 'free' => 0]);
+
+        app(PaymentRefundListener::class)->processRefund(['success' => false], $free->fresh(), $free->payment, 8000.0, '부분', $freeRefund);
+
+        $this->assertSame(['tax' => 0, 'taxFree' => 8000], $captured[1], '면세 상품 취소는 전액 비과세');
+        $this->assertSame(8000, $free->payment->fresh()->payment_meta['tax_split']['tax_free_cancelled']);
+    }
+
+    /**
+     * 세금 값을 담지 않은 환불 기록(교환 차액 환불)은 차이를 읽지 않고 종전처럼 주문 비율로 나눈다.
+     *
+     * @scenario method=card
+     *
+     * @effects partial_refund_tax_split_follows_refund_snapshot_difference
+     *
+     * @return void 반환값 없음
+     */
+    public function test_refund_without_tax_snapshot_falls_back_to_order_ratio(): void
+    {
+        $order = $this->paidOrder(['payment_meta' => ['tax_split' => ['tax_free_amount' => 8000, 'tax_free_cancelled' => 0]]]);
+        $order->forceFill(['total_tax_amount' => 22000, 'total_vat_amount' => 2000, 'total_tax_free_amount' => 8000])->save();
+        $refund = OrderRefund::query()->forceCreate([
+            'order_id' => $order->id,
+            'refund_number' => 'RF-KGEX-'.random_int(100000, 999999),
+            'refund_status' => 'processing',
+            'refund_method' => 'pg',
+            'refund_source_type' => 'admin',
+            'refund_amount' => 10000,
+            'original_calculation_snapshot' => ['exchange_id' => 1, 'refund_product_amount' => 10000],
+            'recalculated_snapshot' => null,
+        ]);
+
+        $captured = null;
+        $api = $this->createMock(KgInicisApiService::class);
+        $api->method('cancelPayment')->willReturnCallback(function (...$args) use (&$captured) {
+            $captured = $args[6] ?? null;
+
+            return ['resultCode' => '00', 'prtcTid' => 'PRTC_EX'];
+        });
+        $this->app->instance(KgInicisApiService::class, $api);
+
+        app(PaymentRefundListener::class)->processRefund(['success' => false], $order->fresh(), $order->payment, 10000.0, '부분', $refund);
+
+        $this->assertSame(['tax' => 667, 'taxFree' => 2667], $captured);
+    }
+
+    /**
+     * 취소 전후 세금 값을 담은 환불 기록을 만듭니다. (이커머스 부분 환불이 남기는 모양)
+     *
+     * @param  Order  $order  주문
+     * @param  array{tax: int, vat: int, free: int, zero?: int}  $before  취소 전 세금 값
+     * @param  array{tax: int, vat: int, free: int, zero?: int}  $after  취소 후 세금 값
+     * @return OrderRefund 환불 기록
+     */
+    private function taxRefundOf(Order $order, array $before, array $after): OrderRefund
+    {
+        $snapshot = fn (array $tax) => [
+            'total_tax_amount' => $tax['tax'],
+            'total_vat_amount' => $tax['vat'],
+            'total_tax_free_amount' => $tax['free'],
+            'total_zero_rated_amount' => $tax['zero'] ?? 0,
+        ];
+
+        return OrderRefund::query()->forceCreate([
+            'order_id' => $order->id,
+            'refund_number' => 'RF-KGC8-'.random_int(100000, 999999),
+            'refund_status' => 'processing',
+            'refund_method' => 'pg',
+            'refund_source_type' => 'admin',
+            'refund_amount' => 0,
+            'original_calculation_snapshot' => $snapshot($before),
+            'recalculated_snapshot' => $snapshot($after),
+        ]);
     }
 
     /**

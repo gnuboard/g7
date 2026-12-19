@@ -17,6 +17,7 @@ effects:
   - partial_refund_omits_fixed_tax_fields
   - split_approval_records_tax_free_amount            # 면세분 있는 승인: payment_meta.tax_split 에 승인 면세액
   - partial_refund_carries_tax_split_of_split_approval # 표식 있는 결제의 부분취소만 tax·taxFree(잔여 예산 상한), /vacct 제외
+  - partial_refund_tax_split_follows_refund_snapshot_difference # 환불 기록 취소 전후 세금 차이로 분리(KCP P-D8), 세금 값 없는 기록은 주문 비율
   - vbank_refund_uses_vacct_endpoint_with_encrypted_account
   - unpaid_vbank_close_keeps_plain_refund_endpoint
   - partial_refund_transaction_id_is_prtc_tid
