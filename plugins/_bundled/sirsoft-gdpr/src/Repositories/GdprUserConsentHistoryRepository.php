@@ -72,6 +72,10 @@ class GdprUserConsentHistoryRepository implements GdprUserConsentHistoryReposito
             $query->where('session_id', 'like', '%'.(string) $filters['session_id'].'%');
         }
 
+        if (! empty($filters['user_uuid'])) {
+            $query->whereHas('user', fn ($q) => $q->where('uuid', (string) $filters['user_uuid']));
+        }
+
         if (! empty($filters['consent_keys']) && is_array($filters['consent_keys'])) {
             $query->whereIn('consent_key', $filters['consent_keys']);
         }

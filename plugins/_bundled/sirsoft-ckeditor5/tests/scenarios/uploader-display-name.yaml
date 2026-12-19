@@ -12,6 +12,7 @@ description: |
 
 axes:
   case:
+    - uploader_filter
     # 응답
     - nickname_admin_area_with_member_read
     - nickname_admin_area_without_member_read
@@ -22,6 +23,8 @@ axes:
     - uploader_sub_line_rendering
 
 effects:
+  - uploads_filter_by_uploader_uuid
+  - uploader_uuid_exposed_for_member_menu
   - uploader_name_follows_admin_area
   - uploader_real_name_added_for_member_readers
   - uploader_real_name_hidden_without_member_read

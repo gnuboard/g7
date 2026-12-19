@@ -326,7 +326,7 @@ $t:sirsoft-ecommerce.admin.claim.filter.claim_status</span>
         </div>
       </div>
       <!-- 귀책 필터 — 취소 유형은 귀책 컬럼이 없어 게이트가 prohibited 로 거절하므로 행을 등록하지 않는다 -->
-      <div data-ref="faultType_filter_row" data-slot="{{(_local.visibleFilters || []).includes('faultType') ? 'basic_filters' : 'detail_filters'}}" data-slot-order="4" data-if="{{(query.type || 'exchange') !== 'cancel'}}" class="ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-center">
+      <div data-ref="faultType_filter_row" data-slot="{{(_local.visibleFilters || []).includes('faultType') ? 'basic_filters' : 'detail_filters'}}" data-slot-order="4" data-if="{{(query.type || 'exchange') !== 'cancel'}}" class="ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-start">
         <responsive on="portable" class="ecommerce:flex ecommerce:gap-2 ecommerce:flex-col ecommerce:items-start"/>
         <!-- 편집모드 체크박스 — faultType -->
         <input type="checkbox" aria-label="$t:sirsoft-ecommerce.admin.claim.filter.fault_type" class="{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2' : 'ecommerce:hidden ecommerce-hidden'}}" checked="{{(_local.visibleFilters || []).includes('faultType')}}">
@@ -337,8 +337,8 @@ $t:sirsoft-ecommerce.admin.claim.filter.claim_status</span>
         <span data-ref="f_450_faultType_label" class="ecommerce:text-sm ecommerce:text-gray-600 ecommerce:block ecommerce:mb-2 ecommerce:dark:text-gray-400 ecommerce:w-20">
           <responsive on="768-" class="ecommerce:text-sm ecommerce:text-gray-600 ecommerce:dark:text-gray-400 ecommerce:mb-0 ecommerce:shrink-0 ecommerce:flex ecommerce:items-center ecommerce:w-20"/>
 $t:sirsoft-ecommerce.admin.claim.filter.fault_type</span>
-        <div class="ecommerce-flex-center ecommerce:flex-wrap ecommerce:gap-4">
-          <label data-ref="f_460_faultTypes_customer" class="ecommerce-flex-center ecommerce:gap-2 ecommerce:cursor-pointer ecommerce-text-label">
+        <div class="ecommerce-filter-options">
+          <label data-ref="f_460_faultTypes_customer" class="ecommerce-filter-option ecommerce-text-label">
             <!-- 고객 사정(기본 사유로는 단순 변심·사이즈 불일치 등)으로 잡힌 건. 교환·반품 배송비가 고객에게 청구되는 것은 이 귀책뿐이다. -->
             <input type="checkbox" class="ecommerce-checkbox" value="customer" checked="{{(_local.filter.faultTypes || []).includes('customer')}}">
               <on type="change">
@@ -347,7 +347,7 @@ $t:sirsoft-ecommerce.admin.claim.filter.fault_type</span>
             </input>
             <span>$t:sirsoft-ecommerce.enums.claim_reason_fault_type.customer</span>
           </label>
-          <label data-ref="f_470_faultTypes_seller" class="ecommerce-flex-center ecommerce:gap-2 ecommerce:cursor-pointer ecommerce-text-label">
+          <label data-ref="f_470_faultTypes_seller" class="ecommerce-filter-option ecommerce-text-label">
             <!-- 판매자 잘못(기본 사유로는 상품 불량·오배송·정보 상이)으로 잡힌 건. 귀책은 접수 때 고른 사유에서 신청서로 복사된 값이라 나중에 사유 설정을 바꿔도 이미 들어온 건은 옛 귀책으로 걸린다. -->
             <input type="checkbox" class="ecommerce-checkbox" value="seller" checked="{{(_local.filter.faultTypes || []).includes('seller')}}">
               <on type="change">
@@ -356,7 +356,7 @@ $t:sirsoft-ecommerce.admin.claim.filter.fault_type</span>
             </input>
             <span>$t:sirsoft-ecommerce.enums.claim_reason_fault_type.seller</span>
           </label>
-          <label data-ref="f_480_faultTypes_carrier" class="ecommerce-flex-center ecommerce:gap-2 ecommerce:cursor-pointer ecommerce-text-label">
+          <label data-ref="f_480_faultTypes_carrier" class="ecommerce-filter-option ecommerce-text-label">
             <!-- 배송사 잘못(기본 사유로는 배송 중 파손)으로 잡힌 건. 판매자 귀책과 마찬가지로 고객 배송비가 0원으로 산정된다. -->
             <input type="checkbox" class="ecommerce-checkbox" value="carrier" checked="{{(_local.filter.faultTypes || []).includes('carrier')}}">
               <on type="change">
@@ -368,7 +368,7 @@ $t:sirsoft-ecommerce.admin.claim.filter.fault_type</span>
         </div>
       </div>
       <!-- 청구방식 필터 — 환불·취소 유형은 청구 컬럼이 없어 게이트가 prohibited 로 거절하므로 행을 등록하지 않는다 -->
-      <div data-ref="chargeMethod_filter_row" data-slot="{{(_local.visibleFilters || []).includes('chargeMethod') ? 'basic_filters' : 'detail_filters'}}" data-slot-order="5" data-if="{{(query.type || 'exchange') === 'exchange' || (query.type || 'exchange') === 'return'}}" class="ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-center">
+      <div data-ref="chargeMethod_filter_row" data-slot="{{(_local.visibleFilters || []).includes('chargeMethod') ? 'basic_filters' : 'detail_filters'}}" data-slot-order="5" data-if="{{(query.type || 'exchange') === 'exchange' || (query.type || 'exchange') === 'return'}}" class="ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-start">
         <responsive on="portable" class="ecommerce:flex ecommerce:gap-2 ecommerce:flex-col ecommerce:items-start"/>
         <!-- 편집모드 체크박스 — chargeMethod -->
         <input type="checkbox" aria-label="$t:sirsoft-ecommerce.admin.claim.filter.charge_method" class="{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2' : 'ecommerce:hidden ecommerce-hidden'}}" checked="{{(_local.visibleFilters || []).includes('chargeMethod')}}">
@@ -379,8 +379,8 @@ $t:sirsoft-ecommerce.admin.claim.filter.fault_type</span>
         <span data-ref="f_490_chargeMethod_label" class="ecommerce:text-sm ecommerce:text-gray-600 ecommerce:block ecommerce:mb-2 ecommerce:dark:text-gray-400 ecommerce:w-20">
           <responsive on="768-" class="ecommerce:text-sm ecommerce:text-gray-600 ecommerce:dark:text-gray-400 ecommerce:mb-0 ecommerce:shrink-0 ecommerce:flex ecommerce:items-center ecommerce:w-20"/>
 $t:sirsoft-ecommerce.admin.claim.filter.charge_method</span>
-        <div class="ecommerce-flex-center ecommerce:flex-wrap ecommerce:gap-4">
-          <label data-ref="f_500_chargeMethods_pay_on_request" class="ecommerce-flex-center ecommerce:gap-2 ecommerce:cursor-pointer ecommerce-text-label">
+        <div class="ecommerce-filter-options">
+          <label data-ref="f_500_chargeMethods_pay_on_request" class="ecommerce-filter-option ecommerce-text-label">
             <!-- 신청과 함께 고객이 배송비·차액을 결제하는 건으로, 접수 직후 결제대기로 들어간다. 청구액이 없는 건은 방식 자체가 비어 있어 세 칸 어디에도 걸리지 않는다. -->
             <input type="checkbox" class="ecommerce-checkbox" value="pay_on_request" checked="{{(_local.filter.chargeMethods || []).includes('pay_on_request')}}">
               <on type="change">
@@ -389,7 +389,7 @@ $t:sirsoft-ecommerce.admin.claim.filter.charge_method</span>
             </input>
             <span>$t:sirsoft-ecommerce.enums.claim_charge_method.pay_on_request</span>
           </label>
-          <label data-ref="f_510_chargeMethods_pay_on_approval" class="ecommerce-flex-center ecommerce:gap-2 ecommerce:cursor-pointer ecommerce-text-label">
+          <label data-ref="f_510_chargeMethods_pay_on_approval" class="ecommerce-filter-option ecommerce-text-label">
             <!-- 운영자가 승인을 누르는 시점에 결제를 청구하는 건. 결제가 확정되면 이어서 승인으로 넘어간다. -->
             <input type="checkbox" class="ecommerce-checkbox" value="pay_on_approval" checked="{{(_local.filter.chargeMethods || []).includes('pay_on_approval')}}">
               <on type="change">
@@ -398,7 +398,7 @@ $t:sirsoft-ecommerce.admin.claim.filter.charge_method</span>
             </input>
             <span>$t:sirsoft-ecommerce.enums.claim_charge_method.pay_on_approval</span>
           </label>
-          <label data-ref="f_520_chargeMethods_deduct_from_refund" class="ecommerce-flex-center ecommerce:gap-2 ecommerce:cursor-pointer ecommerce-text-label">
+          <label data-ref="f_520_chargeMethods_deduct_from_refund" class="ecommerce-filter-option ecommerce-text-label">
             <!-- 따로 결제받지 않고 돌려줄 환불금에서 떼는 건. 추가결제 건이 생기지 않아 청구 결제수단 필터로는 걸리지 않는다. -->
             <input type="checkbox" class="ecommerce-checkbox" value="deduct_from_refund" checked="{{(_local.filter.chargeMethods || []).includes('deduct_from_refund')}}">
               <on type="change">
@@ -487,7 +487,7 @@ $t:sirsoft-ecommerce.admin.claim.filter.amount</span>
         </div>
       </div>
       <!-- 청구 결제수단 필터 — 추가결제(claim_payments)가 성립하는 교환·반품에만 있다. 환불·취소는 게이트가 prohibited 로 거절한다 -->
-      <div data-ref="chargePaymentMethod_filter_row" data-slot="{{(_local.visibleFilters || []).includes('chargePaymentMethod') ? 'basic_filters' : 'detail_filters'}}" data-slot-order="9" data-if="{{(query.type || 'exchange') === 'exchange' || (query.type || 'exchange') === 'return'}}" class="ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-center">
+      <div data-ref="chargePaymentMethod_filter_row" data-slot="{{(_local.visibleFilters || []).includes('chargePaymentMethod') ? 'basic_filters' : 'detail_filters'}}" data-slot-order="9" data-if="{{(query.type || 'exchange') === 'exchange' || (query.type || 'exchange') === 'return'}}" class="ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-start">
         <responsive on="portable" class="ecommerce:flex ecommerce:gap-2 ecommerce:flex-col ecommerce:items-start"/>
         <!-- 편집모드 체크박스 — chargePaymentMethod -->
         <input type="checkbox" aria-label="$t:sirsoft-ecommerce.admin.claim.filter.charge_payment_method" class="{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2' : 'ecommerce:hidden ecommerce-hidden'}}" checked="{{(_local.visibleFilters || []).includes('chargePaymentMethod')}}">
@@ -498,9 +498,9 @@ $t:sirsoft-ecommerce.admin.claim.filter.amount</span>
         <span data-ref="f_610_chargePaymentMethod_label" class="ecommerce:text-sm ecommerce:text-gray-600 ecommerce:block ecommerce:mb-2 ecommerce:dark:text-gray-400 ecommerce:w-20">
           <responsive on="768-" class="ecommerce:text-sm ecommerce:text-gray-600 ecommerce:dark:text-gray-400 ecommerce:mb-0 ecommerce:shrink-0 ecommerce:flex ecommerce:items-center ecommerce:w-20"/>
 $t:sirsoft-ecommerce.admin.claim.filter.charge_payment_method</span>
-        <div class="ecommerce-flex-center ecommerce:flex-wrap ecommerce:gap-4">
+        <div class="ecommerce-filter-options">
           <fragment data-each="method, methodIdx in _computed.claimChargePaymentMethods || []">
-            <label class="ecommerce-flex-center ecommerce:gap-2 ecommerce:cursor-pointer ecommerce-text-label">
+            <label class="ecommerce-filter-option ecommerce-text-label">
               <!-- 선택지는 클레임 설정이 허용한 결제수단에서 오고, 신청서에 딸린 추가결제 건의 결제수단으로 거른다. 설정 조회 권한이 없는 운영자에게는 선택지가 비어 행 이름만 보인다. -->
               <input type="checkbox" class="ecommerce-checkbox" value="{{method.value}}" checked="{{(_local.filter.chargePaymentMethods || []).includes(method.value)}}">
                 <on type="change">
@@ -513,7 +513,7 @@ $t:sirsoft-ecommerce.admin.claim.filter.charge_payment_method</span>
         </div>
       </div>
       <!-- 접수 출처·회수 지연·환불 미접수 필터 (§3-11 D8 · 선교환 · D9). 유형마다 축이 달라 게이트(`ClaimListRequest`)가 밖의 유형에서 prohibited 로 거절하므로, 아래 조회 파라미터는 그 축을 가진 유형에서만 싣는다. -->
-      <div data-ref="claimFlags_filter_row" data-slot="{{(_local.visibleFilters || []).includes('claimFlags') ? 'basic_filters' : 'detail_filters'}}" data-slot-order="10" data-if="{{(query.type || 'exchange') !== 'cancel'}}" class="ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-center">
+      <div data-ref="claimFlags_filter_row" data-slot="{{(_local.visibleFilters || []).includes('claimFlags') ? 'basic_filters' : 'detail_filters'}}" data-slot-order="10" data-if="{{(query.type || 'exchange') !== 'cancel'}}" class="ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-start">
         <responsive on="portable" class="ecommerce:flex ecommerce:gap-2 ecommerce:flex-col ecommerce:items-start"/>
         <!-- 편집모드 체크박스 — claimFlags -->
         <input type="checkbox" aria-label="$t:sirsoft-ecommerce.admin.claim.filter.claim_flags" class="{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2' : 'ecommerce:hidden ecommerce-hidden'}}" checked="{{(_local.visibleFilters || []).includes('claimFlags')}}">
@@ -522,9 +522,9 @@ $t:sirsoft-ecommerce.admin.claim.filter.charge_payment_method</span>
           </on>
         </input>
         <span data-ref="f_620_claimFlags_label" class="ecommerce:text-sm ecommerce:text-gray-600 ecommerce:block ecommerce:mb-2 ecommerce:dark:text-gray-400 ecommerce:w-20">
-          <responsive on="768-" class="ecommerce:text-sm ecommerce:text-gray-600 ecommerce:dark:text-gray-400 ecommerce:mb-0 ecommerce:shrink-0 ecommerce:flex ecommerce:items-center ecommerce:w-20"/>
+          <responsive on="768-" class="ecommerce:text-sm ecommerce:text-gray-600 ecommerce:dark:text-gray-400 ecommerce:mb-0 ecommerce:shrink-0 ecommerce:flex ecommerce:items-center ecommerce:min-h-10 ecommerce:w-20"/>
 $t:sirsoft-ecommerce.admin.claim.filter.claim_flags</span>
-        <div class="ecommerce-flex-center ecommerce:flex-wrap ecommerce:gap-4">
+        <div class="ecommerce-filter-options">
           <select data-ref="f_630_request_source_select" data-if="{{(query.type || 'exchange') !== 'cancel'}}" name="requestSource" aria-label="$t:sirsoft-ecommerce.admin.claim.filter.request_source" class="ecommerce:w-36" value="{{_local.filter.requestSource || ''}}">
             <options>
               <option value="">$t:sirsoft-ecommerce.admin.claim.filter.request_source_option.all</option>
@@ -536,7 +536,7 @@ $t:sirsoft-ecommerce.admin.claim.filter.claim_flags</span>
               <set-state target="_local" filter.requestSource="{{$event.target.value}}"/>
             </on>
           </select>
-          <label data-ref="f_640_collection_overdue" data-if="{{(query.type || 'exchange') === 'exchange'}}" class="ecommerce-flex-center ecommerce:gap-2 ecommerce:text-sm ecommerce:text-gray-700 ecommerce:dark:text-gray-300 ecommerce:cursor-pointer">
+          <label data-ref="f_640_collection_overdue" data-if="{{(query.type || 'exchange') === 'exchange'}}" class="ecommerce-filter-option ecommerce:text-sm ecommerce:text-gray-700 ecommerce:dark:text-gray-300">
             <checkbox :autoBinding="false" class="ecommerce:w-4 ecommerce:h-4 ecommerce:rounded ecommerce:border-gray-300 ecommerce:dark:border-gray-600" checked="{{_local.filter.collectionOverdue === '1'}}">
               <on type="change">
                 <!-- 회수 기한 초과 필터 — 체크하면 '1', 해제하면 빈 값(쿼리에서 빠진다) -->
@@ -545,7 +545,7 @@ $t:sirsoft-ecommerce.admin.claim.filter.claim_flags</span>
             </checkbox>
             <span>$t:sirsoft-ecommerce.admin.claim.filter.collection_overdue</span>
           </label>
-          <label data-ref="f_650_pending_refund" data-if="{{['exchange', 'return'].includes(query.type || 'exchange')}}" class="ecommerce-flex-center ecommerce:gap-2 ecommerce:text-sm ecommerce:text-gray-700 ecommerce:dark:text-gray-300 ecommerce:cursor-pointer">
+          <label data-ref="f_650_pending_refund" data-if="{{['exchange', 'return'].includes(query.type || 'exchange')}}" class="ecommerce-filter-option ecommerce:text-sm ecommerce:text-gray-700 ecommerce:dark:text-gray-300">
             <checkbox :autoBinding="false" class="ecommerce:w-4 ecommerce:h-4 ecommerce:rounded ecommerce:border-gray-300 ecommerce:dark:border-gray-600" checked="{{_local.filter.pendingRefund === '1'}}">
               <on type="change">
                 <!-- 미처리 환불 필터 — 체크하면 '1', 해제하면 빈 값(쿼리에서 빠진다) -->
@@ -621,7 +621,7 @@ $t:sirsoft-ecommerce.admin.claim.filter.claim_flags</span>
         <!-- 최소 너비는 `min-w-[280px]` 로 적는다 — `min-w-64` 는 관리자 빌드 CSS 에 없다(`!min-w-64` 만 있다). 좁은 화면에서는 최소 너비를 풀고(`min-w-0`) 셀렉트도 줄인다: `w-80` 셀렉트와 280px 칸이 한 줄에 서면 375px 폭을 넘는다. 상품 목록 검색 줄과 같은 오버라이드다. -->
         <div data-ref="f_002_search_keyword_input" class="ecommerce:flex-1 ecommerce:min-w-[280px] ecommerce:relative">
           <responsive on="portable" class="ecommerce:flex-1 ecommerce:min-w-0 ecommerce:relative"/>
-          <input type="text" placeholder="$t:sirsoft-ecommerce.admin.claim.search.placeholder" class="ecommerce-input ecommerce:w-full ecommerce:pr-10" value="{{_local.filter.searchKeyword}}">
+          <input id="claim_filter_keyword" type="text" placeholder="$t:sirsoft-ecommerce.admin.claim.search.placeholder" class="ecommerce-input ecommerce:w-full ecommerce:pr-10" value="{{_local.filter.searchKeyword}}">
             <on type="change">
               <!-- 입력은 300ms 동안 묶어 담기만 한다. 글자마다 목록을 다시 부르지 않도록 조회는 Enter 나 검색 버튼에 맡긴다. -->
               <set-state :debounce="300" target="_local" filter.searchKeyword="{{$event.target.value}}"/>

@@ -13,7 +13,7 @@
 | 스타일 시스템 | - |
 | 다크 모드 전략 | - |
 
-> 단일 파일 · 프리뷰 샘플 83 · 엔드포인트 샘플 7 · 페이지 상태 107 · 액션 레시피 1
+> 단일 파일 · 팔레트 1 · 편집 역량 1 · 프리뷰 샘플 85 · 엔드포인트 샘플 7 · 페이지 상태 109 · 액션 레시피 1
 <!-- @generated:editor-spec-summary END -->
 
 <!-- @intent START -->
@@ -31,10 +31,13 @@
 <!-- @generated:editor-spec-blocks START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
 | 블록 | 역할 | 항목 수 | 출처 |
 |---|---|---|---|
-| `sampleData.byDataSourceId` | 레이아웃 `data_sources` ID 로 붙는 프리뷰 응답 | 83 | `editor-spec.json (인라인)` |
+| `componentPalette.entries` | 편집기 "요소 추가" 팔레트에 나타나는 항목 | 1 | `editor-spec.json (인라인)` |
+| `componentPalette.groups` | 팔레트 좌측 목록의 묶음 | 1 | `editor-spec.json (인라인)` |
+| `componentCapabilities` | 컴포넌트별 편집 역량(어떤 속성을 편집기가 다루는가) | 1 | `editor-spec.json (인라인)` |
+| `sampleData.byDataSourceId` | 레이아웃 `data_sources` ID 로 붙는 프리뷰 응답 | 85 | `editor-spec.json (인라인)` |
 | `sampleData.byEndpointPattern` | 엔드포인트 패턴으로 붙는 프리뷰 응답 | 7 | `editor-spec.json (인라인)` |
 | `sampleGlobal` | `_global.*` 프리뷰 baseline 시드 | 12 | `editor-spec.json (인라인)` |
-| `states.groups` | 상태 변종을 적용할 범위(라우트·베이스 레이아웃) | 107 | `editor-spec.json (인라인)` |
+| `states.groups` | 상태 변종을 적용할 범위(라우트·베이스 레이아웃) | 109 | `editor-spec.json (인라인)` |
 | `actionRecipes` | 친화 명칭 → 액션 JSON 레시피 | 1 | `editor-spec.json (인라인)` |
 | `actionChipCandidates` | 동작 데이터 칩 컨텍스트 후보 | 1 | `editor-spec.json (인라인)` |
 <!-- @generated:editor-spec-blocks END -->
@@ -53,18 +56,25 @@
 ## 컴포넌트 팔레트
 
 <!-- @generated:editor-spec-palette START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
-_이 확장은 `componentPalette` 를 선언하지 않습니다 — 편집기 팔레트에 추가되는 항목이 없습니다._
+| 그룹 | 종류 | 컴포넌트 수 |
+|---|---|---|
+| $t:sirsoft-ecommerce.editor.palette.group | `content` | 1 |
 <!-- @generated:editor-spec-palette END -->
 
 <!-- @intent START -->
-컴포넌트를 만드는 것은 템플릿의 일입니다. 모듈·플러그인은 레이아웃 JSON 에서 템플릿이
-제공하는 컴포넌트를 **쓰기만** 하므로, 편집기 팔레트에 새로 얹을 것이 없습니다. 그래서 이
-확장의 스펙은 `componentPalette`·`controls`·`componentCapabilities`·`nesting` 을 비우고
-**도메인 데이터**(`sampleData`·`states`)만 담습니다.
+이 모듈은 팔레트 컴포넌트 **하나**를 올립니다 — 「라벨 상품 진열」(`sirsoft-ecommerce.LabelProducts`).
+모듈이 부품을 함께 싣기 때문에 이커머스를 쓰는 어느 템플릿의 편집기에서도 꺼내 놓을 수 있습니다.
 
-팔레트에 무언가를 추가하고 싶다면 그것은 이 확장이 아니라 활성 템플릿
-(`sirsoft-admin_basic` / `sirsoft-basic`)의 스펙에 가야 합니다. 여기에 팔레트를 선언하면
-템플릿 선언과 같은 자리를 두고 다투게 되고, 어느 쪽이 이기는지가 합본 순서에 좌우됩니다.
+- 놓으면 데이터소스 `label_products`(`GET …/products/by-label`)가 함께 생기고, 두 번째부터는 `label_products_2` 처럼
+  번호가 붙어 블록마다 자기 데이터소스를 씁니다. 어느 라벨을 보일지는 데이터소스의 `label` 에 **주소 이름**으로
+  적고, 개수(`limit`)와 정렬(`sort`)도 거기서 정합니다.
+- 형태(`view`: 격자·가로 줄·목록)와 제목·「더보기」 표시는 속성 패널에서 바꿉니다. 편집기 토글은 끌 때 값을
+  `false` 로 적지 않고 속성을 지우므로, 부품은 **속성이 없으면 꺼진 것**으로 봅니다(기본 노드가 켠 값을 적어 놓습니다).
+- 라벨이 비었거나 꺼졌거나 없으면 방문자 화면에는 아무것도 그리지 않고, 편집기 캔버스에서만 안내 문구를 보입니다.
+- 컨트롤 정의(`lbView`·`lbShowTitle`·`lbShowMore`)는 템플릿의 `controls` 에 있습니다. 모듈은 역량에서 이름만 부릅니다.
+- 템플릿은 `components.json` 의 `overrides` 로 자기 상품 카드를 쓰는 판본을 낼 수 있습니다. 속성 이름은 모듈 판본과 같아야 합니다.
+
+그 밖의 화면 부품은 템플릿이 제공합니다. 이 모듈의 스펙은 도메인 데이터(`sampleData`·`states`)가 중심입니다.
 <!-- @intent END -->
 
 ## 샘플 데이터와 페이지 상태
@@ -72,9 +82,9 @@ _이 확장은 `componentPalette` 를 선언하지 않습니다 — 편집기 �
 <!-- @generated:editor-spec-samples START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
 | 자리 | 역할 | 개수 | ID |
 |---|---|---|---|
-| `sampleData.byDataSourceId` | 레이아웃 `data_sources` ID 로 붙는 프리뷰 응답 | 83 | `identityCheckpoints` · `contentMediaTarget` · `wishlists` · `carts` · `inquiries` · `products` · `product` · `categories` · `orders` · `order` · `reviews` · `brands` … 외 71개 |
+| `sampleData.byDataSourceId` | 레이아웃 `data_sources` ID 로 붙는 프리뷰 응답 | 85 | `identityCheckpoints` · `contentMediaTarget` · `wishlists` · `carts` · `inquiries` · `products` · `product` · `categories` · `orders` · `order` · `reviews` · `brands` … 외 73개 |
 | `sampleData.byEndpointPattern` | 엔드포인트 패턴으로 붙는 프리뷰 응답 | 7 | `/api/modules/sirsoft-ecommerce/products*` · `/api/modules/sirsoft-ecommerce/cart*` · `/api/modules/sirsoft-ecommerce/checkout*` · `/api/modules/sirsoft-ecommerce/wishlist*` · `/api/modules/sirsoft-ecommerce/user/orders*` · `/api/modules/sirsoft-ecommerce/user/addresses*` · `/api/modules/sirsoft-ecommerce/user/inquiries*` |
-| `states.groups` | 상태 변종을 적용할 범위(라우트·베이스 레이아웃) | 107 | `/*?/products/:product_code` · `/*?/products` · `/*?/reviews` · `/*?/cart` · `/*?/checkout` · `/*?/orders/:id/complete` · `/*?/reorder/:id` · `*/admin/ecommerce/products/:itemCode/edit` · `*/admin/ecommerce/promotion-coupons/:id/edit` · `*/admin/ecommerce/shipping-policies/:id/edit` · `*/admin/ecommerce/settings` · `/*?/guest/orders` … 외 95개 |
+| `states.groups` | 상태 변종을 적용할 범위(라우트·베이스 레이아웃) | 109 | `/*?/products/:product_code` · `/*?/products` · `/*?/reviews` · `/*?/cart` · `/*?/checkout` · `/*?/orders/:id/complete` · `/*?/reorder/:id` · `*/admin/ecommerce/products/:itemCode/edit` · `*/admin/ecommerce/promotion-coupons/:id/edit` · `*/admin/ecommerce/shipping-policies/:id/edit` · `*/admin/ecommerce/settings` · `/*?/guest/orders` … 외 97개 |
 
 _이 확장 레이아웃의 `data_source` 는 전부 프리뷰 샘플이 붙습니다 (이 확장 또는 번들 템플릿 스펙이 커버)._
 <!-- @generated:editor-spec-samples END -->

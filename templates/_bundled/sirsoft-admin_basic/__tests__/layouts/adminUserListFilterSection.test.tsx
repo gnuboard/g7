@@ -102,8 +102,10 @@ describe('회원 목록 필터 조각 — 구조', () => {
     for (const row of filterRows()) {
       const key = slotKey(row);
       expect(row.slot).toBe(`{{(_local.visibleFilters || []).includes('${key}') ? 'basic_filters' : 'detail_filters'}}`);
-      // 행 배치는 엔진 responsive 구간 값이다 — 1024 이상 가로(flex-row items-center), portable 세로(flex-col items-start).
-      expect(String(row.props?.className).split(/\s+/)).toEqual(expect.arrayContaining(['flex', 'flex-row', 'gap-2', 'items-center']));
+      // 행 배치는 엔진 responsive 구간 값이다 — 1024 이상 가로(flex-row), portable 세로(flex-col items-start).
+      // 체크 상자·라디오 묶음(filter-options)이 든 행은 두 줄로 넘어가도 제목이 첫 줄에 맞게 items-start, 나머지는 items-center.
+      const hasOptions = JSON.stringify(row).includes('"filter-options');
+      expect(String(row.props?.className).split(/\s+/)).toEqual(expect.arrayContaining(['flex', 'flex-row', 'gap-2', hasOptions ? 'items-start' : 'items-center']));
       expect(String(row.responsive?.portable?.props?.className).split(/\s+/)).toEqual(expect.arrayContaining(['flex', 'flex-col', 'gap-2', 'items-start']));
     }
   });

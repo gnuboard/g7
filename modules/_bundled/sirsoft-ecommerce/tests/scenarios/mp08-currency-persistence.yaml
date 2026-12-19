@@ -38,6 +38,7 @@ effects:
   - default_currency_exchange_rate_stays_null
   - all_five_defaults_present_when_nothing_saved
   - currencies_carry_symbol_and_flag_meta
+  - currency_flag_code_matches_settings_screen_table   # 국기 코드 표가 환경설정 화면과 같고 모르는 통화는 빈 값
   - base_unit_is_backfilled_from_defaults_when_missing
   - saved_base_unit_is_preserved_over_defaults
   - unknown_currency_base_unit_falls_back_to_one

@@ -120,7 +120,7 @@ export const Badge: React.FC<React.PropsWithChildren<BadgeProps>> = ({
 
   return (
     <Span
-      className={`inline-flex items-center gap-1 rounded-full font-medium ${sizeClass} ${colorClass} ${className}`}
+      className={`inline-flex max-w-full items-center gap-1 rounded-full font-medium whitespace-nowrap ${sizeClass} ${colorClass} ${className}`}
       style={customStyle ? { ...customStyle, ...style } : style}
       id={id} {...editorAttrs}
     >

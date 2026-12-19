@@ -151,7 +151,7 @@ afterEach(() => {
 describe('관리자 목록의 실명 보조 줄(P17)', () => {
   // @scenario case=sub_line_per_list
   // @effects real_name_sub_line_drawn_only_when_key_present
-  it.each(TARGETS)('$list — 실명 키가 있는 행에만 이름 아래 보조 줄을 그린다', async ({ file, nameExpr, realExpr, withKey, withoutKey }) => {
+  it.each(TARGETS)('$list — 실명 키가 있는 행에만 이름 아래 보조 줄을 그린다', async ({ list, file, nameExpr, realExpr, withKey, withoutKey }) => {
     const layout = loadLayout(file);
     const nodes = subLines(layout, realExpr);
     expect(nodes).toHaveLength(1);
@@ -172,7 +172,10 @@ describe('관리자 목록의 실명 보조 줄(P17)', () => {
     expect(drawn[0].textContent).toBe('홍길동');
     expect(drawn[0].getAttribute('aria-label')).toBe('실명 홍길동');
     expect(drawn[0].getAttribute('role')).toBe('note');
-    expect(drawn[0].className).toContain('ecommerce:text-xs');
+    // 회원 칸은 표시 이름 한 줄이다 — 이름 줄은 풍선으로, 실명 줄은 낭독기에만 알린다(게시판 목록과 같은 확정 규칙)
+    // (주문 목록만 주문서에 적힌 이름이라 실명이 다를 때 눈에 보이는 줄을 쓴다)
+    if (list === '주문 목록') expect(drawn[0].className).toContain('ecommerce:text-xs');
+    else expect(drawn[0].className).toContain('ecommerce:sr-only');
     // 키가 없으면 줄 자체가 없다
     expect(rows[1].querySelectorAll('[data-testid="real-name-sub"]')).toHaveLength(0);
   });

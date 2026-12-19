@@ -1,0 +1,908 @@
+{
+    "comment": "상품 라벨 관리 (운영자) — 라벨을 만들고 고치고 켜고 끄며 순서를 정한다. 라벨은 상품 카드의 뱃지로 보이고, 라벨마다\n  사용자 상품 목록 화면(주소 이름)이 하나씩 있다. 상품에 붙이는 일은 상품 등록·수정 화면과 상품 목록의 [라벨] 단추가 한다.\n  화면에 보이는 줄(`labelRows`)은 바꿔 둔 순서가 있으면 그 순서이고, 그 사이 새로 생긴 라벨은 끝에 붙는다.\n  순서는 화면에서만 바꿔 두었다가(`_local.labelOrder` = 라벨 id 배열, 없으면 저장된 순서) [순서 저장] 이 한 번에 보낸다.\n  무엇을 할 수 있는지는 서버가 준 `abilities` 가 정한다 — 조회 권한만 있으면 조작 단추가 모두 잠긴다.",
+    "version": "1.0.0",
+    "layout_name": "admin_ecommerce_product_label_index",
+    "extends": "_admin_base",
+    "meta": {
+        "title": "$t:sirsoft-ecommerce.admin.product_label.title"
+    },
+    "data_sources": [
+        {
+            "id": "product_labels_admin",
+            "label_key": "$t:sirsoft-ecommerce.editor.data_source.product_labels_admin",
+            "type": "api",
+            "endpoint": "/api/modules/sirsoft-ecommerce/admin/product-labels",
+            "method": "GET",
+            "auto_fetch": true,
+            "auth_required": true,
+            "loading_strategy": "progressive",
+            "errorHandling": {
+                "403": {
+                    "handler": "showErrorPage",
+                    "params": {
+                        "target": "content"
+                    }
+                },
+                "default": {
+                    "comment": "다시 받기 실패는 받아 둔 목록을 그대로 두고 알린다 — 처음 받기 실패만 본문 오류 화면",
+                    "handler": "conditions",
+                    "conditions": [
+                        {
+                            "if": "{{error.refetch}}",
+                            "then": {
+                                "handler": "toast",
+                                "params": {
+                                    "type": "error",
+                                    "message": "$t:core.errors.refresh_failed"
+                                }
+                            }
+                        },
+                        {
+                            "then": {
+                                "handler": "showErrorPage",
+                                "params": {
+                                    "errorCode": "{{error.status}}",
+                                    "target": "content"
+                                }
+                            }
+                        }
+                    ]
+                }
+            },
+            "comment": "라벨 전체(꺼진 라벨 포함, 저장된 순서대로). 쪽 나눔이 없다 — 순서를 정하려면 전부 보여야 한다"
+        }
+    ],
+    "initLocal": {
+        "labelOrder": null,
+        "labelOrderSaving": false,
+        "labelTogglingId": null
+    },
+    "initGlobal": {
+        "productLabelForm": null,
+        "productLabelFormErrors": null,
+        "productLabelFormSaving": false,
+        "productLabelDeleteTarget": null,
+        "productLabelDeleteError": null,
+        "productLabelDeleting": false
+    },
+    "computed": {
+        "labelRows": "{{(() => { const all = product_labels_admin?.data?.data ?? []; const order = _local.labelOrder; const sorted = order ? [...order.map(id => all.find(l => l.id === id)).filter(l => !!l), ...all.filter(l => !order.includes(l.id))] : all; return sorted.map((l, i) => ({ ...l, _idx: i })); })()}}",
+        "labelOrderChanged": "{{!!_local.labelOrder && _local.labelOrder.join(',') !== (product_labels_admin?.data?.data ?? []).map(l => l.id).join(',')}}",
+        "canUpdateLabel": "{{product_labels_admin?.data?.abilities?.can_update === true}}"
+    },
+    "permissions": [
+        "sirsoft-ecommerce.product-labels.read"
+    ],
+    "transition_overlay": {
+        "wait_for": [
+            "product_labels_admin"
+        ]
+    },
+    "named_actions": {
+        "openLabelCreate": {
+            "comment": "라벨 추가 창 열기 — 머리 줄과 빈 상태의 단추가 함께 쓴다",
+            "handler": "sequence",
+            "actions": [
+                {
+                    "handler": "setState",
+                    "params": {
+                        "target": "global",
+                        "merge": "shallow",
+                        "productLabelForm": "{{ { id: null, name: {}, slug: '', color: '#2563EB', is_active: true } }}",
+                        "productLabelFormErrors": null,
+                        "productLabelFormSaving": false
+                    }
+                },
+                {
+                    "handler": "openModal",
+                    "target": "product_label_form_modal"
+                }
+            ]
+        }
+    },
+    "slots": {
+        "content": [
+            {
+                "id": "product_label_content",
+                "type": "basic",
+                "name": "Div",
+                "props": {
+                    "className": "ecommerce-admin-page-content"
+                },
+                "children": [
+                    {
+                        "id": "page_header",
+                        "type": "basic",
+                        "name": "Div",
+                        "responsive": {
+                            "768-": {
+                                "classMerge": "ecommerce:flex-row ecommerce:justify-between"
+                            }
+                        },
+                        "props": {
+                            "className": "ecommerce:flex ecommerce:flex-col ecommerce:items-start ecommerce:gap-3 ecommerce:mb-6"
+                        },
+                        "children": [
+                            {
+                                "type": "basic",
+                                "name": "Div",
+                                "children": [
+                                    {
+                                        "type": "basic",
+                                        "name": "H1",
+                                        "responsive": {
+                                            "640-": {
+                                                "classMerge": "ecommerce:text-2xl"
+                                            }
+                                        },
+                                        "props": {
+                                            "className": "ecommerce:text-xl ecommerce:font-semibold ecommerce:text-gray-900 ecommerce:dark:text-white"
+                                        },
+                                        "text": "$t:sirsoft-ecommerce.admin.product_label.title"
+                                    },
+                                    {
+                                        "type": "basic",
+                                        "name": "P",
+                                        "props": {
+                                            "className": "ecommerce-text-label-subtle ecommerce:mt-1"
+                                        },
+                                        "text": "$t:sirsoft-ecommerce.admin.product_label.description"
+                                    }
+                                ]
+                            },
+                            {
+                                "id": "create_label_button",
+                                "type": "basic",
+                                "name": "Button",
+                                "actions": [
+                                    {
+                                        "type": "click",
+                                        "actionRef": "openLabelCreate"
+                                    }
+                                ],
+                                "props": {
+                                    "type": "button",
+                                    "className": "ecommerce-btn ecommerce-btn-primary ecommerce-flex-center ecommerce:gap-1.5 ecommerce:shrink-0 ecommerce:whitespace-nowrap",
+                                    "disabled": "{{product_labels_admin?.data?.abilities?.can_create !== true}}"
+                                },
+                                "children": [
+                                    {
+                                        "type": "basic",
+                                        "name": "Icon",
+                                        "props": {
+                                            "name": "plus",
+                                            "className": "ecommerce:text-sm"
+                                        }
+                                    },
+                                    {
+                                        "type": "basic",
+                                        "name": "Span",
+                                        "text": "$t:sirsoft-ecommerce.admin.product_label.actions.create"
+                                    }
+                                ]
+                            }
+                        ]
+                    },
+                    {
+                        "comment": "audit:allow layout-inline-semantic-duplicate reason: 라벨이 하나도 없을 때의 점선 안내 상자 — 가운데 정렬과 넓은 위아래 여백이 카드와 다르다",
+                        "id": "product_labels_empty",
+                        "type": "basic",
+                        "name": "Div",
+                        "if": "{{Array.isArray(product_labels_admin?.data?.data) && product_labels_admin.data.data.length === 0}}",
+                        "props": {
+                            "className": "ecommerce:flex ecommerce:flex-col ecommerce:items-center ecommerce:gap-3 ecommerce:rounded-lg ecommerce:border ecommerce:border-dashed ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:bg-white ecommerce:dark:bg-gray-800 ecommerce:px-4 ecommerce:py-12 ecommerce:text-center"
+                        },
+                        "children": [
+                            {
+                                "type": "basic",
+                                "name": "P",
+                                "props": {
+                                    "className": "ecommerce:text-sm ecommerce-text-muted"
+                                },
+                                "text": "$t:sirsoft-ecommerce.admin.product_label.empty"
+                            },
+                            {
+                                "id": "create_label_button_empty",
+                                "type": "basic",
+                                "name": "Button",
+                                "actions": [
+                                    {
+                                        "type": "click",
+                                        "actionRef": "openLabelCreate"
+                                    }
+                                ],
+                                "props": {
+                                    "type": "button",
+                                    "className": "ecommerce-btn ecommerce-btn-outline",
+                                    "disabled": "{{product_labels_admin?.data?.abilities?.can_create !== true}}"
+                                },
+                                "text": "$t:sirsoft-ecommerce.admin.product_label.actions.create"
+                            }
+                        ]
+                    },
+                    {
+                        "id": "product_labels_section",
+                        "type": "basic",
+                        "name": "Div",
+                        "if": "{{(_computed.labelRows ?? []).length > 0}}",
+                        "children": [
+                            {
+                                "comment": "audit:allow layout-inline-semantic-duplicate reason: 표를 가로로 미는 감싸개 — 줄이 테두리까지 닿아야 해서 안쪽 여백을 두지 않는다.\n             데스크톱은 표, 휴대폰·태블릿(portable)은 줄마다 카드로 접는다 — 가로로 밀지 않는다",
+                                "id": "product_labels_scroll",
+                                "type": "basic",
+                                "name": "Div",
+                                "responsive": {
+                                    "portable": {
+                                        "props": {
+                                            "className": "ecommerce:rounded-lg ecommerce:border ecommerce:border-gray-200 ecommerce:dark:border-gray-700 ecommerce:bg-white ecommerce:dark:bg-gray-800"
+                                        }
+                                    }
+                                },
+                                "props": {
+                                    "tabIndex": 0,
+                                    "role": "region",
+                                    "aria-label": "$t:sirsoft-ecommerce.admin.product_label.title",
+                                    "className": "ecommerce:overflow-x-auto ecommerce:rounded-lg ecommerce:border ecommerce:border-gray-200 ecommerce:dark:border-gray-700 ecommerce:bg-white ecommerce:dark:bg-gray-800"
+                                },
+                                "children": [
+                                    {
+                                        "id": "product_labels_table",
+                                        "type": "basic",
+                                        "name": "Div",
+                                        "responsive": {
+                                            "portable": {
+                                                "props": {
+                                                    "className": "ecommerce:min-w-0"
+                                                }
+                                            }
+                                        },
+                                        "props": {
+                                            "className": "ecommerce:min-w-[60rem]"
+                                        },
+                                        "children": [
+                                            {
+                                                "id": "product_labels_head",
+                                                "type": "basic",
+                                                "name": "Div",
+                                                "responsive": {
+                                                    "portable": {
+                                                        "props": {
+                                                            "className": "ecommerce:hidden"
+                                                        }
+                                                    }
+                                                },
+                                                "props": {
+                                                    "className": "ecommerce:grid ecommerce:grid-cols-[2.5rem_minmax(8rem,1fr)_minmax(8rem,1fr)_5rem_7rem_24rem] ecommerce:items-center ecommerce:gap-3 ecommerce:border-b ecommerce:border-gray-200 ecommerce:dark:border-gray-700 ecommerce:px-4 ecommerce:py-3 ecommerce:text-sm ecommerce:font-semibold ecommerce:text-gray-900 ecommerce:dark:text-white"
+                                                },
+                                                "children": [
+                                                    {
+                                                        "type": "basic",
+                                                        "name": "Span"
+                                                    },
+                                                    {
+                                                        "type": "basic",
+                                                        "name": "Span",
+                                                        "text": "$t:sirsoft-ecommerce.admin.product_label.columns.label"
+                                                    },
+                                                    {
+                                                        "type": "basic",
+                                                        "name": "Span",
+                                                        "text": "$t:sirsoft-ecommerce.admin.product_label.columns.slug"
+                                                    },
+                                                    {
+                                                        "type": "basic",
+                                                        "name": "Span",
+                                                        "text": "$t:sirsoft-ecommerce.admin.product_label.columns.active"
+                                                    },
+                                                    {
+                                                        "type": "basic",
+                                                        "name": "Span",
+                                                        "text": "$t:sirsoft-ecommerce.admin.product_label.columns.products"
+                                                    },
+                                                    {
+                                                        "type": "basic",
+                                                        "name": "Span"
+                                                    }
+                                                ]
+                                            },
+                                            {
+                                                "comment": "정렬 노드 — 엔진이 항목만 그리므로 테두리·구분선은 바깥 상자가 맡는다",
+                                                "id": "product_labels_sortable",
+                                                "type": "basic",
+                                                "name": "Div",
+                                                "sortable": {
+                                                    "source": "{{_computed.labelRows ?? []}}",
+                                                    "itemVar": "label",
+                                                    "itemKey": "id",
+                                                    "indexVar": "labelIdx",
+                                                    "strategy": "verticalList",
+                                                    "handle": "[data-drag-handle]"
+                                                },
+                                                "itemTemplate": {
+                                                    "type": "basic",
+                                                    "name": "Div",
+                                                    "responsive": {
+                                                        "portable": {
+                                                            "comment": "카드 — 첫 줄 손잡이·뱃지·사용 토글, 그 아래 주소 이름, 붙은 상품 수, 단추 줄",
+                                                            "props": {
+                                                                "className": "ecommerce:grid ecommerce:grid-cols-[1.5rem_minmax(0,1fr)_auto] ecommerce:items-center ecommerce:gap-x-3 ecommerce:gap-y-2 ecommerce:bg-white ecommerce:dark:bg-gray-800 ecommerce:px-4 ecommerce:py-4 ecommerce:text-sm"
+                                                            }
+                                                        }
+                                                    },
+                                                    "props": {
+                                                        "role": "group",
+                                                        "aria-label": "{{$localized(label.name)}}",
+                                                        "className": "ecommerce:grid ecommerce:grid-cols-[2.5rem_minmax(8rem,1fr)_minmax(8rem,1fr)_5rem_7rem_24rem] ecommerce:items-center ecommerce:gap-3 ecommerce:bg-white ecommerce:dark:bg-gray-800 ecommerce:px-4 ecommerce:py-3 ecommerce:text-sm"
+                                                    },
+                                                    "children": [
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Div",
+                                                            "responsive": {
+                                                                "portable": {
+                                                                    "props": {
+                                                                        "className": "ecommerce:col-start-1 ecommerce:row-start-1"
+                                                                    }
+                                                                }
+                                                            },
+                                                            "children": [
+                                                                {
+                                                                    "comment": "끌기 손잡이 — 순서를 바꿀 권한이 있을 때만 놓는다(키보드는 옆의 ↑↓ 가 맡는다)",
+                                                                    "type": "basic",
+                                                                    "name": "Div",
+                                                                    "if": "{{_computed.canUpdateLabel}}",
+                                                                    "props": {
+                                                                        "data-drag-handle": true,
+                                                                        "aria-hidden": "true",
+                                                                        "className": "ecommerce:inline-flex ecommerce:cursor-grab ecommerce:text-gray-400 ecommerce:hover:text-gray-600 ecommerce:dark:text-gray-500 ecommerce:dark:hover:text-gray-300"
+                                                                    },
+                                                                    "children": [
+                                                                        {
+                                                                            "type": "basic",
+                                                                            "name": "Icon",
+                                                                            "props": {
+                                                                                "name": "grip-vertical",
+                                                                                "className": "ecommerce:text-sm"
+                                                                            }
+                                                                        }
+                                                                    ]
+                                                                }
+                                                            ]
+                                                        },
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Div",
+                                                            "responsive": {
+                                                                "portable": {
+                                                                    "classMerge": "ecommerce:col-start-2 ecommerce:row-start-1"
+                                                                }
+                                                            },
+                                                            "props": {
+                                                                "className": "ecommerce:min-w-0"
+                                                            },
+                                                            "children": [
+                                                                {
+                                                                    "comment": "라벨 칩 — 운영자 색은 바탕에만 쓰고 글자색은 Badge 가 바탕과 4.5 이상이 되도록 계산한다",
+                                                                    "type": "composite",
+                                                                    "name": "Badge",
+                                                                    "props": {
+                                                                        "size": "md",
+                                                                        "customColor": "{{label.color ?? '#6B7280'}}"
+                                                                    },
+                                                                    "text": "{{$localized(label.name) ?? ''}}"
+                                                                }
+                                                            ]
+                                                        },
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Div",
+                                                            "responsive": {
+                                                                "portable": {
+                                                                    "props": {
+                                                                        "className": "ecommerce:min-w-0 ecommerce:break-all ecommerce:col-start-2 ecommerce:col-span-2 ecommerce:row-start-2 ecommerce:text-gray-700 ecommerce:dark:text-gray-300"
+                                                                    }
+                                                                }
+                                                            },
+                                                            "props": {
+                                                                "className": "ecommerce:min-w-0 ecommerce:break-all ecommerce:font-mono ecommerce:text-gray-700 ecommerce:dark:text-gray-300"
+                                                            },
+                                                            "children": [
+                                                                {
+                                                                    "comment": "카드에서는 열 머리가 없으므로 칸 이름을 앞에 붙인다",
+                                                                    "type": "basic",
+                                                                    "name": "Span",
+                                                                    "responsive": {
+                                                                        "portable": {
+                                                                            "props": {
+                                                                                "className": "ecommerce:mr-2 ecommerce:font-sans ecommerce:text-xs ecommerce-text-muted"
+                                                                            }
+                                                                        }
+                                                                    },
+                                                                    "props": {
+                                                                        "className": "ecommerce:hidden"
+                                                                    },
+                                                                    "text": "$t:sirsoft-ecommerce.admin.product_label.columns.slug"
+                                                                },
+                                                                {
+                                                                    "type": "basic",
+                                                                    "name": "Span",
+                                                                    "props": {
+                                                                        "className": "ecommerce:font-mono"
+                                                                    },
+                                                                    "text": "{{label.slug ?? '-'}}"
+                                                                }
+                                                            ]
+                                                        },
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Div",
+                                                            "responsive": {
+                                                                "portable": {
+                                                                    "classMerge": "ecommerce:justify-end ecommerce:col-start-3 ecommerce:row-start-1"
+                                                                }
+                                                            },
+                                                            "props": {
+                                                                "className": "ecommerce:flex ecommerce:items-center"
+                                                            },
+                                                            "children": [
+                                                                {
+                                                                    "type": "composite",
+                                                                    "name": "Toggle",
+                                                                    "actions": [
+                                                                        {
+                                                                            "comment": "사용 켬/끔 — 끄면 사용자 화면의 뱃지와 그 라벨의 상품 목록이 사라진다(상품 연결은 남는다).\n                           스위치는 누른다고 스스로 바뀌지 않고(`awaitConfirmation`) 다시 받은 서버 값으로만 바뀐다. 실패하면 원래 모양 그대로다.",
+                                                                            "type": "change",
+                                                                            "handler": "sequence",
+                                                                            "actions": [
+                                                                                {
+                                                                                    "handler": "setState",
+                                                                                    "params": {
+                                                                                        "target": "local",
+                                                                                        "labelTogglingId": "{{label.id}}"
+                                                                                    }
+                                                                                },
+                                                                                {
+                                                                                    "handler": "apiCall",
+                                                                                    "target": "/api/modules/sirsoft-ecommerce/admin/product-labels/{{label.id}}/toggle-status",
+                                                                                    "auth_required": true,
+                                                                                    "params": {
+                                                                                        "method": "PATCH"
+                                                                                    },
+                                                                                    "onSuccess": [
+                                                                                        {
+                                                                                            "handler": "setState",
+                                                                                            "params": {
+                                                                                                "target": "local",
+                                                                                                "labelTogglingId": null
+                                                                                            }
+                                                                                        },
+                                                                                        {
+                                                                                            "handler": "toast",
+                                                                                            "params": {
+                                                                                                "type": "success",
+                                                                                                "message": "{{response?.message}}"
+                                                                                            }
+                                                                                        },
+                                                                                        {
+                                                                                            "handler": "refetchDataSource",
+                                                                                            "params": {
+                                                                                                "dataSourceId": "product_labels_admin"
+                                                                                            }
+                                                                                        }
+                                                                                    ],
+                                                                                    "onError": [
+                                                                                        {
+                                                                                            "handler": "setState",
+                                                                                            "params": {
+                                                                                                "target": "local",
+                                                                                                "labelTogglingId": null
+                                                                                            }
+                                                                                        },
+                                                                                        {
+                                                                                            "handler": "toast",
+                                                                                            "params": {
+                                                                                                "type": "error",
+                                                                                                "message": "{{error.message}}"
+                                                                                            }
+                                                                                        }
+                                                                                    ]
+                                                                                }
+                                                                            ]
+                                                                        }
+                                                                    ],
+                                                                    "props": {
+                                                                        "size": "sm",
+                                                                        "ariaLabel": "{{$t('sirsoft-ecommerce.admin.product_label.active_row', { name: $localized(label.name) })}}",
+                                                                        "checked": "{{label.is_active === true}}",
+                                                                        "awaitConfirmation": true,
+                                                                        "pending": "{{_local.labelTogglingId === label.id}}",
+                                                                        "disabled": "{{!_computed.canUpdateLabel || _local.labelTogglingId === label.id}}"
+                                                                    }
+                                                                }
+                                                            ]
+                                                        },
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Div",
+                                                            "responsive": {
+                                                                "portable": {
+                                                                    "props": {
+                                                                        "className": "ecommerce:col-start-2 ecommerce:col-span-2 ecommerce:row-start-3"
+                                                                    }
+                                                                }
+                                                            },
+                                                            "children": [
+                                                                {
+                                                                    "comment": "붙은 상품 수 — 기간·판매 상태와 무관한 전체 수. 누르면 그 라벨로 거른 상품 목록이 열린다",
+                                                                    "type": "basic",
+                                                                    "name": "A",
+                                                                    "if": "{{(label.products_count ?? 0) > 0}}",
+                                                                    "props": {
+                                                                        "href": "/admin/ecommerce/products?label_id={{label.id}}",
+                                                                        "className": "ecommerce:text-blue-600 ecommerce:underline ecommerce:dark:text-blue-400"
+                                                                    },
+                                                                    "text": "$t:sirsoft-ecommerce.admin.product_label.products_count|count={{label.products_count}}"
+                                                                },
+                                                                {
+                                                                    "type": "basic",
+                                                                    "name": "Span",
+                                                                    "if": "{{(label.products_count ?? 0) === 0}}",
+                                                                    "props": {
+                                                                        "className": "ecommerce-text-muted"
+                                                                    },
+                                                                    "text": "$t:sirsoft-ecommerce.admin.product_label.products_count|count=0"
+                                                                }
+                                                            ]
+                                                        },
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Div",
+                                                            "responsive": {
+                                                                "portable": {
+                                                                    "props": {
+                                                                        "className": "ecommerce:col-span-3 ecommerce:row-start-4 ecommerce:flex ecommerce:flex-wrap ecommerce:items-center ecommerce:gap-1.5 ecommerce:border-t ecommerce:border-gray-100 ecommerce:dark:border-gray-700 ecommerce:pt-3"
+                                                                    }
+                                                                }
+                                                            },
+                                                            "props": {
+                                                                "className": "ecommerce:flex ecommerce:items-center ecommerce:justify-end ecommerce:gap-1.5"
+                                                            },
+                                                            "children": [
+                                                                {
+                                                                    "type": "basic",
+                                                                    "name": "Div",
+                                                                    "props": {
+                                                                        "role": "group",
+                                                                        "aria-label": "{{$t('sirsoft-ecommerce.admin.product_label.order_group', { name: $localized(label.name) })}}",
+                                                                        "className": "ecommerce-btn-group ecommerce:shrink-0"
+                                                                    },
+                                                                    "children": [
+                                                                        {
+                                                                            "type": "basic",
+                                                                            "name": "Button",
+                                                                            "actions": [
+                                                                                {
+                                                                                    "comment": "한 칸 위로 — 화면 순서만 바꾼다([순서 저장] 이 보낸다)",
+                                                                                    "type": "click",
+                                                                                    "handler": "setState",
+                                                                                    "params": {
+                                                                                        "target": "local",
+                                                                                        "labelOrder": "{{(_computed.labelRows ?? []).map((l, i, a) => (i === label._idx - 1 ? a[label._idx] : (i === label._idx ? a[label._idx - 1] : l)).id)}}"
+                                                                                    }
+                                                                                }
+                                                                            ],
+                                                                            "props": {
+                                                                                "type": "button",
+                                                                                "aria-label": "{{$t('sirsoft-ecommerce.admin.product_label.move_up', { name: $localized(label.name) })}}",
+                                                                                "title": "{{$t('sirsoft-ecommerce.admin.product_label.move_up', { name: $localized(label.name) })}}",
+                                                                                "className": "ecommerce-btn-group-item ecommerce:px-2 ecommerce:py-1.5 ecommerce:disabled:opacity-40 ecommerce:disabled:cursor-not-allowed",
+                                                                                "disabled": "{{!_computed.canUpdateLabel || label._idx === 0}}"
+                                                                            },
+                                                                            "children": [
+                                                                                {
+                                                                                    "type": "basic",
+                                                                                    "name": "Icon",
+                                                                                    "props": {
+                                                                                        "name": "arrow-up",
+                                                                                        "className": "ecommerce:text-xs"
+                                                                                    }
+                                                                                }
+                                                                            ]
+                                                                        },
+                                                                        {
+                                                                            "type": "basic",
+                                                                            "name": "Button",
+                                                                            "actions": [
+                                                                                {
+                                                                                    "comment": "한 칸 아래로",
+                                                                                    "type": "click",
+                                                                                    "handler": "setState",
+                                                                                    "params": {
+                                                                                        "target": "local",
+                                                                                        "labelOrder": "{{(_computed.labelRows ?? []).map((l, i, a) => (i === label._idx ? a[label._idx + 1] : (i === label._idx + 1 ? a[label._idx] : l)).id)}}"
+                                                                                    }
+                                                                                }
+                                                                            ],
+                                                                            "props": {
+                                                                                "type": "button",
+                                                                                "aria-label": "{{$t('sirsoft-ecommerce.admin.product_label.move_down', { name: $localized(label.name) })}}",
+                                                                                "title": "{{$t('sirsoft-ecommerce.admin.product_label.move_down', { name: $localized(label.name) })}}",
+                                                                                "className": "ecommerce-btn-group-item ecommerce:px-2 ecommerce:py-1.5 ecommerce:disabled:opacity-40 ecommerce:disabled:cursor-not-allowed",
+                                                                                "disabled": "{{!_computed.canUpdateLabel || label._idx === (_computed.labelRows ?? []).length - 1}}"
+                                                                            },
+                                                                            "children": [
+                                                                                {
+                                                                                    "type": "basic",
+                                                                                    "name": "Icon",
+                                                                                    "props": {
+                                                                                        "name": "arrow-down",
+                                                                                        "className": "ecommerce:text-xs"
+                                                                                    }
+                                                                                }
+                                                                            ]
+                                                                        }
+                                                                    ]
+                                                                },
+                                                                {
+                                                                    "type": "basic",
+                                                                    "name": "Button",
+                                                                    "actions": [
+                                                                        {
+                                                                            "comment": "라벨 상품 목록 주소 복사 — 배너 링크·사이트 메뉴의 「주소 직접 입력」 칸에 붙여 넣는다",
+                                                                            "type": "click",
+                                                                            "handler": "sirsoft-ecommerce.copyToClipboard",
+                                                                            "params": {
+                                                                                "text": "{{label.site_url ?? ''}}"
+                                                                            },
+                                                                            "onSuccess": {
+                                                                                "handler": "conditions",
+                                                                                "conditions": [
+                                                                                    {
+                                                                                        "if": "{{result === true}}",
+                                                                                        "then": {
+                                                                                            "handler": "toast",
+                                                                                            "params": {
+                                                                                                "type": "success",
+                                                                                                "message": "$t:sirsoft-ecommerce.admin.product_label.messages.url_copied"
+                                                                                            }
+                                                                                        }
+                                                                                    },
+                                                                                    {
+                                                                                        "then": {
+                                                                                            "handler": "toast",
+                                                                                            "params": {
+                                                                                                "type": "error",
+                                                                                                "message": "$t:sirsoft-ecommerce.admin.product_label.messages.url_copy_failed"
+                                                                                            }
+                                                                                        }
+                                                                                    }
+                                                                                ]
+                                                                            }
+                                                                        }
+                                                                    ],
+                                                                    "props": {
+                                                                        "type": "button",
+                                                                        "aria-label": "{{$t('sirsoft-ecommerce.admin.product_label.copy_url_row', { name: $localized(label.name) })}}",
+                                                                        "className": "ecommerce-btn ecommerce-btn-outline ecommerce-btn-sm ecommerce:shrink-0 ecommerce:whitespace-nowrap",
+                                                                        "disabled": "{{!label.site_url}}"
+                                                                    },
+                                                                    "text": "$t:sirsoft-ecommerce.admin.product_label.actions.copy_url"
+                                                                },
+                                                                {
+                                                                    "type": "basic",
+                                                                    "name": "Button",
+                                                                    "actions": [
+                                                                        {
+                                                                            "comment": "라벨 수정 창 — 지금 값을 작업본으로 옮겨 담는다(창은 별도 컨텍스트라 이 화면의 줄을 보지 못한다)",
+                                                                            "type": "click",
+                                                                            "handler": "sequence",
+                                                                            "actions": [
+                                                                                {
+                                                                                    "handler": "setState",
+                                                                                    "params": {
+                                                                                        "target": "global",
+                                                                                        "merge": "shallow",
+                                                                                        "productLabelForm": "{{ { id: label.id, name: label.name ?? {}, slug: label.slug ?? '', color: label.color ?? '#6B7280', is_active: label.is_active === true } }}",
+                                                                                        "productLabelFormErrors": null,
+                                                                                        "productLabelFormSaving": false
+                                                                                    }
+                                                                                },
+                                                                                {
+                                                                                    "handler": "openModal",
+                                                                                    "target": "product_label_form_modal"
+                                                                                }
+                                                                            ]
+                                                                        }
+                                                                    ],
+                                                                    "props": {
+                                                                        "type": "button",
+                                                                        "aria-label": "{{$t('sirsoft-ecommerce.admin.product_label.edit_row', { name: $localized(label.name) })}}",
+                                                                        "className": "ecommerce-btn ecommerce-btn-outline ecommerce-btn-sm ecommerce:shrink-0 ecommerce:whitespace-nowrap",
+                                                                        "disabled": "{{!_computed.canUpdateLabel}}"
+                                                                    },
+                                                                    "text": "$t:sirsoft-ecommerce.admin.product_label.actions.edit"
+                                                                },
+                                                                {
+                                                                    "type": "basic",
+                                                                    "name": "Button",
+                                                                    "actions": [
+                                                                        {
+                                                                            "comment": "삭제 확인 창 — 상품에 붙어 있으면 서버가 거부하고 창이 그 사유를 보여 준다",
+                                                                            "type": "click",
+                                                                            "handler": "sequence",
+                                                                            "actions": [
+                                                                                {
+                                                                                    "handler": "setState",
+                                                                                    "params": {
+                                                                                        "target": "global",
+                                                                                        "merge": "shallow",
+                                                                                        "productLabelDeleteTarget": "{{ { id: label.id, name: $localized(label.name), products_count: label.products_count ?? 0 } }}",
+                                                                                        "productLabelDeleteError": null,
+                                                                                        "productLabelDeleting": false
+                                                                                    }
+                                                                                },
+                                                                                {
+                                                                                    "handler": "openModal",
+                                                                                    "target": "product_label_delete_modal"
+                                                                                }
+                                                                            ]
+                                                                        }
+                                                                    ],
+                                                                    "props": {
+                                                                        "type": "button",
+                                                                        "aria-label": "{{$t('sirsoft-ecommerce.admin.product_label.delete_row', { name: $localized(label.name) })}}",
+                                                                        "className": "ecommerce-btn ecommerce-btn-outline ecommerce-btn-sm ecommerce:shrink-0 ecommerce:whitespace-nowrap ecommerce:text-red-600 ecommerce:border-red-300 ecommerce:hover:bg-red-50 ecommerce:dark:text-red-400 ecommerce:dark:border-red-800 ecommerce:dark:hover:bg-red-900/30",
+                                                                        "disabled": "{{product_labels_admin?.data?.abilities?.can_delete !== true}}"
+                                                                    },
+                                                                    "text": "$t:common.delete"
+                                                                }
+                                                            ]
+                                                        }
+                                                    ]
+                                                },
+                                                "actions": [
+                                                    {
+                                                        "comment": "끌어 놓은 순서 — 화면 순서만 바꾼다",
+                                                        "event": "onSortEnd",
+                                                        "handler": "setState",
+                                                        "params": {
+                                                            "target": "local",
+                                                            "labelOrder": "{{$sortedItems.map(l => l.id)}}"
+                                                        }
+                                                    }
+                                                ],
+                                                "props": {
+                                                    "className": "ecommerce:divide-y ecommerce:divide-gray-100 ecommerce:dark:divide-gray-700"
+                                                }
+                                            }
+                                        ]
+                                    }
+                                ]
+                            },
+                            {
+                                "type": "basic",
+                                "name": "Div",
+                                "props": {
+                                    "className": "ecommerce:mt-4 ecommerce:flex ecommerce:flex-col ecommerce:items-end ecommerce:gap-3"
+                                },
+                                "children": [
+                                    {
+                                        "id": "save_label_order_button",
+                                        "type": "basic",
+                                        "name": "Button",
+                                        "actions": [
+                                            {
+                                                "comment": "순서 저장 — 화면에 보이는 순서 전체를 보낸다. 실패하면 바꿔 둔 순서를 남겨 다시 저장할 수 있게 한다",
+                                                "type": "click",
+                                                "handler": "sequence",
+                                                "actions": [
+                                                    {
+                                                        "handler": "setState",
+                                                        "params": {
+                                                            "target": "local",
+                                                            "labelOrderSaving": true
+                                                        }
+                                                    },
+                                                    {
+                                                        "handler": "apiCall",
+                                                        "target": "/api/modules/sirsoft-ecommerce/admin/product-labels/order",
+                                                        "auth_required": true,
+                                                        "params": {
+                                                            "method": "PUT",
+                                                            "body": {
+                                                                "ids": "{{(_computed.labelRows ?? []).map(l => l.id)}}"
+                                                            }
+                                                        },
+                                                        "onSuccess": [
+                                                            {
+                                                                "handler": "setState",
+                                                                "params": {
+                                                                    "target": "local",
+                                                                    "labelOrderSaving": false,
+                                                                    "labelOrder": null
+                                                                }
+                                                            },
+                                                            {
+                                                                "handler": "toast",
+                                                                "params": {
+                                                                    "type": "success",
+                                                                    "message": "{{response?.message}}"
+                                                                }
+                                                            },
+                                                            {
+                                                                "handler": "refetchDataSource",
+                                                                "params": {
+                                                                    "dataSourceId": "product_labels_admin"
+                                                                }
+                                                            }
+                                                        ],
+                                                        "onError": [
+                                                            {
+                                                                "handler": "setState",
+                                                                "params": {
+                                                                    "target": "local",
+                                                                    "labelOrderSaving": false
+                                                                }
+                                                            },
+                                                            {
+                                                                "handler": "toast",
+                                                                "params": {
+                                                                    "type": "error",
+                                                                    "message": "{{error.message}}"
+                                                                }
+                                                            }
+                                                        ]
+                                                    }
+                                                ]
+                                            }
+                                        ],
+                                        "props": {
+                                            "type": "button",
+                                            "lockRepeatClick": true,
+                                            "className": "ecommerce-btn ecommerce-btn-primary ecommerce-flex-center ecommerce:gap-2",
+                                            "disabled": "{{!_computed.labelOrderChanged || !_computed.canUpdateLabel || _local.labelOrderSaving}}"
+                                        },
+                                        "children": [
+                                            {
+                                                "type": "basic",
+                                                "name": "Icon",
+                                                "if": "{{_local.labelOrderSaving}}",
+                                                "props": {
+                                                    "name": "spinner",
+                                                    "className": "ecommerce-spinner-sm"
+                                                }
+                                            },
+                                            {
+                                                "type": "basic",
+                                                "name": "Span",
+                                                "text": "$t:sirsoft-ecommerce.admin.product_label.actions.save_order"
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "type": "basic",
+                                        "name": "P",
+                                        "props": {
+                                            "className": "ecommerce:w-full ecommerce:text-xs ecommerce:text-gray-600 ecommerce:dark:text-gray-400"
+                                        },
+                                        "text": "$t:sirsoft-ecommerce.admin.product_label.help"
+                                    }
+                                ]
+                            }
+                        ]
+                    }
+                ]
+            }
+        ]
+    },
+    "modals": [
+        {
+            "comment": "라벨 추가·수정",
+            "partial": "partials/admin_ecommerce_product_label_index/_modal_label_form.json"
+        },
+        {
+            "comment": "라벨 삭제 확인 — 상품에 붙어 있으면 사유와 상품 보기를 보여 준다",
+            "partial": "partials/admin_ecommerce_product_label_index/_modal_delete_confirm.json"
+        }
+    ]
+}

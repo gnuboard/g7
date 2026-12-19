@@ -58,6 +58,7 @@ import { useCanvasDnd, type UseCanvasDndParams } from '../hooks/useCanvasDnd';
 import { buildDropSlots, type DropSlot } from '../dnd/dropSlots';
 import { dndHandleZIndex, DND_DROP_SLOT, DND_DRAG_OVERLAY } from '../utils/overlayZIndex';
 import { useTranslation } from '../../TranslationContext';
+import { componentTagName } from '../utils/componentTagName';
 
 export interface DndCanvasLayerProps {
   frameEl: HTMLElement | null;
@@ -578,7 +579,7 @@ export function DndCanvasLayer(props: DndCanvasLayerProps): React.ReactElement |
                   whiteSpace: 'nowrap',
                 }}
               >
-                {`<${activeName}>`}
+                {componentTagName(activeName).shown}
               </div>
             )
           ) : null}

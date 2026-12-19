@@ -31,7 +31,7 @@
         <cell>
           <div class="ecommerce-row-stack">
             <div>
-              <multilingual-input data-type="composite" ariaLabel="$t:defer:common.row_cell|row={{$rowLabel}}|column={{$t('sirsoft-ecommerce.admin.product.table.column.product_name')}}" value="{{row.name}}" availableLocales="{{(_global.appConfig?.supportedLocales ?? ['ko', 'en']).map(l => ({ code: l, name: _global.appConfig?.localeNames?.[l] ?? l, nativeName: _global.appConfig?.localeNames?.[l] ?? l }))}}" layout="tabs" inputType="text" :compact="true" class="ecommerce:w-full" :showCodeOnMobile="true" disabled="{{row.abilities?.can_update !== true}}">
+              <multilingual-input data-type="composite" id="product_{{row.id}}_name" ariaLabel="$t:defer:common.row_cell|row={{$rowLabel}}|column={{$t('sirsoft-ecommerce.admin.product.table.column.product_name')}}" value="{{row.name}}" availableLocales="{{(_global.appConfig?.supportedLocales ?? ['ko', 'en']).map(l => ({ code: l, name: _global.appConfig?.localeNames?.[l] ?? l, nativeName: _global.appConfig?.localeNames?.[l] ?? l }))}}" layout="tabs" inputType="text" :compact="true" class="ecommerce:w-full" :showCodeOnMobile="true" disabled="{{row.abilities?.can_update !== true}}">
                 <on type="change">
                   <!-- 상품명은 언어별로 들어가므로 전용 입력기를 쓴다 — 값 하나가 아니라 언어 묶음이 통째로 서버에 간다. -->
                   <action handler="sirsoft-ecommerce.updateProductField" :debounce="300" productId="{{row.id}}" field="name" value="{{$event.target.value}}"/>
@@ -43,6 +43,24 @@
                 <span data-if="{{!!row.admin_memo}}" data-ref="admin_memo_mark_{{row.id}}" role="img" title="{{$t('sirsoft-ecommerce.admin.product.table.memo_mark', { memo: String(row.admin_memo ?? '').slice(0, 100) })}}" aria-label="{{$t('sirsoft-ecommerce.admin.product.table.memo_mark', { memo: String(row.admin_memo ?? '').slice(0, 100) })}}" class="ecommerce:inline-flex">
                   <icon name="file-lines" class="ecommerce:text-xs ecommerce:text-amber-600 ecommerce:dark:text-amber-400"/>
                 </span>
+              </div>
+              <!-- 붙은 라벨 — 기간·사용 여부와 무관하게 전부 보이고(라벨 조건과 같은 기준), 지금 사용자 화면에 나오지 않는 것은 상태를 붙인다.
+                   누르면 그 라벨이 라벨 조건에 더해진다 — 여럿이면 모두 붙은 상품만 남는다(최대 10개) -->
+              <div data-if="{{(row.label_assignments ?? []).length > 0}}" data-ref="row_labels_{{row.id}}" class="ecommerce:flex ecommerce:flex-wrap ecommerce:gap-1 ecommerce:mt-1">
+                <button data-each="la in {{row.label_assignments ?? []}}" type="button" data-ref="row_label_{{row.id}}_{{la.label_id}}" aria-label="{{$t('sirsoft-ecommerce.admin.product.table.label_filter', { name: la.name })}}" aria-pressed="{{([].concat(query['label_ids[]'] ?? (query.label_id ? [query.label_id] : [])).map(String)).includes(String(la.label_id))}}" class="ecommerce:inline-flex ecommerce:items-center ecommerce:gap-1 ecommerce:cursor-pointer ecommerce:rounded ecommerce:focus-visible:outline-none ecommerce:focus-visible:ring-2 ecommerce:focus-visible:ring-blue-500">
+                  <badge data-type="composite" size="sm" customColor="{{la.color ?? '#6B7280'}}">{{la.name}}</badge>
+                  <span data-if="{{!la.is_active || la.period_status !== 'active'}}" class="ecommerce:text-xs ecommerce-text-muted">{{!la.is_active ? $t('sirsoft-ecommerce.admin.product.labels.inactive') : (la.period_status === 'scheduled' ? $t('sirsoft-ecommerce.admin.product.labels.period_scheduled') : $t('sirsoft-ecommerce.admin.product.labels.period_ended'))}}</span>
+                  <on type="click">
+                    <!-- 라벨 뱃지 — 라벨 조건에 이 라벨을 더하거나(이미 있으면 뺀다) 검색 필터 칸도 같은 값으로 맞춘 뒤 첫 쪽부터 다시 조회한다 -->
+                    <sequence>
+                      <set-state target="_local" filter.labelIds="{{(([].concat(query['label_ids[]'] ?? (query.label_id ? [query.label_id] : [])).map(String)).includes(String(la.label_id)) || ([].concat(query['label_ids[]'] ?? (query.label_id ? [query.label_id] : [])).map(String)).length >= 10 ? ([].concat(query['label_ids[]'] ?? (query.label_id ? [query.label_id] : [])).map(String)) : [...([].concat(query['label_ids[]'] ?? (query.label_id ? [query.label_id] : [])).map(String)), String(la.label_id)])}}" showDetailFilter="{{(_local.visibleFilters || []).includes('label') ? _local.showDetailFilter : true}}"/>
+                      <action-ref name="resetExpandedOptionState"/>
+                      <navigate path="/admin/ecommerce/products" :replace="true" :mergeQuery="true" transition_overlay_target="product_datagrid__body">
+                        <query :page="1" label_ids="{{(([].concat(query['label_ids[]'] ?? (query.label_id ? [query.label_id] : [])).map(String)).includes(String(la.label_id)) || ([].concat(query['label_ids[]'] ?? (query.label_id ? [query.label_id] : [])).map(String)).length >= 10 ? ([].concat(query['label_ids[]'] ?? (query.label_id ? [query.label_id] : [])).map(String)) : [...([].concat(query['label_ids[]'] ?? (query.label_id ? [query.label_id] : [])).map(String)), String(la.label_id)])}}" label_id="{{null}}"/>
+                      </navigate>
+                    </sequence>
+                  </on>
+                </button>
               </div>
             </div>
           </div>
@@ -58,7 +76,7 @@
       </column>
       <column field="list_price_formatted" header="$t:sirsoft-ecommerce.admin.product.table.column.original_price" width="120px" :sortable="true">
         <cell>
-          <input type="number" aria-label="$t:defer:common.row_cell|row={{$rowLabel}}|column={{$t('sirsoft-ecommerce.admin.product.table.column.original_price')}}" min="0" step="100" value="{{row.list_price}}" class="ecommerce:w-24 ecommerce:px-2 ecommerce:rounded ecommerce:text-right ecommerce:disabled:opacity-50 ecommerce:disabled:cursor-not-allowed" disabled="{{row.abilities?.can_update !== true}}">
+          <input id="product_{{row.id}}_list_price" type="number" aria-label="$t:defer:common.row_cell|row={{$rowLabel}}|column={{$t('sirsoft-ecommerce.admin.product.table.column.original_price')}}" min="0" step="100" value="{{row.list_price}}" class="ecommerce:w-24 ecommerce:px-2 ecommerce:rounded ecommerce:text-right ecommerce:disabled:opacity-50 ecommerce:disabled:cursor-not-allowed" disabled="{{row.abilities?.can_update !== true}}">
             <on type="change">
               <!-- 정가. 할인 표시의 기준선이라 판매가보다 낮아도 막지 않는다(판정은 서버가 한다). -->
               <action handler="sirsoft-ecommerce.updateProductField" :debounce="300" productId="{{row.id}}" field="list_price" value="{{$event.target.value}}"/>
@@ -69,7 +87,7 @@
       <column field="selling_price_formatted" header="$t:sirsoft-ecommerce.admin.product.table.column.selling_price" width="140px" :sortable="true" :required="true">
         <cell>
           <div class="ecommerce:flex ecommerce:flex-col">
-            <input type="number" aria-label="$t:defer:common.row_cell|row={{$rowLabel}}|column={{$t('sirsoft-ecommerce.admin.product.table.column.selling_price')}}" min="0" step="100" max="{{row.list_price || ''}}" value="{{row.selling_price}}" disabled="{{row.abilities?.can_update !== true}}" class="{{(_local.productFieldErrors || []).some(e => e.productId === String(row.id) &amp;&amp; e.field === 'selling_price') ? 'ecommerce-input-error ecommerce:w-24 ecommerce:px-2 ecommerce:border-2 ecommerce:dark:border-red-400 ecommerce:rounded ecommerce:text-right ecommerce:font-medium ecommerce:bg-red-50 ecommerce:dark:bg-red-900/20 ecommerce:text-red-700 ecommerce:dark:text-red-300 ecommerce:disabled:opacity-50 ecommerce:disabled:cursor-not-allowed' : 'ecommerce:w-24 ecommerce:px-2 ecommerce:rounded ecommerce:text-right ecommerce:font-medium ecommerce:disabled:opacity-50 ecommerce:disabled:cursor-not-allowed'}}">
+            <input id="product_{{row.id}}_selling_price" type="number" aria-label="$t:defer:common.row_cell|row={{$rowLabel}}|column={{$t('sirsoft-ecommerce.admin.product.table.column.selling_price')}}" min="0" step="100" max="{{row.list_price || ''}}" value="{{row.selling_price}}" disabled="{{row.abilities?.can_update !== true}}" class="{{(_local.productFieldErrors || []).some(e => e.productId === String(row.id) &amp;&amp; e.field === 'selling_price') ? 'ecommerce-input-error ecommerce:w-24 ecommerce:px-2 ecommerce:border-2 ecommerce:dark:border-red-400 ecommerce:rounded ecommerce:text-right ecommerce:font-medium ecommerce:bg-red-50 ecommerce:dark:bg-red-900/20 ecommerce:text-red-700 ecommerce:dark:text-red-300 ecommerce:disabled:opacity-50 ecommerce:disabled:cursor-not-allowed' : 'ecommerce:w-24 ecommerce:px-2 ecommerce:rounded ecommerce:text-right ecommerce:font-medium ecommerce:disabled:opacity-50 ecommerce:disabled:cursor-not-allowed'}}">
               <on type="change">
                 <!-- 판매가. 실제로 결제되는 값이다. 옵션이 있는 상품은 옵션 가격이 우선하므로 이 칸이 최종가가 아닐 수 있다. -->
                 <action handler="sirsoft-ecommerce.updateProductField" :debounce="300" productId="{{row.id}}" field="selling_price" value="{{$event.target.value}}"/>
@@ -88,7 +106,7 @@
       <column field="stock_quantity" header="$t:sirsoft-ecommerce.admin.product.table.column.stock" width="120px" :sortable="true" :required="true">
         <cell>
           <div class="ecommerce:flex ecommerce:items-center ecommerce:gap-1">
-            <input type="number" aria-label="$t:defer:common.row_cell|row={{$rowLabel}}|column={{$t('sirsoft-ecommerce.admin.product.table.column.stock')}}" min="0" value="{{row.stock_quantity}}" disabled="{{row.has_options || row.abilities?.can_update !== true}}" class="{{row.has_options ? (row.stock_quantity !== row.option_stock_sum ? 'ecommerce:w-16 ecommerce:px-2 ecommerce:py-1 ecommerce:border ecommerce:border-orange-400 ecommerce:dark:border-orange-500 ecommerce:rounded ecommerce:text-sm ecommerce:text-right ecommerce:text-orange-600 ecommerce:dark:text-orange-400 ecommerce:font-medium ecommerce:bg-orange-50 ecommerce:dark:bg-orange-900/20 ecommerce:cursor-not-allowed ecommerce:opacity-60' : 'ecommerce:w-16 ecommerce:px-2 ecommerce:py-1 ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:rounded ecommerce:text-sm ecommerce:text-right ecommerce:bg-gray-100 ecommerce:dark:bg-gray-700 ecommerce:text-gray-500 ecommerce:dark:text-gray-400 ecommerce:cursor-not-allowed') : (row.is_below_safe_stock ? 'ecommerce:w-16 ecommerce:px-2 ecommerce:py-1 ecommerce:border ecommerce:border-red-300 ecommerce:dark:border-red-600 ecommerce:rounded ecommerce:text-sm ecommerce:text-right ecommerce:text-red-600 ecommerce:dark:text-red-400 ecommerce:font-medium ecommerce:bg-white ecommerce:dark:bg-gray-800 ecommerce:disabled:opacity-50 ecommerce:disabled:cursor-not-allowed' : 'ecommerce:w-16 ecommerce:px-2 ecommerce:py-1 ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:rounded ecommerce:text-sm ecommerce:text-right ecommerce:bg-white ecommerce:dark:bg-gray-800 ecommerce:disabled:opacity-50 ecommerce:disabled:cursor-not-allowed')}}" title="{{row.has_options ? '$t:sirsoft-ecommerce.admin.product.stock_options_hint' : ''}}">
+            <input id="product_{{row.id}}_stock_quantity" type="number" aria-label="$t:defer:common.row_cell|row={{$rowLabel}}|column={{$t('sirsoft-ecommerce.admin.product.table.column.stock')}}" min="0" value="{{row.stock_quantity}}" disabled="{{row.has_options || row.abilities?.can_update !== true}}" class="{{row.has_options ? (row.stock_quantity !== row.option_stock_sum ? 'ecommerce:w-16 ecommerce:px-2 ecommerce:py-1 ecommerce:border ecommerce:border-orange-400 ecommerce:dark:border-orange-500 ecommerce:rounded ecommerce:text-sm ecommerce:text-right ecommerce:text-orange-600 ecommerce:dark:text-orange-400 ecommerce:font-medium ecommerce:bg-orange-50 ecommerce:dark:bg-orange-900/20 ecommerce:cursor-not-allowed ecommerce:opacity-60' : 'ecommerce:w-16 ecommerce:px-2 ecommerce:py-1 ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:rounded ecommerce:text-sm ecommerce:text-right ecommerce:bg-gray-100 ecommerce:dark:bg-gray-700 ecommerce:text-gray-500 ecommerce:dark:text-gray-400 ecommerce:cursor-not-allowed') : (row.is_below_safe_stock ? 'ecommerce:w-16 ecommerce:px-2 ecommerce:py-1 ecommerce:border ecommerce:border-red-300 ecommerce:dark:border-red-600 ecommerce:rounded ecommerce:text-sm ecommerce:text-right ecommerce:text-red-600 ecommerce:dark:text-red-400 ecommerce:font-medium ecommerce:bg-white ecommerce:dark:bg-gray-800 ecommerce:disabled:opacity-50 ecommerce:disabled:cursor-not-allowed' : 'ecommerce:w-16 ecommerce:px-2 ecommerce:py-1 ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:rounded ecommerce:text-sm ecommerce:text-right ecommerce:bg-white ecommerce:dark:bg-gray-800 ecommerce:disabled:opacity-50 ecommerce:disabled:cursor-not-allowed')}}" title="{{row.has_options ? '$t:sirsoft-ecommerce.admin.product.stock_options_hint' : ''}}">
               <on type="change">
                 <!-- 재고. 옵션이 있는 상품은 옵션별 재고가 정본이고 이 칸은 그 합계 자리다. -->
                 <action handler="sirsoft-ecommerce.updateProductField" :debounce="300" productId="{{row.id}}" field="stock_quantity" value="{{$event.target.value}}"/>
@@ -229,7 +247,7 @@
                 </div>
                 <div class="ecommerce:mb-2">
                   <label class="ecommerce:block ecommerce-text-tertiary ecommerce:mb-1">$t:sirsoft-ecommerce.admin.product.table.options.column.name</label>
-                  <multilingual-input data-type="composite" ariaLabel="$t:defer:common.row_cell|row={{option.option_name_localized || $t('common.row_n', {n: optIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.product.table.options.column.name')}}" value="{{option.option_name ?? {} }}" layout="compact" inputType="text" disabled="{{row.abilities?.can_update !== true}}">
+                  <multilingual-input data-type="composite" id="option_card_{{option.id}}_option_name" ariaLabel="$t:defer:common.row_cell|row={{option.option_name_localized || $t('common.row_n', {n: optIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.product.table.options.column.name')}}" value="{{option.option_name ?? {} }}" layout="compact" inputType="text" disabled="{{row.abilities?.can_update !== true}}">
                     <on type="change">
                       <!-- 좁은 화면 카드 — 옵션명. 상품명과 같이 언어별 입력이다. -->
                       <action handler="sirsoft-ecommerce.updateOptionField" :debounce="300" productId="{{row.id}}" optionId="{{option.id}}" field="option_name" value="{{$event.target.value}}"/>
@@ -239,7 +257,7 @@
                 <div data-if="{{(visibleColumns || []).includes('list_price_formatted') || (visibleColumns || []).includes('selling_price_formatted')}}" class="ecommerce:grid ecommerce:grid-cols-2 ecommerce:gap-2 ecommerce:mb-2">
                   <div data-if="{{(visibleColumns || []).includes('list_price_formatted')}}">
                     <label class="ecommerce:block ecommerce-text-tertiary ecommerce:mb-1">$t:sirsoft-ecommerce.admin.product.table.options.column.list_price</label>
-                    <input type="number" aria-label="$t:defer:common.row_cell|row={{option.option_name_localized || $t('common.row_n', {n: optIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.product.table.options.column.list_price')}}" value="{{option.list_price}}" min="0" step="100" disabled="{{row.abilities?.can_update !== true}}" class="ecommerce:px-2 ecommerce:rounded ecommerce:disabled:opacity-50 ecommerce:disabled:cursor-not-allowed">
+                    <input id="option_card_{{option.id}}_list_price" type="number" aria-label="$t:defer:common.row_cell|row={{option.option_name_localized || $t('common.row_n', {n: optIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.product.table.options.column.list_price')}}" value="{{option.list_price}}" min="0" step="100" disabled="{{row.abilities?.can_update !== true}}" class="ecommerce:px-2 ecommerce:rounded ecommerce:disabled:opacity-50 ecommerce:disabled:cursor-not-allowed">
                       <on type="change">
                         <!-- 좁은 화면 카드 — 옵션 정가. -->
                         <action handler="sirsoft-ecommerce.updateOptionField" :debounce="300" productId="{{row.id}}" optionId="{{option.id}}" field="list_price" value="{{$event.target.value}}"/>
@@ -248,7 +266,7 @@
                   </div>
                   <div data-if="{{(visibleColumns || []).includes('selling_price_formatted')}}">
                     <label class="ecommerce:block ecommerce-text-tertiary ecommerce:mb-1">$t:sirsoft-ecommerce.admin.product.table.options.column.selling_price</label>
-                    <input type="number" aria-label="$t:defer:common.row_cell|row={{option.option_name_localized || $t('common.row_n', {n: optIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.product.table.options.column.selling_price')}}" value="{{option.selling_price}}" min="0" step="100" max="{{option.list_price || ''}}" disabled="{{row.abilities?.can_update !== true}}" class="{{(optionFieldErrors || []).some(e => e.productId === String(row.id) &amp;&amp; e.optionId === String(option.id) &amp;&amp; e.field === 'selling_price') ? 'ecommerce-input-error ecommerce:px-2 ecommerce:border-2 ecommerce:dark:border-red-400 ecommerce:rounded ecommerce:bg-red-50 ecommerce:dark:bg-red-900/20 ecommerce:text-red-700 ecommerce:dark:text-red-300 ecommerce:disabled:opacity-50 ecommerce:disabled:cursor-not-allowed' : 'ecommerce:px-2 ecommerce:rounded ecommerce:disabled:opacity-50 ecommerce:disabled:cursor-not-allowed'}}">
+                    <input id="option_card_{{option.id}}_selling_price" type="number" aria-label="$t:defer:common.row_cell|row={{option.option_name_localized || $t('common.row_n', {n: optIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.product.table.options.column.selling_price')}}" value="{{option.selling_price}}" min="0" step="100" max="{{option.list_price || ''}}" disabled="{{row.abilities?.can_update !== true}}" class="{{(optionFieldErrors || []).some(e => e.productId === String(row.id) &amp;&amp; e.optionId === String(option.id) &amp;&amp; e.field === 'selling_price') ? 'ecommerce-input-error ecommerce:px-2 ecommerce:border-2 ecommerce:dark:border-red-400 ecommerce:rounded ecommerce:bg-red-50 ecommerce:dark:bg-red-900/20 ecommerce:text-red-700 ecommerce:dark:text-red-300 ecommerce:disabled:opacity-50 ecommerce:disabled:cursor-not-allowed' : 'ecommerce:px-2 ecommerce:rounded ecommerce:disabled:opacity-50 ecommerce:disabled:cursor-not-allowed'}}">
                       <on type="change">
                         <!-- 좁은 화면 카드 — 옵션 판매가. 이 값이 있으면 상품 판매가보다 우선한다. -->
                         <action handler="sirsoft-ecommerce.updateOptionField" :debounce="300" productId="{{row.id}}" optionId="{{option.id}}" field="selling_price" value="{{$event.target.value}}"/>
@@ -259,7 +277,7 @@
                 </div>
                 <div class="ecommerce:mb-2">
                   <label class="ecommerce:block ecommerce-text-tertiary ecommerce:mb-1">$t:sirsoft-ecommerce.admin.product.table.options.column.sku</label>
-                  <input type="text" aria-label="$t:defer:common.row_cell|row={{option.option_name_localized || $t('common.row_n', {n: optIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.product.table.options.column.sku')}}" value="{{option.sku}}" placeholder="-" disabled="{{row.abilities?.can_update !== true}}" class="ecommerce:px-2 ecommerce:rounded ecommerce:disabled:opacity-50 ecommerce:disabled:cursor-not-allowed">
+                  <input id="option_card_{{option.id}}_sku" type="text" aria-label="$t:defer:common.row_cell|row={{option.option_name_localized || $t('common.row_n', {n: optIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.product.table.options.column.sku')}}" value="{{option.sku}}" placeholder="-" disabled="{{row.abilities?.can_update !== true}}" class="ecommerce:px-2 ecommerce:rounded ecommerce:disabled:opacity-50 ecommerce:disabled:cursor-not-allowed">
                     <on type="change">
                       <!-- 좁은 화면 카드 — SKU. 재고 관리용 코드라 몰 안에서 겹치지 않아야 한다(중복 판정은 서버가 한다). -->
                       <action handler="sirsoft-ecommerce.updateOptionField" :debounce="300" productId="{{row.id}}" optionId="{{option.id}}" field="sku" value="{{$event.target.value}}"/>
@@ -269,7 +287,7 @@
                 <div class="ecommerce:grid ecommerce:grid-cols-2 ecommerce:gap-2 ecommerce:mb-2">
                   <div>
                     <label class="ecommerce:block ecommerce-text-tertiary ecommerce:mb-1">$t:sirsoft-ecommerce.admin.product.table.options.column.stock</label>
-                    <input type="number" aria-label="$t:defer:common.row_cell|row={{option.option_name_localized || $t('common.row_n', {n: optIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.product.table.options.column.stock')}}" value="{{option.stock_quantity}}" min="0" disabled="{{row.abilities?.can_update !== true}}" class="ecommerce:px-2 ecommerce:rounded ecommerce:disabled:opacity-50 ecommerce:disabled:cursor-not-allowed">
+                    <input id="option_card_{{option.id}}_stock_quantity" type="number" aria-label="$t:defer:common.row_cell|row={{option.option_name_localized || $t('common.row_n', {n: optIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.product.table.options.column.stock')}}" value="{{option.stock_quantity}}" min="0" disabled="{{row.abilities?.can_update !== true}}" class="ecommerce:px-2 ecommerce:rounded ecommerce:disabled:opacity-50 ecommerce:disabled:cursor-not-allowed">
                       <on type="change">
                         <!-- 좁은 화면 카드 — 옵션 재고. 실제로 팔리는 수량의 정본이다. -->
                         <action handler="sirsoft-ecommerce.updateOptionField" :debounce="300" productId="{{row.id}}" optionId="{{option.id}}" field="stock_quantity" value="{{$event.target.value}}"/>
@@ -278,7 +296,7 @@
                   </div>
                   <div>
                     <label class="ecommerce:block ecommerce-text-tertiary ecommerce:mb-1">$t:sirsoft-ecommerce.admin.product.table.options.column.safe_stock</label>
-                    <input type="number" aria-label="$t:defer:common.row_cell|row={{option.option_name_localized || $t('common.row_n', {n: optIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.product.table.options.column.safe_stock')}}" value="{{option.safe_stock_quantity}}" min="0" disabled="{{row.abilities?.can_update !== true}}" class="ecommerce:px-2 ecommerce:rounded ecommerce:disabled:opacity-50 ecommerce:disabled:cursor-not-allowed">
+                    <input id="option_card_{{option.id}}_safe_stock_quantity" type="number" aria-label="$t:defer:common.row_cell|row={{option.option_name_localized || $t('common.row_n', {n: optIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.product.table.options.column.safe_stock')}}" value="{{option.safe_stock_quantity}}" min="0" disabled="{{row.abilities?.can_update !== true}}" class="ecommerce:px-2 ecommerce:rounded ecommerce:disabled:opacity-50 ecommerce:disabled:cursor-not-allowed">
                       <on type="change">
                         <!-- 좁은 화면 카드 — 안전재고. 이 수 아래로 떨어지면 알림 대상이 되고, 판매를 막지는 않는다. -->
                         <action handler="sirsoft-ecommerce.updateOptionField" :debounce="300" productId="{{row.id}}" optionId="{{option.id}}" field="safe_stock_quantity" value="{{$event.target.value}}"/>
@@ -337,7 +355,7 @@
                     </input>
                   </td>
                   <td class="ecommerce:px-3 ecommerce:py-2">
-                    <multilingual-input data-type="composite" ariaLabel="$t:defer:common.row_cell|row={{option.option_name_localized || $t('common.row_n', {n: optIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.product.table.options.column.name')}}" value="{{option.option_name ?? {} }}" layout="compact" inputType="text" disabled="{{row.abilities?.can_update !== true}}">
+                    <multilingual-input data-type="composite" id="option_row_{{option.id}}_option_name" ariaLabel="$t:defer:common.row_cell|row={{option.option_name_localized || $t('common.row_n', {n: optIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.product.table.options.column.name')}}" value="{{option.option_name ?? {} }}" layout="compact" inputType="text" disabled="{{row.abilities?.can_update !== true}}">
                       <on type="change">
                         <!-- 넓은 화면 표 — 옵션명(언어별). -->
                         <action handler="sirsoft-ecommerce.updateOptionField" :debounce="300" productId="{{row.id}}" optionId="{{option.id}}" field="option_name" value="{{$event.target.value}}"/>
@@ -345,7 +363,7 @@
                     </multilingual-input>
                   </td>
                   <td data-if="{{(visibleColumns || []).includes('list_price_formatted')}}" class="ecommerce:px-3 ecommerce:py-2">
-                    <input type="number" aria-label="$t:defer:common.row_cell|row={{option.option_name_localized || $t('common.row_n', {n: optIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.product.table.options.column.list_price')}}" min="0" step="100" value="{{option.list_price}}" disabled="{{row.abilities?.can_update !== true}}" class="ecommerce:w-24 ecommerce:px-2 ecommerce:text-right ecommerce:rounded ecommerce:disabled:opacity-50 ecommerce:disabled:cursor-not-allowed">
+                    <input id="option_row_{{option.id}}_list_price" type="number" aria-label="$t:defer:common.row_cell|row={{option.option_name_localized || $t('common.row_n', {n: optIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.product.table.options.column.list_price')}}" min="0" step="100" value="{{option.list_price}}" disabled="{{row.abilities?.can_update !== true}}" class="ecommerce:w-24 ecommerce:px-2 ecommerce:text-right ecommerce:rounded ecommerce:disabled:opacity-50 ecommerce:disabled:cursor-not-allowed">
                       <on type="change">
                         <!-- 넓은 화면 표 — 옵션 정가. -->
                         <action handler="sirsoft-ecommerce.updateOptionField" :debounce="300" productId="{{row.id}}" optionId="{{option.id}}" field="list_price" value="{{$event.target.value}}"/>
@@ -355,7 +373,7 @@
                   <td data-if="{{(visibleColumns || []).includes('selling_price_formatted')}}" class="ecommerce:px-3 ecommerce:py-2">
                     <div class="ecommerce:flex ecommerce:flex-col">
                       <div class="ecommerce-flex-center ecommerce:gap-2">
-                        <input type="number" aria-label="$t:defer:common.row_cell|row={{option.option_name_localized || $t('common.row_n', {n: optIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.product.table.options.column.selling_price')}}" min="0" step="100" max="{{option.list_price || ''}}" value="{{option.selling_price}}" disabled="{{row.abilities?.can_update !== true}}" class="{{(optionFieldErrors || []).some(e => e.productId === String(row.id) &amp;&amp; e.optionId === String(option.id) &amp;&amp; e.field === 'selling_price') ? 'ecommerce-input-error ecommerce:w-24 ecommerce:px-2 ecommerce:text-right ecommerce:font-medium ecommerce:border-2 ecommerce:dark:border-red-400 ecommerce:rounded ecommerce:bg-red-50 ecommerce:dark:bg-red-900/20 ecommerce:text-red-700 ecommerce:dark:text-red-300 ecommerce:disabled:opacity-50 ecommerce:disabled:cursor-not-allowed' : 'ecommerce:w-24 ecommerce:px-2 ecommerce:text-right ecommerce:font-medium ecommerce:rounded ecommerce:disabled:opacity-50 ecommerce:disabled:cursor-not-allowed'}}">
+                        <input id="option_row_{{option.id}}_selling_price" type="number" aria-label="$t:defer:common.row_cell|row={{option.option_name_localized || $t('common.row_n', {n: optIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.product.table.options.column.selling_price')}}" min="0" step="100" max="{{option.list_price || ''}}" value="{{option.selling_price}}" disabled="{{row.abilities?.can_update !== true}}" class="{{(optionFieldErrors || []).some(e => e.productId === String(row.id) &amp;&amp; e.optionId === String(option.id) &amp;&amp; e.field === 'selling_price') ? 'ecommerce-input-error ecommerce:w-24 ecommerce:px-2 ecommerce:text-right ecommerce:font-medium ecommerce:border-2 ecommerce:dark:border-red-400 ecommerce:rounded ecommerce:bg-red-50 ecommerce:dark:bg-red-900/20 ecommerce:text-red-700 ecommerce:dark:text-red-300 ecommerce:disabled:opacity-50 ecommerce:disabled:cursor-not-allowed' : 'ecommerce:w-24 ecommerce:px-2 ecommerce:text-right ecommerce:font-medium ecommerce:rounded ecommerce:disabled:opacity-50 ecommerce:disabled:cursor-not-allowed'}}">
                           <on type="change">
                             <!-- 넓은 화면 표 — 옵션 판매가. -->
                             <action handler="sirsoft-ecommerce.updateOptionField" :debounce="300" productId="{{row.id}}" optionId="{{option.id}}" field="selling_price" value="{{$event.target.value}}"/>
@@ -371,7 +389,7 @@
                     </div>
                   </td>
                   <td class="ecommerce:px-3 ecommerce:py-2">
-                    <input type="text" aria-label="$t:defer:common.row_cell|row={{option.option_name_localized || $t('common.row_n', {n: optIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.product.table.options.column.sku')}}" value="{{option.sku}}" placeholder="-" disabled="{{row.abilities?.can_update !== true}}" class="ecommerce:px-2 ecommerce:rounded ecommerce:disabled:opacity-50 ecommerce:disabled:cursor-not-allowed">
+                    <input id="option_row_{{option.id}}_sku" type="text" aria-label="$t:defer:common.row_cell|row={{option.option_name_localized || $t('common.row_n', {n: optIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.product.table.options.column.sku')}}" value="{{option.sku}}" placeholder="-" disabled="{{row.abilities?.can_update !== true}}" class="ecommerce:px-2 ecommerce:rounded ecommerce:disabled:opacity-50 ecommerce:disabled:cursor-not-allowed">
                       <on type="change">
                         <!-- 넓은 화면 표 — SKU. -->
                         <action handler="sirsoft-ecommerce.updateOptionField" :debounce="300" productId="{{row.id}}" optionId="{{option.id}}" field="sku" value="{{$event.target.value}}"/>
@@ -379,7 +397,7 @@
                     </input>
                   </td>
                   <td class="ecommerce:px-3 ecommerce:py-2">
-                    <input type="number" aria-label="$t:defer:common.row_cell|row={{option.option_name_localized || $t('common.row_n', {n: optIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.product.table.options.column.stock')}}" min="0" value="{{option.stock_quantity}}" data-testid="option-stock-{{option.id}}" disabled="{{row.abilities?.can_update !== true}}" class="ecommerce:w-16 ecommerce:px-2 ecommerce:py-1 ecommerce:text-sm ecommerce:text-center ecommerce:border {{option.is_below_safe_stock ? 'ecommerce:border-red-300 ecommerce:dark:border-red-600 ecommerce:text-red-600 ecommerce:dark:text-red-400 ecommerce:font-medium' : 'ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:text-gray-900 ecommerce:dark:text-white'}} ecommerce:rounded ecommerce:bg-white ecommerce:dark:bg-gray-800 ecommerce:disabled:opacity-50 ecommerce:disabled:cursor-not-allowed">
+                    <input id="option_row_{{option.id}}_stock_quantity" type="number" aria-label="$t:defer:common.row_cell|row={{option.option_name_localized || $t('common.row_n', {n: optIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.product.table.options.column.stock')}}" min="0" value="{{option.stock_quantity}}" data-testid="option-stock-{{option.id}}" disabled="{{row.abilities?.can_update !== true}}" class="ecommerce:w-16 ecommerce:px-2 ecommerce:py-1 ecommerce:text-sm ecommerce:text-center ecommerce:border {{option.is_below_safe_stock ? 'ecommerce:border-red-300 ecommerce:dark:border-red-600 ecommerce:text-red-600 ecommerce:dark:text-red-400 ecommerce:font-medium' : 'ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:text-gray-900 ecommerce:dark:text-white'}} ecommerce:rounded ecommerce:bg-white ecommerce:dark:bg-gray-800 ecommerce:disabled:opacity-50 ecommerce:disabled:cursor-not-allowed">
                       <on type="change">
                         <!-- 넓은 화면 표 — 옵션 재고. -->
                         <action handler="sirsoft-ecommerce.updateOptionField" :debounce="300" productId="{{row.id}}" optionId="{{option.id}}" field="stock_quantity" value="{{$event.target.value}}"/>
@@ -387,7 +405,7 @@
                     </input>
                   </td>
                   <td class="ecommerce:px-3 ecommerce:py-2">
-                    <input type="number" aria-label="$t:defer:common.row_cell|row={{option.option_name_localized || $t('common.row_n', {n: optIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.product.table.options.column.safe_stock')}}" min="0" value="{{option.safe_stock_quantity}}" disabled="{{row.abilities?.can_update !== true}}" class="ecommerce:w-16 ecommerce:px-2 ecommerce:text-center ecommerce:rounded ecommerce:disabled:opacity-50 ecommerce:disabled:cursor-not-allowed">
+                    <input id="option_row_{{option.id}}_safe_stock_quantity" type="number" aria-label="$t:defer:common.row_cell|row={{option.option_name_localized || $t('common.row_n', {n: optIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.product.table.options.column.safe_stock')}}" min="0" value="{{option.safe_stock_quantity}}" disabled="{{row.abilities?.can_update !== true}}" class="ecommerce:w-16 ecommerce:px-2 ecommerce:text-center ecommerce:rounded ecommerce:disabled:opacity-50 ecommerce:disabled:cursor-not-allowed">
                       <on type="change">
                         <!-- 넓은 화면 표 — 안전재고. -->
                         <action handler="sirsoft-ecommerce.updateOptionField" :debounce="300" productId="{{row.id}}" optionId="{{option.id}}" field="safe_stock_quantity" value="{{$event.target.value}}"/>

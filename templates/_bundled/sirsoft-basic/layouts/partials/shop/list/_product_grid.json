@@ -49,7 +49,7 @@
             ]
         },
         {
-            "comment": "빈 상태",
+            "comment": "빈 상태 — 화면이 계산값 `emptyProductsText` 를 주면 그 문구만 보인다(라벨 목록). 없으면 검색 조건을 바꿔 보라는 기본 안내",
             "type": "basic",
             "name": "Div",
             "if": "{{products !== undefined && (products?.data?.data ?? []).length === 0}}",
@@ -81,11 +81,12 @@
                     "props": {
                         "className": "text-lg font-medium text-gray-700 dark:text-gray-300 mb-1"
                     },
-                    "text": "$t:shop.no_products"
+                    "text": "{{_computed?.emptyProductsText ?? '$t:shop.no_products'}}"
                 },
                 {
                     "type": "basic",
                     "name": "P",
+                    "if": "{{!_computed?.emptyProductsText}}",
                     "props": {
                         "className": "text-sm text-muted"
                     },

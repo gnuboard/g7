@@ -592,31 +592,18 @@
                             },
                             "actions": [
                                 {
-                                    "comment": "이 칸은 확장 상세에서 들어왔을 때 통째로 감춰진다 — 그때는 범위가 그 확장으로 이미 정해져 있어 고를 여지가 없다.",
+                                    "comment": "담아만 둔다 — 검색 버튼·Enter 가 한꺼번에 주소로 옮긴다. 목록 소스가 읽는 값(filterScope)과 따로 두어, 검색 전에 쪽을 넘겨도 고르다 만 조건이 섞이지 않는다.",
                                     "event": "onChange",
                                     "handler": "setState",
                                     "params": {
                                         "target": "local",
-                                        "filterScope": "{{$event.target.value}}"
-                                    }
-                                },
-                                {
-                                    "comment": "화면 값과 주소를 **따로 두 번** 바꾼다 — 앞은 화면이 즉시 반응하도록, 뒤는 주소가 곧 조건이 되도록. 범위를 바꾸면 첫 쪽으로 돌아간다(이전 쪽이 새 조건에서는 없을 수 있다).",
-                                    "event": "onChange",
-                                    "handler": "navigate",
-                                    "params": {
-                                        "path": "{{route.path}}",
-                                        "mergeQuery": true,
-                                        "query": {
-                                            "scope": "{{$event.target.value || undefined}}",
-                                            "page": 1
-                                        }
+                                        "draftScope": "{{$event.target.value}}"
                                     }
                                 }
                             ],
                             "props": {
                                 "aria-label": "$t:admin.language_packs.columns.scope",
-                                "value": "{{query.scope ?? ''}}",
+                                "value": "{{_local.draftScope ?? query.scope ?? ''}}",
                                 "className": "w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md text-sm bg-white dark:bg-gray-800 dark:text-gray-100",
                                 "options": [
                                     {
@@ -653,31 +640,18 @@
                             },
                             "actions": [
                                 {
-                                    "comment": "상태 다섯 중 「미설치」는 아직 깔지 않은 번들 팩이고, 「오류」는 파일이나 매니페스트가 깨져 읽히지 않는 팩이다.",
+                                    "comment": "담아만 둔다 — 검색 버튼·Enter 가 한꺼번에 주소로 옮긴다. 목록 소스가 읽는 값(filterStatus)과 따로 두어, 검색 전에 쪽을 넘겨도 고르다 만 조건이 섞이지 않는다.",
                                     "event": "onChange",
                                     "handler": "setState",
                                     "params": {
                                         "target": "local",
-                                        "filterStatus": "{{$event.target.value}}"
-                                    }
-                                },
-                                {
-                                    "comment": "범위 칸과 같은 두 걸음. 조건 둘은 서로 합쳐져 주소에 함께 실린다.",
-                                    "event": "onChange",
-                                    "handler": "navigate",
-                                    "params": {
-                                        "path": "{{route.path}}",
-                                        "mergeQuery": true,
-                                        "query": {
-                                            "status": "{{$event.target.value || undefined}}",
-                                            "page": 1
-                                        }
+                                        "draftStatus": "{{$event.target.value}}"
                                     }
                                 }
                             ],
                             "props": {
                                 "aria-label": "$t:admin.language_packs.columns.status",
-                                "value": "{{query.status ?? ''}}",
+                                "value": "{{_local.draftStatus ?? query.status ?? ''}}",
                                 "className": "w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md text-sm bg-white dark:bg-gray-800 dark:text-gray-100",
                                 "options": [
                                     {
@@ -722,7 +696,9 @@
                                         "filterScope": "{{_local.scopeLocked ? _local.filterScope : ''}}",
                                         "filterStatus": "",
                                         "filterLocale": "",
-                                        "filterSearch": ""
+                                        "filterSearch": "",
+                                        "draftScope": "",
+                                        "draftStatus": ""
                                     }
                                 },
                                 {
@@ -777,7 +753,7 @@
                                     "name": "Input",
                                     "actions": [
                                         {
-                                            "comment": "켜 두는 것이 기본이라 **끌 때만** 주소에 값을 남긴다 — 기본 상태의 주소를 깨끗하게 두려는 것이다(그래서 주소에 이 값이 없으면 켜진 것으로 읽는다).",
+                                            "comment": "audit:allow layout-admin-list-standard reason: 조회 조건이 아니라 코어·번들 보호 팩을 펼쳐 볼지 정하는 보기 스위치(확장 목록의 숨김 포함과 같음)라 켜는 즉시 바뀐다 — 켜 두는 것이 기본이라 **끌 때만** 주소에 값을 남긴다 — 기본 상태의 주소를 깨끗하게 두려는 것이다(그래서 주소에 이 값이 없으면 켜진 것으로 읽는다).",
                                             "event": "onChange",
                                             "handler": "navigate",
                                             "params": {
@@ -825,17 +801,32 @@
                                     }
                                 },
                                 {
-                                    "comment": "검색 버튼이나 Enter 에서 비로소 주소로 옮긴다. 빈 검색어는 조건에서 아예 빼 주소를 지저분하게 두지 않는다.",
+                                    "comment": "검색 버튼이나 Enter 에서 비로소 주소로 옮긴다. 빈 조건은 아예 빼 주소를 지저분하게 두지 않는다. 확장 상세에서 들어온 화면은 범위가 잠겨 있어 그대로 둔다.",
                                     "type": "submit",
-                                    "handler": "navigate",
-                                    "params": {
-                                        "path": "{{route.path}}",
-                                        "mergeQuery": true,
-                                        "query": {
-                                            "search": "{{_local.filterSearch || undefined}}",
-                                            "page": 1
+                                    "handler": "sequence",
+                                    "actions": [
+                                        {
+                                            "handler": "setState",
+                                            "params": {
+                                                "target": "local",
+                                                "filterScope": "{{_local.scopeLocked ? _local.filterScope : (_local.draftScope ?? query.scope ?? '')}}",
+                                                "filterStatus": "{{_local.draftStatus ?? query.status ?? ''}}"
+                                            }
+                                        },
+                                        {
+                                            "handler": "navigate",
+                                            "params": {
+                                                "path": "{{route.path}}",
+                                                "mergeQuery": true,
+                                                "query": {
+                                                    "search": "{{_local.filterSearch || undefined}}",
+                                                    "scope": "{{_local.scopeLocked ? query.scope : ((_local.draftScope ?? query.scope) || undefined)}}",
+                                                    "status": "{{(_local.draftStatus ?? query.status) || undefined}}",
+                                                    "page": 1
+                                                }
+                                            }
                                         }
-                                    }
+                                    ]
                                 }
                             ],
                             "props": {

@@ -2,6 +2,7 @@
 
 namespace Plugins\Sirsoft\Gdpr\Http\Resources;
 
+use App\DisplayName\DisplayNameAreaRegistry;
 use App\Http\Resources\BaseApiResource;
 use App\Services\NotificationChannelService;
 use Illuminate\Http\Request;
@@ -25,6 +26,12 @@ class GdprNoticeLogResource extends BaseApiResource
         return [
             'id' => $this->id,
             'user_id' => $this->user_id,
+            // 회원 칸은 다른 관리자 목록과 같이 표시 이름 + 이름 메뉴다. 완전 삭제된 회원은 연결이 끊겨 null 이다.
+            'user' => $this->whenLoaded('user', fn () => $this->user !== null ? [
+                'uuid' => $this->user->uuid,
+                ...$this->memberNameFields($this->user, $request, DisplayNameAreaRegistry::AREA_ADMIN),
+                'email' => $this->canExposeMemberEmail($request, $this->user->id) ? $this->user->email : null,
+            ] : null),
             'status' => $this->status->value,
             'status_label' => __('sirsoft-gdpr::messages.annual_notice.status.'.$this->status->value),
             'channels' => $this->channels,

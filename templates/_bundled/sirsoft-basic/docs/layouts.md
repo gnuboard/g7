@@ -7,7 +7,7 @@
 회원·비회원 주문상세의 클레임 신청 버튼은 상품 목록 바로 아래에서 환불 빨강·반품 주황·교환 파랑으로 표시한다. 공통 클레임 목록의 탭·페이지는 로컬 상태와 `replaceUrl`을 갱신한 뒤 `claims` 데이터소스만 동기 재조회하여 스크롤을 유지한다. 탭 대기 중에는 스피너와 `aria-disabled`·액션 가드를 함께 사용해 포커스와 중복 클릭 방지를 유지한다. 다른 비동기 신청·저장 버튼은 기존 `Icon` 스피너와 `disabled` 패턴을 따른다.
 
 <!-- @generated:layouts START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
-레이아웃 239개 (루트: `layouts` — 작성 지점은 `.g7.html`, 짝 `.json` 은 `php artisan layout:decompile <경로> --sync` 굽기 산출).
+레이아웃 242개 (루트: `layouts` — 작성 지점은 `.g7.html`, 짝 `.json` 은 `php artisan layout:decompile <경로> --sync` 굽기 산출).
 
 | 그룹 | 개수 |
 |---|---|
@@ -17,9 +17,9 @@
 | `errors` | 7개 |
 | `mypage` | 19개 |
 | `page` | 1개 |
-| `partials` | 179개 |
+| `partials` | 181개 |
 | `search` | 1개 |
-| `shop` | 15개 |
+| `shop` | 16개 |
 | `users` | 2개 |
 
 | 레이아웃 | 그룹 | 종류 | extends |
@@ -219,6 +219,7 @@
 | `_admin_edit_link` | `partials` | partial | - |
 | `_header` | `partials` | partial | - |
 | `_info_summary` | `partials` | partial | - |
+| `_label_badge` | `partials` | partial | - |
 | `_modal_cart_added` | `partials` | partial | - |
 | `_modal_coupon_download_confirm` | `partials` | partial | - |
 | `_modal_inquiry_delete` | `partials` | partial | - |
@@ -238,6 +239,7 @@
 | `_section_coupons` | `partials` | partial | - |
 | `_section_image` | `partials` | partial | - |
 | `_section_products` | `partials` | partial | - |
+| `_label_filter` | `partials` | partial | - |
 | `_new_products` | `partials` | partial | - |
 | `_popular_products` | `partials` | partial | - |
 | `_product_grid` | `partials` | partial | - |
@@ -257,6 +259,7 @@
 | `guest_order_form` | `shop` | 화면 | `_user_base` |
 | `guest_order_show` | `shop` | 화면 | `_user_base` |
 | `index` | `shop` | 화면 | `_user_base` |
+| `label` | `shop` | 화면 | `_user_base` |
 | `order_complete` | `shop` | 화면 | `_user_base` |
 | `reorder` | `shop` | 화면 | `_user_base` |
 | `reviews` | `shop` | 화면 | `_user_base` |
@@ -360,6 +363,7 @@
 | `/{{_global.modules?.['sirsoft-ecommerce']?.basic_info?.no_route ? '' : (_global.modules?.['sirsoft-ecommerce']?.basic_info?.route_path ?? 'shop')}}/exhibitions` | `shop/exhibitions` | - |
 | `/{{_global.modules?.['sirsoft-ecommerce']?.basic_info?.no_route ? '' : (_global.modules?.['sirsoft-ecommerce']?.basic_info?.route_path ?? 'shop')}}/exhibition/:slug` | `shop/exhibition` | - |
 | `/{{_global.modules?.['sirsoft-ecommerce']?.basic_info?.no_route ? '' : (_global.modules?.['sirsoft-ecommerce']?.basic_info?.route_path ?? 'shop')}}/category/:slug` | `shop/category` | - |
+| `/{{_global.modules?.['sirsoft-ecommerce']?.basic_info?.no_route ? '' : (_global.modules?.['sirsoft-ecommerce']?.basic_info?.route_path ?? 'shop')}}/label/:slug` | `shop/label` | - |
 | `/{{_global.modules?.['sirsoft-ecommerce']?.basic_info?.no_route ? '' : (_global.modules?.['sirsoft-ecommerce']?.basic_info?.route_path ?? 'shop')}}/products/:product_code` | `shop/show` | - |
 | `/{{_global.modules?.['sirsoft-ecommerce']?.basic_info?.no_route ? '' : (_global.modules?.['sirsoft-ecommerce']?.basic_info?.route_path ?? 'shop')}}/cart` | `shop/cart` | - |
 | `/{{_global.modules?.['sirsoft-ecommerce']?.basic_info?.no_route ? '' : (_global.modules?.['sirsoft-ecommerce']?.basic_info?.route_path ?? 'shop')}}/checkout` | `shop/checkout` | - |
@@ -733,8 +737,10 @@ _user_base.g7.html (베이스 레이아웃)
 │   │       ├── _recent_products.g7.html (최근 본 상품)
 │   │       ├── _related_products.g7.html (관련 상품 가로 줄)
 │   │       ├── _sort_bar.g7.html (정렬 줄 — 목록·분류 공용)
+│   │       ├── _label_filter.g7.html (라벨 칩 줄 — 목록·분류 공용, 여러 개면 모두 붙은 상품)
 │   │       └── _search_filter_bar.g7.html (검색/필터 바)
 │   ├── category.g7.html (카테고리 상품)
+│   ├── label.g7.html (라벨별 상품 목록 — 꺼진·없는 라벨은 404)
 │   ├── reviews.g7.html (리뷰 모아보기 — 전체 상품 후기, 조건은 주소 쿼리)
 │   ├── coupons.g7.html (쿠폰존 — 받을 수 있는 쿠폰, 비회원도 열람·받기는 로그인)
 │   │   └── partials/shop/coupons/
@@ -752,6 +758,7 @@ _user_base.g7.html (베이스 레이아웃)
 │   ├── show.g7.html (상품 상세)
 │   │   └── partials/shop/detail/
 │   │       ├── _header.g7.html (상품 헤더)
+│   │       ├── _label_badge.g7.html (라벨 뱃지 — 라벨별 상품 목록으로 가는 링크)
 │   │       ├── _info_summary.g7.html (상품 정보 요약)
 │   │       ├── _purchase_card.g7.html (구매 카드)
 │   │       ├── _price_mobile.g7.html (모바일 가격)

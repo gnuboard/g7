@@ -133,6 +133,7 @@ return [
         'status' => 'Status',
         'via' => 'Link method',
         'q' => 'Search',
+        'user_uuid' => 'Member',
         'page' => 'Page',
         'per_page' => 'Items per page',
         'subject' => 'IdP unique identifier',

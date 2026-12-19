@@ -45,6 +45,8 @@ export interface SelectOption {
   label: string;
   /** 드롭다운 목록에서 라벨 아래 작은 글자로 보이는 설명 (트리거 버튼에는 보이지 않는다) */
   description?: string;
+  /** 라벨 앞에 그릴 장식 그림의 클래스(국기 등) — 목록과 고른 값 양쪽에 보인다. 이모지 국기는 Windows 에서 글자로 보여 쓰지 않는다 */
+  iconClass?: string;
   disabled?: boolean;
 }
 
@@ -66,6 +68,23 @@ export interface SelectProps extends Omit<React.SelectHTMLAttributes<HTMLSelectE
    */
   editorAttrs?: Record<string, unknown>;
 }
+
+/**
+ * 글자 앞에 장식 그림(국기 등)을 붙인다 — 그림이 없으면 글자 요소를 그대로 돌려준다(종전 구조 유지).
+ *
+ * @param iconClass 그림 클래스
+ * @param text 글자 요소
+ * @returns 그림과 글자를 나란히 둔 요소
+ */
+const withIcon = (iconClass: string | undefined, text: React.ReactElement): React.ReactElement =>
+  iconClass ? (
+    <Span className="flex items-center gap-2 min-w-0">
+      <Span className={`${iconClass} flex-shrink-0`} aria-hidden="true" />
+      {text}
+    </Span>
+  ) : (
+    text
+  );
 
 /**
  * 로케일 코드를 사람이 읽을 수 있는 이름으로 변환
@@ -479,7 +498,7 @@ export const Select: React.FC<SelectProps> = ({
       >
         {/* 고른 값이 없으면 placeholder 를 흐린 글자로 보인다 — 종전에는 placeholder 가 바깥 div 속성으로 새고
             버튼은 빈칸이라, 일괄 처리 선택 상자 두 개가 이름도 글자도 없는 빈 상자로 보였다(7.1.0 전수 실측). */}
-        <Span id={valueId} className={selectedLabel ? 'truncate' : 'truncate text-gray-600 dark:text-gray-300'}>{selectedLabel || placeholder || '\u00A0'}</Span>
+        {withIcon(selectedLabel ? selectedOption?.iconClass : undefined, <Span id={valueId} className={selectedLabel ? 'truncate' : 'truncate text-gray-600 dark:text-gray-300'}>{selectedLabel || placeholder || '\u00A0'}</Span>)}
         <Svg
           className={`w-4 h-4 flex-shrink-0 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`}
           fill="none"
@@ -543,11 +562,11 @@ export const Select: React.FC<SelectProps> = ({
                 >
                   {option.description ? (
                     <Div className="flex flex-col gap-0.5 min-w-0">
-                      <Span>{option.label}</Span>
+                      {withIcon(option.iconClass, <Span>{option.label}</Span>)}
                       <Span className="text-xs font-normal text-gray-500 dark:text-gray-300 whitespace-normal">{option.description}</Span>
                     </Div>
                   ) : (
-                    <Span>{option.label}</Span>
+                    withIcon(option.iconClass, <Span>{option.label}</Span>)
                   )}
                   {isSelected && (
                     <Svg

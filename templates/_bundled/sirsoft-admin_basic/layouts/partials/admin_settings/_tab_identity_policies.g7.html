@@ -70,7 +70,7 @@
       <div data-ref="filter_card" class="bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-lg p-4 mb-6 flex flex-col gap-2">
         <responsive on="768-" class-merge="flex-row items-center"/>
         <!-- 필터는 설정 폼의 일부가 아니다 — 자동바인딩되면 form.filter.* 에 남고 설정 「변경 있음」을 켜 탭 전환 확인 창까지 오탐으로 띄운다(7.1.0 실측). 값은 쿼리로만 다룬다. -->
-        <select name="filter.scope" aria-label="$t:admin.identity.policies.col.scope" :autoBinding="false" value="{{query.scope ?? ''}}" class="text-primary w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-sm">
+        <select name="filter.scope" aria-label="$t:admin.identity.policies.col.scope" :autoBinding="false" value="{{_local.identityPolicyScope ?? query.scope ?? ''}}" class="text-primary w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-sm">
           <responsive on="768-" class-merge="w-40"/>
           <options>
             <option value="">$t:admin.identity.policies.all_scopes</option>
@@ -79,20 +79,11 @@
             <option value="custom">$t:admin.identity.policies.scope.custom</option>
           </options>
           <on type="change">
-            <!-- 범위 필터 — 빈 값은 쿼리에서 빼고 페이지를 1로 되돌린다.
-                 대기 표시는 표 카드에만 걸고, 이동 뒤 이 구획 머리로 스크롤을 되돌린다. -->
-            <navigate path="/admin/settings" :replace="true" :mergeQuery="true" transition_overlay_target="policy_table_card" refetch_data_sources="policies">
-              <query tab="identity" scope="{{$event.target.value || undefined}}" :page="1"/>
-              <field name="scroll">
-                <field name="container" value="#right_content_area"/>
-                <field name="to" value="#identity_section_policies"/>
-                <field name="offset" :value="180"/>
-                <field name="block" value="start"/>
-              </field>
-            </navigate>
+            <!-- 담아만 둔다 — 조회는 검색 버튼·Enter 때 다른 조건과 함께 한다. -->
+            <set-state target="local" identityPolicyScope="{{$event.target.value}}"/>
           </on>
         </select>
-        <select name="filter.source_type" aria-label="$t:admin.identity.policies.col.source_type" :autoBinding="false" value="{{query.source_type ?? ''}}" class="text-primary w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-sm">
+        <select name="filter.source_type" aria-label="$t:admin.identity.policies.col.source_type" :autoBinding="false" value="{{_local.identityPolicySource ?? query.source_type ?? ''}}" class="text-primary w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-sm">
           <responsive on="768-" class-merge="w-40"/>
           <options>
             <option value="">$t:admin.identity.policies.all_sources</option>
@@ -102,16 +93,8 @@
             <option value="admin">$t:admin.identity.policies.source.admin</option>
           </options>
           <on type="change">
-            <!-- 출처 필터(코어/모듈/플러그인/운영자) — 범위 필터와 같은 형태다. -->
-            <navigate path="/admin/settings" :replace="true" :mergeQuery="true" transition_overlay_target="policy_table_card" refetch_data_sources="policies">
-              <query tab="identity" source_type="{{$event.target.value || undefined}}" :page="1"/>
-              <field name="scroll">
-                <field name="container" value="#right_content_area"/>
-                <field name="to" value="#identity_section_policies"/>
-                <field name="offset" :value="180"/>
-                <field name="block" value="start"/>
-              </field>
-            </navigate>
+            <!-- 담아만 둔다 — 조회는 검색 버튼·Enter 때 다른 조건과 함께 한다. -->
+            <set-state target="local" identityPolicySource="{{$event.target.value}}"/>
           </on>
         </select>
         <!-- 검색 필터는 설정 폼의 일부가 아니다 — 자동바인딩되면 검색어가 설정 폼 상태(filter.search)에 남아 초기화 후에도 입력창에 되살아나고, 설정 dirty 판정까지 오염시킨다. -->
@@ -124,7 +107,7 @@
           <on type="keypress" key="Enter">
             <!-- Enter 로 검색 — 입력값을 쿼리로 실어 옮긴다. 옆 검색 버튼도 입력 중인 검색어(identityPolicySearch)를 같은 방식으로 싣는다. -->
             <navigate path="/admin/settings" :replace="true" :mergeQuery="true" transition_overlay_target="policy_table_card" refetch_data_sources="policies">
-              <query tab="identity" search="{{$event.target.value || undefined}}" :page="1"/>
+              <query tab="identity" scope="{{(_local.identityPolicyScope ?? query.scope) || undefined}}" source_type="{{(_local.identityPolicySource ?? query.source_type) || undefined}}" search="{{$event.target.value || undefined}}" :page="1"/>
               <field name="scroll">
                 <field name="container" value="#right_content_area"/>
                 <field name="to" value="#identity_section_policies"/>
@@ -138,7 +121,7 @@
           <on type="click">
             <!-- Enter 키와 동일하게 입력값을 쿼리로 실어 이동한다 — refetch 만 하면 입력 중인 검색어가 반영되지 않는다. -->
             <navigate path="/admin/settings" :replace="true" :mergeQuery="true" transition_overlay_target="policy_table_card" refetch_data_sources="policies">
-              <query tab="identity" search="{{(_local.identityPolicySearch ?? query.search) || undefined}}" :page="1"/>
+              <query tab="identity" scope="{{(_local.identityPolicyScope ?? query.scope) || undefined}}" source_type="{{(_local.identityPolicySource ?? query.source_type) || undefined}}" search="{{(_local.identityPolicySearch ?? query.search) || undefined}}" :page="1"/>
               <field name="scroll">
                 <field name="container" value="#right_content_area"/>
                 <field name="to" value="#identity_section_policies"/>
@@ -152,7 +135,7 @@
         <button data-if="{{(query.scope ?? '') !== '' || (query.source_type ?? '') !== '' || (query.search ?? '') !== ''}}" type="button" class="btn btn-secondary">
           <on type="click">
             <!-- 입력창의 미제출 검색어도 함께 비운다 — 상태만 남으면 초기화가 안 된 것으로 보인다. -->
-            <set-state target="local" identityPolicySearch=""/>
+            <set-state target="local" identityPolicySearch="" identityPolicyScope="" identityPolicySource=""/>
           </on>
           <on type="click">
             <!-- audit:allow layout-list-context-navigate-merge-query 필터 초기화 — 걸려 있던 조건을 전부 비우는 것이 이 버튼의 목적이므로 병합하지 않는다. -->

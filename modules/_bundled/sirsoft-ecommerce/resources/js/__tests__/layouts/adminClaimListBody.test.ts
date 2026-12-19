@@ -187,6 +187,8 @@ describe('클레임 목록 셸 — 본체 배선 (S8b)', () => {
     expect(content.map((n) => n.id ?? n.partial)).toEqual([
       'page_header',
       'mobile_top_actions',
+      // 신청자 메뉴로 회원 한 사람만 볼 때 뜨는 안내(그 밖에는 그려지지 않는다)
+      'member_filter_banner',
       'claim_type_subtabs',
       'partials/admin_ecommerce_claim_list/_partial_filter_section.json',
       'claim_data_table_section',

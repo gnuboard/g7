@@ -912,6 +912,10 @@
     word-break: break-all;
   }
 
+  .bizppurio\:\[\&_\.btn\]\:\!w-auto .bizppurio-btn {
+    width: auto !important;
+  }
+
   .bizppurio\:\[\&_\.btn\]\:w-full .bizppurio-btn {
     width: 100%;
   }

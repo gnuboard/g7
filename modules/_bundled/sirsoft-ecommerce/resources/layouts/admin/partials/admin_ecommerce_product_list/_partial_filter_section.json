@@ -641,7 +641,7 @@
                     "responsive": {
                         "768-": {
                             "props": {
-                                "className": "ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-center"
+                                "className": "ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-start"
                             }
                         }
                     },
@@ -689,14 +689,14 @@
                             "type": "basic",
                             "name": "Div",
                             "props": {
-                                "className": "ecommerce-filter-buttons"
+                                "className": "ecommerce-filter-options"
                             },
                             "children": [
                                 {
                                     "type": "basic",
                                     "name": "Label",
                                     "props": {
-                                        "className": "ecommerce-flex-center ecommerce:gap-2 ecommerce:cursor-pointer ecommerce-text-label"
+                                        "className": "ecommerce-filter-option ecommerce-text-label"
                                     },
                                     "children": [
                                         {
@@ -730,7 +730,7 @@
                                     "type": "basic",
                                     "name": "Label",
                                     "props": {
-                                        "className": "ecommerce-flex-center ecommerce:gap-2 ecommerce:cursor-pointer ecommerce-text-label"
+                                        "className": "ecommerce-filter-option ecommerce-text-label"
                                     },
                                     "children": [
                                         {
@@ -764,7 +764,7 @@
                                     "type": "basic",
                                     "name": "Label",
                                     "props": {
-                                        "className": "ecommerce-flex-center ecommerce:gap-2 ecommerce:cursor-pointer ecommerce-text-label"
+                                        "className": "ecommerce-filter-option ecommerce-text-label"
                                     },
                                     "children": [
                                         {
@@ -798,7 +798,7 @@
                                     "type": "basic",
                                     "name": "Label",
                                     "props": {
-                                        "className": "ecommerce-flex-center ecommerce:gap-2 ecommerce:cursor-pointer ecommerce-text-label"
+                                        "className": "ecommerce-filter-option ecommerce-text-label"
                                     },
                                     "children": [
                                         {
@@ -832,7 +832,7 @@
                                     "type": "basic",
                                     "name": "Label",
                                     "props": {
-                                        "className": "ecommerce-flex-center ecommerce:gap-2 ecommerce:cursor-pointer ecommerce-text-label"
+                                        "className": "ecommerce-filter-option ecommerce-text-label"
                                     },
                                     "children": [
                                         {
@@ -875,7 +875,7 @@
                     "responsive": {
                         "768-": {
                             "props": {
-                                "className": "ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-center"
+                                "className": "ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-start"
                             }
                         }
                     },
@@ -923,14 +923,14 @@
                             "type": "basic",
                             "name": "Div",
                             "props": {
-                                "className": "ecommerce-filter-buttons"
+                                "className": "ecommerce-filter-options"
                             },
                             "children": [
                                 {
                                     "type": "basic",
                                     "name": "Label",
                                     "props": {
-                                        "className": "ecommerce-flex-center ecommerce:gap-2 ecommerce:cursor-pointer ecommerce-text-label"
+                                        "className": "ecommerce-filter-option ecommerce-text-label"
                                     },
                                     "children": [
                                         {
@@ -967,7 +967,7 @@
                                     "type": "basic",
                                     "name": "Label",
                                     "props": {
-                                        "className": "ecommerce-flex-center ecommerce:gap-2 ecommerce:cursor-pointer ecommerce-text-label"
+                                        "className": "ecommerce-filter-option ecommerce-text-label"
                                     },
                                     "children": [
                                         {
@@ -1004,7 +1004,7 @@
                                     "type": "basic",
                                     "name": "Label",
                                     "props": {
-                                        "className": "ecommerce-flex-center ecommerce:gap-2 ecommerce:cursor-pointer ecommerce-text-label"
+                                        "className": "ecommerce-filter-option ecommerce-text-label"
                                     },
                                     "children": [
                                         {
@@ -1171,7 +1171,7 @@
                     "responsive": {
                         "768-": {
                             "props": {
-                                "className": "ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-center"
+                                "className": "ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-start"
                             }
                         }
                     },
@@ -1219,14 +1219,14 @@
                             "type": "basic",
                             "name": "Div",
                             "props": {
-                                "className": "ecommerce-filter-buttons"
+                                "className": "ecommerce-filter-options"
                             },
                             "children": [
                                 {
                                     "type": "basic",
                                     "name": "Label",
                                     "props": {
-                                        "className": "ecommerce-flex-center ecommerce:gap-2 ecommerce:cursor-pointer ecommerce-text-label"
+                                        "className": "ecommerce-filter-option ecommerce-text-label"
                                     },
                                     "children": [
                                         {
@@ -1263,7 +1263,7 @@
                                     "type": "basic",
                                     "name": "Label",
                                     "props": {
-                                        "className": "ecommerce-flex-center ecommerce:gap-2 ecommerce:cursor-pointer ecommerce-text-label"
+                                        "className": "ecommerce-filter-option ecommerce-text-label"
                                     },
                                     "children": [
                                         {
@@ -1300,7 +1300,7 @@
                                     "type": "basic",
                                     "name": "Label",
                                     "props": {
-                                        "className": "ecommerce-flex-center ecommerce:gap-2 ecommerce:cursor-pointer ecommerce-text-label"
+                                        "className": "ecommerce-filter-option ecommerce-text-label"
                                     },
                                     "children": [
                                         {
@@ -1337,7 +1337,7 @@
                                     "type": "basic",
                                     "name": "Label",
                                     "props": {
-                                        "className": "ecommerce-flex-center ecommerce:gap-2 ecommerce:cursor-pointer ecommerce-text-label"
+                                        "className": "ecommerce-filter-option ecommerce-text-label"
                                     },
                                     "children": [
                                         {
@@ -1433,9 +1433,12 @@
                             "responsive": {
                                 "768-": {
                                     "props": {
-                                        "className": "ecommerce:flex-row ecommerce:items-center"
+                                        "className": "ecommerce:flex ecommerce:flex-row ecommerce:flex-wrap ecommerce:items-center ecommerce:gap-2"
                                     }
                                 }
+                            },
+                            "props": {
+                                "className": "ecommerce:flex ecommerce:flex-col ecommerce:gap-2"
                             },
                             "children": [
                                 {
@@ -1488,17 +1491,17 @@
                                             "name": "Input",
                                             "actions": [
                                                 {
-                                                    "comment": "숫자를 한 자리씩 칠 때마다 담지 않고 300ms 묶는다(자릿수를 늘리는 동안 중간값이 조건이 되지 않게).",
+                                                    "comment": "치는 대로 담는다. 조회는 [검색] 을 눌러야 나가므로 묶을 이유가 없고, 묶으면 같은 `filter` 를 고치는 옆 칸의 쓰기가 예전 값으로 덮어써 앞 칸이 빠진다.",
                                                     "type": "change",
                                                     "handler": "setState",
                                                     "params": {
                                                         "target": "_local",
                                                         "filter.minPrice": "{{$event.target.value}}"
-                                                    },
-                                                    "debounce": 300
+                                                    }
                                                 }
                                             ],
                                             "props": {
+                                                "id": "product_filter_min_price",
                                                 "type": "number",
                                                 "value": "{{_local.filter?.minPrice ?? ''}}",
                                                 "min": "0",
@@ -1520,17 +1523,17 @@
                                             "name": "Input",
                                             "actions": [
                                                 {
-                                                    "comment": "최소값과 같은 이유로 묶는다. 한쪽만 넣어도 서버는 열린 구간으로 받는다.",
+                                                    "comment": "최소값과 같은 이유로 바로 담는다. 한쪽만 넣어도 서버는 열린 구간으로 받는다.",
                                                     "type": "change",
                                                     "handler": "setState",
                                                     "params": {
                                                         "target": "_local",
                                                         "filter.maxPrice": "{{$event.target.value}}"
-                                                    },
-                                                    "debounce": 300
+                                                    }
                                                 }
                                             ],
                                             "props": {
+                                                "id": "product_filter_max_price",
                                                 "type": "number",
                                                 "value": "{{_local.filter?.maxPrice ?? ''}}",
                                                 "min": "0",
@@ -1621,11 +1624,11 @@
                                             "params": {
                                                 "target": "_local",
                                                 "filter.minStock": "{{$event.target.value}}"
-                                            },
-                                            "debounce": 300
+                                            }
                                         }
                                     ],
                                     "props": {
+                                        "id": "product_filter_min_stock",
                                         "type": "text",
                                         "value": "{{_local.filter?.minStock ?? ''}}",
                                         "placeholder": "$t:sirsoft-ecommerce.admin.product.filter.min",
@@ -1650,17 +1653,17 @@
                                     },
                                     "actions": [
                                         {
-                                            "comment": "최소 재고와 같은 이유로 묶는다. 0 을 넣으면 품절만 보는 것과 비슷하지만 품절 상태와 재고 0 이 항상 같지는 않다.",
+                                            "comment": "가격 칸과 같은 이유로 바로 담는다. 0 을 넣으면 품절만 보는 것과 비슷하지만 품절 상태와 재고 0 이 항상 같지는 않다.",
                                             "type": "change",
                                             "handler": "setState",
                                             "params": {
                                                 "target": "_local",
                                                 "filter.maxStock": "{{$event.target.value}}"
-                                            },
-                                            "debounce": 300
+                                            }
                                         }
                                     ],
                                     "props": {
+                                        "id": "product_filter_max_stock",
                                         "type": "text",
                                         "value": "{{_local.filter?.maxStock ?? ''}}",
                                         "placeholder": "$t:sirsoft-ecommerce.admin.product.filter.max",
@@ -1764,6 +1767,153 @@
                             ]
                         }
                     ]
+                },
+                {
+                    "id": "label_filter_row",
+                    "type": "basic",
+                    "name": "Div",
+                    "slot": "{{(_local.visibleFilters || []).includes('label') ? 'basic_filters' : 'detail_filters'}}",
+                    "slotOrder": 10,
+                    "responsive": {
+                        "768-": {
+                            "props": {
+                                "className": "ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-start"
+                            }
+                        }
+                    },
+                    "props": {
+                        "className": "ecommerce:flex ecommerce:flex-col ecommerce:gap-2"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Input",
+                            "actions": [
+                                {
+                                    "comment": "라벨 필터 노출 스위치. 어떤 필터를 기본에 둘지는 운영자별 취향이라 서버가 아니라 브라우저에 남긴다 — 여기서는 상태만 바꾸고, 저장은 셸의 필터 표시 선택기가 바뀐 값을 받아 브라우저에 남긴다.",
+                                    "type": "change",
+                                    "handler": "setState",
+                                    "params": {
+                                        "target": "_local",
+                                        "visibleFilters": "{{(_local.visibleFilters || []).includes('label') ? (_local.visibleFilters || []).filter(f => f !== 'label') : [...(_local.visibleFilters || []), 'label']}}"
+                                    }
+                                }
+                            ],
+                            "props": {
+                                "type": "checkbox",
+                                "aria-label": "$t:sirsoft-ecommerce.admin.product.filter.label",
+                                "className": "{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2' : 'ecommerce:hidden ecommerce-hidden'}}",
+                                "checked": "{{(_local.visibleFilters || []).includes('label')}}"
+                            }
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "responsive": {
+                                "768-": {
+                                    "props": {
+                                        "className": "ecommerce:text-sm ecommerce:text-gray-600 ecommerce:dark:text-gray-400 ecommerce:mb-0 ecommerce:shrink-0 ecommerce:flex ecommerce:items-center ecommerce:w-32"
+                                    }
+                                }
+                            },
+                            "props": {
+                                "className": "ecommerce:text-sm ecommerce:text-gray-600 ecommerce:block ecommerce:mb-2 ecommerce:dark:text-gray-400 ecommerce:w-32"
+                            },
+                            "text": "$t:sirsoft-ecommerce.admin.product.filter.label"
+                        },
+                        {
+                            "id": "label_filter_options",
+                            "type": "basic",
+                            "name": "Div",
+                            "props": {
+                                "className": "ecommerce-filter-options"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Label",
+                                    "props": {
+                                        "className": "ecommerce-filter-option ecommerce-text-label"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Input",
+                                            "actions": [
+                                                {
+                                                    "comment": "\"전체\" 는 빈 배열이다 — 라벨 조건을 뺀다.",
+                                                    "type": "change",
+                                                    "handler": "setState",
+                                                    "params": {
+                                                        "target": "_local",
+                                                        "filter.labelIds": []
+                                                    }
+                                                }
+                                            ],
+                                            "props": {
+                                                "type": "checkbox",
+                                                "className": "ecommerce-checkbox",
+                                                "checked": "{{(_local.filter.labelIds || []).length === 0}}"
+                                            }
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "text": "$t:common.all"
+                                        }
+                                    ]
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Label",
+                                    "iteration": {
+                                        "source": "{{product_labels?.data?.data ?? []}}",
+                                        "item_var": "label"
+                                    },
+                                    "props": {
+                                        "className": "ecommerce-filter-option ecommerce-text-label"
+                                    },
+                                    "children": [
+                                        {
+                                            "id": "label_filter_{{label.id}}",
+                                            "type": "basic",
+                                            "name": "Input",
+                                            "actions": [
+                                                {
+                                                    "comment": "붙은 라벨로 거른다. 여럿을 고르면 고른 라벨이 모두 붙은 상품만 남는다(사용자 목록의 라벨 칩과 같다, 최대 10개).\n                     기간이 끝났거나 꺼진 라벨이 붙은 상품도 나온다 — 찾아서 뗄 수 있어야 한다.",
+                                                    "type": "change",
+                                                    "handler": "setState",
+                                                    "params": {
+                                                        "target": "_local",
+                                                        "filter.labelIds": "{{(_local.filter.labelIds || []).includes(String(label.id)) ? (_local.filter.labelIds || []).filter(id => id !== String(label.id)) : [...(_local.filter.labelIds || []), String(label.id)]}}"
+                                                    }
+                                                }
+                                            ],
+                                            "props": {
+                                                "type": "checkbox",
+                                                "className": "ecommerce-checkbox",
+                                                "checked": "{{(_local.filter.labelIds || []).includes(String(label.id))}}",
+                                                "disabled": "{{!(_local.filter.labelIds || []).includes(String(label.id)) && (_local.filter.labelIds || []).length >= 10}}"
+                                            }
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "text": "{{$localized(label.name) + (label.is_active ? '' : ' (' + $t('sirsoft-ecommerce.admin.product.labels.inactive') + ')')}}"
+                                        }
+                                    ]
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "props": {
+                                        "className": "ecommerce-filter-hint"
+                                    },
+                                    "text": "$t:sirsoft-ecommerce.admin.product.filter.label_all_hint"
+                                }
+                            ]
+                        }
+                    ]
                 }
             ]
         },
@@ -1851,7 +2001,8 @@
                                             "maxPrice": "{{preset.conditions?.maxPrice || ''}}",
                                             "minStock": "{{preset.conditions?.minStock || ''}}",
                                             "maxStock": "{{preset.conditions?.maxStock || ''}}",
-                                            "shippingPolicy": "{{preset.conditions?.shippingPolicy || ''}}"
+                                            "shippingPolicy": "{{preset.conditions?.shippingPolicy || ''}}",
+                                            "labelIds": "{{[].concat(preset.conditions?.labelIds ?? (preset.conditions?.labelId ? [preset.conditions.labelId] : [])).map(String)}}"
                                         }
                                     }
                                 },
@@ -1889,7 +2040,9 @@
                                             "max_price": "{{preset.conditions?.maxPrice || null}}",
                                             "min_stock": "{{preset.conditions?.minStock || null}}",
                                             "max_stock": "{{preset.conditions?.maxStock || null}}",
-                                            "shipping_policy_id": "{{preset.conditions?.shippingPolicy || null}}"
+                                            "shipping_policy_id": "{{preset.conditions?.shippingPolicy || null}}",
+                                            "label_ids": "{{[].concat(preset.conditions?.labelIds ?? (preset.conditions?.labelId ? [preset.conditions.labelId] : [])).length > 0 ? [].concat(preset.conditions?.labelIds ?? [preset.conditions.labelId]).map(String) : null}}",
+                                            "label_id": "{{null}}"
                                         }
                                     }
                                 },
@@ -2052,6 +2205,7 @@
                                         }
                                     ],
                                     "props": {
+                                        "id": "product_filter_keyword",
                                         "type": "text",
                                         "placeholder": "$t:sirsoft-ecommerce.admin.product.search.placeholder",
                                         "className": "ecommerce-input ecommerce:pl-10",
@@ -2450,7 +2604,8 @@
                                                             "maxPrice": "",
                                                             "minStock": "",
                                                             "maxStock": "",
-                                                            "shippingPolicy": ""
+                                                            "shippingPolicy": "",
+                                                            "labelIds": []
                                                         }
                                                     }
                                                 },

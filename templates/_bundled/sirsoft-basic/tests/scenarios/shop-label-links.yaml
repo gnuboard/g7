@@ -1,0 +1,48 @@
+# 시나리오 매니페스트 — 라벨 뱃지 링크와 목록의 라벨 칩 줄
+# 참조: docs/testing-guide.md "기능 단위 시나리오 매트릭스"
+
+feature: shop_label_links
+
+description: >-
+  상품 카드와 상세의 라벨 뱃지가 전체 상품 목록을 그 라벨로 거른 화면(`{shop}/products?label={주소 이름}`)으로 간다.
+  라벨 전용 화면은 메뉴·주소 복사·위젯 「더보기」로만 연다. 뱃지 링크는 카드 링크의 형제다.
+  전체 상품 목록과 분류 화면에서 라벨 칩을 여럿 켜면 모두 붙은 상품만 남고, 조건은 주소에 산다.
+
+test_files:
+  - templates/_bundled/sirsoft-basic/src/components/composite/__tests__/ProductCard.labelLink.test.tsx
+  - templates/_bundled/sirsoft-basic/__tests__/layouts/shop-label-filter.test.tsx
+  - templates/_bundled/sirsoft-basic/__tests__/layouts/shop-show-label-link.test.tsx
+
+axes:
+  case:
+    - card_badge               # 카드 뱃지
+    - card_badge_without_slug  # 주소 이름이 없는 라벨
+    - detail_badge             # 상세 뱃지
+    - filter_requests          # 칩 줄의 자료와 요청
+    - filter_toggle            # 칩 켜고 끄기
+    - filter_limits            # 10개 상한·빈 줄·초기화
+
+coverage_strategy: pairwise
+
+exclusions:
+  - { case: card_badge, reason: "제외 없음 — 단일 축" }
+
+effects:
+  - badge_is_sibling_link        # 링크 안에 링크 없음
+  - badge_click_goes_to_label    # 뱃지는 필터 화면, 카드는 상세 — 이동이 갈림
+  - badge_name_and_hit_area      # 읽는 이름·누르는 자리
+  - badge_without_slug_is_text   # 글자
+  - detail_badge_links_to_label  # 상세 뱃지도 필터 화면
+  - detail_badge_keeps_colors    # 색 유지
+  - filter_requests_follow_url   # 주소의 라벨로 요청
+  - filter_row_above_sort_bar    # 자리
+  - filter_chip_toggles_label    # 더하기·빼기
+  - filter_pressed_state         # 눌림 상태와 색
+  - filter_locks_at_ten          # 잠금
+  - filter_reset_button          # 초기화
+  - filter_editor_ready          # 표본·문구
+
+validation:
+  audit_rule: test-scenario-reverse-mapping
+  note: |
+    실제 누르는 넓이·칩 줄 넘침·뒤로 가기는 브라우저 실측이 함께 덮는다.

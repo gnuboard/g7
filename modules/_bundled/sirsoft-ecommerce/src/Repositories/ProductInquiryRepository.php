@@ -306,7 +306,7 @@ class ProductInquiryRepository implements ProductInquiryRepositoryInterface
             // inquirable 은 쿼리 단계에서 eager load 하지 않는다 — 문의 본문은 게시판 모듈의 글에
             // morph 로 걸려 있고, 그 모듈이 없거나 morph 별칭이 등록되지 않은 환경에서는 관계를
             // 푸는 순간 "Class not found" 로 목록 전체가 죽는다. 아래에서 풀리는 행만 골라 싣는다.
-            relations: ['user:'.User::displayColumns(), 'product:id,name,display_status,sales_status'],
+            relations: ['user:'.User::displayColumns(), 'product:id,product_code,name,display_status,sales_status'],
             resultCap: PaginationLimits::resultCap('admin.product_inquiries'),
         );
 

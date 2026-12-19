@@ -1572,7 +1572,7 @@ php-fpm `request_terminate_timeout`·프록시 응답 제한은 PHP 가 읽지 �
 | 파일 | 경로 |
 |------|------|
 | CoreUpdateCommand | `app/Console/Commands/Core/CoreUpdateCommand.php` |
-| CoreCheckUpdatesCommand | `app/Console/Commands/Core/CoreCheckUpdatesCommand.php` |
+| CheckCoreUpdatesCommand | `app/Console/Commands/Core/CheckCoreUpdatesCommand.php` |
 | CoreUpdateService | `app/Services/CoreUpdateService.php` |
 | CoreUpdateController | `app/Http/Controllers/Api/Admin/CoreUpdateController.php` |
 | CoreVersionChecker | `app/Extension/CoreVersionChecker.php` |

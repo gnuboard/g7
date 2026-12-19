@@ -38,10 +38,10 @@
     </div>
     <div data-ref="filter_grid" class="filter-grid">
       <div data-ref="status_filter" class="flex flex-col gap-2">
-        <responsive on="768-" class="flex flex-row gap-2 items-center"/>
+        <responsive on="768-" class="flex flex-row gap-2 items-start"/>
         <span class="filter-field-label w-32"><responsive on="768-" class-merge="mb-0 shrink-0 flex items-center"/>$t:admin.identity.logs.filter.status_label</span>
-        <div class="flex-center flex-wrap gap-2">
-          <label class="inline-clickable">
+        <div class="filter-options">
+          <label class="filter-option">
             <input type="checkbox" class="checkbox" checked="{{!_local.filter.statuses || _local.filter.statuses.length === 0}}">
               <on type="change">
                 <!-- 상태 「전체」는 고른 것이 없는 상태 그 자체다 — 비우면 옆 칸들의 체크도 함께 풀린다. -->
@@ -50,7 +50,7 @@
             </input>
             <span class="text-label">$t:admin.identity.logs.filter.status_all</span>
           </label>
-          <label data-each="st in {{['requested','sent','verified','failed','expired','cancelled','policy_violation_logged']}}" class="inline-clickable">
+          <label data-each="st in {{['requested','sent','verified','failed','expired','cancelled','policy_violation_logged']}}" class="filter-option">
             <input type="checkbox" class="checkbox" checked="{{(_local.filter.statuses || []).includes(st)}}">
               <on type="change">
                 <!-- 상태 목록은 여기 박아 둔 일곱 개이고 라벨만 상태 이름으로 언어팩에서 찾아 붙인다.
@@ -66,10 +66,10 @@
         </div>
       </div>
       <div data-ref="purpose_filter" class="flex flex-col gap-2">
-        <responsive on="768-" class="flex flex-row gap-2 items-center"/>
+        <responsive on="768-" class="flex flex-row gap-2 items-start"/>
         <span class="filter-field-label w-32"><responsive on="768-" class-merge="mb-0 shrink-0 flex items-center"/>$t:admin.identity.logs.filter.purpose_label</span>
-        <div class="flex-center flex-wrap gap-2">
-          <label class="inline-clickable">
+        <div class="filter-options">
+          <label class="filter-option">
             <input type="checkbox" class="checkbox" checked="{{!_local.filter.purposes || _local.filter.purposes.length === 0}}">
               <on type="change">
                 <!-- 용도 「전체」도 같은 꼴 — 비우는 것이 곧 조건 없음이다. -->
@@ -78,7 +78,7 @@
             </input>
             <span class="text-label">$t:admin.identity.logs.filter.purpose_all</span>
           </label>
-          <label data-each="pp in {{identityPurposes?.data ?? []}}" class="inline-clickable">
+          <label data-each="pp in {{identityPurposes?.data ?? []}}" class="filter-option">
             <input type="checkbox" class="checkbox" checked="{{(_local.filter.purposes || []).includes(pp.id)}}">
               <on type="change">
                 <!-- 용도 목록은 코어와 확장이 등록한 것을 받아 온 것이라 설치 구성마다 다르다 — 여기에 안 보이는 용도는 아직 등록되지 않은 것이다. -->
@@ -110,10 +110,10 @@
       </div>
     </div>
     <div data-ref="channel_filter" data-if="{{(identityProviders?.data ?? []).some(p => Array.isArray(p.channels) &amp;&amp; p.channels.length > 0)}}" class="flex flex-col gap-2">
-      <responsive on="768-" class="flex flex-row gap-2 items-center"/>
+      <responsive on="768-" class="flex flex-row gap-2 items-start"/>
       <span class="filter-field-label w-32"><responsive on="768-" class-merge="mb-0 shrink-0 flex items-center"/>$t:admin.identity.logs.filter.channel_label</span>
-      <div class="flex-center flex-wrap gap-2">
-        <label data-each="ch in {{Array.from(new Set((identityProviders?.data ?? []).flatMap(p => Array.isArray(p.channels) ? p.channels : [])))}}" class="inline-clickable">
+      <div class="filter-options">
+        <label data-each="ch in {{Array.from(new Set((identityProviders?.data ?? []).flatMap(p => Array.isArray(p.channels) ? p.channels : [])))}}" class="filter-option">
           <input type="checkbox" class="checkbox" checked="{{(_local.filter.channels || []).includes(ch)}}">
             <on type="change">
               <!-- 수단 목록은 설치된 제공자들이 내건 채널을 한데 모아 중복을 걷어낸 것이다 — 그래서 제공자가 늘면 칸도 늘고, 하나도 없으면 이 줄 자체가 안 보인다. -->
@@ -136,10 +136,10 @@
     </div>
     <div data-ref="advanced_filters" data-if="{{_local.filter.advancedOpen === true}}" class="filter-grid mt-3 pt-3">
       <div data-ref="origin_type_filter" class="flex flex-col gap-2">
-        <responsive on="768-" class="flex flex-row gap-2 items-center"/>
+        <responsive on="768-" class="flex flex-row gap-2 items-start"/>
         <span class="filter-field-label w-32"><responsive on="768-" class-merge="mb-0 shrink-0 flex items-center"/>$t:admin.identity.logs.filter.origin_type_label</span>
-        <div class="flex-center flex-wrap gap-2">
-          <label data-each="ot in {{['route','hook','policy','middleware','api','custom','system']}}" class="inline-clickable">
+        <div class="filter-options">
+          <label data-each="ot in {{['route','hook','policy','middleware','api','custom','system']}}" class="filter-option">
             <input type="checkbox" class="checkbox" checked="{{(_local.filter.originTypes || []).includes(ot)}}">
               <on type="change">
                 <!-- 인증을 **무엇이 걸었는가** — 라우트·훅·정책·미들웨어처럼 요구가 나온 자리의 종류다. 어느 확장이 걸었는지는 아래 두 칸(구분·식별자)에서 좁힌다. -->

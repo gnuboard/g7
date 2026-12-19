@@ -352,6 +352,9 @@
             "ctr": "클릭률 {{value}}",
             "empty": "아직 기록이 없습니다.",
             "partial_note": "* 12개월은 월 단위이고, 첫 달과 이번 달은 기간 일부만 합한 값입니다."
+        },
+        "list_tools": {
+            "per_page": "{{count}}개"
         }
     },
     "settings": {

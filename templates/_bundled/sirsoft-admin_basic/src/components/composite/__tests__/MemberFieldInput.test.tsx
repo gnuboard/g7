@@ -85,7 +85,7 @@ vi.mock('../SearchableDropdown', () => ({
   SearchableDropdown: ({ options = [], value, onChange, disabled, triggerLabel, searchPlaceholder, noResultsText, ...rest }: any) => (
     <div data-part="SearchableDropdown" data-value={value ?? ''} data-disabled={disabled ? 'true' : 'false'} data-trigger-label={triggerLabel} data-search-placeholder={searchPlaceholder} data-no-results={noResultsText} aria-label={rest['aria-label']}>
       {options.map((option: any) => (
-        <button key={option.value} type="button" data-country={option.value} onClick={() => onChange?.(option.value)}>
+        <button key={option.value} type="button" data-country={option.value} data-icon={option.iconClass} onClick={() => onChange?.(option.value)}>
           {option.label}
         </button>
       ))}
@@ -373,6 +373,8 @@ describe('MemberFieldInput (관리자 템플릿)', () => {
     expect(dropdown.getAttribute('data-no-results')).toBe('common.no_results');
     const buttons = Array.from(dropdown.querySelectorAll('[data-country]'));
     expect(buttons.map((button) => button.getAttribute('data-country'))).toEqual(MEMBER_FIELD_COUNTRY_CODES);
+    // 선택지마다 국기 그림을 싣는다
+    expect(buttons.map((button) => button.getAttribute('data-icon'))).toEqual(MEMBER_FIELD_COUNTRY_CODES.map((code) => `fi fi-${code.toLowerCase()}`));
     expect(buttons[0].textContent).toBe('대한민국');
     expect(buttons[1].textContent).toBe('미국');
     // 번역이 없는 국가는 코드로 보인다

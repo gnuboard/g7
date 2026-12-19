@@ -89,7 +89,9 @@ describe('회원 항목 보기 조각', () => {
    */
   it('라벨과 보기용 값을 그리고, 값이 없으면 「-」를 보인다', () => {
     for (const branch of [line, multiline]) {
-      const [label, value] = branch.children ?? [];
+      const [label, box] = branch.children ?? [];
+      // 한 줄 항목의 값은 국기 자리와 글자로 나뉜다
+      const value = box.children?.at(-1) ?? box;
       expect(label.text).toBe('{{field.label}}');
       expect(value.text).toBe("{{field.display_value || '-'}}");
       expect(evaluate(value.text!, { field: { display_value: '직장인' } })).toBe('직장인');
@@ -99,6 +101,18 @@ describe('회원 항목 보기 조각', () => {
     }
     // 여러 줄 글은 줄바꿈을 살린다
     expect((multiline.children ?? [])[1].props?.className).toContain('whitespace-pre-wrap');
+  });
+
+  /**
+   * @scenario part=flag
+   * @effects country_flag_or_option_icon_before_value
+   */
+  it('국가 값 앞에는 국기를, 확장이 선택지에 실은 그림이 있으면 그 그림을 그린다. 그 밖의 항목에는 없다', () => {
+    const flag = ((line.children ?? [])[1].children ?? [])[0];
+    expect(evaluate(flag.if!, { field: { display_value: '직장인' } })).toBe(false);
+    expect(evaluate(flag.if!, { field: { display_country: 'KR' } })).toBe(true);
+    expect(evaluate(flag.props?.className, { field: { display_country: 'KR' } })).toBe('fi fi-kr mr-1.5');
+    expect(evaluate(flag.props?.className, { field: { display_icon_class: 'shop-flag shop-flag-us' } })).toBe('shop-flag shop-flag-us mr-1.5');
   });
 
   /**

@@ -257,6 +257,18 @@ describe('slots.content 구조 검증', () => {
     });
 
     describe('검색 필터 영역 검증', () => {
+        /** 필터 행의 라디오 값 목록 — 고르는 즉시 주소를 바꾸는 동작이 없고 `_local.filter.{key}` 에만 담는지도 함께 본다 */
+        function radioValues(rowId: string, key: string): string[] {
+            const radios = findAllByName(findById(contentRoot, rowId), 'Input').filter((i: any) => i.props?.type === 'radio');
+            for (const radio of radios) {
+                const actions = JSON.stringify(radio.actions);
+                expect(actions).not.toContain('"navigate"');
+                expect(actions).toContain(`"filter.${key}":"${radio.props.value}"`);
+            }
+
+            return radios.map((r: any) => r.props.value);
+        }
+
         // @scenario area=filter
         // @effects review_admin_list_filter_controls_bind_to_query_params
         it('filter_card 요소가 존재해야 한다', () => {
@@ -308,21 +320,22 @@ describe('slots.content 구조 검증', () => {
 
         // @scenario area=filter
         // @effects review_admin_list_filter_controls_bind_to_query_params
-        it('별점 필터에 1점~5점 및 전체 버튼이 있어야 한다 (최소 6개)', () => {
-            const ratingRow = findById(contentRoot, 'filter_rating_row');
-            const buttons = findAllByName(ratingRow, 'Button');
-            expect(buttons.length).toBeGreaterThanOrEqual(6);
+        it('별점 선택지는 전체와 5점~1점이고 고르면 담기만 한다', () => {
+            expect(radioValues('filter_rating_row', 'rating')).toEqual(['', '5', '4', '3', '2', '1']);
         });
 
         // @scenario area=filter
         // @effects review_admin_list_filter_controls_bind_to_query_params
-        it('별점 필터 버튼들이 rating 쿼리 파라미터를 업데이트해야 한다', () => {
-            const ratingRow = findById(contentRoot, 'filter_rating_row');
-            const buttons = findAllByName(ratingRow, 'Button');
-            const has5star = buttons.some((b: any) =>
-                b.actions?.some((a: any) => a.params?.query?.rating === '5'),
-            );
-            expect(has5star).toBe(true);
+        it('고른 조건은 검색 버튼과 Enter 가 함께 쓰는 searchReviews 하나로 주소에 옮긴다', () => {
+            const search = layout.named_actions.searchReviews;
+            const nav = JSON.stringify(search);
+            for (const key of ['rating', 'reply_status', 'photo', 'status', 'start_date', 'end_date', 'search_keyword']) {
+                expect(nav).toContain(`"${key}":"{{_local.filter.`);
+            }
+            const button = findById(contentRoot, 'search_button');
+            expect(JSON.stringify(button.actions)).toContain('"actionRef":"searchReviews"');
+            const keyword = findAllByName(findById(contentRoot, 'search_row'), 'Input')[0];
+            expect(asArray(keyword.actions).some((a: any) => a.key === 'Enter' && a.actionRef === 'searchReviews')).toBe(true);
         });
 
         // @scenario area=filter
@@ -334,17 +347,8 @@ describe('slots.content 구조 검증', () => {
 
         // @scenario area=filter
         // @effects review_admin_list_filter_controls_bind_to_query_params
-        it('답변 상태 필터에 replied/not_replied 버튼이 있어야 한다', () => {
-            const replyStatusRow = findById(contentRoot, 'filter_reply_status_row');
-            const buttons = findAllByName(replyStatusRow, 'Button');
-            const hasReplied = buttons.some((b: any) =>
-                b.actions?.some((a: any) => a.params?.query?.reply_status === 'replied'),
-            );
-            const hasNotReplied = buttons.some((b: any) =>
-                b.actions?.some((a: any) => a.params?.query?.reply_status === 'not_replied'),
-            );
-            expect(hasReplied).toBe(true);
-            expect(hasNotReplied).toBe(true);
+        it('답변 상태는 서버가 받는 값(replied·unreplied)을 보낸다 — not_replied 는 422 로 거절된다', () => {
+            expect(radioValues('filter_reply_status_row', 'replyStatus')).toEqual(['', 'replied', 'unreplied']);
         });
 
         // @scenario area=filter
@@ -356,17 +360,8 @@ describe('slots.content 구조 검증', () => {
 
         // @scenario area=filter
         // @effects review_admin_list_filter_controls_bind_to_query_params
-        it('포토리뷰 필터에 photo/normal 버튼이 있어야 한다', () => {
-            const photoRow = findById(contentRoot, 'filter_photo_row');
-            const buttons = findAllByName(photoRow, 'Button');
-            const hasPhoto = buttons.some((b: any) =>
-                b.actions?.some((a: any) => a.params?.query?.photo === 'photo'),
-            );
-            const hasNormal = buttons.some((b: any) =>
-                b.actions?.some((a: any) => a.params?.query?.photo === 'normal'),
-            );
-            expect(hasPhoto).toBe(true);
-            expect(hasNormal).toBe(true);
+        it('사진 유무 선택지는 전체·photo·normal 이고 고르면 담기만 한다', () => {
+            expect(radioValues('filter_photo_row', 'photo')).toEqual(['', 'photo', 'normal']);
         });
 
         // @scenario area=filter
@@ -378,17 +373,8 @@ describe('slots.content 구조 검증', () => {
 
         // @scenario area=filter
         // @effects review_admin_list_filter_controls_bind_to_query_params
-        it('리뷰 상태 필터에 visible/hidden 버튼이 있어야 한다', () => {
-            const statusRow = findById(contentRoot, 'filter_review_status_row');
-            const buttons = findAllByName(statusRow, 'Button');
-            const hasVisible = buttons.some((b: any) =>
-                b.actions?.some((a: any) => a.params?.query?.status === 'visible'),
-            );
-            const hasHidden = buttons.some((b: any) =>
-                b.actions?.some((a: any) => a.params?.query?.status === 'hidden'),
-            );
-            expect(hasVisible).toBe(true);
-            expect(hasHidden).toBe(true);
+        it('노출 상태 선택지는 전체·visible·hidden·승인 대기·반려 이고 고르면 담기만 한다', () => {
+            expect(radioValues('filter_review_status_row', 'status')).toEqual(['', 'visible', 'hidden', 'pending', 'rejected']);
         });
 
         // @scenario area=filter

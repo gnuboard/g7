@@ -115,7 +115,7 @@
                     "responsive": {
                         "768-": {
                             "props": {
-                                "className": "ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-center"
+                                "className": "ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-start"
                             }
                         }
                     },
@@ -164,7 +164,7 @@
                             "type": "basic",
                             "name": "Div",
                             "props": {
-                                "className": "ecommerce-flex-center ecommerce:flex-wrap ecommerce:gap-3"
+                                "className": "ecommerce-filter-options"
                             },
                             "children": [
                                 {
@@ -175,7 +175,7 @@
                                         "item_var": "opt"
                                     },
                                     "props": {
-                                        "className": "ecommerce-flex-center ecommerce:gap-1 ecommerce:cursor-pointer"
+                                        "className": "ecommerce-filter-option"
                                     },
                                     "children": [
                                         {
@@ -224,7 +224,7 @@
                     "responsive": {
                         "768-": {
                             "props": {
-                                "className": "ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-center"
+                                "className": "ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-start"
                             }
                         }
                     },
@@ -273,7 +273,7 @@
                             "type": "basic",
                             "name": "Div",
                             "props": {
-                                "className": "ecommerce-flex-center ecommerce:flex-wrap ecommerce:gap-3"
+                                "className": "ecommerce-filter-options"
                             },
                             "children": [
                                 {
@@ -284,7 +284,7 @@
                                         "item_var": "vopt"
                                     },
                                     "props": {
-                                        "className": "ecommerce-flex-center ecommerce:gap-1 ecommerce:cursor-pointer"
+                                        "className": "ecommerce-filter-option"
                                     },
                                     "children": [
                                         {
@@ -333,7 +333,7 @@
                     "responsive": {
                         "768-": {
                             "props": {
-                                "className": "ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-center"
+                                "className": "ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-start"
                             }
                         }
                     },
@@ -382,7 +382,7 @@
                             "type": "basic",
                             "name": "Div",
                             "props": {
-                                "className": "ecommerce-flex-center ecommerce:flex-wrap ecommerce:gap-3"
+                                "className": "ecommerce-filter-options"
                             },
                             "children": [
                                 {
@@ -393,7 +393,7 @@
                                         "item_var": "aopt"
                                     },
                                     "props": {
-                                        "className": "ecommerce-flex-center ecommerce:gap-1 ecommerce:cursor-pointer"
+                                        "className": "ecommerce-filter-option"
                                     },
                                     "children": [
                                         {

@@ -53,6 +53,7 @@ use Modules\Sirsoft\Ecommerce\Http\Controllers\Public\OrderController as PublicO
 use Modules\Sirsoft\Ecommerce\Http\Controllers\Public\ProductController as PublicProductController;
 use Modules\Sirsoft\Ecommerce\Http\Controllers\Public\ProductImageController;
 use Modules\Sirsoft\Ecommerce\Http\Controllers\Public\ProductInquiryController as PublicProductInquiryController;
+use Modules\Sirsoft\Ecommerce\Http\Controllers\Public\ProductLabelController as PublicProductLabelController;
 use Modules\Sirsoft\Ecommerce\Http\Controllers\Public\ProductReviewController as PublicProductReviewController;
 use Modules\Sirsoft\Ecommerce\Http\Controllers\Public\PublicCouponController;
 use Modules\Sirsoft\Ecommerce\Http\Controllers\Public\ReviewFeedController;
@@ -105,6 +106,7 @@ Route::prefix('categories')->group(function () {
 // GET /api/modules/sirsoft-ecommerce/products/popular - 인기 상품 조회
 // GET /api/modules/sirsoft-ecommerce/products/new - 신상품 조회
 // GET /api/modules/sirsoft-ecommerce/products/recent - 최근 본 상품 조회
+// GET /api/modules/sirsoft-ecommerce/products/by-label - 라벨 정보와 그 라벨의 상품 조회
 // GET /api/modules/sirsoft-ecommerce/products/{id} - 공개 상품 상세 조회
 // GET /api/modules/sirsoft-ecommerce/products/{id}/related - 관련 상품 조회
 Route::prefix('products')->middleware(['optional.sanctum', 'permission:user,sirsoft-ecommerce.user-products.read'])->group(function () {
@@ -120,6 +122,9 @@ Route::prefix('products')->middleware(['optional.sanctum', 'permission:user,sirs
 
     Route::get('/recent', [PublicProductController::class, 'recent'])
         ->name('products.recent');
+
+    Route::get('/by-label', [PublicProductController::class, 'byLabel'])
+        ->name('products.by-label');
 
     // 상품 상세 — product_code 기준(상품코드 규칙과 같은 문자: 영문·숫자·하이픈·밑줄 — StoreProductRequest::PRODUCT_CODE_PATTERN). 숫자 ID 도 하위호환 허용
     // (Product::resolveRouteBinding 이 code/id 자동 해석).
@@ -153,6 +158,18 @@ Route::prefix('products')->middleware(['optional.sanctum', 'permission:user,sirs
         ->where('product', '[0-9A-Za-z_-]+')
         ->middleware(['auth:sanctum', 'throttle:sirsoft-ecommerce.inquiry-write'])
         ->name('products.inquiries.store');
+});
+
+// 공개 상품 라벨 API
+// GET /api/modules/sirsoft-ecommerce/product-labels - 사용자 목록에 걸 수 있는 라벨 목록
+// GET /api/modules/sirsoft-ecommerce/product-labels/{slug} - 주소 이름으로 사용 중인 라벨 조회
+Route::prefix('product-labels')->middleware(['optional.sanctum', 'permission:user,sirsoft-ecommerce.user-products.read'])->group(function () {
+    Route::get('/', [PublicProductLabelController::class, 'index'])
+        ->name('product-labels.index');
+
+    Route::get('/{slug}', [PublicProductLabelController::class, 'show'])
+        ->where('slug', '[a-z0-9-]+')
+        ->name('product-labels.show');
 });
 
 // 쿠폰존 — 받을 수 있는 쿠폰 목록 (비로그인 공개)
@@ -1242,6 +1259,7 @@ Route::prefix('admin')->middleware(['auth:sanctum', 'admin'])->group(function ()
     // PUT    /api/modules/sirsoft-ecommerce/admin/products/{product} - 상품 수정
     // DELETE /api/modules/sirsoft-ecommerce/admin/products/{product} - 상품 삭제
     // PATCH  /api/modules/sirsoft-ecommerce/admin/products/bulk-update - 통합 일괄 업데이트
+    // PATCH  /api/modules/sirsoft-ecommerce/admin/products/bulk-labels - 일괄 라벨 붙이기·떼기
     // PATCH  /api/modules/sirsoft-ecommerce/admin/products/bulk-status - 일괄 상태 변경 (deprecated)
     // PATCH  /api/modules/sirsoft-ecommerce/admin/products/bulk-price - 일괄 가격 변경 (deprecated)
     // PATCH  /api/modules/sirsoft-ecommerce/admin/products/bulk-stock - 일괄 재고 변경 (deprecated)
@@ -1332,6 +1350,11 @@ Route::prefix('admin')->middleware(['auth:sanctum', 'admin'])->group(function ()
         Route::patch('/bulk-status', [AdminProductController::class, 'bulkUpdateStatus'])
             ->middleware('permission:admin,sirsoft-ecommerce.products.update')
             ->name('admin.products.bulk-status');
+
+        // 여러 상품에 라벨 붙이기·떼기
+        Route::patch('/bulk-labels', [AdminProductController::class, 'bulkUpdateLabels'])
+            ->middleware('permission:admin,sirsoft-ecommerce.products.update')
+            ->name('admin.products.bulk-labels');
 
         Route::patch('/bulk-price', [AdminProductController::class, 'bulkUpdatePrice'])
             ->middleware('permission:admin,sirsoft-ecommerce.products.update')
@@ -1551,6 +1574,7 @@ Route::prefix('admin')->middleware(['auth:sanctum', 'admin'])->group(function ()
     // GET    /api/modules/sirsoft-ecommerce/admin/product-labels/{id} - 라벨 상세
     // POST   /api/modules/sirsoft-ecommerce/admin/product-labels - 라벨 생성
     // PUT    /api/modules/sirsoft-ecommerce/admin/product-labels/{id} - 라벨 수정
+    // PUT    /api/modules/sirsoft-ecommerce/admin/product-labels/order - 라벨 순서 저장
     // DELETE /api/modules/sirsoft-ecommerce/admin/product-labels/{id} - 라벨 삭제
     // PATCH  /api/modules/sirsoft-ecommerce/admin/product-labels/{id}/toggle-status - 상태 토글
     Route::prefix('product-labels')->group(function () {
@@ -1561,6 +1585,11 @@ Route::prefix('admin')->middleware(['auth:sanctum', 'admin'])->group(function ()
         Route::post('/', [ProductLabelController::class, 'store'])
             ->middleware('permission:admin,sirsoft-ecommerce.product-labels.create')
             ->name('admin.product-labels.store');
+
+        // 순서 저장 (리터럴 — `/{id}` 보다 위)
+        Route::put('/order', [ProductLabelController::class, 'reorder'])
+            ->middleware('permission:admin,sirsoft-ecommerce.product-labels.update')
+            ->name('admin.product-labels.reorder');
 
         Route::get('/{id}', [ProductLabelController::class, 'show'])
             ->middleware('permission:admin,sirsoft-ecommerce.product-labels.read')

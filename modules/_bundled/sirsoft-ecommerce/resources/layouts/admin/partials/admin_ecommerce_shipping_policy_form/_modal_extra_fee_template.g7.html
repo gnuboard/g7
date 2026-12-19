@@ -12,7 +12,7 @@
   <modal data-type="composite" data-ref="extra_fee_template" title="$t:sirsoft-ecommerce.admin.shipping_policy.modal_extra_fee.title" width="900px" class="ecommerce:max-w-[calc(100vw-2rem)]">
     <div data-ref="modal_content">
       <div data-ref="search_section" class="ecommerce:flex ecommerce:gap-2">
-        <input type="text" value="{{$parent._local.templateSearch ?? ''}}" placeholder="$t:sirsoft-ecommerce.admin.shipping_policy.modal_extra_fee.search_placeholder" class="ecommerce-input ecommerce:flex-1">
+        <input id="extra_fee_template_search" type="text" value="{{$parent._local.templateSearch ?? ''}}" placeholder="$t:sirsoft-ecommerce.admin.shipping_policy.modal_extra_fee.search_placeholder" class="ecommerce-input ecommerce:flex-1">
           <on type="change">
             <!-- 검색어 담기 — 조회는 하지 않는다. 엔터나 옆 돋보기 버튼이 실제 조회를 맡는다. -->
             <set-state :debounce="300" target="$parent._local" templateSearch="{{$event.target.value}}"/>
@@ -143,28 +143,28 @@
               <tr data-ref="new_template_row" data-if="{{$parent._local.isAddingTemplate === true}}" class="ecommerce:bg-blue-50 ecommerce:dark:bg-blue-900/20">
                 <td/>
                 <td>
-                  <input type="text" value="{{$parent._local.templateForm.zipcode ?? ''}}" placeholder="$t:sirsoft-ecommerce.admin.shipping_policy.modal_extra_fee.zipcode" class="{{$parent._local.templateFormErrors?.zipcode ? 'ecommerce-input ecommerce-input-error' : 'ecommerce-input'}}" disabled="{{$parent._computed?.isReadOnly !== false}}">
+                  <input id="extra_fee_template_new_zipcode" type="text" value="{{$parent._local.templateForm.zipcode ?? ''}}" placeholder="$t:sirsoft-ecommerce.admin.shipping_policy.modal_extra_fee.zipcode" class="{{$parent._local.templateFormErrors?.zipcode ? 'ecommerce-input ecommerce-input-error' : 'ecommerce-input'}}" disabled="{{$parent._computed?.isReadOnly !== false}}">
                     <on type="change">
                       <!-- 새 줄의 우편번호 — 값과 함께 그 칸의 서버 오류를 지운다. 고치는 순간 빨간 표시가 사라져야 무엇이 아직 문제인지 읽을 수 있다. 아래 저장 버튼의 잠금 조건이기도 하다(비면 저장 불가). -->
-                      <set-state :debounce="300" target="$parent._local" templateForm.zipcode="{{$event.target.value}}" :templateFormErrors.zipcode="null"/>
+                      <set-state target="$parent._local" templateForm.zipcode="{{$event.target.value}}" :templateFormErrors.zipcode="null"/>
                     </on>
                   </input>
                   <span data-if="{{$parent._local.templateFormErrors?.zipcode}}" class="ecommerce-form-error ecommerce:text-red-700">{{$parent._local.templateFormErrors?.zipcode?.[0] ?? ''}}</span>
                 </td>
                 <td class="ecommerce:whitespace-normal">
-                  <input type="text" value="{{$parent._local.templateForm.region ?? ''}}" placeholder="$t:sirsoft-ecommerce.admin.shipping_policy.modal_extra_fee.region" class="{{$parent._local.templateFormErrors?.region ? 'ecommerce-input ecommerce-input-error' : 'ecommerce-input'}}" disabled="{{$parent._computed?.isReadOnly !== false}}">
+                  <input id="extra_fee_template_new_region" type="text" value="{{$parent._local.templateForm.region ?? ''}}" placeholder="$t:sirsoft-ecommerce.admin.shipping_policy.modal_extra_fee.region" class="{{$parent._local.templateFormErrors?.region ? 'ecommerce-input ecommerce-input-error' : 'ecommerce-input'}}" disabled="{{$parent._computed?.isReadOnly !== false}}">
                     <on type="change">
                       <!-- 새 줄의 지역 이름 — 우편번호와 같은 규약(값 + 해당 칸 오류 지우기). -->
-                      <set-state :debounce="300" target="$parent._local" templateForm.region="{{$event.target.value}}" :templateFormErrors.region="null"/>
+                      <set-state target="$parent._local" templateForm.region="{{$event.target.value}}" :templateFormErrors.region="null"/>
                     </on>
                   </input>
                   <span data-if="{{$parent._local.templateFormErrors?.region}}" class="ecommerce-form-error ecommerce:text-red-700">{{$parent._local.templateFormErrors?.region?.[0] ?? ''}}</span>
                 </td>
                 <td>
-                  <input type="number" value="{{$parent._local.templateForm.fee ?? 3000}}" placeholder="$t:sirsoft-ecommerce.admin.shipping_policy.modal_extra_fee.fee" class="{{$parent._local.templateFormErrors?.fee ? 'ecommerce-input ecommerce-input-error' : 'ecommerce-input'}}" :min="0" disabled="{{$parent._computed?.isReadOnly !== false}}">
+                  <input id="extra_fee_template_new_fee" type="number" value="{{$parent._local.templateForm.fee ?? 3000}}" placeholder="$t:sirsoft-ecommerce.admin.shipping_policy.modal_extra_fee.fee" class="{{$parent._local.templateFormErrors?.fee ? 'ecommerce-input ecommerce-input-error' : 'ecommerce-input'}}" :min="0" disabled="{{$parent._computed?.isReadOnly !== false}}">
                     <on type="change">
                       <!-- 새 줄의 금액 — 여기서는 숫자로 바꿔 담는다(빈 칸은 0). 정책 쪽 금액 칸들이 글자 그대로 넘기는 것과 갈리는 자리다. -->
-                      <set-state :debounce="300" target="$parent._local" templateForm.fee="{{Number($event.target.value) || 0}}" :templateFormErrors.fee="null"/>
+                      <set-state target="$parent._local" templateForm.fee="{{Number($event.target.value) || 0}}" :templateFormErrors.fee="null"/>
                     </on>
                   </input>
                   <span data-if="{{$parent._local.templateFormErrors?.fee}}" class="ecommerce-form-error ecommerce:text-red-700">{{$parent._local.templateFormErrors?.fee?.[0] ?? ''}}</span>
@@ -221,30 +221,30 @@
                 </td>
                 <td>
                   <span data-if="{{$parent._local.editingTemplate !== template.id}}" class="ecommerce-text-primary ecommerce:text-sm ecommerce:font-mono">{{template.zipcode ?? ''}}</span>
-                  <input data-if="{{$parent._local.editingTemplate === template.id}}" aria-label="$t:common.row_cell|row={{template.zipcode || $t('common.row_n', {n: templateIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.shipping_policy.modal_extra_fee.zipcode')}}" type="text" value="{{$parent._local.templateForm.zipcode ?? ''}}" class="{{$parent._local.templateFormErrors?.zipcode ? 'ecommerce-input ecommerce-input-error' : 'ecommerce-input'}}" disabled="{{$parent._computed?.isReadOnly !== false}}">
+                  <input id="extra_fee_template_{{template.id}}_zipcode" data-if="{{$parent._local.editingTemplate === template.id}}" aria-label="$t:common.row_cell|row={{template.zipcode || $t('common.row_n', {n: templateIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.shipping_policy.modal_extra_fee.zipcode')}}" type="text" value="{{$parent._local.templateForm.zipcode ?? ''}}" class="{{$parent._local.templateFormErrors?.zipcode ? 'ecommerce-input ecommerce-input-error' : 'ecommerce-input'}}" disabled="{{$parent._computed?.isReadOnly !== false}}">
                     <on type="change">
                       <!-- 편집 중인 줄의 우편번호 — 위 새 줄과 **같은 `templateForm` 칸**을 쓴다. 그래서 편집과 추가가 동시에 열리지 않게 서로를 닫는 것이다. -->
-                      <set-state :debounce="300" target="$parent._local" templateForm.zipcode="{{$event.target.value}}" :templateFormErrors.zipcode="null"/>
+                      <set-state target="$parent._local" templateForm.zipcode="{{$event.target.value}}" :templateFormErrors.zipcode="null"/>
                     </on>
                   </input>
                   <span data-if="{{$parent._local.editingTemplate === template.id &amp;&amp; $parent._local.templateFormErrors?.zipcode}}" class="ecommerce-form-error">{{$parent._local.templateFormErrors?.zipcode?.[0] ?? ''}}</span>
                 </td>
                 <td class="ecommerce:whitespace-normal">
                   <span data-if="{{$parent._local.editingTemplate !== template.id}}" class="ecommerce-text-label ecommerce:truncate">{{template.region ?? ''}}</span>
-                  <input data-if="{{$parent._local.editingTemplate === template.id}}" aria-label="$t:common.row_cell|row={{template.zipcode || $t('common.row_n', {n: templateIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.shipping_policy.modal_extra_fee.region')}}" type="text" value="{{$parent._local.templateForm.region ?? ''}}" class="{{$parent._local.templateFormErrors?.region ? 'ecommerce-input ecommerce-input-error' : 'ecommerce-input'}}" disabled="{{$parent._computed?.isReadOnly !== false}}">
+                  <input id="extra_fee_template_{{template.id}}_region" data-if="{{$parent._local.editingTemplate === template.id}}" aria-label="$t:common.row_cell|row={{template.zipcode || $t('common.row_n', {n: templateIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.shipping_policy.modal_extra_fee.region')}}" type="text" value="{{$parent._local.templateForm.region ?? ''}}" class="{{$parent._local.templateFormErrors?.region ? 'ecommerce-input ecommerce-input-error' : 'ecommerce-input'}}" disabled="{{$parent._computed?.isReadOnly !== false}}">
                     <on type="change">
                       <!-- 편집 중인 줄의 지역 이름 — 새 줄과 같은 규약. -->
-                      <set-state :debounce="300" target="$parent._local" templateForm.region="{{$event.target.value}}" :templateFormErrors.region="null"/>
+                      <set-state target="$parent._local" templateForm.region="{{$event.target.value}}" :templateFormErrors.region="null"/>
                     </on>
                   </input>
                   <span data-if="{{$parent._local.editingTemplate === template.id &amp;&amp; $parent._local.templateFormErrors?.region}}" class="ecommerce-form-error">{{$parent._local.templateFormErrors?.region?.[0] ?? ''}}</span>
                 </td>
                 <td>
                   <span data-if="{{$parent._local.editingTemplate !== template.id}}" class="ecommerce-text-primary ecommerce:text-sm">{{template.fee_formatted ?? ($t('sirsoft-ecommerce.currency.krw_prefix') + Number(template.fee ?? 0).toLocaleString() + $t('sirsoft-ecommerce.currency.krw_suffix'))}}</span>
-                  <input data-if="{{$parent._local.editingTemplate === template.id}}" aria-label="$t:common.row_cell|row={{template.zipcode || $t('common.row_n', {n: templateIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.shipping_policy.modal_extra_fee.fee')}}" type="number" value="{{$parent._local.templateForm.fee ?? 0}}" class="{{$parent._local.templateFormErrors?.fee ? 'ecommerce-input ecommerce-input-error' : 'ecommerce-input'}}" :min="0" disabled="{{$parent._computed?.isReadOnly !== false}}">
+                  <input id="extra_fee_template_{{template.id}}_fee" data-if="{{$parent._local.editingTemplate === template.id}}" aria-label="$t:common.row_cell|row={{template.zipcode || $t('common.row_n', {n: templateIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.shipping_policy.modal_extra_fee.fee')}}" type="number" value="{{$parent._local.templateForm.fee ?? 0}}" class="{{$parent._local.templateFormErrors?.fee ? 'ecommerce-input ecommerce-input-error' : 'ecommerce-input'}}" :min="0" disabled="{{$parent._computed?.isReadOnly !== false}}">
                     <on type="change">
                       <!-- 편집 중인 줄의 금액 — 새 줄과 같은 규약이나 **비었을 때 보이는 기본값이 다르다**(새 줄 3000 ↔ 여기 0). 편집은 이미 있는 값을 부어 받으므로 그 자리가 비는 경우가 정상이 아니기 때문이다. -->
-                      <set-state :debounce="300" target="$parent._local" templateForm.fee="{{Number($event.target.value) || 0}}" :templateFormErrors.fee="null"/>
+                      <set-state target="$parent._local" templateForm.fee="{{Number($event.target.value) || 0}}" :templateFormErrors.fee="null"/>
                     </on>
                   </input>
                   <span data-if="{{$parent._local.editingTemplate === template.id &amp;&amp; $parent._local.templateFormErrors?.fee}}" class="ecommerce-form-error">{{$parent._local.templateFormErrors?.fee?.[0] ?? ''}}</span>

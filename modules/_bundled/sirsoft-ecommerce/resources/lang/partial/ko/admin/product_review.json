@@ -38,7 +38,11 @@
       "all": "전체"
     },
     "pending": "승인 대기",
-    "rejected": "반려"
+    "rejected": "반려",
+    "detail_search": "상세검색",
+    "edit_search": "검색편집",
+    "member_filter_notice": "한 회원의 리뷰만 보고 있습니다.",
+    "member_filter_clear": "회원 필터 해제"
   },
   "batch": {
     "selected_count": "{{count}}개 선택됨",
@@ -85,7 +89,11 @@
     "imported": "이관",
     "pending_count": "승인 대기 {{count}}건",
     "approve": "승인",
-    "reject": "반려"
+    "reject": "반려",
+    "view_member": "회원정보 보기",
+    "search_member": "이 회원으로 검색",
+    "view_product": "상품 보기",
+    "view_order": "주문 보기"
   },
   "detail": {
     "purchase_info": {

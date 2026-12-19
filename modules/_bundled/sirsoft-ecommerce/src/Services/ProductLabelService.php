@@ -15,6 +15,11 @@ use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ProductLabelRepositoryInter
  */
 class ProductLabelService
 {
+    /**
+     * 서비스를 생성합니다.
+     *
+     * @param  ProductLabelRepositoryInterface  $repository  상품 라벨 저장소
+     */
     public function __construct(
         protected ProductLabelRepositoryInterface $repository
     ) {}
@@ -79,6 +84,27 @@ class ProductLabelService
     }
 
     /**
+     * 사용자 목록에 걸 수 있는 라벨을 조회합니다 (목록 화면의 라벨 칩 줄).
+     *
+     * @return Collection 라벨 순서대로
+     */
+    public function getPublicLabels(): Collection
+    {
+        return HookManager::applyFilters('sirsoft-ecommerce.label.filter_public_list_result', $this->repository->getPublicInUse());
+    }
+
+    /**
+     * 주소 이름으로 사용 중인 라벨을 조회합니다.
+     *
+     * @param  string  $slug  주소 이름
+     * @return ProductLabel|null 라벨 (꺼졌거나 없으면 null)
+     */
+    public function getPublicLabelBySlug(string $slug): ?ProductLabel
+    {
+        return $this->repository->findActiveBySlug($slug);
+    }
+
+    /**
      * 라벨 생성
      *
      * @param  array  $data  라벨 데이터
@@ -95,6 +121,11 @@ class ProductLabelService
         $label = DB::transaction(function () use ($data) {
             // 라벨 생성
             $label = $this->repository->create($data);
+
+            // 주소 이름을 비우면 label-번호 로 정한다 — 빈 채로 남는 라벨이 없어야 목록 화면 주소가 항상 있다
+            if (blank($label->slug)) {
+                $label = $this->repository->update($label->id, ['slug' => $this->defaultSlug($label->id)]);
+            }
 
             return $label->fresh();
         });
@@ -130,6 +161,11 @@ class ProductLabelService
 
         // 필터 훅 - 데이터 변형
         $data = HookManager::applyFilters('sirsoft-ecommerce.label.filter_update_data', $data, $id);
+
+        // 주소 이름을 비워 보내면 지금 값을 유지한다
+        if (array_key_exists('slug', $data) && blank($data['slug'])) {
+            unset($data['slug']);
+        }
 
         $label = DB::transaction(function () use ($label, $data) {
             // 라벨 수정
@@ -173,6 +209,41 @@ class ProductLabelService
         HookManager::doAction('sirsoft-ecommerce.label.after_toggle_status', $label);
 
         return $label->fresh();
+    }
+
+    /**
+     * 라벨 순서를 저장합니다.
+     *
+     * 받은 순서대로 앞에 세우고, 빠진 라벨(화면을 연 뒤 다른 운영자가 추가한 것)은 지금 순서대로 그 뒤에 잇는다.
+     *
+     * @param  array<int, int>  $ids  라벨 ID (배열 순서가 라벨 순서)
+     * @return Collection 순서를 바꾼 전체 라벨
+     */
+    public function reorderLabels(array $ids): Collection
+    {
+        HookManager::doAction('sirsoft-ecommerce.label.before_reorder', $ids);
+
+        DB::transaction(fn () => $this->repository->reorder($ids));
+
+        HookManager::doAction('sirsoft-ecommerce.label.after_reorder', $ids);
+
+        return $this->repository->getAll();
+    }
+
+    /**
+     * 주소 이름을 비운 라벨의 기본값을 정합니다 (`label-번호`, 이미 쓰였으면 뒤에 번호를 더 붙임).
+     *
+     * @param  int  $id  라벨 ID
+     * @return string 주소 이름
+     */
+    private function defaultSlug(int $id): string
+    {
+        $slug = 'label-'.$id;
+        for ($n = 2; $this->repository->slugExists($slug); $n++) {
+            $slug = 'label-'.$id.'-'.$n;
+        }
+
+        return $slug;
     }
 
     /**

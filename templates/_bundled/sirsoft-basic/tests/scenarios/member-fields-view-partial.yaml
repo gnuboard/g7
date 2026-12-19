@@ -6,13 +6,14 @@ description: |
   파일 항목은 파일 이름 목록(누르면 내려받는다)을 그린다.
 
 axes:
-  part: [root, iteration, branch, value, file, dark]
+  part: [root, iteration, branch, value, flag, file, dark]
 
 effects:
   - view_root_id_follows_group
   - view_iterates_group_fields_except_agreements
   - exactly_one_branch_per_field
   - display_value_or_dash
+  - country_flag_or_option_icon_before_value
   - file_names_listed_as_download_buttons
   - view_color_classes_have_dark_pair
 

@@ -29,6 +29,11 @@
  * ======================================== */
 
 @layer base {
+  /* 다크 화면의 날짜·시간 칸 — 브라우저가 그리는 달력 아이콘과 펼친 달력도 어둡게 맞춘다(없으면 검은 아이콘이 바탕에 묻힌다) */
+  .dark input:is([type='date'], [type='datetime-local'], [type='time'], [type='month'], [type='week']) {
+    color-scheme: dark;
+  }
+
   /* 본문 HtmlContent 가 확대 가능으로 표시한 이미지(`data-g7-zoom`, role="button")는 확대 커서를 준다 */
   [data-g7-zoom] {
     cursor: zoom-in;

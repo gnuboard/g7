@@ -1,0 +1,55 @@
+# 시나리오 매니페스트 — 라벨로 상품 보기(공개 API)
+# 참조: docs/testing-guide.md "기능 단위 시나리오 매트릭스"
+
+feature: public_label_products
+
+description: >-
+  공개 상품 목록을 라벨로 거른다(쉼표로 여러 개면 모두 붙은 상품). 켜진 라벨 정보와 쓰이는 라벨 목록, 라벨 상품 묶음을
+  제공한다. 판매중지·숨김·기간 밖 연결·꺼진 라벨은 나오지 않는다.
+
+test_files:
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Http/Controllers/Public/PublicProductLabelFilterTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Http/Controllers/Public/PublicProductLabelShowTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Http/Controllers/Public/PublicLabelProductsTest.php
+
+axes:
+  case:
+    - filter_single       # 라벨 하나
+    - filter_all_of       # 라벨 여러 개
+    - filter_unknown      # 꺼진·없는 라벨, 빈 값
+    - filter_invalid      # 형식·개수 위반
+    - filter_combined     # 분류·정렬·쪽 나눔과 함께
+    - label_show          # 라벨 정보
+    - label_show_missing  # 꺼진·없는 라벨 정보
+    - label_index         # 쓰이는 라벨 목록
+    - by_label_shape      # 묶음 응답 모양
+    - by_label_limit      # 묶음 개수
+    - by_label_sort       # 묶음 정렬
+    - by_label_unset      # 라벨 미지정·사용 불가
+    - by_label_excludes   # 보일 상품 없음
+
+coverage_strategy: pairwise
+
+exclusions:
+  - { case: filter_single, reason: "제외 없음 — 단일 축(상품·라벨 상태 변종은 각 시험 안에서 함께 만든다)" }
+
+effects:
+  - label_filter_current_only               # 오늘 유효한 연결만
+  - label_filter_excludes_unlisted          # 판매중지·숨김 제외, 품절 포함
+  - label_filter_requires_all               # 모든 라벨이 유효하게 붙은 상품, 중복 없음
+  - label_filter_unknown_is_empty           # 꺼진·없는 라벨은 빈 결과 200
+  - label_filter_rejects_malformed          # 형식·11개·101자 422
+  - label_filter_combines_with_others       # 다른 조건과 겹쳐 걸림
+  - label_info_public_fields                # slug·name·color 만, 현재 언어
+  - disabled_label_not_found                # 404
+  - label_list_in_use_only                  # 보이는 상품에 쓰이는 라벨만 순서대로
+  - by_label_same_card_fields               # 목록과 같은 상품 칸
+  - by_label_limit_rules                    # 기본 8·상한 24·0 은 422
+  - by_label_sort_same_as_list              # 목록과 같은 정렬
+  - by_label_null_when_unset                # label null·빈 상품
+  - by_label_excludes_unlisted_and_expired  # 목록과 같은 제외 규칙
+
+validation:
+  audit_rule: test-scenario-reverse-mapping
+  note: |
+    화면은 템플릿의 shop-label-screen 매니페스트가 소유한다.

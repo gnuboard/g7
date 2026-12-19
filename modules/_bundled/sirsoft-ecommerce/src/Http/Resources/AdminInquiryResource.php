@@ -109,6 +109,8 @@ class AdminInquiryResource extends BaseApiResource
 
         return [
             'id' => $product->id,
+            // 목록의 상품 이름이 상품 수정 화면(주소가 상품 코드다)으로 간다
+            'product_code' => $product->product_code,
             'name' => $product->getLocalizedName(),
             'display_status' => $display?->value,
             'display_status_label' => $display?->label(),

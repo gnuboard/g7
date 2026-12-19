@@ -160,6 +160,37 @@
                                         "text": "$t:sirsoft-ecommerce.admin.wishlists.description"
                                     }
                                 ]
+                            },
+                            {
+                                "id": "refresh_button",
+                                "type": "basic",
+                                "name": "Button",
+                                "actions": [
+                                    {
+                                        "comment": "새로고침 — 보고 있던 목록(같은 조건·쪽)을 다시 부른다",
+                                        "type": "click",
+                                        "handler": "refetchDataSource",
+                                        "params": {
+                                            "dataSourceId": "wishlists"
+                                        }
+                                    }
+                                ],
+                                "props": {
+                                    "type": "button",
+                                    "className": "ecommerce-btn ecommerce-btn-icon ecommerce:shrink-0",
+                                    "aria-label": "$t:common.refresh",
+                                    "title": "$t:common.refresh"
+                                },
+                                "children": [
+                                    {
+                                        "type": "basic",
+                                        "name": "Icon",
+                                        "props": {
+                                            "name": "arrows-rotate",
+                                            "className": "ecommerce:text-xl"
+                                        }
+                                    }
+                                ]
                             }
                         ]
                     },
@@ -438,6 +469,28 @@
                                         },
                                         "children": [
                                             {
+                                                "id": "search_button",
+                                                "type": "basic",
+                                                "name": "Button",
+                                                "actions": [
+                                                    {
+                                                        "type": "click",
+                                                        "actionRef": "searchadmin_ecommerce_wishlist_index"
+                                                    }
+                                                ],
+                                                "props": {
+                                                    "type": "button",
+                                                    "className": "ecommerce-btn ecommerce-btn-primary"
+                                                },
+                                                "children": [
+                                                    {
+                                                        "type": "basic",
+                                                        "name": "Span",
+                                                        "text": "$t:sirsoft-ecommerce.admin.wishlists.filters.search"
+                                                    }
+                                                ]
+                                            },
+                                            {
                                                 "id": "reset_button",
                                                 "type": "basic",
                                                 "name": "Button",
@@ -477,35 +530,13 @@
                                                 ],
                                                 "props": {
                                                     "type": "button",
-                                                    "className": "ecommerce-btn ecommerce-btn-secondary"
+                                                    "className": "ecommerce-btn ecommerce-btn-outline"
                                                 },
                                                 "children": [
                                                     {
                                                         "type": "basic",
                                                         "name": "Span",
                                                         "text": "$t:sirsoft-ecommerce.admin.wishlists.filters.reset"
-                                                    }
-                                                ]
-                                            },
-                                            {
-                                                "id": "search_button",
-                                                "type": "basic",
-                                                "name": "Button",
-                                                "actions": [
-                                                    {
-                                                        "type": "click",
-                                                        "actionRef": "searchadmin_ecommerce_wishlist_index"
-                                                    }
-                                                ],
-                                                "props": {
-                                                    "type": "button",
-                                                    "className": "ecommerce:px-4 ecommerce:py-2 ecommerce:text-sm ecommerce:bg-gray-800 ecommerce:dark:bg-gray-600 ecommerce:text-white ecommerce:rounded-lg ecommerce:hover:bg-gray-900 ecommerce:dark:hover:bg-gray-500 ecommerce:font-medium"
-                                                },
-                                                "children": [
-                                                    {
-                                                        "type": "basic",
-                                                        "name": "Span",
-                                                        "text": "$t:sirsoft-ecommerce.admin.wishlists.filters.search"
                                                     }
                                                 ]
                                             }
@@ -741,7 +772,7 @@
                                 ]
                             },
                             {
-                                "comment": "행 메뉴 — 삭제는 대상을 전역에 두고 확인 모달로, 회원 보기는 회원 상세로",
+                                "comment": "행 메뉴 — 삭제는 대상을 전역에 두고 확인 모달로. 회원 보기는 항목 자체가 새 창 링크라 갈래가 없다",
                                 "event": "onRowAction",
                                 "handler": "switch",
                                 "cases": {
@@ -760,12 +791,6 @@
                                                 "target": "modal_wishlists_delete"
                                             }
                                         ]
-                                    },
-                                    "go_to_member": {
-                                        "handler": "navigate",
-                                        "params": {
-                                            "path": "/admin/users/{{$args[1]?.member?.uuid}}"
-                                        }
                                     }
                                 }
                             }
@@ -801,8 +826,10 @@
                                 {
                                     "id": "go_to_member",
                                     "href": "/admin/users/{{row.member?.uuid}}",
+                                    "target": "_blank",
                                     "label": "$t:sirsoft-ecommerce.admin.wishlists.actions.view_member",
-                                    "iconName": "user"
+                                    "iconName": "user",
+                                    "disabledField": "member.uuid"
                                 }
                             ],
                             "columns": [
@@ -814,7 +841,7 @@
                                             "type": "basic",
                                             "name": "Span",
                                             "props": {
-                                                "className": "ecommerce:text-sm ecommerce:text-gray-900 ecommerce:dark:text-white"
+                                                "className": "ecommerce:text-sm ecommerce:whitespace-nowrap ecommerce:text-gray-900 ecommerce:dark:text-white"
                                             },
                                             "text": "{{row.created_at}}"
                                         }
@@ -828,56 +855,97 @@
                                             "type": "basic",
                                             "name": "Div",
                                             "props": {
-                                                "className": "ecommerce:flex ecommerce:flex-col"
+                                                "className": "ecommerce-flex-center ecommerce:gap-2"
                                             },
                                             "children": [
                                                 {
-                                                    "type": "basic",
-                                                    "name": "Div",
+                                                    "type": "composite",
+                                                    "name": "ActionMenu",
+                                                    "if": "{{!!row.member?.uuid}}",
+                                                    "actions": [
+                                                        {
+                                                            "comment": "회원 이름 메뉴 — 「회원 정보」는 항목 자체가 새 창 링크라 갈래가 없고, 「이 회원으로 검색」만 회원 한정(user_uuid)을 건다",
+                                                            "event": "onItemClick",
+                                                            "handler": "switch",
+                                                            "cases": {
+                                                                "search_member": {
+                                                                    "handler": "sequence",
+                                                                    "actions": [
+                                                                        {
+                                                                            "handler": "setState",
+                                                                            "params": {
+                                                                                "target": "global",
+                                                                                "selectedItems_wishlists": []
+                                                                            }
+                                                                        },
+                                                                        {
+                                                                            "handler": "navigate",
+                                                                            "params": {
+                                                                                "path": "/admin/ecommerce/wishlists",
+                                                                                "mergeQuery": true,
+                                                                                "replace": true,
+                                                                                "transition_overlay_target": "wishlists_datagrid__body",
+                                                                                "query": {
+                                                                                    "user_uuid": "{{row.member?.uuid}}",
+                                                                                    "page": ""
+                                                                                }
+                                                                            }
+                                                                        }
+                                                                    ]
+                                                                }
+                                                            }
+                                                        }
+                                                    ],
                                                     "props": {
-                                                        "className": "ecommerce:flex ecommerce:items-center ecommerce:gap-2"
+                                                        "position": "right",
+                                                        "items": [
+                                                            {
+                                                                "id": "view_member",
+                                                                "href": "/admin/users/{{row.member?.uuid}}",
+                                                                "target": "_blank",
+                                                                "label": "$t:sirsoft-ecommerce.admin.wishlists.actions.view_member",
+                                                                "iconName": "user"
+                                                            },
+                                                            {
+                                                                "id": "search_member",
+                                                                "label": "$t:sirsoft-ecommerce.admin.wishlists.actions.search_member",
+                                                                "iconName": "magnifying-glass"
+                                                            }
+                                                        ]
                                                     },
                                                     "children": [
                                                         {
                                                             "type": "basic",
-                                                            "name": "A",
-                                                            "if": "{{!!row.member?.uuid}}",
-                                                            "actions": [
-                                                                {
-                                                                    "comment": "회원 이름을 누르면 그 회원 상세로 간다 — 지우기 전에 \"누구인가\" 를 확인하는 자리다",
-                                                                    "type": "click",
-                                                                    "handler": "navigate"
-                                                                }
-                                                            ],
+                                                            "name": "Span",
                                                             "props": {
-                                                                "href": "/admin/users/{{row.member?.uuid}}",
-                                                                "className": "ecommerce:font-medium ecommerce:text-gray-900 ecommerce:dark:text-white ecommerce:cursor-pointer ecommerce:hover:underline"
+                                                                "title": "{{[row.member?.real_name ? $t('sirsoft-ecommerce.admin.common.real_name_sub', { name: row.member?.real_name }) : '', row.member?.email ?? ''].filter(Boolean).join(' · ')}}",
+                                                                "className": "ecommerce:font-medium ecommerce:whitespace-nowrap ecommerce:text-gray-900 ecommerce:dark:text-white ecommerce:cursor-pointer ecommerce:hover:underline"
                                                             },
                                                             "text": "{{row.member?.name}}"
-                                                        },
-                                                        {
-                                                            "type": "basic",
-                                                            "name": "Span",
-                                                            "if": "{{!row.member}}",
-                                                            "props": {
-                                                                "className": "ecommerce-text-muted"
-                                                            },
-                                                            "text": "$t:sirsoft-ecommerce.admin.wishlists.badges.guest"
-                                                        },
-                                                        {
-                                                            "type": "composite",
-                                                            "name": "Badge",
-                                                            "if": "{{row.member?.is_withdrawn}}",
-                                                            "props": {
-                                                                "color": "gray",
-                                                                "size": "sm"
-                                                            },
-                                                            "text": "$t:sirsoft-ecommerce.admin.wishlists.badges.withdrawn"
                                                         }
                                                     ]
                                                 },
                                                 {
-                                                    "comment": "실명 보조 줄 — 이름 칸은 관리자 영역 표시 이름이다. 서버가 실명 키를 줄 때만(회원 조회 권한이 있고 표시 이름과 다를 때) 그린다.",
+                                                    "type": "basic",
+                                                    "name": "Span",
+                                                    "if": "{{!row.member}}",
+                                                    "props": {
+                                                        "className": "ecommerce-text-muted ecommerce:whitespace-nowrap"
+                                                    },
+                                                    "text": "$t:sirsoft-ecommerce.admin.wishlists.badges.guest"
+                                                },
+                                                {
+                                                    "type": "composite",
+                                                    "name": "Badge",
+                                                    "if": "{{row.member?.is_withdrawn}}",
+                                                    "props": {
+                                                        "color": "gray",
+                                                        "size": "sm"
+                                                    },
+                                                    "text": "$t:sirsoft-ecommerce.admin.wishlists.badges.withdrawn"
+                                                },
+                                                {
+                                                    "comment": "실명 보조 — 회원 칸은 표시 이름 한 줄이다. 눈으로는 이름 풍선이 맡고 이 줄은 화면 낭독기만 읽는다. 서버가 실명 키를 줄 때만 있다.",
                                                     "type": "basic",
                                                     "name": "Span",
                                                     "if": "{{!!row.member?.real_name}}",
@@ -885,18 +953,9 @@
                                                         "data-testid": "real-name-sub",
                                                         "role": "note",
                                                         "aria-label": "{{$t('sirsoft-ecommerce.admin.common.real_name_sub', { name: row.member?.real_name })}}",
-                                                        "className": "ecommerce:text-xs ecommerce-text-muted"
+                                                        "className": "ecommerce:sr-only"
                                                     },
                                                     "text": "{{row.member?.real_name}}"
-                                                },
-                                                {
-                                                    "type": "basic",
-                                                    "name": "Span",
-                                                    "if": "{{row.member?.email}}",
-                                                    "props": {
-                                                        "className": "ecommerce:text-xs ecommerce-text-muted"
-                                                    },
-                                                    "text": "{{row.member?.email}}"
                                                 }
                                             ]
                                         }
@@ -914,8 +973,21 @@
                                             },
                                             "children": [
                                                 {
+                                                    "comment": "상품 이름을 누르면 상품 수정 화면이 새 창으로 열린다(주문 목록과 같다). 지워진 상품은 글자만",
+                                                    "type": "basic",
+                                                    "name": "A",
+                                                    "if": "{{!!row.product?.product_code}}",
+                                                    "props": {
+                                                        "href": "{{'/admin/ecommerce/products/' + row.product?.product_code + '/edit'}}",
+                                                        "target": "_blank",
+                                                        "className": "ecommerce:font-medium ecommerce:text-gray-900 ecommerce:dark:text-white ecommerce:cursor-pointer ecommerce:hover:underline ecommerce:hover:text-blue-600 ecommerce:dark:hover:text-blue-400"
+                                                    },
+                                                    "text": "{{row.product?.name}}"
+                                                },
+                                                {
                                                     "type": "basic",
                                                     "name": "Span",
+                                                    "if": "{{!row.product?.product_code}}",
                                                     "props": {
                                                         "className": "ecommerce:font-medium ecommerce:text-gray-900 ecommerce:dark:text-white"
                                                     },

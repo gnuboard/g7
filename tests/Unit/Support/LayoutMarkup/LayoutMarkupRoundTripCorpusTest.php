@@ -893,6 +893,7 @@ class LayoutMarkupRoundTripCorpusTest extends LayoutMarkupTestCase
         'templates/_bundled/sirsoft-basic/layouts/partials/shop/_modal_temp_order_not_found.g7.html',
         'templates/_bundled/sirsoft-basic/layouts/partials/shop/detail/_admin_edit_link.g7.html',
         'templates/_bundled/sirsoft-basic/layouts/partials/shop/detail/_header.g7.html',
+        'templates/_bundled/sirsoft-basic/layouts/partials/shop/detail/_label_badge.g7.html',
         'templates/_bundled/sirsoft-basic/layouts/partials/shop/detail/_info_summary.g7.html',
         'templates/_bundled/sirsoft-basic/layouts/partials/shop/detail/_modal_cart_added.g7.html',
         'templates/_bundled/sirsoft-basic/layouts/partials/shop/detail/_modal_coupon_download_confirm.g7.html',
@@ -914,6 +915,7 @@ class LayoutMarkupRoundTripCorpusTest extends LayoutMarkupTestCase
         'templates/_bundled/sirsoft-basic/layouts/partials/shop/detail/_purchase_options.g7.html',
         'templates/_bundled/sirsoft-basic/layouts/partials/shop/_modal_quick_option.g7.html',
         'templates/_bundled/sirsoft-basic/layouts/shop/reviews.g7.html',
+        'templates/_bundled/sirsoft-basic/layouts/partials/shop/list/_label_filter.g7.html',
         'templates/_bundled/sirsoft-basic/layouts/partials/shop/list/_product_grid.g7.html',
         'templates/_bundled/sirsoft-basic/layouts/partials/shop/list/_recent_products.g7.html',
         'templates/_bundled/sirsoft-basic/layouts/partials/shop/list/_search_filter_bar.g7.html',
@@ -1162,6 +1164,12 @@ class LayoutMarkupRoundTripCorpusTest extends LayoutMarkupTestCase
         // 기획전 목록의 일괄 노출·선택 삭제 확인 창(이커머스 관리자)
         'modules/_bundled/sirsoft-ecommerce/resources/layouts/admin/partials/admin_ecommerce_exhibition_list/_modal_bulk_delete_confirm.g7.html',
         'modules/_bundled/sirsoft-ecommerce/resources/layouts/admin/partials/admin_ecommerce_exhibition_list/_modal_bulk_visibility_confirm.g7.html',
+        // 상품 라벨 — 관리 화면·등록/삭제 창·상품 목록의 일괄 라벨 창(이커머스 관리자), 라벨별 상품 목록(사용자 템플릿)
+        'modules/_bundled/sirsoft-ecommerce/resources/layouts/admin/admin_ecommerce_product_label_index.g7.html',
+        'modules/_bundled/sirsoft-ecommerce/resources/layouts/admin/partials/admin_ecommerce_product_label_index/_modal_delete_confirm.g7.html',
+        'modules/_bundled/sirsoft-ecommerce/resources/layouts/admin/partials/admin_ecommerce_product_label_index/_modal_label_form.g7.html',
+        'modules/_bundled/sirsoft-ecommerce/resources/layouts/admin/partials/admin_ecommerce_product_list/_modal_bulk_label.g7.html',
+        'templates/_bundled/sirsoft-basic/layouts/shop/label.g7.html',
     ];
 
     /**

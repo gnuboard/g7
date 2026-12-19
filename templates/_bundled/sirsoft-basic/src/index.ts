@@ -150,6 +150,8 @@ export type {
   LatestPostsBoardGroup,
   LatestPostsLabels,
 } from './components/overrides/sirsoft-board/LatestPosts';
+export { LabelProducts } from './components/overrides/sirsoft-ecommerce/LabelProducts';
+export type { LabelProductsProps } from './components/overrides/sirsoft-ecommerce/LabelProducts';
 
 /**
  * 템플릿 메타데이터 export

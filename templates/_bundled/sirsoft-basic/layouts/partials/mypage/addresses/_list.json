@@ -298,7 +298,20 @@
                             "props": {
                                 "className": "text-sm text-gray-600 dark:text-gray-400 break-words"
                             },
-                            "text": "{{address.full_address ?? ''}}"
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "props": {
+                                        "className": "{{'fi fi-' + (address.country_code ?? '').toLowerCase() + ' mr-1.5'}}"
+                                    }
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "text": "{{address.full_address ?? ''}}"
+                                }
+                            ]
                         }
                     ]
                 }

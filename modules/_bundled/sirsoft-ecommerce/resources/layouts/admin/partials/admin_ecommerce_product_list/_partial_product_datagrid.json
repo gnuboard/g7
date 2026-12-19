@@ -321,6 +321,7 @@
                                                     }
                                                 ],
                                                 "props": {
+                                                    "id": "product_{{row.id}}_name",
                                                     "ariaLabel": "$t:defer:common.row_cell|row={{$rowLabel}}|column={{$t('sirsoft-ecommerce.admin.product.table.column.product_name')}}",
                                                     "value": "{{row.name}}",
                                                     "availableLocales": "{{(_global.appConfig?.supportedLocales ?? ['ko', 'en']).map(l => ({ code: l, name: _global.appConfig?.localeNames?.[l] ?? l, nativeName: _global.appConfig?.localeNames?.[l] ?? l }))}}",
@@ -367,6 +368,87 @@
                                                                     "name": "file-lines",
                                                                     "className": "ecommerce:text-xs ecommerce:text-amber-600 ecommerce:dark:text-amber-400"
                                                                 }
+                                                            }
+                                                        ]
+                                                    }
+                                                ]
+                                            },
+                                            {
+                                                "comment": "붙은 라벨 — 기간·사용 여부와 무관하게 전부 보이고(라벨 조건과 같은 기준), 지금 사용자 화면에 나오지 않는 것은 상태를 붙인다.\n                   누르면 그 라벨이 라벨 조건에 더해진다 — 여럿이면 모두 붙은 상품만 남는다(최대 10개)",
+                                                "id": "row_labels_{{row.id}}",
+                                                "type": "basic",
+                                                "name": "Div",
+                                                "if": "{{(row.label_assignments ?? []).length > 0}}",
+                                                "props": {
+                                                    "className": "ecommerce:flex ecommerce:flex-wrap ecommerce:gap-1 ecommerce:mt-1"
+                                                },
+                                                "children": [
+                                                    {
+                                                        "id": "row_label_{{row.id}}_{{la.label_id}}",
+                                                        "type": "basic",
+                                                        "name": "Button",
+                                                        "iteration": {
+                                                            "source": "{{row.label_assignments ?? []}}",
+                                                            "item_var": "la"
+                                                        },
+                                                        "actions": [
+                                                            {
+                                                                "comment": "라벨 뱃지 — 라벨 조건에 이 라벨을 더하거나(이미 있으면 뺀다) 검색 필터 칸도 같은 값으로 맞춘 뒤 첫 쪽부터 다시 조회한다",
+                                                                "type": "click",
+                                                                "handler": "sequence",
+                                                                "actions": [
+                                                                    {
+                                                                        "handler": "setState",
+                                                                        "params": {
+                                                                            "target": "_local",
+                                                                            "filter.labelIds": "{{(([].concat(query['label_ids[]'] ?? (query.label_id ? [query.label_id] : [])).map(String)).includes(String(la.label_id)) || ([].concat(query['label_ids[]'] ?? (query.label_id ? [query.label_id] : [])).map(String)).length >= 10 ? ([].concat(query['label_ids[]'] ?? (query.label_id ? [query.label_id] : [])).map(String)) : [...([].concat(query['label_ids[]'] ?? (query.label_id ? [query.label_id] : [])).map(String)), String(la.label_id)])}}",
+                                                                            "showDetailFilter": "{{(_local.visibleFilters || []).includes('label') ? _local.showDetailFilter : true}}"
+                                                                        }
+                                                                    },
+                                                                    {
+                                                                        "actionRef": "resetExpandedOptionState"
+                                                                    },
+                                                                    {
+                                                                        "handler": "navigate",
+                                                                        "params": {
+                                                                            "path": "/admin/ecommerce/products",
+                                                                            "replace": true,
+                                                                            "mergeQuery": true,
+                                                                            "transition_overlay_target": "product_datagrid__body",
+                                                                            "query": {
+                                                                                "page": 1,
+                                                                                "label_ids": "{{(([].concat(query['label_ids[]'] ?? (query.label_id ? [query.label_id] : [])).map(String)).includes(String(la.label_id)) || ([].concat(query['label_ids[]'] ?? (query.label_id ? [query.label_id] : [])).map(String)).length >= 10 ? ([].concat(query['label_ids[]'] ?? (query.label_id ? [query.label_id] : [])).map(String)) : [...([].concat(query['label_ids[]'] ?? (query.label_id ? [query.label_id] : [])).map(String)), String(la.label_id)])}}",
+                                                                                "label_id": "{{null}}"
+                                                                            }
+                                                                        }
+                                                                    }
+                                                                ]
+                                                            }
+                                                        ],
+                                                        "props": {
+                                                            "type": "button",
+                                                            "aria-label": "{{$t('sirsoft-ecommerce.admin.product.table.label_filter', { name: la.name })}}",
+                                                            "aria-pressed": "{{([].concat(query['label_ids[]'] ?? (query.label_id ? [query.label_id] : [])).map(String)).includes(String(la.label_id))}}",
+                                                            "className": "ecommerce:inline-flex ecommerce:items-center ecommerce:gap-1 ecommerce:cursor-pointer ecommerce:rounded ecommerce:focus-visible:outline-none ecommerce:focus-visible:ring-2 ecommerce:focus-visible:ring-blue-500"
+                                                        },
+                                                        "children": [
+                                                            {
+                                                                "type": "composite",
+                                                                "name": "Badge",
+                                                                "props": {
+                                                                    "size": "sm",
+                                                                    "customColor": "{{la.color ?? '#6B7280'}}"
+                                                                },
+                                                                "text": "{{la.name}}"
+                                                            },
+                                                            {
+                                                                "type": "basic",
+                                                                "name": "Span",
+                                                                "if": "{{!la.is_active || la.period_status !== 'active'}}",
+                                                                "props": {
+                                                                    "className": "ecommerce:text-xs ecommerce-text-muted"
+                                                                },
+                                                                "text": "{{!la.is_active ? $t('sirsoft-ecommerce.admin.product.labels.inactive') : (la.period_status === 'scheduled' ? $t('sirsoft-ecommerce.admin.product.labels.period_scheduled') : $t('sirsoft-ecommerce.admin.product.labels.period_ended'))}}"
                                                             }
                                                         ]
                                                     }
@@ -440,6 +522,7 @@
                                     }
                                 ],
                                 "props": {
+                                    "id": "product_{{row.id}}_list_price",
                                     "type": "number",
                                     "aria-label": "$t:defer:common.row_cell|row={{$rowLabel}}|column={{$t('sirsoft-ecommerce.admin.product.table.column.original_price')}}",
                                     "min": "0",
@@ -482,6 +565,7 @@
                                             }
                                         ],
                                         "props": {
+                                            "id": "product_{{row.id}}_selling_price",
                                             "type": "number",
                                             "aria-label": "$t:defer:common.row_cell|row={{$rowLabel}}|column={{$t('sirsoft-ecommerce.admin.product.table.column.selling_price')}}",
                                             "min": "0",
@@ -570,6 +654,7 @@
                                             }
                                         ],
                                         "props": {
+                                            "id": "product_{{row.id}}_stock_quantity",
                                             "type": "number",
                                             "aria-label": "$t:defer:common.row_cell|row={{$rowLabel}}|column={{$t('sirsoft-ecommerce.admin.product.table.column.stock')}}",
                                             "min": "0",
@@ -1050,6 +1135,7 @@
                                                                     }
                                                                 ],
                                                                 "props": {
+                                                                    "id": "option_card_{{option.id}}_option_name",
                                                                     "ariaLabel": "$t:defer:common.row_cell|row={{option.option_name_localized || $t('common.row_n', {n: optIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.product.table.options.column.name')}}",
                                                                     "value": "{{option.option_name ?? {} }}",
                                                                     "layout": "compact",
@@ -1098,6 +1184,7 @@
                                                                             }
                                                                         ],
                                                                         "props": {
+                                                                            "id": "option_card_{{option.id}}_list_price",
                                                                             "type": "number",
                                                                             "aria-label": "$t:defer:common.row_cell|row={{option.option_name_localized || $t('common.row_n', {n: optIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.product.table.options.column.list_price')}}",
                                                                             "value": "{{option.list_price}}",
@@ -1140,6 +1227,7 @@
                                                                             }
                                                                         ],
                                                                         "props": {
+                                                                            "id": "option_card_{{option.id}}_selling_price",
                                                                             "type": "number",
                                                                             "aria-label": "$t:defer:common.row_cell|row={{option.option_name_localized || $t('common.row_n', {n: optIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.product.table.options.column.selling_price')}}",
                                                                             "value": "{{option.selling_price}}",
@@ -1196,6 +1284,7 @@
                                                                     }
                                                                 ],
                                                                 "props": {
+                                                                    "id": "option_card_{{option.id}}_sku",
                                                                     "type": "text",
                                                                     "aria-label": "$t:defer:common.row_cell|row={{option.option_name_localized || $t('common.row_n', {n: optIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.product.table.options.column.sku')}}",
                                                                     "value": "{{option.sku}}",
@@ -1243,6 +1332,7 @@
                                                                             }
                                                                         ],
                                                                         "props": {
+                                                                            "id": "option_card_{{option.id}}_stock_quantity",
                                                                             "type": "number",
                                                                             "aria-label": "$t:defer:common.row_cell|row={{option.option_name_localized || $t('common.row_n', {n: optIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.product.table.options.column.stock')}}",
                                                                             "value": "{{option.stock_quantity}}",
@@ -1283,6 +1373,7 @@
                                                                             }
                                                                         ],
                                                                         "props": {
+                                                                            "id": "option_card_{{option.id}}_safe_stock_quantity",
                                                                             "type": "number",
                                                                             "aria-label": "$t:defer:common.row_cell|row={{option.option_name_localized || $t('common.row_n', {n: optIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.product.table.options.column.safe_stock')}}",
                                                                             "value": "{{option.safe_stock_quantity}}",
@@ -1574,6 +1665,7 @@
                                                                             }
                                                                         ],
                                                                         "props": {
+                                                                            "id": "option_row_{{option.id}}_option_name",
                                                                             "ariaLabel": "$t:defer:common.row_cell|row={{option.option_name_localized || $t('common.row_n', {n: optIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.product.table.options.column.name')}}",
                                                                             "value": "{{option.option_name ?? {} }}",
                                                                             "layout": "compact",
@@ -1609,6 +1701,7 @@
                                                                             }
                                                                         ],
                                                                         "props": {
+                                                                            "id": "option_row_{{option.id}}_list_price",
                                                                             "type": "number",
                                                                             "aria-label": "$t:defer:common.row_cell|row={{option.option_name_localized || $t('common.row_n', {n: optIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.product.table.options.column.list_price')}}",
                                                                             "min": "0",
@@ -1660,6 +1753,7 @@
                                                                                             }
                                                                                         ],
                                                                                         "props": {
+                                                                                            "id": "option_row_{{option.id}}_selling_price",
                                                                                             "type": "number",
                                                                                             "aria-label": "$t:defer:common.row_cell|row={{option.option_name_localized || $t('common.row_n', {n: optIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.product.table.options.column.selling_price')}}",
                                                                                             "min": "0",
@@ -1742,6 +1836,7 @@
                                                                             }
                                                                         ],
                                                                         "props": {
+                                                                            "id": "option_row_{{option.id}}_sku",
                                                                             "type": "text",
                                                                             "aria-label": "$t:defer:common.row_cell|row={{option.option_name_localized || $t('common.row_n', {n: optIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.product.table.options.column.sku')}}",
                                                                             "value": "{{option.sku}}",
@@ -1777,6 +1872,7 @@
                                                                             }
                                                                         ],
                                                                         "props": {
+                                                                            "id": "option_row_{{option.id}}_stock_quantity",
                                                                             "type": "number",
                                                                             "aria-label": "$t:defer:common.row_cell|row={{option.option_name_localized || $t('common.row_n', {n: optIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.product.table.options.column.stock')}}",
                                                                             "min": "0",
@@ -1813,6 +1909,7 @@
                                                                             }
                                                                         ],
                                                                         "props": {
+                                                                            "id": "option_row_{{option.id}}_safe_stock_quantity",
                                                                             "type": "number",
                                                                             "aria-label": "$t:defer:common.row_cell|row={{option.option_name_localized || $t('common.row_n', {n: optIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.product.table.options.column.safe_stock')}}",
                                                                             "min": "0",

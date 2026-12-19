@@ -126,5 +126,9 @@
   "channel_template_missing": "この手段のテンプレートがないため送信されません",
   "date_range_invalid": "終了日が開始日より前のため照会できません。期間を選択し直してください。",
   "settings_forbidden": "プラグイン設定を閲覧する権限がないため、設定を読み込めず保存もできません。",
-  "notifications_forbidden": "通知設定を閲覧する権限がないため、失敗通知の一覧を読み込めませんでした。"
+  "notifications_forbidden": "通知設定を閲覧する権限がないため、失敗通知の一覧を読み込めませんでした。",
+  "list_tools": {
+    "total_count": "合計 {{count}}件",
+    "per_page": "{{count}}件"
+  }
 }

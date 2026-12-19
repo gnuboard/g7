@@ -69,6 +69,11 @@ class ProductActivityLogListener implements HookListenerInterface
                 'priority' => 20,
             ],
 
+            'sirsoft-ecommerce.product.after_bulk_label_update' => [
+                'method' => 'handleProductAfterBulkLabelUpdate',
+                'priority' => 20,
+            ],
+
             // ─── 옵션 재고 동기화 후 상품 재고 변경 로그 ───
             'sirsoft-ecommerce.product.after_stock_sync' => [
                 'method' => 'handleProductAfterStockSync',
@@ -251,6 +256,41 @@ class ProductActivityLogListener implements HookListenerInterface
                         'description_params' => ['count' => 1],
                         'properties' => ['product_id' => $productId],
                         'changes' => $changes,
+                    ]);
+                }
+            });
+        } catch (\Throwable $e) {
+            Log::error('활동 로그 일괄 기록 실패 — 묶음 전체를 되돌렸습니다', ['handler' => __METHOD__, 'error' => $e->getMessage()]);
+        }
+    }
+
+    /**
+     * 상품 일괄 라벨 붙이기/떼기 후 per-item 로그 기록
+     *
+     * @param  array<int, int>  $ids  상품 ID 배열
+     * @param  string  $action  `attach` 또는 `detach`
+     * @param  array<int, int>  $labelIds  라벨 ID 배열
+     * @param  array<string, int>  $result  처리 건수
+     * @return void 반환값 없음
+     */
+    public function handleProductAfterBulkLabelUpdate(array $ids, string $action, array $labelIds, array $result = []): void
+    {
+        $products = $this->productRepository->findByIdsKeyed($ids);
+        $key = $action === 'detach' ? 'bulk_label_detach' : 'bulk_label_attach';
+
+        try {
+            DB::transaction(function () use ($ids, $products, $labelIds, $key) {
+                foreach ($ids as $productId) {
+                    $product = $products->get($productId);
+                    if (! $product) {
+                        continue;
+                    }
+
+                    $this->logActivity('product.'.$key, [
+                        'loggable' => $product,
+                        'description_key' => 'sirsoft-ecommerce::activity_log.description.product_'.$key,
+                        'description_params' => ['count' => count($labelIds)],
+                        'properties' => ['product_id' => $productId, 'label_ids' => $labelIds],
                     ]);
                 }
             });

@@ -203,6 +203,28 @@ class StoreEcommerceSettingsRequestSeoTest extends ModuleTestCase
     }
 
     /**
+     * 라벨 상품 목록 SEO 키 규칙과 오류 문구용 이름이 있는지 검증
+     *
+     * @scenario case=seo_settings
+     *
+     * @effects seo_settings_rules_declared
+     *
+     * @return void 반환값 없음
+     */
+    public function test_label_seo_keys_have_rules(): void
+    {
+        $rules = $this->request->rules();
+        $attributes = $this->request->attributes();
+
+        $this->assertContains('max:500', $rules['seo.meta_label_title']);
+        $this->assertContains('max:1000', $rules['seo.meta_label_description']);
+        $this->assertContains('boolean', $rules['seo.seo_label']);
+        foreach (['seo.meta_label_title', 'seo.meta_label_description', 'seo.seo_label'] as $key) {
+            $this->assertStringNotContainsString('settings_attributes', (string) $attributes[$key]);
+        }
+    }
+
+    /**
      * 기획전 SEO 키(제목·설명 형식, 제공 토글) 규칙이 있는지 검증
      *
      * @scenario case=seo_settings

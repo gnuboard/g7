@@ -23,7 +23,9 @@
       "empty_data": "バナーなし",
       "delete_confirm": "削除確認",
       "bulk_delete_confirm": "一括削除確認",
-      "reorder_open": "順序変更ウィンドウ"
+      "reorder_open": "順序変更ウィンドウ",
+      "hero_banners_none": "ヒーローバナーなし",
+      "hero_banners_shown": "ヒーローバナーあり"
     },
     "palette": {
       "group": "ヒーローセクション",
@@ -552,6 +554,9 @@
       "ctr": "クリック率 {{value}}",
       "empty": "まだ記録がありません。",
       "partial_note": "* 12か月は月単位で、最初の月と今月は期間の一部のみを合計した値です。"
+    },
+    "list_tools": {
+      "per_page": "{{count}}件"
     }
   }
 }

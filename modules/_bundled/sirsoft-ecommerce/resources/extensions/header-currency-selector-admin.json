@@ -104,7 +104,25 @@
                                                     "props": {
                                                         "className": "ecommerce:text-gray-600 ecommerce:dark:text-gray-300"
                                                     },
-                                                    "text": "· {{(_global.availableShippingCountries ?? []).find(c => c.code === (_global.preferredShippingCountry ?? _global.modules?.['sirsoft-ecommerce']?.shipping?.default_country ?? 'KR'))?.name ?? (_global.preferredShippingCountry ?? 'KR')}}"
+                                                    "children": [
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Span",
+                                                            "text": "· "
+                                                        },
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Span",
+                                                            "props": {
+                                                                "className": "ecommerce-flag ecommerce-flag-{{(_global.preferredShippingCountry ?? _global.modules?.['sirsoft-ecommerce']?.shipping?.default_country ?? '').toLowerCase()}} ecommerce:mr-1"
+                                                            }
+                                                        },
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Span",
+                                                            "text": "{{(_global.availableShippingCountries ?? []).find(c => c.code === (_global.preferredShippingCountry ?? _global.modules?.['sirsoft-ecommerce']?.shipping?.default_country ?? 'KR'))?.name ?? (_global.preferredShippingCountry ?? 'KR')}}"
+                                                        }
+                                                    ]
                                                 },
                                                 {
                                                     "type": "basic",
@@ -175,6 +193,14 @@
                             "children": [
                                 {
                                     "comment": "트리거 배송국가 코드 (해외배송 활성 시) — 관리자 헤더는 flag 없이 코드 병기",
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "if": "{{(_global.availableShippingCountries ?? []).length > 1 && _global.modules?.['sirsoft-ecommerce']?.shipping?.international_shipping_enabled === true}}",
+                                    "props": {
+                                        "className": "ecommerce-flag ecommerce-flag-{{(_global.preferredShippingCountry ?? _global.modules?.['sirsoft-ecommerce']?.shipping?.default_country ?? '').toLowerCase()}} ecommerce:flex-shrink-0"
+                                    }
+                                },
+                                {
                                     "type": "basic",
                                     "name": "Span",
                                     "if": "{{(_global.availableShippingCountries ?? []).length > 1 && _global.modules?.['sirsoft-ecommerce']?.shipping?.international_shipping_enabled === true}}",
@@ -339,10 +365,10 @@
                                                         {
                                                             "type": "basic",
                                                             "name": "Span",
+                                                            "if": "{{!!currency.flag_code}}",
                                                             "props": {
-                                                                "className": "ecommerce:text-base"
-                                                            },
-                                                            "text": "{{currency.flag}}"
+                                                                "className": "ecommerce-flag ecommerce-flag-{{currency.flag_code}} ecommerce:flex-shrink-0"
+                                                            }
                                                         },
                                                         {
                                                             "type": "basic",
@@ -496,6 +522,13 @@
                                                                 "aria-selected": "{{(_global.preferredShippingCountry ?? 'KR') === shipCountry.code}}"
                                                             },
                                                             "children": [
+                                                                {
+                                                                    "type": "basic",
+                                                                    "name": "Span",
+                                                                    "props": {
+                                                                        "className": "ecommerce-flag ecommerce-flag-{{(shipCountry.code ?? '').toLowerCase()}} ecommerce:flex-shrink-0"
+                                                                    }
+                                                                },
                                                                 {
                                                                     "type": "basic",
                                                                     "name": "Span",

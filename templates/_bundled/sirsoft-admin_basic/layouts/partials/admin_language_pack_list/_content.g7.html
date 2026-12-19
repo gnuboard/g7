@@ -143,7 +143,7 @@
         </button>
       </div>
       <div data-ref="lp_filter_group" class="flex-center gap-3 flex-wrap">
-      <select data-ref="lp_filter_scope" aria-label="$t:admin.language_packs.columns.scope" data-if="{{!_local.scopeLocked}}" value="{{query.scope ?? ''}}" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md text-sm bg-white dark:bg-gray-800 dark:text-gray-100">
+      <select data-ref="lp_filter_scope" aria-label="$t:admin.language_packs.columns.scope" data-if="{{!_local.scopeLocked}}" value="{{_local.draftScope ?? query.scope ?? ''}}" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md text-sm bg-white dark:bg-gray-800 dark:text-gray-100">
         <responsive on="640-" class-merge="w-40"/>
         <options>
           <option value="">$t:admin.language_packs.filter.all_scopes</option>
@@ -153,17 +153,11 @@
           <option value="template">$t:admin.language_packs.scope.template</option>
         </options>
         <on event="onChange">
-          <!-- 이 칸은 확장 상세에서 들어왔을 때 통째로 감춰진다 — 그때는 범위가 그 확장으로 이미 정해져 있어 고를 여지가 없다. -->
-          <set-state target="local" filterScope="{{$event.target.value}}"/>
-        </on>
-        <on event="onChange">
-          <!-- 화면 값과 주소를 **따로 두 번** 바꾼다 — 앞은 화면이 즉시 반응하도록, 뒤는 주소가 곧 조건이 되도록. 범위를 바꾸면 첫 쪽으로 돌아간다(이전 쪽이 새 조건에서는 없을 수 있다). -->
-          <navigate path="{{route.path}}" :mergeQuery="true">
-            <query scope="{{$event.target.value || undefined}}" :page="1"/>
-          </navigate>
+          <!-- 담아만 둔다 — 검색 버튼·Enter 가 한꺼번에 주소로 옮긴다. 목록 소스가 읽는 값(filterScope)과 따로 두어, 검색 전에 쪽을 넘겨도 고르다 만 조건이 섞이지 않는다. -->
+          <set-state target="local" draftScope="{{$event.target.value}}"/>
         </on>
       </select>
-      <select data-ref="lp_filter_status" aria-label="$t:admin.language_packs.columns.status" value="{{query.status ?? ''}}" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md text-sm bg-white dark:bg-gray-800 dark:text-gray-100">
+      <select data-ref="lp_filter_status" aria-label="$t:admin.language_packs.columns.status" value="{{_local.draftStatus ?? query.status ?? ''}}" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md text-sm bg-white dark:bg-gray-800 dark:text-gray-100">
         <responsive on="640-" class-merge="w-40"/>
         <options>
           <option value="">$t:admin.language_packs.filter.all_statuses</option>
@@ -174,20 +168,14 @@
           <option value="error">$t:admin.language_packs.status.error</option>
         </options>
         <on event="onChange">
-          <!-- 상태 다섯 중 「미설치」는 아직 깔지 않은 번들 팩이고, 「오류」는 파일이나 매니페스트가 깨져 읽히지 않는 팩이다. -->
-          <set-state target="local" filterStatus="{{$event.target.value}}"/>
-        </on>
-        <on event="onChange">
-          <!-- 범위 칸과 같은 두 걸음. 조건 둘은 서로 합쳐져 주소에 함께 실린다. -->
-          <navigate path="{{route.path}}" :mergeQuery="true">
-            <query status="{{$event.target.value || undefined}}" :page="1"/>
-          </navigate>
+          <!-- 담아만 둔다 — 검색 버튼·Enter 가 한꺼번에 주소로 옮긴다. 목록 소스가 읽는 값(filterStatus)과 따로 두어, 검색 전에 쪽을 넘겨도 고르다 만 조건이 섞이지 않는다. -->
+          <set-state target="local" draftStatus="{{$event.target.value}}"/>
         </on>
       </select>
       <button data-ref="lp_filter_reset" data-if="{{(query.search ?? '') !== '' || (query.scope ?? '') !== '' || (query.status ?? '') !== '' || (query.locale ?? '') !== '' || query.exclude_protected === '0' || query.exclude_protected === 0 || query.exclude_protected === false}}" type="button" title="$t:admin.language_packs.filter.reset" class="btn btn-secondary px-3 rounded-md">
         <on event="onClick">
           <!-- 초기화가 범위만은 건드리지 않을 수 있다 — 확장 상세에서 들어온 화면에서 범위를 지우면 남의 확장 팩까지 보이게 되므로 그 자리는 그대로 둔다. -->
-          <set-state target="local" filterScope="{{_local.scopeLocked ? _local.filterScope : ''}}" filterStatus="" filterLocale="" filterSearch=""/>
+          <set-state target="local" filterScope="{{_local.scopeLocked ? _local.filterScope : ''}}" filterStatus="" filterLocale="" filterSearch="" draftScope="" draftStatus=""/>
         </on>
         <on event="onClick">
           <!-- 주소에서도 조건을 걷어낸다. 보호된 팩 감추기까지 함께 풀리므로 이 버튼 한 번이면 기본 화면으로 돌아온다. -->
@@ -201,7 +189,7 @@
       <label data-ref="lp_filter_exclude_protected" class="inline-clickable px-3 py-2 text-body select-none">
         <input type="checkbox" checked="{{query.exclude_protected === undefined || query.exclude_protected === null || query.exclude_protected === '1' || query.exclude_protected === 1 || query.exclude_protected === true}}" class="h-4 w-4 text-indigo-600 rounded">
           <on event="onChange">
-            <!-- 켜 두는 것이 기본이라 **끌 때만** 주소에 값을 남긴다 — 기본 상태의 주소를 깨끗하게 두려는 것이다(그래서 주소에 이 값이 없으면 켜진 것으로 읽는다). -->
+            <!-- audit:allow layout-admin-list-standard reason: 조회 조건이 아니라 코어·번들 보호 팩을 펼쳐 볼지 정하는 보기 스위치(확장 목록의 숨김 포함과 같음)라 켜는 즉시 바뀐다 — 켜 두는 것이 기본이라 **끌 때만** 주소에 값을 남긴다 — 기본 상태의 주소를 깨끗하게 두려는 것이다(그래서 주소에 이 값이 없으면 켜진 것으로 읽는다). -->
             <navigate path="{{route.path}}" :mergeQuery="true">
               <query exclude_protected="{{$event.target.checked ? undefined : '0'}}" :page="1"/>
             </navigate>
@@ -216,10 +204,13 @@
           <set-state target="local" filterSearch="{{$event.target.value}}"/>
         </on>
         <on type="submit">
-          <!-- 검색 버튼이나 Enter 에서 비로소 주소로 옮긴다. 빈 검색어는 조건에서 아예 빼 주소를 지저분하게 두지 않는다. -->
-          <navigate path="{{route.path}}" :mergeQuery="true">
-            <query search="{{_local.filterSearch || undefined}}" :page="1"/>
-          </navigate>
+          <!-- 검색 버튼이나 Enter 에서 비로소 주소로 옮긴다. 빈 조건은 아예 빼 주소를 지저분하게 두지 않는다. 확장 상세에서 들어온 화면은 범위가 잠겨 있어 그대로 둔다. -->
+          <sequence>
+            <set-state target="local" filterScope="{{_local.scopeLocked ? _local.filterScope : (_local.draftScope ?? query.scope ?? '')}}" filterStatus="{{_local.draftStatus ?? query.status ?? ''}}"/>
+            <navigate path="{{route.path}}" :mergeQuery="true">
+              <query search="{{_local.filterSearch || undefined}}" scope="{{_local.scopeLocked ? query.scope : ((_local.draftScope ?? query.scope) || undefined)}}" status="{{(_local.draftStatus ?? query.status) || undefined}}" :page="1"/>
+            </navigate>
+          </sequence>
         </on>
       </search-bar>
       </div>

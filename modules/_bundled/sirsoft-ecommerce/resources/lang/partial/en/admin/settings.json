@@ -621,6 +621,7 @@
       "product_page": "Product Detail",
       "shop_index_page": "Shop Main",
       "exhibition_page": "Exhibition Detail",
+      "label_page": "Label Products",
       "meta_title": "Title",
       "meta_description": "Description",
       "available_variables": "Available Variables",
@@ -629,7 +630,8 @@
       "search_description_placeholder": "Search results page description",
       "product_description_placeholder": "Product detail page description",
       "shop_index_description_placeholder": "Shop main page description",
-      "exhibition_description_placeholder": "Exhibition detail page description"
+      "exhibition_description_placeholder": "Exhibition detail page description",
+      "label_description_placeholder": "Label products page description"
     },
     "seo_friendly": {
       "title": "SEO-Friendly Page Settings",
@@ -641,6 +643,7 @@
       "product_detail": "Product Detail",
       "shop_index": "Shop Main",
       "exhibition": "Exhibitions (list and detail)",
+      "label": "Label products",
       "clearing_cache": "Clearing...",
       "clear_cache_confirm_title": "Clear SEO Cache",
       "clear_cache_confirm": "Are you sure you want to clear all SEO cache? Cache will be regenerated on next bot visit.",

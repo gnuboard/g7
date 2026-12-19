@@ -98,6 +98,17 @@ function sourceIdOf(binding: unknown): string | null {
 }
 
 /**
+ * 바인딩 식이 소스 안에서 읽는 자리를 뽑습니다 — 배열을 응답 바로 아래(`data`)에 두는 소스도,
+ * 한 겹 더 안(`data.products`)에 두는 소스도 있다.
+ *
+ * @param binding `{{label_products?.data?.products ?? []}}` 꼴 문자열
+ * @return 소스 id 뒤의 칸 이름들
+ */
+function samplePathOf(binding: unknown): string[] {
+  return String(binding).slice(2).trim().split(/\s/)[0].replace(/\?/g, '').split('.').slice(1);
+}
+
+/**
  * 모집단 — 이 템플릿의 표본 중 모듈 위젯이 바라보는 것 전량.
  *
  * 모듈 팔레트의 `defaultNode.props` 바인딩에서 기준 id 를 얻고(그 자체가 모듈 선언에서 파생),
@@ -108,6 +119,7 @@ const sampleTargets: Array<{
   component: string;
   propKey: string;
   sampleKey: string;
+  samplePath: string[];
   itemFields: string[];
 }> = [];
 
@@ -197,6 +209,7 @@ for (const { spec } of bundledPaletteSpecs) {
           component,
           propKey: dp.propKey,
           sampleKey: key,
+          samplePath: samplePathOf(props[dp.propKey]),
           itemFields: Array.isArray(dp.itemFields) ? dp.itemFields : [],
         });
       }
@@ -213,6 +226,7 @@ describe('게시판 모듈 팔레트 위젯 × sirsoft-basic 놓을 자리', () 
     expect(extensionWidgets.length).toBeGreaterThan(0);
     expect(boardWidgets.length).toBeGreaterThan(0);
     expect(extensionWidgets).toContain('sirsoft-board.LatestPosts');
+    expect(extensionWidgets).toContain('sirsoft-ecommerce.LabelProducts');
   });
 
   // @scenario case=bundled_board_user_template
@@ -387,7 +401,10 @@ describe('게시판 모듈 위젯 × sirsoft-basic 캔버스 표본', () => {
       (row) => [`${row.sampleKey} ← ${row.component}.${row.propKey}`, row] as const,
     ),
   )('%s 표본이 그 prop 의 항목 필드를 갖는다', (_label, row) => {
-    const sample = (templateSampleData as any).byDataSourceId?.[row.sampleKey]?.data;
+    const sample = row.samplePath.reduce(
+      (value: any, key) => value?.[key],
+      (templateSampleData as any).byDataSourceId?.[row.sampleKey],
+    );
 
     expect(
       Array.isArray(sample) && sample.length > 0,

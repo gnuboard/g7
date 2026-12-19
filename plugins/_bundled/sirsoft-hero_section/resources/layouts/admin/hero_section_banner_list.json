@@ -331,6 +331,41 @@
                     }
                 }
             ]
+        },
+        "resetBannerFilters": {
+            "comment": "조건 초기화 — 위치 탭과 고른 대상은 화면 자리라 남기고, 검색·상태와 쪽만 비운다",
+            "handler": "sequence",
+            "actions": [
+                {
+                    "handler": "setState",
+                    "params": {
+                        "target": "local",
+                        "filter.search": "",
+                        "filter.status": ""
+                    }
+                },
+                {
+                    "handler": "setState",
+                    "params": {
+                        "target": "global",
+                        "bulkSelectedIds": []
+                    }
+                },
+                {
+                    "handler": "navigate",
+                    "params": {
+                        "path": "/admin/plugins/sirsoft-hero_section/banners",
+                        "mergeQuery": true,
+                        "replace": true,
+                        "transition_overlay_target": "hero_banner_datagrid__body",
+                        "query": {
+                            "search": "",
+                            "status": "",
+                            "page": ""
+                        }
+                    }
+                }
+            ]
         }
     },
     "init_actions": [
@@ -396,39 +431,90 @@
                                 ]
                             },
                             {
-                                "id": "create_button",
                                 "type": "basic",
-                                "name": "A",
-                                "if": "{{_computed.canCreate}}",
-                                "actions": [
-                                    {
-                                        "comment": "보던 목록 조건(대상·상태·검색·쪽)을 이고 간다 — 등록 화면이 그 대상으로 등록하고, 저장·취소 뒤 같은 목록으로 돌아온다",
-                                        "type": "click",
-                                        "handler": "navigate",
-                                        "params": {
-                                            "mergeQuery": true,
-                                            "query": {}
-                                        }
-                                    }
-                                ],
+                                "name": "Div",
                                 "props": {
-                                    "href": "/admin/plugins/sirsoft-hero_section/banners/create?position={{_computed.currentPosition}}",
-                                    "mergeQuery": true,
-                                    "className": "hs-button hs-btn hs-btn-primary"
+                                    "className": "hs:flex hs:items-center hs:gap-2"
                                 },
                                 "children": [
                                     {
+                                        "id": "create_button",
                                         "type": "basic",
-                                        "name": "Icon",
+                                        "name": "A",
+                                        "if": "{{_computed.canCreate}}",
+                                        "actions": [
+                                            {
+                                                "comment": "보던 목록 조건(대상·상태·검색·쪽)을 이고 간다 — 등록 화면이 그 대상으로 등록하고, 저장·취소 뒤 같은 목록으로 돌아온다",
+                                                "type": "click",
+                                                "handler": "navigate",
+                                                "params": {
+                                                    "mergeQuery": true,
+                                                    "query": {}
+                                                }
+                                            }
+                                        ],
                                         "props": {
-                                            "name": "plus",
-                                            "size": "sm"
-                                        }
+                                            "href": "/admin/plugins/sirsoft-hero_section/banners/create?position={{_computed.currentPosition}}",
+                                            "mergeQuery": true,
+                                            "className": "hs-button hs-btn hs-btn-primary"
+                                        },
+                                        "children": [
+                                            {
+                                                "type": "basic",
+                                                "name": "Icon",
+                                                "props": {
+                                                    "name": "plus",
+                                                    "size": "sm"
+                                                }
+                                            },
+                                            {
+                                                "type": "basic",
+                                                "name": "Span",
+                                                "text": "$t:sirsoft-hero_section.admin.list.create"
+                                            }
+                                        ]
                                     },
                                     {
+                                        "id": "refresh_button",
                                         "type": "basic",
-                                        "name": "Span",
-                                        "text": "$t:sirsoft-hero_section.admin.list.create"
+                                        "name": "Button",
+                                        "actions": [
+                                            {
+                                                "comment": "목록과 함께 이 화면이 쓰는 집계도 다시 받는다",
+                                                "type": "click",
+                                                "handler": "sequence",
+                                                "actions": [
+                                                    {
+                                                        "handler": "refetchDataSource",
+                                                        "params": {
+                                                            "dataSourceId": "banners"
+                                                        }
+                                                    },
+                                                    {
+                                                        "handler": "refetchDataSource",
+                                                        "params": {
+                                                            "dataSourceId": "preview"
+                                                        }
+                                                    }
+                                                ]
+                                            }
+                                        ],
+                                        "props": {
+                                            "type": "button",
+                                            "className": "hs-btn-icon",
+                                            "title": "$t:common.refresh",
+                                            "aria-label": "$t:common.refresh"
+                                        },
+                                        "children": [
+                                            {
+                                                "type": "basic",
+                                                "name": "Icon",
+                                                "props": {
+                                                    "name": "arrows-rotate",
+                                                    "className": "hs:text-xl hs:leading-none"
+                                                }
+                                            }
+                                        ]
                                     }
                                 ]
                             }
@@ -736,7 +822,7 @@
                                         }
                                     },
                                     {
-                                        "comment": "대상을 고르면 주소에 담아 그 대상 목록을 연다 — 앞 대상의 선택 묶음·쪽·필터는 비운다(다른 대상 배너가 일괄 작업에 섞이지 않게)",
+                                        "comment": "audit:allow layout-admin-list-standard reason: 걸러 보는 조건이 아니라 화면이 다룰 대상을 고르는 칸(탭 전환과 같음)이라 고르는 즉시 연다 — 대상을 고르면 주소에 담아 그 대상 목록을 연다 — 앞 대상의 선택 묶음·쪽·필터는 비운다(다른 대상 배너가 일괄 작업에 섞이지 않게)",
                                         "type": "change",
                                         "event": "onChange",
                                         "handler": "sequence",
@@ -1091,7 +1177,7 @@
                                                                 "name": "Span",
                                                                 "if": "{{item.has_settings === true}}",
                                                                 "props": {
-                                                                    "className": "hs:self-start hs:inline-flex hs:items-center hs:rounded hs:bg-blue-50 hs:dark:bg-blue-900/40 hs:px-1.5 hs:py-0.5 hs:text-xs hs:text-blue-700 hs:dark:text-blue-200"
+                                                                    "className": "hs:self-start hs:inline-flex hs:items-center hs:rounded hs:whitespace-nowrap hs:bg-blue-50 hs:dark:bg-blue-900/40 hs:px-1.5 hs:py-0.5 hs:text-xs hs:text-blue-700 hs:dark:text-blue-200"
                                                                 },
                                                                 "text": "$t:sirsoft-hero_section.admin.target_list.settings_badge"
                                                             }
@@ -1285,7 +1371,7 @@
                                                         "props": {
                                                             "type": "button",
                                                             "aria-pressed": "{{_local.previewDevice === 'pc'}}",
-                                                            "className": "hs:px-3 hs:py-1 hs:text-xs hs:rounded hs:border {{_local.previewDevice === 'pc' ? 'hs:bg-gray-900 hs:text-white hs:border-gray-900 hs:dark:bg-gray-100 hs:dark:text-gray-900' : 'hs:bg-white hs:text-gray-700 hs:border-gray-300 hs:dark:bg-gray-800 hs:dark:text-gray-300 hs:dark:border-gray-600'}}"
+                                                            "className": "hs:px-3 hs:py-1 hs:text-xs hs:rounded hs:whitespace-nowrap hs:border {{_local.previewDevice === 'pc' ? 'hs:bg-gray-900 hs:text-white hs:border-gray-900 hs:dark:bg-gray-100 hs:dark:text-gray-900' : 'hs:bg-white hs:text-gray-700 hs:border-gray-300 hs:dark:bg-gray-800 hs:dark:text-gray-300 hs:dark:border-gray-600'}}"
                                                         },
                                                         "text": "$t:sirsoft-hero_section.admin.preview.pc"
                                                     },
@@ -1307,7 +1393,7 @@
                                                         "props": {
                                                             "type": "button",
                                                             "aria-pressed": "{{_local.previewDevice === 'mobile'}}",
-                                                            "className": "hs:px-3 hs:py-1 hs:text-xs hs:rounded hs:border {{_local.previewDevice === 'mobile' ? 'hs:bg-gray-900 hs:text-white hs:border-gray-900 hs:dark:bg-gray-100 hs:dark:text-gray-900' : 'hs:bg-white hs:text-gray-700 hs:border-gray-300 hs:dark:bg-gray-800 hs:dark:text-gray-300 hs:dark:border-gray-600'}}"
+                                                            "className": "hs:px-3 hs:py-1 hs:text-xs hs:rounded hs:whitespace-nowrap hs:border {{_local.previewDevice === 'mobile' ? 'hs:bg-gray-900 hs:text-white hs:border-gray-900 hs:dark:bg-gray-100 hs:dark:text-gray-900' : 'hs:bg-white hs:text-gray-700 hs:border-gray-300 hs:dark:bg-gray-800 hs:dark:text-gray-300 hs:dark:border-gray-600'}}"
                                                         },
                                                         "text": "$t:sirsoft-hero_section.admin.preview.mobile"
                                                     }
@@ -2959,21 +3045,13 @@
                                         "name": "Select",
                                         "actions": [
                                             {
-                                                "comment": "상태 필터 — 고르는 즉시 검색한다(검색어와 달리 Enter 를 기다리지 않는다)",
+                                                "comment": "상태도 담아만 둔다 — 찾기는 Enter 나 「검색」 버튼 때 한다",
                                                 "type": "change",
-                                                "handler": "sequence",
-                                                "actions": [
-                                                    {
-                                                        "handler": "setState",
-                                                        "params": {
-                                                            "target": "local",
-                                                            "filter.status": "{{$event.target.value}}"
-                                                        }
-                                                    },
-                                                    {
-                                                        "actionRef": "searchBanners"
-                                                    }
-                                                ]
+                                                "handler": "setState",
+                                                "params": {
+                                                    "target": "local",
+                                                    "filter.status": "{{$event.target.value}}"
+                                                }
                                             }
                                         ],
                                         "props": {
@@ -3024,7 +3102,7 @@
                                         "name": "Input",
                                         "actions": [
                                             {
-                                                "comment": "검색어는 담기만 한다 — 검색은 Enter 에서(아래 블록)",
+                                                "comment": "검색어는 담기만 한다 — 찾기는 Enter 나 「검색」 버튼 때 한다",
                                                 "type": "change",
                                                 "handler": "setState",
                                                 "params": {
@@ -3060,9 +3138,31 @@
                                 ],
                                 "props": {
                                     "type": "button",
-                                    "className": "hs-btn hs-btn-secondary"
+                                    "className": "hs-btn hs-btn-primary"
                                 },
                                 "text": "$t:sirsoft-hero_section.admin.list.search_button"
+                            },
+                            {
+                                "id": "reset_button",
+                                "type": "basic",
+                                "name": "Button",
+                                "actions": [
+                                    {
+                                        "type": "click",
+                                        "actionRef": "resetBannerFilters"
+                                    }
+                                ],
+                                "props": {
+                                    "type": "button",
+                                    "className": "hs-btn hs-btn-outline"
+                                },
+                                "children": [
+                                    {
+                                        "type": "basic",
+                                        "name": "Span",
+                                        "text": "$t:common.reset"
+                                    }
+                                ]
                             },
                             {
                                 "type": "basic",
@@ -3400,61 +3500,127 @@
                             },
                             {
                                 "type": "basic",
-                                "name": "Select",
-                                "actions": [
+                                "name": "Div",
+                                "props": {
+                                    "className": "hs:flex hs:flex-wrap hs:items-center hs:gap-3"
+                                },
+                                "children": [
                                     {
-                                        "comment": "정렬은 서버가 한다 — 주소만 바꾼다",
-                                        "type": "change",
-                                        "handler": "sequence",
+                                        "type": "basic",
+                                        "name": "Select",
                                         "actions": [
                                             {
-                                                "handler": "setState",
-                                                "params": {
-                                                    "target": "global",
-                                                    "bulkSelectedIds": []
-                                                }
-                                            },
-                                            {
-                                                "handler": "navigate",
-                                                "params": {
-                                                    "path": "/admin/plugins/sirsoft-hero_section/banners",
-                                                    "mergeQuery": true,
-                                                    "replace": true,
-                                                    "transition_overlay_target": "hero_banner_datagrid__body",
-                                                    "query": {
-                                                        "sort_by": "{{$event.target.value.split(':')[0]}}",
-                                                        "sort_order": "{{$event.target.value.split(':')[1]}}",
-                                                        "page": 1
+                                                "comment": "정렬은 서버가 한다 — 주소만 바꾼다",
+                                                "type": "change",
+                                                "handler": "sequence",
+                                                "actions": [
+                                                    {
+                                                        "handler": "setState",
+                                                        "params": {
+                                                            "target": "global",
+                                                            "bulkSelectedIds": []
+                                                        }
+                                                    },
+                                                    {
+                                                        "handler": "navigate",
+                                                        "params": {
+                                                            "path": "/admin/plugins/sirsoft-hero_section/banners",
+                                                            "mergeQuery": true,
+                                                            "replace": true,
+                                                            "transition_overlay_target": "hero_banner_datagrid__body",
+                                                            "query": {
+                                                                "sort_by": "{{$event.target.value.split(':')[0]}}",
+                                                                "sort_order": "{{$event.target.value.split(':')[1]}}",
+                                                                "page": 1
+                                                            }
+                                                        }
                                                     }
-                                                }
+                                                ]
                                             }
-                                        ]
-                                    }
-                                ],
-                                "props": {
-                                    "name": "sortBy",
-                                    "aria-label": "$t:common.sort_order",
-                                    "className": "hs:w-40 hs:px-3 hs:py-2 hs:bg-white hs:dark:bg-gray-700 hs:border hs:border-gray-300 hs:dark:border-gray-600 hs:rounded-lg hs:text-sm",
-                                    "value": "{{(query.sort_by || 'sort_order') + ':' + (query.sort_order || 'asc')}}",
-                                    "options": [
-                                        {
-                                            "value": "sort_order:asc",
-                                            "label": "$t:sirsoft-hero_section.admin.list.sort.sort_order"
-                                        },
-                                        {
-                                            "value": "status:asc",
-                                            "label": "$t:sirsoft-hero_section.admin.list.sort.status"
-                                        },
-                                        {
-                                            "value": "created_at:desc",
-                                            "label": "$t:sirsoft-hero_section.admin.list.sort.created_desc"
-                                        },
-                                        {
-                                            "value": "created_at:asc",
-                                            "label": "$t:sirsoft-hero_section.admin.list.sort.created_asc"
+                                        ],
+                                        "props": {
+                                            "name": "sortBy",
+                                            "aria-label": "$t:common.sort_order",
+                                            "className": "hs:w-40 hs:px-3 hs:py-2 hs:bg-white hs:dark:bg-gray-700 hs:border hs:border-gray-300 hs:dark:border-gray-600 hs:rounded-lg hs:text-sm",
+                                            "value": "{{(query.sort_by || 'sort_order') + ':' + (query.sort_order || 'asc')}}",
+                                            "options": [
+                                                {
+                                                    "value": "sort_order:asc",
+                                                    "label": "$t:sirsoft-hero_section.admin.list.sort.sort_order"
+                                                },
+                                                {
+                                                    "value": "status:asc",
+                                                    "label": "$t:sirsoft-hero_section.admin.list.sort.status"
+                                                },
+                                                {
+                                                    "value": "created_at:desc",
+                                                    "label": "$t:sirsoft-hero_section.admin.list.sort.created_desc"
+                                                },
+                                                {
+                                                    "value": "created_at:asc",
+                                                    "label": "$t:sirsoft-hero_section.admin.list.sort.created_asc"
+                                                }
+                                            ]
                                         }
-                                    ]
-                                }
+                                    },
+                                    {
+                                        "id": "per_page_select",
+                                        "type": "basic",
+                                        "name": "Select",
+                                        "actions": [
+                                            {
+                                                "comment": "한 쪽에 담는 수가 달라지면 보던 쪽 번호는 뜻을 잃으므로 1쪽으로 되돌린다",
+                                                "type": "change",
+                                                "handler": "sequence",
+                                                "actions": [
+                                                    {
+                                                        "handler": "setState",
+                                                        "params": {
+                                                            "target": "global",
+                                                            "bulkSelectedIds": []
+                                                        }
+                                                    },
+                                                    {
+                                                        "handler": "navigate",
+                                                        "params": {
+                                                            "path": "/admin/plugins/sirsoft-hero_section/banners",
+                                                            "mergeQuery": true,
+                                                            "replace": true,
+                                                            "transition_overlay_target": "hero_banner_datagrid__body",
+                                                            "query": {
+                                                                "per_page": "{{$event.target.value}}",
+                                                                "page": ""
+                                                            }
+                                                        }
+                                                    }
+                                                ]
+                                            }
+                                        ],
+                                        "props": {
+                                            "aria-label": "$t:common.per_page",
+                                            "className": "hs:w-32 hs:text-sm",
+                                            "value": "{{query.per_page || '20'}}",
+                                            "options": [
+                                                {
+                                                    "value": "10",
+                                                    "label": "$t:sirsoft-hero_section.admin.list_tools.per_page|count=10"
+                                                },
+                                                {
+                                                    "value": "20",
+                                                    "label": "$t:sirsoft-hero_section.admin.list_tools.per_page|count=20"
+                                                },
+                                                {
+                                                    "value": "50",
+                                                    "label": "$t:sirsoft-hero_section.admin.list_tools.per_page|count=50"
+                                                },
+                                                {
+                                                    "value": "100",
+                                                    "label": "$t:sirsoft-hero_section.admin.list_tools.per_page|count=100"
+                                                }
+                                            ]
+                                        }
+                                    }
+                                ]
                             }
                         ]
                     },
@@ -3719,7 +3885,7 @@
                                                                 "item_var": "locale"
                                                             },
                                                             "props": {
-                                                                "className": "hs:px-1.5 hs:py-0.5 hs:text-[11px] hs:rounded hs:bg-gray-100 hs:text-gray-600 hs:dark:bg-gray-700 hs:dark:text-gray-300 hs:uppercase"
+                                                                "className": "hs:px-1.5 hs:py-0.5 hs:text-[11px] hs:rounded hs:whitespace-nowrap hs:bg-gray-100 hs:text-gray-600 hs:dark:bg-gray-700 hs:dark:text-gray-300 hs:uppercase"
                                                             },
                                                             "text": "{{locale}}"
                                                         },
@@ -3732,7 +3898,7 @@
                                                                 "item_var": "locale"
                                                             },
                                                             "props": {
-                                                                "className": "hs:px-1.5 hs:py-0.5 hs:text-[11px] hs:rounded hs:border hs:border-dashed hs:border-amber-400 hs:text-amber-700 hs:dark:border-amber-500 hs:dark:text-amber-300"
+                                                                "className": "hs:px-1.5 hs:py-0.5 hs:text-[11px] hs:rounded hs:whitespace-nowrap hs:border hs:border-dashed hs:border-amber-400 hs:text-amber-700 hs:dark:border-amber-500 hs:dark:text-amber-300"
                                                             },
                                                             "text": "$t:defer:sirsoft-hero_section.admin.list.badge.locale_missing|lang={{_global.appConfig?.localeNames?.[locale] ?? locale.toUpperCase()}}"
                                                         },
@@ -3742,7 +3908,7 @@
                                                             "name": "Span",
                                                             "if": "{{row.position_registered === false && !!row.target_key}}",
                                                             "props": {
-                                                                "className": "hs:px-1.5 hs:py-0.5 hs:text-[11px] hs:rounded hs:bg-gray-100 hs:text-gray-600 hs:dark:bg-gray-700 hs:dark:text-gray-300"
+                                                                "className": "hs:px-1.5 hs:py-0.5 hs:text-[11px] hs:rounded hs:whitespace-nowrap hs:bg-gray-100 hs:text-gray-600 hs:dark:bg-gray-700 hs:dark:text-gray-300"
                                                             },
                                                             "text": "$t:defer:sirsoft-hero_section.admin.list.badge.target_key|key={{row.target_key}}"
                                                         },
@@ -3752,7 +3918,7 @@
                                                             "name": "Span",
                                                             "if": "{{row.media_type === 'video'}}",
                                                             "props": {
-                                                                "className": "hs:px-1.5 hs:py-0.5 hs:text-[11px] hs:rounded hs:bg-purple-50 hs:text-purple-700 hs:dark:bg-purple-900/30 hs:dark:text-purple-300"
+                                                                "className": "hs:px-1.5 hs:py-0.5 hs:text-[11px] hs:rounded hs:whitespace-nowrap hs:bg-purple-50 hs:text-purple-700 hs:dark:bg-purple-900/30 hs:dark:text-purple-300"
                                                             },
                                                             "text": "$t:sirsoft-hero_section.admin.list.badge.video"
                                                         },
@@ -3761,7 +3927,7 @@
                                                             "name": "Span",
                                                             "if": "{{row.has_mobile_image === false}}",
                                                             "props": {
-                                                                "className": "hs:px-1.5 hs:py-0.5 hs:text-[11px] hs:rounded hs:bg-blue-50 hs:text-blue-700 hs:dark:bg-blue-900/30 hs:dark:text-blue-300"
+                                                                "className": "hs:px-1.5 hs:py-0.5 hs:text-[11px] hs:rounded hs:whitespace-nowrap hs:bg-blue-50 hs:text-blue-700 hs:dark:bg-blue-900/30 hs:dark:text-blue-300"
                                                             },
                                                             "text": "$t:sirsoft-hero_section.admin.list.badge.mobile_fallback"
                                                         },
@@ -3770,7 +3936,7 @@
                                                             "name": "Span",
                                                             "if": "{{row.button_without_link === true}}",
                                                             "props": {
-                                                                "className": "hs:px-1.5 hs:py-0.5 hs:text-[11px] hs:rounded hs:bg-amber-50 hs:text-amber-800 hs:dark:bg-amber-900/30 hs:dark:text-amber-300"
+                                                                "className": "hs:px-1.5 hs:py-0.5 hs:text-[11px] hs:rounded hs:whitespace-nowrap hs:bg-amber-50 hs:text-amber-800 hs:dark:bg-amber-900/30 hs:dark:text-amber-300"
                                                             },
                                                             "text": "$t:sirsoft-hero_section.admin.list.badge.button_without_link"
                                                         }

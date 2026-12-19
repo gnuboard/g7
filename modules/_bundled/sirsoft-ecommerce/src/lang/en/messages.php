@@ -101,6 +101,9 @@ return [
         'bulk_updated' => ':count product has been updated.|:count products have been updated.',
         'bulk_price_updated' => 'The price of :count product has been updated.|Prices of :count products have been updated.',
         'bulk_stock_updated' => 'Stock of :count product has been updated.|Stock of :count products has been updated.',
+        'bulk_labels_attached' => 'Labels attached. Attached :attached · period changed :updated',
+        'bulk_labels_detached' => 'Labels detached. Detached :detached',
+        'bulk_labels_failed' => 'Failed to bulk change labels.',
         'bulk_price_update_failed' => 'Failed to update product prices.',
         'bulk_stock_update_failed' => 'Failed to update product stock.',
         'stock_requires_option_edit' => "The stock of ':name' cannot be changed directly because it has several active options. Change the option stock instead.",
@@ -296,6 +299,7 @@ return [
         'status_changed' => 'Label status has been changed.',
         'update_failed' => 'Failed to update label.',
         'delete_failed' => 'Failed to delete label.',
+        'reorder_success' => 'Label order has been saved.',
     ],
 
     // Currency units (for price formatting)

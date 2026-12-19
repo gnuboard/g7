@@ -87,6 +87,11 @@ class ProductReviewRepository implements ProductReviewRepositoryInterface
             });
         }
 
+        // 회원 한정 — 이름은 겹치므로 회원 고유번호로 거른다
+        if (! empty($filters['user_uuid'])) {
+            $query->whereHas('user', fn ($uq) => $uq->where('uuid', (string) $filters['user_uuid']));
+        }
+
         // 별점 필터
         if (! empty($filters['rating'])) {
             $query->where('rating', (int) $filters['rating']);

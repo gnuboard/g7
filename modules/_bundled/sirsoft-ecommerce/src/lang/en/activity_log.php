@@ -8,6 +8,8 @@ return [
         'add' => 'Added',
         'bulk_create' => 'Bulk Created',
         'bulk_delete' => 'Bulk Deleted',
+        'bulk_label_attach' => 'Labels Bulk Attached',
+        'bulk_label_detach' => 'Labels Bulk Detached',
         'bulk_price_update' => 'Bulk Price Updated',
         'bulk_shipping_update' => 'Bulk Shipping Updated',
         'bulk_status' => 'Bulk Status Changed',
@@ -103,6 +105,8 @@ return [
         'product_update' => 'Product updated (:product_name)',
         'product_delete' => 'Product deleted (:product_name)',
         'product_bulk_update' => 'Products bulk updated (:count item)|Products bulk updated (:count items)',
+        'product_bulk_label_attach' => 'Product labels bulk attached (:count label)|Product labels bulk attached (:count labels)',
+        'product_bulk_label_detach' => 'Product labels bulk detached (:count label)|Product labels bulk detached (:count labels)',
         'product_bulk_price_update' => 'Product prices bulk updated (:count item)|Product prices bulk updated (:count items)',
         'product_bulk_stock_update' => 'Product stocks bulk updated (:count item)|Product stocks bulk updated (:count items)',
 
@@ -203,6 +207,7 @@ return [
         'label_update' => 'Product label updated (:label_name)',
         'label_delete' => 'Product label deleted (:label_name)',
         'label_toggle_status' => 'Product label status toggled (:label_name)',
+        'label_reorder' => 'Product label order saved',
 
         // Product common info (Admin)
         'product_common_info_index' => 'Product common info list viewed',

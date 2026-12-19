@@ -78,7 +78,7 @@
   </data-source>
   <!-- 집계 실행 이력 — 진행률 바의 출처. -->
   <data-source id="analytics_archive_runs" label_key="$t:editor.data_source.analytics_archive_runs" type="api" endpoint="/api/admin/analytics/archive-runs" method="GET" :auto_fetch="true" :auth_required="true" loading_strategy="progressive">
-    <params page="{{query.runs_page || 1}}" :per_page="10"/>
+    <params page="{{query.runs_page || 1}}" per_page="{{query.runs_per_page || 10}}"/>
     <fallback>
       <field name="data">
         <field name="data" :value="[]"/>
@@ -99,7 +99,7 @@
   </data-source>
   <!-- 최근 적재 실패 로그. -->
   <data-source id="analytics_collect_failures" label_key="$t:editor.data_source.analytics_collect_failures" type="api" endpoint="/api/admin/analytics/collect-failures" method="GET" :auto_fetch="true" :auth_required="true" loading_strategy="progressive">
-    <params page="{{query.failures_page || 1}}" :per_page="10" reason="{{query.reason}}"/>
+    <params page="{{query.failures_page || 1}}" per_page="{{query.failures_per_page || 10}}" reason="{{query.reason}}"/>
     <fallback>
       <field name="data">
         <field name="data" :value="[]"/>
@@ -345,8 +345,24 @@
       <div data-ref="runs_card" class="admin-card mb-4">
         <blur-until-loaded sources="analytics_archive_runs"/>
         <h2 class="section-heading mb-3">$t:admin.analytics.diagnostics.runs_title</h2>
+        <div data-ref="runs_list_toolbar" class="flex justify-end mb-3">
+          <select data-ref="runs_per_page_select" aria-label="$t:common.per_page" value="{{query.runs_per_page || '10'}}" class="px-3 py-2 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-700 dark:text-gray-200 text-sm focus:ring-2 focus:ring-blue-500">
+            <options>
+              <option value="10">$t:admin.users.per_page|count=10</option>
+              <option value="20">$t:admin.users.per_page|count=20</option>
+              <option value="50">$t:admin.users.per_page|count=50</option>
+              <option value="100">$t:admin.users.per_page|count=100</option>
+            </options>
+            <on type="change">
+              <!-- 한 쪽에 담는 수가 달라지면 보던 쪽 번호는 뜻을 잃으므로 1쪽으로 되돌린다 -->
+              <navigate path="/admin/analytics/diagnostics" :mergeQuery="true" :replace="true">
+                <query runs_per_page="{{$event.target.value}}" :runs_page="1"/>
+              </navigate>
+            </on>
+          </select>
+        </div>
         <div class="overflow-x-auto">
-          <data-grid data-type="composite" data-ref="archive_runs_grid" data="{{analytics_archive_runs?.data?.data ?? []}}" :pagination="true" :serverSidePagination="true" pageHref="/admin/analytics/diagnostics?runs_page={page}" :pageHrefMergeQuery="true" serverCurrentPage="{{analytics_archive_runs?.data?.pagination?.current_page ?? 1}}" serverTotalPages="{{analytics_archive_runs?.data?.pagination?.last_page ?? null}}" :pageSize="10" :alwaysShowPagination="true" idField="id" :selectable="false" :sortable="false" emptyMessage="{{analytics_archive_runs === undefined ? '' : $t('admin.analytics.common.empty_title')}}">
+          <data-grid data-type="composite" data-ref="archive_runs_grid" data="{{analytics_archive_runs?.data?.data ?? []}}" :pagination="true" :serverSidePagination="true" pageHref="/admin/analytics/diagnostics?runs_page={page}" :pageHrefMergeQuery="true" serverCurrentPage="{{analytics_archive_runs?.data?.pagination?.current_page ?? 1}}" serverTotalPages="{{analytics_archive_runs?.data?.pagination?.last_page ?? null}}" pageSize="{{+(query.runs_per_page || 10)}}" :alwaysShowPagination="true" idField="id" :selectable="false" :sortable="false" emptyMessage="{{analytics_archive_runs === undefined ? '' : $t('admin.analytics.common.empty_title')}}">
             <on type="action" event="onPageChange">
               <!-- 집계 이력의 쪽 이동 — 이력 전용 키 `runs_page` 를 쓴다. 같은 화면의 실패 로그가 `failures_page` 를 따로 쓰므로
                    한쪽 표를 넘겨도 다른 표의 쪽이 따라 움직이지 않는다. -->
@@ -416,7 +432,7 @@
           <h2 class="section-heading">$t:admin.analytics.diagnostics.failures_title</h2>
           <div class="flex-center gap-2">
             <span class="text-label-subtle"><blur-until-loaded sources="analytics_diagnostics"/>$t:admin.analytics.diagnostics.failures_24h|count={{(analytics_diagnostics?.data?.failures_24h ?? 0) | number}}</span>
-            <select data-ref="failure_reason" aria-label="$t:admin.analytics.diagnostics.failure_columns.reason" name="analytics_failure_reason" class="w-40" value="{{query.reason || ''}}">
+            <select data-ref="failure_reason" aria-label="$t:admin.analytics.diagnostics.failure_columns.reason" name="analytics_failure_reason" class="w-40" value="{{_local.failureReason ?? query.reason ?? ''}}">
               <options>
                 <option value="">$t:admin.analytics.diagnostics.failure_reasons.all</option>
                 <option value="validation">$t:admin.analytics.diagnostics.failure_reasons.validation</option>
@@ -427,26 +443,49 @@
                 <option value="unknown_dimension">$t:admin.analytics.diagnostics.failure_reasons.unknown_dimension</option>
               </options>
               <on type="change">
-                <!-- 실패 사유 필터 — 질의 `reason` 에 싣고(전체면 키를 지운다) 실패 로그만 1쪽으로 돌린다. 집계 이력의 쪽은 건드리지 않는다. -->
-                <navigate path="/admin/analytics/diagnostics" :mergeQuery="true" :replace="true">
-                  <query reason="{{$event.target.value || undefined}}" :failures_page="1"/>
-                </navigate>
+                <!-- 담아만 둔다 — 조회는 옆 검색 버튼 때 한다. -->
+                <set-state target="local" failureReason="{{$event.target.value}}"/>
               </on>
             </select>
-            <!-- 실패 로그 조건 초기화 — 사유 필터를 걷고 첫 쪽으로. 이미 전체면 잠근다. -->
-            <button data-ref="failure_filter_reset" type="button" class="btn btn-secondary btn-sm flex-center gap-1.5" disabled="{{!query.reason}}">
+            <button data-ref="failure_search_button" type="button" class="btn btn-primary btn-sm">
               <on type="click">
+                <!-- 실패 로그 검색 — 질의 `reason` 에 싣고(전체면 키를 지운다) 실패 로그만 1쪽으로 돌린다. 집계 이력의 쪽은 건드리지 않는다. -->
+                <navigate path="/admin/analytics/diagnostics" :mergeQuery="true" :replace="true">
+                  <query reason="{{(_local.failureReason ?? query.reason) || undefined}}" :failures_page="1"/>
+                </navigate>
+              </on>
+              <span>$t:common.search</span>
+            </button>
+            <!-- 실패 로그 조건 초기화 — 사유를 걷고 첫 쪽으로. -->
+            <button data-ref="failure_filter_reset" type="button" class="btn btn-outline btn-sm" disabled="{{!query.reason &amp;&amp; !_local.failureReason}}">
+              <on type="click">
+                <set-state target="local" failureReason=""/>
                 <navigate path="/admin/analytics/diagnostics" :mergeQuery="true" :replace="true">
                   <query reason="{{undefined}}" :failures_page="1"/>
                 </navigate>
               </on>
-              <icon name="rotate-left" size="sm"/>
               <span>$t:common.reset</span>
             </button>
           </div>
         </div>
+        <div data-ref="failures_list_toolbar" class="flex justify-end mb-3">
+          <select data-ref="failures_per_page_select" aria-label="$t:common.per_page" value="{{query.failures_per_page || '10'}}" class="px-3 py-2 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-700 dark:text-gray-200 text-sm focus:ring-2 focus:ring-blue-500">
+            <options>
+              <option value="10">$t:admin.users.per_page|count=10</option>
+              <option value="20">$t:admin.users.per_page|count=20</option>
+              <option value="50">$t:admin.users.per_page|count=50</option>
+              <option value="100">$t:admin.users.per_page|count=100</option>
+            </options>
+            <on type="change">
+              <!-- 한 쪽에 담는 수가 달라지면 보던 쪽 번호는 뜻을 잃으므로 1쪽으로 되돌린다 -->
+              <navigate path="/admin/analytics/diagnostics" :mergeQuery="true" :replace="true">
+                <query failures_per_page="{{$event.target.value}}" :failures_page="1"/>
+              </navigate>
+            </on>
+          </select>
+        </div>
         <div class="overflow-x-auto">
-          <data-grid data-type="composite" data-ref="collect_failures_grid" data="{{analytics_collect_failures?.data?.data ?? []}}" :pagination="true" :serverSidePagination="true" pageHref="/admin/analytics/diagnostics?failures_page={page}" :pageHrefMergeQuery="true" serverCurrentPage="{{analytics_collect_failures?.data?.pagination?.current_page ?? 1}}" serverTotalPages="{{analytics_collect_failures?.data?.pagination?.last_page ?? null}}" :pageSize="10" :alwaysShowPagination="true" idField="id" :selectable="false" :sortable="false" emptyMessage="{{analytics_collect_failures === undefined ? '' : $t('admin.analytics.diagnostics.failures_empty')}}">
+          <data-grid data-type="composite" data-ref="collect_failures_grid" data="{{analytics_collect_failures?.data?.data ?? []}}" :pagination="true" :serverSidePagination="true" pageHref="/admin/analytics/diagnostics?failures_page={page}" :pageHrefMergeQuery="true" serverCurrentPage="{{analytics_collect_failures?.data?.pagination?.current_page ?? 1}}" serverTotalPages="{{analytics_collect_failures?.data?.pagination?.last_page ?? null}}" pageSize="{{+(query.failures_per_page || 10)}}" :alwaysShowPagination="true" idField="id" :selectable="false" :sortable="false" emptyMessage="{{analytics_collect_failures === undefined ? '' : $t('admin.analytics.diagnostics.failures_empty')}}">
             <on type="action" event="onPageChange">
               <!-- 실패 로그의 쪽 이동 — `failures_page` 만 바꾼다. 걸어 둔 사유 필터(`reason`)는 병합으로 그대로 남는다. -->
               <navigate path="/admin/analytics/diagnostics" :mergeQuery="true" :replace="true">

@@ -34,6 +34,9 @@ class AdminReviewListRequest extends FormRequest
             'search_field' => ['nullable', 'string', 'in:all,product_name,reviewer,content,order_number,option_name'],
             'search_keyword' => ['nullable', 'string', 'max:200'],
 
+            // 회원 한 사람의 후기만 — 목록의 작성자 메뉴 「이 회원으로 검색」이 싣는다. 없는 회원이면 빈 목록이다.
+            'user_uuid' => ['nullable', 'string', 'uuid'],
+
             // 평점 필터
             'rating' => ['nullable', 'string', 'in:1,2,3,4,5,'],
 

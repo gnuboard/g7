@@ -30,6 +30,7 @@
                 "charge_methods": "{{((query.type || 'exchange') === 'exchange' || (query.type || 'exchange') === 'return') ? query['charge_methods[]'] : null}}",
                 "reason_code": "{{query.reason_code}}",
                 "requester_type": "{{query.requester_type}}",
+                "requester_uuid": "{{query.requester_uuid}}",
                 "request_source": "{{(query.type || 'exchange') !== 'cancel' ? query.request_source : null}}",
                 "collection_overdue": "{{(query.type || 'exchange') === 'exchange' ? query.collection_overdue : null}}",
                 "pending_refund": "{{['exchange', 'return'].includes(query.type || 'exchange') ? query.pending_refund : null}}",
@@ -500,6 +501,67 @@
                         ]
                     },
                     {
+                        "comment": "회원 한정 배너 — 신청자 메뉴의 「신청자로 검색」으로 좁힌 상태를 화면이 말해 준다",
+                        "id": "member_filter_banner",
+                        "type": "basic",
+                        "name": "Div",
+                        "if": "{{!!query.requester_uuid}}",
+                        "props": {
+                            "className": "ecommerce:bg-blue-50 ecommerce:dark:bg-blue-900/20 ecommerce:border ecommerce:border-blue-200 ecommerce:dark:border-blue-800 ecommerce:rounded-lg ecommerce:p-3 ecommerce:mb-4 ecommerce:flex ecommerce:items-center ecommerce:gap-2"
+                        },
+                        "children": [
+                            {
+                                "type": "basic",
+                                "name": "Icon",
+                                "props": {
+                                    "name": "circle-info",
+                                    "className": "ecommerce:text-base ecommerce:text-blue-600 ecommerce:dark:text-blue-400"
+                                }
+                            },
+                            {
+                                "type": "basic",
+                                "name": "Span",
+                                "props": {
+                                    "className": "ecommerce:text-sm ecommerce:text-blue-700 ecommerce:dark:text-blue-300 ecommerce:flex-1"
+                                },
+                                "text": "$t:sirsoft-ecommerce.admin.claim.filter.member_filter_notice"
+                            },
+                            {
+                                "id": "member_filter_clear",
+                                "type": "basic",
+                                "name": "Button",
+                                "actions": [
+                                    {
+                                        "comment": "회원 한정만 떼고 유형·다른 조건은 남긴다",
+                                        "type": "click",
+                                        "handler": "navigate",
+                                        "params": {
+                                            "path": "/admin/ecommerce/claims",
+                                            "mergeQuery": true,
+                                            "replace": true,
+                                            "transition_overlay_target": "claim_datagrid__body",
+                                            "query": {
+                                                "requester_uuid": "",
+                                                "page": ""
+                                            }
+                                        }
+                                    }
+                                ],
+                                "props": {
+                                    "type": "button",
+                                    "className": "ecommerce-btn ecommerce-btn-secondary ecommerce-btn-sm"
+                                },
+                                "children": [
+                                    {
+                                        "type": "basic",
+                                        "name": "Span",
+                                        "text": "$t:sirsoft-ecommerce.admin.claim.filter.member_filter_clear"
+                                    }
+                                ]
+                            }
+                        ]
+                    },
+                    {
                         "comment": "유형 서브탭. 건수 뱃지는 응답의 `counts` 를 그대로 그린다 — 유형 공통 필터(기간·검색·회원구분)만 반영된 값이라 \"그 탭으로 넘어가면 몇 건이 보이는가\" 를 답한다.",
                         "id": "claim_type_subtabs",
                         "type": "composite",
@@ -535,6 +597,7 @@
                                                 "search_field": "{{query.search_field || null}}",
                                                 "search_keyword": "{{query.search_keyword || null}}",
                                                 "requester_type": "{{query.requester_type || null}}",
+                                                "requester_uuid": "{{query.requester_uuid || null}}",
                                                 "min_amount": "{{query.min_amount || null}}",
                                                 "max_amount": "{{query.max_amount || null}}",
                                                 "currency_code": "{{query.currency_code || null}}"

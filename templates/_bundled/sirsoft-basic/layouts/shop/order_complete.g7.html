@@ -225,7 +225,7 @@
             <div data-if="{{(orderData?.data?.shipping_address?.recipient_country_code ?? 'KR') !== 'KR'}}" class="text-gray-600 dark:text-gray-400 text-sm">
               <p>{{orderData?.data?.shipping_address?.address}}</p>
               <p>{{orderData?.data?.shipping_address?.city}}, {{orderData?.data?.shipping_address?.state}} {{orderData?.data?.shipping_address?.zipcode}}</p>
-              <p>{{orderData?.data?.shipping_address?.recipient_country_code}}</p>
+              <p><span class="{{'fi fi-' + (orderData?.data?.shipping_address?.recipient_country_code ?? '').toLowerCase() + ' mr-1.5'}}"/><span>{{$localized(orderData?.data?.shipping_address?.recipient_country_name) || orderData?.data?.shipping_address?.recipient_country_code}}</span></p>
             </div>
             <!-- 희망배송일 (고른 주문만) -->
             <p data-if="{{!!orderData?.data?.desired_delivery_date_label}}" data-ref="order_complete_desired_delivery_date" class="mt-2 flex gap-2 text-sm">

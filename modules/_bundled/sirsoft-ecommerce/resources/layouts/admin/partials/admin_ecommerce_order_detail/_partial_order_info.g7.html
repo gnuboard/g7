@@ -387,13 +387,13 @@
             <!-- 배송국가 (D9 — 항상 표시 KR 포함. 해외배송 활성 시 변경 가능, 아니면 표시 전용 — D7) -->
             <div>
               <span class="ecommerce-text-label-subtle ecommerce:mb-1 ecommerce:block">$t:sirsoft-ecommerce.common.shipping_country_label</span>
-              <select data-if="{{_global.modules?.['sirsoft-ecommerce']?.shipping?.international_shipping_enabled === true}}" name="recipient_country_code" aria-label="$t:sirsoft-ecommerce.common.shipping_country_label" value="{{_local.form.recipient_country_code ?? order?.data?.shipping_address?.recipient_country_code ?? 'KR'}}" options="{{(_global.modules?.['sirsoft-ecommerce']?.shipping?.available_countries ?? []).filter(c => c.is_active).map(c => ({ value: c.code, label: ($localized(c.name, 'sirsoft-ecommerce::settings.countries.' + (c.code ?? '') + '.name') || c.code) }))}}" class="ecommerce:w-full" disabled="{{order?.data?.abilities?.can_update !== true}}">
+              <select data-if="{{_global.modules?.['sirsoft-ecommerce']?.shipping?.international_shipping_enabled === true}}" name="recipient_country_code" aria-label="$t:sirsoft-ecommerce.common.shipping_country_label" value="{{_local.form.recipient_country_code ?? order?.data?.shipping_address?.recipient_country_code ?? 'KR'}}" options="{{(_global.modules?.['sirsoft-ecommerce']?.shipping?.available_countries ?? []).filter(c => c.is_active).map(c => ({ value: c.code, label: ($localized(c.name, 'sirsoft-ecommerce::settings.countries.' + (c.code ?? '') + '.name') || c.code), iconClass: 'ecommerce-flag ecommerce-flag-' + (c.code ?? '').toLowerCase() }))}}" class="ecommerce:w-full" disabled="{{order?.data?.abilities?.can_update !== true}}">
                 <on type="change">
                   <!-- 수령 국가 — 해외배송을 켠 쇼핑몰에서만 고를 수 있고, 끈 상태에서는 이 선택칸 자리에 나라 이름만 글자로 보인다. -->
                   <set-state target="local" form.recipient_country_code="{{$event.target.value}}"/>
                 </on>
               </select>
-              <span data-if="{{_global.modules?.['sirsoft-ecommerce']?.shipping?.international_shipping_enabled !== true}}" class="ecommerce:text-gray-900 ecommerce:dark:text-white">{{$localized(order?.data?.shipping_address?.recipient_country_name) || order?.data?.shipping_address?.recipient_country_code || 'KR'}}</span>
+              <span data-if="{{_global.modules?.['sirsoft-ecommerce']?.shipping?.international_shipping_enabled !== true}}" class="ecommerce:text-gray-900 ecommerce:dark:text-white"><span class="{{(order?.data?.shipping_address?.recipient_country_code ? 'ecommerce-flag ecommerce-flag-' + order.data.shipping_address.recipient_country_code.toLowerCase() : 'ecommerce-flag ecommerce-flag-kr') + ' ecommerce:mr-2'}}"/><span>{{$localized(order?.data?.shipping_address?.recipient_country_name) || order?.data?.shipping_address?.recipient_country_code || 'KR'}}</span></span>
             </div>
             <div>
               <div class="ecommerce-flex-center ecommerce:gap-1 ecommerce:mb-1">

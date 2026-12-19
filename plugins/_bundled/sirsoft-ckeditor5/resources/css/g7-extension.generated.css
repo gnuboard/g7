@@ -187,6 +187,11 @@
     opacity: .5;
   }
 
+  .ckeditor-btn-sm {
+    padding-inline: calc(.25rem * 3);
+    padding-block: calc(.25rem * 1.5);
+  }
+
   .ckeditor-btn-primary {
     background-color: oklch(21% .034 264.665);
     color: #fff;
@@ -231,6 +236,31 @@
 
   @media (hover:hover) {
     .ckeditor-btn-secondary:hover:is([data-g7-color-scheme="dark"] *, [data-g7-color-scheme="dark"]):not(:where([data-g7-color-scheme="dark"] [data-g7-color-scheme="light"] *, [data-g7-color-scheme="dark"] [data-g7-color-scheme="light"])) {
+      background-color: oklch(37.3% .034 259.733);
+    }
+  }
+
+  .ckeditor-btn-outline {
+    border-style: var(--tw-border-style);
+    border-width: 1px;
+    border-color: oklch(87.2% .01 258.338);
+    color: oklch(37.3% .034 259.733);
+    background-color: #0000;
+  }
+
+  @media (hover:hover) {
+    .ckeditor-btn-outline:hover {
+      background-color: oklch(98.5% .002 247.839);
+    }
+  }
+
+  .ckeditor-btn-outline:is([data-g7-color-scheme="dark"] *, [data-g7-color-scheme="dark"]):not(:where([data-g7-color-scheme="dark"] [data-g7-color-scheme="light"] *, [data-g7-color-scheme="dark"] [data-g7-color-scheme="light"])) {
+    border-color: oklch(44.6% .03 256.802);
+    color: oklch(87.2% .01 258.338);
+  }
+
+  @media (hover:hover) {
+    .ckeditor-btn-outline:hover:is([data-g7-color-scheme="dark"] *, [data-g7-color-scheme="dark"]):not(:where([data-g7-color-scheme="dark"] [data-g7-color-scheme="light"] *, [data-g7-color-scheme="dark"] [data-g7-color-scheme="light"])) {
       background-color: oklch(37.3% .034 259.733);
     }
   }
@@ -887,6 +917,10 @@
     word-break: break-all;
   }
 
+  .ckeditor\:\[\&_\.btn\]\:\!w-auto .ckeditor-btn {
+    width: auto !important;
+  }
+
   .ckeditor\:\[\&_\.btn\]\:w-full .ckeditor-btn {
     width: 100%;
   }
@@ -1022,6 +1056,6 @@
 }
 
 /* 아이콘(<icon>)에 단 글자 크기 유틸리티 — 템플릿 아이콘 글꼴 CSS 의 line-height:1 이 이기던 것을 보존한다 */
-i:is(.ckeditor\:leading-none, .ckeditor\:text-sm, .ckeditor\:text-xl) {
+i:is(.ckeditor\:leading-none, .ckeditor\:text-base, .ckeditor\:text-sm, .ckeditor\:text-xl) {
   line-height: 1;
 }

@@ -27,8 +27,8 @@
                     <field name="en" value=""/>
                   </field>
                   <field name="color" value="#6B7280"/>
-                  <field name="started_at" :value="null"/>
-                  <field name="ended_at" :value="null"/>
+                  <field name="start_date" :value="null"/>
+                  <field name="end_date" :value="null"/>
                 </field>
               </set-state>
               <open-modal target="modal_label_form"/>
@@ -38,7 +38,7 @@
         </div>
         <div data-ref="labels_chips" class="ecommerce:flex ecommerce:flex-wrap ecommerce:gap-2">
           <div data-each="label, labelIdx in {{product_labels?.data?.data ?? []}}" class="ecommerce:contents">
-            <chip-checkbox data-type="composite" value="{{String(label.id)}}" checked="{{(_local.form.label_assignments ?? []).some(a => a.label_id === label.id)}}" label="{{$localized(label.name) + ((_local.form.label_assignments ?? []).find(a => a.label_id === label.id)?.started_at ? ' (' + (_local.form.label_assignments ?? []).find(a => a.label_id === label.id).started_at.substring(5) + '~' + ((_local.form.label_assignments ?? []).find(a => a.label_id === label.id)?.ended_at?.substring(5) ?? '') + ')' : '')}}" customColor="{{label.color ?? '#3B82F6'}}" disabled="{{_computed.isReadOnly}}">
+            <chip-checkbox data-type="composite" value="{{String(label.id)}}" checked="{{(_local.form.label_assignments ?? []).some(a => a.label_id === label.id)}}" label="{{$localized(label.name) + (((_local.form.label_assignments ?? []).find(a => a.label_id === label.id)?.start_date || (_local.form.label_assignments ?? []).find(a => a.label_id === label.id)?.end_date) ? ' (' + ((_local.form.label_assignments ?? []).find(a => a.label_id === label.id)?.start_date?.substring(5) ?? '') + '~' + ((_local.form.label_assignments ?? []).find(a => a.label_id === label.id)?.end_date?.substring(5) ?? '') + ')' : '') + ((_local.form.label_assignments ?? []).find(a => a.label_id === label.id)?.period_status === 'scheduled' ? ' · ' + $t('sirsoft-ecommerce.admin.product.labels.period_scheduled') : (_local.form.label_assignments ?? []).find(a => a.label_id === label.id)?.period_status === 'ended' ? ' · ' + $t('sirsoft-ecommerce.admin.product.labels.period_ended') : '')}}" customColor="{{label.color ?? '#3B82F6'}}" disabled="{{_computed.isReadOnly}}">
               <on type="change">
                 <!-- 라벨 붙이기/떼기. 기간이 걸린 라벨을 뗄 때는 핸들러가 확인 창을 거치므로 여기서 바로 지우지 않는다 -->
                 <action handler="sirsoft-ecommerce.toggleLabelAssignment" labelId="{{label.id}}"/>
@@ -58,8 +58,10 @@
             <div class="ecommerce-flex-center ecommerce:gap-3">
               <!-- 라벨 칩 — 운영자 색은 바탕에만 쓰고 글자색은 Badge 가 바탕과 4.5 이상이 되도록 계산한다 -->
               <badge data-type="composite" size="md" customColor="{{(product_labels?.data?.data ?? []).find(l => l.id === _local.ui.lastClickedLabelId)?.color ?? '#6B7280'}}">{{$localized((product_labels?.data?.data ?? []).find(l => l.id === _local.ui.lastClickedLabelId)?.name) ?? ''}}</badge>
-              <span data-if="{{(_local.form.label_assignments ?? []).find(a => a.label_id === _local.ui.lastClickedLabelId)?.started_at}}" class="ecommerce-text-label-subtle">{{(_local.form.label_assignments ?? []).find(a => a.label_id === _local.ui.lastClickedLabelId)?.started_at}} ~ {{(_local.form.label_assignments ?? []).find(a => a.label_id === _local.ui.lastClickedLabelId)?.ended_at ?? ''}}</span>
-              <span data-if="{{!(_local.form.label_assignments ?? []).find(a => a.label_id === _local.ui.lastClickedLabelId)?.started_at}}" class="ecommerce:text-sm ecommerce-text-muted ecommerce:italic">$t:sirsoft-ecommerce.admin.product.labels.no_period</span>
+              <span data-ref="label_period_text" data-if="{{(_local.form.label_assignments ?? []).find(a => a.label_id === _local.ui.lastClickedLabelId)?.start_date || (_local.form.label_assignments ?? []).find(a => a.label_id === _local.ui.lastClickedLabelId)?.end_date}}" class="ecommerce-text-label-subtle">{{(_local.form.label_assignments ?? []).find(a => a.label_id === _local.ui.lastClickedLabelId)?.start_date ?? ''}} ~ {{(_local.form.label_assignments ?? []).find(a => a.label_id === _local.ui.lastClickedLabelId)?.end_date ?? ''}}</span>
+              <!-- 예정·종료 — 붙어 있지만 오늘은 사용자 화면에 보이지 않는 기간 -->
+              <span data-ref="label_period_status" data-if="{{(_local.form.label_assignments ?? []).find(a => a.label_id === _local.ui.lastClickedLabelId)?.period_status === 'scheduled' || (_local.form.label_assignments ?? []).find(a => a.label_id === _local.ui.lastClickedLabelId)?.period_status === 'ended'}}" class="ecommerce:text-sm ecommerce:font-medium ecommerce:text-amber-700 ecommerce:dark:text-amber-400">{{(_local.form.label_assignments ?? []).find(a => a.label_id === _local.ui.lastClickedLabelId)?.period_status === 'scheduled' ? $t('sirsoft-ecommerce.admin.product.labels.period_scheduled') : $t('sirsoft-ecommerce.admin.product.labels.period_ended')}}</span>
+              <span data-if="{{!(_local.form.label_assignments ?? []).find(a => a.label_id === _local.ui.lastClickedLabelId)?.start_date &amp;&amp; !(_local.form.label_assignments ?? []).find(a => a.label_id === _local.ui.lastClickedLabelId)?.end_date}}" class="ecommerce:text-sm ecommerce-text-muted ecommerce:italic">$t:sirsoft-ecommerce.admin.product.labels.no_period</span>
             </div>
             <div class="ecommerce-flex-center ecommerce:gap-3 ecommerce:text-sm">
               <!-- 라벨 고치기 — 지금 값을 창 입력값으로 옮겨 담아 편집 모드로 연다 -->
@@ -70,8 +72,8 @@
                       <field name="label_id" value="{{_local.ui.lastClickedLabelId}}"/>
                       <field name="name" value="{{(product_labels?.data?.data ?? []).find(l => l.id === _local.ui.lastClickedLabelId)?.name ?? { ko: '', en: '' }}}"/>
                       <field name="color" value="{{(product_labels?.data?.data ?? []).find(l => l.id === _local.ui.lastClickedLabelId)?.color ?? '#6B7280'}}"/>
-                      <field name="started_at" value="{{(_local.form.label_assignments ?? []).find(a => a.label_id === _local.ui.lastClickedLabelId)?.started_at ?? null}}"/>
-                      <field name="ended_at" value="{{(_local.form.label_assignments ?? []).find(a => a.label_id === _local.ui.lastClickedLabelId)?.ended_at ?? null}}"/>
+                      <field name="start_date" value="{{(_local.form.label_assignments ?? []).find(a => a.label_id === _local.ui.lastClickedLabelId)?.start_date ?? null}}"/>
+                      <field name="end_date" value="{{(_local.form.label_assignments ?? []).find(a => a.label_id === _local.ui.lastClickedLabelId)?.end_date ?? null}}"/>
                     </field>
                   </set-state>
                   <open-modal target="modal_label_form"/>
@@ -129,17 +131,17 @@
             </div>
             <div data-ref="period_date_inputs" class="ecommerce-flex-center ecommerce:gap-2">
               <responsive on="portable" class="ecommerce-row-stack"/>
-              <input type="date" aria-label="$t:common.range_start|label={{$t('sirsoft-ecommerce.admin.product.labels.title')}}" class="ecommerce-input" value="{{(_local.form.label_assignments ?? []).find(a => a.label_id === _local.ui.lastClickedLabelId)?.started_at ?? ''}}" placeholder="$t:sirsoft-ecommerce.admin.product.labels.started_at" disabled="{{_computed.isReadOnly}}">
+              <input type="date" aria-label="$t:common.range_start|label={{$t('sirsoft-ecommerce.admin.product.labels.title')}}" class="ecommerce-input" value="{{(_local.form.label_assignments ?? []).find(a => a.label_id === _local.ui.lastClickedLabelId)?.start_date ?? ''}}" placeholder="$t:sirsoft-ecommerce.admin.product.labels.started_at" disabled="{{_computed.isReadOnly}}">
                 <on type="change">
                   <!-- 노출 시작일 직접 지정 — 지금 고른 라벨의 배정에만 적용된다 -->
-                  <action handler="sirsoft-ecommerce.updateLabelPeriodInline" labelId="{{_local.ui.lastClickedLabelId}}" field="started_at" value="{{$event.target.value}}"/>
+                  <action handler="sirsoft-ecommerce.updateLabelPeriodInline" labelId="{{_local.ui.lastClickedLabelId}}" field="start_date" value="{{$event.target.value}}"/>
                 </on>
               </input>
               <span class="ecommerce-text-muted">~</span>
-              <input type="date" aria-label="$t:common.range_end|label={{$t('sirsoft-ecommerce.admin.product.labels.title')}}" class="ecommerce-input" value="{{(_local.form.label_assignments ?? []).find(a => a.label_id === _local.ui.lastClickedLabelId)?.ended_at ?? ''}}" placeholder="$t:sirsoft-ecommerce.admin.product.labels.ended_at" disabled="{{_computed.isReadOnly}}">
+              <input type="date" aria-label="$t:common.range_end|label={{$t('sirsoft-ecommerce.admin.product.labels.title')}}" class="ecommerce-input" value="{{(_local.form.label_assignments ?? []).find(a => a.label_id === _local.ui.lastClickedLabelId)?.end_date ?? ''}}" placeholder="$t:sirsoft-ecommerce.admin.product.labels.ended_at" disabled="{{_computed.isReadOnly}}">
                 <on type="change">
                   <!-- 노출 종료일 직접 지정 -->
-                  <action handler="sirsoft-ecommerce.updateLabelPeriodInline" labelId="{{_local.ui.lastClickedLabelId}}" field="ended_at" value="{{$event.target.value}}"/>
+                  <action handler="sirsoft-ecommerce.updateLabelPeriodInline" labelId="{{_local.ui.lastClickedLabelId}}" field="end_date" value="{{$event.target.value}}"/>
                 </on>
               </input>
             </div>

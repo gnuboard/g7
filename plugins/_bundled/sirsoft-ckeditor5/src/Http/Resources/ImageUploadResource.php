@@ -44,24 +44,25 @@ class ImageUploadResource extends BaseApiResource
      * 올린 사람의 이름 묶음을 반환합니다.
      *
      * 이름은 관리자 영역(`core:admin`) 표시 이름이다(이 리소스는 관리 화면 전용이다). 실명은 보는 관리자에게 회원 조회 권한이
-     * 있고 실명이 표시 이름과 다를 때만 `uploader_real_name` 으로 더해진다. 관계를 읽지 않았거나 올린 사람이 없으면 이름은 null 이다.
+     * 있고 실명이 표시 이름과 다를 때만 `uploader_real_name` 으로 더해진다. 관계를 읽지 않았거나 올린 사람이 없으면 이름과
+     * 회원 식별자는 null 이다. `uploader_uuid` 는 이름 메뉴(회원정보 보기·이 회원으로 검색)가 쓴다.
      *
      * @param  Request  $request  HTTP 요청
-     * @return array<string, string|null> `['uploader_name' => 표시 이름]` 또는 여기에 `uploader_real_name` 이 더해진 배열
+     * @return array<string, string|null> `['uploader_uuid' => 회원 식별자, 'uploader_name' => 표시 이름]` 또는 여기에 `uploader_real_name` 이 더해진 배열
      */
     private function uploaderNameFields(Request $request): array
     {
         $uploader = $this->resource->relationLoaded('uploader') ? $this->resource->getRelation('uploader') : null;
         if (! $uploader instanceof User) {
-            return ['uploader_name' => null];
+            return ['uploader_uuid' => null, 'uploader_name' => null];
         }
 
         $presenter = app(MemberNamePresenter::class);
         $shown = $presenter->name($uploader, $request, DisplayNameAreaRegistry::AREA_ADMIN);
         $real = $presenter->realName($uploader, $shown, $request);
 
-        return $real === null
-            ? ['uploader_name' => $shown]
-            : ['uploader_name' => $shown, 'uploader_real_name' => $real];
+        $fields = ['uploader_uuid' => $uploader->uuid, 'uploader_name' => $shown];
+
+        return $real === null ? $fields : [...$fields, 'uploader_real_name' => $real];
     }
 }

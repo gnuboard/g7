@@ -6,6 +6,7 @@
     "description": "Manage static pages.",
     "add_page": "Add Page",
     "search": "Search",
+    "reset": "Reset",
     "search_placeholder": "Search by title or slug...",
     "search_fields": {
       "all": "All",

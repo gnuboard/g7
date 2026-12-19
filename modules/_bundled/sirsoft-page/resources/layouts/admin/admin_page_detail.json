@@ -298,7 +298,7 @@
                                         ],
                                         "props": {
                                             "type": "button",
-                                            "className": "{{(_local.lang ?? $locale) === loc ? 'page:px-3 page:py-1 page:text-xs page:font-medium page:text-white page:bg-blue-600 page:dark:bg-blue-600 page:rounded' : 'page:px-3 page:py-1 page:text-xs page:font-medium page:text-gray-600 page:dark:text-gray-400 page:hover:text-gray-900 page:dark:hover:text-gray-200 page:rounded'}}"
+                                            "className": "{{(_local.lang ?? $locale) === loc ? 'page:px-3 page:py-1 page:text-xs page:font-medium page:text-white page:bg-blue-600 page:dark:bg-blue-600 page:rounded page:whitespace-nowrap' : 'page:px-3 page:py-1 page:text-xs page:font-medium page:text-gray-600 page:dark:text-gray-400 page:hover:text-gray-900 page:dark:hover:text-gray-200 page:rounded page:whitespace-nowrap'}}"
                                         },
                                         "children": [
                                             {
@@ -403,7 +403,7 @@
                                                         "props": {
                                                             "type": "button",
                                                             "disabled": "{{page?.data?.abilities?.can_update !== true}}",
-                                                            "className": "{{page?.data?.published ? 'page:px-2 page:py-1 page:text-xs page:font-medium page:rounded-md page:bg-green-100 page:text-green-800 page:dark:bg-green-900 page:dark:text-green-200 page:disabled:opacity-50 page:disabled:cursor-not-allowed' : 'page:px-2 page:py-1 page:text-xs page:font-medium page:rounded-md page:text-gray-600 page:dark:text-gray-300 page:hover:bg-gray-100 page:dark:hover:bg-gray-700 page:disabled:opacity-50 page:disabled:cursor-not-allowed'}}"
+                                                            "className": "{{page?.data?.published ? 'page:px-2 page:py-1 page:text-xs page:font-medium page:rounded-md page:whitespace-nowrap page:bg-green-100 page:text-green-800 page:dark:bg-green-900 page:dark:text-green-200 page:disabled:opacity-50 page:disabled:cursor-not-allowed' : 'page:px-2 page:py-1 page:text-xs page:font-medium page:rounded-md page:whitespace-nowrap page:text-gray-600 page:dark:text-gray-300 page:hover:bg-gray-100 page:dark:hover:bg-gray-700 page:disabled:opacity-50 page:disabled:cursor-not-allowed'}}"
                                                         },
                                                         "children": [
                                                             {
@@ -457,7 +457,7 @@
                                                         "props": {
                                                             "type": "button",
                                                             "disabled": "{{page?.data?.abilities?.can_update !== true}}",
-                                                            "className": "{{!page?.data?.published ? 'page:px-2 page:py-1 page:text-xs page:font-medium page:rounded-md page:bg-gray-300 page:text-gray-800 page:dark:bg-gray-600 page:dark:text-gray-100 page:disabled:opacity-50 page:disabled:cursor-not-allowed' : 'page:px-2 page:py-1 page:text-xs page:font-medium page:rounded-md page:text-gray-600 page:dark:text-gray-300 page:hover:bg-gray-100 page:dark:hover:bg-gray-700 page:disabled:opacity-50 page:disabled:cursor-not-allowed'}}"
+                                                            "className": "{{!page?.data?.published ? 'page:px-2 page:py-1 page:text-xs page:font-medium page:rounded-md page:whitespace-nowrap page:bg-gray-300 page:text-gray-800 page:dark:bg-gray-600 page:dark:text-gray-100 page:disabled:opacity-50 page:disabled:cursor-not-allowed' : 'page:px-2 page:py-1 page:text-xs page:font-medium page:rounded-md page:whitespace-nowrap page:text-gray-600 page:dark:text-gray-300 page:hover:bg-gray-100 page:dark:hover:bg-gray-700 page:disabled:opacity-50 page:disabled:cursor-not-allowed'}}"
                                                         },
                                                         "children": [
                                                             {
@@ -1242,7 +1242,7 @@
                                                     ],
                                                     "props": {
                                                         "type": "button",
-                                                        "className": "page:inline-flex page:items-center page:gap-1 page:px-2.5 page:py-1 page:text-xs page:font-medium page:text-blue-700 page:dark:text-blue-300 page:bg-blue-50 page:dark:bg-blue-900/20 page:rounded page:hover:bg-blue-100 page-soft-button page:transition-colors"
+                                                        "className": "page:inline-flex page:items-center page:gap-1 page:px-2.5 page:py-1 page:text-xs page:font-medium page:text-blue-700 page:dark:text-blue-300 page:bg-blue-50 page:dark:bg-blue-900/20 page:rounded page:whitespace-nowrap page:hover:bg-blue-100 page-soft-button page:transition-colors"
                                                     },
                                                     "children": [
                                                         {

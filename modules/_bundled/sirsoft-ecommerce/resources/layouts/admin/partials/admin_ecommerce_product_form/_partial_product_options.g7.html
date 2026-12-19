@@ -124,7 +124,7 @@
                     </multilingual-input>
                   </td>
                   <td class="ecommerce:px-3 ecommerce:py-2">
-                    <input aria-label="$t:common.row_cell|row={{$localized(opt.option_name) || $t('common.row_n', {n: optIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.product.options.columns.list_price')}}" type="number" class="ecommerce-input ecommerce:text-right" value="{{opt.list_price ?? 0}}" min="0" disabled="{{_computed.isReadOnly}}">
+                    <input id="option_row_{{optIdx}}_list_price" aria-label="$t:common.row_cell|row={{$localized(opt.option_name) || $t('common.row_n', {n: optIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.product.options.columns.list_price')}}" type="number" class="ecommerce-input ecommerce:text-right" value="{{opt.list_price ?? 0}}" min="0" disabled="{{_computed.isReadOnly}}">
                       <on type="change">
                         <!-- 이 옵션의 정가 (넓은 화면 표) -->
                         <action handler="sirsoft-ecommerce.updateFormOptionField" :debounce="300" index="{{optIdx}}" field="list_price" value="{{$event.target.value}}"/>
@@ -134,7 +134,7 @@
                   <td class="ecommerce:px-3 ecommerce:py-2">
                     <div class="ecommerce:flex ecommerce:flex-col">
                       <div class="ecommerce-flex-center ecommerce:gap-1">
-                        <input aria-label="$t:common.row_cell|row={{$localized(opt.option_name) || $t('common.row_n', {n: optIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.product.options.columns.selling_price')}}" type="number" class="{{ _local.errors?.['options.' + optIdx + '.selling_price'] ? 'ecommerce-input ecommerce-input-error ecommerce:w-24 ecommerce:text-right' : 'ecommerce-input ecommerce:w-24 ecommerce:text-right' }}" value="{{opt.selling_price ?? 0}}" min="0" disabled="{{_computed.isReadOnly}}">
+                        <input id="option_row_{{optIdx}}_selling_price" aria-label="$t:common.row_cell|row={{$localized(opt.option_name) || $t('common.row_n', {n: optIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.product.options.columns.selling_price')}}" type="number" class="{{ _local.errors?.['options.' + optIdx + '.selling_price'] ? 'ecommerce-input ecommerce-input-error ecommerce:w-24 ecommerce:text-right' : 'ecommerce-input ecommerce:w-24 ecommerce:text-right' }}" value="{{opt.selling_price ?? 0}}" min="0" disabled="{{_computed.isReadOnly}}">
                           <on type="change">
                             <!-- 이 옵션의 판매가 — 상품 판매가와의 차액이 옆에 추가금으로 붙어 보인다 (넓은 화면 표) -->
                             <action handler="sirsoft-ecommerce.updateFormOptionField" :debounce="300" index="{{optIdx}}" field="selling_price" value="{{$event.target.value}}"/>
@@ -167,7 +167,7 @@
                     </div>
                   </td>
                   <td class="ecommerce:px-3 ecommerce:py-2">
-                    <input aria-label="$t:common.row_cell|row={{$localized(opt.option_name) || $t('common.row_n', {n: optIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.product.options.columns.sku')}}" type="text" class="ecommerce-input" value="{{opt.sku ?? ''}}" placeholder="-" disabled="{{_computed.isReadOnly}}">
+                    <input id="option_row_{{optIdx}}_sku" aria-label="$t:common.row_cell|row={{$localized(opt.option_name) || $t('common.row_n', {n: optIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.product.options.columns.sku')}}" type="text" class="ecommerce-input" value="{{opt.sku ?? ''}}" placeholder="-" disabled="{{_computed.isReadOnly}}">
                       <on type="change">
                         <!-- 옵션별 SKU — 창고에서 옵션 단위로 셀 때 쓴다 (넓은 화면 표) -->
                         <action handler="sirsoft-ecommerce.updateFormOptionField" :debounce="300" index="{{optIdx}}" field="sku" value="{{$event.target.value}}"/>
@@ -176,7 +176,7 @@
                   </td>
                   <td class="ecommerce:px-3 ecommerce:py-2">
                     <div class="ecommerce:flex ecommerce:flex-col">
-                      <input aria-label="$t:common.row_cell|row={{$localized(opt.option_name) || $t('common.row_n', {n: optIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.product.options.columns.stock')}}" type="number" class="{{ _local.errors?.['options.' + optIdx + '.stock_quantity'] ? 'ecommerce-input ecommerce-input-error ecommerce:w-full ecommerce:text-right' : 'ecommerce-input ecommerce:w-full ecommerce:text-right' }}" value="{{opt.stock_quantity ?? 0}}" min="0" disabled="{{_computed.isReadOnly}}">
+                      <input id="option_row_{{optIdx}}_stock_quantity" aria-label="$t:common.row_cell|row={{$localized(opt.option_name) || $t('common.row_n', {n: optIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.product.options.columns.stock')}}" type="number" class="{{ _local.errors?.['options.' + optIdx + '.stock_quantity'] ? 'ecommerce-input ecommerce-input-error ecommerce:w-full ecommerce:text-right' : 'ecommerce-input ecommerce:w-full ecommerce:text-right' }}" value="{{opt.stock_quantity ?? 0}}" min="0" disabled="{{_computed.isReadOnly}}">
                         <on type="change">
                           <!-- 재고는 옵션 단위로만 고친다 — 상품 재고는 이 값들의 합이라 판매정보 구획에서는 읽기 전용이다 (넓은 화면 표) -->
                           <action handler="sirsoft-ecommerce.updateFormOptionField" :debounce="300" index="{{optIdx}}" field="stock_quantity" value="{{$event.target.value}}"/>
@@ -186,7 +186,7 @@
                     </div>
                   </td>
                   <td class="ecommerce:px-3 ecommerce:py-2">
-                    <input aria-label="$t:common.row_cell|row={{$localized(opt.option_name) || $t('common.row_n', {n: optIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.product.options.columns.safe_stock')}}" type="number" class="ecommerce-input ecommerce:text-right" value="{{opt.safe_stock_quantity ?? 0}}" min="0" disabled="{{_computed.isReadOnly}}">
+                    <input id="option_row_{{optIdx}}_safe_stock_quantity" aria-label="$t:common.row_cell|row={{$localized(opt.option_name) || $t('common.row_n', {n: optIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.product.options.columns.safe_stock')}}" type="number" class="ecommerce-input ecommerce:text-right" value="{{opt.safe_stock_quantity ?? 0}}" min="0" disabled="{{_computed.isReadOnly}}">
                       <on type="change">
                         <!-- 안전재고 — 이 아래로 떨어지면 부족으로 잡힌다 (넓은 화면 표) -->
                         <action handler="sirsoft-ecommerce.updateFormOptionField" :debounce="300" index="{{optIdx}}" field="safe_stock_quantity" value="{{$event.target.value}}"/>
@@ -194,7 +194,7 @@
                     </input>
                   </td>
                   <td class="ecommerce:px-3 ecommerce:py-2">
-                    <input aria-label="$t:common.row_cell|row={{$localized(opt.option_name) || $t('common.row_n', {n: optIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.product.options.columns.weight')}}" type="number" class="ecommerce-input ecommerce:text-right" value="{{opt.weight ?? 0}}" min="0" step="0.01" disabled="{{_computed.isReadOnly}}">
+                    <input id="option_row_{{optIdx}}_weight" aria-label="$t:common.row_cell|row={{$localized(opt.option_name) || $t('common.row_n', {n: optIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.product.options.columns.weight')}}" type="number" class="ecommerce-input ecommerce:text-right" value="{{opt.weight ?? 0}}" min="0" step="0.01" disabled="{{_computed.isReadOnly}}">
                       <on type="change">
                         <!-- 무게 — 무게로 배송비를 매기는 정책에서 쓰인다 (넓은 화면 표) -->
                         <action handler="sirsoft-ecommerce.updateFormOptionField" :debounce="300" index="{{optIdx}}" field="weight" value="{{$event.target.value}}"/>
@@ -202,7 +202,7 @@
                     </input>
                   </td>
                   <td class="ecommerce:px-3 ecommerce:py-2">
-                    <input aria-label="$t:common.row_cell|row={{$localized(opt.option_name) || $t('common.row_n', {n: optIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.product.options.columns.volume')}}" type="number" class="ecommerce-input ecommerce:text-right" value="{{opt.volume ?? 0}}" min="0" step="0.01" disabled="{{_computed.isReadOnly}}">
+                    <input id="option_row_{{optIdx}}_volume" aria-label="$t:common.row_cell|row={{$localized(opt.option_name) || $t('common.row_n', {n: optIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.product.options.columns.volume')}}" type="number" class="ecommerce-input ecommerce:text-right" value="{{opt.volume ?? 0}}" min="0" step="0.01" disabled="{{_computed.isReadOnly}}">
                       <on type="change">
                         <!-- 부피 — 부피로 배송비를 매기는 정책에서 쓰인다 (넓은 화면 표) -->
                         <action handler="sirsoft-ecommerce.updateFormOptionField" :debounce="300" index="{{optIdx}}" field="volume" value="{{$event.target.value}}"/>
@@ -211,7 +211,7 @@
                   </td>
                   <td class="ecommerce:px-3 ecommerce:py-2">
                     <div class="ecommerce-flex-center ecommerce:gap-1">
-                      <input type="number" class="ecommerce-input ecommerce:w-16 ecommerce:text-right" value="{{opt.mileage_value ?? 0}}" aria-label="$t:common.row_cell|row={{$localized(opt.option_name) || $t('common.row_n', {n: optIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.product.options.mileage_value_label')}}" min="0" disabled="{{_computed.isReadOnly}}">
+                      <input id="option_row_{{optIdx}}_mileage_value" type="number" class="ecommerce-input ecommerce:w-16 ecommerce:text-right" value="{{opt.mileage_value ?? 0}}" aria-label="$t:common.row_cell|row={{$localized(opt.option_name) || $t('common.row_n', {n: optIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.product.options.mileage_value_label')}}" min="0" disabled="{{_computed.isReadOnly}}">
                         <on type="change">
                           <!-- 적립 값 — 옆의 방식(%/정액)에 따라 뜻이 달라진다 (넓은 화면 표) -->
                           <action handler="sirsoft-ecommerce.updateFormOptionField" :debounce="300" index="{{optIdx}}" field="mileage_value" value="{{$event.target.value}}"/>
@@ -300,7 +300,7 @@
               </div>
               <div class="ecommerce-form-group">
                 <label class="ecommerce-form-label ecommerce:text-xs">$t:sirsoft-ecommerce.admin.product.options.columns.list_price</label>
-                <input aria-label="$t:common.row_cell|row={{$localized(opt.option_name) || $t('common.row_n', {n: optIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.product.options.columns.list_price')}}" type="number" class="ecommerce-input" value="{{opt.list_price ?? 0}}" min="0" disabled="{{_computed.isReadOnly}}">
+                <input id="option_card_{{optIdx}}_list_price" aria-label="$t:common.row_cell|row={{$localized(opt.option_name) || $t('common.row_n', {n: optIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.product.options.columns.list_price')}}" type="number" class="ecommerce-input" value="{{opt.list_price ?? 0}}" min="0" disabled="{{_computed.isReadOnly}}">
                   <on type="change">
                     <!-- 이 옵션의 정가 (좁은 화면 카드 — 같은 값을 다른 배치로 세운 것이다) -->
                     <action handler="sirsoft-ecommerce.updateFormOptionField" :debounce="300" index="{{optIdx}}" field="list_price" value="{{$event.target.value}}"/>
@@ -309,7 +309,7 @@
               </div>
               <div class="ecommerce-form-group">
                 <label class="ecommerce-form-label ecommerce:text-xs">$t:sirsoft-ecommerce.admin.product.options.columns.selling_price</label>
-                <input aria-label="$t:common.row_cell|row={{$localized(opt.option_name) || $t('common.row_n', {n: optIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.product.options.columns.selling_price')}}" type="number" class="{{ _local.errors?.['options.' + optIdx + '.selling_price'] ? 'ecommerce-input ecommerce-input-error ecommerce:w-full' : 'ecommerce-input ecommerce:w-full' }}" value="{{opt.selling_price ?? 0}}" min="0" disabled="{{_computed.isReadOnly}}">
+                <input id="option_card_{{optIdx}}_selling_price" aria-label="$t:common.row_cell|row={{$localized(opt.option_name) || $t('common.row_n', {n: optIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.product.options.columns.selling_price')}}" type="number" class="{{ _local.errors?.['options.' + optIdx + '.selling_price'] ? 'ecommerce-input ecommerce-input-error ecommerce:w-full' : 'ecommerce-input ecommerce:w-full' }}" value="{{opt.selling_price ?? 0}}" min="0" disabled="{{_computed.isReadOnly}}">
                   <on type="change">
                     <!-- 이 옵션의 판매가 — 상품 판매가와의 차액이 옆에 추가금으로 붙어 보인다 (좁은 화면 카드 — 같은 값을 다른 배치로 세운 것이다) -->
                     <action handler="sirsoft-ecommerce.updateFormOptionField" :debounce="300" index="{{optIdx}}" field="selling_price" value="{{$event.target.value}}"/>
@@ -335,7 +335,7 @@
               </div>
               <div class="ecommerce-form-group">
                 <label class="ecommerce-form-label ecommerce:text-xs">$t:sirsoft-ecommerce.admin.product.options.columns.sku</label>
-                <input aria-label="$t:common.row_cell|row={{$localized(opt.option_name) || $t('common.row_n', {n: optIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.product.options.columns.sku')}}" type="text" class="ecommerce-input" value="{{opt.sku ?? ''}}" placeholder="SKU" disabled="{{_computed.isReadOnly}}">
+                <input id="option_card_{{optIdx}}_sku" aria-label="$t:common.row_cell|row={{$localized(opt.option_name) || $t('common.row_n', {n: optIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.product.options.columns.sku')}}" type="text" class="ecommerce-input" value="{{opt.sku ?? ''}}" placeholder="SKU" disabled="{{_computed.isReadOnly}}">
                   <on type="change">
                     <!-- 옵션별 SKU — 창고에서 옵션 단위로 셀 때 쓴다 (좁은 화면 카드 — 같은 값을 다른 배치로 세운 것이다) -->
                     <action handler="sirsoft-ecommerce.updateFormOptionField" :debounce="300" index="{{optIdx}}" field="sku" value="{{$event.target.value}}"/>
@@ -344,7 +344,7 @@
               </div>
               <div class="ecommerce-form-group">
                 <label class="ecommerce-form-label ecommerce:text-xs">$t:sirsoft-ecommerce.admin.product.options.columns.stock</label>
-                <input aria-label="$t:common.row_cell|row={{$localized(opt.option_name) || $t('common.row_n', {n: optIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.product.options.columns.stock')}}" type="number" class="{{ _local.errors?.['options.' + optIdx + '.stock_quantity'] ? 'ecommerce-input ecommerce-input-error ecommerce:w-full' : 'ecommerce-input ecommerce:w-full' }}" value="{{opt.stock_quantity ?? 0}}" min="0" disabled="{{_computed.isReadOnly}}">
+                <input id="option_card_{{optIdx}}_stock_quantity" aria-label="$t:common.row_cell|row={{$localized(opt.option_name) || $t('common.row_n', {n: optIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.product.options.columns.stock')}}" type="number" class="{{ _local.errors?.['options.' + optIdx + '.stock_quantity'] ? 'ecommerce-input ecommerce-input-error ecommerce:w-full' : 'ecommerce-input ecommerce:w-full' }}" value="{{opt.stock_quantity ?? 0}}" min="0" disabled="{{_computed.isReadOnly}}">
                   <on type="change">
                     <!-- 재고는 옵션 단위로만 고친다 — 상품 재고는 이 값들의 합이라 판매정보 구획에서는 읽기 전용이다 (좁은 화면 카드 — 같은 값을 다른 배치로 세운 것이다) -->
                     <action handler="sirsoft-ecommerce.updateFormOptionField" :debounce="300" index="{{optIdx}}" field="stock_quantity" value="{{$event.target.value}}"/>
@@ -354,7 +354,7 @@
               </div>
               <div class="ecommerce-form-group">
                 <label class="ecommerce-form-label ecommerce:text-xs">$t:sirsoft-ecommerce.admin.product.options.columns.safe_stock</label>
-                <input aria-label="$t:common.row_cell|row={{$localized(opt.option_name) || $t('common.row_n', {n: optIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.product.options.columns.safe_stock')}}" type="number" class="ecommerce-input" value="{{opt.safe_stock_quantity ?? 0}}" min="0" disabled="{{_computed.isReadOnly}}">
+                <input id="option_card_{{optIdx}}_safe_stock_quantity" aria-label="$t:common.row_cell|row={{$localized(opt.option_name) || $t('common.row_n', {n: optIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.product.options.columns.safe_stock')}}" type="number" class="ecommerce-input" value="{{opt.safe_stock_quantity ?? 0}}" min="0" disabled="{{_computed.isReadOnly}}">
                   <on type="change">
                     <!-- 안전재고 — 이 아래로 떨어지면 부족으로 잡힌다 (좁은 화면 카드 — 같은 값을 다른 배치로 세운 것이다) -->
                     <action handler="sirsoft-ecommerce.updateFormOptionField" :debounce="300" index="{{optIdx}}" field="safe_stock_quantity" value="{{$event.target.value}}"/>
@@ -363,7 +363,7 @@
               </div>
               <div class="ecommerce-form-group">
                 <label class="ecommerce-form-label ecommerce:text-xs">$t:sirsoft-ecommerce.admin.product.options.columns.weight</label>
-                <input aria-label="$t:common.row_cell|row={{$localized(opt.option_name) || $t('common.row_n', {n: optIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.product.options.columns.weight')}}" type="number" class="ecommerce-input" value="{{opt.weight ?? 0}}" min="0" step="0.01" disabled="{{_computed.isReadOnly}}">
+                <input id="option_card_{{optIdx}}_weight" aria-label="$t:common.row_cell|row={{$localized(opt.option_name) || $t('common.row_n', {n: optIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.product.options.columns.weight')}}" type="number" class="ecommerce-input" value="{{opt.weight ?? 0}}" min="0" step="0.01" disabled="{{_computed.isReadOnly}}">
                   <on type="change">
                     <!-- 무게 — 무게로 배송비를 매기는 정책에서 쓰인다 (좁은 화면 카드 — 같은 값을 다른 배치로 세운 것이다) -->
                     <action handler="sirsoft-ecommerce.updateFormOptionField" :debounce="300" index="{{optIdx}}" field="weight" value="{{$event.target.value}}"/>
@@ -372,7 +372,7 @@
               </div>
               <div class="ecommerce-form-group">
                 <label class="ecommerce-form-label ecommerce:text-xs">$t:sirsoft-ecommerce.admin.product.options.columns.volume</label>
-                <input aria-label="$t:common.row_cell|row={{$localized(opt.option_name) || $t('common.row_n', {n: optIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.product.options.columns.volume')}}" type="number" class="ecommerce-input" value="{{opt.volume ?? 0}}" min="0" step="0.01" disabled="{{_computed.isReadOnly}}">
+                <input id="option_card_{{optIdx}}_volume" aria-label="$t:common.row_cell|row={{$localized(opt.option_name) || $t('common.row_n', {n: optIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.product.options.columns.volume')}}" type="number" class="ecommerce-input" value="{{opt.volume ?? 0}}" min="0" step="0.01" disabled="{{_computed.isReadOnly}}">
                   <on type="change">
                     <!-- 부피 — 부피로 배송비를 매기는 정책에서 쓰인다 (좁은 화면 카드 — 같은 값을 다른 배치로 세운 것이다) -->
                     <action handler="sirsoft-ecommerce.updateFormOptionField" :debounce="300" index="{{optIdx}}" field="volume" value="{{$event.target.value}}"/>
@@ -382,7 +382,7 @@
               <div class="ecommerce-form-group ecommerce:col-span-2">
                 <label class="ecommerce-form-label ecommerce:text-xs">$t:sirsoft-ecommerce.admin.product.options.columns.mileage</label>
                 <div class="ecommerce-flex-center ecommerce:gap-2">
-                  <input type="number" class="ecommerce-input ecommerce:flex-1" value="{{opt.mileage_value ?? 0}}" aria-label="$t:common.row_cell|row={{$localized(opt.option_name) || $t('common.row_n', {n: optIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.product.options.mileage_value_label')}}" min="0" disabled="{{_computed.isReadOnly}}">
+                  <input id="option_card_{{optIdx}}_mileage_value" type="number" class="ecommerce-input ecommerce:flex-1" value="{{opt.mileage_value ?? 0}}" aria-label="$t:common.row_cell|row={{$localized(opt.option_name) || $t('common.row_n', {n: optIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.product.options.mileage_value_label')}}" min="0" disabled="{{_computed.isReadOnly}}">
                     <on type="change">
                       <!-- 적립 값 — 옆의 방식(%/정액)에 따라 뜻이 달라진다 (좁은 화면 카드 — 같은 값을 다른 배치로 세운 것이다) -->
                       <action handler="sirsoft-ecommerce.updateFormOptionField" :debounce="300" index="{{optIdx}}" field="mileage_value" value="{{$event.target.value}}"/>
@@ -492,7 +492,7 @@
                       <responsive on="640-" class="ecommerce:w-40"/>
                       <label class="ecommerce-form-label ecommerce:text-xs ecommerce:mb-1">$t:sirsoft-ecommerce.admin.product.options.additional_value_price_label</label>
                       <div class="ecommerce-flex-center ecommerce:gap-1">
-                        <input type="number" aria-label="$t:common.row_cell|row={{$localized(addVal.name) || $t('common.row_n', {n: addValIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.product.options.additional_value_price_label')}}" class="{{_local.errors?.['additional_options.' + addIdx + '.values.' + addValIdx + '.price_adjustment'] ? 'ecommerce-input ecommerce-input-error ecommerce:w-full ecommerce:text-right' : 'ecommerce-input ecommerce:w-full ecommerce:text-right'}}" value="{{addVal.price_adjustment ?? 0}}" min="0" step="1" disabled="{{_computed.isReadOnly}}">
+                        <input id="additional_option_{{addIdx}}_value_{{addValIdx}}_price_adjustment" type="number" aria-label="$t:common.row_cell|row={{$localized(addVal.name) || $t('common.row_n', {n: addValIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.product.options.additional_value_price_label')}}" class="{{_local.errors?.['additional_options.' + addIdx + '.values.' + addValIdx + '.price_adjustment'] ? 'ecommerce-input ecommerce-input-error ecommerce:w-full ecommerce:text-right' : 'ecommerce-input ecommerce:w-full ecommerce:text-right'}}" value="{{addVal.price_adjustment ?? 0}}" min="0" step="1" disabled="{{_computed.isReadOnly}}">
                           <on type="change">
                             <!-- 이 선택지를 고를 때 더 받는 금액 — 옵션 판매가와 달리 값 자체가 차액이라 0 이상만 받는다 -->
                             <action handler="sirsoft-ecommerce.updateAdditionalOptionValue" :debounce="300" groupIndex="{{addIdx}}" valueIndex="{{addValIdx}}" field="price_adjustment" value="{{$event.target.value}}"/>

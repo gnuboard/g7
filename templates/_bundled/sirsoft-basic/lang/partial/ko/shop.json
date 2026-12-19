@@ -55,6 +55,9 @@
   "buy_now": "바로구매",
   "add_to_cart": "장바구니 담기",
   "cart_added": "장바구니에 담았습니다.",
+  "label": {
+    "empty": "이 라벨의 상품이 없습니다."
+  },
   "no_products": "등록된 상품이 없습니다.",
   "no_search_results": "검색 결과가 없습니다.",
   "no_image": "이미지가 없습니다.",
@@ -179,6 +182,7 @@
     "views": "조회 많은순"
   },
   "product": {
+    "label_link": "{{name}} 상품 보기",
     "new": "NEW",
     "discount": "{{percent}}% 할인",
     "original_price": "정가",
@@ -676,7 +680,12 @@
     "empty_filtered": "조건에 맞는 후기가 없습니다."
   },
   "exclude_sold_out": "품절 제외",
+  "label_filter": {
+    "group": "라벨로 거르기",
+    "all": "전체"
+  },
   "product_card": {
+    "label_link": "{{name}} 상품 보기",
     "add_to_cart": "장바구니 담기: {{name}}",
     "wishlist": "찜하기: {{name}}"
   },

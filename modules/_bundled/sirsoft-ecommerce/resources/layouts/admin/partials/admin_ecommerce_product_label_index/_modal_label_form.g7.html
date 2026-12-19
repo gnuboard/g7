@@ -1,0 +1,105 @@
+<!-- 상품 라벨 관리 — 라벨 추가·수정 창. 작업본은 `_global.productLabelForm`(id 가 없으면 추가)이고 여는 단추가 채운다.
+  주소 이름을 비우면 서버가 `label-번호` 로 정하므로 미리보기 주소도 그때는 안내만 한다. 저장이 거부되면(422) 칸 아래에
+  사유를 보인다. 상품 등록 화면의 라벨 창(이름·색만)과는 별개다. -->
+<partial description="Product Label Form Modal" editor_label="$t:sirsoft-ecommerce.admin.product_label.form.editor_label">
+  <modal data-type="composite" data-ref="product_label_form_modal" title="{{_global.productLabelForm?.id ? $t('sirsoft-ecommerce.admin.product_label.form.title_edit') : $t('sirsoft-ecommerce.admin.product_label.form.title_create')}}" size="md">
+    <responsive on="-767" width="100vw"/>
+    <div data-ref="product_label_form_content" class="ecommerce:flex ecommerce:flex-col ecommerce:gap-4">
+      <div data-ref="product_label_field_name">
+        <span class="ecommerce-form-label"><span>$t:sirsoft-ecommerce.admin.product_label.form.name</span><span aria-hidden="true" class="ecommerce:ml-1 ecommerce:text-red-600 ecommerce:dark:text-red-400">*</span></span>
+        <div class="ecommerce:flex ecommerce:items-end ecommerce:gap-3">
+          <div class="ecommerce:min-w-0 ecommerce:flex-1">
+            <multilingual-input data-type="composite" name="product_label_name" ariaLabel="$t:sirsoft-ecommerce.admin.product_label.form.name" value="{{_global.productLabelForm?.name ?? {}}}" layout="tabs" inputType="text" :maxLength="50" :required="true" :autoBinding="false" placeholder="$t:sirsoft-ecommerce.admin.product_label.form.name_placeholder">
+              <on type="change">
+                <!-- 라벨 이름(다국어 한 덩어리) -->
+                <set-state target="global" productLabelForm.name="{{$event.target.value}}"/>
+              </on>
+            </multilingual-input>
+          </div>
+          <!-- 미리보기 칩 — 사용자 화면 뱃지와 같은 규칙: 운영자 색은 바탕에만, 글자색은 계산 -->
+          <div data-ref="product_label_preview" class="ecommerce:max-w-[10rem] ecommerce:shrink-0 ecommerce:pb-2">
+            <badge data-type="composite" size="md" customColor="{{(_global.productLabelForm?.color ?? '').startsWith('#') &amp;&amp; (_global.productLabelForm?.color ?? '').length === 7 ? _global.productLabelForm.color : '#6B7280'}}">{{$localized(_global.productLabelForm?.name) || $t('sirsoft-ecommerce.admin.product_label.form.preview')}}</badge>
+          </div>
+        </div>
+        <p data-ref="product_label_name_error" data-if="{{!!Object.entries(_global.productLabelFormErrors ?? {}).find(e =&gt; e[0] === 'name' || e[0].startsWith('name.'))}}" role="alert" class="ecommerce-form-error-xs">{{Object.entries(_global.productLabelFormErrors ?? {}).find(e =&gt; e[0] === 'name' || e[0].startsWith('name.'))?.[1]?.[0] ?? ''}}</p>
+      </div>
+      <div data-ref="product_label_field_color">
+        <span class="ecommerce-form-label"><span>$t:sirsoft-ecommerce.admin.product_label.form.color</span><span aria-hidden="true" class="ecommerce:ml-1 ecommerce:text-red-600 ecommerce:dark:text-red-400">*</span></span>
+        <div class="ecommerce-flex-center ecommerce:gap-3">
+          <input type="color" :autoBinding="false" aria-label="$t:sirsoft-ecommerce.admin.product_label.form.color_picker" value="{{(_global.productLabelForm?.color ?? '').startsWith('#') &amp;&amp; (_global.productLabelForm?.color ?? '').length === 7 ? _global.productLabelForm.color : '#6B7280'}}" class="ecommerce:w-12 ecommerce:h-10 ecommerce:p-1 ecommerce:rounded ecommerce:cursor-pointer">
+            <on type="change">
+              <!-- 색 고르개 — 옆 글자 칸과 같은 값을 나눠 쓴다 -->
+              <set-state target="global" productLabelForm.color="{{$event.target.value}}"/>
+            </on>
+          </input>
+          <input type="text" name="product_label_color" :autoBinding="false" aria-label="$t:sirsoft-ecommerce.admin.product_label.form.color" value="{{_global.productLabelForm?.color ?? ''}}" placeholder="#2563EB" :maxLength="7" class="{{_global.productLabelFormErrors?.color ? 'ecommerce-input ecommerce-input-error ecommerce:w-36 ecommerce:font-mono' : 'ecommerce-input ecommerce:w-36 ecommerce:font-mono'}}">
+            <on type="change">
+              <!-- 색 코드 직접 입력 -->
+              <set-state target="global" productLabelForm.color="{{$event.target.value}}"/>
+            </on>
+          </input>
+        </div>
+        <p data-ref="product_label_color_error" data-if="{{!!_global.productLabelFormErrors?.color}}" role="alert" class="ecommerce-form-error-xs">{{_global.productLabelFormErrors?.color?.[0] ?? ''}}</p>
+      </div>
+      <div data-ref="product_label_field_slug">
+        <span class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.product_label.form.slug</span>
+        <input type="text" name="product_label_slug" :autoBinding="false" aria-label="$t:sirsoft-ecommerce.admin.product_label.form.slug" value="{{_global.productLabelForm?.slug ?? ''}}" placeholder="new-arrival" :maxLength="100" class="{{_global.productLabelFormErrors?.slug ? 'ecommerce-input ecommerce-input-error ecommerce:font-mono' : 'ecommerce-input ecommerce:font-mono'}}">
+          <on type="change">
+            <!-- 주소 이름 — 형식·중복 검사는 저장할 때 서버가 한다 -->
+            <set-state target="global" productLabelForm.slug="{{$event.target.value}}"/>
+          </on>
+        </input>
+        <p data-ref="product_label_slug_error" data-if="{{!!_global.productLabelFormErrors?.slug}}" role="alert" class="ecommerce-form-error-xs">{{_global.productLabelFormErrors?.slug?.[0] ?? ''}}</p>
+        <p data-ref="product_label_slug_hint" data-if="{{!_global.productLabelForm?.id}}" class="ecommerce:mt-1 ecommerce:text-xs ecommerce:text-gray-600 ecommerce:dark:text-gray-400">$t:sirsoft-ecommerce.admin.product_label.form.slug_hint</p>
+        <p data-ref="product_label_slug_hint_edit" data-if="{{!!_global.productLabelForm?.id}}" class="ecommerce:mt-1 ecommerce:text-xs ecommerce:text-gray-600 ecommerce:dark:text-gray-400">$t:sirsoft-ecommerce.admin.product_label.form.slug_hint_edit</p>
+        <p data-ref="product_label_url_preview" data-if="{{!!_global.productLabelForm?.slug &amp;&amp; !!product_labels_admin?.data?.site_url_base}}" class="ecommerce:mt-1 ecommerce:break-all ecommerce:text-xs ecommerce:text-gray-900 ecommerce:dark:text-gray-100">{{(product_labels_admin?.data?.site_url_base ?? '') + (_global.productLabelForm?.slug ?? '')}}</p>
+        <p data-ref="product_label_slug_change_notice" data-if="{{!!_global.productLabelForm?.id}}" class="ecommerce:mt-1 ecommerce:text-xs ecommerce:text-gray-600 ecommerce:dark:text-gray-400">$t:sirsoft-ecommerce.admin.product_label.form.slug_change_notice</p>
+      </div>
+      <div data-ref="product_label_field_active" class="ecommerce-flex-between">
+        <span class="ecommerce-text-body ecommerce:font-medium">$t:sirsoft-ecommerce.admin.product_label.form.active</span>
+        <toggle data-type="composite" ariaLabel="$t:sirsoft-ecommerce.admin.product_label.form.active" checked="{{_global.productLabelForm?.is_active !== false}}">
+          <on type="change">
+            <!-- 사용 여부는 창의 폼 값만 바꾼다 — [저장]을 눌러야 보낸다 -->
+            <set-state target="global" productLabelForm.is_active="{{$event.target.checked}}"/>
+          </on>
+        </toggle>
+      </div>
+      <p data-ref="product_label_form_error" data-if="{{!!_global.productLabelFormErrors?._general}}" role="alert" class="ecommerce:rounded-lg ecommerce:border ecommerce:border-red-200 ecommerce:dark:border-red-800 ecommerce:bg-red-50 ecommerce:dark:bg-red-900/20 ecommerce:px-4 ecommerce:py-3 ecommerce:text-sm ecommerce:text-red-700 ecommerce:dark:text-red-300">{{_global.productLabelFormErrors?._general?.[0] ?? ''}}</p>
+    </div>
+    <footer>
+      <button type="button" class="ecommerce-btn ecommerce-btn-outline" disabled="{{_global.productLabelFormSaving}}">
+        <on type="click">
+          <close-modal/>
+        </on>
+        $t:common.cancel
+      </button>
+      <button data-ref="product_label_form_save" type="button" :lockRepeatClick="true" class="ecommerce-btn ecommerce-btn-primary ecommerce-flex-center ecommerce:gap-2" disabled="{{_global.productLabelFormSaving}}">
+        <on type="click">
+          <!-- 저장 — id 가 있으면 수정(PUT), 없으면 추가(POST). 실패하면 작업본을 남기고 사유를 칸 아래에 보인다 -->
+          <sequence>
+            <set-state target="global" :productLabelFormSaving="true" :productLabelFormErrors="null"/>
+            <api-call :auth_required="true" target="/api/modules/sirsoft-ecommerce/admin/product-labels{{_global.productLabelForm?.id ? '/' + _global.productLabelForm.id : ''}}" method="{{_global.productLabelForm?.id ? 'PUT' : 'POST'}}">
+              <field name="body">
+                <field name="name" value="{{_global.productLabelForm?.name ?? {}}}"/>
+                <field name="color" value="{{_global.productLabelForm?.color ?? ''}}"/>
+                <field name="slug" value="{{_global.productLabelForm?.slug ?? ''}}"/>
+                <field name="is_active" value="{{_global.productLabelForm?.is_active !== false}}"/>
+              </field>
+              <success>
+                <set-state target="global" :productLabelFormSaving="false"/>
+                <toast type="success" message="{{response?.message}}"/>
+                <close-modal/>
+                <refetch-data-source dataSourceId="product_labels_admin"/>
+              </success>
+              <fail>
+                <set-state target="global" merge="shallow" :productLabelFormSaving="false" productLabelFormErrors="{{error.errors ?? { _general: [error.message] }}}"/>
+              </fail>
+            </api-call>
+          </sequence>
+        </on>
+        <icon data-if="{{_global.productLabelFormSaving}}" name="spinner" class="ecommerce-spinner-sm"/>
+        <span>$t:common.save</span>
+      </button>
+    </footer>
+  </modal>
+</partial>

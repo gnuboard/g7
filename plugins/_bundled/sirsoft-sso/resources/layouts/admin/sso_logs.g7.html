@@ -14,7 +14,7 @@
   </data-source>
   <!-- 로그인 시도 탭 목록 — 그 탭일 때만 받고 기간·IdP·결과는 주소에서 읽는다. 403 은 빈 표 대신 오류 화면(빈 표는 「시도가 없다」로 읽힌다) -->
   <data-source id="ssoAttempts" label_key="$t:sirsoft-sso.editor.data_source.admin_attempts" type="api" endpoint="/api/plugins/sirsoft-sso/admin/logs/attempts" method="GET" :auto_fetch="true" :auth_required="true" if="{{(query.tab || 'attempts') === 'attempts'}}" loading_strategy="progressive">
-    <params page="{{query.page || 1}}" per_page="20" idp_id="{{query.idp_id || ''}}" outcome="{{query.outcome || ''}}" from="{{query.from || ''}}" to="{{query.to || ''}}"/>
+    <params page="{{query.page || 1}}" per_page="{{query.per_page || 20}}" idp_id="{{query.idp_id || ''}}" outcome="{{query.outcome || ''}}" from="{{query.from || ''}}" to="{{query.to || ''}}"/>
     <fallback>
       <field name="data">
         <field name="data" :value="[]"/>
@@ -34,7 +34,7 @@
   </data-source>
   <!-- SCIM 수신 탭 목록 — 그 탭일 때만 받는다. 기간·IdP·상태 구분은 주소에서 읽는다 -->
   <data-source id="ssoScimEvents" label_key="$t:sirsoft-sso.editor.data_source.admin_scim_events" type="api" endpoint="/api/plugins/sirsoft-sso/admin/logs/scim" method="GET" :auto_fetch="true" :auth_required="true" if="{{query.tab === 'scim'}}" loading_strategy="progressive">
-    <params page="{{query.page || 1}}" per_page="20" idp_id="{{query.idp_id || ''}}" status_class="{{query.status_class || ''}}" from="{{query.from || ''}}" to="{{query.to || ''}}"/>
+    <params page="{{query.page || 1}}" per_page="{{query.per_page || 20}}" idp_id="{{query.idp_id || ''}}" status_class="{{query.status_class || ''}}" from="{{query.from || ''}}" to="{{query.to || ''}}"/>
     <fallback>
       <field name="data">
         <field name="data" :value="[]"/>
@@ -50,11 +50,59 @@
   <permissions>
     <permission>sirsoft-sso.logs.view</permission>
   </permissions>
+  <transition-overlay>
+    <wait-for>ssoAttempts</wait-for>
+    <wait-for>ssoScimEvents</wait-for>
+  </transition-overlay>
+  <init-local>
+    <field name="filter">
+      <field name="idp_id" value=""/>
+      <field name="outcome" value=""/>
+      <field name="status_class" value=""/>
+      <field name="from" value=""/>
+      <field name="to" value=""/>
+    </field>
+  </init-local>
+  <!-- 이력 검색 — 검색 버튼과 Enter 가 함께 부른다. 조건을 주소로 옮기고 첫 쪽으로 돌린다 -->
+  <action name="searchLogs">
+    <navigate path="/admin/plugins/sirsoft-sso/logs" :mergeQuery="true" :replace="true" transition_overlay_target="{{query.tab === 'scim' ? 'scim_datagrid' : 'attempts_datagrid'}}__body">
+      <query idp_id="{{_local.filter.idp_id || ''}}" outcome="{{_local.filter.outcome || ''}}" status_class="{{_local.filter.status_class || ''}}" from="{{_local.filter.from || ''}}" to="{{_local.filter.to || ''}}" page=""/>
+    </navigate>
+  </action>
+  <!-- 조건 초기화 — 칸과 주소의 조건·쪽을 함께 비운다 -->
+  <action name="resetLogsFilters">
+    <sequence>
+      <set-state target="local" filter.idp_id="" filter.outcome="" filter.status_class="" filter.from="" filter.to=""/>
+      <!-- audit:allow layout-list-context-navigate-merge-query 필터 초기화 — 조건과 쪽을 모두 비우는 의도적 리셋이므로 병합하지 않는다 -->
+      <navigate path="/admin/plugins/sirsoft-sso/logs" :replace="true">
+        <query tab="{{query.tab || ''}}"/>
+      </navigate>
+    </sequence>
+  </action>
+  <init>
+    <set-state target="local">
+      <field name="filter">
+        <field name="idp_id" value="{{query.idp_id || ''}}"/>
+        <field name="outcome" value="{{query.outcome || ''}}"/>
+        <field name="status_class" value="{{query.status_class || ''}}"/>
+        <field name="from" value="{{query.from || ''}}"/>
+        <field name="to" value="{{query.to || ''}}"/>
+      </field>
+    </set-state>
+  </init>
   <slot name="content">
     <div data-ref="sso_logs_content" class="sso-admin-page-content">
-      <div data-ref="page_header" class="sso:mb-6">
-        <h1 class="sso:text-xl sso:font-semibold sso:text-gray-900 sso:dark:text-white"><responsive on="640-" class="sso:text-2xl sso:font-semibold sso:text-gray-900 sso:dark:text-white"/>$t:sirsoft-sso.admin.logs.title</h1>
-        <p class="sso-text-label-subtle sso:mt-1">$t:sirsoft-sso.admin.logs.description</p>
+      <div data-ref="page_header" class="sso-flex-between sso:mb-6">
+        <div>
+          <h1 class="sso:text-xl sso:font-semibold sso:text-gray-900 sso:dark:text-white"><responsive on="640-" class="sso:text-2xl sso:font-semibold sso:text-gray-900 sso:dark:text-white"/>$t:sirsoft-sso.admin.logs.title</h1>
+          <p class="sso-text-label-subtle sso:mt-1">$t:sirsoft-sso.admin.logs.description</p>
+        </div>
+        <button data-ref="refresh_button" type="button" class="sso-btn-icon" title="$t:common.refresh" aria-label="$t:common.refresh">
+          <on type="click">
+            <refetch-data-source dataSourceId="{{query.tab === 'scim' ? 'ssoScimEvents' : 'ssoAttempts'}}"/>
+          </on>
+          <icon name="arrows-rotate" class="sso:text-xl sso:leading-none"/>
+        </button>
       </div>
       <tab-navigation data-type="composite" data-ref="logs_tabs" activeTabId="{{query.tab || 'attempts'}}" variant="underline">
         <prop name="tabs">
@@ -68,59 +116,81 @@
           </navigate>
         </on>
       </tab-navigation>
-      <div data-ref="logs_filters" class="sso:flex sso:flex-wrap sso:items-center sso:gap-2 sso:my-4">
-        <select data-ref="logs_filter_idp" class="sso:w-44" value="{{query.idp_id || ''}}" aria-label="$t:sirsoft-sso.admin.logs.filters.idp">
+      <div data-ref="logs_filters" class="sso-admin-card sso:flex sso:flex-wrap sso:items-center sso:gap-2 sso:my-4">
+        <select data-ref="logs_filter_idp" class="sso:w-44" value="{{_local.filter?.idp_id ?? ''}}" aria-label="$t:sirsoft-sso.admin.logs.filters.idp">
           <option value="">$t:sirsoft-sso.admin.accounts.filters.all_idps</option>
           <option data-each="idp in ssoLogIdps?.data?.idps ?? []" value="{{idp.id}}">{{idp.label}}</option>
           <on type="change">
-            <!-- IdP 필터 — 주소에 담아 목록을 다시 받고 첫 쪽으로 -->
-            <navigate path="/admin/plugins/sirsoft-sso/logs" :mergeQuery="true">
-              <query idp_id="{{$event.target.value}}" :page="1"/>
-            </navigate>
+            <!-- IdP 필터 조건을 담아 둔다 — 찾기는 Enter 나 「검색」 버튼 때 한다 -->
+            <set-state target="local" filter.idp_id="{{$event.target.value}}"/>
           </on>
         </select>
-        <select data-ref="logs_filter_outcome" data-if="{{(query.tab || 'attempts') === 'attempts'}}" class="sso:w-40" value="{{query.outcome || ''}}" aria-label="$t:sirsoft-sso.admin.logs.filters.outcome">
+        <select data-ref="logs_filter_outcome" data-if="{{(query.tab || 'attempts') === 'attempts'}}" class="sso:w-40" value="{{_local.filter?.outcome ?? ''}}" aria-label="$t:sirsoft-sso.admin.logs.filters.outcome">
           <option value="">$t:sirsoft-sso.admin.logs.filters.all_outcomes</option>
           <option data-each="outcome in ['handoff', 'pending', 'link_pending', 'linked', 'reauth', 'test', 'failed', 'denied']" value="{{outcome}}">{{$t('sirsoft-sso.admin.logs.outcomes.' + outcome)}}</option>
           <on type="change">
-            <!-- 결과 필터(로그인 시도 탭) — 주소에 담아 첫 쪽으로 -->
-            <navigate path="/admin/plugins/sirsoft-sso/logs" :mergeQuery="true">
-              <query outcome="{{$event.target.value}}" :page="1"/>
-            </navigate>
+            <!-- 결과 필터 조건을 담아 둔다 — 찾기는 Enter 나 「검색」 버튼 때 한다 -->
+            <set-state target="local" filter.outcome="{{$event.target.value}}"/>
           </on>
         </select>
-        <select data-ref="logs_filter_status" data-if="{{query.tab === 'scim'}}" class="sso:w-40" value="{{query.status_class || ''}}" aria-label="$t:sirsoft-sso.admin.logs.filters.status">
+        <select data-ref="logs_filter_status" data-if="{{query.tab === 'scim'}}" class="sso:w-40" value="{{_local.filter?.status_class ?? ''}}" aria-label="$t:sirsoft-sso.admin.logs.filters.status">
           <option value="">$t:sirsoft-sso.admin.logs.filters.all_status</option>
           <option value="success">$t:sirsoft-sso.admin.logs.status.success</option>
           <option value="error">$t:sirsoft-sso.admin.logs.status.error</option>
           <on type="change">
-            <!-- 상태 구분 필터(SCIM 탭) — 주소에 담아 첫 쪽으로 -->
-            <navigate path="/admin/plugins/sirsoft-sso/logs" :mergeQuery="true">
-              <query status_class="{{$event.target.value}}" :page="1"/>
+            <!-- 상태 구분 필터 조건을 담아 둔다 — 찾기는 Enter 나 「검색」 버튼 때 한다 -->
+            <set-state target="local" filter.status_class="{{$event.target.value}}"/>
+          </on>
+        </select>
+        <input data-ref="logs_filter_from" type="date" class="sso-input sso:w-40" value="{{_local.filter?.from ?? ''}}" aria-label="$t:sirsoft-sso.admin.logs.filters.from">
+          <on type="change">
+            <!-- 기간 시작일 조건을 담아 둔다 — 찾기는 Enter 나 「검색」 버튼 때 한다 -->
+            <set-state target="local" filter.from="{{$event.target.value}}"/>
+          </on>
+        </input>
+        <input data-ref="logs_filter_to" type="date" class="sso-input sso:w-40" value="{{_local.filter?.to ?? ''}}" aria-label="$t:sirsoft-sso.admin.logs.filters.to">
+          <on type="change">
+            <!-- 기간 끝날 조건을 담아 둔다 — 찾기는 Enter 나 「검색」 버튼 때 한다 -->
+            <set-state target="local" filter.to="{{$event.target.value}}"/>
+          </on>
+        </input>
+        <button data-ref="search_button" type="button" class="sso-btn sso-btn-primary">
+          <on type="click">
+            <action-ref name="searchLogs"/>
+          </on>
+          <span>$t:common.search</span>
+        </button>
+        <button data-ref="reset_button" type="button" class="sso-btn sso-btn-outline">
+          <on type="click">
+            <action-ref name="resetLogsFilters"/>
+          </on>
+          <span>$t:common.reset</span>
+        </button>
+      </div>
+      <div data-ref="ssoAttempts_list_toolbar" data-if="{{(query.tab || 'attempts') === 'attempts'}}" class="sso:flex sso:flex-wrap sso:items-center sso:justify-between sso:gap-3 sso:mb-4">
+        <span data-ref="ssoAttempts_total_count" class="sso-text-label">
+          <blur-until-loaded sources="ssoAttempts"/>
+          $t:sirsoft-sso.admin.list_tools.total_count|count={{ssoAttempts?.data?.pagination?.total ?? 0}}
+        </span>
+        <select data-ref="ssoAttempts_per_page_select" aria-label="$t:common.per_page" class="sso:w-32 sso:text-sm" value="{{query.per_page || '20'}}">
+          <options>
+            <option value="10">$t:sirsoft-sso.admin.list_tools.per_page|count=10</option>
+            <option value="20">$t:sirsoft-sso.admin.list_tools.per_page|count=20</option>
+            <option value="50">$t:sirsoft-sso.admin.list_tools.per_page|count=50</option>
+            <option value="100">$t:sirsoft-sso.admin.list_tools.per_page|count=100</option>
+          </options>
+          <on type="change">
+            <!-- 한 쪽에 담는 수가 달라지면 보던 쪽 번호는 뜻을 잃으므로 1쪽으로 되돌린다 -->
+            <navigate path="/admin/plugins/sirsoft-sso/logs" :mergeQuery="true" :replace="true" transition_overlay_target="attempts_datagrid__body">
+              <query per_page="{{$event.target.value}}" page=""/>
             </navigate>
           </on>
         </select>
-        <input data-ref="logs_filter_from" type="date" class="sso-input sso:w-40" value="{{query.from || ''}}" aria-label="$t:sirsoft-sso.admin.logs.filters.from">
-          <on type="change">
-            <!-- 기간 시작일 — 주소에 담아 첫 쪽으로 -->
-            <navigate path="/admin/plugins/sirsoft-sso/logs" :mergeQuery="true">
-              <query from="{{$event.target.value}}" :page="1"/>
-            </navigate>
-          </on>
-        </input>
-        <input data-ref="logs_filter_to" type="date" class="sso-input sso:w-40" value="{{query.to || ''}}" aria-label="$t:sirsoft-sso.admin.logs.filters.to">
-          <on type="change">
-            <!-- 기간 끝날 — 주소에 담아 첫 쪽으로 -->
-            <navigate path="/admin/plugins/sirsoft-sso/logs" :mergeQuery="true">
-              <query to="{{$event.target.value}}" :page="1"/>
-            </navigate>
-          </on>
-        </input>
       </div>
-      <data-grid data-type="composite" data-ref="attempts_datagrid" data-if="{{(query.tab || 'attempts') === 'attempts'}}" data="{{ssoAttempts?.data?.data}}" :pagination="true" :serverSidePagination="true" serverCurrentPage="{{ssoAttempts?.data?.pagination?.current_page ?? 1}}" serverTotalPages="{{ssoAttempts?.data?.pagination?.last_page ?? null}}" pageSize="20" idField="id" :selectable="false" emptyMessage="$t:sirsoft-sso.admin.logs.empty">
+      <data-grid :pageHrefMergeQuery="true" pageHref="/admin/plugins/sirsoft-sso/logs?page={page}" data-type="composite" data-ref="attempts_datagrid" data-if="{{(query.tab || 'attempts') === 'attempts'}}" data="{{ssoAttempts?.data?.data}}" :pagination="true" :serverSidePagination="true" serverCurrentPage="{{ssoAttempts?.data?.pagination?.current_page ?? 1}}" serverTotalPages="{{ssoAttempts?.data?.pagination?.last_page ?? null}}" pageSize="{{+(query.per_page || 20)}}" idField="id" :selectable="false" emptyMessage="$t:sirsoft-sso.admin.logs.empty">
         <on type="change" event="onPageChange">
           <!-- 쪽 이동 — 다른 필터는 주소에 그대로 둔다 -->
-          <navigate path="/admin/plugins/sirsoft-sso/logs" :mergeQuery="true">
+          <navigate path="/admin/plugins/sirsoft-sso/logs" :mergeQuery="true" :replace="true" transition_overlay_target="attempts_datagrid__body">
             <query page="{{$args[0]}}"/>
           </navigate>
         </on>
@@ -160,10 +230,30 @@
           </cell>
         </column>
       </data-grid>
-      <data-grid data-type="composite" data-ref="scim_datagrid" data-if="{{query.tab === 'scim'}}" data="{{ssoScimEvents?.data?.data}}" :pagination="true" :serverSidePagination="true" serverCurrentPage="{{ssoScimEvents?.data?.pagination?.current_page ?? 1}}" serverTotalPages="{{ssoScimEvents?.data?.pagination?.last_page ?? null}}" pageSize="20" idField="id" :selectable="false" emptyMessage="$t:sirsoft-sso.admin.logs.empty">
+      <div data-ref="ssoScimEvents_list_toolbar" data-if="{{query.tab === 'scim'}}" class="sso:flex sso:flex-wrap sso:items-center sso:justify-between sso:gap-3 sso:mb-4">
+        <span data-ref="ssoScimEvents_total_count" class="sso-text-label">
+          <blur-until-loaded sources="ssoScimEvents"/>
+          $t:sirsoft-sso.admin.list_tools.total_count|count={{ssoScimEvents?.data?.pagination?.total ?? 0}}
+        </span>
+        <select data-ref="ssoScimEvents_per_page_select" aria-label="$t:common.per_page" class="sso:w-32 sso:text-sm" value="{{query.per_page || '20'}}">
+          <options>
+            <option value="10">$t:sirsoft-sso.admin.list_tools.per_page|count=10</option>
+            <option value="20">$t:sirsoft-sso.admin.list_tools.per_page|count=20</option>
+            <option value="50">$t:sirsoft-sso.admin.list_tools.per_page|count=50</option>
+            <option value="100">$t:sirsoft-sso.admin.list_tools.per_page|count=100</option>
+          </options>
+          <on type="change">
+            <!-- 한 쪽에 담는 수가 달라지면 보던 쪽 번호는 뜻을 잃으므로 1쪽으로 되돌린다 -->
+            <navigate path="/admin/plugins/sirsoft-sso/logs" :mergeQuery="true" :replace="true" transition_overlay_target="scim_datagrid__body">
+              <query per_page="{{$event.target.value}}" page=""/>
+            </navigate>
+          </on>
+        </select>
+      </div>
+      <data-grid :pageHrefMergeQuery="true" pageHref="/admin/plugins/sirsoft-sso/logs?page={page}" data-type="composite" data-ref="scim_datagrid" data-if="{{query.tab === 'scim'}}" data="{{ssoScimEvents?.data?.data}}" :pagination="true" :serverSidePagination="true" serverCurrentPage="{{ssoScimEvents?.data?.pagination?.current_page ?? 1}}" serverTotalPages="{{ssoScimEvents?.data?.pagination?.last_page ?? null}}" pageSize="{{+(query.per_page || 20)}}" idField="id" :selectable="false" emptyMessage="$t:sirsoft-sso.admin.logs.empty">
         <on type="change" event="onPageChange">
           <!-- 쪽 이동 — 다른 필터는 주소에 그대로 둔다 -->
-          <navigate path="/admin/plugins/sirsoft-sso/logs" :mergeQuery="true">
+          <navigate path="/admin/plugins/sirsoft-sso/logs" :mergeQuery="true" :replace="true" transition_overlay_target="scim_datagrid__body">
             <query page="{{$args[0]}}"/>
           </navigate>
         </on>

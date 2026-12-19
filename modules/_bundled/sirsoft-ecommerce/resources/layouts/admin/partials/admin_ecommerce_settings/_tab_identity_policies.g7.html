@@ -90,7 +90,7 @@
       <div data-ref="filter_card" class="ecommerce:bg-gray-50 ecommerce:dark:bg-gray-900 ecommerce:border ecommerce:border-gray-200 ecommerce:dark:border-gray-700 ecommerce:rounded-lg ecommerce:p-4 ecommerce:mb-6 ecommerce:flex ecommerce:flex-col ecommerce:gap-2">
         <responsive on="768-" class-merge="ecommerce:flex-row ecommerce:items-center"/>
         <!-- 필터는 설정 폼의 일부가 아니다 — 자동바인딩되면 form.filter.* 에 남고 설정 「변경 있음」을 켜 탭 전환 확인 창까지 오탐으로 띄운다(7.1.0 실측). 값은 쿼리로만 다룬다. -->
-        <select name="filter.scope" aria-label="$t:admin.identity.policies.col.scope" :autoBinding="false" value="{{query.scope ?? ''}}" class="ecommerce:w-full ecommerce:px-3 ecommerce:py-2 ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:rounded-lg ecommerce:bg-white ecommerce:dark:bg-gray-800 ecommerce:text-sm">
+        <select name="filter.scope" aria-label="$t:admin.identity.policies.col.scope" :autoBinding="false" value="{{_local.identityPolicyScope ?? query.scope ?? ''}}" class="ecommerce:w-full ecommerce:px-3 ecommerce:py-2 ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:rounded-lg ecommerce:bg-white ecommerce:dark:bg-gray-800 ecommerce:text-sm">
           <responsive on="768-" class-merge="ecommerce:w-40"/>
           <options>
             <option value="">$t:admin.identity.policies.all_scopes</option>
@@ -99,16 +99,8 @@
             <option value="custom">$t:admin.identity.policies.scope.custom</option>
           </options>
           <on type="change">
-            <!-- 범위 필터. 빈 값이면 query 에서 아예 빼고(`undefined`), 쪽은 1로 되돌린다. -->
-            <navigate path="/admin/ecommerce/settings" :replace="true" :mergeQuery="true" transition_overlay_target="policy_table_card" refetch_data_sources="ecommerceIdentityPolicies">
-              <query tab="identity_policies" scope="{{$event.target.value || undefined}}" :page="1"/>
-              <field name="scroll">
-                <field name="container" value="#right_content_area"/>
-                <field name="to" value="#identity_section_policies"/>
-                <field name="offset" :value="180"/>
-                <field name="block" value="start"/>
-              </field>
-            </navigate>
+            <!-- 담아만 둔다 — 조회는 검색 버튼·Enter 때 다른 조건과 함께 한다. -->
+            <set-state target="local" identityPolicyScope="{{$event.target.value}}"/>
           </on>
         </select>
         <!-- 검색칸도 설정 폼의 일부가 아니다 — 입력 중인 검색어는 로컬 상태에만 담고(자동바인딩 대신 직접 받는다), 조회는 Enter 나 검색 버튼이 쿼리로 실어 낸다. 코어 환경설정과 같은 방식. -->
@@ -121,7 +113,7 @@
           <on type="keypress" key="Enter">
             <!-- 검색어 Enter. 필터와 같이 query 로 나가고 쪽을 1로 되돌린다. -->
             <navigate path="/admin/ecommerce/settings" :replace="true" :mergeQuery="true" transition_overlay_target="policy_table_card" refetch_data_sources="ecommerceIdentityPolicies">
-              <query tab="identity_policies" search="{{$event.target.value || undefined}}" :page="1"/>
+              <query tab="identity_policies" scope="{{(_local.identityPolicyScope ?? query.scope) || undefined}}" search="{{$event.target.value || undefined}}" :page="1"/>
               <field name="scroll">
                 <field name="container" value="#right_content_area"/>
                 <field name="to" value="#identity_section_policies"/>
@@ -135,7 +127,7 @@
           <on type="click">
             <!-- Enter 키와 같이 입력값을 쿼리로 실어 옮긴다 — 다시 받기만 하면 입력 중인 검색어가 반영되지 않는다. -->
             <navigate path="/admin/ecommerce/settings" :replace="true" :mergeQuery="true" transition_overlay_target="policy_table_card" refetch_data_sources="ecommerceIdentityPolicies">
-              <query tab="identity_policies" search="{{(_local.identityPolicySearch ?? query.search) || undefined}}" :page="1"/>
+              <query tab="identity_policies" scope="{{(_local.identityPolicyScope ?? query.scope) || undefined}}" search="{{(_local.identityPolicySearch ?? query.search) || undefined}}" :page="1"/>
               <field name="scroll">
                 <field name="container" value="#right_content_area"/>
                 <field name="to" value="#identity_section_policies"/>
@@ -149,7 +141,7 @@
         <button data-if="{{(query.scope ?? '') !== '' || (query.search ?? '') !== ''}}" type="button" class="ecommerce-btn ecommerce-btn-secondary">
           <on type="click">
             <!-- 입력창의 미제출 검색어도 함께 비운다 — 상태만 남으면 초기화가 안 된 것으로 보인다. -->
-            <set-state target="local" identityPolicySearch=""/>
+            <set-state target="local" identityPolicySearch="" identityPolicyScope=""/>
           </on>
           <on type="click">
             <!-- audit:allow layout-list-context-navigate-merge-query 필터 초기화 — 걸려 있던 조건을 전부 비우는 것이 이 버튼의 목적이므로 병합하지 않는다. -->

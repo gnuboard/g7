@@ -1,0 +1,19 @@
+feature: 관리자 뱃지 표시 (Badge)
+
+description: |
+  관리자 목록의 상태 뱃지. 좁은 표 칸에서 글자가 두 줄로 꺾이면 상태를 알아보기 어려워 줄바꿈을 막는다(StatusBadge 도 같다 —
+  validate-p7-admin-basic.yaml 이 그 시험을 소유한다). 색은 color, variant, 회색 순으로 정하고, 상태 의미 토큰은 글자 앞 그림이 된다.
+
+axes:
+  case: [nowrap, color, icon]
+
+effects:
+  - badge_text_never_wraps              # whitespace-nowrap 이 늘 붙는다
+  - badge_color_variant_size_fallback   # color 가 variant 보다 먼저이고 모르는 값은 회색이다. 글자·자식·작은 크기를 그린다
+  - badge_icon_renders_before_text      # 그림 토큰은 글자 앞에 그리고 비면 그리지 않는다
+
+test_files:
+  - templates/_bundled/sirsoft-admin_basic/src/components/composite/__tests__/Badge.test.tsx
+
+notes: |
+  e2e_browser=not_applicable — 컴포넌트 한 개의 표시 계약이다. 실제 목록 화면은 폭별 실측으로 확인한다.

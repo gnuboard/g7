@@ -112,10 +112,10 @@
                                 {
                                     "type": "basic",
                                     "name": "Span",
+                                    "if": "{{!!currency.flag_code}}",
                                     "props": {
-                                        "className": "text-base"
-                                    },
-                                    "text": "{{currency.flag}}"
+                                        "className": "{{'fi fi-' + currency.flag_code + ' flex-shrink-0'}}"
+                                    }
                                 },
                                 {
                                     "type": "basic",

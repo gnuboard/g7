@@ -203,16 +203,25 @@
           <h1 class="ecommerce:text-xl ecommerce:font-semibold ecommerce:text-gray-900 ecommerce:dark:text-white"><responsive on="640-" class="ecommerce:text-2xl ecommerce:font-semibold ecommerce:text-gray-900 ecommerce:dark:text-white"/>$t:sirsoft-ecommerce.admin.promotion_coupon.title</h1>
           <p class="ecommerce-text-label-subtle ecommerce:mt-1">$t:sirsoft-ecommerce.admin.promotion_coupon.description</p>
         </div>
-        <a href="/admin/ecommerce/promotion-coupon-create" :mergeQuery="true" class="ecommerce-button ecommerce-btn ecommerce-btn-primary ecommerce:aria-disabled:opacity-50 ecommerce:aria-disabled:cursor-not-allowed" disabled="{{coupons?.data?.abilities?.can_create !== true}}">
-          <on type="click">
-            <!-- 쿠폰 등록 폼 진입 — 폼에서 취소하고 돌아왔을 때 보던 목록으로 복귀하려면 진입 시점에 목록 상태를 넘겨야 한다 (공개 #75). -->
-            <navigate :mergeQuery="true">
-              <query/>
-            </navigate>
-          </on>
-          <icon name="plus" class="ecommerce:text-base ecommerce:mr-2"/>
-          <span>$t:sirsoft-ecommerce.admin.promotion_coupon.actions.create</span>
-        </a>
+        <div data-ref="page_header_actions" class="ecommerce-flex-center ecommerce:gap-2">
+          <button data-ref="refresh_button" type="button" class="ecommerce-btn ecommerce-btn-icon ecommerce:shrink-0" aria-label="$t:common.refresh" title="$t:common.refresh">
+            <on type="click">
+              <!-- 새로고침 — 보고 있던 목록(같은 조건·쪽)을 다시 부른다 -->
+              <refetch-data-source dataSourceId="coupons"/>
+            </on>
+            <icon name="arrows-rotate" class="ecommerce:text-xl"/>
+          </button>
+          <a href="/admin/ecommerce/promotion-coupon-create" :mergeQuery="true" class="ecommerce-button ecommerce-btn ecommerce-btn-primary ecommerce:aria-disabled:opacity-50 ecommerce:aria-disabled:cursor-not-allowed" disabled="{{coupons?.data?.abilities?.can_create !== true}}">
+            <on type="click">
+              <!-- 쿠폰 등록 폼 진입 — 폼에서 취소하고 돌아왔을 때 보던 목록으로 복귀하려면 진입 시점에 목록 상태를 넘겨야 한다 (공개 #75). -->
+              <navigate :mergeQuery="true">
+                <query/>
+              </navigate>
+            </on>
+            <icon name="plus" class="ecommerce:text-base ecommerce:mr-2"/>
+            <span>$t:sirsoft-ecommerce.admin.promotion_coupon.actions.create</span>
+          </a>
+        </div>
       </div>
       <include src="partials/admin_ecommerce_promotion_coupon_list/_partial_filter_section.g7.html"/>
       <include src="partials/admin_ecommerce_promotion_coupon_list/_partial_coupon_datagrid.g7.html"/>

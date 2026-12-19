@@ -155,7 +155,7 @@
                  오른쪽 방문 이력을 펼치면 방문별로 보인다). -->
             <div data-ref="card_country_row" class="flex-between gap-3">
               <span class="text-label-subtle">$t:admin.analytics.visitor_detail.card.country</span>
-              <span class="text-body text-right break-all">{{analytics_visitor?.data?.visitor?.country_name ?? analytics_visitor?.data?.visitor?.country_code ?? '-'}}</span>
+              <span class="text-body text-right break-all"><span data-if="{{(analytics_visitor?.data?.visitor?.country_code ?? '').length === 2}}" class="{{'fi fi-' + (analytics_visitor?.data?.visitor?.country_code ?? '').toLowerCase() + ' mr-1.5'}}"/><span>{{analytics_visitor?.data?.visitor?.country_name ?? analytics_visitor?.data?.visitor?.country_code ?? '-'}}</span></span>
             </div>
             <div data-ref="card_region_row" class="flex-between gap-3">
               <span class="text-label-subtle">$t:admin.analytics.visitor_detail.card.region</span>
@@ -242,7 +242,7 @@
                 <div class="kv-row"><span class="text-hint whitespace-nowrap">$t:admin.analytics.visitor_detail.card.resolution</span><span class="text-body break-all">{{visit.screen_resolution ?? '-'}}</span></div>
                 <div class="kv-row"><span class="text-hint whitespace-nowrap">$t:admin.analytics.visitor_detail.card.browser_language</span><span class="text-body break-all">{{visit.browser_language_label ?? visit.browser_language ?? '-'}}</span></div>
                 <div class="kv-row"><span class="text-hint whitespace-nowrap">$t:admin.analytics.visitor_detail.card.locale</span><span class="text-body break-all">{{visit.locale_label ?? visit.locale ?? '-'}}</span></div>
-                <div class="kv-row"><span class="text-hint whitespace-nowrap">$t:admin.analytics.visitor_detail.card.country</span><span class="text-body break-all">{{[visit.country_name ?? visit.country_code, visit.region_code, visit.city].filter(Boolean).join(' · ') || '-'}}</span></div>
+                <div class="kv-row"><span class="text-hint whitespace-nowrap">$t:admin.analytics.visitor_detail.card.country</span><span class="text-body break-all"><span data-if="{{(visit.country_code ?? '').length === 2}}" class="{{'fi fi-' + (visit.country_code ?? '').toLowerCase() + ' mr-1.5'}}"/><span>{{[visit.country_name ?? visit.country_code, visit.region_code, visit.city].filter(Boolean).join(' · ') || '-'}}</span></span></div>
                 <div class="kv-row"><span class="text-hint whitespace-nowrap">$t:admin.analytics.visitor_detail.visit_info.referrer</span><span class="text-body break-all">{{[visit.referrer_type_label ?? visit.referrer_type, visit.referrer_name].filter(Boolean).join(' · ') || '-'}}</span></div>
                 <div class="kv-row"><span class="text-hint whitespace-nowrap">$t:admin.analytics.visitor_detail.visit_info.keyword</span><span class="text-body break-all">{{visit.referrer_keyword ?? '-'}}</span></div>
                 <div class="kv-row"><span class="text-hint whitespace-nowrap">$t:admin.analytics.visitor_detail.visit_info.campaign</span><span class="text-body break-all">{{[visit.campaign_name, visit.campaign_source, visit.campaign_medium].filter(Boolean).join(' · ') || '-'}}</span></div>

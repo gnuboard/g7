@@ -126,7 +126,7 @@
 | `mf_deferred_{항목 키}` | 회원 추가 화면의 파일 항목 안내 줄(저장한 뒤에 올린다) |
 | `mf_files_{항목 키}`, `mf_file_add_{항목 키}` | 파일 갈래. `POST`, `DELETE /api/admin/users/{user}/fields/{키}/file` 로 바로 처리하고 `memberFields` 를 다시 받는다 |
 | `mf_locked_sso_{키}`, `mf_locked_identity_{키}`, `mf_locked_other_{키}` | 잠긴 항목(`readonly`)의 사유 안내 |
-| `mf_view_value_{항목 키}`, `mf_view_files_{항목 키}` | 보기 조각의 값(`display_value`)과 파일 목록 |
+| `mf_view_value_{항목 키}`, `mf_view_files_{항목 키}` | 보기 조각의 값(`display_value`, 국가와 그림 있는 선택지는 앞에 국기)과 파일 목록 |
 | `member_field_input_slot_{항목 키}` | 확장점 `member_field_input`. `renderer` 가 `extension` 인 항목 자리이고 `field`, `error`, `disabled`, `formKey` 를 넘긴다 |
 
 권한이 없어 고칠 수 없는 확장 항목은 계약이 `readonly: true` 와 `locked_reason` 으로 온다(예: 이커머스 결제 통화). 템플릿은 사유를 가리지 않고 읽기 전용으로 그리면 된다. 검증 오류가 난 구획의 탭에 표시를 다는 계산(`memberFieldErrorTabs`)과 어느 칸에도 속하지 않는 오류를 모으는 계산(`memberFieldOrphanErrors`)도 같은 오류 규칙을 쓴다.

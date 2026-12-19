@@ -31,7 +31,7 @@ $t:sirsoft-ecommerce.admin.exhibition.filter.category</span>
         </select>
       </div>
       <div data-ref="exhibition_status_filter_row" data-slot="{{(_local.visibleFilters || []).includes('status') ? 'basic_filters' : 'detail_filters'}}" data-slot-order="2" class="ecommerce:flex ecommerce:flex-col ecommerce:gap-2">
-        <responsive on="768-" class="ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-center"/>
+        <responsive on="768-" class="ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-start"/>
         <input type="checkbox" aria-label="$t:sirsoft-ecommerce.admin.exhibition.filter.status" class="{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2' : 'ecommerce:hidden ecommerce-hidden'}}" checked="{{(_local.visibleFilters || []).includes('status')}}">
           <on type="change">
             <!-- 상태 필터 노출 스위치 -->
@@ -41,8 +41,8 @@ $t:sirsoft-ecommerce.admin.exhibition.filter.category</span>
         <span class="ecommerce:text-sm ecommerce:text-gray-600 ecommerce:block ecommerce:mb-2 ecommerce:dark:text-gray-400 ecommerce:w-28">
           <responsive on="768-" class="ecommerce:text-sm ecommerce:text-gray-600 ecommerce:dark:text-gray-400 ecommerce:mb-0 ecommerce:shrink-0 ecommerce:flex ecommerce:items-center ecommerce:w-28"/>
 $t:sirsoft-ecommerce.admin.exhibition.filter.status</span>
-        <div data-ref="exhibition_filter_status" class="ecommerce-flex-center ecommerce:flex-wrap ecommerce:gap-3">
-          <label data-each="opt in {{[{ value: '', key: 'all' }, { value: 'scheduled', key: 'scheduled' }, { value: 'ongoing', key: 'ongoing' }, { value: 'ended', key: 'ended' }]}}" class="ecommerce-flex-center ecommerce:gap-1 ecommerce:cursor-pointer">
+        <div data-ref="exhibition_filter_status" class="ecommerce-filter-options">
+          <label data-each="opt in {{[{ value: '', key: 'all' }, { value: 'scheduled', key: 'scheduled' }, { value: 'ongoing', key: 'ongoing' }, { value: 'ended', key: 'ended' }]}}" class="ecommerce-filter-option">
             <input type="radio" :autoBinding="false" name="exhibitionFilterStatus" value="{{opt.value}}" checked="{{(_local.filter?.status ?? '') === opt.value}}" class="ecommerce-radio">
               <on type="change">
                 <!-- 상태(예정·진행 중·종료) — 고르기만 한다 -->
@@ -54,7 +54,7 @@ $t:sirsoft-ecommerce.admin.exhibition.filter.status</span>
         </div>
       </div>
       <div data-ref="exhibition_visibility_filter_row" data-slot="{{(_local.visibleFilters || []).includes('visibility') ? 'basic_filters' : 'detail_filters'}}" data-slot-order="3" class="ecommerce:flex ecommerce:flex-col ecommerce:gap-2">
-        <responsive on="768-" class="ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-center"/>
+        <responsive on="768-" class="ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-start"/>
         <input type="checkbox" aria-label="$t:sirsoft-ecommerce.admin.exhibition.filter.visibility" class="{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2' : 'ecommerce:hidden ecommerce-hidden'}}" checked="{{(_local.visibleFilters || []).includes('visibility')}}">
           <on type="change">
             <!-- 노출 필터 노출 스위치 -->
@@ -64,8 +64,8 @@ $t:sirsoft-ecommerce.admin.exhibition.filter.status</span>
         <span class="ecommerce:text-sm ecommerce:text-gray-600 ecommerce:block ecommerce:mb-2 ecommerce:dark:text-gray-400 ecommerce:w-28">
           <responsive on="768-" class="ecommerce:text-sm ecommerce:text-gray-600 ecommerce:dark:text-gray-400 ecommerce:mb-0 ecommerce:shrink-0 ecommerce:flex ecommerce:items-center ecommerce:w-28"/>
 $t:sirsoft-ecommerce.admin.exhibition.filter.visibility</span>
-        <div data-ref="exhibition_filter_visible" class="ecommerce-flex-center ecommerce:flex-wrap ecommerce:gap-3">
-          <label data-each="vopt in {{[{ value: '', key: 'all' }, { value: '1', key: 'on' }, { value: '0', key: 'off' }]}}" class="ecommerce-flex-center ecommerce:gap-1 ecommerce:cursor-pointer">
+        <div data-ref="exhibition_filter_visible" class="ecommerce-filter-options">
+          <label data-each="vopt in {{[{ value: '', key: 'all' }, { value: '1', key: 'on' }, { value: '0', key: 'off' }]}}" class="ecommerce-filter-option">
             <input type="radio" :autoBinding="false" name="exhibitionFilterVisible" value="{{vopt.value}}" checked="{{String(_local.filter?.isVisible ?? '') === vopt.value}}" class="ecommerce-radio">
               <on type="change">
                 <!-- 노출 켬·끔 — 고르기만 한다 -->
@@ -77,7 +77,7 @@ $t:sirsoft-ecommerce.admin.exhibition.filter.visibility</span>
         </div>
       </div>
       <div data-ref="exhibition_after_end_filter_row" data-slot="{{(_local.visibleFilters || []).includes('afterEnd') ? 'basic_filters' : 'detail_filters'}}" data-slot-order="4" class="ecommerce:flex ecommerce:flex-col ecommerce:gap-2">
-        <responsive on="768-" class="ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-center"/>
+        <responsive on="768-" class="ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-start"/>
         <input type="checkbox" aria-label="$t:sirsoft-ecommerce.admin.exhibition.filter.after_end" class="{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2' : 'ecommerce:hidden ecommerce-hidden'}}" checked="{{(_local.visibleFilters || []).includes('afterEnd')}}">
           <on type="change">
             <!-- 종료 후 처리 필터 노출 스위치 -->
@@ -87,8 +87,8 @@ $t:sirsoft-ecommerce.admin.exhibition.filter.visibility</span>
         <span class="ecommerce:text-sm ecommerce:text-gray-600 ecommerce:block ecommerce:mb-2 ecommerce:dark:text-gray-400 ecommerce:w-28">
           <responsive on="768-" class="ecommerce:text-sm ecommerce:text-gray-600 ecommerce:dark:text-gray-400 ecommerce:mb-0 ecommerce:shrink-0 ecommerce:flex ecommerce:items-center ecommerce:w-28"/>
 $t:sirsoft-ecommerce.admin.exhibition.filter.after_end</span>
-        <div data-ref="exhibition_filter_after_end" class="ecommerce-flex-center ecommerce:flex-wrap ecommerce:gap-3">
-          <label data-each="aopt in {{[{ value: '', label: $t('sirsoft-ecommerce.admin.exhibition.filter.visibility_all') }, { value: 'show_ended', label: $t('sirsoft-ecommerce.admin.exhibition.form.option.after_end_show_ended') }, { value: 'hide', label: $t('sirsoft-ecommerce.admin.exhibition.form.option.after_end_hide') }]}}" class="ecommerce-flex-center ecommerce:gap-1 ecommerce:cursor-pointer">
+        <div data-ref="exhibition_filter_after_end" class="ecommerce-filter-options">
+          <label data-each="aopt in {{[{ value: '', label: $t('sirsoft-ecommerce.admin.exhibition.filter.visibility_all') }, { value: 'show_ended', label: $t('sirsoft-ecommerce.admin.exhibition.form.option.after_end_show_ended') }, { value: 'hide', label: $t('sirsoft-ecommerce.admin.exhibition.form.option.after_end_hide') }]}}" class="ecommerce-filter-option">
             <input type="radio" :autoBinding="false" name="exhibitionFilterAfterEnd" value="{{aopt.value}}" checked="{{(_local.filter?.afterEnd ?? '') === aopt.value}}" class="ecommerce-radio">
               <on type="change">
                 <!-- 종료 후 처리(「종료」 표시로 남김·숨김) — 고르기만 한다 -->

@@ -57,7 +57,8 @@
         </span>
         <span class="text-gray-900 dark:text-white">
           <responsive on="portable" class-merge="text-sm"/>
-          {{$localized(order.data.shipping_address?.recipient_country_name) || order.data.shipping_address?.recipient_country_code || 'KR'}}
+          <span class="{{'fi fi-' + (order.data.shipping_address?.recipient_country_code || 'KR').toLowerCase() + ' mr-1.5'}}"/>
+          <span>{{$localized(order.data.shipping_address?.recipient_country_name) || order.data.shipping_address?.recipient_country_code || 'KR'}}</span>
         </span>
       </div>
       <!-- 연락처 -->

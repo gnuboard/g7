@@ -132,6 +132,7 @@ import {
     deleteLabelHandler,
     updateLabelPeriodInlineHandler,
     setLabelDatePresetInlineHandler,
+    setBulkLabelPeriodHandler,
     confirmUncheckLabelHandler,
 } from './labelHandlers';
 
@@ -477,6 +478,7 @@ export const handlerMap = {
     deleteLabel: deleteLabelHandler,
     updateLabelPeriodInline: updateLabelPeriodInlineHandler,
     setLabelDatePresetInline: setLabelDatePresetInlineHandler,
+    setBulkLabelPeriod: setBulkLabelPeriodHandler,
     confirmUncheckLabel: confirmUncheckLabelHandler,
 
     // ===== 상세설명 다국어 =====

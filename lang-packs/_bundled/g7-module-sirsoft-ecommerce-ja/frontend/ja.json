@@ -126,7 +126,8 @@
       },
       "actions": {
         "delete": "削除",
-        "view_member": "会員情報"
+        "view_member": "会員情報",
+        "search_member": "この会員で検索"
       },
       "bulk": {
         "selected_count": "{{count}}個選択されました",
@@ -188,7 +189,8 @@
       },
       "actions": {
         "delete": "削除",
-        "view_member": "会員情報"
+        "view_member": "会員情報",
+        "search_member": "この会員で検索"
       },
       "bulk": {
         "selected_count": "{{count}}個選択されました",
@@ -325,7 +327,8 @@
       "actions": {
         "delete": "削除",
         "view_member": "会員情報",
-        "reply": "回答"
+        "reply": "回答",
+        "search_member": "この会員で検索"
       },
       "bulk": {
         "selected_count": "{{count}}件選択されました",
@@ -389,6 +392,9 @@
     },
     "product_picker": {
       "$partial": "partial/admin/product_picker.json"
+    },
+    "product_label": {
+      "$partial": "partial/admin/product_label.json"
     }
   },
   "user": {
@@ -487,7 +493,9 @@
       "exhibitionCategories": "特集カテゴリ",
       "productPickerProducts": "商品検索結果",
       "productPickerCategories": "商品検索カテゴリ",
-      "productPickerBrands": "商品検索ブランド"
+      "productPickerBrands": "商品検索ブランド",
+      "product_labels_admin": "商品ラベル管理一覧",
+      "label_products": "ラベル商品の陳列"
     },
     "action": {
       "request_pg_payment": {
@@ -499,6 +507,18 @@
     "action_chip": {
       "response_pg_handler": "決済ハンドラー(レスポンス)",
       "response_pg_data": "決済データ(レスポンス)"
+    },
+    "palette": {
+      "group": "ショップ",
+      "label_products": {
+        "label": "ラベル商品の陳列"
+      }
+    },
+    "props": {
+      "label_products": {
+        "label": "ラベル情報",
+        "products": "商品一覧"
+      }
     }
   },
   "user_address_card": {
@@ -528,5 +548,12 @@
       "purpose_help": "所得控除用は年末調整に、支出証明用は事業者の仕入税額控除に使用されます。",
       "immutable_help": "発行後は用途を変更することはできません。"
     }
+  },
+  "label_products": {
+    "more": "もっと見る",
+    "empty": "表示する商品がありません",
+    "prev": "前の商品",
+    "next": "次の商品",
+    "placeholder": "データソースでラベルのアドレス名を指定してください"
   }
 }

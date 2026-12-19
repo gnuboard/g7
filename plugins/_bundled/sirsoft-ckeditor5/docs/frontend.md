@@ -36,6 +36,10 @@
 폭 미디어를 품은 의미 클래스 사본(`ckeditor-grid-3col-responsive`·`ckeditor-grid-2col-responsive`·`ckeditor-page-title`·`ckeditor-admin-page-content-responsive` 등)도 쓰지 않습니다. 같은 값을 접두 유틸과 `responsive` 구간으로 적습니다 — 예를 들어 넓은 화면에서 3열이 되는 입력 줄은 `class="ckeditor:grid ckeditor:grid-cols-1 ckeditor:gap-4 ckeditor:items-start"` 에 `<responsive on="1024-" class="ckeditor:grid ckeditor:grid-cols-3 ckeditor:gap-4 ckeditor:items-start"/>` 를 둡니다. 알림 상자 다음 칸 여백처럼 그 클래스에 기대던 형제 규칙은 그 자리에 여백 유틸(`ckeditor:mb-4` 등)을 직접 줍니다.
 <!-- @intent END -->
 
+업로드 이미지 목록은 코어 [목록 화면 공통 조작](../../../../docs/frontend/admin-list-filter-convention.md)을 따릅니다. 필터는 `_local` 에 담아 두었다가
+[검색]·Enter 에서 한 번에 쿼리로 싣고, [초기화]가 함께 비웁니다. 즉시 바뀌는 것은 정렬·쪽당 개수·쪽 번호뿐입니다. 회원 칸은 표시 이름 한 줄이고
+이름을 누르면 회원 메뉴가 열리며, 실명·이메일은 이름의 `title` 과 화면 낭독기용 줄(`sr-only`)에만 둡니다. 올린 회원 조건은 쿼리 `uploader_uuid` 입니다.
+
 ## 액션 핸들러
 
 <!-- @generated:handlers START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->

@@ -3,7 +3,7 @@ feature: 브라우저 탭 제목과 검색엔진 제목의 단일 규칙
 description: |
   사람 방문자의 브라우저 탭 제목(document.title)을 검색엔진(봇) `<title>` 과 같은 규칙으로 정한다(engine-v1.86.0, 코어 7.1.5).
   규칙의 서버 원본은 `app/Seo/SeoTitleRule.php`(SeoMetaResolver·SeoRenderer 가 사용), 화면 짝은
-  `resources/js/core/routing/DocumentTitle.ts` 다. 두 구현은 `tests/fixtures/seo/title-rule-cases.json` 하나로 같은 답을 잠근다.
+  `resources/js/core/routing/DocumentTitle.ts` 다. 두 구현은 `tests/Fixtures/seo/title-rule-cases.json` 하나로 같은 답을 잠근다.
 
   제목 후보: 리소스 meta_title → 페이지 seo_meta.title → 확장 제목 틀(_seo.{page_type}.title) → meta.seo.og.title → 라우트 meta.title.
   사이트 이름만 되풀이하는 후보는 건너뛰고, 사이트 이름은 코어 접미사(비면 ` - {site_name}`)로만 붙인다. 제목이 이미

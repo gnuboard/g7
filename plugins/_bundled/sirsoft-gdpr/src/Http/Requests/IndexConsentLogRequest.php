@@ -83,6 +83,8 @@ class IndexConsentLogRequest extends FormRequest
         return [
             'email' => ['nullable', 'string', 'max:255'],
             'session_id' => ['nullable', 'string', 'max:100'],
+            // 회원 한정 — 이름 메뉴의 「이 회원으로 검색」이 싣는다
+            'user_uuid' => ['nullable', 'string', 'uuid'],
             'consent_keys' => ['nullable', 'array'],
             'consent_keys.*' => ['string', 'max:100'],
             'actions' => ['nullable', 'array'],
@@ -124,6 +126,7 @@ class IndexConsentLogRequest extends FormRequest
         return [
             'email' => $this->validated('email'),
             'session_id' => $this->validated('session_id'),
+            'user_uuid' => $this->validated('user_uuid'),
             'consent_keys' => $this->arrayFilter('consent_keys'),
             'actions' => $this->arrayFilter('actions'),
             'sources' => $this->arrayFilter('sources'),

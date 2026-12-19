@@ -82,7 +82,9 @@
       "all": "전체"
     },
     "detail_filter_label": "상세 검색 필터",
-    "category_step": "카테고리 {{n}}단계"
+    "category_step": "카테고리 {{n}}단계",
+    "label": "라벨",
+    "label_all_hint": "여럿을 고르면 모두 붙은 상품만 보입니다 (최대 10개)"
   },
   "action": {
     "edit": "수정",
@@ -128,7 +130,8 @@
       "price": "판매가 변경",
       "price_bulk": "판매가 일괄 변경",
       "stock_bulk": "재고 일괄 변경",
-      "apply": "일괄 변경"
+      "apply": "일괄 변경",
+      "label": "라벨"
     },
     "sort": {
       "label": "정렬",
@@ -229,7 +232,8 @@
     },
     "no_data": "등록된 상품이 없습니다",
     "phone_inquiry": "전화 문의",
-    "memo_mark": "상점 메모: {{memo}}"
+    "memo_mark": "상점 메모: {{memo}}",
+    "label_filter": "{{name}} 라벨로 거르기"
   },
   "validation": {
     "selling_price_exceeds_list_price": "판매가는 정가를 초과할 수 없습니다"
@@ -604,7 +608,8 @@
       "stock_change": "재고 일괄 변경",
       "no_changes": "변경할 항목이 없습니다.",
       "error_section": "변경에 실패했습니다",
-      "options_aggregate": "{{product}} > 옵션 {{count}}개 전체"
+      "options_aggregate": "{{product}} > 옵션 {{count}}개 전체",
+      "label_change": "라벨을 다음과 같이 바꿉니다: {{value}}"
     },
     "bulk_placeholder": {
       "sales_status": "판매 상태 선택",
@@ -677,6 +682,19 @@
       "more_fields": "개 필드 더 보기",
       "info": "템플릿은 고시정보 입력 시 빠르게 불러와 사용할 수 있습니다.",
       "save_button": "템플릿 저장"
+    },
+    "bulk_label": {
+      "title": "라벨 일괄 변경 — 대상 상품 {{count}}개",
+      "editor_label": "라벨 일괄 변경",
+      "attach": "붙이기",
+      "detach": "떼기",
+      "labels": "라벨 ({{count}}/{{max}})",
+      "period": "기간",
+      "always": "상시",
+      "overwrite_notice": "이미 이 라벨이 붙은 상품은 기간이 이번 값으로 바뀝니다.",
+      "condition_attach": "{{labels}} 붙이기 ({{period}})",
+      "condition_detach": "{{labels}} 떼기",
+      "deferred_notice": "[변경] 을 누르면 조건만 담깁니다. 목록의 [일괄 적용] 을 눌러 확인한 뒤에 반영됩니다."
     }
   },
   "description": {
@@ -717,7 +735,8 @@
     "bulk_summary_is_active": "사용: {value}",
     "bulk_summary_option_name": "옵션명: {name}",
     "bulk_summary_sku": "SKU: {sku}",
-    "bulk_summary_selected": "선택됨"
+    "bulk_summary_selected": "선택됨",
+    "bulk_summary_label": "라벨: {value}"
   },
   "buttons": {
     "auto_generate": "자동 생성",
@@ -1177,6 +1196,8 @@
     "unassign": "할당 해제",
     "delete": "라벨 삭제",
     "no_period": "기간 미설정",
+    "period_scheduled": "예정",
+    "period_ended": "종료",
     "modal_title": "라벨 설정",
     "modal_title_create": "라벨 등록",
     "modal_title_edit": "라벨 수정",
@@ -1215,7 +1236,8 @@
       "preset_14d": "14일",
       "preset_30d": "30일",
       "preset_permanent": "영구"
-    }
+    },
+    "inactive": "꺼짐"
   },
   "roles": {
     "system": "시스템 역할",

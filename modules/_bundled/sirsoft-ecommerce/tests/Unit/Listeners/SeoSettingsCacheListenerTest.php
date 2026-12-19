@@ -277,6 +277,37 @@ class SeoSettingsCacheListenerTest extends ModuleTestCase
         $this->assertContains('shop/exhibitions', $invokedLayouts);
     }
 
+    /**
+     * 라벨 상품 목록 메타·토글은 어느 키 하나만 바꿔도 라벨 목록 화면과 사이트맵을 비운다
+     *
+     * @scenario listener=settings, area=invalidation
+     *
+     * @effects seo_category_toggle_invalidates_shop_layouts_and_sitemap
+     *
+     * @return void 반환값 없음
+     */
+    public function test_seo_label_keys_invalidate_label_layout(): void
+    {
+        $invokedLayouts = [];
+        $this->cacheMock->shouldReceive('invalidateByLayout')
+            ->andReturnUsing(function (string $layout) use (&$invokedLayouts) {
+                $invokedLayouts[] = $layout;
+
+                return 1;
+            });
+        $settings = ['seo_label' => false, 'meta_label_title' => '{label_name}', 'meta_label_description' => 'x'];
+        Log::shouldReceive('info')->times(count($settings));
+
+        foreach ($settings as $key => $value) {
+            $invokedLayouts = [];
+            $this->mockSitemapForget();
+
+            $this->listener->onModuleSettingsSave('sirsoft-ecommerce', ['seo' => [$key => $value]], []);
+
+            $this->assertSame(['shop/label'], $invokedLayouts, $key);
+        }
+    }
+
     // ─── SEO 관련 없는 설정 변경 ──────────────────────────
 
     /**

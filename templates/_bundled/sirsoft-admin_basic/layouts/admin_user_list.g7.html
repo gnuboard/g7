@@ -154,7 +154,7 @@
     </define>
   </defines>
   <computed name="userStatusOptions">{{(_defines?.userStatusList ?? []).map(d => ({ code: d.code, name: d.name }))}}</computed>
-  <computed name="countryOptions">{{(_defines?.countryList ?? []).map(c => ({ value: c.code, label: c.name }))}}</computed>
+  <computed name="countryOptions">{{(_defines?.countryList ?? []).map(c => ({ value: c.code, label: c.name, iconClass: 'fi fi-' + c.code.toLowerCase() }))}}</computed>
   <computed name="memberFieldColumns">{{(users?.data?.member_fields?.columns ?? []).map(c => ({ field: c.field, header: c.header, sortable: false, emptyText: '-' }))}}</computed>
   <transition-overlay>
     <wait-for>users</wait-for>
@@ -252,36 +252,36 @@
         <blur-until-loaded sources="users"/>
         <span data-ref="user_summary_title" class="text-sm font-semibold text-slate-500 dark:text-slate-400">$t:admin.users.summary.title</span>
         <!-- 칸마다 두 갈래다. 목록 응답의 수와 기간(`statistics.periods`)이 도착하기 전에는 수 자리를 「-」 로 두고 링크를 내지 않는다 — 0 을 그리면 「아무도 없다」로 읽히고, 그때 누르면 날짜가 빈 주소(조건 없는 목록)로 간다. 도착한 뒤의 진짜 0 은 0 으로 그린다. -->
-        <span data-ref="user_summary_total_pending" data-if="{{!users?.data?.statistics?.periods}}" class="px-2 py-1 text-xs font-medium rounded-full bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200">$t:admin.users.summary.total|count=-</span>
-        <a data-ref="user_summary_total" data-if="{{!!users?.data?.statistics?.periods}}" href="/admin/users" class="px-2 py-1 text-xs font-medium rounded-full bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200 cursor-pointer hover:bg-slate-300 dark:hover:bg-slate-600 transition-colors">
+        <span data-ref="user_summary_total_pending" data-if="{{!users?.data?.statistics?.periods}}" class="px-2 py-1 text-xs font-medium rounded-full whitespace-nowrap bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200">$t:admin.users.summary.total|count=-</span>
+        <a data-ref="user_summary_total" data-if="{{!!users?.data?.statistics?.periods}}" href="/admin/users" class="px-2 py-1 text-xs font-medium rounded-full whitespace-nowrap bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200 cursor-pointer hover:bg-slate-300 dark:hover:bg-slate-600 transition-colors">
           <on type="click">
             <navigate/>
           </on>
           $t:admin.users.summary.total|count={{users?.data?.statistics?.total_users ?? 0}}
         </a>
-        <span data-ref="user_summary_today_pending" data-if="{{!users?.data?.statistics?.periods}}" class="px-2 py-1 text-xs font-medium rounded-full bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200">$t:admin.users.summary.today|count=-</span>
-        <a data-ref="user_summary_today" data-if="{{!!users?.data?.statistics?.periods}}" href="/admin/users?start_date={{users?.data?.statistics?.periods?.today?.start_date ?? ''}}&amp;end_date={{users?.data?.statistics?.periods?.today?.end_date ?? ''}}" class="px-2 py-1 text-xs font-medium rounded-full bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200 cursor-pointer hover:bg-slate-300 dark:hover:bg-slate-600 transition-colors">
+        <span data-ref="user_summary_today_pending" data-if="{{!users?.data?.statistics?.periods}}" class="px-2 py-1 text-xs font-medium rounded-full whitespace-nowrap bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200">$t:admin.users.summary.today|count=-</span>
+        <a data-ref="user_summary_today" data-if="{{!!users?.data?.statistics?.periods}}" href="/admin/users?start_date={{users?.data?.statistics?.periods?.today?.start_date ?? ''}}&amp;end_date={{users?.data?.statistics?.periods?.today?.end_date ?? ''}}" class="px-2 py-1 text-xs font-medium rounded-full whitespace-nowrap bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200 cursor-pointer hover:bg-slate-300 dark:hover:bg-slate-600 transition-colors">
           <on type="click">
             <navigate/>
           </on>
           $t:admin.users.summary.today|count={{users?.data?.statistics?.users_today ?? 0}}
         </a>
-        <span data-ref="user_summary_this_week_pending" data-if="{{!users?.data?.statistics?.periods}}" class="px-2 py-1 text-xs font-medium rounded-full bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200">$t:admin.users.summary.this_week|count=-</span>
-        <a data-ref="user_summary_this_week" data-if="{{!!users?.data?.statistics?.periods}}" href="/admin/users?start_date={{users?.data?.statistics?.periods?.week?.start_date ?? ''}}&amp;end_date={{users?.data?.statistics?.periods?.week?.end_date ?? ''}}" class="px-2 py-1 text-xs font-medium rounded-full bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200 cursor-pointer hover:bg-slate-300 dark:hover:bg-slate-600 transition-colors">
+        <span data-ref="user_summary_this_week_pending" data-if="{{!users?.data?.statistics?.periods}}" class="px-2 py-1 text-xs font-medium rounded-full whitespace-nowrap bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200">$t:admin.users.summary.this_week|count=-</span>
+        <a data-ref="user_summary_this_week" data-if="{{!!users?.data?.statistics?.periods}}" href="/admin/users?start_date={{users?.data?.statistics?.periods?.week?.start_date ?? ''}}&amp;end_date={{users?.data?.statistics?.periods?.week?.end_date ?? ''}}" class="px-2 py-1 text-xs font-medium rounded-full whitespace-nowrap bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200 cursor-pointer hover:bg-slate-300 dark:hover:bg-slate-600 transition-colors">
           <on type="click">
             <navigate/>
           </on>
           $t:admin.users.summary.this_week|count={{users?.data?.statistics?.users_this_week ?? 0}}
         </a>
-        <span data-ref="user_summary_this_month_pending" data-if="{{!users?.data?.statistics?.periods}}" class="px-2 py-1 text-xs font-medium rounded-full bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200">$t:admin.users.summary.this_month|count=-</span>
-        <a data-ref="user_summary_this_month" data-if="{{!!users?.data?.statistics?.periods}}" href="/admin/users?start_date={{users?.data?.statistics?.periods?.month?.start_date ?? ''}}&amp;end_date={{users?.data?.statistics?.periods?.month?.end_date ?? ''}}" class="px-2 py-1 text-xs font-medium rounded-full bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200 cursor-pointer hover:bg-slate-300 dark:hover:bg-slate-600 transition-colors">
+        <span data-ref="user_summary_this_month_pending" data-if="{{!users?.data?.statistics?.periods}}" class="px-2 py-1 text-xs font-medium rounded-full whitespace-nowrap bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200">$t:admin.users.summary.this_month|count=-</span>
+        <a data-ref="user_summary_this_month" data-if="{{!!users?.data?.statistics?.periods}}" href="/admin/users?start_date={{users?.data?.statistics?.periods?.month?.start_date ?? ''}}&amp;end_date={{users?.data?.statistics?.periods?.month?.end_date ?? ''}}" class="px-2 py-1 text-xs font-medium rounded-full whitespace-nowrap bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200 cursor-pointer hover:bg-slate-300 dark:hover:bg-slate-600 transition-colors">
           <on type="click">
             <navigate/>
           </on>
           $t:admin.users.summary.this_month|count={{users?.data?.statistics?.users_this_month ?? 0}}
         </a>
-        <span data-ref="user_summary_active_this_week_pending" data-if="{{!users?.data?.statistics?.periods}}" class="px-2 py-1 text-xs font-medium rounded-full bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200">$t:admin.users.summary.active_this_week|count=-</span>
-        <a data-ref="user_summary_active_this_week" data-if="{{!!users?.data?.statistics?.periods}}" href="/admin/users?last_login_start={{users?.data?.statistics?.periods?.week?.start_date ?? ''}}&amp;last_login_end={{users?.data?.statistics?.periods?.week?.end_date ?? ''}}" class="px-2 py-1 text-xs font-medium rounded-full bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200 cursor-pointer hover:bg-slate-300 dark:hover:bg-slate-600 transition-colors">
+        <span data-ref="user_summary_active_this_week_pending" data-if="{{!users?.data?.statistics?.periods}}" class="px-2 py-1 text-xs font-medium rounded-full whitespace-nowrap bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200">$t:admin.users.summary.active_this_week|count=-</span>
+        <a data-ref="user_summary_active_this_week" data-if="{{!!users?.data?.statistics?.periods}}" href="/admin/users?last_login_start={{users?.data?.statistics?.periods?.week?.start_date ?? ''}}&amp;last_login_end={{users?.data?.statistics?.periods?.week?.end_date ?? ''}}" class="px-2 py-1 text-xs font-medium rounded-full whitespace-nowrap bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200 cursor-pointer hover:bg-slate-300 dark:hover:bg-slate-600 transition-colors">
           <on type="click">
             <navigate/>
           </on>
@@ -444,7 +444,7 @@
         <column field="role" header="$t:admin.users.columns.role" :sortable="false" :required="true">
           <cell>
             <div class="flex flex-wrap gap-1">
-              <span data-each="role in row.roles" class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200">{{role.name}}</span>
+              <span data-each="role in row.roles" class="inline-flex items-center px-2 py-0.5 rounded-full whitespace-nowrap text-xs font-medium bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200">{{role.name}}</span>
             </div>
           </cell>
         </column>
@@ -463,7 +463,7 @@
         <column field="pending_required_fields" header="$t:admin.users.list_member_fields.pending_column" :sortable="false">
           <cell>
             <!-- 「미입력」 배지. 비어 있는 필수 항목 개수를 보이고, 올리면 항목 이름이 나온다. 없으면 다른 빈 값처럼 「-」. 운영자가 켠 추가 항목 열(dynamicColumns)은 이 열 앞(닉네임 열 뒤)에 끼어든다. -->
-            <span data-if="{{(row.pending_required_fields ?? []).length > 0}}" title="{{(row.pending_required_fields ?? []).map(f => f.label).join(', ')}}" class="pending-required-badge inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200 cursor-help">{{$t('admin.users.list_member_fields.pending_count', { count: (row.pending_required_fields ?? []).length })}}</span>
+            <span data-if="{{(row.pending_required_fields ?? []).length > 0}}" title="{{(row.pending_required_fields ?? []).map(f => f.label).join(', ')}}" class="pending-required-badge inline-flex items-center px-2 py-0.5 rounded-full whitespace-nowrap text-xs font-medium bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200 cursor-help">{{$t('admin.users.list_member_fields.pending_count', { count: (row.pending_required_fields ?? []).length })}}</span>
             <span data-if="{{(row.pending_required_fields ?? []).length === 0}}">-</span>
           </cell>
         </column>
@@ -482,7 +482,7 @@
         </column>
         <column field="status" header="$t:admin.users.columns.status" :sortable="true">
           <cell>
-            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium {{({success: 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200', secondary: 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-200', danger: 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200', warning: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200', info: 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200'})[row.status_variant] ?? 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-200'}}">{{row.status_label}}</span>
+            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full whitespace-nowrap text-xs font-medium {{({success: 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200', secondary: 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-200', danger: 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200', warning: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200', info: 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200'})[row.status_variant] ?? 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-200'}}">{{row.status_label}}</span>
           </cell>
         </column>
         <column field="email_verified_at" header="$t:admin.users.columns.email_verified_at" :sortable="false">

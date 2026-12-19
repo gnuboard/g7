@@ -7,6 +7,8 @@ interface CurrencyPrice {
 interface ProductLabel {
     name: string;
     color: string;
+    /** 주소 이름 — 라벨 상품 목록 주소에 쓴다. 주지 않는 옛 이커머스 응답이면 뱃지는 글자로만 그린다 */
+    slug?: string | null;
 }
 interface ProductCardProps {
     product: {

@@ -88,6 +88,23 @@
         「지금 몇 건이 남았는가」를 표를 세지 않고 알 수 있어야 한다. -->
       <div data-ref="table_header_bar" class="board-flex-between board:flex-wrap board:gap-3 board:mb-4">
         <span class="board-text-label"><blur-until-loaded sources="reactions"/>$t:sirsoft-board.admin.reactions.total_count|count={{reactions?.data?.pagination?.total ?? 0}}</span>
+        <select name="per_page" data-ref="per_page_select" aria-label="$t:common.per_page" class="board:w-36" value="{{query.per_page || '20'}}">
+          <options>
+            <option value="20">$t:sirsoft-board.admin.posts.per_page.20</option>
+            <option value="30">$t:sirsoft-board.admin.posts.per_page.30</option>
+            <option value="50">$t:sirsoft-board.admin.posts.per_page.50</option>
+            <option value="100">$t:sirsoft-board.admin.posts.per_page.100</option>
+          </options>
+          <on type="change">
+            <!-- 한 쪽에 몇 건 — 개수를 바꾸면 쪽 번호의 뜻이 달라지므로 1 로 되돌리고, 화면에 없는 행이 선택된 채 남지 않게 비운다 -->
+            <sequence>
+              <set-state target="global" :selectedIds="[]"/>
+              <navigate path="/admin/boards/reactions" :mergeQuery="true" :replace="true" transition_overlay_target="reactions_data_grid__body">
+                <query per_page="{{$event.target.value}}" :page="1"/>
+              </navigate>
+            </sequence>
+          </on>
+        </select>
       </div>
       <data-grid :pageHrefMergeQuery="true" pageHref="/admin/boards/reactions?page={page}" data-type="composite" data-ref="reactions_data_grid" rowLabelField="target_title" :data-blur-until-loaded="true" data="{{reactions?.data?.data}}" :sortable="true" sortField="created_at" sortDirection="{{query.sort_order || 'desc'}}" :pagination="true" :alwaysShowPagination="true" :pageSize="20" :serverSidePagination="true" serverCurrentPage="{{reactions?.data?.pagination?.current_page ?? 1}}" serverTotalPages="{{reactions?.data?.pagination?.last_page ?? null}}" serverHasMorePages="{{reactions?.data?.pagination?.has_more_pages ?? false}}" selectable="{{reactions?.data?.abilities?.can_manage === true}}" selectionScope="page" selectedIds="{{_global.selectedIds || []}}" idField="id" :showColumnSelector="false" :responsiveBreakpoint="768" :showFirstLast="true" emptyMessage="{{reactions === undefined ? '' : (reactions === null ? $t('sirsoft-board.common.list_load_failed') : $t('sirsoft-board.admin.reactions.table_empty'))}}" actionsColumnHeader="$t:common.actions" selectedCountText="">
         <column field="created_at" header="$t:sirsoft-board.admin.reactions.columns.reacted_at" :sortable="true">
@@ -172,14 +189,14 @@
         <column field="target_status" :sortable="false" header="$t:sirsoft-board.admin.reactions.columns.target_status">
           <cell>
             <div class="board-flex-center board:gap-2">
-              <span class="board:inline-flex board:items-center board:px-2.5 board:py-0.5 board:rounded-full board:text-xs board:font-medium {{row.target_status === 'published' ? 'board:bg-green-100 board:text-green-800 board:dark:bg-green-900 board:dark:text-green-200' : row.target_status === 'blinded' ? 'board:bg-orange-100 board:text-orange-800 board:dark:bg-orange-900 board:dark:text-orange-200' : row.target_status === 'deleted' ? 'board:bg-gray-600 board:text-white board:dark:bg-gray-600 board:dark:text-gray-100' : 'board:bg-gray-100 board:text-gray-800 board:dark:bg-gray-700 board:dark:text-gray-200'}}">{{row.target_status_label}}</span>
+              <span class="board:inline-flex board:items-center board:px-2.5 board:py-0.5 board:rounded-full board:whitespace-nowrap board:text-xs board:font-medium {{row.target_status === 'published' ? 'board:bg-green-100 board:text-green-800 board:dark:bg-green-900 board:dark:text-green-200' : row.target_status === 'blinded' ? 'board:bg-orange-100 board:text-orange-800 board:dark:bg-orange-900 board:dark:text-orange-200' : row.target_status === 'deleted' ? 'board:bg-gray-600 board:text-white board:dark:bg-gray-600 board:dark:text-gray-100' : 'board:bg-gray-100 board:text-gray-800 board:dark:bg-gray-700 board:dark:text-gray-200'}}">{{row.target_status_label}}</span>
               <badge data-type="composite" data-if="{{row.is_target_deleted}}" color="red" size="sm">$t:sirsoft-board.admin.reactions.badges.deleted_target</badge>
             </div>
           </cell>
         </column>
         <prop name="rowActions">
           <item href="/admin/board/{{row.board?.slug}}/post/{{row.post_id}}" id="go_to_post" label="$t:sirsoft-board.admin.reactions.actions.go_to_post" iconName="file-lines" disabledField="board.slug"/>
-          <item href="/admin/users/{{row.member?.uuid}}" id="go_to_member" label="$t:sirsoft-board.admin.reactions.actions.go_to_member" iconName="user" disabledField="member.uuid"/>
+          <item href="/admin/users/{{row.member?.uuid}}" target="_blank" id="go_to_member" label="$t:sirsoft-board.admin.reactions.actions.go_to_member" iconName="user" disabledField="member.uuid"/>
           <item id="delete" label="$t:sirsoft-board.admin.reactions.actions.delete" iconName="trash" disabledField="abilities.can_delete"/>
         </prop>
         <on type="change" event="onSelectionChange">
@@ -211,9 +228,6 @@
           <switch>
             <case when="go_to_post">
               <navigate path="/admin/board/{{$args[1]?.board?.slug}}/post/{{$args[1]?.post_id}}"/>
-            </case>
-            <case when="go_to_member">
-              <navigate path="/admin/users/{{$args[1]?.member?.uuid}}"/>
             </case>
             <case when="delete">
               <sequence>

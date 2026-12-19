@@ -90,7 +90,8 @@
                     "props": {
                         "placeholder": "$t:sirsoft-ecommerce.admin.common_info.list.search_placeholder",
                         "value": "{{query.search || ''}}",
-                        "className": "ecommerce:w-full"
+                        "className": "ecommerce:w-full",
+                        "showButton": true
                     }
                 }
             ]

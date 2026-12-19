@@ -101,6 +101,9 @@ return [
         'bulk_updated' => ':count개 상품이 수정되었습니다.',
         'bulk_price_updated' => ':count개 상품의 가격이 수정되었습니다.',
         'bulk_stock_updated' => ':count개 상품의 재고가 수정되었습니다.',
+        'bulk_labels_attached' => '라벨을 붙였습니다. 붙임 :attached · 기간 변경 :updated',
+        'bulk_labels_detached' => '라벨을 뗐습니다. 뗌 :detached',
+        'bulk_labels_failed' => '라벨 일괄 변경에 실패했습니다.',
         'bulk_price_update_failed' => '상품 가격 일괄 변경에 실패했습니다.',
         'bulk_stock_update_failed' => '상품 재고 일괄 변경에 실패했습니다.',
         'stock_requires_option_edit' => "':name' 상품은 활성 옵션이 여러 개라 상품 재고를 직접 바꿀 수 없습니다. 옵션 재고를 바꿔 주세요.",
@@ -300,6 +303,7 @@ return [
         'status_changed' => '라벨 상태가 변경되었습니다.',
         'update_failed' => '라벨 수정에 실패했습니다.',
         'delete_failed' => '라벨 삭제에 실패했습니다.',
+        'reorder_success' => '라벨 순서를 저장했습니다.',
     ],
 
     // 통화 단위 (가격 포맷팅용)

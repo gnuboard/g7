@@ -36,10 +36,10 @@
                     "comment": "전체 초기화 버튼 (필터 적용 시에만 표시)",
                     "type": "basic",
                     "name": "Button",
-                    "if": "{{!!query.category || !!query.keyword || query.exclude_sold_out === '1'}}",
+                    "if": "{{!!query.category || !!query.keyword || query.exclude_sold_out === '1' || !!query.label}}",
                     "actions": [
                         {
-                            "comment": "audit:allow layout-list-context-navigate-merge-query 필터 초기화 — 검색어·카테고리·품절 제외·정렬·페이지를 모두 비우는 의도적 리셋이므로 병합하지 않는다",
+                            "comment": "audit:allow layout-list-context-navigate-merge-query 필터 초기화 — 검색어·카테고리·라벨·품절 제외·정렬·페이지를 모두 비우는 의도적 리셋이므로 병합하지 않는다",
                             "type": "click",
                             "handler": "navigate",
                             "params": {

@@ -1723,7 +1723,7 @@
                                         },
                                         "children": [
                                             {
-                                                "comment": "마커는 오류(빨강)와 경고(노랑)를 합쳐 한 배열로 넘긴다 — `.g7.html` 검증은 Monaco 가 아니라 서버 컴파일러가 하므로 마커의 출처는 언제나 컴파일 응답이다.",
+                                                "comment": "마커는 오류(빨강)와 경고(노랑)를 합쳐 한 배열로 넘긴다 — `.g7.html` 검증은 Monaco 가 아니라 서버 컴파일러가 하므로 마커의 출처는 언제나 컴파일 응답이다. 편집기는 화면에 하나뿐이라 debounce 열쇠가 겹칠 칸이 없다(audit:allow layout-debounce-shared-key reason: 화면에 하나뿐인 편집기).",
                                                 "id": "code_workspace",
                                                 "type": "composite",
                                                 "name": "CodeWorkspace",

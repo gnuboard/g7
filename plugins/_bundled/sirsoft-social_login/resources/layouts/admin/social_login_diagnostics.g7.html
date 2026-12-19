@@ -13,7 +13,7 @@
   <!-- 시도 기록 — 기본은 실패만. 제공자·결과는 주소(query)에서 읽어 새로고침해도 같은 조건이 남는다.
        「모든 결과」는 빈 값 대신 all 로 싣는다 — 빈 쿼리 값은 주소에서 빠져 기본값(실패만)으로 되돌아간다 -->
   <data-source id="attempts" label_key="$t:sirsoft-social_login.editor.data_source.attempts" type="api" endpoint="/api/plugins/sirsoft-social_login/admin/attempts" method="GET" :auto_fetch="true" :auth_required="true" loading_strategy="progressive">
-    <params page="{{query.attempt_page || 1}}" per_page="20" provider="{{query.attempt_provider || ''}}" outcome="{{query.attempt_outcome === 'all' ? '' : (query.attempt_outcome || 'failed')}}"/>
+    <params page="{{query.attempt_page || 1}}" per_page="{{query.attempt_per_page || 20}}" provider="{{query.attempt_provider || ''}}" outcome="{{query.attempt_outcome === 'all' ? '' : (query.attempt_outcome || 'failed')}}"/>
     <fallback>
       <field name="data">
         <field name="data" :value="[]"/>
@@ -28,7 +28,7 @@
   </data-source>
   <!-- 웹훅 수신 이력 — 제공자·상태로 거른다 -->
   <data-source id="webhookEvents" label_key="$t:sirsoft-social_login.editor.data_source.webhook_events" type="api" endpoint="/api/plugins/sirsoft-social_login/admin/webhook-events" method="GET" :auto_fetch="true" :auth_required="true" loading_strategy="progressive">
-    <params page="{{query.webhook_page || 1}}" per_page="20" provider="{{query.webhook_provider || ''}}" status="{{query.webhook_status || ''}}"/>
+    <params page="{{query.webhook_page || 1}}" per_page="{{query.webhook_per_page || 20}}" provider="{{query.webhook_provider || ''}}" status="{{query.webhook_status || ''}}"/>
     <fallback>
       <field name="data">
         <field name="data" :value="[]"/>
@@ -44,6 +44,46 @@
   <permissions>
     <permission>sirsoft-social_login.settings.view</permission>
   </permissions>
+  <init>
+    <set-state target="local">
+      <field name="filter">
+        <field name="attempt_provider" value="{{query.attempt_provider || ''}}"/>
+        <field name="attempt_outcome" value="{{query.attempt_outcome || 'failed'}}"/>
+        <field name="webhook_provider" value="{{query.webhook_provider || ''}}"/>
+        <field name="webhook_status" value="{{query.webhook_status || ''}}"/>
+      </field>
+    </set-state>
+  </init>
+  <!-- 시도 기록 검색·초기화 — 한 화면에 표가 둘이라 자기 조건과 쪽만 바꾸고 다른 표의 조건은 그대로 둔다 -->
+  <action name="searchAttempts">
+    <navigate path="/admin/plugins/sirsoft-social_login/diagnostics" :mergeQuery="true" :replace="true" transition_overlay_target="attempts_datagrid__body">
+      <query attempt_provider="{{_local.filter?.attempt_provider || ''}}" attempt_outcome="{{_local.filter?.attempt_outcome || ''}}" attempt_page=""/>
+    </navigate>
+  </action>
+  <!-- 로그인 시도 조건 초기화 — 폼 값은 기본(실패만)으로 되돌리고 주소의 시도 조건만 비운다. 웹훅 조건은 그대로 둔다 -->
+  <action name="resetAttempts">
+    <sequence>
+      <set-state target="local" filter.attempt_provider="" filter.attempt_outcome="failed"/>
+      <navigate path="/admin/plugins/sirsoft-social_login/diagnostics" :mergeQuery="true" :replace="true" transition_overlay_target="attempts_datagrid__body">
+        <query attempt_provider="" attempt_outcome="" attempt_page=""/>
+      </navigate>
+    </sequence>
+  </action>
+  <!-- 웹훅 기록 검색·초기화 — 한 화면에 표가 둘이라 자기 조건과 쪽만 바꾸고 다른 표의 조건은 그대로 둔다 -->
+  <action name="searchWebhooks">
+    <navigate path="/admin/plugins/sirsoft-social_login/diagnostics" :mergeQuery="true" :replace="true" transition_overlay_target="webhooks_datagrid__body">
+      <query webhook_provider="{{_local.filter?.webhook_provider || ''}}" webhook_status="{{_local.filter?.webhook_status || ''}}" webhook_page=""/>
+    </navigate>
+  </action>
+  <!-- 웹훅 기록 조건 초기화 — 폼 값과 주소의 웹훅 조건만 비우고 로그인 시도 조건은 그대로 둔다 -->
+  <action name="resetWebhooks">
+    <sequence>
+      <set-state target="local" filter.webhook_provider="" filter.webhook_status=""/>
+      <navigate path="/admin/plugins/sirsoft-social_login/diagnostics" :mergeQuery="true" :replace="true" transition_overlay_target="webhooks_datagrid__body">
+        <query webhook_provider="" webhook_status="" webhook_page=""/>
+      </navigate>
+    </sequence>
+  </action>
   <slot name="content">
     <div data-ref="social_login_diagnostics_content" class="sl-admin-page-content">
       <div data-ref="page_header" class="sl-flex-between sl:mb-6">
@@ -137,17 +177,15 @@
         <div class="sl:flex sl:flex-wrap sl:items-center sl:justify-between sl:gap-2 sl:mb-3">
           <h2 class="sl:text-base sl:font-semibold sl:text-gray-900 sl:dark:text-white">$t:sirsoft-social_login.admin.diagnostics.attempts.title</h2>
           <div class="sl:flex sl:flex-wrap sl:items-center sl:gap-2">
-            <select data-ref="attempt_provider_filter" class="sl:w-40" value="{{query.attempt_provider || ''}}" aria-label="$t:sirsoft-social_login.admin.diagnostics.filters.provider">
+            <select data-ref="attempt_provider_filter" class="sl:w-40" value="{{_local.filter?.attempt_provider ?? ''}}" aria-label="$t:sirsoft-social_login.admin.diagnostics.filters.provider">
               <option value="">$t:sirsoft-social_login.admin.diagnostics.filters.all_providers</option>
               <option data-each="row in diagnostics?.data?.providers ?? []" value="{{row.key}}">{{row.label}}</option>
               <on type="change">
-                <!-- 시도 기록을 제공자로 거른다 — 주소 쿼리에 담아 새로고침 뒤에도 남기고, 첫 쪽으로 돌린다 -->
-                <navigate path="/admin/plugins/sirsoft-social_login/diagnostics" :mergeQuery="true">
-                  <query attempt_provider="{{$event.target.value}}" :attempt_page="1"/>
-                </navigate>
+                <!-- 조건을 담아 둔다 — 찾기는 「검색」 버튼 때 한다 -->
+                <set-state target="local" filter.attempt_provider="{{$event.target.value}}"/>
               </on>
             </select>
-            <select data-ref="attempt_outcome_filter" class="sl:w-40" value="{{query.attempt_outcome || 'failed'}}" aria-label="$t:sirsoft-social_login.admin.diagnostics.filters.outcome">
+            <select data-ref="attempt_outcome_filter" class="sl:w-40" value="{{_local.filter?.attempt_outcome ?? 'failed'}}" aria-label="$t:sirsoft-social_login.admin.diagnostics.filters.outcome">
               <option value="all">$t:sirsoft-social_login.admin.diagnostics.filters.all_outcomes</option>
               <option value="failed">$t:sirsoft-social_login.admin.diagnostics.outcomes.failed</option>
               <option value="denied">$t:sirsoft-social_login.admin.diagnostics.outcomes.denied</option>
@@ -156,18 +194,48 @@
               <option value="link">$t:sirsoft-social_login.admin.diagnostics.outcomes.link</option>
               <option value="login">$t:sirsoft-social_login.admin.diagnostics.outcomes.login</option>
               <on type="change">
-                <!-- 시도 기록을 결과로 거른다 — 주소 쿼리에 담고 첫 쪽으로 돌린다 -->
-                <navigate path="/admin/plugins/sirsoft-social_login/diagnostics" :mergeQuery="true">
-                  <query attempt_outcome="{{$event.target.value}}" :attempt_page="1"/>
-                </navigate>
+                <!-- 조건을 담아 둔다 — 찾기는 「검색」 버튼 때 한다 -->
+                <set-state target="local" filter.attempt_outcome="{{$event.target.value}}"/>
               </on>
             </select>
+            <button data-ref="attempt_search_button" type="button" class="sl-btn sl-btn-primary sl:text-sm">
+              <on type="click">
+                <action-ref name="searchAttempts"/>
+              </on>
+              <span>$t:common.search</span>
+            </button>
+            <button data-ref="attempt_reset_button" type="button" class="sl-btn sl-btn-outline sl:text-sm">
+              <on type="click">
+                <action-ref name="resetAttempts"/>
+              </on>
+              <span>$t:common.reset</span>
+            </button>
           </div>
         </div>
-        <data-grid data-type="composite" data-ref="attempts_datagrid" data="{{attempts?.data?.data}}" :pagination="true" :serverSidePagination="true" serverCurrentPage="{{attempts?.data?.pagination?.current_page ?? 1}}" serverTotalPages="{{attempts?.data?.pagination?.last_page ?? null}}" pageSize="20" idField="id" :selectable="false" emptyMessage="{{attempts === undefined ? '' : $t('sirsoft-social_login.admin.diagnostics.attempts.empty')}}">
+        <div data-ref="attempt_list_toolbar" class="sl:flex sl:flex-wrap sl:items-center sl:justify-between sl:gap-3 sl:mb-4">
+          <span data-ref="attempt_total_count" class="sl-text-label">
+            <blur-until-loaded sources="attempts"/>
+            $t:sirsoft-social_login.admin.list_tools.total_count|count={{attempts?.data?.pagination?.total ?? 0}}
+          </span>
+          <select data-ref="attempt_per_page_select" aria-label="$t:common.per_page" class="sl:w-32 sl:text-sm" value="{{query.attempt_per_page || '20'}}">
+            <options>
+              <option value="10">$t:sirsoft-social_login.admin.list_tools.per_page|count=10</option>
+              <option value="20">$t:sirsoft-social_login.admin.list_tools.per_page|count=20</option>
+              <option value="50">$t:sirsoft-social_login.admin.list_tools.per_page|count=50</option>
+              <option value="100">$t:sirsoft-social_login.admin.list_tools.per_page|count=100</option>
+            </options>
+            <on type="change">
+              <!-- 한 쪽에 담는 수가 달라지면 보던 쪽 번호는 뜻을 잃으므로 1쪽으로 되돌린다 -->
+              <navigate path="/admin/plugins/sirsoft-social_login/diagnostics" :mergeQuery="true" :replace="true" transition_overlay_target="attempts_datagrid__body">
+                <query attempt_per_page="{{$event.target.value}}" attempt_page=""/>
+              </navigate>
+            </on>
+          </select>
+        </div>
+        <data-grid :pageHrefMergeQuery="true" pageHref="/admin/plugins/sirsoft-social_login/diagnostics?attempt_page={page}" data-type="composite" data-ref="attempts_datagrid" data="{{attempts?.data?.data}}" :pagination="true" :serverSidePagination="true" serverCurrentPage="{{attempts?.data?.pagination?.current_page ?? 1}}" serverTotalPages="{{attempts?.data?.pagination?.last_page ?? null}}" pageSize="{{+(query.attempt_per_page || 20)}}" idField="id" :selectable="false" emptyMessage="{{attempts === undefined ? '' : $t('sirsoft-social_login.admin.diagnostics.attempts.empty')}}">
           <on type="change" event="onPageChange">
             <!-- 시도 기록 쪽 이동 — 다른 필터는 그대로 두고 쪽 번호만 바꾼다 -->
-            <navigate path="/admin/plugins/sirsoft-social_login/diagnostics" :mergeQuery="true">
+            <navigate path="/admin/plugins/sirsoft-social_login/diagnostics" :mergeQuery="true" :replace="true" transition_overlay_target="attempts_datagrid__body">
               <query attempt_page="{{$args[0]}}"/>
             </navigate>
           </on>
@@ -202,37 +270,65 @@
         <div class="sl:flex sl:flex-wrap sl:items-center sl:justify-between sl:gap-2 sl:mb-3">
           <h2 class="sl:text-base sl:font-semibold sl:text-gray-900 sl:dark:text-white">$t:sirsoft-social_login.admin.diagnostics.webhooks.title</h2>
           <div class="sl:flex sl:flex-wrap sl:items-center sl:gap-2">
-            <select data-ref="webhook_provider_filter" class="sl:w-40" value="{{query.webhook_provider || ''}}" aria-label="$t:sirsoft-social_login.admin.diagnostics.filters.provider">
+            <select data-ref="webhook_provider_filter" class="sl:w-40" value="{{_local.filter?.webhook_provider ?? ''}}" aria-label="$t:sirsoft-social_login.admin.diagnostics.filters.provider">
               <option value="">$t:sirsoft-social_login.admin.diagnostics.filters.all_providers</option>
               <option value="kakao">$t:sirsoft-social_login.admin.diagnostics.webhooks.providers.kakao</option>
               <option value="naver">$t:sirsoft-social_login.admin.diagnostics.webhooks.providers.naver</option>
               <option value="facebook">$t:sirsoft-social_login.admin.diagnostics.webhooks.providers.facebook</option>
               <on type="change">
-                <!-- 웹훅 기록을 제공자로 거른다 — 주소 쿼리에 담고 첫 쪽으로 돌린다 -->
-                <navigate path="/admin/plugins/sirsoft-social_login/diagnostics" :mergeQuery="true">
-                  <query webhook_provider="{{$event.target.value}}" :webhook_page="1"/>
-                </navigate>
+                <!-- 조건을 담아 둔다 — 찾기는 「검색」 버튼 때 한다 -->
+                <set-state target="local" filter.webhook_provider="{{$event.target.value}}"/>
               </on>
             </select>
-            <select data-ref="webhook_status_filter" class="sl:w-40" value="{{query.webhook_status || ''}}" aria-label="$t:sirsoft-social_login.admin.diagnostics.filters.status">
+            <select data-ref="webhook_status_filter" class="sl:w-40" value="{{_local.filter?.webhook_status ?? ''}}" aria-label="$t:sirsoft-social_login.admin.diagnostics.filters.status">
               <option value="">$t:sirsoft-social_login.admin.diagnostics.filters.all_statuses</option>
               <option value="received">$t:sirsoft-social_login.admin.diagnostics.statuses.received</option>
               <option value="processed">$t:sirsoft-social_login.admin.diagnostics.statuses.processed</option>
               <option value="ignored">$t:sirsoft-social_login.admin.diagnostics.statuses.ignored</option>
               <option value="failed">$t:sirsoft-social_login.admin.diagnostics.statuses.failed</option>
               <on type="change">
-                <!-- 웹훅 기록을 처리 상태로 거른다 — 주소 쿼리에 담고 첫 쪽으로 돌린다 -->
-                <navigate path="/admin/plugins/sirsoft-social_login/diagnostics" :mergeQuery="true">
-                  <query webhook_status="{{$event.target.value}}" :webhook_page="1"/>
-                </navigate>
+                <!-- 조건을 담아 둔다 — 찾기는 「검색」 버튼 때 한다 -->
+                <set-state target="local" filter.webhook_status="{{$event.target.value}}"/>
               </on>
             </select>
+            <button data-ref="webhook_search_button" type="button" class="sl-btn sl-btn-primary sl:text-sm">
+              <on type="click">
+                <action-ref name="searchWebhooks"/>
+              </on>
+              <span>$t:common.search</span>
+            </button>
+            <button data-ref="webhook_reset_button" type="button" class="sl-btn sl-btn-outline sl:text-sm">
+              <on type="click">
+                <action-ref name="resetWebhooks"/>
+              </on>
+              <span>$t:common.reset</span>
+            </button>
           </div>
         </div>
-        <data-grid data-type="composite" data-ref="webhooks_datagrid" data="{{webhookEvents?.data?.data}}" :pagination="true" :serverSidePagination="true" serverCurrentPage="{{webhookEvents?.data?.pagination?.current_page ?? 1}}" serverTotalPages="{{webhookEvents?.data?.pagination?.last_page ?? null}}" pageSize="20" idField="id" :selectable="false" emptyMessage="{{webhookEvents === undefined ? '' : $t('sirsoft-social_login.admin.diagnostics.webhooks.empty')}}">
+        <div data-ref="webhook_list_toolbar" class="sl:flex sl:flex-wrap sl:items-center sl:justify-between sl:gap-3 sl:mb-4">
+          <span data-ref="webhook_total_count" class="sl-text-label">
+            <blur-until-loaded sources="webhookEvents"/>
+            $t:sirsoft-social_login.admin.list_tools.total_count|count={{webhookEvents?.data?.pagination?.total ?? 0}}
+          </span>
+          <select data-ref="webhook_per_page_select" aria-label="$t:common.per_page" class="sl:w-32 sl:text-sm" value="{{query.webhook_per_page || '20'}}">
+            <options>
+              <option value="10">$t:sirsoft-social_login.admin.list_tools.per_page|count=10</option>
+              <option value="20">$t:sirsoft-social_login.admin.list_tools.per_page|count=20</option>
+              <option value="50">$t:sirsoft-social_login.admin.list_tools.per_page|count=50</option>
+              <option value="100">$t:sirsoft-social_login.admin.list_tools.per_page|count=100</option>
+            </options>
+            <on type="change">
+              <!-- 한 쪽에 담는 수가 달라지면 보던 쪽 번호는 뜻을 잃으므로 1쪽으로 되돌린다 -->
+              <navigate path="/admin/plugins/sirsoft-social_login/diagnostics" :mergeQuery="true" :replace="true" transition_overlay_target="webhooks_datagrid__body">
+                <query webhook_per_page="{{$event.target.value}}" webhook_page=""/>
+              </navigate>
+            </on>
+          </select>
+        </div>
+        <data-grid :pageHrefMergeQuery="true" pageHref="/admin/plugins/sirsoft-social_login/diagnostics?webhook_page={page}" data-type="composite" data-ref="webhooks_datagrid" data="{{webhookEvents?.data?.data}}" :pagination="true" :serverSidePagination="true" serverCurrentPage="{{webhookEvents?.data?.pagination?.current_page ?? 1}}" serverTotalPages="{{webhookEvents?.data?.pagination?.last_page ?? null}}" pageSize="{{+(query.webhook_per_page || 20)}}" idField="id" :selectable="false" emptyMessage="{{webhookEvents === undefined ? '' : $t('sirsoft-social_login.admin.diagnostics.webhooks.empty')}}">
           <on type="change" event="onPageChange">
             <!-- 웹훅 기록 쪽 이동 — 다른 필터는 그대로 두고 쪽 번호만 바꾼다 -->
-            <navigate path="/admin/plugins/sirsoft-social_login/diagnostics" :mergeQuery="true">
+            <navigate path="/admin/plugins/sirsoft-social_login/diagnostics" :mergeQuery="true" :replace="true" transition_overlay_target="webhooks_datagrid__body">
               <query webhook_page="{{$args[0]}}"/>
             </navigate>
           </on>

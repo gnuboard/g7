@@ -14,6 +14,7 @@ class ProductLabel extends Model
 {
     /** @var array<string, array> 활동 로그 추적 필드 */
     public static array $activityLogFields = [
+        'slug' => ['label_key' => 'sirsoft-ecommerce::activity_log.fields.slug', 'type' => 'text'],
         'color' => ['label_key' => 'sirsoft-ecommerce::activity_log.fields.color', 'type' => 'text'],
         'is_active' => ['label_key' => 'sirsoft-ecommerce::activity_log.fields.is_active', 'type' => 'boolean'],
         'sort_order' => ['label_key' => 'sirsoft-ecommerce::activity_log.fields.sort_order', 'type' => 'number'],
@@ -23,6 +24,7 @@ class ProductLabel extends Model
 
     protected $fillable = [
         'name',
+        'slug',
         'color',
         'is_active',
         'sort_order',
@@ -67,6 +69,18 @@ class ProductLabel extends Model
     public function scopeActive($query)
     {
         return $query->where('is_active', true);
+    }
+
+    /**
+     * 주소 이름으로 조회하는 스코프
+     *
+     * @param  Builder  $query  쿼리 빌더
+     * @param  string  $slug  주소 이름
+     * @return Builder 쿼리 빌더
+     */
+    public function scopeBySlug($query, string $slug)
+    {
+        return $query->where('slug', $slug);
     }
 
     /**

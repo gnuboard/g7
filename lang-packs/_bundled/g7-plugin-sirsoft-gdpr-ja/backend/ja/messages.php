@@ -19,6 +19,7 @@ return [
         'attributes' => [
             'page' => 'ページ',
             'per_page' => 'ページ当たりの件数',
+            'user_uuid' => '会員',
         ],
         'target_columns' => [
             'name' => '名前',

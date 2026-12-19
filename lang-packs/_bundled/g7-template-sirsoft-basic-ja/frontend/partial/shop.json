@@ -260,7 +260,8 @@
     "no_purchasable_option": "現在、購入可能なオプションがない商品です。",
     "category_path": "カテゴリパス",
     "view_count": "閲覧 {{count}}",
-    "buy_sheet_title": "オプション選択"
+    "buy_sheet_title": "オプション選択",
+    "label_link": "{{name}} の商品を見る"
   },
   "cart": {
     "title": "カート",
@@ -678,7 +679,8 @@
   "exclude_sold_out": "品切れを除く",
   "product_card": {
     "add_to_cart": "カートに追加: {{name}}",
-    "wishlist": "お気に入りに追加: {{name}}"
+    "wishlist": "お気に入りに追加: {{name}}",
+    "label_link": "{{name}} の商品を見る"
   },
   "quick_option": {
     "title": "オプション選択",
@@ -716,5 +718,12 @@
     "cart_item": "電話お問い合わせ商品",
     "not_addable": "電話お問い合わせ商品はカートに入れられません。",
     "exchange_blocked": "電話お問い合わせ商品に変わったため、交換できません。"
+  },
+  "label": {
+    "empty": "このラベルの商品がありません。"
+  },
+  "label_filter": {
+    "group": "ラベルで絞り込む",
+    "all": "すべて"
   }
 }

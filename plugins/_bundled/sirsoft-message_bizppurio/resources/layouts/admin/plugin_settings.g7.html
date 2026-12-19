@@ -386,16 +386,11 @@
           </div>
           <div class="bizppurio-flex-between bizppurio:gap-2 bizppurio:mb-3">
             <div class="bizppurio-flex-center bizppurio:gap-2 bizppurio:flex-wrap bizppurio:flex-1 bizppurio:min-w-0">
-              <select aria-label="$t:sirsoft-message_bizppurio.manage.columns.status" class="bizppurio:w-40 bizppurio:text-sm bizppurio:flex-shrink-0" value="{{query.bz_status ?? ''}}" options="{{[{value: '', label: $t('sirsoft-message_bizppurio.manage.filter_all')}, ...['draft','requested','approved','rejected','stopped','blocked','dormant'].map(s => ({value: s, label: $t('sirsoft-message_bizppurio.template.status.' + s)}))]}}">
+              <select aria-label="$t:sirsoft-message_bizppurio.manage.columns.status" class="bizppurio:w-40 bizppurio:text-sm bizppurio:flex-shrink-0" value="{{_local.bzStatusDraft ?? (query.bz_status ?? '')}}" options="{{[{value: '', label: $t('sirsoft-message_bizppurio.manage.filter_all')}, ...['draft','requested','approved','rejected','stopped','blocked','dormant'].map(s => ({value: s, label: $t('sirsoft-message_bizppurio.template.status.' + s)}))]}}">
                 <responsive on="portable" class="bizppurio:flex-1 bizppurio:min-w-0 bizppurio:text-sm"/>
                 <on type="change">
-                  <!-- 상태 필터 — 쿼리 bz_status 로 싣고 페이지는 1로 되돌린다(bz_page 를 비움). 목록 데이터소스는 auto_fetch 가 아니라 직접 다시 부른다. -->
-                  <sequence>
-                    <navigate path="/admin/plugins/{{route.identifier}}/settings" :replace="true" :mergeQuery="true">
-                      <query bz_status="{{$event.target.value}}" bz_page=""/>
-                    </navigate>
-                    <refetch-data-source dataSourceId="bizppurio_templates_list"/>
-                  </sequence>
+                  <!-- 상태도 초안(bzStatusDraft)에만 담는다 — 옆 검색 버튼·Enter 가 검색어와 함께 쿼리로 싣는다. -->
+                  <set-state target="local" bzStatusDraft="{{$event.target.value}}"/>
                 </on>
               </select>
               <input class="bizppurio:flex-1 bizppurio:min-w-0 bizppurio:px-3 bizppurio:py-2 bizppurio:text-sm bizppurio:bg-white bizppurio:dark:bg-gray-800 bizppurio:border bizppurio:border-gray-300 bizppurio:dark:border-gray-600 bizppurio:rounded-lg bizppurio:text-gray-900 bizppurio:dark:text-gray-100" placeholder="$t:sirsoft-message_bizppurio.manage.search_placeholder" value="{{_local.bzSearchDraft ?? (query.bz_search ?? '')}}">
@@ -404,18 +399,40 @@
                   <!-- 검색어는 로컬 초안(bzSearchDraft)에만 담아 두고 옆 검색 버튼이 쿼리로 싣는다 — 타자마다 목록을 부르지 않기 위해서다. -->
                   <set-state target="local" bzSearchDraft="{{$event.target.value}}"/>
                 </on>
+                <on type="keydown" key="Enter">
+                  <!-- Enter 도 검색 버튼과 같다 — 상태·검색어 초안을 쿼리(bz_status·bz_search)로 싣고 페이지를 되돌린 뒤 목록을 다시 받는다. -->
+                  <sequence>
+                    <navigate path="/admin/plugins/{{route.identifier}}/settings" :replace="true" :mergeQuery="true">
+                      <query bz_status="{{_local.bzStatusDraft ?? query.bz_status ?? ''}}" bz_search="{{_local.bzSearchDraft ?? query.bz_search ?? ''}}" bz_page=""/>
+                    </navigate>
+                    <refetch-data-source dataSourceId="bizppurio_templates_list"/>
+                  </sequence>
+                </on>
               </input>
               <button type="button" class="bizppurio-btn bizppurio-btn-primary bizppurio:whitespace-nowrap bizppurio:flex-shrink-0">
                 <on type="click">
-                  <!-- 검색 실행 — 초안을 쿼리 bz_search 로 싣고 페이지를 되돌린 뒤 목록을 다시 받는다. -->
+                  <!-- 검색 실행 — 상태·검색어 초안을 쿼리(bz_status·bz_search)로 싣고 페이지를 되돌린 뒤 목록을 다시 받는다. -->
                   <sequence>
                     <navigate path="/admin/plugins/{{route.identifier}}/settings" :replace="true" :mergeQuery="true">
-                      <query bz_search="{{_local.bzSearchDraft ?? ''}}" bz_page=""/>
+                      <query bz_status="{{_local.bzStatusDraft ?? query.bz_status ?? ''}}" bz_search="{{_local.bzSearchDraft ?? query.bz_search ?? ''}}" bz_page=""/>
                     </navigate>
                     <refetch-data-source dataSourceId="bizppurio_templates_list"/>
                   </sequence>
                 </on>
                 $t:sirsoft-message_bizppurio.manage.btn_search
+              </button>
+              <button data-ref="bz_manage_reset" type="button" class="bizppurio-btn bizppurio-btn-outline bizppurio:whitespace-nowrap bizppurio:flex-shrink-0">
+                <on type="click">
+                  <!-- 초기화 — 초안과 쿼리의 조건·페이지를 함께 비우고 목록을 다시 받는다. -->
+                  <sequence>
+                    <set-state target="local" bzStatusDraft="" bzSearchDraft=""/>
+                    <navigate path="/admin/plugins/{{route.identifier}}/settings" :replace="true" :mergeQuery="true">
+                      <query bz_status="" bz_search="" bz_page=""/>
+                    </navigate>
+                    <refetch-data-source dataSourceId="bizppurio_templates_list"/>
+                  </sequence>
+                </on>
+                <span>$t:common.reset</span>
               </button>
             </div>
             <!-- 새로고침 — 코어 관리자 목록 관례(btn-icon + 회전 아이콘)와 통일 (제품 결정 2026-08-24). -->

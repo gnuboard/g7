@@ -66,7 +66,8 @@
                 "category_id": "{{query.category ?? ''}}",
                 "sort": "{{query.sort ?? 'default'}}",
                 "search": "{{query.keyword ?? ''}}",
-                "exclude_sold_out": "{{query.exclude_sold_out ?? ''}}"
+                "exclude_sold_out": "{{query.exclude_sold_out ?? ''}}",
+                "label": "{{query.label ?? ''}}"
             },
             "fallback": {
                 "data": [],
@@ -123,6 +124,20 @@
                 "data": []
             },
             "comment": "신상품 8개 — 위 인기 상품과 같은 성격의 고정 줄이다"
+        },
+        {
+            "id": "shop_labels",
+            "label_key": "$t:editor.data_source.shop_labels",
+            "type": "api",
+            "endpoint": "/api/modules/sirsoft-ecommerce/product-labels",
+            "method": "GET",
+            "auth_mode": "optional",
+            "auto_fetch": true,
+            "loading_strategy": "progressive",
+            "fallback": {
+                "data": []
+            },
+            "comment": "목록 위 라벨 칩 줄 — 켜져 있고 보이는 상품에 붙은 라벨만 온다. 받지 못하면 줄을 그리지 않을 뿐 목록은 그대로다"
         }
     ],
     "permissions": [],

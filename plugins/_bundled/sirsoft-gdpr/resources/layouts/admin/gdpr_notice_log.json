@@ -11,11 +11,16 @@
             "id": "gdprNoticeLog",
             "label_key": "$t:sirsoft-gdpr.editor.data_source.gdprNoticeLog",
             "type": "api",
-            "endpoint": "/api/plugins/sirsoft-gdpr/admin/notice-log?page={{query.page || 1}}",
+            "endpoint": "/api/plugins/sirsoft-gdpr/admin/notice-log",
             "method": "GET",
             "auto_fetch": true,
             "auth_required": true,
             "refetchOnMount": true,
+            "params": {
+                "page": "{{query.page || 1}}",
+                "per_page": "{{query.per_page || 20}}",
+                "user_uuid": "{{query.user_uuid}}"
+            },
             "comment": "통지 이력 한 쪽 — 쪽 번호는 질의 `page` 라 새로고침에 살아난다. 화면에 들어올 때마다 다시 받아(`refetchOnMount`)\n       설정 화면에서 시험 발송을 접수하고 넘어와도 최신 이력을 본다."
         }
     ],
@@ -46,22 +51,15 @@
                         }
                     },
                     {
+                        "id": "notice_list_actions",
                         "type": "basic",
                         "name": "Div",
                         "props": {
-                            "className": "gdpr-flex-between gdpr:my-4"
+                            "className": "gdpr:flex gdpr:justify-end gdpr:my-4"
                         },
                         "children": [
                             {
-                                "type": "basic",
-                                "name": "Span",
-                                "blur_until_loaded": {
-                                    "enabled": true,
-                                    "data_sources": "gdprNoticeLog"
-                                },
-                                "text": "$t:sirsoft-gdpr.annual_notice.total|count={{gdprNoticeLog?.data?.pagination?.total ?? 0}}"
-                            },
-                            {
+                                "id": "refresh_button",
                                 "type": "basic",
                                 "name": "Button",
                                 "actions": [
@@ -75,15 +73,148 @@
                                 ],
                                 "props": {
                                     "type": "button",
-                                    "className": "gdpr-btn gdpr-btn-secondary"
+                                    "className": "gdpr-btn-icon",
+                                    "title": "$t:common.refresh",
+                                    "aria-label": "$t:common.refresh"
+                                },
+                                "children": [
+                                    {
+                                        "type": "basic",
+                                        "name": "Icon",
+                                        "props": {
+                                            "name": "arrows-rotate",
+                                            "className": "gdpr:text-xl gdpr:leading-none"
+                                        }
+                                    }
+                                ]
+                            }
+                        ]
+                    },
+                    {
+                        "id": "member_filter_banner",
+                        "type": "basic",
+                        "name": "Div",
+                        "if": "{{!!query.user_uuid}}",
+                        "props": {
+                            "className": "gdpr:bg-blue-50 gdpr:dark:bg-blue-900/20 gdpr:border gdpr:border-blue-200 gdpr:dark:border-blue-800 gdpr:rounded-lg gdpr:p-3 gdpr:mb-4 gdpr:flex gdpr:items-center gdpr:gap-2"
+                        },
+                        "children": [
+                            {
+                                "type": "basic",
+                                "name": "Icon",
+                                "props": {
+                                    "name": "circle-info",
+                                    "className": "gdpr:text-base gdpr:text-blue-600 gdpr:dark:text-blue-400"
+                                }
+                            },
+                            {
+                                "type": "basic",
+                                "name": "Span",
+                                "props": {
+                                    "className": "gdpr:text-sm gdpr:text-blue-700 gdpr:dark:text-blue-300 gdpr:flex-1"
+                                },
+                                "text": "$t:sirsoft-gdpr.admin.list_tools.member_filter_notice"
+                            },
+                            {
+                                "id": "member_filter_clear",
+                                "type": "basic",
+                                "name": "Button",
+                                "actions": [
+                                    {
+                                        "comment": "회원 한정만 풀고 다른 조건은 남긴다",
+                                        "type": "click",
+                                        "handler": "navigate",
+                                        "params": {
+                                            "path": "/admin/plugins/sirsoft-gdpr/notice-log",
+                                            "mergeQuery": true,
+                                            "replace": true,
+                                            "transition_overlay_target": "gdpr_notice_log_grid__body",
+                                            "query": {
+                                                "user_uuid": "",
+                                                "page": ""
+                                            }
+                                        }
+                                    }
+                                ],
+                                "props": {
+                                    "type": "button",
+                                    "className": "gdpr-btn gdpr-btn-secondary gdpr-btn-sm"
                                 },
                                 "children": [
                                     {
                                         "type": "basic",
                                         "name": "Span",
-                                        "text": "$t:common.refresh"
+                                        "text": "$t:sirsoft-gdpr.admin.list_tools.member_filter_clear"
                                     }
                                 ]
+                            }
+                        ]
+                    },
+                    {
+                        "id": "list_toolbar",
+                        "type": "basic",
+                        "name": "Div",
+                        "props": {
+                            "className": "gdpr:flex gdpr:flex-wrap gdpr:items-center gdpr:justify-between gdpr:gap-3 gdpr:mb-4"
+                        },
+                        "children": [
+                            {
+                                "id": "total_count",
+                                "type": "basic",
+                                "name": "Span",
+                                "blur_until_loaded": {
+                                    "enabled": true,
+                                    "data_sources": "gdprNoticeLog"
+                                },
+                                "props": {
+                                    "className": "gdpr-text-label"
+                                },
+                                "text": "$t:sirsoft-gdpr.admin.list_tools.total_count|count={{gdprNoticeLog?.data?.pagination?.total ?? 0}}"
+                            },
+                            {
+                                "id": "per_page_select",
+                                "type": "basic",
+                                "name": "Select",
+                                "actions": [
+                                    {
+                                        "comment": "한 쪽에 담는 수가 달라지면 보던 쪽 번호는 뜻을 잃으므로 1쪽으로 되돌린다",
+                                        "type": "change",
+                                        "handler": "navigate",
+                                        "params": {
+                                            "path": "/admin/plugins/sirsoft-gdpr/notice-log",
+                                            "mergeQuery": true,
+                                            "replace": true,
+                                            "transition_overlay_target": "gdpr_notice_log_grid__body",
+                                            "query": {
+                                                "per_page": "{{$event.target.value}}",
+                                                "page": ""
+                                            }
+                                        }
+                                    }
+                                ],
+                                "props": {
+                                    "aria-label": "$t:common.per_page",
+                                    "className": "gdpr:w-32 gdpr:text-sm",
+                                    "value": "{{query.per_page || '20'}}",
+                                    "options": [
+                                        {
+                                            "value": "10",
+                                            "label": "$t:sirsoft-gdpr.admin.list_tools.per_page|count=10"
+                                        },
+                                        {
+                                            "value": "20",
+                                            "label": "$t:sirsoft-gdpr.admin.list_tools.per_page|count=20"
+                                        },
+                                        {
+                                            "value": "50",
+                                            "label": "$t:sirsoft-gdpr.admin.list_tools.per_page|count=50"
+                                        },
+                                        {
+                                            "value": "100",
+                                            "label": "$t:sirsoft-gdpr.admin.list_tools.per_page|count=100"
+                                        }
+                                    ]
+                                }
                             }
                         ]
                     },
@@ -127,7 +258,7 @@
                             "serverSidePagination": true,
                             "serverCurrentPage": "{{gdprNoticeLog?.data?.pagination?.current_page ?? 1}}",
                             "serverTotalPages": "{{gdprNoticeLog?.data?.pagination?.last_page ?? null}}",
-                            "pageSize": 20,
+                            "pageSize": "{{+(query.per_page || 20)}}",
                             "alwaysShowPagination": true,
                             "selectable": false,
                             "idField": "id",
@@ -141,8 +272,92 @@
                                 },
                                 {
                                     "field": "user_id",
-                                    "header": "$t:sirsoft-gdpr.annual_notice.user_id",
-                                    "sortable": false
+                                    "header": "$t:sirsoft-gdpr.annual_notice.member",
+                                    "sortable": false,
+                                    "cellChildren": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Div",
+                                            "children": [
+                                                {
+                                                    "type": "composite",
+                                                    "name": "ActionMenu",
+                                                    "if": "{{!!row.user?.uuid}}",
+                                                    "actions": [
+                                                        {
+                                                            "comment": "이름 메뉴 — 「회원정보 보기」는 항목 자체가 새 창 링크라 갈래가 없고, 「이 회원으로 검색」만 회원 한정(user_uuid)을 건다",
+                                                            "event": "onItemClick",
+                                                            "handler": "switch",
+                                                            "cases": {
+                                                                "search_member": {
+                                                                    "handler": "navigate",
+                                                                    "params": {
+                                                                        "path": "/admin/plugins/sirsoft-gdpr/notice-log",
+                                                                        "mergeQuery": true,
+                                                                        "replace": true,
+                                                                        "transition_overlay_target": "gdpr_notice_log_grid__body",
+                                                                        "query": {
+                                                                            "user_uuid": "{{row.user.uuid}}",
+                                                                            "page": ""
+                                                                        }
+                                                                    }
+                                                                }
+                                                            }
+                                                        }
+                                                    ],
+                                                    "props": {
+                                                        "position": "right",
+                                                        "items": [
+                                                            {
+                                                                "id": "view_member",
+                                                                "href": "/admin/users/{{row.user.uuid}}",
+                                                                "target": "_blank",
+                                                                "label": "$t:sirsoft-gdpr.admin.list_tools.view_member",
+                                                                "iconName": "user"
+                                                            },
+                                                            {
+                                                                "id": "search_member",
+                                                                "label": "$t:sirsoft-gdpr.admin.list_tools.search_member",
+                                                                "iconName": "magnifying-glass"
+                                                            }
+                                                        ]
+                                                    },
+                                                    "children": [
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Span",
+                                                            "props": {
+                                                                "title": "{{[row.user?.real_name ? $t('sirsoft-gdpr.admin.list_tools.real_name', { name: row.user?.real_name }) : '', row.user?.email ?? ''].filter(Boolean).join(' · ')}}",
+                                                                "className": "gdpr:font-medium gdpr:whitespace-nowrap gdpr:text-gray-900 gdpr:dark:text-white gdpr:cursor-pointer gdpr:hover:underline"
+                                                            },
+                                                            "text": "{{row.user?.name ?? '-'}}"
+                                                        }
+                                                    ]
+                                                },
+                                                {
+                                                    "comment": "실명은 이름 툴팁과 이 낭독기용 줄로만 알린다 — 회원 조회 권한이 있고 실명이 표시 이름과 다를 때만 응답에 실린다",
+                                                    "type": "basic",
+                                                    "name": "Span",
+                                                    "if": "{{!!row.user?.real_name}}",
+                                                    "props": {
+                                                        "data-testid": "real-name-sub",
+                                                        "className": "gdpr:sr-only"
+                                                    },
+                                                    "text": "{{$t('sirsoft-gdpr.admin.list_tools.real_name', { name: row.user?.real_name })}}"
+                                                },
+                                                {
+                                                    "comment": "완전 삭제된 회원은 연결이 끊겨 이력만 남는다",
+                                                    "type": "basic",
+                                                    "name": "Span",
+                                                    "if": "{{!row.user?.uuid}}",
+                                                    "props": {
+                                                        "className": "gdpr-text-body"
+                                                    },
+                                                    "text": "-"
+                                                }
+                                            ]
+                                        }
+                                    ]
                                 },
                                 {
                                     "field": "status_label",

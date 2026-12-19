@@ -68,6 +68,14 @@ exports[`BindingShape 라우팅 diff 하네스 > 단일 바인딩 판정: greedy
   },
   {
     "canonical": null,
+    "greedy": "_global.shopBase}}/products?label={{labelItem.slug",
+    "sites": [
+      "templates/_bundled/sirsoft-basic/layouts/partials/shop/detail/_label_badge.json :: children.0.props.href",
+    ],
+    "value": "{{_global.shopBase}}/products?label={{labelItem.slug}}",
+  },
+  {
+    "canonical": null,
     "greedy": "_global.shopBase}}/products/{{_global.quickOptionModal?.product?.product_code ?? _global.quickOptionModal?.product?.id",
     "sites": [
       "templates/_bundled/sirsoft-basic/layouts/partials/shop/_modal_quick_option.json :: children.6.children.1.children.0.actions.0.actions.1.params.path",
@@ -117,14 +125,14 @@ exports[`BindingShape 라우팅 diff 하네스 > 단일 바인딩 판정: greedy
 ]
 `;
 
-exports[`BindingShape 라우팅 diff 하네스 > 단일 바인딩 판정: 구 정규식과 신 정본이 갈리는 총량 1`] = `1830`;
+exports[`BindingShape 라우팅 diff 하네스 > 단일 바인딩 판정: 구 정규식과 신 정본이 갈리는 총량 1`] = `1871`;
 
 exports[`BindingShape 라우팅 diff 하네스 > 판정이 갈리는 식의 분류별 건수 요약 1`] = `
 {
   "numericIndex": 45,
   "other": 7,
-  "quotedBracket": 39,
-  "total": 91,
+  "quotedBracket": 40,
+  "total": 92,
 }
 `;
 
@@ -218,6 +226,19 @@ exports[`BindingShape 라우팅 diff 하네스 > 표현식/경로 판정: 구 �
     "files": [
       "plugins/_bundled/sirsoft-hero_section/resources/layouts/admin/hero_section_banner_form.json",
       "plugins/_bundled/sirsoft-popup/resources/layouts/admin/popup_form.json",
+    ],
+    "old": {
+      "DataBindingEngine.isBaseExpression": true,
+      "DataBindingEngine.resolveBindings": true,
+      "DynamicRenderer/ConditionEvaluator": false,
+      "RenderHelpers": true,
+    },
+  },
+  {
+    "canonical": true,
+    "expr": "['7d', '14d', '30d', 'permanent']",
+    "files": [
+      "modules/_bundled/sirsoft-ecommerce/resources/layouts/admin/partials/admin_ecommerce_product_list/_modal_bulk_label.json",
     ],
     "old": {
       "DataBindingEngine.isBaseExpression": true,
@@ -774,10 +795,12 @@ exports[`BindingShape 라우팅 diff 하네스 > 표현식/경로 판정: 구 �
       "plugins/_bundled/sirsoft-ckeditor5/resources/layouts/admin/ckeditor5_uploads.json",
       "plugins/_bundled/sirsoft-hero_section/resources/layouts/admin/hero_section_banner_list.json",
       "plugins/_bundled/sirsoft-popup/resources/layouts/admin/popup_list.json",
+      "plugins/_bundled/sirsoft-sso/resources/layouts/admin/sso_accounts.json",
       "templates/_bundled/sirsoft-admin_basic/layouts/admin_module_list.json",
       "templates/_bundled/sirsoft-admin_basic/layouts/admin_plugin_list.json",
       "templates/_bundled/sirsoft-admin_basic/layouts/admin_user_list.json",
       "templates/_bundled/sirsoft-admin_basic/layouts/partials/admin_activity_log_list/_partial_datagrid.json",
+      "templates/_bundled/sirsoft-admin_basic/layouts/partials/admin_identity_logs/_partial_datagrid.json",
       "templates/_bundled/sirsoft-admin_basic/layouts/partials/admin_member_notification_list/_partial_datagrid.json",
       "templates/_bundled/sirsoft-admin_basic/layouts/partials/admin_notification_log_list/_partial_datagrid.json",
       "templates/_bundled/sirsoft-admin_basic/layouts/partials/admin_schedule_list/_partial_schedule_datagrid.json",

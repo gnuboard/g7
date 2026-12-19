@@ -244,6 +244,37 @@
                                         "text": "$t:sirsoft-ecommerce.admin.user_addresses.description"
                                     }
                                 ]
+                            },
+                            {
+                                "id": "refresh_button",
+                                "type": "basic",
+                                "name": "Button",
+                                "actions": [
+                                    {
+                                        "comment": "새로고침 — 보고 있던 목록(같은 조건·쪽)을 다시 부른다",
+                                        "type": "click",
+                                        "handler": "refetchDataSource",
+                                        "params": {
+                                            "dataSourceId": "addresses"
+                                        }
+                                    }
+                                ],
+                                "props": {
+                                    "type": "button",
+                                    "className": "ecommerce-btn ecommerce-btn-icon ecommerce:shrink-0",
+                                    "aria-label": "$t:common.refresh",
+                                    "title": "$t:common.refresh"
+                                },
+                                "children": [
+                                    {
+                                        "type": "basic",
+                                        "name": "Icon",
+                                        "props": {
+                                            "name": "arrows-rotate",
+                                            "className": "ecommerce:text-xl"
+                                        }
+                                    }
+                                ]
                             }
                         ]
                     },

@@ -77,9 +77,23 @@
             "exhibition": "기획전",
             "exhibition_abilities": "기획전 권한",
             "exhibitionCategories": "기획전 분류",
+            "product_labels_admin": "상품 라벨 관리 목록",
             "productPickerProducts": "상품 찾기 결과",
             "productPickerCategories": "상품 찾기 분류",
-            "productPickerBrands": "상품 찾기 브랜드"
+            "productPickerBrands": "상품 찾기 브랜드",
+            "label_products": "라벨 상품 진열"
+        },
+        "palette": {
+            "group": "이커머스",
+            "label_products": {
+                "label": "라벨 상품 진열"
+            }
+        },
+        "props": {
+            "label_products": {
+                "label": "라벨 정보",
+                "products": "상품 목록"
+            }
         }
     },
     "common": {
@@ -212,7 +226,8 @@
             },
             "actions": {
                 "delete": "삭제",
-                "view_member": "회원 정보"
+                "view_member": "회원 정보",
+                "search_member": "이 회원으로 검색"
             },
             "bulk": {
                 "selected_count": "{{count}}개 선택됨",
@@ -274,7 +289,8 @@
             },
             "actions": {
                 "delete": "삭제",
-                "view_member": "회원 정보"
+                "view_member": "회원 정보",
+                "search_member": "이 회원으로 검색"
             },
             "bulk": {
                 "selected_count": "{{count}}개 선택됨",
@@ -411,7 +427,8 @@
             "actions": {
                 "reply": "답변",
                 "delete": "삭제",
-                "view_member": "회원 정보"
+                "view_member": "회원 정보",
+                "search_member": "이 회원으로 검색"
             },
             "bulk": {
                 "selected_count": "{{count}}개 선택됨",
@@ -472,6 +489,9 @@
         },
         "product_picker": {
             "$partial": "partial/ko/admin/product_picker.json"
+        },
+        "product_label": {
+            "$partial": "partial/ko/admin/product_label.json"
         }
     },
     "user": {
@@ -528,5 +548,12 @@
             "purpose_help": "소득공제용은 연말정산에, 지출증빙용은 사업자 매입세액공제에 사용됩니다.",
             "immutable_help": "발급 후에는 용도를 변경할 수 없습니다."
         }
+    },
+    "label_products": {
+        "more": "더보기",
+        "empty": "표시할 상품이 없습니다",
+        "prev": "이전 상품",
+        "next": "다음 상품",
+        "placeholder": "데이터소스에서 라벨 주소 이름을 지정하세요"
     }
 }

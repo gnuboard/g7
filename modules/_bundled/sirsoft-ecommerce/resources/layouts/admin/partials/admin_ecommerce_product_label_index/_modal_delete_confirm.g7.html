@@ -1,0 +1,53 @@
+<!-- 상품 라벨 삭제 확인 창. 목록의 [삭제] 가 대상(`_global.productLabelDeleteTarget` = {id, name, products_count})을 담고 연다.
+  상품에 붙어 있는 라벨은 서버가 지우지 않는다(400) — 그때는 사유와 [상품 보기](그 라벨로 거른 상품 목록)를 보이고
+  [삭제] 를 거둔다. 상품 목록에서 체크한 뒤 [라벨] → 떼기로 떼면 지울 수 있다. -->
+<partial description="Product Label Delete Confirm Modal">
+  <modal data-type="composite" data-ref="product_label_delete_modal" title="$t:sirsoft-ecommerce.admin.product_label.delete_modal.title" size="sm">
+    <div class="ecommerce:flex ecommerce:flex-col ecommerce:gap-4">
+      <p class="ecommerce-text-primary">$t:sirsoft-ecommerce.admin.product_label.delete_modal.message|name={{_global.productLabelDeleteTarget?.name ?? ''}}</p>
+      <div data-ref="product_label_delete_error" data-if="{{!!_global.productLabelDeleteError}}" role="alert" class="ecommerce:rounded-lg ecommerce:border ecommerce:border-red-200 ecommerce:dark:border-red-800 ecommerce:bg-red-50 ecommerce:dark:bg-red-900/20 ecommerce:px-4 ecommerce:py-3 ecommerce:text-sm ecommerce:text-red-700 ecommerce:dark:text-red-300">
+        <span>{{_global.productLabelDeleteError}}</span>
+        <a data-ref="product_label_view_products" data-if="{{(_global.productLabelDeleteTarget?.products_count ?? 0) &gt; 0}}" href="/admin/ecommerce/products?label_id={{_global.productLabelDeleteTarget?.id}}" class="ecommerce:ml-1 ecommerce:font-semibold ecommerce:underline">
+          <on type="click">
+            <!-- 그 라벨이 붙은 상품 목록으로 — 창을 먼저 닫는다 -->
+            <sequence>
+              <close-modal/>
+              <navigate path="/admin/ecommerce/products">
+                <query label_id="{{_global.productLabelDeleteTarget?.id}}"/>
+              </navigate>
+            </sequence>
+          </on>
+          $t:sirsoft-ecommerce.admin.product_label.delete_modal.view_products
+        </a>
+      </div>
+    </div>
+    <footer>
+      <button type="button" class="ecommerce-btn ecommerce-btn-outline" disabled="{{_global.productLabelDeleting}}">
+        <on type="click">
+          <close-modal/>
+        </on>
+        <span>{{_global.productLabelDeleteError ? $t('common.close') : $t('common.cancel')}}</span>
+      </button>
+      <button data-ref="product_label_delete_confirm" data-if="{{!_global.productLabelDeleteError}}" type="button" class="ecommerce-btn ecommerce-btn-danger" disabled="{{_global.productLabelDeleting}}">
+        <on type="click">
+          <!-- 삭제 실행 — 거부되면 창을 닫지 않고 사유를 남긴다 -->
+          <sequence>
+            <set-state target="global" :productLabelDeleting="true"/>
+            <api-call :auth_required="true" target="/api/modules/sirsoft-ecommerce/admin/product-labels/{{_global.productLabelDeleteTarget?.id}}" method="DELETE">
+              <success>
+                <set-state target="global" :productLabelDeleting="false"/>
+                <toast type="success" message="{{response?.message}}"/>
+                <close-modal/>
+                <refetch-data-source dataSourceId="product_labels_admin"/>
+              </success>
+              <fail>
+                <set-state target="global" :productLabelDeleting="false" productLabelDeleteError="{{error.message}}"/>
+              </fail>
+            </api-call>
+          </sequence>
+        </on>
+        <span>$t:common.delete</span>
+      </button>
+    </footer>
+  </modal>
+</partial>

@@ -114,6 +114,16 @@ return [
         'no_brand' => [
             'boolean' => 'No-brand filter must be true or false.',
         ],
+        'label_id' => [
+            'integer' => 'The label number must be an integer.',
+            'exists' => 'This label does not exist.',
+        ],
+        'label_ids' => [
+            'array' => 'The label condition is not in a valid format.',
+            'max' => 'You can select up to :max labels.',
+            'integer' => 'The label number must be an integer.',
+            'exists' => 'This label does not exist.',
+        ],
         'tax_status' => [
             'in' => 'Please select a valid tax status.',
         ],
@@ -405,6 +415,9 @@ return [
         'invalid_display_status' => 'Invalid display status.',
         // Product bulk processing
         'bulk' => [
+            'label_ids_required' => 'Please select a label.',
+            'label_ids_max' => 'You can select up to :max labels.',
+            'label_period_order' => 'The end date must be the same as or after the start date.',
             'ids_required' => 'Please select products to update.',
             'ids_min' => 'Please select at least one product.',
             'product_not_found' => 'Product not found.',
@@ -492,6 +505,8 @@ return [
         'name_required' => 'Please enter the label name.',
         'color_required' => 'Please enter the label color.',
         'color_invalid' => 'The label color must be in #RRGGBB format.',
+        'slug_format' => 'The URL name may contain only lowercase letters, numbers and hyphens, and cannot start or end with a hyphen.',
+        'slug_taken' => 'This URL name is already in use.',
     ],
 
     // Category validation messages
@@ -1445,6 +1460,11 @@ return [
             'string' => 'Search term must be a string.',
             'max' => 'Search term cannot exceed :max characters.',
         ],
+        'label' => [
+            'regex' => 'Labels must be URL names (lowercase letters, numbers, hyphens) joined with commas.',
+            'max' => 'A label URL name may not be longer than :max characters.',
+            'count' => 'You can select up to :max labels.',
+        ],
         'sort' => [
             'in' => 'Please select a valid sort option.',
         ],
@@ -1501,6 +1521,9 @@ return [
         'meta_exhibition_title' => 'Exhibition Page Title',
         'meta_exhibition_description' => 'Exhibition Page Description',
         'seo_exhibition' => 'Exhibition SEO',
+        'meta_label_title' => 'Label Page Title',
+        'meta_label_description' => 'Label Page Description',
+        'seo_label' => 'Label Page SEO',
         'hosting_provider' => 'Hosting Provider',
         'show_business_footer' => 'Show Business Information',
         'author_name_masking' => 'Public Review Author Name Masking',
@@ -1521,8 +1544,17 @@ return [
     'user_coupon_attributes' => [
         'coupon_ids' => 'coupon ID list',
     ],
+    'bulk_label_attributes' => [
+        'ids' => 'target products',
+        'action' => 'attach/detach',
+        'label_ids' => 'labels',
+        'start_date' => 'start date',
+        'end_date' => 'end date',
+    ],
     'public_list_attributes' => [
         'sort' => 'sort order',
+        'label' => 'label',
+        'limit' => 'number of items',
         'photo_only' => 'photo reviews only',
         'rating' => 'rating',
         'exclude_sold_out' => 'exclude sold out',
@@ -1701,6 +1733,9 @@ return [
         'seo.meta_exhibition_title' => 'Exhibition Page Title',
         'seo.meta_exhibition_description' => 'Exhibition Page Description',
         'seo.seo_exhibition' => 'Exhibition SEO',
+        'seo.meta_label_title' => 'Label Page Title',
+        'seo.meta_label_description' => 'Label Page Description',
+        'seo.seo_label' => 'Label Page SEO',
         'seo.meta_search_title' => 'Search Page Title',
         'seo.meta_search_description' => 'Search Page Description',
         'seo.meta_product_title' => 'Product Page Title',
@@ -1760,6 +1795,8 @@ return [
         // Product labels
         'label_name' => 'Label Name',
         'label_color' => 'Label Color',
+        'label_slug' => 'label URL name',
+        'label_order' => 'label order',
         'is_active' => 'Active Status',
         'sort_order' => 'Sort Order',
 
@@ -2527,6 +2564,7 @@ return [
         'fault_type' => 'fault type',
         'charge_methods' => 'charge methods',
         'requester_type' => 'requester type',
+        'claim_requester_uuid' => 'requesting member',
         'request_source' => 'request source',
         'collection_overdue' => 'collection overdue',
         'pending_refund' => 'pending refund',

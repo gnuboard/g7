@@ -663,9 +663,12 @@
                                         "responsive": {
                                             "768-": {
                                                 "props": {
-                                                    "className": "ecommerce:flex-row ecommerce:items-center"
+                                                    "className": "ecommerce:flex ecommerce:flex-row ecommerce:flex-wrap ecommerce:items-center ecommerce:gap-3"
                                                 }
                                             }
+                                        },
+                                        "props": {
+                                            "className": "ecommerce:flex ecommerce:flex-col ecommerce:gap-3"
                                         },
                                         "children": [
                                             {
@@ -849,9 +852,12 @@
                                         "responsive": {
                                             "768-": {
                                                 "props": {
-                                                    "className": "ecommerce:flex-row ecommerce:items-center"
+                                                    "className": "ecommerce:flex ecommerce:flex-row ecommerce:flex-wrap ecommerce:items-center ecommerce:gap-3"
                                                 }
                                             }
+                                        },
+                                        "props": {
+                                            "className": "ecommerce:flex ecommerce:flex-col ecommerce:gap-3"
                                         },
                                         "children": [
                                             {

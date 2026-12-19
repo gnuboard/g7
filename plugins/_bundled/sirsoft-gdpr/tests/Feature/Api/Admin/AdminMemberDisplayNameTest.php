@@ -11,7 +11,9 @@ use App\Models\Role;
 use App\Models\User;
 use Illuminate\Support\Str;
 use Plugins\Sirsoft\Gdpr\Enums\GdprPolicyChangeType;
+use Plugins\Sirsoft\Gdpr\Enums\PrivacyNoticeStatus;
 use Plugins\Sirsoft\Gdpr\Models\GdprPolicyVersion;
+use Plugins\Sirsoft\Gdpr\Models\GdprPrivacyNoticeLog;
 use Plugins\Sirsoft\Gdpr\Models\GdprUserConsentHistory;
 use Plugins\Sirsoft\Gdpr\Repositories\Contracts\GdprPrivacyNoticeRepositoryInterface;
 use Plugins\Sirsoft\Gdpr\Repositories\GdprPrivacyNoticeRepository;
@@ -32,6 +34,8 @@ class AdminMemberDisplayNameTest extends PluginTestCase
     private const CONSENT_LOG_URL = '/api/plugins/sirsoft-gdpr/admin/consent-log';
 
     private const POLICY_VERSIONS_URL = '/api/plugins/sirsoft-gdpr/admin/policy-versions';
+
+    private const NOTICE_LOG_URL = '/api/plugins/sirsoft-gdpr/admin/notice-log';
 
     private const TARGETS_URL = '/api/plugins/sirsoft-gdpr/admin/annual-notice/targets?per_page=100';
 
@@ -122,6 +126,64 @@ class AdminMemberDisplayNameTest extends PluginTestCase
 
         $guestRow = $rows->firstWhere('user_id', null);
         $this->assertNull($guestRow['user']);
+    }
+
+    /**
+     * 동의 기록은 회원 한 사람의 것만 볼 수 있다(이름 메뉴의 「이 회원으로 검색」). 없는 회원이면 전체가 아니라 빈 목록이다.
+     *
+     * @scenario case=consent_log_member_filter
+     *
+     * @effects consent_log_filters_by_member_uuid
+     *
+     * @return void 반환값 없음
+     */
+    public function test_consent_log_filters_by_member_uuid(): void
+    {
+        $member = $this->member('홍길동', '길동이');
+        $mine = $this->consentLog($member);
+        $this->consentLog($this->member('김철수', '철수씨'));
+        $this->consentLog(null);
+        $viewer = $this->viewer(withMemberRead: true);
+
+        $ids = $this->actingAs($viewer)->getJson(self::CONSENT_LOG_URL.'?user_uuid='.$member->uuid)->assertOk()->json('data.data.*.id');
+        $this->assertSame([$mine->id], $ids);
+
+        $this->actingAs($viewer)->getJson(self::CONSENT_LOG_URL.'?user_uuid=00000000-0000-4000-8000-000000000000')->assertOk()->assertJsonCount(0, 'data.data');
+        $this->actingAs($viewer)->getJson(self::CONSENT_LOG_URL.'?user_uuid=abc')->assertStatus(422);
+    }
+
+    /**
+     * 통지 이력의 회원 칸은 번호가 아니라 관리자 영역 표시 이름이고, 실명·이메일은 회원 조회 권한이 있을 때만 실린다. 회원 한정도 된다.
+     *
+     * @scenario case=notice_log_member
+     *
+     * @effects notice_log_member_name_follows_admin_area, notice_log_member_real_name_needs_member_read, notice_log_filters_by_member_uuid
+     *
+     * @return void 반환값 없음
+     */
+    public function test_notice_log_shows_member_name_and_filters_by_member(): void
+    {
+        $this->nicknameAdminArea();
+        $member = $this->member('홍길동', '길동이');
+        foreach ([$member, $this->member('김철수', '철수씨')] as $recipient) {
+            GdprPrivacyNoticeLog::create(['user_id' => $recipient->id, 'attempt_id' => (string) Str::uuid(), 'status' => PrivacyNoticeStatus::Sent, 'channels' => ['mail'], 'is_test' => true, 'snapshot' => []]);
+        }
+        $url = self::NOTICE_LOG_URL.'?user_uuid='.$member->uuid;
+
+        $rows = $this->actingAs($this->viewer(withMemberRead: true))->getJson($url)->assertOk()->json('data.data');
+        $this->assertCount(1, $rows);
+        $this->assertSame($member->uuid, $rows[0]['user']['uuid']);
+        $this->assertSame('길동이', $rows[0]['user']['name']);
+        $this->assertSame('홍길동', $rows[0]['user']['real_name']);
+        $this->assertSame($member->email, $rows[0]['user']['email']);
+
+        $limited = $this->actingAs($this->viewer(withMemberRead: false))->getJson($url)->assertOk()->json('data.data.0.user');
+        $this->assertSame('길동이', $limited['name']);
+        $this->assertArrayNotHasKey('real_name', $limited);
+        // 이메일은 관리자 경로면 싣는 코어 공통 판정(ExposesMemberContact)을 동의 로그와 같이 따른다
+        $this->assertSame($member->email, $limited['email']);
+
+        $this->actingAs($this->viewer(withMemberRead: true))->getJson(self::NOTICE_LOG_URL.'?user_uuid=00000000-0000-4000-8000-000000000000')->assertOk()->assertJsonCount(0, 'data.data');
     }
 
     /**

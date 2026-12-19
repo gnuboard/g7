@@ -1274,6 +1274,7 @@
                                                         }
                                                     ],
                                                     "props": {
+                                                        "id": "thumbnail_scope_search",
                                                         "type": "search",
                                                         "className": "input w-full",
                                                         "placeholder": "$t:admin.settings.upload.thumbnail.storage.scope_search",

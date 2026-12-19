@@ -2053,6 +2053,16 @@
             "default": "Next",
             "description": "다음 단추 이름"
           },
+          "moreHref": {
+            "type": "string",
+            "required": false,
+            "description": "머리 줄 끝의 「더보기」 주소 — 없으면 그리지 않는다"
+          },
+          "moreLabel": {
+            "type": "string",
+            "required": false,
+            "description": "「더보기」 글자"
+          },
           "roleDescription": {
             "type": "string",
             "required": false,
@@ -2427,6 +2437,13 @@
       "type": "composite",
       "path": "templates/_bundled/sirsoft-basic/src/components/overrides/sirsoft-board/LatestPosts.tsx",
       "description": "최신글 — 게시판 모듈 컴포넌트를 이 템플릿의 디자인 토큰으로 대체한 판본. props 계약은 모듈 판본과 같다."
+    },
+    {
+      "target": "sirsoft-ecommerce",
+      "name": "LabelProducts",
+      "type": "composite",
+      "path": "templates/_bundled/sirsoft-basic/src/components/overrides/sirsoft-ecommerce/LabelProducts.tsx",
+      "description": "라벨 상품 진열 — 이커머스 모듈 컴포넌트를 이 템플릿의 상품 카드·가로 줄로 대체한 판본. props 계약은 모듈 판본과 같다."
     }
   ]
 }

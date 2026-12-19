@@ -38,7 +38,11 @@
       "all": "すべて"
     },
     "pending": "承認待ち",
-    "rejected": "却下"
+    "rejected": "却下",
+    "detail_search": "詳細検索",
+    "edit_search": "検索編集",
+    "member_filter_notice": "1人の会員のレビューだけを表示しています。",
+    "member_filter_clear": "会員フィルターを解除"
   },
   "batch": {
     "selected_count": "{{count}}個選択されました",
@@ -85,7 +89,11 @@
     "imported": "移行",
     "pending_count": "承認待ち {{count}}件",
     "approve": "承認",
-    "reject": "却下"
+    "reject": "却下",
+    "view_member": "会員情報を表示",
+    "search_member": "この会員で検索",
+    "view_product": "商品を見る",
+    "view_order": "注文を見る"
   },
   "detail": {
     "purchase_info": {

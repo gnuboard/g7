@@ -38,7 +38,11 @@
       "all": "All"
     },
     "pending": "Pending approval",
-    "rejected": "Rejected"
+    "rejected": "Rejected",
+    "detail_search": "Advanced search",
+    "edit_search": "Edit search",
+    "member_filter_notice": "Showing reviews from one member only.",
+    "member_filter_clear": "Clear member filter"
   },
   "batch": {
     "selected_count": "{{count}} selected",
@@ -85,7 +89,11 @@
     "imported": "Imported",
     "pending_count": "{{count}} pending approval",
     "approve": "Approve",
-    "reject": "Reject"
+    "reject": "Reject",
+    "view_member": "View member",
+    "search_member": "Search by this member",
+    "view_product": "View product",
+    "view_order": "View order"
   },
   "detail": {
     "purchase_info": {

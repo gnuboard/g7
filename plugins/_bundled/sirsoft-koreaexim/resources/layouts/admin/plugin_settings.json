@@ -109,7 +109,7 @@
             "auth_required": true,
             "params": {
                 "page": "{{query.page ?? 1}}",
-                "per_page": 20,
+                "per_page": "{{query.per_page || 20}}",
                 "status": "{{query.status}}",
                 "trigger": "{{query.trigger}}",
                 "date_from": "{{query.date_from}}",

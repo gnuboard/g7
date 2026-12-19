@@ -80,6 +80,22 @@ class ProductLabelAssignment extends Model
     }
 
     /**
+     * 오늘(사이트 표준시) 기준 기간 상태를 돌려줍니다.
+     *
+     * @return string `scheduled`(시작 전) · `ended`(끝남) · `active`(유효)
+     */
+    public function periodStatus(): string
+    {
+        $today = self::siteToday();
+
+        if ($this->end_date !== null && $this->end_date->toDateString() < $today) {
+            return 'ended';
+        }
+
+        return $this->start_date !== null && $this->start_date->toDateString() > $today ? 'scheduled' : 'active';
+    }
+
+    /**
      * 현재 활성인 라벨만 조회하는 스코프
      *
      * @param  Builder  $query  쿼리 빌더

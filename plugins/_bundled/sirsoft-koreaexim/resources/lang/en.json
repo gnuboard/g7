@@ -126,5 +126,9 @@
   "cancel": "Cancel",
   "channel_template_missing": "No template for this channel — nothing will be sent",
   "settings_forbidden": "You do not have permission to view plugin settings, so the settings could not be loaded or saved.",
-  "notifications_forbidden": "You do not have permission to view notification settings, so the failure notification list could not be loaded."
+  "notifications_forbidden": "You do not have permission to view notification settings, so the failure notification list could not be loaded.",
+  "list_tools": {
+    "total_count": "{{count}} total",
+    "per_page": "{{count}} per page"
+  }
 }

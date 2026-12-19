@@ -410,6 +410,9 @@ class SeoProductCacheListenerTest extends ModuleTestCase
             ->once()->with('shop/exhibitions');
         $this->cacheMock->shouldReceive('invalidateByLayout')
             ->once()->with('shop/exhibition');
+        // 라벨 상품 목록도 상품 상태·라벨 연결을 따른다(1.4.3)
+        $this->cacheMock->shouldReceive('invalidateByLayout')
+            ->once()->with('shop/label');
     }
 
     // ─── 일괄 변경 (1.4.3) ─────────────────────────────────
@@ -429,7 +432,7 @@ class SeoProductCacheListenerTest extends ModuleTestCase
         $this->assertSame('onProductBulkUpdate', $hooks['sirsoft-ecommerce.product.after_bulk_update']['method'] ?? null);
         $this->assertTrue($hooks['sirsoft-ecommerce.product.after_bulk_update']['sync'] ?? false);
 
-        foreach (['shop/index', 'shop/category', 'home', 'search/index', 'shop/exhibitions', 'shop/exhibition'] as $layout) {
+        foreach (['shop/index', 'shop/category', 'home', 'search/index', 'shop/exhibitions', 'shop/exhibition', 'shop/label'] as $layout) {
             $this->cacheMock->shouldReceive('invalidateByLayout')->once()->with($layout);
         }
         $this->cacheMock->shouldReceive('invalidateByUrl')->once()->with('*/products/5');
@@ -461,7 +464,7 @@ class SeoProductCacheListenerTest extends ModuleTestCase
      */
     public function test_bulk_status_update_shape_invalidates_details(): void
     {
-        $this->cacheMock->shouldReceive('invalidateByLayout')->times(6);
+        $this->cacheMock->shouldReceive('invalidateByLayout')->times(7);
         $this->cacheMock->shouldReceive('invalidateByUrl')->once()->with('*/products/9');
         $this->cacheMock->shouldReceive('invalidateByUrl')->once()->with('*/products/9?*');
         Log::shouldReceive('debug')->zeroOrMoreTimes();

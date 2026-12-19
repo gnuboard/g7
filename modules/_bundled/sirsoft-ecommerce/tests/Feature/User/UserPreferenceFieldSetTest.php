@@ -279,7 +279,7 @@ class UserPreferenceFieldSetTest extends ModuleTestCase
      *
      * @scenario case=signup_schema
      *
-     * @effects signup_schema_lists_preference_fields_with_site_options
+     * @effects signup_schema_lists_preference_fields_with_site_options, preference_options_carry_flag_icons
      *
      * @return void 반환값 없음
      */
@@ -302,9 +302,14 @@ class UserPreferenceFieldSetTest extends ModuleTestCase
         $this->assertContains('KRW', $currencyValues);
         $this->assertContains('USD', $currencyValues);
         $this->assertSame('KRW', $currency['default']);
+        // 선택지마다 모듈이 동봉한 국기 그림을 싣는다
+        $currencyIcons = array_column($currency['options'], 'iconClass', 'value');
+        $this->assertSame('ecommerce-flag ecommerce-flag-kr', $currencyIcons['KRW']);
+        $this->assertSame('ecommerce-flag ecommerce-flag-us', $currencyIcons['USD']);
 
         $country = $fields[self::COUNTRY];
         $this->assertSame(['KR', 'US'], array_column($country['options'], 'value'));
+        $this->assertSame(['ecommerce-flag ecommerce-flag-kr', 'ecommerce-flag ecommerce-flag-us'], array_column($country['options'], 'iconClass'));
         $this->assertSame('KR', $country['default']);
     }
 

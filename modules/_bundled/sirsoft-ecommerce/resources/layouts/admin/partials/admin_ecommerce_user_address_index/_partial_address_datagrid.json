@@ -436,61 +436,27 @@
                                 "children": [
                                     {
                                         "type": "basic",
-                                        "name": "Div",
+                                        "name": "Span",
                                         "props": {
-                                            "className": "ecommerce-flex-center ecommerce:gap-2 ecommerce:hover:bg-gray-50 ecommerce:dark:hover:bg-gray-700 ecommerce:rounded-lg ecommerce:px-1 ecommerce:py-0.5 ecommerce:transition-colors"
+                                            "title": "{{[row.member?.real_name ? $t('sirsoft-ecommerce.admin.common.real_name_sub', { name: row.member?.real_name }) : '', row.member?.email ?? ''].filter(Boolean).join(' · ')}}",
+                                            "className": "ecommerce:font-medium ecommerce:whitespace-nowrap ecommerce:text-gray-900 ecommerce:dark:text-gray-100 ecommerce:cursor-pointer ecommerce:hover:underline"
                                         },
-                                        "children": [
-                                            {
-                                                "type": "basic",
-                                                "name": "Icon",
-                                                "props": {
-                                                    "name": "fa-regular fa-user",
-                                                    "className": "ecommerce-text-muted ecommerce:flex-shrink-0"
-                                                }
-                                            },
-                                            {
-                                                "type": "basic",
-                                                "name": "Div",
-                                                "props": {
-                                                    "className": "ecommerce:min-w-0 ecommerce:flex-1"
-                                                },
-                                                "children": [
-                                                    {
-                                                        "type": "basic",
-                                                        "name": "Span",
-                                                        "props": {
-                                                            "className": "ecommerce:font-medium ecommerce:text-gray-900 ecommerce:dark:text-gray-100 ecommerce:truncate ecommerce:block"
-                                                        },
-                                                        "text": "{{row.member?.name}}"
-                                                    },
-                                                    {
-                                                        "comment": "실명 보조 줄 — 이름 칸은 관리자 영역 표시 이름이다. 서버가 실명 키를 줄 때만(회원 조회 권한이 있고 표시 이름과 다를 때) 그린다.",
-                                                        "type": "basic",
-                                                        "name": "Span",
-                                                        "if": "{{!!row.member?.real_name}}",
-                                                        "props": {
-                                                            "data-testid": "real-name-sub",
-                                                            "role": "note",
-                                                            "aria-label": "{{$t('sirsoft-ecommerce.admin.common.real_name_sub', { name: row.member?.real_name })}}",
-                                                            "className": "ecommerce:text-xs ecommerce-text-muted ecommerce:truncate ecommerce:block"
-                                                        },
-                                                        "text": "{{row.member?.real_name}}"
-                                                    },
-                                                    {
-                                                        "type": "basic",
-                                                        "name": "Span",
-                                                        "if": "{{!!row.member?.email}}",
-                                                        "props": {
-                                                            "className": "ecommerce-text-tertiary ecommerce:truncate ecommerce:block"
-                                                        },
-                                                        "text": "({{row.member?.email}})"
-                                                    }
-                                                ]
-                                            }
-                                        ]
+                                        "text": "{{row.member?.name}}"
                                     }
                                 ]
+                            },
+                            {
+                                "comment": "실명 보조 — 회원 칸은 표시 이름 한 줄이다. 눈으로는 이름 풍선이 맡고 이 줄은 화면 낭독기만 읽는다. 서버가 실명 키를 줄 때만 있다.",
+                                "type": "basic",
+                                "name": "Span",
+                                "if": "{{!!row.member?.real_name}}",
+                                "props": {
+                                    "data-testid": "real-name-sub",
+                                    "role": "note",
+                                    "aria-label": "{{$t('sirsoft-ecommerce.admin.common.real_name_sub', { name: row.member?.real_name })}}",
+                                    "className": "ecommerce:sr-only"
+                                },
+                                "text": "{{row.member?.real_name}}"
                             },
                             {
                                 "type": "basic",

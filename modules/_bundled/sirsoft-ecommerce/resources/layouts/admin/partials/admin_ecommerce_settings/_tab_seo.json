@@ -609,6 +609,125 @@
             ]
         },
         {
+            "id": "label_page_card",
+            "type": "layout",
+            "name": "SectionLayout",
+            "props": {
+                "className": "ecommerce-admin-card"
+            },
+            "children": [
+                {
+                    "type": "basic",
+                    "name": "H3",
+                    "props": {
+                        "className": "ecommerce-card-title"
+                    },
+                    "text": "$t:sirsoft-ecommerce.admin.settings.seo.meta_settings.label_page"
+                },
+                {
+                    "type": "basic",
+                    "name": "Div",
+                    "props": {
+                        "className": "ecommerce-row-stack"
+                    },
+                    "children": [
+                        {
+                            "id": "field_label_title",
+                            "type": "basic",
+                            "name": "Div",
+                            "props": {
+                                "className": "ecommerce-form-group"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Label",
+                                    "props": {
+                                        "className": "ecommerce-form-label"
+                                    },
+                                    "text": "$t:sirsoft-ecommerce.admin.settings.seo.meta_settings.meta_title"
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Input",
+                                    "props": {
+                                        "type": "text",
+                                        "name": "seo.meta_label_title",
+                                        "placeholder": "{label_name}",
+                                        "className": "{{_local.errors?.['seo.meta_label_title'] ? 'ecommerce-input ecommerce-input-error' : 'ecommerce-input'}}",
+                                        "disabled": "{{_computed.isReadOnly}}"
+                                    }
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "if": "{{_local.errors?.['seo.meta_label_title']}}",
+                                    "props": {
+                                        "className": "ecommerce-form-error"
+                                    },
+                                    "text": "{{_local.errors?.['seo.meta_label_title']?.[0] ?? ''}}"
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "P",
+                                    "props": {
+                                        "className": "ecommerce-form-hint"
+                                    },
+                                    "text": "$t:sirsoft-ecommerce.admin.settings.seo.meta_settings.available_variables: {commerce_name}, {label_name}"
+                                }
+                            ]
+                        },
+                        {
+                            "id": "field_label_description",
+                            "type": "basic",
+                            "name": "Div",
+                            "props": {
+                                "className": "ecommerce-form-group"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Label",
+                                    "props": {
+                                        "className": "ecommerce-form-label"
+                                    },
+                                    "text": "$t:sirsoft-ecommerce.admin.settings.seo.meta_settings.meta_description"
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Textarea",
+                                    "props": {
+                                        "name": "seo.meta_label_description",
+                                        "placeholder": "$t:sirsoft-ecommerce.admin.settings.seo.meta_settings.label_description_placeholder",
+                                        "rows": 3,
+                                        "className": "{{_local.errors?.['seo.meta_label_description'] ? 'ecommerce-input ecommerce-input-error ecommerce:w-full ecommerce:resize-none' : 'ecommerce-input ecommerce:w-full ecommerce:resize-none'}}",
+                                        "disabled": "{{_computed.isReadOnly}}"
+                                    }
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "if": "{{_local.errors?.['seo.meta_label_description']}}",
+                                    "props": {
+                                        "className": "ecommerce-form-error"
+                                    },
+                                    "text": "{{_local.errors?.['seo.meta_label_description']?.[0] ?? ''}}"
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "P",
+                                    "props": {
+                                        "className": "ecommerce-form-hint"
+                                    },
+                                    "text": "$t:sirsoft-ecommerce.admin.settings.seo.meta_settings.available_variables: {label_name}"
+                                }
+                            ]
+                        }
+                    ]
+                }
+            ]
+        },
+        {
             "id": "seo_friendly_card",
             "type": "basic",
             "name": "Div",
@@ -803,6 +922,34 @@
                                                                 "className": "ecommerce:text-sm ecommerce-text-secondary"
                                                             },
                                                             "text": "$t:sirsoft-ecommerce.admin.settings.seo.seo_friendly.exhibition"
+                                                        }
+                                                    ]
+                                                },
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Label",
+                                                    "props": {
+                                                        "className": "ecommerce-flex-center ecommerce:gap-2 ecommerce:cursor-pointer"
+                                                    },
+                                                    "children": [
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Input",
+                                                            "props": {
+                                                                "type": "checkbox",
+                                                                "name": "seo.seo_label",
+                                                                "className": "ecommerce-checkbox",
+                                                                "checked": true,
+                                                                "disabled": "{{_computed.isReadOnly}}"
+                                                            }
+                                                        },
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Span",
+                                                            "props": {
+                                                                "className": "ecommerce:text-sm ecommerce-text-secondary"
+                                                            },
+                                                            "text": "$t:sirsoft-ecommerce.admin.settings.seo.seo_friendly.label"
                                                         }
                                                     ]
                                                 }

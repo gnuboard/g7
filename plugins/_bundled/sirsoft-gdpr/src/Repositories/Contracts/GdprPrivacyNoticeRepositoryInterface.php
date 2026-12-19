@@ -92,9 +92,10 @@ interface GdprPrivacyNoticeRepositoryInterface
      * 통지 이력을 최신 순으로 페이지 조회합니다.
      *
      * @param  int  $perPage  페이지당 행 수
+     * @param  ?string  $userUuid  회원 한정 (없으면 전체)
      * @return LengthAwarePaginator 처리 결과
      */
-    public function paginate(int $perPage): LengthAwarePaginator;
+    public function paginate(int $perPage, ?string $userUuid = null): LengthAwarePaginator;
 
     /**
      * 이력을 보존하며 삭제 회원 연결을 제거합니다.

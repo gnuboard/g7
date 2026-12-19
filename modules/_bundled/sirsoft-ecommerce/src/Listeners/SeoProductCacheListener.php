@@ -198,7 +198,7 @@ class SeoProductCacheListener implements HookListenerInterface
     /**
      * 상품이 실리는 목록 화면의 SEO 캐시를 비웁니다.
      *
-     * 쇼핑몰 목록·분류·홈(신상품/인기상품)·검색·기획전(목록 카드의 대표 상품, 상세의 상품 묶음)이 대상이다.
+     * 쇼핑몰 목록·분류·홈(신상품/인기상품)·검색·기획전(목록 카드의 대표 상품, 상세의 상품 묶음)·라벨 상품 목록이 대상이다.
      *
      * @param  SeoCacheManagerInterface  $cache  SEO 캐시 관리자
      * @return void 반환값 없음
@@ -211,6 +211,7 @@ class SeoProductCacheListener implements HookListenerInterface
         $cache->invalidateByLayout('search/index');
         $cache->invalidateByLayout('shop/exhibitions');
         $cache->invalidateByLayout('shop/exhibition');
+        $cache->invalidateByLayout('shop/label');
     }
 
     /**

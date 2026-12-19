@@ -76,6 +76,7 @@ use Modules\Sirsoft\Ecommerce\Listeners\SeoExhibitionCacheListener;
 use Modules\Sirsoft\Ecommerce\Listeners\SeoMemberDisplayNameCacheListener;
 use Modules\Sirsoft\Ecommerce\Listeners\SeoProductCacheListener;
 use Modules\Sirsoft\Ecommerce\Listeners\SeoProductDetailRegenerateListener;
+use Modules\Sirsoft\Ecommerce\Listeners\SeoProductLabelCacheListener;
 use Modules\Sirsoft\Ecommerce\Listeners\SeoSettingsCacheListener;
 use Modules\Sirsoft\Ecommerce\Listeners\ShippingPolicyActivityLogListener;
 use Modules\Sirsoft\Ecommerce\Listeners\ShippingPolicyCacheListener;
@@ -4990,6 +4991,7 @@ class Module extends AbstractModule
             SeoCategoryCacheListener::class,
             // 기획전 — 목록·상세 봇 캐시 무효화, 활동 로그
             SeoExhibitionCacheListener::class,
+            SeoProductLabelCacheListener::class,
             ExhibitionActivityLogListener::class,
             CategoryTreeCacheListener::class,
             SeoSettingsCacheListener::class,
@@ -5483,6 +5485,14 @@ class Module extends AbstractModule
                     'source' => 'data',
                 ],
             ],
+            // 라벨별 상품 목록
+            'label' => [
+                'label_name' => [
+                    'description' => '라벨 이름',
+                    'source' => 'data',
+                    'required' => true,
+                ],
+            ],
         ];
     }
 
@@ -5555,6 +5565,11 @@ class Module extends AbstractModule
                 'image' => AssetUrl::siteAbsolute($imageRaw),
                 'image_alt' => $this->resolveLocalizedValue($exhibition['title'] ?? ''),
             ], fn ($v) => $v !== null && $v !== '');
+        }
+
+        // 라벨에는 대표 이미지가 없다 — 이미지는 코어 기본값으로 넘긴다
+        if ($pageType === 'label') {
+            return ['type' => 'website'];
         }
 
         if ($pageType === 'category') {
@@ -5944,6 +5959,18 @@ class Module extends AbstractModule
                         'icon' => 'fas fa-bullhorn',
                         'order' => 18,
                         'permission' => 'sirsoft-ecommerce.exhibitions.read',
+                    ],
+                    [
+                        // 상품 라벨 관리 — 기존 하위 메뉴(1~18) 뒤
+                        'name' => [
+                            'ko' => '상품 라벨 관리',
+                            'en' => 'Product Labels',
+                        ],
+                        'slug' => 'sirsoft-ecommerce-product-labels',
+                        'url' => '/admin/ecommerce/product-labels',
+                        'icon' => 'fas fa-tags',
+                        'order' => 19,
+                        'permission' => 'sirsoft-ecommerce.product-labels.read',
                     ],
                 ],
             ],

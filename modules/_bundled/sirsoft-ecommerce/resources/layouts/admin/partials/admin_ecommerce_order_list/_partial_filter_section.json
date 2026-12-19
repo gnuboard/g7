@@ -796,7 +796,7 @@
                         }
                     },
                     "props": {
-                        "className": "ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-center"
+                        "className": "ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-start"
                     },
                     "children": [
                         {
@@ -841,7 +841,7 @@
                             "type": "basic",
                             "name": "Div",
                             "props": {
-                                "className": "ecommerce-flex-center ecommerce:flex-wrap ecommerce:gap-4"
+                                "className": "ecommerce-filter-options"
                             },
                             "children": [
                                 {
@@ -853,7 +853,7 @@
                                         "item_var": "option"
                                     },
                                     "props": {
-                                        "className": "ecommerce-flex-center ecommerce:gap-2 ecommerce:cursor-pointer ecommerce-text-label"
+                                        "className": "ecommerce-filter-option ecommerce-text-label"
                                     },
                                     "children": [
                                         {
@@ -903,7 +903,7 @@
                         }
                     },
                     "props": {
-                        "className": "ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-center"
+                        "className": "ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-start"
                     },
                     "children": [
                         {
@@ -948,7 +948,7 @@
                             "type": "basic",
                             "name": "Div",
                             "props": {
-                                "className": "ecommerce-flex-center ecommerce:flex-wrap ecommerce:gap-4"
+                                "className": "ecommerce-filter-options"
                             },
                             "children": [
                                 {
@@ -960,7 +960,7 @@
                                         "item_var": "method"
                                     },
                                     "props": {
-                                        "className": "ecommerce-flex-center ecommerce:gap-2 ecommerce:cursor-pointer ecommerce-text-label"
+                                        "className": "ecommerce-filter-option ecommerce-text-label"
                                     },
                                     "children": [
                                         {
@@ -1322,7 +1322,7 @@
                         }
                     },
                     "props": {
-                        "className": "ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-center"
+                        "className": "ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-start"
                     },
                     "children": [
                         {
@@ -1367,7 +1367,7 @@
                             "type": "basic",
                             "name": "Div",
                             "props": {
-                                "className": "ecommerce-flex-center ecommerce:flex-wrap ecommerce:gap-4"
+                                "className": "ecommerce-filter-options"
                             },
                             "children": [
                                 {
@@ -1379,7 +1379,7 @@
                                         "item_var": "country"
                                     },
                                     "props": {
-                                        "className": "ecommerce-flex-center ecommerce:gap-2 ecommerce:cursor-pointer ecommerce-text-label"
+                                        "className": "ecommerce-filter-option ecommerce-text-label"
                                     },
                                     "children": [
                                         {
@@ -1436,7 +1436,7 @@
                         }
                     },
                     "props": {
-                        "className": "ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-center"
+                        "className": "ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-start"
                     },
                     "children": [
                         {
@@ -1481,7 +1481,7 @@
                             "type": "basic",
                             "name": "Div",
                             "props": {
-                                "className": "ecommerce-flex-center ecommerce:flex-wrap ecommerce:gap-4"
+                                "className": "ecommerce-filter-options"
                             },
                             "children": [
                                 {
@@ -1490,7 +1490,7 @@
                                     "type": "basic",
                                     "name": "Label",
                                     "props": {
-                                        "className": "ecommerce-flex-center ecommerce:gap-2 ecommerce:cursor-pointer ecommerce-text-label"
+                                        "className": "ecommerce-filter-option ecommerce-text-label"
                                     },
                                     "children": [
                                         {
@@ -1527,7 +1527,7 @@
                                     "type": "basic",
                                     "name": "Label",
                                     "props": {
-                                        "className": "ecommerce-flex-center ecommerce:gap-2 ecommerce:cursor-pointer ecommerce-text-label"
+                                        "className": "ecommerce-filter-option ecommerce-text-label"
                                     },
                                     "children": [
                                         {
@@ -3651,6 +3651,7 @@
                                         }
                                     ],
                                     "props": {
+                                        "id": "order_filter_keyword",
                                         "type": "text",
                                         "placeholder": "$t:sirsoft-ecommerce.admin.order.search.placeholder",
                                         "className": "ecommerce-input ecommerce:w-full ecommerce:pr-10",

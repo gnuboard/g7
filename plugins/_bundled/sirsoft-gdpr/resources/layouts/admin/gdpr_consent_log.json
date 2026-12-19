@@ -22,6 +22,7 @@
                 "per_page": "{{query.per_page || 20}}",
                 "email": "{{query.email}}",
                 "session_id": "{{query.session_id}}",
+                "user_uuid": "{{query.user_uuid}}",
                 "consent_keys": "{{query['consent_keys[]'] || query.consent_keys}}",
                 "actions": "{{query['actions[]'] || query.actions}}",
                 "sources": "{{query['sources[]'] || query.sources}}"
@@ -80,7 +81,7 @@
     },
     "named_actions": {
         "searchConsentLogs": {
-            "comment": "검색 실행 — 필터가 여러 곳(입력·체크박스 3종)에서 호출하므로 명명 액션으로 한 벌만 두고 참조한다",
+            "comment": "검색 실행 — Enter 와 검색 버튼이 함께 부르므로 명명 액션으로 한 벌만 두고 참조한다",
             "handler": "navigate",
             "params": {
                 "path": "/admin/plugins/sirsoft-gdpr/consent-log",
@@ -337,13 +338,35 @@
                                                 ],
                                                 "props": {
                                                     "type": "button",
-                                                    "className": "gdpr-btn gdpr-btn-primary gdpr:py-2.5 gdpr:rounded-xl"
+                                                    "className": "gdpr-btn gdpr-btn-primary"
                                                 },
                                                 "children": [
                                                     {
                                                         "type": "basic",
                                                         "name": "Span",
                                                         "text": "$t:sirsoft-gdpr.admin.consent_log.search_button"
+                                                    }
+                                                ]
+                                            },
+                                            {
+                                                "id": "reset_button",
+                                                "type": "basic",
+                                                "name": "Button",
+                                                "actions": [
+                                                    {
+                                                        "type": "click",
+                                                        "actionRef": "clearFilters"
+                                                    }
+                                                ],
+                                                "props": {
+                                                    "type": "button",
+                                                    "className": "gdpr-btn gdpr-btn-outline"
+                                                },
+                                                "children": [
+                                                    {
+                                                        "type": "basic",
+                                                        "name": "Span",
+                                                        "text": "$t:common.reset"
                                                     }
                                                 ]
                                             }
@@ -366,7 +389,7 @@
                                         "responsive": {
                                             "768-": {
                                                 "props": {
-                                                    "className": "gdpr:flex gdpr:flex-row gdpr:gap-2 gdpr:items-center"
+                                                    "className": "gdpr:flex gdpr:flex-row gdpr:gap-2 gdpr:items-start"
                                                 }
                                             }
                                         },
@@ -393,14 +416,14 @@
                                                 "type": "basic",
                                                 "name": "Div",
                                                 "props": {
-                                                    "className": "gdpr-flex-center gdpr:flex-wrap gdpr:gap-2"
+                                                    "className": "gdpr-filter-options"
                                                 },
                                                 "children": [
                                                     {
                                                         "type": "basic",
                                                         "name": "Label",
                                                         "props": {
-                                                            "className": "gdpr-inline-clickable"
+                                                            "className": "gdpr-filter-option"
                                                         },
                                                         "children": [
                                                             {
@@ -410,19 +433,11 @@
                                                                     {
                                                                         "comment": "동의 항목 필터 전체 해제 — 빈 배열이 곧 「전체」다(별도 플래그를 두지 않는다). 필터를 바꾸면 곧바로 검색까지 태운다",
                                                                         "type": "change",
-                                                                        "handler": "sequence",
-                                                                        "actions": [
-                                                                            {
-                                                                                "handler": "setState",
-                                                                                "params": {
-                                                                                    "target": "local",
-                                                                                    "filter.consentKeys": "{{[]}}"
-                                                                                }
-                                                                            },
-                                                                            {
-                                                                                "actionRef": "searchConsentLogs"
-                                                                            }
-                                                                        ]
+                                                                        "handler": "setState",
+                                                                        "params": {
+                                                                            "target": "local",
+                                                                            "filter.consentKeys": "{{[]}}"
+                                                                        }
                                                                     }
                                                                 ],
                                                                 "props": {
@@ -445,7 +460,7 @@
                                                         "type": "basic",
                                                         "name": "Label",
                                                         "props": {
-                                                            "className": "gdpr-inline-clickable"
+                                                            "className": "gdpr-filter-option"
                                                         },
                                                         "children": [
                                                             {
@@ -455,19 +470,11 @@
                                                                     {
                                                                         "comment": "동의 항목 개별 선택 — 체크 상태에 따라 배열에서 넣고 빼고 바로 검색한다",
                                                                         "type": "change",
-                                                                        "handler": "sequence",
-                                                                        "actions": [
-                                                                            {
-                                                                                "handler": "setState",
-                                                                                "params": {
-                                                                                    "target": "local",
-                                                                                    "filter.consentKeys": "{{$event.target.checked ? [...(_local.filter.consentKeys || []).filter(k => k !== 'cookie_necessary'), 'cookie_necessary'] : (_local.filter.consentKeys || []).filter(k => k !== 'cookie_necessary')}}"
-                                                                                }
-                                                                            },
-                                                                            {
-                                                                                "actionRef": "searchConsentLogs"
-                                                                            }
-                                                                        ]
+                                                                        "handler": "setState",
+                                                                        "params": {
+                                                                            "target": "local",
+                                                                            "filter.consentKeys": "{{$event.target.checked ? [...(_local.filter.consentKeys || []).filter(k => k !== 'cookie_necessary'), 'cookie_necessary'] : (_local.filter.consentKeys || []).filter(k => k !== 'cookie_necessary')}}"
+                                                                        }
                                                                     }
                                                                 ],
                                                                 "props": {
@@ -490,7 +497,7 @@
                                                         "type": "basic",
                                                         "name": "Label",
                                                         "props": {
-                                                            "className": "gdpr-inline-clickable"
+                                                            "className": "gdpr-filter-option"
                                                         },
                                                         "children": [
                                                             {
@@ -500,19 +507,11 @@
                                                                     {
                                                                         "comment": "동의 항목 개별 선택 (위와 같은 형태의 다음 항목)",
                                                                         "type": "change",
-                                                                        "handler": "sequence",
-                                                                        "actions": [
-                                                                            {
-                                                                                "handler": "setState",
-                                                                                "params": {
-                                                                                    "target": "local",
-                                                                                    "filter.consentKeys": "{{$event.target.checked ? [...(_local.filter.consentKeys || []).filter(k => k !== 'cookie_functional'), 'cookie_functional'] : (_local.filter.consentKeys || []).filter(k => k !== 'cookie_functional')}}"
-                                                                                }
-                                                                            },
-                                                                            {
-                                                                                "actionRef": "searchConsentLogs"
-                                                                            }
-                                                                        ]
+                                                                        "handler": "setState",
+                                                                        "params": {
+                                                                            "target": "local",
+                                                                            "filter.consentKeys": "{{$event.target.checked ? [...(_local.filter.consentKeys || []).filter(k => k !== 'cookie_functional'), 'cookie_functional'] : (_local.filter.consentKeys || []).filter(k => k !== 'cookie_functional')}}"
+                                                                        }
                                                                     }
                                                                 ],
                                                                 "props": {
@@ -535,7 +534,7 @@
                                                         "type": "basic",
                                                         "name": "Label",
                                                         "props": {
-                                                            "className": "gdpr-inline-clickable"
+                                                            "className": "gdpr-filter-option"
                                                         },
                                                         "children": [
                                                             {
@@ -545,19 +544,11 @@
                                                                     {
                                                                         "comment": "동의 항목 개별 선택 (위와 같은 형태의 다음 항목)",
                                                                         "type": "change",
-                                                                        "handler": "sequence",
-                                                                        "actions": [
-                                                                            {
-                                                                                "handler": "setState",
-                                                                                "params": {
-                                                                                    "target": "local",
-                                                                                    "filter.consentKeys": "{{$event.target.checked ? [...(_local.filter.consentKeys || []).filter(k => k !== 'cookie_analytics'), 'cookie_analytics'] : (_local.filter.consentKeys || []).filter(k => k !== 'cookie_analytics')}}"
-                                                                                }
-                                                                            },
-                                                                            {
-                                                                                "actionRef": "searchConsentLogs"
-                                                                            }
-                                                                        ]
+                                                                        "handler": "setState",
+                                                                        "params": {
+                                                                            "target": "local",
+                                                                            "filter.consentKeys": "{{$event.target.checked ? [...(_local.filter.consentKeys || []).filter(k => k !== 'cookie_analytics'), 'cookie_analytics'] : (_local.filter.consentKeys || []).filter(k => k !== 'cookie_analytics')}}"
+                                                                        }
                                                                     }
                                                                 ],
                                                                 "props": {
@@ -580,7 +571,7 @@
                                                         "type": "basic",
                                                         "name": "Label",
                                                         "props": {
-                                                            "className": "gdpr-inline-clickable"
+                                                            "className": "gdpr-filter-option"
                                                         },
                                                         "children": [
                                                             {
@@ -590,19 +581,11 @@
                                                                     {
                                                                         "comment": "동의 항목 개별 선택 (위와 같은 형태의 마지막 항목)",
                                                                         "type": "change",
-                                                                        "handler": "sequence",
-                                                                        "actions": [
-                                                                            {
-                                                                                "handler": "setState",
-                                                                                "params": {
-                                                                                    "target": "local",
-                                                                                    "filter.consentKeys": "{{$event.target.checked ? [...(_local.filter.consentKeys || []).filter(k => k !== 'cookie_marketing'), 'cookie_marketing'] : (_local.filter.consentKeys || []).filter(k => k !== 'cookie_marketing')}}"
-                                                                                }
-                                                                            },
-                                                                            {
-                                                                                "actionRef": "searchConsentLogs"
-                                                                            }
-                                                                        ]
+                                                                        "handler": "setState",
+                                                                        "params": {
+                                                                            "target": "local",
+                                                                            "filter.consentKeys": "{{$event.target.checked ? [...(_local.filter.consentKeys || []).filter(k => k !== 'cookie_marketing'), 'cookie_marketing'] : (_local.filter.consentKeys || []).filter(k => k !== 'cookie_marketing')}}"
+                                                                        }
                                                                     }
                                                                 ],
                                                                 "props": {
@@ -632,7 +615,7 @@
                                         "responsive": {
                                             "768-": {
                                                 "props": {
-                                                    "className": "gdpr:flex gdpr:flex-row gdpr:gap-2 gdpr:items-center"
+                                                    "className": "gdpr:flex gdpr:flex-row gdpr:gap-2 gdpr:items-start"
                                                 }
                                             }
                                         },
@@ -659,14 +642,14 @@
                                                 "type": "basic",
                                                 "name": "Div",
                                                 "props": {
-                                                    "className": "gdpr-flex-center gdpr:flex-wrap gdpr:gap-2"
+                                                    "className": "gdpr-filter-options"
                                                 },
                                                 "children": [
                                                     {
                                                         "type": "basic",
                                                         "name": "Label",
                                                         "props": {
-                                                            "className": "gdpr-inline-clickable"
+                                                            "className": "gdpr-filter-option"
                                                         },
                                                         "children": [
                                                             {
@@ -676,19 +659,11 @@
                                                                     {
                                                                         "comment": "동작 필터 전체 해제 — 동의 항목 쪽과 같은 규칙(빈 배열 = 전체)",
                                                                         "type": "change",
-                                                                        "handler": "sequence",
-                                                                        "actions": [
-                                                                            {
-                                                                                "handler": "setState",
-                                                                                "params": {
-                                                                                    "target": "local",
-                                                                                    "filter.actions": "{{[]}}"
-                                                                                }
-                                                                            },
-                                                                            {
-                                                                                "actionRef": "searchConsentLogs"
-                                                                            }
-                                                                        ]
+                                                                        "handler": "setState",
+                                                                        "params": {
+                                                                            "target": "local",
+                                                                            "filter.actions": "{{[]}}"
+                                                                        }
                                                                     }
                                                                 ],
                                                                 "props": {
@@ -711,7 +686,7 @@
                                                         "type": "basic",
                                                         "name": "Label",
                                                         "props": {
-                                                            "className": "gdpr-inline-clickable"
+                                                            "className": "gdpr-filter-option"
                                                         },
                                                         "children": [
                                                             {
@@ -721,19 +696,11 @@
                                                                     {
                                                                         "comment": "동작 개별 선택 — 체크 상태에 따라 배열에서 넣고 빼고 바로 검색한다",
                                                                         "type": "change",
-                                                                        "handler": "sequence",
-                                                                        "actions": [
-                                                                            {
-                                                                                "handler": "setState",
-                                                                                "params": {
-                                                                                    "target": "local",
-                                                                                    "filter.actions": "{{$event.target.checked ? [...(_local.filter.actions || []).filter(a => a !== 'granted'), 'granted'] : (_local.filter.actions || []).filter(a => a !== 'granted')}}"
-                                                                                }
-                                                                            },
-                                                                            {
-                                                                                "actionRef": "searchConsentLogs"
-                                                                            }
-                                                                        ]
+                                                                        "handler": "setState",
+                                                                        "params": {
+                                                                            "target": "local",
+                                                                            "filter.actions": "{{$event.target.checked ? [...(_local.filter.actions || []).filter(a => a !== 'granted'), 'granted'] : (_local.filter.actions || []).filter(a => a !== 'granted')}}"
+                                                                        }
                                                                     }
                                                                 ],
                                                                 "props": {
@@ -756,7 +723,7 @@
                                                         "type": "basic",
                                                         "name": "Label",
                                                         "props": {
-                                                            "className": "gdpr-inline-clickable"
+                                                            "className": "gdpr-filter-option"
                                                         },
                                                         "children": [
                                                             {
@@ -766,19 +733,11 @@
                                                                     {
                                                                         "comment": "동작 개별 선택 (위와 같은 형태의 다음 항목)",
                                                                         "type": "change",
-                                                                        "handler": "sequence",
-                                                                        "actions": [
-                                                                            {
-                                                                                "handler": "setState",
-                                                                                "params": {
-                                                                                    "target": "local",
-                                                                                    "filter.actions": "{{$event.target.checked ? [...(_local.filter.actions || []).filter(a => a !== 'revoked'), 'revoked'] : (_local.filter.actions || []).filter(a => a !== 'revoked')}}"
-                                                                                }
-                                                                            },
-                                                                            {
-                                                                                "actionRef": "searchConsentLogs"
-                                                                            }
-                                                                        ]
+                                                                        "handler": "setState",
+                                                                        "params": {
+                                                                            "target": "local",
+                                                                            "filter.actions": "{{$event.target.checked ? [...(_local.filter.actions || []).filter(a => a !== 'revoked'), 'revoked'] : (_local.filter.actions || []).filter(a => a !== 'revoked')}}"
+                                                                        }
                                                                     }
                                                                 ],
                                                                 "props": {
@@ -802,7 +761,7 @@
                                                         "type": "basic",
                                                         "name": "Label",
                                                         "props": {
-                                                            "className": "gdpr-inline-clickable"
+                                                            "className": "gdpr-filter-option"
                                                         },
                                                         "children": [
                                                             {
@@ -812,19 +771,11 @@
                                                                     {
                                                                         "comment": "거부 이력 필터. 체크를 켜고 끌 때마다 목록을 다시 부른다. 값을 배열에서 빼고 다시 넣는 식으로 쓰는 것은 같은 값이 두 번 들어가는 것을 막기 위해서다",
                                                                         "type": "change",
-                                                                        "handler": "sequence",
-                                                                        "actions": [
-                                                                            {
-                                                                                "handler": "setState",
-                                                                                "params": {
-                                                                                    "target": "local",
-                                                                                    "filter.actions": "{{$event.target.checked ? [...(_local.filter.actions || []).filter(a => a !== 'rejected'), 'rejected'] : (_local.filter.actions || []).filter(a => a !== 'rejected')}}"
-                                                                                }
-                                                                            },
-                                                                            {
-                                                                                "actionRef": "searchConsentLogs"
-                                                                            }
-                                                                        ]
+                                                                        "handler": "setState",
+                                                                        "params": {
+                                                                            "target": "local",
+                                                                            "filter.actions": "{{$event.target.checked ? [...(_local.filter.actions || []).filter(a => a !== 'rejected'), 'rejected'] : (_local.filter.actions || []).filter(a => a !== 'rejected')}}"
+                                                                        }
                                                                     }
                                                                 ],
                                                                 "props": {
@@ -854,7 +805,7 @@
                                         "responsive": {
                                             "768-": {
                                                 "props": {
-                                                    "className": "gdpr:flex gdpr:flex-row gdpr:gap-2 gdpr:items-center"
+                                                    "className": "gdpr:flex gdpr:flex-row gdpr:gap-2 gdpr:items-start"
                                                 }
                                             }
                                         },
@@ -881,14 +832,14 @@
                                                 "type": "basic",
                                                 "name": "Div",
                                                 "props": {
-                                                    "className": "gdpr-flex-center gdpr:flex-wrap gdpr:gap-2"
+                                                    "className": "gdpr-filter-options"
                                                 },
                                                 "children": [
                                                     {
                                                         "type": "basic",
                                                         "name": "Label",
                                                         "props": {
-                                                            "className": "gdpr-inline-clickable"
+                                                            "className": "gdpr-filter-option"
                                                         },
                                                         "children": [
                                                             {
@@ -898,19 +849,11 @@
                                                                     {
                                                                         "comment": "수집 경로 필터 전체 해제 — 위 둘과 같은 규칙(빈 배열 = 전체)",
                                                                         "type": "change",
-                                                                        "handler": "sequence",
-                                                                        "actions": [
-                                                                            {
-                                                                                "handler": "setState",
-                                                                                "params": {
-                                                                                    "target": "local",
-                                                                                    "filter.sources": "{{[]}}"
-                                                                                }
-                                                                            },
-                                                                            {
-                                                                                "actionRef": "searchConsentLogs"
-                                                                            }
-                                                                        ]
+                                                                        "handler": "setState",
+                                                                        "params": {
+                                                                            "target": "local",
+                                                                            "filter.sources": "{{[]}}"
+                                                                        }
                                                                     }
                                                                 ],
                                                                 "props": {
@@ -933,7 +876,7 @@
                                                         "type": "basic",
                                                         "name": "Label",
                                                         "props": {
-                                                            "className": "gdpr-inline-clickable"
+                                                            "className": "gdpr-filter-option"
                                                         },
                                                         "children": [
                                                             {
@@ -943,19 +886,11 @@
                                                                     {
                                                                         "comment": "수집 경로 개별 선택 — 체크 상태에 따라 배열에서 넣고 빼고 바로 검색한다",
                                                                         "type": "change",
-                                                                        "handler": "sequence",
-                                                                        "actions": [
-                                                                            {
-                                                                                "handler": "setState",
-                                                                                "params": {
-                                                                                    "target": "local",
-                                                                                    "filter.sources": "{{$event.target.checked ? [...(_local.filter.sources || []).filter(s => s !== 'banner'), 'banner'] : (_local.filter.sources || []).filter(s => s !== 'banner')}}"
-                                                                                }
-                                                                            },
-                                                                            {
-                                                                                "actionRef": "searchConsentLogs"
-                                                                            }
-                                                                        ]
+                                                                        "handler": "setState",
+                                                                        "params": {
+                                                                            "target": "local",
+                                                                            "filter.sources": "{{$event.target.checked ? [...(_local.filter.sources || []).filter(s => s !== 'banner'), 'banner'] : (_local.filter.sources || []).filter(s => s !== 'banner')}}"
+                                                                        }
                                                                     }
                                                                 ],
                                                                 "props": {
@@ -978,7 +913,7 @@
                                                         "type": "basic",
                                                         "name": "Label",
                                                         "props": {
-                                                            "className": "gdpr-inline-clickable"
+                                                            "className": "gdpr-filter-option"
                                                         },
                                                         "children": [
                                                             {
@@ -988,19 +923,11 @@
                                                                     {
                                                                         "comment": "수집 경로 개별 선택 (위와 같은 형태의 다음 항목)",
                                                                         "type": "change",
-                                                                        "handler": "sequence",
-                                                                        "actions": [
-                                                                            {
-                                                                                "handler": "setState",
-                                                                                "params": {
-                                                                                    "target": "local",
-                                                                                    "filter.sources": "{{$event.target.checked ? [...(_local.filter.sources || []).filter(s => s !== 'preference_center'), 'preference_center'] : (_local.filter.sources || []).filter(s => s !== 'preference_center')}}"
-                                                                                }
-                                                                            },
-                                                                            {
-                                                                                "actionRef": "searchConsentLogs"
-                                                                            }
-                                                                        ]
+                                                                        "handler": "setState",
+                                                                        "params": {
+                                                                            "target": "local",
+                                                                            "filter.sources": "{{$event.target.checked ? [...(_local.filter.sources || []).filter(s => s !== 'preference_center'), 'preference_center'] : (_local.filter.sources || []).filter(s => s !== 'preference_center')}}"
+                                                                        }
                                                                     }
                                                                 ],
                                                                 "props": {
@@ -1023,7 +950,7 @@
                                                         "type": "basic",
                                                         "name": "Label",
                                                         "props": {
-                                                            "className": "gdpr-inline-clickable"
+                                                            "className": "gdpr-filter-option"
                                                         },
                                                         "children": [
                                                             {
@@ -1033,19 +960,11 @@
                                                                     {
                                                                         "comment": "수집 경로 개별 선택 (위와 같은 형태의 마지막 항목)",
                                                                         "type": "change",
-                                                                        "handler": "sequence",
-                                                                        "actions": [
-                                                                            {
-                                                                                "handler": "setState",
-                                                                                "params": {
-                                                                                    "target": "local",
-                                                                                    "filter.sources": "{{$event.target.checked ? [...(_local.filter.sources || []).filter(s => s !== 'mypage'), 'mypage'] : (_local.filter.sources || []).filter(s => s !== 'mypage')}}"
-                                                                                }
-                                                                            },
-                                                                            {
-                                                                                "actionRef": "searchConsentLogs"
-                                                                            }
-                                                                        ]
+                                                                        "handler": "setState",
+                                                                        "params": {
+                                                                            "target": "local",
+                                                                            "filter.sources": "{{$event.target.checked ? [...(_local.filter.sources || []).filter(s => s !== 'mypage'), 'mypage'] : (_local.filter.sources || []).filter(s => s !== 'mypage')}}"
+                                                                        }
                                                                     }
                                                                 ],
                                                                 "props": {
@@ -1068,7 +987,7 @@
                                                         "type": "basic",
                                                         "name": "Label",
                                                         "props": {
-                                                            "className": "gdpr-inline-clickable"
+                                                            "className": "gdpr-filter-option"
                                                         },
                                                         "children": [
                                                             {
@@ -1078,19 +997,11 @@
                                                                     {
                                                                         "comment": "가입 시점에 받은 동의만 추린다. 유입 경로별로 동의를 나눠 보는 것이 이 필터 묶음의 목적이다",
                                                                         "type": "change",
-                                                                        "handler": "sequence",
-                                                                        "actions": [
-                                                                            {
-                                                                                "handler": "setState",
-                                                                                "params": {
-                                                                                    "target": "local",
-                                                                                    "filter.sources": "{{$event.target.checked ? [...(_local.filter.sources || []).filter(s => s !== 'register'), 'register'] : (_local.filter.sources || []).filter(s => s !== 'register')}}"
-                                                                                }
-                                                                            },
-                                                                            {
-                                                                                "actionRef": "searchConsentLogs"
-                                                                            }
-                                                                        ]
+                                                                        "handler": "setState",
+                                                                        "params": {
+                                                                            "target": "local",
+                                                                            "filter.sources": "{{$event.target.checked ? [...(_local.filter.sources || []).filter(s => s !== 'register'), 'register'] : (_local.filter.sources || []).filter(s => s !== 'register')}}"
+                                                                        }
                                                                     }
                                                                 ],
                                                                 "props": {
@@ -1113,7 +1024,7 @@
                                                         "type": "basic",
                                                         "name": "Label",
                                                         "props": {
-                                                            "className": "gdpr-inline-clickable"
+                                                            "className": "gdpr-filter-option"
                                                         },
                                                         "children": [
                                                             {
@@ -1123,19 +1034,11 @@
                                                                     {
                                                                         "comment": "마이페이지에서 전체 재동의를 눌러 들어온 동의만 추린다. 정책 버전을 새로 발행한 뒤 재동의가 실제로 걷혔는지 확인할 때 쓴다",
                                                                         "type": "change",
-                                                                        "handler": "sequence",
-                                                                        "actions": [
-                                                                            {
-                                                                                "handler": "setState",
-                                                                                "params": {
-                                                                                    "target": "local",
-                                                                                    "filter.sources": "{{$event.target.checked ? [...(_local.filter.sources || []).filter(s => s !== 'mypage_renew_all'), 'mypage_renew_all'] : (_local.filter.sources || []).filter(s => s !== 'mypage_renew_all')}}"
-                                                                                }
-                                                                            },
-                                                                            {
-                                                                                "actionRef": "searchConsentLogs"
-                                                                            }
-                                                                        ]
+                                                                        "handler": "setState",
+                                                                        "params": {
+                                                                            "target": "local",
+                                                                            "filter.sources": "{{$event.target.checked ? [...(_local.filter.sources || []).filter(s => s !== 'mypage_renew_all'), 'mypage_renew_all'] : (_local.filter.sources || []).filter(s => s !== 'mypage_renew_all')}}"
+                                                                        }
                                                                     }
                                                                 ],
                                                                 "props": {
@@ -1158,7 +1061,7 @@
                                                         "type": "basic",
                                                         "name": "Label",
                                                         "props": {
-                                                            "className": "gdpr-inline-clickable"
+                                                            "className": "gdpr-filter-option"
                                                         },
                                                         "children": [
                                                             {
@@ -1168,19 +1071,11 @@
                                                                     {
                                                                         "comment": "회원탈퇴로 자동 철회된 기록만 추린다. 사람이 누른 철회와 시스템이 남긴 철회를 갈라 봐야 탈퇴 정리가 실제로 돌았는지 확인할 수 있다 — 이 출처가 필터에 없으면 그 기록은 어떤 조합으로도 골라낼 수 없었다.",
                                                                         "type": "change",
-                                                                        "handler": "sequence",
-                                                                        "actions": [
-                                                                            {
-                                                                                "handler": "setState",
-                                                                                "params": {
-                                                                                    "target": "local",
-                                                                                    "filter.sources": "{{$event.target.checked ? [...(_local.filter.sources || []).filter(s => s !== 'withdraw'), 'withdraw'] : (_local.filter.sources || []).filter(s => s !== 'withdraw')}}"
-                                                                                }
-                                                                            },
-                                                                            {
-                                                                                "actionRef": "searchConsentLogs"
-                                                                            }
-                                                                        ]
+                                                                        "handler": "setState",
+                                                                        "params": {
+                                                                            "target": "local",
+                                                                            "filter.sources": "{{$event.target.checked ? [...(_local.filter.sources || []).filter(s => s !== 'withdraw'), 'withdraw'] : (_local.filter.sources || []).filter(s => s !== 'withdraw')}}"
+                                                                        }
                                                                     }
                                                                 ],
                                                                 "props": {
@@ -1202,34 +1097,136 @@
                                                 ]
                                             }
                                         ]
-                                    },
-                                    {
-                                        "id": "clear_filters_row",
-                                        "type": "basic",
-                                        "name": "Div",
-                                        "if": "{{!!(query.email || query.session_id || query['consent_keys[]'] || query['actions[]'] || query['sources[]'])}}",
-                                        "props": {
-                                            "className": "gdpr:flex gdpr:justify-end gdpr:mt-2"
-                                        },
-                                        "children": [
-                                            {
-                                                "type": "basic",
-                                                "name": "Button",
-                                                "actions": [
-                                                    {
-                                                        "type": "click",
-                                                        "actionRef": "clearFilters"
-                                                    }
-                                                ],
-                                                "props": {
-                                                    "type": "button",
-                                                    "className": "gdpr-text-tertiary gdpr:hover:text-gray-700 gdpr:dark:hover:text-gray-200 gdpr:underline"
-                                                },
-                                                "text": "$t:sirsoft-gdpr.admin.consent_log.clear_filters"
-                                            }
-                                        ]
                                     }
                                 ]
+                            }
+                        ]
+                    },
+                    {
+                        "id": "member_filter_banner",
+                        "type": "basic",
+                        "name": "Div",
+                        "if": "{{!!query.user_uuid}}",
+                        "props": {
+                            "className": "gdpr:bg-blue-50 gdpr:dark:bg-blue-900/20 gdpr:border gdpr:border-blue-200 gdpr:dark:border-blue-800 gdpr:rounded-lg gdpr:p-3 gdpr:mb-4 gdpr:flex gdpr:items-center gdpr:gap-2"
+                        },
+                        "children": [
+                            {
+                                "type": "basic",
+                                "name": "Icon",
+                                "props": {
+                                    "name": "circle-info",
+                                    "className": "gdpr:text-base gdpr:text-blue-600 gdpr:dark:text-blue-400"
+                                }
+                            },
+                            {
+                                "type": "basic",
+                                "name": "Span",
+                                "props": {
+                                    "className": "gdpr:text-sm gdpr:text-blue-700 gdpr:dark:text-blue-300 gdpr:flex-1"
+                                },
+                                "text": "$t:sirsoft-gdpr.admin.list_tools.member_filter_notice"
+                            },
+                            {
+                                "id": "member_filter_clear",
+                                "type": "basic",
+                                "name": "Button",
+                                "actions": [
+                                    {
+                                        "comment": "회원 한정만 풀고 다른 조건은 남긴다",
+                                        "type": "click",
+                                        "handler": "navigate",
+                                        "params": {
+                                            "path": "/admin/plugins/sirsoft-gdpr/consent-log",
+                                            "mergeQuery": true,
+                                            "replace": true,
+                                            "transition_overlay_target": "gdpr_consent_log_datagrid__body",
+                                            "query": {
+                                                "user_uuid": "",
+                                                "page": ""
+                                            }
+                                        }
+                                    }
+                                ],
+                                "props": {
+                                    "type": "button",
+                                    "className": "gdpr-btn gdpr-btn-secondary gdpr-btn-sm"
+                                },
+                                "children": [
+                                    {
+                                        "type": "basic",
+                                        "name": "Span",
+                                        "text": "$t:sirsoft-gdpr.admin.list_tools.member_filter_clear"
+                                    }
+                                ]
+                            }
+                        ]
+                    },
+                    {
+                        "id": "list_toolbar",
+                        "type": "basic",
+                        "name": "Div",
+                        "props": {
+                            "className": "gdpr:flex gdpr:flex-wrap gdpr:items-center gdpr:justify-between gdpr:gap-3 gdpr:mb-4"
+                        },
+                        "children": [
+                            {
+                                "id": "total_count",
+                                "type": "basic",
+                                "name": "Span",
+                                "blur_until_loaded": {
+                                    "enabled": true,
+                                    "data_sources": "gdprConsentLog"
+                                },
+                                "props": {
+                                    "className": "gdpr-text-label"
+                                },
+                                "text": "$t:sirsoft-gdpr.admin.list_tools.total_count|count={{gdprConsentLog?.data?.pagination?.total ?? 0}}"
+                            },
+                            {
+                                "id": "per_page_select",
+                                "type": "basic",
+                                "name": "Select",
+                                "actions": [
+                                    {
+                                        "comment": "한 쪽에 담는 수가 달라지면 보던 쪽 번호는 뜻을 잃으므로 1쪽으로 되돌린다",
+                                        "type": "change",
+                                        "handler": "navigate",
+                                        "params": {
+                                            "path": "/admin/plugins/sirsoft-gdpr/consent-log",
+                                            "mergeQuery": true,
+                                            "replace": true,
+                                            "transition_overlay_target": "gdpr_consent_log_datagrid__body",
+                                            "query": {
+                                                "per_page": "{{$event.target.value}}",
+                                                "page": ""
+                                            }
+                                        }
+                                    }
+                                ],
+                                "props": {
+                                    "aria-label": "$t:common.per_page",
+                                    "className": "gdpr:w-32 gdpr:text-sm",
+                                    "value": "{{query.per_page || '20'}}",
+                                    "options": [
+                                        {
+                                            "value": "10",
+                                            "label": "$t:sirsoft-gdpr.admin.list_tools.per_page|count=10"
+                                        },
+                                        {
+                                            "value": "20",
+                                            "label": "$t:sirsoft-gdpr.admin.list_tools.per_page|count=20"
+                                        },
+                                        {
+                                            "value": "50",
+                                            "label": "$t:sirsoft-gdpr.admin.list_tools.per_page|count=50"
+                                        },
+                                        {
+                                            "value": "100",
+                                            "label": "$t:sirsoft-gdpr.admin.list_tools.per_page|count=100"
+                                        }
+                                    ]
+                                }
                             }
                         ]
                     },
@@ -1398,7 +1395,7 @@
                                                                             "name": "Span",
                                                                             "if": "{{snapshot_item.granted}}",
                                                                             "props": {
-                                                                                "className": "gdpr:inline-flex gdpr:items-center gdpr:px-2 gdpr:py-0.5 gdpr:rounded gdpr:text-xs gdpr:font-medium gdpr:bg-green-50 gdpr:text-green-700 gdpr:dark:bg-green-900 gdpr:dark:text-green-300"
+                                                                                "className": "gdpr:inline-flex gdpr:items-center gdpr:px-2 gdpr:py-0.5 gdpr:rounded gdpr:whitespace-nowrap gdpr:text-xs gdpr:font-medium gdpr:bg-green-50 gdpr:text-green-700 gdpr:dark:bg-green-900 gdpr:dark:text-green-300"
                                                                             },
                                                                             "text": "$t:sirsoft-gdpr.admin.consent_log.detail.snapshot_granted"
                                                                         },
@@ -1407,7 +1404,7 @@
                                                                             "name": "Span",
                                                                             "if": "{{!snapshot_item.granted}}",
                                                                             "props": {
-                                                                                "className": "gdpr:inline-flex gdpr:items-center gdpr:px-2 gdpr:py-0.5 gdpr:rounded gdpr:text-xs gdpr:font-medium gdpr:bg-gray-100 gdpr:text-gray-600 gdpr:dark:bg-gray-700 gdpr:dark:text-gray-300"
+                                                                                "className": "gdpr:inline-flex gdpr:items-center gdpr:px-2 gdpr:py-0.5 gdpr:rounded gdpr:whitespace-nowrap gdpr:text-xs gdpr:font-medium gdpr:bg-gray-100 gdpr:text-gray-600 gdpr:dark:bg-gray-700 gdpr:dark:text-gray-300"
                                                                             },
                                                                             "text": "$t:sirsoft-gdpr.admin.consent_log.detail.snapshot_revoked"
                                                                         }
@@ -1446,48 +1443,77 @@
                                     "width": "260px",
                                     "cellChildren": [
                                         {
-                                            "comment": "회원 row 의 이름·이메일 클릭 시 회원 상세 페이지로 이동 (검토 26). DPO 가 이상 패턴 발견 시 즉시 회원 상세 조회 가능. 게스트 row 는 user_id 가 없어 분기가 다름.",
-                                            "type": "basic",
-                                            "name": "A",
-                                            "if": "{{!!row.user_id}}",
+                                            "type": "composite",
+                                            "name": "ActionMenu",
+                                            "if": "{{!!row.user?.uuid}}",
                                             "actions": [
                                                 {
-                                                    "type": "click",
-                                                    "handler": "navigate"
+                                                    "comment": "이름 메뉴 — 「회원정보 보기」는 항목 자체가 새 창 링크라 갈래가 없고, 「이 회원으로 검색」만 회원 한정(user_uuid)을 건다",
+                                                    "event": "onItemClick",
+                                                    "handler": "switch",
+                                                    "cases": {
+                                                        "search_member": {
+                                                            "handler": "navigate",
+                                                            "params": {
+                                                                "path": "/admin/plugins/sirsoft-gdpr/consent-log",
+                                                                "mergeQuery": true,
+                                                                "replace": true,
+                                                                "transition_overlay_target": "gdpr_consent_log_datagrid__body",
+                                                                "query": {
+                                                                    "user_uuid": "{{row.user.uuid}}",
+                                                                    "page": ""
+                                                                }
+                                                            }
+                                                        }
+                                                    }
                                                 }
                                             ],
                                             "props": {
-                                                "href": "/admin/users/{{row.user.uuid}}",
-                                                "title": "$t:sirsoft-gdpr.admin.consent_log.view_member_tooltip",
-                                                "className": "gdpr-button gdpr:inline-flex gdpr:items-center gdpr:px-2 gdpr:py-0.5 gdpr:rounded-full gdpr:text-xs gdpr:font-medium gdpr:bg-blue-100 gdpr:text-blue-800 gdpr:dark:bg-blue-900/30 gdpr:dark:text-blue-300 gdpr:hover:bg-blue-200 gdpr:dark:hover:bg-blue-900/50 gdpr:hover:underline gdpr:cursor-pointer gdpr:focus:outline-none gdpr:focus:ring-2 gdpr:focus:ring-blue-500 gdpr:dark:focus:ring-blue-400"
+                                                "position": "right",
+                                                "items": [
+                                                    {
+                                                        "id": "view_member",
+                                                        "href": "/admin/users/{{row.user.uuid}}",
+                                                        "target": "_blank",
+                                                        "label": "$t:sirsoft-gdpr.admin.list_tools.view_member",
+                                                        "iconName": "user"
+                                                    },
+                                                    {
+                                                        "id": "search_member",
+                                                        "label": "$t:sirsoft-gdpr.admin.list_tools.search_member",
+                                                        "iconName": "magnifying-glass"
+                                                    }
+                                                ]
                                             },
                                             "children": [
                                                 {
                                                     "type": "basic",
                                                     "name": "Span",
-                                                    "text": "{{(row.user?.name ?? '') + ' (' + (row.user?.email ?? '') + ')'}}"
+                                                    "props": {
+                                                        "title": "{{[row.user?.real_name ? $t('sirsoft-gdpr.admin.list_tools.real_name', { name: row.user?.real_name }) : '', row.user?.email ?? ''].filter(Boolean).join(' · ')}}",
+                                                        "className": "gdpr:font-medium gdpr:whitespace-nowrap gdpr:text-gray-900 gdpr:dark:text-white gdpr:cursor-pointer gdpr:hover:underline"
+                                                    },
+                                                    "text": "{{row.user?.name ?? '-'}}"
                                                 }
                                             ]
                                         },
                                         {
-                                            "comment": "실명 보조 줄 — 회원 조회 권한이 있고 실명이 표시 이름과 다를 때만 응답에 실린다",
+                                            "comment": "실명은 이름 툴팁과 이 낭독기용 줄로만 알린다 — 회원 조회 권한이 있고 실명이 표시 이름과 다를 때만 응답에 실린다",
                                             "type": "basic",
                                             "name": "Span",
                                             "if": "{{!!row.user?.real_name}}",
                                             "props": {
                                                 "data-testid": "real-name-sub",
-                                                "role": "note",
-                                                "aria-label": "{{$t('sirsoft-gdpr.common.real_name_sub', { name: row.user.real_name })}}",
-                                                "className": "gdpr:block gdpr:mt-0.5 gdpr-text-tertiary"
+                                                "className": "gdpr:sr-only"
                                             },
-                                            "text": "{{row.user.real_name}}"
+                                            "text": "{{$t('sirsoft-gdpr.admin.list_tools.real_name', { name: row.user?.real_name })}}"
                                         },
                                         {
                                             "type": "basic",
                                             "name": "Span",
                                             "if": "{{!row.user_id}}",
                                             "props": {
-                                                "className": "gdpr:inline-flex gdpr:items-center gdpr:px-2 gdpr:py-0.5 gdpr:rounded-full gdpr:text-xs gdpr:font-medium gdpr:bg-gray-100 gdpr:text-gray-700 gdpr:dark:bg-gray-700 gdpr:dark:text-gray-300 gdpr:font-mono"
+                                                "className": "gdpr:inline-flex gdpr:items-center gdpr:px-2 gdpr:py-0.5 gdpr:rounded-full gdpr:whitespace-nowrap gdpr:text-xs gdpr:font-medium gdpr:bg-gray-100 gdpr:text-gray-700 gdpr:dark:bg-gray-700 gdpr:dark:text-gray-300 gdpr:font-mono"
                                             },
                                             "text": "{{$t('sirsoft-gdpr.admin.consent_log.guest_label') + ' ' + (row.session_id ? row.session_id.substring(0, 8) + '…' : '-')}}"
                                         }
@@ -1503,7 +1529,7 @@
                                             "type": "basic",
                                             "name": "Span",
                                             "props": {
-                                                "className": "gdpr:inline-flex gdpr:items-center gdpr:px-2 gdpr:py-0.5 gdpr:rounded-full gdpr:text-xs gdpr:font-medium gdpr:bg-indigo-100 gdpr:text-indigo-800 gdpr:dark:bg-indigo-900/30 gdpr:dark:text-indigo-300"
+                                                "className": "gdpr:inline-flex gdpr:items-center gdpr:px-2 gdpr:py-0.5 gdpr:rounded-full gdpr:whitespace-nowrap gdpr:text-xs gdpr:font-medium gdpr:bg-indigo-100 gdpr:text-indigo-800 gdpr:dark:bg-indigo-900/30 gdpr:dark:text-indigo-300"
                                             },
                                             "text": "{{$t('sirsoft-gdpr.consent.category_' + (row.consent_key ?? 'cookie_necessary'))}}"
                                         }
@@ -1519,7 +1545,7 @@
                                             "type": "basic",
                                             "name": "Span",
                                             "props": {
-                                                "className": "{{row.action === 'granted' ? 'gdpr:inline-flex gdpr:items-center gdpr:px-2 gdpr:py-0.5 gdpr:rounded-full gdpr:text-xs gdpr:font-medium gdpr:bg-green-100 gdpr:text-green-800 gdpr:dark:bg-green-900/30 gdpr:dark:text-green-300' : (row.action === 'rejected' ? 'gdpr:inline-flex gdpr:items-center gdpr:px-2 gdpr:py-0.5 gdpr:rounded-full gdpr:text-xs gdpr:font-medium gdpr:bg-amber-100 gdpr:text-amber-800 gdpr:dark:bg-amber-900/30 gdpr:dark:text-amber-300' : (row.action === 'revoked' ? 'gdpr:inline-flex gdpr:items-center gdpr:px-2 gdpr:py-0.5 gdpr:rounded-full gdpr:text-xs gdpr:font-medium gdpr:bg-red-100 gdpr:text-red-800 gdpr:dark:bg-red-900/30 gdpr:dark:text-red-300' : 'gdpr:inline-flex gdpr:items-center gdpr:px-2 gdpr:py-0.5 gdpr:rounded-full gdpr:text-xs gdpr:font-medium gdpr:bg-gray-100 gdpr:text-gray-700 gdpr:dark:bg-gray-700 gdpr:dark:text-gray-300'))}}"
+                                                "className": "{{row.action === 'granted' ? 'gdpr:inline-flex gdpr:items-center gdpr:px-2 gdpr:py-0.5 gdpr:rounded-full gdpr:whitespace-nowrap gdpr:text-xs gdpr:font-medium gdpr:bg-green-100 gdpr:text-green-800 gdpr:dark:bg-green-900/30 gdpr:dark:text-green-300' : (row.action === 'rejected' ? 'gdpr:inline-flex gdpr:items-center gdpr:px-2 gdpr:py-0.5 gdpr:rounded-full gdpr:whitespace-nowrap gdpr:text-xs gdpr:font-medium gdpr:bg-amber-100 gdpr:text-amber-800 gdpr:dark:bg-amber-900/30 gdpr:dark:text-amber-300' : (row.action === 'revoked' ? 'gdpr:inline-flex gdpr:items-center gdpr:px-2 gdpr:py-0.5 gdpr:rounded-full gdpr:whitespace-nowrap gdpr:text-xs gdpr:font-medium gdpr:bg-red-100 gdpr:text-red-800 gdpr:dark:bg-red-900/30 gdpr:dark:text-red-300' : 'gdpr:inline-flex gdpr:items-center gdpr:px-2 gdpr:py-0.5 gdpr:rounded-full gdpr:whitespace-nowrap gdpr:text-xs gdpr:font-medium gdpr:bg-gray-100 gdpr:text-gray-700 gdpr:dark:bg-gray-700 gdpr:dark:text-gray-300'))}}"
                                             },
                                             "text": "{{$t('sirsoft-gdpr.admin.consent_log.action.' + (row.action ?? 'granted'))}}"
                                         }
@@ -1595,7 +1621,7 @@
                                                     ],
                                                     "props": {
                                                         "type": "button",
-                                                        "className": "gdpr:px-2 gdpr:py-0.5 gdpr:text-xs gdpr:font-medium gdpr:text-blue-700 gdpr:dark:text-blue-300 gdpr:bg-blue-50 gdpr:dark:bg-blue-900/30 gdpr:border gdpr:border-blue-200 gdpr:dark:border-blue-700 gdpr:rounded gdpr:hover:bg-blue-100 gdpr:dark:hover:bg-blue-900/50 gdpr:transition-colors",
+                                                        "className": "gdpr:px-2 gdpr:py-0.5 gdpr:text-xs gdpr:font-medium gdpr:text-blue-700 gdpr:dark:text-blue-300 gdpr:bg-blue-50 gdpr:dark:bg-blue-900/30 gdpr:border gdpr:border-blue-200 gdpr:dark:border-blue-700 gdpr:rounded gdpr:whitespace-nowrap gdpr:hover:bg-blue-100 gdpr:dark:hover:bg-blue-900/50 gdpr:transition-colors",
                                                         "title": "$t:defer:sirsoft-gdpr.settings.policy_version.snapshot_modal.view_button|version={{row.policy_version}}"
                                                     },
                                                     "children": [

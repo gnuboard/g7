@@ -203,7 +203,7 @@ $t:sirsoft-ecommerce.admin.order.filter.order_status</span>
         </div>
       </div>
       <!-- F-080 ~ F-084 배송방법 필터 -->
-      <div data-ref="deliveryMethod_filter_row" data-slot="{{(_local.visibleFilters || []).includes('deliveryMethod') ? 'basic_filters' : 'detail_filters'}}" data-slot-order="5" class="ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-center">
+      <div data-ref="deliveryMethod_filter_row" data-slot="{{(_local.visibleFilters || []).includes('deliveryMethod') ? 'basic_filters' : 'detail_filters'}}" data-slot-order="5" class="ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-start">
         <responsive on="portable" class="ecommerce:flex ecommerce:gap-2 ecommerce:flex-col ecommerce:items-start"/>
         <!-- E-005 편집모드 체크박스 -->
         <input type="checkbox" aria-label="$t:sirsoft-ecommerce.admin.order.filter.delivery_method" class="{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2' : 'ecommerce:hidden ecommerce-hidden'}}" checked="{{(_local.visibleFilters || []).includes('deliveryMethod')}}">
@@ -215,9 +215,9 @@ $t:sirsoft-ecommerce.admin.order.filter.order_status</span>
         <span data-ref="f_080_delivery_method_label" class="ecommerce:text-sm ecommerce:text-gray-600 ecommerce:block ecommerce:mb-2 ecommerce:dark:text-gray-400 ecommerce:w-20">
           <responsive on="768-" class="ecommerce:text-sm ecommerce:text-gray-600 ecommerce:dark:text-gray-400 ecommerce:mb-0 ecommerce:shrink-0 ecommerce:flex ecommerce:items-center ecommerce:w-20"/>
 $t:sirsoft-ecommerce.admin.order.filter.delivery_method</span>
-        <div class="ecommerce-flex-center ecommerce:flex-wrap ecommerce:gap-4">
+        <div class="ecommerce-filter-options">
           <!-- F-081 배송유형 동적 체크박스 -->
-          <label data-each="option in _computed.shippingTypeOptions" class="ecommerce-flex-center ecommerce:gap-2 ecommerce:cursor-pointer ecommerce-text-label">
+          <label data-each="option in _computed.shippingTypeOptions" class="ecommerce-filter-option ecommerce-text-label">
             <input type="checkbox" class="ecommerce-checkbox" checked="{{(_local.filter.deliveryMethods || []).includes(option.value)}}">
               <on type="change">
                 <!-- 배송유형 선택지는 쇼핑몰 설정에서 오므로 개수가 고정이 아니다 — 그래서 체크박스마다 키를 두지 않고 배열에 값을 넣고 빼는 공용 핸들러를 쓴다. -->
@@ -229,7 +229,7 @@ $t:sirsoft-ecommerce.admin.order.filter.delivery_method</span>
         </div>
       </div>
       <!-- F-090 ~ F-096 결제수단 필터 -->
-      <div data-ref="paymentMethod_filter_row" data-slot="{{(_local.visibleFilters || []).includes('paymentMethod') ? 'basic_filters' : 'detail_filters'}}" data-slot-order="6" class="ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-center">
+      <div data-ref="paymentMethod_filter_row" data-slot="{{(_local.visibleFilters || []).includes('paymentMethod') ? 'basic_filters' : 'detail_filters'}}" data-slot-order="6" class="ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-start">
         <responsive on="portable" class="ecommerce:flex ecommerce:gap-2 ecommerce:flex-col ecommerce:items-start"/>
         <!-- E-006 편집모드 체크박스 -->
         <input type="checkbox" aria-label="$t:sirsoft-ecommerce.admin.order.filter.payment_method" class="{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2' : 'ecommerce:hidden ecommerce-hidden'}}" checked="{{(_local.visibleFilters || []).includes('paymentMethod')}}">
@@ -241,9 +241,9 @@ $t:sirsoft-ecommerce.admin.order.filter.delivery_method</span>
         <span data-ref="f_090_payment_method_label" class="ecommerce:text-sm ecommerce:text-gray-600 ecommerce:block ecommerce:mb-2 ecommerce:dark:text-gray-400 ecommerce:w-20">
           <responsive on="768-" class="ecommerce:text-sm ecommerce:text-gray-600 ecommerce:dark:text-gray-400 ecommerce:mb-0 ecommerce:shrink-0 ecommerce:flex ecommerce:items-center ecommerce:w-20"/>
 $t:sirsoft-ecommerce.admin.order.filter.payment_method</span>
-        <div class="ecommerce-flex-center ecommerce:flex-wrap ecommerce:gap-4">
+        <div class="ecommerce-filter-options">
           <!-- F-091 동적 결제수단 체크박스 -->
-          <label data-each="method in _computed.availablePaymentMethods" class="ecommerce-flex-center ecommerce:gap-2 ecommerce:cursor-pointer ecommerce-text-label">
+          <label data-each="method in _computed.availablePaymentMethods" class="ecommerce-filter-option ecommerce-text-label">
             <input type="checkbox" class="ecommerce-checkbox" checked="{{(_local.filter.paymentMethods || []).includes(method.id)}}">
               <on type="change">
                 <!-- 결제수단은 활성화된 것만 내려오므로 목록이 설치마다 다르다. 값에 이름이 아니라 id 를 담는 이유는 이름이 언어에 따라 바뀌기 때문이다. -->
@@ -327,7 +327,7 @@ $t:sirsoft-ecommerce.admin.order.filter.price</span>
         </div>
       </div>
       <!-- F-120 ~ F-126 배송국가 필터 -->
-      <div data-ref="country_filter_row" data-slot="{{(_local.visibleFilters || []).includes('country') ? 'basic_filters' : 'detail_filters'}}" data-slot-order="9" class="ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-center">
+      <div data-ref="country_filter_row" data-slot="{{(_local.visibleFilters || []).includes('country') ? 'basic_filters' : 'detail_filters'}}" data-slot-order="9" class="ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-start">
         <responsive on="portable" class="ecommerce:flex ecommerce:gap-2 ecommerce:flex-col ecommerce:items-start"/>
         <!-- E-009 편집모드 체크박스 -->
         <input type="checkbox" aria-label="$t:sirsoft-ecommerce.admin.order.filter.country" class="{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2' : 'ecommerce:hidden ecommerce-hidden'}}" checked="{{(_local.visibleFilters || []).includes('country')}}">
@@ -339,9 +339,9 @@ $t:sirsoft-ecommerce.admin.order.filter.price</span>
         <span data-ref="f_120_country_label" class="ecommerce:text-sm ecommerce:text-gray-600 ecommerce:block ecommerce:mb-2 ecommerce:dark:text-gray-400 ecommerce:w-20">
           <responsive on="768-" class="ecommerce:text-sm ecommerce:text-gray-600 ecommerce:dark:text-gray-400 ecommerce:mb-0 ecommerce:shrink-0 ecommerce:flex ecommerce:items-center ecommerce:w-20"/>
 $t:sirsoft-ecommerce.admin.order.filter.country</span>
-        <div class="ecommerce-flex-center ecommerce:flex-wrap ecommerce:gap-4">
+        <div class="ecommerce-filter-options">
           <!-- F-121 동적 국가 체크박스 -->
-          <label data-each="country in _computed.availableCountries" class="ecommerce-flex-center ecommerce:gap-2 ecommerce:cursor-pointer ecommerce-text-label">
+          <label data-each="country in _computed.availableCountries" class="ecommerce-filter-option ecommerce-text-label">
             <input type="checkbox" class="ecommerce-checkbox" checked="{{(_local.filter.countries || []).includes(country.code)}}">
               <on type="change">
                 <!-- 국가는 실제 주문이 들어온 곳만 내려온다(전체 국가 목록이 아니다) — 주문이 없는 나라는 여기 뜨지 않는다. 값은 국기 표시와 같은 ISO 코드다. -->
@@ -354,7 +354,7 @@ $t:sirsoft-ecommerce.admin.order.filter.country</span>
         </div>
       </div>
       <!-- F-130 ~ F-132 구매환경 필터 -->
-      <div data-ref="device_filter_row" data-slot="{{(_local.visibleFilters || []).includes('device') ? 'basic_filters' : 'detail_filters'}}" data-slot-order="10" class="ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-center">
+      <div data-ref="device_filter_row" data-slot="{{(_local.visibleFilters || []).includes('device') ? 'basic_filters' : 'detail_filters'}}" data-slot-order="10" class="ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-start">
         <responsive on="portable" class="ecommerce:flex ecommerce:gap-2 ecommerce:flex-col ecommerce:items-start"/>
         <!-- E-010 편집모드 체크박스 -->
         <input type="checkbox" aria-label="$t:sirsoft-ecommerce.admin.order.filter.device" class="{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2' : 'ecommerce:hidden ecommerce-hidden'}}" checked="{{(_local.visibleFilters || []).includes('device')}}">
@@ -366,9 +366,9 @@ $t:sirsoft-ecommerce.admin.order.filter.country</span>
         <span data-ref="f_130_device_label" class="ecommerce:text-sm ecommerce:text-gray-600 ecommerce:block ecommerce:mb-2 ecommerce:dark:text-gray-400 ecommerce:w-20">
           <responsive on="768-" class="ecommerce:text-sm ecommerce:text-gray-600 ecommerce:dark:text-gray-400 ecommerce:mb-0 ecommerce:shrink-0 ecommerce:flex ecommerce:items-center ecommerce:w-20"/>
 $t:sirsoft-ecommerce.admin.order.filter.device</span>
-        <div class="ecommerce-flex-center ecommerce:flex-wrap ecommerce:gap-4">
+        <div class="ecommerce-filter-options">
           <!-- F-131 -->
-          <label data-ref="f_131_device_pc" class="ecommerce-flex-center ecommerce:gap-2 ecommerce:cursor-pointer ecommerce-text-label">
+          <label data-ref="f_131_device_pc" class="ecommerce-filter-option ecommerce-text-label">
             <input type="checkbox" class="ecommerce-checkbox" checked="{{(_local.filter.devices || []).includes('pc')}}">
               <on type="change">
                 <!-- 구매환경은 주문에 기록되는 값이 둘뿐이라 서버 목록 없이 손으로 적혀 있다. 둘 다 끄면 조건이 빠져 전 기기가 나온다 — 둘 다 켠 것과 결과가 같다. -->
@@ -378,7 +378,7 @@ $t:sirsoft-ecommerce.admin.order.filter.device</span>
             <span>$t:sirsoft-ecommerce.admin.order.filter.device_options.pc</span>
           </label>
           <!-- F-132 -->
-          <label data-ref="f_132_device_mobile" class="ecommerce-flex-center ecommerce:gap-2 ecommerce:cursor-pointer ecommerce-text-label">
+          <label data-ref="f_132_device_mobile" class="ecommerce-filter-option ecommerce-text-label">
             <input type="checkbox" class="ecommerce-checkbox" checked="{{(_local.filter.devices || []).includes('mobile')}}">
               <on type="change">
                 <!-- 짝인 PC 와 같은 배열을 나눠 쓴다 — 개수가 늘 자리가 아니라서 위 동적 필터들과 달리 반복으로 세우지 않았다. -->
@@ -917,7 +917,7 @@ $t:sirsoft-ecommerce.admin.order.filter.claim.requested_at</span>
         <!-- F-002 — 최소 너비는 `min-w-[280px]` 로 적는다. `min-w-64` 는 관리자 템플릿 빌드 CSS(dist/css/components.css)에 셀렉터가 없어(생성된 것은 `!min-w-64` 뿐) 아무 효과가 없었다. 좁은 화면에서는 최소 너비를 풀고 셀렉트도 줄인다 — 둘이 한 줄에 서면 375px 폭을 넘는다. -->
         <div data-ref="f_002_search_keyword_input" class="ecommerce:flex-1 ecommerce:min-w-[280px] ecommerce:relative">
           <responsive on="portable" class="ecommerce:flex-1 ecommerce:min-w-0 ecommerce:relative"/>
-          <input type="text" placeholder="$t:sirsoft-ecommerce.admin.order.search.placeholder" class="ecommerce-input ecommerce:w-full ecommerce:pr-10" value="{{_local.filter.searchKeyword}}">
+          <input id="order_filter_keyword" type="text" placeholder="$t:sirsoft-ecommerce.admin.order.search.placeholder" class="ecommerce-input ecommerce:w-full ecommerce:pr-10" value="{{_local.filter.searchKeyword}}">
             <on type="change">
               <!-- 타이핑은 300ms 묶어서 담기만 한다 — 글자마다 조회하면 목록 API 를 계속 친다. 실제 조회는 Enter 나 검색 버튼이다. -->
               <set-state :debounce="300" target="_local" filter.searchKeyword="{{$event.target.value}}"/>

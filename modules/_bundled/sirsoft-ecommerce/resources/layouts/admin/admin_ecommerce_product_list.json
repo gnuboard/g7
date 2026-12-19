@@ -38,7 +38,9 @@
                 "max_price": "{{query.max_price}}",
                 "min_stock": "{{query.min_stock}}",
                 "max_stock": "{{query.max_stock}}",
-                "shipping_policy_id": "{{query.shipping_policy_id}}"
+                "shipping_policy_id": "{{query.shipping_policy_id}}",
+                "label_id": "{{query.label_id}}",
+                "label_ids": "{{query['label_ids[]'] ? [].concat(query['label_ids[]']) : null}}"
             },
             "errorHandling": {
                 "403": {
@@ -127,6 +129,33 @@
             "auth_required": true,
             "loading_strategy": "background",
             "comment": "배송정책 필터 선택지 — 사용 중인 것만 받는다"
+        },
+        {
+            "id": "product_labels",
+            "label_key": "$t:sirsoft-ecommerce.editor.data_source.product_labels",
+            "type": "api",
+            "endpoint": "/api/modules/sirsoft-ecommerce/admin/product-labels",
+            "method": "GET",
+            "auto_fetch": true,
+            "auth_required": true,
+            "loading_strategy": "background",
+            "fallback": {
+                "data": {
+                    "data": [],
+                    "unavailable": true
+                }
+            },
+            "errorHandling": {
+                "403": {
+                    "comment": "상품 조회 권한만 있고 라벨 조회 권한은 없는 운영자 — 목록은 그대로 쓰고 라벨 조건과 [라벨] 창만 비운다",
+                    "handler": "suppress"
+                },
+                "default": {
+                    "comment": "선택지를 못 받아도 상품 목록은 쓴다",
+                    "handler": "suppress"
+                }
+            },
+            "comment": "라벨 필터 선택지와 일괄 라벨 창의 라벨(꺼진 라벨 포함)"
         },
         {
             "id": "ecommerceExportCatalog",
@@ -242,7 +271,8 @@
             "maxPrice": "",
             "minStock": "",
             "maxStock": "",
-            "shippingPolicy": ""
+            "shippingPolicy": "",
+            "labelIds": []
         },
         "selectedItems": [],
         "selectAll": false,
@@ -327,6 +357,7 @@
         "filterMinStock": "{{_local.filter.minStock ?? query.min_stock ?? ''}}",
         "filterMaxStock": "{{_local.filter.maxStock ?? query.max_stock ?? ''}}",
         "filterShippingPolicy": "{{_local.filter.shippingPolicy ?? query.shipping_policy_id ?? ''}}",
+        "filterLabelIds": "{{_local.filter.labelIds ?? [].concat(query['label_ids[]'] ?? (query.label_id ? [query.label_id] : [])).map(String)}}",
         "filterBrandId": "{{_local.filter.brandId ?? query.brand_id ?? ''}}",
         "filterCategoryId": "{{_local.filter.category4 || _local.filter.category3 || _local.filter.category2 || _local.filter.category1 || ''}}",
         "brandOptions": "{{(brands?.data?.data || []).map(b => ({ value: b.id, label: b.localized_name }))}}",
@@ -386,7 +417,9 @@
                     "max_price": "{{$computed.filterMaxPrice || null}}",
                     "min_stock": "{{$computed.filterMinStock || null}}",
                     "max_stock": "{{$computed.filterMaxStock || null}}",
-                    "shipping_policy_id": "{{$computed.filterShippingPolicy || null}}"
+                    "shipping_policy_id": "{{$computed.filterShippingPolicy || null}}",
+                    "label_ids": "{{($computed.filterLabelIds ?? []).length > 0 ? $computed.filterLabelIds : null}}",
+                    "label_id": "{{null}}"
                 }
             }
         },
@@ -431,6 +464,7 @@
                         "minStock": "{{query.min_stock || ''}}",
                         "maxStock": "{{query.max_stock || ''}}",
                         "shippingPolicy": "{{query.shipping_policy_id || ''}}",
+                        "labelIds": "{{[].concat(query['label_ids[]'] ?? (query.label_id ? [query.label_id] : [])).map(String)}}",
                         "selectedPreset": "{{query.preset_id || ''}}"
                     }
                 }
@@ -790,6 +824,54 @@
                                                         "text": "({{_global.bulkStockCondition}})"
                                                     }
                                                 ]
+                                            },
+                                            {
+                                                "comment": "라벨 — 체크한 상품이 있어야 열린다. 대상과 처음 값을 전역에 담는다(창은 이 화면의 선택을 보지 못한다). 이미 담아 둔 조건이 있으면\n                 고른 값을 그대로 두고 대상만 지금 체크로 바꾼다. 담은 조건은 가격·재고처럼 단추 옆에 보이고 [일괄 적용] 이 보낸다",
+                                                "id": "bulk_label_button",
+                                                "type": "basic",
+                                                "name": "Button",
+                                                "actions": [
+                                                    {
+                                                        "type": "click",
+                                                        "handler": "sequence",
+                                                        "actions": [
+                                                            {
+                                                                "handler": "setState",
+                                                                "params": {
+                                                                    "target": "global",
+                                                                    "merge": "shallow",
+                                                                    "bulkLabel": "{{_global.bulkLabelCondition ? { ...(_global.bulkLabel ?? {}), ids: _local.selectedItems ?? [] } : { ids: _local.selectedItems ?? [], action: 'attach', label_ids: [], start_date: null, end_date: null, preset: 'permanent' } }}"
+                                                                }
+                                                            },
+                                                            {
+                                                                "handler": "openModal",
+                                                                "target": "modal_bulk_label"
+                                                            }
+                                                        ]
+                                                    }
+                                                ],
+                                                "props": {
+                                                    "type": "button",
+                                                    "className": "{{_global.bulkLabelCondition ? 'ecommerce:px-3 ecommerce:py-1.5 ecommerce:text-sm ecommerce:border ecommerce:border-blue-500 ecommerce:dark:border-blue-400 ecommerce:bg-blue-50 ecommerce:dark:bg-blue-900/20 ecommerce-tone-info-soft ecommerce:rounded-lg ecommerce:hover:bg-blue-100 ecommerce:dark:hover:bg-blue-900/40 ecommerce:whitespace-nowrap ecommerce:disabled:opacity-50 ecommerce:disabled:cursor-not-allowed' : 'ecommerce:px-3 ecommerce:py-1.5 ecommerce-text-body ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:rounded-lg ecommerce:hover:bg-gray-50 ecommerce:dark:hover:bg-gray-700 ecommerce:whitespace-nowrap ecommerce:disabled:opacity-50 ecommerce:disabled:cursor-not-allowed'}}",
+                                                    "disabled": "{{(_local.selectedItems || []).length === 0 || products?.data?.abilities?.can_update !== true}}"
+                                                },
+                                                "children": [
+                                                    {
+                                                        "type": "basic",
+                                                        "name": "Span",
+                                                        "text": "$t:sirsoft-ecommerce.admin.product.table.bulk_action.label"
+                                                    },
+                                                    {
+                                                        "id": "bulk_label_condition_label",
+                                                        "type": "basic",
+                                                        "name": "Span",
+                                                        "if": "{{!!_global.bulkLabelCondition}}",
+                                                        "props": {
+                                                            "className": "ecommerce:ml-1 ecommerce:font-medium"
+                                                        },
+                                                        "text": "({{_global.bulkLabelCondition}})"
+                                                    }
+                                                ]
                                             }
                                         ]
                                     },
@@ -1052,7 +1134,7 @@
                                                                         "params": {
                                                                             "target": "global",
                                                                             "merge": "shallow",
-                                                                            "ecommerceExportContext": "{{ { type: 'products', label: $t('sirsoft-ecommerce.enums.export_type.products'), filters: Object.fromEntries(Object.entries({ search_field: query.search_field, search_keyword: query.search_keyword, category_id: query.category_id4 || query.category_id3 || query.category_id2 || query.category_id1, no_category: query.no_category === 'true' ? true : undefined, sales_status: [].concat(query['sales_status[]'] ?? []), display_status: query.display_status, brand_id: query.brand_id, no_brand: query.no_brand === 'true' ? true : undefined, tax_status: query.tax_status, date_type: query.date_type, start_date: query.start_date, end_date: query.end_date, price_type: query.price_type, min_price: query.min_price, max_price: query.max_price, min_stock: query.min_stock, max_stock: query.max_stock, shipping_policy_id: query.shipping_policy_id }).filter(([k, v]) => v !== undefined && v !== null && v !== '' && !(Array.isArray(v) && v.length === 0))), selected_ids: (_local.selectedItems ?? []), total: (products?.data?.pagination?.total ?? 0), screen_columns: (_local.visibleColumns ?? null) } }}",
+                                                                            "ecommerceExportContext": "{{ { type: 'products', label: $t('sirsoft-ecommerce.enums.export_type.products'), filters: Object.fromEntries(Object.entries({ search_field: query.search_field, search_keyword: query.search_keyword, category_id: query.category_id4 || query.category_id3 || query.category_id2 || query.category_id1, no_category: query.no_category === 'true' ? true : undefined, sales_status: [].concat(query['sales_status[]'] ?? []), display_status: query.display_status, brand_id: query.brand_id, no_brand: query.no_brand === 'true' ? true : undefined, tax_status: query.tax_status, date_type: query.date_type, start_date: query.start_date, end_date: query.end_date, price_type: query.price_type, min_price: query.min_price, max_price: query.max_price, min_stock: query.min_stock, max_stock: query.max_stock, shipping_policy_id: query.shipping_policy_id, label_id: query.label_id, label_ids: [].concat(query['label_ids[]'] ?? []) }).filter(([k, v]) => v !== undefined && v !== null && v !== '' && !(Array.isArray(v) && v.length === 0))), selected_ids: (_local.selectedItems ?? []), total: (products?.data?.pagination?.total ?? 0), screen_columns: (_local.visibleColumns ?? null) } }}",
                                                                             "ecommerceExportIdempotencyKey": "{{$uuid()}}",
                                                                             "ecommerceExportCatalog": null,
                                                                             "ecommerceExportEstimate": null,
@@ -1165,6 +1247,10 @@
         {
             "comment": "재고 일괄 변경 — 위 가격 창과 같은 방식이다",
             "partial": "partials/admin_ecommerce_product_list/_modal_bulk_stock.json"
+        },
+        {
+            "comment": "일괄 라벨 — 체크한 상품에 라벨을 붙이거나 뗀다(창 안에서 바로 적용)",
+            "partial": "partials/admin_ecommerce_product_list/_modal_bulk_label.json"
         },
         {
             "comment": "일괄적용 확인 — 무엇을 몇 건에 적용하는지 보여 주고 여기서 실제로 보낸다",

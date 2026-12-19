@@ -126,5 +126,9 @@
   "cancel": "취소",
   "channel_template_missing": "이 수단의 템플릿이 없어 발송되지 않습니다",
   "settings_forbidden": "플러그인 설정을 볼 권한이 없어 설정값을 불러오지 못했습니다. 저장도 할 수 없습니다.",
-  "notifications_forbidden": "알림 설정을 볼 권한이 없어 실패 알림 목록을 불러오지 못했습니다."
+  "notifications_forbidden": "알림 설정을 볼 권한이 없어 실패 알림 목록을 불러오지 못했습니다.",
+  "list_tools": {
+    "total_count": "총 {{count}}건",
+    "per_page": "{{count}}개"
+  }
 }

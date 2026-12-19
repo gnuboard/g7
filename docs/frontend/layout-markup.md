@@ -470,6 +470,29 @@ top-level 속성/자식: `handler`(태그명) `event`(`<on>`) `target` `if`(액�
 
 ---
 
+### debounce 를 붙인 입력 칸
+
+입력 값을 `:debounce` 로 묶어 쓰는 칸은 옆 칸의 값을 지울 수 있다 — 앞 칸을 치고 대기 시간 안에 다음 칸을 치면 화면에는 값이 보이는데 검색·저장에서 빠진다. 두 가지를 지킨다.
+
+**① 여러 칸이 같은 상태 묶음을 고치면 debounce 를 쓰지 않는다.** 대기 중인 `<set-state>` 는 칠 때의 묶음을 들고 있다가 통째로 쓰므로 나중 것이 앞 것을 덮는다. 조회를 [검색] 단추가 내는 화면은 묶을 이유도 없다.
+
+```html
+<on type="change"><set-state target="_local" filter.minPrice="{{$event.target.value}}"/></on>
+```
+
+**② 핸들러로 쓰는 칸에는 하나뿐인 `id`(또는 `name`)를 준다.** 엔진은 대기 중인 쓰기를 `name`·`id` 로 구분하며, 둘 다 없으면 모든 칸이 같은 대기 자리를 써서 다음 칸이 앞 칸의 쓰기를 취소한다.
+
+```html
+<input id="product_{{row.id}}_list_price" type="number" value="{{row.list_price}}">
+  <on type="change"><action handler="sirsoft-ecommerce.updateProductField" :debounce="300" productId="{{row.id}}" field="list_price" value="{{$event.target.value}}"/></on>
+</input>
+```
+
+- 핸들러는 실행할 때 `G7Core.state.getLocal()`·`get()` 으로 최신 상태를 읽어야 한다.
+- 반복(`data-each`)과 표 셀 안에서는 `id` 에 행 식별자를 넣는다.
+- 노드 키 `data-ref` 는 구분에 쓰이지 않는다. 폼 자동 바인딩 안에서는 `name` 이 바인딩 이름이 되므로 `id` 를 쓴다.
+- 감사 규칙 `layout-debounce-shared-key` 가 둘 다 검사한다.
+
 ## 9. 확장 주입 (`<extension>`)
 
 ```html
@@ -758,7 +781,7 @@ Select 는 `props.options` **유무로 렌더 컴포넌트 자체가 갈린다**
 </select>
 ```
 
-- `<options>` 안은 `<option>` 만 온다(다른 태그는 자리 오류). `value=`(문자열)·`:value=`(타입 리터럴)·`disabled`·본문 텍스트(label)만 읽는다. 옵션에 그 밖의 키(예: 목록에서 라벨 아래 보이는 `description`)가 있으면 `<prop name="options"><item value="…" label="$t:…" description="$t:…"/></prop>` 로 적는다 — 역변환도 이 표기로 되돌린다.
+- `<options>` 안은 `<option>` 만 온다(다른 태그는 자리 오류). `value=`(문자열)·`:value=`(타입 리터럴)·`disabled`·본문 텍스트(label)만 읽는다. 옵션에 그 밖의 키(예: 목록에서 라벨 아래 보이는 `description`, 라벨 앞 그림 `iconClass`)가 있으면 `<prop name="options"><item value="…" label="$t:…" description="$t:…"/></prop>` 로 적는다 — 역변환도 이 표기로 되돌린다.
 - `<options>` 와 `:options` 는 같은 자리를 다투므로 함께 쓰면 충돌로 잡힌다.
 - 래퍼 밖 `<option>` 은 **절대 접지 않는다**. `multiple`/`size` 여부와 무관하다.
 

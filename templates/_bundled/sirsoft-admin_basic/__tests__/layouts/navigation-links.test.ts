@@ -16,8 +16,6 @@
  * 판정식은 이커머스 잠금 시험과 같은 규칙이다. 확장마다 독립 패키지라 공용 파일을 import 하지 않고 이 파일에 둔다.
  *
  * @scenario-manifest tests/scenarios/navigation-links.yaml
- * @scenario component=layout_lock
- * @effects layout_moves_are_links
  */
 
 import { describe, it, expect } from 'vitest';
@@ -228,8 +226,8 @@ const EXCLUDE: { file: string; reason: string; match: (n: any, a: any) => boolea
     },
     {
         file: 'admin_analytics_diagnostics.json',
-        reason: 'W6 — 수집 실패 사유 필터 초기화',
-        match: (n) => ['failure_filter_reset'].includes(n.id),
+        reason: 'W6 — 수집 실패 사유 검색 실행·초기화(같은 목록의 조건)',
+        match: (n) => ['failure_search_button', 'failure_filter_reset'].includes(n.id),
     },
     {
         file: 'admin_analytics_privacy_requests.json',
@@ -238,8 +236,13 @@ const EXCLUDE: { file: string; reason: string; match: (n: any, a: any) => boolea
     },
     {
         file: 'admin_analytics_visitors.json',
-        reason: 'W6 — 방문자 필터 초기화',
-        match: (n) => ['visitors_filter_reset'].includes(n.id),
+        reason: 'W6 — 방문자 검색 실행·초기화(같은 목록의 조건)',
+        match: (n) => ['visitors_search_button', 'visitors_filter_reset'].includes(n.id),
+    },
+    {
+        file: 'admin_role_list.json',
+        reason: 'W6 — 역할 목록 필터 초기화(같은 목록의 조건)',
+        match: (n) => n.id === 'reset_button',
     },
     {
         file: 'admin_member_notification_list.json',

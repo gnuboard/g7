@@ -50,10 +50,10 @@ describe('admin_user_form.json — 코어 회원 저장 한 번에 통화까지 
   it('회원 저장 요청은 폼 전체(_local.form)를 본문으로 보낸다 — 확장 항목 칸 값이 함께 실린다', () => {
     const saveCalls = collectApiCalls(form).filter((c) => String(c.target ?? '').includes('/api/admin/users'));
     expect(saveCalls.length).toBeGreaterThan(0);
-    // 본문은 폼 전체이거나, 폼 전체를 바탕으로 코어 항목 집합 판(`fields_version`)만 덧붙인 것이어야 한다.
+    // 본문은 폼 전체이거나, 폼 전체를 바탕으로 답하지 않은 추가 항목의 기본값과 코어 항목 집합 판(`fields_version`)을 덧붙인 것이어야 한다.
     // 폼에서 칸을 골라 담는 본문으로 바뀌면 확장 항목 칸 값이 빠지므로 막는다.
     for (const call of saveCalls) {
-      expect(call.params?.body).toMatch(/^\{\{(_local\.form|Object\.assign\(\{\}, _local\.form, [^}]*fields_version[\s\S]*\))\}\}$/);
+      expect(call.params?.body).toMatch(/^\{\{(_local\.form|Object\.assign\(\{\}, (Object\.assign\(\{\}, )?_local\.form, [\s\S]*fields_version[\s\S]*\))\}\}$/);
     }
   });
 });

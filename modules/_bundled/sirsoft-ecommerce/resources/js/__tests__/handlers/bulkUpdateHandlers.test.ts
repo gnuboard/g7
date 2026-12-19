@@ -67,6 +67,7 @@ const mockG7Core = {
             'sirsoft-ecommerce.admin.product.messages.bulk_summary_inline_modified': '인라인 수정됨',
             'sirsoft-ecommerce.admin.product.messages.bulk_summary_bulk_applied': '일괄 변경 적용',
             'sirsoft-ecommerce.admin.product.messages.bulk_summary_selected': '선택됨',
+            'sirsoft-ecommerce.admin.product.messages.bulk_summary_label': '라벨: {value}',
             // 판매/전시 상태 enum 라벨 (드롭다운과 동일 SSoT)
             'sirsoft-ecommerce.enums.sales_status.on_sale': '판매중',
             'sirsoft-ecommerce.enums.sales_status.suspended': '판매중지',
@@ -112,7 +113,7 @@ const mockContext = {} as any;
 /**
  * 테스트용 상품 데이터 (다국어 옵션 포함)
  */
-function createMockProducts() {
+function createMockProducts(): any[] {
     return [
         {
             id: 99,
@@ -925,5 +926,81 @@ describe('bulkUpdate - 저장 후 펼친 행 옵션 재로드', () => {
         expect(payload.ids).toEqual([1]);
         expect(payload.option_bulk_changes).toBeDefined();
         expect(payload.option_items).toBeUndefined();
+    });
+});
+
+describe('일괄 라벨 — [일괄 적용] 이 확인 창을 거쳐 보낸다', () => {
+    const LABEL = { ids: [99], action: 'attach', label_ids: [1, 2], start_date: '2026-12-17', end_date: null };
+    const BULK_LABELS = '/api/modules/sirsoft-ecommerce/admin/products/bulk-labels';
+    const BULK_UPDATE = '/api/modules/sirsoft-ecommerce/admin/products/bulk-update';
+
+    /**
+     * @scenario case=screen_bulk_apply
+     * @effects bulk_label_confirmed_with_bulk_apply
+     */
+    it('라벨 조건만 있어도 확인 창에 일괄 변경으로 잡히고 고른 상품마다 라벨 변경이 보인다', () => {
+        mockDataSources.products = { data: { data: createMockProducts() } };
+        mockGlobalState = { bulkSelectedItems: [99], bulkLabel: LABEL, bulkLabelCondition: '신상, 특가 붙이기 (상시)' };
+
+        buildConfirmDataHandler({ handler: 'sirsoft-ecommerce.buildConfirmData' }, mockContext);
+
+        const data = mockGlobalState.bulkConfirmData;
+        expect(data.summary.hasBulkChanges).toBe(true);
+        expect(data.products).toEqual([expect.objectContaining({ id: 99, changes: '라벨: 신상, 특가 붙이기 (상시)' })]);
+        // 라벨은 상품 단위라 옵션 줄을 만들지 않는다
+        expect(data.options).toEqual([]);
+    });
+
+    /**
+     * @scenario case=screen_bulk_apply
+     * @effects bulk_label_request_body
+     */
+    it('라벨만 바꾸면 bulk-update 없이 bulk-labels 하나만 보내고, 대상은 [일괄 적용] 때 고른 상품이다', async () => {
+        mockDataSources.products = { data: { data: createMockProducts() } };
+        mockLocalState = { selectedItems: [99] };
+        mockGlobalState = { bulkSelectedItems: [99], bulkLabel: { ...LABEL, ids: [1] }, bulkLabelCondition: 'x' };
+        mockG7Core.api.patch.mockResolvedValueOnce({ message: '라벨 2개를 붙였습니다.', data: {} });
+
+        bulkUpdateHandler({ handler: 'sirsoft-ecommerce.bulkUpdate' }, mockContext);
+
+        await vi.waitFor(() => expect(mockG7Core.modal.close).toHaveBeenCalled());
+        expect(mockG7Core.api.patch.mock.calls).toEqual([[BULK_LABELS, { ids: [99], action: 'attach', label_ids: [1, 2], start_date: '2026-12-17', end_date: null }]]);
+        expect(mockG7Core.toast.success).toHaveBeenCalledWith('라벨 2개를 붙였습니다.');
+        expect(mockGlobalState.bulkLabelCondition).toBeNull();
+        expect(mockGlobalState.bulkLabel).toBeNull();
+        expect(mockG7Core.dataSource.refetch).toHaveBeenCalledWith('products');
+    });
+
+    /**
+     * @scenario case=screen_bulk_apply
+     * @effects bulk_label_request_body
+     */
+    it('판매 상태와 함께면 bulk-update 다음에 bulk-labels 를 보내고, 떼기는 기간을 싣지 않는다', async () => {
+        mockDataSources.products = { data: { data: createMockProducts() } };
+        mockGlobalState = { bulkSelectedItems: [99], bulkSalesStatus: 'suspended', bulkLabel: { ...LABEL, action: 'detach' }, bulkLabelCondition: 'x' };
+        mockG7Core.api.patch.mockResolvedValueOnce({ data: { products_updated: 1, options_updated: 0 } }).mockResolvedValueOnce({ message: '뗌', data: {} });
+
+        bulkUpdateHandler({ handler: 'sirsoft-ecommerce.bulkUpdate' }, mockContext);
+
+        await vi.waitFor(() => expect(mockG7Core.modal.close).toHaveBeenCalled());
+        expect(mockG7Core.api.patch.mock.calls.map((c: any[]) => c[0])).toEqual([BULK_UPDATE, BULK_LABELS]);
+        expect(mockG7Core.api.patch.mock.calls[1][1]).toEqual({ ids: [99], action: 'detach', label_ids: [1, 2] });
+    });
+
+    /**
+     * @scenario case=screen_rejected
+     * @effects bulk_label_errors_shown
+     */
+    it('라벨 요청이 거부되면 확인 창을 닫지 않고 사유를 남기며 조건도 지우지 않는다', async () => {
+        mockDataSources.products = { data: { data: createMockProducts() } };
+        mockGlobalState = { bulkSelectedItems: [99], bulkLabel: LABEL, bulkLabelCondition: 'x' };
+        mockG7Core.api.patch.mockRejectedValueOnce({ response: { data: { message: '입력값을 확인하세요.', errors: { end_date: ['종료일은 시작일 뒤여야 합니다.'] } } } });
+
+        bulkUpdateHandler({ handler: 'sirsoft-ecommerce.bulkUpdate' }, mockContext);
+
+        await vi.waitFor(() => expect(mockG7Core.toast.error).toHaveBeenCalledWith('입력값을 확인하세요.'));
+        expect(mockGlobalState.bulkUpdateErrors).toEqual(['종료일은 시작일 뒤여야 합니다.']);
+        expect(mockG7Core.modal.close).not.toHaveBeenCalled();
+        expect(mockGlobalState.bulkLabelCondition).toBe('x');
     });
 });

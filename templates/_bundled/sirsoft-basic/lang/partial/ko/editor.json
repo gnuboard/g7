@@ -55,6 +55,18 @@
     "lp_grouped": {
       "label": "게시판별 묶기"
     },
+    "lb_view": {
+      "label": "형태",
+      "grid": "격자",
+      "rail": "가로 줄",
+      "list": "목록"
+    },
+    "lb_show_title": {
+      "label": "제목 표시"
+    },
+    "lb_show_more": {
+      "label": "더보기 표시"
+    },
     "lp_view": {
       "label": "형태",
       "list": "목록",
@@ -793,6 +805,11 @@
     "page_section": {
       "label": "페이지 본문 블록"
     },
+    "label_products": {
+      "label": "라벨 상품 진열",
+      "label_info": "라벨 정보",
+      "products": "상품 목록"
+    },
     "latest_posts": {
       "label": "최신글",
       "posts": "글 목록",
@@ -1138,9 +1155,9 @@
     "screen_filled": "화면 상태 채움",
     "two_factor_challenge": "2단계 인증 입력",
     "comment_editing": "댓글 수정 중",
-    "page_placements_home_with_items": "항목 있음",
-    "page_placements_home_empty_items": "올린 항목 0건",
-    "page_placements_home_empty_content": "본문 빔"
+    "page_placements_home_with_items": "페이지 항목 있음",
+    "page_placements_home_empty_items": "페이지 항목 0건",
+    "page_placements_home_empty_content": "페이지 본문 빔"
   },
   "cell_border": {
     "side_all": "전체",
@@ -1257,6 +1274,7 @@
     "couponZone": "쿠폰존 목록",
     "current_user": "현재 사용자",
     "exhibition": "기획전 상세",
+    "label": "라벨",
     "exhibitionCategories": "기획전 분류 목록",
     "exhibitions": "기획전 목록",
     "form_data": "폼 데이터",
@@ -1292,6 +1310,7 @@
     "privacyContent": "개인정보처리방침 내용",
     "product": "상품",
     "productDownloadableCoupons": "다운로드 가능 쿠폰",
+    "shop_labels": "라벨 칩 목록",
     "products": "상품 목록",
     "profile": "프로필",
     "profileFields": "내 정보 항목",

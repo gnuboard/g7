@@ -55,6 +55,8 @@ type EcommerceAuthFixtures = {
   productSeedToken: string;
   /** 기획전 조회+등록+수정+삭제 + 상품 조회 권한 토큰 (기획전 관리자 화면 흐름 — exhibition.spec.ts) */
   exhibitionManageToken: string;
+  /** 상품 라벨 전 권한 + 상품 조회·수정 권한 토큰 (라벨 등록·일괄 라벨 흐름 — product-labels.spec.ts) */
+  productLabelManageToken: string;
 };
 
 export const test = base.extend<EcommerceAuthFixtures>({
@@ -156,6 +158,18 @@ export const test = base.extend<EcommerceAuthFixtures>({
         'sirsoft-ecommerce.products.delete',
         'sirsoft-ecommerce.categories.read',
         'sirsoft-ecommerce.shipping-policies.read',
+      ),
+    );
+  },
+  productLabelManageToken: async ({}, use) => {
+    await use(
+      issueToken(
+        'sirsoft-ecommerce.product-labels.read',
+        'sirsoft-ecommerce.product-labels.create',
+        'sirsoft-ecommerce.product-labels.update',
+        'sirsoft-ecommerce.product-labels.delete',
+        'sirsoft-ecommerce.products.read',
+        'sirsoft-ecommerce.products.update',
       ),
     );
   },

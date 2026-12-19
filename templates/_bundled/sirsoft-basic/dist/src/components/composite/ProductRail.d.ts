@@ -11,6 +11,10 @@ export interface ProductRailProps {
     prevLabel?: string;
     /** 다음 단추 이름 (없으면 영문 기본값) */
     nextLabel?: string;
+    /** 머리 줄 끝의 「더보기」 주소 — 없으면 그리지 않는다 */
+    moreHref?: string;
+    /** 「더보기」 글자 (레이아웃이 `$t:` 로 번역해 넘긴다) */
+    moreLabel?: string;
     /** 스크린리더가 읽는 영역 종류 (예: 「상품 줄」) */
     roleDescription?: string;
     /** 추가 CSS 클래스 */

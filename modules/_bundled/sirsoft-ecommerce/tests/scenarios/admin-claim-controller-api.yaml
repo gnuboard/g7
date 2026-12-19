@@ -48,6 +48,7 @@ axes:
   requester: [admin_on_behalf, guest]
 
 effects:
+  - claim_list_filters_by_requester_uuid
   # ① 목록 — 행 형태 · 기본 서브탭 · 검색 · 게이트
   - list_returns_subtab_rows_with_counts_and_pagination
   - list_defaults_to_the_exchange_subtab

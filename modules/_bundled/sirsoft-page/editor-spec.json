@@ -86,20 +86,50 @@
             "image": {
               "enabled": true,
               "maxSizeMb": 10,
-              "extensions": ["jpg", "jpeg", "png", "gif", "webp"],
-              "mimeTypes": ["image/jpeg", "image/png", "image/gif", "image/webp"]
+              "extensions": [
+                "jpg",
+                "jpeg",
+                "png",
+                "gif",
+                "webp"
+              ],
+              "mimeTypes": [
+                "image/jpeg",
+                "image/png",
+                "image/gif",
+                "image/webp"
+              ]
             },
             "video": {
               "enabled": false,
               "maxSizeMb": 10,
-              "extensions": ["mp4", "webm", "ogv"],
-              "mimeTypes": ["video/mp4", "video/webm", "video/ogg"]
+              "extensions": [
+                "mp4",
+                "webm",
+                "ogv"
+              ],
+              "mimeTypes": [
+                "video/mp4",
+                "video/webm",
+                "video/ogg"
+              ]
             },
             "audio": {
               "enabled": false,
               "maxSizeMb": 10,
-              "extensions": ["mp3", "m4a", "ogg", "oga", "wav"],
-              "mimeTypes": ["audio/mpeg", "audio/mp4", "audio/ogg", "audio/wav"]
+              "extensions": [
+                "mp3",
+                "m4a",
+                "ogg",
+                "oga",
+                "wav"
+              ],
+              "mimeTypes": [
+                "audio/mpeg",
+                "audio/mp4",
+                "audio/ogg",
+                "audio/wav"
+              ]
             },
             "maxPerDocument": 30
           }
@@ -474,48 +504,13 @@
       "pagePlacementsTop": {
         "data": {
           "position": "home_content_top",
-          "items": [
-            {
-              "id": 1,
-              "slug": "about",
-              "title": "회사 소개",
-              "content": "<h2>오픈소스로 만드는 콘텐츠 플랫폼</h2><p>시르소프트는 누구나 고쳐 쓸 수 있는 콘텐츠 관리 플랫폼을 만듭니다. 2003년부터 커뮤니티와 함께 자라 왔습니다.</p><ul><li>설치형 오픈소스</li><li>모듈과 플러그인으로 넓히는 구조</li><li>여러 언어 지원</li></ul><p>자세한 연혁과 함께하는 사람들은 회사 소개 페이지에서 볼 수 있습니다.</p>",
-              "content_mode": "html",
-              "show_title": true,
-              "show_more_link": true,
-              "max_height": 320,
-              "url": "/page/about"
-            },
-            {
-              "id": 2,
-              "slug": "guide",
-              "title": "이용 안내",
-              "content": "<p>처음 오셨다면 회원 가입 뒤 게시판과 쇼핑몰을 바로 이용할 수 있습니다.</p><p>문의는 고객센터로 남겨 주세요.</p>",
-              "content_mode": "html",
-              "show_title": false,
-              "show_more_link": false,
-              "max_height": null,
-              "url": "/page/guide"
-            }
-          ]
+          "items": []
         }
       },
       "pagePlacementsBottom": {
         "data": {
           "position": "home_content_bottom",
-          "items": [
-            {
-              "id": 3,
-              "slug": "notice",
-              "title": "알림",
-              "content": "<p>정기 점검은 매주 화요일 새벽 2시부터 4시까지입니다.</p>",
-              "content_mode": "html",
-              "show_title": true,
-              "show_more_link": false,
-              "max_height": null,
-              "url": "/page/notice"
-            }
-          ]
+          "items": []
         }
       },
       "placementPositions": {
@@ -1034,17 +1029,12 @@
         ]
       },
       {
-        "comment": "홈 본문 자리 조각 — 운영자가 올린 항목이 있을 때, 하나도 없을 때(아무 노드도 그리지 않음), 올린 항목의 본문이 비었을 때(그 항목만 그리지 않음).",
+        "comment": "홈 본문 자리 조각 — 기본 표본은 항목 0건이라 실제 화면처럼 비어 보인다(운영자가 올린 항목이 없으면 아무 노드도 그리지 않음). 「페이지 항목 있음」을 고를 때만 표본 항목을 그리고, 「본문 빔」은 올린 항목의 본문이 비었을 때(그 항목만 그리지 않음)다. 「0건」을 앞에 둬 다른 확장의 상태가 없을 때도 처음 상태가 비어 있게 한다.",
         "scope": {
           "kind": "route",
           "match": "/"
         },
         "items": [
-          {
-            "id": "placements_with_items",
-            "label": "$t:editor.state.page_placements_home_with_items",
-            "default": true
-          },
           {
             "id": "placements_empty_items",
             "label": "$t:editor.state.page_placements_home_empty_items",
@@ -1060,6 +1050,61 @@
                   "data": {
                     "position": "home_content_bottom",
                     "items": []
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "placements_with_items",
+            "label": "$t:editor.state.page_placements_home_with_items",
+            "sampleDataOverrides": {
+              "byDataSourceId": {
+                "pagePlacementsTop": {
+                  "data": {
+                    "position": "home_content_top",
+                    "items": [
+                      {
+                        "id": 1,
+                        "slug": "about",
+                        "title": "회사 소개",
+                        "content": "<h2>오픈소스로 만드는 콘텐츠 플랫폼</h2><p>시르소프트는 누구나 고쳐 쓸 수 있는 콘텐츠 관리 플랫폼을 만듭니다. 2003년부터 커뮤니티와 함께 자라 왔습니다.</p><ul><li>설치형 오픈소스</li><li>모듈과 플러그인으로 넓히는 구조</li><li>여러 언어 지원</li></ul><p>자세한 연혁과 함께하는 사람들은 회사 소개 페이지에서 볼 수 있습니다.</p>",
+                        "content_mode": "html",
+                        "show_title": true,
+                        "show_more_link": true,
+                        "max_height": 320,
+                        "url": "/page/about"
+                      },
+                      {
+                        "id": 2,
+                        "slug": "guide",
+                        "title": "이용 안내",
+                        "content": "<p>처음 오셨다면 회원 가입 뒤 게시판과 쇼핑몰을 바로 이용할 수 있습니다.</p><p>문의는 고객센터로 남겨 주세요.</p>",
+                        "content_mode": "html",
+                        "show_title": false,
+                        "show_more_link": false,
+                        "max_height": null,
+                        "url": "/page/guide"
+                      }
+                    ]
+                  }
+                },
+                "pagePlacementsBottom": {
+                  "data": {
+                    "position": "home_content_bottom",
+                    "items": [
+                      {
+                        "id": 3,
+                        "slug": "notice",
+                        "title": "알림",
+                        "content": "<p>정기 점검은 매주 화요일 새벽 2시부터 4시까지입니다.</p>",
+                        "content_mode": "html",
+                        "show_title": true,
+                        "show_more_link": false,
+                        "max_height": null,
+                        "url": "/page/notice"
+                      }
+                    ]
                   }
                 }
               }

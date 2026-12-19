@@ -77,9 +77,23 @@
             "exhibition": "Exhibition",
             "exhibition_abilities": "Exhibition abilities",
             "exhibitionCategories": "Exhibition categories",
+            "product_labels_admin": "Product label management list",
             "productPickerProducts": "Product finder results",
             "productPickerCategories": "Product finder categories",
-            "productPickerBrands": "Product finder brands"
+            "productPickerBrands": "Product finder brands",
+            "label_products": "Label products"
+        },
+        "palette": {
+            "group": "Shop",
+            "label_products": {
+                "label": "Label products"
+            }
+        },
+        "props": {
+            "label_products": {
+                "label": "Label",
+                "products": "Products"
+            }
         }
     },
     "common": {
@@ -212,7 +226,8 @@
             },
             "actions": {
                 "delete": "Delete",
-                "view_member": "Member details"
+                "view_member": "Member details",
+                "search_member": "Search by this member"
             },
             "bulk": {
                 "selected_count": "{{count}} selected",
@@ -275,7 +290,8 @@
             },
             "actions": {
                 "delete": "Delete",
-                "view_member": "Member details"
+                "view_member": "Member details",
+                "search_member": "Search by this member"
             },
             "bulk": {
                 "selected_count": "{{count}} selected",
@@ -414,7 +430,8 @@
             "actions": {
                 "reply": "Reply",
                 "delete": "Delete",
-                "view_member": "Member details"
+                "view_member": "Member details",
+                "search_member": "Search by this member"
             },
             "bulk": {
                 "selected_count": "{{count}} selected",
@@ -476,6 +493,9 @@
         },
         "product_picker": {
             "$partial": "partial/en/admin/product_picker.json"
+        },
+        "product_label": {
+            "$partial": "partial/en/admin/product_label.json"
         }
     },
     "user": {
@@ -532,5 +552,12 @@
             "purpose_help": "Income deduction is used for year-end tax settlement; proof of expenditure is used for business input VAT deduction.",
             "immutable_help": "The purpose cannot be changed after the receipt is issued."
         }
+    },
+    "label_products": {
+        "more": "More",
+        "empty": "There are no products to show",
+        "prev": "Previous products",
+        "next": "Next products",
+        "placeholder": "Set the label URL name in the data source"
     }
 }

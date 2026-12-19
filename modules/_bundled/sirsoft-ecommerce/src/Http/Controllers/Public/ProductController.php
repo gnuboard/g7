@@ -8,6 +8,7 @@ use Exception;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Log;
 use Modules\Sirsoft\Ecommerce\Http\Controllers\Concerns\EnsuresPublicProduct;
+use Modules\Sirsoft\Ecommerce\Http\Requests\Public\PublicLabelProductsRequest;
 use Modules\Sirsoft\Ecommerce\Http\Requests\Public\PublicProductListRequest;
 use Modules\Sirsoft\Ecommerce\Http\Requests\Public\PublicProductNewRequest;
 use Modules\Sirsoft\Ecommerce\Http\Requests\Public\PublicProductPopularRequest;
@@ -18,6 +19,7 @@ use Modules\Sirsoft\Ecommerce\Http\Resources\ProductListResource;
 use Modules\Sirsoft\Ecommerce\Http\Resources\PublicProductResource;
 use Modules\Sirsoft\Ecommerce\Models\Product;
 use Modules\Sirsoft\Ecommerce\Services\ProductService;
+use Modules\Sirsoft\Ecommerce\Support\EcommerceScreenUrl;
 
 /**
  * 공개 상품 컨트롤러
@@ -42,6 +44,7 @@ class ProductController extends PublicBaseController
      *
      * 전시 중이고 판매중지가 아닌 상품만 반환합니다(품절·출시예정은 포함).
      * 정렬: latest(최신순), sales(판매순), price_asc(가격낮은순), price_desc(가격높은순), views(조회순)
+     * 라벨(label): 주소 이름을 쉼표로 이으면 그 라벨이 모두 붙은 상품만 반환합니다.
      *
      * @param  Request  $request  요청 데이터
      * @return JsonResponse 상품 목록을 포함한 JSON 응답
@@ -67,6 +70,55 @@ class ProductController extends PublicBaseController
             );
         } catch (Exception $e) {
             Log::error('products.index failed', [
+                'exception' => $e::class,
+                'message' => $e->getMessage(),
+                'file' => $e->getFile().':'.$e->getLine(),
+            ]);
+
+            return ResponseHelper::moduleError(
+                'sirsoft-ecommerce',
+                'messages.products.fetch_failed',
+                500
+            );
+        }
+    }
+
+    /**
+     * 라벨 정보와 그 라벨의 상품을 함께 조회합니다 (「라벨 상품 진열」 블록).
+     *
+     * 라벨을 비웠거나 꺼졌거나 없으면 오류가 아니라 `label: null, products: []` 입니다.
+     *
+     * @param  PublicLabelProductsRequest  $request  요청 데이터
+     * @return JsonResponse 라벨과 상품 목록을 포함한 JSON 응답
+     */
+    public function byLabel(PublicLabelProductsRequest $request): JsonResponse
+    {
+        try {
+            $this->logApiUsage('products.by-label');
+
+            $result = $this->productService->getLabelProducts(
+                $request->validated('label'),
+                $request->validated('sort') ?? 'latest',
+                $request->limit()
+            );
+            $this->productService->attachPublicListViewerContext($result['products']);
+            $label = $result['label'];
+
+            return ResponseHelper::moduleSuccess(
+                'sirsoft-ecommerce',
+                'messages.products.fetch_success',
+                [
+                    'label' => $label ? [
+                        'slug' => $label->slug,
+                        'name' => $label->getLocalizedName(),
+                        'color' => $label->color,
+                        'url' => EcommerceScreenUrl::label((string) $label->slug),
+                    ] : null,
+                    'products' => ProductListResource::collection($result['products'])->resolve($request),
+                ]
+            );
+        } catch (Exception $e) {
+            Log::error('products.by-label failed', [
                 'exception' => $e::class,
                 'message' => $e->getMessage(),
                 'file' => $e->getFile().':'.$e->getLine(),

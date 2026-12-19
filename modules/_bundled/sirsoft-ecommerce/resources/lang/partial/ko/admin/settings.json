@@ -621,6 +621,7 @@
       "product_page": "상품 상세페이지",
       "shop_index_page": "쇼핑몰 메인",
       "exhibition_page": "기획전 상세",
+      "label_page": "라벨 상품 목록",
       "meta_title": "Title",
       "meta_description": "Description",
       "available_variables": "사용 가능한 변수",
@@ -629,7 +630,8 @@
       "search_description_placeholder": "검색 결과 페이지 설명",
       "product_description_placeholder": "상품 상세 페이지 설명",
       "shop_index_description_placeholder": "쇼핑몰 메인 페이지 설명",
-      "exhibition_description_placeholder": "기획전 상세 페이지 설명"
+      "exhibition_description_placeholder": "기획전 상세 페이지 설명",
+      "label_description_placeholder": "라벨 상품 목록 페이지 설명"
     },
     "seo_friendly": {
       "title": "검색엔진 친화적 페이지 설정",
@@ -641,6 +643,7 @@
       "product_detail": "상품 상세페이지",
       "shop_index": "쇼핑몰 메인",
       "exhibition": "기획전(목록·상세)",
+      "label": "라벨 상품 목록",
       "clearing_cache": "삭제 중...",
       "clear_cache_confirm_title": "SEO 캐시 삭제",
       "clear_cache_confirm": "SEO 캐시를 모두 삭제하시겠습니까? 삭제 후 봇 재방문 시 캐시가 재생성됩니다.",

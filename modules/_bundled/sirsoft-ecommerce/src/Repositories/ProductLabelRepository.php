@@ -4,6 +4,7 @@ namespace Modules\Sirsoft\Ecommerce\Repositories;
 
 use Illuminate\Database\Eloquent\Collection;
 use Modules\Sirsoft\Ecommerce\Models\ProductLabel;
+use Modules\Sirsoft\Ecommerce\Models\ProductLabelAssignment;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ProductLabelRepositoryInterface;
 
 /**
@@ -11,9 +12,27 @@ use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ProductLabelRepositoryInter
  */
 class ProductLabelRepository implements ProductLabelRepositoryInterface
 {
+    /**
+     * 생성자
+     *
+     * @param  ProductLabel  $model  상품 라벨 모델
+     */
     public function __construct(
         protected ProductLabel $model
     ) {}
+
+    /**
+     * {@inheritDoc}
+     */
+    public function streamActiveForSitemap(int $chunkSize = 200): iterable
+    {
+        return $this->model->newQuery()
+            ->where('is_active', true)
+            ->whereNotNull('slug')
+            ->select(['id', 'slug', 'updated_at'])
+            ->orderBy('id')
+            ->lazyById($chunkSize);
+    }
 
     /**
      * {@inheritDoc}
@@ -31,7 +50,7 @@ class ProductLabelRepository implements ProductLabelRepositoryInterface
         }
 
         // 검색 키워드
-        if (!empty($filters['search'])) {
+        if (! empty($filters['search'])) {
             $keyword = $filters['search'];
             $locales = config('app.translatable_locales', ['ko', 'en']);
             $query->where(function ($q) use ($keyword, $locales) {
@@ -44,7 +63,7 @@ class ProductLabelRepository implements ProductLabelRepositoryInterface
         // 정렬 처리
         $locale = $filters['locale'] ?? app()->getLocale();
 
-        if (!empty($filters['sort'])) {
+        if (! empty($filters['sort'])) {
             switch ($filters['sort']) {
                 case 'name_asc':
                     $query->orderBy("name->{$locale}")->orderBy('id');
@@ -59,15 +78,15 @@ class ProductLabelRepository implements ProductLabelRepositoryInterface
                     $query->orderBy('created_at')->orderBy('id');
                     break;
                 default:
-                    $query->orderBy('sort_order')->orderBy("name->{$locale}")->orderBy('id');
+                    $query->ordered();
             }
         } else {
-            // 기본 정렬: sort_order → 이름 → ID
-            $query->orderBy('sort_order')->orderBy("name->{$locale}")->orderBy('id');
+            // 기본 정렬은 사용자 화면의 뱃지·칩과 같은 라벨 순서다 — 다르면 [순서 저장] 앞뒤로 보이는 순서가 어긋난다
+            $query->ordered();
         }
 
         // Eager loading
-        if (!empty($with)) {
+        if (! empty($with)) {
             $query->with($with);
         }
 
@@ -81,7 +100,7 @@ class ProductLabelRepository implements ProductLabelRepositoryInterface
     {
         $query = $this->model->newQuery();
 
-        if (!empty($with)) {
+        if (! empty($with)) {
             $query->with($with);
         }
 
@@ -96,6 +115,9 @@ class ProductLabelRepository implements ProductLabelRepositoryInterface
      */
     public function create(array $data): ProductLabel
     {
+        // 순서를 주지 않은 새 라벨은 맨 끝에 붙인다 — 기본값 0 이면 저장해 둔 순서의 앞으로 끼어든다
+        $data['sort_order'] ??= $this->model->newQuery()->exists() ? (int) $this->model->newQuery()->max('sort_order') + 1 : 0;
+
         return $this->model->create($data);
     }
 
@@ -140,6 +162,104 @@ class ProductLabelRepository implements ProductLabelRepositoryInterface
             ->orderBy('sort_order')
             ->orderBy('id')
             ->get();
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function findActiveBySlug(string $slug): ?ProductLabel
+    {
+        return $this->model->newQuery()->active()->bySlug($slug)->first();
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function getPublicInUse(): Collection
+    {
+        return $this->model->newQuery()
+            ->active()
+            ->whereNotNull('slug')
+            ->whereHas('assignments', fn ($assignment) => $assignment
+                ->currentlyActive()
+                ->whereHas('product', fn ($product) => $product->listable()))
+            ->ordered()
+            ->get();
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function reorder(array $ids): void
+    {
+        $ids = array_map('intval', array_values($ids));
+        $rest = $this->model->newQuery()->whereNotIn('id', $ids)->ordered()->pluck('id')->all();
+
+        foreach ([...$ids, ...$rest] as $index => $id) {
+            $this->model->newQuery()->whereKey($id)->update(['sort_order' => $index]);
+        }
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function slugExists(string $slug): bool
+    {
+        return $this->model->newQuery()->bySlug($slug)->exists();
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function attachToProducts(array $productIds, array $labelIds, ?string $startDate, ?string $endDate): array
+    {
+        $period = ['start_date' => $startDate, 'end_date' => $endDate];
+        $existing = ProductLabelAssignment::query()
+            ->whereIn('product_id', $productIds)
+            ->whereIn('label_id', $labelIds)
+            ->orderBy('id')
+            ->get(['id', 'product_id', 'label_id'])
+            ->groupBy(fn (ProductLabelAssignment $row) => $row->product_id.'-'.$row->label_id);
+
+        $keep = $existing->map(fn ($rows) => $rows->first()->id)->values()->all();
+        $extra = $existing->flatMap(fn ($rows) => $rows->skip(1)->pluck('id'))->values()->all();
+
+        foreach (array_chunk($extra, 500) as $chunk) {
+            ProductLabelAssignment::query()->whereKey($chunk)->delete();
+        }
+        foreach (array_chunk($keep, 500) as $chunk) {
+            ProductLabelAssignment::query()->whereKey($chunk)->update($period);
+        }
+
+        $now = now();
+        $rows = [];
+        foreach (array_unique($productIds) as $productId) {
+            foreach (array_unique($labelIds) as $labelId) {
+                if (! $existing->has($productId.'-'.$labelId)) {
+                    $rows[] = ['product_id' => $productId, 'label_id' => $labelId, ...$period, 'created_at' => $now, 'updated_at' => $now];
+                }
+            }
+        }
+        foreach (array_chunk($rows, 500) as $chunk) {
+            ProductLabelAssignment::query()->insert($chunk);
+        }
+
+        return ['attached' => count($rows), 'updated' => count($keep)];
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function detachFromProducts(array $productIds, array $labelIds): int
+    {
+        $query = ProductLabelAssignment::query()
+            ->whereIn('product_id', $productIds)
+            ->whereIn('label_id', $labelIds);
+
+        $pairs = (clone $query)->select(['product_id', 'label_id'])->distinct()->get()->count();
+        $query->delete();
+
+        return $pairs;
     }
 
     /**

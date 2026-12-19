@@ -40,6 +40,10 @@ class SeoSettingsCacheListener implements HookListenerInterface
         'meta_exhibition_title' => ['shop/exhibition'],
         'meta_exhibition_description' => ['shop/exhibition'],
         'seo_exhibition' => ['shop/exhibition', 'shop/exhibitions'],
+        // 라벨별 상품 목록
+        'meta_label_title' => ['shop/label'],
+        'meta_label_description' => ['shop/label'],
+        'seo_label' => ['shop/label'],
     ];
 
     /**
@@ -50,6 +54,7 @@ class SeoSettingsCacheListener implements HookListenerInterface
         'seo_category',
         'seo_search_result',
         'seo_exhibition',
+        'seo_label',
     ];
 
     /**

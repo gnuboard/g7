@@ -77,6 +77,7 @@ class EcommerceAdminActivityLogListener implements HookListenerInterface
             'sirsoft-ecommerce.label.after_create' => ['method' => 'handleLabelAfterCreate', 'priority' => 20],
             'sirsoft-ecommerce.label.after_update' => ['method' => 'handleLabelAfterUpdate', 'priority' => 20],
             'sirsoft-ecommerce.label.after_delete' => ['method' => 'handleLabelAfterDelete', 'priority' => 20],
+            'sirsoft-ecommerce.label.after_reorder' => ['method' => 'handleLabelAfterReorder', 'priority' => 20],
             'sirsoft-ecommerce.label.after_toggle_status' => ['method' => 'handleLabelAfterToggleStatus', 'priority' => 20],
 
             // ─── ProductCommonInfo ───
@@ -348,6 +349,20 @@ class EcommerceAdminActivityLogListener implements HookListenerInterface
             'loggable' => $label,
             'description_key' => 'sirsoft-ecommerce::activity_log.description.label_toggle_status',
             'description_params' => ['label_id' => $label->id],
+        ]);
+    }
+
+    /**
+     * 상품 라벨 순서 저장 후 로그 기록
+     *
+     * @param  array<int, int>  $ids  라벨 ID 순서
+     * @return void
+     */
+    public function handleLabelAfterReorder(array $ids): void
+    {
+        $this->logActivity('label.reorder', [
+            'description_key' => 'sirsoft-ecommerce::activity_log.description.label_reorder',
+            'properties' => ['ids' => array_values($ids)],
         ]);
     }
 

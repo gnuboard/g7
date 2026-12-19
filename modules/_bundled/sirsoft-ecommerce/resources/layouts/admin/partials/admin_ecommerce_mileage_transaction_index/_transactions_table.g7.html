@@ -48,19 +48,19 @@
             </on>
             <div class="ecommerce:flex ecommerce:items-center ecommerce:gap-2 ecommerce:hover:bg-gray-50 ecommerce:dark:hover:bg-gray-700 ecommerce:rounded-lg ecommerce:px-1 ecommerce:py-0.5 ecommerce:transition-colors ecommerce:cursor-pointer">
               <icon name="fa-regular fa-user" class="ecommerce-text-muted ecommerce:flex-shrink-0"/>
-              <span class="ecommerce:font-medium ecommerce:text-gray-900 ecommerce:dark:text-gray-100 ecommerce:truncate">{{row.user_name ?? ('#' + (row.user_id ?? ''))}}</span>
+              <span class="ecommerce:font-medium ecommerce:text-gray-900 ecommerce:dark:text-gray-100 ecommerce:truncate" title="{{row.user_real_name ? $t('sirsoft-ecommerce.admin.common.real_name_sub', { name: row.user_real_name }) : ''}}">{{row.user_name ?? ('#' + (row.user_id ?? ''))}}</span>
             </div>
           </action-menu>
           <span data-if="{{!row.user_uuid &amp;&amp; row.user_id}}" class="ecommerce:text-gray-700 ecommerce:dark:text-gray-300">{{row.user_name ?? ('#' + (row.user_id ?? ''))}}</span>
-          <!-- 실명 보조 줄 — 이름 칸은 관리자 영역 표시 이름이다. 서버가 실명 키를 줄 때만(회원 조회 권한이 있고 표시 이름과 다를 때) 그린다. -->
-          <span data-if="{{!!row.user_real_name}}" data-testid="real-name-sub" role="note" aria-label="{{$t('sirsoft-ecommerce.admin.common.real_name_sub', { name: row.user_real_name })}}" class="ecommerce:text-xs ecommerce-text-muted ecommerce:block ecommerce:px-1">{{row.user_real_name}}</span>
+          <!-- 실명 보조 — 이름 칸은 관리자 영역 표시 이름 한 줄이다. 눈으로는 이름 풍선이 맡고 이 줄은 화면 낭독기만 읽는다. 서버가 실명 키를 줄 때만(회원 조회 권한이 있고 표시 이름과 다를 때) 그린다. -->
+          <span data-if="{{!!row.user_real_name}}" data-testid="real-name-sub" role="note" aria-label="{{$t('sirsoft-ecommerce.admin.common.real_name_sub', { name: row.user_real_name })}}" class="ecommerce:sr-only">{{row.user_real_name}}</span>
           <!-- 회원을 완전 삭제하면 거래 기록은 남기고 회원 연결만 끊는다(E3) — 「#」 만 보이지 않게 그 사실을 적는다. -->
           <span data-if="{{!row.user_id}}" class="ecommerce-text-muted">$t:sirsoft-ecommerce.admin.mileage_transactions.cell.deleted_member</span>
         </cell>
       </column>
       <column field="type" header="$t:sirsoft-ecommerce.admin.mileage_transactions.column.type" width="96px" :sortable="false">
         <cell>
-          <span class="{{'ecommerce:inline-flex ecommerce:items-center ecommerce:px-2 ecommerce:py-0.5 ecommerce:rounded-full ecommerce:text-xs ecommerce:font-medium ' + (row.admin_badge_group === 'green' ? 'ecommerce:bg-green-100 ecommerce:text-green-800 ecommerce:dark:bg-green-900/30 ecommerce:dark:text-green-300' : (row.admin_badge_group === 'blue' ? 'ecommerce:bg-blue-100 ecommerce:text-blue-700 ecommerce:dark:bg-blue-900/30 ecommerce:dark:text-blue-300' : (row.admin_badge_group === 'teal' ? 'ecommerce:bg-teal-100 ecommerce:text-teal-700 ecommerce:dark:bg-teal-900/30 ecommerce:dark:text-teal-300' : (row.admin_badge_group === 'amber' ? 'ecommerce:bg-amber-100 ecommerce:text-amber-700 ecommerce:dark:bg-amber-900/30 ecommerce:dark:text-amber-300' : 'ecommerce:bg-gray-100 ecommerce:text-gray-600 ecommerce:dark:bg-gray-700 ecommerce:dark:text-gray-300'))))}}">{{row.type_label}}</span>
+          <span class="{{'ecommerce:inline-flex ecommerce:items-center ecommerce:px-2 ecommerce:py-0.5 ecommerce:rounded-full ecommerce:whitespace-nowrap ecommerce:text-xs ecommerce:font-medium ' + (row.admin_badge_group === 'green' ? 'ecommerce:bg-green-100 ecommerce:text-green-800 ecommerce:dark:bg-green-900/30 ecommerce:dark:text-green-300' : (row.admin_badge_group === 'blue' ? 'ecommerce:bg-blue-100 ecommerce:text-blue-700 ecommerce:dark:bg-blue-900/30 ecommerce:dark:text-blue-300' : (row.admin_badge_group === 'teal' ? 'ecommerce:bg-teal-100 ecommerce:text-teal-700 ecommerce:dark:bg-teal-900/30 ecommerce:dark:text-teal-300' : (row.admin_badge_group === 'amber' ? 'ecommerce:bg-amber-100 ecommerce:text-amber-700 ecommerce:dark:bg-amber-900/30 ecommerce:dark:text-amber-300' : 'ecommerce:bg-gray-100 ecommerce:text-gray-600 ecommerce:dark:bg-gray-700 ecommerce:dark:text-gray-300'))))}}">{{row.type_label}}</span>
         </cell>
       </column>
       <column field="amount" header="$t:sirsoft-ecommerce.admin.mileage_transactions.column.amount" width="110px" :sortable="true">
@@ -78,7 +78,7 @@
           <div data-if="{{row.expiry_state === 'fully_expired' || row.expiry_state === 'partial_expired'}}" class="ecommerce:flex ecommerce:flex-col ecommerce:gap-0.5 ecommerce:text-sm">
             <span data-if="{{!!row.expires_at}}" class="ecommerce:text-gray-700 ecommerce:dark:text-gray-300">{{row.expires_at_formatted}}</span>
             <div class="ecommerce:flex ecommerce:items-center ecommerce:gap-1.5">
-              <span class="ecommerce:inline-flex ecommerce:items-center ecommerce:px-1.5 ecommerce:py-0.5 ecommerce:rounded ecommerce:text-xs ecommerce:font-medium ecommerce:bg-red-100 ecommerce:text-red-700 ecommerce:dark:bg-red-900/30 ecommerce:dark:text-red-300 ecommerce:w-fit">{{row.expiry_state === 'partial_expired' ? $t('sirsoft-ecommerce.admin.mileage_transactions.cell.partial_expired') : $t('sirsoft-ecommerce.admin.mileage_transactions.cell.expired')}}</span>
+              <span class="ecommerce:inline-flex ecommerce:items-center ecommerce:px-1.5 ecommerce:py-0.5 ecommerce:rounded ecommerce:whitespace-nowrap ecommerce:text-xs ecommerce:font-medium ecommerce:bg-red-100 ecommerce:text-red-700 ecommerce:dark:bg-red-900/30 ecommerce:dark:text-red-300 ecommerce:w-fit">{{row.expiry_state === 'partial_expired' ? $t('sirsoft-ecommerce.admin.mileage_transactions.cell.partial_expired') : $t('sirsoft-ecommerce.admin.mileage_transactions.cell.expired')}}</span>
               <span class="ecommerce:text-xs ecommerce-text-muted">$t:defer:sirsoft-ecommerce.admin.mileage_transactions.cell.expired_amount|amount={{row.expired_amount_formatted}}</span>
             </div>
           </div>
@@ -103,11 +103,11 @@
             </prop>
             <div class="ecommerce:flex ecommerce:items-center ecommerce:gap-2 ecommerce:hover:bg-gray-50 ecommerce:dark:hover:bg-gray-700 ecommerce:rounded-lg ecommerce:px-1 ecommerce:py-0.5 ecommerce:transition-colors ecommerce:cursor-pointer">
               <icon name="fa-solid fa-user-shield" class="ecommerce-text-muted ecommerce:flex-shrink-0"/>
-              <span class="ecommerce:font-medium ecommerce:text-gray-900 ecommerce:dark:text-gray-100 ecommerce:truncate">{{row.granted_by_name}}</span>
+              <span class="ecommerce:font-medium ecommerce:text-gray-900 ecommerce:dark:text-gray-100 ecommerce:truncate" title="{{row.granted_by_real_name ? $t('sirsoft-ecommerce.admin.common.real_name_sub', { name: row.granted_by_real_name }) : ''}}">{{row.granted_by_name}}</span>
             </div>
           </action-menu>
-          <!-- 처리자 실명 보조 줄 — 처리자 칸도 관리자 영역 표시 이름이다. 서버가 실명 키를 줄 때만 그린다. -->
-          <span data-if="{{!!row.granted_by_real_name}}" data-testid="real-name-sub" role="note" aria-label="{{$t('sirsoft-ecommerce.admin.common.real_name_sub', { name: row.granted_by_real_name })}}" class="ecommerce:text-xs ecommerce-text-muted ecommerce:block ecommerce:px-1">{{row.granted_by_real_name}}</span>
+          <!-- 처리자 실명 보조 — 처리자 칸도 표시 이름 한 줄이고 실명은 이름 풍선과 낭독기에만 알린다. 서버가 실명 키를 줄 때만 그린다. -->
+          <span data-if="{{!!row.granted_by_real_name}}" data-testid="real-name-sub" role="note" aria-label="{{$t('sirsoft-ecommerce.admin.common.real_name_sub', { name: row.granted_by_real_name })}}" class="ecommerce:sr-only">{{row.granted_by_real_name}}</span>
           <span data-if="{{!row.granted_by_uuid}}" class="ecommerce-text-muted">$t:sirsoft-ecommerce.admin.mileage_transactions.cell.system</span>
         </cell>
       </column>
@@ -120,7 +120,7 @@
             <p class="ecommerce:text-xs ecommerce:font-medium ecommerce-text-muted ecommerce:mb-2">$t:sirsoft-ecommerce.admin.mileage_transactions.linked.title</p>
             <div data-each="linked, linkedIndex in linkedTransactions?.[row.id] ?? []" class="ecommerce:flex ecommerce:items-center ecommerce:gap-2 ecommerce:text-sm ecommerce:text-gray-700 ecommerce:dark:text-gray-300 ecommerce:py-1">
               <span class="ecommerce-text-muted">{{linked.created_at_formatted}}</span>
-              <span class="ecommerce:inline-flex ecommerce:items-center ecommerce:px-2 ecommerce:py-0.5 ecommerce:rounded-full ecommerce:text-xs ecommerce:bg-gray-100 ecommerce:text-gray-600 ecommerce:dark:bg-gray-700 ecommerce:dark:text-gray-300">{{linked.type_label}}</span>
+              <span class="ecommerce:inline-flex ecommerce:items-center ecommerce:px-2 ecommerce:py-0.5 ecommerce:rounded-full ecommerce:whitespace-nowrap ecommerce:text-xs ecommerce:bg-gray-100 ecommerce:text-gray-600 ecommerce:dark:bg-gray-700 ecommerce:dark:text-gray-300">{{linked.type_label}}</span>
               <span class="{{linked.amount >= 0 ? 'ecommerce:text-green-700 ecommerce:dark:text-green-400' : 'ecommerce:text-red-600 ecommerce:dark:text-red-400'}}">{{(linked.amount >= 0 ? '+' : '') + (linked.amount_formatted ?? linked.amount)}}</span>
               <a href="/admin/ecommerce/orders/{{linked.order_number}}" target="_blank" rel="noopener noreferrer" data-if="{{linked.order_number}}" class="ecommerce:inline-flex ecommerce:items-center ecommerce:gap-1 ecommerce:font-medium ecommerce:text-blue-600 ecommerce:dark:text-blue-400 ecommerce:cursor-pointer ecommerce:hover:underline">
                 {{linked.order_number}}

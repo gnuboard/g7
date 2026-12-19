@@ -5,7 +5,7 @@
   <meta title="$t:sirsoft-ecommerce.admin.product.title"/>
   <!-- 목록 본체. 조회 조건을 전부 URL 쿼리에서 읽으므로 주소가 바뀌는 것이 곧 재조회다. 분류는 4단계 중 가장 깊이 고른 것 하나만 넘기고, 「미등록」 필터는 값이 없다는 뜻이라 별도 참거짓으로 보낸다 -->
   <data-source id="products" label_key="$t:sirsoft-ecommerce.editor.data_source.products" type="api" endpoint="/api/modules/sirsoft-ecommerce/admin/products" method="GET" :auto_fetch="true" :auth_required="true" loading_strategy="progressive">
-    <params page="{{query.page || 1}}" per_page="{{query.per_page || 20}}" sort_by="{{query.sort_by || 'created_at'}}" sort_order="{{query.sort_order || 'desc'}}" search_field="{{query.search_field}}" search_keyword="{{query.search_keyword}}" category_id="{{query.category_id4 || query.category_id3 || query.category_id2 || query.category_id1}}" no_category="{{query.no_category === 'true' ? true : null}}" sales_status="{{query['sales_status[]']}}" display_status="{{query.display_status}}" brand_id="{{query.brand_id}}" no_brand="{{query.no_brand === 'true' ? true : null}}" tax_status="{{query.tax_status}}" date_type="{{query.date_type}}" start_date="{{query.start_date}}" end_date="{{query.end_date}}" price_type="{{query.price_type}}" min_price="{{query.min_price}}" max_price="{{query.max_price}}" min_stock="{{query.min_stock}}" max_stock="{{query.max_stock}}" shipping_policy_id="{{query.shipping_policy_id}}"/>
+    <params page="{{query.page || 1}}" per_page="{{query.per_page || 20}}" sort_by="{{query.sort_by || 'created_at'}}" sort_order="{{query.sort_order || 'desc'}}" search_field="{{query.search_field}}" search_keyword="{{query.search_keyword}}" category_id="{{query.category_id4 || query.category_id3 || query.category_id2 || query.category_id1}}" no_category="{{query.no_category === 'true' ? true : null}}" sales_status="{{query['sales_status[]']}}" display_status="{{query.display_status}}" brand_id="{{query.brand_id}}" no_brand="{{query.no_brand === 'true' ? true : null}}" tax_status="{{query.tax_status}}" date_type="{{query.date_type}}" start_date="{{query.start_date}}" end_date="{{query.end_date}}" price_type="{{query.price_type}}" min_price="{{query.min_price}}" max_price="{{query.max_price}}" min_stock="{{query.min_stock}}" max_stock="{{query.max_stock}}" shipping_policy_id="{{query.shipping_policy_id}}" label_id="{{query.label_id}}" label_ids="{{query['label_ids[]'] ? [].concat(query['label_ids[]']) : null}}"/>
     <error-handling>
       <on-code code="403">
         <show-error-page target="content"/>
@@ -37,6 +37,25 @@
   </data-source>
   <!-- 배송정책 필터 선택지 — 사용 중인 것만 받는다 -->
   <data-source id="shipping_policies" label_key="$t:sirsoft-ecommerce.editor.data_source.shipping_policies" type="api" endpoint="/api/modules/sirsoft-ecommerce/admin/shipping-policies/active" method="GET" :auto_fetch="true" :auth_required="true" loading_strategy="background"/>
+  <!-- 라벨 필터 선택지와 일괄 라벨 창의 라벨(꺼진 라벨 포함) -->
+  <data-source id="product_labels" label_key="$t:sirsoft-ecommerce.editor.data_source.product_labels" type="api" endpoint="/api/modules/sirsoft-ecommerce/admin/product-labels" method="GET" :auto_fetch="true" :auth_required="true" loading_strategy="background">
+    <fallback>
+      <field name="data">
+        <field name="data" :value="[]"/>
+        <field name="unavailable" :value="true"/>
+      </field>
+    </fallback>
+    <error-handling>
+      <on-code code="403">
+        <!-- 상품 조회 권한만 있고 라벨 조회 권한은 없는 운영자 — 목록은 그대로 쓰고 라벨 조건과 [라벨] 창만 비운다 -->
+        <suppress/>
+      </on-code>
+      <default>
+        <!-- 선택지를 못 받아도 상품 목록은 쓴다 -->
+        <suppress/>
+      </default>
+    </error-handling>
+  </data-source>
   <!-- 창 카탈로그 — 목록 화면이 열릴 때는 받지 않고, [내보내기] 버튼이 유형을 깔고 창을 연 뒤 다시 받는다(데이터 소스는 레이아웃 최상위에만 둘 수 있어 세 목록 레이아웃이 같은 선언을 갖는다) -->
   <data-source id="ecommerceExportCatalog" :auto_fetch="false" label_key="$t:sirsoft-ecommerce.editor.data_source.ecommerceExportCatalog" type="api" endpoint="/api/modules/sirsoft-ecommerce/admin/exports/catalog" :auth_required="true" initGlobal="ecommerceExportCatalog">
     <params type="{{_global.ecommerceExportContext?.type ?? ''}}" start_date="{{_global.ecommerceExportContext?.filters?.start_date ?? ''}}" end_date="{{_global.ecommerceExportContext?.filters?.end_date ?? ''}}"/>
@@ -86,6 +105,7 @@
       <field name="minStock" value=""/>
       <field name="maxStock" value=""/>
       <field name="shippingPolicy" value=""/>
+      <field name="labelIds" :value="[]"/>
     </field>
     <field name="selectedItems" :value="[]"/>
     <field name="selectAll" :value="false"/>
@@ -169,6 +189,7 @@
   <computed name="filterMinStock">{{_local.filter.minStock ?? query.min_stock ?? ''}}</computed>
   <computed name="filterMaxStock">{{_local.filter.maxStock ?? query.max_stock ?? ''}}</computed>
   <computed name="filterShippingPolicy">{{_local.filter.shippingPolicy ?? query.shipping_policy_id ?? ''}}</computed>
+  <computed name="filterLabelIds">{{_local.filter.labelIds ?? [].concat(query['label_ids[]'] ?? (query.label_id ? [query.label_id] : [])).map(String)}}</computed>
   <computed name="filterBrandId">{{_local.filter.brandId ?? query.brand_id ?? ''}}</computed>
   <computed name="filterCategoryId">{{_local.filter.category4 || _local.filter.category3 || _local.filter.category2 || _local.filter.category1 || ''}}</computed>
   <computed name="brandOptions">{{(brands?.data?.data || []).map(b => ({ value: b.id, label: b.localized_name }))}}</computed>
@@ -191,7 +212,7 @@
   <!-- 필터 값을 URL 로 옮겨 목록을 다시 세운다. 값이 비면 키를 아예 빼는 것(null)이 요점이다 — 빈 문자열로 남기면 서버가 그 조건을 걸린 것으로 읽어 결과가 통째로 사라진다. 페이지는 늘 1로 되돌린다 -->
   <action name="searchProductsNavigate">
     <navigate path="/admin/ecommerce/products" :replace="true" :mergeQuery="true" transition_overlay_target="product_datagrid__body">
-      <query :page="1" search_field="{{$computed.filterSearchField !== 'all' ? $computed.filterSearchField : null}}" search_keyword="{{$computed.filterSearchKeyword || null}}" category_id1="{{_local.filter.category1 || null}}" category_id2="{{_local.filter.category2 || null}}" category_id3="{{_local.filter.category3 || null}}" category_id4="{{_local.filter.category4 || null}}" no_category="{{(_local.filter.noCategoryRegistered ?? (query.no_category === 'true')) ? true : null}}" sales_status="{{((_local.filter.salesStatus ?? query['sales_status[]'] ?? []) || []).length > 0 ? (_local.filter.salesStatus ?? query['sales_status[]']) : null}}" display_status="{{$computed.filterDisplayStatus !== 'all' ? $computed.filterDisplayStatus : null}}" brand_id="{{$computed.filterBrandId || null}}" no_brand="{{(_local.filter.noBrandRegistered ?? (query.no_brand === 'true')) ? true : null}}" tax_status="{{$computed.filterTaxStatus !== 'all' ? $computed.filterTaxStatus : null}}" date_type="{{$computed.filterDateType}}" start_date="{{$computed.filterStartDate || null}}" end_date="{{$computed.filterEndDate || null}}" price_type="{{$computed.filterPriceType}}" min_price="{{$computed.filterMinPrice || null}}" max_price="{{$computed.filterMaxPrice || null}}" min_stock="{{$computed.filterMinStock || null}}" max_stock="{{$computed.filterMaxStock || null}}" shipping_policy_id="{{$computed.filterShippingPolicy || null}}"/>
+      <query :page="1" search_field="{{$computed.filterSearchField !== 'all' ? $computed.filterSearchField : null}}" search_keyword="{{$computed.filterSearchKeyword || null}}" category_id1="{{_local.filter.category1 || null}}" category_id2="{{_local.filter.category2 || null}}" category_id3="{{_local.filter.category3 || null}}" category_id4="{{_local.filter.category4 || null}}" no_category="{{(_local.filter.noCategoryRegistered ?? (query.no_category === 'true')) ? true : null}}" sales_status="{{((_local.filter.salesStatus ?? query['sales_status[]'] ?? []) || []).length > 0 ? (_local.filter.salesStatus ?? query['sales_status[]']) : null}}" display_status="{{$computed.filterDisplayStatus !== 'all' ? $computed.filterDisplayStatus : null}}" brand_id="{{$computed.filterBrandId || null}}" no_brand="{{(_local.filter.noBrandRegistered ?? (query.no_brand === 'true')) ? true : null}}" tax_status="{{$computed.filterTaxStatus !== 'all' ? $computed.filterTaxStatus : null}}" date_type="{{$computed.filterDateType}}" start_date="{{$computed.filterStartDate || null}}" end_date="{{$computed.filterEndDate || null}}" price_type="{{$computed.filterPriceType}}" min_price="{{$computed.filterMinPrice || null}}" max_price="{{$computed.filterMaxPrice || null}}" min_stock="{{$computed.filterMinStock || null}}" max_stock="{{$computed.filterMaxStock || null}}" shipping_policy_id="{{$computed.filterShippingPolicy || null}}" label_ids="{{($computed.filterLabelIds ?? []).length > 0 ? $computed.filterLabelIds : null}}" label_id="{{null}}"/>
     </navigate>
   </action>
   <!-- 검색 진입점. 주소를 바꾸기 전에 펼쳐 둔 옵션 행 상태를 먼저 비운다 — 결과가 바뀌면 그 행들은 더 이상 같은 상품이 아니다 -->
@@ -224,6 +245,7 @@
           <field name="minStock" value="{{query.min_stock || ''}}"/>
           <field name="maxStock" value="{{query.max_stock || ''}}"/>
           <field name="shippingPolicy" value="{{query.shipping_policy_id || ''}}"/>
+          <field name="labelIds" value="{{[].concat(query['label_ids[]'] ?? (query.label_id ? [query.label_id] : [])).map(String)}}"/>
           <field name="selectedPreset" value="{{query.preset_id || ''}}"/>
         </field>
       </field>
@@ -327,6 +349,18 @@
               <span>$t:sirsoft-ecommerce.admin.product.table.bulk_action.stock_bulk</span>
               <span data-ref="bulk_stock_condition_label" data-if="{{_global.bulkStockCondition}}" class="ecommerce:ml-1 ecommerce:font-medium">({{_global.bulkStockCondition}})</span>
             </button>
+            <!-- 라벨 — 체크한 상품이 있어야 열린다. 대상과 처음 값을 전역에 담는다(창은 이 화면의 선택을 보지 못한다). 이미 담아 둔 조건이 있으면
+                 고른 값을 그대로 두고 대상만 지금 체크로 바꾼다. 담은 조건은 가격·재고처럼 단추 옆에 보이고 [일괄 적용] 이 보낸다 -->
+            <button type="button" data-ref="bulk_label_button" class="{{_global.bulkLabelCondition ? 'ecommerce:px-3 ecommerce:py-1.5 ecommerce:text-sm ecommerce:border ecommerce:border-blue-500 ecommerce:dark:border-blue-400 ecommerce:bg-blue-50 ecommerce:dark:bg-blue-900/20 ecommerce-tone-info-soft ecommerce:rounded-lg ecommerce:hover:bg-blue-100 ecommerce:dark:hover:bg-blue-900/40 ecommerce:whitespace-nowrap ecommerce:disabled:opacity-50 ecommerce:disabled:cursor-not-allowed' : 'ecommerce:px-3 ecommerce:py-1.5 ecommerce-text-body ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:rounded-lg ecommerce:hover:bg-gray-50 ecommerce:dark:hover:bg-gray-700 ecommerce:whitespace-nowrap ecommerce:disabled:opacity-50 ecommerce:disabled:cursor-not-allowed'}}" disabled="{{(_local.selectedItems || []).length === 0 || products?.data?.abilities?.can_update !== true}}">
+              <on type="click">
+                <sequence>
+                  <set-state target="global" merge="shallow" bulkLabel="{{_global.bulkLabelCondition ? { ...(_global.bulkLabel ?? {}), ids: _local.selectedItems ?? [] } : { ids: _local.selectedItems ?? [], action: 'attach', label_ids: [], start_date: null, end_date: null, preset: 'permanent' } }}"/>
+                  <open-modal target="modal_bulk_label"/>
+                </sequence>
+              </on>
+              <span>$t:sirsoft-ecommerce.admin.product.table.bulk_action.label</span>
+              <span data-ref="bulk_label_condition_label" data-if="{{!!_global.bulkLabelCondition}}" class="ecommerce:ml-1 ecommerce:font-medium">({{_global.bulkLabelCondition}})</span>
+            </button>
           </div>
           <div class="ecommerce:flex-1"/>
           <!-- 일괄 적용. 고른 값과 대상(상품·옵션 양쪽)을 전역으로 옮긴 뒤 확인 데이터를 만들고 창을 연다 — 창은 별도 컨텍스트라 이 화면의 폼 상태를 읽지 못한다 -->
@@ -397,7 +431,7 @@
               <button data-ref="ecommerce_export_product_button" data-if="{{products?.data?.abilities?.can_export === true}}" type="button" class="ecommerce-btn ecommerce-btn-outline ecommerce:whitespace-nowrap">
                 <on type="click">
                   <sequence>
-                    <set-state target="global" merge="shallow" ecommerceExportContext="{{ { type: 'products', label: $t('sirsoft-ecommerce.enums.export_type.products'), filters: Object.fromEntries(Object.entries({ search_field: query.search_field, search_keyword: query.search_keyword, category_id: query.category_id4 || query.category_id3 || query.category_id2 || query.category_id1, no_category: query.no_category === 'true' ? true : undefined, sales_status: [].concat(query['sales_status[]'] ?? []), display_status: query.display_status, brand_id: query.brand_id, no_brand: query.no_brand === 'true' ? true : undefined, tax_status: query.tax_status, date_type: query.date_type, start_date: query.start_date, end_date: query.end_date, price_type: query.price_type, min_price: query.min_price, max_price: query.max_price, min_stock: query.min_stock, max_stock: query.max_stock, shipping_policy_id: query.shipping_policy_id }).filter(([k, v]) => v !== undefined &amp;&amp; v !== null &amp;&amp; v !== '' &amp;&amp; !(Array.isArray(v) &amp;&amp; v.length === 0))), selected_ids: (_local.selectedItems ?? []), total: (products?.data?.pagination?.total ?? 0), screen_columns: (_local.visibleColumns ?? null) } }}" ecommerceExportIdempotencyKey="{{$uuid()}}" :ecommerceExportCatalog="null" :ecommerceExportEstimate="null" :ecommerceExportErrors="null" :ecommerceExportIsRequesting="false" :ecommerceExportIsEstimating="false" :ecommerceExportEstimateFailed="false"/>
+                    <set-state target="global" merge="shallow" ecommerceExportContext="{{ { type: 'products', label: $t('sirsoft-ecommerce.enums.export_type.products'), filters: Object.fromEntries(Object.entries({ search_field: query.search_field, search_keyword: query.search_keyword, category_id: query.category_id4 || query.category_id3 || query.category_id2 || query.category_id1, no_category: query.no_category === 'true' ? true : undefined, sales_status: [].concat(query['sales_status[]'] ?? []), display_status: query.display_status, brand_id: query.brand_id, no_brand: query.no_brand === 'true' ? true : undefined, tax_status: query.tax_status, date_type: query.date_type, start_date: query.start_date, end_date: query.end_date, price_type: query.price_type, min_price: query.min_price, max_price: query.max_price, min_stock: query.min_stock, max_stock: query.max_stock, shipping_policy_id: query.shipping_policy_id, label_id: query.label_id, label_ids: [].concat(query['label_ids[]'] ?? []) }).filter(([k, v]) => v !== undefined &amp;&amp; v !== null &amp;&amp; v !== '' &amp;&amp; !(Array.isArray(v) &amp;&amp; v.length === 0))), selected_ids: (_local.selectedItems ?? []), total: (products?.data?.pagination?.total ?? 0), screen_columns: (_local.visibleColumns ?? null) } }}" ecommerceExportIdempotencyKey="{{$uuid()}}" :ecommerceExportCatalog="null" :ecommerceExportEstimate="null" :ecommerceExportErrors="null" :ecommerceExportIsRequesting="false" :ecommerceExportIsEstimating="false" :ecommerceExportEstimateFailed="false"/>
                     <set-state target="global">
                     <field name="ecommerceExportForm">
                       <field name="format" :value="null"/>
@@ -445,6 +479,8 @@
   <modal src="partials/admin_ecommerce_product_list/_modal_bulk_price.g7.html"/>
   <!-- 재고 일괄 변경 — 위 가격 창과 같은 방식이다 -->
   <modal src="partials/admin_ecommerce_product_list/_modal_bulk_stock.g7.html"/>
+  <!-- 일괄 라벨 — 체크한 상품에 라벨을 붙이거나 뗀다(창 안에서 바로 적용) -->
+  <modal src="partials/admin_ecommerce_product_list/_modal_bulk_label.g7.html"/>
   <!-- 일괄적용 확인 — 무엇을 몇 건에 적용하는지 보여 주고 여기서 실제로 보낸다 -->
   <modal src="partials/admin_ecommerce_product_list/_modal_bulk_confirm.g7.html"/>
   <!-- 엑셀 내려받기 (이 화면에서는 여는 버튼이 숨겨져 있다) -->

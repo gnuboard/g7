@@ -25,6 +25,7 @@ import type {
   ComponentPaletteSpec,
 } from '../spec/specTypes';
 import { trackEditorDnd } from '../devtools/editorTrackers';
+import { componentTagName } from '../utils/componentTagName';
 
 export interface ComponentManifestEntry {
   /** 컴포넌트 이름 (Div / Button / ...) */
@@ -582,6 +583,7 @@ function PaletteCard(props: PaletteCardProps): React.ReactElement {
     : entrySpec?.label
       ? resolveI18nLabel(entrySpec.label, entryT)
       : entry.name;
+  const tagName = componentTagName(entry.name);
   return (
     <button
       type="button"
@@ -599,12 +601,13 @@ function PaletteCard(props: PaletteCardProps): React.ReactElement {
         {pickIconGlyph(entry)}
       </div>
       <div style={cardLabelStyle}>{label}</div>
-      {/* 실제 렌더 컴포넌트 태그 — React 컴포넌트명 형식. */}
+      {/* 실제 렌더 컴포넌트 태그 — React 컴포넌트명 형식. 확장 부품은 접두(`sirsoft-ecommerce.`)를 떼고 보이며 전체 이름은 title 로 보인다 */}
       <div
         data-testid={`g7le-palette-item-${entry.name}-tag`}
         style={componentTagStyle}
+        title={tagName.full}
       >
-        {`<${entry.name}>`}
+        {tagName.shown}
       </div>
       {showBadge && (
         <div
@@ -813,9 +816,16 @@ const categoryCountStyle: React.CSSProperties = {
   fontWeight: 500,
 };
 
+/**
+ * 카드 최소 폭 — 태그 글꼴(10px 고정폭, 한 글자 약 6px)로 `<` + 이름 16자 + `>` 18자(108px)가 카드 안(좌우 여백 6px·테두리 1px)
+ * 한 줄에 들어가는 폭. 팔레트 부품 이름 16자 상한(저장소 검사)과 짝이다.
+ * 96px 에서는 14자까지만 들어가 `<LabelProducts>` 의 `>` 가 다음 줄로 넘어갔다.
+ */
+export const PALETTE_CARD_MIN_WIDTH = 124;
+
 const gridStyle: React.CSSProperties = {
   display: 'grid',
-  gridTemplateColumns: 'repeat(auto-fill, minmax(96px, 1fr))',
+  gridTemplateColumns: `repeat(auto-fill, minmax(${PALETTE_CARD_MIN_WIDTH}px, 1fr))`,
   gap: 10,
 };
 

@@ -64,8 +64,15 @@
         }
     ],
     "initLocal": {
-        "searchField": "all",
-        "searchQuery": ""
+        "showDetailFilter": false,
+        "filter": {
+            "searchField": "all",
+            "searchKeyword": "",
+            "category": "",
+            "dateFrom": "",
+            "dateTo": "",
+            "status": ""
+        }
     },
     "permissions": [
         "sirsoft-board.boards.read"
@@ -76,6 +83,75 @@
         ]
     },
     "named_actions": {
+        "searchPosts": {
+            "comment": "검색 — 검색 버튼과 Enter 가 함께 쓴다. 담아 둔 조건을 한 번에 주소로 옮기고 쪽은 비운다(뒤쪽 페이지를 보던 중 검색해 빈 화면이 열리지 않게 — 공개 #75). 정렬·쪽당 개수·회원 한정은 건드리지 않는다",
+            "handler": "sequence",
+            "actions": [
+                {
+                    "comment": "다른 행 집합이 되므로 고른 글을 먼저 비운다",
+                    "handler": "setState",
+                    "params": {
+                        "target": "global",
+                        "selectedIds_board_posts": []
+                    }
+                },
+                {
+                    "handler": "navigate",
+                    "params": {
+                        "path": "/admin/board/{{route.slug}}",
+                        "mergeQuery": true,
+                        "replace": true,
+                        "transition_overlay_target": "posts_data_grid__body",
+                        "query": {
+                            "page": "",
+                            "filters[0][field]": "{{_local.filter.searchField || 'all'}}",
+                            "filters[0][value]": "{{_local.filter.searchKeyword || ''}}",
+                            "filters[0][operator]": "like",
+                            "category": "{{_local.filter.category || ''}}",
+                            "created_at_from": "{{_local.filter.dateFrom || ''}}",
+                            "created_at_to": "{{_local.filter.dateTo || ''}}",
+                            "status": "{{_local.filter.status || ''}}"
+                        }
+                    }
+                }
+            ]
+        },
+        "resetPostFilters": {
+            "comment": "초기화 — 입력값과 주소를 함께 비운다. 한쪽만 비우면 입력칸에 지운 값이 남아 다음 검색에 되살아난다",
+            "handler": "sequence",
+            "actions": [
+                {
+                    "handler": "setState",
+                    "params": {
+                        "target": "_local",
+                        "filter": {
+                            "searchField": "all",
+                            "searchKeyword": "",
+                            "category": "",
+                            "dateFrom": "",
+                            "dateTo": "",
+                            "status": ""
+                        }
+                    }
+                },
+                {
+                    "handler": "setState",
+                    "params": {
+                        "target": "global",
+                        "selectedIds_board_posts": []
+                    }
+                },
+                {
+                    "comment": "audit:allow layout-list-context-navigate-merge-query 초기화 버튼 — 목록 상태를 전부 비우는 것이 이 버튼의 목적이므로 병합하지 않는다.",
+                    "handler": "navigate",
+                    "params": {
+                        "path": "/admin/board/{{route.slug}}",
+                        "mergeQuery": false,
+                        "replace": true
+                    }
+                }
+            ]
+        },
         "loadRelocateBoards": {
             "comment": "이동·복사 대상으로 고를 수 있는 게시판(관리 권한이 있는 다른 게시판)을 받는다. 실패하면 창 안에서 다시 시도한다",
             "handler": "sequence",
@@ -179,8 +255,15 @@
             "params": {
                 "target": "global",
                 "_local": {
-                    "searchField": "{{query['filters[0][field]'] || 'all'}}",
-                    "searchQuery": "{{query['filters[0][value]'] || ''}}"
+                    "showDetailFilter": "{{!!(query.category || query.created_at_from || query.created_at_to || query.status)}}",
+                    "filter": {
+                        "searchField": "{{query['filters[0][field]'] || 'all'}}",
+                        "searchKeyword": "{{query['filters[0][value]'] || ''}}",
+                        "category": "{{query.category || ''}}",
+                        "dateFrom": "{{query.created_at_from || ''}}",
+                        "dateTo": "{{query.created_at_to || ''}}",
+                        "status": "{{query.status || ''}}"
+                    }
                 }
             }
         },
@@ -418,13 +501,14 @@
                                                 "type": "change",
                                                 "handler": "setState",
                                                 "params": {
-                                                    "searchField": "{{$event.target.value}}"
+                                                    "target": "_local",
+                                                    "filter.searchField": "{{$event.target.value}}"
                                                 }
                                             }
                                         ],
                                         "props": {
                                             "aria-label": "$t:common.search_field",
-                                            "value": "{{_local.searchField || 'all'}}",
+                                            "value": "{{_local.filter.searchField || 'all'}}",
                                             "className": "board:h-9 board:w-32",
                                             "options": "{{[{ value: 'all', label: $t('sirsoft-board.admin.posts.search_fields.all') }, { value: 'title_content', label: $t('sirsoft-board.admin.posts.search_fields.title_content') }, { value: 'title', label: $t('sirsoft-board.admin.posts.search_fields.title') }, { value: 'content', label: $t('sirsoft-board.admin.posts.search_fields.content') }, { value: 'author', label: $t('sirsoft-board.admin.posts.search_fields.author') }].concat((posts?.data?.board?.settings?.post_field_search ?? []).map(f => ({ value: 'field:' + f.key, label: f.label })))}}"
                                         }
@@ -435,35 +519,24 @@
                                         "name": "Input",
                                         "actions": [
                                             {
+                                                "comment": "검색어는 담기만 한다 — [검색]·Enter 가 다른 조건과 함께 한 번에 적용한다",
                                                 "type": "change",
                                                 "handler": "setState",
                                                 "params": {
-                                                    "searchQuery": "{{$event.target.value}}"
+                                                    "target": "_local",
+                                                    "filter.searchKeyword": "{{$event.target.value}}"
                                                 }
                                             },
                                             {
-                                                "comment": "검색 실행 — 검색 버튼과 동일하게 page 는 1페이지로 되돌린다. 되돌리지 않으면 5페이지를 보던 중 검색 시 결과의 5페이지로 가 빈 화면이 열린다 (공개 #75).",
                                                 "type": "keypress",
                                                 "key": "Enter",
-                                                "handler": "navigate",
-                                                "params": {
-                                                    "path": "/admin/board/{{route.slug}}",
-                                                    "mergeQuery": true,
-                                                    "replace": true,
-                                                    "transition_overlay_target": "posts_data_grid__body",
-                                                    "query": {
-                                                        "page": "",
-                                                        "filters[0][field]": "{{_local.searchField || 'all'}}",
-                                                        "filters[0][value]": "{{$event.target.value}}",
-                                                        "filters[0][operator]": "like"
-                                                    }
-                                                }
+                                                "actionRef": "searchPosts"
                                             }
                                         ],
                                         "props": {
                                             "type": "text",
                                             "placeholder": "$t:sirsoft-board.admin.posts.search_placeholder",
-                                            "value": "{{_local.searchQuery || ''}}",
+                                            "value": "{{_local.filter.searchKeyword || ''}}",
                                             "className": "board:flex-1 board:min-w-0 board:px-3 board:py-2 board:border board:border-gray-300 board:dark:border-gray-600 board:rounded-lg board:bg-white board:dark:bg-gray-800 board:text-gray-900 board:dark:text-white board:text-sm board:mr-4"
                                         }
                                     },
@@ -473,12 +546,12 @@
                                         "name": "Button",
                                         "actions": [
                                             {
-                                                "comment": "고급 검색을 펼치고 접는다 — 화면 표시일 뿐이라 URL 에 남기지 않는다(새로고침하면 접힌 채로 시작한다)",
+                                                "comment": "고급 검색을 펼치고 접는다 — 화면 표시일 뿐이라 URL 에 남기지 않는다. 걸린 상세 조건이 있으면 펼친 채로 시작한다(무엇으로 좁혔는지 보이게)",
                                                 "type": "click",
                                                 "handler": "setState",
                                                 "params": {
-                                                    "target": "global",
-                                                    "showAdvancedSearch": "{{!_global.showAdvancedSearch}}"
+                                                    "target": "_local",
+                                                    "showDetailFilter": "{{!_local.showDetailFilter}}"
                                                 }
                                             }
                                         ],
@@ -496,7 +569,7 @@
                                                 "type": "basic",
                                                 "name": "Icon",
                                                 "props": {
-                                                    "name": "{{_global.showAdvancedSearch ? 'chevron-up' : 'chevron-down'}}",
+                                                    "name": "{{_local.showDetailFilter ? 'chevron-up' : 'chevron-down'}}",
                                                     "className": "board:text-base board:text-white board:dark:text-gray-300"
                                                 }
                                             }
@@ -508,7 +581,7 @@
                                 "id": "advanced_filters",
                                 "type": "basic",
                                 "name": "Div",
-                                "if": "{{_global.showAdvancedSearch}}",
+                                "if": "{{_local.showDetailFilter}}",
                                 "props": {
                                     "className": "board:space-y-4 board:mt-4"
                                 },
@@ -536,24 +609,18 @@
                                                 "name": "Select",
                                                 "actions": [
                                                     {
-                                                        "comment": "분류는 고르는 즉시 적용된다. 「전체」는 빈 문자열로 보내 서버가 조건 없음으로 읽게 하고, 페이지는 1 로 되돌린다. 가려지는 것은 표 본문뿐이라 필터 줄은 그대로 손에 남는다",
+                                                        "comment": "고른 분류는 담아만 둔다. 「전체」는 빈 값이라 주소에서 빠진다",
                                                         "type": "change",
-                                                        "handler": "navigate",
+                                                        "handler": "setState",
                                                         "params": {
-                                                            "path": "/admin/board/{{route.slug}}",
-                                                            "mergeQuery": true,
-                                                            "replace": true,
-                                                            "transition_overlay_target": "posts_data_grid__body",
-                                                            "query": {
-                                                                "category": "{{$event.target.value === 'all' ? '' : $event.target.value}}",
-                                                                "page": 1
-                                                            }
+                                                            "target": "_local",
+                                                            "filter.category": "{{$event.target.value === 'all' ? '' : $event.target.value}}"
                                                         }
                                                     }
                                                 ],
                                                 "props": {
                                                     "aria-label": "$t:sirsoft-board.admin.posts.filters.category_label",
-                                                    "value": "{{query.category || 'all'}}",
+                                                    "value": "{{_local.filter.category || 'all'}}",
                                                     "className": "board:h-9 board:min-w-[200px]",
                                                     "options": "{{([{value:'all', label:'$t:sirsoft-board.admin.posts.filters.category_all'},{value:'unclassified', label:'$t:sirsoft-board.admin.posts.filters.category_unclassified'}].concat((posts?.data?.board?.categories||[]).map(function(c){return{value:c,label:c};}))) ?? []}}"
                                                 }
@@ -582,19 +649,19 @@
                                                 "name": "Input",
                                                 "actions": [
                                                     {
-                                                        "comment": "시작 날짜는 고른 즉시 적용하지 않고 전역에 담아 둔다 — 끝 날짜와 짝을 이루어야 뜻이 서므로, 한쪽만 정해진 상태로 목록이 다시 읽히지 않게 검색 버튼까지 미룬다",
+                                                        "comment": "시작 날짜 — 끝 날짜와 짝을 이루어야 뜻이 서므로 담아만 두고 검색 버튼이 적용한다",
                                                         "type": "change",
                                                         "handler": "setState",
                                                         "params": {
-                                                            "target": "global",
-                                                            "dateFrom": "{{$event.target.value}}"
+                                                            "target": "_local",
+                                                            "filter.dateFrom": "{{$event.target.value}}"
                                                         }
                                                     }
                                                 ],
                                                 "props": {
                                                     "type": "date",
                                                     "aria-label": "$t:sirsoft-board.admin.posts.filters.date_from",
-                                                    "value": "{{query.created_at_from || ''}}",
+                                                    "value": "{{_local.filter.dateFrom || ''}}",
                                                     "className": "board-input board:min-w-[200px]"
                                                 }
                                             },
@@ -620,19 +687,19 @@
                                                 "name": "Input",
                                                 "actions": [
                                                     {
-                                                        "comment": "끝 날짜 — 시작 날짜와 같은 이유로 담아만 둔다. 두 값 다 「손대지 않음(undefined)」과 「비움('')」이 구분되고, 검색 버튼이 그 차이로 기존 URL 값을 이어받을지 지울지를 가른다",
+                                                        "comment": "끝 날짜 — 시작 날짜와 같은 이유로 담아만 둔다",
                                                         "type": "change",
                                                         "handler": "setState",
                                                         "params": {
-                                                            "target": "global",
-                                                            "dateTo": "{{$event.target.value}}"
+                                                            "target": "_local",
+                                                            "filter.dateTo": "{{$event.target.value}}"
                                                         }
                                                     }
                                                 ],
                                                 "props": {
                                                     "type": "date",
                                                     "aria-label": "$t:sirsoft-board.admin.posts.filters.date_to",
-                                                    "value": "{{query.created_at_to || ''}}",
+                                                    "value": "{{_local.filter.dateTo || ''}}",
                                                     "className": "board-input board:min-w-[200px]"
                                                 }
                                             }
@@ -660,24 +727,18 @@
                                                 "name": "RadioGroup",
                                                 "actions": [
                                                     {
-                                                        "comment": "상태 필터 변경 — 카테고리 필터와 동일하게 page 를 1페이지로 되돌린다. 되돌리지 않으면 뒤쪽 페이지에서 필터를 바꿀 때 빈 화면이 열린다 (공개 #75).",
+                                                        "comment": "고른 상태는 담아만 둔다 — 검색 버튼이 다른 조건과 함께 적용한다",
                                                         "type": "change",
-                                                        "handler": "navigate",
+                                                        "handler": "setState",
                                                         "params": {
-                                                            "path": "/admin/board/{{route.slug}}",
-                                                            "mergeQuery": true,
-                                                            "replace": true,
-                                                            "transition_overlay_target": "posts_data_grid__body",
-                                                            "query": {
-                                                                "status": "{{$event.target.value}}",
-                                                                "page": 1
-                                                            }
+                                                            "target": "_local",
+                                                            "filter.status": "{{$event.target.value}}"
                                                         }
                                                     }
                                                 ],
                                                 "props": {
                                                     "name": "status_filter",
-                                                    "value": "{{query.status || ''}}",
+                                                    "value": "{{_local.filter.status || ''}}",
                                                     "inline": true,
                                                     "options": [
                                                         {
@@ -723,51 +784,6 @@
                                 },
                                 "children": [
                                     {
-                                        "id": "reset_button",
-                                        "type": "basic",
-                                        "name": "Button",
-                                        "responsive": {
-                                            "portable": {
-                                                "classMerge": "board:w-full"
-                                            }
-                                        },
-                                        "actions": [
-                                            {
-                                                "comment": "초기화 ①  손에 들고 있던 검색·필터 값을 먼저 비운다 — 아래 이동이 URL 만 털기 때문에, 이것을 빼면 화면의 입력칸에 지운 값이 남는다",
-                                                "type": "click",
-                                                "handler": "setState",
-                                                "params": {
-                                                    "target": "global",
-                                                    "searchField": "all",
-                                                    "searchQuery": "",
-                                                    "categoryFilter": "",
-                                                    "dateFrom": "",
-                                                    "dateTo": ""
-                                                }
-                                            },
-                                            {
-                                                "comment": "audit:allow layout-list-context-navigate-merge-query 초기화 버튼 — 목록 상태를 전부 비우는 것이 이 버튼의 목적이므로 병합하지 않는다.",
-                                                "type": "click",
-                                                "handler": "navigate",
-                                                "params": {
-                                                    "path": "/admin/board/{{route.slug}}",
-                                                    "mergeQuery": false
-                                                }
-                                            }
-                                        ],
-                                        "props": {
-                                            "type": "button",
-                                            "className": "board:px-4 board:py-2 board:bg-white board:dark:bg-gray-800 board-text-body board:border board:border-gray-300 board:dark:border-gray-600 board:rounded-lg board:hover:bg-gray-50 board:dark:hover:bg-gray-700 board:transition-colors board:font-medium"
-                                        },
-                                        "children": [
-                                            {
-                                                "type": "basic",
-                                                "name": "Span",
-                                                "text": "$t:sirsoft-board.admin.posts.reset"
-                                            }
-                                        ]
-                                    },
-                                    {
                                         "id": "search_button",
                                         "type": "basic",
                                         "name": "Button",
@@ -778,29 +794,13 @@
                                         },
                                         "actions": [
                                             {
-                                                "comment": "검색 실행 — 열거한 검색 조건만 덮어쓰고 정렬/페이지당 개수 등 나머지 목록 상태는 유지한다. page 는 새 검색이므로 1페이지로 되돌린다 (공개 #75).",
                                                 "type": "click",
-                                                "handler": "navigate",
-                                                "params": {
-                                                    "path": "/admin/board/{{route.slug}}",
-                                                    "mergeQuery": true,
-                                                    "replace": true,
-                                                    "transition_overlay_target": "posts_data_grid__body",
-                                                    "query": {
-                                                        "page": "",
-                                                        "filters[0][field]": "{{_local.searchField || 'all'}}",
-                                                        "filters[0][value]": "{{_local.searchQuery || ''}}",
-                                                        "filters[0][operator]": "like",
-                                                        "category": "{{_global.categoryFilter !== undefined ? _global.categoryFilter : (query.category || '')}}",
-                                                        "created_at_from": "{{_global.dateFrom !== undefined ? _global.dateFrom : (query.created_at_from || '')}}",
-                                                        "created_at_to": "{{_global.dateTo !== undefined ? _global.dateTo : (query.created_at_to || '')}}"
-                                                    }
-                                                }
+                                                "actionRef": "searchPosts"
                                             }
                                         ],
                                         "props": {
                                             "type": "button",
-                                            "className": "board:px-4 board:py-2 board:bg-gray-800 board:dark:bg-gray-600 board:text-white board:rounded-lg board:hover:bg-gray-900 board:dark:hover:bg-gray-500 board:transition-colors board:text-sm board:font-medium"
+                                            "className": "board-btn board-btn-primary"
                                         },
                                         "children": [
                                             {
@@ -809,18 +809,60 @@
                                                 "text": "$t:sirsoft-board.admin.posts.search"
                                             }
                                         ]
+                                    },
+                                    {
+                                        "id": "reset_button",
+                                        "type": "basic",
+                                        "name": "Button",
+                                        "responsive": {
+                                            "portable": {
+                                                "classMerge": "board:w-full"
+                                            }
+                                        },
+                                        "actions": [
+                                            {
+                                                "type": "click",
+                                                "actionRef": "resetPostFilters"
+                                            }
+                                        ],
+                                        "props": {
+                                            "type": "button",
+                                            "className": "board-btn board-btn-outline"
+                                        },
+                                        "children": [
+                                            {
+                                                "type": "basic",
+                                                "name": "Span",
+                                                "text": "$t:sirsoft-board.admin.posts.reset"
+                                            }
+                                        ]
                                     }
                                 ]
                             }
                         ]
                     },
                     {
+                        "comment": "건수·정렬·쪽당 개수 줄 — 형제 관리자 목록과 같은 자리. 필터를 걸었을 때 몇 건이 남았는지 표를 세지 않고 안다",
+                        "id": "table_header_bar",
                         "type": "basic",
                         "name": "Div",
                         "props": {
-                            "className": "board-flex-center board:justify-end board:gap-3 board:mb-4"
+                            "className": "board-flex-center board:flex-wrap board:gap-3 board:mb-4"
                         },
                         "children": [
+                            {
+                                "id": "total_count",
+                                "type": "basic",
+                                "name": "Span",
+                                "blur_until_loaded": {
+                                    "enabled": true,
+                                    "data_sources": "posts"
+                                },
+                                "props": {
+                                    "className": "board-text-label board:mr-auto"
+                                },
+                                "text": "$t:sirsoft-board.admin.posts.total_count|count={{posts?.data?.pagination?.total ?? 0}}"
+                            },
                             {
                                 "comment": "정렬 — 고정 기준 뒤에 정렬할 수 있는 글 추가 항목이 오름차순·내림차순 두 줄씩 붙는다(기준 이름은 `field:{항목 키}`)",
                                 "type": "basic",
@@ -1232,6 +1274,38 @@
                             "columnSelectorText": "$t:common.column_selector",
                             "emptyMessage": "{{posts === undefined ? '' : (posts === null ? $t('sirsoft-board.common.list_load_failed') : $t('common.no_data'))}}",
                             "requiredText": "$t:common.required",
+                            "rowActions": [
+                                {
+                                    "href": "/admin/board/{{row.slug}}/post/{{row.id}}",
+                                    "mergeQuery": true,
+                                    "id": "view",
+                                    "label": "$t:sirsoft-board.admin.posts.actions.view",
+                                    "iconName": "eye"
+                                },
+                                {
+                                    "href": "/admin/board/{{row.slug}}/{{row.id}}/edit",
+                                    "mergeQuery": true,
+                                    "id": "edit",
+                                    "label": "$t:sirsoft-board.admin.posts.actions.edit",
+                                    "iconName": "pencil",
+                                    "if": "{{posts?.data?.abilities?.can_manage === true}}"
+                                },
+                                {
+                                    "href": "/board/{{row.slug}}/{{row.id}}",
+                                    "target": "_blank",
+                                    "id": "view_user_page",
+                                    "label": "$t:sirsoft-board.admin.posts.actions.view_user_page",
+                                    "iconName": "arrow-up-right-from-square"
+                                },
+                                {
+                                    "href": "/admin/users/{{row.author.uuid}}",
+                                    "target": "_blank",
+                                    "id": "view_member",
+                                    "label": "$t:sirsoft-board.admin.posts.cell.view_member",
+                                    "iconName": "user",
+                                    "disabledField": "author.uuid"
+                                }
+                            ],
                             "columns": [
                                 {
                                     "field": "number",
@@ -1244,7 +1318,7 @@
                                             "name": "Span",
                                             "if": "{{row.row_type === 'notice'}}",
                                             "props": {
-                                                "className": "board:inline-flex board:items-center board:px-2.5 board:py-0.5 board:rounded board:text-xs board:font-bold board:bg-blue-600 board:text-white board:dark:bg-blue-600"
+                                                "className": "board:inline-flex board:items-center board:px-2.5 board:py-0.5 board:rounded board:whitespace-nowrap board:text-xs board:font-bold board:bg-blue-600 board:text-white board:dark:bg-blue-600"
                                             },
                                             "text": "{{row.number ?? '-'}}"
                                         },
@@ -1253,7 +1327,7 @@
                                             "name": "Span",
                                             "if": "{{row.row_type === 'reply'}}",
                                             "props": {
-                                                "className": "board:inline-flex board:items-center board:px-2.5 board:py-0.5 board:rounded board:text-xs board:font-medium board:bg-purple-100 board:text-purple-800 board:dark:bg-purple-900 board:dark:text-purple-200"
+                                                "className": "board:inline-flex board:items-center board:px-2.5 board:py-0.5 board:rounded board:whitespace-nowrap board:text-xs board:font-medium board:bg-purple-100 board:text-purple-800 board:dark:bg-purple-900 board:dark:text-purple-200"
                                             },
                                             "text": "{{row.number ?? '-'}}"
                                         },
@@ -1314,7 +1388,7 @@
                                                                     "name": "Span",
                                                                     "if": "{{row.category}}",
                                                                     "props": {
-                                                                        "className": "board:inline-flex board:items-center board:px-2.5 board:py-0.5 board:rounded-full board:text-xs board:font-medium board:bg-gray-100 board:text-gray-800 board:dark:bg-gray-700 board:dark:text-gray-200"
+                                                                        "className": "board:inline-flex board:items-center board:px-2.5 board:py-0.5 board:rounded-full board:whitespace-nowrap board:text-xs board:font-medium board:bg-gray-100 board:text-gray-800 board:dark:bg-gray-700 board:dark:text-gray-200"
                                                                     },
                                                                     "text": "{{raw:row.category}}"
                                                                 },
@@ -1334,7 +1408,7 @@
                                                                     "name": "Span",
                                                                     "if": "{{row?.status === 'blinded'}}",
                                                                     "props": {
-                                                                        "className": "board:inline-flex board:items-center board:px-2 board:py-0.5 board:rounded board:text-xs board:font-medium board:bg-orange-100 board:text-orange-800 board:dark:bg-orange-900 board:dark:text-orange-200"
+                                                                        "className": "board:inline-flex board:items-center board:px-2 board:py-0.5 board:rounded board:whitespace-nowrap board:text-xs board:font-medium board:bg-orange-100 board:text-orange-800 board:dark:bg-orange-900 board:dark:text-orange-200"
                                                                     },
                                                                     "text": "$t:sirsoft-board.admin.posts.status.blinded"
                                                                 },
@@ -1385,7 +1459,7 @@
                                                                     "name": "Span",
                                                                     "if": "{{row?.is_new}}",
                                                                     "props": {
-                                                                        "className": "board:inline-flex board:items-center board:px-2 board:py-0.5 board:rounded board:text-xs board:font-bold board:bg-red-600 board:dark:bg-red-600 board:text-white"
+                                                                        "className": "board:inline-flex board:items-center board:px-2 board:py-0.5 board:rounded board:whitespace-nowrap board:text-xs board:font-bold board:bg-red-600 board:dark:bg-red-600 board:text-white"
                                                                     },
                                                                     "text": "N"
                                                                 },
@@ -1395,7 +1469,7 @@
                                                                     "name": "Span",
                                                                     "if": "{{row?.status === 'deleted'}}",
                                                                     "props": {
-                                                                        "className": "board:inline-flex board:items-center board:px-2.5 board:py-0.5 board:rounded-full board:text-xs board:font-medium board:bg-gray-800 board:text-white board:dark:bg-gray-600 board:dark:text-gray-100"
+                                                                        "className": "board:inline-flex board:items-center board:px-2.5 board:py-0.5 board:rounded-full board:whitespace-nowrap board:text-xs board:font-medium board:bg-gray-800 board:text-white board:dark:bg-gray-600 board:dark:text-gray-100"
                                                                     },
                                                                     "text": "$t:sirsoft-board.admin.posts.detail.status_deleted"
                                                                 }
@@ -1501,7 +1575,7 @@
                                                     "name": "Span",
                                                     "if": "{{row.author.is_guest}}",
                                                     "props": {
-                                                        "className": "board:inline-flex board:items-center board:px-2 board:py-0.5 board:rounded board:text-xs board:font-medium board:bg-gray-100 board:text-gray-800 board:dark:bg-gray-700 board:dark:text-gray-200"
+                                                        "className": "board:inline-flex board:items-center board:px-2 board:py-0.5 board:rounded board:whitespace-nowrap board:text-xs board:font-medium board:bg-gray-100 board:text-gray-800 board:dark:bg-gray-700 board:dark:text-gray-200"
                                                     },
                                                     "text": "$t:sirsoft-board.admin.posts.guest"
                                                 },

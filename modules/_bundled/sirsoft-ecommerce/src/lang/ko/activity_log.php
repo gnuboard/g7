@@ -9,6 +9,8 @@ return [
         'add' => '추가',
         'bulk_create' => '일괄 생성',
         'bulk_delete' => '일괄 삭제',
+        'bulk_label_attach' => '라벨 일괄 붙이기',
+        'bulk_label_detach' => '라벨 일괄 떼기',
         'bulk_price_update' => '일괄 가격 수정',
         'bulk_shipping_update' => '운송장 일괄 입력',
         'bulk_status' => '일괄 상태 변경',
@@ -104,6 +106,8 @@ return [
         'product_update' => '상품 수정 (:product_name)',
         'product_delete' => '상품 삭제 (:product_name)',
         'product_bulk_update' => '상품 일괄 수정 (:count건)',
+        'product_bulk_label_attach' => '상품 라벨 일괄 붙이기 (라벨 :count개)',
+        'product_bulk_label_detach' => '상품 라벨 일괄 떼기 (라벨 :count개)',
         'product_bulk_price_update' => '상품 일괄 가격 수정 (:count건)',
         'product_bulk_stock_update' => '상품 일괄 재고 수정 (:count건)',
 
@@ -203,6 +207,7 @@ return [
         'label_update' => '상품 라벨 수정 (:label_name)',
         'label_delete' => '상품 라벨 삭제 (:label_name)',
         'label_toggle_status' => '상품 라벨 상태 전환 (:label_name)',
+        'label_reorder' => '상품 라벨 순서 저장',
 
         // 상품 공통정보 (Admin)
         'product_common_info_index' => '상품 공통정보 목록 조회',

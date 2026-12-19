@@ -559,6 +559,10 @@
                 "rendered_body": "렌더링된 본문",
                 "btn_close": "닫기"
             }
+        },
+        "list_tools": {
+            "per_page": "{{count}}개",
+            "total_count": "총 {{count}}건"
         }
     }
 }

@@ -540,11 +540,14 @@
             "meta_shop_index_description": "",
             "meta_exhibition_title": "{exhibition_title}",
             "meta_exhibition_description": "{exhibition_subtitle}",
+            "meta_label_title": "{label_name}",
+            "meta_label_description": "",
             "seo_category": true,
             "seo_search_result": true,
             "seo_product_detail": true,
             "seo_shop_index": true,
-            "seo_exhibition": true
+            "seo_exhibition": true,
+            "seo_label": true
         },
         "review_settings": {
             "write_deadline_days": 90,

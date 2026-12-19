@@ -75,7 +75,8 @@
             "link_password": "Account link — password",
             "link_email_code": "Account link — email code",
             "link_expired": "Account link — expired",
-            "unlink_confirm": "Unlink — confirm"
+            "unlink_confirm": "Unlink — confirm",
+            "unlink_last_method": "Unlink — last sign-in method"
         }
     },
     "mypage": {
@@ -571,6 +572,15 @@
             "saml_idp_initiated_warning": "G7 did not start these requests, so the forgery risk is higher. Each response is accepted once and its validity time is checked strictly.",
             "saml_lookup_directory_none": "Without a directory for employment checks, SAML periodic checks stay off. Use SCIM or a session lifetime cap.",
             "saml_site_url_invalid": "The site URL host contains an underscore (_) or similar, so SAML cannot be used. Change the site URL to a host without underscores."
+        },
+        "list_tools": {
+            "total_count": "{{count}} total",
+            "per_page": "{{count}} per page",
+            "view_member": "View member",
+            "search_member": "Search by this member",
+            "member_filter_notice": "Showing records of one member only.",
+            "member_filter_clear": "Clear member filter",
+            "real_name": "Real name {{name}}"
         }
     }
 }

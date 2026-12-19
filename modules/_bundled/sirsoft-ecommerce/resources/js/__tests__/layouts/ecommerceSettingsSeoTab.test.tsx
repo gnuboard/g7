@@ -381,6 +381,19 @@ describe('이커머스 SEO 설정 탭 (_tab_seo.json)', () => {
         expect(toggle.props.type).toBe('checkbox');
         expect(toggle.props.checked).toBe(true);
       });
+
+      // @scenario case=seo_tab_46
+      // @effects seo_tab_layout_contract_holds
+      it('라벨 상품 목록 메타 카드(제목·설명·변수 안내)와 검색엔진 페이지 체크박스(기본 켬)가 있다', () => {
+        const card = findById(tabSeo, 'label_page_card');
+        expect(card.name).toBe('SectionLayout');
+        expect(findByPropName(card, 'seo.meta_label_title').props.placeholder).toBe('{label_name}');
+        expect(findByPropName(card, 'seo.meta_label_description').name).toBe('Textarea');
+        expect(JSON.stringify(card)).not.toContain('exhibition');
+        const toggle = findByPropName(tabSeo, 'seo.seo_label');
+        expect(toggle.props.type).toBe('checkbox');
+        expect(toggle.props.checked).toBe(true);
+      });
     });
 
     describe('캐시 관리 섹션', () => {
@@ -430,7 +443,7 @@ describe('이커머스 SEO 설정 탭 (_tab_seo.json)', () => {
   describe('전체 구조', () => {
     // @scenario case=seo_tab_33
     // @effects seo_tab_layout_contract_holds
-    it('루트 children이 section-header + admin-card × 5(기획전 포함) + seo_friendly_card 순서다', () => {
+    it('루트 children이 section-header + admin-card × 6(기획전·라벨 상품 목록 포함) + seo_friendly_card 순서다', () => {
       const ids = tabSeo.children.map((c: any) => c.id);
       expect(ids).toEqual([
         'meta_settings_header',
@@ -439,6 +452,7 @@ describe('이커머스 SEO 설정 탭 (_tab_seo.json)', () => {
         'product_page_card',
         'shop_index_page_card',
         'exhibition_page_card',
+        'label_page_card',
         'seo_friendly_card',
       ]);
     });
@@ -461,11 +475,11 @@ describe('이커머스 SEO 설정 탭 (_tab_seo.json)', () => {
 
     // @scenario case=seo_tab_35
     // @effects seo_tab_layout_contract_holds
-    it('체크박스의 name도 seo. 접두사를 사용한다 (5개: category/search/product/shop_index/exhibition)', () => {
+    it('체크박스의 name도 seo. 접두사를 사용한다 (6개: category/search/product/shop_index/exhibition/label)', () => {
       const checkboxes = findAllByComponentName(tabSeo, 'Input')
         .filter((i: any) => i.props?.type === 'checkbox');
 
-      expect(checkboxes.length).toBe(5);
+      expect(checkboxes.length).toBe(6);
       for (const cb of checkboxes) {
         expect(cb.props.name).toMatch(/^seo\./);
       }
@@ -526,11 +540,12 @@ describe('이커머스 SEO 설정 탭 (_tab_seo.json)', () => {
       'product_page_card',
       'shop_index_page_card',
       'exhibition_page_card',
+      'label_page_card',
     ];
 
     // @scenario case=seo_tab_40
     // @effects seo_tab_layout_contract_holds
-    it('페이지별 카드 5개에 걸쳐 Input 5 + Textarea 5가 존재한다', () => {
+    it('페이지별 카드 6개에 걸쳐 Input 6 + Textarea 6이 존재한다', () => {
       const inputs = pageCardIds.flatMap((id) => {
         const card = findById(tabSeo, id);
         return findAllByComponentName(card, 'Input');
@@ -540,30 +555,30 @@ describe('이커머스 SEO 설정 탭 (_tab_seo.json)', () => {
         return findAllByComponentName(card, 'Textarea');
       });
 
-      expect(inputs).toHaveLength(5);
-      expect(textareas).toHaveLength(5);
+      expect(inputs).toHaveLength(6);
+      expect(textareas).toHaveLength(6);
     });
 
     // @scenario case=seo_tab_41
     // @effects seo_tab_layout_contract_holds
-    it('SEO Friendly 체크박스 5개가 존재한다(기획전 포함)', () => {
+    it('SEO Friendly 체크박스 6개가 존재한다(기획전·라벨 상품 목록 포함)', () => {
       const friendlyCard = findById(tabSeo, 'seo_friendly_card');
       const checkboxes = findAllByComponentName(friendlyCard, 'Input')
         .filter((i: any) => i.props?.type === 'checkbox');
 
-      expect(checkboxes).toHaveLength(5);
+      expect(checkboxes).toHaveLength(6);
     });
 
     // @scenario case=seo_tab_42
     // @effects seo_tab_layout_contract_holds
-    it('에러 표시 Span이 10개 존재한다 (각 Input/Textarea 마다)', () => {
+    it('에러 표시 Span이 12개 존재한다 (각 Input/Textarea 마다)', () => {
       const errorSpans = pageCardIds.flatMap((id) => {
         const card = findById(tabSeo, id);
         return findAllByComponentName(card, 'Span')
           .filter((s: any) => s.if && s.if.includes('_local.errors'));
       });
 
-      expect(errorSpans).toHaveLength(10);
+      expect(errorSpans).toHaveLength(12);
     });
 
     // @scenario case=seo_tab_43

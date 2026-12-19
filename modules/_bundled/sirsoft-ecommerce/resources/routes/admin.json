@@ -227,6 +227,15 @@
       }
     },
     {
+      "path": "*/admin/ecommerce/product-labels",
+      "layout": "admin_ecommerce_product_label_index",
+      "auth_required": true,
+      "permission": "sirsoft-ecommerce.product-labels.read",
+      "meta": {
+        "title": "$t:sirsoft-ecommerce.admin.product_label.title"
+      }
+    },
+    {
       "path": "*/admin/ecommerce/orders",
       "layout": "admin_ecommerce_order_list",
       "auth_required": true,

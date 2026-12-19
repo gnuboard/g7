@@ -303,8 +303,12 @@ describe('후기 승인', () => {
         const target = one(quick, (n) => n.handler === 'navigate').params.query.status;
         expect([run(target, context(2)), run(target, context(2, 'pending'))]).toEqual(['pending', '']);
 
-        const filters = all(reviewIndex, (n) => n.handler === 'navigate' && typeof n.params?.query?.status === 'string').map((n) => n.params.query.status);
+        // 검색 필터의 상태 선택은 라디오다 — 고르면 담기만 하고 [검색]이 한 번에 적용한다(목록 화면 공통 조작)
+        const filters = all(reviewIndex, (n) => n.props?.type === 'radio' && n.props?.name === 'status').map((n) => n.props.value);
         expect(filters).toEqual(expect.arrayContaining(['pending', 'rejected']));
+        // 빠른 필터는 주소와 함께 검색 필터의 상태 라디오도 맞춘다 — 주소만 바꾸면 다음 [검색]이 옛 상태로 되돌린다
+        const sync = one(quick, (n) => n.handler === 'setState').params['filter.status'];
+        expect([run(sync, context(2)), run(sync, context(2, 'pending'))]).toEqual(['pending', '']);
         const batch = one(reviewIndex, field('batchAction')).props.options.map((o: any) => o.value).filter(Boolean);
         expect(batch).toEqual(['visible', 'hidden', 'rejected']);
     });

@@ -5,6 +5,8 @@ export declare const MEMBER_FIELD_OTHER = "__other__";
 export interface MemberFieldOption {
     value: string;
     label: string;
+    /** 라벨 앞 그림 클래스 — 확장이 선택지에 실어 보낸다(배송국가·결제 통화의 국기) */
+    iconClass?: string;
 }
 /** 서버가 주는 항목 계약 (`GET /api/admin/users/form-fields` 등) */
 export interface MemberFieldContract {

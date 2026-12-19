@@ -1,0 +1,30 @@
+# 시나리오 매니페스트 — 레이아웃 편집기의 홈 본문 자리 표본
+# 참조: docs/testing-guide.md "기능 단위 시나리오 매트릭스"
+
+feature: page_editor_sample_defaults
+
+description: >-
+  홈 본문 맨 위·맨 아래 자리는 운영자가 「페이지 › 화면 노출」에서 항목을 올렸을 때만 그려진다. 레이아웃 편집기의 기본 표본은
+  항목 0건이라 실제 화면처럼 비어 보이고, 홈 화면 상단 「상태」에서 「페이지 항목 있음」을 고를 때만 표본 항목이 보인다.
+
+test_files:
+  - modules/_bundled/sirsoft-page/resources/js/__tests__/layouts/editor_sample_defaults.test.ts
+
+axes:
+  case:
+    - default_empty      # 기본 표본 — 항목 0건
+    - state_with_items   # 상태 「페이지 항목 있음」
+
+coverage_strategy: pairwise
+
+exclusions:
+  - { case: default_empty, reason: "제외 없음 — 단일 축" }
+
+effects:
+  - editor_hides_unplaced_pages   # 올리지 않은 항목이 편집기에 보이지 않음
+  - editor_shows_pages_on_state   # 상태를 고르면 표본 항목이 보임
+
+validation:
+  audit_rule: test-scenario-reverse-mapping
+  note: |
+    편집기 캔버스에서의 실제 표시는 브라우저 실측이 함께 덮는다.

@@ -5,6 +5,12 @@
 >
 > 형식: [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/)
 
+## [engine-v1.101.1] - 2026-12-18
+
+### Changed
+
+- 레이아웃 편집기 「요소 추가」 카드와 끌기 미리보기의 부품 태그에서 확장 식별자 접두를 떼고 보입니다(`<sirsoft-ecommerce.LabelProducts>` → `<LabelProducts>`). 카드 폭에서 확장 부품 이름이 여러 줄로 접혀 읽기 어려웠습니다. 전체 이름은 태그에 마우스를 올리면 보이고, 검색은 전체 이름으로도 됩니다. 확장 부품이 팔레트에 나오기 시작한 engine-v1.76.0 부터 그렇게 보였습니다. 카드 최소 폭을 96px 에서 124px 로 넓혀 16자 이름이 `<` `>` 와 함께 한 줄에 들어갑니다(96px 에서는 14자까지라 `<LabelProducts>` 의 `>` 가 다음 줄로 넘어갔습니다). 새 부품 이름은 16자 상한 가드가 묶습니다 (layout-editor/utils/componentTagName.ts, 회귀: `layout-editor/__tests__/components/ComponentPalette.test.tsx`)
+
 ## [engine-v1.101.0] - 2026-12-15
 
 ### Added

@@ -17,6 +17,7 @@ description: |
 
 axes:
   case:
+    - list_member_filter
     # 응답
     - list_nickname_admin_area_with_member_read
     - list_nickname_admin_area_without_member_read
@@ -31,6 +32,7 @@ axes:
     - emergency_users_admin_area_name
 
 effects:
+  - account_list_filters_by_member_uuid
   - account_user_name_follows_admin_area
   - account_user_real_name_added_for_member_readers
   - account_user_real_name_hidden_without_member_read

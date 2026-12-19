@@ -3,6 +3,113 @@
   "moduleId": "sirsoft-ecommerce",
   "version": "1.0.0",
   "description": "이커머스 모듈 레이아웃 편집기 스펙 — 관리자·사용자 상점 화면의 프리뷰 샘플과 페이지 상태. 공용 인프라(roles·availableChannels·identityProviders 등)는 관리자 템플릿 스펙과 코어 기본값이 커버한다.",
+  "componentCapabilities": {
+    "sirsoft-ecommerce.LabelProducts": {
+      "label": "$t:sirsoft-ecommerce.editor.palette.label_products.label",
+      "coreProps": [
+        "id"
+      ],
+      "dataProps": [
+        {
+          "propKey": "label",
+          "shape": "object",
+          "label": "$t:sirsoft-ecommerce.editor.props.label_products.label",
+          "itemFields": [
+            "slug",
+            "name",
+            "color",
+            "url"
+          ]
+        },
+        {
+          "propKey": "products",
+          "shape": "array",
+          "label": "$t:sirsoft-ecommerce.editor.props.label_products.products",
+          "itemFields": [
+            "id",
+            "product_code",
+            "name",
+            "thumbnail_url",
+            "selling_price",
+            "list_price",
+            "labels"
+          ]
+        }
+      ],
+      "propControls": [
+        "lbView",
+        "lbShowTitle",
+        "lbShowMore"
+      ],
+      "styleControls": [
+        "marginAll",
+        "width"
+      ]
+    }
+  },
+  "componentPalette": {
+    "comment": "확장 컴포넌트는 레지스트리 등록 이름(`{모듈식별자}.{이름}`)을 그대로 키로 쓴다. `controls`·`nesting` 은 템플릿 소유라 모듈이 선언하지 않는다.",
+    "groups": [
+      {
+        "label": "$t:sirsoft-ecommerce.editor.palette.group",
+        "kind": "content",
+        "components": [
+          "sirsoft-ecommerce.LabelProducts"
+        ]
+      }
+    ],
+    "entries": {
+      "sirsoft-ecommerce.LabelProducts": {
+        "label": "$t:sirsoft-ecommerce.editor.palette.label_products.label",
+        "requiresDefaultNode": true,
+        "defaultNode": {
+          "type": "composite",
+          "name": "sirsoft-ecommerce.LabelProducts",
+          "if": "{{_global.activeModules?.includes('sirsoft-ecommerce') ?? true}}",
+          "comment": "이커머스 모듈이 꺼진 사이트에서는 블록 자체를 그리지 않는다. `?? true` 는 표본 전역에 활성 모듈 목록이 없는 편집기 캔버스에서 블록이 사라지지 않게 한다.",
+          "props": {
+            "label": "{{label_products?.data?.label ?? null}}",
+            "products": "{{label_products?.data?.products ?? []}}",
+            "loading": "{{label_products === undefined}}",
+            "view": "grid",
+            "showTitle": true,
+            "showMore": true,
+            "shopBase": "{{_global.shopBase ?? '/shop'}}",
+            "emptyText": "$t:sirsoft-ecommerce.label_products.empty",
+            "labels": {
+              "more": "$t:sirsoft-ecommerce.label_products.more",
+              "prev": "$t:sirsoft-ecommerce.label_products.prev",
+              "next": "$t:sirsoft-ecommerce.label_products.next",
+              "placeholder": "$t:sirsoft-ecommerce.label_products.placeholder"
+            }
+          }
+        },
+        "defaultDataSources": [
+          {
+            "id": "label_products",
+            "label_key": "$t:sirsoft-ecommerce.editor.data_source.label_products",
+            "type": "api",
+            "endpoint": "/api/modules/sirsoft-ecommerce/products/by-label",
+            "method": "GET",
+            "auth_mode": "optional",
+            "loading_strategy": "progressive",
+            "if": "{{_global.activeModules?.includes('sirsoft-ecommerce') ?? true}}",
+            "comment": "라벨(`label`)에는 상품 라벨 관리 화면의 주소 이름을 적는다. 개수는 1~24(비우면 8), 정렬은 latest·sales·reviews·price_asc·price_desc. 실패에 대비한 기본값(fallback)은 두지 않는다 — 두면 모듈 꺼짐·고장이 「상품 0개」와 같은 화면이 된다.",
+            "params": {
+              "label": "",
+              "limit": 8,
+              "sort": "latest"
+            },
+            "errorHandling": {
+              "404": {
+                "handler": "suppress"
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
   "actionRecipes": {
     "comment": "이커머스 모듈 소유 친화 액션 레시피. 코어 시드 위에 module 단계로 병합(__source:{kind:module,id:sirsoft-ecommerce}, 편집기 〔이커머스〕 배지). 라벨은 모듈 격리 네임스페이스($t:sirsoft-ecommerce.editor.action.*) — 편집기 t()가 모듈 lang 통짜 ko.json/en.json 의 editor.action 을 sirsoft-ecommerce.editor.action 으로 해석한다(코어/템플릿 editor 와 격리). 결제(PG) 진입은 커머스 도메인이라 코어가 아닌 모듈이 소유한다(provider-agnostic — 핸들러명을 백엔드 응답값으로 받음).",
     "requestPgPayment": {
@@ -67,6 +174,7 @@
               "code": "KRW",
               "symbol": "₩",
               "flag": "🇰🇷",
+              "flag_code": "kr",
               "exchange_rate": 1,
               "is_default": true
             },
@@ -74,6 +182,7 @@
               "code": "USD",
               "symbol": "$",
               "flag": "🇺🇸",
+              "flag_code": "us",
               "exchange_rate": 0.00073,
               "is_default": false
             },
@@ -81,6 +190,7 @@
               "code": "JPY",
               "symbol": "¥",
               "flag": "🇯🇵",
+              "flag_code": "jp",
               "exchange_rate": 0.11,
               "is_default": false
             }
@@ -133,6 +243,7 @@
         "code": "KRW",
         "symbol": "₩",
         "flag": "🇰🇷",
+        "flag_code": "kr",
         "exchange_rate": 1,
         "is_default": true
       },
@@ -140,6 +251,7 @@
         "code": "USD",
         "symbol": "$",
         "flag": "🇺🇸",
+        "flag_code": "us",
         "exchange_rate": 0.00073,
         "is_default": false
       },
@@ -147,6 +259,7 @@
         "code": "JPY",
         "symbol": "¥",
         "flag": "🇯🇵",
+        "flag_code": "jp",
         "exchange_rate": 0.11,
         "is_default": false
       }
@@ -2227,12 +2340,14 @@
             {
               "country_code": "KR",
               "country_name": "대한민국",
-              "flag": "🇰🇷"
+              "flag": "🇰🇷",
+              "flag_code": "kr"
             },
             {
               "country_code": "US",
               "country_name": "미국",
-              "flag": "🇺🇸"
+              "flag": "🇺🇸",
+              "flag_code": "us"
             }
           ],
           "country_settings": [
@@ -7448,6 +7563,340 @@
           "notices": {
             "signup_layout_modified": false
           }
+        }
+      },
+      "product_labels_admin": {
+        "data": {
+          "abilities": {
+            "can_create": true,
+            "can_update": true,
+            "can_delete": true
+          },
+          "data": [
+            {
+              "id": 1,
+              "name": {
+                "ko": "BEST"
+              },
+              "color": "#ef4444",
+              "is_active": true,
+              "sort_order": 1,
+              "assignments_count": 12,
+              "created_at": "2026-03-01 10:00:00",
+              "updated_at": "2026-05-01 10:00:00",
+              "is_owner": false,
+              "abilities": {
+                "can_update": true,
+                "can_delete": true
+              },
+              "slug": "best",
+              "site_url": "/shop/label/best",
+              "products_count": 12
+            },
+            {
+              "id": 2,
+              "name": {
+                "ko": "NEW"
+              },
+              "color": "#3b82f6",
+              "is_active": true,
+              "sort_order": 2,
+              "assignments_count": 8,
+              "created_at": "2026-03-02 10:00:00",
+              "updated_at": "2026-05-02 10:00:00",
+              "is_owner": false,
+              "abilities": {
+                "can_update": true,
+                "can_delete": true
+              },
+              "slug": "new",
+              "site_url": "/shop/label/new",
+              "products_count": 8
+            },
+            {
+              "id": 3,
+              "name": {
+                "ko": "한정특가"
+              },
+              "color": "#f59e0b",
+              "is_active": false,
+              "sort_order": 3,
+              "assignments_count": 0,
+              "created_at": "2026-03-03 10:00:00",
+              "updated_at": "2026-05-03 10:00:00",
+              "is_owner": false,
+              "abilities": {
+                "can_update": true,
+                "can_delete": true
+              },
+              "slug": "label-3",
+              "site_url": "/shop/label/label-3",
+              "products_count": 0
+            }
+          ],
+          "site_url_base": "/shop/label/"
+        }
+      },
+      "label_products": {
+        "data": {
+          "label": {
+            "slug": "new",
+            "name": "신상품",
+            "color": "#1447E6",
+            "url": "/shop/label/new"
+          },
+          "products": [
+            {
+              "id": 101,
+              "name": "베이직 오버핏 코튼 티셔츠",
+              "name_localized": "베이직 오버핏 코튼 티셔츠",
+              "product_code": "TS-1001",
+              "thumbnail_url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20120%2090'%3E%3Crect%20width='120'%20height='90'%20fill='%23e5e7eb'/%3E%3Ccircle%20cx='84'%20cy='30'%20r='9'%20fill='%23cbd5e1'/%3E%3Cpath%20d='M18%2072l26-30%2018%2020%2012-12%2028%2022z'%20fill='%23cbd5e1'/%3E%3C/svg%3E",
+              "primary_category": "의류",
+              "brand_name": "코지홈",
+              "list_price": 29000,
+              "list_price_formatted": "29,000원",
+              "selling_price": 23200,
+              "selling_price_formatted": "23,200원",
+              "discount_rate": 20,
+              "multi_currency_list_price": {
+                "KRW": {
+                  "price": 29000,
+                  "formatted": "29,000원",
+                  "is_default": true,
+                  "editable": true
+                },
+                "USD": {
+                  "price": 22.31,
+                  "formatted": "$22.31",
+                  "is_default": false,
+                  "editable": false,
+                  "exchange_rate": 1300
+                }
+              },
+              "multi_currency_selling_price": {
+                "KRW": {
+                  "price": 23200,
+                  "formatted": "23,200원",
+                  "is_default": true,
+                  "editable": true
+                },
+                "USD": {
+                  "price": 17.85,
+                  "formatted": "$17.85",
+                  "is_default": false,
+                  "editable": false,
+                  "exchange_rate": 1300
+                }
+              },
+              "sales_status": "on_sale",
+              "sales_status_label": "판매중",
+              "labels": [
+                {
+                  "name": "신상품",
+                  "color": "#1447E6",
+                  "slug": "new"
+                }
+              ],
+              "rating_avg": 4.7,
+              "review_count": 128,
+              "has_options": true,
+              "options_count": 6,
+              "min_purchase_qty": 1,
+              "is_wishlisted": false,
+              "has_additional_options": false
+            },
+            {
+              "id": 102,
+              "name": "데일리 와이드 슬랙스",
+              "name_localized": "데일리 와이드 슬랙스",
+              "product_code": "PT-2042",
+              "thumbnail_url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20120%2090'%3E%3Crect%20width='120'%20height='90'%20fill='%23e5e7eb'/%3E%3Ccircle%20cx='84'%20cy='30'%20r='9'%20fill='%23cbd5e1'/%3E%3Cpath%20d='M18%2072l26-30%2018%2020%2012-12%2028%2022z'%20fill='%23cbd5e1'/%3E%3C/svg%3E",
+              "primary_category": "의류",
+              "brand_name": "어반핏",
+              "list_price": 39000,
+              "list_price_formatted": "39,000원",
+              "selling_price": 39000,
+              "selling_price_formatted": "39,000원",
+              "discount_rate": 0,
+              "multi_currency_list_price": {
+                "KRW": {
+                  "price": 39000,
+                  "formatted": "39,000원",
+                  "is_default": true,
+                  "editable": true
+                },
+                "USD": {
+                  "price": 30,
+                  "formatted": "$30.00",
+                  "is_default": false,
+                  "editable": false,
+                  "exchange_rate": 1300
+                }
+              },
+              "multi_currency_selling_price": {
+                "KRW": {
+                  "price": 39000,
+                  "formatted": "39,000원",
+                  "is_default": true,
+                  "editable": true
+                },
+                "USD": {
+                  "price": 30,
+                  "formatted": "$30.00",
+                  "is_default": false,
+                  "editable": false,
+                  "exchange_rate": 1300
+                }
+              },
+              "sales_status": "on_sale",
+              "sales_status_label": "판매중",
+              "labels": [
+                {
+                  "name": "신상품",
+                  "color": "#1447E6",
+                  "slug": "new"
+                },
+                {
+                  "name": "특가",
+                  "color": "#C10007",
+                  "slug": "sale"
+                }
+              ],
+              "rating_avg": 4.3,
+              "review_count": 42,
+              "has_options": false,
+              "options_count": 0,
+              "min_purchase_qty": 1,
+              "is_wishlisted": false,
+              "has_additional_options": false
+            },
+            {
+              "id": 103,
+              "name": "구스다운 경량 패딩 점퍼",
+              "name_localized": "구스다운 경량 패딩 점퍼",
+              "product_code": "OW-3310",
+              "thumbnail_url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20120%2090'%3E%3Crect%20width='120'%20height='90'%20fill='%23e5e7eb'/%3E%3Ccircle%20cx='84'%20cy='30'%20r='9'%20fill='%23cbd5e1'/%3E%3Cpath%20d='M18%2072l26-30%2018%2020%2012-12%2028%2022z'%20fill='%23cbd5e1'/%3E%3C/svg%3E",
+              "primary_category": "의류",
+              "brand_name": "노스벨리",
+              "list_price": 189000,
+              "list_price_formatted": "189,000원",
+              "selling_price": 132300,
+              "selling_price_formatted": "132,300원",
+              "discount_rate": 30,
+              "multi_currency_list_price": {
+                "KRW": {
+                  "price": 189000,
+                  "formatted": "189,000원",
+                  "is_default": true,
+                  "editable": true
+                },
+                "USD": {
+                  "price": 145.38,
+                  "formatted": "$145.38",
+                  "is_default": false,
+                  "editable": false,
+                  "exchange_rate": 1300
+                }
+              },
+              "multi_currency_selling_price": {
+                "KRW": {
+                  "price": 132300,
+                  "formatted": "132,300원",
+                  "is_default": true,
+                  "editable": true
+                },
+                "USD": {
+                  "price": 101.77,
+                  "formatted": "$101.77",
+                  "is_default": false,
+                  "editable": false,
+                  "exchange_rate": 1300
+                }
+              },
+              "sales_status": "sold_out",
+              "sales_status_label": "품절",
+              "labels": [
+                {
+                  "name": "신상품",
+                  "color": "#1447E6",
+                  "slug": "new"
+                }
+              ],
+              "rating_avg": 4.9,
+              "review_count": 271,
+              "has_options": true,
+              "options_count": 9,
+              "min_purchase_qty": 1,
+              "is_wishlisted": false,
+              "has_additional_options": false
+            },
+            {
+              "id": 104,
+              "name": "캔버스 백팩 20L",
+              "name_localized": "캔버스 백팩 20L",
+              "product_code": "BG-5521",
+              "thumbnail_url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20120%2090'%3E%3Crect%20width='120'%20height='90'%20fill='%23e5e7eb'/%3E%3Ccircle%20cx='84'%20cy='30'%20r='9'%20fill='%23cbd5e1'/%3E%3Cpath%20d='M18%2072l26-30%2018%2020%2012-12%2028%2022z'%20fill='%23cbd5e1'/%3E%3C/svg%3E",
+              "primary_category": "의류",
+              "brand_name": "트립기어",
+              "list_price": 59000,
+              "list_price_formatted": "59,000원",
+              "selling_price": 53100,
+              "selling_price_formatted": "53,100원",
+              "discount_rate": 10,
+              "multi_currency_list_price": {
+                "KRW": {
+                  "price": 59000,
+                  "formatted": "59,000원",
+                  "is_default": true,
+                  "editable": true
+                },
+                "USD": {
+                  "price": 45.38,
+                  "formatted": "$45.38",
+                  "is_default": false,
+                  "editable": false,
+                  "exchange_rate": 1300
+                }
+              },
+              "multi_currency_selling_price": {
+                "KRW": {
+                  "price": 53100,
+                  "formatted": "53,100원",
+                  "is_default": true,
+                  "editable": true
+                },
+                "USD": {
+                  "price": 40.85,
+                  "formatted": "$40.85",
+                  "is_default": false,
+                  "editable": false,
+                  "exchange_rate": 1300
+                }
+              },
+              "sales_status": "on_sale",
+              "sales_status_label": "판매중",
+              "labels": [
+                {
+                  "name": "신상품",
+                  "color": "#1447E6",
+                  "slug": "new"
+                },
+                {
+                  "name": "특가",
+                  "color": "#C10007",
+                  "slug": "sale"
+                }
+              ],
+              "rating_avg": 4.1,
+              "review_count": 18,
+              "has_options": false,
+              "options_count": 0,
+              "min_purchase_qty": 1,
+              "is_wishlisted": false,
+              "has_additional_options": false
+            }
+          ]
         }
       }
     },
@@ -12992,7 +13441,7 @@
         ]
       },
       {
-        "comment": "모달 본문이 읽는 전역 상태(bulkConfirmData, bulkDisplayStatus, bulkPriceCondition, bulkSalesStatus, bulkStockCondition, bulkUpdateErrors, isProcessing) — 목록 행의 클릭이 담는 값이라, 편집기에서는 이 상태로 담아야 본문이 빈 채로 열리지 않는다.",
+        "comment": "모달 본문이 읽는 전역 상태(bulkConfirmData, bulkDisplayStatus, bulkLabelCondition, bulkPriceCondition, bulkSalesStatus, bulkStockCondition, bulkUpdateErrors, isProcessing) — 목록 행의 클릭이 담는 값이라, 편집기에서는 이 상태로 담아야 본문이 빈 채로 열리지 않는다.",
         "scope": {
           "kind": "modal",
           "match": "modal_bulk_confirm"
@@ -13006,6 +13455,7 @@
               "global": {
                 "bulkPriceCondition": "+1,000원",
                 "bulkStockCondition": "+10개",
+                "bulkLabelCondition": "신상품 붙이기 (상시)",
                 "isProcessing": false,
                 "bulkConfirmData": {
                   "courierId": 1,
@@ -13066,6 +13516,7 @@
               "global": {
                 "bulkPriceCondition": "+1,000원",
                 "bulkStockCondition": "+10개",
+                "bulkLabelCondition": "신상품 붙이기 (상시)",
                 "isProcessing": false,
                 "bulkConfirmData": {
                   "courierId": 1,
@@ -15772,6 +16223,61 @@
                     "has_more_pages": false
                   }
                 }
+              }
+            }
+          }
+        ]
+      },
+      {
+        "comment": "상품 라벨 추가/수정 창이 읽는 값(productLabelForm) — [라벨 추가]·[수정] 이 담는다.",
+        "scope": {
+          "kind": "modal",
+          "match": "product_label_form_modal"
+        },
+        "items": [
+          {
+            "id": "modal_filled",
+            "label": "$t:editor.state.modal_filled",
+            "default": true,
+            "initialState": {
+              "global": {
+                "productLabelForm": {
+                  "id": 21,
+                  "name": {
+                    "ko": "신상품",
+                    "en": "New"
+                  },
+                  "slug": "new",
+                  "color": "#1447E6",
+                  "is_active": true
+                },
+                "productLabelFormErrors": null,
+                "productLabelFormSaving": false
+              }
+            }
+          }
+        ]
+      },
+      {
+        "comment": "상품 라벨 삭제 확인 창이 읽는 대상(productLabelDeleteTarget) — 목록 행 [삭제] 가 담는 값이다.",
+        "scope": {
+          "kind": "modal",
+          "match": "product_label_delete_modal"
+        },
+        "items": [
+          {
+            "id": "modal_filled",
+            "label": "$t:editor.state.modal_filled",
+            "default": true,
+            "initialState": {
+              "global": {
+                "productLabelDeleteTarget": {
+                  "id": 21,
+                  "name": "신상품",
+                  "products_count": 8
+                },
+                "productLabelDeleteError": null,
+                "productLabelDeleting": false
               }
             }
           }

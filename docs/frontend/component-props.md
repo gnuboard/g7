@@ -51,6 +51,7 @@ export interface SelectOption {
   value: string | number;      // 옵션 값 (필수)
   label: string;               // 표시될 라벨 (필수)
   description?: string;        // 목록에서 라벨 아래 작은 글자로 보이는 설명 (options 모드만, 두 템플릿 공통)
+  iconClass?: string;          // 라벨 앞에 그릴 그림의 클래스(국기 등) — 목록과 닫힌 상자 양쪽 (options 모드만, 두 템플릿 공통)
   disabled?: boolean;          // 옵션 비활성화 여부
 }
 
@@ -257,6 +258,26 @@ value 타입 일치: value와 option.value 타입을 맞춰야 함
 ✅ options 배열: 첫 번째 항목이 기본 선택됨 (value가 일치할 때)
 ```
 
+### 선택지 그림(iconClass)
+
+`Select`(두 템플릿)와 관리자 템플릿 `SearchableDropdown` 의 선택지에 `iconClass` 를 주면 라벨 앞에 그 클래스의 그림을 그린다. 장식이라 읽기 프로그램에는 읽히지 않으며, 없으면 종전처럼 글자만 그린다.
+
+국가를 고르거나 보이는 화면은 국기를 함께 그린다.
+
+| 화면 | 국기 클래스 |
+| --- | --- |
+| 템플릿 레이아웃·컴포넌트 | `fi fi-{소문자 두 글자}` (템플릿 동봉 flag-icons) |
+| 이커머스 모듈 레이아웃·확장 조각 | `ecommerce-flag ecommerce-flag-{소문자 두 글자}` (모듈 동봉 — 다른 템플릿에서도 보인다) |
+
+```html
+<select options="{{countries.map(c => ({ value: c.code, label: c.name, iconClass: 'fi fi-' + c.code.toLowerCase() }))}}"/>
+<span><span class="{{'fi fi-' + (row.country_code ?? '').toLowerCase() + ' mr-1.5'}}"/><span>{{row.country_name}}</span></span>
+```
+
+- 이모지 국기(`currency.flag`, `country_flag`, `countries_display`)를 화면에 글자로 쓰지 않는다. Windows 글꼴에는 국기 이모지가 없어 「KR」 같은 글자로 보인다. 이 값들은 API 호환을 위해 남아 있다.
+- 통화의 국기는 통화 응답의 `flag_code` 를 쓴다(표에 없는 통화는 빈 값 — 그리지 않는다). 통화 코드를 잘라 쓰지 않는다.
+- 언어 표시에는 국기를 쓰지 않는다([확장 아이콘](../extension/extension-icons.md)).
+- 감사 규칙 `country-flag-rendering` 이 이모지 국기, `iconClass` 없는 국가 선택지, 국기 없는 국가명을 검사한다.
 ---
 
 ## Input 컴포넌트

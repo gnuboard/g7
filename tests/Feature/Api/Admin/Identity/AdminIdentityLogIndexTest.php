@@ -9,6 +9,7 @@ use App\Models\User;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
+use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
 /**
@@ -50,10 +51,10 @@ class AdminIdentityLogIndexTest extends TestCase
     /**
      * 인증 헤더를 붙여 GET 요청을 보낸다.
      *
-     * @param string $url 요청할 API 경로
-     * @return \Illuminate\Testing\TestResponse 요청 응답
+     * @param  string  $url  요청할 API 경로
+     * @return TestResponse 요청 응답
      */
-    private function authGet(string $url): \Illuminate\Testing\TestResponse
+    private function authGet(string $url): TestResponse
     {
         return $this->withHeaders([
             'Authorization' => 'Bearer '.$this->token,
@@ -64,7 +65,7 @@ class AdminIdentityLogIndexTest extends TestCase
     /**
      * 기본값 위에 덮어쓸 값을 얹어 본인인증 이력 한 건을 만든다.
      *
-     * @param array $overrides 기본값을 덮어쓸 컬럼 값
+     * @param  array  $overrides  기본값을 덮어쓸 컬럼 값
      * @return IdentityVerificationLog 만든 이력
      */
     private function makeLog(array $overrides = []): IdentityVerificationLog
@@ -80,6 +81,33 @@ class AdminIdentityLogIndexTest extends TestCase
             'attempts' => 1,
             'max_attempts' => 5,
         ], $overrides));
+    }
+
+    /**
+     * 회원 칸은 번호가 아니라 이름 묶음이다. 비회원 시도와 지워진 회원은 null 이고 번호는 남는다.
+     *
+     * @scenario query=member
+     *
+     * @effects identity_log_row_carries_member_summary
+     *
+     * @return void 반환값 없음
+     */
+    public function test_row_carries_member_summary(): void
+    {
+        $member = User::factory()->create(['name' => '홍길동']);
+        $deleted = User::factory()->create();
+        $this->makeLog(['user_id' => $member->id]);
+        $this->makeLog(['user_id' => $deleted->id]);
+        $this->makeLog();
+        $deleted->delete();
+
+        $rows = collect($this->authGet('/api/admin/identity/logs')->assertOk()->json('data.data'));
+
+        $row = $rows->firstWhere('user_id', $member->id);
+        $this->assertSame($member->uuid, $row['user']['uuid']);
+        $this->assertSame('홍길동', $row['user']['name']);
+        $this->assertSame($member->email, $row['user']['email']);
+        $this->assertCount(2, $rows->whereNull('user'));
     }
 
     /**

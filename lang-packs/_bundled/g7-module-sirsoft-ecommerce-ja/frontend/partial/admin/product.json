@@ -82,7 +82,9 @@
       "all": "すべて"
     },
     "detail_filter_label": "詳細検索フィルター",
-    "category_step": "カテゴリ{{n}}段階"
+    "category_step": "カテゴリ{{n}}段階",
+    "label": "ラベル",
+    "label_all_hint": "複数選ぶと、すべてが付いた商品だけが表示されます(最大10個)"
   },
   "action": {
     "edit": "編集",
@@ -128,7 +130,8 @@
       "price": "販売価格 変更",
       "price_bulk": "販売価格 一括変更",
       "stock_bulk": "在庫 一括変更",
-      "apply": "一括変更"
+      "apply": "一括変更",
+      "label": "ラベル"
     },
     "sort": {
       "label": "並べ替え",
@@ -229,7 +232,8 @@
     },
     "no_data": "登録された商品がありません",
     "phone_inquiry": "電話問い合わせ",
-    "memo_mark": "ショップメモ: {{memo}}"
+    "memo_mark": "ショップメモ: {{memo}}",
+    "label_filter": "{{name}} ラベルで絞り込む"
   },
   "validation": {
     "selling_price_exceeds_list_price": "販売価格は定価を超えることはできません"
@@ -603,7 +607,8 @@
       "stock_change": "在庫一括変更",
       "no_changes": "変更する項目がありません。",
       "error_section": "変更に失敗しました",
-      "options_aggregate": "{{product}} > オプション {{count}}個すべて"
+      "options_aggregate": "{{product}} > オプション {{count}}個すべて",
+      "label_change": "ラベルを次のように変更します: {{value}}"
     },
     "bulk_placeholder": {
       "sales_status": "販売ステータス選択",
@@ -677,7 +682,20 @@
       "info": "テンプレートは告示情報入力時に素早く読み込んで使用できます。",
       "save_button": "テンプレート保存"
     },
-    "multilingual_tag_edit_editor_label": "多言語タグ編集"
+    "multilingual_tag_edit_editor_label": "多言語タグ編集",
+    "bulk_label": {
+      "title": "ラベル一括変更 — 対象商品 {{count}}件",
+      "editor_label": "ラベル一括変更",
+      "attach": "付ける",
+      "detach": "外す",
+      "labels": "ラベル ({{count}}/{{max}})",
+      "period": "期間",
+      "always": "常時",
+      "overwrite_notice": "すでにこのラベルが付いている商品は、期間が今回の値に変わります。",
+      "condition_attach": "{{labels}} を付ける（{{period}}）",
+      "condition_detach": "{{labels}} を外す",
+      "deferred_notice": "［変更］を押すと条件だけが入ります。一覧の［一括適用］を押して確認すると反映されます。"
+    }
   },
   "description": {
     "mode_html": "HTML",
@@ -717,7 +735,8 @@
     "bulk_summary_selected": "選択されました",
     "delete_check_error": "削除可能かどうかを確認中にエラーが発生しました。",
     "bulk_summary_safe_stock": "安全在庫: {value}",
-    "bulk_summary_is_active": "使用: {value}"
+    "bulk_summary_is_active": "使用: {value}",
+    "bulk_summary_label": "ラベル: {value}"
   },
   "buttons": {
     "auto_generate": "自動生成",
@@ -1215,7 +1234,10 @@
     "modal_title_edit": "ラベルを編集",
     "create_success": "ラベルが登録されました。",
     "started_at": "開始日を選択",
-    "ended_at": "終了日を選択"
+    "ended_at": "終了日を選択",
+    "period_scheduled": "予定",
+    "period_ended": "終了",
+    "inactive": "オフ"
   },
   "roles": {
     "system": "システムロール",

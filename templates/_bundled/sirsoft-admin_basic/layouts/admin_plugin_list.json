@@ -1131,7 +1131,7 @@
                                         "name": "Input",
                                         "actions": [
                                             {
-                                                "comment": "숨김 포함 여부는 다른 필터처럼 주소에 싣는다 — 화면 상태(_local)에 두면 페이지를 넘길 때 풀려, 체크는 켜진 채 숨김을 뺀 목록을 받았다. 주소를 바꾸면 목록을 다시 받으므로 따로 재조회하지 않는다",
+                                                "comment": "audit:allow layout-admin-list-standard reason: 조회 조건이 아니라 갤러리·목록 보기처럼 숨긴 확장까지 펼쳐 볼지 정하는 최고관리자 전용 보기 스위치라 켜는 즉시 바뀐다 — 숨김 포함 여부는 다른 필터처럼 주소에 싣는다 — 화면 상태(_local)에 두면 페이지를 넘길 때 풀려, 체크는 켜진 채 숨김을 뺀 목록을 받았다. 주소를 바꾸면 목록을 다시 받으므로 따로 재조회하지 않는다",
                                                 "type": "change",
                                                 "handler": "navigate",
                                                 "params": {
@@ -1170,7 +1170,7 @@
                                     }
                                 },
                                 "props": {
-                                    "className": "w-64"
+                                    "className": "w-80"
                                 },
                                 "children": [
                                     {
@@ -1202,7 +1202,8 @@
                                         "props": {
                                             "placeholder": "$t:admin.plugins.search_placeholder",
                                             "value": "{{_local.searchQuery || ''}}",
-                                            "className": "w-full"
+                                            "className": "w-full",
+                                            "showButton": true
                                         }
                                     }
                                 ]

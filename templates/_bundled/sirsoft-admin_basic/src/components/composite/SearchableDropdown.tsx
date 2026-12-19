@@ -17,6 +17,8 @@ export interface SearchableDropdownOption {
   value: string | number;
   label: string;
   description?: string;
+  /** 라벨 앞에 그릴 장식 그림의 클래스(국기 등) — 목록과 고른 값(하나일 때) 양쪽에 보인다 */
+  iconClass?: string;
   disabled?: boolean;
 }
 
@@ -140,6 +142,12 @@ export const SearchableDropdown: React.FC<SearchableDropdownProps> = ({
     const selected = options.find(opt => String(opt.value) === String(selectedValues[0]));
     return selected?.label || triggerLabel;
   }, [selectedValues, options, multiple, triggerLabel, selectedCountLabel]);
+
+  // 고른 값이 하나일 때 그 선택지의 그림(국기 등)을 단추에도 보인다
+  const displayIconClass =
+    selectedValues.length === 1
+      ? options.find(opt => String(opt.value) === String(selectedValues[0]))?.iconClass
+      : undefined;
 
   // 트리거 이름 — 종전에는 고른 값만 읽혀 무엇을 고르는 칸인지 알 수 없었다(회원 국가·작성자·수신자).
   // 이름 span + 현재 값 span 을 aria-labelledby 로 이어 「{이름} {현재 값}」으로 읽힌다. 이름 prop 이 없으면 곁 라벨 + 단추 글자.
@@ -279,8 +287,9 @@ export const SearchableDropdown: React.FC<SearchableDropdownProps> = ({
         aria-expanded={isOpen}
         aria-labelledby={triggerLabelledBy}
       >
-        <Div className="flex items-center gap-2">
+        <Div className="flex items-center gap-2 min-w-0">
           {triggerIcon}
+          {displayIconClass && <Span className={`${displayIconClass} flex-shrink-0`} aria-hidden="true" />}
           <Span id={valueId} className="truncate">{displayLabel}</Span>
         </Div>
         <Svg
@@ -377,6 +386,9 @@ export const SearchableDropdown: React.FC<SearchableDropdownProps> = ({
                               : 'text-gray-900 dark:text-white'
                           }`}
                         >
+                          {option.iconClass && (
+                            <Span className={`${option.iconClass} mr-2`} aria-hidden="true" />
+                          )}
                           {option.label}
                         </Div>
                         {option.description && (

@@ -1069,7 +1069,20 @@
                                                     {
                                                         "type": "basic",
                                                         "name": "P",
-                                                        "text": "{{orderData?.data?.shipping_address?.recipient_country_code}}"
+                                                        "children": [
+                                                            {
+                                                                "type": "basic",
+                                                                "name": "Span",
+                                                                "props": {
+                                                                    "className": "{{'fi fi-' + (orderData?.data?.shipping_address?.recipient_country_code ?? '').toLowerCase() + ' mr-1.5'}}"
+                                                                }
+                                                            },
+                                                            {
+                                                                "type": "basic",
+                                                                "name": "Span",
+                                                                "text": "{{$localized(orderData?.data?.shipping_address?.recipient_country_name) || orderData?.data?.shipping_address?.recipient_country_code}}"
+                                                            }
+                                                        ]
                                                     }
                                                 ]
                                             },

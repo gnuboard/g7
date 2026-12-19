@@ -13,7 +13,7 @@
         <responsive on="640-" class="ecommerce:grid ecommerce:grid-cols-2 ecommerce:gap-6"/>
         <div data-ref="default_country_field">
           <label class="ecommerce-form-label ecommerce:mb-1.5">$t:sirsoft-ecommerce.admin.settings.shipping.basic.default_country</label>
-          <select value="{{_local.form?.shipping?.default_country ?? 'KR'}}" class="ecommerce:w-full" options="{{(_local.form?.shipping?.available_countries ?? []).filter(c => c.is_active).map(c => ({value: c.code, label: ($localized(c.name, 'sirsoft-ecommerce::settings.countries.' + (c.code ?? '') + '.name') || c.code)}))}}" disabled="{{_computed.isReadOnly}}">
+          <select value="{{_local.form?.shipping?.default_country ?? 'KR'}}" class="ecommerce:w-full" options="{{(_local.form?.shipping?.available_countries ?? []).filter(c => c.is_active).map(c => ({value: c.code, label: ($localized(c.name, 'sirsoft-ecommerce::settings.countries.' + (c.code ?? '') + '.name') || c.code), iconClass: 'ecommerce-flag ecommerce-flag-' + (c.code ?? '').toLowerCase()}))}}" disabled="{{_computed.isReadOnly}}">
             <on type="change">
               <!-- 기본 배송 국가. 선택지는 아래 국가 목록 중 is_active 인 것만이고, 라벨은 언어팩(settings.countries.{code}.name)이 없으면 코드로 폴백한다. -->
               <set-state target="local" form.shipping.default_country="{{$event.target.value}}" :hasChanges="true"/>

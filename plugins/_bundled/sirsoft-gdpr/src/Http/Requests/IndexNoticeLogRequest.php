@@ -24,7 +24,9 @@ class IndexNoticeLogRequest extends FormRequest
      */
     public function rules(): array
     {
-        return ['page' => ['sometimes', 'integer', 'min:1'], 'per_page' => ['sometimes', 'integer', 'min:1', 'max:100']];
+        return ['page' => ['sometimes', 'integer', 'min:1'], 'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
+            // 회원 한정 — 이름 메뉴의 「이 회원으로 검색」이 싣는다
+            'user_uuid' => ['sometimes', 'nullable', 'string', 'uuid']];
     }
 
     /**
@@ -39,6 +41,7 @@ class IndexNoticeLogRequest extends FormRequest
         return [
             'page' => __('sirsoft-gdpr::messages.annual_notice.attributes.page'),
             'per_page' => __('sirsoft-gdpr::messages.annual_notice.attributes.per_page'),
+            'user_uuid' => __('sirsoft-gdpr::messages.annual_notice.attributes.user_uuid'),
         ];
     }
 }

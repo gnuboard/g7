@@ -6,7 +6,7 @@
  * - saveLabelSettings: 라벨 설정 모달에서 name/color API 저장 + 기간 로컬 업데이트
  */
 
-import { addCalendarDays, calendarDateIn, formatCalendarDate, resolveAccountTimezone } from '../utils/timezoneDate';
+import { addCalendarDays, calendarDateIn, formatCalendarDate, resolveAccountTimezone, resolveSiteTimezone } from '../utils/timezoneDate';
 
 /**
  * 커스텀 핸들러에 전달되는 액션 객체 인터페이스
@@ -33,16 +33,44 @@ interface ActionContext {
 interface LabelAssignment {
     id?: number;
     label_id: number;
-    started_at?: string | null;
-    ended_at?: string | null;
+    start_date?: string | null;
+    end_date?: string | null;
+    /** 오늘(사이트 표준시) 기준 기간 상태 — 서버 응답이 싣고, 화면에서 기간을 고치면 다시 계산한다 */
+    period_status?: LabelPeriodStatus;
 }
+
+/** 라벨 기간 상태 — 시작 전 · 끝남 · 유효 */
+type LabelPeriodStatus = 'scheduled' | 'ended' | 'active';
+
+/**
+ * 기간을 바꾼 배정에 새 기간 상태를 붙인다.
+ *
+ * 뱃지를 보일지는 서버가 사이트 표준시 날짜로 판정하므로(모든 방문자가 같은 라벨을 본다) 여기서도 같은 날짜로 잰다.
+ * 유효한 기간이면 상태를 붙이지 않는다 — 저장에 쓰이지 않는 표시용 값이다.
+ *
+ * @param assignment 기간을 바꾼 배정
+ * @returns 상태를 다시 계산한 배정
+ */
+const withPeriodStatus = (assignment: LabelAssignment): LabelAssignment => {
+    const { period_status: _previous, ...rest } = assignment;
+    const today = formatCalendarDate(calendarDateIn(new Date(), resolveSiteTimezone()));
+
+    if (rest.end_date && rest.end_date < today) {
+        return { ...rest, period_status: 'ended' };
+    }
+    if (rest.start_date && rest.start_date > today) {
+        return { ...rest, period_status: 'scheduled' };
+    }
+
+    return rest;
+};
 
 /**
  * 라벨 할당 토글 핸들러
  *
  * ChipCheckbox 클릭 시 라벨을 할당하거나 해제합니다.
  * - 이미 할당됨 → 제거
- * - 미할당 → 추가 (started_at: null, ended_at: null)
+ * - 미할당 → 추가 (start_date: null, end_date: null)
  * - lastClickedLabelId를 설정하여 미리보기 영역에 반영
  *
  * @param action 액션 객체 (params.labelId 필수)
@@ -82,8 +110,8 @@ export const toggleLabelAssignmentHandler = (
     // 미할당 → 추가 + 패널 전환
     const updatedAssignments: LabelAssignment[] = [...currentAssignments, {
         label_id: labelId,
-        started_at: null,
-        ended_at: null,
+        start_date: null,
+        end_date: null,
     }];
 
     G7Core?.state?.setLocal?.({
@@ -113,7 +141,7 @@ export const updateLabelPeriodInlineHandler = (
     const formLabelAssignments = localState.form?.label_assignments ?? [];
 
     const labelId = Number(action.params?.labelId);
-    const field = action.params?.field as 'started_at' | 'ended_at';
+    const field = action.params?.field as 'start_date' | 'end_date';
     const value = action.params?.value as string | null;
 
     if (!labelId || !field) {
@@ -127,10 +155,10 @@ export const updateLabelPeriodInlineHandler = (
         return;
     }
 
-    currentAssignments[idx] = {
+    currentAssignments[idx] = withPeriodStatus({
         ...currentAssignments[idx],
         [field]: value || null,
-    };
+    });
 
     G7Core?.state?.setLocal?.({
         'form.label_assignments': currentAssignments,
@@ -191,15 +219,49 @@ export const setLabelDatePresetInlineHandler = (
             break;
     }
 
-    currentAssignments[idx] = {
+    currentAssignments[idx] = withPeriodStatus({
         ...currentAssignments[idx],
-        started_at: startDate,
-        ended_at: endDate,
-    };
+        start_date: startDate,
+        end_date: endDate,
+    });
 
     G7Core?.state?.setLocal?.({
         'form.label_assignments': currentAssignments,
         hasChanges: true,
+    });
+};
+
+/**
+ * 일괄 라벨 창의 빠른 기간 핸들러
+ *
+ * `_global.bulkLabel` 의 시작일·종료일을 정한다. 시작일은 상품 폼의 빠른 기간과 같이 계정 시간대의 오늘이고,
+ * 「상시」(permanent)는 둘 다 비운다 — 아직 시작 전인 기간이 남지 않게 한다.
+ *
+ * @param action 액션 객체 (params.preset: '7d' | '14d' | '30d' | 'permanent')
+ * @param _context 액션 컨텍스트 (미사용)
+ */
+export const setBulkLabelPeriodHandler = (
+    action: ActionWithParams,
+    _context: ActionContext
+): void => {
+    const state = (window as any).G7Core?.state;
+    const preset = action.params?.preset as string;
+    const days: Record<string, number | null> = { '7d': 7, '14d': 14, '30d': 30, permanent: null };
+
+    if (!state?.setGlobal || !(preset in days)) {
+        return;
+    }
+
+    const today = calendarDateIn(new Date(), resolveAccountTimezone());
+    const length = days[preset];
+
+    state.setGlobal({
+        bulkLabel: {
+            ...(state.getGlobal?.()?.bulkLabel ?? {}),
+            preset,
+            start_date: length === null ? null : formatCalendarDate(today),
+            end_date: length === null ? null : addCalendarDays(today, length),
+        },
     });
 };
 
@@ -213,11 +275,11 @@ export const setLabelDatePresetInlineHandler = (
  * - 이전: _global.labelAssignmentsSnapshot 사용 (복사 후 필터링)
  * - 현재: G7Core.state.getParent()._local 직접 접근 + setParentLocal() 수정
  *
- * @param action 액션 객체
+ * @param _action 액션 객체 (미사용)
  * @param _context 액션 컨텍스트 (미사용)
  */
 export const confirmUncheckLabelHandler = (
-    action: ActionWithParams,
+    _action: ActionWithParams,
     _context: ActionContext
 ): void => {
     const G7Core = (window as any).G7Core;
@@ -256,7 +318,7 @@ export const confirmUncheckLabelHandler = (
  *
  * 모달에서 편집한 라벨 정보를 저장합니다.
  * - name/color → PUT API로 product_labels 원본 즉시 수정 (모든 상품에 반영)
- * - started_at/ended_at → 로컬 상태의 form.label_assignments 업데이트 (상품 저장 시 반영)
+ * - start_date/end_date → 로컬 상태의 form.label_assignments 업데이트 (상품 저장 시 반영)
  * - 성공 시 product_labels 데이터소스 리프레시 + 토스트 + 모달 닫기
  *
  * @param action 액션 객체
@@ -269,11 +331,11 @@ export const confirmUncheckLabelHandler = (
  * - DELETE API 호출로 product_labels 테이블에서 삭제
  * - 성공 시: product_labels 데이터소스 리프레시, 로컬 label_assignments에서 제거, 모달 닫기
  *
- * @param action 액션 객체
+ * @param _action 액션 객체 (미사용)
  * @param _context 액션 컨텍스트 (미사용)
  */
 export const deleteLabelHandler = async (
-    action: ActionWithParams,
+    _action: ActionWithParams,
     _context: ActionContext
 ): Promise<void> => {
     const G7Core = (window as any).G7Core;
@@ -329,7 +391,7 @@ export const deleteLabelHandler = async (
 };
 
 export const saveLabelSettingsHandler = async (
-    action: ActionWithParams,
+    _action: ActionWithParams,
     _context: ActionContext
 ): Promise<void> => {
     const G7Core = (window as any).G7Core;
@@ -343,8 +405,8 @@ export const saveLabelSettingsHandler = async (
     const labelFormData = currentState.labelFormData as {
         name: { ko: string; en: string };
         color: string | null;
-        started_at: string | null;
-        ended_at: string | null;
+        start_date: string | null;
+        end_date: string | null;
     };
 
     // A31: 생성/수정 겸용 — name.ko 만 필수 (editingLabelId 유무로 분기)
@@ -373,11 +435,11 @@ export const saveLabelSettingsHandler = async (
             const currentAssignments = [...formLabelAssignments] as LabelAssignment[];
             const updatedAssignments = currentAssignments.map(a => {
                 if (a.label_id === editingLabelId) {
-                    return {
+                    return withPeriodStatus({
                         ...a,
-                        started_at: labelFormData.started_at || null,
-                        ended_at: labelFormData.ended_at || null,
-                    };
+                        start_date: labelFormData.start_date || null,
+                        end_date: labelFormData.end_date || null,
+                    });
                 }
                 return a;
             });
@@ -405,8 +467,8 @@ export const saveLabelSettingsHandler = async (
                 const currentAssignments = [...formLabelAssignments] as LabelAssignment[];
                 const updatedAssignments = [...currentAssignments, {
                     label_id: newId,
-                    started_at: null,
-                    ended_at: null,
+                    start_date: null,
+                    end_date: null,
                 }];
 
                 G7Core?.state?.setLocal?.({

@@ -237,6 +237,32 @@ class EcommerceSettingsServiceCurrencyMergeTest extends ModuleTestCase
         $this->assertSame('🇰🇷', $krw['flag']);
         $this->assertSame('$', $usd['symbol']);
         $this->assertSame('¥', $jpy['symbol']);
+        // 화면은 이모지 대신 이 코드로 국기 그림을 그린다
+        $this->assertSame('kr', $krw['flag_code']);
+        $this->assertSame('us', $usd['flag_code']);
+    }
+
+    /**
+     * 통화 국기 코드가 환경설정 화면의 표와 같고, 표에 없는 통화는 빈 값인지 검증합니다.
+     *
+     * 통화 코드 앞 두 글자를 잘라 쓰면 BTC 가 부탄(bt) 국기가 되므로 추측하지 않는다.
+     *
+     * @effects currency_flag_code_matches_settings_screen_table
+     *
+     * @return void 반환값 없음
+     */
+    public function test_currency_flag_code_matches_settings_screen_table(): void
+    {
+        $layout = json_decode((string) file_get_contents(dirname(__DIR__, 3).'/resources/layouts/admin/admin_ecommerce_settings.json'), true);
+        $table = $layout['defines']['currencyToFlag'];
+
+        $this->assertNotEmpty($table);
+        foreach ($table as $currency => $flag) {
+            $this->assertSame($flag, EcommerceSettingsService::currencyFlagCode($currency), $currency);
+            $this->assertFileExists(dirname(__DIR__, 3)."/dist/vendor/flag-icons/7.2.3/flags/4x3/{$flag}.svg");
+        }
+        $this->assertSame('', EcommerceSettingsService::currencyFlagCode('BTC'));
+        $this->assertSame('kr', EcommerceSettingsService::currencyFlagCode('krw'));
     }
 
     // ──────────────────────────────────────────────

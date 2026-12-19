@@ -311,7 +311,7 @@ A 에만 있는 키와 그 B 소비자를 함께 본다(A 전용 키). 관련 �
 
 | 항목 | 확인 위치 |
 | --- | --- |
-| DevTools 추적 | `resources/js/core/template-engine/devtools/G7DevToolsCore.ts` |
+| DevTools 추적 | `resources/js/core/devtools/G7DevToolsCore.ts` |
 | WYSIWYG 편집 | `resources/js/core/template-engine/wysiwyg/components/PropertyPanel/*.tsx` — 위젯 규칙은 editor-widgets.md |
 | 규정 문서 | `docs/frontend/*.md` 에 새 기능 문서화 |
 

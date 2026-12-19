@@ -52,6 +52,7 @@ class AdminAccountRepository implements AdminAccountRepositoryInterface
             ->when(($filters['status'] ?? null) === 'active', fn (Builder $query) => $query->where('active', true))
             ->when(($filters['status'] ?? null) === 'inactive', fn (Builder $query) => $query->where('active', false))
             ->when(! empty($filters['via']), fn (Builder $query) => $query->where('linked_via', $filters['via']))
+            ->when(! empty($filters['user_uuid']), fn (Builder $query) => $query->whereHas('user', fn (Builder $user) => $user->where('uuid', $filters['user_uuid'])))
             // 관리자 화면의 회원 검색 규칙 — 이름 또는 닉네임(코어 DisplayNameQuery), 종전처럼 이메일도 찾는다
             ->when($q !== '', fn (Builder $query) => $query->whereHas('user', fn (Builder $user) => $user->where(function (Builder $where) use ($q) {
                 app(DisplayNameQuery::class)->constrainUsersForAdmin($where, $q);

@@ -48,7 +48,7 @@ function subLineParents(tree: unknown): Json[] {
 
 /** DOM 에 그대로 실을 속성만 고른다. */
 function domProps(props: Json): Json {
-    return Object.fromEntries(Object.entries(props).filter(([k]) => k.startsWith('data-') || k.startsWith('aria-') || k === 'role'));
+    return Object.fromEntries(Object.entries(props).filter(([k]) => k.startsWith('data-') || k.startsWith('aria-') || k === 'role' || k === 'title'));
 }
 
 /** 태그 하나를 그대로 그리는 시험 컴포넌트를 만든다. */
@@ -60,6 +60,8 @@ function passthrough(Tag: string): React.FC<any> {
 function registry() {
     const r = createMockComponentRegistry();
     r.register('basic', 'Div', passthrough('div'));
+    // 이름 메뉴는 자식(이름)만 그린다 — 메뉴 펼침은 컴포넌트 시험의 몫이다
+    r.register('composite', 'ActionMenu', passthrough('div'));
     r.register('basic', 'Span', passthrough('span'));
     r.register('basic', 'Td', passthrough('div'));
     r.register('basic', 'A', passthrough('a'));
@@ -123,7 +125,9 @@ describe('GDPR 관리자 화면 — 회원 실명 보조 줄', () => {
         expect(consentSubs).toHaveLength(1);
         expect(consentSubs[0].if).toBe('{{!!row.user?.real_name}}');
         // 표 칸 안에서는 `$t:키|인자={{row.값}}` 이 행 값을 받지 못하므로 식 안의 번역 호출을 쓴다
-        expect(consentSubs[0].props['aria-label']).toContain("$t('sirsoft-gdpr.common.real_name_sub', { name: row.user.real_name })");
+        expect(consentSubs[0].text).toContain("$t('sirsoft-gdpr.admin.list_tools.real_name', { name: row.user?.real_name })");
+        // 목록 칸은 이름 한 줄뿐이다 — 실명은 낭독기용 줄과 이름 툴팁으로만 알린다
+        expect(consentSubs[0].props.className).toContain('sr-only');
 
         expect(settingsParents).toHaveLength(2);
         expect(modalParents).toHaveLength(1);
@@ -151,8 +155,12 @@ describe('GDPR 관리자 화면 — 회원 실명 보조 줄', () => {
         ]);
 
         expect(drawn).toHaveLength(3);
-        expectSubLine(drawn[0], '홍길동');
-        expect(drawn[0].textContent).toContain('길동이 (a@example.com)');
+        const sub = drawn[0].querySelectorAll(`[data-testid="${SUB}"]`);
+        expect(sub).toHaveLength(1);
+        expect(sub[0].textContent).toBe('실명 홍길동');
+        const name = drawn[0].querySelector('[title]');
+        expect(name?.textContent).toBe('길동이');
+        expect(name?.getAttribute('title')).toBe('실명 홍길동 · a@example.com');
         expect(drawn[1].querySelectorAll(`[data-testid="${SUB}"]`)).toHaveLength(0);
         expect(drawn[2].querySelectorAll(`[data-testid="${SUB}"]`)).toHaveLength(0);
     });

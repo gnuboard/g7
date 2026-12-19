@@ -53,6 +53,18 @@ final class EcommerceScreenUrl
     }
 
     /**
+     * 라벨 상품 목록 — `{shop}/label/{slug}`.
+     *
+     * @param  string  $slug  라벨 주소 이름
+     * @param  bool  $absolute  절대 URL 여부
+     * @return string 주소
+     */
+    public static function label(string $slug, bool $absolute = false): string
+    {
+        return self::make('ecommerce.label', ShopPathResolver::path('label/{slug}'), ['slug' => $slug], $absolute);
+    }
+
+    /**
      * 기획전 목록 — `{shop}/exhibitions`.
      *
      * @param  bool  $absolute  절대 URL 여부

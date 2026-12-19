@@ -444,9 +444,16 @@ describe('진단·통계 화면', () => {
     expect(diag.permissions).toEqual(['sirsoft-social_login.settings.view']);
 
     const nodes = flatten(diag);
-    const nav = flatten(byId(nodes, 'webhook_status_filter').actions).find((a) => a.handler === 'navigate');
+    // 고르면 담기만 하고, 검색 버튼이 담아 둔 조건을 주소로 옮긴다
+    const picked = flatten(byId(nodes, 'webhook_status_filter').actions);
+    expect(picked.some((a) => a.handler === 'navigate')).toBe(false);
+    expect(JSON.stringify(byId(nodes, 'webhook_search_button').actions)).toContain('searchWebhooks');
+    const nav = diag.named_actions.searchWebhooks;
     expect(nav.params.mergeQuery).toBe(true);
-    expect(nav.params.query.webhook_status).toBe('{{$event.target.value}}');
+    expect(nav.params.query.webhook_status).toBe("{{_local.filter?.webhook_status || ''}}");
+    expect(nav.params.query.webhook_page).toBe('');
+    expect(sources.attempts.params.per_page).toContain('query.attempt_per_page');
+    expect(sources.webhookEvents.params.per_page).toContain('query.webhook_per_page');
     for (const id of ['queue_card', 'mail_card', 'mock_card', 'members_card', 'providers_status_table', 'attempts_datagrid', 'webhooks_datagrid']) {
       expect(byId(nodes, id), id).toBeTruthy();
     }

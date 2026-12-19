@@ -388,7 +388,9 @@
       "customer": "Filed by customer"
     },
     "collection_overdue": "Overdue returns only",
-    "pending_refund": "Refund not filed only"
+    "pending_refund": "Refund not filed only",
+    "member_filter_notice": "Showing requests from one member only.",
+    "member_filter_clear": "Clear member filter"
   },
   "search": {
     "placeholder": "Enter a keyword...",
@@ -434,7 +436,9 @@
     "cancel": "Cancel",
     "edit": "Edit",
     "delete": "Delete",
-    "view_detail": "View detail"
+    "view_detail": "View detail",
+    "view_member": "View member",
+    "search_by_requester": "Search by requester"
   },
   "column": {
     "refund_progress_more": "+{{count}} more",

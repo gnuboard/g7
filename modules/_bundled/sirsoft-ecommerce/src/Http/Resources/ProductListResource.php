@@ -123,14 +123,9 @@ class ProductListResource extends BaseApiResource
             ),
 
             // 라벨
-            'labels' => $this->whenLoaded('activeLabelAssignments', fn () => $this->activeLabelAssignments
-                ->filter(fn ($a) => $a->label && $a->label->is_active)
-                ->sortBy(fn ($a) => $a->label->sort_order)
-                ->map(fn ($a) => [
-                    'name' => LocalizedValue::pick($a->label->name ?? []) ?? '',
-                    'color' => $a->label->color,
-                ])->values()
-            ),
+            'labels' => $this->whenLoaded('activeLabelAssignments', fn () => $this->resource->publicLabels()),
+            // 관리자 목록 — 붙은 라벨 전부와 그 상태(기간·사용 여부). 관리자 목록 조회만 `labelAssignments` 를 싣는다
+            'label_assignments' => $this->whenLoaded('labelAssignments', fn () => $this->resolveLabelAssignments()),
 
             // 리뷰 통계 — 조회 시 조인으로 붙는 집계다.
             // 값이 null 인지가 아니라 **집계 컬럼이 붙었는지**로 판정한다. 리뷰 0건이면 COUNT/AVG
@@ -317,5 +312,34 @@ class ProductListResource extends BaseApiResource
     protected function ownerField(): ?string
     {
         return 'created_by';
+    }
+
+    /**
+     * 관리자 목록 행에 보일 라벨 연결을 반환합니다.
+     *
+     * 라벨 관리 화면의 순서(순서 값 → 번호)대로 늘어놓고, 라벨이 지워진 연결은 뺍니다.
+     *
+     * @return array<int, array{label_id: int, slug: ?string, name: string, color: ?string, is_active: bool, period_status: string, start_date: ?string, end_date: ?string}> 라벨 연결 목록
+     */
+    private function resolveLabelAssignments(): array
+    {
+        return $this->resource->labelAssignments
+            ->filter(fn ($assignment) => $assignment->label !== null)
+            ->sortBy([
+                fn ($a, $b) => $a->label->sort_order <=> $b->label->sort_order,
+                fn ($a, $b) => $a->label->id <=> $b->label->id,
+            ])
+            ->map(fn ($assignment) => [
+                'label_id' => (int) $assignment->label_id,
+                'slug' => $assignment->label->slug,
+                'name' => $assignment->label->getLocalizedName(),
+                'color' => $assignment->label->color,
+                'is_active' => (bool) $assignment->label->is_active,
+                'period_status' => $assignment->periodStatus(),
+                'start_date' => $assignment->start_date?->toDateString(),
+                'end_date' => $assignment->end_date?->toDateString(),
+            ])
+            ->values()
+            ->all();
     }
 }

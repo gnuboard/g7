@@ -125,7 +125,7 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({
 
   return (
     <Span
-      className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium border ${styleClasses} ${className}`}
+      className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium whitespace-nowrap border ${styleClasses} ${className}`}
       style={style}
       id={id} {...editorAttrs}
     >

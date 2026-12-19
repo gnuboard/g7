@@ -484,6 +484,30 @@ class Product extends Model implements FulltextSearchable
     }
 
     /**
+     * 사용자 화면에 보일 라벨 뱃지를 돌려줍니다 (목록·상세·통합검색·찜이 함께 쓰는 단일 판정).
+     *
+     * 오늘 유효한 연결 중 사용 중인 라벨만, 라벨 순서대로 싣는다. 같은 라벨이 여러 줄로 붙어 있어도 한 번만 나온다.
+     * `activeLabelAssignments.label` 을 미리 실은 뒤 부른다.
+     *
+     * @return array<int, array{slug: string|null, name: string, color: string|null}> 뱃지 목록
+     */
+    public function publicLabels(): array
+    {
+        return $this->activeLabelAssignments
+            ->map(fn (ProductLabelAssignment $assignment) => $assignment->label)
+            ->filter(fn (?ProductLabel $label) => $label !== null && $label->is_active)
+            ->unique('id')
+            ->sortBy([['sort_order', 'asc'], ['id', 'asc']])
+            ->map(fn (ProductLabel $label) => [
+                'slug' => $label->slug,
+                'name' => $label->getLocalizedName(),
+                'color' => $label->color,
+            ])
+            ->values()
+            ->all();
+    }
+
+    /**
      * 상품정보제공고시 관계
      *
      * @return HasOne 상품정보제공고시 모델과의 관계

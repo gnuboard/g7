@@ -191,38 +191,79 @@
                                 ]
                             },
                             {
+                                "id": "page_header_actions",
                                 "type": "basic",
-                                "name": "A",
-                                "actions": [
-                                    {
-                                        "comment": "새 배송정책 등록. 등록을 취소하고 돌아왔을 때를 위해 목록 상태를 넘긴다",
-                                        "type": "click",
-                                        "handler": "navigate",
-                                        "params": {
-                                            "mergeQuery": true,
-                                            "query": {}
-                                        }
-                                    }
-                                ],
+                                "name": "Div",
                                 "props": {
-                                    "href": "/admin/ecommerce/shipping-policies/create",
-                                    "mergeQuery": true,
-                                    "className": "ecommerce-button ecommerce-btn ecommerce-btn-primary ecommerce:aria-disabled:opacity-50 ecommerce:aria-disabled:cursor-not-allowed",
-                                    "disabled": "{{shipping_policies?.data?.abilities?.can_create !== true}}"
+                                    "className": "ecommerce-flex-center ecommerce:gap-2"
                                 },
                                 "children": [
                                     {
+                                        "id": "refresh_button",
                                         "type": "basic",
-                                        "name": "Icon",
+                                        "name": "Button",
+                                        "actions": [
+                                            {
+                                                "comment": "새로고침 — 보고 있던 목록(같은 조건·쪽)을 다시 부른다",
+                                                "type": "click",
+                                                "handler": "refetchDataSource",
+                                                "params": {
+                                                    "dataSourceId": "shipping_policies"
+                                                }
+                                            }
+                                        ],
                                         "props": {
-                                            "name": "plus",
-                                            "size": "sm"
-                                        }
+                                            "type": "button",
+                                            "className": "ecommerce-btn ecommerce-btn-icon ecommerce:shrink-0",
+                                            "aria-label": "$t:common.refresh",
+                                            "title": "$t:common.refresh"
+                                        },
+                                        "children": [
+                                            {
+                                                "type": "basic",
+                                                "name": "Icon",
+                                                "props": {
+                                                    "name": "arrows-rotate",
+                                                    "className": "ecommerce:text-xl"
+                                                }
+                                            }
+                                        ]
                                     },
                                     {
                                         "type": "basic",
-                                        "name": "Span",
-                                        "text": "$t:sirsoft-ecommerce.admin.shipping_policy.add"
+                                        "name": "A",
+                                        "actions": [
+                                            {
+                                                "comment": "새 배송정책 등록. 등록을 취소하고 돌아왔을 때를 위해 목록 상태를 넘긴다",
+                                                "type": "click",
+                                                "handler": "navigate",
+                                                "params": {
+                                                    "mergeQuery": true,
+                                                    "query": {}
+                                                }
+                                            }
+                                        ],
+                                        "props": {
+                                            "href": "/admin/ecommerce/shipping-policies/create",
+                                            "mergeQuery": true,
+                                            "className": "ecommerce-button ecommerce-btn ecommerce-btn-primary ecommerce:aria-disabled:opacity-50 ecommerce:aria-disabled:cursor-not-allowed",
+                                            "disabled": "{{shipping_policies?.data?.abilities?.can_create !== true}}"
+                                        },
+                                        "children": [
+                                            {
+                                                "type": "basic",
+                                                "name": "Icon",
+                                                "props": {
+                                                    "name": "plus",
+                                                    "size": "sm"
+                                                }
+                                            },
+                                            {
+                                                "type": "basic",
+                                                "name": "Span",
+                                                "text": "$t:sirsoft-ecommerce.admin.shipping_policy.add"
+                                            }
+                                        ]
                                     }
                                 ]
                             }

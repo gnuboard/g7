@@ -4,6 +4,12 @@
 형식은 [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/)를 따르며,
 [Semantic Versioning](https://semver.org/lang/ko/)을 준수합니다.
 
+## [1.1.2] - 2026-12-18
+
+### Changed
+
+- 환율 반영 이력 목록 화면의 조작을 주문 관리 목록과 같은 형태로 맞췄습니다. 검색 조건은 고르는 즉시가 아니라 [검색]을 눌러야 적용되고, [초기화]로 한 번에 비웁니다. 총 건수와 쪽당 개수 선택을 더했습니다.
+
 ## [1.1.1] - 2026-11-27
 
 ### Changed

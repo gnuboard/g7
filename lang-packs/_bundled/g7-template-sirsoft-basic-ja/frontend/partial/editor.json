@@ -761,6 +761,18 @@
     },
     "ps_empty_text": {
       "label": "0件のときの文言"
+    },
+    "lb_view": {
+      "label": "形態",
+      "grid": "グリッド",
+      "rail": "横一列",
+      "list": "リスト"
+    },
+    "lb_show_title": {
+      "label": "タイトル表示"
+    },
+    "lb_show_more": {
+      "label": "もっと見る表示"
     }
   },
   "component": {
@@ -830,7 +842,12 @@
       "posts": "投稿一覧",
       "groups": "掲示板ごとのまとまり"
     },
-    "popular_searches": "人気検索語"
+    "popular_searches": "人気検索語",
+    "label_products": {
+      "label": "ラベル商品の陳列",
+      "label_info": "ラベル情報",
+      "products": "商品一覧"
+    }
   },
   "action": {
     "go_to_page": {
@@ -1046,9 +1063,9 @@
     "param_field_b": "2番目の値パス"
   },
   "state": {
-    "page_placements_home_with_items": "項目あり",
-    "page_placements_home_empty_items": "掲載項目0件",
-    "page_placements_home_empty_content": "本文が空",
+    "page_placements_home_with_items": "ページ項目あり",
+    "page_placements_home_empty_items": "ページ項目0件",
+    "page_placements_home_empty_content": "ページ本文が空",
     "login_default": "デフォルト",
     "login_failed": "ログイン失敗",
     "search_with_results": "検索結果あり",
@@ -1322,6 +1339,8 @@
     "siblingPosts": "この掲示板の投稿（投稿表示の下の一覧）",
     "exhibition": "特集詳細",
     "exhibitionCategories": "特集カテゴリ一覧",
-    "exhibitions": "特集一覧"
+    "exhibitions": "特集一覧",
+    "label": "ラベル",
+    "shop_labels": "ラベルチップ一覧"
   }
 }

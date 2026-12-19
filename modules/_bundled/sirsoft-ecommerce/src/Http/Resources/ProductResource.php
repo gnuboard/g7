@@ -114,8 +114,8 @@ class ProductResource extends BaseApiResource
             'seller_email' => $this->seller_email,
             'admin_memo' => $this->admin_memo,
 
-            // 라벨
-            'label_assignments' => $this->whenLoaded('activeLabelAssignments', fn () => $this->activeLabelAssignments->map(fn ($assignment) => [
+            // 라벨 — 상품 수정 화면이 이 값을 그대로 되보내 저장하므로 예정·만료 연결까지 전부 싣는다(빠지면 저장 때 지워진다)
+            'label_assignments' => $this->whenLoaded('labelAssignments', fn () => $this->labelAssignments->map(fn ($assignment) => [
                 'id' => $assignment->id,
                 'label_id' => $assignment->label_id,
                 'label' => $assignment->label ? [
@@ -124,9 +124,10 @@ class ProductResource extends BaseApiResource
                     'name_localized' => $assignment->label->getLocalizedName(),
                     'color' => $assignment->label->color,
                 ] : null,
-                'started_at' => $assignment->started_at,
-                'ended_at' => $assignment->ended_at,
-            ])),
+                'start_date' => $assignment->start_date?->toDateString(),
+                'end_date' => $assignment->end_date?->toDateString(),
+                'period_status' => $assignment->periodStatus(),
+            ])->values()),
 
             // 관련상품 직접 지정 — 진열 순서대로. 관리자 상세 응답에서만 실린다
             'related_products' => $this->whenLoaded('manualRelations', fn () => $this->manualRelations
