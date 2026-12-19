@@ -1,0 +1,21 @@
+feature: 인증 앱 카드 문구 — 사이트 2단계 인증이 꺼져 있을 때
+
+description: |
+  등록 카드가 「로그인할 때 인증 앱의 코드를 확인합니다」 라고 했지만 사이트 보안 설정 「2단계 인증」 이 꺼져 있으면(또는
+  적용 범위가 관리자뿐인데 일반 회원이면) 비밀번호만으로 로그인됐다. 등록 상태 응답에 `applies_at_login` 을 싣고 — 값은
+  로그인 판정과 같은 코어 함수(`AuthService::twoFactorAppliesTo()`) — false 일 때만 「사이트에서 2단계 인증을 켜야 적용됩니다」
+  문구로 바꾼다. true·null(판정 함수가 없는 코어)이면 종전 문구다.
+
+  조용히 깨지는 지점:
+    - 화면이 사이트 설정을 따로 읽으면 판정이 두 벌이 되어 적용 범위(관리자만)를 놓친다.
+    - 등록 전 안내도 같은 거짓을 말한다 — 안내·등록 후 카드 둘 다 바꾼다(회원 마이페이지·관리자 「인증 앱 등록」).
+
+axes:
+  case: [backend_applies_flag, card_copy, lang_keys]
+
+effects:
+  - totp_card_says_site_setting_required_when_off
+
+test_files:
+  - plugins/_bundled/sirsoft-totp/tests/Feature/TotpEnrollmentAppliesAtLoginTest.php
+  - plugins/_bundled/sirsoft-totp/resources/js/__tests__/layouts/totpCardSiteOffCopy.test.ts

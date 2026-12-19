@@ -1287,6 +1287,7 @@
                                                     ]
                                                 },
                                                 {
+                                                    "comment": "게시판째 지워진 글은 작성자도 null 로 온다 — 빈 칸이 gap 을 차지하지 않게 있을 때만 그린다",
                                                     "type": "basic",
                                                     "name": "Div",
                                                     "props": {
@@ -1296,6 +1297,7 @@
                                                         {
                                                             "type": "basic",
                                                             "name": "Span",
+                                                            "if": "{{!!item.author_name}}",
                                                             "text": "{{item.author_name ?? ''}}"
                                                         },
                                                         {

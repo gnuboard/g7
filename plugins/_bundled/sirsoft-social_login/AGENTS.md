@@ -145,9 +145,9 @@
 | 종류 | 개수 | 위치 |
 |---|---|---|
 | PHPUnit | 50개 | `plugins/_bundled/sirsoft-social_login/tests` |
-| Vitest | 10개 | `vitest.config.ts` |
+| Vitest | 11개 | `vitest.config.ts` |
 | Playwright | 8개 | `tests/Playwright` |
-| 시나리오 매니페스트 | 23개 | `tests/scenarios` |
+| 시나리오 매니페스트 | 24개 | `tests/scenarios` |
 
 기저 TestCase: `tests/PluginTestCase.php` — 확장 테스트는 이 클래스를 상속합니다 (`Tests\TestCase` 직접 상속 금지).
 

@@ -1,0 +1,20 @@
+feature: 관리자 주문·클레임 상세 결제정보 — 할인 내역이 최종 결제금액과 맞아떨어진다
+
+description: |
+  관리자 주문 상세와 클레임 상세의 결제정보는 「총 할인」 아래에 상품 쿠폰만 「쿠폰」으로 보였고 주문 쿠폰 줄이 없었으며,
+  배송비 쿠폰 할인은 주문 리소스에 재료가 없어 어디에도 나오지 않았다. 그래서 주문금액 + 배송비 − 총 할인 − 마일리지 가
+  최종 결제금액과 달랐다(47,000 + 2,500 − 6,500 − 3,000 = 40,000 ≠ 37,500, 2차 브라우저 실측 2026-12-19 D18).
+  회원 주문 상세는 같은 주문을 맞게 보였다. 주문 리소스가 배송비 할인액을 내고, 두 화면이 상품쿠폰·주문쿠폰·배송비쿠폰 할인 줄을
+  취소 창과 같은 이름으로 그린다.
+
+axes:
+  field: [shipping_discount, shipping_discount_zero, order_coupon_row, shipping_discount_row, row_labels]
+
+effects:
+  - order_resource_exposes_shipping_discount_amount
+  - order_resource_shipping_discount_zero_when_none
+  - admin_payment_info_draws_order_coupon_and_shipping_discount_rows
+
+test_files:
+  - modules/_bundled/sirsoft-ecommerce/tests/Unit/Resources/AdminOrderPaymentBreakdownFieldsTest.php
+  - modules/_bundled/sirsoft-ecommerce/resources/js/__tests__/layouts/adminOrderPaymentBreakdown.test.ts

@@ -58,6 +58,7 @@ exclusions:
 effects:
   # 백엔드 — 목록·검색·필터
   - admin_scrap_index_requires_view_permission
+  - admin_scrap_deleted_row_hides_empty_title   # 원글·게시판이 지워진 행에서 빈 제목 칸을 그리지 않음(불변식 재스캔 2026-12-19)
   - admin_scrap_index_lists_all_members
   - admin_scrap_index_filters_by_user
   - admin_scrap_index_filters_by_user_uuid
@@ -138,6 +139,7 @@ effects:
   - admin_list_member_menu_search_scopes_list
 
 test_files:
+  - modules/_bundled/sirsoft-board/resources/js/__tests__/layouts/admin-scraps-deleted-row-empty-title.test.ts
   - modules/_bundled/sirsoft-board/tests/Feature/Admin/AdminPostScrapTest.php
   - modules/_bundled/sirsoft-board/resources/js/__tests__/layouts/admin-board-scraps-index.test.tsx
   - modules/_bundled/sirsoft-board/resources/js/__tests__/layouts/admin-user-scraps-tab.test.tsx

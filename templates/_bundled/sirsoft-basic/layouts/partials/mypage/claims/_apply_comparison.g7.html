@@ -92,8 +92,8 @@ P3-① — adjustment.cancel_blocked 면 사유 + 안내를 이 자리에 남기
             <span class="{{(_local.claimEstimate?.adjustment?.original_snapshot?.total_order_coupon_discount_amount ?? 0) !== (_local.claimEstimate?.adjustment?.recalculated_snapshot?.total_order_coupon_discount_amount ?? 0) ? 'text-red-600 dark:text-red-400 font-semibold' : 'text-gray-900 dark:text-white'}}">{{(_local.claimEstimate?.adjustment?.recalculated_snapshot?.total_order_coupon_discount_amount ?? 0) > 0 ? '-' : ''}}{{_local.claimEstimate?.adjustment?.recalculated_snapshot?.formatted?.total_order_coupon_discount_amount ?? ''}}</span>
           </div>
         </div>
-        <!-- row_code_discount — total_code_discount_amount -->
-        <div class="grid grid-cols-3 gap-x-3 gap-y-1 py-0.5" data-row="total_code_discount_amount">
+        <!-- row_code_discount — total_code_discount_amount. 할인코드는 주문서에서 받지 않는다(Q7) — 비교 전·후가 모두 0 이면 「0 → 0」 줄을 그리지 않는다 -->
+        <div data-if="{{(_local.claimEstimate?.adjustment?.original_snapshot?.total_code_discount_amount ?? 0) > 0 || (_local.claimEstimate?.adjustment?.recalculated_snapshot?.total_code_discount_amount ?? 0) > 0}}" class="grid grid-cols-3 gap-x-3 gap-y-1 py-0.5" data-row="total_code_discount_amount">
           <span class="text-gray-600 dark:text-gray-400 break-keep">$t:claim.apply.comparison.row_code_discount</span>
           <div class="text-right">
             <span class="text-gray-900 dark:text-white">{{(_local.claimEstimate?.adjustment?.original_snapshot?.total_code_discount_amount ?? 0) > 0 ? '-' : ''}}{{_local.claimEstimate?.adjustment?.original_snapshot?.formatted?.total_code_discount_amount ?? ''}}</span>

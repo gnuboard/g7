@@ -859,6 +859,9 @@ class ClaimDetailScreenTest extends ModuleTestCase
             'total_paid_amount_formatted',
             'total_tax_amount_formatted',
             'total_vat_amount_formatted',
+            // 할인 내역이 최종 결제금액과 맞아떨어지려면 주문 쿠폰·배송비 쿠폰 할인 줄의 재료가 있어야 한다
+            'total_order_coupon_discount_amount_formatted',
+            'shipping_discount_amount_formatted',
         ] as $key) {
             $this->assertArrayHasKey($key, $order);
         }

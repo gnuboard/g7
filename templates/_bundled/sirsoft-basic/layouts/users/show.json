@@ -38,6 +38,31 @@
                     "params": {
                         "target": "content"
                     }
+                },
+                "default": {
+                    "comment": "그 밖의 받기 실패(500·네트워크 끊김) — 처음 받기는 본문 오류 화면, 다시 받기 실패는 받아 둔 화면을 두고 알린다(회원 주문 상세와 같은 처리)",
+                    "handler": "conditions",
+                    "conditions": [
+                        {
+                            "if": "{{error.refetch}}",
+                            "then": {
+                                "handler": "toast",
+                                "params": {
+                                    "type": "error",
+                                    "message": "$t:core.errors.refresh_failed"
+                                }
+                            }
+                        },
+                        {
+                            "then": {
+                                "handler": "showErrorPage",
+                                "params": {
+                                    "errorCode": "{{error.status}}",
+                                    "target": "content"
+                                }
+                            }
+                        }
+                    ]
                 }
             },
             "comment": "프로필 본문 — 화면에 다시 들어올 때마다 새로 받는다(자기 프로필을 고치고 돌아오는 경우가 있다).\n       로그인했으면 토큰을 싣는다(auth_mode optional) — 비공개 프로필도 본인에게는 전부 보이는데, 토큰이 없으면 서버가 본인을 알아보지 못해 본인에게도 비공개 안내가 뜬다."

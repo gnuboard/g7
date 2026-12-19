@@ -1,0 +1,13 @@
+feature: 관리자 게시글 목록 — 글 하나 삭제 실패 안내
+
+description: |
+  관리자 게시글 목록의 글 하나 삭제 확인 창이 실패하면 로딩 깃발만 내려 아무 안내가 없었다(2차 브라우저 실측 G2 전수 D27, D12 결함군). 서버 사유를 오류 알림으로 띄운다.
+
+axes:
+  result: [error]
+
+effects:
+  - admin_board_post_delete_error_toast
+
+test_files:
+  - modules/_bundled/sirsoft-board/resources/js/__tests__/layouts/adminBoardPostDeleteErrorFeedback.test.ts

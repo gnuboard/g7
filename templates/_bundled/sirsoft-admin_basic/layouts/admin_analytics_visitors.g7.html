@@ -11,6 +11,7 @@
   <data-source id="analytics_visitors" label_key="$t:editor.data_source.analytics_visitors" type="api" endpoint="/api/admin/analytics/visitors" method="GET" :auto_fetch="true" :auth_required="true" loading_strategy="progressive">
     <params preset="{{query.from ? undefined : (query.preset || '7d')}}" from="{{query.from}}" to="{{query.to}}" q="{{query.q}}" type="{{query.type}}" page="{{query.page || 1}}" per_page="{{query.per_page || 25}}"/>
     <fallback>
+      <field name="unavailable" :value="true"/>
       <field name="data">
         <field name="data" :value="[]"/>
         <field name="pagination">
@@ -174,7 +175,20 @@
         </div>
         <div class="overflow-x-auto">
           <blur-until-loaded sources="analytics_visitors"/>
-          <data-grid pageHref="/admin/analytics/visitors?page={page}" :pageHrefMergeQuery="true" data-type="composite" data-ref="analytics_visitors_grid" data="{{analytics_visitors?.data?.data ?? []}}" :pagination="true" :serverSidePagination="true" serverCurrentPage="{{+(query.page || 1)}}" :serverTotalPages="null" serverHasMorePages="{{analytics_visitors?.data?.pagination?.has_more ?? false}}" pageSize="{{+(query.per_page || 25)}}" :alwaysShowPagination="true" idField="visitor_key" :selectable="false" :sortable="false" emptyMessage="{{analytics_visitors === undefined ? '' : $t('admin.analytics.common.empty_title')}}" actionsColumnHeader="$t:common.actions">
+          <!-- 불러오기 실패는 빈 기간이 아니다 — 개요·리포트 표와 같은 실패 카드로 말한다(변종 실측 2026-12-19) -->
+          <div data-ref="visitors_load_failed" data-if="{{analytics_visitors?.unavailable === true}}" class="alert-danger mb-4">
+            <div class="flex-center gap-3">
+              <icon name="triangle-exclamation" class="text-xl text-red-600 dark:text-red-400 flex-shrink-0"/>
+              <p class="text-error-soft flex-1">$t:admin.analytics.alerts.load_failed</p>
+              <button data-ref="visitors_retry_button" type="button" class="text-sm font-medium underline text-red-800 dark:text-red-200">
+                <on type="click">
+                  <refetch-data-source dataSourceId="analytics_visitors"/>
+                </on>
+                $t:admin.analytics.alerts.load_failed_retry
+              </button>
+            </div>
+          </div>
+          <data-grid pageHref="/admin/analytics/visitors?page={page}" :pageHrefMergeQuery="true" data-type="composite" data-ref="analytics_visitors_grid" data="{{analytics_visitors?.data?.data ?? []}}" :pagination="true" :serverSidePagination="true" serverCurrentPage="{{+(query.page || 1)}}" :serverTotalPages="null" serverHasMorePages="{{analytics_visitors?.data?.pagination?.has_more ?? false}}" pageSize="{{+(query.per_page || 25)}}" :alwaysShowPagination="true" idField="visitor_key" :selectable="false" :sortable="false" emptyMessage="{{analytics_visitors === undefined || analytics_visitors?.unavailable === true ? '' : $t('admin.analytics.common.empty_title')}}" actionsColumnHeader="$t:common.actions">
             <on type="action" event="onPageChange">
               <!-- 쪽 이동 — `page` 만 바꾼다. 총 쪽 수를 모르는 목록이라 다음 쪽 버튼은 응답의 `has_more` 가 가른다. -->
               <navigate path="/admin/analytics/visitors" :mergeQuery="true" :replace="true" transition_overlay_target="analytics_visitors_grid__body">

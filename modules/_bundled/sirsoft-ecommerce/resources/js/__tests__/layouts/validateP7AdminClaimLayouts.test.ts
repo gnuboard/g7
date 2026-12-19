@@ -421,8 +421,11 @@ describe('P7 후속 — 서버가 확정한 응답 필드로 옮긴다', () => {
      */
     it('결제 카드와 비교표가 적립 포인트 formatted 를 먼저 읽는다', () => {
         const payment = renderJson(claimPayment);
-        expect(payment).toContain('"if":"{{claim?.data?.order?.total_earned_points_amount_formatted != null}}"');
-        expect(payment).toContain('"text":"{{claim?.data?.order?.total_earned_points_amount_formatted}}"');
+        // 클레임 뒤 실제 기준: 「적립 완료」 는 완료 formatted, 「적립 예정」 은 남은 몫 formatted 를 먼저 읽고
+        // 필드가 없는 옛 응답만 목표액 formatted 로 떨어진다.
+        expect(payment).toContain('"text":"{{claim?.data?.order?.earned_points_done_amount_formatted}}"');
+        expect(payment).toContain('"if":"{{(claim?.data?.order?.earned_points_remaining_amount_formatted ?? claim?.data?.order?.total_earned_points_amount_formatted) != null}}"');
+        expect(payment).toContain('{{claim?.data?.order?.earned_points_remaining_amount_formatted ?? claim?.data?.order?.total_earned_points_amount_formatted}}');
 
         const comparison = renderJson(claimComparison);
         expect(comparison).toContain('calculation_comparison?.original?.total_earned_points_amount_formatted ??');

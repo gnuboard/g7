@@ -133,8 +133,9 @@
         <p class="text-xs text-gray-600 dark:text-gray-400 mt-2">$t:shop.checkout.refund_bank_partial_notice</p>
       </div>
     </div>
-    <!-- 무통장입금 선택 시 계좌 선택 및 입금자명 -->
-    <div data-if="{{_computed.selectedPaymentMethod === 'dbank'}}" class="p-4 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
+    <!-- 무통장입금 선택 시 계좌 선택 및 입금자명. 고를 수단이 0개면 기본 선택 계산값이 'dbank' 로 떨어지므로, 무통장이
+         실제로 고를 수 있는 수단일 때만 그린다 — 안 그러면 「고를 결제 방법이 없음」 안내 밑에 계좌 없는 입력 칸이 함께 보인다 -->
+    <div data-if="{{_computed.selectedPaymentMethod === 'dbank' &amp;&amp; (_computed.selectablePaymentMethods ?? []).length &gt; 0}}" class="p-4 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
       <responsive on="portable" class="p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg"/>
       <p class="text-sm text-gray-600 dark:text-gray-400 mb-3">
         <responsive on="portable" class="text-xs text-gray-600 dark:text-gray-400 mb-2"/>

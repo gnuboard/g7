@@ -1488,6 +1488,13 @@ class OrderService
                 'confirmed_at' => now(),
             ]);
 
+            // 배송 기록도 배송완료로 올린다(Q9) — 관리자 일괄 변경과 같은 대응표·같은 시각(확정 시각). 배송중에서
+            // 바로 확정한 상품이 회원 주문 상세 「배송 현황」 에 배송중으로 남지 않게 한다.
+            $this->syncShippingRecordState(
+                [['order_option_id' => $option->id, 'order_id' => $order->id, 'previous' => '', 'new' => OrderStatusEnum::CONFIRMED->value]],
+                OrderStatusEnum::CONFIRMED->value
+            );
+
             // 모든 비취소 옵션이 확정되면 주문도 CONFIRMED로 전환
             // 취소 옵션 제외 집합은 OrderStatusEnum::syncExcludedValues() SSoT 를 따른다.
             $hasUnconfirmed = $order->options()

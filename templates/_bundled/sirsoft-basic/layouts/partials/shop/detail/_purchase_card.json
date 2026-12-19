@@ -173,7 +173,7 @@
                                 "type": "button",
                                 "data-testid": "buy-now",
                                 "className": "w-full py-3 bg-gray-900 dark:bg-white text-white dark:text-gray-900 rounded-lg font-medium cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed",
-                                "disabled": "{{(_local.isOrdering || (Array.isArray(product.data?.options) && product.data.options.length === 0) || product.data?.is_shippable_to_selected_country === false || ((product.data?.has_options && (product.data?.options?.length ?? 0) > 1) && ((_local.selectedOptionItems ?? []).reduce((s, i) => s + i.quantity, 0) < (product.data?.min_purchase_qty ?? 1) || (product.data?.max_purchase_qty > 0 && (_local.selectedOptionItems ?? []).reduce((s, i) => s + i.quantity, 0) > product.data.max_purchase_qty)))) || (product.data?.abilities?.can_order !== true && !_computed.guestCheckoutBlocked)}}"
+                                "disabled": "{{(_local.isOrdering || $computed.purchaseSoldOut || (Array.isArray(product.data?.options) && product.data.options.length === 0) || product.data?.is_shippable_to_selected_country === false || ((product.data?.has_options && (product.data?.options?.length ?? 0) > 1) && ((_local.selectedOptionItems ?? []).reduce((s, i) => s + i.quantity, 0) < (product.data?.min_purchase_qty ?? 1) || (product.data?.max_purchase_qty > 0 && (_local.selectedOptionItems ?? []).reduce((s, i) => s + i.quantity, 0) > product.data.max_purchase_qty)))) || (product.data?.abilities?.can_order !== true && !_computed.guestCheckoutBlocked)}}"
                             },
                             "children": [
                                 {
@@ -223,7 +223,7 @@
                                 "type": "button",
                                 "data-testid": "add-to-cart",
                                 "className": "w-full py-3 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg font-medium flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed",
-                                "disabled": "{{_local.isAddingToCart || _local.isOrdering || (Array.isArray(product.data?.options) && product.data.options.length === 0) || product.data?.is_shippable_to_selected_country === false || ((product.data?.has_options && (product.data?.options?.length ?? 0) > 1) && ((_local.selectedOptionItems ?? []).reduce((s, i) => s + i.quantity, 0) < (product.data?.min_purchase_qty ?? 1) || (product.data?.max_purchase_qty > 0 && (_local.selectedOptionItems ?? []).reduce((s, i) => s + i.quantity, 0) > product.data.max_purchase_qty)))}}"
+                                "disabled": "{{_local.isAddingToCart || _local.isOrdering || $computed.purchaseSoldOut || (Array.isArray(product.data?.options) && product.data.options.length === 0) || product.data?.is_shippable_to_selected_country === false || ((product.data?.has_options && (product.data?.options?.length ?? 0) > 1) && ((_local.selectedOptionItems ?? []).reduce((s, i) => s + i.quantity, 0) < (product.data?.min_purchase_qty ?? 1) || (product.data?.max_purchase_qty > 0 && (_local.selectedOptionItems ?? []).reduce((s, i) => s + i.quantity, 0) > product.data.max_purchase_qty)))}}"
                             },
                             "children": [
                                 {

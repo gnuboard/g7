@@ -493,6 +493,8 @@
                   <success>
                     <set-state target="local" :isSaving="false" :hasChanges="false" :errors="null"/>
                     <toast type="success" message="{{route.itemCode ? '$t:sirsoft-ecommerce.messages.product_updated' : '$t:sirsoft-ecommerce.messages.product_created'}}"/>
+                    <!-- 수정 저장이면 같은 화면의 활동 기록 표에 방금 고친 줄이 보이도록 다시 부른다(기록 리스너는 동기). 신규는 아래 이동이 표를 새로 받는다 -->
+                    <refetch-data-source if="{{!!route.itemCode}}" dataSourceId="activity_logs"/>
                     <!-- 신규 저장 후 편집 화면으로 전환 — 같은 목록 클러스터 안의 이동이므로 목록 상태를 유지한다 (공개 #75). -->
                     <navigate :bypassLeaveGuard="true" if="{{!route.itemCode}}" path="{{'/admin/ecommerce/products/' + result.data.id + '/edit'}}" :mergeQuery="true">
                       <query/>

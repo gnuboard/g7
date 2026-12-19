@@ -101,6 +101,25 @@ interface MileageTransactionRepositoryInterface
     public function sumPurchaseEarnedForOption(int $orderOptionId): float;
 
     /**
+     * 주문의 구매 적립(purchase_earn) 총액을 주문옵션별로 반환합니다 (주문 합계 「적립 완료」 — Q13).
+     *
+     * 주문 상세·목록 응답이 줄마다 질의하지 않게 한 번에 묶어 읽는다. 합산 기준은
+     * `sumPurchaseEarnedForOption()` 과 같다(구매 적립만, 관리자 지급·복원 제외).
+     *
+     * @param  int  $orderId  주문 ID
+     * @return array<int, float> 주문옵션 ID → 구매 적립 총액 (적립이 없는 옵션은 키 없음)
+     */
+    public function sumPurchaseEarnedByOptionForOrder(int $orderId): array;
+
+    /**
+     * 여러 주문의 구매 적립 총액을 주문·주문옵션별로 한 번에 반환합니다 (주문 목록의 합계 적립 — Q13, 행마다 질의하지 않게).
+     *
+     * @param  array<int, int>  $orderIds  주문 ID 목록
+     * @return array<int, array<int, float>> 주문 ID → (주문옵션 ID → 구매 적립 총액)
+     */
+    public function sumPurchaseEarnedByOptionForOrders(array $orderIds): array;
+
+    /**
      * 피흡수 옵션의 구매 적립(purchase_earn) 거래를 생존 옵션으로 이전합니다 (병합 정합).
      *
      * 옵션 병합 시 shipping·review 처럼 마일리지 적립 거래의 order_option_id 도 생존 레코드로

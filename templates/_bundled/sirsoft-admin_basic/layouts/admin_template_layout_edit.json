@@ -630,7 +630,10 @@
                                 "actions": [
                                     {
                                         "type": "click",
-                                        "handler": "navigateBack"
+                                        "handler": "navigateBack",
+                                        "params": {
+                                            "fallbackPath": "/admin/templates/{{template_info?.data?.type === 'user' ? 'user' : 'admin'}}"
+                                        }
                                     }
                                 ],
                                 "props": {
@@ -1977,7 +1980,10 @@
                                                         "comment": "미저장 확인은 **컴포넌트가** 한다(D5). 엔진의 `confirm` 은 진입점에서 무조건 발화하므로\n                     조건부로 물을 수 없고, 저장한 상태에서도 매번 되묻게 된다. dirty 여부를 아는 쪽이\n                     묻는 것이 맞다.",
                                                         "type": "exit",
                                                         "event": "onExit",
-                                                        "handler": "navigateBack"
+                                                        "handler": "navigateBack",
+                                                        "params": {
+                                                            "fallbackPath": "/admin/templates/{{template_info?.data?.type === 'user' ? 'user' : 'admin'}}"
+                                                        }
                                                     }
                                                 ],
                                                 "props": {

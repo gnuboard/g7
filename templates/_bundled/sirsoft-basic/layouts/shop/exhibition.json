@@ -70,6 +70,31 @@
                         "errorCode": 404,
                         "target": "content"
                     }
+                },
+                "default": {
+                    "comment": "그 밖의 받기 실패(500·네트워크 끊김) — 처음 받기는 본문 오류 화면, 다시 받기 실패는 받아 둔 화면을 두고 알린다(회원 주문 상세와 같은 처리)",
+                    "handler": "conditions",
+                    "conditions": [
+                        {
+                            "if": "{{error.refetch}}",
+                            "then": {
+                                "handler": "toast",
+                                "params": {
+                                    "type": "error",
+                                    "message": "$t:core.errors.refresh_failed"
+                                }
+                            }
+                        },
+                        {
+                            "then": {
+                                "handler": "showErrorPage",
+                                "params": {
+                                    "errorCode": "{{error.status}}",
+                                    "target": "content"
+                                }
+                            }
+                        }
+                    ]
                 }
             },
             "comment": "기획전 본체 — 머리 정보·배너·스타일 파일 주소·탭·공통 구역(`sections`)·고른 탭의 구역(`tab_sections`)·이동 줄(`nav`).\n       탭은 주소 `?tab=` 에서 읽어 함께 보낸다(없거나 모르는 탭이면 서버가 첫 탭을 고른다). 탭을 누르면 주소가 바뀌어 이 소스를 다시 받는데,\n       같은 화면이라 받는 동안 앞 값이 그대로 보이고 공통 구역은 같은 값으로 다시 그려진다. 이 조회가 조회수를 올린다 — 같은 방문자는\n       24시간에 한 번만 센다(서버가 거른다). 숫자가 아닌 탭 값은 보내지 않는다(서버가 422 로 거부한다)"

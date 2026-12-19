@@ -350,6 +350,33 @@
                                             ]
                                         },
                                         {
+                                            "comment": "배송비 쿠폰 할인 — 총 할인에 들지 않아 따로 그린다(이 줄이 없으면 내역이 최종 결제금액과 맞지 않는다)",
+                                            "type": "basic",
+                                            "name": "Div",
+                                            "if": "{{(order.data?.shipping_discount_amount ?? 0) > 0}}",
+                                            "props": {
+                                                "className": "ecommerce:flex ecommerce:justify-between ecommerce:text-xs ecommerce:pl-4"
+                                            },
+                                            "children": [
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Span",
+                                                    "props": {
+                                                        "className": "ecommerce-text-muted"
+                                                    },
+                                                    "text": "$t:sirsoft-ecommerce.admin.order.detail.modal.cancel.shipping_coupon_discount"
+                                                },
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Span",
+                                                    "props": {
+                                                        "className": "ecommerce-text-muted"
+                                                    },
+                                                    "text": "-{{order.data?.shipping_discount_amount_formatted}}"
+                                                }
+                                            ]
+                                        },
+                                        {
                                             "type": "basic",
                                             "name": "Div",
                                             "if": "{{order.data?.total_discount_amount > 0}}",
@@ -393,7 +420,7 @@
                                                             "props": {
                                                                 "className": "ecommerce-text-muted"
                                                             },
-                                                            "text": "$t:sirsoft-ecommerce.admin.order.detail.payment_info.coupon"
+                                                            "text": "$t:sirsoft-ecommerce.admin.order.detail.modal.cancel.product_coupon_discount"
                                                         },
                                                         {
                                                             "type": "basic",
@@ -402,6 +429,32 @@
                                                                 "className": "ecommerce-text-muted"
                                                             },
                                                             "text": "-{{order.data?.total_product_coupon_discount_amount_formatted}}"
+                                                        }
+                                                    ]
+                                                },
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Div",
+                                                    "if": "{{(order.data?.total_order_coupon_discount_amount ?? 0) > 0}}",
+                                                    "props": {
+                                                        "className": "ecommerce:flex ecommerce:justify-between ecommerce:text-xs ecommerce:pl-4"
+                                                    },
+                                                    "children": [
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Span",
+                                                            "props": {
+                                                                "className": "ecommerce-text-muted"
+                                                            },
+                                                            "text": "$t:sirsoft-ecommerce.admin.order.detail.modal.cancel.order_coupon_discount"
+                                                        },
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Span",
+                                                            "props": {
+                                                                "className": "ecommerce-text-muted"
+                                                            },
+                                                            "text": "-{{order.data?.total_order_coupon_discount_amount_formatted}}"
                                                         }
                                                     ]
                                                 },
@@ -953,9 +1006,38 @@
                                             ]
                                         },
                                         {
+                                            "comment": "적립은 클레임 뒤 실제 기준(Q13) — 「적립 완료」 는 실제 적립 거래 합, 「적립예정」 은 지금 확정하면 더 적립될 남은 몫 합. 저장 목표액(total_earned_points_amount)은 반품·교환 줄까지 센 값이라 그리지 않는다. 두 필드가 없는 옛 응답만 종전대로 목표액을 「적립예정」 으로 보인다",
+                                            "id": "payment_earned_points_done_row_{{payIdx}}",
                                             "type": "basic",
                                             "name": "Div",
-                                            "if": "{{order.data?.total_earned_points_amount > 0 && order.data?.order_status !== 'cancelled' && !order.data?.is_partially_cancelled}}",
+                                            "if": "{{(order.data?.earned_points_done_amount ?? 0) > 0}}",
+                                            "props": {
+                                                "className": "ecommerce:flex ecommerce:justify-between ecommerce:text-sm"
+                                            },
+                                            "children": [
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Span",
+                                                    "props": {
+                                                        "className": "ecommerce:text-blue-600 ecommerce:dark:text-blue-400"
+                                                    },
+                                                    "text": "$t:sirsoft-ecommerce.admin.order.detail.payment_info.earned_points"
+                                                },
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Span",
+                                                    "props": {
+                                                        "className": "ecommerce:text-blue-600 ecommerce:dark:text-blue-400"
+                                                    },
+                                                    "text": "{{order.data?.earned_points_done_amount_formatted}}"
+                                                }
+                                            ]
+                                        },
+                                        {
+                                            "id": "payment_earned_points_remaining_row_{{payIdx}}",
+                                            "type": "basic",
+                                            "name": "Div",
+                                            "if": "{{order.data?.earned_points_remaining_amount !== undefined ? (order.data?.earned_points_remaining_amount ?? 0) > 0 : (order.data?.total_earned_points_amount > 0 && order.data?.order_status !== 'cancelled' && !order.data?.is_partially_cancelled)}}",
                                             "props": {
                                                 "className": "ecommerce:flex ecommerce:justify-between ecommerce:text-sm"
                                             },
@@ -974,7 +1056,7 @@
                                                     "props": {
                                                         "className": "ecommerce:text-blue-600 ecommerce:dark:text-blue-400"
                                                     },
-                                                    "text": "{{order.data?.total_earned_points_amount | number}}P"
+                                                    "text": "{{order.data?.earned_points_remaining_amount_formatted ?? ((order.data?.total_earned_points_amount | number) + 'P')}}"
                                                 }
                                             ]
                                         }

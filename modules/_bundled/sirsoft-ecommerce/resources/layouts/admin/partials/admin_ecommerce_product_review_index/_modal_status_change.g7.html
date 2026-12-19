@@ -43,6 +43,7 @@
                 <set-state target="local" :isBatchProcessing="false" batchAction="" :selectedReviews="[]"/>
                 <refetch-data-source dataSourceId="reviews"/>
                 <close-modal target="modal_status_change"/>
+                <toast type="success" message="{{response.message}}"/>
               </success>
               <fail>
                 <set-state target="local" :isBatchProcessing="false"/>

@@ -96,15 +96,18 @@ describe('라벨별 상품 목록 화면', () => {
   // @effects label_screen_empty_text
   it('상품이 없으면 「이 라벨의 상품이 없습니다」만 보이고, 다른 목록의 빈 문구는 그대로다', () => {
     expect(layout.computed.emptyProductsText).toBe('$t:shop.label.empty');
-    const texts = collect(grid, (n) => n.name === 'P');
-    const [main, hint] = texts;
-    expect(ev(main.text, { _computed: { emptyProductsText: '라벨 문구' } })).toBe('라벨 문구');
-    // 번역이 실리지 않은 시험 환경이라 엔진이 키를 그대로 돌려준다
-    expect(ev(main.text, { _computed: {} })).toContain('shop.no_products');
-    expect(ev(main.text, {})).toContain('shop.no_products');
-    expect(hint.text).toBe('$t:shop.no_search_results');
-    expect(ev(hint.if, { _computed: { emptyProductsText: '라벨 문구' } })).toBe(false);
-    expect(ev(hint.if, {})).toBe(true);
+    const [screen, noProducts, noResults] = collect(grid, (n) => n.name === 'P');
+    // 문구는 늘 하나만 — 화면 문구가 있으면 그것만, 없으면 검색 여부에 맞는 기본 안내 하나
+    const label = { _computed: { emptyProductsText: '라벨 문구' }, query: {} };
+    expect(ev(screen.text, label)).toBe('라벨 문구');
+    expect(ev(screen.if, label)).toBe(true);
+    expect(ev(noProducts.if, label)).toBe(false);
+    expect(ev(noResults.if, { ...label, query: { keyword: 'zz' } })).toBe(false);
+    expect(ev(screen.if, { _computed: {}, query: {} })).toBe(false);
+    expect(noProducts.text).toBe('$t:shop.no_products');
+    expect(ev(noProducts.if, { _computed: {}, query: {} })).toBe(true);
+    expect(noResults.text).toBe('$t:shop.no_search_results');
+    expect(ev(noResults.if, { _computed: {}, query: { keyword: 'zz' } })).toBe(true);
     expect(json('lang/partial/ko/shop.json').label.empty).toBe('이 라벨의 상품이 없습니다.');
     expect(json('lang/partial/en/shop.json').label.empty).toBeTruthy();
   });

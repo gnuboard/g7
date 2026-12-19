@@ -18,13 +18,15 @@ class ChannelReadinessServiceTest extends TestCase
     private ChannelReadinessService $service;
 
     /**
-     * 설정 저장소 목을 만들어 시험 대상 서비스에 주입한다.
+     * `.env` 우선 스위치를 끄고 설정 저장소 목을 만들어 시험 대상 서비스에 주입한다.
      *
      * @return void 반환값 없음
      */
     protected function setUp(): void
     {
         parent::setUp();
+        // 시험 환경의 `.env` 우선 스위치·명시 메일러가 저장값 판정 시험에 섞이지 않게 끈다 — 켠 경로는 시험이 직접 켠다.
+        config()->set('env-priority.enabled', false);
         $this->configRepo = Mockery::mock(ConfigRepositoryInterface::class);
         $this->service = new ChannelReadinessService($this->configRepo);
     }
@@ -189,6 +191,67 @@ class ChannelReadinessServiceTest extends TestCase
 
         $result = $this->service->check('mail');
         $this->assertTrue($result['ready']);
+    }
+
+    /**
+     * `.env` 우선 모드에서 메일러가 `.env` 로 잠기면 저장값이 아니라 유효 메일러로 판정한다.
+     *
+     * 저장 JSON 에 옛 `smtp`·빈 호스트가 남아 있어도 실제 메일러가 `log` 면 준비된 것이다 — 저장값으로 판정하면
+     * 인증 코드·가입 환영 메일이 「SMTP 호스트가 설정되지 않았습니다」로 모두 건너뛰어진다(브라우저 실측 2026-12-18).
+     *
+     * @scenario case=mail_env_locked
+     *
+     * @effects channel_readiness_mail_uses_env_effective_mailer_when_locked
+     *
+     * @return void 반환값 없음
+     */
+    public function test_mail_uses_env_effective_mailer_when_locked(): void
+    {
+        config()->set('env-priority.enabled', true);
+        config()->set('env-priority.explicit', ['MAIL_MAILER' => true]);
+        config()->set('mail.default', 'log');
+
+        $this->configRepo->shouldReceive('getCategory')
+            ->with('mail')
+            ->andReturn([
+                'mailer' => 'smtp',
+                'host' => '',
+                'from_address' => 'test@example.com',
+            ]);
+
+        $result = $this->service->check('mail');
+        $this->assertTrue($result['ready']);
+        $this->assertNull($result['reason']);
+    }
+
+    /**
+     * 반대 방향 — 저장값은 `log` 여도 `.env` 가 SMTP 를 지정했고 `.env` 호스트가 비면 준비되지 않았다.
+     *
+     * @scenario case=mail_env_locked
+     *
+     * @effects channel_readiness_mail_env_locked_smtp_checks_effective_host
+     *
+     * @return void 반환값 없음
+     */
+    public function test_mail_env_locked_smtp_checks_effective_host(): void
+    {
+        config()->set('env-priority.enabled', true);
+        config()->set('env-priority.explicit', ['MAIL_MAILER' => true, 'MAIL_HOST' => true]);
+        config()->set('mail.default', 'smtp');
+        config()->set('mail.mailers.smtp.host', '');
+
+        $this->configRepo->shouldReceive('getCategory')
+            ->with('mail')
+            ->andReturn([
+                'mailer' => 'log',
+                'host' => 'stale.example.com',
+                'port' => 587,
+                'from_address' => 'test@example.com',
+            ]);
+
+        $result = $this->service->check('mail');
+        $this->assertFalse($result['ready']);
+        $this->assertSame('notification.readiness.mail_smtp_host_empty', $result['reason']);
     }
 
     /**

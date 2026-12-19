@@ -680,7 +680,7 @@
                                                         {
                                                             "type": "basic",
                                                             "name": "Span",
-                                                            "if": "{{row.is_target_deleted || !row.board}}",
+                                                            "if": "{{(row.is_target_deleted || !row.board) && !!row.target_title}}",
                                                             "props": {
                                                                 "className": "board:font-medium board:truncate board:line-through board-text-muted"
                                                             },

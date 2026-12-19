@@ -65,6 +65,7 @@ effects:
   - comment_blind_does_not_change_counts
   - comment_reply_increments_parent_replies_count
   - post_create_increments_board_posts_count
+  - post_reply_count_sync_keeps_parent_updated_at
   - drift_state_is_recovered_by_listener_on_next_event
   - post_api_response_exposes_up_to_date_comment_count
 

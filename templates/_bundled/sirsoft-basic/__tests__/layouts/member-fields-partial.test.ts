@@ -381,16 +381,33 @@ describe('회원 항목 반복 조각', () => {
     expect(link.id).toBe('mf_agreement_link_{{field.key}}');
     expect(link.props!.target).toBe('_blank');
     expect(link.props!.rel).toBe('noopener noreferrer');
-    expect(evaluate(link.if!, { field: withLink, _global: { activeModules: ['sirsoft-page'] } })).toBe(true);
-    expect(evaluate(link.if!, { field: withLink, _global: { activeModules: [] } })).toBe(false);
+    expect(evaluate(link.if!, { field: withLink, _global: { activeModules: ['sirsoft-page'] }, $computed: {} })).toBe(true);
+    expect(evaluate(link.if!, { field: withLink, _global: { activeModules: [] }, $computed: {} })).toBe(false);
     // 활성 모듈 목록을 주지 않는 옛 코어에서는 그린다
-    expect(evaluate(link.if!, { field: withLink, _global: {} })).toBe(true);
+    expect(evaluate(link.if!, { field: withLink, _global: {}, $computed: {} })).toBe(true);
     // 약관 문서를 정하지 않은 동의에는 링크가 없다
-    expect(evaluate(link.if!, { field: { ui: {} }, _global: {} })).toBe(false);
+    expect(evaluate(link.if!, { field: { ui: {} }, _global: {}, $computed: {} })).toBe(false);
     expect(evaluate(link.props!.href, { field: withLink })).toBe('/page/marketing');
     expect(evaluate(link.props!['aria-label'], { field: withLink })).toBe('마케팅 동의 약관');
 
     expect(evaluate(row.props!.className, { field: { ui: { parent: 'marketing_consent' } } })).toBe('ml-6');
     expect(evaluate(row.props!.className, { field: { ui: {} } })).toBe('');
+  });
+  /**
+   * @scenario part=agreement
+   * @effects agreement_link_hidden_when_page_unavailable
+   */
+  it('약관 링크 주소의 페이지가 없다고 확인되면(가용 여부 false) 「보기」를 그리지 않는다 — 응답 전·true 면 그린다(푸터와 같은 규칙)', () => {
+    const meta = nodes.find((node) => node.id === 'mf_agreement_meta_{{field.key}}')!;
+    const link = meta.children![1];
+    const field = { ui: { link: { url: '/page/marketing-terms', label: '보기', requires_module: 'sirsoft-page' } } };
+    const _global = { activeModules: ['sirsoft-page'] };
+    const ctx = (linkAvailability?: Record<string, boolean>) => ({ field, _global, $computed: { memberFieldCtx: linkAvailability === undefined ? {} : { linkAvailability } } });
+    expect(evaluate(link.if!, ctx({ '/page/marketing-terms': false }))).toBe(false);
+    expect(evaluate(link.if!, ctx({ '/page/marketing-terms': true }))).toBe(true);
+    expect(evaluate(link.if!, ctx({}))).toBe(true);
+    expect(evaluate(link.if!, ctx(undefined))).toBe(true);
+    // 다른 주소의 false 는 이 링크에 영향이 없다
+    expect(evaluate(link.if!, ctx({ '/page/terms': false }))).toBe(true);
   });
 });

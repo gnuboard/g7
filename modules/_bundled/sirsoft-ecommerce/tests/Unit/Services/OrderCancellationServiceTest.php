@@ -1406,6 +1406,72 @@ class OrderCancellationServiceTest extends ModuleTestCase
     }
 
     /**
+     * 부분취소로 주문 쿠폰이 빠지면 남은 옵션의 할인 컬럼(기준 통화)도 다통화 컬럼과 같이 다시 쓴다.
+     *
+     * 결함: 재계산이 남은 옵션의 `subtotal_paid_amount`·`mc_order_coupon_discount_amount` 는 고쳤지만 기준 통화의
+     * `order_coupon_discount_amount`·`subtotal_discount_amount` 는 주문 시점 값을 남겨, 관리자 주문 상세의 남은 줄이
+     * 「할인 -4,585 · 실 구매가 19,415」(실제 22,000)로 보였다. 같은 행의 두 컬럼이 서로 다른 금액을 말한다.
+     *
+     * @effects partial_cancel_rewrites_remaining_option_discount_columns
+     *
+     * @return void 반환값 없음
+     */
+    public function test_partial_cancel_rewrites_remaining_option_discount_columns(): void
+    {
+        $this->createShippingPolicy();
+
+        // 주문쿠폰: 10%, 최소주문금액 30,000
+        $couponIssue = $this->createCouponWithIssue(
+            targetType: CouponTargetType::ORDER_AMOUNT,
+            discountType: CouponDiscountType::RATE,
+            discountValue: 10,
+            minOrderAmount: 30000,
+        );
+
+        [$pA, $oA] = $this->createProductWithOption(price: 20000);
+        [$pB, $oB] = $this->createProductWithOption(price: 20000);
+
+        $order = $this->createOrderFromCalculation(new CalculationInput(
+            items: [
+                new CalculationItem(productId: $pA->id, productOptionId: $oA->id, quantity: 1),
+                new CalculationItem(productId: $pB->id, productOptionId: $oB->id, quantity: 1),
+            ],
+            couponIssueIds: [$couponIssue->id],
+        ));
+
+        $optionA = $order->options->firstWhere('product_option_id', $oA->id);
+        $optionB = $order->options->firstWhere('product_option_id', $oB->id);
+        // 이 파일의 주문 생성 도우미는 주문 쿠폰 몫을 coupon_discount_amount 에 합쳐 쓴다 — 실제 주문 생성
+        // (OrderProcessingService::createOrderOptions)처럼 몫 컬럼을 나눠 둔다
+        foreach ([$optionA, $optionB] as $option) {
+            $option->update(['order_coupon_discount_amount' => 2000, 'product_coupon_discount_amount' => 0, 'coupon_discount_amount' => 0]);
+        }
+        $this->assertEquals(2000, (int) $optionB->fresh()->order_coupon_discount_amount);
+        $this->assertEquals(2000, (int) $optionB->fresh()->subtotal_discount_amount);
+
+        // A 취소 → 잔여 20,000 < 30,000 → 주문 쿠폰 빠짐
+        $this->cancellationService->cancelOrderOptions(
+            order: $order,
+            cancelItems: [['order_option_id' => $optionA->id, 'cancel_quantity' => 1]],
+            cancelPg: false,
+        );
+
+        $remaining = $optionB->fresh();
+        $this->assertEquals(20000, (int) $remaining->subtotal_paid_amount);
+        $this->assertEquals(0, (int) ($remaining->mc_order_coupon_discount_amount['KRW'] ?? 0));
+        // 기준 통화 컬럼도 같은 금액이어야 한다
+        $this->assertEquals(0, (int) $remaining->order_coupon_discount_amount);
+        $this->assertEquals(0, (int) $remaining->product_coupon_discount_amount);
+        $this->assertEquals(0, (int) $remaining->subtotal_discount_amount);
+        // 행의 금액 등식: 소계 − 할인 − 마일리지 − 예치금 = 결제
+        $this->assertEquals(
+            (int) $remaining->subtotal_paid_amount,
+            (int) $remaining->subtotal_price - (int) $remaining->subtotal_discount_amount
+                - (int) $remaining->subtotal_points_used_amount - (int) $remaining->subtotal_deposit_used_amount,
+        );
+    }
+
+    /**
      * C-1-3: 부분취소 후 최소주문금액을 여전히 충족하면 쿠폰이 복원되지 않는지 검증
      *
      * @effects partial_cancel_does_not_restore_coupon_when_still_met

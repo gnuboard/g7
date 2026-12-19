@@ -34,6 +34,17 @@
         <!-- 주소의 탭 값이 정수가 아니면(예: ?tab=1.5) 서버가 거부한다 — 없는 페이지와 같이 다룬다 -->
         <show-error-page :errorCode="404" target="content"/>
       </on-code>
+      <default>
+        <!-- 그 밖의 받기 실패(500·네트워크 끊김) — 처음 받기는 본문 오류 화면, 다시 받기 실패는 받아 둔 화면을 두고 알린다(회원 주문 상세와 같은 처리) -->
+        <conditions>
+          <when if="{{error.refetch}}">
+            <toast type="error" message="$t:core.errors.refresh_failed"/>
+          </when>
+          <else>
+            <show-error-page errorCode="{{error.status}}" target="content"/>
+          </else>
+        </conditions>
+      </default>
     </error-handling>
   </data-source>
   <permissions/>

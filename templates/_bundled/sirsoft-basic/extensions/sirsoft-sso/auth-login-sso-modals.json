@@ -59,17 +59,36 @@
                     "params": {
                         "method": "GET"
                     },
-                    "onSuccess": {
-                        "handler": "setState",
-                        "params": {
-                            "target": "global",
-                            "merge": "shallow",
-                            "ssoFields": "{{response.data?.fields ?? []}}",
-                            "ssoFieldsVersion": "{{response.data?.fields_version ?? null}}",
-                            "ssoFieldForm": "{{Object.fromEntries((response.data?.fields ?? []).filter(function(f) { return !f.deferred && f.default !== null && f.default !== undefined && f.name.indexOf('.') === -1 && ['choice', 'multi_choice', 'boolean'].indexOf(f.type) === -1 && !f.constraints?.widget; }).map(function(f) { return [f.name, f.default]; }))}}",
-                            "ssoFieldsState": "{{response.data?.fields_version ? 'ready' : 'failed'}}"
+                    "onSuccess": [
+                        {
+                            "handler": "setState",
+                            "params": {
+                                "target": "global",
+                                "merge": "shallow",
+                                "ssoFields": "{{response.data?.fields ?? []}}",
+                                "ssoFieldsVersion": "{{response.data?.fields_version ?? null}}",
+                                "ssoFieldForm": "{{Object.fromEntries((response.data?.fields ?? []).filter(function(f) { return !f.deferred && f.default !== null && f.default !== undefined && f.name.indexOf('.') === -1 && ['choice', 'multi_choice', 'boolean'].indexOf(f.type) === -1 && !f.constraints?.widget; }).map(function(f) { return [f.name, f.default]; }))}}",
+                                "ssoFieldsState": "{{response.data?.fields_version ? 'ready' : 'failed'}}"
+                            }
+                        },
+                        {
+                            "comment": "약관 「보기」 링크의 페이지 가용 여부 — 창은 전역 상태에 둔다(공용 조각은 화면 문맥 linkAvailability). false 인 주소의 링크는 그리지 않는다(푸터와 같은 규칙).",
+                            "handler": "apiCall",
+                            "target": "/api/modules/sirsoft-page/placements/availability?paths={{encodeURIComponent((response.data?.data?.fields ?? response.data?.fields ?? []).map(function(f) { return f.ui?.link?.url; }).filter(function(u, i, all) { return typeof u === 'string' && u.indexOf('/page/') === 0 && all.indexOf(u) === i; }).join(','))}}",
+                            "if": "{{(_global.activeModules?.includes('sirsoft-page') ?? true) && (response.data?.data?.fields ?? response.data?.fields ?? []).map(function(f) { return f.ui?.link?.url; }).filter(function(u, i, all) { return typeof u === 'string' && u.indexOf('/page/') === 0 && all.indexOf(u) === i; }).length > 0}}",
+                            "auth_mode": "optional",
+                            "params": {
+                                "method": "GET"
+                            },
+                            "onSuccess": {
+                                "handler": "setState",
+                                "params": {
+                                    "target": "global",
+                                    "memberFieldLinkAvailability": "{{Object.assign({}, response.data?.data?.items ?? response.data?.items)}}"
+                                }
+                            }
                         }
-                    },
+                    ],
                     "onError": {
                         "handler": "setState",
                         "params": {
@@ -524,7 +543,7 @@
                                                                             "id": "sso_mf_agreement_link_{{field.key}}",
                                                                             "type": "basic",
                                                                             "name": "A",
-                                                                            "if": "{{!!field.ui?.link?.url && (!field.ui?.link?.requires_module || (_global.activeModules?.includes(field.ui?.link?.requires_module) ?? true))}}",
+                                                                            "if": "{{!!field.ui?.link?.url && (!field.ui?.link?.requires_module || (_global.activeModules?.includes(field.ui?.link?.requires_module) ?? true)) && _global.memberFieldLinkAvailability?.[field.ui?.link?.url] !== false}}",
                                                                             "props": {
                                                                                 "href": "{{field.ui?.link?.url}}",
                                                                                 "target": "_blank",
@@ -943,7 +962,7 @@
                                                                             "id": "sso_mf_agreement_link_{{field.key}}",
                                                                             "type": "basic",
                                                                             "name": "A",
-                                                                            "if": "{{!!field.ui?.link?.url && (!field.ui?.link?.requires_module || (_global.activeModules?.includes(field.ui?.link?.requires_module) ?? true))}}",
+                                                                            "if": "{{!!field.ui?.link?.url && (!field.ui?.link?.requires_module || (_global.activeModules?.includes(field.ui?.link?.requires_module) ?? true)) && _global.memberFieldLinkAvailability?.[field.ui?.link?.url] !== false}}",
                                                                             "props": {
                                                                                 "href": "{{field.ui?.link?.url}}",
                                                                                 "target": "_blank",
@@ -1153,15 +1172,34 @@
                                                             "params": {
                                                                 "method": "GET"
                                                             },
-                                                            "onSuccess": {
-                                                                "handler": "setState",
-                                                                "params": {
-                                                                    "target": "global",
-                                                                    "merge": "shallow",
-                                                                    "ssoFields": "{{response.data?.fields ?? []}}",
-                                                                    "ssoFieldsVersion": "{{response.data?.fields_version ?? null}}"
+                                                            "onSuccess": [
+                                                                {
+                                                                    "handler": "setState",
+                                                                    "params": {
+                                                                        "target": "global",
+                                                                        "merge": "shallow",
+                                                                        "ssoFields": "{{response.data?.fields ?? []}}",
+                                                                        "ssoFieldsVersion": "{{response.data?.fields_version ?? null}}"
+                                                                    }
+                                                                },
+                                                                {
+                                                                    "comment": "약관 「보기」 링크의 페이지 가용 여부 — 창은 전역 상태에 둔다(공용 조각은 화면 문맥 linkAvailability). false 인 주소의 링크는 그리지 않는다(푸터와 같은 규칙).",
+                                                                    "handler": "apiCall",
+                                                                    "target": "/api/modules/sirsoft-page/placements/availability?paths={{encodeURIComponent((response.data?.data?.fields ?? response.data?.fields ?? []).map(function(f) { return f.ui?.link?.url; }).filter(function(u, i, all) { return typeof u === 'string' && u.indexOf('/page/') === 0 && all.indexOf(u) === i; }).join(','))}}",
+                                                                    "if": "{{(_global.activeModules?.includes('sirsoft-page') ?? true) && (response.data?.data?.fields ?? response.data?.fields ?? []).map(function(f) { return f.ui?.link?.url; }).filter(function(u, i, all) { return typeof u === 'string' && u.indexOf('/page/') === 0 && all.indexOf(u) === i; }).length > 0}}",
+                                                                    "auth_mode": "optional",
+                                                                    "params": {
+                                                                        "method": "GET"
+                                                                    },
+                                                                    "onSuccess": {
+                                                                        "handler": "setState",
+                                                                        "params": {
+                                                                            "target": "global",
+                                                                            "memberFieldLinkAvailability": "{{Object.assign({}, response.data?.data?.items ?? response.data?.items)}}"
+                                                                        }
+                                                                    }
                                                                 }
-                                                            }
+                                                            ]
                                                         }
                                                     ]
                                                 }

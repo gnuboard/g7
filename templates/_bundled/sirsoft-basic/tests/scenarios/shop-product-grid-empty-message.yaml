@@ -1,0 +1,23 @@
+feature: 상품 목록 빈 상태 문구 — 검색 여부에 맞는 한 줄
+
+description: |
+  상품 목록(전체·분류) 빈 상태는 검색어가 있으면 「검색 결과가 없습니다.」, 없으면 「등록된 상품이 없습니다.」 하나만 보인다.
+
+  수정 이력 (브라우저 실측 캠페인 D10):
+    - 두 문구를 늘 함께 그려, 상품이 있는 상점에서 검색 결과가 0건이면 「등록된 상품이 없습니다」로 안내했고
+      검색하지 않은 빈 분류에도 「검색 결과가 없습니다」가 붙었다. 다른 목록처럼 검색어(query.keyword)로 가른다.
+    - 화면이 빈 문구 계산값(emptyProductsText, 라벨 목록)을 주면 그 문구 하나만 보이고 기본 안내는 붙지 않는다.
+
+axes:
+  search: [with_keyword, without_keyword, screen_text]
+
+effects:
+  - search_message_only        # 검색어 있음 → 검색 결과 문구만
+  - no_products_message_only   # 검색어 없음(분류만 골라도) → 상품 없음 문구만
+  - screen_text_only           # 화면 문구(emptyProductsText) 있음 → 그 문구만
+
+test_files:
+  - templates/_bundled/sirsoft-basic/__tests__/layouts/shop-product-grid-empty-message.test.ts
+
+validation:
+  browser_check: 상품 91개 상점에서 /shop/products?keyword=<없는 말> 과 빈 목록 변종(/shop/products 주 목록 빈 응답)

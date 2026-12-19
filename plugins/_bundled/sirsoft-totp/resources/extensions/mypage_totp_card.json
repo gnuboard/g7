@@ -148,13 +148,14 @@
                                             "text": "$t:sirsoft-totp.admin.security.enrolled.title"
                                         },
                                         {
+                                            "comment": "사이트 보안 설정 「2단계 인증」 이 꺼져 있거나 이 계정이 적용 범위 밖이면(applies_at_login=false — 로그인 판정과 같은 코어 함수) 등록해도 로그인 때 묻지 않는다(Q14). 그때만 「사이트에서 켜야 적용됩니다」 문구로 바꾼다",
                                             "id": "mypage_totp_enrolled_desc",
                                             "type": "basic",
                                             "name": "Div",
                                             "props": {
                                                 "className": "totp-card-description"
                                             },
-                                            "text": "$t:sirsoft-totp.admin.security.enrolled.description"
+                                            "text": "{{totpEnrollment?.data?.applies_at_login === false ? $t('sirsoft-totp.admin.security.enrolled.description_site_off') : $t('sirsoft-totp.admin.security.enrolled.description')}}"
                                         },
                                         {
                                             "id": "mypage_totp_enrolled_since",
@@ -423,13 +424,14 @@
                                             "text": "$t:sirsoft-totp.admin.security.intro.title"
                                         },
                                         {
+                                            "comment": "사이트 보안 설정 「2단계 인증」 이 꺼져 있거나 이 계정이 적용 범위 밖이면(applies_at_login=false — 로그인 판정과 같은 코어 함수) 등록해도 로그인 때 묻지 않는다(Q14). 그때만 「사이트에서 켜야 적용됩니다」 문구로 바꾼다",
                                             "id": "mypage_totp_intro_desc",
                                             "type": "basic",
                                             "name": "Div",
                                             "props": {
                                                 "className": "totp-card-description"
                                             },
-                                            "text": "$t:sirsoft-totp.admin.security.intro.description"
+                                            "text": "{{totpEnrollment?.data?.applies_at_login === false ? $t('sirsoft-totp.admin.security.intro.description_site_off') : $t('sirsoft-totp.admin.security.intro.description')}}"
                                         },
                                         {
                                             "id": "mypage_totp_intro_steps",

@@ -603,4 +603,41 @@ class UserProductInquiryControllerTest extends ModuleTestCase
             'is_answered' => false,
         ]);
     }
+
+    /**
+     * 마이페이지 문의 목록의 작성·수정 시각은 게시판 원글 기준이다
+     *
+     * 회귀: 목록이 답변 상태 기록(피벗)의 시각을 내려, 관리자가 답변만 해도 피벗 updated_at 이
+     * 올라가 회원 화면에 「수정됨」이 붙고, 회원이 답변 전에 원글을 고쳐도 표시되지 않았다.
+     *
+     * @scenario action=list, actor=owner
+     * @effects user_inquiry_list_times_follow_board_post
+     * @return void 반환값 없음
+     */
+    #[Test]
+    public function 문의_목록의_작성_수정_시각은_원글_기준이다(): void
+    {
+        // Given: 피벗은 답변 때 시각이 올라갔고(답변 표시), 원글은 작성 뒤 회원이 한 번 고쳤다
+        $this->inquiry->forceFill(['is_answered' => true, 'answered_at' => now()])->save();
+        $this->inquiry->forceFill(['created_at' => now()->subMinutes(10), 'updated_at' => now()])->saveQuietly();
+        $postCreated = now()->subMinutes(10)->subSecond()->toIso8601String();
+        $postUpdated = now()->subMinutes(5)->toIso8601String();
+        $postId = $this->inquiry->inquirable_id;
+
+        HookManager::clearFilter('sirsoft-ecommerce.inquiry.get_by_ids');
+        HookManager::addFilter(
+            'sirsoft-ecommerce.inquiry.get_by_ids',
+            fn () => [['id' => $postId, 'title' => 'q', 'content' => 'c', 'created_at' => $postCreated, 'updated_at' => $postUpdated]],
+            priority: 1
+        );
+
+        // When
+        $response = $this->actingAs($this->user)->getJson('/api/modules/sirsoft-ecommerce/user/inquiries');
+
+        // Then: 원글의 작성·수정 시각이 그대로 나간다(피벗 시각이 아니다)
+        $response->assertOk();
+        $item = collect($response->json('data.items'))->firstWhere('id', $this->inquiry->id);
+        $this->assertSame($postCreated, $item['created_at']);
+        $this->assertSame($postUpdated, $item['updated_at']);
+    }
 }

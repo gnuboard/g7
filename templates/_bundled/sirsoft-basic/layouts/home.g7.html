@@ -18,6 +18,12 @@
       <structured-data @type="WebSite" name="{{_global.site_name ?? ''}}" url="{{_global.site_url ?? ''}}"/>
     </seo>
   </meta>
+  <init>
+    <!-- 회원 탈퇴 완료 안내 — 탈퇴 창이 로그아웃과 함께 `/?withdrawn=1` 로 보낸다(로그아웃은 전체 이동이라 창 안 토스트는 보이지 않는다).
+         안내 뒤 주소에서 표시를 지워 새로고침·공유한 주소에서 다시 뜨지 않게 한다. -->
+    <toast if="{{query?.withdrawn === '1'}}" type="success" message="$t:mypage.withdraw.success"/>
+    <replace-url if="{{query?.withdrawn === '1'}}" path="/"/>
+  </init>
   <!-- 사이트 규모 숫자 — 게시판·글·댓글·회원 수 네 카드가 이 한 응답을 나눠 쓴다. 게시판 모듈이 꺼져 있으면 부르지 않고 네 카드도 숨긴다.
        아래 게시판 데이터소스 넷은 모두 같은 가드와 404 삼킴을 단다(옛 코어에서는 가드가 늘 참이라 꺼진 모듈로 요청이 나간다). -->
   <data-source id="stats" label_key="$t:editor.data_source.stats" type="api" endpoint="/api/modules/sirsoft-board/boards/stats" method="GET" :auto_fetch="true" auth_mode="optional" loading_strategy="progressive" if="{{_global.activeModules?.includes('sirsoft-board') ?? true}}">

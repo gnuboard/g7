@@ -2969,7 +2969,9 @@ class PostRepository implements PostRepositoryInterface
     public function recalculateRepliesCount(int $parentPostId): int
     {
         $count = Post::where('parent_id', $parentPostId)->whereNull('deleted_at')->count();
-        Post::where('id', $parentPostId)->update(['replies_count' => $count]);
+        // 개수 칸만 바꾸고 수정 시각(updated_at)은 그대로 둔다 — Eloquent 빌더의 update 는 updated_at 을
+        // 함께 올려, 답변이 달린 원글이 「수정됨」으로 보였다(상품 문의).
+        Post::where('id', $parentPostId)->toBase()->update(['replies_count' => $count]);
 
         return $count;
     }

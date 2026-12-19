@@ -7,6 +7,7 @@ use App\Http\Resources\BaseApiResource;
 use Illuminate\Http\Request;
 use Modules\Sirsoft\Ecommerce\Enums\TaxInvoiceStatusEnum;
 use Modules\Sirsoft\Ecommerce\Fields\OrderContactFields;
+use Modules\Sirsoft\Ecommerce\Http\Resources\Traits\ExposesOrderEarnSummary;
 use Modules\Sirsoft\Ecommerce\Http\Resources\Traits\HasMultiCurrencyPrices;
 use Modules\Sirsoft\Ecommerce\Models\OrderCashReceipt;
 use Modules\Sirsoft\Ecommerce\Services\ClaimPaymentService;
@@ -21,6 +22,7 @@ use Modules\Sirsoft\Ecommerce\Support\ShippingPolicySnapshot;
  */
 class OrderResource extends BaseApiResource
 {
+    use ExposesOrderEarnSummary;
     use HasMultiCurrencyPrices;
 
     /**
@@ -147,6 +149,9 @@ class OrderResource extends BaseApiResource
             'total_coupon_discount_amount_formatted' => $this->formatOrderCurrency($this->total_coupon_discount_amount, $orderCurrency),
             'total_code_discount_amount' => $this->roundToOrderCurrency($this->total_code_discount_amount, $orderCurrency),
             'total_code_discount_amount_formatted' => $this->formatOrderCurrency($this->total_code_discount_amount, $orderCurrency),
+            // 배송비 쿠폰 할인 — 총 할인(total_discount_amount)에 들지 않으므로 결제정보가 따로 줄을 그려야 내역이 최종 결제금액과 맞는다
+            'shipping_discount_amount' => $this->roundToOrderCurrency($this->shipping_discount_amount, $orderCurrency),
+            'shipping_discount_amount_formatted' => $this->formatOrderCurrency($this->shipping_discount_amount, $orderCurrency),
 
             // 마일리지/예치금
             'total_points_used_amount' => $this->roundToOrderCurrency($this->total_points_used_amount, $orderCurrency),
@@ -158,6 +163,8 @@ class OrderResource extends BaseApiResource
             'total_deposit_used_amount_formatted' => $this->formatOrderCurrency($this->total_deposit_used_amount, $orderCurrency),
             'total_earned_points_amount' => $this->roundToOrderCurrency($this->total_earned_points_amount, $orderCurrency),
             'total_earned_points_amount_formatted' => $this->formatEarnedPoints($this->total_earned_points_amount),
+            // 클레임 뒤 실제 기준의 적립 완료·남은 예정(Q13) — 화면은 이 두 값을 그린다. 위 목표액은 호환을 위해 그대로 둔다.
+            ...$this->orderEarnSummaryFields($this->resource),
 
             // 다중 통화 금액 (주문 시점 스냅샷)
             'mc_subtotal_amount' => $this->formatStoredMultiCurrency($this->mc_subtotal_amount),

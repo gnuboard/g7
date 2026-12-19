@@ -26,6 +26,10 @@ effects:
   - deferred_field_shows_notice_only
   - every_color_class_has_dark_pair
   - agreement_meta_shows_required_and_gated_link
+  - agreement_link_hidden_when_page_unavailable
+  - agreement_link_availability_fetched_after_fields
+  - agreement_link_availability_passed_to_partial
 
 test_files:
   - templates/_bundled/sirsoft-basic/__tests__/layouts/member-fields-partial.test.ts
+  - templates/_bundled/sirsoft-basic/__tests__/layouts/member-fields-link-availability.test.ts

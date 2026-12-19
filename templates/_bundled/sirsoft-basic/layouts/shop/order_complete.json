@@ -1404,7 +1404,7 @@
                                                 "comment": "적립 예정 마일리지 (있을 때만) — 마일리지는 base_currency 단일 정산",
                                                 "type": "basic",
                                                 "name": "Div",
-                                                "if": "{{(orderData?.data?.total_earned_points_amount ?? 0) > 0 && orderData?.data?.order_status !== 'cancelled' && !orderData?.data?.is_partially_cancelled}}",
+                                                "if": "{{orderData?.data?.earned_points_remaining_amount !== undefined ? (orderData?.data?.earned_points_remaining_amount ?? 0) > 0 : ((orderData?.data?.total_earned_points_amount ?? 0) > 0 && orderData?.data?.order_status !== 'cancelled' && !orderData?.data?.is_partially_cancelled)}}",
                                                 "props": {
                                                     "className": "flex justify-between mt-2 text-sm"
                                                 },
@@ -1423,7 +1423,7 @@
                                                         "props": {
                                                             "className": "font-medium text-blue-600 dark:text-blue-400"
                                                         },
-                                                        "text": "+{{orderData?.data?.total_earned_points_amount_formatted}}"
+                                                        "text": "+{{orderData?.data?.earned_points_remaining_amount_formatted ?? orderData?.data?.total_earned_points_amount_formatted}}"
                                                     }
                                                 ]
                                             }

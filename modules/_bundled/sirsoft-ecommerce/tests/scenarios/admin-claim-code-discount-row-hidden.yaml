@@ -1,0 +1,14 @@
+feature: 관리자 클레임 비교표·주문 취소 창의 0원 할인코드 줄 숨김 (주문서 할인코드 칸 숨김과 같은 결함군)
+
+description: |
+  주문서가 할인코드를 받지 않아(기능 구현 전 — 칸 숨김) 관리자 클레임 상세 비교표와 주문 취소 창의 「할인코드 할인」
+  줄이 늘 「0 → 0」 이었다. 전·후 모두 0 이면 줄을 그리지 않고, 어느 쪽이든 값이 있으면 그대로 보인다.
+
+axes:
+  surface: [claim_detail_comparison, order_cancel_modal]
+
+effects:
+  - claim_code_discount_row_hidden_when_zero
+
+test_files:
+  - modules/_bundled/sirsoft-ecommerce/resources/js/__tests__/layouts/adminClaimCodeDiscountRowHidden.test.ts

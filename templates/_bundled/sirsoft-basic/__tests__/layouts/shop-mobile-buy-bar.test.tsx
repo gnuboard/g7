@@ -35,8 +35,12 @@ function collect(node: any, match: (n: any) => boolean, out: any[] = []): any[] 
   return out;
 }
 
+/** 상세 레이아웃 계산 purchaseSoldOut 과 같은 판정(재고로 품절) — 계산식에 $computed 가 들어가 평가 범위에 넣는다 */
+const soldOutOf = (product: any): boolean => (product?.options ?? []).length > 0 && (product?.options ?? []).every((o: any) => o.is_sold_out === true || (o.stock_quantity != null && o.stock_quantity <= 0) || o.is_active === false);
+
 function evaluate(expression: string, scope: Record<string, any>): any {
   const body = expression.replace(/^\{\{/, '').replace(/\}\}$/, '');
+  scope = { $computed: { purchaseSoldOut: soldOutOf(scope.product?.data) }, $t: (k: string) => k, ...scope };
   const names = Object.keys(scope);
   return new Function(...names, `return (${body});`)(...names.map((n) => scope[n]));
 }

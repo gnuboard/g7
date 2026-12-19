@@ -117,7 +117,8 @@
       <!-- 이미 등록을 마친 상태 — 해제와 백업 코드 재발급만 남는다. -->
       <div data-ref="totp_security_enrolled_card" data-if="{{totpEnrollment?.data?.enrolled && !_local.backupCodes}}" class="totp-card-stack-item">
         <h3 data-ref="totp_security_enrolled_title" class="totp-card-title">$t:sirsoft-totp.admin.security.enrolled.title</h3>
-        <div data-ref="totp_security_enrolled_desc" class="totp-card-description">$t:sirsoft-totp.admin.security.enrolled.description</div>
+        <!-- 사이트 보안 설정 「2단계 인증」 이 꺼져 있거나 이 계정이 적용 범위 밖이면(applies_at_login=false — 로그인 판정과 같은 코어 함수) 등록해도 로그인 때 묻지 않는다(Q14). 그때만 「사이트에서 켜야 적용됩니다」 문구로 바꾼다 -->
+        <div data-ref="totp_security_enrolled_desc" class="totp-card-description">{{totpEnrollment?.data?.applies_at_login === false ? $t('sirsoft-totp.admin.security.enrolled.description_site_off') : $t('sirsoft-totp.admin.security.enrolled.description')}}</div>
         <p data-ref="totp_security_enrolled_since" data-if="{{totpEnrollment?.data?.confirmed_at}}" class="totp-text-hint">$t:sirsoft-totp.admin.security.enrolled.since|at={{totpEnrollment?.data?.confirmed_at | datetime}}</p>
         <p data-ref="totp_security_backup_remaining" class="totp-text-hint totp:mt-1">$t:sirsoft-totp.admin.security.enrolled.backup_remaining|count={{totpEnrollment?.data?.backup_codes_remaining ?? 0}}</p>
         <div data-ref="totp_security_enrolled_field" class="totp:mt-4">
@@ -176,7 +177,8 @@
       <!-- 등록 시작 전 — 안내와 시작 버튼만. -->
       <div data-ref="totp_security_intro_card" data-if="{{totpEnrollment !== undefined && !totpEnrollment?.data?.enrolled && !_local.secret && !_local.backupCodes}}" class="totp-card-stack-item">
         <h3 data-ref="totp_security_intro_title" class="totp-card-title">$t:sirsoft-totp.admin.security.intro.title</h3>
-        <div data-ref="totp_security_intro_desc" class="totp-card-description">$t:sirsoft-totp.admin.security.intro.description</div>
+        <!-- 사이트 보안 설정 「2단계 인증」 이 꺼져 있거나 이 계정이 적용 범위 밖이면(applies_at_login=false — 로그인 판정과 같은 코어 함수) 등록해도 로그인 때 묻지 않는다(Q14). 그때만 「사이트에서 켜야 적용됩니다」 문구로 바꾼다 -->
+        <div data-ref="totp_security_intro_desc" class="totp-card-description">{{totpEnrollment?.data?.applies_at_login === false ? $t('sirsoft-totp.admin.security.intro.description_site_off') : $t('sirsoft-totp.admin.security.intro.description')}}</div>
         <ol data-ref="totp_security_intro_steps" class="totp:list-decimal totp:list-inside totp:text-sm totp:text-gray-700 totp:dark:text-gray-300 totp:space-y-1 totp:mt-3">
           <li data-ref="totp_security_intro_step1">$t:sirsoft-totp.admin.security.intro.step_install</li>
           <li data-ref="totp_security_intro_step2">$t:sirsoft-totp.admin.security.intro.step_scan</li>

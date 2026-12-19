@@ -6,6 +6,10 @@
 
 ## [1.0.6] - 2026-12-19
 
+### Added
+
+- 인증 앱 등록 카드의 「사이트에서 2단계 인증을 켜야 적용됩니다」 문구(`admin.security.enrolled.description_site_off`·`admin.security.intro.description_site_off`)의 일본어 번역을 추가했습니다.
+
 ### Changed
 
 - 2단계 인증 1.1.2 의 터미널 비밀번호 재설정 안내(`console.password_reset_notice`)가 `:command` 자리로 이 서버의 실제 PHP 실행 경로를 보이도록 바꿨습니다.

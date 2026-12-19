@@ -4021,15 +4021,31 @@
                                                                                                             "params": {
                                                                                                                 "dataSourceId": "reviews"
                                                                                                             }
+                                                                                                        },
+                                                                                                        {
+                                                                                                            "handler": "toast",
+                                                                                                            "params": {
+                                                                                                                "type": "success",
+                                                                                                                "message": "{{result.message}}"
+                                                                                                            }
                                                                                                         }
                                                                                                     ],
-                                                                                                    "onError": {
-                                                                                                        "handler": "setState",
-                                                                                                        "params": {
-                                                                                                            "target": "local",
-                                                                                                            "isSubmitting": false
+                                                                                                    "onError": [
+                                                                                                        {
+                                                                                                            "handler": "setState",
+                                                                                                            "params": {
+                                                                                                                "target": "local",
+                                                                                                                "isSubmitting": false
+                                                                                                            }
+                                                                                                        },
+                                                                                                        {
+                                                                                                            "handler": "toast",
+                                                                                                            "params": {
+                                                                                                                "type": "error",
+                                                                                                                "message": "{{error.message}}"
+                                                                                                            }
                                                                                                         }
-                                                                                                    }
+                                                                                                    ]
                                                                                                 }
                                                                                             ]
                                                                                         }
@@ -4166,15 +4182,32 @@
                                                                                                             "params": {
                                                                                                                 "dataSourceId": "reviews"
                                                                                                             }
+                                                                                                        },
+                                                                                                        {
+                                                                                                            "handler": "toast",
+                                                                                                            "params": {
+                                                                                                                "type": "success",
+                                                                                                                "message": "{{result.message}}"
+                                                                                                            }
                                                                                                         }
                                                                                                     ],
-                                                                                                    "onError": {
-                                                                                                        "handler": "setState",
-                                                                                                        "params": {
-                                                                                                            "target": "local",
-                                                                                                            "isSubmittingReply": false
+                                                                                                    "onError": [
+                                                                                                        {
+                                                                                                            "comment": "빈 본문(422)·권한 등 거절 사유를 서버 메시지 그대로 알린다 — 안내가 없으면 눌러도 아무 일 없는 것처럼 보인다",
+                                                                                                            "handler": "setState",
+                                                                                                            "params": {
+                                                                                                                "target": "local",
+                                                                                                                "isSubmittingReply": false
+                                                                                                            }
+                                                                                                        },
+                                                                                                        {
+                                                                                                            "handler": "toast",
+                                                                                                            "params": {
+                                                                                                                "type": "error",
+                                                                                                                "message": "{{error.message}}"
+                                                                                                            }
                                                                                                         }
-                                                                                                    }
+                                                                                                    ]
                                                                                                 }
                                                                                             ]
                                                                                         }

@@ -9,6 +9,7 @@
   <data-source id="analytics_realtime" label_key="$t:editor.data_source.analytics_realtime" type="api" endpoint="/api/admin/analytics/realtime" method="GET" :auto_fetch="true" :auth_required="true" loading_strategy="progressive">
     <params minutes="{{query.minutes}}"/>
     <fallback>
+      <field name="unavailable" :value="true"/>
       <field name="data">
         <field name="count" :value="0"/>
         <field name="window_minutes" :value="5"/>
@@ -123,7 +124,20 @@
         <responsive on="desktop" class="grid grid-cols-3 gap-4"/>
         <div data-ref="realtime_pages_card" class="admin-card">
           <h2 class="section-heading mb-3">$t:admin.analytics.realtime.pages_title</h2>
-          <p data-if="{{analytics_realtime !== undefined &amp;&amp; (analytics_realtime?.data?.visitors ?? []).length === 0}}" class="text-label-subtle py-4 text-center">$t:admin.analytics.realtime.empty</p>
+          <!-- 불러오기 실패는 빈 기간이 아니다 — 개요·리포트 표와 같은 실패 카드로 말한다(변종 실측 2026-12-19) -->
+          <div data-ref="realtime_load_failed" data-if="{{analytics_realtime?.unavailable === true}}" class="alert-danger mb-4">
+            <div class="flex-center gap-3">
+              <icon name="triangle-exclamation" class="text-xl text-red-600 dark:text-red-400 flex-shrink-0"/>
+              <p class="text-error-soft flex-1">$t:admin.analytics.alerts.load_failed</p>
+              <button data-ref="realtime_retry_button" type="button" class="text-sm font-medium underline text-red-800 dark:text-red-200">
+                <on type="click">
+                  <refetch-data-source dataSourceId="analytics_realtime"/>
+                </on>
+                $t:admin.analytics.alerts.load_failed_retry
+              </button>
+            </div>
+          </div>
+          <p data-if="{{analytics_realtime !== undefined &amp;&amp; analytics_realtime?.unavailable !== true &amp;&amp; (analytics_realtime?.data?.visitors ?? []).length === 0}}" class="text-label-subtle py-4 text-center">$t:admin.analytics.realtime.empty</p>
           <div data-each="entry, $idx in {{Object.entries((analytics_realtime?.data?.visitors ?? []).reduce((acc, v) => ({ ...acc, [v.page || '-']: (acc[v.page || '-'] || 0) + 1 }), {})).sort((a, b) => b[1] - a[1]).slice(0, 10)}}" class="py-1.5 border-b border-gray-100 dark:border-gray-700 last:border-0">
             <div class="flex-between gap-3">
               <span class="text-body truncate" title="{{entry[0]}}">{{entry[0]}}</span>
@@ -138,7 +152,7 @@
           <responsive on="desktop" class-merge="col-span-2"/>
           <h2 class="section-heading mb-3">$t:admin.analytics.realtime.visitors_title</h2>
           <div class="overflow-x-auto">
-            <data-grid data-type="composite" data-ref="realtime_visitors_grid" data="{{analytics_realtime?.data?.visitors ?? []}}" :pagination="false" idField="visitor_key" :selectable="false" :sortable="false" emptyMessage="{{analytics_realtime === undefined ? '' : $t('admin.analytics.realtime.empty')}}">
+            <data-grid data-type="composite" data-ref="realtime_visitors_grid" data="{{analytics_realtime?.data?.visitors ?? []}}" :pagination="false" idField="visitor_key" :selectable="false" :sortable="false" emptyMessage="{{analytics_realtime === undefined || analytics_realtime?.unavailable === true ? '' : $t('admin.analytics.realtime.empty')}}">
               <blur-until-loaded sources="analytics_realtime"/>
               <column field="last_action_at" header="$t:admin.analytics.realtime.columns.time" width="150px">
                 <cell>

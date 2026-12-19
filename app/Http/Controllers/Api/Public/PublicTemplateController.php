@@ -59,6 +59,12 @@ class PublicTemplateController extends PublicBaseController
         // API 사용량 기록
         $this->logApiUsage('templates.routes', ['identifier' => $identifier]);
 
+        // 비활성 템플릿은 캐시를 읽기 전에 막는다 — 미리보기 허가로만 내주는 응답은 캐시에 남기지도 읽지도 않는다(Q16)
+        if ($this->templateService->blocksPublicServing($identifier)) {
+            return $this->notFound(__('templates.errors.not_found', ['template' => $identifier]));
+        }
+        $previewOnly = $this->templateService->servesOnlyByPreviewGrant($identifier);
+
         // 서버 캐시 키는 **서버 현재** 확장 캐시 버전으로만 조립한다 (레이아웃 서빙과 같은 규율).
         // 클라이언트 `?v` 를 키에 넣으면 미인증 요청이 `?v=1,2,3,…` 로 서버 캐시 엔트리를 무한히
         // 늘려 디스크를 고갈시킨다 (KVE-2026-2336). `?v` 는 아래 HTTP 캐시 정책 판단에만 쓴다.
@@ -82,12 +88,14 @@ class PublicTemplateController extends PublicBaseController
 
         $cacheKey = "template.routes.{$identifier}.v{$cacheVersion}";
         $cache = app(CacheInterface::class);
-        $routesData = $cache->get($cacheKey);
+        $routesData = $previewOnly ? null : $cache->get($cacheKey);
 
         if ($routesData === null) {
             $routesData = $buildRoutes();
 
-            if ($this->templateService->lastRouteMergeWasDegraded()) {
+            if ($previewOnly) {
+                // 미리보기 허가로만 내주는 비활성 템플릿 — 캐시하지 않는다
+            } elseif ($this->templateService->lastRouteMergeWasDegraded()) {
                 Log::warning('라우트 병합이 열화 상태여서 캐시하지 않습니다 (확장 업데이트 진행 중 추정)', [
                     'template' => $identifier,
                     'cache_version' => $cacheVersion,
@@ -126,6 +134,10 @@ class PublicTemplateController extends PublicBaseController
         // 열화 스냅샷은 공개 캐시 금지 — 서버측 캐시 회피와 동일 규율로, 같은 `?v`
         // URL 에 public max-age 가 붙으면 브라우저/CDN 이 열화 응답을 1시간 박제한다
         // (버전은 이미 올라간 뒤라 스스로 회복되지 않음. 정적 게시의 열화 제외와 대칭).
+        if ($previewOnly) {
+            return $this->previewOnlyResponse($this->success(__('templates.messages.routes_retrieved'), $routesData['data']));
+        }
+
         if ($rawVersion !== null && ! $this->templateService->lastRouteMergeWasDegraded()) {
             return $this->successWithCache('templates.messages.routes_retrieved', $routesData['data'], 3600);
         }
@@ -169,14 +181,15 @@ class PublicTemplateController extends PublicBaseController
         // 파일 반환 (ETag 및 환경별 캐싱 헤더 포함).
         // CSS 는 안의 상대 참조를 절대 자산 URL 로 치환해 내보낸다 — 확장자 없는 모드에서
         // 상대 해석이 어긋나 글꼴·아이콘이 404 가 되기 때문이다.
-        return $this->rewritableAssetResponse(
+        // 미리보기 허가로만 내주는 비활성 템플릿 자원은 공유·장기 캐시에 남기지 않는다
+        return $this->previewAwareResponse($identifier, $this->rewritableAssetResponse(
             $result['filePath'],
             $result['mimeType'],
             'templates',
             $identifier,
             $path,
             31536000
-        );
+        ));
     }
 
     /**
@@ -205,6 +218,11 @@ class PublicTemplateController extends PublicBaseController
         // JSON 파싱 및 반환
         // props 매니페스트의 빈 맵을 `{}` 로 응답하도록 보존해 읽는다
         $components = EmptyMap::decodePreserving((string) file_get_contents($result['componentsPath']));
+
+        if ($this->templateService->servesOnlyByPreviewGrant($identifier)) {
+            // audit:allow response-helper-bypass reason: 부품 정의는 봉투 없는 원형 JSON 계약(아래 cachedJsonResponse 와 같은 모양) — 미리보기 허가 응답만 캐시 금지
+            return $this->previewOnlyResponse(response()->json($components));
+        }
 
         return $this->cachedJsonResponse($components, 3600);
     }
@@ -246,10 +264,12 @@ class PublicTemplateController extends PublicBaseController
         $responseData = $configData['data'];
         $responseData['cache_version'] = self::getExtensionCacheVersion();
 
-        return $this->success(
+        $response = $this->success(
             __('templates.messages.config_retrieved'),
             $responseData
         );
+
+        return $this->templateService->servesOnlyByPreviewGrant($identifier) ? $this->previewOnlyResponse($response) : $response;
     }
 
     /**
@@ -271,22 +291,28 @@ class PublicTemplateController extends PublicBaseController
         // 클라이언트 `?v` 는 브라우저 HTTP 캐시 좌표일 뿐 서버 키의 근거가 아니다.
         $cacheVersion = self::getExtensionCacheVersion();
 
+        // 비활성 템플릿은 캐시를 읽기 전에 막는다 — 미리보기 허가로만 내주는 응답은 캐시에 남기지도 읽지도 않는다(Q16)
+        if ($this->templateService->blocksPublicServing($identifier)) {
+            return $this->notFound(__('templates.errors.not_found', ['template' => $identifier]));
+        }
+        $previewOnly = $this->templateService->servesOnlyByPreviewGrant($identifier);
+
+        $build = function () use ($identifier, $locale) {
+            // Service에서 템플릿 + 모듈 다국어 데이터 병합 조회
+            $result = $this->templateService->getLanguageDataWithModules($identifier, $locale);
+
+            // 에러 처리
+            if (! $result['success']) {
+                return ['error' => $result['error']];
+            }
+
+            return ['success' => true, 'data' => $result['data']];
+        };
+
         // 캐싱된 응답 반환 (1시간 유효)
-        $languageData = $this->cached(
-            "template.language.{$identifier}.{$locale}.v{$cacheVersion}",
-            function () use ($identifier, $locale) {
-                // Service에서 템플릿 + 모듈 다국어 데이터 병합 조회
-                $result = $this->templateService->getLanguageDataWithModules($identifier, $locale);
-
-                // 에러 처리
-                if (! $result['success']) {
-                    return ['error' => $result['error']];
-                }
-
-                return ['success' => true, 'data' => $result['data']];
-            },
-            3600
-        );
+        $languageData = $previewOnly
+            ? $build()
+            : $this->cached("template.language.{$identifier}.{$locale}.v{$cacheVersion}", $build, 3600);
 
         // 에러 응답 처리
         if (isset($languageData['error'])) {
@@ -310,6 +336,11 @@ class PublicTemplateController extends PublicBaseController
                 ),
                 default => $this->error(__('templates.errors.unknown_error'), 500),
             };
+        }
+
+        if ($previewOnly) {
+            // audit:allow response-helper-bypass reason: 언어 데이터는 봉투 없는 원형 JSON 계약(아래 cachedJsonResponse 와 같은 모양) — 미리보기 허가 응답만 캐시 금지
+            return $this->previewOnlyResponse(response()->json($languageData['data']));
         }
 
         // 성공 응답 (JSON 데이터 직접 반환, 래핑 없음)
@@ -467,5 +498,36 @@ class PublicTemplateController extends PublicBaseController
             InlineMediaPolicy::harden($response, $attachment->mime_type, $attachment->original_name),
             $request
         );
+    }
+
+    /**
+     * 그 템플릿이 미리보기 허가로만 내주는 비활성 템플릿이면 응답을 캐시 금지로 바꾸고, 아니면 그대로 돌려줍니다.
+     *
+     * @param  string  $identifier  템플릿 식별자
+     * @param  SymfonyResponse  $response  자원 응답
+     * @return SymfonyResponse 그대로이거나 캐시 금지 머리를 단 응답
+     */
+    private function previewAwareResponse(string $identifier, SymfonyResponse $response): SymfonyResponse
+    {
+        return $this->templateService->servesOnlyByPreviewGrant($identifier)
+            ? $this->previewOnlyResponse($response)
+            : $response;
+    }
+
+    /**
+     * 미리보기 허가로만 내주는 비활성 템플릿 응답을 공유·장기 캐시에서 뺍니다.
+     *
+     * 공개 자원 응답은 `public, max-age` 로 나간다 — 같은 주소를 토큰 없는 방문자가 공유 캐시로 받지 않게 한다.
+     *
+     * @param  SymfonyResponse  $response  응답
+     * @return SymfonyResponse 캐시 금지 머리를 단 응답
+     */
+    private function previewOnlyResponse(SymfonyResponse $response): SymfonyResponse
+    {
+        $response->headers->set('Cache-Control', 'private, no-store');
+        $response->headers->remove('ETag');
+        $response->headers->remove('Expires');
+
+        return $response;
     }
 }

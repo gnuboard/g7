@@ -198,6 +198,24 @@
         }
     ],
     "permissions": [],
+    "init_actions": [
+        {
+            "comment": "회원 탈퇴 완료 안내 — 탈퇴 창이 로그아웃과 함께 `/?withdrawn=1` 로 보낸다(로그아웃은 전체 이동이라 창 안 토스트는 보이지 않는다).\n         안내 뒤 주소에서 표시를 지워 새로고침·공유한 주소에서 다시 뜨지 않게 한다.",
+            "handler": "toast",
+            "if": "{{query?.withdrawn === '1'}}",
+            "params": {
+                "type": "success",
+                "message": "$t:mypage.withdraw.success"
+            }
+        },
+        {
+            "handler": "replaceUrl",
+            "if": "{{query?.withdrawn === '1'}}",
+            "params": {
+                "path": "/"
+            }
+        }
+    ],
     "slots": {
         "page_top": [
             {

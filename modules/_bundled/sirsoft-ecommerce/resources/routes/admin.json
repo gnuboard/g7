@@ -119,33 +119,6 @@
       }
     },
     {
-      "path": "*/admin/ecommerce/personal-payment",
-      "layout": "admin_ecommerce_personal_payment",
-      "auth_required": true,
-      "permission": "sirsoft-ecommerce.orders.read",
-      "meta": {
-        "title": "$t:sirsoft-ecommerce.admin.personal_payment.title"
-      }
-    },
-    {
-      "path": "*/admin/ecommerce/personal-payment-create",
-      "layout": "admin_ecommerce_personal_payment_create",
-      "auth_required": true,
-      "permission": "sirsoft-ecommerce.orders.update",
-      "meta": {
-        "title": "$t:sirsoft-ecommerce.admin.personal_payment_create.title"
-      }
-    },
-    {
-      "path": "*/admin/ecommerce/personal-payment/:id",
-      "layout": "admin_ecommerce_personal_payment_detail",
-      "auth_required": true,
-      "permission": "sirsoft-ecommerce.orders.read",
-      "meta": {
-        "title": "$t:sirsoft-ecommerce.admin.personal_payment_detail.title"
-      }
-    },
-    {
       "path": "*/admin/ecommerce/product-notices",
       "layout": "admin_ecommerce_product_notice_index",
       "auth_required": true,

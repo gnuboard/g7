@@ -9,6 +9,7 @@
   <data-source id="analytics_patterns" label_key="$t:editor.data_source.analytics_patterns" type="api" endpoint="/api/admin/analytics/patterns" method="GET" :auto_fetch="true" :auth_required="true" loading_strategy="progressive">
     <params preset="{{query.from ? undefined : (query.preset || '7d')}}" from="{{query.from}}" to="{{query.to}}" exclude[]="{{(query.exclude || '').split(',').filter(Boolean)}}"/>
     <fallback>
+      <field name="unavailable" :value="true"/>
       <field name="data">
         <field name="weekday" :value="[]"/>
         <field name="hour" :value="[]"/>
@@ -109,12 +110,25 @@
         <div data-ref="weekday_card" class="admin-card">
           <h2 class="section-heading mb-3">$t:admin.analytics.patterns.weekday_title</h2>
           <bar-chart data-type="composite" data-ref="weekday_chart" data-if="{{(analytics_patterns?.data?.weekday ?? []).length > 0}}" labels="{{(analytics_patterns?.data?.weekday ?? []).map(d => $t('admin.analytics.patterns.weekdays.' + (d.dow ?? 0)))}}" datasets="{{[{label: $t('admin.analytics.common.' + (query.metric || 'visits')), data: (analytics_patterns?.data?.weekday ?? []).map(d => d[query.metric || 'visits'] ?? 0), backgroundColor: '#7C3AED'}]}}" :height="240" :showYGrid="true" :showYAxis="true"/>
-          <empty-state data-type="composite" data-if="{{analytics_patterns !== undefined &amp;&amp; (analytics_patterns?.data?.weekday ?? []).length === 0}}" iconName="calendar-week" title="$t:admin.analytics.common.empty_title" class="py-8"/>
+          <!-- 불러오기 실패는 빈 기간이 아니다 — 개요·리포트 표와 같은 실패 카드로 말한다(변종 실측 2026-12-19) -->
+          <div data-ref="patterns_load_failed" data-if="{{analytics_patterns?.unavailable === true}}" class="alert-danger mb-4">
+            <div class="flex-center gap-3">
+              <icon name="triangle-exclamation" class="text-xl text-red-600 dark:text-red-400 flex-shrink-0"/>
+              <p class="text-error-soft flex-1">$t:admin.analytics.alerts.load_failed</p>
+              <button data-ref="patterns_retry_button" type="button" class="text-sm font-medium underline text-red-800 dark:text-red-200">
+                <on type="click">
+                  <refetch-data-source dataSourceId="analytics_patterns"/>
+                </on>
+                $t:admin.analytics.alerts.load_failed_retry
+              </button>
+            </div>
+          </div>
+          <empty-state data-type="composite" data-if="{{analytics_patterns !== undefined &amp;&amp; analytics_patterns?.unavailable !== true &amp;&amp; (analytics_patterns?.data?.weekday ?? []).length === 0}}" iconName="calendar-week" title="$t:admin.analytics.common.empty_title" class="py-8"/>
         </div>
         <div data-ref="hour_card" class="admin-card">
           <h2 class="section-heading mb-3">$t:admin.analytics.patterns.hour_title</h2>
           <bar-chart data-type="composite" data-ref="hour_chart" data-if="{{(analytics_patterns?.data?.hour ?? []).length > 0}}" labels="{{(analytics_patterns?.data?.hour ?? []).map(h => String(h.hour ?? 0).padStart(2, '0'))}}" datasets="{{[{label: $t('admin.analytics.common.' + (query.metric || 'visits')), data: (analytics_patterns?.data?.hour ?? []).map(h => h[query.metric || 'visits'] ?? 0), backgroundColor: '#0EA5E9'}]}}" :height="240" :showYGrid="true" :showYAxis="true"/>
-          <empty-state data-type="composite" data-if="{{analytics_patterns !== undefined &amp;&amp; (analytics_patterns?.data?.hour ?? []).length === 0}}" iconName="clock" title="$t:admin.analytics.common.empty_title" class="py-8"/>
+          <empty-state data-type="composite" data-if="{{analytics_patterns !== undefined &amp;&amp; analytics_patterns?.unavailable !== true &amp;&amp; (analytics_patterns?.data?.hour ?? []).length === 0}}" iconName="clock" title="$t:admin.analytics.common.empty_title" class="py-8"/>
         </div>
       </div>
       <p class="text-label-subtle mt-3">$t:admin.analytics.patterns.average_note</p>

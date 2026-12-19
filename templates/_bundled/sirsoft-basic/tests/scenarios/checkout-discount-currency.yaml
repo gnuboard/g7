@@ -1,0 +1,20 @@
+feature: 주문서 할인 구역의 선택 통화 표시
+
+description: |
+  주문서 할인 구역의 쿠폰 선택지 글자와 적용된 할인 줄은 회원이 고른 통화(없으면 기본 통화)로 보여야 한다.
+  기준 통화 글자만 쓰면 다른 통화를 고른 회원에게 금액이 원화로 고정돼 보인다.
+
+  조용히 깨지는 지점:
+    - 선택지 글자가 benefit_formatted 하나만 쓰면 통화를 바꿔도 원화로 남는다.
+    - 할인코드 칸은 기능을 구현하기 전까지 숨기므로 그 줄의 다통화 바인딩도 구역에 없어야 한다.
+
+axes:
+  surface: [coupon_option_text, applied_discount_rows]
+
+effects:
+  - checkout_coupon_option_text_uses_selected_currency
+  - checkout_applied_discount_uses_selected_currency
+  - checkout_code_discount_row_absent
+
+test_files:
+  - templates/_bundled/sirsoft-basic/__tests__/layouts/checkoutDiscountCurrency.test.tsx

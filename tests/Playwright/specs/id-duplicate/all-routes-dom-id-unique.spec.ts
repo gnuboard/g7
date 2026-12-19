@@ -188,9 +188,6 @@ const PARAM_RULES: Record<string, ParamRule> = {
   '/admin/board/:slug': { keys: { slug: 'board_slug' } },
   '/admin/boards/reports/:id': { keys: { id: 'board_report_id' } },
   '/admin/ecommerce/products/:itemCode/edit': { keys: { itemCode: 'product_code' } },
-  '/admin/ecommerce/personal-payment/:id': {
-    keys: { id: { fixed: '1', note: '개인결제 상세는 아직 데이터소스가 없는 골격 화면이라 route 값을 읽지 않는다' } },
-  },
   '/admin/ecommerce/promotion-coupons/:id/edit': { keys: { id: 'coupon_id' } },
   '/admin/ecommerce/orders/:orderNumber': { keys: { orderNumber: 'order_number' } },
   '/admin/ecommerce/claims/:claimNumber': { keys: { claimNumber: 'claim_number' } },

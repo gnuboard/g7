@@ -362,8 +362,10 @@ export async function buildOrderDetailBulkConfirmDataHandler(
         return;
     }
 
-    // 검증: 배송 관련 상태 선택 시 택배사/송장번호 필수
-    const shippingStatuses = ['shipping_ready', 'shipping', 'delivered'];
+    // 검증: 택배사·송장이 필요한 상태(배송준비중·배송중)를 고르면 둘 다 필수 — 서버 SSoT
+    // OrderStatusEnum::shippingInfoRequiredStatuses() 와 주문 목록 일괄변경(orderHandlers)과 같은 목록이다.
+    // 배송완료는 이미 송장이 들어간 상품을 바꾸는 단계라 다시 묻지 않는다.
+    const shippingStatuses = ['shipping_ready', 'shipping'];
     if (shippingStatuses.includes(batchOrderStatus)) {
         if (!batchCarrierId || !batchTrackingNumber) {
             G7Core.toast?.warning?.(

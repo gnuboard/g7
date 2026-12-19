@@ -13,6 +13,7 @@ use Modules\Sirsoft\Ecommerce\Enums\ProductTaxStatus;
 use Modules\Sirsoft\Ecommerce\Http\Resources\Traits\HasMultiCurrencyPrices;
 use Modules\Sirsoft\Ecommerce\Models\ShippingType;
 use Modules\Sirsoft\Ecommerce\Services\ClaimQuantityGuard;
+use Modules\Sirsoft\Ecommerce\Services\UserMileageService;
 use Modules\Sirsoft\Ecommerce\Support\ReviewWritePolicy;
 use Modules\Sirsoft\Ecommerce\Support\VatCalculator;
 
@@ -66,6 +67,12 @@ class OrderOptionResource extends BaseApiResource
         $optionName = $this->option_name;
         $locale = app()->getLocale();
         $available = $this->claimAvailableQuantity();
+        // 적립 상태(D22): 이 행에 적립 거래가 있는지 + 교환 후속 행이면 원 행 사슬이 이미 받은 적립
+        $earnedSelf = (bool) ($this->purchase_earn_transactions_exists ?? false);
+        $chainEarned = app(UserMileageService::class)->exchangeChainEarnedPoints($this->resource);
+        // 취소·반품완료·교환완료(원 행)는 다시 적립 대상이 되지 않으므로 남은 몫도 0 이다(is_points_earn_cancelled 와 같은 기준).
+        // 판정은 주문 합계 「남은 적립 예정」(Q13)과 같은 함수다.
+        $remainingEarn = app(UserMileageService::class)->remainingEarnPoints($this->resource, $earnedSelf);
 
         return [
             'id' => $this->id,
@@ -102,7 +109,8 @@ class OrderOptionResource extends BaseApiResource
             'is_stock_deducted' => (bool) $this->is_stock_deducted,
             // 실제 적립 발생 여부 (해당 옵션에 구매 적립 거래가 발행되었으면 true)
             // withExists('purchaseEarnTransactions') 로 로드된 집계 컬럼 사용 (미로드 경로에서는 false)
-            'is_points_earned' => (bool) ($this->purchase_earn_transactions_exists ?? false),
+            // 교환 후속 행은 원 행이 이미 받은 적립을 이 구매의 적립으로 본다(D22) — 적립 계산과 같은 기준.
+            'is_points_earned' => $earnedSelf || ($chainEarned > 0 && $chainEarned >= (float) $this->subtotal_earned_points_amount),
             // S1-D19: 적립이 **끝내 일어나지 않을** 옵션인지.
             // 적립 여부는 두 값(발행됨/아직)으로 읽히지만 도메인 상태는 셋이다 — 취소된
             // 옵션은 `MileageTransactionListener` 가 기적립분을 회수하고
@@ -157,6 +165,9 @@ class OrderOptionResource extends BaseApiResource
             'subtotal_deposit_used_amount_formatted' => $this->formatOrderCurrency($this->subtotal_deposit_used_amount),
             'subtotal_earned_points_amount' => $this->roundToOrderCurrency($this->subtotal_earned_points_amount),
             'subtotal_earned_points_amount_formatted' => $this->formatEarnedPoints($this->subtotal_earned_points_amount),
+            // 지금 확정하면 더 적립될 몫(D22) — 이미 적립된 행은 0, 교환 후속 행은 원 행 사슬의 기적립을 뺀다.
+            'remaining_earn_points_amount' => $remainingEarn,
+            'remaining_earn_points_amount_formatted' => $this->formatEarnedPoints($remainingEarn),
 
             // 프로모션 스냅샷
             'promotions_applied_snapshot' => $this->promotions_applied_snapshot,

@@ -701,9 +701,10 @@
                                                     "text": "{{row.post_title}}"
                                                 },
                                                 {
+                                                    "comment": "원글이 지워져 제목이 null 로 오면 빈 칸이 gap 을 차지하므로 제목이 있을 때만 그린다(배지만 남는다)",
                                                     "type": "basic",
                                                     "name": "Span",
-                                                    "if": "{{row.is_deleted || !row.board}}",
+                                                    "if": "{{(row.is_deleted || !row.board) && !!row.post_title}}",
                                                     "props": {
                                                         "className": "board:font-medium board:truncate board:line-through board-text-muted"
                                                     },

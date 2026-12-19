@@ -17,12 +17,12 @@
         </div>
       </div>
       <!-- 적립 예정 포인트 -->
-      <div data-if="{{($parent._local.confirmTarget?.subtotal_earned_points_amount ?? 0) > 0}}" class="bg-blue-50 dark:bg-blue-900/20 rounded-lg p-4">
+      <div data-if="{{($parent._local.confirmTarget?.remaining_earn_points_amount ?? $parent._local.confirmTarget?.subtotal_earned_points_amount ?? 0) > 0}}" class="bg-blue-50 dark:bg-blue-900/20 rounded-lg p-4">
         <div class="flex items-center gap-2">
           <icon name="gift" class="text-base text-blue-600 dark:text-blue-400"/>
           <span class="text-sm font-medium text-blue-700 dark:text-blue-300">$t:mypage.order_detail.confirm_modal.earned_points</span>
         </div>
-        <p class="text-lg font-bold text-blue-700 dark:text-blue-300 mt-1 ml-6">{{$parent._local.confirmTarget?.subtotal_earned_points_amount_formatted ?? ''}}</p>
+        <p class="text-lg font-bold text-blue-700 dark:text-blue-300 mt-1 ml-6">{{$parent._local.confirmTarget?.remaining_earn_points_amount_formatted ?? $parent._local.confirmTarget?.subtotal_earned_points_amount_formatted ?? ''}}</p>
       </div>
       <!-- 경고 문구 -->
       <div class="flex items-start gap-2 bg-yellow-50 dark:bg-yellow-900/20 rounded-lg p-3">

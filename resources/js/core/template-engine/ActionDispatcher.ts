@@ -17,6 +17,7 @@
  * @module ActionDispatcher
  */
 
+import { canGoBackInApp } from '../routing/historyDepth';
 import { DataBindingEngine } from './DataBindingEngine';
 import { extractSingleBinding } from './BindingShape';
 import { hasPipes } from './PipeRegistry';
@@ -3051,7 +3052,7 @@ export class ActionDispatcher {
         }
 
         case 'navigateBack':
-          result = await this.handleNavigateBack(resolvedParams);
+          result = await this.handleNavigateBack(resolvedParams, context);
           break;
 
         case 'navigateForward':
@@ -3175,7 +3176,7 @@ export class ActionDispatcher {
           break;
 
         case 'logout':
-          result = await this.handleLogout(resolvedTarget!, context);
+          result = await this.handleLogout(resolvedTarget!, resolvedParams, context);
           break;
 
         case 'setState':
@@ -4254,10 +4255,20 @@ export class ActionDispatcher {
    *
    * 브라우저 히스토리에서 뒤로 이동합니다.
    *
-   * @param params `bypassLeaveGuard: true` 면 레이아웃 이탈 가드 확인 생략 (engine-v1.82.0)
+   * @param params `bypassLeaveGuard: true` 면 레이아웃 이탈 가드 확인 생략 (engine-v1.82.0).
+   *   `fallbackPath: '/경로'`(`navigate` 의 같은 이름 인자와 맞춤 — `fallback` 은 미등록 라우트 핸들러 이름이라 쓰지 않는다) 면 앱 안에 돌아갈 화면이 없을 때(바로 연 화면) 뒤로 가지 않고 그 경로로 이동한다 (engine-v1.102.0)
+   * @param context 액션 문맥 — fallback 이동에 쓴다
    */
-  private async handleNavigateBack(params: Record<string, any> = {}): Promise<void> {
+  private async handleNavigateBack(params: Record<string, any> = {}, context?: ActionContext): Promise<void> {
     logger.log('handleNavigateBack');
+    // fallbackPath: 북마크·메일 링크·새 탭으로 바로 연 화면의 「취소」「뒤로」가 사이트 밖으로 나가지 않게 한다 (engine-v1.102.0)
+    const fallback = typeof params?.fallbackPath === 'string' ? params.fallbackPath.trim() : '';
+    if (fallback !== '' && context && !canGoBackInApp()) {
+      const { fallbackPath: _fallbackPath, ...navigateParams } = params;
+      await this.handleNavigate(fallback, navigateParams, context);
+
+      return;
+    }
     // bypassLeaveGuard: 취소 단추 등은 레이아웃 이탈 가드를 묻지 않는다 — 뒤로 가기는 비동기라 다음 popstate(또는
     // 문서를 떠나면 beforeunload) 1회를 무장한다 (engine-v1.82.0)
     if (params?.bypassLeaveGuard === true) {
@@ -4327,8 +4338,9 @@ export class ActionDispatcher {
     const browserPath = withBasePrefix(finalPath);
     // 경로가 바뀌어도 같은 화면이다 — 디바운스 칸의 경로 가드가 다른 화면으로 보지 않게 기록한다 (engine-v1.81.2)
     registerUrlOnlyPathChange(browserPath, (window as any).__templateApp);
+    // 항목 state(앱 안 깊이 `g7Depth`)는 그대로 둔다 — 지우면 navigateBack fallback 이 바로 연 화면으로 오판한다 (engine-v1.102.0)
     // base-path:allow 바로 위에서 withBasePrefix() 로 만든 값이다.
-    window.history.replaceState(null, '', browserPath);
+    window.history.replaceState(window.history.state, '', browserPath);
     // 주소만 바꾸고 다시 그리지 않으므로 `:mergeQuery` 링크에 알린다 (engine-v1.82.1)
     notifyLocationReplaced();
 
@@ -5184,16 +5196,24 @@ export class ActionDispatcher {
    * logout 액션을 처리합니다.
    *
    * AuthManager를 통해 로그아웃하고 토큰을 삭제합니다.
+   * `params.redirectPath`(같은 출처 경로)를 주면 로그인 화면 대신 그 경로로 갑니다 — 서버가 경로를 주면 서버 쪽이 먼저입니다
+   * (engine-v1.102.0, 회원 탈퇴 뒤 홈 착지).
+   * `params.serverLoggedOut: true` 면 서버가 이미 세션을 끝낸 것으로 보고 로그아웃 API 를 부르지 않습니다(회원 탈퇴·모든 기기 로그아웃).
    *
    * @param target 사용하지 않음
+   * @param params 동작 인자(redirectPath, serverLoggedOut)
    * @param context 액션 컨텍스트
    */
   private async handleLogout(
     _target: string,
+    params: Record<string, any> | undefined,
     _context: ActionContext
   ): Promise<void> {
     const authManager = AuthManager.getInstance();
-    await authManager.logout();
+    const options: { redirectPath?: unknown; serverLoggedOut?: boolean } = {};
+    if (params?.redirectPath !== undefined) options.redirectPath = params.redirectPath;
+    if (params?.serverLoggedOut === true) options.serverLoggedOut = true;
+    await authManager.logout(Object.keys(options).length > 0 ? options : undefined);
   }
 
   /**

@@ -127,10 +127,6 @@ class GdprConsentService
         $policyVersion = $this->getCurrentPolicyVersion();
         $now = now();
 
-        // 항목별 거부 여부 — 값이 false 이면서 거부 신호가 온 경우만 거부.
-        // 필수 항목은 value=true 로 전달되므로 자동으로 거부 대상에서 제외된다.
-        $newRejected = $isRejection && ! $value;
-
         $consent = null;
 
         // 필수 카테고리는 "동의 축"에서 제외한다 (업계 표준 정합).
@@ -141,8 +137,14 @@ class GdprConsentService
         // 자동 차단 엔진(blocker)은 필수를 status 무관하게 항상 허용하므로 필수 status 부재가 안전하다.
         $isRequiredCategory = $this->categoryService->isRequired($consentKey);
 
+        $existing = ($userId !== null && ! $isRequiredCategory)
+            ? $this->statusRepository->findByUserAndKey($userId, $consentKey)
+            : null;
+
+        // 항목별 거부 여부(Q15) — 필수 항목은 value=true 로 전달되므로 자동으로 거부 대상에서 제외된다.
+        $newRejected = ! $value && $this->isRejectingDecision($userId, $sessionId, $consentKey, $existing, $isRejection);
+
         if ($userId !== null && ! $isRequiredCategory) {
-            $existing = $this->statusRepository->findByUserAndKey($userId, $consentKey);
 
             // 동일 상태 중복 처리 방지 (이력 중복 INSERT 방지).
             // policy_version 동일 조건 추가 — 정책 bump 후 같은 값 재요청은 신정책 적용
@@ -194,7 +196,7 @@ class GdprConsentService
                 'user_id' => $userId,
                 'session_id' => $sessionId,
                 'consent_key' => $consentKey,
-                'action' => ConsentAction::fromDecision($value, $isRejection)->value,
+                'action' => ConsentAction::fromDecision($value, $newRejected)->value,
                 'source' => $source,
                 'policy_version' => $policyVersion,
                 'categories' => $snapshotCategories,
@@ -211,6 +213,54 @@ class GdprConsentService
         // 인자 3~5(동의 키·회원 ID·게스트 식별자)는 뒤에 덧붙인 것이다 — 게스트와 필수 항목은 $consent 가 null 이라
         // 무엇이 바뀌었는지 알 수 없었다. 앞 두 인자만 받는 기존 구독자는 그대로 동작한다.
         HookManager::doAction($hookName, $consent, $source, $consentKey, $userId, $sessionId);
+    }
+
+    /**
+     * 미동의(false) 결정이 「거부」인지 판정합니다.
+     *
+     * 「철회」는 동의했던 것을 되돌리는 것이고 「거부」는 동의한 적 없이 받지 않는 것이다(ConsentAction 의 정의).
+     * 그래서 미동의 결정은 다음과 같이 가른다:
+     *   - 명시적 거부 신호(배너 「동의하지 않고 계속하기」) → 거부
+     *   - 그 항목의 **첫 결정**(회원: 상태 행 없음 / 비회원: 이 세션의 그 항목 이력 없음) → 거부 —
+     *     첫 「선택 동의」 에서 고르지 않은 항목이 「철회」 로 남던 문제(동의한 적이 없음)
+     *   - 지금 동의 상태 → 철회
+     *   - 지금 미동의 상태 → 그 표식을 유지(거부였으면 거부, 철회였으면 철회) — 같은 미동의를 다시 저장해
+     *     거부가 철회로 뒤집히지 않게 한다(회원은 같은 상태면 이력도 남지 않는다)
+     *
+     * @param  int|null  $userId  회원 ID (게스트면 NULL)
+     * @param  string|null  $sessionId  게스트 세션 ID
+     * @param  string  $consentKey  동의 항목 키
+     * @param  GdprUserConsent|null  $existing  회원의 현재 상태 행
+     * @param  bool  $isRejection  명시적 거부 신호
+     * @return bool 거부면 true, 철회면 false
+     */
+    private function isRejectingDecision(?int $userId, ?string $sessionId, string $consentKey, ?GdprUserConsent $existing, bool $isRejection): bool
+    {
+        if ($isRejection) {
+            return true;
+        }
+
+        if ($userId !== null) {
+            if ($existing === null) {
+                return true;
+            }
+
+            return ! (bool) $existing->is_consented && (bool) $existing->is_rejected;
+        }
+
+        if ($sessionId === null || $sessionId === '') {
+            return false;
+        }
+
+        // 이 세션의 그 항목 최근 이력(최신순) — 없으면 첫 결정
+        $latest = $this->sessionHistoryRows($sessionId)->firstWhere('consent_key', $consentKey);
+        if ($latest === null) {
+            return true;
+        }
+
+        $action = $latest->action instanceof ConsentAction ? $latest->action->value : (string) $latest->action;
+
+        return $action === ConsentAction::Rejected->value;
     }
 
     /**

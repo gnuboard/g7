@@ -86,13 +86,7 @@
                                         }
                                     },
                                     {
-                                        "handler": "setState",
-                                        "params": {
-                                            "target": "global",
-                                            "deleteModal": null
-                                        }
-                                    },
-                                    {
+                                        "comment": "창 상태(대상 종류)는 안내 문구·다시 부르기·목록 이동이 모두 읽은 뒤에 비운다. 먼저 비우면 댓글을 지워도 「게시글이 삭제되었습니다」가 뜬다",
                                         "handler": "toast",
                                         "params": {
                                             "type": "success",
@@ -113,6 +107,13 @@
                                             "path": "/board/{{route.slug}}",
                                             "mergeQuery": true,
                                             "query": {}
+                                        }
+                                    },
+                                    {
+                                        "handler": "setState",
+                                        "params": {
+                                            "target": "global",
+                                            "deleteModal": null
                                         }
                                     },
                                     {

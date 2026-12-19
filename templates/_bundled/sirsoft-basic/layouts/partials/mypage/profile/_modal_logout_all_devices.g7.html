@@ -18,15 +18,17 @@
       </button>
       <button data-ref="logout_all_devices_confirm" type="button" class="inline-flex items-center justify-center gap-2 px-4 py-2 bg-gray-900 dark:bg-white text-white dark:text-gray-900 rounded-lg hover:bg-gray-800 dark:hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed" disabled="{{_global.logoutAllDevicesModal?.isProcessing === true}}">
         <on type="click">
-          <!-- 모든 기기 로그아웃 — 버튼을 잠그고, 성공하면 알린 뒤 이 기기도 로그아웃 처리한다(실패하면 잠금을 푼다) -->
+          <!-- 모든 기기 로그아웃 — 버튼을 잠그고, 성공하면 이 기기도 로그아웃 처리한다(실패하면 잠금을 푼다).
+               로그아웃은 전체 화면 이동이라 여기서 띄운 안내는 이동과 함께 사라진다 — 로그인 화면이 `reason=logged_out_all` 을 보고 안내한다.
+               로그인하면 내 정보로 돌아오도록 `redirect` 를 싣는다. 서버가 이미 모든 토큰을 지웠으므로
+               로그아웃 API 를 다시 부르지 않는다(`serverLoggedOut` — 부르면 반드시 401, N17). -->
           <sequence>
             <set-state target="global" :logoutAllDevicesModal.isProcessing="true"/>
             <api-call :auth_required="true" target="/api/user/auth/logout-all-devices" method="POST">
               <success>
                 <set-state target="global" :logoutAllDevicesModal.isProcessing="false"/>
                 <close-modal/>
-                <toast type="success" message="$t:mypage.security.logout_all.success"/>
-                <logout/>
+                <logout redirectPath="/login?redirect=%2Fmypage%2Fprofile&amp;reason=logged_out_all" :serverLoggedOut="true"/>
               </success>
               <fail>
                 <set-state target="global" :logoutAllDevicesModal.isProcessing="false"/>

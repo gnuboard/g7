@@ -84,7 +84,7 @@ const TARGETS: Target[] = [
   { screen: '장바구니 선택 삭제', file: 'partials/shop/_modal_cart_delete_confirm.json', target: `${SHOP}/cart`, method: 'DELETE', count: 1, toast: true },
   { screen: '장바구니 옵션 변경', file: 'partials/shop/_modal_cart_option_change.json', target: `${SHOP}/cart/{{$parent._local.optionModal.targetItem?.id}}/option`, method: 'PUT', count: 1, toast: false },
   // 주문서
-  { screen: '주문서 할인', file: 'partials/shop/_checkout_discount.json', target: `${SHOP}/checkout`, method: 'PUT', count: 3, toast: true },
+  { screen: '주문서 할인', file: 'partials/shop/_checkout_discount.json', target: `${SHOP}/checkout`, method: 'PUT', count: 2, toast: true }, // 할인코드 [적용] 은 기능 구현 전까지 숨겨 쿠폰 2개만 남는다
   { screen: '주문서 상품 쿠폰', file: 'partials/shop/_checkout_items.json', target: `${SHOP}/checkout`, method: 'PUT', count: 2, toast: true },
   { screen: '주문서 적립금', file: 'partials/shop/_checkout_mileage.json', target: `${SHOP}/checkout`, method: 'PUT', count: 1, toast: true },
   { screen: '주문서 배송지', file: 'partials/shop/_checkout_shipping.json', target: `${SHOP}/checkout`, method: 'PUT', count: 4, toast: true },

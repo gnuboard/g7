@@ -1,0 +1,14 @@
+feature: 구매확정 창 적립 예정 — 남은 몫
+
+description: |
+  마이페이지 주문 상세 → 상품 줄 「구매확정」 → 확인 창의 「적립 예정 포인트」가 행 목표 적립액이 아니라 지금 확정하면 더 적립될 몫
+  (remaining_earn_points_amount)을 말한다. 0 이면 칸을 숨긴다(2차 브라우저 실측 D22 — 교환품 줄 200P 표시, 실제 0).
+
+axes:
+  check: [items_pass_remaining, modal_uses_remaining]
+
+effects:
+  - confirm_modal_shows_remaining_earn
+
+test_files:
+  - templates/_bundled/sirsoft-basic/__tests__/layouts/mypage-confirm-purchase-remaining-earn.test.ts

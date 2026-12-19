@@ -11,7 +11,7 @@
  *     - params.url 키 회귀 — navigate 자체 제거로 무효화
  *     - navigate 직후 홈 페이지가 401 응답을 받아 /login?reason=session_expired
  *       로 강제 리다이렉트되는 회귀 — logout 이 토큰+state+redirect 를 원자적으로 처리
- * - logout 핸들러가 sequence 의 마지막 액션이어서 closeModal/toast 후 발화
+ * - logout 핸들러가 sequence 의 마지막 액션이어서 closeModal 후 발화(완료 안내는 착지한 홈이 띄운다 — mypage-withdraw-home-notice.test.ts)
  * - 토큰 + 글로벌 state 정리를 별도 setState 가 아닌 logout 에 위임 (단일 책임)
  * - onError 체인은 그대로 (isWithdrawing 복구 + 에러 토스트)
  *
@@ -134,18 +134,17 @@ describe('_modal_withdraw.json (마이페이지 탈퇴 모달)', () => {
 
   // @scenario close=cancel_button
   // @effects withdraw_submit_chain_intact
-  it('onSuccess 체인이 closeModal → toast → logout 순서를 따른다', () => {
+  it('onSuccess 체인이 closeModal → logout 순서이고 logout 이 마지막이다', () => {
     const btn = findConfirmButton(layout);
     const apiCall = findApiCall(btn.actions);
     const handlers = apiCall!.onSuccess!.map((a) => a.handler);
 
     const closeModalIdx = handlers.indexOf('closeModal');
-    const toastIdx = handlers.indexOf('toast');
     const logoutIdx = handlers.indexOf('logout');
 
     expect(closeModalIdx).toBeGreaterThanOrEqual(0);
-    expect(toastIdx).toBeGreaterThan(closeModalIdx);
-    expect(logoutIdx).toBeGreaterThan(toastIdx);
+    expect(logoutIdx).toBeGreaterThan(closeModalIdx);
+    expect(logoutIdx).toBe(handlers.length - 1);
   });
 
   // @scenario close=cancel_button

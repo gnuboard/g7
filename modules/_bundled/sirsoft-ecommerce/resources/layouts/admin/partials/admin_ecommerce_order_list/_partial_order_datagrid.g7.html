@@ -159,7 +159,8 @@
               <span data-if="{{row.total_paid_amount > 0}}" class="ecommerce:text-xs ecommerce:text-green-700 ecommerce:dark:text-green-400">$t:defer:sirsoft-ecommerce.admin.order.column.paid_short|amount={{row.total_paid_amount_formatted}}</span>
               <span data-if="{{row.total_unpaid_amount > 0}}" class="ecommerce:text-xs ecommerce:text-red-600 ecommerce:dark:text-red-400">$t:defer:sirsoft-ecommerce.admin.order.column.unpaid_short|amount={{row.total_unpaid_amount_formatted}}</span>
               <span data-if="{{row.total_points_used_amount > 0}}" class="ecommerce:text-xs ecommerce:text-purple-600 ecommerce:dark:text-purple-400">$t:defer:sirsoft-ecommerce.admin.order.column.mileage_used_short|amount={{row.total_points_used_amount_formatted}}</span>
-              <span data-if="{{row.total_earned_points_amount > 0 &amp;&amp; row.order_status !== 'cancelled' &amp;&amp; !row.is_partially_cancelled}}" class="ecommerce:text-xs ecommerce:text-blue-600 ecommerce:dark:text-blue-400">$t:defer:sirsoft-ecommerce.admin.order.column.points_earned_short|amount={{row.total_earned_points_amount_formatted}}</span>
+              <span data-if="{{(row.earned_points_done_amount ?? 0) > 0}}" class="ecommerce:text-xs ecommerce:text-blue-600 ecommerce:dark:text-blue-400">$t:defer:sirsoft-ecommerce.admin.order.column.points_done_short|amount={{row.earned_points_done_amount_formatted}}</span>
+              <span data-if="{{row.earned_points_remaining_amount !== undefined ? (row.earned_points_remaining_amount ?? 0) > 0 : (row.total_earned_points_amount > 0 &amp;&amp; row.order_status !== 'cancelled' &amp;&amp; !row.is_partially_cancelled)}}" class="ecommerce:text-xs ecommerce:text-blue-600 ecommerce:dark:text-blue-400">$t:defer:sirsoft-ecommerce.admin.order.column.points_earned_short|amount={{row.earned_points_remaining_amount_formatted ?? row.total_earned_points_amount_formatted}}</span>
             </div>
           </cell>
         </column>

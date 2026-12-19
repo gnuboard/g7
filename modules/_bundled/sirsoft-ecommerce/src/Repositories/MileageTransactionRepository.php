@@ -127,6 +127,39 @@ class MileageTransactionRepository implements MileageTransactionRepositoryInterf
     /**
      * {@inheritdoc}
      */
+    public function sumPurchaseEarnedByOptionForOrder(int $orderId): array
+    {
+        return $this->sumPurchaseEarnedByOptionForOrders([$orderId])[$orderId] ?? [];
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    public function sumPurchaseEarnedByOptionForOrders(array $orderIds): array
+    {
+        if ($orderIds === []) {
+            return [];
+        }
+
+        $result = [];
+        $rows = MileageTransaction::query()
+            ->whereIn('order_id', $orderIds)
+            ->where('type', MileageTransactionTypeEnum::PURCHASE_EARN->value)
+            ->whereNotNull('order_option_id')
+            ->groupBy('order_id', 'order_option_id')
+            ->selectRaw('order_id, order_option_id, SUM(amount) as earned')
+            ->get();
+
+        foreach ($rows as $row) {
+            $result[(int) $row->order_id][(int) $row->order_option_id] = (float) $row->earned;
+        }
+
+        return $result;
+    }
+
+    /**
+     * {@inheritdoc}
+     */
     public function transferPurchaseEarnByOrderOptionId(int $fromOrderOptionId, int $toOrderOptionId): int
     {
         return MileageTransaction::query()

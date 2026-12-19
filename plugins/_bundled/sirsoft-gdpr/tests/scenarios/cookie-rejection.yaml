@@ -15,7 +15,8 @@ description: |
     - history 는 append-only 라 rejected/granted 이력을 둘 다 보존 (GDPR Art.7(1) 입증 책임)
 
   거부 신호 전달: POST /api/plugins/sirsoft-gdpr/consent/cookie body 에 intent:'reject'.
-  미전달(null) 시 기존 동작(미동의는 revoked) 유지.
+  미전달(null) 시: 그 항목의 첫 결정(회원 상태 행 없음 / 비회원 세션 이력 없음)의 미동의는 rejected(거부) — 동의한 적이
+  없으므로 철회가 아니다. 동의 상태에서 끄면 revoked(철회), 이미 미동의면 그 표식을 유지한다.
 
 axes:
   entry: [reject, accept_all, save_selection, reject_then_reaccept]
@@ -54,8 +55,9 @@ effects:
   - re_consent_clears_rejection_flag_but_keeps_history       # 재동의 시 is_rejected=false + rejected_at=null, 이력은 rejected/granted 둘 다
 
   # 회귀 무영향 (intent 미전달)
-  - without_rejection_intent_false_is_revoked_not_rejected   # 신호 없으면 미동의는 revoked (기존 동작)
-  - without_intent_regression_stores_revoked_not_rejected    # 컨트롤러 경로 회귀 가드
+  - first_choice_unselected_is_rejected                      # 신호 없어도 첫 결정의 미동의는 rejected (Q15)
+  - previously_granted_then_unselected_is_revoked            # 동의했던 항목을 끄면 revoked (Q15)
+  - rejected_then_unselected_again_is_noop                   # 거부 뒤 같은 미동의 재저장은 상태·이력 무변경 (Q15)
   - rejection_intent_invalid_value_is_rejected_by_validation # intent 는 'reject' 만 허용 (그 외 422)
 
   # 일괄 경로 (배너 실제 호출)

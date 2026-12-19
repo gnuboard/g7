@@ -225,6 +225,7 @@
       "zero_rated_amount": "영세금액",
       "cancelled_vat": "취소 부가세",
       "expected_points": "적립예정 포인트",
+      "earned_points": "적립 완료 포인트",
       "method": {
         "credit_card": "신용카드",
         "bank_transfer": "무통장입금",
@@ -811,6 +812,7 @@
     "unpaid_short": "미결제 {{amount}}",
     "mileage_used_short": "마일리지 -{{amount}}",
     "points_earned_short": "적립 +{{amount}}",
+    "points_done_short": "적립완료 {{amount}}",
     "order_status": "주문상태",
     "orderer": "주문자명",
     "payment_method": "결제수단",

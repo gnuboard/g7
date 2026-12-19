@@ -1,0 +1,25 @@
+feature: 모든 기기 로그아웃 뒤 로그인 화면에 착지하고 그 화면에서 완료 안내를 띄운다
+
+description: |
+  마이페이지 › 내 정보 › 보안 「모든 기기에서 로그아웃」 → 확인. 종전에는 성공 연쇄 「창 닫기 → 성공 토스트 → logout」 의 logout 이 로그인 화면으로
+  전체 이동해 토스트가 한 번도 보이지 않았다(브라우저 실측 캠페인 2026-12-18, 396ms 착지·토스트 0). 이어 서버가 이미 모든 토큰을 지웠는데
+  로그아웃 API 를 다시 불러 콘솔에 401 이 남았다(N17, 탈퇴 창도 같음).
+  logout 이 `redirectPath`·`serverLoggedOut`(engine-v1.102.0)으로 `/login?redirect=%2Fmypage%2Fprofile&reason=logged_out_all` 에 보내고,
+  로그인 init 이 그 표시를 보고 완료 토스트를 띄운 뒤 `reason` 만 지운다. 엔진 쪽은 tests/scenarios/auth-logout-redirect.yaml.
+
+# axis 의미:
+#   step — 확인 창의 성공 연쇄(modal_success) / 로그인 화면 착지 뒤 init(login_landing)
+axes:
+  step: [modal_success, login_landing]
+
+effects:
+  - logout_all_redirects_login_with_notice  # 성공 연쇄의 마지막 logout 이 redirect 유지 + reason=logged_out_all, 창 안 토스트 없음
+  - logout_skips_api_after_server_revoke    # 모든 기기 로그아웃·회원 탈퇴의 logout 은 serverLoggedOut — 로그아웃 API 재호출 없음(N17)
+  - login_shows_logout_all_notice           # 로그인 init 이 reason=logged_out_all 일 때만 완료 토스트(success)
+  - login_clears_reason_keeps_redirect      # 안내 뒤 replaceUrl 로 reason 만 지우고 redirect 는 유지
+
+test_files:
+  - templates/_bundled/sirsoft-basic/__tests__/layouts/mypage-logout-all-login-notice.test.ts
+
+validation:
+  browser_check: 자기 campaign- 계정으로 모든 기기 로그아웃 → 착지 `/login?redirect=%2Fmypage%2Fprofile`(reason 지워짐)·완료 토스트 노출·콘솔 401 없음·로그아웃 API 요청 0건·다시 로그인하면 /mypage/profile 로 복귀·새로고침 뒤 토스트 재노출 없음

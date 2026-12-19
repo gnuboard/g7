@@ -144,7 +144,10 @@
                                         "actions": [
                                             {
                                                 "type": "click",
-                                                "handler": "navigateBack"
+                                                "handler": "navigateBack",
+                                                "params": {
+                                                    "fallbackPath": "/admin/users"
+                                                }
                                             }
                                         ],
                                         "props": {

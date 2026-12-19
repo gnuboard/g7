@@ -49,7 +49,7 @@
             ]
         },
         {
-            "comment": "빈 상태 — 화면이 계산값 `emptyProductsText` 를 주면 그 문구만 보인다(라벨 목록). 없으면 검색 조건을 바꿔 보라는 기본 안내",
+            "comment": "빈 상태 — 화면이 계산값 `emptyProductsText` 를 주면 그 문구만 보인다(라벨 목록). 없으면 검색 여부에 맞는 기본 안내 하나",
             "type": "basic",
             "name": "Div",
             "if": "{{products !== undefined && (products?.data?.data ?? []).length === 0}}",
@@ -76,19 +76,30 @@
                     ]
                 },
                 {
+                    "comment": "문구는 늘 하나만 — 화면이 계산값 `emptyProductsText` 를 주면 그 문구(라벨 목록), 아니면 검색어가 있을 때 검색 결과 문구,\n           없을 때 상품 없음 문구. 두 줄을 늘 함께 그리면 상품이 있는 상점의 검색 0건이 「등록된 상품이 없습니다」로 읽힌다",
                     "type": "basic",
                     "name": "P",
+                    "if": "{{!!_computed?.emptyProductsText}}",
                     "props": {
-                        "className": "text-lg font-medium text-gray-700 dark:text-gray-300 mb-1"
+                        "className": "text-lg font-medium text-gray-700 dark:text-gray-300"
                     },
-                    "text": "{{_computed?.emptyProductsText ?? '$t:shop.no_products'}}"
+                    "text": "{{_computed?.emptyProductsText}}"
                 },
                 {
                     "type": "basic",
                     "name": "P",
-                    "if": "{{!_computed?.emptyProductsText}}",
+                    "if": "{{!_computed?.emptyProductsText && !query.keyword}}",
                     "props": {
-                        "className": "text-sm text-muted"
+                        "className": "text-lg font-medium text-gray-700 dark:text-gray-300"
+                    },
+                    "text": "$t:shop.no_products"
+                },
+                {
+                    "type": "basic",
+                    "name": "P",
+                    "if": "{{!_computed?.emptyProductsText && !!query.keyword}}",
+                    "props": {
+                        "className": "text-lg font-medium text-gray-700 dark:text-gray-300"
                     },
                     "text": "$t:shop.no_search_results"
                 }

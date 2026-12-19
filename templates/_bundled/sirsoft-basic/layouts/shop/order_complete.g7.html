@@ -306,9 +306,9 @@
               <span class="text-xs text-muted">{{currency[1]?.formatted}}</span>
             </div>
             <!-- 적립 예정 마일리지 (있을 때만) — 마일리지는 base_currency 단일 정산 -->
-            <div data-if="{{(orderData?.data?.total_earned_points_amount ?? 0) > 0 &amp;&amp; orderData?.data?.order_status !== 'cancelled' &amp;&amp; !orderData?.data?.is_partially_cancelled}}" class="flex justify-between mt-2 text-sm">
+            <div data-if="{{orderData?.data?.earned_points_remaining_amount !== undefined ? (orderData?.data?.earned_points_remaining_amount ?? 0) > 0 : ((orderData?.data?.total_earned_points_amount ?? 0) > 0 &amp;&amp; orderData?.data?.order_status !== 'cancelled' &amp;&amp; !orderData?.data?.is_partially_cancelled)}}" class="flex justify-between mt-2 text-sm">
               <span class="text-muted">$t:shop.order_complete.points_earning</span>
-              <span class="font-medium text-blue-600 dark:text-blue-400">+{{orderData?.data?.total_earned_points_amount_formatted}}</span>
+              <span class="font-medium text-blue-600 dark:text-blue-400">+{{orderData?.data?.earned_points_remaining_amount_formatted ?? orderData?.data?.total_earned_points_amount_formatted}}</span>
             </div>
           </div>
         </div>

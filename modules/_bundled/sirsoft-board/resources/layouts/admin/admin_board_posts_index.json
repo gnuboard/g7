@@ -1743,13 +1743,22 @@
                                                 }
                                             }
                                         ],
-                                        "onError": {
-                                            "handler": "setState",
-                                            "params": {
-                                                "target": "global",
-                                                "deleteModalLoading": false
+                                        "onError": [
+                                            {
+                                                "handler": "setState",
+                                                "params": {
+                                                    "target": "global",
+                                                    "deleteModalLoading": false
+                                                }
+                                            },
+                                            {
+                                                "handler": "toast",
+                                                "params": {
+                                                    "type": "error",
+                                                    "message": "{{error.message}}"
+                                                }
                                             }
-                                        }
+                                        ]
                                     }
                                 ]
                             }

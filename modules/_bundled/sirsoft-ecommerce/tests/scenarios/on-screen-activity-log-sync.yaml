@@ -1,0 +1,17 @@
+feature: 화면 안 활동 기록 표를 채우는 리스너의 동기 구독
+
+description: |
+  주문 상세·클레임 상세·상품 수정 화면은 처리 직후 자기 활동 기록 표를 다시 부른다. 기록 리스너가
+  큐로 돌면 응답 뒤에 줄이 쓰여 다시 부른 표에 방금 한 일이 없었다(브라우저 실측, 새로고침해야 보임).
+  세 리스너(주문·클레임·상품 활동 기록)의 모든 구독을 동기로 잠근다.
+
+axes:
+  listener: [order, claim, product]
+
+effects:
+  - on_screen_activity_log_listeners_subscribe_sync
+  - product_form_save_refetches_activity_logs   # 상품 수정 저장 뒤 같은 화면 기록 표 다시 부름
+
+test_files:
+  - modules/_bundled/sirsoft-ecommerce/tests/Unit/Listeners/OnScreenActivityLogListenersSyncTest.php
+  - modules/_bundled/sirsoft-ecommerce/resources/js/__tests__/layouts/adminProductFormSaveRefetchesActivityLog.test.ts

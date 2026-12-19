@@ -6,6 +6,7 @@ use App\Helpers\PermissionHelper;
 use App\Http\Resources\BaseApiResource;
 use Illuminate\Http\Request;
 use Modules\Sirsoft\Ecommerce\Fields\OrderContactFields;
+use Modules\Sirsoft\Ecommerce\Http\Resources\Traits\ExposesOrderEarnSummary;
 use Modules\Sirsoft\Ecommerce\Http\Resources\Traits\HasMultiCurrencyPrices;
 use Modules\Sirsoft\Ecommerce\Models\OrderCashReceipt;
 use Modules\Sirsoft\Ecommerce\Services\ClaimPaymentService;
@@ -31,6 +32,7 @@ use Modules\Sirsoft\Ecommerce\Support\ShippingPolicySnapshot;
  */
 class GuestOrderResource extends BaseApiResource
 {
+    use ExposesOrderEarnSummary;
     use HasMultiCurrencyPrices;
 
     /**
@@ -108,6 +110,8 @@ class GuestOrderResource extends BaseApiResource
             'total_deposit_used_amount_formatted' => $this->formatOrderCurrency($this->total_deposit_used_amount, $orderCurrency),
             'total_earned_points_amount' => $this->roundToOrderCurrency($this->total_earned_points_amount, $orderCurrency),
             'total_earned_points_amount_formatted' => $this->formatEarnedPoints($this->total_earned_points_amount),
+            // 클레임 뒤 실제 기준의 적립 완료·남은 예정(Q13) — 화면은 이 두 값을 그린다. 위 목표액은 호환을 위해 그대로 둔다.
+            ...$this->orderEarnSummaryFields($this->resource),
 
             // 다중 통화 금액 (주문 시점 스냅샷) — 회원 OrderResource 와 동일 노출.
             // 통화 선택 UI 가 추후 노출되어도 비회원 화면이 회원과 동등하게 다중 통화를 표시할 수 있도록 보강.

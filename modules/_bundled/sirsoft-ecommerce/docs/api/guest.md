@@ -161,6 +161,10 @@ _단건 응답: `data` 객체의 필드 (`GuestOrderResource` — 취소 후 갱
 | total_deposit_used_amount_formatted | string | `0원` | 사용 예치금 표기 문자열 |
 | total_earned_points_amount | number | `0` | 적립 예정/확정 마일리지 금액 |
 | total_earned_points_amount_formatted | string | `0원` | 적립 마일리지 표기 문자열 |
+| earned_points_done_amount | number | `335` | 실제 적립 완료 포인트 — 이 주문의 구매 적립 거래 합 (Q13, 클레임 뒤 실제 기준) |
+| earned_points_done_amount_formatted | string | `335P` | 위 값의 표기 |
+| earned_points_remaining_amount | number | `0` | 남은 적립 예정 — 줄마다 지금 확정하면 더 적립될 몫의 합(이미 적립·취소·반품완료·교환완료 원 행은 0, 교환품 줄은 원 행 적립을 뺀 몫). 구매확정이 끝난 주문은 0 |
+| earned_points_remaining_amount_formatted | string | `0P` | 위 값의 표기 |
 | mc_subtotal_amount | object\|null | `{"KRW":"12,000원","USD":"$8.60"}` | 상품 합계의 다중 통화 스냅샷 (통화코드 → 표기 문자열) |
 | mc_total_discount_amount | object\|null | — | 총 할인의 다중 통화 스냅샷 |
 | mc_total_shipping_amount | object\|null | — | 총 배송비의 다중 통화 스냅샷 |

@@ -1,0 +1,23 @@
+feature: 주문 합계 적립을 클레임 뒤 실제 기준으로 (교환품 적립과 같은 기준)
+
+description: |
+  관리자 주문 B 결제정보 「적립예정 포인트 470P」 는 줄 목표액 합(반품완료 135 + 교환 원 행 200 + 확정 135)이었고 실제 적립은
+  335P 였다. 구매확정이 끝난 주문에도 「예정」 이라고 했다. 주문 응답(관리자 상세·관리자 목록·회원 목록·비회원 상세)에
+  `earned_points_done_amount`(구매 적립 거래 합)·`earned_points_remaining_amount`(줄마다 남은 몫 합 — 주문상품 응답의
+  `remaining_earn_points_amount` 와 같은 함수)와 표기를 싣고, 화면은 「적립 완료」/「적립 예정」 을 나눠 그린다. 저장 목표액
+  `total_earned_points_amount` 는 호환을 위해 그대로 두고, 두 필드가 없는 옛 응답에서만 종전처럼 그린다.
+
+  조용히 깨지는 지점:
+    - 목록 응답이 주문마다 원장·상품 줄을 읽으면 주문 수에 비례해 질의가 는다 — 컬렉션이 한 번에 센다(N+1 잠금 시험 유지).
+    - 목록 리소스가 다른 리소스로 감싼 주문을 받는다 — 풀어서 센다.
+
+axes:
+  case: [after_claims_confirmed, before_confirm, admin_layout, user_layout]
+
+effects:
+  - order_earn_summary_counts_actual_after_claims
+
+test_files:
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Mileage/OrderEarnPointsSummaryTest.php
+  - modules/_bundled/sirsoft-ecommerce/resources/js/__tests__/layouts/adminOrderEarnPointsActual.test.ts
+  - templates/_bundled/sirsoft-basic/__tests__/layouts/order-earn-points-actual.test.ts

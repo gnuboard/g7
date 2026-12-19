@@ -1216,6 +1216,11 @@ class ClaimController extends AdminBaseController
                 'total_discount_amount_formatted',
                 'total_product_coupon_discount_amount',
                 'total_product_coupon_discount_amount_formatted',
+                // 주문 쿠폰·배송비 쿠폰 할인 줄 — 없으면 내역이 최종 결제금액과 맞지 않는다(주문 상세와 같은 축)
+                'total_order_coupon_discount_amount',
+                'total_order_coupon_discount_amount_formatted',
+                'shipping_discount_amount',
+                'shipping_discount_amount_formatted',
                 'total_code_discount_amount',
                 'total_code_discount_amount_formatted',
                 'total_points_used_amount',

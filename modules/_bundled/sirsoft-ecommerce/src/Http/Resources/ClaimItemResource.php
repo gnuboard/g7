@@ -41,6 +41,25 @@ class ClaimItemResource extends BaseApiResource
     protected ?ExchangeModeEnum $exchangeMode = null;
 
     /**
+     * 환불 신청서 상품 줄의 실제 환불 몫(Q8) — 부모(`ClaimResource`)가 신청서 실제 환불을 줄 몫 비율로 나눠 넣는다.
+     * null 이면 저장값(그 줄의 결제 몫)을 그대로 낸다.
+     */
+    protected ?float $allocatedRefundAmount = null;
+
+    /**
+     * 이 상품 줄의 실제 환불 몫을 주입합니다 (Q8 — 상품 줄 「환불 예정」 합계 = 요약 환불).
+     *
+     * @param  float  $amount  실제 환불을 줄 몫 비율로 나눈 이 줄의 몫
+     * @return static 체이닝용 자신
+     */
+    public function withAllocatedRefundAmount(float $amount): static
+    {
+        $this->allocatedRefundAmount = $amount;
+
+        return $this;
+    }
+
+    /**
      * 부모 교환의 진행 방식을 주입합니다. (행마다 신청서를 다시 읽지 않는다)
      *
      * @param  ExchangeModeEnum  $mode  진행 방식
@@ -151,8 +170,10 @@ class ClaimItemResource extends BaseApiResource
         // 별칭 존재 판정은 `array_key_exists` 단독이어야 한다 — 값이 NULL 인 행에서 `!== null` 을
         // 앞에 두면 키가 통째로 사라져 "그 컬럼을 싣지 않는 유형" 과 구분되지 않는다(아래 블록이 표준형).
         if (array_key_exists('refund_amount', $this->resource->getAttributes())) {
-            $row['refund_amount'] = $this->roundToOrderCurrency((float) $this->refund_amount, $currency);
-            $row['refund_amount_formatted'] = $this->formatOrderCurrency((float) $this->refund_amount, $currency);
+            // 화면의 「환불 예정」 은 실제 환불 몫이다(Q8) — 저장값은 그 줄의 결제 몫이라 쿠폰 회수가 빠지지 않는다.
+            $lineRefund = $this->allocatedRefundAmount ?? (float) $this->refund_amount;
+            $row['refund_amount'] = $this->roundToOrderCurrency($lineRefund, $currency);
+            $row['refund_amount_formatted'] = $this->formatOrderCurrency($lineRefund, $currency);
         }
 
         if (array_key_exists('new_product_option_id', $this->resource->getAttributes())) {

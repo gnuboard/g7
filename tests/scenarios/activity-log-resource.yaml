@@ -16,6 +16,7 @@ effects:
   - resource_includes_changes_with_translated_label
   - resource_translates_enum_labels_in_changes
   - resource_translates_boolean_labels_in_changes
+  - resource_formats_datetime_labels_in_changes
   - resource_extracts_locale_value_from_json_changes
   - resource_extracts_korean_locale_value_from_json_changes
   - resource_handles_null_json_change_values

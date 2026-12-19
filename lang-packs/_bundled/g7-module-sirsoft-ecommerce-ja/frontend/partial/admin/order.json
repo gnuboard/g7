@@ -225,6 +225,7 @@
       "zero_rated_amount": "ゼロ税率金額",
       "cancelled_vat": "取消付加価値税",
       "expected_points": "積立予定ポイント",
+      "earned_points": "積立済みポイント",
       "method": {
         "credit_card": "クレジットカード",
         "bank_transfer": "銀行振込",
@@ -819,6 +820,7 @@
     "action": "作業",
     "mileage_used_short": "マイレージ -{{amount}}",
     "points_earned_short": "ポイント +{{amount}}",
+    "points_done_short": "積立済 {{amount}}",
     "claim": "クレーム",
     "desired_delivery_date": "お届け希望日"
   },

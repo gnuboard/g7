@@ -561,10 +561,10 @@
             ]
         },
         {
-            "comment": "무통장입금 선택 시 계좌 선택 및 입금자명",
+            "comment": "무통장입금 선택 시 계좌 선택 및 입금자명. 고를 수단이 0개면 기본 선택 계산값이 'dbank' 로 떨어지므로, 무통장이\n         실제로 고를 수 있는 수단일 때만 그린다 — 안 그러면 「고를 결제 방법이 없음」 안내 밑에 계좌 없는 입력 칸이 함께 보인다",
             "type": "basic",
             "name": "Div",
-            "if": "{{_computed.selectedPaymentMethod === 'dbank'}}",
+            "if": "{{_computed.selectedPaymentMethod === 'dbank' && (_computed.selectablePaymentMethods ?? []).length > 0}}",
             "responsive": {
                 "portable": {
                     "props": {
