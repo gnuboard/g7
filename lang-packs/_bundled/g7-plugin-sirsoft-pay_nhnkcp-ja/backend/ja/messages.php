@@ -6,6 +6,7 @@ return [
         'default_reason' => '購入者返金リクエスト',
         'pg_failed' => '決済代行会社との通信中にエラーが発生しました。しばらくしてからもう一度お試しください。',
         'in_progress' => 'NHN KCP 返金はすでに処理中です。',
+        'escrow_partial_not_supported' => 'エスクロー決済は部分取消ができません。全額取消のみ可能です。',
         'vbank_requires_bank_transfer' => '入金済みの仮想口座決済は NHN KCP で自動返金できません。返金方法を口座返金に変更し、お客様の口座へ直接送金してください。',
     ],
     'escrow' => [

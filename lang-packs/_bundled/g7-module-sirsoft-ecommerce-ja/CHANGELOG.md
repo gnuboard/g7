@@ -17,6 +17,7 @@
 - 희망배송일·비회원 주문 설정·전화 문의 상품·판매자 이메일과 판매자 주문 알림·상점 메모·분류 기본 재고·후기 승인·적립 제외 결제수단·배송정책 경고 문구와 알림 3종의 일본어 번역을 추가했습니다.
 - 새로 설치할 때 들어가는 상품정보제공고시 기본 품목군 35종(이름과 항목)과 배송·교환·반품 안내 기본 공통정보의 일본어 번역을 추가했습니다.
 - 상품 폼의 제조사·원산지·모델명 칸과 안내, 그 검증·활동 로그 이름의 일본어 번역을 추가했습니다.
+- 환불 결과 불명 안내와 처리 선택 문구의 일본어 번역을 추가했습니다 — 관리자 신청서 상세의 환불 실행 안내·「台帳のみ確定」「再返金」 버튼과 확인 창(`admin.claim.detail.refund_execute.*`), 추가결제 칸의 환급 결과 불명 안내·처리 결과(`detail.settlement.refund_result_*`), 응답·검증 문구(`exceptions.pg_refund_result_unknown`·`claim_refund_pg_result_unknown`·`claim_payment_refund_result_*`, `messages.claims.claim_payment_refund_result_resolved`, `validation.claims.pg_result_resolution.in`).
 - 상품 조회수 문구의 일본어 번역을 추가했습니다 — 상품 목록의 조회수 열과 「閲覧 多い順」 정렬, 환경설정 상품 진열의 「顧客画面に閲覧数を表示」와 그 검증 이름.
 - 상품 폼 공통정보의 「기본값 따라가기」 안내(`admin.product.common_info.use_default_hint`)와 활동 로그 항목 이름의 일본어 번역을 추가했습니다.
 - 분류 추가 항목 문구의 일본어 번역을 추가했습니다 — 환경설정 상품 진열의 「カテゴリ追加項目」 표·추가/수정/삭제 창(`admin.settings.category_fields.*`), 분류 화면의 「追加項目」 구획, 항목 집합 이름(`fields.category.set_label`)과 편집기 데이터 소스 이름
