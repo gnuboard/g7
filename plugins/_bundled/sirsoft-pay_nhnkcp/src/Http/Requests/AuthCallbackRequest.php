@@ -50,6 +50,8 @@ class AuthCallbackRequest extends FormRequest
             'tran_cd' => ['nullable', 'string', 'regex:/^[0-9]{8}$/'],
             'tno' => ['nullable', 'string'],
             'ordr_idxx' => ['required', 'string'],
+            // 결제창이 인증한 상점 코드 — 에스크로 결제창이면 에스크로 site_cd. 승인 site_cd 는 설정 값과 같을 때만 따른다
+            'site_cd' => ['nullable', 'string', 'max:10'],
             'good_mny' => ['nullable', 'numeric', 'min:1'],
             'use_pay_method' => ['nullable', 'string'],
             'param_opt_1' => ['nullable', 'string', 'max:50'],

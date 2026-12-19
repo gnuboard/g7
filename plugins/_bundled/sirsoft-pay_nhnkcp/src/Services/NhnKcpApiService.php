@@ -107,6 +107,27 @@ class NhnKcpApiService
     }
 
     /**
+     * 결제창이 인증한 site_cd 로 승인에 쓸 site_cd 를 고른다.
+     *
+     * 에스크로 결제창은 에스크로 site_cd(테스트 T0007)로 열린다. 그 인증값을 일반 site_cd 로 승인하면 KCP 가
+     * 「[8014] 에스크로 거래 불가 가맹점」으로 거절한다. 결제창 site_cd 는 브라우저가 보낸 값이므로 설정의 에스크로
+     * site_cd 와 같을 때만 따르고, 그 밖에는 일반 site_cd 를 쓴다 — 요청 값으로 다른 상점 코드를 고를 수 없다.
+     *
+     * @param  string  $windowSiteCd  결제창 콜백의 site_cd (없으면 빈 문자열)
+     * @return string 승인에 쓸 site_cd
+     */
+    public function resolveApprovalSiteCd(string $windowSiteCd): string
+    {
+        $windowSiteCd = trim($windowSiteCd);
+
+        if ($windowSiteCd !== '' && $this->escrowSiteCd !== '' && hash_equals($this->escrowSiteCd, $windowSiteCd)) {
+            return $this->escrowSiteCd;
+        }
+
+        return $this->siteCd;
+    }
+
+    /**
      * 현재 서비스 인스턴스가 테스트 모드인지 반환한다.
      *
      * @return bool 테스트 모드 여부
@@ -158,6 +179,7 @@ class NhnKcpApiService
      * @param  int  $ordrMony  서버가 산정한 청구액 (KRW 원 단위, 1 이상)
      * @param  string  $tranCd  결제창이 돌려준 요청 코드 (REST 필수, 기존 방식은 쓰지 않음)
      * @param  string  $paymentMethodId  주문·클레임에 저장된 결제수단 식별자 (REST 의 pay_type 근거, 기존 방식은 쓰지 않음)
+     * @param  string  $windowSiteCd  결제창 콜백의 site_cd — 에스크로 결제창이면 에스크로 site_cd 로 승인한다 ({@see resolveApprovalSiteCd()})
      * @return array 파싱된 KCP 응답 (res_cd, res_msg, tno, amount, app_no, card_no, quota 등)
      *
      * @throws NhnKcpApiException 청구액이 1 미만이거나 요청 값이 안전하지 않을 때 (KCP 미호출)
@@ -171,16 +193,19 @@ class NhnKcpApiService
         int $ordrMony,
         string $tranCd = '',
         string $paymentMethodId = '',
+        string $windowSiteCd = '',
     ): array {
         // 청구액을 모르는 승인은 KCP 서버 측 금액 대조가 빠진 승인이므로 KCP 를 부르기 전에 거절한다.
         if ($ordrMony <= 0) {
             throw new NhnKcpApiException('KCP approval requires a positive order amount (ordr_mony).');
         }
 
+        $approvalSiteCd = $this->resolveApprovalSiteCd($windowSiteCd);
+
         if ($this->apiMode === KcpApiMode::REST) {
             return $this->rest()->approve(
                 isTestMode: $this->isTest,
-                siteCd: $this->siteCd,
+                siteCd: $approvalSiteCd,
                 ordrNo: $ordrIdxx,
                 ordrMony: $ordrMony,
                 payType: KcpPayType::fromPaymentMethodId($paymentMethodId),
@@ -196,6 +221,7 @@ class NhnKcpApiService
             encData: $encData,
             encInfo: $encInfo,
             custIp: $custIp,
+            siteCdOverride: $approvalSiteCd,
             ordrData: $this->buildKcpFieldData(['ordr_mony' => (string) $ordrMony]),
         );
     }
@@ -395,6 +421,38 @@ class NhnKcpApiService
         }
 
         HookManager::doAction('sirsoft-pay_nhnkcp.payment.after_cancel', $tno, $result);
+
+        return $result;
+    }
+
+    /**
+     * 입금 전 에스크로 가상계좌를 닫는다 — 에스크로 발급계좌해지(STE5).
+     *
+     * KCP 「에스크로 상태변경」: 발급된 가상계좌를 사용 중지할 때 STE5 를 쓴다(입금이 끝난 계좌는 바꿀 수 없다). 에스크로 거래에
+     * 일반 전체취소(STSC)를 보내면 KCP 가 「에스크로 취소 불가(유효하지 않은 취소 요청)」로 거절한다(2026-12-19 실측).
+     * 거래의 상점 코드(복원한 승인 상점)로 보낸다.
+     *
+     * @param  string  $tno  KCP 에스크로 거래번호
+     * @param  string  $ordrIdxx  주문번호
+     * @param  string  $reason  해지 사유
+     * @return array 파싱된 KCP 응답
+     *
+     * @throws NhnKcpRejectedException KCP 가 거절 결과(res_cd != 0000)를 돌려줬을 때 — 메시지는 res_msg
+     * @throws NhnKcpApiException CLI 를 실행하지 못했을 때
+     */
+    public function closeEscrowAccount(string $tno, string $ordrIdxx, string $reason): array
+    {
+        $result = $this->modifyEscrow($ordrIdxx, ['tno' => $tno, 'mod_type' => 'STE5', 'mod_desc' => $reason]);
+
+        if (($result['res_cd'] ?? '') !== '0000') {
+            Log::error('KCP escrow account close failed', [
+                'api_mode' => $this->apiMode,
+                'res_cd' => $result['res_cd'] ?? '',
+                'res_msg' => $result['res_msg'] ?? '',
+                'tno' => $tno,
+            ]);
+            throw new NhnKcpRejectedException(($result['res_msg'] ?? '') !== '' ? $result['res_msg'] : __('sirsoft-pay_nhnkcp::messages.errors.cancel_rejected'));
+        }
 
         return $result;
     }

@@ -132,6 +132,34 @@ class VbankCancelBeforeDepositTest extends PluginTestCase
     }
 
     /**
+     * 에스크로 미입금 가상계좌는 일반 전체취소(STSC)가 아니라 에스크로 발급계좌해지(STE5)로 닫는다.
+     *
+     * KCP 는 에스크로 거래의 STSC 를 「에스크로 취소 불가(유효하지 않은 취소 요청)」로 거절한다(2026-12-19 실측).
+     *
+     * @scenario role=close
+     *
+     * @effects kcp_closes_unpaid_escrow_vbank_with_ste5
+     *
+     * @return void 반환값 없음
+     */
+    public function test_unpaid_escrow_vbank_is_closed_with_the_escrow_account_close(): void
+    {
+        $api = $this->createMock(NhnKcpApiService::class);
+        $api->expects($this->never())->method('cancelPayment');
+        $api->expects($this->once())->method('closeEscrowAccount')
+            ->with('KCP_TNO_ESC', $this->anything(), $this->anything())
+            ->willReturn(['res_cd' => '0000']);
+        $this->app->instance(NhnKcpApiService::class, $api);
+        $order = $this->cancelledVbankOrder('KCP_TNO_ESC');
+        $order->payment->update(['is_escrow' => true]);
+
+        $result = app(PaymentRefundListener::class)->closeVbank(['handled' => false, 'success' => false], $order, $order->payment->fresh(), 30000);
+
+        $this->assertTrue($result['handled']);
+        $this->assertTrue($result['success']);
+    }
+
+    /**
      * 취소된 주문의 입금 통보는 기록하고 0000 으로 답한다 — 종전 9999(재통보 10회)가 아니다.
      *
      * @scenario role=deposit_webhook

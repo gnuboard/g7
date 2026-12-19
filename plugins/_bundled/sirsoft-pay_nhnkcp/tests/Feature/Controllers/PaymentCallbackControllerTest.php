@@ -298,6 +298,43 @@ class PaymentCallbackControllerTest extends PluginTestCase
     }
 
     /**
+     * 에스크로 결제창(site_cd=T0007) 콜백은 그 site_cd 를 승인에 넘기고, 승인한 site_cd 를 결제 meta 에 남긴다.
+     *
+     * 종전에는 콜백 검증 규칙에 site_cd 가 없어 승인이 늘 일반 site_cd 로 나가 KCP 가 「[8014] 에스크로 거래 불가 가맹점」으로
+     * 거절했다(2026-12-19 실측). meta 도 일반 site_cd 로 남아 에스크로 가상계좌의 입금 통보(site_cd=T0007)가 대조에서 막혔다.
+     *
+     * @scenario context=paymentCallback_card, caller=pg_server_verified, callback_state=approval_succeeded
+     *
+     * @return void 반환값 없음
+     *
+     * @effects normal_approval_still_completes_the_order
+     */
+    public function test_escrow_window_callback_is_approved_and_recorded_with_the_escrow_site_cd(): void
+    {
+        $order = $this->createTestOrder(50000);
+        $this->mockPluginSettings(['use_escrow' => true, 'escrow_test_site_cd' => 'T0007']);
+
+        $tno = 'KCP_TNO_'.uniqid();
+        $mock = $this->createMock(NhnKcpApiService::class);
+        $mock->expects($this->once())
+            ->method('approvePayment')
+            ->with($this->anything(), $this->anything(), $order->order_number, $this->anything(), 50000, $this->anything(), $this->anything(), 'T0007')
+            ->willReturn($this->makeCliResponse($tno, $order->order_number, 50000));
+        $mock->method('resolveApprovalSiteCd')->willReturnCallback(fn (string $windowSiteCd) => $windowSiteCd === 'T0007' ? 'T0007' : self::TEST_SITE_CD);
+        $mock->method('getApiMode')->willReturn('rest');
+        $mock->method('isTestMode')->willReturn(true);
+        $this->app->instance(NhnKcpApiService::class, $mock);
+
+        $response = $this->post(
+            '/plugins/sirsoft-pay_nhnkcp/payment/callback',
+            $this->makeCallbackParams($order->order_number, 50000, ['tno' => $tno, 'site_cd' => 'T0007', 'escw_used' => 'Y'])
+        );
+
+        $response->assertRedirect("/shop/orders/{$order->order_number}/complete");
+        $this->assertSame('T0007', $order->payment->fresh()->payment_meta['site_cd'] ?? null);
+    }
+
+    /**
      * 결제창 닫힘으로 취소된 KCP 주문을 재결제할 수 있는 상태(승인 흔적 없는 KCP 실패)로 만든다.
      *
      * @param  Order  $order  대상 주문
@@ -1266,6 +1303,53 @@ class PaymentCallbackControllerTest extends PluginTestCase
 
         $response->assertRedirect("/shop/orders/{$order->order_number}/complete");
         $this->assertSame('mobile', $order->payment->fresh()->payment_device);
+    }
+
+    /**
+     * 에스크로 가상계좌 발급(승인 응답 escw_yn=Y)은 결제행을 에스크로로 남기고 발급 site_cd 를 meta 에 기록한다.
+     *
+     * 종전에는 발급 기록(VbankIssuance)에 에스크로 여부를 넘기지 않아 에스크로 가상계좌가 일반 결제로 남았다 — 에스크로
+     * 배송등록(STE1)이 결제를 찾지 못하고 환불이 일반 취소 경로로 갔다(2026-12-19 실측 주문 is_escrow=0).
+     * 근거는 KCP 승인 응답(서버 호출 결과)의 escw_yn 이다 — 브라우저 값은 쓰지 않는다.
+     *
+     * @scenario context=paymentCallback_vbank, caller=pg_server_verified, callback_state=approval_succeeded
+     *
+     * @return void 반환값 없음
+     *
+     * @effects normal_approval_still_completes_the_order
+     */
+    public function test_escrow_vbank_issuance_marks_the_payment_as_escrow(): void
+    {
+        $order = $this->createTestOrder(30000, [], PaymentMethodEnum::VBANK);
+        $this->mockPluginSettings(['use_escrow' => true, 'escrow_test_site_cd' => 'T0007']);
+
+        $tno = 'KCP_VBANK_ESCROW';
+        $mock = $this->createMock(NhnKcpApiService::class);
+        $mock->method('approvePayment')->willReturn([
+            'res_cd' => 'V000',
+            'res_msg' => '가상계좌가 발급되었습니다.',
+            'tno' => $tno,
+            'bankname' => '국민은행',
+            'account' => 'T0409260001550',
+            'va_date' => '20261222141317',
+            'amount' => '30000',
+            'escw_yn' => 'Y',
+        ]);
+        $mock->method('resolveApprovalSiteCd')->willReturnCallback(fn (string $windowSiteCd) => $windowSiteCd === 'T0007' ? 'T0007' : self::TEST_SITE_CD);
+        $mock->method('getApiMode')->willReturn('rest');
+        $mock->method('isTestMode')->willReturn(true);
+        $this->app->instance(NhnKcpApiService::class, $mock);
+
+        $response = $this->post(
+            '/plugins/sirsoft-pay_nhnkcp/payment/callback',
+            $this->makeCallbackParams($order->order_number, 30000, ['tno' => $tno, 'use_pay_method' => 'VCNT', 'site_cd' => 'T0007'])
+        );
+
+        $response->assertRedirect("/shop/orders/{$order->order_number}/complete");
+        $payment = $order->payment->fresh();
+        $this->assertTrue((bool) $payment->is_escrow);
+        $this->assertSame('T0007', $payment->payment_meta['site_cd'] ?? null);
+        $this->assertSame('Y', $payment->payment_meta['pg_raw_response']['escw_yn'] ?? null);
     }
 
     // ===== 가상계좌 입금 통보 (KCP 공식 webhook 페이로드) =====

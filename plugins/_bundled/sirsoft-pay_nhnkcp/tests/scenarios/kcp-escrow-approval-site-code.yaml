@@ -1,0 +1,25 @@
+# e2e:allow 화면 변경 없음 — 서버가 KCP 승인 요청에 싣는 site_cd 만 다룬다(실결제는 이력 문서에 기록).
+feature: NHN KCP 에스크로 결제창 거래의 승인 site_cd
+
+description: |
+  에스크로 결제창은 에스크로 site_cd(테스트 T0007)로 열린다. 승인(REST 승인 API·기존 방식 CLI)도 그 site_cd 로
+  보내야 한다 — 일반 site_cd 로 보내면 KCP 가 「[8014] 에스크로 거래 불가 가맹점」으로 거절한다.
+  결제창 콜백의 site_cd 는 브라우저 값이므로 설정의 에스크로 site_cd 와 같을 때만 따르고, 그 밖에는 일반 site_cd 다.
+
+axes:
+  mode:
+    - rest
+    - legacy
+  window:
+    - escrow
+    - regular
+    - unknown
+
+effects:
+  - escrow_window_is_approved_with_escrow_site_cd   # 결제창 site_cd = 설정 에스크로 site_cd → 그 값으로 승인
+  - regular_window_keeps_regular_site_cd            # 일반 결제창·site_cd 없음 → 지금처럼 일반 site_cd
+  - unknown_window_site_cd_is_not_followed          # 설정에 없는 site_cd → 따르지 않고 일반 site_cd
+  - unpaid_escrow_vbank_is_closed_with_ste5         # 에스크로 미입금 가상계좌 닫기 = STE5, 거래 상점 코드
+
+test_files:
+  - plugins/_bundled/sirsoft-pay_nhnkcp/tests/Unit/Services/EscrowApprovalSiteCodeTest.php

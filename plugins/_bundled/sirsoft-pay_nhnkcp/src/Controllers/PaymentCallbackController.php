@@ -123,6 +123,7 @@ class PaymentCallbackController
         'vnbank_expire_date',
         'app_time',
         'use_pay_method',
+        'escw_yn',
     ];
 
     /**
@@ -337,6 +338,8 @@ class PaymentCallbackController
                 $expectedAmount,
                 (string) ($validated['tran_cd'] ?? ''),
                 (string) ($order->payment?->paymentMethod ?? ''),
+                // 에스크로 결제창은 에스크로 site_cd 로 인증한다 — 승인도 그 site_cd 로(아니면 KCP 8014)
+                (string) ($validated['site_cd'] ?? ''),
             );
 
             HookManager::doAction('sirsoft-pay_nhnkcp.payment.after_confirm', $hookOrder, $pgResponse);
@@ -442,7 +445,8 @@ class PaymentCallbackController
                 receiptUrl: null,
                 paymentMeta: [
                     'res_cd' => $pgResCd,
-                    ...$this->currentCredentialMeta(),
+                    // 승인한 site_cd 를 남긴다 — 에스크로 결제창이면 에스크로 site_cd(환불·통보 대조가 이 값을 쓴다)
+                    ...$this->currentCredentialMeta($this->apiService->resolveApprovalSiteCd((string) ($validated['site_cd'] ?? ''))),
                     ...$this->approvalTaxMeta($order),
                     ...$this->carriedApprovalResultUnknown($order),
                     ...($easyPayMeta === [] ? [] : [
@@ -790,6 +794,8 @@ class PaymentCallbackController
                     $expectedAmount,
                     (string) ($validated['tran_cd'] ?? ''),
                     (string) ($order->payment?->paymentMethod ?? ''),
+                    // 에스크로 가상계좌는 에스크로 site_cd 로 발급을 요청한다(아니면 KCP 8014)
+                    (string) ($validated['site_cd'] ?? ''),
                 );
             } catch (\Exception $e) {
                 Log::error('KCP: vbank CLI exception — treating as issuance failure', [
@@ -952,11 +958,15 @@ class PaymentCallbackController
                 vbankNumber: $this->stringOrNullValue($account),
                 vbankHolder: $this->stringOrNullValue($pgResponse['depositor'] ?? null),
                 vbankDueAt: $vbankDueAt,
+                // 에스크로 가상계좌 — KCP 발급 응답(서버 호출 결과)의 escw_yn 만 근거로 쓴다. 모바일 평문 분기는 브라우저
+                // 값이라 쓰지 않는다. 아니면 건드리지 않는다(카드 승인과 같은 규칙).
+                isEscrow: ! $isMobile && ($pgResponse['escw_yn'] ?? '') === 'Y' ? true : null,
                 paymentDevice: $isMobile ? 'mobile' : DeviceDetector::detect($request),
                 paymentMeta: [
                     'result_code' => $pgResponse['res_cd'] ?? null,
                     'tno' => $tno ?: null,
-                    ...$this->currentCredentialMeta(),
+                    // 발급한 site_cd 를 남긴다 — 에스크로 가상계좌의 입금 통보는 에스크로 site_cd 로 온다
+                    ...$this->currentCredentialMeta($this->apiService->resolveApprovalSiteCd((string) ($validated['site_cd'] ?? ''))),
                     ...$this->approvalTaxMeta($order),
                     ...$this->carriedApprovalResultUnknown($order),
                     'bankname' => $bankname,

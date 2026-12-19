@@ -253,6 +253,7 @@ class PaymentRefundListener implements HookListenerInterface
      *
      * KCP 는 입금 전 가상계좌도 전체 취소(`STSC`)로 발급을 취소한다 — 클레임 결제의 발급 취소
      * (`ClaimPaymentApproveListener::cancelIssuedQuietly()`)와 같은 호출이다. 입금 전이라 환불계좌는 싣지 않는다.
+     * 에스크로 가상계좌는 STSC 를 받지 않아 에스크로 발급계좌해지(STE5)로 닫는다.
      *
      * @param  array  $result  결과 {handled, success, error_message}
      * @param  Order  $order  취소된 주문
@@ -274,7 +275,13 @@ class PaymentRefundListener implements HookListenerInterface
         try {
             $apiService = app(NhnKcpApiService::class);
             $this->restorePaymentCredentials($apiService, $payment);
-            $apiService->cancelPayment($tno, (string) $order->order_number, $issuedAmount, __('sirsoft-pay_nhnkcp::messages.vbank_close_reason'), false, $issuedAmount, null);
+
+            // 에스크로 가상계좌는 일반 전체취소를 받지 않는다 — 에스크로 발급계좌해지(STE5)로 닫는다.
+            if ((bool) $payment->is_escrow) {
+                $apiService->closeEscrowAccount($tno, (string) $order->order_number, __('sirsoft-pay_nhnkcp::messages.vbank_close_reason'));
+            } else {
+                $apiService->cancelPayment($tno, (string) $order->order_number, $issuedAmount, __('sirsoft-pay_nhnkcp::messages.vbank_close_reason'), false, $issuedAmount, null);
+            }
 
             return ['handled' => true, 'success' => true, 'error_message' => null];
         } catch (\Throwable $e) {

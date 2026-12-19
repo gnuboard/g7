@@ -174,6 +174,8 @@ class ClaimPaymentApproveListener implements HookListenerInterface
                 (string) ($callback['tran_cd'] ?? ''),
                 // REST 승인의 pay_type 근거는 결제 건에 저장된 결제수단이다 — 콜백의 use_pay_method 는 쓰지 않는다.
                 (string) $payment->payment_method,
+                // 에스크로 결제창은 에스크로 site_cd 로 인증한다 — 승인도 그 site_cd 로(설정에 있는 값일 때만)
+                (string) ($callback['site_cd'] ?? ''),
             );
 
             $pgResCd = (string) ($pgResponse['res_cd'] ?? '');

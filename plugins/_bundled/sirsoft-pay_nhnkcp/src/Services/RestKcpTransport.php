@@ -43,7 +43,7 @@ class RestKcpTransport
     private const PAY_URL_PREFIX_LIVE = 'https://smpay.kcp.co.kr/';
 
     /** 변경 요청에서 허용하는 유형 — 전체취소·부분취소·에스크로 배송 시작·즉시취소·정산보류·취소 */
-    private const MODIFY_TYPES = ['STSC', 'STPC', 'STE1', 'STE2', 'STE3', 'STE4'];
+    private const MODIFY_TYPES = ['STSC', 'STPC', 'STE1', 'STE2', 'STE3', 'STE4', 'STE5'];
 
     /** KCP 가 요청 값에서 허용하지 않는 문자 (쉼표·&·;·줄바꿈·역슬래시·|·따옴표·부등호) */
     private const FORBIDDEN_CHARS = KcpText::FORBIDDEN_CHARS;
