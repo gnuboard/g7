@@ -370,7 +370,8 @@ describe('열어 둔 주문서의 전화 문의 상품과 비회원 거절', () 
     const writes = [cartItem, changeOption, mileage, payment, checkoutItems, shipping, discount, couponDownload].flatMap((tree) =>
       all(tree, (n) => n.handler === 'apiCall' && /\/(checkout|cart\/.*\/(quantity|option))$/.test(String(n.target)) && ['PUT', 'PATCH'].includes(n.params?.method ?? n.method)),
     );
-    expect(writes.length).toBe(15);
+    // 주문서 할인코드 [적용] 단추는 할인코드 칸을 숨기면서 없어졌다(쿠폰 칸은 남는다) — 남은 변경 요청 14곳
+    expect(writes.length).toBe(14);
     const guest = { error: { message: '로그인이 필요합니다.', errors: { code: 'guest_cart_disabled' } } };
     const other = { error: { message: '재고가 부족합니다.', errors: { code: 'cart_unavailable' } } };
     for (const call of writes) {

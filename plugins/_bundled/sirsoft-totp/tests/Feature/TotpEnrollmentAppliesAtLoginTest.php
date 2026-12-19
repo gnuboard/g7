@@ -37,6 +37,7 @@ class TotpEnrollmentAppliesAtLoginTest extends PluginTestCase
      * 사이트 설정 「2단계 인증」 이 꺼져 있으면 등록해도 로그인 때 적용되지 않는다.
      *
      * @return void 반환값 없음
+     *
      * @scenario case=backend_applies_flag
      *
      * @effects totp_card_says_site_setting_required_when_off
@@ -53,6 +54,7 @@ class TotpEnrollmentAppliesAtLoginTest extends PluginTestCase
      * 설정이 켜져 있고 적용 범위가 전체면 로그인 때 적용된다(카드 문구 유지).
      *
      * @return void 반환값 없음
+     *
      * @scenario case=backend_applies_flag
      *
      * @effects totp_card_says_site_setting_required_when_off
@@ -70,6 +72,7 @@ class TotpEnrollmentAppliesAtLoginTest extends PluginTestCase
      * 적용 범위가 관리자면 일반 회원 로그인에는 적용되지 않는다(로그인 판정과 같은 기준).
      *
      * @return void 반환값 없음
+     *
      * @scenario case=backend_applies_flag
      *
      * @effects totp_card_says_site_setting_required_when_off

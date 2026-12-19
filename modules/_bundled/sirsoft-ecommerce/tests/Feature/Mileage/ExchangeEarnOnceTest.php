@@ -6,6 +6,7 @@ use App\Models\User;
 use Modules\Sirsoft\Ecommerce\Enums\MileageTransactionTypeEnum;
 use Modules\Sirsoft\Ecommerce\Enums\OrderOptionSourceTypeEnum;
 use Modules\Sirsoft\Ecommerce\Enums\OrderStatusEnum;
+use Modules\Sirsoft\Ecommerce\Http\Resources\OrderOptionResource;
 use Modules\Sirsoft\Ecommerce\Models\MileageTransaction;
 use Modules\Sirsoft\Ecommerce\Models\Order;
 use Modules\Sirsoft\Ecommerce\Models\OrderOption;
@@ -184,7 +185,7 @@ class ExchangeEarnOnceTest extends ModuleTestCase
         $this->earned($original, 300);
         $successor = $this->successorOf($original);
 
-        $resource = (new \Modules\Sirsoft\Ecommerce\Http\Resources\OrderOptionResource($successor->fresh()))->resolve();
+        $resource = (new OrderOptionResource($successor->fresh()))->resolve();
 
         $this->assertTrue($resource['is_points_earned'], '원 행이 받은 적립은 이 구매의 적립이다 — 「적립예정」 배지를 띄우지 않는다');
         $this->assertSame(0.0, (float) $resource['remaining_earn_points_amount'], '확정해도 더 적립되지 않는다 — 구매확정 창의 적립 예정은 0');
@@ -204,7 +205,7 @@ class ExchangeEarnOnceTest extends ModuleTestCase
         $original = $this->row(['option_status' => OrderStatusEnum::EXCHANGED]);
         $successor = $this->successorOf($original);
 
-        $resource = (new \Modules\Sirsoft\Ecommerce\Http\Resources\OrderOptionResource($successor->fresh()))->resolve();
+        $resource = (new OrderOptionResource($successor->fresh()))->resolve();
 
         $this->assertFalse($resource['is_points_earned']);
         $this->assertSame(300.0, (float) $resource['remaining_earn_points_amount']);

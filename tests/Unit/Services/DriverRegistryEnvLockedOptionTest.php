@@ -48,6 +48,7 @@ class DriverRegistryEnvLockedOptionTest extends TestCase
      * 잠긴 메일러의 적용값(log)이 선택지에 없으면 env_only 선택지로 끝에 붙는다.
      *
      * @scenario key_state=locked_plain, surface=ui_lock
+     *
      * @effects locked_select_shows_effective_value
      *
      * @return void 반환값 없음
@@ -73,6 +74,7 @@ class DriverRegistryEnvLockedOptionTest extends TestCase
      * 잠긴 적용값이 이미 선택지에 있으면 겹쳐 붙이지 않는다.
      *
      * @scenario key_state=locked_plain, surface=ui_lock
+     *
      * @effects locked_select_options_unchanged
      *
      * @return void 반환값 없음
@@ -93,6 +95,7 @@ class DriverRegistryEnvLockedOptionTest extends TestCase
      * 우선 모드가 꺼져 있으면 등록 드라이버만 선택지로 둔다.
      *
      * @scenario switch=off, key_state=unlocked, surface=ui_lock
+     *
      * @effects locked_select_options_unchanged
      *
      * @return void 반환값 없음

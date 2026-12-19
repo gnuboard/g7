@@ -77,10 +77,10 @@ class ProductActivityLogListener implements HookListenerInterface
                 'priority' => 20,
                 'sync' => true,
             ],
-
             'sirsoft-ecommerce.product.after_bulk_label_update' => [
                 'method' => 'handleProductAfterBulkLabelUpdate',
                 'priority' => 20,
+                'sync' => true,
             ],
 
             // ─── 옵션 재고 동기화 후 상품 재고 변경 로그 ───

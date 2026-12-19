@@ -2,6 +2,8 @@
 
 namespace Tests\Unit\Extension;
 
+use App\Contracts\Extension\ModuleInterface;
+use App\Contracts\Extension\PluginInterface;
 use App\Extension\ModuleManager;
 use App\Extension\PluginManager;
 use App\Extension\TemplateManager;
@@ -30,7 +32,7 @@ class ExtensionInstallUnmetDependencyExceptionTest extends TestCase
      */
     public function test_plugin_unmet_dependency_throws_runtime_exception(): void
     {
-        $plugin = \Mockery::mock(\App\Contracts\Extension\PluginInterface::class);
+        $plugin = \Mockery::mock(PluginInterface::class);
         $plugin->shouldReceive('getDependencies')->andReturn(['modules' => ['campaign-missing-module' => '>=1.0.0']]);
 
         $this->assertRuntimeFailure(fn () => (new ReflectionMethod(PluginManager::class, 'checkDependencies'))->invoke(app(PluginManager::class), $plugin));
@@ -47,7 +49,7 @@ class ExtensionInstallUnmetDependencyExceptionTest extends TestCase
      */
     public function test_module_unmet_dependency_throws_runtime_exception(): void
     {
-        $module = \Mockery::mock(\App\Contracts\Extension\ModuleInterface::class);
+        $module = \Mockery::mock(ModuleInterface::class);
         $module->shouldReceive('getDependencies')->andReturn(['modules' => ['campaign-missing-module' => '>=1.0.0']]);
 
         $this->assertRuntimeFailure(fn () => (new ReflectionMethod(ModuleManager::class, 'checkDependencies'))->invoke(app(ModuleManager::class), $module));

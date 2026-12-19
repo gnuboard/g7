@@ -667,6 +667,7 @@
       <div data-ref="footer_buttons" class="sticky-footer-buttons">
         <button type="button" data-ref="footer_cancel_button" class="btn btn-secondary">
           <on type="click">
+            <!-- 취소는 이탈 확인 없이 직전 화면으로 — 새 탭·북마크로 바로 연 화면이라 앱 안에 돌아갈 곳이 없으면 회원 목록으로 간다 -->
             <navigate-back fallbackPath="/admin/users" :bypassLeaveGuard="true"/>
           </on>
           <span>$t:common.cancel</span>
