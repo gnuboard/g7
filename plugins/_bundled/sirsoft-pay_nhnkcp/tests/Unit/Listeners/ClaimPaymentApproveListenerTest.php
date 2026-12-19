@@ -29,6 +29,8 @@ class ClaimPaymentApproveListenerTest extends PluginTestCase
         $mock = $this->createMock(NhnKcpApiService::class);
         $mock->method('getSiteCd')->willReturn('T0000');
         $mock->method('isTestMode')->willReturn(true);
+        // 실제 규칙과 같다 — 설정 에스크로 site_cd(T0007)일 때만 따르고 그 밖은 일반 site_cd
+        $mock->method('resolveApprovalSiteCd')->willReturnCallback(fn (string $window) => $window === 'T0007' ? 'T0007' : 'T0000');
 
         if ($expectNoApprove) {
             $mock->expects($this->never())->method('approvePayment');
@@ -253,5 +255,33 @@ class ClaimPaymentApproveListenerTest extends PluginTestCase
         $this->assertFalse($result['success']);
         $this->assertSame('8123', $result['error_code']);
         $this->assertSame('한도초과', $result['error_message']);
+    }
+
+    /**
+     * 에스크로 결제창으로 승인한 클레임 결제는 환급용 site_cd 도 에스크로 site_cd 로 남긴다.
+     *
+     * 환급은 이 값으로 자격을 복원한다 — 일반 site_cd 가 남으면 에스크로 거래 취소가 다른 상점 코드로 간다.
+     *
+     * @return void 반환값 없음
+     *
+     * @scenario case=escrow_window_approved
+     *
+     * @effects kcp_claim_escrow_window_approval_keeps_the_escrow_site_cd
+     */
+    public function test_escrow_window_approval_keeps_the_escrow_site_cd_for_the_refund(): void
+    {
+        $this->mockApiService([
+            'res_cd' => '0000',
+            'res_msg' => 'OK',
+            'tno' => 'KCP-CLAIM-TNO-ESC',
+            'amount' => '3000',
+            'escw_yn' => 'Y',
+        ]);
+        $payment = $this->makePendingPayment();
+
+        $result = app(ClaimPaymentApproveListener::class)->processApprove($this->defaultFilterValue(), $payment, $this->pgCallback(['site_cd' => 'T0007']));
+
+        $this->assertTrue($result['success']);
+        $this->assertSame('T0007', $result['raw_response']['site_cd'] ?? null);
     }
 }

@@ -66,6 +66,11 @@ Listener (RegisterPgProviderListener 등)
 - `KcpPayType` — 주문·클레임에 저장된 결제수단을 승인 `pay_type`(PACA·PABK·PAVC·PAMC)으로
   바꾼다. 브라우저가 보낸 결제수단 값은 쓰지 않는다 — KCP 가 이 값을 결제창에서 인증된
   수단과 대조하기 때문이다.
+- 승인 site_cd — 에스크로 결제창은 에스크로 site_cd(`escrow_test_site_cd`, 라이브는 일반 site_cd)로
+  인증하므로 승인도 그 site_cd 로 보내야 한다(일반 site_cd 로 보내면 KCP 8014). 콜백의 `site_cd` 는
+  브라우저 값이라 `NhnKcpApiService::resolveApprovalSiteCd()` 가 설정의 에스크로 site_cd 와 같을 때만
+  따르고, 그 밖은 일반 site_cd 다. 승인한 값은 주문 결제 meta·클레임 결제 보관 응답의 `site_cd` 로
+  남아 입금 통보 대조와 취소·환급 자격 복원에 쓰인다. 입금 전 에스크로 가상계좌는 STE5 로 닫는다.
 <!-- @intent END -->
 
 ## 디렉토리

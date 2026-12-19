@@ -165,6 +165,9 @@ class ClaimPaymentApproveListener implements HookListenerInterface
 
         try {
             // 청구액을 ordr_mony 로 실어 KCP 가 결제창 금액과 다르면 승인 자체를 거절하게 한다.
+            // 에스크로 결제창은 에스크로 site_cd 로 인증한다 — 승인과 환급 메타 모두 그 site_cd(설정에 있는 값일 때만)
+            $approvalSiteCd = $apiService->resolveApprovalSiteCd((string) ($callback['site_cd'] ?? ''));
+
             $pgResponse = $apiService->approvePayment(
                 $encData,
                 $encInfo,
@@ -184,7 +187,7 @@ class ClaimPaymentApproveListener implements HookListenerInterface
                 return $this->failure(
                     $pgResCd !== '' ? $pgResCd : 'AUTHORIZE_FAILED',
                     (string) ($pgResponse['res_msg'] ?? ''),
-                    $this->claimRawResponse($apiService, $pgResponse),
+                    $this->claimRawResponse($apiService, $pgResponse, $approvalSiteCd),
                 );
             }
 
@@ -202,7 +205,7 @@ class ClaimPaymentApproveListener implements HookListenerInterface
                 return $this->failure(
                     'MISSING_TNO',
                     __('sirsoft-pay_nhnkcp::messages.errors.payment_failed'),
-                    $this->claimRawResponse($apiService, $pgResponse),
+                    $this->claimRawResponse($apiService, $pgResponse, $approvalSiteCd),
                 );
             }
 
@@ -214,7 +217,7 @@ class ClaimPaymentApproveListener implements HookListenerInterface
                 return $this->failure(
                     'CLAIM_DEPOSIT_METHOD_NOT_SUPPORTED',
                     __('sirsoft-pay_nhnkcp::messages.claim.deposit_not_supported'),
-                    $this->claimRawResponse($apiService, $pgResponse),
+                    $this->claimRawResponse($apiService, $pgResponse, $approvalSiteCd),
                 );
             }
 
@@ -243,7 +246,7 @@ class ClaimPaymentApproveListener implements HookListenerInterface
                 return $this->failure(
                     'AMOUNT_MISMATCH',
                     __('sirsoft-pay_nhnkcp::messages.claim.amount_mismatch'),
-                    $this->claimRawResponse($apiService, $pgResponse),
+                    $this->claimRawResponse($apiService, $pgResponse, $approvalSiteCd),
                 );
             }
 
@@ -259,7 +262,7 @@ class ClaimPaymentApproveListener implements HookListenerInterface
                 'transaction_id' => $tno,
                 // KCP 응답 금액(= 청구액) — 모듈이 스냅샷 환산 청구액과 한 번 더 정수 비교한다.
                 'paid_amount' => $responseMny,
-                'raw_response' => $this->claimRawResponse($apiService, $pgResponse),
+                'raw_response' => $this->claimRawResponse($apiService, $pgResponse, $approvalSiteCd),
                 'error_code' => null,
                 'error_message' => null,
             ];
@@ -414,12 +417,13 @@ class ClaimPaymentApproveListener implements HookListenerInterface
      *
      * @param  NhnKcpApiService  $apiService  API 서비스
      * @param  array  $pgResponse  PG 원본 응답
+     * @param  string  $approvalSiteCd  승인한 site_cd (에스크로 결제창이면 에스크로 site_cd)
      * @return array 보관용 응답
      */
-    private function claimRawResponse(NhnKcpApiService $apiService, array $pgResponse): array
+    private function claimRawResponse(NhnKcpApiService $apiService, array $pgResponse, string $approvalSiteCd): array
     {
         return $this->sanitizePgResponse($pgResponse, self::CLAIM_AUTH_RESPONSE_KEYS) + [
-            'site_cd' => $apiService->getSiteCd(),
+            'site_cd' => $approvalSiteCd,
             'is_test_mode' => $apiService->isTestMode(),
             // 승인한 연동 방식 — 기록만 한다(취소는 그때의 설정 방식으로 보낸다)
             'kcp_api_mode' => $apiService->getApiMode(),
