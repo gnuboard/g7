@@ -1,0 +1,51 @@
+# audit:allow test-scenario-coverage[cross_product] reason: issue:#930 |
+#   축은 서로 독립인 표면(결제수단·진입 표면·결과·환불·승인·현금영수증·재전송)을 나열한 것이라 조합마다 별도 테스트를 두지 않는다.
+#   축의 값마다 그 값을 고정하는 테스트가 @scenario 로 묶여 있고, effects 는 면제하지 않는다 — 선언한 부수효과는 전부 테스트 마킹으로 덮인다.
+feature: personal_payment_kginicis
+
+description: |
+  개인결제(PP 채번) kginicis 연동 — 개인결제 필터 구독, 다른 PG 시도 통과, 불완전·실패 콜백은 PG 호출 전 거절,
+  휴대폰 부분 취소는 결제한 달에만. 콜백·결제창 닫힘·가상계좌 통보 분기는 브리지(PersonalPaymentLookup)로 모듈에 넘긴다.
+
+axes:
+  method: [card, phone, vbank]
+  surface: [pc_callback, mobile_callback, close_report, signature, cbt_callback, vbank_notify_pc, vbank_notify_mobile]
+  outcome: [success, cancel, failure, closed, amount_mismatch]
+  refund: [other_provider, full, partial, pg_failure]
+  approve: [pc_match, pc_window_cash_receipt, pc_amount_mismatch, mobile_amount_mismatch, void]
+  cash_receipt: [other_provider, issue, cancel]
+  replay: [second_arrival]
+
+effects:
+  - pp_listeners_subscribe_filters
+  - pp_approval_rejects_before_pg_call
+  - pp_partial_cancel_rule
+  - pp_partial_cancel_matches_order_rule
+  - pp_pc_callback_success_approves_via_personal_payment_callback
+  - pp_pc_callback_cancel_and_failure_close_the_attempt
+  - pp_mobile_callback_routes_to_personal_payment
+  - pp_close_report_marks_window_closed
+  - pp_signature_validates_against_personal_payment_charge
+  - pp_cbt_callback_is_unsupported_at_every_stage
+  - pp_vbank_notify_calls_record_personal_payment_deposit
+  - pp_vbank_notify_completes_and_is_idempotent
+  - pp_refund_other_provider_passthrough
+  - pp_refund_full_uses_refund_endpoint
+  - pp_refund_partial_uses_partial_endpoint
+  - pp_refund_failure_reason_hides_transport_error
+  - pp_approve_pc_amount_match_returns_paid
+  - pp_approve_carries_window_issued_cash_receipt
+  - pp_approve_pc_amount_mismatch_net_cancels
+  - pp_approve_mobile_amount_mismatch_cancels
+  - pp_void_approval_cancels_the_approved_tid
+  - pp_cash_receipt_other_provider_passthrough
+  - pp_cash_receipt_issue_uses_order_issue_body
+  - pp_cash_receipt_cancel_uses_order_cancel_body
+
+test_files:
+  - plugins/_bundled/sirsoft-pay_kginicis/tests/Unit/Listeners/PersonalPaymentListenersTest.php
+  - plugins/_bundled/sirsoft-pay_kginicis/tests/Feature/Controllers/PersonalPaymentCallbackTest.php
+  - plugins/_bundled/sirsoft-pay_kginicis/tests/Feature/Controllers/PersonalPaymentVbankWebhookTest.php
+  - plugins/_bundled/sirsoft-pay_kginicis/tests/Feature/Listeners/PersonalPaymentApproveListenerTest.php
+  - plugins/_bundled/sirsoft-pay_kginicis/tests/Feature/Listeners/PersonalPaymentRefundListenerTest.php
+  - plugins/_bundled/sirsoft-pay_kginicis/tests/Feature/Listeners/PersonalPaymentCashReceiptTest.php

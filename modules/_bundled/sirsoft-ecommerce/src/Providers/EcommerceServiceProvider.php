@@ -8,6 +8,7 @@ use App\Helpers\ResponseHelper;
 use App\Seo\SitemapGenerator;
 use App\Support\ContentMedia\ContentMediaRegistrar;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\Request;
 use Illuminate\Queue\Events\JobProcessing;
@@ -19,6 +20,7 @@ use Modules\Sirsoft\Ecommerce\Console\Commands\CancelOrphanClaimPaymentsCommand;
 use Modules\Sirsoft\Ecommerce\Console\Commands\CancelPendingPaymentOrdersCommand;
 use Modules\Sirsoft\Ecommerce\Console\Commands\EarnMileageCommand;
 use Modules\Sirsoft\Ecommerce\Console\Commands\ExpireMileageCommand;
+use Modules\Sirsoft\Ecommerce\Console\Commands\ExpirePersonalPaymentsCommand;
 use Modules\Sirsoft\Ecommerce\Console\Commands\IssueBirthdayCouponsCommand;
 use Modules\Sirsoft\Ecommerce\Console\Commands\NotifyExpiringCouponsCommand;
 use Modules\Sirsoft\Ecommerce\Console\Commands\NotifyExpiringMileageCommand;
@@ -46,6 +48,7 @@ use Modules\Sirsoft\Ecommerce\Contracts\Payment\PaymentGatewayBridge;
 use Modules\Sirsoft\Ecommerce\Contracts\Payment\PaymentLifecycle;
 use Modules\Sirsoft\Ecommerce\Contracts\Payment\PaymentLookup;
 use Modules\Sirsoft\Ecommerce\Contracts\Payment\PaymentSampleProvisioner;
+use Modules\Sirsoft\Ecommerce\Contracts\Payment\PersonalPaymentLookup;
 use Modules\Sirsoft\Ecommerce\Enums\ClaimTypeEnum;
 use Modules\Sirsoft\Ecommerce\Exports\ExportFormatRegistry;
 use Modules\Sirsoft\Ecommerce\Exports\ExportTypeRegistry;
@@ -105,6 +108,7 @@ use Modules\Sirsoft\Ecommerce\Repositories\Contracts\OrderReturnOptionRepository
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\OrderReturnRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\OrderShippingRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\PaymentGatewayRepositoryInterface;
+use Modules\Sirsoft\Ecommerce\Repositories\Contracts\PersonalPaymentRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ProductAdditionalOptionValueRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ProductCommonInfoRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ProductImageRepositoryInterface;
@@ -154,6 +158,7 @@ use Modules\Sirsoft\Ecommerce\Repositories\OrderReturnOptionRepository;
 use Modules\Sirsoft\Ecommerce\Repositories\OrderReturnRepository;
 use Modules\Sirsoft\Ecommerce\Repositories\OrderShippingRepository;
 use Modules\Sirsoft\Ecommerce\Repositories\PaymentGatewayRepository;
+use Modules\Sirsoft\Ecommerce\Repositories\PersonalPaymentRepository;
 use Modules\Sirsoft\Ecommerce\Repositories\ProductAdditionalOptionValueRepository;
 use Modules\Sirsoft\Ecommerce\Repositories\ProductCommonInfoRepository;
 use Modules\Sirsoft\Ecommerce\Repositories\ProductImageRepository;
@@ -198,6 +203,7 @@ use Modules\Sirsoft\Ecommerce\Services\ProductReviewService;
 use Modules\Sirsoft\Ecommerce\Services\ShippingPolicyResolver;
 use Modules\Sirsoft\Ecommerce\Services\Stock\StockChangeRecorder;
 use Modules\Sirsoft\Ecommerce\Support\CurrencySettingsCache;
+use Modules\Sirsoft\Ecommerce\Support\PersonalPaymentReturnTicket;
 
 /**
  * Ecommerce 모듈 서비스 프로바이더
@@ -276,6 +282,7 @@ class EcommerceServiceProvider extends BaseModuleServiceProvider
         ClaimActivityLogRepositoryInterface::class => ClaimActivityLogRepository::class,
         ClaimImageRepositoryInterface::class => ClaimImageRepository::class,
         ClaimPaymentRepositoryInterface::class => ClaimPaymentRepository::class,
+        PersonalPaymentRepositoryInterface::class => PersonalPaymentRepository::class,
         OrderCancelRepositoryInterface::class => OrderCancelRepository::class,
         OrderCancelOptionRepositoryInterface::class => OrderCancelOptionRepository::class,
         OrderCashReceiptRepositoryInterface::class => OrderCashReceiptRepository::class,
@@ -335,6 +342,7 @@ class EcommerceServiceProvider extends BaseModuleServiceProvider
     protected array $commands = [
         AggregateEcommerceStatsCommand::class,
         CancelOrphanClaimPaymentsCommand::class,
+        ExpirePersonalPaymentsCommand::class,
         CancelPendingPaymentOrdersCommand::class,
         EarnMileageCommand::class,
         ExpireMileageCommand::class,
@@ -408,6 +416,7 @@ class EcommerceServiceProvider extends BaseModuleServiceProvider
         $this->app->alias(PaymentGatewayBridge::class, PaymentLookup::class);
         $this->app->alias(PaymentGatewayBridge::class, OrderAccess::class);
         $this->app->alias(PaymentGatewayBridge::class, ClaimPaymentLookup::class);
+        $this->app->alias(PaymentGatewayBridge::class, PersonalPaymentLookup::class);
         $this->app->alias(PaymentGatewayBridge::class, PaymentLifecycle::class);
     }
 
@@ -421,6 +430,9 @@ class EcommerceServiceProvider extends BaseModuleServiceProvider
         parent::boot();
 
         $this->registerClaimMorphMap();
+
+        // 개인결제 복귀 표는 앱 키로 직접 암호화한다 — 코어 쿠키 암호화 미들웨어가 다시 풀다 지우지 않게 예외로 둔다.
+        EncryptCookies::except(PersonalPaymentReturnTicket::COOKIE);
 
         // 본문 미디어 서빙 라우트를 미디어 출처 허용 패턴 원천으로 등록한다 — 없으면 상품 설명·공통 정보의 업로드 동영상·오디오가
         // 저장 정화·표시에서 지워진다. 모듈이 꺼져 라우트가 없으면 패턴 생성이 이 이름을 건너뛴다

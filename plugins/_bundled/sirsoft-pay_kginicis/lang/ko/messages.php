@@ -7,6 +7,7 @@ return [
     'vbank_close_reason' => '입금 전 주문 취소',
     'errors' => [
         'cash_receipt_issue_failed' => '현금영수증 발행에 실패했습니다.',
+        'cash_receipt_buyer_email_required' => '현금영수증을 발행하려면 이메일이 필요합니다. 받는 사람 이메일이나 쇼핑몰 기본정보의 이메일을 입력해 주세요.',
         'order_not_found' => '주문을 찾을 수 없습니다.',
         'cbt_failed' => '해외결제 처리에 실패했습니다.',
         'payment_failed' => '결제 처리에 실패했습니다. 잠시 후 다시 시도해 주세요.',
@@ -167,6 +168,8 @@ return [
         'cbt_not_configured' => '일본 해외결제(CBT) 설정이 완료되지 않았습니다.',
         'cbt_token_invalid' => '해외결제 요청을 확인하지 못했습니다. 결제를 다시 시작해 주세요.',
         'claim_amount_mismatch' => '결제 금액이 청구 결제 금액과 일치하지 않습니다.',
+        'personal_payment_not_found' => '개인결제를 찾을 수 없습니다.',
+        'personal_payment_not_payable' => '결제 대기 중인 개인결제가 아니라 결제를 진행할 수 없습니다.',
         'claim_payment_not_found' => '청구 결제를 찾을 수 없습니다.',
         'claim_payment_not_payable' => '결제할 수 없는 청구 결제입니다.',
         'credentials_not_configured' => 'KG이니시스 결제 설정이 완료되지 않았습니다.',
@@ -177,5 +180,8 @@ return [
         'ownership_verification_failed' => '주문 소유자 확인에 실패했습니다.',
         'timestamp_stale' => '요청 시각이 만료되었거나 올바르지 않습니다. 결제를 다시 시작해 주세요.',
         'too_many_requests' => '요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.',
+    ],
+    'personal_payment' => [
+        'cbt_not_supported' => '해외(엔화) 결제는 개인결제에서 쓸 수 없습니다.',
     ],
 ];

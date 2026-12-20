@@ -1,0 +1,76 @@
+<!-- 개인결제 상세의 기본 정보 카드 — 결제 내용·금액·과세·유효 기한·허용 결제수단·원 주문.
+  기한은 사이트 시간대 값(`expires_at_site`)을 보인다. 결제 가능 여부 판정이 그 값 기준이라 운영자 시간대로 보이면 하루가 어긋나 보일 수 있다. -->
+<partial description="Personal Payment Detail - Basic Info Card">
+  <div data-ref="basic_info_card" class="ecommerce-admin-card">
+    <h2 class="ecommerce:text-lg ecommerce:font-semibold ecommerce-text-heading ecommerce:mb-4">$t:sirsoft-ecommerce.admin.personal_payment_detail.basic.title</h2>
+    <div class="ecommerce:mb-4">
+      <div data-ref="basic_title" class="ecommerce:text-base ecommerce:font-semibold ecommerce-text-heading">{{personalPayment?.data?.title ?? ''}}</div>
+      <div data-ref="basic_amount" class="ecommerce:text-2xl ecommerce:font-bold ecommerce-text-heading ecommerce:mt-1">{{personalPayment?.data?.amount_formatted ?? ''}}</div>
+      <p data-ref="basic_content" data-if="{{!!personalPayment?.data?.content}}" class="ecommerce:text-sm ecommerce-text-secondary ecommerce:mt-2 ecommerce:whitespace-pre-wrap">{{personalPayment?.data?.content ?? ''}}</p>
+    </div>
+    <div class="ecommerce:grid ecommerce:grid-cols-1 ecommerce:gap-x-6 ecommerce:gap-y-3 ecommerce:text-sm">
+      <responsive on="768-" class-merge="ecommerce:grid-cols-2"/>
+      <div>
+        <div class="ecommerce-text-tertiary">$t:sirsoft-ecommerce.admin.personal_payment_detail.basic.payment_number</div>
+        <div class="ecommerce-text-primary ecommerce:font-medium">{{personalPayment?.data?.payment_number ?? '-'}}</div>
+      </div>
+      <div>
+        <div class="ecommerce-text-tertiary">$t:sirsoft-ecommerce.admin.personal_payment_detail.basic.tax_type</div>
+        <div class="ecommerce-text-primary">{{personalPayment?.data?.tax_type_label ?? '-'}}</div>
+      </div>
+      <div>
+        <div class="ecommerce-text-tertiary">$t:sirsoft-ecommerce.admin.personal_payment_detail.basic.expires_at</div>
+        <div class="ecommerce-text-primary ecommerce-flex-center ecommerce:gap-2">
+          <span>{{personalPayment?.data?.expires_at_site ?? '-'}}</span>
+          <!-- 기한 지남 표시 — 만료 스케줄이 아직 상태를 바꾸지 않았어도 결제는 이미 막힌다(S6) -->
+          <badge data-ref="basic_past_due_badge" data-if="{{personalPayment?.data?.is_past_due === true}}" data-type="composite" variant="danger">$t:sirsoft-ecommerce.admin.personal_payment_detail.basic.past_due</badge>
+        </div>
+      </div>
+      <div>
+        <div class="ecommerce-text-tertiary">$t:sirsoft-ecommerce.admin.personal_payment_detail.basic.updated_at</div>
+        <div class="ecommerce-text-primary">{{personalPayment?.data?.updated_at ?? '-'}}</div>
+      </div>
+      <div data-if="{{!!personalPayment?.data?.paid_at}}">
+        <div class="ecommerce-text-tertiary">$t:sirsoft-ecommerce.admin.personal_payment_detail.basic.paid_at</div>
+        <div class="ecommerce-text-primary">{{personalPayment?.data?.paid_at ?? '-'}}</div>
+      </div>
+      <div data-if="{{!!personalPayment?.data?.refunded_at}}">
+        <div class="ecommerce-text-tertiary">$t:sirsoft-ecommerce.admin.personal_payment_detail.basic.refunded_at</div>
+        <div class="ecommerce-text-primary">{{personalPayment?.data?.refunded_at ?? '-'}}</div>
+      </div>
+      <div data-if="{{!!personalPayment?.data?.cancelled_at}}">
+        <div class="ecommerce-text-tertiary">$t:sirsoft-ecommerce.admin.personal_payment_detail.basic.cancelled_at</div>
+        <div class="ecommerce-text-primary">{{personalPayment?.data?.cancelled_at ?? '-'}}</div>
+      </div>
+      <div>
+        <div class="ecommerce-text-tertiary">$t:sirsoft-ecommerce.admin.personal_payment_detail.basic.creator</div>
+        <div class="ecommerce-text-primary">{{personalPayment?.data?.creator_name ?? '-'}}</div>
+      </div>
+      <div data-ref="basic_allowed_methods">
+        <responsive on="768-" class-merge="ecommerce:col-span-2"/>
+        <div class="ecommerce-text-tertiary">$t:sirsoft-ecommerce.admin.personal_payment_detail.basic.allowed_methods</div>
+        <div class="ecommerce:flex ecommerce:flex-wrap ecommerce:gap-1 ecommerce:mt-1">
+          <span data-each="method, methodIdx in {{personalPayment?.data?.allowed_payment_methods ?? []}}" class="ecommerce-badge ecommerce-badge-gray">{{method.name ?? method.id}}</span>
+        </div>
+      </div>
+    </div>
+    <!-- 원 주문 — 연결했을 때만. 원 주문 금액·환불은 개인결제와 따로 계산된다(D4) -->
+    <div data-ref="basic_order_block" data-if="{{!!personalPayment?.data?.order}}" class="ecommerce:mt-4 ecommerce:pt-4 ecommerce:border-t ecommerce:border-gray-200 ecommerce:dark:border-gray-700">
+      <div class="ecommerce-text-tertiary ecommerce:text-sm ecommerce:mb-1">$t:sirsoft-ecommerce.admin.personal_payment_detail.basic.order</div>
+      <div class="ecommerce-flex-center ecommerce:flex-wrap ecommerce:gap-2 ecommerce:text-sm">
+        <a data-ref="basic_order_link" href="/admin/ecommerce/orders/{{personalPayment?.data?.order?.order_number}}" class="ecommerce-text-link ecommerce:font-medium">
+          <on type="click">
+            <!-- 원 주문 상세로 — href 를 그대로 따른다 -->
+            <navigate/>
+          </on>
+          {{personalPayment?.data?.order?.order_number ?? ''}}
+        </a>
+        <span class="ecommerce-text-secondary">{{personalPayment?.data?.order?.orderer_name ?? ''}}</span>
+        <span class="ecommerce-text-muted">·</span>
+        <span class="ecommerce-text-secondary">{{personalPayment?.data?.order?.total_amount_formatted ?? ''}}</span>
+        <span class="ecommerce-text-muted">·</span>
+        <span class="ecommerce-text-secondary">{{personalPayment?.data?.order?.order_status_label ?? ''}}</span>
+      </div>
+    </div>
+  </div>
+</partial>

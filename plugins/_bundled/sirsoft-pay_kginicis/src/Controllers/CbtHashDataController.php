@@ -76,6 +76,11 @@ class CbtHashDataController
 
         // 클레임 추가결제(CP 채번)는 주문이 아니다 — 주문 분기를 태우면 Order not found 로 끝난다.
         // 검증 축은 토큰 발급 단계와 같고, 체크아웃 토큰 검증도 주문과 같은 경로를 그대로 쓴다.
+        // 해외(CBT) 결제는 개인결제에서 쓰지 않는다.
+        if ($this->bridge->isPersonalPaymentNumber($oid)) {
+            return ResponseHelper::pluginError('sirsoft-pay_kginicis', 'messages.personal_payment.cbt_not_supported', 422);
+        }
+
         if ($this->bridge->isClaimPaymentNumber($oid)) {
             $claimError = $this->validateCbtClaimPaymentContext($request, $oid, $price);
 

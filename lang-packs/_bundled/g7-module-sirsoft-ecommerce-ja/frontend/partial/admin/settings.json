@@ -306,6 +306,23 @@
       "window_days_prefix": "選択できる期間",
       "window_days_suffix": "日",
       "field_hint": "使用するかどうかと必須かどうかは、下の注文画面項目の表のお届け希望日の行で設定します。"
+    },
+    "personal_payment": {
+      "title": "個人決済",
+      "description": "個人決済(決済リンク)でお客様が選べる決済手段と既定の有効期間を設定します。",
+      "select_all": "すべて選択",
+      "select_none": "すべて解除",
+      "help": "ここで選んだ手段だけが個人決済の作成画面に表示されます。外した手段は送信済みの決済リンクからも消えます。",
+      "methods_label": "使用する決済手段",
+      "inactive_badge": "注文決済手段でオフ",
+      "orphaned_badge": "接続切れ",
+      "remove": "外す",
+      "pg_default": "既定のPG",
+      "no_candidates": "個人決済に使える決済手段がありません。上の決済手段カードで決済手段を登録してください。",
+      "default_expire_days_label": "既定の有効期間",
+      "default_expire_days_suffix": "日",
+      "default_expire_days_hint": "個人決済を作成するときの有効期限の既定値です。今日からこの日数後の23:59までです(1〜90日)。",
+      "alimtalk_notice": "アリムトークで決済リンクを送るには、カカオで承認されたアリムトークテンプレートが必要です。承認前はメール・SMSで送るか、リンクをコピーしてお渡しください。"
     }
   },
   "claim": {
@@ -721,7 +738,14 @@
       "inquiry_replied": "商品問い合わせ回答",
       "mileage_expiring_soon": "マイレージ失効予定",
       "order_pending_deposit": "銀行振込のご案内",
-      "order_delivered": "配送完了"
+      "order_delivered": "配送完了",
+      "personal_payment_requested": "個人決済リクエスト",
+      "personal_payment_awaiting_deposit": "個人決済入金のご案内",
+      "personal_payment_paid": "個人決済の決済完了",
+      "personal_payment_paid_admin": "個人決済の決済完了(管理者)",
+      "personal_payment_refunded": "個人決済の返金",
+      "personal_payment_expired": "個人決済の期限切れ",
+      "personal_payment_expired_admin": "個人決済の期限切れ(管理者)"
     },
     "btn_search": "検索",
     "btn_reset_filter": "初期化",

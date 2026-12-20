@@ -1,0 +1,31 @@
+feature: guest_phone_only_recipient
+
+description: |
+  휴대폰만 있는 비회원 알림 수신자 (코어 7.2.3 — 개인결제).
+
+  핵심 동작:
+    - GuestNotifiable::fromContext 가 이메일 또는 휴대폰 중 하나만 유효해도 수신자를 만든다.
+    - 메일 채널은 이메일 없는 비회원을 「건너뜀(channel_guest_email_empty)」으로 남기고 다른 채널은 계속 간다.
+    - 이메일·휴대폰이 모두 없으면 수신자 0명 사유가 guest_contact_empty 다(휴대폰 키가 없는 옛 컨텍스트는 guest_email_empty 그대로).
+    - 중복 발송 방지 키는 이메일이 없으면 휴대폰 해시다.
+
+  조용히 깨지는 지점:
+    - 이메일만 있는 기존 경로의 키가 바뀌면 이미 보낸 알림의 중복 방지가 풀린다 — 이메일 경로 키를 회귀로 잠근다.
+
+axes:
+  contact:
+    - phone_only
+    - email_only
+    - none
+
+effects:
+  - guest_recipient_created_from_phone_only
+  - guest_recipient_not_created_without_contact
+  - email_only_guest_unchanged
+  - guest_context_round_trips_phone
+  - delivery_guard_key_uses_phone_hash
+  - mail_channel_skipped_for_phone_only_guest
+  - zero_recipient_reason_guest_contact_empty
+
+test_files:
+  - tests/Feature/Notifications/GuestPhoneOnlyRecipientTest.php

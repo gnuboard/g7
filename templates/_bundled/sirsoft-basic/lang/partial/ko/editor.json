@@ -1343,6 +1343,8 @@
     "visitor_summary": "방문자 요약",
     "wishlist": "위시리스트",
     "boardGroup": "게시판 그룹",
-    "groupLatest": "그룹 게시판 최근 글"
+    "groupLatest": "그룹 게시판 최근 글",
+    "personalPayment": "개인결제 결제 화면",
+    "personalPayments": "개인결제 목록"
   }
 }

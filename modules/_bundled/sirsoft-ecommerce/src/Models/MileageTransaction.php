@@ -32,6 +32,8 @@ class MileageTransaction extends Model
         'order_option_id',
         'order_cancel_id',
         'claim_payment_id',
+        'personal_payment_id',
+        'personal_payment_refund_id',
         'order_refund_id',
         'source_transaction_id',
         'granted_by',
@@ -52,6 +54,8 @@ class MileageTransaction extends Model
         return [
             'type' => MileageTransactionTypeEnum::class,
             'claim_payment_id' => 'integer',
+            'personal_payment_id' => 'integer',
+            'personal_payment_refund_id' => 'integer',
             'order_refund_id' => 'integer',
             'amount' => 'decimal:2',
             'remaining_amount' => 'decimal:2',
@@ -92,6 +96,18 @@ class MileageTransaction extends Model
     public function claimPayment(): BelongsTo
     {
         return $this->belongsTo(ClaimPayment::class, 'claim_payment_id');
+    }
+
+    /**
+     * 개인결제 관계
+     *
+     * 개인결제 적립·사용·복원·회수의 멱등 기준이다(적립은 건당 1회, 회수·복원은 환불 행당 1회).
+     *
+     * @return BelongsTo 개인결제 관계
+     */
+    public function personalPayment(): BelongsTo
+    {
+        return $this->belongsTo(PersonalPayment::class, 'personal_payment_id');
     }
 
     /**

@@ -266,6 +266,8 @@
   <computed name="categoryFields">{{categoryFieldDefs?.data?.fields ?? []}}</computed>
   <computed name="categoryFieldsReadOnly">{{categoryFieldDefs?.data?.abilities?.can_update !== true}}</computed>
   <computed name="categoryFieldsVersion">{{categoryFieldDefs?.data?.fields_version ?? null}}</computed>
+  <computed name="personalPaymentCandidates">{{(_local.form?.order_settings?.payment_methods ?? []).filter(m =&gt; m &amp;&amp; m.id &amp;&amp; !m._orphaned &amp;&amp; m.customer_selectable !== false &amp;&amp; !['point', 'deposit', 'free', 'mileage'].includes(m.id))}}</computed>
+  <computed name="personalPaymentOrphanIds">{{(_local.form?.order_settings?.personal_payment?.payment_methods ?? []).filter(id =&gt; !(_local.form?.order_settings?.payment_methods ?? []).some(m =&gt; m &amp;&amp; m.id === id &amp;&amp; !m._orphaned &amp;&amp; m.customer_selectable !== false &amp;&amp; !['point', 'deposit', 'free', 'mileage'].includes(m.id)))}}</computed>
   <computed name="categoryFieldsNoReadPermission">{{_global.categoryFieldsLoadError === 'forbidden' &amp;&amp; (categoryFieldDefs?.data?.fields ?? []).length === 0}}</computed>
   <permissions>
     <permission>sirsoft-ecommerce.settings.read</permission>
@@ -308,6 +310,7 @@
   </transition-overlay>
   <init>
     <set-state target="_local" notificationDefinitionCurrentPage="{{+(query.page || 1)}}"/>
+    <scroll-into-view if="{{query.focus === 'personal_payment' &amp;&amp; query.tab === 'order_settings'}}" selector="#personal_payment_card" behavior="smooth" block="start" :waitForElement="true" :timeout="5000"/>
   </init>
   <slot name="content">
     <div data-ref="settings_content" data-key="form" data-track-changes class="ecommerce:p-4 ecommerce:min-h-screen ecommerce:bg-gray-50 ecommerce:dark:bg-gray-900">

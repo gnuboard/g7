@@ -1,0 +1,27 @@
+<!-- 수정 화면 [취소] 의 나가기 확인 창 (H-2a). 바뀐 칸이 있을 때만 페이지가 연다. 돌아갈 주소(상세)는 페이지가
+  `_global.personalPaymentLeaveTarget` 에 담아 두고 이 창이 읽는다 — 창은 페이지의 `_local` 을 보지 못한다. -->
+<partial description="Personal Payment Edit - Leave Confirm Modal">
+  <modal data-type="composite" data-ref="modal_personal_payment_leave_confirm" title="$t:sirsoft-ecommerce.admin.personal_payment_create.leave_modal.title" size="sm">
+    <p class="ecommerce-text-body">$t:sirsoft-ecommerce.admin.personal_payment_create.leave_modal.body</p>
+    <footer>
+      <button data-ref="leave_confirm_stay_button" type="button" class="ecommerce-btn ecommerce-btn-outline">
+        <on type="click">
+          <close-modal/>
+        </on>
+        <span>$t:sirsoft-ecommerce.admin.personal_payment_create.leave_modal.stay</span>
+      </button>
+      <button data-ref="leave_confirm_leave_button" type="button" class="ecommerce-btn ecommerce-btn-danger">
+        <on type="click">
+          <!-- 저장하지 않고 나가기 — 이미 물었으므로 이탈 확인(leave_guard)을 다시 띄우지 않고 상세로 간다 -->
+          <sequence>
+            <close-modal/>
+            <navigate :bypassLeaveGuard="true" path="{{_global.personalPaymentLeaveTarget ?? '/admin/ecommerce/personal-payment'}}" :mergeQuery="true">
+              <query/>
+            </navigate>
+          </sequence>
+        </on>
+        <span>$t:sirsoft-ecommerce.admin.personal_payment_create.leave_modal.leave</span>
+      </button>
+    </footer>
+  </modal>
+</partial>

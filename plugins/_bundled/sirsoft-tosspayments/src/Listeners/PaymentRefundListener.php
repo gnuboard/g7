@@ -8,6 +8,7 @@ use Modules\Sirsoft\Ecommerce\Contracts\Payment\PaymentGatewayBridge;
 use Modules\Sirsoft\Ecommerce\Models\Order;
 use Modules\Sirsoft\Ecommerce\Models\OrderPayment;
 use Modules\Sirsoft\Ecommerce\Models\OrderRefund;
+use Plugins\Sirsoft\Tosspayments\Concerns\DecidesPartialCancel;
 use Plugins\Sirsoft\Tosspayments\Exceptions\TossPaymentsApiException;
 use Plugins\Sirsoft\Tosspayments\Services\TossPaymentsApiService;
 
@@ -19,6 +20,8 @@ use Plugins\Sirsoft\Tosspayments\Services\TossPaymentsApiService;
  */
 class PaymentRefundListener implements HookListenerInterface
 {
+    use DecidesPartialCancel;
+
     private const PG_PROVIDER_ID = 'tosspayments';
 
     /**
@@ -80,21 +83,10 @@ class PaymentRefundListener implements HookListenerInterface
             return $supported;
         }
 
-        if ((bool) $payment->is_escrow) {
-            return false;
-        }
-
         $method = $payment->payment_method instanceof \BackedEnum ? $payment->payment_method->value : (string) $payment->payment_method;
-        if ($method === 'phone' && $payment->paid_at !== null) {
-            // 통신사 마감은 한국 시간 기준 월말이다 — PG·통신사 정산 월 규칙이라 사이트·보는 사람 시간대가 아니다(D4).
-            // audit:allow datetime-display-user-timezone reason: PG·통신사 정산 월 — Asia/Seoul 고정(D4)
-            $paidMonth = $payment->paid_at->copy()->timezone('Asia/Seoul')->format('Y-m');
 
-            // audit:allow datetime-display-user-timezone reason: PG·통신사 정산 월 — Asia/Seoul 고정(D4)
-            return $paidMonth === now()->copy()->timezone('Asia/Seoul')->format('Y-m');
-        }
-
-        return true;
+        // 판정 본문은 개인결제 판정(`PersonalPaymentListener::supportsPartialCancel`)과 공유한다.
+        return $this->partialCancelAllowed($method, $payment->paid_at, $method === 'vbank', (bool) $payment->is_escrow);
     }
 
     /**

@@ -21,6 +21,7 @@ use Modules\Sirsoft\Ecommerce\Contracts\Payment\Data\PaymentFailure;
 use Modules\Sirsoft\Ecommerce\Contracts\Payment\Data\PaymentFilters;
 use Modules\Sirsoft\Ecommerce\Contracts\Payment\Data\PaymentOutcome;
 use Modules\Sirsoft\Ecommerce\Contracts\Payment\Data\PaymentRecord;
+use Modules\Sirsoft\Ecommerce\Contracts\Payment\Data\PersonalPaymentRecord;
 use Modules\Sirsoft\Ecommerce\Contracts\Payment\Data\ReceiptRequester;
 use Modules\Sirsoft\Ecommerce\Contracts\Payment\Data\RefundRecord;
 use Modules\Sirsoft\Ecommerce\Contracts\Payment\Data\RetryRestoreRequest;
@@ -40,10 +41,13 @@ use Modules\Sirsoft\Ecommerce\Exceptions\CurrencyConversionException;
 use Modules\Sirsoft\Ecommerce\Models\ClaimPayment;
 use Modules\Sirsoft\Ecommerce\Models\Order;
 use Modules\Sirsoft\Ecommerce\Models\OrderPayment;
+use Modules\Sirsoft\Ecommerce\Models\PersonalPayment;
+use Modules\Sirsoft\Ecommerce\Models\PersonalPaymentTransaction;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ClaimPaymentRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\OrderPaymentRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\OrderRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\PaymentGatewayRepositoryInterface;
+use Modules\Sirsoft\Ecommerce\Repositories\Contracts\PersonalPaymentRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Services\ClaimPaymentService;
 use Modules\Sirsoft\Ecommerce\Services\CurrencyConversionService;
 use Modules\Sirsoft\Ecommerce\Services\DepositAfterCancelRecorder;
@@ -51,6 +55,8 @@ use Modules\Sirsoft\Ecommerce\Services\EcommerceSettingsService;
 use Modules\Sirsoft\Ecommerce\Services\GuestOrderAuthService;
 use Modules\Sirsoft\Ecommerce\Services\OrderCancellationService;
 use Modules\Sirsoft\Ecommerce\Services\OrderProcessingService;
+use Modules\Sirsoft\Ecommerce\Services\PersonalPaymentCheckoutService;
+use Modules\Sirsoft\Ecommerce\Support\PersonalPaymentReturnTicket;
 
 /**
  * 결제사 플러그인 공개 계약 구현 — 기존 이커머스 서비스와 저장소에 위임만 한다 .
@@ -88,12 +94,14 @@ class EcommercePaymentGatewayBridge implements PaymentGatewayBridge
      * @param  OrderPaymentRepositoryInterface  $payments  주문 결제 저장소
      * @param  ClaimPaymentRepositoryInterface  $claimPayments  클레임 결제 저장소
      * @param  PaymentGatewayRepositoryInterface  $gateway  결제사 계약 전용 저장소
+     * @param  PersonalPaymentRepositoryInterface  $personalPayments  개인결제 저장소
      */
     public function __construct(
         private OrderRepositoryInterface $orders,
         private OrderPaymentRepositoryInterface $payments,
         private ClaimPaymentRepositoryInterface $claimPayments,
         private PaymentGatewayRepositoryInterface $gateway,
+        private PersonalPaymentRepositoryInterface $personalPayments,
     ) {}
 
     // ───────────────────────────────────────────────
@@ -1418,6 +1426,107 @@ class EcommercePaymentGatewayBridge implements PaymentGatewayBridge
         }
 
         return false;
+    }
+
+    // ───────────────────────────────────────────────
+    // PersonalPaymentLookup
+    // ───────────────────────────────────────────────
+
+    /**
+     * {@inheritDoc}
+     *
+     * @param  string  $number  콜백 주문번호
+     * @return bool 개인결제 번호면 true
+     */
+    public function isPersonalPaymentNumber(string $number): bool
+    {
+        return PersonalPayment::isPersonalPaymentNumber($number);
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * @param  string  $number  번호
+     * @param  string|array<int, string>  $pg  결제사 id
+     * @return PersonalPayment|null 없으면 null
+     */
+    public function findPersonalPaymentModel(string $number, string|array $pg): ?PersonalPayment
+    {
+        $payment = $this->personalPayments->findByNumber($number);
+        if ($payment === null) {
+            return null;
+        }
+
+        $latest = $this->personalPayments->latestTransaction((int) $payment->id);
+        $provider = $latest?->pg_provider;
+
+        return $provider === null || $provider === '' || in_array($provider, $this->pgList($pg), true) ? $payment : null;
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * @param  PersonalPayment  $payment  개인결제
+     * @return PersonalPaymentRecord DTO
+     */
+    public function describePersonalPayment(PersonalPayment $payment): PersonalPaymentRecord
+    {
+        return PersonalPaymentRecord::fromModel(
+            $payment,
+            $this->personalPayments->latestTransaction((int) $payment->id),
+            $this->personalPayments->paidTransaction((int) $payment->id),
+            $this->personalPayments->sumCompletedRefundPgAmount((int) $payment->id),
+        );
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * @param  PersonalPayment  $payment  개인결제
+     * @param  PersonalPaymentTransaction|null  $transaction  시도
+     * @return ChargeAmount 청구액
+     */
+    public function resolvePersonalPaymentCharge(PersonalPayment $payment, ?PersonalPaymentTransaction $transaction = null): ChargeAmount
+    {
+        $transaction ??= $this->personalPayments->latestTransaction((int) $payment->id);
+        $amount = (float) ($transaction?->pg_amount ?? $payment->amount);
+        $checkout = app(PersonalPaymentCheckoutService::class);
+
+        return new ChargeAmount(
+            minorUnitAmount: $checkout->minorUnitAmount($payment, $amount),
+            currency: (string) $payment->currency,
+            amount: $amount,
+        );
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function recordPersonalPaymentDeposit(string $number, string $pg, float $amount, ?string $transactionId, ?string $depositorName): bool
+    {
+        return app(PersonalPaymentCheckoutService::class)->recordDeposit($number, $pg, $amount, $transactionId, $depositorName);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function recordPersonalPaymentDepositAfterClose(string $number, string $pg, float $amount, ?string $transactionId, ?string $depositorName): bool
+    {
+        return app(PersonalPaymentCheckoutService::class)->recordDepositAfterClose($number, $pg, $amount, $transactionId, $depositorName);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function markPersonalPaymentWindowClosed(string $number, string $pg, ?string $code): bool
+    {
+        // 이 계약은 서명 없는 경로(실패 GET·공용 닫힘 보고)에서도 불린다 — 결제를 시작한 브라우저(복귀 표)만 시도를 닫는다.
+        // 표가 없는 요청은 아무것도 바꾸지 않는다(진행 중 시도는 10분 뒤 다시 결제할 때 정리된다).
+        if (! PersonalPaymentReturnTicket::matches($number)) {
+            return false;
+        }
+
+        return app(PersonalPaymentCheckoutService::class)->markWindowClosed($number, $pg, $code);
     }
 
     /**

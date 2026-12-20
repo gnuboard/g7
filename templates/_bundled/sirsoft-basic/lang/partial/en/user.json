@@ -81,6 +81,8 @@
     "claim_detail_title": "Request details",
     "claim_detail_description": "Review the items, shipping, amounts and reason of the request.",
     "claim_edit_title": "Edit request",
+    "personal_payments_title": "Personal payments",
+    "personal_payments_description": "Check and pay the payment requests sent by the shop.",
     "coupons_title": "My Coupons",
     "reviews_title": "My Reviews",
     "activity_title": "Activity"
@@ -160,6 +162,7 @@
     "order_complete_title": "Order Complete",
     "guest_order_form_title": "Guest Order Lookup",
     "guest_order_show_title": "Guest Order Detail",
+    "personal_payment_title": "Payment request",
     "reviews_title": "All Reviews",
     "coupons_title": "Coupon Zone",
     "exhibitions_title": "Exhibitions",
@@ -246,6 +249,9 @@
       "detail_progress": "Progress",
       "detail_reason": "Reason",
       "image_viewer_modal": "Photo viewer"
+    },
+    "mypage_personal_payments": {
+      "list": "Personal payment list"
     },
     "mypage_reviews": {
       "reviewDeleteModal": "Delete review"

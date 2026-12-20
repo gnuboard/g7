@@ -27,7 +27,7 @@ return new class extends Migration
         Schema::create('ecommerce_exhibition_products', function (Blueprint $table) {
             $table->id()->comment('기획전 상품 연결 ID');
             $table->foreignId('exhibition_id')->comment('기획전 ID')->constrained('ecommerce_exhibitions')->cascadeOnDelete();
-            $table->foreignId('exhibition_section_id')->comment('상품 묶음 구역 ID')->constrained('ecommerce_exhibition_sections')->cascadeOnDelete();
+            $table->foreignId('exhibition_section_id')->comment('상품 묶음 구역 ID')->constrained('ecommerce_exhibition_sections', 'id', DB::getTablePrefix().'ecommerce_exhibition_products_section_fk')->cascadeOnDelete();
             $table->foreignId('product_id')->comment('상품 ID')->constrained('ecommerce_products')->cascadeOnDelete();
             $table->unsignedInteger('sort_order')->default(0)->comment('묶음 안 진열 순서 (작을수록 앞)');
             $table->timestamps();

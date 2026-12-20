@@ -2,6 +2,7 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
@@ -103,7 +104,7 @@ return new class extends Migration
                 $blueprint->index('requested_by', 'ecommerce_order_refunds_requested_by_index');
             }
             if (! $this->hasForeignKey($table, 'fk_rf_requested_by')) {
-                $blueprint->foreign('requested_by', 'fk_rf_requested_by')
+                $blueprint->foreign('requested_by', DB::getTablePrefix().'fk_rf_requested_by')
                     ->references('id')->on('users')->nullOnDelete();
             }
             // 유저 클레임 목록의 기간 필터가 이 컬럼을 범위 조건으로 읽는다. 신규 교환·반품 테이블은
@@ -201,35 +202,51 @@ return new class extends Migration
                 $blueprint->index('claim_payment_id', 'ecommerce_mileage_trx_claim_payment_index');
             }
             if (! $this->hasForeignKey($table, 'fk_mt_claim_payment_id')) {
-                $blueprint->foreign('claim_payment_id', 'fk_mt_claim_payment_id')
+                $blueprint->foreign('claim_payment_id', DB::getTablePrefix().'fk_mt_claim_payment_id')
                     ->references('id')->on('ecommerce_claim_payments')->nullOnDelete();
             }
             if (! Schema::hasIndex($table, 'ecommerce_mileage_trx_order_refund_index')) {
                 $blueprint->index('order_refund_id', 'ecommerce_mileage_trx_order_refund_index');
             }
             if (! $this->hasForeignKey($table, 'fk_mt_order_refund_id')) {
-                $blueprint->foreign('order_refund_id', 'fk_mt_order_refund_id')
+                $blueprint->foreign('order_refund_id', DB::getTablePrefix().'fk_mt_order_refund_id')
                     ->references('id')->on('ecommerce_order_refunds')->nullOnDelete();
             }
         });
     }
 
     /**
-     * 지정한 이름의 외래키가 이미 존재하는지 확인합니다.
+     * 지정한 이름의 외래키가 이미 있는지 확인합니다. (접두사 없이 만든 이전 설치본의 이름도 있는 것으로 본다)
      *
      * @param  string  $table  테이블명 (프리픽스 없는 논리명)
-     * @param  string  $name  외래키 제약 이름
+     * @param  string  $name  외래키 제약 이름 (프리픽스 제외)
      * @return bool 존재하면 true
      */
     private function hasForeignKey(string $table, string $name): bool
     {
-        foreach (Schema::getForeignKeys($table) as $foreignKey) {
-            if (($foreignKey['name'] ?? null) === $name) {
-                return true;
+        return $this->foreignKeyName($table, $name) !== null;
+    }
+
+    /**
+     * 지정한 외래키의 실제 이름을 찾습니다. (DB 접두사를 붙인 이름 먼저, 없으면 접두사 없이 만든 이전 설치본의 이름)
+     *
+     * 외래키 이름은 테이블이 아니라 데이터베이스 전체에서 유일해야 해서, 새로 만들 때는 DB 접두사를 붙인다.
+     *
+     * @param  string  $table  테이블명 (프리픽스 없는 논리명)
+     * @param  string  $name  외래키 제약 이름 (프리픽스 제외)
+     * @return string|null 실제 이름 (없으면 null)
+     */
+    private function foreignKeyName(string $table, string $name): ?string
+    {
+        $names = array_column(Schema::getForeignKeys($table), 'name');
+
+        foreach ([DB::getTablePrefix().$name, $name] as $candidate) {
+            if (in_array($candidate, $names, true)) {
+                return $candidate;
             }
         }
 
-        return false;
+        return null;
     }
 
     /**
@@ -242,7 +259,7 @@ return new class extends Migration
 
             Schema::table($table, function (Blueprint $blueprint) use ($table) {
                 if ($this->hasForeignKey($table, 'fk_mt_claim_payment_id')) {
-                    $blueprint->dropForeign('fk_mt_claim_payment_id');
+                    $blueprint->dropForeign($this->foreignKeyName($table, 'fk_mt_claim_payment_id'));
                 }
                 if (Schema::hasIndex($table, 'ecommerce_mileage_trx_claim_payment_index')) {
                     $blueprint->dropIndex('ecommerce_mileage_trx_claim_payment_index');
@@ -251,7 +268,7 @@ return new class extends Migration
                     $blueprint->dropColumn('claim_payment_id');
                 }
                 if ($this->hasForeignKey($table, 'fk_mt_order_refund_id')) {
-                    $blueprint->dropForeign('fk_mt_order_refund_id');
+                    $blueprint->dropForeign($this->foreignKeyName($table, 'fk_mt_order_refund_id'));
                 }
                 if (Schema::hasIndex($table, 'ecommerce_mileage_trx_order_refund_index')) {
                     $blueprint->dropIndex('ecommerce_mileage_trx_order_refund_index');
@@ -286,7 +303,7 @@ return new class extends Migration
                     $table->dropIndex('ecommerce_order_refunds_created_at_index');
                 }
                 if ($this->hasForeignKey('ecommerce_order_refunds', 'fk_rf_requested_by')) {
-                    $table->dropForeign('fk_rf_requested_by');
+                    $table->dropForeign($this->foreignKeyName('ecommerce_order_refunds', 'fk_rf_requested_by'));
                 }
                 if (Schema::hasIndex('ecommerce_order_refunds', 'ecommerce_order_refunds_requested_by_index')) {
                     $table->dropIndex('ecommerce_order_refunds_requested_by_index');

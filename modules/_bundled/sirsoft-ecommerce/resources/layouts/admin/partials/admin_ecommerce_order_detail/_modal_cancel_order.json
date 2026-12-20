@@ -145,6 +145,35 @@
                     ]
                 },
                 {
+                    "comment": "연결 개인결제 안내 — 주문을 취소·환불해도 이 주문에 연결된 개인결제는 자동으로 환불하지 않는다. 결제 완료된 연결 건이 있을 때만 한 줄로 알린다.",
+                    "id": "cancel_personal_payment_notice",
+                    "type": "basic",
+                    "name": "Div",
+                    "if": "{{(orderPersonalPayments?.data?.paid_count ?? 0) > 0}}",
+                    "props": {
+                        "className": "ecommerce:flex ecommerce:items-start ecommerce:gap-2 ecommerce:rounded-lg ecommerce:border ecommerce:border-amber-300 ecommerce:dark:border-amber-700 ecommerce:bg-amber-50 ecommerce:dark:bg-amber-900/20 ecommerce:p-3"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Icon",
+                            "props": {
+                                "name": "circle-info",
+                                "size": "sm",
+                                "className": "ecommerce:text-amber-600 ecommerce:dark:text-amber-400 ecommerce:mt-0.5"
+                            }
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "props": {
+                                "className": "ecommerce:text-sm ecommerce:text-amber-700 ecommerce:dark:text-amber-300"
+                            },
+                            "text": "$t:sirsoft-ecommerce.admin.order.detail.modal.cancel.personal_payment_notice|count={{orderPersonalPayments?.data?.paid_count ?? 0}}"
+                        }
+                    ]
+                },
+                {
                     "comment": "PG 에러 알림 영역",
                     "type": "basic",
                     "name": "Div",

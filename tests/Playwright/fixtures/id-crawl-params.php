@@ -21,6 +21,7 @@
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Modules\Sirsoft\Ecommerce\Models\PersonalPayment;
 use Modules\Sirsoft\Ecommerce\Support\ShopPathResolver;
 
 $root = dirname(__DIR__, 3);
@@ -140,6 +141,8 @@ if (Schema::hasTable('ecommerce_products')) {
 crawl_param($params, $reasons, 'product_code', $productCode, '판매중·노출 상품이 없음');
 crawl_param($params, $reasons, 'category_slug', crawl_first('ecommerce_categories', 'slug', ['is_active' => 1]), '사용 중 상품 분류가 없음');
 crawl_param($params, $reasons, 'order_number', crawl_first('ecommerce_orders', 'order_number', [], true), '주문 행이 없음');
+crawl_param($params, $reasons, 'personal_payment_number', crawl_first('ecommerce_personal_payments', 'payment_number', [], true), '개인결제 행이 없음');
+crawl_param($params, $reasons, 'personal_payment_token', PersonalPayment::query()->where('status', 'pending')->orderBy('id')->first()?->link_token_encrypted, '결제 대기 개인결제가 없음');
 
 $claimNumber = crawl_first('ecommerce_order_returns', 'return_number')
     ?? crawl_first('ecommerce_order_exchanges', 'exchange_number')

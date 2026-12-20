@@ -65,6 +65,7 @@ effects:
   # 이력·수신자
   - pending_dispatch_row_created_with_channel_and_user
   - guest_phone_resolved_from_data_recipient_phone
+  - guest_phone_resolved_from_notifiable_phone
   - skip_exception_uses_human_readable_type_label
   - alimtalk_skipped_when_substituted_body_empty
   - actual_payload_saved_on_dispatch_row

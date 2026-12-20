@@ -31,12 +31,14 @@ axes:
     - orders
     - products
     - mileage
+    - personal_payments  # 개인결제 내역
   scope:
     - filter       # 현재 검색 조건 (목록 필터 그대로)
     - selected     # 선택한 행
     - all          # 조건 없음 (기간만)
   row_unit:
     - order_option # 주문상품 1건당 1행 (상위 금액은 첫 행에만)
+    - personal_payment # 개인결제 1건 = 1행
   totals:
     - on
   format:
@@ -91,6 +93,7 @@ effects:
   - parent_level_amount_written_on_first_row_only
   - parent_level_label_names_type_unit
   - field_labels_unique_per_row_unit
+  - field_labels_translated_every_type
   - totals_count_parent_amount_once
   - totals_are_exact_decimal_sums
   - totals_label_never_hides_a_sum

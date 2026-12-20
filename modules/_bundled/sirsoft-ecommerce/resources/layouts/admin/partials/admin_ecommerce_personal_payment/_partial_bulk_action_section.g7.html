@@ -1,0 +1,69 @@
+<!-- 개인결제 목록 — 일괄 동작 줄(D10). 동작은 링크 보내기·취소·삭제·기한 연장 넷이고 일괄 환불은 없다(환불은 상세에서 한 건씩).
+  [적용] 은 곧바로 실행하지 않는다 — 서버 미리보기(preview)로 「고른 N건 중 대상 M건 · 건너뛸 건과 사유」를 받아 확인 창에 보인 뒤 실행한다.
+  창은 별도 컨텍스트라 동작·결제번호·채널·기한을 `_global.ppBulk` 로 옮겨 담고 연다. 일괄 삭제는 삭제 권한(abilities.can_delete)이 없으면 목록에서 빠진다. -->
+<partial description="Personal Payment List - Bulk Action Section">
+  <div data-ref="bulk_action_section" data-if="{{personal_payments?.data?.abilities?.can_update === true || personal_payments?.data?.abilities?.can_delete === true}}" class="ecommerce-flex-center ecommerce:bg-gray-100 ecommerce:dark:bg-gray-700/50 ecommerce:border ecommerce:border-gray-200 ecommerce:dark:border-gray-600 ecommerce:rounded-lg ecommerce:p-3 ecommerce:mt-6 ecommerce:mb-4 ecommerce:flex-wrap ecommerce:gap-3">
+    <span data-ref="bulk_selected_count" class="ecommerce-text-body ecommerce:font-medium ecommerce:whitespace-nowrap">$t:sirsoft-ecommerce.admin.personal_payment.bulk.selected_count|count={{(_local.selectedItems || []).length}}</span>
+    <!-- 동작 선택지 — 등록·수정 권한이 있으면 보내기·취소·기한 연장, 삭제 권한이 있으면 삭제 -->
+    <select data-ref="bulk_action_select" name="bulkAction" aria-label="$t:sirsoft-ecommerce.admin.personal_payment.bulk.action_placeholder" class="ecommerce:w-48" value="{{_local.bulkAction || ''}}" placeholder="$t:sirsoft-ecommerce.admin.personal_payment.bulk.action_placeholder" options="{{[...(personal_payments?.data?.abilities?.can_update === true ? [{ value: 'send', label: $t('sirsoft-ecommerce.admin.personal_payment.bulk.action.send') }, { value: 'cancel', label: $t('sirsoft-ecommerce.admin.personal_payment.bulk.action.cancel') }, { value: 'extend', label: $t('sirsoft-ecommerce.admin.personal_payment.bulk.action.extend') }] : []), ...(personal_payments?.data?.abilities?.can_delete === true ? [{ value: 'delete', label: $t('sirsoft-ecommerce.admin.personal_payment.bulk.action.delete') }] : [])]}}">
+      <on type="change">
+        <set-state target="_local" bulkAction="{{$event.target.value}}"/>
+      </on>
+    </select>
+    <!-- 링크 보내기 — 보낼 채널을 같은 줄에서 고른다. 채널마다 받는 주소·켜진 템플릿이 없는 건은 서버가 건너뛴다 -->
+    <div data-ref="bulk_channels" data-if="{{_local.bulkAction === 'send'}}" role="group" aria-label="$t:sirsoft-ecommerce.admin.personal_payment.bulk.channels" class="ecommerce-flex-center ecommerce:flex-wrap ecommerce:gap-3">
+      <span class="ecommerce-text-label ecommerce:whitespace-nowrap">$t:sirsoft-ecommerce.admin.personal_payment.bulk.channels</span>
+      <label data-each="channel in ['mail', 'sms', 'alimtalk']" class="ecommerce-filter-option ecommerce-text-label">
+        <!-- 보낼 채널 켜고 끄기 — 고른 채널만 일괄 발송 요청에 실린다 -->
+        <input type="checkbox" class="ecommerce-checkbox" checked="{{(_local.bulkChannels || []).includes(channel)}}">
+          <on type="change">
+            <action handler="sirsoft-ecommerce.toggleArrayValue" target="_local" path="bulkChannels" value="{{channel}}"/>
+          </on>
+        </input>
+        <span>{{$t('sirsoft-ecommerce.admin.personal_payment.common.channel.' + channel)}}</span>
+      </label>
+    </div>
+    <!-- 기한 연장 — 새 기한(사이트 시간대 날짜·시각)을 같은 줄에서 고른다 -->
+    <div data-ref="bulk_extend_fields" data-if="{{_local.bulkAction === 'extend'}}" class="ecommerce-flex-center ecommerce:gap-2">
+      <span class="ecommerce-text-label ecommerce:whitespace-nowrap">$t:sirsoft-ecommerce.admin.personal_payment.bulk.expires_at</span>
+      <!-- 일괄 기한 연장의 새 날짜 -->
+      <input data-ref="bulk_expires_date" type="date" name="bulkExpiresDate" aria-label="$t:sirsoft-ecommerce.admin.personal_payment.bulk.expires_date" value="{{_local.bulkExpiresDate || ''}}" class="ecommerce-input ecommerce:w-36">
+        <on type="change">
+          <set-state target="_local" bulkExpiresDate="{{$event.target.value}}"/>
+        </on>
+      </input>
+      <!-- 일괄 기한 연장의 새 시각 — 기본 하루 끝(23:59) -->
+      <input data-ref="bulk_expires_time" type="time" name="bulkExpiresTime" aria-label="$t:sirsoft-ecommerce.admin.personal_payment.bulk.expires_time" value="{{_local.bulkExpiresTime || '23:59'}}" class="ecommerce-input ecommerce:w-28">
+        <on type="change">
+          <set-state target="_local" bulkExpiresTime="{{$event.target.value}}"/>
+        </on>
+      </input>
+    </div>
+    <div class="ecommerce:flex-1"/>
+    <button data-ref="bulk_apply_button" type="button" class="ecommerce-btn ecommerce-btn-primary" disabled="{{_computed.bulkApplyDisabled}}">
+      <responsive on="portable" class-merge="ecommerce:w-full"/>
+      <on type="click">
+        <!-- 미리보기 — 창을 먼저 열어 「확인하는 중」을 보이고, 서버가 대상·건너뛸 건을 세어 오면 창이 그 값을 그린다 -->
+        <sequence>
+          <set-state target="global" ppBulk="{{ { action: _local.bulkAction, payment_numbers: _computed.selectedPaymentNumbers, channels: _local.bulkAction === 'send' ? (_local.bulkChannels ?? []) : [], expires_at: _local.bulkAction === 'extend' ? (_local.bulkExpiresDate + ' ' + (_local.bulkExpiresTime || '23:59')) : null } }}" :ppBulkPreview="null" :ppBulkPreviewError="null" :ppBulkPreviewLoading="true" :ppBulkProcessing="false"/>
+          <open-modal target="modal_pp_bulk_confirm"/>
+          <api-call :auth_required="true" target="/api/modules/sirsoft-ecommerce/admin/personal-payments/bulk/{{_local.bulkAction}}" method="POST">
+            <field name="body">
+              <field name="payment_numbers" value="{{_computed.selectedPaymentNumbers}}"/>
+              <field name="channels" value="{{_local.bulkAction === 'send' ? (_local.bulkChannels ?? []) : []}}"/>
+              <field name="expires_at" value="{{_local.bulkAction === 'extend' ? (_local.bulkExpiresDate + ' ' + (_local.bulkExpiresTime || '23:59')) : null}}"/>
+              <field name="preview" :value="true"/>
+            </field>
+            <success>
+              <set-state target="global" ppBulkPreview="{{response.data}}" :ppBulkPreviewLoading="false"/>
+            </success>
+            <fail>
+              <set-state target="global" ppBulkPreviewError="{{error.message}}" :ppBulkPreviewLoading="false"/>
+            </fail>
+          </api-call>
+        </sequence>
+      </on>
+      $t:sirsoft-ecommerce.admin.personal_payment.bulk.apply
+    </button>
+  </div>
+</partial>

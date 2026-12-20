@@ -1,0 +1,203 @@
+{
+    "comment": "마이페이지 「개인결제」 탭 본체 — 운영자가 회원에게 보낸 결제 요청을 모아 본다. 상태 고르기는 주소(?status=)와 상태(_local.ppStatus)를 함께 바꾼다 —\n     목록은 주소 쿼리를 읽는 `personalPayments` 가 채우고, 고른 값 표시는 `_local` 을 읽는다. 고르면 쪽을 1로 되돌린다(좁힌 결과에 앞 쪽 번호가 없을 수 있다).\n     카드 한 건은 주문 상세 「추가 결제」 칸과 같은 조각(_row)이다.",
+    "meta": {
+        "is_partial": true,
+        "description": "마이페이지 개인결제 목록 (상태 고르기 + 카드 + 페이지네이션)",
+        "editor_label": "$t:user.modal_label.mypage_personal_payments.list"
+    },
+    "type": "basic",
+    "name": "Div",
+    "blur_until_loaded": {
+        "enabled": true,
+        "data_sources": "personalPayments"
+    },
+    "responsive": {
+        "portable": {
+            "props": {
+                "className": "mt-4"
+            }
+        }
+    },
+    "props": {
+        "className": "mt-6"
+    },
+    "children": [
+        {
+            "comment": "상태 고르기",
+            "type": "basic",
+            "name": "Div",
+            "props": {
+                "className": "flex items-center justify-between gap-3 mb-4"
+            },
+            "children": [
+                {
+                    "type": "basic",
+                    "name": "P",
+                    "props": {
+                        "className": "text-sm text-muted"
+                    },
+                    "text": "$t:mypage.personal_payments.total|count={{Number(personalPayments?.data?.pagination?.total ?? 0).toLocaleString()}}"
+                },
+                {
+                    "id": "pp_status_filter",
+                    "type": "basic",
+                    "name": "Select",
+                    "actions": [
+                        {
+                            "comment": "고른 상태로 주소를 바꾸고 쪽을 1로 되돌린다 — replace 라 여러 번 골라도 뒤로 가기 이력이 쌓이지 않는다",
+                            "type": "change",
+                            "handler": "sequence",
+                            "actions": [
+                                {
+                                    "handler": "setState",
+                                    "params": {
+                                        "target": "local",
+                                        "ppStatus": "{{$event.target.value}}",
+                                        "ppPage": 1
+                                    }
+                                },
+                                {
+                                    "handler": "navigate",
+                                    "params": {
+                                        "path": "/mypage/personal-payments",
+                                        "mergeQuery": true,
+                                        "replace": true,
+                                        "query": {
+                                            "status": "{{$event.target.value}}",
+                                            "page": "1"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    ],
+                    "props": {
+                        "name": "pp_status",
+                        "aria-label": "$t:mypage.personal_payments.filter_label",
+                        "value": "{{_local.ppStatus ?? ''}}",
+                        "options": "{{[{ value: '', label: $t('mypage.personal_payments.status.all') }].concat(['pending', 'waiting_deposit', 'paid', 'partial_refunded', 'refunded', 'expired', 'cancelled'].map(s => ({ value: s, label: $t('mypage.personal_payments.status.' + s) })))}}",
+                        "className": "w-auto px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500"
+                    }
+                }
+            ]
+        },
+        {
+            "comment": "카드 목록",
+            "id": "pp_list",
+            "type": "basic",
+            "name": "Div",
+            "if": "{{(personalPayments?.data?.data ?? []).length > 0}}",
+            "props": {
+                "className": "space-y-3"
+            },
+            "children": [
+                {
+                    "type": "basic",
+                    "name": "Div",
+                    "iteration": {
+                        "source": "{{personalPayments?.data?.data ?? []}}",
+                        "item_var": "pp",
+                        "index_var": "ppIdx"
+                    },
+                    "children": [
+                        {
+                            "partial": "partials/mypage/personal_payments/_row.json"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "comment": "없음 — 받은 뒤에만",
+            "id": "pp_empty",
+            "type": "basic",
+            "name": "Div",
+            "if": "{{personalPayments !== undefined && (personalPayments?.data?.data ?? []).length === 0}}",
+            "responsive": {
+                "portable": {
+                    "props": {
+                        "className": "card-plain p-6 text-center"
+                    }
+                }
+            },
+            "props": {
+                "className": "card-plain p-8 text-center"
+            },
+            "children": [
+                {
+                    "type": "basic",
+                    "name": "Icon",
+                    "props": {
+                        "name": "receipt",
+                        "size": "3x",
+                        "className": "mx-auto text-gray-500 dark:text-gray-500 mb-3"
+                    }
+                },
+                {
+                    "type": "basic",
+                    "name": "P",
+                    "responsive": {
+                        "portable": {
+                            "classMerge": "text-sm"
+                        }
+                    },
+                    "props": {
+                        "className": "text-muted"
+                    },
+                    "text": "{{(_local.ppStatus ?? '') !== '' ? $t('mypage.personal_payments.empty_filtered') : $t('mypage.personal_payments.empty')}}"
+                }
+            ]
+        },
+        {
+            "comment": "페이지네이션",
+            "type": "composite",
+            "name": "Pagination",
+            "if": "{{((personalPayments?.data?.pagination?.last_page ?? 0) > 1) || (personalPayments?.data?.pagination?.has_more_pages === true) || ((personalPayments?.data?.pagination?.current_page ?? 1) > 1)}}",
+            "responsive": {
+                "portable": {
+                    "props": {
+                        "currentPage": "{{personalPayments?.data?.pagination?.current_page}}",
+                        "totalPages": "{{personalPayments?.data?.pagination?.last_page ?? null}}",
+                        "hasMorePages": "{{personalPayments?.data?.pagination?.has_more_pages ?? false}}",
+                        "className": "mt-3"
+                    }
+                }
+            },
+            "actions": [
+                {
+                    "comment": "쪽 이동 — 상태 고르기는 주소에 남아 있으므로 함께 실린다",
+                    "event": "onPageChange",
+                    "handler": "sequence",
+                    "actions": [
+                        {
+                            "handler": "setState",
+                            "params": {
+                                "target": "local",
+                                "ppPage": "{{$args[0]}}"
+                            }
+                        },
+                        {
+                            "handler": "navigate",
+                            "params": {
+                                "path": "/mypage/personal-payments",
+                                "mergeQuery": true,
+                                "replace": true,
+                                "query": {
+                                    "page": "{{$args[0]}}"
+                                }
+                            }
+                        }
+                    ]
+                }
+            ],
+            "props": {
+                "pageHref": "/mypage/personal-payments?page={page}",
+                "pageHrefMergeQuery": true,
+                "currentPage": "{{personalPayments?.data?.pagination?.current_page}}",
+                "totalPages": "{{personalPayments?.data?.pagination?.last_page ?? null}}",
+                "hasMorePages": "{{personalPayments?.data?.pagination?.has_more_pages ?? false}}",
+                "className": "mt-4"
+            }
+        }
+    ]
+}

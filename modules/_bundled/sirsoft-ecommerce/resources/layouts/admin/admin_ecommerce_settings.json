@@ -559,6 +559,8 @@
         "categoryFields": "{{categoryFieldDefs?.data?.fields ?? []}}",
         "categoryFieldsReadOnly": "{{categoryFieldDefs?.data?.abilities?.can_update !== true}}",
         "categoryFieldsVersion": "{{categoryFieldDefs?.data?.fields_version ?? null}}",
+        "personalPaymentCandidates": "{{(_local.form?.order_settings?.payment_methods ?? []).filter(m => m && m.id && !m._orphaned && m.customer_selectable !== false && !['point', 'deposit', 'free', 'mileage'].includes(m.id))}}",
+        "personalPaymentOrphanIds": "{{(_local.form?.order_settings?.personal_payment?.payment_methods ?? []).filter(id => !(_local.form?.order_settings?.payment_methods ?? []).some(m => m && m.id === id && !m._orphaned && m.customer_selectable !== false && !['point', 'deposit', 'free', 'mileage'].includes(m.id)))}}",
         "categoryFieldsNoReadPermission": "{{_global.categoryFieldsLoadError === 'forbidden' && (categoryFieldDefs?.data?.fields ?? []).length === 0}}"
     },
     "permissions": [
@@ -610,6 +612,17 @@
             "params": {
                 "target": "_local",
                 "notificationDefinitionCurrentPage": "{{+(query.page || 1)}}"
+            }
+        },
+        {
+            "handler": "scrollIntoView",
+            "if": "{{query.focus === 'personal_payment' && query.tab === 'order_settings'}}",
+            "params": {
+                "selector": "#personal_payment_card",
+                "behavior": "smooth",
+                "block": "start",
+                "waitForElement": true,
+                "timeout": 5000
             }
         }
     ],

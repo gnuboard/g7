@@ -19,6 +19,7 @@
         "inquiries": "Inquiries",
         "mileage": "Mileage",
         "claims": "Claims",
+        "personal_payments": "Personal payments",
         "coupons": "Coupons",
         "reviews": "Reviews",
         "activity": "Activity"
@@ -632,6 +633,36 @@
             "confirm_button": "Log out",
             "success": "Logged out of all devices.",
             "failed": "Could not log out. Please try again later."
+        }
+    },
+    "personal_payments": {
+        "total": "{{count}} requests",
+        "total_one": "{{count}} request",
+        "filter_label": "Status",
+        "status": {
+            "all": "All statuses",
+            "pending": "Awaiting payment",
+            "waiting_deposit": "Awaiting deposit",
+            "paid": "Paid",
+            "partial_refunded": "Partially refunded",
+            "refunded": "Refunded",
+            "expired": "Expired",
+            "cancelled": "Cancelled"
+        },
+        "due": "Pay by {{date}}",
+        "paid_at": "Paid {{date}}",
+        "mileage_used": "{{amount}}P mileage used",
+        "mileage_earned": "{{amount}}P earned",
+        "refunded": "Refunded {{amount}}",
+        "pay": "Pay now",
+        "deposit_guide": "Deposit details",
+        "receipt": "Receipt",
+        "empty": "You have no payment requests.",
+        "empty_filtered": "No payment requests with this status.",
+        "order_card": {
+            "title": "Additional payments · {{count}}",
+            "title_one": "Additional payment · {{count}}",
+            "tab_link": "Go to Personal payments"
         }
     }
 }

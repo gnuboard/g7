@@ -1,0 +1,67 @@
+<!-- 개인결제 상세의 환불 내역 카드. 결제 완료·부분 환불 건에서 [환불] 로 한 번에 한 건씩 환불한다(일괄 환불 없음, D10).
+  환불 가능액은 서버가 계산한 `refundable_amount` 를 보이고, 창을 열 때 PG 결제분·마일리지 잔액을 서버에서 다시 받는다.
+  결제 기록이 없는 건(결제 대기·만료·취소)에는 카드를 그리지 않는다. -->
+<partial description="Personal Payment Detail - Refunds Card">
+  <div data-ref="refunds_card" data-if="{{['paid', 'partial_refunded', 'refunded'].includes(personalPayment?.data?.status) || (personalPayment?.data?.refunds ?? []).length > 0}}" class="ecommerce-admin-card">
+    <div class="ecommerce-flex-between ecommerce:flex-wrap ecommerce:gap-2 ecommerce:mb-4">
+      <div>
+        <h2 class="ecommerce:text-lg ecommerce:font-semibold ecommerce-text-heading">$t:sirsoft-ecommerce.admin.personal_payment_detail.refunds.title</h2>
+        <p data-ref="refundable_amount_text" class="ecommerce-text-secondary ecommerce:text-sm">$t:sirsoft-ecommerce.admin.personal_payment_detail.refunds.summary|paid={{personalPayment?.data?.paid_amount_formatted ?? ''}}|refunded={{personalPayment?.data?.refunded_amount_formatted ?? ''}}|refundable={{personalPayment?.data?.refundable_amount_formatted ?? ''}}</p>
+      </div>
+      <button data-ref="refund_button" data-if="{{personalPayment?.data?.abilities?.can_refund === true}}" type="button" class="ecommerce-btn ecommerce-btn-primary ecommerce-btn-sm">
+        <on type="click">
+          <!-- 환불 창 — 먼저 빈 값으로 열고 환불 가능액(PG 잔액·마일리지 잔액·방식·부분 취소 가능)을 서버에서 받아 기본값을 채운다.
+               기본 분배는 PG 결제분 먼저, 남는 몫을 마일리지로 돌려준다(N-2). -->
+          <sequence>
+            <set-state target="global" ppRefund="{{ { loading: true, estimate: null, amount: '', mileage_restore_amount: 0, mileageTouched: false, manualUnlocked: false, reason: '', method: 'pg', refund_bank_name: '', refund_bank_account: '', refund_bank_holder: '', confirm_transferred: false, errors: null, failMessage: null, busy: false } }}"/>
+            <open-modal target="modal_pp_refund"/>
+            <api-call target="/api/modules/sirsoft-ecommerce/admin/personal-payments/{{route.id}}/refund-estimate" method="GET" :auth_required="true">
+              <success>
+                <set-state target="global" :ppRefund.loading="false" ppRefund.estimate="{{response?.data ?? null}}" ppRefund.amount="{{response?.data?.refundable_amount ?? 0}}" ppRefund.mileage_restore_amount="{{Math.max(0, Number(response?.data?.refundable_amount ?? 0) - Number(response?.data?.pg_remaining ?? 0))}}" ppRefund.method="{{response?.data?.method === 'manual_transfer' ? 'manual_transfer' : 'pg'}}"/>
+              </success>
+              <fail>
+                <set-state target="global" :ppRefund.loading="false" ppRefund.failMessage="{{error.message}}"/>
+              </fail>
+            </api-call>
+          </sequence>
+        </on>
+        $t:sirsoft-ecommerce.admin.personal_payment_detail.refunds.refund
+      </button>
+    </div>
+    <p data-ref="refunds_empty" data-if="{{(personalPayment?.data?.refunds ?? []).length === 0}}" class="ecommerce:py-6 ecommerce:text-center ecommerce-text-muted ecommerce:text-sm">$t:sirsoft-ecommerce.admin.personal_payment_detail.refunds.empty</p>
+    <div data-ref="refunds_table" data-if="{{(personalPayment?.data?.refunds ?? []).length > 0}}" class="ecommerce:overflow-x-auto">
+      <table class="ecommerce:w-full ecommerce:text-sm ecommerce:min-w-[720px]">
+        <thead>
+          <tr class="ecommerce:border-b ecommerce:border-gray-200 ecommerce:dark:border-gray-700">
+            <th class="ecommerce-text-table-header ecommerce:text-left ecommerce:py-2 ecommerce:pr-2">$t:sirsoft-ecommerce.admin.personal_payment_detail.refunds.columns.refund_number</th>
+            <th class="ecommerce-text-table-header ecommerce:text-right ecommerce:py-2 ecommerce:pr-2">$t:sirsoft-ecommerce.admin.personal_payment_detail.refunds.columns.amount</th>
+            <th class="ecommerce-text-table-header ecommerce:text-left ecommerce:py-2 ecommerce:pr-2">$t:sirsoft-ecommerce.admin.personal_payment_detail.refunds.columns.method</th>
+            <th class="ecommerce-text-table-header ecommerce:text-left ecommerce:py-2 ecommerce:pr-2">$t:sirsoft-ecommerce.admin.personal_payment_detail.refunds.columns.reason</th>
+            <th class="ecommerce-text-table-header ecommerce:text-left ecommerce:py-2 ecommerce:pr-2">$t:sirsoft-ecommerce.admin.personal_payment_detail.refunds.columns.status</th>
+            <th class="ecommerce-text-table-header ecommerce:text-left ecommerce:py-2">$t:sirsoft-ecommerce.admin.personal_payment_detail.refunds.columns.refunded_at</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr data-each="refund, refundIdx in {{personalPayment?.data?.refunds ?? []}}" class="ecommerce:border-b ecommerce:border-gray-100 ecommerce:dark:border-gray-800 ecommerce:align-top">
+            <td class="ecommerce-text-primary ecommerce:py-2 ecommerce:pr-2">{{refund.refund_number ?? ''}}</td>
+            <td class="ecommerce-text-primary ecommerce:py-2 ecommerce:pr-2 ecommerce:text-right">
+              <span class="ecommerce:font-medium ecommerce:block">{{refund.amount_formatted ?? ''}}</span>
+              <span data-if="{{Number(refund.mileage_restore_amount ?? 0) > 0}}" class="ecommerce-text-tertiary ecommerce:block">$t:sirsoft-ecommerce.admin.personal_payment_detail.refunds.mileage_restored|amount={{Number(refund.mileage_restore_amount ?? 0).toLocaleString()}}</span>
+              <span data-if="{{Number(refund.mileage_earn_reclaim_amount ?? 0) > 0}}" class="ecommerce-text-tertiary ecommerce:block">$t:sirsoft-ecommerce.admin.personal_payment_detail.refunds.mileage_reclaimed|amount={{Number(refund.mileage_earn_reclaim_amount ?? 0).toLocaleString()}}</span>
+            </td>
+            <td class="ecommerce-text-secondary ecommerce:py-2 ecommerce:pr-2">{{refund.method_label ?? refund.method}}</td>
+            <td class="ecommerce-text-secondary ecommerce:py-2 ecommerce:pr-2 ecommerce:break-words">{{refund.reason || '-'}}</td>
+            <td class="ecommerce:py-2 ecommerce:pr-2">
+              <span class="ecommerce-text-primary ecommerce:block">{{refund.status_label ?? refund.status}}</span>
+              <span data-if="{{!!refund.pg_error_message || !!refund.pg_error_code}}" class="ecommerce-text-danger-soft ecommerce:text-xs ecommerce:block">{{refund.pg_error_message || refund.pg_error_code}}</span>
+            </td>
+            <td class="ecommerce-text-secondary ecommerce:py-2">
+              <span class="ecommerce:block">{{refund.refunded_at || refund.created_at || '-'}}</span>
+              <span data-if="{{!!refund.processor_name}}" class="ecommerce-text-tertiary ecommerce:text-xs ecommerce:block">{{refund.processor_name ?? ''}}</span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</partial>

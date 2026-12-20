@@ -305,7 +305,7 @@
                         ]
                     },
                     {
-                        "comment": "「위치정보」「추가 항목」「확장 항목」 탭은 그 묶음에 회원 항목이 있을 때만 보인다(수정 화면과 같은 조건).\n           탭이 많다(코어 10 + 확장 탭) — 탭은 줄어들거나 글자 단위로 줄바꿈되지 않고, 넘치면 막대가 가로로 스크롤된다.\n           줄어들게 두면 확장을 여럿 켠 사이트에서 탭 하나가 44px 까지 눌려 이름이 세로로 쪼개지고 막대가 158px 로 높아졌다(실측).",
+                        "comment": "「위치정보」「추가 항목」「확장 항목」 탭은 그 묶음에 회원 항목이 있을 때만 보인다(수정 화면과 같은 조건).\n           탭이 많다(코어 10 + 확장 탭) — 탭은 줄어들거나 글자 단위로 줄바꿈되지 않고, 넘치면 막대가 가로로 스크롤된다.\n           줄어들게 두면 확장을 여럿 켠 사이트에서 탭 하나가 44px 까지 눌려 이름이 세로로 쪼개지고 막대가 158px 로 높아졌다(실측).\n           막대는 탭 이름 단위로 줄을 넘겨 폭·탭 수에 따라 높이가 바뀐다(1440 두 줄 85px, 1024·768 세 줄 131px). 그래서 클릭 이동·스크롤 추적의\n           오프셋은 부품이 고정 막대의 실제 높이를 재서 정하고(막대 아래 17px), 여기 56 은 한 줄일 때의 하한이다. 스크롤은 상단 바 아래\n           스크롤 영역이 하므로 그 영역을 알린다.",
                         "id": "user_detail_tabs",
                         "type": "composite",
                         "name": "TabNavigationScroll",
@@ -326,6 +326,8 @@
                             "inactiveClassName": "tab-btn-base tab-btn-default shrink-0 whitespace-nowrap",
                             "activeTabId": "{{_local.activeTab ?? 'basic_info'}}",
                             "enableScrollSpy": true,
+                            "scrollContainerId": "right_content_area",
+                            "scrollOffset": 56,
                             "scrollSpyOffset": 56,
                             "sectionIdPrefix": "",
                             "tabs": [

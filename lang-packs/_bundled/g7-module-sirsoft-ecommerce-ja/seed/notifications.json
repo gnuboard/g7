@@ -1578,5 +1578,173 @@
         "body": "{product_name} のレビューが却下されました。{reject_reason}"
       }
     }
+  },
+  "personal_payment_requested": {
+    "definition": {
+      "name": "個人決済リクエスト",
+      "description": "管理者が個人決済画面の[送信]で決済リンクを送るとき(メール・SMS・アリムトーク)"
+    },
+    "templates": {
+      "mail": {
+        "subject": "[{site_name}] 決済のお願い ({payment_number})",
+        "body": "<div style=\"font-family:'Malgun Gothic',sans-serif;max-width:600px;margin:0 auto;padding:20px\"><h2 style=\"color:#333;border-bottom:2px solid #4F46E5;padding-bottom:10px\">決済のお願い</h2><p style=\"color:#555;line-height:1.6\">{updated_notice}{name}様、下記の内容で決済をお願いいたします。決済期限内にリンクから決済してください。</p><div style=\"background:#f8f9fa;padding:15px;border-radius:8px;margin:15px 0\"><p style=\"margin:5px 0;white-space:pre-line\"><strong>番号:</strong> {payment_number}</p><p style=\"margin:5px 0;white-space:pre-line\"><strong>内容:</strong> {title}</p><p style=\"margin:5px 0;white-space:pre-line\"><strong>金額:</strong> {amount}</p><p style=\"margin:5px 0;white-space:pre-line\"><strong>決済期限:</strong> {expires_at}</p></div><div style=\"text-align:center;margin:25px 0\"><a href=\"{payment_link}\" style=\"display:inline-block;padding:12px 30px;background-color:#4F46E5;color:#ffffff;text-decoration:none;border-radius:6px;font-weight:bold\">決済する</a></div><hr style=\"border:none;border-top:1px solid #eee;margin:20px 0\"><p style=\"color:#999;font-size:12px\">本メールは {app_name} から送信されました。</p></div>"
+      },
+      "database": {
+        "subject": "決済のお願い",
+        "body": "{updated_notice}{title} {amount} の決済をお願いいたします。期限 {expires_at}。"
+      },
+      "sms": {
+        "subject": "決済のお願い",
+        "body": "{updated_notice}{title} {amount} の決済をお願いいたします。期限 {expires_at}。"
+      },
+      "alimtalk": {
+        "subject": "決済のお願い",
+        "body": "{updated_notice}{title} {amount} の決済をお願いいたします。期限 {expires_at}。"
+      }
+    }
+  },
+  "personal_payment_awaiting_deposit": {
+    "definition": {
+      "name": "個人決済入金のご案内",
+      "description": "仮想口座の発行・銀行振込の選択時に、入金口座と期限をお客様に案内"
+    },
+    "templates": {
+      "mail": {
+        "subject": "[{site_name}] 入金のご案内 ({payment_number})",
+        "body": "<div style=\"font-family:'Malgun Gothic',sans-serif;max-width:600px;margin:0 auto;padding:20px\"><h2 style=\"color:#333;border-bottom:2px solid #4F46E5;padding-bottom:10px\">入金のご案内</h2><p style=\"color:#555;line-height:1.6\">{name}様、下記の口座へ期限内にご入金ください。</p><div style=\"background:#f8f9fa;padding:15px;border-radius:8px;margin:15px 0\"><p style=\"margin:5px 0;white-space:pre-line\"><strong>番号:</strong> {payment_number}</p><p style=\"margin:5px 0;white-space:pre-line\"><strong>内容:</strong> {title}</p><p style=\"margin:5px 0;white-space:pre-line\"><strong>金額:</strong> {amount}</p><p style=\"margin:5px 0;white-space:pre-line\"><strong>入金金額:</strong> {deposit_amount}</p><p style=\"margin:5px 0;white-space:pre-line\"><strong>銀行:</strong> {vbank_name}</p><p style=\"margin:5px 0;white-space:pre-line\"><strong>口座番号:</strong> {vbank_number}</p><p style=\"margin:5px 0;white-space:pre-line\"><strong>口座名義:</strong> {vbank_holder}</p><p style=\"margin:5px 0;white-space:pre-line\"><strong>入金期限:</strong> {vbank_due_at}</p></div><div style=\"text-align:center;margin:25px 0\"><a href=\"{payment_link}\" style=\"display:inline-block;padding:12px 30px;background-color:#4F46E5;color:#ffffff;text-decoration:none;border-radius:6px;font-weight:bold\">入金案内を見る</a></div><hr style=\"border:none;border-top:1px solid #eee;margin:20px 0\"><p style=\"color:#999;font-size:12px\">本メールは {app_name} から送信されました。</p></div>"
+      },
+      "database": {
+        "subject": "入金のご案内",
+        "body": "{title} {deposit_amount} を {vbank_name} {vbank_number} へ {vbank_due_at} までにご入金ください。"
+      },
+      "sms": {
+        "subject": "入金のご案内",
+        "body": "{title} {deposit_amount} を {vbank_name} {vbank_number} へ {vbank_due_at} までにご入金ください。"
+      },
+      "alimtalk": {
+        "subject": "入金のご案内",
+        "body": "{title} {deposit_amount} を {vbank_name} {vbank_number} へ {vbank_due_at} までにご入金ください。"
+      }
+    }
+  },
+  "personal_payment_paid": {
+    "definition": {
+      "name": "個人決済の決済完了",
+      "description": "個人決済の決済が完了するとお客様に送信"
+    },
+    "templates": {
+      "mail": {
+        "subject": "[{site_name}] 決済が完了しました ({payment_number})",
+        "body": "<div style=\"font-family:'Malgun Gothic',sans-serif;max-width:600px;margin:0 auto;padding:20px\"><h2 style=\"color:#333;border-bottom:2px solid #4F46E5;padding-bottom:10px\">決済が完了しました</h2><p style=\"color:#555;line-height:1.6\">{name}様、決済が完了しました。ありがとうございます。</p><div style=\"background:#f8f9fa;padding:15px;border-radius:8px;margin:15px 0\"><p style=\"margin:5px 0;white-space:pre-line\"><strong>番号:</strong> {payment_number}</p><p style=\"margin:5px 0;white-space:pre-line\"><strong>内容:</strong> {title}</p><p style=\"margin:5px 0;white-space:pre-line\"><strong>金額:</strong> {amount}</p><p style=\"margin:5px 0;white-space:pre-line\"><strong>決済手段:</strong> {payment_method}</p><p style=\"margin:5px 0;white-space:pre-line\"><strong>決済日時:</strong> {paid_at}</p></div><hr style=\"border:none;border-top:1px solid #eee;margin:20px 0\"><p style=\"color:#999;font-size:12px\">本メールは {app_name} から送信されました。</p></div>"
+      },
+      "database": {
+        "subject": "決済が完了しました",
+        "body": "{title} {amount} の決済が完了しました。"
+      },
+      "sms": {
+        "subject": "決済が完了しました",
+        "body": "{title} {amount} の決済が完了しました。"
+      },
+      "alimtalk": {
+        "subject": "決済が完了しました",
+        "body": "{title} {amount} の決済が完了しました。"
+      }
+    }
+  },
+  "personal_payment_paid_admin": {
+    "definition": {
+      "name": "個人決済の決済完了管理者通知",
+      "description": "個人決済の決済が完了すると運営者に送信(期限・キャンセル後の入金は「期限後入金」と表示)"
+    },
+    "templates": {
+      "mail": {
+        "subject": "[{app_name}] 個人決済が決済されました ({payment_number})",
+        "body": "<div style=\"font-family:'Malgun Gothic',sans-serif;max-width:600px;margin:0 auto;padding:20px\"><h2 style=\"color:#333;border-bottom:2px solid #4F46E5;padding-bottom:10px\">個人決済が決済されました</h2><p style=\"color:#555;line-height:1.6\">{name}様、個人決済が決済されました。期限後入金: {deposit_after_close}</p><div style=\"background:#f8f9fa;padding:15px;border-radius:8px;margin:15px 0\"><p style=\"margin:5px 0;white-space:pre-line\"><strong>番号:</strong> {payment_number}</p><p style=\"margin:5px 0;white-space:pre-line\"><strong>受取人:</strong> {recipient_name}</p><p style=\"margin:5px 0;white-space:pre-line\"><strong>内容:</strong> {title}</p><p style=\"margin:5px 0;white-space:pre-line\"><strong>金額:</strong> {amount}</p></div><div style=\"text-align:center;margin:25px 0\"><a href=\"{admin_link}\" style=\"display:inline-block;padding:12px 30px;background-color:#4F46E5;color:#ffffff;text-decoration:none;border-radius:6px;font-weight:bold\">個人決済の詳細を見る</a></div><hr style=\"border:none;border-top:1px solid #eee;margin:20px 0\"><p style=\"color:#999;font-size:12px\">本メールは {app_name} から送信されました。</p></div>"
+      },
+      "database": {
+        "subject": "個人決済が決済されました",
+        "body": "{recipient_name}様の個人決済({payment_number}) {amount} の決済が完了しました。"
+      },
+      "sms": {
+        "subject": "個人決済が決済されました",
+        "body": "{recipient_name}様の個人決済({payment_number}) {amount} の決済が完了しました。"
+      },
+      "alimtalk": {
+        "subject": "個人決済が決済されました",
+        "body": "{recipient_name}様の個人決済({payment_number}) {amount} の決済が完了しました。"
+      }
+    }
+  },
+  "personal_payment_refunded": {
+    "definition": {
+      "name": "個人決済の返金",
+      "description": "個人決済を返金するとお客様に送信"
+    },
+    "templates": {
+      "mail": {
+        "subject": "[{site_name}] 返金されました ({payment_number})",
+        "body": "<div style=\"font-family:'Malgun Gothic',sans-serif;max-width:600px;margin:0 auto;padding:20px\"><h2 style=\"color:#333;border-bottom:2px solid #4F46E5;padding-bottom:10px\">返金されました</h2><p style=\"color:#555;line-height:1.6\">{name}様、お支払いいただいた個人決済が返金されました。</p><div style=\"background:#f8f9fa;padding:15px;border-radius:8px;margin:15px 0\"><p style=\"margin:5px 0;white-space:pre-line\"><strong>番号:</strong> {payment_number}</p><p style=\"margin:5px 0;white-space:pre-line\"><strong>内容:</strong> {title}</p><p style=\"margin:5px 0;white-space:pre-line\"><strong>金額:</strong> {amount}</p><p style=\"margin:5px 0;white-space:pre-line\"><strong>返金金額:</strong> {refund_amount}</p><p style=\"margin:5px 0;white-space:pre-line\"><strong>返金累計:</strong> {refunded_total}</p></div><hr style=\"border:none;border-top:1px solid #eee;margin:20px 0\"><p style=\"color:#999;font-size:12px\">本メールは {app_name} から送信されました。</p></div>"
+      },
+      "database": {
+        "subject": "返金されました",
+        "body": "{title} {refund_amount} が返金されました。"
+      },
+      "sms": {
+        "subject": "返金されました",
+        "body": "{title} {refund_amount} が返金されました。"
+      },
+      "alimtalk": {
+        "subject": "返金されました",
+        "body": "{title} {refund_amount} が返金されました。"
+      }
+    }
+  },
+  "personal_payment_expired": {
+    "definition": {
+      "name": "個人決済の期限切れ",
+      "description": "決済期限が過ぎて期限切れ処理されるとお客様に送信(運営者がキャンセルした件には送信しない)"
+    },
+    "templates": {
+      "mail": {
+        "subject": "[{site_name}] 決済期限が過ぎました ({payment_number})",
+        "body": "<div style=\"font-family:'Malgun Gothic',sans-serif;max-width:600px;margin:0 auto;padding:20px\"><h2 style=\"color:#333;border-bottom:2px solid #4F46E5;padding-bottom:10px\">決済期限が過ぎました</h2><p style=\"color:#555;line-height:1.6\">{name}様、決済期限が過ぎました。もう一度決済するにはショップにお問い合わせください。</p><div style=\"background:#f8f9fa;padding:15px;border-radius:8px;margin:15px 0\"><p style=\"margin:5px 0;white-space:pre-line\"><strong>番号:</strong> {payment_number}</p><p style=\"margin:5px 0;white-space:pre-line\"><strong>内容:</strong> {title}</p><p style=\"margin:5px 0;white-space:pre-line\"><strong>金額:</strong> {amount}</p></div><hr style=\"border:none;border-top:1px solid #eee;margin:20px 0\"><p style=\"color:#999;font-size:12px\">本メールは {app_name} から送信されました。</p></div>"
+      },
+      "database": {
+        "subject": "決済期限が過ぎました",
+        "body": "{title} {amount} の決済期限が過ぎました。もう一度決済するにはショップにお問い合わせください。"
+      },
+      "sms": {
+        "subject": "決済期限が過ぎました",
+        "body": "{title} {amount} の決済期限が過ぎました。もう一度決済するにはショップにお問い合わせください。"
+      },
+      "alimtalk": {
+        "subject": "決済期限が過ぎました",
+        "body": "{title} {amount} の決済期限が過ぎました。もう一度決済するにはショップにお問い合わせください。"
+      }
+    }
+  },
+  "personal_payment_expired_admin": {
+    "definition": {
+      "name": "個人決済の期限切れ管理者通知",
+      "description": "決済期限が過ぎて期限切れになった個人決済を運営者に通知(既定はオフ — 通知管理でオンにします)"
+    },
+    "templates": {
+      "mail": {
+        "subject": "[{app_name}] 個人決済の期限が過ぎました ({payment_number})",
+        "body": "<div style=\"font-family:'Malgun Gothic',sans-serif;max-width:600px;margin:0 auto;padding:20px\"><h2 style=\"color:#333;border-bottom:2px solid #4F46E5;padding-bottom:10px\">個人決済の期限が過ぎました</h2><p style=\"color:#555;line-height:1.6\">{name}様、未決済の個人決済が期限切れになりました。</p><div style=\"background:#f8f9fa;padding:15px;border-radius:8px;margin:15px 0\"><p style=\"margin:5px 0;white-space:pre-line\"><strong>番号:</strong> {payment_number}</p><p style=\"margin:5px 0;white-space:pre-line\"><strong>受取人:</strong> {recipient_name}</p><p style=\"margin:5px 0;white-space:pre-line\"><strong>内容:</strong> {title}</p><p style=\"margin:5px 0;white-space:pre-line\"><strong>金額:</strong> {amount}</p></div><div style=\"text-align:center;margin:25px 0\"><a href=\"{admin_link}\" style=\"display:inline-block;padding:12px 30px;background-color:#4F46E5;color:#ffffff;text-decoration:none;border-radius:6px;font-weight:bold\">個人決済の詳細を見る</a></div><hr style=\"border:none;border-top:1px solid #eee;margin:20px 0\"><p style=\"color:#999;font-size:12px\">本メールは {app_name} から送信されました。</p></div>"
+      },
+      "database": {
+        "subject": "個人決済の期限が過ぎました",
+        "body": "{recipient_name}様の個人決済({payment_number}) {amount} が期限切れになりました。"
+      },
+      "sms": {
+        "subject": "個人決済の期限が過ぎました",
+        "body": "{recipient_name}様の個人決済({payment_number}) {amount} が期限切れになりました。"
+      },
+      "alimtalk": {
+        "subject": "個人決済の期限が過ぎました",
+        "body": "{recipient_name}様の個人決済({payment_number}) {amount} が期限切れになりました。"
+      }
+    }
   }
 }

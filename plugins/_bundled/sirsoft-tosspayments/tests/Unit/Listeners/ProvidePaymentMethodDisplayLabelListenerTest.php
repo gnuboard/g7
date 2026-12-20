@@ -71,7 +71,7 @@ class ProvidePaymentMethodDisplayLabelListenerTest extends PluginTestCase
             '페이코' => ['페이코', '페이코 (토스페이먼츠)'],
             '삼성페이' => ['삼성페이', '삼성페이 (토스페이먼츠)'],
             '애플페이' => ['애플페이', '애플페이 (토스페이먼츠)'],
-            '엘페이' => ['엘페이', 'L.'."\u{200B}".'pay (토스페이먼츠)'],
+            '엘페이' => ['엘페이', 'L.pay (토스페이먼츠)'],
             'SSG페이' => ['SSG페이', 'SSG페이 (토스페이먼츠)'],
         ];
     }

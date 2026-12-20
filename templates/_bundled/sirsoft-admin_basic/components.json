@@ -4094,7 +4094,7 @@
           "options": {
             "type": "array",
             "required": true,
-            "description": "선택 가능한 옵션 목록 (TagOption[])"
+            "description": "선택 가능한 옵션 목록 (TagOption[] — { value, label, count?, isDisabled?, group?, description?, variant? }). variant('blue' | 'green' | 'amber' | 'red' | 'purple' | 'gray')는 메뉴 행 이름 글자색과 고른 태그 색에 쓰인다(태그는 tagVariants 가 우선, 없으면 defaultVariant)"
           },
           "onChange": {
             "type": "function",

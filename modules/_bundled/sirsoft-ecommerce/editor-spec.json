@@ -7898,6 +7898,330 @@
             }
           ]
         }
+      },
+      "personalPayment": {
+        "data": {
+          "shop_name": "그누보드 쇼핑몰",
+          "payment_number": "PP20261220-0001",
+          "title": "추가 배송비 (제주)",
+          "content": "제주 지역 추가 배송비입니다.",
+          "amount": 5000,
+          "currency": "KRW",
+          "tax_type": "taxable",
+          "status": "pending",
+          "status_label": "결제 대기",
+          "expires_at": "2026-12-26T23:59:59+09:00",
+          "is_expired": false,
+          "can_pay": true,
+          "recipient_name_masked": "홍*동",
+          "payment_methods": [
+            {
+              "id": "card",
+              "name": "신용카드",
+              "cash_receipt": false
+            },
+            {
+              "id": "bank",
+              "name": "계좌이체",
+              "cash_receipt": true
+            },
+            {
+              "id": "dbank",
+              "name": "무통장입금",
+              "cash_receipt": true
+            }
+          ],
+          "bank_accounts": [
+            {
+              "bank_name": "국민은행",
+              "account_number": "123-456-789012",
+              "account_holder": "그누보드",
+              "is_default": true
+            }
+          ],
+          "cash_receipt": {
+            "available": true,
+            "self_issue": false
+          },
+          "mileage": {
+            "enabled": true,
+            "allowed": true,
+            "login_required": false,
+            "other_account": false,
+            "earn_amount": 50,
+            "balance": 12000,
+            "max_usable": 5000,
+            "min_use": 1000,
+            "use_unit": 100
+          },
+          "paid": null,
+          "deposit": null,
+          "refunded_amount": 0,
+          "cash_receipt_issued": null,
+          "can_request_cash_receipt": false,
+          "abilities": {
+            "can_update": true,
+            "can_edit": true,
+            "can_copy": true,
+            "can_send": true,
+            "can_cancel": true,
+            "can_delete": true,
+            "can_regenerate_link": true,
+            "can_confirm_deposit": false,
+            "can_refund": false,
+            "can_issue_cash_receipt": false,
+            "can_reissue_cash_receipt": false,
+            "can_cancel_cash_receipt": false
+          }
+        }
+      },
+      "personalPayments": {
+        "data": {
+          "data": [
+            {
+              "payment_number": "PP20261220-0001",
+              "title": "추가 배송비 (제주)",
+              "amount": 5000,
+              "amount_formatted": "5,000원",
+              "status": "pending",
+              "status_label": "결제 대기",
+              "status_variant": "warning",
+              "created_at": "2026-12-20T10:00:00+09:00",
+              "expires_at": "2026-12-26T23:59:59+09:00",
+              "paid_at": null,
+              "refunded_amount": 0,
+              "payment_method_label": null,
+              "receipt_url": null,
+              "mileage_used": 0,
+              "mileage_earned": 0,
+              "link_url": "/shop/personal-payment/sample"
+            },
+            {
+              "payment_number": "PP20261218-0003",
+              "title": "옵션 변경 차액",
+              "amount": 12000,
+              "amount_formatted": "12,000원",
+              "status": "paid",
+              "status_label": "결제 완료",
+              "status_variant": "success",
+              "created_at": "2026-12-18T09:30:00+09:00",
+              "expires_at": "2026-12-25T23:59:59+09:00",
+              "paid_at": "2026-12-18T11:02:00+09:00",
+              "refunded_amount": 0,
+              "payment_method_label": "신용카드",
+              "receipt_url": "https://example.com/receipt",
+              "mileage_used": 3000,
+              "mileage_earned": 90,
+              "link_url": "/shop/personal-payment/sample2"
+            }
+          ],
+          "pagination": {
+            "current_page": 1,
+            "last_page": 1,
+            "per_page": 10,
+            "total": 2
+          }
+        }
+      },
+      "personal_payments": {
+        "data": {
+          "data": [
+            {
+              "id": 1,
+              "payment_number": "PP20261220-0001",
+              "status": "pending",
+              "status_label": "결제 대기",
+              "status_variant": "warning",
+              "title": "추가 배송비 (제주)",
+              "amount": 5000,
+              "amount_formatted": "5,000원",
+              "currency": "KRW",
+              "tax_type": "taxable",
+              "tax_type_label": "과세",
+              "recipient": {
+                "type": "member",
+                "name": "홍길동",
+                "phone_masked": "010-****-5678",
+                "email_masked": "ho***@example.com",
+                "user_uuid": "sample-user-uuid",
+                "user_name": "홍길동"
+              },
+              "order": {
+                "order_number": "20261218-000123"
+              },
+              "created_at": "2026-12-20 10:00",
+              "expires_at": "2026-12-26 23:59",
+              "is_past_due": false,
+              "paid_at": null,
+              "payment_method": null,
+              "payment_method_label": null,
+              "pg_provider": null,
+              "transaction_id": null,
+              "refunded_amount": 0,
+              "refunded_amount_formatted": "0원",
+              "mileage_used_amount": 0,
+              "mileage_earn_amount": 50,
+              "creator_name": "관리자",
+              "allowed_payment_methods": [
+                {
+                  "id": "card",
+                  "name": "신용카드"
+                },
+                {
+                  "id": "dbank",
+                  "name": "무통장입금"
+                }
+              ],
+              "edit_block_reason": null,
+              "abilities": {
+                "can_edit": true,
+                "can_copy": true,
+                "can_send": true,
+                "can_copy_link": true,
+                "can_extend": true,
+                "can_cancel": true,
+                "can_delete": true
+              }
+            },
+            {
+              "id": 2,
+              "payment_number": "PP20261218-0003",
+              "status": "paid",
+              "status_label": "결제 완료",
+              "status_variant": "success",
+              "title": "옵션 변경 차액",
+              "amount": 12000,
+              "amount_formatted": "12,000원",
+              "currency": "KRW",
+              "tax_type": "taxable",
+              "tax_type_label": "과세",
+              "recipient": {
+                "type": "guest",
+                "name": "김비회원",
+                "phone_masked": "010-****-1234",
+                "email_masked": null,
+                "user_uuid": null,
+                "user_name": null
+              },
+              "order": null,
+              "created_at": "2026-12-20 10:00",
+              "expires_at": "2026-12-26 23:59",
+              "is_past_due": false,
+              "paid_at": "2026-12-18 11:02",
+              "payment_method": "card",
+              "payment_method_label": "신용카드",
+              "pg_provider": null,
+              "transaction_id": null,
+              "refunded_amount": 0,
+              "refunded_amount_formatted": "0원",
+              "mileage_used_amount": 0,
+              "mileage_earn_amount": 50,
+              "creator_name": "관리자",
+              "allowed_payment_methods": [
+                {
+                  "id": "card",
+                  "name": "신용카드"
+                },
+                {
+                  "id": "dbank",
+                  "name": "무통장입금"
+                }
+              ],
+              "edit_block_reason": "status_paid",
+              "abilities": {
+                "can_edit": false,
+                "can_copy": true,
+                "can_send": false,
+                "can_copy_link": false,
+                "can_extend": false,
+                "can_cancel": false,
+                "can_delete": false
+              }
+            }
+          ],
+          "pagination": {
+            "current_page": 1,
+            "last_page": 1,
+            "per_page": 20,
+            "total": 2,
+            "has_more_pages": false
+          },
+          "abilities": {
+            "can_create": true,
+            "can_update": true,
+            "can_delete": true,
+            "can_export": true
+          }
+        }
+      },
+      "formMeta": {
+        "data": {
+          "payment_methods": [
+            {
+              "id": "card",
+              "name": "신용카드",
+              "creatable": true
+            },
+            {
+              "id": "dbank",
+              "name": "무통장입금",
+              "creatable": true
+            }
+          ],
+          "creatable_method_count": 2,
+          "default_expire_days": 7,
+          "default_expires_at": "2026-12-27 23:59:59",
+          "mileage_enabled": true,
+          "mileage_earn_rate": 1,
+          "amount_min": 100,
+          "amount_max": 100000000,
+          "prefill": null
+        }
+      },
+      "personalPaymentLogs": {
+        "data": {
+          "data": [
+            {
+              "id": 1,
+              "log_type": "admin",
+              "action": "personal_payment.create",
+              "localized_description": "개인결제 PP20261220-0001 을 만들었습니다.",
+              "changes": [],
+              "user": {
+                "name": "관리자"
+              },
+              "created_at": "2026-12-20 10:00"
+            }
+          ],
+          "meta": {
+            "current_page": 1,
+            "last_page": 1,
+            "per_page": 10,
+            "total": 1,
+            "has_more_pages": false
+          }
+        }
+      },
+      "orderPersonalPayments": {
+        "data": {
+          "data": [
+            {
+              "payment_number": "PP20261220-0001",
+              "title": "추가 배송비 (제주)",
+              "amount": 5000,
+              "amount_formatted": "5,000원",
+              "status": "paid",
+              "status_label": "결제 완료",
+              "status_variant": "success",
+              "paid_at": "2026-12-20 11:00",
+              "created_at": "2026-12-20 10:00"
+            }
+          ],
+          "summary": {
+            "count": 1,
+            "paid_count": 1
+          }
+        }
       }
     },
     "byEndpointPattern": {
@@ -14180,25 +14504,6 @@
         ]
       },
       {
-        "comment": "모달 본문이 읽는 전역 상태(isDownloading) — 목록 행의 클릭이 담는 값이라, 편집기에서는 이 상태로 담아야 본문이 빈 채로 열리지 않는다.",
-        "scope": {
-          "kind": "modal",
-          "match": "modal_excel_download"
-        },
-        "items": [
-          {
-            "id": "modal_filled",
-            "label": "$t:editor.state.modal_filled",
-            "default": true,
-            "initialState": {
-              "global": {
-                "isDownloading": false
-              }
-            }
-          }
-        ]
-      },
-      {
         "comment": "모달 본문이 읽는 전역 상태(mileageExtend) — 목록 행의 클릭이 담는 값이라, 편집기에서는 이 상태로 담아야 본문이 빈 채로 열리지 않는다.",
         "scope": {
           "kind": "modal",
@@ -14724,28 +15029,6 @@
             "initialState": {
               "local": {
                 "emailMessage": ""
-              }
-            }
-          }
-        ]
-      },
-      {
-        "comment": "모달 본문이 읽는 전역 상태(isSending) — 목록 행의 클릭이 담는 값이라, 편집기에서는 이 상태로 담아야 본문이 빈 채로 열리지 않는다.",
-        "scope": {
-          "kind": "modal",
-          "match": "modal_send_sms"
-        },
-        "items": [
-          {
-            "id": "modal_filled",
-            "label": "$t:editor.state.modal_filled",
-            "default": true,
-            "initialState": {
-              "global": {
-                "isSending": false
-              },
-              "local": {
-                "smsMessage": ""
               }
             }
           }
@@ -16640,6 +16923,189 @@
                     "enabled": true,
                     "required": false
                   }
+                }
+              }
+            }
+          }
+        ]
+      },
+      {
+        "comment": "개인결제 목록 일괄 확인 창(modal_pp_bulk_confirm) — 일괄 줄이 담는 동작·결제번호·채널·기한(ppBulk)과 창을 열며 받은 서버 미리보기(ppBulkPreview)다. 링크 보내기는 채널 줄, 기한 연장은 새 기한 줄이 보인다.",
+        "scope": {
+          "kind": "modal",
+          "match": "modal_pp_bulk_confirm"
+        },
+        "items": [
+          {
+            "id": "bulk_send",
+            "label": "$t:editor.state.modal_filled",
+            "default": true,
+            "initialState": {
+              "global": {
+                "ppBulk": {
+                  "action": "send",
+                  "payment_numbers": [
+                    "PP20261220-0001",
+                    "PP20261220-0002",
+                    "PP20261219-0007"
+                  ],
+                  "channels": [
+                    "mail",
+                    "sms"
+                  ],
+                  "expires_at": null
+                },
+                "ppBulkPreview": {
+                  "target": 2,
+                  "skipped": [
+                    {
+                      "payment_number": "PP20261219-0007",
+                      "reason": "not_pending"
+                    }
+                  ]
+                },
+                "ppBulkPreviewLoading": false,
+                "ppBulkPreviewError": null,
+                "ppBulkProcessing": false
+              }
+            }
+          },
+          {
+            "id": "bulk_extend",
+            "label": "$t:editor.state.rows_selected",
+            "initialState": {
+              "global": {
+                "ppBulk": {
+                  "action": "extend",
+                  "payment_numbers": [
+                    "PP20261220-0001",
+                    "PP20261220-0002"
+                  ],
+                  "channels": [],
+                  "expires_at": "2026-12-31 23:59"
+                },
+                "ppBulkPreview": {
+                  "target": 2,
+                  "skipped": []
+                },
+                "ppBulkPreviewLoading": false,
+                "ppBulkPreviewError": null,
+                "ppBulkProcessing": false
+              }
+            }
+          }
+        ]
+      },
+      {
+        "comment": "개인결제 목록 일괄 결과 창(modal_pp_bulk_result) — 확인 창이 실행 뒤 담는 처리·건너뜀 결과(ppBulkResult)다.",
+        "scope": {
+          "kind": "modal",
+          "match": "modal_pp_bulk_result"
+        },
+        "items": [
+          {
+            "id": "modal_filled",
+            "label": "$t:editor.state.modal_filled",
+            "default": true,
+            "initialState": {
+              "global": {
+                "ppBulkResult": {
+                  "action": "send",
+                  "processed": 2,
+                  "skipped": [
+                    {
+                      "payment_number": "PP20261219-0007",
+                      "reason": "not_pending"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        ]
+      },
+      {
+        "comment": "개인결제 상세 환불 창(modal_pp_refund) — 여는 단추가 서버에서 받은 환불 가능액(estimate)과 입력 초기값(ppRefund)이다.",
+        "scope": {
+          "kind": "modal",
+          "match": "modal_pp_refund"
+        },
+        "items": [
+          {
+            "id": "modal_filled",
+            "label": "$t:editor.state.modal_filled",
+            "default": true,
+            "initialState": {
+              "global": {
+                "ppRefund": {
+                  "loading": false,
+                  "estimate": {
+                    "refundable": true,
+                    "refundable_amount": 5000,
+                    "pg_remaining": 4000,
+                    "mileage_remaining": 1000,
+                    "supports_partial": true,
+                    "method": "card",
+                    "has_pending_refund": false
+                  },
+                  "amount": 5000,
+                  "mileage_restore_amount": 1000,
+                  "mileageTouched": false,
+                  "reason": "",
+                  "method": "pg",
+                  "refund_bank_name": "",
+                  "refund_bank_account": "",
+                  "refund_bank_holder": "",
+                  "confirm_transferred": false,
+                  "errors": null,
+                  "failMessage": null,
+                  "busy": false
+                }
+              }
+            }
+          }
+        ]
+      },
+      {
+        "comment": "개인결제 등록 주문 찾기 창(modal_order_search) — [검색] 이 받아 창 지역 상태에 담는 주문 결과(orderSearchRows·orderSearchPagination)다.",
+        "scope": {
+          "kind": "modal",
+          "match": "modal_order_search"
+        },
+        "items": [
+          {
+            "id": "modal_filled",
+            "label": "$t:editor.state.modal_filled",
+            "default": true,
+            "initialState": {
+              "local": {
+                "orderSearchField": "",
+                "orderSearchKeyword": "",
+                "orderSearchPeriod": "",
+                "orderSearchLoading": false,
+                "orderSearched": true,
+                "orderSearchFailed": false,
+                "orderSearchRows": [
+                  {
+                    "order_number": "20261218-000123",
+                    "order_status_label": "결제완료",
+                    "ordered_at_formatted": "2026-12-18 14:02",
+                    "address": {
+                      "orderer_name": "홍길동"
+                    },
+                    "first_option": {
+                      "product_name": "울 블렌드 롱 코트"
+                    },
+                    "total_amount": 139000,
+                    "total_amount_formatted": "139,000원"
+                  }
+                ],
+                "orderSearchPagination": {
+                  "current_page": 1,
+                  "last_page": 3,
+                  "per_page": 10,
+                  "total": 21,
+                  "has_more_pages": true
                 }
               }
             }

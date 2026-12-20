@@ -418,6 +418,32 @@ interface MileageTransactionRepositoryInterface
     public function findUsageForClaimPayment(int $claimPaymentId): ?MileageTransaction;
 
     /**
+     * 개인결제 건의 유형별 마일리지 거래 합계(부호 없는 절댓값)를 반환합니다.
+     *
+     * @param  int  $personalPaymentId  개인결제 ID
+     * @param  string  $type  거래 유형 값 (MileageTransactionTypeEnum)
+     * @return float 절댓값 합계
+     */
+    public function sumAbsForPersonalPayment(int $personalPaymentId, string $type): float;
+
+    /**
+     * 개인결제 환불 한 건으로 이미 기록된 유형별 거래가 있는지 확인합니다. (회수·복원 멱등 축)
+     *
+     * @param  int  $personalPaymentRefundId  개인결제 환불 ID
+     * @param  string  $type  거래 유형 값
+     * @return bool 있으면 true
+     */
+    public function existsForPersonalPaymentRefund(int $personalPaymentRefundId, string $type): bool;
+
+    /**
+     * 개인결제 건의 마일리지 거래 목록을 시간순으로 반환합니다. (관리자 상세 마일리지 카드)
+     *
+     * @param  int  $personalPaymentId  개인결제 ID
+     * @return \Illuminate\Support\Collection<int, MileageTransaction> 거래 목록
+     */
+    public function listForPersonalPayment(int $personalPaymentId): \Illuminate\Support\Collection;
+
+    /**
      * 주문에 딸린 마일리지 거래 행의 칸을 모델 이벤트·수정 시각 갱신 없이 덮어씁니다. (개인정보 보유기간 삭제)
      *
      * 거래 행은 회원 잔액의 원장이라 지우지 않고 주문 연결만 끊는 데 쓴다(['order_id' => null]).

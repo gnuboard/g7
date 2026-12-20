@@ -5,6 +5,7 @@ namespace Modules\Sirsoft\Ecommerce\Listeners;
 use App\Contracts\Extension\HookListenerInterface;
 use App\Extension\ModuleManager;
 use App\Helpers\TimezoneHelper;
+use App\Listeners\NotificationHookListener;
 use App\Models\User;
 use App\Notifications\GenericNotification;
 use App\Notifications\GuestNotifiable;
@@ -23,6 +24,9 @@ use Modules\Sirsoft\Ecommerce\Models\CouponIssue;
 use Modules\Sirsoft\Ecommerce\Models\Order;
 use Modules\Sirsoft\Ecommerce\Models\OrderCancel;
 use Modules\Sirsoft\Ecommerce\Models\OrderOption;
+use Modules\Sirsoft\Ecommerce\Models\PersonalPayment;
+use Modules\Sirsoft\Ecommerce\Models\PersonalPaymentRefund;
+use Modules\Sirsoft\Ecommerce\Models\PersonalPaymentTransaction;
 use Modules\Sirsoft\Ecommerce\Models\ProductInquiry;
 use Modules\Sirsoft\Ecommerce\Models\ProductReview;
 use Modules\Sirsoft\Ecommerce\Module;
@@ -32,6 +36,7 @@ use Modules\Sirsoft\Ecommerce\Support\CountryNames;
 use Modules\Sirsoft\Ecommerce\Support\EcommerceScreenUrl;
 use Modules\Sirsoft\Ecommerce\Support\MarketingConsentGate;
 use Modules\Sirsoft\Ecommerce\Support\MemberDisplayName;
+use Modules\Sirsoft\Ecommerce\Support\PersonalPaymentNotificationData;
 use Modules\Sirsoft\Ecommerce\Support\ShopPathResolver;
 
 /**
@@ -202,6 +207,9 @@ class EcommerceNotificationDataListener implements HookListenerInterface
             'review_replied' => $this->extractReviewReplied($args),
             'review_approved' => $this->extractReviewModerated($args, ReviewStatus::VISIBLE),
             'review_rejected' => $this->extractReviewModerated($args, ReviewStatus::REJECTED),
+            'personal_payment_requested', 'personal_payment_awaiting_deposit', 'personal_payment_paid',
+            'personal_payment_refunded', 'personal_payment_expired' => $this->extractPersonalPayment($type, $args, false),
+            'personal_payment_paid_admin', 'personal_payment_expired_admin' => $this->extractPersonalPayment($type, $args, true),
             default => str_starts_with($type, Coupon::NOTIFICATION_TYPE_PREFIX) ? $this->extractCouponIssued($args) : $default,
         };
     }
@@ -1214,6 +1222,77 @@ class EcommerceNotificationDataListener implements HookListenerInterface
     private function emptyResult(): array
     {
         return ['notifiable' => null, 'notifiables' => null, 'data' => [], 'context' => []];
+    }
+
+    /**
+     * 개인결제 알림 데이터를 추출합니다. (변수·수신 컨텍스트는 PersonalPaymentNotificationData 가 단일 출처)
+     *
+     * 훅 인수: after_deposit_awaiting [$payment, $transaction] · after_payment_complete [$payment, $transaction, $extra] ·
+     * after_refund [$payment, $refund, $extra] · after_expire [$payment] · after_deposit_after_close [$payment, $info].
+     * 고객 알림은 회원이면 회원, 비회원이면 guest_recipient{email, phone, name, locale} 로 간다(휴대폰만 있어도 문자·알림톡).
+     *
+     * @param  string  $type  알림 유형
+     * @param  array  $args  훅 인수
+     * @param  bool  $staff  운영진 알림인지
+     * @return array 추출 결과
+     */
+    private function extractPersonalPayment(string $type, array $args, bool $staff): array
+    {
+        $payment = $args[0] ?? null;
+        if (! $payment instanceof PersonalPayment) {
+            return $this->emptyResult();
+        }
+
+        $second = $args[1] ?? null;
+        $extra = is_array($args[2] ?? null) ? $args[2] : [];
+        $builder = app(PersonalPaymentNotificationData::class);
+
+        $values = [];
+        if ($second instanceof PersonalPaymentTransaction) {
+            $values['transaction'] = $second;
+        } elseif ($second instanceof PersonalPaymentRefund) {
+            $values['refund'] = $second;
+        } elseif (is_array($second)) {
+            // 기한·취소 뒤 입금 (after_deposit_after_close)
+            $values['deposit_after_close'] = true;
+        }
+
+        if (($extra['deposit_after_close'] ?? false) === true) {
+            $values['deposit_after_close'] = true;
+        }
+
+        $currency = (string) ($payment->currency ?: 'KRW');
+        if (isset($extra['mileage_earned']) && (float) $extra['mileage_earned'] > 0) {
+            $values['mileage_earned'] = ecommerce_format_price((float) $extra['mileage_earned'], $currency);
+        }
+        if (isset($extra['mileage_reclaimed']) && (float) $extra['mileage_reclaimed'] > 0) {
+            $values['mileage_reclaimed'] = ecommerce_format_price((float) $extra['mileage_reclaimed'], $currency);
+        }
+
+        // 기한·취소 뒤 입금 훅은 운영진 결제 알림만 받는다 — 고객 결제 완료 알림은 결제가 실제로 끝난 때만 나간다.
+        if (! $staff && ($values['deposit_after_close'] ?? false) && $second !== null && ! $second instanceof PersonalPaymentTransaction) {
+            return $this->skipResult();
+        }
+
+        $data = $builder->build($type, $payment, $values);
+
+        if ($staff) {
+            $data['name'] = NotificationHookListener::RECIPIENT_NAME_PLACEHOLDER;
+
+            return [
+                'notifiable' => null,
+                'notifiables' => null,
+                'data' => $data,
+                'context' => ['payment_number' => $payment->payment_number],
+            ];
+        }
+
+        return [
+            'notifiable' => null,
+            'notifiables' => null,
+            'data' => $data,
+            'context' => $builder->customerContext($payment),
+        ];
     }
 
     /**

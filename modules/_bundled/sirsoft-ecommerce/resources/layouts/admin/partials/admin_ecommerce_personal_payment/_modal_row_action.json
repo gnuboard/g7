@@ -1,0 +1,341 @@
+{
+    "comment": "개인결제 목록 — 행 메뉴의 취소·삭제·기한 연장 확인 창. 대상 건(번호·내용)과 동작은 행 메뉴가 `_global.ppRowAction` 에 담아 둔다.\n  기한 연장은 한 건짜리 일괄 연장(bulk/extend)으로 보낸다 — 연장 규칙(과거·90일 초과 거절, 만료 건 미부활)을 일괄과 한 곳에서 지킨다.\n  서버가 그 건을 건너뛰면(이미 만료 등) 사유를 알리고 창을 닫지 않는다.",
+    "meta": {
+        "is_partial": true,
+        "description": "Personal Payment List - Row Action Confirm Modal"
+    },
+    "id": "modal_pp_row_action",
+    "type": "composite",
+    "name": "Modal",
+    "props": {
+        "title": "{{$t('sirsoft-ecommerce.admin.personal_payment.row_confirm.' + (_global.ppRowAction?.action ?? 'cancel') + '_title')}}",
+        "size": "sm",
+        "footer": [
+            {
+                "type": "basic",
+                "name": "Button",
+                "actions": [
+                    {
+                        "type": "click",
+                        "handler": "closeModal"
+                    }
+                ],
+                "props": {
+                    "type": "button",
+                    "className": "ecommerce-btn ecommerce-btn-outline",
+                    "disabled": "{{_global.ppRowActionProcessing === true}}"
+                },
+                "children": [
+                    {
+                        "type": "basic",
+                        "name": "Span",
+                        "text": "$t:common.cancel"
+                    }
+                ]
+            },
+            {
+                "comment": "취소 — 처리 중에는 눌리지 않게 잠근다",
+                "id": "row_action_confirm_button",
+                "type": "basic",
+                "name": "Button",
+                "actions": [
+                    {
+                        "type": "click",
+                        "handler": "sequence",
+                        "actions": [
+                            {
+                                "handler": "setState",
+                                "params": {
+                                    "target": "global",
+                                    "ppRowActionProcessing": true
+                                }
+                            },
+                            {
+                                "handler": "switch",
+                                "params": {
+                                    "value": "{{_global.ppRowAction?.action}}"
+                                },
+                                "cases": {
+                                    "cancel": {
+                                        "handler": "apiCall",
+                                        "target": "/api/modules/sirsoft-ecommerce/admin/personal-payments/{{_global.ppRowAction?.payment_number}}/cancel",
+                                        "auth_required": true,
+                                        "params": {
+                                            "method": "POST"
+                                        },
+                                        "onSuccess": [
+                                            {
+                                                "handler": "setState",
+                                                "params": {
+                                                    "target": "global",
+                                                    "ppRowActionProcessing": false
+                                                }
+                                            },
+                                            {
+                                                "handler": "refetchDataSource",
+                                                "params": {
+                                                    "dataSourceId": "personal_payments"
+                                                }
+                                            },
+                                            {
+                                                "handler": "toast",
+                                                "params": {
+                                                    "type": "success",
+                                                    "message": "$t:sirsoft-ecommerce.admin.personal_payment.row_confirm.done.cancel"
+                                                }
+                                            },
+                                            {
+                                                "handler": "closeModal"
+                                            }
+                                        ],
+                                        "onError": [
+                                            {
+                                                "handler": "setState",
+                                                "params": {
+                                                    "target": "global",
+                                                    "ppRowActionProcessing": false
+                                                }
+                                            },
+                                            {
+                                                "handler": "toast",
+                                                "params": {
+                                                    "type": "error",
+                                                    "message": "{{error.message}}"
+                                                }
+                                            }
+                                        ]
+                                    },
+                                    "delete": {
+                                        "handler": "apiCall",
+                                        "target": "/api/modules/sirsoft-ecommerce/admin/personal-payments/{{_global.ppRowAction?.payment_number}}",
+                                        "auth_required": true,
+                                        "params": {
+                                            "method": "DELETE"
+                                        },
+                                        "onSuccess": [
+                                            {
+                                                "handler": "setState",
+                                                "params": {
+                                                    "target": "global",
+                                                    "ppRowActionProcessing": false
+                                                }
+                                            },
+                                            {
+                                                "handler": "refetchDataSource",
+                                                "params": {
+                                                    "dataSourceId": "personal_payments"
+                                                }
+                                            },
+                                            {
+                                                "handler": "toast",
+                                                "params": {
+                                                    "type": "success",
+                                                    "message": "$t:sirsoft-ecommerce.admin.personal_payment.row_confirm.done.delete"
+                                                }
+                                            },
+                                            {
+                                                "handler": "closeModal"
+                                            }
+                                        ],
+                                        "onError": [
+                                            {
+                                                "handler": "setState",
+                                                "params": {
+                                                    "target": "global",
+                                                    "ppRowActionProcessing": false
+                                                }
+                                            },
+                                            {
+                                                "handler": "toast",
+                                                "params": {
+                                                    "type": "error",
+                                                    "message": "{{error.message}}"
+                                                }
+                                            }
+                                        ]
+                                    },
+                                    "extend": {
+                                        "handler": "apiCall",
+                                        "target": "/api/modules/sirsoft-ecommerce/admin/personal-payments/bulk/extend",
+                                        "auth_required": true,
+                                        "params": {
+                                            "method": "POST",
+                                            "body": {
+                                                "payment_numbers": "{{[_global.ppRowAction?.payment_number]}}",
+                                                "expires_at": "{{(_global.ppRowAction?.expires_date ?? '') + ' ' + (_global.ppRowAction?.expires_time || '23:59')}}"
+                                            }
+                                        },
+                                        "onSuccess": {
+                                            "handler": "conditions",
+                                            "conditions": [
+                                                {
+                                                    "if": "{{(response.data?.skipped ?? []).length > 0}}",
+                                                    "then": [
+                                                        {
+                                                            "handler": "setState",
+                                                            "params": {
+                                                                "target": "global",
+                                                                "ppRowActionProcessing": false
+                                                            }
+                                                        },
+                                                        {
+                                                            "handler": "toast",
+                                                            "params": {
+                                                                "type": "error",
+                                                                "message": "{{$t('sirsoft-ecommerce.admin.personal_payment.bulk.skip_reason.' + response.data.skipped[0].reason)}}"
+                                                            }
+                                                        }
+                                                    ]
+                                                },
+                                                {
+                                                    "then": [
+                                                        {
+                                                            "handler": "setState",
+                                                            "params": {
+                                                                "target": "global",
+                                                                "ppRowActionProcessing": false
+                                                            }
+                                                        },
+                                                        {
+                                                            "handler": "refetchDataSource",
+                                                            "params": {
+                                                                "dataSourceId": "personal_payments"
+                                                            }
+                                                        },
+                                                        {
+                                                            "handler": "toast",
+                                                            "params": {
+                                                                "type": "success",
+                                                                "message": "$t:sirsoft-ecommerce.admin.personal_payment.row_confirm.done.extend"
+                                                            }
+                                                        },
+                                                        {
+                                                            "handler": "closeModal"
+                                                        }
+                                                    ]
+                                                }
+                                            ]
+                                        },
+                                        "onError": [
+                                            {
+                                                "handler": "setState",
+                                                "params": {
+                                                    "target": "global",
+                                                    "ppRowActionProcessing": false
+                                                }
+                                            },
+                                            {
+                                                "handler": "toast",
+                                                "params": {
+                                                    "type": "error",
+                                                    "message": "{{error.message}}"
+                                                }
+                                            }
+                                        ]
+                                    }
+                                }
+                            }
+                        ]
+                    }
+                ],
+                "props": {
+                    "type": "button",
+                    "className": "{{_global.ppRowAction?.action === 'extend' ? 'ecommerce-flex-center ecommerce-btn ecommerce-btn-primary' : 'ecommerce-flex-center ecommerce:gap-2 ecommerce:px-4 ecommerce:py-2 ecommerce:text-sm ecommerce:bg-red-600 ecommerce:text-white ecommerce:rounded-lg ecommerce:hover:bg-red-700 ecommerce:disabled:opacity-50 ecommerce:disabled:cursor-not-allowed'}}",
+                    "disabled": "{{_global.ppRowActionProcessing === true || (_global.ppRowAction?.action === 'extend' && !_global.ppRowAction?.expires_date)}}"
+                },
+                "children": [
+                    {
+                        "type": "basic",
+                        "name": "Icon",
+                        "if": "{{_global.ppRowActionProcessing === true}}",
+                        "props": {
+                            "name": "spinner",
+                            "className": "ecommerce-spinner-sm"
+                        }
+                    },
+                    {
+                        "type": "basic",
+                        "name": "Span",
+                        "text": "{{_global.ppRowActionProcessing === true ? '$t:common.processing' : $t('sirsoft-ecommerce.admin.personal_payment.row_confirm.' + (_global.ppRowAction?.action ?? 'cancel') + '_confirm')}}"
+                    }
+                ]
+            }
+        ]
+    },
+    "children": [
+        {
+            "type": "basic",
+            "name": "Div",
+            "props": {
+                "className": "ecommerce-stack-tight"
+            },
+            "children": [
+                {
+                    "id": "row_action_message",
+                    "type": "basic",
+                    "name": "P",
+                    "props": {
+                        "className": "ecommerce-text-body"
+                    },
+                    "text": "{{$t('sirsoft-ecommerce.admin.personal_payment.row_confirm.' + (_global.ppRowAction?.action ?? 'cancel') + '_message', { number: _global.ppRowAction?.payment_number ?? '', title: _global.ppRowAction?.title ?? '' })}}"
+                },
+                {
+                    "comment": "기한 연장 — 새 기한(사이트 시간대)",
+                    "id": "row_action_extend_fields",
+                    "type": "basic",
+                    "name": "Div",
+                    "if": "{{_global.ppRowAction?.action === 'extend'}}",
+                    "props": {
+                        "className": "ecommerce-flex-center ecommerce:gap-2"
+                    },
+                    "children": [
+                        {
+                            "comment": "새 기한 날짜 — 확인 버튼이 이 값과 시각을 합쳐 연장 요청에 싣는다",
+                            "id": "row_extend_date",
+                            "type": "basic",
+                            "name": "Input",
+                            "actions": [
+                                {
+                                    "type": "change",
+                                    "handler": "setState",
+                                    "params": {
+                                        "target": "global",
+                                        "ppRowAction.expires_date": "{{$event.target.value}}"
+                                    }
+                                }
+                            ],
+                            "props": {
+                                "type": "date",
+                                "aria-label": "$t:sirsoft-ecommerce.admin.personal_payment.bulk.expires_date",
+                                "value": "{{_global.ppRowAction?.expires_date ?? ''}}",
+                                "className": "ecommerce-input ecommerce:w-40"
+                            }
+                        },
+                        {
+                            "comment": "새 기한 시각 — 비우면 하루 끝(23:59)",
+                            "id": "row_extend_time",
+                            "type": "basic",
+                            "name": "Input",
+                            "actions": [
+                                {
+                                    "type": "change",
+                                    "handler": "setState",
+                                    "params": {
+                                        "target": "global",
+                                        "ppRowAction.expires_time": "{{$event.target.value}}"
+                                    }
+                                }
+                            ],
+                            "props": {
+                                "type": "time",
+                                "aria-label": "$t:sirsoft-ecommerce.admin.personal_payment.bulk.expires_time",
+                                "value": "{{_global.ppRowAction?.expires_time ?? '23:59'}}",
+                                "className": "ecommerce-input ecommerce:w-28"
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

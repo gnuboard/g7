@@ -1,0 +1,330 @@
+{
+    "comment": "개인결제 상세의 환불 내역 카드. 결제 완료·부분 환불 건에서 [환불] 로 한 번에 한 건씩 환불한다(일괄 환불 없음, D10).\n  환불 가능액은 서버가 계산한 `refundable_amount` 를 보이고, 창을 열 때 PG 결제분·마일리지 잔액을 서버에서 다시 받는다.\n  결제 기록이 없는 건(결제 대기·만료·취소)에는 카드를 그리지 않는다.",
+    "meta": {
+        "is_partial": true,
+        "description": "Personal Payment Detail - Refunds Card"
+    },
+    "id": "refunds_card",
+    "type": "basic",
+    "name": "Div",
+    "if": "{{['paid', 'partial_refunded', 'refunded'].includes(personalPayment?.data?.status) || (personalPayment?.data?.refunds ?? []).length > 0}}",
+    "props": {
+        "className": "ecommerce-admin-card"
+    },
+    "children": [
+        {
+            "type": "basic",
+            "name": "Div",
+            "props": {
+                "className": "ecommerce-flex-between ecommerce:flex-wrap ecommerce:gap-2 ecommerce:mb-4"
+            },
+            "children": [
+                {
+                    "type": "basic",
+                    "name": "Div",
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "H2",
+                            "props": {
+                                "className": "ecommerce:text-lg ecommerce:font-semibold ecommerce-text-heading"
+                            },
+                            "text": "$t:sirsoft-ecommerce.admin.personal_payment_detail.refunds.title"
+                        },
+                        {
+                            "id": "refundable_amount_text",
+                            "type": "basic",
+                            "name": "P",
+                            "props": {
+                                "className": "ecommerce-text-secondary ecommerce:text-sm"
+                            },
+                            "text": "$t:sirsoft-ecommerce.admin.personal_payment_detail.refunds.summary|paid={{personalPayment?.data?.paid_amount_formatted ?? ''}}|refunded={{personalPayment?.data?.refunded_amount_formatted ?? ''}}|refundable={{personalPayment?.data?.refundable_amount_formatted ?? ''}}"
+                        }
+                    ]
+                },
+                {
+                    "id": "refund_button",
+                    "type": "basic",
+                    "name": "Button",
+                    "if": "{{personalPayment?.data?.abilities?.can_refund === true}}",
+                    "actions": [
+                        {
+                            "comment": "환불 창 — 먼저 빈 값으로 열고 환불 가능액(PG 잔액·마일리지 잔액·방식·부분 취소 가능)을 서버에서 받아 기본값을 채운다.\n               기본 분배는 PG 결제분 먼저, 남는 몫을 마일리지로 돌려준다(N-2).",
+                            "type": "click",
+                            "handler": "sequence",
+                            "actions": [
+                                {
+                                    "handler": "setState",
+                                    "params": {
+                                        "target": "global",
+                                        "ppRefund": "{{ { loading: true, estimate: null, amount: '', mileage_restore_amount: 0, mileageTouched: false, manualUnlocked: false, reason: '', method: 'pg', refund_bank_name: '', refund_bank_account: '', refund_bank_holder: '', confirm_transferred: false, errors: null, failMessage: null, busy: false } }}"
+                                    }
+                                },
+                                {
+                                    "handler": "openModal",
+                                    "target": "modal_pp_refund"
+                                },
+                                {
+                                    "handler": "apiCall",
+                                    "target": "/api/modules/sirsoft-ecommerce/admin/personal-payments/{{route.id}}/refund-estimate",
+                                    "auth_required": true,
+                                    "params": {
+                                        "method": "GET"
+                                    },
+                                    "onSuccess": {
+                                        "handler": "setState",
+                                        "params": {
+                                            "target": "global",
+                                            "ppRefund.loading": false,
+                                            "ppRefund.estimate": "{{response?.data ?? null}}",
+                                            "ppRefund.amount": "{{response?.data?.refundable_amount ?? 0}}",
+                                            "ppRefund.mileage_restore_amount": "{{Math.max(0, Number(response?.data?.refundable_amount ?? 0) - Number(response?.data?.pg_remaining ?? 0))}}",
+                                            "ppRefund.method": "{{response?.data?.method === 'manual_transfer' ? 'manual_transfer' : 'pg'}}"
+                                        }
+                                    },
+                                    "onError": {
+                                        "handler": "setState",
+                                        "params": {
+                                            "target": "global",
+                                            "ppRefund.loading": false,
+                                            "ppRefund.failMessage": "{{error.message}}"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    ],
+                    "props": {
+                        "type": "button",
+                        "className": "ecommerce-btn ecommerce-btn-primary ecommerce-btn-sm"
+                    },
+                    "text": "$t:sirsoft-ecommerce.admin.personal_payment_detail.refunds.refund"
+                }
+            ]
+        },
+        {
+            "id": "refunds_empty",
+            "type": "basic",
+            "name": "P",
+            "if": "{{(personalPayment?.data?.refunds ?? []).length === 0}}",
+            "props": {
+                "className": "ecommerce:py-6 ecommerce:text-center ecommerce-text-muted ecommerce:text-sm"
+            },
+            "text": "$t:sirsoft-ecommerce.admin.personal_payment_detail.refunds.empty"
+        },
+        {
+            "id": "refunds_table",
+            "type": "basic",
+            "name": "Div",
+            "if": "{{(personalPayment?.data?.refunds ?? []).length > 0}}",
+            "props": {
+                "className": "ecommerce:overflow-x-auto"
+            },
+            "children": [
+                {
+                    "type": "basic",
+                    "name": "Table",
+                    "props": {
+                        "className": "ecommerce:w-full ecommerce:text-sm ecommerce:min-w-[720px]"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Thead",
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Tr",
+                                    "props": {
+                                        "className": "ecommerce:border-b ecommerce:border-gray-200 ecommerce:dark:border-gray-700"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Th",
+                                            "props": {
+                                                "className": "ecommerce-text-table-header ecommerce:text-left ecommerce:py-2 ecommerce:pr-2"
+                                            },
+                                            "text": "$t:sirsoft-ecommerce.admin.personal_payment_detail.refunds.columns.refund_number"
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Th",
+                                            "props": {
+                                                "className": "ecommerce-text-table-header ecommerce:text-right ecommerce:py-2 ecommerce:pr-2"
+                                            },
+                                            "text": "$t:sirsoft-ecommerce.admin.personal_payment_detail.refunds.columns.amount"
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Th",
+                                            "props": {
+                                                "className": "ecommerce-text-table-header ecommerce:text-left ecommerce:py-2 ecommerce:pr-2"
+                                            },
+                                            "text": "$t:sirsoft-ecommerce.admin.personal_payment_detail.refunds.columns.method"
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Th",
+                                            "props": {
+                                                "className": "ecommerce-text-table-header ecommerce:text-left ecommerce:py-2 ecommerce:pr-2"
+                                            },
+                                            "text": "$t:sirsoft-ecommerce.admin.personal_payment_detail.refunds.columns.reason"
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Th",
+                                            "props": {
+                                                "className": "ecommerce-text-table-header ecommerce:text-left ecommerce:py-2 ecommerce:pr-2"
+                                            },
+                                            "text": "$t:sirsoft-ecommerce.admin.personal_payment_detail.refunds.columns.status"
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Th",
+                                            "props": {
+                                                "className": "ecommerce-text-table-header ecommerce:text-left ecommerce:py-2"
+                                            },
+                                            "text": "$t:sirsoft-ecommerce.admin.personal_payment_detail.refunds.columns.refunded_at"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Tbody",
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Tr",
+                                    "iteration": {
+                                        "source": "{{personalPayment?.data?.refunds ?? []}}",
+                                        "item_var": "refund",
+                                        "index_var": "refundIdx"
+                                    },
+                                    "props": {
+                                        "className": "ecommerce:border-b ecommerce:border-gray-100 ecommerce:dark:border-gray-800 ecommerce:align-top"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Td",
+                                            "props": {
+                                                "className": "ecommerce-text-primary ecommerce:py-2 ecommerce:pr-2"
+                                            },
+                                            "text": "{{refund.refund_number ?? ''}}"
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Td",
+                                            "props": {
+                                                "className": "ecommerce-text-primary ecommerce:py-2 ecommerce:pr-2 ecommerce:text-right"
+                                            },
+                                            "children": [
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Span",
+                                                    "props": {
+                                                        "className": "ecommerce:font-medium ecommerce:block"
+                                                    },
+                                                    "text": "{{refund.amount_formatted ?? ''}}"
+                                                },
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Span",
+                                                    "if": "{{Number(refund.mileage_restore_amount ?? 0) > 0}}",
+                                                    "props": {
+                                                        "className": "ecommerce-text-tertiary ecommerce:block"
+                                                    },
+                                                    "text": "$t:sirsoft-ecommerce.admin.personal_payment_detail.refunds.mileage_restored|amount={{Number(refund.mileage_restore_amount ?? 0).toLocaleString()}}"
+                                                },
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Span",
+                                                    "if": "{{Number(refund.mileage_earn_reclaim_amount ?? 0) > 0}}",
+                                                    "props": {
+                                                        "className": "ecommerce-text-tertiary ecommerce:block"
+                                                    },
+                                                    "text": "$t:sirsoft-ecommerce.admin.personal_payment_detail.refunds.mileage_reclaimed|amount={{Number(refund.mileage_earn_reclaim_amount ?? 0).toLocaleString()}}"
+                                                }
+                                            ]
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Td",
+                                            "props": {
+                                                "className": "ecommerce-text-secondary ecommerce:py-2 ecommerce:pr-2"
+                                            },
+                                            "text": "{{refund.method_label ?? refund.method}}"
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Td",
+                                            "props": {
+                                                "className": "ecommerce-text-secondary ecommerce:py-2 ecommerce:pr-2 ecommerce:break-words"
+                                            },
+                                            "text": "{{refund.reason || '-'}}"
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Td",
+                                            "props": {
+                                                "className": "ecommerce:py-2 ecommerce:pr-2"
+                                            },
+                                            "children": [
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Span",
+                                                    "props": {
+                                                        "className": "ecommerce-text-primary ecommerce:block"
+                                                    },
+                                                    "text": "{{refund.status_label ?? refund.status}}"
+                                                },
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Span",
+                                                    "if": "{{!!refund.pg_error_message || !!refund.pg_error_code}}",
+                                                    "props": {
+                                                        "className": "ecommerce-text-danger-soft ecommerce:text-xs ecommerce:block"
+                                                    },
+                                                    "text": "{{refund.pg_error_message || refund.pg_error_code}}"
+                                                }
+                                            ]
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Td",
+                                            "props": {
+                                                "className": "ecommerce-text-secondary ecommerce:py-2"
+                                            },
+                                            "children": [
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Span",
+                                                    "props": {
+                                                        "className": "ecommerce:block"
+                                                    },
+                                                    "text": "{{refund.refunded_at || refund.created_at || '-'}}"
+                                                },
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Span",
+                                                    "if": "{{!!refund.processor_name}}",
+                                                    "props": {
+                                                        "className": "ecommerce-text-tertiary ecommerce:text-xs ecommerce:block"
+                                                    },
+                                                    "text": "{{refund.processor_name ?? ''}}"
+                                                }
+                                            ]
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

@@ -14,7 +14,8 @@
     "shipping_ready": "配送準備 {{count}}件",
     "shipping": "配送中 {{count}}件",
     "cancellations": "キャンセル {{count}}件",
-    "returns": "返品 {{count}}件"
+    "returns": "返品 {{count}}件",
+    "personal_payment": "本日の個人決済 {{count}}件 / {{amount}}"
   },
   "community": {
     "sales_graph": "販売状況",
@@ -30,6 +31,9 @@
     "no_inquiries": "未回答のお問い合わせがありません",
     "updated_at": "最終更新: {{time}}",
     "anonymous": "匿名",
-    "pending_reviews": "承認待ち {{count}}件"
+    "pending_reviews": "承認待ち {{count}}件",
+    "personal_payment_amount": "個人決済",
+    "total_personal_payment": "個人決済合計",
+    "total_personal_payment_value": "{{amount}}({{count}}件)"
   }
 }

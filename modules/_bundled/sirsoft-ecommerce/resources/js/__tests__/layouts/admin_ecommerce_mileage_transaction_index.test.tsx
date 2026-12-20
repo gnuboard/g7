@@ -818,7 +818,7 @@ describe('수동 지급/차감 모달 (_modal_manual_transaction.json)', () => {
    *
    * @scenario actor_permission=read_and_manage
    *
-   * @effects manual_modal_member_search_submits_uuid
+   * @effects manual_transaction_member_picker_submits_uuid
    */
   it('회원 검색 input 이 코어 users/search debounce 자동완성을 사용한다', () => {
     const searchInput = findFirst(modalManual, (n) => n.name === 'Input' && n.props?.debounce);
@@ -863,7 +863,7 @@ describe('수동 지급/차감 모달 (_modal_manual_transaction.json)', () => {
    *
    * @scenario actor_permission=read_and_manage
    *
-   * @effects manual_modal_member_search_submits_uuid
+   * @effects manual_transaction_member_picker_submits_uuid
    */
   it('selectedMember 는 member.uuid 를 저장하고 body 는 uuid 를 user_id 로 전송한다', () => {
     // 검색 결과 클릭 → uuid 저장 (id 추출 금지)
@@ -884,7 +884,7 @@ describe('수동 지급/차감 모달 (_modal_manual_transaction.json)', () => {
    *
    * @scenario actor_permission=read_and_manage
    *
-   * @effects manual_modal_member_search_submits_uuid
+   * @effects manual_transaction_member_picker_submits_uuid
    */
   it('검색 결과 드롭다운이 부유(absolute z-index)이고 부모 블록이 relative 다', () => {
     const block = findFirst(modalManual, (n) => n.id === 'member_search_block');

@@ -10,9 +10,9 @@
 | 훅 이름 | 유형 | 설명 | 발행 위치 |
 |---|---|---|---|
 | `sirsoft-tosspayments.payment.after_cancel` | action | 토스페이먼츠 결제 취소 완료 후 | `src/Services/TossPaymentsApiService.php:119` |
-| `sirsoft-tosspayments.payment.after_confirm` | action | 토스페이먼츠 결제 승인 완료 후 | `src/Controllers/PaymentCallbackController.php:177` |
+| `sirsoft-tosspayments.payment.after_confirm` | action | 토스페이먼츠 결제 승인 완료 후 | `src/Controllers/PaymentCallbackController.php:184` |
 | `sirsoft-tosspayments.payment.before_cancel` | action | 토스페이먼츠 결제 취소 API 호출 전 | `src/Services/TossPaymentsApiService.php:114` |
-| `sirsoft-tosspayments.payment.before_confirm` | action | 토스페이먼츠 결제 승인 API 호출 전 | `src/Controllers/PaymentCallbackController.php:170` |
+| `sirsoft-tosspayments.payment.before_confirm` | action | 토스페이먼츠 결제 승인 API 호출 전 | `src/Controllers/PaymentCallbackController.php:177` |
 <!-- @generated:hooks-published END -->
 
 <!-- @intent START -->
@@ -50,6 +50,13 @@
 | `sirsoft-ecommerce.payment.refund` | filter | `PaymentRefundListener` | `processRefund` | 10 |
 | `sirsoft-ecommerce.payment.registered_pg_providers` | filter | `RegisterPgProviderListener` | `registerProvider` | 10 |
 | `sirsoft-ecommerce.payment.supports_partial_cancel` | filter | `PaymentRefundListener` | `supportsPartialCancel` | 10 |
+| `sirsoft-ecommerce.personal_payment.approve` | filter | `PersonalPaymentListener` | `processApprove` | 10 |
+| `sirsoft-ecommerce.personal_payment.cash_receipt_cancel` | filter | `RegisterCashReceiptProviderListener` | `cancelForPersonalPayment` | 10 |
+| `sirsoft-ecommerce.personal_payment.cash_receipt_issue` | filter | `RegisterCashReceiptProviderListener` | `issueForPersonalPayment` | 10 |
+| `sirsoft-ecommerce.personal_payment.close_vbank` | filter | `PersonalPaymentListener` | `closeVbank` | 10 |
+| `sirsoft-ecommerce.personal_payment.refund` | filter | `PersonalPaymentListener` | `processRefund` | 10 |
+| `sirsoft-ecommerce.personal_payment.supports_partial_cancel` | filter | `PersonalPaymentListener` | `supportsPartialCancel` | 10 |
+| `sirsoft-ecommerce.personal_payment.void_approval` | filter | `PersonalPaymentListener` | `voidApproval` | 10 |
 | `sirsoft-ecommerce.settings.filter_available_payment_methods` | filter | `RegisterTossPaymentMethodsListener` | `injectTossMethods` | 20 |
 | `sirsoft-gdpr.necessary_storage.filter_provided_keys` | filter | `ProvideNecessaryStorageKeysListener` | `provide` | 10 |
 <!-- @generated:hooks-subscribed END -->
@@ -107,6 +114,23 @@ ko·en 만 실으면 일본어 화면에 번역이 있는데도 한국어 이름
 `payment_meta.pg_raw_response.cancels` 갱신)는 환불 성패와 분리됩니다 — 저장이 실패해도 환불 결과는
 성공이고 실패는 로그로만 남습니다. 다음 취소 응답이 그 결제의 전체 취소 이력을 싣고 오므로 장부는
 그때 다시 맞춰집니다.
+
+### 개인결제(PP)
+
+이커머스 개인결제(`PP` 채번)의 PG 필터 가운데 `personal_payment.approve`·`void_approval`·`refund`·`close_vbank`·`supports_partial_cancel`
+다섯을 `PersonalPaymentListener` 가, 현금영수증 `personal_payment.cash_receipt_issue`·`cash_receipt_cancel` 둘을
+`RegisterCashReceiptProviderListener` 가 구현합니다. 콜백 컨트롤러는 주문번호가 PP 번호면(`isPersonalPaymentNumber`) 모듈의
+`PersonalPaymentCallback::approveAndRedirect()` 에 승인을 맡기고, 결제창 닫힘·실패는 `markPersonalPaymentWindowClosed()` 로 보고합니다.
+
+- **승인** — 콜백 금액을 Confirm **전에** 이 시도의 PG 청구액(`resolvePersonalPaymentCharge()`, 마일리지를 뺀 몫)과 대조하고, Confirm 응답의
+  `totalAmount`·`orderId` 가 어긋나면 승인을 직접 취소한 뒤 실패로 돌려줍니다. 응답 상태가 `WAITING_FOR_DEPOSIT` 이면 가상계좌 발급 결과
+  (`status=waiting_deposit` + 은행·계좌·예금주·입금 기한)를 돌려줍니다.
+- **가상계좌 입금** — 입금 통보 웹훅의 주문번호가 PP 번호면 웹훅 본문을 믿지 않고 결제 조회 API(`getPayment`)로 그 거래가 `DONE` 이고
+  주문번호가 같은지 확인한 뒤 `recordPersonalPaymentDeposit()` 으로 반영합니다.
+- **환불·부분 취소** — 부분 환불은 금액을 명시합니다(토스는 금액 미지정 = 전액). 휴대폰 결제의 부분 취소는 결제한 달에만 받습니다.
+- **가상계좌 닫기** — 입금 전 취소·만료 때 결제 취소 API 로 계좌를 닫습니다. `supports_vbank_refund` 는 구현하지 않아 가상계좌 환불의 기본은 수동 송금입니다.
+
+인자·반환 키·멱등 규칙은 쇼핑몰 모듈 `modules/_bundled/sirsoft-ecommerce/docs/api/personal-payments.md` 「결제 플러그인 연동 계약」이 단일 출처입니다.
 <!-- @intent END -->
 
 ## 훅 리스너
@@ -118,9 +142,10 @@ ko·en 만 실으면 일본어 화면에 번역이 있는데도 한국어 이름
 | `ClaimPaymentRefundListener` | 1개 | 명시 등록 | ✅ | `src/Listeners/ClaimPaymentRefundListener.php` |
 | `ExemptRequiredFieldsRoutesListener` | 1개 | 명시 등록 | ✅ | `src/Listeners/ExemptRequiredFieldsRoutesListener.php` |
 | `PaymentRefundListener` | 2개 | 명시 등록 | ✅ | `src/Listeners/PaymentRefundListener.php` |
+| `PersonalPaymentListener` | 5개 | 명시 등록 | ✅ | `src/Listeners/PersonalPaymentListener.php` |
 | `ProvideNecessaryStorageKeysListener` | 1개 | 명시 등록 | ✅ | `src/Listeners/ProvideNecessaryStorageKeysListener.php` |
 | `ProvidePaymentMethodDisplayLabelListener` | 1개 | 명시 등록 | ✅ | `src/Listeners/ProvidePaymentMethodDisplayLabelListener.php` |
-| `RegisterCashReceiptProviderListener` | 3개 | 명시 등록 | ✅ | `src/Listeners/RegisterCashReceiptProviderListener.php` |
+| `RegisterCashReceiptProviderListener` | 5개 | 명시 등록 | ✅ | `src/Listeners/RegisterCashReceiptProviderListener.php` |
 | `RegisterPgProviderListener` | 2개 | 명시 등록 | ✅ | `src/Listeners/RegisterPgProviderListener.php` |
 | `RegisterTossPaymentMethodsListener` | 1개 | 명시 등록 | ✅ | `src/Listeners/RegisterTossPaymentMethodsListener.php` |
 | `ValidateRedirectUrlSettingsListener` | 1개 | 명시 등록 | ✅ | `src/Listeners/ValidateRedirectUrlSettingsListener.php` |

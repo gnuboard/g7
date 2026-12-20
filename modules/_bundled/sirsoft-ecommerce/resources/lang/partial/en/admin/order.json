@@ -165,19 +165,6 @@
       "confirm": "Confirm"
     },
     "modal": {
-      "send_sms": {
-        "title": "Send Message",
-        "description": "Send an SMS text message.",
-        "phone": "Phone Number",
-        "phone_placeholder": "010-1234-5678",
-        "message": "Message",
-        "message_placeholder": "Enter message content",
-        "char_count": "{{count}} chars",
-        "char_count_one": "{{count}} char",
-        "plugin_label": "SMS Plugin",
-        "cancel": "Cancel",
-        "send": "Send"
-      },
       "send_email": {
         "title": "Send Message",
         "description": "Send an email message.",
@@ -324,7 +311,9 @@
         "refund_bank_empty_hint": "No banks are registered for refund accounts. Register them first under Settings > Order settings > Manage banks.",
         "refund_bank_partial_notice": "If you fill in any one of the three fields, the others are required.",
         "partial_unsupported": "This payment method supports full cancellation only. Cancelling part of the items or quantities will be rejected by the payment gateway.",
-        "partial_unsupported_vbank_awaiting": "Orders awaiting a virtual account deposit can only be cancelled in full. The issued account amount cannot be changed, so a partial cancellation would leave the customer's deposit unconfirmed."
+        "partial_unsupported_vbank_awaiting": "Orders awaiting a virtual account deposit can only be cancelled in full. The issued account amount cannot be changed, so a partial cancellation would leave the customer's deposit unconfirmed.",
+        "personal_payment_notice": "{{count}} paid linked personal payments — cancelling this order does not refund them. Refund them separately on the personal payment detail.",
+        "personal_payment_notice_one": "{{count}} paid linked personal payment — cancelling this order does not refund it. Refund it separately on the personal payment detail."
       }
     },
     "claim_history": {
@@ -475,13 +464,16 @@
     },
     "tax_invoice": {
       "needs_review": "This order has cancellations, but an issued tax invoice remains. Tax invoice cancellation or re-issuance is not automated — handle it directly with the tax authority."
+    },
+    "personal_payments": {
+      "title": "Additional payments (personal payments)",
+      "notice": "Not included in the order amount or refunds. Refund them separately on the personal payment detail.",
+      "create_button": "Create personal payment"
     }
   },
   "preset": {
     "label": "Search Preset",
     "applied": "{{name}} preset has been applied.",
-    "today_payment": "Today's Payments",
-    "bank_pending": "Bank Transfer Pending",
     "add_new": "Add New Preset",
     "delete_confirm_message": "Are you sure you want to delete '{{name}}' preset?",
     "delete_confirm_title": "Delete Preset",
@@ -546,73 +538,21 @@
       "cancelled": "Cancelled",
       "confirmed": "Confirmed"
     },
-    "claim_status": "Claim Status",
-    "claim_mode": "Claim Mode",
-    "claim_refund": "Refund",
-    "claim_refund_options": {
-      "requested": "Refund Requested",
-      "hold": "Refund Hold",
-      "approved": "Refund Approved",
-      "rejected": "Refund Rejected",
-      "completed": "Refund Completed"
-    },
-    "claim_return": "Return",
-    "claim_return_options": {
-      "requested": "Return Requested",
-      "payment_pending": "Return Payment Pending",
-      "hold": "Return Hold",
-      "approved": "Return Approved",
-      "pickup_in_progress": "Return Pickup In Progress",
-      "pickup_completed": "Return Pickup Completed",
-      "rejected": "Return Rejected",
-      "completed": "Return Completed"
-    },
-    "claim_exchange": "Exchange",
-    "claim_exchange_options": {
-      "requested": "Exchange Requested",
-      "payment_pending": "Exchange Payment Pending",
-      "hold": "Exchange Hold",
-      "approved": "Exchange Approved",
-      "pickup_in_progress": "Exchange Pickup In Progress",
-      "pickup_completed": "Exchange Pickup Completed",
-      "rejected": "Exchange Rejected",
-      "reshipping": "Exchange Reshipping",
-      "reshipping_completed": "Exchange Delivery Completed",
-      "completed": "Exchange Completed"
-    },
     "delivery_method": "Delivery Method",
     "delivery_options": {
-      "parcel": "Parcel",
-      "direct": "Direct Delivery",
-      "mail": "Mail",
-      "pickup": "Pickup",
       "quick": "Quick Delivery"
     },
     "payment_method": "Payment Method",
-    "payment_options": {
-      "bank": "Bank Transfer",
-      "card": "Credit Card",
-      "virtual": "Virtual Account",
-      "naver": "Naver Pay",
-      "kakao": "Kakao Pay",
-      "toss": "Toss Pay"
-    },
+    "payment_method_inactive": "(off)",
+    "payment_method_placeholder": "Select payment methods",
+    "payment_method_no_options": "No payment methods to choose from",
     "category": "Product Category",
     "category_level": "Category {{level}}",
     "price": "Purchase Amount",
     "currency_select": "Currency",
     "min_price": "Min Amount",
     "max_price": "Max Amount",
-    "currency": "KRW",
     "country": "Shipping Country",
-    "country_options": {
-      "kr": "South Korea",
-      "us": "United States",
-      "jp": "Japan",
-      "cn": "China",
-      "ru": "Russia",
-      "tw": "Taiwan"
-    },
     "device": "Purchase Device",
     "device_options": {
       "pc": "PC",
@@ -653,8 +593,6 @@
   "action": {
     "search": "Search",
     "reset": "Reset",
-    "save_preset": "Save Preset",
-    "excel_download": "Excel Download",
     "print": "Print",
     "view": "View",
     "view_detail": "View Details",
@@ -662,76 +600,33 @@
     "search_by_orderer": "Search by Orderer"
   },
   "batch": {
-    "selected_count": "{{count}} selected",
-    "status_change": "Change Order Status",
-    "shipping_process": "Process Shipping",
-    "carrier": "Carrier",
     "carrier_options": {
       "cj": "CJ Logistics",
       "lotte": "Lotte Global",
       "hanjin": "Hanjin Express",
       "post": "Korea Post"
-    },
-    "tracking_number": "Tracking Number",
-    "batch_change": "Batch Change"
+    }
   },
   "table": {
-    "total_count": "Total {{count}}",
-    "sort": {
-      "latest": "Latest Order",
-      "oldest": "Oldest Order",
-      "amount_high": "Highest Amount",
-      "amount_low": "Lowest Amount"
-    },
-    "per_page": "{{count}} per page",
-    "excel_download": "Excel Download",
     "columns": {
       "checkbox": "Select",
       "no": "No",
-      "order_date": "Order Date",
-      "order_number": "Order Number",
-      "order_status": "Order Status",
-      "order_amount": "Order Amount",
-      "product": "Product",
-      "orderer": "Orderer",
-      "payment_method": "Payment",
-      "country": "Country",
-      "delivery_method": "Delivery",
-      "action": "Action",
-      "actions": "Actions"
+      "action": "Action"
     }
   },
   "mobile": {
-    "orderer": "Orderer",
     "payment": "Payment",
     "shipping": "Shipping",
-    "shipping_country": "Shipping Country",
-    "payment_delivery": "Payment / Delivery",
-    "country": "Country"
+    "shipping_country": "Shipping Country"
   },
   "modal": {
-    "excel_download": {
-      "title": "Excel Download",
-      "description": "Select the range of orders to download.",
-      "option_search": "Download with current search conditions",
-      "option_search_desc": "Total {{count}} orders will be downloaded.",
-      "option_search_desc_one": "Total {{count}} order will be downloaded.",
-      "option_selected": "Download selected orders only",
-      "option_selected_desc": "{{count}} orders will be downloaded.",
-      "option_selected_desc_one": "{{count}} order will be downloaded.",
-      "cancel": "Cancel",
-      "download": "Download"
-    },
     "preset_manage": {
       "title": "Preset Management",
-      "description": "Manage search presets.",
-      "add_preset": "Add New Preset",
       "add_new": "Add New Preset",
       "empty": "No presets saved."
     },
     "preset_save": {
       "title": "Save Preset",
-      "description": "Save current search conditions as a preset.",
       "placeholder": "Enter preset name",
       "save": "Save"
     },
@@ -777,17 +672,7 @@
     "lowest_amount": "Lowest Amount"
   },
   "excel": {
-    "title": "Excel Download",
-    "description": "Select the range of orders to download",
-    "download": "Download",
-    "download_success": "Excel file has been downloaded",
-    "download_failed": "Failed to download the Excel file",
-    "option_search": "Download with current search criteria",
-    "option_search_desc": "Total {{count}} orders will be downloaded",
-    "option_search_desc_one": "Total {{count}} order will be downloaded",
-    "option_selected": "Download selected orders only",
-    "option_selected_desc": "{{count}} orders will be downloaded",
-    "option_selected_desc_one": "{{count}} order will be downloaded"
+    "download_failed": "Failed to download the Excel file"
   },
   "bulk": {
     "selected_count": "{{count}} selected",

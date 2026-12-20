@@ -351,14 +351,14 @@ null 아님으로 가정하지 마세요 — 작성자 표시는 `ProductReview:
 <!-- @generated:extension-points-summary START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
 | 확장점 | 수 | 상세 |
 |---|---|---|
-| 발행 훅 | 734개 | [발행 훅](docs/extension-points.md#발행-훅) |
-| 구독 훅 | 271개 | [구독 훅](docs/extension-points.md#구독-훅) |
-| 훅 리스너 | 65개 | [훅 리스너](docs/extension-points.md#훅-리스너) |
+| 발행 훅 | 767개 | [발행 훅](docs/extension-points.md#발행-훅) |
+| 구독 훅 | 288개 | [구독 훅](docs/extension-points.md#구독-훅) |
+| 훅 리스너 | 66개 | [훅 리스너](docs/extension-points.md#훅-리스너) |
 | 레이아웃 확장 | 16개 | [레이아웃 확장](docs/extension-points.md#레이아웃-확장) |
 | 미들웨어 | 4개 | [미들웨어](docs/extension-points.md#미들웨어) |
 | 브로드캐스트 채널 | 0개 | [브로드캐스트 채널](docs/extension-points.md#브로드캐스트-채널) |
-| 스케줄 | 16개 | [스케줄](docs/extension-points.md#스케줄) |
-| 알림 정의 | 67개 | [알림 정의](docs/extension-points.md#알림-정의) |
+| 스케줄 | 17개 | [스케줄](docs/extension-points.md#스케줄) |
+| 알림 정의 | 74개 | [알림 정의](docs/extension-points.md#알림-정의) |
 <!-- @generated:extension-points-summary END -->
 
 <!-- @intent START -->
@@ -428,11 +428,13 @@ CRUD 를 바꾸고 싶으면 이 4종 중 하나를 잡으면 되고, 이 모듈
 - [ ] 목록 응답에 하위 컬렉션(옵션·이미지)을 실을 때 화면이 실제로 그리는 것만 — Repository 의 `relations:` 와 Resource 의 `whenLoaded` 를 함께 본다
 - [ ] 결제수단·PG 관련 선언을 바꾸면 기설치본 `order_settings.json` 을 정정하는 업그레이드 스텝 동반 (자기 접두사만, 멱등)
 - [ ] 새 관리자 화면을 추가하면 그 화면의 권한(`getPermissions()`)·메뉴(`getAdminMenus()`)·라우트 이름이 서로 가리키는 대상이 일치하는지 확인
+- [ ] 데이터 소스 없는 시안 화면을 라우트에 올리지 않는다(시안은 라우트 없이 두거나 디자인 문서로) — 예시 값이 박히고 단추가 무동작인 화면이 주소로 열려 운영자가 실제 기능으로 오인한다(무통장 입금·결제 실패 이력·엑셀 내려받기 시안 화면과 고아 시안·휴면 모달을 지웠다)
 - [ ] 레이아웃·컴포넌트·`data_source` 를 건드렸다면 [`docs/editor-spec.md`](docs/editor-spec.md) 의 동반 의무 표를 따라 `editor-spec.json` 을 함께 갱신 — 샘플이 없는 `data_source` 는 편집기 캔버스에서만 빈 화면이 되고 실제 화면은 정상이라 오류도 경고도 남지 않는다. 반영은 `php artisan module:update sirsoft-ecommerce --force`
 - [ ] 개인정보 보유기간 핸들러(`src/Privacy/`)를 고칠 때는 건수(`preview()`)·대상 명단(`targets()`)·실행(`process()`)이 **같은 조건식**을 쓰는지, 명단 권한(`targetPermissions()` = 설정 읽기 + 주문 읽기)을 지키는지, 명단 행을 코어 값 객체 `App\Privacy\DTO\PrivacyRetentionTarget` 로 내는지 확인 — 계약 전체는 [코어 개인정보 보유기간 처리 가이드](../../../docs/backend/privacy-retention.md)
 
 - [ ] 클레임 상태 Enum(`ExchangeStatusEnum` · `ReturnStatusEnum` · `RefundStatusEnum`)의 전이를 바꾸면 `canTransitionTo()` · 알림 정의(상태별 항목) · `ClaimActivityLogListener` · 화면의 `adminAssignableValues()` 를 함께 본다 — 한 곳만 고치면 전이는 되는데 알림·로그만 조용히 빠진다
 - [ ] 클레임 추가결제 계약(`claim_payment.approve` / `.refund` 필터의 인자·반환 키)을 바꾸면 결제 플러그인 4종의 리스너와 그 플러그인들의 `dependencies.modules.sirsoft-ecommerce` 하한을 함께 올린다
+- [ ] PG 플러그인이 클레임 추가결제(`CP` 채번) 분기를 갖는 자리(콜백·결제창 닫힘 보고·가상계좌 통보·웹훅·승인/환불 리스너)에는 개인결제(`PP` 채번) 분기도 둔다 — 주문 밖 결제 건은 두 종류이고 한쪽만 있으면 다른 쪽 결제가 주문 조회로 빠져 404·미반영이 된다. 주문 밖 결제 건 종류를 더하면 `isClaimPaymentNumber`·`isPersonalPaymentNumber` 가 나오는 PG 플러그인 자리 전부(`grep -rn "isClaimPaymentNumber\|isPersonalPaymentNumber" plugins/_bundled`)에 그 분기를 함께 더한다
 - [ ] 클레임 금액 표시를 추가할 때 보조 통화 줄(`mc_*`)은 바로 위 기준 통화 줄과 같은 필드·같은 게이트로 — 서버가 만든 맵을 나열만 하고 화면에서 더하거나 곱하지 않는다
 - [ ] 응답에 통화 코드 맵(`mc_*`)을 새로 실을 때 비면 `[]` 가 아니라 빈 객체 `{}` 로 낸다(1.3.1~, claims.md 「모든 `mc_*` 가 같다」) — `formatStoredMultiCurrency()` 를 거치거나 `ClaimResource::emptyMultiCurrencyMapsAsObjects()` 처럼 **응답 경계에서만** 바꾼다. 같은 맵을 서비스가 PHP 배열로 읽는 표시기(`CalculationSnapshotPresenter`)·서비스 반환값은 바꾸지 않는다
 - [ ] 수정 라우트와 등록 라우트가 한 레이아웃을 공유하는 폼(`admin_ecommerce_product_form`·`admin_ecommerce_shipping_policy_form`)은 생성 조건 `init_actions` 에서 `form: null` 로 직전 레코드를 비운 뒤 기본값을 쓴다 — 엔진은 `layout_name` 이 바뀔 때만 `_local` 을 비운다. 생성 모드에서도 폼을 채우는 `initLocal` 데이터소스(복사 `copy_source` 등)는 문자열형이 아니라 `{"_merge":"replace","form":"{{data}}"}` 맵으로 둔다 — 문자열형은 엔진이 기존 form 과 깊은 병합해 잔존을 페이로드에 섞는다(트러블슈팅 state-global 사례 7)
@@ -497,10 +499,10 @@ CRUD 를 바꾸고 싶으면 이 4종 중 하나를 잡으면 되고, 이 모듈
 <!-- @generated:test-commands START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
 | 종류 | 개수 | 위치 |
 |---|---|---|
-| PHPUnit | 909개 | `modules/_bundled/sirsoft-ecommerce/tests` |
-| Vitest | 358개 | `vitest.config.ts` |
-| Playwright | 91개 | `tests/Playwright` |
-| 시나리오 매니페스트 | 598개 | `tests/scenarios` |
+| PHPUnit | 935개 | `modules/_bundled/sirsoft-ecommerce/tests` |
+| Vitest | 362개 | `vitest.config.ts` |
+| Playwright | 93개 | `tests/Playwright` |
+| 시나리오 매니페스트 | 607개 | `tests/scenarios` |
 
 기저 TestCase: `tests/ModuleTestCase.php` — 확장 테스트는 이 클래스를 상속합니다 (`Tests\TestCase` 직접 상속 금지).
 

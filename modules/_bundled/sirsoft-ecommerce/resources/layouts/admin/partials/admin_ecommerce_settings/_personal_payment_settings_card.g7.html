@@ -1,0 +1,84 @@
+<!-- 쇼핑몰 설정 「주문설정」 탭 — 개인결제 카드. 개인결제에 쓸 결제수단을 주문 결제수단 목록과 따로 고르고,
+  작성 화면이 채울 기본 유효 기간(일)을 정한다. 값은 `order_settings.personal_payment` 한 덩어리로 주문설정 저장에 함께 실린다.
+  후보 줄은 주문 결제수단 목록의 순서를 그대로 따르고 고객이 고를 수 없는 수단(마일리지·예치금·무료)은 줄 자체가 없다.
+  주문 결제수단에서 꺼진 수단은 체크를 지우지 않고 잠가 둔다 — 다시 켜면 개인결제에서도 되살아난다. -->
+<partial description="쇼핑몰 설정 - 개인결제 결제수단 카드">
+  <div id="personal_payment_card" data-ref="personal_payment_card" class="ecommerce-admin-card">
+    <div class="ecommerce-flex-between ecommerce:gap-3 ecommerce:flex-wrap ecommerce:mb-2">
+      <div>
+        <h3 class="ecommerce-card-title">$t:sirsoft-ecommerce.admin.settings.order_settings.personal_payment.title</h3>
+        <div class="ecommerce-card-description">$t:sirsoft-ecommerce.admin.settings.order_settings.personal_payment.description</div>
+      </div>
+      <div class="ecommerce-flex-center ecommerce:gap-2">
+        <button data-ref="personal_payment_select_all" type="button" class="ecommerce-btn ecommerce-btn-secondary ecommerce-btn-sm" disabled="{{_computed.isReadOnly}}">
+          <on type="click">
+            <!-- 모두 선택 — 지금 켜진 후보 수단을 전부 체크한다. 이미 체크된 꺼진 수단·연결 끊긴 id 는 그대로 둔다(운영자가 [빼기]로 따로 지운다). -->
+            <set-state target="local" form.order_settings.personal_payment="{{({ default_expire_days: _local.form?.order_settings?.personal_payment?.default_expire_days ?? 7, ...(_local.form?.order_settings?.personal_payment ?? {}), payment_methods: [...new Set([...(_local.form?.order_settings?.personal_payment?.payment_methods ?? []), ...(_computed.personalPaymentCandidates ?? []).filter(m =&gt; m.is_active).map(m =&gt; m.id)])] })}}" :hasChanges="true"/>
+          </on>
+          <span>$t:sirsoft-ecommerce.admin.settings.order_settings.personal_payment.select_all</span>
+        </button>
+        <button data-ref="personal_payment_select_none" type="button" class="ecommerce-btn ecommerce-btn-secondary ecommerce-btn-sm" disabled="{{_computed.isReadOnly}}">
+          <on type="click">
+            <!-- 모두 해제 — 켜진 후보 수단의 체크만 푼다. 꺼진 수단의 저장값은 지우지 않는다(잠긴 줄은 운영자가 바꿀 수 없는 값이다). -->
+            <set-state target="local" form.order_settings.personal_payment="{{({ default_expire_days: _local.form?.order_settings?.personal_payment?.default_expire_days ?? 7, ...(_local.form?.order_settings?.personal_payment ?? {}), payment_methods: (_local.form?.order_settings?.personal_payment?.payment_methods ?? []).filter(id =&gt; !(_computed.personalPaymentCandidates ?? []).some(m =&gt; m.id === id &amp;&amp; m.is_active)) })}}" :hasChanges="true"/>
+          </on>
+          <span>$t:sirsoft-ecommerce.admin.settings.order_settings.personal_payment.select_none</span>
+        </button>
+      </div>
+    </div>
+    <p class="ecommerce-form-hint ecommerce:mb-3">$t:sirsoft-ecommerce.admin.settings.order_settings.personal_payment.help</p>
+    <span class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.settings.order_settings.personal_payment.methods_label</span>
+    <!-- 후보 수단 목록의 높이 상한 — 주문 결제수단 카드(payment_methods_scroll)와 같은 500px·휴대 화면 70vh 상한을 두고 안에서 스크롤한다.
+      결제수단은 플러그인이 붙을 때마다 늘어 카드가 길어졌다. [모두 선택]·[모두 해제]·오류·기본 유효 기간·알림톡 안내는 이 감싸개 밖이라 늘 보인다.
+      연결 끊긴 수단 줄도 같은 목록이라 함께 스크롤한다. -->
+    <div data-ref="personal_payment_method_rows" class="ecommerce:w-full ecommerce-stack-tight ecommerce:max-h-[500px] ecommerce:overflow-y-auto ecommerce:pr-1">
+      <responsive on="portable" class-merge="ecommerce:max-h-[70vh]"/>
+      <!-- 후보 수단 한 줄 — 체크박스·아이콘(브랜드 마크)·이름·PG 이름. 꺼진 수단은 흐리게 잠그고 배지로 이유를 말한다. -->
+      <label data-each="$ppMethod in {{_computed.personalPaymentCandidates ?? []}}" data-payment-method="{{$ppMethod.id}}" class="{{$ppMethod.is_active ? 'ecommerce-flex-center ecommerce:gap-3 ecommerce:border ecommerce:rounded-lg ecommerce:p-3 ecommerce:border-gray-200 ecommerce:dark:border-gray-700 ecommerce:bg-white ecommerce:dark:bg-gray-800' : 'ecommerce-flex-center ecommerce:gap-3 ecommerce:border ecommerce:rounded-lg ecommerce:p-3 ecommerce:border-gray-200 ecommerce:dark:border-gray-700 ecommerce:bg-gray-50 ecommerce:dark:bg-gray-900 ecommerce:opacity-60'}}">
+        <input type="checkbox" data-testid="{{'pp-method-checkbox-' + $ppMethod.id}}" checked="{{(_local.form?.order_settings?.personal_payment?.payment_methods ?? []).includes($ppMethod.id)}}" disabled="{{_computed.isReadOnly || !$ppMethod.is_active}}" aria-label="{{$localized($ppMethod._cached_name, 'sirsoft-ecommerce::settings.payment_methods.' + ($ppMethod.id ?? '') + '.name') || $ppMethod.id}}" class="ecommerce:w-4 ecommerce:h-4 ecommerce:rounded ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:text-blue-600 ecommerce:focus:ring-blue-500">
+          <on type="change">
+            <!-- 체크하면 개인결제 수단 목록에 더하고, 풀면 뺀다. 기본 유효 기간이 아직 없으면 기본값 7 을 함께 싣는다(저장 검증이 둘을 함께 요구한다). -->
+            <set-state target="local" form.order_settings.personal_payment="{{({ default_expire_days: _local.form?.order_settings?.personal_payment?.default_expire_days ?? 7, ...(_local.form?.order_settings?.personal_payment ?? {}), payment_methods: $event.target.checked ? [...new Set([...(_local.form?.order_settings?.personal_payment?.payment_methods ?? []), $ppMethod.id])] : (_local.form?.order_settings?.personal_payment?.payment_methods ?? []).filter(id =&gt; id !== $ppMethod.id) })}}" :hasChanges="true"/>
+          </on>
+        </input>
+        <brand-mark data-type="composite" data-if="{{$ppMethod._cached_brand_mark}}" brandMark="{{$ppMethod._cached_brand_mark}}" :size="24"/>
+        <icon data-if="{{!$ppMethod._cached_brand_mark}}" name="{{$ppMethod._cached_icon ?? 'circle-question'}}" class="ecommerce-text-secondary ecommerce:text-xl"/>
+        <div class="ecommerce:flex-1 ecommerce:min-w-0 ecommerce-flex-center ecommerce:gap-2 ecommerce:flex-wrap">
+          <span class="ecommerce:font-medium ecommerce:text-gray-900 ecommerce:dark:text-gray-100 ecommerce:break-keep">{{$localized($ppMethod._cached_name, 'sirsoft-ecommerce::settings.payment_methods.' + ($ppMethod.id ?? '') + '.name') || $ppMethod.id}}</span>
+          <span data-if="{{!$ppMethod.is_active}}" data-testid="{{'pp-method-inactive-badge-' + $ppMethod.id}}" class="ecommerce:inline-flex ecommerce:items-center ecommerce:whitespace-nowrap ecommerce:px-2 ecommerce:py-0.5 ecommerce:rounded ecommerce:text-xs ecommerce:font-medium ecommerce:bg-gray-100 ecommerce:text-gray-700 ecommerce:dark:bg-gray-800 ecommerce:dark:text-gray-300">
+            <icon name="lock" class="ecommerce:text-xs ecommerce:mr-1"/>
+            <span>$t:sirsoft-ecommerce.admin.settings.order_settings.personal_payment.inactive_badge</span>
+          </span>
+        </div>
+        <span class="ecommerce-text-hint ecommerce:whitespace-nowrap">{{$ppMethod.pg_provider ? ((((_local.form?.available_pg_providers ?? []).find(p =&gt; p.id === $ppMethod.pg_provider))?.name ? $localized(((_local.form?.available_pg_providers ?? []).find(p =&gt; p.id === $ppMethod.pg_provider)).name) : $ppMethod.pg_provider)) : ($ppMethod.needs_pg ? $t('sirsoft-ecommerce.admin.settings.order_settings.personal_payment.pg_default') : $t('sirsoft-ecommerce.admin.settings.order_settings.payment_methods.pg_not_required'))}}</span>
+      </label>
+      <!-- 연결 끊긴 수단 — 플러그인이 지워져 결제수단 행이 사라졌거나(`_orphaned`) 목록에 없는 id. 거르기에서는 이미 빠지지만 저장 검증이 거절하므로 [빼기]로 지운다. -->
+      <div data-each="$ppOrphanId in {{_computed.personalPaymentOrphanIds ?? []}}" class="ecommerce-flex-center ecommerce:gap-3 ecommerce:border ecommerce:rounded-lg ecommerce:p-3 ecommerce:bg-red-50 ecommerce:dark:bg-red-900/20 ecommerce:border-red-300 ecommerce:dark:border-red-700">
+        <icon name="link-slash" class="ecommerce:text-red-500 ecommerce:dark:text-red-400"/>
+        <div class="ecommerce:flex-1 ecommerce:min-w-0 ecommerce-flex-center ecommerce:gap-2 ecommerce:flex-wrap">
+          <span class="ecommerce:font-medium ecommerce:text-gray-900 ecommerce:dark:text-gray-100">{{$ppOrphanId}}</span>
+          <span data-testid="{{'pp-method-orphaned-badge-' + $ppOrphanId}}" class="ecommerce:inline-flex ecommerce:items-center ecommerce:whitespace-nowrap ecommerce:px-2 ecommerce:py-0.5 ecommerce:rounded ecommerce:text-xs ecommerce:font-medium ecommerce:bg-red-100 ecommerce:text-red-800 ecommerce:dark:bg-red-900/30 ecommerce:dark:text-red-400">$t:sirsoft-ecommerce.admin.settings.order_settings.personal_payment.orphaned_badge</span>
+        </div>
+        <button type="button" data-testid="{{'pp-method-remove-' + $ppOrphanId}}" class="ecommerce-btn ecommerce-btn-secondary ecommerce-btn-sm" disabled="{{_computed.isReadOnly}}">
+          <on type="click">
+            <!-- 빼기 — 연결 끊긴 id 를 개인결제 수단 목록에서 지운다. -->
+            <set-state target="local" form.order_settings.personal_payment="{{({ default_expire_days: _local.form?.order_settings?.personal_payment?.default_expire_days ?? 7, ...(_local.form?.order_settings?.personal_payment ?? {}), payment_methods: (_local.form?.order_settings?.personal_payment?.payment_methods ?? []).filter(id =&gt; id !== $ppOrphanId) })}}" :hasChanges="true"/>
+          </on>
+          <span>$t:sirsoft-ecommerce.admin.settings.order_settings.personal_payment.remove</span>
+        </button>
+      </div>
+      <p data-if="{{Array.isArray(_local.form?.order_settings?.payment_methods) &amp;&amp; (_computed.personalPaymentCandidates ?? []).length === 0}}" class="ecommerce-text-hint">$t:sirsoft-ecommerce.admin.settings.order_settings.personal_payment.no_candidates</p>
+    </div>
+    <span data-if="{{_local.errors?.['order_settings.personal_payment.payment_methods'] || _local.errors?.['order_settings.personal_payment']}}" data-testid="pp-methods-error" class="ecommerce-form-error-xs ecommerce:mt-2 ecommerce:block">{{(_local.errors?.['order_settings.personal_payment.payment_methods'] ?? _local.errors?.['order_settings.personal_payment'])?.[0] ?? ''}}</span>
+    <span data-if="{{Object.keys(_local.errors ?? {}).some(k =&gt; k.startsWith('order_settings.personal_payment.payment_methods.'))}}" data-testid="pp-method-item-error" class="ecommerce-form-error-xs ecommerce:mt-1 ecommerce:block">{{Object.entries(_local.errors ?? {}).filter(([k]) =&gt; k.startsWith('order_settings.personal_payment.payment_methods.')).map(([, v]) =&gt; (Array.isArray(v) ? v[0] : v)).join(' ')}}</span>
+    <div data-ref="personal_payment_expire_days_row" class="ecommerce-flex-center ecommerce:gap-2 ecommerce:flex-wrap ecommerce:mt-4 ecommerce:pt-4 ecommerce:border-t ecommerce:border-gray-200 ecommerce:dark:border-gray-700">
+      <span class="ecommerce-text-body">$t:sirsoft-ecommerce.admin.settings.order_settings.personal_payment.default_expire_days_label</span>
+      <input type="number" name="order_settings.personal_payment.default_expire_days" aria-label="$t:sirsoft-ecommerce.admin.settings.order_settings.personal_payment.default_expire_days_label" value="{{_local.form?.order_settings?.personal_payment?.default_expire_days ?? 7}}" min="{{_local?.form?._meta?.limits?.personal_payment_default_expire_days_min ?? 1}}" max="{{_local?.form?._meta?.limits?.personal_payment_default_expire_days_max ?? 90}}" step="1" class="{{_local.errors?.['order_settings.personal_payment.default_expire_days'] ? 'ecommerce-input ecommerce-input-error ecommerce:w-20' : 'ecommerce-input ecommerce:w-20'}}" disabled="{{_computed.isReadOnly}}"/>
+      <span class="ecommerce-text-body">$t:sirsoft-ecommerce.admin.settings.order_settings.personal_payment.default_expire_days_suffix</span>
+      <p class="ecommerce-form-hint ecommerce:w-full">$t:sirsoft-ecommerce.admin.settings.order_settings.personal_payment.default_expire_days_hint</p>
+      <span data-if="{{_local.errors?.['order_settings.personal_payment.default_expire_days']}}" class="ecommerce-form-error-xs ecommerce:w-full ecommerce:mt-1">{{_local.errors?.['order_settings.personal_payment.default_expire_days']?.[0] ?? ''}}</span>
+    </div>
+    <!-- 알림톡 안내 — 알림톡은 카카오가 승인한 템플릿이 있어야 나간다. 승인 전에는 보내기 창에서 알림톡이 빠지거나 실패하므로 카드 하단에 미리 알린다. -->
+    <p data-ref="personal_payment_alimtalk_notice" class="ecommerce-form-hint ecommerce:mt-3">$t:sirsoft-ecommerce.admin.settings.order_settings.personal_payment.alimtalk_notice</p>
+  </div>
+</partial>

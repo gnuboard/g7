@@ -24,10 +24,12 @@ use Modules\Sirsoft\Ecommerce\Models\ClaimPayment;
 use Modules\Sirsoft\Ecommerce\Models\MileageTransaction;
 use Modules\Sirsoft\Ecommerce\Models\Order;
 use Modules\Sirsoft\Ecommerce\Models\OrderOption;
+use Modules\Sirsoft\Ecommerce\Models\PersonalPayment;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ClaimPaymentRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\MileageBalanceRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\MileageTransactionRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\OrderOptionRepositoryInterface;
+use Modules\Sirsoft\Ecommerce\Repositories\Contracts\PersonalPaymentRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Support\MileageRounding;
 use Modules\Sirsoft\Ecommerce\Traits\ReappliesPermissionScope;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
@@ -50,6 +52,7 @@ class UserMileageService
      * @param  ClaimPaymentRepositoryInterface  $claimPaymentRepository  클레임 추가결제 Repository (차감·환급 멱등 잠금 축)
      * @param  UserRepositoryInterface  $userRepository  회원 Repository (탈퇴 회원 판정 — Q18)
      * @param  OrderOptionRepositoryInterface  $orderOptionRepository  주문옵션 Repository (주문 목록 합계 적립 계산)
+     * @param  PersonalPaymentRepositoryInterface  $personalPaymentRepository  개인결제 Repository (적립·사용 멱등 잠금 축)
      */
     public function __construct(
         private MileageTransactionRepositoryInterface $ledger,
@@ -58,6 +61,7 @@ class UserMileageService
         private ClaimPaymentRepositoryInterface $claimPaymentRepository,
         private UserRepositoryInterface $userRepository,
         private OrderOptionRepositoryInterface $orderOptionRepository,
+        private PersonalPaymentRepositoryInterface $personalPaymentRepository,
     ) {}
 
     /**
@@ -1961,6 +1965,329 @@ class UserMileageService
         $this->notifyRestored($userId, (float) $tx->amount, $currency, 'claim_payment', $tx);
 
         return $tx;
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────────
+    // 개인결제 (D13 적립 · D14 사용) — 주문 경로(earnForOrderOption 등)와 섞지 않는 전용 경로
+    // ─────────────────────────────────────────────────────────────────────────────
+
+    /**
+     * 개인결제 기본 적립 마일리지를 계산합니다. (작성 화면 기본값)
+     *
+     * 사이트 기본 적립률(`default_earn_rate`)과 기본 통화 규칙의 반올림 단위·방식을 쓴다 — 주문 적립과 같은 계산식이다.
+     * 마일리지가 꺼져 있으면 0 이다.
+     *
+     * @param  float  $amount  요청 금액
+     * @return int 기본 적립 마일리지
+     */
+    public function previewPersonalPaymentEarn(float $amount): int
+    {
+        if (! (bool) $this->settings->getSetting('mileage.enabled', false) || $amount <= 0) {
+            return 0;
+        }
+
+        $rate = (float) $this->settings->getSetting('mileage.default_earn_rate', 0);
+        $rule = $this->currencyRule($this->defaultCurrency());
+
+        // audit:allow service-config-value-clamp 100 은 백분율 환산 상수이고 max(0, …) 는 음수 방지다 — 적립률 설정을 다시 깎지 않는다
+        return max(0, MileageRounding::applyRule($amount * $rate / 100, $rule));
+    }
+
+    /**
+     * 개인결제 마일리지 사용 한도(안내값)를 반환합니다. (결제 화면)
+     *
+     * 주문서의 한도 계산(`getMaxUsable`)을 요청 금액 기준으로 그대로 쓴다 — 개인결제에는 상품 합계가 없으므로
+     * 「사용 가능 최소 상품 합계」는 요청 금액을 상품 합계로 본다.
+     *
+     * @param  int  $userId  회원 ID
+     * @param  int  $amount  요청 금액
+     * @return array{balance: int, max_usable: int, min_use: int, use_unit: int} 사용 정책
+     */
+    public function personalPaymentUsage(int $userId, int $amount): array
+    {
+        $currency = $this->defaultCurrency();
+        $rule = $this->currencyRule($currency);
+
+        return [
+            'balance' => (int) floor($this->ledger->getBalanceByCurrency($userId, $currency)),
+            'max_usable' => $this->getMaxUsable($userId, $amount, $currency, $amount),
+            'min_use' => (int) ($rule['min_use_amount'] ?? 0),
+            'use_unit' => (int) ($rule['use_unit'] ?? 1),
+        ];
+    }
+
+    /**
+     * 개인결제 결제 시작 때 사용 마일리지를 차감해 보류합니다. (`personal_payment_use`)
+     *
+     * 주문의 「주문 시 차감」과 같은 순서다 — 결제창을 연 동안 같은 잔액을 다른 곳에 또 쓰지 못하게 먼저 뺀다.
+     * 결제창 닫힘·실패·만료·취소는 `restoreForPersonalPayment()` 가 같은 양을 돌려준다.
+     *
+     * @param  int  $userId  회원 ID
+     * @param  int  $amount  사용 마일리지
+     * @param  PersonalPayment  $payment  개인결제
+     * @param  int  $attemptId  거래(시도) ID
+     * @return MileageTransaction 사용 거래 (음수)
+     *
+     * @throws MileageValidationException 잔액 부족·규칙 위반 시
+     */
+    public function deductForPersonalPayment(int $userId, int $amount, PersonalPayment $payment, int $attemptId): MileageTransaction
+    {
+        $currency = $this->defaultCurrency();
+        $this->validateUsage($userId, $amount, (int) round((float) $payment->amount), $currency, (int) round((float) $payment->amount));
+
+        $tx = $this->consumeFifo(
+            $userId,
+            $amount,
+            $currency,
+            MileageTransactionTypeEnum::PERSONAL_PAYMENT_USE,
+            [
+                'personal_payment_id' => $payment->id,
+                'description' => __('sirsoft-ecommerce::activity_log.description.mileage_personal_payment_use', [
+                    'number' => $payment->payment_number,
+                    'amount' => ecommerce_format_price($amount, $currency),
+                ]),
+                'metadata' => ['personal_payment_transaction_id' => $attemptId],
+            ],
+            null,
+            null,
+        );
+
+        return $tx;
+    }
+
+    /**
+     * 개인결제에 보류·사용한 마일리지를 돌려줍니다. (`personal_payment_use_restore`)
+     *
+     * 돌려줄 수 있는 양은 「이 건의 사용 합계 − 이미 돌려준 합계」를 넘지 않는다(멱등 상한). 환불로 돌려주는 경우는
+     * 환불 행 id 를 함께 받아 환불 한 건에 한 번만 기록한다.
+     *
+     * @param  int  $userId  회원 ID
+     * @param  float  $amount  돌려줄 양
+     * @param  PersonalPayment  $payment  개인결제
+     * @param  int|null  $refundId  환불 행 ID (환불 복원일 때)
+     * @param  string  $reason  사유 코드 (window_closed·failed·expired·cancelled·refund·void)
+     * @return MileageTransaction|null 복원 거래 (돌려줄 몫이 없으면 null)
+     */
+    public function restoreForPersonalPayment(int $userId, float $amount, PersonalPayment $payment, ?int $refundId, string $reason): ?MileageTransaction
+    {
+        return DB::transaction(function () use ($userId, $amount, $payment, $refundId, $reason) {
+            $locked = $this->personalPaymentRepository->findForUpdate((int) $payment->id) ?? $payment;
+
+            if ($refundId !== null && $this->ledger->existsForPersonalPaymentRefund($refundId, MileageTransactionTypeEnum::PERSONAL_PAYMENT_USE_RESTORE->value)) {
+                return null;
+            }
+
+            $used = $this->ledger->sumAbsForPersonalPayment((int) $payment->id, MileageTransactionTypeEnum::PERSONAL_PAYMENT_USE->value);
+            $restored = $this->ledger->sumAbsForPersonalPayment((int) $payment->id, MileageTransactionTypeEnum::PERSONAL_PAYMENT_USE_RESTORE->value);
+            // audit:allow service-config-value-clamp 2 는 소수 자릿수(round 정밀도)다 — 복원액을 쓴 몫(사용−기복원) 안으로 묶을 뿐 설정 한계값 재클램프가 아니다
+            $restorable = round(min($amount, max(0.0, $used - $restored)), 2);
+
+            if ($restorable <= 0) {
+                return null;
+            }
+
+            $currency = $this->defaultCurrency();
+
+            $tx = $this->createLedgerTransaction([
+                'user_id' => $userId,
+                'currency' => $currency,
+                'type' => MileageTransactionTypeEnum::PERSONAL_PAYMENT_USE_RESTORE->value,
+                'amount' => $restorable,
+                'remaining_amount' => $restorable,
+                'balance_after' => $this->ledger->getBalanceByCurrency($userId, $currency) + $restorable,
+                'personal_payment_id' => $payment->id,
+                'personal_payment_refund_id' => $refundId,
+                'expires_at' => $this->resolveEarnExpiry(),
+                'description' => __('sirsoft-ecommerce::activity_log.description.mileage_personal_payment_restore', [
+                    'number' => $payment->payment_number,
+                    'amount' => ecommerce_format_price($restorable, $currency),
+                ]),
+                'metadata' => ['reason' => $reason],
+            ]);
+
+            $this->cache->recalculateForUser($userId, $currency);
+
+            $this->logActivity('mileage.restore', [
+                'loggable' => $tx,
+                'description_key' => 'sirsoft-ecommerce::activity_log.description.mileage_restore',
+                'description_params' => ['amount' => ecommerce_format_price($restorable, $currency)],
+                'properties' => ['personal_payment_id' => $payment->id, 'reason' => $reason, 'currency' => $currency],
+            ]);
+
+            // 결제가 되지 않은 시도의 보류를 푼 것(창 닫힘·실패·만료·결제 전 취소·이중 승인 취소)은 「사용」이 아니다 —
+            // `mileage_used_amount` 를 순 사용(보류 중 + 결제에 쓴 몫)으로 되돌린다. 환불 복원은 결제에 쓴 몫을 돌려준 것이라
+            // 사용액은 그대로 두고 `mileage_use_restored_amount` 에 쌓는다(환불 서비스). 상세·목록·내보내기가 이 순 사용을 쓴다.
+            if ($refundId === null) {
+                $this->personalPaymentRepository->update($payment, [
+                    // audit:allow service-config-value-clamp 0 은 음수 방지, 2 는 소수 자릿수다 — 설정 한계값 재클램프가 아니다
+                    'mileage_used_amount' => round(max(0.0, (float) $locked->mileage_used_amount - $restorable), 2),
+                ]);
+            }
+
+            $this->forfeitIfWithdrawn($tx);
+
+            if ($reason === 'refund') {
+                $this->notifyRestored($userId, (float) $tx->amount, $currency, 'personal_payment', $tx);
+            }
+
+            return $tx;
+        });
+    }
+
+    /**
+     * 개인결제 결제 완료 때 운영자가 정한 마일리지를 적립합니다. (`personal_payment_earn`, 건당 1회)
+     *
+     * 적립 제외: 사이트 설정 `no_earn_payment_methods` 의 수단으로 결제했거나, `no_earn_when_points_used` 가 켜져 있는데
+     * 마일리지를 썼으면 적립하지 않고 사유를 돌려준다(주문과 같은 규칙). 구매확정 뒤 적립(`earn_trigger`)은 상품·구매확정이 없는
+     * 개인결제에 적용하지 않는다 — 결제 완료 즉시 적립한다.
+     *
+     * @param  PersonalPayment  $payment  결제 완료 개인결제
+     * @param  string  $paymentMethod  실제 결제수단
+     * @param  float  $mileageUsed  이 결제에 쓴 마일리지
+     * @return array{transaction: ?MileageTransaction, skipped_reason: ?string} 적립 결과
+     */
+    public function earnForPersonalPayment(PersonalPayment $payment, string $paymentMethod, float $mileageUsed): array
+    {
+        $userId = $payment->user_id;
+        $target = round((float) $payment->mileage_earn_amount, 2);
+
+        if ($userId === null || $target <= 0 || ! (bool) $this->settings->getSetting('mileage.enabled', false)) {
+            return ['transaction' => null, 'skipped_reason' => null];
+        }
+
+        $noEarnMethods = (array) $this->settings->getSetting('mileage.no_earn_payment_methods', []);
+        if (in_array($paymentMethod, $noEarnMethods, true)) {
+            return ['transaction' => null, 'skipped_reason' => 'no_earn_payment_method'];
+        }
+
+        if ($mileageUsed > 0 && (bool) $this->settings->getSetting('mileage.no_earn_when_points_used', false)) {
+            return ['transaction' => null, 'skipped_reason' => 'points_used'];
+        }
+
+        $tx = DB::transaction(function () use ($payment, $userId, $target) {
+            $this->personalPaymentRepository->findForUpdate((int) $payment->id);
+
+            if ($this->ledger->sumAbsForPersonalPayment((int) $payment->id, MileageTransactionTypeEnum::PERSONAL_PAYMENT_EARN->value) > 0) {
+                return null;
+            }
+
+            $currency = $this->defaultCurrency();
+            $description = __('sirsoft-ecommerce::activity_log.description.mileage_personal_payment_earn', [
+                'number' => $payment->payment_number,
+                'amount' => ecommerce_format_price($target, $currency),
+            ]);
+
+            $tx = $this->createLedgerTransaction([
+                'user_id' => $userId,
+                'currency' => $currency,
+                'type' => MileageTransactionTypeEnum::PERSONAL_PAYMENT_EARN->value,
+                'amount' => $target,
+                'remaining_amount' => $target,
+                'balance_after' => $this->ledger->getBalanceByCurrency($userId, $currency) + $target,
+                'personal_payment_id' => $payment->id,
+                'expires_at' => $this->resolveEarnExpiry(),
+                'description' => $description,
+            ]);
+
+            $this->cache->recalculateForUser($userId, $currency);
+
+            $this->logActivity('mileage.earn', [
+                'loggable' => $tx,
+                'description_key' => 'sirsoft-ecommerce::activity_log.description.mileage_personal_payment_earn',
+                'description_params' => ['number' => $payment->payment_number, 'amount' => ecommerce_format_price($target, $currency)],
+                'properties' => ['personal_payment_id' => $payment->id, 'currency' => $currency],
+            ]);
+
+            $this->forfeitIfWithdrawn($tx);
+
+            return $tx;
+        });
+
+        if ($tx !== null) {
+            $this->notifyEarned($userId, (float) $tx->amount, (string) $tx->currency, 'personal_payment', $tx);
+        }
+
+        return ['transaction' => $tx, 'skipped_reason' => null];
+    }
+
+    /**
+     * 개인결제 환불 비율만큼 적립 마일리지를 회수합니다. (`personal_payment_earn_cancel`, 환불 행당 1회)
+     *
+     * 회수 목표 = floor(적립액 × 누적 환불액 / 결제액) − 이미 회수한 양. 회원 잔액이 모자라면 남은 잔액까지만 회수하고
+     * 모자란 양은 결과의 `shortfall` 로 돌려준다(잔액을 음수로 만들지 않는다 — 부록 C-2).
+     *
+     * @param  PersonalPayment  $payment  개인결제 (누적 환불액이 이번 환불까지 반영된 상태)
+     * @param  int  $refundId  환불 행 ID
+     * @return array{reclaimed: float, shortfall: float} 회수 결과
+     */
+    public function cancelEarnForPersonalPayment(PersonalPayment $payment, int $refundId): array
+    {
+        $userId = $payment->user_id;
+        if ($userId === null) {
+            return ['reclaimed' => 0.0, 'shortfall' => 0.0];
+        }
+
+        return DB::transaction(function () use ($payment, $userId, $refundId) {
+            $locked = $this->personalPaymentRepository->findForUpdate((int) $payment->id) ?? $payment;
+
+            if ($this->ledger->existsForPersonalPaymentRefund($refundId, MileageTransactionTypeEnum::PERSONAL_PAYMENT_EARN_CANCEL->value)) {
+                return ['reclaimed' => 0.0, 'shortfall' => 0.0];
+            }
+
+            $earned = $this->ledger->sumAbsForPersonalPayment((int) $payment->id, MileageTransactionTypeEnum::PERSONAL_PAYMENT_EARN->value);
+            $reclaimed = $this->ledger->sumAbsForPersonalPayment((int) $payment->id, MileageTransactionTypeEnum::PERSONAL_PAYMENT_EARN_CANCEL->value);
+            $paid = (float) $locked->paid_amount;
+
+            if ($earned <= 0 || $paid <= 0) {
+                return ['reclaimed' => 0.0, 'shortfall' => 0.0];
+            }
+
+            $ratio = min(1.0, (float) $locked->refunded_amount / $paid);
+            $target = $ratio >= 1.0 ? $earned : floor($earned * $ratio);
+            $toReclaim = round(max(0.0, $target - $reclaimed), 2);
+
+            if ($toReclaim <= 0) {
+                return ['reclaimed' => 0.0, 'shortfall' => 0.0];
+            }
+
+            $currency = $this->defaultCurrency();
+            $available = (float) $this->ledger->getBalanceByCurrency($userId, $currency);
+            $take = round(min($toReclaim, max(0.0, $available)), 2);
+            $shortfall = round($toReclaim - $take, 2);
+
+            if ($take > 0) {
+                $this->consumeFifo(
+                    $userId,
+                    $take,
+                    $currency,
+                    MileageTransactionTypeEnum::PERSONAL_PAYMENT_EARN_CANCEL,
+                    [
+                        'personal_payment_id' => $payment->id,
+                        'personal_payment_refund_id' => $refundId,
+                        'description' => __('sirsoft-ecommerce::activity_log.description.mileage_personal_payment_earn_cancel', [
+                            'number' => $payment->payment_number,
+                            'amount' => ecommerce_format_price($take, $currency),
+                        ]),
+                        'metadata' => $shortfall > 0 ? ['shortfall' => $shortfall] : null,
+                    ],
+                    null,
+                    null,
+                );
+            }
+
+            return ['reclaimed' => $take, 'shortfall' => $shortfall];
+        });
+    }
+
+    /**
+     * 개인결제 건의 마일리지 거래를 반환합니다. (관리자 상세)
+     *
+     * @param  PersonalPayment  $payment  개인결제
+     * @return \Illuminate\Support\Collection<int, MileageTransaction> 거래 목록
+     */
+    public function personalPaymentLedger(PersonalPayment $payment): \Illuminate\Support\Collection
+    {
+        return $this->ledger->listForPersonalPayment((int) $payment->id);
     }
 
     /**

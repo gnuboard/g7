@@ -17,6 +17,10 @@ enum MileageTransactionTypeEnum: string
     case EARN_CANCEL = 'earn_cancel';                   // 기적립 회수
     case REFUND_CREDIT = 'refund_credit';               // 환불 현금분 마일리지 지급 (무기한)
     case SIGNUP_EARN = 'signup_earn';                   // 가입 적립 (시스템 지급)
+    case PERSONAL_PAYMENT_EARN = 'personal_payment_earn';               // 개인결제 적립
+    case PERSONAL_PAYMENT_USE = 'personal_payment_use';                 // 개인결제 사용
+    case PERSONAL_PAYMENT_USE_RESTORE = 'personal_payment_use_restore'; // 개인결제 사용 복원 (결제 실패·창 닫힘·만료·취소·환불)
+    case PERSONAL_PAYMENT_EARN_CANCEL = 'personal_payment_earn_cancel'; // 개인결제 적립 회수
 
     /**
      * 다국어 라벨을 반환합니다.
@@ -78,6 +82,8 @@ enum MileageTransactionTypeEnum: string
             self::ORDER_CANCEL_RESTORE->value,
             self::REFUND_CREDIT->value,
             self::SIGNUP_EARN->value,
+            self::PERSONAL_PAYMENT_EARN->value,
+            self::PERSONAL_PAYMENT_USE_RESTORE->value,
         ];
     }
 
@@ -88,7 +94,7 @@ enum MileageTransactionTypeEnum: string
      */
     public function isDeducting(): bool
     {
-        return in_array($this, [self::ORDER_USE, self::ADMIN_DEDUCT, self::EXPIRED, self::EARN_CANCEL], true);
+        return in_array($this, [self::ORDER_USE, self::ADMIN_DEDUCT, self::EXPIRED, self::EARN_CANCEL, self::PERSONAL_PAYMENT_USE, self::PERSONAL_PAYMENT_EARN_CANCEL], true);
     }
 
     /**
@@ -102,11 +108,11 @@ enum MileageTransactionTypeEnum: string
     public function adminBadgeGroup(): string
     {
         return match ($this) {
-            self::PURCHASE_EARN, self::SIGNUP_EARN => 'green',
-            self::ORDER_USE => 'blue',
+            self::PURCHASE_EARN, self::SIGNUP_EARN, self::PERSONAL_PAYMENT_EARN => 'green',
+            self::ORDER_USE, self::PERSONAL_PAYMENT_USE => 'blue',
             self::EXPIRED => 'gray',
-            self::REFUND_RESTORE, self::ORDER_CANCEL_RESTORE, self::REFUND_CREDIT => 'teal',
-            self::ADMIN_EARN, self::ADMIN_DEDUCT, self::EARN_CANCEL => 'amber',
+            self::REFUND_RESTORE, self::ORDER_CANCEL_RESTORE, self::REFUND_CREDIT, self::PERSONAL_PAYMENT_USE_RESTORE => 'teal',
+            self::ADMIN_EARN, self::ADMIN_DEDUCT, self::EARN_CANCEL, self::PERSONAL_PAYMENT_EARN_CANCEL => 'amber',
         };
     }
 
@@ -123,10 +129,11 @@ enum MileageTransactionTypeEnum: string
     public function userDisplayCategory(): string
     {
         return match ($this) {
-            self::PURCHASE_EARN, self::ADMIN_EARN, self::REFUND_RESTORE, self::ORDER_CANCEL_RESTORE, self::REFUND_CREDIT, self::SIGNUP_EARN => 'earn',
-            self::ORDER_USE => 'use',
+            self::PURCHASE_EARN, self::ADMIN_EARN, self::REFUND_RESTORE, self::ORDER_CANCEL_RESTORE, self::REFUND_CREDIT, self::SIGNUP_EARN,
+            self::PERSONAL_PAYMENT_EARN, self::PERSONAL_PAYMENT_USE_RESTORE => 'earn',
+            self::ORDER_USE, self::PERSONAL_PAYMENT_USE => 'use',
             self::EXPIRED => 'expire',
-            self::ADMIN_DEDUCT, self::EARN_CANCEL => 'adjust',
+            self::ADMIN_DEDUCT, self::EARN_CANCEL, self::PERSONAL_PAYMENT_EARN_CANCEL => 'adjust',
         };
     }
 }

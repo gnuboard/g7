@@ -324,6 +324,8 @@ PC 결제창을 구매자가 닫았을 때 그 사실을 서버에 남기는 지
 
 `oid` 가 클레임 추가결제 결제번호(`CP` 채번)이면 기록할 주문 결제 이력이 없으므로 주문을 조회하지 않고 보고를 무시한다. 응답은 HTTP 200 이고 `data` 는 위 표의 `status` 대신 `{"recorded": false, "reason": "claim_payment"}` 다. 요청 횟수 제한은 주문과 똑같이 먼저 적용되지만 소유자 확인, 금액 대조, 주문 잠금은 거치지 않는다. 클레임 결제 건은 결제 대기로 남아 신청서 상세에서 다시 결제한다.
 
+`oid` 가 개인결제 번호(`PP` 채번)이면 주문을 조회하지 않고 이커머스 공개 계약(`PersonalPaymentLookup::markPersonalPaymentWindowClosed`)으로 넘긴다 — 결제 대기 상태인 개인결제의 진행 중인 KCP 시도만 취소로 닫고 그 시도에 걸어 둔 보류 마일리지를 돌려준다. 개인결제 자체는 결제 대기로 남아 같은 링크에서 다시 결제한다. 응답은 HTTP 200 이고 `data` 는 `{"recorded": true|false, "reason": "personal_payment"}` 다(`false` = 닫을 진행 중 시도가 없었음). 요청 횟수 제한은 먼저 적용되지만 소유자 확인, 금액 대조, 주문 잠금은 거치지 않는다.
+
 
 ### POST /api/plugins/sirsoft-pay_nhnkcp/payment/retry
 <!-- @generated:start:api.plugins.sirsoft-pay_nhnkcp.payment.retry -->

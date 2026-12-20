@@ -725,5 +725,117 @@
   "label_filter": {
     "group": "ラベルで絞り込む",
     "all": "すべて"
+  },
+  "personal_payment": {
+    "page_title": "お支払いのご依頼",
+    "heading": "お支払いのご依頼",
+    "won": "ウォン",
+    "recipient": "お受取人",
+    "payment_number": "依頼番号",
+    "amount": "お支払い金額",
+    "due": "お支払い期限",
+    "amount_changed": "お支払い金額が変更されました。変更後の金額をご確認のうえ、もう一度お支払いください。",
+    "consent": "上記のお支払い内容を確認し、支払いに同意します。",
+    "pay_button": "{{amount}} を支払う",
+    "pay_with_mileage": "マイレージで支払う",
+    "paying": "決済処理中…",
+    "result": {
+      "success": "決済が完了しました。",
+      "success_pending": "決済結果を確認しています。しばらくしてから再読み込みしてください。",
+      "success_waiting_deposit": "仮想口座が発行されました。期限内に下記の口座へ入金すると決済が完了します。",
+      "failed": "決済できませんでした。",
+      "cancelled": "決済をキャンセルしました。もう一度お支払いいただけます。",
+      "error_code": "エラーコード {{code}}",
+      "retry_hint": "下からもう一度お支払いいただけます。失敗が続く場合は別の決済手段をご利用ください。"
+    },
+    "summary": {
+      "title": "お支払い情報",
+      "request_amount": "ご依頼金額",
+      "mileage_used": "マイレージ利用",
+      "charge": "お支払い金額",
+      "earn": "獲得予定マイレージ"
+    },
+    "mileage": {
+      "title": "マイレージ",
+      "balance": "利用可能",
+      "login_required": "マイレージを使うにはログインしてください。",
+      "login": "ログイン",
+      "other_account": "マイレージを使うにはお受取人のアカウントでログインしてください。",
+      "max_usable": "最大 {{amount}}P まで利用可能",
+      "min_use": "最低 {{amount}}P から",
+      "use_unit": "{{unit}}P 単位",
+      "input_label": "利用するマイレージ",
+      "input_placeholder": "利用するマイレージ",
+      "use_all": "全額利用",
+      "apply": "適用",
+      "empty": "利用できるマイレージがありません。",
+      "summary": "マイレージ利用 −{{used}}P · お支払い金額 {{charge}} · 獲得予定マイレージ {{earn}}P",
+      "full_notice": "マイレージで全額お支払いします。決済手段の選択は不要です。"
+    },
+    "method": {
+      "title": "決済手段",
+      "none": "現在選択できる決済手段がありません。ショップにお問い合わせください。"
+    },
+    "dbank": {
+      "info": "振込先口座を選び、振込名義を入力してください。期限までにお振込みがない場合、お支払いは進みません。",
+      "select_account": "振込先口座",
+      "depositor_name": "振込名義",
+      "depositor_placeholder": "空欄の場合はお受取人のお名前で受け付けます"
+    },
+    "cash_receipt": {
+      "request": "現金領収証の申請",
+      "purpose": "用途",
+      "income": "所得控除用",
+      "expense": "支出証憑用",
+      "identifier_type": "発行手段",
+      "phone": "携帯電話番号",
+      "business": "事業者登録番号",
+      "card": "現金領収証カード",
+      "identifier": "番号",
+      "identifier_placeholder": "数字のみ入力",
+      "issued_title": "現金領収証",
+      "amount": "発行金額",
+      "issue_number": "承認番号",
+      "view": "現金領収証を見る",
+      "submit": "申請する",
+      "submitting": "申請中…",
+      "issued_toast": "現金領収証が発行されました。",
+      "failed": "現金領収証を発行できませんでした。"
+    },
+    "deposit": {
+      "title": "ご入金をお待ちしています",
+      "bank": "銀行",
+      "account_number": "口座番号",
+      "holder": "口座名義",
+      "depositor": "振込名義",
+      "amount": "ご入金金額",
+      "due": "入金期限",
+      "copy": "口座をコピー",
+      "copied": "口座番号をコピーしました。",
+      "notice": "ご入金が確認されるとお支払いが完了します。期限を過ぎるとご入金いただけません。"
+    },
+    "paid": {
+      "title": "お支払いが完了しました",
+      "title_partial": "一部返金されました",
+      "title_refunded": "返金が完了しました",
+      "paid_at": "お支払い日時",
+      "method": "決済手段",
+      "method_mileage": "マイレージ",
+      "installment": "{{months}}回分割",
+      "lump_sum": "一括払い",
+      "mileage_used": "マイレージ利用",
+      "pg_amount": "決済手段でのお支払い額",
+      "mileage_earned": "獲得マイレージ",
+      "refunded_amount": "返金額",
+      "receipt": "領収書を見る"
+    },
+    "expired": {
+      "title": "お支払い期限が過ぎました",
+      "body": "もう一度お支払いいただくには、ショップにお問い合わせください。"
+    },
+    "cancelled": {
+      "title": "取り消されたお支払いのご依頼です",
+      "body": "ご不明な点はショップにお問い合わせください。"
+    }
   }
 }

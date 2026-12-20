@@ -78,6 +78,11 @@ HookManager::addAction(
 코어 표준 키 `GenericNotification::RECIPIENT_PHONE_KEY`(`'_recipient_phone'`)로 싣고, 발송 드라이버는
 회원이면 회원 휴대폰, 아니면 이 키를 읽습니다. 그래서 이커머스 같은 도메인 모듈이 없어도 이 플러그인은
 그대로이고, 새 도메인이 비회원 문자를 보내려면 그 도메인이 이 키를 싣기만 하면 됩니다.
+
+**이메일 없는 비회원**(코어 7.2.3 — 휴대폰만으로 만든 `GuestNotifiable`)도 받습니다. 문자·알림톡 드라이버는 비회원이면 알림 data 의
+`_recipient_phone` 을 먼저 읽고, 없으면 코어 비회원 수신자가 들고 온 휴대폰(`GuestNotifiable->phone`)을 씁니다. 이커머스 개인결제처럼
+받는 사람 연락처를 `guest_recipient{email, phone, name, locale}` 로만 넘기는 도메인은 `_recipient_phone` 을 따로 싣지 않아도 됩니다.
+회원 수신자는 종전대로 자기 계정 번호만 씁니다.
 <!-- @intent END -->
 
 ## 훅 리스너

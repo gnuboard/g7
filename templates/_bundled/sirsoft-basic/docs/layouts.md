@@ -7,7 +7,7 @@
 회원·비회원 주문상세의 클레임 신청 버튼은 상품 목록 바로 아래에서 환불 빨강·반품 주황·교환 파랑으로 표시한다. 공통 클레임 목록의 탭·페이지는 로컬 상태와 `replaceUrl`을 갱신한 뒤 `claims` 데이터소스만 동기 재조회하여 스크롤을 유지한다. 탭 대기 중에는 스피너와 `aria-disabled`·액션 가드를 함께 사용해 포커스와 중복 클릭 방지를 유지한다. 다른 비동기 신청·저장 버튼은 기존 `Icon` 스피너와 `disabled` 패턴을 따른다.
 
 <!-- @generated:layouts START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
-레이아웃 244개 (루트: `layouts` — 작성 지점은 `.g7.html`, 짝 `.json` 은 `php artisan layout:decompile <경로> --sync` 굽기 산출).
+레이아웃 249개 (루트: `layouts` — 작성 지점은 `.g7.html`, 짝 `.json` 은 `php artisan layout:decompile <경로> --sync` 굽기 산출).
 
 | 그룹 | 개수 |
 |---|---|
@@ -15,11 +15,11 @@
 | `auth` | 7개 |
 | `board` | 7개 |
 | `errors` | 7개 |
-| `mypage` | 19개 |
+| `mypage` | 20개 |
 | `page` | 1개 |
-| `partials` | 182개 |
+| `partials` | 185개 |
 | `search` | 1개 |
-| `shop` | 16개 |
+| `shop` | 17개 |
 | `users` | 2개 |
 
 | 레이아웃 | 그룹 | 종류 | extends |
@@ -60,6 +60,7 @@
 | `notifications` | `mypage` | 화면 | `_user_base` |
 | `orders` | `mypage` | 화면 | `_user_base` |
 | `show` | `mypage` | 화면 | `_user_base` |
+| `personal_payments` | `mypage` | 화면 | `_user_base` |
 | `profile-edit` | `mypage` | 화면 | `_user_base` |
 | `profile` | `mypage` | 화면 | `_user_base` |
 | `required-info` | `mypage` | 화면 | `_user_base` |
@@ -173,8 +174,11 @@
 | `_modal_write_review` | `partials` | partial | - |
 | `_orderer` | `partials` | partial | - |
 | `_payment` | `partials` | partial | - |
+| `_personal_payments` | `partials` | partial | - |
 | `_shipping` | `partials` | partial | - |
 | `_status_header` | `partials` | partial | - |
+| `_list` | `partials` | partial | - |
+| `_row` | `partials` | partial | - |
 | `_edit` | `partials` | partial | - |
 | `_modal_logout_all_devices` | `partials` | partial | - |
 | `_modal_withdraw` | `partials` | partial | - |
@@ -263,6 +267,7 @@
 | `index` | `shop` | 화면 | `_user_base` |
 | `label` | `shop` | 화면 | `_user_base` |
 | `order_complete` | `shop` | 화면 | `_user_base` |
+| `personal_payment` | `shop` | 화면 | `_user_base` |
 | `reorder` | `shop` | 화면 | `_user_base` |
 | `reviews` | `shop` | 화면 | `_user_base` |
 | `show` | `shop` | 화면 | `_user_base` |
@@ -376,6 +381,7 @@
 | `/{{_global.modules?.['sirsoft-ecommerce']?.basic_info?.no_route ? '' : (_global.modules?.['sirsoft-ecommerce']?.basic_info?.route_path ?? 'shop')}}/guest/orders/:order_number/claims/apply/:type` | `shop/guest_claim_apply` | - |
 | `/{{_global.modules?.['sirsoft-ecommerce']?.basic_info?.no_route ? '' : (_global.modules?.['sirsoft-ecommerce']?.basic_info?.route_path ?? 'shop')}}/guest/claims/:claim_number/edit` | `shop/guest_claim_apply` | - |
 | `/{{_global.modules?.['sirsoft-ecommerce']?.basic_info?.no_route ? '' : (_global.modules?.['sirsoft-ecommerce']?.basic_info?.route_path ?? 'shop')}}/guest/claims/:claim_number` | `shop/guest_claim_show` | - |
+| `/{{_global.modules?.['sirsoft-ecommerce']?.basic_info?.no_route ? '' : (_global.modules?.['sirsoft-ecommerce']?.basic_info?.route_path ?? 'shop')}}/personal-payment/:token` | `shop/personal_payment` | - |
 | `/{{_global.modules?.['sirsoft-ecommerce']?.basic_info?.no_route ? '' : (_global.modules?.['sirsoft-ecommerce']?.basic_info?.route_path ?? 'shop')}}/reorder/:id` | `shop/reorder` | - |
 | `/mypage` | `-` | - |
 | `/mypage/profile` | `mypage/profile` | - |
@@ -388,6 +394,7 @@
 | `/mypage/claims` | `mypage/claims` | - |
 | `/mypage/claims/:claim_number/edit` | `mypage/claims/apply` | - |
 | `/mypage/claims/:claim_number` | `mypage/claims/show` | - |
+| `/mypage/personal-payments` | `mypage/personal_payments` | - |
 | `/mypage/mileage` | `mypage/mileage` | - |
 | `/mypage/coupons` | `mypage/coupons` | - |
 | `/mypage/reviews` | `mypage/reviews` | - |
@@ -811,6 +818,7 @@ _user_base.g7.html (베이스 레이아웃)
 │   ├── guest_order_show.g7.html (비회원 주문 상세)
 │   ├── guest_claim_apply.g7.html (비회원 클레임 신청서)
 │   ├── guest_claim_show.g7.html (비회원 클레임 상세)
+│   ├── personal_payment.g7.html (개인결제 결제 링크 화면 — 로그인 없이 링크로 연다. 결제·입금 안내·완료·만료를 상태로 가른다)
 │   └── reorder.g7.html (재주문)
 │
 ├── 마이페이지 (mypage/)
@@ -838,8 +846,13 @@ _user_base.g7.html (베이스 레이아웃)
 │   │       ├── _shipping.g7.html (배송 정보)
 │   │       ├── _payment.g7.html (결제 정보)
 │   │       ├── _extra_fields_edit.g7.html (주문서 추가 항목 수정 — 배송 전 주문만. 비회원 주문 상세와 함께 쓴다)
+│   │       ├── _personal_payments.g7.html (추가 결제 — 이 주문에 연결된 개인결제. 비회원 주문 상세와 함께 쓴다)
 │   │       ├── _history.g7.html (주문 이력)
 │   │       └── _modal_change_address.g7.html (배송지 변경)
+│   ├── personal_payments.g7.html (개인결제 — 운영자가 보낸 결제 요청 목록)
+│   │   └── partials/mypage/personal_payments/
+│   │       ├── _list.g7.html (상태 고르기와 카드 목록)
+│   │       └── _row.g7.html (개인결제 한 건 카드 — 주문 상세의 추가 결제 칸과 함께 쓴다)
 │   ├── claims.g7.html (클레임 신청내역)
 │   │   └── partials/mypage/claims/
 │   │       ├── _list.g7.html (신청내역 목록)

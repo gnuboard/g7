@@ -234,6 +234,7 @@ PC 표준결제창(KRW)에서 사용자가 결제를 완료하지 않고 창을 
 
 이 엔드포인트가 **주문을 실패로 전이시키는 유일한 결제창 경로**입니다. 브라우저 리턴 콜백(PC `/payment/callback`, 모바일 `/payment/mobile/callback`, 해외결제 `/payment/cbt/callback`)은 PG 서명도 IP 증명도 없고 주문번호도 요청자가 고른 값이므로, 서버 승인이 실패해도 주문 상태를 바꾸지 않고 실패 URL 로 되돌려 보내기만 합니다. 정당한 결제창 닫힘은 주문 소유자가 보낸 이 요청으로만 기록됩니다. 브라우저 리턴 콜백은 승인에 성공해도 PG 승인 응답의 주문번호(`MOID`·`P_OID`)와 승인 금액이 콜백 주문과 같을 때만 반영하며, 어긋나면 승인을 취소하고 주문을 건드리지 않습니다. 가상계좌 발급 결과는 결제대기 주문에만 기록합니다.
 `oid` 가 클레임 추가결제 결제번호(`CP` 채번)이면 기록할 주문 결제 이력이 없으므로 보고를 무시하고 성공(`recorded: false, reason: claim_payment`)으로 응답합니다 — 클레임 결제 건은 결제 대기로 남아 신청서 상세에서 재시도합니다.
+`oid` 가 개인결제 번호(`PP` 채번)이면 주문을 조회하지 않고 이커머스 공개 계약(`PersonalPaymentLookup::markPersonalPaymentWindowClosed`)으로 넘깁니다 — 결제 대기 상태인 개인결제의 진행 중인 KG 이니시스 시도만 취소로 닫고 그 시도에 걸어 둔 보류 마일리지를 돌려주며, 개인결제 자체는 결제 대기로 남아 같은 링크에서 다시 결제합니다. 응답은 HTTP 200 이고 `data` 는 `{"recorded": true|false, "reason": "personal_payment"}` 입니다(`false` = 닫을 진행 중 시도가 없었음). 요청 횟수 제한은 먼저 적용되지만 주문 소유자 확인·금액 대조·주문 잠금은 거치지 않습니다.
 
 
 ### POST /api/plugins/sirsoft-pay_kginicis/payment/mobile/signature

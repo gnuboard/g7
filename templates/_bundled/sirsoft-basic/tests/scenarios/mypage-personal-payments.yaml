@@ -1,0 +1,19 @@
+feature: 마이페이지 개인결제 탭과 주문 상세 「추가 결제」 칸
+
+description: |
+  회원 마이페이지 「개인결제」 탭(목록·상태 필터·쪽수)과 한 건 카드의 상태별 단추, 회원·비회원 주문 상세의 「추가 결제」 칸.
+  탭 위치·숨김, 목록 데이터소스 쿼리, 상태별 단추 조건, 연결 건이 없을 때 칸을 그리지 않는 것을 레이아웃 JSON 으로 고정한다.
+
+# axis 의미:
+#   surface — 시험 대상 화면 묶음(마이페이지 개인결제 탭 + 주문 상세 추가 결제 칸). effects 가 갈래를 나눈다.
+axes:
+  surface: [mypage_personal_payments]
+
+effects:
+  - mypage_tabs_personal_payments_after_claims     # 탭이 「취소·반품·교환」 바로 뒤, 쇼핑몰이 꺼지면 숨김
+  - mypage_personal_payments_list_source           # 내 개인결제 API 를 상태·쪽 쿼리로 부르고 카드를 반복
+  - personal_payment_row_buttons_by_status         # 상태별 [결제하기]·[입금 안내 보기]·[영수증]
+  - order_detail_additional_payment_card           # 주문 상세 「추가 결제」 칸 — 연결 건 없으면 그리지 않음
+
+test_files:
+  - templates/_bundled/sirsoft-basic/__tests__/layouts/mypage-personal-payments.test.tsx

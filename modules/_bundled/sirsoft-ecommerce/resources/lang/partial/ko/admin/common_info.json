@@ -22,8 +22,7 @@
     "created_at": "등록일",
     "updated_at": "수정일",
     "copy": "복사",
-    "content": "안내 내용",
-    "content_placeholder": "안내 내용 표시"
+    "content": "안내 내용"
   },
   "form": {
     "title_add": "공통정보 추가",
@@ -31,14 +30,7 @@
     "title_copy": "공통정보 복사",
     "name": "공통정보명",
     "name_placeholder": "공통정보명을 입력하세요",
-    "set_default": "기본값으로 설정",
-    "is_active": "사용 여부",
-    "active_label": "사용",
     "content_section": "안내 내용",
-    "mode_text": "텍스트",
-    "mode_html": "HTML",
-    "preview": "미리보기",
-    "placeholder_text": "안내 내용을 입력하세요",
     "placeholder_html": "HTML 코드로 안내 내용을 입력하세요",
     "status_section": "상태 설정",
     "status_default": "기본 설정",

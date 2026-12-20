@@ -1,0 +1,72 @@
+<!-- 무통장 입금 확인 창 — 주문 상세 입금 확인 창과 같은 모양이다. 운영자가 통장에 찍힌 실제 입금액·입금자명을 적으면
+  서버가 청구액과 대조해 맞을 때만 결제 완료로 넘긴다(틀리면 422 가 금액 칸 아래로 돌아온다).
+  화면은 입금액이 청구액과 다를 때 미리 경고만 하고 막지 않는다 — 판정은 서버 몫이다.
+  여는 버튼이 `_global.ppDeposit` 에 청구액(PG 결제분)과 고객이 적은 입금자명을 미리 채운다.
+  바깥 클릭·Esc 로 닫히지 않게 막는다 — 금액을 다루는 창이다. -->
+<partial description="Personal Payment Detail - Confirm Deposit Modal">
+  <modal data-type="composite" data-ref="modal_pp_confirm_deposit" title="$t:sirsoft-ecommerce.admin.personal_payment_detail.deposit.title" size="md" :closeOnOverlayClick="false" :closeOnEscape="false">
+    <div class="ecommerce:space-y-4">
+      <p class="ecommerce-text-label-subtle">$t:sirsoft-ecommerce.admin.personal_payment_detail.deposit.description</p>
+      <div class="ecommerce:rounded-lg ecommerce:border ecommerce:border-gray-200 ecommerce:dark:border-gray-700 ecommerce:bg-gray-50 ecommerce:dark:bg-gray-900 ecommerce:p-3 ecommerce-flex-between ecommerce:text-sm">
+        <span class="ecommerce-text-muted">$t:sirsoft-ecommerce.admin.personal_payment_detail.deposit.due_amount</span>
+        <span data-ref="deposit_due_amount" class="ecommerce:font-semibold ecommerce-text-primary">{{personalPayment?.data?.payment?.pg_amount_formatted ?? personalPayment?.data?.amount_formatted ?? ''}}</span>
+      </div>
+      <div>
+        <label class="ecommerce-form-label-block">$t:sirsoft-ecommerce.admin.personal_payment_detail.deposit.depositor_name</label>
+        <input data-ref="deposit_depositor_input" type="text" name="depositor_name" value="{{_global.ppDeposit?.depositor_name ?? ''}}" class="ecommerce-input ecommerce:w-full">
+          <on type="input">
+            <!-- 입금자명 — 선택. 통장 표기가 받는 사람과 다를 때 남겨 두는 자리 -->
+            <set-state target="global" ppDeposit.depositor_name="{{$event.target.value}}"/>
+          </on>
+        </input>
+      </div>
+      <div>
+        <label class="ecommerce-form-label-block">
+          <span>$t:sirsoft-ecommerce.admin.personal_payment_detail.deposit.amount</span>
+          <span class="ecommerce-text-required">*</span>
+        </label>
+        <input data-ref="deposit_amount_input" type="number" name="amount" :min="0" value="{{_global.ppDeposit?.amount ?? ''}}" class="ecommerce-input ecommerce:w-full">
+          <on type="input">
+            <!-- 실제 입금액 — 값만 담는다. 일치 판정은 서버가 한다 -->
+            <set-state target="global" ppDeposit.amount="{{$event.target.value}}"/>
+          </on>
+        </input>
+        <span data-if="{{!!_global.ppDeposit?.errors?.amount}}" class="ecommerce-form-error-xs ecommerce:mt-1 ecommerce:block">{{_global.ppDeposit?.errors?.amount?.[0] ?? ''}}</span>
+        <!-- 청구액과 다르면 미리 알린다 -->
+        <span data-ref="deposit_mismatch_warning" data-if="{{!_global.ppDeposit?.errors?.amount &amp;&amp; String(_global.ppDeposit?.amount ?? '') !== '' &amp;&amp; Number(_global.ppDeposit?.amount) !== Number(personalPayment?.data?.payment?.pg_amount ?? personalPayment?.data?.amount ?? 0)}}" class="ecommerce-text-warning-soft ecommerce:text-xs ecommerce:mt-1 ecommerce:block">$t:sirsoft-ecommerce.admin.personal_payment_detail.deposit.mismatch</span>
+      </div>
+      <div data-if="{{!!_global.ppDeposit?.error}}" role="alert" class="ecommerce-alert-error ecommerce:text-sm">{{_global.ppDeposit?.error ?? ''}}</div>
+    </div>
+    <footer>
+      <button data-ref="deposit_close_button" type="button" class="ecommerce-btn ecommerce-btn-outline" disabled="{{_global.ppDeposit?.busy === true}}">
+        <on type="click">
+          <close-modal/>
+        </on>
+        $t:sirsoft-ecommerce.admin.personal_payment_detail.deposit.cancel
+      </button>
+      <button data-ref="deposit_submit_button" type="button" class="ecommerce-flex-center ecommerce-btn ecommerce-btn-primary" disabled="{{_global.ppDeposit?.busy === true || String(_global.ppDeposit?.amount ?? '') === ''}}">
+        <on type="click">
+          <!-- 입금 확인 실행 — 결제 완료로 넘기며 마일리지 적립·고객 알림이 함께 일어난다. 요청 중 잠근다 -->
+          <sequence>
+            <set-state target="global" :ppDeposit.busy="true" :ppDeposit.errors="null" :ppDeposit.error="null"/>
+            <api-call target="/api/modules/sirsoft-ecommerce/admin/personal-payments/{{personalPayment?.data?.payment_number}}/confirm-deposit" method="POST" :auth_required="true">
+              <body depositor_name="{{_global.ppDeposit?.depositor_name ?? ''}}" amount="{{Number(_global.ppDeposit?.amount || 0)}}"/>
+              <success>
+                <set-state target="global" :ppDeposit.busy="false"/>
+                <close-modal/>
+                <refetch-data-source dataSourceId="personalPayment"/>
+                <refetch-data-source dataSourceId="personalPaymentLogs"/>
+                <toast type="success" message="{{response?.message ?? '$t:sirsoft-ecommerce.admin.personal_payment_detail.deposit.done'}}"/>
+              </success>
+              <fail>
+                <set-state target="global" :ppDeposit.busy="false" ppDeposit.errors="{{error.errors ?? null}}" ppDeposit.error="{{error.errors?.amount ? null : error.message}}"/>
+              </fail>
+            </api-call>
+          </sequence>
+        </on>
+        <icon data-if="{{_global.ppDeposit?.busy === true}}" name="spinner" class="ecommerce:animate-spin" size="sm"/>
+        <span>$t:sirsoft-ecommerce.admin.personal_payment_detail.deposit.submit</span>
+      </button>
+    </footer>
+  </modal>
+</partial>

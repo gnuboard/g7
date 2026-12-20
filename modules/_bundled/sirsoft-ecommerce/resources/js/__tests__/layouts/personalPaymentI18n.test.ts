@@ -1,68 +1,99 @@
 /**
  * @file personalPaymentI18n.test.ts
- * @description 개인결제 목록·등록·상세 화면의 상태·결제수단·건수·버튼 도움말이 번역 키를 거치는지 잰다.
+ * @description 개인결제 목록·작성·상세 화면(조각 포함)의 화면 문구가 번역 키를 거치고, 쓰는 키가 ko·en·ja 에 모두 있는지 잰다.
  *
- * 세 화면은 예시 행으로 그려지는 화면이라 사람 이름·상품명 같은 예시 값은 그대로 두지만, 같은 화면의 필터가 이미
- * 번역 키로 쓰는 상태(대기중·완료·만료)·결제수단 이름과 버튼 도움말(제거·새로고침)은 한국어로 박혀 있어
- * 언어를 바꾸면 필터와 행이 서로 다른 말로 보였다.
+ * 골격 시절에는 상태·결제수단 이름이 한국어로 박혀 있어 언어를 바꾸면 필터와 행이 서로 다른 말로 보였다.
+ * 화면을 완성하면서 예시 값(`admin.sample.*`)을 걷어냈으므로 그 참조가 되살아나지 않는지도 함께 잠근다.
  *
  * @vitest-environment node
  */
 
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { readFileSync, readdirSync, existsSync } from 'node:fs';
+import { resolve, join } from 'node:path';
 import { describe, it, expect } from 'vitest';
-import list from '../../../layouts/admin/admin_ecommerce_personal_payment.json';
-import create from '../../../layouts/admin/admin_ecommerce_personal_payment_create.json';
-import detail from '../../../layouts/admin/admin_ecommerce_personal_payment_detail.json';
 
-const LANG = resolve(__dirname, '../../../lang/partial');
-const read = (p: string) => JSON.parse(readFileSync(resolve(LANG, p), 'utf8'));
+const ROOT = resolve(__dirname, '../../../..');
+const LAYOUTS = join(ROOT, 'resources/layouts/admin');
+const LANG = join(ROOT, 'resources/lang/partial');
+const JA = resolve(ROOT, '../../../lang-packs/_bundled/g7-module-sirsoft-ecommerce-ja/frontend/partial');
 
-/** 노드 트리에서 props.title 과 text 값을 모은다. */
-function collect(node: unknown, field: 'title' | 'text', out: string[] = []): string[] {
-  if (!node || typeof node !== 'object') return out;
-  const n = node as Record<string, unknown>;
-  const props = n.props as Record<string, unknown> | undefined;
-  if (field === 'title' && typeof props?.title === 'string') out.push(props.title);
-  if (field === 'text' && typeof n.text === 'string') out.push(n.text);
-  for (const v of Object.values(n)) collect(v, field, out);
+/** 화면 이름별 레이아웃·조각 JSON 을 모은다. */
+function filesOf(screen: string): string[] {
+  const out = [join(LAYOUTS, `${screen}.json`)];
+  const dir = join(LAYOUTS, 'partials', screen);
+  if (existsSync(dir)) for (const f of readdirSync(dir)) if (f.endsWith('.json')) out.push(join(dir, f));
   return out;
 }
 
-const VOCAB = ['대기중', '완료', '만료', '신용카드', '계좌이체', '카카오페이', '네이버페이'];
+const SCREENS: Record<string, string> = {
+  personal_payment_list: 'admin_ecommerce_personal_payment',
+  personal_payment_create: 'admin_ecommerce_personal_payment_create',
+  personal_payment_detail: 'admin_ecommerce_personal_payment_detail',
+};
 
-describe('개인결제 화면 — 상태·결제수단·도움말 번역', () => {
+/** 노드 트리에서 props.title·aria-label·placeholder 와 text 값을 모은다. */
+function collect(node: unknown, out: string[] = []): string[] {
+  if (!node || typeof node !== 'object') return out;
+  const n = node as Record<string, unknown>;
+  const props = n.props as Record<string, unknown> | undefined;
+  for (const k of ['title', 'aria-label', 'placeholder']) if (typeof props?.[k] === 'string') out.push(props[k] as string);
+  if (typeof n.text === 'string') out.push(n.text);
+  for (const v of Object.values(n)) collect(v, out);
+  return out;
+}
+
+/** 파일 본문에서 정적 `$t:sirsoft-ecommerce.admin.personal_payment*` 키를 뽑는다(`|` 변수·식 결합 부분 제외). */
+function usedKeys(raw: string): string[] {
+  const keys = new Set<string>();
+  for (const m of raw.matchAll(/\$t:sirsoft-ecommerce\.admin\.(personal_payment(?:_create|_detail)?)\.([A-Za-z0-9_.]+[A-Za-z0-9_])/g)) keys.add(`${m[1]}.${m[2]}`);
+  return [...keys];
+}
+
+const get = (obj: any, path: string) => path.split('.').reduce((o, k) => (o == null ? undefined : o[k]), obj);
+const langFile = (base: string, file: string) => JSON.parse(readFileSync(join(base, file), 'utf8'));
+
+describe('개인결제 화면 — 문구 번역', () => {
   // @scenario surface=personal_payment_list
-  // @effects ui_copy_goes_through_translation_keys
-  it('목록의 상태 배지·결제수단·총 건수에 한국어가 박혀 있지 않다', () => {
-    const texts = collect(list, 'text');
-    for (const word of VOCAB) expect(texts, word).not.toContain(word);
-    expect(texts).not.toContain('총 9개');
-    expect(texts).toContain('$t:sirsoft-ecommerce.admin.personal_payment.status.pending');
-    expect(texts).toContain('$t:sirsoft-ecommerce.admin.personal_payment.filter.kakao_pay');
-    expect(texts).toContain('$t:sirsoft-ecommerce.admin.personal_payment.table.total_count|count=9');
-  });
-
   // @scenario surface=personal_payment_create
-  // @effects ui_copy_goes_through_translation_keys, every_used_key_exists_in_ko_and_en
-  it('등록 화면 버튼 도움말이 번역 키를 쓰고 ko·en 에 그 키가 있다', () => {
-    const titles = collect(create, 'title');
-    expect(titles.filter((t) => /[가-힣]/.test(t))).toEqual([]);
-    expect(titles).toContain('$t:sirsoft-ecommerce.common.remove');
-    expect(titles).toContain('$t:sirsoft-ecommerce.common.refresh');
-    for (const locale of ['ko', 'en']) {
-      const common = read(`${locale}/common.json`);
-      expect(typeof common.remove, `${locale} remove`).toBe('string');
-      expect(typeof common.refresh, `${locale} refresh`).toBe('string');
+  // @scenario surface=personal_payment_detail
+  // @effects ui_copy_goes_through_translation_keys
+  it.each(Object.entries(SCREENS))('%s — 글자·도움말에 한국어가 박혀 있지 않고 예시 값 키를 쓰지 않는다', (_surface, screen) => {
+    for (const file of filesOf(screen)) {
+      const raw = readFileSync(file, 'utf8');
+      expect(raw.includes('admin.sample.'), file).toBe(false);
+      const hangul = collect(JSON.parse(raw)).filter((t) => /[가-힣]/.test(t) && !t.includes('$t:') && !t.includes('{{'));
+      expect(hangul, file).toEqual([]);
     }
   });
 
+  // @scenario surface=personal_payment_list
+  // @scenario surface=personal_payment_create
   // @scenario surface=personal_payment_detail
-  // @effects ui_copy_goes_through_translation_keys
-  it('상세 화면의 결제수단이 목록 필터와 같은 키를 쓴다', () => {
-    const texts = collect(detail, 'text');
-    expect(texts).not.toContain('카카오페이');
-    expect(texts).toContain('$t:sirsoft-ecommerce.admin.personal_payment.filter.kakao_pay');
+  // @effects every_used_key_exists_in_ko_and_en
+  it.each(Object.entries(SCREENS))('%s — 쓰는 정적 번역 키가 ko·en·ja 에 모두 있다', (_surface, screen) => {
+    const keys = new Set<string>();
+    for (const file of filesOf(screen)) for (const k of usedKeys(readFileSync(file, 'utf8'))) keys.add(k);
+    expect(keys.size).toBeGreaterThan(0);
+    const missing: string[] = [];
+    for (const key of keys) {
+      const [file, ...rest] = key.split('.');
+      const path = rest.join('.');
+      for (const [loc, base] of [['ko', join(LANG, 'ko/admin')], ['en', join(LANG, 'en/admin')], ['ja', join(JA, 'admin')]] as const) {
+        const v = get(langFile(base, `${file}.json`), path);
+        // 접두 키(동적 결합의 앞부분)는 객체로 존재하면 통과
+        if (v === undefined) missing.push(`${loc}:${key}`);
+      }
+    }
+    expect(missing).toEqual([]);
+  });
+
+  // @scenario surface=personal_payment_list
+  // @effects every_used_key_exists_in_ko_and_en
+  it('세 화면이 함께 쓰는 공용 묶음(common)의 키 집합이 ko·en·ja 에서 같다', () => {
+    const flat = (o: any, p = ''): string[] => Object.entries(o).flatMap(([k, v]) => (v && typeof v === 'object' ? flat(v, `${p}${k}.`) : [`${p}${k}`]));
+    const ko = flat(langFile(join(LANG, 'ko/admin'), 'personal_payment.json').common).sort();
+    expect(flat(langFile(join(LANG, 'en/admin'), 'personal_payment.json').common).sort()).toEqual(ko);
+    expect(flat(langFile(join(JA, 'admin'), 'personal_payment.json').common).sort()).toEqual(ko);
+    for (const s of ['pending', 'waiting_deposit', 'paid', 'partial_refunded', 'refunded', 'expired', 'cancelled']) expect(ko).toContain(`status.${s}`);
   });
 });

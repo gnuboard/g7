@@ -99,6 +99,13 @@
               </on>
               $t:sirsoft-ecommerce.admin.dashboard.today_badges.returns|count={{commerce_overview?.data?.returns ?? 0}}
             </a>
+            <!-- 오늘 개인결제 n건 / 금액 — 개인결제 열람 권한이 있을 때만 서버가 두 값을 싣는다. 값이 없으면 배지를 그리지 않는다. 누르면 오늘 결제된 개인결제 목록으로 간다. -->
+            <a href="/admin/ecommerce/personal-payment?date_type=paid_at&amp;start_date={{new Date().toLocaleDateString('sv-SE', { timeZone: _global.settings?.general?.timezone || undefined })}}&amp;end_date={{new Date().toLocaleDateString('sv-SE', { timeZone: _global.settings?.general?.timezone || undefined })}}" data-ref="today_personal_payment_badge" data-if="{{commerce_overview?.data?.today_personal_payment_count !== undefined &amp;&amp; commerce_overview?.data?.today_personal_payment_count !== null}}" class="ecommerce:px-2 ecommerce:py-1 ecommerce:text-xs ecommerce:font-medium ecommerce:rounded-full ecommerce:bg-amber-100 ecommerce:text-amber-800 ecommerce:dark:bg-amber-900/30 ecommerce:dark:text-amber-200 ecommerce:cursor-pointer ecommerce:hover:opacity-80 ecommerce:transition-colors">
+              <on type="click">
+                <navigate/>
+              </on>
+              $t:sirsoft-ecommerce.admin.dashboard.today_badges.personal_payment|count={{commerce_overview?.data?.today_personal_payment_count ?? 0}}|amount={{commerce_overview?.data?.today_personal_payment_amount_formatted ?? Number(commerce_overview?.data?.today_personal_payment_amount ?? 0).toLocaleString()}}
+            </a>
             <extension-badge data-type="composite" data-ref="commerce_section_badge" class="ecommerce:ml-auto" type="module" identifier="sirsoft-ecommerce" installedModules="{{_global.installedModules}}"/>
           </div>
           <div data-ref="sales_graph_card" class="ecommerce:bg-slate-100 ecommerce:dark:bg-slate-800 ecommerce:p-4 ecommerce:rounded-xl ecommerce:h-full ecommerce:flex ecommerce:flex-col">
@@ -117,6 +124,11 @@
                 <div data-ref="sales_legend_item" class="ecommerce:flex ecommerce:items-center ecommerce:gap-2">
                   <span data-ref="sales_legend_dot" class="ecommerce:w-3 ecommerce:h-3 ecommerce:rounded-full ecommerce:bg-violet-200"/>
                   <span data-ref="sales_legend_label" class="ecommerce:text-sm ecommerce:text-slate-600 ecommerce:dark:text-slate-400">$t:sirsoft-ecommerce.admin.dashboard.community.sales_amount</span>
+                </div>
+                <!-- 개인결제 계열 범례 — 주문 매출과 따로 쌓은 개인결제 결제액 막대. -->
+                <div data-ref="personal_payment_legend_item" class="ecommerce:flex ecommerce:items-center ecommerce:gap-2">
+                  <span data-ref="personal_payment_legend_dot" class="ecommerce:w-3 ecommerce:h-3 ecommerce:rounded-full ecommerce:bg-amber-600"/>
+                  <span data-ref="personal_payment_legend_label" class="ecommerce:text-sm ecommerce:text-slate-600 ecommerce:dark:text-slate-400">$t:sirsoft-ecommerce.admin.dashboard.community.personal_payment_amount</span>
                 </div>
               </div>
             </div>
@@ -137,7 +149,12 @@
                 </div>
               </div>
             </div>
-            <bar-chart data-type="composite" data-ref="sales_graph_chart" labels="{{(commerce_sales_graph?.data?.days ?? []).map(d => (d.date ?? '').slice(5).replace('-', '/'))}}" datasets="{{[{label: $t('sirsoft-ecommerce.admin.dashboard.community.quantity'), data: (commerce_sales_graph?.data?.days ?? []).map(d => d.sales_quantity ?? 0), backgroundColor: '#7C3AED', yAxisID: 'y'}, {label: $t('sirsoft-ecommerce.admin.dashboard.community.sales_amount'), data: (commerce_sales_graph?.data?.days ?? []).map(d => d.sales_amount ?? 0), backgroundColor: '#DDD6FE', yAxisID: 'y1'}]}}" :height="180" :showYGrid="true" :showYAxis="true"/>
+            <!-- 기간 개인결제 합계 — 주문 매출 합계와 따로 보인다. 응답에 값이 없는 옛 서버에서는 숨긴다. -->
+            <div data-ref="total_personal_payment_stat" data-if="{{commerce_sales_graph?.data?.total_personal_payment_amount !== undefined}}" class="ecommerce:mb-4">
+              <p data-ref="total_personal_payment_label" class="ecommerce:text-sm ecommerce:text-slate-600 ecommerce:dark:text-slate-400 ecommerce:mb-1">$t:sirsoft-ecommerce.admin.dashboard.community.total_personal_payment</p>
+              <span data-ref="total_personal_payment_value" class="ecommerce:text-lg ecommerce:font-bold ecommerce:text-slate-900 ecommerce:dark:text-white">$t:sirsoft-ecommerce.admin.dashboard.community.total_personal_payment_value|amount={{commerce_sales_graph?.data?.total_personal_payment_amount_formatted ?? Number(commerce_sales_graph?.data?.total_personal_payment_amount ?? 0).toLocaleString()}}|count={{commerce_sales_graph?.data?.total_personal_payment_count ?? 0}}</span>
+            </div>
+            <bar-chart data-type="composite" data-ref="sales_graph_chart" labels="{{(commerce_sales_graph?.data?.days ?? []).map(d => (d.date ?? '').slice(5).replace('-', '/'))}}" datasets="{{[{label: $t('sirsoft-ecommerce.admin.dashboard.community.quantity'), data: (commerce_sales_graph?.data?.days ?? []).map(d => d.sales_quantity ?? 0), backgroundColor: '#7C3AED', yAxisID: 'y'}, {label: $t('sirsoft-ecommerce.admin.dashboard.community.sales_amount'), data: (commerce_sales_graph?.data?.days ?? []).map(d => d.sales_amount ?? 0), backgroundColor: '#DDD6FE', yAxisID: 'y1'}, {label: $t('sirsoft-ecommerce.admin.dashboard.community.personal_payment_amount'), data: (commerce_sales_graph?.data?.days ?? []).map(d => d.personal_payment_amount ?? 0), backgroundColor: '#D97706', yAxisID: 'y1'}]}}" :height="180" :showYGrid="true" :showYAxis="true"/>
             <p data-ref="sales_graph_updated_at_caption" data-if="{{!!commerce_sales_graph?.data?.updated_at_display}}" class="ecommerce:text-xs ecommerce:text-slate-600 ecommerce:dark:text-slate-400 ecommerce:mt-2 ecommerce:text-right">$t:sirsoft-ecommerce.admin.dashboard.community.updated_at|time={{commerce_sales_graph?.data?.updated_at_display ?? ''}}</p>
           </div>
           <div data-ref="latest_reviews_card" class="ecommerce:bg-slate-100 ecommerce:dark:bg-slate-800 ecommerce:p-4 ecommerce:rounded-xl ecommerce:h-full ecommerce:flex ecommerce:flex-col">
@@ -234,6 +251,8 @@
         <field name="days" :value="[]"/>
         <field name="total_quantity" :value="0"/>
         <field name="total_sales" :value="0"/>
+        <field name="total_personal_payment_amount" :value="0"/>
+        <field name="total_personal_payment_count" :value="0"/>
         <field name="quantity_change" :value="null"/>
         <field name="sales_change" :value="null"/>
         <field name="updated_at" :value="null"/>

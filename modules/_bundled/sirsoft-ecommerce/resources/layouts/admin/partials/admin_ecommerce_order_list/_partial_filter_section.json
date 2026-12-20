@@ -948,48 +948,38 @@
                             "type": "basic",
                             "name": "Div",
                             "props": {
-                                "className": "ecommerce-filter-options"
+                                "className": "ecommerce:flex-1 ecommerce:min-w-0 ecommerce:w-full"
                             },
                             "children": [
                                 {
-                                    "comment": "F-091 동적 결제수단 체크박스",
-                                    "type": "basic",
-                                    "name": "Label",
-                                    "iteration": {
-                                        "source": "_computed.availablePaymentMethods",
-                                        "item_var": "method"
-                                    },
-                                    "props": {
-                                        "className": "ecommerce-filter-option ecommerce-text-label"
-                                    },
-                                    "children": [
+                                    "comment": "F-091 결제수단 다중 선택(TagInput) — 개인결제 목록과 같은 기준: 선택지는 목록 응답 payment_methods\n            (고객 선택 가능 후보 수단 전부, 꺼진 수단은 is_active=false)이고 꺼진 수단은 이름 뒤에 「(꺼짐)」을 붙인다 — 지금 꺼진 수단으로 받은 지난 주문도\n            찾을 수 있어야 한다. 값은 이름이 아니라 id 다(이름은 언어에 따라 바뀐다). 목록 응답 전에는 URL 에서 되읽은 값만큼 「…」 태그로 두고 입력을 잠근다",
+                                    "id": "payment_method_tag_input",
+                                    "type": "composite",
+                                    "name": "TagInput",
+                                    "actions": [
                                         {
-                                            "type": "basic",
-                                            "name": "Input",
-                                            "actions": [
-                                                {
-                                                    "comment": "결제수단은 활성화된 것만 내려오므로 목록이 설치마다 다르다. 값에 이름이 아니라 id 를 담는 이유는 이름이 언어에 따라 바뀌기 때문이다.",
-                                                    "type": "change",
-                                                    "handler": "sirsoft-ecommerce.toggleArrayValue",
-                                                    "params": {
-                                                        "target": "_local",
-                                                        "path": "filter.paymentMethods",
-                                                        "value": "{{method.id}}"
-                                                    }
-                                                }
-                                            ],
-                                            "props": {
-                                                "type": "checkbox",
-                                                "className": "ecommerce-checkbox",
-                                                "checked": "{{(_local.filter.paymentMethods || []).includes(method.id)}}"
+                                            "type": "change",
+                                            "handler": "setState",
+                                            "params": {
+                                                "target": "_local",
+                                                "filter.paymentMethods": "{{($event.target.value ?? []).map(String)}}"
                                             }
-                                        },
-                                        {
-                                            "type": "basic",
-                                            "name": "Span",
-                                            "text": "{{method.name}}"
                                         }
-                                    ]
+                                    ],
+                                    "props": {
+                                        "name": "paymentMethods",
+                                        "aria-label": "$t:sirsoft-ecommerce.admin.order.filter.payment_method",
+                                        "value": "{{_local.filter.paymentMethods || []}}",
+                                        "options": "{{_computed.paymentMethodOptions ?? []}}",
+                                        "disabled": "{{!orders?.data?.payment_methods}}",
+                                        "placeholder": "$t:sirsoft-ecommerce.admin.order.filter.payment_method_placeholder",
+                                        "noOptionsMessage": "$t:sirsoft-ecommerce.admin.order.filter.payment_method_no_options",
+                                        "isMulti": true,
+                                        "isClearable": true,
+                                        "isSearchable": true,
+                                        "className": "ecommerce:w-full",
+                                        "defaultVariant": "blue"
+                                    }
                                 }
                             ]
                         }
@@ -3371,9 +3361,22 @@
                     "name": "Button",
                     "actions": [
                         {
+                            "comment": "관리 창의 [새로 추가]는 저장 창을 바로 여는데, 창은 별도 컨텍스트라 이 필터의 `_local` 을 못 본다 — 지금 조건을 `_global` 에 먼저 옮겨 담는다",
                             "type": "click",
-                            "handler": "openModal",
-                            "target": "modal_preset_manage"
+                            "handler": "sequence",
+                            "actions": [
+                                {
+                                    "handler": "setState",
+                                    "params": {
+                                        "target": "global",
+                                        "savingPresetConditions": "{{_local.filter}}"
+                                    }
+                                },
+                                {
+                                    "handler": "openModal",
+                                    "target": "modal_preset_manage"
+                                }
+                            ]
                         }
                     ],
                     "props": {

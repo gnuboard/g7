@@ -11,11 +11,11 @@
 `gap` 을 쓰는 flex 줄 안에서 자식이 모두 `if` 로 숨을 수 있는 묶음 칸은 자식 조건의 합(OR)을 자기 `if` 로도 건다. 묶음 칸만 남으면 0×0 이어도 `gap` 은 한 번 더 붙는다 — 클레임 상세 일괄 바(`claim_item_bulk_bar`)의 상태 셀렉트·안내 묶음이 처음 화면에서 「선택 0건」 뒤 간격을 12→24px 로 벌렸고, 세로 배치 줄에서는 빈 칸 아래로 같은 만큼 늘어난다. 축 전체가 없는 유형이면(취소 탭의 「추가 조건」 필터 줄처럼) 묶음이 아니라 줄째로 뺀다. 렌더 회귀는 바의 직계 자식 중 내용 없는 칸이 없는지로 잰다(`flex-1` 여백 칸은 의도된 빈 칸이라 뺀다).
 
 <!-- @generated:layouts START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
-레이아웃 284개 (루트: `resources/layouts` — 작성 지점은 `.g7.html`, 짝 `.json` 은 `php artisan layout:decompile <경로> --sync` 굽기 산출).
+레이아웃 292개 (루트: `resources/layouts` — 작성 지점은 `.g7.html`, 짝 `.json` 은 `php artisan layout:decompile <경로> --sync` 굽기 산출).
 
 | 그룹 | 개수 |
 |---|---|
-| `admin` | 284개 |
+| `admin` | 292개 |
 
 | 레이아웃 | 그룹 | 종류 | extends |
 |---|---|---|---|
@@ -24,17 +24,13 @@
 | `admin_ecommerce_category_index` | `admin` | 화면 | `_admin_base` |
 | `admin_ecommerce_claim_detail` | `admin` | 화면 | `_admin_base` |
 | `admin_ecommerce_claim_list` | `admin` | 화면 | `_admin_base` |
-| `admin_ecommerce_deposit_index` | `admin` | 화면 | `_admin_base` |
-| `admin_ecommerce_excel_download_index` | `admin` | 화면 | `_admin_base` |
 | `admin_ecommerce_exhibition_form` | `admin` | 화면 | `_admin_base` |
 | `admin_ecommerce_exhibition_list` | `admin` | 화면 | `_admin_base` |
 | `admin_ecommerce_export_index` | `admin` | 화면 | `_admin_base` |
 | `admin_ecommerce_inquiry_index` | `admin` | 화면 | `_admin_base` |
 | `admin_ecommerce_mileage_transaction_index` | `admin` | 화면 | `_admin_base` |
 | `admin_ecommerce_order_detail` | `admin` | 화면 | `_admin_base` |
-| `admin_ecommerce_order_index` | `admin` | 화면 | `_admin_base` |
 | `admin_ecommerce_order_list` | `admin` | 화면 | `_admin_base` |
-| `admin_ecommerce_payment_failure_history` | `admin` | 화면 | `_admin_base` |
 | `admin_ecommerce_personal_payment` | `admin` | 화면 | `_admin_base` |
 | `admin_ecommerce_personal_payment_create` | `admin` | 화면 | `_admin_base` |
 | `admin_ecommerce_personal_payment_detail` | `admin` | 화면 | `_admin_base` |
@@ -86,10 +82,6 @@
 | `_partial_bulk_action_section` | `admin` | partial | - |
 | `_partial_claim_datagrid` | `admin` | partial | - |
 | `_partial_filter_section` | `admin` | partial | - |
-| `_modal_bulk_match` | `admin` | partial | - |
-| `_modal_manual_match` | `admin` | partial | - |
-| `_modal_process_history` | `admin` | partial | - |
-| `_modal_download_history` | `admin` | partial | - |
 | `_modal_tab_delete_confirm` | `admin` | partial | - |
 | `_modal_tabs_off_confirm` | `admin` | partial | - |
 | `_partial_basic_info` | `admin` | partial | - |
@@ -127,17 +119,13 @@
 | `_modal_issue_cash_receipt` | `admin` | partial | - |
 | `_modal_reset_guest_password` | `admin` | partial | - |
 | `_modal_send_email` | `admin` | partial | - |
-| `_modal_send_sms` | `admin` | partial | - |
 | `_partial_activity_log` | `admin` | partial | - |
 | `_partial_claim_history` | `admin` | partial | - |
 | `_partial_order_info` | `admin` | partial | - |
 | `_partial_order_progress` | `admin` | partial | - |
 | `_partial_payment_info` | `admin` | partial | - |
-| `_modal_excel_download` | `admin` | partial | - |
-| `_modal_preset_manage` | `admin` | partial | - |
-| `_modal_preset_save` | `admin` | partial | - |
+| `_partial_personal_payments` | `admin` | partial | - |
 | `_modal_bulk_confirm` | `admin` | partial | - |
-| `_modal_excel_download` | `admin` | partial | - |
 | `_modal_preset_delete_confirm` | `admin` | partial | - |
 | `_modal_preset_edit` | `admin` | partial | - |
 | `_modal_preset_manage` | `admin` | partial | - |
@@ -145,8 +133,31 @@
 | `_partial_bulk_action_section` | `admin` | partial | - |
 | `_partial_filter_section` | `admin` | partial | - |
 | `_partial_order_datagrid` | `admin` | partial | - |
-| `_modal_member_search` | `admin` | partial | - |
+| `_modal_bulk_confirm` | `admin` | partial | - |
+| `_modal_bulk_result` | `admin` | partial | - |
+| `_modal_preset_delete_confirm` | `admin` | partial | - |
+| `_modal_preset_edit` | `admin` | partial | - |
+| `_modal_preset_manage` | `admin` | partial | - |
+| `_modal_preset_save` | `admin` | partial | - |
+| `_modal_row_action` | `admin` | partial | - |
+| `_partial_bulk_action_section` | `admin` | partial | - |
+| `_partial_datagrid` | `admin` | partial | - |
+| `_partial_filter_section` | `admin` | partial | - |
+| `_modal_leave_confirm` | `admin` | partial | - |
 | `_modal_order_search` | `admin` | partial | - |
+| `_modal_cash_receipt` | `admin` | partial | - |
+| `_modal_confirm_deposit` | `admin` | partial | - |
+| `_modal_refund` | `admin` | partial | - |
+| `_modal_send` | `admin` | partial | - |
+| `_partial_activity_log` | `admin` | partial | - |
+| `_partial_basic_info` | `admin` | partial | - |
+| `_partial_cash_receipt` | `admin` | partial | - |
+| `_partial_link` | `admin` | partial | - |
+| `_partial_memo` | `admin` | partial | - |
+| `_partial_mileage` | `admin` | partial | - |
+| `_partial_payment_info` | `admin` | partial | - |
+| `_partial_recipient` | `admin` | partial | - |
+| `_partial_refunds` | `admin` | partial | - |
 | `_modal_content_mode_change` | `admin` | partial | - |
 | `_modal_copy_confirm` | `admin` | partial | - |
 | `_modal_default_confirm` | `admin` | partial | - |
@@ -157,9 +168,6 @@
 | `_panel_form` | `admin` | partial | - |
 | `_panel_list` | `admin` | partial | - |
 | `_panel_view` | `admin` | partial | - |
-| `_partial_common_info_detail` | `admin` | partial | - |
-| `_partial_common_info_form` | `admin` | partial | - |
-| `_modal_add_language` | `admin` | partial | - |
 | `_modal_additional_options_clear` | `admin` | partial | - |
 | `_modal_confirm_regenerate` | `admin` | partial | - |
 | `_modal_copy_product` | `admin` | partial | - |
@@ -193,7 +201,6 @@
 | `_modal_bulk_stock` | `admin` | partial | - |
 | `_modal_copy_product` | `admin` | partial | - |
 | `_modal_delete_confirm` | `admin` | partial | - |
-| `_modal_excel_download` | `admin` | partial | - |
 | `_modal_preset_delete_confirm` | `admin` | partial | - |
 | `_modal_preset_edit` | `admin` | partial | - |
 | `_modal_preset_manage` | `admin` | partial | - |
@@ -251,6 +258,7 @@
 | `_modal_unsaved_tab_switch` | `admin` | partial | - |
 | `_payment_methods_cards` | `admin` | partial | - |
 | `_payment_methods_list` | `admin` | partial | - |
+| `_personal_payment_settings_card` | `admin` | partial | - |
 | `_refund_reason_cards` | `admin` | partial | - |
 | `_refund_reason_section` | `admin` | partial | - |
 | `_return_reason_cards` | `admin` | partial | - |
@@ -427,7 +435,7 @@
 ## 액션 핸들러
 
 <!-- @generated:handlers START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
-핸들러 234개 (정의: `resources/js/handlers/index.ts`).
+핸들러 235개 (정의: `resources/js/handlers/index.ts`).
 
 | 핸들러 | 레이아웃에서 부르는 이름 |
 |---|---|
@@ -658,6 +666,7 @@
 | `closeClaimWithdraw` | `sirsoft-ecommerce.closeClaimWithdraw` |
 | `withdrawClaim` | `sirsoft-ecommerce.withdrawClaim` |
 | `payClaimOutstanding` | `sirsoft-ecommerce.payClaimOutstanding` |
+| `payPersonalPayment` | `sirsoft-ecommerce.payPersonalPayment` |
 | `setUserFilterExt` | `sirsoft-ecommerce.setUserFilterExt` |
 | `initCategoryFromUrl` | `sirsoft-ecommerce.initCategoryFromUrl` |
 | `initBrandFromUrl` | `sirsoft-ecommerce.initBrandFromUrl` |

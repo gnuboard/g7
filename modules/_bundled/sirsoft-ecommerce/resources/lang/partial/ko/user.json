@@ -67,5 +67,12 @@
   },
   "guest_order": {
     "auth_required": "비회원 주문 확인이 필요합니다. 주문 조회를 다시 한 뒤 시도해 주세요."
+  },
+  "personal_payment": {
+    "pay": {
+      "failed": "결제를 시작하지 못했습니다.",
+      "success": "결제가 완료되었습니다.",
+      "server_error": "결제를 처리하지 못했습니다. 잠시 후 다시 시도해 주세요."
+    }
   }
 }

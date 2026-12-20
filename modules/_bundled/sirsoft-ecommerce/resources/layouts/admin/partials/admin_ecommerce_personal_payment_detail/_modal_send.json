@@ -1,0 +1,330 @@
+{
+    "comment": "결제 링크 보내기 창(S17). 여는 쪽(상세의 named action `openSendModal`)이 채널 목록을 서버에서 받아 `_global.ppSend` 에 채운다.\n  채널마다 고를 수 있는지는 서버 판정이다 — 켜진 알림 템플릿이 없거나, 채널이 꺼져 있거나, 받는 사람 주소가 없으면\n  체크칸을 잠그고 사유를 그 줄에 적는다(왜 못 보내는지 보이게). 보낼 주소는 가린 값으로 보인다.\n  [보내기] 는 즉시 발송이고 결과(채널별 보냄·건너뜀·실패)를 같은 창에 남긴다 — 창을 닫아야 결과를 놓치지 않는다.\n  `isUpdated` 가 참이면 알림 머리줄에 「요청 내용이 바뀌었습니다」 가 붙는다(수정 뒤 다시 보내기).",
+    "meta": {
+        "is_partial": true,
+        "description": "Personal Payment Detail - Send Link Modal"
+    },
+    "id": "modal_pp_send",
+    "type": "composite",
+    "name": "Modal",
+    "props": {
+        "title": "$t:sirsoft-ecommerce.admin.personal_payment_detail.send.title",
+        "size": "md",
+        "footer": [
+            {
+                "id": "send_close_button",
+                "type": "basic",
+                "name": "Button",
+                "actions": [
+                    {
+                        "type": "click",
+                        "handler": "closeModal"
+                    }
+                ],
+                "props": {
+                    "type": "button",
+                    "className": "ecommerce-btn ecommerce-btn-outline",
+                    "disabled": "{{_global.ppSend?.sending === true}}"
+                },
+                "text": "$t:sirsoft-ecommerce.admin.personal_payment_detail.send.close"
+            },
+            {
+                "id": "send_submit_button",
+                "type": "basic",
+                "name": "Button",
+                "if": "{{!_global.ppSend?.results}}",
+                "actions": [
+                    {
+                        "comment": "즉시 발송 — 보내는 중에는 잠가 같은 알림이 두 번 나가지 않게 한다. 결과는 창에 남기고 활동 로그를 다시 받는다",
+                        "type": "click",
+                        "handler": "sequence",
+                        "actions": [
+                            {
+                                "handler": "setState",
+                                "params": {
+                                    "target": "global",
+                                    "ppSend.sending": true,
+                                    "ppSend.error": null
+                                }
+                            },
+                            {
+                                "handler": "apiCall",
+                                "target": "/api/modules/sirsoft-ecommerce/admin/personal-payments/{{personalPayment?.data?.payment_number}}/send",
+                                "auth_required": true,
+                                "params": {
+                                    "method": "POST",
+                                    "body": {
+                                        "channels": "{{_global.ppSend?.selected ?? []}}",
+                                        "is_updated": "{{_global.ppSend?.isUpdated === true}}"
+                                    }
+                                },
+                                "onSuccess": [
+                                    {
+                                        "handler": "setState",
+                                        "params": {
+                                            "target": "global",
+                                            "ppSend.sending": false,
+                                            "ppSend.results": "{{response?.data?.results ?? []}}"
+                                        }
+                                    },
+                                    {
+                                        "handler": "refetchDataSource",
+                                        "params": {
+                                            "dataSourceId": "personalPaymentLogs"
+                                        }
+                                    },
+                                    {
+                                        "handler": "toast",
+                                        "params": {
+                                            "type": "{{(response?.data?.results ?? []).some(r => r.status === 'sent') ? 'success' : 'warning'}}",
+                                            "message": "{{response?.message ?? '$t:sirsoft-ecommerce.admin.personal_payment_detail.send.done'}}"
+                                        }
+                                    }
+                                ],
+                                "onError": {
+                                    "handler": "setState",
+                                    "params": {
+                                        "target": "global",
+                                        "ppSend.sending": false,
+                                        "ppSend.error": "{{error.message}}"
+                                    }
+                                }
+                            }
+                        ]
+                    }
+                ],
+                "props": {
+                    "type": "button",
+                    "className": "ecommerce-flex-center ecommerce-btn ecommerce-btn-primary",
+                    "disabled": "{{_global.ppSend?.sending === true || _global.ppSend?.loading === true || (_global.ppSend?.selected ?? []).length === 0}}"
+                },
+                "children": [
+                    {
+                        "type": "basic",
+                        "name": "Icon",
+                        "if": "{{_global.ppSend?.sending === true}}",
+                        "props": {
+                            "name": "spinner",
+                            "className": "ecommerce:animate-spin",
+                            "size": "sm"
+                        }
+                    },
+                    {
+                        "type": "basic",
+                        "name": "Span",
+                        "text": "$t:sirsoft-ecommerce.admin.personal_payment_detail.send.submit"
+                    }
+                ]
+            }
+        ]
+    },
+    "children": [
+        {
+            "type": "basic",
+            "name": "Div",
+            "props": {
+                "className": "ecommerce:space-y-4"
+            },
+            "children": [
+                {
+                    "type": "basic",
+                    "name": "P",
+                    "props": {
+                        "className": "ecommerce-text-label-subtle"
+                    },
+                    "text": "{{_global.ppSend?.isUpdated === true ? $t('sirsoft-ecommerce.admin.personal_payment_detail.send.description_updated') : $t('sirsoft-ecommerce.admin.personal_payment_detail.send.description')}}"
+                },
+                {
+                    "id": "send_loading",
+                    "type": "basic",
+                    "name": "Div",
+                    "if": "{{_global.ppSend?.loading === true}}",
+                    "props": {
+                        "className": "ecommerce:py-6 ecommerce:text-center ecommerce-text-muted ecommerce:text-sm"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Icon",
+                            "props": {
+                                "name": "spinner",
+                                "className": "ecommerce:animate-spin",
+                                "size": "sm"
+                            }
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "text": "$t:sirsoft-ecommerce.admin.personal_payment_detail.send.loading"
+                        }
+                    ]
+                },
+                {
+                    "id": "send_error",
+                    "type": "basic",
+                    "name": "Div",
+                    "if": "{{!!_global.ppSend?.error}}",
+                    "props": {
+                        "role": "alert",
+                        "className": "ecommerce-alert-error ecommerce:text-sm"
+                    },
+                    "text": "{{_global.ppSend?.error ?? ''}}"
+                },
+                {
+                    "id": "send_channels",
+                    "type": "basic",
+                    "name": "Div",
+                    "if": "{{_global.ppSend?.loading !== true && !_global.ppSend?.results}}",
+                    "props": {
+                        "className": "ecommerce:space-y-2"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Label",
+                            "iteration": {
+                                "source": "{{_global.ppSend?.channels ?? []}}",
+                                "item_var": "ch",
+                                "index_var": "chIdx"
+                            },
+                            "props": {
+                                "className": "{{ch.available ? 'ecommerce:flex ecommerce:items-start ecommerce:gap-3 ecommerce:rounded-lg ecommerce:border ecommerce:border-gray-200 ecommerce:dark:border-gray-700 ecommerce:p-3 ecommerce:cursor-pointer' : 'ecommerce:flex ecommerce:items-start ecommerce:gap-3 ecommerce:rounded-lg ecommerce:border ecommerce:border-gray-200 ecommerce:dark:border-gray-700 ecommerce:p-3 ecommerce:opacity-60 ecommerce:cursor-not-allowed'}}"
+                            },
+                            "children": [
+                                {
+                                    "id": "send_channel_{{ch.channel}}",
+                                    "type": "basic",
+                                    "name": "Input",
+                                    "actions": [
+                                        {
+                                            "comment": "채널 고르기 — 체크박스 값은 checked 로 읽는다",
+                                            "type": "change",
+                                            "handler": "setState",
+                                            "params": {
+                                                "target": "global",
+                                                "ppSend.selected": "{{$event.target.checked ? (_global.ppSend?.selected ?? []).filter(c => c !== ch.channel).concat([ch.channel]) : (_global.ppSend?.selected ?? []).filter(c => c !== ch.channel)}}"
+                                            }
+                                        }
+                                    ],
+                                    "props": {
+                                        "type": "checkbox",
+                                        "name": "send_channels",
+                                        "value": "{{ch.channel}}",
+                                        "checked": "{{(_global.ppSend?.selected ?? []).includes(ch.channel)}}",
+                                        "disabled": "{{!ch.available}}",
+                                        "className": "ecommerce:mt-0.5 ecommerce:w-4 ecommerce:h-4"
+                                    }
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Div",
+                                    "props": {
+                                        "className": "ecommerce:flex ecommerce:flex-col"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "props": {
+                                                "className": "ecommerce-text-primary ecommerce:text-sm ecommerce:font-medium"
+                                            },
+                                            "text": "{{$t('sirsoft-ecommerce.admin.personal_payment.common.channel.' + ch.channel)}}"
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "if": "{{!!ch.address}}",
+                                            "props": {
+                                                "className": "ecommerce-text-secondary ecommerce:text-xs"
+                                            },
+                                            "text": "{{ch.address ?? ''}}"
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "if": "{{!ch.available && !!ch.reason}}",
+                                            "props": {
+                                                "className": "ecommerce-text-warning-soft ecommerce:text-xs"
+                                            },
+                                            "text": "{{$t('sirsoft-ecommerce.admin.personal_payment.common.channel_reason.' + ch.reason)}}"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        {
+                            "type": "basic",
+                            "name": "P",
+                            "if": "{{(_global.ppSend?.channels ?? []).length > 0 && (_global.ppSend?.channels ?? []).every(c => !c.available)}}",
+                            "props": {
+                                "className": "ecommerce-text-hint"
+                            },
+                            "text": "$t:sirsoft-ecommerce.admin.personal_payment_detail.send.no_channel"
+                        }
+                    ]
+                },
+                {
+                    "comment": "발송 결과 — 채널별 보냄·건너뜀·실패와 사유",
+                    "id": "send_results",
+                    "type": "basic",
+                    "name": "Div",
+                    "if": "{{!!_global.ppSend?.results}}",
+                    "props": {
+                        "className": "ecommerce:space-y-2"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Div",
+                            "iteration": {
+                                "source": "{{_global.ppSend?.results ?? []}}",
+                                "item_var": "res",
+                                "index_var": "resIdx"
+                            },
+                            "props": {
+                                "className": "ecommerce-flex-between ecommerce:gap-2 ecommerce:rounded-lg ecommerce:border ecommerce:border-gray-200 ecommerce:dark:border-gray-700 ecommerce:p-3 ecommerce:text-sm"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "props": {
+                                        "className": "ecommerce-text-primary ecommerce:font-medium"
+                                    },
+                                    "text": "{{$t('sirsoft-ecommerce.admin.personal_payment.common.channel.' + res.channel)}}"
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Div",
+                                    "props": {
+                                        "className": "ecommerce:flex ecommerce:flex-col ecommerce:items-end"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "composite",
+                                            "name": "Badge",
+                                            "props": {
+                                                "variant": "{{res.status === 'sent' ? 'success' : (res.status === 'failed' ? 'danger' : 'secondary')}}"
+                                            },
+                                            "text": "{{$t('sirsoft-ecommerce.admin.personal_payment.common.send_status.' + res.status)}}"
+                                        },
+                                        {
+                                            "comment": "사유는 두 갈래다: 이 모듈의 사유 코드(채널 잠금·발송 예외)는 번역하고, 코어 발송이 건너뛴·실패한 사유는\n              서버가 이미 요청 언어로 번역한 문장(DeliveryReport — `__('notification.channel_*')`·준비 상태·드라이버 오류)이라 그대로 적는다.\n              문장을 키로 번역하면 키 문자열이 화면에 남는다.",
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "if": "{{!!res.reason}}",
+                                            "props": {
+                                                "className": "ecommerce-text-tertiary ecommerce:text-xs"
+                                            },
+                                            "text": "{{['channel_unavailable', 'template_inactive', 'send_failed', 'no_recipient_mail', 'no_recipient_sms', 'no_recipient_alimtalk'].includes(res.reason) ? $t('sirsoft-ecommerce.admin.personal_payment.common.channel_reason.' + res.reason) : res.reason}}"
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

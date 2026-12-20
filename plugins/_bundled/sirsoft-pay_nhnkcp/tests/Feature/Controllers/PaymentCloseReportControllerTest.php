@@ -265,6 +265,7 @@ class PaymentCloseReportControllerTest extends PluginTestCase
     {
         $bridge = Mockery::mock(PaymentGatewayBridge::class);
         $bridge->shouldReceive('isClaimPaymentNumber')->andReturn(false);
+        $bridge->shouldReceive('isPersonalPaymentNumber')->andReturn(false);
         $bridge->shouldReceive('findOrderByNumber')
             ->once()
             ->with($order->orderNumber, 'nhnkcp')

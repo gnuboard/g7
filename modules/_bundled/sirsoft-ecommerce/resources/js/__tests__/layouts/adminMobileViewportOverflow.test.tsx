@@ -326,24 +326,6 @@ describe('C3 — 이커머스 환경설정 넘침', () => {
   });
 });
 
-describe('C5 — 엑셀 다운로드 날짜 필터 행', () => {
-  /**
-   * @scenario area=excel_download
-   * @effects excel_date_filter_wraps
-   */
-  it('부모가 flex-wrap 이어도 자식 행에 flex-wrap 이 필요하다', () => {
-    const layout = load('admin_ecommerce_excel_download_index.json');
-    const parent = collect(layout, (n) => n.id === 'date_filter_row')[0];
-    expect(parent).toBeTruthy();
-    expect(cls(parent)).toContain('flex-wrap');
-
-    // 부모만 wrap 이면 nowrap 인 자식 행(입력 2개 × w-36)이 11px 넘친다.
-    const child = (parent.children ?? []).find((c: any) => cls(c).startsWith('ecommerce-flex-center'));
-    expect(child).toBeTruthy();
-    expect(cls(child)).toContain('flex-wrap');
-  });
-});
-
 describe('C6 — 도서산간 템플릿 모달 표', () => {
   /**
    * @scenario area=shipping_policy_form

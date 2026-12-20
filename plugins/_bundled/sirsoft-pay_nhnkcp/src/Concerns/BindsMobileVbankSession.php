@@ -4,6 +4,7 @@ namespace Plugins\Sirsoft\PayNhnkcp\Concerns;
 
 use Illuminate\Support\Facades\Log;
 use Modules\Sirsoft\Ecommerce\Contracts\Payment\Data\OrderRecord;
+use Plugins\Sirsoft\PayNhnkcp\Support\PersonalMobileVbankState;
 
 /**
  * 모바일 가상계좌 콜백을 인증된 결제 세션에 묶는 일회성 state.
@@ -118,5 +119,42 @@ trait BindsMobileVbankSession
             'escrow' => is_array($state) && ($state['escrow'] ?? false) === true,
             'site_cd' => is_array($state) && is_string($state['site_cd'] ?? null) ? $state['site_cd'] : '',
         ];
+    }
+
+    /**
+     * 개인결제(PP 채번) 모바일 가상계좌 세션 nonce 를 발급합니다.
+     *
+     * 개인결제는 주문 결제 meta 가 없어 같은 nonce 를 결제번호 키의 확장 캐시에 둔다(`PersonalMobileVbankState`).
+     * 콜백은 `personalMobileVbankStateMatches()` 로 대조하고 한 번 쓰면 지운다.
+     *
+     * @param  string  $paymentNumber  개인결제 번호
+     * @param  bool  $escrow  서버가 결제창에 에스크로를 실었는지
+     * @param  string  $siteCd  서버가 결제창에 실은 site_cd
+     * @return string|null 발급된 nonce, 저장 실패 시 null
+     */
+    protected function issuePersonalMobileVbankState(string $paymentNumber, bool $escrow = false, string $siteCd = ''): ?string
+    {
+        try {
+            return app(PersonalMobileVbankState::class)->issue($paymentNumber, $escrow, $siteCd);
+        } catch (\Exception $e) {
+            Log::error('KCP: failed to persist personal payment mobile vbank state', [
+                'payment_number' => $paymentNumber,
+                'error' => $e->getMessage(),
+            ]);
+
+            return null;
+        }
+    }
+
+    /**
+     * 개인결제 모바일 가상계좌 콜백의 `param_opt_2` 가 발급한 nonce 와 같은지 확인하고, 같으면 그 기록을 지웁니다(1회용).
+     *
+     * @param  string  $paymentNumber  개인결제 번호
+     * @param  string|null  $echoedState  콜백이 되돌려준 param_opt_2
+     * @return bool 일치 여부
+     */
+    protected function personalMobileVbankStateMatches(string $paymentNumber, ?string $echoedState): bool
+    {
+        return app(PersonalMobileVbankState::class)->consume($paymentNumber, $echoedState);
     }
 }

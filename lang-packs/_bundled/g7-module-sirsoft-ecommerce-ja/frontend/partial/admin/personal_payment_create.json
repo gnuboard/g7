@@ -1,59 +1,134 @@
 {
-  "title": "個人決済の作成",
-  "description": "新しい個人決済を作成します",
-  "buyer_info": {
-    "title": "購入者情報",
-    "required_notice": "必須項目です",
-    "buyer_type": "決済対象",
-    "member_select": "会員選択",
-    "guest_input": "非会員入力",
-    "selected_member": "選択された会員",
-    "name": "氏名",
-    "name_placeholder": "例: 山田太郎",
-    "phone": "連絡先",
-    "phone_placeholder": "例: 090-1234-5678",
-    "phone_hint": "数字のみ入力すると、自動的に形式が適用されます",
-    "email": "メール",
-    "email_placeholder": "例: example@email.com"
+  "title": "個人決済作成",
+  "edit_title": "個人決済修正",
+  "description": "カートを通さない決済を金額・内容を決めてリンクで受け取ります",
+  "header": {
+    "back_to_detail": "{{number}} 詳細",
+    "edit_meta": "作成日 {{date}} · 作成者 {{name}}",
+    "from_order_notice": "注文 {{order_number}} から作成しています。受取人と決済内容を注文から入力しました。",
+    "copy_notice": "{{number}} を複製して新しく作成します。有効期限は既定値に戻しました。"
   },
-  "payment_detail": {
-    "title": "個人決済詳細",
-    "product_name": "商品名",
-    "product_name_placeholder": "例: プレミアムメンバーシップ 1年",
-    "amount": "決済金額",
-    "amount_placeholder": "例: 100,000",
-    "amount_hint": "数字のみ入力すると、自動的に形式が適用されます",
-    "expired_at": "有効期限",
-    "expired_at_hint": "デフォルト: 当日 + 7日",
-    "order_link": "注文番号連携",
-    "order_link_optional": "(オプション)",
-    "search_order": "注文検索および連携",
-    "search_order_hint": "既存注文と連携する場合は選択してください",
-    "linked_order": "連携された注文",
-    "linked_order_optional": "(オプション)",
-    "memo": "管理者メモ",
-    "memo_optional": "(オプション)",
-    "memo_placeholder": "例: 定期メンバーシップ決済 - VIP顧客特別割引適用\n顧客要望など、記録することができます"
+  "section": {
+    "recipient": "受取人",
+    "payment": "決済内容",
+    "methods": "決済手段",
+    "mileage": "マイレージ",
+    "order": "元の注文",
+    "memo": "管理メモ"
+  },
+  "field": {
+    "recipient_type": "受取人区分",
+    "member": "会員",
+    "member_select": "会員を選択",
+    "member_search_placeholder": "名前・メールで検索",
+    "member_search_initial": "名前またはメールを入力してください",
+    "selected_member": "選択した会員",
+    "member_snapshot_hint": "この個人決済に記録する名前・連絡先です。会員情報は変わりません。",
+    "recipient_name": "名前",
+    "recipient_name_placeholder": "受取人の名前",
+    "recipient_phone": "携帯電話",
+    "recipient_phone_placeholder": "010-1234-5678",
+    "recipient_email": "メール",
+    "recipient_email_placeholder": "name@example.com",
+    "guest_email_hint": "非会員は携帯電話が必須で、メールは任意です。メールがなければメール送信はスキップします。",
+    "title": "決済内容",
+    "title_placeholder": "例: 追加送料（済州）",
+    "content": "詳細説明",
+    "content_placeholder": "お客様に表示する説明を入力します",
+    "amount": "金額",
+    "amount_hint": "{{min}} ~ {{max}}",
+    "currency_unit": "ウォン",
+    "tax_type": "課税区分",
+    "expires_at": "有効期限",
+    "expires_date": "期限日",
+    "expires_time": "期限時刻",
+    "expires_hint": "既定値は今日から{{days}}日後の23:59です。期限を過ぎるとお客様は決済できません。",
+    "allowed_payment_methods": "許可する決済手段",
+    "methods_hint": "個人決済設定で選んだ手段のうち、現在有効なものだけ表示されます。",
+    "settings_link": "決済手段設定を変更",
+    "method_dropped_notice": "保存するとこの手段は外れます",
+    "mileage_earn_amount": "付与マイレージ",
+    "mileage_earn_help": "決済が完了するとすぐに付与します。返金すると返金比率に応じて回収します。",
+    "mileage_earn_range": "0 ~ 決済金額の間で決めます。金額を変えると、手を加えていない場合のみ既定の付与率で再計算します。",
+    "allow_mileage_use": "マイレージ使用を許可",
+    "allow_mileage_use_help": "オンにすると、お客様がログイン後に保有ポイントで一部または全額を決済できます。最小・最大使用ルールはショップのマイレージ設定に従います。",
+    "order_link": "注文を連携",
+    "order_unlink": "解除",
+    "order_none": "連携した注文はありません。注文なしで単独で作成することもできます。",
+    "order_summary": "{{orderer}} · {{amount}} · {{date}}",
+    "admin_memo": "管理メモ",
+    "admin_memo_placeholder": "運営者だけが見るメモです",
+    "required": "必須"
+  },
+  "method_blocked": {
+    "removed_from_settings": "設定から除外",
+    "inactive_in_order_settings": "注文の決済手段で無効",
+    "unavailable": "現在使用不可"
+  },
+  "no_method": {
+    "title": "個人決済に使える決済手段がありません",
+    "body": "ショップ設定の個人決済カードで決済手段を1つ以上選び、その手段が注文の決済手段で有効か確認してください。それまでは保存できません。",
+    "link": "決済手段設定へ移動"
+  },
+  "changed": "変更",
+  "changed_count": "変更した項目 {{count}}件",
+  "no_changes": "変更した項目はありません",
+  "button": {
+    "cancel": "キャンセル",
+    "save": "保存",
+    "saving": "保存中...",
+    "back_to_detail": "詳細へ",
+    "copy_new": "複製して新規作成",
+    "reload": "再読み込み"
+  },
+  "blocked": {
+    "title": "この個人決済は{{status}}のため修正できません",
+    "in_progress_title": "現在は修正できません",
+    "stale_title": "その間に別の場所でこの個人決済が変更されました",
+    "stale_body": "最新の値を再読み込みしてください。この画面で入力した内容は破棄されます。"
+  },
+  "error_code": {
+    "no_available_payment_method": "個人決済に使える決済手段がありません。",
+    "payment_method_not_allowed": "選択できない決済手段が含まれています。",
+    "payment_methods_required": "決済手段を1つ以上選んでください。",
+    "member_not_found": "選択した会員が見つかりません。",
+    "order_not_found": "連携する注文が見つかりません。"
+  },
+  "messages": {
+    "created": "個人決済を作成しました",
+    "updated": "修正しました",
+    "save_failed": "保存できませんでした"
+  },
+  "leave_modal": {
+    "title": "保存せずに移動しますか？",
+    "body": "変更した内容は保存されずに失われます。",
+    "stay": "とどまる",
+    "leave": "移動する"
   },
   "modal": {
-    "member_search": {
-      "title": "会員検索",
-      "search_placeholder": "会員名、ID、メールアドレスで検索"
-    },
     "order_search": {
-      "title": "注文検索および連携",
-      "search_field": "検索フィールド",
+      "title": "注文を連携",
+      "search_field": "検索対象",
       "search_field_all": "すべて",
       "search_field_order_number": "注文番号",
-      "search_field_member_name": "顧客名",
+      "search_field_orderer_name": "注文者名",
       "search_field_product_name": "商品名",
       "search_placeholder": "検索語を入力してください",
+      "search": "検索",
       "order_date": "注文日",
-      "order_date_all": "すべて",
+      "order_date_all": "全期間",
       "order_date_last_7_days": "直近7日",
       "order_date_last_30_days": "直近30日",
       "order_date_last_90_days": "直近90日",
-      "result_count": "{{count}}件の注文が検索されました"
+      "result_count": "{{count}}件",
+      "empty": "条件に合う注文がありません",
+      "load_failed": "注文を読み込めませんでした",
+      "loading": "読み込み中...",
+      "prev": "前のページ",
+      "next": "次のページ",
+      "page": "{{current}} / {{last}}",
+      "pick_hint": "行を押すとその注文を連携します",
+      "close": "閉じる"
     }
   }
 }

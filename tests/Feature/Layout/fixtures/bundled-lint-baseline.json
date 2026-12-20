@@ -121,11 +121,6 @@
             "json_sha1": "48ec0a3cd58785b8ea7aee44780ff4c9e5e895aa",
             "warnings": []
         },
-        "modules/_bundled/sirsoft-board/resources/layouts/admin/partials/admin_board_form/_guest_author_field_add_modal.g7.html": {
-            "source_sha1": "290ecc766d161679f92f0e3409e0039b364a19c1",
-            "json_sha1": "519904886495e629f7df4982aca262d94d9c629b",
-            "warnings": []
-        },
         "modules/_bundled/sirsoft-board/resources/layouts/admin/partials/admin_board_form/_modal_board_thumbnail_purge.g7.html": {
             "source_sha1": "1d2262143430b1f2efa02aae75eb387d4a9cb37a",
             "json_sha1": "3bcb6377634d9f2b9d66de90d17cf7bbd78a327e",
@@ -501,16 +496,6 @@
             "json_sha1": "d2bfcc50a462eed62047bf2eaab2eea9e6262bc3",
             "warnings": []
         },
-        "modules/_bundled/sirsoft-ecommerce/resources/layouts/admin/admin_ecommerce_deposit_index.g7.html": {
-            "source_sha1": "ac5bb338f519617218a241086df3b78d9c4585f4",
-            "json_sha1": "ecf363c308721df7d5277300f8319b9ffa4902df",
-            "warnings": []
-        },
-        "modules/_bundled/sirsoft-ecommerce/resources/layouts/admin/admin_ecommerce_excel_download_index.g7.html": {
-            "source_sha1": "f4c8577763b05d18314ae12e549013b183cbda50",
-            "json_sha1": "a714de8fbcc1d5d2c13cd2bc620e5c95c4a95ed8",
-            "warnings": []
-        },
         "modules/_bundled/sirsoft-ecommerce/resources/layouts/admin/admin_ecommerce_exhibition_form.g7.html": {
             "source_sha1": "745a07d6dfb92d547d7fd580436fb0be9e666180",
             "json_sha1": "17706470ebfae77a3b41268a5997b6e5f5bdad62",
@@ -541,19 +526,9 @@
             "json_sha1": "f1c9c5ac1f9941691ea36880b0b08b0cc4054df9",
             "warnings": []
         },
-        "modules/_bundled/sirsoft-ecommerce/resources/layouts/admin/admin_ecommerce_order_index.g7.html": {
-            "source_sha1": "296b8e2ba0bce400420665c759dc17b3dd758fe4",
-            "json_sha1": "8bf6540867f4cbbe3e17541a5493ce028d72c414",
-            "warnings": []
-        },
         "modules/_bundled/sirsoft-ecommerce/resources/layouts/admin/admin_ecommerce_order_list.g7.html": {
             "source_sha1": "31700aea9572fba29402174dcdfe2bb238e7ef7c",
             "json_sha1": "7138beee48d6ca49f3ff51c2b9e11df276f53345",
-            "warnings": []
-        },
-        "modules/_bundled/sirsoft-ecommerce/resources/layouts/admin/admin_ecommerce_payment_failure_history.g7.html": {
-            "source_sha1": "ba58b1a264a1205050d423ccc14b15dfa071ff99",
-            "json_sha1": "8a16d270fceff2122fee4436f080317fbca484e8",
             "warnings": []
         },
         "modules/_bundled/sirsoft-ecommerce/resources/layouts/admin/admin_ecommerce_personal_payment.g7.html": {
@@ -806,26 +781,6 @@
             "json_sha1": "e952897d64d504d6671c66ebd98c639cb1f2298b",
             "warnings": []
         },
-        "modules/_bundled/sirsoft-ecommerce/resources/layouts/admin/partials/admin_ecommerce_deposit_index/_modal_bulk_match.g7.html": {
-            "source_sha1": "eb7796489a40fc6adc50f3666d59755f52e1ca4c",
-            "json_sha1": "6a16b03c9c820e33600bbbef676589aa61c1a9af",
-            "warnings": []
-        },
-        "modules/_bundled/sirsoft-ecommerce/resources/layouts/admin/partials/admin_ecommerce_deposit_index/_modal_manual_match.g7.html": {
-            "source_sha1": "16edc90b1d754b8a2d53a17f6f4b2c8d2060856f",
-            "json_sha1": "e86f6c1dd5813d37282f8c9ce594cda57261fd2b",
-            "warnings": []
-        },
-        "modules/_bundled/sirsoft-ecommerce/resources/layouts/admin/partials/admin_ecommerce_deposit_index/_modal_process_history.g7.html": {
-            "source_sha1": "c46aa618677ff4e40b6162988336526b6d921046",
-            "json_sha1": "6854d36bb24e51d7858a03ecfe9c3150a33b1f75",
-            "warnings": []
-        },
-        "modules/_bundled/sirsoft-ecommerce/resources/layouts/admin/partials/admin_ecommerce_excel_download_index/_modal_download_history.g7.html": {
-            "source_sha1": "bc3ca663ce60055e1ef78cdfe8c8cae94f602559",
-            "json_sha1": "d604b15aaf33c2d3ef026c3a1aafc303304457b3",
-            "warnings": []
-        },
         "modules/_bundled/sirsoft-ecommerce/resources/layouts/admin/partials/admin_ecommerce_exhibition_form/_modal_tab_delete_confirm.g7.html": {
             "source_sha1": "d24854f9020b8ff46a77153e23db0f1b4f229ba6",
             "json_sha1": "335c7907c9b17edc5067f65180dbe3e5ce8dd081",
@@ -1011,11 +966,6 @@
             "json_sha1": "2f1034c21e2469e4b7abbb9f975d51e135aced28",
             "warnings": []
         },
-        "modules/_bundled/sirsoft-ecommerce/resources/layouts/admin/partials/admin_ecommerce_order_detail/_modal_send_sms.g7.html": {
-            "source_sha1": "c253e1e88d7d68da3b8444e683311f9c2033cfd0",
-            "json_sha1": "77c89cd6d2490c104596ab3d056bde39dcb1c2fc",
-            "warnings": []
-        },
         "modules/_bundled/sirsoft-ecommerce/resources/layouts/admin/partials/admin_ecommerce_order_detail/_partial_activity_log.g7.html": {
             "source_sha1": "ebbffcdce85d085d52ece7d66d4fb195c7e8ed0c",
             "json_sha1": "82efca66ab5e74b170b0040d373d027d5bde4816",
@@ -1041,29 +991,9 @@
             "json_sha1": "b53bb9d22d26474132593ad9a8a7749feb604ba6",
             "warnings": []
         },
-        "modules/_bundled/sirsoft-ecommerce/resources/layouts/admin/partials/admin_ecommerce_order_index/_modal_excel_download.g7.html": {
-            "source_sha1": "0d77bf550c9d90c15bafa9978871dce04adec6da",
-            "json_sha1": "5af28eede859ab8941dc4611c256b83505311e19",
-            "warnings": []
-        },
-        "modules/_bundled/sirsoft-ecommerce/resources/layouts/admin/partials/admin_ecommerce_order_index/_modal_preset_manage.g7.html": {
-            "source_sha1": "e624c4ab5e90c6be72670443e4d9669a29889e6f",
-            "json_sha1": "782252115ee162c973aec198f1886ac82f23a3df",
-            "warnings": []
-        },
-        "modules/_bundled/sirsoft-ecommerce/resources/layouts/admin/partials/admin_ecommerce_order_index/_modal_preset_save.g7.html": {
-            "source_sha1": "a12cb1071eb8a1aaa5bda7c68cb0b125bbed8c0c",
-            "json_sha1": "28047c1f6f0dbdd49e37293d626a6dd1f6e321fa",
-            "warnings": []
-        },
         "modules/_bundled/sirsoft-ecommerce/resources/layouts/admin/partials/admin_ecommerce_order_list/_modal_bulk_confirm.g7.html": {
             "source_sha1": "5642f81c593c7e969fd7096502d970f16c0735b7",
             "json_sha1": "decee67eb7a985d5de049544afbb5852aea9b225",
-            "warnings": []
-        },
-        "modules/_bundled/sirsoft-ecommerce/resources/layouts/admin/partials/admin_ecommerce_order_list/_modal_excel_download.g7.html": {
-            "source_sha1": "f26165ac8dbbdff53a4c06335b66b8d7a42a43b4",
-            "json_sha1": "d6aba8feb34dbcddc56c9d169ada317582e372e7",
             "warnings": []
         },
         "modules/_bundled/sirsoft-ecommerce/resources/layouts/admin/partials/admin_ecommerce_order_list/_modal_preset_delete_confirm.g7.html": {
@@ -1099,11 +1029,6 @@
         "modules/_bundled/sirsoft-ecommerce/resources/layouts/admin/partials/admin_ecommerce_order_list/_partial_order_datagrid.g7.html": {
             "source_sha1": "1ebd6612c0675c556277e088e377f7c8d1af6edb",
             "json_sha1": "03f423e9c0b09ad548889cdac80bc693edec328f",
-            "warnings": []
-        },
-        "modules/_bundled/sirsoft-ecommerce/resources/layouts/admin/partials/admin_ecommerce_personal_payment_create/_modal_member_search.g7.html": {
-            "source_sha1": "a1e597ef33768c1a5980ba801cb1e933d9c4dad8",
-            "json_sha1": "715fb83d1b5463ecb2134c7613b31ac5046b0a2a",
             "warnings": []
         },
         "modules/_bundled/sirsoft-ecommerce/resources/layouts/admin/partials/admin_ecommerce_personal_payment_create/_modal_order_search.g7.html": {
@@ -1159,21 +1084,6 @@
         "modules/_bundled/sirsoft-ecommerce/resources/layouts/admin/partials/admin_ecommerce_product_common_info_index/_panel_view.g7.html": {
             "source_sha1": "d0596e8f3e0e7429361f70db689d64b41775e1b3",
             "json_sha1": "40eff085a91504be8b4d92f720499eebbae0cb86",
-            "warnings": []
-        },
-        "modules/_bundled/sirsoft-ecommerce/resources/layouts/admin/partials/admin_ecommerce_product_common_info_index/_partial_common_info_detail.g7.html": {
-            "source_sha1": "50561b48f966a0c40cf4ea7e73529fac82bb3b26",
-            "json_sha1": "7a01d6df17c57003ec46a15a683b2b5130f61579",
-            "warnings": []
-        },
-        "modules/_bundled/sirsoft-ecommerce/resources/layouts/admin/partials/admin_ecommerce_product_common_info_index/_partial_common_info_form.g7.html": {
-            "source_sha1": "d5b6856e05c822f417d8d658132589a8822cc8ba",
-            "json_sha1": "162ff7cc5bfdd17349aa1222db9179f45c0acf0c",
-            "warnings": []
-        },
-        "modules/_bundled/sirsoft-ecommerce/resources/layouts/admin/partials/admin_ecommerce_product_form/_modal_add_language.g7.html": {
-            "source_sha1": "86ba22d502ef4353c0f3c78cb730b0b0ed34d955",
-            "json_sha1": "77cd403ab4a8d58d80f76663acbeaaf42f438719",
             "warnings": []
         },
         "modules/_bundled/sirsoft-ecommerce/resources/layouts/admin/partials/admin_ecommerce_product_form/_modal_additional_options_clear.g7.html": {
@@ -1324,11 +1234,6 @@
         "modules/_bundled/sirsoft-ecommerce/resources/layouts/admin/partials/admin_ecommerce_product_list/_modal_delete_confirm.g7.html": {
             "source_sha1": "03010979b650a03379b4e4c6aceba3ba58808b35",
             "json_sha1": "f490bc9290878e06e591e2eb1216c497860ef967",
-            "warnings": []
-        },
-        "modules/_bundled/sirsoft-ecommerce/resources/layouts/admin/partials/admin_ecommerce_product_list/_modal_excel_download.g7.html": {
-            "source_sha1": "372dcd3d968eb45c734ccf0778652347ac32f645",
-            "json_sha1": "7f451677dc5bb2bd529ba8bcc34463e91d9dc599",
             "warnings": []
         },
         "modules/_bundled/sirsoft-ecommerce/resources/layouts/admin/partials/admin_ecommerce_product_list/_modal_preset_delete_confirm.g7.html": {

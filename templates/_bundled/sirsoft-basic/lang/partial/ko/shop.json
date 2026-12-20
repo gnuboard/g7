@@ -725,5 +725,117 @@
     "cart_item": "전화 문의 상품",
     "not_addable": "전화 문의 상품은 장바구니에 담을 수 없습니다.",
     "exchange_blocked": "전화 문의 상품으로 바뀌어 교환할 수 없습니다."
+  },
+  "personal_payment": {
+    "page_title": "결제 요청",
+    "heading": "결제 요청",
+    "won": "원",
+    "recipient": "받는 분",
+    "payment_number": "요청 번호",
+    "amount": "결제 금액",
+    "due": "결제 기한",
+    "amount_changed": "결제 금액이 바뀌었습니다. 바뀐 금액을 확인하고 다시 결제해 주세요.",
+    "consent": "위 결제 내용을 확인했으며 결제에 동의합니다.",
+    "pay_button": "{{amount}} 결제하기",
+    "pay_with_mileage": "마일리지로 결제",
+    "paying": "결제 진행 중…",
+    "result": {
+      "success": "결제가 완료되었습니다.",
+      "success_pending": "결제 결과를 확인하고 있습니다. 잠시 뒤 새로고침해 주세요.",
+      "success_waiting_deposit": "가상계좌가 발급되었습니다. 입금 기한 안에 아래 계좌로 입금하면 결제가 완료됩니다.",
+      "failed": "결제하지 못했습니다.",
+      "cancelled": "결제를 취소하셨습니다. 다시 결제할 수 있습니다.",
+      "error_code": "실패 코드 {{code}}",
+      "retry_hint": "아래에서 다시 결제할 수 있습니다. 계속 실패하면 다른 결제수단을 이용해 주세요."
+    },
+    "summary": {
+      "title": "결제 정보",
+      "request_amount": "요청 금액",
+      "mileage_used": "마일리지 사용",
+      "charge": "결제할 금액",
+      "earn": "적립 예정 마일리지"
+    },
+    "mileage": {
+      "title": "마일리지",
+      "balance": "사용 가능",
+      "login_required": "마일리지를 쓰려면 로그인하세요.",
+      "login": "로그인",
+      "other_account": "받는 분 계정으로 로그인해야 마일리지를 쓸 수 있습니다.",
+      "max_usable": "최대 {{amount}}P 사용 가능",
+      "min_use": "최소 {{amount}}P부터",
+      "use_unit": "{{unit}}P 단위",
+      "input_label": "사용할 마일리지",
+      "input_placeholder": "사용할 마일리지",
+      "use_all": "전액 사용",
+      "apply": "적용",
+      "empty": "사용할 수 있는 마일리지가 없습니다.",
+      "summary": "마일리지 사용 −{{used}}P · 결제할 금액 {{charge}} · 적립 예정 마일리지 {{earn}}P",
+      "full_notice": "마일리지로 전액 결제합니다. 결제수단을 고르지 않아도 됩니다."
+    },
+    "method": {
+      "title": "결제수단",
+      "none": "지금 고를 수 있는 결제수단이 없습니다. 쇼핑몰에 문의해 주세요."
+    },
+    "dbank": {
+      "info": "입금할 계좌를 고르고 입금자명을 적어 주세요. 결제 기한까지 입금하지 않으면 결제가 진행되지 않습니다.",
+      "select_account": "입금 계좌",
+      "depositor_name": "입금자명",
+      "depositor_placeholder": "비우면 받는 분 이름으로 접수합니다"
+    },
+    "cash_receipt": {
+      "request": "현금영수증 신청",
+      "purpose": "용도",
+      "income": "소득공제용",
+      "expense": "지출증빙용",
+      "identifier_type": "발급수단",
+      "phone": "휴대폰번호",
+      "business": "사업자등록번호",
+      "card": "현금영수증카드",
+      "identifier": "번호",
+      "identifier_placeholder": "숫자만 입력",
+      "issued_title": "현금영수증",
+      "amount": "발급 금액",
+      "issue_number": "승인 번호",
+      "view": "현금영수증 보기",
+      "submit": "신청하기",
+      "submitting": "신청 중…",
+      "issued_toast": "현금영수증이 발급되었습니다.",
+      "failed": "현금영수증을 발급하지 못했습니다."
+    },
+    "deposit": {
+      "title": "입금을 기다리고 있습니다",
+      "bank": "은행",
+      "account_number": "계좌번호",
+      "holder": "예금주",
+      "depositor": "입금자명",
+      "amount": "입금할 금액",
+      "due": "입금 기한",
+      "copy": "계좌 복사",
+      "copied": "계좌번호를 복사했습니다.",
+      "notice": "입금이 확인되면 결제가 완료됩니다. 기한이 지나면 입금할 수 없습니다."
+    },
+    "paid": {
+      "title": "결제가 완료되었습니다",
+      "title_partial": "일부 환불되었습니다",
+      "title_refunded": "환불이 완료되었습니다",
+      "paid_at": "결제 시각",
+      "method": "결제수단",
+      "method_mileage": "마일리지",
+      "installment": "{{months}}개월 할부",
+      "lump_sum": "일시불",
+      "mileage_used": "마일리지 사용",
+      "pg_amount": "결제수단 결제액",
+      "mileage_earned": "적립 마일리지",
+      "refunded_amount": "환불 금액",
+      "receipt": "영수증 보기"
+    },
+    "expired": {
+      "title": "결제 기한이 지났습니다",
+      "body": "다시 결제하려면 쇼핑몰에 문의해 주세요."
+    },
+    "cancelled": {
+      "title": "취소된 결제 요청입니다",
+      "body": "궁금한 점은 쇼핑몰에 문의해 주세요."
+    }
   }
 }

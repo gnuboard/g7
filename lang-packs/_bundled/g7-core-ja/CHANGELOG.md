@@ -8,6 +8,8 @@
 
 ### Added
 
+- 휴대폰 번호만 있는 비회원 알림의 메일 건너뜀 사유 문구를 일본어로 추가했습니다.
+
 - 레이아웃 편집기 검색 봇 미리보기의 「계산하지 못한 식」 경고 문구(`seo.preview.expression_failed`·`expression_failed_unknown`, `layout_editor.page_settings.seo.bot_preview_warnings_title`·`bot_preview_warning_source.*`)의 일본어 번역을 추가했습니다.
 - 레이아웃 등록 전 메모리가 모자라 멈출 때의 안내(`exceptions.layout.memory_budget_insufficient`)와, 여유가 모자라 번들 확장 화면을 짝 .json 으로 등록했을 때의 안내(`extensions.warnings.layout_source_auto_memory`·`layout_source_auto_time`)의 일본어 번역을 추가했습니다.
 - 템플릿 호환성 점검의 명령 출력과 결과 문구(`template_compat.*`, 명령 설명), 로그인 화면이 2단계 인증·비밀번호 변경 단계를 지원하지 않을 때의 안내(`core.compat.login_step_unsupported.*`)의 일본어 번역을 추가했습니다.

@@ -20,7 +20,6 @@ axes:
     - bank_modal             # 환경설정 은행 관리 창
     - coupon_form            # 쿠폰 발급기간 입력 행
     - settings               # 환경설정 탭바·기본정보
-    - excel_download         # 엑셀 다운로드 날짜 필터
     - shipping_policy_form   # 배송정책 폼 도서산간 템플릿 창
 
 effects:
@@ -30,7 +29,6 @@ effects:
   - bank_modal_table_fits_narrow_viewport      # 은행코드 칸 하한·표 가로 스크롤
   - coupon_issue_period_wraps_on_portable      # 발급기간 행이 줄바꿈하고 일시 입력이 전폭
   - settings_fields_fit_narrow_viewport        # 탭바 단계 패딩·이메일 행 줄바꿈·고정폭 입력의 폰 전폭
-  - excel_date_filter_wraps                    # 날짜 필터 자식 행 flex-wrap
   - extra_fee_template_table_scrolls           # 도서산간 템플릿 표 가로 스크롤
 
 test_files:

@@ -1,14 +1,13 @@
 feature: 이커머스 관리자 레이아웃 — 활성 언어 기본값과 언어 탭 동적 그리기
 
 description: |
-  기본 언어 선택의 fallback 이 정적 'ko' 가 아니고, 공통 정보 폼·상세의 언어 탭이 $locales 반복으로 그려지는지 잰다.
-  메인 배너 시안 화면의 같은 가드는 그 화면을 지우며 뺐다.
+  기본 언어 선택의 fallback 이 정적 'ko' 가 아니고, 이커머스 레이아웃 어디에도 정적 ko/en/ja 언어 탭 분기가 없는지 잰다.
+  메인 배너 시안 화면과 공통정보 옛 조각(어떤 레이아웃도 포함하지 않는 고아)의 개별 가드는 그 파일을 지우며 뺐다.
 
 axes:
   case:
     - default_language_fallback
     - static_tab_branches
-    - locales_iteration
 
 effects:
   - locale_fallback_uses_active_locale

@@ -13,6 +13,7 @@ use Modules\Sirsoft\Ecommerce\Enums\ReturnStatusEnum;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\EcommerceStatRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\OrderOptionRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\OrderRepositoryInterface;
+use Modules\Sirsoft\Ecommerce\Repositories\Contracts\PersonalPaymentRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ProductInquiryRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ProductReviewRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ShippingPolicyRepositoryInterface;
@@ -81,6 +82,7 @@ class EcommerceDashboardService
      * @param  ProductInquiryRepositoryInterface  $inquiryRepository  문의 Repository
      * @param  ShippingPolicyRepositoryInterface  $shippingPolicyRepository  배송정책 Repository (기본 정책 유무 경고)
      * @param  CurrencyConversionService  $currencyService  기본 통화 소수 자릿수 정규화용 통화 서비스
+     * @param  PersonalPaymentRepositoryInterface  $personalPaymentRepository  개인결제 Repository (대시보드 개인결제 집계)
      */
     public function __construct(
         private readonly EcommerceStatRepositoryInterface $statRepository,
@@ -90,6 +92,7 @@ class EcommerceDashboardService
         private readonly ProductInquiryRepositoryInterface $inquiryRepository,
         private readonly ShippingPolicyRepositoryInterface $shippingPolicyRepository,
         private readonly CurrencyConversionService $currencyService,
+        private readonly PersonalPaymentRepositoryInterface $personalPaymentRepository,
     ) {}
 
     /**
@@ -140,6 +143,16 @@ class EcommerceDashboardService
         $overview['pending_reviews'] = PermissionHelper::check('sirsoft-ecommerce.reviews.read')
             ? $this->reviewRepository->countPending()
             : 0;
+        // 오늘 개인결제 n건 / 금액 (D6 개요 카드) — 집계 표가 아니라 거래를 바로 센다(배지와 같이 실시간)
+        if (PermissionHelper::check('sirsoft-ecommerce.personal-payments.read')) {
+            $tz = TimezoneHelper::getSiteTimezone() ?: 'UTC';
+            $from = CarbonImmutable::parse($today, $tz)->startOfDay()->utc();
+            $paid = $this->personalPaymentRepository->sumPaidBetween($from, $from->addDay());
+            $overview['today_personal_payment_count'] = $paid['count'];
+            $overview['today_personal_payment_amount'] = $this->roundSalesAmount($paid['amount']);
+            $overview['today_personal_payment_amount_formatted'] = ecommerce_format_price($overview['today_personal_payment_amount']);
+        }
+
         // 기본 배송정책이 없으면 정책을 고르지 않은 상품의 배송비가 0원이 된다
         $overview['warnings'] = ['no_default_shipping_policy' => ! $this->shippingPolicyRepository->hasActiveDefault()];
 
@@ -196,6 +209,9 @@ class EcommerceDashboardService
                 'date' => $date,
                 'sales_quantity' => (int) ($row?->sales_quantity ?? 0),
                 'sales_amount' => $this->roundSalesAmount($row?->sales_amount ?? 0),
+                // 개인결제 계열(D6) — 주문 매출과 별도 막대
+                'personal_payment_count' => (int) ($row?->personal_payment_count ?? 0),
+                'personal_payment_amount' => $this->roundSalesAmount($row?->personal_payment_amount ?? 0),
             ];
         }
 
@@ -212,6 +228,9 @@ class EcommerceDashboardService
             'total_sales' => $totalSales,
             'quantity_change' => $this->calculateChangeRate($totalQuantity, $prevQuantity),
             'sales_change' => $this->calculateChangeRate($totalSales, $prevSales),
+            'total_personal_payment_amount' => $this->roundSalesAmount($currentRows->sum('personal_payment_amount')),
+            'total_personal_payment_amount_formatted' => ecommerce_format_price($this->roundSalesAmount($currentRows->sum('personal_payment_amount'))),
+            'total_personal_payment_count' => (int) $currentRows->sum('personal_payment_count'),
             'updated_at' => $updatedAt,
             'updated_at_display' => $this->formatUpdatedAt($updatedAt),
         ];
@@ -289,14 +308,41 @@ class EcommerceDashboardService
 
             $this->statRepository->upsertForDate($date, $salesQuantity, $salesAmount, $statusCounts);
 
+            // 개인결제는 주문 매출과 섞지 않고 따로 쌓는다(D6). 결제액은 거래 결제 시각, 환불은 환불 완료 시각 기준이다.
+            // 금액은 마일리지 결제분을 포함한다 — 주문 매출(상품 판매가 × 수량)도 마일리지 사용분을 포함하는 기준과 같게.
+            $pp = $this->aggregatePersonalPaymentsOn($date);
+
             $result[] = [
                 'date' => $date,
                 'sales_quantity' => $salesQuantity,
                 'sales_amount' => $salesAmount,
+                'personal_payment_count' => $pp['count'],
+                'personal_payment_amount' => $pp['amount'],
+                'personal_payment_refund_amount' => $pp['refund'],
             ];
         }
 
         return $result;
+    }
+
+    /**
+     * 사이트 표준시 하루의 개인결제 결제·환불을 집계해 그 날짜 행에 씁니다.
+     *
+     * @param  string  $date  날짜 (Y-m-d, 사이트 시간대)
+     * @return array{count: int, amount: float, refund: float, mileage: float} 집계
+     */
+    public function aggregatePersonalPaymentsOn(string $date): array
+    {
+        $tz = TimezoneHelper::getSiteTimezone() ?: 'UTC';
+        $from = CarbonImmutable::parse($date, $tz)->startOfDay()->utc();
+        $to = $from->addDay();
+
+        $paid = $this->personalPaymentRepository->sumPaidBetween($from, $to);
+        $refund = $this->personalPaymentRepository->sumRefundedBetween($from, $to);
+
+        $this->statRepository->upsertPersonalPaymentForDate($date, $paid['count'], $paid['amount'], $refund, $paid['mileage']);
+
+        return ['count' => $paid['count'], 'amount' => $paid['amount'], 'refund' => $refund, 'mileage' => $paid['mileage']];
     }
 
     /**

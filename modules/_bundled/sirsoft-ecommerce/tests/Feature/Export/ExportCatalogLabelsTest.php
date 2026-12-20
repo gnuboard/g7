@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Storage;
 use Modules\Sirsoft\Ecommerce\Database\Factories\ProductFactory;
 use Modules\Sirsoft\Ecommerce\Database\Factories\ProductOptionFactory;
+use Modules\Sirsoft\Ecommerce\Enums\ExportTypeEnum;
 use Modules\Sirsoft\Ecommerce\Exports\Formats\CsvExportWriter;
 use Modules\Sirsoft\Ecommerce\Jobs\GenerateExportJob;
 use Modules\Sirsoft\Ecommerce\Models\Export;
@@ -42,6 +43,7 @@ class ExportCatalogLabelsTest extends ExportTestCase
             'sirsoft-ecommerce.orders.read',
             'sirsoft-ecommerce.products.read',
             'sirsoft-ecommerce.mileage.read',
+            'sirsoft-ecommerce.personal-payments.read',
         ]);
     }
 
@@ -76,7 +78,7 @@ class ExportCatalogLabelsTest extends ExportTestCase
     {
         $duplicates = [];
         foreach (['ko', 'en'] as $locale) {
-            foreach (['orders', 'products', 'mileage'] as $type) {
+            foreach (array_map(fn (ExportTypeEnum $t) => $t->value, ExportTypeEnum::cases()) as $type) {
                 foreach ((array) $this->catalog($type, $locale)['fields'] as $unit => $fields) {
                     $labels = array_column((array) $fields, 'label');
                     foreach (array_count_values($labels) as $label => $count) {
@@ -89,6 +91,37 @@ class ExportCatalogLabelsTest extends ExportTestCase
         }
 
         $this->assertSame([], $duplicates);
+    }
+
+    /**
+     * 모든 유형·행 단위의 항목 이름이 번역돼 있다 — 번역 키 원문(`sirsoft-ecommerce::export.columns.…`)이 창·파일 머리글에 나오지 않는다(한국어·영어).
+     *
+     * 개인결제 유형이 선언 컬럼·계산 필드 라벨 없이 들어와 파일 머리글이 키 원문으로 나갔다.
+     * 유형 목록은 손으로 적지 않고 `ExportTypeEnum` 에서 받는다 — 유형이 늘면 자동으로 이 검사에 들어온다.
+     *
+     * @return void 반환값 없음
+     *
+     * @scenario type=personal_payments, row_unit=personal_payment
+     *
+     * @effects field_labels_translated_every_type
+     */
+    public function test_every_field_label_of_every_type_is_translated(): void
+    {
+        $raw = [];
+        foreach (['ko', 'en'] as $locale) {
+            foreach (ExportTypeEnum::cases() as $type) {
+                foreach ((array) $this->catalog($type->value, $locale)['fields'] as $unit => $fields) {
+                    foreach ((array) $fields as $field) {
+                        $label = (string) ($field['label'] ?? '');
+                        if ($label === '' || str_contains($label, '::') || str_starts_with($label, 'sirsoft-ecommerce')) {
+                            $raw[] = "{$locale} {$type->value}/{$unit}: ".($field['key'] ?? '?')." → {$label}";
+                        }
+                    }
+                }
+            }
+        }
+
+        $this->assertSame([], $raw);
     }
 
     /**

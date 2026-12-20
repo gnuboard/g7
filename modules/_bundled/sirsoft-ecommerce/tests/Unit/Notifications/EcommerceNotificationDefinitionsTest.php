@@ -56,6 +56,14 @@ class EcommerceNotificationDefinitionsTest extends ModuleTestCase
         'identity.purpose.checkout_verification',
         'export_completed',
         'export_failed',
+        // 개인결제 (1.4.3) — 고객 5종 + 운영진 2종
+        'personal_payment_requested',
+        'personal_payment_awaiting_deposit',
+        'personal_payment_paid',
+        'personal_payment_paid_admin',
+        'personal_payment_refunded',
+        'personal_payment_expired',
+        'personal_payment_expired_admin',
     ];
 
     /**
@@ -314,7 +322,8 @@ class EcommerceNotificationDefinitionsTest extends ModuleTestCase
                 ->where('channel', 'database')
                 ->first();
             $this->assertNotNull($dbTemplate, "'{$type}' database 템플릿 DB 미생성");
-            $this->assertTrue($dbTemplate->is_active, "'{$type}' database 템플릿이 비활성");
+            // 운영진 개인결제 만료 알림은 기본 꺼짐으로 선언한다(운영자가 켜서 쓴다)
+            $this->assertSame($type !== 'personal_payment_expired_admin', (bool) $dbTemplate->is_active, "'{$type}' database 템플릿 활성 상태가 선언과 다르다");
         }
     }
 

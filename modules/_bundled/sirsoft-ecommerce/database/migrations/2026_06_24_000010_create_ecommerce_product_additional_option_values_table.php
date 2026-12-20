@@ -24,7 +24,7 @@ return new class extends Migration
             $table->timestamps();
 
             $table->index(['additional_option_id', 'sort_order'], 'ec_prod_add_opt_val_aoid_sort_idx');
-            $table->foreign('additional_option_id', 'ec_prod_add_opt_val_aoid_fk')
+            $table->foreign('additional_option_id', DB::getTablePrefix().'ec_prod_add_opt_val_aoid_fk')
                 ->references('id')
                 ->on('ecommerce_product_additional_options')
                 ->cascadeOnDelete();

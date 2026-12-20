@@ -41,7 +41,6 @@ const LIST_ROUTES = [
 /** 목록 클러스터에 속하는 레이아웃 파일 */
 const CLUSTER_FILES = [
     'admin_ecommerce_order_detail.json',
-    'admin_ecommerce_order_index.json',
     'admin_ecommerce_order_list.json',
     'admin_ecommerce_product_form.json',
     'admin_ecommerce_product_list.json',

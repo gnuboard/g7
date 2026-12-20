@@ -65,6 +65,14 @@ class PaymentCloseReportController
             ]);
         }
 
+        // 개인결제(PP 채번) — 그 시도만 닫는다(결제 대기로 남아 다시 결제한다, 보류 마일리지 복원).
+        if ($this->bridge->isPersonalPaymentNumber($oid)) {
+            return ResponseHelper::success('common.success', [
+                'recorded' => $this->bridge->markPersonalPaymentWindowClosed($oid, 'nhnkcp', 'USER_CANCEL'),
+                'reason' => 'personal_payment',
+            ]);
+        }
+
         $callbackLock = null;
 
         try {

@@ -84,7 +84,6 @@ const notificationTab = load('partials/admin_ecommerce_settings/_tab_notificatio
 const couponDatagrid = load('partials/admin_ecommerce_promotion_coupon_list/_partial_coupon_datagrid.json');
 const chargeSettings = load('partials/admin_ecommerce_shipping_policy_form/_partial_charge_settings.json');
 const currencyCards = load('partials/admin_ecommerce_settings/_currency_exchange_cards.json');
-const paymentFailure = load('admin_ecommerce_payment_failure_history.json');
 
 describe('10-#3 배송정책 폼 재진입 — 앞 정책의 회수지·저장 id 를 비운다', () => {
     /**
@@ -318,9 +317,9 @@ describe('선행 audit 신호 — 손댄 김에 정리', () => {
      * @scenario surface=admin_lists, defect=darkmode_pair_missing
      * @effects admin_layouts_have_dark_pairs
      */
-    it('결제 실패 이력·주문 프리셋의 연한 ring/배경에 dark 짝이 있다', () => {
+    it('주문 프리셋의 연한 ring/배경에 dark 짝이 있다', () => {
         const light = /(?:^|\s)(ring|bg)-(gray|blue|cyan|orange|yellow|red)-(\d{2,3})(?=\s|'|$)/g;
-        for (const layout of [paymentFailure, orderPresetManage]) {
+        for (const layout of [orderPresetManage]) {
             for (const node of collect(layout, (o) => typeof o.props?.className === 'string')) {
                 const cls = node.props.className as string;
                 for (const m of cls.matchAll(light)) {

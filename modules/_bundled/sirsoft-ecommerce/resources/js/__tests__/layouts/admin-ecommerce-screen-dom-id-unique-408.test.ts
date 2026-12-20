@@ -140,30 +140,3 @@ describe('상품 등록/수정 — 식별코드 상품코드 칸 id', () => {
         expect(duplicates(ids)).toEqual([]);
     });
 });
-
-describe('무통장 입금 — 일괄 매칭 창 카드 목록 id', () => {
-    const main = layout('admin_ecommerce_deposit_index.json');
-    const bulk = layout('partials/admin_ecommerce_deposit_index/_modal_bulk_match.json');
-    const renamed = ['mobile_card_list', 'mobile_card_1', 'mobile_card_2'];
-
-    /**
-     * @scenario screen=deposit_index
-     * @effects sibling_partial_id_renamed
-     */
-    it('창 쪽은 bulk_match_ 접두를 붙이고, 본문 쪽은 원래 이름을 유지한다', () => {
-        expect(partialRefs(main)).toContain('partials/admin_ecommerce_deposit_index/_modal_bulk_match.json');
-        for (const id of renamed) {
-            expect(nodeIds(main)).toContain(id);
-            expect(nodeIds(bulk)).toContain(`bulk_match_${id}`);
-            expect(nodeIds(bulk)).not.toContain(id);
-        }
-    });
-
-    /**
-     * @scenario screen=deposit_index
-     * @effects main_and_partial_node_ids_unique
-     */
-    it('본문과 일괄 매칭 창을 합친 노드 id 에 겹치는 것이 없다 (창이 열린 화면)', () => {
-        expect(duplicates([...nodeIds(main), ...nodeIds(bulk)])).toEqual([]);
-    });
-});

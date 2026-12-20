@@ -69,5 +69,12 @@
   },
   "guest_order": {
     "auth_required": "Guest order verification is required. Look up your order again and try once more."
+  },
+  "personal_payment": {
+    "pay": {
+      "failed": "Could not start the payment.",
+      "success": "Payment completed.",
+      "server_error": "Could not process the payment. Please try again in a moment."
+    }
   }
 }

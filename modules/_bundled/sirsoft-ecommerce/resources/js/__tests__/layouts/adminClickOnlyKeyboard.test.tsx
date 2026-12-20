@@ -15,8 +15,8 @@
  * ② role·tabIndex·keydown 셋을 모두 갖추거나 ③ 자기 동작 없는 대리 단추(aria-pressed·aria-expanded·aria-checked)를
  * 품거나 ④ 같은 동작을 하는 키보드 부품(링크·단추)을 품는다. 새 화면에도 그대로 걸린다.
  *
- * @scenario surface=admin_layout
- * @effects click_only_region_keyboard_operable
+ * 다루는 조합: surface=admin_layout
+ * 재는 효과(각 it 주석이 정본): click_only_region_keyboard_operable
  *
  * @vitest-environment jsdom
  */
@@ -36,8 +36,6 @@ import {
 import { actionsOf } from '@core/template-engine/__tests__/utils/layoutShapeUtils';
 
 import descriptionSection from '../../../layouts/admin/partials/admin_ecommerce_product_form/_partial_description.json';
-import excelDownloadIndex from '../../../layouts/admin/admin_ecommerce_excel_download_index.json';
-import paymentFailureHistory from '../../../layouts/admin/admin_ecommerce_payment_failure_history.json';
 import mileageFilters from '../../../layouts/admin/partials/admin_ecommerce_mileage_transaction_index/_filters.json';
 
 type Node = Record<string, any>;
@@ -265,22 +263,6 @@ describe('이커머스 클릭만 받던 영역 키보드 조작', () => {
 
     // @scenario surface=admin_layout
     // @effects click_only_region_keyboard_operable
-    it('엑셀 내려받기 상태 필터 배지 — Tab 으로 「완료」 에 닿아 Enter 로 고르고 aria-pressed 가 따라온다', async () => {
-        const row = collect(excelDownloadIndex, (n) => n.id === 'status_filter_row')[0];
-        const utils = await renderNode(row, registry, { statusFilter: '' });
-        const user = userEvent.setup();
-        const buttons = screen.getAllByRole('button');
-        expect(buttons).toHaveLength(5);
-        expect(buttons.map((b) => b.getAttribute('aria-pressed'))).toEqual(['true', 'false', 'false', 'false', 'false']);
-
-        await tabTo(user, buttons[1]);
-        await user.keyboard('{Enter}');
-        await waitFor(() => expect(localOf(utils).statusFilter).toBe('completed'));
-        utils.cleanup();
-    });
-
-    // @scenario surface=admin_layout
-    // @effects click_only_region_keyboard_operable
     it('마일리지 내역 기간 빠른 선택 「전체」 — Tab 으로 닿아 Space 로 고른다', async () => {
         const all = collect(mileageFilters, (n) => String(n.props?.className ?? '').includes("dateQuick === 'all'"))[0];
         const utils = await renderNode(all, registry, { filter: { dateQuick: 'week', startDate: '2026-10-01', endDate: '2026-10-07' } });
@@ -292,23 +274,6 @@ describe('이커머스 클릭만 받던 영역 키보드 조작', () => {
         await user.keyboard(' ');
         await waitFor(() => expect(localOf(utils).filter?.dateQuick).toBe('all'));
         expect(localOf(utils).filter?.startDate).toBe('');
-        utils.cleanup();
-    });
-
-    // @scenario surface=admin_row
-    // @effects click_only_region_keyboard_operable
-    it('결제 실패 이력 표 행 — 행 끝 펼치기 단추로 Tab·Enter 로 행을 펼친다(단추는 자기 동작 없이 행 클릭으로 올린다)', async () => {
-        const tbody = collect(paymentFailureHistory, (n) => n.name === 'Tbody')[0];
-        const utils = await renderNode({ type: 'basic', name: 'Table', children: [tbody] }, registry, { expandedRows: [] });
-        const user = userEvent.setup();
-        const toggles = screen.getAllByRole('button').filter((b) => b.hasAttribute('aria-expanded'));
-        expect(toggles).toHaveLength(10);
-        expect(toggles.every((b) => b.getAttribute('aria-expanded') === 'false')).toBe(true);
-        expect(toggles.every((b) => (b.getAttribute('aria-label') ?? '') !== '')).toBe(true);
-
-        await tabTo(user, toggles[1]);
-        await user.keyboard('{Enter}');
-        await waitFor(() => expect(localOf(utils).expandedRows).toEqual([2]));
         utils.cleanup();
     });
 });

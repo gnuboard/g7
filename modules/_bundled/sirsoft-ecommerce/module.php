@@ -65,6 +65,7 @@ use Modules\Sirsoft\Ecommerce\Listeners\MileageTransactionListener;
 use Modules\Sirsoft\Ecommerce\Listeners\NotifySellersOnNewOrderListener;
 use Modules\Sirsoft\Ecommerce\Listeners\OrderActivityLogListener;
 use Modules\Sirsoft\Ecommerce\Listeners\OrderStatusNotificationListener;
+use Modules\Sirsoft\Ecommerce\Listeners\PersonalPaymentActivityLogListener;
 use Modules\Sirsoft\Ecommerce\Listeners\PrivacyRetentionListener;
 use Modules\Sirsoft\Ecommerce\Listeners\ProductActivityLogListener;
 use Modules\Sirsoft\Ecommerce\Listeners\ProductInquiryBoardListener;
@@ -125,6 +126,58 @@ class Module extends AbstractModule
                 'return' => 'array'],
             ...$this->exportHooks(),
             ...$this->memberBenefitHooks(),
+            ...$this->personalPaymentHooks(),
+        ];
+    }
+
+    /**
+     * 개인결제 공개 훅 계약 — 도메인 액션·검증 필터, 그리고 결제 플러그인이 구현하는 PG 필터.
+     *
+     * PG 필터(`personal_payment.approve`·`void_approval`·`refund`·`close_vbank`·`supports_partial_cancel`·
+     * `supports_vbank_refund`·`cash_receipt_issue`·`cash_receipt_cancel`)는 클레임 추가결제(`claim_payment.*`)와 같은 모양이다.
+     *
+     * @return array 개인결제 훅 정의
+     */
+    private function personalPaymentHooks(): array
+    {
+        $pp = 'Modules\\Sirsoft\\Ecommerce\\Models\\PersonalPayment - 개인결제';
+        $tx = 'Modules\\Sirsoft\\Ecommerce\\Models\\PersonalPaymentTransaction - 결제 시도';
+        $action = fn (string $name, string $ko, string $en, array $params) => ['name' => 'sirsoft-ecommerce.personal_payment.'.$name, 'type' => 'action', 'description' => ['ko' => $ko, 'en' => $en], 'parameters' => $params];
+        $filter = fn (string $name, string $ko, string $en, array $params, string $return) => ['name' => 'sirsoft-ecommerce.personal_payment.'.$name, 'type' => 'filter', 'description' => ['ko' => $ko, 'en' => $en], 'parameters' => $params, 'return' => $return];
+
+        return [
+            $action('before_create', '개인결제 만들기 전', 'Before creating a personal payment', ['data' => 'array - 검증된 입력']),
+            $action('after_create', '개인결제 만든 뒤', 'After creating a personal payment', ['payment' => $pp]),
+            $action('before_update', '개인결제 고치기 전', 'Before updating a personal payment', ['payment' => $pp, 'data' => 'array - 검증된 입력']),
+            $action('after_update', '개인결제 고친 뒤 (바뀐 칸 전→후)', 'After updating a personal payment (changed fields)', ['payment' => $pp, 'changes' => 'array - [{field, old, new}]']),
+            $action('after_update_memo', '관리 메모를 고친 뒤', 'After updating the admin memo', ['payment' => $pp, 'adminId' => 'int|null']),
+            $action('after_regenerate_link', '결제 링크를 다시 만든 뒤', 'After regenerating the payment link', ['payment' => $pp, 'adminId' => 'int|null']),
+            $action('after_send', '결제 링크를 보낸 뒤 (채널별 결과)', 'After sending the payment link (per channel)', ['payment' => $pp, 'results' => 'array', 'isUpdated' => 'bool', 'adminId' => 'int|null']),
+            $action('after_cancel', '결제 전 취소 뒤', 'After cancelling before payment', ['payment' => $pp, 'adminId' => 'int|null']),
+            $action('after_delete', '삭제 뒤', 'After deleting', ['payment' => $pp, 'adminId' => 'int|null']),
+            $action('after_bulk', '일괄 처리 뒤', 'After a bulk action', ['action' => 'string', 'processed' => 'int', 'skipped' => 'array', 'adminId' => 'int|null']),
+            $action('after_payment_start', '고객이 결제를 시작한 뒤', 'After the customer started paying', ['payment' => $pp, 'transaction' => $tx]),
+            $action('after_deposit_awaiting', '가상계좌 발급·무통장 선택 뒤 (입금 대기)', 'After a virtual account was issued or bank transfer chosen', ['payment' => $pp, 'transaction' => $tx]),
+            $action('before_payment_complete', '결제 완료 직전 (잠금 안, 예외를 던지면 완료를 되돌림)', 'Right before completing a payment (inside the lock; throwing rolls the completion back)', ['payment' => $pp, 'transaction' => $tx, 'result' => 'array - 승인 결과 (transaction_id·approval_number·card_name 등)']),
+            $action('after_payment_complete', '결제 완료 뒤', 'After payment completed', ['payment' => $pp, 'transaction' => $tx, 'extra' => 'array - deposit_after_close·mileage_earned·mileage_earn_skipped_reason']),
+            $action('after_confirm_deposit', '무통장 입금 확인 뒤', 'After confirming a bank deposit', ['payment' => $pp, 'transaction' => $tx, 'adminId' => 'int|null']),
+            $action('after_deposit_after_close', '기한·취소 뒤 입금이 들어왔을 때', 'When a deposit arrives after closing', ['payment' => $pp, 'info' => 'array - provider·amount·transaction_id·depositor_name']),
+            $action('after_void_approval', '승인 취소(이중 승인·금액 불일치) 뒤', 'After voiding an approval', ['payment' => $pp, 'transaction' => $tx, 'success' => 'bool', 'transactionId' => 'string|null']),
+            $action('after_refund', '환불 완료 뒤', 'After a refund completed', ['payment' => $pp, 'refund' => 'PersonalPaymentRefund', 'extra' => 'array - mileage_restored·mileage_reclaimed·mileage_reclaim_shortfall']),
+            $action('after_refund_failed', 'PG 환불 실패 뒤', 'After a PG refund failed', ['payment' => $pp, 'refund' => 'PersonalPaymentRefund']),
+            $action('after_cash_receipt', '현금영수증 발급·취소 뒤', 'After issuing or cancelling a cash receipt', ['payment' => $pp, 'receipt' => 'PersonalPaymentCashReceipt', 'kind' => 'string - issue|cancel', 'success' => 'bool']),
+            $action('after_expire', '기한 만료 처리 뒤 (상태가 바뀐 순간 1회)', 'After expiring (once, at the transition)', ['payment' => $pp]),
+            $filter('store_validation_rules', '만들기 검증 규칙', 'Create validation rules', ['rules' => 'array', 'request' => 'FormRequest'], 'array'),
+            $filter('update_validation_rules', '수정 검증 규칙', 'Update validation rules', ['rules' => 'array', 'request' => 'FormRequest'], 'array'),
+            $filter('list_validation_rules', '목록 검증 규칙', 'List validation rules', ['rules' => 'array', 'request' => 'FormRequest'], 'array'),
+            $filter('approve', 'PG 승인 (결제 플러그인 구현)', 'PG approval (implemented by payment plugins)', ['result' => 'array', 'payment' => $pp, 'transaction' => $tx, 'callback' => 'array - PG 콜백'], 'array - handled·success·status(paid|waiting_deposit)·transaction_id·paid_amount(최소 단위)·vbank·receipt_url·error_code'),
+            $filter('void_approval', '승인 뒤 거절한 결제의 PG 취소 (결제 플러그인 구현)', 'Void an approval rejected after the fact', ['result' => 'array', 'payment' => $pp, 'transaction' => $tx, 'callback' => 'array', 'approveResult' => 'array'], 'array - handled·success·error_code'),
+            $filter('refund', 'PG 환불 (결제 플러그인 구현)', 'PG refund (implemented by payment plugins)', ['result' => 'array', 'payment' => $pp, 'transaction' => $tx, 'amount' => 'float - PG 몫', 'reason' => 'string|null', 'idempotencyKey' => 'string - 환불 번호', 'refund' => 'PersonalPaymentRefund'], 'array - handled·success·transaction_id·error_code·error_message'),
+            $filter('close_vbank', '가상계좌 닫기 (결제 플러그인 구현)', 'Close a virtual account', ['result' => 'array', 'payment' => $pp, 'transaction' => $tx], 'array - handled·success·error_code'),
+            $filter('supports_partial_cancel', '부분 취소 가능 여부', 'Whether partial cancel is supported', ['supported' => 'bool', 'transaction' => $tx, 'payment' => $pp], 'bool'),
+            $filter('supports_vbank_refund', '가상계좌 PG 환불 지원 여부', 'Whether virtual account PG refund is supported', ['supported' => 'bool', 'payment' => $pp, 'transaction' => $tx], 'bool'),
+            $filter('cash_receipt_issue', '현금영수증 발급 (공급자 플러그인 구현)', 'Issue a cash receipt (provider plugins)', ['result' => 'array', 'payment' => $pp, 'providerId' => 'string', 'payload' => 'array - 주문용과 같은 키(order_number 자리에 PP 번호)'], 'array'),
+            $filter('cash_receipt_cancel', '현금영수증 취소 (공급자 플러그인 구현)', 'Cancel a cash receipt (provider plugins)', ['result' => 'array', 'payment' => $pp, 'providerId' => 'string', 'receiptKey' => 'string'], 'array'),
         ];
     }
 
@@ -410,6 +463,45 @@ class Module extends AbstractModule
                                 'en' => 'Delete orders and run the privacy retention "delete" mode manually',
                             ],
                             'roles' => ['admin'],
+                        ],
+                    ],
+                ],
+                // 개인결제 관리 권한 (D7) — 주문 권한과 같은 역할 범위로 기본 부여한다(삭제는 admin 만).
+                // 개인결제는 주문과 분리된 결제 건이라 주문 스코프를 물려받지 않는다(받는 사람이 비회원일 수 있다).
+                [
+                    'identifier' => 'personal-payments',
+                    'name' => [
+                        'ko' => '개인결제',
+                        'en' => 'Personal Payments',
+                    ],
+                    'description' => [
+                        'ko' => '운영자가 만든 개인결제(결제 링크)의 조회·작성·삭제·환불 권한',
+                        'en' => 'Read, create, delete and refund personal payments (payment links)',
+                    ],
+                    'permissions' => [
+                        [
+                            'action' => 'read',
+                            'name' => ['ko' => '개인결제 조회', 'en' => 'Read Personal Payments'],
+                            'description' => ['ko' => '개인결제 목록·상세·활동 로그 조회', 'en' => 'Read the personal payment list, details and activity log'],
+                            'roles' => ['admin', 'manager', 'sirsoft-ecommerce.manager'],
+                        ],
+                        [
+                            'action' => 'update',
+                            'name' => ['ko' => '개인결제 등록·수정', 'en' => 'Create/Update Personal Payments'],
+                            'description' => ['ko' => '개인결제 만들기·수정·취소·링크 보내기·입금 확인·현금영수증', 'en' => 'Create, edit, cancel, send links, confirm deposits and issue cash receipts'],
+                            'roles' => ['admin', 'manager', 'sirsoft-ecommerce.manager'],
+                        ],
+                        [
+                            'action' => 'delete',
+                            'name' => ['ko' => '개인결제 삭제', 'en' => 'Delete Personal Payments'],
+                            'description' => ['ko' => '결제 기록이 없는 개인결제 삭제', 'en' => 'Delete personal payments that have no payment record'],
+                            'roles' => ['admin'],
+                        ],
+                        [
+                            'action' => 'refund',
+                            'name' => ['ko' => '개인결제 환불', 'en' => 'Refund Personal Payments'],
+                            'description' => ['ko' => '결제 완료된 개인결제의 부분·전액 환불', 'en' => 'Partially or fully refund paid personal payments'],
+                            'roles' => ['admin', 'manager', 'sirsoft-ecommerce.manager'],
                         ],
                     ],
                 ],
@@ -1222,6 +1314,28 @@ class Module extends AbstractModule
                     ],
                 ],
 
+                // 사용자 개인결제 권한 — 마이페이지 「개인결제」 탭 목록 (결제 링크 자체는 토큰이 권한이라 이 권한과 무관)
+                [
+                    'identifier' => 'user-personal-payments',
+                    'name' => [
+                        'ko' => '사용자 개인결제',
+                        'en' => 'User Personal Payments',
+                    ],
+                    'description' => [
+                        'ko' => '마이페이지에서 내 개인결제 목록 보기',
+                        'en' => 'View my personal payments in My Page',
+                    ],
+                    'permissions' => [
+                        [
+                            'action' => 'read',
+                            'type' => 'user',
+                            'name' => ['ko' => '내 개인결제 조회', 'en' => 'Read My Personal Payments'],
+                            'description' => ['ko' => '마이페이지 개인결제 탭 목록 조회', 'en' => 'Read the personal payments tab in My Page'],
+                            'roles' => ['*'],
+                        ],
+                    ],
+                ],
+
                 // 사용자 주문 권한
                 [
                     'identifier' => 'user-orders',
@@ -1839,7 +1953,7 @@ class Module extends AbstractModule
             $this->orderCustomEmailDefinition(),
             $this->checkoutVerificationIdentityDefinition(),
             ...$this->exportNotificationDefinitions(),
-        ], $this->claimNotificationDefinitions(), $this->couponIssuedNotificationDefinitions());
+        ], $this->claimNotificationDefinitions(), $this->couponIssuedNotificationDefinitions(), $this->personalPaymentNotificationDefinitions());
     }
 
     /**
@@ -1938,6 +2052,254 @@ class Module extends AbstractModule
                     'click_url' => '{exports_path}',
                 ]],
             ],
+        ];
+    }
+
+    /**
+     * 개인결제 알림 정의 7종
+     *
+     * 고객 5종(요청·입금 대기·결제 완료·환불·기한 만료)과 운영진 2종(결제 완료·기한 만료). 요청 알림은 훅 없이 관리자
+     * 발송 창만 보낸다. 운영진 만료 알림은 건수가 많을 수 있어 템플릿을 꺼 둔 채로 들어온다(운영자가 알림 관리에서 켠다).
+     * 결제 링크(`{payment_link}`)는 요청·입금 대기 알림에만 싣는다. 고객 알림의 문자·알림톡 템플릿은 문자 플러그인이 붙인다.
+     *
+     * @return array<int, array<string, mixed>> 알림 정의
+     */
+    private function personalPaymentNotificationDefinitions(): array
+    {
+        $common = [
+            ['key' => 'name', 'description' => '수신자 이름'],
+            ['key' => 'app_name', 'description' => '사이트 이름'],
+            ['key' => 'site_name', 'description' => '상점 이름'],
+            ['key' => 'payment_number', 'description' => '개인결제 번호'],
+            ['key' => 'title', 'description' => '결제 내용'],
+            ['key' => 'amount', 'description' => '결제 금액'],
+            ['key' => 'expires_at', 'description' => '결제 기한'],
+            ['key' => 'recipient_name', 'description' => '받는 사람 이름'],
+        ];
+
+        $customer = function (string $type, array $hooks, array $name, array $description, array $heading, array $lead, array $rows, ?array $button, array $summary, array $extraVars, string $clickUrl) use ($common): array {
+            $definition = [
+                'type' => $type,
+                'hook_prefix' => 'sirsoft-ecommerce',
+                'audience' => 'customer',
+                'name' => $name,
+                'description' => $description,
+                'channels' => ['mail', 'database'],
+                'hooks' => $hooks,
+                'variables' => array_merge($common, $extraVars),
+                'templates' => [
+                    [
+                        'channel' => 'mail',
+                        'recipients' => [['type' => 'trigger_user']],
+                        'subject' => [
+                            'ko' => '[{site_name}] '.$heading['ko'].' ({payment_number})',
+                            'en' => '[{site_name}] '.$heading['en'].' ({payment_number})',
+                        ],
+                        'body' => [
+                            'ko' => $this->claimNotificationMailBody('ko', $heading['ko'], $lead['ko'], $rows, $button['ko'] ?? '', $button['url'] ?? ''),
+                            'en' => $this->claimNotificationMailBody('en', $heading['en'], $lead['en'], $rows, $button['en'] ?? '', $button['url'] ?? ''),
+                        ],
+                    ],
+                    [
+                        'channel' => 'database',
+                        'recipients' => [['type' => 'trigger_user']],
+                        'subject' => $heading,
+                        'body' => $summary,
+                        'click_url' => $clickUrl,
+                    ],
+                ],
+            ];
+
+            if ($button === null) {
+                // 버튼이 없는 알림(완료·환불·만료)은 메일에서 버튼 줄을 뺀다 — 결제 화면으로 다시 이끌 이유가 없다.
+                foreach (['ko', 'en'] as $locale) {
+                    $definition['templates'][0]['body'][$locale] = preg_replace('/<div style="text-align:center;margin:25px 0">.*?<\/div>/s', '', $definition['templates'][0]['body'][$locale]) ?? $definition['templates'][0]['body'][$locale];
+                }
+            }
+
+            return $definition;
+        };
+
+        $staff = function (string $type, array|string $hook, array $name, array $description, array $heading, array $lead, array $summary, bool $active) use ($common): array {
+            $rows = [
+                ['ko' => '번호', 'en' => 'No.', 'var' => 'payment_number'],
+                ['ko' => '받는 사람', 'en' => 'Recipient', 'var' => 'recipient_name'],
+                ['ko' => '내용', 'en' => 'Title', 'var' => 'title'],
+                ['ko' => '금액', 'en' => 'Amount', 'var' => 'amount'],
+            ];
+            $templates = [
+                [
+                    'channel' => 'mail',
+                    'recipients' => $this->staffNotificationRecipients(),
+                    'subject' => [
+                        'ko' => '[{app_name}] '.$heading['ko'].' ({payment_number})',
+                        'en' => '[{app_name}] '.$heading['en'].' ({payment_number})',
+                    ],
+                    'body' => [
+                        'ko' => $this->claimNotificationMailBody('ko', $heading['ko'], $lead['ko'], $rows, '개인결제 상세 보기', '{admin_link}'),
+                        'en' => $this->claimNotificationMailBody('en', $heading['en'], $lead['en'], $rows, 'View Personal Payment', '{admin_link}'),
+                    ],
+                ],
+                [
+                    'channel' => 'database',
+                    'recipients' => $this->staffNotificationRecipients(),
+                    'subject' => $heading,
+                    'body' => $summary,
+                    'click_url' => '{admin_link}',
+                ],
+            ];
+
+            if (! $active) {
+                foreach ($templates as $i => $template) {
+                    $templates[$i]['is_active'] = false;
+                }
+            }
+
+            return [
+                'type' => $type,
+                'hook_prefix' => 'sirsoft-ecommerce',
+                'audience' => 'staff',
+                'name' => $name,
+                'description' => $description,
+                'channels' => ['mail', 'database'],
+                'hooks' => (array) $hook,
+                'variables' => array_merge($common, [
+                    ['key' => 'payment_method', 'description' => '결제수단'],
+                    ['key' => 'paid_at', 'description' => '결제 시각'],
+                    ['key' => 'deposit_after_close', 'description' => '기한·취소 뒤 입금이면 Y'],
+                    ['key' => 'admin_link', 'description' => '관리자 개인결제 상세 주소'],
+                ]),
+                'templates' => $templates,
+            ];
+        };
+
+        $baseRows = [
+            ['ko' => '번호', 'en' => 'No.', 'var' => 'payment_number'],
+            ['ko' => '내용', 'en' => 'Title', 'var' => 'title'],
+            ['ko' => '금액', 'en' => 'Amount', 'var' => 'amount'],
+        ];
+
+        return [
+            $customer(
+                'personal_payment_requested',
+                [],
+                ['ko' => '개인결제 요청', 'en' => 'Payment Request'],
+                ['ko' => '관리자가 개인결제 화면에서 [보내기]로 결제 링크를 보낼 때 (메일·문자·알림톡)', 'en' => 'Sent when an administrator sends a payment link from the personal payment screen (mail, SMS, KakaoTalk)'],
+                ['ko' => '결제를 요청드립니다', 'en' => 'Payment request'],
+                ['ko' => '{updated_notice}{name}님, 아래 내용으로 결제를 요청드립니다. 결제 기한 안에 링크에서 결제해 주세요.', 'en' => '{updated_notice}Dear {name}, we are requesting the payment below. Please pay from the link before the due date.'],
+                array_merge($baseRows, [['ko' => '결제 기한', 'en' => 'Due', 'var' => 'expires_at']]),
+                ['ko' => '결제하기', 'en' => 'Pay now', 'url' => '{payment_link}'],
+                ['ko' => '{updated_notice}{title} {amount} 결제를 요청드립니다. 기한 {expires_at}.', 'en' => '{updated_notice}Payment requested: {title} {amount}. Due {expires_at}.'],
+                [
+                    ['key' => 'is_updated', 'description' => '수정 뒤 다시 보낼 때 Y'],
+                    ['key' => 'updated_notice', 'description' => '수정 뒤 다시 보낼 때의 머리줄 「요청 내용이 바뀌었습니다.」 (처음 보낼 때는 빈 값)'],
+                    ['key' => 'payment_link', 'description' => '결제 링크'],
+                ],
+                '{payment_link}',
+            ),
+            $customer(
+                'personal_payment_awaiting_deposit',
+                ['sirsoft-ecommerce.personal_payment.after_deposit_awaiting'],
+                ['ko' => '개인결제 입금 안내', 'en' => 'Personal Payment Deposit Guide'],
+                ['ko' => '가상계좌 발급·무통장 선택 시 입금 계좌·기한을 고객에게 안내', 'en' => 'Sent to the customer with the account and due date when a virtual account is issued or bank transfer is chosen'],
+                ['ko' => '입금 안내', 'en' => 'Deposit guide'],
+                ['ko' => '{name}님, 아래 계좌로 기한 안에 입금해 주세요.', 'en' => 'Dear {name}, please deposit to the account below before the due date.'],
+                array_merge($baseRows, [
+                    ['ko' => '입금 금액', 'en' => 'Deposit', 'var' => 'deposit_amount'],
+                    ['ko' => '은행', 'en' => 'Bank', 'var' => 'vbank_name'],
+                    ['ko' => '계좌번호', 'en' => 'Account', 'var' => 'vbank_number'],
+                    ['ko' => '예금주', 'en' => 'Holder', 'var' => 'vbank_holder'],
+                    ['ko' => '입금 기한', 'en' => 'Due', 'var' => 'vbank_due_at'],
+                ]),
+                ['ko' => '입금 안내 보기', 'en' => 'View deposit guide', 'url' => '{payment_link}'],
+                ['ko' => '{title} {deposit_amount}을(를) {vbank_name} {vbank_number}로 {vbank_due_at}까지 입금해 주세요.', 'en' => 'Please deposit {deposit_amount} for {title} to {vbank_name} {vbank_number} by {vbank_due_at}.'],
+                [
+                    ['key' => 'deposit_amount', 'description' => '입금 금액'],
+                    ['key' => 'vbank_name', 'description' => '입금 은행'],
+                    ['key' => 'vbank_number', 'description' => '계좌번호'],
+                    ['key' => 'vbank_holder', 'description' => '예금주'],
+                    ['key' => 'vbank_due_at', 'description' => '입금 기한'],
+                    ['key' => 'payment_link', 'description' => '결제 링크'],
+                ],
+                '{payment_link}',
+            ),
+            $customer(
+                'personal_payment_paid',
+                ['sirsoft-ecommerce.personal_payment.after_payment_complete'],
+                ['ko' => '개인결제 결제 완료', 'en' => 'Personal Payment Completed'],
+                ['ko' => '개인결제 결제가 끝나면 고객에게 발송', 'en' => 'Sent to the customer when a personal payment is completed'],
+                ['ko' => '결제가 완료되었습니다', 'en' => 'Payment completed'],
+                ['ko' => '{name}님, 결제가 완료되었습니다. 감사합니다.', 'en' => 'Dear {name}, your payment has been completed. Thank you.'],
+                array_merge($baseRows, [
+                    ['ko' => '결제수단', 'en' => 'Method', 'var' => 'payment_method'],
+                    ['ko' => '결제 시각', 'en' => 'Paid at', 'var' => 'paid_at'],
+                ]),
+                null,
+                ['ko' => '{title} {amount} 결제가 완료되었습니다.', 'en' => 'Your payment for {title} ({amount}) has been completed.'],
+                [
+                    ['key' => 'payment_method', 'description' => '결제수단'],
+                    ['key' => 'paid_at', 'description' => '결제 시각'],
+                    ['key' => 'mileage_earned', 'description' => '적립 마일리지'],
+                    ['key' => 'mypage_link', 'description' => '마이페이지 개인결제 탭 주소'],
+                ],
+                '{mypage_link}',
+            ),
+            $staff(
+                'personal_payment_paid_admin',
+                ['sirsoft-ecommerce.personal_payment.after_payment_complete', 'sirsoft-ecommerce.personal_payment.after_deposit_after_close'],
+                ['ko' => '개인결제 결제 완료 관리자 알림', 'en' => 'Personal Payment Completed (Staff)'],
+                ['ko' => '개인결제 결제가 끝나면 운영진에게 발송 (기한·취소 뒤 입금이면 「기한 후 입금」 표시)', 'en' => 'Sent to staff when a personal payment is completed (marked when the deposit arrived after closing)'],
+                ['ko' => '개인결제가 결제되었습니다', 'en' => 'A personal payment was paid'],
+                ['ko' => '{name}님, 개인결제가 결제되었습니다. 기한 후 입금: {deposit_after_close}', 'en' => 'Dear {name}, a personal payment was paid. Deposit after closing: {deposit_after_close}'],
+                ['ko' => '{recipient_name}님의 개인결제({payment_number}) {amount} 결제가 완료되었습니다.', 'en' => 'Personal payment {payment_number} from {recipient_name} ({amount}) was paid.'],
+                true,
+            ),
+            $customer(
+                'personal_payment_refunded',
+                ['sirsoft-ecommerce.personal_payment.after_refund'],
+                ['ko' => '개인결제 환불', 'en' => 'Personal Payment Refunded'],
+                ['ko' => '개인결제를 환불하면 고객에게 발송', 'en' => 'Sent to the customer when a personal payment is refunded'],
+                ['ko' => '환불되었습니다', 'en' => 'Refunded'],
+                ['ko' => '{name}님, 결제하신 개인결제가 환불되었습니다.', 'en' => 'Dear {name}, your personal payment has been refunded.'],
+                array_merge($baseRows, [
+                    ['ko' => '환불 금액', 'en' => 'Refund', 'var' => 'refund_amount'],
+                    ['ko' => '환불 누적', 'en' => 'Refunded total', 'var' => 'refunded_total'],
+                ]),
+                null,
+                ['ko' => '{title} {refund_amount}이(가) 환불되었습니다.', 'en' => '{refund_amount} of {title} has been refunded.'],
+                [
+                    ['key' => 'refund_amount', 'description' => '이번 환불 금액'],
+                    ['key' => 'refunded_total', 'description' => '환불 누적'],
+                    ['key' => 'mileage_reclaimed', 'description' => '회수한 적립 마일리지'],
+                    ['key' => 'mypage_link', 'description' => '마이페이지 개인결제 탭 주소'],
+                ],
+                '{mypage_link}',
+            ),
+            $customer(
+                'personal_payment_expired',
+                ['sirsoft-ecommerce.personal_payment.after_expire'],
+                ['ko' => '개인결제 기한 만료', 'en' => 'Personal Payment Expired'],
+                ['ko' => '결제 기한이 지나 만료 처리되면 고객에게 발송 (운영자 취소 건에는 보내지 않음)', 'en' => 'Sent to the customer when the payment due date passes (not for requests the administrator cancelled)'],
+                ['ko' => '결제 기한이 지났습니다', 'en' => 'Payment due date passed'],
+                ['ko' => '{name}님, 결제 기한이 지났습니다. 다시 결제하려면 쇼핑몰에 문의해 주세요.', 'en' => 'Dear {name}, the payment due date has passed. Please contact the shop if you still want to pay.'],
+                $baseRows,
+                null,
+                ['ko' => '{title} {amount} 결제 기한이 지났습니다. 다시 결제하려면 쇼핑몰에 문의해 주세요.', 'en' => 'The due date for {title} ({amount}) has passed. Please contact the shop to pay again.'],
+                [
+                    ['key' => 'mypage_link', 'description' => '마이페이지 개인결제 탭 주소'],
+                ],
+                '{mypage_link}',
+            ),
+            $staff(
+                'personal_payment_expired_admin',
+                'sirsoft-ecommerce.personal_payment.after_expire',
+                ['ko' => '개인결제 기한 만료 관리자 알림', 'en' => 'Personal Payment Expired (Staff)'],
+                ['ko' => '결제 기한이 지나 만료된 개인결제를 운영진에게 알림 (기본 꺼짐 — 알림 관리에서 켠다)', 'en' => 'Tells staff about expired personal payments (off by default — turn on in notification settings)'],
+                ['ko' => '개인결제 기한이 지났습니다', 'en' => 'A personal payment expired'],
+                ['ko' => '{name}님, 결제되지 않은 개인결제가 기한이 지나 만료되었습니다.', 'en' => 'Dear {name}, an unpaid personal payment has expired.'],
+                ['ko' => '{recipient_name}님의 개인결제({payment_number}) {amount}가 기한이 지나 만료되었습니다.', 'en' => 'Personal payment {payment_number} for {recipient_name} ({amount}) has expired.'],
+                false,
+            ),
         ];
     }
 
@@ -4972,6 +5334,7 @@ class Module extends AbstractModule
             ShippingPolicyActivityLogListener::class,
             CategoryActivityLogListener::class,
             ClaimActivityLogListener::class,
+            PersonalPaymentActivityLogListener::class,
             EcommerceAdminActivityLogListener::class,
             EcommerceUserActivityLogListener::class,
             ActivityLogDescriptionResolver::class,
@@ -5193,6 +5556,17 @@ class Module extends AbstractModule
                 'command' => 'sirsoft-ecommerce:cancel-orphan-claim-payments',
                 'frequency' => 'daily',
                 'expression' => '0 0 * * *',
+            ],
+            [
+                'name' => 'expire-personal-payments',
+                'type' => 'artisan',
+                'label' => ['ko' => '개인결제 기한 만료', 'en' => 'Expire personal payments'],
+                // 결제 기한 판정은 결제 API 가 시각으로 직접 한다 — 이 작업은 상태 전이·가상계좌 닫기·만료 알림을 맞춘다
+                'description' => ['ko' => '결제 기한이 지난 개인결제를 만료 처리하고 만료 알림을 보냅니다.', 'en' => 'Marks personal payments past their due date as expired and sends expiry notifications.'],
+                'command' => 'sirsoft-ecommerce:expire-personal-payments',
+                'expression' => '*/10 * * * *',
+                'without_overlapping' => 30,
+                'history_mode' => 'failures_only',
             ],
             [
                 'name' => 'notify-overdue-collections',
@@ -5837,6 +6211,18 @@ class Module extends AbstractModule
                         'permission' => 'sirsoft-ecommerce.orders.read',
                     ],
                     [
+                        // 개인결제 관리 (주문 관리 바로 다음)
+                        'name' => [
+                            'ko' => '개인결제 관리',
+                            'en' => 'Personal Payments',
+                        ],
+                        'slug' => 'sirsoft-ecommerce-personal-payments',
+                        'url' => '/admin/ecommerce/personal-payment',
+                        'icon' => 'fas fa-file-invoice-dollar',
+                        'order' => 8,
+                        'permission' => 'sirsoft-ecommerce.personal-payments.read',
+                    ],
+                    [
                         // 클레임 관리 화면 (D16/D20 계열 — 주문 관리 직후 배치)
                         'name' => [
                             'ko' => '취소/반품/교환 관리',
@@ -5845,7 +6231,7 @@ class Module extends AbstractModule
                         'slug' => 'sirsoft-ecommerce-claims',
                         'url' => '/admin/ecommerce/claims',
                         'icon' => 'fas fa-right-left',
-                        'order' => 8,
+                        'order' => 9,
                         'permission' => 'sirsoft-ecommerce.claims.read',
                     ],
                     [
@@ -5856,7 +6242,7 @@ class Module extends AbstractModule
                         'slug' => 'sirsoft-ecommerce-promotion-coupons',
                         'url' => '/admin/ecommerce/promotion-coupons',
                         'icon' => 'fas fa-ticket-alt',
-                        'order' => 9,
+                        'order' => 10,
                         'permission' => 'sirsoft-ecommerce.promotion-coupon.read',
                     ],
                     [
@@ -5867,7 +6253,7 @@ class Module extends AbstractModule
                         'slug' => 'sirsoft-ecommerce-shipping-policies',
                         'url' => '/admin/ecommerce/shipping-policies',
                         'icon' => 'fas fa-truck',
-                        'order' => 10,
+                        'order' => 11,
                         'permission' => 'sirsoft-ecommerce.shipping-policies.read',
                     ],
                     [
@@ -5878,7 +6264,7 @@ class Module extends AbstractModule
                         'slug' => 'sirsoft-ecommerce-reviews',
                         'url' => '/admin/ecommerce/reviews',
                         'icon' => 'fas fa-star',
-                        'order' => 11,
+                        'order' => 12,
                         'permission' => 'sirsoft-ecommerce.reviews.read',
                     ],
                     [
@@ -5889,7 +6275,7 @@ class Module extends AbstractModule
                         'slug' => 'sirsoft-ecommerce-mileage-transactions',
                         'url' => '/admin/ecommerce/mileage-transactions',
                         'icon' => 'fas fa-coins',
-                        'order' => 12,
+                        'order' => 13,
                         'permission' => 'sirsoft-ecommerce.mileage.read',
                     ],
                     [
@@ -5900,7 +6286,7 @@ class Module extends AbstractModule
                         'slug' => 'sirsoft-ecommerce-wishlists',
                         'url' => '/admin/ecommerce/wishlists',
                         'icon' => 'fas fa-heart',
-                        'order' => 13,
+                        'order' => 14,
                         'permission' => 'sirsoft-ecommerce.wishlists.read',
                     ],
                     [
@@ -5911,7 +6297,7 @@ class Module extends AbstractModule
                         'slug' => 'sirsoft-ecommerce-carts',
                         'url' => '/admin/ecommerce/carts',
                         'icon' => 'fas fa-cart-shopping',
-                        'order' => 14,
+                        'order' => 15,
                         'permission' => 'sirsoft-ecommerce.carts.read',
                     ],
                     [
@@ -5922,7 +6308,7 @@ class Module extends AbstractModule
                         'slug' => 'sirsoft-ecommerce-user-addresses',
                         'url' => '/admin/ecommerce/user-addresses',
                         'icon' => 'fas fa-map-pin',
-                        'order' => 15,
+                        'order' => 16,
                         'permission' => 'sirsoft-ecommerce.user-addresses.read',
                     ],
                     [
@@ -5933,7 +6319,7 @@ class Module extends AbstractModule
                         'slug' => 'sirsoft-ecommerce-inquiries',
                         'url' => '/admin/ecommerce/inquiries',
                         'icon' => 'fas fa-comments',
-                        'order' => 16,
+                        'order' => 17,
                         'permission' => 'sirsoft-ecommerce.inquiries.read',
                     ],
                     [
@@ -5945,7 +6331,7 @@ class Module extends AbstractModule
                         'url' => '/admin/ecommerce/exports',
                         'icon' => 'fas fa-file-export',
                         // 기존 하위 메뉴(1~16) 뒤 — 앞 메뉴들의 순서를 바꾸지 않는다
-                        'order' => 17,
+                        'order' => 18,
                         'permission' => 'sirsoft-ecommerce.exports.read',
                     ],
                     [
@@ -5957,7 +6343,7 @@ class Module extends AbstractModule
                         'slug' => 'sirsoft-ecommerce-exhibitions',
                         'url' => '/admin/ecommerce/exhibitions',
                         'icon' => 'fas fa-bullhorn',
-                        'order' => 18,
+                        'order' => 19,
                         'permission' => 'sirsoft-ecommerce.exhibitions.read',
                     ],
                     [
@@ -5969,7 +6355,7 @@ class Module extends AbstractModule
                         'slug' => 'sirsoft-ecommerce-product-labels',
                         'url' => '/admin/ecommerce/product-labels',
                         'icon' => 'fas fa-tags',
-                        'order' => 19,
+                        'order' => 20,
                         'permission' => 'sirsoft-ecommerce.product-labels.read',
                     ],
                 ],

@@ -149,6 +149,8 @@ Ubuntu/Debian: sudo apt install php8.x-curl && sudo systemctl restart php8.x-fpm
     'responses' => [
         'amount_mismatch' => '決済金額が注文金額と一致しません。',
         'claim_amount_mismatch' => '決済金額が請求決済の金額と一致しません。',
+        'personal_payment_not_found' => '個人決済が見つかりません。',
+        'personal_payment_not_payable' => '決済待ちの個人決済ではないため、決済を進められません。',
         'claim_approval_forbidden' => 'この請求決済の NHN KCP 承認キーはリクエストできません。',
         'order_approval_forbidden' => 'この注文の NHN KCP 承認キーはリクエストできません。',
         'approval_key_failed' => 'NHN KCP の決済を準備できませんでした。:reason',

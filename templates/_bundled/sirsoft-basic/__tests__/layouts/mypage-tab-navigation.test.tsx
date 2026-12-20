@@ -23,11 +23,12 @@ const hidden: string = nav.props.hiddenTabIds;
 describe('마이페이지 탭 — 기능 OFF 탭 숨김', () => {
     // @scenario surface=mypage_tabs
     // @effects mypage_tabs_declare_all_nine
-    it('탭 열세 개가 모두 선언되어 있다', () => {
+    it('탭 열네 개가 모두 선언되어 있다', () => {
         // 스크랩(scrap)과 클레임 신청내역(claims)이 병합에서 합류해 아홉이 열이 됐다.
         // 쿠폰함(coupons)·내 리뷰(reviews)·활동 기록(activity)이 적립금 뒤에 더해져 열셋이 됐다.
+        // 개인결제(personal_payments)가 취소·반품·교환 바로 뒤에 더해져 열넷이 됐다.
         expect(tabs.map((t: any) => t.id)).toEqual([
-            'profile', 'board', 'scrap', 'orders', 'claims', 'mileage', 'coupons', 'reviews', 'activity', 'wishlist', 'addresses', 'notifications', 'inquiries',
+            'profile', 'board', 'scrap', 'orders', 'claims', 'personal_payments', 'mileage', 'coupons', 'reviews', 'activity', 'wishlist', 'addresses', 'notifications', 'inquiries',
         ]);
     });
 
@@ -66,7 +67,8 @@ describe('마이페이지 탭 — 기능 OFF 탭 숨김', () => {
         const action = actionsOf(nav).find((a: any) => a.event === 'onTabChange');
 
         expect(action.handler).toBe('navigate');
-        expect(action.params.path).toMatch(/\/mypage\/\$\{\$args\[0\]\}/);
+        // 탭 id 로 주소를 만든다 — id 의 밑줄은 하이픈으로(개인결제 탭 id personal_payments → /mypage/personal-payments)
+        expect(action.params.path).toContain('/mypage/${String($args[0]).split(\'_\').join(\'-\')}');
         expect(action.params.mergeQuery).toBeUndefined();
     });
 

@@ -1,0 +1,85 @@
+{
+    "comment": "수정 화면 [취소] 의 나가기 확인 창 (H-2a). 바뀐 칸이 있을 때만 페이지가 연다. 돌아갈 주소(상세)는 페이지가\n  `_global.personalPaymentLeaveTarget` 에 담아 두고 이 창이 읽는다 — 창은 페이지의 `_local` 을 보지 못한다.",
+    "meta": {
+        "is_partial": true,
+        "description": "Personal Payment Edit - Leave Confirm Modal"
+    },
+    "id": "modal_personal_payment_leave_confirm",
+    "type": "composite",
+    "name": "Modal",
+    "props": {
+        "title": "$t:sirsoft-ecommerce.admin.personal_payment_create.leave_modal.title",
+        "size": "sm",
+        "footer": [
+            {
+                "id": "leave_confirm_stay_button",
+                "type": "basic",
+                "name": "Button",
+                "actions": [
+                    {
+                        "type": "click",
+                        "handler": "closeModal"
+                    }
+                ],
+                "props": {
+                    "type": "button",
+                    "className": "ecommerce-btn ecommerce-btn-outline"
+                },
+                "children": [
+                    {
+                        "type": "basic",
+                        "name": "Span",
+                        "text": "$t:sirsoft-ecommerce.admin.personal_payment_create.leave_modal.stay"
+                    }
+                ]
+            },
+            {
+                "id": "leave_confirm_leave_button",
+                "type": "basic",
+                "name": "Button",
+                "actions": [
+                    {
+                        "comment": "저장하지 않고 나가기 — 이미 물었으므로 이탈 확인(leave_guard)을 다시 띄우지 않고 상세로 간다",
+                        "type": "click",
+                        "handler": "sequence",
+                        "actions": [
+                            {
+                                "handler": "closeModal"
+                            },
+                            {
+                                "handler": "navigate",
+                                "params": {
+                                    "bypassLeaveGuard": true,
+                                    "path": "{{_global.personalPaymentLeaveTarget ?? '/admin/ecommerce/personal-payment'}}",
+                                    "mergeQuery": true,
+                                    "query": {}
+                                }
+                            }
+                        ]
+                    }
+                ],
+                "props": {
+                    "type": "button",
+                    "className": "ecommerce-btn ecommerce-btn-danger"
+                },
+                "children": [
+                    {
+                        "type": "basic",
+                        "name": "Span",
+                        "text": "$t:sirsoft-ecommerce.admin.personal_payment_create.leave_modal.leave"
+                    }
+                ]
+            }
+        ]
+    },
+    "children": [
+        {
+            "type": "basic",
+            "name": "P",
+            "props": {
+                "className": "ecommerce-text-body"
+            },
+            "text": "$t:sirsoft-ecommerce.admin.personal_payment_create.leave_modal.body"
+        }
+    ]
+}

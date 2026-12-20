@@ -143,7 +143,6 @@
     <field name="deletingPresetId" :value="null"/>
     <field name="deletingPresetName" value=""/>
     <field name="savingPresetConditions" :value="null"/>
-    <field name="excelDownloadType" value="search"/>
     <field name="visibleColumns">
       <item>ordered_at</item>
       <item>order_number</item>
@@ -178,7 +177,7 @@
   <computed name="category3Options">{{_local.filter.category2 ? [{ value: '', label: '$t:common.all' }, ...(((categories?.data?.data || []).find(c => String(c.id) === _local.filter.category1)?.children || []).find(c => String(c.id) === _local.filter.category2)?.children || []).map(c => ({ value: String(c.id), label: c.localized_name }))] : []}}</computed>
   <computed name="category4Options">{{_local.filter.category3 ? [{ value: '', label: '$t:common.all' }, ...((((categories?.data?.data || []).find(c => String(c.id) === _local.filter.category1)?.children || []).find(c => String(c.id) === _local.filter.category2)?.children || []).find(c => String(c.id) === _local.filter.category3)?.children || []).map(c => ({ value: String(c.id), label: c.localized_name }))] : []}}</computed>
   <computed name="availableCountries">{{(ecommerce_settings?.data?.shipping?.available_countries || []).filter(c => c.is_active).map(c => ({ code: c.code.toLowerCase(), name: $localized(c.name) || c.code }))}}</computed>
-  <computed name="availablePaymentMethods">{{(ecommerce_settings?.data?.order_settings?.payment_methods || []).filter(m => m.is_active).map(m => ({ id: m.id, name: $localized(m._cached_name) || m.id }))}}</computed>
+  <computed name="paymentMethodOptions">{{orders?.data?.payment_methods ? orders.data.payment_methods.map(m => ({ value: String(m.id), label: m.is_active ? m.name : m.name + ' ' + $t('sirsoft-ecommerce.admin.order.filter.payment_method_inactive'), variant: m.is_active ? 'blue' : 'gray' })) : (_local.filter?.paymentMethods ?? []).map(v => ({ value: String(v), label: '…' }))}}</computed>
   <computed name="filterShippingPolicy">{{_local.filter.shippingPolicy ?? query.shipping_policy_id ?? ''}}</computed>
   <computed name="shippingPolicyOptions">{{[{ value: '', label: '$t:common.all' }, ...((shipping_policies?.data || []).map(sp => ({ value: String(sp.value), label: sp.label })))]}}</computed>
   <computed name="filterMinShippingFee">{{_local.filter.minShippingFee ?? query.min_shipping_amount ?? ''}}</computed>
@@ -326,7 +325,11 @@
         <!-- MB-011 -->
         <button data-ref="mb_011_preset_manage_button" type="button" class="ecommerce-btn ecommerce-btn-outline ecommerce:flex-1">
           <on type="click">
-            <open-modal target="modal_preset_manage"/>
+            <!-- 관리 창의 [새로 추가]는 저장 창을 바로 여는데, 창은 별도 컨텍스트라 이 필터의 `_local` 을 못 본다 — 지금 조건을 `_global` 에 먼저 옮겨 담는다 -->
+            <sequence>
+              <set-state target="global" savingPresetConditions="{{_local.filter}}"/>
+              <open-modal target="modal_preset_manage"/>
+            </sequence>
           </on>
           <icon name="list" class="ecommerce:text-base"/>
           <span>$t:sirsoft-ecommerce.admin.order.search.preset_manage</span>
@@ -349,8 +352,6 @@
   <modal src="partials/admin_ecommerce_order_list/_modal_preset_edit.g7.html"/>
   <!-- 프리셋 삭제 확인 -->
   <modal src="partials/admin_ecommerce_order_list/_modal_preset_delete_confirm.g7.html"/>
-  <!-- 엑셀 내려받기 — 검색 결과 전체와 선택 건 중 무엇을 뽑을지 고른다 -->
-  <modal src="partials/admin_ecommerce_order_list/_modal_excel_download.g7.html"/>
   <!-- 내보내기 요청 창 — 상품·주문·마일리지 목록이 함께 쓰는 공용 창 -->
   <modal src="partials/admin_ecommerce_export/_modal_export_request.g7.html"/>
 </layout>

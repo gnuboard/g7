@@ -3,7 +3,12 @@ feature: 이커머스 알림 정의의 선언 SSoT 와 DB 동기화 계약
 description: |
   module.php 의 `getNotificationDefinitions()` 가 이커머스 알림 정의의 단일 출처다. 이 선언이
   빠짐없이 반환되고, 모든 정의가 mail·database 두 채널과 그 템플릿을 갖추며, database 템플릿이
-  ko·en 제목·본문을 담고, 동기화 헬퍼를 거치면 DB 에 활성 템플릿으로 실제 생성되는지를 고정한다.
+  ko·en 제목·본문을 담고, 동기화 헬퍼를 거치면 DB 에 선언대로의 활성 상태로 템플릿이 실제 생성되는지를 고정한다.
+
+  개인결제 알림 7종(personal_payment_requested·_awaiting_deposit·_paid·_paid_admin·_refunded·_expired·
+  _expired_admin)도 같은 목록에 든다. 그중 운영진 만료 알림(personal_payment_expired_admin)은 건수가 많을 수
+  있어 템플릿을 꺼진 상태(is_active: false)로 선언하므로, 동기화 뒤에도 꺼진 템플릿으로 생성돼야 한다 —
+  나머지 정의는 켜진 템플릿으로 생성된다.
 
   클레임 알림(유형 × 고객 가시 상태)의 전수 대조는 claim-notification-and-activity-log.yaml
   (ClaimNotificationDefinitionsTest)이 맡고, 여기서는 개수만 합산한다 — 두 벌로 열거하면 한쪽만
@@ -24,7 +29,7 @@ effects:
   - seller_definition_declares_mail_only   # 판매자 알림은 메일 전용 — 문자·알림톡 템플릿이 붙지 않음
   - new_definitions_have_channels_variables_recipients
   - database_templates_carry_ko_and_en_subject_and_body
-  - sync_creates_active_database_templates_in_db
+  - sync_creates_active_database_templates_in_db   # 선언대로 켜진 템플릿 생성 — 운영진 개인결제 만료 알림만 꺼진 템플릿으로 생성
 
 test_files:
   - modules/_bundled/sirsoft-ecommerce/tests/Unit/Notifications/EcommerceNotificationDefinitionsTest.php

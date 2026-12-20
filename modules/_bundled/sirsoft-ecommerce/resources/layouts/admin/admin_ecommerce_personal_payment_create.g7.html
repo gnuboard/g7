@@ -1,250 +1,519 @@
-<!-- 개인결제 요청 등록 (운영자) — 전화·메신저로 받은 주문처럼 장바구니를 거치지 않는 건에 대해
-  결제 링크를 만들어 보내는 화면이다. 구매자는 회원을 찾아 고르거나 비회원 정보를 직접 넣는 두
-  갈래이고, 기존 주문에 이어 붙일 수도 있어 주문 찾기 창을 함께 둔다. -->
+<!-- 개인결제 만들기·수정 (운영자) — `route.id`(결제번호) 유무 하나로 만들기/수정을 겸한다.
+  만들기는 작성 기본값(`form-meta`: 고를 수 있는 결제수단·기본 기한·마일리지 설정)을 받고, `?copy=`(복제)·`?order=`(주문에서
+  만들기)이면 서버가 채운 초기값(prefill)으로 폼을 심는다. 수정은 상세 응답 한 번으로 폼과 원본을 함께 심어 바뀐 칸을
+  표시하고, 수정할 수 없는 상태면 폼 대신 사유별 안내 상자를 보인다. 받는 사람은 회원(코어 회원 검색 드롭다운 + 스냅숏)
+  또는 비회원(이름·휴대폰 필수)이고, 결제수단은 개인결제 설정에서 고른 수단 중 지금 켜진 것만 체크박스로 나온다.
+  계산값: meta(작성 기본값 — 수정은 상세의 form, 만들기는 form-meta) · selectableMethods(체크박스 수단) · lockedMethods(저장돼 있지만
+  지금 고를 수 없어 저장하면 빠지는 수단) · blockReason(저장 중 받은 409 가 진입 때 사유보다 앞선다) · changed(수정 모드에서 칸 묶음별로
+  폼과 진입 때 원본을 비교) · mileageVisible(사이트 마일리지 켜짐 + 회원 받는 사람). -->
 <layout name="admin_ecommerce_personal_payment_create" version="1.0.0" extends="_admin_base">
-  <meta title="$t:sirsoft-ecommerce.admin.personal_payment_create.title" description="$t:sirsoft-ecommerce.admin.personal_payment_create.description"/>
-  <init-local>
-    <field name="buyerType" value="guest"/>
-    <field name="showMemberSearchModal" :value="false"/>
-    <field name="showOrderSearchModal" :value="false"/>
-    <field name="form">
-      <field name="buyer_name" value=""/>
-      <field name="buyer_phone" value=""/>
-      <field name="buyer_email" value=""/>
-      <field name="product_name" value=""/>
-      <field name="amount" value=""/>
-      <field name="expired_at" value=""/>
-      <field name="order_id" :value="null"/>
-      <field name="memo" value=""/>
+  <meta leave_guard="{{_local.hasChanges === true}}" title="{{route.id ? '$t:sirsoft-ecommerce.admin.personal_payment_create.edit_title' : '$t:sirsoft-ecommerce.admin.personal_payment_create.title'}}"/>
+  <!-- 수정 진입 — 상세 응답을 한 번 받아 폼(지금 고를 수 있는 수단만 체크)과 비교용 원본을 같이 심는다. 기한은 사이트
+    시간대 값(`expires_at_site`)을 날짜·시각 두 칸으로 나눈다 — 저장 API 가 사이트 시간대 'Y-m-d H:i' 를 받기 때문이다.
+    응답의 `form` 이 작성 기본값(수단 목록·마일리지 설정)을 대신한다. -->
+  <data-source id="personalPayment" label_key="$t:sirsoft-ecommerce.admin.personal_payment_create.edit_title" type="api" endpoint="/api/modules/sirsoft-ecommerce/admin/personal-payments/{{route.id}}" method="GET" if="{{!!route.id}}" :auto_fetch="true" auth_mode="required" loading_strategy="blocking">
+    <init-local>
+      <field name="form" value="{{(function () { const sel = (data.form?.payment_methods ?? []).filter(m =&gt; m.selectable === true).map(m =&gt; m.id); const ex = String(data.expires_at_site ?? ''); return { recipient_type: data.recipient?.type ?? 'guest', user_uuid: data.recipient?.user_uuid ?? '', recipient_name: data.recipient?.name ?? '', recipient_phone: data.recipient?.phone ?? '', recipient_email: data.recipient?.email ?? '', title: data.title ?? '', content: data.content ?? '', amount: Math.round(Number(data.amount ?? 0)), tax_type: data.tax_type ?? 'taxable', expires_date: ex.slice(0, 10), expires_time: ex.slice(11, 16), allowed_payment_methods: (data.allowed_payment_methods ?? []).map(m =&gt; m.id).filter(id =&gt; sel.includes(id)), order_number: data.order?.order_number ?? '', admin_memo: data.admin_memo ?? '', allow_mileage_use: data.mileage?.allow_use === true, mileage_earn_amount: Math.round(Number(data.mileage?.earn_amount ?? 0)) }; })()}}"/>
+      <field name="original" value="{{(function () { const sel = (data.form?.payment_methods ?? []).filter(m =&gt; m.selectable === true).map(m =&gt; m.id); const ex = String(data.expires_at_site ?? ''); return { recipient_type: data.recipient?.type ?? 'guest', user_uuid: data.recipient?.user_uuid ?? '', recipient_name: data.recipient?.name ?? '', recipient_phone: data.recipient?.phone ?? '', recipient_email: data.recipient?.email ?? '', title: data.title ?? '', content: data.content ?? '', amount: Math.round(Number(data.amount ?? 0)), tax_type: data.tax_type ?? 'taxable', expires_date: ex.slice(0, 10), expires_time: ex.slice(11, 16), allowed_payment_methods: (data.allowed_payment_methods ?? []).map(m =&gt; m.id).filter(id =&gt; sel.includes(id)), order_number: data.order?.order_number ?? '', admin_memo: data.admin_memo ?? '', allow_mileage_use: data.mileage?.allow_use === true, mileage_earn_amount: Math.round(Number(data.mileage?.earn_amount ?? 0)) }; })()}}"/>
+      <field name="selectedMember" value="{{data.recipient?.user_uuid ? { uuid: data.recipient.user_uuid, name: data.recipient.user_name ?? '', email: data.recipient.user_email ?? '' } : null}}"/>
+      <field name="memberSearchResults" value="{{data.recipient?.user_uuid ? [{ value: data.recipient.user_uuid, label: data.recipient.user_name ?? '', description: data.recipient.user_email ?? '' }] : []}}"/>
+      <field name="linkedOrder" value="{{data.order ? { order_number: data.order.order_number, orderer_name: data.order.orderer_name ?? '', total_amount: data.order.total_amount, ordered_at: data.order.ordered_at ?? '' } : null}}"/>
+      <field name="earnTouched" :value="true"/>
+      <field name="saveBlock" :value="null"/>
+      <field name="hasChanges" :value="false"/>
+    </init-local>
+    <error-handling>
+      <on-code code="403">
+        <show-error-page target="content"/>
+      </on-code>
+      <on-code code="404">
+        <show-error-page target="content"/>
+      </on-code>
+      <default>
+        <!-- 받기 실패(권한·없음 외) — 빈 폼으로 저장되지 않게 본문 오류 화면. 다시 받기 실패는 받아 둔 값을 그대로 두고 알린다 -->
+        <conditions>
+          <when if="{{error.refetch}}">
+            <toast type="error" message="$t:core.errors.refresh_failed"/>
+          </when>
+          <else>
+            <show-error-page errorCode="{{error.status}}" target="content"/>
+          </else>
+        </conditions>
+      </default>
+    </error-handling>
+    <field name="errorCondition">
+      <field name="if" value="{{response?.data?.abilities?.can_update === false}}"/>
+      <field name="errorCode" :value="403"/>
     </field>
+  </data-source>
+  <!-- 만들기 진입 — 작성 기본값. 복제(`copy`)·주문에서 만들기(`order`)면 서버가 채운 prefill 로 폼을 심는다(복제의 기한은
+    서버가 기본값으로 바꿔 준다). 결제수단 기본은 고를 수 있는 수단 전부, prefill 이 있으면 그중 prefill 에 든 것만. -->
+  <data-source id="formMeta" label_key="$t:sirsoft-ecommerce.admin.personal_payment_create.title" type="api" endpoint="/api/modules/sirsoft-ecommerce/admin/personal-payments/form-meta" method="GET" if="{{!route.id}}" :auto_fetch="true" auth_mode="required" loading_strategy="blocking">
+    <params copy="{{query.copy}}" order="{{query.order}}"/>
+    <init-local>
+      <field name="form" value="{{(function () { const p = data.prefill ?? {}; const sel = (data.payment_methods ?? []).filter(m =&gt; m.selectable === true).map(m =&gt; m.id); const ex = String(p.expires_at ?? data.default_expires_at ?? ''); return { recipient_type: p.recipient_type ?? 'member', user_uuid: p.user_uuid ?? '', recipient_name: p.recipient_name ?? '', recipient_phone: p.recipient_phone ?? '', recipient_email: p.recipient_email ?? '', title: p.title ?? '', content: p.content ?? '', amount: p.amount ?? '', tax_type: p.tax_type ?? 'taxable', expires_date: ex.slice(0, 10), expires_time: ex.slice(11, 16), allowed_payment_methods: Array.isArray(p.allowed_payment_methods) ? p.allowed_payment_methods.filter(id =&gt; sel.includes(id)) : sel, order_number: p.order_number ?? '', admin_memo: '', allow_mileage_use: p.allow_mileage_use === true, mileage_earn_amount: Number(p.mileage_earn_amount ?? 0) }; })()}}"/>
+      <field name="selectedMember" value="{{data.prefill?.user_uuid ? { uuid: data.prefill.user_uuid, name: data.prefill.user_label ?? '', email: '' } : null}}"/>
+      <field name="memberSearchResults" value="{{data.prefill?.user_uuid ? [{ value: data.prefill.user_uuid, label: data.prefill.user_label ?? '', description: '' }] : []}}"/>
+      <field name="linkedOrder" value="{{data.prefill?.order_summary ? data.prefill.order_summary : (data.prefill?.order_number ? { order_number: data.prefill.order_number, orderer_name: '', total_amount: null, ordered_at: '' } : null)}}"/>
+      <field name="earnTouched" value="{{!!query.copy}}"/>
+      <field name="saveBlock" :value="null"/>
+      <field name="hasChanges" :value="false"/>
+    </init-local>
+    <error-handling>
+      <on-code code="403">
+        <show-error-page target="content"/>
+      </on-code>
+      <default>
+        <!-- 작성 기본값을 받지 못하면 고를 결제수단이 없어 저장할 수 없다 — 본문 오류 화면. 다시 받기 실패는 받아 둔 값을 그대로 둔다 -->
+        <conditions>
+          <when if="{{error.refetch}}">
+            <toast type="error" message="$t:core.errors.refresh_failed"/>
+          </when>
+          <else>
+            <show-error-page errorCode="{{error.status}}" target="content"/>
+          </else>
+        </conditions>
+      </default>
+    </error-handling>
+  </data-source>
+  <init-local>
+    <field name="form">
+      <field name="recipient_type" value="member"/>
+      <field name="user_uuid" value=""/>
+      <field name="recipient_name" value=""/>
+      <field name="recipient_phone" value=""/>
+      <field name="recipient_email" value=""/>
+      <field name="title" value=""/>
+      <field name="content" value=""/>
+      <field name="amount" value=""/>
+      <field name="tax_type" value="taxable"/>
+      <field name="expires_date" value=""/>
+      <field name="expires_time" value="23:59"/>
+      <field name="allowed_payment_methods" :value="[]"/>
+      <field name="order_number" value=""/>
+      <field name="admin_memo" value=""/>
+      <field name="allow_mileage_use" :value="false"/>
+      <field name="mileage_earn_amount" :value="0"/>
+    </field>
+    <field name="original" :value="null"/>
+    <field name="selectedMember" :value="null"/>
+    <field name="memberSearchResults" :value="[]"/>
+    <field name="memberSearchRaw" :value="[]"/>
+    <field name="linkedOrder" :value="null"/>
+    <field name="earnTouched" :value="false"/>
+    <field name="isSaving" :value="false"/>
+    <field name="errors" :value="null"/>
+    <field name="errorCode" :value="null"/>
+    <field name="saveBlock" :value="null"/>
   </init-local>
+  <computed name="meta">{{(route.id ? personalPayment?.data?.form : formMeta?.data) ?? {}}}</computed>
+  <computed name="selectableMethods">{{((route.id ? personalPayment?.data?.form?.payment_methods : formMeta?.data?.payment_methods) ?? []).filter(m =&gt; m.selectable === true)}}</computed>
+  <computed name="lockedMethods">{{((route.id ? personalPayment?.data?.form?.payment_methods : formMeta?.data?.payment_methods) ?? []).filter(m =&gt; m.selectable !== true)}}</computed>
+  <computed name="blockReason">{{_local.saveBlock ?? (route.id ? (personalPayment?.data?.edit_block_reason ?? null) : null)}}</computed>
+  <computed name="changed">{{(function () { if (!route.id || !_local.original) return {}; const f = _local.form ?? {}; const o = _local.original; const s = v =&gt; JSON.stringify(v ?? ''); const set = v =&gt; JSON.stringify([...(v ?? [])].sort()); return { recipient: ['recipient_type', 'user_uuid', 'recipient_name', 'recipient_phone', 'recipient_email'].some(k =&gt; s(f[k]) !== s(o[k])), title: s(f.title) !== s(o.title), content: s(f.content) !== s(o.content), amount: Number(f.amount) !== Number(o.amount), tax_type: f.tax_type !== o.tax_type, expires: f.expires_date !== o.expires_date || f.expires_time !== o.expires_time, methods: set(f.allowed_payment_methods) !== set(o.allowed_payment_methods), order: s(f.order_number) !== s(o.order_number), memo: s(f.admin_memo) !== s(o.admin_memo), mileage_earn: Number(f.mileage_earn_amount ?? 0) !== Number(o.mileage_earn_amount ?? 0), mileage_use: (f.allow_mileage_use === true) !== (o.allow_mileage_use === true) }; })()}}</computed>
+  <computed name="mileageVisible">{{((route.id ? personalPayment?.data?.form?.mileage_enabled : formMeta?.data?.mileage_enabled) === true) &amp;&amp; _local.form?.recipient_type === 'member'}}</computed>
   <permissions>
-    <permission>sirsoft-ecommerce.orders.update</permission>
+    <permission>sirsoft-ecommerce.personal-payments.update</permission>
   </permissions>
+  <init>
+    <!-- 들어올 때마다 「고친 것 있음」·저장 오류·409 안내를 끈다 — 같은 레이아웃으로 다른 건을 열어도 직전 표시가 남지 않게 한다 -->
+    <set-state target="local" :hasChanges="false" :errors="null" :errorCode="null" :saveBlock="null" :isSaving="false"/>
+  </init>
   <slot name="content">
-    <div data-ref="personal_payment_create_content" class="ecommerce-admin-page-content">
+    <div data-ref="personal_payment_form_content" class="ecommerce-admin-page-content">
       <responsive on="portable" class="ecommerce-admin-page-content-compact"/>
+      <on listen="sirsoft-ecommerce:personal-payment-order-picked">
+        <!-- 주문 찾기 창이 고른 주문 — 폼의 주문번호와 연결 카드를 고친다. 창이 아니라 페이지 문맥에서 고쳐야 저장 본문에 실린다 -->
+        <set-state target="local" form.order_number="{{_eventData.order_number}}" linkedOrder="{{_eventData}}" :hasChanges="true"/>
+      </on>
+      <!-- 수정 모드의 뒤로 링크 「‹ PP… 상세」 — 머리 줄 밖에 둔다(등록·수정 화면 머리에는 제목·설명만 둔다) -->
+      <a data-ref="edit_detail_link" data-if="{{!!route.id}}" href="/admin/ecommerce/personal-payment/{{route.id}}" :mergeQuery="true" class="ecommerce-flex-center ecommerce:gap-1 ecommerce:text-sm ecommerce-text-secondary ecommerce:hover:underline ecommerce:mb-2">
+        <icon name="chevron-left" class="ecommerce:text-xs"/>
+        <span>$t:sirsoft-ecommerce.admin.personal_payment_create.header.back_to_detail|number={{route.id}}</span>
+      </a>
       <div data-ref="page_header" class="ecommerce-flex-start ecommerce:justify-between ecommerce:gap-4 ecommerce:mb-6">
         <responsive on="portable" class="ecommerce-row-stack ecommerce:mb-6"/>
         <div data-ref="page_header_left">
-          <h1 class="ecommerce:text-xl ecommerce:font-semibold ecommerce:text-gray-900 ecommerce:dark:text-white ecommerce:mb-1"><responsive on="640-" class-merge="ecommerce:text-2xl"/>$t:sirsoft-ecommerce.admin.personal_payment_create.title</h1>
-          <p class="ecommerce-text-secondary ecommerce:text-sm">$t:sirsoft-ecommerce.admin.personal_payment_create.description</p>
+          <div class="ecommerce-flex-center ecommerce:gap-2 ecommerce:flex-wrap ecommerce:mb-1">
+            <h1 class="ecommerce:text-xl ecommerce:font-semibold ecommerce:text-gray-900 ecommerce:dark:text-white"><responsive on="640-" class-merge="ecommerce:text-2xl"/>{{route.id ? '$t:sirsoft-ecommerce.admin.personal_payment_create.edit_title' : '$t:sirsoft-ecommerce.admin.personal_payment_create.title'}}</h1>
+            <span data-ref="edit_payment_number" data-if="{{!!route.id}}" class="ecommerce-text-secondary ecommerce:text-sm ecommerce:font-mono">{{route.id}}</span>
+            <span data-ref="edit_status_badge" data-if="{{!!route.id &amp;&amp; !!personalPayment?.data?.status}}" class="{{'ecommerce-badge-status ' + ({ warning: 'ecommerce-badge-status-ready', info: 'ecommerce-badge-status-progress', success: 'ecommerce-badge-status-success', primary: 'ecommerce-badge-status-processing', secondary: 'ecommerce-badge-status-expired', neutral: 'ecommerce-badge-status-expired' }[personalPayment?.data?.status_variant] ?? 'ecommerce-badge-status-expired')}}">{{personalPayment?.data?.status_label ?? ''}}</span>
+          </div>
+          <p data-if="{{!!route.id}}" data-ref="edit_meta_line" class="ecommerce-text-secondary ecommerce:text-sm">$t:sirsoft-ecommerce.admin.personal_payment_create.header.edit_meta|date={{personalPayment?.data?.created_at ?? ''}}|name={{personalPayment?.data?.creator_name ?? '-'}}</p>
+          <p data-if="{{!route.id}}" class="ecommerce-text-secondary ecommerce:text-sm">$t:sirsoft-ecommerce.admin.personal_payment_create.description</p>
         </div>
-        <div data-ref="page_header_actions" class="ecommerce-flex-center ecommerce:gap-2 ecommerce:flex-shrink-0"/>
       </div>
-      <div data-ref="buyer_info_card" class="ecommerce-admin-card ecommerce:mb-6">
-        <div data-ref="buyer_info_header" class="ecommerce-flex-between ecommerce:mb-4">
-          <h3 class="ecommerce-card-title">$t:sirsoft-ecommerce.admin.personal_payment_create.buyer_info.title</h3>
-          <span class="ecommerce-text-label-subtle">$t:sirsoft-ecommerce.admin.personal_payment_create.buyer_info.required_notice</span>
-        </div>
-        <div data-ref="buyer_type_selection" class="ecommerce:mb-4">
-          <label class="ecommerce-form-label">
-            <span>$t:sirsoft-ecommerce.admin.personal_payment_create.buyer_info.buyer_type</span>
-            <span class="ecommerce-text-required">*</span>
-          </label>
-          <div class="ecommerce-flex-center ecommerce:gap-6 ecommerce:mt-2">
-            <label class="ecommerce-flex-center ecommerce:gap-2 ecommerce:cursor-pointer">
+      <!-- 수정할 수 없는 상태로 들어왔거나 저장 중 409 를 받았을 때 — 폼 대신 사유와 다음 행동(H-2c) -->
+      <div data-ref="edit_blocked_box" data-if="{{!!_computed.blockReason}}" class="ecommerce-alert-warning ecommerce:mb-6">
+        <icon name="lock" class="ecommerce:text-yellow-700 ecommerce:dark:text-yellow-400 ecommerce:flex-shrink-0 ecommerce:mt-0.5"/>
+        <div class="ecommerce:flex-1">
+          <h3 data-ref="edit_blocked_title" class="ecommerce:text-amber-800 ecommerce:dark:text-amber-200 ecommerce:text-sm ecommerce:font-medium">{{_computed.blockReason === 'stale' ? $t('sirsoft-ecommerce.admin.personal_payment_create.blocked.stale_title') : (_computed.blockReason === 'in_progress' ? $t('sirsoft-ecommerce.admin.personal_payment_create.blocked.in_progress_title') : $t('sirsoft-ecommerce.admin.personal_payment_create.blocked.title', { status: $t('sirsoft-ecommerce.admin.personal_payment.common.status.' + String(_computed.blockReason).replace('status_', '')) }))}}</h3>
+          <p data-ref="edit_blocked_body" class="ecommerce-tone-warning-soft ecommerce:text-sm ecommerce:mt-1">{{_computed.blockReason === 'stale' ? $t('sirsoft-ecommerce.admin.personal_payment_create.blocked.stale_body') : $t('sirsoft-ecommerce.admin.personal_payment.common.edit_block_reason.' + _computed.blockReason)}}</p>
+          <div data-ref="edit_blocked_actions" class="ecommerce-flex-center ecommerce:flex-wrap ecommerce:gap-2 ecommerce:mt-3">
+            <a data-ref="edit_blocked_detail_button" href="/admin/ecommerce/personal-payment/{{route.id}}" :mergeQuery="true" class="ecommerce-btn ecommerce-btn-outline">
               <on type="click">
-                <!-- 회원 선택으로 갈아타면서 곧바로 찾기 창을 연다 — 고르지 않은 채로 두면 구매자 정보가 빈 상태로 남기 때문이다 -->
-                <sequence :preventDefault="false">
-                  <set-state target="_local" buyerType="member"/>
-                  <open-modal target="modal_member_search"/>
+                <!-- 상세로 — 입력을 저장하지 못하는 상태라 이탈 확인 없이 간다 -->
+                <navigate :bypassLeaveGuard="true" path="/admin/ecommerce/personal-payment/{{route.id}}" :mergeQuery="true">
+                  <query/>
+                </navigate>
+              </on>
+              $t:sirsoft-ecommerce.admin.personal_payment_create.button.back_to_detail
+            </a>
+            <a data-ref="edit_blocked_copy_button" data-if="{{['status_expired', 'status_cancelled'].includes(_computed.blockReason)}}" href="/admin/ecommerce/personal-payment-create?copy={{route.id}}" class="ecommerce-btn ecommerce-btn-primary">
+              <on type="click">
+                <!-- 만료·취소 건은 되살리지 않고 복제해서 새로 받는다 — 작성 화면이 `?copy=` 로 내용을 채우고 기한은 기본값으로 둔다 -->
+                <navigate :bypassLeaveGuard="true" path="/admin/ecommerce/personal-payment-create">
+                  <query copy="{{route.id}}"/>
+                </navigate>
+              </on>
+              $t:sirsoft-ecommerce.admin.personal_payment_create.button.copy_new
+            </a>
+            <button data-ref="edit_blocked_reload_button" data-if="{{!!_local.saveBlock}}" type="button" class="ecommerce-btn ecommerce-btn-outline">
+              <on type="click">
+                <!-- 다시 불러오기 — 입력을 버리고 최신 상세로 폼·원본을 다시 심는다(다시 받기가 init-local 을 다시 적용한다) -->
+                <sequence>
+                  <set-state target="local" :saveBlock="null" :errors="null" :errorCode="null" :hasChanges="false"/>
+                  <refetch-data-source dataSourceId="personalPayment"/>
                 </sequence>
               </on>
-              <!-- 감싼 라벨의 click 은 기본 동작을 막지 않는다(preventDefault false) — 막으면 동그라미 클릭·키보드의 라디오 체크가 되돌아간다. 라벨을 누르면 브라우저가 라디오에도 click 을 보내 처리기가 두 번 돌지만 같은 값이고, 이미 열린 창은 다시 열지 않는다 -->
-              <input type="radio" :autoBinding="false" name="buyerType" value="member" class="ecommerce-radio" checked="{{_local.buyerType === 'member'}}">
-                <on type="change">
-                  <!-- 키보드 방향키 조작은 click 이 아니라 change 로 온다 -->
-                  <set-state target="_local" buyerType="member"/>
-                </on>
-              </input>
-              <span class="ecommerce-text-secondary">$t:sirsoft-ecommerce.admin.personal_payment_create.buyer_info.member_select</span>
-            </label>
-            <label class="ecommerce-flex-center ecommerce:gap-2 ecommerce:cursor-pointer">
-              <on type="click">
-                <!-- 비회원 직접 입력으로 돌아간다 -->
-                <set-state target="_local" buyerType="guest" :preventDefault="false"/>
-              </on>
-              <input type="radio" :autoBinding="false" name="buyerType" value="guest" class="ecommerce-radio" checked="{{(_local.buyerType ?? 'guest') === 'guest'}}">
-                <on type="change">
-                  <!-- 키보드 방향키 조작 -->
-                  <set-state target="_local" buyerType="guest"/>
-                </on>
-              </input>
-              <span class="ecommerce-text-secondary">$t:sirsoft-ecommerce.admin.personal_payment_create.buyer_info.guest_input</span>
-            </label>
+              $t:sirsoft-ecommerce.admin.personal_payment_create.button.reload
+            </button>
           </div>
         </div>
-        <div data-ref="selected_member_card" class="ecommerce:mb-4">
-          <label class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.personal_payment_create.buyer_info.selected_member</label>
-          <div class="ecommerce:bg-gray-50 ecommerce:dark:bg-gray-800 ecommerce:border ecommerce:border-gray-200 ecommerce:dark:border-gray-700 ecommerce:rounded-lg ecommerce:p-4">
-            <div class="ecommerce-flex-between">
+      </div>
+      <div data-ref="order_origin_notice" data-if="{{!route.id &amp;&amp; !!query.order &amp;&amp; !!formMeta?.data?.prefill}}" class="ecommerce-alert-info ecommerce:mb-6">
+        <icon name="circle-info" class="ecommerce:text-blue-600 ecommerce:dark:text-blue-400 ecommerce:flex-shrink-0"/>
+        <span class="ecommerce:text-sm">$t:sirsoft-ecommerce.admin.personal_payment_create.header.from_order_notice|order_number={{query.order}}</span>
+      </div>
+      <div data-ref="copy_origin_notice" data-if="{{!route.id &amp;&amp; !!query.copy &amp;&amp; !!formMeta?.data?.prefill}}" class="ecommerce-alert-info ecommerce:mb-6">
+        <icon name="copy" class="ecommerce:text-blue-600 ecommerce:dark:text-blue-400 ecommerce:flex-shrink-0"/>
+        <span class="ecommerce:text-sm">$t:sirsoft-ecommerce.admin.personal_payment_create.header.copy_notice|number={{query.copy}}</span>
+      </div>
+      <div data-ref="validation_error_banner" data-if="{{!_computed.blockReason &amp;&amp; (!!_local.errors || !!_local.errorCode)}}" class="ecommerce-alert-danger ecommerce:mb-6">
+        <icon name="triangle-exclamation" size="sm" class="ecommerce:text-red-600 ecommerce:dark:text-red-400 ecommerce:flex-shrink-0 ecommerce:mt-0.5"/>
+        <div>
+          <h3 class="ecommerce-tone-error-strong ecommerce:text-sm ecommerce:font-medium">$t:common.validation_error</h3>
+          <p data-if="{{!!_local.errorCode &amp;&amp; Object.keys(_local.errors ?? {}).length === 0}}" class="ecommerce-tone-error-soft ecommerce:text-sm ecommerce:mt-1">{{$t('sirsoft-ecommerce.admin.personal_payment_create.error_code.' + _local.errorCode)}}</p>
+          <ul data-if="{{typeof _local.errors === 'object' &amp;&amp; _local.errors !== null}}" data-each="message in Object.entries(_local.errors ?? {}).flatMap(([field, messages]) =&gt; Array.isArray(messages) ? messages : [messages])" class="ecommerce:mt-2 ecommerce:list-disc ecommerce:list-inside ecommerce:space-y-1">
+            <li class="ecommerce-tone-error-soft ecommerce:text-sm">{{message}}</li>
+          </ul>
+        </div>
+      </div>
+      <div data-ref="form_sections" data-if="{{!_computed.blockReason}}" data-key="form" data-track-changes data-debounce="300" class="ecommerce:space-y-6">
+        <!-- 받는 사람 (S12) — 회원이면 검색 드롭다운 + 고른 회원 카드 + 스냅숏 3칸, 비회원이면 이름·휴대폰(필수)·이메일 -->
+        <div data-ref="recipient_card" class="{{_computed.changed?.recipient ? 'ecommerce-admin-card ecommerce:border-l-2 ecommerce:border-l-blue-500' : 'ecommerce-admin-card'}}">
+          <div class="ecommerce-flex-between ecommerce:mb-4">
+            <h2 class="ecommerce-card-title">$t:sirsoft-ecommerce.admin.personal_payment_create.section.recipient</h2>
+            <span data-ref="recipient_changed_mark" data-if="{{_computed.changed?.recipient === true}}" class="ecommerce:text-xs ecommerce:font-medium ecommerce:text-blue-600 ecommerce:dark:text-blue-400">$t:sirsoft-ecommerce.admin.personal_payment_create.changed</span>
+          </div>
+          <div class="ecommerce:space-y-5">
+            <form-field data-type="composite" data-ref="field_recipient_type" label="$t:sirsoft-ecommerce.admin.personal_payment_create.field.recipient_type" :required="true" error="{{_local.errors?.recipient_type?.[0] ?? ''}}">
+              <radio-group data-type="composite" data-ref="recipient_type_radio" name="recipient_type" :inline="true">
+                <prop name="options">
+                  <item label="$t:sirsoft-ecommerce.admin.personal_payment.common.recipient_type.member" value="member"/>
+                  <item label="$t:sirsoft-ecommerce.admin.personal_payment.common.recipient_type.guest" value="guest"/>
+                </prop>
+                <on type="change">
+                  <!-- 회원↔비회원을 바꾸면 고른 회원과 마일리지 두 값을 비운다 — 다른 받는 사람에게 앞 사람의 적립·사용 허용이 따라가지 않게 한다(서버도 같은 규칙) -->
+                  <set-state target="local" form.user_uuid="" :selectedMember="null" :form.allow_mileage_use="false" :form.mileage_earn_amount="0" :earnTouched="false"/>
+                </on>
+              </radio-group>
+            </form-field>
+            <form-field data-type="composite" data-ref="field_member" data-if="{{_local.form?.recipient_type === 'member'}}" label="$t:sirsoft-ecommerce.admin.personal_payment_create.field.member_select" :required="true" error="{{_local.errors?.user_uuid?.[0] ?? (_local.errorCode === 'member_not_found' ? $t('sirsoft-ecommerce.admin.personal_payment_create.error_code.member_not_found') : '')}}">
+              <searchable-dropdown data-type="composite" data-ref="member_searchable_dropdown" aria-label="$t:sirsoft-ecommerce.admin.personal_payment_create.field.member_select" options="{{_local.memberSearchResults ?? []}}" value="{{_local.form?.user_uuid || ''}}" triggerLabel="$t:sirsoft-ecommerce.admin.personal_payment_create.field.member_select" searchPlaceholder="$t:sirsoft-ecommerce.admin.personal_payment_create.field.member_search_placeholder" noResultsText="$t:common.no_results" initialText="$t:sirsoft-ecommerce.admin.personal_payment_create.field.member_search_initial" class="ecommerce:w-full ecommerce:max-w-full">
+                <on event="onSearch">
+                  <!-- 회원 검색 — 주문 목록 주문자 필터와 같은 코어 회원 검색(탈퇴 회원 제외). 연락처 스냅숏을 채우려고 원본 행도 따로 둔다. 빈 검색어는 부르지 않는다(422) -->
+                  <api-call :debounce="300" :auth_required="true" if="{{String($args[0] ?? '').trim() !== ''}}" target="/api/admin/users/search" method="GET">
+                    <success>
+                      <set-state target="local" memberSearchRaw="{{response.data ?? []}}" memberSearchResults="{{(response.data ?? []).map(u =&gt; ({ value: u.uuid, label: u.name, description: u.email }))}}"/>
+                    </success>
+                    <fail>
+                      <set-state target="local" :memberSearchRaw="[]" :memberSearchResults="[]"/>
+                    </fail>
+                    <query keyword="{{$args[0]}}" :exclude_withdrawn="1"/>
+                  </api-call>
+                </on>
+                <on type="change" event="onChange">
+                  <!-- 회원을 고르면 그 회원의 이름·휴대폰·이메일을 스냅숏 칸에 채운다(고칠 수 있다). 다른 회원으로 바꾸면 마일리지 사용 허용은 끄고 적립은 기본값으로 다시 계산한다 -->
+                  <sequence>
+                    <set-state target="local" form.user_uuid="{{$args[0]}}" form.recipient_name="{{(_local.memberSearchRaw ?? []).find(u =&gt; u.uuid === $args[0])?.name ?? _local.form?.recipient_name ?? ''}}" form.recipient_phone="{{(_local.memberSearchRaw ?? []).find(u =&gt; u.uuid === $args[0])?.mobile ?? (_local.memberSearchRaw ?? []).find(u =&gt; u.uuid === $args[0])?.phone ?? ''}}" form.recipient_email="{{(_local.memberSearchRaw ?? []).find(u =&gt; u.uuid === $args[0])?.email ?? ''}}" selectedMember="{{ ({ uuid: $args[0], name: (_local.memberSearchRaw ?? []).find(u =&gt; u.uuid === $args[0])?.name ?? '', email: (_local.memberSearchRaw ?? []).find(u =&gt; u.uuid === $args[0])?.email ?? '' }) }}" :form.allow_mileage_use="false" :earnTouched="false" :hasChanges="true"/>
+                    <api-call if="{{_computed.mileageVisible &amp;&amp; Number(_local.form?.amount) &gt; 0}}" :auth_required="true" target="/api/modules/sirsoft-ecommerce/admin/personal-payments/mileage-earn-preview" method="GET">
+                      <query amount="{{_local.form?.amount}}"/>
+                      <success>
+                        <set-state target="local" form.mileage_earn_amount="{{response.data?.amount ?? 0}}"/>
+                      </success>
+                    </api-call>
+                  </sequence>
+                </on>
+              </searchable-dropdown>
+            </form-field>
+            <div data-ref="selected_member_card" data-if="{{_local.form?.recipient_type === 'member' &amp;&amp; !!_local.form?.user_uuid}}" class="ecommerce:bg-gray-50 ecommerce:dark:bg-gray-800 ecommerce:border ecommerce:border-gray-200 ecommerce:dark:border-gray-700 ecommerce:rounded-lg ecommerce:p-4">
               <div class="ecommerce-flex-center ecommerce:gap-3">
-                <div class="ecommerce-flex-center ecommerce:w-10 ecommerce:h-10 ecommerce:bg-gray-200 ecommerce:dark:bg-gray-600 ecommerce:rounded-full ecommerce:justify-center">
+                <span class="ecommerce-flex-center ecommerce:w-10 ecommerce:h-10 ecommerce:bg-gray-200 ecommerce:dark:bg-gray-600 ecommerce:rounded-full ecommerce:justify-center ecommerce:flex-shrink-0">
                   <icon name="user" class="ecommerce:text-xl ecommerce:text-gray-500 ecommerce:dark:text-gray-300"/>
+                </span>
+                <div class="ecommerce:min-w-0">
+                  <div class="ecommerce:text-xs ecommerce-text-secondary">$t:sirsoft-ecommerce.admin.personal_payment_create.field.selected_member</div>
+                  <div class="ecommerce:font-medium ecommerce-text-heading">{{_local.selectedMember?.name || _local.form?.recipient_name || ''}}</div>
+                  <div data-if="{{!!_local.selectedMember?.email}}" class="ecommerce-text-secondary ecommerce:text-sm ecommerce:truncate">{{_local.selectedMember?.email}}</div>
                 </div>
-                <div>
+              </div>
+              <p class="ecommerce-text-secondary ecommerce:text-xs ecommerce:mt-3">$t:sirsoft-ecommerce.admin.personal_payment_create.field.member_snapshot_hint</p>
+            </div>
+            <div data-ref="recipient_contact_fields" data-if="{{_local.form?.recipient_type === 'guest' || !!_local.form?.user_uuid}}" class="ecommerce:grid ecommerce:grid-cols-1 ecommerce:gap-4">
+              <responsive on="768-" class="ecommerce:grid ecommerce:grid-cols-3 ecommerce:gap-4"/>
+              <form-field data-type="composite" data-ref="field_recipient_name" label="$t:sirsoft-ecommerce.admin.personal_payment_create.field.recipient_name" :required="true" error="{{_local.errors?.recipient_name?.[0] ?? ''}}">
+                <input type="text" name="recipient_name" class="ecommerce-input ecommerce:w-full" aria-label="$t:sirsoft-ecommerce.admin.personal_payment_create.field.recipient_name" placeholder="$t:sirsoft-ecommerce.admin.personal_payment_create.field.recipient_name_placeholder" :maxLength="100"/>
+              </form-field>
+              <form-field data-type="composite" data-ref="field_recipient_phone" label="$t:sirsoft-ecommerce.admin.personal_payment_create.field.recipient_phone" :required="true" error="{{_local.errors?.recipient_phone?.[0] ?? ''}}">
+                <input type="tel" name="recipient_phone" class="ecommerce-input ecommerce:w-full" aria-label="$t:sirsoft-ecommerce.admin.personal_payment_create.field.recipient_phone" placeholder="$t:sirsoft-ecommerce.admin.personal_payment_create.field.recipient_phone_placeholder" :maxLength="20"/>
+              </form-field>
+              <form-field data-type="composite" data-ref="field_recipient_email" label="$t:sirsoft-ecommerce.admin.personal_payment_create.field.recipient_email" error="{{_local.errors?.recipient_email?.[0] ?? ''}}">
+                <input type="email" name="recipient_email" class="ecommerce-input ecommerce:w-full" aria-label="$t:sirsoft-ecommerce.admin.personal_payment_create.field.recipient_email" placeholder="$t:sirsoft-ecommerce.admin.personal_payment_create.field.recipient_email_placeholder" :maxLength="255"/>
+              </form-field>
+            </div>
+            <p data-ref="guest_contact_hint" data-if="{{_local.form?.recipient_type === 'guest'}}" class="ecommerce-text-secondary ecommerce:text-xs">$t:sirsoft-ecommerce.admin.personal_payment_create.field.guest_email_hint</p>
+          </div>
+        </div>
+        <!-- 결제 내용 — 내용·상세 설명·금액(100~1억)·과세 구분·유효 기한(사이트 시간대 날짜 + 시각) -->
+        <div data-ref="payment_card" class="ecommerce-admin-card">
+          <h2 class="ecommerce-card-title ecommerce:mb-4">$t:sirsoft-ecommerce.admin.personal_payment_create.section.payment</h2>
+          <div class="ecommerce:space-y-5">
+            <div data-ref="title_row" class="{{_computed.changed?.title ? 'ecommerce:border-l-2 ecommerce:border-l-blue-500 ecommerce:pl-3' : ''}}">
+              <form-field data-type="composite" data-ref="field_title" label="$t:sirsoft-ecommerce.admin.personal_payment_create.field.title" :required="true" error="{{_local.errors?.title?.[0] ?? ''}}">
+                <input type="text" name="title" class="ecommerce-input ecommerce:w-full" aria-label="$t:sirsoft-ecommerce.admin.personal_payment_create.field.title" placeholder="$t:sirsoft-ecommerce.admin.personal_payment_create.field.title_placeholder" :maxLength="200"/>
+              </form-field>
+              <span data-ref="title_changed_mark" data-if="{{_computed.changed?.title === true}}" class="ecommerce:text-xs ecommerce:font-medium ecommerce:text-blue-600 ecommerce:dark:text-blue-400">$t:sirsoft-ecommerce.admin.personal_payment_create.changed</span>
+            </div>
+            <div data-ref="content_row" class="{{_computed.changed?.content ? 'ecommerce:border-l-2 ecommerce:border-l-blue-500 ecommerce:pl-3' : ''}}">
+              <form-field data-type="composite" data-ref="field_content" label="$t:sirsoft-ecommerce.admin.personal_payment_create.field.content" error="{{_local.errors?.content?.[0] ?? ''}}">
+                <textarea name="content" class="ecommerce-textarea ecommerce:w-full" :rows="4" aria-label="$t:sirsoft-ecommerce.admin.personal_payment_create.field.content" placeholder="$t:sirsoft-ecommerce.admin.personal_payment_create.field.content_placeholder" :maxLength="5000"/>
+              </form-field>
+              <span data-ref="content_changed_mark" data-if="{{_computed.changed?.content === true}}" class="ecommerce:text-xs ecommerce:font-medium ecommerce:text-blue-600 ecommerce:dark:text-blue-400">$t:sirsoft-ecommerce.admin.personal_payment_create.changed</span>
+            </div>
+            <div data-ref="amount_tax_row" class="ecommerce:grid ecommerce:grid-cols-1 ecommerce:gap-4">
+              <responsive on="768-" class="ecommerce:grid ecommerce:grid-cols-2 ecommerce:gap-4"/>
+              <div data-ref="amount_row" class="{{_computed.changed?.amount ? 'ecommerce:border-l-2 ecommerce:border-l-blue-500 ecommerce:pl-3' : ''}}">
+                <form-field data-type="composite" data-ref="field_amount" label="$t:sirsoft-ecommerce.admin.personal_payment_create.field.amount" :required="true" error="{{_local.errors?.amount?.[0] ?? ''}}">
                   <div class="ecommerce-flex-center ecommerce:gap-2">
-                    <span class="ecommerce:font-medium ecommerce-text-heading">$t:sirsoft-ecommerce.admin.sample.people.jung_sujin</span>
-                    <span class="ecommerce-text-secondary ecommerce:text-sm">user005</span>
+                    <input type="number" name="amount" class="ecommerce-input ecommerce:w-48" aria-label="$t:sirsoft-ecommerce.admin.personal_payment_create.field.amount" :min="100" :max="100000000" :step="1">
+                      <on type="change">
+                        <!-- 금액을 바꾸면 적립 마일리지 기본값을 다시 계산한다 — 운영자가 적립 칸을 손대지 않았고 마일리지 칸이 보일 때만(300ms 로 묶는다) -->
+                        <api-call :debounce="300" if="{{_computed.mileageVisible &amp;&amp; _local.earnTouched !== true &amp;&amp; Number($event.target.value) &gt; 0}}" :auth_required="true" target="/api/modules/sirsoft-ecommerce/admin/personal-payments/mileage-earn-preview" method="GET">
+                          <query amount="{{$event.target.value}}"/>
+                          <success>
+                            <set-state target="local" form.mileage_earn_amount="{{response.data?.amount ?? 0}}"/>
+                          </success>
+                        </api-call>
+                      </on>
+                    </input>
+                    <span class="ecommerce-text-secondary ecommerce:text-sm">$t:sirsoft-ecommerce.admin.personal_payment_create.field.currency_unit</span>
                   </div>
-                  <div class="ecommerce-text-secondary ecommerce:text-sm">jung@example.com</div>
-                  <div class="ecommerce-text-secondary ecommerce:text-sm">010-5678-9012</div>
+                  <p class="ecommerce-form-hint">$t:sirsoft-ecommerce.admin.personal_payment_create.field.amount_hint|min={{_computed.meta?.amount_min_formatted ?? Number(_computed.meta?.amount_min ?? 100).toLocaleString()}}|max={{_computed.meta?.amount_max_formatted ?? Number(_computed.meta?.amount_max ?? 100000000).toLocaleString()}}</p>
+                </form-field>
+                <span data-ref="amount_changed_mark" data-if="{{_computed.changed?.amount === true}}" class="ecommerce:text-xs ecommerce:font-medium ecommerce:text-blue-600 ecommerce:dark:text-blue-400">$t:sirsoft-ecommerce.admin.personal_payment_create.changed</span>
+              </div>
+              <div data-ref="tax_type_row" class="{{_computed.changed?.tax_type ? 'ecommerce:border-l-2 ecommerce:border-l-blue-500 ecommerce:pl-3' : ''}}">
+                <form-field data-type="composite" data-ref="field_tax_type" label="$t:sirsoft-ecommerce.admin.personal_payment_create.field.tax_type" :required="true" error="{{_local.errors?.tax_type?.[0] ?? ''}}">
+                  <radio-group data-type="composite" data-ref="tax_type_radio" name="tax_type" :inline="true">
+                    <prop name="options">
+                      <item label="$t:sirsoft-ecommerce.admin.personal_payment.common.tax_type.taxable" value="taxable"/>
+                      <item label="$t:sirsoft-ecommerce.admin.personal_payment.common.tax_type.tax_free" value="tax_free"/>
+                    </prop>
+                  </radio-group>
+                </form-field>
+                <span data-ref="tax_type_changed_mark" data-if="{{_computed.changed?.tax_type === true}}" class="ecommerce:text-xs ecommerce:font-medium ecommerce:text-blue-600 ecommerce:dark:text-blue-400">$t:sirsoft-ecommerce.admin.personal_payment_create.changed</span>
+              </div>
+            </div>
+            <div data-ref="expires_row" class="{{_computed.changed?.expires ? 'ecommerce:border-l-2 ecommerce:border-l-blue-500 ecommerce:pl-3' : ''}}">
+              <form-field data-type="composite" data-ref="field_expires_at" label="$t:sirsoft-ecommerce.admin.personal_payment_create.field.expires_at" :required="true" error="{{_local.errors?.expires_at?.[0] ?? ''}}">
+                <div class="ecommerce-flex-center ecommerce:gap-2 ecommerce:flex-wrap">
+                  <input type="date" name="expires_date" class="ecommerce-input ecommerce:w-44" aria-label="$t:sirsoft-ecommerce.admin.personal_payment_create.field.expires_date"/>
+                  <input type="time" name="expires_time" class="ecommerce-input ecommerce:w-32" aria-label="$t:sirsoft-ecommerce.admin.personal_payment_create.field.expires_time"/>
                 </div>
-              </div>
-              <div class="ecommerce-flex-center ecommerce:gap-1">
-                <button type="button" class="ecommerce-btn ecommerce-btn-icon" title="$t:sirsoft-ecommerce.common.remove">
-                  <icon name="x" class="ecommerce:text-base"/>
-                </button>
-                <button type="button" class="ecommerce-btn ecommerce-btn-icon" title="$t:sirsoft-ecommerce.common.refresh">
-                  <icon name="arrows-rotate" class="ecommerce:text-base"/>
-                </button>
-              </div>
+                <p class="ecommerce-form-hint">$t:sirsoft-ecommerce.admin.personal_payment_create.field.expires_hint|days={{_computed.meta?.default_expire_days ?? 7}}</p>
+              </form-field>
+              <span data-ref="expires_changed_mark" data-if="{{_computed.changed?.expires === true}}" class="ecommerce:text-xs ecommerce:font-medium ecommerce:text-blue-600 ecommerce:dark:text-blue-400">$t:sirsoft-ecommerce.admin.personal_payment_create.changed</span>
             </div>
           </div>
         </div>
-        <div data-ref="field_buyer_name" class="ecommerce-form-group ecommerce:mb-4">
-          <label class="ecommerce-form-label">
-            <span>$t:sirsoft-ecommerce.admin.personal_payment_create.buyer_info.name</span>
-            <span class="ecommerce-text-required">*</span>
-          </label>
-          <input type="text" name="buyer_name" class="ecommerce-input" placeholder="$t:sirsoft-ecommerce.admin.personal_payment_create.buyer_info.name_placeholder">
-            <responsive on="768-" class-merge="ecommerce:w-80"/>
-          </input>
-        </div>
-        <div data-ref="buyer_contact_grid" class="ecommerce:grid ecommerce:grid-cols-1 ecommerce:gap-4">
-          <responsive on="768-" class="ecommerce:grid ecommerce:grid-cols-2 ecommerce:gap-4"/>
-          <div data-ref="field_buyer_phone" class="ecommerce-form-group">
-            <label class="ecommerce-form-label">
-              <span>$t:sirsoft-ecommerce.admin.personal_payment_create.buyer_info.phone</span>
-              <span class="ecommerce-text-required">*</span>
-            </label>
-            <input type="text" name="buyer_phone" class="ecommerce-input" placeholder="$t:sirsoft-ecommerce.admin.personal_payment_create.buyer_info.phone_placeholder"/>
-            <p class="ecommerce-form-hint">$t:sirsoft-ecommerce.admin.personal_payment_create.buyer_info.phone_hint</p>
+        <!-- 결제수단 (S8 ②) — 개인결제 설정에서 고른 수단 중 지금 켜진 것만 체크박스로. 저장돼 있지만 지금 고를 수 없는 수단은 흐린 잠금 줄로 보이고 저장하면 빠진다. 고를 수 있는 수단이 0개면 경고와 설정 바로가기를 보이고 저장을 잠근다 -->
+        <div data-ref="methods_card" class="{{_computed.changed?.methods ? 'ecommerce-admin-card ecommerce:border-l-2 ecommerce:border-l-blue-500' : 'ecommerce-admin-card'}}">
+          <div class="ecommerce-flex-between ecommerce:mb-4">
+            <h2 class="ecommerce-card-title">$t:sirsoft-ecommerce.admin.personal_payment_create.section.methods</h2>
+            <span data-ref="methods_changed_mark" data-if="{{_computed.changed?.methods === true}}" class="ecommerce:text-xs ecommerce:font-medium ecommerce:text-blue-600 ecommerce:dark:text-blue-400">$t:sirsoft-ecommerce.admin.personal_payment_create.changed</span>
           </div>
-          <div data-ref="field_buyer_email" class="ecommerce-form-group">
-            <label class="ecommerce-form-label">
-              <span>$t:sirsoft-ecommerce.admin.personal_payment_create.buyer_info.email</span>
-              <span class="ecommerce-text-required">*</span>
-            </label>
-            <input type="email" name="buyer_email" class="ecommerce-input" placeholder="$t:sirsoft-ecommerce.admin.personal_payment_create.buyer_info.email_placeholder"/>
-          </div>
-        </div>
-      </div>
-      <div data-ref="payment_detail_card" class="ecommerce-admin-card">
-        <div data-ref="payment_detail_header" class="ecommerce:mb-4">
-          <h3 class="ecommerce-card-title">$t:sirsoft-ecommerce.admin.personal_payment_create.payment_detail.title</h3>
-        </div>
-        <div data-ref="field_product_name" class="ecommerce-form-group ecommerce:mb-4">
-          <label class="ecommerce-form-label">
-            <span>$t:sirsoft-ecommerce.admin.personal_payment_create.payment_detail.product_name</span>
-            <span class="ecommerce-text-required">*</span>
-          </label>
-          <input type="text" name="product_name" class="ecommerce-input" placeholder="$t:sirsoft-ecommerce.admin.personal_payment_create.payment_detail.product_name_placeholder"/>
-        </div>
-        <div data-ref="amount_expiry_grid" class="ecommerce:grid ecommerce:grid-cols-1 ecommerce:gap-4 ecommerce:mb-4">
-          <responsive on="768-" class="ecommerce:grid ecommerce:grid-cols-2 ecommerce:gap-4 ecommerce:mb-4"/>
-          <div data-ref="field_amount" class="ecommerce-form-group">
-            <label class="ecommerce-form-label">
-              <span>$t:sirsoft-ecommerce.admin.personal_payment_create.payment_detail.amount</span>
-              <span class="ecommerce-text-required">*</span>
-            </label>
-            <div class="ecommerce:relative">
-              <span class="ecommerce:absolute ecommerce:left-3 ecommerce:top-1/2 ecommerce:-translate-y-1/2 ecommerce:text-gray-600 ecommerce:dark:text-gray-300">₩</span>
-              <input type="text" name="amount" class="ecommerce-input ecommerce:pl-8" placeholder="$t:sirsoft-ecommerce.admin.personal_payment_create.payment_detail.amount_placeholder"/>
+          <div data-ref="no_method_warning" data-if="{{Number(_computed.meta?.creatable_method_count ?? 0) === 0}}" class="ecommerce-alert-warning ecommerce:mb-4">
+            <icon name="triangle-exclamation" class="ecommerce:text-yellow-700 ecommerce:dark:text-yellow-400 ecommerce:flex-shrink-0 ecommerce:mt-0.5"/>
+            <div>
+              <h3 class="ecommerce:text-amber-800 ecommerce:dark:text-amber-200 ecommerce:text-sm ecommerce:font-medium">$t:sirsoft-ecommerce.admin.personal_payment_create.no_method.title</h3>
+              <p class="ecommerce-tone-warning-soft ecommerce:text-sm ecommerce:mt-1">$t:sirsoft-ecommerce.admin.personal_payment_create.no_method.body</p>
+              <a data-ref="no_method_settings_link" href="/admin/ecommerce/settings?tab=order_settings&amp;focus=personal_payment" class="ecommerce:inline-flex ecommerce:items-center ecommerce:gap-1 ecommerce:text-sm ecommerce:text-blue-600 ecommerce:dark:text-blue-400 ecommerce:hover:underline ecommerce:mt-2">
+                <icon name="gear" class="ecommerce:text-xs"/>
+                <span>$t:sirsoft-ecommerce.admin.personal_payment_create.no_method.link</span>
+              </a>
             </div>
-            <p class="ecommerce-form-hint">$t:sirsoft-ecommerce.admin.personal_payment_create.payment_detail.amount_hint</p>
           </div>
-          <div data-ref="field_expired_at" class="ecommerce-form-group">
-            <label class="ecommerce-form-label">
-              <span>$t:sirsoft-ecommerce.admin.personal_payment_create.payment_detail.expired_at</span>
-              <span class="ecommerce-text-required">*</span>
-            </label>
-            <div class="ecommerce:relative">
-              <span class="ecommerce:absolute ecommerce:left-3 ecommerce:top-1/2 ecommerce:-translate-y-1/2 ecommerce-text-muted">
-                <icon name="calendar" class="ecommerce:text-base"/>
-              </span>
-              <input type="text" name="expired_at" class="ecommerce-input ecommerce:pl-10" placeholder="2025. 11. 5."/>
+          <form-field data-type="composite" data-ref="field_allowed_payment_methods" data-if="{{_computed.selectableMethods.length &gt; 0 || _computed.lockedMethods.length &gt; 0}}" label="$t:sirsoft-ecommerce.admin.personal_payment_create.field.allowed_payment_methods" :required="true" error="{{_local.errors?.allowed_payment_methods?.[0] ?? (['payment_methods_required', 'payment_method_not_allowed', 'no_available_payment_method'].includes(_local.errorCode) ? $t('sirsoft-ecommerce.admin.personal_payment_create.error_code.' + _local.errorCode) : '')}}">
+            <div data-ref="method_checkbox_list" class="ecommerce:flex ecommerce:flex-wrap ecommerce:gap-x-6 ecommerce:gap-y-3">
+              <label data-ref="method_checkbox_item_{{methodIdx}}" data-each="method, methodIdx in _computed.selectableMethods" class="ecommerce-flex-center ecommerce:gap-2 ecommerce:cursor-pointer">
+                <input type="checkbox" class="ecommerce-checkbox" aria-label="{{method.name}}" checked="{{(_local.form?.allowed_payment_methods ?? []).includes(method.id)}}">
+                  <on type="change">
+                    <!-- 수단 체크 — 배열 전체를 다시 넣는다(이름 묶기 없이 직접 담으므로 「고친 것 있음」도 함께 켠다) -->
+                    <set-state target="local" form.allowed_payment_methods="{{(_local.form?.allowed_payment_methods ?? []).includes(method.id) ? (_local.form?.allowed_payment_methods ?? []).filter(id =&gt; id !== method.id) : [...(_local.form?.allowed_payment_methods ?? []), method.id]}}" :hasChanges="true"/>
+                  </on>
+                </input>
+                <span class="ecommerce-text-body ecommerce:text-sm">{{method.name}}</span>
+              </label>
             </div>
-            <p class="ecommerce-form-hint">$t:sirsoft-ecommerce.admin.personal_payment_create.payment_detail.expired_at_hint</p>
-          </div>
-        </div>
-        <div data-ref="order_link_section" class="ecommerce:mb-4">
-          <label class="ecommerce-form-label">
-            <span>$t:sirsoft-ecommerce.admin.personal_payment_create.payment_detail.order_link</span>
-            <span class="ecommerce-text-muted ecommerce:ml-1">$t:sirsoft-ecommerce.admin.personal_payment_create.payment_detail.order_link_optional</span>
-          </label>
-          <button type="button" class="ecommerce:block ecommerce:w-full ecommerce:text-left ecommerce:border ecommerce:border-dashed ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:rounded-lg ecommerce:p-4 ecommerce:mt-2 ecommerce:cursor-pointer ecommerce:hover:bg-gray-50 ecommerce:dark:hover:bg-gray-700 ecommerce:transition-colors">
-            <on type="click">
-              <open-modal target="modal_order_search"/>
-            </on>
-            <span class="ecommerce-flex-center ecommerce:gap-3">
-              <icon name="search" class="ecommerce:text-xl ecommerce-text-muted"/>
-              <span class="ecommerce:block">
-                <span class="ecommerce:block ecommerce:font-medium ecommerce-text-heading">$t:sirsoft-ecommerce.admin.personal_payment_create.payment_detail.search_order</span>
-                <span class="ecommerce:block ecommerce:text-sm ecommerce-text-secondary">$t:sirsoft-ecommerce.admin.personal_payment_create.payment_detail.search_order_hint</span>
-              </span>
-            </span>
-          </button>
-        </div>
-        <div data-ref="linked_order_section" class="ecommerce:mb-4">
-          <label class="ecommerce-form-label">
-            <span>$t:sirsoft-ecommerce.admin.personal_payment_create.payment_detail.linked_order</span>
-            <span class="ecommerce-text-muted ecommerce:ml-1">$t:sirsoft-ecommerce.admin.personal_payment_create.payment_detail.linked_order_optional</span>
-          </label>
-          <div class="ecommerce:bg-gray-50 ecommerce:dark:bg-gray-800 ecommerce:border ecommerce:border-gray-200 ecommerce:dark:border-gray-700 ecommerce:rounded-lg ecommerce:p-4 ecommerce:mt-2">
-            <div class="ecommerce-flex-between">
-              <div class="ecommerce-flex-center ecommerce:gap-3">
-                <div class="ecommerce-flex-center ecommerce:w-10 ecommerce:h-10 ecommerce:bg-gray-200 ecommerce:dark:bg-gray-600 ecommerce:rounded-lg ecommerce:justify-center">
-                  <icon name="file-text" class="ecommerce:text-xl ecommerce:text-gray-500 ecommerce:dark:text-gray-300"/>
-                </div>
-                <div>
-                  <div class="ecommerce-flex-center ecommerce:gap-2">
-                    <span class="ecommerce:font-medium ecommerce-text-heading">ORD20251028-567E</span>
-                    <span class="ecommerce-badge ecommerce-badge-yellow">$t:sirsoft-ecommerce.admin.personal_payment.status.pending</span>
-                  </div>
-                  <div class="ecommerce-text-secondary ecommerce:text-sm">$t:sirsoft-ecommerce.admin.sample.fmt.dot_name|name=$t:sirsoft-ecommerce.admin.sample.people.jung_sujin</div>
-                  <div class="ecommerce-text-secondary ecommerce:text-sm">$t:sirsoft-ecommerce.admin.sample.products.standard_membership_6m</div>
-                  <div class="ecommerce-text-secondary ecommerce:text-sm">₩60,000</div>
-                </div>
-              </div>
-              <div class="ecommerce-flex-center ecommerce:gap-1">
-                <button type="button" class="ecommerce-btn ecommerce-btn-icon" title="$t:sirsoft-ecommerce.common.remove">
-                  <icon name="x" class="ecommerce:text-base"/>
-                </button>
-                <button type="button" class="ecommerce-btn ecommerce-btn-icon" title="$t:sirsoft-ecommerce.common.refresh">
-                  <icon name="arrows-rotate" class="ecommerce:text-base"/>
-                </button>
+            <div data-ref="locked_method_list" data-if="{{_computed.lockedMethods.length &gt; 0}}" class="ecommerce:mt-3 ecommerce:space-y-2">
+              <div data-ref="locked_method_item_{{lockedIdx}}" data-each="locked, lockedIdx in _computed.lockedMethods" class="ecommerce-flex-center ecommerce:gap-2 ecommerce:opacity-60">
+                <input type="checkbox" class="ecommerce-checkbox" aria-label="{{locked.name}}" :checked="true" :disabled="true"/>
+                <span class="ecommerce-text-body ecommerce:text-sm ecommerce:line-through">{{locked.name}}</span>
+                <span class="ecommerce-badge ecommerce-badge-gray">{{$t('sirsoft-ecommerce.admin.personal_payment_create.method_blocked.' + (locked.blocked_reason ?? 'unavailable'))}}</span>
+                <span class="ecommerce-text-secondary ecommerce:text-xs">$t:sirsoft-ecommerce.admin.personal_payment_create.field.method_dropped_notice</span>
               </div>
             </div>
-          </div>
-        </div>
-        <div data-ref="field_memo" class="ecommerce-form-group">
-          <label class="ecommerce-form-label">
-            <span>$t:sirsoft-ecommerce.admin.personal_payment_create.payment_detail.memo</span>
-            <span class="ecommerce-text-muted ecommerce:ml-1">$t:sirsoft-ecommerce.admin.personal_payment_create.payment_detail.memo_optional</span>
-          </label>
-          <textarea name="memo" class="ecommerce-textarea ecommerce:w-full" :rows="4" placeholder="$t:sirsoft-ecommerce.admin.personal_payment_create.payment_detail.memo_placeholder"/>
-        </div>
-      </div>
-      <div data-ref="footer_buttons" class="ecommerce-sticky-footer-buttons-between">
-        <div/>
-        <div class="ecommerce-flex-center ecommerce:gap-3">
-          <a href="/admin/ecommerce/personal-payment" data-ref="cancel_button" class="ecommerce-btn ecommerce-btn-secondary">
-            <on type="click">
-              <navigate/>
-            </on>
-            <span>$t:sirsoft-ecommerce.common.cancel</span>
+            <p class="ecommerce-form-hint">$t:sirsoft-ecommerce.admin.personal_payment_create.field.methods_hint</p>
+          </form-field>
+          <a data-ref="methods_settings_link" href="/admin/ecommerce/settings?tab=order_settings&amp;focus=personal_payment" class="ecommerce:inline-flex ecommerce:items-center ecommerce:gap-1 ecommerce:text-xs ecommerce:text-blue-600 ecommerce:dark:text-blue-400 ecommerce:hover:underline ecommerce:mt-2">
+            <icon name="gear" class="ecommerce:text-xs"/>
+            <span>$t:sirsoft-ecommerce.admin.personal_payment_create.field.settings_link</span>
           </a>
-          <button data-ref="save_button" type="button" class="ecommerce-flex-center ecommerce:gap-1.5 ecommerce-btn ecommerce-btn-primary">
-            <span>$t:sirsoft-ecommerce.common.save</span>
+        </div>
+        <!-- 마일리지 (N-1·N-2) — 사이트 마일리지가 켜져 있고 받는 사람이 회원일 때만. 적립 기본값은 금액 × 기본 적립률(서버 계산) -->
+        <div data-ref="mileage_card" data-if="{{_computed.mileageVisible === true}}" class="ecommerce-admin-card">
+          <h2 class="ecommerce-card-title ecommerce:mb-4">$t:sirsoft-ecommerce.admin.personal_payment_create.section.mileage</h2>
+          <div class="ecommerce:space-y-5">
+            <div data-ref="mileage_earn_row" class="{{_computed.changed?.mileage_earn ? 'ecommerce:border-l-2 ecommerce:border-l-blue-500 ecommerce:pl-3' : ''}}">
+              <form-field data-type="composite" data-ref="field_mileage_earn_amount" label="$t:sirsoft-ecommerce.admin.personal_payment_create.field.mileage_earn_amount" error="{{_local.errors?.mileage_earn_amount?.[0] ?? ''}}">
+                <input type="number" name="mileage_earn_amount" class="ecommerce-input ecommerce:w-40" aria-label="$t:sirsoft-ecommerce.admin.personal_payment_create.field.mileage_earn_amount" :min="0" max="{{Number(_local.form?.amount) || undefined}}" :step="1">
+                  <on type="change">
+                    <!-- 운영자가 적립 칸을 고치면 그 뒤로는 금액을 바꿔도 기본값으로 덮어쓰지 않는다 -->
+                    <set-state target="local" :earnTouched="true"/>
+                  </on>
+                </input>
+                <p class="ecommerce-form-hint">$t:sirsoft-ecommerce.admin.personal_payment_create.field.mileage_earn_help</p>
+                <p class="ecommerce-form-hint">$t:sirsoft-ecommerce.admin.personal_payment_create.field.mileage_earn_range</p>
+              </form-field>
+              <span data-ref="mileage_earn_changed_mark" data-if="{{_computed.changed?.mileage_earn === true}}" class="ecommerce:text-xs ecommerce:font-medium ecommerce:text-blue-600 ecommerce:dark:text-blue-400">$t:sirsoft-ecommerce.admin.personal_payment_create.changed</span>
+            </div>
+            <div data-ref="mileage_use_row" class="{{_computed.changed?.mileage_use ? 'ecommerce:border-l-2 ecommerce:border-l-blue-500 ecommerce:pl-3' : ''}}">
+              <label class="ecommerce-flex-center ecommerce:gap-2 ecommerce:cursor-pointer">
+                <input type="checkbox" name="allow_mileage_use" class="ecommerce-checkbox" aria-label="$t:sirsoft-ecommerce.admin.personal_payment_create.field.allow_mileage_use"/>
+                <span class="ecommerce-text-body ecommerce:text-sm ecommerce:font-medium">$t:sirsoft-ecommerce.admin.personal_payment_create.field.allow_mileage_use</span>
+              </label>
+              <p class="ecommerce-form-hint ecommerce:ml-6">$t:sirsoft-ecommerce.admin.personal_payment_create.field.allow_mileage_use_help</p>
+              <span data-ref="mileage_use_changed_mark" data-if="{{_computed.changed?.mileage_use === true}}" class="ecommerce:text-xs ecommerce:font-medium ecommerce:text-blue-600 ecommerce:dark:text-blue-400">$t:sirsoft-ecommerce.admin.personal_payment_create.changed</span>
+            </div>
+          </div>
+        </div>
+        <!-- 원 주문 연결 (D4·S14) — [주문 연결] 로 찾기 창을 열고, 연결한 주문은 카드로 보이며 [해제] 로 푼다 -->
+        <div data-ref="order_card" class="{{_computed.changed?.order ? 'ecommerce-admin-card ecommerce:border-l-2 ecommerce:border-l-blue-500' : 'ecommerce-admin-card'}}">
+          <div class="ecommerce-flex-between ecommerce:mb-4">
+            <h2 class="ecommerce-card-title">$t:sirsoft-ecommerce.admin.personal_payment_create.section.order</h2>
+            <div class="ecommerce-flex-center ecommerce:gap-2">
+              <span data-ref="order_changed_mark" data-if="{{_computed.changed?.order === true}}" class="ecommerce:text-xs ecommerce:font-medium ecommerce:text-blue-600 ecommerce:dark:text-blue-400">$t:sirsoft-ecommerce.admin.personal_payment_create.changed</span>
+              <button data-ref="order_link_button" type="button" class="ecommerce-btn ecommerce-btn-outline ecommerce-btn-sm">
+                <on type="click">
+                  <open-modal target="modal_order_search"/>
+                </on>
+                <icon name="link" class="ecommerce:text-xs"/>
+                <span>$t:sirsoft-ecommerce.admin.personal_payment_create.field.order_link</span>
+              </button>
+            </div>
+          </div>
+          <p data-ref="order_none" data-if="{{!_local.form?.order_number}}" class="ecommerce-text-secondary ecommerce:text-sm">$t:sirsoft-ecommerce.admin.personal_payment_create.field.order_none</p>
+          <div data-ref="linked_order_card" data-if="{{!!_local.form?.order_number}}" class="ecommerce-flex-between ecommerce:gap-3 ecommerce:bg-gray-50 ecommerce:dark:bg-gray-800 ecommerce:border ecommerce:border-gray-200 ecommerce:dark:border-gray-700 ecommerce:rounded-lg ecommerce:p-4">
+            <div class="ecommerce:min-w-0">
+              <div class="ecommerce:font-medium ecommerce-text-heading ecommerce:font-mono">{{_local.form?.order_number}}</div>
+              <div data-if="{{!!_local.linkedOrder?.orderer_name || _local.linkedOrder?.total_amount != null}}" class="ecommerce-text-secondary ecommerce:text-sm">$t:sirsoft-ecommerce.admin.personal_payment_create.field.order_summary|orderer={{_local.linkedOrder?.orderer_name ?? ''}}|amount={{_local.linkedOrder?.total_amount_formatted ?? Number(_local.linkedOrder?.total_amount ?? 0).toLocaleString()}}|date={{_local.linkedOrder?.ordered_at ?? ''}}</div>
+              <p data-if="{{!!_local.errors?.order_number || _local.errorCode === 'order_not_found'}}" class="ecommerce-tone-error-soft ecommerce:text-xs ecommerce:mt-1">{{_local.errors?.order_number?.[0] ?? $t('sirsoft-ecommerce.admin.personal_payment_create.error_code.order_not_found')}}</p>
+            </div>
+            <button data-ref="order_unlink_button" type="button" class="ecommerce-btn ecommerce-btn-outline ecommerce-btn-sm ecommerce:flex-shrink-0">
+              <on type="click">
+                <!-- 연결 해제 — 주문번호를 비워 단독 개인결제로 둔다 -->
+                <set-state target="local" form.order_number="" :linkedOrder="null" :hasChanges="true"/>
+              </on>
+              <span>$t:sirsoft-ecommerce.admin.personal_payment_create.field.order_unlink</span>
+            </button>
+          </div>
+        </div>
+        <!-- 관리 메모 — 운영자만 본다. 수정 화면에서도 고칠 수 있고(바뀌어도 고객 재발송 안내는 없다), 상세 화면 메모 카드에서도 고친다 -->
+        <div data-ref="memo_card" class="{{_computed.changed?.memo ? 'ecommerce-admin-card ecommerce:border-l-2 ecommerce:border-l-blue-500' : 'ecommerce-admin-card'}}">
+          <div class="ecommerce-flex-between ecommerce:mb-4">
+            <h2 class="ecommerce-card-title">$t:sirsoft-ecommerce.admin.personal_payment_create.section.memo</h2>
+            <span data-ref="memo_changed_mark" data-if="{{_computed.changed?.memo === true}}" class="ecommerce:text-xs ecommerce:font-medium ecommerce:text-blue-600 ecommerce:dark:text-blue-400">$t:sirsoft-ecommerce.admin.personal_payment_create.changed</span>
+          </div>
+          <form-field data-type="composite" data-ref="field_admin_memo" label="$t:sirsoft-ecommerce.admin.personal_payment_create.field.admin_memo" error="{{_local.errors?.admin_memo?.[0] ?? ''}}">
+            <textarea name="admin_memo" class="ecommerce-textarea ecommerce:w-full" :rows="3" aria-label="$t:sirsoft-ecommerce.admin.personal_payment_create.field.admin_memo" placeholder="$t:sirsoft-ecommerce.admin.personal_payment_create.field.admin_memo_placeholder" :maxLength="2000"/>
+          </form-field>
+        </div>
+        <!-- 취소·저장은 화면 아래 고정 줄 — 다른 등록 화면과 같은 자리다 -->
+        <div data-ref="footer_buttons" class="ecommerce-sticky-footer-buttons">
+          <span data-ref="footer_changed_count" data-if="{{!!route.id}}" class="ecommerce-text-secondary ecommerce:text-sm ecommerce:mr-auto">{{Object.values(_computed.changed ?? {}).filter(Boolean).length &gt; 0 ? $t('sirsoft-ecommerce.admin.personal_payment_create.changed_count', { count: Object.values(_computed.changed ?? {}).filter(Boolean).length }) : $t('sirsoft-ecommerce.admin.personal_payment_create.no_changes')}}</span>
+          <a data-ref="footer_cancel_button" href="{{route.id ? '/admin/ecommerce/personal-payment/' + route.id : '/admin/ecommerce/personal-payment'}}" :mergeQuery="true" class="ecommerce-button ecommerce-btn ecommerce-btn-outline">
+            <on type="click">
+              <!-- 취소 — 수정 화면에서 바뀐 칸이 있으면 「저장하지 않고 나갈까요?」 창을 연다. 그렇지 않으면 수정은 상세로, 만들기는 목록으로 간다(만들기에서 입력이 있으면 이탈 확인이 묻는다) -->
+              <conditions>
+                <when if="{{!!route.id &amp;&amp; Object.values(_computed.changed ?? {}).some(Boolean)}}">
+                  <sequence>
+                    <set-state target="global" personalPaymentLeaveTarget="{{'/admin/ecommerce/personal-payment/' + route.id}}"/>
+                    <open-modal target="modal_personal_payment_leave_confirm"/>
+                  </sequence>
+                </when>
+                <when if="{{!!route.id}}">
+                  <navigate :bypassLeaveGuard="true" path="/admin/ecommerce/personal-payment/{{route.id}}" :mergeQuery="true">
+                  <query/>
+                </navigate>
+                </when>
+                <else>
+                  <navigate path="/admin/ecommerce/personal-payment" :mergeQuery="true">
+                    <query/>
+                  </navigate>
+                </else>
+              </conditions>
+            </on>
+            <span>$t:sirsoft-ecommerce.admin.personal_payment_create.button.cancel</span>
+          </a>
+          <button data-ref="footer_save_button" type="button" class="ecommerce-flex-center ecommerce-btn ecommerce-btn-primary ecommerce:gap-1.5" disabled="{{_local.isSaving === true || Number(_computed.meta?.creatable_method_count ?? 0) === 0 || (!!route.id &amp;&amp; !Object.values(_computed.changed ?? {}).some(Boolean))}}">
+            <on type="click">
+              <!-- 저장 — 만들기는 POST, 수정은 PUT(+ 진입 때 받은 updated_at_raw 로 낙관적 잠금). 기한은 날짜·시각 두 칸을 사이트 시간대 'Y-m-d H:i' 로 합치고, 마일리지 두 값은 칸이 보일 때(회원·마일리지 켜짐)만 싣는다.
+                성공하면 상세로 간다 — 만들기는 「링크를 보낼까요?」, 수정은 고객이 보는 값·받는 사람이 바뀌었는지에 따라 다시 보내기 안내를 상세가 띄우도록 `after` 를 넘긴다.
+                409(stale·not_editable)는 폼 대신 안내 상자로, 422 는 칸마다 오류와 위 배너로 보인다. -->
+              <sequence>
+                <set-state target="local" :isSaving="true" :errors="null" :errorCode="null"/>
+                <api-call auth_mode="required" target="{{route.id ? '/api/modules/sirsoft-ecommerce/admin/personal-payments/' + route.id : '/api/modules/sirsoft-ecommerce/admin/personal-payments'}}" method="{{route.id ? 'PUT' : 'POST'}}" body="{{(function () { const f = _local.form ?? {}; const member = f.recipient_type === 'member'; const mileage = member &amp;&amp; ((route.id ? personalPayment?.data?.form?.mileage_enabled : formMeta?.data?.mileage_enabled) === true); const body = { recipient_type: f.recipient_type, user_uuid: member ? (f.user_uuid || null) : null, recipient_name: f.recipient_name ?? '', recipient_phone: f.recipient_phone ?? '', recipient_email: f.recipient_email || null, title: f.title ?? '', content: f.content || null, amount: (f.amount === '' || f.amount == null) ? null : Number(f.amount), tax_type: f.tax_type, expires_at: (f.expires_date ?? '') + ' ' + (f.expires_time || '23:59'), allowed_payment_methods: f.allowed_payment_methods ?? [], order_number: f.order_number || null, admin_memo: f.admin_memo || null, allow_mileage_use: mileage ? f.allow_mileage_use === true : false, mileage_earn_amount: mileage ? Number(f.mileage_earn_amount || 0) : 0 }; return route.id ? { ...body, expected_updated_at: personalPayment?.data?.updated_at_raw ?? null } : body; })()}}">
+                  <success>
+                    <set-state target="local" :isSaving="false" :hasChanges="false"/>
+                    <toast type="success" message="{{route.id ? '$t:sirsoft-ecommerce.admin.personal_payment_create.messages.updated' : '$t:sirsoft-ecommerce.admin.personal_payment_create.messages.created'}}"/>
+                    <navigate :bypassLeaveGuard="true" path="{{'/admin/ecommerce/personal-payment/' + (response.data?.payment_number ?? route.id)}}" :mergeQuery="true">
+                      <query after="{{!route.id ? 'created' : (response.data?.customer_visible_changed === true ? 'updated_customer' : (response.data?.recipient_changed === true ? 'updated_recipient' : null))}}"/>
+                    </navigate>
+                  </success>
+                  <fail>
+                    <conditions>
+                      <when if="{{error.status === 409 &amp;&amp; ['stale', 'not_editable'].includes(error.errors?.code)}}">
+                        <set-state target="local" :isSaving="false" saveBlock="{{(error.errors?.code) === 'stale' ? 'stale' : (error.errors?.reason ?? 'in_progress')}}"/>
+                      </when>
+                      <else>
+                        <set-state target="local" :isSaving="false" errors="{{Object.keys(error.errors ?? {}).filter(k =&gt; k !== 'code').length &gt; 0 ? Object.fromEntries(Object.entries(error.errors ?? {}).filter(([k]) =&gt; k !== 'code')) : null}}" errorCode="{{error.errors?.code ?? null}}"/>
+                        <toast type="error" message="{{error.message || '$t:sirsoft-ecommerce.admin.personal_payment_create.messages.save_failed'}}"/>
+                      </else>
+                    </conditions>
+                  </fail>
+                </api-call>
+              </sequence>
+            </on>
+            <icon data-if="{{_local.isSaving === true}}" name="spinner" class="ecommerce:animate-spin"/>
+            <span>{{_local.isSaving === true ? '$t:sirsoft-ecommerce.admin.personal_payment_create.button.saving' : '$t:sirsoft-ecommerce.admin.personal_payment_create.button.save'}}</span>
           </button>
         </div>
       </div>
     </div>
   </slot>
-  <!-- 회원 찾기 — 구매자를 회원으로 고를 때 연다 -->
-  <modal src="partials/admin_ecommerce_personal_payment_create/_modal_member_search.g7.html"/>
-  <!-- 주문 찾기 — 이 결제요청을 기존 주문에 이어 붙일 때 그 주문을 고른다 -->
+  <!-- 원 주문을 찾아 연결하는 창 — 고른 주문은 이벤트로 페이지에 알린다 -->
   <modal src="partials/admin_ecommerce_personal_payment_create/_modal_order_search.g7.html"/>
+  <!-- 수정 화면 [취소] 의 「저장하지 않고 나갈까요?」 창 -->
+  <modal src="partials/admin_ecommerce_personal_payment_create/_modal_leave_confirm.g7.html"/>
 </layout>

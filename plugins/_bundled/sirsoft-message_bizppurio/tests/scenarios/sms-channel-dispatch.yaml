@@ -71,6 +71,7 @@ effects:
   # 발송 위임 (SmsChannelDriver)
   - member_phone_resolved_from_mobile
   - guest_phone_resolved_from_data_recipient_phone
+  - guest_phone_resolved_from_notifiable_phone
   - dispatch_skipped_when_no_template
   - dispatch_skipped_when_no_phone
   - dispatch_skipped_when_body_blank

@@ -148,6 +148,8 @@ describe('S9c — 주문상세 클레임 내역 섹션 구조 계약 (D20)', () 
         'partials/admin_ecommerce_order_detail/_partial_order_progress.json',
         'partials/admin_ecommerce_order_detail/_partial_order_info.json',
         'partials/admin_ecommerce_order_detail/_partial_payment_info.json',
+        // 개인결제 내역 섹션 — 결제 정보 바로 아래, 클레임 내역 위
+        'partials/admin_ecommerce_order_detail/_partial_personal_payments.json',
         'partials/admin_ecommerce_order_detail/_partial_claim_history.json',
         'partials/admin_ecommerce_order_detail/_partial_activity_log.json',
       ]);

@@ -93,6 +93,10 @@ exclusions:
 
 # 후속 효과 체인
 effects:
+  # 개인결제(PP) 결제창 복귀 — payment_context=personal_payment 면 return_url 로 돌아간다
+  - pp_cancel_returns_to_return_url
+  - pp_failure_hands_message_to_pay_handler
+  - pp_return_url_ignored_outside_personal_payment
   - tax_free_amount_capped_by_payment_amount # 면세 금액 > 결제 금액(마일리지 차감 전 면세 합계)이면 결제 금액으로 자름
   # 결제창 진입 핸들러(requestPayment) — 시험별 매핑을 위해 효과 이름을 둔다(audit 보충)
   - payment_entry_guarded                       # 결제 데이터 없음 → 조기 반환

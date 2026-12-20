@@ -316,6 +316,23 @@
       "window_days_prefix": "Selectable for",
       "window_days_suffix": "days",
       "field_hint": "Whether it is used and whether it is required are set in the Preferred Delivery Date row of the checkout fields table below."
+    },
+    "personal_payment": {
+      "title": "Personal payments",
+      "description": "Choose the payment methods customers can use for personal payments (payment links) and the default validity period.",
+      "select_all": "Select all",
+      "select_none": "Clear all",
+      "help": "Only the methods selected here appear on the personal payment form. Methods you remove also disappear from payment links already sent.",
+      "methods_label": "Payment methods",
+      "inactive_badge": "Turned off in order payment methods",
+      "orphaned_badge": "Disconnected",
+      "remove": "Remove",
+      "pg_default": "Default PG",
+      "no_candidates": "No payment method can be used for personal payments. Register payment methods in the payment methods card above.",
+      "default_expire_days_label": "Default validity period",
+      "default_expire_days_suffix": "days",
+      "default_expire_days_hint": "Default expiry when creating a personal payment: 23:59 on the day this many days from today (1-90 days).",
+      "alimtalk_notice": "To send payment links by KakaoTalk, you need a KakaoTalk notification template approved by Kakao. Until it is approved, send by mail or SMS, or copy the link and share it."
     }
   },
   "claim": {
@@ -731,7 +748,14 @@
       "new_order_admin": "New Order (Admin)",
       "inquiry_received": "Product Inquiry Received (Admin)",
       "inquiry_replied": "Product Inquiry Answered",
-      "mileage_expiring_soon": "Mileage Expiring Soon"
+      "mileage_expiring_soon": "Mileage Expiring Soon",
+      "personal_payment_requested": "Personal Payment Request",
+      "personal_payment_awaiting_deposit": "Personal Payment Deposit Guide",
+      "personal_payment_paid": "Personal Payment Completed",
+      "personal_payment_paid_admin": "Personal Payment Completed (Admin)",
+      "personal_payment_refunded": "Personal Payment Refunded",
+      "personal_payment_expired": "Personal Payment Expired",
+      "personal_payment_expired_admin": "Personal Payment Expired (Admin)"
     },
     "btn_search": "Search",
     "btn_reset_filter": "Reset",

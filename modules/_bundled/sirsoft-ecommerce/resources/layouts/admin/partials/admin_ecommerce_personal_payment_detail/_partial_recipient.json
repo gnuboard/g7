@@ -1,0 +1,184 @@
+{
+    "comment": "개인결제 상세의 받는 사람 카드. 회원 건은 회원 정보 화면으로 가는 링크를 단다(새 창 — 보던 결제 건을 잃지 않게).\n  이름·휴대폰·이메일은 작성 때 남긴 스냅숏이고, 회원 이메일(user_email)은 지금 회원 계정 값이다.",
+    "meta": {
+        "is_partial": true,
+        "description": "Personal Payment Detail - Recipient Card"
+    },
+    "id": "recipient_card",
+    "type": "basic",
+    "name": "Div",
+    "props": {
+        "className": "ecommerce-admin-card"
+    },
+    "children": [
+        {
+            "type": "basic",
+            "name": "Div",
+            "props": {
+                "className": "ecommerce-flex-between ecommerce:mb-4"
+            },
+            "children": [
+                {
+                    "type": "basic",
+                    "name": "H2",
+                    "props": {
+                        "className": "ecommerce:text-lg ecommerce:font-semibold ecommerce-text-heading"
+                    },
+                    "text": "$t:sirsoft-ecommerce.admin.personal_payment_detail.recipient.title"
+                },
+                {
+                    "id": "recipient_type_badge",
+                    "type": "composite",
+                    "name": "Badge",
+                    "props": {
+                        "variant": "{{personalPayment?.data?.recipient?.type === 'member' ? 'info' : 'secondary'}}"
+                    },
+                    "text": "{{$t('sirsoft-ecommerce.admin.personal_payment.common.recipient_type.' + (personalPayment?.data?.recipient?.type ?? 'guest'))}}"
+                }
+            ]
+        },
+        {
+            "type": "basic",
+            "name": "Div",
+            "props": {
+                "className": "ecommerce:space-y-3 ecommerce:text-sm"
+            },
+            "children": [
+                {
+                    "type": "basic",
+                    "name": "Div",
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Div",
+                            "props": {
+                                "className": "ecommerce-text-tertiary"
+                            },
+                            "text": "$t:sirsoft-ecommerce.admin.personal_payment_detail.recipient.name"
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Div",
+                            "props": {
+                                "className": "ecommerce-text-primary ecommerce:font-medium"
+                            },
+                            "text": "{{personalPayment?.data?.recipient?.name ?? '-'}}"
+                        }
+                    ]
+                },
+                {
+                    "type": "basic",
+                    "name": "Div",
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Div",
+                            "props": {
+                                "className": "ecommerce-text-tertiary"
+                            },
+                            "text": "$t:sirsoft-ecommerce.admin.personal_payment_detail.recipient.phone"
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Div",
+                            "props": {
+                                "className": "ecommerce-text-primary"
+                            },
+                            "text": "{{personalPayment?.data?.recipient?.phone || '-'}}"
+                        }
+                    ]
+                },
+                {
+                    "type": "basic",
+                    "name": "Div",
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Div",
+                            "props": {
+                                "className": "ecommerce-text-tertiary"
+                            },
+                            "text": "$t:sirsoft-ecommerce.admin.personal_payment_detail.recipient.email"
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Div",
+                            "props": {
+                                "className": "ecommerce-text-primary ecommerce:break-all"
+                            },
+                            "text": "{{personalPayment?.data?.recipient?.email || '-'}}"
+                        }
+                    ]
+                },
+                {
+                    "type": "basic",
+                    "name": "Div",
+                    "if": "{{!!personalPayment?.data?.recipient?.locale}}",
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Div",
+                            "props": {
+                                "className": "ecommerce-text-tertiary"
+                            },
+                            "text": "$t:sirsoft-ecommerce.admin.personal_payment_detail.recipient.locale"
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Div",
+                            "props": {
+                                "className": "ecommerce-text-primary"
+                            },
+                            "text": "{{personalPayment?.data?.recipient?.locale ?? ''}}"
+                        }
+                    ]
+                },
+                {
+                    "id": "recipient_member_block",
+                    "type": "basic",
+                    "name": "Div",
+                    "if": "{{!!personalPayment?.data?.recipient?.user_uuid}}",
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Div",
+                            "props": {
+                                "className": "ecommerce-text-tertiary"
+                            },
+                            "text": "$t:sirsoft-ecommerce.admin.personal_payment_detail.recipient.member"
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Div",
+                            "props": {
+                                "className": "ecommerce:flex ecommerce:flex-col"
+                            },
+                            "children": [
+                                {
+                                    "id": "recipient_member_link",
+                                    "type": "basic",
+                                    "name": "A",
+                                    "props": {
+                                        "href": "/admin/users/{{personalPayment?.data?.recipient?.user_uuid}}",
+                                        "target": "_blank",
+                                        "rel": "noopener noreferrer",
+                                        "className": "ecommerce-text-link ecommerce:font-medium"
+                                    },
+                                    "text": "{{personalPayment?.data?.recipient?.user_name ?? ''}}"
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "props": {
+                                        "className": "ecommerce-text-secondary ecommerce:break-all"
+                                    },
+                                    "text": "{{personalPayment?.data?.recipient?.user_email ?? ''}}"
+                                }
+                            ]
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

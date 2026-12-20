@@ -1,0 +1,22 @@
+feature: 개인결제 결제 링크 화면 shop/personal_payment
+
+description: |
+  비로그인으로도 열리는 개인결제 결제 링크 화면. 마일리지 칸 세 갈래(비로그인·다른 계정·받는 분 본인),
+  마일리지 전액 결제, 상태 7종 화면, 결과 배너 3종과 결제창 닫힘 보고, 현금영수증 칸 조건, 없는 링크(404) 오류 화면을
+  실제 바인딩 엔진으로 평가해 고정한다.
+
+# axis 의미:
+#   surface — 시험 대상 화면(결제 링크 화면 하나). effects 가 갈래를 나눈다.
+axes:
+  surface: [personal_payment_page]
+
+effects:
+  - personal_payment_mileage_three_branches        # 비로그인 → 로그인 안내 · 다른 계정 → 안내만 · 본인 → 사용 칸
+  - personal_payment_full_mileage_hides_methods    # 전액 마일리지면 결제수단 칸이 사라지고 [마일리지로 결제]
+  - personal_payment_status_screens                # 상태 7종이 각자의 화면만 세운다
+  - personal_payment_result_banners                # ?pp_result 배너 3종 · 결제창 닫힘 보고
+  - personal_payment_cash_receipt_condition        # 현금영수증 칸은 현금성 수단 + 발급 서비스 연결일 때만
+  - personal_payment_not_found_error_page          # 없는 링크(404)는 본문 오류 화면
+
+test_files:
+  - templates/_bundled/sirsoft-basic/__tests__/layouts/personal-payment-page.test.tsx

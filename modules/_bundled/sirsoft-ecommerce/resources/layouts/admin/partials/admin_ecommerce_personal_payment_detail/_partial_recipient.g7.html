@@ -1,0 +1,35 @@
+<!-- 개인결제 상세의 받는 사람 카드. 회원 건은 회원 정보 화면으로 가는 링크를 단다(새 창 — 보던 결제 건을 잃지 않게).
+  이름·휴대폰·이메일은 작성 때 남긴 스냅숏이고, 회원 이메일(user_email)은 지금 회원 계정 값이다. -->
+<partial description="Personal Payment Detail - Recipient Card">
+  <div data-ref="recipient_card" class="ecommerce-admin-card">
+    <div class="ecommerce-flex-between ecommerce:mb-4">
+      <h2 class="ecommerce:text-lg ecommerce:font-semibold ecommerce-text-heading">$t:sirsoft-ecommerce.admin.personal_payment_detail.recipient.title</h2>
+      <badge data-ref="recipient_type_badge" data-type="composite" variant="{{personalPayment?.data?.recipient?.type === 'member' ? 'info' : 'secondary'}}">{{$t('sirsoft-ecommerce.admin.personal_payment.common.recipient_type.' + (personalPayment?.data?.recipient?.type ?? 'guest'))}}</badge>
+    </div>
+    <div class="ecommerce:space-y-3 ecommerce:text-sm">
+      <div>
+        <div class="ecommerce-text-tertiary">$t:sirsoft-ecommerce.admin.personal_payment_detail.recipient.name</div>
+        <div class="ecommerce-text-primary ecommerce:font-medium">{{personalPayment?.data?.recipient?.name ?? '-'}}</div>
+      </div>
+      <div>
+        <div class="ecommerce-text-tertiary">$t:sirsoft-ecommerce.admin.personal_payment_detail.recipient.phone</div>
+        <div class="ecommerce-text-primary">{{personalPayment?.data?.recipient?.phone || '-'}}</div>
+      </div>
+      <div>
+        <div class="ecommerce-text-tertiary">$t:sirsoft-ecommerce.admin.personal_payment_detail.recipient.email</div>
+        <div class="ecommerce-text-primary ecommerce:break-all">{{personalPayment?.data?.recipient?.email || '-'}}</div>
+      </div>
+      <div data-if="{{!!personalPayment?.data?.recipient?.locale}}">
+        <div class="ecommerce-text-tertiary">$t:sirsoft-ecommerce.admin.personal_payment_detail.recipient.locale</div>
+        <div class="ecommerce-text-primary">{{personalPayment?.data?.recipient?.locale ?? ''}}</div>
+      </div>
+      <div data-ref="recipient_member_block" data-if="{{!!personalPayment?.data?.recipient?.user_uuid}}">
+        <div class="ecommerce-text-tertiary">$t:sirsoft-ecommerce.admin.personal_payment_detail.recipient.member</div>
+        <div class="ecommerce:flex ecommerce:flex-col">
+          <a data-ref="recipient_member_link" href="/admin/users/{{personalPayment?.data?.recipient?.user_uuid}}" target="_blank" rel="noopener noreferrer" class="ecommerce-text-link ecommerce:font-medium">{{personalPayment?.data?.recipient?.user_name ?? ''}}</a>
+          <span class="ecommerce-text-secondary ecommerce:break-all">{{personalPayment?.data?.recipient?.user_email ?? ''}}</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</partial>

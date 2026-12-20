@@ -14,6 +14,7 @@ use Modules\Sirsoft\Ecommerce\Services\ClaimPaymentService;
 use Modules\Sirsoft\Ecommerce\Services\CurrencyConversionService;
 use Modules\Sirsoft\Ecommerce\Services\OrderRefundRequestService;
 use Modules\Sirsoft\Ecommerce\Support\MemberDisplayName;
+use Modules\Sirsoft\Ecommerce\Support\OrderPersonalPayments;
 use Modules\Sirsoft\Ecommerce\Support\OrderProgressSteps;
 use Modules\Sirsoft\Ecommerce\Support\ShippingPolicySnapshot;
 
@@ -307,6 +308,9 @@ class OrderResource extends BaseApiResource
             // 게이트가 없으면 고객이 자기 주문에 달린 관리자 내부 메모를 받는다(필드는 유지, 값만 null).
             'admin_memo' => $this->canExposeAdminNote($request) ? $this->admin_memo : null,
             'customer_memo' => $this->customer_memo,
+
+            // 원 주문에 연결된 개인결제 — 주문 상세 「추가 결제」 칸. 주문 금액에는 합치지 않는다(D4).
+            'personal_payments' => OrderPersonalPayments::summaries($this->resource),
 
             // 시스템 — raw ISO 메타 (프론트가 자체 타임존 처리)
             'created_at' => $this->created_at?->toIso8601String(), // audit:allow datetime-display-user-timezone reason: system meta raw ISO consumed by FE

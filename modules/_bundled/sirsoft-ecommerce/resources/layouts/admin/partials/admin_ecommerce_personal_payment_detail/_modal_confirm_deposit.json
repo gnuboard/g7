@@ -1,0 +1,294 @@
+{
+    "comment": "무통장 입금 확인 창 — 주문 상세 입금 확인 창과 같은 모양이다. 운영자가 통장에 찍힌 실제 입금액·입금자명을 적으면\n  서버가 청구액과 대조해 맞을 때만 결제 완료로 넘긴다(틀리면 422 가 금액 칸 아래로 돌아온다).\n  화면은 입금액이 청구액과 다를 때 미리 경고만 하고 막지 않는다 — 판정은 서버 몫이다.\n  여는 버튼이 `_global.ppDeposit` 에 청구액(PG 결제분)과 고객이 적은 입금자명을 미리 채운다.\n  바깥 클릭·Esc 로 닫히지 않게 막는다 — 금액을 다루는 창이다.",
+    "meta": {
+        "is_partial": true,
+        "description": "Personal Payment Detail - Confirm Deposit Modal"
+    },
+    "id": "modal_pp_confirm_deposit",
+    "type": "composite",
+    "name": "Modal",
+    "props": {
+        "title": "$t:sirsoft-ecommerce.admin.personal_payment_detail.deposit.title",
+        "size": "md",
+        "closeOnOverlayClick": false,
+        "closeOnEscape": false,
+        "footer": [
+            {
+                "id": "deposit_close_button",
+                "type": "basic",
+                "name": "Button",
+                "actions": [
+                    {
+                        "type": "click",
+                        "handler": "closeModal"
+                    }
+                ],
+                "props": {
+                    "type": "button",
+                    "className": "ecommerce-btn ecommerce-btn-outline",
+                    "disabled": "{{_global.ppDeposit?.busy === true}}"
+                },
+                "text": "$t:sirsoft-ecommerce.admin.personal_payment_detail.deposit.cancel"
+            },
+            {
+                "id": "deposit_submit_button",
+                "type": "basic",
+                "name": "Button",
+                "actions": [
+                    {
+                        "comment": "입금 확인 실행 — 결제 완료로 넘기며 마일리지 적립·고객 알림이 함께 일어난다. 요청 중 잠근다",
+                        "type": "click",
+                        "handler": "sequence",
+                        "actions": [
+                            {
+                                "handler": "setState",
+                                "params": {
+                                    "target": "global",
+                                    "ppDeposit.busy": true,
+                                    "ppDeposit.errors": null,
+                                    "ppDeposit.error": null
+                                }
+                            },
+                            {
+                                "handler": "apiCall",
+                                "target": "/api/modules/sirsoft-ecommerce/admin/personal-payments/{{personalPayment?.data?.payment_number}}/confirm-deposit",
+                                "auth_required": true,
+                                "params": {
+                                    "method": "POST",
+                                    "body": {
+                                        "depositor_name": "{{_global.ppDeposit?.depositor_name ?? ''}}",
+                                        "amount": "{{Number(_global.ppDeposit?.amount || 0)}}"
+                                    }
+                                },
+                                "onSuccess": [
+                                    {
+                                        "handler": "setState",
+                                        "params": {
+                                            "target": "global",
+                                            "ppDeposit.busy": false
+                                        }
+                                    },
+                                    {
+                                        "handler": "closeModal"
+                                    },
+                                    {
+                                        "handler": "refetchDataSource",
+                                        "params": {
+                                            "dataSourceId": "personalPayment"
+                                        }
+                                    },
+                                    {
+                                        "handler": "refetchDataSource",
+                                        "params": {
+                                            "dataSourceId": "personalPaymentLogs"
+                                        }
+                                    },
+                                    {
+                                        "handler": "toast",
+                                        "params": {
+                                            "type": "success",
+                                            "message": "{{response?.message ?? '$t:sirsoft-ecommerce.admin.personal_payment_detail.deposit.done'}}"
+                                        }
+                                    }
+                                ],
+                                "onError": {
+                                    "handler": "setState",
+                                    "params": {
+                                        "target": "global",
+                                        "ppDeposit.busy": false,
+                                        "ppDeposit.errors": "{{error.errors ?? null}}",
+                                        "ppDeposit.error": "{{error.errors?.amount ? null : error.message}}"
+                                    }
+                                }
+                            }
+                        ]
+                    }
+                ],
+                "props": {
+                    "type": "button",
+                    "className": "ecommerce-flex-center ecommerce-btn ecommerce-btn-primary",
+                    "disabled": "{{_global.ppDeposit?.busy === true || String(_global.ppDeposit?.amount ?? '') === ''}}"
+                },
+                "children": [
+                    {
+                        "type": "basic",
+                        "name": "Icon",
+                        "if": "{{_global.ppDeposit?.busy === true}}",
+                        "props": {
+                            "name": "spinner",
+                            "className": "ecommerce:animate-spin",
+                            "size": "sm"
+                        }
+                    },
+                    {
+                        "type": "basic",
+                        "name": "Span",
+                        "text": "$t:sirsoft-ecommerce.admin.personal_payment_detail.deposit.submit"
+                    }
+                ]
+            }
+        ]
+    },
+    "children": [
+        {
+            "type": "basic",
+            "name": "Div",
+            "props": {
+                "className": "ecommerce:space-y-4"
+            },
+            "children": [
+                {
+                    "type": "basic",
+                    "name": "P",
+                    "props": {
+                        "className": "ecommerce-text-label-subtle"
+                    },
+                    "text": "$t:sirsoft-ecommerce.admin.personal_payment_detail.deposit.description"
+                },
+                {
+                    "type": "basic",
+                    "name": "Div",
+                    "props": {
+                        "className": "ecommerce:rounded-lg ecommerce:border ecommerce:border-gray-200 ecommerce:dark:border-gray-700 ecommerce:bg-gray-50 ecommerce:dark:bg-gray-900 ecommerce:p-3 ecommerce-flex-between ecommerce:text-sm"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "props": {
+                                "className": "ecommerce-text-muted"
+                            },
+                            "text": "$t:sirsoft-ecommerce.admin.personal_payment_detail.deposit.due_amount"
+                        },
+                        {
+                            "id": "deposit_due_amount",
+                            "type": "basic",
+                            "name": "Span",
+                            "props": {
+                                "className": "ecommerce:font-semibold ecommerce-text-primary"
+                            },
+                            "text": "{{personalPayment?.data?.payment?.pg_amount_formatted ?? personalPayment?.data?.amount_formatted ?? ''}}"
+                        }
+                    ]
+                },
+                {
+                    "type": "basic",
+                    "name": "Div",
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Label",
+                            "props": {
+                                "className": "ecommerce-form-label-block"
+                            },
+                            "text": "$t:sirsoft-ecommerce.admin.personal_payment_detail.deposit.depositor_name"
+                        },
+                        {
+                            "id": "deposit_depositor_input",
+                            "type": "basic",
+                            "name": "Input",
+                            "actions": [
+                                {
+                                    "comment": "입금자명 — 선택. 통장 표기가 받는 사람과 다를 때 남겨 두는 자리",
+                                    "type": "input",
+                                    "handler": "setState",
+                                    "params": {
+                                        "target": "global",
+                                        "ppDeposit.depositor_name": "{{$event.target.value}}"
+                                    }
+                                }
+                            ],
+                            "props": {
+                                "type": "text",
+                                "name": "depositor_name",
+                                "value": "{{_global.ppDeposit?.depositor_name ?? ''}}",
+                                "className": "ecommerce-input ecommerce:w-full"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "type": "basic",
+                    "name": "Div",
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Label",
+                            "props": {
+                                "className": "ecommerce-form-label-block"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "text": "$t:sirsoft-ecommerce.admin.personal_payment_detail.deposit.amount"
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "props": {
+                                        "className": "ecommerce-text-required"
+                                    },
+                                    "text": "*"
+                                }
+                            ]
+                        },
+                        {
+                            "id": "deposit_amount_input",
+                            "type": "basic",
+                            "name": "Input",
+                            "actions": [
+                                {
+                                    "comment": "실제 입금액 — 값만 담는다. 일치 판정은 서버가 한다",
+                                    "type": "input",
+                                    "handler": "setState",
+                                    "params": {
+                                        "target": "global",
+                                        "ppDeposit.amount": "{{$event.target.value}}"
+                                    }
+                                }
+                            ],
+                            "props": {
+                                "type": "number",
+                                "name": "amount",
+                                "min": 0,
+                                "value": "{{_global.ppDeposit?.amount ?? ''}}",
+                                "className": "ecommerce-input ecommerce:w-full"
+                            }
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "if": "{{!!_global.ppDeposit?.errors?.amount}}",
+                            "props": {
+                                "className": "ecommerce-form-error-xs ecommerce:mt-1 ecommerce:block"
+                            },
+                            "text": "{{_global.ppDeposit?.errors?.amount?.[0] ?? ''}}"
+                        },
+                        {
+                            "comment": "청구액과 다르면 미리 알린다",
+                            "id": "deposit_mismatch_warning",
+                            "type": "basic",
+                            "name": "Span",
+                            "if": "{{!_global.ppDeposit?.errors?.amount && String(_global.ppDeposit?.amount ?? '') !== '' && Number(_global.ppDeposit?.amount) !== Number(personalPayment?.data?.payment?.pg_amount ?? personalPayment?.data?.amount ?? 0)}}",
+                            "props": {
+                                "className": "ecommerce-text-warning-soft ecommerce:text-xs ecommerce:mt-1 ecommerce:block"
+                            },
+                            "text": "$t:sirsoft-ecommerce.admin.personal_payment_detail.deposit.mismatch"
+                        }
+                    ]
+                },
+                {
+                    "type": "basic",
+                    "name": "Div",
+                    "if": "{{!!_global.ppDeposit?.error}}",
+                    "props": {
+                        "role": "alert",
+                        "className": "ecommerce-alert-error ecommerce:text-sm"
+                    },
+                    "text": "{{_global.ppDeposit?.error ?? ''}}"
+                }
+            ]
+        }
+    ]
+}

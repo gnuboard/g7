@@ -22,8 +22,7 @@
     "created_at": "登録日",
     "updated_at": "編集日",
     "copy": "複製",
-    "content": "案内内容",
-    "content_placeholder": "案内内容表示"
+    "content": "案内内容"
   },
   "form": {
     "title_add": "共通情報追加",
@@ -31,14 +30,7 @@
     "title_copy": "共通情報複製",
     "name": "共通情報名",
     "name_placeholder": "共通情報名を入力してください",
-    "set_default": "デフォルト値として設定",
-    "is_active": "使用有無",
-    "active_label": "使用",
     "content_section": "案内内容",
-    "mode_text": "テキスト",
-    "mode_html": "HTML",
-    "preview": "プレビュー",
-    "placeholder_text": "案内内容を入力してください",
     "placeholder_html": "HTMLコードで案内内容を入力してください",
     "status_section": "ステータス設定",
     "status_default": "デフォルト設定",

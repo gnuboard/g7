@@ -155,6 +155,11 @@ class CbtCallbackController
                 'result_msg' => $authResultMsg,
             ]);
 
+            // 개인결제(PP 채번)는 해외(CBT) 결제를 쓰지 않는다 — 승인 분기와 같은 「미지원」 실패로 결제 링크 화면에 돌려보낸다.
+            if ($this->bridge->isPersonalPaymentNumber($oid)) {
+                return $this->redirectPersonalCbtUnsupported($oid);
+            }
+
             // 클레임 추가결제는 체크아웃이 아니라 신청서 상세로 돌려보낸다 (국내 경로와 동일).
             if ($this->bridge->isClaimPaymentNumber($oid)) {
                 $claimRedirect = $this->redirectClaimWindowFailure($oid, null);
@@ -180,6 +185,11 @@ class CbtCallbackController
                 'result_code' => $authResultCode,
                 'result_msg' => $authResultMsg,
             ]);
+
+            // 개인결제(PP 채번)는 해외(CBT) 결제를 쓰지 않는다 — 승인 분기와 같은 「미지원」 실패.
+            if ($this->bridge->isPersonalPaymentNumber($oid)) {
+                return $this->redirectPersonalCbtUnsupported($oid);
+            }
 
             // 결제창 단계 실패도 클레임은 신청서 상세로 돌려보낸다 — PG 원문 메시지는 싣지 않고
             // 코드만 전달한다(이 경로는 비인증 브라우저 리다이렉트다).
@@ -216,6 +226,11 @@ class CbtCallbackController
         $approvedTid = null;
         $approvedAmount = 0;
         $callbackLock = null;
+
+        // 해외(CBT) 결제는 개인결제에서 쓰지 않는다 — 승인을 부르지 않고 결제 링크 화면으로 돌려보낸다.
+        if ($this->bridge->isPersonalPaymentNumber($oid)) {
+            return $this->redirectPersonalCbtUnsupported($oid);
+        }
 
         // 클레임 추가결제(CP 채번)는 주문이 아니다 — 주문 분기를 태우면 order_not_found 로 끝난다.
         // 승인은 모듈 위임(필터 발화 → 이 플러그인의 승인 리스너)이고, 승인 뒤의 거절은 모듈의
@@ -395,6 +410,20 @@ class CbtCallbackController
         } finally {
             $this->releaseOrderCallbackLock($callbackLock);
         }
+    }
+
+    /**
+     * 개인결제(PP 채번)의 CBT 콜백을 「해외 결제 미지원」 실패로 결제 링크 화면에 돌려보냅니다.
+     *
+     * 승인·사용자 취소·인증 실패 어느 단계에서 왔든 같은 결과다 — 승인 API 는 부르지 않는다.
+     *
+     * @param  string  $oid  개인결제 번호
+     * @return RedirectResponse 결제 링크 실패 화면 (개인결제를 못 찾으면 공통 실패 화면)
+     */
+    private function redirectPersonalCbtUnsupported(string $oid): RedirectResponse
+    {
+        return $this->redirectPersonalWindowFailure($oid, 'cbt_not_supported')
+            ?? redirect($this->resolveFailUrl(['error' => 'cbt_not_supported', 'orderId' => $oid]));
     }
 
     /**

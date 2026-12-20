@@ -35,6 +35,7 @@ use Modules\Sirsoft\Ecommerce\Rules\ClaimReasonCodeFormat;
 use Modules\Sirsoft\Ecommerce\Services\BirthdayFieldResolver;
 use Modules\Sirsoft\Ecommerce\Services\EcommerceSettingsService;
 use Modules\Sirsoft\Ecommerce\Services\PaymentMethodResolver;
+use Modules\Sirsoft\Ecommerce\Services\PersonalPaymentMethodPolicy;
 use Modules\Sirsoft\Ecommerce\Support\AuthorNameMasker;
 use Modules\Sirsoft\Ecommerce\Support\MemberDisplayName;
 use Modules\Sirsoft\Ecommerce\Support\MileageRounding;
@@ -469,6 +470,11 @@ class StoreEcommerceSettingsRequest extends FormRequest
             // 규칙을 명시하지 않으면 validated() 가 키를 떨궈 저장이 조용히 무효화된다.
             'order_settings.cash_receipt_provider' => ['nullable', 'string', 'max:50'],
             'order_settings.cash_receipt_self_issue' => ['nullable', 'boolean'],
+            // 개인결제 결제수단·기본 유효 기간 — 수단 id 는 withValidator 가 「등록된 고객 선택 가능 수단」인지 본다
+            'order_settings.personal_payment' => ['sometimes', 'array'],
+            'order_settings.personal_payment.payment_methods' => ['required_with:order_settings.personal_payment', 'array', 'min:1'],
+            'order_settings.personal_payment.payment_methods.*' => ['string', 'max:50'],
+            'order_settings.personal_payment.default_expire_days' => ['required_with:order_settings.personal_payment', 'integer', 'min:'.config('sirsoft-ecommerce.limits.personal_payment_default_expire_days_min', 1), 'max:'.config('sirsoft-ecommerce.limits.personal_payment_default_expire_days_max', 90)],
             'order_settings.shipping_fee_tax_policy' => ['nullable', 'string', 'in:'.implode(',', ShippingFeeTaxPolicy::values())],
             'order_settings.payment_methods' => ['nullable', 'array'],
             'order_settings.payment_methods.*.id' => ['required_with:order_settings.payment_methods', 'string', 'max:50'],
@@ -794,6 +800,11 @@ class StoreEcommerceSettingsRequest extends FormRequest
             'order_settings.guest_privacy_consent.*' => __('sirsoft-ecommerce::validation.settings_attributes.guest_privacy_consent'),
             'order_settings.desired_delivery_min_days' => __('sirsoft-ecommerce::validation.settings_attributes.desired_delivery_min_days'),
             'order_settings.desired_delivery_window_days' => __('sirsoft-ecommerce::validation.settings_attributes.desired_delivery_window_days'),
+            // 개인결제 설정
+            'order_settings.personal_payment' => __('sirsoft-ecommerce::validation.settings_attributes.personal_payment'),
+            'order_settings.personal_payment.payment_methods' => __('sirsoft-ecommerce::validation.settings_attributes.personal_payment_methods'),
+            'order_settings.personal_payment.payment_methods.*' => __('sirsoft-ecommerce::validation.settings_attributes.personal_payment_methods'),
+            'order_settings.personal_payment.default_expire_days' => __('sirsoft-ecommerce::validation.settings_attributes.personal_payment_default_expire_days'),
             'mileage.min_product_total_for_use_enabled' => __('sirsoft-ecommerce::validation.settings_attributes.min_product_total_for_use_enabled'),
             'mileage.min_product_total_for_use' => __('sirsoft-ecommerce::validation.settings_attributes.min_product_total_for_use'),
             // 개인정보 보유기간 — 키별로 명시해 오류 문구에 필드 키가 노출되지 않게 한다
@@ -870,7 +881,37 @@ class StoreEcommerceSettingsRequest extends FormRequest
             }
             $this->validateMileageCurrencyRules($validator);
             $this->validateMileageEarnRate($validator);
+            $this->validatePersonalPaymentMethods($validator);
         });
+    }
+
+    /**
+     * 개인결제 결제수단 설정을 검증합니다.
+     *
+     * 각 id 는 등록된(주문 결제수단 목록에 있는) 고객 선택 가능 수단이어야 한다 — 마일리지·예치금·무료·없는 id 는 거절한다.
+     * 주문 결제수단에서 꺼진 수단은 저장을 허용한다(다시 켜면 개인결제에서도 되살아난다).
+     *
+     * @param  Validator  $validator  검증기
+     * @return void
+     */
+    private function validatePersonalPaymentMethods(Validator $validator): void
+    {
+        $ids = $this->input('order_settings.personal_payment.payment_methods');
+
+        if (! is_array($ids) || $validator->errors()->has('order_settings.personal_payment.payment_methods')) {
+            return;
+        }
+
+        $policy = app(PersonalPaymentMethodPolicy::class);
+
+        foreach ($ids as $index => $id) {
+            if (! is_string($id) || ! $policy->isStorableId($id)) {
+                $validator->errors()->add(
+                    'order_settings.personal_payment.payment_methods.'.$index,
+                    __('sirsoft-ecommerce::validation.personal_payment.setting_method_invalid', ['method' => is_scalar($id) ? (string) $id : '']),
+                );
+            }
+        }
     }
 
     /**

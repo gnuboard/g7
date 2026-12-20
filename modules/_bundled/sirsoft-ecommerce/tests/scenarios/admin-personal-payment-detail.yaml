@@ -1,0 +1,61 @@
+feature: 관리자 개인결제 상세 화면
+
+description: |
+  결제번호 주소(`/admin/ecommerce/personal-payment/:id`)로 개인결제 한 건을 받아 기본 정보·받는 사람·결제 링크·결제 정보·
+  환불·현금영수증·마일리지·관리 메모·활동 로그를 보인다. 버튼은 서버가 건마다 내려 주는 abilities 로만 켜고 끈다.
+
+  조용히 깨지는 지점:
+    - [수정] 을 숨기면 운영자가 왜 못 고치는지 모른다 — 잠근 채 edit_block_reason 문구를 툴팁으로 단다(S4).
+    - 작성·수정 화면이 넘기는 `?after=` 와 목록 행 메뉴의 `?open=send` 를 이 화면이 읽지 않으면 「링크를 보낼까요?」 가 사라진다.
+    - 환불 PG 거절(422 refund_failed)을 일반 오류로만 보이면 수동 송금으로 넘어갈 길이 없다.
+    - 발송 창이 쓸 수 없는 채널을 열어 두면 운영자가 보냈다고 믿는다 — 잠그고 사유를 적는다.
+    - 탭만 있고 구역이 없으면(또는 그 반대) 탭을 눌러도 갈 곳이 없다 — 환불내역 탭과 구역은 같은 조건으로 갈린다.
+    - 탭 막대가 머리 묶음 안에 있거나 sticky 클래스가 없으면 스크롤과 함께 사라진다 — 주문 상세와 함께 스크롤 영역 맨 위(상단 바 아래)에 고정한다.
+
+axes:
+  surface:
+    - header_actions     # 머리 [목록]·[복제]·[수정]·[취소]·[삭제]
+    - after_banner       # 저장 뒤 「링크를 보낼까요?」 안내 줄
+    - send_modal         # 링크 보내기 창
+    - link_card          # 결제 링크 카드 [복사]·[열기]·[다시 만들기]
+    - refund_modal       # 환불 창
+    - deposit_modal      # 무통장 입금 확인 창
+    - cash_receipt_card  # 현금영수증 카드·발급 창
+    - memo_card          # 관리 메모
+    - mileage_card       # 마일리지 카드(N-3)
+    - activity_log       # 활동 로그
+    - detail_tabs        # 주문 상세와 같은 탭(기본정보·결제정보·환불내역·활동 로그)
+
+effects:
+  - detail_reads_payment_number_route_and_new_permission
+  - no_sample_values_left
+  - edit_button_locked_with_reason_tooltip
+  - copy_navigates_with_copy_query
+  - buttons_follow_server_abilities_per_status
+  - cancel_and_delete_confirm_then_call_api
+  - after_banner_follows_query_after
+  - resend_marks_is_updated
+  - open_send_query_opens_modal
+  - unavailable_channel_locked_with_reason
+  - link_copy_reports_clipboard_result
+  - regenerate_link_confirms_then_refetches
+  - refund_modal_loads_estimate_and_defaults_pg_first
+  - refund_modal_shows_refundable_and_method
+  - partial_unsupported_locks_amount
+  - pg_refund_failure_switches_to_manual_transfer
+  - deposit_modal_warns_mismatch_and_posts
+  - cash_receipt_card_only_with_provider_and_cash_method
+  - cash_receipt_actions_follow_abilities
+  - memo_edit_patches_memo
+  - mileage_card_member_only
+  - activity_log_sort_and_per_page_refetch
+  - send_result_reason_renders_core_delivery_text
+  - refund_method_choice_opens_only_after_pg_rejection
+  - mileage_card_links_each_transaction_and_shows_use_state_and_skip_reason
+  - detail_tabs_match_order_detail_pattern
+  - detail_tabs_keep_every_card_and_action
+  - detail_tabs_stick_below_admin_header
+
+test_files:
+  - modules/_bundled/sirsoft-ecommerce/resources/js/__tests__/layouts/admin-personal-payment-detail.test.tsx
+  - modules/_bundled/sirsoft-ecommerce/tests/Playwright/specs/admin/detail-tab-sticky.spec.ts

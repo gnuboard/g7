@@ -19,6 +19,7 @@
         "inquiries": "상품 문의",
         "mileage": "마일리지",
         "claims": "취소·반품·교환",
+        "personal_payments": "개인결제",
         "coupons": "쿠폰",
         "reviews": "리뷰",
         "activity": "활동기록"
@@ -622,6 +623,34 @@
             "confirm_button": "로그아웃",
             "success": "모든 기기에서 로그아웃했습니다.",
             "failed": "로그아웃하지 못했습니다. 잠시 후 다시 시도하세요."
+        }
+    },
+    "personal_payments": {
+        "total": "총 {{count}}건",
+        "filter_label": "상태",
+        "status": {
+            "all": "전체 상태",
+            "pending": "결제 대기",
+            "waiting_deposit": "입금 대기",
+            "paid": "결제 완료",
+            "partial_refunded": "부분 환불",
+            "refunded": "환불 완료",
+            "expired": "기한 만료",
+            "cancelled": "취소"
+        },
+        "due": "결제 기한 {{date}}",
+        "paid_at": "결제일 {{date}}",
+        "mileage_used": "마일리지 {{amount}}P 사용",
+        "mileage_earned": "{{amount}}P 적립",
+        "refunded": "환불 {{amount}}",
+        "pay": "결제하기",
+        "deposit_guide": "입금 안내 보기",
+        "receipt": "영수증",
+        "empty": "받은 결제 요청이 없습니다.",
+        "empty_filtered": "이 상태의 결제 요청이 없습니다.",
+        "order_card": {
+            "title": "추가 결제 · {{count}}건",
+            "tab_link": "개인결제 탭으로"
         }
     }
 }

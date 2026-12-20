@@ -389,6 +389,7 @@ return [
                 'purchase' => '購入ポイント',
                 'admin' => '管理者付与',
                 'signup' => '会員登録ポイント',
+                'personal_payment' => '個人決済ポイント',
             ],
             'restore_reason' => [
                 'cancel' => '注文キャンセル',
@@ -396,6 +397,7 @@ return [
                 'refund_credit' => '返金のマイレージ支給',
                 'failed_payment' => '決済失敗',
                 'claim_payment' => '追加決済の返金',
+                'personal_payment' => '個人決済の返金',
             ],
         ],
         'balance_fetched' => 'マイレージ残高を閲覧しました。',
@@ -1326,7 +1328,10 @@ return [
             'orderer' => '注文者',
             'status' => '注文ステータス',
             'closed_at' => '終結日',
+            'personal_payment_number' => '個人決済番号',
+            'recipient' => '受取人',
         ],
+        'personal_payment_handler_label' => 'eコマース 終了した個人決済の個人情報',
     ],
     'notification_relations' => [
         'author' => '投稿者(お問い合わせ・レビュー)',
@@ -1592,6 +1597,9 @@ return [
         'prune_exports' => [
             'done' => '期限切れ処理 :expired件、タイムアウト失敗処理 :failed件',
         ],
+        'expire_personal_payments' => [
+            'done' => '個人決済 期限切れ :expired件 · 延期 :deferred件 · 失敗 :failed件',
+        ],
     ],
     'seeders' => [
         'issue162_measure' => [
@@ -1674,6 +1682,7 @@ return [
                 'exchange' => '交換',
                 'order_return' => '返品',
                 'claim_payment' => 'クレーム追加決済',
+                'personal_payment' => '個人決済',
             ],
         ],
         'cart' => [
@@ -1966,5 +1975,36 @@ return [
     ],
     'guest_purchase' => [
         'login_required' => 'ログインしてご利用ください。',
+    ],
+    'personal_payment' => [
+        'list_retrieved' => '個人決済一覧を取得しました。',
+        'retrieved' => '個人決済を取得しました。',
+        'form_meta_retrieved' => '個人決済の作成情報を取得しました。',
+        'preview_retrieved' => '基本積立マイレージを計算しました。',
+        'created' => '個人決済を作成しました。',
+        'updated' => '個人決済を修正しました。',
+        'deleted' => '個人決済を削除しました。',
+        'cancelled' => '個人決済をキャンセルしました。',
+        'link_regenerated' => '決済リンクを再作成しました。以前のリンクは開けなくなります。',
+        'channels_retrieved' => '送信チャネルを取得しました。',
+        'sent' => '決済リンクの送信を処理しました。',
+        'memo_updated' => '管理メモを保存しました。',
+        'deposit_confirmed' => '入金を確認しました。',
+        'refund_estimated' => '返金可能額を計算しました。',
+        'refunded' => '返金しました。',
+        'cash_receipt_issued' => '現金領収証を発行しました。',
+        'cash_receipt_cancelled' => '現金領収証を取り消しました。',
+        'cash_receipt_reissued' => '現金領収証を再発行しました。',
+        'cash_receipt_failed' => '現金領収証の処理に失敗しました。:message',
+        'logs_retrieved' => 'アクティビティログを取得しました。',
+        'bulk_previewed' => '一括処理の対象を確認しました。',
+        'bulk_done' => '処理 :processed件 · スキップ :skipped件',
+        'pay_started' => '決済を開始します。',
+        'not_found' => '個人決済が見つかりません。',
+        'link_not_found' => '決済リンクが見つかりません。アドレスをもう一度確認してください。',
+        'server_error' => '個人決済の処理中にエラーが発生しました。',
+        'order_default_title' => '注文 :order_number 追加決済',
+        'mileage_payment' => 'マイレージ決済',
+        'updated_notice' => 'リクエスト内容が変更されました。',
     ],
 ];

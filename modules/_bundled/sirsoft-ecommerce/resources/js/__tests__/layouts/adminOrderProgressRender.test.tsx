@@ -5,13 +5,8 @@
  * 클레임 상세와 같은 구조를 주문에도 세운다. 배열은 서버(`OrderProgressSteps`)가 만들고 회원·비회원
  * 상세와 같다 — 화면이 순서를 다시 적으면 그 사본이 어휘의 두 번째 출처가 된다.
  *
- * @scenario surface=admin_detail, order_stage=in_progress
- * @scenario surface=admin_detail, order_stage=off_path
- * @effects order_progress_stepper_renders_server_steps,
- *   order_progress_off_path_appends_last_cell,
- *   order_progress_chevrons_between_cells_only,
- *   order_progress_card_mounted_above_tabs,
- *   order_status_badge_carries_icon
+ * 다루는 범위: 진행 중·이탈(배송보류) 주문의 칸 그리기, 칸 사이 꺾쇠, 탭 앞 카드 위치, 상품 행 상태 뱃지 아이콘.
+ * 매니페스트 마킹은 각 it 바로 앞 주석에 둔다.
  *
  * @vitest-environment jsdom
  */
@@ -147,14 +142,17 @@ describe('관리자 주문 상세 — 배선', () => {
    * @effects order_progress_card_mounted_above_tabs
    */
   it('진행단계 카드는 탭 내비게이션 앞(탭 밖)에 마운트되어 어느 탭에서도 보인다', () => {
-    const parent = flatten(detailLayout as Node).find(
-      (n) => Array.isArray(n.children) && n.children.some((c: Node) => c.id === 'tab_navigation')
-    )!;
-    const idx = parent.children.findIndex((c: Node) => c.partial === 'partials/admin_ecommerce_order_detail/_partial_order_progress.json');
-    const tabIdx = parent.children.findIndex((c: Node) => c.id === 'tab_navigation');
+    // 탭 막대는 머리 묶음 밖(화면 감싸개 직계)으로 나가 sticky 로 고정된다 — 카드는 머리 묶음 안에 남으므로
+    // 형제 비교가 아니라 문서 순서(카드가 탭보다 앞)와 탭 내용 영역 밖인지로 본다.
+    const nodes = flatten(detailLayout as Node);
+    const idx = nodes.findIndex((n) => n.partial === 'partials/admin_ecommerce_order_detail/_partial_order_progress.json');
+    const tabIdx = nodes.findIndex((n) => n.id === 'tab_navigation');
 
     expect(idx).toBeGreaterThanOrEqual(0);
+    expect(tabIdx).toBeGreaterThanOrEqual(0);
     expect(idx).toBeLessThan(tabIdx);
+    const tabContent = nodes.find((n) => n.id === 'tab_content_area')!;
+    expect(flatten(tabContent).some((n) => n.partial === 'partials/admin_ecommerce_order_detail/_partial_order_progress.json')).toBe(false);
   });
 
   /**

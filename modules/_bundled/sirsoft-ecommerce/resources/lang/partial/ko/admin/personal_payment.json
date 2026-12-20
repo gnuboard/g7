@@ -1,78 +1,255 @@
 {
   "title": "개인결제 관리",
-  "description": "개인별 결제 링크를 생성하고 관리합니다",
-  "add": "추가",
+  "description": "결제 링크를 만들어 보내고 결제·환불을 관리합니다",
+  "header": {
+    "create": "개인결제 만들기"
+  },
   "search": {
     "field": {
+      "all": "전체",
       "payment_number": "결제번호",
-      "member_name": "회원명",
-      "member_id": "회원 ID",
-      "product_name": "상품명"
+      "recipient_name": "받는 사람 이름",
+      "recipient_phone": "받는 사람 휴대폰",
+      "member_email": "회원 이메일",
+      "title": "결제 내용",
+      "order_number": "원 주문번호"
     },
     "placeholder": "검색어를 입력하세요",
-    "reset": "초기화"
+    "search": "검색",
+    "reset": "초기화",
+    "edit_search": "검색편집",
+    "detail_search": "상세검색",
+    "column_select": "열 선택"
   },
   "filter": {
-    "status": "결제상태",
+    "status": "상태",
     "payment_method": "결제수단",
-    "date_search": "날짜 검색",
-    "date_type": "날짜 기준",
-    "amount": "결제금액",
-    "all": "전체",
-    "pending": "대기중",
-    "completed": "완료",
-    "expired": "만료",
-    "card": "신용카드",
-    "bank_transfer": "계좌이체",
-    "kakao_pay": "카카오페이",
-    "naver_pay": "네이버페이",
-    "created_at": "생성일",
-    "expired_at": "만료일",
-    "start_date": "시작일",
-    "end_date": "종료일",
-    "min_amount": "최소금액",
-    "max_amount": "최대금액"
-  },
-  "table": {
-    "total_count": "총 {{count}}개",
-    "sort": {
-      "created_at_desc": "생성일 (최신순)",
-      "created_at_asc": "생성일 (오래된순)",
-      "amount_desc": "금액 (높은순)",
-      "amount_asc": "금액 (낮은순)"
+    "payment_method_inactive": "(꺼짐)",
+    "payment_method_placeholder": "결제수단 선택",
+    "payment_method_no_options": "선택할 수 있는 결제수단이 없습니다",
+    "period": "기간",
+    "date_type_label": "날짜 종류",
+    "date_type": {
+      "created_at": "생성일",
+      "expires_at": "기한",
+      "paid_at": "결제일"
     },
-    "per_page": "{{count}}개씩 보기",
-    "columns": {
-      "no": "순번",
-      "payment_number": "결제번호",
-      "status": "상태",
-      "member_info": "회원정보",
-      "product_name": "상품명",
-      "amount": "결제금액",
-      "order_number": "주문번호",
-      "created_at": "생성일시",
-      "expired_at": "만료일시",
-      "payment_method": "결제수단",
-      "paid_at": "결제일시",
-      "actions": "관리"
+    "date_quick": {
+      "today": "오늘",
+      "week": "7일",
+      "month": "1개월"
+    },
+    "amount": "금액",
+    "min_amount": "최소 금액",
+    "max_amount": "최대 금액",
+    "member": "회원",
+    "member_select": "회원 선택",
+    "member_search_placeholder": "이름·이메일로 검색",
+    "member_search_initial": "검색어를 입력하면 회원을 찾습니다",
+    "order_link": "원 주문 연결",
+    "order_link_option": {
+      "all": "전체",
+      "linked": "연결됨",
+      "unlinked": "연결 안 됨"
+    },
+    "recipient_type": "받는 사람 구분",
+    "recipient_type_option": {
+      "all": "전체",
+      "member": "회원",
+      "guest": "비회원"
+    },
+    "all": "전체",
+    "chip_with_count": "{{label}} {{count}}",
+    "detail_title": "상세 조건"
+  },
+  "preset": {
+    "label": "저장한 검색",
+    "manage": "검색 조건 관리",
+    "save": "검색 조건 저장",
+    "applied": "「{{name}}」 검색 조건을 적용했습니다",
+    "modal": {
+      "save_title": "검색 조건 저장",
+      "name_placeholder": "검색 조건 이름",
+      "save": "저장",
+      "manage_title": "검색 조건 관리",
+      "manage_empty": "저장한 검색 조건이 없습니다",
+      "add_new": "지금 조건을 새로 저장",
+      "edit_title": "검색 조건 이름 바꾸기",
+      "delete_title": "검색 조건 삭제",
+      "delete_confirm": "「{{name}}」 검색 조건을 삭제할까요?"
     }
   },
-  "dropdown": {
-    "search_by_member": "회원명으로 검색",
-    "view_member_info": "회원 정보 보기",
-    "view_order_detail": "주문 상세 보기",
-    "view_detail": "상세보기",
+  "columns": {
+    "payment_number": "결제번호",
+    "status": "상태",
+    "recipient": "받는 사람",
+    "title": "결제 내용",
+    "amount": "금액",
+    "order": "원 주문",
+    "created_at": "생성일",
+    "expires_at": "기한",
+    "payment_method": "결제수단",
+    "paid_at": "결제일",
+    "refunded_amount": "환불액",
+    "pg_provider": "PG",
+    "transaction_id": "거래번호",
+    "creator": "만든 사람",
+    "tax_type": "과세 구분",
+    "mileage_used": "마일리지 사용",
+    "mileage_earn": "적립 마일리지",
+    "actions": "작업"
+  },
+  "table": {
+    "total_count": "총 {{count}}건",
+    "empty": "아직 만든 개인결제가 없습니다",
+    "empty_filtered": "조건에 맞는 개인결제가 없습니다",
+    "past_due": "기한 지남",
+    "recipient_sub": "{{type}} · {{phone}}"
+  },
+  "sort": {
+    "created_at_desc": "생성일 최신순",
+    "created_at_asc": "생성일 오래된순",
+    "amount_desc": "금액 높은순",
+    "amount_asc": "금액 낮은순",
+    "expires_at_asc": "기한 임박순"
+  },
+  "recipient_menu": {
+    "search_by_member": "이 회원으로 검색",
+    "view_member": "회원 정보"
+  },
+  "row_action": {
+    "menu_label": "{{number}} 작업",
+    "view_detail": "상세",
     "edit": "수정",
+    "copy": "복제해서 새로 만들기",
     "copy_link": "링크 복사",
+    "send": "보내기",
+    "extend": "기한 연장",
+    "cancel": "취소",
     "delete": "삭제"
   },
-  "status": {
-    "pending": "대기중",
-    "completed": "완료",
-    "expired": "만료"
+  "row_confirm": {
+    "cancel_title": "개인결제 취소",
+    "cancel_message": "{{number}} 「{{title}}」을(를) 취소할까요? 고객은 더 이상 이 링크로 결제할 수 없습니다.",
+    "cancel_confirm": "취소하기",
+    "delete_title": "개인결제 삭제",
+    "delete_message": "{{number}} 「{{title}}」을(를) 삭제할까요?",
+    "delete_confirm": "삭제",
+    "extend_title": "기한 연장",
+    "extend_message": "{{number}} 「{{title}}」의 새 기한을 고르세요.",
+    "extend_confirm": "연장",
+    "done": {
+      "cancel": "취소했습니다",
+      "delete": "삭제했습니다",
+      "extend": "기한을 연장했습니다"
+    }
   },
-  "mobile": {
-    "created_at": "생성일시",
-    "expired_at": "만료일시"
+  "bulk": {
+    "selected_count": "{{count}}건 선택",
+    "action_placeholder": "일괄 동작 선택",
+    "action": {
+      "send": "링크 보내기",
+      "cancel": "취소",
+      "delete": "삭제",
+      "extend": "기한 연장"
+    },
+    "channels": "보낼 채널",
+    "expires_at": "새 기한",
+    "expires_date": "새 기한 날짜",
+    "expires_time": "새 기한 시각",
+    "apply": "적용",
+    "confirm_title": "일괄 처리 확인",
+    "preview_loading": "처리할 건을 확인하는 중...",
+    "confirm_target": "선택한 {{selected}}건 중 {{target}}건을 처리합니다.",
+    "confirm_expires_at": "새 기한: {{expires_at}}",
+    "confirm_channels": "보낼 채널: {{channels}}",
+    "confirm_skipped": "건너뛸 건 {{count}}건",
+    "skip_group": "{{reason}} — {{count}}건",
+    "execute": "실행",
+    "result_title": "일괄 처리 결과",
+    "result_summary": "처리 {{processed}}건 · 건너뜀 {{skipped}}건",
+    "skip_reason": {
+      "not_pending": "결제 대기 상태가 아님",
+      "not_cancellable": "취소할 수 없는 상태",
+      "in_progress": "고객이 결제 중",
+      "has_payment": "결제 기록이 있음",
+      "expired": "이미 기한이 지남",
+      "waiting_deposit": "입금 대기 중",
+      "pg_close_failed": "PG 가상계좌를 닫지 못함",
+      "not_found": "찾을 수 없음",
+      "no_recipient_mail": "받는 사람 이메일 없음",
+      "no_recipient_sms": "받는 사람 휴대폰 없음",
+      "no_recipient_alimtalk": "받는 사람 휴대폰 없음(알림톡)",
+      "channel_unavailable": "채널을 쓸 수 없음",
+      "template_inactive": "켜진 알림 템플릿 없음",
+      "send_failed": "보내지 못함",
+      "not_extendable": "기한을 연장할 수 없음",
+      "not_deletable": "삭제할 수 없음",
+      "unknown_action": "알 수 없는 동작",
+      "status_waiting_deposit": "입금 대기 중",
+      "status_paid": "결제 완료",
+      "status_partial_refunded": "부분 환불",
+      "status_refunded": "환불 완료",
+      "status_expired": "기한 만료",
+      "status_cancelled": "이미 취소됨"
+    },
+    "channel_skipped_title": "다른 채널은 보냈지만 한 채널만 건너뛴 건 {{count}}건"
+  },
+  "message": {
+    "link_copied": "결제 링크를 복사했습니다",
+    "link_copy_failed": "결제 링크를 복사하지 못했습니다. 상세 화면에서 링크를 확인하세요"
+  },
+  "export": {
+    "type_label": "개인결제 내역"
+  },
+  "common": {
+    "status": {
+      "pending": "결제 대기",
+      "waiting_deposit": "입금 대기",
+      "paid": "결제 완료",
+      "partial_refunded": "부분 환불",
+      "refunded": "환불 완료",
+      "expired": "기한 만료",
+      "cancelled": "취소"
+    },
+    "edit_block_reason": {
+      "status_waiting_deposit": "입금 대기 중이라 수정할 수 없습니다. 취소하고 새로 만드세요.",
+      "status_paid": "결제가 끝나 수정할 수 없습니다. 환불은 상세 화면에서 하세요.",
+      "status_partial_refunded": "부분 환불된 건이라 수정할 수 없습니다. 환불은 상세 화면에서 하세요.",
+      "status_refunded": "환불이 끝난 건이라 수정할 수 없습니다.",
+      "status_expired": "기한이 지나 수정할 수 없습니다. 복제해서 새로 만드세요.",
+      "status_cancelled": "취소된 건이라 수정할 수 없습니다. 복제해서 새로 만드세요.",
+      "in_progress": "고객이 결제창을 열어 두었습니다. 10분 뒤 다시 시도하세요."
+    },
+    "delete_block_reason": {
+      "has_payment": "결제 기록이 있어 삭제할 수 없습니다. 취소·환불로 닫으세요.",
+      "in_progress": "고객이 결제창을 열어 두어 지금은 삭제할 수 없습니다."
+    },
+    "channel": {
+      "mail": "메일",
+      "sms": "문자",
+      "alimtalk": "알림톡"
+    },
+    "channel_reason": {
+      "channel_unavailable": "이 채널을 쓸 수 없습니다",
+      "template_inactive": "켜진 알림 템플릿이 없습니다",
+      "no_recipient_mail": "받는 사람 이메일이 없습니다",
+      "no_recipient_sms": "받는 사람 휴대폰 번호가 없습니다",
+      "no_recipient_alimtalk": "받는 사람 휴대폰 번호가 없습니다",
+      "send_failed": "보내지 못했습니다"
+    },
+    "send_status": {
+      "sent": "보냄",
+      "skipped": "건너뜀",
+      "failed": "실패"
+    },
+    "recipient_type": {
+      "member": "회원",
+      "guest": "비회원"
+    },
+    "tax_type": {
+      "taxable": "과세",
+      "tax_free": "면세"
+    }
   }
 }

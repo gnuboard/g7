@@ -1,0 +1,482 @@
+<!-- 개인결제 목록 — 검색 필터 영역. 주문 목록 필터와 같은 두 겹 구조다.
+  ⓐ 필터 행은 화면 밖 등록 영역(`slot_registration_area`)에 한 번만 정의하고, 각 행의 `data-slot` 이 「기본 필터」와
+     「상세 필터」 중 어디로 갈지를 정한다. 필터를 보이고 숨겨도 행이 다시 만들어지지 않고 자리만 옮긴다.
+  ⓑ 어떤 필터를 기본에 둘지는 운영자별 취향이라 브라우저에 남긴다 — 필터 표시 선택기가 자기 id 와 로그인 사용자로 키를 만들어 저장한다.
+  ⓒ 입력 중인 값은 `_local.filter` 에 모이지만 검색은 URL 로 나간다 — 재진입·뒤로가기·주소 공유에서 같은 목록이 선다. -->
+<partial description="Personal Payment List - Filter Section">
+  <div data-ref="filter_card" data-key="filter" class="ecommerce-admin-card">
+    <!-- 필터 표시/숨김 컨트롤 -->
+    <filter-visibility-selector data-type="composite" data-ref="filter_visibility_selector" id="admin_ecommerce_personal_payment_filters" visibleFilters="{{_local.visibleFilters}}">
+      <prop name="defaultFilters">
+        <item>searchField</item>
+        <item>searchKeyword</item>
+        <item>status</item>
+        <item>paymentMethod</item>
+        <item>date</item>
+      </prop>
+      <on type="change" event="onFilterVisibilityChange">
+        <set-state target="_local" visibleFilters="{{$args[0]}}"/>
+      </on>
+    </filter-visibility-selector>
+    <!-- 슬롯 등록 영역 - 모든 필터 행 정의 (hidden) -->
+    <div data-ref="slot_registration_area" class="ecommerce:hidden ecommerce-hidden ecommerce-filter-grid" aria-hidden="true">
+      <!-- 기간 — 날짜 종류(생성일·기한·결제일)와 시작·끝 날짜, 빠른 기간 -->
+      <div data-ref="date_filter_row" data-slot="{{(_local.visibleFilters || []).includes('date') ? 'basic_filters' : 'detail_filters'}}" data-slot-order="2" class="ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-center">
+        <responsive on="portable" class="ecommerce:flex ecommerce:gap-2 ecommerce:flex-col ecommerce:items-start"/>
+        <!-- 편집 모드 체크박스 — 기간 필터를 기본 줄에 둘지 정한다 -->
+        <input type="checkbox" aria-label="$t:sirsoft-ecommerce.admin.personal_payment.filter.period" class="{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2' : 'ecommerce:hidden ecommerce-hidden'}}" checked="{{(_local.visibleFilters || []).includes('date')}}">
+          <on type="change">
+            <set-state target="_local" visibleFilters="{{(_local.visibleFilters || []).includes('date') ? (_local.visibleFilters || []).filter(f => f !== 'date') : [...(_local.visibleFilters || []), 'date']}}"/>
+          </on>
+        </input>
+        <span data-ref="date_filter_row_label" class="ecommerce:text-sm ecommerce:text-gray-600 ecommerce:block ecommerce:mb-2 ecommerce:dark:text-gray-400 ecommerce:w-20">
+          <responsive on="768-" class="ecommerce:text-sm ecommerce:text-gray-600 ecommerce:dark:text-gray-400 ecommerce:mb-0 ecommerce:shrink-0 ecommerce:flex ecommerce:items-center ecommerce:w-20"/>
+$t:sirsoft-ecommerce.admin.personal_payment.filter.period</span>
+        <!-- 날짜 종류(생성일·기한·결제일) — 검색 때 date_type 으로 나간다 -->
+        <select data-ref="date_type_select" name="dateType" aria-label="$t:sirsoft-ecommerce.admin.personal_payment.filter.date_type_label" class="ecommerce:w-28" value="{{_local.filter.dateType || 'created_at'}}">
+          <options>
+            <option value="created_at">$t:sirsoft-ecommerce.admin.personal_payment.filter.date_type.created_at</option>
+            <option value="expires_at">$t:sirsoft-ecommerce.admin.personal_payment.filter.date_type.expires_at</option>
+            <option value="paid_at">$t:sirsoft-ecommerce.admin.personal_payment.filter.date_type.paid_at</option>
+          </options>
+          <on type="change">
+            <set-state target="_local" filter.dateType="{{$event.target.value}}"/>
+          </on>
+        </select>
+        <div class="ecommerce-flex-center ecommerce:gap-2">
+          <!-- 시작 날짜 — 손으로 고치면 빠른 기간 표시를 끈다 -->
+          <input aria-label="$t:common.range_start|label={{$t('sirsoft-ecommerce.admin.personal_payment.filter.period')}}" data-ref="start_date_input" type="date" name="startDate" value="{{_local.filter.startDate || ''}}" class="ecommerce-input ecommerce:w-36">
+            <on type="change">
+              <set-state target="_local" filter.startDate="{{$event.target.value}}" filter.dateQuick=""/>
+            </on>
+          </input>
+          <span class="ecommerce-text-secondary">~</span>
+          <!-- 끝 날짜 — 손으로 고치면 빠른 기간 표시를 끈다 -->
+          <input aria-label="$t:common.range_end|label={{$t('sirsoft-ecommerce.admin.personal_payment.filter.period')}}" data-ref="end_date_input" type="date" name="endDate" value="{{_local.filter.endDate || ''}}" class="ecommerce-input ecommerce:w-36">
+            <on type="change">
+              <set-state target="_local" filter.endDate="{{$event.target.value}}" filter.dateQuick=""/>
+            </on>
+          </input>
+        </div>
+        <div class="ecommerce-flex-center ecommerce:gap-1">
+          <!-- 빠른 기간 [오늘] — 핸들러가 사이트 시간대 날짜를 계산해 시작·끝을 채운다 -->
+          <button data-ref="quick_today" type="button" class="{{_local.filter.dateQuick === 'today' ? 'ecommerce-btn-date ecommerce-active' : 'ecommerce-btn-date ecommerce:cursor-pointer'}}" aria-pressed="{{_local.filter.dateQuick === 'today'}}">
+            <on type="click">
+              <action handler="sirsoft-ecommerce.setDateRange" preset="today"/>
+              <set-state target="_local" filter.dateQuick="{{$prev.preset}}" filter.startDate="{{$prev.startDate}}" filter.endDate="{{$prev.endDate}}"/>
+            </on>
+            $t:sirsoft-ecommerce.admin.personal_payment.filter.date_quick.today
+          </button>
+          <!-- 빠른 기간 [1주일] -->
+          <button data-ref="quick_week" type="button" class="{{_local.filter.dateQuick === 'week' ? 'ecommerce-btn-date ecommerce-active' : 'ecommerce-btn-date ecommerce:cursor-pointer'}}" aria-pressed="{{_local.filter.dateQuick === 'week'}}">
+            <on type="click">
+              <action handler="sirsoft-ecommerce.setDateRange" preset="week"/>
+              <set-state target="_local" filter.dateQuick="{{$prev.preset}}" filter.startDate="{{$prev.startDate}}" filter.endDate="{{$prev.endDate}}"/>
+            </on>
+            $t:sirsoft-ecommerce.admin.personal_payment.filter.date_quick.week
+          </button>
+          <!-- 빠른 기간 [1개월] -->
+          <button data-ref="quick_month" type="button" class="{{_local.filter.dateQuick === 'month' ? 'ecommerce-btn-date ecommerce-active' : 'ecommerce-btn-date ecommerce:cursor-pointer'}}" aria-pressed="{{_local.filter.dateQuick === 'month'}}">
+            <on type="click">
+              <action handler="sirsoft-ecommerce.setDateRange" preset="month"/>
+              <set-state target="_local" filter.dateQuick="{{$prev.preset}}" filter.startDate="{{$prev.startDate}}" filter.endDate="{{$prev.endDate}}"/>
+            </on>
+            $t:sirsoft-ecommerce.admin.personal_payment.filter.date_quick.month
+          </button>
+        </div>
+      </div>
+      <!-- 상태 칩 -->
+      <div data-ref="status_filter_row" data-slot="{{(_local.visibleFilters || []).includes('status') ? 'basic_filters' : 'detail_filters'}}" data-slot-order="3" class="ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-center">
+        <responsive on="portable" class="ecommerce:flex ecommerce:gap-2 ecommerce:flex-col ecommerce:items-start"/>
+        <!-- 편집 모드 체크박스 — 상태 필터를 기본 줄에 둘지 정한다 -->
+        <input type="checkbox" aria-label="$t:sirsoft-ecommerce.admin.personal_payment.filter.status" class="{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2' : 'ecommerce:hidden ecommerce-hidden'}}" checked="{{(_local.visibleFilters || []).includes('status')}}">
+          <on type="change">
+            <set-state target="_local" visibleFilters="{{(_local.visibleFilters || []).includes('status') ? (_local.visibleFilters || []).filter(f => f !== 'status') : [...(_local.visibleFilters || []), 'status']}}"/>
+          </on>
+        </input>
+        <span data-ref="status_filter_row_label" class="ecommerce:text-sm ecommerce:text-gray-600 ecommerce:block ecommerce:mb-2 ecommerce:dark:text-gray-400 ecommerce:w-20">
+          <responsive on="768-" class="ecommerce:text-sm ecommerce:text-gray-600 ecommerce:dark:text-gray-400 ecommerce:mb-0 ecommerce:shrink-0 ecommerce:flex ecommerce:items-center ecommerce:w-20"/>
+$t:sirsoft-ecommerce.admin.personal_payment.filter.status</span>
+        <div class="ecommerce-flex-center ecommerce:flex-wrap ecommerce:gap-2">
+          <!-- 「전체」 칩 — 상태 조건을 비운다. 숫자는 상태 조건을 뺀 나머지 조건으로 센 전체 건수다 -->
+          <chip-checkbox data-type="composite" data-ref="status_chip_all" value="all" checked="{{(_local.filter.status || []).length === 0}}" label="$t:sirsoft-ecommerce.admin.personal_payment.filter.chip_with_count|label={{$t('sirsoft-ecommerce.admin.personal_payment.filter.all')}}|count={{personal_payments?.data?.meta?.status_counts?.all ?? 0}}" variant="blue">
+            <on type="change">
+              <set-state target="_local" :filter.status="[]"/>
+            </on>
+          </chip-checkbox>
+          <!-- 상태 칩 일곱 — 숫자는 목록 응답의 상태별 건수(meta.status_counts). 상태 이름은 다른 화면과 같은 공용 키(common.status.*) -->
+          <chip-checkbox data-type="composite" data-ref="status_chip_{{statusChip.value}}" data-each="statusChip in [{ value: 'pending', icon: 'clock', variant: 'orange' }, { value: 'waiting_deposit', icon: 'clock', variant: 'yellow' }, { value: 'paid', icon: 'check', variant: 'green' }, { value: 'partial_refunded', icon: 'arrows-rotate', variant: 'blue' }, { value: 'refunded', icon: 'arrows-rotate', variant: 'gray' }, { value: 'expired', icon: 'clock', variant: 'gray' }, { value: 'cancelled', icon: 'x', variant: 'gray' }]" value="{{statusChip.value}}" checked="{{(_local.filter.status || []).includes(statusChip.value)}}" icon="{{statusChip.icon}}" label="$t:sirsoft-ecommerce.admin.personal_payment.filter.chip_with_count|label={{$t('sirsoft-ecommerce.admin.personal_payment.common.status.' + statusChip.value)}}|count={{personal_payments?.data?.meta?.status_counts?.[statusChip.value] ?? 0}}" variant="{{statusChip.variant}}">
+            <on type="change">
+              <action handler="sirsoft-ecommerce.toggleArrayValue" target="_local" path="filter.status" value="{{statusChip.value}}"/>
+            </on>
+          </chip-checkbox>
+        </div>
+      </div>
+      <!-- 결제수단 칩 — 주문 결제수단 목록에서 동적으로 -->
+      <div data-ref="payment_method_filter_row" data-slot="{{(_local.visibleFilters || []).includes('paymentMethod') ? 'basic_filters' : 'detail_filters'}}" data-slot-order="4" class="ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-start">
+        <responsive on="portable" class="ecommerce:flex ecommerce:gap-2 ecommerce:flex-col ecommerce:items-start"/>
+        <!-- 편집 모드 체크박스 — 결제수단 필터를 기본 줄에 둘지 정한다 -->
+        <input type="checkbox" aria-label="$t:sirsoft-ecommerce.admin.personal_payment.filter.payment_method" class="{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2' : 'ecommerce:hidden ecommerce-hidden'}}" checked="{{(_local.visibleFilters || []).includes('paymentMethod')}}">
+          <on type="change">
+            <set-state target="_local" visibleFilters="{{(_local.visibleFilters || []).includes('paymentMethod') ? (_local.visibleFilters || []).filter(f => f !== 'paymentMethod') : [...(_local.visibleFilters || []), 'paymentMethod']}}"/>
+          </on>
+        </input>
+        <span data-ref="payment_method_filter_row_label" class="ecommerce:text-sm ecommerce:text-gray-600 ecommerce:block ecommerce:mb-2 ecommerce:dark:text-gray-400 ecommerce:w-20">
+          <responsive on="768-" class="ecommerce:text-sm ecommerce:text-gray-600 ecommerce:dark:text-gray-400 ecommerce:mb-0 ecommerce:shrink-0 ecommerce:flex ecommerce:items-center ecommerce:w-20"/>
+$t:sirsoft-ecommerce.admin.personal_payment.filter.payment_method</span>
+        <div class="ecommerce:flex-1 ecommerce:min-w-0 ecommerce:w-full">
+          <!-- 결제수단 다중 선택(TagInput) — 수단이 20여 개라 체크박스 나열 대신 태그로 고른다.
+            선택지는 목록 응답 meta.payment_methods(고객 선택 가능 후보 수단 전부, 꺼진 수단은 is_active=false)이고 꺼진 수단은 이름 뒤에 「(꺼짐)」을 붙인다.
+            값은 이름이 아니라 id 다 — 이름은 언어에 따라 바뀐다. 목록 응답이 오기 전에는 URL 에서 되읽은 값만큼 「…」 태그로 두고 입력을 잠근다 -->
+          <tag-input data-type="composite" data-ref="payment_method_tag_input" name="paymentMethods" aria-label="$t:sirsoft-ecommerce.admin.personal_payment.filter.payment_method" value="{{_local.filter.paymentMethods || []}}" options="{{_computed.paymentMethodOptions ?? []}}" disabled="{{personal_payments?.data?.meta == null}}" placeholder="$t:sirsoft-ecommerce.admin.personal_payment.filter.payment_method_placeholder" noOptionsMessage="$t:sirsoft-ecommerce.admin.personal_payment.filter.payment_method_no_options" :isMulti="true" :isClearable="true" :isSearchable="true" class="ecommerce:w-full" defaultVariant="blue">
+            <on type="change">
+              <set-state target="_local" filter.paymentMethods="{{($event.target.value ?? []).map(String)}}"/>
+            </on>
+          </tag-input>
+        </div>
+      </div>
+      <!-- 금액 범위 -->
+      <div data-ref="amount_filter_row" data-slot="{{(_local.visibleFilters || []).includes('amount') ? 'basic_filters' : 'detail_filters'}}" data-slot-order="5" class="ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-center">
+        <responsive on="portable" class="ecommerce:flex ecommerce:gap-2 ecommerce:flex-col ecommerce:items-start"/>
+        <!-- 편집 모드 체크박스 — 금액 필터를 기본 줄에 둘지 정한다 -->
+        <input type="checkbox" aria-label="$t:sirsoft-ecommerce.admin.personal_payment.filter.amount" class="{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2' : 'ecommerce:hidden ecommerce-hidden'}}" checked="{{(_local.visibleFilters || []).includes('amount')}}">
+          <on type="change">
+            <set-state target="_local" visibleFilters="{{(_local.visibleFilters || []).includes('amount') ? (_local.visibleFilters || []).filter(f => f !== 'amount') : [...(_local.visibleFilters || []), 'amount']}}"/>
+          </on>
+        </input>
+        <span data-ref="amount_filter_row_label" class="ecommerce:text-sm ecommerce:text-gray-600 ecommerce:block ecommerce:mb-2 ecommerce:dark:text-gray-400 ecommerce:w-20">
+          <responsive on="768-" class="ecommerce:text-sm ecommerce:text-gray-600 ecommerce:dark:text-gray-400 ecommerce:mb-0 ecommerce:shrink-0 ecommerce:flex ecommerce:items-center ecommerce:w-20"/>
+$t:sirsoft-ecommerce.admin.personal_payment.filter.amount</span>
+        <div class="ecommerce-flex-center ecommerce:gap-2">
+          <!-- 최소 금액 -->
+          <input data-ref="min_amount_input" type="number" min="0" step="100" name="minAmount" value="{{_local.filter.minAmount}}" placeholder="$t:sirsoft-ecommerce.admin.personal_payment.filter.min_amount" aria-label="$t:sirsoft-ecommerce.admin.personal_payment.filter.min_amount" class="ecommerce-input ecommerce:w-32 ecommerce:text-right">
+            <on type="change">
+              <set-state target="_local" filter.minAmount="{{$event.target.value}}"/>
+            </on>
+          </input>
+          <span class="ecommerce-text-secondary">~</span>
+          <!-- 최대 금액 -->
+          <input data-ref="max_amount_input" type="number" min="0" step="100" name="maxAmount" value="{{_local.filter.maxAmount}}" placeholder="$t:sirsoft-ecommerce.admin.personal_payment.filter.max_amount" aria-label="$t:sirsoft-ecommerce.admin.personal_payment.filter.max_amount" class="ecommerce-input ecommerce:w-32 ecommerce:text-right">
+            <on type="change">
+              <set-state target="_local" filter.maxAmount="{{$event.target.value}}"/>
+            </on>
+          </input>
+        </div>
+      </div>
+      <!-- 받는 회원 — 회원 검색 드롭다운(주문 목록 주문자 필터와 같은 코어 API) -->
+      <div data-ref="member_filter_row" data-slot="{{(_local.visibleFilters || []).includes('member') ? 'basic_filters' : 'detail_filters'}}" data-slot-order="6" class="ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-center">
+        <responsive on="portable" class="ecommerce:flex ecommerce:gap-2 ecommerce:flex-col ecommerce:items-start"/>
+        <!-- 편집 모드 체크박스 — 회원 필터를 기본 줄에 둘지 정한다 -->
+        <input type="checkbox" aria-label="$t:sirsoft-ecommerce.admin.personal_payment.filter.member" class="{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2' : 'ecommerce:hidden ecommerce-hidden'}}" checked="{{(_local.visibleFilters || []).includes('member')}}">
+          <on type="change">
+            <set-state target="_local" visibleFilters="{{(_local.visibleFilters || []).includes('member') ? (_local.visibleFilters || []).filter(f => f !== 'member') : [...(_local.visibleFilters || []), 'member']}}"/>
+          </on>
+        </input>
+        <span data-ref="member_filter_row_label" class="ecommerce:text-sm ecommerce:text-gray-600 ecommerce:block ecommerce:mb-2 ecommerce:dark:text-gray-400 ecommerce:w-20">
+          <responsive on="768-" class="ecommerce:text-sm ecommerce:text-gray-600 ecommerce:dark:text-gray-400 ecommerce:mb-0 ecommerce:shrink-0 ecommerce:flex ecommerce:items-center ecommerce:w-20"/>
+$t:sirsoft-ecommerce.admin.personal_payment.filter.member</span>
+        <div class="ecommerce-flex-center ecommerce:gap-2 ecommerce:flex-1">
+          <searchable-dropdown data-type="composite" data-ref="member_searchable_dropdown" aria-label="$t:sirsoft-ecommerce.admin.personal_payment.filter.member" options="{{_local.memberSearchResults ?? []}}" value="{{_local.filter.userUuid || ''}}" triggerLabel="$t:sirsoft-ecommerce.admin.personal_payment.filter.member_select" searchPlaceholder="$t:sirsoft-ecommerce.admin.personal_payment.filter.member_search_placeholder" noResultsText="$t:common.no_results" initialText="$t:sirsoft-ecommerce.admin.personal_payment.filter.member_search_initial" class="ecommerce:w-64">
+            <on event="onSearch">
+              <!-- 받는 회원 검색 — 회원 수가 많아 입력할 때마다 코어 회원 검색 API 를 친다(300ms 로 묶는다). 빈 검색어는 부르지 않는다(422) -->
+              <api-call :debounce="300" :auth_required="true" if="{{String($args[0] ?? '').trim() !== ''}}" target="/api/admin/users/search" method="GET">
+                <success>
+                  <set-state target="local" memberSearchResults="{{(response.data ?? []).map(u => ({ value: u.uuid, label: u.name, description: u.email }))}}"/>
+                </success>
+                <fail>
+                  <set-state target="local" :memberSearchResults="[]"/>
+                </fail>
+                <query keyword="{{$args[0]}}"/>
+              </api-call>
+            </on>
+            <on type="change" event="onChange">
+              <!-- 고른 회원은 uuid 로 담는다 — 동명이인·개명에도 저장해 둔 프리셋이 같은 사람을 가리킨다 -->
+              <set-state target="local" filter.userUuid="{{$args[0]}}"/>
+            </on>
+          </searchable-dropdown>
+          <!-- 고른 회원 지우기 — 검색 결과 목록도 함께 비운다 -->
+          <button data-ref="member_clear_button" data-if="{{!!_local.filter.userUuid}}" type="button" class="ecommerce-text-muted ecommerce:hover:text-gray-600 ecommerce:dark:hover:text-gray-300" aria-label="$t:common.remove">
+            <on type="click">
+              <set-state target="local" filter.userUuid="" :memberSearchResults="[]"/>
+            </on>
+            <icon name="xmark" class="ecommerce:text-base"/>
+          </button>
+        </div>
+      </div>
+      <!-- 원 주문 연결 여부 -->
+      <div data-ref="order_link_filter_row" data-slot="{{(_local.visibleFilters || []).includes('orderLink') ? 'basic_filters' : 'detail_filters'}}" data-slot-order="7" class="ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-center">
+        <responsive on="portable" class="ecommerce:flex ecommerce:gap-2 ecommerce:flex-col ecommerce:items-start"/>
+        <!-- 편집 모드 체크박스 — 주문 연결 필터를 기본 줄에 둘지 정한다 -->
+        <input type="checkbox" aria-label="$t:sirsoft-ecommerce.admin.personal_payment.filter.order_link" class="{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2' : 'ecommerce:hidden ecommerce-hidden'}}" checked="{{(_local.visibleFilters || []).includes('orderLink')}}">
+          <on type="change">
+            <set-state target="_local" visibleFilters="{{(_local.visibleFilters || []).includes('orderLink') ? (_local.visibleFilters || []).filter(f => f !== 'orderLink') : [...(_local.visibleFilters || []), 'orderLink']}}"/>
+          </on>
+        </input>
+        <span data-ref="order_link_filter_row_label" class="ecommerce:text-sm ecommerce:text-gray-600 ecommerce:block ecommerce:mb-2 ecommerce:dark:text-gray-400 ecommerce:w-20">
+          <responsive on="768-" class="ecommerce:text-sm ecommerce:text-gray-600 ecommerce:dark:text-gray-400 ecommerce:mb-0 ecommerce:shrink-0 ecommerce:flex ecommerce:items-center ecommerce:w-20"/>
+$t:sirsoft-ecommerce.admin.personal_payment.filter.order_link</span>
+        <!-- 주문 연결 여부(전체·연결·미연결) -->
+        <select data-ref="order_link_select" name="orderLink" aria-label="$t:sirsoft-ecommerce.admin.personal_payment.filter.order_link" class="ecommerce:w-32" value="{{_local.filter.orderLink || ''}}">
+          <options>
+            <option value="">$t:sirsoft-ecommerce.admin.personal_payment.filter.order_link_option.all</option>
+            <option value="linked">$t:sirsoft-ecommerce.admin.personal_payment.filter.order_link_option.linked</option>
+            <option value="unlinked">$t:sirsoft-ecommerce.admin.personal_payment.filter.order_link_option.unlinked</option>
+          </options>
+          <on type="change">
+            <set-state target="_local" filter.orderLink="{{$event.target.value}}"/>
+          </on>
+        </select>
+      </div>
+      <!-- 받는 사람 구분(회원·비회원) -->
+      <div data-ref="recipient_type_filter_row" data-slot="{{(_local.visibleFilters || []).includes('recipientType') ? 'basic_filters' : 'detail_filters'}}" data-slot-order="8" class="ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-center">
+        <responsive on="portable" class="ecommerce:flex ecommerce:gap-2 ecommerce:flex-col ecommerce:items-start"/>
+        <!-- 편집 모드 체크박스 — 받는 사람 유형 필터를 기본 줄에 둘지 정한다 -->
+        <input type="checkbox" aria-label="$t:sirsoft-ecommerce.admin.personal_payment.filter.recipient_type" class="{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2' : 'ecommerce:hidden ecommerce-hidden'}}" checked="{{(_local.visibleFilters || []).includes('recipientType')}}">
+          <on type="change">
+            <set-state target="_local" visibleFilters="{{(_local.visibleFilters || []).includes('recipientType') ? (_local.visibleFilters || []).filter(f => f !== 'recipientType') : [...(_local.visibleFilters || []), 'recipientType']}}"/>
+          </on>
+        </input>
+        <span data-ref="recipient_type_filter_row_label" class="ecommerce:text-sm ecommerce:text-gray-600 ecommerce:block ecommerce:mb-2 ecommerce:dark:text-gray-400 ecommerce:w-20">
+          <responsive on="768-" class="ecommerce:text-sm ecommerce:text-gray-600 ecommerce:dark:text-gray-400 ecommerce:mb-0 ecommerce:shrink-0 ecommerce:flex ecommerce:items-center ecommerce:w-20"/>
+$t:sirsoft-ecommerce.admin.personal_payment.filter.recipient_type</span>
+        <!-- 받는 사람 유형(전체·회원·비회원) -->
+        <select data-ref="recipient_type_select" name="recipientType" aria-label="$t:sirsoft-ecommerce.admin.personal_payment.filter.recipient_type" class="ecommerce:w-32" value="{{_local.filter.recipientType || ''}}">
+          <options>
+            <option value="">$t:sirsoft-ecommerce.admin.personal_payment.filter.recipient_type_option.all</option>
+            <option value="member">$t:sirsoft-ecommerce.admin.personal_payment.filter.recipient_type_option.member</option>
+            <option value="guest">$t:sirsoft-ecommerce.admin.personal_payment.filter.recipient_type_option.guest</option>
+          </options>
+          <on type="change">
+            <set-state target="_local" filter.recipientType="{{$event.target.value}}"/>
+          </on>
+        </select>
+      </div>
+    </div>
+    <!-- 프리셋 영역 — 저장해 둔 검색 조건 묶음 -->
+    <div data-ref="preset_row" class="ecommerce-flex-center ecommerce:flex-wrap ecommerce:gap-3 ecommerce:mb-4">
+      <button data-ref="preset_manage_button" type="button" class="ecommerce-flex-center ecommerce:gap-2 ecommerce-text-muted ecommerce:cursor-pointer ecommerce:hover:text-gray-700 ecommerce:dark:hover:text-gray-200">
+        <on type="click">
+          <!-- 관리 창의 [새로 추가] 가 같은 저장 창을 연다 — 그 창은 이 필터의 `_local` 을 보지 못하므로 [검색 조건 저장] 처럼 지금 조건을 먼저 옮겨 담는다 -->
+          <sequence>
+            <set-state target="global" savingPresetConditions="{{_local.filter}}"/>
+            <open-modal target="modal_preset_manage"/>
+          </sequence>
+        </on>
+        <icon name="sliders" class="ecommerce:text-base"/>
+        <span class="ecommerce:text-sm ecommerce:font-medium">$t:sirsoft-ecommerce.admin.personal_payment.preset.label</span>
+      </button>
+      <!-- 프리셋 버튼. 누르면 저장된 조건 세트를 통째로 갈아끼운다 — 지금 걸린 조건과 섞지 않는다 -->
+      <button type="button" data-ref="preset_button_{{presetIdx}}" data-each="preset, presetIdx in presets.data || []" class="{{query.preset_id === String(preset.id) ? 'ecommerce-btn-preset ecommerce:ring-1 ecommerce:ring-gray-400 ecommerce:dark:ring-gray-500 ecommerce:bg-gray-900 ecommerce:text-white ecommerce:dark:bg-white ecommerce:dark:text-gray-900' : 'ecommerce-btn-preset ecommerce:cursor-pointer'}}" aria-pressed="{{query.preset_id === String(preset.id)}}">
+        <on type="click">
+          <set-state target="_local" merge="shallow">
+            <field name="filter">
+              <field name="selectedPreset" value="{{preset.id}}"/>
+              <field name="searchField" value="{{preset.conditions?.searchField || 'all'}}"/>
+              <field name="searchKeyword" value="{{preset.conditions?.searchKeyword || ''}}"/>
+              <field name="dateType" value="{{preset.conditions?.dateType || 'created_at'}}"/>
+              <field name="startDate" value="{{preset.conditions?.startDate || ''}}"/>
+              <field name="endDate" value="{{preset.conditions?.endDate || ''}}"/>
+              <field name="dateQuick" value="{{preset.conditions?.dateQuick || ''}}"/>
+              <field name="status" value="{{preset.conditions?.status || []}}"/>
+              <field name="paymentMethods" value="{{preset.conditions?.paymentMethods || []}}"/>
+              <field name="minAmount" value="{{preset.conditions?.minAmount || ''}}"/>
+              <field name="maxAmount" value="{{preset.conditions?.maxAmount || ''}}"/>
+              <field name="userUuid" value="{{preset.conditions?.userUuid || ''}}"/>
+              <field name="orderLink" value="{{preset.conditions?.orderLink || ''}}"/>
+              <field name="recipientType" value="{{preset.conditions?.recipientType || ''}}"/>
+            </field>
+          </set-state>
+          <!-- audit:allow layout-list-context-navigate-merge-query 프리셋 적용 — 조건 세트를 통째로 갈아끼우므로 병합하면 직전 조건이 보이지 않는 채로 남는다. 정렬·쪽 크기만 이어 간다 -->
+          <navigate path="/admin/ecommerce/personal-payment" :replace="true" :mergeQuery="false" transition_overlay_target="personal_payment_datagrid__body">
+            <query :page="1" preset_id="{{preset.id}}" search_field="{{(preset.conditions?.searchField || 'all') !== 'all' ? preset.conditions?.searchField : null}}" search_keyword="{{preset.conditions?.searchKeyword || null}}" date_type="{{(preset.conditions?.dateType || 'created_at') !== 'created_at' ? preset.conditions?.dateType : null}}" start_date="{{preset.conditions?.startDate || null}}" end_date="{{preset.conditions?.endDate || null}}" status[]="{{(preset.conditions?.status || []).length > 0 ? preset.conditions?.status : null}}" payment_method[]="{{(preset.conditions?.paymentMethods || []).length > 0 ? preset.conditions?.paymentMethods : null}}" min_amount="{{preset.conditions?.minAmount || null}}" max_amount="{{preset.conditions?.maxAmount || null}}" user_uuid="{{preset.conditions?.userUuid || null}}" order_link="{{preset.conditions?.orderLink || null}}" recipient_type="{{preset.conditions?.recipientType || null}}" sort="{{query.sort || null}}" per_page="{{query.per_page || null}}"/>
+          </navigate>
+          <toast type="info" message="$t:sirsoft-ecommerce.admin.personal_payment.preset.applied|name={{preset.name}}"/>
+        </on>
+        {{preset.name}}
+      </button>
+    </div>
+    <!-- 검색 영역 — 검색 필드·검색어, 열 선택·상세검색 -->
+    <div data-ref="search_row_wrapper" class="ecommerce:flex ecommerce:flex-col ecommerce:gap-3">
+      <responsive on="768-" class="ecommerce:flex ecommerce:flex-row ecommerce:items-center ecommerce:gap-3"/>
+      <div data-ref="search_row_line1" class="ecommerce:flex-1 ecommerce-flex-center ecommerce:gap-2">
+        <!-- 검색 항목 — 결제번호·받는 사람·회원 이메일·제목·주문번호 중 검색어를 댈 칸 -->
+        <select data-ref="search_field_select" name="searchField" aria-label="$t:common.search_field" class="ecommerce:w-40 ecommerce:shrink-0" value="{{_local.filter.searchField}}">
+          <responsive on="portable" class="ecommerce:w-24 ecommerce:shrink-0"/>
+          <options>
+            <option value="all">$t:sirsoft-ecommerce.admin.personal_payment.search.field.all</option>
+            <option value="payment_number">$t:sirsoft-ecommerce.admin.personal_payment.search.field.payment_number</option>
+            <option value="recipient_name">$t:sirsoft-ecommerce.admin.personal_payment.search.field.recipient_name</option>
+            <option value="recipient_phone">$t:sirsoft-ecommerce.admin.personal_payment.search.field.recipient_phone</option>
+            <option value="member_email">$t:sirsoft-ecommerce.admin.personal_payment.search.field.member_email</option>
+            <option value="title">$t:sirsoft-ecommerce.admin.personal_payment.search.field.title</option>
+            <option value="order_number">$t:sirsoft-ecommerce.admin.personal_payment.search.field.order_number</option>
+          </options>
+          <on type="change">
+            <set-state target="_local" filter.searchField="{{$event.target.value}}"/>
+          </on>
+        </select>
+        <div data-ref="search_keyword_wrapper" class="ecommerce:flex-1 ecommerce:min-w-[280px] ecommerce:relative">
+          <responsive on="portable" class="ecommerce:flex-1 ecommerce:min-w-0 ecommerce:relative"/>
+          <input id="personal_payment_filter_keyword" type="text" aria-label="$t:sirsoft-ecommerce.admin.personal_payment.search.placeholder" placeholder="$t:sirsoft-ecommerce.admin.personal_payment.search.placeholder" class="ecommerce-input ecommerce:w-full ecommerce:pr-10" value="{{_local.filter.searchKeyword}}">
+            <on type="change">
+              <!-- 타이핑은 300ms 묶어서 담기만 한다. 실제 조회는 Enter 나 검색 버튼이다 -->
+              <set-state :debounce="300" target="_local" filter.searchKeyword="{{$event.target.value}}"/>
+            </on>
+            <on type="keypress" key="Enter">
+              <!-- Enter 는 묶지 않고 즉시 담은 뒤 검색한다 — 묶음이 안 끝났으면 방금 친 글자가 빠진다 -->
+              <sequence>
+                <set-state target="_local" filter.searchKeyword="{{$event.target.value}}"/>
+                <action-ref name="searchPersonalPayments"/>
+              </sequence>
+            </on>
+          </input>
+          <icon name="search" class="ecommerce:text-base ecommerce:absolute ecommerce:right-3 ecommerce:top-1/2 ecommerce:-translate-y-1/2 ecommerce-icon-muted ecommerce-text-muted ecommerce:pointer-events-none"/>
+        </div>
+      </div>
+      <div data-ref="search_row_line2" class="ecommerce-flex-center ecommerce:gap-2 ecommerce:ml-auto">
+        <responsive on="portable" class="ecommerce-flex-center ecommerce:gap-2 ecommerce:w-full"/>
+        <!-- 열 선택. id 가 저장 키(g7_columns_{id}_{uuid})를 만들고, 마운트 때 저장값을 되살리며 아래 콜백을 부른다 -->
+        <column-selector data-type="composite" data-ref="column_selector" id="admin_ecommerce_personal_payment_columns" visibleColumns="{{_local.visibleColumns}}" triggerLabel="$t:sirsoft-ecommerce.admin.personal_payment.search.column_select" menuTitle="$t:common.column_selector_title" menuDescription="$t:common.column_selector_description" position="right">
+          <prop name="columns">
+            <item field="payment_number" header="$t:sirsoft-ecommerce.admin.personal_payment.columns.payment_number" :required="true"/>
+            <item field="status" header="$t:sirsoft-ecommerce.admin.personal_payment.columns.status" :required="true"/>
+            <item field="recipient" header="$t:sirsoft-ecommerce.admin.personal_payment.columns.recipient"/>
+            <item field="title" header="$t:sirsoft-ecommerce.admin.personal_payment.columns.title" :required="true"/>
+            <item field="amount" header="$t:sirsoft-ecommerce.admin.personal_payment.columns.amount" :required="true"/>
+            <item field="order" header="$t:sirsoft-ecommerce.admin.personal_payment.columns.order"/>
+            <item field="created_at" header="$t:sirsoft-ecommerce.admin.personal_payment.columns.created_at"/>
+            <item field="expires_at" header="$t:sirsoft-ecommerce.admin.personal_payment.columns.expires_at"/>
+            <item field="payment_method" header="$t:sirsoft-ecommerce.admin.personal_payment.columns.payment_method"/>
+            <item field="paid_at" header="$t:sirsoft-ecommerce.admin.personal_payment.columns.paid_at"/>
+            <item field="refunded_amount" header="$t:sirsoft-ecommerce.admin.personal_payment.columns.refunded_amount"/>
+            <item field="pg_provider" header="$t:sirsoft-ecommerce.admin.personal_payment.columns.pg_provider"/>
+            <item field="transaction_id" header="$t:sirsoft-ecommerce.admin.personal_payment.columns.transaction_id"/>
+            <item field="creator" header="$t:sirsoft-ecommerce.admin.personal_payment.columns.creator"/>
+            <item field="tax_type" header="$t:sirsoft-ecommerce.admin.personal_payment.columns.tax_type"/>
+            <item field="mileage_used" header="$t:sirsoft-ecommerce.admin.personal_payment.columns.mileage_used"/>
+            <item field="mileage_earn" header="$t:sirsoft-ecommerce.admin.personal_payment.columns.mileage_earn"/>
+            <item field="actions" header="$t:sirsoft-ecommerce.admin.personal_payment.columns.actions" :required="true"/>
+          </prop>
+          <prop name="defaultColumns">
+            <item>payment_number</item>
+            <item>status</item>
+            <item>recipient</item>
+            <item>title</item>
+            <item>amount</item>
+            <item>order</item>
+            <item>created_at</item>
+            <item>expires_at</item>
+            <item>payment_method</item>
+            <item>paid_at</item>
+            <item>actions</item>
+          </prop>
+          <on type="change" event="onColumnVisibilityChange">
+            <set-state target="_local" visibleColumns="{{$args[0]}}"/>
+          </on>
+        </column-selector>
+        <!-- [상세검색] — 상세 필터 줄을 펼치고 접는다 -->
+        <button data-ref="detail_search_button" type="button" class="{{_local.showDetailFilter ? 'ecommerce-btn ecommerce-btn-primary' : 'ecommerce-btn ecommerce-btn-outline'}}" aria-expanded="{{_local.showDetailFilter === true}}">
+          <on type="click">
+            <set-state target="_local" showDetailFilter="{{!_local.showDetailFilter}}"/>
+          </on>
+          <icon name="filter" class="ecommerce:text-base"/>
+          <span>$t:sirsoft-ecommerce.admin.personal_payment.search.detail_search</span>
+          <icon name="{{_local.showDetailFilter ? 'chevron-up' : 'chevron-down'}}" class="ecommerce:text-base"/>
+        </button>
+      </div>
+    </div>
+    <!-- 기본 필터 영역 -->
+    <div data-ref="basic_filter_section" class="ecommerce:flex ecommerce:flex-col ecommerce:p-4">
+      <slot-container data-type="composite" data-ref="basic_filters_slot" slotId="basic_filters" class="ecommerce-filter-grid"/>
+    </div>
+    <!-- 상세 필터 영역 — 상세검색을 펼쳤을 때 -->
+    <div data-ref="detail_filter_wrapper" data-if="{{_local.showDetailFilter}}" class="ecommerce:border-t ecommerce:border-gray-200 ecommerce:dark:border-gray-700 ecommerce:pt-4 ecommerce:mx-4">
+      <span class="ecommerce-text-body ecommerce:font-medium ecommerce:mb-2 ecommerce:block">$t:sirsoft-ecommerce.admin.personal_payment.filter.detail_title</span>
+      <slot-container data-type="composite" data-ref="detail_filters_slot" slotId="detail_filters" class="ecommerce-filter-grid"/>
+    </div>
+    <!-- 필터 액션 버튼 -->
+    <div data-ref="filter_actions" class="ecommerce-flex-center ecommerce:border-t ecommerce:border-gray-200 ecommerce:dark:border-gray-700 ecommerce:pt-4 ecommerce:mt-4">
+      <responsive on="portable" class="ecommerce-row-stack ecommerce:border-t ecommerce:border-gray-200 ecommerce:dark:border-gray-700 ecommerce:pt-4 ecommerce:mt-4"/>
+      <div data-ref="filter_actions_row1" class="ecommerce:contents">
+        <responsive on="portable" class="ecommerce:flex ecommerce:gap-2 ecommerce:w-full"/>
+        <div data-ref="edit_search_button_wrapper" class="ecommerce:flex-1">
+          <responsive on="portable" class="ecommerce:hidden ecommerce-hidden"/>
+          <button data-ref="edit_search_button" type="button" class="{{_local.isEditMode ? 'ecommerce-btn ecommerce-btn-primary' : 'ecommerce-btn ecommerce-btn-outline'}}">
+            <on type="click">
+              <!-- 검색편집을 켜면 상세 필터를 펼친다 — 숨겨 둔 필터를 다시 꺼내려면 그것이 보여야 한다 -->
+              <set-state target="_local" isEditMode="{{!_local.isEditMode}}" showDetailFilter="{{!_local.isEditMode ? true : _local.showDetailFilter}}"/>
+            </on>
+            <icon name="sliders" class="ecommerce:text-base"/>
+            <span>$t:sirsoft-ecommerce.admin.personal_payment.search.edit_search</span>
+          </button>
+        </div>
+        <div class="ecommerce-flex-center ecommerce:flex-1 ecommerce:justify-center ecommerce:gap-2">
+          <responsive on="portable" class="ecommerce:contents"/>
+          <button data-ref="search_button" type="button" class="ecommerce-btn ecommerce-btn-primary">
+            <responsive on="portable" class-merge="ecommerce:flex-1"/>
+            <on type="click">
+              <action-ref name="searchPersonalPayments"/>
+            </on>
+            $t:sirsoft-ecommerce.admin.personal_payment.search.search
+          </button>
+          <!-- [초기화] — 필터 값을 기본으로 되돌리고 조건 없는 주소로 다시 연다(걸려 있던 조건 전부 해제) -->
+          <button data-ref="reset_button" type="button" class="ecommerce-btn ecommerce-btn-outline">
+            <responsive on="portable" class-merge="ecommerce:flex-1"/>
+            <on type="click">
+              <set-state target="_local" merge="shallow" :memberSearchResults="[]">
+                <field name="filter">
+                  <field name="selectedPreset" value=""/>
+                  <field name="searchField" value="all"/>
+                  <field name="searchKeyword" value=""/>
+                  <field name="dateType" value="created_at"/>
+                  <field name="startDate" value=""/>
+                  <field name="endDate" value=""/>
+                  <field name="dateQuick" value=""/>
+                  <field name="status" :value="[]"/>
+                  <field name="paymentMethods" :value="[]"/>
+                  <field name="minAmount" value=""/>
+                  <field name="maxAmount" value=""/>
+                  <field name="userUuid" value=""/>
+                  <field name="orderLink" value=""/>
+                  <field name="recipientType" value=""/>
+                </field>
+              </set-state>
+              <!-- audit:allow layout-list-context-navigate-merge-query 필터 초기화 — 걸려 있던 조건을 전부 비우는 것이 이 버튼의 목적이다 -->
+              <navigate path="/admin/ecommerce/personal-payment" :mergeQuery="false">
+                <query/>
+              </navigate>
+            </on>
+            $t:sirsoft-ecommerce.admin.personal_payment.search.reset
+          </button>
+          <button data-ref="preset_save_button" type="button" class="ecommerce-btn ecommerce-btn-outline">
+            <responsive on="portable" class="ecommerce:hidden ecommerce-hidden"/>
+            <on type="click">
+              <!-- 프리셋 저장 창은 별도 컨텍스트라 이 필터의 `_local` 을 보지 못한다 — 지금 조건을 `_global` 에 옮겨 담고 연다 -->
+              <sequence>
+                <set-state target="global" savingPresetConditions="{{_local.filter}}"/>
+                <open-modal target="modal_preset_save"/>
+              </sequence>
+            </on>
+            $t:sirsoft-ecommerce.admin.personal_payment.preset.save
+          </button>
+        </div>
+        <div class="ecommerce:flex-1">
+          <responsive on="portable" class="ecommerce:hidden ecommerce-hidden"/>
+        </div>
+      </div>
+      <div data-ref="filter_actions_row2_mobile" class="ecommerce:hidden ecommerce-hidden">
+        <responsive on="portable" class="ecommerce:flex ecommerce:gap-2 ecommerce:w-full"/>
+        <button data-ref="preset_save_button_mobile" type="button" class="ecommerce-btn ecommerce-btn-outline ecommerce:flex-1">
+          <on type="click">
+            <!-- 좁은 화면용 짝 버튼(위 [검색 조건 저장]은 넓은 화면에서만 보인다) -->
+            <sequence>
+              <set-state target="global" savingPresetConditions="{{_local.filter}}"/>
+              <open-modal target="modal_preset_save"/>
+            </sequence>
+          </on>
+          $t:sirsoft-ecommerce.admin.personal_payment.preset.save
+        </button>
+      </div>
+    </div>
+  </div>
+</partial>

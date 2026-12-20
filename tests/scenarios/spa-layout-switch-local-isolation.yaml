@@ -40,5 +40,5 @@ validation:
   manual: |
     시크릿 창(목록 컬럼·필터 저장값 없음)에서 /admin/ecommerce/orders → 사이드바 「쿠폰 관리」 클릭.
     쿠폰 목록 표에 데이터 컬럼(11개)이 그려지고, g7-state 의 _local 에 주문 목록 전용 키
-    (ordererSearchResults·bulkCourier·excelDownloadType)가 없어야 한다. 역방향(쿠폰 → 주문)과
+    (ordererSearchResults·bulkCourier·bulkTrackingNumber)가 없어야 한다. 역방향(쿠폰 → 주문)과
     상품 → 쿠폰도 같다. 저장값이 있는 브라우저는 표가 정상이라도 _local 유출 여부를 g7-state 로 본다.

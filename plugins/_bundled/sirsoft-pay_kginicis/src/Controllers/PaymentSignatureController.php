@@ -90,6 +90,11 @@ class PaymentSignatureController
             return $this->validateClaimPaymentContext($request, $oid, $price);
         }
 
+        // 개인결제(PP 채번)도 주문이 아니다 — 결제 시도의 청구액 기준으로 검증한다.
+        if ($this->bridge->isPersonalPaymentNumber($oid)) {
+            return $this->validatePersonalPaymentContext($request, $oid, $price);
+        }
+
         $order = $this->bridge->findOrderByNumber($oid, 'kginicis');
         if (! $order) {
             return ResponseHelper::pluginError('sirsoft-pay_kginicis', 'messages.responses.order_not_found', 404);

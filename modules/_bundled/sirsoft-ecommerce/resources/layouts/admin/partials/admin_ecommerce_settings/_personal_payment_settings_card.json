@@ -1,0 +1,426 @@
+{
+    "comment": "쇼핑몰 설정 「주문설정」 탭 — 개인결제 카드. 개인결제에 쓸 결제수단을 주문 결제수단 목록과 따로 고르고,\n  작성 화면이 채울 기본 유효 기간(일)을 정한다. 값은 `order_settings.personal_payment` 한 덩어리로 주문설정 저장에 함께 실린다.\n  후보 줄은 주문 결제수단 목록의 순서를 그대로 따르고 고객이 고를 수 없는 수단(마일리지·예치금·무료)은 줄 자체가 없다.\n  주문 결제수단에서 꺼진 수단은 체크를 지우지 않고 잠가 둔다 — 다시 켜면 개인결제에서도 되살아난다.",
+    "meta": {
+        "is_partial": true,
+        "description": "쇼핑몰 설정 - 개인결제 결제수단 카드"
+    },
+    "id": "personal_payment_card",
+    "type": "basic",
+    "name": "Div",
+    "props": {
+        "id": "personal_payment_card",
+        "className": "ecommerce-admin-card"
+    },
+    "children": [
+        {
+            "type": "basic",
+            "name": "Div",
+            "props": {
+                "className": "ecommerce-flex-between ecommerce:gap-3 ecommerce:flex-wrap ecommerce:mb-2"
+            },
+            "children": [
+                {
+                    "type": "basic",
+                    "name": "Div",
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "H3",
+                            "props": {
+                                "className": "ecommerce-card-title"
+                            },
+                            "text": "$t:sirsoft-ecommerce.admin.settings.order_settings.personal_payment.title"
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Div",
+                            "props": {
+                                "className": "ecommerce-card-description"
+                            },
+                            "text": "$t:sirsoft-ecommerce.admin.settings.order_settings.personal_payment.description"
+                        }
+                    ]
+                },
+                {
+                    "type": "basic",
+                    "name": "Div",
+                    "props": {
+                        "className": "ecommerce-flex-center ecommerce:gap-2"
+                    },
+                    "children": [
+                        {
+                            "id": "personal_payment_select_all",
+                            "type": "basic",
+                            "name": "Button",
+                            "actions": [
+                                {
+                                    "comment": "모두 선택 — 지금 켜진 후보 수단을 전부 체크한다. 이미 체크된 꺼진 수단·연결 끊긴 id 는 그대로 둔다(운영자가 [빼기]로 따로 지운다).",
+                                    "type": "click",
+                                    "handler": "setState",
+                                    "params": {
+                                        "target": "local",
+                                        "form.order_settings.personal_payment": "{{({ default_expire_days: _local.form?.order_settings?.personal_payment?.default_expire_days ?? 7, ...(_local.form?.order_settings?.personal_payment ?? {}), payment_methods: [...new Set([...(_local.form?.order_settings?.personal_payment?.payment_methods ?? []), ...(_computed.personalPaymentCandidates ?? []).filter(m => m.is_active).map(m => m.id)])] })}}",
+                                        "hasChanges": true
+                                    }
+                                }
+                            ],
+                            "props": {
+                                "type": "button",
+                                "className": "ecommerce-btn ecommerce-btn-secondary ecommerce-btn-sm",
+                                "disabled": "{{_computed.isReadOnly}}"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "text": "$t:sirsoft-ecommerce.admin.settings.order_settings.personal_payment.select_all"
+                                }
+                            ]
+                        },
+                        {
+                            "id": "personal_payment_select_none",
+                            "type": "basic",
+                            "name": "Button",
+                            "actions": [
+                                {
+                                    "comment": "모두 해제 — 켜진 후보 수단의 체크만 푼다. 꺼진 수단의 저장값은 지우지 않는다(잠긴 줄은 운영자가 바꿀 수 없는 값이다).",
+                                    "type": "click",
+                                    "handler": "setState",
+                                    "params": {
+                                        "target": "local",
+                                        "form.order_settings.personal_payment": "{{({ default_expire_days: _local.form?.order_settings?.personal_payment?.default_expire_days ?? 7, ...(_local.form?.order_settings?.personal_payment ?? {}), payment_methods: (_local.form?.order_settings?.personal_payment?.payment_methods ?? []).filter(id => !(_computed.personalPaymentCandidates ?? []).some(m => m.id === id && m.is_active)) })}}",
+                                        "hasChanges": true
+                                    }
+                                }
+                            ],
+                            "props": {
+                                "type": "button",
+                                "className": "ecommerce-btn ecommerce-btn-secondary ecommerce-btn-sm",
+                                "disabled": "{{_computed.isReadOnly}}"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "text": "$t:sirsoft-ecommerce.admin.settings.order_settings.personal_payment.select_none"
+                                }
+                            ]
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "type": "basic",
+            "name": "P",
+            "props": {
+                "className": "ecommerce-form-hint ecommerce:mb-3"
+            },
+            "text": "$t:sirsoft-ecommerce.admin.settings.order_settings.personal_payment.help"
+        },
+        {
+            "type": "basic",
+            "name": "Span",
+            "props": {
+                "className": "ecommerce-form-label"
+            },
+            "text": "$t:sirsoft-ecommerce.admin.settings.order_settings.personal_payment.methods_label"
+        },
+        {
+            "comment": "후보 수단 목록의 높이 상한 — 주문 결제수단 카드(payment_methods_scroll)와 같은 500px·휴대 화면 70vh 상한을 두고 안에서 스크롤한다.\n      결제수단은 플러그인이 붙을 때마다 늘어 카드가 길어졌다. [모두 선택]·[모두 해제]·오류·기본 유효 기간·알림톡 안내는 이 감싸개 밖이라 늘 보인다.\n      연결 끊긴 수단 줄도 같은 목록이라 함께 스크롤한다.",
+            "id": "personal_payment_method_rows",
+            "type": "basic",
+            "name": "Div",
+            "responsive": {
+                "portable": {
+                    "classMerge": "ecommerce:max-h-[70vh]"
+                }
+            },
+            "props": {
+                "className": "ecommerce:w-full ecommerce-stack-tight ecommerce:max-h-[500px] ecommerce:overflow-y-auto ecommerce:pr-1"
+            },
+            "children": [
+                {
+                    "comment": "후보 수단 한 줄 — 체크박스·아이콘(브랜드 마크)·이름·PG 이름. 꺼진 수단은 흐리게 잠그고 배지로 이유를 말한다.",
+                    "type": "basic",
+                    "name": "Label",
+                    "iteration": {
+                        "source": "{{_computed.personalPaymentCandidates ?? []}}",
+                        "item_var": "$ppMethod"
+                    },
+                    "props": {
+                        "data-payment-method": "{{$ppMethod.id}}",
+                        "className": "{{$ppMethod.is_active ? 'ecommerce-flex-center ecommerce:gap-3 ecommerce:border ecommerce:rounded-lg ecommerce:p-3 ecommerce:border-gray-200 ecommerce:dark:border-gray-700 ecommerce:bg-white ecommerce:dark:bg-gray-800' : 'ecommerce-flex-center ecommerce:gap-3 ecommerce:border ecommerce:rounded-lg ecommerce:p-3 ecommerce:border-gray-200 ecommerce:dark:border-gray-700 ecommerce:bg-gray-50 ecommerce:dark:bg-gray-900 ecommerce:opacity-60'}}"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Input",
+                            "actions": [
+                                {
+                                    "comment": "체크하면 개인결제 수단 목록에 더하고, 풀면 뺀다. 기본 유효 기간이 아직 없으면 기본값 7 을 함께 싣는다(저장 검증이 둘을 함께 요구한다).",
+                                    "type": "change",
+                                    "handler": "setState",
+                                    "params": {
+                                        "target": "local",
+                                        "form.order_settings.personal_payment": "{{({ default_expire_days: _local.form?.order_settings?.personal_payment?.default_expire_days ?? 7, ...(_local.form?.order_settings?.personal_payment ?? {}), payment_methods: $event.target.checked ? [...new Set([...(_local.form?.order_settings?.personal_payment?.payment_methods ?? []), $ppMethod.id])] : (_local.form?.order_settings?.personal_payment?.payment_methods ?? []).filter(id => id !== $ppMethod.id) })}}",
+                                        "hasChanges": true
+                                    }
+                                }
+                            ],
+                            "props": {
+                                "type": "checkbox",
+                                "data-testid": "{{'pp-method-checkbox-' + $ppMethod.id}}",
+                                "checked": "{{(_local.form?.order_settings?.personal_payment?.payment_methods ?? []).includes($ppMethod.id)}}",
+                                "disabled": "{{_computed.isReadOnly || !$ppMethod.is_active}}",
+                                "aria-label": "{{$localized($ppMethod._cached_name, 'sirsoft-ecommerce::settings.payment_methods.' + ($ppMethod.id ?? '') + '.name') || $ppMethod.id}}",
+                                "className": "ecommerce:w-4 ecommerce:h-4 ecommerce:rounded ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:text-blue-600 ecommerce:focus:ring-blue-500"
+                            }
+                        },
+                        {
+                            "type": "composite",
+                            "name": "BrandMark",
+                            "if": "{{$ppMethod._cached_brand_mark}}",
+                            "props": {
+                                "brandMark": "{{$ppMethod._cached_brand_mark}}",
+                                "size": 24
+                            }
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Icon",
+                            "if": "{{!$ppMethod._cached_brand_mark}}",
+                            "props": {
+                                "name": "{{$ppMethod._cached_icon ?? 'circle-question'}}",
+                                "className": "ecommerce-text-secondary ecommerce:text-xl"
+                            }
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Div",
+                            "props": {
+                                "className": "ecommerce:flex-1 ecommerce:min-w-0 ecommerce-flex-center ecommerce:gap-2 ecommerce:flex-wrap"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "props": {
+                                        "className": "ecommerce:font-medium ecommerce:text-gray-900 ecommerce:dark:text-gray-100 ecommerce:break-keep"
+                                    },
+                                    "text": "{{$localized($ppMethod._cached_name, 'sirsoft-ecommerce::settings.payment_methods.' + ($ppMethod.id ?? '') + '.name') || $ppMethod.id}}"
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "if": "{{!$ppMethod.is_active}}",
+                                    "props": {
+                                        "data-testid": "{{'pp-method-inactive-badge-' + $ppMethod.id}}",
+                                        "className": "ecommerce:inline-flex ecommerce:items-center ecommerce:whitespace-nowrap ecommerce:px-2 ecommerce:py-0.5 ecommerce:rounded ecommerce:text-xs ecommerce:font-medium ecommerce:bg-gray-100 ecommerce:text-gray-700 ecommerce:dark:bg-gray-800 ecommerce:dark:text-gray-300"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Icon",
+                                            "props": {
+                                                "name": "lock",
+                                                "className": "ecommerce:text-xs ecommerce:mr-1"
+                                            }
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "text": "$t:sirsoft-ecommerce.admin.settings.order_settings.personal_payment.inactive_badge"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "props": {
+                                "className": "ecommerce-text-hint ecommerce:whitespace-nowrap"
+                            },
+                            "text": "{{$ppMethod.pg_provider ? ((((_local.form?.available_pg_providers ?? []).find(p => p.id === $ppMethod.pg_provider))?.name ? $localized(((_local.form?.available_pg_providers ?? []).find(p => p.id === $ppMethod.pg_provider)).name) : $ppMethod.pg_provider)) : ($ppMethod.needs_pg ? $t('sirsoft-ecommerce.admin.settings.order_settings.personal_payment.pg_default') : $t('sirsoft-ecommerce.admin.settings.order_settings.payment_methods.pg_not_required'))}}"
+                        }
+                    ]
+                },
+                {
+                    "comment": "연결 끊긴 수단 — 플러그인이 지워져 결제수단 행이 사라졌거나(`_orphaned`) 목록에 없는 id. 거르기에서는 이미 빠지지만 저장 검증이 거절하므로 [빼기]로 지운다.",
+                    "type": "basic",
+                    "name": "Div",
+                    "iteration": {
+                        "source": "{{_computed.personalPaymentOrphanIds ?? []}}",
+                        "item_var": "$ppOrphanId"
+                    },
+                    "props": {
+                        "className": "ecommerce-flex-center ecommerce:gap-3 ecommerce:border ecommerce:rounded-lg ecommerce:p-3 ecommerce:bg-red-50 ecommerce:dark:bg-red-900/20 ecommerce:border-red-300 ecommerce:dark:border-red-700"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Icon",
+                            "props": {
+                                "name": "link-slash",
+                                "className": "ecommerce:text-red-500 ecommerce:dark:text-red-400"
+                            }
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Div",
+                            "props": {
+                                "className": "ecommerce:flex-1 ecommerce:min-w-0 ecommerce-flex-center ecommerce:gap-2 ecommerce:flex-wrap"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "props": {
+                                        "className": "ecommerce:font-medium ecommerce:text-gray-900 ecommerce:dark:text-gray-100"
+                                    },
+                                    "text": "{{$ppOrphanId}}"
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "props": {
+                                        "data-testid": "{{'pp-method-orphaned-badge-' + $ppOrphanId}}",
+                                        "className": "ecommerce:inline-flex ecommerce:items-center ecommerce:whitespace-nowrap ecommerce:px-2 ecommerce:py-0.5 ecommerce:rounded ecommerce:text-xs ecommerce:font-medium ecommerce:bg-red-100 ecommerce:text-red-800 ecommerce:dark:bg-red-900/30 ecommerce:dark:text-red-400"
+                                    },
+                                    "text": "$t:sirsoft-ecommerce.admin.settings.order_settings.personal_payment.orphaned_badge"
+                                }
+                            ]
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Button",
+                            "actions": [
+                                {
+                                    "comment": "빼기 — 연결 끊긴 id 를 개인결제 수단 목록에서 지운다.",
+                                    "type": "click",
+                                    "handler": "setState",
+                                    "params": {
+                                        "target": "local",
+                                        "form.order_settings.personal_payment": "{{({ default_expire_days: _local.form?.order_settings?.personal_payment?.default_expire_days ?? 7, ...(_local.form?.order_settings?.personal_payment ?? {}), payment_methods: (_local.form?.order_settings?.personal_payment?.payment_methods ?? []).filter(id => id !== $ppOrphanId) })}}",
+                                        "hasChanges": true
+                                    }
+                                }
+                            ],
+                            "props": {
+                                "type": "button",
+                                "data-testid": "{{'pp-method-remove-' + $ppOrphanId}}",
+                                "className": "ecommerce-btn ecommerce-btn-secondary ecommerce-btn-sm",
+                                "disabled": "{{_computed.isReadOnly}}"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "text": "$t:sirsoft-ecommerce.admin.settings.order_settings.personal_payment.remove"
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "type": "basic",
+                    "name": "P",
+                    "if": "{{Array.isArray(_local.form?.order_settings?.payment_methods) && (_computed.personalPaymentCandidates ?? []).length === 0}}",
+                    "props": {
+                        "className": "ecommerce-text-hint"
+                    },
+                    "text": "$t:sirsoft-ecommerce.admin.settings.order_settings.personal_payment.no_candidates"
+                }
+            ]
+        },
+        {
+            "type": "basic",
+            "name": "Span",
+            "if": "{{_local.errors?.['order_settings.personal_payment.payment_methods'] || _local.errors?.['order_settings.personal_payment']}}",
+            "props": {
+                "data-testid": "pp-methods-error",
+                "className": "ecommerce-form-error-xs ecommerce:mt-2 ecommerce:block"
+            },
+            "text": "{{(_local.errors?.['order_settings.personal_payment.payment_methods'] ?? _local.errors?.['order_settings.personal_payment'])?.[0] ?? ''}}"
+        },
+        {
+            "type": "basic",
+            "name": "Span",
+            "if": "{{Object.keys(_local.errors ?? {}).some(k => k.startsWith('order_settings.personal_payment.payment_methods.'))}}",
+            "props": {
+                "data-testid": "pp-method-item-error",
+                "className": "ecommerce-form-error-xs ecommerce:mt-1 ecommerce:block"
+            },
+            "text": "{{Object.entries(_local.errors ?? {}).filter(([k]) => k.startsWith('order_settings.personal_payment.payment_methods.')).map(([, v]) => (Array.isArray(v) ? v[0] : v)).join(' ')}}"
+        },
+        {
+            "id": "personal_payment_expire_days_row",
+            "type": "basic",
+            "name": "Div",
+            "props": {
+                "className": "ecommerce-flex-center ecommerce:gap-2 ecommerce:flex-wrap ecommerce:mt-4 ecommerce:pt-4 ecommerce:border-t ecommerce:border-gray-200 ecommerce:dark:border-gray-700"
+            },
+            "children": [
+                {
+                    "type": "basic",
+                    "name": "Span",
+                    "props": {
+                        "className": "ecommerce-text-body"
+                    },
+                    "text": "$t:sirsoft-ecommerce.admin.settings.order_settings.personal_payment.default_expire_days_label"
+                },
+                {
+                    "type": "basic",
+                    "name": "Input",
+                    "props": {
+                        "type": "number",
+                        "name": "order_settings.personal_payment.default_expire_days",
+                        "aria-label": "$t:sirsoft-ecommerce.admin.settings.order_settings.personal_payment.default_expire_days_label",
+                        "value": "{{_local.form?.order_settings?.personal_payment?.default_expire_days ?? 7}}",
+                        "min": "{{_local?.form?._meta?.limits?.personal_payment_default_expire_days_min ?? 1}}",
+                        "max": "{{_local?.form?._meta?.limits?.personal_payment_default_expire_days_max ?? 90}}",
+                        "step": "1",
+                        "className": "{{_local.errors?.['order_settings.personal_payment.default_expire_days'] ? 'ecommerce-input ecommerce-input-error ecommerce:w-20' : 'ecommerce-input ecommerce:w-20'}}",
+                        "disabled": "{{_computed.isReadOnly}}"
+                    }
+                },
+                {
+                    "type": "basic",
+                    "name": "Span",
+                    "props": {
+                        "className": "ecommerce-text-body"
+                    },
+                    "text": "$t:sirsoft-ecommerce.admin.settings.order_settings.personal_payment.default_expire_days_suffix"
+                },
+                {
+                    "type": "basic",
+                    "name": "P",
+                    "props": {
+                        "className": "ecommerce-form-hint ecommerce:w-full"
+                    },
+                    "text": "$t:sirsoft-ecommerce.admin.settings.order_settings.personal_payment.default_expire_days_hint"
+                },
+                {
+                    "type": "basic",
+                    "name": "Span",
+                    "if": "{{_local.errors?.['order_settings.personal_payment.default_expire_days']}}",
+                    "props": {
+                        "className": "ecommerce-form-error-xs ecommerce:w-full ecommerce:mt-1"
+                    },
+                    "text": "{{_local.errors?.['order_settings.personal_payment.default_expire_days']?.[0] ?? ''}}"
+                }
+            ]
+        },
+        {
+            "comment": "알림톡 안내 — 알림톡은 카카오가 승인한 템플릿이 있어야 나간다. 승인 전에는 보내기 창에서 알림톡이 빠지거나 실패하므로 카드 하단에 미리 알린다.",
+            "id": "personal_payment_alimtalk_notice",
+            "type": "basic",
+            "name": "P",
+            "props": {
+                "className": "ecommerce-form-hint ecommerce:mt-3"
+            },
+            "text": "$t:sirsoft-ecommerce.admin.settings.order_settings.personal_payment.alimtalk_notice"
+        }
+    ]
+}

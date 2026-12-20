@@ -1,0 +1,25 @@
+# audit:allow test-scenario-coverage[cross_product] reason: issue:#930 |
+#   축은 서로 독립인 관심사(입력 검증·상태 전이·권한·일괄·마일리지·현금영수증)를 나열한 것이라 조합마다 별도 테스트를 두지 않는다.
+#   축의 값마다 그 값을 고정하는 테스트가 @scenario 로 묶여 있고, effects 는 면제하지 않는다 — 선언한 부수효과는 전부 테스트 마킹으로 덮인다.
+feature: personal_payment_refund
+
+description: |
+  개인결제 환불·현금영수증 — 금액 부분 환불(합계 ≤ 결제액, 상태 결제 완료 → 부분 환불 → 환불 완료)·
+  부분 취소 불가 수단·수동 송금·PG 거절·마일리지 분배(PG 먼저)·적립 비율 회수·현금영수증 자동 발급/취소/재발급.
+
+  조용히 깨지는 지점:
+    - 부분 환불 뒤 현금영수증을 다시 발급하지 않으면 국세청 발급액이 실제 결제액보다 크게 남는다.
+
+axes:
+  refund: [partial_twice_then_rest, phone_full_only, manual_transfer, pg_rejected, mileage_split]
+  cash_receipt: [auto_issue, partial_refund_reissue, cancel, cancel_failed_issue, cancel_twice, no_provider]
+
+effects:
+  - partial_refunds_accumulate_to_refunded
+  - refund_method_rules
+  - refund_split_restores_mileage_and_reclaims_earn
+  - cash_receipt_issue_cancel_reissue
+  - cash_receipt_cancel_requires_issued_receipt  # 발급 실패만 있거나 이미 취소한 건의 취소 요청은 422, 취소 이력·공급자 호출 없음
+
+test_files:
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/PersonalPayment/PersonalPaymentRefundTest.php

@@ -109,7 +109,6 @@
   "stock_mismatch_warning": "オプション在庫合計と一致しません",
   "selected_count": "{count}個選択されました",
   "total_count": "合計 {count}個",
-  "excel_download": "Excelダウンロード",
   "sort": {
     "latest": "最新順",
     "oldest": "古い順",
@@ -143,7 +142,6 @@
       "price_desc": "価格 高い順"
     },
     "per_page": "{{count}}個",
-    "excel_download": "エクセル ダウンロード",
     "column": {
       "image": "画像",
       "product_name": "商品名",
@@ -256,8 +254,7 @@
       "languages": {
         "ko": "韓国語",
         "en": "English"
-      },
-      "add_language": "言語追加"
+      }
     },
     "description_edit": "商品情報を編集します",
     "basic_info": {
@@ -513,9 +510,6 @@
       }
     },
     "modal": {
-      "add_language": {
-        "title": "言語を追加"
-      },
       "label_period": {
         "title": "ラベル期間設定",
         "description": "ラベルの表示期間を設定します。",
@@ -613,14 +607,6 @@
     "bulk_placeholder": {
       "sales_status": "販売ステータス選択",
       "display_status": "表示ステータス選択"
-    },
-    "excel_download": {
-      "title": "エクセルダウンロード",
-      "option_search": "現在の検索条件でダウンロード",
-      "option_search_desc": "合計{{count}}個の商品がダウンロードされます。",
-      "option_selected": "選択した商品のみダウンロード",
-      "option_selected_desc": "{{count}}個の商品のみダウンロードされます。",
-      "download": "ダウンロード"
     },
     "common": {
       "cancel": "キャンセル",

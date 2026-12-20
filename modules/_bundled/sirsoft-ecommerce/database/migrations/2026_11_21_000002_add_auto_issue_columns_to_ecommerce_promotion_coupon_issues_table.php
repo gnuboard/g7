@@ -2,6 +2,7 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /*
@@ -76,9 +77,9 @@ return new class extends Migration
             });
         }
 
-        if (Schema::hasTable('ecommerce_orders') && ! $this->hasForeignKey(self::SOURCE_ORDER_FOREIGN)) {
+        if (Schema::hasTable('ecommerce_orders') && ! $this->hasForeignKey(self::TABLE, self::SOURCE_ORDER_FOREIGN)) {
             Schema::table(self::TABLE, function (Blueprint $table) {
-                $table->foreign('source_order_id', self::SOURCE_ORDER_FOREIGN)
+                $table->foreign('source_order_id', DB::getTablePrefix().self::SOURCE_ORDER_FOREIGN)
                     ->references('id')->on('ecommerce_orders')->nullOnDelete();
             });
         }
@@ -95,9 +96,9 @@ return new class extends Migration
             return;
         }
 
-        if ($this->hasForeignKey(self::SOURCE_ORDER_FOREIGN)) {
+        if ($this->hasForeignKey(self::TABLE, self::SOURCE_ORDER_FOREIGN)) {
             Schema::table(self::TABLE, function (Blueprint $table) {
-                $table->dropForeign(self::SOURCE_ORDER_FOREIGN);
+                $table->dropForeign($this->foreignKeyName(self::TABLE, self::SOURCE_ORDER_FOREIGN));
             });
         }
 
@@ -123,20 +124,36 @@ return new class extends Migration
     }
 
     /**
-     * 이 테이블에 이름이 같은 외래키가 있는지 확인합니다.
+     * 지정한 이름의 외래키가 이미 있는지 확인합니다. (접두사 없이 만든 이전 설치본의 이름도 있는 것으로 본다)
      *
-     * @param  string  $name  외래키 이름 (프리픽스 제외)
-     * @return bool 있으면 true
+     * @param  string  $table  테이블명 (프리픽스 없는 논리명)
+     * @param  string  $name  외래키 제약 이름 (프리픽스 제외)
+     * @return bool 존재하면 true
      */
-    private function hasForeignKey(string $name): bool
+    private function hasForeignKey(string $table, string $name): bool
     {
-        foreach (Schema::getForeignKeys(self::TABLE) as $foreign) {
-            $foreignName = (string) ($foreign['name'] ?? '');
-            if ($foreignName === $name || str_ends_with($foreignName, $name)) {
-                return true;
+        return $this->foreignKeyName($table, $name) !== null;
+    }
+
+    /**
+     * 지정한 외래키의 실제 이름을 찾습니다. (DB 접두사를 붙인 이름 먼저, 없으면 접두사 없이 만든 이전 설치본의 이름)
+     *
+     * 외래키 이름은 테이블이 아니라 데이터베이스 전체에서 유일해야 해서, 새로 만들 때는 DB 접두사를 붙인다.
+     *
+     * @param  string  $table  테이블명 (프리픽스 없는 논리명)
+     * @param  string  $name  외래키 제약 이름 (프리픽스 제외)
+     * @return string|null 실제 이름 (없으면 null)
+     */
+    private function foreignKeyName(string $table, string $name): ?string
+    {
+        $names = array_column(Schema::getForeignKeys($table), 'name');
+
+        foreach ([DB::getTablePrefix().$name, $name] as $candidate) {
+            if (in_array($candidate, $names, true)) {
+                return $candidate;
             }
         }
 
-        return false;
+        return null;
     }
 };

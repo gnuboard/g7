@@ -33,12 +33,6 @@
     "product_review": {
       "$partial": "partial/admin/product_review.json"
     },
-    "payment_failure_history": {
-      "$partial": "partial/admin/payment_failure_history.json"
-    },
-    "excel_download": {
-      "$partial": "partial/admin/excel_download.json"
-    },
     "personal_payment": {
       "$partial": "partial/admin/personal_payment.json"
     },
@@ -50,12 +44,6 @@
     },
     "product_notice_template": {
       "$partial": "partial/admin/product_notice_template.json"
-    },
-    "deposit": {
-      "$partial": "partial/admin/deposit.json"
-    },
-    "sample": {
-      "$partial": "partial/admin/sample.json"
     },
     "common_info": {
       "$partial": "partial/admin/common_info.json"
@@ -480,6 +468,7 @@
       "claim_reasons": "キャンセル·返品·交換理由",
       "claims": "キャンセル·返品·交換一覧",
       "orderClaims": "注文クレーム履歴",
+      "orderPersonalPayments": "連携個人決済",
       "claim_settings": "配送ポリシークレーム設定",
       "claimRequestContext": "職権受付文脈",
       "exports": "エクスポート一覧",

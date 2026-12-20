@@ -110,7 +110,6 @@
   "stock_mismatch_warning": "Stock mismatch with option totals",
   "selected_count": "{count} selected",
   "total_count": "Total {count}",
-  "excel_download": "Excel Download",
   "sort": {
     "latest": "Latest",
     "oldest": "Oldest",
@@ -145,7 +144,6 @@
     },
     "per_page": "{{count}} items",
     "per_page_one": "{{count}} item",
-    "excel_download": "Excel Download",
     "column": {
       "image": "Image",
       "product_name": "Product Name",
@@ -258,8 +256,7 @@
       "languages": {
         "ko": "Korean",
         "en": "English"
-      },
-      "add_language": "Add Language"
+      }
     },
     "description_edit": "Edit product information",
     "basic_info": {
@@ -516,9 +513,6 @@
       }
     },
     "modal": {
-      "add_language": {
-        "title": "Add Language"
-      },
       "label_period": {
         "title": "Label Period Settings",
         "description": "Set the display period for the label.",
@@ -618,16 +612,6 @@
     "bulk_placeholder": {
       "sales_status": "Select Sales Status",
       "display_status": "Select Display Status"
-    },
-    "excel_download": {
-      "title": "Excel Download",
-      "option_search": "Download by search condition",
-      "option_search_desc": "{{count}} products will be downloaded.",
-      "option_search_desc_one": "{{count}} product will be downloaded.",
-      "option_selected": "Download selected only",
-      "option_selected_desc": "Only {{count}} products will be downloaded.",
-      "option_selected_desc_one": "Only {{count}} product will be downloaded.",
-      "download": "Download"
     },
     "common": {
       "cancel": "Cancel",

@@ -96,7 +96,7 @@ effects:
   - activity_log_empty_and_pagination_are_present
   # ④ 모달 배선
   - batch_change_modal_wires_process_handler_and_close
-  - sms_and_email_modals_bind_their_recipient_fields
+  - email_modal_binds_its_recipient_field
   # ⑤ 비회원 조회 비밀번호 재설정
   - guest_password_modal_is_declared_with_its_id
   - guest_password_modal_posts_to_reset_endpoint_with_confirmation

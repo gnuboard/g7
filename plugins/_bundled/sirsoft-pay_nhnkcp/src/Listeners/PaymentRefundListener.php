@@ -13,6 +13,7 @@ use Modules\Sirsoft\Ecommerce\Contracts\Payment\PaymentLookup;
 use Modules\Sirsoft\Ecommerce\Models\Order;
 use Modules\Sirsoft\Ecommerce\Models\OrderPayment;
 use Modules\Sirsoft\Ecommerce\Models\OrderRefund;
+use Plugins\Sirsoft\PayNhnkcp\Concerns\DecidesPartialCancel;
 use Plugins\Sirsoft\PayNhnkcp\Concerns\DescribesKcpFailure;
 use Plugins\Sirsoft\PayNhnkcp\Exceptions\KcpResultUnknownException;
 use Plugins\Sirsoft\PayNhnkcp\Services\NhnKcpApiService;
@@ -20,6 +21,7 @@ use Plugins\Sirsoft\PayNhnkcp\Services\RestKcpTransport;
 
 class PaymentRefundListener implements HookListenerInterface
 {
+    use DecidesPartialCancel;
     use DescribesKcpFailure;
 
     /** 보낸 뒤 결과를 단정할 수 없는 환불의 오류 코드 — 이커머스 실패 로그의 error_code 로 남는다 */
@@ -90,20 +92,9 @@ class PaymentRefundListener implements HookListenerInterface
             return $supported;
         }
 
-        if ((bool) $payment->is_escrow || $this->isSettledVirtualAccount($payment)) {
-            return false;
-        }
-
         $method = $payment->payment_method instanceof \BackedEnum ? $payment->payment_method->value : (string) $payment->payment_method;
-        if ($method === 'phone' && $payment->paid_at !== null) {
-            // 휴대폰 결제 환불의 「같은 달」은 PG·통신사 정산 월 규칙이라 한국 시간으로 판정한다(D4).
-            // audit:allow datetime-display-user-timezone reason: PG·통신사 정산 월 — Asia/Seoul 고정(D4)
-            return $payment->paid_at->copy()->timezone('Asia/Seoul')->format('Y-m')
-                // audit:allow datetime-display-user-timezone reason: PG·통신사 정산 월 — Asia/Seoul 고정(D4)
-                === now()->copy()->timezone('Asia/Seoul')->format('Y-m');
-        }
 
-        return true;
+        return $this->partialCancelAllowed($method, $payment->paid_at, $this->isVirtualAccount($payment), (bool) $payment->is_escrow);
     }
 
     /**
@@ -116,7 +107,18 @@ class PaymentRefundListener implements HookListenerInterface
      */
     private function isSettledVirtualAccount(OrderPayment $payment): bool
     {
-        return ($this->payments->describePayment($payment)->isVirtualAccount || $payment->vbank_number !== null) && $payment->paid_at !== null;
+        return $this->isVirtualAccount($payment) && $payment->paid_at !== null;
+    }
+
+    /**
+     * 가상계좌 결제인지 판정합니다. (입금 여부와 무관)
+     *
+     * @param  OrderPayment  $payment  결제행
+     * @return bool 가상계좌면 true
+     */
+    private function isVirtualAccount(OrderPayment $payment): bool
+    {
+        return $this->payments->describePayment($payment)->isVirtualAccount || $payment->vbank_number !== null;
     }
 
     /**

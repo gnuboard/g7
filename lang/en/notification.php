@@ -24,6 +24,7 @@ return [
     'channel_disabled_by_extension' => 'Skipped because the channel is disabled in extension settings.',
     'channel_guest_not_allowed' => 'Skipped because this channel does not allow sending to guests.',
     'recipient_email_undeliverable' => 'Skipped because the recipient address cannot receive mail (placeholder email).',
+    'channel_guest_email_empty' => 'Skipped mail because the guest recipient has no email address. SMS and KakaoTalk go to the mobile number.',
     'channel_unavailable' => 'Skipped because the extension providing this channel is inactive or removed.',
 
     // Notification templates
@@ -81,6 +82,7 @@ return [
     'skipped' => [
         'no_recipient_resolved' => 'No recipient matched the recipient rules, so nothing was sent. Rules applied: :rule_names (rule codes: :rules)',
         'guest_email_empty' => 'The guest recipient has no email address, so nothing was sent. (Recipient rules: :rules)',
+        'guest_contact_empty' => 'The guest recipient has neither an email address nor a mobile number, so nothing was sent. (Recipient rules: :rules)',
         'withdrawn_recipient' => 'The member has withdrawn, so nothing was sent over external channels (mail/SMS/AlimTalk). Withdrawal anonymises the contact details, leaving no deliverable address.',
         'member_account_missing' => 'The member this notification was meant for no longer has an account, so nothing was sent. Contact details kept in other records are not used as a substitute. (Recipient rules: :rules)',
     ],

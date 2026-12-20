@@ -12,8 +12,11 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Modules\Sirsoft\Ecommerce\Models\ClaimPayment;
+use Modules\Sirsoft\Ecommerce\Models\PersonalPayment;
 use Modules\Sirsoft\Ecommerce\Support\ClaimPaymentCallback;
 use Modules\Sirsoft\Ecommerce\Support\ClaimPaymentRedirect;
+use Modules\Sirsoft\Ecommerce\Support\PersonalPaymentCallback;
+use Modules\Sirsoft\Ecommerce\Support\PersonalPaymentRedirect;
 
 /**
  * 콜백·서명 컨트롤러의 클레임 결제(CP 채번) 공용 분기입니다.
@@ -160,6 +163,72 @@ trait HandlesClaimPaymentCallbacks
                 'ip' => $request->ip(),
             ]);
 
+            return ResponseHelper::pluginError('sirsoft-pay_nicepayments', 'messages.errors.invalid_request', 422);
+        }
+
+        return null;
+    }
+
+    // ─────────────────────────────────────────────────────────────────────
+    // 개인결제(PP 채번) — 클레임 결제와 같은 자리에 같은 모양의 분기를 둔다
+    // ─────────────────────────────────────────────────────────────────────
+
+    /**
+     * 공개 Support 에 넘길 개인결제 Model 을 되찾습니다(읽기 전용).
+     *
+     * @param  string  $paymentNumber  개인결제 번호
+     * @return PersonalPayment|null 개인결제
+     */
+    protected function findPersonalPaymentModel(string $paymentNumber): ?PersonalPayment
+    {
+        return $this->paymentGateway->findPersonalPaymentModel($paymentNumber, 'nicepayments');
+    }
+
+    /**
+     * 개인결제 승인을 결제번호 단위 콜백 락 안에서 수행하고 결제 링크 화면으로 돌려보냅니다.
+     *
+     * @param  string  $context  콜백 문맥
+     * @param  PersonalPayment  $payment  개인결제
+     * @param  array  $callback  콜백 파라미터
+     * @return RedirectResponse 리다이렉트
+     */
+    protected function approvePersonalPaymentSerialized(string $context, PersonalPayment $payment, array $callback): RedirectResponse
+    {
+        $lock = null;
+
+        try {
+            $lock = $this->acquireOrderCallbackLock($context, (string) $payment->payment_number);
+
+            return PersonalPaymentCallback::approveAndRedirect($payment, $callback);
+        } catch (LockTimeoutException) {
+            $latest = $this->findPersonalPaymentModel((string) $payment->payment_number) ?? $payment;
+
+            return redirect(ScreenUrl::toAbsolute($this->paymentGateway->describePersonalPayment($latest)->isPaid
+                ? PersonalPaymentRedirect::success($latest)
+                : PersonalPaymentRedirect::fail($latest, 'callback_locked')));
+        } finally {
+            $this->releaseOrderCallbackLock($lock);
+        }
+    }
+
+    /**
+     * 서명 요청(SignData)의 개인결제 맥락을 검증합니다. (결제 대기·원화·시도 청구액 일치)
+     *
+     * @param  string  $paymentNumber  개인결제 번호
+     * @param  int  $amount  요청 금액
+     * @return JsonResponse|null 거절 응답 (통과 시 null)
+     */
+    protected function validatePersonalSignDataContext(string $paymentNumber, int $amount): ?JsonResponse
+    {
+        $payment = $this->findPersonalPaymentModel($paymentNumber);
+
+        if (! $payment || $this->paymentGateway->describePersonalPayment($payment)->status !== 'pending') {
+            return ResponseHelper::pluginError('sirsoft-pay_nicepayments', 'messages.errors.invalid_request', 422);
+        }
+
+        $charge = $this->paymentGateway->resolvePersonalPaymentCharge($payment);
+
+        if (strtoupper($charge->currency) !== 'KRW' || $amount !== $charge->minorUnitAmount) {
             return ResponseHelper::pluginError('sirsoft-pay_nicepayments', 'messages.errors.invalid_request', 422);
         }
 

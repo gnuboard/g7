@@ -889,6 +889,107 @@ describe('requestPaymentHandler', () => {
  * 서버는 toss_* 를 코어 값(card·vbank)으로 바꿔 저장하므로 간편결제 종류는 화면 선택에만 남는다.
  * 클레임 추가결제 화면의 상태는 주문서 선택이 아니므로 보지 않는다. 화면 값과 서버 값이 어긋나면 결제창 결정에서 서버가 이긴다.
  */
+describe('개인결제(payment_context=personal_payment) 복귀', () => {
+    const RETURN_URL = '/pay/tok_abc?pp_result=cancelled';
+    const CLOSE_REPORT_URL = '/api/plugins/sirsoft-tosspayments/payment/close-report';
+    let mockG7Core: any;
+    let original: Location;
+
+    const ppData = () => ({
+        order_number: 'PP20261220000001',
+        order_name: '개인결제',
+        amount: 5000,
+        payment_method: 'card',
+        payment_context: 'personal_payment',
+        return_url: RETURN_URL,
+        close_report_url: CLOSE_REPORT_URL,
+    });
+
+    const sdkRejects = (error: Error) => {
+        (window as any).TossPayments = vi.fn().mockReturnValue({
+            payment: vi.fn().mockReturnValue({ requestPayment: vi.fn().mockRejectedValue(error) }),
+        });
+        (window as any).TossPayments.ANONYMOUS = 'ANONYMOUS';
+    };
+
+    beforeEach(() => {
+        vi.spyOn(console, 'info').mockImplementation(() => {});
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        mockG7Core = {
+            api: { get: vi.fn().mockResolvedValue(CLIENT_CONFIG_DATA), post: vi.fn().mockResolvedValue({ success: true }) },
+            state: { setLocal: vi.fn(), get: vi.fn().mockReturnValue({}), getLocal: vi.fn().mockReturnValue({}) },
+            modal: { open: vi.fn() },
+        };
+        (window as any).G7Core = mockG7Core;
+        original = window.location;
+        delete (window as any).location;
+        (window as any).location = { ...original, href: 'https://g7.dev/pay/tok_abc' };
+    });
+
+    afterEach(() => {
+        (window as any).location = original;
+        delete (window as any).G7Core;
+        delete (window as any).TossPayments;
+        vi.restoreAllMocks();
+    });
+
+    // @scenario payment_method=toss_card
+    // @effects pp_cancel_returns_to_return_url
+    it('결제창을 닫으면 닫힘을 보고하고 서버가 준 return_url 로 돌아간다 (주문 취소 API·취소 모달 없음)', async () => {
+        const cancel = new Error('User cancelled');
+        (cancel as any).code = 'USER_CANCEL';
+        sdkRejects(cancel);
+
+        await requestPaymentHandler({ params: { pgPaymentData: ppData() } });
+
+        expect(mockG7Core.api.post).toHaveBeenCalledTimes(1);
+        expect(mockG7Core.api.post).toHaveBeenCalledWith(CLOSE_REPORT_URL, { code: 'USER_CANCEL' });
+        expect(window.location.href).toBe(RETURN_URL);
+        expect(mockG7Core.modal.open).not.toHaveBeenCalled();
+    });
+
+    // @scenario payment_method=toss_card
+    // @effects pp_cancel_returns_to_return_url
+    it('닫힘 보고가 실패해도 return_url 로 돌아간다', async () => {
+        const cancel = new Error('User cancelled');
+        (cancel as any).code = 'USER_CANCEL';
+        sdkRejects(cancel);
+        mockG7Core.api.post.mockRejectedValue(new Error('network'));
+        vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+        await requestPaymentHandler({ params: { pgPaymentData: ppData() } });
+
+        expect(window.location.href).toBe(RETURN_URL);
+    });
+
+    // @scenario payment_method=toss_card
+    // @effects pp_failure_hands_message_to_pay_handler
+    it('결제창 오류는 주문서 오류 모달을 열지 않고 문구를 담아 던진다 (결제 링크 화면 핸들러가 보여 준다)', async () => {
+        sdkRejects(new Error('카드사 점검 중'));
+
+        await expect(requestPaymentHandler({ params: { pgPaymentData: ppData() } })).rejects.toThrow('카드사 점검 중');
+
+        expect(mockG7Core.modal.open).not.toHaveBeenCalled();
+        expect(mockG7Core.api.post).not.toHaveBeenCalled();
+        expect(window.location.href).toBe('https://g7.dev/pay/tok_abc');
+    });
+
+    // @scenario payment_method=toss_card
+    // @effects pp_return_url_ignored_outside_personal_payment
+    it('payment_context 가 개인결제가 아니면 return_url 을 쓰지 않는다 (주문 취소 경로 유지)', async () => {
+        const cancel = new Error('User cancelled');
+        (cancel as any).code = 'USER_CANCEL';
+        sdkRejects(cancel);
+        const data = { ...ppData(), order_number: 'ORD-PP-1', payment_context: 'order' };
+
+        await requestPaymentHandler({ params: { pgPaymentData: data } });
+
+        expect(window.location.href).toBe('https://g7.dev/pay/tok_abc');
+        expect(mockG7Core.api.post).toHaveBeenCalledWith('/modules/sirsoft-ecommerce/orders/ORD-PP-1/cancel-payment', expect.anything(), undefined);
+        expect(mockG7Core.modal.open).toHaveBeenCalledWith('tosspayments_payment_cancel_modal');
+    });
+});
+
 describe('resolveSelectedMethodId', () => {
     // @scenario payment_method=toss_kakaopay
     // @effects checkout_selected_easy_pay_opens_direct_window

@@ -439,6 +439,43 @@ class AlimtalkChannelDriverTest extends PluginTestCase
     }
 
     /**
+     * 이메일 없이 휴대폰만 있는 비회원(코어 7.2.3)은 data 에 번호가 없어도 수신자의 휴대폰으로 발송한다.
+     *
+     * @effects guest_phone_resolved_from_notifiable_phone
+     *
+     * @return void 반환값 없음
+     */
+    public function test_휴대폰만_있는_비회원은_수신자의_휴대폰으로_발송한다(): void
+    {
+        Bus::fake();
+        $guest = new GuestNotifiable(null, '홍길동', 'ko', '01077776666');
+        $builder = $this->spyBuilder();
+
+        $this->makeDriver($this->templateRow(), $builder)->send($guest, $this->notification(['name' => '홍길동']));
+
+        Bus::assertDispatched(SendMessageJob::class);
+        $this->assertSame('01077776666', $builder->calls[0]['to']);
+    }
+
+    /**
+     * data 의 번호가 있으면 그 번호가 먼저다(종전 계약 유지).
+     *
+     * @effects guest_phone_resolved_from_notifiable_phone
+     *
+     * @return void 반환값 없음
+     */
+    public function test_data의_번호가_수신자_휴대폰보다_먼저다(): void
+    {
+        Bus::fake();
+        $guest = new GuestNotifiable(null, '홍길동', 'ko', '01077776666');
+        $builder = $this->spyBuilder();
+
+        $this->makeDriver($this->templateRow(), $builder)->send($guest, $this->notification(['name' => '홍길동', AlimtalkChannelDriver::RECIPIENT_PHONE_KEY => '010-1111-2222']));
+
+        $this->assertSame('01011112222', $builder->calls[0]['to']);
+    }
+
+    /**
      * 스냅샷 본문의 변수를 알림 data로 치환해 발송한다.
      *
      * @effects snapshot_content_substituted_with_notification_data

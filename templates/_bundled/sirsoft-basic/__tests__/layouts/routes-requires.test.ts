@@ -42,6 +42,8 @@ const SHOP_MYPAGE_PATHS = [
     '/mypage/claims',
     '/mypage/claims/:claim_number',
     '/mypage/claims/:claim_number/edit',
+    // 개인결제 목록 — 쇼핑몰이 꺼지면 열리지 않는다
+    '/mypage/personal-payments',
     '/mypage/mileage',
     '/mypage/wishlist',
     '/mypage/addresses',
@@ -66,10 +68,11 @@ describe('routes.json requires', () => {
 
     // @scenario surface=routes
     // @effects routes_require_their_module
-    it('쇼핑 경로 17개와 쇼핑 마이페이지 11개는 sirsoft-ecommerce 를 요구한다', () => {
+    it('쇼핑 경로 18개와 쇼핑 마이페이지 12개는 sirsoft-ecommerce 를 요구한다', () => {
         const shop = routes.filter((r) => r.path.startsWith(SHOP_PREFIX));
-        // 쿠폰존(/shop/coupons) 추가로 14개, 기획전 목록·상세(/shop/exhibitions·/shop/exhibition/:slug) 추가로 16개, 라벨별 상품 목록(/shop/label/:slug) 추가로 17개
-        expect(shop).toHaveLength(17);
+        // 쿠폰존(/shop/coupons) 추가로 14개, 기획전 목록·상세(/shop/exhibitions·/shop/exhibition/:slug) 추가로 16개, 라벨별 상품 목록(/shop/label/:slug) 추가로 17개,
+        // 개인결제 결제 링크(/shop/personal-payment/:token) 추가로 18개
+        expect(shop).toHaveLength(18);
         expect(shop.find((r) => r.path.endsWith('/label/:slug'))?.layout).toBe('shop/label');
         [...shop, ...SHOP_MYPAGE_PATHS.map(route)].forEach((r) =>
             expect(r.requires, r.path).toEqual({ modules: ['sirsoft-ecommerce'] }),
@@ -101,8 +104,8 @@ describe('routes.json requires', () => {
         const rest = routes.filter((r) => !guarded.has(r.path) && !r.path.startsWith(SHOP_PREFIX));
         expect(rest.map((r) => r.path)).toEqual(expect.arrayContaining(['/', '/login', '/register', '/users/:userId', '/search', '/mypage/profile', '/mypage/notifications', '/mypage/activity']));
         rest.forEach((r) => expect(r.requires, r.path).toBeUndefined());
-        // 표의 행 수 합계 = 11 + 17 + 11 + 1 + 1 = 41 (게시판 경로에 새글 모음·그룹 메인 추가, 쇼핑 경로에 리뷰 모아보기, 쿠폰존·쿠폰함·내 리뷰·기획전 목록·상세·라벨별 상품 목록) + 플러그인 화면 1(수신거부)
-        expect(routes.filter((r) => r.requires).length).toBe(42);
+        // 표의 행 수 합계 = 11 + 18 + 12 + 1 + 1 = 43 (게시판 경로에 새글 모음·그룹 메인 추가, 쇼핑 경로에 리뷰 모아보기, 쿠폰존·쿠폰함·내 리뷰·기획전 목록·상세·라벨별 상품 목록, 개인결제 결제 링크·목록) + 플러그인 화면 1(수신거부)
+        expect(routes.filter((r) => r.requires).length).toBe(44);
     });
 
     // @scenario surface=routes

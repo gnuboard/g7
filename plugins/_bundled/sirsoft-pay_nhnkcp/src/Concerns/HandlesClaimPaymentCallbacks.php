@@ -12,8 +12,11 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Modules\Sirsoft\Ecommerce\Models\ClaimPayment;
+use Modules\Sirsoft\Ecommerce\Models\PersonalPayment;
 use Modules\Sirsoft\Ecommerce\Support\ClaimPaymentCallback;
 use Modules\Sirsoft\Ecommerce\Support\ClaimPaymentRedirect;
+use Modules\Sirsoft\Ecommerce\Support\PersonalPaymentCallback;
+use Modules\Sirsoft\Ecommerce\Support\PersonalPaymentRedirect;
 
 /**
  * 콜백·승인키 컨트롤러의 클레임 결제(CP 채번) 공용 분기입니다.
@@ -186,6 +189,103 @@ trait HandlesClaimPaymentCallbacks
         if ($charge === null) {
             return ResponseHelper::pluginError('sirsoft-pay_nhnkcp', 'messages.responses.currency_not_chargeable', 422);
         }
+
+        if (strtoupper($charge->currency) !== 'KRW' || ($currency !== null && strtoupper($currency) !== 'KRW')) {
+            return ResponseHelper::pluginError('sirsoft-pay_nhnkcp', 'messages.responses.krw_only', 422);
+        }
+
+        if ($amount !== $charge->minorUnitAmount) {
+            return ResponseHelper::pluginError('sirsoft-pay_nhnkcp', 'messages.responses.claim_amount_mismatch', 422);
+        }
+
+        return null;
+    }
+
+    // ─────────────────────────────────────────────────────────────────────
+    // 개인결제(PP 채번) — 클레임 결제와 같은 자리에 같은 모양의 분기를 둔다
+    // ─────────────────────────────────────────────────────────────────────
+
+    /**
+     * 공개 Support 에 넘길 개인결제 Model 을 되찾습니다(읽기 전용).
+     *
+     * @param  string  $paymentNumber  개인결제 번호
+     * @return PersonalPayment|null 개인결제
+     */
+    protected function findPersonalPaymentModel(string $paymentNumber): ?PersonalPayment
+    {
+        return $this->bridge->findPersonalPaymentModel($paymentNumber, 'nhnkcp');
+    }
+
+    /**
+     * 개인결제 승인을 결제번호 단위 콜백 락 안에서 수행하고 결제 링크 화면으로 돌려보냅니다.
+     *
+     * @param  string  $context  콜백 문맥
+     * @param  PersonalPayment  $payment  개인결제
+     * @param  array  $callback  콜백 파라미터
+     * @return RedirectResponse 리다이렉트
+     */
+    protected function approvePersonalPaymentSerialized(string $context, PersonalPayment $payment, array $callback): RedirectResponse
+    {
+        $lock = null;
+
+        try {
+            $lock = $this->acquireOrderCallbackLock($context, (string) $payment->payment_number);
+
+            return PersonalPaymentCallback::approveAndRedirect($payment, $callback);
+        } catch (LockTimeoutException) {
+            $latest = $this->findPersonalPaymentModel((string) $payment->payment_number) ?? $payment;
+
+            return redirect(ScreenUrl::toAbsolute($this->bridge->describePersonalPayment($latest)->isPaid
+                ? PersonalPaymentRedirect::success($latest)
+                : PersonalPaymentRedirect::fail($latest, 'callback_locked')));
+        } finally {
+            $this->releaseOrderCallbackLock($lock);
+        }
+    }
+
+    /**
+     * 결제창 단계 실패를 결제 링크 화면으로 돌려보내고 그 시도를 닫습니다.
+     *
+     * @param  string  $paymentNumber  개인결제 번호
+     * @param  string|null  $errorCode  실패 코드 (null 이면 사용자 취소)
+     * @return RedirectResponse|null 리다이렉트 (못 찾으면 null)
+     */
+    protected function redirectPersonalWindowFailure(string $paymentNumber, ?string $errorCode): ?RedirectResponse
+    {
+        $payment = $this->findPersonalPaymentModel($paymentNumber);
+
+        if (! $payment) {
+            return null;
+        }
+
+        $this->bridge->markPersonalPaymentWindowClosed($paymentNumber, 'nhnkcp', $errorCode ?? 'USER_CANCEL');
+
+        return $errorCode === null
+            ? redirect(ScreenUrl::toAbsolute(PersonalPaymentRedirect::cancelled($payment)))
+            : redirect(ScreenUrl::toAbsolute(PersonalPaymentRedirect::fail($payment, $errorCode)));
+    }
+
+    /**
+     * 모바일 승인키 요청의 개인결제 맥락을 검증합니다. (결제 대기·원화·시도 청구액 일치 — 링크 토큰이 권한이라 소유자 대조는 없다)
+     *
+     * @param  string  $paymentNumber  개인결제 번호
+     * @param  int  $amount  요청 금액
+     * @param  string|null  $currency  요청 통화
+     * @return JsonResponse|null 거절 응답 (통과 시 null)
+     */
+    protected function validatePersonalApprovalKeyContext(string $paymentNumber, int $amount, ?string $currency): ?JsonResponse
+    {
+        $payment = $this->findPersonalPaymentModel($paymentNumber);
+
+        if (! $payment) {
+            return ResponseHelper::pluginError('sirsoft-pay_nhnkcp', 'messages.responses.personal_payment_not_found', 404);
+        }
+
+        if ($this->bridge->describePersonalPayment($payment)->status !== 'pending') {
+            return ResponseHelper::pluginError('sirsoft-pay_nhnkcp', 'messages.responses.personal_payment_not_payable', 422);
+        }
+
+        $charge = $this->bridge->resolvePersonalPaymentCharge($payment);
 
         if (strtoupper($charge->currency) !== 'KRW' || ($currency !== null && strtoupper($currency) !== 'KRW')) {
             return ResponseHelper::pluginError('sirsoft-pay_nhnkcp', 'messages.responses.krw_only', 422);

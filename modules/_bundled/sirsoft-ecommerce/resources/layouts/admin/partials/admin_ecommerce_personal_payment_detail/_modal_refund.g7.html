@@ -1,0 +1,175 @@
+<!-- 개인결제 환불 창(D3·N-2). 여는 버튼이 서버에서 환불 가능액을 받아 `_global.ppRefund.estimate` 에 둔다:
+  환불 가능액 = PG(현금) 결제분 잔액 + 마일리지 잔액. 기본 분배는 PG 결제분 먼저, 넘는 몫을 마일리지로 돌려준다 —
+  운영자가 「마일리지로 돌려줄 몫」 을 직접 고치면 그 뒤로는 금액을 바꿔도 다시 계산하지 않는다(`mileageTouched`).
+  PG 가 부분 취소를 못 하는 수단(`supports_partial` 거짓)이면 PG 방식은 남은 결제분 전액만 된다 — 금액 칸을 잠근다.
+  방식: PG 취소 / 수동 송금(무통장 입금 결제는 수동 송금만). 수동 송금은 환불 계좌와 「송금했습니다」 확인이 있어야 한다.
+  PG 방식 건은 처음에 방식을 고르지 않는다(PG 취소만) — PG 가 환불을 거절하면(422 `refund_failed`, `can_manual_transfer`)
+  그때 방식 선택을 열고(`manualUnlocked`) 수동 송금으로 바꾸며 이유를 창 안에 남긴다(계획 E 「방식 선택은 거절 뒤에만 열림」).
+  바깥 클릭·Esc 로 닫히지 않게 막는다 — 금액을 다루는 창이라 실수로 사라지면 안 된다. -->
+<partial description="Personal Payment Detail - Refund Modal">
+  <modal data-type="composite" data-ref="modal_pp_refund" title="$t:sirsoft-ecommerce.admin.personal_payment_detail.refund.title" size="md" :closeOnOverlayClick="false" :closeOnEscape="false">
+    <div class="ecommerce:space-y-4">
+      <div data-ref="refund_loading" data-if="{{_global.ppRefund?.loading === true}}" class="ecommerce:py-6 ecommerce:text-center ecommerce-text-muted ecommerce:text-sm">
+        <icon name="spinner" class="ecommerce:animate-spin" size="sm"/>
+        <span>$t:sirsoft-ecommerce.admin.personal_payment_detail.refund.loading</span>
+      </div>
+      <div data-ref="refund_fail_message" data-if="{{!!_global.ppRefund?.failMessage}}" role="alert" class="ecommerce-alert-error ecommerce:text-sm">{{_global.ppRefund?.failMessage ?? ''}}</div>
+      <div data-ref="refund_pending_warning" data-if="{{_global.ppRefund?.estimate?.has_pending_refund === true}}" role="alert" class="ecommerce-alert-warning ecommerce:text-sm">$t:sirsoft-ecommerce.admin.personal_payment_detail.refund.pending_warning</div>
+      <div data-ref="refund_form" data-if="{{_global.ppRefund?.loading !== true &amp;&amp; !!_global.ppRefund?.estimate}}" class="ecommerce:space-y-4">
+        <!-- 환불 가능액 요약 — 운영자가 대조할 근거 -->
+        <div data-ref="refund_summary" class="ecommerce:rounded-lg ecommerce:border ecommerce:border-gray-200 ecommerce:dark:border-gray-700 ecommerce:bg-gray-50 ecommerce:dark:bg-gray-900 ecommerce:p-3 ecommerce:grid ecommerce:grid-cols-2 ecommerce:gap-y-1 ecommerce:text-sm">
+          <div class="ecommerce-text-muted">$t:sirsoft-ecommerce.admin.personal_payment_detail.refund.refundable</div>
+          <div data-ref="refund_refundable_value" class="ecommerce:text-right ecommerce:font-semibold ecommerce-text-primary">{{Number(_global.ppRefund?.estimate?.refundable_amount ?? 0).toLocaleString()}}</div>
+          <div class="ecommerce-text-muted">$t:sirsoft-ecommerce.admin.personal_payment_detail.refund.pg_remaining</div>
+          <div class="ecommerce:text-right ecommerce-text-primary">{{Number(_global.ppRefund?.estimate?.pg_remaining ?? 0).toLocaleString()}}</div>
+          <div class="ecommerce-text-muted">$t:sirsoft-ecommerce.admin.personal_payment_detail.refund.mileage_remaining</div>
+          <div class="ecommerce:text-right ecommerce-text-primary">{{Number(_global.ppRefund?.estimate?.mileage_remaining ?? 0).toLocaleString()}}P</div>
+        </div>
+        <!-- 환불 금액 -->
+        <div>
+          <label class="ecommerce-form-label-block">
+            <span>$t:sirsoft-ecommerce.admin.personal_payment_detail.refund.amount</span>
+            <span class="ecommerce-text-required">*</span>
+          </label>
+          <div class="ecommerce:flex ecommerce:gap-2">
+            <input data-ref="refund_amount_input" type="number" name="amount" :min="1" value="{{_global.ppRefund?.amount ?? ''}}" disabled="{{_global.ppRefund?.estimate?.supports_partial === false &amp;&amp; _global.ppRefund?.method === 'pg' &amp;&amp; Number(_global.ppRefund?.estimate?.mileage_remaining ?? 0) === 0}}" class="ecommerce-input ecommerce:flex-1 ecommerce:min-w-0">
+              <on type="input">
+                <!-- 금액 — 마일리지 몫을 손대지 않았으면 「PG 먼저」 규칙으로 다시 나눈다 -->
+                <set-state target="global" ppRefund.amount="{{$event.target.value}}" ppRefund.mileage_restore_amount="{{_global.ppRefund?.mileageTouched === true ? _global.ppRefund?.mileage_restore_amount : Math.max(0, Number($event.target.value || 0) - Number(_global.ppRefund?.estimate?.pg_remaining ?? 0))}}"/>
+              </on>
+            </input>
+            <button data-ref="refund_full_button" type="button" class="ecommerce-btn ecommerce-btn-outline ecommerce:shrink-0">
+              <on type="click">
+                <!-- 전액 — 환불 가능액 전부, 마일리지 몫은 마일리지 잔액 전부 -->
+                <set-state target="global" ppRefund.amount="{{_global.ppRefund?.estimate?.refundable_amount ?? 0}}" ppRefund.mileage_restore_amount="{{_global.ppRefund?.estimate?.mileage_remaining ?? 0}}" :ppRefund.mileageTouched="false"/>
+              </on>
+              $t:sirsoft-ecommerce.admin.personal_payment_detail.refund.full
+            </button>
+          </div>
+          <span data-if="{{!!_global.ppRefund?.errors?.amount}}" class="ecommerce-form-error-xs ecommerce:mt-1 ecommerce:block">{{_global.ppRefund?.errors?.amount?.[0] ?? ''}}</span>
+          <span data-ref="refund_partial_unsupported_hint" data-if="{{_global.ppRefund?.estimate?.supports_partial === false &amp;&amp; _global.ppRefund?.method === 'pg'}}" class="ecommerce-text-hint ecommerce:mt-1 ecommerce:block">$t:sirsoft-ecommerce.admin.personal_payment_detail.refund.partial_unsupported</span>
+        </div>
+        <!-- 마일리지로 돌려줄 몫 — 마일리지로 결제한 몫이 있을 때만 -->
+        <div data-ref="refund_mileage_block" data-if="{{Number(_global.ppRefund?.estimate?.mileage_remaining ?? 0) > 0}}">
+          <label class="ecommerce-form-label-block">$t:sirsoft-ecommerce.admin.personal_payment_detail.refund.mileage_restore</label>
+          <input data-ref="refund_mileage_input" type="number" name="mileage_restore_amount" :min="0" value="{{_global.ppRefund?.mileage_restore_amount ?? 0}}" class="ecommerce-input ecommerce:w-full">
+            <on type="input">
+              <!-- 마일리지 몫을 직접 고치면 그 뒤로는 자동 분배하지 않는다 -->
+              <set-state target="global" ppRefund.mileage_restore_amount="{{$event.target.value}}" :ppRefund.mileageTouched="true"/>
+            </on>
+          </input>
+          <span data-if="{{!!_global.ppRefund?.errors?.mileage_restore_amount}}" class="ecommerce-form-error-xs ecommerce:mt-1 ecommerce:block">{{_global.ppRefund?.errors?.mileage_restore_amount?.[0] ?? ''}}</span>
+          <span class="ecommerce-text-hint ecommerce:mt-1 ecommerce:block">$t:sirsoft-ecommerce.admin.personal_payment_detail.refund.mileage_restore_hint|pg={{Math.max(0, Number(_global.ppRefund?.amount || 0) - Number(_global.ppRefund?.mileage_restore_amount || 0)).toLocaleString()}}</span>
+        </div>
+        <!-- 환불 방식 — PG 결제분이 남아 있을 때만(전부 마일리지면 방식이 없다). 수동 방식 건은 처음부터 수동 송금,
+          PG 방식 건은 PG 가 거절한 뒤에만 연다 — 그 전에 수동 송금을 고르게 하면 PG 취소를 건너뛴 기록만 남는다 -->
+        <div data-ref="refund_method_block" data-if="{{Number(_global.ppRefund?.estimate?.pg_remaining ?? 0) > 0 &amp;&amp; (_global.ppRefund?.estimate?.method === 'manual_transfer' || _global.ppRefund?.manualUnlocked === true)}}">
+          <label class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.personal_payment_detail.refund.method</label>
+          <div class="ecommerce:flex ecommerce:flex-col ecommerce:gap-2">
+            <label data-if="{{_global.ppRefund?.estimate?.method !== 'manual_transfer'}}" class="ecommerce:flex ecommerce:items-center ecommerce:gap-2 ecommerce:text-sm ecommerce-text-body">
+              <input data-ref="refund_method_pg" type="radio" name="refund_method" value="pg" checked="{{_global.ppRefund?.method === 'pg'}}" class="ecommerce:w-4 ecommerce:h-4">
+                <on type="change">
+                  <!-- PG 취소 -->
+                  <set-state target="global" ppRefund.method="pg"/>
+                </on>
+              </input>
+              <span>$t:sirsoft-ecommerce.admin.personal_payment_detail.refund.method_pg</span>
+            </label>
+            <label class="ecommerce:flex ecommerce:items-center ecommerce:gap-2 ecommerce:text-sm ecommerce-text-body">
+              <input data-ref="refund_method_manual" type="radio" name="refund_method" value="manual_transfer" checked="{{_global.ppRefund?.method === 'manual_transfer'}}" class="ecommerce:w-4 ecommerce:h-4">
+                <on type="change">
+                  <!-- 수동 송금 — 운영자가 고객 계좌로 직접 보내고 기록만 남긴다 -->
+                  <set-state target="global" ppRefund.method="manual_transfer"/>
+                </on>
+              </input>
+              <span>$t:sirsoft-ecommerce.admin.personal_payment_detail.refund.method_manual</span>
+            </label>
+          </div>
+        </div>
+        <!-- 수동 송금 계좌 -->
+        <div data-ref="refund_bank_block" data-if="{{_global.ppRefund?.method === 'manual_transfer' &amp;&amp; Number(_global.ppRefund?.estimate?.pg_remaining ?? 0) > 0}}" class="ecommerce:space-y-3 ecommerce:rounded-lg ecommerce:border ecommerce:border-gray-200 ecommerce:dark:border-gray-700 ecommerce:p-3">
+          <div class="ecommerce:grid ecommerce:grid-cols-1 ecommerce:gap-3">
+            <responsive on="640-" class-merge="ecommerce:grid-cols-3"/>
+            <input data-ref="refund_bank_name" type="text" name="refund_bank_name" value="{{_global.ppRefund?.refund_bank_name ?? ''}}" placeholder="$t:sirsoft-ecommerce.admin.personal_payment_detail.refund.bank_name" aria-label="$t:sirsoft-ecommerce.admin.personal_payment_detail.refund.bank_name">
+              <on type="change">
+                <!-- 은행 -->
+                <set-state target="global" ppRefund.refund_bank_name="{{$event.target.value}}"/>
+              </on>
+            </input>
+            <input data-ref="refund_bank_account" type="text" name="refund_bank_account" value="{{_global.ppRefund?.refund_bank_account ?? ''}}" placeholder="$t:sirsoft-ecommerce.admin.personal_payment_detail.refund.bank_account" aria-label="$t:sirsoft-ecommerce.admin.personal_payment_detail.refund.bank_account">
+              <on type="change">
+                <!-- 계좌번호 -->
+                <set-state target="global" ppRefund.refund_bank_account="{{$event.target.value}}"/>
+              </on>
+            </input>
+            <input data-ref="refund_bank_holder" type="text" name="refund_bank_holder" value="{{_global.ppRefund?.refund_bank_holder ?? ''}}" placeholder="$t:sirsoft-ecommerce.admin.personal_payment_detail.refund.bank_holder" aria-label="$t:sirsoft-ecommerce.admin.personal_payment_detail.refund.bank_holder">
+              <on type="change">
+                <!-- 예금주 -->
+                <set-state target="global" ppRefund.refund_bank_holder="{{$event.target.value}}"/>
+              </on>
+            </input>
+          </div>
+          <label class="ecommerce:flex ecommerce:items-start ecommerce:gap-2 ecommerce:text-sm ecommerce-text-body ecommerce:cursor-pointer">
+            <input data-ref="refund_confirm_transferred" type="checkbox" name="confirm_transferred" checked="{{_global.ppRefund?.confirm_transferred === true}}" class="ecommerce:mt-0.5 ecommerce:w-4 ecommerce:h-4">
+              <on type="change">
+                <!-- 송금 확인 — 수동 송금은 이 확인이 있어야 서버가 받는다 -->
+                <set-state target="global" ppRefund.confirm_transferred="{{$event.target.checked}}"/>
+              </on>
+            </input>
+            <span>$t:sirsoft-ecommerce.admin.personal_payment_detail.refund.confirm_transferred</span>
+          </label>
+          <span data-if="{{!!_global.ppRefund?.errors?.confirm_transferred}}" class="ecommerce-form-error-xs ecommerce:block">{{_global.ppRefund?.errors?.confirm_transferred?.[0] ?? ''}}</span>
+        </div>
+        <!-- 사유 -->
+        <div>
+          <label class="ecommerce-form-label-block">$t:sirsoft-ecommerce.admin.personal_payment_detail.refund.reason</label>
+          <textarea data-ref="refund_reason" name="reason" value="{{_global.ppRefund?.reason ?? ''}}" placeholder="$t:sirsoft-ecommerce.admin.personal_payment_detail.refund.reason_placeholder" class="ecommerce-input ecommerce:w-full ecommerce-textarea-sm">
+            <on type="change">
+              <!-- 사유 — 활동 로그와 고객 환불 알림에 남는다 -->
+              <set-state target="global" ppRefund.reason="{{$event.target.value}}"/>
+            </on>
+          </textarea>
+        </div>
+      </div>
+    </div>
+    <footer>
+      <button data-ref="refund_close_button" type="button" class="ecommerce-btn ecommerce-btn-outline" disabled="{{_global.ppRefund?.busy === true}}">
+        <on type="click">
+          <close-modal/>
+        </on>
+        $t:sirsoft-ecommerce.admin.personal_payment_detail.refund.cancel
+      </button>
+      <button data-ref="refund_submit_button" type="button" class="ecommerce-flex-center ecommerce-btn ecommerce-btn-danger" disabled="{{_global.ppRefund?.busy === true || _global.ppRefund?.loading === true || !_global.ppRefund?.estimate?.refundable || !(Number(_global.ppRefund?.amount || 0) > 0) || (_global.ppRefund?.method === 'manual_transfer' &amp;&amp; Number(_global.ppRefund?.estimate?.pg_remaining ?? 0) > 0 &amp;&amp; _global.ppRefund?.confirm_transferred !== true)}}">
+        <on type="click">
+          <!-- 환불 실행 — 요청 중 잠금(PG 취소가 두 번 나가지 않게). PG 거절이면 방식을 수동 송금으로 바꾸고 이유를 창에 남긴다 -->
+          <sequence confirm="$t:sirsoft-ecommerce.admin.personal_payment_detail.refund.confirm">
+            <set-state target="global" :ppRefund.busy="true" :ppRefund.errors="null" :ppRefund.failMessage="null"/>
+            <api-call target="/api/modules/sirsoft-ecommerce/admin/personal-payments/{{personalPayment?.data?.payment_number}}/refunds" method="POST" :auth_required="true">
+              <body amount="{{Number(_global.ppRefund?.amount || 0)}}" mileage_restore_amount="{{Number(_global.ppRefund?.estimate?.mileage_remaining ?? 0) > 0 ? Number(_global.ppRefund?.mileage_restore_amount || 0) : null}}" reason="{{_global.ppRefund?.reason ?? ''}}" method="{{_global.ppRefund?.method ?? 'pg'}}" refund_bank_name="{{_global.ppRefund?.refund_bank_name ?? ''}}" refund_bank_account="{{_global.ppRefund?.refund_bank_account ?? ''}}" refund_bank_holder="{{_global.ppRefund?.refund_bank_holder ?? ''}}" confirm_transferred="{{_global.ppRefund?.confirm_transferred === true}}"/>
+              <success>
+                <set-state target="global" :ppRefund.busy="false"/>
+                <close-modal/>
+                <refetch-data-source dataSourceId="personalPayment"/>
+                <refetch-data-source dataSourceId="personalPaymentLogs"/>
+                <toast type="success" message="{{response?.message ?? '$t:sirsoft-ecommerce.admin.personal_payment_detail.refund.done'}}"/>
+              </success>
+              <fail>
+                <conditions>
+                  <when if="{{error.errors?.code === 'refund_failed' &amp;&amp; error.errors?.can_manual_transfer === true}}">
+                    <set-state target="global" :ppRefund.busy="false" :ppRefund.manualUnlocked="true" ppRefund.method="manual_transfer" ppRefund.failMessage="{{$t('sirsoft-ecommerce.admin.personal_payment_detail.refund.pg_failed_switch', { message: error.errors?.message || error.message })}}"/>
+                    <refetch-data-source dataSourceId="personalPaymentLogs"/>
+                  </when>
+                  <else>
+                    <set-state target="global" :ppRefund.busy="false" ppRefund.errors="{{error.errors ?? null}}" ppRefund.failMessage="{{error.message}}"/>
+                  </else>
+                </conditions>
+              </fail>
+            </api-call>
+          </sequence>
+        </on>
+        <icon data-if="{{_global.ppRefund?.busy === true}}" name="spinner" class="ecommerce:animate-spin" size="sm"/>
+        <span>$t:sirsoft-ecommerce.admin.personal_payment_detail.refund.submit</span>
+      </button>
+    </footer>
+  </modal>
+</partial>

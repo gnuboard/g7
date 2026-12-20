@@ -62,5 +62,9 @@
   "notify-expiring-coupons": {
     "label": "クーポン失効予定の通知",
     "description": "まもなく失効するクーポンを会員に通知します(失効予定通知を有効にした場合のみ)。"
+  },
+  "expire-personal-payments": {
+    "label": "個人決済の期限切れ処理",
+    "description": "決済期限を過ぎた個人決済を期限切れにし、期限切れ通知を送信します。"
   }
 }

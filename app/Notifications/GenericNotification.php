@@ -124,6 +124,15 @@ class GenericNotification extends BaseNotification
                     return [];
                 }
 
+                // 휴대폰만 있는 비회원(이메일 없음)은 메일 채널만 건너뛴다 — 문자·알림톡은 계속 간다(7.2.3).
+                if ($this->channel === 'mail' && $notifiable instanceof GuestNotifiable && ! $notifiable->hasEmail()) {
+                    $this->logSkippedChannels([
+                        ['channel' => $this->channel, 'reason' => 'notification.channel_guest_email_empty'],
+                    ], $notifiable);
+
+                    return [];
+                }
+
                 // 메일을 보낼 수 없는 주소(비어 있음·예약 도메인 `.invalid` 대체 주소)는 메일 채널을 건너뛴다.
                 if ($this->isMailUndeliverable($notifiable, $this->channel)) {
                     $this->logSkippedChannels([

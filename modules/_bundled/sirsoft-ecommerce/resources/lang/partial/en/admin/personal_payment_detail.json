@@ -1,66 +1,242 @@
 {
-  "title": "Personal Payment Detail",
+  "title": "Personal Payment Details",
+  "description": "View the recipient, payment, refunds, cash receipt and activity log of one payment link",
   "meta": {
-    "payment_number": "Payment No.",
-    "created_at": "Created",
-    "status": "Status"
+    "created_at": "Created"
   },
   "actions": {
     "list": "List",
+    "copy": "Duplicate as new",
     "edit": "Edit",
+    "edit_no_permission": "You do not have permission to edit personal payments.",
+    "cancel": "Cancel",
     "delete": "Delete"
   },
-  "product_info": {
-    "paid_at": "Paid At",
-    "payment_method": "Payment Method",
-    "payer_name": "Payer Name",
-    "approval_number": "Approval No.",
-    "transaction_id": "Transaction ID",
-    "view_receipt": "View Receipt"
+  "tabs": {
+    "basic_info": "Basic Info",
+    "payment_info": "Payment Info",
+    "refunds": "Refund History",
+    "activity_log": "Activity Log"
   },
-  "status_message": {
-    "pending": "Payment is pending.",
-    "completed": "Payment has been completed.",
-    "expired": "Payment has expired."
+  "confirm": {
+    "cancel": "Cancel this personal payment? The customer will no longer be able to pay with this link.",
+    "delete": "Delete this personal payment? This cannot be undone.",
+    "regenerate_link": "Create a new link? Links already sent will no longer work."
   },
-  "member_info": {
-    "title": "Member Info",
-    "buyer_title": "Buyer Info",
+  "toast": {
+    "cancelled": "The personal payment was cancelled.",
+    "deleted": "The personal payment was deleted."
+  },
+  "after_banner": {
+    "created": "The personal payment was created. Send the payment link to the customer?",
+    "updated_customer": "Send the changes to the customer again?",
+    "updated_recipient": "The recipient changed. Send the link to the new recipient.",
+    "send_now": "Send link",
+    "send_again": "Send link again",
+    "close": "Close"
+  },
+  "basic": {
+    "title": "Basic information",
+    "payment_number": "Payment number",
+    "tax_type": "Tax type",
+    "expires_at": "Expires",
+    "past_due": "Past due",
+    "updated_at": "Last updated",
+    "paid_at": "Paid at",
+    "refunded_at": "Refunded at",
+    "cancelled_at": "Cancelled at",
+    "creator": "Created by",
+    "allowed_methods": "Allowed payment methods",
+    "order": "Linked order"
+  },
+  "recipient": {
+    "title": "Recipient",
     "name": "Name",
-    "buyer_name": "Name",
-    "member_id": "Member ID",
+    "phone": "Mobile",
     "email": "Email",
-    "phone": "Phone"
+    "locale": "Notification language",
+    "member": "Member"
   },
-  "payment_detail": {
-    "title": "Payment Detail",
-    "payment_number": "Payment No.",
-    "order_number": "Order No.",
-    "created_at": "Created",
-    "expired_at": "Expires"
-  },
-  "payment_link": {
-    "title": "Payment Link",
+  "link": {
+    "title": "Payment link",
     "copy": "Copy",
-    "open": "Open"
+    "copied": "The payment link was copied.",
+    "copy_failed": "Could not copy. Select the address and copy it manually.",
+    "open": "Open",
+    "regenerate": "Recreate",
+    "regenerated": "A new payment link was created.",
+    "send": "Send"
+  },
+  "payment": {
+    "title": "Payment information",
+    "empty": "No payment attempt yet.",
+    "method": "Payment method",
+    "status": "Payment status",
+    "pg_provider": "PG",
+    "pg_amount": "Paid amount",
+    "mileage_amount": "Mileage used",
+    "paid_at": "Paid at",
+    "transaction_id": "Transaction ID",
+    "approval_number": "Approval number",
+    "card": "Card",
+    "installment": "{{months}}-month installment",
+    "deposit_account": "Deposit account",
+    "deposit_due": "Deposit due {{date}}",
+    "depositor": "Depositor {{name}}",
+    "pg_error": "PG error code: {{code}}",
+    "view_receipt": "View receipt",
+    "confirm_deposit": "Confirm deposit",
+    "attempts": "Payment attempts"
+  },
+  "refunds": {
+    "title": "Refunds",
+    "summary": "Paid {{paid}} · Refunded {{refunded}} · Refundable {{refundable}}",
+    "refund": "Refund",
+    "empty": "No refunds.",
+    "mileage_restored": "Mileage restored {{amount}}P",
+    "mileage_reclaimed": "Earned mileage reclaimed {{amount}}P",
+    "columns": {
+      "refund_number": "Refund number",
+      "amount": "Amount",
+      "method": "Method",
+      "reason": "Reason",
+      "status": "Status",
+      "refunded_at": "Processed at"
+    }
+  },
+  "refund": {
+    "title": "Refund",
+    "loading": "Loading the refundable amount.",
+    "pending_warning": "A refund is in progress. Try again after it finishes.",
+    "refundable": "Refundable",
+    "pg_remaining": "PG paid balance",
+    "mileage_remaining": "Mileage balance",
+    "amount": "Refund amount",
+    "full": "Full",
+    "partial_unsupported": "This payment method does not support partial cancellation, so only the full PG balance can be refunded.",
+    "mileage_restore": "Amount returned as mileage",
+    "mileage_restore_hint": "Amount refunded through PG: {{pg}}",
+    "method": "Refund method",
+    "method_pg": "Cancel PG payment",
+    "method_manual": "Manual transfer (send to the account yourself)",
+    "bank_name": "Bank",
+    "bank_account": "Account number",
+    "bank_holder": "Account holder",
+    "confirm_transferred": "I have transferred the money to the customer's account.",
+    "reason": "Reason",
+    "reason_placeholder": "Enter the refund reason",
+    "cancel": "Close",
+    "submit": "Refund",
+    "confirm": "Refund the entered amount? This cannot be undone.",
+    "done": "Refunded.",
+    "pg_failed_switch": "The PG rejected the refund ({{message}}). To process it as a manual transfer, enter the account and refund again."
+  },
+  "deposit": {
+    "title": "Confirm deposit",
+    "description": "Enter the actual amount deposited. If it matches the billed amount, the payment becomes paid and the customer is notified.",
+    "due_amount": "Billed amount",
+    "depositor_name": "Depositor name",
+    "amount": "Actual deposit",
+    "mismatch": "This differs from the billed amount. Check the amount again.",
+    "cancel": "Close",
+    "submit": "Confirm deposit",
+    "done": "The deposit was confirmed."
+  },
+  "cash_receipt": {
+    "title": "Cash receipt",
+    "issued": "Issued",
+    "requested": "Customer request: {{type}} · {{identifier}}",
+    "not_issued": "No cash receipt has been issued.",
+    "purpose": "Purpose",
+    "type_income": "Income deduction",
+    "type_expense": "Expense proof",
+    "amount": "Issued amount",
+    "identifier": "Number",
+    "identifier_type": "Identifier",
+    "identifier_phone": "Mobile number",
+    "identifier_card": "Cash receipt card",
+    "identifier_business": "Business registration number",
+    "identifier_placeholder": "Digits only",
+    "issue_number": "Approval number",
+    "view": "View receipt",
+    "issue": "Issue",
+    "issue_title": "Issue cash receipt",
+    "issued_toast": "The cash receipt was issued.",
+    "reissue": "Reissue",
+    "reissue_confirm": "Cancel the current receipt and reissue it for the remaining amount?",
+    "reissued": "The cash receipt was reissued.",
+    "cancel": "Cancel receipt",
+    "cancel_confirm": "Cancel the cash receipt?",
+    "cancelled": "The cash receipt was cancelled.",
+    "modal_cancel": "Close",
+    "history": "History",
+    "transaction_issue": "Issue",
+    "transaction_cancel": "Cancel",
+    "status_in_progress": "In progress",
+    "status_completed": "Completed",
+    "status_failed": "Failed"
+  },
+  "mileage": {
+    "title": "Mileage",
+    "history_link": "Mileage history",
+    "allow_use": "Mileage use allowed",
+    "allowed": "Allowed",
+    "not_allowed": "Not allowed",
+    "earn_amount": "To be earned",
+    "earned_amount": "Earned",
+    "earn_reclaimed_amount": "Earned mileage reclaimed",
+    "used_amount": "Used",
+    "use_restored_amount": "Use restored",
+    "earn_notice": "Mileage is earned as soon as payment completes and reclaimed in proportion to refunds. The order rule of earning after purchase confirmation does not apply.",
+    "use_status": {
+      "held": "Held",
+      "confirmed": "Confirmed",
+      "restored": "Restored"
+    },
+    "use_status_hint": {
+      "held": "Deducted and held until payment completes (including while awaiting deposit). Returned on expiry or cancellation.",
+      "confirmed": "Payment completed, so the use is confirmed.",
+      "restored": "Ended without payment, so it was all returned."
+    },
+    "earn_skipped": {
+      "no_earn_payment_method": "Not earned because the payment method is excluded from earning.",
+      "points_used": "Not earned because mileage was used for this payment (no earning when mileage is used)."
+    },
+    "transaction_link": "View this transaction in mileage history"
   },
   "memo": {
-    "title": "Memo",
-    "edit": "Edit"
+    "title": "Admin memo",
+    "edit": "Edit",
+    "empty": "No memo.",
+    "placeholder": "Only administrators can see this memo",
+    "cancel": "Cancel",
+    "save": "Save",
+    "saved": "The memo was saved."
+  },
+  "send": {
+    "title": "Send payment link",
+    "description": "Choose the channels to send to. It is sent immediately.",
+    "description_updated": "Sends the changed request again. The notification starts with \"The request has changed\".",
+    "loading": "Checking the available channels.",
+    "no_channel": "No channel is available now. Copy the link and deliver it yourself.",
+    "close": "Close",
+    "submit": "Send",
+    "done": "The payment link was sent."
   },
   "log": {
-    "title": "Activity Log",
-    "count": "{{count}} items",
-    "count_one": "{{count}} item",
+    "title": "Activity log",
     "sort": "Sort",
-    "sort_options": {
-      "latest": "Date (Latest)",
-      "oldest": "Date (Oldest)"
-    },
-    "per_page": "Per Page",
+    "sort_desc": "Newest first",
+    "sort_asc": "Oldest first",
+    "per_page": "Per page",
+    "per_page_option": "{{count}} per page",
+    "collapse": "Collapse",
+    "expand": "Expand",
+    "empty": "No activity log.",
+    "system": "System",
     "columns": {
-      "processed_at": "Date",
-      "processor": "Processor",
+      "date": "Date",
+      "actor": "By",
       "event": "Event"
     }
   }

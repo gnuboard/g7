@@ -13,6 +13,7 @@ enum ExportTypeEnum: string
     case ORDERS = 'orders';     // 주문내역
     case PRODUCTS = 'products'; // 상품내역
     case MILEAGE = 'mileage';   // 마일리지 내역
+    case PERSONAL_PAYMENTS = 'personal_payments'; // 개인결제 내역
 
     /**
      * 화면 표시 라벨을 반환합니다.

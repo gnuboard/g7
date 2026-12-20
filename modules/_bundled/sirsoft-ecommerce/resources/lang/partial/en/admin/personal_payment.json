@@ -1,78 +1,255 @@
 {
   "title": "Personal Payment Management",
-  "description": "Create and manage individual payment links",
-  "add": "Add",
+  "description": "Create and send payment links, and manage payments and refunds",
+  "header": {
+    "create": "Create personal payment"
+  },
   "search": {
     "field": {
-      "payment_number": "Payment Number",
-      "member_name": "Member Name",
-      "member_id": "Member ID",
-      "product_name": "Product Name"
+      "all": "All",
+      "payment_number": "Payment number",
+      "recipient_name": "Recipient name",
+      "recipient_phone": "Recipient mobile",
+      "member_email": "Member email",
+      "title": "Description",
+      "order_number": "Original order number"
     },
-    "placeholder": "Enter search term",
-    "reset": "Reset"
+    "placeholder": "Enter a search term",
+    "search": "Search",
+    "reset": "Reset",
+    "edit_search": "Edit filters",
+    "detail_search": "Advanced search",
+    "column_select": "Columns"
   },
   "filter": {
-    "status": "Payment Status",
-    "payment_method": "Payment Method",
-    "date_search": "Date Search",
-    "date_type": "Date basis",
-    "amount": "Amount",
-    "all": "All",
-    "pending": "Pending",
-    "completed": "Completed",
-    "expired": "Expired",
-    "card": "Credit Card",
-    "bank_transfer": "Bank Transfer",
-    "kakao_pay": "Kakao Pay",
-    "naver_pay": "Naver Pay",
-    "created_at": "Created Date",
-    "expired_at": "Expiry Date",
-    "start_date": "Start Date",
-    "end_date": "End Date",
-    "min_amount": "Min Amount",
-    "max_amount": "Max Amount"
-  },
-  "table": {
-    "total_count": "Total {{count}}",
-    "sort": {
-      "created_at_desc": "Created Date (Latest)",
-      "created_at_asc": "Created Date (Oldest)",
-      "amount_desc": "Amount (High to Low)",
-      "amount_asc": "Amount (Low to High)"
+    "status": "Status",
+    "payment_method": "Payment method",
+    "payment_method_inactive": "(off)",
+    "payment_method_placeholder": "Select payment methods",
+    "payment_method_no_options": "No payment methods to choose from",
+    "period": "Period",
+    "date_type_label": "Date type",
+    "date_type": {
+      "created_at": "Created",
+      "expires_at": "Due date",
+      "paid_at": "Paid"
     },
-    "per_page": "{{count}} per page",
-    "columns": {
-      "no": "No",
-      "payment_number": "Payment Number",
-      "status": "Status",
-      "member_info": "Member Info",
-      "product_name": "Product Name",
-      "amount": "Amount",
-      "order_number": "Order Number",
-      "created_at": "Created Date",
-      "expired_at": "Expiry Date",
-      "payment_method": "Payment Method",
-      "paid_at": "Paid Date",
-      "actions": "Actions"
+    "date_quick": {
+      "today": "Today",
+      "week": "7 days",
+      "month": "1 month"
+    },
+    "amount": "Amount",
+    "min_amount": "Min amount",
+    "max_amount": "Max amount",
+    "member": "Member",
+    "member_select": "Select member",
+    "member_search_placeholder": "Search by name or email",
+    "member_search_initial": "Type to search members",
+    "order_link": "Order link",
+    "order_link_option": {
+      "all": "All",
+      "linked": "Linked",
+      "unlinked": "Not linked"
+    },
+    "recipient_type": "Recipient type",
+    "recipient_type_option": {
+      "all": "All",
+      "member": "Member",
+      "guest": "Guest"
+    },
+    "all": "All",
+    "chip_with_count": "{{label}} {{count}}",
+    "detail_title": "Advanced filters"
+  },
+  "preset": {
+    "label": "Saved searches",
+    "manage": "Manage saved searches",
+    "save": "Save search",
+    "applied": "Applied the saved search \"{{name}}\"",
+    "modal": {
+      "save_title": "Save search",
+      "name_placeholder": "Search name",
+      "save": "Save",
+      "manage_title": "Manage saved searches",
+      "manage_empty": "No saved searches",
+      "add_new": "Save current filters",
+      "edit_title": "Rename saved search",
+      "delete_title": "Delete saved search",
+      "delete_confirm": "Delete the saved search \"{{name}}\"?"
     }
   },
-  "dropdown": {
-    "search_by_member": "Search by Member Name",
-    "view_member_info": "View Member Info",
-    "view_order_detail": "View Order Detail",
-    "view_detail": "View Detail",
+  "columns": {
+    "payment_number": "Payment number",
+    "status": "Status",
+    "recipient": "Recipient",
+    "title": "Description",
+    "amount": "Amount",
+    "order": "Original order",
+    "created_at": "Created",
+    "expires_at": "Due date",
+    "payment_method": "Payment method",
+    "paid_at": "Paid",
+    "refunded_amount": "Refunded",
+    "pg_provider": "PG",
+    "transaction_id": "Transaction ID",
+    "creator": "Created by",
+    "tax_type": "Tax type",
+    "mileage_used": "Mileage used",
+    "mileage_earn": "Mileage earned",
+    "actions": "Actions"
+  },
+  "table": {
+    "total_count": "{{count}} in total",
+    "empty": "No personal payments yet",
+    "empty_filtered": "No personal payments match the filters",
+    "past_due": "Past due",
+    "recipient_sub": "{{type}} · {{phone}}"
+  },
+  "sort": {
+    "created_at_desc": "Newest first",
+    "created_at_asc": "Oldest first",
+    "amount_desc": "Highest amount",
+    "amount_asc": "Lowest amount",
+    "expires_at_asc": "Due soonest"
+  },
+  "recipient_menu": {
+    "search_by_member": "Search by this member",
+    "view_member": "Member details"
+  },
+  "row_action": {
+    "menu_label": "Actions for {{number}}",
+    "view_detail": "Details",
     "edit": "Edit",
-    "copy_link": "Copy Link",
+    "copy": "Duplicate as new",
+    "copy_link": "Copy link",
+    "send": "Send",
+    "extend": "Extend due date",
+    "cancel": "Cancel",
     "delete": "Delete"
   },
-  "status": {
-    "pending": "Pending",
-    "completed": "Completed",
-    "expired": "Expired"
+  "row_confirm": {
+    "cancel_title": "Cancel personal payment",
+    "cancel_message": "Cancel {{number}} \"{{title}}\"? The customer will no longer be able to pay with this link.",
+    "cancel_confirm": "Cancel payment",
+    "delete_title": "Delete personal payment",
+    "delete_message": "Delete {{number}} \"{{title}}\"?",
+    "delete_confirm": "Delete",
+    "extend_title": "Extend due date",
+    "extend_message": "Choose a new due date for {{number}} \"{{title}}\".",
+    "extend_confirm": "Extend",
+    "done": {
+      "cancel": "Cancelled",
+      "delete": "Deleted",
+      "extend": "Due date extended"
+    }
   },
-  "mobile": {
-    "created_at": "Created Date",
-    "expired_at": "Expiry Date"
+  "bulk": {
+    "selected_count": "{{count}} selected",
+    "action_placeholder": "Choose a bulk action",
+    "action": {
+      "send": "Send link",
+      "cancel": "Cancel",
+      "delete": "Delete",
+      "extend": "Extend due date"
+    },
+    "channels": "Channels",
+    "expires_at": "New due date",
+    "expires_date": "New due date",
+    "expires_time": "New due time",
+    "apply": "Apply",
+    "confirm_title": "Confirm bulk action",
+    "preview_loading": "Checking the selected items...",
+    "confirm_target": "{{target}} of the {{selected}} selected will be processed.",
+    "confirm_expires_at": "New due date: {{expires_at}}",
+    "confirm_channels": "Channels: {{channels}}",
+    "confirm_skipped": "{{count}} will be skipped",
+    "skip_group": "{{reason}} — {{count}}",
+    "execute": "Run",
+    "result_title": "Bulk action result",
+    "result_summary": "Processed {{processed}} · Skipped {{skipped}}",
+    "skip_reason": {
+      "not_pending": "Not pending",
+      "not_cancellable": "Cannot be cancelled",
+      "in_progress": "Customer is paying",
+      "has_payment": "Has a payment record",
+      "expired": "Already expired",
+      "waiting_deposit": "Awaiting deposit",
+      "pg_close_failed": "Could not close the PG virtual account",
+      "not_found": "Not found",
+      "no_recipient_mail": "No recipient email",
+      "no_recipient_sms": "No recipient mobile",
+      "no_recipient_alimtalk": "No recipient mobile (KakaoTalk)",
+      "channel_unavailable": "Channel unavailable",
+      "template_inactive": "No active template",
+      "send_failed": "Send failed",
+      "not_extendable": "Cannot be extended",
+      "not_deletable": "Cannot be deleted",
+      "unknown_action": "Unknown action",
+      "status_waiting_deposit": "Awaiting deposit",
+      "status_paid": "Paid",
+      "status_partial_refunded": "Partially refunded",
+      "status_refunded": "Refunded",
+      "status_expired": "Expired",
+      "status_cancelled": "Already cancelled"
+    },
+    "channel_skipped_title": "Sent on other channels, skipped one channel: {{count}}"
+  },
+  "message": {
+    "link_copied": "Payment link copied",
+    "link_copy_failed": "Could not copy the payment link. Check the link on the detail screen"
+  },
+  "export": {
+    "type_label": "Personal payments"
+  },
+  "common": {
+    "status": {
+      "pending": "Pending",
+      "waiting_deposit": "Awaiting deposit",
+      "paid": "Paid",
+      "partial_refunded": "Partially refunded",
+      "refunded": "Refunded",
+      "expired": "Expired",
+      "cancelled": "Cancelled"
+    },
+    "edit_block_reason": {
+      "status_waiting_deposit": "It is awaiting a deposit and cannot be edited. Cancel it and create a new one.",
+      "status_paid": "It has been paid and cannot be edited. Refund it on the detail screen.",
+      "status_partial_refunded": "It has been partially refunded and cannot be edited. Refund it on the detail screen.",
+      "status_refunded": "It has been refunded and cannot be edited.",
+      "status_expired": "It has expired and cannot be edited. Duplicate it to create a new one.",
+      "status_cancelled": "It has been cancelled and cannot be edited. Duplicate it to create a new one.",
+      "in_progress": "The customer has the payment window open. Try again in 10 minutes."
+    },
+    "delete_block_reason": {
+      "has_payment": "It has a payment record and cannot be deleted. Close it by cancelling or refunding.",
+      "in_progress": "The customer has the payment window open, so it cannot be deleted now."
+    },
+    "channel": {
+      "mail": "Email",
+      "sms": "SMS",
+      "alimtalk": "KakaoTalk"
+    },
+    "channel_reason": {
+      "channel_unavailable": "This channel is unavailable",
+      "template_inactive": "No active notification template",
+      "no_recipient_mail": "The recipient has no email address",
+      "no_recipient_sms": "The recipient has no mobile number",
+      "no_recipient_alimtalk": "The recipient has no mobile number",
+      "send_failed": "Could not be sent"
+    },
+    "send_status": {
+      "sent": "Sent",
+      "skipped": "Skipped",
+      "failed": "Failed"
+    },
+    "recipient_type": {
+      "member": "Member",
+      "guest": "Guest"
+    },
+    "tax_type": {
+      "taxable": "Taxable",
+      "tax_free": "Tax-free"
+    }
   }
 }

@@ -1,0 +1,78 @@
+# audit:allow test-scenario-coverage[cross_product] reason: issue:#930 |
+#   축은 서로 독립인 관심사(입력 검증·상태 전이·권한·일괄·마일리지·현금영수증)를 나열한 것이라 조합마다 별도 테스트를 두지 않는다.
+#   축의 값마다 그 값을 고정하는 테스트가 @scenario 로 묶여 있고, effects 는 면제하지 않는다 — 선언한 부수효과는 전부 테스트 마킹으로 덮인다.
+feature: personal_payment_checkout
+
+description: |
+  개인결제 고객 결제 흐름 — 링크 화면(개인정보 최소)·결제 시작·PG 승인·이중 승인 void·가상계좌 입금 통보·무통장 입금 확인·
+  기한 만료(스케줄 전에도 410)·마일리지 사용(보류 → 닫힘 복원 → 적립)·마일리지 전액 결제.
+
+  조용히 깨지는 지점:
+    - 기한 판정이 상태에 기대면 만료 스케줄이 늦을 때 기한 지난 링크로 결제된다 — 언제나 시각으로 본다.
+    - 결제 완료가 주문 경로(재고·쿠폰·주문 훅·주문 마일리지)를 타면 상품 없는 결제가 주문 장부를 건드린다.
+
+axes:
+  view: [valid, invalid, deleted, order_linked, cancelled, expired, throttled]
+  method: [card, dbank, vbank, vbank_deposit_after_expired, vbank_deposit_after_cancelled, vbank_deposit_in_time, vbank_deposit_past_due_before_expire]
+  pay_guard: [past_due, amount_changed, method_not_allowed, method_removed_from_settings, first_attempt_return_url, status_paid, status_waiting_deposit, status_cancelled, method_turned_off, below_min_order_amount, concurrent_start]
+  approve: [paid, replay, double, amount_mismatch, double_void_restore, race_void_restore, dbank_confirm]
+  expire: [pending, in_progress, rerun, vbank_waiting, dbank_waiting, vbank_close_failed]
+  mileage: [guest_viewer, other_member, owner, full, recipient_change, window_closed_then_paid_without_mileage, failed_restore, expired_restore, cancelled_restore, disabled_fields_ignored, guest_fields_ignored, earn_preview, earn_validation, earn_idempotent, no_earn_method, no_earn_points_used, reclaim_shortfall, not_allowed, min_use, use_unit, max_use, insufficient_balance, refund_split_operator, order_path_untouched]
+  tax: [taxable, tax_free, taxable_with_mileage]
+  mypage: [own_only, guest_same_phone_hidden, guest_viewer]
+  cash_receipt: [pg_issued_recorded]
+
+effects:
+  - public_view_hides_personal_data
+  - pg_issued_cash_receipt_recorded_without_reissue
+  - pay_start_returns_pg_payment_data
+  - pay_start_guards
+  - dbank_waiting_then_confirm_deposit
+  - approve_completes_without_order_side_effects
+  - approve_amount_mismatch_voids
+  - vbank_deposit_notification
+  - expire_command_transitions_once
+  - mileage_use_hold_restore_and_earn
+  - full_mileage_payment_completes_without_pg
+  - recipient_change_resets_mileage
+  - unsigned_return_paths_require_return_ticket
+  - pay_start_return_url_is_payment_link
+  - double_approval_void_restores_held_mileage
+  - restored_hold_is_not_counted_as_used
+  - held_mileage_restored_once_per_close_path
+  - pg_payment_data_tax_split
+  - payment_complete_hooks_fire_once
+  - success_redirect_is_payment_link
+  - bridge_record_carries_recipient
+  - mileage_fields_ignored_when_disabled_or_guest
+  - mileage_earn_preview_follows_rounding_rule
+  - mileage_earn_amount_validated
+  - mileage_earn_once_on_repeated_notification
+  - mileage_earn_skipped_by_site_rules
+  - mileage_reclaim_capped_at_balance
+  - mileage_use_rules_enforced
+  - mileage_refund_split_by_operator
+  - mileage_order_paths_never_called
+  - public_view_hides_order_number
+  - public_view_shows_closed_status
+  - public_view_throttled
+  - pay_start_rejects_closed_status
+  - pay_start_rejects_method_turned_off
+  - pay_methods_exclude_below_min_amount
+  - pay_start_supersedes_previous_attempt
+  - expire_command_three_branches
+  - expire_command_keeps_vbank_when_close_fails
+  - deposit_after_close_records_and_notifies_staff
+  - mypage_lists_only_own_member_payments
+
+test_files:
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/PersonalPayment/PersonalPaymentCheckoutTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/PersonalPayment/PersonalPaymentValidationFixesTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/PersonalPayment/PersonalPaymentMileageTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/PersonalPayment/PublicPersonalPaymentViewTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/PersonalPayment/PublicPersonalPaymentPayTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/PersonalPayment/PersonalPaymentExpireCommandTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/PersonalPayment/PersonalPaymentApproveTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/PersonalPayment/PersonalPaymentDepositTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/PersonalPayment/MypagePersonalPaymentTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Playwright/specs/admin/personal-payment.spec.ts

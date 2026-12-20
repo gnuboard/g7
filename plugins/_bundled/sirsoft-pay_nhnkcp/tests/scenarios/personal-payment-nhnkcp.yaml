@@ -1,0 +1,28 @@
+feature: personal_payment_nhnkcp
+
+description: |
+  개인결제(PP 채번) nhnkcp 연동 — 개인결제 필터 구독, 다른 PG 시도 통과, 불완전·실패 콜백은 PG 호출 전 거절,
+  휴대폰 부분 취소는 결제한 달에만. 콜백·결제창 닫힘·가상계좌 통보 분기는 브리지(PersonalPaymentLookup)로 모듈에 넘긴다.
+
+axes:
+  case: [partial_cancel_card, partial_cancel_phone, partial_cancel_vbank, callback_success, callback_failure, callback_user_cancel, close_report, mobile_approval_key, vbank_notify_deposit, vbank_notify_cancel, refund_full, refund_partial, refund_rejected, approve_matched, approve_vbank_issued, approve_window_mismatch, approve_response_mismatch, approve_void]
+
+effects:
+  - pp_listeners_subscribe_filters
+  - pp_approval_rejects_before_pg_call
+  - pp_partial_cancel_rule
+  - pp_partial_cancel_matches_order_rule                       # 주문 판정과 같은 본문(DecidesPartialCancel) — 입금된 가상계좌 전액만
+  - kcp_pp_success_callback_approves_through_personal_payment_callback
+  - kcp_pp_window_failure_is_recorded_through_the_bridge
+  - kcp_pp_close_report_is_recorded_through_the_bridge
+  - kcp_pp_mobile_approval_key_is_gated_by_the_personal_payment_charge
+  - kcp_pp_vbank_notify_records_personal_payment_deposit
+  - kcp_pp_refund_full_and_partial
+  - kcp_pp_approve_verifies_amount_and_voids_on_mismatch
+
+test_files:
+  - plugins/_bundled/sirsoft-pay_nhnkcp/tests/Unit/Listeners/PersonalPaymentListenersTest.php
+  - plugins/_bundled/sirsoft-pay_nhnkcp/tests/Feature/Controllers/PersonalPaymentCallbackTest.php
+  - plugins/_bundled/sirsoft-pay_nhnkcp/tests/Feature/Controllers/PersonalPaymentVbankWebhookTest.php
+  - plugins/_bundled/sirsoft-pay_nhnkcp/tests/Feature/Listeners/PersonalPaymentRefundListenerTest.php
+  - plugins/_bundled/sirsoft-pay_nhnkcp/tests/Feature/Listeners/PersonalPaymentApproveListenerTest.php

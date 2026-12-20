@@ -9,11 +9,11 @@
 
 | 훅 이름 | 유형 | 설명 | 발행 위치 |
 |---|---|---|---|
-| `sirsoft-pay_nicepayments.payment.after_authorize` | action | 나이스페이먼츠 서버 승인 완료 후 | `src/Controllers/PaymentCallbackController.php:337` |
+| `sirsoft-pay_nicepayments.payment.after_authorize` | action | 나이스페이먼츠 서버 승인 완료 후 | `src/Controllers/PaymentCallbackController.php:367` |
 | `sirsoft-pay_nicepayments.payment.after_cancel` | action | 나이스페이먼츠 결제 취소 완료 후 | `src/Services/NicePaymentsApiService.php:349` |
-| `sirsoft-pay_nicepayments.payment.before_authorize` | action | 나이스페이먼츠 서버 승인 API 호출 전 | `src/Controllers/PaymentCallbackController.php:332` |
+| `sirsoft-pay_nicepayments.payment.before_authorize` | action | 나이스페이먼츠 서버 승인 API 호출 전 | `src/Controllers/PaymentCallbackController.php:362` |
 | `sirsoft-pay_nicepayments.payment.before_cancel` | action | 나이스페이먼츠 결제 취소 API 호출 전 (본인인증 등 확장 지점) | `src/Services/NicePaymentsApiService.php:326` |
-| `sirsoft-pay_nicepayments.payment.refund_failed` | action | — | `src/Listeners/PaymentRefundListener.php:194` |
+| `sirsoft-pay_nicepayments.payment.refund_failed` | action | — | `src/Listeners/PaymentRefundListener.php:191` |
 <!-- @generated:hooks-published END -->
 
 <!-- @intent START -->
@@ -43,6 +43,11 @@
 | `sirsoft-ecommerce.payment.refund` | filter | `PaymentRefundListener` | `processRefund` | 10 |
 | `sirsoft-ecommerce.payment.registered_pg_providers` | filter | `RegisterPgProviderListener` | `registerProvider` | 10 |
 | `sirsoft-ecommerce.payment.supports_partial_cancel` | filter | `PaymentRefundListener` | `supportsPartialCancel` | 10 |
+| `sirsoft-ecommerce.personal_payment.approve` | filter | `PersonalPaymentApproveListener` | `processApprove` | 10 |
+| `sirsoft-ecommerce.personal_payment.close_vbank` | filter | `PersonalPaymentListener` | `closeVbank` | 10 |
+| `sirsoft-ecommerce.personal_payment.refund` | filter | `PersonalPaymentListener` | `processRefund` | 10 |
+| `sirsoft-ecommerce.personal_payment.supports_partial_cancel` | filter | `PersonalPaymentListener` | `supportsPartialCancel` | 10 |
+| `sirsoft-ecommerce.personal_payment.void_approval` | filter | `PersonalPaymentApproveListener` | `voidApproval` | 10 |
 | `sirsoft-ecommerce.settings.filter_available_payment_methods` | filter | `RegisterEasyPayMethodsListener` | `injectEasyPayMethods` | 40 |
 <!-- @generated:hooks-subscribed END -->
 
@@ -80,6 +85,18 @@
 모두 간편결제라 나이스페이먼츠 결제취소 API 가 그 자리에서 환불을 끝냅니다 — 전부 `true` 입니다.
 선언을 빠뜨리면(코어 기본값 `false`) 그 수단의 환불이 전부 운영자 승인 대기로 쌓입니다. 계약은
 이커머스 `modules/_bundled/sirsoft-ecommerce/docs/extension-points.md` "결제수단 능력 선언" 절이 갖습니다.
+
+### 개인결제(PP)
+
+이커머스 개인결제(`PP` 채번)의 PG 필터 `personal_payment.approve`·`void_approval` 은 `PersonalPaymentApproveListener` 가,
+`refund`·`close_vbank`·`supports_partial_cancel` 은 `PersonalPaymentListener` 가 구현합니다. 승인 본문은 클레임 추가결제 승인과 같고,
+다른 점은 **가상계좌를 받는 것**(승인 결과가 가상계좌 발급이면 입금 대기 결과를 돌려주고, 입금 통보는 `recordPersonalPaymentDeposit()` 으로 반영)과
+청구액이 이 시도의 PG 몫(마일리지를 뺀 금액)이라는 것입니다. 결제창 닫힘은 `markPersonalPaymentWindowClosed()` 로 보고합니다.
+
+개인결제 **현금영수증은 아직 구현하지 않았습니다** — 나이스페이먼츠 현금영수증 공급자 작업 범위입니다. 그때까지 이 결제사로 받은 개인결제에는
+관리자·고객 화면에서 현금영수증을 발급할 수 없습니다. `supports_vbank_refund` 도 구현하지 않아 가상계좌 환불의 기본은 수동 송금입니다.
+
+인자·반환 키·멱등 규칙은 쇼핑몰 모듈 `modules/_bundled/sirsoft-ecommerce/docs/api/personal-payments.md` 「결제 플러그인 연동 계약」이 단일 출처입니다.
 <!-- @intent END -->
 
 ## 활동 로그 훅
@@ -118,6 +135,8 @@
 | `ExemptRequiredFieldsRoutesListener` | 1개 | 명시 등록 | ✅ | `src/Listeners/ExemptRequiredFieldsRoutesListener.php` |
 | `OrderScopeLedgerListener` | 1개 | 명시 등록 | ✅ | `src/Listeners/OrderScopeLedgerListener.php` |
 | `PaymentRefundListener` | 2개 | 명시 등록 | ✅ | `src/Listeners/PaymentRefundListener.php` |
+| `PersonalPaymentApproveListener` | 2개 | 명시 등록 | ✅ | `src/Listeners/PersonalPaymentApproveListener.php` |
+| `PersonalPaymentListener` | 3개 | 명시 등록 | ✅ | `src/Listeners/PersonalPaymentListener.php` |
 | `ProvidePaymentMethodDisplayLabelListener` | 1개 | 명시 등록 | ✅ | `src/Listeners/ProvidePaymentMethodDisplayLabelListener.php` |
 | `RegisterEasyPayMethodsListener` | 1개 | 명시 등록 | ✅ | `src/Listeners/RegisterEasyPayMethodsListener.php` |
 | `RegisterPgProviderListener` | 2개 | 명시 등록 | ✅ | `src/Listeners/RegisterPgProviderListener.php` |

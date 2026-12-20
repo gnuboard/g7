@@ -9,6 +9,12 @@ export interface TagOption {
     group?: string;
     /** 상세 설명 (옵션 아래에 작은 글씨로 표시) */
     description?: string;
+    /**
+     * 이 선택지의 색 — 드롭다운 행 이름 글자색과 고른 태그(칩) 색에 함께 쓴다. 없으면 종전대로(행은 기본 글자색,
+     * 칩은 tagVariants → defaultVariant). tagVariants 에 같은 값이 있으면 칩은 tagVariants 가 우선한다.
+     * 예: 결제수단 필터의 켜진 수단 blue·꺼진 수단 gray.
+     */
+    variant?: TagVariant;
 }
 export interface GroupedOption {
     label: string;

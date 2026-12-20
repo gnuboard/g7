@@ -1,0 +1,90 @@
+<!-- 개인결제 현금영수증 발급 창 — 주문 상세 현금영수증 발급 창과 같은 모양이다(용도·발급수단·번호).
+  모달은 부모 지역 상태를 읽지 못해 여는 버튼이 `_global.ppCashReceipt` 를 미리 채운다. 개인정보(식별번호)를 담으므로
+  창이 닫히면 비운다. 사업자등록번호는 지출증빙에서만 고를 수 있다. -->
+<partial description="Personal Payment Detail - Issue Cash Receipt Modal">
+  <modal data-type="composite" data-ref="modal_pp_cash_receipt" title="$t:sirsoft-ecommerce.admin.personal_payment_detail.cash_receipt.issue_title" width="480px">
+    <div class="ecommerce:space-y-4">
+      <on event="unmount">
+        <!-- 창 닫힘 정리 — X·바깥 클릭·Esc 로 닫혀도 식별번호가 전역에 남지 않게 비운다 -->
+        <set-state target="global" :ppCashReceipt="null"/>
+      </on>
+      <div>
+        <label class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.personal_payment_detail.cash_receipt.purpose</label>
+        <div class="ecommerce:flex ecommerce:flex-row ecommerce:gap-4">
+          <label class="ecommerce:flex ecommerce:items-center ecommerce:gap-2 ecommerce:text-sm ecommerce-text-body">
+            <input data-ref="cash_receipt_type_income" type="radio" name="pp_receipt_type" value="income" checked="{{(_global.ppCashReceipt?.type ?? 'income') === 'income'}}" class="ecommerce:w-4 ecommerce:h-4">
+              <on type="change">
+                <!-- 소득공제 — 사업자등록번호는 쓸 수 없어 휴대폰으로 되돌린다 -->
+                <set-state target="global" ppCashReceipt.type="income" ppCashReceipt.identifier_type="{{_global.ppCashReceipt?.identifier_type === 'business' ? 'phone' : (_global.ppCashReceipt?.identifier_type ?? 'phone')}}" ppCashReceipt.identifier="{{_global.ppCashReceipt?.identifier_type === 'business' ? '' : (_global.ppCashReceipt?.identifier ?? '')}}"/>
+              </on>
+            </input>
+            <span>$t:sirsoft-ecommerce.admin.personal_payment_detail.cash_receipt.type_income</span>
+          </label>
+          <label class="ecommerce:flex ecommerce:items-center ecommerce:gap-2 ecommerce:text-sm ecommerce-text-body">
+            <input data-ref="cash_receipt_type_expense" type="radio" name="pp_receipt_type" value="expense" checked="{{_global.ppCashReceipt?.type === 'expense'}}" class="ecommerce:w-4 ecommerce:h-4">
+              <on type="change">
+                <!-- 지출증빙 — 사업자등록번호를 받을 수 있다 -->
+                <set-state target="global" ppCashReceipt.type="expense"/>
+              </on>
+            </input>
+            <span>$t:sirsoft-ecommerce.admin.personal_payment_detail.cash_receipt.type_expense</span>
+          </label>
+        </div>
+      </div>
+      <div>
+        <label class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.personal_payment_detail.cash_receipt.identifier_type</label>
+        <select data-ref="cash_receipt_identifier_type" name="identifier_type" value="{{_global.ppCashReceipt?.identifier_type ?? 'phone'}}" options="{{(_global.ppCashReceipt?.type === 'expense' ? [{ value: 'business', label: $t('sirsoft-ecommerce.admin.personal_payment_detail.cash_receipt.identifier_business') }] : []).concat([{ value: 'phone', label: $t('sirsoft-ecommerce.admin.personal_payment_detail.cash_receipt.identifier_phone') }, { value: 'card', label: $t('sirsoft-ecommerce.admin.personal_payment_detail.cash_receipt.identifier_card') }])}}" class="ecommerce:w-full">
+          <on type="change">
+            <!-- 발급수단이 바뀌면 번호를 비운다 — 형식이 달라 그대로 두면 서버 검증에서 422 가 난다 -->
+            <set-state target="global" ppCashReceipt.identifier_type="{{$event.target.value}}" ppCashReceipt.identifier=""/>
+          </on>
+        </select>
+      </div>
+      <div>
+        <label class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.personal_payment_detail.cash_receipt.identifier</label>
+        <input data-ref="cash_receipt_identifier" type="text" name="identifier" value="{{_global.ppCashReceipt?.identifier ?? ''}}" placeholder="$t:sirsoft-ecommerce.admin.personal_payment_detail.cash_receipt.identifier_placeholder" class="ecommerce-input ecommerce:w-full">
+          <on type="change">
+            <!-- 식별번호 — 휴대폰·현금영수증 카드·사업자등록번호 -->
+            <set-state target="global" ppCashReceipt.identifier="{{$event.target.value}}"/>
+          </on>
+        </input>
+        <span data-if="{{!!_global.ppCashReceipt?.error}}" class="ecommerce-form-error-xs ecommerce:mt-1 ecommerce:block">{{_global.ppCashReceipt?.error ?? ''}}</span>
+      </div>
+      <div class="ecommerce:flex ecommerce:flex-row ecommerce:justify-end ecommerce:gap-2 ecommerce:pt-2">
+        <responsive on="portable" class="ecommerce:flex ecommerce:flex-col ecommerce:gap-2 ecommerce:w-full ecommerce:pt-2"/>
+        <button data-ref="cash_receipt_modal_cancel" type="button" class="ecommerce-btn ecommerce-btn-secondary">
+          <on type="click">
+            <!-- 취소 — 창을 닫고 식별번호를 비운다 -->
+            <sequence>
+              <close-modal/>
+              <set-state target="global" :ppCashReceipt="null"/>
+            </sequence>
+          </on>
+          $t:sirsoft-ecommerce.admin.personal_payment_detail.cash_receipt.modal_cancel
+        </button>
+        <button data-ref="cash_receipt_modal_submit" type="button" class="ecommerce-btn ecommerce-btn-primary" disabled="{{!(_global.ppCashReceipt?.identifier ?? '') || _global.isPpCashReceiptBusy === true}}">
+          <on type="click">
+            <!-- 발급 — 요청 중에는 잠근다(두 번 누르면 PG 발급이 두 번 나간다) -->
+            <sequence>
+              <set-state target="global" :isPpCashReceiptBusy="true"/>
+              <api-call target="/api/modules/sirsoft-ecommerce/admin/personal-payments/{{personalPayment?.data?.payment_number}}/cash-receipt" method="POST" :auth_required="true">
+                <body type="{{_global.ppCashReceipt?.type ?? 'income'}}" identifier_type="{{_global.ppCashReceipt?.identifier_type ?? 'phone'}}" identifier="{{_global.ppCashReceipt?.identifier ?? ''}}"/>
+                <success>
+                  <set-state target="global" :ppCashReceipt="null" :isPpCashReceiptBusy="false"/>
+                  <close-modal/>
+                  <refetch-data-source dataSourceId="personalPayment"/>
+                  <refetch-data-source dataSourceId="personalPaymentLogs"/>
+                  <toast type="success" message="$t:sirsoft-ecommerce.admin.personal_payment_detail.cash_receipt.issued_toast"/>
+                </success>
+                <fail>
+                  <set-state target="global" :isPpCashReceiptBusy="false" ppCashReceipt.error="{{error.errors?.identifier?.[0] ?? error.errors?.message ?? error.message}}"/>
+                </fail>
+              </api-call>
+            </sequence>
+          </on>
+          $t:sirsoft-ecommerce.admin.personal_payment_detail.cash_receipt.issue
+        </button>
+      </div>
+    </div>
+  </modal>
+</partial>

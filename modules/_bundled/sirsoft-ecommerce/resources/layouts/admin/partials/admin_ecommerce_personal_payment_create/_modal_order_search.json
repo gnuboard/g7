@@ -1,5 +1,5 @@
 {
-    "comment": "개인결제를 이어 붙일 기존 주문을 찾는 창. 검색 대상(주문번호·회원명·상품명)과 기간을 고른다.\n  **아직 시안이다** — 두 선택칸은 고른 값을 화면 상태에 담아 단추에 보이기만 하고 검색어와 함께 검색에는\n  쓰이지 않는다. 결과 건수(\"7개의 주문이…\")와\n  목록은 마크업에 박힌 예시다. 행을 눌러도 고른 주문이 폼으로 전달되지 않는다.\n  옆의 회원 검색 창과 짝이고 상태도 같다.",
+    "comment": "개인결제를 이어 붙일 기존 주문을 찾는 창 (S14·S20). 관리자 주문 목록 API 를 그대로 불러 검색 대상·검색어·주문일\n  기간으로 좁히고, 행을 누르면 그 주문을 연결한다. 검색 조건과 결과는 이 창의 지역 상태에만 두고, 고른 주문은\n  페이지에 이벤트로 알린다 — 창이 페이지 폼을 직접 고치면 저장 본문에 실리지 않는 경우가 있어(모달 미러 정책)\n  페이지가 자기 `_local.form` 을 고치게 한다.",
     "meta": {
         "is_partial": true,
         "description": "Personal Payment Create - Order Search Modal"
@@ -9,7 +9,31 @@
     "name": "Modal",
     "props": {
         "title": "$t:sirsoft-ecommerce.admin.personal_payment_create.modal.order_search.title",
-        "size": "lg"
+        "size": "lg",
+        "footer": [
+            {
+                "id": "order_search_close_button",
+                "type": "basic",
+                "name": "Button",
+                "actions": [
+                    {
+                        "type": "click",
+                        "handler": "closeModal"
+                    }
+                ],
+                "props": {
+                    "type": "button",
+                    "className": "ecommerce-btn ecommerce-btn-outline"
+                },
+                "children": [
+                    {
+                        "type": "basic",
+                        "name": "Span",
+                        "text": "$t:sirsoft-ecommerce.admin.personal_payment_create.modal.order_search.close"
+                    }
+                ]
+            }
+        ]
     },
     "children": [
         {
@@ -24,16 +48,22 @@
                     "id": "search_field_row",
                     "type": "basic",
                     "name": "Div",
+                    "responsive": {
+                        "mobile": {
+                            "classMerge": "ecommerce:flex-col"
+                        }
+                    },
                     "props": {
                         "className": "ecommerce:flex ecommerce:gap-2"
                     },
                     "children": [
                         {
+                            "id": "order_search_field_select",
                             "type": "basic",
                             "name": "Select",
                             "actions": [
                                 {
-                                    "comment": "검색 대상 — 시안 단계라 아직 검색에 쓰이지 않는다. 목록형 선택칸은 값을 스스로 들고 있지 않으므로 고른 값을 담아 둬야 단추에 남는다",
+                                    "comment": "검색 대상 — 목록형 선택칸은 값을 스스로 들고 있지 않으므로 고른 값을 담아 둬야 단추에 남고 검색 요청이 읽는다",
                                     "type": "change",
                                     "handler": "setState",
                                     "params": {
@@ -56,8 +86,8 @@
                                         "label": "$t:sirsoft-ecommerce.admin.personal_payment_create.modal.order_search.search_field_order_number"
                                     },
                                     {
-                                        "value": "member_name",
-                                        "label": "$t:sirsoft-ecommerce.admin.personal_payment_create.modal.order_search.search_field_member_name"
+                                        "value": "orderer_name",
+                                        "label": "$t:sirsoft-ecommerce.admin.personal_payment_create.modal.order_search.search_field_orderer_name"
                                     },
                                     {
                                         "value": "product_name",
@@ -67,12 +97,26 @@
                             }
                         },
                         {
+                            "id": "order_search_keyword_input",
                             "type": "basic",
                             "name": "Input",
+                            "actions": [
+                                {
+                                    "comment": "검색어는 [검색]·Enter 때 읽도록 담기만 한다 — 글자마다 주문 목록을 부르지 않는다",
+                                    "type": "change",
+                                    "handler": "setState",
+                                    "params": {
+                                        "target": "local",
+                                        "orderSearchKeyword": "{{$event.target.value}}"
+                                    }
+                                }
+                            ],
                             "props": {
                                 "type": "text",
                                 "className": "ecommerce-input ecommerce:flex-1",
-                                "placeholder": "$t:sirsoft-ecommerce.admin.personal_payment_create.modal.order_search.search_placeholder"
+                                "aria-label": "$t:sirsoft-ecommerce.admin.personal_payment_create.modal.order_search.search_placeholder",
+                                "placeholder": "$t:sirsoft-ecommerce.admin.personal_payment_create.modal.order_search.search_placeholder",
+                                "value": "{{_local.orderSearchKeyword ?? ''}}"
                             }
                         }
                     ]
@@ -81,13 +125,22 @@
                     "id": "order_date_row",
                     "type": "basic",
                     "name": "Div",
+                    "responsive": {
+                        "mobile": {
+                            "classMerge": "ecommerce:flex-col"
+                        }
+                    },
+                    "props": {
+                        "className": "ecommerce:flex ecommerce:gap-2"
+                    },
                     "children": [
                         {
+                            "id": "order_search_period_select",
                             "type": "basic",
                             "name": "Select",
                             "actions": [
                                 {
-                                    "comment": "주문 기간 — 검색 대상과 같이 아직 검색에 쓰이지 않고, 고른 값을 담아 단추에 남긴다",
+                                    "comment": "주문일 기간 — 며칠 전부터인지(빈 값 = 전체 기간)만 담고, 시작일은 검색할 때 계산한다",
                                     "type": "change",
                                     "handler": "setState",
                                     "params": {
@@ -97,7 +150,7 @@
                                 }
                             ],
                             "props": {
-                                "className": "ecommerce:w-full",
+                                "className": "ecommerce:flex-1",
                                 "aria-label": "$t:sirsoft-ecommerce.admin.personal_payment_create.modal.order_search.order_date",
                                 "value": "{{_local.orderSearchPeriod ?? ''}}",
                                 "options": [
@@ -119,36 +172,175 @@
                                     }
                                 ]
                             }
+                        },
+                        {
+                            "id": "order_search_submit_button",
+                            "type": "basic",
+                            "name": "Button",
+                            "actions": [
+                                {
+                                    "comment": "주문 검색 — 관리자 주문 목록 API 의 첫 쪽(10건, 주문일 최신순). 기간을 고르면 그 날수만큼 앞선 날을 시작일로 보낸다. 실패하면 지난 결과를 남기지 않고 비운 뒤 실패 문구를 보인다",
+                                    "type": "click",
+                                    "handler": "sequence",
+                                    "actions": [
+                                        {
+                                            "handler": "setState",
+                                            "params": {
+                                                "target": "local",
+                                                "orderSearchLoading": true,
+                                                "orderSearchFailed": false,
+                                                "orderSearchPage": 1
+                                            }
+                                        },
+                                        {
+                                            "handler": "apiCall",
+                                            "target": "/api/modules/sirsoft-ecommerce/admin/orders",
+                                            "auth_required": true,
+                                            "params": {
+                                                "method": "GET",
+                                                "query": {
+                                                    "page": 1,
+                                                    "per_page": 10,
+                                                    "sort_by": "ordered_at",
+                                                    "sort_order": "desc",
+                                                    "search_field": "{{_local.orderSearchField || 'all'}}",
+                                                    "search_keyword": "{{String(_local.orderSearchKeyword ?? '').trim() || null}}",
+                                                    "date_type": "{{_local.orderSearchPeriod ? 'ordered_at' : null}}",
+                                                    "start_date": "{{_local.orderSearchPeriod ? new Date(Date.now() - Number(_local.orderSearchPeriod) * 86400000).toISOString().slice(0, 10) : null}}"
+                                                }
+                                            },
+                                            "onSuccess": {
+                                                "handler": "setState",
+                                                "params": {
+                                                    "target": "local",
+                                                    "orderSearchLoading": false,
+                                                    "orderSearched": true,
+                                                    "orderSearchRows": "{{response.data?.data ?? []}}",
+                                                    "orderSearchPagination": "{{response.data?.pagination ?? null}}"
+                                                }
+                                            },
+                                            "onError": {
+                                                "handler": "setState",
+                                                "params": {
+                                                    "target": "local",
+                                                    "orderSearchLoading": false,
+                                                    "orderSearched": true,
+                                                    "orderSearchFailed": true,
+                                                    "orderSearchRows": [],
+                                                    "orderSearchPagination": null
+                                                }
+                                            }
+                                        }
+                                    ]
+                                }
+                            ],
+                            "props": {
+                                "type": "button",
+                                "className": "ecommerce-btn ecommerce-btn-primary ecommerce:flex-shrink-0",
+                                "disabled": "{{_local.orderSearchLoading === true}}"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Icon",
+                                    "if": "{{_local.orderSearchLoading === true}}",
+                                    "props": {
+                                        "name": "spinner",
+                                        "className": "ecommerce:animate-spin"
+                                    }
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "text": "$t:sirsoft-ecommerce.admin.personal_payment_create.modal.order_search.search"
+                                }
+                            ]
                         }
                     ]
                 }
             ]
         },
         {
+            "id": "order_search_hint",
+            "type": "basic",
+            "name": "P",
+            "if": "{{_local.orderSearched !== true}}",
+            "props": {
+                "className": "ecommerce-text-secondary ecommerce:text-sm"
+            },
+            "text": "$t:sirsoft-ecommerce.admin.personal_payment_create.modal.order_search.pick_hint"
+        },
+        {
+            "id": "order_search_failed",
+            "type": "basic",
+            "name": "P",
+            "if": "{{_local.orderSearchFailed === true}}",
+            "props": {
+                "className": "ecommerce-tone-error-soft ecommerce:text-sm"
+            },
+            "text": "$t:sirsoft-ecommerce.admin.personal_payment_create.modal.order_search.load_failed"
+        },
+        {
+            "id": "order_search_empty",
+            "type": "basic",
+            "name": "P",
+            "if": "{{_local.orderSearched === true && _local.orderSearchFailed !== true && (_local.orderSearchRows ?? []).length === 0}}",
+            "props": {
+                "className": "ecommerce-text-secondary ecommerce:text-sm"
+            },
+            "text": "$t:sirsoft-ecommerce.admin.personal_payment_create.modal.order_search.empty"
+        },
+        {
             "id": "order_search_result_count",
             "type": "basic",
             "name": "Div",
+            "if": "{{(_local.orderSearchRows ?? []).length > 0}}",
             "props": {
                 "className": "ecommerce:text-sm ecommerce-text-secondary ecommerce:mb-3"
             },
-            "text": "$t:sirsoft-ecommerce.admin.sample.fmt.orders_found|count=7"
+            "text": "$t:sirsoft-ecommerce.admin.personal_payment_create.modal.order_search.result_count|count={{_local.orderSearchPagination?.total ?? (_local.orderSearchRows ?? []).length}}"
         },
         {
             "id": "order_search_results",
             "type": "basic",
             "name": "Div",
+            "if": "{{(_local.orderSearchRows ?? []).length > 0}}",
             "props": {
                 "className": "ecommerce-card-stack"
             },
             "children": [
                 {
-                    "id": "order_item_1",
+                    "id": "order_search_row_{{rowIdx}}",
                     "type": "basic",
                     "name": "Button",
+                    "iteration": {
+                        "source": "_local.orderSearchRows ?? []",
+                        "item_var": "row",
+                        "index_var": "rowIdx"
+                    },
                     "actions": [
                         {
+                            "comment": "이 주문을 연결 — 창을 닫고 페이지에 주문 요약(번호·주문자·금액·주문일)을 알린다. 페이지가 폼의 주문번호와 연결 카드를 고친다",
                             "type": "click",
-                            "handler": "closeModal"
+                            "handler": "sequence",
+                            "actions": [
+                                {
+                                    "handler": "closeModal"
+                                },
+                                {
+                                    "handler": "emitEvent",
+                                    "params": {
+                                        "event": "sirsoft-ecommerce:personal-payment-order-picked",
+                                        "data": {
+                                            "order_number": "{{row.order_number}}",
+                                            "orderer_name": "{{row.address?.orderer_name ?? row.user?.name ?? ''}}",
+                                            "total_amount": "{{row.total_amount}}",
+                                            "total_amount_formatted": "{{row.total_amount_formatted ?? ''}}",
+                                            "ordered_at": "{{row.ordered_at_formatted ?? ''}}"
+                                        }
+                                    }
+                                }
+                            ]
                         }
                     ],
                     "props": {
@@ -193,15 +385,16 @@
                                             "props": {
                                                 "className": "ecommerce:font-medium ecommerce-text-heading"
                                             },
-                                            "text": "ORD20251027-1234"
+                                            "text": "{{row.order_number}}"
                                         },
                                         {
                                             "type": "basic",
                                             "name": "Span",
+                                            "if": "{{!!row.order_status_label}}",
                                             "props": {
-                                                "className": "ecommerce-badge ecommerce-badge-yellow"
+                                                "className": "ecommerce-badge ecommerce-badge-gray"
                                             },
-                                            "text": "$t:sirsoft-ecommerce.admin.personal_payment.status.pending"
+                                            "text": "{{row.order_status_label}}"
                                         }
                                     ]
                                 },
@@ -211,15 +404,16 @@
                                     "props": {
                                         "className": "ecommerce:block ecommerce-text-secondary ecommerce:text-sm"
                                     },
-                                    "text": "$t:sirsoft-ecommerce.admin.sample.fmt.date_name|date=2025-10-27|name=$t:sirsoft-ecommerce.admin.sample.people.kim_cheolsu"
+                                    "text": "{{row.ordered_at_formatted ?? ''}} · {{row.address?.orderer_name ?? row.user?.name ?? ''}}"
                                 },
                                 {
                                     "type": "basic",
                                     "name": "Span",
+                                    "if": "{{!!row.first_option?.product_name}}",
                                     "props": {
                                         "className": "ecommerce:block ecommerce-text-secondary ecommerce:text-sm ecommerce:truncate"
                                     },
-                                    "text": "$t:sirsoft-ecommerce.admin.sample.products.premium_membership_1y"
+                                    "text": "{{typeof row.first_option?.product_name === 'object' ? $localized(row.first_option.product_name) : row.first_option?.product_name}}"
                                 }
                             ]
                         },
@@ -229,283 +423,184 @@
                             "props": {
                                 "className": "ecommerce:block ecommerce-text-heading ecommerce:font-medium ecommerce:flex-shrink-0"
                             },
-                            "text": "₩120,000"
+                            "text": "{{row.total_amount_formatted ?? ''}}"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "order_search_pagination",
+            "type": "basic",
+            "name": "Div",
+            "if": "{{(_local.orderSearchPagination?.current_page ?? 1) > 1 || _local.orderSearchPagination?.has_more_pages === true}}",
+            "props": {
+                "className": "ecommerce-flex-center ecommerce:justify-center ecommerce:gap-3 ecommerce:mt-4"
+            },
+            "children": [
+                {
+                    "id": "order_search_prev_button",
+                    "type": "basic",
+                    "name": "Button",
+                    "actions": [
+                        {
+                            "comment": "앞 쪽 — 지금 검색 조건 그대로 쪽 번호만 하나 줄여 다시 부른다",
+                            "type": "click",
+                            "handler": "sequence",
+                            "actions": [
+                                {
+                                    "handler": "setState",
+                                    "params": {
+                                        "target": "local",
+                                        "orderSearchLoading": true
+                                    }
+                                },
+                                {
+                                    "handler": "apiCall",
+                                    "target": "/api/modules/sirsoft-ecommerce/admin/orders",
+                                    "auth_required": true,
+                                    "params": {
+                                        "method": "GET",
+                                        "query": {
+                                            "page": "{{(_local.orderSearchPagination?.current_page ?? 2) - 1}}",
+                                            "per_page": 10,
+                                            "sort_by": "ordered_at",
+                                            "sort_order": "desc",
+                                            "search_field": "{{_local.orderSearchField || 'all'}}",
+                                            "search_keyword": "{{String(_local.orderSearchKeyword ?? '').trim() || null}}",
+                                            "date_type": "{{_local.orderSearchPeriod ? 'ordered_at' : null}}",
+                                            "start_date": "{{_local.orderSearchPeriod ? new Date(Date.now() - Number(_local.orderSearchPeriod) * 86400000).toISOString().slice(0, 10) : null}}"
+                                        }
+                                    },
+                                    "onSuccess": {
+                                        "handler": "setState",
+                                        "params": {
+                                            "target": "local",
+                                            "orderSearchLoading": false,
+                                            "orderSearchRows": "{{response.data?.data ?? []}}",
+                                            "orderSearchPagination": "{{response.data?.pagination ?? null}}"
+                                        }
+                                    },
+                                    "onError": [
+                                        {
+                                            "handler": "setState",
+                                            "params": {
+                                                "target": "local",
+                                                "orderSearchLoading": false
+                                            }
+                                        },
+                                        {
+                                            "handler": "toast",
+                                            "params": {
+                                                "type": "error",
+                                                "message": "$t:sirsoft-ecommerce.admin.personal_payment_create.modal.order_search.load_failed"
+                                            }
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    ],
+                    "props": {
+                        "type": "button",
+                        "className": "ecommerce-btn ecommerce-btn-outline",
+                        "aria-label": "$t:sirsoft-ecommerce.admin.personal_payment_create.modal.order_search.prev",
+                        "disabled": "{{_local.orderSearchLoading === true || (_local.orderSearchPagination?.current_page ?? 1) <= 1}}"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Icon",
+                            "props": {
+                                "name": "chevron-left"
+                            }
                         }
                     ]
                 },
                 {
-                    "id": "order_item_2",
                     "type": "basic",
-                    "name": "Button",
-                    "actions": [
-                        {
-                            "type": "click",
-                            "handler": "closeModal"
-                        }
-                    ],
+                    "name": "Span",
                     "props": {
-                        "type": "button",
-                        "className": "ecommerce:w-full ecommerce:justify-start ecommerce:text-left ecommerce-flex-start ecommerce:gap-3 ecommerce:p-3 ecommerce:rounded-lg ecommerce:hover:bg-gray-50 ecommerce:dark:hover:bg-gray-700 ecommerce:cursor-pointer ecommerce:transition-colors ecommerce:border ecommerce:border-gray-200 ecommerce:dark:border-gray-700"
+                        "className": "ecommerce-text-secondary ecommerce:text-sm"
                     },
-                    "children": [
-                        {
-                            "type": "basic",
-                            "name": "Span",
-                            "props": {
-                                "className": "ecommerce-flex-center ecommerce:w-10 ecommerce:h-10 ecommerce:bg-gray-100 ecommerce:dark:bg-gray-700 ecommerce:rounded-lg ecommerce:justify-center ecommerce:flex-shrink-0"
-                            },
-                            "children": [
-                                {
-                                    "type": "basic",
-                                    "name": "Icon",
-                                    "props": {
-                                        "name": "file-text",
-                                        "className": "ecommerce:text-xl ecommerce-text-muted"
-                                    }
-                                }
-                            ]
-                        },
-                        {
-                            "type": "basic",
-                            "name": "Span",
-                            "props": {
-                                "className": "ecommerce:block ecommerce:flex-1 ecommerce:min-w-0"
-                            },
-                            "children": [
-                                {
-                                    "type": "basic",
-                                    "name": "Span",
-                                    "props": {
-                                        "className": "ecommerce-flex-center ecommerce:gap-2 ecommerce:mb-1"
-                                    },
-                                    "children": [
-                                        {
-                                            "type": "basic",
-                                            "name": "Span",
-                                            "props": {
-                                                "className": "ecommerce:font-medium ecommerce-text-heading"
-                                            },
-                                            "text": "ORD20251027-1235"
-                                        },
-                                        {
-                                            "type": "basic",
-                                            "name": "Span",
-                                            "props": {
-                                                "className": "ecommerce-badge ecommerce-badge-yellow"
-                                            },
-                                            "text": "$t:sirsoft-ecommerce.admin.personal_payment.status.pending"
-                                        }
-                                    ]
-                                },
-                                {
-                                    "type": "basic",
-                                    "name": "Span",
-                                    "props": {
-                                        "className": "ecommerce:block ecommerce-text-secondary ecommerce:text-sm"
-                                    },
-                                    "text": "$t:sirsoft-ecommerce.admin.sample.fmt.date_name|date=2025-10-27|name=$t:sirsoft-ecommerce.admin.sample.people.lee_younghee"
-                                },
-                                {
-                                    "type": "basic",
-                                    "name": "Span",
-                                    "props": {
-                                        "className": "ecommerce:block ecommerce-text-secondary ecommerce:text-sm ecommerce:truncate"
-                                    },
-                                    "text": "$t:sirsoft-ecommerce.admin.sample.products.standard_plan_6m"
-                                }
-                            ]
-                        },
-                        {
-                            "type": "basic",
-                            "name": "Span",
-                            "props": {
-                                "className": "ecommerce:block ecommerce-text-heading ecommerce:font-medium ecommerce:flex-shrink-0"
-                            },
-                            "text": "₩50,000"
-                        }
-                    ]
+                    "text": "$t:sirsoft-ecommerce.admin.personal_payment_create.modal.order_search.page|current={{_local.orderSearchPagination?.current_page ?? 1}}|last={{_local.orderSearchPagination?.last_page ?? '…'}}"
                 },
                 {
-                    "id": "order_item_3",
+                    "id": "order_search_next_button",
                     "type": "basic",
                     "name": "Button",
                     "actions": [
                         {
+                            "comment": "다음 쪽 — 지금 검색 조건 그대로 쪽 번호만 하나 늘려 다시 부른다",
                             "type": "click",
-                            "handler": "closeModal"
+                            "handler": "sequence",
+                            "actions": [
+                                {
+                                    "handler": "setState",
+                                    "params": {
+                                        "target": "local",
+                                        "orderSearchLoading": true
+                                    }
+                                },
+                                {
+                                    "handler": "apiCall",
+                                    "target": "/api/modules/sirsoft-ecommerce/admin/orders",
+                                    "auth_required": true,
+                                    "params": {
+                                        "method": "GET",
+                                        "query": {
+                                            "page": "{{(_local.orderSearchPagination?.current_page ?? 0) + 1}}",
+                                            "per_page": 10,
+                                            "sort_by": "ordered_at",
+                                            "sort_order": "desc",
+                                            "search_field": "{{_local.orderSearchField || 'all'}}",
+                                            "search_keyword": "{{String(_local.orderSearchKeyword ?? '').trim() || null}}",
+                                            "date_type": "{{_local.orderSearchPeriod ? 'ordered_at' : null}}",
+                                            "start_date": "{{_local.orderSearchPeriod ? new Date(Date.now() - Number(_local.orderSearchPeriod) * 86400000).toISOString().slice(0, 10) : null}}"
+                                        }
+                                    },
+                                    "onSuccess": {
+                                        "handler": "setState",
+                                        "params": {
+                                            "target": "local",
+                                            "orderSearchLoading": false,
+                                            "orderSearchRows": "{{response.data?.data ?? []}}",
+                                            "orderSearchPagination": "{{response.data?.pagination ?? null}}"
+                                        }
+                                    },
+                                    "onError": [
+                                        {
+                                            "handler": "setState",
+                                            "params": {
+                                                "target": "local",
+                                                "orderSearchLoading": false
+                                            }
+                                        },
+                                        {
+                                            "handler": "toast",
+                                            "params": {
+                                                "type": "error",
+                                                "message": "$t:sirsoft-ecommerce.admin.personal_payment_create.modal.order_search.load_failed"
+                                            }
+                                        }
+                                    ]
+                                }
+                            ]
                         }
                     ],
                     "props": {
                         "type": "button",
-                        "className": "ecommerce:w-full ecommerce:justify-start ecommerce:text-left ecommerce-flex-start ecommerce:gap-3 ecommerce:p-3 ecommerce:rounded-lg ecommerce:hover:bg-gray-50 ecommerce:dark:hover:bg-gray-700 ecommerce:cursor-pointer ecommerce:transition-colors ecommerce:border ecommerce:border-gray-200 ecommerce:dark:border-gray-700"
+                        "className": "ecommerce-btn ecommerce-btn-outline",
+                        "aria-label": "$t:sirsoft-ecommerce.admin.personal_payment_create.modal.order_search.next",
+                        "disabled": "{{_local.orderSearchLoading === true || _local.orderSearchPagination?.has_more_pages !== true}}"
                     },
                     "children": [
                         {
                             "type": "basic",
-                            "name": "Span",
+                            "name": "Icon",
                             "props": {
-                                "className": "ecommerce-flex-center ecommerce:w-10 ecommerce:h-10 ecommerce:bg-gray-100 ecommerce:dark:bg-gray-700 ecommerce:rounded-lg ecommerce:justify-center ecommerce:flex-shrink-0"
-                            },
-                            "children": [
-                                {
-                                    "type": "basic",
-                                    "name": "Icon",
-                                    "props": {
-                                        "name": "file-text",
-                                        "className": "ecommerce:text-xl ecommerce-text-muted"
-                                    }
-                                }
-                            ]
-                        },
-                        {
-                            "type": "basic",
-                            "name": "Span",
-                            "props": {
-                                "className": "ecommerce:block ecommerce:flex-1 ecommerce:min-w-0"
-                            },
-                            "children": [
-                                {
-                                    "type": "basic",
-                                    "name": "Span",
-                                    "props": {
-                                        "className": "ecommerce-flex-center ecommerce:gap-2 ecommerce:mb-1"
-                                    },
-                                    "children": [
-                                        {
-                                            "type": "basic",
-                                            "name": "Span",
-                                            "props": {
-                                                "className": "ecommerce:font-medium ecommerce-text-heading"
-                                            },
-                                            "text": "ORD20251026-9876"
-                                        },
-                                        {
-                                            "type": "basic",
-                                            "name": "Span",
-                                            "props": {
-                                                "className": "ecommerce-badge ecommerce-badge-green"
-                                            },
-                                            "text": "$t:sirsoft-ecommerce.admin.personal_payment.status.completed"
-                                        }
-                                    ]
-                                },
-                                {
-                                    "type": "basic",
-                                    "name": "Span",
-                                    "props": {
-                                        "className": "ecommerce:block ecommerce-text-secondary ecommerce:text-sm"
-                                    },
-                                    "text": "$t:sirsoft-ecommerce.admin.sample.fmt.date_name|date=2025-10-26|name=$t:sirsoft-ecommerce.admin.sample.people.park_minsu"
-                                },
-                                {
-                                    "type": "basic",
-                                    "name": "Span",
-                                    "props": {
-                                        "className": "ecommerce:block ecommerce-text-secondary ecommerce:text-sm ecommerce:truncate"
-                                    },
-                                    "text": "$t:sirsoft-ecommerce.admin.sample.products.basic_plan_3m"
-                                }
-                            ]
-                        },
-                        {
-                            "type": "basic",
-                            "name": "Span",
-                            "props": {
-                                "className": "ecommerce:block ecommerce-text-heading ecommerce:font-medium ecommerce:flex-shrink-0"
-                            },
-                            "text": "₩30,000"
-                        }
-                    ]
-                },
-                {
-                    "id": "order_item_4",
-                    "type": "basic",
-                    "name": "Button",
-                    "actions": [
-                        {
-                            "type": "click",
-                            "handler": "closeModal"
-                        }
-                    ],
-                    "props": {
-                        "type": "button",
-                        "className": "ecommerce:w-full ecommerce:justify-start ecommerce:text-left ecommerce-flex-start ecommerce:gap-3 ecommerce:p-3 ecommerce:rounded-lg ecommerce:hover:bg-gray-50 ecommerce:dark:hover:bg-gray-700 ecommerce:cursor-pointer ecommerce:transition-colors ecommerce:border ecommerce:border-gray-200 ecommerce:dark:border-gray-700"
-                    },
-                    "children": [
-                        {
-                            "type": "basic",
-                            "name": "Span",
-                            "props": {
-                                "className": "ecommerce-flex-center ecommerce:w-10 ecommerce:h-10 ecommerce:bg-gray-100 ecommerce:dark:bg-gray-700 ecommerce:rounded-lg ecommerce:justify-center ecommerce:flex-shrink-0"
-                            },
-                            "children": [
-                                {
-                                    "type": "basic",
-                                    "name": "Icon",
-                                    "props": {
-                                        "name": "file-text",
-                                        "className": "ecommerce:text-xl ecommerce-text-muted"
-                                    }
-                                }
-                            ]
-                        },
-                        {
-                            "type": "basic",
-                            "name": "Span",
-                            "props": {
-                                "className": "ecommerce:block ecommerce:flex-1 ecommerce:min-w-0"
-                            },
-                            "children": [
-                                {
-                                    "type": "basic",
-                                    "name": "Span",
-                                    "props": {
-                                        "className": "ecommerce-flex-center ecommerce:gap-2 ecommerce:mb-1"
-                                    },
-                                    "children": [
-                                        {
-                                            "type": "basic",
-                                            "name": "Span",
-                                            "props": {
-                                                "className": "ecommerce:font-medium ecommerce-text-heading"
-                                            },
-                                            "text": "ORD20251026-5432"
-                                        },
-                                        {
-                                            "type": "basic",
-                                            "name": "Span",
-                                            "props": {
-                                                "className": "ecommerce-badge ecommerce-badge-yellow"
-                                            },
-                                            "text": "$t:sirsoft-ecommerce.admin.personal_payment.status.pending"
-                                        }
-                                    ]
-                                },
-                                {
-                                    "type": "basic",
-                                    "name": "Span",
-                                    "props": {
-                                        "className": "ecommerce:block ecommerce-text-secondary ecommerce:text-sm"
-                                    },
-                                    "text": "$t:sirsoft-ecommerce.admin.sample.fmt.date_name|date=2025-10-26|name=$t:sirsoft-ecommerce.admin.sample.people.jung_sujin"
-                                },
-                                {
-                                    "type": "basic",
-                                    "name": "Span",
-                                    "props": {
-                                        "className": "ecommerce:block ecommerce-text-secondary ecommerce:text-sm ecommerce:truncate"
-                                    },
-                                    "text": "$t:sirsoft-ecommerce.admin.sample.products.professional_plan_1y"
-                                }
-                            ]
-                        },
-                        {
-                            "type": "basic",
-                            "name": "Span",
-                            "props": {
-                                "className": "ecommerce:block ecommerce-text-heading ecommerce:font-medium ecommerce:flex-shrink-0"
-                            },
-                            "text": "₩200,000"
+                                "name": "chevron-right"
+                            }
                         }
                     ]
                 }
