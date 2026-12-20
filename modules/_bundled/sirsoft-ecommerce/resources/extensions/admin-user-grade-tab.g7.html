@@ -7,6 +7,7 @@
   [등급 변경] 은 회원등급 화면의 수동 지정 창과 같은 형식의 창을 이 조각 안에 인라인으로 둔다(확장은 별도 모달 파일을 끼울 수 없다).
   그 요청은 숫자 회원 id 를 보내야 해서 응답의 `user_id`(서버가 uuid 를 풀어 싣는다)를 쓴다. -->
 <extension target-layout="admin_user_detail" priority="315">
+  <!-- 이 회원의 등급·고정 여부·변경 이력 — 이력은 쪽 번호(_local.ecommerceGradeHistoryPage)로 넘긴다. 권한이 없으면 403 표식만 켜고 탭 본문은 안내로 바꾼다 -->
   <data-source id="ecommerceMemberGradeUser" label_key="$t:sirsoft-ecommerce.admin.member_grade.data_source.memberGradeUser" type="api" endpoint="/api/modules/sirsoft-ecommerce/admin/member-grades/users/{{route?.id}}" method="GET" :auto_fetch="true" :auth_required="true" if="{{route?.id?.length === 36}}">
     <params page="{{_local.ecommerceGradeHistoryPage ?? 1}}"/>
     <error-handling>
@@ -124,6 +125,7 @@
             <div data-if="{{Number(ecommerceMemberGradeUser?.data?.history?.current_page ?? 1) &gt; 1 || !!ecommerceMemberGradeUser?.data?.history?.next_page_url}}" class="ecommerce:flex ecommerce:items-center ecommerce:justify-end ecommerce:gap-2">
               <button type="button" aria-label="$t:sirsoft-ecommerce.admin.member_grade.user_tab.prev_page" class="ecommerce-btn ecommerce-btn-outline ecommerce-btn-sm" disabled="{{Number(ecommerceMemberGradeUser?.data?.history?.current_page ?? 1) &lt;= 1}}">
                 <on type="click">
+                  <!-- 이력 이전 쪽 — 쪽 번호를 하나 줄이고 다시 받는다 -->
                   <sequence>
                     <set-state target="local" ecommerceGradeHistoryPage="{{Number(ecommerceMemberGradeUser?.data?.history?.current_page ?? 1) - 1}}"/>
                     <refetch-data-source dataSourceId="ecommerceMemberGradeUser"/>
@@ -134,6 +136,7 @@
               <span class="ecommerce:text-sm ecommerce-text-muted">{{(ecommerceMemberGradeUser?.data?.history?.current_page ?? 1) + (ecommerceMemberGradeUser?.data?.history?.last_page ? ' / ' + ecommerceMemberGradeUser.data.history.last_page : '')}}</span>
               <button type="button" aria-label="$t:sirsoft-ecommerce.admin.member_grade.user_tab.next_page" class="ecommerce-btn ecommerce-btn-outline ecommerce-btn-sm" disabled="{{!ecommerceMemberGradeUser?.data?.history?.next_page_url}}">
                 <on type="click">
+                  <!-- 이력 다음 쪽 — 쪽 번호를 하나 늘리고 다시 받는다 -->
                   <sequence>
                     <set-state target="local" ecommerceGradeHistoryPage="{{Number(ecommerceMemberGradeUser?.data?.history?.current_page ?? 1) + 1}}"/>
                     <refetch-data-source dataSourceId="ecommerceMemberGradeUser"/>
@@ -148,8 +151,8 @@
       </div>
     </div>
   </inject>
-  <!-- 등급 변경 창(회원등급 화면의 수동 지정 창과 같은 형식) — 작업본 `_global.ecommerceMemberGradeAssign` -->
   <modal>
+    <!-- 등급 변경 창(회원등급 화면의 수동 지정 창과 같은 형식) — 작업본 `_global.ecommerceMemberGradeAssign` 에 등급·고정·고정 기한·사유를 모아 한 번에 저장한다 -->
     <modal data-type="composite" data-ref="ecommerce_user_grade_assign_modal" title="$t:sirsoft-ecommerce.admin.member_grade.assign.title" size="md">
       <div class="ecommerce:space-y-4">
         <div data-if="{{!!_global.ecommerceMemberGradeAssign?.errors?.message}}" role="alert" class="ecommerce-alert-danger">
@@ -160,6 +163,7 @@
           <label for="ec_user_grade_assign_grade" class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.member_grade.assign.grade</label>
           <select id="ec_user_grade_assign_grade" aria-label="$t:sirsoft-ecommerce.admin.member_grade.assign.grade" value="{{String(_global.ecommerceMemberGradeAssign?.grade_id ?? '')}}" class="ecommerce-input ecommerce:w-full" options="{{(_global.ecommerceMemberGradeAssign?.grades ?? []).map(g =&gt; ({ value: String(g.id), label: g.name }))}}">
             <on type="change">
+              <!-- 옮길 등급 — 선택값은 문자열이라 숫자로 바꿔 둔다 -->
               <set-state target="global" ecommerceMemberGradeAssign.grade_id="{{Number($event.target.value)}}"/>
             </on>
           </select>
@@ -168,6 +172,7 @@
           <label class="ecommerce:flex ecommerce:items-start ecommerce:gap-2 ecommerce:cursor-pointer">
             <input type="checkbox" aria-label="$t:sirsoft-ecommerce.admin.member_grade.assign.lock" checked="{{_global.ecommerceMemberGradeAssign?.lock === true}}" class="ecommerce:mt-0.5">
               <on type="change">
+                <!-- 등급 고정 — 켜면 정기 산정이 이 회원의 등급을 바꾸지 않는다 -->
                 <set-state target="global" ecommerceMemberGradeAssign.lock="{{$event.target.checked}}"/>
               </on>
             </input>
@@ -180,6 +185,7 @@
             <label for="ec_user_grade_assign_until" class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.member_grade.assign.locked_until</label>
             <input id="ec_user_grade_assign_until" type="date" aria-label="$t:sirsoft-ecommerce.admin.member_grade.assign.locked_until" value="{{_global.ecommerceMemberGradeAssign?.locked_until ?? ''}}" class="ecommerce-input ecommerce:w-48">
               <on type="change">
+                <!-- 고정 기한 — 비우면 기한 없이 고정한다 -->
                 <set-state target="global" ecommerceMemberGradeAssign.locked_until="{{$event.target.value}}"/>
               </on>
             </input>
@@ -190,6 +196,7 @@
           <label for="ec_user_grade_assign_reason" class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.member_grade.assign.reason</label>
           <textarea id="ec_user_grade_assign_reason" aria-label="$t:sirsoft-ecommerce.admin.member_grade.assign.reason" :rows="3" :maxLength="500" value="{{_global.ecommerceMemberGradeAssign?.reason ?? ''}}" placeholder="$t:sirsoft-ecommerce.admin.member_grade.assign.reason_placeholder" class="ecommerce-input ecommerce:w-full">
             <on type="input">
+              <!-- 변경 사유 — 이력에 그대로 남는다 -->
               <set-state target="global" ecommerceMemberGradeAssign.reason="{{$event.target.value}}"/>
             </on>
           </textarea>
@@ -199,6 +206,7 @@
       <footer>
         <button type="button" class="ecommerce-btn ecommerce-btn-secondary" disabled="{{_global.ecommerceMemberGradeAssign?.saving === true}}">
           <on type="click">
+            <!-- 취소 — 창을 닫고 작업본을 비워 다음에 열 때 이전 입력이 남지 않게 한다 -->
             <sequence>
               <close-modal/>
               <set-state target="global" :ecommerceMemberGradeAssign="null"/>
@@ -208,6 +216,7 @@
         </button>
         <button type="button" :lockRepeatClick="true" class="ecommerce-btn ecommerce-btn-primary" disabled="{{_global.ecommerceMemberGradeAssign?.saving === true || !_global.ecommerceMemberGradeAssign?.grade_id || !(_global.ecommerceMemberGradeAssign?.user_ids ?? []).every(id =&gt; !!id) || !(_global.ecommerceMemberGradeAssign?.reason ?? '').trim()}}">
           <on type="click">
+            <!-- 저장 — 저장 중 표식을 켜고 수동 지정 API 로 보낸다. 성공하면 탭을 다시 받고, 실패하면 칸별 오류를 작업본에 싣는다 -->
             <sequence>
               <set-state target="global" :ecommerceMemberGradeAssign.saving="true" :ecommerceMemberGradeAssign.errors="null"/>
               <api-call :auth_required="true" target="/api/modules/sirsoft-ecommerce/admin/member-grades/assign" method="POST" body="{{Object.fromEntries(Object.entries({ user_ids: (_global.ecommerceMemberGradeAssign?.user_ids ?? []), grade_id: _global.ecommerceMemberGradeAssign?.grade_id, lock: _global.ecommerceMemberGradeAssign?.lock === true, locked_until: (_global.ecommerceMemberGradeAssign?.lock === true &amp;&amp; _global.ecommerceMemberGradeAssign?.locked_until) ? _global.ecommerceMemberGradeAssign.locked_until : undefined, reason: String(_global.ecommerceMemberGradeAssign?.reason ?? '').trim() }).filter(([k, v]) =&gt; v !== undefined))}}">

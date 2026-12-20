@@ -2,7 +2,8 @@
     "comment": "상시할인 규칙 창 — 이름(다국어 ko 필수)·할인 방식(율/정액)·값·최대 할인액·중복 불가·사용, 그리고 자주 쓰는 조건\n  (이미 할인 중인 상품 제외·최소 주문금액·최소 수량·주문당 최대 할인·회원당 월 최대 할인·기간).\n  작업본은 `_global.memberGradeRule` { index, rule, error }. 대상 상품·제외·반복 요일·시간대·결제수단·배송국가·기기·끝자리 처리 같은\n  나머지 조건 키는 이 창이 고치지 않고 그대로 보존한다(규칙의 conditions 를 통째로 덮지 않고 아는 키만 바꾼다).\n  [적용] 은 사건 `sirsoft-ecommerce:member-grade-rule-save` 로 폼에 돌려준다 — 서버 저장은 폼 [저장] 이 한다.",
     "meta": {
         "is_partial": true,
-        "description": "Member Grade Form - Discount Rule Modal"
+        "description": "Member Grade Form - Discount Rule Modal",
+        "editor_label": "$t:sirsoft-ecommerce.admin.member_grade.rule.editor_label"
     },
     "id": "member_grade_rule_modal",
     "type": "composite",
@@ -16,6 +17,7 @@
                 "name": "Button",
                 "actions": [
                     {
+                        "comment": "취소 — 창을 닫고 작업본을 버린다(폼의 규칙 표는 바뀌지 않는다)",
                         "type": "click",
                         "handler": "sequence",
                         "actions": [
@@ -145,6 +147,7 @@
                             "name": "MultilingualInput",
                             "actions": [
                                 {
+                                    "comment": "규칙 이름(다국어) — 작업본에만 쓰고 적용을 눌러야 폼에 들어간다",
                                     "type": "change",
                                     "handler": "setState",
                                     "params": {
@@ -192,6 +195,7 @@
                                     "name": "Select",
                                     "actions": [
                                         {
+                                            "comment": "할인 방식 — 율(%)이면 값 상한이 100, 정액이면 1개당 금액이다",
                                             "type": "change",
                                             "handler": "setState",
                                             "params": {
@@ -235,6 +239,7 @@
                                             "name": "Input",
                                             "actions": [
                                                 {
+                                                    "comment": "할인 값 — 비우면 숫자 0 이 아니라 빈 값으로 둔다(빈 칸과 0 을 구분한다)",
                                                     "type": "input",
                                                     "handler": "setState",
                                                     "params": {
@@ -284,6 +289,7 @@
                                     "name": "Input",
                                     "actions": [
                                         {
+                                            "comment": "최대 할인액 — 비우면 null(무제한)",
                                             "type": "input",
                                             "handler": "setState",
                                             "params": {
@@ -333,6 +339,7 @@
                                     "name": "Input",
                                     "actions": [
                                         {
+                                            "comment": "배타 — 켜면 이 규칙이 걸린 줄에는 다른 판매가 할인을 얹지 않는다",
                                             "type": "change",
                                             "handler": "setState",
                                             "params": {
@@ -387,6 +394,7 @@
                                     "name": "Input",
                                     "actions": [
                                         {
+                                            "comment": "사용 여부 — 끄면 규칙은 남지만 계산에 쓰지 않는다",
                                             "type": "change",
                                             "handler": "setState",
                                             "params": {
@@ -443,6 +451,7 @@
                                     "name": "Input",
                                     "actions": [
                                         {
+                                            "comment": "이미 할인된 상품 제외 — 다른 조건은 건드리지 않고 이 키만 바꾼다",
                                             "type": "change",
                                             "handler": "setState",
                                             "params": {
@@ -502,6 +511,7 @@
                                             "name": "Input",
                                             "actions": [
                                                 {
+                                                    "comment": "금액·수량 조건 — 반복 키(ck) 하나만 바꾸고, 비우면 null 로 조건을 끈다",
                                                     "type": "input",
                                                     "handler": "setState",
                                                     "params": {
@@ -547,6 +557,7 @@
                                             "name": "Input",
                                             "actions": [
                                                 {
+                                                    "comment": "기간 시작 — 끝 날짜는 그대로 두고 시작만 바꾼다",
                                                     "type": "change",
                                                     "handler": "setState",
                                                     "params": {
@@ -575,6 +586,7 @@
                                             "name": "Input",
                                             "actions": [
                                                 {
+                                                    "comment": "기간 끝 — 시작 날짜는 그대로 두고 끝만 바꾼다",
                                                     "type": "change",
                                                     "handler": "setState",
                                                     "params": {

@@ -68,7 +68,8 @@
       "order_count": "回数"
     },
     "view_member": "会員情報を表示",
-    "search_member": "この会員で検索"
+    "search_member": "この会員で検索",
+    "editor_label": "等級の会員一覧"
   },
   "assign": {
     "title": "ランク変更",
@@ -153,7 +154,8 @@
     "approve_confirm": "会員{{count}}名のランク変更を承認します。",
     "reject_confirm": "会員{{count}}名のランク変更を却下します。次回の算定で再び変更待ちに追加されることがあります。",
     "reason": "理由 (任意)",
-    "reason_placeholder": "ランク履歴に残る理由"
+    "reason_placeholder": "ランク履歴に残る理由",
+    "editor_label": "等級変更の承認・差し戻し"
   },
   "policy": {
     "metrics_title": "実績集計",
@@ -383,7 +385,8 @@
     },
     "other_conditions_hint": "対象商品・曜日・時間帯・決済方法などその他の条件は、このウィンドウでは変更せずそのまま残します。",
     "invalid": "ルール名(韓国語)と割引値を確認してください。定率は100を超えることはできません。",
-    "apply": "適用"
+    "apply": "適用",
+    "editor_label": "常時割引ルール"
   },
   "reason_types": {
     "promoted": "昇格",

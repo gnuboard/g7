@@ -234,7 +234,8 @@
                     "comment": "받지 못해도 폼은 쓴다 — 브랜드 칸만 빈 선택지",
                     "handler": "suppress"
                 }
-            }
+            },
+            "comment": "적용 조건의 브랜드 선택지 — 조건 칸만 쓰므로 실패해도 폼은 그대로 연다"
         },
         {
             "id": "discountConditionLabels",
@@ -253,7 +254,8 @@
                     "comment": "받지 못해도 폼은 쓴다 — 라벨 칸만 빈 선택지",
                     "handler": "suppress"
                 }
-            }
+            },
+            "comment": "적용 조건의 상품 라벨 선택지 — 조건 칸만 쓰므로 실패해도 폼은 그대로 연다"
         },
         {
             "id": "discountConditionSettings",
@@ -272,7 +274,8 @@
                     "comment": "받지 못해도 폼은 쓴다 — 결제수단·국가 칸만 빈 선택지",
                     "handler": "suppress"
                 }
-            }
+            },
+            "comment": "적용 조건의 결제수단·국가 선택지(쇼핑몰 설정) — 조건 칸만 쓰므로 실패해도 폼은 그대로 연다"
         }
     ],
     "computed": {

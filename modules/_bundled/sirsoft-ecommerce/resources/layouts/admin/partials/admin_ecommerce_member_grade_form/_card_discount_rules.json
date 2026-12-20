@@ -231,6 +231,7 @@
                                                             "name": "Button",
                                                             "actions": [
                                                                 {
+                                                                    "comment": "위로 — 바로 위 규칙과 자리를 바꾼다(표 순서대로 저장된다)",
                                                                     "type": "click",
                                                                     "handler": "setState",
                                                                     "params": {
@@ -262,6 +263,7 @@
                                                             "name": "Button",
                                                             "actions": [
                                                                 {
+                                                                    "comment": "아래로 — 바로 아래 규칙과 자리를 바꾼다",
                                                                     "type": "click",
                                                                     "handler": "setState",
                                                                     "params": {
@@ -344,6 +346,7 @@
                                                     "name": "Toggle",
                                                     "actions": [
                                                         {
+                                                            "comment": "사용 여부 — 이 줄만 바꾸고 나머지 규칙은 그대로 둔다",
                                                             "type": "change",
                                                             "handler": "setState",
                                                             "params": {
@@ -380,6 +383,7 @@
                                                             "name": "Button",
                                                             "actions": [
                                                                 {
+                                                                    "comment": "수정 — 규칙 사본을 작업본에 넣고 규칙 창을 연다(창에서 취소하면 원본은 그대로다)",
                                                                     "type": "click",
                                                                     "handler": "sequence",
                                                                     "actions": [

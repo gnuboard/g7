@@ -337,6 +337,7 @@
                                                 "name": "A",
                                                 "actions": [
                                                     {
+                                                        "comment": "수정 — 수정 권한이 있을 때만 이동한다(없으면 버튼은 흐리게 남는다)",
                                                         "type": "click",
                                                         "handler": "navigate",
                                                         "if": "{{_computed.canUpdateGrade}}",

@@ -468,10 +468,11 @@
 ### 회원등급·타임세일·판매가 할인 화면 (1.5.0)
 
 - **회원등급**(`admin_ecommerce_member_grade_index`): 탭 4개(등급·등급 정책·변경 대기·현황). 등급 정의는 `member-grades.update`, 회원 등급 변경·승인은 `member-grade-assignments.update` 로 나뉘며 화면은 응답 `abilities.can_update`·`can_assign`·`can_export` 로 버튼을 잠근다. [지금 산정] 은 미리보기(건수) → 실행(진행 조회) 두 단계다. 등급 폼(`admin_ecommerce_member_grade_form`)의 배지 아이콘은 관리자 템플릿의 메뉴 아이콘 입력 부품을 그대로 쓰고 값은 `{type, value, …}` 꼴로 저장한다(서버 규칙도 코어 메뉴 아이콘 규칙).
+- **편집기 라벨**: 제목이 표현식(`{{...}}`)인 모달 조각(규칙 창·등급 회원 창·승인/반려 창)은 `<partial editor_label="…editor_label">` 로 정적 라벨을 단다 — 편집기 트리에 표현식이 그대로 보이지 않게 한다.
 - **회원 화면 확장**: 회원 목록 등급 열·등급 필터 칩, 회원 상세 「등급」 탭은 관리자 템플릿 확장점에 끼우는 조각(`resources/extensions/admin-user-*`)이다. 회원 상세 주소는 uuid 라 등급 탭은 uuid 로 요청하고, 등급 변경 창은 응답의 숫자 `user_id` 를 보낸다.
 - **타임세일**(`admin_ecommerce_time_sale_list`·`_form`): 목록의 한정 수량 칸은 응답 `quota_remaining`/`quota_total` 이 있을 때 「남은/전체」, 없으면 「한정」만 보인다. 상태 칸은 진행 중이면 `remaining_seconds` 로 남은 시간(하루 이상이면 일·시간, 아니면 시간·분)을 칩 아래에 보인다.
 - **기획전 할인·쿠폰 자동 적용**: 기획전 폼의 할인 카드는 `exhibitions.discount`, 쿠폰 폼의 「자동 적용」은 `promotion-coupon.auto-apply` 권한(응답 `can_edit_discount`·`can_auto_apply`)이 없으면 읽기 전용이다.
-- **주문 상세·거래명세서**: 주문상품 줄의 「할인 내역」 펼침은 `sale_discounts[]` 의 `label`·`amount_formatted` 를 보인다. 거래명세서(`admin_ecommerce_order_statement`)는 `_admin_base` 를 상속하지 않는 단독 인쇄 화면이고 [인쇄] 는 `sirsoft-ecommerce.printPage` 가 브라우저 인쇄 창을 연다(단추는 `print:hidden`).
+- **주문 상세·거래명세서**: 주문상품 줄의 「할인 내역」 펼침은 `sale_discounts[]` 의 `label`·`amount_formatted` 를 보인다. 결제 정보의 쿠폰 줄은 취소 창과 같은 이름(`admin.order.detail.modal.cancel.product_coupon_discount`·`order_coupon_discount`·`shipping_coupon_discount`)을 쓰고 합계 줄은 `payment_info.coupon_discount_total` 이다 — 클레임 상세 결제 카드가 이 카드의 키를 그대로 읽으므로 한쪽만 바꾸지 않는다. 거래명세서(`admin_ecommerce_order_statement`)는 `_admin_base` 를 상속하지 않는 단독 인쇄 화면이고 [인쇄] 는 `sirsoft-ecommerce.printPage` 가 브라우저 인쇄 창을 연다(단추는 `print:hidden`).
 
 ## 액션 핸들러
 

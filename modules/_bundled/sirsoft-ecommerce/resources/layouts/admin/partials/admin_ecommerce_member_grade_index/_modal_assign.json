@@ -16,6 +16,7 @@
                 "name": "Button",
                 "actions": [
                     {
+                        "comment": "취소 — 창을 닫고 작업본을 비운다",
                         "type": "click",
                         "handler": "sequence",
                         "actions": [
@@ -257,6 +258,7 @@
                                     "name": "Input",
                                     "actions": [
                                         {
+                                            "comment": "등급 고정 — 켜면 정기 산정이 고른 회원들의 등급을 바꾸지 않는다",
                                             "type": "change",
                                             "handler": "setState",
                                             "params": {
@@ -319,6 +321,7 @@
                                     "name": "Input",
                                     "actions": [
                                         {
+                                            "comment": "고정 기한 — 비우면 기한 없이 고정한다",
                                             "type": "change",
                                             "handler": "setState",
                                             "params": {
@@ -374,6 +377,7 @@
                             "name": "Textarea",
                             "actions": [
                                 {
+                                    "comment": "변경 사유 — 이력에 그대로 남는다",
                                     "type": "input",
                                     "handler": "setState",
                                     "params": {

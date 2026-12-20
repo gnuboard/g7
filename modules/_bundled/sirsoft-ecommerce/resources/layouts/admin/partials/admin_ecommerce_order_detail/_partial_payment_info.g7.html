@@ -94,22 +94,22 @@
                 <span class="ecommerce-text-muted">$t:sirsoft-ecommerce.admin.order.detail.payment_info.grade_discount</span>
                 <span class="ecommerce-text-muted">-{{order.data?.total_grade_discount_amount_formatted}}</span>
               </div>
-              <!-- 쿠폰 할인 — 상품·주문 쿠폰 합(total_coupon_discount_amount)과 자리별 줄. 배송비 쿠폰은 주문 합계 칸이 없어 주문 때 동결한 쿠폰 스냅샷(promotions_applied_snapshot.coupons)의
+              <!-- 쿠폰 할인 — 상품·주문 쿠폰 합(total_coupon_discount_amount)과 자리별 줄(취소 창과 같은 이름). 배송비 쿠폰은 주문 합계 칸이 없어 주문 때 동결한 쿠폰 스냅샷(promotions_applied_snapshot.coupons)의
                 쿠폰별 금액으로 보인다. 자동 적용 쿠폰(auto_applied)이 있는 자리에는 「자동 적용」 을 붙인다 -->
               <div data-ref="payment_coupon_discount_row_{{payIdx}}" data-if="{{(order.data?.total_coupon_discount_amount ?? 0) > 0 || (order.data?.total_product_coupon_discount_amount ?? 0) > 0}}" class="ecommerce:flex ecommerce:justify-between ecommerce:text-xs ecommerce:pl-4">
-                <span class="ecommerce-text-muted">$t:sirsoft-ecommerce.admin.order.detail.payment_info.coupon</span>
+                <span class="ecommerce-text-muted">$t:sirsoft-ecommerce.admin.order.detail.payment_info.coupon_discount_total</span>
                 <span class="ecommerce-text-muted">-{{(order.data?.total_coupon_discount_amount ?? 0) > 0 ? order.data?.total_coupon_discount_amount_formatted : order.data?.total_product_coupon_discount_amount_formatted}}</span>
               </div>
               <div data-ref="payment_product_coupon_row_{{payIdx}}" data-if="{{(order.data?.total_product_coupon_discount_amount ?? 0) > 0}}" class="ecommerce:flex ecommerce:justify-between ecommerce:text-xs ecommerce:pl-8">
-                <span class="ecommerce-text-muted ecommerce-flex-center ecommerce:gap-1"><span>$t:sirsoft-ecommerce.admin.order.detail.payment_info.product_coupon</span><span data-if="{{(order.data?.promotions_applied_snapshot?.coupons ?? []).some(c =&gt; c.auto_applied === true &amp;&amp; c.target_type === 'product_amount')}}" class="ecommerce:text-blue-600 ecommerce:dark:text-blue-400">$t:sirsoft-ecommerce.admin.order.detail.payment_info.auto_applied</span></span>
+                <span class="ecommerce-text-muted ecommerce-flex-center ecommerce:gap-1"><span>$t:sirsoft-ecommerce.admin.order.detail.modal.cancel.product_coupon_discount</span><span data-if="{{(order.data?.promotions_applied_snapshot?.coupons ?? []).some(c =&gt; c.auto_applied === true &amp;&amp; c.target_type === 'product_amount')}}" class="ecommerce:text-blue-600 ecommerce:dark:text-blue-400">$t:sirsoft-ecommerce.admin.order.detail.payment_info.auto_applied</span></span>
                 <span class="ecommerce-text-muted">-{{order.data?.total_product_coupon_discount_amount_formatted}}</span>
               </div>
               <div data-ref="payment_order_coupon_row_{{payIdx}}" data-if="{{(order.data?.total_order_coupon_discount_amount ?? 0) > 0}}" class="ecommerce:flex ecommerce:justify-between ecommerce:text-xs ecommerce:pl-8">
-                <span class="ecommerce-text-muted ecommerce-flex-center ecommerce:gap-1"><span>$t:sirsoft-ecommerce.admin.order.detail.payment_info.order_coupon</span><span data-if="{{(order.data?.promotions_applied_snapshot?.coupons ?? []).some(c =&gt; c.auto_applied === true &amp;&amp; c.target_type === 'order_amount')}}" class="ecommerce:text-blue-600 ecommerce:dark:text-blue-400">$t:sirsoft-ecommerce.admin.order.detail.payment_info.auto_applied</span></span>
+                <span class="ecommerce-text-muted ecommerce-flex-center ecommerce:gap-1"><span>$t:sirsoft-ecommerce.admin.order.detail.modal.cancel.order_coupon_discount</span><span data-if="{{(order.data?.promotions_applied_snapshot?.coupons ?? []).some(c =&gt; c.auto_applied === true &amp;&amp; c.target_type === 'order_amount')}}" class="ecommerce:text-blue-600 ecommerce:dark:text-blue-400">$t:sirsoft-ecommerce.admin.order.detail.payment_info.auto_applied</span></span>
                 <span class="ecommerce-text-muted">-{{order.data?.total_order_coupon_discount_amount_formatted}}</span>
               </div>
               <div data-ref="payment_shipping_coupon_row_{{payIdx}}_{{shipCouponIdx}}" data-each="shipCoupon, shipCouponIdx in (order.data?.promotions_applied_snapshot?.coupons ?? []).filter(c =&gt; c.target_type === 'shipping_fee' &amp;&amp; Number(c.total_discount ?? 0) &gt; 0)" class="ecommerce:flex ecommerce:justify-between ecommerce:text-xs ecommerce:pl-8">
-                <span class="ecommerce-text-muted ecommerce-flex-center ecommerce:gap-1"><span>$t:sirsoft-ecommerce.admin.order.detail.payment_info.shipping_coupon</span><span data-if="{{shipCoupon.auto_applied === true}}" class="ecommerce:text-blue-600 ecommerce:dark:text-blue-400">$t:sirsoft-ecommerce.admin.order.detail.payment_info.auto_applied</span></span>
+                <span class="ecommerce-text-muted ecommerce-flex-center ecommerce:gap-1"><span>$t:sirsoft-ecommerce.admin.order.detail.modal.cancel.shipping_coupon_discount</span><span data-if="{{shipCoupon.auto_applied === true}}" class="ecommerce:text-blue-600 ecommerce:dark:text-blue-400">$t:sirsoft-ecommerce.admin.order.detail.payment_info.auto_applied</span></span>
                 <span class="ecommerce-text-muted">-{{shipCoupon.total_discount_formatted ?? Number(shipCoupon.total_discount ?? 0).toLocaleString()}}</span>
               </div>
               <!-- 등급 배송비 혜택 — 등급의 무료배송·기준금액 낮추기로 덜어 준 배송비. 배송 행에 나누지 않고 주문 합계 칸에만 있다.

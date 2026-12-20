@@ -30,6 +30,7 @@
         <span class="ecommerce:text-sm ecommerce-text-muted ecommerce:whitespace-nowrap">$t:sirsoft-ecommerce.admin.member_grade.members.selected|count={{(_local.selectedPendingIds ?? []).length}}</span>
         <button data-ref="pending_bulk_approve" type="button" class="ecommerce-btn ecommerce-btn-primary ecommerce-btn-sm ecommerce:whitespace-nowrap" disabled="{{!_computed.canAssignGrade || (_local.selectedPendingIds ?? []).length === 0}}">
           <on type="click">
+            <!-- 선택 승인 — 고른 회원들로 승인 창을 연다 -->
             <sequence>
               <set-state target="global" merge="shallow" memberGradeDecision="{{ { action: 'approve', ids: (_local.selectedPendingIds ?? []), reason: '', saving: false, error: null } }}"/>
               <open-modal target="member_grade_pending_decision_modal"/>
@@ -39,6 +40,7 @@
         </button>
         <button data-ref="pending_bulk_reject" type="button" class="ecommerce-btn ecommerce-btn-outline ecommerce-btn-sm ecommerce:whitespace-nowrap" disabled="{{!_computed.canAssignGrade || (_local.selectedPendingIds ?? []).length === 0}}">
           <on type="click">
+            <!-- 선택 반려 — 고른 회원들로 반려 창을 연다 -->
             <sequence>
               <set-state target="global" merge="shallow" memberGradeDecision="{{ { action: 'reject', ids: (_local.selectedPendingIds ?? []), reason: '', saving: false, error: null } }}"/>
               <open-modal target="member_grade_pending_decision_modal"/>
@@ -141,6 +143,7 @@
             <div class="ecommerce:flex ecommerce:items-center ecommerce:gap-1.5">
               <button type="button" aria-label="{{$t('sirsoft-ecommerce.admin.member_grade.pending.approve_row', { name: row._member_label })}}" class="ecommerce-btn ecommerce-btn-primary ecommerce-btn-sm ecommerce:whitespace-nowrap" disabled="{{!_computed.canAssignGrade}}">
                 <on type="click">
+                  <!-- 이 줄 승인 — 이 회원 한 명으로 승인 창을 연다 -->
                   <sequence>
                     <set-state target="global" merge="shallow" memberGradeDecision="{{ { action: 'approve', ids: [row.user_id], reason: '', saving: false, error: null } }}"/>
                     <open-modal target="member_grade_pending_decision_modal"/>
@@ -150,6 +153,7 @@
               </button>
               <button type="button" aria-label="{{$t('sirsoft-ecommerce.admin.member_grade.pending.reject_row', { name: row._member_label })}}" class="ecommerce-btn ecommerce-btn-outline ecommerce-btn-sm ecommerce:whitespace-nowrap" disabled="{{!_computed.canAssignGrade}}">
                 <on type="click">
+                  <!-- 이 줄 반려 — 이 회원 한 명으로 반려 창을 연다 -->
                   <sequence>
                     <set-state target="global" merge="shallow" memberGradeDecision="{{ { action: 'reject', ids: [row.user_id], reason: '', saving: false, error: null } }}"/>
                     <open-modal target="member_grade_pending_decision_modal"/>
@@ -161,9 +165,11 @@
           </cell>
         </column>
         <on type="change" event="onSelectionChange">
+          <!-- 선택 — 고른 회원 id 를 그대로 담는다(일괄 승인·반려가 읽는다) -->
           <set-state target="local" selectedPendingIds="{{$args[0]}}"/>
         </on>
         <on type="change" event="onPageChange">
+          <!-- 쪽 이동 — 다른 쪽의 선택이 섞이지 않게 선택을 비우고 쿼리의 쪽 번호만 바꾼다 -->
           <sequence>
             <set-state target="local" :selectedPendingIds="[]"/>
             <navigate path="/admin/ecommerce/member-grades" :mergeQuery="true" :replace="true">

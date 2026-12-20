@@ -97,6 +97,7 @@
                                     "name": "Input",
                                     "actions": [
                                         {
+                                            "comment": "판매가 할인 상품에도 사용 — 켜고 끌 때마다 폼 변경 표식을 켠다",
                                             "type": "change",
                                             "handler": "setState",
                                             "params": {

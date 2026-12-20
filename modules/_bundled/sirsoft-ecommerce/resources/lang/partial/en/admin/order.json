@@ -376,6 +376,7 @@
       "shipping_fee": "Shipping Fee",
       "total_discount": "Total Discount",
       "coupon": "Coupon",
+      "coupon_discount_total": "Coupon discount",
       "discount_code": "Discount Code",
       "event": "Event",
       "referral": "Referral",

@@ -298,6 +298,7 @@
                                         "if": "{{row.can_update === true}}",
                                         "actions": [
                                             {
+                                                "comment": "이름 — 목록 조건을 유지한 채 수정 화면으로 간다(돌아올 때 같은 조건)",
                                                 "type": "click",
                                                 "handler": "navigate",
                                                 "params": {

@@ -63,6 +63,7 @@
           <div data-ref="time_sale_name_cell" class="ecommerce:min-w-0 ecommerce:whitespace-normal ecommerce:break-words">
             <a data-if="{{row.can_update === true}}" href="/admin/ecommerce/time-sales/{{row.id}}/edit" :mergeQuery="true" class="ecommerce:block ecommerce:font-medium ecommerce:text-blue-600 ecommerce:dark:text-blue-400 ecommerce:hover:underline">
               <on type="click">
+                <!-- 이름 — 목록 조건을 유지한 채 수정 화면으로 간다(돌아올 때 같은 조건) -->
                 <navigate :mergeQuery="true">
                   <query/>
                 </navigate>

@@ -70,7 +70,8 @@
             "order_count": "Orders"
         },
         "view_member": "View member",
-        "search_member": "Search by this member"
+        "search_member": "Search by this member",
+        "editor_label": "Grade members"
     },
     "assign": {
         "title": "Change grade",
@@ -163,7 +164,8 @@
         "reject_confirm": "Reject the grade change of {{count}} members. They may come back at the next evaluation.",
         "reject_confirm_one": "Reject the grade change of {{count}} member. They may come back at the next evaluation.",
         "reason": "Reason (optional)",
-        "reason_placeholder": "Reason kept in the grade history"
+        "reason_placeholder": "Reason kept in the grade history",
+        "editor_label": "Approve or reject grade change"
     },
     "policy": {
         "metrics_title": "Metrics",
@@ -394,7 +396,8 @@
         },
         "other_conditions_hint": "Other conditions such as target products, weekdays, time windows and payment methods are kept as they are.",
         "invalid": "Check the rule name (Korean) and the discount value. A rate cannot exceed 100.",
-        "apply": "Apply"
+        "apply": "Apply",
+        "editor_label": "Standing discount rule"
     },
     "reason_types": {
         "promoted": "Promoted",

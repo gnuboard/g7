@@ -223,6 +223,7 @@
       "shipping_fee": "배송비",
       "total_discount": "총 할인",
       "coupon": "쿠폰",
+      "coupon_discount_total": "쿠폰 할인",
       "discount_code": "할인코드",
       "event": "이벤트",
       "referral": "접속경로",

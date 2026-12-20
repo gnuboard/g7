@@ -223,6 +223,7 @@
         <label class="ecommerce-flex-center ecommerce:gap-2 ecommerce:cursor-pointer">
           <input type="checkbox" checked="{{_local.form.exclude_grade_discount === true}}" :autoBinding="false" class="ecommerce-checkbox" disabled="{{_computed.isReadOnly}}">
             <on type="change">
+              <!-- 등급할인 제외 — 켜고 끌 때마다 폼 변경 표식을 켠다 -->
               <set-state target="local" form.exclude_grade_discount="{{$event.target.checked === true}}" :hasChanges="true"/>
             </on>
           </input>

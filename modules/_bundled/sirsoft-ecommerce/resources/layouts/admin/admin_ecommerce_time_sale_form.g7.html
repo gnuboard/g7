@@ -112,6 +112,7 @@
       </default>
     </error-handling>
   </data-source>
+  <!-- 적용 조건의 브랜드 선택지 — 조건 칸만 쓰므로 실패해도 폼은 그대로 연다 -->
   <data-source id="discountConditionBrands" label_key="$t:sirsoft-ecommerce.editor.data_source.discountConditionBrands" type="api" endpoint="/api/modules/sirsoft-ecommerce/admin/brands" method="GET" :auto_fetch="true" :auth_required="true" loading_strategy="background">
     <params :per_page="100"/>
     <fallback :data="null"/>
@@ -122,6 +123,7 @@
       </default>
     </error-handling>
   </data-source>
+  <!-- 적용 조건의 상품 라벨 선택지 — 조건 칸만 쓰므로 실패해도 폼은 그대로 연다 -->
   <data-source id="discountConditionLabels" label_key="$t:sirsoft-ecommerce.editor.data_source.discountConditionLabels" type="api" endpoint="/api/modules/sirsoft-ecommerce/admin/product-labels" method="GET" :auto_fetch="true" :auth_required="true" loading_strategy="background">
     <fallback :data="null"/>
     <error-handling>
@@ -131,6 +133,7 @@
       </default>
     </error-handling>
   </data-source>
+  <!-- 적용 조건의 결제수단·국가 선택지(쇼핑몰 설정) — 조건 칸만 쓰므로 실패해도 폼은 그대로 연다 -->
   <data-source id="discountConditionSettings" label_key="$t:sirsoft-ecommerce.editor.data_source.discountConditionSettings" type="api" endpoint="/api/modules/sirsoft-ecommerce/admin/settings" method="GET" :auto_fetch="true" :auth_required="true" loading_strategy="background">
     <fallback :data="null"/>
     <error-handling>

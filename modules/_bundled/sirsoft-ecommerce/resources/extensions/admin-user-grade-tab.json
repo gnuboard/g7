@@ -29,12 +29,13 @@
                 "default": {
                     "handler": "suppress"
                 }
-            }
+            },
+            "comment": "이 회원의 등급·고정 여부·변경 이력 — 이력은 쪽 번호(_local.ecommerceGradeHistoryPage)로 넘긴다. 권한이 없으면 403 표식만 켜고 탭 본문은 안내로 바꾼다"
         }
     ],
     "modals": [
         {
-            "comment": "등급 변경 창(회원등급 화면의 수동 지정 창과 같은 형식) — 작업본 `_global.ecommerceMemberGradeAssign`",
+            "comment": "등급 변경 창(회원등급 화면의 수동 지정 창과 같은 형식) — 작업본 `_global.ecommerceMemberGradeAssign` 에 등급·고정·고정 기한·사유를 모아 한 번에 저장한다",
             "id": "ecommerce_user_grade_assign_modal",
             "type": "composite",
             "name": "Modal",
@@ -47,6 +48,7 @@
                         "name": "Button",
                         "actions": [
                             {
+                                "comment": "취소 — 창을 닫고 작업본을 비워 다음에 열 때 이전 입력이 남지 않게 한다",
                                 "type": "click",
                                 "handler": "sequence",
                                 "actions": [
@@ -75,6 +77,7 @@
                         "name": "Button",
                         "actions": [
                             {
+                                "comment": "저장 — 저장 중 표식을 켜고 수동 지정 API 로 보낸다. 성공하면 탭을 다시 받고, 실패하면 칸별 오류를 작업본에 싣는다",
                                 "type": "click",
                                 "handler": "sequence",
                                 "actions": [
@@ -191,6 +194,7 @@
                                     "name": "Select",
                                     "actions": [
                                         {
+                                            "comment": "옮길 등급 — 선택값은 문자열이라 숫자로 바꿔 둔다",
                                             "type": "change",
                                             "handler": "setState",
                                             "params": {
@@ -228,6 +232,7 @@
                                             "name": "Input",
                                             "actions": [
                                                 {
+                                                    "comment": "등급 고정 — 켜면 정기 산정이 이 회원의 등급을 바꾸지 않는다",
                                                     "type": "change",
                                                     "handler": "setState",
                                                     "params": {
@@ -289,6 +294,7 @@
                                             "name": "Input",
                                             "actions": [
                                                 {
+                                                    "comment": "고정 기한 — 비우면 기한 없이 고정한다",
                                                     "type": "change",
                                                     "handler": "setState",
                                                     "params": {
@@ -336,6 +342,7 @@
                                     "name": "Textarea",
                                     "actions": [
                                         {
+                                            "comment": "변경 사유 — 이력에 그대로 남는다",
                                             "type": "input",
                                             "handler": "setState",
                                             "params": {
@@ -928,6 +935,7 @@
                                                                     "name": "Button",
                                                                     "actions": [
                                                                         {
+                                                                            "comment": "이력 이전 쪽 — 쪽 번호를 하나 줄이고 다시 받는다",
                                                                             "type": "click",
                                                                             "handler": "sequence",
                                                                             "actions": [
@@ -977,6 +985,7 @@
                                                                     "name": "Button",
                                                                     "actions": [
                                                                         {
+                                                                            "comment": "이력 다음 쪽 — 쪽 번호를 하나 늘리고 다시 받는다",
                                                                             "type": "click",
                                                                             "handler": "sequence",
                                                                             "actions": [

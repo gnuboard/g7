@@ -16,6 +16,7 @@
                 "name": "Button",
                 "actions": [
                     {
+                        "comment": "취소 — 창을 닫고 작업본을 비운다",
                         "type": "click",
                         "handler": "sequence",
                         "actions": [
@@ -196,6 +197,7 @@
                             "name": "Select",
                             "actions": [
                                 {
+                                    "comment": "회원을 옮길 등급 — 선택값은 문자열이라 숫자로 바꾸고, 비우면 null",
                                     "type": "change",
                                     "handler": "setState",
                                     "params": {

@@ -25,6 +25,7 @@
         <label class="ecommerce:flex ecommerce:items-start ecommerce:gap-2 ecommerce:cursor-pointer">
           <input type="checkbox" aria-label="$t:sirsoft-ecommerce.admin.member_grade.assign.lock" checked="{{_global.memberGradeAssign?.lock === true}}" disabled="{{(_global.memberGradeAssign?.grades ?? []).find(g =&gt; g.id === _global.memberGradeAssign?.grade_id)?.is_invite_only === true}}" class="ecommerce:mt-0.5">
             <on type="change">
+              <!-- 등급 고정 — 켜면 정기 산정이 고른 회원들의 등급을 바꾸지 않는다 -->
               <set-state target="global" memberGradeAssign.lock="{{$event.target.checked}}"/>
             </on>
           </input>
@@ -37,6 +38,7 @@
           <label for="mg_assign_locked_until" class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.member_grade.assign.locked_until</label>
           <input id="mg_assign_locked_until" type="date" aria-label="$t:sirsoft-ecommerce.admin.member_grade.assign.locked_until" value="{{_global.memberGradeAssign?.locked_until ?? ''}}" class="ecommerce-input ecommerce:w-48">
             <on type="change">
+              <!-- 고정 기한 — 비우면 기한 없이 고정한다 -->
               <set-state target="global" memberGradeAssign.locked_until="{{$event.target.value}}"/>
             </on>
           </input>
@@ -48,6 +50,7 @@
         <label for="mg_assign_reason" class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.member_grade.assign.reason</label>
         <textarea id="mg_assign_reason" aria-label="$t:sirsoft-ecommerce.admin.member_grade.assign.reason" :rows="3" :maxLength="500" value="{{_global.memberGradeAssign?.reason ?? ''}}" placeholder="$t:sirsoft-ecommerce.admin.member_grade.assign.reason_placeholder" class="ecommerce-input ecommerce:w-full">
           <on type="input">
+            <!-- 변경 사유 — 이력에 그대로 남는다 -->
             <set-state target="global" memberGradeAssign.reason="{{$event.target.value}}"/>
           </on>
         </textarea>
@@ -57,6 +60,7 @@
     <footer>
       <button type="button" class="ecommerce-btn ecommerce-btn-secondary" disabled="{{_global.memberGradeAssign?.saving === true}}">
         <on type="click">
+          <!-- 취소 — 창을 닫고 작업본을 비운다 -->
           <sequence>
             <close-modal/>
             <set-state target="global" :memberGradeAssign="null"/>

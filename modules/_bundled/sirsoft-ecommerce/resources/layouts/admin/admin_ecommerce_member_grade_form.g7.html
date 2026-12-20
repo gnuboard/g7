@@ -128,6 +128,7 @@
         <div data-ref="footer_buttons" class="ecommerce-sticky-footer-buttons-between">
           <a href="/admin/ecommerce/member-grades" data-ref="footer_list_button" class="ecommerce-btn ecommerce-btn-outline ecommerce-flex-center ecommerce:gap-2">
             <on type="click">
+              <!-- 목록으로 — 목록에서 걸었던 조건(쿼리)을 그대로 되살려 돌아간다 -->
               <navigate path="/admin/ecommerce/member-grades" :mergeQuery="true" :query="{}"/>
             </on>
             <span>$t:common.list</span>

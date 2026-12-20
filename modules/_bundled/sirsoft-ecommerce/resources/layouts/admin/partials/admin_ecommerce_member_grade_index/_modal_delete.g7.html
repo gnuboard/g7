@@ -14,6 +14,7 @@
         <label for="mg_delete_move_to" class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.member_grade.delete.move_to</label>
         <select id="mg_delete_move_to" aria-label="$t:sirsoft-ecommerce.admin.member_grade.delete.move_to" value="{{String(_global.memberGradeDelete?.move_to_grade_id ?? '')}}" class="ecommerce-input ecommerce:w-full" options="{{[{ value: '', label: $t('sirsoft-ecommerce.admin.member_grade.delete.move_to_placeholder'), disabled: true }].concat((_global.memberGradeDelete?.options ?? []).map(o =&gt; ({ value: String(o.value), label: o.label })))}}">
           <on type="change">
+            <!-- 회원을 옮길 등급 — 선택값은 문자열이라 숫자로 바꾸고, 비우면 null -->
             <set-state target="global" memberGradeDelete.move_to_grade_id="{{$event.target.value ? Number($event.target.value) : null}}"/>
           </on>
         </select>
@@ -29,6 +30,7 @@
     <footer>
       <button type="button" class="ecommerce-btn ecommerce-btn-secondary" disabled="{{_global.memberGradeDelete?.saving === true}}">
         <on type="click">
+          <!-- 취소 — 창을 닫고 작업본을 비운다 -->
           <sequence>
             <close-modal/>
             <set-state target="global" :memberGradeDelete="null"/>

@@ -82,6 +82,7 @@
             <div class="ecommerce:flex ecommerce:items-center ecommerce:gap-1.5">
               <a href="/admin/ecommerce/member-grades/{{row.id}}/edit" aria-label="{{$t('sirsoft-ecommerce.admin.member_grade.edit_row', { name: row.localized_name })}}" class="{{_computed.canUpdateGrade ? 'ecommerce-btn ecommerce-btn-outline ecommerce-btn-sm ecommerce:whitespace-nowrap' : 'ecommerce-btn ecommerce-btn-outline ecommerce-btn-sm ecommerce:whitespace-nowrap ecommerce:opacity-50 ecommerce:pointer-events-none'}}">
                 <on type="click">
+                  <!-- 수정 — 수정 권한이 있을 때만 이동한다(없으면 버튼은 흐리게 남는다) -->
                   <navigate if="{{_computed.canUpdateGrade}}" path="/admin/ecommerce/member-grades/{{row.id}}/edit" :mergeQuery="true" :query="{}"/>
                 </on>
                 $t:defer:common.edit

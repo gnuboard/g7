@@ -2,7 +2,8 @@
     "comment": "변경 대기 승인·반려 확인 창(D10) — 한 줄 또는 고른 여러 줄을 한 번에 처리한다. 사유는 선택(최대 500자)이고 이력에 남는다.\n  작업본은 `_global.memberGradeDecision` { action: approve|reject, ids(회원 id), reason, saving, error }.\n  서버 본문은 `ids` + `reason`. 반려한 회원은 다음 산정에서 다시 대기에 올라오며 「지난번 반려」 배지가 붙는다.\n  끝나면 사건 `sirsoft-ecommerce:member-grade-decided` 로 대기 탭의 선택을 비운다.",
     "meta": {
         "is_partial": true,
-        "description": "Member Grade Index - Pending Decision Modal"
+        "description": "Member Grade Index - Pending Decision Modal",
+        "editor_label": "$t:sirsoft-ecommerce.admin.member_grade.decision.editor_label"
     },
     "id": "member_grade_pending_decision_modal",
     "type": "composite",
@@ -16,6 +17,7 @@
                 "name": "Button",
                 "actions": [
                     {
+                        "comment": "취소 — 창을 닫고 작업본을 비운다",
                         "type": "click",
                         "handler": "sequence",
                         "actions": [
@@ -45,6 +47,7 @@
                 "name": "Button",
                 "actions": [
                     {
+                        "comment": "확정 — 승인·반려 중 고른 쪽 API 로 대상 회원을 한 번에 보낸다. 성공하면 대기 목록을 다시 받고 창을 닫는다",
                         "type": "click",
                         "handler": "sequence",
                         "actions": [
@@ -172,6 +175,7 @@
                             "name": "Textarea",
                             "actions": [
                                 {
+                                    "comment": "승인·반려 사유 — 이력에 그대로 남는다",
                                     "type": "input",
                                     "handler": "setState",
                                     "params": {

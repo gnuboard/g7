@@ -150,6 +150,7 @@
                 </div>
                 <button data-ref="sale_discount_toggle_{{row.id}}" data-if="{{(row.sale_discounts ?? []).length > 0}}" type="button" aria-expanded="{{(_local.saleDiscountOpenIds ?? []).includes(row.id) ? 'true' : 'false'}}" class="ecommerce:inline-flex ecommerce:items-center ecommerce:gap-1 ecommerce:text-xs ecommerce:text-blue-600 ecommerce:dark:text-blue-400 ecommerce:mt-0.5">
                   <on type="click">
+                    <!-- 할인 내역 펼침 — 이 줄 id 를 열린 목록에 넣거나 뺀다(줄마다 따로 펼친다) -->
                     <set-state target="local" saleDiscountOpenIds="{{(_local.saleDiscountOpenIds ?? []).includes(row.id) ? (_local.saleDiscountOpenIds ?? []).filter(id =&gt; id !== row.id) : [...(_local.saleDiscountOpenIds ?? []), row.id]}}"/>
                   </on>
                   <span>$t:defer:sirsoft-ecommerce.admin.order.detail.order_info.discount_details.toggle|count={{(row.sale_discounts ?? []).length}}</span>

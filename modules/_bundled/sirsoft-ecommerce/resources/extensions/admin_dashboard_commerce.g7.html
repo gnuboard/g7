@@ -226,6 +226,7 @@
               <span>$t:sirsoft-ecommerce.admin.dashboard.member_grades.load_failed</span>
               <button data-ref="member_grades_card_retry" type="button" class="ecommerce-btn ecommerce-btn-outline ecommerce-btn-sm">
                 <on type="click">
+                  <!-- 다시 시도 — 실패 표식을 끄고 등급 카드 데이터를 다시 받는다 -->
                   <sequence>
                     <set-state target="global" :ecommerceMemberGradesFailed="false"/>
                     <refetch-data-source dataSourceId="commerce_member_grades"/>

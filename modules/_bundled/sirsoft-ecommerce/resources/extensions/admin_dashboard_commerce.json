@@ -1119,6 +1119,7 @@
                                                             "name": "Button",
                                                             "actions": [
                                                                 {
+                                                                    "comment": "다시 시도 — 실패 표식을 끄고 등급 카드 데이터를 다시 받는다",
                                                                     "type": "click",
                                                                     "handler": "sequence",
                                                                     "actions": [

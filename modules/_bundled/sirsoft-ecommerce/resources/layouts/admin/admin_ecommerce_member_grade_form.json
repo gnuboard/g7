@@ -332,6 +332,7 @@
                                         "name": "A",
                                         "actions": [
                                             {
+                                                "comment": "목록으로 — 목록에서 걸었던 조건(쿼리)을 그대로 되살려 돌아간다",
                                                 "type": "click",
                                                 "handler": "navigate",
                                                 "params": {

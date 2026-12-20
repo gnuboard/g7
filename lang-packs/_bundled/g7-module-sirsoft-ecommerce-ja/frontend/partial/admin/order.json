@@ -223,6 +223,7 @@
       "shipping_fee": "配送料",
       "total_discount": "合計割引",
       "coupon": "クーポン",
+      "coupon_discount_total": "クーポン割引",
       "discount_code": "割引コード",
       "event": "イベント",
       "referral": "アクセス経路",

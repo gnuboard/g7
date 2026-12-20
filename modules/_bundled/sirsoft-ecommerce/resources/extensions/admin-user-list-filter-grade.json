@@ -124,6 +124,7 @@
                                     "name": "Input",
                                     "actions": [
                                         {
+                                            "comment": "「등급 고정 회원만」 — 확장 조건 목록에 키를 넣거나 빼고, 바뀐 목록을 필터 상태에 돌려준다",
                                             "type": "change",
                                             "handler": "sequence",
                                             "actions": [

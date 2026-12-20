@@ -126,6 +126,7 @@
                             "name": "Button",
                             "actions": [
                                 {
+                                    "comment": "선택 승인 — 고른 회원들로 승인 창을 연다",
                                     "type": "click",
                                     "handler": "sequence",
                                     "actions": [
@@ -157,6 +158,7 @@
                             "name": "Button",
                             "actions": [
                                 {
+                                    "comment": "선택 반려 — 고른 회원들로 반려 창을 연다",
                                     "type": "click",
                                     "handler": "sequence",
                                     "actions": [
@@ -328,6 +330,7 @@
                     },
                     "actions": [
                         {
+                            "comment": "선택 — 고른 회원 id 를 그대로 담는다(일괄 승인·반려가 읽는다)",
                             "type": "change",
                             "event": "onSelectionChange",
                             "handler": "setState",
@@ -337,6 +340,7 @@
                             }
                         },
                         {
+                            "comment": "쪽 이동 — 다른 쪽의 선택이 섞이지 않게 선택을 비우고 쿼리의 쪽 번호만 바꾼다",
                             "type": "change",
                             "event": "onPageChange",
                             "handler": "sequence",
@@ -598,6 +602,7 @@
                                                 "name": "Button",
                                                 "actions": [
                                                     {
+                                                        "comment": "이 줄 승인 — 이 회원 한 명으로 승인 창을 연다",
                                                         "type": "click",
                                                         "handler": "sequence",
                                                         "actions": [
@@ -629,6 +634,7 @@
                                                 "name": "Button",
                                                 "actions": [
                                                     {
+                                                        "comment": "이 줄 반려 — 이 회원 한 명으로 반려 창을 연다",
                                                         "type": "click",
                                                         "handler": "sequence",
                                                         "actions": [

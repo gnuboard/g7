@@ -528,6 +528,7 @@ $t:sirsoft-ecommerce.admin.order.filter.user_grade</span>
           <label data-each="grade in _computed.memberGradeOptions" class="ecommerce-filter-option ecommerce-text-label">
             <input type="checkbox" class="ecommerce-checkbox" checked="{{(_local.filter.userGradeIds || []).includes(grade.id)}}">
               <on type="change">
+                <!-- 주문 당시 등급 — 고른 등급 id 를 필터 목록에 넣거나 뺀다 -->
                 <action handler="sirsoft-ecommerce.toggleArrayValue" target="_local" path="filter.userGradeIds" value="{{grade.id}}"/>
               </on>
             </input>

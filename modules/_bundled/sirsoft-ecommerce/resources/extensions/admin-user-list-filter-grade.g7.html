@@ -39,6 +39,7 @@
       <label data-ref="ext_ecommerce_grade_locked_only" class="ecommerce:inline-flex ecommerce:items-center ecommerce:gap-1.5 ecommerce:cursor-pointer ecommerce:text-sm ecommerce:text-gray-700 ecommerce:dark:text-gray-300">
         <input type="checkbox" :autoBinding="false" class="ecommerce-checkbox" checked="{{(_local.userFilterExtraQuery || []).includes('sirsoft-ecommerce.grade_locked=1')}}">
           <on type="change">
+            <!-- 「등급 고정 회원만」 — 확장 조건 목록에 키를 넣거나 빼고, 바뀐 목록을 필터 상태에 돌려준다 -->
             <sequence>
               <action handler="sirsoft-ecommerce.setUserFilterExt" key="sirsoft-ecommerce.grade_locked" value="{{$event.target.checked ? '1' : ''}}" current="{{_local.userFilterExtraQuery || []}}"/>
               <set-state target="_local" userFilterExtraQuery="{{$prev}}"/>

@@ -516,7 +516,7 @@
                                                     ]
                                                 },
                                                 {
-                                                    "comment": "쿠폰 할인 — 상품·주문 쿠폰 합(total_coupon_discount_amount)과 자리별 줄. 배송비 쿠폰은 주문 합계 칸이 없어 주문 때 동결한 쿠폰 스냅샷(promotions_applied_snapshot.coupons)의\n                쿠폰별 금액으로 보인다. 자동 적용 쿠폰(auto_applied)이 있는 자리에는 「자동 적용」 을 붙인다",
+                                                    "comment": "쿠폰 할인 — 상품·주문 쿠폰 합(total_coupon_discount_amount)과 자리별 줄(취소 창과 같은 이름). 배송비 쿠폰은 주문 합계 칸이 없어 주문 때 동결한 쿠폰 스냅샷(promotions_applied_snapshot.coupons)의\n                쿠폰별 금액으로 보인다. 자동 적용 쿠폰(auto_applied)이 있는 자리에는 「자동 적용」 을 붙인다",
                                                     "id": "payment_coupon_discount_row_{{payIdx}}",
                                                     "type": "basic",
                                                     "name": "Div",
@@ -531,7 +531,7 @@
                                                             "props": {
                                                                 "className": "ecommerce-text-muted"
                                                             },
-                                                            "text": "$t:sirsoft-ecommerce.admin.order.detail.payment_info.coupon"
+                                                            "text": "$t:sirsoft-ecommerce.admin.order.detail.payment_info.coupon_discount_total"
                                                         },
                                                         {
                                                             "type": "basic",
@@ -562,7 +562,7 @@
                                                                 {
                                                                     "type": "basic",
                                                                     "name": "Span",
-                                                                    "text": "$t:sirsoft-ecommerce.admin.order.detail.payment_info.product_coupon"
+                                                                    "text": "$t:sirsoft-ecommerce.admin.order.detail.modal.cancel.product_coupon_discount"
                                                                 },
                                                                 {
                                                                     "type": "basic",
@@ -604,7 +604,7 @@
                                                                 {
                                                                     "type": "basic",
                                                                     "name": "Span",
-                                                                    "text": "$t:sirsoft-ecommerce.admin.order.detail.payment_info.order_coupon"
+                                                                    "text": "$t:sirsoft-ecommerce.admin.order.detail.modal.cancel.order_coupon_discount"
                                                                 },
                                                                 {
                                                                     "type": "basic",
@@ -650,7 +650,7 @@
                                                                 {
                                                                     "type": "basic",
                                                                     "name": "Span",
-                                                                    "text": "$t:sirsoft-ecommerce.admin.order.detail.payment_info.shipping_coupon"
+                                                                    "text": "$t:sirsoft-ecommerce.admin.order.detail.modal.cancel.shipping_coupon_discount"
                                                                 },
                                                                 {
                                                                     "type": "basic",

@@ -68,7 +68,8 @@
             "order_count": "횟수"
         },
         "view_member": "회원정보 보기",
-        "search_member": "이 회원으로 검색"
+        "search_member": "이 회원으로 검색",
+        "editor_label": "등급 회원 목록"
     },
     "assign": {
         "title": "등급 변경",
@@ -153,7 +154,8 @@
         "approve_confirm": "회원 {{count}}명의 등급 변경을 승인합니다.",
         "reject_confirm": "회원 {{count}}명의 등급 변경을 반려합니다. 다음 산정에서 다시 대기에 올라올 수 있습니다.",
         "reason": "사유 (선택)",
-        "reason_placeholder": "등급 이력에 남는 사유"
+        "reason_placeholder": "등급 이력에 남는 사유",
+        "editor_label": "등급 변경 승인·반려"
     },
     "policy": {
         "metrics_title": "실적 집계",
@@ -383,7 +385,8 @@
         },
         "other_conditions_hint": "대상 상품·요일·시간대·결제수단 같은 그 밖의 조건은 이 창에서 바꾸지 않고 그대로 둡니다.",
         "invalid": "규칙 이름(한국어)과 할인 값을 확인하세요. 정율은 100을 넘을 수 없습니다.",
-        "apply": "적용"
+        "apply": "적용",
+        "editor_label": "상시할인 규칙"
     },
     "reason_types": {
         "promoted": "승급",

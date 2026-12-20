@@ -663,6 +663,7 @@
                                                         "if": "{{(row.sale_discounts ?? []).length > 0}}",
                                                         "actions": [
                                                             {
+                                                                "comment": "할인 내역 펼침 — 이 줄 id 를 열린 목록에 넣거나 뺀다(줄마다 따로 펼친다)",
                                                                 "type": "click",
                                                                 "handler": "setState",
                                                                 "params": {

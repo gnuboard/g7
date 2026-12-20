@@ -177,6 +177,7 @@
                                     "text": "$t:common.search"
                                 },
                                 {
+                                    "comment": "필터 초기화 버튼 — 입력값을 비우고 조건 없는 목록으로 되돌린다",
                                     "id": "time_sale_reset_button",
                                     "type": "basic",
                                     "name": "Button",

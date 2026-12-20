@@ -45,12 +45,14 @@
               <div role="group" aria-label="{{$t('sirsoft-ecommerce.admin.member_grade.order_group', { name: $localized(rule.name) || ('#' + (ri + 1)) })}}" class="ecommerce-btn-group">
                 <button type="button" aria-label="{{$t('sirsoft-ecommerce.admin.member_grade.move_up', { name: $localized(rule.name) || ('#' + (ri + 1)) })}}" class="ecommerce-btn-group-item ecommerce:px-2 ecommerce:py-1 ecommerce:disabled:opacity-40" disabled="{{_computed.isReadOnly || ri === 0}}">
                   <on type="click">
+                    <!-- 위로 — 바로 위 규칙과 자리를 바꾼다(표 순서대로 저장된다) -->
                     <set-state target="local" form.discount_rules="{{(_local.form?.discount_rules ?? []).map((r, i, a) =&gt; i === ri - 1 ? a[ri] : (i === ri ? a[ri - 1] : r))}}" :hasChanges="true"/>
                   </on>
                   <icon name="arrow-up" class="ecommerce:text-xs"/>
                 </button>
                 <button type="button" aria-label="{{$t('sirsoft-ecommerce.admin.member_grade.move_down', { name: $localized(rule.name) || ('#' + (ri + 1)) })}}" class="ecommerce-btn-group-item ecommerce:px-2 ecommerce:py-1 ecommerce:disabled:opacity-40" disabled="{{_computed.isReadOnly || ri === (_local.form?.discount_rules ?? []).length - 1}}">
                   <on type="click">
+                    <!-- 아래로 — 바로 아래 규칙과 자리를 바꾼다 -->
                     <set-state target="local" form.discount_rules="{{(_local.form?.discount_rules ?? []).map((r, i, a) =&gt; i === ri ? a[ri + 1] : (i === ri + 1 ? a[ri] : r))}}" :hasChanges="true"/>
                   </on>
                   <icon name="arrow-down" class="ecommerce:text-xs"/>
@@ -66,6 +68,7 @@
             <td class="ecommerce:py-2 ecommerce:pr-3">
               <toggle data-type="composite" ariaLabel="{{$t('sirsoft-ecommerce.admin.member_grade.form.rule_active_label', { name: $localized(rule.name) || ('#' + (ri + 1)) })}}" value="{{rule.is_active !== false}}" disabled="{{_computed.isReadOnly}}">
                 <on type="change">
+                  <!-- 사용 여부 — 이 줄만 바꾸고 나머지 규칙은 그대로 둔다 -->
                   <set-state target="local" form.discount_rules="{{(_local.form?.discount_rules ?? []).map((r, i) =&gt; i === ri ? { ...r, is_active: !!$event.target.checked } : r)}}" :hasChanges="true"/>
                 </on>
               </toggle>
@@ -74,6 +77,7 @@
               <div class="ecommerce:flex ecommerce:items-center ecommerce:gap-1.5">
                 <button type="button" aria-label="{{$t('sirsoft-ecommerce.admin.member_grade.edit_row', { name: $localized(rule.name) || ('#' + (ri + 1)) })}}" class="ecommerce-btn ecommerce-btn-outline ecommerce-btn-sm ecommerce:whitespace-nowrap" disabled="{{_computed.isReadOnly}}">
                   <on type="click">
+                    <!-- 수정 — 규칙 사본을 작업본에 넣고 규칙 창을 연다(창에서 취소하면 원본은 그대로다) -->
                     <sequence>
                       <set-state target="global" merge="shallow" memberGradeRule="{{ { index: ri, rule: JSON.parse(JSON.stringify(rule)), error: null } }}"/>
                       <open-modal target="member_grade_rule_modal"/>
