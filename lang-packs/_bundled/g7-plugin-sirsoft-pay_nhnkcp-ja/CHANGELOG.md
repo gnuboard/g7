@@ -13,6 +13,7 @@
 - NHN KCP 1.3.0 의 「KCP 연동 방식」(REST API·기존 방식) 설정 구역, 서비스 인증서·개인키 입력 칸과 파일 선택·끌어다 놓기 안내, 인증 자료 저장 검증 오류(`settings.credential_errors.*`), 시스템 점검의 cURL·OpenSSL·인증서·기존 방식 제거 안내 항목, REST API 요청을 보내지 않았거나 결과를 확인하지 못했을 때의 관리자 안내(`messages.errors.rest.*`), 테스트 모드가 쓰는 KCP 공개 테스트 인증서 안내(설정 화면·시스템 점검)의 일본어 번역을 추가했습니다.
 - 관리자 주문 상세의 결제 승인·환불 결과 불명 안내(`admin.approval_result_unknown_notice`·`admin.refund_result_unknown_notice`) 일본어 번역을 추가했습니다. 환불 결과 불명 안내는 처리 방법을 쇼핑몰 신청서 화면에 맡기고 언제·얼마인지만 보입니다(「KCP キャンセル結果を受け取れなかった返金記録: …」).
 - 에스크로 결제를 부분 취소하려 할 때의 안내(`messages.refund.escrow_partial_not_supported`)의 일본어 번역을 추가했습니다.
+- 쿠폰 사용 불가·할인 한도 소진으로 다시 결제할 수 없을 때 쇼핑몰의 안내 문구를 그대로 보여 주는 항목(`responses.retry_blocked`)을 일본어에도 추가했습니다. 안내 문구의 일본어 번역은 쇼핑몰 언어팩에 들어 있습니다.
 
 ### Changed
 

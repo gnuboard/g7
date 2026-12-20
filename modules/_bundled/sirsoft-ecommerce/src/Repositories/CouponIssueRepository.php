@@ -8,6 +8,7 @@ use Carbon\Carbon;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 use Modules\Sirsoft\Ecommerce\Enums\CouponIssueRecordStatus;
+use Modules\Sirsoft\Ecommerce\Enums\CouponIssueSource;
 use Modules\Sirsoft\Ecommerce\Models\CouponIssue;
 use Modules\Sirsoft\Ecommerce\Models\Product;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\CouponIssueRepositoryInterface;
@@ -143,7 +144,9 @@ class CouponIssueRepository implements CouponIssueRepositoryInterface
         // outer 에서도 지워 관계가 로드되지 않는다.
         $query = $this->model
             ->newQuery()
-            ->where('user_id', $userId);
+            ->where('user_id', $userId)
+            // 자동 적용 쿠폰은 쿠폰함에 나오지 않는다 (주문 생성 때 사용 완료로 남긴 기록 행)
+            ->where(fn ($q) => $q->whereNull('issue_source')->orWhere('issue_source', '!=', CouponIssueSource::AUTO_APPLY->value));
 
         // 상태별 필터링
         if ($status !== null) {
@@ -391,5 +394,17 @@ class CouponIssueRepository implements CouponIssueRepositoryInterface
     public function updateColumnsQuietlyByOrderId(int $orderId, array $values): int
     {
         return $this->model->newQuery()->where('order_id', $orderId)->toBase()->update($values);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function assignOrder(array $issueIds, int $orderId): int
+    {
+        if ($issueIds === []) {
+            return 0;
+        }
+
+        return CouponIssue::query()->whereIn('id', $issueIds)->update(['order_id' => $orderId]);
     }
 }

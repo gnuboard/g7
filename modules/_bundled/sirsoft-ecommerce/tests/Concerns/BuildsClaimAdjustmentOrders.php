@@ -203,6 +203,9 @@ trait BuildsClaimAdjustmentOrders
             'cancellation_count' => 0,
             'currency' => 'KRW',
             'shipping_policy_applied_snapshot' => $shippingPolicySnapshot,
+            // 실주문 생성처럼 계산 판을 남긴다 — 표식이 없으면 클레임 재계산이 1.5.0 이전 주문(판 1)으로 돌아
+            // 새 계산으로 만든 금액을 옛 규칙으로 다시 계산하는, 실제에 없는 조합이 된다.
+            'order_meta' => ['calculation_version' => (int) ($result->metadata['calculation_version'] ?? 2)],
         ], $orderOverrides));
 
         foreach ($result->items as $item) {

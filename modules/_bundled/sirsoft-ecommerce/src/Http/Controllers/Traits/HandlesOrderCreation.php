@@ -13,14 +13,17 @@ use Modules\Sirsoft\Ecommerce\Exceptions\CartUnavailableException;
 use Modules\Sirsoft\Ecommerce\Exceptions\CouponAlreadyUsedException;
 use Modules\Sirsoft\Ecommerce\Exceptions\InsufficientStockException;
 use Modules\Sirsoft\Ecommerce\Exceptions\MileageValidationException;
+use Modules\Sirsoft\Ecommerce\Exceptions\OrderAmountChangedException;
 use Modules\Sirsoft\Ecommerce\Exceptions\OrderProcessingException;
 use Modules\Sirsoft\Ecommerce\Exceptions\PaymentAmountMismatchException;
+use Modules\Sirsoft\Ecommerce\Exceptions\TimeSaleLimitExceededException;
 use Modules\Sirsoft\Ecommerce\Exceptions\UnsupportedPaymentCurrencyException;
 use Modules\Sirsoft\Ecommerce\Http\Requests\Public\CreateOrderRequest;
 use Modules\Sirsoft\Ecommerce\Models\Order;
 use Modules\Sirsoft\Ecommerce\Models\TempOrder;
 use Modules\Sirsoft\Ecommerce\Services\CurrencyConversionService;
 use Modules\Sirsoft\Ecommerce\Services\EcommerceSettingsService;
+use Modules\Sirsoft\Ecommerce\Support\BaseMoney;
 use Modules\Sirsoft\Ecommerce\Support\EcommerceScreenUrl;
 
 /**
@@ -119,7 +122,7 @@ trait HandlesOrderCreation
                 && ! in_array($pgProvider, ['manual', 'internal', 'none'])
                 // 결제할 금액이 0원이면(전액 마일리지/예치금 등 비현금 충당) PG 호출 불필요 —
                 // 주문 생성 시점에 이미 결제완료 확정됨. 결제수단 선택과 무관.
-                && (int) $order->total_due_amount > 0;
+                && (float) $order->total_due_amount > 0;
 
             // 임시 주문 삭제: non-PG 만 즉시 삭제, PG 결제는 completePayment() 시점에 삭제
             if (! $requiresPg) {
@@ -177,6 +180,27 @@ trait HandlesOrderCreation
                 'has_status_issue' => $e->hasStatusIssue(),
                 'has_restriction_issue' => $e->hasRestrictionIssue(),
             ]);
+
+        } catch (OrderAmountChangedException $e) {
+            // 주문서 뒤 금액이 바뀌었다(자동 적용 쿠폰 한도 소진 등) — 주문서를 다시 불러 바뀐 금액을 보게 한다
+            return ResponseHelper::error(
+                'sirsoft-ecommerce::exceptions.order_amount_changed',
+                422,
+                ['code' => 'amount_changed', 'stored_amount' => $e->getStoredAmount(), 'recalculated_amount' => $e->getRecalculatedAmount()],
+                [
+                    'stored' => ecommerce_format_price($e->getStoredAmount()),
+                    'recalculated' => ecommerce_format_price($e->getRecalculatedAmount()),
+                ]
+            );
+
+        } catch (TimeSaleLimitExceededException $e) {
+            // 타임세일 한정 수량·1인 한도 원장 재확인 실패
+            return ResponseHelper::error(
+                'sirsoft-ecommerce::exceptions.time_sale_'.$e->getLimitType().'_exceeded',
+                422,
+                ['code' => 'time_sale_limit_exceeded', 'limit_type' => $e->getLimitType(), 'limit' => $e->getLimit()],
+                ['count' => $e->getLimit()]
+            );
 
         } catch (CouponAlreadyUsedException $e) {
             // 주문 확정 시점에 다른 주문이 같은 쿠폰을 선점했다 — 주문 트랜잭션은 롤백된 상태다.
@@ -437,7 +461,7 @@ trait HandlesOrderCreation
                 'id' => (string) $option->product_option_id,
                 'name' => $localizedName,
                 'code' => (string) $option->product_option_id,
-                'unitPrice' => (int) round((float) $option->unit_price),
+                'unitPrice' => BaseMoney::tidy($option->unit_price),
                 'quantity' => (int) $option->quantity,
             ];
         })->values()->all();

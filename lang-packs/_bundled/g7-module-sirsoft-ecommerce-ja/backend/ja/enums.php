@@ -7,6 +7,9 @@ return [
         'signup' => '会員登録',
         'first_purchase' => '初回購入',
         'birthday' => '誕生日',
+        'grade_periodic' => 'ランク定期付与',
+        'grade_promotion' => '昇格祝い',
+        'auto_apply' => '自動適用',
     ],
     'coupon_first_purchase_trigger' => [
         'payment_complete' => '決済完了',
@@ -154,12 +157,15 @@ return [
         'direct' => '直接発行',
         'download' => 'ダウンロード',
         'auto' => '自動発行',
+        'auto_apply' => '自動適用',
     ],
     'coupon_issue_condition' => [
         'manual' => '手動発行',
         'signup' => '会員登録',
         'first_purchase' => '初回購入',
         'birthday' => '誕生日',
+        'grade_periodic' => 'ランク定期付与',
+        'grade_promotion' => '昇格祝い',
     ],
     'coupon_target_scope' => [
         'all' => '全商品',
@@ -276,6 +282,7 @@ return [
         'personal_payment_use' => '個人決済使用',
         'personal_payment_use_restore' => '個人決済使用復元',
         'personal_payment_earn_cancel' => '個人決済積立回収',
+        'grade_earn' => 'ランク特典積立',
     ],
     'mileage_earn_trigger' => [
         'delivered' => '配送完了',
@@ -401,6 +408,7 @@ return [
         'products' => '商品履歴',
         'mileage' => 'マイレージ履歴',
         'personal_payments' => '個人決済履歴',
+        'member_grades' => '会員ランク状況',
     ],
     'related_fill_mode' => [
         'manual_then_auto' => '手動指定を優先 + 残りは自動',
@@ -451,5 +459,35 @@ return [
     'personal_payment_tax_type' => [
         'taxable' => '課税',
         'tax_free' => '免税',
+    ],
+    'grade_change_reason' => [
+        'promoted' => '昇格',
+        'demoted' => '降格',
+        'manual' => '管理者指定',
+        'approved' => '承認',
+        'approval_rejected' => '却下',
+        'grade_deleted' => 'ランク削除による移動',
+        'lock_expired' => '固定の期限切れ',
+        'initial' => '導入時の算定',
+    ],
+    'confirm_source' => [
+        'user' => '会員',
+        'guest' => '非会員',
+        'admin' => '管理者',
+        'auto' => '自動購入確定',
+    ],
+    'discount_usage_kind' => [
+        'member_month_cap' => '会員別の月間上限',
+        'timesale_quota' => 'タイムセール限定数量',
+        'timesale_per_user' => 'タイムセール1人当たりの上限',
+    ],
+    'grade_restriction_mode' => [
+        'visible_locked' => '表示するが購入不可',
+        'hidden' => '非表示',
+    ],
+    'time_sale_status' => [
+        'upcoming' => '予定',
+        'ongoing' => '開催中',
+        'ended' => '終了',
     ],
 ];

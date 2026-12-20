@@ -28,6 +28,7 @@ axes:
     - successor_unit_price
     - list_price_double_count
     - substitution_coupon_cap
+    - substitution_fixed_coupon_cap
     - substitution_line_match
     - missing_rate_fallback
     - refund_row_unit_price
@@ -51,6 +52,7 @@ effects:
   - successor_cancel_refunds_the_new_unit_price
   - list_price_total_counts_an_exchanged_item_once
   - substitution_coupon_cap_split_sums_to_the_original_cap
+  - substitution_fixed_coupon_cap_split_sums_to_the_original_cap
   - substitution_targets_the_line_of_its_own_order_option
   - missing_rate_fallback_is_logged
   - refund_option_row_uses_one_unit_price

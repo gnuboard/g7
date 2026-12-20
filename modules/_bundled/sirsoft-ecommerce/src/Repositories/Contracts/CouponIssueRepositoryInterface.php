@@ -199,4 +199,13 @@ interface CouponIssueRepositoryInterface
      * @return int 갱신된 행 수
      */
     public function updateColumnsQuietlyByOrderId(int $orderId, array $values): int;
+
+    /**
+     * 자동 적용 발급 행에 주문을 잇습니다.
+     *
+     * @param  array<int, int>  $issueIds  발급 ID
+     * @param  int  $orderId  주문 ID
+     * @return int 바뀐 행 수
+     */
+    public function assignOrder(array $issueIds, int $orderId): int;
 }

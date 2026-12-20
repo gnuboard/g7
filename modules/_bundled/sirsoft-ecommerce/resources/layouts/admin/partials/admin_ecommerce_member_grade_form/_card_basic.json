@@ -1,0 +1,332 @@
+{
+    "comment": "등급 폼 — 기본 정보 카드. 이름(다국어 ko 필수)·배지 색·아이콘·혜택 안내문(다국어)·가입 등급·초대 전용.\n  배지 미리보기는 사용자 화면과 같은 규칙(운영자 색은 바탕, 글자색은 계산)이다.\n  가입 등급은 하나뿐이라 켜면 서버가 기존 가입 등급을 끈다. 가입 등급을 끄는 일은 이 화면에서 못 한다(다른 등급을 가입 등급으로 켜야 넘어간다).\n  초대 전용은 산정 대상이 아니라 운영자 지정으로만 들어온다 — 켜면 승급 조건 카드가 잠긴다.",
+    "meta": {
+        "is_partial": true,
+        "description": "Member Grade Form - Basic Card"
+    },
+    "id": "member_grade_basic_card",
+    "type": "basic",
+    "name": "Section",
+    "props": {
+        "className": "ecommerce-admin-card ecommerce:space-y-4"
+    },
+    "children": [
+        {
+            "type": "basic",
+            "name": "H2",
+            "props": {
+                "className": "ecommerce-section-heading"
+            },
+            "text": "$t:sirsoft-ecommerce.admin.member_grade.form.basic_title"
+        },
+        {
+            "type": "basic",
+            "name": "Div",
+            "children": [
+                {
+                    "type": "basic",
+                    "name": "Label",
+                    "props": {
+                        "className": "ecommerce-form-label"
+                    },
+                    "text": "$t:sirsoft-ecommerce.admin.member_grade.form.name"
+                },
+                {
+                    "type": "composite",
+                    "name": "MultilingualInput",
+                    "props": {
+                        "name": "name",
+                        "ariaLabel": "$t:sirsoft-ecommerce.admin.member_grade.form.name",
+                        "layout": "tabs",
+                        "inputType": "text",
+                        "maxLength": 50,
+                        "required": true,
+                        "placeholder": "$t:sirsoft-ecommerce.admin.member_grade.form.name_placeholder",
+                        "disabled": "{{_computed.isReadOnly}}"
+                    }
+                },
+                {
+                    "type": "basic",
+                    "name": "Span",
+                    "if": "{{!!_local.errors?.['name.ko']}}",
+                    "props": {
+                        "className": "ecommerce-form-error-xs"
+                    },
+                    "text": "{{_local.errors?.['name.ko']?.[0] ?? ''}}"
+                }
+            ]
+        },
+        {
+            "type": "basic",
+            "name": "Div",
+            "responsive": {
+                "768-": {
+                    "props": {
+                        "className": "ecommerce:grid ecommerce:grid-cols-2 ecommerce:gap-4"
+                    }
+                }
+            },
+            "props": {
+                "className": "ecommerce:grid ecommerce:grid-cols-1 ecommerce:gap-4"
+            },
+            "children": [
+                {
+                    "type": "basic",
+                    "name": "Div",
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "props": {
+                                "className": "ecommerce-form-label"
+                            },
+                            "text": "$t:sirsoft-ecommerce.admin.member_grade.form.badge_color"
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Div",
+                            "props": {
+                                "className": "ecommerce:flex ecommerce:items-center ecommerce:gap-2"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Input",
+                                    "actions": [
+                                        {
+                                            "comment": "색 고르개 — 옆 글자 칸과 같은 값을 나눠 쓴다",
+                                            "type": "change",
+                                            "handler": "setState",
+                                            "params": {
+                                                "target": "local",
+                                                "form.badge_color": "{{String($event.target.value).toUpperCase()}}",
+                                                "hasChanges": true
+                                            }
+                                        }
+                                    ],
+                                    "props": {
+                                        "type": "color",
+                                        "autoBinding": false,
+                                        "aria-label": "$t:sirsoft-ecommerce.admin.member_grade.form.badge_color_picker",
+                                        "value": "{{(_local.form?.badge_color ?? '').startsWith('#') && (_local.form?.badge_color ?? '').length === 7 ? _local.form.badge_color : '#6B7280'}}",
+                                        "className": "ecommerce:w-12 ecommerce:h-10 ecommerce:p-1 ecommerce:rounded ecommerce:cursor-pointer",
+                                        "disabled": "{{_computed.isReadOnly}}"
+                                    }
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Input",
+                                    "props": {
+                                        "type": "text",
+                                        "name": "badge_color",
+                                        "aria-label": "$t:sirsoft-ecommerce.admin.member_grade.form.badge_color",
+                                        "value": "{{_local.form?.badge_color ?? ''}}",
+                                        "placeholder": "#2563EB",
+                                        "maxLength": 7,
+                                        "className": "{{_local.errors?.badge_color ? 'ecommerce-input ecommerce-input-error ecommerce:w-36 ecommerce:font-mono' : 'ecommerce-input ecommerce:w-36 ecommerce:font-mono'}}",
+                                        "disabled": "{{_computed.isReadOnly}}"
+                                    }
+                                },
+                                {
+                                    "comment": "미리보기",
+                                    "id": "member_grade_badge_preview",
+                                    "type": "basic",
+                                    "name": "Div",
+                                    "props": {
+                                        "className": "ecommerce:flex ecommerce:items-center ecommerce:gap-1.5 ecommerce:max-w-[12rem]"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "composite",
+                                            "name": "MenuIcon",
+                                            "if": "{{!!_local.form?.badge_icon_spec?.type}}",
+                                            "props": {
+                                                "spec": "{{_local.form?.badge_icon_spec}}",
+                                                "className": "ecommerce:w-4 ecommerce:h-4 ecommerce:text-gray-600 ecommerce:dark:text-gray-300"
+                                            }
+                                        },
+                                        {
+                                            "type": "composite",
+                                            "name": "Badge",
+                                            "props": {
+                                                "size": "md",
+                                                "customColor": "{{(_local.form?.badge_color ?? '').startsWith('#') && (_local.form?.badge_color ?? '').length === 7 ? _local.form.badge_color : '#6B7280'}}",
+                                                "customColorStyle": "solid"
+                                            },
+                                            "text": "{{$localized(_local.form?.name) || $t('sirsoft-ecommerce.admin.member_grade.form.preview')}}"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "if": "{{!!_local.errors?.badge_color}}",
+                            "props": {
+                                "className": "ecommerce-form-error-xs"
+                            },
+                            "text": "{{_local.errors?.badge_color?.[0] ?? ''}}"
+                        }
+                    ]
+                },
+                {
+                    "type": "basic",
+                    "name": "Div",
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Label",
+                            "props": {
+                                "className": "ecommerce-form-label"
+                            },
+                            "text": "$t:sirsoft-ecommerce.admin.member_grade.form.badge_icon"
+                        },
+                        {
+                            "id": "member_grade_icon_field",
+                            "type": "composite",
+                            "name": "MenuIconField",
+                            "props": {
+                                "name": "badge_icon_spec",
+                                "uploadEndpoint": "/api/modules/sirsoft-ecommerce/admin/member-grades/icon-upload",
+                                "placeholder": "$t:sirsoft-ecommerce.admin.member_grade.form.badge_icon_placeholder",
+                                "searchPlaceholder": "$t:sirsoft-ecommerce.admin.member_grade.form.badge_icon_search",
+                                "noResultsText": "$t:sirsoft-ecommerce.admin.member_grade.form.badge_icon_no_results",
+                                "error": "{{_local.errors?.badge_icon_spec?.[0] ?? ''}}",
+                                "disabled": "{{_computed.isReadOnly}}"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "type": "basic",
+            "name": "Div",
+            "children": [
+                {
+                    "type": "basic",
+                    "name": "Label",
+                    "props": {
+                        "className": "ecommerce-form-label"
+                    },
+                    "text": "$t:sirsoft-ecommerce.admin.member_grade.form.benefit_text"
+                },
+                {
+                    "type": "composite",
+                    "name": "MultilingualInput",
+                    "props": {
+                        "name": "benefit_text",
+                        "ariaLabel": "$t:sirsoft-ecommerce.admin.member_grade.form.benefit_text",
+                        "layout": "tabs",
+                        "inputType": "textarea",
+                        "rows": 2,
+                        "maxLength": 500,
+                        "placeholder": "$t:sirsoft-ecommerce.admin.member_grade.form.benefit_text_placeholder",
+                        "disabled": "{{_computed.isReadOnly}}"
+                    }
+                },
+                {
+                    "type": "basic",
+                    "name": "P",
+                    "props": {
+                        "className": "ecommerce:mt-1 ecommerce:text-xs ecommerce-text-muted"
+                    },
+                    "text": "$t:sirsoft-ecommerce.admin.member_grade.form.benefit_text_hint"
+                }
+            ]
+        },
+        {
+            "type": "basic",
+            "name": "Div",
+            "props": {
+                "className": "ecommerce:space-y-3"
+            },
+            "children": [
+                {
+                    "type": "basic",
+                    "name": "Div",
+                    "props": {
+                        "className": "ecommerce-flex-between ecommerce:gap-3"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Div",
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "props": {
+                                        "className": "ecommerce:block ecommerce:text-sm ecommerce:font-medium ecommerce:text-gray-900 ecommerce:dark:text-white"
+                                    },
+                                    "text": "$t:sirsoft-ecommerce.admin.member_grade.form.is_signup_default"
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "props": {
+                                        "className": "ecommerce:block ecommerce:text-xs ecommerce-text-muted ecommerce:mt-0.5"
+                                    },
+                                    "text": "$t:sirsoft-ecommerce.admin.member_grade.form.is_signup_default_hint"
+                                }
+                            ]
+                        },
+                        {
+                            "comment": "이미 가입 등급인 등급은 끌 수 없다(서버도 막는다)",
+                            "type": "composite",
+                            "name": "Toggle",
+                            "props": {
+                                "name": "is_signup_default",
+                                "ariaLabel": "$t:sirsoft-ecommerce.admin.member_grade.form.is_signup_default",
+                                "value": "{{_local.form?.is_signup_default === true}}",
+                                "disabled": "{{_computed.isReadOnly || (!!route.id && memberGrade?.data?.is_signup_default === true) || _local.form?.is_invite_only === true}}"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "type": "basic",
+                    "name": "Div",
+                    "props": {
+                        "className": "ecommerce-flex-between ecommerce:gap-3"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Div",
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "props": {
+                                        "className": "ecommerce:block ecommerce:text-sm ecommerce:font-medium ecommerce:text-gray-900 ecommerce:dark:text-white"
+                                    },
+                                    "text": "$t:sirsoft-ecommerce.admin.member_grade.form.is_invite_only"
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "props": {
+                                        "className": "ecommerce:block ecommerce:text-xs ecommerce-text-muted ecommerce:mt-0.5"
+                                    },
+                                    "text": "$t:sirsoft-ecommerce.admin.member_grade.form.is_invite_only_hint"
+                                }
+                            ]
+                        },
+                        {
+                            "type": "composite",
+                            "name": "Toggle",
+                            "props": {
+                                "name": "is_invite_only",
+                                "ariaLabel": "$t:sirsoft-ecommerce.admin.member_grade.form.is_invite_only",
+                                "value": "{{_local.form?.is_invite_only === true}}",
+                                "disabled": "{{_computed.isReadOnly || _local.form?.is_signup_default === true}}"
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

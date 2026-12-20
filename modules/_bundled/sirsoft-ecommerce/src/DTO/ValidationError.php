@@ -117,11 +117,11 @@ class ValidationError
      * 최소주문금액 미달 오류를 생성합니다.
      *
      * @param  int  $couponId  쿠폰 ID
-     * @param  int  $minAmount  최소 주문금액
-     * @param  int  $currentAmount  현재 금액
+     * @param  int|float  $minAmount  최소 주문금액
+     * @param  int|float  $currentAmount  현재 금액
      * @return self
      */
-    public static function minAmountNotMet(int $couponId, int $minAmount, int $currentAmount): self
+    public static function minAmountNotMet(int $couponId, int|float $minAmount, int|float $currentAmount): self
     {
         return new self(
             type: self::TYPE_COUPON,

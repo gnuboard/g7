@@ -765,6 +765,13 @@ class OrderCancellationService
 
         $this->finalizeCancellation($cancel, $processedBy);
 
+        // 판매가 할인 사용 원장을 푼다 — 지금 취소 상태인 주문상품의 원장 전량.
+        // 원장은 행 분할을 따라 취소된 분할 행으로 옮겨 가 있으므로 신청서의 원 행 ID 로 풀면 살아 있는 행이 깎인다.
+        // 반품·교환 발 환불도 이 기록을 지나지만 그 상품은 취소 상태가 아니라 여기서 풀리지 않는다 —
+        // 반품은 반품 완료가 풀고, 교환은 풀지 않는다(계획 4-D-2). 주문상품이 모두 끝나면 주문 단위 행도 함께 풀린다.
+        $releaseMap = array_fill_keys($this->orderOptionRepository->getCancelledIdsByOrderId((int) $order->id), PHP_INT_MAX);
+        app(DiscountUsageService::class)->release((int) $order->id, $releaseMap);
+
         // 주문 축 취소 훅 — 취소가 확정되는 **모든** 경로가 여기를 지난다.
         //
         // 예전에는 구형 파이프라인에서만 발화했다. 그래서 관리자 [주문취소]와 고객 신청이

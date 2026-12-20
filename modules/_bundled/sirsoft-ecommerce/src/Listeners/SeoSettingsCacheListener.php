@@ -33,7 +33,8 @@ class SeoSettingsCacheListener implements HookListenerInterface
         'meta_search_title' => ['search/index'],
         'meta_search_description' => ['search/index'],
         'meta_search_keywords' => ['search/index'],
-        'seo_product_detail' => ['shop/show'],
+        'seo_product_detail' => ['shop/show', 'shop/time_sales'],
+        'seo_shop_index' => ['shop/index', 'shop/coupons'],
         'seo_category' => ['shop/category', 'shop/index'],
         'seo_search_result' => ['search/index'],
         // 기획전
@@ -51,6 +52,7 @@ class SeoSettingsCacheListener implements HookListenerInterface
      */
     private const SITEMAP_TOGGLE_KEYS = [
         'seo_product_detail',
+        'seo_shop_index',
         'seo_category',
         'seo_search_result',
         'seo_exhibition',

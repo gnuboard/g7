@@ -88,7 +88,8 @@
                                             "minShippingFee": "{{_global.savingPresetConditions.minShippingFee || ''}}",
                                             "maxShippingFee": "{{_global.savingPresetConditions.maxShippingFee || ''}}",
                                             "ordererUuid": "{{_global.savingPresetConditions.ordererUuid || ''}}",
-                                            "memberType": "{{_global.savingPresetConditions.memberType || ''}}"
+                                            "memberType": "{{_global.savingPresetConditions.memberType || ''}}",
+                                            "userGradeIds": "{{_global.savingPresetConditions.userGradeIds || []}}"
                                         }
                                     }
                                 },

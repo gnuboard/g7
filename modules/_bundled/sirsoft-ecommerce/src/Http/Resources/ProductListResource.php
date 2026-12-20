@@ -10,6 +10,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Http\Resources\MissingValue;
 use Modules\Sirsoft\Ecommerce\Http\Resources\Concerns\MasksPhoneInquiryPrice;
 use Modules\Sirsoft\Ecommerce\Http\Resources\Traits\HasMultiCurrencyPrices;
+use Modules\Sirsoft\Ecommerce\Http\Resources\Traits\HasSaleQuote;
 use Modules\Sirsoft\Ecommerce\Support\ProductViewCountVisibility;
 
 /**
@@ -18,6 +19,7 @@ use Modules\Sirsoft\Ecommerce\Support\ProductViewCountVisibility;
 class ProductListResource extends BaseApiResource
 {
     use HasMultiCurrencyPrices;
+    use HasSaleQuote;
     use MasksPhoneInquiryPrice;
 
     /**
@@ -48,6 +50,9 @@ class ProductListResource extends BaseApiResource
             // 다중 통화 가격
             'multi_currency_list_price' => $this->buildMultiCurrencyPrices($this->list_price),
             'multi_currency_selling_price' => $this->buildMultiCurrencyPrices($this->selling_price),
+
+            // 판매가 할인 견적·등급 제한 (견적을 붙인 공개 응답에만)
+            ...$this->saleQuoteFields(),
 
             // 재고
             'stock_quantity' => $this->stock_quantity,

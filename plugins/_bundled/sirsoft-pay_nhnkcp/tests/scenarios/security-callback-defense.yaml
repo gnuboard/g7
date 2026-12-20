@@ -143,6 +143,7 @@ effects:
   - retry_rejects_other_member
   - retry_rejects_matching_buyer_contact_without_ownership
   - retry_rejects_amount_mismatch_failure_order
+  - retry_blocked_message_is_customer_guidance   # 이커머스가 쿠폰·할인 한도 사유로 막으면 응답 문구가 새 주문 안내
   - retry_restores_cancelled_kcp_failure_order
   - retry_rejects_invalid_payment_currency_without_server_error
   - retry_returns_ready_for_pending_order

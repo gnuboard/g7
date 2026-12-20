@@ -79,7 +79,7 @@ class ProductWishlistRepository implements ProductWishlistRepositoryInterface
             // 「숨김」 상품도 같은 이유로 목록에서 뺀다 — 운영자가 사용자 표면에서 내린 상품인데
             // 찜 목록에는 정상 카드로 남아 클릭까지 되던 결함의 처치다.
             // 품절·판매중지(sales_status)는 카드 오버레이가 이미 표시하므로 그대로 남긴다.
-            ->whereHas('product', fn ($q) => $q->visible())
+            ->whereHas('product', fn ($q) => $q->visible()->visibleToViewer($userId))
             // 대표 이미지는 로드된 컬렉션에서 고른다. 미로드 시 `getThumbnailUrl()` 이 행마다
             // 관계를 최대 2회 재조회하므로(대표 지정 조회 → 첫 이미지 폴백) 행 수에 비례해 늘어난다.
             // 썸네일 URL 조립에 필요한 컬럼만 읽어 페이로드는 늘리지 않는다.

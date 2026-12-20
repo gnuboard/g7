@@ -447,6 +447,16 @@
                                                                     "type": "basic",
                                                                     "name": "Span",
                                                                     "text": "{{item.option_status_label ?? ''}}"
+                                                                },
+                                                                {
+                                                                    "comment": "자동 구매확정 표시 — 기한이 지나 저절로 확정된 상품",
+                                                                    "type": "basic",
+                                                                    "name": "Span",
+                                                                    "if": "{{item.option_status === 'confirmed' && item.confirm_source === 'auto'}}",
+                                                                    "props": {
+                                                                        "data-testid": "order-item-auto-confirmed"
+                                                                    },
+                                                                    "text": "· $t:mypage.order_detail.auto_confirmed"
                                                                 }
                                                             ]
                                                         },
@@ -610,6 +620,92 @@
                                                                     "type": "basic",
                                                                     "name": "Span",
                                                                     "text": "$t:mypage.order_detail.review_deadline_passed"
+                                                                }
+                                                            ]
+                                                        }
+                                                    ]
+                                                },
+                                                {
+                                                    "comment": "판매가 할인 내역 — 이 상품에 붙은 타임세일·기획전·등급 할인 줄. 처음 접힘, [할인 내역 N] 으로 편다. 규칙 이름은 주문 때 굳은 값이다",
+                                                    "id": "order_item_sale_discounts_{{item.id}}",
+                                                    "type": "basic",
+                                                    "name": "Div",
+                                                    "if": "{{(item.sale_discounts ?? []).length > 0}}",
+                                                    "props": {
+                                                        "className": "mt-1.5"
+                                                    },
+                                                    "children": [
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Button",
+                                                            "actions": [
+                                                                {
+                                                                    "comment": "이 상품의 할인 내역을 접었다 편다",
+                                                                    "type": "click",
+                                                                    "handler": "setState",
+                                                                    "params": {
+                                                                        "target": "local",
+                                                                        "saleDetailOpen": "{{({ ...(_local.saleDetailOpen ?? {}), [item.id]: !(_local.saleDetailOpen ?? {})[item.id] })}}"
+                                                                    }
+                                                                }
+                                                            ],
+                                                            "props": {
+                                                                "type": "button",
+                                                                "aria-expanded": "{{!!(_local.saleDetailOpen ?? {})[item.id]}}",
+                                                                "className": "inline-flex items-center gap-1 text-xs text-red-600 dark:text-red-400 cursor-pointer"
+                                                            },
+                                                            "children": [
+                                                                {
+                                                                    "type": "basic",
+                                                                    "name": "Icon",
+                                                                    "props": {
+                                                                        "name": "tag",
+                                                                        "size": "xs"
+                                                                    }
+                                                                },
+                                                                {
+                                                                    "type": "basic",
+                                                                    "name": "Span",
+                                                                    "text": "$t:mypage.order_detail.sale_discount_detail|count={{(item.sale_discounts ?? []).length}}|amount={{item.sale_discount_amount_formatted ?? ''}}"
+                                                                },
+                                                                {
+                                                                    "type": "basic",
+                                                                    "name": "Icon",
+                                                                    "props": {
+                                                                        "name": "{{(_local.saleDetailOpen ?? {})[item.id] ? 'chevron-up' : 'chevron-down'}}",
+                                                                        "size": "xs"
+                                                                    }
+                                                                }
+                                                            ]
+                                                        },
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Ul",
+                                                            "if": "{{!!(_local.saleDetailOpen ?? {})[item.id]}}",
+                                                            "props": {
+                                                                "className": "ml-4 mt-1 space-y-0.5"
+                                                            },
+                                                            "children": [
+                                                                {
+                                                                    "comment": "규칙 줄 금액은 주문 때 남긴 원본이라 줄을 나눈 뒤에도 원래 줄 전체 기준이다",
+                                                                    "type": "basic",
+                                                                    "name": "Li",
+                                                                    "props": {
+                                                                        "className": "text-xs text-muted"
+                                                                    },
+                                                                    "text": "$t:mypage.order_detail.sale_discount_order_time_basis"
+                                                                },
+                                                                {
+                                                                    "type": "basic",
+                                                                    "name": "Li",
+                                                                    "iteration": {
+                                                                        "source": "{{item.sale_discounts ?? []}}",
+                                                                        "item_var": "saleLine"
+                                                                    },
+                                                                    "props": {
+                                                                        "className": "text-xs text-muted wrap-anywhere"
+                                                                    },
+                                                                    "text": "{{$t('mypage.order_detail.sale_kind_' + (saleLine.kind ?? 'grade'))}} · {{$localized(saleLine.rule_name) || '-'}} -{{Number(saleLine.amount ?? 0).toLocaleString()}}"
                                                                 }
                                                             ]
                                                         }
@@ -898,6 +994,16 @@
                                                             "type": "basic",
                                                             "name": "Span",
                                                             "text": "{{item.option_status_label ?? ''}}"
+                                                        },
+                                                        {
+                                                            "comment": "자동 구매확정 표시 — 기한이 지나 저절로 확정된 상품",
+                                                            "type": "basic",
+                                                            "name": "Span",
+                                                            "if": "{{item.option_status === 'confirmed' && item.confirm_source === 'auto'}}",
+                                                            "props": {
+                                                                "data-testid": "order-item-auto-confirmed"
+                                                            },
+                                                            "text": "· $t:mypage.order_detail.auto_confirmed"
                                                         }
                                                     ]
                                                 },

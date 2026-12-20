@@ -4,9 +4,12 @@
      풀면 같은 계산이 여러 자리에 흩어지기 때문이다.
      옵션 선택 영역은 조각 `_purchase_options` 로, 담기·바로구매 동작은 상세 화면의 이름 붙은 액션
      (`purchaseAddToCart`·`purchaseBuyNow`)으로 떼어 좁은 화면의 하단 구매바·바텀시트와 같이 쓴다.
-     판매 중이고 전화 문의가 아닌 상품만 그린다 — 전화 문의 상품은 상세 화면이 이 자리에 안내 상자를 둔다. -->
+     판매 중이고 전화 문의가 아닌 상품만 그린다 — 전화 문의 상품은 상세 화면이 이 자리에 안내 상자를 둔다.
+     등급 전용으로 지금 보는 사람이 살 수 없는 상품은 옵션·담기·바로구매를 그리지 않고 잠긴 안내 카드만 둔다
+     (가격 블록의 안내 상자가 이유와 「등급 혜택 보기」를 보인다. 서버도 담기·주문을 grade_restricted 로 막는다). -->
 <partial description="옵션 선택, 선택상품 목록, 구매 버튼 카드">
-  <div data-if="{{product.data?.sales_status === 'on_sale' &amp;&amp; !_computed.isPhoneInquiry}}" class="card-plain p-5">
+  <div data-if="{{product.data?.sales_status === 'on_sale' &amp;&amp; !_computed.isPhoneInquiry}}">
+  <div data-if="{{!_computed.gradeLocked}}" class="card-plain p-5">
     <!-- === 배송 불가 사전 경고 (B8 — 선택 배송국가로 배송 불가) === -->
     <div data-if="{{product.data?.is_shippable_to_selected_country === false}}" class="flex items-start gap-2 px-3 py-2.5 mb-4 rounded-lg border bg-red-50 border-red-200 dark:bg-red-900/20 dark:border-red-800">
       <icon name="triangle-exclamation" size="sm" class="text-red-500 dark:text-red-400 mt-0.5 shrink-0"/>
@@ -16,6 +19,8 @@
     <include src="partials/shop/detail/_purchase_options.g7.html"/>
     <!-- === 총 금액 + 구매 버튼 섹션 (판매중일 때만) === -->
     <div data-if="{{product.data?.sales_status === 'on_sale'}}" class="border-t border-gray-200 dark:border-gray-700 pt-4">
+      <!-- 판매가 할인 상품 — 아래 합계는 옵션 판매가 기준이고, 판매가 할인은 장바구니·주문서 계산에서 줄마다 반영된다(옵션별 견적이 응답에 없다) -->
+      <p data-if="{{_computed.saleActive}}" data-testid="purchase-sale-note" class="mb-2 text-xs text-red-700 dark:text-red-300">$t:shop.sale.total_before_sale_note</p>
       <!-- 총 금액 (옵션 선택형 상품 - 2개 이상) -->
       <div data-if="{{product.data?.has_options &amp;&amp; (product.data?.options?.length ?? 0) > 1}}" class="flex justify-between items-center mb-4">
         <span class="text-sm text-gray-600 dark:text-gray-400">$t:shop.total_amount ({{(_local.selectedOptionItems ?? []).reduce((sum, item) => sum + item.quantity, 0)}}$t:shop.count_unit)</span>
@@ -58,5 +63,13 @@
         </button>
       </div>
     </div>
+  </div>
+  <!-- 등급 전용 잠금 — 구매 단추 대신 잠김 표시(누를 수 없는 단추를 두지 않는다). 이유·등급 혜택 링크는 가격 블록의 안내 상자에 있다 -->
+  <div data-if="{{!!_computed.gradeLocked}}" data-testid="purchase-grade-locked" class="card-plain p-5">
+    <p class="w-full py-3 bg-gray-200 dark:bg-gray-700 text-gray-600 dark:text-gray-300 rounded-lg font-medium inline-flex items-center justify-center gap-2">
+      <icon name="lock" size="sm"/>
+      <span>$t:shop.sale.cannot_purchase</span>
+    </p>
+  </div>
   </div>
 </partial>

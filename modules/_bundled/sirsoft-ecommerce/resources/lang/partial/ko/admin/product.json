@@ -231,7 +231,12 @@
     "no_data": "등록된 상품이 없습니다",
     "phone_inquiry": "전화 문의",
     "memo_mark": "상점 메모: {{memo}}",
-    "label_filter": "{{name}} 라벨로 거르기"
+    "label_filter": "{{name}} 라벨로 거르기",
+    "grade_badge": {
+      "min_grade": "{{name}} 이상",
+      "hidden": "숨김(등급)",
+      "exclude_discount": "등급할인 제외"
+    }
   },
   "validation": {
     "selling_price_exceeds_list_price": "판매가는 정가를 초과할 수 없습니다"
@@ -1268,5 +1273,20 @@
     "remove": "{{name}} 빼기",
     "remove_short": "빼기",
     "help": "직접 고른 상품이 먼저 보입니다. 남은 자리는 환경설정 > 상품 진열의 「관련상품 채우기」 설정을 따릅니다. 「서로 연결」 을 켜면 상대 상품에도 이 상품이 붙습니다."
+  },
+  "grade_restriction": {
+    "min_grade": "구매 가능 등급",
+    "none": "제한 없음",
+    "min_grade_hint": "고른 등급과 그보다 높은 등급의 회원만 살 수 있습니다. 비워 두면 누구나 살 수 있습니다.",
+    "forbidden": "회원 등급을 조회할 권한이 없어 등급을 고를 수 없습니다.",
+    "mode": "낮은 등급에게",
+    "visible_locked": "보이되 구매 불가",
+    "hidden": "숨기기",
+    "visible_locked_hint": "목록과 상세에 보이지만 「○○ 등급부터 구매할 수 있어요」 안내와 함께 담기·구매가 막힙니다.",
+    "hidden_hint": "낮은 등급과 비회원의 목록·검색·기획전에서 빠집니다. 상품 주소로 들어오면 가격 대신 안내만 보입니다."
+  },
+  "grade_discount": {
+    "exclude": "등급할인 제외",
+    "exclude_hint": "켜면 회원 등급 상시할인을 받지 않습니다. 타임세일·기획전 할인은 그대로 적용됩니다."
   }
 }

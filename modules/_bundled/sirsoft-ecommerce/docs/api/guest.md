@@ -140,6 +140,12 @@ _단건 응답: `data` 객체의 필드 (`GuestOrderResource` — 취소 후 갱
 | mc_subtotal_amount | object | `{"USD":{"amount":10.2,"formatted":"$10.20"}}` | 주문 상품 합계(`subtotal_amount`)의 통화별 표기 — 주문 시점에 동결된 스냅샷이다. 클레임 상품 행의 같은 이름 필드는 **다른 값**(동결 단가 × 클레임 수량)이며 [claims.md](claims.md#claim-item-resource) 가 정의한다 |
 | total_discount_amount | number | `0` | 총 할인 금액 |
 | total_discount_amount_formatted | string | `0원` | 총 할인 금액 표기 문자열 |
+| total_timesale_discount_amount | number | `2000` | 타임세일 할인 합계(1.5.0). `_formatted` 동반 |
+| total_exhibition_discount_amount | number | `0` | 기획전 할인 합계(1.5.0). `_formatted` 동반 |
+| total_grade_discount_amount | number | `400` | 등급 상시할인 합계(1.5.0). `_formatted` 동반 |
+| total_sale_discount_amount | number | `2400` | 판매가 할인 합계(타임세일 + 기획전 + 등급, 1.5.0). `total_discount_amount` 와 별개 칸이다. `_formatted` 동반 |
+| total_grade_shipping_discount_amount | number | `0` | 등급 배송비 혜택으로 줄어든 배송비(1.5.0). `_formatted` 동반 |
+| user_grade | object\|null | `{"id":2,"name":"골드","color":"amber"}` | 주문 당시 회원 등급(1.5.0, 주문 때 스냅샷 — 등급 이름을 바꾸거나 지워도 주문 때 이름). 등급 없이 만든 주문·비회원·1.5.0 이전 주문은 `null` |
 | total_shipping_amount | number | `3000` | 총 배송비 |
 | total_shipping_amount_formatted | string | `3,000원` | 총 배송비 표기 문자열 |
 | total_amount | number | `15000` | 주문 총액 |
@@ -195,7 +201,7 @@ _단건 응답: `data` 객체의 필드 (`GuestOrderResource` — 취소 후 갱
 | extra_fields_form | object | `{"editable":false,"fields":[],"values":{}}` | 주문서 추가 항목의 수정 칸. `editable` 은 고칠 수 있는지(배송 전이고 항목이 있음), `fields` 는 항목 계약, `values` 는 `{항목 키: 저장값}`. 고칠 수 없으면 비어 있다 |
 | desired_delivery_date | string\|null | `2026-12-25` | 희망배송일 (`Y-m-d`, 고르지 않았으면 `null`) |
 | desired_delivery_date_label | string\|null | `2026-12-25 (금)` | 희망배송일의 표시용 글자 |
-| options | array | — | 주문 옵션(품목) 목록 (`OrderOptionResource`, 관계 로드 시에만 포함) |
+| options | array | — | 주문 옵션(품목) 목록 (`OrderOptionResource`, 관계 로드 시에만 포함). 1.5.0 부터 품목마다 판매가 할인 종류별 금액(`timesale_discount_amount`·`exhibition_discount_amount`·`grade_discount_amount`·`sale_discount_amount`, 각 `_formatted`)·`sale_discounts`·`confirm_source` 가 온다 — [orders.md](orders.md) 주문 상세의 `options[]` 표 |
 | shipping_address | object\|null | — | 배송지 상세 (`OrderAddressResource`) |
 | payment | object\|null | — | 결제 정보 (`OrderPaymentResource`, 관계 로드 시에만 포함) |
 | shippings | array | — | 배송 정보 목록 (`OrderShippingResource`, 관계 로드 시에만 포함) |
@@ -832,6 +838,14 @@ _단건 응답: `data` 객체의 필드 (`GuestOrderResource` — 배송지 수�
 
 
 ---
+
+## 거래명세서 (1.5.0)
+
+### GET /api/modules/sirsoft-ecommerce/guest/orders/{orderNumber}/statement
+- **라우트명**: `api.modules.sirsoft-ecommerce.guest.orders.statement`
+- **컨트롤러**: `Modules\Sirsoft\Ecommerce\Http\Controllers\Public\OrderController@statement`
+- **인증/권한**: `X-Guest-Order-Token` 헤더(비회원 주문조회 인증 토큰). `user/orders/{orderNumber}/statement` 의 비회원 주문조회 화면용 별칭이다.
+- **응답**: [orders.md 「거래명세서」](orders.md) 와 같다. 토큰 없음·다른 주문 404.
 
 ## 비회원 클레임
 

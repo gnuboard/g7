@@ -115,6 +115,9 @@ _단건 응답: `data` 객체의 필드 (`CheckoutDataService::buildResponseData
 | allowed_payment_methods | string[] | `["card","dbank"]` | 결제 통화에서 고를 수 있는 결제수단 id. 결제수단 화이트리스트를 필터 훅 `sirsoft-ecommerce.checkout.filter_payment_methods_for_currency` 로 거른 결과이고, 템플릿이 결제수단 버튼을 이 목록으로 거른다. 주문 생성 검증(`POST /user/orders` 의 `payment_method`)과 같은 판정이다 |
 | no_earn_payment_methods | string[] | `[]` | 고르면 구매 적립을 하지 않는 결제수단 id 목록 (환경설정 「마일리지」). 화면은 결제수단을 바꿀 때마다 `PUT /checkout` 에 `payment_method` 를 실어 다시 계산하고, 이 수단이면 적립 예정을 숨긴다 |
 | guest_privacy_consent | object\|null | `{"required":true,"text":"수집 항목: …"}` | 비회원에게 동의를 받을 개인정보 수집·이용 글. `text` 는 요청 언어로 고른 일반 글자(HTML 아님). 회원이거나 운영자가 글을 적지 않았으면 `null` 이고 동의를 묻지 않는다 |
+| auto_coupon_opt_outs | array | `[{"coupon_id":12,"name":"전 회원 1,000원 할인"}]` | 고객이 끈 자동 적용 쿠폰(1.5.0). 임시 주문에 저장된 끄기 목록을 쿠폰 이름과 함께 싣는다 — 끈 쿠폰은 계산 결과에서 빠지므로 화면이 이 목록으로 「사용 안 함」 줄을 그려 다시 켤 수 있게 한다. 지워진 쿠폰은 빠진다 |
+| auto_coupon_opt_out_ids | integer[] | `[12]` | `auto_coupon_opt_outs` 의 `coupon_id` 만 모은 목록(1.5.0) |
+| payment_method_discount | object\|null | `{"payment_method":"dbank","amount":500,"amount_formatted":"500원"}` | 고른 결제수단 때문에 붙은 할인 합계(1.5.0) — 줄별 적용 판매가 할인 가운데 규칙 조건에 결제수단이 걸린 것과, 조건에 결제수단이 걸린 자동 적용 쿠폰(상품·주문·배송비 쿠폰)의 할인액을 더한다. 결제수단을 고르지 않았거나 그런 할인이 없으면 `null`. 화면은 결제수단 카드 아래 「무통장입금 결제 시 500원 추가 할인」 을 보인다 |
 | order_fields | object | — | 주문서 항목 설정. 운영자가 주문 설정의 「주문서 항목」 표에서 정한 값으로, 화면이 이 값대로 칸을 그린다. 조회와 다시 계산 응답이 같은 값을 싣는다 |
 | order_fields.fields_version | string | `1f0c9a7be4d2` | 주문서 항목 집합(`sirsoft-ecommerce.order_contact`)의 정의 버전 |
 | order_fields.builtin | object | `{"orderer_email":{"enabled":true,"required":false},"address_detail":{"enabled":true,"required":true},"shipping_memo":{"enabled":true,"required":false},"desired_delivery_date":{"enabled":false,"required":false}}` | 주문자 이메일, 상세 주소, 배송 메모, 희망배송일의 사용과 필수. 희망배송일을 켠 상점은 고를 수 있는 첫날과 마지막 날 `min_date`·`max_date`(사이트 시간대, `Y-m-d`)가 함께 온다. 비회원이면 `orderer_email` 은 설정과 무관하게 `{enabled: true, required: true}` |
@@ -138,6 +141,7 @@ _단건 응답: `data` 객체의 필드 (`CheckoutDataService::buildResponseData
 | product_option | object\|null | `{...}` | 옵션 정보 (옵션명·판매가 등) |
 | is_shippable_to_selected_country | boolean | `true` | 선택된 배송국가로 이 상품이 배송 가능한지 |
 | is_phone_inquiry | boolean | `false` | 전화 문의 상품인지. `true` 면 이 라인과 합계의 금액 키가 모두 `null` 이고, 쿠폰 오류(`validation_errors`)는 사유만 남으며, 마일리지를 쓸 수 없다. 이 주문서로 주문하면 422(`cart_unavailable`, 사유 `phone_inquiry`)다 |
+| time_sale_remaining | integer\|null | `3` | 한정 수량 타임세일 남은 수량(1.5.0) = 세일 수량 − 할인 사용 원장 활성 사용량. 이 줄에 그 세일 할인이 들어갔을 때만 싣고 아니면 `null` — 화면 「남은 수량 3」 |
 | subtotal | integer | `10000` | 표시 소계 = (옵션 판매가 + 추가옵션 단가 합계) × 수량 |
 | subtotal_formatted | string | `10,000원` | 소계 통화 포맷 |
 | multi_currency_subtotal | object | `{"KRW":{...}}` | 소계 다통화 환산 |
@@ -171,7 +175,24 @@ _단건 응답: `data` 객체의 필드 (`CheckoutDataService::buildResponseData
 | summary | object | `{...}` | 합계 정보 (`Summary::toArray()` — 아래 표) |
 | promotions | object | `{...}` | 실제 적용된 프로모션 요약 (상품/주문 프로모션 분리 + `coupon_issue_ids` / `item_coupons` / `discount_code` 평탄 키) |
 | validation_errors | array | `[]` | 쿠폰 검증 오류 목록 |
-| metadata | object | `{}` | 플러그인 확장용 메타데이터 (비어 있으면 생략) |
+| metadata | object | `{}` | 계산 메타데이터 (비어 있으면 생략). 1.5.0 부터 아래 키가 함께 온다 — 주문 생성이 이 값을 주문의 정책 스냅샷으로 저장한다 |
+| metadata.calculation_version | integer | `2` | 계산 판. 1.5.0 계산(판매가 할인·주문쿠폰·적립금을 과세 확정 전에 반영)은 `2` |
+| metadata.payment_method_affects_price | boolean | `false` | 결제수단 조건이 걸린 판매가 할인 규칙이나 자동 적용 쿠폰이 있어 결제수단에 따라 금액이 바뀌는지(지금 고른 수단이 조건을 채우는지와 무관). `true` 면 화면은 결제수단을 바꿀 때마다 `PUT /checkout` 으로 다시 계산해야 한다 |
+| metadata.sale_discount_stack_policy | string | `stack` | 판매가 할인 중복 정책(`stack` 누적 / `best_one` 가장 유리한 하나) |
+| metadata.sale_discount_rules | array | `[...]` | 이 계산에 쓴 판매가 할인 규칙 원본(타임세일·기획전·등급) |
+| metadata.user_grade_snapshot | object | `{"id":2,"name":{"ko":"골드","en":"Gold"},"rank":3,"badge_color":"amber","benefits":{...}}` | 계산에 쓴 회원 등급 스냅샷(`id`·`name`·`rank`·`badge_color`·`benefits`). 등급이 없는 회원·비회원은 키 없음 |
+| metadata.auto_coupons | object | `{"coupon_ids":[12],"replaced_coupon_issue_ids":[]}` | 이번 계산에 붙은 자동 적용 쿠폰 ID 와, 더 유리한 자동 쿠폰에 자리를 내준 고객 선택 쿠폰 발급 ID |
+
+`calculation.items[]` 의 판매가 할인 키 (1.5.0):
+
+| 필드 | 타입 | 실측 예시값 | 용도/설명 |
+| --- | --- | --- | --- |
+| timesale_discount_amount | integer | `2000` | 이 줄의 타임세일 할인액 |
+| exhibition_discount_amount | integer | `0` | 이 줄의 기획전 할인액 |
+| grade_discount_amount | integer | `400` | 이 줄의 등급 상시할인액 |
+| sale_discount_amount | integer | `2400` | 위 세 할인의 합(판매가 할인 합계). 쿠폰은 이 할인 뒤 금액을 기준으로 계산한다 |
+| sale_discounts | array | `[{"kind":"timesale","rule_id":3,"rule_name":{"ko":"주말 세일"},"basis":"sale_price","value":8000,"amount":2000,"exclusive":false,"coupon_blocked":false}]` | 적용된 판매가 할인 내역. 줄마다 `kind`(timesale·exhibition·grade)·`rule_id`·`rule_name`·`grade_id`·`basis`·`value`·`grade_extra_rate`·`amount`·`exclusive`·`coupon_blocked`·`ends_at`·`line_discount_type`(타임세일 줄이 실제로 쓴 방식 price·rate·fixed — 같은 세일 안에서도 상품마다 다르다)(값이 없는 키는 빠진다) |
+| coupon_blocked | boolean | `false` | 「쿠폰 사용 불가」 판매가 할인이 걸려 이 줄에 상품쿠폰을 쓸 수 없는지 |
 
 `calculation.summary` (`Summary::toArray()`):
 
@@ -200,6 +221,18 @@ _단건 응답: `data` 객체의 필드 (`CheckoutDataService::buildResponseData
 | tax_free_amount | integer | `0` | 면세 금액 합계 |
 | zero_rated_amount | integer | `0` | 영세 금액 합계 — 과세 금액(`taxable_amount`)에 포함된 세율 0% 몫 (1.3.3) |
 | zero_rated_amount_formatted | string | `0원` | 영세 금액 포맷 |
+| timesale_discount | integer | `0` | 타임세일 할인 합계 (1.5.0) |
+| timesale_discount_formatted | string | `0원` | 타임세일 할인 포맷 |
+| exhibition_discount | integer | `0` | 기획전 할인 합계 (1.5.0) |
+| exhibition_discount_formatted | string | `0원` | 기획전 할인 포맷 |
+| grade_discount | integer | `0` | 등급 상시할인 합계 (1.5.0) |
+| grade_discount_formatted | string | `0원` | 등급 상시할인 포맷 |
+| sale_discount | integer | `0` | 판매가 할인 합계(타임세일 + 기획전 + 등급, 1.5.0) |
+| sale_discount_formatted | string | `0원` | 판매가 할인 합계 포맷 |
+| grade_shipping_discount | integer | `0` | 등급 배송비 혜택으로 줄어든 배송비 (1.5.0) |
+| grade_shipping_discount_formatted | string | `0원` | 등급 배송비 혜택 포맷 |
+| auto_coupon_discount | integer | `0` | 자동 적용 쿠폰 할인 합계 (1.5.0) |
+| auto_coupon_discount_formatted | string | `0원` | 자동 적용 쿠폰 할인 포맷 |
 | points_earning | integer | `0` | 적립 예정 마일리지 합계 |
 | total_mileage | integer | `0` | 적립 예정 마일리지 (별칭 키) |
 | mileage_formatted | string | `0P` | 적립 예정 마일리지 포맷 |
@@ -464,7 +497,8 @@ _단건 응답: `data` 객체의 필드 (`CheckoutController@store` 가 직접 �
 | use_points | body | integer | 아니오 | min 0 | 사용할 마일리지(적립금) 포인트 |
 | zipcode | body | string | 아니오 | max 10 | 우편번호 |
 | country_code | body | string | 아니오 | — | 국가 코드 (ISO 3166-1 alpha-2) |
-| payment_method | body | string | 아니오 | max 50 | 고른 결제수단 코드. 이 요청의 계산(적립 예정)에만 쓰고 임시 주문에는 저장하지 않는다 |
+| payment_method | body | string | 아니오 | max 50 | 고른 결제수단 코드(1.5.0). 임시 주문에 저장되어 이후 조회·다시 계산·주문 생성이 같은 값으로 결제수단 조건 할인과 적립 예정을 판정한다. 보내지 않으면 저장된 값을 유지한다. 결제 통화에서 고를 수 없는 수단은 고르지 않은 것(`null`)으로 본다 |
+| auto_coupon_opt_outs | body | integer[] | 아니오 | 최대 50개, 각 min 1 | 고객이 끈 자동 적용 쿠폰의 쿠폰 ID 목록(1.5.0). 임시 주문에 저장되며, 목록에 든 자동 적용 쿠폰은 계산에서 빠지고 그 자리는 고객이 고른 쿠폰만 쓴다. 보내지 않으면 저장된 값을 유지하고, 빈 배열을 보내면 모두 다시 켠다 |
 
 > 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`sirsoft-ecommerce.checkout.update_validation_rules`).
 
@@ -486,7 +520,8 @@ Content-Type: application/json
     "use_points": 1,
     "zipcode": "06234",
     "country_code": "KR",
-    "payment_method": "예시값"
+    "payment_method": "dbank",
+    "auto_coupon_opt_outs": [12]
 }
 ```
 
@@ -514,6 +549,9 @@ _단건 응답: `data` 객체의 필드. GET `/api/modules/sirsoft-ecommerce/che
 | allowed_payment_methods | string[] | `["card","dbank"]` | 결제 통화에서 고를 수 있는 결제수단 id (조회 응답과 같은 판정) |
 | no_earn_payment_methods | string[] | `[]` | 고르면 구매 적립을 하지 않는 결제수단 id 목록 (환경설정 「마일리지」). 화면은 결제수단을 바꿀 때마다 `PUT /checkout` 에 `payment_method` 를 실어 다시 계산하고, 이 수단이면 적립 예정을 숨긴다 |
 | guest_privacy_consent | object\|null | `{"required":true,"text":"수집 항목: …"}` | 비회원에게 동의를 받을 개인정보 수집·이용 글. `text` 는 요청 언어로 고른 일반 글자(HTML 아님). 회원이거나 운영자가 글을 적지 않았으면 `null` 이고 동의를 묻지 않는다 |
+| auto_coupon_opt_outs | array | `[{"coupon_id":12,"name":"전 회원 1,000원 할인"}]` | 고객이 끈 자동 적용 쿠폰(1.5.0). 임시 주문에 저장된 끄기 목록을 쿠폰 이름과 함께 싣는다 — 끈 쿠폰은 계산 결과에서 빠지므로 화면이 이 목록으로 「사용 안 함」 줄을 그려 다시 켤 수 있게 한다. 지워진 쿠폰은 빠진다 |
+| auto_coupon_opt_out_ids | integer[] | `[12]` | `auto_coupon_opt_outs` 의 `coupon_id` 만 모은 목록(1.5.0) |
+| payment_method_discount | object\|null | `{"payment_method":"dbank","amount":500,"amount_formatted":"500원"}` | 고른 결제수단 때문에 붙은 할인 합계(1.5.0) — 줄별 적용 판매가 할인 가운데 규칙 조건에 결제수단이 걸린 것과, 조건에 결제수단이 걸린 자동 적용 쿠폰(상품·주문·배송비 쿠폰)의 할인액을 더한다. 결제수단을 고르지 않았거나 그런 할인이 없으면 `null`. 화면은 결제수단 카드 아래 「무통장입금 결제 시 500원 추가 할인」 을 보인다 |
 | order_fields | object | — | 주문서 항목 설정. 운영자가 주문 설정의 「주문서 항목」 표에서 정한 값으로, 화면이 이 값대로 칸을 그린다. 조회와 다시 계산 응답이 같은 값을 싣는다 |
 | order_fields.fields_version | string | `1f0c9a7be4d2` | 주문서 항목 집합(`sirsoft-ecommerce.order_contact`)의 정의 버전 |
 | order_fields.builtin | object | `{"orderer_email":{"enabled":true,"required":false},"address_detail":{"enabled":true,"required":true},"shipping_memo":{"enabled":true,"required":false},"desired_delivery_date":{"enabled":false,"required":false}}` | 주문자 이메일, 상세 주소, 배송 메모, 희망배송일의 사용과 필수. 희망배송일을 켠 상점은 고를 수 있는 첫날과 마지막 날 `min_date`·`max_date`(사이트 시간대, `Y-m-d`)가 함께 온다. 비회원이면 `orderer_email` 은 설정과 무관하게 `{enabled: true, required: true}` |
@@ -587,7 +625,7 @@ _단건 응답: `data` 객체의 필드. GET `/api/modules/sirsoft-ecommerce/che
 
 <!-- @generated:end -->
 
-**설명** 주문서 작성 중 쿠폰·마일리지·배송 주소가 변경될 때 임시 주문 금액을 재계산합니다. `optional.sanctum`으로 회원/비회원 모두 접근하며, `CheckoutController@update`가 전송된 프로모션 필드(`item_coupons`·`order_coupon_issue_id`·`shipping_coupon_issue_id`)와 `use_points`만 반영하고 미전송 필드는 `TempOrderService::updateTempOrder()`에서 기존 값을 유지합니다. `zipcode`/`country_code`로 배송 주소를 함께 넘기면 배송비가 다시 계산됩니다. 임시 주문이 만료·미존재면 404, 보유 잔액 초과 또는 사용 정책(최소 사용액·사용 단위·최대 한도) 위반 마일리지는 422를 반환합니다. 비회원은 `X-Cart-Key`(`ck_`+32자)가 필수이며, 없거나 형식이 틀리면 422(`cart_key`)를 반환합니다 — 조회·연장·삭제와 같은 판정이라 키 없는 요청이 아무도 조회·삭제할 수 없는 임시 주문을 만들지 않습니다.
+**설명** 주문서 작성 중 쿠폰·마일리지·배송 주소가 변경될 때 임시 주문 금액을 재계산합니다. `optional.sanctum`으로 회원/비회원 모두 접근하며, `CheckoutController@update`가 전송된 프로모션 필드(`item_coupons`·`order_coupon_issue_id`·`shipping_coupon_issue_id`)와 `use_points`만 반영하고 미전송 필드는 `TempOrderService::updateTempOrder()`에서 기존 값을 유지합니다. `zipcode`/`country_code`로 배송 주소를 함께 넘기면 배송비가 다시 계산됩니다. 1.5.0 부터 `payment_method` 와 `auto_coupon_opt_outs` 도 임시 주문에 저장합니다 — 결제수단 조건 판매가 할인이 있는 상점(`calculation.metadata.payment_method_affects_price=true`)은 결제수단마다 금액이 달라지고, 주문 생성은 주문 요청의 결제수단으로 다시 계산한 금액이 주문서(임시 주문)에 저장된 금액과 다르면 422(`errors.code: amount_changed`)로 막습니다 — 결제수단을 바꿨으면 주문 전에 이 엔드포인트로 다시 계산해야 합니다. 자동 적용 쿠폰은 다운로드 없이 계산에 붙고, 고객이 끈 쿠폰(`auto_coupon_opt_outs`)은 빠지며, 끈 목록은 응답의 `auto_coupon_opt_outs`·`auto_coupon_opt_out_ids` 로 되돌아옵니다. 임시 주문이 만료·미존재면 404, 보유 잔액 초과 또는 사용 정책(최소 사용액·사용 단위·최대 한도) 위반 마일리지는 422를 반환합니다. 비회원은 `X-Cart-Key`(`ck_`+32자)가 필수이며, 없거나 형식이 틀리면 422(`cart_key`)를 반환합니다 — 조회·연장·삭제와 같은 판정이라 키 없는 요청이 아무도 조회·삭제할 수 없는 임시 주문을 만들지 않습니다.
 
 
 ### POST /api/modules/sirsoft-ecommerce/checkout/extend

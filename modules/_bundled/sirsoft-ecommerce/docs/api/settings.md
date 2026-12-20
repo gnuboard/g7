@@ -590,6 +590,10 @@ HTTP/1.1 200
 | order_settings.guest_privacy_consent | body | object | 아니오 | 언어마다 max 5000 | 비회원 개인정보 수집·이용 글(다국어). 비우면 동의를 받지 않는다 |
 | order_settings.desired_delivery_min_days | body | integer | 아니오 | min 0, max 30 | 희망배송일로 고를 수 있는 첫날 — 주문일로부터 며칠 뒤 (기본 3) |
 | order_settings.desired_delivery_window_days | body | integer | 아니오 | min 1, max 365 | 그날부터 며칠 동안 고를 수 있는지 (기본 30) |
+| order_settings.auto_confirm_enabled | body | boolean | 아니오 | — | 자동 구매확정 사용(1.5.0, 기본 `false`). 켜면 배송완료 뒤 `auto_confirm_days` 일이 지난 상품을 상품별로 구매확정한다(교환·반품·환불 신청 중인 상품 제외) |
+| order_settings.auto_confirm_days | body | integer | 아니오 | min 1, max 90 | 배송완료 후 자동 구매확정까지 일수(1.5.0, 기본 7) |
+| order_settings.auto_confirm_notice_days | body | integer | 아니오 | min 0, `auto_confirm_days − 1` 이하 | 자동 구매확정 예고 알림을 확정 며칠 전에 보낼지(1.5.0, 기본 2, 0 이면 예고 없음). 확정 일수 이상이면 422 |
+| promotion.sale_discount_stack_policy | body | string | 아니오 | `stack`, `best_one` | 판매가 할인(타임세일·기획전·등급)끼리 겹칠 때 — `stack` 차례로 누적(기본) / `best_one` 고객에게 가장 유리한 하나만(1.5.0) |
 | claim | body | array | 아니오 | — | 클레임 설정 섹션 (정책 스칼라 + 사유 카탈로그 3종. 카탈로그는 DB 동기화 대상으로 분리 저장) |
 | claim.exchange_requestable_statuses | body | array | 아니오 | — | 교환을 신청할 수 있는 **주문옵션(상품) 상태** 목록. 허용 `payment_complete`·`preparing`·`shipping_ready`·`shipping`·`delivered`·`confirmed` (기본 `delivered`, `confirmed`). 키를 보내면 값이 있어야 한다(`null` 은 422) |
 | claim.return_requestable_statuses | body | array | 아니오 | — | 반품을 신청할 수 있는 **주문옵션(상품) 상태** 목록. 허용 `payment_complete`·`preparing`·`shipping_ready`·`shipping`·`delivered`·`confirmed` (기본 `delivered`, `confirmed`). 키를 보내면 값이 있어야 한다(`null` 은 422) |
@@ -1793,6 +1797,29 @@ _단건 응답: `data` 객체의 필드._
 
 **설명** 종결 주문 개인정보 보유기간 처리 대상 건수를 미리 조회합니다. 「개인정보 보유기간」 탭의 대상 건수 뱃지가 쓰며, 코어 보유기간 커맨드의 `--dry-run` 과 **같은 조건식**(`OrderRetentionHandler::preview()`)을 지나 화면 숫자와 실제 처리 건수가 같습니다. **저장된 설정 기준**이라 값을 바꾼 뒤 저장하기 전에는 이전 설정의 건수입니다. **꺼져 있어도 건수를 셉니다** — 켜기 전에 규모를 확인하는 자리입니다. 「꺼짐」과 「대상 0건」은 `enabled` 로 구분합니다. 주문 명단은 코어의 공통 대상 목록 API(`/api/admin/privacy/retention-targets/sirsoft-ecommerce.order`)가 이 모듈 핸들러를 식별자로 찾아 내려주며, 주문 읽기 권한이 없으면 403 입니다.
 
+
+### GET /api/modules/sirsoft-ecommerce/admin/settings/auto-confirm-preview
+- **라우트명**: `api.modules.sirsoft-ecommerce.admin.settings.auto-confirm-preview`
+- **컨트롤러**: `Modules\Sirsoft\Ecommerce\Http\Controllers\Admin\EcommerceSettingsController@autoConfirmPreview`
+- **인증/권한**: `auth:sanctum` + `permission:sirsoft-ecommerce.settings.read`
+
+**요청 파라미터**
+
+| 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
+| --- | --- | --- | --- | --- | --- |
+| days | query | integer | 아니오 | min 1, max 90 | 이 일수로 셀 때의 건수(비우면 저장된 `order_settings.auto_confirm_days`) |
+
+**응답 필드** (`data` 내부)
+
+| 필드 | 타입 | 실측 예시값 | 용도/설명 |
+| --- | --- | --- | --- |
+| count | integer | `12` | 지금 켜면 다음 실행에 구매확정될 주문상품 수 — 명령과 같은 조건(배송완료 + N×24시간 경과 + 열린 교환·반품·환불 없음). **꺼져 있어도 센다** |
+| days | integer | `7` | 센 기준 일수 |
+| enabled | boolean | `false` | 자동 구매확정이 켜져 있는지 — 「꺼짐」과 「대상 0건」을 이 값으로 구분한다 |
+
+**에러 응답**: 401 · 403(`sirsoft-ecommerce.settings.read` 없음) · 422(`days` 범위 밖) · 500(`messages.settings.fetch_failed`).
+
+**설명** 주문 설정의 자동 구매확정 칸이 켜기 전에 규모를 보여 주는 자리다(1.5.0).
 
 ### GET /api/modules/sirsoft-ecommerce/admin/settings/{category}
 <!-- @generated:start:api.modules.sirsoft-ecommerce.admin.settings.show -->

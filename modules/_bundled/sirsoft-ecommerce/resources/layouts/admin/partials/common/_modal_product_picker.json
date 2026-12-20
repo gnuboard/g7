@@ -1,5 +1,5 @@
 {
-    "comment": "공용 「상품 찾기」 창 — 기획전 상품 묶음·상품 폼 관련상품·분류 상품 순서 세 곳이 같은 창을 연다.\n  여는 쪽이 `_global.productPicker` 에 {target, targetKey, excludeIds, excludeSelfId, remaining, lockedCategoryId} 를\n  담고 `selected: []`·`page: 1` 로 비운 뒤 연다. 창은 고른 것을 어느 목록에 넣을지 모른다 — [선택 추가] 는 고른 상품\n  요약을 체크한 순서대로 사건(`sirsoft-ecommerce:product-picker-add`)에 실어 보내고, 받는 쪽(각 화면)이 자기 목록\n  끝에 붙인다. 창은 별도 컨텍스트라 화면의 `_local` 을 직접 고치지 못하기 때문이다.\n  체크는 `selected` 배열(체크 순서)에 쌓여 쪽을 넘기거나 다시 검색해도 남는다. 담을 수 있는 수(`remaining`)에\n  닿으면 남은 체크 칸과 「이 쪽 전체 선택」이 잠긴다. 이미 담긴 상품(`excludeIds`)과 자기 자신(`excludeSelfId`)은\n  흐리게 「담김」·「이 상품」 으로 보이고 고를 수 없다. 판매중지·숨김 상품은 고를 수 있되 「사용자에게 안 보임」 을 붙인다.\n  조회는 기존 관리자 상품 목록 API 를 그대로 쓴다(새 API 없음) — `per_page` 는 그 API 의 최소값 10 이다.",
+    "comment": "공용 「상품 찾기」 창 — 기획전 상품 묶음·상품 폼 관련상품·분류 상품 순서 세 곳이 같은 창을 연다.\n  여는 쪽이 `_global.productPicker` 에 {target, targetKey, excludeIds, excludeSelfId, remaining, lockedCategoryId} 를\n  담고 `selected: []`·`page: 1` 로 비운 뒤 연다. 창은 고른 것을 어느 목록에 넣을지 모른다 — [선택 추가] 는 고른 상품\n  요약을 체크한 순서대로 사건(`sirsoft-ecommerce:product-picker-add`)에 실어 보내고, 받는 쪽(각 화면)이 자기 목록\n  끝에 붙인다. 창은 별도 컨텍스트라 화면의 `_local` 을 직접 고치지 못하기 때문이다.\n  체크는 `selected` 배열(체크 순서)에 쌓여 쪽을 넘기거나 다시 검색해도 남는다. 담을 수 있는 수(`remaining`)에\n  닿으면 남은 체크 칸과 「이 쪽 전체 선택」이 잠긴다. 이미 담긴 상품(`excludeIds`)과 자기 자신(`excludeSelfId`)은\n  흐리게 「담김」·「이 상품」 으로 보이고 고를 수 없다. 판매중지·숨김 상품은 고를 수 있되 「사용자에게 안 보임」 을 붙인다.\n  타임세일 폼이 연 창은 `overlaps`([{product_id, time_sale_name}])도 담아 기간이 겹치는 다른 세일에 든 상품에 「다른 세일과 기간 겹침」 배지를 붙인다(V2, 고르기는 막지 않는다).\n  조회는 기존 관리자 상품 목록 API 를 그대로 쓴다(새 API 없음) — `per_page` 는 그 API 의 최소값 10 이다.",
     "meta": {
         "is_partial": true,
         "description": "Shared Product Picker Modal"
@@ -785,7 +785,8 @@
                                                     "name": "Tr",
                                                     "iteration": {
                                                         "source": "{{_global.productPickerResult?.data ?? []}}",
-                                                        "item_var": "row"
+                                                        "item_var": "row",
+                                                        "index_var": "rowIndex"
                                                     },
                                                     "props": {
                                                         "className": "{{((_global.productPicker?.excludeIds ?? []).includes(row.id) || row.id === _global.productPicker?.excludeSelfId) ? 'ecommerce:opacity-50 ecommerce:bg-white ecommerce:dark:bg-gray-800' : 'ecommerce:bg-white ecommerce:dark:bg-gray-800'}}"
@@ -938,6 +939,17 @@
                                                                         "className": "ecommerce:block ecommerce:text-xs ecommerce:text-amber-700 ecommerce:dark:text-amber-300"
                                                                     },
                                                                     "text": "$t:sirsoft-ecommerce.admin.product_picker.hidden_from_users"
+                                                                },
+                                                                {
+                                                                    "id": "product_picker_overlap_badge_{{rowIndex}}",
+                                                                    "type": "basic",
+                                                                    "name": "Span",
+                                                                    "if": "{{(_global.productPicker?.overlaps ?? []).some(o => o.product_id === row.id)}}",
+                                                                    "props": {
+                                                                        "title": "{{((_global.productPicker?.overlaps ?? []).find(o => o.product_id === row.id) ?? {}).time_sale_name ?? ''}}",
+                                                                        "className": "ecommerce:mt-1 ecommerce:inline-flex ecommerce:items-center ecommerce:rounded ecommerce:bg-amber-100 ecommerce:dark:bg-amber-900/30 ecommerce:px-1.5 ecommerce:py-0.5 ecommerce:text-xs ecommerce:font-medium ecommerce:text-amber-800 ecommerce:dark:text-amber-300"
+                                                                    },
+                                                                    "text": "$t:sirsoft-ecommerce.admin.product_picker.overlap_badge"
                                                                 }
                                                             ]
                                                         }

@@ -1,0 +1,134 @@
+<!-- 회원등급 — 「등급」 탭. 위는 등급 표(순서·이름·배지 미리보기·조건 요약·전환 방식·회원 수·[수정][삭제]), 아래는
+  회원 수를 누르면 그 등급의 회원 표가 창(`_modal_members`)으로 뜬다(일괄 선택 → [등급 변경] 창, D11).
+  순서는 화면에서만 바꿔 두었다가(`_local.gradeOrder`) [순서 저장] 이 한 번에 보낸다(위가 높은 등급).
+  가입 등급에는 [삭제]가 없다(서버도 422). 등급 표는 768 미만에서 카드 보기다(DataGrid 기본, V13). -->
+<partial description="Member Grade Index - Grades Tab" editor_label="$t:sirsoft-ecommerce.admin.member_grade.tabs.grades">
+  <div data-ref="tab_content_grades" data-if="{{(query.tab || 'grades') === 'grades'}}" class="ecommerce:space-y-6">
+    <!-- 등급이 하나뿐(설치·업데이트 직후) — 할인·적립이 지금과 같다는 안내 -->
+    <div data-ref="single_grade_notice" data-if="{{(memberGrades?.data?.data ?? []).length === 1}}" role="status" class="ecommerce-alert-info">
+      <icon name="circle-info" class="ecommerce:text-base ecommerce:shrink-0"/>
+      <span>$t:sirsoft-ecommerce.admin.member_grade.single_grade_notice</span>
+    </div>
+    <div data-ref="grades_table_wrap" class="ecommerce:overflow-hidden">
+      <data-grid data-type="composite" data-ref="member_grades_datagrid" data="{{_computed.gradeRows ?? []}}" idField="id" rowLabelField="localized_name" :selectable="false" :pagination="false" :showColumnSelector="false" selectedCountText="" :responsiveBreakpoint="768" emptyMessage="{{memberGrades === undefined ? '' : $t('sirsoft-ecommerce.admin.member_grade.empty')}}">
+        <blur-until-loaded sources="memberGrades"/>
+        <column field="order" header="$t:sirsoft-ecommerce.admin.member_grade.columns.order" width="96px" :sortable="false">
+          <cell>
+            <div role="group" aria-label="{{$t('sirsoft-ecommerce.admin.member_grade.order_group', { name: row.localized_name })}}" class="ecommerce-btn-group ecommerce:shrink-0">
+              <button type="button" aria-label="{{$t('sirsoft-ecommerce.admin.member_grade.move_up', { name: row.localized_name })}}" title="{{$t('sirsoft-ecommerce.admin.member_grade.move_up', { name: row.localized_name })}}" class="ecommerce-btn-group-item ecommerce:px-2 ecommerce:py-1.5 ecommerce:disabled:opacity-40 ecommerce:disabled:cursor-not-allowed" disabled="{{!_computed.canUpdateGrade || row._idx === 0}}">
+                <on type="click">
+                  <!-- 한 칸 위로(더 높은 등급으로) — 화면 순서만 바꾼다([순서 저장] 이 보낸다) -->
+                  <set-state target="local" gradeOrder="{{(_computed.gradeRows ?? []).map((g, i, a) =&gt; (i === row._idx - 1 ? a[row._idx] : (i === row._idx ? a[row._idx - 1] : g)).id)}}"/>
+                </on>
+                <icon name="arrow-up" class="ecommerce:text-xs"/>
+              </button>
+              <button type="button" aria-label="{{$t('sirsoft-ecommerce.admin.member_grade.move_down', { name: row.localized_name })}}" title="{{$t('sirsoft-ecommerce.admin.member_grade.move_down', { name: row.localized_name })}}" class="ecommerce-btn-group-item ecommerce:px-2 ecommerce:py-1.5 ecommerce:disabled:opacity-40 ecommerce:disabled:cursor-not-allowed" disabled="{{!_computed.canUpdateGrade || row._idx === (_computed.gradeRows ?? []).length - 1}}">
+                <on type="click">
+                  <!-- 한 칸 아래로(더 낮은 등급으로) -->
+                  <set-state target="local" gradeOrder="{{(_computed.gradeRows ?? []).map((g, i, a) =&gt; (i === row._idx ? a[row._idx + 1] : (i === row._idx + 1 ? a[row._idx] : g)).id)}}"/>
+                </on>
+                <icon name="arrow-down" class="ecommerce:text-xs"/>
+              </button>
+            </div>
+          </cell>
+        </column>
+        <column field="localized_name" header="$t:sirsoft-ecommerce.admin.member_grade.columns.name" :sortable="false">
+          <cell>
+            <div class="ecommerce:flex ecommerce:flex-wrap ecommerce:items-center ecommerce:gap-1.5">
+              <span class="ecommerce:font-medium ecommerce:text-gray-900 ecommerce:dark:text-white">{{row.localized_name}}</span>
+              <span data-if="{{row.is_signup_default === true}}" class="ecommerce:inline-flex ecommerce:items-center ecommerce:px-2 ecommerce:py-0.5 ecommerce:rounded-full ecommerce:whitespace-nowrap ecommerce:text-xs ecommerce:font-medium ecommerce:bg-green-100 ecommerce:text-green-800 ecommerce:dark:bg-green-900/30 ecommerce:dark:text-green-300">$t:defer:sirsoft-ecommerce.admin.member_grade.signup_default_badge</span>
+              <span data-if="{{row.is_invite_only === true}}" class="ecommerce:inline-flex ecommerce:items-center ecommerce:px-2 ecommerce:py-0.5 ecommerce:rounded-full ecommerce:whitespace-nowrap ecommerce:text-xs ecommerce:font-medium ecommerce:bg-violet-100 ecommerce:text-violet-700 ecommerce:dark:bg-violet-900/30 ecommerce:dark:text-violet-300">$t:defer:sirsoft-ecommerce.admin.member_grade.invite_only_badge</span>
+            </div>
+          </cell>
+        </column>
+        <column field="badge" header="$t:sirsoft-ecommerce.admin.member_grade.columns.badge" width="140px" :sortable="false">
+          <cell>
+            <!-- 배지 미리보기 — 사용자 화면과 같은 규칙: 운영자 색은 바탕에만, 글자색은 바탕과 대비가 나도록 계산. 아이콘이 있으면 앞에 -->
+            <div class="ecommerce:flex ecommerce:items-center ecommerce:gap-1.5">
+              <menu-icon data-type="composite" data-if="{{!!row.badge_icon_spec?.type}}" spec="{{row.badge_icon_spec}}" class="ecommerce:w-4 ecommerce:h-4 ecommerce:text-gray-600 ecommerce:dark:text-gray-300"/>
+              <badge data-type="composite" size="md" customColor="{{row.badge_color ?? '#6B7280'}}" customColorStyle="solid">{{row.localized_name}}</badge>
+            </div>
+          </cell>
+        </column>
+        <column field="conditions" header="$t:sirsoft-ecommerce.admin.member_grade.columns.conditions" :sortable="false">
+          <cell>
+            <span class="{{row._summary === '-' || row.is_invite_only ? 'ecommerce:text-sm ecommerce-text-muted' : 'ecommerce:text-sm ecommerce:text-gray-700 ecommerce:dark:text-gray-300'}}">{{row._summary}}</span>
+          </cell>
+        </column>
+        <column field="transition_mode" header="$t:sirsoft-ecommerce.admin.member_grade.columns.transition" width="120px" :sortable="false">
+          <cell>
+            <span data-if="{{row.is_invite_only === true || row.is_signup_default === true}}" class="ecommerce-text-muted">-</span>
+            <span data-if="{{!row.is_invite_only &amp;&amp; !row.is_signup_default}}" class="{{row.transition_mode === 'approval' ? 'ecommerce:inline-flex ecommerce:items-center ecommerce:px-2 ecommerce:py-0.5 ecommerce:rounded-full ecommerce:whitespace-nowrap ecommerce:text-xs ecommerce:font-medium ecommerce:bg-blue-100 ecommerce:text-blue-700 ecommerce:dark:bg-blue-900/30 ecommerce:dark:text-blue-300' : 'ecommerce:inline-flex ecommerce:items-center ecommerce:px-2 ecommerce:py-0.5 ecommerce:rounded-full ecommerce:whitespace-nowrap ecommerce:text-xs ecommerce:font-medium ecommerce:bg-gray-100 ecommerce:text-gray-600 ecommerce:dark:bg-gray-700 ecommerce:dark:text-gray-300'}}">{{row.transition_mode === 'approval' ? $t('sirsoft-ecommerce.admin.member_grade.transition.approval') : $t('sirsoft-ecommerce.admin.member_grade.transition.auto')}}</span>
+          </cell>
+        </column>
+        <column field="member_count" header="$t:sirsoft-ecommerce.admin.member_grade.columns.member_count" width="110px" :sortable="false">
+          <cell>
+            <!-- 회원 수 — 누르면 그 등급 회원 표를 창으로 띄운다(열 때마다 검색어·선택을 비우고 처음 쪽부터 받는다).
+                 창은 화면의 _computed 를 보지 못하므로 권한(can_assign·can_export)과 등급 선택지를 조회 조건에 함께 담는다 -->
+            <button data-ref="open_members_button" type="button" aria-haspopup="dialog" aria-label="{{$t('sirsoft-ecommerce.admin.member_grade.open_members', { name: row.localized_name, count: Number(row.member_count ?? 0).toLocaleString() })}}" class="ecommerce:font-medium ecommerce:text-blue-600 ecommerce:dark:text-blue-400 ecommerce:underline ecommerce:cursor-pointer">
+              <on type="click">
+                <sequence>
+                  <set-state target="global" merge="shallow" memberGradeMembersQuery="{{ { grade_id: row.id, grade_name: row.localized_name, member_count: row.member_count ?? 0, search: '', page: 1, can_assign: _computed.canAssignGrade === true, can_export: _computed.canExport === true, grades: (_computed.gradeRows ?? []).map(g =&gt; ({ id: g.id, name: g.localized_name, is_invite_only: g.is_invite_only === true })) } }}" :memberGradeMembersForbidden="false" :memberGradeMembersSelectedIds="[]" memberGradeMembersKeyword=""/>
+                  <refetch-data-source dataSourceId="memberGradeMembers"/>
+                  <open-modal target="member_grade_members_modal"/>
+                </sequence>
+              </on>
+              {{Number(row.member_count ?? 0).toLocaleString()}}
+            </button>
+          </cell>
+        </column>
+        <column field="actions" header="$t:common.actions" width="150px" :sortable="false">
+          <cell>
+            <div class="ecommerce:flex ecommerce:items-center ecommerce:gap-1.5">
+              <a href="/admin/ecommerce/member-grades/{{row.id}}/edit" aria-label="{{$t('sirsoft-ecommerce.admin.member_grade.edit_row', { name: row.localized_name })}}" class="{{_computed.canUpdateGrade ? 'ecommerce-btn ecommerce-btn-outline ecommerce-btn-sm ecommerce:whitespace-nowrap' : 'ecommerce-btn ecommerce-btn-outline ecommerce-btn-sm ecommerce:whitespace-nowrap ecommerce:opacity-50 ecommerce:pointer-events-none'}}">
+                <on type="click">
+                  <navigate if="{{_computed.canUpdateGrade}}" path="/admin/ecommerce/member-grades/{{row.id}}/edit" :mergeQuery="true" :query="{}"/>
+                </on>
+                $t:defer:common.edit
+              </a>
+              <button data-if="{{row.is_signup_default !== true}}" type="button" aria-label="{{$t('sirsoft-ecommerce.admin.member_grade.delete_row', { name: row.localized_name })}}" class="ecommerce-btn ecommerce-btn-outline ecommerce-btn-sm ecommerce:whitespace-nowrap ecommerce:text-red-600 ecommerce:border-red-300 ecommerce:hover:bg-red-50 ecommerce:dark:text-red-400 ecommerce:dark:border-red-800 ecommerce:dark:hover:bg-red-900/30" disabled="{{!_computed.canUpdateGrade}}">
+                <on type="click">
+                  <!-- 삭제 창 — 소속 회원이 있으면 옮길 등급을 고르게 한다. 옮길 후보는 이 등급을 뺀 나머지(기본값은 가입 등급) -->
+                  <sequence>
+                    <set-state target="global" merge="shallow" memberGradeDelete="{{ { id: row.id, name: row.localized_name, member_count: row.member_count ?? 0, product_count: row.restricted_product_count ?? 0, rule_count: (row.discount_rules ?? []).length, move_to_grade_id: ((memberGrades?.data?.data ?? []).find(g =&gt; g.is_signup_default &amp;&amp; g.id !== row.id)?.id ?? null), options: (_computed.gradeRows ?? []).filter(g =&gt; g.id !== row.id).map(g =&gt; ({ value: g.id, label: g.localized_name })), saving: false, error: null } }}"/>
+                    <open-modal target="member_grade_delete_modal"/>
+                  </sequence>
+                </on>
+                $t:defer:common.delete
+              </button>
+            </div>
+          </cell>
+        </column>
+      </data-grid>
+    </div>
+    <div data-ref="grades_footer" class="ecommerce:flex ecommerce:flex-col ecommerce:gap-3">
+      <responsive on="768-" class="ecommerce:flex ecommerce:flex-row ecommerce:items-center ecommerce:justify-between ecommerce:gap-3"/>
+      <p data-ref="grades_count_hint" class="ecommerce:text-xs ecommerce-text-muted">
+        <blur-until-loaded sources="memberGrades"/>$t:sirsoft-ecommerce.admin.member_grade.grades_hint|count={{(memberGrades?.data?.data ?? []).length}}|max={{memberGrades?.data?.max ?? 10}}</p>
+      <button data-ref="save_grade_order_button" type="button" :lockRepeatClick="true" class="ecommerce-btn ecommerce-btn-primary ecommerce-flex-center ecommerce:gap-2 ecommerce:shrink-0" disabled="{{!_computed.gradeOrderChanged || !_computed.canUpdateGrade || _local.gradeOrderSaving}}">
+        <on type="click">
+          <!-- 순서 저장 — 화면에 보이는 순서 전체(위가 높은 등급)를 보낸다. 실패하면 바꿔 둔 순서를 남겨 다시 저장할 수 있게 한다 -->
+          <sequence>
+            <set-state target="local" :gradeOrderSaving="true"/>
+            <api-call :auth_required="true" target="/api/modules/sirsoft-ecommerce/admin/member-grades/reorder" method="PUT">
+              <field name="body">
+                <field name="ids" value="{{(_computed.gradeRows ?? []).map(g =&gt; g.id)}}"/>
+              </field>
+              <success>
+                <set-state target="local" :gradeOrderSaving="false" :gradeOrder="null"/>
+                <toast type="success" message="{{response?.message}}"/>
+                <refetch-data-source dataSourceId="memberGrades"/>
+              </success>
+              <fail>
+                <set-state target="local" :gradeOrderSaving="false"/>
+                <toast type="error" message="{{error.message}}"/>
+              </fail>
+            </api-call>
+          </sequence>
+        </on>
+        <icon data-if="{{_local.gradeOrderSaving}}" name="spinner" class="ecommerce-spinner-sm"/>
+        <span>$t:sirsoft-ecommerce.admin.member_grade.actions.save_order</span>
+      </button>
+    </div>
+  </div>
+</partial>

@@ -99,6 +99,8 @@
             <span data-if="{{coupon.discount_type === 'fixed' &amp;&amp; !coupon.multi_currency_discount_value?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted}}" class="text-xl font-bold text-blue-600 dark:text-blue-400">{{Number(coupon.discount_value).toLocaleString()}}$t:shop.coupon_download.currency_unit</span>
             <!-- 할인 종류가 없는 목록(상품 상세 — 혜택 문구만 온다): 선택 통화 혜택 문구, 없으면 기본 문구 -->
             <span data-if="{{!coupon.discount_type &amp;&amp; (coupon.multi_currency_benefit_formatted?.[_global.preferredCurrency ?? _global.defaultCurrency] ?? coupon.benefit_formatted)}}" class="text-xl font-bold text-blue-600 dark:text-blue-400">{{coupon.multi_currency_benefit_formatted?.[_global.preferredCurrency ?? _global.defaultCurrency] ?? coupon.benefit_formatted}}</span>
+            <!-- 최대 할인액 — 받기 전에 상한을 알 수 있게 혜택 바로 아래에 둔다(정율·정액 공통). 비었거나 0 이면 무제한이라 그리지 않는다. 상품 상세 목록은 혜택 문구에 상한이 들어 있어 되풀이하지 않는다 -->
+            <span data-if="{{!!coupon.discount_type &amp;&amp; Number(coupon.discount_max_amount ?? 0) > 0}}" data-testid="coupon-max-discount" class="block text-xs text-muted">{{$t('shop.coupon_download.max_discount', { amount: coupon.multi_currency_discount_max_amount?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? (Number(coupon.discount_max_amount).toLocaleString() + $t('shop.coupon_download.currency_unit')) })}}</span>
           </div>
           <!-- 쿠폰명 -->
           <p class="text-sm font-medium text-gray-900 dark:text-white mb-1 line-clamp-1">{{coupon.localized_name ?? coupon.name}}</p>

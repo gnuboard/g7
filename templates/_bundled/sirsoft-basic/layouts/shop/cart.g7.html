@@ -4,12 +4,14 @@
   <!-- 담긴 상품과 결제 예정 금액을 함께 받는다. 금액은 서버가 계산하므로(쿠폰·배송비·과세 분해)
        선택 항목이 바뀔 때마다 다시 받아야 한다 — 선택 id 목록을 실어야 해서 GET 이 아니라 POST 다.
        cartSelectionReady 는 받은 선택 목록이 화면 상태에 들어왔다는 표지다 — 진행형 소스의 initLocal 은 받은 데이터를 그린
-       다음 박자에 들어오므로 그 사이 「상품을 선택해주세요」가 잠깐 보였다. 그 안내는 이 표지가 있을 때만 판단한다. -->
+       다음 박자에 들어오므로 그 사이 「상품을 선택해주세요」가 잠깐 보였다. 그 안내는 이 표지가 있을 때만 판단한다.
+       처음 선택 목록에는 지금 등급으로 살 수 없는 줄(V7 「주문에서 빠집니다」, grade_restriction.purchasable=false)을 넣지 않는다 —
+       넣으면 그 줄이 선택 개수·합계에 들어가고 [주문하기] 가 매번 구매 불가 창으로 막힌다(체크가 막혀 있어 따로 뺄 수도 없다). -->
   <data-source id="cartItems" label_key="$t:editor.data_source.cartItems" type="api" endpoint="/api/modules/sirsoft-ecommerce/cart/query" method="POST" :auto_fetch="true" auth_mode="optional" loading_strategy="progressive">
     <headers X-Cart-Key="{{_global.cartKey}}"/>
     <params selected_ids="{{_local.selectedItems?.length > 0 ? _local.selectedItems : undefined}}"/>
     <init-local>
-      <field name="selectedItems" value="item_ids"/>
+      <field name="selectedItems" value="{{(data.items ?? []).filter(i => i.grade_restriction?.purchasable !== false).map(i => i.id)}}"/>
       <field name="cartSelectionReady" value="item_ids"/>
     </init-local>
     <fallback>
@@ -70,6 +72,7 @@
     </navigate>
     <sequence if="{{!_computed.guestCheckoutBlocked}}">
       <set-state target="local" :isOrdering="true"/>
+      <!-- 본문 item_ids 는 선택 목록에서 등급 제한 줄(V7)을 뺀다 — 다시 받기 사이 등급이 바뀌어 선택 목록에 남아 있어도 실으면 서버가 구매 불가로 거절한다 -->
       <api-call target="/api/modules/sirsoft-ecommerce/checkout" auth_mode="optional" method="POST">
         <success>
           <!-- 로그인: 주문서로 직행 / 비로그인: 로그인 페이지(비회원 주문 선택) 경유. 임시주문은 cart_key(localStorage)로 유지되어 복귀 후에도 조회됨 -->
@@ -107,7 +110,7 @@
             <toast if="{{error.error_code !== 'required_fields_pending' &amp;&amp; !['guest_cart_disabled', 'guest_checkout_disabled'].includes(error.errors?.code)}}" type="error" message="{{error.errors?.message ?? error.message}}"/>
           </sequence>
         </fail>
-        <body item_ids="{{_local.selectedItems}}"/>
+        <body item_ids="{{(_local.selectedItems ?? []).filter(id => !(cartItems.data?.items ?? []).some(i => i.id === id &amp;&amp; i.grade_restriction?.purchasable === false))}}"/>
         <field name="headers">
           <field name="X-Cart-Key" value="{{_global.cartKey}}"/>
         </field>

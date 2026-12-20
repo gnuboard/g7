@@ -5,6 +5,7 @@ namespace Modules\Sirsoft\Ecommerce\Tests\Feature\Console;
 use Illuminate\Support\Carbon;
 use Modules\Sirsoft\Ecommerce\Enums\OrderStatusEnum;
 use Modules\Sirsoft\Ecommerce\Enums\PaymentStatusEnum;
+use Modules\Sirsoft\Ecommerce\Models\DiscountUsage;
 use Modules\Sirsoft\Ecommerce\Models\Order;
 use Modules\Sirsoft\Ecommerce\Models\OrderCancel;
 use Modules\Sirsoft\Ecommerce\Services\EcommerceSettingsService;
@@ -87,6 +88,7 @@ class CancelPendingPaymentOrdersTest extends ModuleTestCase
      * @scenario claim_type=refund, charge_method=none, refund_branch=none
      *
      * @effects auto_cancel_expired_stores_a_reason_code_not_a_sentence
+     *
      * @return void 반환값 없음
      */
     public function test_expired_orders_are_cancelled_with_a_reason_code_in_the_english_locale(): void
@@ -115,6 +117,7 @@ class CancelPendingPaymentOrdersTest extends ModuleTestCase
      * @scenario claim_type=refund, charge_method=none, refund_branch=none
      *
      * @effects auto_cancel_expired_reason_code_is_locale_independent
+     *
      * @return void 반환값 없음
      */
     public function test_the_stored_reason_code_does_not_depend_on_the_locale(): void
@@ -139,6 +142,7 @@ class CancelPendingPaymentOrdersTest extends ModuleTestCase
      * @scenario claim_type=refund, charge_method=none, refund_branch=none
      *
      * @effects auto_cancel_expired_prints_the_real_payment_method
+     *
      * @return void 반환값 없음
      */
     public function test_the_dry_run_prints_the_real_payment_method(): void
@@ -148,5 +152,34 @@ class CancelPendingPaymentOrdersTest extends ModuleTestCase
         $this->artisan('sirsoft-ecommerce:cancel-pending-orders --dry-run')
             ->expectsOutputToContain('dbank')
             ->assertExitCode(0);
+    }
+
+    /**
+     * 결제대기 자동취소가 주문 때 잡은 판매가 할인 사용 원장(한정 수량·1인 한도)을 푼다 — 계획 S14 「결제 대기 주문도 수량을
+     * 잡고, 결제대기 자동취소·주문취소 때 푼다」·8절 TimeSaleTest 줄 「결제대기 취소 시 해제」. 명령 → 취소 서비스 경로 그대로.
+     *
+     * @scenario claim_type=refund, charge_method=none, refund_branch=none
+     *
+     * @effects auto_cancel_expired_releases_sale_discount_ledger
+     *
+     * @return void 반환값 없음
+     */
+    public function test_expired_pending_order_cancel_releases_time_sale_ledger(): void
+    {
+        $order = $this->expiredDbankOrder();
+        $row = $order->options->first();
+        foreach (['timesale_quota', 'timesale_per_user'] as $kind) {
+            DiscountUsage::create([
+                'kind' => $kind, 'rule_type' => 'timesale', 'rule_id' => 1, 'product_id' => $row->product_id,
+                'user_id' => $order->user_id, 'guest_key' => $order->user_id === null ? 'g' : null, 'order_id' => $order->id,
+                'order_option_id' => $row->id, 'quantity' => (int) $row->quantity, 'amount' => 0, 'status' => 'active',
+            ]);
+        }
+
+        $this->artisan('sirsoft-ecommerce:cancel-pending-orders')->assertExitCode(0);
+
+        $this->assertSame(OrderStatusEnum::CANCELLED, $order->fresh()->order_status);
+        $this->assertSame(0, DiscountUsage::where('order_id', $order->id)->where('status', 'active')->count(), '결제대기 자동취소는 원장을 푼다');
+        $this->assertSame(2, DiscountUsage::where('order_id', $order->id)->where('status', 'released')->count());
     }
 }

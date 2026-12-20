@@ -35,5 +35,15 @@
     "personal_payment_amount": "Personal payments",
     "total_personal_payment": "Personal payments total",
     "total_personal_payment_value": "{{amount}} ({{count}})"
+  },
+  "member_grades": {
+    "title": "Member grades",
+    "go_to": "Manage grades",
+    "count": "{{count}} members",
+    "count_one": "{{count}} member",
+    "pending": "{{count}} pending changes — Review ›",
+    "pending_one": "{{count}} pending change — Review ›",
+    "load_failed": "Could not load member grades.",
+    "retry": "Retry"
   }
 }

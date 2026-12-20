@@ -1,0 +1,108 @@
+<!-- 「지금 산정」 창 — 세 단계: 미리보기(같은 엔진의 dry-run 결과: 등급별 지금 → 산정 후 → 변화) → [실행] → 진행.
+  작업본은 `_global.memberGradeEvaluate` { phase: loading|preview|running|done|error, preview, run, error }.
+  실행 응답이 `completed` 면(소규모 동기 실행) 바로 끝, `queued` 면 run_id 로 3초마다 진행 상태를 묻고(`member_grade_evaluate_poll` 이
+  화면의 `memberGradeEvaluateRun` 데이터 소스를 다시 받는다) 끝나면 멈춘다. 이미 실행 중이면 서버가 409 를 준다 — 그 문구를 그대로 보인다. 진행 중에 창을 닫아도 서버 작업은 계속된다. -->
+<partial description="Member Grade Index - Evaluate Modal">
+  <modal data-type="composite" data-ref="member_grade_evaluate_modal" title="$t:sirsoft-ecommerce.admin.member_grade.evaluate.title" size="md">
+    <div class="ecommerce:space-y-4">
+      <div data-if="{{_global.memberGradeEvaluate?.phase === 'loading'}}" role="status" class="ecommerce-flex-center ecommerce:gap-2 ecommerce:py-6 ecommerce:justify-center ecommerce:text-sm ecommerce-text-muted">
+        <icon name="spinner" class="ecommerce-spinner-sm"/>
+        <span>$t:sirsoft-ecommerce.admin.member_grade.evaluate.calculating</span>
+      </div>
+      <div data-if="{{_global.memberGradeEvaluate?.phase === 'error'}}" role="alert" class="ecommerce-alert-danger">
+        <icon name="triangle-exclamation" class="ecommerce:shrink-0"/>
+        <span>{{_global.memberGradeEvaluate?.error ?? ''}}</span>
+      </div>
+      <!-- 미리보기 — 등급별 지금 인원과 산정 후 인원. 지금 인원은 등급 목록의 회원 수, 산정 후는 서버 distribution -->
+      <div data-if="{{_global.memberGradeEvaluate?.phase === 'preview' &amp;&amp; !!_global.memberGradeEvaluate?.preview}}" class="ecommerce:space-y-3">
+        <!-- 기준 줄 (5-2) — 「기준: 최근 12개월 · 할인 후 상품금액」. 기간 종류(전체·최근 N일/개월·직전 달력 기간)와 금액 정의는 응답 basis 가 준다 -->
+        <p data-ref="member_grade_evaluate_basis" data-if="{{!!_global.memberGradeEvaluate?.preview?.basis}}" class="ecommerce:text-sm ecommerce:font-medium ecommerce:text-gray-900 ecommerce:dark:text-gray-100">{{(() =&gt; { const b = _global.memberGradeEvaluate?.preview?.basis ?? {}; const period = b.period_type === 'rolling' ? $t('sirsoft-ecommerce.admin.member_grade.evaluate.basis_rolling', { value: b.rolling_value, unit: $t('sirsoft-ecommerce.admin.member_grade.policy.units.' + (b.rolling_unit === 'day' ? 'day' : 'month')) }) : (b.period_type === 'calendar' ? $t('sirsoft-ecommerce.admin.member_grade.policy.calendar_options.' + (b.calendar_unit || 'year')) + (b.from ? ' (' + b.from + ' ~ ' + b.to + ')' : '') : $t('sirsoft-ecommerce.admin.member_grade.policy.period_options.lifetime')); return $t('sirsoft-ecommerce.admin.member_grade.evaluate.basis', { period: period, amount: $t('sirsoft-ecommerce.admin.member_grade.policy.amount_basis_options.' + (b.amount_basis || 'discounted')) }); })()}}</p>
+        <p class="ecommerce:text-sm ecommerce:text-gray-700 ecommerce:dark:text-gray-300">{{$t('sirsoft-ecommerce.admin.member_grade.evaluate.summary', { evaluated: Number(_global.memberGradeEvaluate?.preview?.evaluated ?? 0).toLocaleString(), promoted: Number(_global.memberGradeEvaluate?.preview?.promoted ?? 0).toLocaleString(), demoted: Number(_global.memberGradeEvaluate?.preview?.demoted ?? 0).toLocaleString(), pending: Number(_global.memberGradeEvaluate?.preview?.pending ?? 0).toLocaleString() })}}</p>
+        <div class="ecommerce:overflow-x-auto">
+          <table aria-label="$t:sirsoft-ecommerce.admin.member_grade.evaluate.title" class="ecommerce:w-full ecommerce:text-sm">
+            <thead>
+              <tr class="ecommerce:border-b ecommerce:border-gray-200 ecommerce:dark:border-gray-700 ecommerce:text-left ecommerce-text-muted">
+                <th scope="col" class="ecommerce:py-2 ecommerce:pr-3 ecommerce:font-medium">$t:sirsoft-ecommerce.admin.member_grade.evaluate.columns.grade</th>
+                <th scope="col" class="ecommerce:py-2 ecommerce:pr-3 ecommerce:font-medium ecommerce:text-right">$t:sirsoft-ecommerce.admin.member_grade.evaluate.columns.now</th>
+                <th scope="col" class="ecommerce:py-2 ecommerce:pr-3 ecommerce:font-medium ecommerce:text-right">$t:sirsoft-ecommerce.admin.member_grade.evaluate.columns.after</th>
+                <th scope="col" class="ecommerce:py-2 ecommerce:font-medium ecommerce:text-right">$t:sirsoft-ecommerce.admin.member_grade.evaluate.columns.diff</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr data-each="g in [...(memberGrades?.data?.data ?? [])].sort((a, b) =&gt; (b.rank ?? 0) - (a.rank ?? 0))" class="ecommerce:border-b ecommerce:border-gray-100 ecommerce:dark:border-gray-800">
+                <th scope="row" class="ecommerce:py-2 ecommerce:pr-3 ecommerce:font-normal ecommerce:text-left">{{g.localized_name}}</th>
+                <td class="ecommerce:py-2 ecommerce:pr-3 ecommerce:text-right ecommerce:tabular-nums">{{Number(g.member_count ?? 0).toLocaleString()}}</td>
+                <td class="ecommerce:py-2 ecommerce:pr-3 ecommerce:text-right ecommerce:tabular-nums">{{Number(_global.memberGradeEvaluate?.preview?.distribution?.[g.id] ?? 0).toLocaleString()}}</td>
+                <td class="{{Number(_global.memberGradeEvaluate?.preview?.distribution?.[g.id] ?? 0) - Number(g.member_count ?? 0) &gt; 0 ? 'ecommerce:py-2 ecommerce:text-right ecommerce:tabular-nums ecommerce:text-green-700 ecommerce:dark:text-green-400' : (Number(_global.memberGradeEvaluate?.preview?.distribution?.[g.id] ?? 0) - Number(g.member_count ?? 0) &lt; 0 ? 'ecommerce:py-2 ecommerce:text-right ecommerce:tabular-nums ecommerce:text-red-600 ecommerce:dark:text-red-400' : 'ecommerce:py-2 ecommerce:text-right ecommerce:tabular-nums ecommerce-text-muted')}}">{{(() =&gt; { const d = Number(_global.memberGradeEvaluate?.preview?.distribution?.[g.id] ?? 0) - Number(g.member_count ?? 0); return (d &gt; 0 ? '+' : '') + d.toLocaleString(); })()}}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="ecommerce:text-xs ecommerce-text-muted">$t:sirsoft-ecommerce.admin.member_grade.evaluate.notice</p>
+        <p data-if="{{_global.memberGradeEvaluate?.preview?.async === true}}" class="ecommerce:text-xs ecommerce-text-muted">$t:sirsoft-ecommerce.admin.member_grade.evaluate.async_notice</p>
+      </div>
+      <!-- 진행 중 -->
+      <div data-if="{{_global.memberGradeEvaluate?.phase === 'running'}}" role="status" aria-live="polite" class="ecommerce:space-y-2">
+        <div class="ecommerce:flex ecommerce:items-center ecommerce:gap-2 ecommerce:text-sm ecommerce:text-gray-700 ecommerce:dark:text-gray-300">
+          <icon name="spinner" class="ecommerce-spinner-sm"/>
+          <span>{{$t('sirsoft-ecommerce.admin.member_grade.evaluate.running', { processed: Number(_global.memberGradeEvaluate?.run?.processed ?? 0).toLocaleString(), total: Number(_global.memberGradeEvaluate?.run?.total ?? 0).toLocaleString(), percent: Number(_global.memberGradeEvaluate?.run?.total ?? 0) &gt; 0 ? Math.floor(Number(_global.memberGradeEvaluate?.run?.processed ?? 0) * 100 / Number(_global.memberGradeEvaluate.run.total)) : 0 })}}</span>
+        </div>
+        <div class="ecommerce:w-full ecommerce:h-2 ecommerce:rounded-full ecommerce:bg-gray-200 ecommerce:dark:bg-gray-700 ecommerce:overflow-hidden">
+          <div class="ecommerce:h-2 ecommerce:bg-blue-600 ecommerce:dark:bg-blue-400" style="{{ { width: (Number(_global.memberGradeEvaluate?.run?.total ?? 0) &gt; 0 ? Math.floor(Number(_global.memberGradeEvaluate?.run?.processed ?? 0) * 100 / Number(_global.memberGradeEvaluate.run.total)) : 0) + '%' } }}"/>
+        </div>
+        <p class="ecommerce:text-xs ecommerce-text-muted">$t:sirsoft-ecommerce.admin.member_grade.evaluate.running_hint</p>
+      </div>
+      <!-- 끝 -->
+      <div data-if="{{_global.memberGradeEvaluate?.phase === 'done'}}" role="status" class="ecommerce:text-sm ecommerce:text-gray-700 ecommerce:dark:text-gray-300">
+        {{$t('sirsoft-ecommerce.admin.member_grade.evaluate.done', { promoted: Number(_global.memberGradeEvaluate?.run?.summary?.promoted ?? _global.memberGradeEvaluate?.run?.promoted ?? 0).toLocaleString(), demoted: Number(_global.memberGradeEvaluate?.run?.summary?.demoted ?? _global.memberGradeEvaluate?.run?.demoted ?? 0).toLocaleString(), pending: Number(_global.memberGradeEvaluate?.run?.summary?.pending ?? _global.memberGradeEvaluate?.run?.pending ?? 0).toLocaleString() })}}
+      </div>
+    </div>
+    <footer>
+      <button type="button" class="ecommerce-btn ecommerce-btn-secondary">
+        <on type="click">
+          <!-- 닫기 — 진행 조회를 멈춘다(서버 작업은 계속된다). 창 상태를 먼저 비우고 목록을 다시 받아 회원 수를 맞춘다 -->
+          <sequence>
+            <stop-interval id="member_grade_evaluate_poll"/>
+            <close-modal/>
+            <set-state target="global" :memberGradeEvaluate="null"/>
+            <refetch-data-source dataSourceId="memberGrades"/>
+          </sequence>
+        </on>
+        $t:common.close
+      </button>
+      <button data-ref="member_grade_evaluate_run_button" data-if="{{_global.memberGradeEvaluate?.phase === 'preview'}}" type="button" :lockRepeatClick="true" class="ecommerce-btn ecommerce-btn-primary">
+        <on type="click">
+          <!-- 실행 — completed 면 바로 끝, queued 면 run_id 로 진행을 묻기 시작한다 -->
+          <api-call :auth_required="true" target="/api/modules/sirsoft-ecommerce/admin/member-grades/evaluate/run" method="POST">
+            <success>
+              <conditions>
+                <when if="{{response?.data?.status === 'completed'}}">
+                  <sequence>
+                    <set-state target="global" merge="shallow" memberGradeEvaluate="{{ { phase: 'done', preview: _global.memberGradeEvaluate?.preview ?? null, run: response?.data ?? null, error: null } }}"/>
+                    <toast type="success" message="$t:sirsoft-ecommerce.admin.member_grade.evaluate.completed_toast"/>
+                    <refetch-data-source dataSourceId="memberGrades"/>
+                  </sequence>
+                </when>
+                <else>
+                  <sequence>
+                    <set-state target="global" merge="shallow" memberGradeEvaluate="{{ { phase: 'running', preview: _global.memberGradeEvaluate?.preview ?? null, run: { run_id: response?.data?.run_id, total: response?.data?.total ?? 0, processed: 0 }, error: null } }}"/>
+                    <!-- 진행 조회 — 묻는 일은 화면의 데이터 소스(memberGradeEvaluateRun)가 하고, 끝·실패 판단과 멈춤도 그쪽이 한다 -->
+                    <start-interval id="member_grade_evaluate_poll" :intervalMs="3000">
+                      <actions>
+                        <refetch-data-source dataSourceId="memberGradeEvaluateRun"/>
+                      </actions>
+                    </start-interval>
+                  </sequence>
+                </else>
+              </conditions>
+            </success>
+            <fail>
+              <set-state target="global" memberGradeEvaluate.phase="error" memberGradeEvaluate.error="{{error.message}}"/>
+            </fail>
+          </api-call>
+        </on>
+        $t:sirsoft-ecommerce.admin.member_grade.evaluate.run
+      </button>
+    </footer>
+  </modal>
+</partial>

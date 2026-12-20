@@ -1,0 +1,41 @@
+feature: 소수 기준 통화 금액 계산 (달러 기준 상점)
+
+description: |
+  기준 통화가 쓰는 소수 자리까지 할인·쿠폰·배송비·부가세·부분취소를 계산하고, 정수 통화와 1.5.0 이전 주문은
+  종전 정수 계산을 유지하는지 잰다.
+
+axes:
+  case:
+    - base_money_integer_currency_matches_legacy_int
+    - base_money_cent_math_has_no_float_residue
+    - base_money_apportion_preserves_cents
+    - base_money_vat_rounds_to_minor_unit
+    - dollar_base_calculates_to_cents
+    - dollar_base_order_and_partial_cancel_balance
+    - dollar_base_sub_unit_order_is_not_free
+    - dollar_base_legacy_order_keeps_integer_math
+
+    - dollar_base_min_amount_boundary
+    - dollar_base_per_amount_units
+    - dollar_base_shipping_test_call
+    - dollar_base_claim_free_threshold
+    - integer_base_extra_fee_is_floored
+effects:
+  - base_money_integer_currency_matches_legacy_int
+  - base_money_cent_math_has_no_float_residue
+  - base_money_apportion_preserves_cents
+  - base_money_vat_rounds_to_minor_unit
+  - dollar_base_calculates_to_cents
+  - dollar_base_order_and_partial_cancel_balance
+  - dollar_base_sub_unit_order_is_not_free
+  - dollar_base_legacy_order_keeps_integer_math
+
+  - dollar_base_per_amount_units  # 금액 단위당 배송비가 나눗셈 잔차로 한 단위 더 붙지 않는다
+  - dollar_base_claim_free_threshold  # 반품 배송비 무료 기준이 덧셈 잔차에 흔들리지 않는다
+  - dollar_base_shipping_test_call  # 배송정책 테스트 호출이 센트까지 읽는다
+  - dollar_base_min_amount_boundary
+  - integer_base_extra_fee_is_floored
+test_files:
+  - modules/_bundled/sirsoft-ecommerce/tests/Unit/Support/BaseMoneyTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Calculation/DecimalBaseCurrencyOrderTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Http/Controllers/Admin/ShippingPolicyTestApiCallTest.php

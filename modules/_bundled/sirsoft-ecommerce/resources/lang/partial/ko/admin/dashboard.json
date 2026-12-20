@@ -35,5 +35,13 @@
     "personal_payment_amount": "개인결제",
     "total_personal_payment": "개인결제 합계",
     "total_personal_payment_value": "{{amount}} ({{count}}건)"
+  },
+  "member_grades": {
+    "title": "회원 등급",
+    "go_to": "회원등급 관리",
+    "count": "{{count}}명",
+    "pending": "변경 대기 {{count}}명 — 승인하기 ›",
+    "load_failed": "회원 등급을 불러오지 못했습니다.",
+    "retry": "다시 시도"
   }
 }

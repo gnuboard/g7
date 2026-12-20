@@ -1,0 +1,56 @@
+feature: 부분취소·반품과 판매가 할인 사용 원장
+
+description: |
+  주문 생성 때 원장 기록·한정 수량/1인 한도 초과 거절, 취소·반품 때 원장 해제를 잰다.
+  부분취소·교환·반품 뒤 할인 재계산 불변식(매트릭스), 옵션 쿠폰 열·쿠폰 반환 복구도 잰다.
+
+axes:
+  case:
+    - per_user_limit_and_quota_are_rechecked_and_released
+    - sold_out_sale_ends_for_product_and_guest_key_is_hashed_email
+    - member_month_cap_is_rechecked_with_lock
+    - partial_cancel_refund_unchanged_after_post_change
+    - partial_cancel_recovers_discount_when_min_quantity_breaks
+    - partial_cancel_recuts_order_cap
+    - partial_cancel_releases_ledger_rows
+    - exchange_to_other_option_keeps_original_line_rule
+    - partial_cancel_matrix_keeps_invariants
+    - option_coupon_columns_follow_recalc_after_cancel
+    - coupon_return_recovery_matrix
+    - exchange_return_sale_discount_matrix
+    - option_split_divides_sale_discount
+    - option_merge_sums_sale_discount
+    - option_split_divides_coupon_slot_columns
+    - exchange_mixed_time_sale_line_types
+    - legacy_order_partial_cancel_refund
+
+effects:
+  - per_user_limit_and_quota_are_rechecked_and_released
+  - sold_out_sale_ends_for_product_and_guest_key_is_hashed_email
+  - member_month_cap_is_rechecked_with_lock
+  - partial_cancel_refund_unchanged_after_post_change
+  - partial_cancel_recovers_discount_when_min_quantity_breaks
+  - partial_cancel_recuts_order_cap
+  - partial_cancel_releases_ledger_rows
+  - exchange_to_other_option_keeps_original_line_rule
+  - partial_cancel_matrix_keeps_invariants
+  - option_coupon_columns_follow_recalc_after_cancel
+  - coupon_return_recovery_matrix
+  - exchange_return_sale_discount_matrix
+  - option_split_and_merge_carry_sale_discount_columns
+  - ledger_follows_option_split_and_merge
+  - order_level_ledger_released_when_no_live_option
+  - partial_quantity_cancel_releases_cancelled_split_row
+  - claim_refund_record_does_not_release_ledger_again
+  - merged_option_ledger_is_folded_into_one_row
+  - exchange_successor_carries_ledger
+  - v1_order_partial_cancel_refund_locked
+
+test_files:
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Calculation/DiscountUsageLedgerTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Adjustment/SaleDiscountPartialCancelTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Adjustment/SaleDiscountPartialCancelMatrixTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Adjustment/OptionCouponColumnsAfterCancelTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Adjustment/CouponReturnRecoveryMatrixTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Claim/ExchangeReturnSaleDiscountMatrixTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Unit/Services/OrderOptionSplitSaleDiscountTest.php

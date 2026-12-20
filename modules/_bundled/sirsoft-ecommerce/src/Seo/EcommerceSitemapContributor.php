@@ -139,6 +139,28 @@ class EcommerceSitemapContributor extends AbstractSitemapContributor
             }
         }
 
+        // 타임세일 목록 — 화면(`shop/time_sales`)의 SEO 제공과 같은 「상품 상세」 토글을 따른다
+        if ((bool) g7_module_settings('sirsoft-ecommerce', 'seo.seo_product_detail', true)) {
+            yield [
+                'url' => EcommerceScreenUrl::timeSales(),
+                'changefreq' => SitemapChangeFreq::Daily->value,
+                'priority' => 0.6,
+                'resource_type' => 'time_sales',
+                'resource_id' => null,
+            ];
+        }
+
+        // 쿠폰존 — 「상품 목록」 토글 OFF 시 제외
+        if ((bool) g7_module_settings('sirsoft-ecommerce', 'seo.seo_shop_index', true)) {
+            yield [
+                'url' => EcommerceScreenUrl::couponZone(),
+                'changefreq' => SitemapChangeFreq::Daily->value,
+                'priority' => 0.5,
+                'resource_type' => 'coupon_zone',
+                'resource_id' => null,
+            ];
+        }
+
         // 개별 상품 페이지 (전시 상태가 '전시'인 상품만) — 토글 OFF 시 제외
         if ((bool) g7_module_settings('sirsoft-ecommerce', 'seo.seo_product_detail', true)) {
             foreach ($this->productRepository->streamVisibleForSitemap() as $product) {

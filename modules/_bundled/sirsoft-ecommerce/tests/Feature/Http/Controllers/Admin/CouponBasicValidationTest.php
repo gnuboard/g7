@@ -24,6 +24,11 @@ class CouponBasicValidationTest extends ModuleTestCase
 {
     protected User $adminUser;
 
+    /**
+     * 쿠폰 권한을 가진 관리자를 준비합니다.
+     *
+     * @return void 반환값 없음
+     */
     protected function setUp(): void
     {
         parent::setUp();
@@ -40,7 +45,8 @@ class CouponBasicValidationTest extends ModuleTestCase
     /**
      * 쿠폰 생성 시 필요한 기본 데이터
      *
-     * @param  array  $overrides  오버라이드할 속성
+     * @param  array<string, mixed>  $overrides  오버라이드할 속성
+     * @return array<string, mixed> 쿠폰 생성 요청 값
      */
     private function validCouponData(array $overrides = []): array
     {
@@ -65,6 +71,12 @@ class CouponBasicValidationTest extends ModuleTestCase
 
     /**
      * 생성: 최소주문금액 빈 문자열 → 저장 오류 없이 0 정규화 (NOT NULL default 0 컬럼)
+     *
+     * @scenario min_order_amount=empty, request=store
+     *
+     * @effects empty_min_order_no_500_saves_null
+     *
+     * @return void 반환값 없음
      */
     public function test_store_empty_min_order_amount_normalizes_to_zero(): void
     {
@@ -83,6 +95,12 @@ class CouponBasicValidationTest extends ModuleTestCase
 
     /**
      * 생성: 최소주문금액 null → 0 정규화 (NOT NULL default 0)
+     *
+     * @scenario min_order_amount=null, request=store
+     *
+     * @effects empty_min_order_no_500_saves_null
+     *
+     * @return void 반환값 없음
      */
     public function test_store_null_min_order_amount_is_valid(): void
     {
@@ -99,6 +117,12 @@ class CouponBasicValidationTest extends ModuleTestCase
 
     /**
      * 생성: discount_max_amount/total_quantity 빈 문자열 → null 정규화 (회귀 방지)
+     *
+     * @scenario min_order_amount=empty, request=store
+     *
+     * @effects empty_min_order_no_500_saves_null
+     *
+     * @return void 반환값 없음
      */
     public function test_store_empty_nullable_numerics_normalize_to_null(): void
     {
@@ -118,7 +142,39 @@ class CouponBasicValidationTest extends ModuleTestCase
     }
 
     /**
+     * 최대 할인액 0 은 무제한이므로 생성·수정 모두 빈칸으로 저장한다.
+     *
+     * @scenario max_discount_amount=zero, request=store
+     * @scenario max_discount_amount=zero, request=update
+     *
+     * @effects zero_max_discount_is_saved_as_unlimited
+     *
+     * @return void 반환값 없음
+     */
+    public function test_zero_max_discount_is_saved_as_unlimited(): void
+    {
+        $url = '/api/modules/sirsoft-ecommerce/admin/promotion-coupons';
+
+        $created = $this->actingAs($this->adminUser)->postJson($url, $this->validCouponData(['discount_max_amount' => 0]));
+        $created->assertStatus(201);
+        $coupon = Coupon::findOrFail($created->json('data.id'));
+        $this->assertNull($coupon->discount_max_amount);
+
+        $coupon->update(['discount_max_amount' => 3000]);
+        $this->actingAs($this->adminUser)
+            ->putJson($url.'/'.$coupon->id, $this->validCouponData(['discount_max_amount' => '0']))
+            ->assertOk();
+        $this->assertNull($coupon->fresh()->discount_max_amount);
+    }
+
+    /**
      * 생성: 정상 입력 비파괴 (min_order_amount=5000 유지)
+     *
+     * @scenario min_order_amount=5000, request=store
+     *
+     * @effects valid_input_preserved
+     *
+     * @return void 반환값 없음
      */
     public function test_store_valid_min_order_amount_preserved(): void
     {
@@ -135,6 +191,12 @@ class CouponBasicValidationTest extends ModuleTestCase
 
     /**
      * 수정: 최소주문금액 빈 문자열 → 저장 오류 없이 0 정규화
+     *
+     * @scenario min_order_amount=empty, request=update
+     *
+     * @effects empty_min_order_no_500_saves_null
+     *
+     * @return void 반환값 없음
      */
     public function test_update_empty_min_order_amount_normalizes_to_zero(): void
     {
@@ -151,5 +213,32 @@ class CouponBasicValidationTest extends ModuleTestCase
 
         $response->assertStatus(200);
         $this->assertEquals(0, Coupon::find($couponId)->min_order_amount);
+    }
+
+    /**
+     * 공통 조건의 주문 1건·회원 월 최대 할인액 0 은 생성·수정 모두 빈칸(무제한)으로 저장된다 (Q9).
+     *
+     * @scenario condition_cap=zero, request=store
+     *
+     * @effects zero_condition_cap_is_saved_as_unlimited
+     *
+     * @return void 반환값 없음
+     */
+    public function test_zero_condition_caps_are_saved_as_unlimited(): void
+    {
+        $url = '/api/modules/sirsoft-ecommerce/admin/promotion-coupons';
+        $caps = ['max_discount_per_order' => 0, 'max_discount_per_member_month' => '0'];
+
+        $created = $this->actingAs($this->adminUser)->postJson($url, $this->validCouponData(['conditions' => $caps + ['min_quantity' => 2]]));
+        $created->assertStatus(201);
+        $coupon = Coupon::findOrFail($created->json('data.id'));
+        $this->assertNull($coupon->conditions['max_discount_per_order'] ?? null);
+        $this->assertNull($coupon->conditions['max_discount_per_member_month'] ?? null);
+        $this->assertSame(2, (int) $coupon->conditions['min_quantity'], '다른 조건은 그대로');
+
+        $coupon->update(['conditions' => ['max_discount_per_order' => 3000]]);
+        $this->actingAs($this->adminUser)->putJson($url.'/'.$coupon->id, $this->validCouponData(['conditions' => $caps]))->assertOk();
+        $this->assertNull($coupon->fresh()->conditions['max_discount_per_order'] ?? null);
+        $this->assertNull($coupon->fresh()->conditions['max_discount_per_member_month'] ?? null);
     }
 }

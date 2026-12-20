@@ -3,7 +3,32 @@
     "version": "1.0.0",
     "layout_name": "shop/coupons",
     "extends": "_user_base",
-    "meta": [],
+    "meta": {
+        "seo": {
+            "enabled": true,
+            "page_type": "coupon_zone",
+            "toggle_setting": "$module_settings:sirsoft-ecommerce:seo.seo_shop_index",
+            "priority": 0.5,
+            "changefreq": "daily",
+            "extensions": [
+                {
+                    "type": "module",
+                    "id": "sirsoft-ecommerce"
+                }
+            ],
+            "data_sources": [
+                "couponZone"
+            ],
+            "vars": {
+                "site_name": "$core_settings:general.site_name",
+                "shopBase": "$module_settings:sirsoft-ecommerce:basic_info.route_path"
+            },
+            "og": {
+                "type": "website",
+                "title": "$t:user.shop.coupons_title"
+            }
+        }
+    },
     "data_sources": [
         {
             "id": "couponZone",

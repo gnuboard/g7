@@ -2,6 +2,8 @@
 
 namespace Modules\Sirsoft\Ecommerce\DTO;
 
+use Modules\Sirsoft\Ecommerce\Support\BaseMoney;
+
 /**
  * 이벤트 적용 상세 DTO
  */
@@ -13,7 +15,7 @@ class EventApplication
      * @param  string  $type  이벤트 타입
      * @param  string  $discountType  할인 타입 (fixed, rate)
      * @param  float  $discountValue  할인값
-     * @param  int  $totalDiscount  총 할인금액
+     * @param  int|float  $totalDiscount  총 할인금액
      * @param  array|null  $appliedItems  적용 상품 [{product_option_id, discount_amount}]
      */
     public function __construct(
@@ -22,12 +24,19 @@ class EventApplication
         public string $type = '',
         public string $discountType = '',
         public float $discountValue = 0,
-        public int $totalDiscount = 0,
+        public int|float $totalDiscount = 0,
         public ?array $appliedItems = null,
-    ) {}
+    ) {
+        // 정수 금액은 int 로 맞춘다 — 원화 주문의 응답·스냅샷 형식이 종전과 같다
+        foreach (['totalDiscount'] as $field) {
+            $this->{$field} = BaseMoney::tidy($this->{$field});
+        }
+    }
 
     /**
      * 배열로 변환합니다.
+     *
+     * @return array 배열 표현
      */
     public function toArray(): array
     {
@@ -46,6 +55,7 @@ class EventApplication
      * 배열에서 DTO를 생성합니다.
      *
      * @param  array  $data  배열 데이터
+     * @return self 복원한 객체
      */
     public static function fromArray(array $data): self
     {

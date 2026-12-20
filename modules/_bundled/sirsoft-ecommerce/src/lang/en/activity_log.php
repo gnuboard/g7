@@ -255,6 +255,7 @@ return [
         'product_review_delete' => 'Product review deleted (Review ID: :review_id)',
 
         // Order confirmation / partial cancel (per-item)
+        'order_option_auto_confirm' => 'Auto purchase confirmed (Option ID: :option_id)',
         'order_option_confirm' => 'Purchase confirmed (Option ID: :option_id)',
         'order_option_partial_cancel' => 'Order option partially cancelled (Option ID: :option_id)',
 
@@ -295,6 +296,7 @@ return [
         'mileage_earn_cancel' => 'Mileage earn canceled (:amount)',
         'mileage_admin_earn' => 'Admin granted mileage (:amount)',
         'mileage_signup_earn' => 'Signup bonus mileage granted (:amount)',
+        'mileage_grade_earn' => 'Grade benefit mileage granted (:amount)',
         'mileage_admin_deduct' => 'Admin deducted mileage (:amount)',
         'mileage_extend_expiry' => 'Mileage expiry extended (:days day)|Mileage expiry extended (:days days)',
         'mileage_adjust' => 'Mileage earning edited (:amount)',
@@ -499,6 +501,11 @@ return [
         'tracking_number' => 'Tracking number',
         'quantity' => 'Quantity',
         'cancelled_quantity' => 'Cancelled Quantity',
+        'timesale_discount_amount' => 'Time sale discount',
+        'exhibition_discount_amount' => 'Exhibition discount',
+        'grade_discount_amount' => 'Grade discount',
+        'sale_discount_amount' => 'Sale price discount total',
+        'subtotal_zero_rated_amount' => 'Zero-rated amount',
 
         // OrderAddress
         'recipient_name' => 'Recipient Name',

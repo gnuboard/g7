@@ -334,9 +334,19 @@ describe('스스로 실패 처리를 정한 쓰기 요청의 「추가 정보 �
     };
     collect(LAYOUTS);
     expect(screens.length).toBeGreaterThan(0);
+    // 상속원을 잇지 않는 화면 — 사유와 함께. 쓰기 요청(POST·PUT·PATCH·DELETE)이 없어야 한다(안내 창 문지기가 필요 없다)
+    const STANDALONE: Record<string, string> = {
+      'mypage/orders/statement.json': '인쇄 전용 거래명세서 — 머리글·바닥글이 없어야 하고 조회(GET) 한 건뿐이다',
+    };
     for (const screen of screens) {
       const layout = JSON.parse(fs.readFileSync(screen, 'utf8')) as Node;
-      expect(layout.extends, path.relative(LAYOUTS, screen)).toBe('_user_base');
+      const rel = path.relative(LAYOUTS, screen).split(path.sep).join('/');
+      if (STANDALONE[rel]) {
+        expect(layout.extends, rel).toBeUndefined();
+        expect(JSON.stringify(layout), rel).not.toMatch(/"method":\s*"(POST|PUT|PATCH|DELETE)"/);
+        continue;
+      }
+      expect(layout.extends, rel).toBe('_user_base');
     }
   });
 });

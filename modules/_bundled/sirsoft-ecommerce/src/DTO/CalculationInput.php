@@ -26,7 +26,13 @@ class CalculationInput
      * @param  array|null  $promotionSnapshots  프로모션 스냅샷 (환불 재계산용)
      * @param  int|null  $userId  주문 사용자 ID (per_user_limit 과거 사용 검증용, 비회원은 null)
      * @param  array|null  $mileagePolicySnapshot  마일리지 정책 스냅샷 (환불 재계산 시 적립 절사 기준 고정용)
-     * @param  string|null  $paymentMethod  구매자가 고른 결제수단 id (적립 제외 결제수단 판정용. 모르면 null — 제외하지 않는다)
+     * @param  string|null  $paymentMethod  구매자가 고른 결제수단 id (적립 제외 결제수단·할인 결제수단 조건 판정용. 모르면 null)
+     * @param  string|null  $device  주문 기기 (desktop·mobile·tablet — 할인 기기 조건 판정용)
+     * @param  array<string, array<int, mixed>>  $autoCoupons  자동 적용 쿠폰 [자리(product_amount·order_amount·shipping_fee) => Coupon[]]
+     * @param  int[]  $autoCouponOptOuts  고객이 끈 자동 적용 쿠폰 ID
+     * @param  array<string, mixed>|null  $saleDiscountContext  판매가 할인 맥락:
+     *                                                         - 새 계산: {user_id, grade_id, guest_email, now}
+     *                                                         - 스냅샷 재계산: {snapshot: {rules, stack_policy, lines: {optionId => sale_discounts[]}}, grade_snapshot}
      */
     public function __construct(
         public array $items = [],
@@ -42,7 +48,28 @@ class CalculationInput
         public ?int $userId = null,
         public ?array $mileagePolicySnapshot = null,
         public ?string $paymentMethod = null,
+        public ?string $device = null,
+        public array $autoCoupons = [],
+        public array $autoCouponOptOuts = [],
+        public ?array $saleDiscountContext = null,
     ) {}
+
+    /**
+     * 이 계산이 따를 계산 판을 반환합니다.
+     *
+     * 스냅샷 재계산(부분취소·교환·반품)은 주문의 `order_meta.calculation_version` 을 metadata 로 받는다 — 없으면 1.5.0 이전
+     * 주문이므로 v1. 새 계산(장바구니·주문서·주문 생성)은 항상 v2.
+     *
+     * @return int 계산 판 (1 또는 2)
+     */
+    public function calculationVersion(): int
+    {
+        if (isset($this->metadata['calculation_version'])) {
+            return (int) $this->metadata['calculation_version'] >= 2 ? 2 : 1;
+        }
+
+        return ($this->metadata['snapshot_mode'] ?? false) ? 1 : 2;
+    }
 
     /**
      * 배열에서 DTO를 생성합니다.
@@ -76,6 +103,9 @@ class CalculationInput
             userId: $data['user_id'] ?? null,
             mileagePolicySnapshot: $data['mileage_policy_snapshot'] ?? null,
             paymentMethod: $data['payment_method'] ?? null,
+            device: $data['device'] ?? null,
+            autoCouponOptOuts: array_map('intval', (array) ($data['auto_coupon_opt_outs'] ?? [])),
+            saleDiscountContext: $data['sale_discount_context'] ?? null,
         );
     }
 
@@ -100,6 +130,9 @@ class CalculationInput
             'user_id' => $this->userId,
             'mileage_policy_snapshot' => $this->mileagePolicySnapshot,
             'payment_method' => $this->paymentMethod,
+            'device' => $this->device,
+            'auto_coupon_opt_outs' => $this->autoCouponOptOuts,
+            'sale_discount_context' => $this->saleDiscountContext,
         ];
     }
 }

@@ -141,7 +141,7 @@
   },
   "coupon_discount_type": {
     "fixed": "정액",
-    "rate": "정률"
+    "rate": "정율"
   },
   "coupon_issue_status": {
     "issuing": "발급중",
@@ -150,13 +150,16 @@
   "coupon_issue_method": {
     "direct": "직접발급",
     "download": "다운로드",
-    "auto": "자동발급"
+    "auto": "자동 발급",
+    "auto_apply": "자동 적용"
   },
   "coupon_issue_condition": {
     "manual": "수동발급",
     "signup": "회원가입",
     "first_purchase": "첫구매",
-    "birthday": "생일"
+    "birthday": "생일",
+    "grade_periodic": "등급 정기 지급",
+    "grade_promotion": "승급 축하"
   },
   "coupon_use_status": {
     "available": "사용가능",
@@ -270,6 +273,7 @@
   "export_type": {
     "orders": "주문내역",
     "products": "상품내역",
-    "mileage": "마일리지 내역"
+    "mileage": "마일리지 내역",
+    "member_grades": "회원 등급 현황"
   }
 }

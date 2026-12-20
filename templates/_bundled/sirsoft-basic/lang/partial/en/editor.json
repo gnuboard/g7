@@ -1345,6 +1345,11 @@
     "boardGroup": "Board group",
     "groupLatest": "Group board recent posts",
     "personalPayment": "Personal payment page",
-    "personalPayments": "Personal payment list"
+    "personalPayments": "Personal payment list",
+    "ongoingTimeSales": "Ongoing time sales",
+    "upcomingTimeSales": "Upcoming time sales",
+    "memberGrade": "My membership grade",
+    "memberGradeHistory": "Grade history",
+    "statement": "Transaction statement"
   }
 }

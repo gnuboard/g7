@@ -1,0 +1,68 @@
+feature: 자동 구매확정과 확정 경로 통일
+
+description: |
+  배송완료 후 기간 경과 확정·예고 1회·열린 클레임 제외·꺼짐, 관리자 일괄 상태 변경 경로를 잰다.
+  확정 경로 7 × 적립 시점(즉시·지연) × 판매가 할인 × 등급 추가 적립 × 부분취소 뒤 확정 매트릭스(8-2 AutoConfirmEarnMatrixTest)로 적립액·1회를 잰다.
+
+axes:
+  case:
+    - auto_confirm_due_and_not_due
+    - auto_confirm_no_basis
+    - auto_confirm_open_claim
+    - auto_confirm_disabled
+    - auto_confirm_notice_once
+    - order_bulk_status_delivered
+    - redelivery_after_correction_restarts_clock
+    - confirm_path_each
+    - delivered_path_each
+    - auto_confirm_boundary_exact
+    - auto_confirm_exchange_successor
+    - auto_confirm_completion_notice_once
+    - auto_confirm_order_completed_admin_only
+    - auto_confirm_dry_run
+    - order_bulk_status_delivered_fires_option_hook
+    - order_update_confirmed_keeps_confirmed_rows
+    - confirm_earn_matrix
+    - order_option_raw_status_sync
+    - auto_confirm_basis_falls_back_to_shipping_row
+    - auto_confirm_skips_pending_refund_request
+    - auto_confirm_order_transaction_isolation
+    - auto_confirm_notice_days_zero
+    - auto_confirm_notice_boundary_day
+    - confirm_path_keeps_existing_source
+    - auto_confirm_split_delivery_uses_last_delivered_at
+    - auto_confirm_shipping_rows_use_last_delivered_at
+    - auto_confirm_limit_counts_after_open_claims
+effects:
+  - auto_confirm_due_and_not_due
+  - auto_confirm_no_basis
+  - auto_confirm_open_claim
+  - auto_confirm_disabled
+  - auto_confirm_notice_once
+  - order_bulk_status_delivered
+  - redelivery_after_correction_restarts_clock   # 배송완료 정정 뒤 다시 배송완료면 기산·예고 표식 새로 시작
+  - confirm_path_stamps_source_hook_earn_coupon
+  - delivered_path_stamps_time_hook_earn
+  - auto_confirm_boundary_exact
+  - auto_confirm_exchange_successor
+  - auto_confirm_completion_notice_once
+  - auto_confirm_order_completed_admin_only
+  - auto_confirm_dry_run
+  - order_bulk_status_delivered_fires_option_hook
+  - order_update_confirmed_keeps_confirmed_rows
+  - confirm_earn_matrix_amount_timing_once
+  - order_option_raw_status_sync
+  - auto_confirm_basis_falls_back_to_shipping_row
+  - auto_confirm_skips_pending_refund_request
+  - auto_confirm_order_transaction_isolation
+  - auto_confirm_notice_days_zero
+  - auto_confirm_notice_boundary_day
+  - confirm_path_keeps_existing_source
+  - auto_confirm_split_delivery_uses_last_delivered_at
+  - auto_confirm_shipping_rows_use_last_delivered_at
+  - auto_confirm_limit_counts_after_open_claims
+
+test_files:
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Order/AutoPurchaseConfirmationTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Order/PurchaseConfirmationPathsTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Order/AutoConfirmEarnMatrixTest.php

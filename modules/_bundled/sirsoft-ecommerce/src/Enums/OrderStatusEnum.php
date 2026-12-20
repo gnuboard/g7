@@ -418,6 +418,31 @@ enum OrderStatusEnum: string
     }
 
     /**
+     * 배송완료로 다시 들어오면 자동 확정 기산을 새로 시작하는 상태 값 — 배송 전·배송중.
+     *
+     * 배송완료를 이 상태로 정정했다가 다시 배송완료하면 `delivered_at` 을 그 시각으로 다시 잡고 예고 표식을 비운다.
+     *
+     * @return array<int, string> 상태 값
+     */
+    public static function deliveryRestartValues(): array
+    {
+        return array_values(array_map(
+            fn (self $s) => $s->value,
+            array_filter(self::cases(), fn (self $s) => $s->restartsDeliveryClock()),
+        ));
+    }
+
+    /**
+     * 이 상태에서 배송완료로 바뀌면 자동 확정 기산을 새로 시작하는지 확인합니다 (배송 전·배송중).
+     *
+     * @return bool 새로 기산 여부
+     */
+    public function restartsDeliveryClock(): bool
+    {
+        return $this === self::SHIPPING || $this->isBeforeShipping();
+    }
+
+    /**
      * 배송 전 상태인지 확인합니다.
      *
      * @return bool 배송 전 상태 여부

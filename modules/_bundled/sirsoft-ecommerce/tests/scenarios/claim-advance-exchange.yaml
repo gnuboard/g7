@@ -47,6 +47,7 @@ effects:
   # 전이표 · 진행 순서 · 헤더 경로
   - advance_transition_table_skips_the_collection_stages
   - advance_header_path_follows_the_mode_table
+  - successor_option_starts_without_confirm_history
   - claim_tracking_enums_expose_values_labels_and_variants
   - exchange_status_advance_transition_table_is_pinned
   - exchange_status_advance_progress_sequence_skips_collection

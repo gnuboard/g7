@@ -1,0 +1,43 @@
+<!-- 타임세일 삭제 확인 창. 목록 행의 [삭제] 가 대상(`_global.timeSaleDeleteTarget` = {id, name, status})을 담고 연다.
+  지우면 상품 줄·알림 신청까지 서버가 함께 지운다(이미 주문된 할인 기록은 주문 스냅샷에 남는다). 진행 중인 세일이면 지우는 즉시
+  가격이 원래대로 돌아간다는 경고를 한 줄 더 보인다. `timeSaleDeleting` 이 단추 잠금과 글자를 함께 쥐고 있어 성공·실패 양쪽에서 푼다. -->
+<partial description="Time Sale Delete Confirm Modal">
+  <modal data-type="composite" data-ref="time_sale_delete_modal" title="$t:sirsoft-ecommerce.admin.time_sale.delete_modal.title" size="md">
+    <div class="ecommerce:flex ecommerce:flex-col ecommerce:gap-3">
+      <p class="ecommerce-text-primary ecommerce:text-base">$t:sirsoft-ecommerce.admin.time_sale.delete_modal.message|name={{_global.timeSaleDeleteTarget?.name ?? ''}}</p>
+      <p data-if="{{_global.timeSaleDeleteTarget?.status === 'ongoing'}}" class="ecommerce:text-sm ecommerce:text-amber-700 ecommerce:dark:text-amber-300">$t:sirsoft-ecommerce.admin.time_sale.delete_modal.ongoing_warning</p>
+      <p class="ecommerce:text-sm ecommerce:text-red-600 ecommerce:dark:text-red-400 ecommerce:font-medium">$t:sirsoft-ecommerce.admin.time_sale.delete_modal.warning</p>
+    </div>
+    <footer>
+      <button type="button" class="ecommerce-btn ecommerce-btn-secondary" disabled="{{_global.timeSaleDeleting}}">
+        <on type="click">
+          <close-modal/>
+        </on>
+        <span>$t:common.cancel</span>
+      </button>
+      <button data-ref="time_sale_delete_confirm_button" type="button" class="ecommerce-btn ecommerce-btn-danger" disabled="{{_global.timeSaleDeleting}}">
+        <on type="click">
+          <!-- 삭제 실행 — 성공하면 안내 뒤 닫고 목록을 다시 받는다 -->
+          <sequence>
+            <set-state target="global" :timeSaleDeleting="true"/>
+            <api-call :auth_required="true" target="/api/modules/sirsoft-ecommerce/admin/time-sales/{{_global.timeSaleDeleteTarget?.id}}" method="DELETE">
+              <success>
+                <set-state target="global" :timeSaleDeleting="false"/>
+                <toast type="success" message="{{response?.message || '$t:sirsoft-ecommerce.admin.time_sale.messages.deleted'}}"/>
+                <close-modal/>
+                <set-state target="global" :timeSaleDeleteTarget="null"/>
+                <refetch-data-source dataSourceId="timeSales"/>
+              </success>
+              <fail>
+                <set-state target="global" :timeSaleDeleting="false"/>
+                <toast type="error" message="{{error.message}}"/>
+              </fail>
+            </api-call>
+          </sequence>
+        </on>
+        <span data-if="{{!_global.timeSaleDeleting}}">$t:common.delete</span>
+        <span data-if="{{_global.timeSaleDeleting}}">$t:common.loading</span>
+      </button>
+    </footer>
+  </modal>
+</partial>

@@ -12,6 +12,15 @@
             "response_pg_data": "Payment data (response)"
         },
         "data_source": {
+            "memberGrades": "Member Grades",
+            "orderStatement": "Transaction Statement",
+            "timeSales": "Time Sales",
+            "timeSale": "Time Sale",
+            "timeSaleAbilities": "Time Sale Abilities",
+            "discountConditionCategories": "Discount Condition Categories",
+            "discountConditionBrands": "Discount Condition Brands",
+            "discountConditionLabels": "Discount Condition Labels",
+            "discountConditionSettings": "Discount Condition Payment Methods and Countries",
             "active_carriers": "Active Carriers",
             "activity_logs": "Activity Logs",
             "availableChannels": "Available Channels",
@@ -485,6 +494,18 @@
         },
         "product_label": {
             "$partial": "partial/en/admin/product_label.json"
+        },
+        "member_grade": {
+            "$partial": "partial/en/admin/member_grade.json"
+        },
+        "time_sale": {
+            "$partial": "partial/en/admin/time_sale.json"
+        },
+        "order_statement": {
+            "$partial": "partial/en/admin/order_statement.json"
+        },
+        "discount_conditions": {
+            "$partial": "partial/en/admin/discount_conditions.json"
         }
     },
     "user": {

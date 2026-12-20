@@ -13,6 +13,9 @@ use Modules\Sirsoft\Ecommerce\Fields\OrderContactFields;
 use Modules\Sirsoft\Ecommerce\Http\Middleware\ResolveShippingCountry;
 use Modules\Sirsoft\Ecommerce\Http\Resources\CheckoutItemResource;
 use Modules\Sirsoft\Ecommerce\Models\TempOrder;
+use Modules\Sirsoft\Ecommerce\Repositories\Contracts\CouponRepositoryInterface;
+use Modules\Sirsoft\Ecommerce\Services\SaleDiscount\DiscountConditionEvaluator;
+use Modules\Sirsoft\Ecommerce\Support\BaseMoney;
 use Modules\Sirsoft\Ecommerce\Support\GuestPurchasePolicy;
 
 /**
@@ -41,6 +44,32 @@ class CheckoutDataService
         protected PaymentMethodResolver $paymentMethodResolver,
         protected OrderCalculationService $orderCalculationService,
     ) {}
+
+    /**
+     * 임시 주문에 저장된 자동 적용 쿠폰 끄기 목록을 이름과 함께 만듭니다.
+     *
+     * @param  TempOrder  $tempOrder  임시 주문
+     * @return array<int, array{coupon_id: int, name: string}> 끈 쿠폰 목록(없는 쿠폰은 뺀다)
+     */
+    protected function buildAutoCouponOptOuts(TempOrder $tempOrder): array
+    {
+        $ids = array_values(array_unique(array_filter(array_map('intval', (array) ($tempOrder->calculation_input['auto_coupon_opt_outs'] ?? [])))));
+        if ($ids === []) {
+            return [];
+        }
+
+        $coupons = app(CouponRepositoryInterface::class)->findByIdsKeyed($ids);
+        $rows = [];
+        foreach ($ids as $id) {
+            $coupon = $coupons->get($id);
+            if ($coupon === null) {
+                continue;
+            }
+            $rows[] = ['coupon_id' => $id, 'name' => (string) ($coupon->getLocalizedName() ?? '')];
+        }
+
+        return $rows;
+    }
 
     /**
      * 결제 통화에서 고를 수 있는 결제수단 id 목록을 만듭니다.
@@ -115,6 +144,8 @@ class CheckoutDataService
             }
         }
 
+        $enrichedItems = $this->withTimeSaleRemaining($enrichedItems, $calculationArray['items'] ?? []);
+
         $response = [
             'temp_order_id' => $tempOrder->id,
             'items' => $enrichedItems,
@@ -140,7 +171,13 @@ class CheckoutDataService
             'no_earn_payment_methods' => array_values((array) $this->settings->getSetting('mileage.no_earn_payment_methods', [])),
             // 비회원 주문의 개인정보 수집·이용 동의 (동의를 받지 않으면 null)
             'guest_privacy_consent' => $this->buildGuestPrivacyConsent($userId),
+            // 결제수단 조건 할인 (V8) — 고른 결제수단 때문에 붙은 판매가 할인·자동 적용 쿠폰 합계. 결제수단 카드 아래 「무통장입금 결제 시 500원 추가 할인」
+            'payment_method_discount' => $this->buildPaymentMethodDiscount($calculationArray, $tempOrder),
         ];
+
+        // 고객이 끈 자동 적용 쿠폰 — 끈 쿠폰은 계산 결과에서 빠지므로, 새로고침 뒤에도 「사용 안 함」 줄로 다시 켤 수 있게 이름을 함께 싣는다
+        $response['auto_coupon_opt_outs'] = $this->buildAutoCouponOptOuts($tempOrder);
+        $response['auto_coupon_opt_out_ids'] = array_column($response['auto_coupon_opt_outs'], 'coupon_id');
 
         // 구매불가 상품이 있는 경우에만 포함
         if (! empty($unavailableItems)) {
@@ -225,6 +262,8 @@ class CheckoutDataService
             itemCoupons: array_intersect_key($tempOrder->getPromotions()['item_coupons'] ?? [], array_flip(array_column($items, 'product_option_id'))),
             shippingAddress: $address !== null ? ShippingAddress::fromArray($address) : null,
             userId: $userId,
+            paymentMethod: $tempOrder->calculation_input['payment_method'] ?? null,
+            device: \Modules\Sirsoft\Ecommerce\Services\SaleDiscount\DiscountContext::requestDevice(),
         ))->toArray()['items'] ?? [];
     }
 
@@ -313,5 +352,77 @@ class CheckoutDataService
         }
 
         return $itemSubtotals;
+    }
+
+    /**
+     * 주문서 상품 줄에 한정 수량 타임세일의 남은 수량을 붙입니다 — 「남은 수량 N」 = 세일 수량 − 원장 활성 사용량 (4-F S14).
+     * 이 줄에 그 타임세일 할인이 실제로 들어갔을 때만 `time_sale_remaining` 에 수를 싣고, 아니면 null 이다.
+     *
+     * @param  array<int, array<string, mixed>>  $items  상품 줄
+     * @param  array<int, array<string, mixed>>  $calculationItems  계산 결과 줄 (줄별 `sale_discounts`)
+     * @return array<int, array<string, mixed>> 남은 수량을 붙인 상품 줄
+     */
+    private function withTimeSaleRemaining(array $items, array $calculationItems): array
+    {
+        $saleLines = [];
+        foreach ($calculationItems as $calc) {
+            $saleLines[(int) ($calc['product_option_id'] ?? 0)] = (array) ($calc['sale_discounts'] ?? []);
+        }
+        $quota = app(TimeSaleService::class)->quotaStatusFor(array_map(fn ($item) => (int) ($item['product_id'] ?? 0), $items));
+
+        foreach ($items as $index => $item) {
+            $status = $quota[(int) ($item['product_id'] ?? 0)] ?? null;
+            $applied = $status !== null && collect($saleLines[(int) ($item['product_option_id'] ?? 0)] ?? [])
+                ->contains(fn ($line) => ($line['kind'] ?? null) === 'timesale' && (int) ($line['rule_id'] ?? 0) === $status['time_sale_id']);
+            $items[$index]['time_sale_remaining'] = $applied ? $status['remaining'] : null;
+        }
+
+        return $items;
+    }
+
+    /**
+     * 고른 결제수단 때문에 붙은 할인 합계를 만듭니다 (V8 — 결제수단 카드 아래 안내 줄).
+     *
+     * 줄별 적용 할인(`sale_discounts`) 가운데 규칙 원본(`metadata.sale_discount_rules`)의 조건에 결제수단이 걸린 것과,
+     * 적용된 자동 적용 쿠폰(`promotions.*.coupons`, auto_applied) 가운데 공통 조건에 결제수단이 걸린 것을 더한다 —
+     * `metadata.payment_method_affects_price` 와 같은 모집단(판매가 할인 규칙 + 자동 적용 쿠폰, 4-H-4).
+     * 결제수단을 아직 고르지 않았거나 그런 할인이 없으면 null.
+     *
+     * @param  array<string, mixed>  $calculationArray  계산 결과
+     * @param  TempOrder  $tempOrder  임시 주문
+     * @return array{payment_method: string, amount: int, amount_formatted: string}|null 결제수단 조건 할인
+     */
+    private function buildPaymentMethodDiscount(array $calculationArray, TempOrder $tempOrder): ?array
+    {
+        $method = $tempOrder->calculation_input['payment_method'] ?? null;
+        // 규칙 원본은 목록으로 실린다 — 종류:ID 로 다시 묶는다
+        $rules = [];
+        foreach ((array) ($calculationArray['metadata']['sale_discount_rules'] ?? []) as $rule) {
+            $rules[($rule['kind'] ?? '').':'.($rule['rule_id'] ?? '')] = $rule;
+        }
+        if (! is_string($method) || $method === '') {
+            return null;
+        }
+
+        $evaluator = app(DiscountConditionEvaluator::class);
+        $amount = 0;
+        foreach ((array) ($calculationArray['items'] ?? []) as $item) {
+            foreach ((array) ($item['sale_discounts'] ?? []) as $line) {
+                $rule = $rules[($line['kind'] ?? '').':'.($line['rule_id'] ?? '')] ?? null;
+                if ($rule !== null && $evaluator->dependsOnPaymentMethod((array) ($rule['conditions'] ?? []))) {
+                    $amount += $line['amount'] ?? 0;
+                }
+            }
+        }
+        // 결제수단 조건이 걸린 자동 적용 쿠폰 (상품 쿠폰은 줄마다 한 항목이라 그대로 더하면 쿠폰 합계다)
+        foreach (['product_promotions', 'order_promotions'] as $slot) {
+            foreach ((array) ($calculationArray['promotions'][$slot]['coupons'] ?? []) as $coupon) {
+                if (($coupon['auto_applied'] ?? false) === true && $evaluator->dependsOnPaymentMethod(is_array($coupon['conditions'] ?? null) ? $coupon['conditions'] : null)) {
+                    $amount += $coupon['total_discount'] ?? 0;
+                }
+            }
+        }
+
+        return $amount > 0 ? ['payment_method' => $method, 'amount' => BaseMoney::tidy($amount), 'amount_formatted' => ecommerce_format_price(BaseMoney::tidy($amount))] : null;
     }
 }

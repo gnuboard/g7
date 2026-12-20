@@ -187,4 +187,19 @@ describe('유저 주문상세 결제 패널 — 확장 앵커', () => {
   it('id 부여가 기존 responsive.portable 규약을 깨지 않는다', () => {
     expect(Object.keys(paymentPartialJson.responsive)).toEqual(['portable']);
   });
+
+  /**
+   * 등급 배송비 할인은 주문의 총 할인(total_discount_amount)에 들어 있다.
+   * 배송비 아래에도 두면 「할인 금액」과 배송비 쪽에서 같은 금액이 두 번 읽힌다 — 할인 상세 안에 한 번만 둔다(주문서 요약과 같은 배치).
+   *
+   * @scenario surface=mypage_order
+   * @effects mypage_order_grade_shipping_row_in_discount_details
+   */
+  it('등급 배송비 줄은 할인 섹션 안에 한 번만 있다', () => {
+    const nodes = flatten(paymentPartialJson);
+    const discountSection = nodes.find((n) => n?.if === '{{(order.data.total_discount_amount ?? 0) > 0}}');
+    expect(discountSection, '할인 섹션이 없다').toBeDefined();
+    expect(flatten(discountSection).filter((n) => n?.id === 'order_grade_shipping_row')).toHaveLength(1);
+    expect(nodes.filter((n) => n?.id === 'order_grade_shipping_row')).toHaveLength(1);
+  });
 });

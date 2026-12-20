@@ -3124,6 +3124,11 @@ class OrderExchangeServiceTest extends ModuleTestCase
         $this->assertTrue($updated->shipping_fee_snapshot['admin_adjusted']);
         $this->assertEquals(6000, $updated->shipping_fee_snapshot['admin_adjusted_from']);
         $this->assertSame(ClaimChargeMethodEnum::PAY_ON_REQUEST, $updated->charge_method);
+
+        // 접수 때의 수정처럼 주문 통화 자릿수로 맞춘다 — 원화 주문에 소수가 남지 않는다
+        $rounded = $this->service->updateAmounts($updated, ['claim_shipping_fee' => 1500.4])->fresh();
+        $this->assertSame(1500.0, (float) $rounded->claim_shipping_fee);
+        $this->assertSame(4500.0, (float) $rounded->total_charge_amount);
     }
 
     /**
@@ -4770,5 +4775,22 @@ class OrderExchangeServiceTest extends ModuleTestCase
         } else {
             $this->assertEquals((float) $fresh->total_charge_amount, (float) $pending->amount);
         }
+    }
+
+    /**
+     * 옵션 차액이 서로 상쇄되면 소수 통화의 이진 잔차가 남아도 청구·환불이 없다.
+     *
+     * @return void 반환값 없음
+     *
+     * @effects exchange_round_trip_fee_and_total_charge_are_frozen
+     */
+    public function test_offsetting_price_differences_leave_no_float_residue(): void
+    {
+        $plans = array_map(fn (float $difference) => ['price_difference' => $difference], [0.1, 0.2, -0.3]);
+        $this->assertGreaterThan(0.0, 0.1 + 0.2 - 0.3, '그냥 더하면 0 보다 크다');
+
+        $sum = (new \ReflectionMethod($this->service, 'sumPriceDifference'))->invoke($this->service, $plans);
+
+        $this->assertSame(0.0, $sum);
     }
 }

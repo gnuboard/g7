@@ -1,0 +1,50 @@
+<!-- 타임세일 폼 — 수량·한도 카드. 한정 수량(none | limited)을 고르면 상품 줄마다 수량 칸이 나타나고(필수), 소진 시 동작
+  (세일 종료 = 그 상품의 세일가 적용 중단 | 원래 가격으로 판매)을 고른다. 한정 수량은 결제 대기 주문도 잡고 취소되면 푼다(S14).
+  1인 구매 한도는 회원이면 회원 기준, 비회원이면 주문서 이메일 기준으로 주문을 나눠도 합산한다(S15). 비우면 한도 없음.
+  「비회원 구매 허용」을 끄면 비회원은 원래 가격으로 산다. -->
+<partial description="Time Sale Form - Quota and Limits">
+  <div data-ref="time_sale_limits_card" class="ecommerce-admin-card">
+    <h2 class="ecommerce-card-title">$t:sirsoft-ecommerce.admin.time_sale.form.section.limits</h2>
+    <div class="ecommerce:grid ecommerce:grid-cols-1 ecommerce:gap-4">
+      <responsive on="1024-" class="ecommerce:grid ecommerce:grid-cols-2 ecommerce:gap-4"/>
+      <div data-ref="time_sale_field_quota_mode">
+        <span class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.time_sale.form.field.quota_mode</span>
+        <!-- 한정 수량 — 「한정」 이면 상품 줄마다 수량을 적는다 -->
+        <radio-group data-type="composite" name="quota_mode" :inline="true" disabled="{{_computed.isReadOnly}}">
+          <responsive on="mobile" :inline="false"/>
+          <prop name="options">
+            <item label="$t:sirsoft-ecommerce.admin.time_sale.form.option.quota_none" value="none"/>
+            <item label="$t:sirsoft-ecommerce.admin.time_sale.form.option.quota_limited" value="limited"/>
+          </prop>
+        </radio-group>
+        <span class="ecommerce-text-tertiary">$t:sirsoft-ecommerce.admin.time_sale.form.hint.quota_mode</span>
+      </div>
+      <div data-ref="time_sale_field_sold_out_action" data-if="{{_local.form?.quota_mode === 'limited'}}">
+        <span class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.time_sale.form.field.sold_out_action</span>
+        <!-- 소진 시 — 세일 종료(그 상품만 세일가 중단) 또는 원래 가격으로 판매 -->
+        <radio-group data-type="composite" name="sold_out_action" :inline="true" disabled="{{_computed.isReadOnly}}">
+          <responsive on="mobile" :inline="false"/>
+          <prop name="options">
+            <item label="$t:sirsoft-ecommerce.admin.time_sale.form.option.sold_out_end_sale" value="end_sale"/>
+            <item label="$t:sirsoft-ecommerce.admin.time_sale.form.option.sold_out_regular_price" value="regular_price"/>
+          </prop>
+        </radio-group>
+      </div>
+      <div data-ref="time_sale_field_per_user_limit">
+        <label class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.time_sale.form.field.per_user_limit</label>
+        <input type="number" :min="1" :max="9999" :autoBinding="false" aria-label="$t:sirsoft-ecommerce.admin.time_sale.form.field.per_user_limit" placeholder="$t:sirsoft-ecommerce.admin.time_sale.form.placeholder.per_user_limit" class="{{_local.errors?.per_user_limit ? 'ecommerce-input ecommerce-input-error ecommerce:w-32' : 'ecommerce-input ecommerce:w-32'}}" value="{{_local.form?.per_user_limit ?? ''}}" disabled="{{_computed.isReadOnly}}">
+          <on type="change">
+            <!-- 1인 한도 — 비우면 한도 없음, 1~9999 -->
+            <set-state target="local" form.per_user_limit="{{$event.target.value === '' ? null : Math.max(1, Math.min(9999, parseInt($event.target.value, 10) || 1))}}" :hasChanges="true"/>
+          </on>
+        </input>
+        <span data-if="{{_local.errors?.per_user_limit}}" class="ecommerce-form-error-xs ecommerce:block ecommerce:mt-1">{{_local.errors?.per_user_limit?.[0] ?? ''}}</span>
+        <span data-if="{{!_local.errors?.per_user_limit}}" class="ecommerce-text-tertiary ecommerce:block ecommerce:mt-1">$t:sirsoft-ecommerce.admin.time_sale.form.hint.per_user_limit</span>
+      </div>
+      <div data-ref="time_sale_field_allow_guest">
+        <span class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.time_sale.form.field.allow_guest</span>
+        <toggle data-type="composite" name="allow_guest" ariaLabel="$t:sirsoft-ecommerce.admin.time_sale.form.field.allow_guest" label="$t:sirsoft-ecommerce.admin.time_sale.form.hint.allow_guest" disabled="{{_computed.isReadOnly}}"/>
+      </div>
+    </div>
+  </div>
+</partial>

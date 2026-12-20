@@ -1,0 +1,45 @@
+feature: 마이페이지 내 등급 화면 본문
+
+description: |
+  마이페이지 「내 등급」(/mypage/grade) 화면의 배지 카드·다음 등급까지(진행 막대 2개)·다음 산정일·강등 예상·승인제 안내·고정 안내·
+  전체 등급표(처음 접힘)·등급 이력([더 보기] 10건씩)의 표시 조건과 글을 레이아웃 소스(layouts/mypage/grade.g7.html)를 구운 산출로 잰다.
+
+axes:
+  case:
+    # mypage-grade-screen.test.ts
+    - mypage_grade_screen_01
+    - mypage_grade_screen_02
+    - mypage_grade_screen_03
+    - mypage_grade_screen_04
+    - mypage_grade_screen_05
+    - mypage_grade_screen_06
+    - mypage_grade_screen_07
+    - mypage_grade_screen_08
+    - mypage_grade_screen_09
+    - mypage_grade_screen_10
+
+effects:
+  # mypage-grade-screen.test.ts
+  # 배지 카드 — 등급 이름·배지 색·혜택 안내문(있을 때만), 다음 산정일(있을 때만)
+  - mypage_grade_screen_01
+  # 다음 등급까지 — 「○○ 등급까지」 와 금액·횟수 진행 막대 2개, 꺼진 조건(남은 값 null)은 그 줄을 그리지 않는다
+  - mypage_grade_screen_02
+  # 다음 등급이 없으면(progress null) 막대 대신 「가장 높은 등급」 안내
+  - mypage_grade_screen_03
+  # 고정(locked) 회원은 다음 등급까지 대신 고정 안내, 배지 옆 「등급 고정」
+  - mypage_grade_screen_04
+  # 다음 등급이 승인제면 「관리자 확인 뒤 바뀌어요」, 자동이면 없음
+  - mypage_grade_screen_05
+  # 강등 예상 — demotion_forecast 가 있을 때만 날짜·등급 안내, 강등 승인제면 승인 안내 덧붙임
+  - mypage_grade_screen_06
+  # 전체 등급 보기 — 처음 접힘, 누르면 펼침, 등급·조건·혜택 3열
+  - mypage_grade_screen_07
+  # 등급표 줄 — 켜진 조건만 그리고/또는 으로 잇고, 혜택 요약, 내 등급 표시
+  - mypage_grade_screen_08
+  # 등급 이력 — 변경(이전 → 다음)·날짜·사유 유형, 없으면 빈 안내(받기 전에는 없음)
+  - mypage_grade_screen_09
+  # 등급 이력 [더 보기] — 다음 쪽 있을 때만, 10건씩 받아 목록 뒤에 붙인다
+  - mypage_grade_screen_10
+
+test_files:
+  - templates/_bundled/sirsoft-basic/__tests__/layouts/mypage-grade-screen.test.ts

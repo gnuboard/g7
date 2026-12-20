@@ -12,6 +12,9 @@ return [
         'signup' => 'Signup',
         'first_purchase' => 'First purchase',
         'birthday' => 'Birthday',
+        'grade_periodic' => 'Grade periodic',
+        'grade_promotion' => 'Grade promotion',
+        'auto_apply' => 'Auto apply',
     ],
     'coupon_first_purchase_trigger' => [
         'payment_complete' => 'Payment complete',
@@ -36,6 +39,7 @@ return [
         'personal_payment_use' => 'Personal payment use',
         'personal_payment_use_restore' => 'Personal payment use restored',
         'personal_payment_earn_cancel' => 'Personal payment earn reclaimed',
+        'grade_earn' => 'Grade Benefit',
     ],
 
     // Mileage earn trigger (matches MileageEarnTriggerEnum values)
@@ -82,6 +86,36 @@ return [
     ],
 
     // Order Status (matches OrderStatusEnum values)
+    'grade_change_reason' => [
+        'promoted' => 'Promoted',
+        'demoted' => 'Demoted',
+        'manual' => 'Set by admin',
+        'approved' => 'Approved',
+        'approval_rejected' => 'Rejected',
+        'grade_deleted' => 'Moved by grade deletion',
+        'lock_expired' => 'Lock expired',
+        'initial' => 'Initial evaluation',
+    ],
+    'confirm_source' => [
+        'user' => 'Member',
+        'guest' => 'Guest',
+        'admin' => 'Admin',
+        'auto' => 'Auto confirmation',
+    ],
+    'discount_usage_kind' => [
+        'member_month_cap' => 'Monthly cap per member',
+        'timesale_quota' => 'Time sale limited quantity',
+        'timesale_per_user' => 'Time sale per-customer limit',
+    ],
+    'grade_restriction_mode' => [
+        'visible_locked' => 'Visible but locked',
+        'hidden' => 'Hidden',
+    ],
+    'time_sale_status' => [
+        'upcoming' => 'Upcoming',
+        'ongoing' => 'Ongoing',
+        'ended' => 'Ended',
+    ],
     'order_status' => [
         'pending_order' => 'Pending Order',
         'pending_payment' => 'Pending Payment',
@@ -194,8 +228,8 @@ return [
 
     // Coupon Discount Type (matches CouponDiscountType Enum values)
     'coupon_discount_type' => [
-        'fixed' => 'Fixed Amount',
-        'rate' => 'Percentage',
+        'fixed' => 'Fixed',
+        'rate' => 'Rate',
     ],
 
     // Coupon Issue Status (matches CouponIssueStatus Enum values)
@@ -208,7 +242,8 @@ return [
     'coupon_issue_method' => [
         'direct' => 'Direct Issue',
         'download' => 'Download',
-        'auto' => 'Automatic',
+        'auto' => 'Auto issue',
+        'auto_apply' => 'Auto apply',
     ],
 
     // Coupon Issue Condition (matches CouponIssueCondition Enum values)
@@ -217,6 +252,8 @@ return [
         'signup' => 'Sign Up',
         'first_purchase' => 'First Purchase',
         'birthday' => 'Birthday',
+        'grade_periodic' => 'Grade periodic',
+        'grade_promotion' => 'Grade promotion',
     ],
 
     // Coupon Target Scope (matches CouponTargetScope Enum values)
@@ -505,6 +542,7 @@ return [
         'expired' => 'Expired',
     ],
     'export_type' => [
+        'member_grades' => 'Member grade status',
         'orders' => 'Orders',
         'products' => 'Products',
         'mileage' => 'Mileage history',

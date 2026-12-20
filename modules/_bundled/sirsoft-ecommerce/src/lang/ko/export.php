@@ -9,7 +9,28 @@
 
 return [
     'columns' => [
+        'user_grade' => [
+            'locked' => '등급 고정',
+            'locked_until' => '고정 종료일',
+            'assigned_at' => '등급 변경일',
+            'last_promoted_at' => '마지막 승급일',
+            'evaluated_at' => '마지막 산정일',
+        ],
+        'member_grade' => [
+            'member_uuid' => '회원 ID',
+            'member_name' => '이름',
+            'member_email' => '이메일',
+            'grade_name' => '등급',
+            'purchase_amount' => '집계 금액',
+            'order_count' => '집계 주문 수',
+            'last_confirmed_at' => '마지막 구매확정일',
+        ],
         'order' => [
+            'total_timesale_discount_amount' => '타임세일 할인 합계',
+            'total_exhibition_discount_amount' => '기획전 할인 합계',
+            'total_grade_discount_amount' => '등급 할인 합계',
+            'total_sale_discount_amount' => '판매가 할인 합계',
+            'total_grade_shipping_discount_amount' => '등급 배송비 할인',
             'order_number' => '주문번호',
             'order_device' => '주문 기기',
             'is_first_order' => '첫 구매 여부',
@@ -146,6 +167,12 @@ return [
             'refund_status' => '환불 상태',
         ],
         'order_option' => [
+            'timesale_discount_amount' => '타임세일 할인',
+            'exhibition_discount_amount' => '기획전 할인',
+            'grade_discount_amount' => '등급 할인',
+            'sale_discount_amount' => '판매가 할인 소계',
+            'subtotal_zero_rated_amount' => '영세 소계',
+            'confirm_source' => '구매확정 경로',
             'sku' => 'SKU',
             'product_name' => '상품명',
             'product_option_name' => '옵션 조합명',
@@ -179,6 +206,10 @@ return [
             'product_code' => '상품코드',
         ],
         'product' => [
+            'view_count' => '조회수',
+            'use_default_common_info' => '기본 공통정보 사용',
+            'exclude_grade_discount' => '등급 할인 제외',
+            'grade_restriction_mode' => '등급 전용 방식',
             'id' => '상품 ID',
             'name' => '상품명',
             'product_code' => '상품코드',
@@ -269,6 +300,13 @@ return [
         ],
     ],
     'screen' => [
+        'member_grades' => [
+            'member' => '회원',
+            'grade' => '등급',
+            'lock' => '고정',
+            'metrics' => '집계',
+            'changed' => '등급 변경일',
+        ],
         'orders' => [
             'ordered_at' => '주문일시',
             'order_number' => '주문번호',
@@ -326,6 +364,7 @@ return [
         ],
     ],
     'row_units' => [
+        'member' => '회원 1명당 1행',
         'order' => '주문 1건당 1행',
         'order_option' => '주문상품 1건당 1행',
         'product' => '상품 1개당 1행',

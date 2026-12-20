@@ -34,14 +34,16 @@
 | [dashboard.md](dashboard.md) | `dashboard` | 4 |
 | [exports.md](exports.md) | `exports` | 12 |
 | [extra-fee-templates.md](extra-fee-templates.md) | `extra-fee-templates` | 10 |
-| [guest.md](guest.md) | `guest` | 20 |
+| [guest.md](guest.md) | `guest` | 21 |
 | [identity-policies.md](identity-policies.md) | `identity-policies` | 4 |
 | [inquiry.md](inquiry.md) | `inquiry` | 1 |
 | [inquiries.md](inquiries.md) | `inquiries` | 12 |
+| [member-grades.md](member-grades.md) | `member-grades` | 18 |
+| [member-grade.md](member-grade.md) | `member-grade` | 2 |
 | [mileage.md](mileage.md) | `mileage` | 3 |
 | [mileage-transactions.md](mileage-transactions.md) | `mileage-transactions` | 5 |
 | [options.md](options.md) | `options` | 3 |
-| [orders.md](orders.md) | `orders` | 41 |
+| [orders.md](orders.md) | `orders` | 43 |
 | [payments.md](payments.md) | `payments` | 1 |
 | [presets.md](presets.md) | `presets` | 4 |
 | [product-common-infos.md](product-common-infos.md) | `product-common-infos` | 6 |
@@ -56,6 +58,7 @@
 | [shipping-carriers.md](shipping-carriers.md) | `shipping-carriers` | 7 |
 | [shipping-country.md](shipping-country.md) | `shipping-country` | 2 |
 | [shipping-policies.md](shipping-policies.md) | `shipping-policies` | 13 |
+| [time-sales.md](time-sales.md) | `time-sales` | 9 |
 | [user-addresses.md](user-addresses.md) | `user-addresses` | 3 |
 | [users.md](users.md) | `users` | 2 |
 | [wishlist.md](wishlist.md) | `wishlist` | 3 |

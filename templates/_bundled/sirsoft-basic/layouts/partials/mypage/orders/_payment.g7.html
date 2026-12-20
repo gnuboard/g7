@@ -42,6 +42,37 @@
         </div>
         <!-- 할인 상세 내역 -->
         <div class="ml-4 space-y-1.5">
+          <!-- 등급 배송비 혜택 — 등급 무료배송·조건부 무료배송으로 덜 낸 배송비. 총 할인(total_discount_amount)에 들어 있으므로(4-H-3)
+               배송비 아래가 아니라 할인 상세에 둔다 — 두 자리에 두면 같은 금액이 두 번 읽힌다(주문서 요약과 같은 배치) -->
+          <div data-if="{{Number(order.data.total_grade_shipping_discount_amount ?? 0) > 0}}" data-ref="order_grade_shipping_row" class="flex items-center justify-between">
+            <div class="flex items-center gap-1.5">
+              <icon name="truck" class="text-sm text-red-500 dark:text-red-500"/>
+              <span class="text-sm text-muted">{{order.data.user_grade?.name ? $t('mypage.order_detail.grade_shipping_discount_named', { grade: order.data.user_grade.name }) : $t('mypage.order_detail.grade_shipping_discount')}}</span>
+            </div>
+            <span class="text-sm text-red-600 dark:text-red-400">-{{order.data.total_grade_shipping_discount_amount_formatted ?? ''}}</span>
+          </div>
+          <!-- 판매가 할인 — 타임세일·기획전·등급 할인 합계와 종류별 분해. 쿠폰과 따로 보인다 -->
+          <div data-if="{{Number(order.data.total_sale_discount_amount ?? 0) > 0}}" data-ref="order_sale_discount_row" class="flex items-center justify-between">
+            <div class="flex items-center gap-1.5">
+              <icon name="tag" class="text-sm text-red-500 dark:text-red-500"/>
+              <span class="text-sm text-muted">$t:mypage.order_detail.sale_discount</span>
+            </div>
+            <span class="text-sm text-red-600 dark:text-red-400">-{{order.data.total_sale_discount_amount_formatted ?? ''}}</span>
+          </div>
+          <div data-if="{{Number(order.data.total_sale_discount_amount ?? 0) > 0}}" class="ml-5 space-y-1">
+            <div data-if="{{Number(order.data.total_timesale_discount_amount ?? 0) > 0}}" class="flex items-center justify-between">
+              <span class="text-xs text-muted">$t:mypage.order_detail.timesale_discount</span>
+              <span class="text-xs text-red-600 dark:text-red-400">-{{order.data.total_timesale_discount_amount_formatted ?? ''}}</span>
+            </div>
+            <div data-if="{{Number(order.data.total_exhibition_discount_amount ?? 0) > 0}}" class="flex items-center justify-between">
+              <span class="text-xs text-muted">$t:mypage.order_detail.exhibition_discount</span>
+              <span class="text-xs text-red-600 dark:text-red-400">-{{order.data.total_exhibition_discount_amount_formatted ?? ''}}</span>
+            </div>
+            <div data-if="{{Number(order.data.total_grade_discount_amount ?? 0) > 0}}" class="flex items-center justify-between">
+              <span class="text-xs text-muted">{{order.data.user_grade?.name ? $t('mypage.order_detail.grade_discount_named', { grade: order.data.user_grade.name }) : $t('mypage.order_detail.grade_discount')}}</span>
+              <span class="text-xs text-red-600 dark:text-red-400">-{{order.data.total_grade_discount_amount_formatted ?? ''}}</span>
+            </div>
+          </div>
           <!-- 상품 쿠폰 할인 -->
           <div data-if="{{(order.data.total_product_coupon_discount_amount ?? 0) > 0}}" class="flex items-center justify-between">
             <div class="flex items-center gap-1.5">

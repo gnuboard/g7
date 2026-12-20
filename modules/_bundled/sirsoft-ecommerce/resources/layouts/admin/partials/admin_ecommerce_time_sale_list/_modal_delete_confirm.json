@@ -1,0 +1,170 @@
+{
+    "comment": "타임세일 삭제 확인 창. 목록 행의 [삭제] 가 대상(`_global.timeSaleDeleteTarget` = {id, name, status})을 담고 연다.\n  지우면 상품 줄·알림 신청까지 서버가 함께 지운다(이미 주문된 할인 기록은 주문 스냅샷에 남는다). 진행 중인 세일이면 지우는 즉시\n  가격이 원래대로 돌아간다는 경고를 한 줄 더 보인다. `timeSaleDeleting` 이 단추 잠금과 글자를 함께 쥐고 있어 성공·실패 양쪽에서 푼다.",
+    "meta": {
+        "is_partial": true,
+        "description": "Time Sale Delete Confirm Modal"
+    },
+    "id": "time_sale_delete_modal",
+    "type": "composite",
+    "name": "Modal",
+    "props": {
+        "title": "$t:sirsoft-ecommerce.admin.time_sale.delete_modal.title",
+        "size": "md",
+        "footer": [
+            {
+                "type": "basic",
+                "name": "Button",
+                "actions": [
+                    {
+                        "type": "click",
+                        "handler": "closeModal"
+                    }
+                ],
+                "props": {
+                    "type": "button",
+                    "className": "ecommerce-btn ecommerce-btn-secondary",
+                    "disabled": "{{_global.timeSaleDeleting}}"
+                },
+                "children": [
+                    {
+                        "type": "basic",
+                        "name": "Span",
+                        "text": "$t:common.cancel"
+                    }
+                ]
+            },
+            {
+                "id": "time_sale_delete_confirm_button",
+                "type": "basic",
+                "name": "Button",
+                "actions": [
+                    {
+                        "comment": "삭제 실행 — 성공하면 안내 뒤 닫고 목록을 다시 받는다",
+                        "type": "click",
+                        "handler": "sequence",
+                        "actions": [
+                            {
+                                "handler": "setState",
+                                "params": {
+                                    "target": "global",
+                                    "timeSaleDeleting": true
+                                }
+                            },
+                            {
+                                "handler": "apiCall",
+                                "target": "/api/modules/sirsoft-ecommerce/admin/time-sales/{{_global.timeSaleDeleteTarget?.id}}",
+                                "auth_required": true,
+                                "params": {
+                                    "method": "DELETE"
+                                },
+                                "onSuccess": [
+                                    {
+                                        "handler": "setState",
+                                        "params": {
+                                            "target": "global",
+                                            "timeSaleDeleting": false
+                                        }
+                                    },
+                                    {
+                                        "handler": "toast",
+                                        "params": {
+                                            "type": "success",
+                                            "message": "{{response?.message || '$t:sirsoft-ecommerce.admin.time_sale.messages.deleted'}}"
+                                        }
+                                    },
+                                    {
+                                        "handler": "closeModal"
+                                    },
+                                    {
+                                        "handler": "setState",
+                                        "params": {
+                                            "target": "global",
+                                            "timeSaleDeleteTarget": null
+                                        }
+                                    },
+                                    {
+                                        "handler": "refetchDataSource",
+                                        "params": {
+                                            "dataSourceId": "timeSales"
+                                        }
+                                    }
+                                ],
+                                "onError": [
+                                    {
+                                        "handler": "setState",
+                                        "params": {
+                                            "target": "global",
+                                            "timeSaleDeleting": false
+                                        }
+                                    },
+                                    {
+                                        "handler": "toast",
+                                        "params": {
+                                            "type": "error",
+                                            "message": "{{error.message}}"
+                                        }
+                                    }
+                                ]
+                            }
+                        ]
+                    }
+                ],
+                "props": {
+                    "type": "button",
+                    "className": "ecommerce-btn ecommerce-btn-danger",
+                    "disabled": "{{_global.timeSaleDeleting}}"
+                },
+                "children": [
+                    {
+                        "type": "basic",
+                        "name": "Span",
+                        "if": "{{!_global.timeSaleDeleting}}",
+                        "text": "$t:common.delete"
+                    },
+                    {
+                        "type": "basic",
+                        "name": "Span",
+                        "if": "{{_global.timeSaleDeleting}}",
+                        "text": "$t:common.loading"
+                    }
+                ]
+            }
+        ]
+    },
+    "children": [
+        {
+            "type": "basic",
+            "name": "Div",
+            "props": {
+                "className": "ecommerce:flex ecommerce:flex-col ecommerce:gap-3"
+            },
+            "children": [
+                {
+                    "type": "basic",
+                    "name": "P",
+                    "props": {
+                        "className": "ecommerce-text-primary ecommerce:text-base"
+                    },
+                    "text": "$t:sirsoft-ecommerce.admin.time_sale.delete_modal.message|name={{_global.timeSaleDeleteTarget?.name ?? ''}}"
+                },
+                {
+                    "type": "basic",
+                    "name": "P",
+                    "if": "{{_global.timeSaleDeleteTarget?.status === 'ongoing'}}",
+                    "props": {
+                        "className": "ecommerce:text-sm ecommerce:text-amber-700 ecommerce:dark:text-amber-300"
+                    },
+                    "text": "$t:sirsoft-ecommerce.admin.time_sale.delete_modal.ongoing_warning"
+                },
+                {
+                    "type": "basic",
+                    "name": "P",
+                    "props": {
+                        "className": "ecommerce:text-sm ecommerce:text-red-600 ecommerce:dark:text-red-400 ecommerce:font-medium"
+                    },
+                    "text": "$t:sirsoft-ecommerce.admin.time_sale.delete_modal.warning"
+                }
+            ]
+        }
+    ]
+}

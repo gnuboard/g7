@@ -11,11 +11,11 @@
 `gap` 을 쓰는 flex 줄 안에서 자식이 모두 `if` 로 숨을 수 있는 묶음 칸은 자식 조건의 합(OR)을 자기 `if` 로도 건다. 묶음 칸만 남으면 0×0 이어도 `gap` 은 한 번 더 붙는다 — 클레임 상세 일괄 바(`claim_item_bulk_bar`)의 상태 셀렉트·안내 묶음이 처음 화면에서 「선택 0건」 뒤 간격을 12→24px 로 벌렸고, 세로 배치 줄에서는 빈 칸 아래로 같은 만큼 늘어난다. 축 전체가 없는 유형이면(취소 탭의 「추가 조건」 필터 줄처럼) 묶음이 아니라 줄째로 뺀다. 렌더 회귀는 바의 직계 자식 중 내용 없는 칸이 없는지로 잰다(`flex-1` 여백 칸은 의도된 빈 칸이라 뺀다).
 
 <!-- @generated:layouts START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
-레이아웃 293개 (루트: `resources/layouts` — 작성 지점은 `.g7.html`, 짝 `.json` 은 `php artisan layout:decompile <경로> --sync` 굽기 산출).
+레이아웃 315개 (루트: `resources/layouts` — 작성 지점은 `.g7.html`, 짝 `.json` 은 `php artisan layout:decompile <경로> --sync` 굽기 산출).
 
 | 그룹 | 개수 |
 |---|---|
-| `admin` | 293개 |
+| `admin` | 315개 |
 
 | 레이아웃 | 그룹 | 종류 | extends |
 |---|---|---|---|
@@ -28,9 +28,13 @@
 | `admin_ecommerce_exhibition_list` | `admin` | 화면 | `_admin_base` |
 | `admin_ecommerce_export_index` | `admin` | 화면 | `_admin_base` |
 | `admin_ecommerce_inquiry_index` | `admin` | 화면 | `_admin_base` |
+| `admin_ecommerce_member_grade_form` | `admin` | 화면 | `_admin_base` |
+| `admin_ecommerce_member_grade_index` | `admin` | 화면 | `_admin_base` |
 | `admin_ecommerce_mileage_transaction_index` | `admin` | 화면 | `_admin_base` |
 | `admin_ecommerce_order_detail` | `admin` | 화면 | `_admin_base` |
 | `admin_ecommerce_order_list` | `admin` | 화면 | `_admin_base` |
+| `admin_ecommerce_order_statement` | `admin` | 화면 | - |
+| `admin_ecommerce_payment_failure_history` | `admin` | 화면 | `_admin_base` |
 | `admin_ecommerce_personal_payment` | `admin` | 화면 | `_admin_base` |
 | `admin_ecommerce_personal_payment_create` | `admin` | 화면 | `_admin_base` |
 | `admin_ecommerce_personal_payment_detail` | `admin` | 화면 | `_admin_base` |
@@ -45,6 +49,8 @@
 | `admin_ecommerce_settings` | `admin` | 화면 | `_admin_base` |
 | `admin_ecommerce_shipping_policy_form` | `admin` | 화면 | `_admin_base` |
 | `admin_ecommerce_shipping_policy_list` | `admin` | 화면 | `_admin_base` |
+| `admin_ecommerce_time_sale_form` | `admin` | 화면 | `_admin_base` |
+| `admin_ecommerce_time_sale_list` | `admin` | 화면 | `_admin_base` |
 | `admin_ecommerce_user_address_index` | `admin` | 화면 | `_admin_base` |
 | `admin_ecommerce_wishlist_index` | `admin` | 화면 | `_admin_base` |
 | `_modal_delete_confirm` | `admin` | partial | - |
@@ -85,6 +91,7 @@
 | `_modal_tab_delete_confirm` | `admin` | partial | - |
 | `_modal_tabs_off_confirm` | `admin` | partial | - |
 | `_partial_basic_info` | `admin` | partial | - |
+| `_partial_discount` | `admin` | partial | - |
 | `_partial_images` | `admin` | partial | - |
 | `_partial_sections` | `admin` | partial | - |
 | `_section_content` | `admin` | partial | - |
@@ -107,6 +114,20 @@
 | `_partial_datagrid` | `admin` | partial | - |
 | `_partial_filter` | `admin` | partial | - |
 | `_partial_warnings` | `admin` | partial | - |
+| `_card_basic` | `admin` | partial | - |
+| `_card_benefits` | `admin` | partial | - |
+| `_card_conditions` | `admin` | partial | - |
+| `_card_discount_rules` | `admin` | partial | - |
+| `_modal_discount_rule` | `admin` | partial | - |
+| `_modal_assign` | `admin` | partial | - |
+| `_modal_delete` | `admin` | partial | - |
+| `_modal_evaluate` | `admin` | partial | - |
+| `_modal_members` | `admin` | partial | - |
+| `_modal_pending_decision` | `admin` | partial | - |
+| `_tab_grades` | `admin` | partial | - |
+| `_tab_pending` | `admin` | partial | - |
+| `_tab_policy` | `admin` | partial | - |
+| `_tab_stats` | `admin` | partial | - |
 | `_filters` | `admin` | partial | - |
 | `_modal_edit_transaction` | `admin` | partial | - |
 | `_modal_extend_expiry` | `admin` | partial | - |
@@ -306,11 +327,22 @@
 | `_partial_bulk_actions` | `admin` | partial | - |
 | `_partial_datagrid` | `admin` | partial | - |
 | `_partial_filter` | `admin` | partial | - |
+| `_partial_basic_info` | `admin` | partial | - |
+| `_partial_grade_rates` | `admin` | partial | - |
+| `_partial_limits` | `admin` | partial | - |
+| `_partial_options` | `admin` | partial | - |
+| `_partial_products` | `admin` | partial | - |
+| `_modal_bulk_confirm` | `admin` | partial | - |
+| `_modal_delete_confirm` | `admin` | partial | - |
+| `_partial_bulk_actions` | `admin` | partial | - |
+| `_partial_datagrid` | `admin` | partial | - |
+| `_partial_filter` | `admin` | partial | - |
 | `_modal_bulk_delete_confirm` | `admin` | partial | - |
 | `_modal_delete_confirm` | `admin` | partial | - |
 | `_modal_error` | `admin` | partial | - |
 | `_partial_address_datagrid` | `admin` | partial | - |
 | `_partial_filter_section` | `admin` | partial | - |
+| `_discount_conditions` | `admin` | partial | - |
 | `_modal_product_picker` | `admin` | partial | - |
 <!-- @generated:layouts END -->
 
@@ -432,6 +464,14 @@
 ### 클레임 추가결제의 결제 플러그인 실패
 
 클레임 결제 진입(`payClaimOutstanding`·`submitClaim`·`saveClaimEdit`)은 결제 시작 API 가 지목한 결제 플러그인 핸들러를 `resources/js/utils/claimPgDispatch.ts` 의 `claimPgDispatchAction()` 으로 만든 동작으로 부른다 — 이 동작은 디스패처의 기본 오류 처리를 `suppress` 로 막아 내부 문구(「Failed to execute action: …」) 토스트가 뜨지 않게 한다. 결제 플러그인은 결제창을 열기 전에 실패하면 사용자 문구를 담은 오류를 던지고(계약: `docs/api/claim-payments.md` 「결제 플러그인 연동 계약」), 디스패처는 그 오류를 `{ success: false, error }` 로 돌려준다. 핸들러는 `claimPgDispatchFailureMessage()` 로 문구를 꺼내(원래 오류 `error.originalError.message`, 비면 `user.claim.pay.failed`) 신청서 상세는 `isPayingClaim` 을 내리고 `claimPayError`(버튼 아래)에 남기며, 신청·수정 직후의 결제는 토스트로 알린 뒤 신청서 상세로 옮긴다(1.4.0). 결과를 보지 않으면 결제창이 열리지 않았는데도 진행 표시가 「결제 진행 중…」에 멈춘다 — 결제창이 열리는 동안 일부러 끄지 않기 때문이다.
+
+### 회원등급·타임세일·판매가 할인 화면 (1.5.0)
+
+- **회원등급**(`admin_ecommerce_member_grade_index`): 탭 4개(등급·등급 정책·변경 대기·현황). 등급 정의는 `member-grades.update`, 회원 등급 변경·승인은 `member-grade-assignments.update` 로 나뉘며 화면은 응답 `abilities.can_update`·`can_assign`·`can_export` 로 버튼을 잠근다. [지금 산정] 은 미리보기(건수) → 실행(진행 조회) 두 단계다. 등급 폼(`admin_ecommerce_member_grade_form`)의 배지 아이콘은 관리자 템플릿의 메뉴 아이콘 입력 부품을 그대로 쓰고 값은 `{type, value, …}` 꼴로 저장한다(서버 규칙도 코어 메뉴 아이콘 규칙).
+- **회원 화면 확장**: 회원 목록 등급 열·등급 필터 칩, 회원 상세 「등급」 탭은 관리자 템플릿 확장점에 끼우는 조각(`resources/extensions/admin-user-*`)이다. 회원 상세 주소는 uuid 라 등급 탭은 uuid 로 요청하고, 등급 변경 창은 응답의 숫자 `user_id` 를 보낸다.
+- **타임세일**(`admin_ecommerce_time_sale_list`·`_form`): 목록의 한정 수량 칸은 응답 `quota_remaining`/`quota_total` 이 있을 때 「남은/전체」, 없으면 「한정」만 보인다. 상태 칸은 진행 중이면 `remaining_seconds` 로 남은 시간(하루 이상이면 일·시간, 아니면 시간·분)을 칩 아래에 보인다.
+- **기획전 할인·쿠폰 자동 적용**: 기획전 폼의 할인 카드는 `exhibitions.discount`, 쿠폰 폼의 「자동 적용」은 `promotion-coupon.auto-apply` 권한(응답 `can_edit_discount`·`can_auto_apply`)이 없으면 읽기 전용이다.
+- **주문 상세·거래명세서**: 주문상품 줄의 「할인 내역」 펼침은 `sale_discounts[]` 의 `label`·`amount_formatted` 를 보인다. 거래명세서(`admin_ecommerce_order_statement`)는 `_admin_base` 를 상속하지 않는 단독 인쇄 화면이고 [인쇄] 는 `sirsoft-ecommerce.printPage` 가 브라우저 인쇄 창을 연다(단추는 `print:hidden`).
 
 ## 액션 핸들러
 
@@ -675,6 +715,7 @@
 | `initNoticeFromUrl` | `sirsoft-ecommerce.initNoticeFromUrl` |
 | `copyToClipboard` | `sirsoft-ecommerce.copyToClipboard` |
 | `saveExhibitionCategories` | `sirsoft-ecommerce.saveExhibitionCategories` |
+| `printPage` | `sirsoft-ecommerce.printPage` |
 <!-- @generated:handlers END -->
 
 > **사용 중단 — `claimApplyOrderMissing`**(1.3.1): 클레임 신청 셸의 주문 조회 404 를 작성/수정 진입으로 가르던 핸들러입니다. 코어 7.1.1 부터 데이터소스 오류 처리 안의 `<conditions>` 가 실행되고 그 문맥에서 `route` 를 읽을 수 있어, 번들 사용자 템플릿은 `<when if="{{!!route.claim_number}}"><suppress/></when>` 로 직접 가릅니다. 운영자가 편집기로 저장해 둔 레이아웃이 깨지지 않도록 등록만 유지합니다 — 새 레이아웃에서는 쓰지 않습니다.

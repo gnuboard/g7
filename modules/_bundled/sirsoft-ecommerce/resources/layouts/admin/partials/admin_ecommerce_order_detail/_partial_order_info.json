@@ -630,6 +630,109 @@
                                                         "text": "-{{row.subtotal_discount_amount_formatted}}"
                                                     },
                                                     {
+                                                        "comment": "판매가 할인 — 이 줄이 받은 타임세일·기획전·등급 상시할인의 합. [할인 내역 N] 을 누르면 주문 때 동결한 규칙 줄(sale_discounts)을 펼친다.\n                  펼친 줄 id 는 화면 상태(_local.saleDiscountOpenIds)에만 둔다",
+                                                        "type": "basic",
+                                                        "name": "Div",
+                                                        "if": "{{(row.sale_discount_amount ?? 0) > 0}}",
+                                                        "props": {
+                                                            "className": "ecommerce:flex ecommerce:items-center ecommerce:justify-end ecommerce:gap-1 ecommerce:mt-0.5"
+                                                        },
+                                                        "children": [
+                                                            {
+                                                                "type": "basic",
+                                                                "name": "Icon",
+                                                                "props": {
+                                                                    "name": "tags",
+                                                                    "className": "ecommerce:text-xs ecommerce:text-red-500 ecommerce:dark:text-red-500"
+                                                                }
+                                                            },
+                                                            {
+                                                                "type": "basic",
+                                                                "name": "Span",
+                                                                "props": {
+                                                                    "className": "ecommerce-text-tertiary"
+                                                                },
+                                                                "text": "$t:sirsoft-ecommerce.admin.order.detail.order_info.discount_details.sale_discount -{{row.sale_discount_amount_formatted}}"
+                                                            }
+                                                        ]
+                                                    },
+                                                    {
+                                                        "id": "sale_discount_toggle_{{row.id}}",
+                                                        "type": "basic",
+                                                        "name": "Button",
+                                                        "if": "{{(row.sale_discounts ?? []).length > 0}}",
+                                                        "actions": [
+                                                            {
+                                                                "type": "click",
+                                                                "handler": "setState",
+                                                                "params": {
+                                                                    "target": "local",
+                                                                    "saleDiscountOpenIds": "{{(_local.saleDiscountOpenIds ?? []).includes(row.id) ? (_local.saleDiscountOpenIds ?? []).filter(id => id !== row.id) : [...(_local.saleDiscountOpenIds ?? []), row.id]}}"
+                                                                }
+                                                            }
+                                                        ],
+                                                        "props": {
+                                                            "type": "button",
+                                                            "aria-expanded": "{{(_local.saleDiscountOpenIds ?? []).includes(row.id) ? 'true' : 'false'}}",
+                                                            "className": "ecommerce:inline-flex ecommerce:items-center ecommerce:gap-1 ecommerce:text-xs ecommerce:text-blue-600 ecommerce:dark:text-blue-400 ecommerce:mt-0.5"
+                                                        },
+                                                        "children": [
+                                                            {
+                                                                "type": "basic",
+                                                                "name": "Span",
+                                                                "text": "$t:defer:sirsoft-ecommerce.admin.order.detail.order_info.discount_details.toggle|count={{(row.sale_discounts ?? []).length}}"
+                                                            },
+                                                            {
+                                                                "type": "basic",
+                                                                "name": "Icon",
+                                                                "props": {
+                                                                    "name": "{{(_local.saleDiscountOpenIds ?? []).includes(row.id) ? 'chevron-up' : 'chevron-down'}}",
+                                                                    "className": "ecommerce:text-xs"
+                                                                }
+                                                            }
+                                                        ]
+                                                    },
+                                                    {
+                                                        "type": "basic",
+                                                        "name": "Div",
+                                                        "if": "{{(_local.saleDiscountOpenIds ?? []).includes(row.id)}}",
+                                                        "props": {
+                                                            "className": "ecommerce:mt-0.5"
+                                                        },
+                                                        "children": [
+                                                            {
+                                                                "comment": "규칙 줄 금액은 주문 때 남긴 원본이라 줄을 나눈 뒤에도 원래 줄 전체 기준이다 — 줄 몫이 아님을 적는다",
+                                                                "type": "basic",
+                                                                "name": "Span",
+                                                                "props": {
+                                                                    "className": "ecommerce:block ecommerce-text-tertiary"
+                                                                },
+                                                                "text": "$t:sirsoft-ecommerce.admin.order.detail.order_info.discount_details.order_time_basis"
+                                                            },
+                                                            {
+                                                                "type": "basic",
+                                                                "name": "Div",
+                                                                "iteration": {
+                                                                    "source": "{{row.sale_discounts ?? []}}",
+                                                                    "item_var": "saleLine"
+                                                                },
+                                                                "props": {
+                                                                    "className": "ecommerce:flex ecommerce:items-center ecommerce:justify-end ecommerce:gap-1"
+                                                                },
+                                                                "children": [
+                                                                    {
+                                                                        "type": "basic",
+                                                                        "name": "Span",
+                                                                        "props": {
+                                                                            "className": "ecommerce-text-tertiary"
+                                                                        },
+                                                                        "text": "{{$t('sirsoft-ecommerce.admin.order.detail.order_info.sale_kind.' + (saleLine.kind ?? 'unknown'))}} · {{saleLine.label ?? (typeof saleLine.rule_name === 'object' && saleLine.rule_name !== null ? $localized(saleLine.rule_name) : (saleLine.rule_name ?? ''))}} -{{saleLine.amount_formatted ?? Number(saleLine.amount ?? 0).toLocaleString()}}"
+                                                                    }
+                                                                ]
+                                                            }
+                                                        ]
+                                                    },
+                                                    {
                                                         "comment": "적용 쿠폰 목록",
                                                         "type": "basic",
                                                         "name": "Div",
@@ -902,6 +1005,18 @@
                                                             "icon": "{{row.option_status_icon ?? ''}}"
                                                         },
                                                         "text": "{{row.option_status_label}}"
+                                                    },
+                                                    {
+                                                        "comment": "자동 확정 — 배송완료 뒤 정해진 날이 지나 시스템이 구매확정한 줄",
+                                                        "type": "composite",
+                                                        "name": "Badge",
+                                                        "if": "{{row.confirm_source === 'auto'}}",
+                                                        "props": {
+                                                            "size": "sm",
+                                                            "color": "gray",
+                                                            "className": "ecommerce:mt-1"
+                                                        },
+                                                        "text": "$t:sirsoft-ecommerce.admin.order.detail.order_info.auto_confirmed"
                                                     }
                                                 ]
                                             }

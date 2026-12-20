@@ -5,6 +5,7 @@ namespace Modules\Sirsoft\Ecommerce\Exports;
 use App\Extension\HookManager;
 use Illuminate\Support\Facades\Log;
 use Modules\Sirsoft\Ecommerce\Exports\Contracts\ExportTypeInterface;
+use Modules\Sirsoft\Ecommerce\Exports\Types\MemberGradeExportType;
 use Modules\Sirsoft\Ecommerce\Exports\Types\MileageExportType;
 use Modules\Sirsoft\Ecommerce\Exports\Types\OrderExportType;
 use Modules\Sirsoft\Ecommerce\Exports\Types\PersonalPaymentExportType;
@@ -37,7 +38,7 @@ class ExportTypeRegistry
         }
 
         $types = [];
-        foreach ([OrderExportType::class, ProductExportType::class, MileageExportType::class, PersonalPaymentExportType::class] as $class) {
+        foreach ([OrderExportType::class, ProductExportType::class, MileageExportType::class, PersonalPaymentExportType::class, MemberGradeExportType::class] as $class) {
             $type = app($class);
             $types[$type->key()] = $type;
         }

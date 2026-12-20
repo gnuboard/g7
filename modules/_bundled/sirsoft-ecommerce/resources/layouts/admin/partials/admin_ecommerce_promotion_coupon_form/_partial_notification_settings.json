@@ -7,7 +7,7 @@
     "id": "notification_settings_section",
     "type": "basic",
     "name": "Div",
-    "if": "{{_local.form?.issue_method !== 'download'}}",
+    "if": "{{_local.form?.issue_method !== 'download' && _local.form?.issue_method !== 'auto_apply'}}",
     "props": {
         "className": "ecommerce-admin-card"
     },

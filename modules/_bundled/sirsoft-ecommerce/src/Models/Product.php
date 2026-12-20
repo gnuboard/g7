@@ -22,6 +22,7 @@ use Modules\Sirsoft\Ecommerce\Enums\ProductDisplayStatus;
 use Modules\Sirsoft\Ecommerce\Enums\ProductSalesStatus;
 use Modules\Sirsoft\Ecommerce\Enums\ProductTaxStatus;
 use Modules\Sirsoft\Ecommerce\Enums\ReviewStatus;
+use Modules\Sirsoft\Ecommerce\Services\MemberGradeService;
 use Modules\Sirsoft\Ecommerce\Support\LocalizedText;
 
 /**
@@ -132,6 +133,9 @@ class Product extends Model implements FulltextSearchable
         'manufacturer',
         'origin',
         'model_name',
+        'exclude_grade_discount',
+        'min_grade_id',
+        'grade_restriction_mode',
         'created_by',
         'updated_by',
     ];
@@ -160,6 +164,8 @@ class Product extends Model implements FulltextSearchable
         'sales_status' => ProductSalesStatus::class,
         'display_status' => ProductDisplayStatus::class,
         'tax_status' => ProductTaxStatus::class,
+        'exclude_grade_discount' => 'boolean',
+        'min_grade_id' => 'integer',
     ];
 
     /**
@@ -258,7 +264,31 @@ class Product extends Model implements FulltextSearchable
     public function scopeListable(Builder $query): Builder
     {
         return $query->where($this->qualifyColumn('display_status'), ProductDisplayStatus::VISIBLE->value)
-            ->where($this->qualifyColumn('sales_status'), '!=', ProductSalesStatus::SUSPENDED->value);
+            ->where($this->qualifyColumn('sales_status'), '!=', ProductSalesStatus::SUSPENDED->value)
+            ->visibleToViewer();
+    }
+
+    /**
+     * 「숨기기」로 둔 등급 전용 상품을 등급이 모자란 보는 사람에게서 뺍니다.
+     *
+     * 최소 등급이 없거나 「보이되 구매 불가」면 그대로 둔다. 「숨기기」면 보는 사람(로그인 회원)의 등급 순위가 최소 등급
+     * 순위 이상일 때만 남는다. 비회원·검색봇은 숨김 상품을 보지 못한다. 상세 주소 직접 진입은 이 스코프를 쓰지 않는다.
+     *
+     * @param  Builder  $query  대상 쿼리
+     * @param  int|null  $viewerId  보는 회원 ID (기본: 로그인 회원, 0 = 비회원으로 고정)
+     * @return Builder 좁혀진 쿼리
+     */
+    public function scopeVisibleToViewer(Builder $query, ?int $viewerId = null): Builder
+    {
+        $viewerId ??= Auth::id() !== null ? (int) Auth::id() : null;
+        // 0 이하(사이트맵·검색봇)는 비회원으로 본다 — 가입 등급을 물려받지 않는다
+        $allowedGradeIds = $viewerId !== null && $viewerId > 0 ? app(MemberGradeService::class)->gradeIdsAtOrBelow($viewerId) : [];
+        $minGrade = $this->qualifyColumn('min_grade_id');
+        $mode = $this->qualifyColumn('grade_restriction_mode');
+
+        return $query->where(fn (Builder $q) => $q->whereNull($minGrade)
+            ->orWhere($mode, '!=', 'hidden')
+            ->when($allowedGradeIds !== [], fn (Builder $w) => $w->orWhereIn($minGrade, $allowedGradeIds)));
     }
 
     /**
@@ -393,6 +423,16 @@ class Product extends Model implements FulltextSearchable
     public function primaryCategory(): BelongsToMany
     {
         return $this->categories()->wherePivot('is_primary', true);
+    }
+
+    /**
+     * 구매 가능 최소 등급 관계 (등급 전용 상품)
+     *
+     * @return BelongsTo 등급
+     */
+    public function minGrade(): BelongsTo
+    {
+        return $this->belongsTo(MemberGrade::class, 'min_grade_id');
     }
 
     /**

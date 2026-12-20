@@ -740,6 +740,338 @@
             ]
         },
         {
+            "comment": "자동 구매확정 — 배송완료 뒤 N일(시각 기준 N×24시간)이 지나면 매시 정각 실행이 구매확정한다. 기본 꺼짐(P3).\n      예고 일수는 0~(N−1), 0 이면 예고 메일을 보내지 않는다. 미리보기 건수는 켤 때·일수를 고칠 때·[건수 보기] 로, 저장 전에도 지금 적은 N 으로 서버가 센다\n      (`GET admin/settings/auto-confirm-preview?days=`) — 화면은 받은 건수를 보여 줄 뿐 대상 조건을 따로 셈하지 않는다",
+            "id": "auto_confirm_card",
+            "type": "basic",
+            "name": "Div",
+            "props": {
+                "className": "ecommerce-admin-card"
+            },
+            "children": [
+                {
+                    "type": "basic",
+                    "name": "H3",
+                    "props": {
+                        "className": "ecommerce-card-title"
+                    },
+                    "text": "$t:sirsoft-ecommerce.admin.settings.order_settings.auto_confirm.title"
+                },
+                {
+                    "type": "basic",
+                    "name": "Div",
+                    "props": {
+                        "className": "ecommerce-card-description"
+                    },
+                    "text": "$t:sirsoft-ecommerce.admin.settings.order_settings.auto_confirm.description"
+                },
+                {
+                    "type": "basic",
+                    "name": "Div",
+                    "props": {
+                        "className": "ecommerce-row-stack"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Div",
+                            "props": {
+                                "className": "ecommerce-flex-between"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Div",
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "P",
+                                            "props": {
+                                                "className": "ecommerce:text-sm ecommerce:font-medium ecommerce:text-gray-900 ecommerce:dark:text-gray-100"
+                                            },
+                                            "text": "$t:sirsoft-ecommerce.admin.settings.order_settings.auto_confirm.toggle_description"
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "P",
+                                            "props": {
+                                                "className": "ecommerce-form-hint"
+                                            },
+                                            "text": "$t:sirsoft-ecommerce.admin.settings.order_settings.auto_confirm.toggle_hint"
+                                        }
+                                    ]
+                                },
+                                {
+                                    "type": "composite",
+                                    "name": "Toggle",
+                                    "actions": [
+                                        {
+                                            "comment": "켤 때 지금 적힌 일수로 대상 건수를 센다(P3 「지금 켜면 다음 실행에 N건」). 끄면 미리보기를 걷는다",
+                                            "type": "change",
+                                            "handler": "sequence",
+                                            "actions": [
+                                                {
+                                                    "handler": "setState",
+                                                    "if": "{{$event.target.checked !== true}}",
+                                                    "params": {
+                                                        "target": "local",
+                                                        "autoConfirmPreview": null
+                                                    }
+                                                },
+                                                {
+                                                    "handler": "apiCall",
+                                                    "target": "{{'/api/modules/sirsoft-ecommerce/admin/settings/auto-confirm-preview?days=' + Number(_local.form?.order_settings?.auto_confirm_days ?? 7)}}",
+                                                    "if": "{{$event.target.checked === true}}",
+                                                    "auth_required": true,
+                                                    "params": {
+                                                        "method": "GET"
+                                                    },
+                                                    "onSuccess": {
+                                                        "handler": "setState",
+                                                        "params": {
+                                                            "target": "local",
+                                                            "autoConfirmPreview": "{{response?.data ?? null}}"
+                                                        }
+                                                    },
+                                                    "onError": {
+                                                        "handler": "setState",
+                                                        "params": {
+                                                            "target": "local",
+                                                            "autoConfirmPreview": null
+                                                        }
+                                                    }
+                                                }
+                                            ]
+                                        }
+                                    ],
+                                    "props": {
+                                        "name": "order_settings.auto_confirm_enabled",
+                                        "ariaLabel": "$t:sirsoft-ecommerce.admin.settings.order_settings.auto_confirm.toggle_label",
+                                        "value": "{{_local.form?.order_settings?.auto_confirm_enabled ?? false}}",
+                                        "disabled": "{{_computed.isReadOnly}}"
+                                    }
+                                }
+                            ]
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "if": "{{_local.errors?.['order_settings.auto_confirm_enabled']}}",
+                            "props": {
+                                "className": "ecommerce-form-error-xs"
+                            },
+                            "text": "{{_local.errors?.['order_settings.auto_confirm_enabled']?.[0] ?? ''}}"
+                        },
+                        {
+                            "id": "auto_confirm_days_row",
+                            "type": "basic",
+                            "name": "Div",
+                            "props": {
+                                "className": "ecommerce-flex-center ecommerce:gap-2 ecommerce:flex-wrap"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "props": {
+                                        "className": "ecommerce-text-body"
+                                    },
+                                    "text": "$t:sirsoft-ecommerce.admin.settings.order_settings.auto_confirm.days_prefix"
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Input",
+                                    "actions": [
+                                        {
+                                            "comment": "켜 둔 상태에서 일수를 바꾸면 그 일수로 대상 건수를 다시 센다(0.4초 멈춘 뒤). 범위 밖 값은 서버가 422 로 돌려 미리보기를 비운다",
+                                            "type": "change",
+                                            "handler": "apiCall",
+                                            "target": "{{'/api/modules/sirsoft-ecommerce/admin/settings/auto-confirm-preview?days=' + Number($event.target.value)}}",
+                                            "if": "{{(_local.form?.order_settings?.auto_confirm_enabled ?? false) === true && Number($event.target.value) >= 1}}",
+                                            "auth_required": true,
+                                            "params": {
+                                                "method": "GET"
+                                            },
+                                            "debounce": 400,
+                                            "onSuccess": {
+                                                "handler": "setState",
+                                                "params": {
+                                                    "target": "local",
+                                                    "autoConfirmPreview": "{{response?.data ?? null}}"
+                                                }
+                                            },
+                                            "onError": {
+                                                "handler": "setState",
+                                                "params": {
+                                                    "target": "local",
+                                                    "autoConfirmPreview": null
+                                                }
+                                            }
+                                        }
+                                    ],
+                                    "props": {
+                                        "type": "number",
+                                        "name": "order_settings.auto_confirm_days",
+                                        "aria-label": "$t:sirsoft-ecommerce.admin.settings.order_settings.auto_confirm.days_label",
+                                        "value": "{{_local.form?.order_settings?.auto_confirm_days ?? 7}}",
+                                        "min": "{{_local?.form?._meta?.limits?.auto_confirm_days_min ?? 1}}",
+                                        "max": "{{_local?.form?._meta?.limits?.auto_confirm_days_max ?? 90}}",
+                                        "step": "1",
+                                        "className": "{{_local.errors?.['order_settings.auto_confirm_days'] ? 'ecommerce-input ecommerce-input-error ecommerce:w-20' : 'ecommerce-input ecommerce:w-20'}}",
+                                        "disabled": "{{_computed.isReadOnly}}"
+                                    }
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "props": {
+                                        "className": "ecommerce-text-body"
+                                    },
+                                    "text": "$t:sirsoft-ecommerce.admin.settings.order_settings.auto_confirm.days_suffix"
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "if": "{{_local.errors?.['order_settings.auto_confirm_days']}}",
+                                    "props": {
+                                        "className": "ecommerce-form-error-xs ecommerce:w-full ecommerce:mt-1"
+                                    },
+                                    "text": "{{_local.errors?.['order_settings.auto_confirm_days']?.[0] ?? ''}}"
+                                }
+                            ]
+                        },
+                        {
+                            "id": "auto_confirm_notice_days_row",
+                            "type": "basic",
+                            "name": "Div",
+                            "props": {
+                                "className": "ecommerce-flex-center ecommerce:gap-2 ecommerce:flex-wrap"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "props": {
+                                        "className": "ecommerce-text-body"
+                                    },
+                                    "text": "$t:sirsoft-ecommerce.admin.settings.order_settings.auto_confirm.notice_prefix"
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Input",
+                                    "props": {
+                                        "type": "number",
+                                        "name": "order_settings.auto_confirm_notice_days",
+                                        "aria-label": "$t:sirsoft-ecommerce.admin.settings.order_settings.auto_confirm.notice_label",
+                                        "value": "{{_local.form?.order_settings?.auto_confirm_notice_days ?? 2}}",
+                                        "min": "{{_local?.form?._meta?.limits?.auto_confirm_notice_days_min ?? 0}}",
+                                        "max": "{{Math.max(0, Number(_local.form?.order_settings?.auto_confirm_days ?? 7) - 1)}}",
+                                        "step": "1",
+                                        "className": "{{_local.errors?.['order_settings.auto_confirm_notice_days'] ? 'ecommerce-input ecommerce-input-error ecommerce:w-20' : 'ecommerce-input ecommerce:w-20'}}",
+                                        "disabled": "{{_computed.isReadOnly}}"
+                                    }
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "props": {
+                                        "className": "ecommerce-text-body"
+                                    },
+                                    "text": "$t:sirsoft-ecommerce.admin.settings.order_settings.auto_confirm.notice_suffix"
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "P",
+                                    "props": {
+                                        "className": "ecommerce-form-hint ecommerce:w-full"
+                                    },
+                                    "text": "$t:sirsoft-ecommerce.admin.settings.order_settings.auto_confirm.notice_hint"
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "if": "{{_local.errors?.['order_settings.auto_confirm_notice_days']}}",
+                                    "props": {
+                                        "className": "ecommerce-form-error-xs ecommerce:w-full ecommerce:mt-1"
+                                    },
+                                    "text": "{{_local.errors?.['order_settings.auto_confirm_notice_days']?.[0] ?? ''}}"
+                                }
+                            ]
+                        },
+                        {
+                            "type": "basic",
+                            "name": "P",
+                            "props": {
+                                "className": "ecommerce-form-hint"
+                            },
+                            "text": "$t:sirsoft-ecommerce.admin.settings.order_settings.auto_confirm.guide"
+                        },
+                        {
+                            "comment": "미리보기 줄 — 켜는 순간·일수를 고칠 때·[건수 보기] 에서 서버가 센 건수(저장 전에도 지금 적은 일수 기준)",
+                            "id": "auto_confirm_preview_row",
+                            "type": "basic",
+                            "name": "Div",
+                            "if": "{{(_local.form?.order_settings?.auto_confirm_enabled ?? false) === true}}",
+                            "props": {
+                                "className": "ecommerce-flex-center ecommerce:gap-2 ecommerce:flex-wrap ecommerce-text-label-subtle"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Icon",
+                                    "props": {
+                                        "name": "circle-info",
+                                        "className": "ecommerce:text-sm"
+                                    }
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "if": "{{_local.autoConfirmPreview?.count != null}}",
+                                    "text": "$t:sirsoft-ecommerce.admin.settings.order_settings.auto_confirm.preview|count={{Number(_local.autoConfirmPreview?.count ?? 0).toLocaleString()}}|days={{_local.autoConfirmPreview?.days ?? (_local.form?.order_settings?.auto_confirm_days ?? 7)}}"
+                                },
+                                {
+                                    "id": "auto_confirm_preview_button",
+                                    "type": "basic",
+                                    "name": "Button",
+                                    "actions": [
+                                        {
+                                            "comment": "건수 보기 — 지금 적힌 일수로 다시 센다",
+                                            "type": "click",
+                                            "handler": "apiCall",
+                                            "target": "{{'/api/modules/sirsoft-ecommerce/admin/settings/auto-confirm-preview?days=' + Number(_local.form?.order_settings?.auto_confirm_days ?? 7)}}",
+                                            "auth_required": true,
+                                            "params": {
+                                                "method": "GET"
+                                            },
+                                            "onSuccess": {
+                                                "handler": "setState",
+                                                "params": {
+                                                    "target": "local",
+                                                    "autoConfirmPreview": "{{response?.data ?? null}}"
+                                                }
+                                            },
+                                            "onError": {
+                                                "handler": "setState",
+                                                "params": {
+                                                    "target": "local",
+                                                    "autoConfirmPreview": null
+                                                }
+                                            }
+                                        }
+                                    ],
+                                    "props": {
+                                        "type": "button",
+                                        "className": "ecommerce-btn ecommerce-btn-outline ecommerce-btn-sm"
+                                    },
+                                    "text": "$t:sirsoft-ecommerce.admin.settings.order_settings.auto_confirm.preview_button"
+                                }
+                            ]
+                        }
+                    ]
+                }
+            ]
+        },
+        {
             "id": "cancellable_statuses_card",
             "type": "basic",
             "name": "Div",

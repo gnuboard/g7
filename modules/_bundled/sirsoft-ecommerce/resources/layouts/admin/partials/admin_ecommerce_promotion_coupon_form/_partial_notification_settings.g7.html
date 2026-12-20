@@ -4,7 +4,7 @@
   (`ecommerceNotificationDefinitions`·`availableChannels`)도 설정 화면과 같게 둔다.
   다운로드 쿠폰은 회원이 직접 받으므로 이 구역 전체를 숨긴다. 등록 화면(저장 전)에는 정의가 아직 없어 안내만 보인다. -->
 <partial description="쿠폰 폼 - 발급 알림 (쿠폰별 알림 종류 카드)">
-  <div data-ref="notification_settings_section" data-if="{{_local.form?.issue_method !== 'download'}}" class="ecommerce-admin-card">
+  <div data-ref="notification_settings_section" data-if="{{_local.form?.issue_method !== 'download' &amp;&amp; _local.form?.issue_method !== 'auto_apply'}}" class="ecommerce-admin-card">
     <h2 class="ecommerce-card-title">$t:sirsoft-ecommerce.admin.promotion_coupon.form.section.notification</h2>
     <div class="ecommerce:space-y-5">
       <div data-ref="field_notify_enabled" class="ecommerce-flex-between ecommerce:gap-4">

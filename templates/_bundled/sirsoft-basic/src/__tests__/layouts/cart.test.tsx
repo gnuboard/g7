@@ -27,6 +27,8 @@ import {
   recalculateCartHandler,
 } from '../../handlers/cartHandlers';
 import cartSummaryJson from '../../../layouts/partials/shop/_cart_summary.json';
+import cartLayoutJson from '../../../layouts/shop/cart.json';
+import { DataBindingEngine } from '@/core/template-engine/DataBindingEngine';
 
 // ========== 테스트용 컴포넌트 정의 ==========
 
@@ -1100,5 +1102,66 @@ describe('장바구니 페이지 레이아웃 렌더링', () => {
 
       testUtils.cleanup();
     });
+  });
+});
+
+/**
+ * 레이아웃 나무에서 조건에 맞는 노드를 모두 찾는다(조각 JSON 의 배치 단언용).
+ *
+ * @param node 찾을 레이아웃 노드
+ * @param predicate 노드 조건
+ * @param out 결과를 모을 배열
+ * @returns 조건에 맞는 노드 목록
+ */
+function findAllNodes(node: unknown, predicate: (n: any) => boolean, out: any[] = []): any[] {
+  if (node == null || typeof node !== 'object') return out;
+  if (!Array.isArray(node) && predicate(node)) out.push(node);
+  for (const value of Object.values(node as Record<string, unknown>)) findAllNodes(value, predicate, out);
+  return out;
+}
+
+describe('장바구니 요약 — 등급 배송비 줄 배치', () => {
+  // 등급 배송비 할인은 「할인 합계」(summary.total_discount)에 들어 있다 — 배송비 상세에도 두면 같은 금액이 두 번 읽힌다
+  // @scenario area=render
+  // @effects cart_grade_shipping_row_in_discount_details
+  it('등급 배송비 줄은 「할인 합계」 상세 안에 한 번만 있고 배송비 상세에는 없다', () => {
+    const discountSection = findAllNodes(cartSummaryJson, (n) => n.if === '{{(cartItems.data.calculation?.summary?.total_discount ?? 0) > 0}}')[0];
+    expect(discountSection).toBeDefined();
+    expect(findAllNodes(discountSection, (n) => n.id === 'cart_grade_shipping_row')).toHaveLength(1);
+    expect(findAllNodes(cartSummaryJson, (n) => n.id === 'cart_grade_shipping_row')).toHaveLength(1);
+  });
+});
+
+describe('장바구니 — 등급 제한 줄은 선택·주문에서 빠진다', () => {
+  const engine = new DataBindingEngine();
+  /** {{ }} 식을 실제 앱과 같은 식 엔진으로 계산한다 */
+  const evaluate = (expression: string, context: Record<string, unknown>) => {
+    expect(expression.startsWith('{{') && expression.endsWith('}}')).toBe(true);
+    return engine.evaluateExpression(expression.slice(2, -2), context);
+  };
+  const items = [
+    { id: 1, grade_restriction: null },
+    { id: 2, grade_restriction: { min_grade_name: '골드', mode: 'visible_locked', purchasable: false } },
+    { id: 3, grade_restriction: { min_grade_name: '실버', mode: 'visible_locked', purchasable: true } },
+  ];
+
+  // 첫 조회가 선택 목록을 심을 때 「주문에서 빠집니다」 줄은 넣지 않는다 — 넣으면 합계·선택 개수에 들어간다
+  // @scenario area=selection
+  // @effects cart_grade_restricted_excluded_from_selection
+  it('첫 조회의 선택 목록은 등급 제한 줄을 뺀 줄 id 다', () => {
+    const ds = (cartLayoutJson as any).data_sources.find((d: any) => d.id === 'cartItems');
+    const expr = ds.initLocal.selectedItems;
+    expect(evaluate(expr, { data: { items, item_ids: [1, 2, 3] } })).toEqual([1, 3]);
+    expect(evaluate(expr, { data: { items: [], item_ids: [] } })).toEqual([]);
+  });
+
+  // 선택 목록에 등급 제한 줄이 남아 있어도(다시 받기 사이 등급이 바뀐 경우) [주문하기] 본문에는 싣지 않는다 — 실으면 매번 구매 불가 창
+  // @scenario area=selection
+  // @effects cart_grade_restricted_excluded_from_selection
+  it('[주문하기] 본문 item_ids 는 등급 제한 줄을 뺀다', () => {
+    const body = findAllNodes((cartLayoutJson as any).named_actions, (n) => n.handler === 'apiCall' && n.target === '/api/modules/sirsoft-ecommerce/checkout')[0].params.body;
+    const ctx = { _local: { selectedItems: [1, 2, 3] }, cartItems: { data: { items } } };
+    expect(evaluate(body.item_ids, ctx)).toEqual([1, 3]);
+    expect(evaluate(body.item_ids, { _local: { selectedItems: [3] }, cartItems: { data: { items } } })).toEqual([3]);
   });
 });

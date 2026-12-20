@@ -1,0 +1,453 @@
+{
+    "comment": "등급 폼 — 상시할인 규칙 카드(4-C). 이 등급 회원에게 판매가에서 깎아 주는 규칙 표(최대 20개). 위에서부터 적용 순서다.\n  줄마다 이름·할인(율/정액, 최대 할인액)·조건 요약·중복 불가·사용 스위치·[수정][삭제]·↑↓.\n  추가·수정은 창(_modal_discount_rule)에서 한다 — 창에는 작업 중인 규칙을 `_global.memberGradeRule` { index(-1 = 새 규칙), rule } 로 싣고,\n  창의 [적용] 이 보내는 사건(`sirsoft-ecommerce:member-grade-rule-save`)을 여기서 받아 작업본 `form.discount_rules` 를 고친다.\n  저장은 폼 전체 [저장] 이 한 번에 한다(규칙만 따로 저장하지 않는다).",
+    "meta": {
+        "is_partial": true,
+        "description": "Member Grade Form - Discount Rules Card"
+    },
+    "id": "member_grade_rules_card",
+    "type": "basic",
+    "name": "Section",
+    "onComponentEvent": [
+        {
+            "comment": "창의 [적용] — index 가 -1 이면 끝에 붙이고, 아니면 그 자리를 바꾼다",
+            "event": "sirsoft-ecommerce:member-grade-rule-save",
+            "handler": "setState",
+            "params": {
+                "target": "local",
+                "form.discount_rules": "{{(() => { const cur = _local.form?.discount_rules ?? []; const rule = _eventData?.rule ?? {}; const idx = Number(_eventData?.index ?? -1); return idx < 0 ? (cur.length >= 20 ? cur : [...cur, rule]) : cur.map((r, i) => (i === idx ? { ...r, ...rule } : r)); })()}}",
+                "hasChanges": true
+            }
+        }
+    ],
+    "props": {
+        "className": "ecommerce-admin-card ecommerce:space-y-4"
+    },
+    "children": [
+        {
+            "type": "basic",
+            "name": "Div",
+            "props": {
+                "className": "ecommerce-flex-between ecommerce:gap-3 ecommerce:flex-wrap"
+            },
+            "children": [
+                {
+                    "type": "basic",
+                    "name": "Div",
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "H2",
+                            "props": {
+                                "className": "ecommerce-section-heading"
+                            },
+                            "text": "$t:sirsoft-ecommerce.admin.member_grade.form.rules_title"
+                        },
+                        {
+                            "type": "basic",
+                            "name": "P",
+                            "props": {
+                                "className": "ecommerce:text-xs ecommerce-text-muted ecommerce:mt-0.5"
+                            },
+                            "text": "$t:sirsoft-ecommerce.admin.member_grade.form.rules_hint"
+                        }
+                    ]
+                },
+                {
+                    "id": "member_grade_rule_add_button",
+                    "type": "basic",
+                    "name": "Button",
+                    "actions": [
+                        {
+                            "comment": "새 규칙 — 기본값: 율 0%, 사용, 중복 허용, 조건 없음",
+                            "type": "click",
+                            "handler": "sequence",
+                            "actions": [
+                                {
+                                    "handler": "setState",
+                                    "params": {
+                                        "target": "global",
+                                        "merge": "shallow",
+                                        "memberGradeRule": "{{ { index: -1, rule: { name: {}, discount_type: 'rate', discount_value: 0, max_discount_amount: null, conditions: {}, exclusive: false, rounding: null, is_active: true }, error: null } }}"
+                                    }
+                                },
+                                {
+                                    "handler": "openModal",
+                                    "target": "member_grade_rule_modal"
+                                }
+                            ]
+                        }
+                    ],
+                    "props": {
+                        "type": "button",
+                        "className": "ecommerce-btn ecommerce-btn-outline ecommerce-btn-sm ecommerce-flex-center ecommerce:gap-1.5 ecommerce:whitespace-nowrap",
+                        "disabled": "{{_computed.isReadOnly || (_local.form?.discount_rules ?? []).length >= 20}}"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Icon",
+                            "props": {
+                                "name": "plus",
+                                "className": "ecommerce:text-xs"
+                            }
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "text": "$t:sirsoft-ecommerce.admin.member_grade.form.rule_add"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "type": "basic",
+            "name": "P",
+            "if": "{{(_local.form?.discount_rules ?? []).length === 0}}",
+            "props": {
+                "className": "ecommerce:py-6 ecommerce:text-center ecommerce:text-sm ecommerce-text-muted"
+            },
+            "text": "$t:sirsoft-ecommerce.admin.member_grade.form.rules_empty"
+        },
+        {
+            "type": "basic",
+            "name": "Div",
+            "if": "{{(_local.form?.discount_rules ?? []).length > 0}}",
+            "props": {
+                "className": "ecommerce:overflow-x-auto"
+            },
+            "children": [
+                {
+                    "type": "basic",
+                    "name": "Table",
+                    "props": {
+                        "aria-label": "$t:sirsoft-ecommerce.admin.member_grade.form.rules_title",
+                        "className": "ecommerce:w-full ecommerce:text-sm"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Thead",
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Tr",
+                                    "props": {
+                                        "className": "ecommerce:border-b ecommerce:border-gray-200 ecommerce:dark:border-gray-700 ecommerce:text-left ecommerce-text-muted"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Th",
+                                            "props": {
+                                                "scope": "col",
+                                                "className": "ecommerce:py-2 ecommerce:pr-3 ecommerce:font-medium ecommerce:w-20"
+                                            },
+                                            "text": "$t:sirsoft-ecommerce.admin.member_grade.columns.order"
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Th",
+                                            "props": {
+                                                "scope": "col",
+                                                "className": "ecommerce:py-2 ecommerce:pr-3 ecommerce:font-medium"
+                                            },
+                                            "text": "$t:sirsoft-ecommerce.admin.member_grade.form.rule_columns.name"
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Th",
+                                            "props": {
+                                                "scope": "col",
+                                                "className": "ecommerce:py-2 ecommerce:pr-3 ecommerce:font-medium ecommerce:whitespace-nowrap"
+                                            },
+                                            "text": "$t:sirsoft-ecommerce.admin.member_grade.form.rule_columns.discount"
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Th",
+                                            "props": {
+                                                "scope": "col",
+                                                "className": "ecommerce:py-2 ecommerce:pr-3 ecommerce:font-medium"
+                                            },
+                                            "text": "$t:sirsoft-ecommerce.admin.member_grade.form.rule_columns.conditions"
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Th",
+                                            "props": {
+                                                "scope": "col",
+                                                "className": "ecommerce:py-2 ecommerce:pr-3 ecommerce:font-medium ecommerce:whitespace-nowrap"
+                                            },
+                                            "text": "$t:sirsoft-ecommerce.admin.member_grade.form.rule_columns.active"
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Th",
+                                            "props": {
+                                                "scope": "col",
+                                                "className": "ecommerce:py-2 ecommerce:font-medium ecommerce:whitespace-nowrap"
+                                            },
+                                            "text": "$t:common.actions"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Tbody",
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Tr",
+                                    "iteration": {
+                                        "source": "(_local.form?.discount_rules ?? [])",
+                                        "item_var": "rule",
+                                        "index_var": "ri"
+                                    },
+                                    "props": {
+                                        "className": "ecommerce:border-b ecommerce:border-gray-100 ecommerce:dark:border-gray-800"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Td",
+                                            "props": {
+                                                "className": "ecommerce:py-2 ecommerce:pr-3"
+                                            },
+                                            "children": [
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Div",
+                                                    "props": {
+                                                        "role": "group",
+                                                        "aria-label": "{{$t('sirsoft-ecommerce.admin.member_grade.order_group', { name: $localized(rule.name) || ('#' + (ri + 1)) })}}",
+                                                        "className": "ecommerce-btn-group"
+                                                    },
+                                                    "children": [
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Button",
+                                                            "actions": [
+                                                                {
+                                                                    "type": "click",
+                                                                    "handler": "setState",
+                                                                    "params": {
+                                                                        "target": "local",
+                                                                        "form.discount_rules": "{{(_local.form?.discount_rules ?? []).map((r, i, a) => i === ri - 1 ? a[ri] : (i === ri ? a[ri - 1] : r))}}",
+                                                                        "hasChanges": true
+                                                                    }
+                                                                }
+                                                            ],
+                                                            "props": {
+                                                                "type": "button",
+                                                                "aria-label": "{{$t('sirsoft-ecommerce.admin.member_grade.move_up', { name: $localized(rule.name) || ('#' + (ri + 1)) })}}",
+                                                                "className": "ecommerce-btn-group-item ecommerce:px-2 ecommerce:py-1 ecommerce:disabled:opacity-40",
+                                                                "disabled": "{{_computed.isReadOnly || ri === 0}}"
+                                                            },
+                                                            "children": [
+                                                                {
+                                                                    "type": "basic",
+                                                                    "name": "Icon",
+                                                                    "props": {
+                                                                        "name": "arrow-up",
+                                                                        "className": "ecommerce:text-xs"
+                                                                    }
+                                                                }
+                                                            ]
+                                                        },
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Button",
+                                                            "actions": [
+                                                                {
+                                                                    "type": "click",
+                                                                    "handler": "setState",
+                                                                    "params": {
+                                                                        "target": "local",
+                                                                        "form.discount_rules": "{{(_local.form?.discount_rules ?? []).map((r, i, a) => i === ri ? a[ri + 1] : (i === ri + 1 ? a[ri] : r))}}",
+                                                                        "hasChanges": true
+                                                                    }
+                                                                }
+                                                            ],
+                                                            "props": {
+                                                                "type": "button",
+                                                                "aria-label": "{{$t('sirsoft-ecommerce.admin.member_grade.move_down', { name: $localized(rule.name) || ('#' + (ri + 1)) })}}",
+                                                                "className": "ecommerce-btn-group-item ecommerce:px-2 ecommerce:py-1 ecommerce:disabled:opacity-40",
+                                                                "disabled": "{{_computed.isReadOnly || ri === (_local.form?.discount_rules ?? []).length - 1}}"
+                                                            },
+                                                            "children": [
+                                                                {
+                                                                    "type": "basic",
+                                                                    "name": "Icon",
+                                                                    "props": {
+                                                                        "name": "arrow-down",
+                                                                        "className": "ecommerce:text-xs"
+                                                                    }
+                                                                }
+                                                            ]
+                                                        }
+                                                    ]
+                                                }
+                                            ]
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Th",
+                                            "props": {
+                                                "scope": "row",
+                                                "className": "ecommerce:py-2 ecommerce:pr-3 ecommerce:font-medium ecommerce:text-left ecommerce:text-gray-900 ecommerce:dark:text-white"
+                                            },
+                                            "children": [
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Span",
+                                                    "text": "{{$localized(rule.name) || '-'}}"
+                                                },
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Span",
+                                                    "if": "{{rule.exclusive === true}}",
+                                                    "props": {
+                                                        "className": "ecommerce:ml-1.5 ecommerce:inline-flex ecommerce:items-center ecommerce:px-2 ecommerce:py-0.5 ecommerce:rounded-full ecommerce:text-xs ecommerce:font-medium ecommerce:bg-amber-100 ecommerce:text-amber-800 ecommerce:dark:bg-amber-900/30 ecommerce:dark:text-amber-300"
+                                                    },
+                                                    "text": "$t:sirsoft-ecommerce.admin.member_grade.form.rule_exclusive_badge"
+                                                }
+                                            ]
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Td",
+                                            "props": {
+                                                "className": "ecommerce:py-2 ecommerce:pr-3 ecommerce:whitespace-nowrap"
+                                            },
+                                            "text": "{{(rule.discount_type === 'fixed' ? $t('sirsoft-ecommerce.admin.member_grade.form.rule_fixed', { value: Number(rule.discount_value ?? 0).toLocaleString() }) : $t('sirsoft-ecommerce.admin.member_grade.form.rule_rate', { value: Number(rule.discount_value ?? 0) })) + (rule.max_discount_amount ? ' · ' + $t('sirsoft-ecommerce.admin.member_grade.form.rule_max', { value: Number(rule.max_discount_amount).toLocaleString() }) : '')}}"
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Td",
+                                            "props": {
+                                                "className": "ecommerce:py-2 ecommerce:pr-3 ecommerce:text-gray-700 ecommerce:dark:text-gray-300"
+                                            },
+                                            "text": "{{(() => { const c = rule.conditions ?? {}; const p = []; if (c.exclude_already_discounted) p.push($t('sirsoft-ecommerce.admin.member_grade.form.rule_cond.exclude_discounted')); if (Number(c.min_amount ?? 0) > 0) p.push($t('sirsoft-ecommerce.admin.member_grade.form.rule_cond.min_amount_short', { value: Number(c.min_amount).toLocaleString() })); if (Number(c.min_quantity ?? 0) > 0) p.push($t('sirsoft-ecommerce.admin.member_grade.form.rule_cond.min_quantity_short', { value: Number(c.min_quantity) })); if (c.period?.from || c.period?.to) p.push((c.period?.from ?? '') + ' ~ ' + (c.period?.to ?? '')); const other = Object.keys(c).filter(k => !['exclude_already_discounted', 'min_amount', 'min_quantity', 'period', 'max_discount_per_order', 'max_discount_per_member_month'].includes(k) && c[k] !== null && c[k] !== '' && !(Array.isArray(c[k]) && c[k].length === 0)).length; if (other > 0) p.push($t('sirsoft-ecommerce.admin.member_grade.form.rule_cond.other', { count: other })); return p.length ? p.join(' · ') : $t('sirsoft-ecommerce.admin.member_grade.form.rule_cond.none'); })()}}"
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Td",
+                                            "props": {
+                                                "className": "ecommerce:py-2 ecommerce:pr-3"
+                                            },
+                                            "children": [
+                                                {
+                                                    "type": "composite",
+                                                    "name": "Toggle",
+                                                    "actions": [
+                                                        {
+                                                            "type": "change",
+                                                            "handler": "setState",
+                                                            "params": {
+                                                                "target": "local",
+                                                                "form.discount_rules": "{{(_local.form?.discount_rules ?? []).map((r, i) => i === ri ? { ...r, is_active: !!$event.target.checked } : r)}}",
+                                                                "hasChanges": true
+                                                            }
+                                                        }
+                                                    ],
+                                                    "props": {
+                                                        "ariaLabel": "{{$t('sirsoft-ecommerce.admin.member_grade.form.rule_active_label', { name: $localized(rule.name) || ('#' + (ri + 1)) })}}",
+                                                        "value": "{{rule.is_active !== false}}",
+                                                        "disabled": "{{_computed.isReadOnly}}"
+                                                    }
+                                                }
+                                            ]
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Td",
+                                            "props": {
+                                                "className": "ecommerce:py-2"
+                                            },
+                                            "children": [
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Div",
+                                                    "props": {
+                                                        "className": "ecommerce:flex ecommerce:items-center ecommerce:gap-1.5"
+                                                    },
+                                                    "children": [
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Button",
+                                                            "actions": [
+                                                                {
+                                                                    "type": "click",
+                                                                    "handler": "sequence",
+                                                                    "actions": [
+                                                                        {
+                                                                            "handler": "setState",
+                                                                            "params": {
+                                                                                "target": "global",
+                                                                                "merge": "shallow",
+                                                                                "memberGradeRule": "{{ { index: ri, rule: JSON.parse(JSON.stringify(rule)), error: null } }}"
+                                                                            }
+                                                                        },
+                                                                        {
+                                                                            "handler": "openModal",
+                                                                            "target": "member_grade_rule_modal"
+                                                                        }
+                                                                    ]
+                                                                }
+                                                            ],
+                                                            "props": {
+                                                                "type": "button",
+                                                                "aria-label": "{{$t('sirsoft-ecommerce.admin.member_grade.edit_row', { name: $localized(rule.name) || ('#' + (ri + 1)) })}}",
+                                                                "className": "ecommerce-btn ecommerce-btn-outline ecommerce-btn-sm ecommerce:whitespace-nowrap",
+                                                                "disabled": "{{_computed.isReadOnly}}"
+                                                            },
+                                                            "text": "$t:common.edit"
+                                                        },
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Button",
+                                                            "actions": [
+                                                                {
+                                                                    "comment": "작업본에서만 뺀다 — [저장] 전에는 서버에 남아 있다",
+                                                                    "type": "click",
+                                                                    "handler": "setState",
+                                                                    "params": {
+                                                                        "target": "local",
+                                                                        "form.discount_rules": "{{(_local.form?.discount_rules ?? []).filter((r, i) => i !== ri)}}",
+                                                                        "hasChanges": true
+                                                                    }
+                                                                }
+                                                            ],
+                                                            "props": {
+                                                                "type": "button",
+                                                                "aria-label": "{{$t('sirsoft-ecommerce.admin.member_grade.delete_row', { name: $localized(rule.name) || ('#' + (ri + 1)) })}}",
+                                                                "className": "ecommerce-btn ecommerce-btn-outline ecommerce-btn-sm ecommerce:whitespace-nowrap ecommerce:text-red-600 ecommerce:dark:text-red-400",
+                                                                "disabled": "{{_computed.isReadOnly}}"
+                                                            },
+                                                            "text": "$t:common.delete"
+                                                        }
+                                                    ]
+                                                }
+                                            ]
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "type": "basic",
+            "name": "P",
+            "props": {
+                "className": "ecommerce:text-xs ecommerce-text-muted"
+            },
+            "text": "$t:sirsoft-ecommerce.admin.member_grade.form.rules_stack_hint"
+        }
+    ]
+}

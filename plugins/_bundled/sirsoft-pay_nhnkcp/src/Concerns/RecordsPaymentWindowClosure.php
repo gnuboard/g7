@@ -29,6 +29,9 @@ use Modules\Sirsoft\Ecommerce\Enums\PaymentStatusEnum;
  */
 trait RecordsPaymentWindowClosure
 {
+    /** @var string|null 마지막 재결제 복구를 계약이 고객 안내 사유로 거부했을 때의 안내 문구 */
+    protected ?string $kcpRetryBlockedMessage = null;
+
     private const KCP_PROVIDER = 'nhnkcp';
 
     /**
@@ -211,12 +214,17 @@ trait RecordsPaymentWindowClosure
      * 값으로 쓰인다. 금액을 주면 계약이 잠긴 주문의 청구액과 한 번 더 대조한다.
      * 호출 측이 주문 소유자를 먼저 확인해야 한다 — 이 메서드는 소유권을 보지 않는다.
      *
+     * 계약이 고객이 할 일이 있는 사유(쿠폰 사용 불가·할인 한도 소진)로 거부하면 그 안내 문구를
+     * `$kcpRetryBlockedMessage` 에 남긴다 — 재결제 준비 응답이 일반 문구 대신 싣는다.
+     *
      * @param  OrderRecord  $order  대상 주문
      * @param  int|null  $amount  요청 금액 (주어지면 청구액과 일치해야 복구)
      * @return OrderRecord|null 복구한 주문, 복구하지 않았으면 null
      */
     protected function restoreKcpOrderForRetry(OrderRecord $order, ?int $amount = null): ?OrderRecord
     {
+        $this->kcpRetryBlockedMessage = null;
+
         $payment = $order->payment;
         if ($payment === null) {
             return null;
@@ -247,6 +255,10 @@ trait RecordsPaymentWindowClosure
                 ),
             );
         } catch (InvalidPaymentTransition|ProviderMismatch $e) {
+            // 고객이 할 일이 있는 사유면 안내 문구를 남긴다 (이커머스 1.5.0 미만은 메서드가 없다)
+            if ($e instanceof InvalidPaymentTransition && method_exists($e, 'customerMessage')) {
+                $this->kcpRetryBlockedMessage = $e->customerMessage();
+            }
             Log::warning('KCP: retryable failed order not restored — payment history blocks the restore', [
                 'ordr_idxx' => $order->orderNumber,
                 'payment_id' => $payment->id,

@@ -103,6 +103,46 @@ class CouponBenefitFormattedTest extends ModuleTestCase
     }
 
     /**
+     * 최대 할인액이 0 인 쿠폰은 무제한이므로 「최대 0원」을 붙이지 않는다.
+     *
+     * @scenario surface=benefit_formatted, value=zero_cap
+     *
+     * @effects zero_cap_is_shown_as_unlimited
+     *
+     * @return void 반환값 없음
+     */
+    public function test_zero_cap_is_shown_as_unlimited(): void
+    {
+        foreach ([CouponDiscountType::RATE, CouponDiscountType::FIXED] as $type) {
+            $this->assertSame($this->makeCoupon($type, '10.00')->benefit_formatted, $this->makeCoupon($type, '10.00', 0)->benefit_formatted);
+        }
+    }
+
+    /**
+     * 통화별 혜택 문구도 최대 할인액 0 을 무제한으로 본다.
+     *
+     * @scenario surface=multi_currency_benefit, value=zero_cap
+     *
+     * @effects zero_cap_is_shown_as_unlimited
+     *
+     * @return void 반환값 없음
+     */
+    public function test_multi_currency_zero_cap_is_shown_as_unlimited(): void
+    {
+        $converter = app(CurrencyConversionService::class);
+
+        foreach ([CouponDiscountType::RATE, CouponDiscountType::FIXED] as $type) {
+            $zero = $this->makeCoupon($type, '10.00', 0);
+            $none = $this->makeCoupon($type, '10.00');
+
+            $this->assertSame(
+                $none->buildMultiCurrencyBenefitFormatted($converter),
+                $zero->buildMultiCurrencyBenefitFormatted($converter)
+            );
+        }
+    }
+
+    /**
      * 저장하지 않은 쿠폰 모델을 만듭니다.
      *
      * @param  CouponDiscountType  $type  할인 방식

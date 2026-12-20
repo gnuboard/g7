@@ -102,6 +102,7 @@ effects:
   - staff_order_status_notifications_carry_order_data              # 결제완료·구매확정 관리자 알림도 신규 주문 관리자 알림과 같은 변수
   - pending_deposit_notification_only_for_dbank_with_due_amount    # 무통장 + 입금 필요액 > 0 만
   - pending_deposit_amount_in_order_currency
+  - order_notification_sale_discount_note
 
 test_files:
   - modules/_bundled/sirsoft-ecommerce/tests/Unit/Listeners/OrderStatusNotificationListenerTest.php

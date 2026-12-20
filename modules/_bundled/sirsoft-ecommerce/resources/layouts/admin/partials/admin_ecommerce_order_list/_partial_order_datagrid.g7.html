@@ -210,6 +210,22 @@
             </action-menu>
           </cell>
         </column>
+        <column comment="주문 당시 등급 — 주문을 넣을 때 동결한 등급 이름·배지 색(user_grade_snapshot). 지금 등급이 아니어서 등급 이름을 바꾸거나 지워도 주문 때 이름이 남는다. 비회원·등급 기능 전 주문은 null 이라 「-」" field="user_grade" header="$t:sirsoft-ecommerce.admin.order.column.user_grade" width="100px" :sortable="false" :required="false">
+          <cell>
+            <span data-if="{{!row.user_grade?.name}}" class="ecommerce-text-muted">-</span>
+            <span data-if="{{!!row.user_grade?.name}}" class="ecommerce:inline-flex ecommerce:items-center ecommerce:px-2 ecommerce:py-0.5 ecommerce:rounded-full ecommerce:text-xs ecommerce:font-medium ecommerce:whitespace-nowrap ecommerce:text-white">
+              <prop name="style">
+                <field name="backgroundColor" value="{{row.user_grade?.color || '#6b7280'}}"/>
+              </prop>
+              {{row.user_grade?.name}}</span>
+          </cell>
+        </column>
+        <column comment="할인 — 판매가 할인 + 쿠폰 할인(상품·주문 쿠폰 + 배송비 쿠폰) 합을 음수로 표기한다(total_list_discount_amount). 할인이 없으면 「-」" field="discount" header="$t:sirsoft-ecommerce.admin.order.column.discount" width="110px" :sortable="false" :required="false">
+          <cell>
+            <span data-if="{{!(Number(row.total_list_discount_amount ?? 0) > 0)}}" class="ecommerce-text-muted">-</span>
+            <span data-if="{{Number(row.total_list_discount_amount ?? 0) > 0}}" class="ecommerce:text-red-600 ecommerce:dark:text-red-400 ecommerce:tabular-nums ecommerce:whitespace-nowrap">-{{row.total_list_discount_amount_formatted}}</span>
+          </cell>
+        </column>
         <column field="payment_method" header="$t:sirsoft-ecommerce.admin.order.column.payment_method" width="100px" :sortable="false" :required="false" comment="결제 플러그인이 이 칸에 배지(테스트 결제 등)를 덧붙인다. 래퍼 Div 와 결제수단 라벨은 **호스트가 소유**하고, 플러그인은 `columns._patch` → `cellChildren._patch`(by: id) → `children._append` 로 자기 배지만 더한다 — 셋 이상이 함께 설치돼도 서로 지우지 않는다. 라벨 자체를 바꿔야 하는 플러그인(간편결제 표시명 등)은 `children._patch`(by: id)로 `payment_method_label` 노드의 text 만 덮는다. 두 `id` 는 확장이 지목하는 **공개 앵커**이므로 이름을 바꾸지 않는다.">
           <cell>
             <!-- 결제수단 칸. 이 모듈은 PG 를 모르므로 PG 별 표시는 두 경로로 받는다 — 컬럼을 통째로 넘겨주지 않는다

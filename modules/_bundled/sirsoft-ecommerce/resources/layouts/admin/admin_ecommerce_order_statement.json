@@ -1,0 +1,967 @@
+{
+    "comment": "거래명세서 (운영자) — 주문 상세의 [거래명세서] 가 새 창으로 여는 인쇄용 화면이다. 인쇄에 사이드바·머리글이\n  섞이지 않게 `_admin_base` 를 **상속하지 않는다**(관리자 로그인 화면과 같은 단독 레이아웃). 그래서 베이스가 주던 오류 화면 자리가 없어\n  받기 실패는 이 화면 안의 오류 상자로 알린다.\n  내용은 서버가 다 계산해 준다(`OrderStatementService::build()`) — 화면은 표시만 하고 금액을 더하거나 곱하지 않는다. 부분취소 뒤에는\n  남은 주문 기준이고, 위에 「○월 ○일 부분취소 반영」 을 적는다. 응답 금액은 통화 기호 없는 숫자라 천 단위 구분만 붙이고 통화 코드는\n  머리에 한 번 적는다(「금액 단위」). 법정 서식이 아니라 거래 사실 확인서라는 안내를 바닥에 둔다.\n  [인쇄] 는 모듈 핸들러 `sirsoft-ecommerce.printPage` 가 브라우저 인쇄 창을 연다(단추는 인쇄물에 나오지 않게 print:hidden). 바닥 안내 문구는 단축키 안내로 남긴다.\n  표는 좁은 화면에서도 표 그대로 두고 가로로 스크롤한다(V13).",
+    "version": "1.0.0",
+    "layout_name": "admin_ecommerce_order_statement",
+    "meta": {
+        "title": "$t:sirsoft-ecommerce.admin.order_statement.title"
+    },
+    "data_sources": [
+        {
+            "id": "orderStatement",
+            "label_key": "$t:sirsoft-ecommerce.editor.data_source.orderStatement",
+            "type": "api",
+            "endpoint": "/api/modules/sirsoft-ecommerce/admin/orders/{{route.orderNumber}}/statement",
+            "method": "GET",
+            "auto_fetch": true,
+            "auth_required": true,
+            "loading_strategy": "blocking",
+            "fallback": {
+                "data": null
+            },
+            "errorHandling": {
+                "default": {
+                    "comment": "단독 레이아웃이라 본문 오류 화면 자리가 없다 — 화면 안 오류 상자를 켠다",
+                    "handler": "setState",
+                    "params": {
+                        "target": "local",
+                        "loadFailed": true
+                    }
+                }
+            },
+            "comment": "거래명세서 본문 — 주소의 주문번호로 받는다. 받기 실패(권한 없음·없는 주문 포함)는 오류 상자로 알린다"
+        }
+    ],
+    "initLocal": {
+        "loadFailed": false
+    },
+    "permissions": [
+        "sirsoft-ecommerce.orders.read"
+    ],
+    "components": [
+        {
+            "id": "order_statement_page",
+            "type": "basic",
+            "name": "Div",
+            "props": {
+                "className": "ecommerce:min-h-screen ecommerce:bg-white ecommerce:dark:bg-gray-900 ecommerce:px-4 ecommerce:py-6"
+            },
+            "children": [
+                {
+                    "id": "order_statement_sheet",
+                    "type": "basic",
+                    "name": "Div",
+                    "props": {
+                        "className": "ecommerce:max-w-7xl ecommerce:mx-auto ecommerce:space-y-6"
+                    },
+                    "children": [
+                        {
+                            "id": "order_statement_error",
+                            "type": "basic",
+                            "name": "Div",
+                            "if": "{{_local.loadFailed === true}}",
+                            "props": {
+                                "className": "ecommerce-alert-danger"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Icon",
+                                    "props": {
+                                        "name": "triangle-exclamation",
+                                        "size": "sm",
+                                        "className": "ecommerce:text-red-600 ecommerce:dark:text-red-400 ecommerce:flex-shrink-0 ecommerce:mt-0.5"
+                                    }
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "props": {
+                                        "className": "ecommerce-tone-error-strong ecommerce:text-sm"
+                                    },
+                                    "text": "$t:sirsoft-ecommerce.admin.order_statement.load_failed"
+                                }
+                            ]
+                        },
+                        {
+                            "comment": "[인쇄] — 받은 뒤에만, 인쇄물에는 나오지 않는다",
+                            "id": "order_statement_actions",
+                            "type": "basic",
+                            "name": "Div",
+                            "if": "{{!!orderStatement?.data}}",
+                            "props": {
+                                "className": "ecommerce:flex ecommerce:justify-end ecommerce:print:hidden"
+                            },
+                            "children": [
+                                {
+                                    "id": "order_statement_print_button",
+                                    "type": "basic",
+                                    "name": "Button",
+                                    "actions": [
+                                        {
+                                            "type": "click",
+                                            "handler": "sirsoft-ecommerce.printPage"
+                                        }
+                                    ],
+                                    "props": {
+                                        "type": "button",
+                                        "className": "ecommerce-btn ecommerce-btn-primary ecommerce-btn-sm"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Icon",
+                                            "props": {
+                                                "name": "print",
+                                                "size": "sm"
+                                            }
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "text": "$t:sirsoft-ecommerce.admin.order_statement.print"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        {
+                            "comment": "머리 — 제목·주문번호·주문일·발행일, 부분취소 반영 표기, 금액 단위",
+                            "id": "order_statement_header",
+                            "type": "basic",
+                            "name": "Div",
+                            "if": "{{!!orderStatement?.data}}",
+                            "props": {
+                                "className": "ecommerce:border-b-2 ecommerce:border-gray-900 ecommerce:dark:border-gray-100 ecommerce:pb-4"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "H1",
+                                    "props": {
+                                        "className": "ecommerce:text-2xl ecommerce:font-bold ecommerce:text-gray-900 ecommerce:dark:text-white ecommerce:text-center ecommerce:mb-4"
+                                    },
+                                    "text": "$t:sirsoft-ecommerce.admin.order_statement.heading"
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Div",
+                                    "props": {
+                                        "className": "ecommerce:flex ecommerce:flex-wrap ecommerce:justify-between ecommerce:gap-2 ecommerce:text-sm"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Div",
+                                            "props": {
+                                                "className": "ecommerce:flex ecommerce:flex-wrap ecommerce:gap-x-4 ecommerce:gap-y-1"
+                                            },
+                                            "children": [
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Div",
+                                                    "props": {
+                                                        "className": "ecommerce:flex ecommerce:gap-1"
+                                                    },
+                                                    "children": [
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Span",
+                                                            "props": {
+                                                                "className": "ecommerce-text-secondary"
+                                                            },
+                                                            "text": "$t:sirsoft-ecommerce.admin.order_statement.order_number"
+                                                        },
+                                                        {
+                                                            "id": "order_statement_order_number",
+                                                            "type": "basic",
+                                                            "name": "Span",
+                                                            "props": {
+                                                                "className": "ecommerce:font-medium ecommerce:text-gray-900 ecommerce:dark:text-gray-100"
+                                                            },
+                                                            "text": "{{orderStatement?.data?.order_number}}"
+                                                        }
+                                                    ]
+                                                },
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Div",
+                                                    "props": {
+                                                        "className": "ecommerce:flex ecommerce:gap-1"
+                                                    },
+                                                    "children": [
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Span",
+                                                            "props": {
+                                                                "className": "ecommerce-text-secondary"
+                                                            },
+                                                            "text": "$t:sirsoft-ecommerce.admin.order_statement.ordered_at"
+                                                        },
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Span",
+                                                            "props": {
+                                                                "className": "ecommerce:font-medium ecommerce:text-gray-900 ecommerce:dark:text-gray-100"
+                                                            },
+                                                            "text": "{{orderStatement?.data?.ordered_at}}"
+                                                        }
+                                                    ]
+                                                },
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Div",
+                                                    "props": {
+                                                        "className": "ecommerce:flex ecommerce:gap-1"
+                                                    },
+                                                    "children": [
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Span",
+                                                            "props": {
+                                                                "className": "ecommerce-text-secondary"
+                                                            },
+                                                            "text": "$t:sirsoft-ecommerce.admin.order_statement.issued_at"
+                                                        },
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Span",
+                                                            "props": {
+                                                                "className": "ecommerce:font-medium ecommerce:text-gray-900 ecommerce:dark:text-gray-100"
+                                                            },
+                                                            "text": "{{orderStatement?.data?.issued_at}}"
+                                                        }
+                                                    ]
+                                                }
+                                            ]
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "if": "{{!!orderStatement?.data?.currency}}",
+                                            "props": {
+                                                "className": "ecommerce-text-secondary"
+                                            },
+                                            "text": "$t:sirsoft-ecommerce.admin.order_statement.currency_unit|currency={{orderStatement?.data?.currency}}"
+                                        }
+                                    ]
+                                },
+                                {
+                                    "id": "order_statement_partial_cancel",
+                                    "type": "basic",
+                                    "name": "P",
+                                    "if": "{{(orderStatement?.data?.partial_cancel_dates ?? []).length > 0}}",
+                                    "props": {
+                                        "className": "ecommerce:mt-2 ecommerce:text-sm ecommerce:text-orange-700 ecommerce:dark:text-orange-400"
+                                    },
+                                    "text": "$t:sirsoft-ecommerce.admin.order_statement.partial_cancel_notice|dates={{(orderStatement?.data?.partial_cancel_dates ?? []).join(', ')}}"
+                                }
+                            ]
+                        },
+                        {
+                            "comment": "공급자(쇼핑몰 기본 정보)·공급받는 자(주문자) — 넓은 화면은 두 칸, 좁은 화면은 위아래",
+                            "id": "order_statement_parties",
+                            "type": "basic",
+                            "name": "Div",
+                            "if": "{{!!orderStatement?.data}}",
+                            "responsive": {
+                                "768-": {
+                                    "props": {
+                                        "className": "ecommerce:grid ecommerce:grid-cols-2 ecommerce:gap-4"
+                                    }
+                                }
+                            },
+                            "props": {
+                                "className": "ecommerce:grid ecommerce:grid-cols-1 ecommerce:gap-4"
+                            },
+                            "children": [
+                                {
+                                    "id": "order_statement_supplier",
+                                    "type": "basic",
+                                    "name": "Div",
+                                    "props": {
+                                        "className": "ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:rounded-lg ecommerce:p-4 ecommerce:text-sm ecommerce:space-y-1"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "H2",
+                                            "props": {
+                                                "className": "ecommerce:font-semibold ecommerce:text-gray-900 ecommerce:dark:text-gray-100 ecommerce:mb-2"
+                                            },
+                                            "text": "$t:sirsoft-ecommerce.admin.order_statement.supplier"
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Div",
+                                            "props": {
+                                                "className": "ecommerce:flex ecommerce:gap-2"
+                                            },
+                                            "children": [
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Span",
+                                                    "props": {
+                                                        "className": "ecommerce-text-secondary ecommerce:w-32 ecommerce:shrink-0"
+                                                    },
+                                                    "text": "$t:sirsoft-ecommerce.admin.order_statement.company_name"
+                                                },
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Span",
+                                                    "props": {
+                                                        "className": "ecommerce:text-gray-900 ecommerce:dark:text-gray-100"
+                                                    },
+                                                    "text": "{{orderStatement?.data?.supplier?.company_name || '-'}}"
+                                                }
+                                            ]
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Div",
+                                            "props": {
+                                                "className": "ecommerce:flex ecommerce:gap-2"
+                                            },
+                                            "children": [
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Span",
+                                                    "props": {
+                                                        "className": "ecommerce-text-secondary ecommerce:w-32 ecommerce:shrink-0"
+                                                    },
+                                                    "text": "$t:sirsoft-ecommerce.admin.order_statement.ceo_name"
+                                                },
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Span",
+                                                    "props": {
+                                                        "className": "ecommerce:text-gray-900 ecommerce:dark:text-gray-100"
+                                                    },
+                                                    "text": "{{orderStatement?.data?.supplier?.ceo_name || '-'}}"
+                                                }
+                                            ]
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Div",
+                                            "props": {
+                                                "className": "ecommerce:flex ecommerce:gap-2"
+                                            },
+                                            "children": [
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Span",
+                                                    "props": {
+                                                        "className": "ecommerce-text-secondary ecommerce:w-32 ecommerce:shrink-0"
+                                                    },
+                                                    "text": "$t:sirsoft-ecommerce.admin.order_statement.business_number"
+                                                },
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Span",
+                                                    "props": {
+                                                        "className": "ecommerce:text-gray-900 ecommerce:dark:text-gray-100"
+                                                    },
+                                                    "text": "{{orderStatement?.data?.supplier?.business_number || '-'}}"
+                                                }
+                                            ]
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Div",
+                                            "props": {
+                                                "className": "ecommerce:flex ecommerce:gap-2"
+                                            },
+                                            "children": [
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Span",
+                                                    "props": {
+                                                        "className": "ecommerce-text-secondary ecommerce:w-32 ecommerce:shrink-0"
+                                                    },
+                                                    "text": "$t:sirsoft-ecommerce.admin.order_statement.address"
+                                                },
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Span",
+                                                    "props": {
+                                                        "className": "ecommerce:text-gray-900 ecommerce:dark:text-gray-100"
+                                                    },
+                                                    "text": "{{orderStatement?.data?.supplier?.address || '-'}}"
+                                                }
+                                            ]
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Div",
+                                            "props": {
+                                                "className": "ecommerce:flex ecommerce:gap-2"
+                                            },
+                                            "children": [
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Span",
+                                                    "props": {
+                                                        "className": "ecommerce-text-secondary ecommerce:w-32 ecommerce:shrink-0"
+                                                    },
+                                                    "text": "$t:sirsoft-ecommerce.admin.order_statement.phone"
+                                                },
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Span",
+                                                    "props": {
+                                                        "className": "ecommerce:text-gray-900 ecommerce:dark:text-gray-100"
+                                                    },
+                                                    "text": "{{orderStatement?.data?.supplier?.phone || '-'}}"
+                                                }
+                                            ]
+                                        }
+                                    ]
+                                },
+                                {
+                                    "id": "order_statement_receiver",
+                                    "type": "basic",
+                                    "name": "Div",
+                                    "props": {
+                                        "className": "ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:rounded-lg ecommerce:p-4 ecommerce:text-sm ecommerce:space-y-1"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "H2",
+                                            "props": {
+                                                "className": "ecommerce:font-semibold ecommerce:text-gray-900 ecommerce:dark:text-gray-100 ecommerce:mb-2"
+                                            },
+                                            "text": "$t:sirsoft-ecommerce.admin.order_statement.receiver"
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Div",
+                                            "props": {
+                                                "className": "ecommerce:flex ecommerce:gap-2"
+                                            },
+                                            "children": [
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Span",
+                                                    "props": {
+                                                        "className": "ecommerce-text-secondary ecommerce:w-32 ecommerce:shrink-0"
+                                                    },
+                                                    "text": "$t:sirsoft-ecommerce.admin.order_statement.name"
+                                                },
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Span",
+                                                    "props": {
+                                                        "className": "ecommerce:text-gray-900 ecommerce:dark:text-gray-100"
+                                                    },
+                                                    "text": "{{orderStatement?.data?.receiver?.name || '-'}}"
+                                                }
+                                            ]
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Div",
+                                            "props": {
+                                                "className": "ecommerce:flex ecommerce:gap-2"
+                                            },
+                                            "children": [
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Span",
+                                                    "props": {
+                                                        "className": "ecommerce-text-secondary ecommerce:w-32 ecommerce:shrink-0"
+                                                    },
+                                                    "text": "$t:sirsoft-ecommerce.admin.order_statement.phone"
+                                                },
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Span",
+                                                    "props": {
+                                                        "className": "ecommerce:text-gray-900 ecommerce:dark:text-gray-100"
+                                                    },
+                                                    "text": "{{orderStatement?.data?.receiver?.phone || '-'}}"
+                                                }
+                                            ]
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        {
+                            "comment": "거래 내역 표 — 줄마다 상품·옵션·수량·단가·판매가 할인·쿠폰 할인·금액·과세 구분. 좁은 화면은 가로 스크롤(V13)",
+                            "id": "order_statement_lines",
+                            "type": "basic",
+                            "name": "Div",
+                            "if": "{{!!orderStatement?.data}}",
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "H2",
+                                    "props": {
+                                        "className": "ecommerce:text-sm ecommerce:font-semibold ecommerce:text-gray-900 ecommerce:dark:text-gray-100 ecommerce:mb-2"
+                                    },
+                                    "text": "$t:sirsoft-ecommerce.admin.order_statement.lines_title"
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Div",
+                                    "props": {
+                                        "className": "ecommerce:overflow-x-auto"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Table",
+                                            "props": {
+                                                "className": "ecommerce:w-full ecommerce:min-w-[720px] ecommerce:text-sm"
+                                            },
+                                            "children": [
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Thead",
+                                                    "children": [
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Tr",
+                                                            "props": {
+                                                                "className": "ecommerce:bg-gray-100 ecommerce:dark:bg-gray-800"
+                                                            },
+                                                            "children": [
+                                                                {
+                                                                    "type": "basic",
+                                                                    "name": "Th",
+                                                                    "props": {
+                                                                        "className": "ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:px-2 ecommerce:py-1.5 ecommerce:text-left"
+                                                                    },
+                                                                    "text": "$t:sirsoft-ecommerce.admin.order_statement.columns.product_name"
+                                                                },
+                                                                {
+                                                                    "type": "basic",
+                                                                    "name": "Th",
+                                                                    "props": {
+                                                                        "className": "ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:px-2 ecommerce:py-1.5 ecommerce:text-left"
+                                                                    },
+                                                                    "text": "$t:sirsoft-ecommerce.admin.order_statement.columns.option_name"
+                                                                },
+                                                                {
+                                                                    "type": "basic",
+                                                                    "name": "Th",
+                                                                    "props": {
+                                                                        "className": "ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:px-2 ecommerce:py-1.5 ecommerce:text-right"
+                                                                    },
+                                                                    "text": "$t:sirsoft-ecommerce.admin.order_statement.columns.quantity"
+                                                                },
+                                                                {
+                                                                    "type": "basic",
+                                                                    "name": "Th",
+                                                                    "props": {
+                                                                        "className": "ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:px-2 ecommerce:py-1.5 ecommerce:text-right"
+                                                                    },
+                                                                    "text": "$t:sirsoft-ecommerce.admin.order_statement.columns.unit_price"
+                                                                },
+                                                                {
+                                                                    "type": "basic",
+                                                                    "name": "Th",
+                                                                    "props": {
+                                                                        "className": "ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:px-2 ecommerce:py-1.5 ecommerce:text-right"
+                                                                    },
+                                                                    "text": "$t:sirsoft-ecommerce.admin.order_statement.columns.sale_discount"
+                                                                },
+                                                                {
+                                                                    "type": "basic",
+                                                                    "name": "Th",
+                                                                    "props": {
+                                                                        "className": "ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:px-2 ecommerce:py-1.5 ecommerce:text-right"
+                                                                    },
+                                                                    "text": "$t:sirsoft-ecommerce.admin.order_statement.columns.coupon_discount"
+                                                                },
+                                                                {
+                                                                    "type": "basic",
+                                                                    "name": "Th",
+                                                                    "props": {
+                                                                        "className": "ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:px-2 ecommerce:py-1.5 ecommerce:text-right"
+                                                                    },
+                                                                    "text": "$t:sirsoft-ecommerce.admin.order_statement.columns.amount"
+                                                                },
+                                                                {
+                                                                    "type": "basic",
+                                                                    "name": "Th",
+                                                                    "props": {
+                                                                        "className": "ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:px-2 ecommerce:py-1.5 ecommerce:text-center"
+                                                                    },
+                                                                    "text": "$t:sirsoft-ecommerce.admin.order_statement.columns.tax_type"
+                                                                }
+                                                            ]
+                                                        }
+                                                    ]
+                                                },
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Tbody",
+                                                    "children": [
+                                                        {
+                                                            "id": "order_statement_line_{{lineIdx}}",
+                                                            "type": "basic",
+                                                            "name": "Tr",
+                                                            "iteration": {
+                                                                "source": "orderStatement?.data?.lines ?? []",
+                                                                "item_var": "line",
+                                                                "index_var": "lineIdx"
+                                                            },
+                                                            "children": [
+                                                                {
+                                                                    "type": "basic",
+                                                                    "name": "Td",
+                                                                    "props": {
+                                                                        "className": "ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:px-2 ecommerce:py-1.5"
+                                                                    },
+                                                                    "text": "{{line.product_name}}"
+                                                                },
+                                                                {
+                                                                    "type": "basic",
+                                                                    "name": "Td",
+                                                                    "props": {
+                                                                        "className": "ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:px-2 ecommerce:py-1.5"
+                                                                    },
+                                                                    "text": "{{line.option_name || '-'}}"
+                                                                },
+                                                                {
+                                                                    "type": "basic",
+                                                                    "name": "Td",
+                                                                    "props": {
+                                                                        "className": "ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:px-2 ecommerce:py-1.5 ecommerce:text-right"
+                                                                    },
+                                                                    "text": "{{Number(line.quantity ?? 0).toLocaleString()}}"
+                                                                },
+                                                                {
+                                                                    "type": "basic",
+                                                                    "name": "Td",
+                                                                    "props": {
+                                                                        "className": "ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:px-2 ecommerce:py-1.5 ecommerce:text-right"
+                                                                    },
+                                                                    "text": "{{Number(line.unit_price ?? 0).toLocaleString()}}"
+                                                                },
+                                                                {
+                                                                    "type": "basic",
+                                                                    "name": "Td",
+                                                                    "props": {
+                                                                        "className": "ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:px-2 ecommerce:py-1.5 ecommerce:text-right"
+                                                                    },
+                                                                    "text": "{{Number(line.sale_discount ?? 0) > 0 ? '-' + Number(line.sale_discount).toLocaleString() : '0'}}"
+                                                                },
+                                                                {
+                                                                    "type": "basic",
+                                                                    "name": "Td",
+                                                                    "props": {
+                                                                        "className": "ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:px-2 ecommerce:py-1.5 ecommerce:text-right"
+                                                                    },
+                                                                    "text": "{{Number(line.coupon_discount ?? 0) > 0 ? '-' + Number(line.coupon_discount).toLocaleString() : '0'}}"
+                                                                },
+                                                                {
+                                                                    "type": "basic",
+                                                                    "name": "Td",
+                                                                    "props": {
+                                                                        "className": "ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:px-2 ecommerce:py-1.5 ecommerce:text-right ecommerce:font-medium"
+                                                                    },
+                                                                    "text": "{{Number(line.amount ?? 0).toLocaleString()}}"
+                                                                },
+                                                                {
+                                                                    "type": "basic",
+                                                                    "name": "Td",
+                                                                    "props": {
+                                                                        "className": "ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:px-2 ecommerce:py-1.5 ecommerce:text-center"
+                                                                    },
+                                                                    "text": "{{$t('sirsoft-ecommerce.admin.order_statement.tax_type.' + (line.tax_type ?? 'taxable'))}}"
+                                                                }
+                                                            ]
+                                                        }
+                                                    ]
+                                                }
+                                            ]
+                                        }
+                                    ]
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "P",
+                                    "if": "{{(orderStatement?.data?.lines ?? []).length === 0}}",
+                                    "props": {
+                                        "className": "ecommerce:py-4 ecommerce:text-center ecommerce:text-sm ecommerce-text-muted"
+                                    },
+                                    "text": "$t:sirsoft-ecommerce.admin.order_statement.empty_lines"
+                                }
+                            ]
+                        },
+                        {
+                            "comment": "합계 + 할인 내역 — 넓은 화면은 두 칸. 할인 내역은 0 원 줄을 서버가 이미 뺐다",
+                            "id": "order_statement_summary",
+                            "type": "basic",
+                            "name": "Div",
+                            "if": "{{!!orderStatement?.data}}",
+                            "responsive": {
+                                "768-": {
+                                    "props": {
+                                        "className": "ecommerce:grid ecommerce:grid-cols-2 ecommerce:gap-4"
+                                    }
+                                }
+                            },
+                            "props": {
+                                "className": "ecommerce:grid ecommerce:grid-cols-1 ecommerce:gap-4"
+                            },
+                            "children": [
+                                {
+                                    "id": "order_statement_totals",
+                                    "type": "basic",
+                                    "name": "Div",
+                                    "props": {
+                                        "className": "ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:rounded-lg ecommerce:p-4 ecommerce:text-sm ecommerce:space-y-1"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "H2",
+                                            "props": {
+                                                "className": "ecommerce:font-semibold ecommerce:text-gray-900 ecommerce:dark:text-gray-100 ecommerce:mb-2"
+                                            },
+                                            "text": "$t:sirsoft-ecommerce.admin.order_statement.totals_title"
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Div",
+                                            "props": {
+                                                "className": "ecommerce:flex ecommerce:justify-between"
+                                            },
+                                            "children": [
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Span",
+                                                    "props": {
+                                                        "className": "ecommerce-text-secondary"
+                                                    },
+                                                    "text": "$t:sirsoft-ecommerce.admin.order_statement.totals.taxable_supply"
+                                                },
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Span",
+                                                    "text": "{{Number(orderStatement?.data?.totals?.taxable_supply ?? 0).toLocaleString()}}"
+                                                }
+                                            ]
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Div",
+                                            "props": {
+                                                "className": "ecommerce:flex ecommerce:justify-between"
+                                            },
+                                            "children": [
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Span",
+                                                    "props": {
+                                                        "className": "ecommerce-text-secondary"
+                                                    },
+                                                    "text": "$t:sirsoft-ecommerce.admin.order_statement.totals.vat"
+                                                },
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Span",
+                                                    "text": "{{Number(orderStatement?.data?.totals?.vat ?? 0).toLocaleString()}}"
+                                                }
+                                            ]
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Div",
+                                            "if": "{{Number(orderStatement?.data?.totals?.tax_free ?? 0) > 0}}",
+                                            "props": {
+                                                "className": "ecommerce:flex ecommerce:justify-between"
+                                            },
+                                            "children": [
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Span",
+                                                    "props": {
+                                                        "className": "ecommerce-text-secondary"
+                                                    },
+                                                    "text": "$t:sirsoft-ecommerce.admin.order_statement.totals.tax_free"
+                                                },
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Span",
+                                                    "text": "{{Number(orderStatement?.data?.totals?.tax_free ?? 0).toLocaleString()}}"
+                                                }
+                                            ]
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Div",
+                                            "if": "{{Number(orderStatement?.data?.totals?.zero_rated ?? 0) > 0}}",
+                                            "props": {
+                                                "className": "ecommerce:flex ecommerce:justify-between"
+                                            },
+                                            "children": [
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Span",
+                                                    "props": {
+                                                        "className": "ecommerce-text-secondary"
+                                                    },
+                                                    "text": "$t:sirsoft-ecommerce.admin.order_statement.totals.zero_rated"
+                                                },
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Span",
+                                                    "text": "{{Number(orderStatement?.data?.totals?.zero_rated ?? 0).toLocaleString()}}"
+                                                }
+                                            ]
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Div",
+                                            "props": {
+                                                "className": "ecommerce:flex ecommerce:justify-between"
+                                            },
+                                            "children": [
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Span",
+                                                    "props": {
+                                                        "className": "ecommerce-text-secondary"
+                                                    },
+                                                    "text": "$t:sirsoft-ecommerce.admin.order_statement.totals.shipping"
+                                                },
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Span",
+                                                    "text": "{{Number(orderStatement?.data?.totals?.shipping ?? 0).toLocaleString()}}"
+                                                }
+                                            ]
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Div",
+                                            "if": "{{Number(orderStatement?.data?.totals?.points_used ?? 0) > 0}}",
+                                            "props": {
+                                                "className": "ecommerce:flex ecommerce:justify-between"
+                                            },
+                                            "children": [
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Span",
+                                                    "props": {
+                                                        "className": "ecommerce-text-secondary"
+                                                    },
+                                                    "text": "$t:sirsoft-ecommerce.admin.order_statement.totals.points_used"
+                                                },
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Span",
+                                                    "text": "-{{Number(orderStatement?.data?.totals?.points_used ?? 0).toLocaleString()}}"
+                                                }
+                                            ]
+                                        },
+                                        {
+                                            "id": "order_statement_paid",
+                                            "type": "basic",
+                                            "name": "Div",
+                                            "props": {
+                                                "className": "ecommerce:flex ecommerce:justify-between ecommerce:font-bold ecommerce:border-t ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:pt-1"
+                                            },
+                                            "children": [
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Span",
+                                                    "text": "$t:sirsoft-ecommerce.admin.order_statement.totals.paid"
+                                                },
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Span",
+                                                    "text": "{{Number(orderStatement?.data?.totals?.paid ?? 0).toLocaleString()}}"
+                                                }
+                                            ]
+                                        }
+                                    ]
+                                },
+                                {
+                                    "id": "order_statement_discounts",
+                                    "type": "basic",
+                                    "name": "Div",
+                                    "if": "{{(orderStatement?.data?.discounts ?? []).length > 0}}",
+                                    "props": {
+                                        "className": "ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:rounded-lg ecommerce:p-4 ecommerce:text-sm ecommerce:space-y-1"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "H2",
+                                            "props": {
+                                                "className": "ecommerce:font-semibold ecommerce:text-gray-900 ecommerce:dark:text-gray-100 ecommerce:mb-2"
+                                            },
+                                            "text": "$t:sirsoft-ecommerce.admin.order_statement.discounts_title"
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Div",
+                                            "iteration": {
+                                                "source": "orderStatement?.data?.discounts ?? []",
+                                                "item_var": "discount"
+                                            },
+                                            "props": {
+                                                "className": "ecommerce:flex ecommerce:justify-between"
+                                            },
+                                            "children": [
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Span",
+                                                    "props": {
+                                                        "className": "ecommerce-text-secondary"
+                                                    },
+                                                    "text": "{{$t('sirsoft-ecommerce.admin.order_statement.discounts.' + discount.key)}}"
+                                                },
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Span",
+                                                    "text": "-{{Number(discount.amount ?? 0).toLocaleString()}}"
+                                                }
+                                            ]
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        {
+                            "comment": "바닥 — 거래 사실 확인서 안내와 인쇄 안내",
+                            "id": "order_statement_footer",
+                            "type": "basic",
+                            "name": "Div",
+                            "if": "{{!!orderStatement?.data}}",
+                            "props": {
+                                "className": "ecommerce:border-t ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:pt-3 ecommerce:space-y-1"
+                            },
+                            "children": [
+                                {
+                                    "id": "order_statement_footer_notice",
+                                    "type": "basic",
+                                    "name": "P",
+                                    "props": {
+                                        "className": "ecommerce:text-xs ecommerce-text-secondary"
+                                    },
+                                    "text": "$t:sirsoft-ecommerce.admin.order_statement.footer_notice"
+                                },
+                                {
+                                    "id": "order_statement_print_hint",
+                                    "type": "basic",
+                                    "name": "P",
+                                    "props": {
+                                        "className": "ecommerce:text-xs ecommerce-text-muted"
+                                    },
+                                    "text": "$t:sirsoft-ecommerce.admin.order_statement.print_hint"
+                                }
+                            ]
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

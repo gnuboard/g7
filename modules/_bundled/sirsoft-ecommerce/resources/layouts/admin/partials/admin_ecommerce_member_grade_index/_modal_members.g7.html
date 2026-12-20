@@ -1,0 +1,175 @@
+<!-- 회원등급 — 등급별 회원 창. 등급 표의 회원 수를 누르면 그 등급의 회원 표를 창으로 띄운다(쿠폰 발급내역 창과 같은 방식).
+  조회 조건은 `_global.memberGradeMembersQuery` { grade_id, grade_name, member_count, search, page, can_assign, can_export, grades[{id,name,is_invite_only}] }
+  하나에 있다 — 창은 별도 컨텍스트라 화면의 _local·_computed 를 보지 못하므로 권한·등급 선택지도 열 때 함께 담는다.
+  고른 회원(`memberGradeMembersSelectedIds`)과 입력 중인 검색어(`memberGradeMembersKeyword`)도 _global 이다 —
+  이 창 위에 겹쳐 뜨는 등급 변경·내보내기 창이 같은 선택을 읽어야 하기 때문이다(창끼리는 서로의 _local 을 보지 못한다).
+  등급 변경 창이 끝나면 사건 `sirsoft-ecommerce:member-grade-assigned` 로 선택을 비운다(옮겨 간 회원은 다시 받은 표에서 빠진다). -->
+<partial description="Member Grade Index - Members Modal">
+  <modal data-type="composite" data-ref="member_grade_members_modal" title="{{$t('sirsoft-ecommerce.admin.member_grade.members.title', { name: _global.memberGradeMembersQuery?.grade_name ?? '', count: Number(memberGradeMembers?.data?.total ?? _global.memberGradeMembersQuery?.member_count ?? 0).toLocaleString() })}}" width="1080px">
+    <div data-ref="grade_members_body" class="ecommerce:space-y-4">
+      <on listen="sirsoft-ecommerce:member-grade-assigned">
+        <!-- 등급 변경 창이 끝났다 — 고른 회원을 비운다 -->
+        <set-state target="global" :memberGradeMembersSelectedIds="[]"/>
+      </on>
+      <div data-ref="grade_members_toolbar" class="ecommerce:flex ecommerce:flex-col ecommerce:gap-3">
+        <responsive on="768-" class="ecommerce:flex ecommerce:flex-row ecommerce:items-center ecommerce:justify-between ecommerce:gap-3"/>
+        <div data-ref="grade_members_search" class="ecommerce:flex ecommerce:items-center ecommerce:gap-2 ecommerce:flex-1 ecommerce:min-w-0">
+          <input type="search" name="memberGradeMemberSearch" :autoBinding="false" aria-label="$t:sirsoft-ecommerce.admin.member_grade.members.search" placeholder="$t:sirsoft-ecommerce.admin.member_grade.members.search" value="{{_global.memberGradeMembersKeyword ?? ''}}" :maxLength="100" class="ecommerce-input ecommerce:flex-1 ecommerce:min-w-0">
+            <on type="input">
+              <set-state target="global" memberGradeMembersKeyword="{{$event.target.value}}"/>
+            </on>
+            <on type="keypress" key="Enter">
+              <!-- Enter 로 검색 — 쪽을 1 로 되돌리고 선택을 비운다 -->
+              <sequence>
+                <set-state target="global" memberGradeMembersQuery.search="{{String($event.target.value ?? '').trim()}}" :memberGradeMembersQuery.page="1" :memberGradeMembersSelectedIds="[]"/>
+                <refetch-data-source dataSourceId="memberGradeMembers"/>
+              </sequence>
+            </on>
+          </input>
+          <button data-ref="grade_members_search_button" type="button" class="ecommerce-btn ecommerce-btn-outline ecommerce:shrink-0">
+            <on type="click">
+              <sequence>
+                <set-state target="global" memberGradeMembersQuery.search="{{String(_global.memberGradeMembersKeyword ?? '').trim()}}" :memberGradeMembersQuery.page="1" :memberGradeMembersSelectedIds="[]"/>
+                <refetch-data-source dataSourceId="memberGradeMembers"/>
+              </sequence>
+            </on>
+            $t:common.search
+          </button>
+        </div>
+        <div data-ref="grade_members_actions" class="ecommerce:flex ecommerce:flex-wrap ecommerce:items-center ecommerce:gap-2">
+          <span class="ecommerce:text-sm ecommerce-text-muted ecommerce:whitespace-nowrap">$t:sirsoft-ecommerce.admin.member_grade.members.selected|count={{(_global.memberGradeMembersSelectedIds ?? []).length}}</span>
+          <button data-ref="assign_grade_button" type="button" class="ecommerce-btn ecommerce-btn-primary ecommerce-btn-sm ecommerce:whitespace-nowrap" disabled="{{_global.memberGradeMembersQuery?.can_assign !== true || (_global.memberGradeMembersSelectedIds ?? []).length === 0}}">
+            <on type="click">
+              <!-- 등급 변경 창 — 고른 회원 id 와 등급 선택지를 작업본에 싣는다. 바꿀 등급의 기본값은 지금 열린 등급이 아닌 첫 등급 -->
+              <sequence>
+                <set-state target="global" merge="shallow" memberGradeAssign="{{ { user_ids: (_global.memberGradeMembersSelectedIds ?? []), grade_id: ((_global.memberGradeMembersQuery?.grades ?? []).find(g =&gt; g.id !== _global.memberGradeMembersQuery?.grade_id)?.id ?? null), lock: false, locked_until: '', reason: '', grades: (_global.memberGradeMembersQuery?.grades ?? []), saving: false, errors: null } }}"/>
+                <open-modal target="member_grade_assign_modal"/>
+              </sequence>
+            </on>
+            $t:sirsoft-ecommerce.admin.member_grade.actions.assign
+          </button>
+          <button data-ref="export_members_button" data-if="{{_global.memberGradeMembersQuery?.can_export === true}}" type="button" class="ecommerce-btn ecommerce-btn-outline ecommerce-btn-sm ecommerce:whitespace-nowrap">
+            <on type="click">
+              <!-- 내보내기 — 이 등급·검색어로 거른 회원(고른 회원이 있으면 「선택한 것만」 기본)을 회원 등급 유형으로 내보낸다 -->
+              <sequence>
+                <set-state target="global" merge="shallow" ecommerceExportContext="{{ { type: 'member_grades', label: $t('sirsoft-ecommerce.admin.member_grade.export_label'), filters: Object.fromEntries(Object.entries({ grade_id: _global.memberGradeMembersQuery?.grade_id, search: _global.memberGradeMembersQuery?.search }).filter(([k, v]) =&gt; v !== undefined &amp;&amp; v !== null &amp;&amp; v !== '')), selected_ids: (_global.memberGradeMembersSelectedIds ?? []), total: (memberGradeMembers?.data?.total ?? 0), screen_columns: null } }}" ecommerceExportIdempotencyKey="{{$uuid()}}" :ecommerceExportCatalog="null" :ecommerceExportEstimate="null" :ecommerceExportErrors="null" :ecommerceExportIsRequesting="false" :ecommerceExportIsEstimating="false" :ecommerceExportEstimateFailed="false"/>
+                <set-state target="global">
+                  <field name="ecommerceExportForm">
+                    <field name="format" :value="null"/>
+                    <field name="column_mode" value="current"/>
+                    <field name="screen_columns" :value="null"/>
+                    <field name="fields" :value="[]"/>
+                    <field name="row_unit" :value="null"/>
+                    <field name="scope" value="{{(_global.memberGradeMembersSelectedIds ?? []).length &gt; 0 ? 'selected' : 'filter'}}"/>
+                    <field name="period">
+                      <field name="mode" value="current"/>
+                      <field name="date_type" :value="null"/>
+                      <field name="start_date" value=""/>
+                      <field name="end_date" value=""/>
+                    </field>
+                    <field name="locale_mode" value="locale"/>
+                    <field name="locale" :value="null"/>
+                    <field name="include_totals" :value="false"/>
+                    <field name="reason" value=""/>
+                  </field>
+                </set-state>
+                <set-state target="global" :ecommerceExportPeriodDefaulted="false"/>
+                <open-modal target="ecommerce_export_request_modal"/>
+                <refetch-data-source dataSourceId="ecommerceExportCatalog"/>
+              </sequence>
+            </on>
+            <icon name="file-export" class="ecommerce:text-sm"/>
+            <span>$t:sirsoft-ecommerce.admin.export.button</span>
+          </button>
+        </div>
+      </div>
+      <p data-ref="grade_members_forbidden" data-if="{{_global.memberGradeMembersForbidden === true}}" role="status" class="ecommerce:text-sm ecommerce-text-muted">$t:sirsoft-ecommerce.admin.member_grade.members.forbidden</p>
+      <div data-ref="grade_members_grid_wrap" data-if="{{_global.memberGradeMembersForbidden !== true}}" class="ecommerce:overflow-hidden">
+        <data-grid data-type="composite" data-ref="grade_members_datagrid" data="{{memberGradeMembers?.data?.data ?? []}}" idField="id" rowLabelField="name" selectable="{{_global.memberGradeMembersQuery?.can_assign === true}}" selectionScope="page" selectedIds="{{_global.memberGradeMembersSelectedIds ?? []}}" :showColumnSelector="false" selectedCountText="" :responsiveBreakpoint="768" emptyMessage="{{memberGradeMembers === undefined ? '' : $t('sirsoft-ecommerce.admin.member_grade.members.empty')}}" :pagination="true" :serverSidePagination="true" serverCurrentPage="{{memberGradeMembers?.data?.current_page ?? 1}}" serverTotalPages="{{memberGradeMembers?.data?.last_page ?? null}}" serverHasMorePages="{{!!memberGradeMembers?.data?.next_page_url}}" :pageSize="20" :alwaysShowPagination="true">
+          <blur-until-loaded sources="memberGradeMembers"/>
+          <column field="name" header="$t:sirsoft-ecommerce.admin.member_grade.members.columns.member" :sortable="false">
+            <cell>
+              <div class="ecommerce:flex ecommerce:flex-col ecommerce:min-w-0">
+                <action-menu data-type="composite" data-if="{{!!row.uuid}}" position="right">
+                  <prop name="items">
+                    <item id="view_member" href="/admin/users/{{row.uuid}}" target="_blank" label="$t:sirsoft-ecommerce.admin.member_grade.members.view_member" iconName="user"/>
+                    <item id="search_member" label="$t:sirsoft-ecommerce.admin.member_grade.members.search_member" iconName="magnifying-glass"/>
+                  </prop>
+                  <on event="onItemClick">
+                    <!-- 회원 이름 메뉴 — 「회원 정보」는 항목 자체가 새 창 링크라 갈래가 없고, 「이 회원으로 검색」만 이 등급 회원 검색어를 그 회원 이메일로 바꾼다 -->
+                    <switch>
+                      <case when="search_member">
+                        <sequence>
+                          <set-state target="global" memberGradeMembersQuery.search="{{row.email || row.name || ''}}" :memberGradeMembersQuery.page="1" memberGradeMembersKeyword="{{row.email || row.name || ''}}" :memberGradeMembersSelectedIds="[]"/>
+                          <refetch-data-source dataSourceId="memberGradeMembers"/>
+                        </sequence>
+                      </case>
+                    </switch>
+                  </on>
+                  <span title="{{row.email ?? ''}}" class="ecommerce:font-medium ecommerce:whitespace-nowrap ecommerce:text-gray-900 ecommerce:dark:text-gray-100 ecommerce:cursor-pointer ecommerce:hover:underline">{{row.nickname || row.name || ('#' + row.id)}}</span>
+                </action-menu>
+                <span class="ecommerce:text-xs ecommerce-text-muted ecommerce:truncate">{{row.email ?? ''}}</span>
+              </div>
+            </cell>
+          </column>
+          <column field="locked" header="$t:sirsoft-ecommerce.admin.member_grade.members.columns.lock" width="150px" :sortable="false">
+            <cell>
+              <span data-if="{{!!row.locked}}" class="ecommerce:inline-flex ecommerce:items-center ecommerce:gap-1 ecommerce:px-2 ecommerce:py-0.5 ecommerce:rounded-full ecommerce:whitespace-nowrap ecommerce:text-xs ecommerce:font-medium ecommerce:bg-amber-100 ecommerce:text-amber-800 ecommerce:dark:bg-amber-900/30 ecommerce:dark:text-amber-300">
+                <icon name="lock" class="ecommerce:text-xs"/>
+                <span>{{row.locked_until ? $t('sirsoft-ecommerce.admin.member_grade.members.locked_until', { date: String(row.locked_until).slice(0, 10) }) : $t('sirsoft-ecommerce.admin.member_grade.members.locked')}}</span>
+              </span>
+              <span data-if="{{!row.locked}}" class="ecommerce-text-muted">-</span>
+            </cell>
+          </column>
+          <column field="purchase_amount" header="$t:sirsoft-ecommerce.admin.member_grade.members.columns.purchase_amount" width="120px" :sortable="false">
+            <cell>
+              <!-- 금액 (5-1) — 등급 정책의 집계 기간·금액 기준으로 센 구매확정 실적 -->
+              <span class="ecommerce:text-sm ecommerce:tabular-nums ecommerce:whitespace-nowrap ecommerce:text-gray-700 ecommerce:dark:text-gray-300">{{row.purchase_amount_formatted ?? Number(row.purchase_amount ?? 0).toLocaleString()}}</span>
+            </cell>
+          </column>
+          <column field="order_count" header="$t:sirsoft-ecommerce.admin.member_grade.members.columns.order_count" width="80px" :sortable="false">
+            <cell>
+              <!-- 횟수 (5-1) — 같은 기간의 주문 수(정책 「주문 수로 셀 최소 금액」 이상) -->
+              <span class="ecommerce:text-sm ecommerce:tabular-nums ecommerce:text-gray-700 ecommerce:dark:text-gray-300">{{Number(row.order_count ?? 0).toLocaleString()}}</span>
+            </cell>
+          </column>
+          <column field="pending_grade_id" header="$t:sirsoft-ecommerce.admin.member_grade.members.columns.pending" width="130px" :sortable="false">
+            <cell>
+              <span data-if="{{!!row.pending_grade_id}}" class="ecommerce:inline-flex ecommerce:items-center ecommerce:px-2 ecommerce:py-0.5 ecommerce:rounded-full ecommerce:whitespace-nowrap ecommerce:text-xs ecommerce:font-medium ecommerce:bg-blue-100 ecommerce:text-blue-700 ecommerce:dark:bg-blue-900/30 ecommerce:dark:text-blue-300">{{$t('sirsoft-ecommerce.admin.member_grade.members.pending_to', { name: (_global.memberGradeMembersQuery?.grades ?? []).find(g =&gt; g.id === row.pending_grade_id)?.name ?? ('#' + row.pending_grade_id) })}}</span>
+              <span data-if="{{!row.pending_grade_id}}" class="ecommerce-text-muted">-</span>
+            </cell>
+          </column>
+          <column field="assigned_at" header="$t:sirsoft-ecommerce.admin.member_grade.members.columns.assigned_at" width="110px" :sortable="false">
+            <cell>
+              <span class="ecommerce:text-sm ecommerce:text-gray-700 ecommerce:dark:text-gray-300">{{row.assigned_at ? String(row.assigned_at).slice(0, 10) : '-'}}</span>
+            </cell>
+          </column>
+          <column field="created_at" header="$t:sirsoft-ecommerce.admin.member_grade.members.columns.joined_at" width="110px" :sortable="false">
+            <cell>
+              <span class="ecommerce:text-sm ecommerce-text-muted">{{row.created_at ? String(row.created_at).slice(0, 10) : '-'}}</span>
+            </cell>
+          </column>
+          <on type="change" event="onSelectionChange">
+            <!-- 고른 회원 id 묶음 — 위 [등급 변경]·[내보내기] 가 대상으로 삼는다 -->
+            <set-state target="global" memberGradeMembersSelectedIds="{{$args[0]}}"/>
+          </on>
+          <on type="change" event="onPageChange">
+            <!-- 쪽 이동 — 쪽만 갈아끼우고 다시 받는다. 다른 쪽의 선택은 이어지지 않는다(selectionScope=page) -->
+            <sequence>
+              <set-state target="global" memberGradeMembersQuery.page="{{$args[0]}}" :memberGradeMembersSelectedIds="[]"/>
+              <refetch-data-source dataSourceId="memberGradeMembers"/>
+            </sequence>
+          </on>
+        </data-grid>
+      </div>
+    </div>
+    <footer>
+      <button data-ref="close_members_button" type="button" class="ecommerce-btn ecommerce-btn-secondary">
+        <on type="click">
+          <close-modal/>
+        </on>
+        <span>$t:common.close</span>
+      </button>
+    </footer>
+  </modal>
+</partial>

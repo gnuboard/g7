@@ -1,0 +1,32 @@
+feature: 판매가 할인 관리 화면의 저장 오류 자리·최대 할인액 표시·할인 내역 기준
+
+description: |
+  타임세일·기획전·회원 등급 폼의 저장 오류는 틀린 입력칸 바로 아래에 나온다. 기획전 할인 표는 보낸 줄 번호를 등급으로
+  되짚는다. 최대 할인액은 0 과 빈 값이 모두 무제한이라 0 으로 저장된 값은 빈칸으로 보인다. 주문 상세의 할인 내역은
+  주문 당시 전체 기준임을 적는다.
+
+axes:
+  case:
+    - time_sale_product_line_errors
+    - time_sale_grade_line_errors
+    - time_sale_errors_cleared_on_row_move
+    - exhibition_errors_cleared_on_section_move
+    - exhibition_discount_errors
+    - member_grade_shipping_error
+    - max_discount_zero_shown_blank
+    - order_line_discount_basis_note
+
+effects:
+  - time_sale_line_error_under_its_field  # 값·최대 할인액·수량 오류가 그 칸 아래
+  - time_sale_product_id_error_in_product_cell  # 상품 중복·없음 오류는 상품 정보 아래
+  - grade_line_error_under_its_field  # 등급 추가 할인 줄 오류가 그 칸 아래
+  - exhibition_section_errors_cleared_on_move  # 구역을 빼거나 옮기면 구역 오류를 지운다
+  - time_sale_row_errors_cleared_on_move  # 줄을 빼거나 순서를 바꾸면 그 표의 오류를 지운다
+  - exhibition_rate_error_mapped_to_grade  # 보낸 줄 번호를 등급으로 되짚어 그 등급 칸 아래
+  - exhibition_row_errors_cleared_on_save  # 다시 저장하면 앞 오류를 지운다
+  - shipping_threshold_error_before_overseas  # 기준 금액 오류가 「해외 배송」 체크보다 앞
+  - max_discount_zero_loaded_as_blank  # 저장값 0(무제한)은 불러올 때 빈칸
+  - discount_details_note_order_time_basis  # 할인 내역 펼침의 「주문 당시 전체 기준」
+
+test_files:
+  - modules/_bundled/sirsoft-ecommerce/resources/js/__tests__/layouts/saleAdminFieldErrors.test.ts

@@ -44,10 +44,19 @@
    오작동하지 않습니다. ⑶ 적용 직후 발행하는 **새 액션** `sirsoft-ecommerce.currency.after_apply_rates`
    — `settings.after_save` 를 서비스에서 발행하면 컨트롤러 전용 계약이 깨지고 그 훅을 구독하는
    제공자 플러그인과 무한 재귀합니다.
-2. **금액은 계산기 하나만 지난다.** `OrderCalculationService` 의 9단계 계산이 상품 상세·
-   장바구니·체크아웃·주문 생성·결제 완료 검증·부분 취소 **여섯 지점 전부**의 단일 출처입니다.
-   화면마다 금액을 다시 계산하면 같은 장바구니가 화면마다 다른 값을 보이게 되고, 그 어긋남은
-   결제 금액 검증에서야 예외로 드러납니다.
+2. **금액은 계산기 하나만 지난다.** `OrderCalculationService` 의 계산이 장바구니·임시주문
+   생성·주문서 조회·주문서 갱신·주문 생성(결제 완료 검증 포함)·부분 취소 **여섯 지점 전부**의
+   단일 출처입니다. 상품 상세·목록·찜의 「판매가 할인 후 가격」은 계산기를 부르지 않고
+   `PriceQuoteService` 가 계산기와 **같은 판매가 할인 엔진**(`SalePriceDiscountEngine`, 견적 모드)으로
+   냅니다 — 표시 가격이고, 금액 확정은 언제나 계산기입니다. 화면마다 금액을 다시 계산하면 같은
+   장바구니가 화면마다 다른 값을 보이게 되고, 그 어긋남은 결제 금액 검증에서야 예외로 드러납니다.
+   1.5.0 부터 새 주문은 계산 판 2(`order_meta.calculation_version=2`: 판매가 할인 층, 남은 금액
+   비례 배분, 모든 공제 뒤 과세 확정)를 쓰고, 판이 없는 기존 주문의 재계산(부분 취소)은 판 1 그대로
+   돕니다. 구매확정은 고객·관리자·자동 세 주체 모두 `PurchaseConfirmationService` 한 경로를 지나고, 확정 주체는 `confirm_source` 로 남습니다.
+   금액은 **기준 통화가 쓰는 소수 자리까지** 계산합니다(원·엔은 정수, 달러는 2자리). 할인·배송비·
+   안분·부가세처럼 금액을 만드는 자리에서 `(int)`·`floor` 를 직접 쓰지 말고 `Support/BaseMoney` 를
+   지나세요 — 주문을 다시 계산할 때는 `BaseMoney::forOrder($order)` 가 주문 시점 자릿수를 씁니다.
+   소수를 잘라 내면 원화 상점에서는 드러나지 않고 달러 기준 상점에서만 금액이 줄어듭니다.
 3. **통화는 설정이 정하고, 거래 시점에 동결된다.** 기본 통화(저장 기준)·표시 통화(구매자
    선택)·결제 통화(PG 청구)는 각각 따로 설정되며 셋이 모두 다를 수 있습니다. 주문이 생기면
    그 시점의 통화·소수 자릿수·절사 규칙·환산 분모가 `currency_snapshot` 에 박제되고, 이후
@@ -351,14 +360,14 @@ null 아님으로 가정하지 마세요 — 작성자 표시는 `ProductReview:
 <!-- @generated:extension-points-summary START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
 | 확장점 | 수 | 상세 |
 |---|---|---|
-| 발행 훅 | 767개 | [발행 훅](docs/extension-points.md#발행-훅) |
-| 구독 훅 | 288개 | [구독 훅](docs/extension-points.md#구독-훅) |
-| 훅 리스너 | 66개 | [훅 리스너](docs/extension-points.md#훅-리스너) |
-| 레이아웃 확장 | 16개 | [레이아웃 확장](docs/extension-points.md#레이아웃-확장) |
+| 발행 훅 | 776개 | [발행 훅](docs/extension-points.md#발행-훅) |
+| 구독 훅 | 283개 | [구독 훅](docs/extension-points.md#구독-훅) |
+| 훅 리스너 | 70개 | [훅 리스너](docs/extension-points.md#훅-리스너) |
+| 레이아웃 확장 | 19개 | [레이아웃 확장](docs/extension-points.md#레이아웃-확장) |
 | 미들웨어 | 4개 | [미들웨어](docs/extension-points.md#미들웨어) |
 | 브로드캐스트 채널 | 0개 | [브로드캐스트 채널](docs/extension-points.md#브로드캐스트-채널) |
-| 스케줄 | 17개 | [스케줄](docs/extension-points.md#스케줄) |
-| 알림 정의 | 74개 | [알림 정의](docs/extension-points.md#알림-정의) |
+| 스케줄 | 23개 | [스케줄](docs/extension-points.md#스케줄) |
+| 알림 정의 | 73개 | [알림 정의](docs/extension-points.md#알림-정의) |
 <!-- @generated:extension-points-summary END -->
 
 <!-- @intent START -->
@@ -418,7 +427,7 @@ CRUD 를 바꾸고 싶으면 이 4종 중 하나를 잡으면 되고, 이 모듈
 - [ ] 다국어 키 추가 시 ko·en 동시 반영 + 번들 ja 언어팩 증분 동기화
 - [ ] 다국어 값(JSON 다국어 컬럼·설정)을 표시용으로 고를 때는 `App\Support\LocalizedValue::pick($value)` — 요청 언어 → 사이트 기본 언어 → 영어 순(7.1.1, 공개 #148). `['ko']`·`config('app.fallback_locale')` 고정 대체는 강제 검사(`tests/Unit/I18n/MultilingualValueFallbackGuardTest.php`)가 막는다
 - [ ] 화면에서 다국어 값을 고를 때는 레이아웃 `$localized(x)` · 핸들러 `G7Core.locale.pick(x)`(요청 언어 → 사이트 기본 언어 → 영어, engine-v1.81.0). `?.ko ??` 고정 대체는 강제 검사가 막는다. 언어 이름은 대문자 코드가 아니라 언어팩 이름(`appConfig.localeNames`)으로 보인다(공개 #148)
-- [ ] 금액 계산 경로를 건드렸다면 여섯 소비 지점(상품 상세·장바구니·체크아웃·주문 생성·결제 검증·부분 취소)에 같은 결과가 도달하는지 확인
+- [ ] 금액 계산 경로를 건드렸다면 여섯 소비 지점(장바구니·임시주문 생성·주문서 조회·주문서 갱신·주문 생성·부분 취소)에 같은 결과가 도달하는지, 판매가 할인 규칙을 건드렸다면 상세·목록 견적(`PriceQuoteService`)도 같은 값을 내는지 확인
 - [ ] 통화가 관여하는 표시·기록을 추가할 때 다국어 문구는 `:amount` 로 중립, 과거 거래 표기는 `currency_snapshot` 경유
 - [ ] 회원 항목 선언(`getFields()`)을 바꿀 때는 `src/lang/{ko,en}/fields.php` 의 이름과 안내 문구, 값 핸들러(`Fields\UserPreferenceFieldHandler`), 선택지 리스너(`UserPreferenceFieldDefinitionListener`), 응답 리스너가 같은 키를 쓰는지 함께 확인한다. 두 칸의 검증이나 저장을 `core.user.*` 훅 리스너로 다시 만들지 않는다(이중 검증, 이중 저장)
 - [ ] 주문서에 칸을 더하거나 주문자, 배송지 칸의 필수 여부를 바꿀 때는 `CreateOrderRequest` 에 규칙을 직접 적지 말고 주문서 항목 집합(`Fields\OrderContactFields`, `module.php` 의 `orderContactFields()`)을 거친다. 잠긴 항목을 풀거나 새 항목을 잠글 때는 `OrderContactFields::LOCKED_FIELDS`, 선언의 `locks`, 요청의 고정 규칙을 함께 고친다
@@ -499,10 +508,10 @@ CRUD 를 바꾸고 싶으면 이 4종 중 하나를 잡으면 되고, 이 모듈
 <!-- @generated:test-commands START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
 | 종류 | 개수 | 위치 |
 |---|---|---|
-| PHPUnit | 935개 | `modules/_bundled/sirsoft-ecommerce/tests` |
-| Vitest | 362개 | `vitest.config.ts` |
-| Playwright | 93개 | `tests/Playwright` |
-| 시나리오 매니페스트 | 607개 | `tests/scenarios` |
+| PHPUnit | 970개 | `modules/_bundled/sirsoft-ecommerce/tests` |
+| Vitest | 368개 | `vitest.config.ts` |
+| Playwright | 94개 | `tests/Playwright` |
+| 시나리오 매니페스트 | 616개 | `tests/scenarios` |
 
 기저 TestCase: `tests/ModuleTestCase.php` — 확장 테스트는 이 클래스를 상속합니다 (`Tests\TestCase` 직접 상속 금지).
 

@@ -6,7 +6,13 @@
   에 따로 둔다(배열 칸을 점 경로로 쓰면 배열이 객체로 바뀌기 때문이다). 저장 본문은 [저장] 이 API 모양으로 다시 짠다.
   새 구역·새 탭의 열쇠는 `new-…` 임시 값이고, 기존 구역의 열쇠는 그 id 문자열이다 — 서버는 열쇠가 기존 id 면 그 줄을 고친다.
   등록 진입은 같은 레이아웃의 수정 화면에서 넘어와도 직전 값이 남지 않게 `form: null` 로 먼저 비운 뒤 「본문 1 + 상품 묶음 1」
-  로 시작한다(S30). 이미지는 고르는 즉시 올라간다 — 등록에서는 임시 키(`ui.imageTempKey`)에, 수정에서는 기획전 id 에 묶인다. -->
+  로 시작한다(S30). 이미지는 고르는 즉시 올라간다 — 등록에서는 임시 키(`ui.imageTempKey`)에, 수정에서는 기획전 id 에 묶인다.
+  기획전 할인: 기본 할인은 `form.discount`(화면 모양, `_partial_discount` 머리 주석)·`form.conditions`(공용 조건 조각),
+  묶음 덮어쓰기는 `form.sections[].discount` = {override, rate_map, type_map, max_map}(줄마다 율·1개당 정액·최대 할인액). 저장 때 API 모양 `discount`·`sections[].discount` 로 바꿔 싣되,
+  할인 편집 권한이 없으면 두 키를 아예 싣지 않는다(서버도 권한 없으면 무시한다). 묶음 덮어쓰기는 표만 다르고 기간·조건·중복·끝자리·사용
+  여부는 기본 할인 값을 함께 싣는다. 잠금 `_computed.discountReadOnly`(= 폼 읽기 전용 또는 할인 편집 권한 없음 — 수정은 상세 응답
+  can_edit_discount, 등록은 목록 abilities.can_edit_discount)를 공용 조건 조각 잠금 `conditionsReadOnly` 도 그대로 쓴다.
+  끝자리 통화는 쇼핑몰 기준통화(`_computed.discountBaseCurrency`). -->
 <layout name="admin_ecommerce_exhibition_form" version="1.0.0" extends="_admin_base">
   <meta leave_guard="{{_local.hasChanges === true}}" title="{{route.id ? '$t:sirsoft-ecommerce.admin.exhibition.form.title_edit' : '$t:sirsoft-ecommerce.admin.exhibition.form.title_create'}}"/>
   <!-- 수정 진입일 때만 원본을 받아 폼을 통째로 갈아 끼운다(_merge=replace — 직전 기획전 값이 깊은 병합으로 남지 않게).
@@ -14,7 +20,7 @@
   <data-source id="exhibition" label_key="$t:sirsoft-ecommerce.editor.data_source.exhibition" type="api" endpoint="/api/modules/sirsoft-ecommerce/admin/exhibitions/{{route.id}}" method="GET" if="{{!!route.id}}" :refetchOnMount="true" :auto_fetch="true" :auth_required="true" loading_strategy="blocking">
     <init-local>
       <field name="_merge" value="replace"/>
-      <field name="form" value="{{({ slug: data.slug ?? '', exhibition_category_id: data.exhibition_category_id ?? null, title: data.title ?? {}, subtitle: data.subtitle ?? {}, starts_at: data.starts_at ?? '', ends_at: data.ends_at ?? '', after_end: data.after_end ?? 'show_ended', is_visible: data.is_visible !== false, use_tabs: (data.tabs ?? []).length &gt; 0, tabs: (data.tabs ?? []).map(t =&gt; ({ key: String(t.key), name: t.name ?? {} })), sections: (data.sections ?? []).map(s =&gt; ({ key: String(s.key), tab_key: s.tab_key != null ? String(s.tab_key) : null, type: s.type, title: s.title ?? {}, initial_count: s.initial_count ?? 10, link_url: s.link_url ?? '', link_new_window: s.link_new_window === true, products: s.products ?? [], coupons: s.coupons ?? [], images: s.images ?? {} })), section_contents: Object.fromEntries((data.sections ?? []).filter(s =&gt; s.type === 'content').map(s =&gt; [String(s.key), s.content ?? {}])), images: data.images ?? {} })}}"/>
+      <field name="form" value="{{({ slug: data.slug ?? '', exhibition_category_id: data.exhibition_category_id ?? null, title: data.title ?? {}, subtitle: data.subtitle ?? {}, starts_at: data.starts_at ?? '', ends_at: data.ends_at ?? '', after_end: data.after_end ?? 'show_ended', is_visible: data.is_visible !== false, use_tabs: (data.tabs ?? []).length &gt; 0, tabs: (data.tabs ?? []).map(t =&gt; ({ key: String(t.key), name: t.name ?? {} })), sections: (data.sections ?? []).map(s =&gt; ({ key: String(s.key), tab_key: s.tab_key != null ? String(s.tab_key) : null, type: s.type, title: s.title ?? {}, initial_count: s.initial_count ?? 10, link_url: s.link_url ?? '', link_new_window: s.link_new_window === true, products: s.products ?? [], coupons: s.coupons ?? [], discount: { override: !!s.discount, rate_map: Object.fromEntries((s.discount?.rates ?? []).map(r =&gt; [r.grade_id == null ? 'base' : String(r.grade_id), String((r.discount_type === 'fixed' ? r.amount : r.rate) ?? '')])), type_map: Object.fromEntries((s.discount?.rates ?? []).map(r =&gt; [r.grade_id == null ? 'base' : String(r.grade_id), r.discount_type === 'fixed' ? 'fixed' : 'rate'])), max_map: Object.fromEntries((s.discount?.rates ?? []).map(r =&gt; [r.grade_id == null ? 'base' : String(r.grade_id), Number(r.max_discount_amount) &gt; 0 ? String(r.max_discount_amount) : ''])) }, images: s.images ?? {} })), section_contents: Object.fromEntries((data.sections ?? []).filter(s =&gt; s.type === 'content').map(s =&gt; [String(s.key), s.content ?? {}])), discount: ((d) =&gt; ({ is_active: d?.is_active === true, rate_map: Object.fromEntries((d?.rates ?? []).map(r =&gt; [r.grade_id == null ? 'base' : String(r.grade_id), String((r.discount_type === 'fixed' ? r.amount : r.rate) ?? '')])), type_map: Object.fromEntries((d?.rates ?? []).map(r =&gt; [r.grade_id == null ? 'base' : String(r.grade_id), r.discount_type === 'fixed' ? 'fixed' : 'rate'])), max_map: Object.fromEntries((d?.rates ?? []).map(r =&gt; [r.grade_id == null ? 'base' : String(r.grade_id), Number(r.max_discount_amount) &gt; 0 ? String(r.max_discount_amount) : ''])), period_mode: d?.period_mode === 'custom' ? 'custom' : 'follow', starts_at: d?.starts_at ?? '', ends_at: d?.ends_at ?? '', exclusive: d ? d.exclusive !== false : true, coupon_blocked: d?.coupon_blocked === true, rounding_unit: String(((d?.rounding ?? {})[_global.modules?.['sirsoft-ecommerce']?.language_currency?.default_currency ?? ''] ?? Object.values(d?.rounding ?? {})[0])?.unit ?? ''), rounding_method: ((d?.rounding ?? {})[_global.modules?.['sirsoft-ecommerce']?.language_currency?.default_currency ?? ''] ?? Object.values(d?.rounding ?? {})[0])?.method ?? 'floor' }))(data.discount), conditions: data.discount?.conditions ?? null, images: data.images ?? {} })}}"/>
     </init-local>
     <error-handling>
       <on-code code="403">
@@ -80,8 +86,62 @@
     <params owner_type="exhibition"/>
     <fallback :data="null"/>
   </data-source>
+  <!-- 회원 등급 목록 — 기획전 할인 등급별 할인율 표의 줄. 등급 읽기 권한이 없거나 받지 못하면 기본 줄만 보인다 -->
+  <data-source id="memberGrades" label_key="$t:sirsoft-ecommerce.editor.data_source.memberGrades" type="api" endpoint="/api/modules/sirsoft-ecommerce/admin/member-grades" method="GET" :auto_fetch="true" :auth_required="true" loading_strategy="background">
+    <fallback :data="null"/>
+    <error-handling>
+      <default>
+        <!-- 등급을 받지 못해도 폼은 쓴다 — 할인율 표가 기본 줄만 남는다 -->
+        <suppress/>
+      </default>
+    </error-handling>
+  </data-source>
+  <!-- 분류 선택지 — 계층 전체를 받아 「상위 > 하위」 이름으로 펼친다(하위 분류는 판정 때 자동 포함) -->
+  <data-source id="discountConditionCategories" label_key="$t:sirsoft-ecommerce.editor.data_source.discountConditionCategories" type="api" endpoint="/api/modules/sirsoft-ecommerce/admin/categories/tree" method="GET" :auto_fetch="true" :auth_required="true" loading_strategy="background">
+    <fallback :data="null"/>
+    <error-handling>
+      <default>
+        <!-- 받지 못해도 폼은 쓴다 — 분류 칸만 빈 선택지 -->
+        <suppress/>
+      </default>
+    </error-handling>
+  </data-source>
+  <!-- 브랜드 선택지 -->
+  <data-source id="discountConditionBrands" label_key="$t:sirsoft-ecommerce.editor.data_source.discountConditionBrands" type="api" endpoint="/api/modules/sirsoft-ecommerce/admin/brands" method="GET" :auto_fetch="true" :auth_required="true" loading_strategy="background">
+    <params :per_page="100"/>
+    <fallback :data="null"/>
+    <error-handling>
+      <default>
+        <!-- 받지 못해도 폼은 쓴다 — 브랜드 칸만 빈 선택지 -->
+        <suppress/>
+      </default>
+    </error-handling>
+  </data-source>
+  <!-- 상품 라벨 선택지 — 판정은 「지금 붙어 있는」 라벨 기준이다 -->
+  <data-source id="discountConditionLabels" label_key="$t:sirsoft-ecommerce.editor.data_source.discountConditionLabels" type="api" endpoint="/api/modules/sirsoft-ecommerce/admin/product-labels" method="GET" :auto_fetch="true" :auth_required="true" loading_strategy="background">
+    <fallback :data="null"/>
+    <error-handling>
+      <default>
+        <!-- 받지 못해도 폼은 쓴다 — 라벨 칸만 빈 선택지 -->
+        <suppress/>
+      </default>
+    </error-handling>
+  </data-source>
+  <!-- 결제수단·배송 국가 선택지 — 쇼핑몰 설정의 사용 중인 결제수단·배송 국가(설정 읽기 권한이 없으면 빈 선택지) -->
+  <data-source id="discountConditionSettings" label_key="$t:sirsoft-ecommerce.editor.data_source.discountConditionSettings" type="api" endpoint="/api/modules/sirsoft-ecommerce/admin/settings" method="GET" :auto_fetch="true" :auth_required="true" loading_strategy="background">
+    <fallback :data="null"/>
+    <error-handling>
+      <default>
+        <!-- 받지 못해도 폼은 쓴다 — 결제수단·국가 칸만 빈 선택지 -->
+        <suppress/>
+      </default>
+    </error-handling>
+  </data-source>
   <computed name="exhibitionSectionCounts">{{(() =&gt; { const s = _local.form?.sections ?? []; const c = t =&gt; s.filter(x =&gt; x.type === t).length; return { total: s.length, content: c('content'), image: c('image'), products: c('products'), coupons: c('coupons'), links: s.reduce((n, x) =&gt; n + (x.type === 'products' ? (x.products ?? []).length : 0), 0) }; })()}}</computed>
   <computed name="isReadOnly">{{route.id ? exhibition?.data?.abilities?.can_update !== true : exhibition_abilities?.data?.abilities?.can_create !== true}}</computed>
+  <computed name="discountReadOnly">{{_computed.isReadOnly || (route.id ? exhibition?.data?.can_edit_discount !== true : exhibition_abilities?.data?.abilities?.can_edit_discount !== true)}}</computed>
+  <computed name="conditionsReadOnly">{{_computed.discountReadOnly}}</computed>
+  <computed name="discountBaseCurrency">{{_global.modules?.['sirsoft-ecommerce']?.language_currency?.default_currency ?? ''}}</computed>
   <permissions>
     <permission>sirsoft-ecommerce.exhibitions.read</permission>
   </permissions>
@@ -92,7 +152,7 @@
     <!-- 등록 진입: 같은 레이아웃의 수정 화면에서 넘어오면 엔진이 _local 을 비우지 않아 직전 기획전 값이 남는다 — form 을 null 로 먼저 지운다 -->
     <set-state if="{{!route.id}}" target="local" :form="null"/>
     <!-- 화면 상태 초기화 — 이미지·본문 미디어 임시 키는 진입마다 새로 뽑는다(이전 편집의 임시 파일이 딸려오지 않게) -->
-    <set-state target="local" :isSaving="false" :hasChanges="false" :errors="null">
+    <set-state target="local" :isSaving="false" :hasChanges="false" :errors="null" :discountRowErrors="null">
       <field name="ui">
         <field name="imageTempKey" value="{{$uuid()}}"/>
         <field name="contentMediaTempKey" value="{{$uuid()}}"/>
@@ -120,6 +180,20 @@
         <field name="sections" value="{{[{ key: 'new-' + $uuid().slice(0, 8), tab_key: null, type: 'content', title: {}, initial_count: 10, link_url: '', link_new_window: false, products: [], coupons: [], images: {} }, { key: 'new-' + $uuid().slice(0, 8), tab_key: null, type: 'products', title: {}, initial_count: 10, link_url: '', link_new_window: false, products: [], coupons: [], images: {} }]}}"/>
         <field name="section_contents" :value="{}"/>
         <field name="images" :value="{}"/>
+        <field name="discount">
+          <field name="is_active" :value="false"/>
+          <field name="rate_map" :value="{}"/>
+          <field name="type_map" :value="{}"/>
+          <field name="max_map" :value="{}"/>
+          <field name="period_mode" value="follow"/>
+          <field name="starts_at" value=""/>
+          <field name="ends_at" value=""/>
+          <field name="exclusive" :value="true"/>
+          <field name="coupon_blocked" :value="false"/>
+          <field name="rounding_unit" value=""/>
+          <field name="rounding_method" value="floor"/>
+        </field>
+        <field name="conditions" :value="null"/>
       </field>
     </set-state>
   </init>
@@ -140,7 +214,7 @@
         <icon name="triangle-exclamation" size="sm" class="ecommerce:text-red-600 ecommerce:dark:text-red-400 ecommerce:flex-shrink-0 ecommerce:mt-0.5"/>
         <div>
           <h3 class="ecommerce-tone-error-strong ecommerce:text-sm ecommerce:font-medium">$t:common.validation_error</h3>
-          <ul data-if="{{typeof _local.errors === 'object'}}" data-each="message in Object.entries(_local.errors ?? {}).flatMap(([field, messages]) =&gt; Array.isArray(messages) ? messages : [messages])" class="ecommerce:mt-2 ecommerce:list-disc ecommerce:list-inside ecommerce:space-y-1">
+          <ul data-if="{{typeof _local.errors === 'object'}}" data-each="message in Object.entries(_local.errors ?? {}).flatMap(([field, messages]) =&gt; Array.isArray(messages) ? messages : [messages]).filter(message =&gt; !!message)" class="ecommerce:mt-2 ecommerce:list-disc ecommerce:list-inside ecommerce:space-y-1">
             <li class="ecommerce-tone-error-soft ecommerce:text-sm">{{message}}</li>
           </ul>
         </div>
@@ -148,6 +222,9 @@
       <div data-ref="form_sections" data-key="form" data-track-changes data-debounce="300" class="ecommerce:space-y-6">
         <include src="partials/admin_ecommerce_exhibition_form/_partial_basic_info.g7.html"/>
         <include src="partials/admin_ecommerce_exhibition_form/_partial_images.g7.html"/>
+        <include src="partials/admin_ecommerce_exhibition_form/_partial_discount.g7.html"/>
+        <!-- 기획전 할인의 공통 조건(대상·시기·주문) — 공용 조각이 form.conditions 를 고치고, 저장 때 discount.conditions 로 싣는다 -->
+        <include src="partials/common/_discount_conditions.g7.html"/>
         <include src="partials/admin_ecommerce_exhibition_form/_partial_sections.g7.html"/>
         <!-- 목록·저장은 화면 아래 고정 줄 — 쿠폰·상품 등록 화면과 같은 자리다 -->
         <div data-ref="footer_buttons" class="ecommerce-sticky-footer-buttons">
@@ -167,20 +244,22 @@
                 id 로 바뀌므로). 수정은 응답으로 폼을 갈아 끼운다 — 그대로 두면 다음 저장에서 새 구역이 또 만들어진다.
                 스타일이 정책에 따라 빠졌으면(warnings) 성공 안내 뒤 따로 알린다 -->
               <sequence>
-                <set-state target="local" :isSaving="true" :errors="null"/>
-                <api-call :auth_required="true" target="{{route.id ? '/api/modules/sirsoft-ecommerce/admin/exhibitions/' + route.id : '/api/modules/sirsoft-ecommerce/admin/exhibitions'}}" method="{{route.id ? 'PUT' : 'POST'}}" body="{{(() =&gt; { const f = _local.form ?? {}; const useTabs = f.use_tabs === true &amp;&amp; (f.tabs ?? []).length &gt; 0; return Object.assign({ slug: f.slug ?? '', exhibition_category_id: f.exhibition_category_id ? Number(f.exhibition_category_id) : null, title: f.title ?? {}, subtitle: f.subtitle ?? {}, starts_at: f.starts_at || null, ends_at: f.ends_at || null, after_end: f.after_end ?? 'show_ended', is_visible: f.is_visible !== false, content_media_temp_key: _local.ui?.contentMediaTempKey ?? null, tabs: useTabs ? (f.tabs ?? []).map(t =&gt; ({ key: t.key, name: t.name ?? {} })) : [], sections: (f.sections ?? []).map(s =&gt; ({ key: s.key, tab_key: useTabs ? (s.tab_key ?? null) : null, type: s.type, title: s.type === 'products' ? (s.title ?? {}) : null, content: s.type === 'content' ? ((f.section_contents ?? {})[s.key] ?? {}) : null, initial_count: s.type === 'products' ? Number(s.initial_count ?? 10) : null, product_ids: s.type === 'products' ? (s.products ?? []).map(p =&gt; p.product_id) : [], coupon_ids: s.type === 'coupons' ? (s.coupons ?? []).map(c =&gt; c.coupon_id) : [], link_url: s.type === 'image' ? (s.link_url || null) : null, link_new_window: s.type === 'image' ? s.link_new_window === true : false })) }, route.id ? {} : { image_temp_key: _local.ui?.imageTempKey ?? null }); })()}}">
+                <set-state target="local" :isSaving="true" :errors="null" :discountRowErrors="null"/>
+                <api-call :auth_required="true" target="{{route.id ? '/api/modules/sirsoft-ecommerce/admin/exhibitions/' + route.id : '/api/modules/sirsoft-ecommerce/admin/exhibitions'}}" method="{{route.id ? 'PUT' : 'POST'}}" body="{{(() =&gt; { const f = _local.form ?? {}; const useTabs = f.use_tabs === true &amp;&amp; (f.tabs ?? []).length &gt; 0; const canD = _computed?.discountReadOnly === false; const toRates = (m, t, x) =&gt; { const e = Object.entries(m ?? {}).filter(([k, v]) =&gt; v !== '' &amp;&amp; v != null); return [...e.filter(([k]) =&gt; k === 'base'), ...e.filter(([k]) =&gt; k !== 'base')].map(([k, v]) =&gt; { const fixed = (t ?? {})[k] === 'fixed'; const mx = (x ?? {})[k]; return { grade_id: k === 'base' ? null : Number(k), discount_type: fixed ? 'fixed' : 'rate', [fixed ? 'amount' : 'rate']: Number(v), max_discount_amount: (mx === '' || mx == null) ? null : Number(mx) }; }); }; const d = f.discount ?? {}; const custom = d.period_mode === 'custom'; const cur = _computed?.discountBaseCurrency ?? ''; const baseD = { is_active: d.is_active === true, rates: toRates(d.rate_map, d.type_map, d.max_map), period_mode: custom ? 'custom' : 'follow', starts_at: custom ? (d.starts_at || null) : null, ends_at: custom ? (d.ends_at || null) : null, conditions: f.conditions ?? null, exclusive: d.exclusive !== false, coupon_blocked: d.coupon_blocked === true, rounding: d.rounding_unit &amp;&amp; cur ? { [cur]: { unit: String(d.rounding_unit), method: d.rounding_method || 'floor' } } : null }; return Object.assign({ slug: f.slug ?? '', exhibition_category_id: f.exhibition_category_id ? Number(f.exhibition_category_id) : null, title: f.title ?? {}, subtitle: f.subtitle ?? {}, starts_at: f.starts_at || null, ends_at: f.ends_at || null, after_end: f.after_end ?? 'show_ended', is_visible: f.is_visible !== false, content_media_temp_key: _local.ui?.contentMediaTempKey ?? null, tabs: useTabs ? (f.tabs ?? []).map(t =&gt; ({ key: t.key, name: t.name ?? {} })) : [], sections: (f.sections ?? []).map(s =&gt; ({ key: s.key, tab_key: useTabs ? (s.tab_key ?? null) : null, type: s.type, title: s.type === 'products' ? (s.title ?? {}) : null, content: s.type === 'content' ? ((f.section_contents ?? {})[s.key] ?? {}) : null, initial_count: s.type === 'products' ? Number(s.initial_count ?? 10) : null, product_ids: s.type === 'products' ? (s.products ?? []).map(p =&gt; p.product_id) : [], coupon_ids: s.type === 'coupons' ? (s.coupons ?? []).map(c =&gt; c.coupon_id) : [], link_url: s.type === 'image' ? (s.link_url || null) : null, link_new_window: s.type === 'image' ? s.link_new_window === true : false, ...(canD &amp;&amp; s.type === 'products' ? { discount: s.discount?.override === true ? { ...baseD, override: true, rates: toRates(s.discount?.rate_map, s.discount?.type_map, s.discount?.max_map) } : null } : {}) })) }, canD ? { discount: baseD } : {}, route.id ? {} : { image_temp_key: _local.ui?.imageTempKey ?? null }); })()}}">
                   <success>
                     <set-state target="local" :isSaving="false" :hasChanges="false" :errors="null"/>
                     <toast type="success" message="{{response?.message || (route.id ? '$t:sirsoft-ecommerce.admin.exhibition.messages.updated' : '$t:sirsoft-ecommerce.admin.exhibition.messages.created')}}"/>
                     <toast if="{{!!response?.data?.warnings?.message}}" type="warning" message="{{response?.data?.warnings?.message}}"/>
-                    <set-state if="{{!!route.id}}" target="local" form="{{({ slug: response.data.slug ?? '', exhibition_category_id: response.data.exhibition_category_id ?? null, title: response.data.title ?? {}, subtitle: response.data.subtitle ?? {}, starts_at: response.data.starts_at ?? '', ends_at: response.data.ends_at ?? '', after_end: response.data.after_end ?? 'show_ended', is_visible: response.data.is_visible !== false, use_tabs: (response.data.tabs ?? []).length &gt; 0, tabs: (response.data.tabs ?? []).map(t =&gt; ({ key: String(t.key), name: t.name ?? {} })), sections: (response.data.sections ?? []).map(s =&gt; ({ key: String(s.key), tab_key: s.tab_key != null ? String(s.tab_key) : null, type: s.type, title: s.title ?? {}, initial_count: s.initial_count ?? 10, link_url: s.link_url ?? '', link_new_window: s.link_new_window === true, products: s.products ?? [], coupons: s.coupons ?? [], images: s.images ?? {} })), section_contents: Object.fromEntries((response.data.sections ?? []).filter(s =&gt; s.type === 'content').map(s =&gt; [String(s.key), s.content ?? {}])), images: response.data.images ?? {} })}}" :hasChanges="false"/>
+                    <set-state if="{{!!route.id}}" target="local" form="{{({ slug: response.data.slug ?? '', exhibition_category_id: response.data.exhibition_category_id ?? null, title: response.data.title ?? {}, subtitle: response.data.subtitle ?? {}, starts_at: response.data.starts_at ?? '', ends_at: response.data.ends_at ?? '', after_end: response.data.after_end ?? 'show_ended', is_visible: response.data.is_visible !== false, use_tabs: (response.data.tabs ?? []).length &gt; 0, tabs: (response.data.tabs ?? []).map(t =&gt; ({ key: String(t.key), name: t.name ?? {} })), sections: (response.data.sections ?? []).map(s =&gt; ({ key: String(s.key), tab_key: s.tab_key != null ? String(s.tab_key) : null, type: s.type, title: s.title ?? {}, initial_count: s.initial_count ?? 10, link_url: s.link_url ?? '', link_new_window: s.link_new_window === true, products: s.products ?? [], coupons: s.coupons ?? [], discount: { override: !!s.discount, rate_map: Object.fromEntries((s.discount?.rates ?? []).map(r =&gt; [r.grade_id == null ? 'base' : String(r.grade_id), String((r.discount_type === 'fixed' ? r.amount : r.rate) ?? '')])), type_map: Object.fromEntries((s.discount?.rates ?? []).map(r =&gt; [r.grade_id == null ? 'base' : String(r.grade_id), r.discount_type === 'fixed' ? 'fixed' : 'rate'])), max_map: Object.fromEntries((s.discount?.rates ?? []).map(r =&gt; [r.grade_id == null ? 'base' : String(r.grade_id), Number(r.max_discount_amount) &gt; 0 ? String(r.max_discount_amount) : ''])) }, images: s.images ?? {} })), section_contents: Object.fromEntries((response.data.sections ?? []).filter(s =&gt; s.type === 'content').map(s =&gt; [String(s.key), s.content ?? {}])), discount: ((d) =&gt; ({ is_active: d?.is_active === true, rate_map: Object.fromEntries((d?.rates ?? []).map(r =&gt; [r.grade_id == null ? 'base' : String(r.grade_id), String((r.discount_type === 'fixed' ? r.amount : r.rate) ?? '')])), type_map: Object.fromEntries((d?.rates ?? []).map(r =&gt; [r.grade_id == null ? 'base' : String(r.grade_id), r.discount_type === 'fixed' ? 'fixed' : 'rate'])), max_map: Object.fromEntries((d?.rates ?? []).map(r =&gt; [r.grade_id == null ? 'base' : String(r.grade_id), Number(r.max_discount_amount) &gt; 0 ? String(r.max_discount_amount) : ''])), period_mode: d?.period_mode === 'custom' ? 'custom' : 'follow', starts_at: d?.starts_at ?? '', ends_at: d?.ends_at ?? '', exclusive: d ? d.exclusive !== false : true, coupon_blocked: d?.coupon_blocked === true, rounding_unit: String(((d?.rounding ?? {})[_global.modules?.['sirsoft-ecommerce']?.language_currency?.default_currency ?? ''] ?? Object.values(d?.rounding ?? {})[0])?.unit ?? ''), rounding_method: ((d?.rounding ?? {})[_global.modules?.['sirsoft-ecommerce']?.language_currency?.default_currency ?? ''] ?? Object.values(d?.rounding ?? {})[0])?.method ?? 'floor' }))(response.data.discount), conditions: response.data.discount?.conditions ?? null, images: response.data.images ?? {} })}}" :hasChanges="false"/>
                     <!-- 신규 저장 뒤에는 수정 화면으로 — 같은 목록 묶음 안의 이동이라 목록 상태를 이고 간다 -->
                     <navigate :bypassLeaveGuard="true" if="{{!route.id}}" path="{{'/admin/ecommerce/exhibitions/' + response.data.id + '/edit'}}" :mergeQuery="true">
                       <query/>
                     </navigate>
                   </success>
                   <fail>
-                    <set-state target="local" :isSaving="false" errors="{{error.errors}}"/>
+                    <!-- 할인 표 오류는 보낸 줄 번호로 온다 — 비운 등급은 보내지 않으므로 번호를 저장 본문과 같은 순서(기본 줄 먼저)로 등급에 되짚어
+                      `discountRowErrors['{범위}|{등급}|{칸}']` 에 둔다. 범위 = discount 또는 구역 열쇠, 등급 = base 또는 등급 id, 칸 = grade·type·value·max -->
+                    <set-state target="local" :isSaving="false" errors="{{error.errors}}" discountRowErrors="{{(() =&gt; { const f = _local.form ?? {}; const cols = { grade_id: 'grade', discount_type: 'type', rate: 'value', amount: 'value', max_discount_amount: 'max' }; const keysOf = m =&gt; { const e = Object.entries(m ?? {}).filter(([k, v]) =&gt; v !== '' &amp;&amp; v != null).map(([k]) =&gt; k); return [...e.filter(k =&gt; k === 'base'), ...e.filter(k =&gt; k !== 'base')]; }; return Object.fromEntries(Object.entries(error.errors ?? {}).map(([path, m]) =&gt; { const p = path.split('.'); const sec = p[0] === 'sections' ? (f.sections ?? [])[Number(p[1])] : null; const q = p[0] === 'sections' ? p.slice(2) : p; const row = q[0] === 'discount' &amp;&amp; q[1] === 'rates' ? keysOf((p[0] === 'sections' ? sec?.discount : f.discount)?.rate_map)[Number(q[2])] : undefined; return row === undefined || !cols[q[3]] ? null : [(p[0] === 'sections' ? sec?.key : 'discount') + '|' + row + '|' + cols[q[3]], Array.isArray(m) ? m[0] : m]; }).filter(e =&gt; e !== null)); })()}}"/>
                     <toast type="error" message="{{error.message || '$t:common.validation_error'}}"/>
                   </fail>
                 </api-call>

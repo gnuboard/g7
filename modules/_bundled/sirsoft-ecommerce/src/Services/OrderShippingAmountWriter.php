@@ -4,6 +4,7 @@ namespace Modules\Sirsoft\Ecommerce\Services;
 
 use Modules\Sirsoft\Ecommerce\Models\Order;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\OrderShippingRepositoryInterface;
+use Modules\Sirsoft\Ecommerce\Support\BaseMoney;
 
 /**
  * 재계산이 정한 주문 행별 배송비 몫을 배송 행에 씁니다. (S-Q26-b)
@@ -44,23 +45,23 @@ class OrderShippingAmountWriter
         foreach ($this->orderShippingRepository->listByOrderId((int) $order->id) as $row) {
             $rowId = (int) $row->order_option_id;
             [$base, $extra] = (isset($shares[$rowId]) && ! isset($assigned[$rowId]))
-                ? [(int) $shares[$rowId]['base'], (int) $shares[$rowId]['extra']]
+                ? [BaseMoney::tidy($shares[$rowId]['base']), BaseMoney::tidy($shares[$rowId]['extra'])]
                 : [0, 0];
             $assigned[$rowId] = true;
 
             $data = [
                 'base_shipping_amount' => $base,
                 'extra_shipping_amount' => $extra,
-                'total_shipping_amount' => $base + $extra,
+                'total_shipping_amount' => BaseMoney::tidy($base + $extra),
                 'shipping_discount_amount' => 0,
             ];
 
             if (! empty($snapshot)) {
-                $convert = fn (int $amount) => $this->currencyService->convertToMultiCurrencyWithSnapshot($amount, $snapshot);
+                $convert = fn (int|float $amount) => $this->currencyService->convertToMultiCurrencyWithSnapshot($amount, $snapshot);
                 $data += [
                     'mc_base_shipping_amount' => $convert($base),
                     'mc_extra_shipping_amount' => $convert($extra),
-                    'mc_total_shipping_amount' => $convert($base + $extra),
+                    'mc_total_shipping_amount' => $convert(BaseMoney::tidy($base + $extra)),
                     'mc_shipping_discount_amount' => $convert(0),
                 ];
             }

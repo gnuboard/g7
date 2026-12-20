@@ -928,9 +928,11 @@ class UserMileageService
      * @param  MileageTransactionTypeEnum  $type  적립 유형 (적립계만)
      * @param  int  $amount  지급 금액 (기본 통화)
      * @param  string  $memo  메모 (지급 사유)
+     * @param  int|null  $expiryDays  유효기간 일수 (null 이면 환경설정 기본 — 등급 혜택 적립의 유효기간)
+     * @param  string|null  $notifyReason  적립 알림(`mileage.after_earn` → mileage_earned) 사유 — null 이면 알리지 않는다(호출부가 직접 알림)
      * @return MileageTransaction|null 생성된 지급 거래 (적립 유형이 아니거나 금액이 0 이하이거나 탈퇴 회원이면 null)
      */
-    public function systemEarn(int $userId, MileageTransactionTypeEnum $type, int $amount, string $memo): ?MileageTransaction
+    public function systemEarn(int $userId, MileageTransactionTypeEnum $type, int $amount, string $memo, ?int $expiryDays = null, ?string $notifyReason = null): ?MileageTransaction
     {
         // 적립 유형이 아니거나 금액이 없거나 탈퇴 회원이면 지급하지 않는다
         if (! $type->isEarning() || $amount <= 0 || $this->isWithdrawnUser($userId)) {
@@ -939,7 +941,7 @@ class UserMileageService
 
         $currency = $this->defaultCurrency();
 
-        return DB::transaction(function () use ($userId, $type, $amount, $memo, $currency) {
+        $tx = DB::transaction(function () use ($userId, $type, $amount, $memo, $currency, $expiryDays) {
             $descriptionKey = 'sirsoft-ecommerce::activity_log.description.mileage_'.$type->value;
             $params = ['amount' => ecommerce_format_price($amount, $currency)];
 
@@ -950,7 +952,7 @@ class UserMileageService
                 $amount,
                 null,
                 $memo,
-                $this->resolveEarnExpiry(),
+                $expiryDays !== null && $expiryDays > 0 ? now()->addDays($expiryDays) : $this->resolveEarnExpiry(),
                 __($descriptionKey, $params),
             );
 
@@ -963,6 +965,12 @@ class UserMileageService
 
             return $tx;
         });
+
+        if ($notifyReason !== null) {
+            $this->notifyEarned($userId, (float) $amount, $currency, $notifyReason, $tx);
+        }
+
+        return $tx;
     }
 
     /**

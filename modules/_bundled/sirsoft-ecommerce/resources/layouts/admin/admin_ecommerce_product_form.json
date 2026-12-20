@@ -531,6 +531,29 @@
             "comment": "열람 가능 등급 선택지 — 특정 회원 등급에게만 보이는 상품을 만들 때 쓴다. 코어가 가진 목록이라 갱신이 드물어 10분 캐시다"
         },
         {
+            "id": "memberGrades",
+            "label_key": "$t:sirsoft-ecommerce.editor.data_source.memberGrades",
+            "type": "api",
+            "endpoint": "/api/modules/sirsoft-ecommerce/admin/member-grades",
+            "method": "GET",
+            "auto_fetch": true,
+            "auth_required": true,
+            "loading_strategy": "progressive",
+            "fallback": {
+                "data": {
+                    "data": [],
+                    "unavailable": true
+                }
+            },
+            "errorHandling": {
+                "default": {
+                    "comment": "등급을 못 받아도 상품은 저장한다 — 「제한 없음」 만 남고 이미 저장된 등급은 그대로 실려 간다",
+                    "handler": "suppress"
+                }
+            },
+            "comment": "이커머스 회원 등급 선택지 — 판매정보 구획의 「구매 가능 등급」 이 쓴다. 등급 조회 권한(member-grades.read)이 없는\n    운영자에게는 403 이 정상이라 폼을 막지 않고 칸 아래 안내만 띄운다(fallback 의 unavailable). 다른 실패도 이 칸만 비운다"
+        },
+        {
             "id": "activity_logs",
             "label_key": "$t:sirsoft-ecommerce.editor.data_source.activity_logs",
             "type": "api",
@@ -658,6 +681,9 @@
                     "notice_items": [],
                     "meta_keywords": [],
                     "allowed_roles": [],
+                    "exclude_grade_discount": false,
+                    "min_grade_id": null,
+                    "grade_restriction_mode": null,
                     "seo_sync_title": true,
                     "seo_sync_description": true,
                     "tax_status": "taxable",

@@ -18,6 +18,32 @@
 
 ---
 
+
+## 회원 등급 현황 유형 `member_grades` (1.5.0)
+
+관리자 「회원등급」 화면의 「현황」 탭·등급 목록 [내보내기]가 쓰는 유형이다. 엔드포인트는 다른 유형과 같고 `type=member_grades` 만 다르다.
+
+- 원본 조회 권한: `sirsoft-ecommerce.member-grade-assignments.read`(회원 등급 조회). 이름·이메일 열은 개인정보 필드라 `exports.personal_data` 도 필요하다.
+- 행 단위: `member`(회원 1명당 1행). 조회 기간이 없다(`period` 불필요, 날짜 유형 없음).
+- 목록 조건(`filters`): `grade_id`(등급 ID), `search`(이름·이메일·닉네임 부분 일치, 최대 100자), `locked`(`true` 고정 회원만 · `false` 고정 아닌 회원만). 탈퇴 회원은 빠지고, 등급 행이 없는 회원은 가입 등급으로 본다.
+- 화면 컬럼(`screen_columns`)과 실제 열:
+
+| 화면 컬럼 | 열(필드 키) | 라벨 | 개인정보 |
+| --- | --- | --- | --- |
+| `member` | `member_grade.member_uuid` | 회원 ID | 아니오 |
+| `member` | `member_grade.member_name` | 이름 | 예 |
+| `member` | `member_grade.member_email` | 이메일 | 예 |
+| `grade` | `member_grade.grade_name` | 등급 | 아니오 |
+| `lock` | `member_grade.locked` · `member_grade.locked_until` | 고정 · 고정 종료일 | 아니오 |
+| `metrics` | `member_grade.purchase_amount` · `member_grade.order_count` · `member_grade.last_confirmed_at` | 집계 금액 · 집계 주문 수 · 마지막 구매확정일 | 아니오 |
+| `changed` | `member_grade.assigned_at` | 등급 변경일 | 아니오 |
+
+확장은 필터 훅 `sirsoft-ecommerce.export.member_grades.fields` 로 열을, `sirsoft-ecommerce.member_grade.export_list_validation_rules` 로 목록 조건을 더할 수 있다.
+
+주문(`orders`)·주문상품 유형에는 1.5.0 에서 판매가 할인 열(타임세일·기획전·등급 할인 합계, 판매가 할인 합계)과 주문상품 영세 금액 열이 더해졌다.
+
+---
+
 ### GET /api/modules/sirsoft-ecommerce/admin/exports/catalog
 <!-- @generated:start:api.modules.sirsoft-ecommerce.admin.exports.catalog -->
 - **라우트명**: `api.modules.sirsoft-ecommerce.admin.exports.catalog`
@@ -28,7 +54,7 @@
 
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
-| type | query | string | 예 | `orders` · `products` · `mileage` · 확장 등록 유형 | 내보내기 유형 |
+| type | query | string | 예 | `orders` · `products` · `mileage` · `member_grades` · 확장 등록 유형 | 내보내기 유형 |
 | start_date | query | date | 아니오 | — | 조회 기간 시작일 (이 날짜 이후 데이터) |
 | end_date | query | date | 아니오 | — | 조회 기간 종료일 (이 날짜 이전 데이터) |
 
@@ -199,7 +225,7 @@ HTTP/1.1 200
 
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
-| type | query | string | 예 | `orders` · `products` · `mileage` · 확장 등록 유형 | 내보내기 유형 |
+| type | query | string | 예 | `orders` · `products` · `mileage` · `member_grades` · 확장 등록 유형 | 내보내기 유형 |
 | start_date · end_date | query | string | 아니오 | `Y-m-d` | 목록의 조회 기간 — 그대로 쓸 수 있는지(`list_period_usable`) 판정에만 쓴다 |
 
 **응답 필드** (`data` 내부)
@@ -233,7 +259,7 @@ HTTP/1.1 200
 
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
-| type | body | string | 예 | — | 내보내기 유형 키 (`orders`, `products`, `mileage`, 확장이 등록한 유형). 없거나 등록되지 않은 키면 422 |
+| type | body | string | 예 | — | 내보내기 유형 키 (`orders`, `products`, `mileage`, `member_grades`(1.5.0), 확장이 등록한 유형). 없거나 등록되지 않은 키면 422 |
 | format | body | string | 예 | — | 파일 형식 키 (카탈로그 `formats[].key`, 기본 제공은 `csv`) |
 | column_mode | body | string | 예 | — | 열 구성 방식. `current` 현재 화면 컬럼, `custom` 데이터 선택 |
 | screen_columns | body | array | 아니오 | — | `column_mode=current` 일 때 필수. 내보낼 화면 컬럼 키 목록 (카탈로그 `screen_columns[].key`) |
@@ -357,7 +383,7 @@ HTTP/1.1 200
 
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
-| type | body | string | 예 | — | 내보내기 유형 키 (`orders`, `products`, `mileage`, 확장이 등록한 유형). 없거나 등록되지 않은 키면 422 |
+| type | body | string | 예 | — | 내보내기 유형 키 (`orders`, `products`, `mileage`, `member_grades`(1.5.0), 확장이 등록한 유형). 없거나 등록되지 않은 키면 422 |
 | format | body | string | 예 | — | 파일 형식 키 (카탈로그 `formats[].key`, 기본 제공은 `csv`) |
 | column_mode | body | string | 예 | — | 열 구성 방식. `current` 현재 화면 컬럼, `custom` 데이터 선택 |
 | screen_columns | body | array | 아니오 | — | `column_mode=current` 일 때 필수. 내보낼 화면 컬럼 키 목록 (카탈로그 `screen_columns[].key`) |
@@ -613,7 +639,7 @@ _목록 응답: `data.data[]` 배열 항목의 필드 + `data.pagination`._
 | number | integer | `13` | 목록에서의 순번 (페이지네이션 반영 행 번호 — HasRowNumber 파생) |
 | id | integer | `22` | 기본 키 (내부 식별자) |
 | uuid | string | `897d3a02-7280-4bc1-9fa7-b8ad3cdde8cf` | 외부 노출용 UUID (URL/API 식별자, 내부 id 비노출) |
-| type | string | `products` | 내보내기 유형 키 (orders=주문내역, products=상품내역, mileage=마일리지 내역, 확장 유형 키) |
+| type | string | `products` | 내보내기 유형 키 (orders=주문내역, products=상품내역, mileage=마일리지 내역, member_grades=회원 등급 현황, 확장 유형 키) |
 | type_label | string | `상품내역` | `type` 값의 사람이 읽는 라벨 (현지화/Enum 파생) |
 | format | string | `csv` | 파일 형식 키 (csv, 확장 형식 키) |
 | status | string | `completed` | 상태 값 (도메인별 상태 집합 — 사람이 읽는 라벨은 status_label, UI 변형은 status_variant 참조) |
@@ -870,7 +896,7 @@ _단건 응답: `data` 객체의 필드._
 | --- | --- | --- | --- |
 | id | integer | `10` | 기본 키 (내부 식별자) |
 | uuid | string | `22d5f796-401d-403f-9571-d45056d92108` | 외부 노출용 UUID (URL/API 식별자, 내부 id 비노출) |
-| type | string | `orders` | 내보내기 유형 키 (orders=주문내역, products=상품내역, mileage=마일리지 내역, 확장 유형 키) |
+| type | string | `orders` | 내보내기 유형 키 (orders=주문내역, products=상품내역, mileage=마일리지 내역, member_grades=회원 등급 현황, 확장 유형 키) |
 | type_label | string | `주문내역` | `type` 값의 사람이 읽는 라벨 (현지화/Enum 파생) |
 | format | string | `csv` | 파일 형식 키 (csv, 확장 형식 키) |
 | status | string | `completed` | 상태 값 (도메인별 상태 집합 — 사람이 읽는 라벨은 status_label, UI 변형은 status_variant 참조) |

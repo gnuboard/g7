@@ -1,5 +1,5 @@
 {
-    "comment": "쿠폰 폼의 발급 설정 구역 — 발급 수량·발급 기간·재발급 제한 셋을 정한다.\n  셋이 같은 형태다: '무제한 / 제한' 라디오가 **화면에만 쓰는 구분값**(`_local.issue_quantity_type` 등)을\n  쥐고, 그 아래 입력칸이 조건부로 나타난다. 실제로 저장되는 것은 입력칸의 값뿐이므로 구분값은\n  서버로 가지 않는다.\n  그래서 라디오마다 두 단계가 붙는다 — 구분값을 바꾸고, **무제한을 고르면 딸린 값을 지운다**.\n  지우지 않으면 화면에서는 무제한인데 저장 본문에 옛 제한값이 남아 나간다.\n  재발급만 지우는 값이 다르다 — `null` 이 아니라 `0`(무제한을 뜻하는 수)이고, 제한으로 돌아올 때는\n  최소 1 을 세운다.",
+    "comment": "쿠폰 폼의 발급 설정 구역 — 발급 수량·발급 기간·재발급 제한 셋을 정한다.\n  셋이 같은 형태다: '무제한 / 제한' 라디오가 **화면에만 쓰는 구분값**(`_local.issue_quantity_type` 등)을\n  쥐고, 그 아래 입력칸이 조건부로 나타난다. 실제로 저장되는 것은 입력칸의 값뿐이므로 구분값은\n  서버로 가지 않는다.\n  그래서 라디오마다 두 단계가 붙는다 — 구분값을 바꾸고, **무제한을 고르면 딸린 값을 지운다**.\n  지우지 않으면 화면에서는 무제한인데 저장 본문에 옛 제한값이 남아 나간다.\n  재발급만 지우는 값이 다르다 — `null` 이 아니라 `0`(무제한을 뜻하는 수)이고, 제한으로 돌아올 때는\n  최소 1 을 세운다.\n  자동 적용 쿠폰은 발급이 없으므로 같은 세 칸을 다른 뜻으로 읽는다 — 발급 수량 = 전체 사용 한도,\n  발급 기간 = 적용 기간, 재발급 제한 = 회원별 사용 한도(비회원은 주문 1건에 1회). 칸 이름만 바꾸고 값의 자리는 같다.",
     "meta": {
         "is_partial": true
     },
@@ -31,7 +31,7 @@
                     "type": "composite",
                     "name": "FormField",
                     "props": {
-                        "label": "$t:sirsoft-ecommerce.admin.promotion_coupon.form.field.issue_quantity",
+                        "label": "{{_local.form?.issue_method === 'auto_apply' ? '$t:sirsoft-ecommerce.admin.promotion_coupon.form.field.total_use_limit' : '$t:sirsoft-ecommerce.admin.promotion_coupon.form.field.issue_quantity'}}",
                         "error": "{{_local.errors?.total_quantity?.[0] ?? ''}}"
                     },
                     "children": [
@@ -134,7 +134,7 @@
                     "type": "composite",
                     "name": "FormField",
                     "props": {
-                        "label": "$t:sirsoft-ecommerce.admin.promotion_coupon.form.field.issue_period",
+                        "label": "{{_local.form?.issue_method === 'auto_apply' ? '$t:sirsoft-ecommerce.admin.promotion_coupon.form.field.apply_period' : '$t:sirsoft-ecommerce.admin.promotion_coupon.form.field.issue_period'}}",
                         "error": "{{_local.errors?.issue_from?.[0] ?? _local.errors?.issue_to?.[0] ?? ''}}"
                     },
                     "children": [
@@ -296,13 +296,42 @@
                     ]
                 },
                 {
-                    "comment": "재발급 (중복 다운로드) — 자동발급이면 숨긴다(회원당 한도를 쓰지 않는다)",
+                    "comment": "자동 적용 쿠폰의 한도 안내 — 위 두 칸과 아래 칸이 사용 한도·적용 기간으로 읽힌다",
+                    "id": "auto_apply_limit_guide",
+                    "type": "basic",
+                    "name": "Div",
+                    "if": "{{_local.form?.issue_method === 'auto_apply'}}",
+                    "props": {
+                        "className": "ecommerce:flex ecommerce:items-start ecommerce:gap-2 ecommerce:p-3 ecommerce:rounded-lg ecommerce:bg-blue-50 ecommerce:dark:bg-blue-900/20 ecommerce:border ecommerce:border-blue-100 ecommerce:dark:border-blue-800"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Icon",
+                            "props": {
+                                "name": "circle-info",
+                                "size": "sm",
+                                "className": "ecommerce:text-blue-500 ecommerce:dark:text-blue-400 ecommerce:flex-shrink-0 ecommerce:mt-0.5"
+                            }
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "props": {
+                                "className": "ecommerce:text-sm ecommerce:text-blue-700 ecommerce:dark:text-blue-300"
+                            },
+                            "text": "$t:sirsoft-ecommerce.admin.promotion_coupon.form.hint.auto_apply_limit"
+                        }
+                    ]
+                },
+                {
+                    "comment": "재발급 (중복 다운로드) — 자동발급이면 숨긴다(회원당 한도를 쓰지 않는다). 자동 적용이면 회원별 사용 한도로 읽힌다",
                     "id": "field_reissue",
                     "type": "composite",
                     "name": "FormField",
                     "if": "{{_local.form?.issue_method !== 'auto'}}",
                     "props": {
-                        "label": "$t:sirsoft-ecommerce.admin.promotion_coupon.form.field.reissue",
+                        "label": "{{_local.form?.issue_method === 'auto_apply' ? '$t:sirsoft-ecommerce.admin.promotion_coupon.form.field.per_user_use_limit' : '$t:sirsoft-ecommerce.admin.promotion_coupon.form.field.reissue'}}",
                         "error": "{{_local.errors?.per_user_limit?.[0] ?? ''}}"
                     },
                     "children": [

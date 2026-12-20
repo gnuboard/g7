@@ -37,5 +37,6 @@
   "retry": "Retry",
   "forbidden": "You do not have permission to view products.",
   "selected_summary": "{{count}} selected · selections stay across pages · {{remaining}} more can be added",
-  "add_selected": "Add selected"
+  "add_selected": "Add selected",
+  "overlap_badge": "Overlaps another sale"
 }

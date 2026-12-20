@@ -103,6 +103,10 @@ return [
         // 주문
         'auto_cancel_days_min' => 1,
         'auto_cancel_days_max' => 30,
+        // 자동 구매확정 — 배송완료 후 며칠 뒤 확정할지, 며칠 전에 예고할지
+        'auto_confirm_days_min' => 1,
+        'auto_confirm_days_max' => 90,
+        'auto_confirm_notice_days_min' => 0,
         // 결제창까지 갔으나 결제가 성립하지 않은 주문의 만료 기준(분).
         // 0 은 "그 부류는 정리하지 않음" 을 뜻한다 — 운영자가 끌 수 있는 여지를 남긴다.
         'pending_order_expire_minutes_min' => 0,
@@ -121,6 +125,14 @@ return [
         // 내보내기 파일 보관 기간(일) — 개인정보가 담길 수 있는 파일이 서버에 오래 남지 않도록 상한을 둔다
         'export_retention_days_min' => 1,
         'export_retention_days_max' => 30,
+
+        // 회원등급
+        'member_grades_max' => 10,
+        'member_grade_assign_max' => 500,
+        'member_grade_evaluate_sync_max' => 5000,
+        'min_hold_months_max' => 120,
+        'demotion_notice_days_max' => 60,
+        'grade_period_rolling_max' => 3650,
 
         // 마일리지 (전역)
         'default_earn_rate_min' => 0,

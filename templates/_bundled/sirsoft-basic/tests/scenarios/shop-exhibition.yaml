@@ -16,12 +16,14 @@ axes:
     - exhibition_nav
     - exhibition_stylesheet
     - header_menu_exhibitions
+    - header_menu_time_sales
     - sort_default
     - exhibition_e2e
 
 effects:
   - exhibition_list_category_query
   - exhibition_card_subtitle_preview_ended
+  - exhibition_card_shows_sale_price
   - exhibition_list_empty_state
   - exhibition_header_and_banner
   - exhibition_detail_not_found
@@ -45,6 +47,10 @@ effects:
   - header_menu_exhibitions_module_off
   - header_menu_exhibitions_header_link
   - header_menu_exhibitions_mobile_and_seo
+  - header_menu_time_sales_auto_item
+  - header_menu_time_sales_module_off
+  - header_menu_time_sales_header_link
+  - header_menu_time_sales_mobile_and_seo
   - sort_bar_default_first
   - list_data_source_default_sort
   - exhibition_admin_to_user_flow
@@ -54,5 +60,6 @@ test_files:
   - templates/_bundled/sirsoft-basic/src/components/composite/__tests__/ExhibitionNav.test.tsx
   - templates/_bundled/sirsoft-basic/src/components/basic/__tests__/ScopedStylesheet.test.tsx
   - templates/_bundled/sirsoft-basic/__tests__/layouts/header-menu-exhibitions-auto-item.test.ts
+  - templates/_bundled/sirsoft-basic/__tests__/layouts/header-menu-time-sales-auto-item.test.ts
   - templates/_bundled/sirsoft-basic/__tests__/layouts/shop-sort-default.test.ts
   - templates/_bundled/sirsoft-basic/tests/Playwright/specs/shop-exhibition.spec.ts

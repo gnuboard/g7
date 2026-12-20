@@ -155,8 +155,8 @@ class ShippingPolicySnapshot
         }
 
         $apply = function (array $policy, int|float $amount): array {
-            $policy['standalone_shipping_amount'] = (int) $amount;
-            $policy['standalone_shipping_amount_formatted'] = ecommerce_format_price((int) $amount);
+            $policy['standalone_shipping_amount'] = BaseMoney::tidy($amount);
+            $policy['standalone_shipping_amount_formatted'] = ecommerce_format_price(BaseMoney::tidy($amount));
 
             return $policy;
         };
@@ -301,7 +301,7 @@ class ShippingPolicySnapshot
             return (string) ($policy['standalone_shipping_amount_formatted'] ?? '');
         }
 
-        return ecommerce_format_price((int) $amount);
+        return ecommerce_format_price(BaseMoney::tidy($amount));
     }
 
     /**

@@ -1,0 +1,144 @@
+<!-- 회원등급 — 「등급 정책」 탭(4-B-3). 쇼핑몰 전체에 하나인 산정 규칙: 실적 집계(구매금액 정의·횟수 최소 금액·집계 기간),
+  산정·강등(산정 시점·정기 산정일·강등 방식·최소 유지·강등 예고·강등 승인), 혜택 표시(내 등급가·상품별 적립값에도 추가 적립).
+  작업본은 `_local.policyForm`(정책 데이터 소스가 받을 때 채운다)이고 입력은 폼 자동 바인딩이다. [저장] 이 작업본 전체를
+  `PUT admin/member-grades/policy` 로 보낸다. 판매가 할인 중복 정책은 여기가 아니라 쇼핑몰 설정 「프로모션」 탭이다.
+  「직전 달력 기간」 이면 정기 산정일은 기간이 끝난 다음 날 1회로 고정이라 산정일 칸을 잠근다(S34). -->
+<partial description="Member Grade Index - Policy Tab" editor_label="$t:sirsoft-ecommerce.admin.member_grade.tabs.policy">
+  <div data-ref="tab_content_policy" data-if="{{(query.tab || 'grades') === 'policy'}}" class="ecommerce:space-y-6">
+    <div data-ref="policy_loading" data-if="{{!_local.policyForm}}" class="ecommerce-flex-center ecommerce:gap-2 ecommerce:py-8 ecommerce:justify-center ecommerce:text-sm ecommerce-text-muted">
+      <icon name="spinner" class="ecommerce-spinner-sm"/>
+      <span>$t:common.loading</span>
+    </div>
+    <div data-ref="policy_errors" data-if="{{!!_local.policyErrors}}" role="alert" class="ecommerce-alert-danger">
+      <icon name="triangle-exclamation" class="ecommerce:text-red-600 ecommerce:dark:text-red-400 ecommerce:shrink-0 ecommerce:mt-0.5"/>
+      <ul data-each="message in Object.values(_local.policyErrors ?? {}).flat()" class="ecommerce:list-disc ecommerce:list-inside ecommerce:space-y-1">
+        <li class="ecommerce-tone-error-soft ecommerce:text-sm">{{message}}</li>
+      </ul>
+    </div>
+    <div data-ref="policy_form" data-if="{{!!_local.policyForm}}" data-key="policyForm" class="ecommerce:grid ecommerce:grid-cols-1 ecommerce:gap-6">
+      <responsive on="1024-" class="ecommerce:grid ecommerce:grid-cols-2 ecommerce:gap-6"/>
+      <!-- 실적 집계 -->
+      <section data-ref="policy_metrics_card" class="ecommerce-admin-card ecommerce:space-y-4">
+        <h3 class="ecommerce-section-heading">$t:sirsoft-ecommerce.admin.member_grade.policy.metrics_title</h3>
+        <div>
+          <label for="mg_policy_amount_basis" class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.member_grade.policy.amount_basis</label>
+          <select id="mg_policy_amount_basis" name="amount_basis" aria-label="$t:sirsoft-ecommerce.admin.member_grade.policy.amount_basis" value="{{_local.policyForm?.amount_basis ?? 'discounted'}}" class="ecommerce-input ecommerce:w-full" disabled="{{memberGradePolicy?.data?.abilities?.can_update !== true}}" options="{{[{ value: 'discounted', label: $t('sirsoft-ecommerce.admin.member_grade.policy.amount_basis_options.discounted') }, { value: 'paid', label: $t('sirsoft-ecommerce.admin.member_grade.policy.amount_basis_options.paid') }, { value: 'list', label: $t('sirsoft-ecommerce.admin.member_grade.policy.amount_basis_options.list') }]}}"/>
+          <p class="ecommerce:mt-1 ecommerce:text-xs ecommerce-text-muted">$t:sirsoft-ecommerce.admin.member_grade.policy.amount_basis_hint</p>
+        </div>
+        <div>
+          <label for="mg_policy_min_order_amount" class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.member_grade.policy.min_order_amount_for_count</label>
+          <input id="mg_policy_min_order_amount" type="number" name="min_order_amount_for_count" min="0" value="{{_local.policyForm?.min_order_amount_for_count ?? 0}}" class="ecommerce-input ecommerce:w-40" disabled="{{memberGradePolicy?.data?.abilities?.can_update !== true}}"/>
+          <p class="ecommerce:mt-1 ecommerce:text-xs ecommerce-text-muted">$t:sirsoft-ecommerce.admin.member_grade.policy.min_order_amount_for_count_hint</p>
+        </div>
+        <div>
+          <label for="mg_policy_period_type" class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.member_grade.policy.period_type</label>
+          <select id="mg_policy_period_type" name="period.type" aria-label="$t:sirsoft-ecommerce.admin.member_grade.policy.period_type" value="{{_local.policyForm?.period?.type ?? 'lifetime'}}" class="ecommerce-input ecommerce:w-full" disabled="{{memberGradePolicy?.data?.abilities?.can_update !== true}}" options="{{[{ value: 'lifetime', label: $t('sirsoft-ecommerce.admin.member_grade.policy.period_options.lifetime') }, { value: 'rolling', label: $t('sirsoft-ecommerce.admin.member_grade.policy.period_options.rolling') }, { value: 'calendar', label: $t('sirsoft-ecommerce.admin.member_grade.policy.period_options.calendar') }]}}"/>
+          <!-- 최근 N 일/개월 -->
+          <div data-ref="policy_rolling_fields" data-if="{{(_local.policyForm?.period?.type ?? 'lifetime') === 'rolling'}}" class="ecommerce:flex ecommerce:items-center ecommerce:gap-2 ecommerce:mt-2">
+            <span class="ecommerce:text-sm ecommerce-text-muted">$t:sirsoft-ecommerce.admin.member_grade.policy.rolling_prefix</span>
+            <!-- audit:allow layout-input-boundary-hardcoded 최근 기간 하한 1 은 UpdateMemberGradePolicyRequest 의 고정 규칙(min:1) — 상한은 서버 설정 한계가 판정 -->
+            <input type="number" name="period.rolling_value" min="1" aria-label="$t:sirsoft-ecommerce.admin.member_grade.policy.rolling_value" value="{{_local.policyForm?.period?.rolling_value ?? 12}}" class="ecommerce-input ecommerce:w-24" disabled="{{memberGradePolicy?.data?.abilities?.can_update !== true}}"/>
+            <select name="period.rolling_unit" aria-label="$t:sirsoft-ecommerce.admin.member_grade.policy.rolling_unit" value="{{_local.policyForm?.period?.rolling_unit ?? 'month'}}" class="ecommerce-input ecommerce:w-28" disabled="{{memberGradePolicy?.data?.abilities?.can_update !== true}}" options="{{[{ value: 'month', label: $t('sirsoft-ecommerce.admin.member_grade.policy.units.month') }, { value: 'day', label: $t('sirsoft-ecommerce.admin.member_grade.policy.units.day') }]}}"/>
+          </div>
+          <!-- 직전 달력 기간 -->
+          <div data-ref="policy_calendar_fields" data-if="{{(_local.policyForm?.period?.type ?? 'lifetime') === 'calendar'}}" class="ecommerce:mt-2">
+            <select name="period.calendar_unit" aria-label="$t:sirsoft-ecommerce.admin.member_grade.policy.calendar_unit" value="{{_local.policyForm?.period?.calendar_unit ?? 'year'}}" class="ecommerce-input ecommerce:w-40" disabled="{{memberGradePolicy?.data?.abilities?.can_update !== true}}" options="{{[{ value: 'year', label: $t('sirsoft-ecommerce.admin.member_grade.policy.calendar_options.year') }, { value: 'half', label: $t('sirsoft-ecommerce.admin.member_grade.policy.calendar_options.half') }, { value: 'quarter', label: $t('sirsoft-ecommerce.admin.member_grade.policy.calendar_options.quarter') }, { value: 'month', label: $t('sirsoft-ecommerce.admin.member_grade.policy.calendar_options.month') }]}}"/>
+          </div>
+        </div>
+      </section>
+      <!-- 산정·강등 -->
+      <section data-ref="policy_evaluation_card" class="ecommerce-admin-card ecommerce:space-y-4">
+        <h3 class="ecommerce-section-heading">$t:sirsoft-ecommerce.admin.member_grade.policy.evaluation_title</h3>
+        <div>
+          <label for="mg_policy_timing" class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.member_grade.policy.timing</label>
+          <select id="mg_policy_timing" name="timing" aria-label="$t:sirsoft-ecommerce.admin.member_grade.policy.timing" value="{{_local.policyForm?.timing ?? 'promote_immediately'}}" class="ecommerce-input ecommerce:w-full" disabled="{{memberGradePolicy?.data?.abilities?.can_update !== true}}" options="{{[{ value: 'promote_immediately', label: $t('sirsoft-ecommerce.admin.member_grade.policy.timing_options.promote_immediately') }, { value: 'periodic_only', label: $t('sirsoft-ecommerce.admin.member_grade.policy.timing_options.periodic_only') }]}}"/>
+        </div>
+        <div>
+          <span class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.member_grade.policy.schedule</span>
+          <div class="ecommerce:flex ecommerce:flex-wrap ecommerce:items-center ecommerce:gap-2">
+            <select name="schedule.cycle" aria-label="$t:sirsoft-ecommerce.admin.member_grade.policy.schedule_cycle" value="{{_local.policyForm?.schedule?.cycle ?? 'monthly'}}" class="ecommerce-input ecommerce:w-32" disabled="{{memberGradePolicy?.data?.abilities?.can_update !== true || (_local.policyForm?.period?.type ?? 'lifetime') === 'calendar'}}" options="{{[{ value: 'daily', label: $t('sirsoft-ecommerce.admin.member_grade.policy.cycle_options.daily') }, { value: 'weekly', label: $t('sirsoft-ecommerce.admin.member_grade.policy.cycle_options.weekly') }, { value: 'monthly', label: $t('sirsoft-ecommerce.admin.member_grade.policy.cycle_options.monthly') }, { value: 'yearly', label: $t('sirsoft-ecommerce.admin.member_grade.policy.cycle_options.yearly') }]}}"/>
+            <!-- 매주 — 요일(1=월) -->
+            <select data-if="{{(_local.policyForm?.schedule?.cycle ?? 'monthly') === 'weekly'}}" name="schedule.weekday" aria-label="$t:sirsoft-ecommerce.admin.member_grade.policy.schedule_weekday" value="{{String(_local.policyForm?.schedule?.weekday ?? 1)}}" class="ecommerce-input ecommerce:w-28" disabled="{{memberGradePolicy?.data?.abilities?.can_update !== true || (_local.policyForm?.period?.type ?? 'lifetime') === 'calendar'}}" options="{{[1, 2, 3, 4, 5, 6, 7].map(d =&gt; ({ value: String(d), label: $t('sirsoft-ecommerce.admin.member_grade.policy.weekdays.' + d) }))}}"/>
+            <!-- 매년 — 월 -->
+            <select data-if="{{(_local.policyForm?.schedule?.cycle ?? 'monthly') === 'yearly'}}" name="schedule.month" aria-label="$t:sirsoft-ecommerce.admin.member_grade.policy.schedule_month" value="{{String(_local.policyForm?.schedule?.month ?? 1)}}" class="ecommerce-input ecommerce:w-28" disabled="{{memberGradePolicy?.data?.abilities?.can_update !== true || (_local.policyForm?.period?.type ?? 'lifetime') === 'calendar'}}" options="{{[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(m =&gt; ({ value: String(m), label: $t('sirsoft-ecommerce.admin.member_grade.policy.month_label', { month: m }) }))}}"/>
+            <!-- 매월·매년 — 날짜(1~28) -->
+            <div data-if="{{['monthly', 'yearly'].includes(_local.policyForm?.schedule?.cycle ?? 'monthly')}}" class="ecommerce:flex ecommerce:items-center ecommerce:gap-2">
+              <!-- audit:allow layout-input-boundary-hardcoded 산정일 1~28 은 UpdateMemberGradePolicyRequest 의 고정 규칙(min:1·max:28, 모든 달에 있는 날)과 같은 도메인 상수 -->
+              <input type="number" name="schedule.day" min="1" max="28" aria-label="$t:sirsoft-ecommerce.admin.member_grade.policy.schedule_day" value="{{_local.policyForm?.schedule?.day ?? 1}}" class="ecommerce-input ecommerce:w-20" disabled="{{memberGradePolicy?.data?.abilities?.can_update !== true || (_local.policyForm?.period?.type ?? 'lifetime') === 'calendar'}}"/>
+              <span class="ecommerce:text-sm ecommerce-text-muted">$t:sirsoft-ecommerce.admin.member_grade.policy.day_suffix</span>
+            </div>
+          </div>
+          <p data-if="{{(_local.policyForm?.period?.type ?? 'lifetime') === 'calendar'}}" class="ecommerce:mt-1 ecommerce:text-xs ecommerce-text-muted">$t:sirsoft-ecommerce.admin.member_grade.policy.schedule_locked_hint</p>
+          <p data-ref="policy_next_evaluation" data-if="{{!!memberGradePolicy?.data?.next_evaluation_date}}" class="ecommerce:mt-1 ecommerce:text-xs ecommerce-text-muted">$t:sirsoft-ecommerce.admin.member_grade.policy.next_evaluation|date={{memberGradePolicy?.data?.next_evaluation_date ?? ''}}</p>
+        </div>
+        <div>
+          <label for="mg_policy_demotion_mode" class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.member_grade.policy.demotion_mode</label>
+          <select id="mg_policy_demotion_mode" name="demotion_mode" aria-label="$t:sirsoft-ecommerce.admin.member_grade.policy.demotion_mode" value="{{_local.policyForm?.demotion_mode ?? 'direct'}}" class="ecommerce-input ecommerce:w-full" disabled="{{memberGradePolicy?.data?.abilities?.can_update !== true}}" options="{{[{ value: 'direct', label: $t('sirsoft-ecommerce.admin.member_grade.policy.demotion_options.direct') }, { value: 'step', label: $t('sirsoft-ecommerce.admin.member_grade.policy.demotion_options.step') }]}}"/>
+        </div>
+        <div class="ecommerce:grid ecommerce:grid-cols-1 ecommerce:gap-4">
+          <responsive on="640-" class="ecommerce:grid ecommerce:grid-cols-2 ecommerce:gap-4"/>
+          <div>
+            <label for="mg_policy_min_hold" class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.member_grade.policy.min_hold_months</label>
+            <div class="ecommerce:flex ecommerce:items-center ecommerce:gap-2">
+              <input id="mg_policy_min_hold" type="number" name="min_hold_months" min="0" value="{{_local.policyForm?.min_hold_months ?? 0}}" class="ecommerce-input ecommerce:w-24" disabled="{{memberGradePolicy?.data?.abilities?.can_update !== true}}"/>
+              <span class="ecommerce:text-sm ecommerce-text-muted">$t:sirsoft-ecommerce.admin.member_grade.policy.units.month</span>
+            </div>
+          </div>
+          <div>
+            <label for="mg_policy_notice_days" class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.member_grade.policy.demotion_notice_days</label>
+            <div class="ecommerce:flex ecommerce:items-center ecommerce:gap-2">
+              <input id="mg_policy_notice_days" type="number" name="demotion_notice_days" min="0" value="{{_local.policyForm?.demotion_notice_days ?? 7}}" class="ecommerce-input ecommerce:w-24" disabled="{{memberGradePolicy?.data?.abilities?.can_update !== true}}"/>
+              <span class="ecommerce:text-sm ecommerce-text-muted">$t:sirsoft-ecommerce.admin.member_grade.policy.notice_days_suffix</span>
+            </div>
+            <p class="ecommerce:mt-1 ecommerce:text-xs ecommerce-text-muted">$t:sirsoft-ecommerce.admin.member_grade.policy.demotion_notice_hint</p>
+          </div>
+        </div>
+        <div class="ecommerce-flex-between ecommerce:gap-3">
+          <span class="ecommerce:text-sm ecommerce:font-medium ecommerce:text-gray-900 ecommerce:dark:text-white">$t:sirsoft-ecommerce.admin.member_grade.policy.demotion_requires_approval</span>
+          <toggle data-type="composite" name="demotion_requires_approval" ariaLabel="$t:sirsoft-ecommerce.admin.member_grade.policy.demotion_requires_approval" value="{{_local.policyForm?.demotion_requires_approval === true}}" disabled="{{memberGradePolicy?.data?.abilities?.can_update !== true}}"/>
+        </div>
+      </section>
+      <!-- 혜택 표시 -->
+      <section data-ref="policy_display_card" class="ecommerce-admin-card ecommerce:space-y-4">
+        <h3 class="ecommerce-section-heading">$t:sirsoft-ecommerce.admin.member_grade.policy.display_title</h3>
+        <div class="ecommerce-flex-between ecommerce:gap-3">
+          <div>
+            <span class="ecommerce:block ecommerce:text-sm ecommerce:font-medium ecommerce:text-gray-900 ecommerce:dark:text-white">$t:sirsoft-ecommerce.admin.member_grade.policy.show_grade_price</span>
+            <span class="ecommerce:block ecommerce:text-xs ecommerce-text-muted ecommerce:mt-0.5">$t:sirsoft-ecommerce.admin.member_grade.policy.show_grade_price_hint</span>
+          </div>
+          <toggle data-type="composite" name="show_grade_price" ariaLabel="$t:sirsoft-ecommerce.admin.member_grade.policy.show_grade_price" value="{{_local.policyForm?.show_grade_price !== false}}" disabled="{{memberGradePolicy?.data?.abilities?.can_update !== true}}"/>
+        </div>
+        <div class="ecommerce-flex-between ecommerce:gap-3">
+          <div>
+            <span class="ecommerce:block ecommerce:text-sm ecommerce:font-medium ecommerce:text-gray-900 ecommerce:dark:text-white">$t:sirsoft-ecommerce.admin.member_grade.policy.earn_bonus_on_option_value</span>
+            <span class="ecommerce:block ecommerce:text-xs ecommerce-text-muted ecommerce:mt-0.5">$t:sirsoft-ecommerce.admin.member_grade.policy.earn_bonus_on_option_value_hint</span>
+          </div>
+          <toggle data-type="composite" name="earn_bonus_on_option_value" ariaLabel="$t:sirsoft-ecommerce.admin.member_grade.policy.earn_bonus_on_option_value" value="{{_local.policyForm?.earn_bonus_on_option_value !== false}}" disabled="{{memberGradePolicy?.data?.abilities?.can_update !== true}}"/>
+        </div>
+      </section>
+    </div>
+    <div data-ref="policy_footer" data-if="{{!!_local.policyForm}}" class="ecommerce:flex ecommerce:justify-end">
+      <button data-ref="policy_save_button" type="button" :lockRepeatClick="true" class="ecommerce-btn ecommerce-btn-primary ecommerce-flex-center ecommerce:gap-2" disabled="{{_local.policySaving || memberGradePolicy?.data?.abilities?.can_update !== true}}">
+        <on type="click">
+          <!-- 정책 저장 — 작업본 전체를 보낸다(서버는 받은 키만 덮어 합친다). 실패하면 작업본을 두고 오류를 위에 모은다 -->
+          <sequence>
+            <set-state target="local" :policySaving="true" :policyErrors="null"/>
+            <api-call :auth_required="true" target="/api/modules/sirsoft-ecommerce/admin/member-grades/policy" method="PUT" body="{{_local.policyForm ?? {}}}">
+              <success>
+                <set-state target="local" :policySaving="false"/>
+                <toast type="success" message="{{response?.message}}"/>
+                <refetch-data-source dataSourceId="memberGradePolicy"/>
+              </success>
+              <fail>
+                <set-state target="local" :policySaving="false" policyErrors="{{error.errors ?? { _general: [error.message] } }}"/>
+                <toast type="error" message="{{error.message}}"/>
+              </fail>
+            </api-call>
+          </sequence>
+        </on>
+        <icon data-if="{{_local.policySaving}}" name="spinner" class="ecommerce-spinner-sm"/>
+        <span>$t:common.save</span>
+      </button>
+    </div>
+  </div>
+</partial>

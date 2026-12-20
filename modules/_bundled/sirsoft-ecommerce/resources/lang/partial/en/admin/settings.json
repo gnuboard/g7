@@ -265,6 +265,24 @@
       "days_label": "Days before unpaid orders are auto-cancelled",
       "pending_minutes_label": "Minutes before unfinished payments are auto-cancelled"
     },
+    "auto_confirm": {
+      "title": "Auto Purchase Confirmation",
+      "description": "Automatically confirms order items the customer has not confirmed within the set period after delivery.",
+      "toggle_label": "Auto purchase confirmation",
+      "toggle_description": "Confirm purchases automatically once the set period after delivery has passed.",
+      "toggle_hint": "Off by default. Items with an open exchange, return or refund request are not confirmed.",
+      "days_prefix": "Confirm automatically",
+      "days_suffix": "days (24-hour units) after delivery.",
+      "days_label": "Auto confirmation days",
+      "notice_prefix": "Send the customer a notice",
+      "notice_suffix": "days before confirmation.",
+      "notice_label": "Auto confirmation notice days",
+      "notice_hint": "0 sends no notice. Must be less than the confirmation days.",
+      "guide": "Runs every hour on the hour. Confirmation triggers point earning and the review invitation.",
+      "preview": "If turned on now, about {{count}} items will be confirmed at the next run (every hour on the hour). (based on {{days}} days)",
+      "preview_one": "If turned on now, about {{count}} item will be confirmed at the next run (every hour on the hour). (based on {{days}} days)",
+      "preview_button": "Show count"
+    },
     "cart_expiry": {
       "title": "Cart Expiry",
       "description": "Configure auto-deletion period for cart items.",
@@ -1211,6 +1229,15 @@
       "enabled_hint": "Notify members when their coupons are about to expire (once per issued coupon).",
       "days_before": "Notice timing",
       "template_hint": "Edit the message and channels under \"Coupons Expiring Soon\" in the Notifications tab."
+    },
+    "sale_discount_stack": {
+      "title": "Sale Discount Stacking Policy",
+      "label": "When several sale discounts overlap",
+      "stack": "Stack",
+      "best_one": "Best single discount",
+      "stack_hint": "Applies time sale → exhibition → grade discount in order, each on the amount left after the previous one.",
+      "best_one_hint": "Applies only the single overlapping sale discount with the largest amount.",
+      "default_hint": "Default: time sale and exhibition discounts do not stack with each other (the larger one applies), while grade discounts apply together. Rules saved as \"non-stackable\" are compared on their own amount and the larger result is used."
     }
   }
 }

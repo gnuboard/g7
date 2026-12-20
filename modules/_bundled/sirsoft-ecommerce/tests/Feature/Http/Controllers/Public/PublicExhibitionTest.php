@@ -14,8 +14,11 @@ use Modules\Sirsoft\Ecommerce\Models\ExhibitionProduct;
 use Modules\Sirsoft\Ecommerce\Models\ExhibitionSection;
 use Modules\Sirsoft\Ecommerce\Models\ExhibitionTab;
 use Modules\Sirsoft\Ecommerce\Models\Product;
+use Modules\Sirsoft\Ecommerce\Models\TimeSale;
+use Modules\Sirsoft\Ecommerce\Models\TimeSaleProduct;
 use Modules\Sirsoft\Ecommerce\Services\Exhibition\ExhibitionContentCompiler;
 use Modules\Sirsoft\Ecommerce\Services\ExhibitionService;
+use Modules\Sirsoft\Ecommerce\Services\ProductService;
 use Modules\Sirsoft\Ecommerce\Tests\Feature\Coupon\AutoIssue\Concerns\CreatesAutoIssueCoupons;
 use Modules\Sirsoft\Ecommerce\Tests\ModuleTestCase;
 
@@ -531,5 +534,37 @@ class PublicExhibitionTest extends ModuleTestCase
         $save('PUT', '/api/modules/sirsoft-ecommerce/admin/exhibitions/'.$id, '제목 수정', '<style>.a{color:blue}</style><p class="a">글만 바뀜</p>', $sectionId)->assertOk();
         $this->assertSame(2, Exhibition::query()->find($id)->style_version);
         $this->assertSame('2', $version());
+    }
+
+    /**
+     * 기획전 카드의 대표 상품은 판매가 할인 후 가격을 함께 주고, 할인이 없으면 판매가와 같으며, 전화 문의 상품은 비운다. 기획전이 늘어도 견적 쿼리는 늘지 않는다.
+     *
+     * @scenario case=list_sale_price
+     *
+     * @effects exhibition_public_list_sale_price
+     *
+     * @return void 반환값 없음
+     */
+    public function test_list_preview_products_carry_sale_price(): void
+    {
+        $onSale = Product::factory()->onSale()->create(['selling_price' => 10000, 'list_price' => 10000]);
+        $plain = Product::factory()->onSale()->create(['selling_price' => 7000, 'list_price' => 7000]);
+        $phone = Product::factory()->onSale()->create(['selling_price' => 5000, 'list_price' => 5000, 'is_phone_inquiry' => true]);
+        $sale = TimeSale::create(['name' => ['ko' => '세일'], 'starts_at' => now()->subHour(), 'ends_at' => now()->addHour(), 'is_visible' => true, 'quota_mode' => 'none', 'sold_out_action' => 'end_sale']);
+        TimeSaleProduct::create(['time_sale_id' => $sale->id, 'product_id' => $onSale->id, 'sale_price' => 8000]);
+        $this->group(Exhibition::factory()->create(), [$onSale, $plain, $phone]);
+
+        $rows = collect($this->getJson(self::BASE)->assertOk()->json('data.data.0.preview_products'))->keyBy('id');
+        $this->assertEquals(8000, $rows[$onSale->id]['sale_price']);
+        $this->assertStringContainsString('8,000', $rows[$onSale->id]['sale_price_formatted']);
+        $this->assertEquals(7000, $rows[$plain->id]['sale_price']);
+        $this->assertNull($rows[$phone->id]['sale_price']);
+        $this->assertNull($rows[$phone->id]['sale_price_formatted']);
+
+        $attach = \Mockery::mock(ProductService::class)->makePartial();
+        $attach->shouldReceive('attachPriceQuotes')->once();
+        $this->app->instance(ProductService::class, $attach);
+        $this->group(Exhibition::factory()->create(), [$plain]);
+        $this->getJson(self::BASE)->assertOk();
     }
 }

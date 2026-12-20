@@ -25,6 +25,7 @@ use Modules\Sirsoft\Ecommerce\Http\Controllers\Admin\ExhibitionController as Adm
 use Modules\Sirsoft\Ecommerce\Http\Controllers\Admin\ExportController;
 use Modules\Sirsoft\Ecommerce\Http\Controllers\Admin\ExtraFeeTemplateController;
 use Modules\Sirsoft\Ecommerce\Http\Controllers\Admin\IdentityPolicyController as AdminIdentityPolicyController;
+use Modules\Sirsoft\Ecommerce\Http\Controllers\Admin\MemberGradeController;
 use Modules\Sirsoft\Ecommerce\Http\Controllers\Admin\MileageTransactionController;
 use Modules\Sirsoft\Ecommerce\Http\Controllers\Admin\OrderClaimController;
 use Modules\Sirsoft\Ecommerce\Http\Controllers\Admin\OrderController;
@@ -39,6 +40,7 @@ use Modules\Sirsoft\Ecommerce\Http\Controllers\Admin\ProductReviewController as 
 use Modules\Sirsoft\Ecommerce\Http\Controllers\Admin\SearchPresetController;
 use Modules\Sirsoft\Ecommerce\Http\Controllers\Admin\ShippingCarrierController;
 use Modules\Sirsoft\Ecommerce\Http\Controllers\Admin\ShippingPolicyController;
+use Modules\Sirsoft\Ecommerce\Http\Controllers\Admin\TimeSaleController;
 use Modules\Sirsoft\Ecommerce\Http\Controllers\Public\CartController;
 use Modules\Sirsoft\Ecommerce\Http\Controllers\Public\CashReceiptController as GuestCashReceiptController;
 use Modules\Sirsoft\Ecommerce\Http\Controllers\Public\CategoryController as PublicCategoryController;
@@ -59,6 +61,7 @@ use Modules\Sirsoft\Ecommerce\Http\Controllers\Public\ProductLabelController as 
 use Modules\Sirsoft\Ecommerce\Http\Controllers\Public\ProductReviewController as PublicProductReviewController;
 use Modules\Sirsoft\Ecommerce\Http\Controllers\Public\PublicCouponController;
 use Modules\Sirsoft\Ecommerce\Http\Controllers\Public\ReviewFeedController;
+use Modules\Sirsoft\Ecommerce\Http\Controllers\Public\TimeSaleController as PublicTimeSaleController;
 use Modules\Sirsoft\Ecommerce\Http\Controllers\Public\WishlistController;
 use Modules\Sirsoft\Ecommerce\Http\Controllers\Shop\PaymentConfigController;
 use Modules\Sirsoft\Ecommerce\Http\Controllers\User\CashReceiptController as UserCashReceiptController;
@@ -70,9 +73,11 @@ use Modules\Sirsoft\Ecommerce\Http\Controllers\User\PersonalPaymentController as
 use Modules\Sirsoft\Ecommerce\Http\Controllers\User\ProductInquiryController as UserProductInquiryController;
 use Modules\Sirsoft\Ecommerce\Http\Controllers\User\ProductReviewController as UserProductReviewController;
 use Modules\Sirsoft\Ecommerce\Http\Controllers\User\ReviewImageController;
+use Modules\Sirsoft\Ecommerce\Http\Controllers\User\TimeSaleSubscriptionController;
 use Modules\Sirsoft\Ecommerce\Http\Controllers\User\UserAddressController;
 use Modules\Sirsoft\Ecommerce\Http\Controllers\User\UserCouponController;
 use Modules\Sirsoft\Ecommerce\Http\Controllers\User\UserCurrencyController;
+use Modules\Sirsoft\Ecommerce\Http\Controllers\User\UserMemberGradeController;
 use Modules\Sirsoft\Ecommerce\Http\Controllers\User\UserMileageController;
 use Modules\Sirsoft\Ecommerce\Http\Controllers\User\UserShippingCountryController;
 
@@ -95,7 +100,8 @@ use Modules\Sirsoft\Ecommerce\Http\Controllers\User\UserShippingCountryControlle
 // 공개 카테고리 API
 // GET /api/modules/sirsoft-ecommerce/categories - 공개 카테고리 트리 조회
 // GET /api/modules/sirsoft-ecommerce/categories/{slug} - slug로 공개 카테고리 상세 조회
-Route::prefix('categories')->group(function () {
+// optional.sanctum: 분류별 상품 수가 보는 회원 등급에 따라 다르다(「숨기기」 등급 전용 상품) — 토큰이 있으면 회원으로 센다
+Route::prefix('categories')->middleware('optional.sanctum')->group(function () {
     Route::get('/', [PublicCategoryController::class, 'index'])
         ->name('categories.index');
 
@@ -232,6 +238,14 @@ Route::middleware(['optional.sanctum', 'permission:user,sirsoft-ecommerce.user-p
     Route::get('exhibitions/{slug}', [PublicExhibitionController::class, 'show'])
         ->where('slug', '[a-z0-9-]+')
         ->name('exhibitions.show');
+});
+
+// 타임세일 공개 API — 보이는 세일만, 상품 카드는 목록 노출 가능 상품만
+// GET /api/modules/sirsoft-ecommerce/time-sales?status=ongoing|upcoming - 목록 (server_time 포함)
+// GET /api/modules/sirsoft-ecommerce/time-sales/{id}                     - 상세
+Route::middleware(['optional.sanctum', 'permission:user,sirsoft-ecommerce.user-products.read'])->group(function () {
+    Route::get('time-sales', [PublicTimeSaleController::class, 'index'])->name('time-sales.index');
+    Route::get('time-sales/{id}', [PublicTimeSaleController::class, 'show'])->whereNumber('id')->name('time-sales.show');
 });
 
 // 리뷰 이미지 서빙 API (인증 불필요 - 해시 기반 공개 서빙)
@@ -532,6 +546,18 @@ Route::get('user/orders/{orderNumber}', [PublicOrderController::class, 'showByOr
     ->middleware('optional.sanctum')
     ->name('user.orders.show');
 
+// 거래명세서 — 회원/비회원 공유 (주문 상세와 같은 판정)
+// GET /api/modules/sirsoft-ecommerce/user/orders/{orderNumber}/statement
+// GET /api/modules/sirsoft-ecommerce/guest/orders/{orderNumber}/statement (비회원 주문조회 화면용 별칭)
+Route::get('user/orders/{orderNumber}/statement', [PublicOrderController::class, 'statement'])
+    ->where('orderNumber', '[A-Za-z0-9]+-[A-Za-z0-9\-]+')
+    ->middleware('optional.sanctum')
+    ->name('user.orders.statement');
+Route::get('guest/orders/{orderNumber}/statement', [PublicOrderController::class, 'statement'])
+    ->where('orderNumber', '[A-Za-z0-9]+-[A-Za-z0-9\-]+')
+    ->middleware('optional.sanctum')
+    ->name('guest.orders.statement');
+
 // 결제 취소 기록 API (PG 결제창 닫기 시 호출, 비회원 지원)
 // POST /api/modules/sirsoft-ecommerce/orders/{orderNumber}/cancel-payment
 // 요청 제한은 체크아웃·주문 생성과 같은 제한기(`sirsoft-ecommerce.checkout`)로 합산한다 — 결제창은 주문 생성 직후에
@@ -630,6 +656,24 @@ Route::prefix('user')->middleware('auth:sanctum')->group(function () {
         Route::post('/bulk-download', [UserCouponController::class, 'bulkDownload'])
             ->middleware('throttle:sirsoft-ecommerce.coupon-download')
             ->name('user.coupons.bulk-download');
+    });
+
+    // 타임세일 시작 알림 신청 API
+    // POST   /api/modules/sirsoft-ecommerce/user/time-sales/{id}/subscription - 신청
+    // DELETE /api/modules/sirsoft-ecommerce/user/time-sales/{id}/subscription - 취소
+    Route::middleware('permission:user,sirsoft-ecommerce.user-time-sale-subscriptions.manage')->group(function () {
+        Route::post('time-sales/{id}/subscription', [TimeSaleSubscriptionController::class, 'store'])->whereNumber('id')->name('user.time-sales.subscribe');
+        Route::delete('time-sales/{id}/subscription', [TimeSaleSubscriptionController::class, 'destroy'])->whereNumber('id')->name('user.time-sales.unsubscribe');
+    });
+
+    // 내 회원등급 API
+    // GET /api/modules/sirsoft-ecommerce/user/member-grade - 내 등급·혜택·다음 등급까지·강등 예상
+    // GET /api/modules/sirsoft-ecommerce/user/member-grade/history - 내 등급 이력
+    Route::prefix('member-grade')->middleware('permission:user,sirsoft-ecommerce.user-member-grade.read')->group(function () {
+        Route::get('/', [UserMemberGradeController::class, 'show'])
+            ->name('user.member-grade.show');
+        Route::get('/history', [UserMemberGradeController::class, 'history'])
+            ->name('user.member-grade.history');
     });
 
     // 마일리지 API
@@ -982,6 +1026,11 @@ Route::prefix('admin')->middleware(['auth:sanctum', 'admin'])->group(function ()
         ->middleware('permission:admin,sirsoft-ecommerce.settings.read')
         ->name('admin.settings.privacy-retention-preview');
 
+    // GET  /api/modules/sirsoft-ecommerce/admin/settings/auto-confirm-preview?days= - 자동 구매확정 대상 건수
+    Route::get('settings/auto-confirm-preview', [EcommerceSettingsController::class, 'autoConfirmPreview'])
+        ->middleware('permission:admin,sirsoft-ecommerce.settings.read')
+        ->name('admin.settings.auto-confirm-preview');
+
     Route::get('settings/{category}', [EcommerceSettingsController::class, 'show'])
         ->middleware('permission:admin,sirsoft-ecommerce.settings.read')
         ->name('admin.settings.show');
@@ -1007,6 +1056,60 @@ Route::prefix('admin')->middleware(['auth:sanctum', 'admin'])->group(function ()
         ->whereNumber('id')
         ->middleware('permission:admin,sirsoft-ecommerce.identity.policies.update')
         ->name('admin.identity-policies.destroy');
+
+    // 타임세일 관리 API
+    // GET admin/time-sales(목록) · POST(생성) · GET/PUT/DELETE admin/time-sales/{id}
+    // V1: PATCH {id}/visibility(노출 스위치) · PATCH bulk-visibility(일괄 노출) · DELETE bulk(일괄 삭제) / V2: GET overlaps(기간 겹침 상품)
+    Route::prefix('time-sales')->group(function () {
+        Route::get('/', [TimeSaleController::class, 'index'])->middleware('permission:admin,sirsoft-ecommerce.time-sales.read')->name('admin.time-sales.index');
+        Route::get('/overlaps', [TimeSaleController::class, 'overlaps'])->middleware('permission:admin,sirsoft-ecommerce.time-sales.read')->name('admin.time-sales.overlaps');
+        Route::patch('/bulk-visibility', [TimeSaleController::class, 'bulkVisibility'])->middleware('permission:admin,sirsoft-ecommerce.time-sales.update')->name('admin.time-sales.bulk-visibility');
+        Route::delete('/bulk', [TimeSaleController::class, 'bulkDestroy'])->middleware('permission:admin,sirsoft-ecommerce.time-sales.delete')->name('admin.time-sales.bulk-destroy');
+        Route::patch('/{id}/visibility', [TimeSaleController::class, 'updateVisibility'])->whereNumber('id')->middleware('permission:admin,sirsoft-ecommerce.time-sales.update')->name('admin.time-sales.visibility');
+        Route::post('/', [TimeSaleController::class, 'store'])->middleware('permission:admin,sirsoft-ecommerce.time-sales.create')->name('admin.time-sales.store');
+        Route::get('/{id}', [TimeSaleController::class, 'show'])->whereNumber('id')->middleware('permission:admin,sirsoft-ecommerce.time-sales.read')->name('admin.time-sales.show');
+        Route::put('/{id}', [TimeSaleController::class, 'update'])->whereNumber('id')->middleware('permission:admin,sirsoft-ecommerce.time-sales.update')->name('admin.time-sales.update');
+        Route::delete('/{id}', [TimeSaleController::class, 'destroy'])->whereNumber('id')->middleware('permission:admin,sirsoft-ecommerce.time-sales.delete')->name('admin.time-sales.destroy');
+    });
+
+    // 회원등급 관리 API
+    Route::prefix('member-grades')->group(function () {
+        $read = 'permission:admin,sirsoft-ecommerce.member-grades.read';
+        $update = 'permission:admin,sirsoft-ecommerce.member-grades.update';
+        $assignRead = 'permission:admin,sirsoft-ecommerce.member-grade-assignments.read';
+        $assignUpdate = 'permission:admin,sirsoft-ecommerce.member-grade-assignments.update';
+
+        // GET  admin/member-grades - 등급 목록(회원 수) / POST - 등급 추가
+        // 등급 목록은 회원 목록 등급 필터 칩·등급 변경 창도 쓴다 — 등급 조회 또는 등급 배정 조회 권한 중 하나면 받는다
+        Route::get('/', [MemberGradeController::class, 'index'])->middleware('permission:admin,sirsoft-ecommerce.member-grades.read|sirsoft-ecommerce.member-grade-assignments.read,false')->name('admin.member-grades.index');
+        Route::post('/', [MemberGradeController::class, 'store'])->middleware($update)->name('admin.member-grades.store');
+        // POST admin/member-grades/icon-upload - 배지 아이콘 업로드(계획 V14) — 코어 메뉴 권한 없이 등급 수정 권한으로 받는다
+        Route::post('/icon-upload', [MemberGradeController::class, 'uploadIcon'])->middleware($update)->name('admin.member-grades.icon-upload');
+        // PUT  admin/member-grades/reorder - 순서 변경 (위가 높은 등급)
+        Route::put('/reorder', [MemberGradeController::class, 'reorder'])->middleware($update)->name('admin.member-grades.reorder');
+        // GET/PUT admin/member-grades/policy - 등급 정책 (member_grade.*)
+        Route::get('/policy', [MemberGradeController::class, 'policy'])->middleware($read)->name('admin.member-grades.policy');
+        Route::put('/policy', [MemberGradeController::class, 'updatePolicy'])->middleware($update)->name('admin.member-grades.policy.update');
+        // POST admin/member-grades/evaluate/preview|run, GET .../evaluate/runs/{runId} - 지금 산정
+        Route::post('/evaluate/preview', [MemberGradeController::class, 'evaluatePreview'])->middleware($update)->name('admin.member-grades.evaluate.preview');
+        Route::post('/evaluate/run', [MemberGradeController::class, 'evaluateRun'])->middleware($update)->name('admin.member-grades.evaluate.run');
+        Route::get('/evaluate/runs/{runId}', [MemberGradeController::class, 'evaluateRunState'])->middleware($update)->name('admin.member-grades.evaluate.state');
+        // POST admin/member-grades/assign - 수동 지정
+        Route::post('/assign', [MemberGradeController::class, 'assign'])->middleware($assignUpdate)->name('admin.member-grades.assign');
+        // GET admin/member-grades/pending, POST .../pending/approve|reject - 변경 대기
+        Route::get('/pending', [MemberGradeController::class, 'pending'])->middleware($assignRead)->name('admin.member-grades.pending');
+        Route::post('/pending/approve', [MemberGradeController::class, 'approve'])->middleware($assignUpdate)->name('admin.member-grades.pending.approve');
+        Route::post('/pending/reject', [MemberGradeController::class, 'reject'])->middleware($assignUpdate)->name('admin.member-grades.pending.reject');
+        // GET admin/member-grades/stats - 현황 탭 (등급별 회원 수·월별 확정 매출·할인액, 1시간 캐시)
+        Route::get('/stats', [MemberGradeController::class, 'stats'])->middleware($read)->name('admin.member-grades.stats');
+        // GET admin/member-grades/users/{userId} - 회원 상세 등급 탭
+        Route::get('/users/{userId}', [MemberGradeController::class, 'userGrade'])->where('userId', '[0-9]+|[0-9a-fA-F-]{36}')->middleware($assignRead)->name('admin.member-grades.user');
+        // GET/PUT/DELETE admin/member-grades/{id}, GET .../{id}/members
+        Route::get('/{id}', [MemberGradeController::class, 'show'])->whereNumber('id')->middleware($read)->name('admin.member-grades.show');
+        Route::put('/{id}', [MemberGradeController::class, 'update'])->whereNumber('id')->middleware($update)->name('admin.member-grades.update');
+        Route::delete('/{id}', [MemberGradeController::class, 'destroy'])->whereNumber('id')->middleware($update)->name('admin.member-grades.destroy');
+        Route::get('/{id}/members', [MemberGradeController::class, 'members'])->whereNumber('id')->middleware($assignRead)->name('admin.member-grades.members');
+    });
 
     // 마일리지 내역 관리 API
     Route::prefix('mileage-transactions')->group(function () {
@@ -1745,6 +1848,11 @@ Route::prefix('admin')->middleware(['auth:sanctum', 'admin'])->group(function ()
         Route::get('/{order}', [OrderController::class, 'show'])
             ->middleware('permission:admin,sirsoft-ecommerce.orders.read')
             ->name('admin.orders.show');
+
+        // GET admin/orders/{order}/statement - 거래명세서
+        Route::get('/{order}/statement', [OrderController::class, 'statement'])
+            ->middleware('permission:admin,sirsoft-ecommerce.orders.read')
+            ->name('admin.orders.statement');
 
         Route::patch('/{order}', [OrderController::class, 'update'])
             ->middleware('permission:admin,sirsoft-ecommerce.orders.update')

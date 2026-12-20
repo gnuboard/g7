@@ -62,6 +62,16 @@ class CartRepository implements CartRepositoryInterface
     /**
      * {@inheritDoc}
      */
+    public function updateQuotedUnitPrices(array $pricesByCartId): void
+    {
+        foreach ($pricesByCartId as $cartId => $price) {
+            Cart::query()->whereKey((int) $cartId)->update(['quoted_unit_price' => $price]);
+        }
+    }
+
+    /**
+     * {@inheritDoc}
+     */
     public function delete(Cart $cart): bool
     {
         return $cart->delete();

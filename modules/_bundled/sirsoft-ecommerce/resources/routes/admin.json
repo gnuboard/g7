@@ -190,6 +190,15 @@
       }
     },
     {
+      "path": "*/admin/ecommerce/orders/:orderNumber/statement",
+      "layout": "admin_ecommerce_order_statement",
+      "auth_required": true,
+      "permission": "sirsoft-ecommerce.orders.read",
+      "meta": {
+        "title": "$t:sirsoft-ecommerce.admin.order_statement.title"
+      }
+    },
+    {
       "path": "*/admin/ecommerce/orders/:orderNumber",
       "layout": "admin_ecommerce_order_detail",
       "auth_required": true,
@@ -392,6 +401,60 @@
       "permission": "sirsoft-ecommerce.inquiries.read",
       "meta": {
         "title": "$t:sirsoft-ecommerce.admin.inquiries.title"
+      }
+    },
+    {
+      "path": "*/admin/ecommerce/member-grades",
+      "layout": "admin_ecommerce_member_grade_index",
+      "auth_required": true,
+      "permission": "sirsoft-ecommerce.member-grades.read",
+      "meta": {
+        "title": "$t:sirsoft-ecommerce.admin.member_grade.title"
+      }
+    },
+    {
+      "path": "*/admin/ecommerce/member-grade-create",
+      "layout": "admin_ecommerce_member_grade_form",
+      "auth_required": true,
+      "permission": "sirsoft-ecommerce.member-grades.update",
+      "meta": {
+        "title": "$t:sirsoft-ecommerce.admin.member_grade.form.title_create"
+      }
+    },
+    {
+      "path": "*/admin/ecommerce/member-grades/:id/edit",
+      "layout": "admin_ecommerce_member_grade_form",
+      "auth_required": true,
+      "permission": "sirsoft-ecommerce.member-grades.update",
+      "meta": {
+        "title": "$t:sirsoft-ecommerce.admin.member_grade.form.title_edit"
+      }
+    },
+    {
+      "path": "*/admin/ecommerce/time-sales",
+      "layout": "admin_ecommerce_time_sale_list",
+      "auth_required": true,
+      "permission": "sirsoft-ecommerce.time-sales.read",
+      "meta": {
+        "title": "$t:sirsoft-ecommerce.admin.time_sale.title"
+      }
+    },
+    {
+      "path": "*/admin/ecommerce/time-sale-create",
+      "layout": "admin_ecommerce_time_sale_form",
+      "auth_required": true,
+      "permission": "sirsoft-ecommerce.time-sales.create",
+      "meta": {
+        "title": "$t:sirsoft-ecommerce.admin.time_sale.form.title_create"
+      }
+    },
+    {
+      "path": "*/admin/ecommerce/time-sales/:id/edit",
+      "layout": "admin_ecommerce_time_sale_form",
+      "auth_required": true,
+      "permission": "sirsoft-ecommerce.time-sales.update",
+      "meta": {
+        "title": "$t:sirsoft-ecommerce.admin.time_sale.form.title_edit"
       }
     }
   ]

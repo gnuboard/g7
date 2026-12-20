@@ -150,13 +150,16 @@
   "coupon_issue_method": {
     "direct": "Direct Issue",
     "download": "Download",
-    "auto": "Automatic"
+    "auto": "Auto issue",
+    "auto_apply": "Auto apply"
   },
   "coupon_issue_condition": {
     "manual": "Manual Issue",
     "signup": "Sign Up",
     "first_purchase": "First Purchase",
-    "birthday": "Birthday"
+    "birthday": "Birthday",
+    "grade_periodic": "Grade periodic",
+    "grade_promotion": "Grade promotion"
   },
   "coupon_use_status": {
     "available": "Available",
@@ -270,6 +273,7 @@
   "export_type": {
     "orders": "Orders",
     "products": "Products",
-    "mileage": "Mileage history"
+    "mileage": "Mileage history",
+    "member_grades": "Member grades"
   }
 }

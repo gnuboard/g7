@@ -1,0 +1,28 @@
+feature: 기획전 할인
+
+description: |
+  기획전 기본·구역 할인 저장과 계산 반영을 잰다.
+
+axes:
+  case:
+    - discount_saved_only_with_permission_and_cleared_with_null
+    - discount_rows_deleted_explicitly_with_exhibition
+    - public_detail_discount_badge_rate_per_viewer
+    - public_detail_section_discount_rate
+    - exhibition_discount_multi_section_and_exhibition_max
+    - exhibition_discount_hidden_exhibition_ignored
+    - follow_period_discount_applies_only_within_exhibition_period
+    - exhibition_rates_follow_guest_when_grade_price_hidden
+
+effects:
+  - discount_saved_only_with_permission_and_cleared_with_null
+  - discount_rows_deleted_explicitly_with_exhibition
+  - public_detail_discount_badge_rate_per_viewer
+  - public_detail_section_discount_rate
+  - exhibition_discount_multi_section_and_exhibition_max
+  - exhibition_discount_hidden_exhibition_ignored
+  - follow_period_discount_applies_only_within_exhibition_period
+  - exhibition_rates_follow_guest_when_grade_price_hidden
+
+test_files:
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/TimeSale/ExhibitionDiscountTest.php

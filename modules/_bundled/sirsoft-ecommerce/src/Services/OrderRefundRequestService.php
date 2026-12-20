@@ -34,6 +34,7 @@ use Modules\Sirsoft\Ecommerce\Services\Concerns\FiresClaimHooksAfterCommit;
 use Modules\Sirsoft\Ecommerce\Services\Concerns\GuardsClaimFilterResults;
 use Modules\Sirsoft\Ecommerce\Services\Concerns\ReportsClaimRequestUpdate;
 use Modules\Sirsoft\Ecommerce\Services\Stock\StockChangeContext;
+use Modules\Sirsoft\Ecommerce\Support\BaseMoney;
 use Modules\Sirsoft\Ecommerce\Support\ClaimItemSpecs;
 use Modules\Sirsoft\Ecommerce\Support\SystemActor;
 
@@ -1876,6 +1877,8 @@ class OrderRefundRequestService
                 throw OrderClaimException::amountInvalid();
             }
 
+            // 반품·교환 배송비 수정과 같이 주문 통화 자릿수로 맞춘다
+            $amount = (float) BaseMoney::forOrder($order)->round($amount);
             $updates['refund_amount'] = $amount;
             // 다통화 표기도 함께 움직인다 — 환율은 주문 currency_snapshot 의 동결 환율이다.
             $updates['mc_refund_amount'] = ! empty($currencySnapshot)
@@ -1895,6 +1898,7 @@ class OrderRefundRequestService
                 throw OrderClaimException::refundPointsRequireMember();
             }
 
+            $points = (float) BaseMoney::forOrder($order)->round($points);
             $updates['refund_points_amount'] = $points;
             $updates['mc_refund_points_amount'] = $points > 0 && ! empty($currencySnapshot)
                 ? $this->currencyService->convertToMultiCurrencyWithSnapshot($points, $currencySnapshot)

@@ -1,5 +1,5 @@
 {
-    "comment": "기획전 구역 카드 안쪽 — 상품 묶음 구역(type=products). 묶음 제목(선택, 다국어)·처음 보일 개수(0 = 전부)·상품 목록.\n  상품은 공용 「상품 찾기」 창으로 담는다 — 창에는 이 구역의 열쇠(targetKey)와 이 구역에 담긴 상품만 「담김」 으로 넘긴다\n  (같은 상품을 여러 묶음에 넣을 수 있다). 담을 수 있는 수는 묶음당 200 과 기획전 전체 1,000 줄 중 작은 쪽이다(S19).\n  창이 보낸 사건은 구역 목록 조각(`_partial_sections`)이 받아 해당 구역 끝에 붙인다. 목록은 끌기·↑↓·줄 체크 뒤 [선택 빼기]·[빼기].\n  판매중지·숨김 상품도 담기지만 사용자 화면에서는 빠진다 — 줄에 「사용자에게 안 보임」 을 붙인다. 문맥 변수는 `sec`.",
+    "comment": "기획전 구역 카드 안쪽 — 상품 묶음 구역(type=products). 묶음 제목(선택, 다국어)·처음 보일 개수(0 = 전부)·상품 목록.\n  상품은 공용 「상품 찾기」 창으로 담는다 — 창에는 이 구역의 열쇠(targetKey)와 이 구역에 담긴 상품만 「담김」 으로 넘긴다\n  (같은 상품을 여러 묶음에 넣을 수 있다). 담을 수 있는 수는 묶음당 200 과 기획전 전체 1,000 줄 중 작은 쪽이다(S19).\n  창이 보낸 사건은 구역 목록 조각(`_partial_sections`)이 받아 해당 구역 끝에 붙인다. 목록은 끌기·↑↓·줄 체크 뒤 [선택 빼기]·[빼기].\n  판매중지·숨김 상품도 담기지만 사용자 화면에서는 빠진다 — 줄에 「사용자에게 안 보임」 을 붙인다. 문맥 변수는 `sec`.\n  맨 아래 「이 묶음 할인 따로 정하기」는 기획전 할인 편집 권한이 없으면 잠긴다(`_computed.discountReadOnly`).",
     "meta": {
         "is_partial": true,
         "description": "Exhibition Section - Products"
@@ -494,6 +494,479 @@
                                 "form.sections": "{{(_local.form?.sections ?? []).map(s => s.key === sec.key ? { ...s, products: $sortedItems.map(p => { const o = { ...p }; delete o._pi; return o; }) } : s)}}",
                                 "hasChanges": true
                             }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "comment": "상품 오류 — 같은 상품 두 번·없는 상품(`sections.N.product_ids…`)은 상품 목록 바로 아래에 둔다",
+            "type": "basic",
+            "name": "Span",
+            "if": "{{Object.keys(_local.errors ?? {}).some(k => k === 'sections.' + sec._fi + '.product_ids' || k.startsWith('sections.' + sec._fi + '.product_ids.'))}}",
+            "props": {
+                "className": "ecommerce-form-error-xs ecommerce:block"
+            },
+            "text": "{{Object.entries(_local.errors ?? {}).filter(([k]) => k === 'sections.' + sec._fi + '.product_ids' || k.startsWith('sections.' + sec._fi + '.product_ids.')).map(([, m]) => Array.isArray(m) ? m[0] : m)[0] ?? ''}}"
+        },
+        {
+            "comment": "묶음 할인 덮어쓰기 — 켜면 이 묶음의 상품에는 기획전 기본 할인율 대신 이 표를 쓴다. 기간·조건·중복·끝자리·사용 여부는\n      기획전 할인 카드를 따르고(저장 때 함께 싣는다), 표만 따로 정한다. 값은 `sec.discount` = {override, rate_map, type_map, max_map}(열쇠 base·등급 id —\n      줄마다 율·1개당 정액, 최대 할인액)",
+            "id": "exhibition_section_discount",
+            "type": "basic",
+            "name": "Div",
+            "props": {
+                "className": "ecommerce:space-y-3 ecommerce:border-t ecommerce:border-gray-200 ecommerce:dark:border-gray-700 ecommerce:pt-3"
+            },
+            "children": [
+                {
+                    "type": "composite",
+                    "name": "Toggle",
+                    "actions": [
+                        {
+                            "comment": "이 묶음 할인 따로 정하기 — 끄면 저장 때 덮어쓰기를 지우고 기획전 기본 할인을 따른다(표 값은 화면에 남는다)",
+                            "type": "change",
+                            "handler": "setState",
+                            "params": {
+                                "target": "local",
+                                "form.sections": "{{(_local.form?.sections ?? []).map(s => s.key === sec.key ? { ...s, discount: { ...(s.discount ?? {}), override: $event.target.checked, rate_map: s.discount?.rate_map ?? {}, type_map: s.discount?.type_map ?? {}, max_map: s.discount?.max_map ?? {} } } : s)}}",
+                                "hasChanges": true
+                            }
+                        }
+                    ],
+                    "props": {
+                        "ariaLabel": "{{$t('sirsoft-ecommerce.admin.exhibition.discount.section_override_row', { section: sec._vi + 1 })}}",
+                        "label": "$t:sirsoft-ecommerce.admin.exhibition.discount.section_override",
+                        "checked": "{{sec.discount?.override === true}}",
+                        "disabled": "{{_computed.discountReadOnly}}"
+                    }
+                },
+                {
+                    "type": "basic",
+                    "name": "Span",
+                    "props": {
+                        "className": "ecommerce:block ecommerce-text-tertiary"
+                    },
+                    "text": "$t:sirsoft-ecommerce.admin.exhibition.discount.section_override_hint"
+                },
+                {
+                    "type": "basic",
+                    "name": "Div",
+                    "if": "{{sec.discount?.override === true}}",
+                    "props": {
+                        "className": "ecommerce:overflow-x-auto ecommerce:rounded-lg ecommerce:border ecommerce:border-gray-200 ecommerce:dark:border-gray-700"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Table",
+                            "props": {
+                                "className": "ecommerce:w-full ecommerce:text-sm"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Thead",
+                                    "props": {
+                                        "className": "ecommerce:bg-gray-50 ecommerce:dark:bg-gray-700/50"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Tr",
+                                            "children": [
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Th",
+                                                    "props": {
+                                                        "className": "ecommerce:px-3 ecommerce:py-2 ecommerce:text-left ecommerce:font-medium ecommerce-text-label"
+                                                    },
+                                                    "text": "$t:sirsoft-ecommerce.admin.exhibition.discount.grade"
+                                                },
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Th",
+                                                    "props": {
+                                                        "className": "ecommerce:px-3 ecommerce:py-2 ecommerce:text-left ecommerce:font-medium ecommerce-text-label"
+                                                    },
+                                                    "text": "$t:sirsoft-ecommerce.admin.exhibition.discount.type"
+                                                },
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Th",
+                                                    "props": {
+                                                        "className": "ecommerce:px-3 ecommerce:py-2 ecommerce:text-left ecommerce:font-medium ecommerce-text-label"
+                                                    },
+                                                    "text": "$t:sirsoft-ecommerce.admin.exhibition.discount.value"
+                                                },
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Th",
+                                                    "props": {
+                                                        "className": "ecommerce:px-3 ecommerce:py-2 ecommerce:text-left ecommerce:font-medium ecommerce-text-label"
+                                                    },
+                                                    "text": "$t:sirsoft-ecommerce.admin.exhibition.discount.max_discount_amount"
+                                                }
+                                            ]
+                                        }
+                                    ]
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Tbody",
+                                    "props": {
+                                        "className": "ecommerce:divide-y ecommerce:divide-gray-200 ecommerce:dark:divide-gray-700"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Tr",
+                                            "children": [
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Td",
+                                                    "props": {
+                                                        "className": "ecommerce:px-3 ecommerce:py-2 ecommerce-text-primary"
+                                                    },
+                                                    "text": "$t:sirsoft-ecommerce.admin.exhibition.discount.base_row"
+                                                },
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Td",
+                                                    "props": {
+                                                        "className": "ecommerce:px-3 ecommerce:py-2"
+                                                    },
+                                                    "children": [
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Select",
+                                                            "actions": [
+                                                                {
+                                                                    "comment": "묶음 줄 할인 방식 — 바꾸면 값 칸을 비운다",
+                                                                    "type": "change",
+                                                                    "handler": "setState",
+                                                                    "params": {
+                                                                        "target": "local",
+                                                                        "form.sections": "{{(_local.form?.sections ?? []).map(s => s.key === sec.key ? { ...s, discount: { ...(s.discount ?? {}), type_map: { ...(s.discount?.type_map ?? {}), ['base']: $event.target.value }, rate_map: { ...(s.discount?.rate_map ?? {}), ['base']: '' } } } : s)}}",
+                                                                        "hasChanges": true
+                                                                    }
+                                                                }
+                                                            ],
+                                                            "props": {
+                                                                "autoBinding": false,
+                                                                "aria-label": "{{$t('sirsoft-ecommerce.admin.exhibition.discount.section_type_row', { section: sec._vi + 1, grade: $t('sirsoft-ecommerce.admin.exhibition.discount.base_row') })}}",
+                                                                "className": "ecommerce:w-32",
+                                                                "value": "{{(sec.discount?.type_map ?? {})['base'] ?? 'rate'}}",
+                                                                "options": "{{[{ value: 'rate', label: $t('sirsoft-ecommerce.admin.exhibition.discount.type_rate') }, { value: 'fixed', label: $t('sirsoft-ecommerce.admin.exhibition.discount.type_fixed') }]}}",
+                                                                "disabled": "{{_computed.discountReadOnly}}"
+                                                            }
+                                                        },
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Span",
+                                                            "if": "{{!!_local.discountRowErrors?.[sec.key + '|base|type']}}",
+                                                            "props": {
+                                                                "className": "ecommerce-form-error-xs ecommerce:block ecommerce:mt-1"
+                                                            },
+                                                            "text": "{{_local.discountRowErrors?.[sec.key + '|base|type'] ?? ''}}"
+                                                        }
+                                                    ]
+                                                },
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Td",
+                                                    "props": {
+                                                        "className": "ecommerce:px-3 ecommerce:py-2"
+                                                    },
+                                                    "children": [
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Div",
+                                                            "props": {
+                                                                "className": "ecommerce-flex-center ecommerce:gap-2"
+                                                            },
+                                                            "children": [
+                                                                {
+                                                                    "type": "basic",
+                                                                    "name": "Input",
+                                                                    "actions": [
+                                                                        {
+                                                                            "comment": "묶음 기본 줄 할인율",
+                                                                            "type": "change",
+                                                                            "handler": "setState",
+                                                                            "params": {
+                                                                                "target": "local",
+                                                                                "form.sections": "{{(_local.form?.sections ?? []).map(s => s.key === sec.key ? { ...s, discount: { ...(s.discount ?? {}), rate_map: { ...(s.discount?.rate_map ?? {}), base: $event.target.value } } } : s)}}",
+                                                                                "hasChanges": true
+                                                                            }
+                                                                        }
+                                                                    ],
+                                                                    "props": {
+                                                                        "type": "number",
+                                                                        "min": 0,
+                                                                        "max": "{{(sec.discount?.type_map ?? {}).base === 'fixed' ? undefined : 100}}",
+                                                                        "step": "{{(sec.discount?.type_map ?? {}).base === 'fixed' ? 1 : 0.1}}",
+                                                                        "autoBinding": false,
+                                                                        "aria-label": "{{$t('sirsoft-ecommerce.admin.exhibition.discount.section_rate_row', { section: sec._vi + 1, grade: $t('sirsoft-ecommerce.admin.exhibition.discount.base_row') })}}",
+                                                                        "className": "ecommerce-input ecommerce:w-28",
+                                                                        "value": "{{(sec.discount?.rate_map ?? {}).base ?? ''}}",
+                                                                        "disabled": "{{_computed.discountReadOnly}}"
+                                                                    }
+                                                                },
+                                                                {
+                                                                    "type": "basic",
+                                                                    "name": "Span",
+                                                                    "props": {
+                                                                        "className": "ecommerce-text-muted ecommerce:whitespace-nowrap"
+                                                                    },
+                                                                    "text": "{{(sec.discount?.type_map ?? {})['base'] === 'fixed' ? $t('sirsoft-ecommerce.admin.exhibition.discount.amount_suffix', { currency: _computed.discountBaseCurrency ?? '' }) : '%'}}"
+                                                                }
+                                                            ]
+                                                        },
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Span",
+                                                            "if": "{{!!_local.discountRowErrors?.[sec.key + '|base|value']}}",
+                                                            "props": {
+                                                                "className": "ecommerce-form-error-xs ecommerce:block ecommerce:mt-1"
+                                                            },
+                                                            "text": "{{_local.discountRowErrors?.[sec.key + '|base|value'] ?? ''}}"
+                                                        }
+                                                    ]
+                                                },
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Td",
+                                                    "props": {
+                                                        "className": "ecommerce:px-3 ecommerce:py-2"
+                                                    },
+                                                    "children": [
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Input",
+                                                            "actions": [
+                                                                {
+                                                                    "comment": "묶음 줄 최대 할인액 — 비우면 무제한",
+                                                                    "type": "change",
+                                                                    "handler": "setState",
+                                                                    "params": {
+                                                                        "target": "local",
+                                                                        "form.sections": "{{(_local.form?.sections ?? []).map(s => s.key === sec.key ? { ...s, discount: { ...(s.discount ?? {}), max_map: { ...(s.discount?.max_map ?? {}), ['base']: $event.target.value } } } : s)}}",
+                                                                        "hasChanges": true
+                                                                    }
+                                                                }
+                                                            ],
+                                                            "props": {
+                                                                "type": "number",
+                                                                "min": 0,
+                                                                "autoBinding": false,
+                                                                "aria-label": "{{$t('sirsoft-ecommerce.admin.exhibition.discount.section_max_row', { section: sec._vi + 1, grade: $t('sirsoft-ecommerce.admin.exhibition.discount.base_row') })}}",
+                                                                "placeholder": "$t:sirsoft-ecommerce.admin.exhibition.discount.unlimited",
+                                                                "className": "ecommerce-input ecommerce:w-32",
+                                                                "value": "{{(sec.discount?.max_map ?? {})['base'] ?? ''}}",
+                                                                "disabled": "{{_computed.discountReadOnly}}"
+                                                            }
+                                                        },
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Span",
+                                                            "if": "{{!!_local.discountRowErrors?.[sec.key + '|base|max']}}",
+                                                            "props": {
+                                                                "className": "ecommerce-form-error-xs ecommerce:block ecommerce:mt-1"
+                                                            },
+                                                            "text": "{{_local.discountRowErrors?.[sec.key + '|base|max'] ?? ''}}"
+                                                        }
+                                                    ]
+                                                }
+                                            ]
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Tr",
+                                            "iteration": {
+                                                "source": "{{memberGrades?.data?.data ?? []}}",
+                                                "item_var": "grade"
+                                            },
+                                            "children": [
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Td",
+                                                    "props": {
+                                                        "className": "ecommerce:px-3 ecommerce:py-2 ecommerce-text-primary"
+                                                    },
+                                                    "children": [
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Span",
+                                                            "props": {
+                                                                "className": "ecommerce:block"
+                                                            },
+                                                            "text": "{{grade.localized_name ?? $localized(grade.name)}}"
+                                                        },
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Span",
+                                                            "if": "{{!!_local.discountRowErrors?.[sec.key + '|' + String(grade.id) + '|grade']}}",
+                                                            "props": {
+                                                                "className": "ecommerce-form-error-xs ecommerce:block ecommerce:mt-1"
+                                                            },
+                                                            "text": "{{_local.discountRowErrors?.[sec.key + '|' + String(grade.id) + '|grade'] ?? ''}}"
+                                                        }
+                                                    ]
+                                                },
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Td",
+                                                    "props": {
+                                                        "className": "ecommerce:px-3 ecommerce:py-2"
+                                                    },
+                                                    "children": [
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Select",
+                                                            "actions": [
+                                                                {
+                                                                    "comment": "묶음 줄 할인 방식 — 바꾸면 값 칸을 비운다",
+                                                                    "type": "change",
+                                                                    "handler": "setState",
+                                                                    "params": {
+                                                                        "target": "local",
+                                                                        "form.sections": "{{(_local.form?.sections ?? []).map(s => s.key === sec.key ? { ...s, discount: { ...(s.discount ?? {}), type_map: { ...(s.discount?.type_map ?? {}), [String(grade.id)]: $event.target.value }, rate_map: { ...(s.discount?.rate_map ?? {}), [String(grade.id)]: '' } } } : s)}}",
+                                                                        "hasChanges": true
+                                                                    }
+                                                                }
+                                                            ],
+                                                            "props": {
+                                                                "autoBinding": false,
+                                                                "aria-label": "{{$t('sirsoft-ecommerce.admin.exhibition.discount.section_type_row', { section: sec._vi + 1, grade: grade.localized_name ?? $localized(grade.name) })}}",
+                                                                "className": "ecommerce:w-32",
+                                                                "value": "{{(sec.discount?.type_map ?? {})[String(grade.id)] ?? 'rate'}}",
+                                                                "options": "{{[{ value: 'rate', label: $t('sirsoft-ecommerce.admin.exhibition.discount.type_rate') }, { value: 'fixed', label: $t('sirsoft-ecommerce.admin.exhibition.discount.type_fixed') }]}}",
+                                                                "disabled": "{{_computed.discountReadOnly}}"
+                                                            }
+                                                        },
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Span",
+                                                            "if": "{{!!_local.discountRowErrors?.[sec.key + '|' + String(grade.id) + '|type']}}",
+                                                            "props": {
+                                                                "className": "ecommerce-form-error-xs ecommerce:block ecommerce:mt-1"
+                                                            },
+                                                            "text": "{{_local.discountRowErrors?.[sec.key + '|' + String(grade.id) + '|type'] ?? ''}}"
+                                                        }
+                                                    ]
+                                                },
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Td",
+                                                    "props": {
+                                                        "className": "ecommerce:px-3 ecommerce:py-2"
+                                                    },
+                                                    "children": [
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Div",
+                                                            "props": {
+                                                                "className": "ecommerce-flex-center ecommerce:gap-2"
+                                                            },
+                                                            "children": [
+                                                                {
+                                                                    "type": "basic",
+                                                                    "name": "Input",
+                                                                    "actions": [
+                                                                        {
+                                                                            "comment": "묶음 등급 줄 할인율 — 비우면 이 묶음의 기본 줄을 따른다",
+                                                                            "type": "change",
+                                                                            "handler": "setState",
+                                                                            "params": {
+                                                                                "target": "local",
+                                                                                "form.sections": "{{(_local.form?.sections ?? []).map(s => s.key === sec.key ? { ...s, discount: { ...(s.discount ?? {}), rate_map: { ...(s.discount?.rate_map ?? {}), [String(grade.id)]: $event.target.value } } } : s)}}",
+                                                                                "hasChanges": true
+                                                                            }
+                                                                        }
+                                                                    ],
+                                                                    "props": {
+                                                                        "type": "number",
+                                                                        "min": 0,
+                                                                        "max": "{{(sec.discount?.type_map ?? {})[String(grade.id)] === 'fixed' ? undefined : 100}}",
+                                                                        "step": "{{(sec.discount?.type_map ?? {})[String(grade.id)] === 'fixed' ? 1 : 0.1}}",
+                                                                        "autoBinding": false,
+                                                                        "aria-label": "{{$t('sirsoft-ecommerce.admin.exhibition.discount.section_rate_row', { section: sec._vi + 1, grade: grade.localized_name ?? $localized(grade.name) })}}",
+                                                                        "placeholder": "{{((sec.discount?.type_map ?? {})[String(grade.id)] ?? 'rate') === ((sec.discount?.type_map ?? {}).base ?? 'rate') ? ((sec.discount?.rate_map ?? {}).base ?? '') : ''}}",
+                                                                        "className": "ecommerce-input ecommerce:w-28",
+                                                                        "value": "{{(sec.discount?.rate_map ?? {})[String(grade.id)] ?? ''}}",
+                                                                        "disabled": "{{_computed.discountReadOnly}}"
+                                                                    }
+                                                                },
+                                                                {
+                                                                    "type": "basic",
+                                                                    "name": "Span",
+                                                                    "props": {
+                                                                        "className": "ecommerce-text-muted ecommerce:whitespace-nowrap"
+                                                                    },
+                                                                    "text": "{{(sec.discount?.type_map ?? {})[String(grade.id)] === 'fixed' ? $t('sirsoft-ecommerce.admin.exhibition.discount.amount_suffix', { currency: _computed.discountBaseCurrency ?? '' }) : '%'}}"
+                                                                }
+                                                            ]
+                                                        },
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Span",
+                                                            "if": "{{!!_local.discountRowErrors?.[sec.key + '|' + String(grade.id) + '|value']}}",
+                                                            "props": {
+                                                                "className": "ecommerce-form-error-xs ecommerce:block ecommerce:mt-1"
+                                                            },
+                                                            "text": "{{_local.discountRowErrors?.[sec.key + '|' + String(grade.id) + '|value'] ?? ''}}"
+                                                        }
+                                                    ]
+                                                },
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Td",
+                                                    "props": {
+                                                        "className": "ecommerce:px-3 ecommerce:py-2"
+                                                    },
+                                                    "children": [
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Input",
+                                                            "actions": [
+                                                                {
+                                                                    "comment": "묶음 줄 최대 할인액 — 비우면 무제한",
+                                                                    "type": "change",
+                                                                    "handler": "setState",
+                                                                    "params": {
+                                                                        "target": "local",
+                                                                        "form.sections": "{{(_local.form?.sections ?? []).map(s => s.key === sec.key ? { ...s, discount: { ...(s.discount ?? {}), max_map: { ...(s.discount?.max_map ?? {}), [String(grade.id)]: $event.target.value } } } : s)}}",
+                                                                        "hasChanges": true
+                                                                    }
+                                                                }
+                                                            ],
+                                                            "props": {
+                                                                "type": "number",
+                                                                "min": 0,
+                                                                "autoBinding": false,
+                                                                "aria-label": "{{$t('sirsoft-ecommerce.admin.exhibition.discount.section_max_row', { section: sec._vi + 1, grade: grade.localized_name ?? $localized(grade.name) })}}",
+                                                                "placeholder": "$t:sirsoft-ecommerce.admin.exhibition.discount.unlimited",
+                                                                "className": "ecommerce-input ecommerce:w-32",
+                                                                "value": "{{(sec.discount?.max_map ?? {})[String(grade.id)] ?? ''}}",
+                                                                "disabled": "{{_computed.discountReadOnly}}"
+                                                            }
+                                                        },
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Span",
+                                                            "if": "{{!!_local.discountRowErrors?.[sec.key + '|' + String(grade.id) + '|max']}}",
+                                                            "props": {
+                                                                "className": "ecommerce-form-error-xs ecommerce:block ecommerce:mt-1"
+                                                            },
+                                                            "text": "{{_local.discountRowErrors?.[sec.key + '|' + String(grade.id) + '|max'] ?? ''}}"
+                                                        }
+                                                    ]
+                                                }
+                                            ]
+                                        }
+                                    ]
+                                }
+                            ]
                         }
                     ]
                 }

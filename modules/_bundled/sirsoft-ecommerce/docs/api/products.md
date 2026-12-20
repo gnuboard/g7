@@ -57,6 +57,26 @@
 
 관리자 상품 **목록** 응답의 행에도 `label_assignments` 가 같은 기준(꺼진 라벨·기간 밖 연결 포함)으로 라벨 순서대로 실린다. 항목은 `label_id`·`slug`·`name`(현재 로케일)·`color`·`is_active`(라벨이 켜졌는지)·`period_status`·`start_date`·`end_date` 다. 라벨 조건 `label_ids[]` 와 같은 기준이라 걸러진 행에는 그 라벨이 늘 보인다.
 
+## 상품 응답의 판매가 할인 값 (`sale_price` 등, 1.5.0)
+
+사용자 상품 응답(목록·라벨별·신상품·인기·최근 본·관련 상품·상세·찜 목록의 `product`)에는 타임세일·기획전·등급 상시할인을 뺀 값이 함께 실린다. 기존 `selling_price`·`discount_rate`(정가 대비)는 바뀌지 않는다. 로그인 회원이면 그 회원의 등급 할인까지 들어가고, 비회원이거나 관리자가 「상품 화면에 내 등급가 표시」를 끄면 등급 할인을 뺀 값이다. 장바구니 금액·수량·결제수단처럼 주문서에서만 정해지는 조건이 걸린 할인은 들어가지 않으므로 확정 금액은 주문서 계산이 정한다.
+
+| 필드 | 타입 | 예시값 | 용도/설명 |
+| --- | --- | --- | --- |
+| sale_price | number | `16000` | 판매가 할인(타임세일·기획전·등급)을 뺀 1개 값(1.5.0). 할인이 없으면 `selling_price` 와 같다. 보는 사람 기준이라 로그인 회원이면 등급 할인까지 들어간다 |
+| sale_price_formatted | string | `16,000원` | `sale_price` 표시 글 |
+| sale_discount_rate | integer | `20` | 판매가 대비 할인율(%) — `discount_rate`(정가 대비)와 별개다(1.5.0) |
+| sale_discount_display | string | `rate` | 할인을 보이는 방식 — `rate`(율) / `amount`(정액이 들어 1개 할인액으로 보임)(1.5.0) |
+| sale_discount_amount | number | `4000` | 1개당 판매가 할인액(1.5.0). `sale_discount_amount_formatted` 동반 |
+| multi_currency_sale_discount_amount | object | `{"KRW":{"price":4000,…}}` | 통화별 1개당 할인액 맵(1.5.0) |
+| sale_badges | array | `[{"type":"timesale","label":"주말 세일","ends_at":"…"}]` | 적용된 할인 배지 — `type` 은 `timesale`·`exhibition`·`grade`(1.5.0) |
+| multi_currency_sale_price | object | `{"KRW":{"price":16000,…}}` | 통화별 할인가 맵(1.5.0) |
+| grade_restriction | object\|null | `null` | 등급 전용 상품이면 `{min_grade_name, mode, purchasable}`, 아니면 `null`(1.5.0) |
+
+상세 응답에는 `server_time`(ISO 8601, 1.5.0)도 실린다 — 타임세일 남은 시간을 셀 때 고객 기기 시계와의 차이를 보정하는 기준이다.
+
+`sale_badges[]` 항목은 `type`·`label`(현재 언어의 할인 이름)·`ends_at`(ISO 8601, 끝이 없으면 `null`)·`server_time`(응답 순간의 서버 시각, `ends_at` 이 없으면 `null` — 상품 카드가 남은 시간을 기기 시계가 아니라 이 시각으로 센다)과 그 할인의 1개 할인액 `discount_amount`·표기 방식 `discount_display`(`rate`/`amount`)를 담는다. 판매가가 0 인 상품에는 `grade_restriction` 만 실리고, 관리자 상품 응답에는 이 값들이 없다.
+
 ## 목록 응답의 리뷰 통계
 
 `review_count` 와 `rating_avg` 는 상품 표에 저장된 값이 아니라 조회 시 함께 계산되는 집계입니다.
@@ -248,6 +268,7 @@ HTTP/1.1 200
 
 <!-- @generated:end -->
 
+- **등급 키(1.5.0)**: 목록 행은 `min_grade_name`(최소 구매 등급 이름, 없으면 null)·`grade_restriction_mode`(visible_locked·hidden, 최소 등급이 없으면 null)·`exclude_grade_discount`(boolean)를 싣는다 — 상품명 옆 배지 「○○ 이상」·「숨김(등급)」·「등급할인 제외」. 이 키는 관리자 목록(`withStatistics()`)에만 있고 공개 상품 목록에는 없다.
 - **권한 메모(1.4.0)**: 목록 응답 `abilities.can_export`(= `sirsoft-ecommerce.exports.create`) — 목록 머리 줄 [내보내기] 버튼을 보일지 정하는 키. 실제 요청은 [exports.md](exports.md) 가 받는다.
 
 **설명** 관리자 상품 목록을 페이지네이션으로 조회합니다. `auth:sanctum` + `sirsoft-ecommerce.products.read` 권한이 필요하며, `ProductService::getList()`가 검색어/카테고리/판매·전시상태/가격·재고 범위 등 다양한 필터를 적용해 목록을 반환하고 `getStatistics()`로 집계 통계를 함께 제공합니다. 응답은 `ProductCollection`으로 감싸져 `withStatistics()`로 통계가 병합됩니다. 확장은 `sirsoft-ecommerce.product.list_validation_rules` 훅으로 추가 필터 파라미터를 주입할 수 있습니다.
@@ -2823,6 +2844,7 @@ _목록 응답: `data.data[]` 배열 항목의 필드 + `data.pagination`._
 | discount_rate | number | `15.5` | 할인율(%) (정가 대비 판매가 할인 비율, (1 - 판매가/정가) × 100) |
 | multi_currency_list_price | object | `{"KRW":{"price":200000,"formatted":"200,000원","is_default…` | 통화별 정가 맵 (통화코드 → {price, formatted, is_default, editable}, 설정된 모든 통화의 환산 정가) |
 | multi_currency_selling_price | object | `{"KRW":{"price":169000,"formatted":"169,000원","is_default…` | 통화별 판매가 맵 (통화코드 → {price, formatted, is_default, editable}, 설정된 모든 통화의 환산 판매가) |
+| sale_price | number | `16000` | 판매가 할인을 뺀 1개 값(1.5.0). `sale_discount_rate`·`sale_badges`·`grade_restriction` 등과 함께 실린다 — 전체 키는 위 「상품 응답의 판매가 할인 값」 |
 | stock_quantity | integer | `213` | 재고 수량 (옵션 사용 시 옵션 재고 합계) |
 | safe_stock_quantity | integer | `18` | 안전재고 수량 (이 값 미만이면 재고 부족으로 표시) |
 | is_below_safe_stock | boolean | `false` | below safe stock 여부 |
@@ -3020,6 +3042,7 @@ Authorization: Bearer {YOUR_TOKEN}   (optional.sanctum: 비회원은 헤더 생�
 | discount_rate | number | `15.5` | 할인율(%) (정가 대비 판매가 할인 비율, (1 - 판매가/정가) × 100) |
 | multi_currency_list_price | object | `{"KRW":{"price":200000,"formatted":"200,000원","is_default…` | 통화별 정가 맵 (통화코드 → {price, formatted, is_default, editable}, 설정된 모든 통화의 환산 정가) |
 | multi_currency_selling_price | object | `{"KRW":{"price":169000,"formatted":"169,000원","is_default…` | 통화별 판매가 맵 (통화코드 → {price, formatted, is_default, editable}, 설정된 모든 통화의 환산 판매가) |
+| sale_price | number | `16000` | 판매가 할인을 뺀 1개 값(1.5.0). `sale_discount_rate`·`sale_badges`·`grade_restriction` 등과 함께 실린다 — 전체 키는 위 「상품 응답의 판매가 할인 값」 |
 | stock_quantity | integer | `213` | 재고 수량 (옵션 사용 시 옵션 재고 합계) |
 | safe_stock_quantity | integer | `18` | 안전재고 수량 (이 값 미만이면 재고 부족으로 표시) |
 | is_below_safe_stock | boolean | `false` | below safe stock 여부 |
@@ -3169,6 +3192,7 @@ Authorization: Bearer {YOUR_TOKEN}   (optional.sanctum: 비회원은 헤더 생�
 | discount_rate | number | `20.6` | 할인율(%) (정가 대비 판매가 할인 비율, (1 - 판매가/정가) × 100) |
 | multi_currency_list_price | object | `{"KRW":{"price":34000,"formatted":"34,000원","is_default":…` | 통화별 정가 맵 (통화코드 → {price, formatted, is_default, editable}, 설정된 모든 통화의 환산 정가) |
 | multi_currency_selling_price | object | `{"KRW":{"price":27000,"formatted":"27,000원","is_default":…` | 통화별 판매가 맵 (통화코드 → {price, formatted, is_default, editable}, 설정된 모든 통화의 환산 판매가) |
+| sale_price | number | `16000` | 판매가 할인을 뺀 1개 값(1.5.0). `sale_discount_rate`·`sale_badges`·`grade_restriction` 등과 함께 실린다 — 전체 키는 위 「상품 응답의 판매가 할인 값」 |
 | stock_quantity | integer | `137` | 재고 수량 (옵션 사용 시 옵션 재고 합계) |
 | safe_stock_quantity | integer | `14` | 안전재고 수량 (이 값 미만이면 재고 부족으로 표시) |
 | is_below_safe_stock | boolean | `false` | below safe stock 여부 |
@@ -3368,6 +3392,7 @@ _목록 응답: `data[]` 배열 항목의 필드 (`ProductListResource` — `GET
 | discount_rate | integer | `21` | 할인율(%) ((1 - 판매가/정가) × 100) |
 | multi_currency_list_price | object | `{"KRW":{"price":112594,"formatted":"112,594원","is_default":true,"editable":true}}` | 통화별 정가 맵 |
 | multi_currency_selling_price | object | `{"KRW":{"price":88949,"formatted":"88,949원","is_default":true,"editable":true}}` | 통화별 판매가 맵 |
+| sale_price | number | `16000` | 판매가 할인을 뺀 1개 값(1.5.0). `sale_discount_rate`·`sale_badges`·`grade_restriction` 등과 함께 실린다 — 전체 키는 위 「상품 응답의 판매가 할인 값」 |
 | stock_quantity | integer | `22` | 재고 수량 |
 | safe_stock_quantity | integer | `12` | 안전재고 수량 |
 | is_below_safe_stock | boolean | `false` | 재고가 안전재고 미만인지 여부 |
@@ -3469,6 +3494,7 @@ _단건 응답: `data` 객체의 필드._
 | tax_status_label | string | `과세` | `tax_status` 의 현지화 라벨 |
 | multi_currency_list_price | object | `{"KRW":{"price":5000,"formatted":"5,000원","is_default":tr…` | 통화별 정가 맵 (통화코드 → {price, formatted, is_default, editable}, 설정된 모든 통화의 환산 정가) |
 | multi_currency_selling_price | object | `{"KRW":{"price":3000,"formatted":"3,000원","is_default":tr…` | 통화별 판매가 맵 (통화코드 → {price, formatted, is_default, editable}, 설정된 모든 통화의 환산 판매가) |
+| sale_price | number | `16000` | 판매가 할인을 뺀 1개 값(1.5.0). `sale_discount_rate`·`sale_badges`·`grade_restriction` 등과 함께 실린다 — 전체 키는 위 「상품 응답의 판매가 할인 값」 |
 | stock_quantity | integer | `26` | 재고 수량 (옵션 있으면 옵션 합계) |
 | min_purchase_qty | integer | `1` | 최소 구매 수량 |
 | max_purchase_qty | integer | `0` | 최대 구매 수량 (0=무제한) |
@@ -3709,7 +3735,7 @@ HTTP/1.1 200
 
 <!-- @generated:end -->
 
-**설명** 특정 상품에서 다운로드 가능한 쿠폰 목록을 조회합니다. `optional.sanctum`(회원/비회원 모두 접근) + `sirsoft-ecommerce.user-products.read` 권한이 적용되며, `UserCouponService::getProductDownloadableCoupons()`가 해당 상품에 적용 가능한 발급 대기 쿠폰을 반환합니다. 로그인 상태면 사용자 ID를 함께 넘겨 각 쿠폰의 `is_downloaded`(이미 받았는지) 여부를 채워주고, 다중통화 혜택·최소주문금액(`multi_currency_benefit_formatted` 등)이 포함됩니다. 상품 상세의 쿠폰 받기 영역에 사용됩니다.
+**설명** 특정 상품에서 다운로드 가능한 쿠폰 목록을 조회합니다. `optional.sanctum`(회원/비회원 모두 접근) + `sirsoft-ecommerce.user-products.read` 권한이 적용되며, `UserCouponService::getProductDownloadableCoupons()`가 해당 상품에 적용 가능한 발급 대기 쿠폰을 반환합니다. 1.5.0 부터 대상 등급이 정해진 쿠폰은 그 등급 회원에게만 실립니다(다른 등급 회원·비회원 제외). 로그인 상태면 사용자 ID를 함께 넘겨 각 쿠폰의 `is_downloaded`(이미 받았는지) 여부를 채워주고, 다중통화 혜택·최소주문금액(`multi_currency_benefit_formatted` 등)이 포함됩니다. 상품 상세의 쿠폰 받기 영역에 사용됩니다.
 
 
 ### GET /api/modules/sirsoft-ecommerce/products/{product}/inquiries

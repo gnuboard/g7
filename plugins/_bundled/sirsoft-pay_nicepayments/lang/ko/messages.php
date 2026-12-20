@@ -7,6 +7,8 @@ return [
         'tid_required' => 'TID를 입력하세요.',
         'order_not_found' => '주문을 찾을 수 없습니다.',
         'invalid_request' => '잘못된 요청입니다.',
+        // 이커머스가 고객 안내 사유(쿠폰 사용 불가·할인 한도 소진)로 재결제를 막았을 때 — 이커머스의 안내 문구를 그대로 싣는다
+        'retry_blocked' => ':message',
         'invalid_amount' => '요청 금액이 유효하지 않습니다.',
         'vbank_refund_order_not_found' => '환불할 주문을 찾을 수 없습니다.',
         'vbank_refund_invalid_payment' => '환불 가능한 나이스페이먼츠 가상계좌 입금완료 결제가 아닙니다.',

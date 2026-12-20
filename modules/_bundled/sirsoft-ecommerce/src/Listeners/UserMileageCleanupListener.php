@@ -66,6 +66,8 @@ class UserMileageCleanupListener implements HookListenerInterface
     public function handleUserWithdraw(User $user): void
     {
         $this->mileageService->forfeitForWithdrawal((int) $user->id);
+        // 등급 이력·알림 신청은 탈퇴 즉시 파기
+        $this->userDataPurgeService->purgeForWithdrawnUser((int) $user->id);
     }
 
     /**

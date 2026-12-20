@@ -5,13 +5,15 @@
   그래서 라디오마다 두 단계가 붙는다 — 구분값을 바꾸고, **무제한을 고르면 딸린 값을 지운다**.
   지우지 않으면 화면에서는 무제한인데 저장 본문에 옛 제한값이 남아 나간다.
   재발급만 지우는 값이 다르다 — `null` 이 아니라 `0`(무제한을 뜻하는 수)이고, 제한으로 돌아올 때는
-  최소 1 을 세운다. -->
+  최소 1 을 세운다.
+  자동 적용 쿠폰은 발급이 없으므로 같은 세 칸을 다른 뜻으로 읽는다 — 발급 수량 = 전체 사용 한도,
+  발급 기간 = 적용 기간, 재발급 제한 = 회원별 사용 한도(비회원은 주문 1건에 1회). 칸 이름만 바꾸고 값의 자리는 같다. -->
 <partial>
   <div data-ref="issue_settings_section" class="ecommerce-admin-card">
     <h2 class="ecommerce-card-title">$t:sirsoft-ecommerce.admin.promotion_coupon.form.section.issue_settings</h2>
     <div class="ecommerce:space-y-5">
       <!-- 발급수량 -->
-      <form-field data-type="composite" data-ref="field_issue_quantity" label="$t:sirsoft-ecommerce.admin.promotion_coupon.form.field.issue_quantity" error="{{_local.errors?.total_quantity?.[0] ?? ''}}">
+      <form-field data-type="composite" data-ref="field_issue_quantity" label="{{_local.form?.issue_method === 'auto_apply' ? '$t:sirsoft-ecommerce.admin.promotion_coupon.form.field.total_use_limit' : '$t:sirsoft-ecommerce.admin.promotion_coupon.form.field.issue_quantity'}}" error="{{_local.errors?.total_quantity?.[0] ?? ''}}">
         <div>
           <div>
             <radio-group data-type="composite" value="{{_local.issue_quantity_type}}" :inline="true">
@@ -37,7 +39,7 @@
         </div>
       </form-field>
       <!-- 발급기간 -->
-      <form-field data-type="composite" data-ref="field_issue_period" label="$t:sirsoft-ecommerce.admin.promotion_coupon.form.field.issue_period" error="{{_local.errors?.issue_from?.[0] ?? _local.errors?.issue_to?.[0] ?? ''}}">
+      <form-field data-type="composite" data-ref="field_issue_period" label="{{_local.form?.issue_method === 'auto_apply' ? '$t:sirsoft-ecommerce.admin.promotion_coupon.form.field.apply_period' : '$t:sirsoft-ecommerce.admin.promotion_coupon.form.field.issue_period'}}" error="{{_local.errors?.issue_from?.[0] ?? _local.errors?.issue_to?.[0] ?? ''}}">
         <div>
           <div>
             <radio-group data-type="composite" value="{{_local.issue_period_type}}" :inline="true">
@@ -73,8 +75,13 @@
         <icon name="circle-info" size="sm" class="ecommerce:text-blue-500 ecommerce:dark:text-blue-400 ecommerce:flex-shrink-0 ecommerce:mt-0.5"/>
         <span class="ecommerce:text-sm ecommerce:text-blue-700 ecommerce:dark:text-blue-300">$t:sirsoft-ecommerce.admin.promotion_coupon.form.hint.auto_issue_limit</span>
       </div>
-      <!-- 재발급 (중복 다운로드) — 자동발급이면 숨긴다(회원당 한도를 쓰지 않는다) -->
-      <form-field data-type="composite" data-ref="field_reissue" data-if="{{_local.form?.issue_method !== 'auto'}}" label="$t:sirsoft-ecommerce.admin.promotion_coupon.form.field.reissue" error="{{_local.errors?.per_user_limit?.[0] ?? ''}}">
+      <!-- 자동 적용 쿠폰의 한도 안내 — 위 두 칸과 아래 칸이 사용 한도·적용 기간으로 읽힌다 -->
+      <div data-ref="auto_apply_limit_guide" data-if="{{_local.form?.issue_method === 'auto_apply'}}" class="ecommerce:flex ecommerce:items-start ecommerce:gap-2 ecommerce:p-3 ecommerce:rounded-lg ecommerce:bg-blue-50 ecommerce:dark:bg-blue-900/20 ecommerce:border ecommerce:border-blue-100 ecommerce:dark:border-blue-800">
+        <icon name="circle-info" size="sm" class="ecommerce:text-blue-500 ecommerce:dark:text-blue-400 ecommerce:flex-shrink-0 ecommerce:mt-0.5"/>
+        <span class="ecommerce:text-sm ecommerce:text-blue-700 ecommerce:dark:text-blue-300">$t:sirsoft-ecommerce.admin.promotion_coupon.form.hint.auto_apply_limit</span>
+      </div>
+      <!-- 재발급 (중복 다운로드) — 자동발급이면 숨긴다(회원당 한도를 쓰지 않는다). 자동 적용이면 회원별 사용 한도로 읽힌다 -->
+      <form-field data-type="composite" data-ref="field_reissue" data-if="{{_local.form?.issue_method !== 'auto'}}" label="{{_local.form?.issue_method === 'auto_apply' ? '$t:sirsoft-ecommerce.admin.promotion_coupon.form.field.per_user_use_limit' : '$t:sirsoft-ecommerce.admin.promotion_coupon.form.field.reissue'}}" error="{{_local.errors?.per_user_limit?.[0] ?? ''}}">
         <div>
           <div>
             <radio-group data-type="composite" value="{{_local.reissue_type}}" :inline="true">

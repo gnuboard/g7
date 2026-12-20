@@ -146,6 +146,60 @@ describe('7.1.1 — 쿠폰 받기 확인 창(상품 상세 칩)의 혜택 문구
   });
 });
 
+describe('쿠폰존·받기 창 카드의 최대 할인액', () => {
+  const $t = (key: string, p?: Record<string, unknown>) => (p ? `${key}:${JSON.stringify(p)}` : key);
+  const find = (node: unknown): Record<string, any> | undefined => {
+    if (Array.isArray(node)) return node.map(find).find(Boolean);
+    if (!node || typeof node !== 'object') return undefined;
+    const n = node as Record<string, any>;
+    if (n.props?.['data-testid'] === 'coupon-max-discount') return n;
+
+    return Object.values(n).map(find).find(Boolean);
+  };
+  const cases: Array<[string, string, string]> = [
+    ['쿠폰존·기획전 카드', 'coupon_zone', 'layouts/partials/shop/coupons/_card.json'],
+    ['쿠폰 받기 창', 'download_modal', 'layouts/partials/shop/_modal_coupon_download.json'],
+  ];
+  const shown = (node: Record<string, any>, coupon: Record<string, unknown>, global: Record<string, unknown>) => {
+    const scope = { coupon, _global: global, $t };
+
+    return evaluate(node.if, scope) ? evaluate(node.text, scope) : null;
+  };
+
+  for (const [label, , file] of cases) {
+    // @scenario surface=coupon_zone
+    // @scenario surface=download_modal
+    // @effects coupon_card_shows_max_discount
+    it(`${label} — 상한이 있으면 정율·정액 모두 「최대 N」을 선택 통화로, 맵이 없으면 기본 통화로 보인다`, () => {
+      const node = find(readJson(file))!;
+      expect(node).toBeDefined();
+      const max = { discount_max_amount: '3000.00', multi_currency_discount_max_amount: { KRW: { formatted: '3,000원' }, USD: { formatted: '$2.19' } } };
+      for (const type of ['rate', 'fixed']) {
+        expect(shown(node, { discount_type: type, ...max }, USD_GLOBAL)).toBe('shop.coupon_download.max_discount:{"amount":"$2.19"}');
+        expect(shown(node, { discount_type: type, discount_max_amount: 3000 }, USD_GLOBAL)).toBe('shop.coupon_download.max_discount:{"amount":"3,000shop.coupon_download.currency_unit"}');
+      }
+    });
+
+    // @scenario surface=coupon_zone
+    // @scenario surface=download_modal
+    // @effects coupon_card_hides_unlimited_max
+    it(`${label} — 상한이 없거나 0(무제한)이면 줄을 그리지 않고, 혜택 문구만 오는 목록은 문구에 든 상한을 되풀이하지 않는다`, () => {
+      const node = find(readJson(file))!;
+      expect(shown(node, { discount_type: 'rate', discount_max_amount: null }, USD_GLOBAL)).toBeNull();
+      expect(shown(node, { discount_type: 'rate', discount_max_amount: 0 }, USD_GLOBAL)).toBeNull();
+      expect(shown(node, { discount_max_amount: 3000, benefit_formatted: '10% 할인 (최대 3,000원)' }, USD_GLOBAL)).toBeNull();
+    });
+  }
+
+  // @scenario surface=coupon_zone
+  // @effects coupon_card_shows_max_discount
+  it('문구 키가 한국어·영어에 있고 {{amount}} 자리를 갖는다', () => {
+    for (const locale of ['ko', 'en']) {
+      expect(readJson(`lang/partial/${locale}/shop.json`).coupon_download.max_discount).toContain('{{amount}}');
+    }
+  });
+});
+
 describe('7.1.1 — 주문서 상품 줄의 상품 쿠폰 선택칸 1·2', () => {
   const items = readJson('layouts/partials/shop/_checkout_items.json');
   const cases: Array<[string, string]> = [

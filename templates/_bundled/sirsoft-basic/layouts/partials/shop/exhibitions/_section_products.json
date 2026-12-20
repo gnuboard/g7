@@ -23,6 +23,28 @@
             "text": "{{section.title}}"
         },
         {
+            "comment": "그 묶음 할인 안내 — 보는 사람 기준 이 묶음에 걸리는 기획전 할인율(구역 덮어쓰기, 없으면 기획전 기본). 할인 없으면 줄 없음",
+            "id": "exhibition_products_discount_{{section.id}}",
+            "type": "basic",
+            "name": "P",
+            "if": "{{Number(section.discount_rate ?? 0) > 0}}",
+            "props": {
+                "className": "-mt-2 mb-4 text-sm font-semibold text-center text-red-600 dark:text-red-400"
+            },
+            "text": "$t:shop.exhibitions.section_discount|rate={{section.discount_rate}}"
+        },
+        {
+            "comment": "이 묶음 할인이 1개당 정액이면 금액으로",
+            "id": "exhibition_products_discount_amount_{{section.id}}",
+            "type": "basic",
+            "name": "P",
+            "if": "{{Number(section.discount_amount ?? 0) > 0}}",
+            "props": {
+                "className": "-mt-2 mb-4 text-sm font-semibold text-center text-red-600 dark:text-red-400"
+            },
+            "text": "$t:shop.exhibitions.section_discount_amount|amount={{section.discount_amount_formatted ?? ''}}"
+        },
+        {
             "id": "exhibition_products_grid_{{section.id}}",
             "type": "basic",
             "name": "Div",

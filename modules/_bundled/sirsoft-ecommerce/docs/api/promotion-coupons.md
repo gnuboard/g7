@@ -36,8 +36,8 @@
 | target_type | query | string | 아니오 | `all`, `product_amount`, `order_amount`, `shipping_fee` | 적용대상(할인 기준) 필터: 상품금액/주문금액/배송비 (`all`=전체) |
 | discount_type | query | string | 아니오 | `all`, `fixed`, `rate` | 혜택유형 필터: fixed(정액), rate(정률%) (`all`=전체) |
 | issue_status | query | string | 아니오 | `all`, `issuing`, `stopped` | 발급상태 필터: issuing(발급중), stopped(발급중단) (`all`=전체) |
-| issue_method | query | string | 아니오 | `all`, `direct`, `download`, `auto` | 발급방법 필터: direct(직접발급), download(다운로드), auto(자동발급) (`all`=전체) |
-| issue_condition | query | string | 아니오 | `all`, `manual`, `signup`, `first_purchase`, `birthday` | 발급조건 필터: manual(수동), signup(회원가입), first_purchase(첫구매), birthday(생일) (`all`=전체) |
+| issue_method | query | string | 아니오 | `all`, `direct`, `download`, `auto`, `auto_apply` | 발급방법 필터: direct(직접발급), download(다운로드), auto(자동 발급 — 가입·첫구매·생일·등급 조건에 맞으면 쿠폰함에 넣어 준다), auto_apply(자동 적용 — 다운로드·발급 없이 조건이 맞는 주문서에 저절로 붙는다, 1.5.0) (`all`=전체) |
+| issue_condition | query | string | 아니오 | `all`, `manual`, `signup`, `first_purchase`, `birthday`, `grade_periodic`, `grade_promotion` | 발급조건 필터: manual(수동), signup(회원가입), first_purchase(첫구매), birthday(생일), grade_periodic(등급 정기 지급, 1.5.0), grade_promotion(승급 축하, 1.5.0) (`all`=전체) |
 | min_benefit_amount | query | number | 아니오 | min 0 | 혜택값(할인 금액/율) 하한 필터 |
 | max_benefit_amount | query | number | 아니오 | min 0 | 혜택값(할인 금액/율) 상한 필터 |
 | min_order_amount | query | number | 아니오 | min 0 | 최소 주문금액 하한 필터 |
@@ -75,19 +75,23 @@ _목록 응답: `data.data[]` 배열 항목의 필드 + `data.pagination`._
 | discount_type | string | `fixed` | 혜택유형: fixed(정액 금액 할인), rate(정률 % 할인) |
 | discount_type_label | string | `정액할인` | `discount_type` 값의 사람이 읽는 라벨 (현지화/Enum 파생) |
 | discount_value | integer | `5000` | 혜택값 (정액이면 할인 금액, 정률이면 할인율 %). 정액은 기본 통화 자릿수로 정규화 |
-| discount_max_amount | integer | `2000` | 최대 할인액 (정률 할인 시 상한 금액, 미설정 시 null) |
+| discount_max_amount | integer | `2000` | 최대 할인액 (정률·정액 공통 상한 금액 — 미설정 시 null) |
 | min_order_amount | integer | `20000` | 쿠폰 적용 최소 주문금액 (0=제한 없음) |
 | benefit_formatted | string | `¥5,000 할인` | `benefit` 값의 표시용 포맷 문자열 (통화/용량/일시 등 로케일·단위 포맷) |
 | multi_currency_discount_value | object | `{"KRW":{"price":5000,"formatted":"5,000원","is_default":tr…` | 정액 할인 금액의 통화별 환산 맵 (정률은 통화 무관이라 null) |
 | multi_currency_min_order_amount | object | `{"KRW":{"price":20000,"formatted":"20,000원","is_default":…` | 최소 주문금액의 통화별 환산 맵 (0이면 null) |
 | multi_currency_discount_max_amount | object | `{"KRW":{"price":2000,"formatted":"2,000원","is_default":tr…` | 최대 할인액의 통화별 환산 맵 (미설정 시 null) |
-| issue_method | string | `direct` | 발급방법: direct(직접발급), download(다운로드), auto(자동발급) |
+| issue_method | string | `direct` | 발급방법: direct(직접발급), download(다운로드), auto(자동 발급 — 가입·첫구매·생일·등급 조건에 맞으면 쿠폰함에 넣어 준다), auto_apply(자동 적용 — 다운로드·발급 없이 조건이 맞는 주문서에 저절로 붙는다, 1.5.0) |
 | issue_method_label | string | `직접발급` | `issue_method` 값의 사람이 읽는 라벨 (현지화/Enum 파생) |
-| issue_method_badge_color | string | `gray` | `issue_method` 배지 색상 (직접발급=gray, 다운로드=teal, 자동발급=blue) |
-| issue_condition | string | `manual` | 발급조건: manual(수동), signup(회원가입), first_purchase(첫구매), birthday(생일) |
+| issue_method_badge_color | string | `gray` | `issue_method` 배지 색상 (직접발급=gray, 다운로드=teal, 자동 발급=blue, 자동 적용=purple) |
+| issue_condition | string | `manual` | 발급조건: manual(수동), signup(회원가입), first_purchase(첫구매), birthday(생일), grade_periodic(등급 정기 지급, 1.5.0), grade_promotion(승급 축하, 1.5.0) |
 | issue_condition_label | string | `수동발급` | `issue_condition` 값의 사람이 읽는 라벨 (현지화/Enum 파생) |
-| issue_condition_badge_color | string | `orange` | `issue_condition` 배지 색상 (수동=orange, 회원가입=blue, 첫구매=teal, 생일=pink) |
+| issue_condition_badge_color | string | `orange` | `issue_condition` 배지 색상 (수동=orange, 회원가입=blue, 첫구매=teal, 생일=pink, 등급 정기 지급=indigo, 승급 축하=amber) |
 | issue_status | string | `issuing` | 발급상태: issuing(발급중), stopped(발급중단) |
+| target_grade_ids | integer[] | `[]` | 대상 등급 ID(1.5.0, 비면 모든 회원·비회원) |
+| conditions | object\|null | `null` | 공통 사용 조건(1.5.0) |
+| allow_on_sale_discounted | boolean | `true` | 판매가 할인 상품에도 쓸 수 있는지(1.5.0) |
+| periodic_cycle | object\|null | `null` | 등급 정기 지급 주기(1.5.0) |
 | issue_status_label | string | `발급중` | `issue_status` 값의 사람이 읽는 라벨 (현지화/Enum 파생) |
 | issue_status_badge_color | string | `blue` | `issue_status` 배지 색상 (발급중=blue, 발급중단=orange) |
 | total_quantity | integer | `3000` | 총 발급 수량 (null=무제한) |
@@ -113,7 +117,7 @@ _목록 응답: `data.data[]` 배열 항목의 필드 + `data.pagination`._
 | created_by_email | string | `user@example.com` | 등록자 이메일 (creator 관계 파생) |
 | creator | object | `{"uuid":"a26f0fb0-8b47-4bb9-835a-685b76efc963","name":"관리자"}` | 생성자 정보 객체 (uuid/name/email — creator 관계 파생) |
 | issues_count | integer | `0` | issues 개수 (집계) |
-| abilities | object | `{"can_create":true,"can_update":true,"can_delete":true}` | 현재 사용자가 이 리소스에 수행 가능한 작업 불리언 맵 (can_update, can_delete 등 — 권한 맵 기반) |
+| abilities | object | `{"can_create":true,"can_update":true,"can_delete":true,"can_auto_apply":false}` | 현재 사용자가 이 리소스에 수행 가능한 작업 불리언 맵 (can_update, can_delete 등 — 권한 맵 기반). `can_auto_apply`(1.5.0) = 자동 적용 쿠폰 설정 권한 |
 
 **응답 예시**
 
@@ -202,10 +206,14 @@ HTTP/1.1 200
 | target_type | body | string | 예 | `product_amount`, `order_amount`, `shipping_fee` | 적용대상(할인 기준): 상품금액/주문금액/배송비 |
 | discount_type | body | string | 예 | `fixed`, `rate` | 혜택유형: fixed(정액 금액), rate(정률 %) |
 | discount_value | body | number | 예 | min 1 | 혜택값 (정액이면 할인 금액, 정률이면 1~100 할인율 %) |
-| discount_max_amount | body | number | 아니오 | min 0 | 최대 할인액 (정률 할인 시 상한 금액) |
+| discount_max_amount | body | number | 아니오 | min 0 | 최대 할인액 (정률·정액 공통 상한 금액, 비우면 무제한) |
 | min_order_amount | body | number | 아니오 | min 0 | 쿠폰 적용 최소 주문금액 (미입력 시 0=제한 없음) |
-| issue_method | body | string | 예 | `direct`, `download`, `auto` | 발급방법: direct(직접발급), download(다운로드), auto(자동발급) |
-| issue_condition | body | string | 예 | `manual`, `signup`, `first_purchase`, `birthday` | 발급조건: manual(수동), signup(회원가입), first_purchase(첫구매), birthday(생일) |
+| issue_method | body | string | 예 | `direct`, `download`, `auto`, `auto_apply` | 발급방법: direct(직접발급), download(다운로드), auto(자동 발급 — 가입·첫구매·생일·등급 조건에 맞으면 쿠폰함에 넣어 준다), auto_apply(자동 적용 — 다운로드·발급 없이 조건이 맞는 주문서에 저절로 붙는다, 1.5.0). `auto_apply` 로 만들거나 바꾸려면 권한 `sirsoft-ecommerce.promotion-coupon.auto-apply` 가 있어야 하며(없으면 422 `issue_method`), 이때 발급조건은 `manual`, 유효기간은 적용 기간(`period`)으로 채워지고 발급 알림은 꺼진다 |
+| issue_condition | body | string | 예 | `manual`, `signup`, `first_purchase`, `birthday`, `grade_periodic`, `grade_promotion` | 발급조건: manual(수동), signup(회원가입), first_purchase(첫구매), birthday(생일), grade_periodic(등급 정기 지급, 1.5.0), grade_promotion(승급 축하, 1.5.0). `grade_periodic` 은 `periodic_cycle` 이 있어야 한다 |
+| target_grade_ids | body | integer[] | 아니오 | 최대 20개, 회원 등급 ID | 대상 등급(1.5.0). 비우면 `null` = 모든 회원·비회원. 다운로드·사용·자동 적용 판정에 쓴다 |
+| conditions | body | object | 아니오 | — | 공통 사용 조건(1.5.0) — 자동 적용·일반 쿠폰 모두 주문이 이 조건에 맞을 때만 쓴다 |
+| allow_on_sale_discounted | body | boolean | 아니오 | — | 판매가 할인(타임세일·기획전·등급)이 걸린 상품에도 쓸 수 있는지(1.5.0, 기본 true). false 면 그 줄에 상품쿠폰이 붙지 않는다 |
+| periodic_cycle | body | object | 아니오 | — | 등급 정기 지급 주기(1.5.0). `type` = `monthly_day`(매월 `day` 일, 1~31) · `weekday`(매주 `day` 요일, 1~7) · `quarter_first`(분기 첫날, `day` 불필요) |
 | first_purchase_trigger_status | body | string | 아니오 | `payment_complete`, `preparing`, `shipping`, `delivered`, `confirmed` | 첫구매 쿠폰의 발급 시점 주문 상태(1.4.1). `issue_condition=first_purchase` 일 때만 의미가 있고, 등록에서 비우면 `confirmed` 로 채운다. 다른 조건이면 null 로 바뀐다 |
 | notify_enabled | body | boolean | 아니오 | — | 발급 알림 사용(1.4.1). 켜면 이 쿠폰 전용 알림 종류 `coupon_issued.{id}` 를 만든다. `issue_method=download` 면 false 로 바뀐다. 문자열 `"true"`/`"1"` 도 수용 |
 | notify_marketing_only | body | boolean | 아니오 | — | 광고성 안내(1.4.1). 켜면 제목에 「(광고) 」가 붙고 메일·문자·알림톡은 마케팅 수신 동의 회원에게만 간다(미동의 회원은 사이트 알림만). 1.4.2 부터 이 쿠폰의 발급 메일은 광고성 메일로 표시되어 원클릭 수신거부 헤더와 본문 수신거부 안내가 붙는다(마케팅 플러그인이 켜져 있을 때, 템플릿 변수 `{unsubscribe_url}`) |
@@ -285,19 +293,23 @@ _단건 응답: `data` 객체의 필드 (생성된 쿠폰 = `CouponResource`, �
 | discount_type | string | `fixed` | 혜택유형: fixed(정액), rate(정률 %) |
 | discount_type_label | string | `정액할인` | `discount_type` 의 다국어 라벨 |
 | discount_value | number | `1000` | 혜택값 (정액=할인 금액, 정률=할인율 %) |
-| discount_max_amount | number\|null | `null` | 최대 할인액 (정률 시 상한, 미설정 null) |
+| discount_max_amount | number\|null | `null` | 최대 할인액 (정률·정액 공통 상한, 미설정 null) |
 | min_order_amount | number | `0` | 쿠폰 적용 최소 주문금액 (0=제한 없음) |
 | benefit_formatted | string | `1,000원 할인` | 혜택 표시용 포맷 문자열 |
 | multi_currency_discount_value | object\|null | `{"KRW":{"price":1000,"formatted":"1,000원","is_default":true,"editable":true}}` | 정액 할인 금액의 통화별 환산 맵 (정률은 null) |
 | multi_currency_min_order_amount | object\|null | `null` | 최소 주문금액의 통화별 환산 맵 (0이면 null) |
 | multi_currency_discount_max_amount | object\|null | `null` | 최대 할인액의 통화별 환산 맵 (미설정 시 null) |
-| issue_method | string | `download` | 발급방법: direct(직접발급), download(다운로드), auto(자동발급) |
+| issue_method | string | `download` | 발급방법: direct(직접발급), download(다운로드), auto(자동 발급 — 가입·첫구매·생일·등급 조건에 맞으면 쿠폰함에 넣어 준다), auto_apply(자동 적용 — 다운로드·발급 없이 조건이 맞는 주문서에 저절로 붙는다, 1.5.0) |
 | issue_method_label | string | `다운로드` | `issue_method` 의 다국어 라벨 |
-| issue_method_badge_color | string | `teal` | `issue_method` 배지 색상 (직접발급=gray, 다운로드=teal, 자동발급=blue) |
-| issue_condition | string | `manual` | 발급조건: manual(수동), signup(회원가입), first_purchase(첫구매), birthday(생일) |
+| issue_method_badge_color | string | `teal` | `issue_method` 배지 색상 (직접발급=gray, 다운로드=teal, 자동 발급=blue, 자동 적용=purple) |
+| issue_condition | string | `manual` | 발급조건: manual(수동), signup(회원가입), first_purchase(첫구매), birthday(생일), grade_periodic(등급 정기 지급, 1.5.0), grade_promotion(승급 축하, 1.5.0) |
 | issue_condition_label | string | `수동발급` | `issue_condition` 의 다국어 라벨 |
-| issue_condition_badge_color | string | `orange` | `issue_condition` 배지 색상 |
+| issue_condition_badge_color | string | `orange` | `issue_condition` 배지 색상 (수동=orange, 회원가입=blue, 첫구매=teal, 생일=pink, 등급 정기 지급=indigo, 승급 축하=amber) |
 | issue_status | string | `issuing` | 발급상태: issuing(발급중), stopped(발급중단) |
+| target_grade_ids | integer[] | `[]` | 대상 등급 ID(1.5.0, 비면 모든 회원·비회원) |
+| conditions | object\|null | `null` | 공통 사용 조건(1.5.0) |
+| allow_on_sale_discounted | boolean | `true` | 판매가 할인 상품에도 쓸 수 있는지(1.5.0) |
+| periodic_cycle | object\|null | `null` | 등급 정기 지급 주기(1.5.0) |
 | issue_status_label | string | `발급중` | `issue_status` 의 다국어 라벨 |
 | issue_status_badge_color | string | `blue` | `issue_status` 배지 색상 (발급중=blue, 발급중단=orange) |
 | total_quantity | integer\|null | `null` | 총 발급 수량 (null=무제한) |
@@ -327,7 +339,7 @@ _단건 응답: `data` 객체의 필드 (생성된 쿠폰 = `CouponResource`, �
 | included_categories | array | `[]` | 적용 대상 포함 카테고리 목록 (target_scope=categories) |
 | excluded_categories | array | `[]` | 적용 제외 카테고리 목록 |
 | issues_count | integer | `0` | 발급 내역 건수 (집계) |
-| abilities | object | `{"can_create":true,"can_update":true,"can_delete":true}` | 현재 사용자가 이 리소스에 수행 가능한 작업 불리언 맵 |
+| abilities | object | `{"can_create":true,"can_update":true,"can_delete":true,"can_auto_apply":false}` | 현재 사용자가 이 리소스에 수행 가능한 작업 불리언 맵. `can_auto_apply`(1.5.0) = 자동 적용 쿠폰 설정 권한 |
 
 **응답 예시**
 
@@ -425,7 +437,7 @@ HTTP/1.1 201
 
 <!-- @generated:end -->
 
-**설명** 관리자가 새 프로모션 쿠폰(정의)을 생성합니다. `permission:sirsoft-ecommerce.promotion-coupon.create` 권한이 필요하며, 다국어 쿠폰명(`name`), 적용대상·혜택유형·혜택값, 발급방법/조건/상태, 유효기간·발급기간, 회원당 한도, 적용 범위(`target_scope`: all·products·categories)와 그에 따른 상품/카테고리 배열을 받아 `CouponService::createCoupon()`이 저장하고 생성된 쿠폰을 201로 반환합니다. `target_scope` 가 products/categories 일 때만 각 배열이 의미를 가지며, 확장은 `sirsoft-ecommerce.coupon.create_validation_rules` 필터로 검증 규칙을 추가할 수 있습니다. 다국어 `name` 에서 사이트 기본 언어(환경설정 「기본 언어」) 값을 비우면 422 오류가 칸 이름과 언어 이름을 함께 알립니다(「쿠폰명의 한국어(ko) 값은 필수입니다.」 / "The English (en) value of the Coupon Name field is required."). 자동발급(`issue_method=auto`)은 조건이 `signup`·`first_purchase`·`birthday` 여야 하고 직접·다운로드는 `manual` 이어야 하며(어긋나면 422), 자동발급의 `per_user_limit` 은 0 으로 고정된다(1.4.1). 응답에는 `first_purchase_trigger_status`·`notify_enabled`·`notify_marketing_only`·`notification_type`(`coupon_issued.{id}`)·`birthday_field_configured`(생일 항목 지정 여부)가 실린다 — 회원용 응답에는 이 칸들이 실리지 않는다.
+**설명** 관리자가 새 프로모션 쿠폰(정의)을 생성합니다. `permission:sirsoft-ecommerce.promotion-coupon.create` 권한이 필요하며, 다국어 쿠폰명(`name`), 적용대상·혜택유형·혜택값, 발급방법/조건/상태, 유효기간·발급기간, 회원당 한도, 적용 범위(`target_scope`: all·products·categories)와 그에 따른 상품/카테고리 배열을 받아 `CouponService::createCoupon()`이 저장하고 생성된 쿠폰을 201로 반환합니다. `target_scope` 가 products/categories 일 때만 각 배열이 의미를 가지며, 확장은 `sirsoft-ecommerce.coupon.create_validation_rules` 필터로 검증 규칙을 추가할 수 있습니다. 다국어 `name` 에서 사이트 기본 언어(환경설정 「기본 언어」) 값을 비우면 422 오류가 칸 이름과 언어 이름을 함께 알립니다(「쿠폰명의 한국어(ko) 값은 필수입니다.」 / "The English (en) value of the Coupon Name field is required."). 자동 발급(`issue_method=auto`, 1.5.0 에서 이름을 「자동발급」→「자동 발급」으로 바꿈)은 조건이 `signup`·`first_purchase`·`birthday`·`grade_periodic`·`grade_promotion` 이어야 하고 직접·다운로드·자동 적용(`auto_apply`)은 `manual` 이어야 하며(어긋나면 422), 자동 적용 쿠폰을 만들거나 바꾸려면 권한 `sirsoft-ecommerce.promotion-coupon.auto-apply` 가 필요하고(없으면 422 `issue_method`), `grade_periodic` 은 `periodic_cycle` 이 없으면 422 이며, 자동 발급의 `per_user_limit` 은 0 으로 고정된다(1.4.1). 응답에는 `first_purchase_trigger_status`·`notify_enabled`·`notify_marketing_only`·`notification_type`(`coupon_issued.{id}`)·`birthday_field_configured`(생일 항목 지정 여부)가 실린다 — 회원용 응답에는 이 칸들이 실리지 않는다.
 
 
 ### PATCH /api/modules/sirsoft-ecommerce/admin/promotion-coupons/bulk-status
@@ -635,10 +647,14 @@ _예시는 대표 필드만 발췌한 축약본입니다. 전체 필드는 생�
 | target_type | body | string | 예 | `product_amount`, `order_amount`, `shipping_fee` | 적용대상(할인 기준): 상품금액/주문금액/배송비 |
 | discount_type | body | string | 예 | `fixed`, `rate` | 혜택유형: fixed(정액 금액), rate(정률 %) |
 | discount_value | body | number | 예 | min 1 | 혜택값 (정액이면 할인 금액, 정률이면 1~100 할인율 %) |
-| discount_max_amount | body | number | 아니오 | min 0 | 최대 할인액 (정률 할인 시 상한 금액) |
+| discount_max_amount | body | number | 아니오 | min 0 | 최대 할인액 (정률·정액 공통 상한 금액, 비우면 무제한) |
 | min_order_amount | body | number | 아니오 | min 0 | 쿠폰 적용 최소 주문금액 (미입력 시 0=제한 없음) |
-| issue_method | body | string | 예 | `direct`, `download`, `auto` | 발급방법: direct(직접발급), download(다운로드), auto(자동발급) |
-| issue_condition | body | string | 예 | `manual`, `signup`, `first_purchase`, `birthday` | 발급조건: manual(수동), signup(회원가입), first_purchase(첫구매), birthday(생일) |
+| issue_method | body | string | 예 | `direct`, `download`, `auto`, `auto_apply` | 발급방법: direct(직접발급), download(다운로드), auto(자동 발급 — 가입·첫구매·생일·등급 조건에 맞으면 쿠폰함에 넣어 준다), auto_apply(자동 적용 — 다운로드·발급 없이 조건이 맞는 주문서에 저절로 붙는다, 1.5.0). `auto_apply` 로 만들거나 바꾸려면 권한 `sirsoft-ecommerce.promotion-coupon.auto-apply` 가 있어야 하며(없으면 422 `issue_method`), 이때 발급조건은 `manual`, 유효기간은 적용 기간(`period`)으로 채워지고 발급 알림은 꺼진다 |
+| issue_condition | body | string | 예 | `manual`, `signup`, `first_purchase`, `birthday`, `grade_periodic`, `grade_promotion` | 발급조건: manual(수동), signup(회원가입), first_purchase(첫구매), birthday(생일), grade_periodic(등급 정기 지급, 1.5.0), grade_promotion(승급 축하, 1.5.0). `grade_periodic` 은 `periodic_cycle` 이 있어야 한다 |
+| target_grade_ids | body | integer[] | 아니오 | 최대 20개, 회원 등급 ID | 대상 등급(1.5.0). 비우면 `null` = 모든 회원·비회원. 다운로드·사용·자동 적용 판정에 쓴다 |
+| conditions | body | object | 아니오 | — | 공통 사용 조건(1.5.0) — 자동 적용·일반 쿠폰 모두 주문이 이 조건에 맞을 때만 쓴다 |
+| allow_on_sale_discounted | body | boolean | 아니오 | — | 판매가 할인(타임세일·기획전·등급)이 걸린 상품에도 쓸 수 있는지(1.5.0, 기본 true). false 면 그 줄에 상품쿠폰이 붙지 않는다 |
+| periodic_cycle | body | object | 아니오 | — | 등급 정기 지급 주기(1.5.0). `type` = `monthly_day`(매월 `day` 일, 1~31) · `weekday`(매주 `day` 요일, 1~7) · `quarter_first`(분기 첫날, `day` 불필요) |
 | first_purchase_trigger_status | body | string | 아니오 | `payment_complete`, `preparing`, `shipping`, `delivered`, `confirmed` | 첫구매 쿠폰의 발급 시점 주문 상태(1.4.1). `issue_condition=first_purchase` 일 때만 의미가 있고, 등록에서 비우면 `confirmed` 로 채운다. 다른 조건이면 null 로 바뀐다 |
 | notify_enabled | body | boolean | 아니오 | — | 발급 알림 사용(1.4.1). 켜면 이 쿠폰 전용 알림 종류 `coupon_issued.{id}` 를 만든다. `issue_method=download` 면 false 로 바뀐다. 문자열 `"true"`/`"1"` 도 수용 |
 | notify_marketing_only | body | boolean | 아니오 | — | 광고성 안내(1.4.1). 켜면 제목에 「(광고) 」가 붙고 메일·문자·알림톡은 마케팅 수신 동의 회원에게만 간다(미동의 회원은 사이트 알림만). 1.4.2 부터 이 쿠폰의 발급 메일은 광고성 메일로 표시되어 원클릭 수신거부 헤더와 본문 수신거부 안내가 붙는다(마케팅 플러그인이 켜져 있을 때, 템플릿 변수 `{unsubscribe_url}`) |
@@ -718,19 +734,23 @@ _단건 응답: `data` 객체의 필드 (수정된 쿠폰 = `CouponResource`, �
 | discount_type | string | `fixed` | 혜택유형: fixed(정액), rate(정률 %) |
 | discount_type_label | string | `정액할인` | `discount_type` 의 다국어 라벨 |
 | discount_value | number | `2000` | 혜택값 (정액=할인 금액, 정률=할인율 %) |
-| discount_max_amount | number\|null | `null` | 최대 할인액 (정률 시 상한) |
+| discount_max_amount | number\|null | `null` | 최대 할인액 (정률·정액 공통 상한) |
 | min_order_amount | number | `0` | 쿠폰 적용 최소 주문금액 (0=제한 없음) |
 | benefit_formatted | string | `2,000원 할인` | 혜택 표시용 포맷 문자열 |
 | multi_currency_discount_value | object\|null | `{"KRW":{"price":2000,"formatted":"2,000원","is_default":true,"editable":true}}` | 정액 할인 금액의 통화별 환산 맵 (정률은 null) |
 | multi_currency_min_order_amount | object\|null | `null` | 최소 주문금액의 통화별 환산 맵 (0이면 null) |
 | multi_currency_discount_max_amount | object\|null | `null` | 최대 할인액의 통화별 환산 맵 (미설정 시 null) |
-| issue_method | string | `download` | 발급방법: direct, download, auto |
+| issue_method | string | `download` | 발급방법: direct(직접발급), download(다운로드), auto(자동 발급 — 가입·첫구매·생일·등급 조건에 맞으면 쿠폰함에 넣어 준다), auto_apply(자동 적용 — 다운로드·발급 없이 조건이 맞는 주문서에 저절로 붙는다, 1.5.0) |
 | issue_method_label | string | `다운로드` | `issue_method` 의 다국어 라벨 |
-| issue_method_badge_color | string | `teal` | `issue_method` 배지 색상 |
-| issue_condition | string | `manual` | 발급조건: manual, signup, first_purchase, birthday |
+| issue_method_badge_color | string | `teal` | `issue_method` 배지 색상 (직접발급=gray, 다운로드=teal, 자동 발급=blue, 자동 적용=purple) |
+| issue_condition | string | `manual` | 발급조건: manual(수동), signup(회원가입), first_purchase(첫구매), birthday(생일), grade_periodic(등급 정기 지급, 1.5.0), grade_promotion(승급 축하, 1.5.0) |
 | issue_condition_label | string | `수동발급` | `issue_condition` 의 다국어 라벨 |
-| issue_condition_badge_color | string | `orange` | `issue_condition` 배지 색상 |
+| issue_condition_badge_color | string | `orange` | `issue_condition` 배지 색상 (수동=orange, 회원가입=blue, 첫구매=teal, 생일=pink, 등급 정기 지급=indigo, 승급 축하=amber) |
 | issue_status | string | `issuing` | 발급상태: issuing(발급중), stopped(발급중단) |
+| target_grade_ids | integer[] | `[]` | 대상 등급 ID(1.5.0, 비면 모든 회원·비회원) |
+| conditions | object\|null | `null` | 공통 사용 조건(1.5.0) |
+| allow_on_sale_discounted | boolean | `true` | 판매가 할인 상품에도 쓸 수 있는지(1.5.0) |
+| periodic_cycle | object\|null | `null` | 등급 정기 지급 주기(1.5.0) |
 | issue_status_label | string | `발급중` | `issue_status` 의 다국어 라벨 |
 | issue_status_badge_color | string | `blue` | `issue_status` 배지 색상 |
 | total_quantity | integer\|null | `null` | 총 발급 수량 (null=무제한) |
@@ -760,7 +780,7 @@ _단건 응답: `data` 객체의 필드 (수정된 쿠폰 = `CouponResource`, �
 | included_categories | array | `[]` | 적용 대상 포함 카테고리 목록 |
 | excluded_categories | array | `[]` | 적용 제외 카테고리 목록 |
 | issues_count | integer | `0` | 발급 내역 건수 (집계) |
-| abilities | object | `{"can_create":true,"can_update":true,"can_delete":true}` | 현재 사용자가 이 리소스에 수행 가능한 작업 불리언 맵 |
+| abilities | object | `{"can_create":true,"can_update":true,"can_delete":true,"can_auto_apply":false}` | 현재 사용자가 이 리소스에 수행 가능한 작업 불리언 맵. `can_auto_apply`(1.5.0) = 자동 적용 쿠폰 설정 권한 |
 
 **응답 예시**
 
@@ -861,7 +881,7 @@ HTTP/1.1 200
 
 <!-- @generated:end -->
 
-**설명** 관리자가 기존 프로모션 쿠폰(정의)의 내용을 수정합니다. `permission:sirsoft-ecommerce.promotion-coupon.update` 권한이 필요하며, 생성과 동일한 필드 집합(쿠폰명·혜택·발급 조건·유효/발급 기간·적용 범위 등)을 받아 `CouponService::updateCoupon()`이 전체 갱신합니다. `target_scope` 변경 시 그에 맞는 상품/카테고리 배열을 함께 보내야 하며, 대상 쿠폰이 없으면 404, 갱신 실패 시 400 을 반환합니다. 확장은 `sirsoft-ecommerce.coupon.update_validation_rules` 필터로 검증 규칙을 추가할 수 있습니다. 다국어 `name` 에서 사이트 기본 언어(환경설정 「기본 언어」) 값을 비우면 422 오류가 칸 이름과 언어 이름을 함께 알립니다(「쿠폰명의 한국어(ko) 값은 필수입니다.」 / "The English (en) value of the Coupon Name field is required."). 자동발급(`issue_method=auto`)은 조건이 `signup`·`first_purchase`·`birthday` 여야 하고 직접·다운로드는 `manual` 이어야 하며(어긋나면 422), 자동발급의 `per_user_limit` 은 0 으로 고정된다(1.4.1). 응답에는 `first_purchase_trigger_status`·`notify_enabled`·`notify_marketing_only`·`notification_type`(`coupon_issued.{id}`)·`birthday_field_configured`(생일 항목 지정 여부)가 실린다 — 회원용 응답에는 이 칸들이 실리지 않는다.
+**설명** 관리자가 기존 프로모션 쿠폰(정의)의 내용을 수정합니다. `permission:sirsoft-ecommerce.promotion-coupon.update` 권한이 필요하며, 생성과 동일한 필드 집합(쿠폰명·혜택·발급 조건·유효/발급 기간·적용 범위 등)을 받아 `CouponService::updateCoupon()`이 전체 갱신합니다. `target_scope` 변경 시 그에 맞는 상품/카테고리 배열을 함께 보내야 하며, 대상 쿠폰이 없으면 404, 갱신 실패 시 400 을 반환합니다. 확장은 `sirsoft-ecommerce.coupon.update_validation_rules` 필터로 검증 규칙을 추가할 수 있습니다. 다국어 `name` 에서 사이트 기본 언어(환경설정 「기본 언어」) 값을 비우면 422 오류가 칸 이름과 언어 이름을 함께 알립니다(「쿠폰명의 한국어(ko) 값은 필수입니다.」 / "The English (en) value of the Coupon Name field is required."). 자동 발급(`issue_method=auto`, 1.5.0 에서 이름을 「자동발급」→「자동 발급」으로 바꿈)은 조건이 `signup`·`first_purchase`·`birthday`·`grade_periodic`·`grade_promotion` 이어야 하고 직접·다운로드·자동 적용(`auto_apply`)은 `manual` 이어야 하며(어긋나면 422), 자동 적용 쿠폰을 만들거나 바꾸려면 권한 `sirsoft-ecommerce.promotion-coupon.auto-apply` 가 필요하고(없으면 422 `issue_method`), `grade_periodic` 은 `periodic_cycle` 이 없으면 422 이며, 자동 발급의 `per_user_limit` 은 0 으로 고정된다(1.4.1). 응답에는 `first_purchase_trigger_status`·`notify_enabled`·`notify_marketing_only`·`notification_type`(`coupon_issued.{id}`)·`birthday_field_configured`(생일 항목 지정 여부)가 실린다 — 회원용 응답에는 이 칸들이 실리지 않는다.
 
 
 ### POST /api/modules/sirsoft-ecommerce/admin/promotion-coupons/{id}/issue-direct

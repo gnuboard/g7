@@ -24,6 +24,7 @@ use Modules\Sirsoft\Ecommerce\Enums\CouponIssueStatus;
 use Modules\Sirsoft\Ecommerce\Enums\CouponTargetScope;
 use Modules\Sirsoft\Ecommerce\Enums\CouponTargetType;
 use Modules\Sirsoft\Ecommerce\Services\CurrencyConversionService;
+use Modules\Sirsoft\Ecommerce\Support\BaseMoney;
 use Modules\Sirsoft\Ecommerce\Support\DecimalTrim;
 
 /**
@@ -89,6 +90,10 @@ class Coupon extends Model implements FulltextSearchable
         'target_scope',
         'notify_enabled',
         'notify_marketing_only',
+        'target_grade_ids',
+        'conditions',
+        'periodic_cycle',
+        'allow_on_sale_discounted',
         'created_by',
     ];
 
@@ -129,6 +134,10 @@ class Coupon extends Model implements FulltextSearchable
         'target_scope' => CouponTargetScope::class,
         'notify_enabled' => 'boolean',
         'notify_marketing_only' => 'boolean',
+        'target_grade_ids' => 'array',
+        'conditions' => 'array',
+        'periodic_cycle' => 'array',
+        'allow_on_sale_discounted' => 'boolean',
     ];
 
     /**
@@ -304,6 +313,18 @@ class Coupon extends Model implements FulltextSearchable
     }
 
     /**
+     * 최대 할인액이 걸려 있는지 반환합니다 — 빈칸과 0 은 무제한이다.
+     *
+     * 칸이 소수 형변환이라 0 이 "0.00"(참)으로 읽히므로 숫자로 비교한다.
+     *
+     * @return bool 상한이 있으면 true
+     */
+    private function hasDiscountCap(): bool
+    {
+        return (float) ($this->discount_max_amount ?? 0) > 0;
+    }
+
+    /**
      * 혜택 금액 포맷팅 반환
      *
      * @return string 포맷팅된 혜택 금액 (예: "정률 20% (최대 15,000원)")
@@ -311,13 +332,19 @@ class Coupon extends Model implements FulltextSearchable
     public function getBenefitFormattedAttribute(): string
     {
         if ($this->discount_type === CouponDiscountType::FIXED) {
-            return __('sirsoft-ecommerce::messages.coupons.benefit_fixed_format', [
-                'amount' => ecommerce_format_price($this->discount_value),
-            ]);
+            // 정액에도 최대 할인액이 있으면 함께 보인다
+            return $this->hasDiscountCap()
+                ? __('sirsoft-ecommerce::messages.coupons.benefit_fixed_with_max_format', [
+                    'amount' => ecommerce_format_price($this->discount_value),
+                    'max' => ecommerce_format_price($this->discount_max_amount),
+                ])
+                : __('sirsoft-ecommerce::messages.coupons.benefit_fixed_format', [
+                    'amount' => ecommerce_format_price($this->discount_value),
+                ]);
         }
 
         // 정률
-        if ($this->discount_max_amount) {
+        if ($this->hasDiscountCap()) {
             return __('sirsoft-ecommerce::messages.coupons.benefit_rate_with_max_format', [
                 'rate' => DecimalTrim::trim($this->discount_value),
                 'max' => ecommerce_format_price($this->discount_max_amount),
@@ -345,18 +372,24 @@ class Coupon extends Model implements FulltextSearchable
 
         if ($this->discount_type === CouponDiscountType::FIXED) {
             // 정액: 할인액을 통화별 환산(환율 미설정 통화는 convertToMultiCurrency 가 자동 제외)
-            foreach ($converter->convertToMultiCurrency((int) ($this->discount_value ?? 0)) as $code => $amount) {
-                $result[$code] = __('sirsoft-ecommerce::messages.coupons.benefit_fixed_format', [
-                    'amount' => $amount['formatted'],
-                ]);
+            $maxes = $this->hasDiscountCap() ? $converter->convertToMultiCurrency(BaseMoney::tidy($this->discount_max_amount)) : [];
+            foreach ($converter->convertToMultiCurrency(BaseMoney::tidy($this->discount_value ?? 0)) as $code => $amount) {
+                $result[$code] = isset($maxes[$code])
+                    ? __('sirsoft-ecommerce::messages.coupons.benefit_fixed_with_max_format', [
+                        'amount' => $amount['formatted'],
+                        'max' => $maxes[$code]['formatted'],
+                    ])
+                    : __('sirsoft-ecommerce::messages.coupons.benefit_fixed_format', [
+                        'amount' => $amount['formatted'],
+                    ]);
             }
 
             return $result;
         }
 
         // 정률: % 는 통화 무관. 최대 할인 금액만 통화별 환산.
-        if ($this->discount_max_amount) {
-            foreach ($converter->convertToMultiCurrency((int) $this->discount_max_amount) as $code => $max) {
+        if ($this->hasDiscountCap()) {
+            foreach ($converter->convertToMultiCurrency(BaseMoney::tidy($this->discount_max_amount)) as $code => $max) {
                 $result[$code] = __('sirsoft-ecommerce::messages.coupons.benefit_rate_with_max_format', [
                     'rate' => DecimalTrim::trim($this->discount_value),
                     'max' => $max['formatted'],

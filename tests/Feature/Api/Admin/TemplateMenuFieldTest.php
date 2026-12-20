@@ -266,7 +266,7 @@ class TemplateMenuFieldTest extends TestCase
     }
 
     /**
-     * 번들 사용자 템플릿 선언 — 헤더 메뉴 기본값이 지금 헤더 순서(홈·새글·인기글·쇼핑·쿠폰존·기획전·게시판 전체)이고 규약을 지킨다.
+     * 번들 사용자 템플릿 선언 — 헤더 메뉴 기본값이 지금 헤더 순서(홈·새글·인기글·쇼핑·쿠폰존·기획전·타임세일·게시판 전체)이고 규약을 지킨다.
      *
      * @scenario case=menu_api
      *
@@ -282,15 +282,23 @@ class TemplateMenuFieldTest extends TestCase
         // 새글 모음과 쿠폰존은 자동 항목에만 있다가 기본 메뉴로 올라왔다 — 새로 설치하는 사이트가
         // 그 화면을 메뉴에서 바로 찾을 수 있어야 한다. 순서도 헤더가 그리는 순서 그대로다.
         // 기획전도 기본 메뉴에 쿠폰존 바로 뒤로 둔다 — 메뉴를 저장해 둔 기존 사이트에는 업데이트의 설정 병합이 같은 자리에 넣는다.
+        // 타임세일은 기획전 바로 뒤다 — 같은 병합 경로로 기존 사이트에도 들어간다.
         $this->assertSame(
-            ['home', 'new', 'popular', 'shop', 'coupons', 'exhibitions', 'boards'],
+            ['home', 'new', 'popular', 'shop', 'coupons', 'exhibitions', 'time_sales', 'boards'],
             array_column($declaration['defaults']['header']['menu'], 'kind')
         );
+        $autoKinds = array_keys($declaration['schema']['header']['menu']['auto_items']);
         $this->assertArrayHasKey('exhibitions', $declaration['schema']['header']['menu']['auto_items']);
         $this->assertSame(
-            array_search('coupons', array_keys($declaration['schema']['header']['menu']['auto_items']), true) + 1,
-            array_search('exhibitions', array_keys($declaration['schema']['header']['menu']['auto_items']), true),
+            array_search('coupons', $autoKinds, true) + 1,
+            array_search('exhibitions', $autoKinds, true),
             '기획전 자동 항목은 쿠폰존 바로 뒤에 선언한다'
+        );
+        $this->assertArrayHasKey('time_sales', $declaration['schema']['header']['menu']['auto_items']);
+        $this->assertSame(
+            array_search('exhibitions', $autoKinds, true) + 1,
+            array_search('time_sales', $autoKinds, true),
+            '타임세일 자동 항목은 기획전 바로 뒤에 선언한다'
         );
         $this->assertSame('menu', $declaration['schema']['header']['menu']['type']);
         $this->assertArrayNotHasKey('links', $declaration['schema']['header']);

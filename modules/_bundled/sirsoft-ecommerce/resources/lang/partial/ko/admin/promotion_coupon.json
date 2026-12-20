@@ -71,7 +71,7 @@
   },
   "benefit_type": {
     "fixed": "정액",
-    "rate": "정률"
+    "rate": "정율"
   },
   "issue_status": {
     "all": "전체",
@@ -82,14 +82,17 @@
     "all": "전체",
     "direct": "직접발급",
     "download": "다운로드",
-    "auto": "자동발급"
+    "auto": "자동 발급",
+    "auto_apply": "자동 적용"
   },
   "issue_condition": {
     "all": "전체",
     "manual": "수동발급",
     "signup": "회원가입",
     "first_purchase": "첫구매",
-    "birthday": "생일"
+    "birthday": "생일",
+    "grade_periodic": "등급 정기 지급",
+    "grade_promotion": "승급 축하"
   },
   "batch": {
     "selected_count": "{{count}}개 선택됨",
@@ -233,7 +236,7 @@
       "shipping_fee": "배송비",
       "direct_issue": "직접발급",
       "download": "다운로드",
-      "auto_issue": "자동발급",
+      "auto_issue": "자동 발급",
       "manual_issue": "수동발급",
       "unlimited": "무제한",
       "quantity_limit": "수량제한",
@@ -305,7 +308,16 @@
       "per_user_limit_label": "회원당 발급 한도",
       "first_purchase_trigger": "발급 시점",
       "notify_enabled": "발급 알림 사용",
-      "notify_marketing_only": "광고성 안내"
+      "notify_marketing_only": "광고성 안내",
+      "periodic_cycle": "지급 주기",
+      "periodic_cycle_type": "지급 주기 종류",
+      "periodic_cycle_day": "지급일",
+      "periodic_cycle_weekday": "지급 요일",
+      "target_grades": "대상 등급",
+      "total_use_limit": "전체 사용 한도",
+      "apply_period": "적용 기간",
+      "per_user_use_limit": "회원별 사용 한도",
+      "allow_on_sale_discounted": "판매가 할인 상품"
     },
     "option": {
       "target_type_product_amount": "상품금액",
@@ -313,7 +325,7 @@
       "target_type_shipping_fee": "배송비",
       "issue_method_direct": "직접발급",
       "issue_method_download": "다운로드",
-      "issue_method_auto": "자동발급",
+      "issue_method_auto": "자동 발급",
       "issue_condition_manual": "수동발급",
       "issue_condition_signup": "회원가입",
       "issue_condition_first_purchase": "첫구매",
@@ -335,11 +347,26 @@
       "first_purchase_trigger_preparing": "상품준비중",
       "first_purchase_trigger_shipping": "배송중",
       "first_purchase_trigger_delivered": "배송완료",
-      "first_purchase_trigger_confirmed": "구매확정"
+      "first_purchase_trigger_confirmed": "구매확정",
+      "issue_method_auto_apply": "자동 적용",
+      "issue_condition_grade_periodic": "등급 정기 지급",
+      "issue_condition_grade_promotion": "승급 축하",
+      "periodic_monthly_day": "매월",
+      "periodic_weekday": "매주",
+      "periodic_quarter_first": "분기 첫날",
+      "weekday_1": "월요일",
+      "weekday_2": "화요일",
+      "weekday_3": "수요일",
+      "weekday_4": "목요일",
+      "weekday_5": "금요일",
+      "weekday_6": "토요일",
+      "weekday_7": "일요일"
     },
     "placeholder": {
       "coupon_name": "쿠폰명을 입력하세요",
-      "coupon_description": "쿠폰설명을 입력하세요"
+      "coupon_description": "쿠폰설명을 입력하세요",
+      "target_grades_all_with_guest": "전체 (비회원 포함)",
+      "target_grades_all": "모든 등급"
     },
     "hint": {
       "min_order_suffix": "원 이상 구매 시 사용 가능",
@@ -359,7 +386,16 @@
       "notify_enabled": "쿠폰이 발급되면 회원에게 알립니다. 채널과 문구는 저장 뒤 아래 카드에서 고칩니다.",
       "notify_marketing_only": "켜면 메일·문자·알림톡은 마케팅 수신동의자에게만 보내고, 미동의자에게는 사이트 알림만 보냅니다. 기본 제목의 {ad_prefix} 자리에 「(광고)」가 붙습니다.",
       "notification_save_first": "저장하면 이 쿠폰의 알림 문구를 편집할 수 있습니다.",
-      "notification_card": "채널을 켜고 끄면 바로 반영됩니다. 문구는 [편집]에서 고칩니다."
+      "notification_card": "채널을 켜고 끄면 바로 반영됩니다. 문구는 [편집]에서 고칩니다.",
+      "auto_apply_forbidden": "자동 적용 쿠폰을 만들거나 바꿀 권한이 없어 「자동 적용」은 고를 수 없습니다.",
+      "unit_day": "일",
+      "target_grades_auto_apply": "비워 두면 비회원을 포함한 모든 고객에게 적용됩니다. 등급을 고르면 그 등급 회원에게만 적용됩니다.",
+      "target_grades_grade_condition": "비워 두면 모든 등급 회원이 대상입니다.",
+      "target_grades_download": "비워 두면 모든 회원이 받을 수 있습니다. 등급을 고르면 그 등급 회원에게만 보이고, 그 회원만 받을 수 있습니다.",
+      "max_discount_unlimited": "비우면 무제한입니다. 정율·정액 모두에 적용됩니다.",
+      "auto_apply_guide": "자동 적용 쿠폰은 발급 없이 적용 기간 동안 조건에 맞는 주문서에 저절로 붙습니다. 고객은 주문서에서 끌 수 있고, 쿠폰존·쿠폰함에는 나오지 않습니다.",
+      "auto_apply_limit": "자동 적용 쿠폰은 발급하지 않으므로 수량은 전체 사용 한도, 기간은 적용 기간, 재발급 제한은 회원별 사용 한도로 쓰입니다. 비회원은 주문 1건에 한 번 적용됩니다.",
+      "allow_on_sale_discounted": "타임세일·기획전·등급 할인이 적용된 상품에도 이 쿠폰을 쓸 수 있습니다"
     },
     "search": {
       "products": "상품 검색",

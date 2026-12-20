@@ -1,0 +1,409 @@
+{
+    "comment": "회원 등급 변경 창(수동 지정, D11) — 등급별 회원 표에서 고른 회원들을 한 등급으로 옮긴다.\n  작업본은 `_global.memberGradeAssign` { user_ids, grade_id, lock, locked_until, reason, grades[{id,name,is_invite_only}], saving, errors }.\n  「고정」 을 켜면 자동 산정이 이 회원의 등급을 바꾸지 않는다(끝 날짜를 비우면 무기한). 초대 전용 등급으로 옮기면 서버가 고정을 강제하므로\n  체크를 켠 채 잠근다. 사유는 필수다(이력·알림에 남는다). 끝나면 사건 `sirsoft-ecommerce:member-grade-assigned` 로 화면의 선택을 비운다.\n  회원 상세 등급 탭은 같은 형식의 창을 확장 안에 인라인으로 갖는다.",
+    "meta": {
+        "is_partial": true,
+        "description": "Member Grade Index - Assign Modal"
+    },
+    "id": "member_grade_assign_modal",
+    "type": "composite",
+    "name": "Modal",
+    "props": {
+        "title": "$t:sirsoft-ecommerce.admin.member_grade.assign.title",
+        "size": "md",
+        "footer": [
+            {
+                "type": "basic",
+                "name": "Button",
+                "actions": [
+                    {
+                        "type": "click",
+                        "handler": "sequence",
+                        "actions": [
+                            {
+                                "handler": "closeModal"
+                            },
+                            {
+                                "handler": "setState",
+                                "params": {
+                                    "target": "global",
+                                    "memberGradeAssign": null
+                                }
+                            }
+                        ]
+                    }
+                ],
+                "props": {
+                    "type": "button",
+                    "className": "ecommerce-btn ecommerce-btn-secondary",
+                    "disabled": "{{_global.memberGradeAssign?.saving === true}}"
+                },
+                "text": "$t:common.cancel"
+            },
+            {
+                "id": "member_grade_assign_submit",
+                "type": "basic",
+                "name": "Button",
+                "actions": [
+                    {
+                        "comment": "변경 — 고정 끝 날짜는 고정일 때만, 비었으면 보내지 않는다(무기한)",
+                        "type": "click",
+                        "handler": "sequence",
+                        "actions": [
+                            {
+                                "handler": "setState",
+                                "params": {
+                                    "target": "global",
+                                    "memberGradeAssign.saving": true,
+                                    "memberGradeAssign.errors": null
+                                }
+                            },
+                            {
+                                "handler": "apiCall",
+                                "target": "/api/modules/sirsoft-ecommerce/admin/member-grades/assign",
+                                "auth_required": true,
+                                "params": {
+                                    "method": "POST",
+                                    "body": "{{Object.fromEntries(Object.entries({ user_ids: (_global.memberGradeAssign?.user_ids ?? []), grade_id: _global.memberGradeAssign?.grade_id, lock: _global.memberGradeAssign?.lock === true, locked_until: (_global.memberGradeAssign?.lock === true && _global.memberGradeAssign?.locked_until) ? _global.memberGradeAssign.locked_until : undefined, reason: String(_global.memberGradeAssign?.reason ?? '').trim() }).filter(([k, v]) => v !== undefined))}}"
+                                },
+                                "onSuccess": [
+                                    {
+                                        "handler": "closeModal"
+                                    },
+                                    {
+                                        "comment": "열린 등급에서 나간 회원만큼 쪽 수가 줄면 남은 마지막 쪽으로 당긴다 — 마지막 쪽 전원을 옮기면 빈 쪽이 남는다",
+                                        "handler": "setState",
+                                        "if": "{{!!_global.memberGradeMembersQuery?.grade_id && Number(_global.memberGradeAssign?.grade_id) !== Number(_global.memberGradeMembersQuery?.grade_id)}}",
+                                        "params": {
+                                            "target": "global",
+                                            "memberGradeMembersQuery.page": "{{Math.min(Number(_global.memberGradeMembersQuery?.page ?? 1), Math.max(1, Math.ceil((Number(memberGradeMembers?.data?.total ?? 0) - Number(response?.data?.count ?? 0)) / Number(memberGradeMembers?.data?.per_page ?? 20))))}}"
+                                        }
+                                    },
+                                    {
+                                        "handler": "setState",
+                                        "params": {
+                                            "target": "global",
+                                            "memberGradeAssign": null
+                                        }
+                                    },
+                                    {
+                                        "handler": "toast",
+                                        "params": {
+                                            "type": "success",
+                                            "message": "{{response?.message}}"
+                                        }
+                                    },
+                                    {
+                                        "handler": "emitEvent",
+                                        "params": {
+                                            "event": "sirsoft-ecommerce:member-grade-assigned",
+                                            "data": {
+                                                "count": "{{response?.data?.count ?? 0}}"
+                                            }
+                                        }
+                                    },
+                                    {
+                                        "handler": "refetchDataSource",
+                                        "params": {
+                                            "dataSourceId": "memberGrades"
+                                        }
+                                    },
+                                    {
+                                        "handler": "refetchDataSource",
+                                        "params": {
+                                            "dataSourceId": "memberGradeMembers"
+                                        }
+                                    }
+                                ],
+                                "onError": {
+                                    "handler": "setState",
+                                    "params": {
+                                        "target": "global",
+                                        "memberGradeAssign.saving": false,
+                                        "memberGradeAssign.errors": "{{error}}"
+                                    }
+                                }
+                            }
+                        ]
+                    }
+                ],
+                "props": {
+                    "type": "button",
+                    "lockRepeatClick": true,
+                    "className": "ecommerce-btn ecommerce-btn-primary ecommerce-flex-center ecommerce:gap-2",
+                    "disabled": "{{_global.memberGradeAssign?.saving === true || !_global.memberGradeAssign?.grade_id || (_global.memberGradeAssign?.user_ids ?? []).length === 0 || !(_global.memberGradeAssign?.reason ?? '').trim()}}"
+                },
+                "children": [
+                    {
+                        "type": "basic",
+                        "name": "Icon",
+                        "if": "{{_global.memberGradeAssign?.saving === true}}",
+                        "props": {
+                            "name": "spinner",
+                            "className": "ecommerce-spinner-sm"
+                        }
+                    },
+                    {
+                        "type": "basic",
+                        "name": "Span",
+                        "text": "$t:sirsoft-ecommerce.admin.member_grade.assign.submit"
+                    }
+                ]
+            }
+        ]
+    },
+    "children": [
+        {
+            "type": "basic",
+            "name": "Div",
+            "props": {
+                "className": "ecommerce:space-y-4"
+            },
+            "children": [
+                {
+                    "type": "basic",
+                    "name": "P",
+                    "props": {
+                        "className": "ecommerce:text-sm ecommerce:text-gray-700 ecommerce:dark:text-gray-300"
+                    },
+                    "text": "$t:sirsoft-ecommerce.admin.member_grade.assign.target|count={{(_global.memberGradeAssign?.user_ids ?? []).length}}"
+                },
+                {
+                    "type": "basic",
+                    "name": "Div",
+                    "if": "{{!!_global.memberGradeAssign?.errors?.message}}",
+                    "props": {
+                        "role": "alert",
+                        "className": "ecommerce-alert-danger"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Icon",
+                            "props": {
+                                "name": "triangle-exclamation",
+                                "className": "ecommerce:shrink-0"
+                            }
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "text": "{{_global.memberGradeAssign?.errors?.message ?? ''}}"
+                        }
+                    ]
+                },
+                {
+                    "type": "basic",
+                    "name": "Div",
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Label",
+                            "props": {
+                                "htmlFor": "mg_assign_grade",
+                                "className": "ecommerce-form-label"
+                            },
+                            "text": "$t:sirsoft-ecommerce.admin.member_grade.assign.grade"
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Select",
+                            "actions": [
+                                {
+                                    "comment": "등급을 고른다 — 초대 전용이면 고정을 켠다(서버도 강제)",
+                                    "type": "change",
+                                    "handler": "setState",
+                                    "params": {
+                                        "target": "global",
+                                        "memberGradeAssign.grade_id": "{{Number($event.target.value)}}",
+                                        "memberGradeAssign.lock": "{{(_global.memberGradeAssign?.grades ?? []).find(g => String(g.id) === String($event.target.value))?.is_invite_only === true ? true : (_global.memberGradeAssign?.lock ?? false)}}"
+                                    }
+                                }
+                            ],
+                            "props": {
+                                "id": "mg_assign_grade",
+                                "aria-label": "$t:sirsoft-ecommerce.admin.member_grade.assign.grade",
+                                "value": "{{String(_global.memberGradeAssign?.grade_id ?? '')}}",
+                                "className": "ecommerce-input ecommerce:w-full",
+                                "options": "{{(_global.memberGradeAssign?.grades ?? []).map(g => ({ value: String(g.id), label: g.name }))}}"
+                            }
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "if": "{{!!_global.memberGradeAssign?.errors?.errors?.grade_id}}",
+                            "props": {
+                                "className": "ecommerce-form-error-xs ecommerce:block ecommerce:mt-1"
+                            },
+                            "text": "{{_global.memberGradeAssign?.errors?.errors?.grade_id?.[0] ?? ''}}"
+                        }
+                    ]
+                },
+                {
+                    "type": "basic",
+                    "name": "Div",
+                    "props": {
+                        "className": "ecommerce:space-y-2"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Label",
+                            "props": {
+                                "className": "ecommerce:flex ecommerce:items-start ecommerce:gap-2 ecommerce:cursor-pointer"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Input",
+                                    "actions": [
+                                        {
+                                            "type": "change",
+                                            "handler": "setState",
+                                            "params": {
+                                                "target": "global",
+                                                "memberGradeAssign.lock": "{{$event.target.checked}}"
+                                            }
+                                        }
+                                    ],
+                                    "props": {
+                                        "type": "checkbox",
+                                        "aria-label": "$t:sirsoft-ecommerce.admin.member_grade.assign.lock",
+                                        "checked": "{{_global.memberGradeAssign?.lock === true}}",
+                                        "disabled": "{{(_global.memberGradeAssign?.grades ?? []).find(g => g.id === _global.memberGradeAssign?.grade_id)?.is_invite_only === true}}",
+                                        "className": "ecommerce:mt-0.5"
+                                    }
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "props": {
+                                        "className": "ecommerce:text-sm ecommerce:text-gray-700 ecommerce:dark:text-gray-300"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "props": {
+                                                "className": "ecommerce:block ecommerce:font-medium"
+                                            },
+                                            "text": "$t:sirsoft-ecommerce.admin.member_grade.assign.lock"
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "props": {
+                                                "className": "ecommerce:block ecommerce:text-xs ecommerce-text-muted"
+                                            },
+                                            "text": "$t:sirsoft-ecommerce.admin.member_grade.assign.lock_hint"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Div",
+                            "if": "{{_global.memberGradeAssign?.lock === true}}",
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Label",
+                                    "props": {
+                                        "htmlFor": "mg_assign_locked_until",
+                                        "className": "ecommerce-form-label"
+                                    },
+                                    "text": "$t:sirsoft-ecommerce.admin.member_grade.assign.locked_until"
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Input",
+                                    "actions": [
+                                        {
+                                            "type": "change",
+                                            "handler": "setState",
+                                            "params": {
+                                                "target": "global",
+                                                "memberGradeAssign.locked_until": "{{$event.target.value}}"
+                                            }
+                                        }
+                                    ],
+                                    "props": {
+                                        "id": "mg_assign_locked_until",
+                                        "type": "date",
+                                        "aria-label": "$t:sirsoft-ecommerce.admin.member_grade.assign.locked_until",
+                                        "value": "{{_global.memberGradeAssign?.locked_until ?? ''}}",
+                                        "className": "ecommerce-input ecommerce:w-48"
+                                    }
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "P",
+                                    "props": {
+                                        "className": "ecommerce:mt-1 ecommerce:text-xs ecommerce-text-muted"
+                                    },
+                                    "text": "$t:sirsoft-ecommerce.admin.member_grade.assign.locked_until_hint"
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "if": "{{!!_global.memberGradeAssign?.errors?.errors?.locked_until}}",
+                                    "props": {
+                                        "className": "ecommerce-form-error-xs"
+                                    },
+                                    "text": "{{_global.memberGradeAssign?.errors?.errors?.locked_until?.[0] ?? ''}}"
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "type": "basic",
+                    "name": "Div",
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Label",
+                            "props": {
+                                "htmlFor": "mg_assign_reason",
+                                "className": "ecommerce-form-label"
+                            },
+                            "text": "$t:sirsoft-ecommerce.admin.member_grade.assign.reason"
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Textarea",
+                            "actions": [
+                                {
+                                    "type": "input",
+                                    "handler": "setState",
+                                    "params": {
+                                        "target": "global",
+                                        "memberGradeAssign.reason": "{{$event.target.value}}"
+                                    }
+                                }
+                            ],
+                            "props": {
+                                "id": "mg_assign_reason",
+                                "aria-label": "$t:sirsoft-ecommerce.admin.member_grade.assign.reason",
+                                "rows": 3,
+                                "maxLength": 500,
+                                "value": "{{_global.memberGradeAssign?.reason ?? ''}}",
+                                "placeholder": "$t:sirsoft-ecommerce.admin.member_grade.assign.reason_placeholder",
+                                "className": "ecommerce-input ecommerce:w-full"
+                            }
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "if": "{{!!_global.memberGradeAssign?.errors?.errors?.reason}}",
+                            "props": {
+                                "className": "ecommerce-form-error-xs ecommerce:block ecommerce:mt-1"
+                            },
+                            "text": "{{_global.memberGradeAssign?.errors?.errors?.reason?.[0] ?? ''}}"
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

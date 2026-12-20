@@ -42,7 +42,10 @@
         "discount_code": "割引コード",
         "referral": "流入経路",
         "coupon": "クーポン",
-        "event": "イベント"
+        "event": "イベント",
+        "sale_discount": "販売価格割引",
+        "toggle": "割引内訳 {{count}}",
+        "order_time_basis": "注文時の全体が基準"
       },
       "price_details": {
         "taxable": "課税",
@@ -135,7 +138,14 @@
         "reason": "理由",
         "detail": "詳細理由"
       },
-      "quantity_value": "{{count}}個"
+      "quantity_value": "{{count}}個",
+      "sale_kind": {
+        "timesale": "タイムセール",
+        "exhibition": "特集",
+        "grade": "ランク常時割引",
+        "unknown": "割引"
+      },
+      "auto_confirmed": "自動確定"
     },
     "tabs": {
       "order_info": "注文情報",
@@ -239,7 +249,16 @@
       "refund_mileage_credit_amount": "└ マイレージで返金(現金分)",
       "payment_currency": "決済通貨: {{currency}}",
       "charged_in_payment_currency": "決済通貨 {{currency}} {{amount}} 請求",
-      "claim_additional_paid": "クレーム追加決済合計"
+      "claim_additional_paid": "クレーム追加決済合計",
+      "sale_discount": "販売価格割引",
+      "timesale_discount": "タイムセール",
+      "exhibition_discount": "特集",
+      "grade_discount": "ランク常時割引",
+      "product_coupon": "商品クーポン",
+      "order_coupon": "注文クーポン",
+      "shipping_coupon": "送料クーポン",
+      "auto_applied": "(自動適用)",
+      "grade_shipping_discount": "ランク配送料特典"
     },
     "activity_log": {
       "title": "アクティビティログ",
@@ -463,7 +482,9 @@
       "title": "追加決済(個人決済)",
       "notice": "元注文の金額・返金には含めません。返金は個人決済の詳細で別途行います。",
       "create_button": "個人決済を作成"
-    }
+    },
+    "user_grade": "注文時のランク",
+    "statement_button": "取引明細書"
   },
   "preset": {
     "label": "検索プリセット",
@@ -582,7 +603,9 @@
       "cancel": "キャンセル",
       "fault": "帰責",
       "requested_at": "クレーム申請日"
-    }
+    },
+    "user_grade": "注文時のランク",
+    "user_grade_none": "ランクなし"
   },
   "action": {
     "search": "検索",
@@ -711,7 +734,9 @@
     "points_earned_short": "ポイント +{{amount}}",
     "points_done_short": "積立済 {{amount}}",
     "claim": "クレーム",
-    "desired_delivery_date": "お届け希望日"
+    "desired_delivery_date": "お届け希望日",
+    "user_grade": "ランク",
+    "discount": "割引"
   },
   "device": {
     "mobile": "モバイル",

@@ -49,6 +49,9 @@ class PublicExhibitionResource extends BaseApiResource
                 'is_phone_inquiry' => (bool) $product->is_phone_inquiry,
                 'selling_price' => $product->is_phone_inquiry ? null : $product->selling_price,
                 'selling_price_formatted' => $product->is_phone_inquiry ? null : ecommerce_format_price($product->selling_price ?? 0),
+                // 판매가 할인 후 가격 — 할인이 없으면 판매가와 같다
+                'sale_price' => $product->is_phone_inquiry ? null : ($product->getAttribute('price_quote')['sale_price'] ?? null),
+                'sale_price_formatted' => $product->is_phone_inquiry || ! isset($product->getAttribute('price_quote')['sale_price']) ? null : ecommerce_format_price($product->getAttribute('price_quote')['sale_price']),
             ])->values()->all()),
         ];
     }

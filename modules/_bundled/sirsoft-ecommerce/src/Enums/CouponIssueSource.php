@@ -15,6 +15,9 @@ enum CouponIssueSource: string
     case SIGNUP = 'signup';                   // 가입 자동발급
     case FIRST_PURCHASE = 'first_purchase';   // 첫구매 자동발급
     case BIRTHDAY = 'birthday';               // 생일 자동발급
+    case GRADE_PERIODIC = 'grade_periodic';   // 등급 정기 지급
+    case GRADE_PROMOTION = 'grade_promotion'; // 승급 축하
+    case AUTO_APPLY = 'auto_apply';           // 자동 적용 (주문 생성 때 사용 완료로 기록)
 
     /**
      * 다국어 라벨을 반환합니다.
@@ -46,18 +49,19 @@ enum CouponIssueSource: string
         return match ($this) {
             self::DOWNLOAD => 'DL',
             self::DIRECT => 'DR',
-            self::SIGNUP, self::FIRST_PURCHASE, self::BIRTHDAY => 'AU',
+            self::SIGNUP, self::FIRST_PURCHASE, self::BIRTHDAY, self::GRADE_PERIODIC, self::GRADE_PROMOTION => 'AU',
+            self::AUTO_APPLY => 'AA',
         };
     }
 
     /**
      * 자동발급 경로인지 반환합니다.
      *
-     * @return bool 가입·첫구매·생일이면 true
+     * @return bool 가입·첫구매·생일·등급 혜택이면 true
      */
     public function isAutomatic(): bool
     {
-        return in_array($this, [self::SIGNUP, self::FIRST_PURCHASE, self::BIRTHDAY], true);
+        return in_array($this, [self::SIGNUP, self::FIRST_PURCHASE, self::BIRTHDAY, self::GRADE_PERIODIC, self::GRADE_PROMOTION], true);
     }
 
     /**
@@ -72,6 +76,8 @@ enum CouponIssueSource: string
             CouponIssueCondition::SIGNUP => self::SIGNUP,
             CouponIssueCondition::FIRST_PURCHASE => self::FIRST_PURCHASE,
             CouponIssueCondition::BIRTHDAY => self::BIRTHDAY,
+            CouponIssueCondition::GRADE_PERIODIC => self::GRADE_PERIODIC,
+            CouponIssueCondition::GRADE_PROMOTION => self::GRADE_PROMOTION,
             CouponIssueCondition::MANUAL => null,
         };
     }

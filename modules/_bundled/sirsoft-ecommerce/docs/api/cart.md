@@ -261,6 +261,7 @@ _단건 응답: `data` 객체의 필드._
 | product_option | object\|null | `{"id":1086,"selling_price":19000, …}` | 옵션 요약 (`id`, `option_code`, `option_name`, `option_name_localized`, `option_values`, `option_values_localized`, `list_price`, `list_price_formatted`, `multi_currency_list_price`, `selling_price`, `selling_price_formatted`, `multi_currency_selling_price`, `discount_rate`, `stock_quantity`, `is_active`) |
 | available | boolean | `true` | 현재 구매 가능 여부 (`Product::isPurchasable()` 이고 담은 옵션이 판매 중(`is_active`)일 때 `true`) |
 | unavailable_reason | string\|null | `sold_out` | 구매 불가 사유 (판매상태 `suspended`/`sold_out`/`coming_soon` 또는 전시상태 `hidden`, 전화 문의 상품이면 `phone_inquiry`. 상품은 판매 중이지만 담은 옵션이 판매 중지면 `suspended`. 구매 가능 시 `null`) |
+| grade_restriction | object\|null | `{"min_grade_name":"골드","mode":"visible_locked","purchasable":false}` | 등급 전용 상품(1.5.0). `purchasable=false` 면 지금 등급으로 살 수 없어 주문 때 빠진다 — 화면은 체크를 막고 「골드 등급부터 구매할 수 있어요 — 주문에서 빠집니다」 를 보인다. 최소 등급이 없으면 `null` |
 | is_shippable_to_selected_country | boolean | `true` | 선택된 배송 국가로 배송 가능한지 (배송정책 기준) |
 | selected_shipping_country | string | `KR` | 판정에 사용된 배송 국가 코드 |
 | subtotal | integer | `19000` | 표시 소계 = (옵션 판매가 + 추가옵션 단위 합계) × 수량 (옵션이 로드된 경우에만 존재) |

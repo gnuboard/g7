@@ -1345,6 +1345,11 @@
     "boardGroup": "掲示板グループ",
     "groupLatest": "グループ掲示板の最新投稿",
     "personalPayment": "個別決済の決済画面",
-    "personalPayments": "個別決済一覧"
+    "personalPayments": "個別決済一覧",
+    "ongoingTimeSales": "開催中のタイムセール",
+    "upcomingTimeSales": "開催予定のタイムセール",
+    "memberGrade": "マイ会員ランク",
+    "memberGradeHistory": "会員ランク履歴",
+    "statement": "取引明細書"
   }
 }

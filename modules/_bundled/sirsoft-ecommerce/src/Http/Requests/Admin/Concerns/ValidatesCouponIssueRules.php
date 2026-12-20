@@ -53,6 +53,26 @@ trait ValidatesCouponIssueRules
             $merge['notify_enabled'] = false;
         }
 
+        // 자동 적용: 발급 기간 = 적용 기간. 유효기간 칸은 숨기므로 적용 기간으로 채우고, 발급 알림은 없다
+        if ($method === CouponIssueMethod::AUTO_APPLY->value && ($isCreate || $this->has('issue_method'))) {
+            $merge['issue_condition'] = CouponIssueCondition::MANUAL->value;
+            $merge['valid_type'] = 'period';
+            $merge['valid_from'] = $this->input('valid_from') ?: ($this->input('issue_from') ?: now()->toDateString());
+            $merge['valid_to'] = $this->input('valid_to') ?: ($this->input('issue_to') ?: now()->addYears(10)->toDateString());
+            $merge['notify_enabled'] = false;
+        }
+
+        if ($this->has('allow_on_sale_discounted')) {
+            $normalized = filter_var($this->input('allow_on_sale_discounted'), FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
+            if ($normalized !== null) {
+                $merge['allow_on_sale_discounted'] = $normalized;
+            }
+        }
+        // 대상 등급을 비우면 null (= 모든 회원·비회원)
+        if ($this->has('target_grade_ids') && empty($this->input('target_grade_ids'))) {
+            $merge['target_grade_ids'] = null;
+        }
+
         if ($condition === CouponIssueCondition::FIRST_PURCHASE->value) {
             if ($isCreate && ! $this->has('first_purchase_trigger_status')) {
                 $merge['first_purchase_trigger_status'] = CouponFirstPurchaseTrigger::CONFIRMED->value;
@@ -71,11 +91,28 @@ trait ValidatesCouponIssueRules
      */
     protected function issueRuleRules(): array
     {
-        return [
+        return \Modules\Sirsoft\Ecommerce\Rules\DiscountConditionRules::rules('conditions') + [
             'first_purchase_trigger_status' => 'nullable|string|in:'.implode(',', CouponFirstPurchaseTrigger::values()),
             'notify_enabled' => 'sometimes|boolean',
             'notify_marketing_only' => 'sometimes|boolean',
+            // 대상 등급·공통 조건·판매가 할인 상품 허용·정기 주기
+            'target_grade_ids' => 'nullable|array|max:20',
+            'target_grade_ids.*' => ['integer', \Illuminate\Validation\Rule::exists(\Modules\Sirsoft\Ecommerce\Models\MemberGrade::class, 'id')],
+            'allow_on_sale_discounted' => 'sometimes|boolean',
+            'periodic_cycle' => 'nullable|array',
+            'periodic_cycle.type' => 'nullable|string|in:monthly_day,weekday,quarter_first',
+            'periodic_cycle.day' => 'nullable|integer|min:1|max:31',
         ];
+    }
+
+    /**
+     * 발급 규칙 필드 중 공통 조건 묶음의 표시 이름을 반환합니다 — issueRuleRules() 가 더한 `conditions.*` 키.
+     *
+     * @return array<string, string> 필드 키 → 표시 이름
+     */
+    protected function issueRuleAttributes(): array
+    {
+        return \Modules\Sirsoft\Ecommerce\Rules\DiscountConditionRules::attributes('conditions');
     }
 
     /**
@@ -101,6 +138,27 @@ trait ValidatesCouponIssueRules
 
             $isAuto = $method === CouponIssueMethod::AUTO->value;
             $isManualCondition = $condition === CouponIssueCondition::MANUAL->value;
+
+            // 자동 적용 쿠폰을 만들거나 바꾸려면 권한 `promotion-coupon.auto-apply` (S39 — 카테고리 식별자는 단수)
+            $touchesAutoApply = $method === CouponIssueMethod::AUTO_APPLY->value
+                || $coupon?->issue_method === CouponIssueMethod::AUTO_APPLY;
+            if ($touchesAutoApply && ! \App\Helpers\PermissionHelper::check('sirsoft-ecommerce.promotion-coupon.auto-apply', $this->user())) {
+                $validator->errors()->add('issue_method', __('sirsoft-ecommerce::validation.coupon.auto_apply_forbidden'));
+
+                return;
+            }
+
+            // 등급 정기 지급은 주기가 있어야 한다 (C-3)
+            if ($condition === CouponIssueCondition::GRADE_PERIODIC->value) {
+                $cycle = $this->has('periodic_cycle') ? $this->input('periodic_cycle') : $coupon?->periodic_cycle;
+                $type = is_array($cycle) ? ($cycle['type'] ?? null) : null;
+                if ($type === null || ($type !== 'quarter_first' && empty($cycle['day']))) {
+                    $validator->errors()->add('periodic_cycle', __('sirsoft-ecommerce::validation.coupon.periodic_cycle_required'));
+                }
+                if ($type === 'weekday' && (int) ($cycle['day'] ?? 0) > 7) {
+                    $validator->errors()->add('periodic_cycle.day', __('sirsoft-ecommerce::validation.coupon.periodic_cycle_required'));
+                }
+            }
 
             if ($isAuto && $isManualCondition) {
                 $validator->errors()->add('issue_condition', __('sirsoft-ecommerce::validation.coupon.auto_condition_invalid'));

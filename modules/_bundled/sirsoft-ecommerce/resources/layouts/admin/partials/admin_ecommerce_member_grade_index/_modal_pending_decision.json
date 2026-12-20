@@ -1,0 +1,222 @@
+{
+    "comment": "변경 대기 승인·반려 확인 창(D10) — 한 줄 또는 고른 여러 줄을 한 번에 처리한다. 사유는 선택(최대 500자)이고 이력에 남는다.\n  작업본은 `_global.memberGradeDecision` { action: approve|reject, ids(회원 id), reason, saving, error }.\n  서버 본문은 `ids` + `reason`. 반려한 회원은 다음 산정에서 다시 대기에 올라오며 「지난번 반려」 배지가 붙는다.\n  끝나면 사건 `sirsoft-ecommerce:member-grade-decided` 로 대기 탭의 선택을 비운다.",
+    "meta": {
+        "is_partial": true,
+        "description": "Member Grade Index - Pending Decision Modal"
+    },
+    "id": "member_grade_pending_decision_modal",
+    "type": "composite",
+    "name": "Modal",
+    "props": {
+        "title": "{{_global.memberGradeDecision?.action === 'reject' ? $t('sirsoft-ecommerce.admin.member_grade.decision.reject_title') : $t('sirsoft-ecommerce.admin.member_grade.decision.approve_title')}}",
+        "size": "sm",
+        "footer": [
+            {
+                "type": "basic",
+                "name": "Button",
+                "actions": [
+                    {
+                        "type": "click",
+                        "handler": "sequence",
+                        "actions": [
+                            {
+                                "handler": "closeModal"
+                            },
+                            {
+                                "handler": "setState",
+                                "params": {
+                                    "target": "global",
+                                    "memberGradeDecision": null
+                                }
+                            }
+                        ]
+                    }
+                ],
+                "props": {
+                    "type": "button",
+                    "className": "ecommerce-btn ecommerce-btn-secondary",
+                    "disabled": "{{_global.memberGradeDecision?.saving === true}}"
+                },
+                "text": "$t:common.cancel"
+            },
+            {
+                "id": "member_grade_decision_submit",
+                "type": "basic",
+                "name": "Button",
+                "actions": [
+                    {
+                        "type": "click",
+                        "handler": "sequence",
+                        "actions": [
+                            {
+                                "handler": "setState",
+                                "params": {
+                                    "target": "global",
+                                    "memberGradeDecision.saving": true,
+                                    "memberGradeDecision.error": null
+                                }
+                            },
+                            {
+                                "handler": "apiCall",
+                                "target": "/api/modules/sirsoft-ecommerce/admin/member-grades/pending/{{_global.memberGradeDecision?.action === 'reject' ? 'reject' : 'approve'}}",
+                                "auth_required": true,
+                                "params": {
+                                    "method": "POST",
+                                    "body": "{{ { ids: (_global.memberGradeDecision?.ids ?? []), reason: (String(_global.memberGradeDecision?.reason ?? '').trim() || null) } }}"
+                                },
+                                "onSuccess": [
+                                    {
+                                        "handler": "closeModal"
+                                    },
+                                    {
+                                        "handler": "setState",
+                                        "params": {
+                                            "target": "global",
+                                            "memberGradeDecision": null
+                                        }
+                                    },
+                                    {
+                                        "handler": "toast",
+                                        "params": {
+                                            "type": "success",
+                                            "message": "{{response?.message}}"
+                                        }
+                                    },
+                                    {
+                                        "handler": "emitEvent",
+                                        "params": {
+                                            "event": "sirsoft-ecommerce:member-grade-decided"
+                                        }
+                                    },
+                                    {
+                                        "handler": "refetchDataSource",
+                                        "params": {
+                                            "dataSourceId": "memberGradePending"
+                                        }
+                                    },
+                                    {
+                                        "handler": "refetchDataSource",
+                                        "params": {
+                                            "dataSourceId": "memberGrades"
+                                        }
+                                    }
+                                ],
+                                "onError": {
+                                    "handler": "setState",
+                                    "params": {
+                                        "target": "global",
+                                        "memberGradeDecision.saving": false,
+                                        "memberGradeDecision.error": "{{error.message}}"
+                                    }
+                                }
+                            }
+                        ]
+                    }
+                ],
+                "props": {
+                    "type": "button",
+                    "lockRepeatClick": true,
+                    "className": "{{_global.memberGradeDecision?.action === 'reject' ? 'ecommerce-btn ecommerce-btn-danger ecommerce-flex-center ecommerce:gap-2' : 'ecommerce-btn ecommerce-btn-primary ecommerce-flex-center ecommerce:gap-2'}}",
+                    "disabled": "{{_global.memberGradeDecision?.saving === true || (_global.memberGradeDecision?.ids ?? []).length === 0}}"
+                },
+                "children": [
+                    {
+                        "type": "basic",
+                        "name": "Icon",
+                        "if": "{{_global.memberGradeDecision?.saving === true}}",
+                        "props": {
+                            "name": "spinner",
+                            "className": "ecommerce-spinner-sm"
+                        }
+                    },
+                    {
+                        "type": "basic",
+                        "name": "Span",
+                        "text": "{{_global.memberGradeDecision?.action === 'reject' ? $t('sirsoft-ecommerce.admin.member_grade.pending.reject') : $t('sirsoft-ecommerce.admin.member_grade.pending.approve')}}"
+                    }
+                ]
+            }
+        ]
+    },
+    "children": [
+        {
+            "type": "basic",
+            "name": "Div",
+            "props": {
+                "className": "ecommerce:space-y-4"
+            },
+            "children": [
+                {
+                    "type": "basic",
+                    "name": "P",
+                    "props": {
+                        "className": "ecommerce:text-sm ecommerce:text-gray-700 ecommerce:dark:text-gray-300"
+                    },
+                    "text": "{{$t(_global.memberGradeDecision?.action === 'reject' ? 'sirsoft-ecommerce.admin.member_grade.decision.reject_confirm' : 'sirsoft-ecommerce.admin.member_grade.decision.approve_confirm', { count: (_global.memberGradeDecision?.ids ?? []).length })}}"
+                },
+                {
+                    "type": "basic",
+                    "name": "Div",
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Label",
+                            "props": {
+                                "htmlFor": "mg_decision_reason",
+                                "className": "ecommerce-form-label"
+                            },
+                            "text": "$t:sirsoft-ecommerce.admin.member_grade.decision.reason"
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Textarea",
+                            "actions": [
+                                {
+                                    "type": "input",
+                                    "handler": "setState",
+                                    "params": {
+                                        "target": "global",
+                                        "memberGradeDecision.reason": "{{$event.target.value}}"
+                                    }
+                                }
+                            ],
+                            "props": {
+                                "id": "mg_decision_reason",
+                                "aria-label": "$t:sirsoft-ecommerce.admin.member_grade.decision.reason",
+                                "rows": 3,
+                                "maxLength": 500,
+                                "value": "{{_global.memberGradeDecision?.reason ?? ''}}",
+                                "placeholder": "$t:sirsoft-ecommerce.admin.member_grade.decision.reason_placeholder",
+                                "className": "ecommerce-input ecommerce:w-full"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "type": "basic",
+                    "name": "Div",
+                    "if": "{{!!_global.memberGradeDecision?.error}}",
+                    "props": {
+                        "role": "alert",
+                        "className": "ecommerce-alert-danger"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Icon",
+                            "props": {
+                                "name": "triangle-exclamation",
+                                "className": "ecommerce:shrink-0"
+                            }
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "text": "{{_global.memberGradeDecision?.error ?? ''}}"
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

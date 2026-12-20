@@ -24,6 +24,8 @@ axes:
   partial: [tab, payment_methods_list, payment_methods_cards, bank_accounts_table, bank_accounts_cards, bank_management_modal]
 
 effects:
+  - auto_confirm_card_bound
+  - auto_confirm_preview_counted_by_server
   # 탭 골격
   - tab_partial_identity_pinned                  # 파셜 메타·탭 ID·탭 활성 조건
   - order_settings_cards_in_fixed_order          # 카드 ID 와 순서 고정

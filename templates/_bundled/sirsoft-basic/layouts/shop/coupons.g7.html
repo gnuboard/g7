@@ -3,7 +3,18 @@
      로그인 확인 전후로 주소를 바꾸면 첫 요청이 공개 목록으로 나가 회원에게도 받은 여부가 빠졌다.
      받은 쿠폰은 `_local.downloadedIds` 에 곧바로 반영하고 목록을 다시 받는다(화면이 응답을 기다리지 않고 「받음」으로 바뀐다). -->
 <layout name="shop/coupons" version="1.0.0" extends="_user_base">
-  <meta/>
+  <meta>
+    <seo :enabled="true" page_type="coupon_zone" toggle_setting="$module_settings:sirsoft-ecommerce:seo.seo_shop_index" :priority="0.5" changefreq="daily">
+      <extensions>
+        <item type="module" id="sirsoft-ecommerce"/>
+      </extensions>
+      <data-sources>
+        <item>couponZone</item>
+      </data-sources>
+      <vars site_name="$core_settings:general.site_name" shopBase="$module_settings:sirsoft-ecommerce:basic_info.route_path"/>
+      <og type="website" title="$t:user.shop.coupons_title"/>
+    </seo>
+  </meta>
   <!-- 쿠폰 목록. 쪽은 URL 쿼리에 있어 쪽을 넘기면 다시 받는다 -->
   <data-source id="couponZone" label_key="$t:editor.data_source.couponZone" type="api" endpoint="/api/modules/sirsoft-ecommerce/coupons/downloadable" method="GET" auth_mode="optional" :auto_fetch="true" loading_strategy="progressive">
     <params page="{{query.page ?? 1}}" :per_page="12"/>

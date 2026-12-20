@@ -101,6 +101,7 @@
         "PasswordInput",
         "Label",
         "BrandMark",
+        "SaleCountdown",
         "Footer",
         "Header",
         "NotificationCenter",

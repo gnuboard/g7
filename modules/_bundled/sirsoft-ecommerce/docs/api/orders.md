@@ -56,6 +56,7 @@
 | claim_fault_types | query | array | 아니오 | `customer`, `seller`, `carrier` | 귀책 필터 — 같은 클레임 행에 함께 적용. 취소 테이블에는 귀책 축이 없어 귀책 지정 시 취소 유형은 매칭에서 제외 |
 | claim_requested_from | query | date | 아니오 | — | 클레임 신청일 범위 시작 (해당 범위에 접수된 클레임이 있는 주문) |
 | claim_requested_to | query | date | 아니오 | after_or_equal:claim_requested_from | 클레임 신청일 범위 종료 |
+| user_grade_ids | query | array | 아니오 | 최대 20개, 각 정수 ≥ 0 | 주문 당시 회원 등급 필터(1.5.0). 쉼표로 이은 문자열(`user_grade_ids=3,5`)도 받는다. `0` 은 「등급 없음」(등급 스냅샷이 없는 주문 — 비회원·1.5.0 이전 주문) |
 | sort_by | query | string | 아니오 | `ordered_at`, `paid_at`, `total_amount`, `shipped_at` | 정렬 기준 필드명 (그 외 값은 422). `shipped_at` 은 배송 테이블 기준 — `desc` 는 주문별 **가장 늦은** 발송일, `asc` 는 **가장 이른** 발송일로 정렬하며 발송 이력이 없는 주문도 목록에 남는다 |
 | sort_order | query | string | 아니오 | `asc`, `desc` | 정렬 방향 (asc 오름차순 / desc 내림차순) |
 | per_page | query | integer | 아니오 | min 10, max 100 | 페이지당 항목 수 |
@@ -81,6 +82,8 @@ _목록 응답: `data.data[]` 배열 항목의 필드 + `data.pagination`. 목�
 | number | integer | `100` | 목록에서의 순번 (페이지네이션 반영 행 번호 — HasRowNumber 파생) |
 | id | integer | `1408` | 기본 키 (내부 식별자) |
 | order_number | string | `20260730-1436301187` | 주문번호 (사용자 노출용 고유 식별 코드) |
+| user_grade | object\|null | `{"id":2,"name":"골드","color":"amber"}` | 주문 당시 회원 등급(1.5.0, 주문 목록 「등급」 열). 없으면 `null` |
+| total_list_discount_amount | number | `2300` | 주문 목록 「할인」 열(1.5.0) — 판매가 할인 + 쿠폰 할인(상품·주문·배송비 쿠폰) + 등급 배송비 할인 합계(주문 상세의 할인 합계와 같다). 화면은 음수로 보인다. `_formatted` 동반 |
 | order_status | string | `pending_payment` | 주문상태 (OrderStatusEnum 값 — 결제대기/결제완료/배송중 등) |
 | order_status_label | string | `결제대기` | `order_status` 값의 사람이 읽는 라벨 (현지화/Enum 파생) |
 | order_status_variant | string | `warning` | `order_status` 값의 표시 변형 키 (UI 배지 색상/스타일) |
@@ -656,6 +659,12 @@ _단건 응답: `data` 객체의 필드._
 | subtotal_amount_formatted | string | `¥179,000` | `subtotal_amount` 값의 표시용 포맷 문자열 (통화/용량/일시 등 로케일·단위 포맷) |
 | total_discount_amount | integer | `3000` | 총 할인금액 (모든 할인 합계) |
 | total_discount_amount_formatted | string | `¥3,000` | `total_discount_amount` 값의 표시용 포맷 문자열 (통화/용량/일시 등 로케일·단위 포맷) |
+| total_timesale_discount_amount | number | `2000` | 타임세일 할인 합계(1.5.0). `_formatted` 동반 |
+| total_exhibition_discount_amount | number | `0` | 기획전 할인 합계(1.5.0). `_formatted` 동반 |
+| total_grade_discount_amount | number | `400` | 등급 상시할인 합계(1.5.0). `_formatted` 동반 |
+| total_sale_discount_amount | number | `2400` | 판매가 할인 합계(타임세일 + 기획전 + 등급, 1.5.0). `total_discount_amount` 와 별개 칸이다. `_formatted` 동반 |
+| total_grade_shipping_discount_amount | number | `0` | 등급 배송비 혜택으로 줄어든 배송비(1.5.0). `_formatted` 동반 |
+| user_grade | object\|null | `{"id":2,"name":"골드","color":"amber"}` | 주문 당시 회원 등급(1.5.0, 주문 때 스냅샷 — 등급 이름을 바꾸거나 지워도 주문 때 이름). 등급 없이 만든 주문·비회원·1.5.0 이전 주문은 `null` |
 | total_shipping_amount | integer | `0` | 총 배송비 |
 | total_shipping_amount_formatted | string | `¥0` | `total_shipping_amount` 값의 표시용 포맷 문자열 (통화/용량/일시 등 로케일·단위 포맷) |
 | total_amount | integer | `176000` | 최종 주문금액 (subtotal - discount + shipping) |
@@ -757,6 +766,12 @@ _단건 응답: `data` 객체의 필드._
 | options[].subtotal_vat_amount | integer | `1000` | 과세 품목의 부가세(주문 시점 세율), 면세·영세는 0. `_formatted` 동반 |
 | options[].subtotal_zero_rated_amount | integer | `0` | 영세 품목의 영세 금액(= 과세 금액), 그 외 0. `_formatted` 동반 |
 | options[].subtotal_tax_free_amount | integer | `0` | 면세 품목의 면세 금액. `_formatted` 동반 |
+| options[].timesale_discount_amount | number | `2000` | 이 품목의 타임세일 할인(1.5.0). `_formatted` 동반 |
+| options[].exhibition_discount_amount | number | `0` | 이 품목의 기획전 할인(1.5.0). `_formatted` 동반 |
+| options[].grade_discount_amount | number | `400` | 이 품목의 등급 상시할인(1.5.0). `_formatted` 동반 |
+| options[].sale_discount_amount | number | `2400` | 이 품목의 판매가 할인 합계(1.5.0). `_formatted` 동반 |
+| options[].sale_discounts | array | `[{"kind":"timesale","rule_name":{"ko":"주말 세일"},"amount":2000,"label":"주말 세일","amount_formatted":"2,000원"}]` | 판매가 할인 내역(1.5.0) — 주문 때 동결한 규칙 줄(`kind`·`rule_id`·`rule_name`·`grade_id`·`basis`·`value`·`amount` 등)에 표시용 `label`(규칙 이름, 현재 언어)·`amount_formatted`(주문 통화)를 붙인다. 1.5.0 이전 주문은 빈 배열 |
+| options[].confirm_source | string\|null | `admin` | 구매확정 주체(1.5.0): `user`(회원)·`guest`(비회원)·`admin`(관리자)·`auto`(자동 구매확정). 확정 전이거나 1.5.0 이전 확정이면 `null` |
 | shipping_address | object | `{"id":319,"address_type":"shipping","orderer_name":"박대수",…` | 배송지 상세 (OrderAddressResource — 주문자/수령인/국내·해외 주소) |
 | billing_address | null | `null` | 청구지 상세 (OrderAddressResource, 미분리 시 null) |
 | payment | object | `{"id":1,"payment_status":"paid","payment_status_label":"P…` | 대표 결제 정보 (OrderPaymentResource — 결제수단·결제상태·금액). 무통장 결제행은 현금영수증 발급 프로바이더 `cash_receipt_provider`(id)와 그 현재 언어 표시명 `cash_receipt_provider_label`(등록 항목의 `name_key` 번역 → `name` → id 순)을 함께 싣는다. `has_cash_to_return`(bool)은 이 주문에 돌려줄 현금이 남아 있는지(주문 장부·결제행 수납액 기준 — [입금확인]에서 입금만 기록한 결제 전 주문도 포함) — 취소 창의 환불 계좌 칸 노출 근거 |
@@ -3239,7 +3254,7 @@ HTTP/1.1 201
 | --- | --- | --- |
 | 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.user-orders.create`)이 없는 경우 |
 | 404 | Not Found | 임시 주문(주문서)이 없거나 만료된 경우 (`주문서를 찾을 수 없습니다.` 계열 — `exceptions.temp_order_not_found`) |
-| 422 | Unprocessable Entity | 요청 파라미터 검증 실패, 예상 결제금액 불일치(`expected_total_amount` ≠ 서버 재계산값), 결제 통화 미지원(`errors.code = unsupported_payment_currency`), 재고 부족(`errors.insufficient_items`), 구매 불가 상품(`errors.code = cart_unavailable` — 주문서를 연 뒤 판매중지·품절·출시예정·숨김으로 바뀐 상품과 판매 중지한 옵션은 사유 `status`, 전화 문의로 바뀐 상품은 `phone_inquiry`, 구매 대상 제한은 `restricted`), 주문 확정 재계산 검증 실패(쿠폰 만료·최소주문금액 미달 등 — `errors.code = order_calculation_validation_failed`). `payment_method` 가 결제수단 카탈로그에 없는 값이면 여기서 차단된다. 필드별 메시지는 `error.errors` 에 담긴다 |
+| 422 | Unprocessable Entity | 요청 파라미터 검증 실패, 예상 결제금액 불일치(`expected_total_amount` ≠ 서버 재계산값), 주문 요청의 결제수단으로 다시 계산한 금액이 주문서(임시 주문)에 저장된 금액과 다르거나 자동 적용 쿠폰 한도가 그 사이 찬 경우(1.5.0, `errors.code = amount_changed`, `stored_amount`·`recalculated_amount` 동반), 결제 통화 미지원(`errors.code = unsupported_payment_currency`), 재고 부족(`errors.insufficient_items`), 구매 불가 상품(`errors.code = cart_unavailable` — 주문서를 연 뒤 판매중지·품절·출시예정·숨김으로 바뀐 상품과 판매 중지한 옵션은 사유 `status`, 전화 문의로 바뀐 상품은 `phone_inquiry`, 구매 대상 제한은 `restricted`), 주문 확정 재계산 검증 실패(쿠폰 만료·최소주문금액 미달 등 — `errors.code = order_calculation_validation_failed`). `payment_method` 가 결제수단 카탈로그에 없는 값이면 여기서 차단된다. 필드별 메시지는 `error.errors` 에 담긴다 |
 | 409 | Conflict | 적용한 쿠폰을 다른 주문이 먼저 사용한 경우 (`errors.code = coupon_already_used`, `errors.coupon_issue_id` 에 해당 발급 ID). 주문은 생성되지 않고 쿠폰도 소모되지 않으므로 그대로 재시도할 수 있습니다 |
 | 428 | Identity Verification Required | 결제 진입 본인인증(IDV) 정책이 활성이고 미인증(grace 만료)인 경우. 응답 payload 로 인증 수단·목적이 함께 내려간다 |
 | 429 | Too Many Requests | 체크아웃·주문 생성 요청이 분당 한도(기본 30회, 회원 단위·비회원은 IP 단위)를 넘은 경우 (`Retry-After` 헤더에 남은 초) — [checkout.md](checkout.md) 「요청 제한」 |
@@ -3307,6 +3322,12 @@ _단건 응답: `data` 객체의 필드._
 | subtotal_amount_formatted | string | `324,327원` | `subtotal_amount` 값의 표시용 포맷 문자열 (통화/용량/일시 등 로케일·단위 포맷) |
 | total_discount_amount | integer | `0` | 총 할인금액 (모든 할인 합계) |
 | total_discount_amount_formatted | string | `0원` | `total_discount_amount` 값의 표시용 포맷 문자열 (통화/용량/일시 등 로케일·단위 포맷) |
+| total_timesale_discount_amount | number | `2000` | 타임세일 할인 합계(1.5.0). `_formatted` 동반 |
+| total_exhibition_discount_amount | number | `0` | 기획전 할인 합계(1.5.0). `_formatted` 동반 |
+| total_grade_discount_amount | number | `400` | 등급 상시할인 합계(1.5.0). `_formatted` 동반 |
+| total_sale_discount_amount | number | `2400` | 판매가 할인 합계(타임세일 + 기획전 + 등급, 1.5.0). `total_discount_amount` 와 별개 칸이다. `_formatted` 동반 |
+| total_grade_shipping_discount_amount | number | `0` | 등급 배송비 혜택으로 줄어든 배송비(1.5.0). `_formatted` 동반 |
+| user_grade | object\|null | `{"id":2,"name":"골드","color":"amber"}` | 주문 당시 회원 등급(1.5.0, 주문 때 스냅샷 — 등급 이름을 바꾸거나 지워도 주문 때 이름). 등급 없이 만든 주문·비회원·1.5.0 이전 주문은 `null` |
 | total_shipping_amount | integer | `3000` | 총 배송비 |
 | total_shipping_amount_formatted | string | `3,000원` | `total_shipping_amount` 값의 표시용 포맷 문자열 (통화/용량/일시 등 로케일·단위 포맷) |
 | total_amount | integer | `327327` | 최종 주문금액 (subtotal - discount + shipping) |
@@ -3407,6 +3428,12 @@ _단건 응답: `data` 객체의 필드._
 | options[].subtotal_vat_amount | integer | `1000` | 과세 품목의 부가세(주문 시점 세율), 면세·영세는 0. `_formatted` 동반 |
 | options[].subtotal_zero_rated_amount | integer | `0` | 영세 품목의 영세 금액(= 과세 금액), 그 외 0. `_formatted` 동반 |
 | options[].subtotal_tax_free_amount | integer | `0` | 면세 품목의 면세 금액. `_formatted` 동반 |
+| options[].timesale_discount_amount | number | `2000` | 이 품목의 타임세일 할인(1.5.0). `_formatted` 동반 |
+| options[].exhibition_discount_amount | number | `0` | 이 품목의 기획전 할인(1.5.0). `_formatted` 동반 |
+| options[].grade_discount_amount | number | `400` | 이 품목의 등급 상시할인(1.5.0). `_formatted` 동반 |
+| options[].sale_discount_amount | number | `2400` | 이 품목의 판매가 할인 합계(1.5.0). `_formatted` 동반 |
+| options[].sale_discounts | array | `[{"kind":"timesale","rule_name":{"ko":"주말 세일"},"amount":2000,"label":"주말 세일","amount_formatted":"2,000원"}]` | 판매가 할인 내역(1.5.0) — 주문 때 동결한 규칙 줄(`kind`·`rule_id`·`rule_name`·`grade_id`·`basis`·`value`·`amount` 등)에 표시용 `label`(규칙 이름, 현재 언어)·`amount_formatted`(주문 통화)를 붙인다. 1.5.0 이전 주문은 빈 배열 |
+| options[].confirm_source | string\|null | `admin` | 구매확정 주체(1.5.0): `user`(회원)·`guest`(비회원)·`admin`(관리자)·`auto`(자동 구매확정). 확정 전이거나 1.5.0 이전 확정이면 `null` |
 | shipping_address | null | `null` | 배송지 상세 (OrderAddressResource — 주문자/수령인/국내·해외 주소) |
 | billing_address | null | `null` | 청구지 상세 (OrderAddressResource, 미분리 시 null) |
 | payment | null | `null` | 대표 결제 정보 (OrderPaymentResource — 결제수단·결제상태·금액) |
@@ -4217,6 +4244,12 @@ _단건 응답: `data` 객체의 필드._
 | subtotal_amount_formatted | string | `324,327원` | `subtotal_amount` 값의 표시용 포맷 문자열 (통화/용량/일시 등 로케일·단위 포맷) |
 | total_discount_amount | integer | `0` | 총 할인금액 (모든 할인 합계) |
 | total_discount_amount_formatted | string | `0원` | `total_discount_amount` 값의 표시용 포맷 문자열 (통화/용량/일시 등 로케일·단위 포맷) |
+| total_timesale_discount_amount | number | `2000` | 타임세일 할인 합계(1.5.0). `_formatted` 동반 |
+| total_exhibition_discount_amount | number | `0` | 기획전 할인 합계(1.5.0). `_formatted` 동반 |
+| total_grade_discount_amount | number | `400` | 등급 상시할인 합계(1.5.0). `_formatted` 동반 |
+| total_sale_discount_amount | number | `2400` | 판매가 할인 합계(타임세일 + 기획전 + 등급, 1.5.0). `total_discount_amount` 와 별개 칸이다. `_formatted` 동반 |
+| total_grade_shipping_discount_amount | number | `0` | 등급 배송비 혜택으로 줄어든 배송비(1.5.0). `_formatted` 동반 |
+| user_grade | object\|null | `{"id":2,"name":"골드","color":"amber"}` | 주문 당시 회원 등급(1.5.0, 주문 때 스냅샷 — 등급 이름을 바꾸거나 지워도 주문 때 이름). 등급 없이 만든 주문·비회원·1.5.0 이전 주문은 `null` |
 | total_shipping_amount | integer | `3000` | 총 배송비 |
 | total_shipping_amount_formatted | string | `3,000원` | `total_shipping_amount` 값의 표시용 포맷 문자열 (통화/용량/일시 등 로케일·단위 포맷) |
 | total_amount | integer | `327327` | 최종 주문금액 (subtotal - discount + shipping) |
@@ -4317,6 +4350,12 @@ _단건 응답: `data` 객체의 필드._
 | options[].subtotal_vat_amount | integer | `1000` | 과세 품목의 부가세(주문 시점 세율), 면세·영세는 0. `_formatted` 동반 |
 | options[].subtotal_zero_rated_amount | integer | `0` | 영세 품목의 영세 금액(= 과세 금액), 그 외 0. `_formatted` 동반 |
 | options[].subtotal_tax_free_amount | integer | `0` | 면세 품목의 면세 금액. `_formatted` 동반 |
+| options[].timesale_discount_amount | number | `2000` | 이 품목의 타임세일 할인(1.5.0). `_formatted` 동반 |
+| options[].exhibition_discount_amount | number | `0` | 이 품목의 기획전 할인(1.5.0). `_formatted` 동반 |
+| options[].grade_discount_amount | number | `400` | 이 품목의 등급 상시할인(1.5.0). `_formatted` 동반 |
+| options[].sale_discount_amount | number | `2400` | 이 품목의 판매가 할인 합계(1.5.0). `_formatted` 동반 |
+| options[].sale_discounts | array | `[{"kind":"timesale","rule_name":{"ko":"주말 세일"},"amount":2000,"label":"주말 세일","amount_formatted":"2,000원"}]` | 판매가 할인 내역(1.5.0) — 주문 때 동결한 규칙 줄(`kind`·`rule_id`·`rule_name`·`grade_id`·`basis`·`value`·`amount` 등)에 표시용 `label`(규칙 이름, 현재 언어)·`amount_formatted`(주문 통화)를 붙인다. 1.5.0 이전 주문은 빈 배열 |
+| options[].confirm_source | string\|null | `admin` | 구매확정 주체(1.5.0): `user`(회원)·`guest`(비회원)·`admin`(관리자)·`auto`(자동 구매확정). 확정 전이거나 1.5.0 이전 확정이면 `null` |
 | shipping_address | null | `null` | 배송지 상세 (OrderAddressResource — 주문자/수령인/국내·해외 주소) |
 | billing_address | null | `null` | 청구지 상세 (OrderAddressResource, 미분리 시 null) |
 | payment | null | `null` | 대표 결제 정보 (OrderPaymentResource — 결제수단·결제상태·금액) |
@@ -4448,6 +4487,36 @@ HTTP/1.1 200
 
 
 ---
+
+## 거래명세서 (1.5.0)
+
+법정 서식이 아니라 거래 사실 확인서다. 과세·면세·영세 금액은 주문에 저장된 값(주문쿠폰·적립금 안분 반영)을 그대로 쓴다.
+
+### GET /api/modules/sirsoft-ecommerce/admin/orders/{order}/statement
+- **라우트명**: `api.modules.sirsoft-ecommerce.admin.orders.statement`
+- **컨트롤러**: `Modules\Sirsoft\Ecommerce\Http\Controllers\Admin\OrderController@statement`
+- **인증/권한**: `auth:sanctum` + `permission:sirsoft-ecommerce.orders.read`
+- **경로**: `order` = 주문번호.
+
+**응답 필드** (`data` 내부) — 금액은 통화 기호 없는 숫자(기본 통화). 부분취소 뒤에는 남은 주문 기준이다.
+
+| 필드 | 타입 | 설명 |
+| --- | --- | --- |
+| order_number / ordered_at / issued_at / currency | string | 주문번호·주문일·발행일(사이트 시간대)·통화 |
+| partial_cancel_dates[] | array | 부분취소 반영 날짜 |
+| supplier | object | 판매자 — 쇼핑몰 기본정보 `company_name`·`ceo_name`·`business_number`·`address`·`phone` |
+| receiver | object | 주문자 `name`·`phone` |
+| lines[] | array | `product_name`·`option_name`·`quantity`·`unit_price`·`sale_discount`(판매가 할인)·`coupon_discount`·`amount`·`tax_type`(taxable·tax_free·zero_rated·mixed) |
+| totals | object | `taxable_supply`(과세 공급가액)·`vat`·`tax_free`·`zero_rated`·`shipping`·`points_used`·`paid`(결제액 − 환불액) |
+| discounts[] | array | 0 이 아닌 할인만 `key`(timesale·exhibition·grade·product_coupon·order_coupon·grade_shipping)·`amount` |
+
+**에러 응답**: 401 · 403 · 404(없는 주문).
+
+### GET /api/modules/sirsoft-ecommerce/user/orders/{orderNumber}/statement
+- **라우트명**: `api.modules.sirsoft-ecommerce.user.orders.statement`
+- **컨트롤러**: `Modules\Sirsoft\Ecommerce\Http\Controllers\Public\OrderController@statement`
+- **인증/권한**: `optional.sanctum` — 회원은 자기 주문만, 비회원은 `X-Guest-Order-Token`(비회원 주문조회 인증 토큰)의 주문만.
+- **응답**: 위 관리자 응답과 같다. 남의 주문·토큰 불일치는 404(`redirect_to` 에 주문 목록 주소).
 
 ## 클레임 신청 (주문 단위)
 

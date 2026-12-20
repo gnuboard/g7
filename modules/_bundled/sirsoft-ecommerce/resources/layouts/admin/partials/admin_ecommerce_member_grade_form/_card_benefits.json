@@ -1,0 +1,432 @@
+{
+    "comment": "등급 폼 — 혜택 카드. 구매 적립 추가(없음·%·정액) / 배송비(없음·무료·N 이상 무료 + 해외 포함) / 정기 적립금(매월·매년 지정일, 유효기간) /\n  승급 축하 적립금(이 등급으로 오를 때 1회). 금액은 기준 통화 값이다.\n  등급 쿠폰(승급 축하·정기)은 쿠폰 관리에서 발급 조건 「등급 승급」·「등급 정기」 로 만든다 — 아래 안내 링크.",
+    "meta": {
+        "is_partial": true,
+        "description": "Member Grade Form - Benefits Card"
+    },
+    "id": "member_grade_benefits_card",
+    "type": "basic",
+    "name": "Section",
+    "props": {
+        "className": "ecommerce-admin-card ecommerce:space-y-5"
+    },
+    "children": [
+        {
+            "type": "basic",
+            "name": "H2",
+            "props": {
+                "className": "ecommerce-section-heading"
+            },
+            "text": "$t:sirsoft-ecommerce.admin.member_grade.form.benefits_title"
+        },
+        {
+            "comment": "구매 적립 추가",
+            "type": "basic",
+            "name": "Div",
+            "children": [
+                {
+                    "type": "basic",
+                    "name": "Span",
+                    "props": {
+                        "className": "ecommerce-form-label"
+                    },
+                    "text": "$t:sirsoft-ecommerce.admin.member_grade.form.earn_bonus"
+                },
+                {
+                    "type": "basic",
+                    "name": "Div",
+                    "props": {
+                        "className": "ecommerce:flex ecommerce:flex-wrap ecommerce:items-center ecommerce:gap-2"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Select",
+                            "props": {
+                                "name": "earn_bonus_type",
+                                "aria-label": "$t:sirsoft-ecommerce.admin.member_grade.form.earn_bonus_type",
+                                "value": "{{_local.form?.earn_bonus_type ?? 'none'}}",
+                                "className": "ecommerce-input ecommerce:w-40",
+                                "disabled": "{{_computed.isReadOnly}}",
+                                "options": "{{[{ value: 'none', label: $t('sirsoft-ecommerce.admin.member_grade.form.earn_bonus_options.none') }, { value: 'percent', label: $t('sirsoft-ecommerce.admin.member_grade.form.earn_bonus_options.percent') }, { value: 'fixed', label: $t('sirsoft-ecommerce.admin.member_grade.form.earn_bonus_options.fixed') }]}}"
+                            }
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Input",
+                            "if": "{{(_local.form?.earn_bonus_type ?? 'none') !== 'none'}}",
+                            "props": {
+                                "type": "number",
+                                "name": "earn_bonus_value",
+                                "min": "0",
+                                "step": "{{_local.form?.earn_bonus_type === 'percent' ? '0.1' : '1'}}",
+                                "aria-label": "$t:sirsoft-ecommerce.admin.member_grade.form.earn_bonus_value",
+                                "value": "{{_local.form?.earn_bonus_value ?? 0}}",
+                                "className": "ecommerce-input ecommerce:w-32",
+                                "disabled": "{{_computed.isReadOnly}}"
+                            }
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "if": "{{_local.form?.earn_bonus_type === 'percent'}}",
+                            "props": {
+                                "className": "ecommerce:text-sm ecommerce-text-muted"
+                            },
+                            "text": "$t:sirsoft-ecommerce.admin.member_grade.form.earn_bonus_percent_suffix"
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "if": "{{_local.form?.earn_bonus_type === 'fixed'}}",
+                            "props": {
+                                "className": "ecommerce:text-sm ecommerce-text-muted"
+                            },
+                            "text": "$t:sirsoft-ecommerce.admin.member_grade.form.earn_bonus_fixed_suffix"
+                        }
+                    ]
+                },
+                {
+                    "type": "basic",
+                    "name": "P",
+                    "props": {
+                        "className": "ecommerce:mt-1 ecommerce:text-xs ecommerce-text-muted"
+                    },
+                    "text": "$t:sirsoft-ecommerce.admin.member_grade.form.earn_bonus_hint"
+                }
+            ]
+        },
+        {
+            "comment": "배송비",
+            "type": "basic",
+            "name": "Div",
+            "children": [
+                {
+                    "type": "basic",
+                    "name": "Span",
+                    "props": {
+                        "className": "ecommerce-form-label"
+                    },
+                    "text": "$t:sirsoft-ecommerce.admin.member_grade.form.shipping_benefit"
+                },
+                {
+                    "type": "basic",
+                    "name": "Div",
+                    "props": {
+                        "className": "ecommerce:flex ecommerce:flex-wrap ecommerce:items-center ecommerce:gap-2"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Select",
+                            "props": {
+                                "name": "shipping_benefit_type",
+                                "aria-label": "$t:sirsoft-ecommerce.admin.member_grade.form.shipping_benefit_type",
+                                "value": "{{_local.form?.shipping_benefit_type ?? 'none'}}",
+                                "className": "ecommerce-input ecommerce:w-48",
+                                "disabled": "{{_computed.isReadOnly}}",
+                                "options": "{{[{ value: 'none', label: $t('sirsoft-ecommerce.admin.member_grade.form.shipping_options.none') }, { value: 'free', label: $t('sirsoft-ecommerce.admin.member_grade.form.shipping_options.free') }, { value: 'threshold', label: $t('sirsoft-ecommerce.admin.member_grade.form.shipping_options.threshold') }]}}"
+                            }
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Input",
+                            "if": "{{_local.form?.shipping_benefit_type === 'threshold'}}",
+                            "props": {
+                                "type": "number",
+                                "name": "shipping_benefit_threshold",
+                                "min": "0",
+                                "aria-label": "$t:sirsoft-ecommerce.admin.member_grade.form.shipping_benefit_threshold",
+                                "value": "{{_local.form?.shipping_benefit_threshold ?? ''}}",
+                                "className": "ecommerce-input ecommerce:w-40",
+                                "disabled": "{{_computed.isReadOnly}}"
+                            }
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "if": "{{_local.form?.shipping_benefit_type === 'threshold'}}",
+                            "props": {
+                                "className": "ecommerce:text-sm ecommerce-text-muted"
+                            },
+                            "text": "$t:sirsoft-ecommerce.admin.member_grade.form.shipping_threshold_suffix"
+                        }
+                    ]
+                },
+                {
+                    "type": "basic",
+                    "name": "Span",
+                    "if": "{{!!_local.errors?.shipping_benefit_threshold}}",
+                    "props": {
+                        "className": "ecommerce-form-error-xs ecommerce:block ecommerce:mt-1"
+                    },
+                    "text": "{{_local.errors?.shipping_benefit_threshold?.[0] ?? ''}}"
+                },
+                {
+                    "type": "basic",
+                    "name": "Label",
+                    "if": "{{(_local.form?.shipping_benefit_type ?? 'none') !== 'none'}}",
+                    "props": {
+                        "className": "ecommerce:flex ecommerce:items-center ecommerce:gap-2 ecommerce:mt-2 ecommerce:cursor-pointer"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Input",
+                            "props": {
+                                "type": "checkbox",
+                                "name": "shipping_benefit_overseas",
+                                "aria-label": "$t:sirsoft-ecommerce.admin.member_grade.form.shipping_benefit_overseas",
+                                "checked": "{{_local.form?.shipping_benefit_overseas === true}}",
+                                "disabled": "{{_computed.isReadOnly}}"
+                            }
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "props": {
+                                "className": "ecommerce:text-sm ecommerce:text-gray-700 ecommerce:dark:text-gray-300"
+                            },
+                            "text": "$t:sirsoft-ecommerce.admin.member_grade.form.shipping_benefit_overseas"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "comment": "정기 적립금",
+            "type": "basic",
+            "name": "Div",
+            "children": [
+                {
+                    "type": "basic",
+                    "name": "Span",
+                    "props": {
+                        "className": "ecommerce-form-label"
+                    },
+                    "text": "$t:sirsoft-ecommerce.admin.member_grade.form.periodic_mileage"
+                },
+                {
+                    "type": "basic",
+                    "name": "Div",
+                    "props": {
+                        "className": "ecommerce:flex ecommerce:flex-wrap ecommerce:items-center ecommerce:gap-2"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Select",
+                            "props": {
+                                "name": "periodic_mileage.cycle",
+                                "aria-label": "$t:sirsoft-ecommerce.admin.member_grade.form.periodic_cycle",
+                                "value": "{{_local.form?.periodic_mileage?.cycle ?? 'monthly'}}",
+                                "className": "ecommerce-input ecommerce:w-28",
+                                "disabled": "{{_computed.isReadOnly}}",
+                                "options": "{{[{ value: 'monthly', label: $t('sirsoft-ecommerce.admin.member_grade.policy.cycle_options.monthly') }, { value: 'yearly', label: $t('sirsoft-ecommerce.admin.member_grade.policy.cycle_options.yearly') }]}}"
+                            }
+                        },
+                        {
+                            "comment": "audit:allow layout-input-boundary-hardcoded 지급일 1~28 은 StoreMemberGradeRequest 의 고정 규칙(min:1·max:28, 모든 달에 있는 날)과 같은 도메인 상수",
+                            "type": "basic",
+                            "name": "Input",
+                            "props": {
+                                "type": "number",
+                                "name": "periodic_mileage.cycle_day",
+                                "min": "1",
+                                "max": "28",
+                                "aria-label": "$t:sirsoft-ecommerce.admin.member_grade.form.periodic_cycle_day",
+                                "value": "{{_local.form?.periodic_mileage?.cycle_day ?? 1}}",
+                                "className": "ecommerce-input ecommerce:w-20",
+                                "disabled": "{{_computed.isReadOnly}}"
+                            }
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "props": {
+                                "className": "ecommerce:text-sm ecommerce-text-muted"
+                            },
+                            "text": "$t:sirsoft-ecommerce.admin.member_grade.policy.day_suffix"
+                        },
+                        {
+                            "comment": "audit:allow layout-input-boundary-hardcoded 금액 하한 0 은 음수 금지 도메인 규칙(min:0) — 상한은 서버 amount_max 검증이 판정",
+                            "type": "basic",
+                            "name": "Input",
+                            "props": {
+                                "type": "number",
+                                "name": "periodic_mileage.amount",
+                                "min": "0",
+                                "aria-label": "$t:sirsoft-ecommerce.admin.member_grade.form.periodic_amount",
+                                "value": "{{_local.form?.periodic_mileage?.amount ?? 0}}",
+                                "className": "ecommerce-input ecommerce:w-32",
+                                "disabled": "{{_computed.isReadOnly}}"
+                            }
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "props": {
+                                "className": "ecommerce:text-sm ecommerce-text-muted"
+                            },
+                            "text": "$t:sirsoft-ecommerce.admin.member_grade.form.periodic_amount_suffix"
+                        }
+                    ]
+                },
+                {
+                    "type": "basic",
+                    "name": "Div",
+                    "props": {
+                        "className": "ecommerce:flex ecommerce:flex-wrap ecommerce:items-center ecommerce:gap-2 ecommerce:mt-2"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "props": {
+                                "className": "ecommerce:text-sm ecommerce-text-muted"
+                            },
+                            "text": "$t:sirsoft-ecommerce.admin.member_grade.form.periodic_expiry"
+                        },
+                        {
+                            "comment": "audit:allow layout-input-boundary-hardcoded 유효기간 0~3650 일은 StoreMemberGradeRequest 의 고정 규칙(min:0·max:3650)과 같은 도메인 상수",
+                            "type": "basic",
+                            "name": "Input",
+                            "props": {
+                                "type": "number",
+                                "name": "periodic_mileage.expiry_days",
+                                "min": "0",
+                                "max": "3650",
+                                "aria-label": "$t:sirsoft-ecommerce.admin.member_grade.form.periodic_expiry",
+                                "value": "{{_local.form?.periodic_mileage?.expiry_days ?? 0}}",
+                                "className": "ecommerce-input ecommerce:w-24",
+                                "disabled": "{{_computed.isReadOnly}}"
+                            }
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "props": {
+                                "className": "ecommerce:text-sm ecommerce-text-muted"
+                            },
+                            "text": "$t:sirsoft-ecommerce.admin.member_grade.form.periodic_expiry_suffix"
+                        }
+                    ]
+                },
+                {
+                    "type": "basic",
+                    "name": "P",
+                    "props": {
+                        "className": "ecommerce:mt-1 ecommerce:text-xs ecommerce-text-muted"
+                    },
+                    "text": "$t:sirsoft-ecommerce.admin.member_grade.form.periodic_hint"
+                }
+            ]
+        },
+        {
+            "comment": "승급 축하 적립금",
+            "type": "basic",
+            "name": "Div",
+            "children": [
+                {
+                    "type": "basic",
+                    "name": "Label",
+                    "props": {
+                        "htmlFor": "mg_form_promotion_mileage",
+                        "className": "ecommerce-form-label"
+                    },
+                    "text": "$t:sirsoft-ecommerce.admin.member_grade.form.promotion_mileage"
+                },
+                {
+                    "type": "basic",
+                    "name": "Div",
+                    "props": {
+                        "className": "ecommerce:flex ecommerce:items-center ecommerce:gap-2"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Input",
+                            "props": {
+                                "id": "mg_form_promotion_mileage",
+                                "type": "number",
+                                "name": "promotion_mileage",
+                                "min": "0",
+                                "value": "{{_local.form?.promotion_mileage ?? 0}}",
+                                "className": "ecommerce-input ecommerce:w-32",
+                                "disabled": "{{_computed.isReadOnly}}"
+                            }
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "props": {
+                                "className": "ecommerce:text-sm ecommerce-text-muted"
+                            },
+                            "text": "$t:sirsoft-ecommerce.admin.member_grade.form.periodic_amount_suffix"
+                        }
+                    ]
+                },
+                {
+                    "type": "basic",
+                    "name": "P",
+                    "props": {
+                        "className": "ecommerce:mt-1 ecommerce:text-xs ecommerce-text-muted"
+                    },
+                    "text": "$t:sirsoft-ecommerce.admin.member_grade.form.promotion_mileage_hint"
+                }
+            ]
+        },
+        {
+            "comment": "등급 쿠폰 안내",
+            "id": "member_grade_coupon_notice",
+            "type": "basic",
+            "name": "Div",
+            "props": {
+                "role": "note",
+                "className": "ecommerce-alert-info"
+            },
+            "children": [
+                {
+                    "type": "basic",
+                    "name": "Icon",
+                    "props": {
+                        "name": "ticket",
+                        "className": "ecommerce:shrink-0"
+                    }
+                },
+                {
+                    "type": "basic",
+                    "name": "Div",
+                    "props": {
+                        "className": "ecommerce:flex ecommerce:flex-wrap ecommerce:items-center ecommerce:gap-2"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "text": "$t:sirsoft-ecommerce.admin.member_grade.form.coupon_notice"
+                        },
+                        {
+                            "type": "basic",
+                            "name": "A",
+                            "actions": [
+                                {
+                                    "type": "click",
+                                    "handler": "navigate",
+                                    "params": {
+                                        "path": "/admin/ecommerce/promotion-coupons"
+                                    }
+                                }
+                            ],
+                            "props": {
+                                "href": "/admin/ecommerce/promotion-coupons",
+                                "className": "ecommerce:font-medium ecommerce:text-blue-600 ecommerce:dark:text-blue-400 ecommerce:underline"
+                            },
+                            "text": "$t:sirsoft-ecommerce.admin.member_grade.form.coupon_link"
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

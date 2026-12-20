@@ -87,6 +87,10 @@ const CASES: Case[] = [
   // 404·403·422 는 본문 자리를 오류 화면으로 바꾸고, 그 밖의 실패에서 「준비 중」이라고 말하면 거짓 안내다(showOnError: false)
   { screen: '기획전 목록', file: 'shop/exhibitions.json', find: { id: 'exhibition_list_empty' }, source: 'exhibitions', kind: 'node', empty: { data: { data: [] } }, rows: { data: { data: [{ id: 1 }] } } },
   { screen: '기획전 상세 · 준비 중', file: 'shop/exhibition.json', find: { id: 'exhibition_preparing' }, source: 'exhibition', kind: 'node', empty: { data: { sections: [], tab_sections: [] } }, rows: { data: { sections: [{ id: 1, type: 'content' }], tab_sections: [] } }, showOnError: false },
+  // 타임세일 진행 중·예정 탭, 내 등급 이력
+  { screen: '타임세일 · 진행 중', file: 'shop/time_sales.json', find: { id: 'time_sale_ongoing_empty' }, source: 'ongoingTimeSales', kind: 'node', empty: { data: { data: [] } }, rows: { data: { data: [{ id: 1 }] } } },
+  { screen: '타임세일 · 진행 예정', file: 'shop/time_sales.json', find: { id: 'time_sale_upcoming_empty' }, source: 'upcomingTimeSales', kind: 'node', empty: { data: { data: [] } }, rows: { data: { data: [{ id: 2 }] } } },
+  { screen: '마이페이지 · 내 등급 이력', file: 'mypage/grade.json', find: { id: 'my_grade_history_empty' }, source: 'memberGradeHistory', kind: 'node', empty: page([]), rows: page([{ id: 1 }]) },
   { screen: '장바구니', file: 'partials/shop/_cart_list.json', find: { ifIncludes: 'cartItems.data.items.length === 0' }, source: 'cartItems', kind: 'node', empty: { data: { items: [] } }, rows: { data: { items: [{ id: 1 }] } } },
   { screen: '상품 목록', file: 'partials/shop/list/_product_grid.json', find: { ifIncludes: 'products?.data?.data ?? []).length === 0' }, source: 'products', kind: 'node', empty: page([]), rows: page([{ id: 1 }]) },
   { screen: '상품 상세 · 문의 탭', file: 'partials/shop/detail/_tab_qna.json', find: { ifIncludes: 'qna.data.items.length === 0' }, source: 'qna', kind: 'node', empty: { data: { items: [] } }, rows: { data: { items: [{ id: 1 }] } } },

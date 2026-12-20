@@ -38,10 +38,14 @@
             ]
         },
         {
+            "comment": "판매가 할인(타임세일·기획전·등급)·카운트다운·등급 전용 안내 — 할인이 있으면 아래 종전 가격 줄 대신 이 블록이 가격을 그린다",
+            "partial": "partials/shop/detail/_sale_price.json"
+        },
+        {
             "comment": "할인 전 금액 (취소선, 할인 있을 때)",
             "type": "basic",
             "name": "Div",
-            "if": "{{product.data?.discount_rate > 0}}",
+            "if": "{{product.data?.discount_rate > 0 && !_computed.saleActive && !_computed.gradeHidden}}",
             "props": {
                 "className": "mb-1"
             },
@@ -60,7 +64,7 @@
             "comment": "할인율 + 판매가 (할인 있을 때)",
             "type": "basic",
             "name": "Div",
-            "if": "{{product.data?.discount_rate > 0}}",
+            "if": "{{product.data?.discount_rate > 0 && !_computed.saleActive && !_computed.gradeHidden}}",
             "props": {
                 "className": "flex items-center gap-2"
             },
@@ -87,7 +91,7 @@
             "comment": "판매가 (할인 없을 때)",
             "type": "basic",
             "name": "Div",
-            "if": "{{!_computed.isPhoneInquiry && (!product.data?.discount_rate || product.data?.discount_rate <= 0)}}",
+            "if": "{{!_computed.isPhoneInquiry && !_computed.saleActive && !_computed.gradeHidden && (!product.data?.discount_rate || product.data?.discount_rate <= 0)}}",
             "props": {
                 "className": "text-xl font-bold text-gray-900 dark:text-white"
             },

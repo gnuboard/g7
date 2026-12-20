@@ -98,6 +98,9 @@
 | sections[].coupon_ids[] | array | 아니오 | 구역당 10, 다운로드·수동 발급 쿠폰만 | 쿠폰 |
 | sections[].link_url | string | 아니오 | `/` 로 시작하는 사이트 주소 또는 http(s) | 이미지 구역 링크 |
 | sections[].link_new_window | boolean | 아니오 | — | 새 창 |
+| discount | object\|null | 아니오 | 권한 `exhibitions.discount` 가 있을 때만 반영(없으면 키 무시), null = 해제 | 기획전 할인 — `is_active`·`rates[]`·`period_mode`(follow·custom)·`starts_at`·`ends_at`·`conditions`·`exclusive`·`coupon_blocked`·`rounding` |
+| discount.rates[] | array | 아니오 | 최대 20 — `grade_id`(null = 기본 줄)·`discount_type`(rate·fixed, 생략 시 rate)·`rate`(0~100) 또는 `amount`(1개당, 0 이상)·`max_discount_amount`(0 이상, 생략·null 이면 무제한) | 등급별 할인 표 — 줄마다 율·1개당 정액 혼합. 정액은 수량만큼 곱하고 줄 합계(옵션 단가 × 수량)를 넘으면 0원까지만, 최대 할인액은 이 할인으로 주문 한 건에서 받는 상한. 율 줄은 옛 모양 `{grade_id, rate}` 로 저장된다 |
+| sections[].discount | object\|null | 아니오 | 상품 묶음만, `override` + discount 와 같은 모양 | 묶음 덮어쓰기 할인(null = 해제) |
 
 > 확장 필터: `sirsoft-ecommerce.exhibition.store_validation_rules`(수정은 `update_validation_rules`). 종류에 맞지 않는 칸(예: 본문 구역의 `product_ids`)은 무시합니다.
 
@@ -306,7 +309,7 @@
 | page | query | integer | 아니오 | 1 이상 | 쪽 |
 | per_page | query | integer | 아니오 | 1~50 | 쪽당 개수(기본 12) |
 
-응답 `data.data[]` 카드: `{id, slug, title, subtitle, thumbnail_url, starts_at, ends_at(보는 사람 시간대 ISO), starts_on, ends_on(사이트 날짜), status, status_label, is_ended, view_count, preview_products[]}` — `preview_products` 는 공통 구역 → 첫 탭 구역 순으로 훑은 보이는 상품 앞 3개 `{id, product_code, name, thumbnail_url, selling_price, selling_price_formatted, is_phone_inquiry}`(전화 문의 상품은 가격 두 칸이 null). `data.pagination`. 순서: 진행 중(시작일 최근순) 먼저, 그 뒤 종료(종료일 최근순).
+응답 `data.data[]` 카드: `{id, slug, title, subtitle, thumbnail_url, starts_at, ends_at(보는 사람 시간대 ISO), starts_on, ends_on(사이트 날짜), status, status_label, is_ended, view_count, preview_products[]}` — `preview_products` 는 공통 구역 → 첫 탭 구역 순으로 훑은 보이는 상품 앞 3개 `{id, product_code, name, thumbnail_url, selling_price, selling_price_formatted, sale_price, sale_price_formatted, is_phone_inquiry}`(`sale_price` 는 판매가 할인 후 1개 가격이고 할인이 없으면 판매가와 같다. 전화 문의 상품은 가격 칸이 모두 null). `data.pagination`. 순서: 진행 중(시작일 최근순) 먼저, 그 뒤 종료(종료일 최근순).
 <!-- @generated:end -->
 
 ### GET /api/modules/sirsoft-ecommerce/exhibitions/{slug}
@@ -318,9 +321,9 @@
 | --- | --- | --- | --- | --- | --- |
 | tab | query | integer | 아니오 | — | 고른 탭(없거나 이 기획전의 탭이 아니면 첫 탭) |
 
-응답 `data`: 카드 필드 + `banner_pc_url`, `banner_mobile_url`(없으면 PC 배너), `stylesheet_url`(가둔 스타일이 있을 때만 — `…/style.css?v={style_version}&locale=`), `tabs[]{id, name}`, `active_tab_id`, `sections[]`(공통 구역), `tab_sections[]`(고른 탭의 구역), `nav{show, before_index, items[]{section_id, title}}`.
+응답 `data`: 카드 필드 + `discount_badge_rate`(이 기획전 할인 가운데 지금 보는 사람 등급에 걸리는 가장 큰 할인율(「등급가 보여주기」를 끄면 비회원 기준), 기간 밖·꺼진 할인 제외, 없으면 null — 머리 배지 「기획전 할인 최대 N%」 — 율 줄만 본다), `discount_badge_amount`·`discount_badge_amount_formatted`(같은 기준으로 정액 줄 가운데 가장 큰 1개당 금액, 없으면 null — 머리 배지 「기획전 할인 최대 N원」, 정액 할인 추가), `banner_pc_url`, `banner_mobile_url`(없으면 PC 배너), `stylesheet_url`(가둔 스타일이 있을 때만 — `…/style.css?v={style_version}&locale=`), `tabs[]{id, name}`, `active_tab_id`, `sections[]`(공통 구역), `tab_sections[]`(고른 탭의 구역), `nav{show, before_index, items[]{section_id, title}}`.
 
-구역 모양 — 본문 `{id, type:'content', html, scope_class}` · 이미지 `{id, type:'image', image_pc_url, image_mobile_url, link_url, link_new_window}` · 상품 묶음 `{id, type:'products', title, initial_count, products_count, has_more, products[](상품 목록 카드 모양)}` · 쿠폰 `{id, type:'coupons', coupons[](쿠폰존 카드 모양, 회원은 is_downloaded)}`. 보일 것이 없는 구역(상품 0, 받을 쿠폰 0, 빈 본문, PC 이미지 없음)은 빠집니다. 상품은 판매중지·숨김을 빼고 품절은 남깁니다.
+구역 모양 — 본문 `{id, type:'content', html, scope_class}` · 이미지 `{id, type:'image', image_pc_url, image_mobile_url, link_url, link_new_window}` · 상품 묶음 `{id, type:'products', title, initial_count, products_count, has_more, discount_rate, discount_amount, discount_amount_formatted, products[](상품 목록 카드 모양)}`(`discount_rate` — 그 묶음에 걸리는 기획전 할인율, 보는 사람 기준. 그 등급 줄이 1개당 정액이면 `discount_rate` 는 null 이고 `discount_amount`(_formatted)에 금액이 실린다. 구역 덮어쓰기 표가 있으면 그 표, 없으면 기획전 기본 표. 고른 표가 꺼졌거나 기간 밖이면 null — 묶음 제목 옆 할인 안내) · 쿠폰 `{id, type:'coupons', coupons[](쿠폰존 카드 모양, 회원은 is_downloaded)}`(대상 등급이 정해진 쿠폰은 그 등급 회원에게만 — 1.5.0). 보일 것이 없는 구역(상품 0, 받을 쿠폰 0, 빈 본문, PC 이미지 없음)은 빠집니다. 상품은 판매중지·숨김을 빼고 품절은 남깁니다.
 
 이동 줄: 항목은 제목 있는 상품 묶음. 탭이 있으면 탭 구역 묶음이 항목이고 `before_index` 는 null, 탭이 없으면 공통 구역 묶음이 항목이고 `before_index` 는 제목 있는 첫 묶음의 순번. 항목이 1개 이하이고 탭이 없으면 `show` 는 false.
 

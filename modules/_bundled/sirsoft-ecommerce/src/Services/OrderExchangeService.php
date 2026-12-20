@@ -58,8 +58,10 @@ use Modules\Sirsoft\Ecommerce\Services\Concerns\GuardsClaimFilterResults;
 use Modules\Sirsoft\Ecommerce\Services\Concerns\RecordsClaimTracking;
 use Modules\Sirsoft\Ecommerce\Services\Concerns\ReportsClaimRequestUpdate;
 use Modules\Sirsoft\Ecommerce\Services\Concerns\ResolvesAdditionalOptions;
+use Modules\Sirsoft\Ecommerce\Services\SaleDiscount\SalePriceDiscountEngine;
 use Modules\Sirsoft\Ecommerce\Services\Stock\StockChangeContext;
 use Modules\Sirsoft\Ecommerce\Services\Stock\StockChangeRecorder;
+use Modules\Sirsoft\Ecommerce\Support\BaseMoney;
 use Modules\Sirsoft\Ecommerce\Support\ClaimItemCollectionState;
 use Modules\Sirsoft\Ecommerce\Support\ClaimItemSpecs;
 use Modules\Sirsoft\Ecommerce\Support\ClaimPhysicalGate;
@@ -164,6 +166,7 @@ class OrderExchangeService
      * @param  ProductOptionRepositoryInterface  $productOptionRepository  상품 옵션 Repository
      * @param  OrderShippingRepositoryInterface  $orderShippingRepository  주문 배송 Repository (후속 옵션 배송 행 복제)
      * @param  ProductAdditionalOptionValueRepositoryInterface  $additionalOptionValueRepository  추가옵션 선택지 Repository (교환 추가옵션 재조회·동결)
+     * @param  SalePriceDiscountEngine  $saleDiscountEngine  판매가 할인 엔진 (교환 줄의 동결 규칙 단가 할인 재계산)
      */
     public function __construct(
         protected OrderAdjustmentService $adjustmentService,
@@ -189,6 +192,7 @@ class OrderExchangeService
         protected ProductOptionRepositoryInterface $productOptionRepository,
         protected OrderShippingRepositoryInterface $orderShippingRepository,
         protected ProductAdditionalOptionValueRepositoryInterface $additionalOptionValueRepository,
+        protected SalePriceDiscountEngine $saleDiscountEngine,
     ) {}
 
     // ───────────────────────────────────────────────
@@ -238,7 +242,7 @@ class OrderExchangeService
             $claimItems,
             $reason->fault_type,
             $this->toFeeLegAddress($redeliveryAddress),
-        ), $shippingFeeOverride, $order->currency_snapshot ?? []);
+        ), $shippingFeeOverride, $order->currency_snapshot ?? [], BaseMoney::forOrder($order));
 
         $priceDifference = $this->sumPriceDifference($plans);
         [$additional, $refund] = $this->splitPriceDifference($priceDifference);
@@ -247,7 +251,7 @@ class OrderExchangeService
         $adjustment = ExchangeAdjustment::fromShippingFee(
             $claimItems,
             $shippingFee,
-            (int) round($priceDifference),
+            BaseMoney::forOrder($order)->round($priceDifference),
             $chargeMethod,
             $this->buildSubstitutionsFromPlans($plans),
         );
@@ -355,7 +359,7 @@ class OrderExchangeService
                 $claimItems,
                 $reason->fault_type,
                 $this->toFeeLegAddress($redelivery),
-            ), $feeOverride, $lockedOrder->currency_snapshot ?? []);
+            ), $feeOverride, $lockedOrder->currency_snapshot ?? [], BaseMoney::forOrder($lockedOrder));
 
             $priceDifference = $this->sumPriceDifference($plans);
             [$additional, $refund] = $this->splitPriceDifference($priceDifference);
@@ -381,7 +385,7 @@ class OrderExchangeService
                 ExchangeAdjustment::fromShippingFee(
                     $claimItems,
                     $shippingFee,
-                    (int) round($priceDifference),
+                    BaseMoney::forOrder($lockedOrder)->round($priceDifference),
                     $chargeMethod,
                     $this->buildSubstitutionsFromPlans($plans),
                 ),
@@ -1670,11 +1674,16 @@ class OrderExchangeService
                 throw OrderClaimException::amountInvalid();
             }
 
+            // 접수 때의 운영자 수정({@see self::applyShippingFeeOverride()})과 같은 자릿수로 맞춘다
+            $exchange->loadMissing('order');
+            $money = $exchange->order !== null ? BaseMoney::forOrder($exchange->order) : BaseMoney::forBaseCurrency();
+            $fee = (float) $money->round($fee);
+
             $snapshot = $exchange->shipping_fee_snapshot ?? [];
             $snapshot['admin_adjusted'] = true;
             $snapshot['admin_adjusted_from'] = (float) $exchange->claim_shipping_fee;
 
-            $totalCharge = $fee + (float) $exchange->additional_product_amount;
+            $totalCharge = (float) BaseMoney::tidy($fee + (float) $exchange->additional_product_amount);
 
             // 청구 방식이 없는 신청서(접수 시 청구 0원)의 청구액을 양수로 올리면 결제할 수 없는 청구가
             // 남는다 — 이 요청이 청구 방식을 함께 실었으면 그 값으로 판정한다.
@@ -1682,7 +1691,6 @@ class OrderExchangeService
                 throw OrderClaimException::chargeMethodRequired();
             }
 
-            $exchange->loadMissing('order');
             $currencySnapshot = $exchange->order?->currency_snapshot ?? [];
 
             $updates['claim_shipping_fee'] = $fee;
@@ -1755,8 +1763,8 @@ class OrderExchangeService
             $exchange->order,
             ExchangeAdjustment::fromShippingFee(
                 $claimItems,
-                new ClaimShippingFee(fee: (int) round($fee), claimType: ClaimTypeEnum::EXCHANGE),
-                (int) round((float) $exchange->additional_product_amount - (float) $exchange->refund_product_amount),
+                new ClaimShippingFee(fee: BaseMoney::forOrder($exchange->order)->round($fee), claimType: ClaimTypeEnum::EXCHANGE),
+                BaseMoney::forOrder($exchange->order)->round((float) $exchange->additional_product_amount - (float) $exchange->refund_product_amount),
             ),
             $this->refundPriorityOf($exchange),
         );
@@ -1990,6 +1998,18 @@ class OrderExchangeService
                         // 완료분이 새 행으로 갈라져 나가고 원 행은 코스에 남으므로, 원 행에 적으면 아직
                         // 재고를 점유한 행이 "복구됨" 으로 보인다(validate P2 4).
                         $exchangedOption = $this->markOrderOptionExchanged($orderOption, (int) $item->exchange_quantity);
+
+                        // 판매가 할인 사용 원장은 교환품(후속 주문상품)을 따라간다 — 교환은 원장을 풀지 않지만
+                        // 같은 상품이 다시 가므로, 교환품을 반품·취소하면 그 행 ID 로 풀 수 있어야 한다. 교환완료 행에 두면
+                        // 교환품의 반품·취소가 0행을 풀어 한정 수량·1인·월 한도가 영구히 쓴 것으로 남는다.
+                        if ($item->new_order_option_id !== null) {
+                            app(DiscountUsageService::class)->followOption(
+                                (int) $exchangedOption->id,
+                                (int) $item->new_order_option_id,
+                                (int) $item->exchange_quantity,
+                                (int) $exchangedOption->quantity,
+                            );
+                        }
 
                         if (! $unreturned && $options->shouldRestoreStock($item->id)) {
                             $this->restoreStockForItem($exchangedOption, (int) $item->exchange_quantity, StockChangeContext::claimItem(StockChangeReason::EXCHANGE_COLLECT, 'exchange', (int) $exchange->id, (int) $item->id));
@@ -2233,7 +2253,13 @@ class OrderExchangeService
             // 주문의 소계 규칙(D6)은 `(옵션가 + 추가옵션 단위합계) × 수량` 이다. 교환 차액도 같은
             // 식이어야 한다 — 추가옵션 항을 양쪽에서 빼면 유료 추가옵션을 골라도 청구가 0 이 되고,
             // 원 주문의 추가옵션을 빼고 교환해도 그만큼이 돌아오지 않는다.
-            $originalAdditionalTotal = (int) ($option->additional_options_total ?? 0);
+            $originalAdditionalTotal = BaseMoney::tidy($option->additional_options_total ?? 0);
+
+            // 판매가 할인 승계 — 원래 줄의 할인율·정액·세일가를 새 옵션 단가에도 그대로 적용해
+            // 차액을 할인 뒤 단가끼리 잰다. 할인 스냅샷이 없는 줄(v1 주문·할인 없는 줄)은 두 값이 0 이라 종전과 같다.
+            [$unitSaleDiscount, $newUnitSaleDiscount] = $isOptionChange
+                ? $this->inheritedUnitSaleDiscounts($option, $target, $unitPrice, $newUnitPrice)
+                : [0, 0];
 
             $plans[$optionId] = [
                 'option' => $option,
@@ -2245,12 +2271,45 @@ class OrderExchangeService
                 'new_additional_options_snapshot' => $newAdditionalSnapshot,
                 'unit_price' => $unitPrice,
                 'new_unit_price' => $newUnitPrice,
-                'price_difference' => (($newUnitPrice + $newAdditionalTotal) - ($unitPrice + $originalAdditionalTotal))
+                'price_difference' => (($newUnitPrice + $newAdditionalTotal - $newUnitSaleDiscount) - ($unitPrice + $originalAdditionalTotal - $unitSaleDiscount))
                     * (int) $entry['quantity'],
             ];
         }
 
         return $plans;
+    }
+
+    /**
+     * 원래 줄의 판매가 할인 스냅샷을 옛 단가·새 단가 1개에 각각 적용한 할인액을 구합니다.
+     *
+     * @param  OrderOption  $option  원 주문옵션
+     * @param  ProductOption  $target  교환받을 상품옵션
+     * @param  float  $unitPrice  원 단가
+     * @param  float  $newUnitPrice  새 단가
+     * @return array{0: int|float, 1: int|float} [옛 1개 할인액, 새 1개 할인액]
+     */
+    protected function inheritedUnitSaleDiscounts(OrderOption $option, ProductOption $target, float $unitPrice, float $newUnitPrice): array
+    {
+        $entries = (array) (($option->promotions_applied_snapshot ?? [])['sale_discounts'] ?? []);
+        if ($entries === []) {
+            return [0, 0];
+        }
+
+        $sources = [];
+        foreach ((array) (($option->order?->promotions_applied_snapshot ?? [])['sale_discount_rules'] ?? []) as $rule) {
+            if (is_array($rule) && isset($rule['kind'], $rule['rule_id'])) {
+                $sources[$rule['kind'].':'.$rule['rule_id']] = $rule;
+            }
+        }
+
+        $money = $option->order !== null ? BaseMoney::forOrder($option->order) : null;
+        $sellingPrice = (float) ($target->product?->selling_price ?? $unitPrice);
+        $line = ['product_id' => (int) $option->product_id, 'selling_price' => $sellingPrice];
+
+        return [
+            $this->saleDiscountEngine->snapshotUnitDiscount($entries, $sources, $line + ['unit_price' => $unitPrice], $money),
+            $this->saleDiscountEngine->snapshotUnitDiscount($entries, $sources, $line + ['unit_price' => $newUnitPrice], $money),
+        ];
     }
 
     /**
@@ -2350,6 +2409,11 @@ class OrderExchangeService
         $orderer = $option->order?->user;
 
         if (! $this->purchaseEligibility->isPurchasableBy($product, $this->purchaseEligibility->resolveRoleIds($orderer))) {
+            throw OrderClaimException::newOptionInvalid();
+        }
+
+        // 등급 전용 상품 — 신청자 등급이 모자라면 교환 대상이 될 수 없다
+        if (! $this->purchaseEligibility->gradeAllows($product, $orderer?->id !== null ? (int) $orderer->id : null)) {
             throw OrderClaimException::newOptionInvalid();
         }
     }
@@ -2584,7 +2648,7 @@ class OrderExchangeService
         // "차감했는데 환불이 0" 과 "원래 환불이 0" 이 구분되지 않는다.
         $baseline = $this->adjustmentService->preview(
             $order,
-            ExchangeAdjustment::fromShippingFee($claimItems, $shippingFee, (int) round($priceDifference)),
+            ExchangeAdjustment::fromShippingFee($claimItems, $shippingFee, BaseMoney::forOrder($order)->round($priceDifference)),
             $refundPriority,
         );
 
@@ -3431,8 +3495,11 @@ class OrderExchangeService
             ? $this->productOptionRepository->findById((int) $item->new_product_option_id)
             : null;
 
+        // 확정 주체·자동 확정 예고 시각은 원 행의 이력이다 — 교환품은 새로 배송되어 새로 확정·예고된다.
+        // 물려주면 관리자 확정이 옛 주체(user/auto)로 남고(확정 주체 보존 규칙), 예고 대상(IS NULL)에서 빠진다.
         $successor = $original->replicate([
             'parent_option_id', 'cancelled_quantity', 'cancel_reason', 'confirmed_at', 'delivered_at',
+            'confirm_source', 'auto_confirm_notified_at',
             'external_option_id', 'external_meta',
         ]);
 
@@ -4105,7 +4172,8 @@ class OrderExchangeService
             $sum += (float) $plan['price_difference'];
         }
 
-        return $sum;
+        // 소수 통화의 이진 잔차(0.1 + 0.2 − 0.3 = 5.5e-17)가 「추가 청구 있음」으로 읽히지 않게 지운다
+        return (float) BaseMoney::tidy($sum);
     }
 
     /**
@@ -4190,7 +4258,7 @@ class OrderExchangeService
             $substitutions[(int) $option->id] = [
                 'quantity' => (int) $plan['quantity'],
                 'product_option_id' => $plan['is_option_change'] ? (int) $plan['target']->id : null,
-                'unit_price' => (int) round((float) $plan['new_unit_price']),
+                'unit_price' => BaseMoney::forOrder($option->order)->round((float) $plan['new_unit_price']),
                 'option_snapshot' => $this->withOriginalTaxStatus($plan['is_option_change']
                     ? $newSnapshot
                     : array_merge($option->option_snapshot ?? [], $newSnapshot), $option),
@@ -4222,7 +4290,7 @@ class OrderExchangeService
             $substitutions[(int) $item->order_option_id] = [
                 'quantity' => (int) $item->exchange_quantity,
                 'product_option_id' => $item->new_product_option_id ? (int) $item->new_product_option_id : null,
-                'unit_price' => (int) round((float) $item->new_unit_price),
+                'unit_price' => BaseMoney::forOrder($order)->round((float) $item->new_unit_price),
                 'option_snapshot' => $this->withOriginalTaxStatus($item->new_product_option_id
                     ? $newSnapshot
                     : array_merge($orderOption?->option_snapshot ?? [], $newSnapshot), $orderOption),
@@ -4385,7 +4453,7 @@ class OrderExchangeService
                     ExchangeAdjustment::fromShippingFee(
                         $claimItems,
                         $shippingFee,
-                        (int) round($priceDifference),
+                        BaseMoney::forOrder($order)->round($priceDifference),
                         $chargeMethod,
                         $this->buildSubstitutionsFromExchangeOptions($locked, $order),
                     ),
@@ -4472,15 +4540,16 @@ class OrderExchangeService
      * @param  ClaimShippingFee  $shippingFee  산정 결과
      * @param  float|null  $override  운영자가 정한 배송비 (null 이면 산정값 그대로)
      * @param  array  $currencySnapshot  주문 통화 스냅샷
+     * @param  BaseMoney  $money  주문의 기준 통화 자릿수
      * @return ClaimShippingFee 덮은 결과
      */
-    protected function applyShippingFeeOverride(ClaimShippingFee $shippingFee, ?float $override, array $currencySnapshot): ClaimShippingFee
+    protected function applyShippingFeeOverride(ClaimShippingFee $shippingFee, ?float $override, array $currencySnapshot, BaseMoney $money): ClaimShippingFee
     {
         if ($override === null) {
             return $shippingFee;
         }
 
-        $fee = (int) round(max(0.0, $override));
+        $fee = $money->round(max(0.0, $override));
 
         return new ClaimShippingFee(
             fee: $fee,

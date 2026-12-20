@@ -1,0 +1,146 @@
+feature: 회원등급 산정·배정·관리 표면
+
+description: |
+  정기 산정(승급·강등·고정·승인), 수동 지정, 삭제 이동, 회원 목록 열·필터, 관리자 표면, 탈퇴 파기를 잰다.
+
+axes:
+  case:
+    - grade_evaluate_promote
+    - grade_evaluate_no_row_when_unchanged
+    - grade_evaluate_demotion_periodic_only
+    - grade_evaluate_step_demotion
+    - grade_evaluate_locked
+    - grade_approval_approve
+    - grade_assign_manual
+    - grade_delete_move_members
+    - grade_store_condition_required
+    - user_member_grade_summary
+    - order_list_grade_filter_and_columns
+    - product_grade_fields_rules_and_resource
+    - admin_user_grade_tab_accepts_uuid
+    - badge_icon_upload_with_grade_permission
+    - grade_form_and_policy_roundtrip
+    - grade_zero_max_discount_is_saved_as_unlimited
+    - badge_icon_attachment_lifecycle
+    - column_filter_and_detail
+    - without_permission_nothing_is_added
+    - locked_only_filter
+    - grade_members_metrics_and_preview_basis
+    - withdraw_purges_grade_rows_and_subscriptions
+    - delete_purges_grade_rows_and_subscriptions
+    - delete_purges_all_four_grade_tables
+    - purge_keeps_order_grade_snapshot
+    - evaluation_scale_100k
+    - evaluator_amount_basis
+    - evaluator_frozen_rate_order
+    - evaluator_returns_and_min_order
+    - evaluator_reviews
+    - evaluator_membership_last_purchase_logic
+    - evaluator_invite_only_and_floor
+    - evaluator_periods
+    - evaluator_skips_dormant
+    - grade_assign_bulk_limit_500
+    - grade_evaluate_preview_equals_run
+    - grade_evaluate_run_lock
+    - grade_permissions_split_403
+    - grade_evaluate_queued_run_completes
+    - grade_evaluate_queued_run_fails
+    - member_grade_stalled_running_run_reported_failed
+    - user_member_grade_guest_401
+    - grade_assign_same_grade_lock_only
+    - grade_before_change_hook
+    - grade_delete_removes_rate_rows
+    - grade_delete_releases_restricted_products
+    - grade_demotion_forecast_follows_policy
+    - grade_store_limit_10
+    - grade_signup_default_exactly_one
+    - grade_invite_only_rules
+    - grade_pending_reject_api
+    - grade_evaluate_lock_expiry
+    - grade_demotion_requires_approval
+    - grade_pending_requeued_after_reject
+    - grade_periodic_only_blocks_immediate_promotion
+    - user_member_grade_history
+    - member_grade_history_dates_in_user_timezone
+    - grade_delete_clears_stale_pending
+    - grade_approve_same_grade_only_clears_pending
+    - grade_invite_only_signup_conflict_uses_stored_value
+    - grade_periodic_evaluation_shares_run_lock
+    - grade_immediate_promotion_via_real_hook_arguments
+
+effects:
+  - grade_evaluate_promote
+  - grade_evaluate_no_row_when_unchanged
+  - grade_evaluate_demotion_periodic_only
+  - grade_evaluate_step_demotion
+  - grade_evaluate_locked
+  - grade_approval_approve
+  - grade_assign_manual
+  - grade_delete_move_members
+  - grade_store_condition_required
+  - user_member_grade_summary
+  - order_list_grade_filter_and_columns
+  - product_grade_fields_rules_and_resource
+  - admin_user_grade_tab_accepts_uuid
+  - badge_icon_upload_with_grade_permission
+  - grade_form_and_policy_roundtrip
+  - grade_zero_max_discount_is_saved_as_unlimited
+  - badge_icon_attachment_lifecycle
+  - column_filter_and_detail
+  - without_permission_nothing_is_added
+  - locked_only_filter
+  - grade_members_metrics_and_preview_basis
+  - withdraw_purges_grade_rows_and_subscriptions
+  - delete_purges_grade_rows_and_subscriptions
+  - delete_purges_all_four_grade_tables
+  - purge_keeps_order_grade_snapshot
+  - evaluation_scale_100k
+  - evaluator_amount_basis
+  - evaluator_frozen_rate_order
+  - evaluator_returns_and_min_order
+  - evaluator_reviews
+  - evaluator_membership_last_purchase_logic
+  - evaluator_invite_only_and_floor
+  - evaluator_periods
+  - evaluator_skips_dormant
+  - grade_assign_bulk_limit_500
+  - grade_evaluate_preview_equals_run
+  - grade_evaluate_run_lock
+  - grade_permissions_split_403
+  - grade_evaluate_queued_run_fails  # 큐 산정이 죽으면 진행 조회가 실패를 준다
+  - member_grade_stalled_running_run_reported_failed  # 워커가 죽어 진행 기록이 10분 멈추면 진행 조회가 failed 를 알린다(15차)
+  - grade_evaluate_queued_run_completes
+  - user_member_grade_guest_401
+  - grade_assign_same_grade_lock_only
+  - grade_before_change_hook
+  - grade_delete_removes_rate_rows
+  - grade_delete_releases_restricted_products   # 회원 0명 등급 삭제 시 전용 상품 전체 공개 + 확인 창 대상 상품 수
+  - grade_demotion_forecast_follows_policy
+  - grade_store_limit_10
+  - grade_signup_default_exactly_one
+  - grade_invite_only_rules
+  - grade_pending_reject_api
+  - grade_evaluate_lock_expiry
+  - grade_demotion_requires_approval
+  - grade_pending_requeued_after_reject
+  - grade_periodic_only_blocks_immediate_promotion
+  - user_member_grade_history
+  - member_grade_history_dates_in_user_timezone
+  - grade_delete_clears_stale_pending
+  - grade_approve_same_grade_only_clears_pending
+  - grade_invite_only_signup_conflict_uses_stored_value
+  - grade_periodic_evaluation_shares_run_lock
+  - grade_immediate_promotion_via_real_hook_arguments
+
+scale:
+  - { n: 100000, dataset: active_members, job: EvaluateMemberGradesJob, assert: [chunked_metrics_queries_bounded, all_members_evaluated_across_chunks, bounded_peak_memory] }
+
+test_files:
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/MemberGrade/MemberGradeEvaluationTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/MemberGrade/GradeAdminSurfacesTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Listeners/UserListGradeExtensionTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/MemberGrade/GradePrivacyPurgeTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/MemberGrade/MemberGradeEvaluationScaleTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/MemberGrade/MemberGradeAdminApiTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/MemberGrade/MemberGradeUserApiTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/MemberGrade/MemberGradeEvaluatorTest.php

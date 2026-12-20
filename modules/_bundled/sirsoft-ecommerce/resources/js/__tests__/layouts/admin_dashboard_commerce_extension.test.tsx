@@ -187,14 +187,16 @@ describe('admin_dashboard_commerce.json - 대시보드 「커머스」 탭 주�
 
     // @scenario module_state=active, user_role=admin_with_dashboard_permission, data_state=has_orders
     // @effects commerce_extension_declares_four_dashboard_data_sources
-    it('data_sources 4개(overview/sales-graph/recent-reviews/pending-inquiries)를 정의한다', () => {
-        expect(commerceExt.data_sources).toHaveLength(4);
+    it('data_sources 5개(overview/sales-graph/recent-reviews/pending-inquiries/member-grades)를 정의한다', () => {
+        expect(commerceExt.data_sources).toHaveLength(5);
         const ids = commerceExt.data_sources.map((d: any) => d.id);
         expect(ids).toEqual([
             'commerce_overview',
             'commerce_sales_graph',
             'commerce_recent_reviews',
             'commerce_pending_inquiries',
+            // 회원 등급 카드 — 등급 목록 API 를 그대로 쓴다
+            'commerce_member_grades',
         ]);
     });
 
@@ -207,6 +209,7 @@ describe('admin_dashboard_commerce.json - 대시보드 「커머스」 탭 주�
             '/api/modules/sirsoft-ecommerce/admin/dashboard/sales-graph',
             '/api/modules/sirsoft-ecommerce/admin/dashboard/recent-reviews',
             '/api/modules/sirsoft-ecommerce/admin/dashboard/pending-inquiries',
+            '/api/modules/sirsoft-ecommerce/admin/member-grades',
         ]);
     });
 

@@ -103,6 +103,30 @@ class SeoSettingsCacheListenerTest extends ModuleTestCase
         $this->addToAssertionCount(1);
     }
 
+    /**
+     * 검색봇 제공 토글을 바꾸면 그 토글을 따르는 타임세일·쿠폰존 화면 캐시도 비운다.
+     *
+     * @scenario listener=settings, area=invalidation
+     *
+     * @effects seo_toggle_change_invalidates_time_sale_and_coupon_zone
+     *
+     * @return void 반환값 없음
+     */
+    public function test_seo_toggle_change_invalidates_time_sale_and_coupon_zone(): void
+    {
+        $cleared = [];
+        $this->cacheMock->shouldReceive('invalidateByLayout')->andReturnUsing(function (string $layout) use (&$cleared): int {
+            $cleared[] = $layout;
+
+            return 1;
+        });
+        $this->mockSitemapForget();
+
+        $this->listener->onModuleSettingsSave('sirsoft-ecommerce', ['seo' => ['seo_product_detail' => false, 'seo_shop_index' => false]], []);
+
+        $this->assertEqualsCanonicalizing(['shop/show', 'shop/time_sales', 'shop/index', 'shop/coupons'], $cleared);
+    }
+
     // ─── 상품 메타 설정 변경 ──────────────────────────────
 
     /**
@@ -206,6 +230,7 @@ class SeoSettingsCacheListenerTest extends ModuleTestCase
         $this->cacheMock->shouldReceive('invalidateByLayout')
             ->once()
             ->with('shop/show');
+        $this->cacheMock->shouldReceive('invalidateByLayout')->once()->with('shop/time_sales');
 
         $this->mockSitemapForget();
         Log::shouldReceive('info')->once();

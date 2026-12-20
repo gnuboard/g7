@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Facades\Log;
 use Modules\Sirsoft\Ecommerce\Http\Resources\Concerns\MasksPhoneInquiryPrice;
 use Modules\Sirsoft\Ecommerce\Http\Resources\Traits\HasMultiCurrencyPrices;
+use Modules\Sirsoft\Ecommerce\Http\Resources\Traits\HasSaleQuote;
 use Modules\Sirsoft\Ecommerce\Services\ProductService;
 use Modules\Sirsoft\Ecommerce\Support\EcommerceScreenUrl;
 
@@ -26,6 +27,7 @@ use Modules\Sirsoft\Ecommerce\Support\EcommerceScreenUrl;
 class SearchProductsListener implements HookListenerInterface
 {
     use HasMultiCurrencyPrices;
+    use HasSaleQuote;
     use MasksPhoneInquiryPrice;
 
     /**
@@ -299,6 +301,8 @@ class SearchProductsListener implements HookListenerInterface
             'discount_rate' => $product->getDiscountRate(),
             'multi_currency_selling_price' => $this->buildMultiCurrencyPrices($product->selling_price),
             'multi_currency_list_price' => $this->buildMultiCurrencyPrices($product->list_price),
+            // 판매가 할인 후 가격·배지·등급 잠금 — 공개 상품 목록 응답과 같은 키
+            ...$this->saleQuoteFields($product),
             'labels' => $labels,
             // 상점 주소는 운영자 설정 — 기본값 리터럴은 주소를 바꾼 상점에서 죽은 링크가 된다 (공개 #85)
             'url' => EcommerceScreenUrl::product((string) $product->product_code),

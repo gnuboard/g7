@@ -122,6 +122,74 @@
                             ]
                         }
                     ]
+                },
+                {
+                    "comment": "[거래명세서] — 결제가 끝난 주문만(주문대기·결제대기·전체 취소·전체 반품은 거래가 없다). 지금 주소 뒤에 /statement 를 붙여 회원·비회원 경로를 그대로 잇는다.\n           회원 갈래는 링크, 비회원 갈래는 같은 탭으로 가는 단추다 — 비회원 조회 토큰이 탭에 묶여(sessionStorage) 새 탭으로 열면 조회 폼으로 되돌아간다",
+                    "id": "order_statement_link",
+                    "type": "basic",
+                    "name": "A",
+                    "if": "{{!_local.isGuest && !!order?.data && !['pending_order', 'pending_payment', 'cancelled', 'returned'].includes(order.data.order_status)}}",
+                    "actions": [
+                        {
+                            "comment": "audit:allow layout-list-context-navigate-merge-query 주문 상세 → 거래명세서 — 목록 맥락이 없는 인쇄 화면으로 나가는 이동이다.",
+                            "type": "click",
+                            "handler": "navigate"
+                        }
+                    ],
+                    "props": {
+                        "href": "{{String(route.path ?? '')}}/statement",
+                        "className": "ml-auto inline-flex shrink-0 items-center gap-1 px-3 py-1.5 rounded-lg border border-gray-300 dark:border-gray-600 text-sm font-medium text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Icon",
+                            "props": {
+                                "name": "file-lines",
+                                "size": "sm"
+                            }
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "text": "$t:mypage.order_detail.statement"
+                        }
+                    ]
+                },
+                {
+                    "id": "order_statement_button",
+                    "type": "basic",
+                    "name": "Button",
+                    "if": "{{_local.isGuest && !!order?.data && !['pending_order', 'pending_payment', 'cancelled', 'returned'].includes(order.data.order_status)}}",
+                    "actions": [
+                        {
+                            "comment": "audit:allow layout-list-context-navigate-merge-query 비회원 주문 상세 → 거래명세서 — 목록 맥락이 없는 인쇄 화면으로 나가는 이동이다.",
+                            "type": "click",
+                            "handler": "navigate",
+                            "params": {
+                                "path": "{{String(route.path ?? '')}}/statement"
+                            }
+                        }
+                    ],
+                    "props": {
+                        "type": "button",
+                        "className": "ml-auto inline-flex shrink-0 items-center gap-1 px-3 py-1.5 rounded-lg border border-gray-300 dark:border-gray-600 text-sm font-medium text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700 cursor-pointer"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Icon",
+                            "props": {
+                                "name": "file-lines",
+                                "size": "sm"
+                            }
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "text": "$t:mypage.order_detail.statement"
+                        }
+                    ]
                 }
             ]
         },

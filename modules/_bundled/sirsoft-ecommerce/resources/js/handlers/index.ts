@@ -26,6 +26,7 @@ import { generateCopyProductCodeHandler } from './generateCopyProductCode';
 import { copyProductHandler } from './copyProduct';
 // 기획전 관리자 화면 — 주소 복사 · 분류 관리 창 저장
 import { copyToClipboardHandler } from './copyToClipboard';
+import { printPageHandler } from './printPage';
 import { saveExhibitionCategoriesHandler } from './exhibitionCategoryHandlers';
 
 // 목록 확장 행 옵션 지연 로딩
@@ -679,4 +680,8 @@ export const handlerMap = {
     copyToClipboard: copyToClipboardHandler,
     // [분류 관리] 창 [저장] — 삭제·고침·추가·순서를 차례로 보낸다
     saveExhibitionCategories: saveExhibitionCategoriesHandler,
+
+    // ===== 거래명세서 =====
+    // [인쇄] — 브라우저 인쇄 창을 연다
+    printPage: printPageHandler,
 } as const;

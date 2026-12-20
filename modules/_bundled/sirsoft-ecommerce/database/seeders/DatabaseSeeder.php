@@ -57,6 +57,7 @@ class DatabaseSeeder extends Seeder
             ProductNoticeTemplateSeeder::class,
             ProductCommonInfoSeeder::class,
             InquiryBoardLinkSeeder::class,
+            MemberGradeSeeder::class,
         ]);
 
         // 샘플 시더 (--sample 옵션 시에만 실행)

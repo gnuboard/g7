@@ -711,7 +711,10 @@ export async function requestPaymentHandler(action: PaymentAction, _context?: un
     } catch (error: unknown) {
         console.error('[sirsoft-pay_nicepayments] requestPayment error', error);
         (window as unknown as Record<string, unknown>)['__sirsoftNicepayPaymentInProgress'] = false;
-        reportPaymentError(G7Core, pgPaymentData, t('payment.error.request_failed', '결제 중 오류가 발생했습니다. 잠시 후 다시 시도해주세요.'), paymentMethod);
+        // 서버가 재결제를 고객 안내 사유(쿠폰 사용 불가·할인 한도 소진)로 막으면 그 안내(새로 주문)를 그대로 보인다
+        const blockedBody = (error as { response?: { data?: { message?: string; data?: { retry_blocked?: boolean } } } })?.response?.data;
+        const blockedMessage = blockedBody?.data?.retry_blocked === true ? blockedBody.message : undefined;
+        reportPaymentError(G7Core, pgPaymentData, blockedMessage ?? t('payment.error.request_failed', '결제 중 오류가 발생했습니다. 잠시 후 다시 시도해주세요.'), paymentMethod);
     }
 }
 

@@ -312,3 +312,30 @@ describe('구매 옵션 칸의 오류 표시', () => {
     }
   });
 });
+
+describe('판매가 할인 상품의 가격', () => {
+  const $t = (key: string) => key;
+  const data = { selling_price: 10000, selling_price_formatted: '10,000원', sale_price: 8000, sale_price_formatted: '8,000원' };
+  const price = (product: any, _local: any, sale = true) => {
+    const scope: any = { product: { data: { ...data, ...product } }, _local, _global: {}, $t };
+    scope._computed = { saleActive: sale, totalAmountFormatted: '20,000원' };
+    scope._computed.buyBarShowsUnitSale = evaluate(show.computed.buyBarShowsUnitSale, scope);
+    return { text: evaluate(bar.props.priceText, scope), caption: evaluate(bar.props.captionText, scope) };
+  };
+  const many = { has_options: true, options: [{ id: 1 }, { id: 2 }] };
+
+  // @scenario case=c29
+  // @effects bar_and_sheet_show_sale_price
+  it('고르기 전과 옵션 없는 상품 1개는 할인가, 그 밖의 합계에는 할인 전 안내가 붙는다', () => {
+    expect(price(many, { selectedOptionItems: [] })).toEqual({ text: '8,000원', caption: '' });
+    expect(price({ has_options: false }, { noOptionQuantity: 1 })).toEqual({ text: '8,000원', caption: '' });
+    expect(price({ has_options: false }, { noOptionQuantity: 2 }).caption).toBe('shop.sale.total_before_sale_short');
+    expect(price(many, { selectedOptionItems: [row()] }).caption).toBe('shop.sale.total_before_sale_short');
+    expect(price(many, { selectedOptionItems: [] }, false)).toEqual({ text: '10,000원', caption: '' });
+
+    const note = byTestId(sheet, 'sheet-sale-note');
+    expect(note.text).toBe('$t:shop.sale.total_before_sale_note');
+    expect(evaluate(note.if, { _computed: { saleActive: true } })).toBe(true);
+    expect(evaluate(note.if, { _computed: { saleActive: false } })).toBe(false);
+  });
+});

@@ -9,7 +9,9 @@
   분류 쪽은 트리라서 한 겹 더 있다 — 고른 분류를 찾으려 트리를 재귀로 훑고, 그러면서 '상위 › 하위'
   경로 문자열을 만든다. 이름만으로는 같은 이름의 하위 분류를 구분할 수 없기 때문이다.
   상품 검색은 서버를 부르지만 **분류는 이미 받아 둔 트리를 화면에서 거른다** — 검색 버튼이 하는 일도
-  조회가 아니라 데이터소스 재조회뿐이다. -->
+  조회가 아니라 데이터소스 재조회뿐이다.
+  「판매가 할인 상품에도 사용」도 이 구역이 맡는다. 공통 조건(대상·제외·시기·주문)은 폼 레이아웃이
+  이 구역 바로 뒤에 공용 조각으로 붙인다. -->
 <partial>
   <div data-ref="usage_conditions_section" class="ecommerce-admin-card">
     <h2 class="ecommerce-card-title">$t:sirsoft-ecommerce.admin.promotion_coupon.form.section.usage_conditions</h2>
@@ -27,6 +29,18 @@
             <set-state target="local" form.is_combinable="{{$event.target.value === 'true'}}"/>
           </on>
         </radio-group>
+      </form-field>
+      <!-- 판매가 할인 상품에도 사용 — 끄면 타임세일·기획전·등급 상시할인이 걸린 줄에는 이 쿠폰이 붙지 않는다. 기존 쿠폰은 판매가 할인이 없던 때라 켜짐이 지금 동작이다.
+        boolean 이라 자동바인딩을 끄고 체크 값을 그대로 담는다 -->
+      <form-field data-type="composite" data-ref="field_allow_on_sale_discounted" label="$t:sirsoft-ecommerce.admin.promotion_coupon.form.field.allow_on_sale_discounted" error="{{_local.errors?.allow_on_sale_discounted?.[0] ?? ''}}">
+        <label class="ecommerce:flex ecommerce:items-start ecommerce:gap-2">
+          <input type="checkbox" :autoBinding="false" class="ecommerce-checkbox ecommerce:mt-0.5" checked="{{_local.form?.allow_on_sale_discounted !== false}}" disabled="{{_computed.isReadOnly}}">
+            <on type="change">
+              <set-state target="local" form.allow_on_sale_discounted="{{$event.target.checked === true}}" :hasChanges="true"/>
+            </on>
+          </input>
+          <span class="ecommerce-text-body">$t:sirsoft-ecommerce.admin.promotion_coupon.form.hint.allow_on_sale_discounted</span>
+        </label>
       </form-field>
       <!-- 적용 대상 -->
       <form-field data-type="composite" data-ref="field_target_scope" label="$t:sirsoft-ecommerce.admin.promotion_coupon.form.field.apply_target" error="{{_local.errors?.target_scope?.[0] ?? ''}}">

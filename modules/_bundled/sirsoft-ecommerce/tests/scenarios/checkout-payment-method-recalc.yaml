@@ -1,0 +1,26 @@
+feature: 결제수단 변경 재계산
+
+description: |
+  결제수단 조건이 걸린 판매가 할인이 고른 결제수단에서만 붙는지 잰다.
+
+axes:
+  case:
+    - payment_method_condition
+    - payment_method_put_changes_amount
+    - payment_method_mismatch_on_order_create
+    - payment_method_flag_false_without_condition
+    - device_condition_checkout
+    - payment_method_recalc_matrix
+    - payment_method_auto_coupon_discount_notice
+
+effects:
+  - sale_discount_follows_payment_method
+  - payment_method_put_changes_amount
+  - payment_method_mismatch_on_order_create
+  - payment_method_flag_false_without_condition
+  - payment_method_recalc_matrix
+  - payment_method_auto_coupon_discount_notice  # 결제수단 안내 금액(V8)이 결제수단 조건 자동 적용 쿠폰을 포함한다
+
+test_files:
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Calculation/PaymentMethodRecalcTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Calculation/PaymentMethodRecalcMatrixTest.php

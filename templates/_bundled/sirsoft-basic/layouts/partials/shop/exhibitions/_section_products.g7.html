@@ -5,6 +5,10 @@
 <partial description="기획전 상세 - 상품 묶음 구역">
   <div data-if="{{section.type === 'products'}}" data-ref="exhibition_section_{{section.id}}" class="min-w-0">
     <h2 data-if="{{!!section.title}}" data-ref="exhibition_products_title_{{section.id}}" class="mb-4 text-xl font-bold text-center text-gray-900 dark:text-white break-words">{{section.title}}</h2>
+    <!-- 그 묶음 할인 안내 — 보는 사람 기준 이 묶음에 걸리는 기획전 할인율(구역 덮어쓰기, 없으면 기획전 기본). 할인 없으면 줄 없음 -->
+    <p data-if="{{Number(section.discount_rate ?? 0) &gt; 0}}" data-ref="exhibition_products_discount_{{section.id}}" class="-mt-2 mb-4 text-sm font-semibold text-center text-red-600 dark:text-red-400">$t:shop.exhibitions.section_discount|rate={{section.discount_rate}}</p>
+    <!-- 이 묶음 할인이 1개당 정액이면 금액으로 -->
+    <p data-if="{{Number(section.discount_amount ?? 0) &gt; 0}}" data-ref="exhibition_products_discount_amount_{{section.id}}" class="-mt-2 mb-4 text-sm font-semibold text-center text-red-600 dark:text-red-400">$t:shop.exhibitions.section_discount_amount|amount={{section.discount_amount_formatted ?? ''}}</p>
     <div data-ref="exhibition_products_grid_{{section.id}}" class="grid grid-cols-2 gap-4">
       <responsive on="640-1023" class="grid gap-4 grid-cols-3"/>
       <responsive on="desktop" class="grid gap-4 grid-cols-4"/>

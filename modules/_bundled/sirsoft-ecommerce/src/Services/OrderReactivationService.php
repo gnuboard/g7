@@ -212,6 +212,7 @@ class OrderReactivationService
         if ($reclaimed !== []) {
             HookManager::doAction('sirsoft-ecommerce.coupon.after_reclaim', $locked, $reclaimed, ['reason' => 'reactivation']);
         }
+        $this->reactivateDiscountUsages($locked, $recalc->appliedCouponIssueIds);
         $release = array_values(array_diff($plan->couponsToRelease, $recalc->appliedCouponIssueIds));
         if ($release !== []) {
             HookManager::doAction('sirsoft-ecommerce.coupon.restore', $locked, $release);
@@ -418,6 +419,25 @@ class OrderReactivationService
         }
 
         return $reclaimed;
+    }
+
+    /**
+     * 되살린 주문상품의 판매가 할인 사용 원장을 한도가 남는 만큼 다시 active 로 돌립니다. (계획 9-5 P15·INV-9)
+     *
+     * 취소가 풀었던 원장(한정 수량·1인 한도·회원 월 한도)이 released 로 남으면 되살린 수량이 사용량에서 빠져
+     * 한정 수량보다 더 팔리고 같은 회원이 한도를 다시 쓴다. 다시 적용된 쿠폰의 주문 단위 월 한도 행도 함께 본다.
+     *
+     * @param  Order  $locked  잠근 주문 (상품 행 재적재됨)
+     * @param  array<int, int>  $appliedCouponIssueIds  재계산에 적용된 쿠폰 발급 ID
+     * @return int 다시 active 가 된 원장 행 수
+     */
+    private function reactivateDiscountUsages(Order $locked, array $appliedCouponIssueIds): int
+    {
+        $liveOptionIds = $locked->options
+            ->reject(fn (OrderOption $row) => in_array($row->option_status, [OrderStatusEnum::CANCELLED, OrderStatusEnum::RETURNED, OrderStatusEnum::EXCHANGED], true))
+            ->pluck('id')->map(fn ($id) => (int) $id)->values()->all();
+
+        return app(DiscountUsageService::class)->reactivateForOrder($locked, $liveOptionIds, $appliedCouponIssueIds);
     }
 
     /**

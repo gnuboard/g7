@@ -65,6 +65,7 @@ class TempOrderServiceTest extends ModuleTestCase
         // 기본값: 모든 상품 구매 가능 (구매 대상 제한 검사 통과)
         $this->mockPurchaseEligibilityService->shouldReceive('resolveRoleIds')->andReturn([])->byDefault();
         $this->mockPurchaseEligibilityService->shouldReceive('isPurchasableBy')->andReturn(true)->byDefault();
+        $this->mockPurchaseEligibilityService->shouldReceive('gradeAllows')->andReturn(true)->byDefault();
 
         // 기본값: 주문서에 전화 문의 상품이 없다 (마일리지를 보낸 그대로 쓴다)
         $this->mockProductOptionRepository->shouldReceive('findByIdsWithProduct')->andReturn(new Collection)->byDefault();

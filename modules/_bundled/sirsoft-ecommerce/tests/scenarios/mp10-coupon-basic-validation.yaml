@@ -26,6 +26,10 @@ axes:
     - empty    # 빈 문자열 → null 정규화(500 회피)
     - null     # null 입력
     - "5000"   # 정상 입력 비파괴
+  max_discount_amount:
+    - zero     # 0 → 빈칸(무제한)으로 저장
+  condition_cap:
+    - zero     # 공통 조건 최대 할인액 0 → 빈칸(무제한)으로 저장
   request:
     - store
     - update   # sometimes 유지 확인
@@ -37,6 +41,8 @@ effects:
   - rate_zero_shows_rate_message           # 정률 0 → 정률 메시지(회귀)
   - rate_over_max_blocked                  # 정률 150 → 422 max:100
   - empty_min_order_no_500_saves_null      # 최소주문금액 빈값 → 500 아님 + null 저장
+  - zero_max_discount_is_saved_as_unlimited  # 최대 할인액 0 → 빈칸 저장
+  - zero_condition_cap_is_saved_as_unlimited  # 공통 조건 최대 할인액 0 → 빈칸 저장
   - valid_input_preserved                  # 정상 입력 비파괴
 
 test_files:

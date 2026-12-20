@@ -1,0 +1,61 @@
+<!-- 등급 폼 — 기본 정보 카드. 이름(다국어 ko 필수)·배지 색·아이콘·혜택 안내문(다국어)·가입 등급·초대 전용.
+  배지 미리보기는 사용자 화면과 같은 규칙(운영자 색은 바탕, 글자색은 계산)이다.
+  가입 등급은 하나뿐이라 켜면 서버가 기존 가입 등급을 끈다. 가입 등급을 끄는 일은 이 화면에서 못 한다(다른 등급을 가입 등급으로 켜야 넘어간다).
+  초대 전용은 산정 대상이 아니라 운영자 지정으로만 들어온다 — 켜면 승급 조건 카드가 잠긴다. -->
+<partial description="Member Grade Form - Basic Card">
+  <section data-ref="member_grade_basic_card" class="ecommerce-admin-card ecommerce:space-y-4">
+    <h2 class="ecommerce-section-heading">$t:sirsoft-ecommerce.admin.member_grade.form.basic_title</h2>
+    <div>
+      <label class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.member_grade.form.name</label>
+      <multilingual-input data-type="composite" name="name" ariaLabel="$t:sirsoft-ecommerce.admin.member_grade.form.name" layout="tabs" inputType="text" :maxLength="50" :required="true" placeholder="$t:sirsoft-ecommerce.admin.member_grade.form.name_placeholder" disabled="{{_computed.isReadOnly}}"/>
+      <span data-if="{{!!_local.errors?.['name.ko']}}" class="ecommerce-form-error-xs">{{_local.errors?.['name.ko']?.[0] ?? ''}}</span>
+    </div>
+    <div class="ecommerce:grid ecommerce:grid-cols-1 ecommerce:gap-4">
+      <responsive on="768-" class="ecommerce:grid ecommerce:grid-cols-2 ecommerce:gap-4"/>
+      <div>
+        <span class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.member_grade.form.badge_color</span>
+        <div class="ecommerce:flex ecommerce:items-center ecommerce:gap-2">
+          <input type="color" :autoBinding="false" aria-label="$t:sirsoft-ecommerce.admin.member_grade.form.badge_color_picker" value="{{(_local.form?.badge_color ?? '').startsWith('#') &amp;&amp; (_local.form?.badge_color ?? '').length === 7 ? _local.form.badge_color : '#6B7280'}}" class="ecommerce:w-12 ecommerce:h-10 ecommerce:p-1 ecommerce:rounded ecommerce:cursor-pointer" disabled="{{_computed.isReadOnly}}">
+            <on type="change">
+              <!-- 색 고르개 — 옆 글자 칸과 같은 값을 나눠 쓴다 -->
+              <set-state target="local" form.badge_color="{{String($event.target.value).toUpperCase()}}" :hasChanges="true"/>
+            </on>
+          </input>
+          <input type="text" name="badge_color" aria-label="$t:sirsoft-ecommerce.admin.member_grade.form.badge_color" value="{{_local.form?.badge_color ?? ''}}" placeholder="#2563EB" :maxLength="7" class="{{_local.errors?.badge_color ? 'ecommerce-input ecommerce-input-error ecommerce:w-36 ecommerce:font-mono' : 'ecommerce-input ecommerce:w-36 ecommerce:font-mono'}}" disabled="{{_computed.isReadOnly}}"/>
+          <!-- 미리보기 -->
+          <div data-ref="member_grade_badge_preview" class="ecommerce:flex ecommerce:items-center ecommerce:gap-1.5 ecommerce:max-w-[12rem]">
+            <menu-icon data-type="composite" data-if="{{!!_local.form?.badge_icon_spec?.type}}" spec="{{_local.form?.badge_icon_spec}}" class="ecommerce:w-4 ecommerce:h-4 ecommerce:text-gray-600 ecommerce:dark:text-gray-300"/>
+            <badge data-type="composite" size="md" customColor="{{(_local.form?.badge_color ?? '').startsWith('#') &amp;&amp; (_local.form?.badge_color ?? '').length === 7 ? _local.form.badge_color : '#6B7280'}}" customColorStyle="solid">{{$localized(_local.form?.name) || $t('sirsoft-ecommerce.admin.member_grade.form.preview')}}</badge>
+          </div>
+        </div>
+        <span data-if="{{!!_local.errors?.badge_color}}" class="ecommerce-form-error-xs">{{_local.errors?.badge_color?.[0] ?? ''}}</span>
+      </div>
+      <div>
+        <label class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.member_grade.form.badge_icon</label>
+        <menu-icon-field data-type="composite" data-ref="member_grade_icon_field" name="badge_icon_spec" uploadEndpoint="/api/modules/sirsoft-ecommerce/admin/member-grades/icon-upload" placeholder="$t:sirsoft-ecommerce.admin.member_grade.form.badge_icon_placeholder" searchPlaceholder="$t:sirsoft-ecommerce.admin.member_grade.form.badge_icon_search" noResultsText="$t:sirsoft-ecommerce.admin.member_grade.form.badge_icon_no_results" error="{{_local.errors?.badge_icon_spec?.[0] ?? ''}}" disabled="{{_computed.isReadOnly}}"/>
+      </div>
+    </div>
+    <div>
+      <label class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.member_grade.form.benefit_text</label>
+      <multilingual-input data-type="composite" name="benefit_text" ariaLabel="$t:sirsoft-ecommerce.admin.member_grade.form.benefit_text" layout="tabs" inputType="textarea" :rows="2" :maxLength="500" placeholder="$t:sirsoft-ecommerce.admin.member_grade.form.benefit_text_placeholder" disabled="{{_computed.isReadOnly}}"/>
+      <p class="ecommerce:mt-1 ecommerce:text-xs ecommerce-text-muted">$t:sirsoft-ecommerce.admin.member_grade.form.benefit_text_hint</p>
+    </div>
+    <div class="ecommerce:space-y-3">
+      <div class="ecommerce-flex-between ecommerce:gap-3">
+        <div>
+          <span class="ecommerce:block ecommerce:text-sm ecommerce:font-medium ecommerce:text-gray-900 ecommerce:dark:text-white">$t:sirsoft-ecommerce.admin.member_grade.form.is_signup_default</span>
+          <span class="ecommerce:block ecommerce:text-xs ecommerce-text-muted ecommerce:mt-0.5">$t:sirsoft-ecommerce.admin.member_grade.form.is_signup_default_hint</span>
+        </div>
+        <!-- 이미 가입 등급인 등급은 끌 수 없다(서버도 막는다) -->
+        <toggle data-type="composite" name="is_signup_default" ariaLabel="$t:sirsoft-ecommerce.admin.member_grade.form.is_signup_default" value="{{_local.form?.is_signup_default === true}}" disabled="{{_computed.isReadOnly || (!!route.id &amp;&amp; memberGrade?.data?.is_signup_default === true) || _local.form?.is_invite_only === true}}"/>
+      </div>
+      <div class="ecommerce-flex-between ecommerce:gap-3">
+        <div>
+          <span class="ecommerce:block ecommerce:text-sm ecommerce:font-medium ecommerce:text-gray-900 ecommerce:dark:text-white">$t:sirsoft-ecommerce.admin.member_grade.form.is_invite_only</span>
+          <span class="ecommerce:block ecommerce:text-xs ecommerce-text-muted ecommerce:mt-0.5">$t:sirsoft-ecommerce.admin.member_grade.form.is_invite_only_hint</span>
+        </div>
+        <toggle data-type="composite" name="is_invite_only" ariaLabel="$t:sirsoft-ecommerce.admin.member_grade.form.is_invite_only" value="{{_local.form?.is_invite_only === true}}" disabled="{{_computed.isReadOnly || _local.form?.is_signup_default === true}}"/>
+      </div>
+    </div>
+  </section>
+</partial>

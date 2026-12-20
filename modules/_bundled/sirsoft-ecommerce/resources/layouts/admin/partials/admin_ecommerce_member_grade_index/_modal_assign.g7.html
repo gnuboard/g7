@@ -1,0 +1,98 @@
+<!-- 회원 등급 변경 창(수동 지정, D11) — 등급별 회원 표에서 고른 회원들을 한 등급으로 옮긴다.
+  작업본은 `_global.memberGradeAssign` { user_ids, grade_id, lock, locked_until, reason, grades[{id,name,is_invite_only}], saving, errors }.
+  「고정」 을 켜면 자동 산정이 이 회원의 등급을 바꾸지 않는다(끝 날짜를 비우면 무기한). 초대 전용 등급으로 옮기면 서버가 고정을 강제하므로
+  체크를 켠 채 잠근다. 사유는 필수다(이력·알림에 남는다). 끝나면 사건 `sirsoft-ecommerce:member-grade-assigned` 로 화면의 선택을 비운다.
+  회원 상세 등급 탭은 같은 형식의 창을 확장 안에 인라인으로 갖는다. -->
+<partial description="Member Grade Index - Assign Modal">
+  <modal data-type="composite" data-ref="member_grade_assign_modal" title="$t:sirsoft-ecommerce.admin.member_grade.assign.title" size="md">
+    <div class="ecommerce:space-y-4">
+      <p class="ecommerce:text-sm ecommerce:text-gray-700 ecommerce:dark:text-gray-300">$t:sirsoft-ecommerce.admin.member_grade.assign.target|count={{(_global.memberGradeAssign?.user_ids ?? []).length}}</p>
+      <div data-if="{{!!_global.memberGradeAssign?.errors?.message}}" role="alert" class="ecommerce-alert-danger">
+        <icon name="triangle-exclamation" class="ecommerce:shrink-0"/>
+        <span>{{_global.memberGradeAssign?.errors?.message ?? ''}}</span>
+      </div>
+      <div>
+        <label for="mg_assign_grade" class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.member_grade.assign.grade</label>
+        <select id="mg_assign_grade" aria-label="$t:sirsoft-ecommerce.admin.member_grade.assign.grade" value="{{String(_global.memberGradeAssign?.grade_id ?? '')}}" class="ecommerce-input ecommerce:w-full" options="{{(_global.memberGradeAssign?.grades ?? []).map(g =&gt; ({ value: String(g.id), label: g.name }))}}">
+          <on type="change">
+            <!-- 등급을 고른다 — 초대 전용이면 고정을 켠다(서버도 강제) -->
+            <set-state target="global" memberGradeAssign.grade_id="{{Number($event.target.value)}}" memberGradeAssign.lock="{{(_global.memberGradeAssign?.grades ?? []).find(g =&gt; String(g.id) === String($event.target.value))?.is_invite_only === true ? true : (_global.memberGradeAssign?.lock ?? false)}}"/>
+          </on>
+        </select>
+        <span data-if="{{!!_global.memberGradeAssign?.errors?.errors?.grade_id}}" class="ecommerce-form-error-xs ecommerce:block ecommerce:mt-1">{{_global.memberGradeAssign?.errors?.errors?.grade_id?.[0] ?? ''}}</span>
+      </div>
+      <div class="ecommerce:space-y-2">
+        <label class="ecommerce:flex ecommerce:items-start ecommerce:gap-2 ecommerce:cursor-pointer">
+          <input type="checkbox" aria-label="$t:sirsoft-ecommerce.admin.member_grade.assign.lock" checked="{{_global.memberGradeAssign?.lock === true}}" disabled="{{(_global.memberGradeAssign?.grades ?? []).find(g =&gt; g.id === _global.memberGradeAssign?.grade_id)?.is_invite_only === true}}" class="ecommerce:mt-0.5">
+            <on type="change">
+              <set-state target="global" memberGradeAssign.lock="{{$event.target.checked}}"/>
+            </on>
+          </input>
+          <span class="ecommerce:text-sm ecommerce:text-gray-700 ecommerce:dark:text-gray-300">
+            <span class="ecommerce:block ecommerce:font-medium">$t:sirsoft-ecommerce.admin.member_grade.assign.lock</span>
+            <span class="ecommerce:block ecommerce:text-xs ecommerce-text-muted">$t:sirsoft-ecommerce.admin.member_grade.assign.lock_hint</span>
+          </span>
+        </label>
+        <div data-if="{{_global.memberGradeAssign?.lock === true}}">
+          <label for="mg_assign_locked_until" class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.member_grade.assign.locked_until</label>
+          <input id="mg_assign_locked_until" type="date" aria-label="$t:sirsoft-ecommerce.admin.member_grade.assign.locked_until" value="{{_global.memberGradeAssign?.locked_until ?? ''}}" class="ecommerce-input ecommerce:w-48">
+            <on type="change">
+              <set-state target="global" memberGradeAssign.locked_until="{{$event.target.value}}"/>
+            </on>
+          </input>
+          <p class="ecommerce:mt-1 ecommerce:text-xs ecommerce-text-muted">$t:sirsoft-ecommerce.admin.member_grade.assign.locked_until_hint</p>
+          <span data-if="{{!!_global.memberGradeAssign?.errors?.errors?.locked_until}}" class="ecommerce-form-error-xs">{{_global.memberGradeAssign?.errors?.errors?.locked_until?.[0] ?? ''}}</span>
+        </div>
+      </div>
+      <div>
+        <label for="mg_assign_reason" class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.member_grade.assign.reason</label>
+        <textarea id="mg_assign_reason" aria-label="$t:sirsoft-ecommerce.admin.member_grade.assign.reason" :rows="3" :maxLength="500" value="{{_global.memberGradeAssign?.reason ?? ''}}" placeholder="$t:sirsoft-ecommerce.admin.member_grade.assign.reason_placeholder" class="ecommerce-input ecommerce:w-full">
+          <on type="input">
+            <set-state target="global" memberGradeAssign.reason="{{$event.target.value}}"/>
+          </on>
+        </textarea>
+        <span data-if="{{!!_global.memberGradeAssign?.errors?.errors?.reason}}" class="ecommerce-form-error-xs ecommerce:block ecommerce:mt-1">{{_global.memberGradeAssign?.errors?.errors?.reason?.[0] ?? ''}}</span>
+      </div>
+    </div>
+    <footer>
+      <button type="button" class="ecommerce-btn ecommerce-btn-secondary" disabled="{{_global.memberGradeAssign?.saving === true}}">
+        <on type="click">
+          <sequence>
+            <close-modal/>
+            <set-state target="global" :memberGradeAssign="null"/>
+          </sequence>
+        </on>
+        $t:common.cancel
+      </button>
+      <button data-ref="member_grade_assign_submit" type="button" :lockRepeatClick="true" class="ecommerce-btn ecommerce-btn-primary ecommerce-flex-center ecommerce:gap-2" disabled="{{_global.memberGradeAssign?.saving === true || !_global.memberGradeAssign?.grade_id || (_global.memberGradeAssign?.user_ids ?? []).length === 0 || !(_global.memberGradeAssign?.reason ?? '').trim()}}">
+        <on type="click">
+          <!-- 변경 — 고정 끝 날짜는 고정일 때만, 비었으면 보내지 않는다(무기한) -->
+          <sequence>
+            <set-state target="global" :memberGradeAssign.saving="true" :memberGradeAssign.errors="null"/>
+            <api-call :auth_required="true" target="/api/modules/sirsoft-ecommerce/admin/member-grades/assign" method="POST" body="{{Object.fromEntries(Object.entries({ user_ids: (_global.memberGradeAssign?.user_ids ?? []), grade_id: _global.memberGradeAssign?.grade_id, lock: _global.memberGradeAssign?.lock === true, locked_until: (_global.memberGradeAssign?.lock === true &amp;&amp; _global.memberGradeAssign?.locked_until) ? _global.memberGradeAssign.locked_until : undefined, reason: String(_global.memberGradeAssign?.reason ?? '').trim() }).filter(([k, v]) =&gt; v !== undefined))}}">
+              <success>
+                <close-modal/>
+                <!-- 열린 등급에서 나간 회원만큼 쪽 수가 줄면 남은 마지막 쪽으로 당긴다 — 마지막 쪽 전원을 옮기면 빈 쪽이 남는다 -->
+                <set-state if="{{!!_global.memberGradeMembersQuery?.grade_id &amp;&amp; Number(_global.memberGradeAssign?.grade_id) !== Number(_global.memberGradeMembersQuery?.grade_id)}}" target="global" memberGradeMembersQuery.page="{{Math.min(Number(_global.memberGradeMembersQuery?.page ?? 1), Math.max(1, Math.ceil((Number(memberGradeMembers?.data?.total ?? 0) - Number(response?.data?.count ?? 0)) / Number(memberGradeMembers?.data?.per_page ?? 20))))}}"/>
+                <set-state target="global" :memberGradeAssign="null"/>
+                <toast type="success" message="{{response?.message}}"/>
+                <emit-event event="sirsoft-ecommerce:member-grade-assigned">
+                  <field name="data">
+                    <field name="count" value="{{response?.data?.count ?? 0}}"/>
+                  </field>
+                </emit-event>
+                <refetch-data-source dataSourceId="memberGrades"/>
+                <refetch-data-source dataSourceId="memberGradeMembers"/>
+              </success>
+              <fail>
+                <set-state target="global" :memberGradeAssign.saving="false" memberGradeAssign.errors="{{error}}"/>
+              </fail>
+            </api-call>
+          </sequence>
+        </on>
+        <icon data-if="{{_global.memberGradeAssign?.saving === true}}" name="spinner" class="ecommerce-spinner-sm"/>
+        <span>$t:sirsoft-ecommerce.admin.member_grade.assign.submit</span>
+      </button>
+    </footer>
+  </modal>
+</partial>

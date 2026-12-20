@@ -1471,6 +1471,7 @@ describe('이커머스 — 흐림 래퍼가 배치 행의 자식 모양을 갈�
   /** 배치 행 자식인 흐림 분기 노드로 남겨 둔 자리 — [`파일#노드`, 사유] (같은 표기가 여럿이면 그 수만큼) */
   const BLUR_BRANCH_ALLOW: Array<[string, string]> = [
     ['resources/extensions/admin_dashboard_commerce.json#pending_inquiries_card', '격자 칸 하나를 통째로 켜고 끄는 카드 — 짝 갈래가 없고 흐림 래퍼가 그 칸이 된다(칸 배치 클래스는 엔진이 래퍼로 옮긴다)'],
+    ['resources/extensions/admin_dashboard_commerce.json#member_grades_card', '회원 등급 카드 — 미답변 문의 카드와 같이 격자 칸 하나를 권한으로 통째로 켜고 끈다. 짝 갈래가 없고 흐림 래퍼가 그 칸이 된다'],
     ['resources/layouts/admin/partials/admin_ecommerce_settings/_checkout_fields_table.json#checkout_fields_body', '권한 없음 안내와 본문이 번갈아 오는 세로 카드 — 양 끝 정렬 행이 아니라 세로 쌓임이라 래퍼가 배치를 바꾸지 않는다'],
   ];
 

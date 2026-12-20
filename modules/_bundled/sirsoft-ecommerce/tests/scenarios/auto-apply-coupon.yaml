@@ -1,0 +1,44 @@
+feature: 자동 적용 쿠폰
+
+description: |
+  후보 선택·고객 쿠폰과의 충돌·주문 때 발급 행 만들기·한도, 관리자 권한·주기 검증을 잰다.
+
+axes:
+  case:
+    - best_non_combinable_auto_coupon_is_applied_for_guest
+    - target_grade_limits_auto_coupon_and_opt_out_removes_it
+    - larger_auto_coupon_replaces_customer_coupon_in_same_slot
+    - order_creation_materializes_used_issue_and_enforces_total_limit
+    - auto_apply_needs_permission_and_saves_target_grades
+    - grade_periodic_coupon_requires_cycle
+    - partial_cancel_closes_auto_issue_as_cancelled
+    - auto_coupon_candidates_respect_coupon_own_limits
+    - coupon_common_conditions_apply_to_coupon_calculation
+    - auto_apply_issue_is_hidden_from_coupon_box
+    - coupon_member_month_cap_uses_ledger
+    - payment_conditioned_auto_coupon_marks_payment_method_affects_price
+    - guest_order_materializes_auto_issue_with_null_user
+    - coupon_issue_method_auto_named_auto_issue
+    - fixed_product_coupon_estimate_multiplies_quantity
+    - auto_apply_coupon_is_excluded_from_coupon_zone
+
+effects:
+  - best_non_combinable_auto_coupon_is_applied_for_guest
+  - target_grade_limits_auto_coupon_and_opt_out_removes_it
+  - larger_auto_coupon_replaces_customer_coupon_in_same_slot
+  - order_creation_materializes_used_issue_and_enforces_total_limit
+  - auto_apply_needs_permission_and_saves_target_grades
+  - grade_periodic_coupon_requires_cycle
+  - partial_cancel_closes_auto_issue_as_cancelled
+  - auto_coupon_candidates_respect_coupon_own_limits
+  - coupon_common_conditions_apply_to_coupon_calculation
+  - auto_apply_issue_is_hidden_from_coupon_box
+  - payment_conditioned_auto_coupon_marks_payment_method_affects_price
+  - guest_order_materializes_auto_issue_with_null_user
+  - coupon_issue_method_auto_named_auto_issue
+  - fixed_product_coupon_estimate_multiplies_quantity
+  - auto_apply_coupon_is_excluded_from_coupon_zone
+
+test_files:
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Coupon/AutoApplyCouponTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Coupon/AutoApplyCouponAdminTest.php

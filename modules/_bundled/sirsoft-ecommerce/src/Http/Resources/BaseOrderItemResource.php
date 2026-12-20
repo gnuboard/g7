@@ -184,4 +184,22 @@ abstract class BaseOrderItemResource extends BaseApiResource
 
         return $resolved;
     }
+
+    /**
+     * 계산 결과의 판매가 할인 칸(타임세일·기획전·등급 상시할인·합)을 응답 키로 만듭니다.
+     *
+     * @param  array<string, mixed>  $calculation  줄 계산 결과 (ItemCalculation::toArray)
+     * @return array<string, mixed> 판매가 할인 칸과 합계 표시 문자열
+     */
+    protected function formatSaleDiscountInfo(array $calculation): array
+    {
+        $currency = $this->getDefaultCurrencyCode();
+        $result = [];
+        foreach (['timesale_discount_amount', 'exhibition_discount_amount', 'grade_discount_amount', 'sale_discount_amount'] as $field) {
+            $result[$field] = $this->roundToBaseCurrency($calculation[$field] ?? 0);
+        }
+        $result['sale_discount_formatted'] = $this->formatCurrencyPrice($calculation['sale_discount_amount'] ?? 0, $currency);
+
+        return $result;
+    }
 }

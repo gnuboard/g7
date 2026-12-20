@@ -1,0 +1,58 @@
+{
+  "section": {
+    "target": "割引対象",
+    "time": "割引時期",
+    "order": "注文条件"
+  },
+  "hint": {
+    "target": "対象を1つも選択しない場合は全商品が対象です。複数の種類を選択すると、いずれか1つでも該当する商品が対象となり、除外に含まれる商品は外れます。下位カテゴリにも適用されます。",
+    "time_window": "サイトのタイムゾーン基準です。終了が開始より早い場合は、日付をまたぐ時間帯になります。",
+    "monthly_days": "1~31の日付をカンマ区切りで入力します。その月にない日はスキップします。",
+    "order": "最小金額・数量・決済方法・配送国の条件がある場合、商品一覧・詳細の価格には反映されず、カート・注文書でのみ適用されます。"
+  },
+  "field": {
+    "target_categories": "対象カテゴリ",
+    "target_brands": "対象ブランド",
+    "target_labels": "対象ラベル",
+    "exclude_categories": "除外カテゴリ",
+    "exclude_brands": "除外ブランド",
+    "exclude_already_discounted": "すでに割引中の商品を除外(定価より安く販売している商品)",
+    "period": "適用期間",
+    "time_window": "1日のうちの時間帯",
+    "recurrence": "繰り返し",
+    "monthly_days": "毎月の日付",
+    "birthday_month": "誕生月の会員のみ",
+    "min_amount": "最小注文金額(対象商品の合計)",
+    "min_quantity": "最小数量(対象商品の合計)",
+    "max_discount_per_order": "注文1件の最大割引額",
+    "max_discount_per_member_month": "会員別の月間最大割引額",
+    "payment_methods": "決済方法",
+    "shipping_countries": "配送国",
+    "devices": "デバイス"
+  },
+  "placeholder": {
+    "all": "すべて",
+    "none": "なし",
+    "any": "制限なし",
+    "unlimited": "上限なし"
+  },
+  "recurrence": {
+    "none": "繰り返しなし",
+    "monthly_days": "毎月指定した日",
+    "weekdays": "毎週指定した曜日"
+  },
+  "weekday": {
+    "1": "月",
+    "2": "火",
+    "3": "水",
+    "4": "木",
+    "5": "金",
+    "6": "土",
+    "7": "日"
+  },
+  "device": {
+    "desktop": "PC",
+    "mobile": "モバイル",
+    "tablet": "タブレット"
+  }
+}

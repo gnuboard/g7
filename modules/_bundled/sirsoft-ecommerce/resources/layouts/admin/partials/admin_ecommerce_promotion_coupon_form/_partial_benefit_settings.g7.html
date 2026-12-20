@@ -1,7 +1,7 @@
-<!-- 쿠폰 폼의 혜택 설정 구역 — 할인 방식(정액/정률)과 그 값, 정률일 때의 최대 할인액.
+<!-- 쿠폰 폼의 혜택 설정 구역 — 할인 방식(정액/정율)과 그 값, 최대 할인액.
   방식에 따라 같은 입력칸의 뜻이 바뀌므로(원 ↔ %) 방식을 바꾸면 **입력값을 지운다** — 남겨 두면
   10%가 10원으로 조용히 뒤바뀐다.
-  최대 할인액 칸은 정률일 때만 나타난다(정액에는 상한이라는 개념이 없다).
+  최대 할인액은 정율·정액 공통 상한이고 비우면 무제한이다(0 으로 저장된 값도 무제한이라 빈칸으로 보인다).
   다른 조각들과 마찬가지로 값은 부모 폼의 `_local.form` 에 쌓이고 저장은 하단에서 한 번에 한다. -->
 <partial>
   <div data-ref="benefit_settings_section" class="ecommerce-admin-card">
@@ -17,19 +17,20 @@
               <option value="rate">$t:sirsoft-ecommerce.admin.promotion_coupon.form.option.discount_type_rate</option>
             </options>
             <on type="change">
-              <!-- 할인 방식 변경 — 고른 값은 선택칸이 폼에 담고, 이 액션은 **입력해 둔 할인값을 지운다**. 정액(원)과 정률(%)이 같은 칸을 쓰므로 지우지 않으면 10%가 10원으로 뒤바뀐다. -->
+              <!-- 할인 방식 변경 — 고른 값은 선택칸이 폼에 담고, 이 액션은 **입력해 둔 할인값을 지운다**. 정액(원)과 정율(%)이 같은 칸을 쓰므로 지우지 않으면 10%가 10원으로 뒤바뀐다. -->
               <set-state target="_local" :form.discount_value="null"/>
             </on>
           </select>
         </div>
       </form-field>
-      <!-- 최대할인금액 (% 선택 시만 표시) -->
-      <form-field data-type="composite" data-ref="field_discount_max_amount" data-if="{{_local.form?.discount_type === 'rate'}}" label="$t:sirsoft-ecommerce.admin.promotion_coupon.form.field.max_discount" error="{{_local.errors?.discount_max_amount?.[0] ?? ''}}">
+      <!-- 최대할인금액 — 정율·정액 공통(정액은 1개당 × 수량이라 상품금액 쿠폰에서 상한이 걸릴 수 있다), 비우면 무제한 -->
+      <form-field data-type="composite" data-ref="field_discount_max_amount" label="$t:sirsoft-ecommerce.admin.promotion_coupon.form.field.max_discount" error="{{_local.errors?.discount_max_amount?.[0] ?? ''}}">
         <div class="ecommerce-flex-center ecommerce:gap-2">
           <span class="ecommerce-text-label">$t:sirsoft-ecommerce.admin.promotion_coupon.form.hint.max_prefix</span>
           <input type="number" name="discount_max_amount" aria-label="$t:sirsoft-ecommerce.admin.promotion_coupon.form.field.max_discount" class="ecommerce-input ecommerce:w-32" :min="0"/>
           <span class="ecommerce-text-label">$t:sirsoft-ecommerce.admin.promotion_coupon.form.hint.currency_won_discount</span>
         </div>
+        <span class="ecommerce:block ecommerce-text-tertiary ecommerce:mt-1">$t:sirsoft-ecommerce.admin.promotion_coupon.form.hint.max_discount_unlimited</span>
       </form-field>
       <!-- 최소주문금액 -->
       <form-field data-type="composite" data-ref="field_min_order_amount" label="$t:sirsoft-ecommerce.admin.promotion_coupon.form.field.min_order_amount" error="{{_local.errors?.min_order_amount?.[0] ?? ''}}">
@@ -38,8 +39,8 @@
           <span class="ecommerce-text-label">$t:sirsoft-ecommerce.admin.promotion_coupon.form.hint.min_order_suffix</span>
         </div>
       </form-field>
-      <!-- 유효기간 타입 RadioGroup -->
-      <form-field data-type="composite" data-ref="field_valid_type" label="$t:sirsoft-ecommerce.admin.promotion_coupon.form.field.validity_period" :required="true" error="{{_local.errors?.valid_type?.[0] ?? _local.errors?.valid_from?.[0] ?? _local.errors?.valid_to?.[0] ?? _local.errors?.valid_days?.[0] ?? ''}}">
+      <!-- 유효기간 타입 RadioGroup. 자동 적용 쿠폰은 유효기간 칸을 숨긴다 — 쿠폰함에 들어가지 않으니 「받은 뒤 언제까지」 가 없고, 서버가 적용 기간으로 채운다 -->
+      <form-field data-type="composite" data-ref="field_valid_type" data-if="{{_local.form?.issue_method !== 'auto_apply'}}" label="$t:sirsoft-ecommerce.admin.promotion_coupon.form.field.validity_period" :required="true" error="{{_local.errors?.valid_type?.[0] ?? _local.errors?.valid_from?.[0] ?? _local.errors?.valid_to?.[0] ?? _local.errors?.valid_days?.[0] ?? ''}}">
         <div>
           <div>
             <radio-group data-type="composite" name="valid_type" :inline="true">

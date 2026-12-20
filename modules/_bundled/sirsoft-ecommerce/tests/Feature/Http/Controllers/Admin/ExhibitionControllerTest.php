@@ -710,4 +710,28 @@ class ExhibitionControllerTest extends ModuleTestCase
             'sections' => [['key' => 'c1', 'type' => 'content', 'content' => ['ko' => '<style>'.$css.'</style><p class="a">x</p>']]],
         ]))->assertStatus(422)->assertJsonValidationErrors('sections.0.content.ko');
     }
+
+    /**
+     * 기획전 할인의 최대 할인액 0 을 빈칸(무제한)으로 저장하는지 확인한다.
+     *
+     * @scenario case=zero_max_discount_is_saved_as_unlimited
+     *
+     * @effects zero_max_discount_is_saved_as_unlimited
+     *
+     * @return void 반환값 없음
+     */
+    public function test_zero_max_discount_is_saved_as_unlimited(): void
+    {
+        $id = $this->actingAs($this->createAdminUser(['sirsoft-ecommerce.exhibitions.read', 'sirsoft-ecommerce.exhibitions.create', 'sirsoft-ecommerce.exhibitions.discount']))->postJson(self::BASE, $this->payload([
+            'slug' => 'zero-cap',
+            'discount' => ['is_active' => true, 'period_mode' => 'follow', 'rates' => [
+                ['grade_id' => null, 'discount_type' => 'rate', 'rate' => 10, 'max_discount_amount' => 0],
+            ], 'conditions' => ['max_discount_per_order' => 0, 'max_discount_per_member_month' => 5000]],
+        ]))->assertCreated()->json('data.id');
+
+        $discount = \Modules\Sirsoft\Ecommerce\Models\ExhibitionDiscount::query()->where('exhibition_id', $id)->firstOrFail();
+        $this->assertNull($discount->rates[0]['max_discount_amount'] ?? null);
+        $this->assertNull($discount->conditions['max_discount_per_order'] ?? null);
+        $this->assertSame(5000.0, (float) ($discount->conditions['max_discount_per_member_month'] ?? 0));
+    }
 }

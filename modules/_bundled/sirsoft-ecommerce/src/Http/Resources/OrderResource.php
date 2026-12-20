@@ -84,6 +84,18 @@ class OrderResource extends BaseApiResource
             'subtotal_amount_formatted' => $this->formatOrderCurrency($this->subtotal_amount, $orderCurrency),
             'total_discount_amount' => $this->roundToOrderCurrency($this->total_discount_amount, $orderCurrency),
             'total_discount_amount_formatted' => $this->formatOrderCurrency($this->total_discount_amount, $orderCurrency),
+            // 판매가 할인 종류별·등급 배송비 혜택
+            ...collect(['total_timesale_discount_amount', 'total_exhibition_discount_amount', 'total_grade_discount_amount', 'total_sale_discount_amount', 'total_grade_shipping_discount_amount'])
+                ->flatMap(fn (string $key) => [
+                    $key => $this->roundToOrderCurrency((float) $this->{$key}, $orderCurrency),
+                    $key.'_formatted' => $this->formatOrderCurrency((float) $this->{$key}, $orderCurrency),
+                ])->all(),
+            // 주문 당시 등급 (스냅샷 — 등급 이름을 바꾸거나 지워도 주문 때 이름)
+            'user_grade' => is_array($this->user_grade_snapshot) ? [
+                'id' => $this->user_grade_snapshot['id'] ?? null,
+                'name' => \App\Support\LocalizedValue::pick($this->user_grade_snapshot['name'] ?? [], app()->getLocale()),
+                'color' => $this->user_grade_snapshot['badge_color'] ?? null,
+            ] : null,
             'total_shipping_amount' => $this->roundToOrderCurrency($this->total_shipping_amount, $orderCurrency),
             'total_shipping_amount_formatted' => $this->formatOrderCurrency($this->total_shipping_amount, $orderCurrency),
             'total_amount' => $this->roundToOrderCurrency($this->total_amount, $orderCurrency),

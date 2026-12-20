@@ -160,6 +160,8 @@ return [
         'krw_only' => 'NHN KCP supports KRW payments only.',
         'order_not_found' => 'Order not found.',
         'order_not_retryable' => 'This order cannot be paid again with NHN KCP.',
+        // 이커머스가 고객 안내 사유(쿠폰 사용 불가·할인 한도 소진)로 재결제를 막았을 때 — 이커머스의 안내 문구를 그대로 싣는다
+        'retry_blocked' => ':message',
         'ownership_verification_failed' => 'Order ownership verification failed.',
         'too_many_requests' => 'Too many requests. Please try again later.',
         'vbank_session_failed' => 'Failed to prepare the virtual account payment. Please try again later.',

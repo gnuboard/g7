@@ -1,0 +1,466 @@
+{
+    "comment": "회원등급 추가·수정 (운영자) — 한 레이아웃이 두 진입을 겸한다: 추가(`route.id` 없음) · 수정(`route.id`).\n  카드 네 장: 기본 정보(이름·배지·혜택 안내문·가입 등급·초대 전용) / 승급 조건(항목별 스위치·값·묶음·전환 방식) /\n  혜택(적립 추가·배송비·정기 적립금·승급 축하 적립금 — 등급 쿠폰은 쿠폰 관리에서 만든다) / 상시할인 규칙(표 + 규칙 창).\n  작업본은 `_local.form` 이고 카드 입력은 폼 자동 바인딩(data-key=\"form\")이다. 상시할인 규칙 창은 별도 컨텍스트라\n  작업 중인 규칙을 _global.memberGradeRule 에 싣고, [적용] 을 사건(`sirsoft-ecommerce:member-grade-rule-save`)으로 돌려받아 표에 반영한다.\n  추가할 때 순위(rank)는 지금 가장 높은 등급 + 1 이다(높을수록 위 — 순서는 목록 화면에서 바꾼다).",
+    "version": "1.0.0",
+    "layout_name": "admin_ecommerce_member_grade_form",
+    "extends": "_admin_base",
+    "meta": {
+        "leave_guard": "{{_local.hasChanges === true}}",
+        "title": "{{route.id ? '$t:sirsoft-ecommerce.admin.member_grade.form.title_edit' : '$t:sirsoft-ecommerce.admin.member_grade.form.title_create'}}"
+    },
+    "data_sources": [
+        {
+            "id": "memberGrade",
+            "label_key": "$t:sirsoft-ecommerce.admin.member_grade.data_source.memberGrade",
+            "type": "api",
+            "endpoint": "/api/modules/sirsoft-ecommerce/admin/member-grades/{{route.id}}",
+            "method": "GET",
+            "if": "{{!!route.id}}",
+            "initLocal": "form",
+            "refetchOnMount": true,
+            "auto_fetch": true,
+            "auth_required": true,
+            "loading_strategy": "blocking",
+            "errorHandling": {
+                "403": {
+                    "handler": "showErrorPage",
+                    "params": {
+                        "target": "content"
+                    }
+                },
+                "404": {
+                    "handler": "showErrorPage",
+                    "params": {
+                        "target": "content"
+                    }
+                },
+                "default": {
+                    "handler": "conditions",
+                    "conditions": [
+                        {
+                            "if": "{{error.refetch}}",
+                            "then": {
+                                "handler": "toast",
+                                "params": {
+                                    "type": "error",
+                                    "message": "$t:core.errors.refresh_failed"
+                                }
+                            }
+                        },
+                        {
+                            "then": {
+                                "handler": "showErrorPage",
+                                "params": {
+                                    "errorCode": "{{error.status}}",
+                                    "target": "content"
+                                }
+                            }
+                        }
+                    ]
+                }
+            },
+            "comment": "수정 진입 — 등급 하나(상시할인 규칙 포함)를 작업본에 그대로 담는다"
+        },
+        {
+            "id": "memberGradeList",
+            "label_key": "$t:sirsoft-ecommerce.editor.data_source.memberGrades",
+            "type": "api",
+            "endpoint": "/api/modules/sirsoft-ecommerce/admin/member-grades",
+            "method": "GET",
+            "auto_fetch": true,
+            "auth_required": true,
+            "loading_strategy": "blocking",
+            "onSuccess": [
+                {
+                    "comment": "추가 진입이면 순위를 채운다(작업본에 이미 순위가 있으면 두지 않는다)",
+                    "handler": "setState",
+                    "if": "{{!route.id && !_local.form?.rank}}",
+                    "params": {
+                        "target": "local",
+                        "form.rank": "{{Math.min(1000, Math.max(0, ...(response?.data?.data ?? []).map(g => Number(g.rank ?? 0))) + 1)}}"
+                    }
+                }
+            ],
+            "comment": "등급 목록 — 추가할 때 순위(가장 높은 rank + 1)·최대 개수·권한을 읽는다. 수정 진입에서도 권한(can_update)을 여기서 읽는다"
+        }
+    ],
+    "initLocal": {
+        "hasChanges": false,
+        "isSaving": false,
+        "errors": null
+    },
+    "computed": {
+        "isReadOnly": "{{memberGradeList?.data?.abilities?.can_update !== true}}",
+        "conditionsLocked": "{{_local.form?.is_invite_only === true || _local.form?.is_signup_default === true}}"
+    },
+    "permissions": [
+        "sirsoft-ecommerce.member-grades.update"
+    ],
+    "transition_overlay": {
+        "wait_for": [
+            "memberGradeList"
+        ]
+    },
+    "init_actions": [
+        {
+            "comment": "들어올 때마다 「고친 것 있음」·오류를 끈다. 추가 진입은 같은 레이아웃의 수정 화면에서 넘어와도 직전 등급이 남지 않게 기본값으로 덮는다",
+            "handler": "setState",
+            "params": {
+                "target": "local",
+                "hasChanges": false,
+                "errors": null,
+                "isSaving": false
+            }
+        },
+        {
+            "handler": "setState",
+            "if": "{{!route.id}}",
+            "params": {
+                "target": "local",
+                "form": null
+            }
+        },
+        {
+            "handler": "setState",
+            "if": "{{!route.id}}",
+            "params": {
+                "target": "local",
+                "form": {
+                    "name": {},
+                    "rank": null,
+                    "badge_color": "#6B7280",
+                    "badge_icon_spec": null,
+                    "benefit_text": {},
+                    "is_signup_default": false,
+                    "is_invite_only": false,
+                    "transition_mode": "auto",
+                    "condition_logic": "and",
+                    "conditions": {
+                        "purchase_amount": {
+                            "enabled": false,
+                            "min": 0
+                        },
+                        "order_count": {
+                            "enabled": false,
+                            "min": 0
+                        },
+                        "membership_days": {
+                            "enabled": false,
+                            "min": 0
+                        },
+                        "review_count": {
+                            "enabled": false,
+                            "min": 0,
+                            "photo_only": false
+                        },
+                        "last_purchase_within_days": {
+                            "enabled": false,
+                            "days": 0
+                        }
+                    },
+                    "earn_bonus_type": "none",
+                    "earn_bonus_value": 0,
+                    "shipping_benefit_type": "none",
+                    "shipping_benefit_threshold": null,
+                    "shipping_benefit_overseas": false,
+                    "periodic_mileage": {
+                        "amount": 0,
+                        "cycle": "monthly",
+                        "cycle_day": 1,
+                        "expiry_days": 0
+                    },
+                    "promotion_mileage": 0,
+                    "discount_rules": []
+                }
+            }
+        },
+        {
+            "handler": "setState",
+            "if": "{{!route.id}}",
+            "params": {
+                "target": "global",
+                "memberGradeRule": null
+            }
+        }
+    ],
+    "slots": {
+        "content": [
+            {
+                "id": "member_grade_form_container",
+                "type": "basic",
+                "name": "Div",
+                "props": {
+                    "className": "ecommerce-admin-page-content"
+                },
+                "children": [
+                    {
+                        "id": "page_header",
+                        "type": "basic",
+                        "name": "Div",
+                        "responsive": {
+                            "641-": {
+                                "props": {
+                                    "className": "ecommerce:flex ecommerce:items-center ecommerce:justify-between ecommerce:mb-6"
+                                }
+                            }
+                        },
+                        "props": {
+                            "className": "ecommerce:flex ecommerce:justify-between ecommerce:mb-6 ecommerce:flex-col ecommerce:items-start ecommerce:gap-4"
+                        },
+                        "children": [
+                            {
+                                "type": "basic",
+                                "name": "Div",
+                                "children": [
+                                    {
+                                        "type": "basic",
+                                        "name": "H1",
+                                        "responsive": {
+                                            "640-": {
+                                                "props": {
+                                                    "className": "ecommerce:text-2xl ecommerce:font-semibold ecommerce:text-gray-900 ecommerce:dark:text-white"
+                                                }
+                                            }
+                                        },
+                                        "props": {
+                                            "className": "ecommerce:text-xl ecommerce:font-semibold ecommerce:text-gray-900 ecommerce:dark:text-white"
+                                        },
+                                        "text": "{{route.id ? '$t:sirsoft-ecommerce.admin.member_grade.form.title_edit' : '$t:sirsoft-ecommerce.admin.member_grade.form.title_create'}}"
+                                    },
+                                    {
+                                        "type": "basic",
+                                        "name": "P",
+                                        "props": {
+                                            "className": "ecommerce-page-description"
+                                        },
+                                        "text": "$t:sirsoft-ecommerce.admin.member_grade.form.description"
+                                    }
+                                ]
+                            }
+                        ]
+                    },
+                    {
+                        "id": "validation_error_banner",
+                        "type": "basic",
+                        "name": "Div",
+                        "if": "{{_local.errors}}",
+                        "props": {
+                            "role": "alert",
+                            "className": "ecommerce-alert-danger"
+                        },
+                        "children": [
+                            {
+                                "type": "basic",
+                                "name": "Icon",
+                                "props": {
+                                    "name": "triangle-exclamation",
+                                    "className": "ecommerce:text-red-600 ecommerce:dark:text-red-400 ecommerce:flex-shrink-0 ecommerce:mt-0.5",
+                                    "size": "md"
+                                }
+                            },
+                            {
+                                "type": "basic",
+                                "name": "Div",
+                                "children": [
+                                    {
+                                        "type": "basic",
+                                        "name": "H3",
+                                        "props": {
+                                            "className": "ecommerce-tone-error-strong ecommerce:text-sm ecommerce:font-medium"
+                                        },
+                                        "text": "$t:sirsoft-ecommerce.common.validation_error"
+                                    },
+                                    {
+                                        "type": "basic",
+                                        "name": "Ul",
+                                        "if": "{{typeof _local.errors === 'object'}}",
+                                        "iteration": {
+                                            "source": "Object.entries(_local.errors ?? {}).flatMap(([field, messages]) => Array.isArray(messages) ? messages : [messages])",
+                                            "item_var": "message"
+                                        },
+                                        "props": {
+                                            "className": "ecommerce:mt-2 ecommerce:list-disc ecommerce:list-inside ecommerce:space-y-1"
+                                        },
+                                        "children": [
+                                            {
+                                                "type": "basic",
+                                                "name": "Li",
+                                                "props": {
+                                                    "className": "ecommerce-tone-error-soft ecommerce:text-sm"
+                                                },
+                                                "text": "{{message}}"
+                                            }
+                                        ]
+                                    }
+                                ]
+                            }
+                        ]
+                    },
+                    {
+                        "id": "form_sections",
+                        "type": "basic",
+                        "name": "Div",
+                        "dataKey": "form",
+                        "trackChanges": true,
+                        "debounce": 300,
+                        "props": {
+                            "className": "ecommerce-row-stack"
+                        },
+                        "children": [
+                            {
+                                "partial": "partials/admin_ecommerce_member_grade_form/_card_basic.json"
+                            },
+                            {
+                                "partial": "partials/admin_ecommerce_member_grade_form/_card_conditions.json"
+                            },
+                            {
+                                "partial": "partials/admin_ecommerce_member_grade_form/_card_benefits.json"
+                            },
+                            {
+                                "partial": "partials/admin_ecommerce_member_grade_form/_card_discount_rules.json"
+                            },
+                            {
+                                "id": "footer_buttons",
+                                "type": "basic",
+                                "name": "Div",
+                                "props": {
+                                    "className": "ecommerce-sticky-footer-buttons-between"
+                                },
+                                "children": [
+                                    {
+                                        "id": "footer_list_button",
+                                        "type": "basic",
+                                        "name": "A",
+                                        "actions": [
+                                            {
+                                                "type": "click",
+                                                "handler": "navigate",
+                                                "params": {
+                                                    "path": "/admin/ecommerce/member-grades",
+                                                    "mergeQuery": true,
+                                                    "query": {}
+                                                }
+                                            }
+                                        ],
+                                        "props": {
+                                            "href": "/admin/ecommerce/member-grades",
+                                            "className": "ecommerce-btn ecommerce-btn-outline ecommerce-flex-center ecommerce:gap-2"
+                                        },
+                                        "children": [
+                                            {
+                                                "type": "basic",
+                                                "name": "Span",
+                                                "text": "$t:common.list"
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "id": "footer_save_button",
+                                        "type": "basic",
+                                        "name": "Button",
+                                        "actions": [
+                                            {
+                                                "comment": "저장 — 추가/수정은 `route.id` 로 가른다. 초대 전용·가입 등급은 조건을 쓰지 않으므로 조건 묶음을 그대로 보내도 서버가 무시한다.\n                   규칙의 화면 전용 키(_key)는 빼고 보낸다. 성공하면 목록으로 돌아간다",
+                                                "type": "click",
+                                                "handler": "sequence",
+                                                "actions": [
+                                                    {
+                                                        "handler": "setState",
+                                                        "params": {
+                                                            "target": "local",
+                                                            "isSaving": true,
+                                                            "errors": null
+                                                        }
+                                                    },
+                                                    {
+                                                        "handler": "apiCall",
+                                                        "target": "{{route.id ? '/api/modules/sirsoft-ecommerce/admin/member-grades/' + route.id : '/api/modules/sirsoft-ecommerce/admin/member-grades'}}",
+                                                        "auth_required": true,
+                                                        "params": {
+                                                            "method": "{{route.id ? 'PUT' : 'POST'}}",
+                                                            "body": "{{(() => { const f = _local.form ?? {}; return Object.assign({}, f, { discount_rules: (f.discount_rules ?? []).map((r, i) => Object.assign({}, r, { _key: undefined, sort_order: i })) }); })()}}"
+                                                        },
+                                                        "onSuccess": [
+                                                            {
+                                                                "handler": "setState",
+                                                                "params": {
+                                                                    "target": "local",
+                                                                    "isSaving": false,
+                                                                    "hasChanges": false
+                                                                }
+                                                            },
+                                                            {
+                                                                "handler": "toast",
+                                                                "params": {
+                                                                    "type": "success",
+                                                                    "message": "{{response?.message}}"
+                                                                }
+                                                            },
+                                                            {
+                                                                "handler": "navigate",
+                                                                "params": {
+                                                                    "bypassLeaveGuard": true,
+                                                                    "path": "/admin/ecommerce/member-grades",
+                                                                    "mergeQuery": true,
+                                                                    "query": {}
+                                                                }
+                                                            }
+                                                        ],
+                                                        "onError": [
+                                                            {
+                                                                "handler": "setState",
+                                                                "params": {
+                                                                    "target": "local",
+                                                                    "isSaving": false,
+                                                                    "errors": "{{error.errors ?? { _general: [error.message] } }}"
+                                                                }
+                                                            },
+                                                            {
+                                                                "handler": "toast",
+                                                                "params": {
+                                                                    "type": "error",
+                                                                    "message": "{{error.message || '$t:common.validation_error'}}"
+                                                                }
+                                                            }
+                                                        ]
+                                                    }
+                                                ]
+                                            }
+                                        ],
+                                        "props": {
+                                            "type": "button",
+                                            "lockRepeatClick": true,
+                                            "disabled": "{{_local.isSaving || _computed.isReadOnly}}",
+                                            "className": "ecommerce-btn ecommerce-btn-primary ecommerce-flex-center ecommerce:gap-1.5"
+                                        },
+                                        "children": [
+                                            {
+                                                "type": "basic",
+                                                "name": "Icon",
+                                                "if": "{{_local.isSaving}}",
+                                                "props": {
+                                                    "name": "spinner",
+                                                    "className": "ecommerce-spinner-sm"
+                                                }
+                                            },
+                                            {
+                                                "type": "basic",
+                                                "name": "Span",
+                                                "text": "$t:common.save"
+                                            }
+                                        ]
+                                    }
+                                ]
+                            }
+                        ]
+                    }
+                ]
+            }
+        ]
+    },
+    "modals": [
+        {
+            "comment": "상시할인 규칙 추가·수정 창",
+            "partial": "partials/admin_ecommerce_member_grade_form/_modal_discount_rule.json"
+        }
+    ]
+}

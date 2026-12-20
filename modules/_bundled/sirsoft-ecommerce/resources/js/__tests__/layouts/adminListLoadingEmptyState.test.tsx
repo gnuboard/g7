@@ -44,6 +44,7 @@ import inquiryIndex from '../../../layouts/admin/admin_ecommerce_inquiry_index.j
 import wishlistIndex from '../../../layouts/admin/admin_ecommerce_wishlist_index.json';
 import reviewIndex from '../../../layouts/admin/admin_ecommerce_product_review_index.json';
 import exhibitionGrid from '../../../layouts/admin/partials/admin_ecommerce_exhibition_list/_partial_datagrid.json';
+import timeSaleGrid from '../../../layouts/admin/partials/admin_ecommerce_time_sale_list/_partial_datagrid.json';
 import couponListLayout from '../../../layouts/admin/admin_ecommerce_promotion_coupon_list.json';
 import settingsLayout from '../../../layouts/admin/admin_ecommerce_settings.json';
 import shippingPolicyFormLayout from '../../../layouts/admin/admin_ecommerce_shipping_policy_form.json';
@@ -60,6 +61,8 @@ import extraFeeTemplateModal from '../../../layouts/admin/partials/admin_ecommer
 import schedulesTab from '../../../layouts/admin/partials/admin_ecommerce_settings/_tab_schedules.json';
 import exportGrid from '../../../layouts/admin/partials/admin_ecommerce_export_index/_partial_datagrid.json';
 import personalPaymentGrid from '../../../layouts/admin/partials/admin_ecommerce_personal_payment/_partial_datagrid.json';
+import memberGradeMembersModal from '../../../layouts/admin/partials/admin_ecommerce_member_grade_index/_modal_members.json';
+import memberGradeTabPending from '../../../layouts/admin/partials/admin_ecommerce_member_grade_index/_tab_pending.json';
 
 type Node = Record<string, any>;
 
@@ -95,6 +98,10 @@ const CASES: GridCase[] = [
   { screen: '기획전 목록', layout: exhibitionGrid, source: 'exhibitions', emptyKey: 'sirsoft-ecommerce.admin.exhibition.table.empty' },
   // 개인결제 목록 — 필터 없는 0건은 기본 빈 문구, 필터가 걸리면 empty_filtered 로 갈린다
   { screen: '개인결제 목록', layout: personalPaymentGrid, source: 'personal_payments', emptyKey: 'sirsoft-ecommerce.admin.personal_payment.table.empty' },
+  { screen: '타임세일 목록', layout: timeSaleGrid, source: 'timeSales', emptyKey: 'sirsoft-ecommerce.admin.time_sale.table.empty' },
+  // 회원등급 — 등급 탭은 표가 둘(등급 표는 화면 상태 `_computed` 라 대상 밖)이라 등급별 회원 표만 떼어 넣는다
+  { screen: '회원등급 등급별 회원 표', layout: { children: findAll(memberGradeMembersModal, (n) => n.id === 'grade_members_datagrid') } as Node, source: 'memberGradeMembers', emptyKey: 'sirsoft-ecommerce.admin.member_grade.members.empty' },
+  { screen: '회원등급 변경 대기', layout: memberGradeTabPending, source: 'memberGradePending', emptyKey: 'sirsoft-ecommerce.admin.member_grade.pending.empty' },
 ];
 
 /** 스텁이 쓰는 기본 빈 문구 — 실제 DataGrid 의 `t('common.no_data')` 자리 */
@@ -544,6 +551,8 @@ describe('관리자 이커머스 목록 — 전수', () => {
     'partials/admin_ecommerce_promotion_coupon_form/_partial_usage_conditions.json (_local: 화면 상태)',
     'partials/admin_ecommerce_promotion_coupon_form/_partial_usage_conditions.json (_local: 화면 상태)',
     'partials/admin_ecommerce_promotion_coupon_form/_partial_usage_conditions.json (_local: 화면 상태)',
+    // 회원등급 등급 표 — 등급 목록을 정렬·순서 변경한 화면 계산값(`_computed.gradeRows`)을 그린다
+    'partials/admin_ecommerce_member_grade_index/_tab_grades.json (_computed: 화면 상태)',
   ];
 
   /**

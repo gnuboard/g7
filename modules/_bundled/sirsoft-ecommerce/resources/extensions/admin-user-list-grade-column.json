@@ -1,0 +1,87 @@
+{
+    "comment": "관리자 회원 목록에 「회원 등급」 열을 얹는다 — 표(users_data_grid) 열 끝과 툴바 열 선택기(column_selector) 선택지 끝에 하나씩\n  덧붙인다(소셜 로그인 플러그인의 「소셜 연결」 열과 같은 짜임). 셀 값 `row.ecommerce_grade` { id, name(지금 언어), color, locked } 는\n  `UserListGradeColumnListener` 가 페이지당 한 번의 조회로 채운다 — 회원 등급 배정 조회 권한이 없으면 키가 없고 셀은 `-`.\n  고정(자동 산정 제외) 회원은 배지 옆에 자물쇠를 둔다. 자물쇠는 장식이 아니므로 화면 낭독용 글(sr-only)을 함께 둔다.\n  주입 props 의 `<append>` 안은 항목 리스트라 열 정의를 `<item>`·`<field>` 트리로 적는다.",
+    "target_layout": "admin_user_list",
+    "priority": 220,
+    "injections": [
+        {
+            "target_id": "users_data_grid",
+            "position": "inject_props",
+            "props": {
+                "columns": {
+                    "_append": [
+                        {
+                            "field": "ecommerce_grade",
+                            "header": "$t:sirsoft-ecommerce.admin.member_grade.user_column.header",
+                            "sortable": false,
+                            "cellChildren": [
+                                {
+                                    "type": "basic",
+                                    "name": "Div",
+                                    "if": "{{!!row.ecommerce_grade}}",
+                                    "props": {
+                                        "className": "ecommerce:flex ecommerce:items-center ecommerce:gap-1"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "composite",
+                                            "name": "Badge",
+                                            "props": {
+                                                "size": "sm",
+                                                "customColor": "{{row.ecommerce_grade?.color ?? '#6B7280'}}",
+                                                "customColorStyle": "solid"
+                                            },
+                                            "text": "{{row.ecommerce_grade?.name ?? ''}}"
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Icon",
+                                            "if": "{{row.ecommerce_grade?.locked === true}}",
+                                            "props": {
+                                                "name": "lock",
+                                                "size": "sm",
+                                                "className": "ecommerce:text-amber-600 ecommerce:dark:text-amber-400",
+                                                "title": "$t:sirsoft-ecommerce.admin.member_grade.user_column.locked"
+                                            }
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "if": "{{row.ecommerce_grade?.locked === true}}",
+                                            "props": {
+                                                "className": "ecommerce:sr-only"
+                                            },
+                                            "text": "$t:sirsoft-ecommerce.admin.member_grade.user_column.locked"
+                                        }
+                                    ]
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "if": "{{!row.ecommerce_grade}}",
+                                    "props": {
+                                        "className": "ecommerce:text-gray-400 ecommerce:dark:text-gray-500"
+                                    },
+                                    "text": "-"
+                                }
+                            ]
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "target_id": "column_selector",
+            "position": "inject_props",
+            "props": {
+                "columns": {
+                    "_append": [
+                        {
+                            "field": "ecommerce_grade",
+                            "header": "$t:sirsoft-ecommerce.admin.member_grade.user_column.header"
+                        }
+                    ]
+                }
+            }
+        }
+    ]
+}

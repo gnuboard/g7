@@ -1,0 +1,58 @@
+{
+    "title": "Transaction Statement",
+    "heading": "Transaction Statement",
+    "order_number": "Order number",
+    "ordered_at": "Order date",
+    "issued_at": "Issue date",
+    "currency_unit": "Currency: {{currency}}",
+    "partial_cancel_notice": "Reflects partial cancellation on {{dates}} — based on the remaining order",
+    "supplier": "Supplier",
+    "receiver": "Recipient",
+    "company_name": "Company",
+    "ceo_name": "Representative",
+    "business_number": "Business registration no.",
+    "address": "Address",
+    "phone": "Phone",
+    "name": "Name",
+    "lines_title": "Items",
+    "columns": {
+        "product_name": "Product",
+        "option_name": "Option",
+        "quantity": "Qty",
+        "unit_price": "Unit price",
+        "sale_discount": "Sale discount",
+        "coupon_discount": "Coupon discount",
+        "amount": "Amount",
+        "tax_type": "Tax type"
+    },
+    "tax_type": {
+        "taxable": "Taxable",
+        "tax_free": "Tax-free",
+        "zero_rated": "Zero-rated",
+        "mixed": "Mixed"
+    },
+    "empty_lines": "No remaining items.",
+    "totals_title": "Totals",
+    "totals": {
+        "taxable_supply": "Supply value (taxable)",
+        "vat": "VAT",
+        "tax_free": "Tax-free amount",
+        "zero_rated": "Zero-rated amount",
+        "shipping": "Shipping",
+        "points_used": "Points used",
+        "paid": "Amount paid"
+    },
+    "discounts_title": "Discounts",
+    "discounts": {
+        "timesale": "Time sale",
+        "exhibition": "Exhibition discount",
+        "grade": "Grade discount",
+        "product_coupon": "Product coupon",
+        "order_coupon": "Order coupon",
+        "grade_shipping": "Grade shipping benefit"
+    },
+    "footer_notice": "This document confirms the transaction only and is not a tax invoice or cash receipt.",
+    "print": "Print",
+    "print_hint": "Use your browser's print function (Ctrl+P, or Cmd+P on Mac) to print.",
+    "load_failed": "Could not load the transaction statement."
+}

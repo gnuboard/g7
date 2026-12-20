@@ -162,6 +162,8 @@ Ubuntu/Debian: sudo apt install php8.x-curl && sudo systemctl restart php8.x-fpm
         'krw_only' => 'NHN KCP はウォン建ての決済のみ対応しています。',
         'order_not_found' => '注文が見つかりません。',
         'order_not_retryable' => 'この注文は再決済できません。',
+        // 이커머스가 고객 안내 사유(쿠폰 사용 불가·할인 한도 소진)로 재결제를 막았을 때 — 이커머스의 안내 문구를 그대로 싣는다
+        'retry_blocked' => ':message',
         'ownership_verification_failed' => '注文の所有者確認に失敗しました。',
         'too_many_requests' => 'リクエストが多すぎます。しばらくしてから再度お試しください。',
         'vbank_session_failed' => '仮想口座決済を準備できませんでした。しばらくしてから再度お試しください。',

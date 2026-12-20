@@ -6,7 +6,28 @@
 
 return [
     'columns' => [
+        'user_grade' => [
+            'locked' => 'Grade locked',
+            'locked_until' => 'Locked until',
+            'assigned_at' => 'Grade changed at',
+            'last_promoted_at' => 'Last promoted at',
+            'evaluated_at' => 'Last evaluated at',
+        ],
+        'member_grade' => [
+            'member_uuid' => 'Member ID',
+            'member_name' => 'Name',
+            'member_email' => 'Email',
+            'grade_name' => 'Grade',
+            'purchase_amount' => 'Counted amount',
+            'order_count' => 'Counted orders',
+            'last_confirmed_at' => 'Last purchase confirmed at',
+        ],
         'order' => [
+            'total_timesale_discount_amount' => 'Time sale discount total',
+            'total_exhibition_discount_amount' => 'Exhibition discount total',
+            'total_grade_discount_amount' => 'Grade discount total',
+            'total_sale_discount_amount' => 'Sale price discount total',
+            'total_grade_shipping_discount_amount' => 'Grade shipping discount',
             'order_number' => 'Order number',
             'order_device' => 'Order device',
             'is_first_order' => 'First order',
@@ -143,6 +164,12 @@ return [
             'refund_status' => 'Refund status',
         ],
         'order_option' => [
+            'timesale_discount_amount' => 'Time sale discount',
+            'exhibition_discount_amount' => 'Exhibition discount',
+            'grade_discount_amount' => 'Grade discount',
+            'sale_discount_amount' => 'Sale price discount subtotal',
+            'subtotal_zero_rated_amount' => 'Zero-rated subtotal',
+            'confirm_source' => 'Confirmation source',
             'sku' => 'SKU',
             'product_name' => 'Product name',
             'product_option_name' => 'Option combination',
@@ -176,6 +203,10 @@ return [
             'product_code' => 'Product code',
         ],
         'product' => [
+            'view_count' => 'Views',
+            'use_default_common_info' => 'Uses default common info',
+            'exclude_grade_discount' => 'Excluded from grade discount',
+            'grade_restriction_mode' => 'Grade restriction mode',
             'id' => 'Product ID',
             'name' => 'Product name',
             'product_code' => 'Product code',
@@ -265,6 +296,13 @@ return [
         ],
     ],
     'screen' => [
+        'member_grades' => [
+            'member' => 'Member',
+            'grade' => 'Grade',
+            'lock' => 'Lock',
+            'metrics' => 'Metrics',
+            'changed' => 'Grade changed at',
+        ],
         'orders' => [
             'ordered_at' => 'Ordered at',
             'order_number' => 'Order number',
@@ -322,6 +360,7 @@ return [
         ],
     ],
     'row_units' => [
+        'member' => 'One row per member',
         'order' => 'One row per order',
         'order_option' => 'One row per ordered item',
         'product' => 'One row per product',

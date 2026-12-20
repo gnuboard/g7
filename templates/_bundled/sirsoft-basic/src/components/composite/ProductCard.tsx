@@ -1,8 +1,15 @@
+// e2e:allow 판매가 할인 가격·배지·등급 잠금 표시 — 이 작업자는 브라우저 실행이 금지돼 Vitest(ProductCard.salePrice.test.tsx)로 대체하고, 총괄의 9절 Chrome 실측 매트릭스가 화면을 잰다.
 /**
  * ProductCard 컴포넌트
  *
  * 상품 목록에서 개별 상품을 표시하는 카드 컴포넌트입니다.
  * 다중 통화를 지원하며, 할인율 뱃지를 표시합니다.
+ *
+ * 판매가 할인: 응답에 `sale_price` 가 있고 판매가보다 낮으면 정가(없으면 판매가)를 취소선으로,
+ * 판매가 할인 후 가격을 본 가격으로 보이고 할인율은 그 취소선 가격 대비로 다시 잰다. 정액이 든 할인(`sale_discount_display`
+ * = amount)은 율 대신 1개 할인액(「3,000원 할인」)으로 보인다 — 취소선이 정가면 정가와의 차이다. `sale_badges` 는 이름 위 칩
+ * (타임세일은 남은 시간). 등급 전용 상품(`grade_restriction.purchasable === false`)은 사진 아래 잠금 띠를 그리고
+ * 담기 단추를 그리지 않는다 — 서버도 담기를 422 로 막는다.
  */
 
 import React, { useState, useSyncExternalStore } from 'react';
@@ -24,7 +31,9 @@ import { sanitizeDeferred } from '../../support/inlineStyleDeferral';
 import { mergeQueryIntoHref, useLocationSearch } from '../../support/navigationLink';
 import { usePreferredCurrency } from '../../support/preferredCurrency';
 import { getWishlistOverride, subscribeWishlistOverrides } from '../../support/wishlistOverrides';
+import { formatCurrencyHandler } from '../../handlers/formatCurrency';
 import { quickAddToCartHandler, toggleWishlistQuickHandler } from '../../handlers/productQuickActions';
+import { SaleCountdown } from './SaleCountdown';
 
 const t = (key: string, params?: Record<string, string | number>): string =>
   (window as any).G7Core?.t?.(key, params) ?? key;
@@ -45,8 +54,26 @@ const navigate = (path: string, preserveListQuery = false) => {
 };
 
 interface CurrencyPrice {
-  value: number;
+  /** 환산 금액 — 상품 응답은 price 로 싣는다 */
+  price?: number;
+  value?: number;
   formatted: string;
+}
+
+/** 판매가 할인 배지 — type 은 timesale·exhibition·grade */
+export interface SaleBadge {
+  type: 'timesale' | 'exhibition' | 'grade' | string;
+  label?: string | null;
+  ends_at?: string | null;
+  /** 응답 순간의 서버 시각 — 남은 시간을 기기 시계가 아니라 서버 시각으로 센다 */
+  server_time?: string | null;
+}
+
+/** 등급 전용 상품 표시 (PurchaseEligibilityService::gradeRestrictionOf) */
+export interface GradeRestriction {
+  min_grade_name?: string | null;
+  mode?: 'visible_locked' | 'hidden' | string;
+  purchasable?: boolean;
 }
 
 interface ProductLabel {
@@ -102,6 +129,22 @@ interface ProductCardProps {
     min_purchase_qty?: number;
     /** 전화 문의 상품 — 가격 대신 「전화 문의」를 보이고 담기 단추를 그리지 않는다 */
     is_phone_inquiry?: boolean;
+    /** 판매가 할인 후 단가 — 할인이 없으면 판매가와 같다. 옛 응답에는 없다 */
+    sale_price?: number | null;
+    sale_price_formatted?: string | null;
+    /** 판매가 대비 판매가 할인율 (%) */
+    sale_discount_rate?: number | null;
+    /** 판매가 할인 표기 방식 — 정액이 든 할인은 amount(금액), 율만이면 rate */
+    sale_discount_display?: 'rate' | 'amount' | null;
+    /** 1개 판매가 할인액 (기준통화) · 표기 · 통화별 표기 */
+    sale_discount_amount?: number | null;
+    sale_discount_amount_formatted?: string | null;
+    multi_currency_sale_discount_amount?: Record<string, CurrencyPrice> | null;
+    multi_currency_sale_price?: Record<string, CurrencyPrice> | null;
+    /** 적용된 판매가 할인 배지 */
+    sale_badges?: SaleBadge[] | null;
+    /** 등급 전용 상품이면 그 정보, 아니면 null */
+    grade_restriction?: GradeRestriction | null;
   };
   /**
    * 카드 위 장바구니·찜 단추 표시 여부 (기본 true).
@@ -183,6 +226,71 @@ const getStarTypes = (avg: number): Array<'full' | 'half' | 'empty'> => {
   });
 };
 
+/**
+ * 카드 가격 줄의 판매가 할인 판정.
+ *
+ * `sale_price` 가 판매가보다 낮을 때만 할인으로 본다(같으면 견적은 붙었지만 할인 없음). 취소선은 정가가 판매가보다 높으면
+ * 정가, 아니면 판매가이고, 보이는 할인율은 그 취소선 가격 대비로 다시 잰다 — 정가 할인과 판매가 할인이 겹치면 고객은
+ * 「정가에서 얼마나 싸졌나」를 본다.
+ *
+ * @param product 카드 상품
+ * @returns 할인 여부·취소선 기준(정가/판매가)·보이는 할인율
+ */
+export const resolveSalePricing = (product: ProductCardProps['product']): {
+  hasSale: boolean;
+  strikeBase: 'list_price' | 'selling_price' | null;
+  rate: number;
+} => {
+  const selling = Number(product.selling_price ?? 0);
+  const list = Number(product.list_price ?? 0);
+  const sale = product.sale_price;
+  // 정가 할인 판정은 종전과 같다(할인율이 있으면 정가 취소선) — 옛 응답 계약을 바꾸지 않는다
+  const hasListDiscount = (product.discount_rate ?? 0) > 0 && (list > 0 || product.list_price_formatted != null);
+  const hasSale = product.is_phone_inquiry !== true && typeof sale === 'number' && sale >= 0 && sale < selling;
+  if (!hasSale) {
+    return { hasSale: false, strikeBase: hasListDiscount ? 'list_price' : null, rate: hasListDiscount ? (product.discount_rate ?? 0) : 0 };
+  }
+  const base = hasListDiscount && list > selling ? list : selling;
+  const rate = base > 0 ? Math.round(((base - (sale as number)) / base) * 100) : 0;
+  return { hasSale: true, strikeBase: hasListDiscount && list > selling ? 'list_price' : 'selling_price', rate };
+};
+
+/**
+ * 상점의 기본 통화 코드 — 선택 통화 환산 값이 없을 때 가격에 쓰이는 통화다.
+ *
+ * @returns 기본 통화 코드 (설정을 읽지 못하면 undefined — 포맷터가 다시 고른다)
+ */
+const baseCurrencyCode = (): string | undefined => {
+  const state = (window as any).G7Core?.state?.get?.();
+  const setting = state?.modules?.['sirsoft-ecommerce']?.language_currency;
+
+  return state?.defaultCurrency || setting?.default_currency || setting?.currencies?.find((c: { is_default?: boolean }) => c.is_default)?.code;
+};
+
+/**
+ * 정가(취소선)와 할인 후 가격의 차이 문구.
+ *
+ * 화면에 보이는 두 가격의 차이여야 하므로 선택 통화의 환산 값끼리 뺀다. 환산 값이 하나라도 없으면 화면도 기본 통화 가격을
+ * 보이므로 기본 통화로 뺀다.
+ *
+ * @param product 카드 상품
+ * @param currency 선택 통화 코드
+ * @returns 통화 기호가 붙은 금액
+ */
+const listPriceGapText = (product: ProductCardProps['product'], currency: string): string => {
+  const amountOf = (prices?: Record<string, CurrencyPrice> | null): number | undefined => prices?.[currency]?.price ?? prices?.[currency]?.value;
+  const list = amountOf(product.multi_currency_list_price);
+  const sale = amountOf(product.multi_currency_sale_price);
+  const converted = list !== undefined && sale !== undefined;
+  const value = converted ? list - sale : Number(product.list_price ?? 0) - Number(product.sale_price ?? 0);
+
+  return formatCurrencyHandler({ handler: 'formatCurrency', params: { value, currencyCode: converted ? currency : baseCurrencyCode() } });
+};
+
+/** 등급 전용으로 지금 보는 사람이 살 수 없는 상품인가 */
+export const isGradeLocked = (product: ProductCardProps['product']): boolean =>
+  !!product.grade_restriction && product.grade_restriction.purchasable === false;
+
 /** 카드 위 둥근 단추 공통 모양 — 이미지 위에 놓이므로 반투명 바탕으로 어느 사진 위에서도 보이게 한다 */
 const ACTION_BUTTON_CLASS =
   'inline-flex items-center justify-center w-10 h-10 rounded-full bg-white/90 dark:bg-gray-900/80 text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-gray-700 shadow-sm hover:bg-white dark:hover:bg-gray-900 hover:text-gray-900 dark:hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed';
@@ -213,7 +321,8 @@ const ProductCardActions: React.FC<ProductCardActionsProps> = ({ product, name, 
 
   const wishKnown = typeof product.is_wishlisted === 'boolean';
   const wished = override ?? product.is_wishlisted === true;
-  const canAdd = product.sales_status === 'on_sale' && product.options_count !== 0 && product.is_phone_inquiry !== true;
+  // 등급 전용으로 살 수 없는 상품은 담기 단추를 그리지 않는다(서버도 grade_restricted 로 막는다)
+  const canAdd = product.sales_status === 'on_sale' && product.options_count !== 0 && product.is_phone_inquiry !== true && !isGradeLocked(product);
 
   if (!wishKnown && !canAdd) return null;
 
@@ -345,7 +454,7 @@ const ProductCard: React.FC<ProductCardProps> = ({
    * 다중 통화 가격을 가져옵니다.
    * 선호 통화가 없으면 기본 포맷 가격을 반환합니다.
    */
-  const getPrice = (field: 'selling_price' | 'list_price'): string | undefined => {
+  const getPrice = (field: 'selling_price' | 'list_price' | 'sale_price'): string | undefined => {
     const multiCurrencyField = `multi_currency_${field}` as keyof typeof product;
     const multiCurrencyData = product[multiCurrencyField] as Record<string, CurrencyPrice> | undefined;
 
@@ -360,9 +469,23 @@ const ProductCard: React.FC<ProductCardProps> = ({
   const displayName = product.name_localized
     ?? (typeof product.name === 'string' ? product.name : '')
     ?? '';
+  const pricing = resolveSalePricing(product);
   const sellingPrice = getPrice('selling_price');
   const listPrice = getPrice('list_price');
-  const hasDiscount = product.discount_rate && product.discount_rate > 0;
+  // 판매가 할인이 있으면 본 가격은 할인 후 단가, 취소선은 정가(없으면 판매가)
+  const mainPrice = pricing.hasSale ? (getPrice('sale_price') ?? sellingPrice) : sellingPrice;
+  const strikePrice = pricing.strikeBase === 'list_price' ? listPrice : pricing.strikeBase === 'selling_price' ? sellingPrice : undefined;
+  // 정액이 든 판매가 할인은 율 대신 1개 할인액으로 보인다 — 율로 반올림하면 0% 인 작은 정액도 보인다
+  // 취소선이 정가면 이번 할인액이 아니라 취소선과의 차이를 보인다 (Q12) — 정율 배지(resolveSalePricing)와 같은 기준이다
+  const discountAmountText = pricing.hasSale && product.sale_discount_display === 'amount'
+    ? (pricing.strikeBase === 'list_price'
+      ? listPriceGapText(product, preferredCurrency)
+      : (product.multi_currency_sale_discount_amount?.[preferredCurrency]?.formatted ?? product.sale_discount_amount_formatted ?? null))
+    : null;
+  const hasDiscount = pricing.rate > 0 || !!discountAmountText;
+  const discountLabel = discountAmountText ? t('shop.sale.amount_off', { amount: discountAmountText }) : `${pricing.rate}%`;
+  const saleBadges = (product.sale_badges ?? []).filter((b) => b && b.type);
+  const gradeLocked = isGradeLocked(product);
   const isNotOnSale = product.sales_status && product.sales_status !== 'on_sale';
   const labels = product.labels ?? [];
 
@@ -431,8 +554,18 @@ const ProductCard: React.FC<ProductCardProps> = ({
         {/* 할인율 뱃지 (좌상단) - 품절/판매중단 시 숨김 */}
         {hasDiscount && product.sales_status !== 'sold_out' && product.sales_status !== 'suspended' && (
           <Span className="absolute top-2 left-2 px-2 py-1 bg-red-600 dark:bg-red-600 text-white dark:text-white text-xs font-bold rounded">
-            {product.discount_rate}%
+            {discountLabel}
           </Span>
+        )}
+
+        {/* 등급 전용 잠금 띠 — 보이되 살 수 없는 상품 */}
+        {gradeLocked && (
+          <Div data-grade-locked="" className="absolute inset-x-0 bottom-0 flex items-center gap-1.5 px-3 py-2 bg-gray-900/85 dark:bg-gray-950/85 text-white dark:text-white text-xs font-medium">
+            <Icon name="lock" />
+            <Span className="min-w-0 truncate">
+              {t('shop.sale.grade_locked', { grade: product.grade_restriction?.min_grade_name ?? '' })}
+            </Span>
+          </Div>
         )}
       </Div>
 
@@ -451,6 +584,37 @@ const ProductCard: React.FC<ProductCardProps> = ({
             </Span>
           )}
         </Div>
+
+        {/* 판매가 할인 배지 — 타임세일은 남은 시간을 센다 */}
+        {saleBadges.length > 0 && product.is_phone_inquiry !== true && (
+          <Div data-sale-badges="" className="mt-1.5 flex flex-wrap items-center gap-1">
+            {saleBadges.map((badge, idx) => (
+              <Span
+                key={`${badge.type}-${idx}`}
+                data-sale-badge={badge.type}
+                title={badge.label ?? undefined}
+                className={
+                  badge.type === 'timesale'
+                    ? 'inline-flex items-center gap-1 max-w-full text-xs font-semibold px-1.5 py-0.5 rounded bg-red-50 dark:bg-red-900/30 text-red-700 dark:text-red-300'
+                    : badge.type === 'grade'
+                      ? 'inline-flex items-center max-w-32 truncate text-xs font-semibold px-1.5 py-0.5 rounded bg-amber-50 dark:bg-amber-900/30 text-amber-800 dark:text-amber-300'
+                      : 'inline-flex items-center max-w-32 truncate text-xs font-semibold px-1.5 py-0.5 rounded bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300'
+                }
+              >
+                {badge.type === 'timesale' ? (
+                  <>
+                    <Span>{t('shop.sale.badge_timesale')}</Span>
+                    {badge.ends_at && <SaleCountdown endsAt={badge.ends_at} serverTime={badge.server_time} showIcon={false} expiredText={t('shop.sale.ended_short')} />}
+                  </>
+                ) : badge.type === 'grade' ? (
+                  badge.label || t('shop.sale.badge_grade')
+                ) : (
+                  badge.label || t('shop.sale.badge_exhibition')
+                )}
+              </Span>
+            ))}
+          </Div>
+        )}
 
         {/* 상품명 */}
         {nameHighlighted ? (
@@ -497,13 +661,23 @@ const ProductCard: React.FC<ProductCardProps> = ({
         </Div>
 
         {/* 가격 영역 */}
-        <Div className="mt-2 flex items-baseline gap-2">
-          <Span className="font-bold text-gray-900 dark:text-white">
-            {product.is_phone_inquiry === true ? t('shop.phone_inquiry.label') : sellingPrice}
+        <Div className="mt-2 flex flex-wrap items-baseline gap-x-2">
+          {pricing.hasSale && strikePrice && (
+            <Span data-price-strike="" className="w-full text-sm text-muted line-through">
+              {strikePrice}
+            </Span>
+          )}
+          {pricing.hasSale && hasDiscount && (
+            <Span data-price-rate="" className="font-bold text-red-600 dark:text-red-400">
+              {discountLabel}
+            </Span>
+          )}
+          <Span data-price-main="" className="font-bold text-gray-900 dark:text-white">
+            {product.is_phone_inquiry === true ? t('shop.phone_inquiry.label') : mainPrice}
           </Span>
-          {listPrice && hasDiscount && (
-            <Span className="text-sm text-muted line-through">
-              {listPrice}
+          {!pricing.hasSale && strikePrice && hasDiscount && (
+            <Span data-price-strike="" className="text-sm text-muted line-through">
+              {strikePrice}
             </Span>
           )}
         </Div>

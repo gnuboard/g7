@@ -4607,12 +4607,20 @@
         "subtotal_amount_formatted": "76,000원",
         "total_discount_amount": 7500,
         "total_discount_amount_formatted": "7,500원",
+        "total_timesale_discount_amount": 3000,
+        "total_timesale_discount_amount_formatted": "3,000원",
+        "total_exhibition_discount_amount": 0,
+        "total_exhibition_discount_amount_formatted": "0원",
+        "total_grade_discount_amount": 1000,
+        "total_grade_discount_amount_formatted": "1,000원",
+        "total_sale_discount_amount": 4000,
+        "total_sale_discount_amount_formatted": "4,000원",
         "total_shipping_amount": 3000,
         "total_shipping_amount_formatted": "3,000원",
-        "total_amount": 70500,
-        "total_amount_formatted": "70,500원",
-        "total_paid_amount": 70500,
-        "total_paid_amount_formatted": "70,500원",
+        "total_amount": 66500,
+        "total_amount_formatted": "66,500원",
+        "total_paid_amount": 66500,
+        "total_paid_amount_formatted": "66,500원",
         "total_product_coupon_discount_amount": 5000,
         "total_product_coupon_discount_amount_formatted": "5,000원",
         "total_order_coupon_discount_amount": 2500,
@@ -4673,13 +4681,13 @@
         },
         "mc_total_amount": {
           "KRW": {
-            "price": 70500,
-            "formatted": "70,500원",
+            "price": 66500,
+            "formatted": "66,500원",
             "is_default": true
           },
           "USD": {
-            "price": 51.5,
-            "formatted": "$51.50",
+            "price": 48.6,
+            "formatted": "$48.60",
             "is_default": false
           }
         },
@@ -4759,8 +4767,30 @@
             "subtotal_discount_amount_formatted": "5,000원",
             "list_price": 32000,
             "list_price_formatted": "32,000원",
-            "final_amount": 53000,
-            "final_amount_formatted": "53,000원",
+            "final_amount": 49000,
+            "final_amount_formatted": "49,000원",
+            "timesale_discount_amount": 3000,
+            "timesale_discount_amount_formatted": "3,000원",
+            "exhibition_discount_amount": 0,
+            "exhibition_discount_amount_formatted": "0원",
+            "grade_discount_amount": 1000,
+            "grade_discount_amount_formatted": "1,000원",
+            "sale_discount_amount": 4000,
+            "sale_discount_amount_formatted": "4,000원",
+            "sale_discounts": [
+              {
+                "kind": "timesale",
+                "label": "주말 타임세일",
+                "amount": 3000,
+                "amount_formatted": "3,000원"
+              },
+              {
+                "kind": "grade",
+                "label": "골드 회원 할인",
+                "amount": 1000,
+                "amount_formatted": "1,000원"
+              }
+            ],
             "product_coupon_discount_amount": 5000,
             "product_coupon_discount_amount_formatted": "5,000원",
             "order_coupon_discount_amount": 2500,
@@ -4859,6 +4889,15 @@
             "list_price_formatted": "18,000원",
             "final_amount": 18000,
             "final_amount_formatted": "18,000원",
+            "timesale_discount_amount": 0,
+            "timesale_discount_amount_formatted": "0원",
+            "exhibition_discount_amount": 0,
+            "exhibition_discount_amount_formatted": "0원",
+            "grade_discount_amount": 0,
+            "grade_discount_amount_formatted": "0원",
+            "sale_discount_amount": 0,
+            "sale_discount_amount_formatted": "0원",
+            "sale_discounts": [],
             "product_coupon_discount_amount": 0,
             "product_coupon_discount_amount_formatted": "0원",
             "order_coupon_discount_amount": 0,
@@ -5034,7 +5073,7 @@
             "payment_type_label": "일반결제",
             "pg_provider": "tosspayments",
             "payment_number": "PAY-20260601-0042",
-            "paid_amount_formatted": "70,500원",
+            "paid_amount_formatted": "66,500원",
             "card_name": "신한카드",
             "card_number_masked": "****-****-****-1234",
             "card_installment_months": 0,
@@ -5147,6 +5186,15 @@
             "list_price_formatted": "32,000원",
             "final_amount": 53000,
             "final_amount_formatted": "53,000원",
+            "timesale_discount_amount": 0,
+            "timesale_discount_amount_formatted": "0원",
+            "exhibition_discount_amount": 0,
+            "exhibition_discount_amount_formatted": "0원",
+            "grade_discount_amount": 0,
+            "grade_discount_amount_formatted": "0원",
+            "sale_discount_amount": 0,
+            "sale_discount_amount_formatted": "0원",
+            "sale_discounts": [],
             "thumbnail_url": null,
             "mc_unit_price": {
               "KRW": {
@@ -5200,6 +5248,15 @@
             "list_price_formatted": "18,000원",
             "final_amount": 18000,
             "final_amount_formatted": "18,000원",
+            "timesale_discount_amount": 0,
+            "timesale_discount_amount_formatted": "0원",
+            "exhibition_discount_amount": 0,
+            "exhibition_discount_amount_formatted": "0원",
+            "grade_discount_amount": 0,
+            "grade_discount_amount_formatted": "0원",
+            "sale_discount_amount": 0,
+            "sale_discount_amount_formatted": "0원",
+            "sale_discounts": [],
             "thumbnail_url": null,
             "mc_unit_price": {
               "KRW": {
@@ -11004,6 +11061,295 @@
         "cash_receipt_issued": null,
         "can_request_cash_receipt": false
       }
+    },
+    "ongoingTimeSales": {
+      "data": [
+        {
+          "id": 1,
+          "name": "주말 타임세일",
+          "description": "주말 한정 특가",
+          "starts_at": "2026-12-19T00:00:00+09:00",
+          "ends_at": "2026-12-31T23:59:59+09:00",
+          "starts_at_display": "2026-12-19 00:00",
+          "ends_at_display": "2026-12-31 23:59",
+          "status": "ongoing",
+          "status_label": "진행 중",
+          "badge_text": "타임세일",
+          "quota_mode": "none",
+          "per_user_limit": null,
+          "allow_guest": true,
+          "products_count": 1,
+          "subscribed": false,
+          "notify_enabled": true,
+          "products": [
+            {
+              "id": 101,
+              "name": "샘플 니트 가디건",
+              "product_code": "SAMPLE-101",
+              "thumbnail_url": "",
+              "selling_price": 39000,
+              "selling_price_formatted": "39,000원",
+              "list_price": 49000,
+              "list_price_formatted": "49,000원",
+              "discount_rate": 20,
+              "sale_price": 29250,
+              "sale_price_formatted": "29,250원",
+              "sale_discount_rate": 25,
+              "sale_badges": [
+                {
+                  "type": "timesale",
+                  "label": "주말 타임세일",
+                  "ends_at": "2026-12-31T23:59:59+09:00"
+                }
+              ],
+              "grade_restriction": null
+            }
+          ]
+        }
+      ],
+      "server_time": "2026-12-19T12:00:00+09:00"
+    },
+    "upcomingTimeSales": {
+      "data": [
+        {
+          "id": 2,
+          "name": "새해 타임세일",
+          "description": "주말 한정 특가",
+          "starts_at": "2027-01-01T00:00:00+09:00",
+          "ends_at": "2027-01-03T23:59:59+09:00",
+          "starts_at_display": "2027-01-01 00:00",
+          "ends_at_display": "2027-01-03 23:59",
+          "status": "upcoming",
+          "status_label": "진행 예정",
+          "badge_text": "타임세일",
+          "quota_mode": "none",
+          "per_user_limit": null,
+          "allow_guest": true,
+          "products_count": 1,
+          "subscribed": false,
+          "notify_enabled": true,
+          "products": [
+            {
+              "id": 101,
+              "name": "샘플 니트 가디건",
+              "product_code": "SAMPLE-101",
+              "thumbnail_url": "",
+              "selling_price": 39000,
+              "selling_price_formatted": "39,000원",
+              "list_price": 49000,
+              "list_price_formatted": "49,000원",
+              "discount_rate": 20,
+              "sale_price": 29250,
+              "sale_price_formatted": "29,250원",
+              "sale_discount_rate": 25,
+              "sale_badges": [
+                {
+                  "type": "timesale",
+                  "label": "주말 타임세일",
+                  "ends_at": "2026-12-31T23:59:59+09:00"
+                }
+              ],
+              "grade_restriction": null
+            }
+          ]
+        }
+      ],
+      "server_time": "2026-12-19T12:00:00+09:00"
+    },
+    "memberGrade": {
+      "grade": {
+        "id": 2,
+        "name": "골드",
+        "rank": 2,
+        "badge_color": "#D97706",
+        "badge_icon_spec": null,
+        "benefit_text": "골드 회원 5% 할인",
+        "earn_bonus_type": "percent",
+        "earn_bonus_value": 1,
+        "shipping_benefit_type": "threshold",
+        "shipping_benefit_threshold": 30000
+      },
+      "grades": [
+        {
+          "id": 1,
+          "name": "실버",
+          "rank": 1,
+          "badge_color": "#6B7280",
+          "badge_icon_spec": null,
+          "benefit_text": "실버 회원 5% 할인",
+          "earn_bonus_type": "percent",
+          "earn_bonus_value": 1,
+          "shipping_benefit_type": "threshold",
+          "shipping_benefit_threshold": 30000,
+          "conditions": {
+            "purchase_amount": {
+              "enabled": true,
+              "min": 0
+            },
+            "order_count": {
+              "enabled": true,
+              "min": 0
+            }
+          },
+          "condition_logic": "and"
+        },
+        {
+          "id": 2,
+          "name": "골드",
+          "rank": 2,
+          "badge_color": "#D97706",
+          "badge_icon_spec": null,
+          "benefit_text": "골드 회원 5% 할인",
+          "earn_bonus_type": "percent",
+          "earn_bonus_value": 1,
+          "shipping_benefit_type": "threshold",
+          "shipping_benefit_threshold": 30000,
+          "conditions": {
+            "purchase_amount": {
+              "enabled": true,
+              "min": 300000
+            },
+            "order_count": {
+              "enabled": true,
+              "min": 3
+            }
+          },
+          "condition_logic": "and"
+        },
+        {
+          "id": 3,
+          "name": "VIP",
+          "rank": 3,
+          "badge_color": "#7C3AED",
+          "badge_icon_spec": null,
+          "benefit_text": "VIP 회원 5% 할인",
+          "earn_bonus_type": "percent",
+          "earn_bonus_value": 1,
+          "shipping_benefit_type": "threshold",
+          "shipping_benefit_threshold": 30000,
+          "conditions": {
+            "purchase_amount": {
+              "enabled": true,
+              "min": 1000000
+            },
+            "order_count": {
+              "enabled": true,
+              "min": 10
+            }
+          },
+          "condition_logic": "and"
+        }
+      ],
+      "metrics": {
+        "purchase_amount": 880000,
+        "order_count": 9,
+        "review_count": 4,
+        "photo_review_count": 1,
+        "membership_days": 420,
+        "last_purchase_days": 12,
+        "period_from": "2026-01-01",
+        "period_to": "2026-12-31"
+      },
+      "progress": {
+        "next_grade": {
+          "id": 3,
+          "name": "VIP",
+          "rank": 3,
+          "badge_color": "#7C3AED",
+          "badge_icon_spec": null,
+          "benefit_text": "VIP 회원 5% 할인",
+          "earn_bonus_type": "percent",
+          "earn_bonus_value": 1,
+          "shipping_benefit_type": "threshold",
+          "shipping_benefit_threshold": 30000
+        },
+        "remaining_amount": 120000,
+        "remaining_count": 1
+      },
+      "next_evaluation_date": "2027-01-01",
+      "demotion_forecast": null,
+      "locked": false,
+      "pending": false
+    },
+    "memberGradeHistory": {
+      "data": [
+        {
+          "id": 11,
+          "from_grade_name": {
+            "ko": "실버",
+            "en": "Silver"
+          },
+          "to_grade_name": {
+            "ko": "골드",
+            "en": "Gold"
+          },
+          "reason_type": "promoted",
+          "created_at": "2026-07-01 00:00:00"
+        },
+        {
+          "id": 10,
+          "from_grade_name": null,
+          "to_grade_name": {
+            "ko": "실버",
+            "en": "Silver"
+          },
+          "reason_type": "initial",
+          "created_at": "2025-10-25 10:12:00"
+        }
+      ],
+      "current_page": 1,
+      "last_page": 1,
+      "per_page": 10,
+      "total": 2
+    },
+    "statement": {
+      "order_number": "ORD-20261219-0001",
+      "ordered_at": "2026-12-19",
+      "issued_at": "2026-12-19",
+      "currency": "KRW",
+      "partial_cancel_dates": [],
+      "supplier": {
+        "company_name": "샘플상점",
+        "ceo_name": "홍길동",
+        "business_number": "123-45-67890",
+        "address": "서울시 중구 세종대로 1",
+        "phone": "02-000-0000"
+      },
+      "receiver": {
+        "name": "김구매",
+        "phone": "010-0000-0000"
+      },
+      "lines": [
+        {
+          "product_name": "샘플 니트 가디건",
+          "option_name": "색상: 회색",
+          "quantity": 1,
+          "unit_price": 39000,
+          "sale_discount": 9750,
+          "coupon_discount": 1000,
+          "amount": 28250,
+          "tax_type": "taxable"
+        }
+      ],
+      "totals": {
+        "taxable_supply": 25682,
+        "vat": 2568,
+        "tax_free": 0,
+        "zero_rated": 0,
+        "shipping": 0,
+        "points_used": 0,
+        "paid": 28250
+      },
+      "discounts": [
+        {
+          "key": "timesale",
+          "amount": 9750
+        },
+        {
+          "key": "product_coupon",
+          "amount": 1000
+        }
+      ]
     }
   },
   "byEndpointPattern": {

@@ -213,6 +213,7 @@ return [
 
         // Formatting (for Coupon model accessors)
         'benefit_fixed_format' => ':amount off',
+        'benefit_fixed_with_max_format' => ':amount off (up to :max)',
         'benefit_rate_format' => ':rate% off',
         'benefit_rate_with_max_format' => ':rate% off (max :max)',
         'valid_days_format' => ':days day from issue date|:days days from issue date',
@@ -432,6 +433,7 @@ return [
         'already_downloaded' => 'Coupon already downloaded.',
         'download_limit_exceeded' => 'Download limit exceeded.',
         'not_downloadable' => 'This coupon is not available for download.',
+        'grade_not_eligible' => 'This coupon is only available to certain member grades.',
         'quantity_exhausted' => 'Coupon quantity exhausted.',
         'issue_period_expired' => 'Coupon issue period has ended.',
         'validity_not_configured' => 'This coupon cannot be issued because its validity period is not configured. Please contact the administrator.',
@@ -454,6 +456,7 @@ return [
                 'admin' => 'Granted by administrator',
                 'signup' => 'Signup reward',
                 'personal_payment' => 'Personal payment',
+                'grade' => 'Membership grade reward',
             ],
             'restore_reason' => [
                 'cancel' => 'Order cancellation',
@@ -1513,6 +1516,8 @@ return [
             'app_name' => 'Site name',
             'order_number' => 'Order number',
             'total_amount' => 'Payment amount',
+            'sale_discount_amount' => 'Sale discount amount (time sale, exhibition and member grade discounts combined; empty if none)',
+            'sale_discount_note' => 'Sale discount note placed right after the payment amount (empty if there is no discount)',
             'order_url' => 'Order details URL',
             'site_url' => 'Site URL',
             'shipping_recipient_name' => 'Shipping recipient name',
@@ -1569,8 +1574,39 @@ return [
             'subject' => 'Subject entered by the administrator',
             'message' => 'Body entered by the administrator (line breaks preserved)',
             'desired_delivery_date' => 'Preferred delivery date (empty if not chosen)',
+            'confirm_source' => 'Who confirmed the purchase (customer, automatic or administrator)',
+            'items_summary' => 'Item summary (up to 3 items plus the number of others)',
+            'confirm_date' => 'Scheduled automatic purchase confirmation date',
+            'days_left' => 'Days left',
+            'order_path' => 'Order details path (without the site address)',
+            'earn_points' => 'Mileage to be earned',
+            'earn_when' => 'When mileage is earned (right away or after N days)',
+            'review_url' => 'Write a review URL',
+            'grade_name' => 'Grade name',
+            'benefit_text' => 'Grade benefit description',
+            'grade_url' => 'My grade URL',
+            'grade_path' => 'My grade path (without the site address)',
+            'evaluation_date' => 'Next evaluation date',
+            'expected_grade_name' => 'Expected new grade',
+            'remaining_amount' => 'Amount short of keeping the grade',
+            'time_sale_name' => 'Time sale name',
+            'starts_at' => 'Start time',
+            'ends_at' => 'End time',
+            'time_sale_url' => 'Time sale URL',
+            'time_sale_path' => 'Time sale path (without the site address)',
+            'products_summary' => 'Three featured products',
+            'unsubscribe_url' => 'Cancel alert URL (cancel on the sale page after signing in)',
         ],
         'by_type' => [
+            'order_auto_confirm_notice' => [
+                'claim_url' => 'Exchange/return request URL (order details)',
+            ],
+            'order_auto_confirmed' => [
+                'claim_url' => 'Exchange/return request URL (order details)',
+            ],
+            'member_grade_demotion_notice' => [
+                'remaining_count' => 'Number of orders short of keeping the grade',
+            ],
             'coupon_expiring_soon' => [
                 'count' => 'Number of coupons expiring soon',
                 'earliest_expires_date' => 'Earliest expiry date',
@@ -1704,6 +1740,37 @@ return [
                 'net_sales' => 'Net sales',
             ],
         ],
+        'auto_confirm_purchases' => [
+            'disabled' => 'Auto purchase confirmation is turned off.',
+            'invalid_now' => 'Could not read the reference time.',
+            'order_line' => 'Order: :order_number (:count items)',
+            'summary' => 'Auto purchase confirmation - :orders orders, :options items, :failed failed',
+        ],
+        'notify_auto_confirm' => [
+            'disabled' => 'Auto confirmation notices are turned off.',
+            'invalid_date' => 'Invalid date format (YYYY-MM-DD).',
+            'summary' => 'Auto confirmation notices - :orders orders, :options items',
+        ],
+        'evaluate_member_grades' => [
+            'invalid_date' => 'Invalid date format (YYYY-MM-DD).',
+            'not_evaluation_day' => 'Today is not a grade evaluation day.',
+            'already_running' => 'Another grade evaluation is running, so the scheduled evaluation was not performed. Run it again with --force after it finishes.',
+            'summary' => 'Grade evaluation - :evaluated members, :promoted promoted, :demoted demoted, :pending pending approval',
+        ],
+        'process_sale_transitions' => [
+            'summary' => 'Sale transitions — started :started, ended :ended, start notices :notified',
+        ],
+        'grant_grade_benefits' => [
+            'summary' => ':date grade benefits — coupons :coupons, mileage :mileage',
+        ],
+        'expire_grade_locks' => [
+            'summary' => 'Expired grade locks - :count members',
+        ],
+        'notify_grade_demotion' => [
+            'disabled' => 'Demotion notices are turned off.',
+            'not_notice_day' => 'Today is not a demotion notice day.',
+            'summary' => 'Demotion notices - :count members',
+        ],
         'cancel_pending_orders' => [
             'disabled' => 'The auto-cancel feature is disabled.',
             'dry_run_start' => 'Checking orders past the payment due date...',
@@ -1775,6 +1842,10 @@ return [
     ],
     // Seeder console output (module:install, module:seed)
     'seeders' => [
+        'member_grade' => [
+            'skipped' => 'Member grades already exist, so the default grade was not added.',
+            'created' => 'Added the default member grade ":name".',
+        ],
         'issue162_measure' => [
             'guard' => 'The browser measurement seeder runs only from the CLI with G7_PLAYWRIGHT_BYPASS=1.',
             'product' => '  - Measurement product #:id (option #:option_id)',
@@ -2154,5 +2225,45 @@ return [
         'order_default_title' => 'Additional payment for order :order_number',
         'mileage_payment' => 'Mileage',
         'updated_notice' => 'The request has been updated.',
+    ],
+    'notification' => [
+        'sale_discount_note' => '(includes :amount sale discount)',
+        'and_more' => 'and :count more',
+        'earn_after_days' => 'credited in :days days',
+        'earn_now' => 'credited now',
+        'confirm_source' => [
+            'user' => 'Customer',
+            'guest' => 'Customer',
+            'admin' => 'Administrator',
+            'auto' => 'Automatic',
+        ],
+    ],
+    'time_sale' => [
+        'fetched' => 'Time sales loaded.',
+        'created' => 'Time sale created.',
+        'updated' => 'Time sale saved.',
+        'deleted' => 'Time sale deleted.',
+        'visibility_updated' => 'Time sale visibility changed.',
+        'bulk_visibility_updated' => 'Changed the visibility of :count time sale(s).',
+        'bulk_deleted' => 'Deleted :count time sale(s).',
+        'subscribed' => 'You will be notified when the sale starts.',
+        'unsubscribed' => 'Start notification cancelled.',
+    ],
+    'member_grade' => [
+        'fetched' => 'Member grade information loaded.',
+        'created' => 'Grade added.',
+        'icon_uploaded' => 'Badge icon uploaded. Save the grade to apply it.',
+        'updated' => 'Grade saved.',
+        'deleted' => 'Grade deleted.',
+        'reordered' => 'Grade order changed.',
+        'assigned' => 'Changed the grade of :count members.',
+        'approved' => 'Approved :count changes.',
+        'rejected' => 'Rejected :count changes.',
+        'policy_saved' => 'Grade policy saved.',
+        'benefit_memo' => [
+            'periodic_mileage' => ':grade grade periodic mileage',
+            'promotion_mileage' => ':grade grade promotion mileage',
+        ],
+        'evaluated' => 'Grade evaluation ran.',
     ],
 ];

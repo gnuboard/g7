@@ -17,6 +17,9 @@ export type { NotificationCenterProps, NotificationItem } from './NotificationCe
 export { default as ProductCard } from './ProductCard';
 export { BrandMark } from './BrandMark';
 export type { BrandMarkProps, BrandMarkData } from './BrandMark';
+// 타임세일 카운트다운 — 서버 시각(server_time)으로 시차를 보정해 1초마다 센다
+export { SaleCountdown } from './SaleCountdown';
+export type { SaleCountdownProps } from './SaleCountdown';
 export { default as ImageGallery } from './ImageGallery';
 export { default as ProductImageViewer } from './ProductImageViewer';
 export { default as QuantitySelector } from './QuantitySelector';
@@ -105,6 +108,8 @@ export const compositeComponents = {
   ProductCard: () => import('./ProductCard'),
   // 결제 브랜드 마크(배지/SVG) — 카탈로그 _cached_brand_mark 를 데이터 기반 렌더
   BrandMark: () => import('./BrandMark'),
+  // 타임세일 카운트다운 — 등록맵에 없으면 편집기 캔버스 번들에서 빠진다
+  SaleCountdown: () => import('./SaleCountdown'),
   ImageGallery: () => import('./ImageGallery'),
   ProductImageViewer: () => import('./ProductImageViewer'),
   QuantitySelector: () => import('./QuantitySelector'),

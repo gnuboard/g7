@@ -20,7 +20,7 @@
             }
         },
         {
-            "comment": "탭 삭제 확인 창의 [삭제] — 그 탭과 그 탭에 놓인 구역을 함께 지우고, 그 탭을 보고 있었으면 공통으로 돌아간다",
+            "comment": "탭 삭제 확인 창의 [삭제] — 그 탭과 그 탭에 놓인 구역을 함께 지우고, 그 탭을 보고 있었으면 공통으로 돌아간다.\n      구역 오류의 열쇠는 배열 순번(`sections.N…`)이라, 구역을 빼거나 옮기는 동작은 모두 그 오류를 지운다(다른 구역에 붙지 않게 — 저장하면 다시 매겨진다)",
             "event": "sirsoft-ecommerce:exhibition-tab-delete",
             "handler": "setState",
             "params": {
@@ -28,6 +28,7 @@
                 "form.tabs": "{{(_local.form?.tabs ?? []).filter(t => t.key !== _eventData?.key)}}",
                 "form.sections": "{{(_local.form?.sections ?? []).filter(s => s.tab_key !== _eventData?.key)}}",
                 "ui.activePosition": "{{(_local.ui?.activePosition ?? 'common') === _eventData?.key ? 'common' : (_local.ui?.activePosition ?? 'common')}}",
+                "errors": "{{Object.keys(_local.errors ?? []).some(k => !k.startsWith('sections.') && _local.errors[k]) ? Object.fromEntries(Object.keys(_local.errors).map(k => [k, k.startsWith('sections.') ? null : _local.errors[k]])) : null}}",
                 "hasChanges": true
             }
         },
@@ -41,6 +42,7 @@
                 "form.tabs": [],
                 "form.use_tabs": false,
                 "ui.activePosition": "common",
+                "errors": "{{Object.keys(_local.errors ?? []).some(k => !k.startsWith('sections.') && _local.errors[k]) ? Object.fromEntries(Object.keys(_local.errors).map(k => [k, k.startsWith('sections.') ? null : _local.errors[k]])) : null}}",
                 "hasChanges": true
             }
         }
@@ -776,6 +778,7 @@
                                                         "params": {
                                                             "target": "local",
                                                             "form.sections": "{{(_local.form?.sections ?? []).map((s, i, a) => i === sec._prev ? a[sec._fi] : (i === sec._fi ? a[sec._prev] : s))}}",
+                                                            "errors": "{{Object.keys(_local.errors ?? []).some(k => !k.startsWith('sections.') && _local.errors[k]) ? Object.fromEntries(Object.keys(_local.errors).map(k => [k, k.startsWith('sections.') ? null : _local.errors[k]])) : null}}",
                                                             "hasChanges": true
                                                         }
                                                     }
@@ -809,6 +812,7 @@
                                                         "params": {
                                                             "target": "local",
                                                             "form.sections": "{{(_local.form?.sections ?? []).map((s, i, a) => i === sec._next ? a[sec._fi] : (i === sec._fi ? a[sec._next] : s))}}",
+                                                            "errors": "{{Object.keys(_local.errors ?? []).some(k => !k.startsWith('sections.') && _local.errors[k]) ? Object.fromEntries(Object.keys(_local.errors).map(k => [k, k.startsWith('sections.') ? null : _local.errors[k]])) : null}}",
                                                             "hasChanges": true
                                                         }
                                                     }
@@ -844,6 +848,7 @@
                                                 "params": {
                                                     "target": "local",
                                                     "form.sections": "{{(_local.form?.sections ?? []).filter(s => s.key !== sec.key)}}",
+                                                    "errors": "{{Object.keys(_local.errors ?? []).some(k => !k.startsWith('sections.') && _local.errors[k]) ? Object.fromEntries(Object.keys(_local.errors).map(k => [k, k.startsWith('sections.') ? null : _local.errors[k]])) : null}}",
                                                     "hasChanges": true
                                                 }
                                             }
@@ -893,6 +898,7 @@
                                                         "params": {
                                                             "target": "local",
                                                             "form.sections": "{{[...(_local.form?.sections ?? []).filter(s => s.key !== sec.key), { ...((_local.form?.sections ?? []).find(s => s.key === sec.key) ?? {}), tab_key: $event.target.value || null }]}}",
+                                                            "errors": "{{Object.keys(_local.errors ?? []).some(k => !k.startsWith('sections.') && _local.errors[k]) ? Object.fromEntries(Object.keys(_local.errors).map(k => [k, k.startsWith('sections.') ? null : _local.errors[k]])) : null}}",
                                                             "hasChanges": true
                                                         }
                                                     }
@@ -949,9 +955,10 @@
                                         ]
                                     },
                                     {
+                                        "comment": "칸 아래에 따로 보이는 오류(할인 표 줄·상품 목록)는 여기서 되풀이하지 않는다",
                                         "type": "basic",
                                         "name": "Ul",
-                                        "if": "{{Object.keys(_local.errors ?? {}).some(k => k === 'sections.' + sec._fi || k.startsWith('sections.' + sec._fi + '.'))}}",
+                                        "if": "{{Object.keys(_local.errors ?? {}).some(k => (k === 'sections.' + sec._fi || k.startsWith('sections.' + sec._fi + '.')) && !k.startsWith('sections.' + sec._fi + '.discount.rates.') && !k.startsWith('sections.' + sec._fi + '.product_ids'))}}",
                                         "props": {
                                             "className": "ecommerce:list-disc ecommerce:list-inside ecommerce:space-y-1"
                                         },
@@ -960,7 +967,7 @@
                                                 "type": "basic",
                                                 "name": "Li",
                                                 "iteration": {
-                                                    "source": "{{Object.entries(_local.errors ?? {}).filter(([k]) => k === 'sections.' + sec._fi || k.startsWith('sections.' + sec._fi + '.')).flatMap(([, m]) => Array.isArray(m) ? m : [m])}}",
+                                                    "source": "{{Object.entries(_local.errors ?? {}).filter(([k]) => (k === 'sections.' + sec._fi || k.startsWith('sections.' + sec._fi + '.')) && !k.startsWith('sections.' + sec._fi + '.discount.rates.') && !k.startsWith('sections.' + sec._fi + '.product_ids')).flatMap(([, m]) => Array.isArray(m) ? m : [m])}}",
                                                     "item_var": "secErr"
                                                 },
                                                 "props": {
@@ -982,6 +989,7 @@
                             "params": {
                                 "target": "local",
                                 "form.sections": "{{(() => { const sorted = $sortedItems.map(x => { const o = { ...x }; delete o._fi; delete o._vi; delete o._prev; delete o._next; return o; }); const all = _local.form?.sections ?? []; const useTabs = _local.form?.use_tabs === true; const posKey = useTabs && (_local.ui?.activePosition ?? 'common') !== 'common' ? _local.ui.activePosition : null; const pos = all.map((s, i) => (!useTabs || (s.tab_key ?? null) === posKey) ? i : -1).filter(i => i >= 0); return all.map((s, i) => pos.indexOf(i) >= 0 ? sorted[pos.indexOf(i)] : s); })()}}",
+                                "errors": "{{Object.keys(_local.errors ?? []).some(k => !k.startsWith('sections.') && _local.errors[k]) ? Object.fromEntries(Object.keys(_local.errors).map(k => [k, k.startsWith('sections.') ? null : _local.errors[k]])) : null}}",
                                 "hasChanges": true
                             }
                         }

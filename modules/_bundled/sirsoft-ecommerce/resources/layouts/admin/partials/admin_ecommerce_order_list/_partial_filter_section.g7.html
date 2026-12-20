@@ -508,6 +508,42 @@ $t:sirsoft-ecommerce.admin.order.filter.member_type</span>
           </on>
         </select>
       </div>
+      <!-- F-180 ~ F-181 주문 당시 등급 필터 — 주문을 넣을 때 동결한 회원 등급으로 거른다(지금 등급이 아니다). 여러 등급을 함께 고를 수 있고
+        URL 에는 쉼표로 이어 `user_grade_ids=3,5` 로 실린다. 「등급 없음」(0)은 비회원·등급 기능 전 주문이다.
+        등급 목록을 받지 못하면(등급 읽기 권한 없음 등) 행을 숨긴다 -->
+      <div data-ref="user_grade_filter_row" data-if="{{(_computed.memberGradeOptions ?? []).length > 0}}" data-slot="{{(_local.visibleFilters || []).includes('userGrade') ? 'basic_filters' : 'detail_filters'}}" data-slot-order="16" class="ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-start">
+        <responsive on="portable" class="ecommerce:flex ecommerce:gap-2 ecommerce:flex-col ecommerce:items-start"/>
+        <!-- E-016 편집모드 체크박스 -->
+        <input type="checkbox" aria-label="$t:sirsoft-ecommerce.admin.order.filter.user_grade" class="{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2' : 'ecommerce:hidden ecommerce-hidden'}}" checked="{{(_local.visibleFilters || []).includes('userGrade')}}">
+          <on type="change">
+            <set-state target="_local" visibleFilters="{{(_local.visibleFilters || []).includes('userGrade') ? (_local.visibleFilters || []).filter(f => f !== 'userGrade') : [...(_local.visibleFilters || []), 'userGrade']}}"/>
+          </on>
+        </input>
+        <!-- F-180 -->
+        <span data-ref="f_180_user_grade_label" class="ecommerce:text-sm ecommerce:text-gray-600 ecommerce:block ecommerce:mb-2 ecommerce:dark:text-gray-400 ecommerce:w-20">
+          <responsive on="768-" class="ecommerce:text-sm ecommerce:text-gray-600 ecommerce:dark:text-gray-400 ecommerce:mb-0 ecommerce:shrink-0 ecommerce:flex ecommerce:items-center ecommerce:w-20"/>
+$t:sirsoft-ecommerce.admin.order.filter.user_grade</span>
+        <div class="ecommerce-filter-options">
+          <!-- F-181 등급 체크박스 — 값은 등급 id(숫자). 이름은 언어마다 바뀌므로 담지 않는다 -->
+          <label data-each="grade in _computed.memberGradeOptions" class="ecommerce-filter-option ecommerce-text-label">
+            <input type="checkbox" class="ecommerce-checkbox" checked="{{(_local.filter.userGradeIds || []).includes(grade.id)}}">
+              <on type="change">
+                <action handler="sirsoft-ecommerce.toggleArrayValue" target="_local" path="filter.userGradeIds" value="{{grade.id}}"/>
+              </on>
+            </input>
+            <span>{{grade.name}}</span>
+          </label>
+          <label class="ecommerce-filter-option ecommerce-text-label">
+            <input type="checkbox" class="ecommerce-checkbox" checked="{{(_local.filter.userGradeIds || []).includes(0)}}">
+              <on type="change">
+                <!-- 등급 없음 — 비회원 주문과 등급 기능이 생기기 전 주문 -->
+                <action handler="sirsoft-ecommerce.toggleArrayValue" target="_local" path="filter.userGradeIds" :value="0"/>
+              </on>
+            </input>
+            <span>$t:sirsoft-ecommerce.admin.order.filter.user_grade_none</span>
+          </label>
+        </div>
+      </div>
       <!-- F-200 ~ F-2xx 클레임 기준 필터 (D22) — 이 주문에 접수된 클레임의 유무·유형별 상태·귀책·신청일로 주문을 거른다 -->
       <div data-ref="claim_filter_row" data-slot="{{(_local.visibleFilters || []).includes('claim') ? 'basic_filters' : 'detail_filters'}}" data-slot-order="15" class="ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-start">
         <responsive on="portable" class="ecommerce:flex ecommerce:gap-2 ecommerce:flex-col ecommerce:items-start"/>
@@ -884,11 +920,12 @@ $t:sirsoft-ecommerce.admin.order.filter.claim.requested_at</span>
               <field name="claimFaultTypes" value="{{preset.conditions?.claimFaultTypes || []}}"/>
               <field name="claimRequestedFrom" value="{{preset.conditions?.claimRequestedFrom || ''}}"/>
               <field name="claimRequestedTo" value="{{preset.conditions?.claimRequestedTo || ''}}"/>
+              <field name="userGradeIds" value="{{preset.conditions?.userGradeIds || []}}"/>
             </field>
           </set-state>
           <!-- audit:allow layout-list-context-navigate-merge-query 프리셋 적용 — 프리셋은 조건 세트를 통째로 갈아끼우는 것이므로 병합하면 직전 조건(회원구분 등 여기 열거되지 않은 필터)이 화면에 보이지 않는 채로 남는다. -->
           <navigate path="/admin/ecommerce/orders" :replace="true" :mergeQuery="false" transition_overlay_target="order_datagrid__body">
-            <query :page="1" preset_id="{{preset.id}}" search_field="{{(preset.conditions?.searchField || 'all') !== 'all' ? preset.conditions?.searchField : null}}" search_keyword="{{preset.conditions?.searchKeyword || null}}" date_type="{{(preset.conditions?.dateType || 'order_date') !== 'order_date' ? preset.conditions?.dateType : null}}" start_date="{{preset.conditions?.startDate || null}}" end_date="{{preset.conditions?.endDate || null}}" order_status[]="{{(preset.conditions?.orderStatus || []).length > 0 ? preset.conditions?.orderStatus : null}}" shipping_type[]="{{(preset.conditions?.deliveryMethods || []).length > 0 ? preset.conditions?.deliveryMethods : null}}" payment_method[]="{{(preset.conditions?.paymentMethods || []).length > 0 ? preset.conditions?.paymentMethods : null}}" category1="{{preset.conditions?.category1 || null}}" category2="{{preset.conditions?.category2 || null}}" category3="{{preset.conditions?.category3 || null}}" category4="{{preset.conditions?.category4 || null}}" min_amount="{{preset.conditions?.minPrice || null}}" max_amount="{{preset.conditions?.maxPrice || null}}" country_codes[]="{{(preset.conditions?.countries || []).length > 0 ? preset.conditions?.countries : null}}" order_device[]="{{(preset.conditions?.devices || []).length > 0 ? preset.conditions?.devices : null}}" shipping_policy_id="{{preset.conditions?.shippingPolicy || null}}" min_shipping_amount="{{preset.conditions?.minShippingFee || null}}" max_shipping_amount="{{preset.conditions?.maxShippingFee || null}}" orderer_uuid="{{preset.conditions?.ordererUuid || null}}" member_type="{{preset.conditions?.memberType || null}}" claim_presence="{{preset.conditions?.claimPresence || null}}" claim_exchange_statuses[]="{{(preset.conditions?.claimExchangeStatuses || []).length > 0 ? preset.conditions?.claimExchangeStatuses : null}}" claim_return_statuses[]="{{(preset.conditions?.claimReturnStatuses || []).length > 0 ? preset.conditions?.claimReturnStatuses : null}}" claim_refund_statuses[]="{{(preset.conditions?.claimRefundStatuses || []).length > 0 ? preset.conditions?.claimRefundStatuses : null}}" claim_cancel_types[]="{{(preset.conditions?.claimCancelTypes || []).length > 0 ? preset.conditions?.claimCancelTypes : null}}" claim_fault_types[]="{{(preset.conditions?.claimFaultTypes || []).length > 0 ? preset.conditions?.claimFaultTypes : null}}" claim_requested_from="{{preset.conditions?.claimRequestedFrom || null}}" claim_requested_to="{{preset.conditions?.claimRequestedTo || null}}"/>
+            <query :page="1" preset_id="{{preset.id}}" search_field="{{(preset.conditions?.searchField || 'all') !== 'all' ? preset.conditions?.searchField : null}}" search_keyword="{{preset.conditions?.searchKeyword || null}}" date_type="{{(preset.conditions?.dateType || 'order_date') !== 'order_date' ? preset.conditions?.dateType : null}}" start_date="{{preset.conditions?.startDate || null}}" end_date="{{preset.conditions?.endDate || null}}" order_status[]="{{(preset.conditions?.orderStatus || []).length > 0 ? preset.conditions?.orderStatus : null}}" shipping_type[]="{{(preset.conditions?.deliveryMethods || []).length > 0 ? preset.conditions?.deliveryMethods : null}}" payment_method[]="{{(preset.conditions?.paymentMethods || []).length > 0 ? preset.conditions?.paymentMethods : null}}" category1="{{preset.conditions?.category1 || null}}" category2="{{preset.conditions?.category2 || null}}" category3="{{preset.conditions?.category3 || null}}" category4="{{preset.conditions?.category4 || null}}" min_amount="{{preset.conditions?.minPrice || null}}" max_amount="{{preset.conditions?.maxPrice || null}}" country_codes[]="{{(preset.conditions?.countries || []).length > 0 ? preset.conditions?.countries : null}}" order_device[]="{{(preset.conditions?.devices || []).length > 0 ? preset.conditions?.devices : null}}" shipping_policy_id="{{preset.conditions?.shippingPolicy || null}}" min_shipping_amount="{{preset.conditions?.minShippingFee || null}}" max_shipping_amount="{{preset.conditions?.maxShippingFee || null}}" orderer_uuid="{{preset.conditions?.ordererUuid || null}}" member_type="{{preset.conditions?.memberType || null}}" user_grade_ids="{{(preset.conditions?.userGradeIds || []).length > 0 ? preset.conditions.userGradeIds.join(',') : null}}" claim_presence="{{preset.conditions?.claimPresence || null}}" claim_exchange_statuses[]="{{(preset.conditions?.claimExchangeStatuses || []).length > 0 ? preset.conditions?.claimExchangeStatuses : null}}" claim_return_statuses[]="{{(preset.conditions?.claimReturnStatuses || []).length > 0 ? preset.conditions?.claimReturnStatuses : null}}" claim_refund_statuses[]="{{(preset.conditions?.claimRefundStatuses || []).length > 0 ? preset.conditions?.claimRefundStatuses : null}}" claim_cancel_types[]="{{(preset.conditions?.claimCancelTypes || []).length > 0 ? preset.conditions?.claimCancelTypes : null}}" claim_fault_types[]="{{(preset.conditions?.claimFaultTypes || []).length > 0 ? preset.conditions?.claimFaultTypes : null}}" claim_requested_from="{{preset.conditions?.claimRequestedFrom || null}}" claim_requested_to="{{preset.conditions?.claimRequestedTo || null}}"/>
           </navigate>
           <toast type="info" message="$t:sirsoft-ecommerce.admin.order.preset.applied|name={{preset.name}}"/>
         </on>
@@ -948,6 +985,8 @@ $t:sirsoft-ecommerce.admin.order.filter.claim.requested_at</span>
             <item field="order_amount" header="$t:sirsoft-ecommerce.admin.order.column.order_amount" :required="true"/>
             <item field="order_status" header="$t:sirsoft-ecommerce.admin.order.column.order_status" :required="true"/>
             <item field="orderer" header="$t:sirsoft-ecommerce.admin.order.column.orderer"/>
+            <item field="user_grade" header="$t:sirsoft-ecommerce.admin.order.column.user_grade"/>
+            <item field="discount" header="$t:sirsoft-ecommerce.admin.order.column.discount"/>
             <item field="payment_method" header="$t:sirsoft-ecommerce.admin.order.column.payment_method"/>
             <item field="delivery_method" header="$t:sirsoft-ecommerce.admin.order.column.delivery_method"/>
             <item field="country" header="$t:sirsoft-ecommerce.admin.order.column.country"/>
@@ -961,6 +1000,8 @@ $t:sirsoft-ecommerce.admin.order.filter.claim.requested_at</span>
             <item>order_amount</item>
             <item>order_status</item>
             <item>orderer</item>
+            <item>user_grade</item>
+            <item>discount</item>
             <item>payment_method</item>
             <item>delivery_method</item>
             <item>country</item>
@@ -1054,6 +1095,7 @@ $t:sirsoft-ecommerce.admin.order.filter.claim.requested_at</span>
                   <field name="claimFaultTypes" :value="[]"/>
                   <field name="claimRequestedFrom" value=""/>
                   <field name="claimRequestedTo" value=""/>
+                  <field name="userGradeIds" :value="[]"/>
                 </field>
               </set-state>
               <!-- audit:allow layout-list-context-navigate-merge-query 필터 초기화 — 걸려 있던 조건을 전부 비우는 것이 이 버튼의 목적이므로 병합하지 않는다. -->

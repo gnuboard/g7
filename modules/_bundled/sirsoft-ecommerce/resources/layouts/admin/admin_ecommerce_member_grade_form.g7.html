@@ -1,0 +1,163 @@
+<!-- 회원등급 추가·수정 (운영자) — 한 레이아웃이 두 진입을 겸한다: 추가(`route.id` 없음) · 수정(`route.id`).
+  카드 네 장: 기본 정보(이름·배지·혜택 안내문·가입 등급·초대 전용) / 승급 조건(항목별 스위치·값·묶음·전환 방식) /
+  혜택(적립 추가·배송비·정기 적립금·승급 축하 적립금 — 등급 쿠폰은 쿠폰 관리에서 만든다) / 상시할인 규칙(표 + 규칙 창).
+  작업본은 `_local.form` 이고 카드 입력은 폼 자동 바인딩(data-key="form")이다. 상시할인 규칙 창은 별도 컨텍스트라
+  작업 중인 규칙을 _global.memberGradeRule 에 싣고, [적용] 을 사건(`sirsoft-ecommerce:member-grade-rule-save`)으로 돌려받아 표에 반영한다.
+  추가할 때 순위(rank)는 지금 가장 높은 등급 + 1 이다(높을수록 위 — 순서는 목록 화면에서 바꾼다). -->
+<layout name="admin_ecommerce_member_grade_form" version="1.0.0" extends="_admin_base">
+  <meta leave_guard="{{_local.hasChanges === true}}" title="{{route.id ? '$t:sirsoft-ecommerce.admin.member_grade.form.title_edit' : '$t:sirsoft-ecommerce.admin.member_grade.form.title_create'}}"/>
+  <!-- 수정 진입 — 등급 하나(상시할인 규칙 포함)를 작업본에 그대로 담는다 -->
+  <data-source id="memberGrade" label_key="$t:sirsoft-ecommerce.admin.member_grade.data_source.memberGrade" type="api" endpoint="/api/modules/sirsoft-ecommerce/admin/member-grades/{{route.id}}" method="GET" if="{{!!route.id}}" initLocal="form" :refetchOnMount="true" :auto_fetch="true" :auth_required="true" loading_strategy="blocking">
+    <error-handling>
+      <on-code code="403">
+        <show-error-page target="content"/>
+      </on-code>
+      <on-code code="404">
+        <show-error-page target="content"/>
+      </on-code>
+      <default>
+        <conditions>
+          <when if="{{error.refetch}}">
+            <toast type="error" message="$t:core.errors.refresh_failed"/>
+          </when>
+          <else>
+            <show-error-page errorCode="{{error.status}}" target="content"/>
+          </else>
+        </conditions>
+      </default>
+    </error-handling>
+  </data-source>
+  <!-- 등급 목록 — 추가할 때 순위(가장 높은 rank + 1)·최대 개수·권한을 읽는다. 수정 진입에서도 권한(can_update)을 여기서 읽는다 -->
+  <data-source id="memberGradeList" label_key="$t:sirsoft-ecommerce.editor.data_source.memberGrades" type="api" endpoint="/api/modules/sirsoft-ecommerce/admin/member-grades" method="GET" :auto_fetch="true" :auth_required="true" loading_strategy="blocking">
+    <success>
+      <!-- 추가 진입이면 순위를 채운다(작업본에 이미 순위가 있으면 두지 않는다) -->
+      <set-state if="{{!route.id &amp;&amp; !_local.form?.rank}}" target="local" form.rank="{{Math.min(1000, Math.max(0, ...(response?.data?.data ?? []).map(g =&gt; Number(g.rank ?? 0))) + 1)}}"/>
+    </success>
+  </data-source>
+  <init-local>
+    <field name="hasChanges" :value="false"/>
+    <field name="isSaving" :value="false"/>
+    <field name="errors" :value="null"/>
+  </init-local>
+  <computed name="isReadOnly">{{memberGradeList?.data?.abilities?.can_update !== true}}</computed>
+  <computed name="conditionsLocked">{{_local.form?.is_invite_only === true || _local.form?.is_signup_default === true}}</computed>
+  <permissions>
+    <permission>sirsoft-ecommerce.member-grades.update</permission>
+  </permissions>
+  <transition-overlay>
+    <wait-for>memberGradeList</wait-for>
+  </transition-overlay>
+  <init>
+    <!-- 들어올 때마다 「고친 것 있음」·오류를 끈다. 추가 진입은 같은 레이아웃의 수정 화면에서 넘어와도 직전 등급이 남지 않게 기본값으로 덮는다 -->
+    <set-state target="local" :hasChanges="false" :errors="null" :isSaving="false"/>
+    <set-state if="{{!route.id}}" target="local" :form="null"/>
+    <set-state if="{{!route.id}}" target="local">
+      <field name="form">
+        <field name="name" :value="{}"/>
+        <field name="rank" :value="null"/>
+        <field name="badge_color" value="#6B7280"/>
+        <field name="badge_icon_spec" :value="null"/>
+        <field name="benefit_text" :value="{}"/>
+        <field name="is_signup_default" :value="false"/>
+        <field name="is_invite_only" :value="false"/>
+        <field name="transition_mode" value="auto"/>
+        <field name="condition_logic" value="and"/>
+        <field name="conditions">
+          <field name="purchase_amount">
+            <field name="enabled" :value="false"/>
+            <field name="min" :value="0"/>
+          </field>
+          <field name="order_count">
+            <field name="enabled" :value="false"/>
+            <field name="min" :value="0"/>
+          </field>
+          <field name="membership_days">
+            <field name="enabled" :value="false"/>
+            <field name="min" :value="0"/>
+          </field>
+          <field name="review_count">
+            <field name="enabled" :value="false"/>
+            <field name="min" :value="0"/>
+            <field name="photo_only" :value="false"/>
+          </field>
+          <field name="last_purchase_within_days">
+            <field name="enabled" :value="false"/>
+            <field name="days" :value="0"/>
+          </field>
+        </field>
+        <field name="earn_bonus_type" value="none"/>
+        <field name="earn_bonus_value" :value="0"/>
+        <field name="shipping_benefit_type" value="none"/>
+        <field name="shipping_benefit_threshold" :value="null"/>
+        <field name="shipping_benefit_overseas" :value="false"/>
+        <field name="periodic_mileage">
+          <field name="amount" :value="0"/>
+          <field name="cycle" value="monthly"/>
+          <field name="cycle_day" :value="1"/>
+          <field name="expiry_days" :value="0"/>
+        </field>
+        <field name="promotion_mileage" :value="0"/>
+        <field name="discount_rules" :value="[]"/>
+      </field>
+    </set-state>
+    <set-state if="{{!route.id}}" target="global" :memberGradeRule="null"/>
+  </init>
+  <slot name="content">
+    <div data-ref="member_grade_form_container" class="ecommerce-admin-page-content">
+      <div data-ref="page_header" class="ecommerce:flex ecommerce:justify-between ecommerce:mb-6 ecommerce:flex-col ecommerce:items-start ecommerce:gap-4">
+        <responsive on="641-" class="ecommerce:flex ecommerce:items-center ecommerce:justify-between ecommerce:mb-6"/>
+        <div>
+          <h1 class="ecommerce:text-xl ecommerce:font-semibold ecommerce:text-gray-900 ecommerce:dark:text-white"><responsive on="640-" class="ecommerce:text-2xl ecommerce:font-semibold ecommerce:text-gray-900 ecommerce:dark:text-white"/>{{route.id ? '$t:sirsoft-ecommerce.admin.member_grade.form.title_edit' : '$t:sirsoft-ecommerce.admin.member_grade.form.title_create'}}</h1>
+          <p class="ecommerce-page-description">$t:sirsoft-ecommerce.admin.member_grade.form.description</p>
+        </div>
+      </div>
+      <div data-ref="validation_error_banner" data-if="{{_local.errors}}" role="alert" class="ecommerce-alert-danger">
+        <icon name="triangle-exclamation" class="ecommerce:text-red-600 ecommerce:dark:text-red-400 ecommerce:flex-shrink-0 ecommerce:mt-0.5" size="md"/>
+        <div>
+          <h3 class="ecommerce-tone-error-strong ecommerce:text-sm ecommerce:font-medium">$t:sirsoft-ecommerce.common.validation_error</h3>
+          <ul data-if="{{typeof _local.errors === 'object'}}" data-each="message in Object.entries(_local.errors ?? {}).flatMap(([field, messages]) =&gt; Array.isArray(messages) ? messages : [messages])" class="ecommerce:mt-2 ecommerce:list-disc ecommerce:list-inside ecommerce:space-y-1">
+            <li class="ecommerce-tone-error-soft ecommerce:text-sm">{{message}}</li>
+          </ul>
+        </div>
+      </div>
+      <div data-ref="form_sections" data-key="form" data-track-changes data-debounce="300" class="ecommerce-row-stack">
+        <include src="partials/admin_ecommerce_member_grade_form/_card_basic.g7.html"/>
+        <include src="partials/admin_ecommerce_member_grade_form/_card_conditions.g7.html"/>
+        <include src="partials/admin_ecommerce_member_grade_form/_card_benefits.g7.html"/>
+        <include src="partials/admin_ecommerce_member_grade_form/_card_discount_rules.g7.html"/>
+        <div data-ref="footer_buttons" class="ecommerce-sticky-footer-buttons-between">
+          <a href="/admin/ecommerce/member-grades" data-ref="footer_list_button" class="ecommerce-btn ecommerce-btn-outline ecommerce-flex-center ecommerce:gap-2">
+            <on type="click">
+              <navigate path="/admin/ecommerce/member-grades" :mergeQuery="true" :query="{}"/>
+            </on>
+            <span>$t:common.list</span>
+          </a>
+          <button data-ref="footer_save_button" type="button" :lockRepeatClick="true" disabled="{{_local.isSaving || _computed.isReadOnly}}" class="ecommerce-btn ecommerce-btn-primary ecommerce-flex-center ecommerce:gap-1.5">
+            <on type="click">
+              <!-- 저장 — 추가/수정은 `route.id` 로 가른다. 초대 전용·가입 등급은 조건을 쓰지 않으므로 조건 묶음을 그대로 보내도 서버가 무시한다.
+                   규칙의 화면 전용 키(_key)는 빼고 보낸다. 성공하면 목록으로 돌아간다 -->
+              <sequence>
+                <set-state target="local" :isSaving="true" :errors="null"/>
+                <api-call :auth_required="true" target="{{route.id ? '/api/modules/sirsoft-ecommerce/admin/member-grades/' + route.id : '/api/modules/sirsoft-ecommerce/admin/member-grades'}}" method="{{route.id ? 'PUT' : 'POST'}}" body="{{(() =&gt; { const f = _local.form ?? {}; return Object.assign({}, f, { discount_rules: (f.discount_rules ?? []).map((r, i) =&gt; Object.assign({}, r, { _key: undefined, sort_order: i })) }); })()}}">
+                  <success>
+                    <set-state target="local" :isSaving="false" :hasChanges="false"/>
+                    <toast type="success" message="{{response?.message}}"/>
+                    <navigate :bypassLeaveGuard="true" path="/admin/ecommerce/member-grades" :mergeQuery="true" :query="{}"/>
+                  </success>
+                  <fail>
+                    <set-state target="local" :isSaving="false" errors="{{error.errors ?? { _general: [error.message] } }}"/>
+                    <toast type="error" message="{{error.message || '$t:common.validation_error'}}"/>
+                  </fail>
+                </api-call>
+              </sequence>
+            </on>
+            <icon data-if="{{_local.isSaving}}" name="spinner" class="ecommerce-spinner-sm"/>
+            <span>$t:common.save</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </slot>
+  <!-- 상시할인 규칙 추가·수정 창 -->
+  <modal src="partials/admin_ecommerce_member_grade_form/_modal_discount_rule.g7.html"/>
+</layout>

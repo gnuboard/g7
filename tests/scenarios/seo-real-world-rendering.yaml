@@ -36,6 +36,7 @@ axes:
     - select_renders_as_select_tag
 
 effects:
+  - product_card_shows_sale_price_to_bots  # 상품 카드가 검색봇에게도 판매가 할인 뒤 값을 보인다
   - all_props_mode_interpolates_multi_binding_prop
   - all_props_mode_preserves_single_binding_array
   - icon_renders_as_i_tag

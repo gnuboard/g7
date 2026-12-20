@@ -142,6 +142,26 @@
             <cell>
               <div class="ecommerce:text-right ecommerce:whitespace-normal">
                 <span data-if="{{row.subtotal_discount_amount > 0}}" class="ecommerce:text-sm ecommerce:text-red-700 ecommerce:dark:text-red-400 ecommerce:font-medium ecommerce:block">-{{row.subtotal_discount_amount_formatted}}</span>
+                <!-- 판매가 할인 — 이 줄이 받은 타임세일·기획전·등급 상시할인의 합. [할인 내역 N] 을 누르면 주문 때 동결한 규칙 줄(sale_discounts)을 펼친다.
+                  펼친 줄 id 는 화면 상태(_local.saleDiscountOpenIds)에만 둔다 -->
+                <div data-if="{{(row.sale_discount_amount ?? 0) > 0}}" class="ecommerce:flex ecommerce:items-center ecommerce:justify-end ecommerce:gap-1 ecommerce:mt-0.5">
+                  <icon name="tags" class="ecommerce:text-xs ecommerce:text-red-500 ecommerce:dark:text-red-500"/>
+                  <span class="ecommerce-text-tertiary">$t:sirsoft-ecommerce.admin.order.detail.order_info.discount_details.sale_discount -{{row.sale_discount_amount_formatted}}</span>
+                </div>
+                <button data-ref="sale_discount_toggle_{{row.id}}" data-if="{{(row.sale_discounts ?? []).length > 0}}" type="button" aria-expanded="{{(_local.saleDiscountOpenIds ?? []).includes(row.id) ? 'true' : 'false'}}" class="ecommerce:inline-flex ecommerce:items-center ecommerce:gap-1 ecommerce:text-xs ecommerce:text-blue-600 ecommerce:dark:text-blue-400 ecommerce:mt-0.5">
+                  <on type="click">
+                    <set-state target="local" saleDiscountOpenIds="{{(_local.saleDiscountOpenIds ?? []).includes(row.id) ? (_local.saleDiscountOpenIds ?? []).filter(id =&gt; id !== row.id) : [...(_local.saleDiscountOpenIds ?? []), row.id]}}"/>
+                  </on>
+                  <span>$t:defer:sirsoft-ecommerce.admin.order.detail.order_info.discount_details.toggle|count={{(row.sale_discounts ?? []).length}}</span>
+                  <icon name="{{(_local.saleDiscountOpenIds ?? []).includes(row.id) ? 'chevron-up' : 'chevron-down'}}" class="ecommerce:text-xs"/>
+                </button>
+                <div data-if="{{(_local.saleDiscountOpenIds ?? []).includes(row.id)}}" class="ecommerce:mt-0.5">
+                  <!-- 규칙 줄 금액은 주문 때 남긴 원본이라 줄을 나눈 뒤에도 원래 줄 전체 기준이다 — 줄 몫이 아님을 적는다 -->
+                  <span class="ecommerce:block ecommerce-text-tertiary">$t:sirsoft-ecommerce.admin.order.detail.order_info.discount_details.order_time_basis</span>
+                  <div data-each="saleLine in {{row.sale_discounts ?? []}}" class="ecommerce:flex ecommerce:items-center ecommerce:justify-end ecommerce:gap-1">
+                    <span class="ecommerce-text-tertiary">{{$t('sirsoft-ecommerce.admin.order.detail.order_info.sale_kind.' + (saleLine.kind ?? 'unknown'))}} · {{saleLine.label ?? (typeof saleLine.rule_name === 'object' &amp;&amp; saleLine.rule_name !== null ? $localized(saleLine.rule_name) : (saleLine.rule_name ?? ''))}} -{{saleLine.amount_formatted ?? Number(saleLine.amount ?? 0).toLocaleString()}}</span>
+                  </div>
+                </div>
                 <!-- 적용 쿠폰 목록 -->
                 <div data-if="{{(row.promotions_applied_snapshot?.coupons ?? []).length > 0}}">
                   <div data-each="coupon in {{row.promotions_applied_snapshot?.coupons ?? []}}" class="ecommerce:flex ecommerce:items-center ecommerce:justify-end ecommerce:gap-1 ecommerce:mt-0.5">
@@ -196,6 +216,8 @@
             <cell>
               <div class="ecommerce:whitespace-nowrap">
                 <badge data-type="composite" variant="{{row.option_status_variant}}" icon="{{row.option_status_icon ?? ''}}">{{row.option_status_label}}</badge>
+                <!-- 자동 확정 — 배송완료 뒤 정해진 날이 지나 시스템이 구매확정한 줄 -->
+                <badge data-type="composite" data-if="{{row.confirm_source === 'auto'}}" size="sm" color="gray" class="ecommerce:mt-1">$t:sirsoft-ecommerce.admin.order.detail.order_info.auto_confirmed</badge>
               </div>
             </cell>
           </column>

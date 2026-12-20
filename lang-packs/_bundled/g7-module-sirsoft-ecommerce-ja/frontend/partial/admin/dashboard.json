@@ -35,5 +35,13 @@
     "personal_payment_amount": "個人決済",
     "total_personal_payment": "個人決済合計",
     "total_personal_payment_value": "{{amount}}({{count}}件)"
+  },
+  "member_grades": {
+    "title": "会員ランク",
+    "go_to": "会員ランク管理",
+    "count": "{{count}}名",
+    "pending": "変更待ち {{count}}名 — 承認する ›",
+    "load_failed": "会員ランクを読み込めませんでした。",
+    "retry": "再試行"
   }
 }

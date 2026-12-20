@@ -750,6 +750,11 @@ class OrderRefundRequestServiceTest extends ModuleTestCase
 
         $this->assertSame(25000.0, (float) $updated->refund_amount);
         $this->assertSame(25000.0, $this->optionRowTotal($updated->id));
+
+        // 주문 통화 자릿수로 맞춘다 — 원화 주문에 소수가 남지 않는다
+        $rounded = $this->service->updateAmounts($updated->fresh(), ['refund_amount' => 20000.4, 'refund_points_amount' => 0.4])->fresh();
+        $this->assertSame(20000.0, (float) $rounded->refund_amount);
+        $this->assertSame(0.0, (float) $rounded->refund_points_amount);
     }
 
     /**

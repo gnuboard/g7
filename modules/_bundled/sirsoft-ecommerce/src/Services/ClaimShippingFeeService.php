@@ -12,6 +12,7 @@ use Modules\Sirsoft\Ecommerce\Models\Order;
 use Modules\Sirsoft\Ecommerce\Models\OrderOption;
 use Modules\Sirsoft\Ecommerce\Models\ShippingPolicyCountrySetting;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ShippingPolicyRepositoryInterface;
+use Modules\Sirsoft\Ecommerce\Support\BaseMoney;
 use Modules\Sirsoft\Ecommerce\Support\ShippingPolicySnapshot;
 
 /**
@@ -68,7 +69,12 @@ class ClaimShippingFeeService
         protected OrderCalculationService $calculationService,
         protected ShippingPolicyRepositoryInterface $shippingPolicyRepository,
         protected CurrencyConversionService $currencyService,
-    ) {}
+    ) {
+        $this->money = new BaseMoney;
+    }
+
+    /** @var BaseMoney 산정 중인 주문의 기준 통화 자릿수 */
+    protected BaseMoney $money;
 
     /**
      * 클레임 배송비를 산정합니다.
@@ -87,6 +93,10 @@ class ClaimShippingFeeService
         ClaimReasonFaultTypeEnum $fault,
         ?array $redeliveryAddress = null,
     ): ClaimShippingFee {
+        // 배송비 산출·안분은 그 주문의 자릿수로 한다 (계산기의 공개 배송비 메서드도 같은 값을 쓴다)
+        $this->money = BaseMoney::forOrder($order);
+        $this->calculationService->usingMoney($this->money);
+
         // 1. 환불·취소는 회수 배송이 없어 청구가 발생하지 않는다.
         if (! $claimType->isPayable()) {
             return $this->withMultiCurrency(ClaimShippingFee::notCharged(
@@ -131,8 +141,8 @@ class ClaimShippingFeeService
         foreach ($groups as $group) {
             $entry = $this->calculateGroupFee($group, $claimType, $legs);
             $basis[] = $entry;
-            $total += $entry['fee'];
-            $extraTotal += $entry['extra_fee'];
+            $total = $this->money->of($total + $entry['fee']);
+            $extraTotal = $this->money->of($extraTotal + $entry['extra_fee']);
 
             if ($entry['reason'] !== ClaimShippingFee::REASON_NO_SHIPPING_POLICY) {
                 $resolvedAny = true;
@@ -339,7 +349,7 @@ class ClaimShippingFeeService
             }
 
             $unitAmount = $this->resolveUnitDiscountedAmount($option);
-            $amount = (int) round($unitAmount * $quantity);
+            $amount = $this->money->round($unitAmount * $quantity);
             $weight = (float) $option->unit_weight * $quantity;
             $volume = (float) $option->unit_volume * $quantity;
 
@@ -351,7 +361,8 @@ class ClaimShippingFeeService
                 'weight' => $weight,
                 'volume' => $volume,
             ];
-            $groups[$key]['total_amount'] += $amount;
+            // 무료 기준·금액 구간과 견주는 합계 — 소수 통화의 이진 잔차를 남기지 않는다
+            $groups[$key]['total_amount'] = $this->money->sum([$groups[$key]['total_amount'], $amount]);
             $groups[$key]['total_quantity'] += $quantity;
             $groups[$key]['total_weight'] += $weight;
             $groups[$key]['total_volume'] += $volume;
@@ -506,8 +517,8 @@ class ClaimShippingFeeService
             // 도서산간도 얹지 않는다. 고정액은 배송 구간이 아니라 "이 클레임의 배송비"를
             // 통째로 선언한 값이라, 여기에 구간별 추가액을 더하면 선언액과 청구액이 갈린다.
             $baseFee = $claimType === ClaimTypeEnum::EXCHANGE
-                ? (int) round((float) $countrySetting->exchange_fixed_fee)
-                : (int) round((float) $countrySetting->return_fixed_fee);
+                ? $this->money->round((float) $countrySetting->exchange_fixed_fee)
+                : $this->money->round((float) $countrySetting->return_fixed_fee);
 
             return $this->buildBasisEntry(
                 group: $group,
@@ -568,7 +579,7 @@ class ClaimShippingFeeService
      * @param  array  $group  정책 그룹
      * @param  array  $feeGroup  부과정책 산출에 쓴 그룹 페이로드
      * @param  array  $legs  구간별 배송지 (`resolveDeliveryLegs`)
-     * @return array<string, int|null> 구간별 추가배송비
+     * @return array<string, int|float|null> 구간별 추가배송비
      */
     protected function calculateExtraFeeLegs(
         ShippingPolicyCountrySetting $countrySetting,
@@ -603,7 +614,7 @@ class ClaimShippingFeeService
      * 구간 자체는 근거에 남긴다 — 값이 0 인 것과 그 구간이 없는 것은 다르다.
      *
      * @param  array  $legs  구간별 배송지 (`resolveDeliveryLegs`)
-     * @return array<string, int|null> 구간별 추가배송비
+     * @return array<string, int|float|null> 구간별 추가배송비
      */
     protected function emptyExtraFeeLegs(array $legs): array
     {
@@ -682,9 +693,9 @@ class ClaimShippingFeeService
      * @param  array  $group  정책 그룹
      * @param  ClaimShippingFeeModeEnum  $mode  산정 모드
      * @param  string|null  $chargePolicy  부과정책 (원 정책 기준일 때만)
-     * @param  int  $baseFee  편도 산출액
+     * @param  int|float  $baseFee  편도 산출액
      * @param  int  $multiplier  배수 (반품 1 · 교환 2, 고정액은 1)
-     * @param  array<string, int|null>  $extraFeeLegs  구간별 도서산간 추가배송비
+     * @param  array<string, int|float|null>  $extraFeeLegs  구간별 도서산간 추가배송비
      * @param  string  $reason  사유 키
      * @param  bool  $hookOverridden  배송비 플러그인 훅이 금액을 정했는지 여부
      * @param  bool  $apiFallback  외부 요금 API 정책이 기본 배송비로 떨어졌는지 여부
@@ -695,7 +706,7 @@ class ClaimShippingFeeService
         array $group,
         ClaimShippingFeeModeEnum $mode,
         ?string $chargePolicy,
-        int $baseFee,
+        int|float $baseFee,
         int $multiplier,
         array $extraFeeLegs,
         string $reason,
@@ -703,8 +714,8 @@ class ClaimShippingFeeService
         bool $apiFallback = false,
         ?string $policySource = null,
     ): array {
-        $extraFee = (int) ($extraFeeLegs['collection'] ?? 0) + (int) ($extraFeeLegs['redelivery'] ?? 0);
-        $fee = $baseFee * $multiplier + $extraFee;
+        $extraFee = $this->money->of(($extraFeeLegs['collection'] ?? 0) + ($extraFeeLegs['redelivery'] ?? 0));
+        $fee = $this->money->of($baseFee * $multiplier + $extraFee);
 
         return [
             'shipping_policy_id' => $group['shipping_policy_id'],
@@ -735,10 +746,10 @@ class ClaimShippingFeeService
      * 그룹 청구액을 클레임 대상 아이템에 안분합니다.
      *
      * @param  array<int, array>  $items  그룹 아이템
-     * @param  int  $fee  그룹 청구액
+     * @param  int|float  $fee  그룹 청구액
      * @return array<int, array> 안분된 아이템 근거
      */
-    protected function apportionGroupFee(array $items, int $fee): array
+    protected function apportionGroupFee(array $items, int|float $fee): array
     {
         // 같은 주문 옵션이 두 번 담길 수 있으므로 옵션 ID 가 아니라 그룹 내 순번으로 안분한다.
         $shares = $this->calculationService->apportionAmountByItems($items, max(0, $fee));
@@ -751,7 +762,7 @@ class ClaimShippingFeeService
                 'product_option_id' => $item['product_option_id'],
                 'quantity' => $item['quantity'],
                 'subtotal' => $item['subtotal'],
-                'fee' => (int) ($shares[$index] ?? 0),
+                'fee' => $shares[$index] ?? 0,
             ];
         }
 

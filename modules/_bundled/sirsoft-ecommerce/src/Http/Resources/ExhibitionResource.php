@@ -11,6 +11,7 @@ use Modules\Sirsoft\Ecommerce\Models\Exhibition;
 use Modules\Sirsoft\Ecommerce\Models\ExhibitionImage;
 use Modules\Sirsoft\Ecommerce\Models\ExhibitionSection;
 use Modules\Sirsoft\Ecommerce\Services\ContentMediaService;
+use Modules\Sirsoft\Ecommerce\Services\ExhibitionDiscountService;
 use Modules\Sirsoft\Ecommerce\Services\ExhibitionService;
 
 /**
@@ -71,8 +72,25 @@ class ExhibitionResource extends BaseApiResource
             'sections' => $this->when($exhibition->relationLoaded('sections'), fn () => $exhibition->sections
                 ->map(fn (ExhibitionSection $section) => $this->sectionArray($exhibition, $section))
                 ->values()->all()),
+            // 기획전 할인 — 수정 폼(구역을 실은 응답)에만
+            'discount' => $this->when($exhibition->relationLoaded('sections'), fn () => $this->discountForm($exhibition)['base']),
+            'can_edit_discount' => $this->when($exhibition->relationLoaded('sections'), fn () => $this->discountForm($exhibition)['can_edit']),
             ...$this->resourceMeta($request),
         ];
+    }
+
+    /** @var array<string, mixed>|null 기획전 할인 폼 값 (한 응답에 한 번 읽는다) */
+    private ?array $discountFormCache = null;
+
+    /**
+     * 기획전 할인 폼 값.
+     *
+     * @param  Exhibition  $exhibition  기획전
+     * @return array{base: array<string, mixed>|null, sections: array<int, array<string, mixed>>, can_edit: bool} 폼 값
+     */
+    private function discountForm(Exhibition $exhibition): array
+    {
+        return $this->discountFormCache ??= app(ExhibitionDiscountService::class)->forForm((int) $exhibition->id);
     }
 
     /**
@@ -110,6 +128,7 @@ class ExhibitionResource extends BaseApiResource
             'initial_count' => (int) $section->initial_count,
             'link_url' => $section->link_url,
             'link_new_window' => (bool) $section->link_new_window,
+            'discount' => $this->discountForm($exhibition)['sections'][(int) $section->id] ?? null,
             'product_ids' => $products->pluck('product_id')->map(fn ($id) => (int) $id)->values()->all(),
             'products' => $products->filter(fn ($link) => $link->product !== null)->map(fn ($link) => [
                 'product_id' => (int) $link->product_id,
@@ -171,6 +190,7 @@ class ExhibitionResource extends BaseApiResource
         return [
             'can_update' => 'sirsoft-ecommerce.exhibitions.update',
             'can_delete' => 'sirsoft-ecommerce.exhibitions.delete',
+            'can_edit_discount' => 'sirsoft-ecommerce.exhibitions.discount',
         ];
     }
 }

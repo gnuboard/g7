@@ -31,6 +31,11 @@ trait MasksPhoneInquiryPrice
             'selling_price', 'selling_price_formatted', 'multi_currency_selling_price',
             'final_price', 'final_price_formatted',
             'discount_rate',
+            // 판매가 할인 견적 (할인가·할인액·할인율에서 판매가를 짐작할 수 있다)
+            'sale_price', 'sale_price_formatted', 'multi_currency_sale_price',
+            'sale_discount_rate', 'sale_discount_amount', 'sale_discount_amount_formatted', 'multi_currency_sale_discount_amount',
+            // 할인 배지(`sale_badges[]`)의 1개 할인액 — 기획전 화면이 보이는 할인율과 함께 쓰면 판매가가 나온다
+            'discount_amount',
             // 옵션·추가옵션의 추가금 (더한 값으로 판매가를 짐작할 수 있다)
             'price_adjustment', 'price_adjustment_formatted', 'price_adjustment_type', 'multi_currency_price_adjustment',
             // 장바구니 줄의 소계

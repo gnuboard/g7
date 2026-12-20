@@ -106,6 +106,10 @@ class ProductResource extends BaseApiResource
 
             // 기타정보
             'barcode' => $this->barcode,
+            // 회원등급
+            'exclude_grade_discount' => (bool) $this->exclude_grade_discount,
+            'min_grade_id' => $this->min_grade_id !== null ? (int) $this->min_grade_id : null,
+            'grade_restriction_mode' => $this->grade_restriction_mode instanceof \BackedEnum ? $this->grade_restriction_mode->value : $this->grade_restriction_mode,
             'hs_code' => $this->hs_code,
             'manufacturer' => $this->manufacturer,
             'origin' => $this->origin,

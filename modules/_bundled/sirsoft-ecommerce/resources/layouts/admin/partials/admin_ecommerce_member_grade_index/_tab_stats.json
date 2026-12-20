@@ -1,0 +1,397 @@
+{
+    "comment": "회원등급 — 「현황」 탭(4-B-7). 위: 등급별 회원 수 카드(전체 대비 비율). 가운데: 최근 12개월 등급별 확정 매출 막대\n  (`grade_id` 0 은 등급 없이 들어온 주문). 아래: 월별 판매가 할인 종류별 표(확정 매출 · 타임세일 · 기획전 · 등급 상시할인).\n  서버가 한 시간 묶어 두는 집계라 생성 시각을 함께 보인다. [내보내기] 는 회원 등급 유형(member_grades)으로 공용 창을 연다.\n  등급 배송비 할인 합계 열은 서버 응답에 없어 그리지 않는다(백엔드 공백).",
+    "meta": {
+        "is_partial": true,
+        "description": "Member Grade Index - Stats Tab",
+        "editor_label": "$t:sirsoft-ecommerce.admin.member_grade.tabs.stats"
+    },
+    "id": "tab_content_stats",
+    "type": "basic",
+    "name": "Div",
+    "if": "{{(query.tab || 'grades') === 'stats'}}",
+    "props": {
+        "className": "ecommerce:space-y-6"
+    },
+    "children": [
+        {
+            "id": "stats_header",
+            "type": "basic",
+            "name": "Div",
+            "responsive": {
+                "768-": {
+                    "props": {
+                        "className": "ecommerce:flex ecommerce:flex-row ecommerce:items-center ecommerce:justify-between ecommerce:gap-3"
+                    }
+                }
+            },
+            "props": {
+                "className": "ecommerce:flex ecommerce:flex-col ecommerce:gap-2"
+            },
+            "children": [
+                {
+                    "type": "basic",
+                    "name": "P",
+                    "props": {
+                        "className": "ecommerce:text-xs ecommerce-text-muted"
+                    },
+                    "text": "{{memberGradeStats?.data?.generated_at ? $t('sirsoft-ecommerce.admin.member_grade.stats.generated_at', { time: String(memberGradeStats.data.generated_at).replace('T', ' ').slice(0, 16) }) : ''}}"
+                },
+                {
+                    "id": "stats_export_button",
+                    "type": "basic",
+                    "name": "Button",
+                    "if": "{{_computed.canExport}}",
+                    "actions": [
+                        {
+                            "comment": "내보내기 — 회원 등급 유형. 거름 조건 없이 전체 회원의 등급·고정·실적을 내보낸다",
+                            "type": "click",
+                            "handler": "sequence",
+                            "actions": [
+                                {
+                                    "handler": "setState",
+                                    "params": {
+                                        "target": "global",
+                                        "merge": "shallow",
+                                        "ecommerceExportContext": "{{ { type: 'member_grades', label: $t('sirsoft-ecommerce.admin.member_grade.export_label'), filters: {}, selected_ids: [], total: (memberGradeStats?.data?.grades ?? []).reduce((s, g) => s + Number(g.member_count ?? 0), 0), screen_columns: null } }}",
+                                        "ecommerceExportIdempotencyKey": "{{$uuid()}}",
+                                        "ecommerceExportCatalog": null,
+                                        "ecommerceExportEstimate": null,
+                                        "ecommerceExportErrors": null,
+                                        "ecommerceExportIsRequesting": false,
+                                        "ecommerceExportIsEstimating": false,
+                                        "ecommerceExportEstimateFailed": false
+                                    }
+                                },
+                                {
+                                    "handler": "setState",
+                                    "params": {
+                                        "target": "global",
+                                        "ecommerceExportForm": {
+                                            "format": null,
+                                            "column_mode": "current",
+                                            "screen_columns": null,
+                                            "fields": [],
+                                            "row_unit": null,
+                                            "scope": "filter",
+                                            "period": {
+                                                "mode": "current",
+                                                "date_type": null,
+                                                "start_date": "",
+                                                "end_date": ""
+                                            },
+                                            "locale_mode": "locale",
+                                            "locale": null,
+                                            "include_totals": false,
+                                            "reason": ""
+                                        }
+                                    }
+                                },
+                                {
+                                    "handler": "setState",
+                                    "params": {
+                                        "target": "global",
+                                        "ecommerceExportPeriodDefaulted": false
+                                    }
+                                },
+                                {
+                                    "handler": "openModal",
+                                    "target": "ecommerce_export_request_modal"
+                                },
+                                {
+                                    "handler": "refetchDataSource",
+                                    "params": {
+                                        "dataSourceId": "ecommerceExportCatalog"
+                                    }
+                                }
+                            ]
+                        }
+                    ],
+                    "props": {
+                        "type": "button",
+                        "className": "ecommerce-btn ecommerce-btn-outline ecommerce-btn-sm ecommerce-flex-center ecommerce:gap-1.5 ecommerce:shrink-0 ecommerce:whitespace-nowrap"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Icon",
+                            "props": {
+                                "name": "file-export",
+                                "className": "ecommerce:text-sm"
+                            }
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "text": "$t:sirsoft-ecommerce.admin.export.button"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "comment": "등급별 회원 수",
+            "id": "stats_member_counts",
+            "type": "basic",
+            "name": "Section",
+            "blur_until_loaded": {
+                "enabled": true,
+                "data_sources": "memberGradeStats"
+            },
+            "responsive": {
+                "768-1023": {
+                    "props": {
+                        "className": "ecommerce:grid ecommerce:grid-cols-3 ecommerce:gap-3"
+                    }
+                },
+                "1024-": {
+                    "props": {
+                        "className": "ecommerce:grid ecommerce:grid-cols-5 ecommerce:gap-3"
+                    }
+                }
+            },
+            "props": {
+                "aria-label": "$t:sirsoft-ecommerce.admin.member_grade.stats.member_counts",
+                "className": "ecommerce:grid ecommerce:grid-cols-2 ecommerce:gap-3"
+            },
+            "children": [
+                {
+                    "type": "basic",
+                    "name": "Div",
+                    "iteration": {
+                        "source": "(memberGradeStats?.data?.grades ?? [])",
+                        "item_var": "g"
+                    },
+                    "props": {
+                        "className": "ecommerce-admin-card ecommerce:space-y-1"
+                    },
+                    "children": [
+                        {
+                            "type": "composite",
+                            "name": "Badge",
+                            "props": {
+                                "size": "sm",
+                                "customColor": "{{g.color ?? '#6B7280'}}",
+                                "customColorStyle": "solid"
+                            },
+                            "text": "{{$localized(g.name)}}"
+                        },
+                        {
+                            "type": "basic",
+                            "name": "P",
+                            "props": {
+                                "className": "ecommerce:text-xl ecommerce:font-semibold ecommerce:text-gray-900 ecommerce:dark:text-white"
+                            },
+                            "text": "{{Number(g.member_count ?? 0).toLocaleString()}}"
+                        },
+                        {
+                            "type": "basic",
+                            "name": "P",
+                            "props": {
+                                "className": "ecommerce:text-xs ecommerce-text-muted"
+                            },
+                            "text": "{{$t('sirsoft-ecommerce.admin.member_grade.stats.share', { percent: (() => { const total = (memberGradeStats?.data?.grades ?? []).reduce((s, x) => s + Number(x.member_count ?? 0), 0); return total > 0 ? (Number(g.member_count ?? 0) * 100 / total).toFixed(1) : '0.0'; })() })}}"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "comment": "최근 12개월 등급별 확정 매출",
+            "id": "stats_sales_chart",
+            "type": "basic",
+            "name": "Section",
+            "props": {
+                "className": "ecommerce-admin-card ecommerce:space-y-3"
+            },
+            "children": [
+                {
+                    "type": "basic",
+                    "name": "H3",
+                    "props": {
+                        "className": "ecommerce-section-heading"
+                    },
+                    "text": "$t:sirsoft-ecommerce.admin.member_grade.stats.sales_title"
+                },
+                {
+                    "id": "member_grade_sales_chart",
+                    "type": "composite",
+                    "name": "BarChart",
+                    "props": {
+                        "labels": "{{(memberGradeStats?.data?.months ?? []).map(m => String(m).replace('-', '/'))}}",
+                        "datasets": "{{[...(memberGradeStats?.data?.grades ?? []).map(g => ({ label: $localized(g.name), data: (memberGradeStats?.data?.months ?? []).map(m => Number((memberGradeStats?.data?.series ?? []).find(s => s.month === m && s.grade_id === g.id)?.confirmed_amount ?? 0)), backgroundColor: g.color ?? '#6B7280' })), { label: $t('sirsoft-ecommerce.admin.member_grade.stats.no_grade'), data: (memberGradeStats?.data?.months ?? []).map(m => Number((memberGradeStats?.data?.series ?? []).find(s => s.month === m && s.grade_id === 0)?.confirmed_amount ?? 0)), backgroundColor: '#D1D5DB' }]}}",
+                        "height": 240,
+                        "showYGrid": true,
+                        "showYAxis": true
+                    }
+                }
+            ]
+        },
+        {
+            "comment": "월별 판매가 할인 종류별 합계 — 등급 구분 없이 월로 합친다",
+            "id": "stats_discount_table",
+            "type": "basic",
+            "name": "Section",
+            "props": {
+                "className": "ecommerce-admin-card ecommerce:space-y-3"
+            },
+            "children": [
+                {
+                    "type": "basic",
+                    "name": "H3",
+                    "props": {
+                        "className": "ecommerce-section-heading"
+                    },
+                    "text": "$t:sirsoft-ecommerce.admin.member_grade.stats.discount_title"
+                },
+                {
+                    "type": "basic",
+                    "name": "Div",
+                    "props": {
+                        "className": "ecommerce:overflow-x-auto"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Table",
+                            "props": {
+                                "aria-label": "$t:sirsoft-ecommerce.admin.member_grade.stats.discount_title",
+                                "className": "ecommerce:w-full ecommerce:text-sm"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Thead",
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Tr",
+                                            "props": {
+                                                "className": "ecommerce:border-b ecommerce:border-gray-200 ecommerce:dark:border-gray-700 ecommerce:text-left ecommerce-text-muted"
+                                            },
+                                            "children": [
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Th",
+                                                    "props": {
+                                                        "scope": "col",
+                                                        "className": "ecommerce:py-2 ecommerce:pr-4 ecommerce:font-medium ecommerce:whitespace-nowrap"
+                                                    },
+                                                    "text": "$t:sirsoft-ecommerce.admin.member_grade.stats.columns.month"
+                                                },
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Th",
+                                                    "props": {
+                                                        "scope": "col",
+                                                        "className": "ecommerce:py-2 ecommerce:pr-4 ecommerce:font-medium ecommerce:text-right ecommerce:whitespace-nowrap"
+                                                    },
+                                                    "text": "$t:sirsoft-ecommerce.admin.member_grade.stats.columns.confirmed_amount"
+                                                },
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Th",
+                                                    "props": {
+                                                        "scope": "col",
+                                                        "className": "ecommerce:py-2 ecommerce:pr-4 ecommerce:font-medium ecommerce:text-right ecommerce:whitespace-nowrap"
+                                                    },
+                                                    "text": "$t:sirsoft-ecommerce.admin.member_grade.stats.columns.timesale"
+                                                },
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Th",
+                                                    "props": {
+                                                        "scope": "col",
+                                                        "className": "ecommerce:py-2 ecommerce:pr-4 ecommerce:font-medium ecommerce:text-right ecommerce:whitespace-nowrap"
+                                                    },
+                                                    "text": "$t:sirsoft-ecommerce.admin.member_grade.stats.columns.exhibition"
+                                                },
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Th",
+                                                    "props": {
+                                                        "scope": "col",
+                                                        "className": "ecommerce:py-2 ecommerce:font-medium ecommerce:text-right ecommerce:whitespace-nowrap"
+                                                    },
+                                                    "text": "$t:sirsoft-ecommerce.admin.member_grade.stats.columns.grade"
+                                                }
+                                            ]
+                                        }
+                                    ]
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Tbody",
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Tr",
+                                            "iteration": {
+                                                "source": "[...(memberGradeStats?.data?.months ?? [])].reverse()",
+                                                "item_var": "m"
+                                            },
+                                            "props": {
+                                                "className": "ecommerce:border-b ecommerce:border-gray-100 ecommerce:dark:border-gray-800"
+                                            },
+                                            "children": [
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Th",
+                                                    "props": {
+                                                        "scope": "row",
+                                                        "className": "ecommerce:py-2 ecommerce:pr-4 ecommerce:font-normal ecommerce:text-left ecommerce:text-gray-900 ecommerce:dark:text-white ecommerce:whitespace-nowrap"
+                                                    },
+                                                    "text": "{{m}}"
+                                                },
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Td",
+                                                    "props": {
+                                                        "className": "ecommerce:py-2 ecommerce:pr-4 ecommerce:text-right ecommerce:tabular-nums"
+                                                    },
+                                                    "text": "{{(memberGradeStats?.data?.series ?? []).filter(s => s.month === m).reduce((t, s) => t + Number(s.confirmed_amount ?? 0), 0).toLocaleString()}}"
+                                                },
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Td",
+                                                    "props": {
+                                                        "className": "ecommerce:py-2 ecommerce:pr-4 ecommerce:text-right ecommerce:tabular-nums"
+                                                    },
+                                                    "text": "{{(memberGradeStats?.data?.series ?? []).filter(s => s.month === m).reduce((t, s) => t + Number(s.timesale ?? 0), 0).toLocaleString()}}"
+                                                },
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Td",
+                                                    "props": {
+                                                        "className": "ecommerce:py-2 ecommerce:pr-4 ecommerce:text-right ecommerce:tabular-nums"
+                                                    },
+                                                    "text": "{{(memberGradeStats?.data?.series ?? []).filter(s => s.month === m).reduce((t, s) => t + Number(s.exhibition ?? 0), 0).toLocaleString()}}"
+                                                },
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Td",
+                                                    "props": {
+                                                        "className": "ecommerce:py-2 ecommerce:text-right ecommerce:tabular-nums"
+                                                    },
+                                                    "text": "{{(memberGradeStats?.data?.series ?? []).filter(s => s.month === m).reduce((t, s) => t + Number(s.grade ?? 0), 0).toLocaleString()}}"
+                                                }
+                                            ]
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "type": "basic",
+                    "name": "P",
+                    "if": "{{memberGradeStats !== undefined && (memberGradeStats?.data?.months ?? []).length === 0}}",
+                    "props": {
+                        "className": "ecommerce:text-sm ecommerce-text-muted"
+                    },
+                    "text": "$t:sirsoft-ecommerce.admin.member_grade.stats.empty"
+                }
+            ]
+        }
+    ]
+}

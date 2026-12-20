@@ -189,6 +189,17 @@
                                             "text": "$t:shop.shippability.not_shippable"
                                         },
                                         {
+                                            "comment": "한정 수량 타임세일 남은 수량 (4-F S14) — 이 줄에 그 세일 할인이 들어갔을 때만 서버가 수를 싣는다",
+                                            "type": "basic",
+                                            "name": "P",
+                                            "if": "{{item.time_sale_remaining !== null && item.time_sale_remaining !== undefined}}",
+                                            "props": {
+                                                "data-testid": "checkout-item-timesale-remaining",
+                                                "className": "text-xs font-medium text-red-600 dark:text-red-400 mt-1"
+                                            },
+                                            "text": "$t:shop.sale.timesale_remaining|count={{Number(item.time_sale_remaining).toLocaleString()}}"
+                                        },
+                                        {
                                             "comment": "상품 옵션 값 (옵션이 있을 때만 표시)",
                                             "type": "basic",
                                             "name": "P",

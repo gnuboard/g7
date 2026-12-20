@@ -27,8 +27,10 @@
                     "item_coupons": "promotions.item_coupons",
                     "order_coupon_issue_id": "promotions.order_coupon_issue_id",
                     "shipping_coupon_issue_id": "promotions.shipping_coupon_issue_id",
-                    "use_points": "use_points"
+                    "use_points": "use_points",
+                    "auto_coupon_opt_outs": "auto_coupon_opt_out_ids"
                 },
+                "autoCouponOffList": "auto_coupon_opt_outs",
                 "unavailableModal": {
                     "items": "unavailable_items",
                     "hasStockIssue": "has_stock_issue"
@@ -267,6 +269,8 @@
             "zipcode": null
         },
         "isSubmittingOrder": false,
+        "checkoutRecalculating": false,
+        "autoCouponOffList": [],
         "errors": null,
         "orderError": null,
         "selectedDbank": null,
@@ -521,6 +525,10 @@
                                 "children": [
                                     {
                                         "partial": "partials/shop/_checkout_items.json"
+                                    },
+                                    {
+                                        "comment": "자동 적용된 할인 — 회원·비회원 모두. 쿠폰 선택 카드(회원 전용) 위에 둔다",
+                                        "partial": "partials/shop/_checkout_auto_coupons.json"
                                     },
                                     {
                                         "partial": "partials/shop/_checkout_discount.json"

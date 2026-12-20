@@ -9,6 +9,7 @@ use Modules\Sirsoft\Ecommerce\Enums\CouponDiscountType;
 use Modules\Sirsoft\Ecommerce\Models\Coupon;
 use Modules\Sirsoft\Ecommerce\Models\Product;
 use Modules\Sirsoft\Ecommerce\Services\CurrencyConversionService;
+use Modules\Sirsoft\Ecommerce\Support\BaseMoney;
 
 /**
  * 마이페이지 쿠폰함 발급 건 리소스
@@ -96,7 +97,7 @@ class UserCouponIssueResource extends CouponIssueResource
             'min_order_amount' => $coupon->min_order_amount,
             'min_order_amount_formatted' => ecommerce_format_price($coupon->min_order_amount ?? 0),
             'multi_currency_min_order_amount' => ($coupon->min_order_amount ?? 0) > 0
-                ? $converter->convertToMultiCurrency((int) $coupon->min_order_amount)
+                ? $converter->convertToMultiCurrency(BaseMoney::tidy($coupon->min_order_amount))
                 : null,
             'is_combinable' => (bool) $coupon->is_combinable,
             'included_product_names' => $products->take(self::TARGET_NAME_LIMIT)->map(fn ($p) => $p->getLocalizedName())->values()->all(),

@@ -1,8 +1,24 @@
 import { default as React } from 'react';
 import { EditorAttrs } from '../../types';
 interface CurrencyPrice {
-    value: number;
+    /** 환산 금액 — 상품 응답은 price 로 싣는다 */
+    price?: number;
+    value?: number;
     formatted: string;
+}
+/** 판매가 할인 배지 — type 은 timesale·exhibition·grade */
+export interface SaleBadge {
+    type: 'timesale' | 'exhibition' | 'grade' | string;
+    label?: string | null;
+    ends_at?: string | null;
+    /** 응답 순간의 서버 시각 — 남은 시간을 기기 시계가 아니라 서버 시각으로 센다 */
+    server_time?: string | null;
+}
+/** 등급 전용 상품 표시 (PurchaseEligibilityService::gradeRestrictionOf) */
+export interface GradeRestriction {
+    min_grade_name?: string | null;
+    mode?: 'visible_locked' | 'hidden' | string;
+    purchasable?: boolean;
 }
 interface ProductLabel {
     name: string;
@@ -56,6 +72,22 @@ interface ProductCardProps {
         min_purchase_qty?: number;
         /** 전화 문의 상품 — 가격 대신 「전화 문의」를 보이고 담기 단추를 그리지 않는다 */
         is_phone_inquiry?: boolean;
+        /** 판매가 할인 후 단가 — 할인이 없으면 판매가와 같다. 옛 응답에는 없다 */
+        sale_price?: number | null;
+        sale_price_formatted?: string | null;
+        /** 판매가 대비 판매가 할인율 (%) */
+        sale_discount_rate?: number | null;
+        /** 판매가 할인 표기 방식 — 정액이 든 할인은 amount(금액), 율만이면 rate */
+        sale_discount_display?: 'rate' | 'amount' | null;
+        /** 1개 판매가 할인액 (기준통화) · 표기 · 통화별 표기 */
+        sale_discount_amount?: number | null;
+        sale_discount_amount_formatted?: string | null;
+        multi_currency_sale_discount_amount?: Record<string, CurrencyPrice> | null;
+        multi_currency_sale_price?: Record<string, CurrencyPrice> | null;
+        /** 적용된 판매가 할인 배지 */
+        sale_badges?: SaleBadge[] | null;
+        /** 등급 전용 상품이면 그 정보, 아니면 null */
+        grade_restriction?: GradeRestriction | null;
     };
     /**
      * 카드 위 장바구니·찜 단추 표시 여부 (기본 true).
@@ -89,5 +121,22 @@ interface ProductCardProps {
        */
     editorAttrs?: EditorAttrs;
 }
+/**
+ * 카드 가격 줄의 판매가 할인 판정.
+ *
+ * `sale_price` 가 판매가보다 낮을 때만 할인으로 본다(같으면 견적은 붙었지만 할인 없음). 취소선은 정가가 판매가보다 높으면
+ * 정가, 아니면 판매가이고, 보이는 할인율은 그 취소선 가격 대비로 다시 잰다 — 정가 할인과 판매가 할인이 겹치면 고객은
+ * 「정가에서 얼마나 싸졌나」를 본다.
+ *
+ * @param product 카드 상품
+ * @returns 할인 여부·취소선 기준(정가/판매가)·보이는 할인율
+ */
+export declare const resolveSalePricing: (product: ProductCardProps["product"]) => {
+    hasSale: boolean;
+    strikeBase: "list_price" | "selling_price" | null;
+    rate: number;
+};
+/** 등급 전용으로 지금 보는 사람이 살 수 없는 상품인가 */
+export declare const isGradeLocked: (product: ProductCardProps["product"]) => boolean;
 declare const ProductCard: React.FC<ProductCardProps>;
 export default ProductCard;

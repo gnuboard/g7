@@ -178,6 +178,17 @@ class CouponRestoreListener implements HookListenerInterface
                 continue;
             }
 
+            // 자동 적용 발급은 쿠폰함에 돌려주지 않고 닫는다 — 다음 주문에 또 붙는 쿠폰이라 돌려줄 대상이 없다.
+            if ($couponIssue->issue_source === \Modules\Sirsoft\Ecommerce\Enums\CouponIssueSource::AUTO_APPLY->value) {
+                $this->couponIssueRepository->updateIfStatus(
+                    $issueId,
+                    CouponIssueRecordStatus::USED,
+                    ['status' => CouponIssueRecordStatus::CANCELLED]
+                );
+
+                continue;
+            }
+
             // 만료 확인: 만료된 쿠폰은 expired 상태로 변경.
             // 조회 시점의 USED 를 조건으로 실어 원자적으로 쓴다 — 그 사이 다른 요청이 상태를
             // 바꿨다면 갱신을 포기해야 낡은 스냅샷이 최신 상태를 덮어쓰지 않는다.

@@ -1,5 +1,5 @@
 {
-    "comment": "쿠폰 카드 본문 — 혜택·쿠폰명·적용 대상과 최소 주문·유효기간. 쿠폰존 격자와 기획전 쿠폰 구역이 함께 쓴다(표시식은 쿠폰 받기 창의 카드와 같다 — 선택 통화 환산 → 폴백).\n     넣는 자리의 반복 변수 이름은 `coupon` 이어야 한다. 감싸개 없이(Fragment) 카드 안에 그대로 놓여 카드의 DOM 구조(자식 수·flex 배치)가 바뀌지 않는다.\n     [받기] 단추는 이 조각에 넣지 않는다 — 받은 뒤 할 일이 화면마다 달라서다(쿠폰존은 목록을 다시 받고, 기획전은 상세를 다시 받지 않고 「받음」 표시만 바꾼다).",
+    "comment": "쿠폰 카드 본문 — 혜택(최대 할인액)·쿠폰명·적용 대상과 최소 주문·유효기간. 쿠폰존 격자와 기획전 쿠폰 구역이 함께 쓴다(표시식은 쿠폰 받기 창의 카드와 같다 — 선택 통화 환산 → 폴백).\n     넣는 자리의 반복 변수 이름은 `coupon` 이어야 한다. 감싸개 없이(Fragment) 카드 안에 그대로 놓여 카드의 DOM 구조(자식 수·flex 배치)가 바뀌지 않는다.\n     [받기] 단추는 이 조각에 넣지 않는다 — 받은 뒤 할 일이 화면마다 달라서다(쿠폰존은 목록을 다시 받고, 기획전은 상세를 다시 받지 않고 「받음」 표시만 바꾼다).",
     "meta": {
         "is_partial": true,
         "description": "쿠폰 카드 본문 (혜택·이름·대상·유효기간) — 쿠폰존·기획전 공용"
@@ -41,6 +41,17 @@
                         "className": "text-2xl font-bold text-blue-600 dark:text-blue-400"
                     },
                     "text": "{{Number(coupon.discount_value).toLocaleString()}}$t:shop.coupon_download.currency_unit"
+                },
+                {
+                    "comment": "최대 할인액 — 받기 전에 상한을 알 수 있게 혜택 바로 아래에 둔다(정율·정액 공통). 비었거나 0 이면 무제한이라 그리지 않는다",
+                    "type": "basic",
+                    "name": "Span",
+                    "if": "{{!!coupon.discount_type && Number(coupon.discount_max_amount ?? 0) > 0}}",
+                    "props": {
+                        "data-testid": "coupon-max-discount",
+                        "className": "block text-xs text-muted"
+                    },
+                    "text": "{{$t('shop.coupon_download.max_discount', { amount: coupon.multi_currency_discount_max_amount?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? (Number(coupon.discount_max_amount).toLocaleString() + $t('shop.coupon_download.currency_unit')) })}}"
                 }
             ]
         },

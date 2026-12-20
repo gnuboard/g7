@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Modules\Sirsoft\Ecommerce\Casts\ShippingApiConfigCast;
 use Modules\Sirsoft\Ecommerce\Enums\ChargePolicyEnum;
 use Modules\Sirsoft\Ecommerce\Enums\ClaimShippingFeeModeEnum;
+use Modules\Sirsoft\Ecommerce\Support\BaseMoney;
 
 /**
  * 배송정책 국가별 설정 모델
@@ -277,9 +278,9 @@ class ShippingPolicyCountrySetting extends Model
      * 우편번호가 도서산간 지역인지 확인하고 추가배송비를 반환합니다.
      *
      * @param  string|null  $zipcode  우편번호
-     * @return int 추가배송비 (도서산간 아닌 경우 0)
+     * @return int|float 추가배송비 (도서산간 아닌 경우 0)
      */
-    public function getExtraFeeForZipcode(?string $zipcode): int
+    public function getExtraFeeForZipcode(?string $zipcode): int|float
     {
         if (! $this->extra_fee_enabled || empty($zipcode)) {
             return 0;
@@ -295,7 +296,7 @@ class ShippingPolicyCountrySetting extends Model
 
         foreach ($settings as $setting) {
             $pattern = $setting['zipcode'] ?? '';
-            $fee = (int) ($setting['fee'] ?? 0);
+            $fee = BaseMoney::tidy($setting['fee'] ?? 0);
 
             if (empty($pattern)) {
                 continue;

@@ -5,7 +5,9 @@ namespace Modules\Sirsoft\Ecommerce\Services;
 use App\Contracts\Repositories\RoleRepositoryInterface;
 use App\Models\User;
 use Illuminate\Support\Collection;
+use Modules\Sirsoft\Ecommerce\Models\MemberGrade;
 use Modules\Sirsoft\Ecommerce\Models\Product;
+use Modules\Sirsoft\Ecommerce\Repositories\Contracts\MemberGradeRepositoryInterface;
 
 /**
  * 구매 자격 판정 서비스
@@ -33,6 +35,9 @@ class PurchaseEligibilityService
      * 비회원 판정에 사용하는 코어 역할 식별자
      */
     public const GUEST_ROLE_IDENTIFIER = 'guest';
+
+    /** @var array<int, MemberGrade|null> 최소 등급 캐시 */
+    private array $minGradeCache = [];
 
     /**
      * @param  RoleRepositoryInterface  $roleRepository  코어 역할 Repository (guest 역할 ID 조회용)
@@ -126,5 +131,79 @@ class PurchaseEligibilityService
         $guestRole = $this->roleRepository->findByIdentifier(self::GUEST_ROLE_IDENTIFIER);
 
         return $guestRole !== null ? [(int) $guestRole->id] : [];
+    }
+
+    /**
+     * 등급 전용 상품을 이 회원이 살 수 있는지.
+     *
+     * 상품의 `min_grade_id` 가 비었거나 그 등급이 지워졌으면 제한 없음. 비회원은 살 수 없다. 회원은 지금 등급의 순위가
+     * 최소 등급 순위 이상이어야 한다.
+     *
+     * @param  Product  $product  상품
+     * @param  int|null  $userId  회원 ID (비회원 null)
+     * @return bool 구매 가능 여부
+     */
+    public function gradeAllows(Product $product, ?int $userId): bool
+    {
+        $minGrade = $this->minGradeOf($product);
+        if ($minGrade === null) {
+            return true;
+        }
+
+        $grade = $userId !== null ? app(MemberGradeService::class)->gradeOf($userId) : null;
+
+        return $grade !== null && (int) $grade->rank >= (int) $minGrade->rank;
+    }
+
+    /**
+     * 등급 제한에 걸리는 상품을 가려냅니다.
+     *
+     * @param  Collection<int, Product>  $products  상품
+     * @param  int|null  $userId  회원 ID
+     * @return array<int, Product> 등급 제한 상품
+     */
+    public function filterGradeRestrictedProducts(Collection $products, ?int $userId): array
+    {
+        return $products->filter(fn (Product $p) => ! $this->gradeAllows($p, $userId))->values()->all();
+    }
+
+    /**
+     * 상품 응답에 싣는 등급 제한 값 (S30 `grade_restriction`).
+     *
+     * @param  Product  $product  상품
+     * @param  int|null  $userId  회원 ID
+     * @return array{min_grade_name: string, mode: string, purchasable: bool}|null 제한 (없으면 null)
+     */
+    public function gradeRestrictionOf(Product $product, ?int $userId): ?array
+    {
+        $minGrade = $this->minGradeOf($product);
+        if ($minGrade === null) {
+            return null;
+        }
+
+        return [
+            'min_grade_name' => $minGrade->getLocalizedName(),
+            'mode' => (string) ($product->grade_restriction_mode ?? 'visible_locked'),
+            'purchasable' => $this->gradeAllows($product, $userId),
+        ];
+    }
+
+    /**
+     * 상품의 최소 등급 (요청 안 캐시).
+     *
+     * @param  Product  $product  상품
+     * @return MemberGrade|null 등급
+     */
+    private function minGradeOf(Product $product): ?MemberGrade
+    {
+        $id = $product->min_grade_id !== null ? (int) $product->min_grade_id : null;
+        if ($id === null) {
+            return null;
+        }
+        if (! array_key_exists($id, $this->minGradeCache)) {
+            $this->minGradeCache[$id] = app(MemberGradeRepositoryInterface::class)->find($id);
+        }
+
+        return $this->minGradeCache[$id];
     }
 }

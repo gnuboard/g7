@@ -4,6 +4,7 @@ namespace Modules\Sirsoft\Ecommerce\Tests\Unit\Services;
 
 use Modules\Sirsoft\Ecommerce\Services\OrderOptionService;
 use Modules\Sirsoft\Ecommerce\Services\OrderService;
+use Modules\Sirsoft\Ecommerce\Services\PurchaseConfirmationService;
 use ReflectionClass;
 use Tests\PureTestCase;
 
@@ -76,7 +77,8 @@ class AdminConfirmPassesOptionSnapshotTest extends PureTestCase
      */
     public function test_user_self_confirm_passes_a_snapshot(): void
     {
-        $calls = $this->confirmHookCalls(OrderService::class);
+        // 회원·비회원 확정 본문은 구매확정 단일 경로로 옮겼다 — 그 경로와 주문 단위 확정을 함께 본다
+        $calls = array_merge($this->confirmHookCalls(PurchaseConfirmationService::class), $this->confirmHookCalls(OrderService::class));
 
         $this->assertNotEmpty(
             $calls,
@@ -84,8 +86,9 @@ class AdminConfirmPassesOptionSnapshotTest extends PureTestCase
         );
 
         foreach ($calls as $call) {
+            // 인자 = 주문·상품·변경 전 스냅샷·확정 문맥 → 쉼표 4개
             $this->assertSame(
-                3,
+                4,
                 substr_count($call, ','),
                 '회원 셀프 확정이 스냅샷 없이 발화합니다 — 활동 로그의 전/후 표가 비게 됩니다: '.$call
             );
@@ -115,7 +118,7 @@ class AdminConfirmPassesOptionSnapshotTest extends PureTestCase
 
         foreach ($calls as $call) {
             $this->assertSame(
-                3,
+                4,
                 substr_count($call, ','),
                 '관리자 구매확정이 변경 전 스냅샷 없이 발화합니다. 그래서 활동 로그의 구매확정 줄에 '
                     .'전/후 표가 통째로 비고, 회원 셀프 확정과 같은 사건인데 관리자 경로에서만 '

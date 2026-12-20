@@ -106,6 +106,19 @@ class CouponUseListener implements HookListenerInterface
                     continue;
                 }
 
+                // 결제 실패로 닫힌 이 주문의 자동 적용 발급은 재결제 때 다시 사용으로 연다
+                if ($current->status === CouponIssueRecordStatus::CANCELLED
+                    && $current->issue_source === \Modules\Sirsoft\Ecommerce\Enums\CouponIssueSource::AUTO_APPLY->value
+                    && (int) $current->order_id === (int) $order->id) {
+                    $this->couponIssueRepository->updateIfStatus($issueId, CouponIssueRecordStatus::CANCELLED, [
+                        'status' => CouponIssueRecordStatus::USED,
+                        'used_at' => now(),
+                    ]);
+                    $usedCount++;
+
+                    continue;
+                }
+
                 // 다른 주문이 선점했거나 사용 가능 상태가 아니다. 이 주문은 이미 할인 금액이
                 // 확정된 상태이므로 검출만으로는 부족하고, 예외를 전파해 주문 트랜잭션 자체를
                 // 롤백해야 쿠폰이 중복 사용되지 않는다.

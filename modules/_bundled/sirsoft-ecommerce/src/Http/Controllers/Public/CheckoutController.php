@@ -273,7 +273,8 @@ class CheckoutController extends PublicBaseController
                 promotions: $promotions,
                 usePoints: $usePoints,
                 shippingAddress: $shippingAddress,
-                paymentMethod: $validated['payment_method'] ?? null
+                paymentMethod: $validated['payment_method'] ?? null,
+                autoCouponOptOuts: $request->has('auto_coupon_opt_outs') ? array_map('intval', (array) ($validated['auto_coupon_opt_outs'] ?? [])) : null
             );
 
             // 응답 데이터 구성 (쿠폰, 마일리지, 상품 정보, 구매불가 상품 포함) — 화면이 주문서 데이터를 이 응답으로 통째로 바꾸므로

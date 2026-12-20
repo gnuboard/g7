@@ -9,6 +9,7 @@ use Modules\Sirsoft\Ecommerce\Enums\ClaimItemCollectionStateEnum;
 use Modules\Sirsoft\Ecommerce\Enums\ClaimTrackingDirectionEnum;
 use Modules\Sirsoft\Ecommerce\Enums\ExchangeModeEnum;
 use Modules\Sirsoft\Ecommerce\Enums\ExchangeStatusEnum;
+use Modules\Sirsoft\Ecommerce\Enums\OrderStatusEnum;
 use Modules\Sirsoft\Ecommerce\Models\OrderExchange;
 use Modules\Sirsoft\Ecommerce\Models\OrderExchangeOption;
 use Modules\Sirsoft\Ecommerce\Models\OrderOption;
@@ -16,6 +17,7 @@ use Modules\Sirsoft\Ecommerce\Models\OrderShipping;
 use Modules\Sirsoft\Ecommerce\Models\ProductOption;
 use Modules\Sirsoft\Ecommerce\Services\EcommerceSettingsService;
 use Modules\Sirsoft\Ecommerce\Services\OrderExchangeService;
+use Modules\Sirsoft\Ecommerce\Services\OrderOptionService;
 use Modules\Sirsoft\Ecommerce\Support\ClaimItemCollectionState;
 use Modules\Sirsoft\Ecommerce\Support\ClaimNotificationHooks;
 use Modules\Sirsoft\Ecommerce\Support\ClaimTrackingGroups;
@@ -635,5 +637,35 @@ class AdvanceExchangeTest extends ModuleTestCase
 
         $this->artisan('sirsoft-ecommerce:claims:notify-overdue-collections')->assertExitCode(0);
         $this->assertNotNull($exchange->fresh()->collection_overdue_notified_at);
+    }
+
+    /**
+     * 교환품 새 주문상품은 원 행의 확정 주체·자동 확정 예고 시각을 물려받지 않는다 — 고객·자동 확정된 상품을 교환하면
+     * 관리자가 교환품을 확정해도 옛 주체가 남고(확정 주체 보존 규칙), 예고를 받은 뒤 교환한 교환품은 예고 대상에서 빠지던 결함.
+     *
+     * @return void 반환값 없음
+     *
+     * @scenario exchange_mode=advance, stage=approved
+     *
+     * @effects successor_option_starts_without_confirm_history
+     */
+    public function test_successor_option_does_not_inherit_confirm_source_or_notice_time(): void
+    {
+        $exchange = $this->approvedExchange();
+        $original = $this->firstItem($exchange)->orderOption;
+        $original->forceFill(['confirm_source' => 'auto', 'auto_confirm_notified_at' => now()->subDay()])->save();
+
+        $moved = $this->service()->transition($exchange->fresh(), ExchangeStatusEnum::REDELIVERING, [
+            'carrier_id' => $this->testClaimCarrier()->id,
+            'tracking_number' => 'ADV-CS-1',
+        ]);
+        $successor = OrderOption::find($this->firstItem($moved)->new_order_option_id);
+
+        $this->assertNull($successor->confirm_source, '교환품은 확정 주체 없이 시작한다');
+        $this->assertNull($successor->auto_confirm_notified_at, '교환품은 자동 확정 예고 대상으로 시작한다');
+
+        $successor->forceFill(['option_status' => OrderStatusEnum::DELIVERED])->save();
+        app(OrderOptionService::class)->changeStatusWithQuantity($successor->fresh(), OrderStatusEnum::CONFIRMED, (int) $successor->quantity);
+        $this->assertSame('admin', $successor->fresh()->confirm_source, '관리자가 확정한 교환품의 주체는 admin');
     }
 }

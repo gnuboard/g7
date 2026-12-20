@@ -1,0 +1,205 @@
+<!-- 타임세일 폼 — 상품 카드. 기본 할인 방식(세일가 | 정율 | 1개당 정액)은 줄 방식을 고르지 않은 상품 줄이 따르고, 줄마다 방식을 따로
+  고를 수 있다. 줄마다 그 줄 방식(`tsp._lt`)의 값과 최대 할인액(정율·정액일 때 — 이 상품이
+  주문 한 건에서 받는 상한, 비우면 무제한), (한정 수량이면) 수량을 적는다. 상품은 공용 「상품 찾기」 창으로 담고(target `time_sale_products`, 담긴 상품은 「담김」), 창이 보낸 사건은
+  레이아웃이 받아 목록 끝에 붙인다. 한 세일에 최대 500개.
+  일괄 입력: 줄을 체크하고 방식(그대로 · 기본 방식 따름 · 세일가 · 정율 · 정액)과 값을 적어 [선택 상품에 적용] 하면 체크한 줄의
+  방식을 바꾸고 그 줄 방식의 칸을 같은 값으로 채운다(값을 비우면 방식만 바꾼다).
+  정율·정액 줄이면 「→ 예상 세일가」(판매가 × (1 − 율) 또는 판매가 − 정액, 0원 아래로 가지 않음, 끝자리 처리 전)를 곁에
+  보인다 — 실제 금액은 서버가 끝자리까지 계산한다.
+  옵션 가격 조정은 세일가에 그대로 더해진다(S4). 행 순서가 사용자 화면의 진열 순서다(↑↓). 문맥 변수는 `tsp`. -->
+<partial description="Time Sale Form - Products">
+  <div data-ref="time_sale_products_card" class="ecommerce-admin-card">
+    <h2 class="ecommerce-card-title">$t:sirsoft-ecommerce.admin.time_sale.form.section.products</h2>
+    <div class="ecommerce:space-y-4">
+      <div data-ref="time_sale_field_discount_type">
+        <span class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.time_sale.form.field.discount_type</span>
+        <!-- 기본 할인 방식 — 세일가(상품 판매가를 대신하는 금액) · 정율(%) · 정액(1개당 깎는 금액, 수량만큼 곱한다). 줄 방식을 고르지 않은 상품이 따른다 -->
+        <radio-group data-type="composite" name="discount_type" :inline="true" disabled="{{_computed.isReadOnly}}">
+          <prop name="options">
+            <item label="$t:sirsoft-ecommerce.admin.time_sale.form.option.discount_type_price" value="price"/>
+            <item label="$t:sirsoft-ecommerce.admin.time_sale.form.option.discount_type_rate" value="rate"/>
+            <item label="$t:sirsoft-ecommerce.admin.time_sale.form.option.discount_type_fixed" value="fixed"/>
+          </prop>
+        </radio-group>
+        <span class="ecommerce:block ecommerce-text-tertiary ecommerce:mt-1">$t:sirsoft-ecommerce.admin.time_sale.form.hint.discount_type</span>
+      </div>
+      <div data-ref="time_sale_products_toolbar" class="ecommerce:flex ecommerce:flex-col ecommerce:gap-2">
+        <responsive on="768-" class="ecommerce:flex ecommerce:flex-row ecommerce:items-center ecommerce:justify-between ecommerce:gap-2"/>
+        <span class="ecommerce-text-body ecommerce:font-medium">$t:sirsoft-ecommerce.admin.time_sale.form.products.count|count={{(_local.form?.products ?? []).length}}</span>
+        <div class="ecommerce:flex ecommerce:flex-wrap ecommerce:items-center ecommerce:gap-2">
+          <select data-ref="time_sale_bulk_type" :autoBinding="false" aria-label="$t:sirsoft-ecommerce.admin.time_sale.form.products.bulk_type" class="ecommerce:w-40" value="{{_local.ui?.bulkType ?? ''}}" options="{{[{ value: '', label: $t('sirsoft-ecommerce.admin.time_sale.form.products.bulk_type_keep') }, { value: 'inherit', label: $t('sirsoft-ecommerce.admin.time_sale.form.products.line_type_inherit') }, { value: 'price', label: $t('sirsoft-ecommerce.admin.time_sale.form.option.discount_type_price') }, { value: 'rate', label: $t('sirsoft-ecommerce.admin.time_sale.form.option.discount_type_rate') }, { value: 'fixed', label: $t('sirsoft-ecommerce.admin.time_sale.form.option.discount_type_fixed') }]}}" disabled="{{_computed.isReadOnly}}">
+            <on type="change">
+              <!-- 일괄 방식 — 그대로('')·기본 방식 따름(inherit)·세일가·정율·정액. 담아 두기만 하고 적용은 [선택 상품에 적용] 이 한다 -->
+              <set-state target="local" ui.bulkType="{{$event.target.value}}"/>
+            </on>
+          </select>
+          <input data-ref="time_sale_bulk_value" type="number" :min="0" :autoBinding="false" aria-label="{{((_local.ui?.bulkType &amp;&amp; _local.ui.bulkType !== 'inherit') ? _local.ui.bulkType : _local.form?.discount_type) === 'rate' ? $t('sirsoft-ecommerce.admin.time_sale.form.products.bulk_rate') : (((_local.ui?.bulkType &amp;&amp; _local.ui.bulkType !== 'inherit') ? _local.ui.bulkType : _local.form?.discount_type) === 'fixed' ? $t('sirsoft-ecommerce.admin.time_sale.form.products.bulk_amount') : $t('sirsoft-ecommerce.admin.time_sale.form.products.bulk_price'))}}" placeholder="{{((_local.ui?.bulkType &amp;&amp; _local.ui.bulkType !== 'inherit') ? _local.ui.bulkType : _local.form?.discount_type) === 'rate' ? $t('sirsoft-ecommerce.admin.time_sale.form.products.bulk_rate') : (((_local.ui?.bulkType &amp;&amp; _local.ui.bulkType !== 'inherit') ? _local.ui.bulkType : _local.form?.discount_type) === 'fixed' ? $t('sirsoft-ecommerce.admin.time_sale.form.products.bulk_amount') : $t('sirsoft-ecommerce.admin.time_sale.form.products.bulk_price'))}}" class="ecommerce-input ecommerce:w-36" value="{{_local.ui?.bulkValue ?? ''}}" disabled="{{_computed.isReadOnly}}">
+            <on type="change">
+              <!-- 일괄 입력값 — 담아 두기만 하고 적용은 [선택 상품에 적용] 이 한다 -->
+              <set-state target="local" ui.bulkValue="{{$event.target.value}}"/>
+            </on>
+          </input>
+          <button data-ref="time_sale_bulk_apply" type="button" class="ecommerce-btn ecommerce-btn-outline ecommerce-btn-sm" disabled="{{_computed.isReadOnly || (_local.ui?.productChecks ?? []).length === 0 || (String(_local.ui?.bulkValue ?? '') === '' &amp;&amp; !_local.ui?.bulkType)}}">
+            <on type="click">
+              <!-- 선택 상품에 적용 — 일괄 방식을 고르면 체크한 줄의 방식을 먼저 바꾸고(기본 방식 따름 = null), 값을 적었으면 그 줄 방식의
+                칸(세일가·정율·정액)을 같은 값으로 채운다. 정율은 0~100 으로 자른다 -->
+              <set-state target="local" form.products="{{(() =&gt; { const checks = _local.ui?.productChecks ?? []; const bulkType = _local.ui?.bulkType ?? ''; const hasValue = String(_local.ui?.bulkValue ?? '') !== ''; const raw = Number(_local.ui?.bulkValue); return (_local.form?.products ?? []).map(p =&gt; { if (!checks.includes(p.product_id)) return p; const lineType = bulkType === '' ? (p.discount_type ?? null) : (bulkType === 'inherit' ? null : bulkType); const next = { ...p, discount_type: lineType }; if (!hasValue) return next; const type = lineType || (_local.form?.discount_type ?? 'price'); const v = type === 'rate' ? Math.max(0, Math.min(100, raw || 0)) : Math.max(0, raw || 0); const field = type === 'rate' ? 'discount_rate' : (type === 'fixed' ? 'discount_amount' : 'sale_price'); return { ...next, [field]: v }; }); })()}}" :hasChanges="true"/>
+            </on>
+            $t:sirsoft-ecommerce.admin.time_sale.form.products.bulk_apply
+          </button>
+          <button data-ref="time_sale_remove_selected" type="button" class="ecommerce-btn ecommerce-btn-outline ecommerce-btn-sm" disabled="{{_computed.isReadOnly || (_local.ui?.productChecks ?? []).length === 0}}">
+            <on type="click">
+              <!-- 선택 빼기 — 체크한 상품을 빼고 체크를 비운다(저장해야 반영) -->
+              <set-state target="local" form.products="{{(_local.form?.products ?? []).filter(p =&gt; !(_local.ui?.productChecks ?? []).includes(p.product_id))}}" ui.productChecks="{{[]}}" errors="{{Object.keys(_local.errors ?? []).some(k => !k.startsWith('products.') &amp;&amp; _local.errors[k]) ? Object.fromEntries(Object.keys(_local.errors).map(k => [k, k.startsWith('products.') ? null : _local.errors[k]])) : null}}" :hasChanges="true"/>
+            </on>
+            $t:sirsoft-ecommerce.admin.time_sale.form.products.remove_selected
+          </button>
+          <button data-ref="time_sale_add_products" data-if="{{!_computed.isReadOnly}}" type="button" class="ecommerce-btn ecommerce-btn-primary ecommerce-btn-sm ecommerce-flex-center ecommerce:gap-1.5" disabled="{{(_local.form?.products ?? []).length &gt;= 500}}">
+            <on type="click">
+              <!-- 상품 추가 — 담긴 상품은 「담김」 으로 넘기고, 담을 수 있는 수는 500 에서 지금 수를 뺀 값이다. 앞서 쓰던 창 상태는 먼저 비운다.
+                기간을 적었으면 창을 연 뒤 그 기간과 겹치는 다른 세일의 상품(overlaps)을 받아 창이 「다른 세일과 기간 겹침」 배지를 붙이게 한다(V2) — 고르기는 막지 않고 저장 때 서버가 422 로 막는다 -->
+              <sequence>
+                <set-state target="global" :productPicker="null" :productPickerResult="null" :productPickerError="null"/>
+                <set-state target="global">
+                  <field name="productPicker">
+                    <field name="target" value="time_sale_products"/>
+                    <field name="targetKey" :value="null"/>
+                    <field name="excludeIds" value="{{(_local.form?.products ?? []).map(p =&gt; p.product_id)}}"/>
+                    <field name="excludeSelfId" :value="null"/>
+                    <field name="remaining" value="{{Math.max(0, 500 - (_local.form?.products ?? []).length)}}"/>
+                    <field name="lockedCategoryId" :value="null"/>
+                    <field name="selected" :value="[]"/>
+                    <field name="page" :value="1"/>
+                    <field name="overlaps" :value="[]"/>
+                  </field>
+                </set-state>
+                <open-modal target="product_picker_modal"/>
+                <api-call if="{{!!_local.form?.starts_at &amp;&amp; !!_local.form?.ends_at}}" :auth_required="true" target="/api/modules/sirsoft-ecommerce/admin/time-sales/overlaps" method="GET">
+                  <success>
+                    <set-state target="global" productPicker.overlaps="{{response?.data?.products ?? []}}"/>
+                  </success>
+                  <query starts_at="{{_local.form?.starts_at}}" ends_at="{{_local.form?.ends_at}}" except_id="{{route.id || ''}}"/>
+                </api-call>
+              </sequence>
+            </on>
+            <icon name="plus" class="ecommerce:text-sm"/>
+            <span>$t:sirsoft-ecommerce.admin.time_sale.form.products.add</span>
+          </button>
+        </div>
+      </div>
+      <span data-if="{{!!_local.errors?.products}}" class="ecommerce-form-error-xs">{{_local.errors?.products?.[0] ?? ''}}</span>
+      <div data-ref="time_sale_products_empty" data-if="{{(_local.form?.products ?? []).length === 0}}" class="ecommerce:rounded-lg ecommerce:border ecommerce:border-dashed ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:py-4 ecommerce:text-center ecommerce:text-sm ecommerce-text-muted">$t:sirsoft-ecommerce.admin.time_sale.form.products.empty</div>
+      <div data-if="{{(_local.form?.products ?? []).length &gt; 0}}" class="ecommerce:rounded-lg ecommerce:border ecommerce:border-gray-200 ecommerce:dark:border-gray-700 ecommerce:divide-y ecommerce:divide-gray-200 ecommerce:dark:divide-gray-700">
+        <div data-ref="time_sale_products_head" class="ecommerce:flex ecommerce:items-center ecommerce:gap-2 ecommerce:px-3 ecommerce:py-2 ecommerce:bg-gray-50 ecommerce:dark:bg-gray-700/50">
+          <label class="ecommerce:flex ecommerce:items-center ecommerce:gap-2">
+            <input type="checkbox" :autoBinding="false" class="ecommerce-checkbox" checked="{{(_local.form?.products ?? []).length &gt; 0 &amp;&amp; (_local.ui?.productChecks ?? []).length === (_local.form?.products ?? []).length}}" disabled="{{_computed.isReadOnly}}">
+              <on type="change">
+                <!-- 전체 선택 — 담긴 줄 전부를 체크하거나 비운다 -->
+                <set-state target="local" ui.productChecks="{{$event.target.checked ? (_local.form?.products ?? []).map(p =&gt; p.product_id) : []}}"/>
+              </on>
+            </input>
+            <span class="ecommerce-text-label">$t:sirsoft-ecommerce.admin.time_sale.form.products.select_all</span>
+          </label>
+        </div>
+        <div data-each="tsp in {{(_local.form?.products ?? []).map((p, i) =&gt; ({ ...p, _pi: i, _lt: p.discount_type || (_local.form?.discount_type ?? 'price') }))}}" data-key="{{tsp.product_id}}" class="{{Object.keys(_local.errors ?? {}).some(k =&gt; k.startsWith('products.' + tsp._pi + '.')) ? 'ecommerce:flex ecommerce:flex-wrap ecommerce:items-start ecommerce:gap-2 ecommerce:px-3 ecommerce:py-2 ecommerce:bg-white ecommerce:dark:bg-gray-800' : 'ecommerce:flex ecommerce:flex-wrap ecommerce:items-center ecommerce:gap-2 ecommerce:px-3 ecommerce:py-2 ecommerce:bg-white ecommerce:dark:bg-gray-800'}}">
+          <input type="checkbox" :autoBinding="false" aria-label="{{$t('sirsoft-ecommerce.admin.time_sale.form.products.check_row', { name: tsp.name })}}" class="ecommerce-checkbox" checked="{{(_local.ui?.productChecks ?? []).includes(tsp.product_id)}}" disabled="{{_computed.isReadOnly}}">
+            <on type="change">
+              <!-- 줄 체크 — 일괄 적용·선택 빼기의 대상이다 -->
+              <set-state target="local" ui.productChecks="{{$event.target.checked ? [...(_local.ui?.productChecks ?? []), tsp.product_id] : (_local.ui?.productChecks ?? []).filter(id =&gt; id !== tsp.product_id)}}"/>
+            </on>
+          </input>
+          <img data-if="{{!!tsp.thumbnail_url}}" src="{{tsp.thumbnail_url}}" thumbPreset="sm" loading="lazy" decoding="async" alt="" class="ecommerce:w-10 ecommerce:h-10 ecommerce:object-cover ecommerce:rounded ecommerce:flex-shrink-0"/>
+          <div data-if="{{!tsp.thumbnail_url}}" class="ecommerce-flex-center ecommerce:justify-center ecommerce:w-10 ecommerce:h-10 ecommerce:rounded ecommerce:bg-gray-100 ecommerce:dark:bg-gray-700 ecommerce:flex-shrink-0">
+            <icon name="image" class="ecommerce-text-muted"/>
+          </div>
+          <div class="ecommerce:flex-1 ecommerce:min-w-0">
+            <span class="ecommerce:block ecommerce:truncate ecommerce-text-primary ecommerce:text-sm">{{tsp.name}}</span>
+            <!-- 판매가와 할인 뒤 예상 금액(→ 약 …)은 같은 줄에 둔다 — 값 칸 아래에 두면 그 칸만 높아져 옆 최대 할인액·수량 칸과 세로 정렬이 어긋난다 -->
+            <div data-ref="time_sale_product_price_line_{{tsp._pi}}" class="ecommerce:flex ecommerce:flex-wrap ecommerce:items-center ecommerce:gap-x-1 ecommerce:text-xs ecommerce-text-muted">
+              <span>{{tsp.product_code}} · $t:sirsoft-ecommerce.admin.time_sale.form.products.selling_price|amount={{tsp.selling_price != null ? Number(tsp.selling_price).toLocaleString() : '-'}}</span>
+              <span data-if="{{tsp._lt === 'rate' &amp;&amp; tsp.selling_price != null &amp;&amp; tsp.discount_rate != null}}" data-ref="time_sale_rate_preview_{{tsp._pi}}" class="ecommerce:whitespace-nowrap ecommerce:text-gray-700 ecommerce:dark:text-gray-300">$t:sirsoft-ecommerce.admin.time_sale.form.products.rate_preview|amount={{Math.floor(Number(tsp.selling_price) * (1 - Number(tsp.discount_rate) / 100)).toLocaleString()}}</span>
+              <span data-if="{{tsp._lt === 'fixed' &amp;&amp; tsp.selling_price != null &amp;&amp; tsp.discount_amount != null}}" data-ref="time_sale_fixed_preview_{{tsp._pi}}" class="ecommerce:whitespace-nowrap ecommerce:text-gray-700 ecommerce:dark:text-gray-300">$t:sirsoft-ecommerce.admin.time_sale.form.products.rate_preview|amount={{Math.max(0, Math.floor(Number(tsp.selling_price) - Number(tsp.discount_amount))).toLocaleString()}}</span>
+            </div>
+            <span data-if="{{!!_local.errors?.['products.' + tsp._pi + '.product_id']}}" class="ecommerce-form-error-xs ecommerce:block">{{_local.errors?.['products.' + tsp._pi + '.product_id']?.[0] ?? ''}}</span>
+          </div>
+          <!-- 값 칸 묶음 — 저장 오류는 왼쪽 상품 정보가 아니라 틀린 칸 바로 아래에 둔다. 오류가 있는 줄만 위로 맞춰(줄 class) 입력칸끼리 높이가 어긋나지 않게 한다 -->
+          <div class="ecommerce:flex ecommerce:items-start ecommerce:gap-2">
+            <div class="ecommerce:flex ecommerce:flex-col ecommerce:gap-1 ecommerce:w-36">
+              <select data-ref="time_sale_line_type_{{tsp._pi}}" :autoBinding="false" aria-label="$t:common.row_cell|row={{tsp.name}}|column={{$t('sirsoft-ecommerce.admin.time_sale.form.products.line_type')}}" class="ecommerce:w-36" value="{{tsp.discount_type ?? ''}}" options="{{[{ value: '', label: $t('sirsoft-ecommerce.admin.time_sale.form.products.line_type_inherit') }, { value: 'price', label: $t('sirsoft-ecommerce.admin.time_sale.form.option.discount_type_price') }, { value: 'rate', label: $t('sirsoft-ecommerce.admin.time_sale.form.option.discount_type_rate') }, { value: 'fixed', label: $t('sirsoft-ecommerce.admin.time_sale.form.option.discount_type_fixed') }]}}" disabled="{{_computed.isReadOnly}}">
+                <on type="change">
+                  <!-- 줄 할인 방식 — 비우면 기본 방식을 따른다(null). 다른 칸의 값은 지우지 않는다 — 줄 방식이 정한 칸만 계산에 쓰인다 -->
+                  <set-state target="local" form.products="{{(_local.form?.products ?? []).map(p =&gt; p.product_id === tsp.product_id ? { ...p, discount_type: $event.target.value === '' ? null : $event.target.value } : p)}}" :hasChanges="true"/>
+                </on>
+              </select>
+              <span data-if="{{!!_local.errors?.['products.' + tsp._pi + '.discount_type']}}" class="ecommerce-form-error-xs ecommerce:block">{{_local.errors?.['products.' + tsp._pi + '.discount_type']?.[0] ?? ''}}</span>
+            </div>
+            <div class="ecommerce:flex ecommerce:flex-col ecommerce:gap-1 ecommerce:w-32">
+              <input data-if="{{tsp._lt === 'price'}}" type="number" :min="0" :autoBinding="false" aria-label="$t:common.row_cell|row={{tsp.name}}|column={{$t('sirsoft-ecommerce.admin.time_sale.form.products.sale_price')}}" placeholder="$t:sirsoft-ecommerce.admin.time_sale.form.products.sale_price" class="ecommerce-input ecommerce:w-32" value="{{tsp.sale_price ?? ''}}" disabled="{{_computed.isReadOnly}}">
+                <on type="change">
+                  <!-- 세일가 — 비우면 값 없음(저장 때 걸린다) -->
+                  <set-state target="local" form.products="{{(_local.form?.products ?? []).map(p =&gt; p.product_id === tsp.product_id ? { ...p, sale_price: $event.target.value === '' ? null : Math.max(0, Number($event.target.value) || 0) } : p)}}" :hasChanges="true"/>
+                </on>
+              </input>
+              <input data-if="{{tsp._lt === 'rate'}}" type="number" :min="0" :max="100" :autoBinding="false" aria-label="$t:common.row_cell|row={{tsp.name}}|column={{$t('sirsoft-ecommerce.admin.time_sale.form.products.discount_rate')}}" placeholder="$t:sirsoft-ecommerce.admin.time_sale.form.products.discount_rate" class="ecommerce-input ecommerce:w-32" value="{{tsp.discount_rate ?? ''}}" disabled="{{_computed.isReadOnly}}">
+                <on type="change">
+                  <!-- 정율(%) — 0~100 으로 자른다 -->
+                  <set-state target="local" form.products="{{(_local.form?.products ?? []).map(p =&gt; p.product_id === tsp.product_id ? { ...p, discount_rate: $event.target.value === '' ? null : Math.max(0, Math.min(100, Number($event.target.value) || 0)) } : p)}}" :hasChanges="true"/>
+                </on>
+              </input>
+              <input data-if="{{tsp._lt === 'fixed'}}" type="number" :min="0" :autoBinding="false" aria-label="$t:common.row_cell|row={{tsp.name}}|column={{$t('sirsoft-ecommerce.admin.time_sale.form.products.discount_amount')}}" placeholder="$t:sirsoft-ecommerce.admin.time_sale.form.products.discount_amount" class="ecommerce-input ecommerce:w-32" value="{{tsp.discount_amount ?? ''}}" disabled="{{_computed.isReadOnly}}">
+                <on type="change">
+                  <!-- 정액(1개당) — 수량만큼 곱하고 판매가를 넘으면 0원까지만 깎는다 -->
+                  <set-state target="local" form.products="{{(_local.form?.products ?? []).map(p =&gt; p.product_id === tsp.product_id ? { ...p, discount_amount: $event.target.value === '' ? null : Math.max(0, Number($event.target.value) || 0) } : p)}}" :hasChanges="true"/>
+                </on>
+              </input>
+              <span data-if="{{tsp._lt === 'price' &amp;&amp; !!_local.errors?.['products.' + tsp._pi + '.sale_price']}}" class="ecommerce-form-error-xs ecommerce:block">{{_local.errors?.['products.' + tsp._pi + '.sale_price']?.[0] ?? ''}}</span>
+              <span data-if="{{tsp._lt === 'rate' &amp;&amp; !!_local.errors?.['products.' + tsp._pi + '.discount_rate']}}" class="ecommerce-form-error-xs ecommerce:block">{{_local.errors?.['products.' + tsp._pi + '.discount_rate']?.[0] ?? ''}}</span>
+              <span data-if="{{tsp._lt === 'fixed' &amp;&amp; !!_local.errors?.['products.' + tsp._pi + '.discount_amount']}}" class="ecommerce-form-error-xs ecommerce:block">{{_local.errors?.['products.' + tsp._pi + '.discount_amount']?.[0] ?? ''}}</span>
+            </div>
+          </div>
+          <div data-if="{{tsp._lt === 'rate' || tsp._lt === 'fixed'}}" class="ecommerce:flex ecommerce:flex-col ecommerce:gap-1 ecommerce:w-32">
+            <input type="number" :min="0" :autoBinding="false" aria-label="$t:common.row_cell|row={{tsp.name}}|column={{$t('sirsoft-ecommerce.admin.time_sale.form.products.max_discount_amount')}}" placeholder="$t:sirsoft-ecommerce.admin.time_sale.form.products.max_placeholder" class="ecommerce-input ecommerce:w-32" value="{{tsp.max_discount_amount ?? ''}}" disabled="{{_computed.isReadOnly}}">
+              <on type="change">
+                <!-- 최대 할인액 — 이 상품이 주문 한 건에서 받는 세일 할인의 상한(정율·정액 공통). 비우면 무제한 -->
+                <set-state target="local" form.products="{{(_local.form?.products ?? []).map(p =&gt; p.product_id === tsp.product_id ? { ...p, max_discount_amount: $event.target.value === '' ? null : Math.max(0, Number($event.target.value) || 0) } : p)}}" :hasChanges="true"/>
+              </on>
+            </input>
+            <span data-if="{{!!_local.errors?.['products.' + tsp._pi + '.max_discount_amount']}}" class="ecommerce-form-error-xs ecommerce:block">{{_local.errors?.['products.' + tsp._pi + '.max_discount_amount']?.[0] ?? ''}}</span>
+          </div>
+          <div data-if="{{_local.form?.quota_mode === 'limited'}}" class="ecommerce:flex ecommerce:flex-col ecommerce:gap-1 ecommerce:w-24">
+            <input type="number" :min="1" :autoBinding="false" aria-label="$t:common.row_cell|row={{tsp.name}}|column={{$t('sirsoft-ecommerce.admin.time_sale.form.products.quota')}}" placeholder="$t:sirsoft-ecommerce.admin.time_sale.form.products.quota" class="ecommerce-input ecommerce:w-24" value="{{tsp.quota ?? ''}}" disabled="{{_computed.isReadOnly}}">
+              <on type="change">
+                <!-- 한정 수량 — 「한정 수량」 일 때만 쓰이며 1 이상 -->
+                <set-state target="local" form.products="{{(_local.form?.products ?? []).map(p =&gt; p.product_id === tsp.product_id ? { ...p, quota: $event.target.value === '' ? null : Math.max(1, parseInt($event.target.value, 10) || 1) } : p)}}" :hasChanges="true"/>
+              </on>
+            </input>
+            <span data-if="{{!!_local.errors?.['products.' + tsp._pi + '.quota']}}" class="ecommerce-form-error-xs ecommerce:block">{{_local.errors?.['products.' + tsp._pi + '.quota']?.[0] ?? ''}}</span>
+          </div>
+          <div role="group" aria-label="{{$t('sirsoft-ecommerce.admin.time_sale.form.products.order_group', { name: tsp.name })}}" class="ecommerce-btn-group ecommerce:shrink-0">
+            <button type="button" aria-label="{{$t('sirsoft-ecommerce.admin.time_sale.form.products.move_up', { name: tsp.name })}}" title="{{$t('sirsoft-ecommerce.admin.time_sale.form.products.move_up', { name: tsp.name })}}" class="ecommerce-btn-group-item ecommerce:px-2 ecommerce:py-1 ecommerce:disabled:opacity-40 ecommerce:disabled:cursor-not-allowed" disabled="{{_computed.isReadOnly || tsp._pi === 0}}">
+              <on type="click">
+                <!-- 한 칸 위로 — 진열 순서를 맞바꾼다 -->
+                <set-state target="local" form.products="{{(_local.form?.products ?? []).map((p, i, a) =&gt; i === tsp._pi - 1 ? a[tsp._pi] : (i === tsp._pi ? a[tsp._pi - 1] : p))}}" errors="{{Object.keys(_local.errors ?? []).some(k => !k.startsWith('products.') &amp;&amp; _local.errors[k]) ? Object.fromEntries(Object.keys(_local.errors).map(k => [k, k.startsWith('products.') ? null : _local.errors[k]])) : null}}" :hasChanges="true"/>
+              </on>
+              <icon name="arrow-up" class="ecommerce:text-xs"/>
+            </button>
+            <button type="button" aria-label="{{$t('sirsoft-ecommerce.admin.time_sale.form.products.move_down', { name: tsp.name })}}" title="{{$t('sirsoft-ecommerce.admin.time_sale.form.products.move_down', { name: tsp.name })}}" class="ecommerce-btn-group-item ecommerce:px-2 ecommerce:py-1 ecommerce:disabled:opacity-40 ecommerce:disabled:cursor-not-allowed" disabled="{{_computed.isReadOnly || tsp._pi === (_local.form?.products ?? []).length - 1}}">
+              <on type="click">
+                <!-- 한 칸 아래로 -->
+                <set-state target="local" form.products="{{(_local.form?.products ?? []).map((p, i, a) =&gt; i === tsp._pi ? a[tsp._pi + 1] : (i === tsp._pi + 1 ? a[tsp._pi] : p))}}" errors="{{Object.keys(_local.errors ?? []).some(k => !k.startsWith('products.') &amp;&amp; _local.errors[k]) ? Object.fromEntries(Object.keys(_local.errors).map(k => [k, k.startsWith('products.') ? null : _local.errors[k]])) : null}}" :hasChanges="true"/>
+              </on>
+              <icon name="arrow-down" class="ecommerce:text-xs"/>
+            </button>
+          </div>
+          <button type="button" aria-label="{{$t('sirsoft-ecommerce.admin.time_sale.form.products.remove', { name: tsp.name })}}" title="{{$t('sirsoft-ecommerce.admin.time_sale.form.products.remove', { name: tsp.name })}}" class="ecommerce-btn ecommerce-btn-icon" disabled="{{_computed.isReadOnly}}">
+            <on type="click">
+              <!-- 빼기 — 이 줄만 뺀다(체크도 함께 지운다. 저장해야 반영) -->
+              <set-state target="local" form.products="{{(_local.form?.products ?? []).filter(p =&gt; p.product_id !== tsp.product_id)}}" ui.productChecks="{{(_local.ui?.productChecks ?? []).filter(id =&gt; id !== tsp.product_id)}}" errors="{{Object.keys(_local.errors ?? []).some(k => !k.startsWith('products.') &amp;&amp; _local.errors[k]) ? Object.fromEntries(Object.keys(_local.errors).map(k => [k, k.startsWith('products.') ? null : _local.errors[k]])) : null}}" :hasChanges="true"/>
+            </on>
+            <icon name="xmark" class="ecommerce:text-sm"/>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</partial>

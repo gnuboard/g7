@@ -32,6 +32,8 @@ effects:
   - modal_stock_display_guarded         # 옵션변경 모달 재고 표기가 값 부재 구간에서 공백/NaN 이 아님
   - profile_error_display_guarded       # 프로필 오류 메시지 표시식이 가드 소실 시에도 안전
   - profile_notification_checkbox_explicit_binding   # 알림 수신 체크박스가 저장값 타입에 무관하게 checked 를 확정 (자동바인딩 미의존)
+  - select_all_skips_grade_restricted_items   # 전체 선택·개별 선택의 전체 판정이 등급 제한 줄을 빼고 계산한다
+  - cart_handlers_update_local_state   # 계산 중 표시·옵션 값·삭제 확인 모달 핸들러가 _local 상태·토스트를 기대대로 바꾼다
 
 test_files:
   - templates/_bundled/sirsoft-basic/src/__tests__/layouts/cart-select-count-initial.test.tsx

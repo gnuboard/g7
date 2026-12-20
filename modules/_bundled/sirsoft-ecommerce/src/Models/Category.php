@@ -15,6 +15,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Laravel\Scout\Searchable;
+use Modules\Sirsoft\Ecommerce\Services\MemberGradeService;
 
 class Category extends Model implements FulltextSearchable
 {
@@ -224,6 +225,12 @@ class Category extends Model implements FulltextSearchable
      * 정상 경로의 무효화는 훅이 담당하므로 이 값은 훅이 닿지 않는 변경에 대한 안전망이다.
      */
     private const TREE_CACHE_TTL = 600;
+
+    /** 보는 사람 등급별 공개 트리 캐시의 세대 키 — 무효화 때 올린다 */
+    private const TREE_GENERATION_KEY = 'sirsoft-ecommerce.category.tree.generation';
+
+    /** 세대 키 보존 시간 — 트리 캐시 TTL 보다 훨씬 길어, 세대가 만료로 되돌아가 옛 세대 캐시를 다시 읽는 일이 없게 한다 */
+    private const TREE_GENERATION_TTL = 2592000;
 
     /** 기본 재고 상한 — 상품 재고 컬럼(부호 있는 정수)이 담을 수 있는 최댓값 */
     public const DEFAULT_STOCK_MAX = 2147483647;
@@ -463,7 +470,7 @@ class Category extends Model implements FulltextSearchable
      */
     public static function getTree(?int $parentId = null, bool $onlyActive = false, bool $visibleProductsOnly = false): Collection
     {
-        $key = self::treeCacheKey($parentId, $onlyActive, $visibleProductsOnly);
+        $key = self::treeCacheKey($parentId, $onlyActive, $visibleProductsOnly, $visibleProductsOnly ? app(MemberGradeService::class)->viewerScopeKey(auth()->id() !== null ? (int) auth()->id() : null) : null);
 
         $cached = app(CacheInterface::class)->get($key);
 
@@ -492,6 +499,9 @@ class Category extends Model implements FulltextSearchable
     {
         $cache = app(CacheInterface::class);
 
+        // 보는 사람 등급별 공개 트리는 키를 열거할 수 없어 세대를 올려 한꺼번에 무효화한다
+        $cache->put(self::TREE_GENERATION_KEY, (int) $cache->get(self::TREE_GENERATION_KEY, 0) + 1, self::TREE_GENERATION_TTL);
+
         foreach ([true, false] as $onlyActive) {
             foreach ([true, false] as $visibleProductsOnly) {
                 $cache->forget(self::treeCacheKey(null, $onlyActive, $visibleProductsOnly));
@@ -515,16 +525,19 @@ class Category extends Model implements FulltextSearchable
      * @param  int|null  $parentId  부모 ID
      * @param  bool  $onlyActive  활성만 여부
      * @param  bool  $visibleProductsOnly  목록 대상 상품만 센 트리 여부
+     * @param  string|null  $viewerScope  보는 사람 등급 집합 조각 (공개 트리만, null 이면 등급 무관)
      * @return string 캐시 키
      */
-    private static function treeCacheKey(?int $parentId, bool $onlyActive, bool $visibleProductsOnly = false): string
+    private static function treeCacheKey(?int $parentId, bool $onlyActive, bool $visibleProductsOnly = false, ?string $viewerScope = null): string
     {
         return sprintf(
-            'sirsoft-ecommerce.category.tree.%s.%s%s',
+            'sirsoft-ecommerce.category.tree.%s.%s%s%s',
             $parentId === null ? 'root' : $parentId,
             $onlyActive ? 'active' : 'all',
             // 판매중지까지 빼고 센다(1.4.3) — 접미사를 바꿔 배포 직후 옛 기준으로 센 캐시가 남지 않게 한다
-            $visibleProductsOnly ? '.listable' : ''
+            $visibleProductsOnly ? '.listable' : '',
+            // 목록 대상 상품 수는 보는 사람 등급에 따라 다르다(「숨기기」 등급 전용 상품) — 등급 집합과 세대로 키를 가른다
+            $viewerScope !== null ? '.'.$viewerScope.'.v'.(int) app(CacheInterface::class)->get(self::TREE_GENERATION_KEY, 0) : ''
         );
     }
 

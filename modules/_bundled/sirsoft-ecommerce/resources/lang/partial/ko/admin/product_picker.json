@@ -36,5 +36,6 @@
   "retry": "다시 시도",
   "forbidden": "상품을 조회할 권한이 없습니다.",
   "selected_summary": "선택 {{count}}개 · 쪽을 넘겨도 선택이 유지됩니다 · 담을 수 있는 수 {{remaining}}개",
-  "add_selected": "선택 추가"
+  "add_selected": "선택 추가",
+  "overlap_badge": "다른 세일과 기간 겹침"
 }

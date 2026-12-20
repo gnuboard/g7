@@ -1,0 +1,177 @@
+<!-- 회원등급 — 「변경 대기」 탭(4-B-6, D10). 승인 필요 등급으로 오르거나(전환 방식 = 승인) 승인이 필요한 강등이 생기면
+  자동으로 바뀌지 않고 여기에 쌓인다. 방향 칩(전체·승급·강등)은 주소의 `direction` 이고, 줄마다 [승인][반려], 여러 줄은
+  체크 후 일괄 승인·반려. 승인·반려 모두 사유를 받을 수 있는 확인 창(_modal_pending_decision)을 거친다.
+  지난 산정에서 반려된 적이 있으면 「지난번 반려」 배지를 단다 — 같은 회원이 다음 산정에 다시 올라오기 때문이다.
+  서버 본문은 `ids`(회원 id 묶음) + `reason`(선택)이다. -->
+<partial description="Member Grade Index - Pending Tab" editor_label="$t:sirsoft-ecommerce.admin.member_grade.tabs.pending">
+  <div data-ref="tab_content_pending" data-if="{{(query.tab || 'grades') === 'pending'}}" class="ecommerce:space-y-4">
+    <on listen="sirsoft-ecommerce:member-grade-decided">
+      <!-- 승인·반려 창이 끝났다 — 선택을 비운다(처리된 줄은 다시 받은 표에서 빠진다) -->
+      <set-state target="local" :selectedPendingIds="[]"/>
+    </on>
+    <p data-ref="pending_forbidden" data-if="{{_global.memberGradePendingForbidden === true}}" role="status" class="ecommerce:text-sm ecommerce-text-muted">$t:sirsoft-ecommerce.admin.member_grade.pending.forbidden</p>
+    <div data-ref="pending_toolbar" data-if="{{_global.memberGradePendingForbidden !== true}}" class="ecommerce:flex ecommerce:flex-col ecommerce:gap-3">
+      <responsive on="768-" class="ecommerce:flex ecommerce:flex-row ecommerce:items-center ecommerce:justify-between ecommerce:gap-3"/>
+      <div role="group" aria-label="$t:sirsoft-ecommerce.admin.member_grade.pending.direction_group" class="ecommerce:flex ecommerce:flex-wrap ecommerce:items-center ecommerce:gap-2">
+        <!-- 방향 칩 — 주소의 direction 을 바꾸고 1 쪽부터 다시 받는다 -->
+        <button data-each="chip in [{ id: '', key: 'all' }, { id: 'up', key: 'up' }, { id: 'down', key: 'down' }]" type="button" aria-pressed="{{(query.direction ?? '') === chip.id ? 'true' : 'false'}}" class="{{(query.direction ?? '') === chip.id ? 'ecommerce:px-3 ecommerce:py-1.5 ecommerce:rounded-full ecommerce:text-sm ecommerce:font-medium ecommerce:bg-blue-600 ecommerce:text-white' : 'ecommerce:px-3 ecommerce:py-1.5 ecommerce:rounded-full ecommerce:text-sm ecommerce:font-medium ecommerce:bg-gray-100 ecommerce:text-gray-700 ecommerce:dark:bg-gray-700 ecommerce:dark:text-gray-300 ecommerce:hover:bg-gray-200 ecommerce:dark:hover:bg-gray-600'}}">
+          <on type="click">
+            <sequence>
+              <set-state target="local" :selectedPendingIds="[]"/>
+              <navigate path="/admin/ecommerce/member-grades" :mergeQuery="true" :replace="true">
+                <query tab="pending" direction="{{chip.id || undefined}}" :page="1"/>
+              </navigate>
+            </sequence>
+          </on>
+          {{$t('sirsoft-ecommerce.admin.member_grade.pending.direction.' + chip.key)}}
+        </button>
+      </div>
+      <div class="ecommerce:flex ecommerce:flex-wrap ecommerce:items-center ecommerce:gap-2">
+        <span class="ecommerce:text-sm ecommerce-text-muted ecommerce:whitespace-nowrap">$t:sirsoft-ecommerce.admin.member_grade.members.selected|count={{(_local.selectedPendingIds ?? []).length}}</span>
+        <button data-ref="pending_bulk_approve" type="button" class="ecommerce-btn ecommerce-btn-primary ecommerce-btn-sm ecommerce:whitespace-nowrap" disabled="{{!_computed.canAssignGrade || (_local.selectedPendingIds ?? []).length === 0}}">
+          <on type="click">
+            <sequence>
+              <set-state target="global" merge="shallow" memberGradeDecision="{{ { action: 'approve', ids: (_local.selectedPendingIds ?? []), reason: '', saving: false, error: null } }}"/>
+              <open-modal target="member_grade_pending_decision_modal"/>
+            </sequence>
+          </on>
+          $t:sirsoft-ecommerce.admin.member_grade.pending.bulk_approve
+        </button>
+        <button data-ref="pending_bulk_reject" type="button" class="ecommerce-btn ecommerce-btn-outline ecommerce-btn-sm ecommerce:whitespace-nowrap" disabled="{{!_computed.canAssignGrade || (_local.selectedPendingIds ?? []).length === 0}}">
+          <on type="click">
+            <sequence>
+              <set-state target="global" merge="shallow" memberGradeDecision="{{ { action: 'reject', ids: (_local.selectedPendingIds ?? []), reason: '', saving: false, error: null } }}"/>
+              <open-modal target="member_grade_pending_decision_modal"/>
+            </sequence>
+          </on>
+          $t:sirsoft-ecommerce.admin.member_grade.pending.bulk_reject
+        </button>
+      </div>
+    </div>
+    <div data-ref="pending_member_filter" data-if="{{!!query.user_uuid &amp;&amp; _global.memberGradePendingForbidden !== true}}" role="status" class="ecommerce:flex ecommerce:flex-wrap ecommerce:items-center ecommerce:gap-2 ecommerce:text-sm ecommerce-text-muted">
+      <span>$t:sirsoft-ecommerce.admin.member_grade.pending.member_filter_notice</span>
+      <button type="button" class="ecommerce-btn ecommerce-btn-outline ecommerce-btn-sm ecommerce:whitespace-nowrap">
+        <on type="click">
+          <!-- 회원 한정 해제 — user_uuid 만 비우고 나머지 조건(방향·쪽당 개수)은 둔다 -->
+          <navigate path="/admin/ecommerce/member-grades" :mergeQuery="true" :replace="true">
+            <query tab="pending" user_uuid="" :page="1"/>
+          </navigate>
+        </on>
+        $t:sirsoft-ecommerce.admin.member_grade.pending.member_filter_clear
+      </button>
+    </div>
+    <div data-ref="pending_per_page_row" data-if="{{_global.memberGradePendingForbidden !== true}}" class="ecommerce:flex ecommerce:items-center ecommerce:justify-between ecommerce:gap-2">
+      <span class="ecommerce:text-sm ecommerce-text-muted">
+        <blur-until-loaded sources="memberGradePending"/>
+        $t:sirsoft-ecommerce.admin.member_grade.pending.total|count={{Number(memberGradePending?.data?.total ?? 0).toLocaleString()}}</span>
+      <select name="pendingPerPage" aria-label="$t:common.per_page" class="ecommerce:w-32 ecommerce:text-sm" value="{{query.per_page || '20'}}">
+        <options>
+          <option value="10">$t:sirsoft-ecommerce.admin.member_grade.pending.per_page.10</option>
+          <option value="20">$t:sirsoft-ecommerce.admin.member_grade.pending.per_page.20</option>
+          <option value="50">$t:sirsoft-ecommerce.admin.member_grade.pending.per_page.50</option>
+          <option value="100">$t:sirsoft-ecommerce.admin.member_grade.pending.per_page.100</option>
+        </options>
+        <on type="change">
+          <!-- 한 쪽에 담는 수가 달라지면 쪽 번호도 뜻을 잃으므로 1 쪽으로 되돌린다 -->
+          <sequence>
+            <set-state target="local" :selectedPendingIds="[]"/>
+            <navigate path="/admin/ecommerce/member-grades" :mergeQuery="true" :replace="true">
+              <query tab="pending" per_page="{{$event.target.value}}" :page="1"/>
+            </navigate>
+          </sequence>
+        </on>
+      </select>
+    </div>
+    <div data-ref="pending_grid_wrap" data-if="{{_global.memberGradePendingForbidden !== true}}" class="ecommerce:overflow-hidden">
+      <data-grid data-type="composite" data-ref="member_grade_pending_datagrid" data="{{(memberGradePending?.data?.data ?? []).map(r =&gt; ({ ...r, _member_label: (r.user?.nickname || r.user?.name || ('#' + r.user_id)) }))}}" idField="user_id" rowLabelField="_member_label" selectable="{{_computed.canAssignGrade}}" selectionScope="page" selectedIds="{{_local.selectedPendingIds ?? []}}" :showColumnSelector="false" selectedCountText="" :responsiveBreakpoint="768" emptyMessage="{{memberGradePending === undefined ? '' : $t('sirsoft-ecommerce.admin.member_grade.pending.empty')}}" :pagination="true" :serverSidePagination="true" serverCurrentPage="{{memberGradePending?.data?.current_page ?? 1}}" serverTotalPages="{{memberGradePending?.data?.last_page ?? null}}" serverHasMorePages="{{!!memberGradePending?.data?.next_page_url}}" :pageSize="20" pageHref="/admin/ecommerce/member-grades?tab=pending&amp;page={page}" :alwaysShowPagination="true">
+        <blur-until-loaded sources="memberGradePending"/>
+        <column field="_member_label" header="$t:sirsoft-ecommerce.admin.member_grade.members.columns.member" :sortable="false">
+          <cell>
+            <div class="ecommerce:flex ecommerce:flex-col ecommerce:min-w-0">
+              <div class="ecommerce:flex ecommerce:flex-wrap ecommerce:items-center ecommerce:gap-1.5">
+                <action-menu data-type="composite" data-if="{{!!row.user?.uuid}}" position="right">
+                  <prop name="items">
+                    <item id="view_member" href="/admin/users/{{row.user?.uuid}}" target="_blank" label="$t:sirsoft-ecommerce.admin.member_grade.members.view_member" iconName="user"/>
+                    <item id="search_member" label="$t:sirsoft-ecommerce.admin.member_grade.members.search_member" iconName="magnifying-glass"/>
+                  </prop>
+                  <on event="onItemClick">
+                    <!-- 회원 이름 메뉴 — 「이 회원으로 검색」은 회원 한정(user_uuid)을 걸고 1 쪽부터 다시 받는다 -->
+                    <switch>
+                      <case when="search_member">
+                        <sequence>
+                          <set-state target="local" :selectedPendingIds="[]"/>
+                          <navigate path="/admin/ecommerce/member-grades" :mergeQuery="true" :replace="true">
+                            <query tab="pending" user_uuid="{{row.user?.uuid}}" :page="1"/>
+                          </navigate>
+                        </sequence>
+                      </case>
+                    </switch>
+                  </on>
+                  <span title="{{row.user?.email ?? ''}}" class="ecommerce:font-medium ecommerce:whitespace-nowrap ecommerce:text-gray-900 ecommerce:dark:text-gray-100 ecommerce:cursor-pointer ecommerce:hover:underline">{{row._member_label}}</span>
+                </action-menu>
+                <span data-if="{{!row.user?.uuid}}" class="ecommerce:font-medium ecommerce:whitespace-nowrap ecommerce:text-gray-900 ecommerce:dark:text-gray-100">{{row._member_label}}</span>
+                <span data-if="{{!!row.pending_rejected_at}}" class="ecommerce:inline-flex ecommerce:items-center ecommerce:px-2 ecommerce:py-0.5 ecommerce:rounded-full ecommerce:whitespace-nowrap ecommerce:text-xs ecommerce:font-medium ecommerce:bg-red-100 ecommerce:text-red-700 ecommerce:dark:bg-red-900/30 ecommerce:dark:text-red-300">$t:defer:sirsoft-ecommerce.admin.member_grade.pending.rejected_before</span>
+              </div>
+              <span class="ecommerce:text-xs ecommerce-text-muted ecommerce:truncate">{{row.user?.email ?? ''}}</span>
+            </div>
+          </cell>
+        </column>
+        <column field="change" header="$t:sirsoft-ecommerce.admin.member_grade.pending.columns.change" :sortable="false">
+          <cell>
+            <div class="ecommerce:flex ecommerce:flex-wrap ecommerce:items-center ecommerce:gap-1.5 ecommerce:text-sm">
+              <span class="ecommerce:text-gray-700 ecommerce:dark:text-gray-300">{{row.grade ? $localized(row.grade.name) : '-'}}</span>
+              <icon name="arrow-right" class="ecommerce:text-xs ecommerce-text-muted"/>
+              <span class="ecommerce:font-medium ecommerce:text-gray-900 ecommerce:dark:text-white">{{row.pending_grade ? $localized(row.pending_grade.name) : '-'}}</span>
+              <span class="{{row.pending_direction === 'down' ? 'ecommerce:inline-flex ecommerce:items-center ecommerce:px-2 ecommerce:py-0.5 ecommerce:rounded-full ecommerce:whitespace-nowrap ecommerce:text-xs ecommerce:font-medium ecommerce:bg-amber-100 ecommerce:text-amber-800 ecommerce:dark:bg-amber-900/30 ecommerce:dark:text-amber-300' : 'ecommerce:inline-flex ecommerce:items-center ecommerce:px-2 ecommerce:py-0.5 ecommerce:rounded-full ecommerce:whitespace-nowrap ecommerce:text-xs ecommerce:font-medium ecommerce:bg-green-100 ecommerce:text-green-800 ecommerce:dark:bg-green-900/30 ecommerce:dark:text-green-300'}}">{{row.pending_direction === 'down' ? $t('sirsoft-ecommerce.admin.member_grade.pending.direction.down') : $t('sirsoft-ecommerce.admin.member_grade.pending.direction.up')}}</span>
+            </div>
+          </cell>
+        </column>
+        <column field="pending_metrics" header="$t:sirsoft-ecommerce.admin.member_grade.pending.columns.metrics" width="200px" :sortable="false">
+          <cell>
+            <span class="ecommerce:text-sm ecommerce:text-gray-700 ecommerce:dark:text-gray-300">{{row.pending_metrics ? $t('sirsoft-ecommerce.admin.member_grade.pending.metrics', { amount: Number(row.pending_metrics.purchase_amount ?? 0).toLocaleString(), count: Number(row.pending_metrics.order_count ?? 0).toLocaleString() }) : '-'}}</span>
+          </cell>
+        </column>
+        <column field="pending_since" header="$t:sirsoft-ecommerce.admin.member_grade.pending.columns.since" width="120px" :sortable="false">
+          <cell>
+            <span class="ecommerce:text-sm ecommerce-text-muted">{{row.pending_since ? String(row.pending_since).slice(0, 10) : '-'}}</span>
+          </cell>
+        </column>
+        <column field="actions" header="$t:common.actions" width="150px" :sortable="false">
+          <cell>
+            <div class="ecommerce:flex ecommerce:items-center ecommerce:gap-1.5">
+              <button type="button" aria-label="{{$t('sirsoft-ecommerce.admin.member_grade.pending.approve_row', { name: row._member_label })}}" class="ecommerce-btn ecommerce-btn-primary ecommerce-btn-sm ecommerce:whitespace-nowrap" disabled="{{!_computed.canAssignGrade}}">
+                <on type="click">
+                  <sequence>
+                    <set-state target="global" merge="shallow" memberGradeDecision="{{ { action: 'approve', ids: [row.user_id], reason: '', saving: false, error: null } }}"/>
+                    <open-modal target="member_grade_pending_decision_modal"/>
+                  </sequence>
+                </on>
+                $t:defer:sirsoft-ecommerce.admin.member_grade.pending.approve
+              </button>
+              <button type="button" aria-label="{{$t('sirsoft-ecommerce.admin.member_grade.pending.reject_row', { name: row._member_label })}}" class="ecommerce-btn ecommerce-btn-outline ecommerce-btn-sm ecommerce:whitespace-nowrap" disabled="{{!_computed.canAssignGrade}}">
+                <on type="click">
+                  <sequence>
+                    <set-state target="global" merge="shallow" memberGradeDecision="{{ { action: 'reject', ids: [row.user_id], reason: '', saving: false, error: null } }}"/>
+                    <open-modal target="member_grade_pending_decision_modal"/>
+                  </sequence>
+                </on>
+                $t:defer:sirsoft-ecommerce.admin.member_grade.pending.reject
+              </button>
+            </div>
+          </cell>
+        </column>
+        <on type="change" event="onSelectionChange">
+          <set-state target="local" selectedPendingIds="{{$args[0]}}"/>
+        </on>
+        <on type="change" event="onPageChange">
+          <sequence>
+            <set-state target="local" :selectedPendingIds="[]"/>
+            <navigate path="/admin/ecommerce/member-grades" :mergeQuery="true" :replace="true">
+              <query page="{{$args[0]}}"/>
+            </navigate>
+          </sequence>
+        </on>
+      </data-grid>
+    </div>
+  </div>
+</partial>

@@ -21,6 +21,7 @@ enum MileageTransactionTypeEnum: string
     case PERSONAL_PAYMENT_USE = 'personal_payment_use';                 // 개인결제 사용
     case PERSONAL_PAYMENT_USE_RESTORE = 'personal_payment_use_restore'; // 개인결제 사용 복원 (결제 실패·창 닫힘·만료·취소·환불)
     case PERSONAL_PAYMENT_EARN_CANCEL = 'personal_payment_earn_cancel'; // 개인결제 적립 회수
+    case GRADE_EARN = 'grade_earn';                     // 등급 혜택 적립 (정기·승급 축하)
 
     /**
      * 다국어 라벨을 반환합니다.
@@ -84,6 +85,7 @@ enum MileageTransactionTypeEnum: string
             self::SIGNUP_EARN->value,
             self::PERSONAL_PAYMENT_EARN->value,
             self::PERSONAL_PAYMENT_USE_RESTORE->value,
+            self::GRADE_EARN->value,
         ];
     }
 
@@ -108,7 +110,7 @@ enum MileageTransactionTypeEnum: string
     public function adminBadgeGroup(): string
     {
         return match ($this) {
-            self::PURCHASE_EARN, self::SIGNUP_EARN, self::PERSONAL_PAYMENT_EARN => 'green',
+            self::PURCHASE_EARN, self::SIGNUP_EARN, self::PERSONAL_PAYMENT_EARN, self::GRADE_EARN => 'green',
             self::ORDER_USE, self::PERSONAL_PAYMENT_USE => 'blue',
             self::EXPIRED => 'gray',
             self::REFUND_RESTORE, self::ORDER_CANCEL_RESTORE, self::REFUND_CREDIT, self::PERSONAL_PAYMENT_USE_RESTORE => 'teal',
@@ -130,7 +132,7 @@ enum MileageTransactionTypeEnum: string
     {
         return match ($this) {
             self::PURCHASE_EARN, self::ADMIN_EARN, self::REFUND_RESTORE, self::ORDER_CANCEL_RESTORE, self::REFUND_CREDIT, self::SIGNUP_EARN,
-            self::PERSONAL_PAYMENT_EARN, self::PERSONAL_PAYMENT_USE_RESTORE => 'earn',
+            self::PERSONAL_PAYMENT_EARN, self::PERSONAL_PAYMENT_USE_RESTORE, self::GRADE_EARN => 'earn',
             self::ORDER_USE, self::PERSONAL_PAYMENT_USE => 'use',
             self::EXPIRED => 'expire',
             self::ADMIN_DEDUCT, self::EARN_CANCEL, self::PERSONAL_PAYMENT_EARN_CANCEL => 'adjust',

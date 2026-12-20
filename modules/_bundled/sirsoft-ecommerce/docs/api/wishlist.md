@@ -67,6 +67,7 @@ _목록 응답: `data.data[]` 배열 항목의 필드 + `data.pagination`._
 | discount_rate | integer | `20` | 정가 대비 할인율(%) |
 | multi_currency_list_price | object | `{"KRW":30000,"USD":22.5}` | 통화별 정가 |
 | multi_currency_selling_price | object | `{"KRW":24000,"USD":18}` | 통화별 판매가 |
+| sale_price | number | `16000` | 판매가 할인을 뺀 1개 값(1.5.0). `sale_discount_rate`·`sale_badges`·`grade_restriction` 등과 함께 실린다 — 전체 키는 [products.md](products.md) 의 「상품 응답의 판매가 할인 값」 |
 | stock_quantity | integer | `100` | 재고 수량 |
 | safe_stock_quantity | integer | `10` | 안전 재고 수량 |
 | is_below_safe_stock | boolean | `false` | 재고가 안전 재고 미만인지 여부 |

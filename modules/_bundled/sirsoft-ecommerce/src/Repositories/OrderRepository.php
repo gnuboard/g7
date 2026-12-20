@@ -40,6 +40,7 @@ use Modules\Sirsoft\Ecommerce\Models\OrderReturn;
 use Modules\Sirsoft\Ecommerce\Models\OrderReturnOption;
 use Modules\Sirsoft\Ecommerce\Models\OrderShipping;
 use Modules\Sirsoft\Ecommerce\Models\OrderTaxInvoice;
+use Modules\Sirsoft\Ecommerce\Repositories\Concerns\BuildsOptionStatusSyncColumns;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\OrderRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Support\PaymentMethodFilterClause;
 
@@ -58,6 +59,7 @@ class OrderRepository implements OrderRepositoryInterface
      */
     private const STATISTICS_CACHE_TAG = 'ecommerce.orders';
 
+    use BuildsOptionStatusSyncColumns;
     use FiltersByDateRange;
     use PaginatesWithDeferredJoin;
     use ResolvesSortSpec;
@@ -80,6 +82,7 @@ class OrderRepository implements OrderRepositoryInterface
         'order_status',
         'order_device',
         'is_first_order',
+        'user_grade_snapshot',
         'currency',
         'currency_snapshot',
         'total_amount',
@@ -89,6 +92,11 @@ class OrderRepository implements OrderRepositoryInterface
         'total_refunded_amount',
         'total_points_used_amount',
         'total_earned_points_amount',
+        // 목록 「할인」 열 — 판매가 할인 + 쿠폰 할인(상품·주문 쿠폰 + 배송비 쿠폰) + 등급 배송비 할인
+        'total_sale_discount_amount',
+        'total_coupon_discount_amount',
+        'shipping_discount_amount',
+        'total_grade_shipping_discount_amount',
         'mc_total_amount',
         'mc_total_shipping_amount',
         'desired_delivery_date',
@@ -431,10 +439,7 @@ class OrderRepository implements OrderRepositoryInterface
      */
     public function bulkUpdateOptionStatus(array $ids, string $status): int
     {
-        return $this->optionStatusSyncQuery($ids)->update([
-            'option_status' => $status,
-            'updated_at' => now(),
-        ]);
+        return $this->optionStatusSyncQuery($ids)->update($this->optionStatusSyncData($status));
     }
 
     /**
@@ -1193,6 +1198,17 @@ class OrderRepository implements OrderRepositoryInterface
                 ? $filters['order_device']
                 : [$filters['order_device']];
             $query->whereIn('order_device', $devices);
+        }
+
+        // 주문 당시 등급 — 0 은 등급 없이 한 주문
+        if (! empty($filters['user_grade_ids']) && is_array($filters['user_grade_ids'])) {
+            $gradeIds = array_map('intval', $filters['user_grade_ids']);
+            $query->where(function ($q) use ($gradeIds) {
+                $q->whereIn('user_grade_id', $gradeIds);
+                if (in_array(0, $gradeIds, true)) {
+                    $q->orWhereNull('user_grade_id');
+                }
+            });
         }
     }
 

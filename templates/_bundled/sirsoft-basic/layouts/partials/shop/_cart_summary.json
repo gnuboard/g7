@@ -316,6 +316,150 @@
                                     },
                                     "children": [
                                         {
+                                            "comment": "등급 배송비 혜택 — 등급 무료배송·조건부 무료배송으로 빠진 배송비. 「할인 합계」(summary.total_discount)에 들어 있으므로(4-H-3)\n                 배송비 상세가 아니라 할인 상세에 둔다 — 두 자리에 두면 같은 금액이 두 번 읽힌다(주문서 요약과 같은 배치)",
+                                            "id": "cart_grade_shipping_row",
+                                            "type": "basic",
+                                            "name": "Div",
+                                            "if": "{{(cartItems.data.calculation?.summary?.grade_shipping_discount ?? 0) > 0}}",
+                                            "props": {
+                                                "className": "flex justify-between text-xs"
+                                            },
+                                            "children": [
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Span",
+                                                    "props": {
+                                                        "className": "text-muted"
+                                                    },
+                                                    "text": "$t:shop.sale.summary_grade_shipping"
+                                                },
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Span",
+                                                    "props": {
+                                                        "className": "text-red-600 dark:text-red-400"
+                                                    },
+                                                    "text": "-{{cartItems.data.calculation?.summary?.grade_shipping_discount_formatted ?? '-'}}"
+                                                }
+                                            ]
+                                        },
+                                        {
+                                            "comment": "판매가 할인 — 타임세일·기획전·등급 할인. 쿠폰과 따로 보인다. 종류별 금액은 기준 통화 값만 내려온다",
+                                            "id": "cart_sale_discount_row",
+                                            "type": "basic",
+                                            "name": "Div",
+                                            "if": "{{(cartItems.data.calculation?.summary?.sale_discount ?? 0) > 0}}",
+                                            "props": {
+                                                "className": "flex justify-between text-xs"
+                                            },
+                                            "children": [
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Span",
+                                                    "props": {
+                                                        "className": "text-muted"
+                                                    },
+                                                    "text": "$t:shop.sale.summary_sale_discount"
+                                                },
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Span",
+                                                    "props": {
+                                                        "className": "text-red-600 dark:text-red-400"
+                                                    },
+                                                    "text": "-{{cartItems.data.calculation?.summary?.sale_discount_formatted ?? '-'}}"
+                                                }
+                                            ]
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Div",
+                                            "if": "{{(cartItems.data.calculation?.summary?.sale_discount ?? 0) > 0}}",
+                                            "props": {
+                                                "className": "ml-3 space-y-0.5"
+                                            },
+                                            "children": [
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Div",
+                                                    "if": "{{(cartItems.data.calculation?.summary?.timesale_discount ?? 0) > 0}}",
+                                                    "props": {
+                                                        "className": "flex justify-between text-xs"
+                                                    },
+                                                    "children": [
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Span",
+                                                            "props": {
+                                                                "className": "text-muted"
+                                                            },
+                                                            "text": "$t:shop.sale.summary_timesale"
+                                                        },
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Span",
+                                                            "props": {
+                                                                "className": "text-muted"
+                                                            },
+                                                            "text": "-{{cartItems.data.calculation?.summary?.timesale_discount_formatted ?? '-'}}"
+                                                        }
+                                                    ]
+                                                },
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Div",
+                                                    "if": "{{(cartItems.data.calculation?.summary?.exhibition_discount ?? 0) > 0}}",
+                                                    "props": {
+                                                        "className": "flex justify-between text-xs"
+                                                    },
+                                                    "children": [
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Span",
+                                                            "props": {
+                                                                "className": "text-muted"
+                                                            },
+                                                            "text": "$t:shop.sale.summary_exhibition"
+                                                        },
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Span",
+                                                            "props": {
+                                                                "className": "text-muted"
+                                                            },
+                                                            "text": "-{{cartItems.data.calculation?.summary?.exhibition_discount_formatted ?? '-'}}"
+                                                        }
+                                                    ]
+                                                },
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Div",
+                                                    "if": "{{(cartItems.data.calculation?.summary?.grade_discount ?? 0) > 0}}",
+                                                    "props": {
+                                                        "className": "flex justify-between text-xs"
+                                                    },
+                                                    "children": [
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Span",
+                                                            "props": {
+                                                                "className": "text-muted"
+                                                            },
+                                                            "text": "$t:shop.sale.summary_grade"
+                                                        },
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Span",
+                                                            "props": {
+                                                                "className": "text-muted"
+                                                            },
+                                                            "text": "-{{cartItems.data.calculation?.summary?.grade_discount_formatted ?? '-'}}"
+                                                        }
+                                                    ]
+                                                }
+                                            ]
+                                        },
+                                        {
                                             "type": "basic",
                                             "name": "Div",
                                             "if": "{{(cartItems.data.calculation?.summary?.product_coupon_discount ?? 0) > 0}}",
@@ -435,7 +579,7 @@
                                     "comment": "배송비 상세 (항상 펼침, 배송비가 있을 때만)",
                                     "type": "basic",
                                     "name": "Div",
-                                    "if": "{{(cartItems.data.calculation?.summary?.total_shipping ?? 0) > 0 || (cartItems.data.calculation?.summary?.shipping_discount ?? 0) > 0}}",
+                                    "if": "{{(cartItems.data.calculation?.summary?.total_shipping ?? 0) > 0 || (cartItems.data.calculation?.summary?.shipping_discount ?? 0) > 0 || (cartItems.data.calculation?.summary?.grade_shipping_discount ?? 0) > 0}}",
                                     "props": {
                                         "className": "ml-4 mt-1 space-y-1"
                                     },

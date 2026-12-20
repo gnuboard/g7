@@ -44,6 +44,7 @@ effects:
   - settings_listener_handle_is_callable
   - settings_listener_ignores_other_modules
   - product_meta_change_invalidates_shop_show
+  - seo_toggle_change_invalidates_time_sale_and_coupon_zone
   - category_meta_change_invalidates_category_and_index
   - search_meta_change_invalidates_search_index
   - seo_product_detail_toggle_invalidates_shop_show_and_sitemap

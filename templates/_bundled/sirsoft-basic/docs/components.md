@@ -5,12 +5,12 @@
 ## 제공 컴포넌트
 
 <!-- @generated:components START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
-컴포넌트 90개 (루트: `src/components`).
+컴포넌트 91개 (루트: `src/components`).
 
 | 분류 | 개수 |
 |---|---|
 | `basic` | 40개 |
-| `composite` | 43개 |
+| `composite` | 44개 |
 | `layout` | 5개 |
 | `overrides` | 2개 |
 <!-- @generated:components END -->
@@ -204,7 +204,7 @@ HTML 태그를 래핑하는 최소 단위 컴포넌트입니다.
 
 | 컴포넌트 | 설명 | 주요 Props |
 |----------|------|-----------|
-| `ProductCard` | 상품 카드 (이미지, 제목, 가격) — `onClick` 이 없으면 카드 전체가 상세 주소 링크(`preserveListQuery` 면 현재 쿼리도 href 에). 링크 밖 형제로 장바구니·찜 단추(`showActions`, 기본 켬 — 찜은 `is_wishlisted` 가 참/거짓일 때만, 담기는 판매 중이고 옵션이 있을 때만). 라벨 뱃지도 링크 밖 형제이며, `slug` 가 있는 라벨은 라벨별 상품 목록으로 가는 링크(누르는 높이 24px)다 | product, onClick, shopBase, preserveListQuery, showActions |
+| `ProductCard` | 상품 카드 (이미지, 제목, 가격). 할인 배지는 화면에 보이는 두 가격의 차이다 — 취소선이 정가면 정액 할인 배지도 정가 − 할인가로 적고, 선택한 통화의 값끼리 뺀다 — `onClick` 이 없으면 카드 전체가 상세 주소 링크(`preserveListQuery` 면 현재 쿼리도 href 에). 링크 밖 형제로 장바구니·찜 단추(`showActions`, 기본 켬 — 찜은 `is_wishlisted` 가 참/거짓일 때만, 담기는 판매 중이고 옵션이 있을 때만). 라벨 뱃지도 링크 밖 형제이며, `slug` 가 있는 라벨은 라벨별 상품 목록으로 가는 링크(누르는 높이 24px)다 | product, onClick, shopBase, preserveListQuery, showActions |
 | `ProductRail` | 가로 상품 줄 컨테이너 — 레이아웃이 넘긴 자식 카드를 감싸 손가락 넘김·이전/다음 단추(카드 한 장씩, 끝에서 잠김)를 맡는다. 한 화면 2·3·4장. `moreHref` 가 있으면 머리 줄 끝에 「더보기」 링크를 둔다 | title, icon, iconClassName, prevLabel, nextLabel, roleDescription, moreHref, moreLabel |
 | `LabelProducts` (`overrides`) | 이커머스 모듈 「라벨 상품 진열」 블록의 이 템플릿 판본 — 격자·가로 줄은 `ProductCard`·`ProductRail`, 목록은 사진 64px 한 줄. 속성은 모듈 판본과 같다 | label, products, view, showTitle, showMore, loading, shopBase, labels, emptyText |
 | `ChipRows` | 분류 칩 줄 — 자식 칩을 그대로 두고 폭을 재어 많으면 두 줄 가로 스크롤, 두 줄로도 넘치면 칩 여백·글자를 조금씩 줄인다 | ariaLabel |

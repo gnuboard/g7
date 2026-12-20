@@ -190,6 +190,16 @@
       }
     },
     {
+      "_comment": "타임세일 — 진행 중·예정 탭(?tab=upcoming)과 세일별 카운트다운·상품 카드. 주소 조각 #time-sale-{id} 로 그 세일로 스크롤한다. 비회원도 본다",
+      "path": "/{{_global.modules?.['sirsoft-ecommerce']?.basic_info?.no_route ? '' : (_global.modules?.['sirsoft-ecommerce']?.basic_info?.route_path ?? 'shop')}}/time-sales",
+      "layout": "shop/time_sales",
+      "requires": {"modules": ["sirsoft-ecommerce"]},
+      "auth_required": false,
+      "meta": {
+        "title": "$t:user.shop.time_sales_title"
+      }
+    },
+    {
       "_comment": "기획전 상세 — 머리 줄·배너·운영자가 쌓은 구역. 탭은 ?tab= 으로 같은 화면에서 바뀐다",
       "path": "/{{_global.modules?.['sirsoft-ecommerce']?.basic_info?.no_route ? '' : (_global.modules?.['sirsoft-ecommerce']?.basic_info?.route_path ?? 'shop')}}/exhibition/:slug",
       "layout": "shop/exhibition",
@@ -274,6 +284,16 @@
       "auth_required": false,
       "meta": {
         "title": "$t:user.shop.guest_order_show_title"
+      }
+    },
+    {
+      "_comment": "비회원 거래명세서 — 회원 거래명세서와 같은 레이아웃. 주소에 /guest/orders/ 가 있으면 레이아웃이 비회원 API 를 조회 토큰(X-Guest-Order-Token)과 함께 부른다.",
+      "path": "/{{_global.modules?.['sirsoft-ecommerce']?.basic_info?.no_route ? '' : (_global.modules?.['sirsoft-ecommerce']?.basic_info?.route_path ?? 'shop')}}/guest/orders/:order_number/statement",
+      "layout": "mypage/orders/statement",
+      "requires": {"modules": ["sirsoft-ecommerce"]},
+      "auth_required": false,
+      "meta": {
+        "title": "$t:user.mypage.order_statement_title"
       }
     },
     {
@@ -386,6 +406,16 @@
       }
     },
     {
+      "_comment": "거래명세서 — 인쇄 전용 화면(머리글·바닥글 없음). 비회원 주문조회 경로와 같은 레이아웃을 쓴다.",
+      "path": "/mypage/orders/:order_number/statement",
+      "layout": "mypage/orders/statement",
+      "requires": {"modules": ["sirsoft-ecommerce"]},
+      "auth_required": true,
+      "meta": {
+        "title": "$t:user.mypage.order_statement_title"
+      }
+    },
+    {
       "_comment": "클레임(교환/반품/취소·환불) 신청서 작성 — :type 은 exchange|return|refund 이며 그 밖의 값은 레이아웃 init_actions 가드가 404 로 세운다.",
       "path": "/mypage/orders/:order_number/claims/apply/:type",
       "layout": "mypage/claims/apply",
@@ -433,6 +463,16 @@
       "auth_required": true,
       "meta": {
         "title": "$t:user.mypage.personal_payments_title"
+      }
+    },
+    {
+      "_comment": "내 등급 — 지금 등급·혜택·다음 등급까지·강등 예상·전체 등급표·등급 이력. 등급은 쇼핑몰이 소유한다",
+      "path": "/mypage/grade",
+      "layout": "mypage/grade",
+      "requires": {"modules": ["sirsoft-ecommerce"]},
+      "auth_required": true,
+      "meta": {
+        "title": "$t:user.mypage.grade_title"
       }
     },
     {

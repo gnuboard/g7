@@ -389,4 +389,28 @@ class EcommerceSitemapContributorTest extends ModuleTestCase
         $urlPaths = array_column(iterator_to_array($lazy, false), 'url');
         $this->assertContains("/{$this->routePath}/products/{$product->product_code}", $urlPaths);
     }
+
+    /**
+     * getUrls: 타임세일·쿠폰존 화면을 싣고, 각 화면이 따르는 검색엔진 설정을 끄면 뺀다
+     *
+     * @scenario case=sitemap
+     *
+     * @effects sitemap_lists_time_sales_and_coupon_zone
+     *
+     * @return void 반환값 없음
+     */
+    public function test_get_urls_includes_time_sales_and_coupon_zone(): void
+    {
+        $paths = fn (): array => array_column($this->contributor->getUrls(), 'url');
+
+        $this->assertContains("/{$this->routePath}/time-sales", $paths());
+        $this->assertContains("/{$this->routePath}/coupons", $paths());
+
+        Config::set('g7_settings.modules.sirsoft-ecommerce.seo.seo_product_detail', false);
+        $this->assertNotContains("/{$this->routePath}/time-sales", $paths());
+        $this->assertContains("/{$this->routePath}/coupons", $paths());
+
+        Config::set('g7_settings.modules.sirsoft-ecommerce.seo.seo_shop_index', false);
+        $this->assertNotContains("/{$this->routePath}/coupons", $paths());
+    }
 }

@@ -241,3 +241,21 @@ describe('상품 카드 옵션 선택 창', () => {
     for (const card of cards) expect(card.props.showActions).toBe(false);
   });
 });
+
+describe('판매가 할인 상품', () => {
+  // @scenario case=c34
+  // @effects quick_option_modal_shows_sale_price
+  it('할인 중이면 할인가를 보이고 합계가 할인 전임을 알린다 — 할인이 없거나 전화 문의면 종전과 같다', () => {
+    const price = collect(modal, (n) => typeof n.text === 'string' && n.text.includes('sale_price_formatted'))[0];
+    const note = collect(modal, (n) => n.props?.['data-testid'] === 'quick-option-sale-note')[0];
+    const at = (extra: any) => ({ quickOptionModal: { detail: { selling_price: 10000, selling_price_formatted: '10,000원', sale_price: 8000, sale_price_formatted: '8,000원', ...extra } } });
+
+    expect(evaluate(price.text, at({}))).toBe('8,000원');
+    expect(evaluate(note.if, at({}))).toBe(true);
+    expect(note.text).toBe('$t:shop.sale.total_before_sale_note');
+    for (const extra of [{ sale_price: 10000, sale_price_formatted: '10,000원' }, { sale_price: null }, { is_phone_inquiry: true }]) {
+      expect(evaluate(price.text, at(extra))).toBe('10,000원');
+      expect(evaluate(note.if, at(extra))).toBe(false);
+    }
+  });
+});

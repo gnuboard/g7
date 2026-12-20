@@ -20,6 +20,7 @@ class Cart extends Model
         'product_option_id',
         'additional_option_selections',
         'quantity',
+        'quoted_unit_price',
     ];
 
     protected $casts = [
@@ -28,7 +29,15 @@ class Cart extends Model
         'product_option_id' => 'integer',
         'additional_option_selections' => 'array',
         'quantity' => 'integer',
+        'quoted_unit_price' => 'decimal:2',
     ];
+
+    /**
+     * 담을 때와 지금의 판매가 할인 뒤 단가가 다를 때의 표시값 — 저장하지 않는 응답 전용 값.
+     *
+     * @var array{from: int, to: int}|null
+     */
+    public ?array $priceChange = null;
 
     /**
      * 회원 관계

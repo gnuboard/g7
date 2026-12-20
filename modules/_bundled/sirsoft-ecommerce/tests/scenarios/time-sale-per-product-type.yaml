@@ -1,0 +1,35 @@
+feature: 타임세일 상품별 할인 방식 (세일가·정율·정액 줄마다 선택)
+
+description: |
+  타임세일 상품 줄마다 할인 방식(세일가·정율·정액)을 따로 고른다. 줄 방식이 비면(null) 세일 방식을 따라
+  방식 하나만 둔 기존 세일은 그대로 동작한다. 혼합 세일의 줄별 계산, 주문 줄 스냅샷·부분취소 재계산,
+  가격 견적의 줄별 표시(배지·금액/율), 관리자 저장·검증, 관리자 폼의 줄별 방식 선택·방식 일괄 지정을 잰다.
+
+axes:
+  case:
+    - mixed_sale_each_line_uses_own_type
+    - legacy_single_type_sale_unchanged
+    - snapshot_and_partial_cancel_keep_line_type
+    - quote_display_per_line_type
+    - admin_saves_and_validates_line_type
+    - time_sale_form_line_type_select
+    - time_sale_form_bulk_line_type
+    - time_sale_form_bulk_value_label
+    - migration_round_trip
+    - admin_updates_line_type
+
+effects:
+  - line_type_overrides_sale_type
+  - legacy_rows_follow_sale_type
+  - snapshot_records_line_type
+  - badge_and_price_per_line
+  - admin_line_type_saved_and_validated
+  - form_line_type_selectable
+  - form_bulk_applies_line_type
+  - form_bulk_value_label_follows_target_type
+  - migration_reversible
+
+test_files:
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Calculation/TimeSalePerProductDiscountTypeTest.php
+  - modules/_bundled/sirsoft-ecommerce/resources/js/__tests__/layouts/adminTimeSaleLayouts.test.ts
+  - modules/_bundled/sirsoft-ecommerce/tests/Unit/Database/TimeSaleProductDiscountTypeMigrationTest.php

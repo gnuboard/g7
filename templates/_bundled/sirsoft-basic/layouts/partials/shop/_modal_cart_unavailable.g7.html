@@ -33,6 +33,8 @@
               <p data-if="{{unavailableItem.reason === 'min_qty'}}" class="text-xs text-red-600 dark:text-red-400">$t:shop.cart.min_qty_item|limit={{unavailableItem.limit}}|requested={{unavailableItem.requested ?? unavailableItem.quantity}}</p>
               <!-- 구매 대상 제한 표시 -->
               <p data-if="{{unavailableItem.reason === 'restricted'}}" class="text-xs text-red-600 dark:text-red-400">$t:shop.cart.restricted_item</p>
+              <!-- 등급 전용 상품 — 회원 등급이 모자라 담거나 살 수 없다 -->
+              <p data-if="{{unavailableItem.reason === 'grade_restricted'}}" class="text-xs text-red-600 dark:text-red-400">{{unavailableItem.min_grade_name ? $t('shop.sale.grade_locked', { grade: unavailableItem.min_grade_name }) : $t('shop.sale.grade_locked_generic')}}</p>
             </div>
           </div>
         </div>

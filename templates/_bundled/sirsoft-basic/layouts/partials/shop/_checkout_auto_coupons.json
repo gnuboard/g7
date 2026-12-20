@@ -1,0 +1,352 @@
+{
+    "comment": "주문서 「자동 적용된 할인」 묶음 — 다운로드·발급 없이 조건에 맞으면 저절로 붙은 쿠폰. 회원·비회원 모두 보인다(쿠폰 선택 카드는 회원 전용이라 따로 둔다).\n     목록은 서버 계산 결과(calculation.promotions 의 상품·주문·배송비 쿠폰 중 auto_applied)를 쿠폰 ID 로 한 줄씩 묶은 것이다.\n     [사용] 스위치를 끄면 그 쿠폰 ID 를 `checkout.auto_coupon_opt_outs` 에 넣어 주문서를 다시 계산(PUT)한다. 끈 쿠폰은 계산 결과에서 빠지므로\n     다시 켤 수 있게 이름을 `_local.autoCouponOffList` 에 남겨 「사용 안 함」 줄로 보인다(새로고침하면 주문서 응답의 `auto_coupon_opt_outs`(쿠폰 ID·이름)·`auto_coupon_opt_out_ids` 로 다시 채운다 — checkout 레이아웃 init-local).\n     고객이 고른 쿠폰보다 자동 쿠폰이 더 크면 서버가 고객 쿠폰 선택을 풀고 metadata.auto_coupons.replaced_coupon_issue_ids 로 알린다 — 그때 대체 안내를 보인다.",
+    "meta": {
+        "is_partial": true,
+        "description": "주문서 자동 적용 쿠폰 묶음 (회원·비회원)"
+    },
+    "id": "checkout_auto_coupons",
+    "type": "basic",
+    "name": "Div",
+    "if": "{{[...(checkoutData?.data?.calculation?.promotions?.product_promotions?.coupons ?? []), ...(checkoutData?.data?.calculation?.promotions?.order_promotions?.coupons ?? [])].some(c => c.auto_applied) || (_local.autoCouponOffList ?? []).length > 0}}",
+    "responsive": {
+        "portable": {
+            "props": {
+                "className": "card-plain p-4"
+            }
+        }
+    },
+    "props": {
+        "className": "card-plain p-6"
+    },
+    "children": [
+        {
+            "comment": "섹션 헤더",
+            "type": "basic",
+            "name": "Div",
+            "props": {
+                "className": "flex items-center gap-2 mb-3"
+            },
+            "children": [
+                {
+                    "type": "basic",
+                    "name": "Icon",
+                    "props": {
+                        "name": "wand-magic-sparkles",
+                        "className": "text-gray-700 dark:text-gray-300",
+                        "size": "md"
+                    }
+                },
+                {
+                    "type": "basic",
+                    "name": "H2",
+                    "responsive": {
+                        "portable": {
+                            "props": {
+                                "className": "text-base font-semibold text-gray-900 dark:text-white"
+                            }
+                        }
+                    },
+                    "props": {
+                        "className": "text-lg font-semibold text-gray-900 dark:text-white"
+                    },
+                    "text": "$t:shop.sale.auto_coupons_title"
+                }
+            ]
+        },
+        {
+            "type": "basic",
+            "name": "P",
+            "props": {
+                "className": "mb-3 text-xs text-muted"
+            },
+            "text": "$t:shop.sale.auto_coupons_hint"
+        },
+        {
+            "comment": "더 큰 자동 쿠폰으로 바뀌었다는 안내",
+            "id": "checkout_auto_coupon_replaced",
+            "type": "basic",
+            "name": "Div",
+            "if": "{{(checkoutData?.data?.calculation?.metadata?.auto_coupons?.replaced_coupon_issue_ids ?? []).length > 0}}",
+            "props": {
+                "data-testid": "checkout-auto-coupon-replaced",
+                "className": "mb-3 flex items-start gap-1.5 px-3 py-2 rounded-lg bg-blue-50 dark:bg-blue-900/20 text-sm text-blue-800 dark:text-blue-300"
+            },
+            "children": [
+                {
+                    "type": "basic",
+                    "name": "Icon",
+                    "props": {
+                        "name": "circle-info",
+                        "size": "sm",
+                        "className": "mt-0.5 shrink-0"
+                    }
+                },
+                {
+                    "type": "basic",
+                    "name": "Span",
+                    "props": {
+                        "className": "wrap-anywhere"
+                    },
+                    "text": "$t:shop.sale.auto_coupon_replaced|name={{[...(checkoutData?.data?.calculation?.promotions?.product_promotions?.coupons ?? []), ...(checkoutData?.data?.calculation?.promotions?.order_promotions?.coupons ?? [])].filter(c => c.auto_applied).map(c => c.name).filter((n, i, arr) => arr.indexOf(n) === i).join(', ')}}"
+                }
+            ]
+        },
+        {
+            "type": "basic",
+            "name": "Ul",
+            "props": {
+                "className": "divide-y divide-gray-100 dark:divide-gray-700"
+            },
+            "children": [
+                {
+                    "comment": "적용 중인 자동 쿠폰 — 쿠폰 ID 하나에 한 줄(상품 쿠폰이 여러 줄에 붙어도)",
+                    "type": "basic",
+                    "name": "Li",
+                    "iteration": {
+                        "source": "{{[...(checkoutData?.data?.calculation?.promotions?.product_promotions?.coupons ?? []), ...(checkoutData?.data?.calculation?.promotions?.order_promotions?.coupons ?? [])].filter(c => c.auto_applied).filter((c, i, arr) => arr.findIndex(x => x.coupon_id === c.coupon_id) === i)}}",
+                        "item_var": "autoCoupon"
+                    },
+                    "props": {
+                        "data-testid": "checkout-auto-coupon-{{autoCoupon.coupon_id}}",
+                        "className": "flex items-center justify-between gap-3 py-2"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "props": {
+                                "className": "min-w-0 flex-1 text-sm text-gray-900 dark:text-white wrap-anywhere"
+                            },
+                            "text": "{{autoCoupon.name}}"
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "props": {
+                                "className": "shrink-0 text-sm font-medium text-red-600 dark:text-red-400"
+                            },
+                            "text": "-{{autoCoupon.total_discount_formatted ?? ''}}"
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Button",
+                            "actions": [
+                                {
+                                    "comment": "끈다 — 끈 쿠폰 ID 를 주문서 상태에 넣고 이름을 남긴 뒤 다시 계산한다",
+                                    "type": "click",
+                                    "handler": "sequence",
+                                    "actions": [
+                                        {
+                                            "handler": "setState",
+                                            "params": {
+                                                "target": "local",
+                                                "checkout": "{{Object.assign({}, _local.checkout, { auto_coupon_opt_outs: [...(_local.checkout?.auto_coupon_opt_outs ?? []).filter(id => id !== autoCoupon.coupon_id), autoCoupon.coupon_id] })}}",
+                                                "autoCouponOffList": "{{[...(_local.autoCouponOffList ?? []).filter(o => o.coupon_id !== autoCoupon.coupon_id), { coupon_id: autoCoupon.coupon_id, name: autoCoupon.name }]}}",
+                                                "checkoutRecalculating": true
+                                            }
+                                        },
+                                        {
+                                            "handler": "apiCall",
+                                            "target": "/api/modules/sirsoft-ecommerce/checkout",
+                                            "auth_mode": "optional",
+                                            "params": {
+                                                "method": "PUT",
+                                                "body": "{{_local.checkout}}"
+                                            },
+                                            "onSuccess": [
+                                                {
+                                                    "handler": "updateDataSource",
+                                                    "params": {
+                                                        "dataSourceId": "checkoutData",
+                                                        "data": "{{response}}"
+                                                    }
+                                                },
+                                                {
+                                                    "handler": "setState",
+                                                    "params": {
+                                                        "target": "local",
+                                                        "checkoutRecalculating": false
+                                                    }
+                                                }
+                                            ],
+                                            "onError": [
+                                                {
+                                                    "handler": "setState",
+                                                    "params": {
+                                                        "target": "local",
+                                                        "checkoutRecalculating": false
+                                                    }
+                                                },
+                                                {
+                                                    "comment": "추가 정보가 비어 있어 거부된 요청(403, error_code 가 required_fields_pending)이면 일반 오류 알림 대신 「추가 정보 필요」 안내 창을 연다",
+                                                    "handler": "openModal",
+                                                    "target": "required_info_pending_modal",
+                                                    "if": "{{error.error_code === 'required_fields_pending'}}"
+                                                },
+                                                {
+                                                    "comment": "비회원 장바구니·구매가 주문서를 연 뒤 꺼져 거부된 요청(403, errors.code guest_*_disabled)이면 로그인 안내 창을 연다",
+                                                    "handler": "openModal",
+                                                    "target": "guest_purchase_login_modal",
+                                                    "if": "{{['guest_cart_disabled', 'guest_checkout_disabled'].includes(error.errors?.code)}}"
+                                                },
+                                                {
+                                                    "handler": "toast",
+                                                    "if": "{{error.error_code !== 'required_fields_pending' && !['guest_cart_disabled', 'guest_checkout_disabled'].includes(error.errors?.code)}}",
+                                                    "params": {
+                                                        "type": "error",
+                                                        "message": "{{error.message}}"
+                                                    }
+                                                }
+                                            ]
+                                        }
+                                    ]
+                                }
+                            ],
+                            "props": {
+                                "type": "button",
+                                "role": "switch",
+                                "aria-checked": "true",
+                                "aria-label": "$t:shop.sale.auto_coupon_use|name={{autoCoupon.name}}",
+                                "disabled": "{{!!_local.checkoutRecalculating}}",
+                                "className": "relative inline-flex h-6 w-11 shrink-0 items-center justify-start p-0.5 rounded-full transition-colors bg-blue-600 dark:bg-blue-500 cursor-pointer disabled:opacity-50"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "props": {
+                                        "className": "inline-block h-5 w-5 rounded-full bg-white shadow transition-transform translate-x-5"
+                                    }
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "comment": "끈 자동 쿠폰 — 다시 켤 수 있다",
+                    "type": "basic",
+                    "name": "Li",
+                    "iteration": {
+                        "source": "{{(_local.autoCouponOffList ?? []).filter(o => ![...(checkoutData?.data?.calculation?.promotions?.product_promotions?.coupons ?? []), ...(checkoutData?.data?.calculation?.promotions?.order_promotions?.coupons ?? [])].some(c => c.auto_applied && c.coupon_id === o.coupon_id))}}",
+                        "item_var": "offCoupon"
+                    },
+                    "props": {
+                        "data-testid": "checkout-auto-coupon-off-{{offCoupon.coupon_id}}",
+                        "className": "flex items-center justify-between gap-3 py-2"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "props": {
+                                "className": "min-w-0 flex-1 text-sm text-muted wrap-anywhere line-through"
+                            },
+                            "text": "{{offCoupon.name}}"
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "props": {
+                                "className": "shrink-0 text-xs text-muted"
+                            },
+                            "text": "$t:shop.sale.auto_coupon_off"
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Button",
+                            "actions": [
+                                {
+                                    "comment": "다시 켠다 — 끈 목록에서 빼고 다시 계산한다(조건이 맞지 않게 됐으면 계산 결과에 다시 붙지 않는다)",
+                                    "type": "click",
+                                    "handler": "sequence",
+                                    "actions": [
+                                        {
+                                            "handler": "setState",
+                                            "params": {
+                                                "target": "local",
+                                                "checkout": "{{Object.assign({}, _local.checkout, { auto_coupon_opt_outs: (_local.checkout?.auto_coupon_opt_outs ?? []).filter(id => id !== offCoupon.coupon_id) })}}",
+                                                "autoCouponOffList": "{{(_local.autoCouponOffList ?? []).filter(o => o.coupon_id !== offCoupon.coupon_id)}}",
+                                                "checkoutRecalculating": true
+                                            }
+                                        },
+                                        {
+                                            "handler": "apiCall",
+                                            "target": "/api/modules/sirsoft-ecommerce/checkout",
+                                            "auth_mode": "optional",
+                                            "params": {
+                                                "method": "PUT",
+                                                "body": "{{_local.checkout}}"
+                                            },
+                                            "onSuccess": [
+                                                {
+                                                    "handler": "updateDataSource",
+                                                    "params": {
+                                                        "dataSourceId": "checkoutData",
+                                                        "data": "{{response}}"
+                                                    }
+                                                },
+                                                {
+                                                    "handler": "setState",
+                                                    "params": {
+                                                        "target": "local",
+                                                        "checkoutRecalculating": false
+                                                    }
+                                                }
+                                            ],
+                                            "onError": [
+                                                {
+                                                    "handler": "setState",
+                                                    "params": {
+                                                        "target": "local",
+                                                        "checkoutRecalculating": false
+                                                    }
+                                                },
+                                                {
+                                                    "comment": "추가 정보가 비어 있어 거부된 요청(403, error_code 가 required_fields_pending)이면 일반 오류 알림 대신 「추가 정보 필요」 안내 창을 연다",
+                                                    "handler": "openModal",
+                                                    "target": "required_info_pending_modal",
+                                                    "if": "{{error.error_code === 'required_fields_pending'}}"
+                                                },
+                                                {
+                                                    "comment": "비회원 장바구니·구매가 주문서를 연 뒤 꺼져 거부된 요청(403, errors.code guest_*_disabled)이면 로그인 안내 창을 연다",
+                                                    "handler": "openModal",
+                                                    "target": "guest_purchase_login_modal",
+                                                    "if": "{{['guest_cart_disabled', 'guest_checkout_disabled'].includes(error.errors?.code)}}"
+                                                },
+                                                {
+                                                    "handler": "toast",
+                                                    "if": "{{error.error_code !== 'required_fields_pending' && !['guest_cart_disabled', 'guest_checkout_disabled'].includes(error.errors?.code)}}",
+                                                    "params": {
+                                                        "type": "error",
+                                                        "message": "{{error.message}}"
+                                                    }
+                                                }
+                                            ]
+                                        }
+                                    ]
+                                }
+                            ],
+                            "props": {
+                                "type": "button",
+                                "role": "switch",
+                                "aria-checked": "false",
+                                "aria-label": "$t:shop.sale.auto_coupon_use|name={{offCoupon.name}}",
+                                "disabled": "{{!!_local.checkoutRecalculating}}",
+                                "className": "relative inline-flex h-6 w-11 shrink-0 items-center justify-start p-0.5 rounded-full transition-colors bg-gray-300 dark:bg-gray-600 cursor-pointer disabled:opacity-50"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "props": {
+                                        "className": "inline-block h-5 w-5 rounded-full bg-white shadow transition-transform translate-x-0"
+                                    }
+                                }
+                            ]
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

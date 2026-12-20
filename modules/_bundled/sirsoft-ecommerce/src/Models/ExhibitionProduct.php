@@ -40,6 +40,16 @@ class ExhibitionProduct extends Model
     }
 
     /**
+     * 소속 기획전 관계
+     *
+     * @return BelongsTo 기획전
+     */
+    public function exhibition(): BelongsTo
+    {
+        return $this->belongsTo(Exhibition::class, 'exhibition_id');
+    }
+
+    /**
      * 소속 구역 관계
      *
      * @return BelongsTo 구역

@@ -195,6 +195,7 @@ return [
 
         // 포맷팅 (Coupon 모델 accessor용)
         'benefit_fixed_format' => ':amount 할인',
+        'benefit_fixed_with_max_format' => ':amount 할인 (최대 :max)',
         'benefit_rate_format' => ':rate% 할인',
         'benefit_rate_with_max_format' => ':rate% 할인 (최대 :max)',
         'valid_days_format' => '발급일로부터 :days일',
@@ -436,6 +437,7 @@ return [
         'already_downloaded' => '이미 다운로드한 쿠폰입니다.',
         'download_limit_exceeded' => '쿠폰 다운로드 제한 횟수를 초과했습니다.',
         'not_downloadable' => '다운로드할 수 없는 쿠폰입니다.',
+        'grade_not_eligible' => '대상 회원등급만 받을 수 있는 쿠폰입니다.',
         'quantity_exhausted' => '쿠폰 수량이 소진되었습니다.',
         'issue_period_expired' => '쿠폰 발급 기간이 종료되었습니다.',
         'validity_not_configured' => '쿠폰의 유효기간이 설정되어 있지 않아 발급할 수 없습니다. 관리자에게 문의해주세요.',
@@ -458,6 +460,7 @@ return [
                 'admin' => '관리자 지급',
                 'signup' => '가입 적립',
                 'personal_payment' => '개인결제 적립',
+                'grade' => '등급 혜택 적립',
             ],
             'restore_reason' => [
                 'cancel' => '주문 취소',
@@ -1503,6 +1506,8 @@ return [
             'app_name' => '사이트 이름',
             'order_number' => '주문번호',
             'total_amount' => '결제 금액',
+            'sale_discount_amount' => '판매가 할인 금액 (타임세일·기획전·회원등급 할인 합계, 없으면 빈 값)',
+            'sale_discount_note' => '판매가 할인 안내 — 결제 금액 바로 뒤에 붙이는 문구 (할인이 없으면 빈 값)',
             'order_url' => '주문 상세 URL',
             'site_url' => '사이트 URL',
             'shipping_recipient_name' => '수취인 이름',
@@ -1559,8 +1564,39 @@ return [
             'subject' => '관리자가 입력한 제목',
             'message' => '관리자가 입력한 본문 (줄바꿈 유지)',
             'desired_delivery_date' => '희망배송일 (고르지 않았으면 빈 값)',
+            'confirm_source' => '확정 주체 (고객·자동·관리자)',
+            'items_summary' => '상품 요약 (최대 3개 + 외 N건)',
+            'confirm_date' => '자동 구매확정 예정일',
+            'days_left' => '남은 일수',
+            'order_path' => '주문 상세 경로 (사이트 주소 없이)',
+            'earn_points' => '적립 예정 적립금',
+            'earn_when' => '적립 시점 (바로·N일 뒤)',
+            'review_url' => '리뷰 쓰기 URL',
+            'grade_name' => '등급 이름',
+            'benefit_text' => '등급 혜택 안내문',
+            'grade_url' => '내 등급 URL',
+            'grade_path' => '내 등급 경로 (사이트 주소 없이)',
+            'evaluation_date' => '다음 산정일',
+            'expected_grade_name' => '바뀔 예정 등급',
+            'remaining_amount' => '유지에 모자란 금액',
+            'time_sale_name' => '타임세일 이름',
+            'starts_at' => '시작 시각',
+            'ends_at' => '종료 시각',
+            'time_sale_url' => '타임세일 URL',
+            'time_sale_path' => '타임세일 경로 (사이트 주소 없이)',
+            'products_summary' => '대표 상품 3개',
+            'unsubscribe_url' => '알림 신청 취소 URL (로그인 뒤 그 세일에서 취소)',
         ],
         'by_type' => [
+            'order_auto_confirm_notice' => [
+                'claim_url' => '교환·반품 신청 URL (주문 상세)',
+            ],
+            'order_auto_confirmed' => [
+                'claim_url' => '교환·반품 신청 URL (주문 상세)',
+            ],
+            'member_grade_demotion_notice' => [
+                'remaining_count' => '유지에 모자란 주문 수',
+            ],
             'coupon_expiring_soon' => [
                 'count' => '곧 만료되는 쿠폰 수',
                 'earliest_expires_date' => '가장 이른 만료일',
@@ -1694,6 +1730,37 @@ return [
                 'net_sales' => '순매출',
             ],
         ],
+        'auto_confirm_purchases' => [
+            'disabled' => '자동 구매확정이 꺼져 있습니다.',
+            'invalid_now' => '기준 시각을 읽을 수 없습니다.',
+            'order_line' => '주문번호: :order_number (:count개 상품)',
+            'summary' => '자동 구매확정 - 주문 :orders건, 상품 :options개, 실패 :failed건',
+        ],
+        'notify_auto_confirm' => [
+            'disabled' => '자동 구매확정 예고가 꺼져 있습니다.',
+            'invalid_date' => '날짜 형식이 올바르지 않습니다 (YYYY-MM-DD).',
+            'summary' => '자동 구매확정 예고 - 주문 :orders건, 상품 :options개',
+        ],
+        'evaluate_member_grades' => [
+            'invalid_date' => '날짜 형식이 올바르지 않습니다 (YYYY-MM-DD).',
+            'not_evaluation_day' => '오늘은 등급 산정일이 아닙니다.',
+            'already_running' => '다른 등급 산정이 실행 중이라 정기 산정을 하지 못했습니다. 끝난 뒤 --force 로 다시 실행하세요.',
+            'summary' => '등급 산정 - 대상 :evaluated명, 승급 :promoted명, 강등 :demoted명, 승인 대기 :pending명',
+        ],
+        'process_sale_transitions' => [
+            'summary' => '판매가 할인 전환 — 시작 :started건, 종료 :ended건, 시작 알림 :notified명',
+        ],
+        'grant_grade_benefits' => [
+            'summary' => ':date 등급 정기 혜택 — 쿠폰 :coupons건, 적립금 :mileage건',
+        ],
+        'expire_grade_locks' => [
+            'summary' => '등급 고정 만료 - :count명',
+        ],
+        'notify_grade_demotion' => [
+            'disabled' => '강등 예고가 꺼져 있습니다.',
+            'not_notice_day' => '오늘은 강등 예고일이 아닙니다.',
+            'summary' => '강등 예고 - :count명',
+        ],
         'cancel_pending_orders' => [
             'disabled' => '자동 취소 기능이 비활성화되어 있습니다.',
             'dry_run_start' => '입금 기한 만료 주문 확인 중...',
@@ -1765,6 +1832,10 @@ return [
     ],
     // 시더 콘솔 출력 (module:install·module:seed)
     'seeders' => [
+        'member_grade' => [
+            'skipped' => '회원등급이 이미 있어 기본 등급을 넣지 않습니다.',
+            'created' => '기본 회원등급 「:name」을 넣었습니다.',
+        ],
         'issue162_measure' => [
             'guard' => '브라우저 실측 시더는 CLI 와 G7_PLAYWRIGHT_BYPASS=1 에서만 실행합니다.',
             'product' => '  - 실측 상품 #:id (옵션 #:option_id)',
@@ -2145,5 +2216,45 @@ return [
         'order_default_title' => '주문 :order_number 추가 결제',
         'mileage_payment' => '마일리지 결제',
         'updated_notice' => '요청 내용이 바뀌었습니다.',
+    ],
+    'notification' => [
+        'sale_discount_note' => '(판매가 할인 :amount 적용)',
+        'and_more' => '외 :count건',
+        'earn_after_days' => ':days일 뒤 적립',
+        'earn_now' => '바로 적립',
+        'confirm_source' => [
+            'user' => '고객',
+            'guest' => '고객',
+            'admin' => '관리자',
+            'auto' => '자동',
+        ],
+    ],
+    'time_sale' => [
+        'fetched' => '타임세일을 불러왔습니다.',
+        'created' => '타임세일을 만들었습니다.',
+        'updated' => '타임세일을 저장했습니다.',
+        'deleted' => '타임세일을 삭제했습니다.',
+        'visibility_updated' => '타임세일 노출 여부를 바꿨습니다.',
+        'bulk_visibility_updated' => '타임세일 :count건의 노출 여부를 바꿨습니다.',
+        'bulk_deleted' => '타임세일 :count건을 삭제했습니다.',
+        'subscribed' => '시작 알림을 신청했어요.',
+        'unsubscribed' => '시작 알림 신청을 취소했어요.',
+    ],
+    'member_grade' => [
+        'fetched' => '회원등급 정보를 불러왔습니다.',
+        'created' => '등급을 추가했습니다.',
+        'icon_uploaded' => '배지 아이콘을 올렸습니다. 등급을 저장해야 반영됩니다.',
+        'updated' => '등급을 저장했습니다.',
+        'deleted' => '등급을 삭제했습니다.',
+        'reordered' => '등급 순서를 바꿨습니다.',
+        'assigned' => ':count명의 등급을 바꿨습니다.',
+        'approved' => ':count건을 승인했습니다.',
+        'rejected' => ':count건을 반려했습니다.',
+        'policy_saved' => '등급 정책을 저장했습니다.',
+        'benefit_memo' => [
+            'periodic_mileage' => ':grade 등급 정기 적립금',
+            'promotion_mileage' => ':grade 등급 승급 축하 적립금',
+        ],
+        'evaluated' => '등급 산정을 실행했습니다.',
     ],
 ];

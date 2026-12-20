@@ -36,7 +36,8 @@ Listener (RegisterPgProviderListener 등)
 이커머스 내부 클래스(Model 정적 조회·Service·Repository·테이블 이름)는 쓰지 않습니다. 재시도 가능 판정
 (KCP 가 남긴 실패인지, 승인 흔적이 없는지)은 이 플러그인이 하고, 실패 주문을 결제대기로 되돌리는 일은 계약의
 `restoreForRetry` 가 합니다 — 결제완료·부분취소 이력이 있으면 거부하고, 정상 상태 전이(전이 훅·활동 로그)와
-함께 결제 실패 처리가 취소로 바꾼 주문 상품도 주문 대기로 되돌립니다. 주문 meta 의 `nhnkcp_retry_failures`
+함께 결제 실패 처리가 취소로 바꾼 주문 상품도 주문 대기로 되돌립니다. 계약이 고객이 할 일이 있는 사유(쿠폰 사용 불가·
+할인 한도 소진)로 거부하면 그 안내 문구(`InvalidPaymentTransition::customerMessage()`)를 재결제 준비 응답에 그대로 싣습니다. 주문 meta 의 `nhnkcp_retry_failures`
 (최근 5건)·`nhnkcp_retry_count`·`nhnkcp_retry_started_at` 과 결제 meta 의 `retry_count`·`retry_started_at` 은
 종전과 같은 값으로 남습니다.
 

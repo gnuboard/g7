@@ -23,8 +23,8 @@
           <span class="ecommerce-text-required">*</span>
         </label>
         <input type="text" name="slug" aria-label="$t:sirsoft-ecommerce.admin.exhibition.form.field.slug" placeholder="winter-sale" :maxLength="100" class="{{_local.errors?.slug ? 'ecommerce-input ecommerce-input-error ecommerce:font-mono' : 'ecommerce-input ecommerce:font-mono'}}" disabled="{{_computed.isReadOnly}}"/>
-        <span data-if="{{_local.errors?.slug}}" class="ecommerce-form-error-xs">{{_local.errors?.slug?.[0] ?? ''}}</span>
-        <span data-if="{{!_local.errors?.slug}}" class="ecommerce-text-tertiary">$t:sirsoft-ecommerce.admin.exhibition.form.hint.slug</span>
+        <span data-if="{{_local.errors?.slug}}" class="ecommerce-form-error-xs ecommerce:block ecommerce:mt-1">{{_local.errors?.slug?.[0] ?? ''}}</span>
+        <span data-if="{{!_local.errors?.slug}}" class="ecommerce-text-tertiary ecommerce:block ecommerce:mt-1">$t:sirsoft-ecommerce.admin.exhibition.form.hint.slug</span>
       </div>
       <div data-ref="exhibition_field_category">
         <label class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.exhibition.form.field.category</label>
@@ -34,7 +34,7 @@
             <set-state target="local" form.exhibition_category_id="{{$event.target.value ? Number($event.target.value) : null}}" :hasChanges="true"/>
           </on>
         </select>
-        <span data-if="{{_local.errors?.exhibition_category_id}}" class="ecommerce-form-error-xs">{{_local.errors?.exhibition_category_id?.[0] ?? ''}}</span>
+        <span data-if="{{_local.errors?.exhibition_category_id}}" class="ecommerce-form-error-xs ecommerce:block ecommerce:mt-1">{{_local.errors?.exhibition_category_id?.[0] ?? ''}}</span>
       </div>
       <div data-ref="exhibition_field_period">
         <label class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.exhibition.form.field.period</label>

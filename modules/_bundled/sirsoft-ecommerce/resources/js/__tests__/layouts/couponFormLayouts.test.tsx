@@ -21,6 +21,7 @@ import benefitSettingsPartial from '../../../layouts/admin/partials/admin_ecomme
 import issueSettingsPartial from '../../../layouts/admin/partials/admin_ecommerce_promotion_coupon_form/_partial_issue_settings.json';
 import usageConditionsPartial from '../../../layouts/admin/partials/admin_ecommerce_promotion_coupon_form/_partial_usage_conditions.json';
 import { asArray, callbacksOf, initStateOf } from '@core/template-engine/__tests__/utils/layoutShapeUtils';
+import { ev, helpers } from '../utils/layoutActionRunner';
 
 // ===== 유틸리티 =====
 
@@ -308,17 +309,18 @@ describe('couponFormLayouts', () => {
 
         // @scenario section=basic_info
         // @effects coupon_form_choice_options_match_enums
-        it('발급방법 RadioGroup: 3가지 옵션 (direct, download, auto)', () => {
+        it('발급방법 RadioGroup: 4가지 옵션 (direct, download, auto, auto_apply) — 자동 적용은 권한이 있을 때만 고를 수 있다', () => {
             const field = findById(basicInfoPartial, 'field_issue_method');
             expect(field).toBeDefined();
 
             const radioGroup = findByName(field, 'RadioGroup');
             expect(radioGroup).toBeDefined();
             expect(radioGroup.props.name).toBe('issue_method');
-            expect(radioGroup.props.options).toHaveLength(3);
-
-            const values = radioGroup.props.options.map((o: any) => o.value);
-            expect(values).toEqual(['direct', 'download', 'auto']);
+            // 선택지는 식이다(자동 적용의 잠금이 권한 계산값을 읽는다)
+            const options = ev(radioGroup.props.options, { ...helpers(), _computed: { canAutoApply: true } });
+            expect(options).toHaveLength(4);
+            expect(options.map((o: any) => o.value)).toEqual(['direct', 'download', 'auto', 'auto_apply']);
+            expect(options.find((o: any) => o.value === 'auto_apply').disabled).toBe(false);
         });
 
         // @scenario section=basic_info
@@ -339,16 +341,16 @@ describe('couponFormLayouts', () => {
 
         // @scenario section=basic_info
         // @effects coupon_form_conditional_fields_follow_choice
-        it('자동발급 시 발급조건 RadioGroup 표시: 3가지 조건', () => {
+        it('자동발급 시 발급조건 RadioGroup 표시: 5가지 조건(등급 정기 지급·승급 축하 포함)', () => {
             const field = findById(basicInfoPartial, 'field_issue_condition_auto');
             expect(field).toBeDefined();
             expect(field.if).toContain('auto');
 
             const radioGroup = findByName(field, 'RadioGroup');
-            expect(radioGroup.props.options).toHaveLength(3);
+            expect(radioGroup.props.options).toHaveLength(5);
 
             const values = radioGroup.props.options.map((o: any) => o.value);
-            expect(values).toEqual(['signup', 'first_purchase', 'birthday']);
+            expect(values).toEqual(['signup', 'first_purchase', 'birthday', 'grade_periodic', 'grade_promotion']);
         });
 
         // @scenario section=basic_info
@@ -466,10 +468,10 @@ describe('couponFormLayouts', () => {
 
         // @scenario section=benefit_settings
         // @effects coupon_form_conditional_fields_follow_choice
-        it('최대할인금액 필드: discount_type이 rate일 때만 표시', () => {
+        it('최대할인금액 필드: 정률·정액 모두 표시 (최대 할인액은 율·정액 공통)', () => {
             const field = findById(benefitSettingsPartial, 'field_discount_max_amount');
             expect(field).toBeDefined();
-            expect(field.if).toContain("rate");
+            expect(field.if).toBeUndefined();
 
             const input = findByName(field, 'Input');
             expect(input.props.name).toBe('discount_max_amount');
@@ -1013,7 +1015,8 @@ describe('couponFormLayouts', () => {
             expect(keys).toContain('sirsoft-ecommerce.admin.promotion_coupon.form.section.basic_info');
             expect(keys).toContain('sirsoft-ecommerce.admin.promotion_coupon.form.field.target_type');
             expect(keys).toContain('sirsoft-ecommerce.admin.promotion_coupon.form.option.target_type_product_amount');
-            expect(keys).toContain('sirsoft-ecommerce.admin.promotion_coupon.form.option.issue_method_direct');
+            // 발급 방식 선택지 라벨은 식 안의 $t() 호출이다
+            expect(JSON.stringify(basicInfoPartial)).toContain("$t('sirsoft-ecommerce.admin.promotion_coupon.form.option.issue_method_direct')");
             expect(keys).toContain('sirsoft-ecommerce.admin.promotion_coupon.form.field.coupon_name');
         });
 
@@ -1147,14 +1150,15 @@ describe('couponFormLayouts', () => {
         // [라벨, partial, 본문 row 항목 수].
         // 카드 본문은 구분선 없이 여백만(space-y-5, 20px) — row-stack
         // (divide-y + py-2) 은 구분선이 생기고 간격도 좁아 회귀였다.
-        // 기본 정보는 11개: 적용대상/발급방법/발급조건(자동)/첫구매 발급시점/가입 안내/생일 항목 경고/생일 안내/
-        // 발급조건(수동)/직접발급안내/쿠폰명/쿠폰설명 (안내·경고·시점은 조건부 직계 자식)
-        // 발급 설정은 4개: 수량/기간/자동발급 「한 번만」 안내(자동일 때)/재발급(자동이 아닐 때)
+        // 기본 정보는 14개: 적용대상/발급방법/발급조건(자동)/첫구매 발급시점/가입 안내/생일 항목 경고/생일 안내/
+        // 발급조건(수동)/정기 지급 주기/대상 등급/자동 적용 안내/직접발급안내/쿠폰명/쿠폰설명 (안내·경고·시점·주기·등급은 조건부 직계 자식)
+        // 발급 설정은 5개: 수량/기간/자동발급 「한 번만」 안내(자동일 때)/자동 적용 한도 안내/재발급(자동이 아닐 때)
+        // 사용 조건은 5개: 중복/판매가 할인 상품 허용/적용 대상/특정 상품/특정 분류
         const cases: Array<[string, any, number]> = [
-            ['기본 정보', basicInfoPartial, 11],
+            ['기본 정보', basicInfoPartial, 14],
             ['혜택 설정', benefitSettingsPartial, 4],
-            ['발급 설정', issueSettingsPartial, 4],
-            ['사용 조건', usageConditionsPartial, 4],
+            ['발급 설정', issueSettingsPartial, 5],
+            ['사용 조건', usageConditionsPartial, 5],
         ];
 
         // @scenario section=basic_info

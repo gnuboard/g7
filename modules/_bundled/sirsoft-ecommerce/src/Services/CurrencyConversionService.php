@@ -4,6 +4,7 @@ namespace Modules\Sirsoft\Ecommerce\Services;
 
 use Modules\Sirsoft\Ecommerce\Exceptions\CurrencyConversionException;
 use Modules\Sirsoft\Ecommerce\Models\Order;
+use Modules\Sirsoft\Ecommerce\Support\BaseMoney;
 
 /**
  * 통화 변환 서비스
@@ -212,11 +213,12 @@ class CurrencyConversionService
     /**
      * 단일 금액을 다중 통화로 변환합니다.
      *
-     * @param  int  $basePrice  기본 통화 금액
+     * @param  int|float  $basePrice  기본 통화 금액
      * @return array<string, array{price: float|int, formatted: string, is_default: bool, exchange_rate?: float}> 통화별 가격 정보
      */
-    public function convertToMultiCurrency(int $basePrice): array
+    public function convertToMultiCurrency(int|float $basePrice): array
     {
+        $basePrice = BaseMoney::tidy($basePrice);
         $currencies = $this->getCurrencySettings();
         $baseUnit = $this->getDefaultBaseUnit();
         $result = [];
@@ -316,14 +318,15 @@ class CurrencyConversionService
     /**
      * 특정 통화로 단일 변환합니다 (결제용).
      *
-     * @param  int  $basePrice  기본 통화 금액
+     * @param  int|float  $basePrice  기본 통화 금액
      * @param  string  $targetCurrency  변환할 통화 코드
      * @return array{price: float|int, formatted: string, currency: string, exchange_rate?: float}
      *
      * @throws CurrencyConversionException 미지원 통화인 경우
      */
-    public function convertToCurrency(int $basePrice, string $targetCurrency): array
+    public function convertToCurrency(int|float $basePrice, string $targetCurrency): array
     {
+        $basePrice = BaseMoney::tidy($basePrice);
         $currencies = $this->getCurrencySettings();
         $currencyConfig = null;
 

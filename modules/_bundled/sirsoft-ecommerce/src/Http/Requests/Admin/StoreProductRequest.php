@@ -206,6 +206,10 @@ class StoreProductRequest extends FormRequest
 
             // 식별코드
             'barcode' => ['nullable', 'string', 'max:50'],
+            // 회원등급 — 등급할인 제외, 구매 가능 최소 등급과 제한 방식(보이되 구매 불가 / 숨김)
+            'exclude_grade_discount' => ['sometimes', 'boolean'],
+            'min_grade_id' => ['nullable', 'integer', Rule::exists(\Modules\Sirsoft\Ecommerce\Models\MemberGrade::class, 'id')],
+            'grade_restriction_mode' => ['nullable', 'required_with:min_grade_id', Rule::enum(\Modules\Sirsoft\Ecommerce\Enums\GradeRestrictionMode::class)],
             'hs_code' => ['nullable', 'string', 'max:20'],
 
             // 제조사·원산지·모델명 — 상세·검색·구조화 데이터에 쓰는 구조화된 값
@@ -363,6 +367,9 @@ class StoreProductRequest extends FormRequest
             'content_media_temp_key' => __('sirsoft-ecommerce::validation.attributes.content_media_temp_key'),
             'name' => __('sirsoft-ecommerce::validation.product.attributes.name'),
             'product_code' => __('sirsoft-ecommerce::validation.product.attributes.product_code'),
+            'exclude_grade_discount' => __('sirsoft-ecommerce::validation.product.attributes.exclude_grade_discount'),
+            'min_grade_id' => __('sirsoft-ecommerce::validation.product.attributes.min_grade_id'),
+            'grade_restriction_mode' => __('sirsoft-ecommerce::validation.product.attributes.grade_restriction_mode'),
             'short_description' => __('sirsoft-ecommerce::validation.product.attributes.short_description'),
             'is_phone_inquiry' => __('sirsoft-ecommerce::validation.product.attributes.is_phone_inquiry'),
             'seller_email' => __('sirsoft-ecommerce::validation.product.attributes.seller_email'),

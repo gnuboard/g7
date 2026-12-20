@@ -2,6 +2,7 @@
 
 namespace Modules\Sirsoft\Ecommerce\Exports\Declarations;
 
+use Modules\Sirsoft\Ecommerce\Enums\ConfirmSource;
 use Modules\Sirsoft\Ecommerce\Enums\ProductTaxStatus;
 use Modules\Sirsoft\Ecommerce\Exports\ExportExclusion;
 use Modules\Sirsoft\Ecommerce\Models\OrderOption;
@@ -60,6 +61,13 @@ final class OrderOptionDeclaration implements ModelDeclaration
             'subtotal_volume' => ['type' => 'decimal', 'personal' => false],
             'confirmed_at' => ['type' => 'datetime', 'personal' => false],
             'delivered_at' => ['type' => 'datetime', 'personal' => false],
+            // 판매가 할인·영세·확정 경로
+            'timesale_discount_amount' => ['type' => 'money', 'personal' => false, 'summable' => true],
+            'exhibition_discount_amount' => ['type' => 'money', 'personal' => false, 'summable' => true],
+            'grade_discount_amount' => ['type' => 'money', 'personal' => false, 'summable' => true],
+            'sale_discount_amount' => ['type' => 'money', 'personal' => false, 'summable' => true],
+            'subtotal_zero_rated_amount' => ['type' => 'money', 'personal' => false, 'summable' => true],
+            'confirm_source' => ['type' => 'enum', 'personal' => false, 'enum' => ConfirmSource::class],
         ];
     }
 
@@ -99,6 +107,13 @@ final class OrderOptionDeclaration implements ModelDeclaration
             'mc_subtotal_tax_free_amount' => ExportExclusion::MULTI_CURRENCY,
             'mc_final_amount' => ExportExclusion::MULTI_CURRENCY,
             'mc_subtotal_cash_equivalent_amount' => ExportExclusion::MULTI_CURRENCY,
+            'mc_timesale_discount_amount' => ExportExclusion::MULTI_CURRENCY,
+            'mc_exhibition_discount_amount' => ExportExclusion::MULTI_CURRENCY,
+            'mc_grade_discount_amount' => ExportExclusion::MULTI_CURRENCY,
+            'mc_sale_discount_amount' => ExportExclusion::MULTI_CURRENCY,
+            'mc_subtotal_zero_rated_amount' => ExportExclusion::MULTI_CURRENCY,
+            'auto_confirm_notified_at' => ExportExclusion::INTERNAL,
+            'backfilled_timestamps' => ExportExclusion::INTERNAL,
         ];
     }
 }

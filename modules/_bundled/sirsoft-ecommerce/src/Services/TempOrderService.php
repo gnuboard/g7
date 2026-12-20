@@ -99,6 +99,8 @@ class TempOrderService
             items: $calculationItems,
             usePoints: $validatedPoints,
             userId: $userId,
+            // 기기 조건은 주문 생성과 같은 요청 UA 로 판정한다
+            device: \Modules\Sirsoft\Ecommerce\Services\SaleDiscount\DiscountContext::requestDevice(),
         );
 
         $calculationResult = $this->orderCalculationService->calculate($calculationInput);
@@ -176,7 +178,12 @@ class TempOrderService
         $userRoleIds = $this->purchaseEligibilityService->resolveRoleIds(Auth::user());
         $this->validateCartItemsAvailability($authorizedItems, $userRoleIds);
 
-        return $this->createTempOrder($authorizedItems, $userId, $cartKey, $usePoints);
+        $tempOrder = $this->createTempOrder($authorizedItems, $userId, $cartKey, $usePoints);
+
+        // 주문서로 넘어가면 가격 변경 안내를 본 것으로 보고 담을 때 단가를 지금 값으로 바꾼다
+        app(CartService::class)->recordQuotedUnitPrices($authorizedItems->values(), $userId);
+
+        return $tempOrder;
     }
 
     /**
@@ -330,6 +337,7 @@ class TempOrderService
      * @param  int  $usePoints  사용할 마일리지
      * @param  ShippingAddress|null  $shippingAddress  배송 주소 정보
      * @param  string|null  $paymentMethod  구매자가 고른 결제수단 id (적립 예정 계산용, 모르면 null — 결제 통화에서 고를 수 없는 수단도 null 로 본다)
+     * @param  array|null  $autoCouponOptOuts  자동 적용 쿠폰 중 구매자가 끈 목록 (null 이면 저장된 값 유지)
      * @return TempOrder|null 수정된 임시 주문
      *
      * @throws \Exception
@@ -340,9 +348,14 @@ class TempOrderService
         array $promotions = [],
         ?int $usePoints = 0,
         ?ShippingAddress $shippingAddress = null,
-        ?string $paymentMethod = null
+        ?string $paymentMethod = null,
+        ?array $autoCouponOptOuts = null
     ): ?TempOrder {
         $tempOrder = $this->getTempOrder($userId, $cartKey);
+
+        // 결제수단·자동 적용 쿠폰 끄기: 미전송이면 보관 값 유지 (결제수단 조건 할인을 주문서·주문 생성이 같은 값으로 판정)
+        $paymentMethod ??= $tempOrder?->calculation_input['payment_method'] ?? null;
+        $autoCouponOptOuts ??= array_map('intval', (array) ($tempOrder?->calculation_input['auto_coupon_opt_outs'] ?? []));
 
         if (! $tempOrder) {
             throw new TempOrderNotFoundException(__('sirsoft-ecommerce::exceptions.temp_order_not_found'));
@@ -417,6 +430,9 @@ class TempOrderService
             shippingAddress: $shippingAddress,
             userId: $userId,
             paymentMethod: $paymentMethod,
+            device: \Modules\Sirsoft\Ecommerce\Services\SaleDiscount\DiscountContext::requestDevice(),
+            autoCouponOptOuts: $autoCouponOptOuts,
+            saleDiscountContext: ['mode' => 'cart'],
         );
 
         $calculationResult = $this->orderCalculationService->calculate($calculationInput);
@@ -431,12 +447,14 @@ class TempOrderService
             'shipping_coupon_issue_id' => $validatedShippingCouponId,
         ];
 
-        $tempOrder = DB::transaction(function () use ($tempOrder, $validatedPromotions, $validatedPoints, $shippingAddress, $calculationResult) {
+        $tempOrder = DB::transaction(function () use ($tempOrder, $validatedPromotions, $validatedPoints, $shippingAddress, $calculationResult, $paymentMethod, $autoCouponOptOuts) {
             $updateData = [
                 'calculation_input' => [
                     'promotions' => $validatedPromotions,
                     'use_points' => $validatedPoints,
                     'shipping_address' => $shippingAddress?->toArray(),
+                    'payment_method' => $paymentMethod,
+                    'auto_coupon_opt_outs' => array_values(array_unique($autoCouponOptOuts)),
                 ],
                 'calculation_result' => $calculationResult->toArray(),
                 'expires_at' => Carbon::now()->addMinutes(self::EXPIRATION_MINUTES),
@@ -504,6 +522,10 @@ class TempOrderService
             usePoints: $tempOrder->getUsedPoints(),
             shippingAddress: $effectiveAddress,
             userId: $userId,
+            paymentMethod: $tempOrder->calculation_input['payment_method'] ?? null,
+            device: \Modules\Sirsoft\Ecommerce\Services\SaleDiscount\DiscountContext::requestDevice(),
+            autoCouponOptOuts: array_map('intval', (array) ($tempOrder->calculation_input['auto_coupon_opt_outs'] ?? [])),
+            saleDiscountContext: ['mode' => 'cart'],
         );
 
         $calculationResult = $this->orderCalculationService->calculate($calculationInput);
@@ -893,8 +915,9 @@ class TempOrderService
             // 옵션 값 포맷 (예: "색상: 빨강, 사이즈: L")
             $formattedOption = $this->formatOptionValues($option->getLocalizedOptionValues());
 
-            // 1. 구매 대상 제한 체크 (역할 기반)
-            if (! $this->purchaseEligibilityService->isPurchasableBy($product, $userRoleIds)) {
+            // 1. 구매 대상 제한 체크 (역할 기반 + 등급 전용 상품)
+            $gradeBlocked = ! $this->purchaseEligibilityService->gradeAllows($product, Auth::id() !== null ? (int) Auth::id() : null);
+            if ($gradeBlocked || ! $this->purchaseEligibilityService->isPurchasableBy($product, $userRoleIds)) {
                 $unavailableItems[] = [
                     'cart_id' => $item->id,
                     'product_id' => $product->id,
@@ -904,7 +927,7 @@ class TempOrderService
                     'thumbnail' => $thumbnailImage?->preview_url,
                     'quantity' => $item->quantity,
                     'stock' => $option->stock_quantity ?? 0,
-                    'reason' => 'restricted',
+                    'reason' => $gradeBlocked ? 'grade_restricted' : 'restricted',
                 ];
 
                 continue;
@@ -1098,8 +1121,9 @@ class TempOrderService
             // 옵션 값 포맷 (예: "색상: 빨강, 사이즈: L")
             $formattedOption = $this->formatOptionValues($option->getLocalizedOptionValues());
 
-            // 1. 구매 대상 제한 체크 (역할 기반)
-            if (! $this->purchaseEligibilityService->isPurchasableBy($product, $userRoleIds)) {
+            // 1. 구매 대상 제한 체크 (역할 기반 + 등급 전용 상품)
+            $gradeBlocked = ! $this->purchaseEligibilityService->gradeAllows($product, $tempOrder->user_id !== null ? (int) $tempOrder->user_id : null);
+            if ($gradeBlocked || ! $this->purchaseEligibilityService->isPurchasableBy($product, $userRoleIds)) {
                 $unavailableItems[] = [
                     'cart_id' => $item['cart_id'] ?? null,
                     'product_id' => $product->id,
@@ -1109,7 +1133,7 @@ class TempOrderService
                     'thumbnail' => $thumbnailImage?->preview_url,
                     'quantity' => $quantity,
                     'stock' => $stockQuantity,
-                    'reason' => 'restricted',
+                    'reason' => $gradeBlocked ? 'grade_restricted' : 'restricted',
                 ];
 
                 continue;

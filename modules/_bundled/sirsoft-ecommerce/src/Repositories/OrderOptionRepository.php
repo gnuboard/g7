@@ -6,6 +6,7 @@ use App\Helpers\TimezoneHelper;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\DB;
 use Modules\Sirsoft\Ecommerce\Enums\OrderStatusEnum;
 use Modules\Sirsoft\Ecommerce\Models\Order;
 use Modules\Sirsoft\Ecommerce\Models\OrderCancelOption;
@@ -13,6 +14,8 @@ use Modules\Sirsoft\Ecommerce\Models\OrderExchangeOption;
 use Modules\Sirsoft\Ecommerce\Models\OrderOption;
 use Modules\Sirsoft\Ecommerce\Models\OrderRefundOption;
 use Modules\Sirsoft\Ecommerce\Models\OrderReturnOption;
+use Modules\Sirsoft\Ecommerce\Models\OrderShipping;
+use Modules\Sirsoft\Ecommerce\Repositories\Concerns\BuildsOptionStatusSyncColumns;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\OrderOptionRepositoryInterface;
 
 /**
@@ -22,6 +25,8 @@ use Modules\Sirsoft\Ecommerce\Repositories\Contracts\OrderOptionRepositoryInterf
  */
 class OrderOptionRepository implements OrderOptionRepositoryInterface
 {
+    use BuildsOptionStatusSyncColumns;
+
     /**
      * @param  OrderOption  $model  주문 옵션 모델
      */
@@ -286,6 +291,29 @@ class OrderOptionRepository implements OrderOptionRepositoryInterface
     }
 
     /**
+     * {@inheritDoc}
+     */
+    public function getCancelledIdsByOrderId(int $orderId): array
+    {
+        return array_map('intval', $this->model->newQuery()
+            ->where('order_id', $orderId)
+            ->where('option_status', OrderStatusEnum::CANCELLED->value)
+            ->pluck('id')
+            ->all());
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function hasLiveOptions(int $orderId): bool
+    {
+        return $this->model->newQuery()
+            ->where('order_id', $orderId)
+            ->whereNotIn('option_status', [OrderStatusEnum::CANCELLED->value, OrderStatusEnum::RETURNED->value, OrderStatusEnum::EXCHANGED->value])
+            ->exists();
+    }
+
+    /**
      * 주문에 딸린 주문 옵션 행의 칸을 모델 이벤트·수정 시각 갱신 없이 덮어씁니다. (개인정보 보유기간 처리)
      *
      * @param  int  $orderId  주문 ID
@@ -306,5 +334,61 @@ class OrderOptionRepository implements OrderOptionRepositoryInterface
     public function deleteByOrderId(int $orderId): int
     {
         return $this->model->newQuery()->where('order_id', $orderId)->delete();
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function findAutoConfirmCandidates(CarbonImmutable $dueBefore, int $limit, bool $onlyUnnotified = false, ?OrderOption $after = null): Collection
+    {
+        // 기산점(S36) = 주문상품 delivered_at → 배송 행의 마지막 delivered_at. 둘 다 비면 대상이 아니다(updated_at 을 쓰지 않는다).
+        $due = $dueBefore->setTimezone(config('app.timezone'))->toDateTimeString();
+        // 테이블 접두사를 붙인 실제 이름으로 하위 질의를 만든다
+        $grammar = DB::connection()->getQueryGrammar();
+        $optionsTable = $grammar->wrapTable((new OrderOption)->getTable());
+        $shippingsTable = $grammar->wrapTable((new OrderShipping)->getTable());
+        $shippingDelivered = '(SELECT MAX(s.delivered_at) FROM '.$shippingsTable.' s WHERE s.order_option_id = '.$optionsTable.'.id)';
+        $deliveredColumn = $optionsTable.'.delivered_at';
+
+        return OrderOption::query()
+            ->with('order')
+            ->where('option_status', OrderStatusEnum::DELIVERED->value)
+            ->whereHas('order', fn (Builder $q) => $q->whereNotIn('order_status', OrderStatusEnum::syncExcludedValues()))
+            ->whereRaw('COALESCE('.$deliveredColumn.', '.$shippingDelivered.') IS NOT NULL')
+            ->whereRaw('COALESCE('.$deliveredColumn.', '.$shippingDelivered.') <= ?', [$due])
+            ->when($onlyUnnotified, fn (Builder $q) => $q->whereNull('auto_confirm_notified_at'))
+            ->when($after !== null, fn (Builder $q) => $q->where(fn (Builder $q2) => $q2->where('order_id', '>', $after->order_id)
+                ->orWhere(fn (Builder $q3) => $q3->where('order_id', $after->order_id)->where('id', '>', $after->id))))
+            ->selectRaw($optionsTable.'.*, COALESCE('.$deliveredColumn.', '.$shippingDelivered.') as auto_confirm_basis_at')
+            ->orderBy('order_id')
+            ->orderBy('id')
+            ->limit($limit)
+            ->get();
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function markAutoConfirmNotified(array $optionIds): int
+    {
+        if ($optionIds === []) {
+            return 0;
+        }
+
+        return OrderOption::query()->whereIn('id', $optionIds)->update(['auto_confirm_notified_at' => now()]);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function bulkSyncStatusByIds(array $optionIds, string $status): int
+    {
+        if ($optionIds === []) {
+            return 0;
+        }
+
+        return OrderOption::query()->whereIn('id', $optionIds)
+            ->whereNotIn('option_status', OrderStatusEnum::syncExcludedValues())
+            ->update($this->optionStatusSyncData($status));
     }
 }

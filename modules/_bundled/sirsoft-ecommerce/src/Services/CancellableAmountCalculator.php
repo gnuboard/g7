@@ -293,7 +293,12 @@ class CancellableAmountCalculator
             }
 
             $local = max(0.0, (float) $payment->getCancellableAmount());
-            $base = $this->toBaseCurrency($local, $payment->currency, $order, $payment);
+            $base = $this->ledgerBaseCapacity(
+                $this->toBaseCurrency($local, $payment->currency, $order, $payment),
+                $local,
+                $payment,
+                $order,
+            );
 
             $total += $base;
 
@@ -347,6 +352,40 @@ class CancellableAmountCalculator
         }
 
         return [$total, $methods];
+    }
+
+    /**
+     * 외화 결제행의 기본 통화 한도를 기본 통화 장부(`paid_amount_base − cancelled_amount`)로 보정합니다.
+     *
+     * 결제 통화 잔액을 역환산하면 결제 때 끝자리 처리(USD 0.01·JPY 1)로 잘린 몫만큼 기본 통화 결제액보다
+     * 몇 원 작아진다(예: 90,776원 결제 → 역환산 90,773원). 그러면 전체취소의 환불액(기본 통화 결제액 그대로)이
+     * 한도를 넘어 거절된다. 장부 잔액을 정방향(주문 시점 환율)으로 다시 바꾼 값이 결제 통화
+     * 잔액 이하일 때만 장부 잔액을 쓴다 — PG 에 실제로 남은 결제 통화 금액을 넘는 한도는 열지 않는다.
+     *
+     * @param  float  $converted  역환산한 기본 통화 한도
+     * @param  float  $local  결제 통화 잔액
+     * @param  OrderPayment  $payment  결제행
+     * @param  Order  $order  대상 주문
+     * @return float 기본 통화 한도
+     */
+    protected function ledgerBaseCapacity(float $converted, float $local, OrderPayment $payment, Order $order): float
+    {
+        $baseCurrency = $this->resolveBaseCurrency($order);
+        $snapshot = $order->currency_snapshot ?? [];
+        $paidBase = (float) $payment->paid_amount_base;
+
+        if ($local <= 0 || $payment->currency === null || $payment->currency === $baseCurrency || $snapshot === [] || $paidBase <= 0) {
+            return $converted;
+        }
+
+        $ledgerBase = max(0.0, $paidBase - (float) $payment->cancelled_amount);
+        if ($ledgerBase <= $converted) {
+            return $converted;
+        }
+
+        $ledgerLocal = $this->currencyService->convertToMultiCurrencyWithSnapshot($ledgerBase, $snapshot)[$payment->currency] ?? null;
+
+        return $ledgerLocal !== null && (float) $ledgerLocal <= $local + 0.000001 ? $ledgerBase : $converted;
     }
 
     /**

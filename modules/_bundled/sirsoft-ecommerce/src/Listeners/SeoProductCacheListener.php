@@ -61,6 +61,11 @@ class SeoProductCacheListener implements HookListenerInterface
                 'priority' => 20,
                 'sync' => true,
             ],
+            // 타임세일·기획전 할인이 시작·종료하면 봇 화면의 가격이 바뀐다 — (규칙, 상품 ID 목록)
+            'sirsoft-ecommerce.time_sale.after_start' => ['method' => 'onSaleTransition', 'priority' => 20, 'sync' => true],
+            'sirsoft-ecommerce.time_sale.after_end' => ['method' => 'onSaleTransition', 'priority' => 20, 'sync' => true],
+            'sirsoft-ecommerce.exhibition_discount.after_start' => ['method' => 'onSaleTransition', 'priority' => 20, 'sync' => true],
+            'sirsoft-ecommerce.exhibition_discount.after_end' => ['method' => 'onSaleTransition', 'priority' => 20, 'sync' => true],
         ];
     }
 
@@ -135,6 +140,17 @@ class SeoProductCacheListener implements HookListenerInterface
         }
 
         DB::afterCommit(fn () => $this->invalidateRelatedCaches([$args[0]?->product]));
+    }
+
+    /**
+     * 판매가 할인 시작·종료 때 대상 상품 상세와 목록의 SEO 캐시를 무효화합니다.
+     *
+     * @param  mixed  ...$args  (규칙 모델, 상품 ID 목록)
+     * @return void 반환값 없음
+     */
+    public function onSaleTransition(...$args): void
+    {
+        $this->onProductBulkUpdate(array_values(array_map('intval', (array) ($args[1] ?? []))));
     }
 
     /**

@@ -1,0 +1,184 @@
+<!-- 타임세일 전용 페이지 — 「진행 중」·「예정」 두 탭과 세일별 카운트다운·상품 카드 격자. 종료된 세일은 서버가 싣지 않는다.
+     탭은 URL 쿼리(`?tab=upcoming`)에 살아 있어 뒤로 가기·링크 공유가 같은 탭을 되살린다. 두 목록을 함께 받아 탭 이름 옆에 수를 보인다.
+     카운트다운은 서버 시각(`server_time`)으로 시차를 보정하고, 0 이 되면(진행 → 종료, 예정 → 진행) 두 목록을 다시 받는다.
+     주소 조각 `#time-sale-{id}`(알림 메일·사이트 알림의 링크)로 들어오면 그 세일 구역으로 스크롤한다.
+     예정 세일의 [시작 알림 신청]/[신청 취소]는 회원만 — 비회원은 로그인으로 보낸다. 상품 카드 가격은 서버 견적(S30)을 그대로 쓴다. -->
+<layout name="shop/time_sales" version="1.0.0" extends="_user_base">
+  <meta>
+    <seo :enabled="true" page_type="time_sales" toggle_setting="$module_settings:sirsoft-ecommerce:seo.seo_product_detail" :priority="0.6" changefreq="hourly">
+      <extensions>
+        <item type="module" id="sirsoft-ecommerce"/>
+      </extensions>
+      <data-sources>
+        <item>ongoingTimeSales</item>
+      </data-sources>
+      <vars site_name="$core_settings:general.site_name" shopBase="$module_settings:sirsoft-ecommerce:basic_info.route_path"/>
+      <og type="website" title="$t:user.shop.time_sales_title"/>
+      <structured-data @type="ItemList" name="$t:user.shop.time_sales_title"/>
+    </seo>
+  </meta>
+  <!-- 진행 중 타임세일 — 세일마다 상품 카드(견적 포함)가 함께 온다. 받은 뒤 주소 조각의 세일 구역으로 한 번 스크롤한다 -->
+  <data-source id="ongoingTimeSales" label_key="$t:editor.data_source.ongoingTimeSales" type="api" endpoint="/api/modules/sirsoft-ecommerce/time-sales" method="GET" auth_mode="optional" :auto_fetch="true" loading_strategy="progressive">
+    <params status="ongoing"/>
+    <fallback :data="null"/>
+    <success>
+      <action handler="sirsoft-basic.scrollToLocationHash" prefix="time-sale-"/>
+    </success>
+  </data-source>
+  <!-- 진행 예정 타임세일 — 회원이면 세일마다 알림 신청 여부(`subscribed`)가 실린다 -->
+  <data-source id="upcomingTimeSales" label_key="$t:editor.data_source.upcomingTimeSales" type="api" endpoint="/api/modules/sirsoft-ecommerce/time-sales" method="GET" auth_mode="optional" :auto_fetch="true" loading_strategy="progressive">
+    <params status="upcoming"/>
+    <fallback :data="null"/>
+    <success>
+      <action handler="sirsoft-basic.scrollToLocationHash" prefix="time-sale-"/>
+    </success>
+  </data-source>
+  <permissions/>
+  <slot name="content">
+    <container data-type="layout" class="py-8">
+      <responsive on="portable" class="py-4"/>
+      <h1 data-ref="time_sale_title" class="mb-6 text-2xl font-bold text-gray-900 dark:text-white">$t:shop.time_sales.title</h1>
+      <!-- 탭 — 진행 중 / 예정. 쿼리만 바꾸고 목록은 이미 둘 다 받아 두었다 -->
+      <div role="tablist" aria-label="$t:shop.time_sales.tabs_label" class="mb-6 flex gap-2 border-b border-gray-200 dark:border-gray-700">
+        <a href="{{_global.shopBase}}/time-sales" role="tab" aria-selected="{{query.tab !== 'upcoming'}}" data-ref="time_sale_tab_ongoing" class="{{query.tab !== 'upcoming' ? 'inline-flex items-center gap-1 px-4 py-2 -mb-px border-b-2 border-gray-900 dark:border-white text-sm font-semibold text-gray-900 dark:text-white' : 'inline-flex items-center gap-1 px-4 py-2 -mb-px border-b-2 border-transparent text-sm text-muted hover:text-gray-900 dark:hover:text-white'}}">
+          <on type="click">
+            <!-- audit:allow layout-list-context-navigate-merge-query 탭 전환 — 이 화면의 쿼리는 탭 하나뿐이라 이어 갈 목록 조건이 없다 -->
+            <navigate>
+              <query/>
+            </navigate>
+          </on>
+          <span>$t:shop.time_sales.tab_ongoing</span>
+          <span data-if="{{ongoingTimeSales !== undefined}}" class="text-xs">{{(ongoingTimeSales?.data?.data ?? []).length}}</span>
+        </a>
+        <a href="{{_global.shopBase}}/time-sales?tab=upcoming" role="tab" aria-selected="{{query.tab === 'upcoming'}}" data-ref="time_sale_tab_upcoming" class="{{query.tab === 'upcoming' ? 'inline-flex items-center gap-1 px-4 py-2 -mb-px border-b-2 border-gray-900 dark:border-white text-sm font-semibold text-gray-900 dark:text-white' : 'inline-flex items-center gap-1 px-4 py-2 -mb-px border-b-2 border-transparent text-sm text-muted hover:text-gray-900 dark:hover:text-white'}}">
+          <on type="click">
+            <!-- audit:allow layout-list-context-navigate-merge-query 탭 전환 — 이 화면의 쿼리는 탭 하나뿐이라 이어 갈 목록 조건이 없다 -->
+            <navigate>
+              <query tab="upcoming"/>
+            </navigate>
+          </on>
+          <span>$t:shop.time_sales.tab_upcoming</span>
+          <span data-if="{{upcomingTimeSales !== undefined}}" class="text-xs">{{(upcomingTimeSales?.data?.data ?? []).length}}</span>
+        </a>
+      </div>
+      <!-- 진행 중 세일 목록 -->
+      <div data-if="{{query.tab !== 'upcoming'}}" class="space-y-10">
+        <blur-until-loaded sources="ongoingTimeSales"/>
+        <div data-each="sale in {{ongoingTimeSales?.data?.data ?? []}}" data-ref="time-sale-{{sale.id}}" class="min-w-0 scroll-mt-24">
+          <!-- 세일 머리 — 이름·끝나는 시각·남은 시간 -->
+          <div class="mb-4 flex flex-wrap items-center justify-between gap-3 px-4 py-3 rounded-lg bg-red-50 dark:bg-red-900/20">
+            <div class="min-w-0">
+              <h2 class="text-lg font-bold text-gray-900 dark:text-white wrap-anywhere">{{sale.name}}</h2>
+              <p class="text-sm text-gray-700 dark:text-gray-300">$t:shop.time_sales.ends_at|at={{sale.ends_at_display ?? ''}}</p>
+              <p data-if="{{!!sale.description}}" class="mt-1 text-sm text-muted break-words">{{sale.description}}</p>
+            </div>
+            <sale-countdown data-type="composite" endsAt="{{sale.ends_at}}" serverTime="{{ongoingTimeSales?.data?.server_time}}" label="$t:shop.time_sales.remaining" expiredText="$t:shop.sale.timesale_ended" class="text-lg font-bold text-red-700 dark:text-red-300">
+              <on type="change" event="onExpire">
+                <!-- 끝난 세일은 목록에서 빠지고, 막 시작한 예정 세일은 진행 중으로 옮겨 간다 — 둘 다 다시 받는다 -->
+                <sequence>
+                  <refetch-data-source dataSourceId="ongoingTimeSales"/>
+                  <refetch-data-source dataSourceId="upcomingTimeSales"/>
+                </sequence>
+              </on>
+            </sale-countdown>
+            <!-- 시작 알림을 신청했던 회원의 신청 취소 — 시작 알림 메일의 「알림 신청 취소」 주소가 이 자리로 온다(계획 4-F). 취소하면 사라진다 -->
+            <button data-if="{{!!_global.currentUser?.uuid &amp;&amp; ((_local.timeSaleSubs ?? {})[sale.id] ?? sale.subscribed) === true}}" type="button" data-ref="time_sale_unsubscribe_{{sale.id}}" disabled="{{_local.timeSaleSubBusy === sale.id}}" class="shrink-0 inline-flex items-center gap-1 px-4 py-2 rounded-lg text-sm font-medium border border-gray-300 dark:border-gray-600 text-gray-800 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700 cursor-pointer disabled:opacity-50">
+              <on type="click">
+                <sequence>
+                  <set-state target="local" timeSaleSubBusy="{{sale.id}}"/>
+                  <api-call target="/api/modules/sirsoft-ecommerce/user/time-sales/{{sale.id}}/subscription" auth_mode="required" method="DELETE">
+                    <success>
+                      <set-state target="local" :timeSaleSubBusy="null" timeSaleSubs="{{({ ...(_local.timeSaleSubs ?? {}), [sale.id]: false })}}"/>
+                      <toast type="success" message="{{response.message}}"/>
+                    </success>
+                    <fail>
+                      <set-state target="local" :timeSaleSubBusy="null"/>
+                      <toast type="error" message="{{error.message}}"/>
+                    </fail>
+                  </api-call>
+                </sequence>
+              </on>
+              <icon name="bell" size="sm"/>
+              <span>$t:shop.sale.notify_subscribed</span>
+            </button>
+          </div>
+          <!-- 상품 격자 — PC 4열·640~1023 3열·모바일 2열 (기획전 상품 묶음과 같은 배치) -->
+          <div class="grid grid-cols-2 gap-4">
+            <responsive on="640-1023" class="grid gap-4 grid-cols-3"/>
+            <responsive on="desktop" class="grid gap-4 grid-cols-4"/>
+            <div data-each="product in {{sale.products ?? []}}">
+              <product-card data-type="composite" product="{{product}}" shopBase="{{_global.shopBase ?? '/shop'}}"/>
+            </div>
+          </div>
+        </div>
+        <!-- 빈 상태 — 받은 뒤 진행 중 세일이 없을 때만 -->
+        <div data-ref="time_sale_ongoing_empty" data-if="{{ongoingTimeSales !== undefined &amp;&amp; (ongoingTimeSales?.data?.data ?? []).length === 0}}" class="card-plain p-8 text-center">
+          <icon name="clock" size="3x" class="mx-auto text-gray-500 dark:text-gray-500 mb-3"/>
+          <p class="font-medium text-gray-900 dark:text-white">$t:shop.time_sales.empty_ongoing</p>
+          <p class="mt-1 text-sm text-muted">$t:shop.time_sales.empty_ongoing_hint</p>
+        </div>
+      </div>
+      <!-- 예정 세일 목록 -->
+      <div data-if="{{query.tab === 'upcoming'}}" class="space-y-10">
+        <blur-until-loaded sources="upcomingTimeSales"/>
+        <div data-each="sale in {{upcomingTimeSales?.data?.data ?? []}}" data-ref="time-sale-{{sale.id}}" class="min-w-0 scroll-mt-24">
+          <div class="mb-4 flex flex-wrap items-center justify-between gap-3 px-4 py-3 rounded-lg border border-gray-200 dark:border-gray-700">
+            <div class="min-w-0">
+              <h2 class="text-lg font-bold text-gray-900 dark:text-white wrap-anywhere">{{sale.name}}</h2>
+              <p class="text-sm text-gray-700 dark:text-gray-300">$t:shop.time_sales.starts_at|at={{sale.starts_at_display ?? ''}}</p>
+              <sale-countdown data-type="composite" endsAt="{{sale.starts_at}}" serverTime="{{upcomingTimeSales?.data?.server_time}}" label="$t:shop.time_sales.starts_in" expiredText="$t:shop.time_sales.started" class="mt-1 text-sm font-semibold text-gray-900 dark:text-white">
+                <on type="change" event="onExpire">
+                  <!-- 시작했다 — 진행 중으로 옮겨 가므로 두 목록을 다시 받는다 -->
+                  <sequence>
+                    <refetch-data-source dataSourceId="ongoingTimeSales"/>
+                    <refetch-data-source dataSourceId="upcomingTimeSales"/>
+                  </sequence>
+                </on>
+              </sale-countdown>
+            </div>
+            <!-- 시작 알림 신청 / 신청 취소 — 운영자가 알림을 켠 세일만, 회원에게만 보인다(계획 410·T9(c)) -->
+            <button data-if="{{sale.notify_enabled &amp;&amp; !!_global.currentUser?.uuid}}" type="button" data-ref="time_sale_subscribe_{{sale.id}}" aria-pressed="{{!!((_local.timeSaleSubs ?? {})[sale.id] ?? sale.subscribed)}}" disabled="{{_local.timeSaleSubBusy === sale.id}}" class="{{((_local.timeSaleSubs ?? {})[sale.id] ?? sale.subscribed) ? 'shrink-0 inline-flex items-center gap-1 px-4 py-2 rounded-lg text-sm font-medium border border-gray-300 dark:border-gray-600 text-gray-800 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700 cursor-pointer disabled:opacity-50' : 'shrink-0 inline-flex items-center gap-1 px-4 py-2 rounded-lg text-sm font-medium bg-gray-900 dark:bg-white text-white dark:text-gray-900 hover:bg-gray-800 dark:hover:bg-gray-100 cursor-pointer disabled:opacity-50'}}">
+              <on type="click">
+                <conditions>
+                  <when if="{{!_global.currentUser?.uuid}}">
+                    <action handler="redirectToLoginWithReturn"/>
+                  </when>
+                  <else>
+                    <sequence>
+                      <set-state target="local" timeSaleSubBusy="{{sale.id}}"/>
+                      <api-call target="/api/modules/sirsoft-ecommerce/user/time-sales/{{sale.id}}/subscription" auth_mode="required" method="{{((_local.timeSaleSubs ?? {})[sale.id] ?? sale.subscribed) ? 'DELETE' : 'POST'}}">
+                        <success>
+                          <set-state target="local" :timeSaleSubBusy="null" timeSaleSubs="{{({ ...(_local.timeSaleSubs ?? {}), [sale.id]: !((_local.timeSaleSubs ?? {})[sale.id] ?? sale.subscribed) })}}"/>
+                          <toast type="success" message="{{response.message}}"/>
+                        </success>
+                        <fail>
+                          <!-- 이미 시작한 세일(422 time_sale_not_upcoming)이면 목록을 다시 받아 진행 중으로 옮긴다 -->
+                          <set-state target="local" :timeSaleSubBusy="null"/>
+                          <refetch-data-source if="{{error.errors?.code === 'time_sale_not_upcoming' || error.error_code === 'time_sale_not_upcoming'}}" dataSourceId="upcomingTimeSales"/>
+                          <toast type="error" message="{{error.message}}"/>
+                        </fail>
+                      </api-call>
+                    </sequence>
+                  </else>
+                </conditions>
+              </on>
+              <icon name="bell" size="sm"/>
+              <span>{{((_local.timeSaleSubs ?? {})[sale.id] ?? sale.subscribed) ? $t('shop.sale.notify_subscribed') : $t('shop.sale.notify_subscribe')}}</span>
+            </button>
+          </div>
+          <div class="grid grid-cols-2 gap-4">
+            <responsive on="640-1023" class="grid gap-4 grid-cols-3"/>
+            <responsive on="desktop" class="grid gap-4 grid-cols-4"/>
+            <div data-each="product in {{sale.products ?? []}}">
+              <product-card data-type="composite" product="{{product}}" shopBase="{{_global.shopBase ?? '/shop'}}"/>
+            </div>
+          </div>
+        </div>
+        <div data-ref="time_sale_upcoming_empty" data-if="{{upcomingTimeSales !== undefined &amp;&amp; (upcomingTimeSales?.data?.data ?? []).length === 0}}" class="card-plain p-8 text-center">
+          <icon name="clock" size="3x" class="mx-auto text-gray-500 dark:text-gray-500 mb-3"/>
+          <p class="font-medium text-gray-900 dark:text-white">$t:shop.time_sales.empty_upcoming</p>
+        </div>
+      </div>
+    </container>
+  </slot>
+</layout>
