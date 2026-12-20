@@ -266,6 +266,125 @@
             ]
         },
         {
+            "comment": "게시판 그룹 메인(`/boards/group/{slug}`, 1.3.4) — 봇에게 주는 제목·설명 틀. 그룹 이름·설명 변수를 쓴다",
+            "id": "board_group_page_card",
+            "type": "layout",
+            "name": "SectionLayout",
+            "props": {
+                "className": "board-admin-card"
+            },
+            "children": [
+                {
+                    "type": "basic",
+                    "name": "H3",
+                    "props": {
+                        "className": "board-card-title"
+                    },
+                    "text": "$t:sirsoft-board.admin.settings.seo.board_group_page.title"
+                },
+                {
+                    "type": "basic",
+                    "name": "Div",
+                    "props": {
+                        "className": "board-row-stack"
+                    },
+                    "children": [
+                        {
+                            "id": "field_board_group_title",
+                            "type": "basic",
+                            "name": "Div",
+                            "props": {
+                                "className": "board-form-group"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Label",
+                                    "props": {
+                                        "className": "board-form-label"
+                                    },
+                                    "text": "$t:sirsoft-board.admin.settings.seo.meta_settings.meta_title"
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Input",
+                                    "props": {
+                                        "type": "text",
+                                        "name": "seo.meta_board_group_title",
+                                        "placeholder": "$t:sirsoft-board.admin.settings.seo.board_group_page.title_placeholder",
+                                        "className": "{{_local.errors?.['seo.meta_board_group_title'] ? 'board-input board-input-error' : 'board-input'}}",
+                                        "disabled": "{{_computed.isReadOnly}}"
+                                    }
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "if": "{{_local.errors?.['seo.meta_board_group_title']}}",
+                                    "props": {
+                                        "className": "board-form-error"
+                                    },
+                                    "text": "{{_local.errors?.['seo.meta_board_group_title']?.[0] ?? ''}}"
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "P",
+                                    "props": {
+                                        "className": "board-form-hint"
+                                    },
+                                    "text": "$t:sirsoft-board.admin.settings.seo.meta_settings.available_variables: {site_name}, {group_name}"
+                                }
+                            ]
+                        },
+                        {
+                            "id": "field_board_group_description",
+                            "type": "basic",
+                            "name": "Div",
+                            "props": {
+                                "className": "board-form-group"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Label",
+                                    "props": {
+                                        "className": "board-form-label"
+                                    },
+                                    "text": "$t:sirsoft-board.admin.settings.seo.meta_settings.meta_description"
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Textarea",
+                                    "props": {
+                                        "name": "seo.meta_board_group_description",
+                                        "rows": 3,
+                                        "className": "{{_local.errors?.['seo.meta_board_group_description'] ? 'board-input-error board:resize-none' : ' board:resize-none'}}",
+                                        "disabled": "{{_computed.isReadOnly}}"
+                                    }
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "if": "{{_local.errors?.['seo.meta_board_group_description']}}",
+                                    "props": {
+                                        "className": "board-form-error"
+                                    },
+                                    "text": "{{_local.errors?.['seo.meta_board_group_description']?.[0] ?? ''}}"
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "P",
+                                    "props": {
+                                        "className": "board-form-hint"
+                                    },
+                                    "text": "$t:sirsoft-board.admin.settings.seo.meta_settings.available_variables: {site_name}, {group_name}, {group_description}"
+                                }
+                            ]
+                        }
+                    ]
+                }
+            ]
+        },
+        {
             "id": "post_page_card",
             "type": "layout",
             "name": "SectionLayout",

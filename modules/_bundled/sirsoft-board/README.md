@@ -5,7 +5,7 @@
 
 <!-- @generated:badges START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
 <p align="center">
-  <img src="https://img.shields.io/badge/version-1.3.3-0066FF?style=flat-square" alt="version 1.3.3">
+  <img src="https://img.shields.io/badge/version-1.3.4-0066FF?style=flat-square" alt="version 1.3.4">
   <img src="https://img.shields.io/badge/type-%EB%AA%A8%EB%93%88-555555?style=flat-square" alt="type 모듈">
   <img src="https://img.shields.io/badge/%EA%B7%B8%EB%88%84%EB%B3%B4%EB%93%9C7-%3E%3D7.2.3-1F883D?style=flat-square" alt="그누보드7 &gt;=7.2.3">
   <img src="https://img.shields.io/badge/license-MIT-8250DF?style=flat-square" alt="license MIT">
@@ -44,6 +44,7 @@
 | 본인인증 연동 | 게시글/댓글 삭제, 신고 작성, 첫 글 작성 등 민감 작업에 코어 IDV 정책 적용(기본은 비활성) |
 | 새글 모음 | 전체 게시판의 새 글·댓글을 한 화면에서 시간순으로 조회(게시판·구분·작성자·기간 필터), 권한자의 선택 삭제. 읽을 수 없는 게시판은 목록과 총 건수에서 함께 빠짐 |
 | RSS 피드 | 게시판별·전체 통합 RSS 2.0 피드(기본 꺼짐). 공개된 글만 싣고 비회원이 읽을 수 없는 게시판은 404, 조건부 요청에 304 |
+| 게시판 그룹 | 게시판을 그룹으로 묶어 그룹 메인 화면(`/boards/group/{주소}`)과 게시판 모음의 그룹 구획을 제공. 그룹별 접근 제한(명단의 역할·회원만 열람), 그룹 관리자 위임, 그룹 단위 설정 일괄 적용, 새 글 알림의 「그룹 관리자」 수신자 |
 <!-- @intent END -->
 
 ## 동작 방식
@@ -64,6 +65,12 @@ flowchart LR
 방문자는 템플릿이 그린 화면에서 공개 API 만 호출하고, 운영자는 이 모듈이 직접 제공하는
 관리자 화면을 씁니다. 두 경로 모두 결국 같은 Service 계층을 거치므로 비밀글 게이팅·카운트
 동기화·훅 발행은 어느 쪽에서 들어오든 동일하게 적용됩니다.
+
+**그룹 접근 판정** — 게시판이 접근 제한을 켠 그룹에 들어 있으면, 그 게시판을 보려면 게시판 권한(읽기·쓰기 등)과
+그룹 접근 명단(역할·회원)을 **둘 다** 만족해야 합니다. 최고 관리자·그 그룹의 그룹 관리자·그 게시판의 관리자와 스텝은
+명단과 무관하게 통과하고, 비회원은 제한 그룹을 통과하지 못합니다. 게시판 하나를 여는 요청(게시판·글·댓글·첨부)과
+여러 게시판을 모으는 화면(게시판 모음·헤더 메뉴·최근글·인기글·새글 모음·통합 검색·RSS·사이트맵·마이페이지 목록)이
+같은 판정 지점을 거치므로 어느 경로로도 명단 밖 사람에게 보이지 않습니다. 그룹을 하나도 만들지 않으면 동작은 전과 같습니다.
 <!-- @intent END -->
 
 ## 요구 사항

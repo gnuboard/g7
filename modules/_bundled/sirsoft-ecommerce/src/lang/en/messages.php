@@ -1469,6 +1469,7 @@ return [
     'product_inquiry' => [
         // 게시판의 글 이동 창이 건너뛴 사유로 보인다
         'relocate_blocked' => 'A post linked to a product inquiry cannot be moved to another board.',
+        'group_restriction_blocked' => 'The product inquiry board cannot be placed in an access-restricted group. The inquiry list on product pages does not go through the board access list.',
         'admin_list_retrieved' => 'Product inquiries retrieved.',
         'admin_deleted' => 'Product inquiry deleted.',
         'admin_bulk_deleted' => ':count inquiry deleted.|:count inquiries deleted.',

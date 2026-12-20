@@ -58,4 +58,12 @@ final class BoardPermissionCacheKeys
      * 읽기 스코프 「소유역할」 판정 메모 키 (열람자|작성자 ⇒ 역할 공유 여부)
      */
     public const READ_SCOPE_ROLE_PEERS = '_board_read_scope_role_peers';
+
+    /**
+     * 그룹 접근 판정 메모 키 (제한 그룹·소속 게시판·접근 명단·회원별 역할)
+     *
+     * 게시판 여러 개를 한 번에 거르는 경로가 그룹마다 명단을 한 번만 읽게 요청 단위로 담는다.
+     * 그룹·명단·역할을 바꾸는 조작은 `BoardGroupAccess::flush()` 로 비운다.
+     */
+    public const GROUP_ACCESS = '_board_group_access';
 }

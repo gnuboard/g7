@@ -261,6 +261,8 @@
             "meta_boards_description": "",
             "meta_board_title": "{board_name}",
             "meta_board_description": "{board_description}",
+            "meta_board_group_title": "{group_name}",
+            "meta_board_group_description": "{group_description}",
             "meta_post_title": "{board_name} - {post_title}",
             "meta_post_description": "",
             "seo_boards": true,

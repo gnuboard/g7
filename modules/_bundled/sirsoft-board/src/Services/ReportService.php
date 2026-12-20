@@ -1573,12 +1573,18 @@ class ReportService
     /**
      * 신고자 본인이 남긴 신고 수를 반환합니다 (마이페이지 게시판 활동 카드).
      *
+     * 「내 신고」 목록(paginateMyReports)과 같은 기준으로 지금 읽을 수 없는 게시판(읽기 권한·그룹 접근 제한)의
+     * 신고는 세지 않는다 — 카드 숫자와 목록 건수가 같아야 한다(계획 D7).
+     *
      * @param  int  $reporterId  신고자 ID
      * @return int 신고 로그 수
      */
     public function countMyReports(int $reporterId): int
     {
-        return $this->reportRepository->countLogsByReporter($reporterId);
+        return $this->reportRepository->countLogsByReporter(
+            $reporterId,
+            app(BoardService::class)->getUnreadableActiveBoardIds()
+        );
     }
 
     /**
@@ -1596,6 +1602,9 @@ class ReportService
         HookManager::doAction('sirsoft-board.report.before_user_list', $hookContext);
 
         $bodyScope = trim((string) ($filters['search'] ?? '')) !== '' ? app(BoardService::class)->myListBodySearchScope() : null;
+
+        // 읽을 수 없는 게시판(읽기 권한·그룹 접근 제한)의 신고는 빼고 보인다 — 스크랩·댓글 단 글과 같은 기준(계획 D7)
+        $filters['exclude_board_ids'] = app(BoardService::class)->getUnreadableActiveBoardIds();
 
         $reports = $this->reportRepository->paginateLogsByReporter($reporterId, $filters, $perPage, $bodyScope);
 

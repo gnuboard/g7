@@ -1979,9 +1979,16 @@ class PostService
 
         HookManager::doAction('sirsoft-board.post.before_user_activity_stats', $hookContext);
 
+        // 「작성한 댓글」은 「내 댓글」 목록과 같이 지금 읽을 수 없는 게시판(읽기 권한·그룹 접근 제한)의 댓글을 뺀다(계획 D7).
+        // 뺄 게시판이 권한·그룹 명단에 따라 바뀌므로 캐시 키에 그 목록을 넣는다 — 목록 건수 캐시와 같은 방식.
+        // 뺄 게시판이 없으면 키는 종전 그대로다(캐시 변형 계약 key_unchanged_without_variant).
+        $excluded = app(BoardService::class)->getUnreadableActiveBoardIds();
+        sort($excluded);
+        $excludedKey = $excluded === [] ? '' : '_x'.md5(implode(',', $excluded));
+
         $stats = $this->cache->remember(
-            "user_activity_stats_{$userId}".PostQueryExtensions::cacheSuffix('user_activity_stats'),
-            function () use ($userId) {
+            "user_activity_stats_{$userId}{$excludedKey}".PostQueryExtensions::cacheSuffix('user_activity_stats'),
+            function () use ($userId, $excluded) {
                 $stats = $this->postRepository->getUserActivityStats(
                     $userId,
                     PostQueryExtensions::collect(['user_stats'], ['audience' => 'user', 'subject_user_id' => $userId])
@@ -1989,7 +1996,7 @@ class PostService
 
                 // 「작성한 댓글」은 내가 쓴 댓글 수다 — 내 글들에 달린 댓글 합(받은 댓글)이 아니라
                 // 「내가 쓴 댓글」 목록과 같은 조건으로 센다. 두 숫자가 어긋나면 탭 숫자와 목록 건수가 다르게 보인다.
-                $stats['total_comments'] = $this->commentRepository->countUserComments($userId);
+                $stats['total_comments'] = $this->commentRepository->countUserComments($userId, $excluded);
 
                 return $stats;
             },

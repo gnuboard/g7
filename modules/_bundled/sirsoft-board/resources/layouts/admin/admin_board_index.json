@@ -21,7 +21,9 @@
             "params": {
                 "page": "{{query.page}}",
                 "per_page": "{{query.per_page ?? 10}}",
-                "search": "{{query.search}}"
+                "search": "{{query.search}}",
+                "group": "{{query.group}}",
+                "sort_by": "{{query.grouped === '1' ? 'group' : ''}}"
             },
             "errorHandling": {
                 "403": {
@@ -135,7 +137,7 @@
                                 "id": "reorder_button",
                                 "type": "basic",
                                 "name": "Button",
-                                "if": "{{boards?.data?.abilities?.can_reorder && (boards?.data?.pagination?.total ?? 0) > 1}}",
+                                "if": "{{(boards?.data?.pagination?.total ?? 0) > 1}}",
                                 "actions": [
                                     {
                                         "comment": "순서 변경 창을 연다. 보고 있는 페이지·검색과 무관하게 **전체 게시판**(활성·비활성)을 지금 표시 순서로 새로 받아 창에\n              싣는다 — 서버는 전체 목록이 아니면 저장을 거부한다(그 사이 다른 관리자가 게시판을 만들거나 지우면 422).\n              창은 별도 컨텍스트라 페이지 `_local` 을 볼 수 없으므로 복사·삭제 창처럼 전역에 싣는다. 받은 순서를 원본으로도 남겨\n              바뀐 것이 없으면 저장을 잠근다",
@@ -202,7 +204,7 @@
                                     "data-testid": "board-reorder-button",
                                     "type": "button",
                                     "className": "board-flex-center board-btn board-btn-secondary",
-                                    "disabled": "{{_global.reorderLoading}}"
+                                    "disabled": "{{_global.reorderLoading || boards?.data?.abilities?.can_reorder !== true}}"
                                 },
                                 "children": [
                                     {
@@ -312,7 +314,8 @@
                                                     "mergeQuery": true,
                                                     "query": {
                                                         "page": 1,
-                                                        "search": "{{$event.target.search.value}}"
+                                                        "search": "{{$event.target.search.value}}",
+                                                        "group": "{{_local.filter?.group ?? query.group ?? ''}}"
                                                     }
                                                 }
                                             }
@@ -324,6 +327,75 @@
                                             "className": "board:w-64",
                                             "showButton": true
                                         }
+                                    },
+                                    {
+                                        "comment": "그룹 필터(1.3.4) — 전체·그룹 없음·각 그룹. 그룹이 하나도 없는 사이트는 select·묶기 체크를 그리지 않는다(검색 줄이 지금과 같다)",
+                                        "id": "group_filter_select",
+                                        "type": "basic",
+                                        "name": "Select",
+                                        "if": "{{(boards?.data?.available_groups ?? []).length > 0}}",
+                                        "actions": [
+                                            {
+                                                "comment": "그룹은 조회 조건이라 값을 담기만 한다 — 검색 단추·Enter 가 검색어와 함께 한 번에 적용한다(목록 화면 공통 조작). 빈 값(전체)은 적용할 때 query 에서 빠진다",
+                                                "type": "change",
+                                                "handler": "setState",
+                                                "params": {
+                                                    "target": "local",
+                                                    "filter.group": "{{$event.target.value}}"
+                                                }
+                                            }
+                                        ],
+                                        "props": {
+                                            "name": "group",
+                                            "data-testid": "board-group-filter",
+                                            "autoBinding": false,
+                                            "aria-label": "$t:sirsoft-board.admin.board.index.group_filter",
+                                            "value": "{{_local.filter?.group ?? query.group ?? ''}}",
+                                            "options": "{{[{value: '', label: $t('sirsoft-board.admin.board.index.group_all')}, {value: 'none', label: $t('sirsoft-board.admin.board.index.no_group')}, ...(boards?.data?.available_groups ?? []).map(g => ({value: String(g.id), label: g.name}))]}}",
+                                            "className": "board:w-44"
+                                        }
+                                    },
+                                    {
+                                        "id": "group_grouped_toggle",
+                                        "type": "basic",
+                                        "name": "Label",
+                                        "if": "{{(boards?.data?.available_groups ?? []).length > 0}}",
+                                        "props": {
+                                            "className": "board-flex-center board:gap-2 board:text-sm board-text-body board:cursor-pointer"
+                                        },
+                                        "children": [
+                                            {
+                                                "type": "basic",
+                                                "name": "Input",
+                                                "actions": [
+                                                    {
+                                                        "comment": "audit:allow layout-admin-list-standard reason: 조회 조건이 아니라 목록을 그룹 머리로 나눠 보이는 보기 스위치라 켜는 즉시 바뀐다 — 켜면 서버가 그룹 순서 → 게시판 순서로 정렬하고 화면이 그룹 머리로 구획한다. 상태는 URL 에 남긴다",
+                                                        "type": "change",
+                                                        "handler": "navigate",
+                                                        "params": {
+                                                            "path": "/admin/boards",
+                                                            "mergeQuery": true,
+                                                            "query": {
+                                                                "grouped": "{{$event.target.checked ? '1' : ''}}",
+                                                                "page": 1
+                                                            }
+                                                        }
+                                                    }
+                                                ],
+                                                "props": {
+                                                    "type": "checkbox",
+                                                    "data-testid": "board-grouped-toggle",
+                                                    "autoBinding": false,
+                                                    "className": "board-checkbox",
+                                                    "checked": "{{query.grouped === '1'}}"
+                                                }
+                                            },
+                                            {
+                                                "type": "basic",
+                                                "name": "Span",
+                                                "text": "$t:sirsoft-board.admin.board.index.group_by"
+                                            }
+                                        ]
                                     },
                                     {
                                         "id": "per_page_select",
@@ -373,329 +445,251 @@
                                 ]
                             },
                             {
-                                "id": "boards_card_grid",
-                                "type": "composite",
-                                "name": "CardGrid",
-                                "blur_until_loaded": true,
-                                "actions": [
-                                    {
-                                        "comment": "페이지 이동도 상태가 아니라 URL 로 남긴다 — 데이터소스가 `query.page` 를 읽으므로 이 이동 하나로 목록이 다시 채워진다",
-                                        "type": "change",
-                                        "event": "onPageChange",
-                                        "handler": "navigate",
-                                        "params": {
-                                            "path": "/admin/boards",
-                                            "mergeQuery": true,
-                                            "query": {
-                                                "page": "{{$args[0]}}"
-                                            }
-                                        }
-                                    }
-                                ],
+                                "comment": "그룹 관리자 안내 — 「본인만」 범위로 자기 그룹 게시판만 받는다는 것을 알린다",
+                                "id": "group_scoped_notice",
+                                "type": "basic",
+                                "name": "Div",
+                                "if": "{{boards?.data?.abilities?.group_scoped === true}}",
                                 "props": {
-                                    "pageHref": "/admin/boards?page={page}",
-                                    "pageHrefMergeQuery": true,
-                                    "data": "{{boards.data.data}}",
-                                    "gridColumns": 1,
-                                    "gap": 4,
-                                    "pagination": true,
-                                    "serverSidePagination": true,
-                                    "serverCurrentPage": "{{boards?.data?.pagination?.current_page ?? 1}}",
-                                    "serverTotalPages": "{{boards?.data?.pagination?.last_page ?? null}}",
-                                    "serverHasMorePages": "{{boards?.data?.pagination?.has_more_pages ?? false}}",
-                                    "alwaysShowPagination": true,
-                                    "emptyMessage": "$t:sirsoft-board.admin.board.index.empty_description",
-                                    "cardClassName": "board:rounded-lg board:bg-white board:dark:bg-gray-800 board:shadow-md board:hover:shadow-lg board:transition-shadow board:border board:border-gray-200 board:dark:border-gray-700 board:p-6 board:space-y-4",
-                                    "cardColumns": [
-                                        {
-                                            "id": "board_card",
-                                            "cellChildren": [
-                                                {
-                                                    "id": "card_header_row",
-                                                    "type": "basic",
-                                                    "name": "Div",
-                                                    "props": {
-                                                        "className": "board:flex board:items-start board:justify-between"
-                                                    },
-                                                    "children": [
-                                                        {
-                                                            "id": "header_left",
-                                                            "type": "basic",
-                                                            "name": "Div",
-                                                            "props": {
-                                                                "className": "board:flex board:items-center board:gap-3"
-                                                            },
-                                                            "children": [
-                                                                {
-                                                                    "id": "board_slug_badge",
-                                                                    "type": "composite",
-                                                                    "name": "StatusBadge",
-                                                                    "props": {
-                                                                        "status": "info",
-                                                                        "label": "{{row.slug}}",
-                                                                        "showIcon": false
-                                                                    }
-                                                                },
-                                                                {
-                                                                    "id": "board_name",
-                                                                    "type": "basic",
-                                                                    "name": "H3",
-                                                                    "props": {
-                                                                        "className": "board-section-heading"
-                                                                    },
-                                                                    "text": "{{row.name}}"
-                                                                },
-                                                                {
-                                                                    "id": "board_type",
-                                                                    "type": "basic",
-                                                                    "name": "Span",
-                                                                    "props": {
-                                                                        "className": "board-text-label-subtle"
-                                                                    },
-                                                                    "text": "({{row.type}})"
-                                                                }
-                                                            ]
+                                    "data-testid": "board-group-scoped-notice",
+                                    "className": "board-alert-info board:mb-4 board:text-xs"
+                                },
+                                "children": [
+                                    {
+                                        "type": "basic",
+                                        "name": "Icon",
+                                        "props": {
+                                            "name": "fa-solid fa-circle-info",
+                                            "className": "board:mt-0.5 board:shrink-0"
+                                        }
+                                    },
+                                    {
+                                        "type": "basic",
+                                        "name": "Span",
+                                        "props": {
+                                            "className": "board:leading-relaxed"
+                                        },
+                                        "text": "$t:sirsoft-board.admin.board.index.group_scoped_notice"
+                                    }
+                                ]
+                            },
+                            {
+                                "comment": "목록 두 갈래(그룹별 구획·카드 그리드)를 한 노드로 감싸 흐림을 여기에 둔다 — 갈래마다 흐림을 두면 갈래끼리 모양이 달라진다",
+                                "id": "boards_list_area",
+                                "type": "basic",
+                                "name": "Div",
+                                "blur_until_loaded": {
+                                    "enabled": true,
+                                    "data_sources": "boards"
+                                },
+                                "children": [
+                                    {
+                                        "comment": "「그룹별로 묶기」 구획 — 지금 쪽의 게시판을 그룹 머리(폴더 아이콘·이름·개수·제한 칩·「그룹 메인 열기」)로 나눈다. 서버가 그룹 순서 → 게시판 순서로 정렬해 주므로 연속한 같은 그룹을 한 구획으로 모으면 된다. 그룹 없는 게시판은 마지막 「그룹 없음」 구획이다",
+                                        "id": "grouped_sections",
+                                        "type": "basic",
+                                        "name": "Div",
+                                        "if": "{{query.grouped === '1'}}",
+                                        "props": {
+                                            "data-testid": "board-grouped-sections",
+                                            "className": "board:flex board:flex-col board:gap-6"
+                                        },
+                                        "children": [
+                                            {
+                                                "type": "basic",
+                                                "name": "Div",
+                                                "iteration": {
+                                                    "source": "{{(boards?.data?.data ?? []).reduce((acc, b) => { const key = b.group ? 'g' + b.group.id : 'none'; const last = acc[acc.length - 1]; if (last && last.key === key) { last.boards.push(b); } else { acc.push({key: key, group: b.group ?? null, boards: [b]}); } return acc; }, [])}}",
+                                                    "item_var": "section",
+                                                    "index_var": "sectionIdx"
+                                                },
+                                                "props": {
+                                                    "data-testid": "board-group-section-{{section.key}}",
+                                                    "className": "board:flex board:flex-col board:gap-3"
+                                                },
+                                                "children": [
+                                                    {
+                                                        "type": "basic",
+                                                        "name": "Div",
+                                                        "props": {
+                                                            "className": "board-flex-between board:gap-3 board:pb-2 board:border-b board:border-gray-200 board:dark:border-gray-700"
                                                         },
-                                                        {
-                                                            "id": "header_right",
-                                                            "type": "basic",
-                                                            "name": "Div",
-                                                            "props": {
-                                                                "className": "board:flex board:items-center board:gap-3"
-                                                            },
-                                                            "children": [
-                                                                {
-                                                                    "id": "active_toggle",
-                                                                    "type": "composite",
-                                                                    "name": "Toggle",
-                                                                    "actions": [
-                                                                        {
-                                                                            "comment": "카드에서 바로 활성/비활성을 뒤집는다. 보내는 값은 «지금의 반대」이고 토스트 문구도 뒤집기 «전» 값으로 고르므로 둘의 기준이 같다. 성공 후 목록을 동기로 다시 읽어 화면의 토글이 서버 값과 어긋난 채 남지 않게 한다. 스위치는 누른다고 스스로 바뀌지 않고(awaitConfirmation) 다시 받은 서버 값으로만 바뀐다 — 실패(500 등)하면 원래 모양 그대로다(종전에는 눌린 쪽으로 남아 DB 와 어긋났다)",
-                                                                            "type": "change",
-                                                                            "handler": "sequence",
-                                                                            "actions": [
-                                                                                {
-                                                                                    "handler": "apiCall",
-                                                                                    "target": "/api/modules/sirsoft-board/admin/boards/{{row.slug}}",
-                                                                                    "auth_required": true,
-                                                                                    "params": {
-                                                                                        "method": "PUT",
-                                                                                        "body": {
-                                                                                            "is_active": "{{!row.is_active}}"
-                                                                                        }
-                                                                                    },
-                                                                                    "onSuccess": [
-                                                                                        {
-                                                                                            "handler": "refetchDataSource",
-                                                                                            "params": {
-                                                                                                "dataSourceId": "boards",
-                                                                                                "sync": true
-                                                                                            }
-                                                                                        },
-                                                                                        {
-                                                                                            "handler": "toast",
-                                                                                            "params": {
-                                                                                                "type": "success",
-                                                                                                "message": "{{row.is_active ? '$t:sirsoft-board.admin.board.messages.deactivated' : '$t:sirsoft-board.admin.board.messages.activated'}}"
-                                                                                            }
-                                                                                        }
-                                                                                    ],
-                                                                                    "onError": {
-                                                                                        "handler": "toast",
-                                                                                        "params": {
-                                                                                            "type": "error",
-                                                                                            "message": "{{error.message}}"
-                                                                                        }
-                                                                                    }
-                                                                                }
-                                                                            ]
-                                                                        }
-                                                                    ],
-                                                                    "props": {
-                                                                        "checked": "{{row.is_active}}",
-                                                                        "name": "is_active",
-                                                                        "ariaLabel": "$t:defer:common.item_enabled|name={{row.name}}",
-                                                                        "size": "sm",
-                                                                        "awaitConfirmation": true,
-                                                                        "disabled": "{{row.abilities?.can_update !== true}}"
-                                                                    }
+                                                        "children": [
+                                                            {
+                                                                "type": "basic",
+                                                                "name": "Div",
+                                                                "props": {
+                                                                    "className": "board-flex-center board:gap-2 board:min-w-0"
                                                                 },
-                                                                {
-                                                                    "id": "action_menu",
-                                                                    "type": "composite",
-                                                                    "name": "ActionMenu",
-                                                                    "actions": [
-                                                                        {
-                                                                            "comment": "카드 메뉴 네 갈래. 편집·글 관리는 그냥 이동이고, 복제·삭제는 대상 행을 전역에 실어 둔 «뒤» 모달을 연다 — 모달은 별도 컨텍스트라 반복 변수 `row` 를 볼 수 없기 때문이다",
-                                                                            "event": "onItemClick",
-                                                                            "handler": "switch",
-                                                                            "cases": {
-                                                                                "edit": {
-                                                                                    "handler": "navigate",
-                                                                                    "params": {
-                                                                                        "path": "/admin/boards/{{row.slug}}/edit",
-                                                                                        "mergeQuery": true,
-                                                                                        "query": {}
-                                                                                    }
-                                                                                },
-                                                                                "manage_posts": {
-                                                                                    "handler": "navigate",
-                                                                                    "params": {
-                                                                                        "path": "/admin/board/{{row.slug}}"
-                                                                                    }
-                                                                                },
-                                                                                "copy": {
-                                                                                    "handler": "setState",
-                                                                                    "params": {
-                                                                                        "target": "global",
-                                                                                        "modal_data": "{{row}}"
-                                                                                    },
-                                                                                    "onSuccess": {
-                                                                                        "handler": "openModal",
-                                                                                        "target": "copy_confirm_modal"
-                                                                                    }
-                                                                                },
-                                                                                "delete": {
-                                                                                    "handler": "setState",
-                                                                                    "params": {
-                                                                                        "target": "global",
-                                                                                        "modal_data": "{{row}}"
-                                                                                    },
-                                                                                    "onSuccess": {
-                                                                                        "handler": "openModal",
-                                                                                        "target": "delete_confirm_modal"
-                                                                                    }
-                                                                                }
-                                                                            }
+                                                                "children": [
+                                                                    {
+                                                                        "type": "basic",
+                                                                        "name": "Icon",
+                                                                        "props": {
+                                                                            "name": "folder",
+                                                                            "className": "board:text-base board-text-muted"
                                                                         }
-                                                                    ],
-                                                                    "props": {
-                                                                        "triggerLabel": "",
-                                                                        "triggerIconName": "ellipsis-h",
-                                                                        "position": "right",
-                                                                        "items": [
+                                                                    },
+                                                                    {
+                                                                        "type": "basic",
+                                                                        "name": "Span",
+                                                                        "props": {
+                                                                            "className": "board-text-heading board:truncate"
+                                                                        },
+                                                                        "text": "{{section.group ? section.group.name : $t('sirsoft-board.admin.board.index.no_group')}}"
+                                                                    },
+                                                                    {
+                                                                        "type": "basic",
+                                                                        "name": "Span",
+                                                                        "props": {
+                                                                            "className": "board-text-label-subtle"
+                                                                        },
+                                                                        "text": "({{section.boards.length}})"
+                                                                    },
+                                                                    {
+                                                                        "type": "basic",
+                                                                        "name": "Span",
+                                                                        "if": "{{section.group?.use_access_restriction === true}}",
+                                                                        "props": {
+                                                                            "className": "board:inline-flex board:items-center board:gap-1 board:px-2 board:py-0.5 board:rounded-full board:text-xs board:font-medium board:bg-orange-100 board:text-orange-800 board:dark:bg-orange-900/40 board:dark:text-orange-200"
+                                                                        },
+                                                                        "children": [
                                                                             {
-                                                                                "href": "/admin/boards/{{row.slug}}/edit",
-                                                                                "mergeQuery": true,
-                                                                                "id": "edit",
-                                                                                "label": "$t:sirsoft-board.admin.board.actions.edit",
-                                                                                "iconName": "pencil",
-                                                                                "disabled": "{{row.abilities?.can_update !== true}}"
+                                                                                "type": "basic",
+                                                                                "name": "Icon",
+                                                                                "props": {
+                                                                                    "name": "lock",
+                                                                                    "className": "board:text-xs"
+                                                                                }
                                                                             },
                                                                             {
-                                                                                "href": "/admin/board/{{row.slug}}",
-                                                                                "id": "manage_posts",
-                                                                                "label": "$t:sirsoft-board.admin.board.actions.manage_posts",
-                                                                                "iconName": "list"
-                                                                            },
-                                                                            {
-                                                                                "id": "copy",
-                                                                                "label": "$t:sirsoft-board.admin.board.actions.copy",
-                                                                                "iconName": "copy",
-                                                                                "disabled": "{{row.abilities?.can_create !== true}}"
-                                                                            },
-                                                                            {
-                                                                                "id": "delete",
-                                                                                "label": "$t:sirsoft-board.admin.board.actions.delete",
-                                                                                "iconName": "trash",
-                                                                                "variant": "danger",
-                                                                                "disabled": "{{row.abilities?.can_delete !== true}}"
+                                                                                "type": "basic",
+                                                                                "name": "Span",
+                                                                                "text": "$t:sirsoft-board.admin.groups.badges.restricted"
                                                                             }
                                                                         ]
                                                                     }
-                                                                }
-                                                            ]
-                                                        }
-                                                    ]
-                                                },
-                                                {
-                                                    "id": "board_meta_row",
-                                                    "type": "basic",
-                                                    "name": "Div",
-                                                    "props": {
-                                                        "className": "board-flex-center board:gap-2 board-text-label"
-                                                    },
-                                                    "children": [
-                                                        {
-                                                            "id": "post_count_label",
-                                                            "type": "basic",
-                                                            "name": "Span",
-                                                            "props": {
-                                                                "className": "board:font-semibold"
+                                                                ]
                                                             },
-                                                            "text": "$t:sirsoft-board.admin.board.index.post_count"
-                                                        },
-                                                        {
-                                                            "id": "post_count_value",
-                                                            "type": "basic",
-                                                            "name": "Span",
-                                                            "text": "{{row?.posts_count ?? 0}}"
-                                                        },
-                                                        {
-                                                            "id": "separator",
-                                                            "type": "basic",
-                                                            "name": "Span",
-                                                            "props": {
-                                                                "className": "board:mx-1"
-                                                            },
-                                                            "text": "·"
-                                                        },
-                                                        {
-                                                            "id": "created_date_label",
-                                                            "type": "basic",
-                                                            "name": "Span",
-                                                            "props": {
-                                                                "className": "board:font-semibold"
-                                                            },
-                                                            "text": "$t:sirsoft-board.admin.board.index.created_at"
-                                                        },
-                                                        {
-                                                            "id": "created_date_value",
-                                                            "type": "basic",
-                                                            "name": "Span",
-                                                            "text": "{{row?.created_at}}"
-                                                        }
-                                                    ]
-                                                },
-                                                {
-                                                    "id": "categories_row",
-                                                    "type": "basic",
-                                                    "name": "Div",
-                                                    "if": "{{row.categories && row.categories.length > 0}}",
-                                                    "props": {
-                                                        "className": "board:flex board:flex-wrap board:gap-2 board:items-center"
-                                                    },
-                                                    "children": [
-                                                        {
-                                                            "id": "category_label",
-                                                            "type": "basic",
-                                                            "name": "Span",
-                                                            "props": {
-                                                                "className": "board-text-label-subtle"
-                                                            },
-                                                            "text": "$t:sirsoft-board.admin.board.index.categories_label"
-                                                        },
-                                                        {
-                                                            "id": "category_tag_{{categoryIdx}}",
-                                                            "type": "composite",
-                                                            "name": "StatusBadge",
-                                                            "iteration": {
-                                                                "source": "row.categories",
-                                                                "item_var": "category",
-                                                                "index_var": "categoryIdx"
-                                                            },
-                                                            "props": {
-                                                                "status": "default",
-                                                                "label": "{{category}}",
-                                                                "showIcon": false
+                                                            {
+                                                                "type": "basic",
+                                                                "name": "A",
+                                                                "if": "{{!!section.group}}",
+                                                                "props": {
+                                                                    "href": "{{'/boards/group/' + (section.group?.slug ?? '')}}",
+                                                                    "target": "_blank",
+                                                                    "rel": "noopener",
+                                                                    "className": "board:text-sm board:text-blue-600 board:dark:text-blue-400 board:hover:underline board:whitespace-nowrap"
+                                                                },
+                                                                "text": "$t:sirsoft-board.admin.board.index.open_group_main"
                                                             }
+                                                        ]
+                                                    },
+                                                    {
+                                                        "comment": "구획 안 카드는 카드 표(CardGrid) 없이 같은 카드 본문을 반복한다 — 쪽 넘김은 구획 아래 페이지 번호 하나가 맡고, 받는 중·빈 목록 처리는 묶기를 끈 카드 표 하나가 기준이다",
+                                                        "type": "basic",
+                                                        "name": "Div",
+                                                        "props": {
+                                                            "className": "board:flex board:flex-col board:gap-4"
+                                                        },
+                                                        "children": [
+                                                            {
+                                                                "type": "basic",
+                                                                "name": "Div",
+                                                                "iteration": {
+                                                                    "source": "{{section.boards}}",
+                                                                    "item_var": "row",
+                                                                    "index_var": "index"
+                                                                },
+                                                                "props": {
+                                                                    "data-testid": "board-grouped-card-{{row.slug}}",
+                                                                    "className": "board:rounded-lg board:bg-white board:dark:bg-gray-800 board:shadow-md board:hover:shadow-lg board:transition-shadow board:border board:border-gray-200 board:dark:border-gray-700 board:p-6 board:space-y-4"
+                                                                },
+                                                                "children": [
+                                                                    {
+                                                                        "partial": "partials/admin_board_index/_board_card_body.json"
+                                                                    }
+                                                                ]
+                                                            }
+                                                        ]
+                                                    }
+                                                ]
+                                            },
+                                            {
+                                                "type": "composite",
+                                                "name": "Pagination",
+                                                "if": "{{(boards?.data?.pagination?.last_page ?? 0) > 1 || boards?.data?.pagination?.has_more_pages === true}}",
+                                                "actions": [
+                                                    {
+                                                        "comment": "쪽 넘김 — 묶기·그룹 필터는 그대로 두고 쪽 번호만 바꾼다",
+                                                        "event": "onPageChange",
+                                                        "handler": "navigate",
+                                                        "params": {
+                                                            "path": "/admin/boards",
+                                                            "mergeQuery": true,
+                                                            "query": {
+                                                                "page": "{{$args[0]}}"
+                                                            }
+                                                        }
+                                                    }
+                                                ],
+                                                "props": {
+                                                    "pageHref": "/admin/boards?page={page}",
+                                                    "pageHrefMergeQuery": true,
+                                                    "currentPage": "{{boards?.data?.pagination?.current_page ?? 1}}",
+                                                    "totalPages": "{{boards?.data?.pagination?.last_page ?? null}}",
+                                                    "hasMorePages": "{{boards?.data?.pagination?.has_more_pages ?? false}}",
+                                                    "className": "board:flex board:justify-center board:mt-4"
+                                                }
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "id": "boards_card_grid",
+                                        "type": "composite",
+                                        "name": "CardGrid",
+                                        "if": "{{query.grouped !== '1'}}",
+                                        "actions": [
+                                            {
+                                                "comment": "페이지 이동도 상태가 아니라 URL 로 남긴다 — 데이터소스가 `query.page` 를 읽으므로 이 이동 하나로 목록이 다시 채워진다",
+                                                "type": "change",
+                                                "event": "onPageChange",
+                                                "handler": "navigate",
+                                                "params": {
+                                                    "path": "/admin/boards",
+                                                    "mergeQuery": true,
+                                                    "query": {
+                                                        "page": "{{$args[0]}}"
+                                                    }
+                                                }
+                                            }
+                                        ],
+                                        "props": {
+                                            "pageHref": "/admin/boards?page={page}",
+                                            "pageHrefMergeQuery": true,
+                                            "data": "{{boards.data.data}}",
+                                            "gridColumns": 1,
+                                            "gap": 4,
+                                            "pagination": true,
+                                            "serverSidePagination": true,
+                                            "serverCurrentPage": "{{boards?.data?.pagination?.current_page ?? 1}}",
+                                            "serverTotalPages": "{{boards?.data?.pagination?.last_page ?? null}}",
+                                            "serverHasMorePages": "{{boards?.data?.pagination?.has_more_pages ?? false}}",
+                                            "alwaysShowPagination": true,
+                                            "emptyMessage": "$t:sirsoft-board.admin.board.index.empty_description",
+                                            "cardClassName": "board:rounded-lg board:bg-white board:dark:bg-gray-800 board:shadow-md board:hover:shadow-lg board:transition-shadow board:border board:border-gray-200 board:dark:border-gray-700 board:p-6 board:space-y-4",
+                                            "cardColumns": [
+                                                {
+                                                    "id": "board_card",
+                                                    "cellChildren": [
+                                                        {
+                                                            "partial": "partials/admin_board_index/_board_card_body.json"
                                                         }
                                                     ]
                                                 }
                                             ]
                                         }
-                                    ]
-                                }
+                                    }
+                                ]
                             }
                         ]
                     }

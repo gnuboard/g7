@@ -186,7 +186,8 @@
                                                                 "handler": "openModal",
                                                                 "target": "modal_member_search"
                                                             }
-                                                        ]
+                                                        ],
+                                                        "preventDefault": false
                                                     }
                                                 ],
                                                 "props": {
@@ -194,13 +195,27 @@
                                                 },
                                                 "children": [
                                                     {
+                                                        "comment": "감싼 라벨의 click 은 기본 동작을 막지 않는다(preventDefault false) — 막으면 동그라미 클릭·키보드의 라디오 체크가 되돌아간다. 라벨을 누르면 브라우저가 라디오에도 click 을 보내 처리기가 두 번 돌지만 같은 값이고, 이미 열린 창은 다시 열지 않는다",
                                                         "type": "basic",
                                                         "name": "Input",
+                                                        "actions": [
+                                                            {
+                                                                "comment": "키보드 방향키 조작은 click 이 아니라 change 로 온다",
+                                                                "type": "change",
+                                                                "handler": "setState",
+                                                                "params": {
+                                                                    "target": "_local",
+                                                                    "buyerType": "member"
+                                                                }
+                                                            }
+                                                        ],
                                                         "props": {
                                                             "type": "radio",
+                                                            "autoBinding": false,
                                                             "name": "buyerType",
                                                             "value": "member",
-                                                            "className": "ecommerce-radio"
+                                                            "className": "ecommerce-radio",
+                                                            "checked": "{{_local.buyerType === 'member'}}"
                                                         }
                                                     },
                                                     {
@@ -216,6 +231,18 @@
                                             {
                                                 "type": "basic",
                                                 "name": "Label",
+                                                "actions": [
+                                                    {
+                                                        "comment": "비회원 직접 입력으로 돌아간다",
+                                                        "type": "click",
+                                                        "handler": "setState",
+                                                        "params": {
+                                                            "target": "_local",
+                                                            "buyerType": "guest"
+                                                        },
+                                                        "preventDefault": false
+                                                    }
+                                                ],
                                                 "props": {
                                                     "className": "ecommerce-flex-center ecommerce:gap-2 ecommerce:cursor-pointer"
                                                 },
@@ -223,12 +250,24 @@
                                                     {
                                                         "type": "basic",
                                                         "name": "Input",
+                                                        "actions": [
+                                                            {
+                                                                "comment": "키보드 방향키 조작",
+                                                                "type": "change",
+                                                                "handler": "setState",
+                                                                "params": {
+                                                                    "target": "_local",
+                                                                    "buyerType": "guest"
+                                                                }
+                                                            }
+                                                        ],
                                                         "props": {
                                                             "type": "radio",
+                                                            "autoBinding": false,
                                                             "name": "buyerType",
                                                             "value": "guest",
                                                             "className": "ecommerce-radio",
-                                                            "checked": true
+                                                            "checked": "{{(_local.buyerType ?? 'guest') === 'guest'}}"
                                                         }
                                                     },
                                                     {

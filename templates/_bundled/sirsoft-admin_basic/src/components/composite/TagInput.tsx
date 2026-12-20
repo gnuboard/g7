@@ -227,6 +227,8 @@ export interface TagInputProps {
   'aria-label'?: string;
   /** 입력칸 이름이 될 요소 id — 있으면 곁 라벨을 잇지 않는다 */
   'aria-labelledby'?: string;
+  /** 시험 식별자 — 바깥 상자에 그대로 단다(레이아웃의 `data-testid` 가 DOM 에 닿지 않던 것을 고침) */
+  'data-testid'?: string;
 }
 
 // Tailwind 스타일 클래스 상수
@@ -362,6 +364,7 @@ export const TagInput: React.FC<TagInputProps> = ({
   editorAttrs,
   'aria-label': ariaLabel,
   'aria-labelledby': ariaLabelledBy,
+  'data-testid': testId,
 }) => {
   // disabled prop을 boolean으로 정규화 (문자열 "true"/"false" 처리)
   const disabled = disabledProp === true || disabledProp === 'true';
@@ -910,7 +913,7 @@ export const TagInput: React.FC<TagInputProps> = ({
 
     if (creatable) {
       return (
-        <Div ref={rootRef} id={id} {...editorAttrs}>
+        <Div ref={rootRef} id={id} data-testid={testId} {...editorAttrs}>
           {name && <input type="hidden" name={name} value={hiddenValue} />}
           <EmotionScope>
             <CreatableSelect<TagOption, false>
@@ -926,7 +929,7 @@ export const TagInput: React.FC<TagInputProps> = ({
     }
 
     return (
-      <Div ref={rootRef} id={id} {...editorAttrs}>
+      <Div ref={rootRef} id={id} data-testid={testId} {...editorAttrs}>
         {name && <input type="hidden" name={name} value={hiddenValue} />}
         <EmotionScope>
           <Select<TagOption, false> {...singleProps} />
@@ -958,7 +961,7 @@ export const TagInput: React.FC<TagInputProps> = ({
 
   if (creatable) {
     return (
-      <Div ref={rootRef} id={id} {...editorAttrs} onPaste={handlePaste}>
+      <Div ref={rootRef} id={id} data-testid={testId} {...editorAttrs} onPaste={handlePaste}>
         {name && <input type="hidden" name={name} value={hiddenValue} />}
         <EmotionScope>
           <CreatableSelect<TagOption, true>
@@ -974,7 +977,7 @@ export const TagInput: React.FC<TagInputProps> = ({
   }
 
   return (
-    <Div ref={rootRef} id={id} {...editorAttrs}>
+    <Div ref={rootRef} id={id} data-testid={testId} {...editorAttrs}>
       {name && <input type="hidden" name={name} value={hiddenValue} />}
       <EmotionScope>
         <Select<TagOption, true> {...multiProps} />

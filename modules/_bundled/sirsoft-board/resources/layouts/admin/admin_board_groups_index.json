@@ -1,0 +1,711 @@
+{
+    "comment": "게시판 그룹 목록 화면(1.3.4). 그룹은 게시판 몇 개를 한 주제로 묶고, 필요하면 그 묶음 전체를 명단의 회원·역할만 보게 잠그는 단위다. 표 한 줄이 그룹 하나이고, 행에서 그룹 메인 주소 복사·수정·삭제를 한다. 그룹 관리자는 「본인만」 범위로 자기 그룹만 받는다(서버가 거른다) — 순서 변경·새 그룹 버튼은 응답의 abilities 로 잠긴다",
+    "version": "1.0.0",
+    "layout_name": "admin_board_groups_index",
+    "extends": "_admin_base",
+    "meta": {
+        "title": "$t:sirsoft-board.admin.groups.index.title",
+        "description": "$t:sirsoft-board.admin.groups.index.description"
+    },
+    "data_sources": [
+        {
+            "id": "board_groups",
+            "label_key": "$t:sirsoft-board.editor.data_source.board_groups",
+            "type": "api",
+            "endpoint": "/api/modules/sirsoft-board/admin/board-groups",
+            "method": "GET",
+            "auto_fetch": true,
+            "auth_required": true,
+            "refetchOnMount": true,
+            "loading_strategy": "progressive",
+            "params": {
+                "page": "{{query.page || 1}}",
+                "per_page": "{{query.per_page || 50}}"
+            },
+            "errorHandling": {
+                "403": {
+                    "handler": "showErrorPage",
+                    "params": {
+                        "target": "content"
+                    }
+                }
+            },
+            "comment": "목록 본체 — 쪽 번호·쪽당 개수를 URL 에서 받는다. 그룹 수는 보통 몇 개라 기본 쪽당 50 이다. 수정·삭제 뒤 돌아오면 다시 받아야 하므로 refetchOnMount"
+        }
+    ],
+    "permissions": [
+        "sirsoft-board.board_groups.read"
+    ],
+    "transition_overlay": {
+        "wait_for": [
+            "board_groups"
+        ]
+    },
+    "slots": {
+        "content": [
+            {
+                "id": "board_groups_content",
+                "type": "basic",
+                "name": "Div",
+                "responsive": {
+                    "portable": {
+                        "props": {
+                            "className": "board-admin-page-content-fluid-compact"
+                        }
+                    }
+                },
+                "props": {
+                    "className": "board-admin-page-content-fluid"
+                },
+                "children": [
+                    {
+                        "id": "page_header",
+                        "type": "composite",
+                        "name": "PageHeader",
+                        "props": {
+                            "title": "$t:sirsoft-board.admin.groups.index.title",
+                            "description": "$t:sirsoft-board.admin.groups.index.description"
+                        },
+                        "children": [
+                            {
+                                "id": "refresh_button",
+                                "type": "basic",
+                                "name": "Button",
+                                "actions": [
+                                    {
+                                        "comment": "새로고침은 보고 있던 쪽을 그대로 다시 받는다 — 쪽 번호·쪽당 개수는 둔다",
+                                        "type": "click",
+                                        "handler": "refetchDataSource",
+                                        "params": {
+                                            "dataSourceId": "board_groups"
+                                        }
+                                    }
+                                ],
+                                "props": {
+                                    "data-testid": "board-groups-refresh",
+                                    "type": "button",
+                                    "className": "board-btn-icon",
+                                    "aria-label": "$t:sirsoft-board.admin.groups.index.refresh"
+                                },
+                                "children": [
+                                    {
+                                        "type": "basic",
+                                        "name": "Icon",
+                                        "props": {
+                                            "name": "arrows-rotate",
+                                            "className": "board:text-xl"
+                                        }
+                                    }
+                                ]
+                            },
+                            {
+                                "comment": "순서 변경 단추는 늘 그린다 — 받기 전에 없다가 받은 뒤 생기면 머리 단추들이 밀린다. 순서를 바꿀 수 없으면(전체 범위 권한 없음·그룹 2개 미만·받는 중) 잠근다",
+                                "id": "group_reorder_button",
+                                "type": "basic",
+                                "name": "Button",
+                                "actions": [
+                                    {
+                                        "comment": "순서 변경 창을 연다. 보고 있는 쪽과 무관하게 **전체 그룹**을 지금 순서로 새로 받아 싣는다 — 서버는 전체 목록이 아니면 저장을 거부한다(그 사이 다른 관리자가 그룹을 만들거나 지우면 422). 받은 순서를 원본으로도 남겨 바뀐 것이 없으면 저장을 잠근다(게시판 순서 변경 창과 같은 모양)",
+                                        "type": "click",
+                                        "handler": "sequence",
+                                        "actions": [
+                                            {
+                                                "handler": "setState",
+                                                "params": {
+                                                    "target": "global",
+                                                    "groupReorderLoading": true
+                                                }
+                                            },
+                                            {
+                                                "handler": "apiCall",
+                                                "target": "/api/modules/sirsoft-board/admin/board-groups",
+                                                "auth_required": true,
+                                                "params": {
+                                                    "method": "GET",
+                                                    "body": {
+                                                        "per_page": 200
+                                                    }
+                                                },
+                                                "onSuccess": [
+                                                    {
+                                                        "handler": "setState",
+                                                        "params": {
+                                                            "target": "global",
+                                                            "groupReorderLoading": false,
+                                                            "groupReorderSaving": false,
+                                                            "groupReorderError": null,
+                                                            "groupReorderItems": "{{(response?.data?.data ?? []).map(g => ({id: g.id, slug: g.slug, name: g.localized_name, is_active: g.is_active}))}}",
+                                                            "groupReorderOriginal": "{{(response?.data?.data ?? []).map(g => ({id: g.id, slug: g.slug, name: g.localized_name, is_active: g.is_active}))}}"
+                                                        }
+                                                    },
+                                                    {
+                                                        "handler": "openModal",
+                                                        "target": "board_group_reorder_modal"
+                                                    }
+                                                ],
+                                                "onError": [
+                                                    {
+                                                        "handler": "setState",
+                                                        "params": {
+                                                            "target": "global",
+                                                            "groupReorderLoading": false
+                                                        }
+                                                    },
+                                                    {
+                                                        "handler": "toast",
+                                                        "params": {
+                                                            "type": "error",
+                                                            "message": "{{error.message}}"
+                                                        }
+                                                    }
+                                                ]
+                                            }
+                                        ]
+                                    }
+                                ],
+                                "props": {
+                                    "data-testid": "board-group-reorder-button",
+                                    "type": "button",
+                                    "className": "board-flex-center board-btn board-btn-secondary",
+                                    "disabled": "{{board_groups?.data?.abilities?.can_reorder !== true || (board_groups?.data?.pagination?.total ?? 0) < 2 || _global.groupReorderLoading === true}}"
+                                },
+                                "children": [
+                                    {
+                                        "type": "basic",
+                                        "name": "Icon",
+                                        "if": "{{_global.groupReorderLoading}}",
+                                        "props": {
+                                            "name": "spinner",
+                                            "className": "board-spinner-sm"
+                                        }
+                                    },
+                                    {
+                                        "type": "basic",
+                                        "name": "Icon",
+                                        "if": "{{!_global.groupReorderLoading}}",
+                                        "props": {
+                                            "name": "fa-solid fa-arrow-down-short-wide",
+                                            "className": "board:text-base"
+                                        }
+                                    },
+                                    {
+                                        "type": "basic",
+                                        "name": "Span",
+                                        "text": "$t:sirsoft-board.admin.groups.index.reorder"
+                                    }
+                                ]
+                            },
+                            {
+                                "id": "add_group_button",
+                                "type": "basic",
+                                "name": "A",
+                                "actions": [
+                                    {
+                                        "comment": "새 그룹 만들기 화면으로",
+                                        "type": "click",
+                                        "handler": "navigate"
+                                    }
+                                ],
+                                "props": {
+                                    "href": "/admin/boards/groups/create",
+                                    "data-testid": "board-group-create-button",
+                                    "disabled": "{{board_groups?.data?.abilities?.can_create !== true}}",
+                                    "className": "board-button board-flex-center board:gap-2 board:px-4 board:py-2 board:bg-gray-900 board:dark:bg-white board:text-white board:dark:text-gray-900 board:rounded-lg board:hover:bg-gray-800 board:dark:hover:bg-gray-100 board:transition-colors board:aria-disabled:opacity-50 board:aria-disabled:cursor-not-allowed"
+                                },
+                                "children": [
+                                    {
+                                        "type": "basic",
+                                        "name": "Icon",
+                                        "props": {
+                                            "name": "plus",
+                                            "className": "board:text-xl"
+                                        }
+                                    },
+                                    {
+                                        "type": "basic",
+                                        "name": "Span",
+                                        "text": "$t:sirsoft-board.admin.groups.index.add_group"
+                                    }
+                                ]
+                            }
+                        ]
+                    },
+                    {
+                        "id": "table_header_bar",
+                        "type": "basic",
+                        "name": "Div",
+                        "props": {
+                            "className": "board-flex-between board:flex-wrap board:gap-3 board:mb-4"
+                        },
+                        "children": [
+                            {
+                                "id": "total_count",
+                                "type": "basic",
+                                "name": "Span",
+                                "blur_until_loaded": {
+                                    "enabled": true,
+                                    "data_sources": "board_groups"
+                                },
+                                "props": {
+                                    "className": "board-text-label"
+                                },
+                                "text": "$t:sirsoft-board.admin.groups.index.total_count|count={{board_groups?.data?.pagination?.total ?? 0}}"
+                            },
+                            {
+                                "id": "per_page_select",
+                                "type": "basic",
+                                "name": "Select",
+                                "actions": [
+                                    {
+                                        "comment": "한 쪽에 몇 개 — 개수를 바꾸면 쪽 번호의 뜻이 달라지므로 1 로 되돌린다",
+                                        "type": "change",
+                                        "handler": "navigate",
+                                        "params": {
+                                            "path": "/admin/boards/groups",
+                                            "mergeQuery": true,
+                                            "replace": true,
+                                            "query": {
+                                                "per_page": "{{$event.target.value}}",
+                                                "page": 1
+                                            }
+                                        }
+                                    }
+                                ],
+                                "props": {
+                                    "name": "per_page",
+                                    "data-testid": "board-groups-per-page",
+                                    "aria-label": "$t:common.per_page",
+                                    "className": "board:w-36",
+                                    "value": "{{query.per_page || '50'}}",
+                                    "options": [
+                                        {
+                                            "value": "20",
+                                            "label": "$t:sirsoft-board.admin.posts.per_page.20"
+                                        },
+                                        {
+                                            "value": "50",
+                                            "label": "$t:sirsoft-board.admin.posts.per_page.50"
+                                        },
+                                        {
+                                            "value": "100",
+                                            "label": "$t:sirsoft-board.admin.posts.per_page.100"
+                                        }
+                                    ]
+                                }
+                            }
+                        ]
+                    },
+                    {
+                        "comment": "좁은 화면에서도 열을 접지 않고 가로로 민다(5-0 시안) — 반응형 전환 폭을 0 으로 두어 표 모양을 유지한다",
+                        "id": "groups_table_frame",
+                        "type": "basic",
+                        "name": "Div",
+                        "props": {
+                            "className": "board:overflow-x-auto"
+                        },
+                        "children": [
+                            {
+                                "id": "board_groups_data_grid",
+                                "type": "composite",
+                                "name": "DataGrid",
+                                "blur_until_loaded": true,
+                                "actions": [
+                                    {
+                                        "comment": "쪽 이동은 URL 로 남긴다",
+                                        "type": "change",
+                                        "event": "onPageChange",
+                                        "handler": "navigate",
+                                        "params": {
+                                            "path": "/admin/boards/groups",
+                                            "mergeQuery": true,
+                                            "query": {
+                                                "page": "{{$args[0]}}"
+                                            }
+                                        }
+                                    }
+                                ],
+                                "props": {
+                                    "data-testid": "board-groups-grid",
+                                    "pageHref": "/admin/boards/groups?page={page}",
+                                    "pageHrefMergeQuery": true,
+                                    "rowLabelField": "localized_name",
+                                    "data": "{{board_groups?.data?.data}}",
+                                    "pagination": true,
+                                    "alwaysShowPagination": false,
+                                    "pageSize": "{{Number(query.per_page || 50)}}",
+                                    "serverSidePagination": true,
+                                    "serverCurrentPage": "{{board_groups?.data?.pagination?.current_page ?? 1}}",
+                                    "serverTotalPages": "{{board_groups?.data?.pagination?.last_page ?? null}}",
+                                    "serverHasMorePages": "{{board_groups?.data?.pagination?.has_more_pages ?? false}}",
+                                    "idField": "id",
+                                    "showColumnSelector": false,
+                                    "responsiveBreakpoint": 0,
+                                    "emptyMessage": "{{board_groups === undefined ? '' : (board_groups === null ? $t('sirsoft-board.common.list_load_failed') : $t('sirsoft-board.admin.groups.index.empty'))}}",
+                                    "columns": [
+                                        {
+                                            "field": "display_order",
+                                            "header": "$t:sirsoft-board.admin.groups.columns.order",
+                                            "sortable": false,
+                                            "cellChildren": [
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Span",
+                                                    "props": {
+                                                        "className": "board:text-sm board:tabular-nums board-text-muted"
+                                                    },
+                                                    "text": "{{row.display_order}}"
+                                                }
+                                            ]
+                                        },
+                                        {
+                                            "field": "localized_name",
+                                            "header": "$t:sirsoft-board.admin.groups.columns.name",
+                                            "sortable": false,
+                                            "cellChildren": [
+                                                {
+                                                    "type": "basic",
+                                                    "name": "A",
+                                                    "actions": [
+                                                        {
+                                                            "comment": "이름을 눌러도 수정 화면으로 간다 — 행 끝의 연필 아이콘과 같은 곳",
+                                                            "type": "click",
+                                                            "handler": "navigate"
+                                                        }
+                                                    ],
+                                                    "props": {
+                                                        "href": "/admin/boards/groups/{{row.id}}/edit",
+                                                        "data-testid": "board-group-name-{{row.slug}}",
+                                                        "className": "board:font-medium board:text-gray-900 board:dark:text-white board:hover:underline board:whitespace-nowrap"
+                                                    },
+                                                    "text": "{{row.localized_name}}"
+                                                }
+                                            ]
+                                        },
+                                        {
+                                            "field": "slug",
+                                            "header": "$t:sirsoft-board.admin.groups.columns.slug",
+                                            "sortable": false,
+                                            "cellChildren": [
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Span",
+                                                    "props": {
+                                                        "className": "board:text-sm board:font-mono board-text-muted board:whitespace-nowrap"
+                                                    },
+                                                    "text": "{{row.slug}}"
+                                                }
+                                            ]
+                                        },
+                                        {
+                                            "field": "boards_count",
+                                            "header": "$t:sirsoft-board.admin.groups.columns.boards",
+                                            "sortable": false,
+                                            "cellChildren": [
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Span",
+                                                    "props": {
+                                                        "className": "board:text-sm board:tabular-nums"
+                                                    },
+                                                    "text": "{{row.boards_count ?? 0}}"
+                                                }
+                                            ]
+                                        },
+                                        {
+                                            "field": "use_access_restriction",
+                                            "header": "$t:sirsoft-board.admin.groups.columns.access",
+                                            "sortable": false,
+                                            "cellChildren": [
+                                                {
+                                                    "comment": "「접근 제한」 칩 — 주황, 자물쇠 + 글자(5-0 시안). 제한 없는 그룹은 줄표",
+                                                    "type": "basic",
+                                                    "name": "Span",
+                                                    "if": "{{row.use_access_restriction === true}}",
+                                                    "props": {
+                                                        "data-testid": "board-group-restricted-{{row.slug}}",
+                                                        "className": "board:inline-flex board:items-center board:gap-1 board:px-2 board:py-0.5 board:rounded-full board:text-xs board:font-medium board:whitespace-nowrap board:bg-orange-100 board:text-orange-800 board:dark:bg-orange-900/40 board:dark:text-orange-200"
+                                                    },
+                                                    "children": [
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Icon",
+                                                            "props": {
+                                                                "name": "lock",
+                                                                "className": "board:text-xs"
+                                                            }
+                                                        },
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Span",
+                                                            "text": "$t:sirsoft-board.admin.groups.badges.restricted"
+                                                        }
+                                                    ]
+                                                },
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Span",
+                                                    "if": "{{row.use_access_restriction !== true}}",
+                                                    "props": {
+                                                        "className": "board-text-muted board:whitespace-nowrap"
+                                                    },
+                                                    "text": "-"
+                                                }
+                                            ]
+                                        },
+                                        {
+                                            "field": "admins_count",
+                                            "header": "$t:sirsoft-board.admin.groups.columns.admins",
+                                            "sortable": false,
+                                            "cellChildren": [
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Span",
+                                                    "props": {
+                                                        "className": "board:text-sm board:tabular-nums"
+                                                    },
+                                                    "text": "{{row.admins_count ?? 0}}"
+                                                }
+                                            ]
+                                        },
+                                        {
+                                            "field": "is_active",
+                                            "header": "$t:sirsoft-board.admin.groups.columns.is_active",
+                                            "sortable": false,
+                                            "cellChildren": [
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Span",
+                                                    "if": "{{row.is_active === true}}",
+                                                    "props": {
+                                                        "className": "board:inline-flex board:items-center board:px-2 board:py-0.5 board:rounded-full board:text-xs board:font-medium board:whitespace-nowrap board:bg-green-100 board:text-green-800 board:dark:bg-green-900/40 board:dark:text-green-200"
+                                                    },
+                                                    "text": "$t:sirsoft-board.admin.groups.badges.active"
+                                                },
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Span",
+                                                    "if": "{{row.is_active !== true}}",
+                                                    "props": {
+                                                        "className": "board:inline-flex board:items-center board:px-2 board:py-0.5 board:rounded-full board:text-xs board:font-medium board:whitespace-nowrap board:bg-gray-100 board:text-gray-700 board:dark:bg-gray-700 board:dark:text-gray-200"
+                                                    },
+                                                    "text": "$t:sirsoft-board.admin.groups.badges.inactive"
+                                                }
+                                            ]
+                                        },
+                                        {
+                                            "field": "actions",
+                                            "header": "$t:common.actions",
+                                            "sortable": false,
+                                            "cellChildren": [
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Div",
+                                                    "props": {
+                                                        "className": "board-flex-center board:gap-1 board:justify-end board:whitespace-nowrap"
+                                                    },
+                                                    "children": [
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Button",
+                                                            "actions": [
+                                                                {
+                                                                    "comment": "그룹 메인 주소(D6)를 사이트 주소와 합쳐 클립보드에 넣는다. 테마 설정 → 메뉴의 「링크」 항목에 붙여 넣으면 헤더 메뉴에 연결된다. 복사가 막히면(보안 컨텍스트 아님 등) 실패로 알린다",
+                                                                    "type": "click",
+                                                                    "handler": "sirsoft-board.copyToClipboard",
+                                                                    "params": {
+                                                                        "text": "{{row.main_absolute_url ?? ''}}"
+                                                                    },
+                                                                    "onSuccess": {
+                                                                        "handler": "conditions",
+                                                                        "conditions": [
+                                                                            {
+                                                                                "if": "{{result === true}}",
+                                                                                "then": {
+                                                                                    "handler": "toast",
+                                                                                    "params": {
+                                                                                        "type": "success",
+                                                                                        "message": "$t:sirsoft-board.admin.groups.messages.url_copied"
+                                                                                    }
+                                                                                }
+                                                                            },
+                                                                            {
+                                                                                "then": {
+                                                                                    "handler": "toast",
+                                                                                    "params": {
+                                                                                        "type": "error",
+                                                                                        "message": "$t:sirsoft-board.admin.groups.messages.url_copy_failed"
+                                                                                    }
+                                                                                }
+                                                                            }
+                                                                        ]
+                                                                    }
+                                                                }
+                                                            ],
+                                                            "props": {
+                                                                "type": "button",
+                                                                "data-testid": "board-group-copy-url-{{row.slug}}",
+                                                                "className": "board:px-2.5 board:py-1 board:text-xs board-btn board-btn-secondary board:rounded-md"
+                                                            },
+                                                            "children": [
+                                                                {
+                                                                    "type": "basic",
+                                                                    "name": "Span",
+                                                                    "text": "$t:sirsoft-board.admin.groups.actions.copy_url"
+                                                                }
+                                                            ]
+                                                        },
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "A",
+                                                            "actions": [
+                                                                {
+                                                                    "comment": "수정 화면으로. 그룹 관리자는 같은 화면에서 접근 제한 카드만 고칠 수 있다",
+                                                                    "type": "click",
+                                                                    "handler": "navigate"
+                                                                }
+                                                            ],
+                                                            "props": {
+                                                                "href": "/admin/boards/groups/{{row.id}}/edit",
+                                                                "data-testid": "board-group-edit-{{row.slug}}",
+                                                                "aria-label": "$t:sirsoft-board.admin.groups.actions.edit",
+                                                                "title": "$t:sirsoft-board.admin.groups.actions.edit",
+                                                                "className": "board:p-1.5 board-text-muted board:hover:text-blue-600 board:dark:hover:text-blue-400"
+                                                            },
+                                                            "children": [
+                                                                {
+                                                                    "type": "basic",
+                                                                    "name": "Icon",
+                                                                    "props": {
+                                                                        "name": "pencil",
+                                                                        "className": "board:text-sm"
+                                                                    }
+                                                                }
+                                                            ]
+                                                        },
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Button",
+                                                            "actions": [
+                                                                {
+                                                                    "comment": "삭제 창을 열기 전에 소속 게시판과 옮길 수 있는 그룹을 받는다 — 창이 그 목록으로 라디오·경고를 그린다. 기본 선택은 「다른 그룹으로 옮기기」(5-0 시안), 옮길 그룹이 없으면 「그룹 해제」",
+                                                                    "type": "click",
+                                                                    "handler": "sequence",
+                                                                    "actions": [
+                                                                        {
+                                                                            "handler": "setState",
+                                                                            "params": {
+                                                                                "target": "global",
+                                                                                "groupDeletePreviewLoading": true
+                                                                            }
+                                                                        },
+                                                                        {
+                                                                            "handler": "apiCall",
+                                                                            "target": "/api/modules/sirsoft-board/admin/board-groups/{{row.id}}/delete-preview",
+                                                                            "auth_required": true,
+                                                                            "params": {
+                                                                                "method": "GET"
+                                                                            },
+                                                                            "onSuccess": [
+                                                                                {
+                                                                                    "handler": "setState",
+                                                                                    "params": {
+                                                                                        "target": "global",
+                                                                                        "groupDeletePreviewLoading": false,
+                                                                                        "groupDelete": "{{({id: row.id, preview: response?.data, action: (response?.data?.targets ?? []).length > 0 ? 'move' : 'release', target: (response?.data?.targets ?? [])[0]?.id ?? null, saving: false, error: null})}}"
+                                                                                    }
+                                                                                },
+                                                                                {
+                                                                                    "handler": "openModal",
+                                                                                    "target": "board_group_delete_modal"
+                                                                                }
+                                                                            ],
+                                                                            "onError": [
+                                                                                {
+                                                                                    "handler": "setState",
+                                                                                    "params": {
+                                                                                        "target": "global",
+                                                                                        "groupDeletePreviewLoading": false
+                                                                                    }
+                                                                                },
+                                                                                {
+                                                                                    "handler": "toast",
+                                                                                    "params": {
+                                                                                        "type": "error",
+                                                                                        "message": "{{error.message}}"
+                                                                                    }
+                                                                                }
+                                                                            ]
+                                                                        }
+                                                                    ]
+                                                                }
+                                                            ],
+                                                            "props": {
+                                                                "type": "button",
+                                                                "data-testid": "board-group-delete-{{row.slug}}",
+                                                                "aria-label": "$t:sirsoft-board.admin.groups.actions.delete",
+                                                                "title": "$t:sirsoft-board.admin.groups.actions.delete",
+                                                                "disabled": "{{row.abilities?.can_delete !== true || _global.groupDeletePreviewLoading}}",
+                                                                "className": "board:p-1.5 board-text-muted board:hover:text-red-600 board:dark:hover:text-red-400 board:disabled:opacity-40 board:disabled:cursor-not-allowed"
+                                                            },
+                                                            "children": [
+                                                                {
+                                                                    "type": "basic",
+                                                                    "name": "Icon",
+                                                                    "props": {
+                                                                        "name": "trash",
+                                                                        "className": "board:text-sm"
+                                                                    }
+                                                                }
+                                                            ]
+                                                        }
+                                                    ]
+                                                }
+                                            ]
+                                        }
+                                    ]
+                                }
+                            }
+                        ]
+                    },
+                    {
+                        "comment": "안내 상자(S3) — 「사용 안 함」은 화면 표시만 끈다. 접근 제한은 사용 여부와 무관하게 계속 걸린다",
+                        "id": "inactive_notice",
+                        "type": "basic",
+                        "name": "Div",
+                        "props": {
+                            "className": "board-alert-info board:mt-4 board:text-xs"
+                        },
+                        "children": [
+                            {
+                                "type": "basic",
+                                "name": "Icon",
+                                "props": {
+                                    "name": "fa-solid fa-circle-info",
+                                    "className": "board:mt-0.5 board:shrink-0"
+                                }
+                            },
+                            {
+                                "type": "basic",
+                                "name": "Span",
+                                "props": {
+                                    "className": "board:leading-relaxed"
+                                },
+                                "text": "$t:sirsoft-board.admin.groups.index.inactive_notice"
+                            }
+                        ]
+                    }
+                ]
+            }
+        ]
+    },
+    "modals": [
+        {
+            "comment": "그룹 삭제 창 — 목록 행의 휴지통이 삭제 미리보기를 받아 `_global.groupDelete` 에 싣고 연다",
+            "partial": "partials/admin_board_groups_index/_modal_board_group_delete.json"
+        },
+        {
+            "comment": "그룹 순서 변경 창 — 목록의 「순서 변경」이 전체 그룹을 `_global.groupReorderItems` 에 싣고 연다",
+            "partial": "partials/admin_board_groups_index/_modal_board_group_reorder.json"
+        }
+    ]
+}

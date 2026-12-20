@@ -347,13 +347,13 @@
 | `sirsoft-ecommerce.extra_fee_template.filter_update_data` | filter | — | `src/Services/ExtraFeeTemplateService.php:150` |
 | `sirsoft-ecommerce.guest_order.shipping_address_validation_rules` | filter | — | `src/Http/Requests/Public/GuestUpdateShippingAddressRequest.php:63` |
 | `sirsoft-ecommerce.guest_order.verify_validation_rules` | filter | — | `src/Http/Requests/Public/VerifyGuestOrderRequest.php:40` |
-| `sirsoft-ecommerce.inquiry.count_replies` | filter | — | `src/Listeners/ProductInquiryBoardListener.php:127` 외 1곳 |
+| `sirsoft-ecommerce.inquiry.count_replies` | filter | — | `src/Listeners/ProductInquiryBoardListener.php:135` 외 1곳 |
 | `sirsoft-ecommerce.inquiry.create` | filter | — | `src/Services/ProductInquiryService.php:294` 외 1곳 |
 | `sirsoft-ecommerce.inquiry.delete` | filter | — | `src/Services/ProductInquiryService.php:497` 외 2곳 |
 | `sirsoft-ecommerce.inquiry.delete_reply` | filter | — | `src/Services/ProductInquiryService.php:579` |
 | `sirsoft-ecommerce.inquiry.ensure_board` | filter | — | `src/Services/InquiryBoardProvisioner.php:68` 외 1곳 |
 | `sirsoft-ecommerce.inquiry.get_by_ids` | filter | — | `src/Services/ProductInquiryService.php:216` 외 1곳 |
-| `sirsoft-ecommerce.inquiry.get_settings` | filter | — | `src/Listeners/ProductInquiryBoardListener.php:311` 외 3곳 |
+| `sirsoft-ecommerce.inquiry.get_settings` | filter | — | `src/Listeners/ProductInquiryBoardListener.php:350` 외 3곳 |
 | `sirsoft-ecommerce.inquiry.purge_sample_posts` | filter | — | `database/seeders/Sample/Concerns/PurgesProductInquiries.php:39` |
 | `sirsoft-ecommerce.inquiry.seed_sample_post` | filter | — | `database/seeders/Sample/ProductInquirySeeder.php:237` |
 | `sirsoft-ecommerce.inquiry.store_validation_messages` | filter | — | `src/Http/Requests/Public/StoreInquiryRequest.php:77` |
@@ -1244,6 +1244,7 @@ public function getFields(): array
 | `hook.context.capture` | filter | `SystemActorContextListener` | `markSystemScope` | 20 |
 | `hook.context.restore` | action (미선언) | `SystemActorContextListener` | `restoreSystemScope` | 20 |
 | `sirsoft-board.board.posts.before_force_delete` | action (미선언) | `ProductInquiryBoardListener` | `handleBoardPostsForceDeleting` | 20 |
+| `sirsoft-board.group.filter_restriction_block_reason` | filter | `ProductInquiryBoardListener` | `blockInquiryBoardRestriction` | 10 |
 | `sirsoft-board.post.after_delete` | action (미선언) | `ProductInquiryBoardListener` | `handlePostDeleted` | 20 |
 | `sirsoft-board.post.after_restore` | action (미선언) | `ProductInquiryBoardListener` | `handlePostRestored` | 20 |
 | `sirsoft-board.post.filter_relocate_block_reason` | filter | `ProductInquiryBoardListener` | `blockInquiryRelocation` | 10 |
@@ -1590,7 +1591,7 @@ API 서빙 주소에 `?size=` 를 붙이면 서버가 썸네일을 만들고, �
 | `OrderStatusNotificationListener` | 1개 | 명시 등록 | ✅ | `src/Listeners/OrderStatusNotificationListener.php` |
 | `PrivacyRetentionListener` | 2개 | 명시 등록 | ✅ | `src/Listeners/PrivacyRetentionListener.php` |
 | `ProductActivityLogListener` | 8개 | 명시 등록 | ✅ | `src/Listeners/ProductActivityLogListener.php` |
-| `ProductInquiryBoardListener` | 6개 | 명시 등록 | ✅ | `src/Listeners/ProductInquiryBoardListener.php` |
+| `ProductInquiryBoardListener` | 7개 | 명시 등록 | ✅ | `src/Listeners/ProductInquiryBoardListener.php` |
 | `ProvideNecessaryStorageKeysListener` | 1개 | 명시 등록 | ✅ | `src/Listeners/ProvideNecessaryStorageKeysListener.php` |
 | `PurgeCashReceiptIdentifierListener` | 1개 | 명시 등록 | ✅ | `src/Listeners/PurgeCashReceiptIdentifierListener.php` |
 | `ResolvesClaimIdentity` | 0개 | 자동 발견 | ❌ | `src/Listeners/Concerns/ResolvesClaimIdentity.php` |

@@ -260,7 +260,8 @@
                                                                 "target": "local",
                                                                 "form.mileage.currency_rules": "{{(_local.form?.mileage?.currency_rules ?? []).map((c, i) => i === rule._idx ? { ...c, max_use_type: 'percent' } : c)}}",
                                                                 "hasChanges": true
-                                                            }
+                                                            },
+                                                            "preventDefault": false
                                                         }
                                                     ],
                                                     "props": {
@@ -338,7 +339,8 @@
                                                                 "target": "local",
                                                                 "form.mileage.currency_rules": "{{(_local.form?.mileage?.currency_rules ?? []).map((c, i) => i === rule._idx ? { ...c, max_use_type: 'fixed' } : c)}}",
                                                                 "hasChanges": true
-                                                            }
+                                                            },
+                                                            "preventDefault": false
                                                         }
                                                     ],
                                                     "props": {
@@ -676,7 +678,8 @@
                                                             "params": {
                                                                 "target": "local",
                                                                 "form.newMileageCurrency.max_use_type": "percent"
-                                                            }
+                                                            },
+                                                            "preventDefault": false
                                                         }
                                                     ],
                                                     "props": {
@@ -750,7 +753,8 @@
                                                             "params": {
                                                                 "target": "local",
                                                                 "form.newMileageCurrency.max_use_type": "fixed"
-                                                            }
+                                                            },
+                                                            "preventDefault": false
                                                         }
                                                     ],
                                                     "props": {

@@ -2818,6 +2818,251 @@
             "can_update": true
           }
         }
+      },
+      "board_groups": {
+        "data": {
+          "data": [
+            {
+              "id": 1,
+              "slug": "community",
+              "name": {
+                "ko": "커뮤니티",
+                "en": "Community"
+              },
+              "localized_name": "커뮤니티",
+              "description": {
+                "ko": "커뮤니티 게시판 묶음",
+                "en": "Community boards"
+              },
+              "display_order": 1,
+              "is_active": true,
+              "use_access_restriction": false,
+              "boards_count": 2,
+              "access_entries_count": 0,
+              "admins_count": 1,
+              "main_url": "/boards/group/community",
+              "main_absolute_url": "https://example.com/boards/group/community",
+              "created_at": "2026-12-19 10:00:00",
+              "updated_at": "2026-12-19 10:00:00",
+              "abilities": {
+                "can_update": true,
+                "can_delete": true,
+                "can_manage_access": true,
+                "can_manage_admins": true
+              }
+            },
+            {
+              "id": 2,
+              "slug": "vip",
+              "name": {
+                "ko": "VIP 라운지",
+                "en": "VIP Lounge"
+              },
+              "localized_name": "VIP 라운지",
+              "description": {
+                "ko": "VIP 라운지 게시판 묶음",
+                "en": "VIP Lounge boards"
+              },
+              "display_order": 2,
+              "is_active": true,
+              "use_access_restriction": true,
+              "boards_count": 2,
+              "access_entries_count": 2,
+              "admins_count": 0,
+              "main_url": "/boards/group/vip",
+              "main_absolute_url": "https://example.com/boards/group/vip",
+              "created_at": "2026-12-19 10:00:00",
+              "updated_at": "2026-12-19 10:00:00",
+              "abilities": {
+                "can_update": true,
+                "can_delete": true,
+                "can_manage_access": true,
+                "can_manage_admins": true
+              }
+            },
+            {
+              "id": 3,
+              "slug": "archive",
+              "name": {
+                "ko": "보관",
+                "en": "Archive"
+              },
+              "localized_name": "보관",
+              "description": {
+                "ko": "보관 게시판 묶음",
+                "en": "Archive boards"
+              },
+              "display_order": 3,
+              "is_active": false,
+              "use_access_restriction": false,
+              "boards_count": 1,
+              "access_entries_count": 0,
+              "admins_count": 0,
+              "main_url": "/boards/group/archive",
+              "main_absolute_url": "https://example.com/boards/group/archive",
+              "created_at": "2026-12-19 10:00:00",
+              "updated_at": "2026-12-19 10:00:00",
+              "abilities": {
+                "can_update": true,
+                "can_delete": true,
+                "can_manage_access": true,
+                "can_manage_admins": true
+              }
+            }
+          ],
+          "pagination": {
+            "current_page": 1,
+            "last_page": 1,
+            "per_page": 50,
+            "total": 3,
+            "from": 1,
+            "to": 3,
+            "has_more_pages": false
+          },
+          "abilities": {
+            "can_create": true,
+            "can_reorder": true,
+            "can_manage_admins": true
+          }
+        }
+      },
+      "board_group": {
+        "data": {
+          "id": 2,
+          "slug": "vip",
+          "name": {
+            "ko": "VIP 라운지",
+            "en": "VIP Lounge"
+          },
+          "localized_name": "VIP 라운지",
+          "description": {
+            "ko": "VIP 라운지 게시판 묶음",
+            "en": "VIP Lounge boards"
+          },
+          "display_order": 2,
+          "is_active": true,
+          "use_access_restriction": true,
+          "boards_count": 2,
+          "access_entries_count": 2,
+          "admins_count": 1,
+          "main_url": "/boards/group/vip",
+          "main_absolute_url": "https://example.com/boards/group/vip",
+          "created_at": "2026-12-19 10:00:00",
+          "updated_at": "2026-12-19 10:00:00",
+          "abilities": {
+            "can_update": true,
+            "can_delete": true,
+            "can_manage_access": true,
+            "can_manage_admins": true,
+            "can_change_boards": true
+          },
+          "access_users": [
+            {
+              "uuid": "00000000-0000-0000-0000-000000000004",
+              "name": "최예나",
+              "email": "member@example.com"
+            }
+          ],
+          "access_user_uuids": [
+            "00000000-0000-0000-0000-000000000004"
+          ],
+          "access_role_ids": [
+            3
+          ],
+          "admins": [
+            {
+              "uuid": "00000000-0000-0000-0000-000000000002",
+              "name": "김운영",
+              "email": "manager@example.com"
+            }
+          ],
+          "admin_uuids": [
+            "00000000-0000-0000-0000-000000000002"
+          ],
+          "board_ids": [
+            5,
+            6
+          ],
+          "boards": [
+            {
+              "id": 5,
+              "slug": "vip-free",
+              "name": "VIP 자유",
+              "is_active": true
+            },
+            {
+              "id": 6,
+              "slug": "vip-notice",
+              "name": "VIP 공지",
+              "is_active": true
+            }
+          ]
+        }
+      },
+      "group_form_meta": {
+        "data": {
+          "defaults": {
+            "slug": "",
+            "name": {},
+            "description": {},
+            "is_active": true,
+            "use_access_restriction": false,
+            "access_user_uuids": [],
+            "access_role_ids": [],
+            "admin_uuids": [],
+            "board_ids": []
+          },
+          "roles": [
+            {
+              "id": 2,
+              "name": "일반 회원",
+              "identifier": "user"
+            },
+            {
+              "id": 3,
+              "name": "VIP 회원",
+              "identifier": "vip"
+            }
+          ],
+          "board_options": [
+            {
+              "id": 1,
+              "slug": "free",
+              "name": "자유게시판",
+              "is_active": true,
+              "board_group_id": null,
+              "group_name": null
+            },
+            {
+              "id": 5,
+              "slug": "vip-free",
+              "name": "VIP 자유",
+              "is_active": true,
+              "board_group_id": 2,
+              "group_name": "VIP 라운지"
+            },
+            {
+              "id": 6,
+              "slug": "vip-notice",
+              "name": "VIP 공지",
+              "is_active": true,
+              "board_group_id": 2,
+              "group_name": "VIP 라운지"
+            },
+            {
+              "id": 7,
+              "slug": "community-qna",
+              "name": "커뮤니티 질문",
+              "is_active": true,
+              "board_group_id": 3,
+              "group_name": "커뮤니티"
+            }
+          ],
+          "abilities": {
+            "can_manage_admins": true,
+            "can_change_boards": true
+          }
+        }
       }
     },
     "byEndpointPattern": {
@@ -5008,6 +5253,59 @@
                     "enabled": false,
                     "required": false
                   }
+                }
+              }
+            }
+          }
+        ]
+      },
+      {
+        "comment": "그룹 삭제 창이 읽는 전역 상태(groupDelete) — 목록 행의 삭제 단추가 삭제 미리보기를 받아 담는 값이라, 편집기에서는 이 상태로 담아야 창 제목·소속 게시판·옮길 그룹이 빈 채로 열리지 않는다.",
+        "scope": {
+          "kind": "modal",
+          "match": "board_group_delete_modal"
+        },
+        "items": [
+          {
+            "id": "modal_filled",
+            "label": "$t:editor.state.modal_filled",
+            "default": true,
+            "initialState": {
+              "global": {
+                "groupDeletePreviewLoading": false,
+                "groupDelete": {
+                  "id": 2,
+                  "preview": {
+                    "group": {
+                      "id": 2,
+                      "slug": "vip",
+                      "name": "VIP 라운지",
+                      "use_access_restriction": true
+                    },
+                    "boards": [
+                      {
+                        "id": 5,
+                        "slug": "vip-free",
+                        "name": "VIP 자유"
+                      },
+                      {
+                        "id": 6,
+                        "slug": "vip-notice",
+                        "name": "VIP 공지"
+                      }
+                    ],
+                    "targets": [
+                      {
+                        "id": 1,
+                        "name": "커뮤니티",
+                        "use_access_restriction": false
+                      }
+                    ]
+                  },
+                  "action": "move",
+                  "target": 1,
+                  "saving": false,
+                  "error": null
                 }
               }
             }

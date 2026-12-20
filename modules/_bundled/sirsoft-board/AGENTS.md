@@ -132,6 +132,12 @@
 조각이 그리며 이 모듈은 회원 폼에 조각을 넣지 않습니다. 항목 이름과 안내 문구는 `src/lang/{언어}/fields.php` 에 있고
 선언이 그 파일을 직접 읽습니다.
 
+**그룹 접근 판정(1.3.4)**: 게시판이 접근 제한 그룹에 들어 있으면 읽기 판정은 `Support\BoardReadGate::can()` →
+게시판 권한(`sirsoft-board.{slug}.posts.read` 등) **그리고** `Support\BoardGroupAccess::allows()`(명단 역할·회원) 둘 다를 본다.
+최고 관리자·그룹 관리자(`sirsoft-board.groups.{slug}.admin` 역할)·게시판 관리자·스텝은 명단을 건너뛰고, 비회원은 제한 그룹을 통과하지 못한다.
+게시판 하나를 보는 경로는 `EnsureBoardGroupAccess` 미들웨어가, 여러 게시판을 모으는 경로(게시판 모음·최근글·인기글·새글·검색·RSS·사이트맵·마이페이지)는
+`BoardReadGate::filterReadable()`·`BoardGroupAccess::deniedBoardIds()` 가 막는다. 그룹 변경(제한·명단·소속)은 게시판마다 `sirsoft-board.permissions.read_roles_changed` 를 내 캐시·검색 색인이 따라온다.
+
 **신고 접수 → 처리**: `User\ReportController` → `StoreReportRequest` → `ReportService::create()`
 (`before_create`→`filter_create_data`→`after_create`) → 신고 접수 관리자 알림 발송. 관리자가
 `Admin\ReportController` 에서 처리(블라인드/삭제/복원)하면 `ReportService` 가 대상 게시글/댓글
@@ -145,11 +151,11 @@
 <!-- @generated:extension-points-summary START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
 | 확장점 | 수 | 상세 |
 |---|---|---|
-| 발행 훅 | 182개 | [발행 훅](docs/extension-points.md#발행-훅) |
-| 구독 훅 | 135개 | [구독 훅](docs/extension-points.md#구독-훅) |
-| 훅 리스너 | 29개 | [훅 리스너](docs/extension-points.md#훅-리스너) |
+| 발행 훅 | 198개 | [발행 훅](docs/extension-points.md#발행-훅) |
+| 구독 훅 | 151개 | [구독 훅](docs/extension-points.md#구독-훅) |
+| 훅 리스너 | 31개 | [훅 리스너](docs/extension-points.md#훅-리스너) |
 | 레이아웃 확장 | 6개 | [레이아웃 확장](docs/extension-points.md#레이아웃-확장) |
-| 미들웨어 | 1개 | [미들웨어](docs/extension-points.md#미들웨어) |
+| 미들웨어 | 3개 | [미들웨어](docs/extension-points.md#미들웨어) |
 | 브로드캐스트 채널 | 0개 | [브로드캐스트 채널](docs/extension-points.md#브로드캐스트-채널) |
 | 스케줄 | 3개 | [스케줄](docs/extension-points.md#스케줄) |
 | 알림 정의 | 7개 | [알림 정의](docs/extension-points.md#알림-정의) |
@@ -196,6 +202,7 @@ CRUD 흐름 자체를 **자기 도메인으로 대체**하는 가장 무거운 �
 - [ ] 새 `.g7.html` 을 만들었다면 저작 트랙 종료 게이트(`LayoutMarkup` PHPUnit 스위트)의 코퍼스 목록에 등재하고, 파일 헤더·데이터소스·모달·액션 블록 주석(S21, `docs/frontend/layout-markup.md` §10.5)을 채운다 — 굽기·왕복이 초록이어도 이 스위트만 미등재·미주석을 잡는다(2026-09-26 develop-7.1.0 1차 병합 판독: 게시판 개인정보 조치 창이 미등재·미주석으로 들어왔다).
 - [ ] 게시판 이름·글 제목처럼 입력값을 그리는 관리자 화면 글은 넘침을 막는다 — 단추·배지와 같은 flex 줄의 글은 감싼 칸 `board:min-w-0` + 글 `board:min-w-0 board:wrap-anywhere`, 카드의 한 줄 요약(게시판 · 작성자 · 시각)은 `board:truncate`. `.admin_layout_root` 가 `overflow-hidden` 이라 문서 넘침은 늘 0 이므로 `#right_content_area` 초과분으로 잰다 (공개 #143)
 - [ ] 수정 라우트와 등록 라우트가 한 레이아웃을 공유하는 폼(`admin_board_form`·`admin_board_post_form`)은 생성 조건 `init_actions` 에서 `form: null` 로 직전 레코드를 비우고, 생성 모드에서도 폼을 채우는 데이터소스(`boards` form-data·`form_data`)의 `initLocal` 은 `{"_merge":"replace","form":"{{data}}"}` 맵으로 둔다 — 문자열형 `initLocal` 은 엔진이 기존 form 과 깊은 병합해 직전 글의 id·게시판 다국어 이름이 등록 폼에 남는다(트러블슈팅 state-global 사례 7)
+- [ ] 게시판 읽기·쓰기 판정을 새로 만들면 `Support\BoardReadGate` 를 쓴다(게시판 권한과 그룹 명단의 AND, 1.3.4). 사용자 `{slug}` 라우트에는 `EnsureBoardGroupAccess` 가 붙는다 — 미들웨어 대상(targets)에서 빠진 새 라우트는 원장 테스트(`tests/Feature/Security/BoardGroupGateLedgerTest.php`)가 막는다. 코어 `hasPermission` 에는 결과 필터 훅이 없어 그룹 명단은 이 게이트로만 반영된다. 관리자 쓰기의 그룹 능력(관리자 지정·명단·소속 그룹 변경)은 라우트의 `EnsureBoardGroupActorAbility:{능력}` 이 본다
 - [ ] 금지 키워드 판정은 코어 `App\Rules\ForbiddenWords::firstMatch()` 가 한다(`BlockedKeywordsRule` 은 게시판 문구만 입힌다, 코어 7.2.0) — 막는 기준을 바꾸려면 코어 규칙의 다른 호출처(회원 닉네임 금지어)까지 함께 본다. 게시판만 다르게 막아야 하면 이 규칙 안에서 따로 구현하지 말고 코어 규칙에 선택 인자를 더한다
 
 ## 6. 금지 패턴
@@ -237,10 +244,10 @@ CRUD 흐름 자체를 **자기 도메인으로 대체**하는 가장 무거운 �
 <!-- @generated:test-commands START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
 | 종류 | 개수 | 위치 |
 |---|---|---|
-| PHPUnit | 372개 | `modules/_bundled/sirsoft-board/tests` |
-| Vitest | 141개 | `vitest.config.ts` |
-| Playwright | 55개 | `tests/Playwright` |
-| 시나리오 매니페스트 | 287개 | `tests/scenarios` |
+| PHPUnit | 391개 | `modules/_bundled/sirsoft-board/tests` |
+| Vitest | 144개 | `vitest.config.ts` |
+| Playwright | 56개 | `tests/Playwright` |
+| 시나리오 매니페스트 | 291개 | `tests/scenarios` |
 
 기저 TestCase: `tests/ModuleTestCase.php` — 확장 테스트는 이 클래스를 상속합니다 (`Tests\TestCase` 직접 상속 금지).
 

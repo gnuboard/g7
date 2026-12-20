@@ -1,6 +1,8 @@
 {
   "comment": "sirsoft-basic 템플릿 직속 데이터소스(실제 layout data_sources ID 기준 — user/userNotifications/searchResults/profile/userProfile). 게시판/이커머스/페이지 도메인 데이터는 각 모듈 editor-spec 이 SSoT, 본 블록은 모듈 미설치 시 폴백.",
   "byDataSourceId": {
+    "boardGroup": { "data": { "slug": "community", "name": "커뮤니티", "description": "게시판을 주제별로 모았습니다.", "display_order": 1, "boards": [ { "id": 1, "slug": "free", "name": "자유게시판", "description": "" }, { "id": 2, "slug": "qna", "name": "질문답변", "description": "" } ] } },
+    "groupLatest": { "data": [ { "board": { "slug": "free", "name": "자유게시판" }, "posts": [ { "id": 101, "title": "그룹 메인 표본 글", "board_slug": "free", "board_name": "자유게시판", "comments_count": 2, "is_new": true, "created_at": "2026-12-18 10:00:00" } ] } ] },
     "popular_searches": {
       "data": [
         {

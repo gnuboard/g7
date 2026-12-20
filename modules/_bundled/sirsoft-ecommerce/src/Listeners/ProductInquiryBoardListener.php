@@ -17,6 +17,7 @@ use Modules\Sirsoft\Ecommerce\Services\ProductInquiryService;
  * - sirsoft-board.post.after_restore → 질문 글 복원 시 피벗 복원, 답변 글 복원 시 답변완료 재마킹
  * - sirsoft-board.board.posts.before_force_delete → 게시판 삭제 시 삭제될 글의 피벗 일괄 정리
  * - sirsoft-board.post.filter_relocate_block_reason → 상품 문의 글을 다른 게시판으로 옮기지 못하게 막음
+ * - sirsoft-board.group.filter_restriction_block_reason → 상품 문의 게시판을 접근 제한 그룹에 넣지 못하게 막음
  * - sirsoft-ecommerce.inquiry.store_validation_rules → 게시판 설정 기반 동적 검증 규칙 주입
  * - sirsoft-ecommerce.inquiry.update_validation_rules → 게시판 설정 기반 동적 검증 규칙 주입
  */
@@ -64,6 +65,13 @@ class ProductInquiryBoardListener implements HookListenerInterface
             // 상품 문의 글의 게시판 이동 차단 (Filter 훅, board 1.3.3+)
             'sirsoft-board.post.filter_relocate_block_reason' => [
                 'method' => 'blockInquiryRelocation',
+                'priority' => 10,
+                'type' => 'filter',
+            ],
+            // 상품 문의 게시판을 접근 제한 그룹에 넣지 못하게 막음 (Filter 훅, board 1.3.4+) —
+            // 상품 화면의 문의 목록은 게시판 읽기 판정을 거치지 않아 제한 그룹에 들어가면 그대로 노출된다
+            'sirsoft-board.group.filter_restriction_block_reason' => [
+                'method' => 'blockInquiryBoardRestriction',
                 'priority' => 10,
                 'type' => 'filter',
             ],
@@ -238,6 +246,37 @@ class ProductInquiryBoardListener implements HookListenerInterface
         return $this->repository->findByInquirable(get_class($post), (int) $post->id, withTrashed: true) === null
             ? null
             : ['code' => 'ecommerce_inquiry_linked', 'label' => __('sirsoft-ecommerce::messages.product_inquiry.relocate_blocked')];
+    }
+
+    /**
+     * 상품 문의 게시판을 접근 제한 그룹에 넣거나, 문의 게시판이 든 그룹의 제한을 켜지 못하게 막습니다 (board 1.3.4+).
+     *
+     * 상품 화면의 문의 목록(`EcommerceInquiryHookListener::getByIds`)은 게시판 읽기 판정을 거치지 않는다 — 문의
+     * 게시판이 접근 제한 그룹에 들어가면 명단 밖 회원에게 상품 화면으로 보인다. 그래서 들어가는 것 자체를 막는다.
+     *
+     * @param  array{code: string, label: string}|null  $reason  앞선 리스너가 정한 사유 (있으면 그대로 돌려준다)
+     * @param  iterable<object>|null  $boards  대상 게시판 목록 (slug 를 가진 객체)
+     * @return array{code: string, label: string}|null 막는 사유 (막지 않으면 받은 값 그대로)
+     */
+    public function blockInquiryBoardRestriction(?array $reason, ?iterable $boards = null): ?array
+    {
+        if ($reason !== null || $boards === null) {
+            return $reason;
+        }
+
+        $inquirySlug = $this->inquiryService->getInquiryBoardSlug();
+
+        if (! is_string($inquirySlug) || $inquirySlug === '') {
+            return null;
+        }
+
+        foreach ($boards as $board) {
+            if (is_object($board) && (string) ($board->slug ?? '') === $inquirySlug) {
+                return ['code' => 'ecommerce_inquiry_board', 'label' => __('sirsoft-ecommerce::messages.product_inquiry.group_restriction_blocked')];
+            }
+        }
+
+        return null;
     }
 
     /**

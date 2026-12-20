@@ -844,6 +844,11 @@ class CommentRepository implements CommentRepositoryInterface
             }
         }
 
+        // 열람자가 읽을 수 없는 게시판(읽기 권한·그룹 접근 제한, 서비스가 판정해 넘김)의 댓글은 빼고 센다(계획 D7)
+        if (! empty($filters['exclude_board_ids'])) {
+            $query->whereNotIn('board_comments.board_id', array_map('intval', (array) $filters['exclude_board_ids']));
+        }
+
         // 검색 (댓글 내용 / 게시글 제목)
         if ($search) {
             $keyword = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $search).'%';
@@ -936,9 +941,16 @@ class CommentRepository implements CommentRepositoryInterface
     /**
      * {@inheritDoc}
      */
-    public function countUserComments(int $userId): int
+    public function countUserComments(int $userId, array $excludeBoardIds = []): int
     {
-        return $this->userCommentsBaseQuery($userId)->count();
+        $query = $this->userCommentsBaseQuery($userId);
+
+        // 「내 댓글」 목록과 같은 기준으로 열람자가 읽을 수 없는 게시판의 댓글을 빼고 센다(계획 D7)
+        if ($excludeBoardIds !== []) {
+            $query->whereNotIn('board_comments.board_id', array_map('intval', $excludeBoardIds));
+        }
+
+        return $query->count();
     }
 
     /**

@@ -21,6 +21,7 @@ use Modules\Sirsoft\Board\Http\Resources\BoardResource;
 use Modules\Sirsoft\Board\Http\Resources\BoardTypeResource;
 use Modules\Sirsoft\Board\Http\Resources\PostResource;
 use Modules\Sirsoft\Board\Models\Board;
+use Modules\Sirsoft\Board\Services\BoardGroupService;
 use Modules\Sirsoft\Board\Services\BoardService;
 use Modules\Sirsoft\Board\Services\BoardTypeService;
 use Modules\Sirsoft\Board\Services\PostService;
@@ -362,6 +363,19 @@ class BoardController extends AdminBaseController
             $data['board_types'] = BoardTypeResource::collection(
                 $this->boardTypeService->getBoardTypes()
             );
+
+            // 게시판 그룹 선택지(1.3.4) — 사용 중·사용 안 함 모두(사용 안 함은 화면이 라벨에 표시), 「그룹 없음」은 화면이 첫 선택지로 둔다.
+            // 그룹 칸 변경은 board_groups.update 전체 범위만(D3) — 아니면 화면이 읽기 전용으로 그린다
+            $groupService = app(BoardGroupService::class);
+            $data['board_groups'] = $groupService->allOrdered()->map(fn ($group) => [
+                'id' => (int) $group->id,
+                'slug' => (string) $group->slug,
+                'name' => $group->getLocalizedName(),
+                'is_active' => (bool) $group->is_active,
+                'use_access_restriction' => (bool) $group->use_access_restriction,
+            ])->values()->all();
+            $data['board_group_id'] ??= null;
+            $data['abilities']['can_change_group'] = $groupService->canChangeBoardGroup($request->user());
 
             // 작성자 표시 이름 칸(방식, 종류 선택지)과 비회원 작성자 항목 표 — 세 모드 모두 같은 모양으로 싣는다
             $data = $this->boardService->appendMemberFieldFormData(

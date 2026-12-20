@@ -33,6 +33,10 @@ class MyReportsApiTest extends BoardTestCase
         parent::setUp();
 
         $this->reporter = $this->createUser();
+
+        // 1.3.4(D7) 부터 「내 신고」는 지금 읽을 수 없는 게시판의 행을 싣지 않는다 — 신고자는 이 게시판을 읽을 수 있어야
+        // 이 목록의 다른 규칙(본인 행·상태·검색·비밀 댓글 본문)을 볼 수 있다. 읽기 판정 자체는 MyListsReadGateTest 가 고정한다
+        $this->grantUserRolePermissions(['posts.read']);
     }
 
     /**

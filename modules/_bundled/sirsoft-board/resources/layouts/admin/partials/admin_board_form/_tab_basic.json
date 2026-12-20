@@ -473,48 +473,162 @@
                     ]
                 },
                 {
-                    "id": "field_type",
+                    "comment": "유형·그룹 한 줄(5-0 시안: 「그룹」은 「게시판 유형」 오른쪽 칸) — 그룹이 있는 사이트에서 768px 이상이면 두 칸, 그 밖에는 지금처럼 한 칸이다",
+                    "id": "field_type_group_row",
                     "type": "basic",
                     "name": "Div",
+                    "responsive": {
+                        "768-": {
+                            "props": {
+                                "className": "{{(_local.form?.board_groups ?? []).length > 0 ? 'board:grid board:grid-cols-2 board:gap-4' : 'board:grid board:grid-cols-1 board:gap-4'}}"
+                            }
+                        }
+                    },
                     "props": {
-                        "className": "board:space-y-2"
+                        "className": "board:grid board:grid-cols-1 board:gap-4"
                     },
                     "children": [
                         {
-                            "id": "field_type_label",
+                            "id": "field_type",
                             "type": "basic",
-                            "name": "Label",
+                            "name": "Div",
                             "props": {
-                                "required": true,
-                                "className": "board:block board-text-heading board:mb-1"
+                                "className": "board:space-y-2"
                             },
                             "children": [
                                 {
+                                    "id": "field_type_label",
                                     "type": "basic",
-                                    "name": "Span",
-                                    "text": "$t:sirsoft-board.admin.form.fields.type"
+                                    "name": "Label",
+                                    "props": {
+                                        "required": true,
+                                        "className": "board:block board-text-heading board:mb-1"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "text": "$t:sirsoft-board.admin.form.fields.type"
+                                        }
+                                    ]
+                                },
+                                {
+                                    "id": "field_type_select",
+                                    "type": "basic",
+                                    "name": "Select",
+                                    "props": {
+                                        "name": "type",
+                                        "options": "{{boards?.data?.board_types?.map(t => ({value: t.slug, label: ($localized(t.name) || t.slug) + ' (' + t.slug + ')'})) ?? []}}",
+                                        "placeholder": "$t:sirsoft-board.admin.form.placeholders.select_type",
+                                        "disabled": "{{_computed.isReadOnly}}",
+                                        "className": "board:w-full"
+                                    }
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "P",
+                                    "props": {
+                                        "className": "board-form-hint"
+                                    },
+                                    "text": "$t:sirsoft-board.admin.form.descriptions.type"
                                 }
                             ]
                         },
                         {
-                            "id": "field_type_select",
+                            "comment": "소속 그룹(1.3.4) — 유형 바로 뒤. 「그룹 없음」이 첫 선택지다. 그룹이 하나도 없는 사이트에서는 칸을 그리지 않는다. 그룹을 바꾸는 것은 그룹 수정 권한을 전체 범위로 가진 관리자만(D3) — 아니면 읽기 전용에 안내를 단다. 접근 제한 그룹을 고르면 권한 탭 설정과 AND 라는 것(D1)을 바로 아래에 알린다",
+                            "id": "field_board_group",
                             "type": "basic",
-                            "name": "Select",
+                            "name": "Div",
+                            "if": "{{(_local.form?.board_groups ?? []).length > 0}}",
                             "props": {
-                                "name": "type",
-                                "options": "{{boards?.data?.board_types?.map(t => ({value: t.slug, label: ($localized(t.name) || t.slug) + ' (' + t.slug + ')'})) ?? []}}",
-                                "placeholder": "$t:sirsoft-board.admin.form.placeholders.select_type",
-                                "disabled": "{{_computed.isReadOnly}}",
-                                "className": "board:w-full"
-                            }
-                        },
-                        {
-                            "type": "basic",
-                            "name": "P",
-                            "props": {
-                                "className": "board-form-hint"
+                                "data-testid": "board-form-group-field",
+                                "className": "board:space-y-2"
                             },
-                            "text": "$t:sirsoft-board.admin.form.descriptions.type"
+                            "children": [
+                                {
+                                    "id": "field_board_group_label",
+                                    "type": "basic",
+                                    "name": "Label",
+                                    "props": {
+                                        "className": "board:block board-text-heading board:mb-1"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "text": "$t:sirsoft-board.admin.form.fields.board_group"
+                                        }
+                                    ]
+                                },
+                                {
+                                    "id": "field_board_group_select",
+                                    "type": "basic",
+                                    "name": "Select",
+                                    "props": {
+                                        "data-testid": "board-form-group-select",
+                                        "name": "board_group_id",
+                                        "options": "{{[{value: '', label: $t('sirsoft-board.admin.board.index.no_group')}, ...(_local.form?.board_groups ?? []).map(g => ({value: g.id, label: g.name + (g.use_access_restriction ? ' (' + $t('sirsoft-board.admin.groups.badges.restricted') + ')' : '') + (g.is_active === false ? ' (' + $t('sirsoft-board.admin.groups.badges.inactive') + ')' : '')}))]}}",
+                                        "disabled": "{{_computed.isReadOnly || _local.form?.abilities?.can_change_group !== true}}",
+                                        "className": "board:w-full"
+                                    }
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "if": "{{_local.errors?.board_group_id}}",
+                                    "props": {
+                                        "className": "board-form-error-xs board:mt-1"
+                                    },
+                                    "text": "{{_local.errors?.board_group_id?.[0] ?? ''}}"
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "P",
+                                    "if": "{{_local.form?.abilities?.can_change_group !== true}}",
+                                    "props": {
+                                        "className": "board-form-hint"
+                                    },
+                                    "text": "$t:sirsoft-board.admin.form.descriptions.board_group_locked"
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "P",
+                                    "if": "{{_local.form?.abilities?.can_change_group === true}}",
+                                    "props": {
+                                        "className": "board-form-hint"
+                                    },
+                                    "text": "$t:sirsoft-board.admin.form.descriptions.board_group"
+                                },
+                                {
+                                    "id": "field_board_group_restricted",
+                                    "type": "basic",
+                                    "name": "Div",
+                                    "if": "{{(_local.form?.board_groups ?? []).find(g => String(g.id) === String(_local.form?.board_group_id ?? ''))?.use_access_restriction === true}}",
+                                    "props": {
+                                        "data-testid": "board-form-group-restricted",
+                                        "className": "board-alert-warning"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Icon",
+                                            "props": {
+                                                "name": "lock",
+                                                "className": "board:text-amber-600 board:dark:text-amber-400 board:flex-shrink-0",
+                                                "size": "sm"
+                                            }
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "props": {
+                                                "className": "board:text-xs board-tone-warning"
+                                            },
+                                            "text": "$t:sirsoft-board.admin.form.descriptions.board_group_restricted"
+                                        }
+                                    ]
+                                }
+                            ]
                         }
                     ]
                 },

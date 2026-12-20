@@ -15,6 +15,7 @@ class SlugUniqueRule implements ValidationRule
      */
     private const RESERVED_SLUGS = [
         'boards',  // 모듈 관리 카테고리 (sirsoft-board.boards와 충돌)
+        'groups',  // 게시판 그룹 관리자 역할 sirsoft-board.groups.{slug}.admin 과 해석이 겹친다 (1.3.4, S8)
     ];
 
     /**

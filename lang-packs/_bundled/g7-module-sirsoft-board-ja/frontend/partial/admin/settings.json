@@ -431,7 +431,12 @@
       "comment_lock_modify_count": "コメント数による編集ロック",
       "comment_lock_delete_count": "コメント数による削除ロック"
     },
-    "select_boards_hint": "下記から一括適用する掲示板を検索して選択してください。"
+    "select_boards_hint": "下記から一括適用する掲示板を検索して選択してください。",
+    "apply_groups": "選択したグループの掲示板に適用",
+    "select_groups_placeholder": "グループを選択",
+    "group_targets": "対象 {{count}}件: {{names}}",
+    "scope_skip_notice": "自分の権限範囲外の掲示板はスキップします(グループ管理者は自分のグループの掲示板のみ)。",
+    "no_groups_selected": "適用するグループを選択してください。"
   },
   "bulk_apply_modal": {
     "title": "一括適用確認",
@@ -455,7 +460,8 @@
     "aborted_message": "{{board}}掲示板の権限変更中にエラーが発生したため、全体の変更がキャンセルされました。",
     "aborted_message_suffix": "掲示板の権限変更中にエラーが発生したため、全体の変更がキャンセルされました。",
     "aborted_message_generic": "一括適用中にエラーが発生したため、全体の変更がキャンセルされました。",
-    "aborted_toast": "一括適用に失敗したため、全体の変更がキャンセルされました。"
+    "aborted_toast": "一括適用に失敗したため、全体の変更がキャンセルされました。",
+    "skipped_scope": "{{count}}件の掲示板は権限範囲外のためスキップしました。"
   },
   "seo": {
     "meta_settings": {
@@ -490,6 +496,10 @@
       "clear_cache_no_permission": "SEOキャッシュを初期化するにはサイト環境設定の更新権限が必要です。",
       "clear_cache_success": "SEOキャッシュが初期化されました。",
       "clear_cache_error": "SEOキャッシュ初期化に失敗しました。"
+    },
+    "board_group_page": {
+      "title": "掲示板グループメインページ",
+      "title_placeholder": "{group_name}"
     }
   },
   "notification_definitions": {

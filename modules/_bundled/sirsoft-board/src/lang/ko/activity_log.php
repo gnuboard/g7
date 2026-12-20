@@ -4,6 +4,9 @@ return [
     // 액션 라벨 (마지막 세그먼트 기준).
     // ActivityLog::getActionLabelAttribute 가 모듈 origin 라벨을 자체 lang 에서 우선 조회.
     'action' => [
+        'access_change' => '접근 명단 변경',
+        'admins_change' => '그룹 관리자 변경',
+        'group_change' => '소속 그룹 변경',
         'reorder' => '순서 변경',
         'add' => '반응 등록',
         'add_to_menu' => '메뉴 추가',
@@ -32,6 +35,12 @@ return [
     ],
 
     'description' => [
+        'board_group_create' => '게시판 그룹 생성 (:group_name)',
+        'board_group_update' => '게시판 그룹 수정 (:group_name)',
+        'board_group_delete' => '게시판 그룹 삭제 (:group_name)',
+        'board_group_access_change' => '게시판 그룹 접근 명단 변경 (:group_name)',
+        'board_group_admins_change' => '게시판 그룹 관리자 변경 (:group_name)',
+        'board_group_change' => '게시판 소속 그룹 변경 (:board_name: :from → :to)',
         // 게시판 관리 (Admin)
         'board_index' => '게시판 목록 조회',
         'board_show' => '게시판 상세 조회 (:board_name)',
@@ -101,6 +110,10 @@ return [
 
     // ChangeDetector 필드 라벨
     'fields' => [
+        // BoardGroup (1.3.4)
+        'use_access_restriction' => '접근 제한',
+        'display_order' => '순서',
+        'board_group_id' => '소속 그룹',
         // Board
         'name' => '게시판명',
         'is_active' => '활성 여부',

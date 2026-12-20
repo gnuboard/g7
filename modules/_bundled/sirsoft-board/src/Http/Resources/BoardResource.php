@@ -10,15 +10,18 @@ use App\Models\User;
 use App\Support\ContentMedia\ContentMediaPolicyRules;
 use App\Support\GuestRoleResolver;
 use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Facades\Auth;
 use Modules\Sirsoft\Board\DisplayName\BoardDisplayNames;
 use Modules\Sirsoft\Board\Enums\BoardOrderBy;
 use Modules\Sirsoft\Board\Enums\OrderDirection;
 use Modules\Sirsoft\Board\Fields\PostFields;
 use Modules\Sirsoft\Board\Models\Board;
+use Modules\Sirsoft\Board\Models\BoardGroup;
 use Modules\Sirsoft\Board\Repositories\Contracts\ReactionTypeRepositoryInterface;
 use Modules\Sirsoft\Board\Services\PostContentMediaService;
 use Modules\Sirsoft\Board\Support\BoardFeedUrl;
+use Modules\Sirsoft\Board\Support\BoardGroupAccess;
 use Modules\Sirsoft\Board\Traits\ChecksBoardPermission;
 
 /**
@@ -51,6 +54,9 @@ class BoardResource extends BaseApiResource
             'is_active' => $this->is_active,
             'display_order' => (int) $this->display_order,
             'type' => $this->type,
+            // 소속 그룹 (1.3.4) — 관리자 폼은 board_group_id 를 select 값으로 쓴다
+            'board_group_id' => $this->resource instanceof Board ? $this->resource->board_group_id : null,
+            'group' => $this->adminGroupArray(),
             'description' => $isFormRequest ? $this->description : $this->getLocalizedDescription(),
             // 하단 내용 — 설명과 같은 규칙. 폼 요청은 다국어 원본, 그 밖에는 현 언어 글자
             'content_tail' => $isFormRequest ? $this->content_tail : $this->getLocalizedContentTail(),
@@ -209,6 +215,8 @@ class BoardResource extends BaseApiResource
             'content_tail' => $this->getLocalizedContentTail(),
             'type' => $this->type,
             'categories' => $this->categories ?? [],
+            // 소속 그룹 (1.3.4) — 사용 중 그룹의 slug·이름만(관리용 값은 싣지 않는다)
+            'group' => $this->publicGroupArray(),
 
             'per_page' => $this->per_page,
             'per_page_mobile' => $this->per_page_mobile,
@@ -301,8 +309,72 @@ class BoardResource extends BaseApiResource
             'slug' => $this->getValue('slug'),
             'description' => $this->getLocalizedDescription(),
             'posts_count' => $this->getValue('posts_count') ?? 0,
+            // 소속 그룹 (1.3.4) — 사용 중 그룹만 싣고, 그룹이 없거나 사용 안 함이면 null(S3: 「기타」 묶음)
+            'group' => $this->publicGroupArray(),
             ...$this->resourceMeta($request),
         ];
+    }
+
+    /**
+     * 사용자 화면용 소속 그룹 (slug·이름·순서). 그룹이 없거나 사용 안 함이면 null.
+     *
+     * @return array{slug: string, name: string, display_order: int}|null 그룹
+     */
+    public function publicGroupArray(): ?array
+    {
+        $group = $this->groupModel();
+
+        if ($group === null || ! $group->is_active) {
+            return null;
+        }
+
+        return [
+            'slug' => (string) $group->slug,
+            'name' => $group->getLocalizedName(),
+            'display_order' => (int) $group->display_order,
+        ];
+    }
+
+    /**
+     * 관리자 화면용 소속 그룹 (id·slug·이름·사용 여부·제한 여부). 그룹이 없으면 null.
+     *
+     * @return array{id: int, slug: string, name: string, is_active: bool, use_access_restriction: bool}|null 그룹
+     */
+    public function adminGroupArray(): ?array
+    {
+        $group = $this->groupModel();
+
+        if ($group === null) {
+            return null;
+        }
+
+        return [
+            'id' => (int) $group->id,
+            'slug' => (string) $group->slug,
+            'name' => $group->getLocalizedName(),
+            'is_active' => (bool) $group->is_active,
+            'use_access_restriction' => (bool) $group->use_access_restriction,
+        ];
+    }
+
+    /**
+     * 게시판의 그룹 모델 (적재돼 있으면 그대로, 아니면 관계 조회 — 그룹 없는 게시판은 조회하지 않는다).
+     *
+     * @return BoardGroup|null 그룹
+     */
+    private function groupModel(): ?BoardGroup
+    {
+        // 컬렉션(BoardCollection)은 항목을 이미 BoardResource 로 감싸 넘긴다 — 한 겹 벗겨 모델을 본다.
+        // 벗기지 않으면 관리자 목록의 모든 행이 그룹 없음(null)으로 나가 묶기·배지가 사라진다.
+        $board = $this->resource instanceof JsonResource ? $this->resource->resource : $this->resource;
+
+        if (! $board instanceof Board || $board->board_group_id === null) {
+            return null;
+        }
+
+        $group = $board->group;
+
+        return $group instanceof BoardGroup ? $group : null;
     }
 
     /**
@@ -328,6 +400,8 @@ class BoardResource extends BaseApiResource
             'is_active' => (bool) $this->getValue('is_active'),
             'display_order' => (int) $this->getValue('display_order'),
             'categories' => $this->getValue('categories') ?? [],
+            'board_group_id' => $this->getValue('board_group_id'),
+            'group' => $this->adminGroupArray(),
 
             // 관리자 목록 화면은 「등록일」 컬럼을 그린다(admin_board_index.json). `toListArray` 에는
             // 없는 값이라 여기서 명시적으로 싣는다 — 빠지면 예외도 오류도 없이 그 칸만 공란이 된다.
@@ -795,6 +869,16 @@ class BoardResource extends BaseApiResource
             // 링크 칸 노출은 서버 저장 판정(canWriteLink: 관리 권한 또는 링크 입력 권한)과 같은 값이어야 한다 —
             // 관리 권한만 가진 게시판 관리자도 링크를 넣을 수 있다
             $result['can_write_link'] = $this->canWriteLink((string) $slug);
+
+            // 게시판 그룹의 접근 제한 — 명단 밖이면 사용자 유형 권한(읽기·쓰기·관리)을 모두 끈다(계획 D1·S1).
+            // 관리자 화면 진입 게이트(can_access_admin = admin.manage)는 관리자 유형이라 그대로 둔다.
+            if (! BoardGroupAccess::allowsSlug((string) $slug, $user)) {
+                foreach (array_keys($result) as $canKey) {
+                    if ($canKey !== 'can_access_admin') {
+                        $result[$canKey] = false;
+                    }
+                }
+            }
         }
 
         return $result;

@@ -241,7 +241,8 @@
     "comment_lock_delete_count": {
       "label": "Lock deleting when comments reach",
       "hint": "0 means no limit. Board managers are not affected."
-    }
+    },
+    "board_group": "Group"
   },
   "placeholders": {
     "name": "e.g., Notice Board",
@@ -271,7 +272,10 @@
     "show_relocation_history": "When on, visitors see where a post came from, when, and by whom on posts that were moved or copied. Board managers always see it.",
     "use_search": "When off, this board drops out of site search results and the board picker. Search inside the board keeps working.",
     "use_list_view": "Shows the board list below the post, as many rows as the per-page count.",
-    "allow_post_template_choice": "The default template is still prefilled when off. Administrators can always pick one."
+    "allow_post_template_choice": "The default template is still prefilled when off. Administrators can always pick one.",
+    "board_group": "The group this board belongs to. It is grouped under that section on “All boards” and shown on the group main page.",
+    "board_group_locked": "Only admins with full-scope group update permission can change the group.",
+    "board_group_restricted": "This group is access-restricted — members not on the list cannot see it regardless of the Permissions tab."
   },
   "options": {
     "secret_mode": {
@@ -331,7 +335,8 @@
     "steps_title": "Board Steps",
     "steps_description": "Steps have all permissions except board management permission.",
     "auto_role_notice": "Board manager and step roles are included as default values for each permission upon creation and can be modified below.",
-    "create_mode_permissions_notice": "Role-based access control can be configured in the edit screen after creating the board. Default permissions are automatically applied during creation."
+    "create_mode_permissions_notice": "Role-based access control can be configured in the edit screen after creating the board. Default permissions are automatically applied during creation.",
+    "group_role_notice": "This board belongs to the group “{{group}}”, so the group admin role holds every permission. That role is managed by the group and cannot be changed here."
   },
   "menu": {
     "manual_guide": "This board can be accessed via the paths below.",

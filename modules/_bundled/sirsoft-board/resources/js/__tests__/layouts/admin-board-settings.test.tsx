@@ -1747,8 +1747,12 @@ describe('_bulk_apply_modal.json - 일괄 적용 확인 모달', () => {
         // body는 _global.bulkApplySnapshot을 사용
         expect(bulkApiCall.params.body).toContain('bulkApplySnapshot');
 
-        // bulk-apply onSuccess: 공통(진행해제) + 성공분기(if !rolled_back) 4개 + 롤백분기(if rolled_back) 2개 = 7개
-        expect(bulkApiCall.onSuccess).toHaveLength(7);
+        // bulk-apply onSuccess: 공통(진행해제) + 성공분기(if !rolled_back) 4개 + 범위 밖 건너뜀 경고(1.3.4, 건너뛴 게시판이 있을 때만) 1개
+        // + 롤백분기(if rolled_back) 2개 = 8개
+        expect(bulkApiCall.onSuccess).toHaveLength(8);
+        const skippedToast = asArray(bulkApiCall?.onSuccess).find((a: any) => String(a.params?.message ?? '').includes('skipped_scope'));
+        expect(skippedToast?.params?.type).toBe('warning');
+        expect(skippedToast?.if).toContain('!response?.data?.rolled_back');
 
         // [0] 성공/롤백 공통: isBulkApplying=false (조건 없음)
         expect(asArray(bulkApiCall?.onSuccess)[0].handler).toBe('setState');

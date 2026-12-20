@@ -5,13 +5,13 @@
 ## 발행 훅
 
 <!-- @generated:hooks-published START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
-발행 훅 182종 / 호출 지점 192곳. 이 중 182종은 `getHooks()` 선언에 없어 소스에서 자동 감지한 것입니다 — 선언에 추가하면 유형과 설명이 함께 실립니다.
+발행 훅 198종 / 호출 지점 211곳. 이 중 198종은 `getHooks()` 선언에 없어 소스에서 자동 감지한 것입니다 — 선언에 추가하면 유형과 설명이 함께 실립니다.
 
 | 훅 이름 | 유형 | 설명 | 발행 위치 |
 |---|---|---|---|
-| `core.module_settings.after_save` | action | — | `src/Http/Controllers/Admin/BoardSettingsController.php:190` |
-| `core.module_settings.before_save` | action | — | `src/Http/Controllers/Admin/BoardSettingsController.php:141` |
-| `core.module_settings.filter_save_data` | filter | — | `src/Http/Controllers/Admin/BoardSettingsController.php:142` |
+| `core.module_settings.after_save` | action | — | `src/Http/Controllers/Admin/BoardSettingsController.php:191` |
+| `core.module_settings.before_save` | action | — | `src/Http/Controllers/Admin/BoardSettingsController.php:142` |
+| `core.module_settings.filter_save_data` | filter | — | `src/Http/Controllers/Admin/BoardSettingsController.php:143` |
 | `seed.sirsoft-board.sample_boards.translations` | filter | — | `src/Services/ProductInquiryBoardProvisioner.php:67` |
 | `sirsoft-board.attachment.after_delete` | action | — | `src/Services/AttachmentService.php:886` |
 | `sirsoft-board.attachment.after_download` | action | — | `src/Services/AttachmentService.php:1318` |
@@ -26,46 +26,47 @@
 | `sirsoft-board.attachment.upload_validation_rules` | filter | — | `src/Http/Requests/UploadAttachmentRequest.php:102` |
 | `sirsoft-board.author_ip.after_prune` | action | — | `src/Privacy/BoardIpRetentionHandler.php:135` |
 | `sirsoft-board.author_ip.before_prune` | action | — | `src/Privacy/BoardIpRetentionHandler.php:130` |
-| `sirsoft-board.board.after_add_to_menu` | action | — | `src/Services/BoardService.php:2047` |
-| `sirsoft-board.board.after_bulk_members` | action | — | `src/Services/BoardService.php:2512` |
-| `sirsoft-board.board.after_create` | action | — | `src/Services/BoardService.php:922` |
-| `sirsoft-board.board.after_delete` | action | — | `src/Services/BoardService.php:1207` |
-| `sirsoft-board.board.after_menu_list` | action | — | `src/Services/BoardService.php:322` |
-| `sirsoft-board.board.after_popular_list` | action | — | `src/Services/BoardService.php:795` |
-| `sirsoft-board.board.after_public_list` | action | — | `src/Services/BoardService.php:346` |
-| `sirsoft-board.board.after_public_show` | action | — | `src/Services/BoardService.php:374` |
-| `sirsoft-board.board.after_remove_from_menu` | action | — | `src/Services/BoardService.php:2092` |
-| `sirsoft-board.board.after_reorder` | action | — | `src/Services/BoardService.php:1657` |
-| `sirsoft-board.board.after_stats` | action | — | `src/Services/BoardService.php:583` |
-| `sirsoft-board.board.after_update` | action | — | `src/Services/BoardService.php:1089` |
-| `sirsoft-board.board.before_add_to_menu` | action | — | `src/Services/BoardService.php:2011` |
-| `sirsoft-board.board.before_bulk_members` | action | — | `src/Services/BoardService.php:2423` |
-| `sirsoft-board.board.before_copy` | action | — | `src/Services/BoardService.php:1230` |
-| `sirsoft-board.board.before_create` | action | — | `src/Services/BoardService.php:858` |
-| `sirsoft-board.board.before_delete` | action | — | `src/Services/BoardService.php:1121` |
-| `sirsoft-board.board.before_menu_list` | action | — | `src/Services/BoardService.php:312` |
-| `sirsoft-board.board.before_popular_list` | action | — | `src/Services/BoardService.php:782` |
-| `sirsoft-board.board.before_public_list` | action | — | `src/Services/BoardService.php:340` |
-| `sirsoft-board.board.before_public_show` | action | — | `src/Services/BoardService.php:364` |
-| `sirsoft-board.board.before_remove_from_menu` | action | — | `src/Services/BoardService.php:2078` |
-| `sirsoft-board.board.before_reorder` | action | — | `src/Services/BoardService.php:1639` |
-| `sirsoft-board.board.before_stats` | action | — | `src/Services/BoardService.php:565` |
-| `sirsoft-board.board.before_update` | action | — | `src/Services/BoardService.php:1028` |
+| `sirsoft-board.board.after_add_to_menu` | action | — | `src/Services/BoardService.php:2114` |
+| `sirsoft-board.board.after_bulk_members` | action | — | `src/Services/BoardService.php:2642` |
+| `sirsoft-board.board.after_create` | action | — | `src/Services/BoardService.php:975` |
+| `sirsoft-board.board.after_delete` | action | — | `src/Services/BoardService.php:1271` |
+| `sirsoft-board.board.after_group_change` | action | — | `src/Services/BoardGroupService.php:746` 외 1곳 |
+| `sirsoft-board.board.after_menu_list` | action | — | `src/Services/BoardService.php:361` |
+| `sirsoft-board.board.after_popular_list` | action | — | `src/Services/BoardService.php:841` |
+| `sirsoft-board.board.after_public_list` | action | — | `src/Services/BoardService.php:390` |
+| `sirsoft-board.board.after_public_show` | action | — | `src/Services/BoardService.php:418` |
+| `sirsoft-board.board.after_remove_from_menu` | action | — | `src/Services/BoardService.php:2159` |
+| `sirsoft-board.board.after_reorder` | action | — | `src/Services/BoardService.php:1724` |
+| `sirsoft-board.board.after_stats` | action | — | `src/Services/BoardService.php:629` |
+| `sirsoft-board.board.after_update` | action | — | `src/Services/BoardService.php:1153` |
+| `sirsoft-board.board.before_add_to_menu` | action | — | `src/Services/BoardService.php:2078` |
+| `sirsoft-board.board.before_bulk_members` | action | — | `src/Services/BoardService.php:2553` |
+| `sirsoft-board.board.before_copy` | action | — | `src/Services/BoardService.php:1294` |
+| `sirsoft-board.board.before_create` | action | — | `src/Services/BoardService.php:904` |
+| `sirsoft-board.board.before_delete` | action | — | `src/Services/BoardService.php:1185` |
+| `sirsoft-board.board.before_menu_list` | action | — | `src/Services/BoardService.php:351` |
+| `sirsoft-board.board.before_popular_list` | action | — | `src/Services/BoardService.php:828` |
+| `sirsoft-board.board.before_public_list` | action | — | `src/Services/BoardService.php:379` |
+| `sirsoft-board.board.before_public_show` | action | — | `src/Services/BoardService.php:408` |
+| `sirsoft-board.board.before_remove_from_menu` | action | — | `src/Services/BoardService.php:2145` |
+| `sirsoft-board.board.before_reorder` | action | — | `src/Services/BoardService.php:1706` |
+| `sirsoft-board.board.before_stats` | action | — | `src/Services/BoardService.php:611` |
+| `sirsoft-board.board.before_update` | action | — | `src/Services/BoardService.php:1081` |
 | `sirsoft-board.board.bulk_members_validation_rules` | filter | — | `src/Http/Requests/Admin/BulkBoardMembersRequest.php:53` |
-| `sirsoft-board.board.filter_copy_data` | filter | — | `src/Services/BoardService.php:1295` |
-| `sirsoft-board.board.filter_create_data` | filter | — | `src/Services/BoardService.php:861` |
-| `sirsoft-board.board.filter_menu_data` | filter | — | `src/Services/BoardService.php:2041` |
-| `sirsoft-board.board.filter_menu_list_result` | filter | — | `src/Services/BoardService.php:320` |
-| `sirsoft-board.board.filter_popular_list_result` | filter | — | `src/Services/BoardService.php:793` |
-| `sirsoft-board.board.filter_public_list_result` | filter | — | `src/Services/BoardService.php:344` |
-| `sirsoft-board.board.filter_public_show_result` | filter | — | `src/Services/BoardService.php:372` |
-| `sirsoft-board.board.filter_stats_result` | filter | — | `src/Services/BoardService.php:581` |
-| `sirsoft-board.board.filter_update_data` | filter | — | `src/Services/BoardService.php:1033` |
-| `sirsoft-board.board.posts.before_force_delete` | action | — | `src/Services/BoardService.php:1155` |
+| `sirsoft-board.board.filter_copy_data` | filter | — | `src/Services/BoardService.php:1359` |
+| `sirsoft-board.board.filter_create_data` | filter | — | `src/Services/BoardService.php:907` |
+| `sirsoft-board.board.filter_menu_data` | filter | — | `src/Services/BoardService.php:2108` |
+| `sirsoft-board.board.filter_menu_list_result` | filter | — | `src/Services/BoardService.php:359` |
+| `sirsoft-board.board.filter_popular_list_result` | filter | — | `src/Services/BoardService.php:839` |
+| `sirsoft-board.board.filter_public_list_result` | filter | — | `src/Services/BoardService.php:388` |
+| `sirsoft-board.board.filter_public_show_result` | filter | — | `src/Services/BoardService.php:416` |
+| `sirsoft-board.board.filter_stats_result` | filter | — | `src/Services/BoardService.php:627` |
+| `sirsoft-board.board.filter_update_data` | filter | — | `src/Services/BoardService.php:1086` |
+| `sirsoft-board.board.posts.before_force_delete` | action | — | `src/Services/BoardService.php:1219` |
 | `sirsoft-board.board.reorder_validation_rules` | filter | — | `src/Http/Requests/Admin/ReorderBoardsRequest.php:49` |
-| `sirsoft-board.board.store_validation_rules` | filter | — | `src/Http/Requests/StoreBoardRequest.php:331` |
+| `sirsoft-board.board.store_validation_rules` | filter | — | `src/Http/Requests/StoreBoardRequest.php:334` |
 | `sirsoft-board.board.thumbnail_purge_validation_rules` | filter | — | `src/Http/Requests/Admin/BoardThumbnailPurgeRequest.php:36` |
-| `sirsoft-board.board.update_validation_rules` | filter | — | `src/Http/Requests/UpdateBoardRequest.php:297` |
+| `sirsoft-board.board.update_validation_rules` | filter | — | `src/Http/Requests/UpdateBoardRequest.php:300` |
 | `sirsoft-board.board_type.after_create` | action | — | `src/Services/BoardTypeService.php:49` |
 | `sirsoft-board.board_type.after_delete` | action | — | `src/Services/BoardTypeService.php:114` |
 | `sirsoft-board.board_type.after_update` | action | — | `src/Services/BoardTypeService.php:77` |
@@ -80,7 +81,7 @@
 | `sirsoft-board.comment.after_public_list` | action | — | `src/Services/CommentService.php:112` 외 1곳 |
 | `sirsoft-board.comment.after_restore` | action | — | `src/Services/CommentService.php:677` |
 | `sirsoft-board.comment.after_update` | action | — | `src/Services/CommentService.php:499` |
-| `sirsoft-board.comment.after_user_list` | action | — | `src/Services/CommentService.php:720` |
+| `sirsoft-board.comment.after_user_list` | action | — | `src/Services/CommentService.php:726` |
 | `sirsoft-board.comment.before_blind` | action | — | `src/Services/CommentService.php:620` |
 | `sirsoft-board.comment.before_create` | action | — | `src/Services/CommentService.php:405` |
 | `sirsoft-board.comment.before_delete` | action | — | `src/Services/CommentService.php:538` |
@@ -91,32 +92,47 @@
 | `sirsoft-board.comment.filter_create_data` | filter | — | `src/Services/CommentService.php:408` |
 | `sirsoft-board.comment.filter_public_list_result` | filter | — | `src/Services/CommentService.php:110` 외 1곳 |
 | `sirsoft-board.comment.filter_update_data` | filter | — | `src/Services/CommentService.php:484` |
-| `sirsoft-board.comment.filter_user_list_result` | filter | — | `src/Services/CommentService.php:718` |
+| `sirsoft-board.comment.filter_user_list_result` | filter | — | `src/Services/CommentService.php:724` |
 | `sirsoft-board.comment.store_validation_rules` | filter | — | `src/Http/Requests/StoreCommentRequest.php:104` |
 | `sirsoft-board.comment.update_validation_rules` | filter | — | `src/Http/Requests/UpdateCommentRequest.php:84` |
 | `sirsoft-board.feed.filter_rss_items` | filter | — | `src/Services/BoardFeedService.php:168` |
+| `sirsoft-board.group.after_access_change` | action | — | `src/Services/BoardGroupService.php:640` |
+| `sirsoft-board.group.after_admins_change` | action | — | `src/Services/BoardGroupService.php:660` |
+| `sirsoft-board.group.after_create` | action | — | `src/Services/BoardGroupService.php:471` |
+| `sirsoft-board.group.after_delete` | action | — | `src/Services/BoardGroupService.php:753` |
+| `sirsoft-board.group.after_reorder` | action | — | `src/Services/BoardGroupService.php:686` |
+| `sirsoft-board.group.after_update` | action | — | `src/Services/BoardGroupService.php:518` 외 1곳 |
+| `sirsoft-board.group.before_create` | action | — | `src/Services/BoardGroupService.php:432` |
+| `sirsoft-board.group.before_delete` | action | — | `src/Services/BoardGroupService.php:703` |
+| `sirsoft-board.group.before_update` | action | — | `src/Services/BoardGroupService.php:488` |
+| `sirsoft-board.group.create_validation_rules` | filter | — | `src/Http/Requests/Admin/BoardGroup/StoreBoardGroupRequest.php:53` |
+| `sirsoft-board.group.filter_create_data` | filter | — | `src/Services/BoardGroupService.php:433` |
+| `sirsoft-board.group.filter_public_result` | filter | — | `src/Http/Controllers/User/BoardGroupController.php:66` |
+| `sirsoft-board.group.filter_restriction_block_reason` | filter | — | `src/Services/BoardGroupService.php:886` |
+| `sirsoft-board.group.filter_update_data` | filter | — | `src/Services/BoardGroupService.php:489` |
+| `sirsoft-board.group.update_validation_rules` | filter | — | `src/Http/Requests/Admin/BoardGroup/UpdateBoardGroupRequest.php:52` |
 | `sirsoft-board.guest_author.after_prune` | action | — | `src/Privacy/BoardGuestRetentionHandler.php:194` |
 | `sirsoft-board.guest_author.before_prune` | action | — | `src/Privacy/BoardGuestRetentionHandler.php:188` |
-| `sirsoft-board.permissions.after_create` | action | — | `src/Services/BoardService.php:982` |
-| `sirsoft-board.permissions.after_delete` | action | — | `src/Services/BoardService.php:1181` |
-| `sirsoft-board.permissions.after_update` | action | — | `src/Services/BoardService.php:1062` |
-| `sirsoft-board.permissions.read_roles_changed` | action | — | `src/Services/BoardPermissionService.php:289` |
+| `sirsoft-board.permissions.after_create` | action | — | `src/Services/BoardService.php:1035` |
+| `sirsoft-board.permissions.after_delete` | action | — | `src/Services/BoardService.php:1245` |
+| `sirsoft-board.permissions.after_update` | action | — | `src/Services/BoardService.php:1126` |
+| `sirsoft-board.permissions.read_roles_changed` | action | — | `src/Services/BoardGroupService.php:907` 외 1곳 |
 | `sirsoft-board.post.after_adjacent` | action | — | `src/Services/PostService.php:1313` |
 | `sirsoft-board.post.after_blind` | action | — | `src/Services/PostService.php:833` |
 | `sirsoft-board.post.after_bulk_action` | action | — | `src/Services/PostService.php:1003` |
 | `sirsoft-board.post.after_create` | action | — | `src/Services/PostService.php:500` |
 | `sirsoft-board.post.after_delete` | action | — | `src/Services/PostService.php:763` |
 | `sirsoft-board.post.after_new_list` | action | — | `src/Services/BoardNewService.php:202` |
-| `sirsoft-board.post.after_popular_list` | action | — | `src/Services/BoardService.php:761` |
+| `sirsoft-board.post.after_popular_list` | action | — | `src/Services/BoardService.php:807` |
 | `sirsoft-board.post.after_public_list` | action | — | `src/Services/PostService.php:274` |
 | `sirsoft-board.post.after_public_show` | action | — | `src/Services/PostService.php:1193` |
-| `sirsoft-board.post.after_recent_list` | action | — | `src/Services/BoardService.php:664` |
+| `sirsoft-board.post.after_recent_list` | action | — | `src/Services/BoardService.php:710` |
 | `sirsoft-board.post.after_restore` | action | — | `src/Services/PostService.php:922` |
 | `sirsoft-board.post.after_update` | action | — | `src/Services/PostService.php:609` |
 | `sirsoft-board.post.after_user_activity_list` | action | — | `src/Services/PostService.php:1962` |
-| `sirsoft-board.post.after_user_activity_stats` | action | — | `src/Services/PostService.php:2002` |
-| `sirsoft-board.post.after_user_public_list` | action | — | `src/Services/PostService.php:2044` |
-| `sirsoft-board.post.after_user_public_stats` | action | — | `src/Services/PostService.php:2086` |
+| `sirsoft-board.post.after_user_activity_stats` | action | — | `src/Services/PostService.php:2009` |
+| `sirsoft-board.post.after_user_public_list` | action | — | `src/Services/PostService.php:2051` |
+| `sirsoft-board.post.after_user_public_stats` | action | — | `src/Services/PostService.php:2093` |
 | `sirsoft-board.post.before_adjacent` | action | — | `src/Services/PostService.php:1250` |
 | `sirsoft-board.post.before_blind` | action | — | `src/Services/PostService.php:808` |
 | `sirsoft-board.post.before_bulk_action` | action | — | `src/Services/PostService.php:963` |
@@ -126,69 +142,69 @@
 | `sirsoft-board.post.before_delete` | action | — | `src/Services/PostService.php:684` |
 | `sirsoft-board.post.before_move_commit` | action | — | `src/Services/PostRelocationService.php:682` |
 | `sirsoft-board.post.before_new_list` | action | — | `src/Services/BoardNewService.php:117` |
-| `sirsoft-board.post.before_popular_list` | action | — | `src/Services/BoardService.php:744` |
+| `sirsoft-board.post.before_popular_list` | action | — | `src/Services/BoardService.php:790` |
 | `sirsoft-board.post.before_public_list` | action | — | `src/Services/PostService.php:246` |
 | `sirsoft-board.post.before_public_show` | action | — | `src/Services/PostService.php:1158` |
-| `sirsoft-board.post.before_recent_list` | action | — | `src/Services/BoardService.php:633` |
+| `sirsoft-board.post.before_recent_list` | action | — | `src/Services/BoardService.php:679` |
 | `sirsoft-board.post.before_relocate` | action | — | `src/Services/PostRelocationService.php:538` |
 | `sirsoft-board.post.before_restore` | action | — | `src/Services/PostService.php:875` |
 | `sirsoft-board.post.before_update` | action | — | `src/Services/PostService.php:558` |
 | `sirsoft-board.post.before_update_commit` | action | — | `src/Services/PostService.php:592` |
 | `sirsoft-board.post.before_user_activity_list` | action | — | `src/Services/PostService.php:1917` |
 | `sirsoft-board.post.before_user_activity_stats` | action | — | `src/Services/PostService.php:1980` |
-| `sirsoft-board.post.before_user_public_list` | action | — | `src/Services/PostService.php:2030` |
-| `sirsoft-board.post.before_user_public_stats` | action | — | `src/Services/PostService.php:2061` |
+| `sirsoft-board.post.before_user_public_list` | action | — | `src/Services/PostService.php:2037` |
+| `sirsoft-board.post.before_user_public_stats` | action | — | `src/Services/PostService.php:2068` |
 | `sirsoft-board.post.filter_adjacent_result` | filter | — | `src/Services/PostService.php:1311` |
 | `sirsoft-board.post.filter_content_thumbnail` | filter | — | `src/Models/Post.php:149` |
 | `sirsoft-board.post.filter_create_data` | filter | — | `src/Services/PostService.php:454` |
 | `sirsoft-board.post.filter_list_cache_variant` | filter | — | `src/Support/PostQueryExtensions.php:143` |
 | `sirsoft-board.post.filter_new_list_result` | filter | — | `src/Services/BoardNewService.php:201` |
-| `sirsoft-board.post.filter_popular_list_result` | filter | — | `src/Services/BoardService.php:759` |
+| `sirsoft-board.post.filter_popular_list_result` | filter | — | `src/Services/BoardService.php:805` |
 | `sirsoft-board.post.filter_public_list_result` | filter | — | `src/Services/PostService.php:272` |
 | `sirsoft-board.post.filter_public_show_result` | filter | — | `src/Services/PostService.php:1191` |
-| `sirsoft-board.post.filter_recent_list_result` | filter | — | `src/Services/BoardService.php:662` |
+| `sirsoft-board.post.filter_recent_list_result` | filter | — | `src/Services/BoardService.php:708` |
 | `sirsoft-board.post.filter_relocate_block_reason` | filter | — | `src/Services/PostRelocationService.php:361` |
 | `sirsoft-board.post.filter_update_data` | filter | — | `src/Services/PostService.php:563` |
 | `sirsoft-board.post.filter_user_activity_list_result` | filter | — | `src/Services/PostService.php:1960` |
-| `sirsoft-board.post.filter_user_activity_stats_result` | filter | — | `src/Services/PostService.php:2000` |
-| `sirsoft-board.post.filter_user_public_list_result` | filter | — | `src/Services/PostService.php:2042` |
-| `sirsoft-board.post.filter_user_public_stats_result` | filter | — | `src/Services/PostService.php:2084` |
+| `sirsoft-board.post.filter_user_activity_stats_result` | filter | — | `src/Services/PostService.php:2007` |
+| `sirsoft-board.post.filter_user_public_list_result` | filter | — | `src/Services/PostService.php:2049` |
+| `sirsoft-board.post.filter_user_public_stats_result` | filter | — | `src/Services/PostService.php:2091` |
 | `sirsoft-board.post.list_query_extensions` | filter | — | `src/Support/PostQueryExtensions.php:73` |
 | `sirsoft-board.post.store_validation_rules` | filter | — | `src/Http/Requests/StorePostRequest.php:143` |
 | `sirsoft-board.post.update_validation_rules` | filter | — | `src/Http/Requests/UpdatePostRequest.php:102` |
-| `sirsoft-board.reaction.after_react` | action | — | `src/Services/ReactionService.php:495` 외 1곳 |
-| `sirsoft-board.reaction.after_user_list` | action | — | `src/Services/ReactionService.php:217` |
-| `sirsoft-board.reaction.before_react` | action | — | `src/Services/ReactionService.php:448` |
+| `sirsoft-board.reaction.after_react` | action | — | `src/Services/ReactionService.php:516` 외 1곳 |
+| `sirsoft-board.reaction.after_user_list` | action | — | `src/Services/ReactionService.php:220` |
+| `sirsoft-board.reaction.before_react` | action | — | `src/Services/ReactionService.php:469` |
 | `sirsoft-board.reaction.before_user_list` | action | — | `src/Services/ReactionService.php:209` |
-| `sirsoft-board.reaction.filter_user_list_result` | filter | — | `src/Services/ReactionService.php:215` |
+| `sirsoft-board.reaction.filter_user_list_result` | filter | — | `src/Services/ReactionService.php:218` |
 | `sirsoft-board.report.after_blind_content` | action | — | `src/Services/ReportService.php:733` |
 | `sirsoft-board.report.after_bulk_update_status` | action | — | `src/Services/ReportService.php:495` |
-| `sirsoft-board.report.after_cancel` | action | — | `src/Services/ReportService.php:1668` |
+| `sirsoft-board.report.after_cancel` | action | — | `src/Services/ReportService.php:1677` |
 | `sirsoft-board.report.after_create` | action | — | `src/Services/ReportService.php:299` |
 | `sirsoft-board.report.after_delete` | action | — | `src/Services/ReportService.php:559` |
 | `sirsoft-board.report.after_delete_content` | action | — | `src/Services/ReportService.php:906` |
 | `sirsoft-board.report.after_restore_content` | action | — | `src/Services/ReportService.php:696` |
 | `sirsoft-board.report.after_update_status` | action | — | `src/Services/ReportService.php:372` |
-| `sirsoft-board.report.after_user_list` | action | — | `src/Services/ReportService.php:1604` |
+| `sirsoft-board.report.after_user_list` | action | — | `src/Services/ReportService.php:1613` |
 | `sirsoft-board.report.before_bulk_update_status` | action | — | `src/Services/ReportService.php:388` |
-| `sirsoft-board.report.before_cancel` | action | — | `src/Services/ReportService.php:1642` |
+| `sirsoft-board.report.before_cancel` | action | — | `src/Services/ReportService.php:1651` |
 | `sirsoft-board.report.before_create` | action | — | `src/Services/ReportService.php:203` |
 | `sirsoft-board.report.before_delete` | action | — | `src/Services/ReportService.php:554` |
 | `sirsoft-board.report.before_update_status` | action | — | `src/Services/ReportService.php:327` |
-| `sirsoft-board.report.before_user_list` | action | — | `src/Services/ReportService.php:1596` |
+| `sirsoft-board.report.before_user_list` | action | — | `src/Services/ReportService.php:1602` |
 | `sirsoft-board.report.filter_create_data` | filter | — | `src/Services/ReportService.php:227` |
-| `sirsoft-board.report.filter_user_list_result` | filter | — | `src/Services/ReportService.php:1602` |
-| `sirsoft-board.roles.after_create` | action | — | `src/Services/BoardService.php:962` |
-| `sirsoft-board.roles.after_delete` | action | — | `src/Services/BoardService.php:1185` |
+| `sirsoft-board.report.filter_user_list_result` | filter | — | `src/Services/ReportService.php:1611` |
+| `sirsoft-board.roles.after_create` | action | — | `src/Services/BoardService.php:1015` |
+| `sirsoft-board.roles.after_delete` | action | — | `src/Services/BoardService.php:1249` |
 | `sirsoft-board.scrap.after_toggle` | action | — | `src/Services/PostScrapService.php:90` 외 4곳 |
 | `sirsoft-board.scrap.after_user_list` | action | — | `src/Services/PostScrapService.php:189` |
 | `sirsoft-board.scrap.before_toggle` | action | — | `src/Services/PostScrapService.php:78` |
 | `sirsoft-board.scrap.before_user_list` | action | — | `src/Services/PostScrapService.php:183` |
 | `sirsoft-board.scrap.filter_user_list_result` | filter | — | `src/Services/PostScrapService.php:187` |
 | `sirsoft-board.search.post.index_should_update` | filter | — | `src/Models/Post.php:340` |
-| `sirsoft-board.settings.after_bulk_apply` | action | — | `src/Services/BoardService.php:2391` |
-| `sirsoft-board.settings.after_bulk_apply_aborted` | action | — | `src/Services/BoardService.php:2382` |
-| `sirsoft-board.settings.before_bulk_apply` | action | — | `src/Services/BoardService.php:2284` |
+| `sirsoft-board.settings.after_bulk_apply` | action | — | `src/Services/BoardService.php:2465` |
+| `sirsoft-board.settings.after_bulk_apply_aborted` | action | — | `src/Services/BoardService.php:2456` |
+| `sirsoft-board.settings.before_bulk_apply` | action | — | `src/Services/BoardService.php:2352` |
 | `sirsoft-board.user_post.store_validation_rules` | filter | — | `src/Http/Requests/User/StorePostRequest.php:189` |
 | `sirsoft-board.user_post.update_validation_rules` | filter | — | `src/Http/Requests/User/UpdatePostRequest.php:140` |
 <!-- @generated:hooks-published END -->
@@ -393,6 +409,12 @@ class LanguageBoardListener implements HookListenerInterface
 이커머스가 필터 훅 `sirsoft-ecommerce.inquiry.ensure_board` 로 상품 문의 게시판을 요청하면 `EcommerceInquiryHookListener::ensureBoard` 가 답합니다.
 주소 이름 `product-inquiry` 게시판이 있으면 그대로 쓰고, 없으면 `ProductInquiryBoardDefinition` 의 정의(비밀글 전용, 답변 1단)로 만듭니다.
 앞선 리스너가 이미 주소 이름을 돌려줬으면 건드리지 않고, 만들지 못하면 예외 대신 `null` 로 답합니다. 샘플 시더도 같은 정의를 씁니다.
+### 게시판 그룹 훅 (1.3.4)
+
+- 액션: `sirsoft-board.group.before_create|after_create|before_update|after_update|before_delete|after_delete|after_access_change|after_admins_change|after_reorder`, `sirsoft-board.board.after_group_change($board, ?int $oldGroupId, ?int $newGroupId)`.
+- 필터: `sirsoft-board.group.create_validation_rules|update_validation_rules|filter_create_data|filter_update_data|filter_public_result`.
+- **`sirsoft-board.group.filter_restriction_block_reason`** `(null|array $reason, Collection<int, Board> $boards)` — 게시판을 접근 제한 그룹에 넣거나, 게시판이 든 그룹의 제한을 켜거나, 그룹 삭제에서 제한 그룹으로 옮길 때 부릅니다. `['label' => '사유']` 를 돌려주면 저장이 422 로 거부되고 사유가 그 칸의 오류로 보입니다. 이미 사유가 있으면 그대로 넘깁니다. 게시판 읽기 판정을 거치지 않고 글을 보이는 확장(예: 이커머스 상품 문의)이 자기 게시판을 지키는 데 씁니다.
+- 그룹 제한·명단·소속이 바뀌면 이 모듈은 소속 게시판마다 기존 `sirsoft-board.permissions.read_roles_changed` 를 냅니다. 읽기 범위를 캐시하는 확장은 그 훅 하나만 구독하면 됩니다.
 <!-- @intent END -->
 
 ## 구독 훅
@@ -409,11 +431,14 @@ class LanguageBoardListener implements HookListenerInterface
 | `core.field_definition.update_validation_rules` | filter | `PostFieldSetListener` | `updateRules` | 10 |
 | `core.module_settings.after_save` | action (미선언) | `SeoBoardSettingsCacheListener` | `onModuleSettingsSave` | 20 |
 | `core.notification.filter_default_definitions` | filter | `BoardNotificationDataListener` | `contributeDefaultDefinitions` | 20 |
+| `core.permission.filter_self_scope_access` | filter | `BoardGroupScopeListener` | `allows` | 10 |
+| `core.permission.filter_self_scope_query` | filter | `BoardGroupScopeListener` | `extendQuery` | 10 |
 | `core.permission.scope_enforcement_ledger` | filter | `BoardScopeLedgerListener` | `addLedgerEntries` | 10 |
 | `core.privacy.retention_handlers` | filter | `PrivacyRetentionHandlerListener` | `addBoardHandlers` | 20 |
 | `core.required_fields.filter_exempt_routes` | filter | `ExemptRequiredFieldsRoutesListener` | `exemptRoutes` | 10 |
 | `core.role.after_sync_permissions` | action (미선언) | `SeoBoardCacheListener` | `onRolePermissionsSynced` | 20 |
 | `core.role.after_sync_permissions` | action (미선언) | `SeoBoardRegenerateListener` | `onRolePermissionsSynced` | 20 |
+| `core.role.before_delete` | action (미선언) | `BoardGroupLifecycleListener` | `handleRoleBeforeDelete` | 20 |
 | `core.search.build_response` | filter | `SearchPostsListener` | `buildPostsResponse` | 10 |
 | `core.search.index_validation_rules` | filter | `SearchPostsListener` | `addValidationRules` | 10 |
 | `core.search.results` | filter | `SearchPostsListener` | `searchPosts` | 10 |
@@ -421,6 +446,7 @@ class LanguageBoardListener implements HookListenerInterface
 | `core.shell.filter_head_tags` | filter | `BoardFeedHeadLinkListener` | `addShellFeedLink` | 10 |
 | `core.thumbnail.filter_source_providers` | filter | `ThumbnailServingListener` | `addSourceProviders` | 10 |
 | `core.thumbnail.filter_url_patterns` | filter | `ThumbnailServingListener` | `addUrlPatterns` | 10 |
+| `core.user.before_delete` | action (미선언) | `BoardGroupLifecycleListener` | `handleUserBeforeDelete` | 20 |
 | `core.user.before_delete` | action (미선언) | `UserDeleteCleanupListener` | `handleUserDelete` | 20 |
 | `core.user.display_name_changed` | action (미선언) | `SeoBoardCacheListener` | `onUserDisplayNameChanged` | 20 |
 | `core.user.filter_resource_data` | filter | `UserNotificationSettingsListener` | `filterResourceData` | 10 |
@@ -437,6 +463,8 @@ class LanguageBoardListener implements HookListenerInterface
 | `sirsoft-board.board.after_delete` | action (미선언) | `BoardActivityLogListener` | `handleBoardAfterDelete` | 20 |
 | `sirsoft-board.board.after_delete` | action (미선언) | `BoardNewSyncListener` | `forgetBoard` | 10 |
 | `sirsoft-board.board.after_delete` | action (미선언) | `SeoBoardCacheListener` | `onBoardDelete` | 20 |
+| `sirsoft-board.board.after_group_change` | action (미선언) | `BoardGroupLifecycleListener` | `handleBoardAfterGroupChange` | 20 |
+| `sirsoft-board.board.after_group_change` | action (미선언) | `SeoBoardCacheListener` | `onGroupChange` | 20 |
 | `sirsoft-board.board.after_remove_from_menu` | action (미선언) | `BoardActivityLogListener` | `handleBoardAfterRemoveFromMenu` | 20 |
 | `sirsoft-board.board.after_reorder` | action (미선언) | `BoardActivityLogListener` | `handleBoardAfterReorder` | 20 |
 | `sirsoft-board.board.after_reorder` | action (미선언) | `SeoBoardCacheListener` | `onBoardReorder` | 20 |
@@ -468,6 +496,16 @@ class LanguageBoardListener implements HookListenerInterface
 | `sirsoft-board.comment.after_restore` | action (미선언) | `SeoBoardCacheListener` | `onCommentChange` | 20 |
 | `sirsoft-board.comment.after_update` | action (미선언) | `BoardActivityLogListener` | `handleCommentAfterUpdate` | 20 |
 | `sirsoft-board.comment.after_update` | action (미선언) | `SeoBoardCacheListener` | `onCommentChange` | 20 |
+| `sirsoft-board.group.after_access_change` | action (미선언) | `BoardGroupLifecycleListener` | `handleGroupAfterAccessChange` | 20 |
+| `sirsoft-board.group.after_access_change` | action (미선언) | `SeoBoardCacheListener` | `onGroupChange` | 20 |
+| `sirsoft-board.group.after_admins_change` | action (미선언) | `BoardGroupLifecycleListener` | `handleGroupAfterAdminsChange` | 20 |
+| `sirsoft-board.group.after_create` | action (미선언) | `BoardGroupLifecycleListener` | `handleGroupAfterCreate` | 20 |
+| `sirsoft-board.group.after_create` | action (미선언) | `SeoBoardCacheListener` | `onGroupChange` | 20 |
+| `sirsoft-board.group.after_delete` | action (미선언) | `BoardGroupLifecycleListener` | `handleGroupAfterDelete` | 20 |
+| `sirsoft-board.group.after_delete` | action (미선언) | `SeoBoardCacheListener` | `onGroupChange` | 20 |
+| `sirsoft-board.group.after_reorder` | action (미선언) | `SeoBoardCacheListener` | `onGroupChange` | 20 |
+| `sirsoft-board.group.after_update` | action (미선언) | `BoardGroupLifecycleListener` | `handleGroupAfterUpdate` | 20 |
+| `sirsoft-board.group.after_update` | action (미선언) | `SeoBoardCacheListener` | `onGroupChange` | 20 |
 | `sirsoft-board.notification.channels` | filter | `BoardNotificationChannelListener` | `filterChannels` | 10 |
 | `sirsoft-board.notification.extract_data` | filter | `BoardNotificationDataListener` | `extractData` | 20 |
 | `sirsoft-board.notification.personalize_data` | filter | `BoardNotificationDataListener` | `personalizeBoardData` | 20 |
@@ -696,6 +734,8 @@ public function duplicate(Post $copy, Post $source, string $sourceSlug, string $
 | `BoardActivityLogListener` | 36개 | 명시 등록 | ✅ | `src/Listeners/BoardActivityLogListener.php` |
 | `BoardCommentsCountSyncListener` | 8개 | 명시 등록 | ✅ | `src/Listeners/BoardCommentsCountSyncListener.php` |
 | `BoardFeedHeadLinkListener` | 2개 | 명시 등록 | ✅ | `src/Listeners/BoardFeedHeadLinkListener.php` |
+| `BoardGroupLifecycleListener` | 8개 | 명시 등록 | ✅ | `src/Listeners/BoardGroupLifecycleListener.php` |
+| `BoardGroupScopeListener` | 2개 | 명시 등록 | ✅ | `src/Listeners/BoardGroupScopeListener.php` |
 | `BoardNewSyncListener` | 4개 | 명시 등록 | ✅ | `src/Listeners/BoardNewSyncListener.php` |
 | `BoardNotificationChannelListener` | 1개 | 명시 등록 | ✅ | `src/Listeners/BoardNotificationChannelListener.php` |
 | `BoardNotificationDataListener` | 3개 | 명시 등록 | ✅ | `src/Listeners/BoardNotificationDataListener.php` |
@@ -713,7 +753,7 @@ public function duplicate(Post $copy, Post $source, string $sourceSlug, string $
 | `PrivacyRetentionHandlerListener` | 1개 | 명시 등록 | ✅ | `src/Listeners/PrivacyRetentionHandlerListener.php` |
 | `ProvideNecessaryStorageKeysListener` | 1개 | 명시 등록 | ✅ | `src/Listeners/ProvideNecessaryStorageKeysListener.php` |
 | `SearchPostsListener` | 3개 | 명시 등록 | ✅ | `src/Listeners/SearchPostsListener.php` |
-| `SeoBoardCacheListener` | 22개 | 명시 등록 | ✅ | `src/Listeners/SeoBoardCacheListener.php` |
+| `SeoBoardCacheListener` | 28개 | 명시 등록 | ✅ | `src/Listeners/SeoBoardCacheListener.php` |
 | `SeoBoardRegenerateListener` | 7개 | 명시 등록 | ✅ | `src/Listeners/SeoBoardRegenerateListener.php` |
 | `SeoBoardSettingsCacheListener` | 2개 | 명시 등록 | ✅ | `src/Listeners/SeoBoardSettingsCacheListener.php` |
 | `ThumbnailServingListener` | 2개 | 명시 등록 | ✅ | `src/Listeners/ThumbnailServingListener.php` |
@@ -825,6 +865,8 @@ props 계약:
 | 미들웨어 | 부착 대상(targets) | 우선순위 |
 |---|---|---|
 | `EnsureBoardExists` | `api.modules.sirsoft-board.boards.posts.*`, `api.modules.sirsoft-board.boards.comments.*`, `api.modules.sirsoft-board.boards.attachments.*`, `api.modules.sirsoft-board.boards.attachment.*`, `api.modules.sirsoft-board.boards.content-media.*`, `api.modules.sirsoft-board.admin.board.*` | - |
+| `EnsureBoardGroupAccess` | `api.modules.sirsoft-board.boards.show`, `api.modules.sirsoft-board.boards.posts.*`, `api.modules.sirsoft-board.boards.comments.*`, `api.modules.sirsoft-board.boards.attachments.*`, `api.modules.sirsoft-board.boards.attachment.download`, `api.modules.sirsoft-board.boards.content-media.*` | - |
+| `EnsureBoardGroupActorAbility` | `api.modules.sirsoft-board.admin.board-groups.store`, `api.modules.sirsoft-board.admin.board-groups.update`, `api.modules.sirsoft-board.admin.board-groups.access`, `api.modules.sirsoft-board.admin.board-groups.admins`, `api.modules.sirsoft-board.admin.boards.update` | - |
 <!-- @generated:middleware END -->
 
 <!-- @intent START -->

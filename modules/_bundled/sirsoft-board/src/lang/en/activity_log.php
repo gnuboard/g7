@@ -4,6 +4,9 @@ return [
     // Action labels (last segment).
     // ActivityLog::getActionLabelAttribute resolves module-origin labels from the module's lang first.
     'action' => [
+        'access_change' => 'Access list change',
+        'admins_change' => 'Group admin change',
+        'group_change' => 'Group change',
         'reorder' => 'Reordered',
         'add' => 'Reaction Added',
         'add_to_menu' => 'Added to Menu',
@@ -32,6 +35,12 @@ return [
     ],
 
     'description' => [
+        'board_group_create' => 'Board group created (:group_name)',
+        'board_group_update' => 'Board group updated (:group_name)',
+        'board_group_delete' => 'Board group deleted (:group_name)',
+        'board_group_access_change' => 'Board group access list changed (:group_name)',
+        'board_group_admins_change' => 'Board group admins changed (:group_name)',
+        'board_group_change' => 'Board group changed (:board_name: :from → :to)',
         // Board management (Admin)
         'board_index' => 'Board list viewed',
         'board_show' => 'Board details viewed (:board_name)',
@@ -101,6 +110,10 @@ return [
 
     // ChangeDetector field labels
     'fields' => [
+        // BoardGroup (1.3.4)
+        'use_access_restriction' => 'Access restriction',
+        'display_order' => 'Order',
+        'board_group_id' => 'Group',
         // Board
         'name' => 'Board Name',
         'is_active' => 'Active',

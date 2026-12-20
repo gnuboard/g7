@@ -359,5 +359,13 @@
     "select_post": "{{title}}を選択",
     "processing": "処理中...",
     "result_title": "スキップされた投稿"
+  },
+  "group": {
+    "breadcrumb": "パンくずリスト",
+    "home": "ホーム",
+    "empty": "このグループで閲覧できる掲示板はありません。",
+    "no_posts": "まだ投稿がありません。",
+    "etc": "その他",
+    "main_link": "グループメイン"
   }
 }

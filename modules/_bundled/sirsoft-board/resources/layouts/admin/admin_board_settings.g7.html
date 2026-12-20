@@ -215,6 +215,7 @@
   <computed name="isNotificationReadOnly">{{boardNotificationDefinitions?.data?.abilities?.can_update !== true}}</computed>
   <computed name="identityPoliciesNoReadPermission">{{!boardIdentityPolicies?.data?.abilities &amp;&amp; _local.identityPoliciesLoadError === 'forbidden'}}</computed>
   <computed name="isIdentityPolicyReadOnly">{{boardIdentityPolicies?.data?.abilities?.can_update !== true}}</computed>
+  <computed name="boardGroupRows">{{(boards_list?.data?.data ?? []).map(b =&gt; ({id: b.id, name: b.name, board_group_id: b.board_group_id ?? null}))}}</computed>
   <computed name="boardOptions">{{(() => { const boards = boards_list?.data?.data ?? []; return boards.map(b => ({ value: b.id, label: b.name })); })()}}</computed>
   <computed name="adminPermissions">{{Object.entries(settings?.data?.basic_defaults?.default_board_permissions ?? {}).filter(([key]) => key.startsWith('admin.'))}}</computed>
   <computed name="userPermissions">{{Object.entries(settings?.data?.basic_defaults?.default_board_permissions ?? {}).filter(([key]) => !key.startsWith('admin.'))}}</computed>

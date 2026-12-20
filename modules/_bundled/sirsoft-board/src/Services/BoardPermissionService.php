@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Modules\Sirsoft\Board\Models\Board;
+use Modules\Sirsoft\Board\Models\BoardGroup;
 use Modules\Sirsoft\Board\Repositories\Contracts\BoardPermissionRepositoryInterface;
 use Modules\Sirsoft\Board\Repositories\Contracts\BoardRepositoryInterface;
 use Modules\Sirsoft\Board\Traits\ChecksBoardPermission;
@@ -187,6 +188,12 @@ class BoardPermissionService
                 $permission->wasRecentlyCreated
             );
         }
+
+        // 그룹에 든 게시판이면 그룹 관리자 역할을 이 게시판의 권한 전부에 붙인다 — 권한 정의에 키가 늘어난 뒤
+        // (S4 등) 저장·업그레이드가 새 키를 만들면 그 키에도 붙는다. 이미 붙은 키는 건드리지 않는다(멱등)
+        if ($board->board_group_id !== null && $board->group !== null) {
+            app(BoardGroupRoleService::class)->attachBoard($board, $board->group);
+        }
     }
 
     /**
@@ -236,6 +243,12 @@ class BoardPermissionService
         $currentIdentifiers = $permission->roles()->pluck('identifier')->toArray();
         $toAdd = array_diff($targetRoles, $currentIdentifiers);
         $toRemove = array_diff($currentIdentifiers, $targetRoles);
+
+        // 그룹 관리자 역할(`sirsoft-board.groups.{slug}.admin`)은 개별 수정·일괄 적용 모두에서 보호한다 — 게시판 폼은
+        // 이 역할을 보내지 않으므로(보호 역할로 표시만 한다) 보호하지 않으면 저장할 때마다 그룹 관리자 위임이 지워진다.
+        // 이 역할의 연결은 BoardGroupRoleService(그룹 소속 변경·그룹 삭제)만 바꾼다(계획 C-2)
+        $toAdd = array_values(array_filter($toAdd, fn ($identifier) => BoardGroup::slugFromRoleIdentifier((string) $identifier) === null));
+        $toRemove = array_values(array_filter($toRemove, fn ($identifier) => BoardGroup::slugFromRoleIdentifier((string) $identifier) === null));
 
         // 일괄적용 시에만 manager/step 보호 — 개별 게시판 수정 시에는 그대로 반영
         if ($isBulkApply) {

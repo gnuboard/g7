@@ -644,7 +644,7 @@
                                                                 "name": "Label",
                                                                 "actions": [
                                                                     {
-                                                                        "comment": "중복 판정 기준을 DI 로 — 라벨을 눌러도 선택되도록 라디오가 아니라 라벨에 액션을 건다(라디오는 클릭을 통과시킨다)",
+                                                                        "comment": "중복 판정 기준을 DI 로 — 라벨을 눌러도 선택되도록 라디오가 아니라 라벨에 액션을 건다(기본 동작은 막지 않는다 — 막으면 동그라미 클릭·키보드의 라디오 체크가 되돌아간다)",
                                                                         "type": "click",
                                                                         "handler": "setState",
                                                                         "if": "{{!_computed.isPluginReadOnly}}",
@@ -654,7 +654,8 @@
                                                                             "form": {
                                                                                 "duplicate_field": "di"
                                                                             }
-                                                                        }
+                                                                        },
+                                                                        "preventDefault": false
                                                                     }
                                                                 ],
                                                                 "props": {
@@ -711,7 +712,8 @@
                                                                             "form": {
                                                                                 "duplicate_field": "ci"
                                                                             }
-                                                                        }
+                                                                        },
+                                                                        "preventDefault": false
                                                                     }
                                                                 ],
                                                                 "props": {

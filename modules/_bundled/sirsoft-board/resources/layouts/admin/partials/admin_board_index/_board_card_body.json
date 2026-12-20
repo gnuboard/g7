@@ -1,0 +1,337 @@
+{
+    "meta": {
+        "is_partial": true,
+        "description": "Board List - Card Body"
+    },
+    "comment": "게시판 카드 한 장의 본문 — 평소 격자와 「그룹별로 묶기」의 구획 격자가 같은 본문을 쓴다(두 벌을 손으로 맞추지 않게). 반복 변수는 카드 격자가 주는 `row` 다. 루트는 DOM 을 만들지 않는 Fragment 라 카드 안 DOM 은 조각으로 빼기 전과 같다",
+    "type": "basic",
+    "name": "Fragment",
+    "children": [
+        {
+            "id": "card_header_row",
+            "type": "basic",
+            "name": "Div",
+            "props": {
+                "className": "board:flex board:items-start board:justify-between"
+            },
+            "children": [
+                {
+                    "id": "header_left",
+                    "type": "basic",
+                    "name": "Div",
+                    "props": {
+                        "className": "board:flex board:items-center board:gap-3"
+                    },
+                    "children": [
+                        {
+                            "id": "board_slug_badge",
+                            "type": "composite",
+                            "name": "StatusBadge",
+                            "props": {
+                                "status": "info",
+                                "label": "{{row.slug}}",
+                                "showIcon": false
+                            }
+                        },
+                        {
+                            "id": "board_name",
+                            "type": "basic",
+                            "name": "H3",
+                            "props": {
+                                "className": "board-section-heading"
+                            },
+                            "text": "{{row.name}}"
+                        },
+                        {
+                            "id": "board_type",
+                            "type": "basic",
+                            "name": "Span",
+                            "props": {
+                                "className": "board-text-label-subtle"
+                            },
+                            "text": "({{row.type}})"
+                        }
+                    ]
+                },
+                {
+                    "id": "header_right",
+                    "type": "basic",
+                    "name": "Div",
+                    "props": {
+                        "className": "board:flex board:items-center board:gap-3"
+                    },
+                    "children": [
+                        {
+                            "id": "active_toggle",
+                            "type": "composite",
+                            "name": "Toggle",
+                            "actions": [
+                                {
+                                    "comment": "카드에서 바로 활성/비활성을 뒤집는다. 보내는 값은 «지금의 반대」이고 토스트 문구도 뒤집기 «전» 값으로 고르므로 둘의 기준이 같다. 성공 후 목록을 동기로 다시 읽어 화면의 토글이 서버 값과 어긋난 채 남지 않게 한다. 스위치는 누른다고 스스로 바뀌지 않고(awaitConfirmation) 다시 받은 서버 값으로만 바뀐다 — 실패(500 등)하면 원래 모양 그대로다(종전에는 눌린 쪽으로 남아 DB 와 어긋났다)",
+                                    "type": "change",
+                                    "handler": "sequence",
+                                    "actions": [
+                                        {
+                                            "handler": "apiCall",
+                                            "target": "/api/modules/sirsoft-board/admin/boards/{{row.slug}}",
+                                            "auth_required": true,
+                                            "params": {
+                                                "method": "PUT",
+                                                "body": {
+                                                    "is_active": "{{!row.is_active}}"
+                                                }
+                                            },
+                                            "onSuccess": [
+                                                {
+                                                    "handler": "refetchDataSource",
+                                                    "params": {
+                                                        "dataSourceId": "boards",
+                                                        "sync": true
+                                                    }
+                                                },
+                                                {
+                                                    "handler": "toast",
+                                                    "params": {
+                                                        "type": "success",
+                                                        "message": "{{row.is_active ? '$t:sirsoft-board.admin.board.messages.deactivated' : '$t:sirsoft-board.admin.board.messages.activated'}}"
+                                                    }
+                                                }
+                                            ],
+                                            "onError": {
+                                                "handler": "toast",
+                                                "params": {
+                                                    "type": "error",
+                                                    "message": "{{error.message}}"
+                                                }
+                                            }
+                                        }
+                                    ]
+                                }
+                            ],
+                            "props": {
+                                "checked": "{{row.is_active}}",
+                                "name": "is_active",
+                                "ariaLabel": "$t:defer:common.item_enabled|name={{row.name}}",
+                                "size": "sm",
+                                "awaitConfirmation": true,
+                                "disabled": "{{row.abilities?.can_update !== true}}"
+                            }
+                        },
+                        {
+                            "id": "action_menu",
+                            "type": "composite",
+                            "name": "ActionMenu",
+                            "actions": [
+                                {
+                                    "comment": "카드 메뉴 네 갈래. 편집·글 관리는 그냥 이동이고, 복제·삭제는 대상 행을 전역에 실어 둔 «뒤» 모달을 연다 — 모달은 별도 컨텍스트라 반복 변수 `row` 를 볼 수 없기 때문이다",
+                                    "event": "onItemClick",
+                                    "handler": "switch",
+                                    "cases": {
+                                        "edit": {
+                                            "handler": "navigate",
+                                            "params": {
+                                                "path": "/admin/boards/{{row.slug}}/edit",
+                                                "mergeQuery": true,
+                                                "query": {}
+                                            }
+                                        },
+                                        "manage_posts": {
+                                            "handler": "navigate",
+                                            "params": {
+                                                "path": "/admin/board/{{row.slug}}"
+                                            }
+                                        },
+                                        "copy": {
+                                            "handler": "setState",
+                                            "params": {
+                                                "target": "global",
+                                                "modal_data": "{{row}}"
+                                            },
+                                            "onSuccess": {
+                                                "handler": "openModal",
+                                                "target": "copy_confirm_modal"
+                                            }
+                                        },
+                                        "delete": {
+                                            "handler": "setState",
+                                            "params": {
+                                                "target": "global",
+                                                "modal_data": "{{row}}"
+                                            },
+                                            "onSuccess": {
+                                                "handler": "openModal",
+                                                "target": "delete_confirm_modal"
+                                            }
+                                        }
+                                    }
+                                }
+                            ],
+                            "props": {
+                                "triggerLabel": "",
+                                "triggerIconName": "ellipsis-h",
+                                "position": "right",
+                                "items": [
+                                    {
+                                        "href": "/admin/boards/{{row.slug}}/edit",
+                                        "mergeQuery": true,
+                                        "id": "edit",
+                                        "label": "$t:sirsoft-board.admin.board.actions.edit",
+                                        "iconName": "pencil",
+                                        "disabled": "{{row.abilities?.can_update !== true}}"
+                                    },
+                                    {
+                                        "href": "/admin/board/{{row.slug}}",
+                                        "id": "manage_posts",
+                                        "label": "$t:sirsoft-board.admin.board.actions.manage_posts",
+                                        "iconName": "list"
+                                    },
+                                    {
+                                        "id": "copy",
+                                        "label": "$t:sirsoft-board.admin.board.actions.copy",
+                                        "iconName": "copy",
+                                        "disabled": "{{row.abilities?.can_create !== true}}"
+                                    },
+                                    {
+                                        "id": "delete",
+                                        "label": "$t:sirsoft-board.admin.board.actions.delete",
+                                        "iconName": "trash",
+                                        "variant": "danger",
+                                        "disabled": "{{row.abilities?.can_delete !== true}}"
+                                    }
+                                ]
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "board_meta_row",
+            "type": "basic",
+            "name": "Div",
+            "props": {
+                "className": "board-flex-center board:gap-2 board-text-label"
+            },
+            "children": [
+                {
+                    "id": "post_count_label",
+                    "type": "basic",
+                    "name": "Span",
+                    "props": {
+                        "className": "board:font-semibold"
+                    },
+                    "text": "$t:sirsoft-board.admin.board.index.post_count"
+                },
+                {
+                    "id": "post_count_value",
+                    "type": "basic",
+                    "name": "Span",
+                    "text": "{{row?.posts_count ?? 0}}"
+                },
+                {
+                    "id": "separator",
+                    "type": "basic",
+                    "name": "Span",
+                    "props": {
+                        "className": "board:mx-1"
+                    },
+                    "text": "·"
+                },
+                {
+                    "id": "created_date_label",
+                    "type": "basic",
+                    "name": "Span",
+                    "props": {
+                        "className": "board:font-semibold"
+                    },
+                    "text": "$t:sirsoft-board.admin.board.index.created_at"
+                },
+                {
+                    "id": "created_date_value",
+                    "type": "basic",
+                    "name": "Span",
+                    "text": "{{row?.created_at}}"
+                }
+            ]
+        },
+        {
+            "id": "categories_row",
+            "type": "basic",
+            "name": "Div",
+            "if": "{{row.categories && row.categories.length > 0}}",
+            "props": {
+                "className": "board:flex board:flex-wrap board:gap-2 board:items-center"
+            },
+            "children": [
+                {
+                    "id": "category_label",
+                    "type": "basic",
+                    "name": "Span",
+                    "props": {
+                        "className": "board-text-label-subtle"
+                    },
+                    "text": "$t:sirsoft-board.admin.board.index.categories_label"
+                },
+                {
+                    "id": "category_tag_{{categoryIdx}}",
+                    "type": "composite",
+                    "name": "StatusBadge",
+                    "iteration": {
+                        "source": "row.categories",
+                        "item_var": "category",
+                        "index_var": "categoryIdx"
+                    },
+                    "props": {
+                        "status": "default",
+                        "label": "{{category}}",
+                        "showIcon": false
+                    }
+                }
+            ]
+        },
+        {
+            "comment": "소속 그룹 줄(1.3.4) — 그룹에 든 게시판만 파란 그룹 칩을 단다. 접근 제한 그룹이면 자물쇠를 함께 단다.\n           카드 그리드는 카드 안에 row·index 만 넘긴다(페이지 데이터소스 boards 를 볼 수 없다) — 조건은 row 로만 쓴다",
+            "id": "board_group_row",
+            "type": "basic",
+            "name": "Div",
+            "if": "{{!!row.group}}",
+            "props": {
+                "data-testid": "board-card-group-{{row.slug}}",
+                "className": "board:flex board:flex-wrap board:gap-2 board:items-center"
+            },
+            "children": [
+                {
+                    "type": "basic",
+                    "name": "Span",
+                    "props": {
+                        "className": "board-text-label-subtle"
+                    },
+                    "text": "$t:sirsoft-board.admin.board.index.group_label"
+                },
+                {
+                    "type": "basic",
+                    "name": "Span",
+                    "props": {
+                        "className": "board:inline-flex board:items-center board:gap-1 board:px-2 board:py-0.5 board:rounded-full board:text-xs board:font-medium board:bg-blue-100 board:text-blue-800 board:dark:bg-blue-900/40 board:dark:text-blue-200"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Icon",
+                            "if": "{{row.group?.use_access_restriction === true}}",
+                            "props": {
+                                "name": "lock",
+                                "className": "board:text-xs"
+                            }
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "text": "{{row.group?.name ?? ''}}"
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

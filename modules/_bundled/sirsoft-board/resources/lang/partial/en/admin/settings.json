@@ -431,7 +431,13 @@
       "reply_order": "Reply Order",
       "comment_lock_modify_count": "Comment Count Edit Lock",
       "comment_lock_delete_count": "Comment Count Delete Lock"
-    }
+    },
+    "apply_groups": "Apply to boards in selected groups",
+    "select_groups_placeholder": "Select groups",
+    "group_targets": "{{count}} targets: {{names}}",
+    "group_targets_one": "{{count}} target: {{names}}",
+    "scope_skip_notice": "Boards outside your permission scope are skipped (group admins only reach their own group boards).",
+    "no_groups_selected": "Select the groups to apply to."
   },
   "bulk_apply_modal": {
     "title": "Confirm Bulk Apply",
@@ -456,7 +462,9 @@
     "aborted_message": "An error occurred while updating permissions for {{board}}, so all changes have been cancelled.",
     "aborted_message_suffix": ": an error occurred while updating its permissions, so all changes have been cancelled.",
     "aborted_message_generic": "An error occurred during bulk apply, so all changes have been cancelled.",
-    "aborted_toast": "Bulk apply failed, so all changes have been cancelled."
+    "aborted_toast": "Bulk apply failed, so all changes have been cancelled.",
+    "skipped_scope": "{{count}} boards were skipped because they are outside your permission scope.",
+    "skipped_scope_one": "{{count}} board was skipped because it is outside your permission scope."
   },
   "seo": {
     "meta_settings": {
@@ -473,6 +481,10 @@
     "board_page": {
       "title": "Board Posts Page",
       "title_placeholder": "{board_name}"
+    },
+    "board_group_page": {
+      "title": "Board Group Main Page",
+      "title_placeholder": "{group_name}"
     },
     "post_page": {
       "title": "Post Detail Page",

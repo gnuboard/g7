@@ -252,9 +252,10 @@ interface ReportRepositoryInterface
      * 신고자가 남긴 신고 로그 수를 셉니다 (마이페이지 활동 통계).
      *
      * @param  int  $reporterId  신고자 ID
+     * @param  array<int, int>  $excludeBoardIds  열람자가 읽을 수 없어 「내 신고」 목록에서도 빼는 게시판 ID (게시판이 지워진 신고는 남김)
      * @return int 신고 건수
      */
-    public function countLogsByReporter(int $reporterId): int;
+    public function countLogsByReporter(int $reporterId, array $excludeBoardIds = []): int;
 
     /**
      * 신고 로그 1건을 신고자 소유 조건으로 조회합니다.

@@ -5,15 +5,17 @@
 ## 레이아웃
 
 <!-- @generated:layouts START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
-레이아웃 73개 (루트: `resources/layouts` — 작성 지점은 `.g7.html`, 짝 `.json` 은 `php artisan layout:decompile <경로> --sync` 굽기 산출).
+레이아웃 83개 (루트: `resources/layouts` — 작성 지점은 `.g7.html`, 짝 `.json` 은 `php artisan layout:decompile <경로> --sync` 굽기 산출).
 
 | 그룹 | 개수 |
 |---|---|
-| `admin` | 73개 |
+| `admin` | 83개 |
 
 | 레이아웃 | 그룹 | 종류 | extends |
 |---|---|---|---|
 | `admin_board_form` | `admin` | 화면 | `_admin_base` |
+| `admin_board_group_form` | `admin` | 화면 | `_admin_base` |
+| `admin_board_groups_index` | `admin` | 화면 | `_admin_base` |
 | `admin_board_index` | `admin` | 화면 | `_admin_base` |
 | `admin_board_new_index` | `admin` | 화면 | `_admin_base` |
 | `admin_board_post_detail` | `admin` | 화면 | `_admin_base` |
@@ -40,6 +42,14 @@
 | `_tab_post` | `admin` | partial | - |
 | `_tab_post_fields` | `admin` | partial | - |
 | `_tab_post_templates` | `admin` | partial | - |
+| `_card_access` | `admin` | partial | - |
+| `_card_admins` | `admin` | partial | - |
+| `_card_basic` | `admin` | partial | - |
+| `_card_boards` | `admin` | partial | - |
+| `_card_main_url` | `admin` | partial | - |
+| `_modal_board_group_delete` | `admin` | partial | - |
+| `_modal_board_group_reorder` | `admin` | partial | - |
+| `_board_card_body` | `admin` | partial | - |
 | `_modal_bulk_delete` | `admin` | partial | - |
 | `_partial_filter` | `admin` | partial | - |
 | `_comment` | `admin` | partial | - |

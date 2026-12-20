@@ -8,6 +8,7 @@
 
 ### Added
 
+- 게시판 그룹 메인 화면(`board.group.*`, 「グループメイン」·「その他」 등), 그룹 메인 페이지 제목(`user.board.group_title`), 레이아웃 편집기 데이터 소스 이름(`editor.data_source.boardGroup`·`groupLatest`)의 일본어 번역을 추가했습니다. 메뉴 링크 입력 안내(`settings.screen.menu.url_hint`)에 그룹 메인 주소 예시를 넣고, 「アドレスをコピー」로 가져오는 길은 새 안내 상자 문구(`settings.screen.menu.url_group_notice`)로 옮겨 원문에 맞췄습니다.
 - 게시판별 글 추가 항목 묶음의 이름(`board.post_fields.group_label`) 일본어 번역을 추가했습니다.
 - 주문 상세의 「주문서 추가 정보」 수정 문구(`mypage.order_detail.extra_fields_edit*`)의 일본어 번역을 추가했습니다.
 - 글 목록의 게시물 이동·복사 줄과 창, 글 보기의 이동·복사 기록(`board.relocate.*`) 일본어 번역을 추가했습니다.

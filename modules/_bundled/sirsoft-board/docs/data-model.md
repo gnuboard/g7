@@ -8,7 +8,9 @@
 | 모델 | 테이블 | fillable | 관계 | 특성 |
 |---|---|---|---|---|
 | `Attachment` | `board_attachments` | 18 | board→Board, post→Post, creator→User | SoftDeletes |
-| `Board` | `boards` | 68 | creator→User, updater→User, posts→Post, comments→Comment, attachments→Attachment, reports→Report, 외 1개 | - |
+| `Board` | `boards` | 69 | creator→User, group→BoardGroup, updater→User, posts→Post, comments→Comment, attachments→Attachment, 외 2개 | - |
+| `BoardGroup` | `board_groups` | 8 | boards→Board, accessEntries→BoardGroupAccess, creator→User | - |
+| `BoardGroupAccess` | `board_group_access` | 4 | group→BoardGroup | - |
 | `BoardNew` | `board_new` | 5 | newable→?, board→Board | - |
 | `BoardStat` | `board_stats` | 3 | - | - |
 | `BoardType` | `board_types` | 3 | - | HasUserOverrides |
@@ -41,6 +43,8 @@
 |---|---|
 | `board_attachments` | `Attachment` |
 | `board_comments` | `Comment` |
+| `board_group_access` | `BoardGroupAccess` |
+| `board_groups` | `BoardGroup` |
 | `board_mail_templates` | - |
 | `board_new` | `BoardNew` |
 | `board_post_links` | `PostLink` |
@@ -134,6 +138,13 @@ HTML 양식의 본문은 저장 전에 `PostTemplateHtml::sanitize()` 가 코어
 
 `board_attachments.description`(1.3.2, string 255, nullable)은 첨부 설명이고 `download_count`(1.3.2, 기본 0)는 사용자 화면 내려받기 횟수입니다.
 관리자 화면 내려받기·본문 이미지 미리보기·썸네일은 세지 않습니다. 증가는 `updated_at` 을 건드리지 않습니다.
+### 게시판 그룹 (1.3.4)
+
+`board_groups` 는 그룹 한 행(주소 `slug` 유일·다국어 `name`/`description`·`display_order`·`is_active`·`use_access_restriction`·`created_by`)입니다.
+`boards.board_group_id`(nullable, 그룹 삭제 시 `null`)로 게시판이 한 그룹에 속합니다.
+`board_group_access` 는 접근 명단(`board_group_id`·`subject_type` = `user`|`role`·`subject_id`) 행이고, 대상이 다형이라 외래 키가 없습니다 —
+회원·역할 삭제 훅에서 리스너가 행을 지웁니다. 그룹 관리자는 테이블이 아니라 코어 역할 `sirsoft-board.groups.{slug}.admin` 과 그 사용자 배정으로 표현합니다.
+`is_active` 는 표시(목록·메뉴·그룹 메인 404)만 바꾸고 접근 제한은 그대로 둡니다.
 <!-- @intent END -->
 
 ### 이동·복사 기록 (1.3.3)
@@ -165,7 +176,7 @@ HTML 양식의 본문은 저장 전에 `PostTemplateHtml::sanitize()` 가 코어
 ## 마이그레이션
 
 <!-- @generated:migrations START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
-마이그레이션 68개.
+마이그레이션 71개.
 
 | 파일 | 생성 테이블 | 변경 테이블 | down() |
 |---|---|---|---|
@@ -237,6 +248,9 @@ HTML 양식의 본문은 저장 전에 `PostTemplateHtml::sanitize()` 가 코어
 | `2026_12_16_000002_add_field_key_to_board_attachments_table.php` | - | `board_attachments` | ✅ |
 | `2026_12_17_000001_create_board_post_relocations_table.php` | `board_post_relocations` | - | ✅ |
 | `2026_12_17_000002_add_show_relocation_history_to_boards_table.php` | - | `boards` | ✅ |
+| `2026_12_19_000001_create_board_groups_table.php` | `board_groups` | - | ✅ |
+| `2026_12_19_000002_create_board_group_access_table.php` | `board_group_access` | - | ✅ |
+| `2026_12_19_000003_add_board_group_id_to_boards_table.php` | - | `boards` | ✅ |
 <!-- @generated:migrations END -->
 
 <!-- @intent START -->
@@ -306,6 +320,10 @@ MySQL 은 DDL 을 롤백하지 않으므로 한 파일이 컬럼 → 인덱스 �
 | `AppliesCrossBoardReadScope` | 구현 | 여러 게시판을 가로지르는 쿼리에 게시판별 읽기 스코프(본인만·소유역할)를 거는 조건 조립기 |
 | `AttachmentRepository` | 구현 | 게시판 첨부파일 Repository 구현체 |
 | `AttachmentRepositoryInterface` | 인터페이스 | 게시판 첨부파일 Repository 인터페이스 |
+| `BoardGroupAccessRepository` | 구현 | 게시판 그룹 접근 명단 저장소 |
+| `BoardGroupAccessRepositoryInterface` | 인터페이스 | 게시판 그룹 접근 명단 저장소 인터페이스 |
+| `BoardGroupRepository` | 구현 | 게시판 그룹 저장소 |
+| `BoardGroupRepositoryInterface` | 인터페이스 | 게시판 그룹 저장소 인터페이스 |
 | `BoardNewRepository` | 구현 | 새글 모음 집계 테이블(board_new) 데이터 접근 |
 | `BoardNewRepositoryInterface` | 인터페이스 | 새글 모음 집계 테이블(board_new) 데이터 접근 계약 |
 | `BoardPermissionRepository` | 구현 | 게시판 동적 권한 Repository 구현체 |

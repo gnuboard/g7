@@ -4,7 +4,6 @@ namespace Modules\Sirsoft\Board\Support;
 
 use App\Models\User;
 use App\Providers\AuthServiceProvider;
-use App\Support\GuestRoleResolver;
 use Modules\Sirsoft\Board\Listeners\SeoBoardCacheListener;
 use Modules\Sirsoft\Board\Models\Board;
 use Modules\Sirsoft\Board\Seo\BoardSitemapContributor;
@@ -38,10 +37,7 @@ final class BoardSitemapVisibility
      */
     public static function readableByGuest(string $slug): bool
     {
-        if ($slug === '') {
-            return false;
-        }
-
-        return GuestRoleResolver::hasPermission("sirsoft-board.{$slug}.posts.read");
+        // 접근 제한 그룹 게시판은 비회원에게 절대 열리지 않는다(계획 S2) — 판정은 BoardReadGate 한 곳
+        return BoardReadGate::guestCanReadSlug($slug);
     }
 }

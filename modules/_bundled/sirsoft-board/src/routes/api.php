@@ -3,6 +3,7 @@
 use Illuminate\Support\Facades\Route;
 use Modules\Sirsoft\Board\Http\Controllers\Admin\AttachmentController as AdminAttachmentController;
 use Modules\Sirsoft\Board\Http\Controllers\Admin\BoardController;
+use Modules\Sirsoft\Board\Http\Controllers\Admin\BoardGroupController;
 use Modules\Sirsoft\Board\Http\Controllers\Admin\BoardNewController as AdminBoardNewController;
 use Modules\Sirsoft\Board\Http\Controllers\Admin\BoardSettingsController;
 use Modules\Sirsoft\Board\Http\Controllers\Admin\BoardThumbnailController;
@@ -20,6 +21,7 @@ use Modules\Sirsoft\Board\Http\Controllers\Admin\ReactionTypeController as Admin
 use Modules\Sirsoft\Board\Http\Controllers\Admin\ReportController as AdminReportController;
 use Modules\Sirsoft\Board\Http\Controllers\User\AttachmentController as UserAttachmentController;
 use Modules\Sirsoft\Board\Http\Controllers\User\BoardController as UserBoardController;
+use Modules\Sirsoft\Board\Http\Controllers\User\BoardGroupController as UserBoardGroupController;
 use Modules\Sirsoft\Board\Http\Controllers\User\BoardNewController as UserBoardNewController;
 use Modules\Sirsoft\Board\Http\Controllers\User\CommentController as UserCommentController;
 use Modules\Sirsoft\Board\Http\Controllers\User\ContentMediaController as UserContentMediaController;
@@ -100,6 +102,11 @@ Route::prefix('boards')->middleware(['optional.sanctum', 'throttle:600,1'])->nam
         ->name('index');
 
     // 게시판 상세 정보 조회
+    // 게시판 그룹 메인 (1.3.4, S12) — `{slug}` 게시판 라우트보다 먼저 둔다(`groups` 는 게시판 slug 예약어, S8)
+    Route::get('/groups/{groupSlug}', [UserBoardGroupController::class, 'show'])
+        ->where('groupSlug', '[a-z][a-z0-9-]*')
+        ->name('groups.show');
+
     Route::get('/{slug}', [UserBoardController::class, 'show'])
         ->name('show');
 
@@ -260,6 +267,69 @@ Route::prefix('admin/board-types')->middleware(['auth:sanctum', 'admin', 'thrott
 
 /*
 |--------------------------------------------------------------------------
+| Admin Board Group Routes (게시판 그룹 관리, 1.3.4)
+|--------------------------------------------------------------------------
+|
+| 최종 URL 예시: /api/modules/sirsoft-board/admin/board-groups
+| 최종 Name 예시: api.modules.sirsoft-board.admin.board-groups.index
+|
+| `{board_group}` 은 권한 범위 메타(resource_route_key = board_group)와 이름이 같은 모델 바인딩이다 — 미들웨어가
+| 범위를 판정한다(그룹 관리자는 「본인만」 범위를 BoardGroupScopeListener 가 자기 그룹까지 넓힌다).
+| 접근 명단은 그룹 관리자도 고칠 수 있어(D3) 라우트는 읽기 권한으로 열고, 명단 관리 권한은 액터 능력 미들웨어
+| EnsureBoardGroupActorAbility(module.php 등록, 라우트→능력 짝은 그 ABILITIES)가 본다.
+|
+*/
+Route::prefix('admin/board-groups')->middleware(['auth:sanctum', 'admin', 'throttle:600,1'])->name('admin.board-groups.')->group(function () {
+    Route::get('/form-data', [BoardGroupController::class, 'formData'])
+        ->middleware('permission:admin,sirsoft-board.board_groups.read')
+        ->name('form-data');
+
+    Route::get('/', [BoardGroupController::class, 'index'])
+        ->middleware('permission:admin,sirsoft-board.board_groups.read')
+        ->name('index');
+
+    Route::post('/', [BoardGroupController::class, 'store'])
+        ->middleware('permission:admin,sirsoft-board.board_groups.create')
+        ->name('store');
+
+    // 순서 저장 (와일드카드보다 먼저 — `order` 가 {board_group} 으로 해석되지 않게)
+    Route::put('/order', [BoardGroupController::class, 'reorder'])
+        ->middleware('permission:admin,sirsoft-board.board_groups.update')
+        ->name('order');
+
+    Route::get('/{board_group}', [BoardGroupController::class, 'show'])
+        ->whereNumber('board_group')
+        ->middleware('permission:admin,sirsoft-board.board_groups.read')
+        ->name('show');
+
+    Route::put('/{board_group}', [BoardGroupController::class, 'update'])
+        ->whereNumber('board_group')
+        ->middleware('permission:admin,sirsoft-board.board_groups.update')
+        ->name('update');
+
+    Route::put('/{board_group}/access', [BoardGroupController::class, 'updateAccess'])
+        ->whereNumber('board_group')
+        ->middleware('permission:admin,sirsoft-board.board_groups.read')
+        ->name('access');
+
+    Route::put('/{board_group}/admins', [BoardGroupController::class, 'updateAdmins'])
+        ->whereNumber('board_group')
+        ->middleware('permission:admin,sirsoft-board.board_groups.update')
+        ->name('admins');
+
+    Route::get('/{board_group}/delete-preview', [BoardGroupController::class, 'deletePreview'])
+        ->whereNumber('board_group')
+        ->middleware('permission:admin,sirsoft-board.board_groups.delete')
+        ->name('delete-preview');
+
+    Route::delete('/{board_group}', [BoardGroupController::class, 'destroy'])
+        ->whereNumber('board_group')
+        ->middleware('permission:admin,sirsoft-board.board_groups.delete')
+        ->name('destroy');
+});
+
+/*
+|--------------------------------------------------------------------------
 | Admin Board Routes (게시판 관리)
 |--------------------------------------------------------------------------
 */
@@ -301,6 +371,7 @@ Route::prefix('admin/boards')->middleware(['auth:sanctum', 'admin', 'throttle:60
 
     // 게시판 수정
     Route::put('/{board}', [BoardController::class, 'update'])
+        // 소속 그룹을 바꾸는 요청은 board_groups.update 전체 범위 액터만(D3) — 본문에 따라 달라 EnsureBoardGroupActorAbility(module.php)가 본다
         ->middleware('permission:admin,sirsoft-board.boards.update')
         ->name('update');
 

@@ -2079,6 +2079,8 @@ _에러 없음 (공개 조회 — 컨트롤러가 캐시된 조회 결과를 그
 
 <!-- @generated:end -->
 
+**1.3.4 게시판 그룹** 응답 `data.boards[]` 마다 `group`(`id`·`slug`·`name`, 그룹 없으면 `null`)이 붙고, 요청자가 볼 수 있는 그룹이 하나라도 있으면 `meta.groups`(그룹 순서대로 `id`·`slug`·`name`·`description`·`main_url`)가 붙습니다. 그룹이 없거나 볼 그룹이 없으면 `meta` 는 전과 같습니다. 접근 제한 그룹의 게시판은 명단과 읽기 권한을 모두 만족하는 사람에게만 나옵니다.
+
 **설명** 사용자 화면용 활성 게시판 목록을 경량으로 조회합니다. 전체 게시판 목록 페이지에서 사용하며, `id`/`name`/`slug`/`description`/`posts_count` 만 반환합니다. 호출자가 열람할 수 있는(`sirsoft-board.{slug}.posts.read`) 게시판만 관리자가 정한 표시 순서(같은 순서는 만든 순서)로 돌려준다. 확장은 `sirsoft-board.board.filter_public_list_result` 로 결과를 바꿀 수 있다. `limit` 파라미터(0~10, 기본 0)를 주면 게시판별 최신글도 함께 담아주며(답변글·삭제·블라인드 제외), 활성화된 게시판만 노출됩니다.
 
 
@@ -5924,3 +5926,34 @@ HTTP/1.1 200
 **설명** 게시글 상세의 스크랩 버튼이 쓰는 토글입니다(찜 기능과 같은 토글 방식). 이미 스크랩한 글이면 해제하고 아니면 등록하며, `added` 로 결과를 구분해 상세 버튼의 「스크랩」과 「스크랩됨」 상태를 바꿉니다. 스크랩 레코드 변경과 `board_posts.scrap_count` 의 원자적 증감을 한 트랜잭션으로 묶고, 화면은 응답의 `scrap_count` 로 수치를 다시 조회하지 않고 바로 고칩니다. 요청 본문은 없습니다. 회원 전용(`auth:sanctum`)이고 7.1.0 부터 그 게시판의 글 읽기 권한(`sirsoft-board.{slug}.posts.read`)이 필요합니다. 게시판의 `use_scrap` 이 꺼져 있으면 403, `postId` 가 그 게시판 소속이 아니면 404 입니다(다른 게시판 글을 스크랩하는 교차 접근 차단). 본인 글도 스크랩할 수 있습니다(개인 북마크). 1.3.3 부터 본문을 볼 수 없는 글은 등록할 수 없고(403), 그 전에 담아 둔 글의 해제는 그대로 됩니다 — 비밀번호로 연 비밀글은 열람 토큰(`X-Board-Secret-View-Token`)을 함께 보내야 등록됩니다. 처리 전후로 `sirsoft-board.scrap.before_toggle`, `sirsoft-board.scrap.after_toggle` 훅이 발화합니다. 마이페이지 목록과 해제는 [scraps.md](scraps.md), 회원용 스크랩 안내는 [scrap.md](scrap.md) 에 있습니다.
 
 
+### GET /api/modules/sirsoft-board/boards/groups/{groupSlug}
+<!-- @generated:start:api.modules.sirsoft-board.boards.groups.show -->
+- **라우트명**: `api.modules.sirsoft-board.boards.groups.show`
+- **컨트롤러**: `Modules\Sirsoft\Board\Http\Controllers\User\BoardGroupController@show`
+- **인증/권한**: `optional.sanctum` (선택적 인증: 회원/비회원 모두 접근)
+
+**요청 파라미터**
+
+| 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
+| --- | --- | --- | --- | --- | --- |
+| groupSlug | path | string | 예 | — | 그룹 주소 |
+
+**응답 필드** (`data` 내부)
+
+| 필드 | 타입 | 용도/설명 |
+| --- | --- | --- |
+| id / slug / name / description | — | 그룹 정보 (현재 로케일) |
+| main_url | string | 그룹 메인 주소 `/boards/group/{slug}` |
+| boards | array | 그 그룹에서 요청자가 읽을 수 있는 게시판 (`id`·`slug`·`name`·`description`), 게시판 순서대로 |
+
+**에러 응답**
+
+| 상태코드 | 의미 | 발생 조건 |
+| --- | --- | --- |
+| 401 | Unauthenticated | 접근 제한 그룹에 비회원이 들어온 경우 |
+| 403 | Forbidden | 접근 제한 그룹의 명단 밖 회원 |
+| 404 | Not Found | 없는 그룹, 또는 「사용 안 함」 그룹(관리자 제외) |
+
+<!-- @generated:end -->
+
+**설명** 1.3.4 에서 더한 그룹 메인 화면(`/boards/group/{slug}`)의 자료입니다. 각 게시판의 최근 글은 `GET /boards/posts/recent?board_group={slug}` 로 한 번에 받습니다(그 요청에 `boards` 를 함께 주면 422). 그룹 메인이 한 번에 묶는 게시판 수는 `config/board.php` 의 `limits.group_main_boards_max`(기본 30)까지입니다.

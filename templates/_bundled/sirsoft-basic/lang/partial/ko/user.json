@@ -146,7 +146,8 @@
     "show_title": "게시글",
     "write_title": "글쓰기",
     "edit_title": "글 수정",
-    "new_title": "새글 모음"
+    "new_title": "새글 모음",
+    "group_title": "게시판 그룹"
   },
   "shop": {
     "list_title": "상품 목록",

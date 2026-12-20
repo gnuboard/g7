@@ -14,6 +14,7 @@ use Modules\Sirsoft\Board\Http\Requests\Concerns\NamesContentMediaPolicyFields;
 use Modules\Sirsoft\Board\Http\Requests\Concerns\ProvidesFallbackRuleMessages;
 use Modules\Sirsoft\Board\Http\Requests\Concerns\ReadsBoardLimits;
 use Modules\Sirsoft\Board\Models\Board;
+use Modules\Sirsoft\Board\Models\BoardGroup;
 
 /**
  * 게시판 설정 일괄 적용 요청 검증
@@ -113,6 +114,20 @@ class BulkApplySettingsRequest extends FormRequest
     }
 
     /**
+     * 대상(target)을 apply_all 과 맞춥니다 — target=all 이면 apply_all=true, 그 밖이면 false.
+     *
+     * @return void 반환값 없음
+     */
+    protected function prepareForValidation(): void
+    {
+        $target = $this->input('target');
+
+        if (is_string($target) && in_array($target, ['all', 'boards', 'groups'], true)) {
+            $this->merge(['apply_all' => $target === 'all']);
+        }
+    }
+
+    /**
      * 요청에 적용할 검증 규칙
      *
      * @return array<string, mixed>
@@ -133,8 +148,12 @@ class BulkApplySettingsRequest extends FormRequest
                 }
             }],
             'apply_all' => ['required', 'boolean'],
-            'board_ids' => ['required_if:apply_all,false', 'array'],
+            // 대상 고르기(1.3.4): all | boards | groups. 보내지 않으면 apply_all 로 판단한다(하위 호환)
+            'target' => ['sometimes', 'string', Rule::in(['all', 'boards', 'groups'])],
+            'board_ids' => ['exclude_if:target,groups', 'required_if:apply_all,false', 'array'],
             'board_ids.*' => ['integer', Rule::exists(Board::class, 'id')],
+            'group_ids' => ['exclude_unless:target,groups', 'required', 'array', 'min:1'],
+            'group_ids.*' => ['integer', 'distinct', Rule::exists(BoardGroup::class, 'id')],
             'override_values' => ['sometimes', 'array'],
         ], $this->overrideValueRules());
     }
@@ -202,6 +221,12 @@ class BulkApplySettingsRequest extends FormRequest
         return (is_array($attributes) ? $attributes : [])
             + $this->contentMediaPolicyAttributes('override_values.content_media_policy')
             // 새글 모음·RSS 설정 — 일괄 적용 라벨 묶음은 동적 조회라 정적 검사가 따라가지 못한다
+            // 정적 검사가 읽는 고정 라벨 — 그룹 대상(1.3.4)과 재정의 값 묶음
+            + [
+                'override_values' => __('sirsoft-board::validation.attributes.bulk_apply.override_values'),
+                'group_ids' => __('sirsoft-board::validation.attributes.bulk_apply.group_ids'),
+                'group_ids.*' => __('sirsoft-board::validation.attributes.bulk_apply.group_ids.*'),
+            ]
             + [
                 'override_values.new_secret_visibility' => __('sirsoft-board::validation.new_rss_attributes.new_secret_visibility'),
                 'override_values.use_rss' => __('sirsoft-board::validation.new_rss_attributes.use_rss'),

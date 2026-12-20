@@ -17,7 +17,6 @@ use App\Helpers\PermissionHelper;
 use App\Models\Menu;
 use App\Models\Role;
 use App\Models\User;
-use App\Providers\AuthServiceProvider;
 use App\Repositories\Concerns\ResolvesSortSpec;
 use App\Services\MenuService;
 use App\Services\RoleService;
@@ -39,6 +38,7 @@ use Modules\Sirsoft\Board\Http\Resources\BoardResource;
 use Modules\Sirsoft\Board\Models\Board;
 use Modules\Sirsoft\Board\Models\Post;
 use Modules\Sirsoft\Board\Repositories\Contracts\AttachmentRepositoryInterface;
+use Modules\Sirsoft\Board\Repositories\Contracts\BoardGroupRepositoryInterface;
 use Modules\Sirsoft\Board\Repositories\Contracts\BoardRepositoryInterface;
 use Modules\Sirsoft\Board\Repositories\Contracts\CommentRepositoryInterface;
 use Modules\Sirsoft\Board\Repositories\Contracts\PostLinkRepositoryInterface;
@@ -47,7 +47,9 @@ use Modules\Sirsoft\Board\Repositories\Contracts\PostRepositoryInterface;
 use Modules\Sirsoft\Board\Repositories\Contracts\ReactionRepositoryInterface;
 use Modules\Sirsoft\Board\Services\Concerns\ResolvesRowStorage;
 use Modules\Sirsoft\Board\Services\ContentMedia\BoardContentMediaService;
+use Modules\Sirsoft\Board\Support\BoardAdminNotificationPermissions;
 use Modules\Sirsoft\Board\Support\BoardPermissionCacheKeys;
+use Modules\Sirsoft\Board\Support\BoardReadGate;
 use Modules\Sirsoft\Board\Support\BoardReadScope;
 use Modules\Sirsoft\Board\Support\PostBodySearchScope;
 use Modules\Sirsoft\Board\Support\PostContentGate;
@@ -124,6 +126,13 @@ class BoardService
     ) {}
 
     /**
+     * 직전 일괄 적용에서 범위 밖이라 건너뛴 게시판 (요청 단위 — 서비스는 요청마다 새로 만든다)
+     *
+     * @var array<int, array{id: int, slug: string, name: string, reason: string}>
+     */
+    private array $bulkApplySkipped = [];
+
+    /**
      * 게시판 목록을 조회합니다.
      *
      * @param  array  $filters  필터 조건
@@ -139,6 +148,15 @@ class BoardService
         // 타입 필터
         if (! empty($filters['type'])) {
             $query->where('type', $filters['type']);
+        }
+
+        // 그룹 필터 (1.3.4) — 그룹 id 또는 `none`(그룹 없음)
+        if (isset($filters['group']) && $filters['group'] !== '' && $filters['group'] !== null) {
+            if ($filters['group'] === 'none') {
+                $query->whereNull('board_group_id');
+            } else {
+                $query->where('board_group_id', (int) $filters['group']);
+            }
         }
 
         // 검색어 필터 (name, slug)
@@ -157,7 +175,27 @@ class BoardService
 
         // 정렬 — 요청 유래 값은 닫힌 집합으로만 해석 (미허용 컬럼은 기본값 fallback: 이중 방어).
         // 기본은 관리자가 정한 표시 순서(오름차순)이고, 다른 컬럼을 고르면 방향 기본값은 종전처럼 desc 다.
-        $defaultDirection = ($filters['sort_by'] ?? 'display_order') === 'display_order' ? 'asc' : 'desc';
+        $defaultDirection = in_array($filters['sort_by'] ?? 'display_order', ['display_order', 'group'], true) ? 'asc' : 'desc';
+
+        // 그룹별 묶기(1.3.4): 그룹 순서 → 게시판 순서. 그룹 없는 게시판은 맨 뒤(「그룹 없음」 구획)
+        if (($filters['sort_by'] ?? null) === 'group') {
+            $direction = ($filters['sort_order'] ?? 'asc') === 'desc' ? 'desc' : 'asc';
+            // 조인하지 않고 하위 질의로 정렬한다 — 조인하면 범위 조건(created_by)·검색(slug·name)이 두 표에서 모호해진다
+            $query->orderByRaw('board_group_id IS NULL')
+                ->orderBy(
+                    app(BoardGroupRepositoryInterface::class)->query()->select('display_order')->whereColumn('board_groups.id', 'boards.board_group_id'),
+                    $direction
+                )
+                ->orderBy('board_group_id', $direction)
+                ->orderBy('display_order')
+                ->orderBy('created_at')
+                ->orderBy('id');
+
+            $perPage = min(max((int) ($filters['per_page'] ?? 20), 1), 999);
+
+            return $query->with('group')->paginate($perPage);
+        }
+
         [$sortSpec] = $this->resolveSortSpec(
             $filters,
             self::BOARD_SORT_COLUMNS,
@@ -179,7 +217,7 @@ class BoardService
         // 설정성 테이블이라 전체 목록 셀렉트 소비처(999/200)가 이 값을 쓴다.
         $perPage = min(max((int) ($filters['per_page'] ?? 20), 1), 999);
 
-        return $query->paginate($perPage);
+        return $query->with('group')->paginate($perPage);
     }
 
     /**
@@ -292,7 +330,8 @@ class BoardService
      */
     private function isBoardReadable(Board $board, ?User $user): bool
     {
-        return PermissionHelper::check("sirsoft-board.{$board->slug}.posts.read", $user);
+        // 그룹 접근 제한까지 곱한 한 지점 판정(계획 B). null 이면 종전처럼 현재 로그인 회원(없으면 비회원)으로 판정한다
+        return BoardReadGate::canRead($board, $user);
     }
 
     /**
@@ -340,6 +379,11 @@ class BoardService
         HookManager::doAction('sirsoft-board.board.before_public_list', $context);
 
         $boards = $this->getReadableActiveBoards();
+
+        // 소속 그룹을 한 번에 적재한다(응답의 group 필드) — 그룹에 든 게시판이 없으면 조회하지 않는다
+        if ($boards->contains(fn (Board $board) => $board->board_group_id !== null)) {
+            Collection::make($boards->all())->loadMissing('group');
+        }
 
         $boards = HookManager::applyFilters('sirsoft-board.board.filter_public_list_result', $boards, $context);
 
@@ -392,7 +436,7 @@ class BoardService
         $user = Auth::user();
 
         return $this->boardRepository->getActiveBoardsList()
-            ->reject(fn ($board) => PermissionHelper::check("sirsoft-board.{$board->slug}.posts.read", $user))
+            ->reject(fn ($board) => BoardReadGate::canRead($board, $user))
             ->pluck('id')
             ->map(fn ($id) => (int) $id)
             ->values()
@@ -443,7 +487,10 @@ class BoardService
 
         $gate = app(PostContentGate::class);
         $readAction = $admin ? 'admin.posts.read' : 'posts.read';
-        $readable = $boards->filter(fn ($board) => PermissionHelper::check("sirsoft-board.{$board->slug}.{$readAction}"));
+        // 사용자 화면은 그룹 접근 제한까지 곱한다(관리자 유형 키는 그룹 제한을 받지 않는다 — S1)
+        $readable = $boards->filter(fn ($board) => $admin
+            ? PermissionHelper::check("sirsoft-board.{$board->slug}.admin.posts.read")
+            : BoardReadGate::canRead($board));
         // 사용자 화면의 비활성 게시판은 열람 권한으로 넓히지 않는다
         $privileged = $admin ? $boards : $boards->where('is_active', true);
         $idsWhere = fn (callable $allowed): array => $privileged->filter($allowed)->pluck('id')->map(fn ($id) => (int) $id)->values()->all();
@@ -468,10 +515,9 @@ class BoardService
      */
     public function guestReadableActiveBoards(): Collection
     {
+        // 비회원은 접근 제한 그룹을 절대 통과하지 못한다(S2) — 판정은 BoardReadGate 한 곳
         return $this->getActiveBoards('display_order', 'asc')
-            ->filter(fn (Board $board) => AuthServiceProvider::checkGuestPermission(
-                "sirsoft-board.{$board->slug}.posts.read"
-            ) === true)
+            ->filter(fn (Board $board) => BoardReadGate::guestCanRead($board))
             ->values();
     }
 
@@ -889,16 +935,23 @@ class BoardService
         // 복사로 만드는 게시판이면 원본 번호 — 설정 컬럼은 폼이 그대로 실어 오지만 양식은 별도 표라
         // 행을 새로 만들어 복제해야 한다
         $copyFromBoardId = isset($data['copy_from_board_id']) ? (int) $data['copy_from_board_id'] : null;
-        unset($data['permissions'], $data['board_manager_ids'], $data['board_step_ids'], $data['add_to_menu'], $data['copy_from_board_id']);
+        // 소속 그룹(1.3.4)은 게시판·권한을 만든 뒤 그룹 서비스가 붙인다 — 상한(S17)·차단(S14) 검사와 그룹 관리자 역할 주입
+        $boardGroupId = isset($data['board_group_id']) ? (int) $data['board_group_id'] : null;
+        unset($data['permissions'], $data['board_manager_ids'], $data['board_step_ids'], $data['add_to_menu'], $data['copy_from_board_id'], $data['board_group_id']);
 
         // 게시판·역할·권한·담당자 지정을 한 트랜잭션으로 묶는다 — 권한 설정이나 담당자 지정이 권한
         // 상한에 걸려 거부되면 그 앞에서 만든 게시판·역할·권한까지 함께 되돌려야 반쪽 게시판이
         // 남지 않는다.
-        $board = DB::transaction(function () use ($data, $permissions, $boardManagerIds, $boardStepIds, $copyFromBoardId) {
+        $board = DB::transaction(function () use ($data, $permissions, $boardManagerIds, $boardStepIds, $copyFromBoardId, $boardGroupId) {
             // 새 게시판(복사본 포함)은 표시 순서의 맨 끝에 붙는다
             $data['display_order'] = $this->boardRepository->nextDisplayOrder();
 
             $created = $this->createBoardWithRolesAndPermissions($data, $permissions, $boardManagerIds, $boardStepIds);
+
+            // 그룹 지정(복사본은 원본과 같은 그룹 — 복사 폼이 원본의 board_group_id 를 싣는다)
+            if ($boardGroupId !== null) {
+                app(BoardGroupService::class)->changeBoardGroup($created, null, $boardGroupId);
+            }
 
             // 복사본이면 원본의 글쓰기 양식을 새 행으로 복제한다(원본과 독립). 같은 트랜잭션 안에
             // 둬 양식 복제가 실패하면 게시판 생성도 함께 되돌아간다.
@@ -1039,6 +1092,13 @@ class BoardService
         $addToMenu = array_key_exists('add_to_menu', $data) ? (bool) $data['add_to_menu'] : null;
         unset($data['add_to_menu']);
 
+        // 소속 그룹 변경(1.3.4)은 그룹 서비스가 한다 — 옛 그룹 역할 떼기·새 그룹 역할 붙이기·S14·S17·재색인.
+        // 미전송이면 바꾸지 않는다. 변경 권한(board_groups.update 전체 범위, D3)은 액터 능력 미들웨어 EnsureBoardGroupActorAbility 가 본다
+        $groupChange = array_key_exists('board_group_id', $data);
+        $fromGroupId = $board->board_group_id !== null ? (int) $board->board_group_id : null;
+        $toGroupId = $groupChange && $data['board_group_id'] !== null ? (int) $data['board_group_id'] : null;
+        unset($data['board_group_id']);
+
         // 수정자 정보 추가
         $data['updated_by'] = Auth::id();
 
@@ -1051,9 +1111,13 @@ class BoardService
 
         // 게시판 행·권한 매핑·역할명·담당자를 한 트랜잭션으로 묶는다 — 권한 설정이나 담당자 지정이
         // 권한 상한에 걸리면 같은 요청의 다른 변경(이름·설정)까지 되돌려 부분 저장을 남기지 않는다.
-        $updatedBoard = DB::transaction(function () use ($id, $data) {
+        $updatedBoard = DB::transaction(function () use ($id, $data, $groupChange, $fromGroupId, $toGroupId) {
             // 게시판 수정
             $updatedBoard = $this->boardRepository->update($id, $data);
+
+            if ($groupChange && $fromGroupId !== $toGroupId) {
+                app(BoardGroupService::class)->changeBoardGroup($updatedBoard, $fromGroupId, $toGroupId);
+            }
 
             // 권한 업데이트 (permissions 테이블은 유지, role_permissions만 동기화)
             if (isset($data['permissions']) && is_array($data['permissions'])) {
@@ -1372,6 +1436,9 @@ class BoardService
                 'extension_type' => ExtensionOwnerType::Module,
                 'extension_identifier' => 'sirsoft-board',
             ]);
+
+        // 게시판 관리자는 새 글·신고 관리자 알림의 기본 수신자다 — 관리자 화면 종 아이콘으로 보도록 알림 조회·읽음 권한을 붙인다
+        BoardAdminNotificationPermissions::grant($managerRole);
 
         return ['manager' => $managerRole, 'step' => $stepRole];
     }
@@ -2206,7 +2273,7 @@ class BoardService
     {
         return $this->boardRepository->getActiveBoardsList()
             ->filter(fn ($board) => (bool) ($board->use_search ?? true))
-            ->filter(fn ($board) => PermissionHelper::check("sirsoft-board.{$board->slug}.posts.read", $user))
+            ->filter(fn ($board) => BoardReadGate::canRead($board, $user))
             ->map(fn ($board) => [
                 'slug' => $board->slug,
                 'name' => $board->getLocalizedName(),
@@ -2238,7 +2305,7 @@ class BoardService
         $allowed = array_filter($items, function ($item) use ($slugKey, $user, $ownerOf) {
             $slug = $item[$slugKey] ?? null;
 
-            if ($slug === null || ! PermissionHelper::check("sirsoft-board.{$slug}.posts.read", $user)) {
+            if ($slug === null || ! BoardReadGate::canSlug($slug, 'posts.read', $user)) {
                 return false;
             }
 
@@ -2274,14 +2341,20 @@ class BoardService
      * @param  bool  $applyAll  전체 게시판 적용 여부
      * @param  array<int>  $boardIds  특정 게시판 ID 목록 (applyAll=false일 때 사용)
      * @param  array<string, mixed>  $overrideValues  저장 없이 직접 적용할 값 (비어있으면 DB 기본값 사용)
+     * @param  array<int>  $groupIds  「그룹」 대상일 때 고른 그룹 ID 목록 — 그 그룹 소속 게시판에 적용 (1.3.4)
      * @return int 업데이트된 게시판 수
      *
      * @throws BulkApplyAbortedException 일괄 적용 중 한 지점이라도 실패한 경우 (전체 롤백됨)
      */
-    public function bulkApplySettings(array $fields, bool $applyAll, array $boardIds = [], array $overrideValues = []): int
+    public function bulkApplySettings(array $fields, bool $applyAll, array $boardIds = [], array $overrideValues = [], array $groupIds = []): int
     {
         // Before 훅
         HookManager::doAction('sirsoft-board.settings.before_bulk_apply', $fields, $applyAll, $boardIds);
+
+        // 대상 게시판을 「수정 범위」로 거른다(③, 1.3.4) — 「본인만」 범위 관리자가 「전체」로 모든 게시판의 설정을
+        // 덮어쓰던 범위 우회를 막는다. 직접 고른 게시판이 범위 밖이면 403(아무것도 바꾸지 않는다), 「전체」·「그룹」
+        // 대상은 범위 밖 게시판을 건너뛰고 그 목록을 lastBulkApplySkipped() 로 알린다.
+        [$applyAll, $boardIds] = $this->resolveBulkApplyTargets($applyAll, $boardIds, $groupIds);
 
         // 환경설정 기본값 조회 (overrideValues가 있으면 병합하여 우선 적용)
         $basicDefaults = g7_module_settings('sirsoft-board', 'basic_defaults', []);
@@ -2320,7 +2393,7 @@ class BoardService
             );
 
             $query = $this->boardRepository->query();
-            if (! $applyAll && ! empty($boardIds)) {
+            if (! $applyAll) {
                 $query->whereIn('id', $boardIds);
             }
             $boards = $query->get();
@@ -2332,8 +2405,9 @@ class BoardService
             $updatedCount = DB::transaction(function () use ($updateData, $applyAll, $boardIds, $boards, $selectedPermissions, $total) {
                 $count = 0;
 
-                // boards 테이블 컬럼 일괄 업데이트 (단일 DML — 실패 시 게시판 특정 불가)
-                if (! empty($updateData)) {
+                // boards 테이블 컬럼 일괄 업데이트 (단일 DML — 실패 시 게시판 특정 불가).
+                // 범위로 거른 뒤 대상이 0개면 건너뛴다 — 저장소는 빈 id 목록을 「전체」로 읽는다
+                if (! empty($updateData) && ($applyAll || $boardIds !== [])) {
                     try {
                         $count = $this->boardRepository->bulkUpdate($updateData, $applyAll, $boardIds);
                     } catch (\Throwable $e) {
@@ -2391,6 +2465,62 @@ class BoardService
         HookManager::doAction('sirsoft-board.settings.after_bulk_apply', $fields, $updatedCount);
 
         return $updatedCount;
+    }
+
+    /**
+     * 직전 일괄 적용에서 범위 밖이라 건너뛴 게시판 (「전체」·「그룹」 대상, ③).
+     *
+     * @return array<int, array{id: int, slug: string, name: string, reason: string}> 건너뛴 게시판
+     */
+    public function lastBulkApplySkipped(): array
+    {
+        return $this->bulkApplySkipped;
+    }
+
+    /**
+     * 일괄 적용 대상을 「수정 범위」로 거르고 그룹 대상을 게시판으로 풉니다 (③, 1.3.4).
+     *
+     * @param  bool  $applyAll  전체 대상 여부
+     * @param  array<int, int>  $boardIds  직접 고른 게시판 ID
+     * @param  array<int, int>  $groupIds  고른 그룹 ID (그룹 대상)
+     * @return array{0: bool, 1: array<int, int>} [전체 그대로 적용 여부, 적용할 게시판 ID]
+     *
+     * @throws AccessDeniedHttpException 직접 고른 게시판 중 범위 밖이 있을 때
+     */
+    private function resolveBulkApplyTargets(bool $applyAll, array $boardIds, array $groupIds): array
+    {
+        $this->bulkApplySkipped = [];
+        $byGroup = $groupIds !== [];
+
+        $query = $this->boardRepository->query();
+        if ($byGroup) {
+            $query->whereIn('board_group_id', array_map('intval', $groupIds));
+        } elseif (! $applyAll) {
+            $query->whereIn('id', array_map('intval', $boardIds));
+        }
+        $candidates = $query->get(['id', 'slug', 'name', 'created_by', 'board_group_id']);
+
+        $allowed = collect(PermissionHelper::filterByScope($candidates, 'sirsoft-board.boards.update'));
+        $allowedIds = $allowed->pluck('id')->map(fn ($id) => (int) $id)->all();
+        $denied = $candidates->reject(fn (Board $board) => in_array((int) $board->id, $allowedIds, true));
+
+        if ($denied->isNotEmpty() && ! $applyAll && ! $byGroup) {
+            throw new AccessDeniedHttpException(__('auth.scope_denied'));
+        }
+
+        $this->bulkApplySkipped = $denied->map(fn (Board $board) => [
+            'id' => (int) $board->id,
+            'slug' => (string) $board->slug,
+            'name' => $board->getLocalizedName(),
+            'reason' => 'scope',
+        ])->values()->all();
+
+        // 「전체」이고 건너뛴 게시판이 없으면 종전처럼 전체로 적용한다(새로 생긴 게시판까지 같은 결과)
+        if ($applyAll && ! $byGroup && $denied->isEmpty()) {
+            return [true, []];
+        }
+
+        return [false, $allowedIds];
     }
 
     /**

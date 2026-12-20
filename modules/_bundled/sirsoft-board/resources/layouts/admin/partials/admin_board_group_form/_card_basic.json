@@ -1,0 +1,365 @@
+{
+    "meta": {
+        "is_partial": true,
+        "description": "Board Group Form - Basic Card"
+    },
+    "comment": "「기본 정보」 카드 — 이름·주소(slug)·설명·순서·사용 여부. 주소는 그룹 메인 주소와 그룹 관리자 역할 이름에 들어가 만든 뒤에는 바꾸지 않는다. 사용 여부를 끄면 화면에서만 숨고 접근 제한은 계속 걸린다는 것(S3)을 바로 아래에 알린다. 그룹 관리자에게는 읽기 전용이다",
+    "id": "group_basic_card",
+    "type": "basic",
+    "name": "Div",
+    "props": {
+        "className": "board-admin-card"
+    },
+    "children": [
+        {
+            "type": "basic",
+            "name": "Div",
+            "props": {
+                "className": "board-flex-between board:mb-4"
+            },
+            "children": [
+                {
+                    "type": "basic",
+                    "name": "H3",
+                    "props": {
+                        "className": "board-card-title board:mb-0"
+                    },
+                    "text": "$t:sirsoft-board.admin.groups.form.cards.basic"
+                },
+                {
+                    "type": "basic",
+                    "name": "Span",
+                    "if": "{{_computed.basicLocked}}",
+                    "props": {
+                        "className": "board:inline-flex board:items-center board:gap-1 board:text-xs board-text-muted"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Icon",
+                            "props": {
+                                "name": "lock",
+                                "className": "board:text-xs"
+                            }
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "text": "$t:sirsoft-board.admin.groups.form.super_admin_only"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "type": "basic",
+            "name": "Div",
+            "props": {
+                "className": "board-row-stack"
+            },
+            "children": [
+                {
+                    "id": "group_field_name",
+                    "type": "basic",
+                    "name": "Div",
+                    "props": {
+                        "className": "board:space-y-2"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Label",
+                            "props": {
+                                "required": true,
+                                "className": "board:block board-text-heading board:mb-1"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "text": "$t:sirsoft-board.admin.groups.form.fields.name"
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "props": {
+                                        "className": "board-text-required"
+                                    },
+                                    "text": "*"
+                                }
+                            ]
+                        },
+                        {
+                            "type": "composite",
+                            "name": "MultilingualInput",
+                            "props": {
+                                "data-testid": "board-group-name-input",
+                                "name": "name",
+                                "layout": "tabs",
+                                "placeholder": "$t:sirsoft-board.admin.groups.form.placeholders.name",
+                                "maxLength": 255,
+                                "required": true,
+                                "disabled": "{{_computed.basicLocked}}",
+                                "error": "{{_local.errors?.name?.[0] ?? Object.entries(_local.errors ?? {}).find(([k]) => k.startsWith('name.'))?.[1]?.[0] ?? ''}}"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "id": "group_field_slug",
+                    "type": "basic",
+                    "name": "Div",
+                    "props": {
+                        "className": "board:space-y-2"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Label",
+                            "props": {
+                                "required": true,
+                                "className": "board:block board-text-heading board:mb-1"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "text": "$t:sirsoft-board.admin.groups.form.fields.slug"
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "props": {
+                                        "className": "board-text-required"
+                                    },
+                                    "text": "*"
+                                }
+                            ]
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Input",
+                            "props": {
+                                "data-testid": "board-group-slug-input",
+                                "name": "slug",
+                                "type": "text",
+                                "aria-label": "$t:sirsoft-board.admin.groups.form.fields.slug",
+                                "placeholder": "community",
+                                "required": true,
+                                "disabled": "{{!!route?.id || _computed.basicLocked}}",
+                                "className": "{{!!route?.id ? 'board-input-readonly board:font-mono board:border board:border-gray-200 board:dark:border-gray-600' : 'board:font-mono'}}"
+                            }
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "if": "{{!!_local.errors?.slug}}",
+                            "props": {
+                                "data-testid": "board-group-slug-error",
+                                "className": "board-form-error-xs board:mt-1"
+                            },
+                            "text": "{{_local.errors?.slug?.[0] ?? ''}}"
+                        },
+                        {
+                            "type": "basic",
+                            "name": "P",
+                            "props": {
+                                "className": "board-form-hint"
+                            },
+                            "text": "{{route?.id ? '$t:sirsoft-board.admin.groups.form.descriptions.slug_locked' : '$t:sirsoft-board.admin.groups.form.descriptions.slug'}}"
+                        }
+                    ]
+                },
+                {
+                    "id": "group_field_description",
+                    "type": "basic",
+                    "name": "Div",
+                    "props": {
+                        "className": "board:space-y-2"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Label",
+                            "props": {
+                                "className": "board:block board-text-heading board:mb-1"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "text": "$t:sirsoft-board.admin.groups.form.fields.description"
+                                }
+                            ]
+                        },
+                        {
+                            "type": "composite",
+                            "name": "MultilingualInput",
+                            "props": {
+                                "name": "description",
+                                "layout": "tabs",
+                                "inputType": "textarea",
+                                "placeholder": "$t:sirsoft-board.admin.groups.form.placeholders.description",
+                                "rows": 3,
+                                "maxLength": 2000,
+                                "disabled": "{{_computed.basicLocked}}",
+                                "error": "{{_local.errors?.description?.[0] ?? Object.entries(_local.errors ?? {}).find(([k]) => k.startsWith('description.'))?.[1]?.[0] ?? ''}}"
+                            }
+                        },
+                        {
+                            "type": "basic",
+                            "name": "P",
+                            "props": {
+                                "className": "board-form-hint"
+                            },
+                            "text": "$t:sirsoft-board.admin.groups.form.descriptions.description"
+                        }
+                    ]
+                },
+                {
+                    "id": "group_field_order_active",
+                    "type": "basic",
+                    "name": "Div",
+                    "responsive": {
+                        "640-": {
+                            "props": {
+                                "className": "board:grid board:grid-cols-2 board:gap-4"
+                            }
+                        }
+                    },
+                    "props": {
+                        "className": "board:grid board:grid-cols-1 board:gap-4"
+                    },
+                    "children": [
+                        {
+                            "id": "group_field_display_order",
+                            "type": "basic",
+                            "name": "Div",
+                            "props": {
+                                "className": "board:space-y-2"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Label",
+                                    "props": {
+                                        "className": "board:block board-text-heading board:mb-1"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "text": "$t:sirsoft-board.admin.groups.form.fields.display_order"
+                                        }
+                                    ]
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Input",
+                                    "props": {
+                                        "name": "display_order",
+                                        "type": "number",
+                                        "min": 0,
+                                        "aria-label": "$t:sirsoft-board.admin.groups.form.fields.display_order",
+                                        "disabled": "{{_computed.basicLocked}}",
+                                        "className": "board:w-32"
+                                    }
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "if": "{{!!_local.errors?.display_order}}",
+                                    "props": {
+                                        "className": "board-form-error-xs board:mt-1"
+                                    },
+                                    "text": "{{_local.errors?.display_order?.[0] ?? ''}}"
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "P",
+                                    "props": {
+                                        "className": "board-form-hint"
+                                    },
+                                    "text": "$t:sirsoft-board.admin.groups.form.descriptions.display_order"
+                                }
+                            ]
+                        },
+                        {
+                            "id": "group_field_is_active",
+                            "type": "basic",
+                            "name": "Div",
+                            "props": {
+                                "className": "board-flex-start board:justify-between"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Div",
+                                    "props": {
+                                        "className": "board:flex-1"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Label",
+                                            "props": {
+                                                "className": "board-text-heading"
+                                            },
+                                            "text": "$t:sirsoft-board.admin.groups.form.fields.is_active"
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "P",
+                                            "props": {
+                                                "className": "board-form-hint"
+                                            },
+                                            "text": "$t:sirsoft-board.admin.groups.form.descriptions.is_active"
+                                        }
+                                    ]
+                                },
+                                {
+                                    "type": "composite",
+                                    "name": "Toggle",
+                                    "props": {
+                                        "name": "is_active",
+                                        "disabled": "{{_computed.basicLocked}}",
+                                        "className": "board:flex-shrink-0 board:ml-4"
+                                    }
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "id": "group_inactive_notice",
+                    "type": "basic",
+                    "name": "Div",
+                    "if": "{{_local.form?.is_active === false}}",
+                    "props": {
+                        "data-testid": "board-group-inactive-notice",
+                        "className": "board-alert-warning"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Icon",
+                            "props": {
+                                "name": "triangle-exclamation",
+                                "className": "board:text-amber-600 board:dark:text-amber-400 board:flex-shrink-0",
+                                "size": "sm"
+                            }
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "props": {
+                                "className": "board:text-xs board-tone-warning"
+                            },
+                            "text": "$t:sirsoft-board.admin.groups.form.inactive_notice"
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

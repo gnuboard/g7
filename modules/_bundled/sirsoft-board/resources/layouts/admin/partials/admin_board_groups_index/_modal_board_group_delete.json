@@ -1,0 +1,469 @@
+{
+    "comment": "게시판 그룹 삭제 창(5-3·5-0 시안). 여는 쪽(목록 행의 휴지통)이 delete-preview 를 받아 `_global.groupDelete` 한 객체에 싣는다 — {id, preview:{group, boards, targets}, action, target, saving, error}. 소속 게시판이 있으면 「그룹 해제」/「다른 그룹으로 옮기기」 두 장 중 하나를 고르고, 없으면 라디오 없이 확인만 받는다. 제한 중인 그룹을 「해제」하면 게시판이 명단 밖 회원에게 보일 수 있어(D4) 그 장 안에 경고를 둔다. 게시판과 글은 어느 쪽이든 지우지 않는다",
+    "meta": {
+        "is_partial": true,
+        "description": "Board Group Delete Modal"
+    },
+    "id": "board_group_delete_modal",
+    "type": "composite",
+    "name": "Modal",
+    "props": {
+        "data-testid": "board-group-delete-modal",
+        "title": "$t:sirsoft-board.admin.groups.delete.title",
+        "width": "520px",
+        "footer": [
+            {
+                "type": "basic",
+                "name": "Button",
+                "actions": [
+                    {
+                        "comment": "취소 — 상태를 비우고 닫는다",
+                        "type": "click",
+                        "handler": "sequence",
+                        "actions": [
+                            {
+                                "handler": "closeModal",
+                                "target": "board_group_delete_modal"
+                            },
+                            {
+                                "handler": "setState",
+                                "params": {
+                                    "target": "global",
+                                    "groupDelete": null
+                                }
+                            }
+                        ]
+                    }
+                ],
+                "props": {
+                    "type": "button",
+                    "data-testid": "board-group-delete-cancel",
+                    "className": "board-btn board-btn-secondary",
+                    "disabled": "{{_global.groupDelete?.saving === true}}"
+                },
+                "children": [
+                    {
+                        "type": "basic",
+                        "name": "Span",
+                        "text": "$t:common.cancel"
+                    }
+                ]
+            },
+            {
+                "type": "basic",
+                "name": "Button",
+                "actions": [
+                    {
+                        "comment": "삭제 실행 — 소속 게시판이 없으면 처리 방법은 「해제」로 보낸다(서버는 옮길 게시판이 없으면 대상을 보지 않는다). 422(옮길 그룹이 제한 그룹인데 문의 게시판이 섞임 등)는 창 안에 사유를 남겨 다른 선택을 하게 하고, 그 밖의 실패는 토스트로 알린다. 성공하면 그룹 목록과 관리자 메뉴를 다시 받는다",
+                        "type": "click",
+                        "handler": "sequence",
+                        "actions": [
+                            {
+                                "handler": "setState",
+                                "params": {
+                                    "target": "global",
+                                    "groupDelete.saving": true,
+                                    "groupDelete.error": null
+                                }
+                            },
+                            {
+                                "handler": "apiCall",
+                                "target": "/api/modules/sirsoft-board/admin/board-groups/{{_global.groupDelete?.id}}",
+                                "auth_required": true,
+                                "params": {
+                                    "method": "DELETE",
+                                    "body": {
+                                        "boards_action": "{{(_global.groupDelete?.preview?.boards ?? []).length > 0 ? _global.groupDelete?.action : 'release'}}",
+                                        "target_group_id": "{{(_global.groupDelete?.preview?.boards ?? []).length > 0 && _global.groupDelete?.action === 'move' ? _global.groupDelete?.target : null}}"
+                                    }
+                                },
+                                "onSuccess": [
+                                    {
+                                        "handler": "closeModal",
+                                        "target": "board_group_delete_modal"
+                                    },
+                                    {
+                                        "handler": "setState",
+                                        "params": {
+                                            "target": "global",
+                                            "groupDelete": null
+                                        }
+                                    },
+                                    {
+                                        "handler": "refetchDataSource",
+                                        "params": {
+                                            "dataSourceId": "board_groups",
+                                            "sync": true
+                                        }
+                                    },
+                                    {
+                                        "handler": "toast",
+                                        "params": {
+                                            "type": "success",
+                                            "message": "{{response.message}}"
+                                        }
+                                    }
+                                ],
+                                "onError": {
+                                    "handler": "conditions",
+                                    "conditions": [
+                                        {
+                                            "if": "{{error.status === 422}}",
+                                            "then": {
+                                                "handler": "setState",
+                                                "params": {
+                                                    "target": "global",
+                                                    "groupDelete.saving": false,
+                                                    "groupDelete.error": "{{error.errors ? Object.values(error.errors).flat()[0] : error.message}}"
+                                                }
+                                            }
+                                        },
+                                        {
+                                            "then": [
+                                                {
+                                                    "handler": "setState",
+                                                    "params": {
+                                                        "target": "global",
+                                                        "groupDelete.saving": false
+                                                    }
+                                                },
+                                                {
+                                                    "handler": "toast",
+                                                    "params": {
+                                                        "type": "error",
+                                                        "message": "{{error.message}}"
+                                                    }
+                                                }
+                                            ]
+                                        }
+                                    ]
+                                }
+                            }
+                        ]
+                    }
+                ],
+                "props": {
+                    "type": "button",
+                    "data-testid": "board-group-delete-confirm",
+                    "lockRepeatClick": true,
+                    "className": "board-flex-center board:gap-2 board:px-4 board:py-2 board:bg-red-600 board:dark:bg-red-700 board:text-white board:rounded-lg board:hover:bg-red-700 board:dark:hover:bg-red-600 board:disabled:opacity-50 board:disabled:cursor-not-allowed",
+                    "disabled": "{{_global.groupDelete?.saving === true || ((_global.groupDelete?.preview?.boards ?? []).length > 0 && _global.groupDelete?.action === 'move' && !_global.groupDelete?.target)}}"
+                },
+                "children": [
+                    {
+                        "type": "basic",
+                        "name": "Icon",
+                        "if": "{{_global.groupDelete?.saving === true}}",
+                        "props": {
+                            "name": "spinner",
+                            "className": "board-spinner-sm"
+                        }
+                    },
+                    {
+                        "type": "basic",
+                        "name": "Span",
+                        "text": "{{_global.groupDelete?.saving === true ? '$t:sirsoft-board.common.deleting' : '$t:sirsoft-board.common.delete'}}"
+                    }
+                ]
+            }
+        ]
+    },
+    "children": [
+        {
+            "id": "group_delete_content",
+            "type": "basic",
+            "name": "Div",
+            "props": {
+                "className": "board:flex board:flex-col board:gap-4"
+            },
+            "children": [
+                {
+                    "id": "group_delete_heading",
+                    "type": "basic",
+                    "name": "P",
+                    "props": {
+                        "className": "board-text-primary board:font-semibold"
+                    },
+                    "text": "$t:sirsoft-board.admin.groups.delete.confirm|name={{_global.groupDelete?.preview?.group?.name ?? ''}}"
+                },
+                {
+                    "id": "group_delete_boards",
+                    "type": "basic",
+                    "name": "Div",
+                    "if": "{{(_global.groupDelete?.preview?.boards ?? []).length > 0}}",
+                    "props": {
+                        "className": "board:rounded-lg board:border board:border-gray-200 board:dark:border-gray-700 board:bg-gray-50 board:dark:bg-gray-800 board:px-4 board:py-3"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "P",
+                            "props": {
+                                "className": "board-text-label board:mb-1"
+                            },
+                            "text": "$t:sirsoft-board.admin.groups.delete.boards_count|count={{(_global.groupDelete?.preview?.boards ?? []).length}}"
+                        },
+                        {
+                            "type": "basic",
+                            "name": "P",
+                            "props": {
+                                "data-testid": "board-group-delete-board-names",
+                                "className": "board:text-sm board:text-gray-800 board:dark:text-gray-200"
+                            },
+                            "text": "{{(_global.groupDelete?.preview?.boards ?? []).map(b => b.name).join(', ')}}"
+                        }
+                    ]
+                },
+                {
+                    "id": "group_delete_no_boards",
+                    "type": "basic",
+                    "name": "P",
+                    "if": "{{(_global.groupDelete?.preview?.boards ?? []).length === 0}}",
+                    "props": {
+                        "className": "board-text-label"
+                    },
+                    "text": "$t:sirsoft-board.admin.groups.delete.no_boards"
+                },
+                {
+                    "id": "group_delete_choices",
+                    "type": "basic",
+                    "name": "Div",
+                    "if": "{{(_global.groupDelete?.preview?.boards ?? []).length > 0}}",
+                    "props": {
+                        "role": "radiogroup",
+                        "className": "board:flex board:flex-col board:gap-3"
+                    },
+                    "children": [
+                        {
+                            "id": "group_delete_choice_release",
+                            "type": "basic",
+                            "name": "Div",
+                            "actions": [
+                                {
+                                    "comment": "「그룹 해제」 장을 고른다 — 장 어디를 눌러도 고르게 한다",
+                                    "type": "click",
+                                    "handler": "setState",
+                                    "params": {
+                                        "target": "global",
+                                        "groupDelete.action": "release",
+                                        "groupDelete.error": null
+                                    },
+                                    "preventDefault": false
+                                }
+                            ],
+                            "props": {
+                                "data-testid": "board-group-delete-release",
+                                "className": "{{_global.groupDelete?.action === 'release' ? 'board:p-3 board:rounded-lg board:border-2 board:border-blue-500 board:bg-blue-50 board:dark:bg-blue-900/20 board:cursor-pointer' : 'board:p-3 board:rounded-lg board:border-2 board:border-gray-200 board:dark:border-gray-700 board:bg-white board:dark:bg-gray-800 board:cursor-pointer board:hover:border-gray-300 board:dark:hover:border-gray-600'}}"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Div",
+                                    "props": {
+                                        "className": "board-flex-center board:gap-2"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Input",
+                                            "actions": [
+                                                {
+                                                    "comment": "라디오 자체를 눌러도 같은 값",
+                                                    "type": "change",
+                                                    "handler": "setState",
+                                                    "params": {
+                                                        "target": "global",
+                                                        "groupDelete.action": "release",
+                                                        "groupDelete.error": null
+                                                    }
+                                                }
+                                            ],
+                                            "props": {
+                                                "type": "radio",
+                                                "autoBinding": false,
+                                                "name": "_groupDeleteAction",
+                                                "aria-label": "$t:sirsoft-board.admin.groups.delete.release",
+                                                "className": "board-radio",
+                                                "checked": "{{_global.groupDelete?.action === 'release'}}"
+                                            }
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "props": {
+                                                "className": "board-text-primary board:text-sm board:font-semibold"
+                                            },
+                                            "text": "$t:sirsoft-board.admin.groups.delete.release"
+                                        }
+                                    ]
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "P",
+                                    "props": {
+                                        "className": "board-text-tertiary board:mt-1 board:ml-6"
+                                    },
+                                    "text": "$t:sirsoft-board.admin.groups.delete.release_hint"
+                                },
+                                {
+                                    "comment": "D4 — 제한이 풀리면 게시판 권한만으로 판정된다. 제한 중인 그룹일 때만 보인다",
+                                    "id": "group_delete_release_warning",
+                                    "type": "basic",
+                                    "name": "Div",
+                                    "if": "{{_global.groupDelete?.preview?.group?.use_access_restriction === true}}",
+                                    "props": {
+                                        "data-testid": "board-group-delete-release-warning",
+                                        "className": "board-alert-warning board:mt-2 board:ml-6"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Icon",
+                                            "props": {
+                                                "name": "triangle-exclamation",
+                                                "className": "board:text-amber-600 board:dark:text-amber-400 board:flex-shrink-0",
+                                                "size": "sm"
+                                            }
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "props": {
+                                                "className": "board:text-xs board-tone-warning"
+                                            },
+                                            "text": "$t:sirsoft-board.admin.groups.delete.release_warning"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        {
+                            "id": "group_delete_choice_move",
+                            "type": "basic",
+                            "name": "Div",
+                            "actions": [
+                                {
+                                    "comment": "「다른 그룹으로 옮기기」 장. 옮길 그룹이 하나도 없으면 고를 수 없다",
+                                    "type": "click",
+                                    "handler": "setState",
+                                    "if": "{{(_global.groupDelete?.preview?.targets ?? []).length > 0}}",
+                                    "params": {
+                                        "target": "global",
+                                        "groupDelete.action": "move",
+                                        "groupDelete.error": null
+                                    },
+                                    "preventDefault": false
+                                }
+                            ],
+                            "props": {
+                                "data-testid": "board-group-delete-move",
+                                "className": "{{_global.groupDelete?.action === 'move' ? 'board:p-3 board:rounded-lg board:border-2 board:border-blue-500 board:bg-blue-50 board:dark:bg-blue-900/20 board:cursor-pointer' : 'board:p-3 board:rounded-lg board:border-2 board:border-gray-200 board:dark:border-gray-700 board:bg-white board:dark:bg-gray-800 board:cursor-pointer board:hover:border-gray-300 board:dark:hover:border-gray-600'}}"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Div",
+                                    "props": {
+                                        "className": "board-flex-center board:gap-2"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Input",
+                                            "actions": [
+                                                {
+                                                    "comment": "라디오 자체를 눌러도 같은 값",
+                                                    "type": "change",
+                                                    "handler": "setState",
+                                                    "params": {
+                                                        "target": "global",
+                                                        "groupDelete.action": "move",
+                                                        "groupDelete.error": null
+                                                    }
+                                                }
+                                            ],
+                                            "props": {
+                                                "type": "radio",
+                                                "autoBinding": false,
+                                                "name": "_groupDeleteAction",
+                                                "aria-label": "$t:sirsoft-board.admin.groups.delete.move",
+                                                "className": "board-radio",
+                                                "disabled": "{{(_global.groupDelete?.preview?.targets ?? []).length === 0}}",
+                                                "checked": "{{_global.groupDelete?.action === 'move'}}"
+                                            }
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "props": {
+                                                "className": "board-text-primary board:text-sm board:font-semibold"
+                                            },
+                                            "text": "$t:sirsoft-board.admin.groups.delete.move"
+                                        }
+                                    ]
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "P",
+                                    "if": "{{(_global.groupDelete?.preview?.targets ?? []).length === 0}}",
+                                    "props": {
+                                        "className": "board-text-tertiary board:mt-1 board:ml-6"
+                                    },
+                                    "text": "$t:sirsoft-board.admin.groups.delete.no_targets"
+                                },
+                                {
+                                    "id": "group_delete_target_select",
+                                    "type": "basic",
+                                    "name": "Select",
+                                    "if": "{{(_global.groupDelete?.preview?.targets ?? []).length > 0}}",
+                                    "actions": [
+                                        {
+                                            "comment": "옮길 그룹 — 접근 제한 그룹이면 이름 뒤에 표시해, 옮긴 게시판이 명단 밖 회원에게 가려진다는 것을 고르기 전에 안다",
+                                            "type": "change",
+                                            "handler": "setState",
+                                            "params": {
+                                                "target": "global",
+                                                "groupDelete.target": "{{Number($event.target.value)}}",
+                                                "groupDelete.error": null
+                                            }
+                                        }
+                                    ],
+                                    "props": {
+                                        "data-testid": "board-group-delete-target",
+                                        "aria-label": "$t:sirsoft-board.admin.groups.delete.target_label",
+                                        "autoBinding": false,
+                                        "value": "{{String(_global.groupDelete?.target ?? '')}}",
+                                        "options": "{{(_global.groupDelete?.preview?.targets ?? []).map(t => ({value: String(t.id), label: t.use_access_restriction ? t.name + ' (' + $t('sirsoft-board.admin.groups.badges.restricted') + ')' : t.name}))}}",
+                                        "disabled": "{{_global.groupDelete?.action !== 'move'}}",
+                                        "className": "board:mt-2 board:ml-6 board:w-60"
+                                    }
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "id": "group_delete_keep_notice",
+                    "type": "basic",
+                    "name": "P",
+                    "props": {
+                        "className": "board-text-label"
+                    },
+                    "text": "$t:sirsoft-board.admin.groups.delete.keep_notice"
+                },
+                {
+                    "id": "group_delete_error",
+                    "type": "basic",
+                    "name": "Div",
+                    "if": "{{!!_global.groupDelete?.error}}",
+                    "props": {
+                        "data-testid": "board-group-delete-error",
+                        "role": "alert",
+                        "className": "board:rounded-lg board:border board:border-red-200 board:dark:border-red-800 board:bg-red-50 board:dark:bg-red-900/20 board:px-4 board:py-3 board:text-sm board:text-red-700 board:dark:text-red-300"
+                    },
+                    "text": "{{_global.groupDelete?.error}}"
+                }
+            ]
+        }
+    ]
+}

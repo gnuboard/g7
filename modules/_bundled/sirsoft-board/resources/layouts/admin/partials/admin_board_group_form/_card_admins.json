@@ -1,0 +1,189 @@
+{
+    "meta": {
+        "is_partial": true,
+        "description": "Board Group Form - Admins Card"
+    },
+    "comment": "「그룹 관리자」 카드 — 고른 회원은 이 그룹 모든 게시판의 관리자 권한을 받고(S6), 관리자 화면에서 자기 그룹과 그 게시판만 본다(S7). 내가 가진 권한보다 넓게 줄 수 없어(S17) 그 게시판 권한 전부를 가진 관리자만 지정한다 — 아니면 카드가 잠기고 「최고 관리자만 바꿀 수 있습니다」를 보인다",
+    "id": "group_admins_card",
+    "type": "basic",
+    "name": "Div",
+    "props": {
+        "className": "board-admin-card"
+    },
+    "children": [
+        {
+            "type": "basic",
+            "name": "Div",
+            "props": {
+                "className": "board-flex-between board:mb-4"
+            },
+            "children": [
+                {
+                    "type": "basic",
+                    "name": "H3",
+                    "props": {
+                        "className": "board-card-title board:mb-0"
+                    },
+                    "text": "$t:sirsoft-board.admin.groups.form.cards.admins"
+                },
+                {
+                    "type": "basic",
+                    "name": "Span",
+                    "if": "{{_computed.adminsLocked}}",
+                    "props": {
+                        "className": "board:inline-flex board:items-center board:gap-1 board:text-xs board-text-muted"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Icon",
+                            "props": {
+                                "name": "lock",
+                                "className": "board:text-xs"
+                            }
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "text": "$t:sirsoft-board.admin.groups.form.super_admin_only"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "type": "basic",
+            "name": "Div",
+            "props": {
+                "className": "board-row-stack"
+            },
+            "children": [
+                {
+                    "type": "composite",
+                    "name": "TagInput",
+                    "actions": [
+                        {
+                            "comment": "그룹 관리자 후보 찾기 — 명단 회원 칸과 같은 규칙(300ms, 빈 검색어 금지, 검색어 표식)",
+                            "event": "onInputChange",
+                            "handler": "apiCall",
+                            "target": "/api/admin/users",
+                            "if": "{{String($event.target.value ?? '').trim() !== ''}}",
+                            "auth_required": true,
+                            "params": {
+                                "method": "GET",
+                                "body": {
+                                    "filters[0][field]": "all",
+                                    "filters[0][value]": "{{$event.target.value}}",
+                                    "filters[0][operator]": "like",
+                                    "per_page": 20
+                                }
+                            },
+                            "debounce": 300,
+                            "onSuccess": {
+                                "handler": "setState",
+                                "params": {
+                                    "adminSearchResults": "{{result.data?.data ?? []}}",
+                                    "adminSearchTerm": "{{String($event.target.value ?? '')}}"
+                                }
+                            },
+                            "onError": {
+                                "handler": "setState",
+                                "params": {
+                                    "adminSearchResults": [],
+                                    "adminSearchTerm": "{{String($event.target.value ?? '')}}"
+                                }
+                            }
+                        },
+                        {
+                            "comment": "그룹 관리자 확정 — uuid 와 사람 정보를 함께 갱신하고 검색 결과는 비운다",
+                            "type": "change",
+                            "handler": "setState",
+                            "params": {
+                                "target": "local",
+                                "hasChanges": true,
+                                "adminSearchResults": [],
+                                "adminSearchTerm": "",
+                                "form": {
+                                    "admin_uuids": "{{$event.target.value ?? []}}",
+                                    "admins": "{{ [...(_local.form?.admins ?? []), ...(_local.adminSearchResults ?? [])].filter(u => ($event.target.value ?? []).includes(u.uuid)).filter((u, i, a) => a.findIndex(x => x.uuid === u.uuid) === i) }}"
+                                }
+                            }
+                        }
+                    ],
+                    "props": {
+                        "data-testid": "board-group-admins",
+                        "searchResultsFor": "{{_local.adminSearchTerm ?? ''}}",
+                        "value": "{{_local.form?.admin_uuids ?? []}}",
+                        "options": "{{ [...(_local.form?.admins ?? []), ...(_local.adminSearchResults ?? [])].filter((u, i, a) => a.findIndex(x => x.uuid === u.uuid) === i).map(u => ({ value: u.uuid, label: u.name + ' (' + u.email + ')' })) }}",
+                        "placeholder": "$t:sirsoft-board.admin.groups.form.placeholders.search_users",
+                        "noOptionsMessage": "$t:sirsoft-board.admin.form.permissions.no_search_results",
+                        "className": "board:w-full",
+                        "defaultVariant": "green",
+                        "isSearchable": true,
+                        "disabled": "{{_computed.adminsLocked}}"
+                    }
+                },
+                {
+                    "type": "basic",
+                    "name": "Span",
+                    "if": "{{!!_local.errors?.admin_uuids || !!Object.keys(_local.errors ?? {}).find(k => k.startsWith('admin_uuids.'))}}",
+                    "props": {
+                        "className": "board-form-error-xs board:mt-1"
+                    },
+                    "text": "{{_local.errors?.admin_uuids?.[0] ?? Object.entries(_local.errors ?? {}).find(([k]) => k.startsWith('admin_uuids.'))?.[1]?.[0] ?? ''}}"
+                },
+                {
+                    "type": "basic",
+                    "name": "Div",
+                    "props": {
+                        "className": "board-alert-info board:text-xs"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Icon",
+                            "props": {
+                                "name": "fa-solid fa-circle-info",
+                                "className": "board:mt-0.5 board:shrink-0"
+                            }
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "props": {
+                                "className": "board:leading-relaxed"
+                            },
+                            "text": "$t:sirsoft-board.admin.groups.form.admins_delegate_notice"
+                        }
+                    ]
+                },
+                {
+                    "type": "basic",
+                    "name": "Div",
+                    "props": {
+                        "className": "board-alert-warning"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Icon",
+                            "props": {
+                                "name": "triangle-exclamation",
+                                "className": "board:text-amber-600 board:dark:text-amber-400 board:flex-shrink-0",
+                                "size": "sm"
+                            }
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "props": {
+                                "className": "board:text-xs board-tone-warning"
+                            },
+                            "text": "$t:sirsoft-board.admin.groups.form.admins_ceiling_notice"
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

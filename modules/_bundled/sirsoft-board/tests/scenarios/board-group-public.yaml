@@ -1,0 +1,29 @@
+feature: 게시판 그룹 사용자 표면 — 그룹 메인·게시판 모음 구획·그룹 최근글·사이트맵·알림
+
+description: |
+  그룹 메인 `/boards/group/{slug}` 은 그룹 정보와 읽을 수 있는 게시판(표시 순서)을 보이고, 게시판마다 최근 글을 묶어 받는다
+  (`boards/posts/recent?board_group=`). 제한 그룹은 비회원 401·명단 밖 403, 없는·사용 안 함 그룹은 404 다(S12).
+  게시판 모음(/boards)은 보는 사람이 접근할 수 있는 그룹만 메타에 싣고, 그룹이 하나도 없으면 메타 없이 지금과 같은 응답이다
+  (수용 기준 1). 사이트맵은 공개 그룹 메인만 싣는다. 새 글 관리자 알림은 `board_group_managers` 관계를 열어 두되 기본 수신자는 그대로다(D5).
+
+axes:
+  surface: [group_main, board_index, post_list, search, recent_posts, rss, sitemap, notification, user_layout]
+
+effects:
+  - group_main_statuses
+  - board_index_groups_meta_visible_only
+  - no_group_site_parity
+  - recent_posts_by_group
+  - group_main_lists_readable_boards_in_order
+  - recent_posts_by_group_bundled_and_capped
+  - sitemap_group_urls
+  - sitemap_group_index_follows_state
+  - group_managers_notification_relation
+  - group_main_seo_settings
+
+test_files:
+  - modules/_bundled/sirsoft-board/tests/Feature/BoardGroup/BoardGroupPublicApiTest.php
+  - modules/_bundled/sirsoft-board/tests/Feature/BoardGroup/BoardGroupNoGroupParityTest.php
+  - modules/_bundled/sirsoft-board/tests/Feature/Notification/NewPostGroupManagerRecipientTest.php
+  - modules/_bundled/sirsoft-board/tests/Feature/Seo/BoardGroupSeoTitleRenderingTest.php
+  - templates/_bundled/sirsoft-basic/__tests__/layouts/board-group-pages.test.ts

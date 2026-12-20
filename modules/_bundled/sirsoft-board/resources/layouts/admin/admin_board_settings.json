@@ -436,6 +436,7 @@
         "isNotificationReadOnly": "{{boardNotificationDefinitions?.data?.abilities?.can_update !== true}}",
         "identityPoliciesNoReadPermission": "{{!boardIdentityPolicies?.data?.abilities && _local.identityPoliciesLoadError === 'forbidden'}}",
         "isIdentityPolicyReadOnly": "{{boardIdentityPolicies?.data?.abilities?.can_update !== true}}",
+        "boardGroupRows": "{{(boards_list?.data?.data ?? []).map(b => ({id: b.id, name: b.name, board_group_id: b.board_group_id ?? null}))}}",
         "boardOptions": "{{(() => { const boards = boards_list?.data?.data ?? []; return boards.map(b => ({ value: b.id, label: b.name })); })()}}",
         "adminPermissions": "{{Object.entries(settings?.data?.basic_defaults?.default_board_permissions ?? {}).filter(([key]) => key.startsWith('admin.'))}}",
         "userPermissions": "{{Object.entries(settings?.data?.basic_defaults?.default_board_permissions ?? {}).filter(([key]) => !key.startsWith('admin.'))}}",

@@ -1,0 +1,59 @@
+<partial description="Board Group Form - Basic Card">
+  <!-- 「기본 정보」 카드 — 이름·주소(slug)·설명·순서·사용 여부. 주소는 그룹 메인 주소와 그룹 관리자 역할 이름에 들어가 만든 뒤에는 바꾸지 않는다. 사용 여부를 끄면 화면에서만 숨고 접근 제한은 계속 걸린다는 것(S3)을 바로 아래에 알린다. 그룹 관리자에게는 읽기 전용이다 -->
+  <div data-ref="group_basic_card" class="board-admin-card">
+    <div class="board-flex-between board:mb-4">
+      <h3 class="board-card-title board:mb-0">$t:sirsoft-board.admin.groups.form.cards.basic</h3>
+      <span data-if="{{_computed.basicLocked}}" class="board:inline-flex board:items-center board:gap-1 board:text-xs board-text-muted">
+        <icon name="lock" class="board:text-xs"/>
+        <span>$t:sirsoft-board.admin.groups.form.super_admin_only</span>
+      </span>
+    </div>
+    <div class="board-row-stack">
+      <div data-ref="group_field_name" class="board:space-y-2">
+        <label :required="true" class="board:block board-text-heading board:mb-1">
+          <span>$t:sirsoft-board.admin.groups.form.fields.name</span>
+          <span class="board-text-required">*</span>
+        </label>
+        <multilingual-input data-type="composite" data-testid="board-group-name-input" name="name" layout="tabs" placeholder="$t:sirsoft-board.admin.groups.form.placeholders.name" :maxLength="255" :required="true" disabled="{{_computed.basicLocked}}" error="{{_local.errors?.name?.[0] ?? Object.entries(_local.errors ?? {}).find(([k]) =&gt; k.startsWith('name.'))?.[1]?.[0] ?? ''}}"/>
+      </div>
+      <div data-ref="group_field_slug" class="board:space-y-2">
+        <label :required="true" class="board:block board-text-heading board:mb-1">
+          <span>$t:sirsoft-board.admin.groups.form.fields.slug</span>
+          <span class="board-text-required">*</span>
+        </label>
+        <input data-testid="board-group-slug-input" name="slug" type="text" aria-label="$t:sirsoft-board.admin.groups.form.fields.slug" placeholder="community" :required="true" disabled="{{!!route?.id || _computed.basicLocked}}" class="{{!!route?.id ? 'board-input-readonly board:font-mono board:border board:border-gray-200 board:dark:border-gray-600' : 'board:font-mono'}}"/>
+        <span data-if="{{!!_local.errors?.slug}}" data-testid="board-group-slug-error" class="board-form-error-xs board:mt-1">{{_local.errors?.slug?.[0] ?? ''}}</span>
+        <p class="board-form-hint">{{route?.id ? '$t:sirsoft-board.admin.groups.form.descriptions.slug_locked' : '$t:sirsoft-board.admin.groups.form.descriptions.slug'}}</p>
+      </div>
+      <div data-ref="group_field_description" class="board:space-y-2">
+        <label class="board:block board-text-heading board:mb-1">
+          <span>$t:sirsoft-board.admin.groups.form.fields.description</span>
+        </label>
+        <multilingual-input data-type="composite" name="description" layout="tabs" inputType="textarea" placeholder="$t:sirsoft-board.admin.groups.form.placeholders.description" :rows="3" :maxLength="2000" disabled="{{_computed.basicLocked}}" error="{{_local.errors?.description?.[0] ?? Object.entries(_local.errors ?? {}).find(([k]) =&gt; k.startsWith('description.'))?.[1]?.[0] ?? ''}}"/>
+        <p class="board-form-hint">$t:sirsoft-board.admin.groups.form.descriptions.description</p>
+      </div>
+      <div data-ref="group_field_order_active" class="board:grid board:grid-cols-1 board:gap-4">
+        <responsive on="640-" class="board:grid board:grid-cols-2 board:gap-4"/>
+        <div data-ref="group_field_display_order" class="board:space-y-2">
+          <label class="board:block board-text-heading board:mb-1">
+            <span>$t:sirsoft-board.admin.groups.form.fields.display_order</span>
+          </label>
+          <input name="display_order" type="number" :min="0" aria-label="$t:sirsoft-board.admin.groups.form.fields.display_order" disabled="{{_computed.basicLocked}}" class="board:w-32"/>
+          <span data-if="{{!!_local.errors?.display_order}}" class="board-form-error-xs board:mt-1">{{_local.errors?.display_order?.[0] ?? ''}}</span>
+          <p class="board-form-hint">$t:sirsoft-board.admin.groups.form.descriptions.display_order</p>
+        </div>
+        <div data-ref="group_field_is_active" class="board-flex-start board:justify-between">
+          <div class="board:flex-1">
+            <label class="board-text-heading">$t:sirsoft-board.admin.groups.form.fields.is_active</label>
+            <p class="board-form-hint">$t:sirsoft-board.admin.groups.form.descriptions.is_active</p>
+          </div>
+          <toggle data-type="composite" name="is_active" disabled="{{_computed.basicLocked}}" class="board:flex-shrink-0 board:ml-4"/>
+        </div>
+      </div>
+      <div data-ref="group_inactive_notice" data-testid="board-group-inactive-notice" data-if="{{_local.form?.is_active === false}}" class="board-alert-warning">
+        <icon name="triangle-exclamation" class="board:text-amber-600 board:dark:text-amber-400 board:flex-shrink-0" size="sm"/>
+        <span class="board:text-xs board-tone-warning">$t:sirsoft-board.admin.groups.form.inactive_notice</span>
+      </div>
+    </div>
+  </div>
+</partial>

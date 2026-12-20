@@ -7,17 +7,17 @@
 회원·비회원 주문상세의 클레임 신청 버튼은 상품 목록 바로 아래에서 환불 빨강·반품 주황·교환 파랑으로 표시한다. 공통 클레임 목록의 탭·페이지는 로컬 상태와 `replaceUrl`을 갱신한 뒤 `claims` 데이터소스만 동기 재조회하여 스크롤을 유지한다. 탭 대기 중에는 스피너와 `aria-disabled`·액션 가드를 함께 사용해 포커스와 중복 클릭 방지를 유지한다. 다른 비동기 신청·저장 버튼은 기존 `Icon` 스피너와 `disabled` 패턴을 따른다.
 
 <!-- @generated:layouts START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
-레이아웃 242개 (루트: `layouts` — 작성 지점은 `.g7.html`, 짝 `.json` 은 `php artisan layout:decompile <경로> --sync` 굽기 산출).
+레이아웃 244개 (루트: `layouts` — 작성 지점은 `.g7.html`, 짝 `.json` 은 `php artisan layout:decompile <경로> --sync` 굽기 산출).
 
 | 그룹 | 개수 |
 |---|---|
 | `(root)` | 2개 |
 | `auth` | 7개 |
-| `board` | 6개 |
+| `board` | 7개 |
 | `errors` | 7개 |
 | `mypage` | 19개 |
 | `page` | 1개 |
-| `partials` | 181개 |
+| `partials` | 182개 |
 | `search` | 1개 |
 | `shop` | 16개 |
 | `users` | 2개 |
@@ -34,6 +34,7 @@
 | `unsubscribe` | `auth` | 화면 | `_user_base` |
 | `boards` | `board` | 화면 | `_user_base` |
 | `form` | `board` | 화면 | `_user_base` |
+| `group` | `board` | 화면 | `_user_base` |
 | `index` | `board` | 화면 | `_user_base` |
 | `new` | `board` | 화면 | `_user_base` |
 | `popular` | `board` | 화면 | `_user_base` |
@@ -84,6 +85,7 @@
 | `_password_verify_modal` | `partials` | partial | - |
 | `_post_form` | `partials` | partial | - |
 | `_type_renderer` | `partials` | partial | - |
+| `_board_latest_card` | `partials` | partial | - |
 | `_admin_links` | `partials` | partial | - |
 | `_empty_states` | `partials` | partial | - |
 | `_loading_error` | `partials` | partial | - |
@@ -353,6 +355,7 @@
 | `/boards` | `board/boards` | - |
 | `/boards/popular` | `board/popular` | - |
 | `/boards/new` | `board/new` | - |
+| `/boards/group/:slug` | `board/group` | - |
 | `/board/:slug` | `board/index` | - |
 | `/board/:slug/write` | `board/form` | - |
 | `/board/:slug/:id` | `board/show` | - |
@@ -683,6 +686,9 @@ _user_base.g7.html (베이스 레이아웃)
 │   │       ├── _empty_states.g7.html (빈 상태)
 │   │       ├── _loading_error.g7.html (로딩/에러)
 │   │       ├── _rss_link.g7.html (RSS 피드 링크 — 게시판이 RSS 를 켠 때만 뜬다)
+│   │       ├── _manage_bar.g7.html (관리자 글 관리 줄 — 고른 글 이동·복사)
+│   │       ├── _relocate_modal.g7.html (글 이동·복사 대상 게시판 고르기)
+│   │       ├── _relocate_result_modal.g7.html (이동·복사 결과)
 │   │       └── _write_button.g7.html (글쓰기 버튼)
 │   ├── show.g7.html (게시글 상세)
 │   │   └── partials/board/show/
@@ -708,6 +714,9 @@ _user_base.g7.html (베이스 레이아웃)
 │   │       └── _password_verify_modal.g7.html (비밀번호 확인)
 │   ├── partials/board/_post_fields.g7.html (게시판별 글 추가 항목 반복 조각 — 글쓰기·수정 폼이 제목과 본문 편집기 사이에 부른다. 글 보기의 표는 partials/board/show/_post_extra_fields.g7.html)
 │   ├── partials/board/_guest_fields.g7.html (비회원 작성자 항목 반복 조각 — 운영자가 게시판 설정에서 켠 이메일, 추가 항목, 확장이 보탠 항목을 항목 계약대로 그림. 글쓰기 폼, 댓글, 답글 입력칸이 `data-each="boardGuestFieldGroup in …"` 안에서 부름)
+│   ├── group.g7.html (게시판 그룹 메인 — 그룹 안 게시판마다 최근글 카드, 받기 실패면 오류 안내·새로고침)
+│   │   └── partials/board/group/
+│   │       └── _board_latest_card.g7.html (게시판 최근글 카드 — 더보기·빈 상태)
 │   ├── new.g7.html (새글 모음 — 전체 게시판의 새 글·댓글을 한자리에)
 │   │   └── partials/board/new/
 │   │       ├── _list.g7.html (새글 목록 — 쪽 나눔 콜백이 기본 이동을 대체한다)

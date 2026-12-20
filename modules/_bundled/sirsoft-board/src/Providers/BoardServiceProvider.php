@@ -10,6 +10,7 @@ use App\Support\ContentMedia\ContentMediaRegistrar;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Route;
 use Modules\Sirsoft\Board\Console\Commands\AggregateBoardStatsCommand;
 use Modules\Sirsoft\Board\Console\Commands\PlaywrightSeedBoardPosts;
 use Modules\Sirsoft\Board\Console\Commands\PlaywrightSeedBoardReaction;
@@ -22,7 +23,10 @@ use Modules\Sirsoft\Board\Contracts\BoardDirectory;
 use Modules\Sirsoft\Board\DisplayName\BoardDisplayNames;
 use Modules\Sirsoft\Board\Fields\GuestAuthorFields;
 use Modules\Sirsoft\Board\Fields\PostFields;
+use Modules\Sirsoft\Board\Models\BoardGroup;
 use Modules\Sirsoft\Board\Repositories\AttachmentRepository;
+use Modules\Sirsoft\Board\Repositories\BoardGroupAccessRepository;
+use Modules\Sirsoft\Board\Repositories\BoardGroupRepository;
 use Modules\Sirsoft\Board\Repositories\BoardNewRepository;
 use Modules\Sirsoft\Board\Repositories\BoardPermissionRepository;
 use Modules\Sirsoft\Board\Repositories\BoardRepository;
@@ -30,6 +34,8 @@ use Modules\Sirsoft\Board\Repositories\BoardStatRepository;
 use Modules\Sirsoft\Board\Repositories\BoardTypeRepository;
 use Modules\Sirsoft\Board\Repositories\CommentRepository;
 use Modules\Sirsoft\Board\Repositories\Contracts\AttachmentRepositoryInterface;
+use Modules\Sirsoft\Board\Repositories\Contracts\BoardGroupAccessRepositoryInterface;
+use Modules\Sirsoft\Board\Repositories\Contracts\BoardGroupRepositoryInterface;
 use Modules\Sirsoft\Board\Repositories\Contracts\BoardNewRepositoryInterface;
 use Modules\Sirsoft\Board\Repositories\Contracts\BoardPermissionRepositoryInterface;
 use Modules\Sirsoft\Board\Repositories\Contracts\BoardRepositoryInterface;
@@ -126,6 +132,8 @@ class BoardServiceProvider extends BaseModuleServiceProvider
      */
     protected array $repositories = [
         AttachmentRepositoryInterface::class => AttachmentRepository::class,
+        BoardGroupAccessRepositoryInterface::class => BoardGroupAccessRepository::class,
+        BoardGroupRepositoryInterface::class => BoardGroupRepository::class,
         BoardNewRepositoryInterface::class => BoardNewRepository::class,
         BoardPermissionRepositoryInterface::class => BoardPermissionRepository::class,
         BoardRepositoryInterface::class => BoardRepository::class,
@@ -186,6 +194,10 @@ class BoardServiceProvider extends BaseModuleServiceProvider
     public function boot(): void
     {
         parent::boot();
+
+        // 관리자 그룹 라우트의 `{board_group}` 바인딩 — 권한 범위 메타(resource_route_key = board_group)와 같은 이름이라
+        // 권한 미들웨어가 그 그룹 행으로 범위를 판정한다(1.3.4)
+        Route::model('board_group', BoardGroup::class);
 
         // 요청 처리에 끼어드는 부수효과는 활성일 때만 건다
         if (! method_exists($this, 'isExtensionActive') || $this->isExtensionActive()) {

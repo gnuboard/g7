@@ -1,0 +1,103 @@
+{
+    "index": {
+        "title": "게시판 그룹",
+        "description": "게시판을 주제별로 묶고, 필요하면 묶음 전체를 명단의 회원·역할만 보게 합니다.",
+        "reorder": "순서 변경",
+        "add_group": "새 그룹",
+        "total_count": "전체 {{count}}개",
+        "empty": "아직 그룹이 없습니다. 「새 그룹」으로 만드세요.",
+        "inactive_notice": "「사용 안 함」 그룹은 사용자 화면의 그룹 구획·그룹 메인에서만 숨습니다. 접근 제한은 사용 여부와 무관하게 계속 걸립니다.",
+        "refresh": "목록 새로고침"
+    },
+    "columns": {
+        "order": "순서",
+        "name": "그룹",
+        "slug": "주소",
+        "boards": "게시판",
+        "access": "접근",
+        "admins": "그룹 관리자",
+        "is_active": "사용"
+    },
+    "badges": {
+        "restricted": "접근 제한",
+        "active": "사용",
+        "inactive": "사용 안 함"
+    },
+    "actions": {
+        "copy_url": "주소 복사",
+        "edit": "수정",
+        "delete": "삭제"
+    },
+    "messages": {
+        "url_copied": "그룹 메인 주소를 복사했습니다. 테마 설정 → 메뉴의 「링크」 항목에 붙여 넣으세요.",
+        "url_copy_failed": "주소를 복사하지 못했습니다. 주소 칸을 직접 선택해 복사하세요."
+    },
+    "reorder": {
+        "title": "그룹 순서 변경",
+        "description": "끌거나 ▲▼ 로 순서를 바꿉니다. 사용자 「전체 게시판」의 그룹 구획과 관리자 게시판 목록의 그룹 묶기가 이 순서를 따릅니다."
+    },
+    "delete": {
+        "title": "그룹 삭제",
+        "confirm": "「{{name}}」 그룹을 삭제합니다",
+        "boards_count": "소속 게시판 {{count}}개",
+        "no_boards": "소속 게시판이 없습니다.",
+        "release": "그룹 해제",
+        "release_hint": "게시판이 「그룹 없음」이 됩니다.",
+        "release_warning": "접근 제한이 풀려 게시판 권한만으로 판정됩니다. 지금보다 많은 사람에게 보일 수 있습니다.",
+        "move": "다른 그룹으로 옮기기",
+        "no_targets": "옮길 수 있는 다른 그룹이 없습니다.",
+        "target_label": "옮길 그룹",
+        "keep_notice": "게시판과 글은 삭제되지 않습니다."
+    },
+    "form": {
+        "title_create": "새 게시판 그룹",
+        "title_edit": "게시판 그룹 수정",
+        "description": "그룹 정보·소속 게시판·접근 제한·그룹 관리자를 정합니다.",
+        "group_admin_banner": "그룹 관리자는 「접근 제한」 카드만 바꿀 수 있습니다. 나머지는 최고 관리자가 바꿉니다.",
+        "super_admin_only": "최고 관리자만 바꿀 수 있습니다",
+        "cards": {
+            "basic": "기본 정보",
+            "main_url": "그룹 메인 주소",
+            "access": "접근 제한",
+            "admins": "그룹 관리자",
+            "boards": "소속 게시판"
+        },
+        "fields": {
+            "name": "이름",
+            "slug": "주소",
+            "description": "설명",
+            "display_order": "순서",
+            "is_active": "사용",
+            "use_access_restriction": "접근 제한",
+            "access_roles": "명단 역할",
+            "access_users": "명단 회원"
+        },
+        "placeholders": {
+            "name": "예: 커뮤니티",
+            "description": "그룹 메인 머리에 보이는 설명",
+            "access_roles": "역할 선택",
+            "search_users": "이름·이메일로 검색",
+            "boards": "게시판 이름·주소로 찾기"
+        },
+        "descriptions": {
+            "slug": "영문 소문자·숫자·하이픈. 그룹 메인 주소(/boards/group/주소)가 됩니다. 만든 뒤에는 바꿀 수 없습니다.",
+            "slug_locked": "주소는 만든 뒤에 바꿀 수 없습니다.",
+            "description": "HTML 은 쓸 수 없습니다.",
+            "display_order": "작은 수가 먼저 나옵니다. 목록의 「순서 변경」으로도 바꿀 수 있습니다.",
+            "is_active": "끄면 사용자 화면의 그룹 구획·그룹 메인에서 숨습니다.",
+            "use_access_restriction": "켜면 이 그룹의 게시판은 아래 명단(역할·회원)에 든 사람만 봅니다. 비회원은 볼 수 없습니다."
+        },
+        "inactive_notice": "사용을 꺼도 접근 제한은 계속 걸립니다. 그룹 구획과 그룹 메인만 숨습니다.",
+        "main_url_hint": "그룹 메인은 메뉴에 자동으로 붙지 않습니다. 테마 설정 → 메뉴의 「링크」 항목에 이 주소를 넣으면 메뉴에 연결됩니다.",
+        "boards_empty": "소속 게시판이 없습니다.",
+        "boards_current_group": "지금 {{group}}",
+        "boards_no_options": "맞는 게시판이 없습니다",
+        "boards_move_notice": "저장하면 다음 게시판을 원래 그룹에서 이 그룹으로 옮깁니다: {{boards}}. 원래 그룹의 접근 제한과 그룹 관리자 위임은 더 이상 걸리지 않습니다.",
+        "boards_release_notice": "저장하면 다음 게시판이 이 그룹에서 빠져 「그룹 없음」이 됩니다: {{boards}}. 이 그룹이 접근을 제한하고 있었다면 더 많은 사람에게 보일 수 있습니다.",
+        "boards_rules_notice": "그룹에 넣은 게시판은 이 그룹의 접근 제한과 그룹 관리자 위임을 따릅니다. 그 게시판 권한 전부를 가진 관리자만 넣을 수 있고, 한 게시판이라도 막히면 그룹 정보까지 아무것도 저장하지 않습니다.",
+        "access_empty_warning": "명단이 비어 있습니다. 이대로 저장하면 최고 관리자·그룹 관리자·게시판 관리자·스텝만 볼 수 있습니다.",
+        "access_and_notice": "명단과 게시판 권한을 모두 만족해야 봅니다. 명단에 들어도 게시판 읽기 권한이 없으면 못 보고, 권한이 있어도 명단 밖이면 못 봅니다. 최고 관리자·그룹 관리자·게시판 관리자·스텝은 명단과 무관하게 봅니다.",
+        "admins_delegate_notice": "그룹 게시판의 모든 권한을 위임합니다. 그룹 관리자는 관리자 화면에서 자기 그룹과 그 게시판만 봅니다.",
+        "admins_ceiling_notice": "내가 가진 권한보다 넓은 권한은 줄 수 없습니다. 그룹 게시판 권한 전부를 가진 관리자만 그룹 관리자를 지정할 수 있습니다."
+    }
+}

@@ -1,0 +1,197 @@
+<!-- 게시판 그룹 목록 화면(1.3.4). 그룹은 게시판 몇 개를 한 주제로 묶고, 필요하면 그 묶음 전체를 명단의 회원·역할만 보게 잠그는 단위다. 표 한 줄이 그룹 하나이고, 행에서 그룹 메인 주소 복사·수정·삭제를 한다. 그룹 관리자는 「본인만」 범위로 자기 그룹만 받는다(서버가 거른다) — 순서 변경·새 그룹 버튼은 응답의 abilities 로 잠긴다 -->
+<layout name="admin_board_groups_index" version="1.0.0" extends="_admin_base">
+  <meta title="$t:sirsoft-board.admin.groups.index.title" description="$t:sirsoft-board.admin.groups.index.description"/>
+  <!-- 목록 본체 — 쪽 번호·쪽당 개수를 URL 에서 받는다. 그룹 수는 보통 몇 개라 기본 쪽당 50 이다. 수정·삭제 뒤 돌아오면 다시 받아야 하므로 refetchOnMount -->
+  <data-source id="board_groups" label_key="$t:sirsoft-board.editor.data_source.board_groups" type="api" endpoint="/api/modules/sirsoft-board/admin/board-groups" method="GET" :auto_fetch="true" :auth_required="true" :refetchOnMount="true" loading_strategy="progressive">
+    <params page="{{query.page || 1}}" per_page="{{query.per_page || 50}}"/>
+    <error-handling>
+      <on-code code="403">
+        <show-error-page target="content"/>
+      </on-code>
+    </error-handling>
+  </data-source>
+  <permissions>
+    <permission>sirsoft-board.board_groups.read</permission>
+  </permissions>
+  <transition-overlay>
+    <wait-for>board_groups</wait-for>
+  </transition-overlay>
+  <slot name="content">
+    <div data-ref="board_groups_content" class="board-admin-page-content-fluid">
+      <responsive on="portable" class="board-admin-page-content-fluid-compact"/>
+      <page-header data-type="composite" data-ref="page_header" title="$t:sirsoft-board.admin.groups.index.title" description="$t:sirsoft-board.admin.groups.index.description">
+        <button data-ref="refresh_button" data-testid="board-groups-refresh" type="button" class="board-btn-icon" aria-label="$t:sirsoft-board.admin.groups.index.refresh">
+          <on type="click">
+            <!-- 새로고침은 보고 있던 쪽을 그대로 다시 받는다 — 쪽 번호·쪽당 개수는 둔다 -->
+            <refetch-data-source dataSourceId="board_groups"/>
+          </on>
+          <icon name="arrows-rotate" class="board:text-xl"/>
+        </button>
+        <!-- 순서 변경 단추는 늘 그린다 — 받기 전에 없다가 받은 뒤 생기면 머리 단추들이 밀린다. 순서를 바꿀 수 없으면(전체 범위 권한 없음·그룹 2개 미만·받는 중) 잠근다 -->
+        <button data-ref="group_reorder_button" data-testid="board-group-reorder-button" type="button" class="board-flex-center board-btn board-btn-secondary" disabled="{{board_groups?.data?.abilities?.can_reorder !== true || (board_groups?.data?.pagination?.total ?? 0) &lt; 2 || _global.groupReorderLoading === true}}">
+          <on type="click">
+            <!-- 순서 변경 창을 연다. 보고 있는 쪽과 무관하게 **전체 그룹**을 지금 순서로 새로 받아 싣는다 — 서버는 전체 목록이 아니면 저장을 거부한다(그 사이 다른 관리자가 그룹을 만들거나 지우면 422). 받은 순서를 원본으로도 남겨 바뀐 것이 없으면 저장을 잠근다(게시판 순서 변경 창과 같은 모양) -->
+            <sequence>
+              <set-state target="global" :groupReorderLoading="true"/>
+              <api-call :auth_required="true" target="/api/modules/sirsoft-board/admin/board-groups" method="GET">
+                <success>
+                  <set-state target="global" :groupReorderLoading="false" :groupReorderSaving="false" :groupReorderError="null" groupReorderItems="{{(response?.data?.data ?? []).map(g =&gt; ({id: g.id, slug: g.slug, name: g.localized_name, is_active: g.is_active}))}}" groupReorderOriginal="{{(response?.data?.data ?? []).map(g =&gt; ({id: g.id, slug: g.slug, name: g.localized_name, is_active: g.is_active}))}}"/>
+                  <open-modal target="board_group_reorder_modal"/>
+                </success>
+                <fail>
+                  <set-state target="global" :groupReorderLoading="false"/>
+                  <toast type="error" message="{{error.message}}"/>
+                </fail>
+                <body :per_page="200"/>
+              </api-call>
+            </sequence>
+          </on>
+          <icon data-if="{{_global.groupReorderLoading}}" name="spinner" class="board-spinner-sm"/>
+          <icon data-if="{{!_global.groupReorderLoading}}" name="fa-solid fa-arrow-down-short-wide" class="board:text-base"/>
+          <span>$t:sirsoft-board.admin.groups.index.reorder</span>
+        </button>
+        <a href="/admin/boards/groups/create" data-ref="add_group_button" data-testid="board-group-create-button" disabled="{{board_groups?.data?.abilities?.can_create !== true}}" class="board-button board-flex-center board:gap-2 board:px-4 board:py-2 board:bg-gray-900 board:dark:bg-white board:text-white board:dark:text-gray-900 board:rounded-lg board:hover:bg-gray-800 board:dark:hover:bg-gray-100 board:transition-colors board:aria-disabled:opacity-50 board:aria-disabled:cursor-not-allowed">
+          <on type="click">
+            <!-- 새 그룹 만들기 화면으로 -->
+            <navigate/>
+          </on>
+          <icon name="plus" class="board:text-xl"/>
+          <span>$t:sirsoft-board.admin.groups.index.add_group</span>
+        </a>
+      </page-header>
+      <div data-ref="table_header_bar" class="board-flex-between board:flex-wrap board:gap-3 board:mb-4">
+        <span data-ref="total_count" class="board-text-label"><blur-until-loaded sources="board_groups"/>$t:sirsoft-board.admin.groups.index.total_count|count={{board_groups?.data?.pagination?.total ?? 0}}</span>
+        <select name="per_page" data-ref="per_page_select" data-testid="board-groups-per-page" aria-label="$t:common.per_page" class="board:w-36" value="{{query.per_page || '50'}}">
+          <options>
+            <option value="20">$t:sirsoft-board.admin.posts.per_page.20</option>
+            <option value="50">$t:sirsoft-board.admin.posts.per_page.50</option>
+            <option value="100">$t:sirsoft-board.admin.posts.per_page.100</option>
+          </options>
+          <on type="change">
+            <!-- 한 쪽에 몇 개 — 개수를 바꾸면 쪽 번호의 뜻이 달라지므로 1 로 되돌린다 -->
+            <navigate path="/admin/boards/groups" :mergeQuery="true" :replace="true">
+              <query per_page="{{$event.target.value}}" :page="1"/>
+            </navigate>
+          </on>
+        </select>
+      </div>
+      <!-- 좁은 화면에서도 열을 접지 않고 가로로 민다(5-0 시안) — 반응형 전환 폭을 0 으로 두어 표 모양을 유지한다 -->
+      <div data-ref="groups_table_frame" class="board:overflow-x-auto">
+        <data-grid data-type="composite" data-ref="board_groups_data_grid" data-testid="board-groups-grid" pageHref="/admin/boards/groups?page={page}" :pageHrefMergeQuery="true" rowLabelField="localized_name" :data-blur-until-loaded="true" data="{{board_groups?.data?.data}}" :pagination="true" :alwaysShowPagination="false" pageSize="{{Number(query.per_page || 50)}}" :serverSidePagination="true" serverCurrentPage="{{board_groups?.data?.pagination?.current_page ?? 1}}" serverTotalPages="{{board_groups?.data?.pagination?.last_page ?? null}}" serverHasMorePages="{{board_groups?.data?.pagination?.has_more_pages ?? false}}" idField="id" :showColumnSelector="false" :responsiveBreakpoint="0" emptyMessage="{{board_groups === undefined ? '' : (board_groups === null ? $t('sirsoft-board.common.list_load_failed') : $t('sirsoft-board.admin.groups.index.empty'))}}">
+          <column field="display_order" header="$t:sirsoft-board.admin.groups.columns.order" :sortable="false">
+            <cell>
+              <span class="board:text-sm board:tabular-nums board-text-muted">{{row.display_order}}</span>
+            </cell>
+          </column>
+          <column field="localized_name" header="$t:sirsoft-board.admin.groups.columns.name" :sortable="false">
+            <cell>
+              <a href="/admin/boards/groups/{{row.id}}/edit" data-testid="board-group-name-{{row.slug}}" class="board:font-medium board:text-gray-900 board:dark:text-white board:hover:underline board:whitespace-nowrap">
+                <on type="click">
+                  <!-- 이름을 눌러도 수정 화면으로 간다 — 행 끝의 연필 아이콘과 같은 곳 -->
+                  <navigate/>
+                </on>
+                {{row.localized_name}}
+              </a>
+            </cell>
+          </column>
+          <column field="slug" header="$t:sirsoft-board.admin.groups.columns.slug" :sortable="false">
+            <cell>
+              <span class="board:text-sm board:font-mono board-text-muted board:whitespace-nowrap">{{row.slug}}</span>
+            </cell>
+          </column>
+          <column field="boards_count" header="$t:sirsoft-board.admin.groups.columns.boards" :sortable="false">
+            <cell>
+              <span class="board:text-sm board:tabular-nums">{{row.boards_count ?? 0}}</span>
+            </cell>
+          </column>
+          <column field="use_access_restriction" header="$t:sirsoft-board.admin.groups.columns.access" :sortable="false">
+            <cell>
+              <!-- 「접근 제한」 칩 — 주황, 자물쇠 + 글자(5-0 시안). 제한 없는 그룹은 줄표 -->
+              <span data-testid="board-group-restricted-{{row.slug}}" data-if="{{row.use_access_restriction === true}}" class="board:inline-flex board:items-center board:gap-1 board:px-2 board:py-0.5 board:rounded-full board:text-xs board:font-medium board:whitespace-nowrap board:bg-orange-100 board:text-orange-800 board:dark:bg-orange-900/40 board:dark:text-orange-200">
+                <icon name="lock" class="board:text-xs"/>
+                <span>$t:sirsoft-board.admin.groups.badges.restricted</span>
+              </span>
+              <span data-if="{{row.use_access_restriction !== true}}" class="board-text-muted board:whitespace-nowrap">-</span>
+            </cell>
+          </column>
+          <column field="admins_count" header="$t:sirsoft-board.admin.groups.columns.admins" :sortable="false">
+            <cell>
+              <span class="board:text-sm board:tabular-nums">{{row.admins_count ?? 0}}</span>
+            </cell>
+          </column>
+          <column field="is_active" header="$t:sirsoft-board.admin.groups.columns.is_active" :sortable="false">
+            <cell>
+              <span data-if="{{row.is_active === true}}" class="board:inline-flex board:items-center board:px-2 board:py-0.5 board:rounded-full board:text-xs board:font-medium board:whitespace-nowrap board:bg-green-100 board:text-green-800 board:dark:bg-green-900/40 board:dark:text-green-200">$t:sirsoft-board.admin.groups.badges.active</span>
+              <span data-if="{{row.is_active !== true}}" class="board:inline-flex board:items-center board:px-2 board:py-0.5 board:rounded-full board:text-xs board:font-medium board:whitespace-nowrap board:bg-gray-100 board:text-gray-700 board:dark:bg-gray-700 board:dark:text-gray-200">$t:sirsoft-board.admin.groups.badges.inactive</span>
+            </cell>
+          </column>
+          <column field="actions" header="$t:common.actions" :sortable="false">
+            <cell>
+              <div class="board-flex-center board:gap-1 board:justify-end board:whitespace-nowrap">
+                <button type="button" data-testid="board-group-copy-url-{{row.slug}}" class="board:px-2.5 board:py-1 board:text-xs board-btn board-btn-secondary board:rounded-md">
+                  <on type="click">
+                    <!-- 그룹 메인 주소(D6)를 사이트 주소와 합쳐 클립보드에 넣는다. 테마 설정 → 메뉴의 「링크」 항목에 붙여 넣으면 헤더 메뉴에 연결된다. 복사가 막히면(보안 컨텍스트 아님 등) 실패로 알린다 -->
+                    <action handler="sirsoft-board.copyToClipboard" text="{{row.main_absolute_url ?? ''}}">
+                      <success>
+                        <conditions>
+                          <when if="{{result === true}}">
+                            <toast type="success" message="$t:sirsoft-board.admin.groups.messages.url_copied"/>
+                          </when>
+                          <else>
+                            <toast type="error" message="$t:sirsoft-board.admin.groups.messages.url_copy_failed"/>
+                          </else>
+                        </conditions>
+                      </success>
+                    </action>
+                  </on>
+                  <span>$t:sirsoft-board.admin.groups.actions.copy_url</span>
+                </button>
+                <a href="/admin/boards/groups/{{row.id}}/edit" data-testid="board-group-edit-{{row.slug}}" aria-label="$t:sirsoft-board.admin.groups.actions.edit" title="$t:sirsoft-board.admin.groups.actions.edit" class="board:p-1.5 board-text-muted board:hover:text-blue-600 board:dark:hover:text-blue-400">
+                  <on type="click">
+                    <!-- 수정 화면으로. 그룹 관리자는 같은 화면에서 접근 제한 카드만 고칠 수 있다 -->
+                    <navigate/>
+                  </on>
+                  <icon name="pencil" class="board:text-sm"/>
+                </a>
+                <button type="button" data-testid="board-group-delete-{{row.slug}}" aria-label="$t:sirsoft-board.admin.groups.actions.delete" title="$t:sirsoft-board.admin.groups.actions.delete" disabled="{{row.abilities?.can_delete !== true || _global.groupDeletePreviewLoading}}" class="board:p-1.5 board-text-muted board:hover:text-red-600 board:dark:hover:text-red-400 board:disabled:opacity-40 board:disabled:cursor-not-allowed">
+                  <on type="click">
+                    <!-- 삭제 창을 열기 전에 소속 게시판과 옮길 수 있는 그룹을 받는다 — 창이 그 목록으로 라디오·경고를 그린다. 기본 선택은 「다른 그룹으로 옮기기」(5-0 시안), 옮길 그룹이 없으면 「그룹 해제」 -->
+                    <sequence>
+                      <set-state target="global" :groupDeletePreviewLoading="true"/>
+                      <api-call :auth_required="true" target="/api/modules/sirsoft-board/admin/board-groups/{{row.id}}/delete-preview" method="GET">
+                        <success>
+                          <set-state target="global" :groupDeletePreviewLoading="false" groupDelete="{{({id: row.id, preview: response?.data, action: (response?.data?.targets ?? []).length &gt; 0 ? 'move' : 'release', target: (response?.data?.targets ?? [])[0]?.id ?? null, saving: false, error: null})}}"/>
+                          <open-modal target="board_group_delete_modal"/>
+                        </success>
+                        <fail>
+                          <set-state target="global" :groupDeletePreviewLoading="false"/>
+                          <toast type="error" message="{{error.message}}"/>
+                        </fail>
+                      </api-call>
+                    </sequence>
+                  </on>
+                  <icon name="trash" class="board:text-sm"/>
+                </button>
+              </div>
+            </cell>
+          </column>
+          <on type="change" event="onPageChange">
+            <!-- 쪽 이동은 URL 로 남긴다 -->
+            <navigate path="/admin/boards/groups" :mergeQuery="true">
+              <query page="{{$args[0]}}"/>
+            </navigate>
+          </on>
+        </data-grid>
+      </div>
+      <!-- 안내 상자(S3) — 「사용 안 함」은 화면 표시만 끈다. 접근 제한은 사용 여부와 무관하게 계속 걸린다 -->
+      <div data-ref="inactive_notice" class="board-alert-info board:mt-4 board:text-xs">
+        <icon name="fa-solid fa-circle-info" class="board:mt-0.5 board:shrink-0"/>
+        <span class="board:leading-relaxed">$t:sirsoft-board.admin.groups.index.inactive_notice</span>
+      </div>
+    </div>
+  </slot>
+  <!-- 그룹 삭제 창 — 목록 행의 휴지통이 삭제 미리보기를 받아 `_global.groupDelete` 에 싣고 연다 -->
+  <modal src="partials/admin_board_groups_index/_modal_board_group_delete.g7.html"/>
+  <!-- 그룹 순서 변경 창 — 목록의 「순서 변경」이 전체 그룹을 `_global.groupReorderItems` 에 싣고 연다 -->
+  <modal src="partials/admin_board_groups_index/_modal_board_group_reorder.g7.html"/>
+</layout>

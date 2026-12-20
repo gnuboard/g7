@@ -147,7 +147,8 @@
     "show_title": "Post",
     "write_title": "Write Post",
     "edit_title": "Edit Post",
-    "new_title": "New Posts"
+    "new_title": "New Posts",
+    "group_title": "Board group"
   },
   "shop": {
     "list_title": "Products",

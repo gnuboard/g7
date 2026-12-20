@@ -4,6 +4,12 @@
 형식은 [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/)를 따르며,
 [Semantic Versioning](https://semver.org/lang/ko/)을 준수합니다.
 
+## [1.1.7] - 2026-12-20
+
+### Fixed
+
+- 설정 화면 「중복 판정 기준」에서 라디오 동그라미를 직접 누르면 선택이 바뀌지 않던 문제를 고쳤습니다. 이제 동그라미·글자 어디를 눌러도, 키보드(Space·방향키)로 골라도 고른 항목으로 바뀝니다.
+
 ## [1.1.6] - 2026-11-27
 
 ### Changed
