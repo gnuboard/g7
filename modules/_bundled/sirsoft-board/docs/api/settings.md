@@ -269,6 +269,8 @@ HTTP/1.1 200
             "meta_boards_description": "",
             "meta_board_title": "{board_name}",
             "meta_board_description": "{board_description}",
+            "meta_board_group_title": "{group_name}",
+            "meta_board_group_description": "{group_description}",
             "meta_post_title": "{board_name} - {post_title}",
             "meta_post_description": "",
             "seo_boards": true,
@@ -418,6 +420,8 @@ HTTP/1.1 200
 | seo.meta_boards_description | body | string | 아니오 | max 1000 | 게시판 목록 페이지의 메타 설명 템플릿 |
 | seo.meta_board_title | body | string | 아니오 | max 500 | 개별 게시판 페이지의 메타 제목 템플릿 (예: `{board_name}`) |
 | seo.meta_board_description | body | string | 아니오 | max 1000 | 개별 게시판 페이지의 메타 설명 템플릿 (예: `{board_description}`) |
+| seo.meta_board_group_title | body | string | 아니오 | max 500 | 게시판 그룹 메인 페이지의 메타 제목 템플릿 (예: `{group_name}`) |
+| seo.meta_board_group_description | body | string | 아니오 | max 1000 | 게시판 그룹 메인 페이지의 메타 설명 템플릿 (예: `{group_description}`) |
 | seo.meta_post_title | body | string | 아니오 | max 500 | 게시글 상세 페이지의 메타 제목 템플릿 (예: `{board_name} - {post_title}`) |
 | seo.meta_post_description | body | string | 아니오 | max 1000 | 게시글 상세 페이지의 메타 설명 템플릿 |
 | seo.seo_boards | body | boolean | 아니오 | — | 게시판 목록 페이지의 SEO 페이지 생성 활성화 여부 |
@@ -765,6 +769,8 @@ HTTP/1.1 200
             "meta_boards_description": "",
             "meta_board_title": "{board_name}",
             "meta_board_description": "{board_description}",
+            "meta_board_group_title": "{group_name}",
+            "meta_board_group_description": "{group_description}",
             "meta_post_title": "{board_name} - {post_title}",
             "meta_post_description": "",
             "seo_boards": true,

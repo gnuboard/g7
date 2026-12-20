@@ -56,6 +56,8 @@ describe('TemplateMenuField', () => {
     expect(next[0]).toMatchObject({ kind: 'link', url: '', is_active: true, visibility: 'all' });
     expect(next[0].id).toMatch(/^[A-Za-z0-9_-]{1,40}$/);
     expect(screen.getByTestId('template-menu-url')).toBeTruthy();
+    // 링크 주소 아래 게시판 그룹 메인 주소를 가져오는 길 — 안내 상자(게시판 그룹 5-0 시안, 부채 D4)
+    expect(screen.getByTestId('template-menu-url-group-notice').getAttribute('role')).toBe('note');
   });
 
   // @scenario case=menu_editor

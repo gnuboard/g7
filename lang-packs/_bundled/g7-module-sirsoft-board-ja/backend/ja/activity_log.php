@@ -27,6 +27,9 @@ return [
         'move' => '移動',
         'remove' => 'リアクション取消',
         'cancel' => 'キャンセル',
+        'access_change' => 'アクセスリストの変更',
+        'admins_change' => 'グループ管理者の変更',
+        'group_change' => '所属グループの変更',
     ],
     'description' => [
         'board_index' => '掲示板一覧閲覧',
@@ -78,6 +81,12 @@ return [
         'comment_reaction_add' => 'コメント反応登録 (掲示板: :board_name, 投稿 ID: :post_id, コメント ID: :comment_id, タイプ: :reaction_type)',
         'comment_reaction_change' => 'コメント反応変更 (掲示板: :board_name, 投稿 ID: :post_id, コメント ID: :comment_id, タイプ: :reaction_type)',
         'comment_reaction_remove' => 'コメント反応キャンセル (掲示板: :board_name, 投稿 ID: :post_id, コメント ID: :comment_id)',
+        'board_group_create' => '掲示板グループの作成 (:group_name)',
+        'board_group_update' => '掲示板グループの編集 (:group_name)',
+        'board_group_delete' => '掲示板グループの削除 (:group_name)',
+        'board_group_access_change' => '掲示板グループのアクセスリストの変更 (:group_name)',
+        'board_group_admins_change' => '掲示板グループの管理者の変更 (:group_name)',
+        'board_group_change' => '掲示板の所属グループの変更 (:board_name: :from → :to)',
     ],
     'fields' => [
         'name' => '掲示板名',
@@ -128,5 +137,8 @@ return [
         'content' => '内容',
         'use_scrap' => 'スクラップ使用',
         'use_comment_reaction' => 'コメント反応使用',
+        'use_access_restriction' => 'アクセス制限',
+        'display_order' => '並び順',
+        'board_group_id' => '所属グループ',
     ],
 ];

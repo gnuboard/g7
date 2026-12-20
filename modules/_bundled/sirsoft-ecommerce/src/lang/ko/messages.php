@@ -1458,6 +1458,7 @@ return [
     'product_inquiry' => [
         // 게시판의 글 이동 창이 건너뛴 사유로 보인다
         'relocate_blocked' => '상품 문의와 연결된 글은 다른 게시판으로 옮길 수 없습니다.',
+        'group_restriction_blocked' => '상품 문의 게시판은 접근 제한 그룹에 넣을 수 없습니다. 상품 화면의 문의 목록은 게시판 접근 명단을 거치지 않습니다.',
         'admin_list_retrieved' => '상품문의 목록을 조회했습니다.',
         'admin_deleted' => '상품문의를 삭제했습니다.',
         'admin_bulk_deleted' => ':count개의 상품문의를 삭제했습니다.',

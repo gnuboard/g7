@@ -1117,6 +1117,17 @@ class LayoutMarkupRoundTripCorpusTest extends LayoutMarkupTestCase
         // ── 게시판 설정 글쓰기 탭의 비회원 작성자 항목 추가 창 — 커밋 전 점검(2026-11-13)의 선별 시험이 찾았다.
         'modules/_bundled/sirsoft-board/resources/layouts/admin/partials/admin_board_form/_guest_author_field_form_modal.g7.html',
         'modules/_bundled/sirsoft-board/resources/layouts/admin/partials/admin_board_posts_index/_relocate_modal.g7.html',
+        // 게시판 그룹 관리 화면(1.3.4) — 그룹 목록·삭제·순서 창, 그룹 추가/수정 카드(소속 게시판 카드 포함), 게시판 목록 카드 본문
+        'modules/_bundled/sirsoft-board/resources/layouts/admin/admin_board_group_form.g7.html',
+        'modules/_bundled/sirsoft-board/resources/layouts/admin/admin_board_groups_index.g7.html',
+        'modules/_bundled/sirsoft-board/resources/layouts/admin/partials/admin_board_group_form/_card_access.g7.html',
+        'modules/_bundled/sirsoft-board/resources/layouts/admin/partials/admin_board_group_form/_card_admins.g7.html',
+        'modules/_bundled/sirsoft-board/resources/layouts/admin/partials/admin_board_group_form/_card_basic.g7.html',
+        'modules/_bundled/sirsoft-board/resources/layouts/admin/partials/admin_board_group_form/_card_boards.g7.html',
+        'modules/_bundled/sirsoft-board/resources/layouts/admin/partials/admin_board_group_form/_card_main_url.g7.html',
+        'modules/_bundled/sirsoft-board/resources/layouts/admin/partials/admin_board_groups_index/_modal_board_group_delete.g7.html',
+        'modules/_bundled/sirsoft-board/resources/layouts/admin/partials/admin_board_groups_index/_modal_board_group_reorder.g7.html',
+        'modules/_bundled/sirsoft-board/resources/layouts/admin/partials/admin_board_index/_board_card_body.g7.html',
         // ── 회원 혜택 — 쿠폰 발급 알림 구획·쇼핑몰 설정 쿠폰 탭, 2단계 인증 회원 카드, 회원 화면(쿠폰존·쿠폰함·
         // 내 리뷰·활동 기록·모든 기기 로그아웃 확인 창) 14건. 짝 `.json` 굽기 최신·escape 0 을 이 게이트가 잰다.
         'modules/_bundled/sirsoft-ecommerce/resources/layouts/admin/partials/admin_ecommerce_promotion_coupon_form/_partial_notification_settings.g7.html',
@@ -1170,6 +1181,9 @@ class LayoutMarkupRoundTripCorpusTest extends LayoutMarkupTestCase
         'modules/_bundled/sirsoft-ecommerce/resources/layouts/admin/partials/admin_ecommerce_product_label_index/_modal_label_form.g7.html',
         'modules/_bundled/sirsoft-ecommerce/resources/layouts/admin/partials/admin_ecommerce_product_list/_modal_bulk_label.g7.html',
         'templates/_bundled/sirsoft-basic/layouts/shop/label.g7.html',
+        // 게시판 그룹 메인(sirsoft-basic 1.5.2)
+        'templates/_bundled/sirsoft-basic/layouts/board/group.g7.html',
+        'templates/_bundled/sirsoft-basic/layouts/partials/board/group/_board_latest_card.g7.html',
     ];
 
     /**

@@ -12,9 +12,11 @@ use App\Support\GuestRoleResolver;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Modules\Sirsoft\Board\Enums\PostStatus;
+use Modules\Sirsoft\Board\Models\BoardGroup;
 use Modules\Sirsoft\Board\Models\Post;
 use Modules\Sirsoft\Board\Repositories\Contracts\BoardRepositoryInterface;
 use Modules\Sirsoft\Board\Repositories\Contracts\PostRepositoryInterface;
+use Modules\Sirsoft\Board\Services\BoardGroupService;
 use Modules\Sirsoft\Board\Support\BoardScreenUrl;
 use Modules\Sirsoft\Board\Support\BoardSitemapVisibility;
 
@@ -143,6 +145,37 @@ class SeoBoardCacheListener implements HookListenerInterface
             // 표시 순서가 바뀌면 게시판 목록·홈의 메뉴 순서가 바뀐다
             'sirsoft-board.board.after_reorder' => [
                 'method' => 'onBoardReorder',
+                'priority' => 20,
+                'sync' => true,
+            ],
+            // 게시판 그룹(1.3.4) — 그룹 이름·설명·제한·명단·순서·삭제가 바뀌면 그룹 메인과 게시판 모음의 구획이 달라진다
+            'sirsoft-board.group.after_create' => [
+                'method' => 'onGroupChange',
+                'priority' => 20,
+                'sync' => true,
+            ],
+            'sirsoft-board.group.after_update' => [
+                'method' => 'onGroupChange',
+                'priority' => 20,
+                'sync' => true,
+            ],
+            'sirsoft-board.group.after_delete' => [
+                'method' => 'onGroupChange',
+                'priority' => 20,
+                'sync' => true,
+            ],
+            'sirsoft-board.group.after_access_change' => [
+                'method' => 'onGroupChange',
+                'priority' => 20,
+                'sync' => true,
+            ],
+            'sirsoft-board.group.after_reorder' => [
+                'method' => 'onGroupChange',
+                'priority' => 20,
+                'sync' => true,
+            ],
+            'sirsoft-board.board.after_group_change' => [
+                'method' => 'onGroupChange',
                 'priority' => 20,
                 'sync' => true,
             ],
@@ -459,6 +492,83 @@ class SeoBoardCacheListener implements HookListenerInterface
                 ]);
             }
         });
+    }
+
+    /**
+     * 게시판 그룹이 바뀌면 그룹 메인·게시판 모음(/boards)·홈·사이트맵의 SEO 캐시를 무효화합니다 (1.3.4).
+     *
+     * 그룹 이름·설명은 그룹 메인 머리와 게시판 모음의 구획 머리에, 제한·명단은 비회원(검색엔진)에게 보이는 게시판 범위에,
+     * 순서는 구획 순서에 들어간다. 제한 그룹은 사이트맵에서 빠지므로 사이트맵도 다시 만든다.
+     *
+     * @param  mixed  ...$args  훅 인자 (그룹 또는 게시판과 변경 값 — 범위를 좁히지 않으므로 읽지 않는다)
+     * @return void 반환값 없음
+     */
+    public function onGroupChange(...$args): void
+    {
+        $deletedGroupId = ($args[0] ?? null) instanceof BoardGroup ? (int) $args[0]->id : null;
+
+        DB::afterCommit(function () use ($deletedGroupId) {
+            $this->syncGroupSitemapIndex($deletedGroupId);
+
+            try {
+                $cache = app(SeoCacheManagerInterface::class);
+
+                $cache->invalidateByUrl('/boards/group/*');
+                $cache->invalidateByUrl(BoardScreenUrl::INDEX);
+                $cache->invalidateByUrl(BoardScreenUrl::INDEX.'?*');
+                $cache->invalidateByLayout('home');
+                app(CacheInterface::class)->forget('seo.sitemap');
+
+                Log::debug('[SEO] Board cache invalidated on board group change');
+            } catch (\Throwable $e) {
+                Log::warning('[SEO] Board cache invalidation on board group change failed', [
+                    'error' => $e->getMessage(),
+                ]);
+            }
+        });
+    }
+
+    /**
+     * 그룹 메인 주소의 사이트맵 증분 색인을 지금 그룹 상태에 맞춥니다 (1.3.4).
+     *
+     * 전체 재생성(BoardSitemapContributor)만 그룹 메인을 실으면, 그룹을 만들거나 제한을 켜고 끈 뒤
+     * 다음 전체 재생성까지 사이트맵이 옛 상태로 남는다 — 게시판·글처럼 증분 색인을 같이 맞춘다.
+     * 실리는 그룹은 기여자와 같은 기준(사용 중 + 접근 제한 없음 + 「게시판 모음」 SEO 토글 켬)이다.
+     *
+     * @param  int|null  $touchedGroupId  훅이 넘긴 그룹 id (지워진 그룹도 색인에서 걷어내려고 받는다)
+     * @return void 반환값 없음
+     */
+    private function syncGroupSitemapIndex(?int $touchedGroupId): void
+    {
+        try {
+            $groupService = app(BoardGroupService::class);
+            $indexer = app(SitemapIndexer::class);
+            $seoBoards = (bool) g7_module_settings('sirsoft-board', 'seo.seo_boards', true);
+
+            $visible = $seoBoards ? $groupService->sitemapGroups() : collect();
+            $visibleIds = $visible->map(fn (BoardGroup $group) => (int) $group->id)->all();
+
+            $allIds = $groupService->allOrdered()->map(fn (BoardGroup $group) => (int) $group->id)->all();
+            if ($touchedGroupId !== null) {
+                $allIds[] = $touchedGroupId;
+            }
+
+            $indexer->deindexResources('board_group', array_values(array_diff(array_unique($allIds), $visibleIds)));
+
+            foreach ($visible as $group) {
+                $indexer->indexResource('board_group', (int) $group->id, 'sirsoft-board', [[
+                    'url' => '/boards/group/'.$group->slug,
+                    'changefreq' => SitemapChangeFreq::Daily->value,
+                    'priority' => 0.5,
+                ]]);
+            }
+
+            GenerateSitemapJob::dispatch();
+        } catch (\Throwable $e) {
+            Log::warning('[SEO] Board group sitemap index sync failed', [
+                'error' => $e->getMessage(),
+            ]);
+        }
     }
 
     /**

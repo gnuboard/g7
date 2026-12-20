@@ -32,7 +32,10 @@
             "privacyTargets": "보유기간 처리 대상 목록 (작성 IP·비회원)",
             "privacyManualRuns": "개인정보 조치 직권 실행 상태",
             "identityCheckpoints": "본인인증 확장 지점",
-            "latest_posts": "최신글"
+            "latest_posts": "최신글",
+            "board_groups": "게시판 그룹 목록",
+            "board_group": "게시판 그룹 상세",
+            "group_form_meta": "게시판 그룹 폼 메타"
         },
         "palette": {
             "group": "게시판",
@@ -53,6 +56,9 @@
     "admin": {
         "board": {
             "$partial": "partial/ko/admin/board.json"
+        },
+        "groups": {
+            "$partial": "partial/ko/admin/groups.json"
         },
         "modals": {
             "$partial": "partial/ko/admin/modals.json"

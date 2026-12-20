@@ -11,7 +11,9 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Modules\Sirsoft\Board\Models\Board;
 use Modules\Sirsoft\Board\Repositories\Contracts\BoardRepositoryInterface;
+use Modules\Sirsoft\Board\Support\BoardGroupAccess;
 use Modules\Sirsoft\Board\Support\BoardPermissionCacheKeys;
+use Modules\Sirsoft\Board\Support\BoardReadGate;
 
 /**
  * 게시판 권한 체크 Trait
@@ -25,6 +27,10 @@ use Modules\Sirsoft\Board\Support\BoardPermissionCacheKeys;
  * 판정(`checkBoardPermission`·`checkBoardPermissions`·`checkPermissionByIdentifier`)이 보유
  * 확인 뒤 게시판 모델로 스코프를 곱한다 — 「본인이 만든 게시판만」으로 위임받은 관리자가
  * 남의 게시판에서 관리 권한자로 판정되지 않는다.
+ *
+ * 그룹 접근 제한: 사용자 유형 키(`posts.*`·`comments.*`·`attachments.*`·`manager`)는 게시판 그룹의 접근 제한
+ * (`BoardGroupAccess`)을 함께 곱한다(계획 D1·S1). 이 트레이트를 쓰는 리소스의 `can_*` 도 그래서 따라온다.
+ * 관리자 유형 키(`admin.*`)는 곱하지 않는다.
  */
 trait ChecksBoardPermission
 {
@@ -61,7 +67,24 @@ trait ChecksBoardPermission
         $identifier = "sirsoft-board.{$slug}.{$action}";
 
         return $this->checkPermissionViaMiddleware($identifier, $type)
-            && $this->passesBoardScope($slug, $identifier);
+            && $this->passesBoardScope($slug, $identifier)
+            && $this->passesBoardGroupAccess($slug, $action);
+    }
+
+    /**
+     * 사용자 유형 키면 게시판 그룹의 접근 제한을 통과하는지 확인합니다 (관리자 유형 키는 늘 통과).
+     *
+     * @param  string  $slug  게시판 슬러그
+     * @param  string  $action  권한 액션
+     * @return bool 통과하면 true
+     */
+    protected function passesBoardGroupAccess(string $slug, string $action): bool
+    {
+        if (! BoardReadGate::isUserTypeKey($action)) {
+            return true;
+        }
+
+        return BoardGroupAccess::allowsSlug($slug, Auth::user());
     }
 
     /**
@@ -259,7 +282,13 @@ trait ChecksBoardPermission
         // 모듈 단위 식별자(sirsoft-board.boards.*·reports.* 등)는 게시판 슬러그가 아니므로 대상이 아니다.
         $slug = $this->parseBoardSlugFromIdentifier($identifier);
 
-        return $slug === null || $this->passesBoardScope($slug, $identifier);
+        if ($slug === null) {
+            return true;
+        }
+
+        $action = substr($identifier, strlen("sirsoft-board.{$slug}."));
+
+        return $this->passesBoardScope($slug, $identifier) && $this->passesBoardGroupAccess($slug, $action);
     }
 
     /**
@@ -353,6 +382,7 @@ trait ChecksBoardPermission
         request()->attributes->remove(BoardPermissionCacheKeys::PERMISSION);
         request()->attributes->remove(BoardPermissionCacheKeys::ABILITIES);
         request()->attributes->remove(BoardPermissionCacheKeys::BOARD_MODEL);
+        request()->attributes->remove(BoardPermissionCacheKeys::GROUP_ACCESS);
     }
 
     /**

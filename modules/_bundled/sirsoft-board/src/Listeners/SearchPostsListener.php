@@ -3,13 +3,13 @@
 namespace Modules\Sirsoft\Board\Listeners;
 
 use App\Contracts\Extension\HookListenerInterface;
-use App\Helpers\PermissionHelper;
 use App\Search\SearchCategoryPayload;
 use App\Search\SearchHighlighter;
 use Illuminate\Support\Facades\Log;
 use Modules\Sirsoft\Board\DisplayName\BoardDisplayNames;
 use Modules\Sirsoft\Board\Services\BoardService;
 use Modules\Sirsoft\Board\Services\PostService;
+use Modules\Sirsoft\Board\Support\BoardReadGate;
 use Modules\Sirsoft\Board\Support\BoardReadScope;
 use Modules\Sirsoft\Board\Support\BoardScreenUrl;
 use Modules\Sirsoft\Board\Traits\FormatsBoardDate;
@@ -111,11 +111,9 @@ class SearchPostsListener implements HookListenerInterface
                 ! empty($boardSlug) ? $boardSlug : null
             );
 
-            // 게시판별 읽기 권한 필터링 — 권한 없는 게시판 제외
+            // 게시판별 읽기 권한 필터링 — 권한 없는 게시판·그룹 접근 제한 게시판 제외(판정은 BoardReadGate 한 곳)
             $user = $context['user'] ?? null;
-            $boards = $boards->filter(function ($board) use ($user) {
-                return PermissionHelper::check("sirsoft-board.{$board->slug}.posts.read", $user);
-            });
+            $boards = $boards->filter(fn ($board) => BoardReadGate::canRead($board, $user));
 
             if ($boards->isEmpty()) {
                 return $isRelevantTab ? $results : $this->withEmptyPostsResult($results);

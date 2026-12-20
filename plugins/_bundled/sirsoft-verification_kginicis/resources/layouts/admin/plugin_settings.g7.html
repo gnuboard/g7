@@ -122,8 +122,8 @@
               <div class="verification-kginicis-flex-center verificationkginicis:justify-end verificationkginicis:gap-6">
                 <label class="verification-kginicis-inline-clickable verification-kginicis-text-body">
                   <on type="click">
-                    <!-- 중복 판정 기준을 DI 로 — 라벨을 눌러도 선택되도록 라디오가 아니라 라벨에 액션을 건다(라디오는 클릭을 통과시킨다) -->
-                    <set-state if="{{!_computed.isPluginReadOnly}}" target="local" :hasChanges="true">
+                    <!-- 중복 판정 기준을 DI 로 — 라벨을 눌러도 선택되도록 라디오가 아니라 라벨에 액션을 건다(기본 동작은 막지 않는다 — 막으면 동그라미 클릭·키보드의 라디오 체크가 되돌아간다) -->
+                    <set-state if="{{!_computed.isPluginReadOnly}}" target="local" :hasChanges="true" :preventDefault="false">
                       <field name="form">
                         <field name="duplicate_field" value="di"/>
                       </field>
@@ -144,7 +144,7 @@
                 <label class="verification-kginicis-inline-clickable verification-kginicis-text-body">
                   <on type="click">
                     <!-- 중복 판정 기준을 CI 로 — 위와 같은 이유로 라벨에 액션을 건다 -->
-                    <set-state if="{{!_computed.isPluginReadOnly}}" target="local" :hasChanges="true">
+                    <set-state if="{{!_computed.isPluginReadOnly}}" target="local" :hasChanges="true" :preventDefault="false">
                       <field name="form">
                         <field name="duplicate_field" value="ci"/>
                       </field>

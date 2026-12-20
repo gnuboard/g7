@@ -548,8 +548,10 @@ class BoardNotificationDataListener implements HookListenerInterface
         }
 
         $managers = $this->resolveBoardManagers($slug);
+        $groupManagers = $this->resolveBoardGroupManagers($board);
 
-        if ($managers->isEmpty()) {
+        // 두 관계가 모두 비었을 때만 버린다 — 게시판 관리자도 최고 관리자도 없는 사이트라도 그룹 관리자는 받아야 한다
+        if ($managers->isEmpty() && $groupManagers->isEmpty()) {
             return $this->emptyResult();
         }
 
@@ -570,6 +572,9 @@ class BoardNotificationDataListener implements HookListenerInterface
                 'trigger_user' => $post->user,
                 'related_users' => [
                     'board_managers' => $managers,
+                    // 그룹 관리자(1.3.4, D5) — 운영자가 수신자에 고른 때만 쓰인다. 「관리자 없으면 최고 관리자」 대체는
+                    // 하지 않는다(게시판 관리자 쪽과 겹쳐 두 번 받지 않게). 같은 사람이 두 관계에 들면 코어가 한 번만 보낸다
+                    'board_group_managers' => $groupManagers,
                 ],
                 // personalize 가 읽는 **스칼라**다 — 큐에서 모델을 다시 읽으면 과거 사건의
                 // 알림에 "지금" 상태가 실린다.
@@ -731,6 +736,21 @@ class BoardNotificationDataListener implements HookListenerInterface
         }
 
         return $managers;
+    }
+
+    /**
+     * 게시판이 속한 그룹의 그룹 관리자를 반환합니다 (그룹이 없거나 관리자가 없으면 빈 컬렉션).
+     *
+     * @param  Board  $board  게시판
+     * @return Collection 그룹 관리자 사용자 목록
+     */
+    private function resolveBoardGroupManagers(Board $board): Collection
+    {
+        if ($board->board_group_id === null || $board->group === null) {
+            return collect();
+        }
+
+        return $this->roleRepository->getUsersByIdentifier($board->group->adminRoleIdentifier());
     }
 
     /**

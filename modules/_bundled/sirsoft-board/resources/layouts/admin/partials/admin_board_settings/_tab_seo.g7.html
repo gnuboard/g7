@@ -39,6 +39,24 @@
         </div>
       </div>
     </section-layout>
+    <!-- 게시판 그룹 메인(`/boards/group/{slug}`, 1.3.4) — 봇에게 주는 제목·설명 틀. 그룹 이름·설명 변수를 쓴다 -->
+    <section-layout data-type="layout" data-ref="board_group_page_card" class="board-admin-card">
+      <h3 class="board-card-title">$t:sirsoft-board.admin.settings.seo.board_group_page.title</h3>
+      <div class="board-row-stack">
+        <div data-ref="field_board_group_title" class="board-form-group">
+          <label class="board-form-label">$t:sirsoft-board.admin.settings.seo.meta_settings.meta_title</label>
+          <input type="text" name="seo.meta_board_group_title" placeholder="$t:sirsoft-board.admin.settings.seo.board_group_page.title_placeholder" class="{{_local.errors?.['seo.meta_board_group_title'] ? 'board-input board-input-error' : 'board-input'}}" disabled="{{_computed.isReadOnly}}"/>
+          <span data-if="{{_local.errors?.['seo.meta_board_group_title']}}" class="board-form-error">{{_local.errors?.['seo.meta_board_group_title']?.[0] ?? ''}}</span>
+          <p class="board-form-hint">$t:sirsoft-board.admin.settings.seo.meta_settings.available_variables: {site_name}, {group_name}</p>
+        </div>
+        <div data-ref="field_board_group_description" class="board-form-group">
+          <label class="board-form-label">$t:sirsoft-board.admin.settings.seo.meta_settings.meta_description</label>
+          <textarea name="seo.meta_board_group_description" :rows="3" class="{{_local.errors?.['seo.meta_board_group_description'] ? 'board-input-error board:resize-none' : ' board:resize-none'}}" disabled="{{_computed.isReadOnly}}"/>
+          <span data-if="{{_local.errors?.['seo.meta_board_group_description']}}" class="board-form-error">{{_local.errors?.['seo.meta_board_group_description']?.[0] ?? ''}}</span>
+          <p class="board-form-hint">$t:sirsoft-board.admin.settings.seo.meta_settings.available_variables: {site_name}, {group_name}, {group_description}</p>
+        </div>
+      </div>
+    </section-layout>
     <section-layout data-type="layout" data-ref="post_page_card" class="board-admin-card">
       <h3 class="board-card-title">$t:sirsoft-board.admin.settings.seo.post_page.title</h3>
       <div class="board-row-stack">

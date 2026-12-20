@@ -136,8 +136,8 @@
               <div class="verification-nhnkcp-flex-center verificationnhnkcp:justify-end verificationnhnkcp:gap-6">
                 <label class="verification-nhnkcp-inline-clickable verification-nhnkcp-text-body">
                   <on type="click">
-                    <!-- 중복 판정 기준을 DI 로 둔다 — DI 는 같은 사이트 안에서만 같은 사람을 가리키므로, 다른 서비스와 회원을 대조할 일이 없으면 이쪽이 안전하다. 라디오 자체가 아니라 라벨 클릭으로 값을 바꾸는 것은 입력에 pointer-events 를 꺼 두었기 때문이다 -->
-                    <set-state if="{{!_computed.isPluginReadOnly}}" target="local" :hasChanges="true">
+                    <!-- 중복 판정 기준을 DI 로 둔다 — DI 는 같은 사이트 안에서만 같은 사람을 가리키므로, 다른 서비스와 회원을 대조할 일이 없으면 이쪽이 안전하다. 라벨의 click 은 기본 동작을 막지 않는다 — 막으면 키보드(Space·방향키)가 만든 라디오의 click 도 되돌아간다 -->
+                    <set-state if="{{!_computed.isPluginReadOnly}}" target="local" :hasChanges="true" :preventDefault="false">
                       <field name="form">
                         <field name="duplicate_field" value="di"/>
                       </field>
@@ -158,7 +158,7 @@
                 <label class="verification-nhnkcp-inline-clickable verification-nhnkcp-text-body">
                   <on type="click">
                     <!-- CI 로 두면 사이트를 넘어 같은 사람을 알아볼 수 있지만, 그만큼 식별 범위가 넓어 화면 아래 경고가 함께 뜬다 -->
-                    <set-state if="{{!_computed.isPluginReadOnly}}" target="local" :hasChanges="true">
+                    <set-state if="{{!_computed.isPluginReadOnly}}" target="local" :hasChanges="true" :preventDefault="false">
                       <field name="form">
                         <field name="duplicate_field" value="ci"/>
                       </field>

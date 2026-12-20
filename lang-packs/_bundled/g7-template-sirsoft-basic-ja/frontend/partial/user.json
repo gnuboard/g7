@@ -131,7 +131,8 @@
     "show_title": "投稿",
     "write_title": "投稿作成",
     "edit_title": "投稿編集",
-    "new_title": "新着まとめ"
+    "new_title": "新着まとめ",
+    "group_title": "掲示板グループ"
   },
   "shop": {
     "list_title": "商品一覧",

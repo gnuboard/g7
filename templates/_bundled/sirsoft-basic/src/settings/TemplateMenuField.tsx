@@ -429,6 +429,13 @@ export const TemplateMenuField: React.FC<TemplateMenuFieldProps> = ({
                   />
                   <P className="form-hint mt-1">{t('settings.screen.menu.url_hint', 'A site path (/board/notice) or a full address (https://…). A parent menu with sub-menus may leave it empty.')}</P>
                   {selectedPrefix && firstError(errors, `${selectedPrefix}.url`) && <Span className="form-error">{firstError(errors, `${selectedPrefix}.url`)}</Span>}
+                  {/* 게시판 그룹 메인으로 가는 메뉴 — 주소를 손으로 짓지 않고 관리자 「게시판 그룹」의 「주소 복사」로 가져오는 길을 안내 상자로 둔다(게시판 그룹 5-0 시안) */}
+                  <Div role="note" className="alert-info mt-2" data-testid="template-menu-url-group-notice">
+                    <Div className="flex-center gap-3">
+                      <Icon name="circle-info" className="flex-shrink-0 text-blue-600 dark:text-blue-400" />
+                      <P className="text-info-soft">{t('settings.screen.menu.url_group_notice', 'To link a board group main page, paste the URL from “Copy URL” in the admin “Board Groups” screen.')}</P>
+                    </Div>
+                  </Div>
                 </Div>
                 <Div className="flex items-center justify-between gap-4">
                   <Span className="form-label mb-0">{t('settings.screen.menu.new_tab', 'Open in a new tab')}</Span>

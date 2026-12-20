@@ -1,0 +1,83 @@
+{
+    "meta": {
+        "is_partial": true,
+        "description": "그룹 메인 게시판 카드"
+    },
+    "comment": "그룹 메인의 게시판 카드 한 장 — 머리는 게시판 이름과 「더보기 ›」(그 게시판 목록으로), 몸통은 최근 글 다섯 건이다. 글 줄은 게시판 모듈의 최신글 위젯이 그린다(홈 최근 글과 같은 부품). 최근 글은 그룹 묶음 응답에서 이 게시판 몫을 slug 로 찾아 넘긴다 — 글이 없는 게시판은 묶음에 없으므로 빈 목록이 되어 「아직 글이 없습니다」가 보인다. 받는 중에는 빈 문구를 늦춘다",
+    "type": "basic",
+    "name": "Div",
+    "props": {
+        "data-testid": "board-group-card-{{groupBoard.slug}}",
+        "className": "bg-white dark:bg-gray-800 rounded-xl p-5 shadow-sm border border-gray-100 dark:border-gray-700 h-full flex flex-col"
+    },
+    "children": [
+        {
+            "type": "basic",
+            "name": "Div",
+            "props": {
+                "className": "flex items-center justify-between mb-4 gap-2"
+            },
+            "children": [
+                {
+                    "type": "basic",
+                    "name": "H2",
+                    "props": {
+                        "className": "text-lg font-semibold text-gray-900 dark:text-white truncate"
+                    },
+                    "text": "{{groupBoard.name}}"
+                },
+                {
+                    "type": "basic",
+                    "name": "A",
+                    "actions": [
+                        {
+                            "type": "click",
+                            "handler": "navigate"
+                        }
+                    ],
+                    "props": {
+                        "href": "/board/{{groupBoard.slug}}",
+                        "data-testid": "board-group-more-{{groupBoard.slug}}",
+                        "className": "text-sm text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1 cursor-pointer flex-shrink-0"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "text": "$t:common.more"
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Icon",
+                            "props": {
+                                "name": "chevron-right",
+                                "className": "text-xs"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "type": "composite",
+            "name": "sirsoft-board.LatestPosts",
+            "props": {
+                "posts": "{{raw:((groupLatest?.data ?? []).find(g => g?.board?.slug === groupBoard.slug)?.posts ?? [])}}",
+                "loading": "{{groupLatest === undefined}}",
+                "view": "list",
+                "grouped": false,
+                "titleLength": 0,
+                "showBoardName": false,
+                "showDate": true,
+                "showCommentCount": true,
+                "emptyText": "$t:board.group.no_posts",
+                "className": "flex-grow",
+                "labels": {
+                    "new": "$t:sirsoft-board.latest_posts.badge_new",
+                    "secret": "$t:sirsoft-board.latest_posts.secret",
+                    "comments": "$t:sirsoft-board.latest_posts.comments"
+                }
+            }
+        }
+    ]
+}

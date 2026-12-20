@@ -1,6 +1,21 @@
 <?php
 
 return [
+    'board_group' => [
+        'slug_required' => '그룹 주소는 필수입니다.',
+        'slug_format' => '그룹 주소는 소문자, 숫자, 하이픈만 쓸 수 있으며 소문자로 시작해야 합니다.',
+        'slug_unique' => '이미 사용 중인 그룹 주소입니다.',
+        'name_required' => '그룹 이름은 필수입니다.',
+        'description_no_html' => '그룹 설명에는 HTML 을 쓸 수 없습니다.',
+        'access_users_max' => '접근 명단 회원은 최대 500명까지 지정할 수 있습니다.',
+        'access_role_invalid' => '사용 중인 역할만 고를 수 있습니다(비회원 역할 제외).',
+        'board_invalid' => '없는 게시판입니다. 목록을 새로 고친 뒤 다시 고르세요.',
+        'reorder_stale' => '그룹 목록이 바뀌었습니다. 창을 닫고 다시 열어 주세요.',
+        'boards_action_invalid' => '소속 게시판 처리 방법을 골라 주세요.',
+        'target_group_required' => '옮길 그룹을 골라 주세요.',
+        'target_group_invalid' => '옮길 그룹은 지우는 그룹과 다른 그룹이어야 합니다.',
+    ],
+
     /*
     |--------------------------------------------------------------------------
     | 게시판 검증 메시지
@@ -408,6 +423,23 @@ return [
     ],
 
     'attributes' => [
+        // 게시판 그룹 (1.3.4)
+        'board_group' => [
+            'slug' => '그룹 주소',
+            'name' => '그룹 이름',
+            'description' => '그룹 설명',
+            'display_order' => '순서',
+            'access_users' => '접근 명단 회원',
+            'access_roles' => '접근 명단 역할',
+            'admins' => '그룹 관리자',
+            'boards' => '소속 게시판',
+            'is_active' => '사용 여부',
+            'use_access_restriction' => '접근 제한',
+            'search' => '검색어',
+            'boards_action' => '소속 게시판 처리',
+            'target_group_id' => '옮길 그룹',
+            'group_ids' => '그룹 순서',
+        ],
         // 글 이동·복사 요청
         'post_relocate' => [
             'action' => '처리 종류',
@@ -577,6 +609,8 @@ return [
             'seo.meta_boards_description' => '게시판 목록 페이지 메타 설명',
             'seo.meta_board_title' => '게시판 글 목록 페이지 메타 제목',
             'seo.meta_board_description' => '게시판 글 목록 페이지 메타 설명',
+            'seo.meta_board_group_title' => '게시판 그룹 메인 페이지 메타 제목',
+            'seo.meta_board_group_description' => '게시판 그룹 메인 페이지 메타 설명',
             'seo.meta_post_title' => '게시글 상세 페이지 메타 제목',
             'seo.meta_post_description' => '게시글 상세 페이지 메타 설명',
             'seo.seo_boards' => '게시판 목록 페이지 SEO 제공',
@@ -655,6 +689,8 @@ return [
             'apply_all' => '전체 게시판 적용',
             'board_ids' => '대상 게시판',
             'board_ids.*' => '대상 게시판',
+            'group_ids' => '대상 그룹',
+            'group_ids.*' => '대상 그룹',
             'override_values' => '재정의 값',
             // 재정의 값의 컬럼 라벨 — settings 그룹과 동일 명칭 (범위 위반 메시지에 노출)
             'override_values.per_page' => '페이지당 게시글 수',
@@ -995,6 +1031,7 @@ return [
     // 게시판 요청 공용 칸 이름 (Concerns\ProvidesFallbackRuleMessages) — 요청이 attributes() 로 이름을 주지
     // 않은 칸에 쓴다. 배열 항목(키.*)은 부모 칸 이름을 물려받는다.
     'fallback_attributes' => [
+        'board_group' => '게시판 그룹',
         'action' => '처리 종류',
         'targets' => '대상 게시판',
         'target_board_ids' => '대상 게시판',

@@ -5,6 +5,8 @@ namespace Modules\Sirsoft\Board\Tests\Feature\User;
 // ModuleTestCase를 수동으로 require (autoload 전에 로드 필요)
 require_once __DIR__.'/../../ModuleTestCase.php';
 
+use App\Models\Permission;
+use App\Models\Role;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Modules\Sirsoft\Board\Models\Board;
@@ -838,6 +840,12 @@ class UserActivityApiTest extends BoardTestCase
             'name' => ['ko' => '두 번째 게시판', 'en' => 'Second Board'],
             'is_active' => true,
         ]);
+        // 댓글을 단 회원은 그 게시판을 읽을 수 있었다 — 「내 댓글」은 지금 읽을 수 없는 게시판을 뺀다(D7)
+        $readSecond = Permission::firstOrCreate(
+            ['identifier' => "sirsoft-board.{$board2->slug}.posts.read"],
+            ['name' => ['ko' => 'posts.read', 'en' => 'posts.read'], 'type' => 'user']
+        );
+        Role::where('identifier', 'user')->firstOrFail()->permissions()->syncWithoutDetaching([$readSecond->id]);
 
         $post1 = $this->createPost($this->board->slug, ['user_id' => $this->user->id, 'title' => '게시판1 글']);
         $post2 = Post::create([

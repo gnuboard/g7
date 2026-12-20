@@ -233,9 +233,10 @@ interface ReactionRepositoryInterface
      * 회원의 반응 요약(총계·대상별·최근)을 반환합니다.
      *
      * @param  int  $userId  사용자 ID
+     * @param  array<int, int>  $excludeBoardIds  열람자가 읽을 수 없어 「내 반응」 목록에서도 빼는 게시판 ID (게시판이 지워진 행은 남김)
      * @return array{count: int, post_count: int, comment_count: int, latest_reacted_at: mixed}
      */
-    public function summaryByUser(int $userId): array;
+    public function summaryByUser(int $userId, array $excludeBoardIds = []): array;
 
     /**
      * 대상(글·댓글)들에 달린 반응이 가리키는 게시판을 바꿉니다 (글 이동).

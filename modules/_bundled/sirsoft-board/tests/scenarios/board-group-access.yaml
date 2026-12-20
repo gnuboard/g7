@@ -1,0 +1,48 @@
+feature: 게시판 그룹 접근 제한 — D1 판정과 노출 경로 전수
+
+description: |
+  제한 그룹의 게시판은 「그룹 명단(회원·역할)」과 「게시판 권한」을 둘 다 만족해야 읽는다(D1 AND).
+  비회원은 제한 그룹을 통과하지 못하고(S2), 사용 안 함 그룹도 제한은 그대로다(S3). 빈 명단이면 관리자만(S13).
+  최고 관리자·그룹 관리자·게시판 manager/step 은 명단과 무관하게 통과한다.
+  계획 7-1 의 노출 경로마다 명단 밖 회원·비회원에게 제한 게시판이 0건이고 명단 회원에게는 보이는지를 **쌍으로** 잰다 —
+  거부만 재면 경로가 통째로 닫혀도 초록이 된다. 마이페이지 내 댓글·반응·신고(D7)는 이 판정을 함께 따른다.
+  원장 시험(B-5)은 새 경로가 게이트를 빠뜨리면 실패한다. 명단·제한·소속 변경은 게시판마다 read_roles_changed 를 한 번 낸다.
+
+axes:
+  subject: [listed_user, listed_role, outsider, guest, admin, ledger]
+  access: [allowed, denied]
+
+exclusions:
+  - subject: ledger
+    access: allowed
+    reason: "원장 시험은 위반 0건만 본다 — 허용 쪽 짝이 없다"
+  - subject: guest
+    access: allowed
+    reason: "S2 — 비회원은 제한 그룹을 통과하지 못한다. 허용 쪽은 제한 없는 그룹의 기존 시험이 본다"
+  - subject: listed_role
+    access: denied
+    reason: "비활성 역할의 거부는 같은 메서드 test_listed_role_passes_only_while_active 안에서 쌍으로 잰다"
+  - subject: admin
+    access: denied
+    reason: "관리자는 명단과 무관하게 통과하는 것이 규칙이다 — 거부 쪽 케이스가 없다"
+
+effects:
+  - d1_and_gate
+  - inactive_group_keeps_restriction
+  - empty_list_admins_only
+  - multi_board_paths_hide_restricted
+  - single_board_paths_gated
+  - rss_sitemap_exclude_restricted
+  - my_lists_follow_read_gate
+  - gate_ledger_complete
+  - read_change_announced_per_board
+  - public_cache_tags_flushed
+
+test_files:
+  - modules/_bundled/sirsoft-board/tests/Feature/BoardGroup/BoardGroupAccessGateTest.php
+  - modules/_bundled/sirsoft-board/tests/Feature/BoardGroup/BoardGroupExposureTest.php
+  - modules/_bundled/sirsoft-board/tests/Feature/BoardGroup/BoardGroupLifecycleTest.php
+  - modules/_bundled/sirsoft-board/tests/Feature/BoardGroup/BoardGroupCacheInvalidationTest.php
+  - modules/_bundled/sirsoft-board/tests/Feature/User/MyListsReadGateTest.php
+  - modules/_bundled/sirsoft-board/tests/Feature/Security/BoardGroupGateLedgerTest.php
+  - modules/_bundled/sirsoft-board/tests/Playwright/specs/admin/board-groups.spec.ts

@@ -1,6 +1,21 @@
 <?php
 
 return [
+    'board_group' => [
+        'slug_required' => 'The group address is required.',
+        'slug_format' => 'The group address may contain only lowercase letters, numbers and hyphens, and must start with a lowercase letter.',
+        'slug_unique' => 'This group address is already in use.',
+        'name_required' => 'The group name is required.',
+        'description_no_html' => 'HTML is not allowed in the group description.',
+        'access_users_max' => 'Up to 500 members can be on the access list.',
+        'access_role_invalid' => 'Only active roles can be selected (the guest role is excluded).',
+        'board_invalid' => 'That board does not exist. Reload the list and choose again.',
+        'reorder_stale' => 'The group list has changed. Close the window and open it again.',
+        'boards_action_invalid' => 'Choose what to do with the boards in this group.',
+        'target_group_required' => 'Choose the group to move the boards to.',
+        'target_group_invalid' => 'The target group must be different from the group being deleted.',
+    ],
+
     /*
     |--------------------------------------------------------------------------
     | Board Validation Messages
@@ -408,6 +423,23 @@ return [
     ],
 
     'attributes' => [
+        // Board group (1.3.4)
+        'board_group' => [
+            'slug' => 'group address',
+            'name' => 'group name',
+            'description' => 'group description',
+            'display_order' => 'order',
+            'access_users' => 'access list members',
+            'access_roles' => 'access list roles',
+            'admins' => 'group admins',
+            'boards' => 'group boards',
+            'is_active' => 'active',
+            'use_access_restriction' => 'access restriction',
+            'search' => 'search term',
+            'boards_action' => 'member board handling',
+            'target_group_id' => 'target group',
+            'group_ids' => 'group order',
+        ],
         // 글 이동·복사 요청
         'post_relocate' => [
             'action' => 'action',
@@ -577,6 +609,8 @@ return [
             'seo.meta_boards_description' => 'Board List Page Meta Description',
             'seo.meta_board_title' => 'Board Posts Page Meta Title',
             'seo.meta_board_description' => 'Board Posts Page Meta Description',
+            'seo.meta_board_group_title' => 'Board Group Main Page Meta Title',
+            'seo.meta_board_group_description' => 'Board Group Main Page Meta Description',
             'seo.meta_post_title' => 'Post Detail Page Meta Title',
             'seo.meta_post_description' => 'Post Detail Page Meta Description',
             'seo.seo_boards' => 'Board List Page SEO',
@@ -655,6 +689,8 @@ return [
             'apply_all' => 'Apply to All Boards',
             'board_ids' => 'Target Boards',
             'board_ids.*' => 'Target Boards',
+            'group_ids' => 'Target Groups',
+            'group_ids.*' => 'Target Groups',
             'override_values' => 'Override Values',
             // Column labels for override values — mirror the settings group (shown on range errors)
             'override_values.per_page' => 'Posts Per Page',
@@ -995,6 +1031,7 @@ return [
     // Shared field names for board requests (Concerns\ProvidesFallbackRuleMessages) — used for fields the
     // request does not name in attributes(). Array items (key.*) inherit the parent field name.
     'fallback_attributes' => [
+        'board_group' => 'board group',
         'action' => 'Action',
         'targets' => 'Target Boards',
         'target_board_ids' => 'Target Boards',

@@ -1,6 +1,19 @@
 <?php
 
 return [
+    'board_group' => [
+        'fetch_success' => 'Board groups retrieved.',
+        'created' => 'Board group created.',
+        'updated' => 'Board group updated.',
+        'deleted' => 'Board group deleted. Boards and posts are kept.',
+        'reordered' => 'Board group order saved.',
+        'access_saved' => 'Access list saved.',
+        'admins_saved' => 'Group admins saved.',
+        'escalation_denied' => 'You cannot grant permissions wider than your own. Only admins holding every permission of the boards can assign group admins or add boards to a group.',
+        'boards_escalation_denied' => 'You cannot add the ":board" board to this group because you do not hold every permission of that board. Adding a board delegates all of its permissions to the group admins, so only admins holding them all can do it. Nothing was saved.',
+        'reorder_forbidden' => 'Only admins with full-scope group update permission can change the group order.',
+    ],
+
     /*
     |--------------------------------------------------------------------------
     | Board Messages
@@ -570,6 +583,7 @@ return [
         'parent_comment_author' => 'Parent comment author',
         'original_post_author' => 'Original post author',
         'board_managers' => 'Board managers',
+        'board_group_managers' => 'Group admins',
     ],
     // Notification template editor "Available variables" descriptions — common: default per variable key, by_type: variables whose meaning differs for that notification. Missing keys fall back to the declared string.
     'notification_variables' => [

@@ -74,6 +74,8 @@ export interface TagInputProps {
     'aria-label'?: string;
     /** 입력칸 이름이 될 요소 id — 있으면 곁 라벨을 잇지 않는다 */
     'aria-labelledby'?: string;
+    /** 시험 식별자 — 바깥 상자에 그대로 단다(레이아웃의 `data-testid` 가 DOM 에 닿지 않던 것을 고침) */
+    'data-testid'?: string;
 }
 /**
  * 태그 입력 컴포넌트

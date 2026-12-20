@@ -177,9 +177,9 @@ class UserActivityController extends AuthBaseController
 
             $stats = $this->postService->getUserActivityStats($userId);
 
-            // 마이페이지 게시판 활동 카드가 반응·신고 카운터도 보여준다.
+            // 마이페이지 게시판 활동 카드가 반응·신고 카운터도 보여준다 — 목록과 같은 읽기 기준(계획 D7)으로 센다.
             $stats['total_reactions'] = $this->reactionService
-                ->summaryForUser((int) $userId)['count'];
+                ->countMyReactions((int) $userId);
             $stats['total_reports'] = $this->reportService
                 ->countMyReports((int) $userId);
 

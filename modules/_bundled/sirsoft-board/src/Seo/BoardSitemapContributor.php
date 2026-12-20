@@ -7,6 +7,7 @@ use App\Seo\AbstractSitemapContributor;
 use Illuminate\Support\Facades\Log;
 use Modules\Sirsoft\Board\Repositories\Contracts\BoardRepositoryInterface;
 use Modules\Sirsoft\Board\Repositories\Contracts\PostRepositoryInterface;
+use Modules\Sirsoft\Board\Services\BoardGroupService;
 use Modules\Sirsoft\Board\Services\BoardService;
 use Modules\Sirsoft\Board\Support\BoardScreenUrl;
 use Modules\Sirsoft\Board\Support\BoardSitemapVisibility;
@@ -27,11 +28,13 @@ class BoardSitemapContributor extends AbstractSitemapContributor
      * @param  BoardRepositoryInterface  $boardRepository  게시판 Repository
      * @param  PostRepositoryInterface  $postRepository  게시글 Repository
      * @param  BoardService  $boardService  비회원 열람 가능 게시판 집합 판정
+     * @param  BoardGroupService  $boardGroupService  사이트맵에 실을 그룹(사용 중·제한 없음) 판정
      */
     public function __construct(
         private readonly BoardRepositoryInterface $boardRepository,
         private readonly PostRepositoryInterface $postRepository,
         private readonly BoardService $boardService,
+        private readonly BoardGroupService $boardGroupService,
     ) {}
 
     /**
@@ -94,6 +97,20 @@ class BoardSitemapContributor extends AbstractSitemapContributor
                 'resource_type' => 'board_index',
                 'resource_id' => null,
             ];
+        }
+
+        // 그룹 메인 (1.3.4) — 사용 중이고 접근 제한이 없는 그룹만 싣는다. 제한 그룹은 비회원에게 열리지 않아
+        // (S2) 검색엔진에 알릴 주소가 아니다. 게시판 모음과 같은 토글을 따른다
+        if ($seoBoards) {
+            foreach ($this->boardGroupService->sitemapGroups() as $group) {
+                yield [
+                    'url' => '/boards/group/'.$group->slug,
+                    'changefreq' => SitemapChangeFreq::Daily->value,
+                    'priority' => 0.5,
+                    'resource_type' => 'board_group',
+                    'resource_id' => (int) $group->id,
+                ];
+            }
         }
 
         // 개별 게시판/게시글 URL이 모두 OFF면 게시판 조회 자체를 생략

@@ -1,0 +1,16 @@
+feature: 라디오를 감싼 카드·라벨의 click 처리기는 기본 동작을 막지 않는다 — 동그라미·키보드로도 고른다 (이커머스)
+
+description: |
+  엔진 ActionDispatcher 는 click 액션의 기본 동작을 막는다(preventDefault). 라디오를 감싼 카드·라벨에 click
+  처리기가 있으면 라디오 자신의 기본 체크가 되돌려져, 동그라미를 눌러도·Space·방향키로도 고를 수 없었다
+  (2026-12-20 브라우저 실측). `pointer-events-none` 은 마우스만 고치고 키보드는 못 고쳐 쓰지 않는다.
+  감싼 처리기의 최상위 액션마다 `preventDefault: false` 를 둔다. 대상: 마일리지 통화 카드·표, 개인결제 구매자 구분(controlled 라디오 + change).
+
+axes:
+  area: [click_wrapped_radio]
+
+effects:
+  - radio_inside_click_card_keeps_default # 라디오를 감싼 click 처리기는 preventDefault: false
+
+test_files:
+  - modules/_bundled/sirsoft-ecommerce/resources/js/__tests__/layouts/admin-radio-inside-click-card.test.ts

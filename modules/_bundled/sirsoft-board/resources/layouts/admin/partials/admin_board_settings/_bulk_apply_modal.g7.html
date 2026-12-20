@@ -41,12 +41,16 @@
           <icon name="table-columns" size="sm" class="board-text-muted"/>
           <span class="board-text-body board:font-medium">$t:sirsoft-board.admin.settings.bulk_apply_modal.selected_boards</span>
           <!-- 선택 게시판 개수 배지 -->
-          <span data-if="{{_global.bulkApplySnapshot?.applyAll === false}}" class="board:inline-flex board:items-center board:justify-center board:min-w-5 board:h-5 board:px-1.5 board:bg-gray-200 board:dark:bg-gray-600 board:text-gray-700 board:dark:text-gray-200 board:text-xs board:font-bold board:rounded-full">{{(_global.bulkApplySnapshot?.boardIds ?? []).length}}</span>
+          <span data-if="{{_global.bulkApplySnapshot?.applyAll === false}}" class="board:inline-flex board:items-center board:justify-center board:min-w-5 board:h-5 board:px-1.5 board:bg-gray-200 board:dark:bg-gray-600 board:text-gray-700 board:dark:text-gray-200 board:text-xs board:font-bold board:rounded-full">{{_global.bulkApplySnapshot?.target === 'groups' ? ($parent._computed.boardGroupRows ?? []).filter(b =&gt; (_global.bulkApplySnapshot?.groupIds ?? []).map(String).includes(String(b.board_group_id ?? ''))).length : (_global.bulkApplySnapshot?.boardIds ?? []).length}}</span>
         </div>
         <div class="board:p-3 board:flex board:flex-wrap board:gap-1.5 board:min-h-12">
           <span data-if="{{_global.bulkApplySnapshot?.applyAll !== false}}" class="board-text-label-subtle board:italic">$t:sirsoft-board.admin.settings.bulk_apply_modal.all_boards</span>
-          <span data-if="{{_global.bulkApplySnapshot?.applyAll === false &amp;&amp; !(_global.bulkApplySnapshot?.boardIds ?? []).length}}" class="board:text-sm board-text-muted board:italic">$t:sirsoft-board.admin.settings.bulk_apply_modal.no_boards</span>
-          <div data-if="{{_global.bulkApplySnapshot?.applyAll === false}}" data-each="boardName in (_global.bulkApplySnapshot?.boardIds ?? []).map(id => { const opt = ($parent._computed.boardOptions ?? []).find(o => o.value == id); return opt ? opt.label : id; })" class="board:inline-flex board:items-center board:gap-1 board:px-2 board:py-0.5 board:bg-gray-100 board:dark:bg-gray-700 board:text-gray-800 board:dark:text-gray-200 board:text-xs board:font-medium board:rounded-full">
+          <span data-if="{{_global.bulkApplySnapshot?.applyAll === false &amp;&amp; _global.bulkApplySnapshot?.target !== 'groups' &amp;&amp; !(_global.bulkApplySnapshot?.boardIds ?? []).length}}" class="board:text-sm board-text-muted board:italic">$t:sirsoft-board.admin.settings.bulk_apply_modal.no_boards</span>
+          <!-- 그룹 대상은 그룹을 게시판으로 풀어 보인다 — 실제로 덮어쓰는 것은 게시판이다 -->
+          <div data-if="{{_global.bulkApplySnapshot?.target === 'groups'}}" data-each="boardName in ($parent._computed.boardGroupRows ?? []).filter(b =&gt; (_global.bulkApplySnapshot?.groupIds ?? []).map(String).includes(String(b.board_group_id ?? ''))).map(b =&gt; b.name)" class="board:inline-flex board:items-center board:gap-1 board:px-2 board:py-0.5 board:bg-blue-50 board:dark:bg-blue-900/30 board:text-blue-800 board:dark:text-blue-200 board:text-xs board:font-medium board:rounded-full">
+            <span>{{boardName}}</span>
+          </div>
+          <div data-if="{{_global.bulkApplySnapshot?.applyAll === false &amp;&amp; _global.bulkApplySnapshot?.target !== 'groups'}}" data-each="boardName in (_global.bulkApplySnapshot?.boardIds ?? []).map(id => { const opt = ($parent._computed.boardOptions ?? []).find(o => o.value == id); return opt ? opt.label : id; })" class="board:inline-flex board:items-center board:gap-1 board:px-2 board:py-0.5 board:bg-gray-100 board:dark:bg-gray-700 board:text-gray-800 board:dark:text-gray-200 board:text-xs board:font-medium board:rounded-full">
             <span>{{boardName}}</span>
           </div>
         </div>
@@ -75,7 +79,7 @@
         </on>
         <span>$t:common.cancel</span>
       </button>
-      <button data-ref="bulk_apply_confirm_button" type="button" disabled="{{$parent._local.isBulkApplying || !(_global.bulkApplySnapshot?.fields ?? []).length || (_global.bulkApplySnapshot?.applyAll === false &amp;&amp; !(_global.bulkApplySnapshot?.boardIds ?? []).length)}}" class="board-flex-center board:gap-1.5 board:px-4 board:py-2 board:bg-amber-700 board:dark:bg-amber-700 board:text-white board:rounded-lg board:hover:bg-amber-800 board:dark:hover:bg-amber-800 board:font-medium board:transition-colors board:disabled:opacity-50 board:disabled:cursor-not-allowed">
+      <button data-ref="bulk_apply_confirm_button" type="button" disabled="{{$parent._local.isBulkApplying || !(_global.bulkApplySnapshot?.fields ?? []).length || (_global.bulkApplySnapshot?.applyAll === false &amp;&amp; (_global.bulkApplySnapshot?.target === 'groups' ? !(_global.bulkApplySnapshot?.groupIds ?? []).length : !(_global.bulkApplySnapshot?.boardIds ?? []).length))}}" class="board-flex-center board:gap-1.5 board:px-4 board:py-2 board:bg-amber-700 board:dark:bg-amber-700 board:text-white board:rounded-lg board:hover:bg-amber-800 board:dark:hover:bg-amber-800 board:font-medium board:transition-colors board:disabled:opacity-50 board:disabled:cursor-not-allowed">
         <on type="click">
           <!-- 일괄 적용 실행 — 뿌리기는 전부-아니면-전무다. 한 게시판에서 막히면 서버가 통째로 되돌리고(`rolled_back`) 그때는 창을 닫지 않은 채 어디서 막혔는지 알린다. 성공했을 때만 스냅숏을 지우고 창을 닫는다 -->
           <sequence>
@@ -84,15 +88,17 @@
             <api-call :auth_required="true" target="/api/modules/sirsoft-board/admin/settings" method="PUT" body="{{(function() { const snap = _global.bulkApplySnapshot || {}; const tab = snap.tab || 'basic_defaults'; const form = snap.form || {}; if (tab === 'report_policy') { return { _tab: 'report_policy', report_policy: form.report_policy || {} }; } if (tab === 'spam_security') { return { _tab: 'spam_security', spam_security: form.spam_security || {} }; } return { _tab: 'basic_defaults', basic_defaults: form.basic_defaults || {}, notifications: form.notifications || {} }; })()}}">
               <success>
                 <set-state target="$parent._local" :hasChanges="false"/>
-                <api-call :auth_required="true" target="/api/modules/sirsoft-board/admin/settings/bulk-apply" method="POST" body="{{(function() { const snap = _global.bulkApplySnapshot || {}; return { fields: snap.fields ?? [], apply_all: snap.applyAll !== false, board_ids: snap.applyAll !== false ? [] : (snap.boardIds ?? []) }; })()}}">
+                <api-call :auth_required="true" target="/api/modules/sirsoft-board/admin/settings/bulk-apply" method="POST" body="{{(function() { const snap = _global.bulkApplySnapshot || {}; const target = snap.target ?? (snap.applyAll !== false ? 'all' : 'boards'); return { fields: snap.fields ?? [], target: target, apply_all: target === 'all', board_ids: target === 'boards' ? (snap.boardIds ?? []) : [], group_ids: target === 'groups' ? (snap.groupIds ?? []) : [] }; })()}}">
                   <success>
                     <!-- 성공/롤백 공통 — 진행 상태 해제 -->
                     <set-state target="$parent._local" :isBulkApplying="false"/>
                     <!-- 성공(rolled_back=false): 적용 완료 → 상태 초기화 + 스냅샷 정리 + 모달 닫고 success 토스트 -->
-                    <set-state if="{{!response?.data?.rolled_back}}" target="$parent._local" :bulkApplyFields="[]" :bulkApplyAll="true" :bulkApplyAborted="false" :bulkApplyAbortedBoard="null"/>
+                    <set-state if="{{!response?.data?.rolled_back}}" target="$parent._local" :bulkApplyFields="[]" :bulkApplyAll="true" bulkApplyTarget="all" :_bulkApplyGroupIds="[]" :bulkApplyAborted="false" :bulkApplyAbortedBoard="null"/>
                     <set-state if="{{!response?.data?.rolled_back}}" target="global" :bulkApplySnapshot="null"/>
                     <close-modal if="{{!response?.data?.rolled_back}}"/>
                     <toast if="{{!response?.data?.rolled_back}}" type="success" message="$t:sirsoft-board.admin.settings.bulk_apply_modal.success|count={{response?.data?.updated_count ?? 0}}"/>
+                    <!-- 권한 범위 밖이라 건너뛴 게시판(③) — 성공 안내와 따로 알린다 -->
+                    <toast if="{{!response?.data?.rolled_back &amp;&amp; (response?.data?.skipped ?? []).length &gt; 0}}" type="warning" message="$t:sirsoft-board.admin.settings.bulk_apply_modal.skipped_scope|count={{(response?.data?.skipped ?? []).length}}"/>
                     <!-- 롤백(rolled_back=true): 전체 취소됨 → 모달 유지 + 안내 박스 표시(board 유무로 문구 분기) + warning 토스트 -->
                     <set-state if="{{response?.data?.rolled_back}}" target="$parent._local" :bulkApplyAborted="true" bulkApplyAbortedBoard="{{response?.data?.board?.name ?? null}}"/>
                     <toast if="{{response?.data?.rolled_back}}" type="error" message="$t:sirsoft-board.admin.settings.bulk_apply_modal.aborted_toast"/>

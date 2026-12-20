@@ -155,6 +155,7 @@ _`getSettingsSchema()` 선언이 없습니다._
 | 카테고리 | 이름 | 액션 | 라우트 키 |
 |---|---|---|---|
 | `boards` | 게시판 관리 | `read`, `create`, `update`, `delete` | `board` |
+| `board_groups` | 게시판 그룹 관리 | `read`, `create`, `update`, `delete` | `board_group` |
 | `settings` | 환경설정 | `read`, `update` | - |
 | `identity.policies` | 게시판 본인인증 정책 | `read`, `update` | - |
 | `dashboard` | 게시판 대시보드 | `view` | - |
@@ -211,7 +212,7 @@ _`getSettingsSchema()` 선언이 없습니다._
 <!-- @generated:menus START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
 | 구분 | slug | 이름 | URL | 하위 |
 |---|---|---|---|---|
-| 관리자 | `sirsoft-board` | 게시판 관리 | - | 6개 |
+| 관리자 | `sirsoft-board` | 게시판 관리 | - | 7개 |
 <!-- @generated:menus END -->
 
 <!-- @intent START -->

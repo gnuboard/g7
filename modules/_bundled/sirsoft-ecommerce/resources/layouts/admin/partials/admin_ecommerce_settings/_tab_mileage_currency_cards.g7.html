@@ -36,8 +36,8 @@
         <div class="ecommerce:space-y-2">
           <label class="ecommerce:flex ecommerce:items-center ecommerce:gap-2 ecommerce:cursor-pointer">
             <on type="click">
-              <!-- 마일리지 사용 한도 방식 — 비율(%). 라디오 자체는 클릭을 받지 않게 두고(pointer-events-none) 감싼 label 이 값을 정한다. -->
-              <set-state if="{{!_computed.isReadOnly}}" target="local" form.mileage.currency_rules="{{(_local.form?.mileage?.currency_rules ?? []).map((c, i) => i === rule._idx ? { ...c, max_use_type: 'percent' } : c)}}" :hasChanges="true"/>
+              <!-- 마일리지 사용 한도 방식 — 비율(%). 감싼 label 이 값을 정하되 기본 동작을 막지 않는다(preventDefault false) — 막으면 동그라미 클릭·키보드의 라디오 체크가 되돌아간다. 라디오 자신의 change 도 같은 값을 쓴다. -->
+              <set-state if="{{!_computed.isReadOnly}}" target="local" form.mileage.currency_rules="{{(_local.form?.mileage?.currency_rules ?? []).map((c, i) => i === rule._idx ? { ...c, max_use_type: 'percent' } : c)}}" :hasChanges="true" :preventDefault="false"/>
             </on>
             <input type="radio" :autoBinding="false" name="{{'mileage.currency_rules.' + rule._idx + '.max_use_type'}}" value="percent" aria-label="$t:common.row_cell|row={{rule.currency_code ?? ''}}|column={{$t('sirsoft-ecommerce.admin.mileage_settings.currency.max_use') + ' ' + $t('sirsoft-ecommerce.admin.mileage_settings.currency.max_use_percent')}}" checked="{{rule.max_use_type === 'percent'}}" disabled="{{_computed.isReadOnly}}">
               <on type="change">
@@ -52,7 +52,7 @@
           <label class="ecommerce:flex ecommerce:items-center ecommerce:gap-2 ecommerce:cursor-pointer">
             <on type="click">
               <!-- 짝인 방식 — 정액. 위와 같은 자리를 나눠 쓴다. -->
-              <set-state if="{{!_computed.isReadOnly}}" target="local" form.mileage.currency_rules="{{(_local.form?.mileage?.currency_rules ?? []).map((c, i) => i === rule._idx ? { ...c, max_use_type: 'fixed' } : c)}}" :hasChanges="true"/>
+              <set-state if="{{!_computed.isReadOnly}}" target="local" form.mileage.currency_rules="{{(_local.form?.mileage?.currency_rules ?? []).map((c, i) => i === rule._idx ? { ...c, max_use_type: 'fixed' } : c)}}" :hasChanges="true" :preventDefault="false"/>
             </on>
             <input type="radio" :autoBinding="false" name="{{'mileage.currency_rules.' + rule._idx + '.max_use_type'}}" value="fixed" aria-label="$t:common.row_cell|row={{rule.currency_code ?? ''}}|column={{$t('sirsoft-ecommerce.admin.mileage_settings.currency.max_use') + ' ' + $t('sirsoft-ecommerce.admin.mileage_settings.currency.max_use_fixed')}}" checked="{{rule.max_use_type === 'fixed'}}" disabled="{{_computed.isReadOnly}}">
               <on type="change">
@@ -109,7 +109,7 @@
           <label class="ecommerce:flex ecommerce:items-center ecommerce:gap-2 ecommerce:cursor-pointer">
             <on type="click">
               <!-- 새로 추가하는 줄의 사용 한도 방식 — 비율(%). -->
-              <set-state if="{{!_computed.isReadOnly}}" target="local" form.newMileageCurrency.max_use_type="percent"/>
+              <set-state if="{{!_computed.isReadOnly}}" target="local" form.newMileageCurrency.max_use_type="percent" :preventDefault="false"/>
             </on>
             <input type="radio" :autoBinding="false" name="newMileageCurrency.max_use_type" value="percent" checked="{{(_local.form?.newMileageCurrency?.max_use_type ?? 'percent') === 'percent'}}" disabled="{{_computed.isReadOnly}}">
               <on type="change">
@@ -124,7 +124,7 @@
           <label class="ecommerce:flex ecommerce:items-center ecommerce:gap-2 ecommerce:cursor-pointer">
             <on type="click">
               <!-- 짝인 방식 — 정액. -->
-              <set-state if="{{!_computed.isReadOnly}}" target="local" form.newMileageCurrency.max_use_type="fixed"/>
+              <set-state if="{{!_computed.isReadOnly}}" target="local" form.newMileageCurrency.max_use_type="fixed" :preventDefault="false"/>
             </on>
             <input type="radio" :autoBinding="false" name="newMileageCurrency.max_use_type" value="fixed" checked="{{(_local.form?.newMileageCurrency?.max_use_type ?? 'percent') === 'fixed'}}" disabled="{{_computed.isReadOnly}}">
               <on type="change">

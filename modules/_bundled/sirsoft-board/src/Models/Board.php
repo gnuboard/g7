@@ -158,6 +158,8 @@ class Board extends Model
         'slug',
         'is_active',
         'display_order',
+        // 소속 게시판 그룹 (없으면 그룹 없음) — 바꾸는 경로는 BoardService 가 그룹 역할 연결을 함께 맞춘다
+        'board_group_id',
         'description',
         // 목록 맨 아래(페이지 번호 밑)에 보이는 안내 글자 (다국어 JSON)
         'content_tail',
@@ -286,6 +288,7 @@ class Board extends Model
             'blocked_keywords' => 'array',
             'is_active' => 'boolean',
             'display_order' => 'integer',
+            'board_group_id' => 'integer',
             'show_view_count' => 'boolean',
             'use_comment' => 'boolean',
             'use_reply' => 'boolean',
@@ -344,6 +347,16 @@ class Board extends Model
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
+    }
+
+    /**
+     * 소속 게시판 그룹과의 관계를 정의합니다.
+     *
+     * @return BelongsTo 게시판 그룹 관계 (그룹 없음이면 null)
+     */
+    public function group(): BelongsTo
+    {
+        return $this->belongsTo(BoardGroup::class, 'board_group_id');
     }
 
     /**

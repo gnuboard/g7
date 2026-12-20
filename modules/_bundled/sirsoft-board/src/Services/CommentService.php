@@ -696,9 +696,15 @@ class CommentService
         $boardSlug = $filters['board_slug'] ?? '';
         $search = $filters['search'] ?? '';
 
+        // 읽을 수 없는 게시판(읽기 권한·그룹 접근 제한)의 댓글은 빼고 보인다 — 스크랩·댓글 단 글과 같은 기준(계획 D7).
+        // 뺄 게시판이 사람·권한마다 달라지므로 건수 캐시 키에 그 목록을 넣는다
+        $excluded = app(BoardService::class)->getUnreadableActiveBoardIds();
+        sort($excluded);
+        $filters['exclude_board_ids'] = $excluded;
+
         // 필터/검색 없는 기본 조회 시에만 COUNT 캐시 적용
         if (empty($boardSlug) && empty($search)) {
-            $cacheKey = "user_comments_total_{$userId}";
+            $cacheKey = "user_comments_total_v2_{$userId}_".md5(implode(',', $excluded));
             $cachedTotal = $this->cache->get($cacheKey);
 
             if ($cachedTotal !== null) {

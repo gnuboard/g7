@@ -28,7 +28,14 @@
       "save": "저장",
       "saving": "저장 중…",
       "cancel": "취소"
-    }
+    },
+    "group_label": "그룹:",
+    "no_group": "그룹 없음",
+    "group_filter": "그룹",
+    "group_all": "전체 그룹",
+    "group_by": "그룹별로 묶기",
+    "open_group_main": "그룹 메인 열기",
+    "group_scoped_notice": "그룹 관리자로 들어왔습니다. 관리하는 그룹의 게시판만 보입니다. 그룹 변경·순서 변경·새 게시판은 최고 관리자가 합니다."
   },
   "create": {
     "title": "게시판 생성"

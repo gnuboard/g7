@@ -92,14 +92,29 @@ const withIdx = (rows: typeof items) => rows.map((r, i) => ({ ...r, _idx: i }));
 describe('순서 변경 단추', () => {
     // @scenario case=modal_button_visibility
     // @effects reorder_modal_contract
-    it('범위 제한 없는 수정 권한이 있고 게시판이 2개 이상일 때만 보인다', () => {
+    it('게시판이 2개 이상이면 권한과 무관하게 보인다(그룹 관리자에게는 잠긴 채로)', () => {
         const cond = reorderButton.if as string;
         const boards = (canReorder: boolean, total: number) => ({ data: { abilities: { can_reorder: canReorder }, pagination: { total } } });
 
         expect(evaluate(cond, { boards: boards(true, 2) })).toBe(true);
         expect(evaluate(cond, { boards: boards(true, 1) })).toBe(false);
-        expect(evaluate(cond, { boards: boards(false, 13) })).toBe(false);
+        expect(evaluate(cond, { boards: boards(false, 13) })).toBe(true);
         expect(evaluate(cond, { boards: undefined })).toBeFalsy();
+    });
+
+    // @scenario case=modal_button_visibility
+    // @effects reorder_modal_contract
+    it('범위 제한 없는 수정 권한(can_reorder)이 없거나 받는 중이면 잠기고, 잠긴 단추는 흐리고 금지 커서다', () => {
+        const disabled = reorderButton.props.disabled as string;
+        const boards = (canReorder: boolean) => ({ data: { abilities: { can_reorder: canReorder }, pagination: { total: 13 } } });
+
+        expect(evaluate(disabled, { boards: boards(false), _global: {} })).toBe(true);
+        expect(evaluate(disabled, { boards: boards(true), _global: {} })).toBe(false);
+        expect(evaluate(disabled, { boards: boards(true), _global: { reorderLoading: true } })).toBe(true);
+        expect(evaluate(disabled, { boards: undefined, _global: {} })).toBe(true);
+        // 흐림·금지 커서는 의미 클래스 board-btn 의 :disabled 규칙이 준다(유틸리티를 겹쳐 쓰지 않는다 — layout-inline-semantic-duplicate)
+        expect(reorderButton.props.className.split(' ')).toContain('board-btn');
+        expect(reorderButton.props.className).not.toContain('board:disabled:');
     });
 
     // @scenario case=modal_button_visibility

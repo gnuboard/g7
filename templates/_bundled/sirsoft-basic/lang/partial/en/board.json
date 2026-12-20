@@ -370,5 +370,13 @@
     "select_post": "Select {{title}}",
     "processing": "Processing...",
     "result_title": "Skipped Posts"
+  },
+  "group": {
+    "breadcrumb": "Breadcrumb",
+    "home": "Home",
+    "empty": "There are no boards you can view in this group.",
+    "no_posts": "No posts yet.",
+    "etc": "Others",
+    "main_link": "Group main"
   }
 }

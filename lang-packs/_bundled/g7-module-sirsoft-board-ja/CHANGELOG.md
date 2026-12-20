@@ -8,6 +8,8 @@
 
 ### Added
 
+- 게시판 그룹 문구의 일본어 번역을 추가했습니다 — 관리자 「掲示板グループ」 목록·순서 변경·삭제 창과 추가/수정 화면(`admin/groups.json` 새 파일), 게시판 목록의 그룹 묶기·그룹 필터와 그룹 관리자 안내(`admin.board.index.group_*`), 게시판 수정의 「グループ」 칸과 그룹 관리자 역할 안내(`admin.form.*.board_group*`·`permissions.group_role_notice`), 환경설정 일괄 적용의 그룹 대상 선택(`admin.settings.bulk_apply.*group*`·`scope_skip_notice`), 응답·검증 문구(`messages.board_group.*`·`validation` 의 `board_group.*`)와 활동 로그, 편집기 데이터 소스 이름, 메뉴 「掲示板グループ管理」와 권한 시드.
+- 게시판 그룹 추가/수정 화면 「所属掲示板」 카드 문구의 일본어 번역을 추가했습니다 — 카드 제목·게시판 찾기·「現在 {{group}}」 표시, 다른 그룹에서 옮겨 오는 안내와 그룹에서 빠지는 안내, 편입 규칙 안내(`admin/groups.json` 의 `form.cards.boards`·`placeholders.boards`·`boards_*`), 편입이 권한 상한에 걸렸을 때의 응답(`messages.board_group.boards_escalation_denied`)과 검증 문구(`validation.board_group.board_invalid`·`attributes.board_group.boards`). 화면 설명(`form.description`)·빈 목록 안내(`boards_empty`)를 새 카드에 맞게 고치고 쓰지 않게 된 `boards_title` 을 뺐습니다.
 - 본문을 볼 수 없는 글의 스크랩이 거부될 때의 안내(`messages.scrap.content_locked`) 일본어 번역을 추가했습니다.
 - 게시판별 글 추가 항목 문구의 일본어 번역을 추가했습니다 — 게시판 수정 「추가 항목」 탭의 표·추가와 수정 창·삭제 확인 창(`admin.form.post_fields.*`·`tabs.post_fields`), 관리자 글 목록의 항목 정렬과 글쓰기 구역 이름(`admin.posts.sort.field_asc`·`field_desc`·`form.post_fields_label`), 기본 정렬 열거형(`enums.board_order_by.field`), 검증·활동 로그의 정렬 기준 항목(`order_field_key`)과 개수 상한 안내(`validation.post_fields.*`).
 

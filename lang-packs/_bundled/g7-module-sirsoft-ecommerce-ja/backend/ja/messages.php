@@ -1311,6 +1311,7 @@ return [
         'admin_list_retrieved' => '商品問い合わせ一覧を閲覧しました。',
         'admin_deleted' => '商品問い合わせを削除しました。',
         'admin_bulk_deleted' => ':count個の商品問い合わせを削除しました。',
+        'group_restriction_blocked' => '商品問い合わせ掲示板はアクセス制限のあるグループに追加できません。商品画面の問い合わせ一覧は掲示板のアクセスリストを経由しません。',
     ],
     'privacy_retention' => [
         'handler_label' => 'イーコマース終了注文個人情報',

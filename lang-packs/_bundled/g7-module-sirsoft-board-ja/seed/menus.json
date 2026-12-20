@@ -19,5 +19,8 @@
   },
   "sirsoft-board-new": {
     "name": "新着まとめ"
+  },
+  "sirsoft-board-groups": {
+    "name": "掲示板グループ"
   }
 }

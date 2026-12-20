@@ -299,6 +299,14 @@ class ReactionRepository implements ReactionRepositoryInterface
             $query->whereHas('board', fn (Builder $b) => $b->where('slug', $filters['board_slug']));
         }
 
+        // 열람자가 읽을 수 없는 게시판(읽기 권한·그룹 접근 제한, 서비스가 판정해 넘김)의 행은 빼고 센다 —
+        // 남의 글 제목이 마이페이지로 새지 않게 한다(계획 D7)
+        if (! empty($filters['exclude_board_ids'])) {
+            // 게시판이 지워진 행(board_id NULL)은 읽기 판정 대상이 아니라 그대로 둔다 — SQL 의 NULL NOT IN 은 거짓이다
+            $excluded = array_map('intval', (array) $filters['exclude_board_ids']);
+            $query->where(fn (Builder $q) => $q->whereNull('board_id')->orWhereNotIn('board_id', $excluded));
+        }
+
         $this->applyTargetSearch(
             $query,
             (string) ($filters['search_field'] ?? 'title_content'),
@@ -513,10 +521,14 @@ class ReactionRepository implements ReactionRepositoryInterface
     /**
      * {@inheritDoc}
      */
-    public function summaryByUser(int $userId): array
+    public function summaryByUser(int $userId, array $excludeBoardIds = []): array
     {
         $row = Reaction::query()
             ->where('user_id', $userId)
+            // 「내 반응」 목록(paginateByUser)과 같은 제외 — 게시판이 지워진 행(board_id NULL)은 남긴다(계획 D7)
+            ->when($excludeBoardIds !== [], fn (Builder $q) => $q->where(
+                fn (Builder $w) => $w->whereNull('board_id')->orWhereNotIn('board_id', array_map('intval', $excludeBoardIds))
+            ))
             ->selectRaw('COUNT(*) as total')
             ->selectRaw('SUM(CASE WHEN target_type = ? THEN 1 ELSE 0 END) as post_total', [ReactionService::TARGET_POST])
             ->selectRaw('SUM(CASE WHEN target_type = ? THEN 1 ELSE 0 END) as comment_total', [ReactionService::TARGET_COMMENT])

@@ -1,0 +1,105 @@
+{
+    "index": {
+        "title": "Board Groups",
+        "description": "Group boards by topic and, if needed, restrict a whole group to listed members and roles.",
+        "reorder": "Reorder",
+        "add_group": "New group",
+        "total_count": "{{count}} total",
+        "empty": "No groups yet. Create one with “New group”.",
+        "inactive_notice": "An inactive group is only hidden from the group sections and the group main page on the user site. Access restriction stays in effect regardless.",
+        "refresh": "Refresh list"
+    },
+    "columns": {
+        "order": "Order",
+        "name": "Group",
+        "slug": "Address",
+        "boards": "Boards",
+        "access": "Access",
+        "admins": "Group admins",
+        "is_active": "Active"
+    },
+    "badges": {
+        "restricted": "Restricted",
+        "active": "Active",
+        "inactive": "Inactive"
+    },
+    "actions": {
+        "copy_url": "Copy URL",
+        "edit": "Edit",
+        "delete": "Delete"
+    },
+    "messages": {
+        "url_copied": "Group main URL copied. Paste it into a “Link” item in Theme settings → Menu.",
+        "url_copy_failed": "Could not copy the URL. Select the address field and copy it manually."
+    },
+    "reorder": {
+        "title": "Reorder groups",
+        "description": "Drag or use ▲▼ to change the order. Group sections on “All boards” and group grouping in the admin board list follow this order."
+    },
+    "delete": {
+        "title": "Delete group",
+        "confirm": "Delete the group “{{name}}”",
+        "boards_count": "{{count}} boards in this group",
+        "boards_count_one": "{{count}} board in this group",
+        "no_boards": "This group has no boards.",
+        "release": "Ungroup",
+        "release_hint": "The boards will have no group.",
+        "release_warning": "Access restriction is lifted and only board permissions apply. The boards may become visible to more people.",
+        "move": "Move to another group",
+        "no_targets": "There is no other group to move to.",
+        "target_label": "Target group",
+        "keep_notice": "Boards and posts are not deleted."
+    },
+    "form": {
+        "title_create": "New board group",
+        "title_edit": "Edit board group",
+        "description": "Set the group details, its boards, access restriction, and group admins.",
+        "group_admin_banner": "Group admins can change only the “Access restriction” card. Everything else is changed by a super admin.",
+        "super_admin_only": "Only super admins can change this",
+        "cards": {
+            "basic": "Basic information",
+            "main_url": "Group main URL",
+            "access": "Access restriction",
+            "admins": "Group admins",
+            "boards": "Group boards"
+        },
+        "fields": {
+            "name": "Name",
+            "slug": "Address",
+            "description": "Description",
+            "display_order": "Order",
+            "is_active": "Active",
+            "use_access_restriction": "Access restriction",
+            "access_roles": "Listed roles",
+            "access_users": "Listed members"
+        },
+        "placeholders": {
+            "name": "e.g. Community",
+            "description": "Shown at the top of the group main page",
+            "access_roles": "Select roles",
+            "search_users": "Search by name or email",
+            "boards": "Search by board name or slug"
+        },
+        "descriptions": {
+            "slug": "Lowercase letters, numbers and hyphens. Becomes the group main URL (/boards/group/address). Cannot be changed later.",
+            "slug_locked": "The address cannot be changed after creation.",
+            "description": "HTML is not allowed.",
+            "display_order": "Smaller numbers come first. You can also use “Reorder” in the list.",
+            "is_active": "When off, the group is hidden from group sections and the group main page.",
+            "use_access_restriction": "When on, boards in this group are visible only to the listed roles and members below. Guests cannot see them."
+        },
+        "inactive_notice": "Access restriction stays in effect even when the group is inactive. Only the group sections and the group main page are hidden.",
+        "main_url_hint": "The group main page is not added to menus automatically. Put this URL into a “Link” item in Theme settings → Menu to connect it.",
+        "boards_title_one": "{{count}} board in this group",
+        "boards_empty": "This group has no boards.",
+        "boards_current_group": "currently {{group}}",
+        "boards_no_options": "No matching boards",
+        "boards_move_notice": "Saving moves these boards from their current group into this group: {{boards}}. The previous group's access restriction and group admin delegation will no longer apply to them.",
+        "boards_release_notice": "Saving removes these boards from this group and leaves them with no group: {{boards}}. If this group restricts access, they may become visible to more people.",
+        "boards_rules_notice": "Boards in this group follow its access restriction and group admin delegation. Only admins holding every permission of a board can add it, and if any board is blocked nothing is saved, including the group details.",
+        "access_empty_warning": "The list is empty. If you save now, only super admins, group admins, board managers and staff can see these boards.",
+        "access_and_notice": "Viewers must satisfy both the list and the board permissions. Listed members without board read permission cannot see the boards, and members with permission but not on the list cannot either. Super admins, group admins, board managers and staff can always see them.",
+        "admins_delegate_notice": "Delegates every permission of the group's boards. Group admins see only their own group and its boards in the admin screens.",
+        "admins_ceiling_notice": "You cannot grant permissions wider than your own. Only admins who hold every permission of the group's boards can assign group admins."
+    }
+}

@@ -6,6 +6,9 @@ use App\Helpers\PermissionHelper;
 use App\Http\Resources\BaseApiCollection;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\Auth;
+use Modules\Sirsoft\Board\Services\BoardGroupService;
+use Modules\Sirsoft\Board\Support\BoardGroupAccess;
 use Modules\Sirsoft\Board\Traits\ChecksBoardPermission;
 
 /**
@@ -48,6 +51,9 @@ class BoardCollection extends BaseApiCollection
      */
     public function withPermissions(): array
     {
+        $managedGroupIds = BoardGroupAccess::managedGroupIds(Auth::user());
+        $groupScoped = $managedGroupIds !== [] && PermissionHelper::getEffectiveScope('sirsoft-board.boards.read') !== null;
+
         return [
             // 목록은 경량 표현만 내려준다. 전체 표현(toArray)은 게시판마다
             // 매니저/스텝 역할과 그 소속 사용자 전원을 조회해 붙이는데(행당 추가 쿼리),
@@ -64,6 +70,17 @@ class BoardCollection extends BaseApiCollection
                 'to' => $this->resource->lastItem(),
                 'has_more_pages' => $this->resource->hasMorePages(),
             ] : null,
+            // 그룹 필터 선택지(1.3.4) — 사용 중·사용 안 함 모두, 순서대로. 화면이 「전체·그룹 없음·각 그룹」을 그린다
+            // 그룹 관리자(「본인만」 범위)는 자기 그룹만 고른다 — 다른 그룹 이름을 선택지로 내보내지 않는다
+            'available_groups' => app(BoardGroupService::class)->allOrdered()
+                ->when($groupScoped, fn ($groups) => $groups->whereIn('id', $managedGroupIds))
+                ->map(fn ($group) => [
+                    'id' => (int) $group->id,
+                    'slug' => (string) $group->slug,
+                    'name' => $group->getLocalizedName(),
+                    'is_active' => (bool) $group->is_active,
+                    'use_access_restriction' => (bool) $group->use_access_restriction,
+                ])->values()->all(),
             'abilities' => [
                 'can_create' => $this->checkModulePermission('boards', 'create'),
                 'can_update' => $this->checkModulePermission('boards', 'update'),
@@ -73,6 +90,8 @@ class BoardCollection extends BaseApiCollection
                 'can_reorder' => $this->checkModulePermission('boards', 'update')
                     && PermissionHelper::getEffectiveScope('sirsoft-board.boards.update') === null
                     && PermissionHelper::getEffectiveScope('sirsoft-board.boards.read') === null,
+                // 그룹 관리자로서 「본인만」 범위로 받은 목록인가 — 화면이 「자기 그룹 게시판만 보입니다」 안내를 단다
+                'group_scoped' => $groupScoped,
             ],
         ];
     }

@@ -58,6 +58,8 @@ const page = (rows: any[]) => ({ data: { data: rows, pagination: { current_page:
 const CASES: Case[] = [
   { screen: '전체 게시판', file: 'board/boards.json', find: { ifIncludes: 'boardList.data.length === 0' }, source: 'boardList', kind: 'node', empty: { data: [] }, rows: { data: [{ slug: 'free' }] } },
   { screen: '인기글', file: 'partials/board/popular/_popular_list.json', find: { ifIncludes: 'popularPosts.data ?? []).length === 0' }, source: 'popularPosts', kind: 'node', empty: { data: [] }, rows: { data: [{ id: 1 }] } },
+  // 그룹 메인(게시판 모듈 1.3.4) — 읽을 수 있는 게시판이 0개일 때의 빈 안내
+  { screen: '그룹 메인 · 게시판 없음', file: 'board/group.json', find: { id: 'board_group_empty' }, source: 'boardGroup', kind: 'node', empty: { data: { boards: [] } }, rows: { data: { boards: [{ id: 1, slug: 'free' }] } } },
   { screen: '홈 · 인기 게시판', file: 'partials/home/_popular_boards.json', find: { ifIncludes: 'popular_boards.data.length === 0' }, source: 'popular_boards', kind: 'node', empty: { data: [] }, rows: { data: [{ slug: 'free' }] } },
   // 홈 · 최근 글은 빈 안내를 레이아웃이 아니라 위젯(`sirsoft-board.LatestPosts`)이 가진다 —
   // 손으로 짠 행을 위젯으로 갈아끼웠기 때문이다(제품 결정 2026-12-04). 레이아웃은 받는 중 여부만

@@ -755,6 +755,15 @@ class ReportRepository implements ReportRepositoryInterface
             });
         }
 
+        // 열람자가 읽을 수 없는 게시판(읽기 권한·그룹 접근 제한, 서비스가 판정해 넘김)의 신고는 빼고 센다(계획 D7)
+        if (! empty($filters['exclude_board_ids'])) {
+            $excluded = array_map('intval', (array) $filters['exclude_board_ids']);
+            // 게시판이 지워진 신고(board_id NULL)는 읽기 판정 대상이 아니라 그대로 둔다 — SQL 의 NULL NOT IN 은 거짓이다
+            $query->whereHas('report', fn (Builder $r) => $r->withTrashed()->where(
+                fn (Builder $b) => $b->whereNull('board_id')->orWhereNotIn('board_id', $excluded)
+            ));
+        }
+
         $this->applyReporterSearch($query, (string) ($filters['search_field'] ?? 'title_content'), $filters['search'] ?? null, $bodyScope ?? new PostBodySearchScope($reporterId));
 
         $direction = ($filters['sort'] ?? 'latest') === 'oldest' ? 'asc' : 'desc';
@@ -775,9 +784,19 @@ class ReportRepository implements ReportRepositoryInterface
     /**
      * {@inheritDoc}
      */
-    public function countLogsByReporter(int $reporterId): int
+    public function countLogsByReporter(int $reporterId, array $excludeBoardIds = []): int
     {
-        return ReportLog::query()->where('reporter_id', $reporterId)->count();
+        $query = ReportLog::query()->where('reporter_id', $reporterId);
+
+        // 「내 신고」 목록(paginateLogsByReporter)과 같은 제외 — 게시판이 지워진 신고(board_id NULL)는 남긴다(계획 D7)
+        if ($excludeBoardIds !== []) {
+            $excluded = array_map('intval', $excludeBoardIds);
+            $query->whereHas('report', fn (Builder $r) => $r->withTrashed()->where(
+                fn (Builder $b) => $b->whereNull('board_id')->orWhereNotIn('board_id', $excluded)
+            ));
+        }
+
+        return $query->count();
     }
 
     /**

@@ -24,6 +24,7 @@ use Modules\Sirsoft\Board\Http\Requests\Concerns\ValidatesBoardOrder;
 use Modules\Sirsoft\Board\Http\Requests\Concerns\ValidatesLengthRange;
 use Modules\Sirsoft\Board\Http\Requests\Concerns\ValidatesMemberFieldSettings;
 use Modules\Sirsoft\Board\Models\Board;
+use Modules\Sirsoft\Board\Models\BoardGroup;
 use Modules\Sirsoft\Board\Rules\BoardTypeValidationRule;
 use Modules\Sirsoft\Board\Rules\SlugUniqueRule;
 
@@ -223,6 +224,8 @@ class StoreBoardRequest extends FormRequest
             'content_tail' => ['nullable', 'array', new TranslatableField(maxLength: 500)],
             'is_active' => ['sometimes', 'boolean'],
             'type' => ['required', 'string', 'max:50', new BoardTypeValidationRule],
+            // 소속 그룹 (1.3.4) — 상한(S17)·다른 확장 차단(S14)은 서비스가 본다. 복사본은 원본 그룹을 그대로 싣는다
+            'board_group_id' => ['nullable', 'integer', Rule::exists(BoardGroup::class, 'id')],
 
             // 관리자 메뉴 추가 토글 (DB 컬럼 아님 - Service에서 메뉴 등록에 사용)
             'add_to_menu' => ['sometimes', 'boolean'],

@@ -142,6 +142,9 @@ return [
         // 게시글 복사에서 한 번에 고를 수 있는 대상 게시판 수
         'relocate_copy_targets_max' => 5,
 
+        // 그룹 메인 최근글이 한 번에 묶는 게시판 수 상한 (1.3.4, S11)
+        'group_main_boards_max' => 30,
+
         'per_page_min' => 5,
         'per_page_max' => 100,
 

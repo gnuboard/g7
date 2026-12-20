@@ -10,6 +10,8 @@ use Modules\Sirsoft\Board\Http\Requests\User\PopularPostsRequest;
 use Modules\Sirsoft\Board\Http\Requests\User\RecentPostsRequest;
 use Modules\Sirsoft\Board\Http\Resources\BoardMenuResource;
 use Modules\Sirsoft\Board\Http\Resources\BoardResource;
+use Modules\Sirsoft\Board\Http\Resources\PublicBoardGroupResource;
+use Modules\Sirsoft\Board\Services\BoardGroupService;
 use Modules\Sirsoft\Board\Services\BoardService;
 
 /**
@@ -25,9 +27,11 @@ class BoardController extends PublicBaseController
      * BoardController 생성자
      *
      * @param  BoardService  $boardService  게시판 서비스
+     * @param  BoardGroupService  $boardGroupService  게시판 그룹 서비스
      */
     public function __construct(
-        protected BoardService $boardService
+        protected BoardService $boardService,
+        protected BoardGroupService $boardGroupService
     ) {
         parent::__construct();
     }
@@ -65,10 +69,23 @@ class BoardController extends PublicBaseController
             return $boardData;
         });
 
-        return $this->success(
+        $response = $this->success(
             'common.success',
             $data
         );
+
+        // 사용 중 그룹(순서대로)을 응답 메타로 싣는다(1.3.4, D-4) — 화면이 그룹 구획 순서를 이것으로 정한다.
+        // 그룹이 하나도 없는 사이트는 메타를 싣지 않아 응답 모양이 그룹 도입 전과 같다(수용 기준 1)
+        $groups = $this->boardGroupService->activeOrderedVisibleTo($request->user());
+        if ($groups->isNotEmpty()) {
+            $payload = $response->getData(true);
+            $payload['meta'] = [
+                'groups' => PublicBoardGroupResource::collection($groups)->resolve($request),
+            ];
+            $response->setData($payload);
+        }
+
+        return $response;
     }
 
     /**
@@ -140,9 +157,20 @@ class BoardController extends PublicBaseController
      */
     public function recentPosts(RecentPostsRequest $request): JsonResponse
     {
+        // 그룹 메인(S11): 그룹 slug 를 그 그룹에서 읽을 수 있는 활성 게시판(표시 순서)으로 푼다.
+        // 없는 그룹·사용 안 함 그룹·읽을 수 있는 게시판이 없으면 빈 목록이다(그룹 메인 API 가 404·401·403 을 따로 알린다)
+        $boardSlugs = $request->boardSlugs();
+        $groupSlug = $request->boardGroup();
+        if ($groupSlug !== null) {
+            $boardSlugs = $this->boardGroupService->readableBoardSlugsForGroup($groupSlug);
+            if ($boardSlugs === []) {
+                return $this->success('common.success', []);
+            }
+        }
+
         return $this->success('common.success', $this->boardService->getCachedRecentPosts(
             $request->limit(),
-            $request->boardSlugs(),
+            $boardSlugs,
             $request->grouped()
         ));
     }

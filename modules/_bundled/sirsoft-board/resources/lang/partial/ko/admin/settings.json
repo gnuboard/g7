@@ -431,7 +431,12 @@
       "reply_order": "답변 순서",
       "comment_lock_modify_count": "댓글 수 수정 잠금",
       "comment_lock_delete_count": "댓글 수 삭제 잠금"
-    }
+    },
+    "apply_groups": "고른 그룹의 게시판에 적용",
+    "select_groups_placeholder": "그룹 선택",
+    "group_targets": "대상 {{count}}개: {{names}}",
+    "scope_skip_notice": "내 권한 범위 밖의 게시판은 건너뜁니다(그룹 관리자는 자기 그룹 게시판만).",
+    "no_groups_selected": "적용할 그룹을 고르세요."
   },
   "bulk_apply_modal": {
     "title": "일괄 적용 확인",
@@ -455,7 +460,8 @@
     "aborted_message": "{{board}} 게시판의 권한 수정 중 오류가 발생하여 전체 변경이 취소되었습니다.",
     "aborted_message_suffix": " 게시판의 권한 수정 중 오류가 발생하여 전체 변경이 취소되었습니다.",
     "aborted_message_generic": "일괄 적용 중 오류가 발생하여 전체 변경이 취소되었습니다.",
-    "aborted_toast": "일괄 적용에 실패하여 전체 변경이 취소되었습니다."
+    "aborted_toast": "일괄 적용에 실패하여 전체 변경이 취소되었습니다.",
+    "skipped_scope": "{{count}}개 게시판은 권한 범위 밖이라 건너뛰었습니다."
   },
   "seo": {
     "meta_settings": {
@@ -472,6 +478,10 @@
     "board_page": {
       "title": "게시판 글 목록 페이지",
       "title_placeholder": "{board_name}"
+    },
+    "board_group_page": {
+      "title": "게시판 그룹 메인 페이지",
+      "title_placeholder": "{group_name}"
     },
     "post_page": {
       "title": "게시글 상세 페이지",

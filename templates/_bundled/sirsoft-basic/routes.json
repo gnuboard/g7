@@ -105,6 +105,15 @@
       }
     },
     {
+      "path": "/boards/group/:slug",
+      "layout": "board/group",
+      "requires": {"modules": ["sirsoft-board"]},
+      "auth_required": false,
+      "meta": {
+        "title": "$t:user.board.group_title"
+      }
+    },
+    {
       "path": "/board/:slug",
       "layout": "board/index",
       "requires": {"modules": ["sirsoft-board"]},

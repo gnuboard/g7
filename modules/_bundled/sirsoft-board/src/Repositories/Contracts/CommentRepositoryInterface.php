@@ -277,9 +277,10 @@ interface CommentRepositoryInterface
      * 삭제된 글의 댓글, 비활성 게시판·댓글 기능을 끈 게시판의 댓글은 세지 않는다.
      *
      * @param  int  $userId  사용자 ID
+     * @param  array<int, int>  $excludeBoardIds  열람자가 읽을 수 없어 목록에서도 빼는 게시판 ID (서비스가 판정해 넘김)
      * @return int 작성한 댓글 수
      */
-    public function countUserComments(int $userId): int;
+    public function countUserComments(int $userId, array $excludeBoardIds = []): int;
 
     /**
      * 부모 댓글의 replies_count 컬럼을 활성 대댓글 수로 재계산해 갱신합니다.

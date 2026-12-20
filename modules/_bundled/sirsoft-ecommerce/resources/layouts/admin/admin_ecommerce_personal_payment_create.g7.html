@@ -46,16 +46,31 @@
             <label class="ecommerce-flex-center ecommerce:gap-2 ecommerce:cursor-pointer">
               <on type="click">
                 <!-- 회원 선택으로 갈아타면서 곧바로 찾기 창을 연다 — 고르지 않은 채로 두면 구매자 정보가 빈 상태로 남기 때문이다 -->
-                <sequence>
+                <sequence :preventDefault="false">
                   <set-state target="_local" buyerType="member"/>
                   <open-modal target="modal_member_search"/>
                 </sequence>
               </on>
-              <input type="radio" name="buyerType" value="member" class="ecommerce-radio"/>
+              <!-- 감싼 라벨의 click 은 기본 동작을 막지 않는다(preventDefault false) — 막으면 동그라미 클릭·키보드의 라디오 체크가 되돌아간다. 라벨을 누르면 브라우저가 라디오에도 click 을 보내 처리기가 두 번 돌지만 같은 값이고, 이미 열린 창은 다시 열지 않는다 -->
+              <input type="radio" :autoBinding="false" name="buyerType" value="member" class="ecommerce-radio" checked="{{_local.buyerType === 'member'}}">
+                <on type="change">
+                  <!-- 키보드 방향키 조작은 click 이 아니라 change 로 온다 -->
+                  <set-state target="_local" buyerType="member"/>
+                </on>
+              </input>
               <span class="ecommerce-text-secondary">$t:sirsoft-ecommerce.admin.personal_payment_create.buyer_info.member_select</span>
             </label>
             <label class="ecommerce-flex-center ecommerce:gap-2 ecommerce:cursor-pointer">
-              <input type="radio" name="buyerType" value="guest" class="ecommerce-radio" :checked="true"/>
+              <on type="click">
+                <!-- 비회원 직접 입력으로 돌아간다 -->
+                <set-state target="_local" buyerType="guest" :preventDefault="false"/>
+              </on>
+              <input type="radio" :autoBinding="false" name="buyerType" value="guest" class="ecommerce-radio" checked="{{(_local.buyerType ?? 'guest') === 'guest'}}">
+                <on type="change">
+                  <!-- 키보드 방향키 조작 -->
+                  <set-state target="_local" buyerType="guest"/>
+                </on>
+              </input>
               <span class="ecommerce-text-secondary">$t:sirsoft-ecommerce.admin.personal_payment_create.buyer_info.guest_input</span>
             </label>
           </div>

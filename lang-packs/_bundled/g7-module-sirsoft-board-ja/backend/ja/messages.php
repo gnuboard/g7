@@ -1,8 +1,6 @@
 <?php
 
 return [
-
-    // 掲示板の投稿テンプレート
     'post_templates' => [
         'list_success' => 'テンプレート一覧を取得しました。',
         'create_success' => 'テンプレートを追加しました。',
@@ -10,7 +8,6 @@ return [
         'delete_success' => 'テンプレートを削除しました。',
         'not_found' => 'テンプレートが見つかりません。',
     ],
-
     'boards' => [
         'reorder_success' => '掲示板の並び順を保存しました。',
         'reorder_failed' => '掲示板の並び順を保存できませんでした。',
@@ -90,7 +87,6 @@ return [
         'guest_upload_not_allowed' => 'この掲示板は非会員によるファイルアップロードが許可されていません。',
         'secret_post_not_allowed' => 'この掲示板では秘密投稿を使用できません。',
         'modify_permission_denied' => '投稿の編集権限がありません。',
-        // コメント数ロック — 添付・本文画像の追加も編集しきい値を使うため同じ文面を使う
         'comment_lock_modify_denied' => 'コメントが :count件ついているため、これ以上編集できません。(:threshold件からロックされます)',
         'comment_lock_delete_denied' => 'コメントが :count件ついているため、削除できません。(:threshold件からロックされます)',
         'delete_permission_denied' => '投稿の削除権限がありません。',
@@ -141,8 +137,6 @@ return [
         'upload_failed' => '本文メディアをアップロードできませんでした。',
         'target_success' => '本文メディアのアップロード条件を取得しました。',
     ],
-
-    // 投稿リンクのクリック集計
     'links' => [
         'click_recorded' => 'リンクのクリックを記録しました。',
         'not_found' => 'リンクが見つかりません。',
@@ -286,11 +280,9 @@ return [
         'delete_success' => '選択した投稿とコメントを削除しました。',
         'delete_failed' => '選択した投稿とコメントの削除に失敗しました。',
     ],
-
     'feed' => [
         'combined_description' => 'このサイトの掲示板の新しい投稿をまとめたフィードです。',
     ],
-
     'user_activities' => [
         'fetch_success' => 'マイアクティビティ投稿を閲覧しました。',
         'fetch_failed' => 'マイアクティビティ投稿の閲覧に失敗しました。',
@@ -482,8 +474,8 @@ return [
         'parent_comment_author' => '元コメントの投稿者',
         'original_post_author' => '元投稿の投稿者',
         'board_managers' => '掲示板管理者',
+        'board_group_managers' => 'グループ管理者',
     ],
-    // 通知テンプレート編集ウィンドウ「使用可能な変数」の説明 — common は変数キーごとの既定、by_type はその通知でのみ意味が異なる変数。キーがない場合は宣言文字列をそのまま使う。
     'notification_variables' => [
         'common' => [
             'name' => '受信者名',
@@ -514,7 +506,6 @@ return [
             ],
         ],
     ],
-    // コンソールコマンド出力
     'console' => [
         'recount' => [
             'headers' => [
@@ -556,7 +547,6 @@ return [
             'purge_done' => '保持期間(:days日)を過ぎた削除済み添付ファイル:scanned件のうち:deleted件を完全に削除しました。(失敗:failed件)',
         ],
     ],
-    // 掲示板モジュールシーダーのコンソール出力
     'seeders' => [
         'issue162_measure' => [
             'guard' => 'ブラウザ実測シーダーは CLI と G7_PLAYWRIGHT_BYPASS=1 でのみ実行します。',
@@ -711,8 +701,19 @@ return [
             ],
         ],
     ],
-    // 最近の検索語の範囲名 (module.json search_scopes.posts.label)
     'search_history' => [
         'scope_posts' => '投稿検索',
+    ],
+    'board_group' => [
+        'fetch_success' => '掲示板グループを取得しました。',
+        'created' => '掲示板グループを作成しました。',
+        'updated' => '掲示板グループを編集しました。',
+        'deleted' => '掲示板グループを削除しました。掲示板と投稿はそのまま残ります。',
+        'reordered' => '掲示板グループの並び順を保存しました。',
+        'access_saved' => 'アクセスリストを保存しました。',
+        'admins_saved' => 'グループ管理者を保存しました。',
+        'escalation_denied' => '自分が持つ権限より広い権限は付与できません。グループ管理者の指定・グループへの追加は、その掲示板の権限をすべて持つ管理者のみが行えます。',
+        'boards_escalation_denied' => '「:board」掲示板の権限をすべて持っていないため、このグループに追加できません。掲示板をグループに入れるとその権限がすべてグループ管理者に委任されるため、権限をすべて持つ管理者のみ追加できます。何も保存されていません。',
+        'reorder_forbidden' => 'グループの並び順は、グループ編集権限を全体範囲で持つ管理者のみが変更できます。',
     ],
 ];

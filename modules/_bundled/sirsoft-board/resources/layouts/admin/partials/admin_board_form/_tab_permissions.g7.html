@@ -2,6 +2,11 @@
 <partial description="Board Form - Permissions Tab Content">
   <div data-ref="section_permissions_card" class="board-admin-card">
     <h3 data-ref="section_permissions_header" class="board-card-title">$t:sirsoft-board.admin.form.tabs.permissions</h3>
+    <!-- 그룹 관리자 역할(보호, C-2) — 그룹에 든 게시판은 그 그룹의 관리자 역할이 모든 권한을 가진다. 이 역할은 그룹이 넣고 빼므로 아래 역할 칸에서는 숨기고(고를 수도 없다) 여기서 사실만 알린다. 저장할 때도 그 역할은 그대로 둔다 -->
+    <div data-ref="permissions_group_role_notice" data-testid="board-form-group-role-notice" data-if="{{!!_local.form?.board_group_id &amp;&amp; !!(_local.form?.board_groups ?? []).find(g =&gt; String(g.id) === String(_local.form?.board_group_id))}}" class="board-alert-info board:mb-4 board:text-xs">
+      <icon name="shield-halved" class="board:mt-0.5 board:shrink-0"/>
+      <span class="board:leading-relaxed">$t:sirsoft-board.admin.form.permissions.group_role_notice|group={{(_local.form?.board_groups ?? []).find(g =&gt; String(g.id) === String(_local.form?.board_group_id))?.name ?? ''}}</span>
+    </div>
     <div data-ref="section_permissions_fields" class="board-row-stack">
       <div data-ref="permissions_section_managers">
         <label data-ref="permissions_managers_label" class="board-text-heading">
@@ -109,12 +114,12 @@
                       <span class="board-text-heading">$t:sirsoft-board.board.permissions.{{perm?.name}}</span>
                       <p class="board-text-tertiary board:mt-0.5">$t:sirsoft-board.board.permissions.{{perm?.name}}_desc</p>
                     </div>
-                    <tag-input data-type="composite" name="permissions.{{perm?._key}}.roles" value="{{ _local.form?.permissions?.[perm?._key]?.roles ?? [] }}" options="{{ (roles?.data?.data ?? []).map(r => ({ value: r?.identifier, label: r?.name })) }}" placeholder="$t:sirsoft-board.admin.form.permissions.select_roles" class="board:w-full" defaultVariant="purple" disabled="{{_computed.isReadOnly}}">
+                    <tag-input data-type="composite" name="permissions.{{perm?._key}}.roles" value="{{ (_local.form?.permissions?.[perm?._key]?.roles ?? []).filter(r => !String(r).startsWith('sirsoft-board.groups.')) }}" options="{{ (roles?.data?.data ?? []).filter(r => !String(r?.identifier ?? '').startsWith('sirsoft-board.groups.')).map(r => ({ value: r?.identifier, label: r?.name })) }}" placeholder="$t:sirsoft-board.admin.form.permissions.select_roles" class="board:w-full" defaultVariant="purple" disabled="{{_computed.isReadOnly}}">
                       <on type="change">
                         <!-- 관리자용 권한 한 줄의 역할을 바꾼다 — `permissions` 전체를 갈아 끼우되 건드린 키만 새 값으로 덮는다(중첩 객체를 통째로 다시 지어야 변경이 감지된다). 편집 화면에서만 「변경 있음」을 켠다. 신규 화면에서는 이 묶음이 아예 렌더되지 않으므로 종전 값을 그대로 둔다. 편집 판정은 `route?.slug` 로 한다 — 이 화면의 path param 은 그것뿐이다(`/admin/boards/create` 와 `/admin/boards/:slug/edit`) -->
                         <set-state target="local" hasChanges="{{ route?.slug ? true : _local.hasChanges }}">
                           <field name="form">
-                            <field name="permissions" value="{{ Object.assign({}, _local.form?.permissions ?? {}, { [perm?._key]: { ..._local.form?.permissions?.[perm?._key], roles: $event.target.value } }) }}"/>
+                            <field name="permissions" value="{{ Object.assign({}, _local.form?.permissions ?? {}, { [perm?._key]: { ..._local.form?.permissions?.[perm?._key], roles: [...($event.target.value ?? []), ...(_local.form?.permissions?.[perm?._key]?.roles ?? []).filter(r => String(r).startsWith('sirsoft-board.groups.'))] } }) }}"/>
                           </field>
                         </set-state>
                       </on>
@@ -143,12 +148,12 @@
                       <span class="board-text-heading">$t:sirsoft-board.board.permissions.{{perm?.name}}</span>
                       <p class="board-text-tertiary board:mt-0.5">$t:sirsoft-board.board.permissions.{{perm?.name}}_desc</p>
                     </div>
-                    <tag-input data-type="composite" name="permissions.{{perm?._key}}.roles" value="{{ _local.form?.permissions?.[perm?._key]?.roles ?? [] }}" options="{{ (roles?.data?.data ?? []).map(r => ({ value: r?.identifier, label: r?.name })) }}" placeholder="$t:sirsoft-board.admin.form.permissions.select_roles" class="board:w-full" defaultVariant="blue" disabled="{{_computed.isReadOnly}}">
+                    <tag-input data-type="composite" name="permissions.{{perm?._key}}.roles" value="{{ (_local.form?.permissions?.[perm?._key]?.roles ?? []).filter(r => !String(r).startsWith('sirsoft-board.groups.')) }}" options="{{ (roles?.data?.data ?? []).filter(r => !String(r?.identifier ?? '').startsWith('sirsoft-board.groups.')).map(r => ({ value: r?.identifier, label: r?.name })) }}" placeholder="$t:sirsoft-board.admin.form.permissions.select_roles" class="board:w-full" defaultVariant="blue" disabled="{{_computed.isReadOnly}}">
                       <on type="change">
                         <!-- 사용자용 권한 한 줄의 역할을 바꾼다 — 위 관리자용과 같은 갱신 규칙이고, 편집 판정도 같은 `route?.slug` 를 본다 -->
                         <set-state target="local" hasChanges="{{ route?.slug ? true : _local.hasChanges }}">
                           <field name="form">
-                            <field name="permissions" value="{{ Object.assign({}, _local.form?.permissions ?? {}, { [perm?._key]: { ..._local.form?.permissions?.[perm?._key], roles: $event.target.value } }) }}"/>
+                            <field name="permissions" value="{{ Object.assign({}, _local.form?.permissions ?? {}, { [perm?._key]: { ..._local.form?.permissions?.[perm?._key], roles: [...($event.target.value ?? []), ...(_local.form?.permissions?.[perm?._key]?.roles ?? []).filter(r => String(r).startsWith('sirsoft-board.groups.'))] } }) }}"/>
                           </field>
                         </set-state>
                       </on>

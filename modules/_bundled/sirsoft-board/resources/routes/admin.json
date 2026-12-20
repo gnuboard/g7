@@ -11,6 +11,33 @@
             }
         },
         {
+            "path": "*/admin/boards/groups",
+            "layout": "admin_board_groups_index",
+            "auth_required": true,
+            "meta": {
+                "title": "$t:sirsoft-board.admin.groups.index.title",
+                "permission": "sirsoft-board.board_groups.read"
+            }
+        },
+        {
+            "path": "*/admin/boards/groups/create",
+            "layout": "admin_board_group_form",
+            "auth_required": true,
+            "meta": {
+                "title": "$t:sirsoft-board.admin.groups.form.title_create",
+                "permission": "sirsoft-board.board_groups.create"
+            }
+        },
+        {
+            "path": "*/admin/boards/groups/:id/edit",
+            "layout": "admin_board_group_form",
+            "auth_required": true,
+            "meta": {
+                "title": "$t:sirsoft-board.admin.groups.form.title_edit",
+                "permission": "sirsoft-board.board_groups.read"
+            }
+        },
+        {
             "path": "*/admin/boards",
             "layout": "admin_board_index",
             "auth_required": true,

@@ -294,8 +294,42 @@ class BoardScopeLedgerListener implements HookListenerInterface
                 ],
                 'paths' => [
                     "{$svc}BoardService::bulkUpdateBoardMembers",
+                    // 환경설정 일괄 적용 — 대상 게시판을 수정 범위로 거른다(1.3.4, 계획 ③)
+                    "{$svc}BoardService::resolveBulkApplyTargets",
                     "{$svc}BoardService::reorderBoards",
                     "{$svc}BoardService::getBoardForUpdateBySlug",
+                ],
+            ],
+
+            // ── 게시판 그룹 (1.3.4, resource_route_key = board_group) ──────────────────────────
+            // 단건 라우트는 `{board_group}` 바인딩이라 미들웨어가 범위를 본다. 목록은 저장소 쿼리에 범위를 걸고
+            // (그룹 관리자는 BoardGroupScopeListener 가 자기 그룹까지 넓힌다), 폼 데이터는 그룹 행이 없다.
+            'sirsoft-board.board_groups.read' => [
+                'mode' => ScopedPermissionEnforcement::MODE_SERVICE,
+                'routes' => [
+                    "{$r}admin.board-groups.index",
+                    "{$r}admin.board-groups.form-data",
+                ],
+                'paths' => [
+                    "{$svc}BoardGroupService::paginateForAdmin",
+                ],
+            ],
+            'sirsoft-board.board_groups.create' => [
+                'mode' => ScopedPermissionEnforcement::MODE_ROUTE,
+                'routes' => [],
+                'paths' => [],
+                'exempt' => [
+                    "{$r}admin.board-groups.store" => '새 그룹 생성 — 범위로 좁힐 기존 그룹이 없다',
+                ],
+            ],
+            // 순서는 그룹 전체에 걸친 값이라 전체 범위만 허용한다
+            'sirsoft-board.board_groups.update' => [
+                'mode' => ScopedPermissionEnforcement::MODE_SERVICE,
+                'routes' => [
+                    "{$r}admin.board-groups.order",
+                ],
+                'paths' => [
+                    "{$svc}BoardGroupService::hasFullScope",
                 ],
             ],
 

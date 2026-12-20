@@ -359,5 +359,13 @@
     "select_post": "{{title}} 선택",
     "processing": "처리 중...",
     "result_title": "건너뛴 글"
+  },
+  "group": {
+    "breadcrumb": "경로",
+    "home": "홈",
+    "empty": "이 그룹에서 볼 수 있는 게시판이 없습니다.",
+    "no_posts": "아직 글이 없습니다.",
+    "etc": "기타",
+    "main_link": "그룹 메인"
   }
 }
