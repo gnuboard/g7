@@ -1988,7 +1988,7 @@ _단건 응답: `data` 객체의 필드 (PluginResource::toDetailArray + 언어�
 | hooks | array | `[]` | 훅 설정 정보 |
 | config | object | `{"log_enabled":true}` | 플러그인 설정 값 맵 (`설정 키: 값` — 플러그인이 내는 현재 설정). 설정이 없으면 빈 배열 `[]` 로 온다 |
 | license | string\|null | `MIT` | 라이선스 식별자 (manifest `license`) |
-| metadata | array | `[]` | manifest 부가 메타데이터 |
+| metadata | object | `{"author":"Sirsoft","license":"MIT",…}` | manifest 부가 메타데이터 맵 (플러그인 `getMetadata()` — 작성자·라이선스·홈페이지·키워드 등). 없으면 빈 배열 `[]` 로 온다 |
 | update_available | boolean | `false` | 업데이트 가능 여부 |
 | update_source | string\|null | `github` | 업데이트 감지 출처 (github \| bundled) |
 | integrity_status | string\|null | `null` | 패키지 서명 검증 결과 (7.2.0) — `verified`·`unsigned`·`unverifiable`·`bundled` 중 하나. 7.2.0 이전 설치처럼 기록이 없으면 null. 상세 창 「패키지 서명」 배지가 읽는다 ([검증 상태](../../extension/package-signing.md#검증-상태)) |

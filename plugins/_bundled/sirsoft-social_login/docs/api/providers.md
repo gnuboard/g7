@@ -248,7 +248,7 @@ _단건 응답: `data` 객체의 필드._ 만든 제공자 항목 1건이다. �
 | email_missing_policy | string | `ask` | 보내지 않으면 `ask` |
 | email_trust | string | `flag` | 보내지 않으면 `flag` |
 | redirect_uri | string | `https://example.com/plugins/sirsoft-social_login/oauth/acme/callback` | 제공자 콘솔에 등록할 콜백 주소 |
-| webhook_urls | array | `[]` | 일반 OIDC 는 웹훅 주소가 없다 |
+| webhook_urls | object | `{"unlink":"https://example.com/…"}` | 웹훅 종류별 절대 주소 맵. 일반 OIDC 는 웹훅 주소가 없어 빈 배열 `[]` 로 온다 |
 
 **응답 예시**
 

@@ -14,7 +14,8 @@ use Tests\TestCase;
  * 근거: `UserResource`(동의 정보·추가 항목), `ChallengeResource`(공개 페이로드), `PluginManager`(설정 맵·의존 확장 목록 `DependencyEnricher`),
  * `SeoCandidateService::collectVars()`(변수 후보 목록), 이커머스 `BrandResource`·`ShippingCarrierResource`·`ClaimReasonResource`(등록자·수정자),
  * `HasMultiCurrencyPrices::formatStoredMultiCurrency()`(다통화 맵), `TimeSaleResource`(다국어 값), 팝업 `PopupResource`(다국어 값),
- * 소셜 로그인 `AccountLinkService`(해제 가능 여부 맵).
+ * 소셜 로그인 `AccountLinkService`(해제 가능 여부 맵)·`ProviderAdminService::webhookUrls()`(웹훅 종류별 주소 맵), 플러그인 `getMetadata()`(부가 메타데이터 맵).
+ * 이커머스 주문 상세의 `mc_*` 다중 통화 금액도 `formatStoredMultiCurrency()` 맵이다(24차에서 같은 문서의 object 실측 행과 대조해 모집단을 넓힘).
  */
 class ApiDocEmptyMapFieldTypeTest extends TestCase
 {
@@ -26,7 +27,7 @@ class ApiDocEmptyMapFieldTypeTest extends TestCase
      */
     private const EXPECTED = [
         'docs/backend/api/modules.md' => [['dependencies', 'object[]', 3]],
-        'docs/backend/api/plugins.md' => [['dependencies', 'object[]', 2], ['config', 'object', 3]],
+        'docs/backend/api/plugins.md' => [['dependencies', 'object[]', 2], ['config', 'object', 3], ['metadata', 'object', 1]],
         'docs/backend/api/templates.md' => [['vars', 'object[]', 1]],
         'docs/backend/api/auth.md' => [['terms_consent', 'object\\|null', 1], ['privacy_consent', 'object\\|null', 1]],
         'docs/backend/api/me.md' => [['custom_fields', 'object', 1]],
@@ -37,10 +38,23 @@ class ApiDocEmptyMapFieldTypeTest extends TestCase
         'modules/_bundled/sirsoft-ecommerce/docs/api/shipping-carriers.md' => [['creator', 'object', 3], ['updater', 'object', 3]],
         'modules/_bundled/sirsoft-ecommerce/docs/api/claim-reasons.md' => [['creator', 'object', 4], ['updater', 'object', 4]],
         'modules/_bundled/sirsoft-ecommerce/docs/api/guest.md' => [['mc_claim_additional_paid_total', 'object', 1]],
-        'modules/_bundled/sirsoft-ecommerce/docs/api/orders.md' => [['mc_claim_additional_paid_total', 'object', 3]],
+        'modules/_bundled/sirsoft-ecommerce/docs/api/orders.md' => [
+            ['mc_claim_additional_paid_total', 'object', 3],
+            ['mc_subtotal_amount', 'object', 3],
+            ['mc_total_discount_amount', 'object', 3],
+            ['mc_total_shipping_amount', 'object', 4],
+            ['mc_total_amount', 'object', 4],
+            ['mc_total_product_coupon_discount_amount', 'object', 3],
+            ['mc_total_order_coupon_discount_amount', 'object', 3],
+            ['mc_total_coupon_discount_amount', 'object', 3],
+            ['mc_total_code_discount_amount', 'object', 3],
+            ['mc_total_points_used_amount', 'object', 3],
+            ['mc_total_deposit_used_amount', 'object', 3],
+        ],
         'modules/_bundled/sirsoft-ecommerce/docs/api/time-sales.md' => [['description', 'object\\|null', 2], ['badge_text', 'object\\|null', 2]],
         'plugins/_bundled/sirsoft-popup/docs/api/popups.md' => [['image_alt', 'object', 1], ['body_html', 'object', 1]],
         'plugins/_bundled/sirsoft-social_login/docs/api/accounts.md' => [['can_unlink', 'object', 1]],
+        'plugins/_bundled/sirsoft-social_login/docs/api/providers.md' => [['webhook_urls', 'object', 1]],
     ];
 
     /**

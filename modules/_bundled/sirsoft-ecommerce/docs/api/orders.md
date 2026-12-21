@@ -3398,16 +3398,16 @@ _단건 응답: `data` 객체의 필드._
 | earned_points_done_amount_formatted | string | `335P` | 위 값의 표기 |
 | earned_points_remaining_amount | number | `0` | 남은 적립 예정 — 줄마다 지금 확정하면 더 적립될 몫의 합(이미 적립·취소·반품완료·교환완료 원 행은 0, 교환품 줄은 원 행 적립을 뺀 몫). 구매확정이 끝난 주문은 0 |
 | earned_points_remaining_amount_formatted | string | `0P` | 위 값의 표기 |
-| mc_subtotal_amount | array | `[]` | 상품합계 다중 통화 |
-| mc_total_discount_amount | array | `[]` | 총 할인 다중 통화 |
-| mc_total_shipping_amount | array | `[]` | 총 배송비 다중 통화 |
-| mc_total_amount | array | `[]` | 최종금액 다중 통화 (payment_amount) |
-| mc_total_product_coupon_discount_amount | array | `[]` | 상품 쿠폰 할인 다중 통화 |
-| mc_total_order_coupon_discount_amount | array | `[]` | 주문 쿠폰 할인 다중 통화 |
-| mc_total_coupon_discount_amount | array | `[]` | 쿠폰 할인 합계 다중 통화 |
-| mc_total_code_discount_amount | array | `[]` | 할인코드 할인 다중 통화 |
-| mc_total_points_used_amount | array | `[]` | 포인트 사용 다중 통화 |
-| mc_total_deposit_used_amount | array | `[]` | 예치금 사용 다중 통화 |
+| mc_subtotal_amount | object | `{"USD":{"amount":12.5,"formatted":"$12.50"}}` | 상품합계 다중 통화 (통화 코드 => `{amount, formatted}`, 다통화 기록이 없으면 빈 객체 `{}`) |
+| mc_total_discount_amount | object | `{"USD":{"amount":12.5,"formatted":"$12.50"}}` | 총 할인 다중 통화 (통화 코드 => `{amount, formatted}`, 다통화 기록이 없으면 빈 객체 `{}`) |
+| mc_total_shipping_amount | object | `{"USD":{"amount":12.5,"formatted":"$12.50"}}` | 총 배송비 다중 통화 (통화 코드 => `{amount, formatted}`, 다통화 기록이 없으면 빈 객체 `{}`) |
+| mc_total_amount | object | `{"USD":{"amount":12.5,"formatted":"$12.50"}}` | 최종금액 다중 통화 (payment_amount) (통화 코드 => `{amount, formatted}`, 다통화 기록이 없으면 빈 객체 `{}`) |
+| mc_total_product_coupon_discount_amount | object | `{"USD":{"amount":12.5,"formatted":"$12.50"}}` | 상품 쿠폰 할인 다중 통화 (통화 코드 => `{amount, formatted}`, 다통화 기록이 없으면 빈 객체 `{}`) |
+| mc_total_order_coupon_discount_amount | object | `{"USD":{"amount":12.5,"formatted":"$12.50"}}` | 주문 쿠폰 할인 다중 통화 (통화 코드 => `{amount, formatted}`, 다통화 기록이 없으면 빈 객체 `{}`) |
+| mc_total_coupon_discount_amount | object | `{"USD":{"amount":12.5,"formatted":"$12.50"}}` | 쿠폰 할인 합계 다중 통화 (통화 코드 => `{amount, formatted}`, 다통화 기록이 없으면 빈 객체 `{}`) |
+| mc_total_code_discount_amount | object | `{"USD":{"amount":12.5,"formatted":"$12.50"}}` | 할인코드 할인 다중 통화 (통화 코드 => `{amount, formatted}`, 다통화 기록이 없으면 빈 객체 `{}`) |
+| mc_total_points_used_amount | object | `{"USD":{"amount":12.5,"formatted":"$12.50"}}` | 포인트 사용 다중 통화 (통화 코드 => `{amount, formatted}`, 다통화 기록이 없으면 빈 객체 `{}`) |
+| mc_total_deposit_used_amount | object | `{"USD":{"amount":12.5,"formatted":"$12.50"}}` | 예치금 사용 다중 통화 (통화 코드 => `{amount, formatted}`, 다통화 기록이 없으면 빈 객체 `{}`) |
 | item_count | integer | `4` | item 개수 (집계) |
 | total_quantity | integer | `0` | 남은 상품 수량 합계 — 취소 행·교환완료로 닫힌 원 행·교환 진행 중인 후속 행을 뺀 회계 주체 행만 센다 (options 로드 시) |
 | total_list_price | integer | `0` | 정가 합계 (옵션 스냅샷 정가 × 수량) — `total_quantity` 와 같은 행만 센다 |
@@ -4325,16 +4325,16 @@ _단건 응답: `data` 객체의 필드._
 | earned_points_done_amount_formatted | string | `335P` | 위 값의 표기 |
 | earned_points_remaining_amount | number | `0` | 남은 적립 예정 — 줄마다 지금 확정하면 더 적립될 몫의 합(이미 적립·취소·반품완료·교환완료 원 행은 0, 교환품 줄은 원 행 적립을 뺀 몫). 구매확정이 끝난 주문은 0 |
 | earned_points_remaining_amount_formatted | string | `0P` | 위 값의 표기 |
-| mc_subtotal_amount | array | `[]` | 상품합계 다중 통화 |
-| mc_total_discount_amount | array | `[]` | 총 할인 다중 통화 |
-| mc_total_shipping_amount | array | `[]` | 총 배송비 다중 통화 |
-| mc_total_amount | array | `[]` | 최종금액 다중 통화 (payment_amount) |
-| mc_total_product_coupon_discount_amount | array | `[]` | 상품 쿠폰 할인 다중 통화 |
-| mc_total_order_coupon_discount_amount | array | `[]` | 주문 쿠폰 할인 다중 통화 |
-| mc_total_coupon_discount_amount | array | `[]` | 쿠폰 할인 합계 다중 통화 |
-| mc_total_code_discount_amount | array | `[]` | 할인코드 할인 다중 통화 |
-| mc_total_points_used_amount | array | `[]` | 포인트 사용 다중 통화 |
-| mc_total_deposit_used_amount | array | `[]` | 예치금 사용 다중 통화 |
+| mc_subtotal_amount | object | `{"USD":{"amount":12.5,"formatted":"$12.50"}}` | 상품합계 다중 통화 (통화 코드 => `{amount, formatted}`, 다통화 기록이 없으면 빈 객체 `{}`) |
+| mc_total_discount_amount | object | `{"USD":{"amount":12.5,"formatted":"$12.50"}}` | 총 할인 다중 통화 (통화 코드 => `{amount, formatted}`, 다통화 기록이 없으면 빈 객체 `{}`) |
+| mc_total_shipping_amount | object | `{"USD":{"amount":12.5,"formatted":"$12.50"}}` | 총 배송비 다중 통화 (통화 코드 => `{amount, formatted}`, 다통화 기록이 없으면 빈 객체 `{}`) |
+| mc_total_amount | object | `{"USD":{"amount":12.5,"formatted":"$12.50"}}` | 최종금액 다중 통화 (payment_amount) (통화 코드 => `{amount, formatted}`, 다통화 기록이 없으면 빈 객체 `{}`) |
+| mc_total_product_coupon_discount_amount | object | `{"USD":{"amount":12.5,"formatted":"$12.50"}}` | 상품 쿠폰 할인 다중 통화 (통화 코드 => `{amount, formatted}`, 다통화 기록이 없으면 빈 객체 `{}`) |
+| mc_total_order_coupon_discount_amount | object | `{"USD":{"amount":12.5,"formatted":"$12.50"}}` | 주문 쿠폰 할인 다중 통화 (통화 코드 => `{amount, formatted}`, 다통화 기록이 없으면 빈 객체 `{}`) |
+| mc_total_coupon_discount_amount | object | `{"USD":{"amount":12.5,"formatted":"$12.50"}}` | 쿠폰 할인 합계 다중 통화 (통화 코드 => `{amount, formatted}`, 다통화 기록이 없으면 빈 객체 `{}`) |
+| mc_total_code_discount_amount | object | `{"USD":{"amount":12.5,"formatted":"$12.50"}}` | 할인코드 할인 다중 통화 (통화 코드 => `{amount, formatted}`, 다통화 기록이 없으면 빈 객체 `{}`) |
+| mc_total_points_used_amount | object | `{"USD":{"amount":12.5,"formatted":"$12.50"}}` | 포인트 사용 다중 통화 (통화 코드 => `{amount, formatted}`, 다통화 기록이 없으면 빈 객체 `{}`) |
+| mc_total_deposit_used_amount | object | `{"USD":{"amount":12.5,"formatted":"$12.50"}}` | 예치금 사용 다중 통화 (통화 코드 => `{amount, formatted}`, 다통화 기록이 없으면 빈 객체 `{}`) |
 | item_count | integer | `4` | item 개수 (집계) |
 | total_quantity | integer | `0` | 남은 상품 수량 합계 — 취소 행·교환완료로 닫힌 원 행·교환 진행 중인 후속 행을 뺀 회계 주체 행만 센다 (options 로드 시) |
 | total_list_price | integer | `0` | 정가 합계 (옵션 스냅샷 정가 × 수량) — `total_quantity` 와 같은 행만 센다 |
