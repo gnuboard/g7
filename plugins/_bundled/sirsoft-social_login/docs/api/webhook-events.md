@@ -124,7 +124,7 @@ HTTP/1.1 200
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`sirsoft-social_login.settings.view`)이 없는 경우 |
-| 422 | Unprocessable Entity | 쿼리 검증 실패(`AdminLogListRequest`): `provider` 형식, `outcome` `intent` `status` `event_type` 허용값 밖, `error_code` 50자 초과, `page` `per_page` 범위 밖. `error.errors` 에 필드별 메시지 |
+| 422 | Unprocessable Entity | 쿼리 검증 실패(`AdminLogListRequest`): `provider` 형식, `outcome` `intent` `status` `event_type` 허용값 밖, `error_code` 50자 초과, `page` `per_page` 범위 밖. `errors` 에 필드별 메시지 |
 
 <!-- @generated:end -->
 

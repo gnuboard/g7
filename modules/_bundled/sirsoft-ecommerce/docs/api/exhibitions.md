@@ -289,7 +289,7 @@ HTTP/1.1 201
         "status": "scheduled",
         "status_label": "예정",
         "sections_count": 2,
-        "products_count": 0,
+        "products_count": 1,
         "site_url": "https://example.com/shop/exhibition/summer-sale",
         "tabs": [
             {
@@ -424,7 +424,7 @@ HTTP/1.1 200
         "status_label": "예정",
         "view_count": 0,
         "sections_count": 2,
-        "products_count": 0,
+        "products_count": 1,
         "thumbnail_url": "/api/modules/sirsoft-ecommerce/exhibition-image/3fa9c2d17be0",
         "images": {
             "thumbnail": {
@@ -761,7 +761,7 @@ _단건 응답: `data` 객체의 필드 (수정 뒤 다시 읽은 「기획전 �
 | status_label | string | `예정` | 상태 라벨 |
 | view_count | integer | `0` | 조회수 |
 | sections_count | integer | `2` | 구역 수 |
-| products_count | integer | `0` | 상품 연결 줄 수 — 저장 응답은 집계를 붙이지 않아 0 (목록 행에서만 실제 값) |
+| products_count | integer | `1` | 상품 연결 줄 수 (기획전 전체의 상품 묶음 구역에 연결한 상품 줄 합 — 목록 행·상세·저장 응답이 같은 값) |
 | thumbnail_url | string | `/api/modules/sirsoft-ecommerce/exhibition-image/3fa9c2d17be0` | 썸네일 미리보기 주소 (없으면 null) |
 | images | object | `{"thumbnail":{…},"banner_pc":{…},"banner_mobile":null}` | 자리별 이미지 객체 `{id, hash, collection, original_filename, mime_type, size, download_url, preview_url, is_image}` 또는 null |
 | site_url | string | `https://example.com/shop/exhibition/summer-sale` | 사용자 화면 절대 주소 |
@@ -799,7 +799,7 @@ HTTP/1.1 200
         "status": "ongoing",
         "status_label": "진행 중",
         "sections_count": 2,
-        "products_count": 0,
+        "products_count": 1,
         "site_url": "https://example.com/shop/exhibition/summer-sale",
         "tabs": [
             {

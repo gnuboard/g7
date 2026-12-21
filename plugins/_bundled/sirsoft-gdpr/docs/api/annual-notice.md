@@ -56,7 +56,7 @@ HTTP/1.1 200
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`sirsoft-gdpr.privacy.update`)이 없는 경우 |
-| 422 | Unprocessable Entity | 저장된 채널 설정이 비었거나 `mail`, `database` 밖의 값을 담은 경우 (`error.errors.channels` 에 메시지) |
+| 422 | Unprocessable Entity | 저장된 채널 설정이 비었거나 `mail`, `database` 밖의 값을 담은 경우 (`errors.channels` 에 메시지) |
 | 422 | Unprocessable Entity | 요청한 관리자 본인이 활성 회원이 아니라 접수하지 못한 경우 `발송 가능한 활성 회원과 채널 설정을 확인하세요.` |
 | 429 | Too Many Requests | 분당 6회를 초과해 요청한 경우. 제한 키는 시험 발송 전용 접두사(`gdpr-annual-notice:`)를 써서 다른 API 의 제한과 분리됩니다 |
 
@@ -205,7 +205,7 @@ _목록 응답: `data.data[]` 배열 항목의 필드 + `data.pagination`._
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`sirsoft-gdpr.privacy.view\|core.users.read`)이 없는 경우 (두 권한 모두 필요) |
 | 403 | Forbidden | 두 권한의 적용 범위가 **전체**가 아닌 경우 — 회원 조회를 「본인만」, 「같은 역할만」으로 위임받은 관리자는 건수만 보고(`can_view_targets=false`) 이 API 는 403 입니다(코어 `PrivacyRetentionManager::canViewTargetList()` 판정) |
-| 422 | Unprocessable Entity | `page`, `per_page` 가 범위를 벗어난 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | `page`, `per_page` 가 범위를 벗어난 경우 (`errors` 에 필드별 메시지) |
 
 <!-- @generated:end -->
 

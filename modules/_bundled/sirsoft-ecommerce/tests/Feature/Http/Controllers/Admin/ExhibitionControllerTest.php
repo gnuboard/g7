@@ -10,6 +10,7 @@ use Modules\Sirsoft\Ecommerce\Http\Requests\Admin\StoreExhibitionRequest;
 use Modules\Sirsoft\Ecommerce\Models\Exhibition;
 use Modules\Sirsoft\Ecommerce\Models\ExhibitionCategory;
 use Modules\Sirsoft\Ecommerce\Models\ExhibitionCoupon;
+use Modules\Sirsoft\Ecommerce\Models\ExhibitionDiscount;
 use Modules\Sirsoft\Ecommerce\Models\ExhibitionImage;
 use Modules\Sirsoft\Ecommerce\Models\ExhibitionProduct;
 use Modules\Sirsoft\Ecommerce\Models\ExhibitionSection;
@@ -95,6 +96,11 @@ class ExhibitionControllerTest extends ModuleTestCase
         $this->assertSame($products->pluck('id')->all(), $created->json('data.sections.1.product_ids'));
         $this->assertSame('ongoing', $created->json('data.status'));
         $this->assertStringEndsWith('/exhibition/winter-sale', $created->json('data.site_url'));
+        // 상세·저장 응답의 상품 수도 목록과 같은 값이다(연결 상품 수를 세지 않아 늘 0 이던 것)
+        $this->assertSame(3, $created->json('data.products_count'));
+        $shown = $this->actingAs($admin)->getJson(self::BASE.'/'.$id)->assertOk();
+        $this->assertSame(3, $shown->json('data.products_count'));
+        $this->assertSame(2, $shown->json('data.sections_count'));
 
         $list = $this->actingAs($admin)->getJson(self::BASE)->assertOk();
         $row = collect($list->json('data.data'))->firstWhere('id', $id);
@@ -729,7 +735,7 @@ class ExhibitionControllerTest extends ModuleTestCase
             ], 'conditions' => ['max_discount_per_order' => 0, 'max_discount_per_member_month' => 5000]],
         ]))->assertCreated()->json('data.id');
 
-        $discount = \Modules\Sirsoft\Ecommerce\Models\ExhibitionDiscount::query()->where('exhibition_id', $id)->firstOrFail();
+        $discount = ExhibitionDiscount::query()->where('exhibition_id', $id)->firstOrFail();
         $this->assertNull($discount->rates[0]['max_discount_amount'] ?? null);
         $this->assertNull($discount->conditions['max_discount_per_order'] ?? null);
         $this->assertSame(5000.0, (float) ($discount->conditions['max_discount_per_member_month'] ?? 0));

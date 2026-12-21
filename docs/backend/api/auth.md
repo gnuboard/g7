@@ -358,7 +358,7 @@ HTTP/1.1 200
 | --- | --- | --- |
 | 401 | Unauthenticated | 이메일/비밀번호가 일치하지 않는 경우 (`auth.login_failed`) |
 | 403 | Forbidden | 자격 증명은 맞지만 관리자 역할이 아닌 경우 (`auth.admin_required`) |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 | 423 | Locked | 로그인 실패 누적으로 계정이 잠긴 경우 (`auth.account_locked` — `error.locked_until`, `error.retry_after_seconds` 포함) |
 | 429 | Too Many Requests | `throttle:auth-login` 초과 (`auth.too_many_attempts`) |
 | 503 | Service Unavailable | 2단계 인증이 켜져 있고 인증번호를 보내지 못한 경우 (`auth.two_factor_delivery_failed`), 또는 비밀번호 변경 단계가 필요한데 그 단계 식별자를 저장하지 못한 경우 (`auth.password_change_unavailable`) |
@@ -988,7 +988,7 @@ HTTP/1.1 200
 | 상태코드 | 의미 | 발생 조건 |
 | --- | --- | --- |
 | 401 | Unauthenticated | 이메일/비밀번호가 일치하지 않거나 계정 상태가 활성이 아닌 경우 (`auth.login_failed`) |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 | 423 | Locked | 로그인 실패 누적으로 계정이 잠긴 경우 (`auth.account_locked` — `error.locked_until`, `error.retry_after_seconds` 포함) |
 | 429 | Too Many Requests | `throttle:auth-login` 초과 (`auth.too_many_attempts` — `Retry-After` 헤더 동반) |
 | 503 | Service Unavailable | 2단계 인증이 켜져 있고 인증번호를 보내지 못한 경우 (`auth.two_factor_delivery_failed`), 또는 비밀번호 변경 단계가 필요한데 그 단계 식별자를 저장하지 못한 경우 (`auth.password_change_unavailable`) |
@@ -1838,7 +1838,7 @@ HTTP/1.1 201
 | 상태코드 | 의미 | 발생 조건 |
 | --- | --- | --- |
 | 409 | Conflict | 요청의 `fields_version` 이 지금 항목 정의 버전과 다른 경우(화면을 연 뒤 운영자가 회원 항목을 바꿨다). 검증보다 먼저 판정하므로 422 대신 이 응답이 온다. 최상위 `error_code` 가 `fields_changed` 이고 `data.fields_version` 에 지금 버전이 실린다. `fields_version` 을 보내지 않은 요청에는 나오지 않는다 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`auth.register_failed` — `error.errors` 에 필드별 메시지). 오류 키는 항목의 폼 경로다(운영자 추가 항목은 `custom_fields.{키}`) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`auth.register_failed` — `errors` 에 필드별 메시지). 오류 키는 항목의 폼 경로다(운영자 추가 항목은 `custom_fields.{키}`) |
 | 428 | Precondition Required | 가입 전 본인인증 정책이 매칭되었으나 유효한 `verification_token` 이 없는 경우 (`core.auth.before_register` 훅) |
 | 403 | Forbidden | 사이트가 일반 회원가입을 받지 않음(7.2.0 — 환경설정 「일반 회원가입 받기」 꺼짐 또는 `core.auth.self_registration_open` 필터): `auth.registration_disabled` |
 | 429 | Too Many Requests | 같은 IP 의 분당 가입 요청 한도를 넘은 경우 (`auth.too_many_attempts` — `Retry-After` 헤더에 남은 초). 한도는 보안 환경설정 `register_rate_limit_per_minute`(기본 10) |
@@ -1929,7 +1929,7 @@ HTTP/1.1 200
 
 | 상태코드 | 의미 | 발생 조건 |
 | --- | --- | --- |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반했거나, 토큰이 유효하지 않거나 만료된 경우 (`auth.password_reset_failed` — `error.errors` 에 필드별 메시지). 가입되지 않은 이메일은 토큰이 틀린 것과 같은 `error.errors.token` 으로 답한다 |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반했거나, 토큰이 유효하지 않거나 만료된 경우 (`auth.password_reset_failed` — `errors` 에 필드별 메시지). 가입되지 않은 이메일은 토큰이 틀린 것과 같은 `errors.token` 으로 답한다 |
 | 429 | Too Many Requests | 같은 IP 의 분당 요청 한도를 넘은 경우 (`auth.too_many_attempts` — `Retry-After` 헤더에 남은 초). 한도는 보안 환경설정값(기본 10) |
 
 <!-- @generated:end -->
@@ -2145,7 +2145,7 @@ HTTP/1.1 200
 
 | 상태코드 | 의미 | 발생 조건 |
 | --- | --- | --- |
-| 422 | Unprocessable Entity | 요청 파라미터 검증 위반, 또는 토큰이 유효하지 않거나 만료된 경우 (`auth.reset_token_invalid` — `error.errors.token` 에 사유 메시지). 가입되지 않은 이메일은 토큰이 틀린 것과 같은 문구로 답한다 |
+| 422 | Unprocessable Entity | 요청 파라미터 검증 위반, 또는 토큰이 유효하지 않거나 만료된 경우 (`auth.reset_token_invalid` — `errors.token` 에 사유 메시지). 가입되지 않은 이메일은 토큰이 틀린 것과 같은 문구로 답한다 |
 | 429 | Too Many Requests | 같은 IP 의 분당 요청 한도를 넘은 경우 (`auth.too_many_attempts` — `Retry-After` 헤더에 남은 초). 한도는 보안 환경설정값(기본 10) |
 
 <!-- @generated:end -->

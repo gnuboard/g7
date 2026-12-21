@@ -109,7 +109,7 @@
 
 ## 엔드포인트 목록
 
-관리자 클레임 경로(`api.modules.sirsoft-ecommerce.admin.claims.*`)도 이 문서에 생성 블록으로 함께 실립니다. 경로별 흐름과 상태 전이 설명은 [admin-claims.md](admin-claims.md) 에 있습니다. `{claimType}` 은 `exchanges` / `returns` / `refunds` 중 하나입니다.
+관리자 클레임 경로(`api.modules.sirsoft-ecommerce.admin.claims.*`)도 이 문서가 정본입니다 — 경로별 파라미터·응답·오류와 흐름·상태 전이 설명이 각 절에 함께 있습니다. 여러 경로에 걸친 관리자 계약(주문취소 결과, 직권 접수, 권한 스코프, 500 응답)은 [admin-claims.md](admin-claims.md) 에 있습니다. `{claimType}` 은 `exchanges` / `returns` / `refunds` 중 하나입니다.
 
 | 메서드 | URI | 라우트명 |
 | --- | --- | --- |
@@ -162,7 +162,7 @@
 | status | string | `requested` | 유형별 상태 값 (교환 `ExchangeStatusEnum`, 반품 `ReturnStatusEnum`, 환불신청 `RefundStatusEnum`, 취소 `CancelStatusEnum`) |
 | status_label | string\|null | `반품신청` | 상태 라벨 (유형 접두가 붙는다 — 교환 `교환신청`, 반품 `반품신청`, 환불 `환불신청`) |
 | status_variant | string\|null | `info` | 상태 뱃지 variant |
-| status_icon | string\|null | `status-pickup` | 상태를 상징하는 **아이콘 의미 토큰** (아이콘 라이브러리 중립 — 어휘는 [admin-claims.md](admin-claims.md#get-apimodulessirsoft-ecommerceadminclaimsclaimnumber) "아이콘 의미 토큰 어휘" 참조). 상태 Enum 의 `icon()` 단일 출처이며, 토큰을 실제 글리프로 바꾸는 표는 템플릿의 Icon 컴포넌트가 가진다. 상태 뱃지와 진행단계 스텝퍼가 같은 그림을 그린다 |
+| status_icon | string\|null | `status-pickup` | 상태를 상징하는 **아이콘 의미 토큰** (아이콘 라이브러리 중립 — 어휘는 [관리자 번호 상세](#get-apimodulessirsoft-ecommerceadminclaimsclaimnumber) "아이콘 의미 토큰 어휘" 참조). 상태 Enum 의 `icon()` 단일 출처이며, 토큰을 실제 글리프로 바꾸는 표는 템플릿의 Icon 컴포넌트가 가진다. 상태 뱃지와 진행단계 스텝퍼가 같은 그림을 그린다 |
 | is_final | boolean | `false` | 종결 상태인지 (철회·반려·완료) |
 | is_withdrawable | boolean | `true` | 구매자가 철회할 수 있는지 — 승인 전 **이고** 출처가 고객 신청(`refund_source_type=direct`)일 때만 `true`. 반품·교환에서 이어진 환불과 운영자가 대리 접수한 건(`admin`)은 `false` 다: 서버가 그 조작을 거절하므로 버튼만 서면 누를 때마다 422 가 된다 |
 | is_editable | boolean | `true` | 구매자가 수정할 수 있는지 — 철회 가능 경계와 같고(출처 축 포함), 취소(`cancel`)는 항상 `false` |
@@ -206,10 +206,10 @@
 | collection_completed_at_formatted | string\|null | `null` | **신청서 전체**의 회수 완료 일시 — 헤더가 회수도착에 도달했거나 완료될 때만 찍힌다(S2). 상품별 도착은 행 `collected_at_formatted` |
 | is_admin_requested | boolean | `false` | 판매자가 고객을 대신해 접수한 신청인지(D8). `true` 면 구매자 수정·철회가 서지 않는다 (`request_source` 도 `admin`) |
 | tracking_summary | object | `{"collection":{"first":"CJ-1","count":2},…}` | (목록) 방향별 서로 다른 운송장 수와 첫 번호 |
-| tracking_groups | object\|null | — | (상세) 방향별 운송장 묶음 — [admin-claims.md](admin-claims.md) 상세 봉투의 `tracking_groups` 와 같은 형태. 구매자 응답은 관리자 전용 필드(`can_deliver`·`blocked_reason`)가 빠진다 |
+| tracking_groups | object\|null | — | (상세) 방향별 운송장 묶음 — [관리자 번호 상세](#get-apimodulessirsoft-ecommerceadminclaimsclaimnumber) 봉투의 `tracking_groups` 와 같은 형태. 구매자 응답은 관리자 전용 필드(`can_deliver`·`blocked_reason`)가 빠진다 |
 | refund_bank_code | string\|null | `004` | 구매자가 이 신청서에 적어 낸 환불 계좌 은행 코드. 계좌 이체로 환불되는 주문에서만 실린다 (교환은 저가 옵션 교환으로 차액이 돌아올 때) |
 | refund_bank_name | string\|null | `국민은행` | 그 은행 코드의 이름. 운영자가 주문설정에 등록한 목록에서 서버가 해석한다 — 화면이 그 코드표를 읽으려면 설정 데이터소스가 필요한데 그 게이트는 클레임 화면의 라우트 권한보다 좁다 |
-| refund_bank_account | string\|null | `*******7890` | 환불 계좌번호. `sirsoft-ecommerce.orders.read` 권한이 없는 열람자에게는 뒤 4자리만 남는다 |
+| refund_bank_account | string\|null | `*******7890` | 환불 계좌번호. 열람자가 관리자 권한 `sirsoft-ecommerce.orders.read`·`claims.read`·`claims.update-status`·`claims.update-amounts`·`claims.execute-refund` 중 하나도 없으면 뒤 4자리만 남는다 (회원 본인 응답도 마스킹) |
 | refund_bank_holder | string\|null | `홍*` | 환불 계좌 예금주. 같은 게이트로 마스킹된다 |
 
 **교환 전용 블록** (`claim_type` = `exchange`)
@@ -437,8 +437,8 @@
 
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
-| paymentNumber | path | string | 예 | — | 대상 payment number의 식별자 |
-| resolution | body | string | 예 | — | 결과 불명 처리 (`settled` PG 관리 화면에서 취소 확인 — PG 를 부르지 않고 시도 금액을 환급으로 기록 · `not_refunded` 취소 안 됨 — 표식만 지워 다음 환급 때 PG 를 다시 부름) |
+| paymentNumber | path | string | 예 | — | 추가결제 건의 결제번호 (`CP…`) |
+| resolution | body | string | 예 | — | 결과 불명 처리 (`settled` PG 관리 화면에서 취소 확인 — PG 를 부르지 않고 시도 금액을 환급으로 기록(환급 거래 ID 없음) · `not_refunded` 취소 안 됨 — 표식만 지워 다음 환급 때 PG 를 다시 부름). 그 밖 값은 422(`validation.claims.pg_result_resolution.in`) |
 
 **요청 예시**
 
@@ -530,7 +530,16 @@ HTTP/1.1 200
 
 <!-- @generated:end -->
 
-**설명** 클레임 추가결제 건(교환·반품 배송비 등)의 PG 환급이 결과 불명으로 끝나 표식이 남았을 때, 운영자가 PG 관리 화면에서 확인한 결과(`resolution`)로 표식을 닫습니다. `settled` 는 PG 호출 없이 환급으로 기록하고, `not_refunded` 는 표식만 지워 다음 환급이 PG 를 다시 부르게 합니다. 표식이 없는 결제 건이면 도메인 오류로 거절되며, 성공하면 `data.claim_payment` 에 처리된 결제 건을 돌려줍니다.
+**설명**
+
+클레임 추가결제 건(교환·반품 배송비 등)의 PG 환급이 결과 불명으로 끝나 표식이 남았을 때, 운영자가 PG 관리 화면에서 확인한 결과(`resolution`)로 표식을 닫습니다. 권한 범위는 결제 건의 신청서로 판정합니다.
+
+결제 플러그인이 `claim_payment.refund` 결과 `error_code` 로 `PG_RESULT_UNKNOWN` 을 돌려주면 결제 건에 `pg_error_code = PG_RESULT_UNKNOWN` 표식과 시도 금액이 남습니다(바깥 트랜잭션이 롤백돼도 남습니다). 그 뒤로는 철회, 반려, 차액 정산, 주문 환불의 교환 차액 몫 어느 경로의 환급도 PG 를 다시 부르지 않고 422(`exceptions.claim_payment_refund_result_unknown`)로 막습니다. 운영자는 PG 관리 화면에서 확인한 뒤 이 API 로 처리를 고릅니다.
+
+- **`settled`** — 취소를 확인했다: 표식에 남은 시도 금액(순수납액 한도)을 PG 없이 환급으로 기록합니다(환급 거래 ID 없음). 기록된 금액이 0 보다 크면 커밋 뒤 `sirsoft-ecommerce.claim.{유형}.payment_refunded` 훅이 발화합니다. 주문 환불의 교환 차액 몫이었다면 같은 환불의 재실행은 그 몫을 다시 돌려주지 않습니다.
+- **`not_refunded`** — 취소되지 않았다: 표식만 지워 다음 환급이 PG 를 부르게 합니다.
+
+표식이 없는 결제 건이면 도메인 오류로 거절되며, 성공하면 `data.claim_payment` 에 처리된 결제 건을 돌려줍니다.
 
 
 ### GET /api/modules/sirsoft-ecommerce/admin/claims
@@ -543,26 +552,26 @@ HTTP/1.1 200
 
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
-| type | query | string | 아니오 | — | 유형 필터 (해당 유형의 항목만 조회) |
-| statuses | query | array | 아니오 | — | 상태 다중 필터. 어휘는 조회 유형(`type`)의 상태 전체이며 다른 유형의 상태 값은 422 |
-| from | query | date | 아니오 | — | 조회 시작 값 (기간/범위 하한) |
-| to | query | date | 아니오 | — | 조회 종료 값 (기간/범위 상한) |
+| type | query | string | 아니오 | — | 조회 유형 (`exchange`, `return`, `refund`, `cancel`, 기본 `exchange`). 해당 유형의 항목만 조회 |
+| statuses | query | array | 아니오 | — | 상태 다중 필터 (`statuses[]`). 어휘는 조회 유형(`type`)의 상태 Enum 전체(교환 14, 반품 11, 환불 7, 취소 2)이며 다른 유형의 상태 값은 422 |
+| from | query | date | 아니오 | — | 신청일 시작. 조회자 시간대 기준 그날 00:00:00 부터 |
+| to | query | date | 아니오 | — | 신청일 끝. 조회자 시간대 기준 그날 23:59:59 까지. `from` 과 같거나 이후여야 한다(422) |
 | search_field | query | string | 아니오 | `claim_number`, `order_number`, `requester`, `product_name` | 검색 대상 필드명 (검색어를 적용할 컬럼) |
 | search_keyword | query | string | 아니오 | max 200 | 검색 키워드 (부분 일치) |
 | fault_types | query | array | 아니오 | — | 귀책 필터 (`customer`, `seller`, `carrier`). `type=cancel` 이면 보낼 수 없다(422) |
 | charge_methods | query | array | 아니오 | — | 청구 방식 필터 (`pay_on_request`, `pay_on_approval`, `deduct_from_refund`). `type` 이 `cancel`, `refund` 이면 보낼 수 없다(422) |
-| reason_code | query | string | 아니오 | max 50 | 사유 코드 (취소는 취소 사유 유형과 대조) |
+| reason_code | query | string | 아니오 | max 50 | 사유 코드 (취소는 취소 사유 유형 `cancel_reason_type` 과 대조) |
 | requester_type | query | string | 아니오 | `member`, `guest` | 회원 구분 (`member` 회원 신청, `guest` 비회원 신청) |
-| requester_uuid | query | string | 아니오 | — | 신청 회원 UUID — 그 회원 주문의 클레임만 조회 (UUID 형식, 회원 메뉴 「이 회원으로 검색」) |
-| request_source | query | string | 아니오 | `admin`, `customer` | 접수 출처 (`admin` 판매자 접수, `customer` 고객 신청). `type=cancel` 이면 보낼 수 없다(422) |
-| collection_overdue | query | boolean | 아니오 | — | 선교환 반송 기한 경과 건만. `type=exchange` 전용 (그 밖 422) |
-| pending_refund | query | boolean | 아니오 | — | 완료됐는데 환불신청서가 연결되지 않은 상품이 있는 신청서만. `type` 이 `exchange`, `return` 일 때만 (그 밖 422) |
-| min_amount | query | number | 아니오 | min 0 | 금액 하한. 목록 금액 칸과 같은 값으로 비교한다 (교환, 반품은 총 청구액, 환불은 환불액과 환불 마일리지 합) |
-| max_amount | query | number | 아니오 | min 0 | 금액 상한. `min_amount` 를 함께 보내면 그 값 이상이어야 한다(422) |
-| currency_code | query | string | 아니오 | max 10 | 통화 필터. 상점 등록 통화와 내린 기본 제공 통화, 그리고 그 유형의 신청서에 실제로 기록된 통화만 받는다 (그 밖 422) |
-| charge_payment_methods | query | array | 아니오 | — | 추가결제 결제수단 필터. `type` 이 `exchange`, `return` 일 때만. 클레임 설정의 결제수단이나 실제 추가결제 기록이 있는 값만 받는다 |
-| page | query | integer | 아니오 | min 1, max 1000 | 조회할 페이지 번호 (1부터 시작) |
-| per_page | query | integer | 아니오 | min 1, max 100 | 페이지당 항목 수 |
+| requester_uuid | query | string | 아니오 | — | 신청 회원 UUID — 그 회원 주문의 클레임만 조회 (UUID 형식, 회원 메뉴 「이 회원으로 검색」). 그런 회원이 없으면 빈 결과 |
+| request_source | query | string | 아니오 | `admin`, `customer` | 접수 출처 (`admin` 판매자 접수, `customer` 고객 신청). 교환, 반품은 판매자 접수 기록(`requested_by_admin`) 유무로, 환불은 `refund_source_type` 이 `admin` 인지로 가른다. `type=cancel` 이면 보낼 수 없다(422) |
+| collection_overdue | query | boolean | 아니오 | — | 선교환 반송 기한 경과 건만 — 반송 기한(`collection_due_at`)이 지났고, 끝나지 않은 상품 행 중 회수 송장, 회수 도착, 미회수 표시가 모두 없는 행이 있는 선교환. `type=exchange` 전용 (그 밖 422) |
+| pending_refund | query | boolean | 아니오 | — | 환불 미접수(D9) — 완료됐는데 살아 있는 환불신청서가 연결되지 않은 상품이 있는 신청서만 (반품은 완료 행에 환불신청서가 없거나 연결된 환불신청서가 반려, 철회된 경우, 교환은 저가 차액 완료 행이 있는데 살아 있는 차액 환불신청서가 없는 경우). 금액 0 판정은 상세의 `pending_refund` 가 한다. `type` 이 `exchange`, `return` 일 때만 (그 밖 422) |
+| min_amount | query | number | 아니오 | min 0 | 금액 하한. 목록 금액 칸과 같은 값으로 비교한다 (교환, 반품은 총 청구액, 환불은 환불액과 환불 마일리지 합, 취소는 연결된 환불신청서의 같은 합계 — 환불신청서가 아직 없는 취소는 금액 필터를 걸면 빠진다) |
+| max_amount | query | number | 아니오 | min 0 | 금액 상한. `min_amount` 를 함께 보냈을 때만 그 값 이상이어야 한다(422). 상한만 보내는 조합은 정상이다 |
+| currency_code | query | string | 아니오 | max 10 | 통화 필터. 상점 등록 통화(`language_currency.currencies[].code`)와 운영자가 내린 기본 제공 통화(`language_currency.removed_default_currencies`)를 받고, 그 밖의 코드는 그 유형의 신청서에 실제로 기록돼 있을 때만 받는다 (교환, 반품은 자기 `currency_code`, 환불, 취소는 주문 통화). 어디에도 쓰인 적 없는 코드는 422 |
+| charge_payment_methods | query | array | 아니오 | — | 추가결제 결제수단 필터. `type` 이 `exchange`, `return` 일 때만 (`cancel`, `refund` 는 422). 어휘는 클레임 설정 `claim.charge_payment_methods` 이고, 그 밖의 값은 실제 추가결제 기록이 있을 때만 받는다 (쓰인 적 없는 값은 422) |
+| page | query | integer | 아니오 | min 1, max 1000 | 조회할 페이지 번호 (1부터 시작). 상한은 코어 `PaginationLimits::maxPage('ecommerce.claims')` 설정값 |
+| per_page | query | integer | 아니오 | min 1, max 100 | 페이지당 항목 수 (기본 20) |
 
 **요청 예시**
 
@@ -588,35 +597,35 @@ _목록 응답: `data.data[]` 배열 항목의 필드 + `data.pagination`._
 | requester_name | string | `조은서` | 신청자 표기 (주문자명, 비회원 신청도 값이 있다) |
 | requester_uuid | string | `a37b1f46-7c34-42f9-b364-ef57627140aa` | 주문 회원 UUID (신청자 메뉴 「회원 정보 보기」·「이 회원으로 검색」의 근거, 비회원 주문이면 `null`) |
 | requested_by | integer | `3967` | 신청 회원 ID (비회원 신청과 판매자 접수는 `null`, 취소는 취소 처리자) |
-| is_guest_request | boolean | `false` | guest request 여부 |
+| is_guest_request | boolean | `false` | 비회원 신청 여부 |
 | status | string | `withdrawn` | 상태 값 (도메인별 상태 집합 — 사람이 읽는 라벨은 status_label, UI 변형은 status_variant 참조) |
 | status_label | string | `교환철회` | 상태의 사람이 읽는 라벨 (상태 Enum label() 산물) |
 | status_variant | string | `secondary` | 상태 표시 색상/스타일 변형 키 (상태 Enum variant() 산물 — UI 배지용) |
-| is_final | boolean | `true` | final 여부 |
+| is_final | boolean | `true` | 종결 여부 |
 | reason_code | string | `color_mismatch` | 신청 사유 코드 |
 | reason_label | string | `색상/디자인이 마음에 들지 않음` | `reason` 값의 사람이 읽는 라벨 (현지화/Enum 파생) |
 | fault_type | string | `customer` | 귀책 (`customer`, `seller`, `carrier`, 취소는 `null`) |
 | fault_type_label | string | `고객 귀책` | `fault_type` 값의 사람이 읽는 라벨 (현지화/Enum 파생) |
 | currency_code | string | `JPY` | 금액 통화 (신청 시점 주문 통화 스냅샷) |
-| item_summary | object | `{"product_name":"코튼 후드티 #12","item_count":1,"total_quanti…` | 상품 요약 `{product_name, item_count, total_quantity}` (첫 상품명, 상품 행 수, 수량 합계) |
+| item_summary | object | `{"product_name":"코튼 후드티 #12","item_count":1,"total_quanti…` | 상품 요약 `{product_name, product_code, item_count, total_quantity}` (첫 상품명, 그 상품의 상품코드, 상품 행 수, 수량 합계). 상품코드를 찾을 수 없으면 `null` |
 | requested_at | string | `2026-10-03T20:33:09+00:00` | requested 일시 |
 | requested_at_formatted | string | `2026-10-04 05:33:09` | `requested_at` 값의 표시용 포맷 문자열 (통화/용량/일시 등 로케일·단위 포맷) |
-| completed_at_formatted | string | `2026-10-07 08:51:08` | `completed_at` 값의 표시용 포맷 문자열 (통화/용량/일시 등 로케일·단위 포맷) |
+| completed_at_formatted | string | `2026-10-07 08:51:08` | 종결 일시의 표시용 문자열 (`completed_at`, 환불은 `refunded_at`, 취소는 `cancelled_at` 기준, 조회자 시간대). 끝나지 않았으면 `null` |
 | charge_method | string | `pay_on_approval` | 청구 방식 (`pay_on_request` 신청 시 결제, `pay_on_approval` 승인 후 결제, `deduct_from_refund` 환불금 차감). 교환, 반품만 |
 | charge_method_label | string | `승인 후 결제` | `charge_method` 값의 사람이 읽는 라벨 (현지화/Enum 파생) |
 | total_charge_amount | integer | `6000` | 고객에게 청구하는 총액 (클레임 배송비와 교환 차액 합). 교환, 반품만 |
 | total_charge_amount_formatted | string | `¥6,000` | `total_charge_amount` 값의 표시용 포맷 문자열 (통화/용량/일시 등 로케일·단위 포맷) |
-| outstanding_amount | integer | `0` | 아직 수납하지 않은 청구액. 미수납 판정은 상태 라벨이 아니라 이 값으로 한다 (교환, 반품만) |
+| outstanding_amount | integer | `0` | 아직 수납하지 않은 청구액. 미수납 판정은 상태 라벨이 아니라 이 값으로 한다 (분할 수납 건은 결제대기 라벨 그대로다). 교환, 반품만 |
 | outstanding_amount_formatted | string | `¥0` | `outstanding_amount` 값의 표시용 포맷 문자열 (통화/용량/일시 등 로케일·단위 포맷) |
-| tracking_summary | object | `{"collection":{"first":null,"count":0},"redelivery":{"fir…` | 방향별(`collection` 회수, `redelivery` 재발송) 서로 다른 운송장 수와 첫 번호 `{first, count}` |
-| tracking_prefill | object | `{"collection":null,"redelivery":null}` | 회수중, 발송중 일괄 전이 창의 미리 채움 송장. 살아 있는 행이 모두 같은 송장일 때만 `{carrier_id, tracking_number}`, 아니면 `null` |
-| is_admin_requested | boolean | `false` | admin requested 여부 |
-| has_pending_refund | boolean | `false` | pending refund 여부 |
-| refund_progress | null | `null` | 이 신청서에서 생긴 최신 환불신청서의 진행 상태 `{claim_number, status, status_label, status_variant, status_icon, count}`. 환불이 없으면 `null` (교환, 반품만) |
+| tracking_summary | object | `{"collection":{"first":null,"count":0},"redelivery":{"fir…` | 방향별(`collection` 회수, `redelivery` 재발송) 서로 다른 운송장 수와 첫 번호 `{first, count}`. 목록 「송장」 칸이 「첫 번호 외 N건」으로 그린다. 교환, 반품만 |
+| tracking_prefill | object | `{"collection":null,"redelivery":null}` | 회수중, 발송중 일괄 전이 창의 미리 채움 송장. 살아 있는 행이 모두 같은 송장일 때만 `{carrier_id, tracking_number}`, 아니면 `null`. 교환, 반품만 (반품의 `redelivery` 는 늘 `null`) |
+| is_admin_requested | boolean | `false` | 판매자 접수(D8) 여부 — 목록 「판매자 접수」 뱃지. 교환, 반품만 |
+| has_pending_refund | boolean | `false` | 환불 미접수(D9) 뱃지 여부. 목록 필터 `pending_refund` 와 같은 판정이다 (금액 0 판정은 상세가 한다). 교환, 반품만 |
+| refund_progress | null | `null` | 이 신청서에서 생긴 최신 환불신청서의 진행 상태 `{claim_number, status, status_label, status_variant, status_icon, count}` (`count` 는 그 신청서에서 생긴 환불신청서 전체 수). 환불이 없으면 `null`. 페이지 단위로 한 번에 실어 온다 (교환, 반품만) |
 | exchange_mode | string | `standard` | 교환 진행 방식 (`standard` 일반 교환, `advance` 선교환). 교환만 |
 | exchange_mode_label | string | `일반 교환` | `exchange_mode` 값의 사람이 읽는 라벨 (현지화/Enum 파생) |
-| is_advance_exchange | boolean | `false` | advance exchange 여부 |
-| is_collection_overdue | boolean | `false` | collection overdue 여부 |
+| is_advance_exchange | boolean | `false` | 선교환 여부. 교환만 |
+| is_collection_overdue | boolean | `false` | 선교환 반송 기한 경과 여부. 교환만 |
 | collection_overdue_days | integer | `0` | 선교환 반송 기한을 넘긴 일수 (기한 안이면 0). 교환만 |
 
 **응답 예시**
@@ -716,17 +725,45 @@ HTTP/1.1 200
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.claims.read`)이 없거나, 신청서가 속한 주문이 운영자의 권한 범위 밖인 경우 (`auth.scope_denied`) |
-| 422 | Unprocessable Entity | 유형에 맞지 않는 필터를 보낸 경우(예: `type=cancel` 에 `fault_types`), 다른 유형의 상태 값, 어휘 밖 통화 등 (`errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | 유형에 맞지 않는 필터를 보낸 경우(예: `type=cancel` 에 `fault_types`), 다른 유형의 상태 값, 어휘 밖 통화나 청구 결제수단, `from` 보다 이른 `to`, `min_amount` 보다 작은 `max_amount` 등 (`errors` 에 필드별 메시지) |
 | 500 | Internal Server Error | 처리 중 예외 (`messages.claims.operation_failed`, 원인 요약은 `errors.detail`) |
 
 <!-- @generated:end -->
 
 **설명**
 
-클레임 통합 목록을 유형 서브탭 단위로 조회합니다. `type`(기본 `exchange`)으로 한 유형만 받고, `data.counts` 로 네 유형의 건수 뱃지를 함께 받습니다. 목록 응답에는 완료 처리 창의 초기 선택값(`complete_defaults`)과 회수중, 발송중 일괄 창의 택배사 선택지(`carriers`, 교환과 반품 탭만)가 함께 실립니다.
+클레임 통합 목록을 유형 서브탭 단위로 조회합니다. `type`(기본 `exchange`)으로 한 유형만 받고, `data.counts` 로 네 유형의 건수 뱃지를 함께 받습니다. 목록 행은 축소 표현이라 상세의 `items`, `images`, 결제 배열은 싣지 않습니다.
 
-권한 범위(본인만, 소유 역할)는 신청서가 속한 주문 기준으로 쿼리에 걸려, 범위 밖 신청서는 행과 건수에서 빠집니다. 필드별 의미와 응답 예시는 [admin-claims.md](admin-claims.md#get-apimodulessirsoft-ecommerceadminclaims) 를 봅니다.
+권한 범위(본인만, 소유 역할)는 신청서가 속한 주문 기준으로 쿼리에 걸려, 범위 밖 신청서는 행과 건수에서 빠집니다.
 
+**유형별로 달라지는 행 필드**
+
+위 응답 필드 표는 교환 탭 실측이라 교환, 반품 전용 필드까지 실려 있습니다. 환불, 취소 탭의 행에는 교환, 반품 전용 필드(`charge_method` ~ `refund_progress`, 선교환 필드) 대신 다음이 실립니다.
+
+| 필드 | 유형 | 설명 |
+| --- | --- | --- |
+| `refund_source_type` / `refund_source_type_label` | 환불 | 환불 출처와 목록 출처 뱃지 라벨 — `direct` 고객 신청, `admin` 운영자 대리 접수, `return`·`exchange` 반품·교환 발, `cancel` 취소 발. `direct` 만 구매자가 수정·철회할 수 있다 |
+| `refund_total` / `refund_total_formatted` | 환불, 취소 | 환불 합계 (환불액 + 환불 마일리지, 차감된 적 없는 사용 마일리지는 더하지 않는다). 취소는 연결된 환불신청서가 없으면 `null` |
+| `cancel_type` / `cancel_type_label` | 취소 | 취소 구분 (`full` 전체취소 등) |
+| `refund_status` / `refund_status_label` | 취소 | 취소 발 환불신청서의 상태 (없으면 `null`) |
+| `reactivated_at_formatted` | 취소 | 이 취소로 빠진 상품을 나중에 다시 판매 상태로 되살린 가장 최근 시각 — 목록 「재활성됨」 뱃지. 기록 이전의 재활성은 `null` |
+| `is_partially_reactivated` | 취소 | 취소 수량 중 일부만 되살렸는지 — `true` 면 「일부 재활성됨」 뱃지 |
+
+**`counts` — 서브탭 뱃지 건수**
+
+`counts` 는 유형 공통 필터(기간, 검색, 회원구분, 회원 지정 `requester_uuid`, 금액, 통화)만 반영합니다. 상태, 귀책, 청구, 사유, 청구 결제수단, 접수 출처 필터는 유형마다 어휘가 달라 다른 탭 건수에 적용할 수 없습니다. 관리자 목록 화면은 서브탭을 바꿀 때 이 공통 필터를 그대로 이어 보내므로, 다른 탭의 뱃지 숫자가 곧 그 탭을 눌렀을 때 보이는 건수입니다. 현재 탭의 뱃지만 유형 종속 필터까지 반영한 목록 건수로 맞춥니다.
+
+**`carriers` — 일괄 송장 모달의 택배사 선택지**
+
+`carriers` 는 회수중, 발송중 일괄 전이 모달의 택배사 선택지입니다(교환, 반품 탭만, 그 밖은 빈 배열). 배송사 엔드포인트는 `sirsoft-ecommerce.settings.read` 게이트라 클레임 권한만 가진 운영자에게는 이 응답이 유일한 통로입니다. 모달의 송장 미리 채움은 행의 `tracking_prefill` 이 맡습니다.
+
+**`complete_defaults` — 완료 처리 모달의 초기 선택값**
+
+`complete_defaults` 는 완료 처리 모달의 **초기 선택값**입니다(설정 `claim.complete_defaults`). 설정 조회 엔드포인트는 `sirsoft-ecommerce.settings.read` 게이트라 클레임 권한만 가진 관리자에게는 열리지 않으므로, 이 목록 응답이 그 값의 전달 통로입니다. 설정이 비어 있어도 두 키(`create_refund_request`, `restore_stock`)는 항상 실립니다(기본값은 둘 다 `true`). 초기 선택값일 뿐이며 완료 처리를 자동으로 수행하지 않습니다.
+
+**`currency_code` 어휘를 설정에만 묶지 않는 이유**
+
+이 필터가 거르는 값은 거래 시점에 동결된 통화라, 운영자가 그 통화를 설정에서 내려도 그 값으로 기록된 신청서는 계속 조회할 수 있어야 합니다. 기본 제공 통화의 삭제는 설정에 흔적(`removed_default_currencies`)이 남지만 관리자가 직접 추가했다 삭제한 통화는 흔적이 없으므로, 실제 기록이 마지막 근거입니다. 청구 결제수단(`charge_payment_methods`)도 같은 규칙입니다 — 운영자가 수단을 내려도 그 수단으로 청구된 건은 남습니다.
 
 
 ### POST /api/modules/sirsoft-ecommerce/admin/claims/bulk-status
@@ -740,12 +777,12 @@ HTTP/1.1 200
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
 | type | body | string | 예 | — | 신청 유형 (`exchange`, `return`, `refund`). 취소는 전이 대상이 아니다 |
-| ids | body | array | 예 | min 1, max 100 | 대상 리소스 식별자 배열 (대량 작업 대상) |
-| status | body | string | 예 | — | 목표 상태. 단건 전이와 같은 유형별 관리자 어휘 |
+| ids | body | array | 예 | min 1, max 100 | 신청서 ID 배열 (정수). 상한은 무제한 루프 방어 — 신청서마다 개별 트랜잭션을 돈다 |
+| status | body | string | 예 | — | 목표 상태. 단건 전이와 같은 유형별 관리자 어휘 ([단건 전이](#patch-apimodulessirsoft-ecommerceadminclaimtypeidstatus) 참조) |
 | reject_reason | body | string | 아니오 | max 2000 | `status=rejected` 일 때 필수. 반려 사유 (고른 신청서 전부에 같은 사유가 들어간다) |
-| admin_memo | body | string | 아니오 | max 2000 | 관리자 메모 (교환, 반품만 저장된다) |
-| trackings | body | array | 아니오 | max 100 | `status` 가 회수중, 발송중이면 필수. 신청서별 송장 `[{id, carrier_id, tracking_number}]` (`ids` 의 모든 신청서가 한 줄씩 있어야 한다) |
-| completion | body | array | 아니오 | — | `status=completed` 일 때 필수. 완료 처리 옵션 객체 |
+| admin_memo | body | string | 아니오 | max 2000 | 관리자 메모 (교환, 반품만 저장된다. 단건 전이와 같다) |
+| trackings | body | array | 아니오 | max 100 | `status` 가 회수중, 발송중(`collecting`, `redelivering`)이면 필수. 신청서별 송장 `[{id, carrier_id, tracking_number}]` — `carrier_id` 는 있는 택배사, `tracking_number` 는 50자 이하. `ids` 의 **모든** 신청서가 한 줄씩 있어야 하며 빠지거나 중복이면 422(`trackings`). 송장은 신청서마다 달라 한 쌍을 여러 건에 나눠 쓰지 않는다 |
+| completion | body | array | 아니오 | — | `status=completed` 일 때 필수. 완료 처리 옵션 객체 — 단건 전이와 같은 계약이며, `restore_stock_by_item` 은 전 신청서의 상품 행 ID 를 한 맵에 싣는다 |
 | completion.restore_stock_by_item | body | array | 아니오 | — | 신청 상품 행 ID 에서 재고 복구 여부로 가는 맵 (`{"55": true}`). 맵에 없는 행은 복구하지 않는다 |
 | completion.create_refund_request | body | boolean | 아니오 | — | `completion` 과 함께 필수. 환불신청서를 지금 접수할지 (`false` 면 만들지 않는다) |
 | completion.unreturned | body | array | 아니오 | — | 선교환 「미회수로 완료」. 행 ID 에서 사유(필수, 2000자 이하)로 가는 맵. 그 행은 재고를 복구하지 않는다 |
@@ -789,7 +826,7 @@ Content-Type: application/json
 | --- | --- | --- | --- |
 | succeeded | array | `[31]` | 전이에 성공한 신청서 ID |
 | payment_requested | array | `[34]` | 승인 지시가 추가결제 요청으로 우회된 신청서 ID (승인 후 결제 방식의 미수납 건) |
-| skipped | array | `[{"id":35,"claim_number":"RT20260825-0947115036","message":"…"}]` | 건너뛴 신청서 `{id, claim_number, message}`. 없는 ID 는 `claim_number` 가 `null` |
+| skipped | array | `[{"id":35,"claim_number":"RT20260825-0947115036","message":"…"}]` | 건너뛴 신청서 `{id, claim_number, message}`. 없는 ID 는 `claim_number` 가 `null`. 도메인 거절은 그 사유 문구, 예상하지 못한 건별 실패(PG 환급, 완료 부수효과 복원 실패 등)는 일반 문구(`exceptions.claim_bulk_item_failed`)가 실린다 |
 
 **응답 예시**
 
@@ -830,15 +867,18 @@ HTTP/1.1 200
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.claims.update-status`)이 없거나, 대상 중 하나라도 권한 범위 밖인 경우 (`auth.scope_denied`, 전량 거부) |
-| 422 | Unprocessable Entity | 요청 검증 실패 (어휘 밖 상태, `ids` 1~100건 위반, 송장 누락이나 중복, 완료 옵션 누락 등 — `errors`), 완료 처리 중 쿠폰, 재고, 마일리지 복원 실패로 되돌린 경우 (`messages.claims.side_effect_failed`) |
+| 422 | Unprocessable Entity | 요청 검증 실패 (어휘 밖 상태, `ids` 1~100건 위반, 송장 누락이나 중복, 완료 옵션 누락 등 — `errors`). 건별 전이 실패는 422 가 아니라 200 의 `skipped` 로 보고된다 |
 | 500 | Internal Server Error | 처리 중 예외 (`messages.claims.operation_failed`, 원인 요약은 `errors.detail`) |
 
 <!-- @generated:end -->
 
 **설명**
 
-여러 신청서를 한 번에 전이합니다. 게이트에 막힌 건은 건너뛰고 `skipped` 에 사유와 함께 보고합니다 — 하나가 막혀도 나머지는 되돌리지 않는 부분 성공 계약입니다. 상세 계약은 [admin-claims.md](admin-claims.md#post-apimodulessirsoft-ecommerceadminclaimsbulk-status) 를 따릅니다.
+여러 신청서를 한 번에 전이합니다. 게이트에 막힌 건은 건너뛰고 `skipped` 에 사유와 함께 보고합니다 — 하나가 막혀도 나머지는 되돌리지 않는 부분 성공 계약입니다. 부분 성공 계약은 예상하지 못한 건별 실패(반려 직후의 PG 환급, 완료 처리 중 쿠폰·재고·마일리지 복원 실패, 리스너 장애 등)에도 적용되어, 그 건은 일반 문구로 `skipped` 에 실리고 원인은 서버 로그에 남습니다. 앞서 처리된 건의 결과를 운영자가 잃지 않게 하려는 것입니다.
 
+권한 범위는 목록과 같은 조건으로 먼저 셉니다 — 목록에 보이지 않는 신청서를 일괄로 건드리지 못하며, 하나라도 범위 밖이면 전량 403 입니다.
+
+`payment_requested` 는 승인 지시가 결제 요청으로 우회된 신청서 목록입니다 — 승인됨과 결제 요청됨은 운영자에게 다른 결과라 따로 보고합니다. 전이 규칙(송장 요구, 단계 건너뛰기, 승인과 추가결제의 상호작용, 완료 분기)은 [단건 전이](#patch-apimodulessirsoft-ecommerceadminclaimtypeidstatus)와 같습니다.
 
 
 ### POST /api/modules/sirsoft-ecommerce/admin/claims/completion-preview
@@ -851,9 +891,9 @@ HTTP/1.1 200
 
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
-| claim_type | body | string | 예 | — | 신청 유형 (`exchange`, `return` — 완료 처리 창은 교환, 반품 전용) |
-| create_refund_request | body | boolean | 예 | — | 창의 환불신청서 선택 상태 (지금 접수 `true`, 접수하지 않음 `false`). 기본값 없음 |
-| claims | body | array | 예 | min 1, max 100 | 대상 신청서 `[{id, item_ids?, restore_stock_by_item?, unreturned_item_ids?}]` (1~100건) |
+| claim_type | body | string | 예 | — | 신청 유형 (`exchange`, `return` — 완료 처리 창은 교환, 반품 전용. 환불, 취소는 각자 다른 파이프라인이 소유한다) |
+| create_refund_request | body | boolean | 예 | — | 창의 환불신청서 선택 상태 (지금 접수 `true`, 접수하지 않음 `false`). 기본값 없음(D26) |
+| claims | body | array | 예 | min 1, max 100 | 대상 신청서 `[{id, item_ids?, restore_stock_by_item?, unreturned_item_ids?}]` (1~100건). `id` 정수 필수. `item_ids` 는 이번 라운드 완료 대상 상품 행(200건 이하, 그 신청서 소속만, 없으면 전체 — 상품 단위 진입점만 보낸다). `restore_stock_by_item` 은 상품 행 ID 에서 재고 복구 체크 상태(boolean)로 가는 맵. `unreturned_item_ids` 는 선교환 「미회수로 완료」로 고른 행(200건 이하) — 실행과 같게 완료 대상에 넣고 재고 복구 수에서는 빼며, 그 신청서의 후보(`unreturned_eligible_items`)가 아닌 ID 는 조용히 버린다 |
 
 **요청 예시**
 
@@ -877,10 +917,10 @@ Content-Type: application/json
 
 | 필드 | 타입 | 실측 예시값 | 용도/설명 |
 | --- | --- | --- | --- |
-| claims | array | `[{"id":26,"claim_number":"RT20261010-0819150734","completable_item_ids":[16],…}]` | 신청서별 요약 `{id, claim_number, currency_code, completable_item_ids, completable_item_count, has_stock_restore_target, stock_restore_count, stock_discard_count, earn_recovery, coupon_restore, refund, unreturned_eligible_items}` |
-| claims[].refund | object | `{"applicable":true,"already_filed":false,"blocked_reason":null,"refund_amount":7500,…}` | 환불 접수 예고. `applicable` 이 거짓이면 `blocked_reason`(`claim_refund_request_exists` 이미 접수됨, `claim_refund_not_applicable` 환불 대상 없음)으로 사유를 가른다 |
-| skipped | array | `[]` | 찾지 못한 신청서 `{id, message}` (오류가 아니라 보고) |
-| totals | object | `{"claim_count":1,"completable_item_count":1,"refund_amount_total":7500,…}` | 합계. 대상이 한 통화로 모일 때만 `currency_code` 와 표기 문자열이 서고, 섞이면 `null` |
+| claims | array | `[{"id":26,"claim_number":"RT20261010-0819150734","completable_item_ids":[16],…}]` | 신청서별 요약 `{id, claim_number, currency_code, completable_item_ids, completable_item_count, has_stock_restore_target, stock_restore_count, stock_discard_count, earn_recovery, coupon_restore, refund, unreturned_eligible_items}`. 금액은 원시값과 표기 문자열(`*_formatted`)을 함께 싣고, 표기 통화는 신청서 통화(없으면 주문 스냅샷 기준 통화)다. 필드별 규칙은 아래 설명 |
+| claims[].refund | object | `{"applicable":true,"already_filed":false,"blocked_reason":null,"refund_amount":7500,…}` | 환불 접수 예고. `applicable` 은 `create_refund_request=true` 이고 접수가 성립할 때만 참. 거짓이면 `blocked_reason`(`claim_refund_request_exists` 이미 접수됨, `claim_refund_not_applicable` 환불 대상 없음 — 동일가 교환, 순추가 신청서, 완료 가능·완료된 상품이 없는 반품 등)으로 사유를 가른다 (교환, 반품 모두) |
+| skipped | array | `[]` | 찾지 못한 신청서 `{id, message}` (오류가 아니라 보고 — 목록 일괄 선택과 실제 조회 사이의 시차를 창이 그대로 안내한다) |
+| totals | object | `{"claim_count":1,"completable_item_count":1,"refund_amount_total":7500,…}` | 합계. 대상이 한 통화로 모일 때만 `currency_code` 와 표기 문자열이 서고, 섞이면 `null`(화면은 합계 표기를 접고 건별 금액만 보인다). `deducted_shipping_fee_total` 은 실제로 접수되는(`refund.applicable`) 신청서의 회수배송비 차감 합계 |
 
 **응답 예시**
 
@@ -943,15 +983,22 @@ HTTP/1.1 200
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.claims.update-status`)이 없거나, 대상 중 하나라도 권한 범위 밖인 경우 (`auth.scope_denied`) |
-| 422 | Unprocessable Entity | `claim_type` 이 교환, 반품이 아님, `claims` 누락이나 100건 초과, `item_ids` 200건 초과나 그 신청서 소속이 아닌 행, `create_refund_request` 누락 (`errors`) |
+| 422 | Unprocessable Entity | `claim_type` 이 교환, 반품이 아님(`validation.claims.type.in`), `claims` 누락이나 빈 배열(`preview_claims.required`), 100건 초과(`preview_claims.max`), `item_ids` 200건 초과(`items.max`)나 그 신청서 소속이 아닌 행(`items.not_in_claim`), `create_refund_request` 누락(`completion.create_refund_request_required`) (`errors`). 없는 신청서 ID 라도 `item_ids` 를 함께 실으면 소속 검증이 먼저 걸려 422 |
 | 500 | Internal Server Error | 처리 중 예외 (`messages.claims.operation_failed`, 원인 요약은 `errors.detail`) |
 
 <!-- @generated:end -->
 
 **설명**
 
-완료 처리 창이 실행 전에 보여 줄 값(건별 환불 예정액, 재고 복구와 폐기 건수, 적립 회수, 쿠폰 복원 여부)을 계산합니다. DB 를 바꾸지 않습니다. 목록 일괄, 상품 단위, 상세 버튼 세 입구가 같은 창을 열고 이 응답을 씁니다. 상세 계약은 [admin-claims.md](admin-claims.md#post-apimodulessirsoft-ecommerceadminclaimscompletion-preview) 를 따릅니다.
+완료 처리 창(D26)이 실행 전에 보여 줄 값 — 건별 환불 예정액, 재고 복구와 폐기 건수, 적립 회수, 쿠폰 복원 여부 — 을 계산하는 단일 출처입니다. DB 를 바꾸지 않습니다. 목록 일괄, 상품 단위, 상세 버튼 세 입구가 같은 창을 열고 이 응답을 씁니다.
 
+- **표기 통화**: 신청서의 통화(교환, 반품 `currency_code`)이고, 없으면 주문 스냅샷의 기준 통화입니다 — 소수 자릿수, 절사도 스냅샷이 정합니다(행마다 `currency_code` 로 확인할 수 있습니다).
+- **`totals.deducted_shipping_fee_total`**: 이번 라운드에 실제로 접수되는 신청서의 회수배송비 차감 합계로, 창의 「함께 실행되는 처리」 요약이 이 값을 그립니다. `create_refund_request=false` 면 접수가 없으므로 0 이고 표기는 `null` 입니다.
+- **`has_stock_restore_target`**: 요청의 체크 상태 기준으로 「이 신청서에 재고를 복구할 상품이 하나라도 있는가」를 답합니다. 실제 복구는 완료 실행이 이번 라운드 대상만 수행합니다. 창의 「함께 실행되는 처리」 요약은 이 값이 아니라 건수(`stock_restore_count`, `stock_discard_count`)를 그리고, 그 줄의 노출은 `completable_item_count` 합이 0 보다 큰지로 판정합니다 — 전건을 해제해도 「0복구 N폐기」가 남아야 폐기 예고가 화면에서 사라지지 않기 때문입니다. `has_stock_restore_target` 은 목록 창이 소비하지 않으며, 신청서 단위로 재고 축을 접을지 판단해야 하는 화면(상세)이 씁니다.
+- **재고 맵 두 번 호출**: `claims[].restore_stock_by_item` 의 키는 상품 행 ID 이고, 그 목록은 이 응답의 `completable_item_ids` 에만 있습니다. 없는 키는 「복구 안 함」으로 읽으므로, 상품 행을 아직 모르는 첫 호출은 빈 맵으로 보내고 응답을 받은 뒤 실제 체크 상태로 한 번 더 호출해야 요약이 화면의 체크와 일치합니다.
+- **환불 불성립 사유를 가르는 이유**: 사유 없이 `applicable: true` + `refund_amount: 0` 으로 답하면 창은 「0원 접수」를 예고하는데 실제 접수는 422 가 되어 미리보기와 실행이 갈립니다.
+- **교환의 환불 예정액**: 완료됐다고 가정한 상품까지 포함해 접수 산식과 같은 식으로 계산합니다 — 창 금액과 실제 접수액이 갈리지 않습니다.
+- **없는 신청서**: 오류가 아니라 `skipped` 로 보고합니다. 예: `"skipped": [{"id": 999999, "message": "해당 신청서를 찾을 수 없습니다."}]`
 
 
 ### GET /api/modules/sirsoft-ecommerce/admin/claims/{claimNumber}
@@ -981,28 +1028,28 @@ _단건 응답: 상세 화면 봉투 (`data` 직속)._
 
 | 필드 | 타입 | 실측 예시값 | 용도/설명 |
 | --- | --- | --- | --- |
-| claim | object | `{"id":26,"claim_number":"RT20261010-0819150734",…}` | 신청서 상세 ([ClaimResource](#claim-resource) 상세 표현에 관리자 확장 필드와 교환, 반품 결제 블록을 더한 것) |
-| claim_path_segment | string\|null | `returns` | 유형 스코프 API 경로 세그먼트 (`exchanges`, `returns`, `refunds`, 취소는 `null`) |
+| claim | object | `{"id":26,"claim_number":"RT20261010-0819150734",…}` | 신청서 상세 ([ClaimResource](#claim-resource) 상세 표현에 관리자 확장 필드와 교환, 반품 결제 블록을 더한 것 — 유형 스코프 상세 `GET {claimType}/{id}` 의 `claim` 과 같은 표현. 취소는 취소 표현) |
+| claim_path_segment | string\|null | `returns` | 유형 스코프 API 경로 세그먼트 (`exchanges`, `returns`, `refunds`, 취소는 `null`). 화면이 상태 전이, 송장, 금액 요청 URL 을 만들 때 이 값을 쓴다 |
 | abilities | object | `{"can_create":true,"can_update_status":true,"can_update_amounts":true,"can_execute_refund":true}` | 화면 버튼 게이트 (목록 응답과 같은 매핑) |
-| complete_defaults | object | `{"create_refund_request":true,"restore_stock":true}` | 완료 처리 창의 초기 선택값 (설정 `claim.complete_defaults`) |
-| progress_steps | array | `[{"value":"requested","label":"반품신청","state":"done","icon":"status-request","variant":"secondary"}]` | 진행단계 칸 `{value, label, state, icon, variant}`. `state` 는 `done`, `current`, `upcoming`, `off_path` |
-| collection_lane | array\|null | `null` | 선교환의 「회수」 줄 (일반 교환, 반품은 `null`) |
-| redelivery_address_differs | boolean\|null | `null` | 최종 재발송지가 주문 배송지와 다른지. 재발송 축이 없는 유형은 `null` |
-| carriers | array | `[{"value":1,"label":"CJ대한통운","code":"cj","type":"domestic","tracking_url":"…"}]` | 회수, 재발송 송장의 택배사 선택지 (환불, 취소는 빈 배열) |
-| order | object\|null | `{"id":472,"order_number":"20261010-0819091587",…}` | 결제 정보 섹션이 그리는 원 주문의 결제 축 (결제수단 카드, 금액 행 세트) |
-| settlement | object\|null | `{"refund_amount":7500,"deducted_shipping_fee":3000,…}` | 지금 완료 처리하면 접수될 환불 예정 (교환, 반품만. 환불신청서는 `null`) |
-| pending_refund | object\|null | `null` | 완료됐는데 환불신청서가 없고 환불액이 0 보다 클 때만 `{amount, amount_formatted, item_count}` |
-| linked_claims | object | `{"source":null,"refunds":[],"latest_refund":null,"result_cancel":null}` | 연결 신청서 (원 신청서, 후속 환불신청서, 처리 결과 취소 내역) |
+| complete_defaults | object | `{"create_refund_request":true,"restore_stock":true}` | 완료 처리 창(D26)의 초기 선택값 (설정 `claim.complete_defaults`). 완료 처리를 자동으로 수행하지 않는다 |
+| progress_steps | array | `[{"value":"requested","label":"반품신청","state":"done","icon":"status-request","variant":"secondary"}]` | 진행단계 칸 `{value, label, state, icon, variant}`. `state` 는 `done` 지나감, `current` 현재, `upcoming` 남음, `off_path` 이탈(보류, 반려, 철회). `icon` 은 상태 Enum `icon()` 의 아이콘 의미 토큰(상태 뱃지 `status_icon` 과 같은 값), `variant` 는 상태 뱃지와 같은 색 팔레트. 칸 구성 규칙과 토큰 어휘는 아래 설명 |
+| collection_lane | array\|null | `null` | 선교환의 「회수」 줄 — 수량 기준 회수 진행(송장마다 행이 갈려도 개수로 센다), 반송 기한, 지연 (일반 교환, 반품은 `null`) |
+| redelivery_address_differs | boolean\|null | `null` | 최종 재발송지가 주문 배송지와 다른지(D14 「배송지 다름」 뱃지). 저장된 두 주소의 비교로 도출하며 별도 컬럼이 없다. 스냅샷에 없는 칸(도시, 주 칸이 생기기 전에 저장된 신청서의 `city`, `state`)은 비교하지 않는다. 재발송 축이 없는 유형은 `null` — `false`(같다)와 구분된다 |
+| carriers | array | `[{"value":1,"label":"CJ대한통운","code":"cj","type":"domestic","tracking_url":"…"}]` | 회수, 재발송 송장의 택배사 선택지. 형태는 `admin/shipping-carriers/active` 와 같다 (환불, 취소는 빈 배열) |
+| order | object\|null | `{"id":472,"order_number":"20261010-0819091587",…}` | 결제 정보 섹션(D17-③)이 그리는 원 주문의 결제 축 (결제수단 카드, 금액 행 세트). 주문 옵션, 배송, 주소는 싣지 않는다 — 실리는 키는 아래 설명의 order 축 표 |
+| settlement | object\|null | `{"refund_amount":7500,"deducted_shipping_fee":3000,…}` | 「이 클레임의 정산」의 지금 완료 처리하면 접수될 환불 예정. 완료 처리 창 미리보기와 같은 경로에서 계산한다 (교환, 반품만. 환불신청서는 자기 금액이 헤더 컬럼이라, 취소는 이미 실행된 환불이라 `null`). 키는 아래 설명의 settlement 축 표 |
+| pending_refund | object\|null | `null` | 「환불 미접수」(D9) — 완료됐는데 환불신청서가 없고 환불액이 0 보다 클 때만 `{amount, amount_formatted, item_count}`. 상단 배너, 완료 카드, [환불신청서 접수] 버튼이 같은 값을 읽는다 |
+| linked_claims | object | `{"source":null,"refunds":[],"latest_refund":null,"result_cancel":null}` | 연결 신청서 (원 신청서 `source`, 후속 환불신청서 `refunds`, 최신 환불 `latest_refund`, 처리 결과 취소 내역 `result_cancel`). 같은 주문의 신청서만 싣는다. 유형별 채움과 항목 키는 아래 설명 |
 | reason_options | array | `[{"value":"changed_mind","label":"단순 변심","fault_type":"customer"}]` | 신청 내용 수정의 사유 선택지 (그 유형의 활성 사유 전부, 판매자 귀책 포함) |
-| on_behalf | object | `{"can_withdraw":false,"can_edit":false}` | 고객 요청 대리 철회와 신청 내용 수정 버튼의 게이트 (취소는 둘 다 `false`) |
-| transition_options | array | `[]` | 「신청서 상태 변경」 칸의 선택지 `{value, label}` (지금 상태에서 갈 수 있고 거절되지 않을 심사 상태만) |
-| completable_item_count | integer | `1` | 지금 완료할 수 있는 신청 상품 수 (환불, 취소는 0) |
-| unreturned_eligible_count | integer | `0` | 선교환에서 「미회수로 완료」 할 수 있는 행 수 |
-| exchange_mode_abilities | object\|null | `null` | 진행 방식 전환 버튼 게이트 `{can_set_advance, can_set_standard, blocked_reason, advance_enabled, collection_due_days}` (교환이 아니면 `null`) |
-| charge_methods | array | `[{"value":"pay_on_request","label":"신청 시 결제"}]` | 청구 방식 선택지 (환불, 취소는 빈 배열) |
-| refund_methods | array | `[]` | 환불 수단 선택지 (환불신청서에만 있다) |
-| cancellable | object\|null | `null` | 취소 가능 금액 산정 결과 (환불신청서에만, `cancellable-amount` 응답의 `cancellable` 과 같은 형태) |
-| attachment_settings | object\|null | `{"max_images":5,"image_max_size_kb":2048,…}` | 첨부 상한과 허용 확장자 (취소는 `null`) |
+| on_behalf | object | `{"can_withdraw":false,"can_edit":false}` | 고객 요청 대리 철회(S14)와 신청 내용 수정(S15) 버튼의 게이트. 단계 경계는 고객 철회와 같고 출처(판매자 접수)는 보지 않는다 — `claim.is_withdrawable`, `claim.is_editable` 은 구매자 게이트라 운영자 버튼에 쓰지 않는다 (취소는 둘 다 `false`) |
+| transition_options | array | `[]` | 「신청서 상태 변경」 칸의 선택지 `{value, label}`. 심사 어휘(결제 요청, 승인, 보류, 반려) 중 지금 상태에서 갈 수 있는 것만이고, 교환, 반품은 그중 눌러도 거절될 값을 싣지 않는다 — 고객이 낼 돈이 없는 신청서의 `payment_pending`(→ `claim_payment_not_required`), 승인 후 결제가 아닌 미수납 건의 `approved`(→ `claim_payment_outstanding`), 상품 행 상태가 막는 전이(예: 상품 일부가 신청서보다 앞선 건의 `rejected` → `claim_transition_not_allowed`). 회수, 발송 단계는 상품 칸, 완료는 [완료 처리] 가 입구라 여기 서지 않는다. 취소는 빈 배열 |
+| completable_item_count | integer | `1` | 지금 완료할 수 있는 신청 상품 수 — 완료 절차가 대상으로 삼는 상품과 같은 판정(반품은 회수중, 회수도착, 교환은 발송중, 발송도착). [완료 처리] 버튼은 이 값이 0 이면 꺼지고(선교환은 `unreturned_eligible_count` 가 있으면 켜진다) 안내 건수도 이 값이다. 환불, 취소는 0 |
+| unreturned_eligible_count | integer | `0` | 선교환에서 「미회수로 완료」 할 수 있는 행 수. 완료할 행이 0 이어도 이 값이 있으면 [완료 처리] 가 켜진다(D3) |
+| exchange_mode_abilities | object\|null | `null` | 「진행 방식」 줄의 전환 버튼 게이트 `{can_set_advance, can_set_standard, blocked_reason, advance_enabled, collection_due_days}`. 서비스가 실제로 거절하는 조건과 같은 판정이다 (교환이 아니면 `null`) |
+| charge_methods | array | `[{"value":"pay_on_request","label":"신청 시 결제"}]` | 청구 방식 선택지(D18). 허용 목록은 설정 `claim.allowed_charge_methods` 가 정한다 (환불, 취소는 빈 배열) |
+| refund_methods | array | `[]` | 환불 수단 선택지(`RefundMethodEnum`, 환불신청서에만 있고 그 밖은 빈 배열). 그 주문에서 쓸 수 없는 수단은 뺀다 — PG 환불이 불가능한 주문은 `pg`, 비회원 주문과 마일리지 기능이 꺼진 상점의 현금 환불(이 신청서의 `refund_amount` > 0)은 `points`(「마일리지로 환불」) |
+| cancellable | object\|null | `null` | 취소 가능 금액 산정 결과(D19). 환불신청서에만 있으며 그 신청서 문맥(자기 자신을 선점 집계에서 제외)으로 계산한다. 형태는 [cancellable-amount](#get-apimodulessirsoft-ecommerceadminordersordercancellable-amount) 응답의 `cancellable` 과 같다 — 두 응답이 같은 지점에서 만들어진다 |
+| attachment_settings | object\|null | `{"max_images":5,"image_max_size_kb":2048,…}` | 첨부 상한과 허용 확장자. 화면이 리터럴로 적으면 운영자가 설정을 바꾼 순간 화면과 서버가 갈려 이유 없는 422 만 남으므로 이 값을 읽는다 (취소는 첨부 축이 없어 `null`) |
 
 **응답 예시**
 
@@ -1159,15 +1206,103 @@ HTTP/1.1 200
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.claims.read`)이 없거나, 신청서가 속한 주문이 운영자의 권한 범위 밖인 경우 (`auth.scope_denied`) |
-| 404 | Not Found | 그 번호의 신청서가 없는 경우 (`exceptions.claim_not_found`) |
+| 404 | Not Found | 그 번호의 신청서가 없는 경우 (`exceptions.claim_not_found`). 교환, 반품, 환불, 취소 네 유형을 모두 찾으므로 취소 번호는 404 가 아니다 |
 | 500 | Internal Server Error | 처리 중 예외 (`messages.claims.operation_failed`, 원인 요약은 `errors.detail`) |
 
 <!-- @generated:end -->
 
 **설명**
 
-클레임 번호로 신청서 상세를 조회합니다. 관리자 상세 화면의 진입 경로이며 번호에서 유형을 읽는 일은 서버가 합니다. 취소(`CN…`)도 같은 경로로 열리고, 이때는 전이, 송장, 청구, 환불 실행 축이 비어 조회 전용 봉투가 됩니다. 봉투의 각 축이 왜 이 응답에 실리는지는 [admin-claims.md](admin-claims.md#get-apimodulessirsoft-ecommerceadminclaimsclaimnumber) 를 봅니다.
+클레임 번호로 신청서 상세를 조회합니다. 관리자 상세 화면(`/admin/ecommerce/claims/{claimNumber}`)의 진입 경로이며, 번호에서 유형을 읽어내는 일은 서버가 합니다 — 채번 접두는 운영자가 바꿀 수 있어 화면이 추측하면 규칙의 두 번째 출처가 됩니다. `data.claim` 은 유형 스코프 상세(`GET {claimType}/{id}`)와 같은 표현이고(관리자 확장 필드는 [그 절](#get-apimodulessirsoft-ecommerceadminclaimtypeid)), 그 위에 상세 화면이 쓰는 봉투 축이 더해집니다.
 
+이 봉투가 그 값들의 전달 통로인 이유는 게이트 폭입니다. 설정 조회와 배송사 목록은 `sirsoft-ecommerce.settings.read`, 주문 상세는 `sirsoft-ecommerce.orders.read` 게이트라, 클레임 권한만 가진 관리자(기본 역할 `manager`)가 화면에서 직접 부르면 403 이 되어 값이 조용히 빕니다(완료 기본값은 계약 기본값으로 되돌아가고, 택배사 드롭다운과 결제 정보 탭이 빈 채로 열립니다).
+
+**취소 번호(`CN…`)**
+
+취소도 같은 경로로 열립니다 — 주문 상세 클레임 내역과 클레임 목록 취소 탭의 신청번호가 이 화면으로 이어집니다. 취소에는 전이, 송장, 청구, 환불 실행 축이 없어 봉투의 그 자리가 빕니다(`claim_path_segment: null`, `carriers`·`charge_methods`·`refund_methods`·`transition_options` 빈 배열, `settlement`·`cancellable`·`attachment_settings` `null`, `on_behalf` 둘 다 `false`). `data.claim` 은 취소 표현(`cancel_type`, `refund_status`, `refund_amount`, `cancelled_at_formatted` — 환불 축은 취소 발 환불 행에서 읽는다)이고 `progress_steps` 는 취소 상태 Enum 의 두 칸(신청 → 완료)입니다. 활동 로그(`/logs`)는 취소 행 자신의 이력에 취소 발 환불 행의 이력을 합쳐 돌려줍니다(추가결제, 첨부 축은 없다).
+
+취소 상품을 나중에 다시 판매 상태로 되살렸으면(주문, 상품 재활성) `data.claim` 에 재활성 축이 더해집니다 — `reactivated_at`(ISO), `reactivated_at_formatted`, `reactivated_quantity`(되살린 수량), `total_cancel_quantity`(이 취소로 빠진 수량), `is_partially_reactivated`. 취소, 환불 기록은 지우지 않습니다. 이 축은 관리자 응답에만 실리고 구매자 신청서 상세(`user/claims/{claimNumber}`)에는 없습니다.
+
+**운송장 묶음 (`data.claim.tracking_groups`)**
+
+배송 정보 탭의 운송장 묶음입니다. 방향(`collection`, `redelivery`)마다 `[{key, direction, no_tracking, carrier_id, carrier_name, tracking_number, tracking_url, items[{claim_item_id, product_name, option_name, quantity, status_label, arrived}], all_arrived, can_deliver, blocked_reason}]` 이고, 송장 없이 도착한 행은 `no_tracking: true` 묶음으로 섭니다. 환불, 취소는 `null` 입니다. 구매자 응답에는 관리자 전용 필드(`can_deliver`, `blocked_reason`)가 빠집니다.
+
+**order 축 (`data.order`)**
+
+결제 정보 섹션이 그리는 축과 주문 식별, 통화 축만 싣습니다. 값은 `OrderResource` 가 만든 것을 그대로 옮기므로 주문 상세와 같은 문자열로 보입니다.
+
+| 필드 | 설명 |
+| --- | --- |
+| `order_status` · `is_partially_cancelled` | 적립예정 행의 노출 조건 |
+| `id` · `order_number` | 주문 식별. 결제 정보 섹션은 읽지 않으며, 이 봉투를 소비하는 화면이 원 주문을 가리킬 때 쓴다 |
+| `base_currency` · `payment_currency` · `is_cross_currency` | 주문 레벨 통화. 결제 통화 병기 여부는 결제행 단위(`payments[].is_cross_currency`)가 판정하므로 결제 카드는 이 세 값을 읽지 않는다 |
+| `payments` | 결제수단 카드 ([OrderPaymentResource](orders.md)) |
+| `subtotal_amount_formatted` · `total_shipping_amount_formatted` · `total_discount_amount(_formatted)` · `total_product_coupon_discount_amount(_formatted)` · `total_order_coupon_discount_amount(_formatted)` · `shipping_discount_amount(_formatted)` · `total_code_discount_amount(_formatted)` · `total_points_used_amount(_formatted)` · `total_deposit_used_amount(_formatted)` · `total_paid_amount_formatted` | 금액 행 세트. 주문 쿠폰, 배송비 쿠폰 할인 줄이 없으면 내역이 최종 결제금액과 맞지 않는다 |
+| `total_cancelled_amount(_formatted)` · `total_refunded_amount(_formatted)` · `total_refunded_points_amount(_formatted)` · `total_refunded_mileage_credit_amount(_formatted)` | 누적 취소, 환불 블록. 환불 행은 **클레임 발 환불에서만** 0 을 넘는다 (취소 발은 취소금액 행이 담당). `total_refunded_mileage_credit_amount` 는 현금 환불 중 「마일리지로 환불」로 지급한 몫(결제 정보의 「그중」 줄) |
+| `total_tax_amount_formatted` · `total_vat_amount_formatted` · `total_earned_points_amount` · `total_earned_points_amount_formatted` | 과세, 부가세, 적립예정. 적립 표기(`…_formatted`, 예 `1,234P`)는 주문 응답과 같은 공용 포맷터가 만들며 단위 글자는 다국어 키를 따른다 — 화면이 숫자에 'P' 를 붙이지 않는다 |
+
+**settlement 축 (`data.settlement`)**
+
+| 필드 | 타입 | 예시값 | 용도/설명 |
+| --- | --- | --- | --- |
+| refund_amount / refund_amount_formatted | number / string | `55000` / `55,000원` | 지금 완료 처리하면 접수될 환불 예정액 |
+| refund_points_amount / refund_points_amount_formatted | number / string | `0` / `0원` | 환불 예정 마일리지 (주문 때 쓴 마일리지 반환분 — 화면 문구 「사용 마일리지 반환」) |
+| deducted_shipping_fee / deducted_shipping_fee_formatted | number / string | `3000` / `3,000원` | 환불금 차감 방식일 때 환불액에서 이미 빠진 회수배송비 |
+| refund_product_amount / refund_product_amount_formatted | number\|null / string\|null | `41000` / `41,000원` | 환불 예정액의 상품 몫 (반품만 — 교환은 `null`). 합계만으로는 그 금액의 근거를 알 수 없어 가산 축을 함께 낸다 |
+| refund_shipping_amount / refund_shipping_amount_formatted | number\|null / string\|null | `0` / `0원` | 환불 예정액의 배송비 몫 (반품만 — 교환은 `null`) |
+| blocked_reason | string\|null | `claim_refund_request_exists` | 접수 불가 사유. `claim_refund_request_exists` 이미 접수됨, `claim_refund_not_applicable` 환불 대상 없음 — 둘은 뜻이 달라 화면이 구분해 알린다 |
+| already_filed | boolean | `false` | 이 신청서에 살아 있는 환불신청서가 있는지 |
+| earn_recovery | boolean | `true` | 완료 시 적립 예정분이 사라지는지 — 회원 주문이고, 완료 대상 중 **아직 적립이 나가지 않은** 주문옵션이 있을 때만 `true`. 이미 적립된 상품은 완료해도 되돌리지 않으므로 `false` |
+| currency_code | string | `KRW` | 표기 통화 (거래 시점 동결) |
+
+**linked_claims 채움**
+
+교환, 반품은 이 신청서에서 생긴 환불신청서 전부(출처 축 `refund_source_type`, `refund_source_id` — 반려, 철회 후 재접수 이력 포함, id 오름차순)를 `refunds` 에 싣습니다. 환불은 원 신청서(`source` — 반품, 교환, 구형 취소 출처일 때)와 처리 결과 취소 내역(`result_cancel`)을, 취소는 원 신청서(= 환불신청서)를 싣습니다. 항목 키는 `claim_type`, `claim_type_label`, `claim_number`, `status`, `status_label`, `status_variant`, `status_icon`, `is_live`(반려, 철회된 환불이면 `false`), `requested_at_formatted`, `detail_url` 이고, 환불이면 `refund_method`, `refund_method_label`, `refund_total`, `refund_total_formatted`, `mc_refund_total`, `refunded_at_formatted` 가 더해집니다. `detail_url` 은 보는 사람에 맞는 경로입니다(관리자 `/admin/ecommerce/claims/…`, 회원 `/mypage/claims/…`, 비회원 `{shop}/guest/claims/…`). 목록 응답에는 싣지 않습니다(행마다 쿼리가 늘어난다).
+
+예:
+
+```json
+{"source": null, "refunds": [{"claim_number": "RF…", "status": "completed", "is_live": true, "detail_url": "…", "refund_method_label": "PG사 환불", "refund_total_formatted": "24,000원"}], "latest_refund": {"…": "…"}, "result_cancel": null}
+```
+
+**progress_steps 칸 구성**
+
+순서는 유형별 상태 Enum 이 소유합니다(교환 11칸, 반품 8칸, 환불 4칸이 최대). 두 가지가 그 순서를 신청서에 맞게 추립니다.
+
+- **결제 두 칸**(`payment_pending`, `paid`)은 **결제형 청구**(신청 시 결제, 승인 후 결제)에서만 실립니다. 청구액이 있어도 환불금 차감이면 결제 창이 열리지 않으므로 그 두 칸이 빠집니다 — 금액만 보면 배송비 차감 건에 영영 지나가지 않는 칸이 남습니다.
+- **보류, 반려, 철회**는 순서 안에 없습니다. 흐름을 따라가는 단계가 아니라 멈추는 사건이라 마지막에 `state: "off_path"` 칸 하나로 붙고, 그때 순서 안에는 `current` 가 없습니다.
+
+도달 지점은 현재 상태의 위치와 신청서가 박아 둔 시각(승인, 회수도착, 재발송도착, 완료) 중 더 나아간 쪽입니다 — 이탈 상태에서는 현재 상태만으로 어디까지 갔는지 알 수 없기 때문입니다. `variant` 는 `success`, `warning`, `info`, `primary`, `secondary`, `danger`, `dark` 중 하나이고 화면은 칸 색을 이 값으로만 고릅니다. `label` 은 표시 시점 로케일입니다.
+
+이 배열은 회원, 비회원 상세(`user/claims/{claimNumber}`, `guest/orders/{orderNumber}/claims/{claimNumber}`)도 **같은 자리(`data.progress_steps`)에 같은 규칙으로** 받습니다 — 한 곳(`ClaimProgressSteps`)이 만듭니다.
+
+**아이콘 의미 토큰 어휘**
+
+클레임 상태 Enum 4종과 주문 상태 Enum(`OrderStatusEnum::icon()`, [orders.md](orders.md) 의 `order_status_icon`, `progress_steps`, `option_status_icon`, `status_summary`)이 함께 쓰는 어휘입니다(21종 — 클레임 15 + 주문 전용 6). 백엔드는 아이콘 라이브러리를 알지 않습니다. 토큰을 실제 글리프로 바꾸는 표는 아이콘 세트를 소유한 템플릿의 Icon 컴포넌트가 가지며(번들 템플릿은 Font Awesome 6 Free 로 해석), 어휘 밖 토큰이나 표가 없는 템플릿에서는 그 자리가 빈 네모로 그려집니다.
+
+| 토큰 | 단계 | 번들 템플릿 글리프 |
+| --- | --- | --- |
+| `status-request` | 신청 접수 | `file-lines` |
+| `status-payment-pending` | 결제 대기 | `credit-card` |
+| `status-paid` | 결제 완료 | `money-bill` |
+| `status-approved` | 승인 | `thumbs-up` |
+| `status-on-hold` | 보류 | `pause` |
+| `status-rejected` | 반려 | `ban` |
+| `status-pickup-ready` | 회수 준비 | `box-open` |
+| `status-pickup` | 회수 중 | `truck` |
+| `status-received` | 회수 도착 | `warehouse` |
+| `status-dispatch-ready` | 재발송 준비 | `box` |
+| `status-dispatch` | 재발송 중 | `truck-fast` |
+| `status-delivered` | 재발송 도착 | `house` |
+| `status-completed` | 완료 | `circle-check` |
+| `status-withdrawn` | 철회 | `rotate-left` |
+| `status-processing` | 처리 중(환불 PG 요청) | `hourglass-half` |
+| `status-preparing` | 상품준비중 (주문) | `boxes-packing` |
+| `status-cancelled` | 주문취소 (주문) | `circle-xmark` |
+| `status-exchange` | 교환진행중 (주문) | `right-left` |
+| `status-return` | 반품진행중 (주문) | `reply` |
+| `status-exchanged` | 교환완료 (주문) | `arrows-rotate` |
+| `status-returned` | 반품완료 (주문) | `box-archive` |
 
 
 ### GET /api/modules/sirsoft-ecommerce/admin/claims/{claimNumber}/logs
@@ -1180,8 +1315,8 @@ HTTP/1.1 200
 
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
-| claimNumber | path | string | 예 | — | 클레임 번호 |
-| per_page | query | integer | 아니오 | min 1, max 100 | 페이지당 항목 수 |
+| claimNumber | path | string | 예 | — | 클레임 번호 (교환, 반품, 환불, 취소. 유형 해석은 서버가 한다) |
+| per_page | query | integer | 아니오 | min 1, max 100 | 페이지당 항목 수 (기본 10) |
 | sort_order | query | string | 아니오 | — | 정렬 방향 (`asc`, `desc` — 기본 `desc`) |
 
 **요청 예시**
@@ -1202,7 +1337,7 @@ _목록 응답: 코어 `ActivityLogResource` 컬렉션 (`data.data[]` + `data.li
 | id | integer | `207040` | 활동 로그 ID |
 | log_type | string | `admin` | 로그 분류 (`admin`, `user`, `system`) |
 | log_type_label | string | `관리자` | 로그 분류 라벨 |
-| loggable_type | string | `return` | 로그 대상 (신청서 유형, 추가결제, 첨부) |
+| loggable_type | string | `return` | 로그 대상 (신청서 유형, 추가결제, 첨부). 신청서는 morph map 의 짧은 값(`exchange`, `return`, `refund`, `cancel`), 추가결제와 첨부는 map 에 없어 클래스 전체 이름으로 저장된다 |
 | loggable_type_display | string | `return` | 로그 대상 표시 이름 |
 | loggable_id | integer | `26` | 로그 대상 ID |
 | action | string | `claim_return.status_change` | 활동 키 (`{대상}.{행위}`) |
@@ -1345,8 +1480,15 @@ HTTP/1.1 200
 
 **설명**
 
-신청서 한 건의 활동 로그를 조회합니다. 신청서 자신의 로그에 그 신청서의 추가결제와 첨부 로그를 합쳐 한 목록으로 돌려주고, 취소 번호면 취소 발 환불 행의 이력을 합칩니다. 상세와 같은 번호 축을 쓰므로 상세 응답을 기다리지 않고 함께 부를 수 있습니다. 자동 전이의 작업자 표기 규칙은 [admin-claims.md](admin-claims.md#get-apimodulessirsoft-ecommerceadminclaimsclaimnumberlogs) 를 봅니다.
+신청서 한 건의 활동 로그를 조회합니다. 신청서 자신뿐 아니라 그 신청서의 **추가결제, 첨부**에 남은 로그까지 한 목록으로 합칩니다 — 운영자에게는 셋이 같은 신청서의 이력입니다. 환불신청서는 추가결제 축이 없어 첨부만 합치고, 취소 번호면 추가결제, 첨부 축 대신 취소 발 환불 행의 이력(환불 실행, 완료)을 합칩니다. 항목 구조는 [활동 로그 시스템](../../../../../docs/backend/activity-log.md) 과 같습니다.
 
+첨부 로그는 지금 남은 첨부뿐 아니라 **이미 지워진 첨부**의 업로드, 삭제 로그도 포함합니다 — 삭제 로그의 `properties`(`claimable_type`, `claimable_id`, 삭제 시점의 귀속)로 그 첨부를 되찾습니다. 지운 첨부를 빼면 운영자가 고객 증빙을 지운 사실이 이 신청서의 이력에서만 보이지 않게 됩니다.
+
+상세와 같은 번호 축을 쓰므로, 상세 화면의 두 데이터소스가 같은 URL 파라미터만 읽습니다(로그 조회가 상세 응답의 도착을 기다리지 않습니다).
+
+**자동 전이의 작업자 표기**
+
+사람이 누르지 않은 전이 — 환불 자동 진행(승인, 완료), 청구 0원 자동 승인, 결제 뒤 자동 승인 — 는 작업자(`user_id`)가 비어 있고 화면은 그것을 시스템으로 읽습니다. 작업자는 코어가 `Auth::id()` 로 채우므로 모듈은 이 전이들을 `Support\SystemActor::run()` 안에서 실행합니다. 접수 줄과 결제 확정은 고객이 한 일이라 고객이 작업자입니다. 운영자가 [주문취소] 로 시작한 자동 진행은 그 운영자가 작업자입니다. 이 범위에서 발화해 큐로 간 훅은 `SystemActorContextListener` 가 컨텍스트에 표지를 실어(`hook.context.capture`) 워커가 복원할 때 작업자를 비웁니다(`hook.context.restore`).
 
 
 ### PUT /api/modules/sirsoft-ecommerce/admin/exchanges/{id}/exchange-mode
@@ -1415,7 +1557,7 @@ HTTP/1.1 200
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.claims.update-status`)이 없거나, 신청서가 속한 주문이 운영자의 권한 범위 밖인 경우 (`auth.scope_denied`) |
-| 422 | Unprocessable Entity | `mode` 가 어휘 밖인 경우 (`errors`), 선교환 설정이 꺼진 경우 (`claim_advance_exchange_disabled`), 바꿀 수 없는 단계이거나 재발송 송장이 붙은 경우 (`claim_exchange_mode_not_changeable`), 회수 송장이 붙은 선교환을 일반으로 되돌리려는 경우 (`claim_exchange_mode_locked_by_collection`) |
+| 422 | Unprocessable Entity | `mode` 가 어휘 밖인 경우 (`errors`), 선교환으로 바꾸려는데 설정 `claim.advance_exchange_enabled` 가 꺼진 경우 (`claim_advance_exchange_disabled` — 이미 선교환인 건은 꺼져 있어도 되돌릴 수 있다), 지금과 같은 방식이거나 신청서 또는 살아 있는 상품이 승인 뒤 단계로 갔거나 재발송 송장이 붙은 행이 있는 경우 (`claim_exchange_mode_not_changeable`), 회수 송장이나 회수 시각(`collected_at`)이 붙은 행이 있는 선교환을 일반으로 되돌리려는 경우 (`claim_exchange_mode_locked_by_collection`) |
 | 404 | Not Found | 그 ID 의 교환 신청서가 없는 경우 (`exceptions.claim_not_found`) |
 | 500 | Internal Server Error | 처리 중 예외 (`messages.claims.operation_failed`, 원인 요약은 `errors.detail`) |
 
@@ -1423,8 +1565,11 @@ HTTP/1.1 200
 
 **설명**
 
-교환의 진행 방식을 일반 교환과 선교환 사이에서 바꿉니다. 바꿀 수 있는지는 상세 봉투의 `exchange_mode_abilities` 가 같은 판정으로 미리 알려 줍니다. 선교환의 전이표와 반송 기한 규칙은 [admin-claims.md](admin-claims.md#put-apimodulessirsoft-ecommerceadminexchangesidexchange-mode) 를 봅니다.
+교환의 진행 방식을 일반 교환(`standard`)과 선교환(`advance`) 사이에서 바꿉니다. 바꿀 수 있는지는 상세 봉투의 `exchange_mode_abilities` 가 같은 판정으로 미리 알려 줍니다. 선교환에서 일반으로 되돌리면 반송 기한과 지연 알림 기록을 비웁니다.
 
+선교환은 전이표가 다릅니다 — 승인에서 곧바로 발송준비중, 발송중, 발송도착으로 가고, 회수는 상태가 아니라 행 송장과 `collected_at` 으로 추적합니다. 발송이 시작되면 반송 기한(`collection_due_at` = 발송일 + `claim.advance_exchange_collection_due_days`)이 잡히고, 기한이 지나면 일 배치 `sirsoft-ecommerce:claims:notify-overdue-collections` 가 관리자에게 한 번 알립니다(`claim.exchange.collection_overdue`). 완료 조건은 「발송중, 발송도착 **그리고** 회수 이동중, 도착」 이며, 끝내 오지 않은 물건은 완료 본문 `completion.unreturned` 로 「미회수로 완료」 합니다(재고 불변).
+
+훅: `sirsoft-ecommerce.claim.exchange.before_mode_change`(쓰기 전, 막기) · `sirsoft-ecommerce.claim.exchange.after_mode_change`(커밋 뒤).
 
 
 ### GET /api/modules/sirsoft-ecommerce/admin/orders/{order}/cancellable-amount
@@ -1438,8 +1583,8 @@ HTTP/1.1 200
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
 | order | path | string | 예 | — | 주문 ID |
-| refund_id | query | integer | 아니오 | — | 환불신청서 문맥. 그 신청서의 출처별 산식으로 계산하고 선점 집계에서 자기 자신을 뺀다. `items` 와 함께 보낼 수 없다 (다른 주문의 신청서면 404) |
-| items | query | array | 아니오 | max 200 | 대상 상품 `[{order_option_id, cancel_quantity}]` (최대 200). 주문 소속이 아닌 옵션은 422 |
+| refund_id | query | integer | 아니오 | — | 환불신청서 문맥. 그 신청서의 출처별 산식(직접=취소 재계산, 반품=반품 재계산, 교환=동결 차액 잔여)으로 계산하고 선점 집계에서 자기 자신을 뺀다. `items` 와 함께 보낼 수 없다 (422, `refund_id` 필드에 `claims.items.prohibited_with_refund`). 다른 주문의 신청서면 404. 빈 값(`?refund_id=`)은 보내지 않은 것으로 취급한다 |
+| items | query | array | 아니오 | max 200 | 대상 상품 `[{order_option_id, cancel_quantity}]` (최대 200, `cancel_quantity` 는 1 이상). 주문 소속이 아닌 옵션은 422 (`claims.items.not_in_order`). 빈 값은 보내지 않은 것으로 취급한다 |
 
 **요청 예시**
 
@@ -1456,7 +1601,7 @@ _단건 응답: `data` 객체의 필드._
 
 | 필드 | 타입 | 실측 예시값 | 용도/설명 |
 | --- | --- | --- | --- |
-| cancellable | object | `{"amount":212000,"domain_refundable":212000,"payment_capa…` | 취소 가능 금액 산정 결과. `amount = max(0, min(domain_refundable, payment_capacity))` 이고 `reserved` 는 한도를 깎지 않는 참고 값. `binding` 은 한도를 정한 축, `methods` 는 수단별 잔여 한도, `reserved_claims` 는 진행 중인 다른 신청서 |
+| cancellable | object | `{"amount":212000,"domain_refundable":212000,"payment_capa…` | 취소 가능 금액 산정 결과. `amount = max(0, min(domain_refundable, payment_capacity))` 이고 `reserved` 는 한도를 깎지 않는 참고 값. `binding` 은 한도를 정한 축(`domain_refundable`, `payment_capacity` 둘 중 하나 — `reserved` 는 나오지 않는다), `methods` 는 수단별 잔여 한도(결제 통화 원값 `remaining_local` 병기), `reserved_claims` 는 진행 중인 다른 신청서와 그 환불 예정액. `*_formatted` 와 라벨(`binding_label`, `method_label`, `type_label`)은 서버가 만든다 |
 
 **응답 예시**
 
@@ -1516,7 +1661,7 @@ HTTP/1.1 200
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.claims.read`)이 없거나, 주문이 운영자의 주문 조회 범위 밖인 경우 (`auth.scope_denied`) |
-| 422 | Unprocessable Entity | `refund_id` 와 `items` 를 함께 보낸 경우, 주문 소속이 아닌 옵션이 섞인 경우 (`errors`) |
+| 422 | Unprocessable Entity | `refund_id` 와 `items` 를 함께 보낸 경우 (`errors.refund_id` — `claims.items.prohibited_with_refund`), 주문 소속이 아닌 옵션이 섞인 경우 (`errors` — `claims.items.not_in_order`) |
 | 404 | Not Found | 주문이 없거나, `refund_id` 가 그 주문의 환불신청서가 아닌 경우 (`exceptions.claim_not_found`) |
 | 500 | Internal Server Error | 처리 중 예외 (`messages.claims.operation_failed`, 원인 요약은 `errors.detail`) |
 
@@ -1524,8 +1669,49 @@ HTTP/1.1 200
 
 **설명**
 
-주문의 취소 가능 금액을 산정합니다. 환불 상세 화면의 근거 표와 주문 상세 환불 창이 함께 쓰고, 서버는 환불 저장과 실행 직전에 같은 식으로 다시 계산하므로 이 응답의 한도와 실행 한도가 같습니다. 둘 다 보내지 않으면 미취소 옵션 전량 기준입니다. 산식과 각 키의 의미는 [admin-claims.md](admin-claims.md#get-apimodulessirsoft-ecommerceadminordersordercancellable-amount) 를 봅니다.
+주문의 취소 가능 금액(D19)을 산정합니다. 환불 상세 화면의 근거 표와 주문 상세 환불 창이 함께 쓰고, 서버는 환불 저장과 실행 직전에 **같은 식**으로 다시 계산하므로 이 응답이 보여 준 한도와 실행 가드의 한도는 같은 값입니다.
 
+```text
+amount = max(0, min(domain_refundable, payment_capacity))
+```
+
+한도를 강제하는 것은 이 둘이고, 진행 중인 다른 신청서의 환불 예정액(`reserved`)은 **한도에서 빼지 않는 참고 값**입니다. 실지급 가능액은 `payment_capacity` 가 이미 실제 취소 누적을 뺀 값이고 같은 상품을 다시 신청하는 경로는 신청 단계에서 막히므로, 예정액까지 빼면 승인조차 되지 않은 다른 신청서가 이 건의 정당한 환불을 0 원으로 막습니다. 그래서 `reserved` 는 `binding` 으로 나오지 않고, `reserved` 와 `reserved_claims` 는 「진행 중인 다른 신청서가 앞으로 얼마를 환불할 예정인가」를 운영자에게 알리는 데만 씁니다. `methods` 의 수단별 잔여 한도는 금액 수정 화면(D18)의 수단별 한도입니다.
+
+`refund_id` 와 `items` 를 둘 다 보내지 않으면 미취소 옵션 전량 기준으로 계산합니다. 두 문맥은 **배타**입니다. 한쪽을 조용히 버리면 화면은 선택 상품 기준이라 믿는 자리에 신청서 기준 한도가 표시되기 때문에 함께 보내면 422 로 거절합니다.
+
+금액의 표기 문자열(`*_formatted`)과 라벨(`binding_label`, `method_label`, `type_label`)은 서버가 만듭니다. 통화 기호와 소수 자릿수는 설정과 **거래 시점 스냅샷**이 정하므로, 화면이 조립하면 기본 통화가 원이 아닌 상점에서 값은 맞고 단위만 틀린 금액이 나갑니다. `binding_label_key` 는 백엔드 네임스페이스 키라 화면이 해석할 수 없어 표시 문자열을 함께 싣습니다. 이 페이로드는 클레임 상세 응답의 `data.cancellable` 과 **같은 지점**에서 만들어져 두 화면이 같은 문자열을 봅니다.
+
+결제수단 잔여 한도가 한도를 정하고 진행 중인 다른 환불신청서가 있는 경우의 응답 예 (원화 주문):
+
+```json
+{
+  "success": true,
+  "message": "취소 가능 금액을 산정했습니다.",
+  "data": {
+    "cancellable": {
+      "amount": 24000,
+      "amount_formatted": "24,000원",
+      "domain_refundable": 29000,
+      "domain_refundable_formatted": "29,000원",
+      "payment_capacity": 24000,
+      "payment_capacity_formatted": "24,000원",
+      "reserved": 5000,
+      "reserved_formatted": "5,000원",
+      "binding": "payment_capacity",
+      "binding_label_key": "sirsoft-ecommerce::messages.claims.cancellable_binding.payment_capacity",
+      "binding_label": "결제수단 잔여 한도가 한도입니다.",
+      "methods": [
+        {"type": "payment", "payment_id": 88, "method": "card", "method_label": "신용카드", "currency": "KRW", "remaining_local": 24000, "remaining_base": 24000, "remaining_local_formatted": "24,000원", "remaining_base_formatted": "24,000원"}
+      ],
+      "reserved_claims": [
+        {"type": "refund", "type_label": "환불", "id": 12, "number": "RF20260825-1006538924", "amount": 5000, "amount_formatted": "5,000원"}
+      ],
+      "currency": "KRW",
+      "mc_amount": {"KRW": 24000}
+    }
+  }
+}
+```
 
 
 ### GET /api/modules/sirsoft-ecommerce/admin/orders/{order}/claims
@@ -1556,7 +1742,7 @@ _단건 응답: `data` 객체의 필드._
 | 필드 | 타입 | 실측 예시값 | 용도/설명 |
 | --- | --- | --- | --- |
 | counts | object | `{"exchange":0,"return":0,"refund":0,"cancel":0}` | 유형별 건수 `{exchange, return, refund, cancel}` (환불 축은 출처로 거르지 않는다) |
-| claims | array | `[]` | 그 주문의 전 유형 신청서 (신청 역순). 상세 표현에 관리자 확장 필드와 `detail_url`(취소는 `null`), 상품 행 금액 정규화 값(`items[].amount`, `amount_formatted`, `amount_type`), `source_claim_number` 를 더한 형태 |
+| claims | array | `[]` | 그 주문의 전 유형 신청서 평면 배열 (신청 역순, 결과 상한은 코어 `resultCap('ecommerce.claims')`). [ClaimResource](#claim-resource) 상세 표현에 관리자 확장 필드(`requester_name`, `admin_memo`, `processed_by` 등)와 `detail_url`(관리자 상세 앱 내 경로 `/admin/ecommerce/claims/{claim_number}`, origin 없음 — 취소도 번호가 있으면 경로가 실린다), `has_pending_refund`(완료됐는데 환불신청서가 연결되지 않은 상품이 있는지), 상품 행 금액 정규화 값(`items[].amount`, `amount_formatted`, `amount_type`), `source_claim_number`(반품, 교환에서 파생된 환불 행의 원 신청서 번호, 아니면 `null`)를 더한 형태 |
 
 **응답 예시**
 
@@ -1587,7 +1773,7 @@ HTTP/1.1 200
 | 상태코드 | 의미 | 발생 조건 |
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
-| 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.claims.read`)이 없거나, 주문이 운영자의 주문 조회 범위 밖인 경우 (`auth.scope_denied`) |
+| 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.claims.read`)이 없는 경우 (`auth.permission_denied`), 권한은 있으나 주문이 운영자의 주문 조회 범위 밖인 경우 (`auth.scope_denied`) |
 | 404 | Not Found | 주문이 없는 경우 (라우트 모델 바인딩) |
 | 500 | Internal Server Error | 처리 중 예외 (`messages.claims.operation_failed`, 원인 요약은 `errors.detail`) |
 
@@ -1595,8 +1781,72 @@ HTTP/1.1 200
 
 **설명**
 
-주문 상세의 「클레임 내역」 섹션이 쓰는 주문 단위 클레임 목록입니다. 신청서가 상품 배열을 품는 그룹 구조 하나로 PC 표와 모바일 카드를 함께 그립니다. `amount` 는 늘 0 이상이고 방향(`charge`, `refund`, `none`)은 `amount_type` 이 나릅니다. 상세 규칙은 [admin-claims.md](admin-claims.md#get-apimodulessirsoft-ecommerceadminordersorderclaims) 를 봅니다.
+주문 상세의 「클레임 내역」 섹션(D20)이 쓰는 주문 단위 클레임 목록입니다. 요청 파라미터 없이 그 주문의 전 유형을 한 번에 돌려줍니다. 응답은 유형 서브탭 뱃지용 `counts` 와, **신청서가 상품 배열을 품는 그룹 구조**의 `claims` 하나입니다. 화면이 `claim_type` 으로 서브탭을 거르고, PC 는 1열 `rowSpan={items.length}` 병합, 모바일은 신청서 단위 카드를 **같은 응답**으로 그립니다 (별도 데이터소스 없음).
 
+`counts` 의 환불 축은 **출처로 거르지 않습니다**. 취소신청서와 환불신청서는 같은 사건의 두 사본이 아니라 다른 사실을 기록하는 별개 문서이므로 한쪽이 다른 쪽을 대표하지 않습니다. 그래서 반품 1건이 반품, 환불, 취소 세 탭에 모두 뜨는 것이 정상입니다.
+
+`detail_url` 은 [클레임 신청서 조회하기] 새 창 진입 경로입니다. 이 경로 규칙(회원, 비회원, 관리자 3종)은 클레임 결제 콜백 리다이렉트와 클레임 알림 링크도 함께 쓰므로 서버가 한 곳에서 만듭니다. 응답 값을 화면에서 다시 조립하지 마세요.
+
+`source_claim_number` 는 클레임 내역의 환불 행 옆 「원 신청서」 표시용이며, 목록 전체에 대해 한 번에 채워 추가 쿼리가 없습니다.
+
+`items[].amount`, `amount_formatted`, `amount_type` 은 네 유형의 금액 축을 한 컬럼으로 그리기 위한 정규화 값입니다. 출처는 교환=옵션 차액 소계, 반품과 취소=대상 금액(단가×수량), 환불=행 환불액입니다. **`amount` 는 언제나 크기(0 이상)이고 방향은 `amount_type` 이 단독으로 나릅니다** — `charge`(추가 청구), `refund`(환불, 대상 금액), `none`(0원). 저가 교환처럼 차액이 음수인 경우에도 `amount` 는 양수이고 `amount_type` 이 `refund` 가 됩니다. 화면은 유형 분기 없이 `amount_type` 으로 색과 부호를 그리면 됩니다. `amount` 의 소수 자릿수는 주문 통화 스냅샷이 정합니다(0자리 통화는 정수). 부호가 필요하면 원본 필드(`price_difference`, `subtotal_amount`, `refund_amount`)를 읽으세요 — 그대로 남습니다. 배송비는 신청서 단위 축이라 행에 안분하지 않으므로 신청서 레벨 `claim_shipping_fee`, `total_charge_amount` 를 함께 읽으세요.
+
+교환 1건과 취소 1건이 있는 주문의 응답 예 (발췌):
+
+```json
+{
+  "success": true,
+  "message": "신청 내역을 조회했습니다.",
+  "data": {
+    "counts": {"exchange": 1, "return": 0, "refund": 0, "cancel": 1},
+    "claims": [
+      {
+        "id": 4,
+        "claim_number": "EX20260825-1012238374",
+        "claim_type": "exchange",
+        "status": "collecting",
+        "status_label": "교환회수중",
+        "requested_at_formatted": "2026-08-25 10:12",
+        "requester_name": "김지은",
+        "reason_label": "단순 변심",
+        "fault_type": "customer",
+        "reject_reason": null,
+        "detail_url": "/admin/ecommerce/claims/EX20260825-1012238374",
+        "claim_shipping_fee": 6000,
+        "total_charge_amount": 9000,
+        "items": [
+          {
+            "product_name": "프리미엄 코튼 티셔츠",
+            "product_option_name": "차콜/M",
+            "quantity": 1,
+            "original_quantity": 2,
+            "unit_price": 29000,
+            "new_option_label": "블랙/L",
+            "new_unit_price": 32000,
+            "price_difference": 3000,
+            "amount": 3000,
+            "amount_formatted": "3,000원",
+            "amount_type": "charge",
+            "status": "collecting",
+            "status_label": "교환회수중"
+          }
+        ]
+      },
+      {
+        "id": 2,
+        "claim_number": "CN20260825-0938517265",
+        "claim_type": "cancel",
+        "status": "completed",
+        "status_label": "취소완료",
+        "detail_url": "/admin/ecommerce/claims/CN20260825-0938517265",
+        "items": [
+          {"product_name": "소프트 터치 니트", "quantity": 1, "amount": 45000, "amount_type": "refund"}
+        ]
+      }
+    ]
+  }
+}
+```
 
 
 ### POST /api/modules/sirsoft-ecommerce/admin/refunds/{id}/execute
@@ -1610,15 +1860,15 @@ HTTP/1.1 200
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
 | id | path | integer | 예 | — | 환불신청서 ID |
-| refund_amount | body | number | 아니오 | min 0 | 이번에 실행할 PG(현금) 환불액. 생략하면 저장된 값으로 실행 |
+| refund_amount | body | number | 아니오 | min 0 | 이번에 실행할 PG(현금) 환불액 (기본 통화). 금액 수정과 같은 검증을 거쳐 이 값으로 실행한다(저장 없이 실행 가능). 생략하면 저장된 값으로 실행 |
 | refund_points_amount | body | number | 아니오 | min 0 | 마일리지 환불액 (비회원 주문은 422) |
-| refund_method | body | string | 아니오 | — | 환불 수단 (`pg`, `bank`, `points`). 금액 수정과 같은 선택지 게이트를 거친다 |
-| refund_bank | body | array | 아니오 | — | 실행하며 적어 넣는 환불 계좌 `{bank_code, account_number, holder}`. 세 값이 함께 와야 한다 |
+| refund_method | body | string | 아니오 | — | 환불 수단 (`pg`, `bank`, `points`). 금액 수정과 같은 선택지 게이트(상세 봉투의 `refund_methods` 와 같은 판정)를 거치며, 쓸 수 없는 수단이면 422 (`errors.refund_method`) |
+| refund_bank | body | array | 아니오 | — | 실행하며 적어 넣는 환불 계좌 `{bank_code, account_number, holder}`. 세 값이 함께 와야 하며 일부만 실으면 422 (`errors.refund_bank` — `validation.claims.refund_bank.incomplete`). 실행과 같은 트랜잭션에서 신청서에 저장되므로 「계좌는 저장됐는데 실행은 실패한」 반쪽 상태가 생기지 않는다 |
 | refund_bank.bank_code | body | string | 아니오 | max 10 | 은행 코드 |
 | refund_bank.account_number | body | string | 아니오 | max 50 | 계좌 번호 |
 | refund_bank.holder | body | string | 아니오 | max 50 | 예금주 |
-| force_without_refund_bank | body | boolean | 아니오 | — | 계좌 없이 완료로 기록하겠다는 명시 동의 (참이면 계좌 게이트를 통과하고 송금 없이 신청서만 닫힌다) |
-| pg_result_resolution | body | string | 아니오 | — | PG 결과 불명 표식 처리 (`settled` PG 취소 확인 — 장부만 확정 · `not_refunded` 취소 안 됨 — PG 다시 호출). 앞선 실행이 결과 불명으로 끝난 신청서는 이 값 없이 실행하면 거절된다 |
+| force_without_refund_bank | body | boolean | 아니오 | — | 계좌 없이 완료로 기록하겠다는 명시 동의 (참이면 계좌 게이트를 통과하고 송금 없이 신청서만 닫힌다). 이미 다른 경로로 송금했거나 지급하지 않기로 한 건을 위한 길 |
+| pg_result_resolution | body | string | 아니오 | — | PG 결과 불명 표식 처리 (`settled` PG 취소 확인 — 장부만 확정 · `not_refunded` 취소 안 됨 — PG 다시 호출). 앞선 실행이 결과 불명으로 끝난 신청서(상세 `claim.pg_result_unknown = true`)는 이 값 없이 실행하면 422 (`exceptions.claim_refund_pg_result_unknown`). 두 값 밖은 검증 422. 표식 없는 신청서에서는 무시한다 |
 
 **요청 예시**
 
@@ -1682,17 +1932,62 @@ HTTP/1.1 200
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.claims.execute-refund`)이 없거나, 신청서가 속한 주문이 운영자의 권한 범위 밖인 경우 (`auth.scope_denied`) |
-| 422 | Unprocessable Entity | 계좌 환불인데 계좌도 동의도 없음 (`refund_bank`), 일부만 실린 계좌, 승인 전 상태, 취소 가능 금액 초과 (`claim_refund_exceeds_cancellable`), 그 주문에서 쓸 수 없는 환불 수단, 마일리지와 쿠폰과 재고 복원 실패나 PG 거절 (`messages.claims.refund_execute_failed`, 원인은 `errors.detail`) |
+| 422 | Unprocessable Entity | 계좌 환불인데 계좌도 동의도 없음 (`errors.refund_bank`), 일부만 실린 계좌 (`errors.refund_bank` — `validation.claims.refund_bank.incomplete`), 승인 전 상태 (`claim_transition_not_allowed`), 취소 가능 금액 초과 (`claim_refund_exceeds_cancellable` — 실행 직전 재계산 가드), 그 주문에서 쓸 수 없는 환불 수단 (본문 수단은 `errors.refund_method`, 저장 수단은 `claim_refund_method_unavailable`, PG 플러그인이 꺼진 PG 결제는 `pg_provider_inactive`), 비회원 주문의 마일리지 환불 (`claim_refund_points_requires_member`), PG 결과 불명 표식이 있는데 처리 선택이 없음 (`claim_refund_pg_result_unknown`), 마일리지와 쿠폰과 재고 복원 실패나 PG 거절, PG 결과 불명 (`messages.claims.refund_execute_failed`, 원인은 `errors.detail` — 관리자 전용 면의 조치 근거) |
 | 404 | Not Found | 그 ID 의 환불신청서가 없는 경우 (`exceptions.claim_not_found`) |
-| 409 | Conflict | 이미 실행됐거나 실행 중인 경우 (`exceptions.claim_refund_already_executed`) |
+| 409 | Conflict | 이미 실행됐거나 실행 중인 경우 (`exceptions.claim_refund_already_executed` — 더블클릭). 화면은 새로고침을 안내한다 |
 | 500 | Internal Server Error | 처리 중 예외 (`messages.claims.operation_failed`, 원인 요약은 `errors.detail`) |
 
 <!-- @generated:end -->
 
 **설명**
 
-승인된 환불신청서의 환불을 실행합니다 (「환불하기」). 본문에 금액이 실려 있으면 금액 수정과 같은 검증을 거쳐 그 값으로 실행합니다. 되돌릴 수 있는 처리(마일리지 반환, 재고와 쿠폰 복원, 장부)를 먼저 하고 PG 를 맨 뒤에 부르며, 앞 단계가 실패하면 PG 를 부르지 않고 전체를 되돌립니다. 환불 수단 게이트와 계좌 게이트는 [admin-claims.md](admin-claims.md#post-apimodulessirsoft-ecommerceadminrefundsidexecute) 를 봅니다.
+승인된 환불신청서의 환불을 실행합니다 (「환불하기」 — D18). 본문에 금액이 실려 있으면 [금액 수정](#put-apimodulessirsoft-ecommerceadminclaimtypeidamounts)과 같은 검증을 거쳐 **화면에 입력된 값으로 실행**합니다(저장 없이 실행 가능). 본문 파라미터는 전부 선택이며, 없으면 저장된 환불액으로 실행합니다.
 
+출처 제한은 없습니다. 구형 취소 파이프라인이 남긴 행(`refund_source_type=cancel`)도 운영자가 완료 처리할 수 있습니다 — 막아 두면 그 행들을 완료로 옮길 API 가 저장소 어디에도 없어 `approved` 에서 영구 정지합니다.
+
+한 트랜잭션에서 수행됩니다: (직접 환불신청서) 선점 수량의 취소 분할·전이 + 재고 복원(설정 준수) + 쿠폰 조건 소멸 복원 → PG 환불 + 주문 환불 누적(`total_refunded_amount`)·결제행 취소 누적 → 사용 마일리지 환급(`order_refund_id` 멱등) → 신청서·상품 행 완료 확정. 비-PG 환불 수단(무통장·마일리지 전액)은 PG 호출 없이 완료로 확정됩니다 — 운영자의 [환불하기]가 곧 수동 송금 완료 선언입니다.
+
+#### 환불 수단 게이트 — [금액 수정]과 같은 강도
+
+`refund_method` 는 [금액 수정](#put-apimodulessirsoft-ecommerceadminclaimtypeidamounts)과 **같은 선택지**로 받습니다(상세 봉투의 `refund_methods` 와 같은 판정). 「마일리지로 환불」(`points`)은 회원 주문에서만, 현금을 마일리지로 돌려줄 때는 마일리지 기능이 켜진 상점에서만 받습니다(본문 `refund_amount` 가 있으면 그 값으로 판정). 저장된 수단이 `points` 인데 본문 없이 실행해도 같은 판정을 거치며, 이때 비회원 주문은 `exceptions.claim_refund_points_requires_member`, 기능 꺼짐은 `exceptions.claim_refund_method_unavailable` 입니다. 본문에 수단을 실어 보내면 요청 검증이 먼저 거절해 `errors.refund_method` 에 사유 문장이 실립니다. PG 결제창을 쓰지 않은 주문(무통장 등)의 `pg` 는 `exceptions.claim_refund_method_unavailable` 로 거절하고, PG 플러그인이 빠져 계좌 환불로 떨어진 주문의 `pg` 도 막습니다(응답할 리스너가 없습니다). 이때는 카드처럼 PG 를 거친 결제이므로 거절 사유가 일반 문장이 아니라 `exceptions.pg_provider_inactive`(그 결제 플러그인이 꺼져 있으니 켜거나 환불 수단을 계좌 환불로 바꾸라는 안내)입니다 — [금액 수정] 저장도 같은 문장입니다. 반대로 플러그인이 꺼진 동안 계좌로 폴백 접수된 카드 신청서는 플러그인이 돌아오면 상세의 `refund_method` 가 실행 때 쓰일 수단(`pg`)을 보이고, 운영자가 그와 다른 수단을 고른 때만 그 선택이 고정됩니다. **카드 주문의 계좌 수동 환불(`bank`)은 받습니다** — PG 취소가 불가능한 상황에서 운영자가 계좌로 돌려주고 장부를 닫는 운영 경로이며, 그 대신 아래 계좌 게이트가 계좌를 요구합니다. 예전에는 실효 수단과 다른 값을 전부 `payment_mismatch` 로 막아, [금액 수정]으로 저장한 계좌 수동 환불을 실행할 길이 없었습니다.
+
+#### 실행 순서와 실패 처리 (D2 · P-D5)
+
+실행은 한 트랜잭션에서 「되돌릴 수 있는 것은 모두 앞에, PG 는 맨 뒤에」 순서로 갑니다 — 쓴 마일리지 반환 → (`points` 면) 현금 환불액 마일리지 지급(유효기간 없음) → 재고·쿠폰 복원 → 장부·상품 행·취소신청서·결제행 → PG. 마일리지·쿠폰·재고 처리가 실패하면 PG 를 부르지 않고 전체를 되돌린 뒤 `422`(`messages.claims.refund_execute_failed`, `errors.detail` 에 원인 문장 — `exceptions.mileage_refund_failed` / `coupon_restore_failed` / `stock_restore_failed`)로 답합니다.
+
+결제수단과 다른 수단(마일리지·계좌 송금)으로 돌려준 환불은 결제행의 상태·취소 누적을 바꾸지 않고, 결제행 취소 이력에만 `refund_method`·`settled_on_payment=false` 와 실제 집행 금액을 남깁니다. 실제로 차감된 적 없는 사용 마일리지는 반환하지 않고 신청서의 `refund_points_amount` 도 0 으로 확정합니다.
+
+PG 가 승인한 직후 장부 확정이 실패하면 신청서는 `approved` 로 되돌아가되 `pg_transaction_id` 와 `pg_error_code = LEDGER_COMMIT_FAILED` 표식이 남고(상세 `claim.pg_settled_pending_ledger = true`), 다음 [환불하기]는 PG 를 다시 부르지 않고 장부만 확정합니다.
+
+#### 결과 불명 표식 (1.4.3)
+
+결제 플러그인이 `payment.refund` 결과의 `error_code` 로 `PG_RESULT_UNKNOWN`(시간 초과·응답 대조 불일치처럼 PG 가 취소했는지 알 수 없을 때)을 돌려주면 환불은 롤백되고 `422`(`messages.claims.refund_execute_failed`, `errors.detail` 에 `exceptions.pg_refund_result_unknown`)로 답합니다. 그때 신청서는 `approved` 로 남되 `pg_error_code = PG_RESULT_UNKNOWN` 표식이 남고(상세 `claim.pg_result_unknown = true`, critical 로그), 다음 실행은 운영자가 PG 관리 화면에서 확인해 `pg_result_resolution` 을 고를 때까지 PG 를 부르지 않습니다. `settled` 는 장부만 확정하고 환불 수단을 `pg` 로 고정하며(계좌 게이트를 묻지 않음), `not_refunded` 는 PG 를 다시 부릅니다. 완료되면 표식은 지워지고, 그 실행이 다시 실패하면 표식이 그대로 남습니다.
+
+두 표식(`LEDGER_COMMIT_FAILED`·`PG_RESULT_UNKNOWN`)은 저장 수단과 관계없이 지킵니다 — PG 플러그인이 꺼져 있을 때 계좌로 접수된 카드 신청서는 실행 안에서 PG 로 되돌린 뒤 PG 를 부르므로, 롤백되면 저장 수단이 다시 `bank` 입니다. 장부 확정 실패 표식(`LEDGER_COMMIT_FAILED`)이 있으면 본문 수단이 `bank` 여도 PG 를 다시 부르지 않고 `pg` 로 장부를 닫습니다.
+
+접수와 같은 트랜잭션에서 실행되는 자동 전이는 신청서가 함께 롤백되므로 표식 없이 critical 로그만 남습니다.
+
+#### 환불 계좌 게이트 (T2-D6)
+
+**계좌로 송금해야 끝나는 환불은 보낼 계좌가 있어야 실행됩니다.** 없으면 `422` 이고 오류 키는 `refund_bank` 입니다. 세 조건을 모두 만족할 때만 요구합니다.
+
+1. 신청서에 계좌가 아직 없다 (`refund_bank_code` 가 비었다)
+2. 계좌로 나갈 **현금이 있다** (`refund_amount` > 0 — 마일리지로만 돌려주는 환불은 회원 원장으로 들어가 보낼 계좌가 없습니다)
+3. 그 현금이 계좌로 나간다 — 실행 수단(본문 `refund_method`, 없으면 저장값)이 `bank` 면 그렇고 (카드 주문의 계좌 수동 환불 포함), `points` 면 아니며, 그 밖에는 이 주문이 계좌로 환불되는 주문인지(구매자 접수·신청 화면과 같은 술어 `refundsToBankAccount()` — 무통장·입금된 가상계좌)로 정합니다
+
+같은 판정을 상세 응답이 `claim.refund_account_required`(저장된 수단 기준)로 미리 답해 주므로, 화면은 결제수단 코드로 규칙을 재현하지 않습니다. 운영자는 상세에서 환불 수단을 바꾼 뒤 실행하므로, 상세 응답은 같은 술어를 **수단마다** 판정한 `claim.refund_account_by_method` 도 함께 냅니다(목록 행은 `null`).
+
+```json
+"refund_account_by_method": {
+    "pg":     { "used": true,  "required": true,  "required_if_cash": true },
+    "bank":   { "used": true,  "required": true,  "required_if_cash": true },
+    "points": { "used": false, "required": false, "required_if_cash": false }
+}
+```
+
+`used` 는 그 수단으로 실행하면 현금이 고객 계좌로 나가는가(위 3번 — 계좌 유무·금액과 무관), `required` 는 위 1~3을 모두 만족해 계좌를 받아야 실행되는가(저장된 현금액 기준), `required_if_cash` 는 2번을 빼고 1·3만 본 값(현금이 있다면 계좌가 필요한가)입니다. 실행 게이트는 본문 `refund_amount` 로 2번을 판정하므로, 환불 실행 확인 창은 지금 고른 수단의 `used` 로 저장 계좌 줄을, `required_if_cash` 와 **지금 입력한 현금액**(> 0)으로 계좌 입력 칸과 실행 버튼 잠금을 정합니다(저장하지 않은 금액으로 실행해도 창과 서버가 같은 판정을 냅니다) — 「마일리지로 환불」·카드 취소에서는 저장 계좌가 있어도 줄이 서지 않고, 입금된 가상계좌의 PG 환불은 PG 가 고객 계좌로 송금하므로 줄과 칸이 섭니다.
+
+막지 않던 동안에는 계좌가 빈 채로 실행돼 **돈은 나가지 않았는데 신청서만 `completed` 로 닫혔고**, 그 뒤에는 되돌릴 경로도 계좌를 적을 자리도 없었습니다(2026-09-22 실측).
 
 
 ### GET /api/modules/sirsoft-ecommerce/admin/{claimType}/{id}
@@ -1705,7 +2000,7 @@ HTTP/1.1 200
 
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
-| claimType | path | string | 예 | — | 유형 경로 세그먼트 (`exchanges`, `returns`, `refunds`) |
+| claimType | path | string | 예 | — | 유형 경로 세그먼트 (`exchanges`, `returns`, `refunds`). 취소는 세그먼트가 없어 이 경로로 열 수 없다 — 번호 기반 상세를 쓴다 |
 | id | path | integer | 예 | — | 신청서 ID |
 
 **요청 예시**
@@ -1723,7 +2018,7 @@ _단건 응답: 상세 화면 봉투 (`data` 직속)._
 
 | 필드 | 타입 | 실측 예시값 | 용도/설명 |
 | --- | --- | --- | --- |
-| claim | object | `{"id":17,"claim_number":"EX20261010-0819150226",…}` | 신청서 상세 ([ClaimResource](#claim-resource) 상세 표현에 관리자 확장 필드와 교환, 반품 결제 블록을 더한 것) |
+| claim | object | `{"id":17,"claim_number":"EX20261010-0819150226",…}` | 신청서 상세 ([ClaimResource](#claim-resource) 상세 표현에 관리자 확장 필드와 교환, 반품 결제 블록을 더한 것). 관리자 확장 필드는 아래 설명 |
 | claim_path_segment | string\|null | `exchanges` | 유형 스코프 API 경로 세그먼트 (`exchanges`, `returns`, `refunds`, 취소는 `null`) |
 | abilities | object | `{"can_create":true,"can_update_status":true,"can_update_amounts":true,"can_execute_refund":true}` | 화면 버튼 게이트 (목록 응답과 같은 매핑) |
 | complete_defaults | object | `{"create_refund_request":true,"restore_stock":true}` | 완료 처리 창의 초기 선택값 (설정 `claim.complete_defaults`) |
@@ -1907,15 +2202,32 @@ HTTP/1.1 200
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.claims.read`)이 없거나, 신청서가 속한 주문이 운영자의 권한 범위 밖인 경우 (`auth.scope_denied`) |
-| 404 | Not Found | 해당 유형에 그 ID 의 신청서가 없는 경우 (`exceptions.claim_not_found`) |
+| 404 | Not Found | 해당 유형에 그 ID 의 신청서가 없는 경우 (`exceptions.claim_not_found`). `claimType` 이 세 세그먼트 밖이거나 `id` 가 숫자가 아니면 라우트가 맞지 않아 404 |
 | 500 | Internal Server Error | 처리 중 예외 (`messages.claims.operation_failed`, 원인 요약은 `errors.detail`) |
 
 <!-- @generated:end -->
 
 **설명**
 
-유형과 ID 로 신청서 상세를 조회합니다. 응답은 번호 기반 상세(`GET /admin/claims/{claimNumber}`)와 같은 봉투입니다. 환불 계좌 원문은 `sirsoft-ecommerce.orders.read` 권한이 있을 때만 보이고, 없으면 마스킹됩니다. 관리자 확장 필드는 [admin-claims.md](admin-claims.md#get-apimodulessirsoft-ecommerceadminclaimtypeid) 를 봅니다.
+유형과 ID 로 신청서 상세를 조회합니다. 응답은 번호 기반 상세(`GET /admin/claims/{claimNumber}`)와 같은 봉투이며, 봉투 각 축의 구성과 규칙(order·settlement 축, 진행단계, 아이콘 토큰 어휘, 운송장 묶음, 연결 신청서)은 [그 절](#get-apimodulessirsoft-ecommerceadminclaimsclaimnumber)에 있습니다.
 
+`data.claim` 은 [ClaimResource](#claim-resource) 전체 표현에 관리자 확장 필드가 **추가**된 것이고(유저 응답 키는 그대로), 교환, 반품은 결제 블록(`payments`, `outstanding_amount`, `pending_payment`, `payment_entry`)이 함께 실립니다. 상세 표현에는 유저 상세와 같은 주문금액 비교 블록 `calculation_comparison`(`original`, `recalculated`, `mc_original`, `mc_recalculated`, `substituted_items`, 스냅샷이 없는 구형 신청서는 `null`)이 들어 있어 「이 클레임의 정산」 카드와 취소 신청서 카드가 그 표를 그립니다. 형태는 [ClaimResource 의 주문금액 비교 블록](#claim-resource)이 정본입니다.
+
+환불 계좌(`refund_bank_account`, `refund_bank_holder`)는 열람자가 `sirsoft-ecommerce.orders.read`, `claims.read`, `claims.update-status`, `claims.update-amounts`, `claims.execute-refund` 중 하나라도 가지면 원문이고 아니면 마스킹됩니다. 이 경로는 `claims.read` 를 요구하므로 여기서는 원문이 내려갑니다.
+
+**관리자 확장 필드** (`data.claim` 에 더해진다)
+
+| 필드 | 타입 | 예시값 | 용도/설명 |
+| --- | --- | --- | --- |
+| admin_memo | string\|null | `회수 후 재검수 필요` | 관리자 메모 — 교환, 반품 전용 (환불, 취소는 저장 컬럼이 없어 항상 `null`) |
+| processed_by | integer\|null | `1` | 마지막 처리 관리자 ID |
+| requester_name | string\|null | `홍길동` | 신청자 표기 (주문자명 — 비회원 신청도 주문에서 이름을 가져온다) |
+| requester_user_id | integer\|null | `7` | 신청자 링크의 대상인 **주문의 주인** 회원 ID (`requested_by` 가 아니다 — 운영자 대리 접수 건은 `requested_by` 가 그 운영자다). 비회원 주문은 `null` |
+| requester_user_uuid | string\|null | `9b1c…` | 같은 회원의 UUID. 관리자 회원 화면은 UUID 로 연다. 비회원 주문은 `null` |
+| requested_by_admin_name | string\|null | `김운영` | 판매자 접수(`requested_by_admin`, D8)를 한 운영자 이름 — 교환, 반품 전용, 고객이 낸 신청이면 `null`. 고객 응답에는 실리지 않는다 |
+| withdrawn_by_admin_name | string\|null | `김운영` | 고객 요청으로 대신 철회(`withdrawn_by_admin`, S14)한 운영자 이름 — 교환, 반품 전용, 대리 철회가 아니면 `null`. 고객 응답에는 실리지 않는다 |
+
+취소신청서에는 관리자 응답에만 재활성 축(`reactivated_at` 등)이 더해지지만 이 경로로는 취소를 열 수 없으므로 번호 기반 상세에서 받습니다.
 
 
 ### PATCH /api/modules/sirsoft-ecommerce/admin/{claimType}/{id}
@@ -1930,7 +2242,7 @@ HTTP/1.1 200
 | --- | --- | --- | --- | --- | --- |
 | claimType | path | string | 예 | — | 유형 경로 세그먼트 (`exchanges`, `returns`, `refunds`) |
 | id | path | integer | 예 | — | 신청서 ID |
-| reason_code | body | string | 아니오 | max 50 | 사유 코드 (그 유형의 활성 사유, 판매자 귀책 사유 포함) |
+| reason_code | body | string | 아니오 | max 50 | 사유 코드 (그 유형의 활성 사유, 고객에게 보이지 않는 판매자 귀책 사유 포함) |
 | reason_detail | body | string | 아니오 | max 1000 | 상세 사유 |
 | redelivery_address | body | array | 아니오 | — | 교환 재발송지 객체 (국가는 바꿀 수 없다) |
 | redelivery_address.recipient_name | body | string | 아니오 | max 50 | 수령인 이름 |
@@ -2009,7 +2321,7 @@ HTTP/1.1 200
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.claims.update-status`)이 없거나, 신청서가 속한 주문이 운영자의 권한 범위 밖인 경우 (`auth.scope_denied`) |
-| 422 | Unprocessable Entity | 요청 검증 실패 (`errors`), 수정할 수 없는 단계 (`claim_not_editable`), 그 유형에 없는 사유 |
+| 422 | Unprocessable Entity | 요청 검증 실패 (`errors`), 수정할 수 없는 단계 (`claim_not_editable`), 그 유형에 없거나 비활성인 사유 (`claim_reason_unavailable`) |
 | 404 | Not Found | 해당 유형에 그 ID 의 신청서가 없는 경우 (`exceptions.claim_not_found`) |
 | 500 | Internal Server Error | 처리 중 예외 (`messages.claims.operation_failed`, 원인 요약은 `errors.detail`) |
 
@@ -2017,8 +2329,7 @@ HTTP/1.1 200
 
 **설명**
 
-신청 내용(사유, 상세 사유, 교환 재발송지)을 운영자가 고칩니다. 고객 수정과 같은 경로를 운영자 축으로 쓰므로 판매자 귀책 사유도 고를 수 있고 판매자가 접수한 건도 고칠 수 있습니다. 사유가 바뀌어 배송비가 다시 계산되면 결제 대기 건과 기수납액을 그 값에 맞춥니다. 자세한 계약은 [admin-claims.md](admin-claims.md#patch-apimodulessirsoft-ecommerceadminclaimtypeid) 를 봅니다.
-
+신청 내용(사유, 상세 사유, 교환 재발송지)을 운영자가 고칩니다 (교환, 반품, 환불 — S15). 고객 수정과 같은 경로를 운영자 축으로 쓰므로 판매자 귀책 사유도 고를 수 있고 판매자가 접수한 건도 고칠 수 있습니다. 수정 가능 단계는 고객 수정과 같습니다. 사유가 바뀌어 배송비가 다시 계산되면 결제 대기 건과 기수납액을 그 값에 맞춥니다.
 
 
 ### PUT /api/modules/sirsoft-ecommerce/admin/{claimType}/{id}/amounts
@@ -2033,12 +2344,12 @@ HTTP/1.1 200
 | --- | --- | --- | --- | --- | --- |
 | claimType | path | string | 예 | — | 유형 경로 세그먼트 (`exchanges`, `returns`, `refunds`) |
 | id | path | integer | 예 | — | 신청서 ID |
-| claim_shipping_fee | body | number | 아니오 | min 0 | 클레임 배송비 (교환, 반품 — 반품 편도, 교환 왕복). 총 청구액이 함께 다시 계산된다 |
-| charge_method | body | string | 아니오 | — | 청구 방식 (교환, 반품 — `pay_on_request`, `pay_on_approval`, `deduct_from_refund`). 청구 0원 신청서의 배송비를 올릴 때는 함께 보내야 한다 |
+| claim_shipping_fee | body | number | 아니오 | min 0 | 클레임 배송비 (교환, 반품 — 반품 편도, 교환 왕복). 총 청구액과 다통화 표기(주문 스냅샷의 동결 환율)가 함께 다시 계산되고, 산정 근거 스냅샷에 `admin_adjusted` 가 남는다. 청구액이 0 이 되면 청구 방식은 자동으로 비워진다 |
+| charge_method | body | string | 아니오 | — | 청구 방식 (교환, 반품 — `pay_on_request`, `pay_on_approval`, `deduct_from_refund`). 운영자 허용 목록(`claim.allowed_charge_methods`)에 있는 값만 받는다. 접수 때 청구 0원(청구 방식 없음)이던 신청서의 배송비를 양수로 올릴 때는 함께 보내야 한다 |
 | admin_memo | body | string | 아니오 | max 2000 | 관리자 메모 (교환, 반품 — 보낸 요청만 갱신) |
-| refund_amount | body | string | 아니오 | — | PG 환불액 (환불신청서만, 0 이상) |
-| refund_points_amount | body | string | 아니오 | — | 마일리지 환불액 (환불신청서만, 0 이상, 비회원 주문은 422) |
-| refund_method | body | string | 아니오 | — | 환불 수단 (환불신청서만 — `pg`, `bank`, `points`) |
+| refund_amount | body | string | 아니오 | — | PG 환불액 (환불신청서만, 숫자, 0 이상, 기본 통화). 다통화 표기는 주문 스냅샷의 동결 환율로 다시 계산된다 |
+| refund_points_amount | body | string | 아니오 | — | 마일리지 환불액 (환불신청서만, 숫자, 0 이상, 비회원 주문은 422) |
+| refund_method | body | string | 아니오 | — | 환불 수단 (환불신청서만 — `pg`, `bank`, `points`). 이 주문의 결제수단이 지원하는 수단이어야 한다 |
 
 **요청 예시**
 
@@ -2098,7 +2409,7 @@ HTTP/1.1 200
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.claims.update-amounts`)이 없거나, 신청서가 속한 주문이 운영자의 권한 범위 밖인 경우 (`auth.scope_denied`) |
-| 422 | Unprocessable Entity | 다른 유형의 축을 보낸 경우 (`errors`), 종결이나 처리중 신청서 (`claim_amounts_not_editable`), 청구 방식 누락 (`claim_charge_method_required`), 취소 가능 금액 초과 (`claim_refund_exceeds_cancellable`), 비회원 주문의 마일리지 환불 (`claim_refund_points_requires_member`) |
+| 422 | Unprocessable Entity | 다른 유형의 축을 보낸 경우 (`errors` 에 필드별 사유), 음수 금액이나 알 수 없는 청구 방식·환불 수단 (`errors`, 서비스 방어 검사는 `claim_amount_invalid`), 종결(취소·완료·반려·철회)된 신청서나 `processing` 환불신청서 (`claim_amounts_not_editable`), 청구 0원 신청서의 배송비를 올리면서 청구 방식을 함께 보내지 않은 경우 (`claim_charge_method_required`), 허용 목록 밖 청구 방식 (`claim_charge_method_not_allowed`), 이미 결제한 청구를 환불금 차감으로 바꾸는 경우 (`claim_charge_method_deduct_after_payment`), 환불액 합이 취소 가능 금액 초과 (`claim_refund_exceeds_cancellable`), 비회원 주문의 마일리지 환불 (`claim_refund_points_requires_member`), 결제수단이 지원하지 않는 환불 수단 (`claim_refund_method_unavailable`, PG 플러그인이 꺼진 경우 `pg_provider_inactive`) |
 | 404 | Not Found | 해당 유형에 그 ID 의 신청서가 없는 경우 (`exceptions.claim_not_found`) |
 | 500 | Internal Server Error | 처리 중 예외 (`messages.claims.operation_failed`, 원인 요약은 `errors.detail`) |
 
@@ -2106,8 +2417,15 @@ HTTP/1.1 200
 
 **설명**
 
-신청서 금액을 고칩니다. 교환, 반품은 배송비와 청구 방식과 메모를, 환불신청서는 환불액과 환불 수단을 받고, 다른 유형의 축을 보내면 조용히 버리지 않고 422 로 거절합니다. 교환, 반품의 청구액을 바꾸면 아직 내지 않은 결제 대기 건이 그 금액을 따라갑니다. 오류 키 전체는 [admin-claims.md](admin-claims.md#put-apimodulessirsoft-ecommerceadminclaimtypeidamounts) 를 봅니다.
+신청서 금액을 고칩니다 (D18). 교환, 반품은 배송비와 청구 방식과 메모를, 환불신청서는 환불액과 환불 수단을 받습니다. 다른 유형의 축을 보내면 조용히 버리지 않고 요청 검증 422(`errors` 동반)로 명시 거절합니다. 환불신청서는 출처를 가리지 않아 구형 취소에서 온 행도 수정하고 실행할 수 있습니다.
 
+접수 때 청구 0원(청구 방식 없음)이던 신청서의 배송비를 양수로 올릴 때 `charge_method` 를 함께 실어야 하는 것은 결제할 수 없는 청구가 남는 것을 막기 위해서입니다. 반대로 청구액이 0 이 되면 청구 방식은 자동으로 비워집니다.
+
+환불액의 합(`refund_amount + refund_points_amount`)은 [취소 가능 금액(D19)](#get-apimodulessirsoft-ecommerceadminordersordercancellable-amount) 을 넘을 수 없습니다. 저장과 실행 모두 같은 식으로 다시 계산해 검사합니다.
+
+교환, 반품의 청구액을 고치면 **아직 내지 않은 결제 대기 건**이 그 금액을 따라갑니다. 올리면 차액 대기 건이 생기고, 내리면 대기 건 금액이 줄거나 닫힙니다. **이미 낸 결제 건은 자동 환급하지 않습니다**(초과 수납은 운영이 처리). 받은 뒤 이미 낸 금액 이하로 내리면 남아 있던 차액 대기 건만 닫힙니다(`charge_settled`).
+
+수정 전후 금액과 작업자는 `sirsoft-ecommerce.claim.{type}.amounts_updated` 훅으로 발행되어 활동 로그의 기록 근거가 됩니다.
 
 
 ### DELETE /api/modules/sirsoft-ecommerce/admin/{claimType}/{id}/images
@@ -2170,7 +2488,6 @@ HTTP/1.1 200
 신청서의 첨부를 파일까지 모두 지웁니다 (반려, 종결 건 정리). 되돌릴 수 없습니다. 한 장만 지우려면 `DELETE …/images/{image}` 를 씁니다.
 
 
-
 ### POST /api/modules/sirsoft-ecommerce/admin/{claimType}/{id}/images
 <!-- @generated:start:api.modules.sirsoft-ecommerce.admin.claims.images.store -->
 - **라우트명**: `api.modules.sirsoft-ecommerce.admin.claims.images.store`
@@ -2183,7 +2500,7 @@ HTTP/1.1 200
 | --- | --- | --- | --- | --- | --- |
 | claimType | path | string | 예 | — | 유형 경로 세그먼트 (`exchanges`, `returns`, `refunds`) |
 | id | path | integer | 예 | — | 신청서 ID |
-| file | body | file | 예 | max 2048 | 이미지 파일 (multipart). `image` 이름으로 보내도 받는다. 허용 확장자와 최대 용량은 상세 봉투의 `attachment_settings` 를 따른다 |
+| file | body | file | 예 | max 2048 | 이미지 파일 (multipart). `image` 이름(종전 계약의 별칭)으로 보내도 받는다 — 둘 중 하나만 보내며, 둘 다 오면 `image` 쪽을 쓴다. 허용 확장자와 최대 용량은 상세 봉투의 `attachment_settings` 를 따른다 |
 
 **요청 예시**
 
@@ -2277,8 +2594,7 @@ HTTP/1.1 201
 
 **설명**
 
-이미 귀속된 신청서에 운영자가 첨부를 더합니다 (예: 회수 상품 검수 사진). 운영자 업로드(`uploader_type = admin`)로 기록되어 분쟁 때 어느 쪽 증빙인지 가립니다. 응답 모양은 [admin-claims.md](admin-claims.md#post-apimodulessirsoft-ecommerceadminclaimtypeidimages) 와 같습니다.
-
+이미 귀속된 신청서에 운영자가 첨부를 더합니다 (예: 회수 상품 검수 사진). 올린 첨부는 운영자 업로드(`uploader_type = admin`)로 기록되는데, 분쟁 때 어느 쪽이 낸 증빙인지가 판정을 가르기 때문입니다. 응답은 첨부 하나를 `data` 에 그대로 싣고, `data.image` 는 종전 계약 호출부를 위한 같은 값의 별칭입니다.
 
 
 ### DELETE /api/modules/sirsoft-ecommerce/admin/{claimType}/{id}/images/{image}
@@ -2339,8 +2655,7 @@ HTTP/1.1 200
 
 **설명**
 
-첨부 한 장을 파일까지 지웁니다. 개인정보가 찍힌 사진 한 장 때문에 정상 증빙까지 잃지 않게 하는 경로이며 되돌릴 수 없습니다. 권한만으로는 소유를 말하지 않으므로 첨부가 그 신청서 것인지 따로 확인합니다.
-
+첨부 한 장을 파일까지 지웁니다. 개인정보가 찍힌 사진 한 장 때문에 정상 증빙까지 잃지 않게 하는 경로이며 되돌릴 수 없습니다. 권한 게이트는 「클레임을 다룰 수 있다」만 말하고 소유를 말하지 않으므로, 첨부가 그 신청서 것인지 따로 확인합니다 — 그러지 않으면 아무 신청서 상세에서나 남의 첨부 ID 를 넣어 지울 수 있습니다.
 
 
 ### POST /api/modules/sirsoft-ecommerce/admin/{claimType}/{id}/items/restore-stock
@@ -2355,7 +2670,7 @@ HTTP/1.1 200
 | --- | --- | --- | --- | --- | --- |
 | claimType | path | string | 예 | — | 유형 경로 세그먼트 (`exchanges`, `returns` — 환불은 이 축이 없다) |
 | id | path | integer | 예 | — | 신청서 ID |
-| items | body | array | 아니오 | max 200 | 복구할 신청 상품 행 ID 목록 (비우면 복구 가능한 행 전부) |
+| items | body | array | 아니오 | max 200 | 복구할 신청 상품 행 ID 목록 (정수 배열, 비우면 복구 가능한 행 전부) |
 
 **요청 예시**
 
@@ -2424,8 +2739,9 @@ HTTP/1.1 200
 
 **설명**
 
-완료됐지만 재고를 복구하지 않은 상품 행의 재고를 뒤늦게 복구합니다 (교환, 반품). 행을 잠근 뒤 복구 여부를 다시 읽어 이미 복구된 행은 건너뛰므로 여러 번 불러도 결과가 같습니다. 선교환에서 「미회수로 완료」 한 행은 대상이 아닙니다.
+완료됐지만 재고를 복구하지 않은 상품 행의 재고를 뒤늦게 복구합니다 (교환, 반품 — S13). 완료 모달에서 복구를 끄거나 잊은 뒤의 입구입니다. 멱등합니다 — 행을 잠근 뒤 `is_stock_restored` 를 다시 읽어 이미 복구된 행은 건너뛰므로 여러 번 불러도 결과가 같습니다. 선교환에서 「미회수로 완료」 한 행은 대상이 아닙니다.
 
+훅: `sirsoft-ecommerce.claim.{exchange|return}.after_stock_restore`(신청서, 복구 행, 처리자 — 커밋 뒤).
 
 
 ### PATCH /api/modules/sirsoft-ecommerce/admin/{claimType}/{id}/options/bulk-status
@@ -2440,12 +2756,12 @@ HTTP/1.1 200
 | --- | --- | --- | --- | --- | --- |
 | claimType | path | string | 예 | — | 유형 경로 세그먼트 (`exchanges`, `returns`, `refunds`) |
 | id | path | integer | 예 | — | 신청서 ID |
-| items | body | array | 예 | min 1, max 200 | 전이 지시 `[{id, quantity?}]` (1~200건). `id` 는 이 신청서의 상품 행이어야 하고, `quantity` 를 행 수량보다 적게 주면 그 행이 갈라진다 |
+| items | body | array | 예 | min 1, max 200 | 전이 지시 `[{id, quantity?}]` (1~200건). 객체 한 모양만 받는다 — 스칼라 배열(`[55, 56]`)은 422. `id` 는 이 신청서의 상품 행이어야 하고 같은 `id` 를 두 줄로 보내도 422. `quantity` 는 1 이상이며 생략하면 전량이다. 행 수량보다 적게 주면 그 행이 갈라져 전이분은 원래 행에 남고 잔여가 새 행으로 나간다 |
 | status | body | string | 예 | — | 목표 상태. 유형별 관리자 어휘에서 `payment_pending` 을 뺀 값 (결제는 신청서 단위 축) |
-| reject_reason | body | string | 아니오 | max 2000 | `status=rejected` 일 때 필수. 반려 사유 (신청서의 `reject_reason` 칸에 남는다) |
-| carrier_id | body | integer | 아니오 | — | 택배사 ID (회수중, 발송중 전이에 필요) |
-| tracking_number | body | string | 아니오 | max 50 | 운송장 번호 (회수중, 발송중 전이에 필요) |
-| completion | body | array | 아니오 | — | `status=completed` 일 때 필수. 완료 처리 옵션 객체 |
+| reject_reason | body | string | 아니오 | max 2000 | `status=rejected` 일 때 필수. 반려 사유. 상품 행에는 사유 칸이 없어 신청서의 `reject_reason` 한 칸에 남는다 — 상품 전부를 반려해 신청서가 따라 반려될 때도, 일부만 반려해 신청서가 그대로일 때도 |
+| carrier_id | body | integer | 아니오 | — | 택배사 ID. `status` 가 `collecting`(회수중), `redelivering`(발송중) 이면 필수. 전이하는 상품 행에 적힌다 (회수중은 회수 송장, 발송중은 재발송 송장). 회수도착, 발송도착 전이에는 선택으로 함께 실을 수 있다 |
+| tracking_number | body | string | 아니오 | max 50 | 운송장 번호. `carrier_id` 와 같은 규칙 (`collecting`, `redelivering` 이면 필수) |
+| completion | body | array | 아니오 | — | `status=completed` 일 때 필수. 완료 처리 옵션 객체로 단건 전이(`{id}/status`)와 같은 계약이다. 고른 상품만 이번 라운드에 완료한다 (부분 완료). 환불신청서의 완료는 환불 실행의 소유라 422 |
 | completion.restore_stock_by_item | body | array | 아니오 | — | 신청 상품 행 ID 에서 재고 복구 여부로 가는 맵 (`{"55": true}`). 맵에 없는 행은 복구하지 않는다 |
 | completion.create_refund_request | body | boolean | 아니오 | — | `completion` 과 함께 필수. 환불신청서를 지금 접수할지 (`false` 면 만들지 않는다) |
 | completion.unreturned | body | array | 아니오 | — | 선교환 「미회수로 완료」. 행 ID 에서 사유(필수, 2000자 이하)로 가는 맵. 그 행은 재고를 복구하지 않는다 |
@@ -2486,7 +2802,7 @@ Content-Type: application/json
 | --- | --- | --- | --- |
 | succeeded | array | `[55]` | 전이한 상품 행 ID |
 | skipped | array | `[{"id":56,"message":"…"}]` | 건너뛴 행 `{id, message}` |
-| split | array | `[{"id":55,"quantity":2,"remainder_id":91,"remainder_quantity":1}]` | 이번 지시로 갈라진 행 (`id` 는 전이된 쪽, `remainder_id` 는 신청 상태로 남은 새 행) |
+| split | array | `[{"id":55,"quantity":2,"remainder_id":91,"remainder_quantity":1}]` | 이번 지시로 갈라진 행 (`id` 는 전이된 쪽으로 운영자가 체크한 행 ID 그대로, `remainder_id` 는 신청 상태로 남은 새 행). 표가 한 줄 늘어난 까닭을 운영자가 스스로 해석하지 않게 알려 준다 |
 | payment_requested | boolean | `true` | 승인 지시가 추가결제 요청으로 우회된 경우에만 실린다 (그때 `succeeded` 는 빈 배열) |
 | claim | object | `{"id":26,"status":"collecting",…}` | 전이 뒤 신청서 상세. 헤더 상태는 살아 있는 상품이 모두 같은 상태에 도달했을 때 따라간다 |
 
@@ -2545,8 +2861,25 @@ HTTP/1.1 200
 
 **설명**
 
-체크한 상품 행 단위로 상태를 옮깁니다 (교환, 반품, 환불). 행 수량보다 적은 수량을 주면 그 행이 갈라져 잔여가 새 행으로 남고 `split` 으로 알려 줍니다. 환불신청서에서 상품을 반려하면 신청서 환불액이 반려분만큼 다시 계산됩니다. 상세 계약은 [admin-claims.md](admin-claims.md#patch-apimodulessirsoft-ecommerceadminclaimtypeidoptionsbulk-status) 를 봅니다.
+체크한 상품 행 단위로 상태를 일괄 전이합니다 (D25 — 체크한 상품 배열. 교환, 반품, 환불). 취소신청서는 이 축이 없습니다 — 생성이 곧 확정이라 옮길 상태가 없습니다.
 
+스칼라 배열을 하위호환으로 남기지 않은 이유: 두 모양을 받으면 `items` 의 상위 스코프 검사가 둘로 갈라져 「다른 신청서의 행이 통과」 하는 결함이 되살아나고, 배포 중 두 형태가 섞여도 아무 데도 드러나지 않습니다. 스칼라가 오면 `422` 로 드러나야 합니다.
+
+상품 단위 전이에는 메모 파라미터가 없습니다 — 상품 행에는 저장 지점이 없고, 신청서(헤더) 메모는 단건 전이(`{id}/status`)가 담당합니다. 반려 사유는 받습니다 — 구매자 화면은 신청서의 `reject_reason` 칸이 차 있으면 신청서 상태와 무관하게 보여 줍니다(예전에는 받지 않아 상품을 모두 반려하면 신청서가 사유 없이 반려됐습니다).
+
+부분 수량 전이 요청 예:
+
+```json
+{
+  "items": [{"id": 55, "quantity": 2}, {"id": 56}],
+  "status": "rejected",
+  "reject_reason": "상품 상태 확인 결과 반품 사유에 해당하지 않습니다."
+}
+```
+
+헤더 상태는 살아 있는 상품이 모두 같은 상태에 도달했을 때 따라갑니다(`claim` 으로 확인). 다만 환불신청서의 헤더는 `processing`, `completed` 로는 따라가지 않습니다 — 둘 다 환불 실행이 소유하는 상태라, 따라가면 돈이 움직이지 않았는데 신청서가 처리중으로 보입니다.
+
+환불신청서에서 상품이 반려되면 신청서 환불액이 **반려분만큼** 다시 계산되고(D18 저장 경로를 그대로 탑니다 — 활동로그에 전/후가 남습니다), 반려 행의 `refund_amount` 는 0 이 됩니다.
 
 
 ### PATCH /api/modules/sirsoft-ecommerce/admin/{claimType}/{id}/options/tracking
@@ -2561,10 +2894,10 @@ HTTP/1.1 200
 | --- | --- | --- | --- | --- | --- |
 | claimType | path | string | 예 | — | 유형 경로 세그먼트 (`exchanges`, `returns` — 환불은 이 축이 없다) |
 | id | path | integer | 예 | — | 신청서 ID |
-| direction | body | string | 예 | — | 송장 방향 (`collection` 회수, `redelivery` 재발송 — 교환만) |
-| carrier_id | body | integer | 아니오 | — | 택배사 ID. `tracking_number` 와 둘 다 보내거나 둘 다 비운다 (둘 다 비우면 송장을 지운다) |
-| tracking_number | body | string | 아니오 | max 50 | 운송장 번호. `carrier_id` 와 짝으로만 받는다 (하나만 오면 422) |
-| items | body | array | 예 | min 1, max 200 | 대상 상품 행 `[{id, quantity?}]` (1~200건). 수량을 행보다 적게 주면 그 행을 쪼개 지정 수량 행에만 적는다 |
+| direction | body | string | 예 | — | 송장 방향 (`collection` 회수, `redelivery` 재발송 — 교환만. 반품에 재발송이면 422 `claim_tracking_direction_not_allowed`) |
+| carrier_id | body | integer | 아니오 | — | 택배사 ID (`ecommerce_shipping_carriers`). `tracking_number` 와 둘 다 보내거나 둘 다 비운다 (둘 다 비우면 송장을 지운다) |
+| tracking_number | body | string | 아니오 | max 50 | 운송장 번호 (50자는 DB 칸 길이). `carrier_id` 와 짝으로만 받는다 (하나만 오면 422 `claim_tracking_incomplete`) |
+| items | body | array | 예 | min 1, max 200 | 대상 상품 행 `[{id, quantity?}]` (1~200건). `id` 가 이 신청서의 행이 아니면 404 (다른 신청서의 행이 있다는 사실을 422 로 드러내지 않는다). 수량을 행보다 적게 주면 그 행을 쪼개 지정 수량 행에만 적고, 잔여 행은 원래 송장을 그대로 가진다 |
 
 **요청 예시**
 
@@ -2623,7 +2956,7 @@ HTTP/1.1 200
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.claims.update-status`)이 없거나, 신청서가 속한 주문이 운영자의 권한 범위 밖인 경우 (`auth.scope_denied`) |
-| 422 | Unprocessable Entity | 택배사와 운송장 중 하나만 온 경우 (`claim_tracking_incomplete`), 반품에 재발송 방향 (`claim_tracking_direction_not_allowed`), 송장을 쓸 수 없는 행 상태 (`claim_tracking_item_not_eligible`), 회수지가 다른 상품을 한 운송장으로 묶은 경우 (`claim_tracking_mixed_return_address`) |
+| 422 | Unprocessable Entity | 택배사와 운송장 중 하나만 온 경우 (`claim_tracking_incomplete`), 반품에 재발송 방향 (`claim_tracking_direction_not_allowed`), 송장을 쓸 수 없는 행 상태 (`claim_tracking_item_not_eligible`), 회수지가 다른 상품을 한 운송장으로 묶은 경우 (`claim_tracking_mixed_return_address`), 회수중, 발송중 행의 송장을 지우려는 경우 (`claim_tracking_required`) |
 | 404 | Not Found | 신청서가 없는 경우 (`exceptions.claim_not_found`), 이 신청서의 상품 행이 아닌 경우 (`exceptions.claim_item_not_found`) |
 | 500 | Internal Server Error | 처리 중 예외 (`messages.claims.operation_failed`, 원인 요약은 `errors.detail`) |
 
@@ -2631,8 +2964,23 @@ HTTP/1.1 200
 
 **설명**
 
-「송장만 저장」 입니다. 고른 상품 행에 한 방향 송장을 적고 상태는 옮기지 않습니다 (교환, 반품). 송장은 상품 행마다 있어 한 신청서 안에서 상품마다 다른 택배로 오갈 수 있습니다. 회수중, 발송중 행의 송장은 지울 수 없습니다. 쓸 수 있는 행 상태는 [admin-claims.md](admin-claims.md#patch-apimodulessirsoft-ecommerceadminclaimtypeidoptionstracking) 를 봅니다.
+「송장만 저장」 입니다. 고른 상품 행에 한 방향 송장을 적고 상태는 옮기지 않습니다 (교환, 반품 — R7). 송장은 상품 행마다 있어 한 신청서 안에서 상품마다 다른 택배로 오갈 수 있고(다중 송장), 한 행을 고쳐도 같은 운송장을 쓰는 다른 행은 바뀌지 않습니다(R3). 수량을 지정하면 그 행을 먼저 쪼갭니다(R4). 둘 다 비우고 저장하면 그 행의 송장을 지우지만, 회수중, 발송중 행의 송장은 지울 수 없습니다(R6, R7).
 
+쓸 수 있는 행 상태(R5) — 밖이면 `422 claim_tracking_item_not_eligible` 입니다.
+
+| 유형, 방향 | 쓸 수 있는 행 상태 |
+| --- | --- |
+| 반품 회수 | 승인, 회수준비중, 회수중 |
+| 교환 회수 (일반) | 승인, 회수준비중, 회수중 |
+| 교환 회수 (선교환) | 승인, 발송준비중, 발송중, 발송도착 |
+| 교환 재발송 (일반) | 회수도착, 발송준비중, 발송중 |
+| 교환 재발송 (선교환) | 승인, 발송준비중, 발송중 |
+
+한 상자는 한 회수지로 가므로, 한 회수 운송장에 묶이는 행은 이번에 쓰는 행끼리는 물론 같은 신청서에서 이미 같은 운송장을 가진 다른 행과도 회수지가 같아야 합니다(R8).
+
+발송중 행의 재발송 송장을 고치면 그 행의 교환품 새 주문상품 배송 행 송장도 함께 바뀝니다(R11). 그 새 배송 행은 원 배송 행의 정책, 송장만 승계하고 **배송비 칸은 0** 입니다 — 배송비는 원 행에 남습니다(재발송은 고객이 낸 배송이 아닙니다).
+
+훅: `sirsoft-ecommerce.claim.{exchange|return}.before_tracking_update` → `filter_tracking_update_data`(`carrier_id`, `tracking_number` 만 조정) → 커밋 뒤 `after_tracking_update`(행별 전/후 변경 목록).
 
 
 ### POST /api/modules/sirsoft-ecommerce/admin/{claimType}/{id}/refund-request
@@ -2701,8 +3049,7 @@ HTTP/1.1 201
 
 **설명**
 
-완료 때 접수하지 않은 신청서의 환불신청서를 수동으로 접수합니다 (교환, 반품). 반품은 완료된 상품 전체로 한 건, 교환은 완료됐으나 아직 접수되지 않은 저가 상품을 모아 한 건을 만듭니다. 화면은 이미 접수됨과 환불 대상 없음을 구분해 안내합니다.
-
+완료 때 접수하지 않은 신청서의 환불신청서를 수동으로 접수합니다 (D26 — 교환, 반품). 반품은 신청서당 한 건으로 완료된 상품 전체를 담고, 교환은 완료 라운드마다 접수할 수 있어 완료됐으나 아직 접수되지 않은 저가 상품을 모아 한 건을 만듭니다. 화면은 이미 접수됨과 환불 대상 없음을 구분해 안내합니다.
 
 
 ### PATCH /api/modules/sirsoft-ecommerce/admin/{claimType}/{id}/status
@@ -2717,15 +3064,15 @@ HTTP/1.1 201
 | --- | --- | --- | --- | --- | --- |
 | claimType | path | string | 예 | — | 유형 경로 세그먼트 (`exchanges`, `returns`, `refunds`) |
 | id | path | integer | 예 | — | 신청서 ID |
-| status | body | string | 예 | — | 목표 상태. 유형별 관리자 어휘 (교환, 반품은 `requested`, `paid`, `withdrawn` 을 뺀 전체, 환불은 `approved`, `on_hold`, `rejected`) |
-| reject_reason | body | string | 아니오 | max 2000 | `status=rejected` 일 때 필수. 구매자 화면에 그대로 안내되는 반려 사유 |
-| admin_memo | body | string | 아니오 | max 2000 | 관리자 메모 (교환, 반품만 저장. 보낸 요청만 갱신) |
+| status | body | string | 예 | — | 목표 상태. 유형별 관리자 어휘(`adminAssignableValues()`) — 교환, 반품은 `requested`, `paid`, `withdrawn` 을 뺀 전체(교환 11종, 반품 8종), 환불은 `approved`, `on_hold`, `rejected` 3종 |
+| reject_reason | body | string | 아니오 | max 2000 | `status=rejected` 일 때 필수(비우면 422). 구매자 화면에 그대로 안내되는 반려 사유. `status=completed` 에는 적용되지 않는다 |
+| admin_memo | body | string | 아니오 | max 2000 | 관리자 메모 (교환, 반품만 저장 — 환불은 저장 컬럼이 없어 반영되지 않는다. 보낸 요청만 갱신하고 빠지면 기존값 유지). `status=completed` 에는 적용되지 않는다 |
 | carrier_id | body | integer | 아니오 | — | 택배사 ID. 회수중, 발송중, 회수도착, 발송도착 전이가 싣는 송장은 옮겨지는 상품 행에 쓰인다 |
-| tracking_number | body | string | 아니오 | max 50 | 운송장 번호. 회수중, 발송중은 송장이 있어야 들어간다 (요청에 없으면 각 행이 이미 가진 송장) |
-| completion | body | array | 아니오 | — | `status=completed` 일 때 필수. 완료 처리 옵션 객체 |
+| tracking_number | body | string | 아니오 | max 50 | 운송장 번호 (상한은 DB 칸 길이). 회수중, 발송중은 송장이 있어야 들어간다 (요청에 없으면 각 행이 이미 가진 송장) |
+| completion | body | array | 아니오 | — | `status=completed` 일 때 필수. 완료 처리 옵션 객체 (D26 완료 처리 창) |
 | completion.restore_stock_by_item | body | array | 아니오 | — | 신청 상품 행 ID 에서 재고 복구 여부로 가는 맵 (`{"55": true}`). 맵에 없는 행은 복구하지 않는다 |
-| completion.create_refund_request | body | boolean | 아니오 | — | `completion` 과 함께 필수. 환불신청서를 지금 접수할지 (`false` 면 만들지 않는다) |
-| completion.unreturned | body | array | 아니오 | — | 선교환 「미회수로 완료」. 행 ID 에서 사유(필수, 2000자 이하)로 가는 맵. 그 행은 재고를 복구하지 않는다 |
+| completion.create_refund_request | body | boolean | 아니오 | — | `completion` 과 함께 필수. 환불신청서를 지금 접수할지 (`false` 면 만들지 않는다). 반품은 **회차마다** 환불이 연결되지 않은 완료 상품으로 접수한다(S7) |
+| completion.unreturned | body | array | 아니오 | — | 선교환 「미회수로 완료」. 행 ID 에서 `{reason}`(필수, 2000자 이하)으로 가는 맵. 그 행은 재고를 복구하지 않고 `unreturned_at`, `unreturned_reason` 이 남는다 |
 
 **요청 예시**
 
@@ -2793,7 +3140,7 @@ HTTP/1.1 200
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.claims.update-status`)이 없거나, 신청서가 속한 주문이 운영자의 권한 범위 밖인 경우 (`auth.scope_denied`) |
-| 422 | Unprocessable Entity | 요청 검증 실패 (어휘 밖 상태, 반려 사유나 완료 옵션 누락 — `errors`), 전이 게이트 위반 (`claim_transition_not_allowed`), 미수납 승인 (`claim_payment_outstanding`), 청구 없는 결제 요청 (`claim_payment_not_required`), 송장 없는 회수중, 발송중 (`claim_tracking_required`), 쿠폰, 재고, 마일리지 복원 실패 (`messages.claims.side_effect_failed`) |
+| 422 | Unprocessable Entity | 요청 검증 실패 (어휘 밖 상태, 반려 사유나 완료 옵션 누락 — `errors`), 도메인 거절 (`message` 만): 전이 게이트 위반 (`claim_transition_not_allowed`), 미수납 승인 (`claim_payment_outstanding`), 청구 없는 결제 요청 (`claim_payment_not_required`), 송장 없는 회수중, 발송중 (`claim_tracking_required`), 완료 절차 밖 완료 (`claim_completion_flow_required`). 쿠폰, 재고, 마일리지 복원 실패로 되돌린 경우 (`messages.claims.side_effect_failed`, 원인은 `errors.detail`) |
 | 404 | Not Found | 해당 유형에 그 ID 의 신청서가 없는 경우 (`exceptions.claim_not_found`) |
 | 500 | Internal Server Error | 처리 중 예외 (`messages.claims.operation_failed`, 원인 요약은 `errors.detail`) |
 
@@ -2801,8 +3148,21 @@ HTTP/1.1 200
 
 **설명**
 
-신청서 한 건의 상태를 옮깁니다. 완료(`status=completed`)는 `completion` 객체가 있어야 하고, 승인 후 결제 방식의 미수납 건을 승인하면 승인 대신 추가결제 요청으로 우회합니다. 회수와 재발송 단계는 앞으로 건너뛸 수 있지만 승인은 건너뛰지 않습니다. 승인과 추가결제의 상호작용 표는 [admin-claims.md](admin-claims.md#patch-apimodulessirsoft-ecommerceadminclaimtypeidstatus) 를 봅니다.
+신청서 한 건의 상태를 옮깁니다. 완료(`status=completed`)는 `completion` 객체가 있어야 하고 완료 분기는 `completion` 만 처리합니다 — `reject_reason`, `admin_memo` 는 완료 전이에 적용되지 않습니다(완료 처리 창 D26 에도 해당 입력이 없다).
 
+**회수중, 발송중은 송장이 있어야 들어갑니다.** 택배가 물건을 싣고 가는 중이라는 사실이라, 송장 없이 들어가면 고객 알림의 운송장 칸이 빈 채로 나갑니다. 판정은 **옮겨지는 상품 행마다**입니다 — 요청이 송장을 싣지 않으면 각 행이 이미 가진 자기 송장이 있어야 하고, 다른 행의 송장을 빌려 쓰지 않습니다. 세 입구(이 API, 목록 일괄, 상품 단위)가 같은 규칙이며 서비스(`RecordsClaimTracking`)도 한 번 더 막습니다(`claim_tracking_required`).
+
+**회수, 재발송 단계는 앞으로 건너뛸 수 있습니다** — 승인 → 회수준비중, 회수중, 회수도착 / 회수준비중 → 회수중, 회수도착 / 교환 회수도착 → 발송준비중, 발송중, 발송도착 / 발송준비중 → 발송중, 발송도착. 승인은 건너뛰지 않습니다(추가결제 확인, 교환품 재고 차감). 건너뛴 단계의 기록(회수도착, 발송도착 시각)과 부수효과(교환품 새 주문상품 생성, 배송완료)는 목표 단계가 수행하고, 고객 알림은 목표 상태 한 통입니다.
+
+**승인과 추가결제의 상호작용**
+
+| 신청서 상태 | 요청 | 결과 |
+| --- | --- | --- |
+| 미수납 청구 있음 + `pay_on_approval` | `status=approved` | 승인 대신 **결제 요청** — 결제 건(CP) 생성 + 결제대기 전이, 응답 `payment_requested=true`. 결제 확정 시 `paid` 를 거쳐 자동 승인 |
+| 미수납 청구 있음 + `pay_on_request` | `status=approved` | `422` `claim_payment_outstanding` — 결제 완료 후 다시 승인 |
+| 청구 없음(전액 수납, 환불금 차감 포함) | `status=payment_pending` | `422` `claim_payment_not_required` |
+| 청구 있음 | `status=payment_pending` | 결제 건 생성(없으면) + 결제대기 전이, `payment_requested=true` |
+| 결제 건 있음(대기, 결제완료) | `status=rejected` | 반려 전이 직후 **구매자 철회와 같은 정리** — 대기 건은 취소(`cancelled`), 결제된 건은 환급한다(`ClaimPaymentService::refundPaymentsForClaim()`). 반려된 신청서에 결제가 열린 채 남지 않게 하는 계약이다. 환급이 PG 를 거치면 응답이 그 왕복만큼 늦어지고, 환급이 실패하면 신청서는 반려된 채 오류가 돌아온다(철회와 같은 설계) |
 
 
 ### POST /api/modules/sirsoft-ecommerce/admin/{claimType}/{id}/tracking/deliver
@@ -2887,8 +3247,7 @@ HTTP/1.1 200
 
 **설명**
 
-운송장 한 개에 묶인 상품 행을 한꺼번에 도착 처리합니다 (교환, 반품 — 배송 정보 탭의 [도착 처리]). 일반 흐름은 행을 회수도착이나 발송도착으로 옮기고, 선교환의 회수 방향은 상태를 옮기지 않고 행의 회수 시각만 찍습니다. 옮길 수 없는 행은 건너뛰고 사유와 함께 돌려줍니다.
-
+운송장 한 개에 묶인 상품 행을 한꺼번에 도착 처리합니다 (교환, 반품 — 배송 정보 탭의 [도착 처리], R9). 일반 흐름은 행을 회수도착(`collected`)이나 발송도착(`redelivered`)으로 옮기고, 선교환의 회수 방향은 상태를 옮기지 않고 행의 `collected_at` 만 찍습니다. 옮길 수 없는 행(이미 도착, 전이 불가)은 건너뛰고 사유와 함께 `skipped` 로 돌려줍니다.
 
 
 ### POST /api/modules/sirsoft-ecommerce/admin/{claimType}/{id}/withdraw
@@ -2903,7 +3262,7 @@ HTTP/1.1 200
 | --- | --- | --- | --- | --- | --- |
 | claimType | path | string | 예 | — | 유형 경로 세그먼트 (`exchanges`, `returns`, `refunds`) |
 | id | path | integer | 예 | — | 신청서 ID |
-| reason | body | string | 예 | max 2000 | 철회 사유 (신청서 `withdraw_reason` 에 남고 철회자는 운영자로 기록된다) |
+| reason | body | string | 예 | max 2000 | 철회 사유 (신청서 `withdraw_reason` 에 남고 철회자는 운영자로 `withdrawn_by_admin` 에 기록된다) |
 
 **요청 예시**
 
@@ -2964,8 +3323,7 @@ HTTP/1.1 200
 
 **설명**
 
-고객 요청으로 신청을 대신 철회합니다 (교환, 반품, 환불). 철회할 수 있는 단계는 고객 철회와 같고 판매자가 접수한 건도 거둘 수 있습니다. 결제 환급은 기존 철회 경로를 그대로 타고, 고객 알림에는 「고객님 요청으로 판매자가 철회했습니다」 가 붙습니다.
-
+고객 요청으로 신청을 대신 철회합니다 (교환, 반품, 환불 — S14). 예전에는 운영자가 반려만 할 수 있어 고객에게 「반려되었습니다」 가 나갔습니다. 철회할 수 있는 단계는 고객 철회와 같고(`isWithdrawable()`) 판매자가 접수한 건도 거둘 수 있습니다. 결제 환급은 기존 철회 경로를 그대로 타고, 고객 알림에는 「고객님 요청으로 판매자가 철회했습니다」(`withdraw_origin_notice`)가 붙습니다.
 
 
 ### GET /api/modules/sirsoft-ecommerce/user/claims
@@ -3098,8 +3456,8 @@ Authorization: Bearer {YOUR_TOKEN}
 | 필드 | 타입 | 예시값 | 용도/설명 |
 | --- | --- | --- | --- |
 | claim | object | — | 신청서 상세 ([ClaimResource](#claim-resource)) — 교환·반품은 결제 블록(`payments`, `outstanding_amount`, `pending_payment`, `payment_entry`, `available_payment_methods`, `available_payment_method_labels`) 포함 |
-| progress_steps | array | — | 진행단계 스텝퍼. 관리자 상세(`admin/claims/{claimNumber}`)와 **같은 배열**을 같은 규칙으로 만든다 — 항목 필드는 [admin-claims.md](admin-claims.md#get-apimodulessirsoft-ecommerceadminclaimsclaimnumber) "progress_steps 항목" 참조 (`value` / `label` / `state` / `icon` / `variant`). 취소는 신청 → 완료 두 칸 |
-| linked_claims | object | — | 연결 신청서(보완 5 · Q8) — 관리자 상세와 같은 구조([admin-claims.md](admin-claims.md) 상세 봉투의 `linked_claims`). `detail_url` 은 회원이면 `/mypage/claims/…`, 비회원 조회면 `{shop}/guest/claims/…` 다. 비회원 조회(`guest/orders/{orderNumber}/claims/{claimNumber}`)도 같은 봉투다 |
+| progress_steps | array | — | 진행단계 스텝퍼. 관리자 상세(`admin/claims/{claimNumber}`)와 **같은 배열**을 같은 규칙으로 만든다 — 항목 필드는 [관리자 번호 상세](#get-apimodulessirsoft-ecommerceadminclaimsclaimnumber) "progress_steps 항목" 참조 (`value` / `label` / `state` / `icon` / `variant`). 취소는 신청 → 완료 두 칸 |
+| linked_claims | object | — | 연결 신청서(보완 5 · Q8) — 관리자 상세와 같은 구조([관리자 번호 상세](#get-apimodulessirsoft-ecommerceadminclaimsclaimnumber) 봉투의 `linked_claims`). `detail_url` 은 회원이면 `/mypage/claims/…`, 비회원 조회면 `{shop}/guest/claims/…` 다. 비회원 조회(`guest/orders/{orderNumber}/claims/{claimNumber}`)도 같은 봉투다 |
 
 **응답 예시**
 

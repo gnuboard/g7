@@ -910,7 +910,7 @@ HTTP/1.1 200
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.orders.update`)이 없는 경우 |
 | 404 | Not Found | 해당 주문에 KG 이니시스 에스크로 결제(`is_escrow = true` + TID 존재)가 없는 경우 |
-| 422 | Unprocessable | 요청 파라미터가 `EscrowDeliveryRegisterRequest` 검증 규칙을 위반한 경우 (표준 validation 응답, `error.errors` 에 필드별 메시지) — `invoice` 미입력·40자 초과(`운송장번호를 입력해주세요.`), `ex_code` 미입력·공식 택배사 코드표에 없음(`택배사를 선택해주세요.` — 다국어 키 `sirsoft-pay_kginicis::messages.escrow.*`), `report`/`charge` 허용값 위반, `recv_*`/`send_*`/`regist_name` 길이 상한 초과 등 |
+| 422 | Unprocessable | 요청 파라미터가 `EscrowDeliveryRegisterRequest` 검증 규칙을 위반한 경우 (표준 validation 응답, `errors` 에 필드별 메시지) — `invoice` 미입력·40자 초과(`운송장번호를 입력해주세요.`), `ex_code` 미입력·공식 택배사 코드표에 없음(`택배사를 선택해주세요.` — 다국어 키 `sirsoft-pay_kginicis::messages.escrow.*`), `report`/`charge` 허용값 위반, `recv_*`/`send_*`/`regist_name` 길이 상한 초과 등 |
 | 409 | Conflict | 같은 주문의 다른 에스크로 배송등록이 처리 중이라 주문 잠금(`escrow-delivery`)을 얻지 못한 경우 (errors.message = `messages.errors.escrow_in_progress`) / 잠금 안에서 다시 읽은 결제 메타에 배송등록 이력(`payment_meta.escrow_delivery`)이 이미 있는데 신규 등록(`report=I`)을 요청한 경우 (errors.message = `messages.errors.escrow_delivery_already_registered`) — 두 경우 모두 PG 를 호출하지 않는다 |
 | 500 | Server Error | 배송등록 호출 중 예외 발생(통신 실패·HTTP 오류·DB 예외). errors.message = 번역된 일반 문구 `escrow.delivery_failed` — 예외 원문(결제대행사 API 주소·cURL 문구·SQL)은 서버 로그에만 남긴다. 디버그 모드(`APP_DEBUG=true`)에서는 원문 |
 | 502 | Bad Gateway | KG 이니시스 배송등록 응답의 `resultCode` 가 `00` 이 아닌 경우 (errors.message = PG `resultMsg`, 없으면 번역 문구 `escrow.delivery_rejected`) |
@@ -984,7 +984,7 @@ HTTP/1.1 200
 | 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.orders.update`)이 없는 경우 |
 | 404 | Not Found | 해당 주문에 KG 이니시스 에스크로 결제(`is_escrow = true` + TID 존재)가 없는 경우 |
 | 409 | Conflict | 같은 주문의 다른 구매거절확인이 처리 중이라 주문 잠금(`escrow-deny-confirm`)을 얻지 못한 경우 (errors.message = `messages.errors.escrow_in_progress`) / 잠금 안에서 다시 읽은 결제 메타에 구매거절확인 이력(`payment_meta.escrow_deny_confirm`)이 이미 있는 경우 (errors.message = `messages.errors.escrow_deny_already_confirmed`) — 두 경우 모두 PG 를 호출하지 않는다 |
-| 422 | Unprocessable | `dcnf_name` 이 형식 검증(문자열, 최대 20자)을 위반한 경우 (표준 validation 응답, `error.errors.dcnf_name`) |
+| 422 | Unprocessable | `dcnf_name` 이 형식 검증(문자열, 최대 20자)을 위반한 경우 (표준 validation 응답, `errors.dcnf_name`) |
 | 500 | Server Error | 구매거절확인 호출 중 예외 발생(통신 실패·HTTP 오류·DB 예외). errors.message = 번역된 일반 문구 `escrow.deny_confirm_failed` — 예외 원문은 서버 로그에만 남긴다. 디버그 모드에서는 원문 |
 | 502 | Bad Gateway | KG 이니시스 구매거절확인 응답의 `resultCode` 가 `00` 이 아닌 경우 (errors.message = PG `resultMsg`, 없으면 번역 문구 `escrow.deny_confirm_rejected`) |
 

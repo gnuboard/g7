@@ -818,7 +818,7 @@ HTTP/1.1 201
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`sirsoft-board.{slug}.admin.posts.write`)이 없는 경우 |
 | 404 | Not Found | path 파라미터에 해당하는 리소스가 없는 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지). 제목/본문 길이, 금지 키워드, 작성 쿨다운, 원글(`parent_id`) 유효성 위반 포함 |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지). 제목/본문 길이, 금지 키워드, 작성 쿨다운, 원글(`parent_id`) 유효성 위반 포함 |
 | 500 | Internal Server Error | 게시글 생성 처리 실패 (`게시글 등록에 실패했습니다.`) |
 
 <!-- @generated:end -->
@@ -895,7 +895,7 @@ HTTP/1.1 200
 | 403 | Forbidden | 요구 권한(`sirsoft-board.{slug}.admin.manage`)이 없는 경우 |
 | 403 | Forbidden | 게시판 관리 권한의 범위 밖 게시판. 아무 글도 처리하지 않고 전량 거부합니다 (`auth.scope_denied`) |
 | 404 | Not Found | 슬러그에 해당하는 게시판이 없는 경우 |
-| 422 | Unprocessable Entity | `ids` 가 비었거나 100개를 넘거나, 정수가 아니거나 중복된 값이 있는 경우, `reason` 이 1000자를 넘는 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | `ids` 가 비었거나 100개를 넘거나, 정수가 아니거나 중복된 값이 있는 경우, `reason` 이 1000자를 넘는 경우 (`errors` 에 필드별 메시지) |
 | 428 | Identity Verification Required | 본인인증 정책(`sirsoft-board.post.bulk_action`)이 켜져 있고 미충족인 경우. 아무 글도 처리하지 않습니다 |
 | 500 | Internal Server Error | 일괄 처리 실패 (`게시글 일괄 처리에 실패했습니다.`) |
 
@@ -981,7 +981,7 @@ HTTP/1.1 200
 | 403 | Forbidden | 요구 권한(`sirsoft-board.{slug}.admin.manage`)이 없는 경우 |
 | 403 | Forbidden | 게시판 관리 권한의 범위 밖 게시판. 아무 글도 처리하지 않고 전량 거부합니다 (`auth.scope_denied`) |
 | 404 | Not Found | 슬러그에 해당하는 게시판이 없는 경우 |
-| 422 | Unprocessable Entity | `ids` 가 비었거나 100개를 넘거나, 정수가 아니거나 중복된 값이 있는 경우, `reason` 이 1000자를 넘는 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | `ids` 가 비었거나 100개를 넘거나, 정수가 아니거나 중복된 값이 있는 경우, `reason` 이 1000자를 넘는 경우 (`errors` 에 필드별 메시지) |
 | 428 | Identity Verification Required | 본인인증 정책(`sirsoft-board.post.bulk_action`)이 켜져 있고 미충족인 경우. 아무 글도 처리하지 않습니다 |
 | 500 | Internal Server Error | 일괄 처리 실패 (`게시글 일괄 처리에 실패했습니다.`) |
 
@@ -1067,7 +1067,7 @@ HTTP/1.1 200
 | 403 | Forbidden | 요구 권한(`sirsoft-board.{slug}.admin.manage`)이 없는 경우 |
 | 403 | Forbidden | 게시판 관리 권한의 범위 밖 게시판. 아무 글도 처리하지 않고 전량 거부합니다 (`auth.scope_denied`) |
 | 404 | Not Found | 슬러그에 해당하는 게시판이 없는 경우 |
-| 422 | Unprocessable Entity | `ids` 가 비었거나 100개를 넘거나, 정수가 아니거나 중복된 값이 있는 경우, `reason` 이 1000자를 넘는 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | `ids` 가 비었거나 100개를 넘거나, 정수가 아니거나 중복된 값이 있는 경우, `reason` 이 1000자를 넘는 경우 (`errors` 에 필드별 메시지) |
 | 428 | Identity Verification Required | 본인인증 정책(`sirsoft-board.post.bulk_action`)이 켜져 있고 미충족인 경우. 아무 글도 처리하지 않습니다 |
 | 500 | Internal Server Error | 일괄 처리 실패 (`게시글 일괄 처리에 실패했습니다.`) |
 
@@ -1142,7 +1142,7 @@ HTTP/1.1 200
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`sirsoft-board.{slug}.admin.posts.write`)이 없는 경우 |
 | 404 | Not Found | path 파라미터에 해당하는 리소스가 없는 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지). 제목/본문 길이, 금지 키워드, 작성 쿨다운, 원글(`parent_id`) 유효성 위반 포함 |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지). 제목/본문 길이, 금지 키워드, 작성 쿨다운, 원글(`parent_id`) 유효성 위반 포함 |
 
 <!-- @generated:end -->
 
@@ -2564,7 +2564,7 @@ HTTP/1.1 201
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`sirsoft-board.{slug}.admin.comments.write`)이 없거나, 게시판의 댓글 기능이 꺼진 경우 (`이 게시판은 댓글 기능이 비활성화되어 있습니다.`) |
 | 404 | Not Found | 슬러그에 해당하는 게시판이 없는 경우 (`게시판을 찾을 수 없습니다.`) |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지). 댓글 길이, 금지 키워드, 작성 쿨다운, 대상 게시글·상위 댓글 유효성 위반 포함 |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지). 댓글 길이, 금지 키워드, 작성 쿨다운, 대상 게시글·상위 댓글 유효성 위반 포함 |
 | 500 | Internal Server Error | 댓글 생성 처리 실패 (`댓글 등록에 실패했습니다.`) |
 
 <!-- @generated:end -->

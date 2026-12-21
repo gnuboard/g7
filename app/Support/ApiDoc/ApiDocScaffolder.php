@@ -65,10 +65,12 @@ class ApiDocScaffolder
      * @var array<string, string> 예전 생성 문구가 오류 행에 남긴 응답 봉투 키 → 실제 키
      *
      * `ResponseHelper::error()`·`validationError()` 는 필드별 메시지·상세를 최상위 `errors` 에 싣는다(`error` 아래가 아님).
+     * 키는 백틱으로 시작하는 문구만 잡는다 — 화면 바인딩 표기(`{{error.errors…}}`, 엔진 ErrorContext)는 올바른 표기라 건드리지 않는다.
      */
     private const LEGACY_ENVELOPE_KEYS = [
         '`error.errors`' => '`errors`',
         '`error.errors.' => '`errors.',
+        '`error.errors[' => '`errors[',
     ];
 
     /** @var list<string> 생성기가 응답 필드 표 위에 내는 안내 줄 (이와 글자까지 같지 않은 안내 줄은 사람 서술) */
@@ -2529,6 +2531,9 @@ class ApiDocScaffolder
         // 그보다 큰 첫 상태코드 앞에 끼운다(없으면 끝).
         $currentRows = $this->errorTableRows($section);
         $merged = $this->errorTableRowGroups($previous);
+        // 출력 순서는 기존 표의 행 순서(상태코드 열)다 — 사람이 같은 상태코드 행 사이에 다른 행을 끼워 두었으면
+        // (422 · 409 · 422) 그대로 둔다. 상태코드별 묶음 순서로 다시 쓰면 다음 재생성이 행을 옮겨 멱등이 깨진다.
+        $sequence = $this->errorTableRowSequence($previous);
 
         foreach ($currentRows as $code => $row) {
             if (isset($merged[$code])) {
@@ -2552,6 +2557,16 @@ class ApiDocScaffolder
             }
 
             $merged = array_slice($merged, 0, $at, true) + [$code => [$row]] + array_slice($merged, $at, null, true);
+
+            // 새 상태코드 행은 기존 표에서 그보다 큰 첫 상태코드 행 앞에 끼운다(없으면 끝).
+            $seqAt = count($sequence);
+            foreach ($sequence as $n => $existingCode) {
+                if ((int) $existingCode > (int) $code) {
+                    $seqAt = $n;
+                    break;
+                }
+            }
+            array_splice($sequence, $seqAt, 0, [(string) $code]);
         }
 
         if ($merged === []) {
@@ -2600,7 +2615,25 @@ class ApiDocScaffolder
             ? $previousHeader
             : '| 상태코드 | 의미 | 발생 조건 |';
 
-        $table = $header."\n| --- | --- | --- |\n".implode("\n", array_merge(...array_values($merged)));
+        $ordered = [];
+        $taken = [];
+        foreach ($sequence as $code) {
+            $n = $taken[$code] ?? 0;
+
+            if (isset($merged[$code][$n])) {
+                $ordered[] = $merged[$code][$n];
+                $taken[$code] = $n + 1;
+            }
+        }
+
+        // 순서 목록에 없는 행(방어)은 묶음 순서대로 뒤에 붙인다.
+        foreach ($merged as $code => $rows) {
+            foreach (array_slice($rows, $taken[$code] ?? 0) as $row) {
+                $ordered[] = $row;
+            }
+        }
+
+        $table = $header."\n| --- | --- | --- |\n".implode("\n", $ordered);
 
         return str_replace($currentBody, $table, $section);
     }
@@ -2636,6 +2669,39 @@ class ApiDocScaffolder
                 || str_contains($previous, '확장이 파라미터를 추가할 수 있습니다'),
             default => false,
         };
+    }
+
+    /**
+     * 에러 응답 표의 데이터 행 순서를 첫 칸(상태코드 키) 목록으로 돌려줍니다.
+     *
+     * `errorTableRowGroups()` 와 같은 키를 쓴다 — 같은 상태코드가 여러 번 나오면 그 횟수만큼 들어 있다.
+     *
+     * @param  string  $section  엔드포인트 섹션 (또는 생성 블록)
+     * @return array<int, string> 행 순서대로의 상태코드 키
+     */
+    private function errorTableRowSequence(string $section): array
+    {
+        $sequence = [];
+        $body = $this->extractErrorTable($section);
+
+        if ($body === null) {
+            return [];
+        }
+
+        $lines = explode("\n", $body);
+        $table = $this->locateTable($lines);
+
+        if ($table === null) {
+            return [];
+        }
+
+        for ($i = $table[0] + 2; $i <= $table[1]; $i++) {
+            if (preg_match('/^\|\s*([^|]+?)\s*\|/', $lines[$i], $m)) {
+                $sequence[] = (string) $m[1];
+            }
+        }
+
+        return $sequence;
     }
 
     /**

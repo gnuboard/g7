@@ -121,7 +121,7 @@ _단건 응답: `data` 객체의 필드._
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 회원의 역할에 권한 `core.profile.avatar.upload`(프로필 이미지 올리기)가 없는 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지). 용량 초과 문구는 「프로필 이미지는 :size 이하여야 합니다.」이고 `:size` 는 설정값을 사람 단위(1024KB 이상이면 MB)로 적는다 |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지). 용량 초과 문구는 「프로필 이미지는 :size 이하여야 합니다.」이고 `:size` 는 설정값을 사람 단위(1024KB 이상이면 MB)로 적는다 |
 | 500 | Server Error | 파일 저장/첨부파일 생성 중 예외 발생 (`user.avatar_upload_failed` — "프로필 이미지 업로드에 실패했습니다.") |
 
 <!-- @generated:end -->

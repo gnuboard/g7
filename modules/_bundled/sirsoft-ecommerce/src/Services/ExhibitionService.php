@@ -107,6 +107,8 @@ class ExhibitionService
 
         $this->assertWithinScope($exhibition, 'sirsoft-ecommerce.exhibitions.read');
 
+        // 응답의 `products_count` 는 목록과 같은 집계(연결 상품 줄 수)다 — 세지 않으면 상세·저장 응답에 늘 0 이 나간다.
+        $exhibition->loadCount('productLinks');
         $exhibition->setRelation('tabs', $this->sections->tabsFor($exhibition->id));
         $exhibition->setRelation('sections', $this->sections->sectionsFor($exhibition->id));
 

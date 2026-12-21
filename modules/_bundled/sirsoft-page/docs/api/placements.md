@@ -296,7 +296,7 @@ HTTP/1.1 201
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`sirsoft-page.pages.update`)이 없거나 그 페이지가 수정 권한의 소유 범위 밖인 경우 |
 | 404 | Not Found | `page_id` 의 페이지를 조회 범위에서 찾지 못한 경우 |
-| 422 | Unprocessable Entity | `error.errors` 에 필드별 메시지. 대표 케이스: 그 자리가 상한에 닿음(`position` — 「이 자리에는 :limit개까지만 올릴 수 있습니다.」), 같은 페이지가 이미 그 자리에 있음, 등록되지 않은 자리, `max_height` 가 80~4000 밖 |
+| 422 | Unprocessable Entity | `errors` 에 필드별 메시지. 대표 케이스: 그 자리가 상한에 닿음(`position` — 「이 자리에는 :limit개까지만 올릴 수 있습니다.」), 같은 페이지가 이미 그 자리에 있음, 등록되지 않은 자리, `max_height` 가 80~4000 밖 |
 | 500 | Internal Server Error | 저장 중 예외 |
 
 <!-- @generated:end -->

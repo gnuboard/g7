@@ -366,7 +366,7 @@ HTTP/1.1 200
 | 상태코드 | 의미 | 발생 조건 |
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
-| 422 | Unprocessable Entity | `ids` 가 비었거나 100개를 넘거나, 정수가 아니거나 중복된 값이 있는 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | `ids` 가 비었거나 100개를 넘거나, 정수가 아니거나 중복된 값이 있는 경우 (`errors` 에 필드별 메시지) |
 | 500 | Internal Server Error | 해제 실패 (`반응 해제에 실패했습니다.`) |
 
 <!-- @generated:end -->
@@ -703,7 +703,7 @@ HTTP/1.1 200
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`sirsoft-board.reactions.manage`)이 없는 경우 |
 | 403 | Forbidden | 범위 밖 반응이 하나라도 섞인 경우. 아무것도 지우지 않습니다 (`auth.scope_denied`) |
-| 422 | Unprocessable Entity | `ids` 가 비었거나 100개를 넘거나, 정수가 아니거나 중복되었거나 없는 반응 ID 가 있는 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | `ids` 가 비었거나 100개를 넘거나, 정수가 아니거나 중복되었거나 없는 반응 ID 가 있는 경우 (`errors` 에 필드별 메시지) |
 | 500 | Internal Server Error | 삭제 실패 (`반응 일괄 삭제에 실패했습니다.`) |
 
 <!-- @generated:end -->

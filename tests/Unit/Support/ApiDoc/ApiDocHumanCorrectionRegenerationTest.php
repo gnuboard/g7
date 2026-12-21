@@ -171,6 +171,91 @@ class ApiDocHumanCorrectionRegenerationTest extends TestCase
     }
 
     /**
+     * 사람이 같은 상태코드 행 사이에 다른 상태코드 행을 끼워 둔 오류 표(422 · 409 · 422)는 그 순서 그대로 남는다.
+     * 상태코드별로 묶어 다시 쓰면 첫 재생성 뒤 두 번째 재생성이 행 순서를 바꿔 연속 실행 diff 가 0 이 되지 않는다.
+     *
+     * @scenario stage=regeneration_merge
+     *
+     * @effects human_prose_preserved_on_regeneration
+     *
+     * @return void 반환값 없음
+     */
+    #[Test]
+    public function 사람이_끼워_둔_오류_행_순서는_재생성이_바꾸지_않는다(): void
+    {
+        $scaffolder = new ApiDocScaffolder;
+        $header = "# C\n";
+        $keys = ['api.c.store'];
+        $route = [
+            'method' => 'POST', 'uri' => '/api/c', 'name' => 'api.c.store',
+            'controller' => 'C', 'controller_method' => 'store', 'permission' => 'c.update',
+            'middleware' => ['api', 'auth:sanctum'], 'path_params' => [],
+        ];
+        $request = ['request_class' => 'X', 'params' => [
+            ['name' => 'version', 'type' => 'string', 'required' => false, 'allowed' => null],
+        ], 'hook_filters' => []];
+        $section = $scaffolder->endpointSection($route, $request, null, ['status' => null, 'skipped_reason' => 'write-method']);
+        $first = $scaffolder->mergeDocument(null, $header, [$section], $keys);
+
+        $existing = preg_replace(
+            '/^\| 422 \| Unprocessable Entity \|.*$/mu',
+            "| 422 | Unprocessable Entity | 이미 실행 중 · 파라미터 검증 실패 |\n"
+            ."| 409 | Conflict | 미서명 배포본 |\n"
+            ."| 422 | Unprocessable Entity | 서명 불일치 |\n"
+            .'| 500 | Server Error | 예기치 못한 오류 |',
+            $first,
+            1
+        );
+
+        $regenerated = $scaffolder->mergeDocument($existing, $header, [$section], $keys);
+
+        $this->assertSame($existing, $regenerated, '사람이 둔 오류 행 순서가 바뀌었다');
+        $this->assertSame($regenerated, $scaffolder->mergeDocument($regenerated, $header, [$section], $keys), '두 번째 재생성은 그대로여야 한다');
+    }
+
+    /**
+     * 오류 행이 대괄호 키(`error.errors['placements.N.position']`)로 적은 예전 봉투 키도 `errors[…]` 로 바로잡는다.
+     * 화면 정의의 바인딩 표기(`{{error.errors?.compile_error}}` — 엔진 ErrorContext 의 `errors`)는 응답 봉투 키가 아니라 그대로 둔다.
+     *
+     * @scenario stage=regeneration_merge
+     *
+     * @effects representative_errors_follow_route_meta, human_prose_preserved_on_regeneration
+     *
+     * @return void 반환값 없음
+     */
+    #[Test]
+    public function 오류_행의_대괄호_봉투_키도_바로잡고_화면_바인딩_표기는_둔다(): void
+    {
+        $scaffolder = new ApiDocScaffolder;
+        $header = "# C\n";
+        $keys = ['api.c.store'];
+        $route = [
+            'method' => 'POST', 'uri' => '/api/c', 'name' => 'api.c.store',
+            'controller' => 'C', 'controller_method' => 'store', 'permission' => null,
+            'middleware' => ['api', 'auth:sanctum'], 'path_params' => [],
+        ];
+        $request = ['request_class' => 'X', 'params' => [
+            ['name' => 'placements', 'type' => 'array', 'required' => true, 'allowed' => null],
+        ], 'hook_filters' => []];
+        $section = $scaffolder->endpointSection($route, $request, null, ['status' => null, 'skipped_reason' => 'write-method']);
+        $first = $scaffolder->mergeDocument(null, $header, [$section], $keys);
+
+        $existing = preg_replace(
+            '/^\| 422 \| Unprocessable Entity \|.*$/mu',
+            "| 422 | Unprocessable Entity | `error.errors['placements.N.position']` — 자리 상한 초과. 컴파일 실패는 `errors.compile_error`(화면 정의가 `{{error.errors?.compile_error}}` 로 읽는 자리) |",
+            $first,
+            1
+        );
+
+        $regenerated = $scaffolder->mergeDocument($existing, $header, [$section], $keys);
+
+        $this->assertStringContainsString("`errors['placements.N.position']` — 자리 상한 초과", $regenerated);
+        $this->assertStringNotContainsString('`error.errors[', $regenerated);
+        $this->assertStringContainsString('`{{error.errors?.compile_error}}`', $regenerated, '화면 바인딩 표기는 바꾸지 않는다');
+        $this->assertSame($regenerated, $scaffolder->mergeDocument($regenerated, $header, [$section], $keys), '두 번째 재생성은 그대로여야 한다');
+    }
+
+    /**
      * 사람이 늘려 쓴 응답 모양 안내 줄(`_목록 응답: … 목록 밖에 …_`)과, 생성기가 내지 않는 모양의 안내 줄
      * (`_목록 응답: \`data[]\` …_`)은 사람 서술이다 — 재생성이 생성 문구로 깎거나 지우지 않고, 생성 문구와 겹쳐 두지도 않는다.
      *

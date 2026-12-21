@@ -87,7 +87,7 @@ HTTP/1.1 200
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`core.settings.update`)이 없는 경우 |
-| 422 | Unprocessable Entity | 모르는 원본 종류·규격 이름, 형식이 틀린 커서 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | 모르는 원본 종류·규격 이름, 형식이 틀린 커서 (`errors` 에 필드별 메시지) |
 | 500 | Internal Server Error | 원본 목록 조회 중 예외가 발생한 경우 (`messages.error_occurred`) |
 
 <!-- @generated:end -->
@@ -166,7 +166,7 @@ HTTP/1.1 200
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`core.settings.update`)이 없는 경우 |
-| 422 | Unprocessable Entity | `location` 이 허용값이 아니거나 없는 규격 이름, 형식이 틀린 커서 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | `location` 이 허용값이 아니거나 없는 규격 이름, 형식이 틀린 커서 (`errors` 에 필드별 메시지) |
 | 500 | Internal Server Error | 디스크 삭제 중 예외가 발생한 경우 (`messages.error_occurred`) |
 
 <!-- @generated:end -->

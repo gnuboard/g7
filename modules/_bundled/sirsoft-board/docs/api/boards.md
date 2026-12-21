@@ -181,7 +181,7 @@ HTTP/1.1 200
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`sirsoft-board.boards.read`)이 없는 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지) — `sort_by` 가 허용 컬럼 목록 밖이거나, `sort_order` 가 `asc`/`desc` 가 아니거나, `per_page` 가 1~999 범위를 벗어난 경우 등 (`IndexBoardRequest` 검증) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) — `sort_by` 가 허용 컬럼 목록 밖이거나, `sort_order` 가 `asc`/`desc` 가 아니거나, `per_page` 가 1~999 범위를 벗어난 경우 등 (`IndexBoardRequest` 검증) |
 
 <!-- @generated:end -->
 
@@ -3180,7 +3180,7 @@ HTTP/1.1 200
 | 403 | Forbidden | 요구 권한(`sirsoft-board.{slug}.posts.read|sirsoft-board.{slug}.comments.read`)이 없는 경우 (둘 다 있어야 합니다) |
 | 403 | Forbidden | 댓글 또는 부모 글이 조회 권한 범위(「본인만」 또는 「소유역할」) 밖인 경우 (`auth.scope_denied`) |
 | 404 | Not Found | 슬러그에 해당하는 게시판이 없거나 (`게시판을 찾을 수 없습니다: {slug}`), 댓글이 그 게시판 소속이 아니거나 없거나 (`댓글을 찾을 수 없습니다.`), 부모 글이 없는 경우 (`게시글을 찾을 수 없습니다.`) |
-| 422 | Unprocessable Entity | `reaction_type_id` 가 없거나 정수가 아니거나 게시판이 켜지 않은 유형인 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | `reaction_type_id` 가 없거나 정수가 아니거나 게시판이 켜지 않은 유형인 경우 (`errors` 에 필드별 메시지) |
 | 422 | Unprocessable Entity | 반응 또는 댓글 반응이 꺼진 게시판 (`이 게시판은 반응 기능이 비활성화되어 있습니다.`), 삭제되었거나 블라인드된 댓글 (`삭제되었거나 숨김 처리된 대상에는 반응할 수 없습니다.`), 본인 댓글 (`본인 댓글에는 반응할 수 없습니다.`), 열람할 수 없는 비밀글의 댓글이나 비밀 댓글 (`열람 권한이 없는 비밀글에는 반응할 수 없습니다.`). `errors.code` 는 `reaction_not_allowed` |
 | 500 | Internal Server Error | 처리 실패 (`반응 처리에 실패했습니다.`) |
 
@@ -3397,7 +3397,7 @@ HTTP/1.1 200
 | 401 | Unauthorized | 비밀번호가 일치하지 않는 경우 |
 | 403 | Forbidden | 요구 권한(`sirsoft-board.{slug}.comments.write`)이 없는 경우 |
 | 404 | Not Found | 댓글이 없는 경우 (`댓글을 찾을 수 없습니다.`) |
-| 422 | Unprocessable Entity | `password` 누락 등 검증 실패 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | `password` 누락 등 검증 실패 (`errors` 에 필드별 메시지) |
 | 429 | Too Many Requests | 같은 IP 에서 비밀번호 확인 요청이 분당 10회를 넘은 경우 — 비밀글·스레드·글 수정용·댓글 비밀번호 확인을 합산한다 (`Retry-After` 헤더에 남은 초) |
 | 500 | Internal Server Error | 검증 처리 중 예외 |
 
@@ -3848,7 +3848,7 @@ HTTP/1.1 201
 | --- | --- | --- |
 | 403 | Forbidden | 요구 권한(`sirsoft-board.{slug}.posts.write`)이 없는 경우, 게시판이 파일 업로드를 허용하지 않는데 파일을 첨부한 경우(`이 게시판은 파일 업로드가 허용되지 않습니다.`), 첨부 업로드 권한이 없는 경우, 비밀글 기능이 꺼진 게시판에 `is_secret=true` 로 요청한 경우, 공지 지정 권한 없이 `is_notice=true` 로 요청한 경우(`게시글을 공지로 지정할 권한이 없습니다.`) |
 | 404 | Not Found | 게시판 슬러그에 해당하는 활성 게시판이 없는 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지 — 제목/본문 길이, 금지어, 작성 쿨다운 등) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지 — 제목/본문 길이, 금지어, 작성 쿨다운 등) |
 | 500 | Internal Server Error | 게시글 저장 중 예외 (`게시글 등록에 실패했습니다.`) |
 
 <!-- @generated:end -->
@@ -4365,7 +4365,7 @@ HTTP/1.1 200
 | --- | --- | --- |
 | 403 | Forbidden | 요구 권한(`sirsoft-board.{slug}.posts.write\|sirsoft-board.{slug}.manager`)이 없거나, 작성자 본인·게시판 관리자·비회원 글 검증(토큰/비밀번호) 중 어느 조건도 만족하지 않는 경우 (`게시글 삭제 권한이 없습니다.`) |
 | 404 | Not Found | 활성 게시판 또는 게시글이 없는 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터(`password`/`verification_token`/`force_delete`)가 형식 검증을 위반한 경우 (`error.errors` 에 필드별 메시지) / 게시판의 답글 삭제 정책(`reply_delete_policy`)이 `block` 이고 살아 있는 답글이 있는 경우 (`답글이 달린 글은 삭제할 수 없습니다. 답글을 먼저 삭제해 주세요.` — `sirsoft-board::validation.post.delete.has_replies`) |
+| 422 | Unprocessable Entity | 요청 파라미터(`password`/`verification_token`/`force_delete`)가 형식 검증을 위반한 경우 (`errors` 에 필드별 메시지) / 게시판의 답글 삭제 정책(`reply_delete_policy`)이 `block` 이고 살아 있는 답글이 있는 경우 (`답글이 달린 글은 삭제할 수 없습니다. 답글을 먼저 삭제해 주세요.` — `sirsoft-board::validation.post.delete.has_replies`) |
 | 429 | Too Many Requests | 비밀번호(`password`)를 실어 보낸 요청이 같은 IP 에서 분당 10회를 넘은 경우 — 비밀번호 확인 요청과 합산한다. 비밀번호가 없는 요청은 세지 않는다 (`auth.too_many_attempts`, `Retry-After` 헤더에 남은 초, 1.2.4+) |
 | 500 | Internal Server Error | 삭제 처리 중 예외 (`게시글 삭제에 실패했습니다.`) |
 
@@ -5060,7 +5060,7 @@ HTTP/1.1 200
 | 400 | Bad Request | 회원 글이거나 비밀번호가 없는 글 (`password_verify_not_allowed`·`no_password_set`) |
 | 403 | Forbidden | 비밀번호가 일치하지 않는 경우 (`비밀번호가 일치하지 않습니다.`), 요구 권한(`sirsoft-board.{slug}.posts.read`)이 없는 경우, 게시글 조회 권한 범위 밖 글 (`auth.scope_denied`) |
 | 404 | Not Found | 활성 게시판 또는 게시글이 없는 경우 |
-| 422 | Unprocessable Entity | `password` 누락 등 검증 실패 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | `password` 누락 등 검증 실패 (`errors` 에 필드별 메시지) |
 | 429 | Too Many Requests | 글 비밀번호·원글 비밀번호 확인을 합쳐 IP 당 분당 10회를 넘은 경우 (`auth.too_many_attempts`, 1.2.1+) |
 | 500 | Internal Server Error | 검증 처리 중 예외 (`비밀번호 검증에 실패했습니다.`) |
 
@@ -5139,7 +5139,7 @@ HTTP/1.1 200
 | 400 | Bad Request | 원글(루트)이거나 공개 답변이거나, 비회원·비밀번호가 있는 살아 있는 조상이 없거나, 게시판 설정이 답변마다 따로(`per_post`)인 경우 (`sirsoft-board::messages.posts.thread_password_not_applicable`) |
 | 403 | Forbidden | 비밀번호가 어느 후보 조상과도 일치하지 않는 경우 (`sirsoft-board::messages.posts.password_incorrect`, 토큰 미발급), 요구 권한(`sirsoft-board.{slug}.posts.read`)이 없거나 게시글 조회 권한 범위 밖 글 (`auth.scope_denied`) |
 | 404 | Not Found | 활성 게시판 또는 게시글이 없는 경우 (삭제된 글은 manager 만) |
-| 422 | Unprocessable Entity | `password` 누락 등 검증 실패 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | `password` 누락 등 검증 실패 (`errors` 에 필드별 메시지) |
 | 429 | Too Many Requests | 글 비밀번호·원글 비밀번호 확인을 합쳐 IP 당 분당 10회를 넘은 경우 (`auth.too_many_attempts`) |
 | 500 | Internal Server Error | 검증 처리 중 예외 (`비밀번호 검증에 실패했습니다.`) |
 
@@ -5213,7 +5213,7 @@ HTTP/1.1 200
 | 401 | Unauthorized | 비밀번호가 일치하지 않는 경우 (Service 의 verifyPassword 가 반환한 에러 키/코드) |
 | 403 | Forbidden | 요구 권한(`sirsoft-board.{slug}.posts.write`)이 없는 경우 |
 | 404 | Not Found | 활성 게시판 또는 게시글이 없는 경우 |
-| 422 | Unprocessable Entity | `password` 누락 등 검증 실패 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | `password` 누락 등 검증 실패 (`errors` 에 필드별 메시지) |
 | 429 | Too Many Requests | 같은 IP 에서 비밀번호 확인 요청이 분당 10회를 넘은 경우 — 비밀글·스레드·글 수정용·댓글 비밀번호 확인을 합산한다 (`Retry-After` 헤더에 남은 초) |
 | 500 | Internal Server Error | 검증 처리 중 예외 (`비밀번호 검증에 실패했습니다.`) |
 
@@ -5440,7 +5440,7 @@ HTTP/1.1 201
 | --- | --- | --- |
 | 403 | Forbidden | 요구 권한(`sirsoft-board.{slug}.comments.write`)이 없거나, 게시판의 댓글 기능이 꺼진 경우 (`이 게시판은 댓글 기능이 비활성화되어 있습니다.`) |
 | 404 | Not Found | 게시판 슬러그에 해당하는 게시판이 없는 경우 (`게시판을 찾을 수 없습니다.`) |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지 — 댓글 길이, 금지어, 작성 쿨다운, `published` 가 아닌 `status` 등) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지 — 댓글 길이, 금지어, 작성 쿨다운, `published` 가 아닌 `status` 등) |
 | 500 | Internal Server Error | 댓글 저장 중 예외 (`댓글 등록에 실패했습니다.`) |
 
 <!-- @generated:end -->
@@ -5499,7 +5499,7 @@ HTTP/1.1 200
 | --- | --- | --- |
 | 403 | Forbidden | 요구 권한(`sirsoft-board.{slug}.comments.write\|sirsoft-board.{slug}.manager`)이 없거나, 게시판의 댓글 기능이 꺼진 경우, 또는 작성자 본인·게시판 관리자·비회원 댓글 비밀번호 확인 중 어느 조건도 만족하지 않는 경우 (`댓글 삭제 권한이 없습니다.`) |
 | 404 | Not Found | 게시판 또는 댓글이 없는 경우 (`댓글을 찾을 수 없습니다.`) |
-| 422 | Unprocessable Entity | `password` 가 형식 검증(문자열, 4~20자)을 위반한 경우 (`error.errors.password` — 배열 주입 차단), `status` 가 `published` 가 아닌 경우 (`error.errors.status`) |
+| 422 | Unprocessable Entity | `password` 가 형식 검증(문자열, 4~20자)을 위반한 경우 (`errors.password` — 배열 주입 차단), `status` 가 `published` 가 아닌 경우 (`errors.status`) |
 | 429 | Too Many Requests | 비밀번호(`password`)를 실어 보낸 요청이 같은 IP 에서 분당 10회를 넘은 경우 — 비밀번호 확인 요청과 합산한다. 비밀번호가 없는 요청은 세지 않는다 (`auth.too_many_attempts`, `Retry-After` 헤더에 남은 초, 1.2.4+) |
 | 500 | Internal Server Error | 삭제 처리 중 예외 (`댓글 삭제에 실패했습니다.`) |
 
@@ -5697,7 +5697,7 @@ HTTP/1.1 200
 | 403 | Forbidden | 요구 권한(`sirsoft-board.{slug}.posts.read`)이 없는 경우 |
 | 403 | Forbidden | 게시글 조회 권한 범위(「본인만」 또는 「소유역할」) 밖 글 (`auth.scope_denied`) |
 | 404 | Not Found | 슬러그에 해당하는 게시판이 없거나 (`게시판을 찾을 수 없습니다: {slug}`), 게시글이 그 게시판 소속이 아니거나 없는 경우 (`게시글을 찾을 수 없습니다.`) |
-| 422 | Unprocessable Entity | `reaction_type_id` 가 없거나 정수가 아니거나 게시판이 켜지 않은 유형인 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | `reaction_type_id` 가 없거나 정수가 아니거나 게시판이 켜지 않은 유형인 경우 (`errors` 에 필드별 메시지) |
 | 422 | Unprocessable Entity | 반응 기능이 꺼진 게시판 (`이 게시판은 반응 기능이 비활성화되어 있습니다.`), 본인 글 (`본인 글에는 반응할 수 없습니다.`), 열람할 수 없는 비밀글 (`열람 권한이 없는 비밀글에는 반응할 수 없습니다.`). `errors.code` 는 `reaction_not_allowed` |
 | 500 | Internal Server Error | 처리 실패 (`반응 처리에 실패했습니다.`) |
 

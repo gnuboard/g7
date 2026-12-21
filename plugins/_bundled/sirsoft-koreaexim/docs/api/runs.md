@@ -138,7 +138,7 @@ HTTP/1.1 200
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`sirsoft-koreaexim.exchange_rate.view`)이 없는 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지). 메시지의 항목 이름은 요청 언어의 표시 이름(예: `date_to` → 「종료일」)으로 나간다 — 종료일이 시작일보다 앞서면 `date_to` 에 「종료일 필드는 시작일 이후 또는 같은 날짜여야 합니다.」 |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지). 메시지의 항목 이름은 요청 언어의 표시 이름(예: `date_to` → 「종료일」)으로 나간다 — 종료일이 시작일보다 앞서면 `date_to` 에 「종료일 필드는 시작일 이후 또는 같은 날짜여야 합니다.」 |
 
 <!-- @generated:end -->
 
