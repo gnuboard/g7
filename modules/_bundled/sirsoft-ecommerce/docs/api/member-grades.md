@@ -1420,7 +1420,9 @@ _단건 응답: `data` 객체의 필드 (「지금 산정」 dry-run 결과 — 
 | demoted | integer | `3` | 강등 수 |
 | pending | integer | `2` | 변경 대기(승인제)에 쌓인 수 |
 | unchanged | integer | `107` | 등급이 그대로인 수 |
-| distribution | object | `{"1":95,"27":13,"28":12}` | 산정 뒤 등급별 인원 (등급 ID → 인원) |
+| distribution | object | `{"1":95,"27":13,"28":12}` | 산정 뒤 등급별 인원 (등급 ID → 인원) — 산정한 활성 회원만 |
+| excluded | integer | `6` | 산정하지 않는 회원 수 — 탈퇴를 뺀 활성 아닌 회원(비활성·차단·휴면 등). 지금 등급을 그대로 유지한다 |
+| excluded_distribution | object | `{"1":5,"27":1}` | `excluded` 의 등급별 인원 (등급 ID → 인원). 미리보기 표의 「산정 후」= `distribution` + 이 값 — 「지금」(등급 목록 회원 수, 탈퇴 제외)과 같은 모집단 |
 | active_users | integer | `120` | 활성 회원 수 |
 | async | boolean | `false` | 실행하면 큐 작업으로 도는지 (활성 회원이 동기 한도 5,000명을 넘으면 true) |
 | basis | object | `{"period_type":"rolling","rolling_value":12,"rolling_unit":"month",…}` | 산정 기준 `{period_type(lifetime·rolling·calendar), rolling_value, rolling_unit(month·day), calendar_unit, from, to, amount_basis(discounted·paid·list)}` — `from`·`to` 는 사이트 날짜, 전체 기간이면 `from` null |
@@ -1445,6 +1447,11 @@ HTTP/1.1 200
             "1": 95,
             "27": 13,
             "28": 12
+        },
+        "excluded": 6,
+        "excluded_distribution": {
+            "1": 5,
+            "27": 1
         },
         "active_users": 120,
         "async": false,
@@ -1473,7 +1480,7 @@ HTTP/1.1 200
 **설명**
 
 - **라우트명**: `api.modules.sirsoft-ecommerce.admin.member-grades.evaluate.preview` · **권한**: `member-grades.update`
-- **응답**: 예정 건수 `evaluated`·`promoted`·`demoted`·`pending`·`unchanged` 와 산정 뒤 등급별 인원 `distribution`(등급 id → 인원), `active_users`(활성 회원 수)·`async`(실행하면 큐로 도는지). DB 는 바뀌지 않는다. `basis` `{period_type(lifetime·rolling·calendar), rolling_value, rolling_unit(month·day), calendar_unit, from, to, amount_basis(discounted·paid·list)}` — 미리보기 창 「기준: 최근 12개월 · 할인 후 상품금액」 줄의 값(`from`·`to` 는 사이트 날짜, 전체 기간이면 `from` null).
+- **응답**: 예정 건수 `evaluated`·`promoted`·`demoted`·`pending`·`unchanged` 와 산정 뒤 등급별 인원 `distribution`(등급 id → 인원, 산정한 활성 회원만), 산정하지 않고 지금 등급을 유지하는 활성 아닌 회원 수 `excluded`·그 등급별 인원 `excluded_distribution`(화면 표의 「산정 후」= 두 분포의 합 — 「지금」 등급 목록 회원 수와 같은 모집단), `active_users`(활성 회원 수)·`async`(실행하면 큐로 도는지). DB 는 바뀌지 않는다. `basis` `{period_type(lifetime·rolling·calendar), rolling_value, rolling_unit(month·day), calendar_unit, from, to, amount_basis(discounted·paid·list)}` — 미리보기 창 「기준: 최근 12개월 · 할인 후 상품금액」 줄의 값(`from`·`to` 는 사이트 날짜, 전체 기간이면 `from` null).
 
 ### POST /api/modules/sirsoft-ecommerce/admin/member-grades/evaluate/run
 <!-- @generated:start:api.modules.sirsoft-ecommerce.admin.member-grades.evaluate.run -->
@@ -1988,7 +1995,8 @@ _단건 응답: `data` 객체의 필드._
 | grades | array | `[{"id":27,"name":"E2E-1008 골드","color":"#d4a017","member_…` | 등급별 요약 (`id`·`name`(현재 로케일 이름)·`color`(배지 색)·`member_count`) |
 | months | array | `["2026-01","2026-02","2026-03","2026-04","2026-05","2026-…` | 최근 12개월 달 키 (`YYYY-MM`, 오래된 달부터) |
 | series | array | `[{"month":"2026-11","grade_id":0,"confirmed_amount":33600…` | 달·등급별 구매확정 주문상품 집계 (`month`·`grade_id`(주문 때 등급, 없으면 0)·`confirmed_amount`(결제 금액 합)·`timesale`·`exhibition`·`grade`(각 할인액 합)) |
-| generated_at | string | `2026-12-21T02:47:04+00:00` | generated 일시 |
+| generated_at | string | `2026-12-21T02:47:04+00:00` | 매출·할인 집계(`months`·`series`) 시각 — 이 부분만 1시간 캐시한다. `grades[].member_count` 는 캐시하지 않고 요청마다 등급 목록과 같은 출처로 센다 |
+| generated_at_formatted | string\|null | `2026-12-21 11:47` | `generated_at` 을 보는 관리자의 시간대(`users.timezone`)로 바꾼 `Y-m-d H:i` 표기 — 화면은 이 값을 쓴다. 캐시 밖에서 요청마다 만든다 |
 
 **응답 예시**
 
@@ -2049,7 +2057,8 @@ HTTP/1.1 200
                 "grade": 0
             }
         ],
-        "generated_at": "2026-12-21T02:47:04+00:00"
+        "generated_at": "2026-12-21T02:47:04+00:00",
+        "generated_at_formatted": "2026-12-21 11:47"
     }
 }
 ```
@@ -2066,7 +2075,7 @@ HTTP/1.1 200
 **설명**
 
 - **라우트명**: `api.modules.sirsoft-ecommerce.admin.member-grades.stats` · **권한**: `member-grades.read`
-- **응답**: `grades[]`(`id`·`name`·`color`·`member_count`), `months[]`(최근 12개월 `YYYY-MM`), `series[]`(`month`·`grade_id`·`confirmed_amount`·`timesale`·`exhibition`·`grade` — 구매확정 주문상품 기준), `generated_at`. 1시간 캐시.
+- **응답**: `grades[]`(`id`·`name`·`color`·`member_count`), `months[]`(최근 12개월 `YYYY-MM`), `series[]`(`month`·`grade_id`·`confirmed_amount`·`timesale`·`exhibition`·`grade` — 구매확정 주문상품 기준), `generated_at`. 매출·할인(`months`·`series`·`generated_at`)만 1시간 캐시하고, 회원 수(`grades[].member_count`)는 요청마다 센다 — 산정·직접 지정 직후에도 등급 목록과 같다(1.5.0).
 
 ### GET /api/modules/sirsoft-ecommerce/admin/member-grades/users/{userId}
 <!-- @generated:start:api.modules.sirsoft-ecommerce.admin.member-grades.user -->

@@ -805,10 +805,18 @@
                                     "name": "Toggle",
                                     "actions": [
                                         {
-                                            "comment": "켤 때 지금 적힌 일수로 대상 건수를 센다(P3 「지금 켜면 다음 실행에 N건」). 끄면 미리보기를 걷는다",
+                                            "comment": "켤 때 지금 적힌 일수로 대상 건수를 센다(P3 「지금 켜면 다음 실행에 N건」). 끄면 미리보기를 걷는다.\n                   콜백을 달면 기본 바인딩이 사라지므로 폼 값·변경 표시를 먼저 직접 쓴다 — 빠지면 눌러도 켜지지 않았다 (#1008 B6)",
                                             "type": "change",
                                             "handler": "sequence",
                                             "actions": [
+                                                {
+                                                    "handler": "setState",
+                                                    "params": {
+                                                        "target": "local",
+                                                        "form.order_settings.auto_confirm_enabled": "{{$event.target.checked === true}}",
+                                                        "hasChanges": true
+                                                    }
+                                                },
                                                 {
                                                     "handler": "setState",
                                                     "if": "{{$event.target.checked !== true}}",
@@ -882,8 +890,18 @@
                                     "name": "Input",
                                     "actions": [
                                         {
-                                            "comment": "켜 둔 상태에서 일수를 바꾸면 그 일수로 대상 건수를 다시 센다(0.4초 멈춘 뒤). 범위 밖 값은 서버가 422 로 돌려 미리보기를 비운다",
+                                            "comment": "콜백을 달면 기본 바인딩이 사라지므로 폼 값·변경 표시를 곧바로 쓴다 — 빠지면 고친 일수가 저장되지 않았다 (#1008 B6).\n                   미리보기는 칸을 떠날 때 다시 센다 — 같은 입력 이벤트에 바로 실행과 멈춤(debounce)을 섞으면 멈춤이 매 입력 풀린다",
                                             "type": "change",
+                                            "handler": "setState",
+                                            "params": {
+                                                "target": "local",
+                                                "form.order_settings.auto_confirm_days": "{{$event.target.value === '' ? '' : Number($event.target.value)}}",
+                                                "hasChanges": true
+                                            }
+                                        },
+                                        {
+                                            "comment": "켜 둔 상태에서 일수를 고치고 칸을 떠나면 그 일수로 대상 건수를 다시 센다. 범위 밖 값은 서버가 422 로 돌려 미리보기를 비운다",
+                                            "type": "blur",
                                             "handler": "apiCall",
                                             "target": "{{'/api/modules/sirsoft-ecommerce/admin/settings/auto-confirm-preview?days=' + Number($event.target.value)}}",
                                             "if": "{{(_local.form?.order_settings?.auto_confirm_enabled ?? false) === true && Number($event.target.value) >= 1}}",
@@ -891,7 +909,6 @@
                                             "params": {
                                                 "method": "GET"
                                             },
-                                            "debounce": 400,
                                             "onSuccess": {
                                                 "handler": "setState",
                                                 "params": {
@@ -1024,10 +1041,17 @@
                                     }
                                 },
                                 {
+                                    "comment": "대상이 한 번 실행 한도(서버의 per_run) 이하면 「다음 실행에 N건」, 넘으면 한도·필요 실행 횟수로 안내한다 —\n               예약 실행은 한 번에 한도만큼만 확정하므로 넘는 건수를 다음 실행에 약속하지 않는다 (#1008 B1)",
                                     "type": "basic",
                                     "name": "Span",
-                                    "if": "{{_local.autoConfirmPreview?.count != null}}",
+                                    "if": "{{_local.autoConfirmPreview?.count != null && !(Number(_local.autoConfirmPreview?.count ?? 0) > Number(_local.autoConfirmPreview?.per_run ?? Infinity))}}",
                                     "text": "$t:sirsoft-ecommerce.admin.settings.order_settings.auto_confirm.preview|count={{Number(_local.autoConfirmPreview?.count ?? 0).toLocaleString()}}|days={{_local.autoConfirmPreview?.days ?? (_local.form?.order_settings?.auto_confirm_days ?? 7)}}"
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "if": "{{_local.autoConfirmPreview?.count != null && Number(_local.autoConfirmPreview?.count ?? 0) > Number(_local.autoConfirmPreview?.per_run ?? Infinity)}}",
+                                    "text": "$t:sirsoft-ecommerce.admin.settings.order_settings.auto_confirm.preview_batched|count={{Number(_local.autoConfirmPreview?.count ?? 0).toLocaleString()}}|per_run={{Number(_local.autoConfirmPreview?.per_run ?? 0).toLocaleString()}}|runs={{Number(_local.autoConfirmPreview?.runs ?? 0).toLocaleString()}}|days={{_local.autoConfirmPreview?.days ?? (_local.form?.order_settings?.auto_confirm_days ?? 7)}}"
                                 },
                                 {
                                     "id": "auto_confirm_preview_button",

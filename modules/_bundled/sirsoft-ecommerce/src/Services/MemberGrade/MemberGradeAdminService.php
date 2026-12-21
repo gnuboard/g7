@@ -10,6 +10,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Cache\Lock;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -99,13 +100,18 @@ class MemberGradeAdminService
     }
 
     /**
-     * 현황 탭 — 등급별 회원 수와 최근 12개월 등급별 확정 매출·판매가 할인액 (1시간 캐시).
+     * 현황 탭 — 등급별 회원 수(지금)와 최근 12개월 등급별 확정 매출·판매가 할인액(1시간 캐시).
      *
-     * @return array{grades: array<int, array<string, mixed>>, months: array<int, string>, series: array<int, array<string, mixed>>} 현황
+     * 회원 수는 캐시하지 않고 등급 목록과 같은 출처로 매번 센다 — 캐시에 넣으면 산정·직접 지정 뒤 한 시간 동안
+     * 현황 탭과 등급 목록 탭의 회원 수가 달랐다(#1008 B4). 매출은 주문 시점 등급(`o.user_grade_id`)으로 집계해
+     * 등급 이동에 바뀌지 않으므로 캐시에 두고, `generated_at` 은 그 매출 집계 시각이다.
+     *
+     * @return array{grades: array<int, array<string, mixed>>, months: array<int, string>, series: array<int, array<string, mixed>>, generated_at: string, generated_at_formatted: string|null} 현황
      */
     public function stats(): array
     {
-        return app(CacheInterface::class)->remember('member_grade.stats', function () {
+        // 키를 바꿨다 — 예전 키의 캐시에는 회원 수(grades)가 함께 들어 있어 배포 뒤 한 시간 동안 섞일 수 있다
+        $sales = app(CacheInterface::class)->remember('member_grade.stats.sales', function () {
             $from = CarbonImmutable::now()->startOfMonth()->subMonths(11);
             $months = [];
             for ($i = 0; $i < 12; $i++) {
@@ -114,14 +120,22 @@ class MemberGradeAdminService
             }
 
             return [
-                'grades' => array_map(fn (array $g) => [
-                    'id' => $g['id'], 'name' => $g['localized_name'], 'color' => $g['badge_color'] ?? null, 'member_count' => $g['member_count'],
-                ], $this->list()),
                 'months' => $months,
                 'series' => $this->userGrades->monthlyGradeSales($from),
                 'generated_at' => now()->toIso8601String(),
             ];
         }, 3600);
+
+        $generatedAt = isset($sales['generated_at']) ? Carbon::parse($sales['generated_at']) : null;
+
+        return [
+            ...$sales,
+            // 집계 시각은 보는 관리자의 시간대로 서버가 표기를 만든다 — 화면이 ISO(UTC)를 잘라 보이면 9시간 어긋난다 (#1008 B7)
+            'generated_at_formatted' => $generatedAt ? substr((string) TimezoneHelper::toUserDateTimeString($generatedAt), 0, 16) : null,
+            'grades' => array_map(fn (array $g) => [
+                'id' => $g['id'], 'name' => $g['localized_name'], 'color' => $g['badge_color'] ?? null, 'member_count' => $g['member_count'],
+            ], $this->list()),
+        ];
     }
 
     /**
@@ -446,8 +460,11 @@ class MemberGradeAdminService
     public function previewEvaluation(): array
     {
         $summary = $this->evaluator->evaluate(null, MemberGradeEvaluator::MODE_PERIODIC, true);
+        // 표의 「지금」은 등급 목록 회원 수(탈퇴 제외 전체)다. 산정은 활성 회원만 하므로, 나머지는 지금 등급 유지로 따로 실어
+        // 「산정 후」= distribution + excluded_distribution 이 실행 뒤 목록 회원 수와 같은 모집단이 되게 한다
+        $excluded = $this->userGrades->countNotEvaluatedByGrade($this->grades->signupDefault()?->id);
 
-        return $summary + ['active_users' => $this->userGrades->countActiveUsers(), 'async' => $this->userGrades->countActiveUsers() > $this->syncLimit(), 'basis' => $this->evaluationBasis()];
+        return $summary + ['excluded' => array_sum($excluded), 'excluded_distribution' => $excluded, 'active_users' => $this->userGrades->countActiveUsers(), 'async' => $this->userGrades->countActiveUsers() > $this->syncLimit(), 'basis' => $this->evaluationBasis()];
     }
 
     /**

@@ -41,6 +41,9 @@ axes:
     - evaluator_skips_dormant
     - grade_assign_bulk_limit_500
     - grade_evaluate_preview_equals_run
+    - grade_evaluate_preview_same_population
+    - grade_stats_member_counts_live
+    - grade_stats_generated_at_user_timezone
     - grade_evaluate_run_lock
     - grade_permissions_split_403
     - grade_evaluate_queued_run_completes
@@ -108,6 +111,9 @@ effects:
   - evaluator_skips_dormant
   - grade_assign_bulk_limit_500
   - grade_evaluate_preview_equals_run
+  - grade_evaluate_preview_same_population  # 미리보기 지금·산정 후가 같은 모집단 — 활성 아닌 회원은 등급 유지로 산정 후에 포함(#1008 PO 검수)
+  - grade_stats_member_counts_match_list  # 현황 탭 회원 수는 캐시와 무관하게 등급 목록과 같음 (#1008 B4)
+  - grade_stats_generated_at_formatted_in_user_timezone  # 현황 집계 시각은 보는 관리자 시간대로 서버가 만든 표기 (#1008 B7)
   - grade_evaluate_run_lock
   - grade_permissions_split_403
   - grade_evaluate_queued_run_fails  # 큐 산정이 죽으면 진행 조회가 실패를 준다

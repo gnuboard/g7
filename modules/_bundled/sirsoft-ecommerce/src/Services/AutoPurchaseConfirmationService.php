@@ -20,6 +20,9 @@ use Modules\Sirsoft\Ecommerce\Repositories\Contracts\OrderOptionRepositoryInterf
  */
 class AutoPurchaseConfirmationService
 {
+    /** 예약 실행 한 번의 기본 확정 한도 (명령 기본값·미리보기 공용) */
+    public const RUN_LIMIT = 500;
+
     /**
      * @param  OrderOptionRepositoryInterface  $optionRepository  주문상품 저장소
      * @param  ClaimQuantityGuard  $claimGuard  열린 클레임 수량 조회
@@ -80,6 +83,19 @@ class AutoPurchaseConfirmationService
     public function dueOptions(CarbonImmutable $now, int $limit, ?int $days = null): Collection
     {
         return $this->claimFreeCandidates($now->subHours($this->days($days) * 24), $limit)->groupBy('order_id');
+    }
+
+    /**
+     * 예약 실행 한 번이 확정하는 최대 주문상품 수입니다.
+     *
+     * 명령(`auto-confirm-purchases`)의 기본 한도와 관리자 미리보기가 이 값 하나를 읽는다 — 미리보기가
+     * 「다음 실행에 N건」을 약속하는데 실행은 다른 한도로 끊으면 안내와 처리가 갈린다(#1008 B1).
+     *
+     * @return int 한 번 실행 한도
+     */
+    public function runLimit(): int
+    {
+        return self::RUN_LIMIT;
     }
 
     /**

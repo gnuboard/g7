@@ -19,6 +19,8 @@ axes:
     - member_grade_index_screen_10
     - member_grade_wording_matches_behavior
     - member_grade_index_screen_evaluate_failed
+    - member_grade_index_screen_evaluate_same_population
+    - grade_stats_generated_at_user_timezone
     - member_grade_index_screen_11
     - member_grade_index_screen_12
     - member_grade_index_screen_13
@@ -135,6 +137,8 @@ effects:
   - member_grade_index_screen_09
   # @scenario [실행] 이 queued 면 진행 조회를 시작하고, 진행 소스가 completed 를 받으면 멈춘다
   - member_grade_index_screen_evaluate_failed  # 큐 산정이 실패하면 창이 오류 단계로 바뀐다
+  - member_grade_index_screen_evaluate_same_population  # 미리보기 표 지금·산정 후가 같은 모집단 — 승급·강등 0 이면 변화 0, 산정 제외 안내(#1008 PO 검수)
+  - grade_stats_generated_at_formatted_in_user_timezone  # 현황 집계 시각은 서버가 보는 관리자 시간대로 만든 표기 (#1008 B7)
   - member_grade_wording_matches_behavior  # 등급 화면 문구·API 문서가 실제 선택지·계산·응답과 같다
   - member_grade_index_screen_10
   # @scenario 방향 칩은 주소 direction 을 바꾸고 1 쪽으로 돌아간다

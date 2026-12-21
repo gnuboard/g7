@@ -15,6 +15,7 @@ use Modules\Sirsoft\Ecommerce\Models\Order;
 use Modules\Sirsoft\Ecommerce\Models\OrderOption;
 use Modules\Sirsoft\Ecommerce\Models\UserGrade;
 use Modules\Sirsoft\Ecommerce\Models\UserGradeHistory;
+use Modules\Sirsoft\Ecommerce\Services\MemberGrade\MemberGradeAdminService;
 use Modules\Sirsoft\Ecommerce\Services\MemberGrade\MemberGradeEvaluator;
 use Modules\Sirsoft\Ecommerce\Services\MemberGradeService;
 use Modules\Sirsoft\Ecommerce\Tests\ModuleTestCase;
@@ -186,6 +187,117 @@ class MemberGradeAdminApiTest extends ModuleTestCase
         }
         $this->assertEquals($preview['distribution'], $run['distribution'], '등급별 예상 인원 = 실행 뒤 인원');
         $this->assertSame((int) $this->gold->id, (int) UserGrade::query()->find($toGold->id)->grade_id);
+    }
+
+    /**
+     * 미리보기 표의 「지금」(등급 목록 회원 수 — 탈퇴만 뺀 전체)과 「산정 후」가 같은 모집단이다 — 활성이 아닌 회원(비활성·차단 등)은
+     * 산정하지 않고 지금 등급을 유지하므로 `excluded_distribution` 으로 따로 실려, 산정 후(= distribution + excluded_distribution)가
+     * 실행 뒤 등급 목록 회원 수와 같다. 승급·강등이 0 이면 표의 변화도 0 이다(#1008 PO 검수: 지금 106 → 산정 후 35, 변화 -71).
+     *
+     * @scenario case=grade_evaluate_preview_same_population
+     *
+     * @effects grade_evaluate_preview_same_population
+     *
+     * @return void 반환값 없음
+     */
+    public function test_evaluate_preview_counts_non_active_members_as_kept(): void
+    {
+        $this->member();
+        $blocked = $this->member();
+        $blocked->forceFill(['status' => 'blocked'])->save();
+        $inactiveGold = $this->member();
+        $inactiveGold->forceFill(['status' => 'inactive'])->save();
+        UserGrade::query()->create(['user_id' => $inactiveGold->id, 'grade_id' => $this->gold->id, 'assigned_at' => now()->subYear()]);
+        $withdrawn = $this->member();
+        $withdrawn->forceFill(['status' => 'withdrawn'])->save();
+        app(MemberGradeService::class)->forget();
+        $admin = $this->createAdminUser(['sirsoft-ecommerce.member-grades.read', 'sirsoft-ecommerce.member-grades.update']);
+
+        $before = $this->listedCounts($admin);
+        $preview = $this->actingAs($admin)->postJson(self::BASE.'/evaluate/preview')->assertOk()->json('data');
+        $this->assertSame(0, $preview['promoted'] + $preview['demoted'] + $preview['pending']);
+        $this->assertSame(2, $preview['excluded'], '비활성·차단 회원 2명은 산정 제외(탈퇴는 목록에도 없다)');
+        $this->assertSame($preview['evaluated'] + $preview['excluded'], array_sum($before), '산정 + 제외 = 표의 지금 합계');
+
+        $after = [];
+        foreach ($before as $gid => $now) {
+            $after[$gid] = (int) ($preview['distribution'][$gid] ?? 0) + (int) ($preview['excluded_distribution'][$gid] ?? 0);
+            $this->assertSame($now, $after[$gid], "승급·강등 0 이면 등급 {$gid} 의 변화는 0");
+        }
+
+        $this->actingAs($admin)->postJson(self::BASE.'/evaluate/run')->assertOk();
+        $this->assertSame($after, $this->listedCounts($admin), '미리보기 산정 후 = 실행 뒤 등급 목록 회원 수');
+    }
+
+    /**
+     * 현황 탭의 등급별 회원 수는 등급을 옮긴 직후에도 등급 목록과 같다 (#1008 B4).
+     *
+     * 현황은 월별 매출 집계 때문에 1시간 캐시하는데, 회원 수까지 그 캐시에 넣어 산정·직접 지정 뒤 한 시간 동안
+     * 현황 탭과 등급 목록 탭의 회원 수가 달랐다. 매출은 주문 시점 등급으로 집계해 등급 이동에 바뀌지 않으므로 캐시에 두고,
+     * 회원 수는 매번 등급 목록과 같은 출처로 센다.
+     *
+     * @scenario case=grade_stats_member_counts_live
+     *
+     * @effects grade_stats_member_counts_match_list
+     *
+     * @return void 반환값 없음
+     */
+    public function test_stats_member_counts_follow_a_grade_change_without_waiting_for_the_cache(): void
+    {
+        $moved = $this->member();
+        $this->member();
+        app(MemberGradeService::class)->forget();
+        $admin = $this->createAdminUser(['sirsoft-ecommerce.member-grades.read', 'sirsoft-ecommerce.member-grades.update']);
+
+        $statsCounts = fn () => collect($this->actingAs($admin)->getJson(self::BASE.'/stats')->assertOk()->json('data.grades'))
+            ->mapWithKeys(fn ($g) => [(int) $g['id'] => (int) $g['member_count']])->sortKeys()->all();
+
+        $this->assertSame($this->listedCounts($admin), $statsCounts(), '처음 — 현황 = 목록');
+
+        app(MemberGradeAdminService::class)->assign([$moved->id], $this->gold, false, null, 'B4', $admin->id);
+
+        $listed = $this->listedCounts($admin);
+        $this->assertSame(1, $listed[(int) $this->gold->id] ?? 0);
+        $this->assertSame($listed, $statsCounts(), '등급을 옮긴 직후 — 현황 = 목록 (캐시를 기다리지 않는다)');
+    }
+
+    /**
+     * 현황 탭의 집계 시각은 보는 관리자의 시간대로 서버가 만든 표기(`generated_at_formatted`)를 낸다 (#1008 B7).
+     *
+     * 화면이 ISO 문자열(UTC)을 잘라 보여 「집계 09:32 기준」처럼 한국 시각보다 9시간 이르게 떴다(실측 18:32 KST).
+     *
+     * @scenario case=grade_stats_generated_at_user_timezone
+     *
+     * @effects grade_stats_generated_at_formatted_in_user_timezone
+     *
+     * @return void 반환값 없음
+     */
+    public function test_stats_generated_at_is_formatted_in_the_viewer_timezone(): void
+    {
+        $this->travelTo(\Carbon\CarbonImmutable::parse('2026-12-21 09:32:00', 'UTC'));
+        $admin = $this->createAdminUser(['sirsoft-ecommerce.member-grades.read']);
+        $admin->forceFill(['timezone' => 'Asia/Seoul'])->save();
+
+        $data = $this->actingAs($admin)->getJson(self::BASE.'/stats')->assertOk()->json('data');
+
+        $this->assertSame('2026-12-21 18:32', $data['generated_at_formatted'] ?? null);
+    }
+
+    /**
+     * 등급 목록 화면의 등급별 회원 수.
+     *
+     * @param  User  $admin  관리자
+     * @return array<int, int> 등급 ID => 회원 수
+     */
+    private function listedCounts(User $admin): array
+    {
+        $counts = [];
+        foreach ($this->actingAs($admin)->getJson(self::BASE)->assertOk()->json('data.data') as $g) {
+            $counts[(int) $g['id']] = (int) ($g['member_count'] ?? 0);
+        }
+        ksort($counts);
+
+        return $counts;
     }
 
     /**

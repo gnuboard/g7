@@ -919,7 +919,7 @@ Content-Type: application/json
 | --- | --- | --- | --- |
 | claims | array | `[{"id":26,"claim_number":"RT20261010-0819150734","completable_item_ids":[16],…}]` | 신청서별 요약 `{id, claim_number, currency_code, completable_item_ids, completable_item_count, has_stock_restore_target, stock_restore_count, stock_discard_count, earn_recovery, coupon_restore, refund, unreturned_eligible_items}`. 금액은 원시값과 표기 문자열(`*_formatted`)을 함께 싣고, 표기 통화는 신청서 통화(없으면 주문 스냅샷 기준 통화)다. 필드별 규칙은 아래 설명 |
 | claims[].refund | object | `{"applicable":true,"already_filed":false,"blocked_reason":null,"refund_amount":7500,…}` | 환불 접수 예고. `applicable` 은 `create_refund_request=true` 이고 접수가 성립할 때만 참. 거짓이면 `blocked_reason`(`claim_refund_request_exists` 이미 접수됨, `claim_refund_not_applicable` 환불 대상 없음 — 동일가 교환, 순추가 신청서, 완료 가능·완료된 상품이 없는 반품 등)으로 사유를 가른다 (교환, 반품 모두) |
-| skipped | array | `[]` | 찾지 못한 신청서 `{id, message}` (오류가 아니라 보고 — 목록 일괄 선택과 실제 조회 사이의 시차를 창이 그대로 안내한다) |
+| skipped | array | `[]` | 완료 가능으로 예고하지 않는 신청서 `{id, message}` — 찾지 못한 신청서(목록 일괄 선택과 실제 조회 사이의 시차), 그리고 받아야 할 청구액이 남은 미수납 신청서(완료 실행이 `claim_completion_payment_outstanding` 으로 거절하므로 같은 문구로 건너뛴다, 1.5.0). 오류가 아니라 보고다 |
 | totals | object | `{"claim_count":1,"completable_item_count":1,"refund_amount_total":7500,…}` | 합계. 대상이 한 통화로 모일 때만 `currency_code` 와 표기 문자열이 서고, 섞이면 `null`(화면은 합계 표기를 접고 건별 금액만 보인다). `deducted_shipping_fee_total` 은 실제로 접수되는(`refund.applicable`) 신청서의 회수배송비 차감 합계 |
 
 **응답 예시**
@@ -999,6 +999,7 @@ HTTP/1.1 200
 - **환불 불성립 사유를 가르는 이유**: 사유 없이 `applicable: true` + `refund_amount: 0` 으로 답하면 창은 「0원 접수」를 예고하는데 실제 접수는 422 가 되어 미리보기와 실행이 갈립니다.
 - **교환의 환불 예정액**: 완료됐다고 가정한 상품까지 포함해 접수 산식과 같은 식으로 계산합니다 — 창 금액과 실제 접수액이 갈리지 않습니다.
 - **없는 신청서**: 오류가 아니라 `skipped` 로 보고합니다. 예: `"skipped": [{"id": 999999, "message": "해당 신청서를 찾을 수 없습니다."}]`
+- **미수납 신청서**: 추가결제 방식인데 받아야 할 청구액이 남았으면 완료 실행(`complete`)이 거절하므로, 미리보기도 `claims` 에 넣지 않고 `skipped` 에 같은 거절 문구로 보고합니다(1.5.0). 예: `"skipped": [{"id": 35, "message": "미수납 청구액이 남아 있어 완료할 수 없습니다. 결제 완료 후 다시 완료해 주세요."}]`
 
 
 ### GET /api/modules/sirsoft-ecommerce/admin/claims/{claimNumber}

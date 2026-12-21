@@ -419,6 +419,8 @@ Authorization: Bearer {YOUR_TOKEN}
 | enabled | boolean | `false` | 자동 실행 토글 (보유기간·휴면은 꺼져 있어도 직권 실행을 처리하고, `password_expiry:*` 는 꺼져 있으면 접수가 409) |
 | supports_skip_waiting | boolean | `true` | 대기기간 생략 지원 여부 |
 | skip_waiting | boolean | `true` | 이 건수가 생략 모집단인지 — 생략을 지원하지 않는 대상이면 요청값과 무관하게 `false` |
+| total | integer | `3` | (상한이 있는 대상만 — 비밀번호 만료 두 단계) 상한을 적용하기 전 전체 대상 수. `count` 와 **같은 응답에서** 센다 — 확인 창의 「전체 N명 중 이번 M명」·남은 인원은 이 값으로 계산한다(페이지를 열 때 받은 다른 건수와 섞지 않는다, 7.1.0) |
+| batch_size | integer | `2` | (상한이 있는 대상만) 한 번 실행의 처리 상한 (0 = 상한 없음) |
 
 **응답 예시**
 

@@ -107,7 +107,9 @@
     "evaluate": {
         "title": "Evaluate now",
         "calculating": "Calculating the evaluation result…",
-        "summary": "{{evaluated}} members evaluated — promoted {{promoted}} · demoted {{demoted}} · pending approval {{pending}}",
+        "summary": "{{evaluated}} active members evaluated — promoted {{promoted}} · demoted {{demoted}} · pending approval {{pending}}",
+        "excluded": "{{count}} members who are not active (inactive, blocked, dormant, etc.) are not evaluated and keep their current grade. They are still counted in the table.",
+        "excluded_one": "{{count}} member who is not active (inactive, blocked, dormant, etc.) is not evaluated and keeps their current grade. They are still counted in the table.",
         "columns": {
             "grade": "Grade",
             "now": "Now",
@@ -120,7 +122,7 @@
         "running": "Evaluating… {{processed}}/{{total}} ({{percent}}%)",
         "running_hint": "Evaluation continues if you close this window.",
         "worker_missing": "No queue worker is running to process this job, so the evaluation has not started. It will continue once a queue worker is started on the server (check Settings › Drivers › Queue workers).",
-        "done": "Evaluation finished — promoted {{promoted}} · demoted {{demoted}} · pending approval {{pending}}",
+        "done": "Evaluation finished — of {{evaluated}} active members, promoted {{promoted}} · demoted {{demoted}} · pending approval {{pending}}",
         "completed_toast": "Grade evaluation finished.",
         "failed": "The evaluation failed partway. Please run it again later. Grades already changed are kept.",
         "basis": "Basis: {{period}} · {{amount}}",
@@ -248,7 +250,7 @@
         "earn_bonus_on_option_value_hint": "When off, no grade bonus is added to products that set their own reward."
     },
     "stats": {
-        "generated_at": "As of {{time}}",
+        "generated_at": "Sales and discounts as of {{time}} (member counts are current)",
         "member_counts": "Members by grade",
         "share": "{{percent}}% of all",
         "sales_title": "Confirmed sales by grade, last 12 months",

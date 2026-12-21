@@ -391,19 +391,19 @@
 | `sirsoft-ecommerce.label.filter_update_data` | filter | — | `src/Services/ProductLabelService.php:163` |
 | `sirsoft-ecommerce.label.reorder_validation_rules` | filter | — | `src/Http/Requests/Admin/ReorderProductLabelsRequest.php:37` |
 | `sirsoft-ecommerce.member_grade.after_change` | action | — | `src/Services/MemberGrade/MemberGradeEvaluator.php:365` |
-| `sirsoft-ecommerce.member_grade.after_create` | action | — | `src/Services/MemberGrade/MemberGradeAdminService.php:178` |
-| `sirsoft-ecommerce.member_grade.after_delete` | action | — | `src/Services/MemberGrade/MemberGradeAdminService.php:297` |
+| `sirsoft-ecommerce.member_grade.after_create` | action | — | `src/Services/MemberGrade/MemberGradeAdminService.php:192` |
+| `sirsoft-ecommerce.member_grade.after_delete` | action | — | `src/Services/MemberGrade/MemberGradeAdminService.php:311` |
 | `sirsoft-ecommerce.member_grade.after_pending` | action | — | `src/Services/MemberGrade/MemberGradeEvaluator.php:291` |
-| `sirsoft-ecommerce.member_grade.after_reorder` | action | — | `src/Services/MemberGrade/MemberGradeAdminService.php:240` |
-| `sirsoft-ecommerce.member_grade.after_update` | action | — | `src/Services/MemberGrade/MemberGradeAdminService.php:220` |
+| `sirsoft-ecommerce.member_grade.after_reorder` | action | — | `src/Services/MemberGrade/MemberGradeAdminService.php:254` |
+| `sirsoft-ecommerce.member_grade.after_update` | action | — | `src/Services/MemberGrade/MemberGradeAdminService.php:234` |
 | `sirsoft-ecommerce.member_grade.before_change` | action | — | `src/Services/MemberGrade/MemberGradeEvaluator.php:337` |
-| `sirsoft-ecommerce.member_grade.before_create` | action | — | `src/Services/MemberGrade/MemberGradeAdminService.php:160` |
-| `sirsoft-ecommerce.member_grade.before_delete` | action | — | `src/Services/MemberGrade/MemberGradeAdminService.php:267` |
-| `sirsoft-ecommerce.member_grade.before_update` | action | — | `src/Services/MemberGrade/MemberGradeAdminService.php:200` |
+| `sirsoft-ecommerce.member_grade.before_create` | action | — | `src/Services/MemberGrade/MemberGradeAdminService.php:174` |
+| `sirsoft-ecommerce.member_grade.before_delete` | action | — | `src/Services/MemberGrade/MemberGradeAdminService.php:281` |
+| `sirsoft-ecommerce.member_grade.before_update` | action | — | `src/Services/MemberGrade/MemberGradeAdminService.php:214` |
 | `sirsoft-ecommerce.member_grade.demotion_notice` | action | — | `src/Console/Commands/NotifyGradeDemotionCommand.php:94` |
 | `sirsoft-ecommerce.member_grade.export_list_validation_rules` | filter | — | `src/Http/Requests/Admin/MemberGradeExportListRequest.php:30` |
-| `sirsoft-ecommerce.member_grade.filter_create_data` | filter | — | `src/Services/MemberGrade/MemberGradeAdminService.php:161` |
-| `sirsoft-ecommerce.member_grade.filter_update_data` | filter | — | `src/Services/MemberGrade/MemberGradeAdminService.php:201` |
+| `sirsoft-ecommerce.member_grade.filter_create_data` | filter | — | `src/Services/MemberGrade/MemberGradeAdminService.php:175` |
+| `sirsoft-ecommerce.member_grade.filter_update_data` | filter | — | `src/Services/MemberGrade/MemberGradeAdminService.php:215` |
 | `sirsoft-ecommerce.member_grade.list_validation_rules` | filter | — | `src/Http/Requests/Admin/StoreMemberGradeRequest.php:118` |
 | `sirsoft-ecommerce.member_grade.resolve` | filter | — | `src/Services/MemberGradeService.php:67` |
 | `sirsoft-ecommerce.member_grade.resolve_target` | filter | — | `src/Services/MemberGrade/MemberGradeEvaluator.php:136` |
@@ -426,7 +426,7 @@
 | `sirsoft-ecommerce.order-option.before_confirm` | action | — | `src/Services/PurchaseConfirmationService.php:60` |
 | `sirsoft-ecommerce.order.after_admin_notify` | action | — | `src/Services/OrderProcessingService.php:354` 외 2곳 |
 | `sirsoft-ecommerce.order.after_anonymize` | action | — | `src/Services/OrderPrivacyRetentionService.php:149` |
-| `sirsoft-ecommerce.order.after_auto_confirm` | action | — | `src/Services/AutoPurchaseConfirmationService.php:154` |
+| `sirsoft-ecommerce.order.after_auto_confirm` | action | — | `src/Services/AutoPurchaseConfirmationService.php:170` |
 | `sirsoft-ecommerce.order.after_bulk_shipping_update` | action | — | `src/Services/OrderService.php:957` 외 1곳 |
 | `sirsoft-ecommerce.order.after_bulk_status_update` | action | — | `src/Services/OrderService.php:954` 외 1곳 |
 | `sirsoft-ecommerce.order.after_bulk_update` | action | — | `src/Services/OrderService.php:950` |
@@ -439,7 +439,7 @@
 | `sirsoft-ecommerce.order.after_partial_cancel` | action | 주문 부분 취소 확정 후 | 선언 (호출 위치 미확인) |
 | `sirsoft-ecommerce.order.after_payment_complete` | action | — | `src/Services/OrderProcessingService.php:459` 외 2곳 |
 | `sirsoft-ecommerce.order.after_prune` | action | — | `src/Privacy/OrderRetentionHandler.php:259` |
-| `sirsoft-ecommerce.order.after_purchase_confirmed` | action | — | `src/Services/AutoPurchaseConfirmationService.php:150` 외 2곳 |
+| `sirsoft-ecommerce.order.after_purchase_confirmed` | action | — | `src/Services/AutoPurchaseConfirmationService.php:166` 외 2곳 |
 | `sirsoft-ecommerce.order.after_reactivation_restored` | action | — | `src/Services/OrderOptionService.php:987` 외 1곳 |
 | `sirsoft-ecommerce.order.after_read` | action | — | `src/Services/OrderService.php:338` 외 1곳 |
 | `sirsoft-ecommerce.order.after_reset_guest_password` | action | — | `src/Services/OrderService.php:1559` |
@@ -450,7 +450,7 @@
 | `sirsoft-ecommerce.order.after_update` | action | — | `src/Services/OrderService.php:563` |
 | `sirsoft-ecommerce.order.after_update_extra_fields` | action | — | `src/Services/OrderService.php:1514` |
 | `sirsoft-ecommerce.order.after_update_shipping_address` | action | — | `src/Services/OrderService.php:574` 외 1곳 |
-| `sirsoft-ecommerce.order.auto_confirm_notice` | action | — | `src/Services/AutoPurchaseConfirmationService.php:203` |
+| `sirsoft-ecommerce.order.auto_confirm_notice` | action | — | `src/Services/AutoPurchaseConfirmationService.php:219` |
 | `sirsoft-ecommerce.order.before_bulk_shipping_update` | action | — | `src/Services/OrderService.php:874` 외 1곳 |
 | `sirsoft-ecommerce.order.before_bulk_status_update` | action | — | `src/Services/OrderService.php:871` 외 1곳 |
 | `sirsoft-ecommerce.order.before_bulk_update` | action | — | `src/Services/OrderService.php:867` |
@@ -807,8 +807,8 @@
 | `sirsoft-ecommerce.user_coupon.filter_list_result` | filter | — | `src/Services/UserCouponService.php:69` |
 | `sirsoft-ecommerce.user_coupon.filter_product_downloadable_result` | filter | — | `src/Services/UserCouponService.php:801` |
 | `sirsoft-ecommerce.user_coupon.filter_public_downloadable_result` | filter | — | `src/Services/UserCouponService.php:334` |
-| `sirsoft-ecommerce.user_grade.after_assign` | action | — | `src/Services/MemberGrade/MemberGradeAdminService.php:364` |
-| `sirsoft-ecommerce.user_grade.before_assign` | action | — | `src/Services/MemberGrade/MemberGradeAdminService.php:343` |
+| `sirsoft-ecommerce.user_grade.after_assign` | action | — | `src/Services/MemberGrade/MemberGradeAdminService.php:378` |
+| `sirsoft-ecommerce.user_grade.before_assign` | action | — | `src/Services/MemberGrade/MemberGradeAdminService.php:357` |
 | `sirsoft-ecommerce.user_mileage.after_balance` | action | — | `src/Services/UserMileageService.php:174` |
 | `sirsoft-ecommerce.user_mileage.before_balance` | action | — | `src/Services/UserMileageService.php:156` |
 | `sirsoft-ecommerce.user_mileage.filter_balance` | filter | — | `src/Services/UserMileageService.php:172` |

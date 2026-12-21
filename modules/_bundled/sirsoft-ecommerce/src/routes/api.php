@@ -1100,7 +1100,7 @@ Route::prefix('admin')->middleware(['auth:sanctum', 'admin'])->group(function ()
         Route::get('/pending', [MemberGradeController::class, 'pending'])->middleware($assignRead)->name('admin.member-grades.pending');
         Route::post('/pending/approve', [MemberGradeController::class, 'approve'])->middleware($assignUpdate)->name('admin.member-grades.pending.approve');
         Route::post('/pending/reject', [MemberGradeController::class, 'reject'])->middleware($assignUpdate)->name('admin.member-grades.pending.reject');
-        // GET admin/member-grades/stats - 현황 탭 (등급별 회원 수·월별 확정 매출·할인액, 1시간 캐시)
+        // GET admin/member-grades/stats - 현황 탭 (등급별 회원 수는 매번 · 월별 확정 매출·할인액은 1시간 캐시)
         Route::get('/stats', [MemberGradeController::class, 'stats'])->middleware($read)->name('admin.member-grades.stats');
         // GET admin/member-grades/users/{userId} - 회원 상세 등급 탭
         Route::get('/users/{userId}', [MemberGradeController::class, 'userGrade'])->where('userId', '[0-9]+|[0-9a-fA-F-]{36}')->middleware($assignRead)->name('admin.member-grades.user');

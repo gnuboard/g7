@@ -118,6 +118,65 @@ class AutoPurchaseConfirmationTest extends ModuleTestCase
     }
 
     /**
+     * 미리보기는 대상 건수와 함께 「한 번 실행에 확정하는 최대 건수」와 「필요한 실행 횟수」를 낸다 (#1008 B1).
+     *
+     * 예전에는 미리보기가 10만 건까지 세어 「다음 실행(매시 정각)에 약 N건」이라 했지만, 예약 실행은
+     * 한 번에 500건만 확정한다 — 500건을 넘는 상점에서는 안내한 N건이 다음 실행에 다 처리되지 않았다.
+     * 한도는 서비스 한 곳(`runLimit()`)이 소유하고, 명령의 기본 한도와 미리보기가 같은 값을 읽는다.
+     *
+     * @scenario case=auto_confirm_preview_per_run_limit
+     *
+     * @effects auto_confirm_preview_reports_per_run_limit
+     *
+     * @return void 반환값 없음
+     */
+    public function test_preview_reports_the_per_run_limit_the_scheduled_command_uses(): void
+    {
+        $this->app->bind(AutoPurchaseConfirmationService::class, fn ($app) => new class(...$this->autoConfirmDeps()) extends AutoPurchaseConfirmationService
+        {
+            /**
+             * 시험용 회당 한도 — 대상 3건이 두 번에 나뉘는지 보려고 2로 줄인다.
+             *
+             * @return int 회당 최대 확정 건수
+             */
+            public function runLimit(): int
+            {
+                return 2;
+            }
+        });
+
+        $now = CarbonImmutable::now();
+        $options = [];
+        foreach (range(1, 3) as $_) {
+            [, $options[]] = $this->deliveredOrder($now->subHours(7 * 24 + 1));
+        }
+
+        $admin = $this->createAdminUser(['sirsoft-ecommerce.settings.read']);
+        $this->actingAs($admin)->getJson('/api/modules/sirsoft-ecommerce/admin/settings/auto-confirm-preview?days=7')
+            ->assertOk()
+            ->assertJsonPath('data.count', 3)
+            ->assertJsonPath('data.per_run', 2)
+            ->assertJsonPath('data.runs', 2);
+
+        // 예약 실행(한도 미지정)은 같은 한도로 2건만 확정한다 — 미리보기가 예고한 「한 번에 2건」과 같다.
+        $this->artisan('sirsoft-ecommerce:auto-confirm-purchases')->assertSuccessful();
+        $confirmed = collect($options)->filter(fn (OrderOption $o) => $o->fresh()->option_status === OrderStatusEnum::CONFIRMED)->count();
+        $this->assertSame(2, $confirmed);
+    }
+
+    /**
+     * 서비스 생성자 의존성을 컨테이너에서 꺼냅니다 (한도만 바꾼 하위 클래스를 만들 때).
+     *
+     * @return array<int, mixed> 생성자 인자
+     */
+    private function autoConfirmDeps(): array
+    {
+        $ctor = (new \ReflectionClass(AutoPurchaseConfirmationService::class))->getConstructor();
+
+        return array_map(fn (\ReflectionParameter $p) => app($p->getType()->getName()), $ctor?->getParameters() ?? []);
+    }
+
+    /**
      * 기산 시각이 비면 대상이 아니다 (S36 — updated_at 을 쓰지 않는다).
      *
      * @scenario case=auto_confirm_no_basis

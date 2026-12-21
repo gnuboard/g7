@@ -207,7 +207,7 @@
                     ]
                 },
                 {
-                    "comment": "미리보기 — 등급별 지금 인원과 산정 후 인원. 지금 인원은 등급 목록의 회원 수, 산정 후는 서버 distribution",
+                    "comment": "미리보기 — 등급별 지금 인원과 산정 후 인원. 지금 인원은 등급 목록의 회원 수(탈퇴 제외 전체), 산정 후는 서버 distribution(산정한 활성 회원) + excluded_distribution(산정하지 않아 지금 등급을 유지하는 활성 아닌 회원) — 두 열이 같은 모집단이라 승급·강등이 0 이면 변화도 0 (#1008)",
                     "type": "basic",
                     "name": "Div",
                     "if": "{{_global.memberGradeEvaluate?.phase === 'preview' && !!_global.memberGradeEvaluate?.preview}}",
@@ -233,6 +233,17 @@
                                 "className": "ecommerce:text-sm ecommerce:text-gray-700 ecommerce:dark:text-gray-300"
                             },
                             "text": "{{$t('sirsoft-ecommerce.admin.member_grade.evaluate.summary', { evaluated: Number(_global.memberGradeEvaluate?.preview?.evaluated ?? 0).toLocaleString(), promoted: Number(_global.memberGradeEvaluate?.preview?.promoted ?? 0).toLocaleString(), demoted: Number(_global.memberGradeEvaluate?.preview?.demoted ?? 0).toLocaleString(), pending: Number(_global.memberGradeEvaluate?.preview?.pending ?? 0).toLocaleString() })}}"
+                        },
+                        {
+                            "comment": "산정 제외 안내 — 활성이 아닌 회원(비활성·차단·휴면 등)은 산정하지 않고 지금 등급을 유지한다. 표의 두 열에는 함께 센다",
+                            "id": "member_grade_evaluate_excluded",
+                            "type": "basic",
+                            "name": "P",
+                            "if": "{{Number(_global.memberGradeEvaluate?.preview?.excluded ?? 0) > 0}}",
+                            "props": {
+                                "className": "ecommerce:text-xs ecommerce-text-muted"
+                            },
+                            "text": "{{$t('sirsoft-ecommerce.admin.member_grade.evaluate.excluded', { count: Number(_global.memberGradeEvaluate?.preview?.excluded ?? 0).toLocaleString() })}}"
                         },
                         {
                             "type": "basic",
@@ -338,15 +349,15 @@
                                                             "props": {
                                                                 "className": "ecommerce:py-2 ecommerce:pr-3 ecommerce:text-right ecommerce:tabular-nums"
                                                             },
-                                                            "text": "{{Number(_global.memberGradeEvaluate?.preview?.distribution?.[g.id] ?? 0).toLocaleString()}}"
+                                                            "text": "{{(Number(_global.memberGradeEvaluate?.preview?.distribution?.[g.id] ?? 0) + Number(_global.memberGradeEvaluate?.preview?.excluded_distribution?.[g.id] ?? 0)).toLocaleString()}}"
                                                         },
                                                         {
                                                             "type": "basic",
                                                             "name": "Td",
                                                             "props": {
-                                                                "className": "{{Number(_global.memberGradeEvaluate?.preview?.distribution?.[g.id] ?? 0) - Number(g.member_count ?? 0) > 0 ? 'ecommerce:py-2 ecommerce:text-right ecommerce:tabular-nums ecommerce:text-green-700 ecommerce:dark:text-green-400' : (Number(_global.memberGradeEvaluate?.preview?.distribution?.[g.id] ?? 0) - Number(g.member_count ?? 0) < 0 ? 'ecommerce:py-2 ecommerce:text-right ecommerce:tabular-nums ecommerce:text-red-600 ecommerce:dark:text-red-400' : 'ecommerce:py-2 ecommerce:text-right ecommerce:tabular-nums ecommerce-text-muted')}}"
+                                                                "className": "{{(Number(_global.memberGradeEvaluate?.preview?.distribution?.[g.id] ?? 0) + Number(_global.memberGradeEvaluate?.preview?.excluded_distribution?.[g.id] ?? 0)) - Number(g.member_count ?? 0) > 0 ? 'ecommerce:py-2 ecommerce:text-right ecommerce:tabular-nums ecommerce:text-green-700 ecommerce:dark:text-green-400' : ((Number(_global.memberGradeEvaluate?.preview?.distribution?.[g.id] ?? 0) + Number(_global.memberGradeEvaluate?.preview?.excluded_distribution?.[g.id] ?? 0)) - Number(g.member_count ?? 0) < 0 ? 'ecommerce:py-2 ecommerce:text-right ecommerce:tabular-nums ecommerce:text-red-600 ecommerce:dark:text-red-400' : 'ecommerce:py-2 ecommerce:text-right ecommerce:tabular-nums ecommerce-text-muted')}}"
                                                             },
-                                                            "text": "{{(() => { const d = Number(_global.memberGradeEvaluate?.preview?.distribution?.[g.id] ?? 0) - Number(g.member_count ?? 0); return (d > 0 ? '+' : '') + d.toLocaleString(); })()}}"
+                                                            "text": "{{(() => { const d = (Number(_global.memberGradeEvaluate?.preview?.distribution?.[g.id] ?? 0) + Number(_global.memberGradeEvaluate?.preview?.excluded_distribution?.[g.id] ?? 0)) - Number(g.member_count ?? 0); return (d > 0 ? '+' : '') + d.toLocaleString(); })()}}"
                                                         }
                                                     ]
                                                 }
@@ -469,7 +480,7 @@
                         "role": "status",
                         "className": "ecommerce:text-sm ecommerce:text-gray-700 ecommerce:dark:text-gray-300"
                     },
-                    "text": "{{$t('sirsoft-ecommerce.admin.member_grade.evaluate.done', { promoted: Number(_global.memberGradeEvaluate?.run?.summary?.promoted ?? _global.memberGradeEvaluate?.run?.promoted ?? 0).toLocaleString(), demoted: Number(_global.memberGradeEvaluate?.run?.summary?.demoted ?? _global.memberGradeEvaluate?.run?.demoted ?? 0).toLocaleString(), pending: Number(_global.memberGradeEvaluate?.run?.summary?.pending ?? _global.memberGradeEvaluate?.run?.pending ?? 0).toLocaleString() })}}"
+                    "text": "{{$t('sirsoft-ecommerce.admin.member_grade.evaluate.done', { evaluated: Number(_global.memberGradeEvaluate?.run?.summary?.evaluated ?? _global.memberGradeEvaluate?.run?.evaluated ?? 0).toLocaleString(), promoted: Number(_global.memberGradeEvaluate?.run?.summary?.promoted ?? _global.memberGradeEvaluate?.run?.promoted ?? 0).toLocaleString(), demoted: Number(_global.memberGradeEvaluate?.run?.summary?.demoted ?? _global.memberGradeEvaluate?.run?.demoted ?? 0).toLocaleString(), pending: Number(_global.memberGradeEvaluate?.run?.summary?.pending ?? _global.memberGradeEvaluate?.run?.pending ?? 0).toLocaleString() })}}"
                 }
             ]
         }

@@ -29,12 +29,13 @@
             },
             "children": [
                 {
+                    "comment": "집계 시각은 서버가 보는 관리자 시간대로 만든 표기를 쓴다 — ISO(UTC)를 잘라 보이면 9시간 이르게 떴다 (#1008 B7)",
                     "type": "basic",
                     "name": "P",
                     "props": {
                         "className": "ecommerce:text-xs ecommerce-text-muted"
                     },
-                    "text": "{{memberGradeStats?.data?.generated_at ? $t('sirsoft-ecommerce.admin.member_grade.stats.generated_at', { time: String(memberGradeStats.data.generated_at).replace('T', ' ').slice(0, 16) }) : ''}}"
+                    "text": "{{memberGradeStats?.data?.generated_at_formatted ? $t('sirsoft-ecommerce.admin.member_grade.stats.generated_at', { time: memberGradeStats.data.generated_at_formatted }) : ''}}"
                 },
                 {
                     "id": "stats_export_button",

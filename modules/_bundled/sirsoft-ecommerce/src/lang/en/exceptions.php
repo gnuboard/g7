@@ -188,6 +188,7 @@ return [
     'claim_payment_withdrawn_during_approval' => 'The request was withdrawn, so the payment cannot be completed. The approved payment will be cancelled.',
     'claim_payment_not_required' => 'There is no charge to pay for this request.',
     'claim_payment_outstanding' => 'The request cannot be approved because an outstanding charge remains. Please approve it again after the payment is completed.',
+    'claim_completion_payment_outstanding' => 'The request cannot be completed because an outstanding charge remains. Please complete it again after the payment is completed.',
     'charge_deduct_insufficient' => 'The refund is smaller than the charge, so it cannot be deducted. Change the charge method to an additional payment.',
     'claim_payment_method_not_allowed' => 'The selected payment method cannot be used for claim charges.',
     'claim_payment_provider_unavailable' => 'No payment integration can approve claim charges. Please contact the administrator.',

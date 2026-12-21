@@ -493,8 +493,15 @@ class EcommerceSettingsController extends AdminBaseController
         try {
             $days = $request->validated('days');
 
+            $count = $autoConfirm->previewCount($days !== null ? (int) $days : null);
+            $perRun = max(1, $autoConfirm->runLimit());
+
             return ResponseHelper::moduleSuccess('sirsoft-ecommerce', 'messages.settings.fetch_success', [
-                'count' => $autoConfirm->previewCount($days !== null ? (int) $days : null),
+                'count' => $count,
+                // 예약 실행 한 번의 확정 한도와 다 처리하는 데 필요한 실행 횟수 (매시 1회) — 안내가 「다음 실행에 N건」을
+                // 한도 너머까지 약속하지 않게 한다 (#1008 B1)
+                'per_run' => $perRun,
+                'runs' => (int) ceil($count / $perRun),
                 'days' => $autoConfirm->days($days !== null ? (int) $days : null),
                 'enabled' => $autoConfirm->enabled(),
             ]);

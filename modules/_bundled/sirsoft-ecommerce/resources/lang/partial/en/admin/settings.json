@@ -280,6 +280,8 @@
       "notice_hint": "0 sends no notice. Must be less than the confirmation days.",
       "guide": "Runs every hour on the hour. Confirmation triggers point earning and the review invitation.",
       "preview": "If turned on now, about {{count}} items will be confirmed at the next run (every hour on the hour). (based on {{days}} days)",
+      "preview_batched": "If turned on now, about {{count}} items are due. Each hourly run confirms at most {{per_run}} items, so they will be processed over about {{runs}} runs. (based on {{days}} days)",
+      "preview_batched_one": "If turned on now, about {{count}} item is due. Each hourly run confirms at most {{per_run}} items, so it will be processed over about {{runs}} runs. (based on {{days}} days)",
       "preview_one": "If turned on now, about {{count}} item will be confirmed at the next run (every hour on the hour). (based on {{days}} days)",
       "preview_button": "Show count"
     },

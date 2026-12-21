@@ -53,7 +53,8 @@
         </div>
       </div>
       <p data-ref="cc_007_discard_note" data-if="{{(_global.claimCompleteRows ?? []).length > 0}}" class="ecommerce:text-xs ecommerce-text-muted">$t:sirsoft-ecommerce.admin.claim.complete.discard_note</p>
-      <p data-ref="cc_008_skipped_notice" data-if="{{(_global.claimCompletePreview?.skipped ?? []).length > 0}}" class="ecommerce:p-3 ecommerce:rounded-lg ecommerce:bg-yellow-50 ecommerce:dark:bg-yellow-900/20 ecommerce:text-sm ecommerce:text-yellow-700 ecommerce:dark:text-yellow-400">$t:sirsoft-ecommerce.admin.claim.complete.skipped_notice|count={{(_global.claimCompletePreview?.skipped ?? []).length}}</p>
+      <!-- 건너뛴 건 — 서버가 준 사유(찾지 못함·미수납 등)를 그대로 보인다. 「조회되지 않아」로 뭉뚱그리면 미수납으로 막힌 건을 찾지 못한 것으로 읽는다 (#1008 B2) -->
+      <p data-ref="cc_008_skipped_notice" data-if="{{(_global.claimCompletePreview?.skipped ?? []).length > 0}}" class="ecommerce:p-3 ecommerce:rounded-lg ecommerce:bg-yellow-50 ecommerce:dark:bg-yellow-900/20 ecommerce:text-sm ecommerce:text-yellow-700 ecommerce:dark:text-yellow-400">$t:sirsoft-ecommerce.admin.claim.complete.skipped_notice|count={{(_global.claimCompletePreview?.skipped ?? []).length}}|reasons={{[...new Set((_global.claimCompletePreview?.skipped ?? []).map(x =&gt; x.message).filter(Boolean))].join(' / ')}}</p>
       <!-- 선교환 「미회수로 완료」(D3) — 새 물건은 보냈는데 헌 물건이 끝내 오지 않은 행. 체크하면 사유가 필수이고, 그 행은 재고를 복구하지 않으며 신청서·구매자 화면에 「미회수」 로 남는다. 후보는 미리보기(`unreturned_eligible_items`)가 준다. -->
       <div data-ref="cc_023_unreturned_section" data-if="{{(_global.claimCompletePreview?.claims ?? []).some(c => (c.unreturned_eligible_items ?? []).length > 0)}}" class="ecommerce:border ecommerce:border-orange-200 ecommerce:dark:border-orange-800 ecommerce:rounded-lg ecommerce:p-3 ecommerce:space-y-2">
         <div class="ecommerce:text-sm ecommerce:font-semibold ecommerce:text-gray-900 ecommerce:dark:text-gray-100">$t:sirsoft-ecommerce.admin.claim.complete.unreturned_title</div>

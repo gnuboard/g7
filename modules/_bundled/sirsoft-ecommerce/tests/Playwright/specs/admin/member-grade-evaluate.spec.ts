@@ -11,7 +11,8 @@
  *
  * 매트릭스:
  *   T1 조건 켠 등급 만들기(API) → 목록에 이름이 보인다
- *   T2 [지금 산정] → 미리보기 요약(산정 n명 — 승급 0 · 강등 0) → [실행] → 끝 요약
+ *   T2 [지금 산정] → 미리보기 요약(산정 n명 — 승급 0 · 강등 0) → 표의 등급마다 지금 = 산정 후·변화 0(같은 모집단) ·
+ *      활성 아닌 회원이 있으면 산정 제외 안내 → [실행] → 끝 요약
  *   T3 회원 상세 「회원 등급」 탭 — 골드 배지, 「집계 기간」 줄에 치환되지 않은 자리표시(`{{`)가 없다
  */
 import { test, expect, authenticatePage, issueToken, MEMBER_GRADE_SEED_MARK } from '../../fixtures/member-grade-sale-seed';
@@ -63,6 +64,20 @@ test.describe('회원등급 지금 산정', () => {
       await page.getByRole('button', { name: '지금 산정' }).first().click();
       const dialog = page.getByRole('dialog');
       await expect(dialog.getByText(/승급 0 · 강등 0/)).toBeVisible({ timeout: 30_000 });
+      // 요약과 표가 같은 모집단이다 — 승급·강등이 0 이면 등급마다 지금 = 산정 후, 변화 0(#1008 PO 검수: 지금 106 → 35, -71).
+      // 요약 문구만 보면 활성 아닌 회원을 빼먹은 「산정 후」 열을 놓친다 — 표의 숫자를 요약과 맞대어 본다
+      const rows = dialog.getByRole('table').locator('tbody tr');
+      await expect(rows.first()).toBeVisible();
+      for (const cells of await rows.evaluateAll((trs) => trs.map((tr) => Array.from(tr.querySelectorAll('td')).map((td) => (td.textContent ?? '').trim())))) {
+        expect(cells, `지금·산정 후·변화: ${cells.join(' / ')}`).toHaveLength(3);
+        expect(cells[1], `산정 후 = 지금 (${cells.join(' / ')})`).toBe(cells[0]);
+        expect(cells[2]).toBe('0');
+      }
+      // 활성이 아닌 회원이 있으면 산정 제외 안내가 그 수를 보인다(요약의 「활성 회원 n명」 + 제외 n명 = 표 합계)
+      const preview = await (await page.request.post(`${EC}/admin/member-grades/evaluate/preview`, { headers })).json();
+      if (Number(preview?.data?.excluded ?? 0) > 0) {
+        await expect(dialog.getByText(new RegExp(`활성이 아닌 회원 ${Number(preview.data.excluded).toLocaleString()}명`))).toBeVisible();
+      }
       await dialog.getByRole('button', { name: '실행' }).click();
       await expect(dialog.getByText(/산정이 끝났습니다/)).toBeVisible({ timeout: 60_000 });
       await dialog.getByRole('button', { name: '닫기' }).last().click();

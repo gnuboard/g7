@@ -166,8 +166,29 @@ class UserGradeRepository implements UserGradeRepositoryInterface
      */
     public function countByGrade(?int $signupGradeId): array
     {
+        return $this->groupCountByGrade($this->membersQuery(), $signupGradeId);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function countNotEvaluatedByGrade(?int $signupGradeId): array
+    {
+        // 산정 대상(chunkActiveUserIds)은 활성 회원뿐 — 목록 회원 수(탈퇴 제외)에서 그 나머지
+        return $this->groupCountByGrade($this->membersQuery()->where('u.status', '!=', UserStatus::Active->value), $signupGradeId);
+    }
+
+    /**
+     * 회원 질의를 등급별로 셉니다 (행 없는 회원은 가입 등급으로).
+     *
+     * @param  QueryBuilder  $query  회원 질의 (u·ug 별칭)
+     * @param  int|null  $signupGradeId  가입 등급 ID
+     * @return array<int, int> 등급 ID => 회원 수
+     */
+    private function groupCountByGrade(QueryBuilder $query, ?int $signupGradeId): array
+    {
         $w = $this->wrapper();
-        $rows = $this->membersQuery()
+        $rows = $query
             ->selectRaw('COALESCE('.$w('ug.grade_id').', ?) as gid, COUNT(*) as cnt', [$signupGradeId ?? 0])
             ->groupBy('gid')
             ->get();

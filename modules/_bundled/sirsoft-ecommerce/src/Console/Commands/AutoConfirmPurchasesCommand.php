@@ -23,7 +23,7 @@ class AutoConfirmPurchasesCommand extends Command
      */
     protected $signature = 'sirsoft-ecommerce:auto-confirm-purchases
                             {--dry-run : 실제 확정 없이 대상만 확인}
-                            {--limit=500 : 한 번에 처리할 최대 주문상품 수}
+                            {--limit= : 한 번에 처리할 최대 주문상품 수 (없으면 서비스 기본 한도 500 — 관리자 미리보기와 같은 값)}
                             {--now= : 기준 시각 (사이트 시간대, 시험용 — 없으면 지금)}';
 
     /**
@@ -64,7 +64,8 @@ class AutoConfirmPurchasesCommand extends Command
         }
 
         $dryRun = (bool) $this->option('dry-run');
-        $result = $this->service->run($now, max(1, (int) $this->option('limit')), $dryRun);
+        $limit = $this->option('limit');
+        $result = $this->service->run($now, $limit !== null && $limit !== '' ? max(1, (int) $limit) : $this->service->runLimit(), $dryRun);
 
         foreach ($result['targets'] as $target) {
             $this->line('- '.__('sirsoft-ecommerce::messages.console.auto_confirm_purchases.order_line', [

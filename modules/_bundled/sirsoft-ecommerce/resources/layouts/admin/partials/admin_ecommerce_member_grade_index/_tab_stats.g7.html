@@ -6,7 +6,8 @@
   <div data-ref="tab_content_stats" data-if="{{(query.tab || 'grades') === 'stats'}}" class="ecommerce:space-y-6">
     <div data-ref="stats_header" class="ecommerce:flex ecommerce:flex-col ecommerce:gap-2">
       <responsive on="768-" class="ecommerce:flex ecommerce:flex-row ecommerce:items-center ecommerce:justify-between ecommerce:gap-3"/>
-      <p class="ecommerce:text-xs ecommerce-text-muted">{{memberGradeStats?.data?.generated_at ? $t('sirsoft-ecommerce.admin.member_grade.stats.generated_at', { time: String(memberGradeStats.data.generated_at).replace('T', ' ').slice(0, 16) }) : ''}}</p>
+      <!-- 집계 시각은 서버가 보는 관리자 시간대로 만든 표기를 쓴다 — ISO(UTC)를 잘라 보이면 9시간 이르게 떴다 (#1008 B7) -->
+      <p class="ecommerce:text-xs ecommerce-text-muted">{{memberGradeStats?.data?.generated_at_formatted ? $t('sirsoft-ecommerce.admin.member_grade.stats.generated_at', { time: memberGradeStats.data.generated_at_formatted }) : ''}}</p>
       <button data-ref="stats_export_button" data-if="{{_computed.canExport}}" type="button" class="ecommerce-btn ecommerce-btn-outline ecommerce-btn-sm ecommerce-flex-center ecommerce:gap-1.5 ecommerce:shrink-0 ecommerce:whitespace-nowrap">
         <on type="click">
           <!-- 내보내기 — 회원 등급 유형. 거름 조건 없이 전체 회원의 등급·고정·실적을 내보낸다 -->

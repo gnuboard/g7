@@ -656,6 +656,23 @@ describe('완료 처리 모달 — 세 진입점 공용 (D26)', () => {
   });
 
   /**
+   * 건너뛴 건의 안내는 서버가 준 사유를 그대로 보인다 — 예전 문구 「N건은 조회되지 않아」는 미수납으로 건너뛴 신청서까지
+   * 「찾지 못함」으로 읽게 해 운영자가 무엇이 막혔는지 몰랐다 (#1008 B2).
+   * @scenario claim_type=exchange completion_choice=not_applicable
+   * @effects completion_preview_skipped_notice_shows_server_reasons
+   */
+  it('건너뛴 건 안내가 서버 사유(skipped[].message)를 싣고 「조회되지 않아」로 뭉뚱그리지 않는다', () => {
+    const note = byId(completeModal, 'cc_008_skipped_notice');
+    const text = String(note.text ?? '');
+    expect(text).toContain('skipped_notice|');
+    expect(text).toContain('reasons=');
+    expect(text).toContain('.message');
+    const ko = String(JSON.parse(fs.readFileSync(path.join(MODULE_ROOT, 'resources/lang/partial/ko/admin/claim.json'), 'utf8')).complete.skipped_notice);
+    expect(ko).not.toContain('조회되지 않아');
+    expect(ko).toContain('{{reasons}}');
+  });
+
+  /**
    * 해제한 건의 재고 폐기는 활동 로그에 남지 않는다 (`restoreOptionStockForClaim` 이 훅도
    * 로그도 발화하지 않는다). "기록됩니다" 라고 안내하면 운영자는 없는 이력을 찾게 된다 —
    * 화면은 지키지 못할 약속을 하지 않는다.

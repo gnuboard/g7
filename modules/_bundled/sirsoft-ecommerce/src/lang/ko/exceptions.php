@@ -191,6 +191,7 @@ return [
     'claim_payment_withdrawn_during_approval' => '신청이 철회되어 결제를 완료할 수 없습니다. 승인된 결제는 취소됩니다.',
     'claim_payment_not_required' => '이 신청서에는 결제할 청구액이 없습니다.',
     'claim_payment_outstanding' => '미수납 청구액이 남아 있어 승인할 수 없습니다. 결제 완료 후 다시 승인해 주세요.',
+    'claim_completion_payment_outstanding' => '미수납 청구액이 남아 있어 완료할 수 없습니다. 결제 완료 후 다시 완료해 주세요.',
     'charge_deduct_insufficient' => '환불금이 청구액보다 적어 차감할 수 없습니다. 청구 방식을 추가결제로 바꾸세요.',
     'claim_payment_method_not_allowed' => '선택한 결제 수단은 클레임 추가결제에 사용할 수 없습니다.',
     'claim_payment_provider_unavailable' => '클레임 추가결제를 승인할 수 있는 결제 연동이 없습니다. 관리자에게 문의해 주세요.',

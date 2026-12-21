@@ -109,6 +109,14 @@ interface UserGradeRepositoryInterface
     public function countByGrade(?int $signupGradeId): array;
 
     /**
+     * 산정하지 않는 회원(탈퇴·활성 외 상태 — 비활성·차단·휴면 등)의 등급별 수 — 산정을 돌려도 지금 등급을 그대로 유지한다.
+     *
+     * @param  int|null  $signupGradeId  가입 등급 ID
+     * @return array<int, int> 등급 ID => 회원 수
+     */
+    public function countNotEvaluatedByGrade(?int $signupGradeId): array;
+
+    /**
      * 등급별 회원 표 (행 없는 회원은 가입 등급에 속한다).
      *
      * @param  int  $gradeId  등급 ID

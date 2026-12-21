@@ -662,6 +662,19 @@ class OrderClaimException extends Exception
     }
 
     /**
+     * 받아야 할 청구액이 남아 완료할 수 없을 때 (S3 — 완료 실행·완료 미리보기 공용)
+     *
+     * 승인 게이트(`paymentOutstanding`)와 같은 판정이지만 문구는 「완료」다 — 완료 창에 「승인할 수 없습니다」가
+     * 뜨면 운영자가 무엇이 막혔는지 헷갈린다(#1008 B2).
+     *
+     * @return self 예외
+     */
+    public static function completionPaymentOutstanding(): self
+    {
+        return new self('sirsoft-ecommerce::exceptions.claim_completion_payment_outstanding');
+    }
+
+    /**
      * 「환불금에서 차감」 인데 환불액이 청구액보다 적을 때 (S4)
      *
      * 차감할 환불금이 모자라면 부족분이 어디에도 청구되지 않는다 — 청구 방식을 추가결제로 바꾸게 한다.

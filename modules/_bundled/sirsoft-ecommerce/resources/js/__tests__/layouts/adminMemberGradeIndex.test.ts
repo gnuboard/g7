@@ -18,6 +18,7 @@ import { evaluateSafeExpression, parseToAstCached } from '@core/template-engine/
 import indexLayout from '../../../layouts/admin/admin_ecommerce_member_grade_index.json';
 import tabGrades from '../../../layouts/admin/partials/admin_ecommerce_member_grade_index/_tab_grades.json';
 import tabPending from '../../../layouts/admin/partials/admin_ecommerce_member_grade_index/_tab_pending.json';
+import tabStats from '../../../layouts/admin/partials/admin_ecommerce_member_grade_index/_tab_stats.json';
 import modalEvaluate from '../../../layouts/admin/partials/admin_ecommerce_member_grade_index/_modal_evaluate.json';
 import modalAssign from '../../../layouts/admin/partials/admin_ecommerce_member_grade_index/_modal_assign.json';
 import modalDecision from '../../../layouts/admin/partials/admin_ecommerce_member_grade_index/_modal_pending_decision.json';
@@ -285,6 +286,37 @@ describe('창 — 수동 지정·삭제·승인/반려·지금 산정', () => {
     expect(JSON.stringify(notice)).toContain('$t:sirsoft-ecommerce.admin.member_grade.delete.coupons_stop_notice|count={{_global.memberGradeDelete?.coupon_count ?? 0}}');
     expect((koLang as any).delete.coupons_stop_notice).toContain('{{count}}');
     expect((enLang as any).delete.coupons_stop_notice_one).toContain('{{count}}');
+  });
+
+  /**
+   * @scenario case=member_grade_index_screen_evaluate_same_population
+   *
+   * @effects member_grade_index_screen_evaluate_same_population
+   */
+  it('@scenario 미리보기 표의 산정 후는 산정한 활성 회원 분포 + 산정 제외(활성 아닌) 회원 분포라, 승급·강등 0 이면 변화가 0 이다(#1008 PO 검수 지금 106 → 35)', () => {
+    // PO 실측 재현: 일반 등급 하나, 활성 35 + 비활성 37 + 차단 34 = 목록 회원 수 106
+    const g = { id: 1, member_count: 106 };
+    const preview = { evaluated: 35, promoted: 0, demoted: 0, pending: 0, distribution: { 1: 35 }, excluded: 71, excluded_distribution: { 1: 71 } };
+    const ctx = { g, _global: { memberGradeEvaluate: { phase: 'preview', preview } } };
+    const row = findFirst(modalEvaluate, (n) => n.iteration?.item_var === 'g');
+    const cells = (row.children as any[]).filter((c) => c.name === 'Td');
+    expect(cells).toHaveLength(3);
+    expect(evalExpr(cells[0].text, ctx)).toBe('106');
+    expect(evalExpr(cells[1].text, ctx), '산정 후 = 35 + 71').toBe('106');
+    expect(evalExpr(cells[2].text, ctx), '변화 0').toBe('0');
+    expect(evalExpr(cells[2].props.className, ctx)).toContain('ecommerce-text-muted');
+
+    // 산정 제외 안내 — 0 이면 숨기고, 있으면 그 수를 보인다
+    const notice = byId(modalEvaluate, 'member_grade_evaluate_excluded');
+    expect(evalExpr(notice.if, ctx)).toBe(true);
+    expect(evalExpr(notice.if, { _global: { memberGradeEvaluate: { preview: { ...preview, excluded: 0 } } } })).toBe(false);
+    expect(notice.text).toContain('evaluate.excluded');
+    expect((koLang as any).evaluate.excluded).toContain('{{count}}');
+    expect((enLang as any).evaluate.excluded).toContain('{{count}}');
+    // 요약·끝 문구가 같은 모집단(활성 회원)을 말한다
+    expect((koLang as any).evaluate.summary).toContain('활성 회원 {{evaluated}}명');
+    expect((koLang as any).evaluate.done).toContain('활성 회원 {{evaluated}}명');
+    expect((enLang as any).evaluate.done).toContain('{{evaluated}}');
   });
 
   /**
@@ -733,3 +765,17 @@ describe('등급 폼 — 상시할인 규칙 창', () => {
     expect(s.global.memberGradeRule).toBeNull();
   });
 });
+
+describe('회원등급 현황 탭 — 집계 시각 (#1008 B7)', () => {
+    /**
+     * 집계 시각은 서버가 보는 관리자 시간대로 만든 표기를 그대로 보인다. ISO(UTC)를 잘라 보이면 「09:32 기준」처럼 9시간 이르게 떴다.
+     * @scenario case=grade_stats_generated_at_user_timezone
+     * @effects grade_stats_generated_at_formatted_in_user_timezone
+     */
+    it('member_grade_index_screen_stats_generated_at_uses_server_formatted', () => {
+        const text = JSON.stringify(tabStats);
+        expect(text).toContain('generated_at_formatted');
+        expect(text).not.toMatch(/generated_at\)\.replace\('T'/);
+    });
+});
+

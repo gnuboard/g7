@@ -99,7 +99,8 @@
     "evaluate": {
         "title": "지금 산정",
         "calculating": "산정 결과를 계산하는 중입니다…",
-        "summary": "회원 {{evaluated}}명 산정 — 승급 {{promoted}} · 강등 {{demoted}} · 승인 대기 {{pending}}",
+        "summary": "활성 회원 {{evaluated}}명 산정 — 승급 {{promoted}} · 강등 {{demoted}} · 승인 대기 {{pending}}",
+        "excluded": "활성이 아닌 회원 {{count}}명(비활성·차단·휴면 등)은 산정하지 않고 지금 등급을 그대로 유지합니다. 표의 인원에는 함께 셉니다.",
         "columns": {
             "grade": "등급",
             "now": "지금",
@@ -112,7 +113,7 @@
         "running": "산정 중… {{processed}}/{{total}} ({{percent}}%)",
         "running_hint": "창을 닫아도 산정은 계속됩니다.",
         "worker_missing": "이 작업을 처리할 큐 워커가 실행 중이 아니어서 산정이 시작되지 않고 있습니다. 서버에서 큐 워커를 실행하면 이어서 진행됩니다(환경설정 › 드라이버 › 큐 워커에서 확인).",
-        "done": "산정이 끝났습니다 — 승급 {{promoted}} · 강등 {{demoted}} · 승인 대기 {{pending}}",
+        "done": "산정이 끝났습니다 — 활성 회원 {{evaluated}}명 중 승급 {{promoted}} · 강등 {{demoted}} · 승인 대기 {{pending}}",
         "completed_toast": "등급 산정이 끝났습니다.",
         "failed": "산정이 중간에 실패했습니다. 잠시 뒤 다시 실행해 주세요. 이미 바뀐 회원 등급은 그대로 둡니다.",
         "basis": "기준: {{period}} · {{amount}}",
@@ -237,7 +238,7 @@
         "earn_bonus_on_option_value_hint": "끄면 상품에 따로 정한 적립값이 있을 때 등급 추가 적립을 더하지 않습니다."
     },
     "stats": {
-        "generated_at": "집계 {{time}} 기준",
+        "generated_at": "매출·할인 집계 {{time}} 기준 (회원 수는 지금 기준)",
         "member_counts": "등급별 회원 수",
         "share": "전체의 {{percent}}%",
         "sales_title": "최근 12개월 등급별 확정 매출",

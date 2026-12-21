@@ -525,7 +525,7 @@
     "summary_earn": "적립 차감",
     "summary_coupon": "쿠폰 복원",
     "summary_none": "추가로 실행되는 처리가 없습니다.",
-    "skipped_notice": "{{count}}건은 조회되지 않아 대상에서 제외됩니다.",
+    "skipped_notice": "{{count}}건은 대상에서 제외됩니다 — {{reasons}}",
     "no_target": "완료 처리할 수 있는 신청서가 없습니다.",
     "cancel": "취소",
     "submit": "{{count}}건 완료 처리",

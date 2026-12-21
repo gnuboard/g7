@@ -1871,7 +1871,9 @@ _단건 응답: `data` 객체의 필드._
 
 | 필드 | 타입 | 실측 예시값 | 용도/설명 |
 | --- | --- | --- | --- |
-| count | integer | `12` | 지금 켜면 다음 실행에 구매확정될 주문상품 수 — 명령과 같은 조건(배송완료 + N×24시간 경과 + 열린 교환·반품·환불 없음). **꺼져 있어도 센다** |
+| count | integer | `12` | 지금 켜면 구매확정 대상이 되는 주문상품 수 — 명령과 같은 조건(배송완료 + N×24시간 경과 + 열린 교환·반품·환불 없음). **꺼져 있어도 센다** |
+| per_run | integer | `500` | 예약 실행(매시 정각) 한 번이 확정하는 최대 주문상품 수 — 명령 `auto-confirm-purchases` 의 기본 한도와 같은 값(서비스 `runLimit()`). `count` 가 이보다 크면 다음 한 번의 실행에 다 처리되지 않는다 |
+| runs | integer | `1` | `count` 를 다 처리하는 데 필요한 실행 횟수 — `ceil(count / per_run)` (대상 0건이면 0) |
 | days | integer | `7` | 센 기준 일수 |
 | enabled | boolean | `false` | 자동 구매확정이 켜져 있는지 — 「꺼짐」과 「대상 0건」을 이 값으로 구분한다 |
 
@@ -1889,6 +1891,8 @@ HTTP/1.1 200
     "message": "설정을 조회했습니다.",
     "data": {
         "count": 22,
+        "per_run": 500,
+        "runs": 1,
         "days": 7,
         "enabled": false
     }
@@ -1919,13 +1923,15 @@ HTTP/1.1 200
 
 | 필드 | 타입 | 실측 예시값 | 용도/설명 |
 | --- | --- | --- | --- |
-| count | integer | `12` | 지금 켜면 다음 실행에 구매확정될 주문상품 수 — 명령과 같은 조건(배송완료 + N×24시간 경과 + 열린 교환·반품·환불 없음). **꺼져 있어도 센다** |
+| count | integer | `12` | 지금 켜면 구매확정 대상이 되는 주문상품 수 — 명령과 같은 조건(배송완료 + N×24시간 경과 + 열린 교환·반품·환불 없음). **꺼져 있어도 센다** |
+| per_run | integer | `500` | 예약 실행(매시 정각) 한 번이 확정하는 최대 주문상품 수 — 명령의 기본 한도와 같은 값 |
+| runs | integer | `1` | `count` 를 다 처리하는 데 필요한 실행 횟수 — `ceil(count / per_run)` |
 | days | integer | `7` | 센 기준 일수 |
 | enabled | boolean | `false` | 자동 구매확정이 켜져 있는지 — 「꺼짐」과 「대상 0건」을 이 값으로 구분한다 |
 
 **에러 응답**: 401 · 403(`sirsoft-ecommerce.settings.read` 없음) · 422(`days` 범위 밖) · 500(`messages.settings.fetch_failed`).
 
-**설명** 주문 설정의 자동 구매확정 칸이 켜기 전에 규모를 보여 주는 자리다(1.5.0).
+**설명** 주문 설정의 자동 구매확정 칸이 켜기 전에 규모를 보여 주는 자리다(1.5.0). 대상이 `per_run` 을 넘으면 화면은 「다음 실행에 N건」 대신 「매 실행 최대 per_run건씩, 약 runs번에 걸쳐」로 안내한다 — 예약 실행이 한 번에 한도만큼만 확정하기 때문이다.
 
 ### GET /api/modules/sirsoft-ecommerce/admin/settings/{category}
 <!-- @generated:start:api.modules.sirsoft-ecommerce.admin.settings.show -->

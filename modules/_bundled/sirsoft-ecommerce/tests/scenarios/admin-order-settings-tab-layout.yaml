@@ -26,6 +26,8 @@ axes:
 effects:
   - auto_confirm_card_bound
   - auto_confirm_preview_counted_by_server
+  - auto_confirm_preview_reports_per_run_limit  # 회당 한도를 넘으면 나눠 처리 안내 (#1008 B1)
+  - auto_confirm_inputs_write_the_form  # 켜기 토글·일수 칸 change 가 폼 값과 hasChanges 를 씀 (#1008 B6)
   # 탭 골격
   - tab_partial_identity_pinned                  # 파셜 메타·탭 ID·탭 활성 조건
   - order_settings_cards_in_fixed_order          # 카드 ID 와 순서 고정
