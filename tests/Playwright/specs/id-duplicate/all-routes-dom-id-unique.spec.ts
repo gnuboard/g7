@@ -118,7 +118,7 @@ const TAB_VARIANTS: Record<string, readonly string[]> = {
     'identity_policies', 'privacy_retention', 'schedules',
   ],
   '/admin/ecommerce/settings': [
-    'basic_info', 'language_currency', 'product_display', 'order_settings', 'shipping', 'claim', 'mileage',
+    'basic_info', 'language_currency', 'product_display', 'order_settings', 'personal_payment', 'shipping', 'claim', 'mileage',
     'review_settings', 'seo', 'notification_definitions', 'notification_definitions&channel=alimtalk', 'identity_policies', 'privacy_retention', 'schedules',
   ],
   '/admin/analytics/actions': ['search', 'events', 'downloads', 'outlinks', 'goals', 'dimensions'],

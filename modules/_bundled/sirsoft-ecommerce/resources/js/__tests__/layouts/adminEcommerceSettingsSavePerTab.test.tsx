@@ -258,9 +258,9 @@ describe('환경설정 탭별 개별 저장 패턴 검증', () => {
          *
          * @effects settings_tabs_include_privacy_retention
          */
-        it('14개 탭이 정의되어야 한다 (마일리지·쿠폰·개인정보 보유기간·상품 진열·스케줄 탭 포함)', () => {
+        it('15개 탭이 정의되어야 한다 (개인결제·마일리지·쿠폰·개인정보 보유기간·상품 진열·스케줄 탭 포함)', () => {
             const tabs = tabNav.props.tabs;
-            expect(tabs).toHaveLength(14);
+            expect(tabs).toHaveLength(15);
 
             const tabIds = tabs.map((t: any) => t.id);
             expect(tabIds).toEqual([
@@ -268,6 +268,8 @@ describe('환경설정 탭별 개별 저장 패턴 검증', () => {
                 'language_currency',
                 'seo',
                 'order_settings',
+                // 개인결제 허용 결제수단·기본 유효 기간. 저장은 주문설정과 같은 몸통(`_tab: order_settings`)
+                'personal_payment',
                 'claim',
                 'shipping',
                 'review_settings',

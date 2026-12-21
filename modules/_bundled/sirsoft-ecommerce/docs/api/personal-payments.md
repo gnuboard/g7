@@ -69,7 +69,7 @@
 
 | 엔드포인트 | 본문 키 | 비고 |
 | --- | --- | --- |
-| `pay` | `payment_method`(선택), `expected_amount`(필수), `mileage_amount`(선택, 정수), `cash_receipt.{type,identifier_type,identifier}`(선택), `depositor_name`·`bank_account`(무통장) | `expected_amount` 가 지금 청구액과 다르면 `amount_changed`(409) — 결제 화면을 연 사이 운영자가 금액을 고친 경우 |
+| `pay` | `payment_method`(선택), `expected_amount`(필수), `mileage_amount`(선택, 정수), `cash_receipt.{type,identifier_type,identifier}`(선택), `depositor_name`·`bank_account`(무통장), `guest_privacy_agreed`·`guest_privacy_text`(비회원 개인결제 동의 — 결제 화면 `guest_privacy_consent` 가 있을 때 필수) | `expected_amount` 가 지금 청구액과 다르면 `amount_changed`(409) — 결제 화면을 연 사이 운영자가 금액을 고친 경우. 동의를 받는 건에서 `guest_privacy_agreed` 가 참이 아니거나 `guest_privacy_text` 가 지금 문구와 다르면 422(칸 오류 `guest_privacy_agreed`) — 비회원 주문 `POST /user/orders` 와 같은 규칙 |
 | `cash-receipt` (공개) | `type`(`income`·`expense`), `identifier_type`(`phone`·`business`·`card`), `identifier` | 결제 완료 건만 |
 | `send` | `channels[]`(`mail`·`sms`·`alimtalk`), `is_updated` | `is_updated=true` 면 알림 머리줄에 「요청 내용이 바뀌었습니다.」 |
 | `confirm-deposit` | `amount`(필수), `depositor_name` | 무통장(`dbank`) 입금 대기 건만. 금액이 청구액과 다르면 `deposit_amount_mismatch` |
@@ -85,6 +85,8 @@
 | 목록 `GET /admin/personal-payments` | `meta.status_counts` | 상태 칩 숫자(`all` + 상태 7종) |
 | 목록 | `meta.payment_methods[]` | 결제수단 필터(TagInput) 선택지 — 고객이 고를 수 있는 수단 전부(`id`·`name`·`is_active`). 꺼진 수단·개인결제 설정에서 뺀 수단도 지난 건을 찾을 수 있게 남고, 화면은 꺼진 수단 이름 뒤에 「(꺼짐)」을 붙인다. 주문 목록 `data.payment_methods` 와 같은 값이다. 쇼핑몰 설정 권한이 없어도 받는다 |
 | 목록 | `abilities.can_export` | [내보내기] 버튼 노출 |
+| 결제 화면 `GET /personal-payments/{token}` | `data.payment_methods[]` | 지금 고를 수 있는 수단 — `id`·`name`·`icon`·`brand_mark`·`description`(다국어 원본)·`requires_ios`(bool — iOS 전용 수단, 애플페이)·`cash_receipt`. 아이콘·브랜드 마크·설명은 주문서 결제수단 카드와 같은 공개 결제 설정 값이라 두 화면의 수단 카드가 같은 모양이다. 화면은 주문서처럼 `requires_ios` 가 참인 수단을 iOS 가 아닌 기기에서 뺀다 |
+| 결제 화면 | `data.guest_privacy_consent` | 비회원 개인결제의 개인정보 수집·이용 동의 — `{ required: true, text }`. 받는 사람이 비회원이고 운영자가 「비회원 주문 개인정보 수집·이용 동의」 문구를 적어 둔 상점에서 결제할 수 있을 때만 싣고, 그 밖(회원 개인결제·문구 없음·결제 불가 상태)은 `null`. 비회원 주문서 응답의 같은 키와 같은 모양이다 |
 | 상세 `GET /admin/personal-payments/{paymentNumber}` | `mileage.use_status` | 사용 마일리지 상태 — `held`(입금 대기 보류)·`confirmed`(결제 완료)·`restored`(돌려줌) |
 | 상세 | `mileage.earn_skipped_reason` | 적립하지 않은 사유 — `no_earn_payment_method`·`points_used`(결제 완료 건, 적립 예정 > 0 인데 적립 0 일 때) |
 | 상세 | `mileage.transactions[].category`·`date` | 회원 마일리지 내역 화면으로 거르는 값 |

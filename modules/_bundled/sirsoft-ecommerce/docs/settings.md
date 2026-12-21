@@ -325,7 +325,7 @@ inquiry: {mode, kind} }` 를 함께 싣습니다. 서버는 이 값을 설정 �
 
 ### 개인결제 (`order_settings.personal_payment`)
 
-「주문설정」 탭의 「개인결제」 카드입니다. `payment_methods`(기본 `card`·`bank`·`vbank`·`dbank`·`phone`)는 개인결제에 허용할
+「개인결제」 탭(주문설정 탭 바로 뒤)의 「개인결제」 카드입니다. 값은 `order_settings` 구역에 있어 저장도 주문설정과 같은 요청(`_tab: order_settings`)으로 실리고, 옛 바로가기 `?tab=order_settings&focus=personal_payment` 는 이 탭으로 옮겨 갑니다. `payment_methods`(기본 `card`·`bank`·`vbank`·`dbank`·`phone`)는 개인결제에 허용할
 결제수단이고 — 주문 결제수단 중 고객이 고를 수 있는 것만 후보이며 마일리지·예치금·무료는 뺍니다 — `default_expire_days`(기본 7, 1~90)는
 새 개인결제의 기본 결제 기한입니다. 결제 화면은 건별 저장값을 **지금의** 설정으로 다시 거르므로, 수단을 빼면 이미 보낸 링크에서도
 빠집니다. 자세한 동작은 [personal-payments.md](personal-payments.md#설정) 를 보세요.

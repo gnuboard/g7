@@ -165,8 +165,7 @@ describe('주문설정 탭 구조 검증 (_tab_order_settings.json)', () => {
                 'default_pg_card',
                 'cash_receipt_card',
                 'payment_methods_card',
-                // 개인결제 카드 — 결제수단 카드 바로 아래, 조각 참조라 조각 이름으로 적는다.
-                '_personal_payment_settings_card.json',
+                // 개인결제 카드는 2026-12-21 「개인결제」 탭으로 옮겼다(_tab_personal_payment) — 여기 다시 들어오면 실패한다.
                 'bank_accounts_card',
                 'auto_cancel_card',
                 'cancellable_statuses_card',

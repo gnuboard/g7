@@ -13,7 +13,7 @@
  * 시나리오 축: surface=personal_payment_page (마킹은 각 시험 바로 앞 주석)
  * 재는 효과: personal_payment_mileage_three_branches, personal_payment_full_mileage_hides_methods,
  *   personal_payment_status_screens, personal_payment_result_banners, personal_payment_cash_receipt_condition,
- *   personal_payment_not_found_error_page
+ *   personal_payment_not_found_error_page, personal_payment_guest_privacy_consent
  */
 
 import { describe, it, expect } from 'vitest';
@@ -52,10 +52,11 @@ const evaluate = (expression: string, ctx: Record<string, unknown>) =>
   dataBindingEngine.evaluateExpression(strip(expression), { $t, ...ctx } as any);
 
 /** 계산값을 선언 순서대로 평가해 `_computed` 를 채운 문맥을 만든다 */
-function context(data: Record<string, any> | null, local: Record<string, unknown> = {}, query: Record<string, unknown> = {}) {
+function context(data: Record<string, any> | null, local: Record<string, unknown> = {}, query: Record<string, unknown> = {}, global: Record<string, unknown> = {}) {
   const ctx: Record<string, any> = {
     personalPayment: data === null ? undefined : { data },
     _local: { ...local },
+    _global: { ...global },
     query,
     route: { token: 'TOKEN' },
     _computed: {},
@@ -104,6 +105,8 @@ function pending(extra: Record<string, any> = {}) {
 }
 
 const OWNER_MILEAGE = { enabled: true, allowed: true, login_required: false, other_account: false, earn_amount: 80, balance: 12000, max_usable: 8000, min_use: 1000, use_unit: 100 };
+
+const checkoutSummary = JSON.parse(fs.readFileSync(path.join(ROOT, 'layouts/partials/shop/_checkout_summary.json'), 'utf8'));
 
 const visible = (ref: string, ctx: Record<string, unknown>) => {
   const node = byRef(ref);
@@ -258,12 +261,74 @@ describe('개인결제 결제 링크 — 마일리지 전액', () => {
 
   // @scenario surface=personal_payment_page
   // @effects personal_payment_full_mileage_hides_methods
-  it('좁은 화면 결제 막대도 같은 핸들러·같은 값을 보낸다', () => {
-    const wide = collect(byRef('pp_pay_button'), (n) => n.handler === 'sirsoft-ecommerce.payPersonalPayment')[0];
-    const bar = collect(byRef('pp_mobile_pay_bar'), (n) => n.handler === 'sirsoft-ecommerce.payPersonalPayment')[0];
-    const { comment: _a, ...w } = wide;
-    const { comment: _b, ...b } = bar;
-    expect(b).toEqual(w);
+  it('결제 단추는 주문서처럼 요약 칸 안 하나뿐이다 — 좁은 화면 고정 막대가 없고 핸들러를 한 번만 싣는다', () => {
+    expect(collect(layout, (n) => n.id === 'pp_mobile_pay_bar')).toHaveLength(0);
+    expect(collect(byRef('pp_pay_view'), (n) => n.handler === 'sirsoft-ecommerce.payPersonalPayment')).toHaveLength(1);
+    const button = byRef('pp_pay_button');
+    // 주문서 [결제하기] 와 같은 먹색 큰 단추이고, 좁은 화면에서도 숨지 않는다
+    expect(button.props.className).toContain('py-4 bg-gray-900 dark:bg-white');
+    expect(button.props.className).toContain('font-bold text-lg');
+    expect(JSON.stringify(button.responsive ?? {})).not.toContain('hidden');
+  });
+});
+
+describe('개인결제 결제 링크 — 주문서 화면 일관성', () => {
+  // @scenario surface=personal_payment_page
+  // @effects personal_payment_matches_checkout_pattern
+  it('수단 카드는 주문서처럼 브랜드 마크·아이콘 + 이름 + 설명을 그리고 좁은 화면은 1열이다', () => {
+    const grid = byRef('pp_method_grid');
+    expect(grid.props.cols).toBe(3);
+    expect(grid.responsive.portable.props.cols).toBe(1);
+    const card = collect(grid, (n) => n.name === 'Button')[0];
+    expect(collect(card, (n) => n.name === 'BrandMark')[0].if).toBe('{{method.brand_mark}}');
+    expect(collect(card, (n) => n.name === 'Icon')[0].props.name).toBe("{{method.icon ?? 'circle-question'}}");
+    expect(JSON.stringify(card)).toContain('$localized(method.description)');
+  });
+
+  // @scenario surface=personal_payment_page
+  // @effects personal_payment_matches_checkout_pattern
+  it('카드·가상계좌를 고르면 주문서와 같은 안내 상자가 선다', () => {
+    const base = pending({ payment_methods: [{ id: 'card', name: '신용카드', icon: 'credit-card', cash_receipt: false }, { id: 'vbank', name: '가상계좌', icon: 'money-check', cash_receipt: true }] });
+    expect(visible('pp_card_info', context(base, { ppMethod: 'card' }))).toBe(true);
+    expect(visible('pp_vbank_info', context(base, { ppMethod: 'card' }))).toBe(false);
+    expect(visible('pp_vbank_info', context(base, { ppMethod: 'vbank' }))).toBe(true);
+    expect(JSON.stringify(byRef('pp_card_info'))).toContain('$t:shop.checkout.card_payment_info');
+  });
+
+  // @scenario surface=personal_payment_page
+  // @effects personal_payment_matches_checkout_pattern
+  it('iOS 전용 수단(애플페이)은 주문서처럼 iOS 가 아닌 기기에서 빠지고, 고른 값·빈 목록 판정도 걸러진 목록을 따른다', () => {
+    const methods = [
+      { id: 'nhnkcp_applepay', name: '애플페이', icon: 'mobile-screen-button', requires_ios: true, cash_receipt: false },
+      { id: 'card', name: '신용카드', icon: 'credit-card', requires_ios: false, cash_receipt: false },
+    ];
+    const grid = byRef('pp_method_grid');
+    const each = collect(grid, (n) => n.name === 'Button' && n.iteration)[0].iteration;
+    // PC·안드로이드: 애플페이 카드가 없고, 첫 수단(애플페이)이 기본 선택되지 않는다
+    const desktop = context(pending({ payment_methods: methods }), {}, {}, { appConfig: { isIos: false } });
+    expect(evaluate(each.source, desktop).map((m: any) => m.id)).toEqual(['card']);
+    expect(desktop._computed.ppSelectedMethod).toBe('card');
+    // 고객이 예전에 고른 값이 애플페이여도 걸러진 목록 밖이면 첫 수단으로 돌린다
+    expect(context(pending({ payment_methods: methods }), { ppMethod: 'nhnkcp_applepay' }, {}, { appConfig: { isIos: false } })._computed.ppSelectedMethod).toBe('card');
+    // iOS: 애플페이도 그대로 보인다
+    const ios = context(pending({ payment_methods: methods }), {}, {}, { appConfig: { isIos: true } });
+    expect(evaluate(each.source, ios).map((m: any) => m.id)).toEqual(['nhnkcp_applepay', 'card']);
+    // 애플페이만 허용된 링크를 PC 에서 열면 「고를 수단 없음」 안내가 선다
+    const onlyApple = context(pending({ payment_methods: [methods[0]] }), {}, {}, { appConfig: { isIos: false } });
+    expect(visible('pp_no_methods', onlyApple)).toBe(true);
+    expect(visible('pp_no_methods', context(pending({ payment_methods: [methods[0]] }), {}, {}, { appConfig: { isIos: true } }))).toBe(false);
+  });
+
+  // @scenario surface=personal_payment_page
+  // @effects personal_payment_matches_checkout_pattern
+  it('요약 칸은 주문서 결제 금액 칸 짜임 — 제목 구분선, 총 결제금액, 단추 아래 가운데 동의 문구', () => {
+    const summary = byRef('pp_summary_card');
+    const json = JSON.stringify(summary);
+    expect(json).toContain('mb-4 pb-4 border-b');
+    expect(json).toContain('$t:shop.personal_payment.summary.charge');
+    const kids = collect(summary, (n) => n.id === 'pp_pay_button' || n.id === 'pp_consent');
+    expect(kids.map((n) => n.id)).toEqual(['pp_pay_button', 'pp_consent']);
+    expect(byRef('pp_consent').props.className).toContain('text-center');
   });
 });
 
@@ -444,5 +509,70 @@ describe('개인결제 결제 링크 — 현금영수증·무통장 칸', () => 
     expect(submit.target).toBe('/api/modules/sirsoft-ecommerce/personal-payments/{{route.token}}/cash-receipt');
     expect(evaluate(submit.params.body, { _local: { ppReceiptType: 'expense', ppReceiptIdentifierType: 'business', ppReceiptIdentifier: '1234567890' } }))
       .toEqual({ type: 'expense', identifier_type: 'business', identifier: '1234567890' });
+  });
+});
+
+describe('개인결제 결제 링크 — 비회원 개인정보 수집·이용 동의 (비회원 주문서와 같다)', () => {
+  const CONSENT = { required: true, text: '수집 항목: 이름, 휴대폰\n보유 기간: 5년' };
+  const payAction = () => collect(byRef('pp_pay_button'), (n) => n.handler === 'sirsoft-ecommerce.payPersonalPayment')[0];
+
+  // @scenario surface=personal_payment_page
+  // @effects personal_payment_guest_privacy_consent
+  it('서버가 동의를 요구한 비회원 개인결제에만 체크가 서고, 회원 개인결제(값 없음)는 결제 동의 문구만 남는다', () => {
+    const guest = context(pending({ guest_privacy_consent: CONSENT }));
+    const member = context(pending({ guest_privacy_consent: null }));
+    expect(visible('pp_guest_privacy', guest)).toBe(true);
+    expect(visible('pp_guest_privacy', member)).toBe(false);
+    expect(visible('pp_consent', guest)).toBe(true);
+    expect(visible('pp_consent', member)).toBe(true);
+  });
+
+  // @scenario surface=personal_payment_page
+  // @effects personal_payment_guest_privacy_consent
+  it('체크·[내용 보기]·오류 칸은 주문서 비회원 동의와 같은 문구 키·모양이고, 단추 위에 놓인다', () => {
+    const mine = byRef('pp_guest_privacy');
+    const theirs = collect(checkoutSummary, (n) => n?.props?.['data-ref'] === 'checkout_guest_privacy' || n.id === 'checkout_guest_privacy')[0];
+    expect(theirs).toBeTruthy();
+    const texts = (node: any) => collect(node, (n) => typeof n.text === 'string' && n.text.startsWith('$t:')).map((n) => n.text);
+    expect(texts(mine)).toEqual(texts(theirs));
+    const box = (node: any) => collect(node, (n) => n.name === 'Checkbox')[0];
+    expect(box(mine).props.className).toBe(box(theirs).props.className);
+    expect(box(mine).props.name).toBe('guest_privacy_agreed');
+    const summary = byRef('pp_summary_card');
+    const order = collect(summary, (n) => ['pp_guest_privacy', 'pp_pay_button', 'pp_consent'].includes(n.id)).map((n) => n.id);
+    expect(order).toEqual(['pp_guest_privacy', 'pp_pay_button', 'pp_consent']);
+  });
+
+  // @scenario surface=personal_payment_page
+  // @effects personal_payment_guest_privacy_consent
+  it('체크하면 보인 글을 담고 결제 시작에 그 글과 동의를 싣는다 — 다시 받은 글이 달라지면 체크가 풀린 값으로 보낸다', () => {
+    const change = collect(byRef('pp_guest_privacy'), (n) => n.type === 'change' && n.handler === 'setState')[0];
+    const ctx = context(pending({ guest_privacy_consent: CONSENT }));
+    expect(evaluate(change.params.ppGuestPrivacyAgreedText, { ...ctx, $event: { target: { checked: true } } })).toBe(CONSENT.text);
+    expect(evaluate(change.params.ppGuestPrivacyAgreedText, { ...ctx, $event: { target: { checked: false } } })).toBeNull();
+
+    const action = payAction();
+    const unchecked = context(pending({ guest_privacy_consent: CONSENT }));
+    expect(evaluate(action.params.guestPrivacyText, unchecked)).toBe(CONSENT.text);
+    expect(evaluate(action.params.guestPrivacyAgreed, unchecked)).toBe(false);
+
+    const checked = context(pending({ guest_privacy_consent: CONSENT }), { ppGuestPrivacyAgreedText: CONSENT.text });
+    expect(evaluate(action.params.guestPrivacyAgreed, checked)).toBe(true);
+
+    const changedText = context(pending({ guest_privacy_consent: { required: true, text: '바뀐 문구' } }), { ppGuestPrivacyAgreedText: CONSENT.text });
+    expect(evaluate(action.params.guestPrivacyAgreed, changedText)).toBe(false);
+
+    const member = context(pending({ guest_privacy_consent: null }));
+    expect(evaluate(action.params.guestPrivacyText, member)).toBe('');
+  });
+
+  // @scenario surface=personal_payment_page
+  // @effects personal_payment_guest_privacy_consent
+  it('결제 단추 잠금 조건은 주문서처럼 동의와 무관하다 — 누르면 서버가 422 로 막고 문구가 체크 아래 칸에 선다', () => {
+    const ctx = context(pending({ guest_privacy_consent: CONSENT }), { ppMethod: 'card' });
+    expect(evaluate(byRef('pp_pay_button').props.disabled, ctx)).toBe(false);
+    expect(visible('pp_guest_privacy_error', ctx)).toBe(false);
+    const err = context(pending({ guest_privacy_consent: CONSENT }), { ppGuestPrivacyError: '개인정보 수집·이용에 동의해 주세요.' });
+    expect(visible('pp_guest_privacy_error', err)).toBe(true);
   });
 });

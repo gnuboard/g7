@@ -12578,6 +12578,18 @@
             }
           },
           {
+            "id": "tab_personal_payment",
+            "label": "$t:editor.state.tab.personal_payment",
+            "initialState": {
+              "query": {
+                "tab": "personal_payment"
+              },
+              "global": {
+                "activeEcommerceSettingsTab": "personal_payment"
+              }
+            }
+          },
+          {
             "id": "tab_claim",
             "label": "$t:editor.state.tab.claim",
             "initialState": {

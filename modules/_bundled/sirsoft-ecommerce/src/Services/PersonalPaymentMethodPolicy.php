@@ -198,6 +198,41 @@ class PersonalPaymentMethodPolicy
     }
 
     /**
+     * 결제 화면 수단 카드에 그릴 표시 정보를 반환합니다. (아이콘·브랜드 마크·설명 — 주문서 결제수단 카드와 같은 출처)
+     *
+     * 주문서는 공개 결제 설정의 `_cached_icon`·`_cached_brand_mark`·`_cached_description` 으로 카드를 그린다.
+     * 개인결제 결제 화면도 같은 값을 받아야 두 화면의 수단 카드가 같은 모양이 된다. 설명은 다국어 원본을 그대로 넘기고
+     * 화면이 `$localized()` 로 고른다(주문서와 같은 처리).
+     *
+     * `requires_ios` 는 iOS 기기에서만 결제할 수 있는 수단(애플페이)이다. 주문서는 이 값이 참인 수단을 iOS 가 아닌
+     * 기기에서 빼고 그린다 — 개인결제 결제 화면도 같은 값으로 같은 판정을 해야 PC·안드로이드 고객이 누르면 오류만 나는
+     * 수단 카드를 보지 않는다.
+     *
+     * @param  array<int, string>  $ids  수단 id
+     * @return array<string, array{icon: string, brand_mark: mixed, description: mixed, requires_ios: bool}> 수단 id 별 표시 정보
+     */
+    public function displayMeta(array $ids): array
+    {
+        $rows = [];
+        foreach ((array) ($this->settings->getPublicPaymentSettings()['payment_methods'] ?? []) as $row) {
+            $rows[(string) ($row['id'] ?? '')] = $row;
+        }
+
+        $meta = [];
+        foreach ($ids as $id) {
+            $row = $rows[$id] ?? [];
+            $meta[$id] = [
+                'icon' => (string) ($row['_cached_icon'] ?? 'circle-question'),
+                'brand_mark' => $row['_cached_brand_mark'] ?? null,
+                'description' => $row['_cached_description'] ?? null,
+                'requires_ios' => (bool) ($row['requires_ios'] ?? false),
+            ];
+        }
+
+        return $meta;
+    }
+
+    /**
      * 수단 id 가 설정에 저장할 수 있는(등록된 고객 선택 가능) 수단인지 확인합니다. (설정 저장 검증)
      *
      * 꺼진 수단도 저장할 수 있다 — 주문 결제수단에서 다시 켜면 되살아난다.

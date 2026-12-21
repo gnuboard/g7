@@ -141,13 +141,15 @@ test.describe('쇼핑몰 환경설정 여백·정렬', () => {
    * 개인결제 카드의 후보 수단 목록 — 결제수단 카드와 같은 500px 상한 안에서 스크롤하고, [모두 선택]·기본 유효 기간은
    * 목록 밖이라 목록을 굴려도 제자리에 있다.
    *
+   * 카드는 2026-12-21 주문설정 탭에서 「개인결제」 탭으로 옮겼다.
+   *
    * @scenario screen=order_settings_tab
    * @effects settings_personal_payment_method_list_scrolls_within_bound
    */
   test('개인결제 카드의 후보 수단 목록은 500px 안에서 스크롤되고 버튼·유효 기간은 목록 밖에 있다', async ({ page, settingsToken }) => {
     test.setTimeout(90_000);
     await authenticatePage(page, settingsToken);
-    await page.goto(`${SETTINGS_URL}?tab=order_settings`);
+    await page.goto(`${SETTINGS_URL}?tab=personal_payment`);
     const list = page.locator('#personal_payment_method_rows');
     await expect(list.locator('[data-payment-method]').first()).toBeVisible({ timeout: 30_000 });
 

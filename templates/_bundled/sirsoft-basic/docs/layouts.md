@@ -818,7 +818,7 @@ _user_base.g7.html (베이스 레이아웃)
 │   ├── guest_order_show.g7.html (비회원 주문 상세)
 │   ├── guest_claim_apply.g7.html (비회원 클레임 신청서)
 │   ├── guest_claim_show.g7.html (비회원 클레임 상세)
-│   ├── personal_payment.g7.html (개인결제 결제 링크 화면 — 로그인 없이 링크로 연다. 결제·입금 안내·완료·만료를 상태로 가른다)
+│   ├── personal_payment.g7.html (개인결제 결제 링크 화면 — 로그인 없이 링크로 연다. 결제·입금 안내·완료·만료를 상태로 가른다. 결제 대기 화면은 주문서와 같은 짜임(수단 카드·안내 상자·결제 금액 요약 칸). 비회원 개인결제는 주문서 비회원 주문과 같은 개인정보 동의 체크)
 │   └── reorder.g7.html (재주문)
 │
 ├── 마이페이지 (mypage/)

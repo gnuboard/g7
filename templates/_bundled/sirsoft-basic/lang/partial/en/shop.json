@@ -762,10 +762,10 @@
       "retry_hint": "You can pay again below. If it keeps failing, please try another payment method."
     },
     "summary": {
-      "title": "Payment summary",
+      "title": "Payment Amount",
       "request_amount": "Requested amount",
       "mileage_used": "Mileage used",
-      "charge": "Amount to pay",
+      "charge": "Total",
       "earn": "Mileage to be earned"
     },
     "mileage": {
@@ -787,7 +787,8 @@
     },
     "method": {
       "title": "Payment method",
-      "none": "No payment method is available right now. Please contact the shop."
+      "none": "No payment method is available right now. Please contact the shop.",
+      "vbank_info": "A virtual account will be issued when you click Pay. Please deposit by the payment due date."
     },
     "dbank": {
       "info": "Choose an account and enter the depositor name. The payment will not proceed unless you deposit by the due date.",

@@ -82,8 +82,6 @@
       </div>
       <span data-if="{{_local.errors?.['order_settings.payment_methods']}}" class="ecommerce-form-error-xs ecommerce:mt-2 ecommerce:block">{{_local.errors?.['order_settings.payment_methods']?.[0] ?? ''}}</span>
     </div>
-    <!-- 개인결제 카드 — 결제수단 카드 바로 아래. 개인결제에 쓸 수단을 주문 결제수단 목록 안에서 따로 고르고 기본 유효 기간을 정한다. -->
-    <include src="_personal_payment_settings_card.g7.html"/>
     <div data-ref="bank_accounts_card" class="ecommerce-admin-card">
       <div class="ecommerce-flex-between ecommerce:mb-6">
         <div>

@@ -680,11 +680,11 @@
                         "type": "basic",
                         "name": "Div",
                         "props": {
-                            "className": "ecommerce-tab-content ecommerce:flex ecommerce:flex-col ecommerce:gap-6"
+                            "className": "ecommerce-tab-content ecommerce:flex ecommerce:flex-col"
                         },
                         "children": [
                             {
-                                "comment": "기본정보 — 요청 내용·금액·기한(왼쪽 넓은 칸)과 받는 사람·결제 링크·관리 메모(오른쪽 칸). 주문 상세 주문정보 탭이 주문자·수령인·관리자 메모를 함께 두는 것과 같다",
+                                "comment": "기본정보 — 요청 내용·금액·기한과 관리 메모(왼쪽 넓은 칸), 받는 사람·결제 링크(오른쪽 칸). 주문 상세 주문정보 탭이 관리자 메모를 본문 칸에 두는 것과 같다. 카드 사이 간격은 카드 자신의 아래 여백(mb-6) 하나로 둔다 — 칸에 gap 을 함께 주면 48px 로 겹친다",
                                 "id": "section_basic_info",
                                 "type": "basic",
                                 "name": "Div",
@@ -695,7 +695,7 @@
                                 },
                                 "props": {
                                     "data-section-id": "basic_info",
-                                    "className": "ecommerce:grid ecommerce:grid-cols-1 ecommerce:gap-6"
+                                    "className": "ecommerce:grid ecommerce:grid-cols-1 ecommerce:gap-x-6"
                                 },
                                 "children": [
                                     {
@@ -708,11 +708,15 @@
                                             }
                                         },
                                         "props": {
-                                            "className": "ecommerce:flex ecommerce:flex-col ecommerce:gap-6 ecommerce:min-w-0"
+                                            "className": "ecommerce:flex ecommerce:flex-col ecommerce:min-w-0"
                                         },
                                         "children": [
                                             {
                                                 "partial": "partials/admin_ecommerce_personal_payment_detail/_partial_basic_info.json"
+                                            },
+                                            {
+                                                "comment": "관리 메모 — 주문 상세처럼 기본 정보 아래(본문 칸)에 둔다. 오른쪽 칸(받는 사람·결제 링크)과 높이가 맞는다",
+                                                "partial": "partials/admin_ecommerce_personal_payment_detail/_partial_memo.json"
                                             }
                                         ]
                                     },
@@ -721,7 +725,7 @@
                                         "type": "basic",
                                         "name": "Div",
                                         "props": {
-                                            "className": "ecommerce:flex ecommerce:flex-col ecommerce:gap-6 ecommerce:min-w-0"
+                                            "className": "ecommerce:flex ecommerce:flex-col ecommerce:min-w-0"
                                         },
                                         "children": [
                                             {
@@ -729,9 +733,6 @@
                                             },
                                             {
                                                 "partial": "partials/admin_ecommerce_personal_payment_detail/_partial_link.json"
-                                            },
-                                            {
-                                                "partial": "partials/admin_ecommerce_personal_payment_detail/_partial_memo.json"
                                             }
                                         ]
                                     }
@@ -749,7 +750,7 @@
                                 },
                                 "props": {
                                     "data-section-id": "payment_info",
-                                    "className": "ecommerce:grid ecommerce:grid-cols-1 ecommerce:gap-6"
+                                    "className": "ecommerce:grid ecommerce:grid-cols-1 ecommerce:gap-x-6"
                                 },
                                 "children": [
                                     {
@@ -762,7 +763,7 @@
                                             }
                                         },
                                         "props": {
-                                            "className": "ecommerce:flex ecommerce:flex-col ecommerce:gap-6 ecommerce:min-w-0"
+                                            "className": "ecommerce:flex ecommerce:flex-col ecommerce:min-w-0"
                                         },
                                         "children": [
                                             {
@@ -775,7 +776,7 @@
                                         "type": "basic",
                                         "name": "Div",
                                         "props": {
-                                            "className": "ecommerce:flex ecommerce:flex-col ecommerce:gap-6 ecommerce:min-w-0"
+                                            "className": "ecommerce:flex ecommerce:flex-col ecommerce:min-w-0"
                                         },
                                         "children": [
                                             {

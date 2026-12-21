@@ -17,6 +17,8 @@ effects:
   - personal_payment_result_banners                # ?pp_result 배너 3종 · 결제창 닫힘 보고
   - personal_payment_cash_receipt_condition        # 현금영수증 칸은 현금성 수단 + 발급 서비스 연결일 때만
   - personal_payment_not_found_error_page          # 없는 링크(404)는 본문 오류 화면
+  - personal_payment_matches_checkout_pattern      # 수단 카드·안내 상자·요약 칸·결제 단추가 주문서 화면 패턴과 같다
+  - personal_payment_guest_privacy_consent         # 비회원 개인결제만 주문서 비회원 동의 체크(같은 문구·모양) — 보인 글과 동의를 결제 시작에 싣는다
 
 test_files:
   - templates/_bundled/sirsoft-basic/__tests__/layouts/personal-payment-page.test.tsx

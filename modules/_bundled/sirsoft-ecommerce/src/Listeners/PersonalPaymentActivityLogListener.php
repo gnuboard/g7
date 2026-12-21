@@ -10,6 +10,7 @@ use Modules\Sirsoft\Ecommerce\Models\PersonalPayment;
 use Modules\Sirsoft\Ecommerce\Models\PersonalPaymentCashReceipt;
 use Modules\Sirsoft\Ecommerce\Models\PersonalPaymentRefund;
 use Modules\Sirsoft\Ecommerce\Models\PersonalPaymentTransaction;
+use Modules\Sirsoft\Ecommerce\Services\PersonalPaymentCheckoutService;
 
 /**
  * 개인결제 활동 로그 (S21)
@@ -169,12 +170,15 @@ class PersonalPaymentActivityLogListener implements HookListenerInterface
      */
     public function handlePaymentStarted(PersonalPayment $payment, PersonalPaymentTransaction $transaction): void
     {
+        // 비회원 개인결제는 동의해야 결제를 시작할 수 있다(결제 시작 요청 검증) — 동의한 글의 해시를 남긴다(비회원 주문의 order_meta 기록과 같은 값). 시각은 로그 시각이다
+        $consentText = app(PersonalPaymentCheckoutService::class)->guestPrivacyConsentText($payment);
+
         $this->write($payment, 'payment_start', [
             'payment_method' => $transaction->payment_method,
             'pg_provider' => $transaction->pg_provider,
             'pg_amount' => (float) $transaction->pg_amount,
             'mileage_amount' => (float) $transaction->mileage_amount,
-        ]);
+        ] + ($consentText !== null ? ['guest_privacy_consent' => ['text_hash' => hash('sha256', $consentText)]] : []));
     }
 
     /**

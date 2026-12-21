@@ -1400,7 +1400,7 @@
                                                         "type": "basic",
                                                         "name": "A",
                                                         "props": {
-                                                            "href": "/admin/ecommerce/settings?tab=order_settings&focus=personal_payment",
+                                                            "href": "/admin/ecommerce/settings?tab=personal_payment&focus=personal_payment",
                                                             "className": "ecommerce:inline-flex ecommerce:items-center ecommerce:gap-1 ecommerce:text-sm ecommerce:text-blue-600 ecommerce:dark:text-blue-400 ecommerce:hover:underline ecommerce:mt-2"
                                                         },
                                                         "children": [
@@ -1565,7 +1565,7 @@
                                         "type": "basic",
                                         "name": "A",
                                         "props": {
-                                            "href": "/admin/ecommerce/settings?tab=order_settings&focus=personal_payment",
+                                            "href": "/admin/ecommerce/settings?tab=personal_payment&focus=personal_payment",
                                             "className": "ecommerce:inline-flex ecommerce:items-center ecommerce:gap-1 ecommerce:text-xs ecommerce:text-blue-600 ecommerce:dark:text-blue-400 ecommerce:hover:underline ecommerce:mt-2"
                                         },
                                         "children": [

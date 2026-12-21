@@ -203,8 +203,8 @@ describe('개인결제 작성 — 기본값·주문에서 만들기·복제 (S6�
         expect(evalExpr(saveButton.props.disabled, ctx0)).toBe(true);
         const ctx2 = { _computed: { meta: { creatable_method_count: 2 }, changed: {} }, _local: {}, route: {} };
         expect(evalExpr(saveButton.props.disabled, ctx2)).toBe(false);
-        expect(find(layout, 'no_method_settings_link')!.props.href).toBe('/admin/ecommerce/settings?tab=order_settings&focus=personal_payment');
-        expect(find(layout, 'methods_settings_link')!.props.href).toBe('/admin/ecommerce/settings?tab=order_settings&focus=personal_payment');
+        expect(find(layout, 'no_method_settings_link')!.props.href).toBe('/admin/ecommerce/settings?tab=personal_payment&focus=personal_payment');
+        expect(find(layout, 'methods_settings_link')!.props.href).toBe('/admin/ecommerce/settings?tab=personal_payment&focus=personal_payment');
     });
 
     // @scenario area=create_mileage

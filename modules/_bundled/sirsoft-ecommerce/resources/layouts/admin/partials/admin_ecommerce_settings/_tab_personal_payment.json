@@ -1,0 +1,16 @@
+{
+    "comment": "쇼핑몰 설정 — 개인결제 탭. 주문설정 탭이 길어져 개인결제 카드(쓸 결제수단·기본 유효 기간)를 따로 뺐다(2026-12-21).\n  값의 자리는 그대로 `order_settings.personal_payment` 이고, 저장도 주문설정과 같은 몸통(`_tab: order_settings`)으로 보낸다 —\n  저장·불러오기·검증이 주문설정 탭에 있던 때와 같다. 옛 주소 `?tab=order_settings&focus=personal_payment` 는 진입 때 이 탭으로 옮긴다.",
+    "meta": {
+        "is_partial": true,
+        "description": "쇼핑몰 설정 개인결제 탭 콘텐츠"
+    },
+    "id": "tab_content_personal_payment",
+    "type": "basic",
+    "name": "Div",
+    "if": "{{(_global.activeEcommerceSettingsTab || query.tab || 'basic_info') === 'personal_payment'}}",
+    "children": [
+        {
+            "partial": "_personal_payment_settings_card.json"
+        }
+    ]
+}

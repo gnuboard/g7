@@ -1,5 +1,5 @@
 {
-    "comment": "개인결제 상세의 기본 정보 카드 — 결제 내용·금액·과세·유효 기한·허용 결제수단·원 주문.\n  기한은 사이트 시간대 값(`expires_at_site`)을 보인다. 결제 가능 여부 판정이 그 값 기준이라 운영자 시간대로 보이면 하루가 어긋나 보일 수 있다.",
+    "comment": "개인결제 상세의 기본 정보 카드 — 결제 내용·금액·과세·유효 기한·허용 결제수단·원 주문. 모양은 주문 상세 주문 정보 카드와 같다(위 라벨 + 회색 값 상자 2열). 제목은 이 화면 다른 카드와 같은 굵기.\n  기한은 사이트 시간대 값(`expires_at_site`)을 보인다. 결제 가능 여부 판정이 그 값 기준이라 운영자 시간대로 보이면 하루가 어긋나 보일 수 있다.",
     "meta": {
         "is_partial": true,
         "description": "Personal Payment Detail - Basic Info Card"
@@ -20,29 +20,47 @@
             "text": "$t:sirsoft-ecommerce.admin.personal_payment_detail.basic.title"
         },
         {
+            "comment": "요청 요약 — 결제 내용·금액·상세 설명을 한 상자로 묶어 카드의 첫눈에 둔다(주문 상세 머리의 금액 요약과 같은 무게)",
+            "id": "basic_summary",
             "type": "basic",
             "name": "Div",
             "props": {
-                "className": "ecommerce:mb-4"
+                "className": "ecommerce:rounded-lg ecommerce:border ecommerce:border-gray-200 ecommerce:dark:border-gray-700 ecommerce:bg-gray-50 ecommerce:dark:bg-gray-800/50 ecommerce:p-4 ecommerce:mb-6"
             },
             "children": [
                 {
-                    "id": "basic_title",
                     "type": "basic",
                     "name": "Div",
-                    "props": {
-                        "className": "ecommerce:text-base ecommerce:font-semibold ecommerce-text-heading"
+                    "responsive": {
+                        "768-": {
+                            "props": {
+                                "className": "ecommerce:flex ecommerce:flex-row ecommerce:items-start ecommerce:justify-between ecommerce:gap-4"
+                            }
+                        }
                     },
-                    "text": "{{personalPayment?.data?.title ?? ''}}"
-                },
-                {
-                    "id": "basic_amount",
-                    "type": "basic",
-                    "name": "Div",
                     "props": {
-                        "className": "ecommerce:text-2xl ecommerce:font-bold ecommerce-text-heading ecommerce:mt-1"
+                        "className": "ecommerce:flex ecommerce:flex-col ecommerce:gap-1"
                     },
-                    "text": "{{personalPayment?.data?.amount_formatted ?? ''}}"
+                    "children": [
+                        {
+                            "id": "basic_title",
+                            "type": "basic",
+                            "name": "Div",
+                            "props": {
+                                "className": "ecommerce:text-base ecommerce:font-semibold ecommerce-text-heading ecommerce:min-w-0 ecommerce:break-words"
+                            },
+                            "text": "{{personalPayment?.data?.title ?? ''}}"
+                        },
+                        {
+                            "id": "basic_amount",
+                            "type": "basic",
+                            "name": "Div",
+                            "props": {
+                                "className": "ecommerce:text-2xl ecommerce:font-bold ecommerce-text-heading ecommerce:whitespace-nowrap"
+                            },
+                            "text": "{{personalPayment?.data?.amount_formatted ?? ''}}"
+                        }
+                    ]
                 },
                 {
                     "id": "basic_content",
@@ -50,217 +68,229 @@
                     "name": "P",
                     "if": "{{!!personalPayment?.data?.content}}",
                     "props": {
-                        "className": "ecommerce:text-sm ecommerce-text-secondary ecommerce:mt-2 ecommerce:whitespace-pre-wrap"
+                        "className": "ecommerce:text-sm ecommerce-text-secondary ecommerce:mt-3 ecommerce:pt-3 ecommerce:border-t ecommerce:border-gray-200 ecommerce:dark:border-gray-700 ecommerce:whitespace-pre-wrap"
                     },
                     "text": "{{personalPayment?.data?.content ?? ''}}"
                 }
             ]
         },
         {
+            "comment": "항목 — 주문 상세 주문자·수령인 칸과 같은 모양(위 라벨 + 회색 값 상자, 넓은 화면 2열)",
             "type": "basic",
             "name": "Div",
-            "responsive": {
-                "768-": {
-                    "classMerge": "ecommerce:grid-cols-2"
-                }
-            },
             "props": {
-                "className": "ecommerce:grid ecommerce:grid-cols-1 ecommerce:gap-x-6 ecommerce:gap-y-3 ecommerce:text-sm"
+                "className": "ecommerce-row-stack ecommerce:gap-4"
             },
             "children": [
                 {
                     "type": "basic",
                     "name": "Div",
-                    "children": [
-                        {
-                            "type": "basic",
-                            "name": "Div",
+                    "responsive": {
+                        "768-": {
                             "props": {
-                                "className": "ecommerce-text-tertiary"
-                            },
-                            "text": "$t:sirsoft-ecommerce.admin.personal_payment_detail.basic.payment_number"
-                        },
-                        {
-                            "type": "basic",
-                            "name": "Div",
-                            "props": {
-                                "className": "ecommerce-text-primary ecommerce:font-medium"
-                            },
-                            "text": "{{personalPayment?.data?.payment_number ?? '-'}}"
+                                "className": "ecommerce:grid ecommerce:grid-cols-2 ecommerce:gap-4"
+                            }
                         }
-                    ]
-                },
-                {
-                    "type": "basic",
-                    "name": "Div",
+                    },
+                    "props": {
+                        "className": "ecommerce:grid ecommerce:grid-cols-1 ecommerce:gap-4"
+                    },
                     "children": [
                         {
                             "type": "basic",
                             "name": "Div",
-                            "props": {
-                                "className": "ecommerce-text-tertiary"
-                            },
-                            "text": "$t:sirsoft-ecommerce.admin.personal_payment_detail.basic.tax_type"
-                        },
-                        {
-                            "type": "basic",
-                            "name": "Div",
-                            "props": {
-                                "className": "ecommerce-text-primary"
-                            },
-                            "text": "{{personalPayment?.data?.tax_type_label ?? '-'}}"
-                        }
-                    ]
-                },
-                {
-                    "type": "basic",
-                    "name": "Div",
-                    "children": [
-                        {
-                            "type": "basic",
-                            "name": "Div",
-                            "props": {
-                                "className": "ecommerce-text-tertiary"
-                            },
-                            "text": "$t:sirsoft-ecommerce.admin.personal_payment_detail.basic.expires_at"
-                        },
-                        {
-                            "type": "basic",
-                            "name": "Div",
-                            "props": {
-                                "className": "ecommerce-text-primary ecommerce-flex-center ecommerce:gap-2"
-                            },
                             "children": [
                                 {
                                     "type": "basic",
                                     "name": "Span",
-                                    "text": "{{personalPayment?.data?.expires_at_site ?? '-'}}"
+                                    "props": {
+                                        "className": "ecommerce-text-label-subtle ecommerce:block ecommerce:mb-1"
+                                    },
+                                    "text": "$t:sirsoft-ecommerce.admin.personal_payment_detail.basic.payment_number"
                                 },
                                 {
-                                    "comment": "기한 지남 표시 — 만료 스케줄이 아직 상태를 바꾸지 않았어도 결제는 이미 막힌다(S6)",
-                                    "id": "basic_past_due_badge",
-                                    "type": "composite",
-                                    "name": "Badge",
-                                    "if": "{{personalPayment?.data?.is_past_due === true}}",
+                                    "type": "basic",
+                                    "name": "Div",
                                     "props": {
-                                        "variant": "danger"
+                                        "className": "ecommerce:bg-gray-100 ecommerce:dark:bg-gray-700/50 ecommerce:rounded ecommerce:px-3 ecommerce:py-2 ecommerce:text-sm ecommerce:text-gray-900 ecommerce:dark:text-gray-100"
                                     },
-                                    "text": "$t:sirsoft-ecommerce.admin.personal_payment_detail.basic.past_due"
+                                    "text": "{{personalPayment?.data?.payment_number ?? '-'}}"
                                 }
                             ]
-                        }
-                    ]
-                },
-                {
-                    "type": "basic",
-                    "name": "Div",
-                    "children": [
-                        {
-                            "type": "basic",
-                            "name": "Div",
-                            "props": {
-                                "className": "ecommerce-text-tertiary"
-                            },
-                            "text": "$t:sirsoft-ecommerce.admin.personal_payment_detail.basic.updated_at"
                         },
                         {
                             "type": "basic",
                             "name": "Div",
-                            "props": {
-                                "className": "ecommerce-text-primary"
-                            },
-                            "text": "{{personalPayment?.data?.updated_at ?? '-'}}"
-                        }
-                    ]
-                },
-                {
-                    "type": "basic",
-                    "name": "Div",
-                    "if": "{{!!personalPayment?.data?.paid_at}}",
-                    "children": [
-                        {
-                            "type": "basic",
-                            "name": "Div",
-                            "props": {
-                                "className": "ecommerce-text-tertiary"
-                            },
-                            "text": "$t:sirsoft-ecommerce.admin.personal_payment_detail.basic.paid_at"
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "props": {
+                                        "className": "ecommerce-text-label-subtle ecommerce:block ecommerce:mb-1"
+                                    },
+                                    "text": "$t:sirsoft-ecommerce.admin.personal_payment_detail.basic.tax_type"
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Div",
+                                    "props": {
+                                        "className": "ecommerce:bg-gray-100 ecommerce:dark:bg-gray-700/50 ecommerce:rounded ecommerce:px-3 ecommerce:py-2 ecommerce:text-sm ecommerce:text-gray-900 ecommerce:dark:text-gray-100"
+                                    },
+                                    "text": "{{personalPayment?.data?.tax_type_label ?? '-'}}"
+                                }
+                            ]
                         },
                         {
                             "type": "basic",
                             "name": "Div",
-                            "props": {
-                                "className": "ecommerce-text-primary"
-                            },
-                            "text": "{{personalPayment?.data?.paid_at ?? '-'}}"
-                        }
-                    ]
-                },
-                {
-                    "type": "basic",
-                    "name": "Div",
-                    "if": "{{!!personalPayment?.data?.refunded_at}}",
-                    "children": [
-                        {
-                            "type": "basic",
-                            "name": "Div",
-                            "props": {
-                                "className": "ecommerce-text-tertiary"
-                            },
-                            "text": "$t:sirsoft-ecommerce.admin.personal_payment_detail.basic.refunded_at"
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "props": {
+                                        "className": "ecommerce-text-label-subtle ecommerce:block ecommerce:mb-1"
+                                    },
+                                    "text": "$t:sirsoft-ecommerce.admin.personal_payment_detail.basic.expires_at"
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Div",
+                                    "props": {
+                                        "className": "ecommerce:bg-gray-100 ecommerce:dark:bg-gray-700/50 ecommerce:rounded ecommerce:px-3 ecommerce:py-2 ecommerce:text-sm ecommerce:text-gray-900 ecommerce:dark:text-gray-100 ecommerce-flex-center ecommerce:gap-2"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "text": "{{personalPayment?.data?.expires_at_site ?? '-'}}"
+                                        },
+                                        {
+                                            "comment": "기한 지남 표시 — 만료 스케줄이 아직 상태를 바꾸지 않았어도 결제는 이미 막힌다(S6)",
+                                            "id": "basic_past_due_badge",
+                                            "type": "composite",
+                                            "name": "Badge",
+                                            "if": "{{personalPayment?.data?.is_past_due === true}}",
+                                            "props": {
+                                                "variant": "danger"
+                                            },
+                                            "text": "$t:sirsoft-ecommerce.admin.personal_payment_detail.basic.past_due"
+                                        }
+                                    ]
+                                }
+                            ]
                         },
                         {
                             "type": "basic",
                             "name": "Div",
-                            "props": {
-                                "className": "ecommerce-text-primary"
-                            },
-                            "text": "{{personalPayment?.data?.refunded_at ?? '-'}}"
-                        }
-                    ]
-                },
-                {
-                    "type": "basic",
-                    "name": "Div",
-                    "if": "{{!!personalPayment?.data?.cancelled_at}}",
-                    "children": [
-                        {
-                            "type": "basic",
-                            "name": "Div",
-                            "props": {
-                                "className": "ecommerce-text-tertiary"
-                            },
-                            "text": "$t:sirsoft-ecommerce.admin.personal_payment_detail.basic.cancelled_at"
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "props": {
+                                        "className": "ecommerce-text-label-subtle ecommerce:block ecommerce:mb-1"
+                                    },
+                                    "text": "$t:sirsoft-ecommerce.admin.personal_payment_detail.basic.updated_at"
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Div",
+                                    "props": {
+                                        "className": "ecommerce:bg-gray-100 ecommerce:dark:bg-gray-700/50 ecommerce:rounded ecommerce:px-3 ecommerce:py-2 ecommerce:text-sm ecommerce:text-gray-900 ecommerce:dark:text-gray-100"
+                                    },
+                                    "text": "{{personalPayment?.data?.updated_at ?? '-'}}"
+                                }
+                            ]
                         },
                         {
                             "type": "basic",
                             "name": "Div",
-                            "props": {
-                                "className": "ecommerce-text-primary"
-                            },
-                            "text": "{{personalPayment?.data?.cancelled_at ?? '-'}}"
-                        }
-                    ]
-                },
-                {
-                    "type": "basic",
-                    "name": "Div",
-                    "children": [
-                        {
-                            "type": "basic",
-                            "name": "Div",
-                            "props": {
-                                "className": "ecommerce-text-tertiary"
-                            },
-                            "text": "$t:sirsoft-ecommerce.admin.personal_payment_detail.basic.creator"
+                            "if": "{{!!personalPayment?.data?.paid_at}}",
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "props": {
+                                        "className": "ecommerce-text-label-subtle ecommerce:block ecommerce:mb-1"
+                                    },
+                                    "text": "$t:sirsoft-ecommerce.admin.personal_payment_detail.basic.paid_at"
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Div",
+                                    "props": {
+                                        "className": "ecommerce:bg-gray-100 ecommerce:dark:bg-gray-700/50 ecommerce:rounded ecommerce:px-3 ecommerce:py-2 ecommerce:text-sm ecommerce:text-gray-900 ecommerce:dark:text-gray-100"
+                                    },
+                                    "text": "{{personalPayment?.data?.paid_at ?? '-'}}"
+                                }
+                            ]
                         },
                         {
                             "type": "basic",
                             "name": "Div",
-                            "props": {
-                                "className": "ecommerce-text-primary"
-                            },
-                            "text": "{{personalPayment?.data?.creator_name ?? '-'}}"
+                            "if": "{{!!personalPayment?.data?.refunded_at}}",
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "props": {
+                                        "className": "ecommerce-text-label-subtle ecommerce:block ecommerce:mb-1"
+                                    },
+                                    "text": "$t:sirsoft-ecommerce.admin.personal_payment_detail.basic.refunded_at"
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Div",
+                                    "props": {
+                                        "className": "ecommerce:bg-gray-100 ecommerce:dark:bg-gray-700/50 ecommerce:rounded ecommerce:px-3 ecommerce:py-2 ecommerce:text-sm ecommerce:text-gray-900 ecommerce:dark:text-gray-100"
+                                    },
+                                    "text": "{{personalPayment?.data?.refunded_at ?? '-'}}"
+                                }
+                            ]
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Div",
+                            "if": "{{!!personalPayment?.data?.cancelled_at}}",
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "props": {
+                                        "className": "ecommerce-text-label-subtle ecommerce:block ecommerce:mb-1"
+                                    },
+                                    "text": "$t:sirsoft-ecommerce.admin.personal_payment_detail.basic.cancelled_at"
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Div",
+                                    "props": {
+                                        "className": "ecommerce:bg-gray-100 ecommerce:dark:bg-gray-700/50 ecommerce:rounded ecommerce:px-3 ecommerce:py-2 ecommerce:text-sm ecommerce:text-gray-900 ecommerce:dark:text-gray-100"
+                                    },
+                                    "text": "{{personalPayment?.data?.cancelled_at ?? '-'}}"
+                                }
+                            ]
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Div",
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "props": {
+                                        "className": "ecommerce-text-label-subtle ecommerce:block ecommerce:mb-1"
+                                    },
+                                    "text": "$t:sirsoft-ecommerce.admin.personal_payment_detail.basic.creator"
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Div",
+                                    "props": {
+                                        "className": "ecommerce:bg-gray-100 ecommerce:dark:bg-gray-700/50 ecommerce:rounded ecommerce:px-3 ecommerce:py-2 ecommerce:text-sm ecommerce:text-gray-900 ecommerce:dark:text-gray-100"
+                                    },
+                                    "text": "{{personalPayment?.data?.creator_name ?? '-'}}"
+                                }
+                            ]
                         }
                     ]
                 },
@@ -268,17 +298,12 @@
                     "id": "basic_allowed_methods",
                     "type": "basic",
                     "name": "Div",
-                    "responsive": {
-                        "768-": {
-                            "classMerge": "ecommerce:col-span-2"
-                        }
-                    },
                     "children": [
                         {
                             "type": "basic",
-                            "name": "Div",
+                            "name": "Span",
                             "props": {
-                                "className": "ecommerce-text-tertiary"
+                                "className": "ecommerce-text-label-subtle ecommerce:block ecommerce:mb-1"
                             },
                             "text": "$t:sirsoft-ecommerce.admin.personal_payment_detail.basic.allowed_methods"
                         },
@@ -286,7 +311,7 @@
                             "type": "basic",
                             "name": "Div",
                             "props": {
-                                "className": "ecommerce:flex ecommerce:flex-wrap ecommerce:gap-1 ecommerce:mt-1"
+                                "className": "ecommerce:flex ecommerce:flex-wrap ecommerce:gap-1"
                             },
                             "children": [
                                 {
@@ -315,14 +340,14 @@
             "name": "Div",
             "if": "{{!!personalPayment?.data?.order}}",
             "props": {
-                "className": "ecommerce:mt-4 ecommerce:pt-4 ecommerce:border-t ecommerce:border-gray-200 ecommerce:dark:border-gray-700"
+                "className": "ecommerce:mt-6 ecommerce:pt-6 ecommerce:border-t ecommerce:border-gray-200 ecommerce:dark:border-gray-700"
             },
             "children": [
                 {
                     "type": "basic",
-                    "name": "Div",
+                    "name": "Span",
                     "props": {
-                        "className": "ecommerce-text-tertiary ecommerce:text-sm ecommerce:mb-1"
+                        "className": "ecommerce-text-label-subtle ecommerce:block ecommerce:mb-1"
                     },
                     "text": "$t:sirsoft-ecommerce.admin.personal_payment_detail.basic.order"
                 },

@@ -13,6 +13,7 @@ import { asArray, actionsOf } from '@core/template-engine/__tests__/utils/layout
 import { dataBindingEngine } from '@core/template-engine/DataBindingEngine';
 import settingsLayout from '../../../layouts/admin/admin_ecommerce_settings.json';
 import tabOrderSettings from '../../../layouts/admin/partials/admin_ecommerce_settings/_tab_order_settings.json';
+import tabPersonalPayment from '../../../layouts/admin/partials/admin_ecommerce_settings/_tab_personal_payment.json';
 import ppCard from '../../../layouts/admin/partials/admin_ecommerce_settings/_personal_payment_settings_card.json';
 import orderDetail from '../../../layouts/admin/admin_ecommerce_order_detail.json';
 import ppSection from '../../../layouts/admin/partials/admin_ecommerce_order_detail/_partial_personal_payments.json';
@@ -75,15 +76,37 @@ describe('쇼핑몰 설정 — 개인결제 카드', () => {
     });
 
     /**
+     * 주문설정 탭이 길어져 개인결제 카드를 「개인결제」 탭으로 옮겼다(2026-12-21). 탭 줄에서 주문설정 바로 뒤에 서고,
+     * 저장은 값의 자리(order_settings.personal_payment)대로 주문설정과 같은 몸통으로 보낸다.
+     *
      * @scenario surface=settings_card
      * @effects settings_card_sits_below_payment_methods
      */
-    it('주문설정 탭에서 결제수단 카드 바로 아래에 조각으로 들어간다', () => {
-        const ids = (tabOrderSettings as AnyNode).children.map((c: AnyNode) => c.id ?? c.partial);
-        expect(ids[ids.indexOf('payment_methods_card') + 1]).toBe('_personal_payment_settings_card.json');
+    it('개인결제 탭(주문설정 바로 뒤)에 조각으로 들어가고 주문설정 탭에는 없다', () => {
+        const tabs = findAll(settingsLayout, (n) => n.name === 'TabNavigation')[0].props.tabs as AnyNode[];
+        const ids = tabs.map((t) => t.id);
+        expect(ids[ids.indexOf('order_settings') + 1]).toBe('personal_payment');
+        expect(tabs.find((t) => t.id === 'personal_payment')!.label).toBe('$t:sirsoft-ecommerce.admin.settings.tabs.personal_payment');
+        const tabRoot = tabPersonalPayment as AnyNode;
+        expect(evalExpr(tabRoot.if, { _global: {}, query: { tab: 'personal_payment' } })).toBe(true);
+        expect(evalExpr(tabRoot.if, { _global: {}, query: { tab: 'order_settings' } })).toBe(false);
+        expect(tabRoot.children.map((c: AnyNode) => c.partial)).toEqual(['_personal_payment_settings_card.json']);
+        expect(JSON.stringify(tabOrderSettings)).not.toContain('_personal_payment_settings_card');
         // 스크롤 대상 id 와 data-ref 를 함께 갖는다.
         expect((ppCard as AnyNode).props?.id).toBe('personal_payment_card');
         expect(JSON.stringify(ppCard)).toContain('"personal_payment_card"');
+    });
+
+    /**
+     * @scenario surface=settings_card
+     * @effects settings_card_sits_below_payment_methods
+     */
+    it('개인결제 탭 저장은 주문설정과 같은 몸통(_tab: order_settings)으로 보낸다', () => {
+        const save = findAll(settingsLayout, (n) => n.handler === 'apiCall' && String(n.target ?? n.params?.target ?? '').includes('/admin/settings'))[0];
+        const bodyExpr = save.params.body as string;
+        const form = { order_settings: { personal_payment: { payment_methods: ['card'], default_expire_days: 7 }, payment_methods: methods }, inquiry: { x: 1 } };
+        const body = dataBindingEngine.evaluateExpression(bodyExpr.replace(/^\{\{/, '').replace(/\}\}$/, ''), { _global: { activeEcommerceSettingsTab: 'personal_payment' }, _local: { form }, query: {}, _computed: {}, settings: {} });
+        expect(body).toEqual({ _tab: 'order_settings', order_settings: form.order_settings, inquiry: form.inquiry });
     });
 
     /**
@@ -191,11 +214,22 @@ describe('쇼핑몰 설정 — 개인결제 카드', () => {
      * @scenario surface=settings_card
      * @effects settings_focus_scrolls_to_card
      */
-    it('?tab=order_settings&focus=personal_payment 로 들어오면 카드로 스크롤한다', () => {
-        const scroll = asArray((settingsLayout as AnyNode).init_actions).find((a) => a.handler === 'scrollIntoView');
+    it('옛 주소 ?tab=order_settings&focus=personal_payment 는 개인결제 탭으로 옮기고 카드로 스크롤한다', () => {
+        const init = asArray((settingsLayout as AnyNode).init_actions);
+        const legacy = { query: { tab: 'order_settings', focus: 'personal_payment' } };
+        const setTab = init.find((a: AnyNode) => a.handler === 'setState' && a.params?.target === 'global' && 'activeEcommerceSettingsTab' in (a.params ?? {}));
+        expect(setTab?.params.activeEcommerceSettingsTab).toBe('personal_payment');
+        expect(evalExpr(setTab!.if, legacy)).toBe(true);
+        const replace = init.find((a: AnyNode) => a.handler === 'replaceUrl');
+        expect(evalExpr(replace!.if, legacy)).toBe(true);
+        expect(replace?.params.query).toEqual({ tab: 'personal_payment' });
+        expect(replace?.params.mergeQuery).toBe(true);
+        expect(evalExpr(replace!.if, { query: { tab: 'personal_payment', focus: 'personal_payment' } })).toBe(false);
+        const scroll = init.find((a: AnyNode) => a.handler === 'scrollIntoView');
         expect(scroll?.params.selector).toBe('#personal_payment_card');
         expect(scroll?.params.waitForElement).toBe(true);
-        expect(evalExpr(scroll!.if, { query: { tab: 'order_settings', focus: 'personal_payment' } })).toBe(true);
+        expect(evalExpr(scroll!.if, legacy)).toBe(true);
+        expect(evalExpr(scroll!.if, { query: { tab: 'personal_payment', focus: 'personal_payment' } })).toBe(true);
         expect(evalExpr(scroll!.if, { query: { tab: 'basic_info' } })).toBe(false);
     });
 });

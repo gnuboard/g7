@@ -3,6 +3,7 @@
 namespace Modules\Sirsoft\Ecommerce\Tests\Feature\PersonalPayment;
 
 use App\Extension\HookManager;
+use App\Models\ActivityLog;
 use App\Models\User;
 use Modules\Sirsoft\Ecommerce\Contracts\Payment\PersonalPaymentLookup;
 use Modules\Sirsoft\Ecommerce\Enums\MileageTransactionTypeEnum;
@@ -81,6 +82,80 @@ class PersonalPaymentCheckoutTest extends ModuleTestCase
         $this->getJson(self::PUBLIC.substr($token, 0, -1).'x')->assertNotFound();
         $payment->delete();
         $this->getJson(self::PUBLIC.$token)->assertNotFound();
+    }
+
+    /**
+     * 링크 화면의 수단 행은 주문서 결제수단 카드와 같은 표시 정보(아이콘·브랜드 마크·설명)를 싣는다
+     *
+     * 주문서는 공개 결제 설정의 `_cached_icon`·`_cached_brand_mark`·`_cached_description` 으로 카드를 그린다 — 개인결제
+     * 결제 화면이 이름만 받으면 같은 수단이 두 화면에서 다른 모양이 된다.
+     *
+     * @scenario view=method_display
+     *
+     * @effects public_view_method_cards_match_checkout
+     *
+     * @return void 반환값 없음
+     */
+    public function test_public_view_method_cards_match_checkout(): void
+    {
+        [, $token] = $this->makePersonalPayment();
+
+        $rows = $this->getJson(self::PUBLIC.$token)->assertOk()->json('data.payment_methods');
+        $public = collect(app(EcommerceSettingsService::class)->getPublicPaymentSettings()['payment_methods'] ?? [])->keyBy('id');
+
+        $this->assertNotEmpty($rows);
+        foreach ($rows as $row) {
+            $this->assertArrayHasKey('icon', $row);
+            $this->assertArrayHasKey('brand_mark', $row);
+            $this->assertArrayHasKey('description', $row);
+            $this->assertSame($public[$row['id']]['_cached_icon'] ?? 'circle-question', $row['icon']);
+            $this->assertSame($public[$row['id']]['_cached_description'] ?? null, $row['description']);
+            $this->assertSame($public[$row['id']]['_cached_brand_mark'] ?? null, $row['brand_mark']);
+            // iOS 전용 수단 표시 — 주문서가 iOS 가 아닌 기기에서 빼는 값과 같아야 결제 화면도 같은 수단을 뺀다
+            $this->assertArrayHasKey('requires_ios', $row);
+            $this->assertSame((bool) ($public[$row['id']]['requires_ios'] ?? false), $row['requires_ios']);
+        }
+    }
+
+    /**
+     * 비회원 개인결제는 비회원 주문처럼 개인정보 수집·이용에 동의해야 결제를 시작한다 — 운영자가 문구를 적은 상점만.
+     * 동의 없음·거부·보인 글과 지금 문구가 다름은 422(칸 오류 guest_privacy_agreed), 동의하면 시작되고 활동 로그에 글의 해시가 남는다.
+     * 회원 개인결제는 묻지 않고(화면 값 null) 동의 없이 시작된다. 문구가 없는 상점은 비회원도 묻지 않는다.
+     *
+     * @scenario pay_guard=guest_privacy_consent
+     *
+     * @effects guest_personal_payment_requires_privacy_consent
+     *
+     * @return void 반환값 없음
+     */
+    public function test_guest_personal_payment_requires_privacy_consent(): void
+    {
+        [, $plain] = $this->makePersonalPayment();
+        $this->assertNull($this->getJson(self::PUBLIC.$plain)->assertOk()->json('data.guest_privacy_consent'), '문구가 없는 상점은 묻지 않는다');
+        $this->postJson(self::PUBLIC.$plain.'/pay', ['payment_method' => 'card', 'expected_amount' => 5000])->assertOk();
+
+        $text = '수집 항목: 이름, 휴대폰';
+        app(EcommerceSettingsService::class)->setSetting('order_settings.guest_privacy_consent', ['ko' => $text, 'en' => '']);
+
+        [$guest, $token] = $this->makePersonalPayment();
+        $this->assertSame(['required' => true, 'text' => $text], $this->getJson(self::PUBLIC.$token)->assertOk()->json('data.guest_privacy_consent'));
+
+        $body = ['payment_method' => 'card', 'expected_amount' => 5000];
+        $this->postJson(self::PUBLIC.$token.'/pay', $body)->assertStatus(422)->assertJsonValidationErrors(['guest_privacy_agreed']);
+        $this->postJson(self::PUBLIC.$token.'/pay', $body + ['guest_privacy_agreed' => false, 'guest_privacy_text' => $text])->assertStatus(422)->assertJsonValidationErrors(['guest_privacy_agreed']);
+        $this->postJson(self::PUBLIC.$token.'/pay', $body + ['guest_privacy_agreed' => true, 'guest_privacy_text' => '옛 문구'])->assertStatus(422)->assertJsonValidationErrors(['guest_privacy_agreed']);
+        $this->assertSame(0, $guest->transactions()->count(), '거절된 요청은 시도를 만들지 않는다');
+
+        $this->postJson(self::PUBLIC.$token.'/pay', $body + ['guest_privacy_agreed' => true, 'guest_privacy_text' => $text])->assertOk();
+        $log = ActivityLog::where('loggable_id', $guest->id)->where('loggable_type', $guest->getMorphClass())->where('action', 'personal_payment.payment_start')->latest('id')->firstOrFail();
+        $this->assertSame(hash('sha256', $text), $log->properties['guest_privacy_consent']['text_hash']);
+
+        $member = User::factory()->create();
+        [$memberPayment, $memberToken] = $this->makePersonalPayment(['recipient_type' => 'member', 'user_uuid' => $member->uuid]);
+        $this->assertNull($this->getJson(self::PUBLIC.$memberToken)->assertOk()->json('data.guest_privacy_consent'), '회원 개인결제는 묻지 않는다');
+        $this->postJson(self::PUBLIC.$memberToken.'/pay', $body)->assertOk();
+        $memberLog = ActivityLog::where('loggable_id', $memberPayment->id)->where('loggable_type', $memberPayment->getMorphClass())->where('action', 'personal_payment.payment_start')->firstOrFail();
+        $this->assertArrayNotHasKey('guest_privacy_consent', (array) $memberLog->properties);
     }
 
     /**

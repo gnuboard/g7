@@ -400,10 +400,6 @@
             ]
         },
         {
-            "comment": "개인결제 카드 — 결제수단 카드 바로 아래. 개인결제에 쓸 수단을 주문 결제수단 목록 안에서 따로 고르고 기본 유효 기간을 정한다.",
-            "partial": "_personal_payment_settings_card.json"
-        },
-        {
             "id": "bank_accounts_card",
             "type": "basic",
             "name": "Div",

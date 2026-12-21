@@ -16,6 +16,7 @@ use Modules\Sirsoft\Ecommerce\Exceptions\PersonalPaymentException;
 use Modules\Sirsoft\Ecommerce\Models\PersonalPayment;
 use Modules\Sirsoft\Ecommerce\Models\PersonalPaymentTransaction;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\PersonalPaymentRepositoryInterface;
+use Modules\Sirsoft\Ecommerce\Support\GuestPurchasePolicy;
 use Modules\Sirsoft\Ecommerce\Support\PersonalPaymentNotificationData;
 use Modules\Sirsoft\Ecommerce\Support\PersonalPaymentRedirect;
 
@@ -87,6 +88,7 @@ class PersonalPaymentCheckoutService
         $paid = $payment->transactions->first(fn (PersonalPaymentTransaction $t) => $t->isPaid());
         $waiting = $payment->transactions->first(fn (PersonalPaymentTransaction $t) => $t->status === PersonalPaymentTransactionStatusEnum::WAITING_DEPOSIT);
         $methods = $isOpen ? $this->methodPolicy->payableIds($payment) : [];
+        $methodMeta = $this->methodPolicy->displayMeta($methods);
         $provider = $this->settings->getCashReceiptProvider();
 
         return [
@@ -106,6 +108,12 @@ class PersonalPaymentCheckoutService
             'payment_methods' => array_map(fn (string $id) => [
                 'id' => $id,
                 'name' => $this->methodPolicy->label($id),
+                // 수단 카드 모양을 주문서와 맞추는 표시 정보(아이콘·브랜드 마크·설명) — 주문서와 같은 공개 결제 설정 값
+                'icon' => $methodMeta[$id]['icon'] ?? 'circle-question',
+                'brand_mark' => $methodMeta[$id]['brand_mark'] ?? null,
+                'description' => $methodMeta[$id]['description'] ?? null,
+                // iOS 전용 수단(애플페이) — 화면이 주문서와 같이 iOS 가 아닌 기기에서 뺀다
+                'requires_ios' => $methodMeta[$id]['requires_ios'] ?? false,
                 'cash_receipt' => in_array($id, self::CASH_RECEIPT_METHODS, true),
             ], $methods),
             'bank_accounts' => $isOpen && in_array('dbank', $methods, true) ? $this->bankAccounts() : [],
@@ -114,6 +122,10 @@ class PersonalPaymentCheckoutService
                 'self_issue' => (bool) $this->settings->getSetting('order_settings.cash_receipt_self_issue', false),
             ],
             'mileage' => $this->mileageView($payment, $viewer),
+            // 비회원 개인결제의 개인정보 수집·이용 동의 — 비회원 주문과 같은 문구·같은 조건(운영자가 문구를 적은 상점). 결제할 수 있을 때만 싣는다
+            'guest_privacy_consent' => $isOpen && ($consentText = $this->guestPrivacyConsentText($payment)) !== null
+                ? ['required' => true, 'text' => $consentText]
+                : null,
             'paid' => $paid instanceof PersonalPaymentTransaction ? [
                 'payment_method' => $paid->payment_method,
                 'payment_method_label' => $this->methodPolicy->label((string) $paid->payment_method),
@@ -138,6 +150,20 @@ class PersonalPaymentCheckoutService
             'cash_receipt_issued' => $this->cashReceipts->summary($payment),
             'can_request_cash_receipt' => $this->cashReceipts->canSelfRequest($payment),
         ];
+    }
+
+    /**
+     * 이 개인결제가 결제 전에 받아야 하는 개인정보 수집·이용 동의 문구를 반환합니다. (요청 언어)
+     *
+     * 비회원 주문과 같은 규칙이다 — 받는 사람이 비회원인 개인결제에서, 운영자가 「비회원 주문 개인정보 수집·이용 동의」 문구를
+     * 적어 둔 상점만 받는다. 회원 개인결제는 회원 가입 때 동의를 받았으므로 묻지 않는다(결제 동의 문구만 보인다).
+     *
+     * @param  PersonalPayment  $payment  개인결제
+     * @return string|null 동의 문구 (받지 않으면 null)
+     */
+    public function guestPrivacyConsentText(PersonalPayment $payment): ?string
+    {
+        return $payment->user_id === null ? GuestPurchasePolicy::privacyConsentText() : null;
     }
 
     /**

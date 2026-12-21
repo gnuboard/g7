@@ -204,28 +204,29 @@
         <responsive on="-767" class-merge="ecommerce:-mx-4 ecommerce:px-4" :scrollOffset="84" :scrollSpyOffset="80"/>
         <responsive on="768-1023" class-merge="ecommerce:-mx-4 ecommerce:px-4"/>
       </tab-navigation-scroll>
-      <div data-ref="tab_content_area" class="ecommerce-tab-content ecommerce:flex ecommerce:flex-col ecommerce:gap-6">
-        <!-- 기본정보 — 요청 내용·금액·기한(왼쪽 넓은 칸)과 받는 사람·결제 링크·관리 메모(오른쪽 칸). 주문 상세 주문정보 탭이 주문자·수령인·관리자 메모를 함께 두는 것과 같다 -->
-        <div data-ref="section_basic_info" data-section-id="basic_info" class="ecommerce:grid ecommerce:grid-cols-1 ecommerce:gap-6">
+      <div data-ref="tab_content_area" class="ecommerce-tab-content ecommerce:flex ecommerce:flex-col">
+        <!-- 기본정보 — 요청 내용·금액·기한과 관리 메모(왼쪽 넓은 칸), 받는 사람·결제 링크(오른쪽 칸). 주문 상세 주문정보 탭이 관리자 메모를 본문 칸에 두는 것과 같다. 카드 사이 간격은 카드 자신의 아래 여백(mb-6) 하나로 둔다 — 칸에 gap 을 함께 주면 48px 로 겹친다 -->
+        <div data-ref="section_basic_info" data-section-id="basic_info" class="ecommerce:grid ecommerce:grid-cols-1 ecommerce:gap-x-6">
           <responsive on="1024-" class-merge="ecommerce:grid-cols-3"/>
-          <div data-ref="basic_info_main_column" class="ecommerce:flex ecommerce:flex-col ecommerce:gap-6 ecommerce:min-w-0">
+          <div data-ref="basic_info_main_column" class="ecommerce:flex ecommerce:flex-col ecommerce:min-w-0">
             <responsive on="1024-" class-merge="ecommerce:col-span-2"/>
             <include src="partials/admin_ecommerce_personal_payment_detail/_partial_basic_info.g7.html"/>
+            <!-- 관리 메모 — 주문 상세처럼 기본 정보 아래(본문 칸)에 둔다. 오른쪽 칸(받는 사람·결제 링크)과 높이가 맞는다 -->
+            <include src="partials/admin_ecommerce_personal_payment_detail/_partial_memo.g7.html"/>
           </div>
-          <div data-ref="basic_info_side_column" class="ecommerce:flex ecommerce:flex-col ecommerce:gap-6 ecommerce:min-w-0">
+          <div data-ref="basic_info_side_column" class="ecommerce:flex ecommerce:flex-col ecommerce:min-w-0">
             <include src="partials/admin_ecommerce_personal_payment_detail/_partial_recipient.g7.html"/>
             <include src="partials/admin_ecommerce_personal_payment_detail/_partial_link.g7.html"/>
-            <include src="partials/admin_ecommerce_personal_payment_detail/_partial_memo.g7.html"/>
           </div>
         </div>
         <!-- 결제정보 — 결제 수단·승인·입금 확인(왼쪽), 마일리지 사용·적립과 현금영수증(오른쪽). 두 카드는 해당 건에만 그려진다 -->
-        <div data-ref="section_payment_info" data-section-id="payment_info" class="ecommerce:grid ecommerce:grid-cols-1 ecommerce:gap-6">
+        <div data-ref="section_payment_info" data-section-id="payment_info" class="ecommerce:grid ecommerce:grid-cols-1 ecommerce:gap-x-6">
           <responsive on="1024-" class-merge="ecommerce:grid-cols-3"/>
-          <div data-ref="payment_info_main_column" class="ecommerce:flex ecommerce:flex-col ecommerce:gap-6 ecommerce:min-w-0">
+          <div data-ref="payment_info_main_column" class="ecommerce:flex ecommerce:flex-col ecommerce:min-w-0">
             <responsive on="1024-" class-merge="ecommerce:col-span-2"/>
             <include src="partials/admin_ecommerce_personal_payment_detail/_partial_payment_info.g7.html"/>
           </div>
-          <div data-ref="payment_info_side_column" class="ecommerce:flex ecommerce:flex-col ecommerce:gap-6 ecommerce:min-w-0">
+          <div data-ref="payment_info_side_column" class="ecommerce:flex ecommerce:flex-col ecommerce:min-w-0">
             <include src="partials/admin_ecommerce_personal_payment_detail/_partial_mileage.g7.html"/>
             <include src="partials/admin_ecommerce_personal_payment_detail/_partial_cash_receipt.g7.html"/>
           </div>

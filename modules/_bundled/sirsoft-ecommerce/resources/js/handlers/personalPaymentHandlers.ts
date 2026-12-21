@@ -18,6 +18,8 @@
  *  - `amount_changed`(409) 고객이 화면을 연 뒤 운영자가 금액을 바꿨다 — 다시 읽고 「금액이 바뀌었습니다」 배너
  *  - `expired`(410) 기한 지남 · `already_paid`·`not_payable`(409) 상태가 바뀜 — 다시 읽어 지금 상태를 그린다
  *  - `payment_method_not_allowed`·`mileage_invalid`(422) · `mileage_not_allowed`(403) — 문구만 남긴다
+ *  - 검증 오류 `guest_privacy_agreed`(422) 비회원 개인결제의 개인정보 수집·이용 동의 없음·문구 바뀜 — 비회원 주문서처럼
+ *    체크 아래 칸(`ppGuestPrivacyError`)에 남기고 체크를 풀고 다시 읽는다(바뀐 문구를 다시 보이고 다시 동의받는다)
  */
 
 import type { ActionContext } from '../types';
@@ -60,6 +62,10 @@ interface PayPersonalPaymentParams {
     depositorName?: string;
     /** 무통장 입금 계좌번호 (고르지 않았으면 서버가 기본 계좌) */
     bankAccount?: string;
+    /** 비회원 개인결제의 개인정보 수집·이용 동의 문구 (화면에 보인 글 — 동의를 받지 않으면 비운다) */
+    guestPrivacyText?: string;
+    /** 그 글에 동의했는지 */
+    guestPrivacyAgreed?: boolean;
     /** 결제 뒤 다시 읽을 데이터 소스 id */
     refreshDataSourceId?: string;
 }
@@ -91,6 +97,18 @@ function errorCode(error: any): string {
     const code = body?.data?.code ?? body?.errors?.code ?? '';
 
     return typeof code === 'string' ? code : '';
+}
+
+/**
+ * 거절 응답에서 칸별 검증 오류를 읽습니다. (Laravel 422 `errors`)
+ *
+ * @param error 요청 오류
+ * @returns 칸 이름 → 문구 목록 (없으면 빈 객체)
+ */
+function errorFields(error: any): Record<string, string[]> {
+    const errors = error?.response?.data?.errors ?? error?.response?.errors ?? error?.errors ?? {};
+
+    return errors && typeof errors === 'object' && !Array.isArray(errors) ? errors : {};
 }
 
 /**
@@ -126,6 +144,14 @@ export function buildPersonalPaymentPayBody(params: PayPersonalPaymentParams): R
     if (method === 'dbank') {
         body.depositor_name = String(params.depositorName ?? '').trim();
         body.bank_account = String(params.bankAccount ?? '').trim();
+    }
+
+    // 비회원 개인결제의 동의 — 동의를 받는 화면에서만 싣는다(비회원 주문서와 같은 두 키). 보인 글을 함께 보내 그 사이 문구가 바뀌면 서버가 거절한다.
+    const privacyText = String(params.guestPrivacyText ?? '');
+
+    if (privacyText.trim() !== '') {
+        body.guest_privacy_agreed = params.guestPrivacyAgreed === true;
+        body.guest_privacy_text = privacyText;
     }
 
     return body;
@@ -189,6 +215,7 @@ export async function payPersonalPaymentHandler(
         isPayingPersonalPayment: true,
         personalPaymentError: null,
         personalPaymentErrorCode: null,
+        ppGuestPrivacyError: null,
     });
 
     const failedText = claimText('sirsoft-ecommerce.user.personal_payment.pay.failed', '결제를 시작하지 못했습니다.');
@@ -241,13 +268,18 @@ export async function payPersonalPaymentHandler(
             ?? error?.message
             ?? failedText;
         const userFixable = status >= 400 && status < 500;
+        // 동의 오류는 비회원 주문서처럼 체크 아래 칸에 남긴다(단추 위 문구 칸에 겹쳐 적지 않는다)
+        const privacyError = status === 422 ? (errorFields(error).guest_privacy_agreed?.[0] ?? null) : null;
 
         G7Core.state.setLocal({
             isPayingPersonalPayment: false,
             // 4xx 는 화면에 남긴다 — 토스트는 사라진 뒤 왜 결제가 막혔는지 근거가 남지 않는다.
-            personalPaymentError: userFixable ? message : null,
-            personalPaymentErrorCode: userFixable ? (code || null) : null,
+            personalPaymentError: userFixable && privacyError === null ? message : null,
+            personalPaymentErrorCode: userFixable && privacyError === null ? (code || null) : null,
             personalPaymentAmountChanged: code === 'amount_changed',
+            ppGuestPrivacyError: privacyError,
+            // 동의가 거절되면 체크를 푼다 — 문구가 바뀐 경우 바뀐 글을 보고 다시 동의해야 한다
+            ...(privacyError !== null ? { ppGuestPrivacyAgreedText: null } : {}),
         });
 
         if (!userFixable) {
@@ -261,7 +293,7 @@ export async function payPersonalPaymentHandler(
         }
 
         // 서버 상태가 화면과 달라졌다(금액 바뀜·기한 지남·이미 결제됨) — 다시 읽어 지금 상태를 그린다.
-        if (REFETCH_CODES.includes(code)) {
+        if (REFETCH_CODES.includes(code) || privacyError !== null) {
             await refreshView(G7Core, params.refreshDataSourceId);
         }
     }

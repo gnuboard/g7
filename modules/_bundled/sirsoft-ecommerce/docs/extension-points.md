@@ -469,24 +469,24 @@
 | `sirsoft-ecommerce.personal_payment.after_bulk` | action | 일괄 처리 뒤 | `src/Services/PersonalPaymentService.php:972` |
 | `sirsoft-ecommerce.personal_payment.after_cancel` | action | 결제 전 취소 뒤 | `src/Services/PersonalPaymentService.php:602` |
 | `sirsoft-ecommerce.personal_payment.after_cash_receipt` | action | 현금영수증 발급·취소 뒤 | `src/Services/PersonalPaymentCashReceiptService.php:351` 외 1곳 |
-| `sirsoft-ecommerce.personal_payment.after_confirm_deposit` | action | 무통장 입금 확인 뒤 | `src/Services/PersonalPaymentCheckoutService.php:896` |
+| `sirsoft-ecommerce.personal_payment.after_confirm_deposit` | action | 무통장 입금 확인 뒤 | `src/Services/PersonalPaymentCheckoutService.php:922` |
 | `sirsoft-ecommerce.personal_payment.after_create` | action | 개인결제 만든 뒤 | `src/Services/PersonalPaymentService.php:304` |
 | `sirsoft-ecommerce.personal_payment.after_delete` | action | 삭제 뒤 | `src/Services/PersonalPaymentService.php:674` |
-| `sirsoft-ecommerce.personal_payment.after_deposit_after_close` | action | 기한·취소 뒤 입금이 들어왔을 때 | `src/Services/PersonalPaymentCheckoutService.php:852` |
-| `sirsoft-ecommerce.personal_payment.after_deposit_awaiting` | action | 가상계좌 발급·무통장 선택 뒤 (입금 대기) | `src/Services/PersonalPaymentCheckoutService.php:293` 외 1곳 |
+| `sirsoft-ecommerce.personal_payment.after_deposit_after_close` | action | 기한·취소 뒤 입금이 들어왔을 때 | `src/Services/PersonalPaymentCheckoutService.php:878` |
+| `sirsoft-ecommerce.personal_payment.after_deposit_awaiting` | action | 가상계좌 발급·무통장 선택 뒤 (입금 대기) | `src/Services/PersonalPaymentCheckoutService.php:319` 외 1곳 |
 | `sirsoft-ecommerce.personal_payment.after_expire` | action | 기한 만료 처리 뒤 (상태가 바뀐 순간 1회) | `src/Services/PersonalPaymentService.php:1092` |
-| `sirsoft-ecommerce.personal_payment.after_payment_complete` | action | 결제 완료 뒤 | `src/Services/PersonalPaymentCheckoutService.php:594` |
-| `sirsoft-ecommerce.personal_payment.after_payment_start` | action | 고객이 결제를 시작한 뒤 | `src/Services/PersonalPaymentCheckoutService.php:278` |
+| `sirsoft-ecommerce.personal_payment.after_payment_complete` | action | 결제 완료 뒤 | `src/Services/PersonalPaymentCheckoutService.php:620` |
+| `sirsoft-ecommerce.personal_payment.after_payment_start` | action | 고객이 결제를 시작한 뒤 | `src/Services/PersonalPaymentCheckoutService.php:304` |
 | `sirsoft-ecommerce.personal_payment.after_refund` | action | 환불 완료 뒤 | `src/Services/PersonalPaymentRefundService.php:219` |
 | `sirsoft-ecommerce.personal_payment.after_refund_failed` | action | PG 환불 실패 뒤 | `src/Services/PersonalPaymentRefundService.php:162` |
 | `sirsoft-ecommerce.personal_payment.after_regenerate_link` | action | 결제 링크를 다시 만든 뒤 | `src/Services/PersonalPaymentService.php:734` |
 | `sirsoft-ecommerce.personal_payment.after_send` | action | 결제 링크를 보낸 뒤 (채널별 결과) | `src/Services/PersonalPaymentService.php:849` |
 | `sirsoft-ecommerce.personal_payment.after_update` | action | 개인결제 고친 뒤 (바뀐 칸 전→후) | `src/Services/PersonalPaymentService.php:369` 외 1곳 |
 | `sirsoft-ecommerce.personal_payment.after_update_memo` | action | 관리 메모를 고친 뒤 | `src/Services/PersonalPaymentService.php:755` |
-| `sirsoft-ecommerce.personal_payment.after_void_approval` | action | 승인 취소(이중 승인·금액 불일치) 뒤 | `src/Services/PersonalPaymentCheckoutService.php:637` |
-| `sirsoft-ecommerce.personal_payment.approve` | filter | PG 승인 (결제 플러그인 구현) | `src/Services/PersonalPaymentCheckoutService.php:436` |
+| `sirsoft-ecommerce.personal_payment.after_void_approval` | action | 승인 취소(이중 승인·금액 불일치) 뒤 | `src/Services/PersonalPaymentCheckoutService.php:663` |
+| `sirsoft-ecommerce.personal_payment.approve` | filter | PG 승인 (결제 플러그인 구현) | `src/Services/PersonalPaymentCheckoutService.php:462` |
 | `sirsoft-ecommerce.personal_payment.before_create` | action | 개인결제 만들기 전 | `src/Services/PersonalPaymentService.php:287` |
-| `sirsoft-ecommerce.personal_payment.before_payment_complete` | action | 결제 완료 직전 (잠금 안, 예외를 던지면 완료를 되돌림) | `src/Services/PersonalPaymentCheckoutService.php:550` |
+| `sirsoft-ecommerce.personal_payment.before_payment_complete` | action | 결제 완료 직전 (잠금 안, 예외를 던지면 완료를 되돌림) | `src/Services/PersonalPaymentCheckoutService.php:576` |
 | `sirsoft-ecommerce.personal_payment.before_update` | action | 개인결제 고치기 전 | `src/Services/PersonalPaymentService.php:324` |
 | `sirsoft-ecommerce.personal_payment.cash_receipt_cancel` | filter | 현금영수증 취소 (공급자 플러그인 구현) | `src/Services/PersonalPaymentCashReceiptService.php:405` |
 | `sirsoft-ecommerce.personal_payment.cash_receipt_issue` | filter | 현금영수증 발급 (공급자 플러그인 구현) | `src/Services/PersonalPaymentCashReceiptService.php:324` |
@@ -497,7 +497,7 @@
 | `sirsoft-ecommerce.personal_payment.supports_partial_cancel` | filter | 부분 취소 가능 여부 | `src/Services/PersonalPaymentRefundService.php:324` |
 | `sirsoft-ecommerce.personal_payment.supports_vbank_refund` | filter | 가상계좌 PG 환불 지원 여부 | `src/Services/PersonalPaymentRefundService.php:300` |
 | `sirsoft-ecommerce.personal_payment.update_validation_rules` | filter | 수정 검증 규칙 | `src/Http/Requests/Admin/PersonalPayment/UpdatePersonalPaymentRequest.php:33` |
-| `sirsoft-ecommerce.personal_payment.void_approval` | filter | 승인 뒤 거절한 결제의 PG 취소 (결제 플러그인 구현) | `src/Services/PersonalPaymentCheckoutService.php:615` |
+| `sirsoft-ecommerce.personal_payment.void_approval` | filter | 승인 뒤 거절한 결제의 PG 취소 (결제 플러그인 구현) | `src/Services/PersonalPaymentCheckoutService.php:641` |
 | `sirsoft-ecommerce.preset.after_create` | action | — | `src/Services/SearchPresetService.php:60` |
 | `sirsoft-ecommerce.preset.after_delete` | action | — | `src/Services/SearchPresetService.php:118` |
 | `sirsoft-ecommerce.preset.after_update` | action | — | `src/Services/SearchPresetService.php:93` |

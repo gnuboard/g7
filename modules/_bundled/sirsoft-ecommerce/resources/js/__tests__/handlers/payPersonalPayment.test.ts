@@ -12,7 +12,8 @@
  * 시나리오 축: surface=personal_payment_pay_handler (마킹은 각 시험 바로 앞 주석)
  * 재는 효과: personal_payment_pay_double_click_guard, personal_payment_pay_pg_dispatch,
  *   personal_payment_pay_dbank_refetch, personal_payment_pay_full_mileage_refetch,
- *   personal_payment_pay_4xx_inline, personal_payment_pay_amount_changed_refetch, personal_payment_pay_5xx_toast
+ *   personal_payment_pay_4xx_inline, personal_payment_pay_amount_changed_refetch, personal_payment_pay_5xx_toast,
+ *   personal_payment_pay_guest_privacy_consent
  *
  * @vitest-environment jsdom
  */
@@ -228,6 +229,38 @@ describe('payPersonalPaymentHandler', () => {
     });
 
     // @scenario surface=personal_payment_pay_handler
+    // @effects personal_payment_pay_guest_privacy_consent
+    it('비회원 동의 없음(422 guest_privacy_agreed) — 단추 위 칸이 아니라 체크 아래 칸에 남기고, 체크를 풀고 다시 읽는다', async () => {
+        mockLocalState = { ppGuestPrivacyAgreedText: '옛 문구' };
+        mockG7Core.api.post.mockRejectedValue({
+            response: { status: 422, data: { success: false, message: '개인정보 수집·이용에 동의해 주세요.', errors: { guest_privacy_agreed: ['개인정보 수집·이용에 동의해 주세요.'] } } },
+        });
+
+        await payPersonalPaymentHandler(params({ guestPrivacyText: '수집 항목: 이름', guestPrivacyAgreed: false }), {} as any);
+
+        expect(mockLocalState.ppGuestPrivacyError).toBe('개인정보 수집·이용에 동의해 주세요.');
+        expect(mockLocalState.personalPaymentError).toBeNull();
+        expect(mockLocalState.ppGuestPrivacyAgreedText).toBeNull();
+        expect(mockLocalState.isPayingPersonalPayment).toBe(false);
+        expect(mockG7Core.dispatch).toHaveBeenCalledWith(refetchCall);
+        expect(mockG7Core.toast.error).not.toHaveBeenCalled();
+    });
+
+    // @scenario surface=personal_payment_pay_handler
+    // @effects personal_payment_pay_guest_privacy_consent
+    it('다른 422 사유는 종전처럼 단추 위 칸에 남고 동의 칸·체크는 건드리지 않는다', async () => {
+        mockLocalState = { ppGuestPrivacyAgreedText: '수집 항목: 이름', ppGuestPrivacyError: '이전 오류' };
+        mockG7Core.api.post.mockRejectedValue(rejection(422, 'payment_method_not_allowed', '이 결제수단은 쓸 수 없습니다.'));
+
+        await payPersonalPaymentHandler(params(), {} as any);
+
+        expect(mockLocalState.personalPaymentError).toBe('이 결제수단은 쓸 수 없습니다.');
+        expect(mockLocalState.ppGuestPrivacyError).toBeNull();
+        expect(mockLocalState.ppGuestPrivacyAgreedText).toBe('수집 항목: 이름');
+        expect(mockG7Core.dispatch).not.toHaveBeenCalled();
+    });
+
+    // @scenario surface=personal_payment_pay_handler
     // @effects personal_payment_pay_5xx_toast
     it('5xx — 화면에 남기지 않고 토스트로만 알린다', async () => {
         mockG7Core.api.post.mockRejectedValue({ response: { status: 500, data: { message: 'Server Error' } } });
@@ -263,6 +296,21 @@ describe('buildPersonalPaymentPayBody', () => {
         });
         expect(buildPersonalPaymentPayBody({ paymentMethod: 'card', expectedAmount: 5000, ...receipt }).cash_receipt).toBeUndefined();
         expect(buildPersonalPaymentPayBody({ paymentMethod: 'vbank', expectedAmount: 5000, ...receipt, cashReceiptRequested: false }).cash_receipt).toBeUndefined();
+    });
+
+    // @scenario surface=personal_payment_pay_handler
+    // @effects personal_payment_pay_guest_privacy_consent
+    it('동의 두 키(guest_privacy_agreed·guest_privacy_text)는 동의를 받는 화면(문구가 있을 때)만 싣는다 — 회원 개인결제는 싣지 않는다', () => {
+        const guest = buildPersonalPaymentPayBody({ paymentMethod: 'card', expectedAmount: 5000, guestPrivacyText: '수집 항목: 이름', guestPrivacyAgreed: true });
+        expect(guest.guest_privacy_agreed).toBe(true);
+        expect(guest.guest_privacy_text).toBe('수집 항목: 이름');
+
+        const unchecked = buildPersonalPaymentPayBody({ paymentMethod: 'card', expectedAmount: 5000, guestPrivacyText: '수집 항목: 이름' });
+        expect(unchecked.guest_privacy_agreed).toBe(false);
+
+        const member = buildPersonalPaymentPayBody({ paymentMethod: 'card', expectedAmount: 5000, guestPrivacyText: '', guestPrivacyAgreed: true });
+        expect(member).not.toHaveProperty('guest_privacy_agreed');
+        expect(member).not.toHaveProperty('guest_privacy_text');
     });
 
     // @scenario surface=personal_payment_pay_handler
