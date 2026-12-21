@@ -771,6 +771,11 @@ class OrderCalculationService
 
             // 각 상품옵션에 지정된 쿠폰 적용
             foreach ($itemCoupons as $optionId => $couponIds) {
+                // 이번 계산에 없는 줄(부분취소로 다 빠진 줄)의 쿠폰은 적용하지 않는다. 빈 줄에 0원으로 「적용」하면
+                // 재계산 적용 목록에 남아 쿠폰 반환(detectRestoredCoupons)에서 빠지고, 고객 쿠폰이 전체 취소 때까지 묶인다.
+                if (! isset($discountedItems[$optionId])) {
+                    continue;
+                }
                 foreach ($couponIds as $couponIssueId) {
                     if (! isset($couponIssueMap[$couponIssueId])) {
                         continue;
@@ -1057,6 +1062,14 @@ class OrderCalculationService
                 $input?->paymentMethod,
                 (array) $this->settingsService->getSetting('mileage.no_earn_payment_methods', [])
             ));
+
+        // 비회원 주문은 적립 대상이 아니다 — 적립 발행(`UserMileageService::earnForOrderOption()`)이 회원 ID 없는 주문을 건너뛰므로
+        // 「적립 예정」도 0 이어야 받지 못할 적립금을 주문서·완료 화면·주문 상세에 보이지 않는다. 재계산(스냅샷 모드)은 입력에
+        // 회원 ID 를 싣지 않으므로 조정 서비스가 남긴 비회원 표시(`metadata.guest_order`)를 본다.
+        $snapshotRecalc = $input?->mileagePolicySnapshot !== null || ($input?->metadata['snapshot_mode'] ?? false);
+        $noEarnForThisOrder = $noEarnForThisOrder || ($input !== null && ($snapshotRecalc
+            ? (bool) ($input->metadata['guest_order'] ?? false)
+            : $input->userId === null));
 
         // 같은 상품옵션 라인이 여럿이면(상태·클레임 분할 뒤 재계산) 결과는 키 하나로 합쳐진다. 정액 적립은
         // 키 전체 수량에 곱해야 한다 — 라인 수량을 키에 대입하면 마지막 라인 수량만 남는다(S-Q26-c).

@@ -209,7 +209,8 @@ class OrderReturnService
             chargeMethod: $chargeMethod,
         );
 
-        $result = $this->adjustmentService->preview($order, $adjustment, $refundPriority);
+        // 앞서 끝난 반품 줄은 이미 빠진 줄로 본다 — 이번 신청 몫만 넘기는 경로다(`OrderAdjustmentService::calculate()`).
+        $result = $this->adjustmentService->preview($order, $adjustment, $refundPriority, closeReturnedRows: true);
 
         $refundBeforeDeduction = $this->refundBeforeDeduction($order, $claimItems, $adjustment, $result, $refundPriority);
 
@@ -281,6 +282,7 @@ class OrderReturnService
             $order,
             new ReturnAdjustment(returnItems: $claimItems, collectionFee: 0, chargeMethod: null),
             $refundPriority,
+            closeReturnedRows: true,
         );
 
         return (float) $withoutDeduction->getTotalRefundAmount();
@@ -383,6 +385,7 @@ class OrderReturnService
                 $lockedOrder,
                 new ReturnAdjustment(returnItems: $claimItems, collectionFee: $shippingFee->fee, chargeMethod: $chargeMethod),
                 $refundPriority,
+                closeReturnedRows: true,
             );
 
             $return = $this->returnRepository->create([
@@ -3344,6 +3347,7 @@ class OrderReturnService
                     $order,
                     new ReturnAdjustment(returnItems: $claimItems, collectionFee: $shippingFee->fee, chargeMethod: $chargeMethod),
                     $refundPriority,
+                    closeReturnedRows: true,
                 );
                 $updates['original_calculation_snapshot'] = $frozen->originalSnapshot;
                 $updates['recalculated_snapshot'] = $frozen->recalculatedSnapshot;

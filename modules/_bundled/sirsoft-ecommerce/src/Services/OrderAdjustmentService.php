@@ -43,6 +43,12 @@ use Modules\Sirsoft\Ecommerce\Support\VatCalculator;
  */
 class OrderAdjustmentService
 {
+    /** 이번 계산에서 이번 대상이 아닌 반품완료 줄을 이미 빠진 줄로 보는지 (`calculate()` 인자) */
+    private bool $closeReturnedRows = false;
+
+    /** @var array<int, true> 이번 계산의 변경 대상 주문상품 행 ID */
+    private array $currentAdjustmentRowIds = [];
+
     /**
      * @param  OrderCalculationService  $calculationService  주문 계산 서비스
      * @param  CurrencyConversionService  $currencyService  통화 변환 서비스
@@ -172,15 +178,46 @@ class OrderAdjustmentService
     /**
      * 주문 변경에 따른 금액 차이를 계산합니다.
      *
+     * `$closeReturnedRows` 를 켜면 반품완료(`RETURNED`)로 끝난 줄 가운데 이번 변경 대상이 아닌 줄을 취소·교환완료 줄처럼
+     * **이미 빠진 줄**로 본다 — 기준선이 「앞 반품이 빠진 주문」이 되어 이번 줄 값만 나온다. 반품 신청·미리보기와 취소처럼
+     * 이번 변경 몫만 넘기는 경로가 켠다. 반품 완료 경로는 주문 전체 누적 반품분을 넘기고 앞 신청서 몫을 차분으로 빼므로
+     * (`OrderReturnService::completeReturn()`) 끄고 쓴다 — 거기서 켜면 앞 신청서 몫 계산에서 이번 줄이 먼저 빠져 차분이 어긋난다.
+     *
      * @param  Order  $order  대상 주문 (옵션, 배송 관계 로드 필요)
      * @param  OrderAdjustment  $adjustment  변경 정보
      * @param  RefundPriorityEnum  $refundPriority  환불 우선순위
+     * @param  bool  $closeReturnedRows  이번 대상이 아닌 반품완료 줄을 이미 빠진 줄로 볼지
      * @return AdjustmentResult 계산 결과
      */
     public function calculate(
         Order $order,
         OrderAdjustment $adjustment,
         RefundPriorityEnum $refundPriority = RefundPriorityEnum::PG_FIRST,
+        bool $closeReturnedRows = false,
+    ): AdjustmentResult {
+        $previous = [$this->closeReturnedRows, $this->currentAdjustmentRowIds];
+        $this->closeReturnedRows = $closeReturnedRows;
+        $this->currentAdjustmentRowIds = array_fill_keys(array_map('intval', array_keys($this->buildExcludedMap($adjustment->getExcludedItems()))), true);
+
+        try {
+            return $this->calculateAdjustment($order, $adjustment, $refundPriority);
+        } finally {
+            [$this->closeReturnedRows, $this->currentAdjustmentRowIds] = $previous;
+        }
+    }
+
+    /**
+     * 주문 변경에 따른 금액 차이를 계산합니다. (`calculate()` 본문 — 반품완료 줄 취급은 호출 상태를 따른다)
+     *
+     * @param  Order  $order  대상 주문 (옵션, 배송 관계 로드 필요)
+     * @param  OrderAdjustment  $adjustment  변경 정보
+     * @param  RefundPriorityEnum  $refundPriority  환불 우선순위
+     * @return AdjustmentResult 계산 결과
+     */
+    private function calculateAdjustment(
+        Order $order,
+        OrderAdjustment $adjustment,
+        RefundPriorityEnum $refundPriority,
     ): AdjustmentResult {
         $order->loadMissing(['options', 'shippings', 'payment']);
 
@@ -415,14 +452,16 @@ class OrderAdjustmentService
      * @param  Order  $order  대상 주문
      * @param  OrderAdjustment  $adjustment  변경 정보
      * @param  RefundPriorityEnum  $refundPriority  환불 우선순위
+     * @param  bool  $closeReturnedRows  이번 대상이 아닌 반품완료 줄을 이미 빠진 줄로 볼지 (`calculate()` 참조)
      * @return AdjustmentResult 계산 결과
      */
     public function preview(
         Order $order,
         OrderAdjustment $adjustment,
         RefundPriorityEnum $refundPriority = RefundPriorityEnum::PG_FIRST,
+        bool $closeReturnedRows = false,
     ): AdjustmentResult {
-        return $this->calculate($order, $adjustment, $refundPriority);
+        return $this->calculate($order, $adjustment, $refundPriority, $closeReturnedRows);
     }
 
     /**
@@ -532,7 +571,20 @@ class OrderAdjustmentService
             $option->option_status,
             [OrderStatusEnum::CANCELLED, OrderStatusEnum::EXCHANGED],
             true,
-        ));
+        ) || $this->isClosedReturnedRow($option));
+    }
+
+    /**
+     * 이번 계산이 이미 빠진 줄로 보는 반품완료 줄인지 — `calculate()` 의 `$closeReturnedRows` 가 켜졌고 이번 변경 대상이 아닌 줄.
+     *
+     * @param  OrderOption  $option  주문상품 행
+     * @return bool 이미 빠진 줄이면 true
+     */
+    private function isClosedReturnedRow(OrderOption $option): bool
+    {
+        return $this->closeReturnedRows
+            && $option->option_status === OrderStatusEnum::RETURNED
+            && ! isset($this->currentAdjustmentRowIds[(int) $option->id]);
     }
 
     /**
@@ -885,7 +937,8 @@ class OrderAdjustmentService
      *
      * 규칙: 원 행이 아직 교환 진행 중이면 원 행이 회계 주체이고 후속 행은 뺀다(재발송중~완료 전
      * 구간). 원 행이 교환완료로 닫히면 후속 행이 주체가 되고 원 행을 뺀다. 반품완료(`RETURNED`)는
-     * 승계 행이 없으므로 종전대로 잔여로 센다.
+     * 승계 행이 없으므로 종전대로 잔여로 센다 — 단, `calculate()` 가 `$closeReturnedRows` 로 불리면 이번 변경 대상이
+     * 아닌 반품완료 줄은 이미 빠진 줄로 본다.
      *
      * @param  Order  $order  주문
      * @param  array  $excludedMap  제외 맵
@@ -912,6 +965,11 @@ class OrderAdjustmentService
 
             // 교환완료로 닫힌 원 행은 후속 행이 승계한다.
             if ($option->option_status === OrderStatusEnum::EXCHANGED) {
+                continue;
+            }
+
+            // 앞서 반품이 끝난 줄 — 이번 변경 대상이 아니면 이미 빠진 줄이다(`calculate()` 의 `$closeReturnedRows`).
+            if ($this->isClosedReturnedRow($option)) {
                 continue;
             }
 
@@ -1001,6 +1059,11 @@ class OrderAdjustmentService
         // 쿠폰 스냅샷 구성 (스냅샷 모드에서 쿠폰 규칙 복원용)
         $couponSnapshots = $this->buildCouponSnapshotsFromOrder($order);
 
+        // 교환품(후속 행)은 다른 옵션이라 상품 옵션 ID 가 바뀐다. 판매가 할인은 행 스냅샷을 물려받지만 쿠폰 적용 줄은 주문
+        // 스냅샷에 원래 옵션 ID 로만 묶여 있어, 그대로 두면 재계산에서 교환품의 쿠폰 할인이 빠진다 — 교환품을 반품·취소하면
+        // 쿠폰 할인만큼 더 돌려준다. 원래 줄의 상품쿠폰·쿠폰 적용 줄을 교환품 옵션에도 잇는다.
+        [$itemCoupons, $couponSnapshots] = $this->carryCouponsToSuccessors($order, $exchangedSourceIds, $itemCoupons, $couponSnapshots);
+
         return new CalculationInput(
             items: $items,
             couponIssueIds: $couponIssueIds,
@@ -1016,6 +1079,8 @@ class OrderAdjustmentService
                 'coupon_snapshots' => $couponSnapshots,
                 'currency_snapshot' => $order->currency_snapshot,
                 'line_order_option_ids' => $lineOrderOptionIds,
+                // 비회원 주문 — 재계산 입력엔 회원 ID 가 없어 적립 예정 제외를 이 표시로 정한다
+                'guest_order' => $order->user_id === null,
             ],
             // 판매가 할인·등급 정책 스냅샷 — 현재 규칙·등급을 읽지 않는다
             saleDiscountContext: $this->buildSaleDiscountSnapshotContext($order),
@@ -1025,6 +1090,64 @@ class OrderAdjustmentService
             // 바꾼 기준이 소급 적용돼, 취소하지 않은 잔여분의 적립액이 취소 처리만으로 달라진다.
             mileagePolicySnapshot: $order->mileage_policy_snapshot,
         );
+    }
+
+    /**
+     * 교환완료된 원 행의 상품쿠폰(상품별 슬롯)과 쿠폰 스냅샷의 적용 줄을 교환품의 상품 옵션에도 잇습니다.
+     *
+     * 원 행 일부만 교환하면 원래 옵션 줄과 교환품 줄이 함께 남으므로 원래 키는 지우지 않고 교환품 키를 더한다.
+     * 같은 옵션으로 교환하면(옵션 ID 가 같으면) 할 일이 없다.
+     *
+     * @param  Order  $order  주문 (options 로드됨)
+     * @param  array<int, int>  $exchangedSourceIds  교환완료 원 행 ID
+     * @param  array<int|string, array<int, int>>  $itemCoupons  상품 옵션 ID → 쿠폰 발급 ID
+     * @param  array<int, array<string, mixed>>  $couponSnapshots  쿠폰 발급 ID → 규칙 스냅샷
+     * @return array{0: array<int|string, array<int, int>>, 1: array<int, array<string, mixed>>} [상품쿠폰, 쿠폰 스냅샷]
+     */
+    private function carryCouponsToSuccessors(Order $order, array $exchangedSourceIds, array $itemCoupons, array $couponSnapshots): array
+    {
+        $successorOptionIds = [];
+        foreach ($order->options as $option) {
+            if (! $option->isExchanged() || ! in_array((int) $option->source_option_id, $exchangedSourceIds, true)) {
+                continue;
+            }
+            $source = $order->options->find((int) $option->source_option_id);
+            if ($source !== null && (int) $source->product_option_id !== (int) $option->product_option_id) {
+                $successorOptionIds[(int) $source->product_option_id][] = (int) $option->product_option_id;
+            }
+        }
+        if ($successorOptionIds === []) {
+            return [$itemCoupons, $couponSnapshots];
+        }
+
+        foreach ($successorOptionIds as $sourceOptionId => $newOptionIds) {
+            $issueIds = (array) ($itemCoupons[$sourceOptionId] ?? []);
+            if ($issueIds === []) {
+                continue;
+            }
+            foreach ($newOptionIds as $newOptionId) {
+                $itemCoupons[$newOptionId] = array_values(array_unique(array_merge((array) ($itemCoupons[$newOptionId] ?? []), $issueIds)));
+            }
+        }
+
+        foreach ($couponSnapshots as $issueId => $snapshot) {
+            $applied = $snapshot['applied_items'] ?? null;
+            if (! is_array($applied)) {
+                continue;
+            }
+            $present = array_map('intval', array_column($applied, 'product_option_id'));
+            foreach ($applied as $item) {
+                foreach ($successorOptionIds[(int) ($item['product_option_id'] ?? 0)] ?? [] as $newOptionId) {
+                    if (! in_array($newOptionId, $present, true)) {
+                        $applied[] = ['product_option_id' => $newOptionId, 'discount_amount' => 0];
+                        $present[] = $newOptionId;
+                    }
+                }
+            }
+            $couponSnapshots[$issueId]['applied_items'] = $applied;
+        }
+
+        return [$itemCoupons, $couponSnapshots];
     }
 
     /**

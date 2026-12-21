@@ -255,7 +255,8 @@ class OrderCancellationService
 
         $adjustment = CancellationAdjustment::fromArray($cancelItems);
 
-        return $this->adjustmentService->preview($this->withRecordedDepositHeader($order), $adjustment, $refundPriority);
+        // 앞서 끝난 반품 줄은 이미 빠진 줄로 본다 — 취소는 이번 몫만 넘긴다(`OrderAdjustmentService::calculate()`).
+        return $this->adjustmentService->preview($this->withRecordedDepositHeader($order), $adjustment, $refundPriority, closeReturnedRows: true);
     }
 
     /**

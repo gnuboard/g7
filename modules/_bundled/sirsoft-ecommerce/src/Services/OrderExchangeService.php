@@ -256,7 +256,8 @@ class OrderExchangeService
             $this->buildSubstitutionsFromPlans($plans),
         );
 
-        $result = $this->adjustmentService->preview($order, $adjustment, $refundPriority);
+        // 앞서 끝난 반품 줄은 이미 빠진 줄로 본다 — 이번 신청 몫만 넘기는 경로다(`OrderAdjustmentService::calculate()`).
+        $result = $this->adjustmentService->preview($order, $adjustment, $refundPriority, closeReturnedRows: true);
 
         return [
             'shipping_fee' => $shippingFee,
@@ -390,6 +391,7 @@ class OrderExchangeService
                     $this->buildSubstitutionsFromPlans($plans),
                 ),
                 $refundPriority,
+                closeReturnedRows: true,
             );
 
             $created = $this->exchangeRepository->create([
@@ -4459,6 +4461,7 @@ class OrderExchangeService
                     ),
                     // 동결 스냅샷은 접수 때와 같은 우선순위로 다시 낸다(저장값 없으면 종전 PG 우선).
                     $this->refundPriorityOf($locked),
+                    closeReturnedRows: true,
                 ));
 
                 $updates['shipping_fee_mode'] = $shippingFee->mode;
