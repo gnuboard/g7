@@ -5,13 +5,18 @@ description: |
   옮기는 FormRequest 의 본문 행 삭제)은 대부분 `@generated` 블록 안에 있다. 생성기를 실측 없이 돌리되 파일 쓰기만 가로채
   메모리에서 비교한다(문서·개발 데이터 무변경). 교정한 블록 98개는 바이트까지 같고, 교정 문서 11개의 모든 생성 블록은
   인증 줄과 오류 표가 같아야 한다.
+  부채 G1~G3(2026-12-21): 모듈 문서 전부가 검증·오류 상세 키를 응답 봉투 그대로(최상위 `errors`) 적고,
+  모든 라우트 도메인에 생성기가 쓰는 문서 파일이 있다(`api:docgen --check` 「문서 파일 없음」 0).
 
 axes:
   case:
     - module_api_docs_regeneration
+    - module_api_docs_envelope_key
 
 effects:
   - regeneration_keeps_human_corrections  # 교정 블록 바이트 유지 · 교정 문서의 인증 줄·오류 표 유지
+  - module_api_docs_use_top_level_errors_key  # docs/api 전 파일에 `error.errors` 0
+  - every_route_domain_has_doc_file  # --check 「문서 파일 없음」 0 (exhibition-categories·exhibition-image 분리)
 
 test_files:
   - modules/_bundled/sirsoft-ecommerce/tests/Feature/Documentation/ApiDocRegenerationStabilityTest.php

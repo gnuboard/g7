@@ -427,6 +427,111 @@
 
 ---
 
+### POST /api/modules/sirsoft-ecommerce/admin/claim-payments/{paymentNumber}/resolve-refund-result
+<!-- @generated:start:api.modules.sirsoft-ecommerce.admin.claims.claim-payments.resolve-refund-result -->
+- **라우트명**: `api.modules.sirsoft-ecommerce.admin.claims.claim-payments.resolve-refund-result`
+- **컨트롤러**: `Modules\Sirsoft\Ecommerce\Http\Controllers\Admin\ClaimController@resolveClaimPaymentRefundResult`
+- **인증/권한**: `auth:sanctum` + `permission:sirsoft-ecommerce.claims.execute-refund`
+
+**요청 파라미터**
+
+| 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
+| --- | --- | --- | --- | --- | --- |
+| paymentNumber | path | string | 예 | — | 대상 payment number의 식별자 |
+| resolution | body | string | 예 | — | 결과 불명 처리 (`settled` PG 관리 화면에서 취소 확인 — PG 를 부르지 않고 시도 금액을 환급으로 기록 · `not_refunded` 취소 안 됨 — 표식만 지워 다음 환급 때 PG 를 다시 부름) |
+
+**요청 예시**
+
+```http
+POST /api/modules/sirsoft-ecommerce/admin/claim-payments/{paymentNumber}/resolve-refund-result HTTP/1.1
+Host: api.example.com
+Accept: application/json
+Authorization: Bearer {YOUR_TOKEN}
+Content-Type: application/json
+
+{
+    "resolution": "예시값"
+}
+```
+
+**응답 필드** (`data` 내부)
+
+_단건 응답: `data` 객체의 필드 (결과 불명 표식을 닫은 결제 건). `claim_payment` 의 필드 전체는 [ClaimPaymentResource](#claim-payment-resource) 표와 같습니다._
+
+| 필드 | 타입 | 실측 예시값 | 용도/설명 |
+| --- | --- | --- | --- |
+| claim_payment | object | `{"id":12,"payment_number":"CP20261215-1435226549",…}` | 처리된 추가결제 건 ([ClaimPaymentResource](#claim-payment-resource)) |
+| claim_payment.payment_number | string | `CP20261215-1435226549` | 결제번호 (경로의 `paymentNumber`) |
+| claim_payment.payment_status | string | `refunded` | 처리 뒤 결제 상태 — `settled` 로 전액 환급이 기록되면 `refunded`, 일부면 `paid`, `not_refunded` 면 그대로 |
+| claim_payment.refunded_amount | number | `3000` | 환급 누적액 — `settled` 면 시도 금액(순수납액 한도)만큼 늘어난다 |
+| claim_payment.net_paid_amount | number | `0` | 순수납액 (수납 총액 − 환급 누적액) |
+| claim_payment.pg_error_code | string\|null | `null` | 결과 불명 표식 — 처리 뒤에는 늘 `null` |
+| claim_payment.refunded_at | string\|null | `2026-12-21T02:10:04+00:00` | 마지막 환급 일시 (ISO 8601) — `settled` 로 환급이 기록될 때 갱신 |
+
+**응답 예시**
+
+```http
+HTTP/1.1 200
+```
+
+```json
+{
+    "success": true,
+    "message": "추가결제 환급 결과를 처리했습니다.",
+    "data": {
+        "claim_payment": {
+            "id": 12,
+            "payment_number": "CP20261215-1435226549",
+            "payable_type": "return",
+            "payable_id": 31,
+            "payment_method": "card",
+            "payment_method_label": "신용카드",
+            "pg_provider": "kginicis",
+            "payment_status": "refunded",
+            "payment_status_label": "환급완료",
+            "payment_status_variant": "info",
+            "amount": 3000,
+            "amount_formatted": "3,000원",
+            "points_amount": 0,
+            "points_amount_formatted": "0원",
+            "total_amount": 3000,
+            "total_amount_formatted": "3,000원",
+            "refunded_amount": 3000,
+            "refunded_amount_formatted": "3,000원",
+            "net_paid_amount": 0,
+            "net_paid_amount_formatted": "0원",
+            "currency_code": "KRW",
+            "mc_amount": {
+                "KRW": 3000
+            },
+            "transaction_id": "StdpayCARDINIpayTest20261215143522",
+            "pg_error_code": null,
+            "is_pending": false,
+            "is_paid": false,
+            "paid_at": "2026-12-15T05:35:22+00:00",
+            "paid_at_formatted": "2026-12-15 14:35",
+            "refunded_at": "2026-12-21T02:10:04+00:00",
+            "refunded_at_formatted": "2026-12-21 11:10",
+            "created_at": "2026-12-15 14:34"
+        }
+    }
+}
+```
+
+**에러 응답**
+
+| 상태코드 | 의미 | 발생 조건 |
+| --- | --- | --- |
+| 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
+| 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.claims.execute-refund`)이 없는 경우 |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
+| 404 | Not Found | path 파라미터에 해당하는 리소스가 없는 경우 |
+
+<!-- @generated:end -->
+
+**설명** 클레임 추가결제 건(교환·반품 배송비 등)의 PG 환급이 결과 불명으로 끝나 표식이 남았을 때, 운영자가 PG 관리 화면에서 확인한 결과(`resolution`)로 표식을 닫습니다. `settled` 는 PG 호출 없이 환급으로 기록하고, `not_refunded` 는 표식만 지워 다음 환급이 PG 를 다시 부르게 합니다. 표식이 없는 결제 건이면 도메인 오류로 거절되며, 성공하면 `data.claim_payment` 에 처리된 결제 건을 돌려줍니다.
+
+
 ### GET /api/modules/sirsoft-ecommerce/admin/claims
 <!-- @generated:start:api.modules.sirsoft-ecommerce.admin.claims.index -->
 - **라우트명**: `api.modules.sirsoft-ecommerce.admin.claims.index`
@@ -447,6 +552,7 @@
 | charge_methods | query | array | 아니오 | — | 청구 방식 필터 (`pay_on_request`, `pay_on_approval`, `deduct_from_refund`). `type` 이 `cancel`, `refund` 이면 보낼 수 없다(422) |
 | reason_code | query | string | 아니오 | max 50 | 사유 코드 (취소는 취소 사유 유형과 대조) |
 | requester_type | query | string | 아니오 | `member`, `guest` | 회원 구분 (`member` 회원 신청, `guest` 비회원 신청) |
+| requester_uuid | query | string | 아니오 | — | 신청 회원 UUID — 그 회원 주문의 클레임만 조회 (UUID 형식, 회원 메뉴 「이 회원으로 검색」) |
 | request_source | query | string | 아니오 | `admin`, `customer` | 접수 출처 (`admin` 판매자 접수, `customer` 고객 신청). `type=cancel` 이면 보낼 수 없다(422) |
 | collection_overdue | query | boolean | 아니오 | — | 선교환 반송 기한 경과 건만. `type=exchange` 전용 (그 밖 422) |
 | pending_refund | query | boolean | 아니오 | — | 완료됐는데 환불신청서가 연결되지 않은 상품이 있는 신청서만. `type` 이 `exchange`, `return` 일 때만 (그 밖 422) |
@@ -460,7 +566,7 @@
 **요청 예시**
 
 ```http
-GET /api/modules/sirsoft-ecommerce/admin/claims?type=%EC%98%88%EC%8B%9C%EA%B0%92&statuses=%EC%98%88%EC%8B%9C%EA%B0%92&from=2026-01-01&to=2026-01-01&search_field=claim_number&search_keyword=%EC%98%88%EC%8B%9C%EA%B0%92&fault_types=%EC%98%88%EC%8B%9C%EA%B0%92&charge_methods=%EC%98%88%EC%8B%9C%EA%B0%92&reason_code=%EC%98%88%EC%8B%9C%EA%B0%92&requester_type=member&request_source=admin&collection_overdue=1&pending_refund=1&min_amount=1&max_amount=1&currency_code=%EC%98%88%EC%8B%9C%EA%B0%92&charge_payment_methods=%EC%98%88%EC%8B%9C%EA%B0%92&page=1&per_page=1 HTTP/1.1
+GET /api/modules/sirsoft-ecommerce/admin/claims?type=%EC%98%88%EC%8B%9C%EA%B0%92&statuses=%EC%98%88%EC%8B%9C%EA%B0%92&from=2026-01-01&to=2026-01-01&search_field=claim_number&search_keyword=%EC%98%88%EC%8B%9C%EA%B0%92&fault_types=%EC%98%88%EC%8B%9C%EA%B0%92&charge_methods=%EC%98%88%EC%8B%9C%EA%B0%92&reason_code=%EC%98%88%EC%8B%9C%EA%B0%92&requester_type=member&request_source=admin&collection_overdue=1&pending_refund=1&min_amount=1&max_amount=1&currency_code=%EC%98%88%EC%8B%9C%EA%B0%92&charge_payment_methods=%EC%98%88%EC%8B%9C%EA%B0%92&page=1&per_page=1&requester_uuid=%EC%98%88%EC%8B%9C%EA%B0%92 HTTP/1.1
 Host: api.example.com
 Accept: application/json
 Authorization: Bearer {YOUR_TOKEN}
@@ -479,6 +585,7 @@ _목록 응답: `data.data[]` 배열 항목의 필드 + `data.pagination`._
 | order_id | integer | `470` | order 식별자 (연관 리소스 참조) |
 | order_number | string | `20261010-0819090090` | 원 주문 번호 |
 | requester_name | string | `조은서` | 신청자 표기 (주문자명, 비회원 신청도 값이 있다) |
+| requester_uuid | string | `a37b1f46-7c34-42f9-b364-ef57627140aa` | 주문 회원 UUID (신청자 메뉴 「회원 정보 보기」·「이 회원으로 검색」의 근거, 비회원 주문이면 `null`) |
 | requested_by | integer | `3967` | 신청 회원 ID (비회원 신청과 판매자 접수는 `null`, 취소는 취소 처리자) |
 | is_guest_request | boolean | `false` | guest request 여부 |
 | status | string | `withdrawn` | 상태 값 (도메인별 상태 집합 — 사람이 읽는 라벨은 status_label, UI 변형은 status_variant 참조) |
@@ -608,7 +715,7 @@ HTTP/1.1 200
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.claims.read`)이 없거나, 신청서가 속한 주문이 운영자의 권한 범위 밖인 경우 (`auth.scope_denied`) |
-| 422 | Unprocessable Entity | 유형에 맞지 않는 필터를 보낸 경우(예: `type=cancel` 에 `fault_types`), 다른 유형의 상태 값, 어휘 밖 통화 등 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | 유형에 맞지 않는 필터를 보낸 경우(예: `type=cancel` 에 `fault_types`), 다른 유형의 상태 값, 어휘 밖 통화 등 (`errors` 에 필드별 메시지) |
 | 500 | Internal Server Error | 처리 중 예외 (`messages.claims.operation_failed`, 원인 요약은 `errors.detail`) |
 
 <!-- @generated:end -->
@@ -722,7 +829,7 @@ HTTP/1.1 200
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.claims.update-status`)이 없거나, 대상 중 하나라도 권한 범위 밖인 경우 (`auth.scope_denied`, 전량 거부) |
-| 422 | Unprocessable Entity | 요청 검증 실패 (어휘 밖 상태, `ids` 1~100건 위반, 송장 누락이나 중복, 완료 옵션 누락 등 — `error.errors`), 완료 처리 중 쿠폰, 재고, 마일리지 복원 실패로 되돌린 경우 (`messages.claims.side_effect_failed`) |
+| 422 | Unprocessable Entity | 요청 검증 실패 (어휘 밖 상태, `ids` 1~100건 위반, 송장 누락이나 중복, 완료 옵션 누락 등 — `errors`), 완료 처리 중 쿠폰, 재고, 마일리지 복원 실패로 되돌린 경우 (`messages.claims.side_effect_failed`) |
 | 500 | Internal Server Error | 처리 중 예외 (`messages.claims.operation_failed`, 원인 요약은 `errors.detail`) |
 
 <!-- @generated:end -->
@@ -835,7 +942,7 @@ HTTP/1.1 200
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.claims.update-status`)이 없거나, 대상 중 하나라도 권한 범위 밖인 경우 (`auth.scope_denied`) |
-| 422 | Unprocessable Entity | `claim_type` 이 교환, 반품이 아님, `claims` 누락이나 100건 초과, `item_ids` 200건 초과나 그 신청서 소속이 아닌 행, `create_refund_request` 누락 (`error.errors`) |
+| 422 | Unprocessable Entity | `claim_type` 이 교환, 반품이 아님, `claims` 누락이나 100건 초과, `item_ids` 200건 초과나 그 신청서 소속이 아닌 행, `create_refund_request` 누락 (`errors`) |
 | 500 | Internal Server Error | 처리 중 예외 (`messages.claims.operation_failed`, 원인 요약은 `errors.detail`) |
 
 <!-- @generated:end -->
@@ -1229,7 +1336,7 @@ HTTP/1.1 200
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.claims.read`)이 없거나, 신청서가 속한 주문이 운영자의 권한 범위 밖인 경우 (`auth.scope_denied`) |
-| 422 | Unprocessable Entity | `per_page` 가 1~100 밖이거나 `sort_order` 가 `asc`, `desc` 가 아닌 경우 (`error.errors`) |
+| 422 | Unprocessable Entity | `per_page` 가 1~100 밖이거나 `sort_order` 가 `asc`, `desc` 가 아닌 경우 (`errors`) |
 | 404 | Not Found | 그 번호의 신청서가 없는 경우 (`exceptions.claim_not_found`) |
 
 <!-- @generated:end -->
@@ -1306,7 +1413,7 @@ HTTP/1.1 200
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.claims.update-status`)이 없거나, 신청서가 속한 주문이 운영자의 권한 범위 밖인 경우 (`auth.scope_denied`) |
-| 422 | Unprocessable Entity | `mode` 가 어휘 밖인 경우 (`error.errors`), 선교환 설정이 꺼진 경우 (`claim_advance_exchange_disabled`), 바꿀 수 없는 단계이거나 재발송 송장이 붙은 경우 (`claim_exchange_mode_not_changeable`), 회수 송장이 붙은 선교환을 일반으로 되돌리려는 경우 (`claim_exchange_mode_locked_by_collection`) |
+| 422 | Unprocessable Entity | `mode` 가 어휘 밖인 경우 (`errors`), 선교환 설정이 꺼진 경우 (`claim_advance_exchange_disabled`), 바꿀 수 없는 단계이거나 재발송 송장이 붙은 경우 (`claim_exchange_mode_not_changeable`), 회수 송장이 붙은 선교환을 일반으로 되돌리려는 경우 (`claim_exchange_mode_locked_by_collection`) |
 | 404 | Not Found | 그 ID 의 교환 신청서가 없는 경우 (`exceptions.claim_not_found`) |
 | 500 | Internal Server Error | 처리 중 예외 (`messages.claims.operation_failed`, 원인 요약은 `errors.detail`) |
 
@@ -1407,7 +1514,7 @@ HTTP/1.1 200
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.claims.read`)이 없거나, 주문이 운영자의 주문 조회 범위 밖인 경우 (`auth.scope_denied`) |
-| 422 | Unprocessable Entity | `refund_id` 와 `items` 를 함께 보낸 경우, 주문 소속이 아닌 옵션이 섞인 경우 (`error.errors`) |
+| 422 | Unprocessable Entity | `refund_id` 와 `items` 를 함께 보낸 경우, 주문 소속이 아닌 옵션이 섞인 경우 (`errors`) |
 | 404 | Not Found | 주문이 없거나, `refund_id` 가 그 주문의 환불신청서가 아닌 경우 (`exceptions.claim_not_found`) |
 | 500 | Internal Server Error | 처리 중 예외 (`messages.claims.operation_failed`, 원인 요약은 `errors.detail`) |
 
@@ -1509,6 +1616,7 @@ HTTP/1.1 200
 | refund_bank.account_number | body | string | 아니오 | max 50 | 계좌 번호 |
 | refund_bank.holder | body | string | 아니오 | max 50 | 예금주 |
 | force_without_refund_bank | body | boolean | 아니오 | — | 계좌 없이 완료로 기록하겠다는 명시 동의 (참이면 계좌 게이트를 통과하고 송금 없이 신청서만 닫힌다) |
+| pg_result_resolution | body | string | 아니오 | — | PG 결과 불명 표식 처리 (`settled` PG 취소 확인 — 장부만 확정 · `not_refunded` 취소 안 됨 — PG 다시 호출). 앞선 실행이 결과 불명으로 끝난 신청서는 이 값 없이 실행하면 거절된다 |
 
 **요청 예시**
 
@@ -1529,7 +1637,8 @@ Content-Type: application/json
     "refund_bank.bank_code": "예시값",
     "refund_bank.account_number": "예시값",
     "refund_bank.holder": "예시값",
-    "force_without_refund_bank": true
+    "force_without_refund_bank": true,
+    "pg_result_resolution": "예시값"
 }
 ```
 
@@ -1831,6 +1940,8 @@ HTTP/1.1 200
 | redelivery_address.state | body | string | 아니오 | max 100 | 주, 도 (해외 주문) |
 | redelivery_address.country_code | body | string | 아니오 | — | 국가 코드 (ISO 3166-1 alpha-2) |
 
+> 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`sirsoft-ecommerce.admin_claim.update_on_behalf_validation_rules`).
+
 **요청 예시**
 
 ```http
@@ -1896,7 +2007,7 @@ HTTP/1.1 200
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.claims.update-status`)이 없거나, 신청서가 속한 주문이 운영자의 권한 범위 밖인 경우 (`auth.scope_denied`) |
-| 422 | Unprocessable Entity | 요청 검증 실패 (`error.errors`), 수정할 수 없는 단계 (`claim_not_editable`), 그 유형에 없는 사유 |
+| 422 | Unprocessable Entity | 요청 검증 실패 (`errors`), 수정할 수 없는 단계 (`claim_not_editable`), 그 유형에 없는 사유 |
 | 404 | Not Found | 해당 유형에 그 ID 의 신청서가 없는 경우 (`exceptions.claim_not_found`) |
 | 500 | Internal Server Error | 처리 중 예외 (`messages.claims.operation_failed`, 원인 요약은 `errors.detail`) |
 
@@ -1985,7 +2096,7 @@ HTTP/1.1 200
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.claims.update-amounts`)이 없거나, 신청서가 속한 주문이 운영자의 권한 범위 밖인 경우 (`auth.scope_denied`) |
-| 422 | Unprocessable Entity | 다른 유형의 축을 보낸 경우 (`error.errors`), 종결이나 처리중 신청서 (`claim_amounts_not_editable`), 청구 방식 누락 (`claim_charge_method_required`), 취소 가능 금액 초과 (`claim_refund_exceeds_cancellable`), 비회원 주문의 마일리지 환불 (`claim_refund_points_requires_member`) |
+| 422 | Unprocessable Entity | 다른 유형의 축을 보낸 경우 (`errors`), 종결이나 처리중 신청서 (`claim_amounts_not_editable`), 청구 방식 누락 (`claim_charge_method_required`), 취소 가능 금액 초과 (`claim_refund_exceeds_cancellable`), 비회원 주문의 마일리지 환불 (`claim_refund_points_requires_member`) |
 | 404 | Not Found | 해당 유형에 그 ID 의 신청서가 없는 경우 (`exceptions.claim_not_found`) |
 | 500 | Internal Server Error | 처리 중 예외 (`messages.claims.operation_failed`, 원인 요약은 `errors.detail`) |
 
@@ -2156,7 +2267,7 @@ HTTP/1.1 201
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.claims.update-status`)이 없거나, 신청서가 속한 주문이 운영자의 권한 범위 밖인 경우 (`auth.scope_denied`) |
-| 422 | Unprocessable Entity | 파일 형식, 용량 위반 (`error.errors`), 첨부 장수 상한(`claim.max_images`) 초과 |
+| 422 | Unprocessable Entity | 파일 형식, 용량 위반 (`errors`), 첨부 장수 상한(`claim.max_images`) 초과 |
 | 404 | Not Found | 해당 유형에 그 ID 의 신청서가 없는 경우 (`exceptions.claim_not_found`) |
 | 500 | Internal Server Error | 처리 중 예외 (`messages.claims.operation_failed`, 원인 요약은 `errors.detail`) |
 
@@ -2303,7 +2414,7 @@ HTTP/1.1 200
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.claims.update-status`)이 없거나, 신청서가 속한 주문이 운영자의 권한 범위 밖인 경우 (`auth.scope_denied`) |
-| 422 | Unprocessable Entity | `items` 형식 위반 (`error.errors`), 복구할 행이 없는 경우 (`claim_stock_restore_not_eligible`) |
+| 422 | Unprocessable Entity | `items` 형식 위반 (`errors`), 복구할 행이 없는 경우 (`claim_stock_restore_not_eligible`) |
 | 404 | Not Found | 해당 유형에 그 ID 의 신청서가 없는 경우 (`exceptions.claim_not_found`) |
 | 500 | Internal Server Error | 처리 중 예외 (`messages.claims.operation_failed`, 원인 요약은 `errors.detail`) |
 
@@ -2424,7 +2535,7 @@ HTTP/1.1 200
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.claims.update-status`)이 없거나, 신청서가 속한 주문이 운영자의 권한 범위 밖인 경우 (`auth.scope_denied`) |
-| 422 | Unprocessable Entity | 요청 검증 실패 (스칼라 배열, 다른 신청서의 행, 중복 행, 어휘 밖 상태 — `error.errors`), 환불신청서의 완료 지시 (`claim_completion_flow_required`), 쿠폰, 재고, 마일리지 복원 실패 (`messages.claims.side_effect_failed`) |
+| 422 | Unprocessable Entity | 요청 검증 실패 (스칼라 배열, 다른 신청서의 행, 중복 행, 어휘 밖 상태 — `errors`), 환불신청서의 완료 지시 (`claim_completion_flow_required`), 쿠폰, 재고, 마일리지 복원 실패 (`messages.claims.side_effect_failed`) |
 | 404 | Not Found | 신청서가 없거나 취소신청서인 경우 (`exceptions.claim_not_found`) |
 | 500 | Internal Server Error | 처리 중 예외 (`messages.claims.operation_failed`, 원인 요약은 `errors.detail`) |
 
@@ -2680,7 +2791,7 @@ HTTP/1.1 200
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.claims.update-status`)이 없거나, 신청서가 속한 주문이 운영자의 권한 범위 밖인 경우 (`auth.scope_denied`) |
-| 422 | Unprocessable Entity | 요청 검증 실패 (어휘 밖 상태, 반려 사유나 완료 옵션 누락 — `error.errors`), 전이 게이트 위반 (`claim_transition_not_allowed`), 미수납 승인 (`claim_payment_outstanding`), 청구 없는 결제 요청 (`claim_payment_not_required`), 송장 없는 회수중, 발송중 (`claim_tracking_required`), 쿠폰, 재고, 마일리지 복원 실패 (`messages.claims.side_effect_failed`) |
+| 422 | Unprocessable Entity | 요청 검증 실패 (어휘 밖 상태, 반려 사유나 완료 옵션 누락 — `errors`), 전이 게이트 위반 (`claim_transition_not_allowed`), 미수납 승인 (`claim_payment_outstanding`), 청구 없는 결제 요청 (`claim_payment_not_required`), 송장 없는 회수중, 발송중 (`claim_tracking_required`), 쿠폰, 재고, 마일리지 복원 실패 (`messages.claims.side_effect_failed`) |
 | 404 | Not Found | 해당 유형에 그 ID 의 신청서가 없는 경우 (`exceptions.claim_not_found`) |
 | 500 | Internal Server Error | 처리 중 예외 (`messages.claims.operation_failed`, 원인 요약은 `errors.detail`) |
 
@@ -2766,7 +2877,7 @@ HTTP/1.1 200
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.claims.update-status`)이 없거나, 신청서가 속한 주문이 운영자의 권한 범위 밖인 경우 (`auth.scope_denied`) |
-| 422 | Unprocessable Entity | 요청 검증 실패 (`error.errors`), 그 운송장을 가진 행이 없는 경우 (`claim_tracking_not_found`) |
+| 422 | Unprocessable Entity | 요청 검증 실패 (`errors`), 그 운송장을 가진 행이 없는 경우 (`claim_tracking_not_found`) |
 | 404 | Not Found | 해당 유형에 그 ID 의 신청서가 없는 경우 (`exceptions.claim_not_found`) |
 | 500 | Internal Server Error | 처리 중 예외 (`messages.claims.operation_failed`, 원인 요약은 `errors.detail`) |
 
@@ -2843,7 +2954,7 @@ HTTP/1.1 200
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.claims.update-status`)이 없거나, 신청서가 속한 주문이 운영자의 권한 범위 밖인 경우 (`auth.scope_denied`) |
-| 422 | Unprocessable Entity | `reason` 누락이나 2000자 초과 (`error.errors`), 철회할 수 없는 단계 (`claim_not_withdrawable`) |
+| 422 | Unprocessable Entity | `reason` 누락이나 2000자 초과 (`errors`), 철회할 수 없는 단계 (`claim_not_withdrawable`) |
 | 404 | Not Found | 해당 유형에 그 ID 의 신청서가 없는 경우 (`exceptions.claim_not_found`) |
 | 500 | Internal Server Error | 처리 중 예외 (`messages.claims.operation_failed`, 원인 요약은 `errors.detail`) |
 

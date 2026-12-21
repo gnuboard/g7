@@ -65,16 +65,16 @@ _목록 응답: `data.data[]` 배열 항목의 필드 + `data.pagination`._
 | remaining_amount | integer | `0` | 잔여 금액 (적립건만 양수, FIFO 차감으로 소진 — 미만료 잔여 합이 잔액 SSoT) |
 | remaining_amount_formatted | string | `0원` | `remaining_amount` 값의 표시용 포맷 문자열 (통화/용량/일시 등 로케일·단위 포맷) |
 | balance_after | integer | `102200` | 거래 직후 잔액 (감사용 스냅샷, 베스트에포트) |
-| order_id | null | `null` | order 식별자 (연관 리소스 참조) |
-| order_option_id | null | `null` | order option 식별자 (연관 리소스 참조) |
-| order_cancel_id | null | `null` | order cancel 식별자 (연관 리소스 참조) |
+| order_id | integer | `211` | order 식별자 (연관 리소스 참조) |
+| order_option_id | integer | `372` | order option 식별자 (연관 리소스 참조) |
+| order_cancel_id | integer | `6` | order cancel 식별자 (연관 리소스 참조) |
 | source_transaction_id | integer | `802` | source transaction 식별자 (연관 리소스 참조) |
 | granted_by | integer | `1209` | 부여 주체 식별자 (NULL=시스템 자동, user ID=관리자 수동 부여) — 관리자 응답에서만 값이 실리고 회원 마일리지 내역에서는 `null`(`granted_by_name`·`granted_by_uuid` 도 같다) |
 | granted_by_name | string | `최고관리자` | 부여 관리자의 표시 이름 (grantedByUser 관계 eager load 시에만 노출). 실명은 조건이 맞는 관리자 응답에만 `granted_by_real_name` 으로 더해진다([회원 이름과 표시 이름](README.md#회원-이름과-표시-이름)) |
 | granted_by_uuid | string | `a26219fc-94a0-4f63-9404-04c2a6ac99e4` | 부여 관리자 UUID (grantedByUser 관계 eager load 시에만 노출) |
 | user_name | string | `최고관리자` | 거래 대상 회원의 표시 이름 (user 관계 eager load 시에만 노출). 실명은 조건이 맞는 관리자 응답에만 `user_real_name` 으로 더해진다 |
 | user_uuid | string | `a26219fc-94a0-4f63-9404-04c2a6ac99e4` | 거래 대상 회원 UUID (user 관계 eager load 시에만 노출) |
-| order_number | null | `null` | 연관 주문번호 (order 관계 eager load 시에만 노출) |
+| order_number | string | `20261219-1630504778` | 연관 주문번호 (order 관계 eager load 시에만 노출) |
 | description | string | `관리자 마일리지 차감 (300원)` | 설명 (다국어 필드는 로케일별 값 객체) |
 | memo | string | `D-30 재실측` | 관리자 메모 (수동 지급/차감·적립건 편집 시 입력) — 관리자 응답에서만 값이 실리고 회원 마일리지 내역에서는 `null` |
 | expires_at | string | `2027-07-31T12:56:55+00:00` | expires 일시 |
@@ -365,7 +365,7 @@ HTTP/1.1 201
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.mileage.manage`)이 없거나, 대상 회원이 요청자의 **스코프 밖**인 경우 (`auth.scope_denied`) |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반했거나(지급 대상이 탈퇴 회원이면 `errors.user_id`), 도메인 규칙 위반(`MileageValidationException` — 예: 차감액이 잔액 초과) 시. 후자는 `message`=`마일리지 처리에 실패했습니다.` + `error.errors.general[]` 에 사유 문장 |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반했거나(지급 대상이 탈퇴 회원이면 `errors.user_id`), 도메인 규칙 위반(`MileageValidationException` — 예: 차감액이 잔액 초과) 시. 후자는 `message`=`마일리지 처리에 실패했습니다.` + `errors.general[]` 에 사유 문장 |
 
 <!-- @generated:end -->
 
@@ -433,7 +433,7 @@ HTTP/1.1 200
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.mileage.manage`)이 없거나, 대상 회원·적립건(하나라도)이 요청자의 **스코프 밖**인 경우 (`auth.scope_denied`) |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지), 또는 고른 적립건 중 탈퇴 회원의 것이 있는 경우(전량 거부 — `message`=`마일리지 처리에 실패했습니다.` + `error.errors.general[]`=「탈퇴한 회원의 적립건은 유효기간을 연장할 수 없습니다.」) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지), 또는 고른 적립건 중 탈퇴 회원의 것이 있는 경우(전량 거부 — `message`=`마일리지 처리에 실패했습니다.` + `errors.general[]`=「탈퇴한 회원의 적립건은 유효기간을 연장할 수 없습니다.」) |
 
 <!-- @generated:end -->
 
@@ -567,7 +567,7 @@ HTTP/1.1 200
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.mileage.manage`)이 없거나, 적립건의 회원이 요청자의 **스코프 밖**인 경우 (`auth.scope_denied`) |
 | 404 | Not Found | path 파라미터에 해당하는 리소스가 없는 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반했거나, 도메인 규칙 위반(`MileageValidationException`) 시. `message`=`마일리지 처리에 실패했습니다.` + `error.errors.general[]` 에 사유 문장 — 거래 없음(`마일리지 거래를 찾을 수 없습니다.`), 적립계 아님(`적립 거래만 수정할 수 있습니다.`), 소멸/전액 사용된 적립건(`이미 소멸되었거나 모두 사용된 적립건은 유효기간을 변경할 수 없습니다.`), 만료일이 적립일시 이전(`유효기간은 적립일시보다 이전일 수 없습니다.`) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반했거나, 도메인 규칙 위반(`MileageValidationException`) 시. `message`=`마일리지 처리에 실패했습니다.` + `errors.general[]` 에 사유 문장 — 거래 없음(`마일리지 거래를 찾을 수 없습니다.`), 적립계 아님(`적립 거래만 수정할 수 있습니다.`), 소멸/전액 사용된 적립건(`이미 소멸되었거나 모두 사용된 적립건은 유효기간을 변경할 수 없습니다.`), 만료일이 적립일시 이전(`유효기간은 적립일시보다 이전일 수 없습니다.`) |
 
 <!-- @generated:end -->
 

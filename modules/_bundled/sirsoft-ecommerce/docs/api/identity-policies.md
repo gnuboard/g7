@@ -81,6 +81,7 @@ _목록 응답: `data.data[]` 배열 항목의 필드._
 | applies_to | string | `self` | 적용 대상 사용자 (self: 일반 사용자 / admin: 관리자 / both: 모두) |
 | fail_mode | string | `block` | 인증 실패 시 동작 (block: 차단 / log_only: 기록만 남기고 통과) |
 | user_overrides | array | `[]` | 운영자가 선언 기본값에서 바꾼 칸 목록 (선언형 정책만 해당, 시더를 다시 돌려도 유지) |
+| checkpoint_registered | null | `null` | 범위(`scope`)가 `custom` 일 때 대상이 활성 확장이 선언한 확장 지점인지 (false 면 어디서도 강제되지 않음). `custom` 이 아니면 null |
 | created_at | string | `2026-08-06 10:15:36` | 생성 일시 |
 | updated_at | string | `2026-08-06 10:15:36` | 최종 수정 일시 |
 | abilities | object | `{"can_update":true,"can_delete":true}` | 현재 사용자가 이 리소스에 수행 가능한 작업 불리언 맵 (can_update, can_delete 등 — 권한 맵 기반) |

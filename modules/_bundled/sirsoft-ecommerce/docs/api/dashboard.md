@@ -283,8 +283,8 @@ _단건 응답: `data` 객체의 필드._
 | days | array | `[{"date":"2026-07-30","sales_quantity":0,"sales_amount":0…` | 일자별 판매 집계 배열 (각 항목 `{date, sales_quantity, sales_amount}` — 그래프 막대 데이터) |
 | total_quantity | integer | `0` | 표시 기간 판매 수량 합계 |
 | total_sales | integer | `0` | 표시 기간 순매출 합계 (기본 통화 자릿수로 라운딩) |
-| quantity_change | null | `null` | 직전 동일 기간 대비 판매 수량 증감율(%) (직전 합계 0 이면 null) |
-| sales_change | null | `null` | 직전 동일 기간 대비 순매출 증감율(%) (직전 합계 0 이면 null) |
+| quantity_change | number | `-16.8` | 직전 동일 기간 대비 판매 수량 증감율(%) (직전 합계 0 이면 null) |
+| sales_change | number | `-6.1` | 직전 동일 기간 대비 순매출 증감율(%) (직전 합계 0 이면 null) |
 | updated_at | string | `2026-11-01T01:46:48+00:00` | 최종 수정 일시 |
 | updated_at_display | string | `` | 집계 마지막 갱신 시각의 사용자 타임존 HH:mm 캡션 (갱신 이력 없으면 빈 문자열) |
 

@@ -18,6 +18,121 @@
 
 
 ### GET /api/modules/sirsoft-ecommerce/coupons/downloadable
+<!-- @generated:start:api.modules.sirsoft-ecommerce.coupons.downloadable -->
+- **라우트명**: `api.modules.sirsoft-ecommerce.coupons.downloadable`
+- **컨트롤러**: `Modules\Sirsoft\Ecommerce\Http\Controllers\Public\PublicCouponController@zone`
+- **인증/권한**: `optional.sanctum` (선택적 인증: 회원/비회원 모두 접근) + `permission:sirsoft-ecommerce.user-products.read`
+
+**요청 파라미터**
+
+| 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
+| --- | --- | --- | --- | --- | --- |
+| page | query | integer | 아니오 | min 1 | 쪽 번호 |
+| per_page | query | integer | 아니오 | min 1, max 48 | 쪽당 항목 수 (기본 12) |
+
+> 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`sirsoft-ecommerce.coupon.public_zone_validation_rules`).
+
+**요청 예시**
+
+```http
+GET /api/modules/sirsoft-ecommerce/coupons/downloadable?page=1&per_page=1 HTTP/1.1
+Host: api.example.com
+Accept: application/json
+Authorization: Bearer {YOUR_TOKEN}   (optional.sanctum: 비회원은 헤더 생략 가능)
+```
+
+**응답 필드** (`data` 내부)
+
+_목록 응답: `data.data[]` 배열 항목의 필드._
+
+| 필드 | 타입 | 실측 예시값 | 용도/설명 |
+| --- | --- | --- | --- |
+| id · coupon_id | integer | `41` | 쿠폰 식별자 (받기 API 에 쓰는 값) |
+| localized_name · localized_description | string | `주말 5% 할인` | 현재 로케일의 쿠폰명·설명 |
+| target_type · target_type_short_label · target_scope | string | `product_amount` · `상품` · `all` | 적용 대상과 범위 |
+| discount_type · discount_value · discount_max_amount | string·number | `rate` · `5` · `5000` | 혜택 |
+| min_order_amount · min_order_amount_formatted | number·string | `0` · `0원` | 최소 주문금액 |
+| benefit_formatted · multi_currency_* | string·object | `5% 할인` | 혜택 문구와 통화별 환산 맵 (회원용 받기 목록과 같은 모양) |
+| id | integer | `97` | 기본 키 (내부 식별자) |
+| coupon_id | integer | `97` | coupon 식별자 (연관 리소스 참조) |
+| localized_name | string | `카테고리 배송비 3,000원 할인` | `name` 의 현재 로케일 해석 값 (다국어 필드를 표시용 문자열로 해석) |
+| localized_description | string | `특정 카테고리 배송비 할인` | `description` 의 현재 로케일 해석 값 (다국어 필드를 표시용 문자열로 해석) |
+| target_type | string | `shipping_fee` | 할인 적용 대상 (product_amount=상품금액, order_amount=주문금액, shipping_fee=배송비) |
+| target_type_short_label | string | `배송비` | `target_type_short` 값의 사람이 읽는 라벨 (현지화/Enum 파생) |
+| target_scope | string | `categories` | 적용 범위 (all=전체 상품, products=특정 상품, categories=특정 카테고리) |
+| discount_type | string | `fixed` | 혜택 유형 (fixed=정액 할인, rate=정률(%) 할인) |
+| discount_value | string | `3000.00` | 혜택값 (정액이면 할인 금액, 정률이면 할인율 %) |
+| discount_max_amount | string | `3000.00` | 정률 할인 시 최대 할인 금액 상한 (없으면 null) |
+| min_order_amount | string | `20000.00` | 쿠폰 적용 최소 주문금액 (미만 주문에는 사용 불가) |
+| min_order_amount_formatted | string | `20,000원` | `min_order_amount` 값의 표시용 포맷 문자열 (통화/용량/일시 등 로케일·단위 포맷) |
+| benefit_formatted | string | `3,000원 할인` | `benefit` 값의 표시용 포맷 문자열 (통화/용량/일시 등 로케일·단위 포맷) |
+| multi_currency_benefit_formatted | object | `{"KRW":"3,000원 할인","USD":"$2.55 할인","JPY":"¥345 할인","CNY"…` | `multi_currency_benefit` 값의 표시용 포맷 문자열 (통화/용량/일시 등 로케일·단위 포맷) |
+| multi_currency_discount_value | object | `{"KRW":{"price":3000,"formatted":"3,000원","is_default":tr…` | 정액 할인 금액의 통화별 환산 맵 `{통화: {price, formatted, is_default}}` (정률이면 null) |
+| multi_currency_min_order_amount | object | `{"KRW":{"price":20000,"formatted":"20,000원","is_default":…` | 최소 주문금액의 통화별 환산 맵 (최소 주문금액이 0 이면 null) |
+| multi_currency_discount_max_amount | object | `{"KRW":{"price":3000,"formatted":"3,000원","is_default":tr…` | 최대 할인 금액의 통화별 환산 맵 (상한이 없으면 null) |
+| is_combinable | boolean | `true` | 다른 쿠폰과 함께 쓸 수 있는지 |
+| valid_type · valid_days · valid_to · valid_period_formatted | string·number | `period` · `null` · `2026-12-31T…` · `~ 2026-12-31` | 사용 기한 |
+| valid_type | string | `period` | 유효기간 유형 (period=기간지정, days_from_issue=발급일로부터 N일) |
+| valid_days | integer | `14` | 발급일로부터 유효한 일수 (valid_type=days_from_issue 인 경우) |
+| valid_to | string | `2027-02-08T07:20:44+00:00` | 유효기간 종료 시각 (ISO 8601, 기간지정 쿠폰) |
+| valid_period_formatted | string | `2026-12-10 ~ 2027-02-08` | `valid_period` 값의 표시용 포맷 문자열 (통화/용량/일시 등 로케일·단위 포맷) |
+| remaining_quantity | integer\|null | `120` | 남은 발급 수량 (무제한이면 null) |
+| is_downloaded · user_issued_count | boolean·integer | `false` · `0` | **토큰을 실은 로그인 회원 응답에만** — 이미 받았는지·받은 수 |
+| is_downloaded | boolean | `false` | downloaded 여부 |
+| user_issued_count | integer | `0` | user issued 개수 (집계) |
+
+**응답 예시**
+
+<!-- @probed -->
+
+```http
+HTTP/1.1 200
+```
+
+```json
+{
+    "success": true,
+    "message": "쿠폰존 목록을 불러왔습니다.",
+    "data": {
+        "current_page": 1,
+        "data": [
+            {
+                "id": 97,
+                "coupon_id": 97,
+                "localized_name": "카테고리 배송비 3,000원 할인",
+                "localized_description": "특정 카테고리 배송비 할인",
+                "target_type": "shipping_fee",
+                "...": "(20개 키 생략, 총 25개)"
+            },
+            {
+                "id": 93,
+                "coupon_id": 93,
+                "localized_name": "배송비 50% 할인",
+                "localized_description": "배송비 반값 할인",
+                "target_type": "shipping_fee",
+                "...": "(20개 키 생략, 총 25개)"
+            },
+            "... (총 11건 중 2건 표시)"
+        ],
+        "first_page_url": "https://api.example.com/api/modules/sirsoft-ecommerce/coupons/downloadable?page=1",
+        "from": 1,
+        "last_page": 1,
+        "...": "(8개 키 생략, 총 13개)"
+    }
+}
+```
+
+**에러 응답**
+
+| 상태코드 | 의미 | 발생 조건 |
+| --- | --- | --- |
+| 401 | Unauthorized | 비회원이고 guest 역할에 요구 권한(`sirsoft-ecommerce.user-products.read`)이 없는 경우 (`auth.guest_permission_denied`) |
+| 403 | Forbidden | 로그인 회원에게 요구 권한(`sirsoft-ecommerce.user-products.read`)이 없는 경우 (`auth.permission_denied`) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
+| 429 | Too Many Requests | 분당 요청 제한(`throttle:sirsoft-ecommerce.public-coupons`)을 넘은 경우 |
+| 500 | Internal Server Error | 처리 중 예기치 않은 예외가 난 경우 (`messages.coupon.zone_fetch_failed` — 「쿠폰존 목록을 불러오지 못했습니다.」) |
+
+<!-- @generated:end -->
 
 - **라우트명**: `api.modules.sirsoft-ecommerce.coupons.downloadable`
 - **컨트롤러**: `Modules\Sirsoft\Ecommerce\Http\Controllers\Public\PublicCouponController@zone`
@@ -338,10 +453,15 @@ _목록 응답: `data.data[]` 배열 항목의 필드._
 | created_at | string | `2026-07-30T14:36:17.000000Z` | 생성 일시 |
 | updated_at | string | `2026-07-31T12:51:54.000000Z` | 최종 수정 일시 |
 | deleted_at | null | `null` | 소프트 삭제 일시 (미삭제 시 null) |
+| target_grade_ids | null | `null` | target grade 식별자 배열 (연관 리소스 참조) |
+| conditions | null | `null` | 공통 할인 조건 (대상·제외·시기·주문 맥락 — 없으면 null) |
+| periodic_cycle | null | `null` | 등급 정기 지급 주기 `{type: monthly_day\|weekday\|quarter_first, day}` (정기 지급이 아니면 null) |
+| allow_on_sale_discounted | boolean | `true` | 판매가 할인(타임세일·기획전·등급)을 받은 상품에도 사용 가능 여부 (기본 true) |
 | is_downloaded | boolean | `true` | downloaded 여부 |
 | user_issued_count | integer | `1` | user issued 개수 (집계) |
 | coupon_id | integer | `107` | coupon 식별자 (연관 리소스 참조) |
 | localized_name | string | `카테고리 배송비 3,000원 할인` | `name` 의 현재 로케일 해석 값 (다국어 필드를 표시용 문자열로 해석) |
+| localized_description | string | `특정 카테고리 배송비 할인` | `description` 의 현재 로케일 해석 값 (다국어 필드를 표시용 문자열로 해석) |
 | target_type_short_label | string | `배송비` | `target_type_short` 값의 사람이 읽는 라벨 (현지화/Enum 파생) |
 | valid_period_formatted | string | `2026-07-23 ~ 2026-09-21` | `valid_period` 값의 표시용 포맷 문자열 (통화/용량/일시 등 로케일·단위 포맷) |
 | min_order_amount_formatted | string | `¥20,000` | `min_order_amount` 값의 표시용 포맷 문자열 (통화/용량/일시 등 로케일·단위 포맷) |
@@ -705,6 +825,75 @@ HTTP/1.1 201
 **설명** 로그인한 회원이 다운로드형 쿠폰 1건을 실제로 발급받습니다. `auth:sanctum` 인증이 필요하고 대상 쿠폰은 `couponId`(경로)로 지정하며, `UserCouponService::downloadCoupon()`이 발급기간·수량·회원당 한도·중복 발급 여부를 검증한 뒤 발급 내역을 생성해 201로 반환합니다. 한도 초과·발급기간 종료 등 발급 불가 사유는 사유 식별자에 대응하는 다국어 키(`messages.coupon.*`)로 해석되어 `400` 으로 응답합니다.
 
 ### POST /api/modules/sirsoft-ecommerce/user/coupons/bulk-download
+<!-- @generated:start:api.modules.sirsoft-ecommerce.user.coupons.bulk-download -->
+- **라우트명**: `api.modules.sirsoft-ecommerce.user.coupons.bulk-download`
+- **컨트롤러**: `Modules\Sirsoft\Ecommerce\Http\Controllers\User\UserCouponController@bulkDownload`
+- **인증/권한**: `auth:sanctum`
+
+**요청 파라미터**
+
+| 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
+| --- | --- | --- | --- | --- | --- |
+| coupon_ids | body | array | 아니오 | 1~50개 | 받을 쿠폰 번호 목록. 주지 않으면 이 회원이 받을 수 있는 쿠폰 전체(최대 50장)가 대상입니다 |
+| coupon_ids.* | body | integer | 아니오 | min 1, 중복 불가 | 쿠폰 번호 |
+
+> 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`sirsoft-ecommerce.user_coupon.bulk_download_validation_rules`).
+
+**요청 예시**
+
+```http
+POST /api/modules/sirsoft-ecommerce/user/coupons/bulk-download HTTP/1.1
+Host: api.example.com
+Accept: application/json
+Authorization: Bearer {YOUR_TOKEN}
+Content-Type: application/json
+
+{
+    "coupon_ids": [
+        "예시값"
+    ]
+}
+```
+
+**응답 필드** (`data` 내부)
+
+| 필드 | 타입 | 예시값 | 용도/설명 |
+| --- | --- | --- | --- |
+| results | array | — | 쿠폰별 결과 |
+| results[].coupon_id | integer | `107` | 쿠폰 번호 |
+| results[].status | string | `issued` | `issued`(받음) 또는 `skipped`(받지 못함) |
+| results[].reason_code | string\|null | `already_downloaded` | 받지 못한 사유 코드. `already_downloaded`·`download_limit_exceeded`·`quantity_exhausted`·`issue_period_expired`·`expired`·`not_downloadable`·`grade_not_eligible`·`validity_not_configured`·`operation_failed`. 받았으면 `null` |
+| issued_count | integer | `1` | 새로 받은 장수 |
+| skipped_count | integer | `2` | 받지 못한 장수 |
+
+**응답 예시**
+
+```json
+{
+    "success": true,
+    "message": "쿠폰 1장을 받았습니다. 2장은 받지 못했습니다.",
+    "data": {
+        "results": [
+            { "coupon_id": 107, "status": "issued", "reason_code": null },
+            { "coupon_id": 108, "status": "skipped", "reason_code": "already_downloaded" },
+            { "coupon_id": 109, "status": "skipped", "reason_code": "quantity_exhausted" }
+        ],
+        "issued_count": 1,
+        "skipped_count": 2
+    }
+}
+```
+
+**에러 응답**
+
+| 상태코드 | 의미 | 발생 조건 |
+| --- | --- | --- |
+| 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
+| 429 | Too Many Requests | 회원당 요청 제한(`throttle:sirsoft-ecommerce.coupon-download`)을 넘은 경우 |
+| 500 | Internal Server Error | 처리 중 예기치 않은 예외가 난 경우 (`exceptions.operation_failed` — 「작업 처리 중 오류가 발생했습니다.」) |
+
+<!-- @generated:end -->
 
 - **라우트명**: `api.modules.sirsoft-ecommerce.user.coupons.bulk-download`
 - **컨트롤러**: `Modules\Sirsoft\Ecommerce\Http\Controllers\User\UserCouponController@bulkDownload`

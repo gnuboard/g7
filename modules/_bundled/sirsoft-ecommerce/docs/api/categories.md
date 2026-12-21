@@ -194,7 +194,7 @@ HTTP/1.1 200
 | slug | body | string | 예 | max 200 | URL 친화 식별자 (slug) |
 | is_active | body | boolean | 아니오 | — | 활성 여부 (true 활성 / false 비활성) |
 | seller_email | body | email | 아니오 | max 255, 메일을 실제로 보낼 수 있는 형식(이름 부분이 한글인 주소 등은 422) | 판매자 이메일. 이 분류를 대표 분류로 하는 상품에 판매자 이메일이 없을 때 쓴다 |
-| default_stock_quantity | body | integer | 아니오 | min 0 | 새 상품 기본 재고. 이 분류를 대표 분류로 새 상품을 등록할 때 만드는 옵션의 재고. 비우면 1 |
+| default_stock_quantity | body | integer | 아니오 | min 0, max 2147483647 | 새 상품 기본 재고. 이 분류를 대표 분류로 새 상품을 등록할 때 만드는 옵션의 재고. 비우면 1 |
 | extra_fields | body | object | 아니오 | 항목마다 그 항목의 유형·필수·제약 규칙(`extra_fields.{키}`) | 분류 추가 항목 값. 보낸 항목만 저장·변경하고, 빈 값은 지운다. 운영자가 만든 항목이 없으면 이 칸은 무시된다 (1.4.3) |
 | manager_uuids | body | array | 아니오 | 회원 UUID, 최대 50, 중복 불가. 목록을 바꾸는 것은 상품 수정 권한을 「전체」 범위로 가진 관리자만(아니면 422) — 지금과 같은 목록은 누구나 되보낼 수 있다 | 담당 회원. 보내지 않으면 그대로, 빈 배열이면 비운다 (1.4.3) |
 | meta_title | body | string | 아니오 | max 200 | SEO 메타 제목 (검색엔진/소셜 공유 표시 제목) |
@@ -936,7 +936,7 @@ HTTP/1.1 200
 | slug | body | string | 예 | max 200 | URL 친화 식별자 (slug) |
 | is_active | body | boolean | 아니오 | — | 활성 여부 (true 활성 / false 비활성) |
 | seller_email | body | email | 아니오 | max 255, 메일을 실제로 보낼 수 있는 형식(이름 부분이 한글인 주소 등은 422) | 판매자 이메일. 이 분류를 대표 분류로 하는 상품에 판매자 이메일이 없을 때 쓴다 |
-| default_stock_quantity | body | integer | 아니오 | min 0 | 새 상품 기본 재고. 이 분류를 대표 분류로 새 상품을 등록할 때 만드는 옵션의 재고. 비우면 1 |
+| default_stock_quantity | body | integer | 아니오 | min 0, max 2147483647 | 새 상품 기본 재고. 이 분류를 대표 분류로 새 상품을 등록할 때 만드는 옵션의 재고. 비우면 1 |
 | extra_fields | body | object | 아니오 | 항목마다 그 항목의 유형·필수·제약 규칙(`extra_fields.{키}`) | 분류 추가 항목 값. 보낸 항목만 저장·변경하고, 빈 값은 지운다. 운영자가 만든 항목이 없으면 이 칸은 무시된다 (1.4.3) |
 | manager_uuids | body | array | 아니오 | 회원 UUID, 최대 50, 중복 불가. 목록을 바꾸는 것은 상품 수정 권한을 「전체」 범위로 가진 관리자만(아니면 422) — 지금과 같은 목록은 누구나 되보낼 수 있다 | 담당 회원. 보내지 않으면 그대로, 빈 배열이면 비운다 (1.4.3) |
 | meta_title | body | string | 아니오 | max 200 | SEO 메타 제목 (검색엔진/소셜 공유 표시 제목) |
@@ -1147,6 +1147,21 @@ HTTP/1.1 200
 - **컨트롤러**: `Modules\Sirsoft\Ecommerce\Http\Controllers\Admin\CategoryController@productOrder`
 - **인증/권한**: `auth:sanctum` + `admin` + `permission:admin,sirsoft-ecommerce.categories.read`
 
+**요청 파라미터**
+
+| 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
+| --- | --- | --- | --- | --- | --- |
+| category | path | integer | 예 | — | 대상 category의 식별자 |
+
+**요청 예시**
+
+```http
+GET /api/modules/sirsoft-ecommerce/admin/categories/{category}/product-order HTTP/1.1
+Host: api.example.com
+Accept: application/json
+Authorization: Bearer {YOUR_TOKEN}
+```
+
 **응답 필드** (`data[]`, 진열 순서)
 
 | 필드 | 타입 | 설명 |
@@ -1160,7 +1175,26 @@ HTTP/1.1 200
 | display_status | string | 전시상태 |
 | is_listable | boolean | 사용자 목록에 실리는지(전시 중·판매중지 아님) |
 
+**응답 예시**
+
+<!-- @probed -->
+
+```http
+HTTP/1.1 200
+```
+
+```json
+{
+    "success": true,
+    "message": "분류 상품 순서를 조회했습니다.",
+    "data": []
+}
+```
+
 **에러 응답** — 401, 403(조회 권한 없음), 404(없는 분류), 500(`exceptions.operation_failed` — 「작업 처리 중 오류가 발생했습니다.」).
+
+
+
 <!-- @generated:end -->
 
 **설명** 분류 화면 「기본순」에서 맨 앞에 세울 상품 순서를 조회합니다(1.4.3). 지금도 그 분류(하위 분류 포함)에 속한 상품만 돌려줍니다 — 분류를 옮긴 상품의 줄은 남아 있어도 빠집니다.

@@ -179,7 +179,8 @@ class FormRequestIntrospector
                 'name' => $field,
                 'type_known' => $typeKnown,
                 'type' => $acceptLike ? 'boolean' : $this->inferType($tokens),
-                'required' => in_array('required', $tokens, true) || $accepted,
+                // `sometimes|required` 는 「보내면 비울 수 없다」 는 부분 갱신 규칙이다 — 보내지 않아도 통과하므로 필수가 아니다.
+                'required' => (in_array('required', $tokens, true) && ! in_array('sometimes', $tokens, true)) || $accepted,
                 'allowed' => $this->inferAllowed($tokens),
             ];
         }

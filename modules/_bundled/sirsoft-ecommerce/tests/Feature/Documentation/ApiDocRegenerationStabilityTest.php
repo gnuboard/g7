@@ -200,6 +200,55 @@ class ApiDocRegenerationStabilityTest extends ModuleTestCase
     }
 
     /**
+     * 모듈 API 문서는 검증·오류 상세 키를 응답 봉투 그대로(최상위 `errors`) 적는다
+     *
+     * `ResponseHelper` 는 필드별 메시지·상세를 최상위 `errors` 에 싣는다. 예전 생성 문구의 `error.errors` 가 남으면
+     * 화면·연동 개발자가 없는 키를 읽는다.
+     *
+     * @scenario case=module_api_docs_envelope_key
+     *
+     * @effects module_api_docs_use_top_level_errors_key
+     *
+     * @return void 반환값 없음
+     */
+    public function test_module_api_docs_use_top_level_errors_key(): void
+    {
+        $found = [];
+        foreach (glob(__DIR__.'/../../../docs/api/*.md') ?: [] as $file) {
+            foreach (explode("\n", (string) file_get_contents($file)) as $n => $line) {
+                if (str_contains($line, 'error.errors')) {
+                    $found[] = basename($file).':'.($n + 1);
+                }
+            }
+        }
+
+        $this->assertSame([], $found, "응답 봉투에 없는 키 `error.errors` 를 적은 줄:\n".implode("\n", $found));
+    }
+
+    /**
+     * 모듈의 모든 API 라우트는 생성기가 쓰는 도메인 문서 파일이 있다 (`api:docgen --check` 의 「문서 파일 없음」 0)
+     *
+     * @scenario case=module_api_docs_regeneration
+     *
+     * @effects every_route_domain_has_doc_file
+     *
+     * @return void 반환값 없음
+     */
+    public function test_every_route_domain_has_a_doc_file(): void
+    {
+        // `--check` 도 목차(README)는 다시 쓴다 — 파일 쓰기는 가로챈다.
+        File::swap($this->recorder());
+
+        try {
+            $this->artisan('api:docgen', ['--scope' => 'module:sirsoft-ecommerce', '--check' => true, '--user' => PHP_INT_MAX])
+                ->doesntExpectOutputToContain('문서 파일 없음')
+                ->assertExitCode(0);
+        } finally {
+            File::swap(new Filesystem);
+        }
+    }
+
+    /**
      * 교정 문서의 지금 블록과 재생성 블록을 함께 모읍니다.
      *
      * @return array{0: array<string, string>, 1: array<string, string>} [지금 블록, 재생성 블록]
@@ -281,7 +330,28 @@ class ApiDocRegenerationStabilityTest extends ModuleTestCase
      */
     private function regenerateInMemory(): array
     {
-        $recorder = new class extends Filesystem
+        $recorder = $this->recorder();
+
+        File::swap($recorder);
+
+        try {
+            $this->artisan('api:docgen', ['--scope' => 'module:sirsoft-ecommerce', '--user' => PHP_INT_MAX])
+                ->assertExitCode(0);
+        } finally {
+            File::swap(new Filesystem);
+        }
+
+        return $recorder->writes;
+    }
+
+    /**
+     * 파일에 쓰지 않고 쓰인 내용을 모으는 파일 시스템을 만듭니다.
+     *
+     * @return Filesystem 쓰기를 가로채는 파일 시스템 (`writes` 에 경로 => 내용)
+     */
+    private function recorder(): Filesystem
+    {
+        return new class extends Filesystem
         {
             /** @var array<string, string> */
             public array $writes = [];
@@ -337,17 +407,6 @@ class ApiDocRegenerationStabilityTest extends ModuleTestCase
                 // 쓰지 않는다
             }
         };
-
-        File::swap($recorder);
-
-        try {
-            $this->artisan('api:docgen', ['--scope' => 'module:sirsoft-ecommerce', '--user' => PHP_INT_MAX])
-                ->assertExitCode(0);
-        } finally {
-            File::swap(new Filesystem);
-        }
-
-        return $recorder->writes;
     }
 
     /**

@@ -61,6 +61,26 @@ class ApiDocScaffolder
         '| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지) |',
     ];
 
+    /**
+     * @var array<string, string> 예전 생성 문구가 오류 행에 남긴 응답 봉투 키 → 실제 키
+     *
+     * `ResponseHelper::error()`·`validationError()` 는 필드별 메시지·상세를 최상위 `errors` 에 싣는다(`error` 아래가 아님).
+     */
+    private const LEGACY_ENVELOPE_KEYS = [
+        '`error.errors`' => '`errors`',
+        '`error.errors.' => '`errors.',
+    ];
+
+    /** @var list<string> 생성기가 응답 필드 표 위에 내는 안내 줄 (이와 글자까지 같지 않은 안내 줄은 사람 서술) */
+    private const GENERATED_SHAPE_NOTES = [
+        '_목록 응답: `data.data[]` 배열 항목의 필드._',
+        '_목록 응답: `data.data[]` 배열 항목의 필드 + `data.pagination`._',
+        '_단건 응답: `data` 객체의 필드._',
+    ];
+
+    /** @var string 요청 파라미터 표 아래 확장 훅 안내 줄의 머리 (생성기 몫) */
+    private const HOOK_NOTE_PREFIX = '> 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다';
+
     /** @var string 머리말의 TL;DR 헤딩 (사람 절의 앞뒤 위치 판정 기준) */
     private const TLDR_HEADING = '## TL;DR (5초 요약)';
 
@@ -155,7 +175,7 @@ class ApiDocScaffolder
         if (! empty($request['hook_filters'])) {
             $hooks = implode('`, `', $request['hook_filters']);
             $lines[] = '';
-            $lines[] = "> 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`{$hooks}`).";
+            $lines[] = self::HOOK_NOTE_PREFIX." (`{$hooks}`).";
         }
         $lines[] = '';
 
@@ -2239,6 +2259,8 @@ class ApiDocScaffolder
                 $keepPrevious = $previousExample !== ''
                     && ($previousType === $cols[1]
                         || ($cols[1] !== '' && str_starts_with($previousType, $cols[1].'\\|'))
+                        // 사람이 원소 타입까지 적은 배열(`integer[]`)은 실측 `array` 의 더 구체적인 표기다.
+                        || ($cols[1] === 'array' && str_ends_with($previousType, '[]'))
                         || ($observedNothing && $previousType !== 'null')
                         || (in_array($previousType, $numeric, true) && in_array($cols[1], $numeric, true))
                         || $environmental);
@@ -2282,7 +2304,8 @@ class ApiDocScaffolder
      * 파라미터 표 행에서 사람이 다듬은 타입, 필수, 허용값 셀을 이어받습니다.
      *
      * 판별 규칙 (셀마다 따로):
-     *   - 타입: 기존 셀이 생성값으로 시작하면(`array` → `array\<integer\>`) 기존 셀.
+     *   - 타입: 기존 셀이 생성값으로 시작하면(`array` → `array\<integer\>`) 기존 셀. 생성값 `array` 를 원소 타입까지 적은
+     *     기존 셀(`integer[]`)도 기존 셀.
      *   - 필수: 기존 셀이 `예` / `아니오` 가 아닌 사람 문구(`조건부`, `` `x=y` 일 때 예 ``)면 기존 셀.
      *     기존 셀이 `예` / `아니오` 인데 생성값과 다르면 사실이 바뀐 것이므로 생성값.
      *   - 허용값: 생성값이 `—`(규칙에서 읽어 내지 못함)이면 기존 셀. 그 밖에는 생성값을 쉼표로 나눈
@@ -2304,8 +2327,10 @@ class ApiDocScaffolder
         $pathDefault = $cols[1] === 'path' && $cols[2] === 'string';
         // 규칙의 `array` 는 JSON 객체도 받는다 — 사람이 적은 `object` 는 더 구체적인 타입이다.
         $objectRefined = $cols[2] === 'array' && str_starts_with($previous[2], 'object');
+        // 원소 타입까지 적은 배열(`integer[]`)은 규칙의 `array` 를 더 구체적으로 적은 것이다(원소 규칙 `ids.*` 는 표에 나오지 않는다).
+        $elementRefined = $cols[2] === 'array' && str_ends_with($previous[2], '[]');
 
-        if ($previous[2] !== '' && ($pathDefault || $objectRefined || str_starts_with($previous[2], $cols[2]))) {
+        if ($previous[2] !== '' && ($pathDefault || $objectRefined || $elementRefined || str_starts_with($previous[2], $cols[2]))) {
             $cols[2] = $previous[2];
         }
 
@@ -2471,6 +2496,21 @@ class ApiDocScaffolder
         if ($previousRows === []) {
             $previousBody = $this->extractErrorTable($previous);
 
+            // 사람이 소제목 줄에 바로 서술을 붙였으면(`**에러 응답** — 401, 404(…)`) 그 꼬리는 소제목 줄로 되살아난다
+            // (restoreHumanChunks). 본문에서도 다시 쓰면 재생성마다 같은 줄이 하나씩 늘어난다 — 앞선 재생성이 쌓은
+            // 사본까지 걷어 낸다. 꼬리 말고 남는 것이 없으면 사람은 표 대신 그 한 줄을 둔 것이다.
+            $labelTail = $this->errorLabelTail($previous);
+
+            if ($labelTail !== '' && $previousBody !== null) {
+                while (str_starts_with($previousBody, $labelTail)) {
+                    $previousBody = trim(substr($previousBody, strlen($labelTail)));
+                }
+
+                if ($previousBody === '') {
+                    return str_replace($currentBody, '', $section);
+                }
+            }
+
             $previousIsHumanProse = $previousBody !== null
                 && trim($previousBody) !== ''
                 && ! $this->isTodoCell($previousBody)
@@ -2530,11 +2570,17 @@ class ApiDocScaffolder
         $generatedRows = $generated === null ? $currentRows : $this->errorTableRows($generated);
 
         // 예전 생성기가 낸 문구 그대로인 행은 사람 행이 아니라 생성기 몫이다 — 이번 생성 문구로 바꾼다.
+        // 사람이 그 문구 뒤에 조건을 덧붙인 행은 사람 행이지만, 그 안의 응답 봉투 키(`error.errors`)는 예전 생성
+        // 문구가 남긴 오기다 — 실제 키(최상위 `errors`)로만 바로잡고 덧붙인 조건은 둔다.
         foreach ($merged as $code => $rows) {
             foreach ($rows as $n => $row) {
                 if (in_array($row, self::LEGACY_GENERATED_ERROR_ROWS, true) && isset($generatedRows[$code])) {
                     $merged[$code][$n] = $generatedRows[$code];
+
+                    continue;
                 }
+
+                $merged[$code][$n] = str_replace(array_keys(self::LEGACY_ENVELOPE_KEYS), array_values(self::LEGACY_ENVELOPE_KEYS), $row);
             }
         }
 
@@ -2792,6 +2838,25 @@ class ApiDocScaffolder
      *
      * @param  string  $section  엔드포인트 섹션
      * @return string|null 에러 응답 본문 (없으면 null)
+     */
+    /**
+     * 에러 응답 소제목 줄에 사람이 붙인 꼬리(`**에러 응답** — …` 의 `— …`)를 돌려줍니다.
+     *
+     * @param  string  $section  섹션
+     * @return string 꼬리 (없으면 빈 문자열)
+     */
+    private function errorLabelTail(string $section): string
+    {
+        $line = (string) $this->lineStartingWith($section, '**에러 응답**');
+
+        return trim(substr($line, strlen('**에러 응답**')));
+    }
+
+    /**
+     * 에러 응답 본문(소제목 뒤 ~ 종료 마커 앞)을 추출합니다.
+     *
+     * @param  string  $section  섹션
+     * @return string|null 본문 (없으면 null)
      */
     private function extractErrorTable(string $section): ?string
     {
@@ -3985,8 +4050,23 @@ class ApiDocScaffolder
         }
 
         $prose = [];
+        $block = $this->normalizeEol($oldBlock);
+        $chunks = $this->splitByAnchors($block);
 
-        foreach ($this->splitByAnchors($this->normalizeEol($oldBlock)) as $anchor => $chunk) {
+        // 소제목이 하나도 없는 옛 형식 블록(메타 줄 뒤에 사람이 표·서술을 바로 적음)은 메타 줄 뒤 전체가 사람 몫이다 —
+        // 걷지 않으면 재생성이 소제목 있는 새 블록으로 갈아 끼우며 통째로 지운다. 사람이 적은 파라미터 표는 빼고 걷는다:
+        // 그 행의 설명은 생성 파라미터 표가 이어받으므로(restoreTableDescriptions) 함께 두면 같은 표가 둘이 된다.
+        if ($chunks === []) {
+            $head = $this->headChunkProse($this->withoutParamTables($block));
+
+            if ($head !== null) {
+                $prose[self::LEAD_PREFIX] = $head;
+            }
+
+            return $prose;
+        }
+
+        foreach ($chunks as $anchor => $chunk) {
             // 첫 소제목 앞 구간은 생성 메타 줄(시작 마커, `- **...**` 목록) 뒤의 나머지 전체가 사람 몫이다.
             if ($anchor === '') {
                 $head = $this->headChunkProse($chunk);
@@ -4012,6 +4092,44 @@ class ApiDocScaffolder
         }
 
         return $prose;
+    }
+
+    /**
+     * 파라미터 표(머리 줄이 `| 이름 | 위치 |` 로 시작)와 그 뒤 빈 줄 하나를 걷어 낸 본문을 돌려줍니다.
+     *
+     * @param  string  $block  생성 블록 본문
+     * @return string 파라미터 표를 뺀 본문
+     */
+    private function withoutParamTables(string $block): string
+    {
+        $result = [];
+        $inTable = false;
+
+        foreach (explode("\n", $block) as $line) {
+            $trimmed = trim($line);
+
+            if (! $inTable && str_starts_with($trimmed, '| 이름 | 위치 |')) {
+                $inTable = true;
+
+                continue;
+            }
+
+            if ($inTable) {
+                if (str_starts_with($trimmed, '|')) {
+                    continue;
+                }
+
+                $inTable = false;
+
+                if ($trimmed === '') {
+                    continue;
+                }
+            }
+
+            $result[] = $line;
+        }
+
+        return implode("\n", $result);
     }
 
     /**
@@ -4059,6 +4177,13 @@ class ApiDocScaffolder
 
             if ($lead !== null && ! str_contains($text, $lead)) {
                 $lines = explode("\n", $text);
+
+                // 사람이 고친 응답 모양 안내 줄이 있으면 그 줄이 생성 안내 줄을 대신한다 — 둘을 겹쳐 두지 않는다.
+                if (array_filter(explode("\n", $lead), fn (string $line): bool => $this->isShapeNote($line)) !== []) {
+                    $lines = array_values(array_filter($lines, fn (string $line): bool => ! $this->isGeneratedNote($line)));
+                    $lines = $this->collapseBlankRuns($lines);
+                }
+
                 // 생성 안내 문구가 있으면 그 뒤에 둔다(원문에서 서술은 안내 문구 아래에 있었다).
                 $at = 1;
                 for ($n = 1; isset($lines[$n]) && (trim($lines[$n]) === '' || $this->isGeneratedNote($lines[$n])); $n++) {
@@ -4263,7 +4388,41 @@ class ApiDocScaffolder
      */
     private function isGeneratedNote(string $line): bool
     {
-        return preg_match('/^_(?:단건 응답|목록 응답)[^\n]*\._$/u', trim($line)) === 1;
+        // 생성기가 내는 세 문구와 글자까지 같아야 한다. 사람이 늘려 쓴 줄(`… 목록 밖에 \`data.x\`…_`)이나 생성기가
+        // 내지 않는 모양의 줄(`_목록 응답: \`data[]\` …_`)까지 생성 문구로 보면 재생성마다 사람 서술이 지워진다.
+        return in_array(trim($line), self::GENERATED_SHAPE_NOTES, true);
+    }
+
+    /**
+     * 연달아 놓인 빈 줄을 하나로 줄입니다.
+     *
+     * @param  list<string>  $lines  줄 목록
+     * @return list<string> 빈 줄 연속을 하나로 줄인 목록
+     */
+    private function collapseBlankRuns(array $lines): array
+    {
+        $result = [];
+
+        foreach ($lines as $line) {
+            if (trim($line) === '' && $result !== [] && trim((string) end($result)) === '') {
+                continue;
+            }
+
+            $result[] = $line;
+        }
+
+        return $result;
+    }
+
+    /**
+     * 줄이 응답 모양 안내 줄(생성 문구든 사람이 고친 줄이든)인지 확인합니다.
+     *
+     * @param  string  $line  한 줄
+     * @return bool `_단건 응답…_`·`_목록 응답…_` 꼴이면 true
+     */
+    private function isShapeNote(string $line): bool
+    {
+        return preg_match('/^_(?:단건 응답|목록 응답)[^\n]*_$/u', trim($line)) === 1;
     }
 
     /**
@@ -4282,7 +4441,15 @@ class ApiDocScaffolder
             return null;
         }
 
-        $tail = trim(implode("\n", array_slice($lines, $region[1] + 1)));
+        $rest = array_slice($lines, $region[1] + 1);
+
+        // 산출물 바로 뒤의 확장 훅 안내 줄(`> 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 …`)은 생성기가 매번 내는
+        // 줄이다 — 사람 서술에 섞어 걷으면 재생성마다 한 줄씩 늘어난다(앞선 재생성이 쌓은 사본도 여기서 걷힌다).
+        while ($rest !== [] && (trim($rest[0]) === '' || str_starts_with(trim($rest[0]), self::HOOK_NOTE_PREFIX))) {
+            array_shift($rest);
+        }
+
+        $tail = trim(implode("\n", $rest));
 
         return $tail === '' ? null : $tail;
     }

@@ -521,6 +521,12 @@ HTTP/1.1 200
 | display_name | body | array | 아니오 | — | 기능별 작성자 표시 이름. 리뷰 설정 탭과 기본 정보 탭이 함께 싣는다. 실려 오지 않으면 표시 이름 설정을 건드리지 않고, 한 기능만 실려 오면 그 기능만 바꾼다. 이커머스 설정 파일이 아니라 코어의 표시 이름 영역 설정에 저장하며(다른 영역의 값은 그대로 둔다), 저장하면 검색 엔진용으로 미리 그린 화면을 비운다 |
 | display_name.review.mode, display_name.inquiry.mode | body | string | 해당 기능 객체가 있으면 필수 | `inherit`, `fixed`, `member` | 표시 방식 |
 | display_name.review.kind, display_name.inquiry.kind | body | string | `mode` 가 `fixed` 면 필수 | 지금 등록된 종류 키 (`name`, `nickname`, `masked_name`, `masked_id`, `name_nickname`, `field:{항목 키}` 등) | 고정할 종류. `mode` 가 `fixed` 가 아니면 보지 않고 저장하지 않는다. 닉네임이 필요한 종류로 고정하면 회원 항목의 닉네임이 사용, 필수로 잠긴다 |
+| display_name.review | body | array | 아니오 | — | 리뷰 작성자 표시 이름 설정(`mode`·`kind`). 실려 오지 않으면 리뷰 쪽 설정은 그대로 둔다 |
+| display_name.review.mode | body | string | 아니오 | — | 리뷰 작성자 표시 방식 — `inherit`(상위 영역 따름)·`fixed`(특정 종류 고정)·`member`(회원이 고른 값). `display_name.review` 가 있으면 필수 |
+| display_name.review.kind | body | string | 아니오 | — | 리뷰 작성자 이름에 고정할 종류 키(등록된 종류만). `mode` 가 `fixed` 면 필수, 아니면 보지 않고 저장하지 않는다 |
+| display_name.inquiry | body | array | 아니오 | — | 상품 문의 작성자 표시 이름 설정(`mode`·`kind`). 실려 오지 않으면 문의 쪽 설정은 그대로 둔다 |
+| display_name.inquiry.mode | body | string | 아니오 | — | 상품 문의 작성자 표시 방식 — `inherit`(상위 영역 따름)·`fixed`(특정 종류 고정)·`member`(회원이 고른 값). `display_name.inquiry` 가 있으면 필수 |
+| display_name.inquiry.kind | body | string | 아니오 | — | 상품 문의 작성자 이름에 고정할 종류 키(등록된 종류만). `mode` 가 `fixed` 면 필수, 아니면 보지 않고 저장하지 않는다 |
 | notifications | body | array | 아니오 | — | 알림 채널 설정 배열 (채널 ID·활성 여부·정렬 순서) |
 | notifications.channels | body | array | 아니오 | — | 알림 채널 목록. 항목별 `id`(문자열, max 50, 필수), `is_active`(boolean, 필수), `sort_order`(integer, min 0) |
 | basic_info | body | array | 아니오 | — | 쇼핑몰 기본 정보 섹션 (쇼핑몰명·라우트 경로·상호·사업자번호·주소·연락처 등) |
@@ -567,6 +573,12 @@ HTTP/1.1 200
 | seo.meta_product_description | body | string | 아니오 | max 1000 | 상품 상세 페이지 메타 Description |
 | seo.meta_shop_index_title | body | string | 아니오 | max 500 | 쇼핑몰 메인 페이지 메타 Title |
 | seo.meta_shop_index_description | body | string | 아니오 | max 1000 | 쇼핑몰 메인 페이지 메타 Description |
+| seo.meta_exhibition_title | body | string | 아니오 | max 500 | 기획전 상세 페이지 메타 Title (`{exhibition_title}` 등 변수 사용 가능, 기본 `{exhibition_title}`) |
+| seo.meta_exhibition_description | body | string | 아니오 | max 1000 | 기획전 상세 페이지 메타 Description (기본 `{exhibition_subtitle}`) |
+| seo.seo_exhibition | body | boolean | 아니오 | — | 기획전 목록·상세 페이지에 검색엔진 친화적 페이지 제공 여부 (기본 true, 사이트맵 포함 여부에도 반영) |
+| seo.meta_label_title | body | string | 아니오 | max 500 | 라벨별 상품 목록 페이지 메타 Title (`{label_name}` 변수 사용 가능, 기본 `{label_name}`) |
+| seo.meta_label_description | body | string | 아니오 | max 1000 | 라벨별 상품 목록 페이지 메타 Description |
+| seo.seo_label | body | boolean | 아니오 | — | 라벨별 상품 목록 페이지에 검색엔진 친화적 페이지 제공 여부 (기본 true, 사이트맵 포함 여부에도 반영) |
 | seo.seo_category | body | boolean | 아니오 | — | 카테고리 페이지에 검색엔진 친화적 페이지 제공 여부 |
 | seo.seo_search_result | body | boolean | 아니오 | — | 검색결과 페이지에 검색엔진 친화적 페이지 제공 여부 |
 | seo.seo_product_detail | body | boolean | 아니오 | — | 상품 상세페이지에 검색엔진 친화적 페이지 제공 여부 |
@@ -582,8 +594,8 @@ HTTP/1.1 200
 | order_settings.banks | body | array | 아니오 | — | 무통장입금용 은행 목록. 항목별 `code`(max 10, 필수)·`name`(다국어 배열 — 사이트 기본 언어(`app.site_locale`) 이름 필수, 요청 언어와 무관. 은행 행에는 `id` 가 없어 클레임 사유·배송사 같은 '기존 행 면제' 가 **없다**: 사이트 기본 언어 이름이 빈 은행이 있으면 그 이름을 채워야 저장된다) |
 | order_settings.bank_accounts | body | array | 아니오 | — | 무통장 입금 계좌 목록. 항목별 `bank_code`·`account_number`·`account_holder`(모두 필수)·`is_active`·`is_default`. 계좌가 있으면 최소 1건은 사용+기본 상태여야 함 |
 | order_settings.auto_cancel_expired | body | boolean | 아니오 | — | 입금대기 상태 주문의 자동취소 사용 여부 |
-| order_settings.auto_cancel_days | body | integer | 예 | min 1, max 30 | 자동취소 기한(일). 주문일 포함 이 일수 경과 시 입금대기 주문을 자동 취소 |
-| order_settings.pending_order_expire_minutes | body | integer | 예 | min 0, max 20160 | 결제 미완료 주문 만료 기준(분). 결제창까지 갔으나 결제가 성립하지 않은 주문을 이 시간 경과 후 자동 취소. `0` 이면 그 부류를 정리하지 않음 |
+| order_settings.auto_cancel_days | body | integer | 아니오 | min 1, max 30 | 자동취소 기한(일). 주문일 포함 이 일수 경과 시 입금대기 주문을 자동 취소 |
+| order_settings.pending_order_expire_minutes | body | integer | 아니오 | min 0, max 20160 | 결제 미완료 주문 만료 기준(분). 결제창까지 갔으나 결제가 성립하지 않은 주문을 이 시간 경과 후 자동 취소. `0` 이면 그 부류를 정리하지 않음 |
 | order_settings.cart_expiry_days | body | integer | 아니오 | min 1, max 365 | 장바구니 보관기간(일). 경과 시 담긴 상품 자동 삭제 |
 | order_settings.stock_restore_on_cancel | body | boolean | 아니오 | — | 주문 취소 시 차감된 재고 자동 복구 여부 (반품/교환에도 적용) |
 | order_settings.cancellable_statuses | body | array | 아니오 | — | 자동 전이 대상 주문옵션(상품) 상태 목록 — `claim.instant_cancel_statuses` 와 같은 값의 별칭. 허용 `pending_order`·`pending_payment`·`payment_complete`·`shipping_hold`·`preparing`·`shipping_ready`·`shipping`·`delivered`·`confirmed` (기본 `pending_order`, `pending_payment`, `payment_complete`). 빈 배열은 자동 전이 비활성화, `null`은 422. 회원·비회원 주문 취소와 클레임 신청 자격이 같은 값을 사용하며, 주문 설정 탭과 클레임 정책 탭 어느 쪽에서 저장해도 두 키가 함께 갱신 |
@@ -610,11 +622,11 @@ HTTP/1.1 200
 | claim.auto_approve_refund_statuses | body | array | 아니오 | — | 자동 승인이 켜졌을 때 **어느 상품 상태**를 승인할지. 허용 `payment_complete`·`shipping_hold`·`preparing`·`shipping_ready`·`shipping` (기본 `payment_complete`, `preparing`). 신청서의 상품이 하나라도 목록 밖이면 전건을 운영자가 승인한다 — 섞인 신청서를 부분 승인할 수단이 없으므로, "하나라도 대상이면 승인" 은 대상 밖 상품까지 함께 승인해 버린다. 키를 보내면 값이 있어야 한다(`null` 은 422) |
 | claim.auto_approve_refund_payment_methods | body | array | 아니오 | — | 환불 자동 승인을 허용할 결제수단 ID 목록 (원소는 등록된 결제수단 ID — `PaymentMethodResolver::allValidIds()`, 플러그인 수단 포함). 목록 밖 수단(무통장, 가상계좌처럼 사람이 송금해야 끝나는 수단)은 결제완료 상품이라도 환불신청서가 `requested` 에서 멈춘다. 기본 `["card","point","free"]` |
 | claim.auto_approve_refund_payment_methods_decided | body | string | 아니오 | — | 서버 전용 운영자 결정 이력이라 요청에 실으면 422(`prohibited`). `claim.auto_approve_refund_payment_methods` 를 저장할 때 서버가 직전 이력에 지금 자동 승인을 선언한 결제수단 ID 를 더해 채우며, 관리자 조회 응답에는 실리지 않는다 |
-| claim.max_images | body | integer | 예 | min 1, max 20 | 신청서 1건당 첨부 가능한 이미지 수 (1~20). 키를 보내면 값이 있어야 한다(`null` 은 422) |
-| claim.image_max_size_kb | body | integer | 예 | min 128, max 20480 | 첨부 이미지 1개의 최대 용량(KB, 128~20480). 키를 보내면 값이 있어야 한다(`null` 은 422) |
-| claim.request_period_days | body | integer | 예 | min 1, max 365 | 배송완료(또는 구매확정) 후 교환·반품을 신청할 수 있는 기간(일, 1~365). 키를 보내면 값이 있어야 한다(`null` 은 422) |
+| claim.max_images | body | integer | 아니오 | min 1, max 20 | 신청서 1건당 첨부 가능한 이미지 수 (1~20). 키를 보내면 값이 있어야 한다(`null` 은 422) |
+| claim.image_max_size_kb | body | integer | 아니오 | min 128, max 20480 | 첨부 이미지 1개의 최대 용량(KB, 128~20480). 키를 보내면 값이 있어야 한다(`null` 은 422) |
+| claim.request_period_days | body | integer | 아니오 | min 1, max 365 | 배송완료(또는 구매확정) 후 교환·반품을 신청할 수 있는 기간(일, 1~365). 키를 보내면 값이 있어야 한다(`null` 은 422) |
 | claim.advance_exchange_enabled | body | boolean | 아니오 | — | 선교환(새 상품을 먼저 보내고 헌 상품은 기한 안에 회수) 기능 사용 여부 (기본 `false`). 끄면 신청서마다 선교환을 새로 켤 수 없지만, 이미 선교환인 건은 일반 교환으로 되돌릴 수 있다 |
-| claim.advance_exchange_collection_due_days | body | integer | 예 | min 1, max 90 | 선교환의 헌 상품 반송 기한(일, 기본 14). 키를 보내면 값이 있어야 한다(`null` 은 422). 진행 방식 전환 확인 창의 안내 일수도 이 값을 읽는다 |
+| claim.advance_exchange_collection_due_days | body | integer | 아니오 | min 1, max 90 | 선교환의 헌 상품 반송 기한(일, 기본 14). 키를 보내면 값이 있어야 한다(`null` 은 422). 진행 방식 전환 확인 창의 안내 일수도 이 값을 읽는다 |
 | claim.complete_defaults | body | array | 아니오 | — | 완료 처리 모달의 초기 선택값 묶음 (실제 실행값은 모달에서 건별로 확정된다). **맵을 보내면 `create_refund_request`·`restore_stock` 두 키가 모두 있어야 한다** — 빈 맵 `{}` 과 부분 맵은 422 (키가 빠지면 저장본에서 사라져 모달이 '켜짐' 기본값으로 돌아간다) |
 | claim.complete_defaults.create_refund_request | body | boolean | 아니오 | — | 완료 처리 모달의 "환불신청서 지금 접수" 초기 선택값. `complete_defaults` 를 보내면 **필수**(`null` 도 422) |
 | claim.complete_defaults.restore_stock | body | boolean | 아니오 | — | 완료 처리 모달의 건별 재고 복구 체크 초기 선택값. `complete_defaults` 를 보내면 **필수**(`null` 도 422) |
@@ -630,14 +642,34 @@ HTTP/1.1 200
 | product_display.show_view_count | body | boolean | 아니오 | — | 고객 화면에 상품 조회수 보이기 (기본 false). 끄면 공개 상품 응답의 `view_count` 가 null 이다. 관리자 상품 목록은 늘 보인다 |
 | review_settings | body | array | 아니오 | — | 리뷰 정책 섹션 (작성 기한일·이미지 최대 개수·이미지 최대 용량 MB) |
 | review_settings.write_deadline_days | body | integer | 아니오 | min 1, max 365 | 구매 확정 후 리뷰를 작성할 수 있는 기간(일) |
+| product_display.related_fill_mode | body | string | 아니오 | — | 관련상품 채우기 방식 — `manual_then_auto`(직접 고른 것 먼저 + 남은 칸 자동, 기본) / `manual_only`(직접 고른 것만). 직접 고른 상품이 없는 상품은 자동으로 채운다 |
 | review_settings.max_images | body | integer | 아니오 | min 0, max 20 | 리뷰 1건당 첨부 가능한 이미지 수 (0 = 이미지 첨부 불가) |
+| product_display.content_media | body | array | 아니오 | — | 상품 설명·공통정보 본문 미디어 정책. 비우거나(`null`) `use_custom` 이 꺼져 있으면 상품 이미지 규칙을 따른다(동영상·오디오는 코어 「본문 콘텐츠」 스위치) |
+| product_display.content_media.use_custom | body | boolean | 아니오 | — | 「직접 정하기」 스위치. 꺼져 있으면 정책 전체를 `null`(기본 규칙 따름)로 저장한다 |
+| product_display.content_media.max_per_document | body | integer | 아니오 | min 1, max 200 | 본문 1건에 넣을 수 있는 미디어 최대 개수 (기본 30) |
+| product_display.content_media.image | body | array | 아니오 | — | 본문 이미지 정책 (`enabled`·`max_size_mb`·`extensions`) |
+| product_display.content_media.image.enabled | body | boolean | 아니오 | — | 사용 여부 |
+| product_display.content_media.image.max_size_mb | body | integer | 아니오 | min 1, max 2048 | 본문 이미지 파일 1개의 최대 용량(MB) |
+| product_display.content_media.image.extensions | body | array | 아니오 | — | 허용할 이미지 확장자 목록 (후보: `jpg`, `jpeg`, `png`, `gif`, `webp`, `avif`) |
+| product_display.content_media.video | body | array | 아니오 | — | 본문 동영상 정책 (`enabled`·`max_size_mb`·`extensions`) |
+| product_display.content_media.video.enabled | body | boolean | 아니오 | — | 사용 여부 |
+| product_display.content_media.video.max_size_mb | body | integer | 아니오 | min 1, max 2048 | 본문 동영상 파일 1개의 최대 용량(MB) |
+| product_display.content_media.video.extensions | body | array | 아니오 | — | 허용할 동영상 확장자 목록 (후보: `mp4`, `webm`, `ogv`) |
+| product_display.content_media.audio | body | array | 아니오 | — | 본문 오디오 정책 (`enabled`·`max_size_mb`·`extensions`) |
+| product_display.content_media.audio.enabled | body | boolean | 아니오 | — | 사용 여부 |
+| product_display.content_media.audio.max_size_mb | body | integer | 아니오 | min 1, max 2048 | 본문 오디오 파일 1개의 최대 용량(MB) |
+| product_display.content_media.audio.extensions | body | array | 아니오 | — | 허용할 오디오 확장자 목록 (후보: `mp3`, `m4a`, `ogg`, `oga`, `wav`) |
 | review_settings.max_image_size_mb | body | integer | 아니오 | min 1, max 50 | 리뷰 이미지 파일 1개의 최대 용량(MB) |
 | review_settings.author_name_masking | body | string | 아니오 | `middle`, `none` | 공개 후기의 작성자 이름 가림 방식 (`middle`=가운데 가림, `none`=가리지 않음) |
 | review_settings.require_approval | body | boolean | 아니오 | — | 관리자 승인 뒤 노출 (기본 `false`). 켠 뒤에 새로 쓴 후기와 사진을 더한 후기만 승인 대기로 들어간다 |
 | privacy_retention | body | array | 아니오 | — | 종결 주문 개인정보 보유기간 섹션. 「개인정보 보유기간」 탭 저장이 `_tab: privacy_retention` 과 함께 보낸다. 코어 보유기간 커맨드(`privacy:process-retention`)가 핸들러 `sirsoft-ecommerce.order` 를 통해 이 값을 읽어 매일 실행한다 |
 | privacy_retention.enabled | body | boolean | 아니오 | — | 보유기간 처리 사용 여부. **기본 false** — 되돌릴 수 없는 처리라 운영자가 직접 켜야 하며, 핸들러가 실행 시점에 false 폴백으로 다시 읽는다 |
-| privacy_retention.retention_years | body | integer | 예 | min 5, max 20 | 주문 종결(구매확정·취소, 진행 중 환불·교환·반품 없음) 후 보유기간(년, 기본 5). 하한 5년은 전자상거래법 §6 보존기간이라 서버가 강제하고, 판독부도 5년 바닥값을 둔다. 한계값은 `config('sirsoft-ecommerce.limits')` |
-| privacy_retention.mode | body | string | 예 | `anonymize`, `delete` | 처리 방식(기본 `anonymize`). `anonymize` 는 주문자·수령인 이름·연락처·주소(NOT NULL 칸은 `***`, nullable 칸은 NULL)·구매자·입금·환불 계좌 명의·IP·관리자 메모와 교환·반품·환불 신청서의 환불 계좌·상세 사유·관리자 메모·교환 재배송지를 지우고 주문번호·금액·상태는 남긴다. `delete` 는 주문과 결제·배송·취소·환불·현금영수증·세금계산서·옵션·주소와 교환·반품·클레임 결제·클레임 첨부(파일 포함)를 명시 삭제하고 그 주문의 상품 리뷰를 이미지째 지우며, 쿠폰 발급·마일리지 거래는 주문·클레임 결제·환불 연결만 끊는다 |
+| privacy_retention.retention_years | body | integer | 아니오 | min 5, max 20 | 주문 종결(구매확정·취소, 진행 중 환불·교환·반품 없음) 후 보유기간(년, 기본 5). 하한 5년은 전자상거래법 §6 보존기간이라 서버가 강제하고, 판독부도 5년 바닥값을 둔다. 한계값은 `config('sirsoft-ecommerce.limits')` |
+| promotion | body | array | 아니오 | — | 프로모션 섹션 (생일로 쓸 회원 항목·쿠폰 만료 임박 알림·판매가 할인 중첩 정책) |
+| promotion.birthday_field_key | body | string | 아니오 | max 100 | 생일 쿠폰이 생일로 쓸 회원 항목 키. 회원 항목(`core.user`) 중 날짜 유형·값 테이블 저장 항목만 허용 (기본 `null` = 미지정) |
+| promotion.coupon_expiry_notification_enabled | body | boolean | 아니오 | — | 쿠폰 만료 임박 알림 발송 여부 (기본 true) |
+| privacy_retention.mode | body | string | 아니오 | `anonymize`, `delete` | 처리 방식(기본 `anonymize`). `anonymize` 는 주문자·수령인 이름·연락처·주소(NOT NULL 칸은 `***`, nullable 칸은 NULL)·구매자·입금·환불 계좌 명의·IP·관리자 메모와 교환·반품·환불 신청서의 환불 계좌·상세 사유·관리자 메모·교환 재배송지를 지우고 주문번호·금액·상태는 남긴다. `delete` 는 주문과 결제·배송·취소·환불·현금영수증·세금계산서·옵션·주소와 교환·반품·클레임 결제·클레임 첨부(파일 포함)를 명시 삭제하고 그 주문의 상품 리뷰를 이미지째 지우며, 쿠폰 발급·마일리지 거래는 주문·클레임 결제·환불 연결만 끊는다 |
+| promotion.coupon_expiry_notification_days_before | body | integer | 아니오 | min 1, max 30 | 쿠폰 만료 며칠 전에 알릴지(일, 기본 7). 한계값은 `config('sirsoft-ecommerce.limits')` |
 | mileage | body | array | 아니오 | — | 마일리지 설정 섹션 (사용 여부·기본 적립률·적립 트리거·통화별 규칙·소멸/소멸 알림) |
 | mileage.enabled | body | boolean | 아니오 | — | 마일리지 적립·사용 기능 사용 여부 (`mileage` 전달 시 필수) |
 | mileage.default_earn_rate | body | number | 아니오 | min 0, max 100 | 기본 적립률(%). 상품 등록 시 기본값으로 사용되며, `enabled: true` 인 경우 0 초과여야 함 |
@@ -1813,6 +1845,66 @@ _단건 응답: `data` 객체의 필드._
 
 
 ### GET /api/modules/sirsoft-ecommerce/admin/settings/auto-confirm-preview
+<!-- @generated:start:api.modules.sirsoft-ecommerce.admin.settings.auto-confirm-preview -->
+- **라우트명**: `api.modules.sirsoft-ecommerce.admin.settings.auto-confirm-preview`
+- **컨트롤러**: `Modules\Sirsoft\Ecommerce\Http\Controllers\Admin\EcommerceSettingsController@autoConfirmPreview`
+- **인증/권한**: `auth:sanctum` + `permission:sirsoft-ecommerce.settings.read`
+
+**요청 파라미터**
+
+| 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
+| --- | --- | --- | --- | --- | --- |
+| days | query | integer | 아니오 | min 1, max 90 | 이 일수로 셀 때의 건수(비우면 저장된 `order_settings.auto_confirm_days`) |
+
+**요청 예시**
+
+```http
+GET /api/modules/sirsoft-ecommerce/admin/settings/auto-confirm-preview?days=1 HTTP/1.1
+Host: api.example.com
+Accept: application/json
+Authorization: Bearer {YOUR_TOKEN}
+```
+
+**응답 필드** (`data` 내부)
+
+_단건 응답: `data` 객체의 필드._
+
+| 필드 | 타입 | 실측 예시값 | 용도/설명 |
+| --- | --- | --- | --- |
+| count | integer | `12` | 지금 켜면 다음 실행에 구매확정될 주문상품 수 — 명령과 같은 조건(배송완료 + N×24시간 경과 + 열린 교환·반품·환불 없음). **꺼져 있어도 센다** |
+| days | integer | `7` | 센 기준 일수 |
+| enabled | boolean | `false` | 자동 구매확정이 켜져 있는지 — 「꺼짐」과 「대상 0건」을 이 값으로 구분한다 |
+
+**응답 예시**
+
+<!-- @probed -->
+
+```http
+HTTP/1.1 200
+```
+
+```json
+{
+    "success": true,
+    "message": "설정을 조회했습니다.",
+    "data": {
+        "count": 22,
+        "days": 7,
+        "enabled": false
+    }
+}
+```
+
+**에러 응답**
+
+| 상태코드 | 의미 | 발생 조건 |
+| --- | --- | --- |
+| 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
+| 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.settings.read`)이 없는 경우 |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
+
+<!-- @generated:end -->
+
 - **라우트명**: `api.modules.sirsoft-ecommerce.admin.settings.auto-confirm-preview`
 - **컨트롤러**: `Modules\Sirsoft\Ecommerce\Http\Controllers\Admin\EcommerceSettingsController@autoConfirmPreview`
 - **인증/권한**: `auth:sanctum` + `permission:sirsoft-ecommerce.settings.read`

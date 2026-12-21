@@ -31,6 +31,8 @@
 | orderer_phone | body | string | 예 | max 20 | 주문자 전화번호 (본인 확인 키 ②) |
 | guest_lookup_password | body | string | 예 | max 255 | 비회원 주문 조회 비밀번호 (본인 확인 키 ③) |
 
+> 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`sirsoft-ecommerce.guest_order.verify_validation_rules`).
+
 **요청 예시**
 
 ```http
@@ -286,7 +288,7 @@ _단건 응답: `data` 객체의 필드 (`GuestOrderResource` — 취소 후 갱
 | --- | --- | --- |
 | 401 | Unauthorized | guest 역할에 요구 권한(`sirsoft-ecommerce.user-orders.cancel`)이 없는 경우 (`auth.guest_permission_denied`) |
 | 404 | Not Found | `X-Guest-Order-Token` 누락·만료·주문번호 불일치 (토큰이 지목한 주문 외에는 접근 불가) |
-| 422 | Unprocessable Entity | 요청 파라미터 검증 위반 (`error.errors` 에 필드별 메시지), 또는 취소 도메인 규칙 위반 (`주문 취소 처리에 실패했습니다.`) |
+| 422 | Unprocessable Entity | 요청 파라미터 검증 위반 (`errors` 에 필드별 메시지), 또는 취소 도메인 규칙 위반 (`주문 취소 처리에 실패했습니다.`) |
 | 500 | Internal Server Error | 서버 내부 오류 (`작업 처리 중 오류가 발생했습니다.`) |
 
 <!-- @generated:end -->
@@ -755,6 +757,8 @@ Content-Type: application/json
 | intl_postal_code | body | string | 조건부 | max 20 | 우편번호 (국제 주소, 해외 배송일 때 필수) |
 | delivery_memo | body | string | 아니오 | max 255 | 배송 메모 (배송 시 요청사항) |
 
+> 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`sirsoft-ecommerce.guest_order.shipping_address_validation_rules`).
+
 **요청 예시**
 
 ```http
@@ -829,7 +833,7 @@ _단건 응답: `data` 객체의 필드 (`GuestOrderResource` — 배송지 수�
 | 상태코드 | 의미 | 발생 조건 |
 | --- | --- | --- |
 | 404 | Not Found | `X-Guest-Order-Token` 누락·만료·주문번호 불일치 |
-| 422 | Unprocessable Entity | 요청 파라미터 검증 위반 (`error.errors` 에 필드별 메시지), 또는 배송이 이미 시작되어 수정 불가 (`배송 전 상태에서만 배송지를 변경할 수 있습니다.`) |
+| 422 | Unprocessable Entity | 요청 파라미터 검증 위반 (`errors` 에 필드별 메시지), 또는 배송이 이미 시작되어 수정 불가 (`배송 전 상태에서만 배송지를 변경할 수 있습니다.`) |
 | 500 | Internal Server Error | 서버 내부 오류 (`배송지 변경 처리 중 오류가 발생했습니다.`) |
 
 <!-- @generated:end -->
@@ -854,6 +858,111 @@ _단건 응답: `data` 객체의 필드 (`GuestOrderResource` — 배송지 수�
 ## 거래명세서 (1.5.0)
 
 ### GET /api/modules/sirsoft-ecommerce/guest/orders/{orderNumber}/statement
+<!-- @generated:start:api.modules.sirsoft-ecommerce.guest.orders.statement -->
+- **라우트명**: `api.modules.sirsoft-ecommerce.guest.orders.statement`
+- **컨트롤러**: `Modules\Sirsoft\Ecommerce\Http\Controllers\Public\OrderController@statement`
+- **인증/권한**: `optional.sanctum` (선택적 인증: 회원/비회원 모두 접근)
+
+**요청 파라미터**
+
+| 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
+| --- | --- | --- | --- | --- | --- |
+| orderNumber | path | string | 예 | — | 대상 order number의 식별자 |
+
+**요청 예시**
+
+```http
+GET /api/modules/sirsoft-ecommerce/guest/orders/{orderNumber}/statement HTTP/1.1
+Host: api.example.com
+Accept: application/json
+Authorization: Bearer {YOUR_TOKEN}   (optional.sanctum: 비회원은 헤더 생략 가능)
+```
+
+**응답 필드** (`data` 내부)
+
+_단건 응답: `data` 객체의 필드 (거래명세서 — 회원 경로 `user/orders/{orderNumber}/statement` 와 같은 모양, 금액은 통화 기호 없는 숫자)._
+
+| 필드 | 타입 | 실측 예시값 | 용도/설명 |
+| --- | --- | --- | --- |
+| order_number | string | `20261217-1621091404` | 주문번호 |
+| ordered_at | string | `2026-12-16` | 주문일 (사이트 시간대 `Y-m-d`) |
+| issued_at | string | `2026-12-21` | 발행일 (응답 시점, 사이트 시간대 `Y-m-d`) |
+| currency | string | `KRW` | 주문 통화 |
+| partial_cancel_dates | array | `[]` | 부분취소 날짜 목록 (취소 처리된 취소 건의 사이트 시간대 `Y-m-d`, 중복 제거). 없으면 빈 배열 |
+| supplier | object | `{"company_name":"예시상점","ceo_name":"홍길동",…}` | 판매자 — 쇼핑몰 기본정보 `company_name`·`ceo_name`·`business_number`·`address`·`phone` |
+| receiver | object | `{"name":"김주문","phone":"010-0000-0000"}` | 주문자 `name`·`phone` |
+| lines | array | `[{"product_name":"볼펜 세트 #3","option_name":"색상: 레드",…}]` | 명세 줄 `[{product_name, option_name, quantity, unit_price, sale_discount, coupon_discount, amount, tax_type}]` — 취소·반품 상품과 수량 0 줄 제외. `tax_type` 은 `taxable`·`tax_free`·`zero_rated`·`mixed` |
+| totals | object | `{"taxable_supply":11118.18,"vat":1111.82,…}` | `taxable_supply`(과세 공급가액)·`vat`·`tax_free`·`zero_rated`·`shipping`·`points_used`·`paid`(결제액 − 환불액) |
+| discounts | array | `[{"key":"product_coupon","amount":270}]` | 할인 종류별 합계 `[{key, amount}]` — `key` 는 `timesale`·`exhibition`·`grade`·`product_coupon`·`order_coupon`·`grade_shipping`, 금액이 0 보다 큰 것만 |
+
+**응답 예시**
+
+```http
+HTTP/1.1 200
+```
+
+```json
+{
+    "success": true,
+    "message": "주문 정보를 조회했습니다.",
+    "data": {
+        "order_number": "20261217-1621091404",
+        "ordered_at": "2026-12-16",
+        "issued_at": "2026-12-21",
+        "currency": "KRW",
+        "partial_cancel_dates": [],
+        "supplier": {
+            "company_name": "예시상점",
+            "ceo_name": "홍길동",
+            "business_number": "123-45-67890",
+            "address": "서울특별시 중구 세종대로 110",
+            "phone": "02-1234-5678"
+        },
+        "receiver": {
+            "name": "김주문",
+            "phone": "010-0000-0000"
+        },
+        "lines": [
+            {
+                "product_name": "볼펜 세트 #3",
+                "option_name": "색상: 레드",
+                "quantity": 3,
+                "unit_price": 3000,
+                "sale_discount": 0,
+                "coupon_discount": 270,
+                "amount": 8730,
+                "tax_type": "taxable"
+            }
+        ],
+        "totals": {
+            "taxable_supply": 11118.18,
+            "vat": 1111.82,
+            "tax_free": 0,
+            "zero_rated": 0,
+            "shipping": 3500,
+            "points_used": 0,
+            "paid": 12230
+        },
+        "discounts": [
+            {
+                "key": "product_coupon",
+                "amount": 270
+            }
+        ]
+    }
+}
+```
+
+**에러 응답**
+
+| 상태코드 | 의미 | 발생 조건 |
+| --- | --- | --- |
+| 404 | Not Found | path 파라미터에 해당하는 리소스가 없는 경우 |
+
+<!-- @generated:end -->
+
+**설명**
+
 - **라우트명**: `api.modules.sirsoft-ecommerce.guest.orders.statement`
 - **컨트롤러**: `Modules\Sirsoft\Ecommerce\Http\Controllers\Public\OrderController@statement`
 - **인증/권한**: `X-Guest-Order-Token` 헤더(비회원 주문조회 인증 토큰). `user/orders/{orderNumber}/statement` 의 비회원 주문조회 화면용 별칭이다.

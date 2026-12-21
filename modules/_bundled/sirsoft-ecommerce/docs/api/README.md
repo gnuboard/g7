@@ -5,14 +5,8 @@
 >
 > **응답 문구**: `message` 의 언어와 개수에 따른 단수·복수(영어에서 1이면 단수, 0·2 이상이면 복수) 규칙은 코어와 같습니다 — [코어 API 안내 「로케일」](../../../../../docs/backend/api/README.md#로케일). 검증 오류(`errors`)·예외 문구 중 상한이 설정값인 것(첨부·이미지 개수 상한 등)도 그 값으로 고릅니다.
 
-> **주의**: `carts.md`·`user-addresses.md`·`wishlists.md` 행과 총계의 증분(+3문서 / +9엔드포인트)은
-> **손으로 넣었습니다**. `api:docgen` 기본 경로가 파괴적 재생성 가드에 막혀(수기 서술 소실 방지) 목차를
-> 다시 굽지 못하기 때문입니다. 세 문서는 각각 관리자 목록·단건 삭제·일괄 삭제 3엔드포인트이며, 다음에
-> 생성기가 이 블록을 정상적으로 다시 구우면 같은 산식으로 덮여도 무방합니다.
-> 내보내기(`exports.md`, 12엔드포인트 — 일회용 파일 주소 포함) 행과 그 증분도 같은 이유로 손으로 넣었습니다.
-
 <!-- @generated:start:api-readme-index -->
-- **문서 수**: 47 · **엔드포인트 수**: 390
+- **문서 수**: 49 · **엔드포인트 수**: 406
 
 | 문서 | 도메인 | 엔드포인트 |
 | --- | --- | --- |
@@ -23,23 +17,25 @@
 | [categories.md](categories.md) | `categories` | 16 |
 | [category-image.md](category-image.md) | `category-image` | 1 |
 | [checkout.md](checkout.md) | `checkout` | 5 |
-| [content-media.md](content-media.md) | `content-media` | 3 |
 | [claim-image.md](claim-image.md) | `claim-image` | 1 |
 | [claim-payments.md](claim-payments.md) | `claim-payments` | 2 |
 | [claim-reasons.md](claim-reasons.md) | `claim-reasons` | 8 |
-| [claims.md](claims.md) | `claims` | 27 |
-| [coupons.md](coupons.md) | `coupons` | 4 |
+| [claims.md](claims.md) | `claims` | 28 |
+| [content-media.md](content-media.md) | `content-media` | 3 |
+| [coupons.md](coupons.md) | `coupons` | 6 |
 | [currency.md](currency.md) | `currency` | 2 |
-| [exhibitions.md](exhibitions.md) | `exhibitions`·`exhibition-categories`·`exhibition-image` | 18 |
 | [dashboard.md](dashboard.md) | `dashboard` | 4 |
+| [exhibition-categories.md](exhibition-categories.md) | `exhibition-categories` | 6 |
+| [exhibition-image.md](exhibition-image.md) | `exhibition-image` | 1 |
+| [exhibitions.md](exhibitions.md) | `exhibitions` | 15 |
 | [exports.md](exports.md) | `exports` | 12 |
 | [extra-fee-templates.md](extra-fee-templates.md) | `extra-fee-templates` | 10 |
 | [guest.md](guest.md) | `guest` | 22 |
 | [identity-policies.md](identity-policies.md) | `identity-policies` | 4 |
-| [inquiry.md](inquiry.md) | `inquiry` | 1 |
 | [inquiries.md](inquiries.md) | `inquiries` | 12 |
-| [member-grades.md](member-grades.md) | `member-grades` | 19 |
+| [inquiry.md](inquiry.md) | `inquiry` | 1 |
 | [member-grade.md](member-grade.md) | `member-grade` | 2 |
+| [member-grades.md](member-grades.md) | `member-grades` | 19 |
 | [mileage.md](mileage.md) | `mileage` | 3 |
 | [mileage-transactions.md](mileage-transactions.md) | `mileage-transactions` | 5 |
 | [options.md](options.md) | `options` | 3 |
@@ -48,13 +44,13 @@
 | [presets.md](presets.md) | `presets` | 4 |
 | [product-common-infos.md](product-common-infos.md) | `product-common-infos` | 6 |
 | [product-image.md](product-image.md) | `product-image` | 1 |
-| [product-labels.md](product-labels.md) | `product-labels` | 6 |
+| [product-labels.md](product-labels.md) | `product-labels` | 9 |
 | [product-notice-templates.md](product-notice-templates.md) | `product-notice-templates` | 7 |
-| [products.md](products.md) | `products` | 31 |
+| [products.md](products.md) | `products` | 34 |
 | [promotion-coupons.md](promotion-coupons.md) | `promotion-coupons` | 9 |
 | [review-image.md](review-image.md) | `review-image` | 1 |
-| [reviews.md](reviews.md) | `reviews` | 12 |
-| [settings.md](settings.md) | `settings` | 11 |
+| [reviews.md](reviews.md) | `reviews` | 14 |
+| [settings.md](settings.md) | `settings` | 12 |
 | [shipping-carriers.md](shipping-carriers.md) | `shipping-carriers` | 7 |
 | [shipping-country.md](shipping-country.md) | `shipping-country` | 2 |
 | [shipping-policies.md](shipping-policies.md) | `shipping-policies` | 13 |

@@ -154,6 +154,7 @@ _목록 응답: `data.data[]` 배열 항목의 필드 + `data.pagination`._
 | name_localized | string | `겨울 패딩 점퍼 #100` | `name` 의 현재 로케일 해석 값 (다국어 필드를 표시용 문자열로 해석) |
 | product_code | string | `GGK6A9N8PXNR35OQ` | 상품코드 (상품 고유 관리 식별자) |
 | sku | string | `JK-0100` | 재고관리코드(SKU) |
+| short_description | null | `null` | 기본설명 — 보는 언어로 고른 한 줄 소개 문자열 (언어별 원본은 상세 응답에 있다, 비어 있으면 null) |
 | thumbnail_url | string | `/api/modules/sirsoft-ecommerce/produc…` | 대표 이미지 썸네일 기준 주소 — 항상 API 서빙 경로(공개 자산 디스크여도 직접 주소가 아니다, 화면이 `?size=` 를 붙인다). 상품 이미지가 없으면 상세설명의 첫 내부 이미지 URL 로 폴백한다(외부 주소 이미지는 제외 — 1.2.0+) |
 | list_price | integer | `200000` | 정가 (기본통화 자릿수로 정규화된 값) |
 | list_price_formatted | string | `200,000원` | `list_price` 값의 표시용 포맷 문자열 (통화/용량/일시 등 로케일·단위 포맷) |
@@ -172,6 +173,10 @@ _목록 응답: `data.data[]` 배열 항목의 필드 + `data.pagination`._
 | display_status | string | `visible` | 전시상태 값 (visible 전시 / hidden 숨김) |
 | display_status_label | string | `전시` | `display_status` 값의 사람이 읽는 라벨 (현지화/Enum 파생) |
 | display_status_variant | string | `success` | `display_status` 값의 표시 변형 키 (UI 배지 색상/스타일) |
+| is_phone_inquiry | boolean | `false` | phone inquiry 여부 |
+| view_count | integer | `3` | view 개수 (집계) |
+| admin_memo | null | `null` | 상점 메모 (관리자 컨트롤러 응답에만 실린다 — 공개 목록에는 키 없음) |
+| seller_email | null | `null` | 판매자 이메일 — 이 상품이 주문되면 알림을 받을 주소 (관리자 컨트롤러 응답에만 실린다, 미설정 시 null) |
 | label_assignments | array | `[{"label_id":3,"slug":"new","name":"신상","color":"#FF5733","is_active":true,"period_status":"scheduled","start_date":"2026-12-20","end_date":null}]` | 붙은 라벨 전부(꺼진 라벨·기간 밖 포함, 라벨 순서). 관리자 목록 상품명 아래 뱃지가 쓴다 |
 | categories | array | `[{"id":56,"name":"스포츠","is_primary":0},{"id":57,"name":"축…` | 소속 카테고리 목록 (각 항목: id·현지화 이름·대표 여부. categories 관계 eager load 시에만 채워짐) |
 | primary_category | string | `축구` | 대표 카테고리명 (is_primary 카테고리의 현지화 이름) |
@@ -188,6 +193,9 @@ _목록 응답: `data.data[]` 배열 항목의 필드 + `data.pagination`._
 | updated_at | string | `2026-08-05 07:27:04` | 최종 수정 일시 |
 | is_owner | boolean | `false` | 현재 인증 사용자가 이 리소스의 소유자인지 여부 (BaseApiResource 표준 메타) |
 | abilities | object | `{"can_update":true,"can_delete":true}` | 현재 사용자가 이 리소스에 수행 가능한 작업 불리언 맵 (can_update, can_delete 등 — 권한 맵 기반) |
+| min_grade_name | string | `E2E-1008 골드` | 구매 가능 최소 회원등급 이름(1.5.0, 현지화). 등급 제한이 없으면 null — 상품명 옆 「○○ 이상」 배지 |
+| grade_restriction_mode | string | `visible_locked` | 최소 등급 미만 회원에게 보이는 방식(1.5.0): visible_locked(보이되 구매 불가), hidden(숨기기). 최소 등급이 없으면 null |
+| exclude_grade_discount | boolean | `false` | 등급 상시할인 제외 여부(1.5.0) — 「등급할인 제외」 배지 |
 
 **응답 예시**
 
@@ -2429,10 +2437,14 @@ _단건 응답: `data` 객체의 필드._
 | 필드 | 타입 | 실측 예시값 | 용도/설명 |
 | --- | --- | --- | --- |
 | name | object | `{"ko":"면 손수건 3매입 #1","en":"Cotton Handkerchief 3pcs #1"}` | 상품명 (다국어 JSON: {ko: "...", en: "..."}) |
+| short_description | null | `null` | 기본설명 — 한 줄 요약 (다국어 JSON) |
 | product_code | string | `4D6NNDBJOL08X291` | 상품코드 |
 | sales_product_code | null | `null` | 판매자 상품코드 (사용자 입력용) |
 | sku | string | `HK-0001` | SKU |
 | brand_id | integer | `7` | 브랜드 ID |
+| exclude_grade_discount | boolean | `false` | 등급 상시할인 제외 (예: 상품권) |
+| min_grade_id | null | `null` | min grade 식별자 (연관 리소스 참조) |
+| grade_restriction_mode | string | `visible_locked` | 낮은 등급에게: visible_locked(보이되 구매 불가), hidden(숨기기) |
 | category_ids | array | `[29,30,32]` | category 식별자 배열 (연관 리소스 참조) |
 | primary_category_id | integer | `32` | primary category 식별자 (연관 리소스 참조) |
 | list_price | integer | `4000` | 정가 (기본통화 기준) |
@@ -2440,8 +2452,10 @@ _단건 응답: `data` 객체의 필드._
 | stock_quantity | integer | `26` | 재고 수량 (옵션 있으면 옵션 합계) |
 | safe_stock_quantity | integer | `5` | 안전재고 수량 |
 | tax_status | string | `taxable` | 과세여부: taxable(과세), tax_free(면세), zero_rated(영세) |
+| tax_rate | string | `10.00` | 세율 (%) |
 | sales_status | string | `on_sale` | 판매상태: on_sale(판매중), suspended(판매중지), sold_out(품절), coming_soon(출시예정) |
 | display_status | string | `visible` | 전시상태: visible(전시), hidden(숨김) |
+| is_phone_inquiry | boolean | `false` | phone inquiry 여부 |
 | options | array | `[{"option_code":"CJTFHBL8SLRQ8ILM-001","option_name":{"ko…` | 복사 대상 옵션(SKU) 목록 (신규 등록 폼에 채울 옵션 정의, 다중통화 가격 포함) |
 | additional_options | array | `[]` | 복사 대상 추가옵션 그룹 목록 (그룹명·선택지·추가금 등) |
 | images | array | `[{"hash":"7df7761cdf16","url":null,"original_filename":"p…` | 복사 대상 이미지 목록 (각 항목: hash·원본파일명 등, copy_images 선택 시 포함) |
@@ -2452,6 +2466,7 @@ _단건 응답: `data` 객체의 필드._
 | shipping_policy_id | integer | `444` | 배송정책 ID |
 | shipping_policy | object | `{"id":444,"name":{"ko":"국내 무료배송","en":"Domestic Free Ship…` | 현재 부여된 배송정책 객체 (비활성 포함 — 수정폼 활성 목록에 없을 때 union 표시용) |
 | common_info_id | integer | `11` | 공통정보 템플릿 ID |
+| use_default_common_info | boolean | `false` | 공통정보 기본값 따라가기 (켜면 그때그때의 기본 공통정보를 보인다) |
 | label_assignments | array | `[{"label_id":31,"start_date":null,"end_date":null},{"labe…` | 라벨 할당 목록 (각 항목: label_id + 노출 시작/종료일) |
 | min_purchase_qty | integer | `1` | 최소 구매 수량 |
 | max_purchase_qty | integer | `0` | 최대 구매 수량 (0=무제한) |
@@ -2465,6 +2480,11 @@ _단건 응답: `data` 객체의 필드._
 | seo_sync_description | boolean | `true` | SEO 설명 동기화 여부 (1: 상품 설명으로 자동 채움, 0: 직접 입력 보존) |
 | barcode | null | `null` | 바코드 |
 | hs_code | null | `null` | HS 코드 (관세 분류) |
+| manufacturer | null | `null` | 제조사 |
+| origin | null | `null` | 출처 (설치/등록 원천 구분 값) |
+| model_name | null | `null` | 모델명 |
+| seller_email | null | `null` | 판매자 이메일 (판매자 주문 알림 수신 주소. 비면 대표 분류의 주소) |
+| admin_memo | null | `null` | 상점 메모 (관리자 전용) |
 | thumbnail_url | string | `/api/modules/sirsoft-ecommerce/produc…` | 대표 이미지 썸네일 기준 주소 — 항상 API 서빙 경로(공개 자산 디스크여도 직접 주소가 아니다, 화면이 `?size=` 를 붙인다). 상품 이미지가 없으면 상세설명의 첫 내부 이미지 URL 로 폴백한다(외부 주소 이미지는 제외 — 1.2.0+) |
 | categories | array | `[{"id":29,"name":{"ko":"의류","en":"Clothing"},"name_locali…` | 소속 카테고리 목록 (breadcrumb 포함 — 복사 폼의 카테고리 표시용) |
 
@@ -2536,10 +2556,14 @@ _단건 응답: `data` 객체의 필드._
 | --- | --- | --- | --- |
 | id | integer | `1732` | 기본 키 (내부 식별자) |
 | name | object | `{"ko":"면 손수건 3매입 #1","en":"Cotton Handkerchief 3pcs #1"}` | 상품명 (다국어 JSON: {ko: "...", en: "..."}) |
+| short_description | null | `null` | 기본설명 — 한 줄 요약 (다국어 JSON) |
 | product_code | string | `CJTFHBL8SLRQ8ILM` | 상품코드 |
 | sales_product_code | null | `null` | 판매자 상품코드 (사용자 입력용) |
 | sku | string | `HK-0001` | SKU |
 | brand_id | integer | `7` | 브랜드 ID |
+| exclude_grade_discount | boolean | `false` | 등급 상시할인 제외 (예: 상품권) |
+| min_grade_id | null | `null` | min grade 식별자 (연관 리소스 참조) |
+| grade_restriction_mode | string | `visible_locked` | 낮은 등급에게: visible_locked(보이되 구매 불가), hidden(숨기기) |
 | category_ids | array | `[29,30,32]` | category 식별자 배열 (연관 리소스 참조) |
 | primary_category_id | integer | `32` | primary category 식별자 (연관 리소스 참조) |
 | created_at | string | `2026-07-30 14:36:13` | 생성 일시 — 보는 사람 시간대 (`Y-m-d H:i:s`) |
@@ -2549,8 +2573,10 @@ _단건 응답: `data` 객체의 필드._
 | stock_quantity | integer | `26` | 재고 수량 (옵션 있으면 옵션 합계) |
 | safe_stock_quantity | integer | `5` | 안전재고 수량 |
 | tax_status | string | `taxable` | 과세여부: taxable(과세), tax_free(면세), zero_rated(영세) |
+| tax_rate | string | `10.00` | 세율 (%) |
 | sales_status | string | `on_sale` | 판매상태: on_sale(판매중), suspended(판매중지), sold_out(품절), coming_soon(출시예정) |
 | display_status | string | `visible` | 전시상태: visible(전시), hidden(숨김) |
+| is_phone_inquiry | boolean | `false` | phone inquiry 여부 |
 | options | array | `[{"id":948,"option_code":"CJTFHBL8SLRQ8ILM-001","option_n…` | 옵션(SKU) 목록 (수정 폼 바인딩용, 각 옵션의 id·코드·옵션값·가격·재고 등) |
 | additional_options | array | `[]` | 추가옵션 그룹 목록 (수정 폼 바인딩용, 그룹명·선택지·추가금 등) |
 | images | array | `[{"id":7,"hash":"7df7761cdf16","url":null,"original_filen…` | 이미지 목록 (각 항목: id·hash·원본파일명 등) |
@@ -2561,6 +2587,7 @@ _단건 응답: `data` 객체의 필드._
 | shipping_policy_id | integer | `444` | 배송정책 ID |
 | shipping_policy | object | `{"id":444,"name":{"ko":"국내 무료배송","en":"Domestic Free Ship…` | 현재 부여된 배송정책 객체 (비활성 포함 — 수정폼 활성 목록에 없을 때 union 표시용) |
 | common_info_id | integer | `11` | 공통정보 템플릿 ID |
+| use_default_common_info | boolean | `false` | 공통정보 기본값 따라가기 (켜면 그때그때의 기본 공통정보를 보인다) |
 | label_assignments | array | `[{"label_id":31,"start_date":null,"end_date":null},{"labe…` | 라벨 할당 목록 (각 항목: label_id + 노출 시작/종료일) |
 | min_purchase_qty | integer | `1` | 최소 구매 수량 |
 | max_purchase_qty | integer | `0` | 최대 구매 수량 (0=무제한) |
@@ -2574,6 +2601,11 @@ _단건 응답: `data` 객체의 필드._
 | seo_sync_description | boolean | `true` | SEO 설명 동기화 여부 (1: 상품 설명으로 자동 채움, 0: 직접 입력 보존) |
 | barcode | null | `null` | 바코드 |
 | hs_code | null | `null` | HS 코드 (관세 분류) |
+| manufacturer | null | `null` | 제조사 |
+| origin | null | `null` | 출처 (설치/등록 원천 구분 값) |
+| model_name | null | `null` | 모델명 |
+| seller_email | null | `null` | 판매자 이메일 (판매자 주문 알림 수신 주소. 비면 대표 분류의 주소) |
+| admin_memo | null | `null` | 상점 메모 (관리자 전용) |
 
 **응답 예시**
 
@@ -2658,6 +2690,8 @@ _목록 응답: `data.data[]` 배열 항목의 필드._
 | changes | array | `[{"field":"selling_price","label_key":"sirsoft-ecommerce:…` | 단일 수정 변경 내역 (각 항목: field·label·old·new, 일괄 수정 로그면 null) |
 | bulk_changes | null | `null` | 일괄 수정 변경 내역 (각 항목: model_id·changes 배열, 단일 수정 로그면 null) |
 | has_changes | boolean | `false` | changes 여부 |
+| snapshot | null | `null` | 삭제 직전 기록 요약 (`target`·`reason`·`reason_label`·`content_preview`·`content_truncated`·`version_count`·`versions_truncated`·`has_operator_overrides`). 삭제 직전 기록 액션이 아니면 null |
+| has_details | boolean | `true` | details 여부 |
 | actor_name | string | `시스템` | 행위를 수행한 주체(사용자/시스템)의 이름 |
 | user | object | `{"name":"시스템"}` | 행위 수행 사용자 정보 (uuid·name·email, 시스템 작업이면 name 만 '시스템') |
 | ip_address | string | `192.168.1.10` | 요청/행위가 발생한 IP 주소 |
@@ -2833,7 +2867,7 @@ HTTP/1.1 200
 | max_price | query | integer | 아니오 | min 0 | 판매가 범위 필터 상한 (판매가가 이 값 이하인 상품) |
 | per_page | query | integer | 아니오 | min 1, max 100 | 페이지당 항목 수 |
 | exclude_sold_out | query | string | 아니오 | `0`, `1` | 품절 제외. `1` 이면 판매상태가 「품절」이거나 활성 옵션 재고가 모두 0 인 상품을 뺍니다 |
-| label | query | string | 아니오 | 주소 이름을 쉼표로, 최대 10개(하나에 최대 100자) | 라벨 필터. 여러 개면 **모두** 붙은 상품만 돌려줍니다. 오늘 유효한 기간의 연결만 보며, 꺼졌거나 없는 라벨이 섞이면 결과는 0건입니다 |
+| label | query | string | 아니오 | max 1100 — 주소 이름을 쉼표로, 최대 10개(하나에 최대 100자) | 라벨 필터. 여러 개면 **모두** 붙은 상품만 돌려줍니다. 오늘 유효한 기간의 연결만 보며, 꺼졌거나 없는 라벨이 섞이면 결과는 0건입니다 |
 
 > 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`sirsoft-ecommerce.product.public_list_validation_rules`, `sirsoft-ecommerce.product.public_list_validation_messages`).
 
@@ -2868,6 +2902,15 @@ _목록 응답: `data.data[]` 배열 항목의 필드 + `data.pagination`._
 | multi_currency_selling_price | object | `{"KRW":{"price":169000,"formatted":"169,000원","is_default…` | 통화별 판매가 맵 (통화코드 → {price, formatted, is_default, editable}, 설정된 모든 통화의 환산 판매가) |
 | sale_price | number | `16000` | 판매가 할인을 뺀 1개 값(1.5.0). `sale_discount_rate`·`sale_badges`·`grade_restriction` 등과 함께 실린다 — 전체 키는 위 「상품 응답의 판매가 할인 값」 |
 | stock_quantity | integer | `213` | 재고 수량 (옵션 사용 시 옵션 재고 합계) |
+| sale_price_formatted | string | `18,000원` | `sale_price` 값의 표시용 포맷 문자열 (통화/용량/일시 등 로케일·단위 포맷) |
+| sale_discount_rate | integer | `10` | 판매가 대비 판매가 할인율(%, 정수 반올림) — `discount_rate`(정가 대비)와 별개다. 할인이 없으면 0 (1.5.0) |
+| sale_discount_display | string | `amount` | 할인을 보이는 방식 — `rate`(율) / `amount`(정액이 들어 1개 할인액으로 보임) (1.5.0) |
+| sale_discount_amount | integer | `2000` | 1개당 판매가 할인액 (기본통화 기준, 할인이 없으면 0) (1.5.0) |
+| sale_discount_amount_formatted | string | `2,000원` | `sale_discount_amount` 값의 표시용 포맷 문자열 (통화/용량/일시 등 로케일·단위 포맷) |
+| multi_currency_sale_discount_amount | object | `{"KRW":{"price":2000,"formatted":"2,000원","is_default":tr…` | 통화별 1개당 판매가 할인액 맵 (통화코드 → {price, formatted, is_default, editable}) (1.5.0) |
+| sale_badges | array | `[{"type":"exhibition","discount_display":"amount","discou…` | 적용된 판매가 할인 배지 목록 — 항목별 `type`(`timesale`·`exhibition`·`grade`)·`discount_display`·`discount_amount`·`label`·`ends_at`·`server_time`. 할인이 없으면 빈 배열 (1.5.0) |
+| multi_currency_sale_price | object | `{"KRW":{"price":18000,"formatted":"18,000원","is_default":…` | 통화별 할인가(`sale_price`) 맵 (통화코드 → {price, formatted, is_default, editable}) (1.5.0) |
+| grade_restriction | object | `{"min_grade_name":"E2E-1008 골드","mode":"visible_locked","…` | 등급 전용 상품이면 `{min_grade_name, mode, purchasable}`(`purchasable` 은 보는 사람 기준 구매 가능 여부), 아니면 null (1.5.0) |
 | safe_stock_quantity | integer | `18` | 안전재고 수량 (이 값 미만이면 재고 부족으로 표시) |
 | is_below_safe_stock | boolean | `false` | below safe stock 여부 |
 | sales_status | string | `on_sale` | 판매상태 값 (on_sale 판매중 / suspended 판매중지 / sold_out 품절 / coming_soon 출시예정) |
@@ -2878,6 +2921,7 @@ _목록 응답: `data.data[]` 배열 항목의 필드 + `data.pagination`._
 | display_status_variant | string | `success` | `display_status` 값의 표시 변형 키 (UI 배지 색상/스타일) |
 | categories | array | `[{"id":56,"name":"스포츠","is_primary":0},{"id":57,"name":"축…` | 소속 카테고리 목록 (각 항목: id·현지화 이름·대표 여부. categories 관계 eager load 시에만 채워짐) |
 | primary_category | string | `축구` | 대표 카테고리명 (is_primary 카테고리의 현지화 이름) |
+| view_count | null | `null` | 조회수 — 고객 화면은 환경설정 「조회수 보이기」(`product_display.show_view_count`)를 켠 상점만 숫자, 끄면 null |
 | categories_with_path | array | `[{"id":56,"path":[{"id":56,"name":"스포츠","slug":"sports"}]…` | 소속 카테고리 목록 + 경로 (각 항목: id·breadcrumb path·대표 여부) |
 | brand_name | string | `유니클로` | 브랜드명 (연관 브랜드의 현지화 이름) |
 | shipping_policy_id | integer | `444` | shipping policy 식별자 (연관 리소스 참조) |
@@ -2886,6 +2930,9 @@ _목록 응답: `data.data[]` 배열 항목의 필드 + `data.pagination`._
 | has_options | boolean | `true` | options 여부 |
 | labels | array | `[{"name":"베스트","color":"#F59E0B"}]` | 노출 중인 상품 라벨 목록 (각 항목: `slug`·라벨명·색상, 활성 라벨을 sort_order 순으로 정렬) |
 | short_description | string\|null | `가벼운 여름 셔츠` | 기본설명 (현재 언어로 해석한 글자) |
+| options_count | integer | `1` | options 개수 (집계) |
+| has_additional_options | boolean | `false` | additional options 여부 |
+| is_wishlisted | boolean | `false` | wishlisted 여부 |
 | is_phone_inquiry | boolean | `false` | 전화 문의 상품 여부. `true` 면 가격 계열 필드(판매가·정가·할인율·다중 통화 가격·표시용 가격)가 모두 `null` 이다 |
 | review_count | integer | `0` | review 개수 (집계) |
 | rating_avg | integer | `0` | 평균 별점 (공개 리뷰 별점 평균, 소수 1자리 반올림) |
@@ -3068,6 +3115,15 @@ Authorization: Bearer {YOUR_TOKEN}   (optional.sanctum: 비회원은 헤더 생�
 | multi_currency_selling_price | object | `{"KRW":{"price":169000,"formatted":"169,000원","is_default…` | 통화별 판매가 맵 (통화코드 → {price, formatted, is_default, editable}, 설정된 모든 통화의 환산 판매가) |
 | sale_price | number | `16000` | 판매가 할인을 뺀 1개 값(1.5.0). `sale_discount_rate`·`sale_badges`·`grade_restriction` 등과 함께 실린다 — 전체 키는 위 「상품 응답의 판매가 할인 값」 |
 | stock_quantity | integer | `213` | 재고 수량 (옵션 사용 시 옵션 재고 합계) |
+| sale_price_formatted | string | `18,000원` | `sale_price` 값의 표시용 포맷 문자열 (통화/용량/일시 등 로케일·단위 포맷) |
+| sale_discount_rate | integer | `10` | 판매가 대비 판매가 할인율(%, 정수 반올림) — `discount_rate`(정가 대비)와 별개다. 할인이 없으면 0 (1.5.0) |
+| sale_discount_display | string | `amount` | 할인을 보이는 방식 — `rate`(율) / `amount`(정액이 들어 1개 할인액으로 보임) (1.5.0) |
+| sale_discount_amount | integer | `2000` | 1개당 판매가 할인액 (기본통화 기준, 할인이 없으면 0) (1.5.0) |
+| sale_discount_amount_formatted | string | `2,000원` | `sale_discount_amount` 값의 표시용 포맷 문자열 (통화/용량/일시 등 로케일·단위 포맷) |
+| multi_currency_sale_discount_amount | object | `{"KRW":{"price":2000,"formatted":"2,000원","is_default":tr…` | 통화별 1개당 판매가 할인액 맵 (통화코드 → {price, formatted, is_default, editable}) (1.5.0) |
+| sale_badges | array | `[{"type":"exhibition","discount_display":"amount","discou…` | 적용된 판매가 할인 배지 목록 — 항목별 `type`(`timesale`·`exhibition`·`grade`)·`discount_display`·`discount_amount`·`label`·`ends_at`·`server_time`. 할인이 없으면 빈 배열 (1.5.0) |
+| multi_currency_sale_price | object | `{"KRW":{"price":18000,"formatted":"18,000원","is_default":…` | 통화별 할인가(`sale_price`) 맵 (통화코드 → {price, formatted, is_default, editable}) (1.5.0) |
+| grade_restriction | object | `{"min_grade_name":"E2E-1008 골드","mode":"visible_locked","…` | 등급 전용 상품이면 `{min_grade_name, mode, purchasable}`(`purchasable` 은 보는 사람 기준 구매 가능 여부), 아니면 null (1.5.0) |
 | safe_stock_quantity | integer | `18` | 안전재고 수량 (이 값 미만이면 재고 부족으로 표시) |
 | is_below_safe_stock | boolean | `false` | below safe stock 여부 |
 | sales_status | string | `on_sale` | 판매상태 값 (on_sale 판매중 / suspended 판매중지 / sold_out 품절 / coming_soon 출시예정) |
@@ -3078,6 +3134,7 @@ Authorization: Bearer {YOUR_TOKEN}   (optional.sanctum: 비회원은 헤더 생�
 | display_status_variant | string | `success` | `display_status` 값의 표시 변형 키 (UI 배지 색상/스타일) |
 | categories | array | `[{"id":56,"name":"스포츠","is_primary":0},{"id":57,"name":"축…` | 소속 카테고리 목록 (각 항목: id·현지화 이름·대표 여부. categories 관계 eager load 시에만 채워짐) |
 | primary_category | string | `축구` | 대표 카테고리명 (is_primary 카테고리의 현지화 이름) |
+| view_count | null | `null` | 조회수 — 고객 화면은 환경설정 「조회수 보이기」(`product_display.show_view_count`)를 켠 상점만 숫자, 끄면 null |
 | categories_with_path | array | `[{"id":56,"path":[{"id":56,"name":"스포츠","slug":"sports"}]…` | 소속 카테고리 목록 + 경로 (각 항목: id·breadcrumb path·대표 여부) |
 | shipping_policy_id | integer | `444` | shipping policy 식별자 (연관 리소스 참조) |
 | min_purchase_qty | integer | `1` | 최소 구매 수량 (1회 주문 시 이 수량 이상 구매) |
@@ -3085,6 +3142,9 @@ Authorization: Bearer {YOUR_TOKEN}   (optional.sanctum: 비회원은 헤더 생�
 | has_options | boolean | `true` | options 여부 |
 | labels | array | `[{"name":"베스트","color":"#F59E0B"}]` | 노출 중인 상품 라벨 목록 (각 항목: `slug`·라벨명·색상, 활성 라벨을 sort_order 순으로 정렬) |
 | short_description | string\|null | `가벼운 여름 셔츠` | 기본설명 (현재 언어로 해석한 글자) |
+| options_count | integer | `1` | options 개수 (집계) |
+| has_additional_options | boolean | `false` | additional options 여부 |
+| is_wishlisted | boolean | `false` | wishlisted 여부 |
 | is_phone_inquiry | boolean | `false` | 전화 문의 상품 여부. `true` 면 가격 계열 필드(판매가·정가·할인율·다중 통화 가격·표시용 가격)가 모두 `null` 이다 |
 | review_count | integer | `0` | review 개수 (집계) |
 | rating_avg | integer | `0` | 평균 별점 (공개 리뷰 별점 평균, 소수 1자리 반올림) |
@@ -3219,6 +3279,15 @@ Authorization: Bearer {YOUR_TOKEN}   (optional.sanctum: 비회원은 헤더 생�
 | multi_currency_selling_price | object | `{"KRW":{"price":27000,"formatted":"27,000원","is_default":…` | 통화별 판매가 맵 (통화코드 → {price, formatted, is_default, editable}, 설정된 모든 통화의 환산 판매가) |
 | sale_price | number | `16000` | 판매가 할인을 뺀 1개 값(1.5.0). `sale_discount_rate`·`sale_badges`·`grade_restriction` 등과 함께 실린다 — 전체 키는 위 「상품 응답의 판매가 할인 값」 |
 | stock_quantity | integer | `137` | 재고 수량 (옵션 사용 시 옵션 재고 합계) |
+| sale_price_formatted | string | `31,000원` | `sale_price` 값의 표시용 포맷 문자열 (통화/용량/일시 등 로케일·단위 포맷) |
+| sale_discount_rate | integer | `0` | 판매가 대비 판매가 할인율(%, 정수 반올림) — `discount_rate`(정가 대비)와 별개다. 할인이 없으면 0 (1.5.0) |
+| sale_discount_display | string | `rate` | 할인을 보이는 방식 — `rate`(율) / `amount`(정액이 들어 1개 할인액으로 보임) (1.5.0) |
+| sale_discount_amount | integer | `0` | 1개당 판매가 할인액 (기본통화 기준, 할인이 없으면 0) (1.5.0) |
+| sale_discount_amount_formatted | string | `0원` | `sale_discount_amount` 값의 표시용 포맷 문자열 (통화/용량/일시 등 로케일·단위 포맷) |
+| multi_currency_sale_discount_amount | object | `{"KRW":{"price":0,"formatted":"0원","is_default":true,"edi…` | 통화별 1개당 판매가 할인액 맵 (통화코드 → {price, formatted, is_default, editable}) (1.5.0) |
+| sale_badges | array | `[]` | 적용된 판매가 할인 배지 목록 — 항목별 `type`(`timesale`·`exhibition`·`grade`)·`discount_display`·`discount_amount`·`label`·`ends_at`·`server_time`. 할인이 없으면 빈 배열 (1.5.0) |
+| multi_currency_sale_price | object | `{"KRW":{"price":31000,"formatted":"31,000원","is_default":…` | 통화별 할인가(`sale_price`) 맵 (통화코드 → {price, formatted, is_default, editable}) (1.5.0) |
+| grade_restriction | null | `null` | 등급 전용 상품이면 `{min_grade_name, mode, purchasable}`(`purchasable` 은 보는 사람 기준 구매 가능 여부), 아니면 null (1.5.0) |
 | safe_stock_quantity | integer | `14` | 안전재고 수량 (이 값 미만이면 재고 부족으로 표시) |
 | is_below_safe_stock | boolean | `false` | below safe stock 여부 |
 | sales_status | string | `on_sale` | 판매상태 값 (on_sale 판매중 / suspended 판매중지 / sold_out 품절 / coming_soon 출시예정) |
@@ -3229,6 +3298,7 @@ Authorization: Bearer {YOUR_TOKEN}   (optional.sanctum: 비회원은 헤더 생�
 | display_status_variant | string | `success` | `display_status` 값의 표시 변형 키 (UI 배지 색상/스타일) |
 | categories | array | `[{"id":51,"name":"식품","is_primary":0},{"id":52,"name":"과일…` | 소속 카테고리 목록 (각 항목: id·현지화 이름·대표 여부) |
 | primary_category | string | `과일` | 대표 카테고리명 (is_primary 카테고리의 현지화 이름) |
+| view_count | null | `null` | 조회수 — 고객 화면은 환경설정 「조회수 보이기」(`product_display.show_view_count`)를 켠 상점만 숫자, 끄면 null |
 | categories_with_path | array | `[{"id":51,"path":[{"id":51,"name":"식품","slug":"food"}],"p…` | 소속 카테고리 목록 + 경로 (각 항목: id·breadcrumb path·대표 여부) |
 | shipping_policy_id | integer | `444` | shipping policy 식별자 (연관 리소스 참조) |
 | min_purchase_qty | integer | `1` | 최소 구매 수량 (1회 주문 시 이 수량 이상 구매) |
@@ -3236,6 +3306,9 @@ Authorization: Bearer {YOUR_TOKEN}   (optional.sanctum: 비회원은 헤더 생�
 | has_options | boolean | `true` | options 여부 |
 | labels | array | `[{"name":"품절임박","color":"#F97316"}]` | 노출 중인 상품 라벨 목록 (각 항목: `slug`·라벨명·색상, 활성 라벨을 sort_order 순으로 정렬) |
 | short_description | string\|null | `가벼운 여름 셔츠` | 기본설명 (현재 언어로 해석한 글자) |
+| options_count | integer | `9` | options 개수 (집계) |
+| has_additional_options | boolean | `true` | additional options 여부 |
+| is_wishlisted | boolean | `false` | wishlisted 여부 |
 | is_phone_inquiry | boolean | `false` | 전화 문의 상품 여부. `true` 면 가격 계열 필드(판매가·정가·할인율·다중 통화 가격·표시용 가격)가 모두 `null` 이다 |
 | review_count | integer | `0` | review 개수 (집계) |
 | rating_avg | integer | `0` | 평균 별점 (공개 리뷰 별점 평균, 소수 1자리 반올림) |
@@ -3341,6 +3414,8 @@ HTTP/1.1 200
 | product | path | string | 예 | 상품코드 또는 숫자 ID (`[0-9A-Za-z_-]+`) | 기준 상품 |
 | limit | query | integer | 아니오 | min 1, max 50 | 반환할 최대 항목 수 (기본 8) |
 
+> 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`sirsoft-ecommerce.product.related_validation_rules`).
+
 **요청 예시**
 
 ```http
@@ -3348,6 +3423,63 @@ GET /api/modules/sirsoft-ecommerce/products/P-1001/related?limit=8 HTTP/1.1
 Host: api.example.com
 Accept: application/json
 ```
+
+**응답 필드** (`data` 내부)
+
+| 필드 | 타입 | 실측 예시값 | 용도/설명 |
+| --- | --- | --- | --- |
+| id | integer | `167` | 기본 키 (내부 식별자) |
+| name | object | `{"ko":"면 손수건 3매입 #67","en":"Cotton Handkerchief 3pcs #67"}` | 대상의 이름/명칭 (다국어 필드는 로케일별 값 객체) |
+| name_localized | string | `면 손수건 3매입 #67` | `name` 의 현재 로케일 해석 값 (다국어 필드를 표시용 문자열로 해석) |
+| product_code | string | `H9F4TQVOF7BUQ0W8` | 상품코드 |
+| sku | string | `HK-0067` | 재고 관리 코드 (SKU) |
+| short_description | null | `null` | 기본설명 — 한 줄 요약 (다국어 JSON) |
+| thumbnail_url | string | `/api/modules/sirsoft-ecommerce/produc…` | thumbnail URL |
+| list_price | integer | `5000` | 정가 (기본통화 기준) |
+| list_price_formatted | string | `5,000원` | `list_price` 값의 표시용 포맷 문자열 (통화/용량/일시 등 로케일·단위 포맷) |
+| selling_price | integer | `3000` | 판매가 (기본통화 기준) |
+| selling_price_formatted | string | `3,000원` | `selling_price` 값의 표시용 포맷 문자열 (통화/용량/일시 등 로케일·단위 포맷) |
+| discount_rate | integer | `40` | 할인율(%) (정가 대비 판매가 할인 비율, (1 - 판매가/정가) × 100) |
+| multi_currency_list_price | object | `{"KRW":{"price":5000,"formatted":"5,000원","is_default":tr…` | 통화별 정가 맵 (통화코드 → {price, formatted, is_default, editable}, 설정된 모든 통화의 환산 정가) |
+| multi_currency_selling_price | object | `{"KRW":{"price":3000,"formatted":"3,000원","is_default":tr…` | 통화별 판매가 맵 (통화코드 → {price, formatted, is_default, editable}, 설정된 모든 통화의 환산 판매가) |
+| sale_price | integer | `3000` | 판매가 할인을 뺀 1개 값(1.5.0). 할인이 없으면 `selling_price` 와 같다 — 전체 키는 위 「상품 응답의 판매가 할인 값」 |
+| sale_price_formatted | string | `3,000원` | `sale_price` 값의 표시용 포맷 문자열 (통화/용량/일시 등 로케일·단위 포맷) |
+| sale_discount_rate | integer | `0` | 판매가 대비 판매가 할인율(%, 정수 반올림) — `discount_rate`(정가 대비)와 별개다. 할인이 없으면 0 (1.5.0) |
+| sale_discount_display | string | `rate` | 할인을 보이는 방식 — `rate`(율) / `amount`(정액이 들어 1개 할인액으로 보임) (1.5.0) |
+| sale_discount_amount | integer | `0` | 1개당 판매가 할인액 (기본통화 기준, 할인이 없으면 0) (1.5.0) |
+| sale_discount_amount_formatted | string | `0원` | `sale_discount_amount` 값의 표시용 포맷 문자열 (통화/용량/일시 등 로케일·단위 포맷) |
+| multi_currency_sale_discount_amount | object | `{"KRW":{"price":0,"formatted":"0원","is_default":true,"edi…` | 통화별 1개당 판매가 할인액 맵 (통화코드 → {price, formatted, is_default, editable}) (1.5.0) |
+| sale_badges | array | `[]` | 적용된 판매가 할인 배지 목록 — 항목별 `type`(`timesale`·`exhibition`·`grade`)·`discount_display`·`discount_amount`·`label`·`ends_at`·`server_time`. 할인이 없으면 빈 배열 (1.5.0) |
+| multi_currency_sale_price | object | `{"KRW":{"price":3000,"formatted":"3,000원","is_default":tr…` | 통화별 할인가(`sale_price`) 맵 (통화코드 → {price, formatted, is_default, editable}) (1.5.0) |
+| grade_restriction | null | `null` | 등급 전용 상품이면 `{min_grade_name, mode, purchasable}`(`purchasable` 은 보는 사람 기준 구매 가능 여부), 아니면 null (1.5.0) |
+| stock_quantity | integer | `38` | 재고 수량 (옵션 있으면 옵션 합계) |
+| safe_stock_quantity | integer | `15` | 안전재고 수량 |
+| is_below_safe_stock | boolean | `false` | below safe stock 여부 |
+| sales_status | string | `on_sale` | 판매상태: on_sale(판매중), suspended(판매중지), sold_out(품절), coming_soon(출시예정) |
+| sales_status_label | string | `판매중` | `sales_status` 값의 사람이 읽는 라벨 (현지화/Enum 파생) |
+| sales_status_variant | string | `success` | `sales_status` 값의 표시 변형 키 (UI 배지 색상/스타일) |
+| display_status | string | `visible` | 전시상태: visible(전시), hidden(숨김) |
+| display_status_label | string | `전시` | `display_status` 값의 사람이 읽는 라벨 (현지화/Enum 파생) |
+| display_status_variant | string | `success` | `display_status` 값의 표시 변형 키 (UI 배지 색상/스타일) |
+| is_phone_inquiry | boolean | `false` | phone inquiry 여부 |
+| view_count | null | `null` | 조회수 (같은 방문자는 24시간에 한 번, 검색봇 제외) |
+| categories | array | `[{"id":44,"name":"의류","is_primary":0},{"id":45,"name":"남성…` | 소속 카테고리 목록 (각 항목: id·현지화 이름·대표 여부. categories 관계 eager load 시에만 채워짐) |
+| primary_category | string | `티셔츠` | 대표 카테고리명 (is_primary 카테고리의 현지화 이름) |
+| categories_with_path | array | `[{"id":44,"path":[{"id":44,"name":"의류","slug":"clothing"}…` | 소속 카테고리 목록 + 경로 (각 항목: id·breadcrumb path·path_string·대표 여부) |
+| shipping_policy_id | integer | `23` | shipping policy 식별자 (연관 리소스 참조) |
+| min_purchase_qty | integer | `1` | 최소 구매 수량 |
+| max_purchase_qty | integer | `0` | 최대 구매 수량 (0=무제한) |
+| has_options | boolean | `true` | options 여부 |
+| options_count | integer | `3` | options 개수 (집계) |
+| has_additional_options | boolean | `true` | additional options 여부 |
+| is_wishlisted | boolean | `false` | wishlisted 여부 |
+| labels | array | `[{"slug":"label-11","name":"신상품","color":"#22C55E"}]` | 붙은 상품 라벨 뱃지 목록 (`slug`·`name`·`color`) — 사용 중이고 오늘 기간이 유효한 라벨만, 라벨 순서대로 |
+| review_count | integer | `0` | review 개수 (집계) |
+| rating_avg | integer | `0` | 평균 평점 (소수 1자리 반올림, 조회 시 계산되는 집계 — 리뷰가 없으면 0) |
+| created_at | string | `2026-12-17 16:20:41` | 생성 일시 |
+| updated_at | string | `2026-12-17 16:20:41` | 최종 수정 일시 |
+| is_owner | boolean | `false` | 현재 인증 사용자가 이 리소스의 소유자인지 여부 (BaseApiResource 표준 메타) |
+| abilities | object | `{"can_update":true,"can_delete":true}` | 현재 사용자가 이 리소스에 수행 가능한 작업 불리언 맵 (can_update, can_delete 등 — 권한 맵 기반) |
 
 **응답 예시**
 
@@ -3523,6 +3655,18 @@ _단건 응답: `data` 객체의 필드._
 | multi_currency_list_price | object | `{"KRW":{"price":5000,"formatted":"5,000원","is_default":tr…` | 통화별 정가 맵 (통화코드 → {price, formatted, is_default, editable}, 설정된 모든 통화의 환산 정가) |
 | multi_currency_selling_price | object | `{"KRW":{"price":3000,"formatted":"3,000원","is_default":tr…` | 통화별 판매가 맵 (통화코드 → {price, formatted, is_default, editable}, 설정된 모든 통화의 환산 판매가) |
 | sale_price | number | `16000` | 판매가 할인을 뺀 1개 값(1.5.0). `sale_discount_rate`·`sale_badges`·`grade_restriction` 등과 함께 실린다 — 전체 키는 위 「상품 응답의 판매가 할인 값」 |
+| sale_price_formatted | string | `2,000원` | `sale_price` 값의 표시용 포맷 문자열 (통화/용량/일시 등 로케일·단위 포맷) |
+| sale_discount_rate | integer | `0` | 판매가 대비 판매가 할인율(%, 정수 반올림) — `discount_rate`(정가 대비)와 별개다. 할인이 없으면 0 (1.5.0) |
+| sale_discount_display | string | `rate` | 할인을 보이는 방식 — `rate`(율) / `amount`(정액이 들어 1개 할인액으로 보임) (1.5.0) |
+| sale_discount_amount | integer | `0` | 1개당 판매가 할인액 (기본통화 기준, 할인이 없으면 0) (1.5.0) |
+| sale_discount_amount_formatted | string | `0원` | `sale_discount_amount` 값의 표시용 포맷 문자열 (통화/용량/일시 등 로케일·단위 포맷) |
+| multi_currency_sale_discount_amount | object | `{"KRW":{"price":0,"formatted":"0원","is_default":true,"edi…` | 통화별 1개당 판매가 할인액 맵 (통화코드 → {price, formatted, is_default, editable}) (1.5.0) |
+| sale_badges | array | `[]` | 적용된 판매가 할인 배지 목록 — 항목별 `type`(`timesale`·`exhibition`·`grade`)·`discount_display`·`discount_amount`·`label`·`ends_at`·`server_time`. 할인이 없으면 빈 배열 (1.5.0) |
+| multi_currency_sale_price | object | `{"KRW":{"price":2000,"formatted":"2,000원","is_default":tr…` | 통화별 할인가(`sale_price`) 맵 (통화코드 → {price, formatted, is_default, editable}) (1.5.0) |
+| grade_restriction | null | `null` | 등급 전용 상품이면 `{min_grade_name, mode, purchasable}`(`purchasable` 은 보는 사람 기준 구매 가능 여부), 아니면 null (1.5.0) |
+| server_time | string | `2026-12-21T03:16:52+00:00` | 서버 현재 시각 (Y-m-d H:i:s) |
+| upcoming_time_sale | null | `null` | 곧 시작할 타임세일 `{id, name, starts_at, starts_at_display, notify_enabled, subscribed}`(1.5.0, `subscribed` = 로그인 회원의 시작 알림 신청 여부). 예정 세일이 없으면 null |
+| time_sale_quota | null | `null` | 진행 중인 한정 수량 타임세일의 수량 상태 `{time_sale_id, quota, remaining, sold_out}`(1.5.0). 한정 수량 세일이 없으면 null — 다 팔리면 세일가가 빠진다 |
 | stock_quantity | integer | `26` | 재고 수량 (옵션 있으면 옵션 합계) |
 | min_purchase_qty | integer | `1` | 최소 구매 수량 |
 | max_purchase_qty | integer | `0` | 최대 구매 수량 (0=무제한) |
@@ -3542,6 +3686,9 @@ _단건 응답: `data` 객체의 필드._
 | short_description | object\|null | `{"ko":"가벼운 여름 셔츠"}` | 기본설명(다국어 원본). 상품명 아래에 나오는 한 줄 소개. 정하지 않았으면 `null` |
 | short_description_localized | string\|null | `가벼운 여름 셔츠` | 기본설명을 지금 언어로 해석한 글자 |
 | description | object | `{"ko":"<p>부드러운 면 100% 손수건 3매 세트입니다.<\/p>","en":"<p>A set …` | 설명 (다국어 필드는 로케일별 값 객체) |
+| manufacturer | null | `null` | 제조사 |
+| origin | null | `null` | 출처 (설치/등록 원천 구분 값) |
+| model_name | null | `null` | 모델명 |
 | description_localized | string | `<p>부드러운 면 100% 손수건 3매 세트입니다.</p>` | `description` 의 현재 로케일 해석 값 (다국어 필드를 표시용 문자열로 해석) |
 | description_mode | string | `text` | 설명 모드: text(텍스트), html(HTML) |
 | images | array | `[{"id":7,"hash":"7df7761cdf16","original_filename":"produ…` | 상품 이미지 목록 (각 항목: hash·url·alt_text·is_thumbnail·sort_order 등, images 관계 로드 시) |
@@ -3901,7 +4048,7 @@ HTTP/1.1 200
 | product | path | string | 예 | — | 대상 product의 식별자 |
 | title | body | string | 아니오 | min 2, max 200 | 제목 |
 | category | body | string | 아니오 | — | 문의 분류 (게시판 설정에 정의된 카테고리, 미지정 시 기본값) |
-| content | body | string | 예 | min 10, max 10000 | 본문 내용 |
+| content | body | string | 예 | 게시판 설정의 최소 길이(기본 10), max 10000 | 본문 내용 |
 | is_secret | body | boolean | 아니오 | — | secret 여부 |
 | temp_key | body | string | 아니오 | UUID | 첨부파일 임시 업로드 키 (사전 업로드한 첨부를 이 문의에 연결) |
 

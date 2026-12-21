@@ -211,7 +211,7 @@ HTTP/1.1 200
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.exports.create`)이 없거나, 그 유형의 원본 조회 권한(주문=`orders.read` 등)이 없는 경우 (`exceptions.export.domain_permission_required`) |
-| 422 | Unprocessable Entity | `type` 이 없거나 등록되지 않은 유형인 경우, 날짜 형식이 틀린 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | `type` 이 없거나 등록되지 않은 유형인 경우, 날짜 형식이 틀린 경우 (`errors` 에 필드별 메시지) |
 
 <!-- @generated:end -->
 
@@ -347,7 +347,7 @@ HTTP/1.1 200
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.exports.create`)이 없거나, 그 유형의 원본 조회 권한(주문=`orders.read` 등)이 없는 경우 (`exceptions.export.domain_permission_required`) |
-| 422 | Unprocessable Entity | 검증 실패 (`error.errors` 의 키: `type`, `format`, `fields` 또는 `screen_columns`(비었거나 알 수 없음), `selected_ids`, `period`(필수, 순서, 1년 상한), `filters.*`(그 목록의 검증 규칙)) |
+| 422 | Unprocessable Entity | 검증 실패 (`errors` 의 키: `type`, `format`, `fields` 또는 `screen_columns`(비었거나 알 수 없음), `selected_ids`, `period`(필수, 순서, 1년 상한), `filters.*`(그 목록의 검증 규칙)) |
 | 429 | Too Many Requests | 운영자당 분당 60회를 넘은 경우 (`throttle:sirsoft-ecommerce.export-estimate`) |
 | 500 | Internal Server Error | 건수 계산 중 예외 (`exceptions.operation_failed`) |
 
@@ -556,7 +556,7 @@ HTTP/1.1 202
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.exports.create`)이 없거나, 그 유형의 원본 조회 권한이 없거나, 개인정보 필드를 골랐는데 `exports.personal_data` 권한이 없는 경우 (`exceptions.export.domain_permission_required`, 활동 로그 `export.request_denied`) |
-| 422 | Unprocessable Entity | 검증 실패 (`error.errors` 의 키: `type`(유형, 대기와 진행중 합계 3건 상한), `period`, `fields` 또는 `screen_columns`, `selected_ids`, `reason`(개인정보 필드인데 사유 없음), `idempotency_key`(헤더 없음, 64자 초과, 허용 문자 밖), `filters.*`) |
+| 422 | Unprocessable Entity | 검증 실패 (`errors` 의 키: `type`(유형, 대기와 진행중 합계 3건 상한), `period`, `fields` 또는 `screen_columns`, `selected_ids`, `reason`(개인정보 필드인데 사유 없음), `idempotency_key`(헤더 없음, 64자 초과, 허용 문자 밖), `filters.*`) |
 | 429 | Too Many Requests | 운영자당 분당 5회를 넘은 경우 (`throttle:sirsoft-ecommerce.export-request`) |
 | 500 | Internal Server Error | 큐 발행 실패 (`exceptions.export.enqueue_failed`, 작업은 실패 상태로 남는다) 또는 그 밖의 처리 오류 (`exceptions.operation_failed`) |
 
@@ -810,7 +810,7 @@ HTTP/1.1 200
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.exports.read`)이 없는 경우 |
-| 422 | Unprocessable Entity | `statuses[]`, `types[]` 에 알 수 없는 값이 있거나 정렬, 쪽 크기 등이 규칙을 벗어난 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | `statuses[]`, `types[]` 에 알 수 없는 값이 있거나 정렬, 쪽 크기 등이 규칙을 벗어난 경우 (`errors` 에 필드별 메시지) |
 
 <!-- @generated:end -->
 
@@ -1442,7 +1442,7 @@ HTTP/1.1 202
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.exports.create`)이 없거나 작업이 조회 권한 범위 밖인 경우 (`exceptions.export.scope_denied`), 그 유형의 원본 조회 권한이나 개인정보 권한이 없는 경우 (`exceptions.export.domain_permission_required`) |
-| 422 | Unprocessable Entity | 사유가 필요한데 비었거나 500자를 넘은 경우 (`error.errors.reason`), 유형을 지금 쓸 수 없는 경우 (`exceptions.export.type_unavailable`), 지금 조건에 내보낼 행이 없는 경우 (`exceptions.export.no_rows`, 새 작업을 만들지 않음) |
+| 422 | Unprocessable Entity | 사유가 필요한데 비었거나 500자를 넘은 경우 (`errors.reason`), 유형을 지금 쓸 수 없는 경우 (`exceptions.export.type_unavailable`), 지금 조건에 내보낼 행이 없는 경우 (`exceptions.export.no_rows`, 새 작업을 만들지 않음) |
 | 404 | Not Found | 없거나 이미 지운 작업 번호인 경우 (`messages.export.not_found`) |
 | 409 | Conflict | 실패 상태가 아닌 작업 (`exceptions.export.not_retryable`) |
 | 429 | Too Many Requests | 운영자당 분당 5회를 넘은 경우 (`throttle:sirsoft-ecommerce.export-request`) |
@@ -1569,7 +1569,7 @@ HTTP/1.1 200
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.exports.delete`)이 없는 경우 |
-| 422 | Unprocessable Entity | `ids` 가 비었거나 100개를 넘는 경우, 정수가 아닌 값이 섞인 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | `ids` 가 비었거나 100개를 넘는 경우, 정수가 아닌 값이 섞인 경우 (`errors` 에 필드별 메시지) |
 | 500 | Internal Server Error | 삭제 처리 중 예외 (`exceptions.operation_failed`) |
 
 <!-- @generated:end -->

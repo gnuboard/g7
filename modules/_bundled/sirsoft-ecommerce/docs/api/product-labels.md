@@ -458,9 +458,9 @@ HTTP/1.1 200
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
 | id | path | integer | 예 | — | 대상 리소스의 식별자 |
-| name | body | array | 예 | — | 대상의 이름/명칭 |
+| name | body | array | 아니오 | — | 대상의 이름/명칭 |
 | slug | body | string | 아니오 | max 100, 소문자·숫자·하이픈 | 주소 이름 (라벨마다 하나뿐) |
-| color | body | string | 예 | max 20 | 라벨 색상 코드 (필수, `#RRGGBB` 6자리 HEX 형식만 허용) |
+| color | body | string | 아니오 | max 20 | 라벨 색상 코드 (보내면 비울 수 없음, `#RRGGBB` 6자리 HEX 형식만 허용) |
 | is_active | body | boolean | 아니오 | — | 활성 여부 (true 활성 / false 비활성) |
 | sort_order | body | integer | 아니오 | min 0 | 표시 정렬 순서 값 (작을수록 우선) |
 

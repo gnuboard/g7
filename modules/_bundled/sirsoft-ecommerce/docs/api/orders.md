@@ -102,6 +102,7 @@ _목록 응답: `data.data[]` 배열 항목의 필드 + `data.pagination`. 목�
 | total_unpaid_amount_formatted | string | `¥125,000` | `total_unpaid_amount` 값의 표시용 포맷 문자열 (통화/용량/일시 등 로케일·단위 포맷) |
 | total_cancelled_amount | integer | `0` | 총 취소금액 |
 | total_refunded_amount | integer | `0` | 총 환불금액 |
+| total_list_discount_amount_formatted | string | `6,000원` | `total_list_discount_amount` 값의 표시용 포맷 문자열 (통화/용량/일시 등 로케일·단위 포맷) |
 | total_points_used_amount | integer | `0` | 총 포인트(마일리지) 사용액 |
 | total_points_used_amount_formatted | string | `¥0` | `total_points_used_amount` 값의 표시용 포맷 문자열 (통화/용량/일시 등 로케일·단위 포맷) |
 | total_earned_points_amount | integer | `1250` | 총 적립 예정 포인트 |
@@ -112,6 +113,7 @@ _목록 응답: `data.data[]` 배열 항목의 필드 + `data.pagination`. 목�
 | earned_points_remaining_amount_formatted | string | `0P` | 위 값의 표기 |
 | ordered_at | string | `2026-07-30T10:36:30+00:00` | ordered 일시 |
 | ordered_at_formatted | string | `2026-07-30 19:36:30` | `ordered_at` 값의 표시용 포맷 문자열 (통화/용량/일시 등 로케일·단위 포맷) |
+| desired_delivery_date | null | `null` | 희망배송일 (`Y-m-d`, 고르지 않았으면 `null`) |
 | order_device | string | `pc` | 주문 디바이스 (DeviceTypeEnum 값 — pc/mobile/app) |
 | order_device_label | string | `PC` | `order_device` 값의 사람이 읽는 라벨 (현지화/Enum 파생) |
 | is_first_order | boolean | `false` | first order 여부 |
@@ -385,7 +387,7 @@ HTTP/1.1 200
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.orders.update`)이 없거나, 요청자의 권한 범위(**스코프**) 밖 대상인 경우 (`auth.scope_denied`) |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지). 상태 전이 규칙 위반(현재 상태 → 목표 상태 불가), 배송 관련 상태 전환 시 `carrier_id`/`tracking_number` 누락, 취소→판매상태 복원 시 재고 부족 등도 여기에 해당 (`일괄 처리에 실패했습니다.`) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지). 상태 전이 규칙 위반(현재 상태 → 목표 상태 불가), 배송 관련 상태 전환 시 `carrier_id`/`tracking_number` 누락, 취소→판매상태 복원 시 재고 부족 등도 여기에 해당 (`일괄 처리에 실패했습니다.`) |
 | 422 | Unprocessable Entity | 수동 결제 처리 — 회원 마일리지 잔액 부족(`exceptions.mileage.insufficient_for_payment_complete[_bulk]`, `errors.order_numbers` 에 모자란 주문번호 전부 · 일괄은 전체를 바꾸지 않음), 재고 부족(`exceptions.manual_paid.stock_insufficient`, `errors.items`), 되살릴 주문의 쿠폰을 다른 주문이 이미 씀(`exceptions.reactivation.coupon_unavailable[_bulk]`, `errors.order_numbers`·`errors.coupons`) |
 | 500 | Server Error | 일괄 처리 중 예기치 못한 오류 (`일괄 처리에 실패했습니다.`) |
 
@@ -662,10 +664,15 @@ _단건 응답: `data` 객체의 필드._
 | total_discount_amount | integer | `3000` | 총 할인금액 (모든 할인 합계) |
 | total_discount_amount_formatted | string | `¥3,000` | `total_discount_amount` 값의 표시용 포맷 문자열 (통화/용량/일시 등 로케일·단위 포맷) |
 | total_timesale_discount_amount | number | `2000` | 타임세일 할인 합계(1.5.0). `_formatted` 동반 |
+| total_timesale_discount_amount_formatted | string | `0원` | `total_timesale_discount_amount` 값의 표시용 포맷 문자열 (통화/용량/일시 등 로케일·단위 포맷) |
 | total_exhibition_discount_amount | number | `0` | 기획전 할인 합계(1.5.0). `_formatted` 동반 |
+| total_exhibition_discount_amount_formatted | string | `0원` | `total_exhibition_discount_amount` 값의 표시용 포맷 문자열 (통화/용량/일시 등 로케일·단위 포맷) |
 | total_grade_discount_amount | number | `400` | 등급 상시할인 합계(1.5.0). `_formatted` 동반 |
+| total_grade_discount_amount_formatted | string | `0원` | `total_grade_discount_amount` 값의 표시용 포맷 문자열 (통화/용량/일시 등 로케일·단위 포맷) |
 | total_sale_discount_amount | number | `2400` | 판매가 할인 합계(타임세일 + 기획전 + 등급, 1.5.0). `total_discount_amount` 와 별개 칸이다. `_formatted` 동반 |
+| total_sale_discount_amount_formatted | string | `0원` | `total_sale_discount_amount` 값의 표시용 포맷 문자열 (통화/용량/일시 등 로케일·단위 포맷) |
 | total_grade_shipping_discount_amount | number | `0` | 등급 배송비 혜택으로 줄어든 배송비(1.5.0). `_formatted` 동반 |
+| total_grade_shipping_discount_amount_formatted | string | `0원` | `total_grade_shipping_discount_amount` 값의 표시용 포맷 문자열 (통화/용량/일시 등 로케일·단위 포맷) |
 | user_grade | object\|null | `{"id":2,"name":"골드","color":"amber"}` | 주문 당시 회원 등급(1.5.0, 주문 때 스냅샷 — 등급 이름을 바꾸거나 지워도 주문 때 이름). 등급 없이 만든 주문·비회원·1.5.0 이전 주문은 `null` |
 | total_shipping_amount | integer | `0` | 총 배송비 |
 | total_shipping_amount_formatted | string | `¥0` | `total_shipping_amount` 값의 표시용 포맷 문자열 (통화/용량/일시 등 로케일·단위 포맷) |
@@ -677,7 +684,7 @@ _단건 응답: `data` 객체의 필드._
 | total_due_amount_formatted | string | `¥0` | `total_due_amount` 값의 표시용 포맷 문자열 (통화/용량/일시 등 로케일·단위 포맷) |
 | total_due_charge_amount | integer | `0` | **결제 통화(`payment_currency`) 기준 실청구액**, 최소 화폐단위 정수 (KRW ×1 / 소수통화 ×10^n). `total_due_amount` 는 base 통화 금액이므로 base≠결제 통화면 값이 다릅니다. 무통장 입금확인이 검증하는 금액이 이 값이며, 화면은 이 값을 그대로 입금액으로 보내야 합니다 |
 | total_due_charge_amount_formatted | string | `0원` | `total_due_charge_amount` 를 결제 통화 기호로 표기한 문자열 |
-| depositor_name | null | `null` | 무통장 입금자명 (입금확인 모달 기본값, payment 관계 로드 시에만 노출) |
+| depositor_name | string | `전상철` | 무통장 입금자명 (입금확인 모달 기본값, payment 관계 로드 시에만 노출) |
 | total_cancelled_amount | integer | `0` | 총 취소금액 |
 | total_cancelled_amount_formatted | string | `¥0` | `total_cancelled_amount` 값의 표시용 포맷 문자열 (통화/용량/일시 등 로케일·단위 포맷) |
 | tax_invoice_needs_review | boolean | `false` | 취소가 일어났는데(`total_cancelled_amount` > 0) 발급완료(`issued`) 상태의 세금계산서가 남아 있으면 `true`. 세금계산서는 취소에 맞춰 자동으로 취소되거나 재발급되지 않아 관리자 주문상세가 이 값으로 경고 배지를 세운다. `taxInvoices` 관계를 싣는 주문 상세에서만 나오고 목록 응답에는 키가 없다 |
@@ -698,6 +705,8 @@ _단건 응답: `data` 객체의 필드._
 | total_coupon_discount_amount_formatted | string | `¥3,000` | `total_coupon_discount_amount` 값의 표시용 포맷 문자열 (통화/용량/일시 등 로케일·단위 포맷) |
 | total_code_discount_amount | integer | `0` | 총 할인코드 할인금액 |
 | total_code_discount_amount_formatted | string | `¥0` | `total_code_discount_amount` 값의 표시용 포맷 문자열 (통화/용량/일시 등 로케일·단위 포맷) |
+| shipping_discount_amount | integer | `0` | 배송비 할인금액 |
+| shipping_discount_amount_formatted | string | `0원` | `shipping_discount_amount` 값의 표시용 포맷 문자열 (통화/용량/일시 등 로케일·단위 포맷) |
 | total_points_used_amount | integer | `0` | 총 포인트 사용액 |
 | points_not_deducted | boolean | `false` | 사용 마일리지가 있는데 회원 잔액에서 차감되지 않은 주문인지(수동 결제완료에서 「마일리지 차감」을 끈 경우 등) — 참이면 환불 때 마일리지 몫이 0 이다 |
 | total_points_used_amount_formatted | string | `¥0` | `total_points_used_amount` 값의 표시용 포맷 문자열 (통화/용량/일시 등 로케일·단위 포맷) |
@@ -760,6 +769,7 @@ _단건 응답: `data` 객체의 필드._
 | extra_fields[] | array | `[{"key":"company","label":"회사명","section":"orderer","display_value":"시르소프트"}]` | 주문서 추가 항목의 값(운영자가 추가한 항목, 다른 확장이 기여한 항목). 값이 있는 것만 싣고 없으면 빈 배열이다. `section` 은 `orderer`(주문자 구획) 또는 `shipping`(배송지 구획), `display_value` 는 보기용 글자다. 주문 목록 응답에는 없다 |
 | extra_fields_form | object | `{"editable":false,"fields":[],"values":{}}` | 주문서 추가 항목의 수정 칸. `editable` 은 고칠 수 있는지(배송 전이고 항목이 있음), `fields` 는 항목 계약, `values` 는 `{항목 키: 저장값}`. 고칠 수 없으면 비어 있다 |
 | desired_delivery_date | string\|null | `2026-12-25` | 희망배송일 (`Y-m-d`, 고르지 않았으면 `null`) |
+| extra_fields | array | `[]` | 주문서 추가 항목 값 `[{key, label, section, display_value}]` — 값이 있는 것만 싣고 없으면 빈 배열 (`extra_fields[]` 행 참조) |
 | desired_delivery_date_label | string\|null | `2026-12-25 (금)` | 희망배송일의 표시용 글자 |
 | options | array | `[{"id":1263,"option_status":"payment_complete","option_st…` | 주문 옵션(품목) 목록 (OrderOptionResource — 상품·옵션·수량·옵션상태·금액) |
 | options[].tax_status | string | `taxable` | 주문 시점에 확정한 과세 종류 (`taxable`·`tax_free`·`zero_rated` — 옵션 지정 ?? 상품 기본값, 1.3.3). 1.3.3 이전 주문은 업그레이드가 상품 스냅샷 값으로 채운다 |
@@ -860,6 +870,8 @@ HTTP/1.1 200
 | apply_mileage_deduction | body | boolean | 아니오 | — | 수동 결제 처리 — 사용 마일리지 차감 (생략하면 켬. 취소 주문을 되살리면 취소 때 돌려준 마일리지를 다시 뺀다 — Q14) |
 | record_paid_amount | body | boolean | 아니오 | — | 수동 결제 처리 — 결제금액 기록 (생략하면 켬. 결제 전 주문은 결제예정금액을, 되살린 주문은 취소 때 돌려준 현금을 받은 것으로 기록한다) |
 
+> 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`sirsoft-ecommerce.order.update_validation_rules`).
+
 **요청 예시**
 
 ```http
@@ -958,7 +970,7 @@ HTTP/1.1 200
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.orders.update`)이 없거나, 요청자의 권한 범위(**스코프**) 밖 대상인 경우 (`auth.scope_denied`) |
 | 404 | Not Found | path 파라미터에 해당하는 리소스가 없는 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지). 주문상태 전이 규칙 위반 등 Service 단계 검증 실패도 포함 (`messages.orders.update_failed`) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지). 주문상태 전이 규칙 위반 등 Service 단계 검증 실패도 포함 (`messages.orders.update_failed`) |
 | 500 | Server Error | 수정 처리 중 예기치 못한 오류 (`messages.orders.update_failed`) |
 
 <!-- @generated:end -->
@@ -1186,10 +1198,10 @@ HTTP/1.1 201
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.claims.create`)이 없는 경우, 운영자의 주문 조회 범위 밖 주문인 경우(`auth.scope_denied`), `auto_advance_refund=true` 인데 환불 실행 권한이나 그 범위가 없는 경우(`messages.claims.auto_refund_forbidden`) |
 | 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
-| 422 | Unprocessable Entity | 접수 자격 위반 (`error.errors` 없음): 아직 보내지 않은 상태가 아닌 상품(`claim_option_not_claimable` — 교환이나 반품이 진행 중인 상품도 여기에 걸린다), 다른 신청서가 잡은 수량(`claim_quantity_locked`), 잘못된 수량(`claim_quantity_invalid`), 쓸 수 없는 사유(`claim_reason_unavailable`), 취소할 상품이 남지 않은 주문(`claim_items_required`) |
-| 422 | Unprocessable Entity | 즉시 확정 분기에서 취소 처리가 거절된 경우 (`messages.orders.cancel_failed`, `error.errors.detail` 에 PG 거절 사유 등 원인) |
+| 422 | Unprocessable Entity | 접수 자격 위반 (`errors` 없음): 아직 보내지 않은 상태가 아닌 상품(`claim_option_not_claimable` — 교환이나 반품이 진행 중인 상품도 여기에 걸린다), 다른 신청서가 잡은 수량(`claim_quantity_locked`), 잘못된 수량(`claim_quantity_invalid`), 쓸 수 없는 사유(`claim_reason_unavailable`), 취소할 상품이 남지 않은 주문(`claim_items_required`) |
+| 422 | Unprocessable Entity | 즉시 확정 분기에서 취소 처리가 거절된 경우 (`messages.orders.cancel_failed`, `errors.detail` 에 PG 거절 사유 등 원인) |
 | 404 | Not Found | 주문 ID 나 주문번호에 해당하는 주문이 없는 경우 |
-| 500 | Internal Server Error | 접수 중 예기치 못한 오류 (`messages.claims.operation_failed`, `error.errors.detail` 에 원인 요약) |
+| 500 | Internal Server Error | 접수 중 예기치 못한 오류 (`messages.claims.operation_failed`, `errors.detail` 에 원인 요약) |
 
 <!-- @generated:end -->
 
@@ -1587,9 +1599,9 @@ HTTP/1.1 200
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.claims.create`)이 없는 경우, 운영자의 주문 조회 범위 밖 주문인 경우(`auth.scope_denied`) |
 | 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
-| 422 | Unprocessable Entity | 접수 자격 위반 (`error.errors` 없음, 접수와 같은 가드): 유형별 물리 게이트 밖 상품(`claim_option_not_claimable`), 다른 신청서가 잡은 수량(`claim_quantity_locked`), 잘못된 수량(`claim_quantity_invalid`), 사유 부재나 비활성 사유(`claim_reason_unavailable`), 교환 옵션 무효(`claim_new_option_invalid`) |
+| 422 | Unprocessable Entity | 접수 자격 위반 (`errors` 없음, 접수와 같은 가드): 유형별 물리 게이트 밖 상품(`claim_option_not_claimable`), 다른 신청서가 잡은 수량(`claim_quantity_locked`), 잘못된 수량(`claim_quantity_invalid`), 사유 부재나 비활성 사유(`claim_reason_unavailable`), 교환 옵션 무효(`claim_new_option_invalid`) |
 | 404 | Not Found | 주문 ID 나 주문번호에 해당하는 주문이 없는 경우 |
-| 500 | Internal Server Error | 계산 중 예기치 못한 오류 (`messages.claims.operation_failed`, `error.errors.detail` 에 원인 요약) |
+| 500 | Internal Server Error | 계산 중 예기치 못한 오류 (`messages.claims.operation_failed`, `errors.detail` 에 원인 요약) |
 
 <!-- @generated:end -->
 
@@ -1789,11 +1801,11 @@ HTTP/1.1 200
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.claims.create`)이 없는 경우, 운영자의 주문 조회 범위 밖 주문인 경우(`auth.scope_denied`) |
 | 404 | Not Found | 주문 ID 나 주문번호에 해당하는 주문이 없는 경우 |
-| 500 | Internal Server Error | 문맥 조회 중 예기치 못한 오류 (`messages.claims.operation_failed`, `error.errors.detail` 에 원인 요약) |
+| 500 | Internal Server Error | 문맥 조회 중 예기치 못한 오류 (`messages.claims.operation_failed`, `errors.detail` 에 원인 요약) |
 
 <!-- @generated:end -->
 
-**설명** 주문 상세 상품 표 선택 바의 접수 버튼 세 개(교환, 반품, 취소와 환불)가 켜지는 조건과 접수 창의 선택지를 한 응답으로 돌려줍니다. `Admin\OrderClaimController@context` 가 만듭니다. 사유 카탈로그와 청구 방식 설정 조회 API 는 `settings.read` 권한이 필요해서, 직권 접수 권한(`sirsoft-ecommerce.claims.create`)만 가진 운영자도 선택지를 받을 수 있게 이 엔드포인트가 함께 싣습니다. 운영자의 주문 조회 범위 밖 주문이면 403(`auth.scope_denied`), 그 밖의 예외는 500(`messages.claims.operation_failed`, `error.errors.detail` 에 원인 요약)입니다.
+**설명** 주문 상세 상품 표 선택 바의 접수 버튼 세 개(교환, 반품, 취소와 환불)가 켜지는 조건과 접수 창의 선택지를 한 응답으로 돌려줍니다. `Admin\OrderClaimController@context` 가 만듭니다. 사유 카탈로그와 청구 방식 설정 조회 API 는 `settings.read` 권한이 필요해서, 직권 접수 권한(`sirsoft-ecommerce.claims.create`)만 가진 운영자도 선택지를 받을 수 있게 이 엔드포인트가 함께 싣습니다. 운영자의 주문 조회 범위 밖 주문이면 403(`auth.scope_denied`), 그 밖의 예외는 500(`messages.claims.operation_failed`, `errors.detail` 에 원인 요약)입니다.
 
 
 ### PATCH /api/modules/sirsoft-ecommerce/admin/orders/{order}/confirm-deposit
@@ -2074,6 +2086,8 @@ HTTP/1.1 200
 | redelivery_address.country_code | body | string | 아니오 | — | 국가 코드 (ISO 3166-1 alpha-2) |
 | redelivery_address.changed_by_user | body | boolean | 아니오 | — | 재발송지를 손댔는지 표시. 보내면 그 값을 그대로 저장하고, 생략하면 주문 배송지와 달라졌는지로 판정한다 |
 
+> 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`sirsoft-ecommerce.admin_exchange.store_validation_rules`).
+
 **요청 예시**
 
 ```http
@@ -2139,9 +2153,9 @@ HTTP/1.1 201
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.claims.create`)이 없는 경우, 운영자의 주문 조회 범위 밖 주문인 경우(`auth.scope_denied`), `approve` 가 켜져 있는데 클레임 상태 변경 권한이나 그 범위가 없는 경우(`messages.claims.approve_on_receipt_forbidden`) |
 | 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
-| 422 | Unprocessable Entity | 접수 자격 위반 (`error.errors` 없음): 물건이 고객에게 간 상태가 아닌 상품(`claim_option_not_claimable`), 다른 신청서가 잡은 수량(`claim_quantity_locked`), 잘못된 수량(`claim_quantity_invalid`), 쓸 수 없는 사유(`claim_reason_unavailable`), 교환 옵션 무효나 재고 부족(`claim_new_option_invalid` / `claim_new_option_out_of_stock`), 재발송지 국가 변경(`claim_redelivery_country_change_not_allowed`) |
+| 422 | Unprocessable Entity | 접수 자격 위반 (`errors` 없음): 물건이 고객에게 간 상태가 아닌 상품(`claim_option_not_claimable`), 다른 신청서가 잡은 수량(`claim_quantity_locked`), 잘못된 수량(`claim_quantity_invalid`), 쓸 수 없는 사유(`claim_reason_unavailable`), 교환 옵션 무효나 재고 부족(`claim_new_option_invalid` / `claim_new_option_out_of_stock`), 재발송지 국가 변경(`claim_redelivery_country_change_not_allowed`) |
 | 404 | Not Found | 주문 ID 나 주문번호에 해당하는 주문이 없는 경우 |
-| 500 | Internal Server Error | 접수 중 예기치 못한 오류 (`messages.claims.operation_failed`, `error.errors.detail` 에 원인 요약) |
+| 500 | Internal Server Error | 접수 중 예기치 못한 오류 (`messages.claims.operation_failed`, `errors.detail` 에 원인 요약) |
 
 <!-- @generated:end -->
 
@@ -2242,6 +2256,8 @@ _목록 응답: `data.data[]` 배열 항목의 필드._
 | changes | array | `[{"field":"order_status","label_key":"sirsoft-ecommerce::…` | 단건 수정의 변경 내역 `[{field, old, new}, …]`. 일괄 수정이거나 변경 추적 대상이 아니면 `null` |
 | bulk_changes | null | `null` | 일괄 수정의 변경 내역 `[{model_id, changes[]}, …]`. 단건 수정이면 `null` (`changes` 와 동시에 채워지지 않음) |
 | has_changes | boolean | `false` | changes 여부 |
+| snapshot | null | `null` | 삭제 직전 기록 로그(영구 삭제·선언 정리)의 요약 `{target, reason, reason_label, content_preview, content_truncated, version_count, versions_truncated, has_operator_overrides}`. 그 밖의 로그는 `null` |
+| has_details | boolean | `false` | details 여부 |
 | actor_name | string | `시스템` | 행위를 수행한 주체(사용자/시스템)의 이름 |
 | user | object | `{"name":"시스템"}` | 대상 사용자 정보 객체 (uuid/name/email 등 — user 관계 파생) |
 | ip_address | string | `10.10.10.1` | 요청/행위가 발생한 IP 주소 |
@@ -2720,7 +2736,7 @@ HTTP/1.1 200
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.orders.update`)이 없거나, 요청자의 권한 범위(**스코프**) 밖 대상인 경우 (`auth.scope_denied`) |
 | 404 | Not Found | path 파라미터에 해당하는 리소스가 없는 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지), 또는 회원 주문(`user_id` 가 있는 주문)에 호출한 경우 (`비회원 주문만 조회 비밀번호를 재설정할 수 있습니다.`) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지), 또는 회원 주문(`user_id` 가 있는 주문)에 호출한 경우 (`비회원 주문만 조회 비밀번호를 재설정할 수 있습니다.`) |
 | 500 | Server Error | 재설정 처리 중 예기치 못한 오류 (`비회원 조회 비밀번호 재설정에 실패했습니다.`) |
 
 <!-- @generated:end -->
@@ -2810,9 +2826,9 @@ HTTP/1.1 201
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.claims.create`)이 없는 경우, 운영자의 주문 조회 범위 밖 주문인 경우(`auth.scope_denied`), `approve` 가 켜져 있는데 클레임 상태 변경 권한이나 그 범위가 없는 경우(`messages.claims.approve_on_receipt_forbidden`) |
 | 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
-| 422 | Unprocessable Entity | 접수 자격 위반 (`error.errors` 없음): 물건이 고객에게 간 상태가 아닌 상품(`claim_option_not_claimable`), 다른 신청서가 잡은 수량(`claim_quantity_locked`), 잘못된 수량(`claim_quantity_invalid`), 쓸 수 없는 사유(`claim_reason_unavailable`) |
+| 422 | Unprocessable Entity | 접수 자격 위반 (`errors` 없음): 물건이 고객에게 간 상태가 아닌 상품(`claim_option_not_claimable`), 다른 신청서가 잡은 수량(`claim_quantity_locked`), 잘못된 수량(`claim_quantity_invalid`), 쓸 수 없는 사유(`claim_reason_unavailable`) |
 | 404 | Not Found | 주문 ID 나 주문번호에 해당하는 주문이 없는 경우 |
-| 500 | Internal Server Error | 접수 중 예기치 못한 오류 (`messages.claims.operation_failed`, `error.errors.detail` 에 원인 요약) |
+| 500 | Internal Server Error | 접수 중 예기치 못한 오류 (`messages.claims.operation_failed`, `errors.detail` 에 원인 요약) |
 
 <!-- @generated:end -->
 
@@ -2876,8 +2892,8 @@ HTTP/1.1 200
 | 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.orders.update`)이 없거나, 요청자의 권한 범위(**스코프**) 밖 대상인 경우 (`auth.scope_denied`) |
 | 404 | Not Found | path 파라미터에 해당하는 리소스가 없는 경우 |
 | 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
-| 422 | Unprocessable Entity | 메일 채널이 꺼져 있거나 준비되지 않았거나 알림 정의 `order_custom_email` 의 메일 템플릿이 꺼져 있어 보낼 수 없는 경우 (`messages.orders.email_channel_disabled`, `error.errors` 없음) |
-| 500 | Internal Server Error | 발송 중 예외 (`messages.orders.email_send_failed`, `error.errors.detail` 에 원인) |
+| 422 | Unprocessable Entity | 메일 채널이 꺼져 있거나 준비되지 않았거나 알림 정의 `order_custom_email` 의 메일 템플릿이 꺼져 있어 보낼 수 없는 경우 (`messages.orders.email_channel_disabled`, `errors` 없음) |
+| 500 | Internal Server Error | 발송 중 예외 (`messages.orders.email_send_failed`, `errors.detail` 에 원인) |
 
 <!-- @generated:end -->
 
@@ -3268,7 +3284,7 @@ HTTP/1.1 201
 | 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.user-orders.create`)이 없는 경우 |
 | 403 | Forbidden | 「비회원 구매 허용」(또는 「비회원 장바구니 허용」)을 끈 상점에 비회원이 요청한 경우 (`errors.code` = `guest_checkout_disabled`) |
 | 404 | Not Found | 임시 주문(주문서)이 없거나 만료된 경우 (`임시 주문 정보를 찾을 수 없습니다.` — `exceptions.temp_order_not_found`) |
-| 422 | Unprocessable Entity | 요청 파라미터 검증 실패, 예상 결제금액 불일치(`expected_total_amount` ≠ 서버 재계산값), 주문 요청의 결제수단으로 다시 계산한 금액이 주문서(임시 주문)에 저장된 금액과 다르거나 자동 적용 쿠폰 한도가 그 사이 찬 경우(1.5.0, `errors.code = amount_changed`, `stored_amount`·`recalculated_amount` 동반), 결제 통화 미지원(`errors.code = unsupported_payment_currency`), 재고 부족(`errors.insufficient_items`), 구매 불가 상품(`errors.code = cart_unavailable` — 주문서를 연 뒤 판매중지·품절·출시예정·숨김으로 바뀐 상품과 판매 중지한 옵션은 사유 `status`, 전화 문의로 바뀐 상품은 `phone_inquiry`, 구매 대상 제한은 `restricted`), 주문 확정 재계산 검증 실패(쿠폰 만료·최소주문금액 미달 등 — `errors.code = order_calculation_validation_failed`), 타임세일 한정 수량·1인 구매 한도 초과(`errors.code = time_sale_limit_exceeded`, `limit_type`·`limit` 동반), 마일리지 사용 정책 위반(`errors.code = mileage_usage_not_allowed`). `payment_method` 가 결제수단 카탈로그에 없는 값이면 여기서 차단된다. 필드별 메시지는 `error.errors` 에 담긴다 |
+| 422 | Unprocessable Entity | 요청 파라미터 검증 실패, 예상 결제금액 불일치(`expected_total_amount` ≠ 서버 재계산값), 주문 요청의 결제수단으로 다시 계산한 금액이 주문서(임시 주문)에 저장된 금액과 다르거나 자동 적용 쿠폰 한도가 그 사이 찬 경우(1.5.0, `errors.code = amount_changed`, `stored_amount`·`recalculated_amount` 동반), 결제 통화 미지원(`errors.code = unsupported_payment_currency`), 재고 부족(`errors.insufficient_items`), 구매 불가 상품(`errors.code = cart_unavailable` — 주문서를 연 뒤 판매중지·품절·출시예정·숨김으로 바뀐 상품과 판매 중지한 옵션은 사유 `status`, 전화 문의로 바뀐 상품은 `phone_inquiry`, 구매 대상 제한은 `restricted`), 주문 확정 재계산 검증 실패(쿠폰 만료·최소주문금액 미달 등 — `errors.code = order_calculation_validation_failed`), 타임세일 한정 수량·1인 구매 한도 초과(`errors.code = time_sale_limit_exceeded`, `limit_type`·`limit` 동반), 마일리지 사용 정책 위반(`errors.code = mileage_usage_not_allowed`). `payment_method` 가 결제수단 카탈로그에 없는 값이면 여기서 차단된다. 필드별 메시지는 `errors` 에 담긴다 |
 | 409 | Conflict | 적용한 쿠폰을 다른 주문이 먼저 사용한 경우 (`errors.code = coupon_already_used`, `errors.coupon_issue_id` 에 해당 발급 ID). 주문은 생성되지 않고 쿠폰도 소모되지 않으므로 그대로 재시도할 수 있습니다 |
 | 428 | Identity Verification Required | 결제 진입 본인인증(IDV) 정책이 활성이고 미인증(grace 만료)인 경우. 응답 payload 로 인증 수단·목적이 함께 내려간다 |
 | 429 | Too Many Requests | 체크아웃·주문 생성 요청이 분당 한도(기본 30회, 회원 단위·비회원은 IP 단위)를 넘은 경우 (`Retry-After` 헤더에 남은 초) — [checkout.md](checkout.md) 「요청 제한」 |
@@ -4511,6 +4527,125 @@ HTTP/1.1 200
 법정 서식이 아니라 거래 사실 확인서다. 과세·면세·영세 금액은 주문에 저장된 값(주문쿠폰·적립금 안분 반영)을 그대로 쓴다.
 
 ### GET /api/modules/sirsoft-ecommerce/admin/orders/{order}/statement
+<!-- @generated:start:api.modules.sirsoft-ecommerce.admin.orders.statement -->
+- **라우트명**: `api.modules.sirsoft-ecommerce.admin.orders.statement`
+- **컨트롤러**: `Modules\Sirsoft\Ecommerce\Http\Controllers\Admin\OrderController@statement`
+- **인증/권한**: `auth:sanctum` + `permission:sirsoft-ecommerce.orders.read`
+
+**요청 파라미터**
+
+| 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
+| --- | --- | --- | --- | --- | --- |
+| order | path | string | 예 | — | 대상 order의 식별자 |
+
+**요청 예시**
+
+```http
+GET /api/modules/sirsoft-ecommerce/admin/orders/{order}/statement HTTP/1.1
+Host: api.example.com
+Accept: application/json
+Authorization: Bearer {YOUR_TOKEN}
+```
+
+**응답 필드** (`data` 내부)
+
+_단건 응답: `data` 객체의 필드._
+
+| 필드 | 타입 | 실측 예시값 | 용도/설명 |
+| --- | --- | --- | --- |
+| order_number | string | `20261217-1621091404` | 주문번호 |
+| ordered_at | string | `2026-12-16` | ordered 일시 |
+| issued_at | string | `2026-12-21` | issued 일시 |
+| currency | string | `KRW` | 결제 통화 (KRW, USD, EUR 등) |
+| partial_cancel_dates | array | `[]` | 부분취소 날짜 목록 (취소 처리된 취소 건의 사이트 시간대 `Y-m-d`, 중복 제거). 없으면 빈 배열 |
+| supplier | object | `{"company_name":"","ceo_name":"","business_number":"","ad…` | 판매자 — 쇼핑몰 기본정보 `company_name`·`ceo_name`·`business_number`·`address`·`phone` |
+| receiver | object | `{"name":"전상철","phone":"010-4477-5308"}` | 주문자 `name`·`phone` |
+| lines | array | `[{"product_name":"볼펜 세트 #3","option_name":"색상: 레드","quant…` | 명세 줄 `[{product_name, option_name, quantity, unit_price, sale_discount, coupon_discount, amount, tax_type}]` — 취소·반품 상품과 수량 0 줄 제외. `sale_discount` 는 타임세일·기획전·등급 할인 합, `coupon_discount` 는 상품·주문 쿠폰 합, `amount` 는 소계 − 두 할인, `tax_type` 은 `taxable`·`tax_free`·`zero_rated`·`mixed` |
+| totals | object | `{"taxable_supply":3492.73,"vat":0,"tax_free":0,"zero_rate…` | `taxable_supply`(과세 공급가액)·`vat`·`tax_free`·`zero_rated`·`shipping`·`points_used`·`paid`(결제액 − 환불액) |
+| discounts | array | `[{"key":"product_coupon","amount":1080}]` | 할인 종류별 합계 `[{key, amount}]` — `key` 는 `timesale`·`exhibition`·`grade`·`product_coupon`·`order_coupon`·`grade_shipping`, 금액이 0 보다 큰 것만 |
+
+**응답 예시**
+
+<!-- @probed -->
+
+```http
+HTTP/1.1 200
+```
+
+```json
+{
+    "success": true,
+    "message": "주문 정보를 조회했습니다.",
+    "data": {
+        "order_number": "20261217-1621091404",
+        "ordered_at": "2026-12-16",
+        "issued_at": "2026-12-21",
+        "currency": "KRW",
+        "partial_cancel_dates": [],
+        "supplier": {
+            "company_name": "",
+            "ceo_name": "",
+            "business_number": "",
+            "address": "",
+            "phone": ""
+        },
+        "receiver": {
+            "name": "전상철",
+            "phone": "010-4477-5308"
+        },
+        "lines": [
+            {
+                "product_name": "볼펜 세트 #3",
+                "option_name": "색상: 레드",
+                "quantity": 3,
+                "unit_price": 3000,
+                "sale_discount": 0,
+                "coupon_discount": 270,
+                "amount": 8730,
+                "tax_type": "taxable"
+            },
+            {
+                "product_name": "프리미엄 브이넥 티셔츠 #5",
+                "option_name": "색상: 블랙, 사이즈: XL",
+                "quantity": 1,
+                "unit_price": 27000,
+                "sale_discount": 0,
+                "coupon_discount": 810,
+                "amount": 26190,
+                "tax_type": "taxable"
+            }
+        ],
+        "totals": {
+            "taxable_supply": 3492.73,
+            "vat": 0,
+            "tax_free": 0,
+            "zero_rated": 0,
+            "shipping": 3500,
+            "points_used": 0,
+            "paid": 38420
+        },
+        "discounts": [
+            {
+                "key": "product_coupon",
+                "amount": 1080
+            }
+        ]
+    }
+}
+```
+
+**에러 응답**
+
+| 상태코드 | 의미 | 발생 조건 |
+| --- | --- | --- |
+| 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
+| 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.orders.read`)이 없는 경우 |
+| 404 | Not Found | path 파라미터에 해당하는 리소스가 없는 경우 |
+
+<!-- @generated:end -->
+
+**설명**
+
 - **라우트명**: `api.modules.sirsoft-ecommerce.admin.orders.statement`
 - **컨트롤러**: `Modules\Sirsoft\Ecommerce\Http\Controllers\Admin\OrderController@statement`
 - **인증/권한**: `auth:sanctum` + `permission:sirsoft-ecommerce.orders.read`
@@ -4531,6 +4666,111 @@ HTTP/1.1 200
 **에러 응답**: 401 · 403(권한 없음, 또는 권한 범위 밖 주문 — `auth.scope_denied`) · 404(없는 주문).
 
 ### GET /api/modules/sirsoft-ecommerce/user/orders/{orderNumber}/statement
+<!-- @generated:start:api.modules.sirsoft-ecommerce.user.orders.statement -->
+- **라우트명**: `api.modules.sirsoft-ecommerce.user.orders.statement`
+- **컨트롤러**: `Modules\Sirsoft\Ecommerce\Http\Controllers\Public\OrderController@statement`
+- **인증/권한**: `optional.sanctum` (선택적 인증: 회원/비회원 모두 접근)
+
+**요청 파라미터**
+
+| 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
+| --- | --- | --- | --- | --- | --- |
+| orderNumber | path | string | 예 | — | 대상 order number의 식별자 |
+
+**요청 예시**
+
+```http
+GET /api/modules/sirsoft-ecommerce/user/orders/{orderNumber}/statement HTTP/1.1
+Host: api.example.com
+Accept: application/json
+Authorization: Bearer {YOUR_TOKEN}   (optional.sanctum: 비회원은 헤더 생략 가능)
+```
+
+**응답 필드** (`data` 내부)
+
+_단건 응답: `data` 객체의 필드 (거래명세서 — 관리자 `admin/orders/{order}/statement` 와 같은 모양, 금액은 통화 기호 없는 숫자)._
+
+| 필드 | 타입 | 실측 예시값 | 용도/설명 |
+| --- | --- | --- | --- |
+| order_number | string | `20261217-1621091404` | 주문번호 |
+| ordered_at | string | `2026-12-16` | 주문일 (사이트 시간대 `Y-m-d`) |
+| issued_at | string | `2026-12-21` | 발행일 (응답 시점, 사이트 시간대 `Y-m-d`) |
+| currency | string | `KRW` | 주문 통화 |
+| partial_cancel_dates | array | `[]` | 부분취소 날짜 목록 (취소 처리된 취소 건의 사이트 시간대 `Y-m-d`, 중복 제거). 없으면 빈 배열 |
+| supplier | object | `{"company_name":"예시상점","ceo_name":"홍길동",…}` | 판매자 — 쇼핑몰 기본정보 `company_name`·`ceo_name`·`business_number`·`address`·`phone` |
+| receiver | object | `{"name":"김주문","phone":"010-0000-0000"}` | 주문자 `name`·`phone` |
+| lines | array | `[{"product_name":"볼펜 세트 #3","option_name":"색상: 레드",…}]` | 명세 줄 `[{product_name, option_name, quantity, unit_price, sale_discount, coupon_discount, amount, tax_type}]` — 취소·반품 상품과 수량 0 줄 제외. `tax_type` 은 `taxable`·`tax_free`·`zero_rated`·`mixed` |
+| totals | object | `{"taxable_supply":11118.18,"vat":1111.82,…}` | `taxable_supply`(과세 공급가액)·`vat`·`tax_free`·`zero_rated`·`shipping`·`points_used`·`paid`(결제액 − 환불액) |
+| discounts | array | `[{"key":"product_coupon","amount":270}]` | 할인 종류별 합계 `[{key, amount}]` — `key` 는 `timesale`·`exhibition`·`grade`·`product_coupon`·`order_coupon`·`grade_shipping`, 금액이 0 보다 큰 것만 |
+
+**응답 예시**
+
+```http
+HTTP/1.1 200
+```
+
+```json
+{
+    "success": true,
+    "message": "주문 정보를 조회했습니다.",
+    "data": {
+        "order_number": "20261217-1621091404",
+        "ordered_at": "2026-12-16",
+        "issued_at": "2026-12-21",
+        "currency": "KRW",
+        "partial_cancel_dates": [],
+        "supplier": {
+            "company_name": "예시상점",
+            "ceo_name": "홍길동",
+            "business_number": "123-45-67890",
+            "address": "서울특별시 중구 세종대로 110",
+            "phone": "02-1234-5678"
+        },
+        "receiver": {
+            "name": "김주문",
+            "phone": "010-0000-0000"
+        },
+        "lines": [
+            {
+                "product_name": "볼펜 세트 #3",
+                "option_name": "색상: 레드",
+                "quantity": 3,
+                "unit_price": 3000,
+                "sale_discount": 0,
+                "coupon_discount": 270,
+                "amount": 8730,
+                "tax_type": "taxable"
+            }
+        ],
+        "totals": {
+            "taxable_supply": 11118.18,
+            "vat": 1111.82,
+            "tax_free": 0,
+            "zero_rated": 0,
+            "shipping": 3500,
+            "points_used": 0,
+            "paid": 12230
+        },
+        "discounts": [
+            {
+                "key": "product_coupon",
+                "amount": 270
+            }
+        ]
+    }
+}
+```
+
+**에러 응답**
+
+| 상태코드 | 의미 | 발생 조건 |
+| --- | --- | --- |
+| 404 | Not Found | path 파라미터에 해당하는 리소스가 없는 경우 |
+
+<!-- @generated:end -->
+
+**설명**
+
 - **라우트명**: `api.modules.sirsoft-ecommerce.user.orders.statement`
 - **컨트롤러**: `Modules\Sirsoft\Ecommerce\Http\Controllers\Public\OrderController@statement`
 - **인증/권한**: `optional.sanctum` — 회원은 자기 주문만, 비회원은 `X-Guest-Order-Token`(비회원 주문조회 인증 토큰)의 주문만.
@@ -4793,7 +5033,7 @@ _교환 (`type=exchange`)_
 | 필드 | 타입 | 예시값 | 용도/설명 |
 | --- | --- | --- | --- |
 | shipping_fee | object | — | 배송비 산정 결과 (`fee`, `extra_fee`, `mc_fee`, `mode`, `claim_type`, `fault_type`, `charged`, `reason`, `redelivery_changed`, `groups`) |
-| adjustment | object | — | 교환으로 돌려주는 금액의 재계산 결과 (취소 미리보기와 같은 `AdjustmentResult` 형태). **교환은 옵션 치환 재계산**이다 — `recalculated_snapshot`·`mc_recalculated_snapshot`·`recalculated_coupons`·`total_list_price_amount` 는 대상 상품을 신규 옵션(단가·정가·적립 규칙·추가옵션)으로 바꿔 넣고 쿠폰 재배분·배송비·부가세·적립까지 다시 계산한 "교환 후" 값이며, 환불·청구 산식(`refund_*`·`shipping_difference`·`discount_difference`)은 치환 없이 계산한다(옵션 차액은 `additional_product_amount`/`refund_product_amount` 가 다룬다). `substituted_items` 는 그 치환의 근거 행 `[{order_option_id, quantity, product_option_id|null, unit_price, new_unit_price, line_key, option_label}]` 이고, 고가 교환에서도 `cancel_blocked` 는 `false` 다 |
+| adjustment | object | — | 교환으로 돌려주는 금액의 재계산 결과 (취소 미리보기와 같은 `AdjustmentResult` 형태). **교환은 옵션 치환 재계산**이다 — `recalculated_snapshot`·`mc_recalculated_snapshot`·`recalculated_coupons`·`total_list_price_amount` 는 대상 상품을 신규 옵션(단가·정가·적립 규칙·추가옵션)으로 바꿔 넣고 쿠폰 재배분·배송비·부가세·적립까지 다시 계산한 "교환 후" 값이며, 환불·청구 산식(`refund_*`·`shipping_difference`·`discount_difference`)은 치환 없이 계산한다(옵션 차액은 `additional_product_amount`/`refund_product_amount` 가 다룬다). `substituted_items` 는 그 치환의 근거 행 `[{order_option_id, quantity, product_option_id\|null, unit_price, new_unit_price, line_key, option_label}]` 이고, 고가 교환에서도 `cancel_blocked` 는 `false` 다 |
 | items | array | — | 상품별 교환 계획 (`order_option_id`, `quantity`, `is_option_change`, `new_product_option_id`, `unit_price`, `new_unit_price`, `price_difference`) |
 | price_difference | number | `0` | 옵션 차액 합계 (양수 추가 결제 / 음수 환불) |
 | additional_product_amount | number | `0` | 추가로 받을 상품 금액 |

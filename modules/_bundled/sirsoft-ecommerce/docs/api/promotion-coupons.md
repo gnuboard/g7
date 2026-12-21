@@ -109,6 +109,12 @@ _목록 응답: `data.data[]` 배열 항목의 필드 + `data.pagination`._
 | is_combinable | boolean | `true` | combinable 여부 |
 | target_scope | string | `all` | 적용 범위: all(전체 상품), products(특정 상품), categories(특정 카테고리) |
 | target_scope_label | string | `전체상품` | `target_scope` 값의 사람이 읽는 라벨 (현지화/Enum 파생) |
+| first_purchase_trigger_status | string | `confirmed` | 첫구매 쿠폰의 발급 시점 주문 상태(1.4.1) — `payment_complete`·`preparing`·`shipping`·`delivered`·`confirmed`. `issue_condition=first_purchase` 가 아니면 null |
+| first_purchase_trigger_label | string | `구매확정` | `first_purchase_trigger` 값의 사람이 읽는 라벨 (현지화/Enum 파생) |
+| notify_enabled | boolean | `false` | 발급 알림 사용 여부(1.4.1). 켜져 있으면 이 쿠폰 전용 알림 종류 `coupon_issued.{id}` 로 발급 알림을 보낸다 |
+| notify_marketing_only | boolean | `false` | 광고성 안내 여부(1.4.1). 켜져 있으면 제목에 「(광고) 」가 붙고 메일·문자·알림톡은 마케팅 수신 동의 회원에게만 간다 |
+| notification_type | string | `coupon_issued.112` | 이 쿠폰 전용 발급 알림 종류 키 (`coupon_issued.{쿠폰 ID}`, 저장 전이면 null) |
+| birthday_field_configured | boolean | `false` | 쇼핑몰 설정의 「생일로 쓸 회원 항목」(`promotion.birthday_field_key`)이 쓸 수 있는 항목으로 지정되어 있는지 — 생일 쿠폰 폼 경고·목록 배지 근거 |
 | is_issuable | boolean | `false` | issuable 여부 |
 | created_at | string | `2026-07-30 23:36:17` | 생성 일시 |
 | updated_at | string | `2026-07-31 07:42:40` | 최종 수정 일시 |
@@ -224,12 +230,42 @@ HTTP/1.1 200
 | valid_days | body | integer | 아니오 | min 1 | 발급일로부터 유효 일수 (valid_type=days_from_issue 시 필수) |
 | valid_from | body | date | 아니오 | — | 유효기간 시작일 (valid_type=period 시 필수) |
 | valid_to | body | date | 아니오 | — | 유효기간 종료일 (valid_type=period 시 필수, valid_from 이후) |
+| conditions.targets | body | array | 아니오 | — | 적용 대상 묶음(1.5.0) — 상품·카테고리(하위 포함)·기획전(진행 중)·브랜드·라벨 ID. 여러 종류가 차 있으면 하나라도 맞으면 대상(OR), 모두 비면 전체 상품 |
+| conditions.targets.product_ids | body | array | 아니오 | max 500 | product 식별자 배열 |
+| conditions.targets.category_ids | body | array | 아니오 | max 500 | category 식별자 배열 |
+| conditions.targets.exhibition_ids | body | array | 아니오 | max 500 | exhibition 식별자 배열 |
+| conditions.targets.brand_ids | body | array | 아니오 | max 500 | brand 식별자 배열 |
+| conditions.targets.label_ids | body | array | 아니오 | max 500 | label 식별자 배열 |
+| conditions.excludes | body | array | 아니오 | — | 제외 대상 묶음(1.5.0) — 상품·카테고리(하위 포함)·브랜드 ID. 대상에 들어도 여기 맞으면 뺀다 |
+| conditions.excludes.product_ids | body | array | 아니오 | max 500 | product 식별자 배열 |
+| conditions.excludes.category_ids | body | array | 아니오 | max 500 | category 식별자 배열 |
+| conditions.excludes.brand_ids | body | array | 아니오 | max 500 | brand 식별자 배열 |
+| conditions.exclude_already_discounted | body | boolean | 아니오 | — | 이미 할인 중인 상품 제외(1.5.0). 켜면 정가보다 싼 판매가이거나 판매가 할인을 받은 줄에는 쓰지 않는다 |
+| conditions.period | body | array | 아니오 | — | 적용 기간 `{from, to}`(1.5.0, 사이트 시간대). 비운 쪽은 제한 없음 |
+| conditions.period.from | body | date | 아니오 | — | 조회 시작 값 (기간/범위 하한) |
+| conditions.period.to | body | date | 아니오 | — | 조회 종료 값 (기간/범위 상한) |
+| conditions.recurrence | body | array | 아니오 | — | 반복 적용 조건 `{type, days}`(1.5.0) |
+| conditions.recurrence.type | body | string | 아니오 | — | 반복 방식 — `none`(반복 없음, 기본)·`monthly_days`(매월 `days` 의 날짜)·`weekdays`(매주 `days` 의 요일, 1=월~7=일) |
+| conditions.recurrence.days | body | array | 아니오 | max 31 | 반복 날짜 목록 — `monthly_days` 면 날짜(1~31), `weekdays` 면 ISO 요일(1~7). 비우면 반복 제한 없음 |
+| conditions.time_window | body | array | 아니오 | — | 적용 시간대 `{from, to}`(1.5.0, `H:i`, 사이트 시간대). 둘 다 있을 때만 보며 `from` > `to` 면 자정을 넘는 구간 |
+| conditions.time_window.from | body | date | 아니오 | — | 조회 시작 값 (기간/범위 하한) |
+| conditions.time_window.to | body | date | 아니오 | — | 조회 종료 값 (기간/범위 상한) |
+| conditions.birthday_month | body | boolean | 아니오 | — | 생일 달 회원만(1.5.0). 켜면 회원의 생일 달에만 쓸 수 있다(비회원·생일 미등록은 불충족) |
+| conditions.min_amount | body | number | 아니오 | min 0, max 999999999 | 최소 주문 금액(1.5.0) — 조건 대상 줄의 소계 합 기준. 0·비우면 제한 없음 |
+| conditions.min_quantity | body | integer | 아니오 | min 0, max 100000 | 최소 주문 수량(1.5.0) — 조건 대상 줄의 수량 합 기준. 0·비우면 제한 없음 |
+| conditions.max_discount_per_order | body | number | 아니오 | min 0, max 999999999 | 주문당 최대 할인 금액(1.5.0). 0·비우면 무제한(저장 전 null 로 바뀐다) |
+| conditions.max_discount_per_member_month | body | number | 아니오 | min 0, max 999999999 | 회원 월 최대 할인 금액(1.5.0) — 한 회원이 이 쿠폰으로 한 달(사이트 시간대)에 받는 할인 합계 상한. 0·비우면 무제한 |
+| conditions.payment_methods | body | array | 아니오 | max 50 | 결제수단 조건(1.5.0) — 등록된 결제수단 ID 목록. 비우면 무관, 결제수단을 고르기 전에는 불충족 |
+| conditions.shipping_countries | body | array | 아니오 | max 300 | 배송 국가 조건(1.5.0) — 2자리 국가 코드 목록. 비우면 무관 |
+| conditions.devices | body | array | 아니오 | max 3 | 기기 조건(1.5.0) — `desktop`·`mobile`·`tablet` 중 선택. 비우면 무관 |
 | issue_from | body | date | 아니오 | — | 발급기간 시작 일시 (미입력 시 상시발급) |
 | issue_to | body | date | 아니오 | — | 발급기간 종료 일시 (issue_from 이후) |
 | is_combinable | body | boolean | 아니오 | — | 다른 쿠폰과 중복 사용 가능 여부. 문자열 `"true"`/`"false"`/`"1"`/`"0"` 도 수용해 boolean 으로 정규화한다 (해석 불가값은 422) |
 | target_scope | body | string | 아니오 | `all`, `products`, `categories` | 적용 범위: all(전체 상품), products(특정 상품), categories(특정 카테고리) |
 | products | body | array | 아니오 | — | 적용 상품 목록 (`target_scope=products`), 항목별 `{id, type: include\|exclude}` |
 | categories | body | array | 아니오 | — | 적용 카테고리 목록 (`target_scope=categories`), 항목별 `{id, type: include\|exclude}` |
+| periodic_cycle.type | body | string | 아니오 | `monthly_day`, `weekday`, `quarter_first` | 등급 정기 지급 주기 종류(1.5.0) — `monthly_day`(매월 `day` 일)·`weekday`(매주 `day` 요일)·`quarter_first`(분기 첫날 1·4·7·10월 1일). `issue_condition=grade_periodic` 이면 필수 |
+| periodic_cycle.day | body | integer | 아니오 | min 1, max 31 | 지급일 — `monthly_day` 면 날짜(1~31, 그 달에 없으면 말일), `weekday` 면 ISO 요일(1=월~7=일). `quarter_first` 는 불필요 |
 
 > 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`sirsoft-ecommerce.coupon.create_validation_rules`).
 
@@ -665,12 +701,42 @@ _예시는 대표 필드만 발췌한 축약본입니다. 전체 필드는 생�
 | valid_days | body | integer | 아니오 | min 1 | 발급일로부터 유효 일수 (valid_type=days_from_issue 시 필수) |
 | valid_from | body | date | 아니오 | — | 유효기간 시작일 (valid_type=period 시 필수) |
 | valid_to | body | date | 아니오 | — | 유효기간 종료일 (valid_type=period 시 필수, valid_from 이후) |
+| conditions.targets | body | array | 아니오 | — | 적용 대상 묶음(1.5.0) — 상품·카테고리(하위 포함)·기획전(진행 중)·브랜드·라벨 ID. 여러 종류가 차 있으면 하나라도 맞으면 대상(OR), 모두 비면 전체 상품 |
+| conditions.targets.product_ids | body | array | 아니오 | max 500 | product 식별자 배열 |
+| conditions.targets.category_ids | body | array | 아니오 | max 500 | category 식별자 배열 |
+| conditions.targets.exhibition_ids | body | array | 아니오 | max 500 | exhibition 식별자 배열 |
+| conditions.targets.brand_ids | body | array | 아니오 | max 500 | brand 식별자 배열 |
+| conditions.targets.label_ids | body | array | 아니오 | max 500 | label 식별자 배열 |
+| conditions.excludes | body | array | 아니오 | — | 제외 대상 묶음(1.5.0) — 상품·카테고리(하위 포함)·브랜드 ID. 대상에 들어도 여기 맞으면 뺀다 |
+| conditions.excludes.product_ids | body | array | 아니오 | max 500 | product 식별자 배열 |
+| conditions.excludes.category_ids | body | array | 아니오 | max 500 | category 식별자 배열 |
+| conditions.excludes.brand_ids | body | array | 아니오 | max 500 | brand 식별자 배열 |
+| conditions.exclude_already_discounted | body | boolean | 아니오 | — | 이미 할인 중인 상품 제외(1.5.0). 켜면 정가보다 싼 판매가이거나 판매가 할인을 받은 줄에는 쓰지 않는다 |
+| conditions.period | body | array | 아니오 | — | 적용 기간 `{from, to}`(1.5.0, 사이트 시간대). 비운 쪽은 제한 없음 |
+| conditions.period.from | body | date | 아니오 | — | 조회 시작 값 (기간/범위 하한) |
+| conditions.period.to | body | date | 아니오 | — | 조회 종료 값 (기간/범위 상한) |
+| conditions.recurrence | body | array | 아니오 | — | 반복 적용 조건 `{type, days}`(1.5.0) |
+| conditions.recurrence.type | body | string | 아니오 | — | 반복 방식 — `none`(반복 없음, 기본)·`monthly_days`(매월 `days` 의 날짜)·`weekdays`(매주 `days` 의 요일, 1=월~7=일) |
+| conditions.recurrence.days | body | array | 아니오 | max 31 | 반복 날짜 목록 — `monthly_days` 면 날짜(1~31), `weekdays` 면 ISO 요일(1~7). 비우면 반복 제한 없음 |
+| conditions.time_window | body | array | 아니오 | — | 적용 시간대 `{from, to}`(1.5.0, `H:i`, 사이트 시간대). 둘 다 있을 때만 보며 `from` > `to` 면 자정을 넘는 구간 |
+| conditions.time_window.from | body | date | 아니오 | — | 조회 시작 값 (기간/범위 하한) |
+| conditions.time_window.to | body | date | 아니오 | — | 조회 종료 값 (기간/범위 상한) |
+| conditions.birthday_month | body | boolean | 아니오 | — | 생일 달 회원만(1.5.0). 켜면 회원의 생일 달에만 쓸 수 있다(비회원·생일 미등록은 불충족) |
+| conditions.min_amount | body | number | 아니오 | min 0, max 999999999 | 최소 주문 금액(1.5.0) — 조건 대상 줄의 소계 합 기준. 0·비우면 제한 없음 |
+| conditions.min_quantity | body | integer | 아니오 | min 0, max 100000 | 최소 주문 수량(1.5.0) — 조건 대상 줄의 수량 합 기준. 0·비우면 제한 없음 |
+| conditions.max_discount_per_order | body | number | 아니오 | min 0, max 999999999 | 주문당 최대 할인 금액(1.5.0). 0·비우면 무제한(저장 전 null 로 바뀐다) |
+| conditions.max_discount_per_member_month | body | number | 아니오 | min 0, max 999999999 | 회원 월 최대 할인 금액(1.5.0) — 한 회원이 이 쿠폰으로 한 달(사이트 시간대)에 받는 할인 합계 상한. 0·비우면 무제한 |
+| conditions.payment_methods | body | array | 아니오 | max 50 | 결제수단 조건(1.5.0) — 등록된 결제수단 ID 목록. 비우면 무관, 결제수단을 고르기 전에는 불충족 |
+| conditions.shipping_countries | body | array | 아니오 | max 300 | 배송 국가 조건(1.5.0) — 2자리 국가 코드 목록. 비우면 무관 |
+| conditions.devices | body | array | 아니오 | max 3 | 기기 조건(1.5.0) — `desktop`·`mobile`·`tablet` 중 선택. 비우면 무관 |
 | issue_from | body | date | 아니오 | — | 발급기간 시작 일시 (미입력 시 상시발급) |
 | issue_to | body | date | 아니오 | — | 발급기간 종료 일시 (issue_from 이후) |
 | is_combinable | body | boolean | 아니오 | — | 다른 쿠폰과 중복 사용 가능 여부. 문자열 `"true"`/`"false"`/`"1"`/`"0"` 도 수용해 boolean 으로 정규화한다 (해석 불가값은 422) |
 | target_scope | body | string | 아니오 | `all`, `products`, `categories` | 적용 범위: all(전체 상품), products(특정 상품), categories(특정 카테고리) |
 | products | body | array | 아니오 | — | 적용 상품 목록 (`target_scope=products`), 항목별 `{id, type: include\|exclude}` |
 | categories | body | array | 아니오 | — | 적용 카테고리 목록 (`target_scope=categories`), 항목별 `{id, type: include\|exclude}` |
+| periodic_cycle.type | body | string | 아니오 | `monthly_day`, `weekday`, `quarter_first` | 등급 정기 지급 주기 종류(1.5.0) — `monthly_day`(매월 `day` 일)·`weekday`(매주 `day` 요일)·`quarter_first`(분기 첫날 1·4·7·10월 1일). `issue_condition=grade_periodic` 이면 필수 |
+| periodic_cycle.day | body | integer | 아니오 | min 1, max 31 | 지급일 — `monthly_day` 면 날짜(1~31, 그 달에 없으면 말일), `weekday` 면 ISO 요일(1=월~7=일). `quarter_first` 는 불필요 |
 
 > 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`sirsoft-ecommerce.coupon.update_validation_rules`).
 

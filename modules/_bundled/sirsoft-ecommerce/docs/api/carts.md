@@ -301,7 +301,7 @@ HTTP/1.1 200
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.carts.manage`)이 없거나, 대상 중 하나라도 요청자의 권한 범위 밖인 경우 (`auth.scope_denied` — 전체 거부, 아무것도 지우지 않음) |
-| 422 | Unprocessable Entity | `ids` 가 비었거나 100개를 넘는 경우, 중복 ID 또는 없는 ID 가 섞인 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | `ids` 가 비었거나 100개를 넘는 경우, 중복 ID 또는 없는 ID 가 섞인 경우 (`errors` 에 필드별 메시지) |
 
 <!-- @generated:end -->
 
