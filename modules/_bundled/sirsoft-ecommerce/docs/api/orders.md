@@ -305,8 +305,9 @@ HTTP/1.1 200
 | 상태코드 | 의미 | 발생 조건 |
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
-| 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.orders.read`)이 없는 경우 |
+| 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.orders.read`)이 없거나, 요청자의 권한 범위(**스코프**) 밖 대상인 경우 (`auth.scope_denied`) |
 | 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
+| 500 | Internal Server Error | 처리 중 예기치 않은 예외가 난 경우 (`messages.orders.fetch_failed` — 「주문 정보 조회에 실패했습니다.」) |
 
 <!-- @generated:end -->
 
@@ -383,7 +384,7 @@ HTTP/1.1 200
 | 상태코드 | 의미 | 발생 조건 |
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
-| 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.orders.update`)이 없는 경우 |
+| 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.orders.update`)이 없거나, 요청자의 권한 범위(**스코프**) 밖 대상인 경우 (`auth.scope_denied`) |
 | 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지). 상태 전이 규칙 위반(현재 상태 → 목표 상태 불가), 배송 관련 상태 전환 시 `carrier_id`/`tracking_number` 누락, 취소→판매상태 복원 시 재고 부족 등도 여기에 해당 (`일괄 처리에 실패했습니다.`) |
 | 422 | Unprocessable Entity | 수동 결제 처리 — 회원 마일리지 잔액 부족(`exceptions.mileage.insufficient_for_payment_complete[_bulk]`, `errors.order_numbers` 에 모자란 주문번호 전부 · 일괄은 전체를 바꾸지 않음), 재고 부족(`exceptions.manual_paid.stock_insufficient`, `errors.items`), 되살릴 주문의 쿠폰을 다른 주문이 이미 씀(`exceptions.reactivation.coupon_unavailable[_bulk]`, `errors.order_numbers`·`errors.coupons`) |
 | 500 | Server Error | 일괄 처리 중 예기치 못한 오류 (`일괄 처리에 실패했습니다.`) |
@@ -546,7 +547,7 @@ HTTP/1.1 200
 | 상태코드 | 의미 | 발생 조건 |
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
-| 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.orders.update`)이 없거나 권한 범위 밖 주문이 섞인 경우 |
+| 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.orders.update`)이 없거나 권한 범위 밖 주문이 섞인 경우 (`auth.scope_denied`) |
 | 422 | Unprocessable Entity | 실행 요청과 같은 검증 실패 (전이 규칙 위반·택배사 누락·세 값이 boolean 아님 등) |
 | 500 | Server Error | 미리보기 계산 실패 (`결제 처리 항목을 확인하지 못했습니다.`) |
 
@@ -604,8 +605,9 @@ HTTP/1.1 200
 | 상태코드 | 의미 | 발생 조건 |
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
-| 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.orders.delete`)이 없는 경우 |
+| 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.orders.delete`)이 없거나, 요청자의 권한 범위(**스코프**) 밖 대상인 경우 (`auth.scope_denied`) |
 | 404 | Not Found | path 파라미터에 해당하는 리소스가 없는 경우 |
+| 500 | Internal Server Error | 처리 중 예기치 않은 예외가 난 경우 (`messages.orders.delete_failed` — 「주문 삭제에 실패했습니다.」) |
 
 <!-- @generated:end -->
 
@@ -818,8 +820,9 @@ HTTP/1.1 200
 | 상태코드 | 의미 | 발생 조건 |
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
-| 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.orders.read`)이 없는 경우 |
+| 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.orders.read`)이 없거나, 요청자의 권한 범위(**스코프**) 밖 대상인 경우 (`auth.scope_denied`) |
 | 404 | Not Found | path 파라미터에 해당하는 리소스가 없는 경우 |
+| 500 | Internal Server Error | 처리 중 예기치 않은 예외가 난 경우 (`messages.orders.fetch_failed` — 「주문 정보 조회에 실패했습니다.」) |
 
 <!-- @generated:end -->
 
@@ -953,7 +956,7 @@ HTTP/1.1 200
 | 상태코드 | 의미 | 발생 조건 |
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
-| 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.orders.update`)이 없는 경우 |
+| 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.orders.update`)이 없거나, 요청자의 권한 범위(**스코프**) 밖 대상인 경우 (`auth.scope_denied`) |
 | 404 | Not Found | path 파라미터에 해당하는 리소스가 없는 경우 |
 | 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지). 주문상태 전이 규칙 위반 등 Service 단계 검증 실패도 포함 (`messages.orders.update_failed`) |
 | 500 | Server Error | 수정 처리 중 예기치 못한 오류 (`messages.orders.update_failed`) |
@@ -1075,7 +1078,7 @@ HTTP/1.1 200
 | 상태코드 | 의미 | 발생 조건 |
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
-| 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.orders.update`)이 없는 경우 |
+| 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.orders.update`)이 없거나, 요청자의 권한 범위(**스코프**) 밖 대상인 경우 (`auth.scope_denied`) |
 | 404 | Not Found | path 파라미터에 해당하는 리소스가 없는 경우 |
 | 422 | Unprocessable Entity | 요청 파라미터 검증 실패, 또는 신청 자격·사유·수량 잠금 위반이나 취소 도메인 규칙 위반 — 취소 불가 상태, PG 취소 실패, 가상계좌 환불계좌 정보 누락 등 (`주문 취소에 실패했습니다.` + `errors.detail` 에 사유) |
 | 500 | Internal Server Error | 서버 내부 오류 (`작업 처리 중 오류가 발생했습니다.`) |
@@ -1241,7 +1244,7 @@ HTTP/1.1 200
 | 상태코드 | 의미 | 발생 조건 |
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
-| 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.orders.update`)이 없는 경우 |
+| 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.orders.update`)이 없거나, 요청자의 권한 범위(**스코프**) 밖 대상인 경우 (`auth.scope_denied`) |
 | 404 | Not Found | path 파라미터에 해당하는 리소스가 없는 경우 |
 
 <!-- @generated:end -->
@@ -1353,7 +1356,7 @@ HTTP/1.1 200
 | 상태코드 | 의미 | 발생 조건 |
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
-| 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.orders.update`)이 없는 경우 |
+| 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.orders.update`)이 없거나, 요청자의 권한 범위(**스코프**) 밖 대상인 경우 (`auth.scope_denied`) |
 | 404 | Not Found | path 파라미터에 해당하는 리소스가 없는 경우 |
 | 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 
@@ -1468,7 +1471,7 @@ HTTP/1.1 200
 | 상태코드 | 의미 | 발생 조건 |
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
-| 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.orders.update`)이 없는 경우 |
+| 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.orders.update`)이 없거나, 요청자의 권한 범위(**스코프**) 밖 대상인 경우 (`auth.scope_denied`) |
 | 404 | Not Found | path 파라미터에 해당하는 리소스가 없는 경우 |
 
 <!-- @generated:end -->
@@ -1891,7 +1894,7 @@ HTTP/1.1 200
 | 상태코드 | 의미 | 발생 조건 |
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
-| 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.orders.update`)이 없는 경우 |
+| 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.orders.update`)이 없거나, 요청자의 권한 범위(**스코프**) 밖 대상인 경우 (`auth.scope_denied`) |
 | 404 | Not Found | path 파라미터에 해당하는 리소스가 없는 경우 |
 | 422 | Unprocessable Entity | 요청 파라미터 검증 실패 — 취소된 주문(`취소된 주문은 입금확인할 수 없습니다.`)·무통장 결제가 아닌 주문(`무통장입금 주문만 입금확인할 수 있습니다.`)·결제 레코드가 미입금 상태가 아닌 주문(`미결제 상태의 주문만 입금확인할 수 있습니다.`)도 FormRequest 단계에서 거절되며 `message` 에 첫 사유, `errors.order`/`errors.payment_status` 에 필드별 메시지. 입금액 불일치(`입금액이 결제예정금액과 일치하지 않습니다.` + `errors.detail`), 또는 처리 중 도메인 규칙 위반·결제예정금액 변동 (`입금확인 처리에 실패했습니다.` + `errors.detail`) |
 | 500 | Internal Server Error | 서버 내부 오류 (`작업 처리 중 오류가 발생했습니다.`) |
@@ -2026,7 +2029,7 @@ HTTP/1.1 200
 | 상태코드 | 의미 | 발생 조건 |
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
-| 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.claims.create`)이 없는 경우 |
+| 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.claims.create`)이 없거나, 요청자의 권한 범위(**스코프**) 밖 대상인 경우 (`auth.scope_denied`) |
 | 404 | Not Found | path 파라미터에 해당하는 리소스가 없는 경우 |
 | 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지). 클레임 수량 잠금 등 취소 도메인 거절도 422 (`환불 예상금액 조회에 실패했습니다.` + `errors.detail`) |
 | 500 | Server Error | 환불 예상금액 계산 중 오류 (`환불 예상금액 조회에 실패했습니다.`) |
@@ -2186,7 +2189,7 @@ Content-Type: application/json
 | 상태 | 의미 | 설명 |
 | --- | --- | --- |
 | 401 | Unauthorized | 로그인하지 않은 요청 |
-| 403 | Forbidden | 주문 수정 권한이 없거나 권한 범위 밖의 주문 |
+| 403 | Forbidden | 주문 수정 권한이 없거나 권한 범위 밖의 주문 (`auth.scope_denied`) |
 | 404 | Not Found | 없는 주문 |
 | 422 | Unprocessable Entity | 항목 검증 실패(`errors` 의 키는 `extra_fields.{항목 키}`) 또는 배송 전 상태가 아닌 주문 (`messages.orders.cannot_modify_extra_fields`) |
 | 500 | Internal Server Error | 서버 내부 오류 |
@@ -2397,9 +2400,10 @@ HTTP/1.1 200
 | 상태코드 | 의미 | 발생 조건 |
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
-| 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.orders.read`)이 없는 경우 |
+| 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.orders.read`)이 없거나, 요청자의 권한 범위(**스코프**) 밖 대상인 경우 (`auth.scope_denied`) |
 | 404 | Not Found | path 파라미터에 해당하는 리소스가 없는 경우 |
 | 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
+| 500 | Internal Server Error | 처리 중 예기치 않은 예외가 난 경우 (`messages.orders.logs_fetch_failed` — 「주문 처리 이력 조회에 실패했습니다.」) |
 
 <!-- @generated:end -->
 
@@ -2499,7 +2503,7 @@ HTTP/1.1 200
 | 상태코드 | 의미 | 발생 조건 |
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
-| 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.orders.update`)이 없는 경우 |
+| 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.orders.update`)이 없거나, 요청자의 권한 범위(**스코프**) 밖 대상인 경우 (`auth.scope_denied`) |
 | 404 | Not Found | path 파라미터에 해당하는 리소스가 없는 경우 |
 | 422 | Unprocessable Entity | 요청 파라미터 검증 실패, 또는 옵션 상태 변경 실패 — 옵션 전이 규칙 위반, 취소 후 복원 시 재고 부족 등 (`옵션 상태 변경에 실패했습니다.`) |
 | 422 | Unprocessable Entity | 대상 옵션이 교환·반품 진행 중(`exchange_in_progress` / `return_in_progress` / `exchanged` / `returned`)인 경우 — 화면 요청은 `items.N.status` 에 안내가 실리고, 검증을 거치지 않는 내부·훅 호출로 서비스 방어가 트립한 경우에는 같은 안내가 `message` 에 실린다 |
@@ -2649,7 +2653,7 @@ HTTP/1.1 200
 | --- | --- | --- |
 | 400 | Bad Request | 내부·훅 호출에서 상품 행이 경로의 주문에 속하지 않음 |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
-| 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.orders.update`)이 없는 경우 |
+| 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.orders.update`)이 없거나, 요청자의 권한 범위(**스코프**) 밖 대상인 경우 (`auth.scope_denied`) |
 | 404 | Not Found | path 파라미터에 해당하는 리소스가 없는 경우 |
 | 422 | Unprocessable Entity | 실행 요청과 같은 검증 실패, 교환·반품 진행 중 상품 |
 | 500 | Server Error | 미리보기 계산 실패 (`결제 처리 항목을 확인하지 못했습니다.`) |
@@ -2714,7 +2718,7 @@ HTTP/1.1 200
 | 상태코드 | 의미 | 발생 조건 |
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
-| 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.orders.update`)이 없는 경우 |
+| 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.orders.update`)이 없거나, 요청자의 권한 범위(**스코프**) 밖 대상인 경우 (`auth.scope_denied`) |
 | 404 | Not Found | path 파라미터에 해당하는 리소스가 없는 경우 |
 | 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지), 또는 회원 주문(`user_id` 가 있는 주문)에 호출한 경우 (`비회원 주문만 조회 비밀번호를 재설정할 수 있습니다.`) |
 | 500 | Server Error | 재설정 처리 중 예기치 못한 오류 (`비회원 조회 비밀번호 재설정에 실패했습니다.`) |
@@ -2869,7 +2873,7 @@ HTTP/1.1 200
 | 상태코드 | 의미 | 발생 조건 |
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
-| 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.orders.update`)이 없는 경우 |
+| 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.orders.update`)이 없거나, 요청자의 권한 범위(**스코프**) 밖 대상인 경우 (`auth.scope_denied`) |
 | 404 | Not Found | path 파라미터에 해당하는 리소스가 없는 경우 |
 | 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 | 422 | Unprocessable Entity | 메일 채널이 꺼져 있거나 준비되지 않았거나 알림 정의 `order_custom_email` 의 메일 템플릿이 꺼져 있어 보낼 수 없는 경우 (`messages.orders.email_channel_disabled`, `error.errors` 없음) |
@@ -2932,7 +2936,7 @@ HTTP/1.1 200
 | 상태코드 | 의미 | 발생 조건 |
 | --- | --- | --- |
 | 404 | Not Found | `orderNumber` 에 해당하는 주문이 없거나, 회원 주문인데 본인이 아니거나, 비회원 주문인데 `X-Guest-Order-Token` 이 없거나 일치하지 않는 경우 (CancelPaymentRequest 의 주문 해석 실패 — `주문을 찾을 수 없습니다.`) |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 | 429 | Too Many Requests | 체크아웃·주문 생성과 합산한 요청이 분당 한도(기본 30회, 회원 단위·비회원은 IP 단위)를 넘은 경우 (`Retry-After` 헤더에 남은 초) — [checkout.md](checkout.md) 「요청 제한」 |
 
 <!-- @generated:end -->
@@ -4524,7 +4528,7 @@ HTTP/1.1 200
 | totals | object | `taxable_supply`(과세 공급가액)·`vat`·`tax_free`·`zero_rated`·`shipping`·`points_used`·`paid`(결제액 − 환불액) |
 | discounts[] | array | 0 이 아닌 할인만 `key`(timesale·exhibition·grade·product_coupon·order_coupon·grade_shipping)·`amount` |
 
-**에러 응답**: 401 · 403 · 404(없는 주문).
+**에러 응답**: 401 · 403(권한 없음, 또는 권한 범위 밖 주문 — `auth.scope_denied`) · 404(없는 주문).
 
 ### GET /api/modules/sirsoft-ecommerce/user/orders/{orderNumber}/statement
 - **라우트명**: `api.modules.sirsoft-ecommerce.user.orders.statement`

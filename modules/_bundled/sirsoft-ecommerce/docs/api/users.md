@@ -144,6 +144,7 @@ HTTP/1.1 200
 | 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.user-shipping-country.manage`)이 없는 경우 |
 | 404 | Not Found | path 파라미터에 해당하는 리소스가 없는 경우 |
 | 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
+| 500 | Internal Server Error | 처리 중 예기치 않은 예외가 난 경우 (`messages.user_shipping_country.update_failed` — 「배송국가 변경에 실패했습니다.」) |
 
 <!-- @generated:end -->
 

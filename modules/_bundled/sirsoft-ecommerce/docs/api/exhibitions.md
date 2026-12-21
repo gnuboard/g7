@@ -63,6 +63,7 @@
 | 401 | Unauthenticated | 토큰 없음·만료 |
 | 403 | Forbidden | `sirsoft-ecommerce.exhibitions.read` 없음 |
 | 422 | Unprocessable Entity | 필터 값이 허용값 밖 |
+| 500 | Internal Server Error | 처리 중 예기치 않은 예외가 난 경우 (`messages.exhibitions.fetch_failed` — 「기획전을 조회하지 못했습니다.」) |
 <!-- @generated:end -->
 
 **설명** 관리자 기획전 목록입니다. 상태는 저장하지 않고 기간과 지금 시각으로 계산합니다(예정 = 시작 전, 종료 = 종료일이 지남). 범위 권한이 「본인」이면 본인이 등록한 기획전만 보입니다. 기간 필터의 날짜는 목록이 등록일·시작/종료 일시를 그리는 사이트 시간대의 하루로 자릅니다(예: 사이트가 Asia/Seoul 이면 `start_date=2026-03-10` 은 2026-03-09 15:00 UTC 부터).
@@ -112,6 +113,7 @@
 | --- | --- | --- |
 | 403 | Forbidden | 등록 권한 없음 |
 | 422 | Unprocessable Entity | 키: `slug`(형식·중복), `ends_at`, `title`, `tabs`, `sections`(종류별 한도·전체 상품 1,000), `sections.N.tab_key`(없는 탭), `sections.N.type`(종류 변경), `sections.N.product_ids`(묶음 안 중복·200 초과), `sections.N.coupon_ids.M`(다운로드 쿠폰 아님), `sections.N.initial_count`, `sections.N.link_url`, `sections.N.image_pc`(이미지 구역 PC 이미지 없음), `sections.N.content.{로케일}`(크기) |
+| 500 | Internal Server Error | 처리 중 예기치 않은 예외가 난 경우 (`messages.exhibitions.create_failed` — 「기획전을 등록하지 못했습니다.」) |
 <!-- @generated:end -->
 
 **설명** 저장은 한 트랜잭션입니다 — 탭을 만들고 고친 뒤 구역을 저장(새 탭 ID 로)하고, 구역의 상품·쿠폰을 갈아 끼우고, 보낸 목록에 없는 구역은 이미지 파일·연결까지 지운 다음 빠진 탭을 지웁니다. 본문 구역은 `<style>` 을 떼어 원문(`source_css`)으로 보관하고, 허용 규칙만 `.gxs-{열쇠}` 아래로 가둔 결과(`content_css`)를 따로 둡니다. `@import`·`@font-face`·`@keyframes`·id 선택자·`html`/`body`/`*` 만으로 된 선택자·`position: fixed`·`url()`·`expression()`·역슬래시·`z-index` 0~10 밖·허용 밖 속성은 버리고, `!important` 는 지웁니다. 스타일이 바뀌면 `style_version` 이 1 오릅니다.
@@ -131,7 +133,7 @@
 
 이미지 객체: `{id, hash, collection, original_filename, mime_type, size, download_url, preview_url, is_image}`.
 
-**에러 응답** — 403(권한·범위), 404(없는 기획전).
+**에러 응답** — 403(권한·범위 — 범위 밖은 `auth.scope_denied`), 404(없는 기획전).
 <!-- @generated:end -->
 
 ### PUT /api/modules/sirsoft-ecommerce/admin/exhibitions/{exhibition}
@@ -140,7 +142,7 @@
 - **컨트롤러**: `Modules\Sirsoft\Ecommerce\Http\Controllers\Admin\ExhibitionController@update`
 - **인증/권한**: `auth:sanctum` + `permission:sirsoft-ecommerce.exhibitions.update`
 
-요청·응답은 등록과 같습니다(주소 이름 중복 검사에서 자신은 빠짐). `tabs`·`sections` 키를 둘 다 보내지 않으면 구성은 그대로 둡니다. 에러: 403·404·422.
+요청·응답은 등록과 같습니다(주소 이름 중복 검사에서 자신은 빠짐). `tabs`·`sections` 키를 둘 다 보내지 않으면 구성은 그대로 둡니다. 에러: 403(권한·범위 — 범위 밖은 `auth.scope_denied`)·404·422·500(`messages.exhibitions.update_failed` — 「기획전을 수정하지 못했습니다.」).
 <!-- @generated:end -->
 
 ### DELETE /api/modules/sirsoft-ecommerce/admin/exhibitions/{exhibition}
@@ -149,7 +151,7 @@
 - **컨트롤러**: `Modules\Sirsoft\Ecommerce\Http\Controllers\Admin\ExhibitionController@destroy`
 - **인증/권한**: `auth:sanctum` + `permission:sirsoft-ecommerce.exhibitions.delete`
 
-이미지 파일·행 → 상품·쿠폰 연결 → 구역 → 탭 → 본문 미디어 → 본체 순으로 지웁니다. 응답 `data.id`. 에러: 403·404.
+이미지 파일·행 → 상품·쿠폰 연결 → 구역 → 탭 → 본문 미디어 → 본체 순으로 지웁니다. 응답 `data.id`. 에러: 403(권한·범위 — 범위 밖은 `auth.scope_denied`)·404·500(`messages.exhibitions.delete_failed` — 「기획전을 삭제하지 못했습니다.」).
 <!-- @generated:end -->
 
 ### PATCH /api/modules/sirsoft-ecommerce/admin/exhibitions/bulk-visibility
@@ -177,8 +179,9 @@
 
 | 상태코드 | 의미 | 발생 조건 |
 | --- | --- | --- |
-| 403 | Forbidden | `sirsoft-ecommerce.exhibitions.update` 없음, 또는 고른 기획전 중 범위 권한 밖이 있음(전부 거부) |
+| 403 | Forbidden | `sirsoft-ecommerce.exhibitions.update` 없음, 또는 고른 기획전 중 범위 권한 밖이 있음(전부 거부) (`auth.scope_denied`) |
 | 422 | Unprocessable Entity | `ids` 비었음·100개 초과·없는 ID, `is_visible` 없음 |
+| 500 | Internal Server Error | 처리 중 예기치 않은 예외가 난 경우 (`messages.exhibitions.bulk_visibility_failed` — 「기획전 노출 여부를 바꾸지 못했습니다.」) |
 <!-- @generated:end -->
 
 **설명** 목록에서 체크한 기획전의 노출을 한 번에 바꿉니다. 바뀐 기획전마다 활동 로그(`exhibition.bulk_update`)가 남고 사용자 기획전 화면·사이트맵 캐시가 비워집니다. 훅: `sirsoft-ecommerce.exhibition.before_bulk_update`(ids, 바꿀 칸)·`after_bulk_update`(바뀐 ids, 바꿀 칸, 이전 스냅샷).
@@ -207,8 +210,9 @@
 
 | 상태코드 | 의미 | 발생 조건 |
 | --- | --- | --- |
-| 403 | Forbidden | `sirsoft-ecommerce.exhibitions.delete` 없음, 또는 고른 기획전 중 범위 권한 밖이 있음(전부 거부) |
+| 403 | Forbidden | `sirsoft-ecommerce.exhibitions.delete` 없음, 또는 고른 기획전 중 범위 권한 밖이 있음(전부 거부) (`auth.scope_denied`) |
 | 422 | Unprocessable Entity | `ids` 비었음·100개 초과·없는 ID (아무것도 지우지 않는다) |
+| 500 | Internal Server Error | 처리 중 예기치 않은 예외가 난 경우 (`messages.exhibitions.bulk_delete_failed` — 「기획전을 삭제하지 못했습니다.」) |
 <!-- @generated:end -->
 
 **설명** 목록에서 체크한 기획전을 한 번에 지웁니다. 기획전마다 단건 삭제와 같은 정리(이미지 파일·행 → 상품·쿠폰 연결 → 구역 → 탭 → 본문 미디어 → 본체)를 한 트랜잭션 안에서 하므로 하나라도 실패하면 모두 되돌립니다. 기획전마다 활동 로그(`exhibition.bulk_delete`)가 남고 사용자 기획전 화면·사이트맵 캐시가 비워집니다. 훅: `sirsoft-ecommerce.exhibition.before_bulk_delete`(대상 컬렉션)·`after_bulk_delete`(지운 ids, 이전 스냅샷). 단건 삭제 훅(`before/after_delete`)은 내지 않습니다.
@@ -227,7 +231,7 @@
 | temp_key | body | string(UUID) | 등록 화면 | — | `image_temp_key` 로 저장 때 잇는다 |
 | section_key | body | string | 이미지 구역 | `[A-Za-z0-9_-]`, 최대 40 | 구역 열쇠(기존 구역은 ID) |
 
-응답(201): 이미지 객체 + `temp_key`·`section_key`. 에러: 403·422·500.
+응답(201): 이미지 객체 + `temp_key`·`section_key`. 에러: 403·422·500(`messages.exhibitions.image_upload_failed` — 「이미지를 올리지 못했습니다.」).
 <!-- @generated:end -->
 
 ### DELETE /api/modules/sirsoft-ecommerce/admin/exhibitions/images/{id}
@@ -310,6 +314,8 @@
 | per_page | query | integer | 아니오 | 1~50 | 쪽당 개수(기본 12) |
 
 응답 `data.data[]` 카드: `{id, slug, title, subtitle, thumbnail_url, starts_at, ends_at(보는 사람 시간대 ISO), starts_on, ends_on(사이트 날짜), status, status_label, is_ended, view_count, preview_products[]}` — `preview_products` 는 공통 구역 → 첫 탭 구역 순으로 훑은 보이는 상품 앞 3개 `{id, product_code, name, thumbnail_url, selling_price, selling_price_formatted, sale_price, sale_price_formatted, is_phone_inquiry}`(`sale_price` 는 판매가 할인 후 1개 가격이고 할인이 없으면 판매가와 같다. 전화 문의 상품은 가격 칸이 모두 null). `data.pagination`. 순서: 진행 중(시작일 최근순) 먼저, 그 뒤 종료(종료일 최근순).
+
+에러: 422(`category_id`·`page`·`per_page` 검증), 500(`messages.exhibitions.fetch_failed` — 「기획전을 조회하지 못했습니다.」).
 <!-- @generated:end -->
 
 ### GET /api/modules/sirsoft-ecommerce/exhibitions/{slug}
@@ -369,7 +375,7 @@
 - **라우트명**: `api.modules.sirsoft-ecommerce.exhibition-image.download`
 - **컨트롤러**: `Modules\Sirsoft\Ecommerce\Http\Controllers\Public\ExhibitionImageController@download`
 
-분류 이미지와 같은 해시 주소 공개 서빙입니다(`?size=`·`?w=` 썸네일, 304·ETag). 에러 404.
+분류 이미지와 같은 해시 주소 공개 서빙입니다(`?size=`·`?w=` 썸네일, 304·ETag). 에러 404(`messages.exhibitions.image_not_found`), 500(파일 서빙 중 예외 — 같은 메시지 키 `messages.exhibitions.image_not_found` 로 500 을 낸다).
 <!-- @generated:end -->
 
 ---

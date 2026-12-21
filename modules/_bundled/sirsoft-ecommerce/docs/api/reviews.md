@@ -154,8 +154,9 @@ HTTP/1.1 200
 | 상태코드 | 의미 | 발생 조건 |
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
-| 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.reviews.read`)이 없는 경우 |
+| 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.reviews.read`)이 없거나, 요청자의 권한 범위(**스코프**) 밖 대상인 경우 (`auth.scope_denied`) |
 | 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
+| 500 | Internal Server Error | 처리 중 예기치 않은 예외가 난 경우 (`messages.reviews.fetch_failed` — 「리뷰 목록 조회에 실패했습니다.」) |
 
 <!-- @generated:end -->
 
@@ -237,7 +238,7 @@ _단건 응답: `data` 객체의 필드. `action` 값에 따라 반환 키가 �
 | 상태코드 | 의미 | 발생 조건 |
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
-| 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.reviews.update`)이 없는 경우 |
+| 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.reviews.update`)이 없거나, 요청자의 권한 범위(**스코프**) 밖 대상인 경우 (`auth.scope_denied`) |
 | 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`ids` 누락/빈 배열, `ids.*` 가 존재하지 않는 리뷰 ID, `action` 이 `delete`/`change_status` 외의 값, `action=change_status` 인데 `status` 누락, `status` 가 `visible`/`hidden` 외의 값) |
 | 500 | Internal Server Error | 일괄 처리 중 예외 발생 (`messages.reviews.bulk_failed` — "일괄 처리에 실패했습니다.") |
 
@@ -298,7 +299,7 @@ HTTP/1.1 200
 | 상태코드 | 의미 | 발생 조건 |
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
-| 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.reviews.delete`)이 없는 경우 |
+| 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.reviews.delete`)이 없거나, 요청자의 권한 범위(**스코프**) 밖 대상인 경우 (`auth.scope_denied`) |
 | 404 | Not Found | 해당 `review` 의 리뷰가 없는 경우 (라우트 모델 바인딩이 해석에 실패) |
 | 500 | Internal Server Error | 삭제 처리 중 예외 발생 (`messages.reviews.delete_failed`) |
 
@@ -436,7 +437,7 @@ HTTP/1.1 200
 | 상태코드 | 의미 | 발생 조건 |
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
-| 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.reviews.read`)이 없는 경우 |
+| 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.reviews.read`)이 없거나, 요청자의 권한 범위(**스코프**) 밖 대상인 경우 (`auth.scope_denied`) |
 | 404 | Not Found | 해당 `review` 의 리뷰가 없는 경우 (라우트 모델 바인딩이 해석에 실패) |
 | 500 | Internal Server Error | 조회 중 예외 발생 (`messages.reviews.fetch_failed`) |
 
@@ -552,7 +553,7 @@ HTTP/1.1 200
 | 상태코드 | 의미 | 발생 조건 |
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
-| 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.reviews.update`)이 없는 경우 |
+| 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.reviews.update`)이 없거나, 요청자의 권한 범위(**스코프**) 밖 대상인 경우 (`auth.scope_denied`) |
 | 404 | Not Found | 해당 `review` 의 리뷰가 없는 경우 (라우트 모델 바인딩이 해석에 실패) |
 | 500 | Internal Server Error | 답변 삭제 처리 중 예외 발생 (`messages.reviews.reply_delete_failed`) |
 
@@ -678,7 +679,7 @@ HTTP/1.1 200
 | 상태코드 | 의미 | 발생 조건 |
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
-| 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.reviews.update`)이 없는 경우 |
+| 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.reviews.update`)이 없거나, 요청자의 권한 범위(**스코프**) 밖 대상인 경우 (`auth.scope_denied`) |
 | 404 | Not Found | 해당 `review` 의 리뷰가 없는 경우 (라우트 모델 바인딩이 해석에 실패) |
 | 422 | Unprocessable Entity | `reply_content` 가 비었거나 1~2000자 범위를 벗어난 경우, `reply_content_mode` 가 `text`/`html` 이 아닌 경우 |
 | 500 | Internal Server Error | 답변 저장 중 예외 발생 (`messages.reviews.reply_save_failed`) |
@@ -803,7 +804,7 @@ HTTP/1.1 200
 | 상태코드 | 의미 | 발생 조건 |
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
-| 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.reviews.update`)이 없는 경우 |
+| 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.reviews.update`)이 없거나, 요청자의 권한 범위(**스코프**) 밖 대상인 경우 (`auth.scope_denied`) |
 | 404 | Not Found | path 파라미터에 해당하는 리소스가 없는 경우 |
 | 422 | Unprocessable Entity | `status` 누락 또는 `visible`/`hidden` 외의 값 (`error.errors` 에 필드별 메시지) |
 | 500 | Internal Server Error | 상태 변경 중 예외 발생 (`messages.reviews.update_failed` — "리뷰 수정에 실패했습니다.") |
@@ -836,6 +837,14 @@ _목록 응답: `data.data[]` 는 공개 리뷰 응답과 같은 리뷰 항목�
 | --- | --- | --- | --- |
 | data[].is_deletable | boolean | `true` | 지금 회원이 지울 수 있는 리뷰인지 (본인 리뷰면 true) |
 | pagination | object | `{"current_page":1,"last_page":1,…}` | 쪽 정보 |
+
+**에러 응답**
+
+| 상태코드 | 의미 | 발생 조건 |
+| --- | --- | --- |
+| 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
+| 500 | Internal Server Error | 처리 중 예기치 않은 예외가 난 경우 (`messages.reviews.user_list_fetch_failed` — 「내 리뷰 목록을 불러오지 못했습니다.」) |
 
 **설명**
 
@@ -1266,6 +1275,7 @@ HTTP/1.1 200
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.user-reviews.write`)이 없는 경우 |
 | 404 | Not Found | path 파라미터에 해당하는 리소스가 없는 경우 |
+| 500 | Internal Server Error | 처리 중 예기치 않은 예외가 난 경우 (`messages.reviews.image_delete_failed` — 「리뷰 이미지 삭제에 실패했습니다.」) |
 
 <!-- @generated:end -->
 
@@ -1318,5 +1328,14 @@ _목록 응답: `data.reviews.data[]` 배열 항목의 필드. 페이지 정보�
 | has_reply | boolean | `true` | 판매자 답글 여부 |
 | reply_content | string\|null | `감사합니다` | 판매자 답글 |
 | created_at | string | `2026-11-01 10:00:00` | 작성 일시(보는 사람 시간대) |
+
+**에러 응답**
+
+| 상태코드 | 의미 | 발생 조건 |
+| --- | --- | --- |
+| 401 | Unauthorized | 비회원이고 guest 역할에 요구 권한(`sirsoft-ecommerce.user-products.read`)이 없는 경우 (`auth.guest_permission_denied`) |
+| 403 | Forbidden | 로그인 회원에게 요구 권한(`sirsoft-ecommerce.user-products.read`)이 없는 경우 (`auth.permission_denied`) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
+| 500 | Internal Server Error | 처리 중 예기치 않은 예외가 난 경우 (`messages.reviews.fetch_failed` — 「리뷰 목록 조회에 실패했습니다.」) |
 
 **설명** 전시 중인 모든 상품의 노출 후기를 모아 돌려줍니다(리뷰 모아보기). 숨긴 상품·삭제한 상품의 후기와 비노출 후기는 빠집니다. 정렬·사진 후기만·별점 필터는 상품별 후기 목록과 같은 값을 받습니다. 작성자 이름은 상품별 후기 목록과 같은 가림 규칙을 따르고, 회원 식별자(`user_id`·`user.uuid`)는 싣지 않습니다. 전화 문의 상품의 후기는 `option_snapshot` 의 정가·판매가·추가금이 `null` 입니다.

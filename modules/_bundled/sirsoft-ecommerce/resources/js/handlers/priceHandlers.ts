@@ -82,7 +82,9 @@ export function calculateCurrencyPrice(
     const converted = (basePrice / baseUnit) * (currency.exchange_rate ?? 1);
     const unit = parseFloat(currency.rounding_unit || '0.01') || 0.01;
     const method = currency.rounding_method || roundingMethod;
-    const divided = converted / unit;
+    // 환산값은 곱셈 결과라 정수여야 할 몫이 이진 잔차로 한 칸 모자라거나 넘친다(19.99 × 1300 = 25986.999999999996).
+    // 몫을 소수 9자리로 다듬은 뒤 절사·올림한다 — 서버 CurrencyConversionService::applyRounding 과 같은 규칙.
+    const divided = parseFloat((converted / unit).toFixed(9));
     const rounded = (method === 'ceil' ? Math.ceil(divided) : method === 'floor' ? Math.floor(divided) : Math.round(divided)) * unit;
 
     return toDecimalPlaces(rounded, decimalPlacesOf(currency));

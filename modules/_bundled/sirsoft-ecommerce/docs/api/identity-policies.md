@@ -320,6 +320,7 @@ _단건 응답: 고친 정책 — 목록 행과 같은 필드._
 | 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.identity.policies.update`)이 없는 경우 |
 | 404 | Not Found | 정책이 없거나 이커머스 몫이 아닌 경우 |
 | 422 | Unprocessable Entity | 검증 실패 또는 선언형 정책에 고칠 수 있는 칸이 하나도 없는 경우 |
+| 500 | Internal Server Error | 처리 중 예기치 않은 예외가 난 경우 (`common.failed` — 「처리에 실패했습니다.」) |
 
 <!-- @generated:end -->
 
@@ -371,6 +372,7 @@ _이 엔드포인트는 `data` 를 반환하지 않습니다 (성공 메시지�
 | 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.identity.policies.update`)이 없거나, 모듈이 선언한 정책을 지우려는 경우 |
 | 404 | Not Found | 정책이 없거나 이커머스 몫이 아닌 경우 |
 | 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
+| 500 | Internal Server Error | 처리 중 예기치 않은 예외가 난 경우 (`common.failed` — 「처리에 실패했습니다.」) |
 
 <!-- @generated:end -->
 

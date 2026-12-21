@@ -382,7 +382,7 @@ class ApiDocScaffolder
         // optional.sanctum(회원/비회원 모두 접근 — Bearer 토큰 있으면 인증, 없으면 guest)은
         // auth:sanctum(인증 필수)과 계약이 다르므로 별도 표기한다. 'sanctum' 부분일치가
         // optional.sanctum 까지 auth:sanctum 으로 오표기하던 회귀를 막는다.
-        if ($this->hasMiddleware($mw, 'optional.sanctum')) {
+        if ($this->isOptionalAuth($mw)) {
             $parts[] = '`optional.sanctum` (선택적 인증: 회원/비회원 모두 접근)';
         } elseif ($this->hasMiddleware($mw, 'sanctum')) {
             $parts[] = '`auth:sanctum`';
@@ -395,6 +395,30 @@ class ApiDocScaffolder
         }
 
         return $parts === [] ? '공개 (인증 불필요)' : implode(' + ', $parts);
+    }
+
+    /**
+     * 선택 인증(회원/비회원 모두 접근)인지 판별합니다.
+     *
+     * 그룹이 `optional.sanctum` 이어도 라우트가 `auth:sanctum` 을 덧걸면 비회원은 401 로 막힌다 — 필수 인증이다.
+     * `optional.sanctum` 만 보고 선택 인증으로 적으면 회원 전용 라우트가 비회원에게 열린 것처럼 문서화된다.
+     *
+     * @param  array<int, string>  $middleware  미들웨어 목록
+     * @return bool 선택 인증이면 true
+     */
+    private function isOptionalAuth(array $middleware): bool
+    {
+        if (! $this->hasMiddleware($middleware, 'optional.sanctum')) {
+            return false;
+        }
+
+        foreach ($middleware as $mw) {
+            if ($mw === 'auth:sanctum' || str_starts_with($mw, 'auth:sanctum,')) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**
@@ -540,7 +564,7 @@ class ApiDocScaffolder
         $rows = [];
 
         // 401: 인증 필수. optional.sanctum(선택 인증)은 미인증도 허용하므로 제외.
-        if (! $this->hasMiddleware($mw, 'optional.sanctum') && $this->hasMiddleware($mw, 'sanctum')) {
+        if (! $this->isOptionalAuth($mw) && $this->hasMiddleware($mw, 'sanctum')) {
             $rows[] = '| 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |';
         }
 
@@ -610,7 +634,7 @@ class ApiDocScaffolder
         // 인증 필요 시 Bearer 토큰 마스킹 (auth:sanctum 필수 / optional.sanctum 선택).
         $mw = $route['middleware'] ?? [];
         if ($this->hasMiddleware($mw, 'sanctum')) {
-            $optional = $this->hasMiddleware($mw, 'optional.sanctum');
+            $optional = $this->isOptionalAuth($mw);
             $suffix = $optional ? '   (optional.sanctum: 비회원은 헤더 생략 가능)' : '';
             $lines[] = 'Authorization: Bearer '.self::TOKEN_PLACEHOLDER.$suffix;
         }
@@ -2000,10 +2024,17 @@ class ApiDocScaffolder
             default => null,
         };
 
-        foreach (['optional.sanctum', 'auth:sanctum'] as $candidate) {
-            if (($candidate === $kind) !== str_contains($old, $candidate)) {
-                return false;
-            }
+        // 기존 줄의 인증 종류는 먼저 나오는 쪽이다 — 사람이 「그룹의 `optional.sanctum` 위에 `auth:sanctum` 을
+        // 덧건다」처럼 다른 쪽을 풀어 쓴 서술까지 인증 종류로 세면, 같은 사실의 줄이 매번 자동 문구로 덮인다.
+        $positions = array_filter([
+            'optional.sanctum' => strpos($old, 'optional.sanctum'),
+            'auth:sanctum' => strpos($old, 'auth:sanctum'),
+        ], static fn (int|false $pos): bool => $pos !== false);
+        asort($positions);
+        $oldKind = array_key_first($positions);
+
+        if ($oldKind !== $kind) {
+            return false;
         }
 
         $permission = preg_match('/`permission:([^`]+)`/', $new, $m) ? $m[1] : null;
@@ -2464,6 +2495,13 @@ class ApiDocScaffolder
                 continue;
             }
 
+            // 사람이 코드를 보고 지운 상태코드다 — 그 행을 낳는 사실(경로 파라미터·요구 권한·필수 인증·검증 규칙)이
+            // 기존 블록에도 이미 있었는데 표에 없다면 「일어나지 않는다」는 교정이다. 되살리면 재생성마다 교정이 풀린다.
+            // 사실이 새로 생긴 경우(경로 파라미터 추가·권한 변경)에만 넣는다.
+            if ($this->errorFactAlreadyDocumented((string) $code, $row, $previous)) {
+                continue;
+            }
+
             $codes = array_keys($merged);
             $at = count($codes);
             foreach ($codes as $n => $existingCode) {
@@ -2519,6 +2557,39 @@ class ApiDocScaffolder
         $table = $header."\n| --- | --- | --- |\n".implode("\n", array_merge(...array_values($merged)));
 
         return str_replace($currentBody, $table, $section);
+    }
+
+    /**
+     * 자동 추론 오류 행을 낳는 사실이 기존 생성 블록에도 이미 적혀 있었는지 판별합니다.
+     *
+     * 401 은 필수 인증, 403 은 요구 권한(또는 관리자), 404 는 경로 파라미터, 422 는 요청 파라미터·확장 규칙에서
+     * 추론한다. 기존 블록의 인증 줄·요청 파라미터 표가 같은 사실을 이미 말하고 있으면 true 다.
+     *
+     * @param  string  $code  상태코드
+     * @param  string  $row  이번 회차가 추론한 행
+     * @param  string  $previous  기존 생성 블록
+     * @return bool 사실이 이미 적혀 있었으면 true
+     */
+    private function errorFactAlreadyDocumented(string $code, string $row, string $previous): bool
+    {
+        $auth = (string) $this->lineStartingWith($previous, '- **인증/권한**: ');
+        $params = (string) $this->extractSubsectionBody($previous, '**요청 파라미터**', ['**요청 예시**', '**응답 필드**', '**응답 예시**', '**에러 응답**']);
+
+        return match ($code) {
+            '401' => (static function () use ($auth): bool {
+                $required = strpos($auth, 'auth:sanctum');
+                $optional = strpos($auth, 'optional.sanctum');
+
+                return $required !== false && ($optional === false || $required < $optional);
+            })(),
+            '403' => preg_match('/요구 권한\(`(.+?)`\)/u', $row, $m) === 1
+                ? str_contains($auth, str_replace('\\|', '|', $m[1]))
+                : str_contains($auth, '`admin`'),
+            '404' => preg_match('/^\|[^|\n]+\|\s*path\s*\|/m', $params) === 1,
+            '422' => preg_match('/^\|[^|\n]+\|\s*(?:query|body)\s*\|/m', $params) === 1
+                || str_contains($previous, '확장이 파라미터를 추가할 수 있습니다'),
+            default => false,
+        };
     }
 
     /**

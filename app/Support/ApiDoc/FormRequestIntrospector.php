@@ -48,9 +48,16 @@ class FormRequestIntrospector
 
         $rules = $this->extractRules($requestClass);
 
+        // prepareForValidation() 이 경로 값을 옮겨 담는 키(`'coupon_id' => $this->route('couponId')`)는 본문으로 받는
+        // 값이 아니다 — 본문에 보내도 경로 값으로 덮인다. 경로 파라미터는 라우트에서 따로 적으므로 본문 행에서 뺀다.
+        $routeMerged = $this->routeMergedFields($requestClass);
+
         return [
             'request_class' => $requestClass,
-            'params' => $this->rulesToParams($rules ?? []),
+            'params' => array_values(array_filter(
+                $this->rulesToParams($rules ?? []),
+                static fn (array $param): bool => ! in_array($param['name'], $routeMerged, true)
+            )),
             'hook_filters' => $this->extractHookFilters($requestClass),
             'rules_resolved' => $rules !== null,
             'referenced_names' => $this->referencedNames([$requestClass, $controller]),
@@ -103,6 +110,36 @@ class FormRequestIntrospector
         } catch (\Throwable) {
             // rules() 가 컨테이너/route 의존이면 정적 호출 실패 — 파라미터 표는 비우고, 읽지 못했다고 알린다.
             return null;
+        }
+    }
+
+    /**
+     * `prepareForValidation()` 이 경로 값을 옮겨 담는 검증 키를 찾습니다.
+     *
+     * `'키' => $this->route('경로이름')` 꼴(형 변환 `(int)` 포함)만 본다. 경로 값이 아닌 병합(정규화·기본값)은 본문
+     * 파라미터 그대로 둔다. 소스를 읽지 못하면 빈 목록이다(종전과 같은 표).
+     *
+     * @param  string  $requestClass  FormRequest 클래스명
+     * @return array<int, string> 경로 값을 담는 키 목록
+     */
+    private function routeMergedFields(string $requestClass): array
+    {
+        try {
+            $method = new ReflectionMethod($requestClass, 'prepareForValidation');
+            $file = $method->getFileName();
+
+            if (! $file || ! is_readable($file) || str_contains($file, DIRECTORY_SEPARATOR.'vendor'.DIRECTORY_SEPARATOR)) {
+                return [];
+            }
+
+            $lines = file($file) ?: [];
+            $source = implode('', array_slice($lines, $method->getStartLine() - 1, $method->getEndLine() - $method->getStartLine() + 1));
+
+            preg_match_all('/[\'"]([A-Za-z_][A-Za-z0-9_.]*)[\'"]\s*=>\s*(?:\(\w+\)\s*)?\$this->route\(\s*[\'"]/', $source, $m);
+
+            return array_values(array_unique($m[1]));
+        } catch (\Throwable) {
+            return [];
         }
     }
 

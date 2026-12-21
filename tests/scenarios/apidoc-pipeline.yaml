@@ -32,4 +32,5 @@ effects:
 
 test_files:
   - tests/Unit/Support/ApiDoc/ApiDocPipelineTest.php
+  - tests/Unit/Support/ApiDoc/ApiDocHumanCorrectionRegenerationTest.php
   - tests/Feature/Console/ApiDocgenCommandTest.php

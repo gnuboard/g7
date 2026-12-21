@@ -717,7 +717,9 @@ class ProductController extends AdminBaseController
     public function showForCopy(ProductShowForCopyRequest $request, Product $product): JsonResponse
     {
         try {
-            $copyData = $this->productService->getDetailForCopy($product->id, $request->getCopyOptions());
+            // 아래 표시용 덧붙임(카테고리·옵션 다중통화 가격)도 같은 복사 선택을 따른다.
+            $copyOptions = $request->getCopyOptions();
+            $copyData = $this->productService->getDetailForCopy($product->id, $copyOptions);
 
             if (! $copyData) {
                 return ResponseHelper::notFound(

@@ -1310,7 +1310,7 @@ PG 가 승인한 직후 장부 확정이 실패하면 신청서는 `approved` �
 | `200` | `messages.claims.claim_payment_refund_result_resolved`, `data.claim_payment` = `ClaimPaymentResource` |
 | `404` | 결제 건 또는 그 신청서가 없음 |
 | `422` | 검증 실패(`resolution`), 표식이 없는 결제 건(`exceptions.claim_payment_refund_result_not_unknown`) |
-| `403` | 권한·스코프 없음 |
+| `403` | 권한·스코프 없음 (스코프 밖은 `auth.scope_denied`) |
 
 ### POST /api/modules/sirsoft-ecommerce/admin/claims/completion-preview
 

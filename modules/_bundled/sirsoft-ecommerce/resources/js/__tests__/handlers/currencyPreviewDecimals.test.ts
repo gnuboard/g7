@@ -1,6 +1,6 @@
 /**
  * @file currencyPreviewDecimals.test.ts
- * @description 관리자 상품 폼의 통화 환산 미리보기가 정수로 뭉개지지 않고 통화의 소수 자릿수까지 보이는지 (N1·N2, PO 최종 결정 7·8)
+ * @description 관리자 상품 폼의 통화 환산 미리보기가 정수로 뭉개지지 않고 통화의 소수 자릿수까지 보이는지 (N1·N2)
  *
  * - calculateCurrencyPrices: 기준 통화 값은 기준 통화 자릿수까지, 외화는 끝자리 처리 뒤 그 통화 자릿수까지(이진 잔차 없음)
  * - priceHandlers.calculateCurrencyPrice: 종전에는 늘 정수 반올림 — 이제 통화의 끝자리 설정·소수 자릿수를 따른다
@@ -10,6 +10,7 @@
 import { describe, it, expect } from 'vitest';
 import { calculateCurrencyPricesHandler } from '../../handlers/calculateCurrencyPrices';
 import { calculateCurrencyPrice } from '../../handlers/priceHandlers';
+import { convertCurrencyPrice } from '../../handlers/productOptionHandlers';
 import productOptionsPartial from '../../../layouts/admin/partials/admin_ecommerce_product_form/_partial_product_options.json';
 import { ev, findAll, helpers } from '../utils/layoutActionRunner';
 
@@ -75,5 +76,28 @@ describe('추가옵션 선택지 환산 미리보기 (N1·N2)', () => {
         const input = findAll(productOptionsPartial, (n) => typeof n?.props?.id === 'string' && n.props.id.includes('_price_adjustment') && n.props.id.startsWith('additional_option_'))[0];
         expect(input).toBeTruthy();
         expect(String(input.props.step)).toBe('any');
+    });
+});
+
+describe('환산 절사·올림의 이진 잔차', () => {
+    const krwFloor = { code: 'KRW', is_default: false, base_unit: 1000, exchange_rate: 1300, rounding_unit: '1', rounding_method: 'floor', decimal_places: 0, symbol: '₩' };
+    const usdCeil = { code: 'USD', is_default: false, base_unit: 1, exchange_rate: 1, rounding_unit: '0.01', rounding_method: 'ceil', decimal_places: 2, symbol: '$' };
+
+    // @scenario case=frontend_floor_ceil_ignores_binary_residue
+    // @effects floor_ceil_ignore_binary_residue
+    it('19.99달러 × 1300 은 세 환산 경로 모두 25,987원 — 서버 applyRounding 과 같은 값(종전 25,986)', () => {
+        const r = calculateCurrencyPricesHandler({ basePrice: 19.99, currencies: [USD_BASE[0], krwFloor] as any }, {} as any);
+        expect(r.KRW.price).toBe(25987);
+        expect(calculateCurrencyPrice(19.99, krwFloor as any, 'floor', 1)).toBe(25987);
+        expect(convertCurrencyPrice(19.99, krwFloor as any, 1).price).toBe(25987);
+    });
+
+    // @scenario case=frontend_floor_ceil_ignores_binary_residue
+    // @effects floor_ceil_ignore_binary_residue
+    it('0.1 + 0.2 를 0.01 단위로 올림하면 0.30 — 잔차로 0.31 이 되지 않고, 실제 끝자리(0.301)는 0.31 로 올린다', () => {
+        expect(calculateCurrencyPrice(0.1 + 0.2, usdCeil as any, 'ceil', 1)).toBe(0.3);
+        expect(convertCurrencyPrice(0.1 + 0.2, usdCeil as any, 1).price).toBe(0.3);
+        expect(convertCurrencyPrice(0.301, usdCeil as any, 1).price).toBe(0.31);
+        expect(calculateCurrencyPrice(25986.9, krwFloor as any, 'floor', 1300)).toBe(25986);
     });
 });

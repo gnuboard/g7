@@ -49,6 +49,16 @@ _목록 응답(paginator): `data.data[]` 항목은 허용 목록 리소스(`Down
 | remaining_quantity | integer\|null | `120` | 남은 발급 수량 (무제한이면 null) |
 | is_downloaded · user_issued_count | boolean·integer | `false` · `0` | **토큰을 실은 로그인 회원 응답에만** — 이미 받았는지·받은 수 |
 
+**에러 응답**
+
+| 상태코드 | 의미 | 발생 조건 |
+| --- | --- | --- |
+| 401 | Unauthorized | 비회원이고 guest 역할에 요구 권한(`sirsoft-ecommerce.user-products.read`)이 없는 경우 (`auth.guest_permission_denied`) |
+| 403 | Forbidden | 로그인 회원에게 요구 권한(`sirsoft-ecommerce.user-products.read`)이 없는 경우 (`auth.permission_denied`) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
+| 429 | Too Many Requests | 분당 요청 제한(`throttle:sirsoft-ecommerce.public-coupons`)을 넘은 경우 |
+| 500 | Internal Server Error | 처리 중 예기치 않은 예외가 난 경우 (`messages.coupon.zone_fetch_failed` — 「쿠폰존 목록을 불러오지 못했습니다.」) |
+
 **설명**
 
 쿠폰존 화면이 쓰는 받을 수 있는 쿠폰 목록(1.4.1). 회원용 `user/coupons/downloadable` 과 같은 쿠폰(다운로드·수동 조건·발급중·발급기간 안)·같은 정렬이다. 비회원이면 받은 여부 없이, 토큰을 실은 로그인 회원이면 받은 여부(`is_downloaded`)를 함께 준다 — 쿠폰존 화면은 로그인 확인 전후로 주소를 바꾸지 않고 이 한 주소를 `auth_mode=optional` 로 부른다. 받기는 회원용 `POST user/coupons/{couponId}/download` 다. 1.5.0 부터 대상 등급(`target_grade_ids`)이 정해진 쿠폰은 그 등급 회원에게만 실린다 — 다른 등급 회원과 비회원의 목록에는 없다.
@@ -162,6 +172,7 @@ HTTP/1.1 200
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
+| 500 | Internal Server Error | 처리 중 예기치 않은 예외가 난 경우 (`messages.coupon.list_fetch_failed` — 「쿠폰 목록 조회에 실패했습니다.」) |
 
 <!-- @generated:end -->
 
@@ -265,6 +276,7 @@ HTTP/1.1 200
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
+| 500 | Internal Server Error | 처리 중 예기치 않은 예외가 난 경우 (`messages.coupon.available_fetch_failed` — 「사용 가능한 쿠폰 조회에 실패했습니다.」) |
 
 <!-- @generated:end -->
 
@@ -606,6 +618,7 @@ HTTP/1.1 200
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
+| 500 | Internal Server Error | 처리 중 예기치 않은 예외가 난 경우 (`messages.coupon.downloadable_fetch_failed` — 「다운로드 가능한 쿠폰 목록 조회에 실패했습니다.」) |
 
 <!-- @generated:end -->
 
@@ -748,5 +761,14 @@ Content-Type: application/json
     }
 }
 ```
+
+**에러 응답**
+
+| 상태코드 | 의미 | 발생 조건 |
+| --- | --- | --- |
+| 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
+| 429 | Too Many Requests | 회원당 요청 제한(`throttle:sirsoft-ecommerce.coupon-download`)을 넘은 경우 |
+| 500 | Internal Server Error | 처리 중 예기치 않은 예외가 난 경우 (`exceptions.operation_failed` — 「작업 처리 중 오류가 발생했습니다.」) |
 
 **설명** 로그인한 회원이 받을 수 있는 쿠폰을 한 번에 받습니다. 쿠폰마다 단건 받기와 같은 검사(발급 방법·발급 기간·수량·회원당 한도)를 거치며, 한 장이 실패해도 나머지는 받습니다. 받은 장이 없어도 `200` 으로 답하고 쿠폰별 사유 코드를 싣습니다. 이미 한 장 이상 받은 쿠폰은 회원당 한도가 남아 있어도 더 받지 않습니다(`already_downloaded`). 없는 쿠폰 번호는 `not_downloadable` 로 답합니다. 단건 받기와 같은 요청 제한(회원당 분당 한도)을 나눠 쓰며, 넘으면 `429` 입니다.

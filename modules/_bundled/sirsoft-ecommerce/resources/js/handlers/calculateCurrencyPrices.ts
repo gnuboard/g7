@@ -90,7 +90,9 @@ function applyRounding(price: number, unit: string, method: string): number {
         return price;
     }
 
-    const divided = price / unitValue;
+    // 환산값은 곱셈 결과라 정수여야 할 몫이 이진 잔차로 한 칸 모자라거나 넘친다(19.99 × 1300 = 25986.999999999996).
+    // 몫을 소수 9자리로 다듬은 뒤 절사·올림한다 — 서버 CurrencyConversionService::applyRounding 과 같은 규칙.
+    const divided = parseFloat((price / unitValue).toFixed(9));
     let rounded: number;
 
     switch (method) {
