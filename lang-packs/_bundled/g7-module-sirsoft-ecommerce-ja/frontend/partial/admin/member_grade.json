@@ -99,7 +99,8 @@
   "evaluate": {
     "title": "今すぐ算定",
     "calculating": "算定結果を計算中です…",
-    "summary": "会員{{evaluated}}名を算定 — 昇格 {{promoted}} · 降格 {{demoted}} · 承認待ち {{pending}}",
+    "summary": "有効な会員{{evaluated}}名を算定 — 昇格 {{promoted}} · 降格 {{demoted}} · 承認待ち {{pending}}",
+    "excluded": "有効でない会員{{count}}名(無効・ブロック・休眠など)は算定せず、現在のランクをそのまま維持します。表の人数には含めて数えます。",
     "columns": {
       "grade": "ランク",
       "now": "現在",
@@ -112,7 +113,7 @@
     "running": "算定中… {{processed}}/{{total}} ({{percent}}%)",
     "running_hint": "ウィンドウを閉じても算定は継続します。",
     "worker_missing": "このジョブを処理するキューワーカーが実行されていないため、算定が開始されていません。サーバーでキューワーカーを起動すると続けて進行します（設定 › ドライバー › キューワーカーで確認）。",
-    "done": "算定が終了しました — 昇格 {{promoted}} · 降格 {{demoted}} · 承認待ち {{pending}}",
+    "done": "算定が終了しました — 有効な会員{{evaluated}}名のうち 昇格 {{promoted}} · 降格 {{demoted}} · 承認待ち {{pending}}",
     "completed_toast": "ランク算定が終了しました。",
     "failed": "算定が途中で失敗しました。しばらくしてからもう一度実行してください。すでに変更された会員ランクはそのまま残ります。",
     "basis": "基準: {{period}} · {{amount}}",
@@ -237,7 +238,7 @@
     "earn_bonus_on_option_value_hint": "オフにすると、商品に個別の積立値がある場合はランク追加積立を加算しません。"
   },
   "stats": {
-    "generated_at": "集計 {{time}} 基準",
+    "generated_at": "売上·割引の集計 {{time}} 基準 (会員数は現時点基準)",
     "member_counts": "ランク別会員数",
     "share": "全体の{{percent}}%",
     "sales_title": "直近12か月のランク別確定売上",

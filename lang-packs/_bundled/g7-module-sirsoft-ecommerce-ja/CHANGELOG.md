@@ -13,9 +13,11 @@
 - 관리자 주문 상세 결제 정보의 「쿠폰 할인」 합계 줄(`admin.order.detail.payment_info.coupon_discount_total`)과 레이아웃 편집기에 보이는 회원등급 창 이름 3종(`admin.member_grade.rule`·`members`·`decision` 의 `editor_label`)의 일본어 번역을 추가했습니다.
 - 회원등급 삭제 창의 쿠폰 발급중단 경고(`admin.member_grade.delete.coupons_stop_notice`), 산정 창의 큐 워커 없음 안내(`admin.member_grade.evaluate.worker_missing`), 기획전 할인 저장 전 확인 문구 3종(`admin.exhibition.discount.confirm_drop_rows`·`confirm_all_empty`·`confirm_save_anyway`)의 일본어 번역을 추가했습니다.
 - 타임세일 소진 시 처리 선택지 「一覧から非表示」·「通常価格で販売」와 그 안내 문구(`admin.time_sale.form.hint.sold_out_action`)의 일본어 번역을 추가했습니다.
+- 회원등급 「지금 산정」 창의 산정 제외 안내(`admin.member_grade.evaluate.excluded` — 활성이 아닌 회원은 산정하지 않고 지금 등급을 유지한다는 문구), 자동 구매확정을 켤 때 여러 번의 실행에 나눠 처리된다는 미리보기 문구(`admin.settings.order_settings.auto_confirm.preview_batched`), 미수납 청구액이 남은 클레임을 완료할 수 없다는 응답(`exceptions.claim_completion_payment_outstanding`)의 일본어 번역을 추가했습니다.
 
 ### Changed
 
+- 클레임 일괄 완료에서 제외되는 건수 안내(`admin.claim.complete.skipped_notice`)가 일본어에서도 제외 사유를 함께 보입니다.
 - 주문 알림의 결제 금액 옆에 판매가 할인 안내(`{sale_discount_note}`)가 일본어에서도 붙고, 구매확정 관리자 알림의 일본어 문구가 「注文が購入確定されました」와 확정 주체 표시로 바뀌었습니다.
 
 ## [1.3.3] - 2026-12-16

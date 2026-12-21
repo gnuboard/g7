@@ -156,6 +156,7 @@ return [
     'claim_payment_withdrawn_during_approval' => '申請が取り下げられたため、決済を完了できません。承認された決済は取り消されます。',
     'claim_payment_not_required' => 'この申請には決済する請求額がありません。',
     'claim_payment_outstanding' => '未収納の請求額が残っているため承認できません。決済完了後に再度承認してください。',
+    'claim_completion_payment_outstanding' => '未収納の請求額が残っているため完了できません。決済完了後に再度完了してください。',
     'charge_deduct_insufficient' => '返金額が請求額より少ないため差し引けません。請求方法を追加決済に変更してください。',
     'claim_payment_method_not_allowed' => '選択した決済手段はクレーム追加決済に使用できません。',
     'claim_payment_provider_unavailable' => 'クレーム追加決済を承認できる決済連携がありません。管理者にお問い合わせください。',

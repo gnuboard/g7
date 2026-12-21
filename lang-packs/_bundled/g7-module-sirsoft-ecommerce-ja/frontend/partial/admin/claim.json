@@ -525,7 +525,7 @@
     "summary_earn": "付与予定ポイントの控除",
     "summary_coupon": "クーポン復元",
     "summary_none": "同時に実行される処理はありません。",
-    "skipped_notice": "{{count}}件は照会できないため対象から除外されます。",
+    "skipped_notice": "{{count}}件は対象から除外されます — {{reasons}}",
     "no_target": "完了処理できる申請書がありません。",
     "cancel": "キャンセル",
     "submit": "{{count}}件を完了処理",
