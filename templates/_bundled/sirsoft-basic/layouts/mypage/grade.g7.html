@@ -128,7 +128,7 @@
                 <tbody>
                   <tr data-each="gradeRow in {{memberGrade?.data?.grades ?? []}}" class="border-b border-gray-100 dark:border-gray-700/60 align-top">
                     <td class="py-2 pr-3">
-                      <span class="inline-flex items-center max-w-32 truncate px-2 py-0.5 rounded-full text-xs font-semibold text-white" style="background-color: {{gradeRow.badge_color || '#4B5563'}}">{{gradeRow.name}}</span>
+                      <span class="inline-flex items-center max-w-32 truncate px-2 py-0.5 rounded-full text-xs font-medium text-white" style="background-color: {{gradeRow.badge_color || '#4B5563'}}">{{gradeRow.name}}</span>
                       <span data-if="{{gradeRow.id === memberGrade?.data?.grade?.id}}" class="ml-1 text-xs text-blue-700 dark:text-blue-300">$t:mypage.grade.mine</span>
                     </td>
                     <td class="py-2 pr-3 text-gray-700 dark:text-gray-300 break-words">{{Object.entries(gradeRow.conditions ?? {}).filter(([k, c]) => c &amp;&amp; c.enabled).map(([k, c]) => $t('mypage.grade.cond_' + k, { value: k === 'purchase_amount' ? (gradeRow.purchase_amount_min_formatted ?? '') : Number(c.min ?? c.days ?? 0).toLocaleString() })).join(gradeRow.condition_logic === 'or' ? $t('mypage.grade.logic_or') : $t('mypage.grade.logic_and')) || '-'}}</td>

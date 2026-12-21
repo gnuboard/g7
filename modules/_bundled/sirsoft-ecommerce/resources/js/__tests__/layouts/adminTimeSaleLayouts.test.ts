@@ -555,8 +555,9 @@ describe('상품별 할인 방식', () => {
 });
 
 describe('줄 방식 유도·미리보기·등급 줄 방식 전환·읽기 전용', () => {
-    const row = findAll(productsPartial, (n) => !!n.iteration && JSON.stringify(n.iteration).includes('_lt:'))[0];
-    const rowsOf = (form: Json): Json[] => ev(row.iteration.source, { _local: { form } });
+    // 상품 줄은 끌어 놓기 목록(sortable)이다 — 줄 원천 식은 sortable.source 에 있다(#1008 순서 끌기)
+    const row = findAll(productsPartial, (n) => !!n.sortable && JSON.stringify(n.sortable).includes('_lt:'))[0];
+    const rowsOf = (form: Json): Json[] => ev(row.sortable.source, { _local: { form } });
 
     /**
      * @scenario case=time_sale_form_line_type_select

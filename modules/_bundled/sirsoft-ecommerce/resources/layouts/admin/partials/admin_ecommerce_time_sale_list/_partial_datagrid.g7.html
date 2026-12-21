@@ -77,7 +77,7 @@
       <column field="status_label" header="$t:sirsoft-ecommerce.admin.time_sale.table.columns.status" width="120px">
         <cell>
           <!-- 상태 칩 — 예정 파랑·진행 초록·종료 회색. 진행이면 끝날 때까지 남은 시간(V1)을 아래 줄에 — 하루 이상이면 일·시간, 아니면 시간·분 -->
-          <div class="ecommerce:flex ecommerce:flex-col ecommerce:gap-1">
+          <div class="ecommerce:flex ecommerce:flex-col ecommerce:items-start ecommerce:gap-1">
             <badge data-type="composite" color="{{row.status === 'ongoing' ? 'green' : (row.status === 'upcoming' ? 'blue' : 'gray')}}" text="{{row.status_label}}" size="sm"/>
             <span data-if="{{row.status === 'ongoing' &amp;&amp; row.remaining_seconds != null &amp;&amp; row.remaining_seconds &gt;= 86400}}" data-ref="time_sale_remaining_days" class="ecommerce:text-xs ecommerce-text-muted ecommerce:whitespace-nowrap">$t:defer:sirsoft-ecommerce.admin.time_sale.table.remaining_days|days={{Math.floor(row.remaining_seconds / 86400)}}|hours={{Math.floor((row.remaining_seconds % 86400) / 3600)}}</span>
             <span data-if="{{row.status === 'ongoing' &amp;&amp; row.remaining_seconds != null &amp;&amp; row.remaining_seconds &lt; 86400}}" data-ref="time_sale_remaining_hours" class="ecommerce:text-xs ecommerce-text-muted ecommerce:whitespace-nowrap">$t:defer:sirsoft-ecommerce.admin.time_sale.table.remaining_hours|hours={{Math.floor(row.remaining_seconds / 3600)}}|minutes={{Math.floor((row.remaining_seconds % 3600) / 60)}}</span>

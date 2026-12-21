@@ -48,7 +48,8 @@
       <responsive on="1024-" class="ecommerce:grid ecommerce:grid-cols-5 ecommerce:gap-3"/>
       <blur-until-loaded sources="memberGradeStats"/>
       <div data-each="g in (memberGradeStats?.data?.grades ?? [])" class="ecommerce-admin-card ecommerce:space-y-1">
-        <badge data-type="composite" size="sm" customColor="{{g.color ?? '#6B7280'}}" customColorStyle="solid">{{$localized(g.name)}}</badge>
+        <!-- 등급 칩 — 카드(ecommerce-admin-card)가 세로 flex 라 칩이 카드 폭으로 늘어나지 않게 제 폭만 쓴다 -->
+        <badge data-type="composite" size="md" customColor="{{g.color ?? '#6B7280'}}" customColorStyle="solid" className="ecommerce:self-start">{{$localized(g.name)}}</badge>
         <p class="ecommerce:text-xl ecommerce:font-semibold ecommerce:text-gray-900 ecommerce:dark:text-white">{{Number(g.member_count ?? 0).toLocaleString()}}</p>
         <p class="ecommerce:text-xs ecommerce-text-muted">{{$t('sirsoft-ecommerce.admin.member_grade.stats.share', { percent: (() =&gt; { const total = (memberGradeStats?.data?.grades ?? []).reduce((s, x) =&gt; s + Number(x.member_count ?? 0), 0); return total &gt; 0 ? (Number(g.member_count ?? 0) * 100 / total).toFixed(1) : '0.0'; })() })}}</p>
       </div>

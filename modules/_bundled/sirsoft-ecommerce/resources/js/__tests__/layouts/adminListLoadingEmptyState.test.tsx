@@ -551,8 +551,6 @@ describe('관리자 이커머스 목록 — 전수', () => {
     'partials/admin_ecommerce_promotion_coupon_form/_partial_usage_conditions.json (_local: 화면 상태)',
     'partials/admin_ecommerce_promotion_coupon_form/_partial_usage_conditions.json (_local: 화면 상태)',
     'partials/admin_ecommerce_promotion_coupon_form/_partial_usage_conditions.json (_local: 화면 상태)',
-    // 회원등급 등급 표 — 등급 목록을 정렬·순서 변경한 화면 계산값(`_computed.gradeRows`)을 그린다
-    'partials/admin_ecommerce_member_grade_index/_tab_grades.json (_computed: 화면 상태)',
   ];
 
   /**

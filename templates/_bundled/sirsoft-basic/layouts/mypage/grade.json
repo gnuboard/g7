@@ -641,7 +641,7 @@
                                                                                         "type": "basic",
                                                                                         "name": "Span",
                                                                                         "props": {
-                                                                                            "className": "inline-flex items-center max-w-32 truncate px-2 py-0.5 rounded-full text-xs font-semibold text-white",
+                                                                                            "className": "inline-flex items-center max-w-32 truncate px-2 py-0.5 rounded-full text-xs font-medium text-white",
                                                                                             "style": "background-color: {{gradeRow.badge_color || '#4B5563'}}"
                                                                                         },
                                                                                         "text": "{{gradeRow.name}}"

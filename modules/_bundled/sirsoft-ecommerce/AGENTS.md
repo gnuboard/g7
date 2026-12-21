@@ -509,7 +509,7 @@ CRUD 를 바꾸고 싶으면 이 4종 중 하나를 잡으면 되고, 이 모듈
 | 종류 | 개수 | 위치 |
 |---|---|---|
 | PHPUnit | 998개 | `modules/_bundled/sirsoft-ecommerce/tests` |
-| Vitest | 373개 | `vitest.config.ts` |
+| Vitest | 374개 | `vitest.config.ts` |
 | Playwright | 97개 | `tests/Playwright` |
 | 시나리오 매니페스트 | 628개 | `tests/scenarios` |
 

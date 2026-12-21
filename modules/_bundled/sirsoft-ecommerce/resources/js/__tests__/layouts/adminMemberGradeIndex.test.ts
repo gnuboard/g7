@@ -643,7 +643,7 @@ describe('등급별 회원 창', () => {
     expect(byId(tabGrades, 'grade_members_datagrid')).toBeNull();
     expect(JSON.stringify(indexLayout.modals)).toContain('_modal_members.json');
 
-    const seq = actionsOf(byId(tabGrades, 'open_members_button'))[0];
+    const seq = actionsOf(findFirst(tabGrades, (n) => String(n.id ?? '').startsWith('open_members_button')))[0];
     const steps = seq.actions;
     expect(steps.map((a: any) => a.handler)).toEqual(['setState', 'refetchDataSource', 'openModal']);
     expect(steps[1].params.dataSourceId).toBe('memberGradeMembers');

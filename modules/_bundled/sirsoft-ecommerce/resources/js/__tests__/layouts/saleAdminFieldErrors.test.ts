@@ -226,14 +226,15 @@ describe('타임세일 줄을 빼거나 옮긴 뒤의 오류', () => {
     const errors = { 'products.1.sale_price': ['틀림'], 'grade_rates.0.rate': ['등급 틀림'], starts_at: ['시작 틀림'] };
     const actionsWith = (root: Json, key: string): Json[] => findAll(root, (n) => n.handler === 'setState' && key in (n.params ?? {}) && 'errors' in n.params);
     const state = (errs: Json | null): RunState => ({ local: { errors: errs, ui: { productChecks: [5] }, form: { products: [{ product_id: 5 }, { product_id: 6 }], grade_rates: [{ grade_id: 3 }] } }, global: {} });
-    const row = { tsp: { _pi: 0, product_id: 5 }, gr: { _gi: 0, grade_id: 3 } };
+    // $sortedItems — 끌어 놓기(onSortEnd)로 두 줄을 맞바꾼 결과(#1008 순서 끌기도 ↑↓ 와 같이 줄 오류를 지운다)
+    const row = { tsp: { _pi: 0, product_id: 5 }, gr: { _gi: 0, grade_id: 3 }, $sortedItems: [{ _pi: 1, product_id: 6 }, { _pi: 0, product_id: 5 }] };
 
     // @scenario case=time_sale_errors_cleared_on_row_move
     // @effects time_sale_row_errors_cleared_on_move
     it('그 표의 줄 번호 오류만 지우고, 남는 오류가 없으면 배너도 사라진다', () => {
         const products = actionsWith(timeSaleProducts as Json, 'form.products');
         const grades = actionsWith(timeSaleGrades as Json, 'form.grade_rates');
-        expect([products.length, grades.length]).toEqual([4, 1]);
+        expect([products.length, grades.length]).toEqual([5, 1]); // 상품: ↑ · ↓ · 빼기 · 선택 빼기 · 끌어 놓기
         for (const [actions, prefix] of [[products, 'products.'], [grades, 'grade_rates.']] as Array<[Json[], string]>) {
             for (const action of actions) {
                 const mixed = state({ ...errors });

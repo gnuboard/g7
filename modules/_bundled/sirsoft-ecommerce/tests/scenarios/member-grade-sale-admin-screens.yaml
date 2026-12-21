@@ -114,6 +114,10 @@ axes:
     - product_form_grade_fields_04
     - product_form_grade_fields_05
     - member_grade_discount_rule_modal
+    # adminListAlignBadgeOrder.test.ts (#1008 표 세로 정렬·뱃지·순서 끌기)
+    - list_order_drag_grade_index
+    - list_order_drag_grade_rules
+    - list_order_drag_time_sale_products
 
 effects:
   # adminMemberGradeIndex.test.ts
@@ -314,6 +318,13 @@ effects:
   - product_form_grade_fields_05
   - member_grade_discount_rule_modal
   - exhibition_discount_type_switch_clears_value
+  # adminListAlignBadgeOrder.test.ts
+  # 등급 표 끌어 놓기 → gradeOrder, [순서 저장] 이 그 순서를 보낸다
+  - list_order_drag_grade_index
+  # 등급 폼 할인 규칙 끌어 놓기 → 원본 규칙 순서(_key·_ri 없이), 저장 대기
+  - list_order_drag_grade_rules
+  # 타임세일 대상 상품 끌어 놓기 → 작업본 상품 순서, 저장 대기
+  - list_order_drag_time_sale_products
 
 test_files:
   - modules/_bundled/sirsoft-ecommerce/resources/js/__tests__/layouts/adminSettingsPromotionStackPolicy.test.ts
@@ -328,3 +339,4 @@ test_files:
   - modules/_bundled/sirsoft-ecommerce/tests/Playwright/specs/user/time-sale-checkout.spec.ts
   - modules/_bundled/sirsoft-ecommerce/resources/js/__tests__/layouts/adminExhibitionDiscount.test.tsx
   - modules/_bundled/sirsoft-ecommerce/resources/js/handlers/__tests__/printPage.test.ts
+  - modules/_bundled/sirsoft-ecommerce/resources/js/__tests__/layouts/adminListAlignBadgeOrder.test.ts
