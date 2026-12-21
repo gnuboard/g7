@@ -81,7 +81,7 @@ _단건 응답: `data` 객체의 필드 (`UserResource::toProfileArray()` 산물
 | password_changed_at | string\|null | `2026-07-01 10:20:00` | 비밀번호 마지막 변경 일시 (사용자 시간대, 기능 도입 전 회원은 null) |
 | password_expires_at | string\|null | `2026-09-29 10:20:00` | 비밀번호 만료 예정 일시 — 만료가 적용되지 않으면 null |
 | password_expiry_days_left | integer\|null | `3` | 만료까지 남은 날수 (지났으면 0, 적용되지 않으면 null) |
-| custom_fields | array | `[]` | 운영자 추가 항목의 값 (`항목 키: 값`, 요청 키 `custom_fields.{키}` 와 같은 모양). 본인 응답이라 관리자만 열람 항목은 싣지 않는다. 추가 항목이 없으면 빈 값 |
+| custom_fields | object | `{}` | 운영자 추가 항목의 값 맵 (`항목 키: 값`, 요청 키 `custom_fields.{키}` 와 같은 모양). 본인 응답이라 관리자만 열람 항목은 싣지 않는다. 추가 항목이 없으면 빈 객체 `{}` |
 | display_name_kind | null | `null` | 회원이 고른 표시 이름 종류 (name\|nickname\|masked_name\|masked_id\|name_nickname\|field:{키}\|확장 종류) — NULL 이면 회원 기본 종류 |
 | can_choose_display_name | boolean | `false` | choose display name 수행 가능 여부 (권한 기반) |
 | profile_public | boolean | `true` | 공개 프로필 공개 여부 (회원이 고름) |

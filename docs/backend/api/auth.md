@@ -2088,8 +2088,8 @@ _단건 응답: `data` 객체의 필드._
 | roles | array | `[{"id":1,"identifier":"admin","name":"관리자"}]` | 사용자에게 부여된 역할 목록 (원소 id/identifier/name — roles 관계 파생, name 은 현지화 라벨) |
 | permissions | array | `[{"id":2,"identifier":"sirsoft-ecommerce.user-products.re…` | 연결된 권한 목록 (id/identifier/name — 역할 경유 권한 관계 파생) |
 | consents | array | `[]` | 전체 약관 동의 이력 (원소 consent_type/agreed_at/revoked_at — consents 관계 로드 시 포함, 플러그인 참조용) |
-| terms_consent | array | `[]` | 이용약관 동의 정보 (agreed_at — ConsentType::Terms 동의 이력에서 파생, 미동의 시 null) |
-| privacy_consent | array | `[]` | 개인정보 처리방침 동의 정보 (agreed_at — ConsentType::Privacy 동의 이력에서 파생, 미동의 시 null) |
+| terms_consent | object\|null | `{"agreed_at":"2026-07-30 23:37:44"}` | 이용약관 동의 정보 `{agreed_at}` (ConsentType::Terms 동의 이력에서 파생). 동의하지 않았으면 `null` |
+| privacy_consent | object\|null | `{"agreed_at":"2026-07-30 23:37:44"}` | 개인정보 처리방침 동의 정보 `{agreed_at}` (ConsentType::Privacy 동의 이력에서 파생). 동의하지 않았으면 `null` |
 | created_at | string | `2026-07-30 23:37:44` | 생성 일시 |
 | updated_at | string | `2026-08-04 19:00:10` | 최종 수정 일시 |
 | is_owner | boolean | `true` | 현재 인증 사용자가 이 리소스의 소유자인지 여부 (BaseApiResource 표준 메타) |

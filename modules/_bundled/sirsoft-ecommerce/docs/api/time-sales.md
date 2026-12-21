@@ -55,7 +55,7 @@ _목록 응답: `data.data[]` 배열 항목의 필드 + `data.pagination`._
 | id | integer | `23` | 기본 키 (내부 식별자) |
 | name | object | `{"en":"E2E-1008 Upcoming sale","ko":"E2E-1008 예정 세일"}` | 대상의 이름/명칭 (다국어 필드는 로케일별 값 객체) |
 | name_localized | string | `E2E-1008 예정 세일` | `name` 의 현재 로케일 해석 값 (다국어 필드를 표시용 문자열로 해석) |
-| description | array | `[]` | 설명 (다국어 필드는 로케일별 값 객체) |
+| description | object\|null | `{"ko":"하루 한정 특가","en":"One-day special"}` | 설명 (로케일별 값 객체 `{로케일: 문구}`, 없으면 `null`) |
 | starts_at | string | `2026-12-20T09:19:00+00:00` | starts 일시 |
 | ends_at | string | `2026-12-21T09:19:00+00:00` | ends 일시 |
 | starts_at_display | string | `2026-12-20 18:19:00` | 시작 일시의 사이트 시간대 표시값 (`Y-m-d H:i:s`) |
@@ -63,7 +63,7 @@ _목록 응답: `data.data[]` 배열 항목의 필드 + `data.pagination`._
 | status | string | `ongoing` | 상태 값 (도메인별 상태 집합 — 사람이 읽는 라벨은 status_label, UI 변형은 status_variant 참조) |
 | status_label | string | `진행 중` | 상태의 사람이 읽는 라벨 (상태 Enum label() 산물) |
 | remaining_seconds | integer | `21724` | 진행 중(`ongoing`)일 때 종료까지 남은 초. 그 밖의 상태는 `null` |
-| badge_text | array | `[]` | 배지 문구 (다국어 — 로케일별 값 객체, 없으면 `null`) |
+| badge_text | object\|null | `{"ko":"반짝특가","en":"Flash deal"}` | 배지 문구 (로케일별 값 객체 `{로케일: 문구}`, 없으면 `null`) |
 | quota_mode | string | `none` | 수량 방식 (`none` 제한 없음 · `limited` 한정 수량) |
 | quota_total | integer | `5` | 한정 수량 세일의 전체 수량 (상품 줄 `quota` 합). 관리자 목록에서만 계산하며 그 밖에는 `null` |
 | quota_remaining | integer | `5` | 한정 수량 남은 수량 (전체 − 활성 사용 수량, 0 미만 없음). 관리자 목록에서만 계산하며 그 밖에는 `null` |

@@ -1188,7 +1188,7 @@ _단건 응답: `data` 객체의 필드 (`ChallengeResource` 로 직렬화한 Ve
 | render_hint | string | `text_code` | 프론트 렌더 방식 힌트 (text_code / link / external_redirect) |
 | redirect_url | string | `null` | external_redirect 흐름에서 사용자를 보낼 외부 인증 페이지 URL (그 외 흐름은 null) |
 | expires_at | string | `2026-05-12T18:14:19+00:00` | 만료 일시 (ISO 8601) |
-| public_payload | array | `[]` | 프론트 렌더에 필요한 공개 안전 페이로드 (프로바이더별 UI 힌트, 없으면 빈 배열) |
+| public_payload | object | `{"code_length":6}` | 프론트 렌더에 필요한 공개 안전 페이로드 맵 (프로바이더별 UI 힌트 — 예: 메일 코드 방식 `code_length`, 링크 방식 `link_hint`). 없으면 빈 배열 `[]` 로 온다 |
 | max_attempts | integer | `5` | 허용되는 최대 검증 시도 횟수 |
 | claim_secret | string | `Gq3nY0…` | 링크 방식(`render_hint = link`)에서만 오는 일회용 값 — 시작한 화면이 `POST …/{challenge}/claim` 으로 확인 결과를 받아 갈 때 쓴다. 인증번호 방식에는 없다 |
 
@@ -1273,7 +1273,7 @@ _단건 응답: `data` 객체의 필드._
 | render_hint | string | `text_code` | 프론트 렌더 힌트 (text_code\|link\|external_redirect) |
 | expires_at | string | `2026-07-20T20:11:14+00:00` | expires 일시 |
 | max_attempts | integer | `5` | 허용 최대 시도 횟수 (정책 상수). 누적 시도 횟수(attempts)는 잠금 직전까지 시도 횟수를 맞춰 보는 데 쓰일 수 있어 본 응답에 포함하지 않는다 |
-| public_payload | array | `[]` | 프론트 렌더에 필요한 공개 안전 페이로드 (민감 metadata 제외, 프로바이더별 UI 힌트 — 없으면 빈 배열) |
+| public_payload | object | `{"code_length":6}` | 프론트 렌더에 필요한 공개 안전 페이로드 맵 (민감 metadata 제외, 프로바이더별 UI 힌트 — 예: 메일 코드 방식 `code_length`, 링크 방식 `link_hint`). 없으면 빈 배열 `[]` 로 온다 |
 | policy_key | string | `sirsoft-board.report.create` | 이 challenge 를 연 정책 키(`origin_policy_key`, 7.1.6). 전체화면 인증의 재전송이 같은 정책·수단으로 다시 발급하는 데 쓴다. 정책 없이 연 challenge 면 null |
 
 **응답 예시**

@@ -1125,8 +1125,8 @@ _단건 응답: `data` 객체의 필드._
 | filled_locales | array | `[]` | 내용이 입력된 언어 코드 목록(이미지형은 `image_alt`, 직접 작성형은 `body_html` 기준) |
 | created_at_display | string | `2026-01-15 10:00:00` | 등록 일시(사이트 시간대) |
 | revision | integer | `0` | 세대 번호 — 저장(수정·일괄 노출 변경)마다 1씩 오릅니다. 수정 요청에 그대로 보내 동시 수정 충돌(409)을 판정합니다 |
-| image_alt | array | `[]` | 이미지 대체 텍스트 (다국어 JSON `{언어: 텍스트}`, 값이 없으면 빈 객체) |
-| body_html | array | `[]` | 직접 작성형 본문 (다국어 JSON, 저장 때 정화한 HTML, 값이 없으면 빈 객체) |
+| image_alt | object | `{"ko":"여름 세일 안내","en":"Summer sale"}` | 이미지 대체 텍스트 (다국어 JSON `{언어: 텍스트}`, 값이 없으면 빈 객체) |
+| body_html | object | `{"ko":"<p>여름 세일</p>"}` | 직접 작성형 본문 (다국어 JSON `{언어: HTML}`, 저장 때 정화한 HTML, 값이 없으면 빈 객체) |
 | link_url | null | `null` | 이미지 클릭 시 이동 주소(사이트 경로 또는 http(s) 주소). 없으면 null |
 | link_new_window | boolean | `false` | 새 창에서 열기 |
 | overlays | object\|null | `null` | 이미지 위 글 상자 `{pc, mobile}` — 글은 언어별 원본 그대로(편집기가 받는다). 없으면 null |

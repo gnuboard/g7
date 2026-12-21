@@ -45,7 +45,7 @@ _단건 응답: `data` 객체의 필드._
 | accounts | array | `[]` | 이 회원에 연결된 소셜 계정 목록. 항목은 `provider_key`, `label`, `brand`, `email`(앞 2자만 보이는 마스킹 값, 없으면 `null`), `linked_at`, `last_login_at`(보는 사람 시간대의 `YYYY-MM-DD HH:mm:ss`) |
 | available | array | `[{"provider_key":"kakao","label":"카카오","brand":"kakao","s…` | 아직 연결하지 않은 켜진 제공자. 항목은 `provider_key`, `label`, `brand`, `style`(커스텀 제공자의 버튼 색 `{ "bg", "fg", "border" }`, 16진 색만, 없으면 `null`) |
 | has_password | boolean | `true` | 회원에게 비밀번호가 있는지. 없고 연결이 하나뿐이면 해제가 막힌다 |
-| can_unlink | array | `[]` | 연결된 제공자 키별 해제 가능 여부 `{ "kakao": { "allowed": false, "reason": "last_method" } }`. 비밀번호가 없고 연결이 하나뿐이면 `last_method` 로 막힌다(설정 `allow_unlink_last_method` 가 켜져 있으면 허용). 연결이 없으면 비어 있다 |
+| can_unlink | object | `{"kakao":{"allowed":false,"reason":"last_method"}}` | 연결된 제공자 키별 해제 가능 여부 맵. 비밀번호가 없고 연결이 하나뿐이면 `last_method` 로 막힌다(설정 `allow_unlink_last_method` 가 켜져 있으면 허용). 연결이 없으면 빈 객체 `{}` |
 | reauth_via_social | boolean | `false` | 민감 작업의 본인 재확인이 실제로 소셜 재확인으로 가는지. 비밀번호가 없고 메일을 받을 수 없는 회원(대체 이메일)이 연결을 가졌고, 코어가 그 회원의 재확인 수단으로 이 플러그인을 고를 때만 `true` |
 
 **응답 예시**

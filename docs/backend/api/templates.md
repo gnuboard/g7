@@ -94625,7 +94625,7 @@ _단건 응답: `data` 객체의 필드._
 | identifier | string | `sirsoft-admin_basic` | 템플릿 고유 식별자 (vendor-name 형식, 예: sirsoft-admin_basic) |
 | page_types | array | `[{"value":"boards","owner":{"type":"module","id":"sirsoft…` | SEO 템플릿 키로 사용 가능한 페이지 유형 목록 |
 | toggle_settings | array | `[{"ref":"$module_settings:sirsoft-board:seo.seo_boards","…` | 토글 가능한 설정 항목 목록 |
-| vars | array | `[]` | SEO 변수 선언 맵 (데이터 소스 값의 표현식 매핑) |
+| vars | object[] | `[{"name":"site_name","source":"core_setting","owner":{"type":"module","id":"sirsoft-board"}}]` | 유효 SEO 변수 후보 목록 — 레이아웃이 선언한 확장들의 `seoVariables()` 중 공통(`_common`)과 고른 `page_type` 변수의 합집합(이름이 겹치면 먼저 나온 것). 원소 `name`·`source`·`owner{type, id}`·`required`(필수일 때만). 선언한 확장이 없으면 빈 배열 |
 | extensions | array | `[{"type":"module","id":"sirsoft-board","label":"게시판"},{"t…` | SEO 변수를 제공하는 확장 목록 (각 원소 type/id/label — 레이아웃 meta.seo.extensions 에 선언 가능한 후보) |
 
 **응답 예시**

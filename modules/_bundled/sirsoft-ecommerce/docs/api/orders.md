@@ -696,7 +696,7 @@ _단건 응답: `data` 객체의 필드._
 | total_refunded_mileage_credit_amount_formatted | string | `¥0` | `total_refunded_mileage_credit_amount` 의 주문 시점 통화 표기 |
 | claim_additional_paid_total | number | `0` | 이 주문의 클레임(교환·반품) 추가결제 실수납 합계 — 결제 완료 건의 청구액에서 부분 환급을 뺀 값. 주문 총 배송비와 분리해 표기하며 0원이면 화면에 노출하지 않는다 |
 | claim_additional_paid_total_formatted | string | `¥0` | `claim_additional_paid_total` 값의 주문 시점 통화 표기 문자열 |
-| mc_claim_additional_paid_total | array | `[]` | 다통화 표기 맵 (통화 코드 => `{amount, formatted}`). 다통화 기록이 없으면 빈 배열 |
+| mc_claim_additional_paid_total | object | `{"USD":{"amount":12.5,"formatted":"$12.50"}}` | 다통화 표기 맵 (통화 코드 => `{amount, formatted}`). 다통화 기록이 없으면 빈 객체 `{}` |
 | total_product_coupon_discount_amount | integer | `3000` | 상품 쿠폰 할인 합계 |
 | total_product_coupon_discount_amount_formatted | string | `¥3,000` | `total_product_coupon_discount_amount` 값의 표시용 포맷 문자열 (통화/용량/일시 등 로케일·단위 포맷) |
 | total_order_coupon_discount_amount | integer | `0` | 주문 쿠폰 할인 합계 |
@@ -3378,7 +3378,7 @@ _단건 응답: `data` 객체의 필드._
 | total_refunded_mileage_credit_amount_formatted | string | `0원` | `total_refunded_mileage_credit_amount` 의 주문 시점 통화 표기 |
 | claim_additional_paid_total | number | `0` | 이 주문의 클레임(교환·반품) 추가결제 실수납 합계 — 결제 완료 건의 청구액에서 부분 환급을 뺀 값. 주문 총 배송비와 분리해 표기하며 0원이면 화면에 노출하지 않는다 |
 | claim_additional_paid_total_formatted | string | `0원` | `claim_additional_paid_total` 값의 주문 시점 통화 표기 문자열 |
-| mc_claim_additional_paid_total | array | `[]` | 다통화 표기 맵 (통화 코드 => `{amount, formatted}`). 다통화 기록이 없으면 빈 배열 |
+| mc_claim_additional_paid_total | object | `{"USD":{"amount":12.5,"formatted":"$12.50"}}` | 다통화 표기 맵 (통화 코드 => `{amount, formatted}`). 다통화 기록이 없으면 빈 객체 `{}` |
 | total_product_coupon_discount_amount | integer | `0` | 상품 쿠폰 할인 합계 |
 | total_product_coupon_discount_amount_formatted | string | `0원` | `total_product_coupon_discount_amount` 값의 표시용 포맷 문자열 (통화/용량/일시 등 로케일·단위 포맷) |
 | total_order_coupon_discount_amount | integer | `0` | 주문 쿠폰 할인 합계 |
@@ -4305,7 +4305,7 @@ _단건 응답: `data` 객체의 필드._
 | total_refunded_mileage_credit_amount_formatted | string | `0원` | `total_refunded_mileage_credit_amount` 의 주문 시점 통화 표기 |
 | claim_additional_paid_total | number | `0` | 이 주문의 클레임(교환·반품) 추가결제 실수납 합계 — 결제 완료 건의 청구액에서 부분 환급을 뺀 값. 주문 총 배송비와 분리해 표기하며 0원이면 화면에 노출하지 않는다 |
 | claim_additional_paid_total_formatted | string | `0원` | `claim_additional_paid_total` 값의 주문 시점 통화 표기 문자열 |
-| mc_claim_additional_paid_total | array | `[]` | 다통화 표기 맵 (통화 코드 => `{amount, formatted}`). 다통화 기록이 없으면 빈 배열 |
+| mc_claim_additional_paid_total | object | `{"USD":{"amount":12.5,"formatted":"$12.50"}}` | 다통화 표기 맵 (통화 코드 => `{amount, formatted}`). 다통화 기록이 없으면 빈 객체 `{}` |
 | total_product_coupon_discount_amount | integer | `0` | 상품 쿠폰 할인 합계 |
 | total_product_coupon_discount_amount_formatted | string | `0원` | `total_product_coupon_discount_amount` 값의 표시용 포맷 문자열 (통화/용량/일시 등 로케일·단위 포맷) |
 | total_order_coupon_discount_amount | integer | `0` | 주문 쿠폰 할인 합계 |

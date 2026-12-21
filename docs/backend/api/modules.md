@@ -63,7 +63,7 @@ _목록 응답: `data.data[]` 배열 항목의 필드 + `data.pagination`._
 | name | string | `게시판` | 모듈 이름 (다국어 JSON) |
 | version | string | `1.0.3` | 모듈 버전 |
 | description | string | `게시판 관리를 위한 모듈` | 모듈 설명 (다국어 JSON) |
-| dependencies | array | `[]` | 의존하는 확장 맵 (manifest 파생 — {modules, plugins}) |
+| dependencies | object[] | `[{"identifier":"sirsoft-ecommerce","name":"이커머스","type":"module","required_version":">=1.4.0","is_met":true,…}]` | 의존하는 확장 목록 — manifest 의 `dependencies` 선언(`{modules, plugins}`)을 펼친 것. 원소 `identifier`·`name`·`type`(`module`\|`plugin`)·`required_version`·`installed_version`·`is_installed`·`is_active`·`is_met`·`status`. 의존이 없으면 빈 배열 |
 | integrations | array | `[]` | 함께 쓰면 연동되는(선택) 확장 목록 (manifest `integrations` 파생, 7.1.4) — 각 원소 `identifier`·`name`(현재 로케일)·`type`(module\|plugin\|template)·`is_installed`·`is_active`·`required_version`(버전 제약, 목록형·제약 없음은 `*`)·`installed_version`(미설치 null)·`is_met`(설치됨 && 제약 충족). 「버전 미달」 = `is_installed && !is_met`. 없어도 동작하므로 설치·활성화를 막지 않는다 |
 | public_api | object | `{"version":1,"namespaces":["Modules\\Sirsoft\\Board\\Cont…` | 다른 확장에 공개하는 PHP 표면 (manifest `public_api` 를 정규화한 값 — `version`·`namespaces` 등). 선언이 없으면 null. 상세 창 「공개 API」 칸이 읽는다 |
 | integrated_by | array | `[]` | 이 확장을 선택 연동으로 선언한 **켜진** 확장 목록 (7.1.4) — 각 원소 `type`(module\|plugin\|template)·`identifier`·`name`(현재 로케일 문자열). 비활성화·제거 확인 창이 「연동 중인 확장」으로 보인다. 설치되지 않은 행은 빈 배열 |
@@ -914,7 +914,7 @@ _목록 응답: `data.data[]` 배열 항목의 필드._
 | name | string | `Hello 모듈` | 모듈 이름 (다국어 JSON) |
 | version | string | `0.1.1` | 모듈 버전 |
 | description | string | `학습용 최소 샘플 모듈 (Memo CRUD)` | 모듈 설명 (다국어 JSON) |
-| dependencies | array | `[]` | 의존하는 확장 맵 (manifest 파생 — {modules, plugins}) |
+| dependencies | object[] | `[{"identifier":"sirsoft-ecommerce","name":"이커머스","type":"module","required_version":">=1.4.0","is_met":true,…}]` | 의존하는 확장 목록 — manifest 의 `dependencies` 선언(`{modules, plugins}`)을 펼친 것. 원소 `identifier`·`name`·`type`(`module`\|`plugin`)·`required_version`·`installed_version`·`is_installed`·`is_active`·`is_met`·`status`. 의존이 없으면 빈 배열 |
 | integrations | array | `[]` | 함께 쓰면 연동되는(선택) 확장 목록 (manifest `integrations` 파생, 7.1.4) — 각 원소 `identifier`·`name`(현재 로케일)·`type`(module\|plugin\|template)·`is_installed`·`is_active`·`required_version`(버전 제약, 목록형·제약 없음은 `*`)·`installed_version`(미설치 null)·`is_met`(설치됨 && 제약 충족). 「버전 미달」 = `is_installed && !is_met`. 없어도 동작하므로 설치·활성화를 막지 않는다 |
 | public_api | object | `{"version":1,"namespaces":["Modules\\Sirsoft\\Board\\Cont…` | 다른 확장에 공개하는 PHP 표면 (manifest `public_api` 를 정규화한 값 — `version`·`namespaces` 등). 선언이 없으면 null. 상세 창 「공개 API」 칸이 읽는다 |
 | integrated_by | array | `[]` | 이 확장을 선택 연동으로 선언한 **켜진** 확장 목록 (7.1.4) — 각 원소 `type`(module\|plugin\|template)·`identifier`·`name`(현재 로케일 문자열). 비활성화·제거 확인 창이 「연동 중인 확장」으로 보인다. 설치되지 않은 행은 빈 배열 |
@@ -1409,7 +1409,7 @@ _목록 응답: `data.data[]` 배열 항목의 필드._
 | name | string | `Hello 모듈` | 모듈 이름 (다국어 JSON) |
 | version | string | `0.1.0` | 모듈 버전 |
 | description | string | `학습용 최소 샘플 모듈 (Memo CRUD)` | 모듈 설명 (다국어 JSON) |
-| dependencies | array | `[]` | 의존하는 확장 맵 (manifest 파생 — {modules, plugins}) |
+| dependencies | object[] | `[{"identifier":"sirsoft-ecommerce","name":"이커머스","type":"module","required_version":">=1.4.0","is_met":true,…}]` | 의존하는 확장 목록 — manifest 의 `dependencies` 선언(`{modules, plugins}`)을 펼친 것. 원소 `identifier`·`name`·`type`(`module`\|`plugin`)·`required_version`·`installed_version`·`is_installed`·`is_active`·`is_met`·`status`. 의존이 없으면 빈 배열 |
 | integrations | array | `[]` | 함께 쓰면 연동되는(선택) 확장 목록 (manifest `integrations` 파생, 7.1.4) — 각 원소 `identifier`·`name`(현재 로케일)·`type`(module\|plugin\|template)·`is_installed`·`is_active`·`required_version`(버전 제약, 목록형·제약 없음은 `*`)·`installed_version`(미설치 null)·`is_met`(설치됨 && 제약 충족). 「버전 미달」 = `is_installed && !is_met`. 없어도 동작하므로 설치·활성화를 막지 않는다 |
 | public_api | null | `null` | 다른 확장에 공개하는 PHP 표면 (manifest `public_api` 를 정규화한 값 — `version`·`namespaces` 등). 선언이 없으면 null. 상세 창 「공개 API」 칸이 읽는다 |
 | integrated_by | array | `[]` | 이 확장을 선택 연동으로 선언한 **켜진** 확장 목록 (7.1.4) — 각 원소 `type`(module\|plugin\|template)·`identifier`·`name`(현재 로케일 문자열). 비활성화·제거 확인 창이 「연동 중인 확장」으로 보인다. 설치되지 않은 행은 빈 배열 |

@@ -63,14 +63,14 @@ _목록 응답: `data.data[]` 배열 항목의 필드 + `data.pagination`._
 | name | string | `CKEditor 5 WYSIWYG 에디터` | 플러그인 이름 (다국어 JSON) |
 | version | string | `1.0.0` | 플러그인 버전 |
 | description | string | `CKEditor 5를 이용한 WYSIWYG 에디터 플러그인입니다. …` | 플러그인 설명 (다국어 JSON) |
-| dependencies | array | `[]` | 의존하는 확장 맵 (manifest 파생 — {modules, plugins}) |
+| dependencies | object[] | `[{"identifier":"sirsoft-ecommerce","name":"이커머스","type":"module","required_version":">=1.4.0","is_met":true,…}]` | 의존하는 확장 목록 — manifest 의 `dependencies` 선언(`{modules, plugins}`)을 펼친 것. 원소 `identifier`·`name`·`type`(`module`\|`plugin`)·`required_version`·`installed_version`·`is_installed`·`is_active`·`is_met`·`status`. 의존이 없으면 빈 배열 |
 | integrations | array | `[]` | 함께 쓰면 연동되는(선택) 확장 목록 (manifest `integrations` 파생, 7.1.4) — 각 원소 `identifier`·`name`(현재 로케일)·`type`(module\|plugin\|template)·`is_installed`·`is_active`·`required_version`(버전 제약, 목록형·제약 없음은 `*`)·`installed_version`(미설치 null)·`is_met`(설치됨 && 제약 충족). 「버전 미달」 = `is_installed && !is_met`. 없어도 동작하므로 설치·활성화를 막지 않는다 |
 | public_api | null | `null` | 다른 확장에 공개하는 PHP 표면 (manifest `public_api` 를 정규화한 값 — `version`·`namespaces` 등). 선언이 없으면 null. 상세 창 「공개 API」 칸이 읽는다 |
 | integrated_by | array | `[]` | 이 확장을 선택 연동으로 선언한 **켜진** 확장 목록 (7.1.4) — 각 원소 `type`(module\|plugin\|template)·`identifier`·`name`(현재 로케일 문자열). 비활성화·제거 확인 창이 「연동 중인 확장」으로 보인다. 설치되지 않은 행은 빈 배열 |
 | php_extensions | object | `{"required":[],"suggested":{"soap":"모바일 결제…"},"missing_required":[],"missing_suggested":["soap"]}` | 확장 composer.json 이 선언한 PHP 확장과 서버 로드 상태 (7.1.4) — `required`(require.ext-*, 없으면 설치·활성화 422 `php_extension_missing`)·`suggested`(suggest.ext-* → 사유)·`missing_required`·`missing_suggested`(서버에 없는 것). 활성 디렉토리 → `_pending` → `_bundled` 순으로 읽는다. 목록 카드·상세 창의 PHP 확장 배지가 읽는다 |
 | permissions | array | `[]` | 연결된 권한 목록 (id/identifier/name — 역할 경유 권한 관계 파생) |
 | roles | array | `[]` | 플러그인이 정의한 역할 목록 (manifest 파생 — 설치 시 시드되는 역할) |
-| config | array | `[]` | 플러그인 설정 값 (manifest config 정의 기반 현재 설정 맵) |
+| config | object | `{"log_enabled":true}` | 플러그인 설정 값 맵 (`설정 키: 값` — 플러그인이 내는 현재 설정). 설정이 없으면 빈 배열 `[]` 로 온다 |
 | hooks | array | `[]` | 훅 설정 정보 |
 | status | string | `active` | 상태 (active: 활성화, inactive: 비활성화, installing: 설치 중, uninstalling: 제거 중, updating: 업데이트 중) |
 | is_installed | boolean | `false` | installed 여부 |
@@ -931,14 +931,14 @@ _목록 응답: `data.data[]` 배열 항목의 필드._
 | name | string | `CKEditor 5 WYSIWYG 에디터` | 플러그인 이름 (다국어 JSON) |
 | version | string | `1.0.0` | 플러그인 버전 |
 | description | string | `CKEditor 5를 이용한 WYSIWYG 에디터 플러그인입니다. …` | 플러그인 설명 (다국어 JSON) |
-| dependencies | array | `[]` | 의존하는 확장 맵 (manifest 파생 — {modules, plugins}) |
+| dependencies | object[] | `[{"identifier":"sirsoft-ecommerce","name":"이커머스","type":"module","required_version":">=1.4.0","is_met":true,…}]` | 의존하는 확장 목록 — manifest 의 `dependencies` 선언(`{modules, plugins}`)을 펼친 것. 원소 `identifier`·`name`·`type`(`module`\|`plugin`)·`required_version`·`installed_version`·`is_installed`·`is_active`·`is_met`·`status`. 의존이 없으면 빈 배열 |
 | integrations | array | `[]` | 함께 쓰면 연동되는(선택) 확장 목록 (manifest `integrations` 파생, 7.1.4) — 각 원소 `identifier`·`name`(현재 로케일)·`type`(module\|plugin\|template)·`is_installed`·`is_active`·`required_version`(버전 제약, 목록형·제약 없음은 `*`)·`installed_version`(미설치 null)·`is_met`(설치됨 && 제약 충족). 「버전 미달」 = `is_installed && !is_met`. 없어도 동작하므로 설치·활성화를 막지 않는다 |
 | public_api | null | `null` | 다른 확장에 공개하는 PHP 표면 (manifest `public_api` 를 정규화한 값 — `version`·`namespaces` 등). 선언이 없으면 null. 상세 창 「공개 API」 칸이 읽는다 |
 | integrated_by | array | `[]` | 이 확장을 선택 연동으로 선언한 **켜진** 확장 목록 (7.1.4) — 각 원소 `type`(module\|plugin\|template)·`identifier`·`name`(현재 로케일 문자열). 비활성화·제거 확인 창이 「연동 중인 확장」으로 보인다. 설치되지 않은 행은 빈 배열 |
 | php_extensions | object | `{"required":[],"suggested":{"soap":"모바일 결제…"},"missing_required":[],"missing_suggested":["soap"]}` | 확장 composer.json 이 선언한 PHP 확장과 서버 로드 상태 (7.1.4) — `required`(require.ext-*, 없으면 설치·활성화 422 `php_extension_missing`)·`suggested`(suggest.ext-* → 사유)·`missing_required`·`missing_suggested`(서버에 없는 것). 활성 디렉토리 → `_pending` → `_bundled` 순으로 읽는다. 목록 카드·상세 창의 PHP 확장 배지가 읽는다 |
 | permissions | array | `[]` | 연결된 권한 목록 (id/identifier/name — 역할 경유 권한 관계 파생) |
 | roles | array | `[]` | 플러그인이 정의한 역할 목록 (manifest 파생 — 설치 시 시드되는 역할) |
-| config | array | `[]` | 플러그인 설정 값 (manifest config 정의 기반 현재 설정 맵) |
+| config | object | `{"log_enabled":true}` | 플러그인 설정 값 맵 (`설정 키: 값` — 플러그인이 내는 현재 설정). 설정이 없으면 빈 배열 `[]` 로 온다 |
 | hooks | array | `[]` | 훅 설정 정보 |
 | stuck_update | boolean | `false` | 업데이트가 도중에 멈춰 「업데이트 중」에 남아 있는지 (10분 경과·진행 프로세스 없음) |
 | status | string | `active` | 상태 (active: 활성화, inactive: 비활성화, installing: 설치 중, uninstalling: 제거 중, updating: 업데이트 중) |
@@ -1986,7 +1986,7 @@ _단건 응답: `data` 객체의 필드 (PluginResource::toDetailArray + 언어�
 | permissions | array | `[]` | 권한 분류 목록 — 항목마다 `identifier`·`name`·`permissions`(`action`·`name`). 모듈 상세와 같은 모양이다 |
 | roles | array | `[]` | 플러그인이 정의한 역할 목록 |
 | hooks | array | `[]` | 훅 설정 정보 |
-| config | array | `[]` | 플러그인 설정 값 맵 |
+| config | object | `{"log_enabled":true}` | 플러그인 설정 값 맵 (`설정 키: 값` — 플러그인이 내는 현재 설정). 설정이 없으면 빈 배열 `[]` 로 온다 |
 | license | string\|null | `MIT` | 라이선스 식별자 (manifest `license`) |
 | metadata | array | `[]` | manifest 부가 메타데이터 |
 | update_available | boolean | `false` | 업데이트 가능 여부 |
