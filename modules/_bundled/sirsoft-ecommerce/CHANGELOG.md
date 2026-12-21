@@ -68,7 +68,7 @@
 - 관리자 주문 상세 결제 정보의 쿠폰 줄 이름을 취소 창과 같게 맞췄습니다(상품쿠폰 할인·주문쿠폰 할인·배송비쿠폰 할인). 두 줄을 합친 줄은 「쿠폰 할인」으로 부릅니다.
 - 구매확정하면 그 상품의 배송 기록도 배송완료로 바뀌는 처리가 고객·비회원·자동 구매확정 모두에 적용됩니다.
 - 관리자의 주문 단위 일괄 상태 변경이 주문상품 상태와 시각도 함께 옮깁니다. 구매확정 경로(고객·관리자·자동)가 하나로 모였습니다.
-- 추가옵션 선택지 추가금이 기준 통화 소수 자리(달러는 센트)까지 저장됩니다. 관리자 상품 폼의 통화 환산 미리보기도 통화의 소수 자리까지 보입니다.
+- 추가옵션 선택지 추가금이 기준 통화 소수 자리(달러는 센트)까지 저장되고, 주문 상세의 추가옵션 줄과 교환 신청의 새 추가옵션 합계도 센트까지 남습니다. 관리자 상품 폼의 통화 환산 미리보기도 통화의 소수 자리까지 보입니다.
 - 확장용 훅: 새 훅 `calculation.before_sale_discount`·`after_sale_discount`·`after_tax_finalization`, `sale_discount.providers`, `member_grade.*`(등록·수정·삭제·순서 변경 전후, 등록·수정 데이터 필터, 목록·내보내기 검증 규칙, `resolve`·`resolve_target`·`before_change`·`after_change`·`after_pending`·`demotion_notice`), `user_grade.before_assign`·`after_assign`, `time_sale.*`(등록·수정·삭제 전후, 등록·수정 데이터 필터와 검증 규칙, `after_start`·`after_end`·`notify_started`), `exhibition_discount.after_save`·`after_start`·`after_end`, `order.after_auto_confirm`·`auto_confirm_notice`, `coupon.filter_auto_apply_candidates`, `order.filter_statement`. 바뀐 훅: `order-option.after_confirm` 에 네 번째 인자(확정 문맥: 주체·시각)가 붙습니다. `calculation.after_tax_classification` 시점의 과세 금액은 잠정값이 되며, 금액이 확정되는 시점은 `calculation.after_tax_finalization` 입니다 — 적립금 뒤에 공제를 더하는 확장은 그 훅에서 과세 금액도 함께 조정해야 합니다.
 
 ### Fixed

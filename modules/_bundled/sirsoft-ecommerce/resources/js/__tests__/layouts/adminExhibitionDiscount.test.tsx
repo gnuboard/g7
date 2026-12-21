@@ -322,6 +322,29 @@ describe('기획전 할인 — 저장하면 빠지는 줄 확인 (N5)', () => {
     });
 
     // @scenario case=admin_exhibition_discount
+    // @effects exhibition_discount_drop_confirm_after_save
+    it('같은 화면에서 다시 저장하면 방금 저장한 값과 비교한다 — 수정 성공이 응답을 savedExhibition 에 두고 계산값이 그것을 먼저 읽는다(18차 R18-C1)', () => {
+        const save = byId(layout, 'footer_save_button');
+        const call = findAll(save.actions, (n) => n.handler === 'apiCall')[0];
+        const keep = (call.onSuccess as Json[]).find((a) => a.handler === 'setState' && a.params?.savedExhibition !== undefined);
+        expect(keep?.if).toBe('{{!!route.id}}');
+        expect(ev(keep!.params.savedExhibition, { response: { data: { id: 501, discount: { rates: [{ grade_id: 4 }] } } } })).toEqual({ id: 501, discount: { rates: [{ grade_id: 4 }] } });
+        // 데이터 소스(처음 받은 값)에는 실버 줄이 없지만 방금 저장한 응답에는 있다 — 비우면 묻는다
+        const form = base({ rate_map: { base: '5', '3': '10', '4': '' } });
+        const at = (savedExhibition?: Json) => ev(layout.computed.discountDroppedRows, {
+            ...helpers(), route: { id: '501' }, _computed: { discountReadOnly: false }, _local: { form, savedExhibition },
+            exhibition: { data: { discount: { rates: [{ grade_id: 3 }] } } }, memberGrades: { data: { data: [{ id: 3, localized_name: '골드' }, { id: 4, localized_name: '실버' }] } },
+        });
+        expect(at().grades).toEqual([]);
+        expect(at({ discount: { rates: [{ grade_id: 4 }] } }).grades).toEqual(['실버']);
+        // 방금 지운 골드 줄은 다시 묻지 않는다
+        expect(ev(layout.computed.discountDroppedRows, {
+            ...helpers(), route: { id: '501' }, _computed: { discountReadOnly: false }, _local: { form: base({ rate_map: { base: '5' } }), savedExhibition: { discount: { rates: [] } } },
+            exhibition: { data: { discount: { rates: [{ grade_id: 3 }] } } }, memberGrades: { data: { data: [{ id: 3, localized_name: '골드' }] } },
+        }).grades).toEqual([]);
+    });
+
+    // @scenario case=admin_exhibition_discount
     // @effects exhibition_discount_drop_confirm
     it('할인 편집 권한이 없으면 묻지 않는다(할인 키를 싣지 않으므로)', () => {
         expect(dropped(base({ rate_map: {} }), detail, true)).toEqual({ grades: [], allEmpty: false });

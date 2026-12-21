@@ -306,8 +306,8 @@ class OrderOptionResource extends BaseApiResource
                 'additional_option_id' => (int) ($entry['additional_option_id'] ?? 0),
                 'value_id' => (int) ($entry['value_id'] ?? 0),
                 'name' => (string) $name,
-                'price_adjustment' => $this->roundToOrderCurrency((int) ($entry['price_adjustment'] ?? 0)),
-                'price_adjustment_formatted' => $this->formatOrderCurrency((int) ($entry['price_adjustment'] ?? 0)),
+                'price_adjustment' => $this->roundToOrderCurrency(BaseMoney::tidy($entry['price_adjustment'] ?? 0)),
+                'price_adjustment_formatted' => $this->formatOrderCurrency(BaseMoney::tidy($entry['price_adjustment'] ?? 0)),
                 // 직접입력 텍스트 (주문 시점 동결 — 없으면 빈 문자열)
                 'custom_text' => (string) ($entry['custom_text'] ?? ''),
             ];

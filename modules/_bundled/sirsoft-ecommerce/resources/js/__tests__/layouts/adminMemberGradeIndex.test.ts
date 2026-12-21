@@ -290,6 +290,20 @@ describe('창 — 수동 지정·삭제·승인/반려·지금 산정', () => {
   /**
    * @scenario case=member_grade_index_screen_worker_missing
    *
+   * @effects member_grade_index_screen_worker_missing_clears
+   */
+  it('@scenario 작업이 집혀 queued 를 벗어나면 진행 조회가 덧붙여 합친 옛 worker_missing 이 남아도 경고를 숨긴다(18차 R18-C2)', () => {
+    // 진행 조회는 run 에 덧붙여 합치고 서버는 queued 일 때만 worker_missing 을 싣는다
+    const notice = byId(modalEvaluate, 'member_grade_evaluate_worker_missing');
+    const shown = (r: any) => evalExpr(notice.if, { _global: { memberGradeEvaluate: { phase: 'running', run: r } } });
+    expect(shown({ worker_missing: true, status: 'queued' })).toBe(true);
+    expect(shown({ worker_missing: true, status: 'running', processed: 500 })).toBe(false);
+    expect(shown({ worker_missing: true, status: 'completed' })).toBe(false);
+  });
+
+  /**
+   * @scenario case=member_grade_index_screen_worker_missing
+   *
    * @effects member_grade_index_screen_worker_missing
    */
   it('@scenario 큐 실행에 워커가 없으면 진행 칸에 워커 없음 경고를 보이고, 진행 조회가 준 값으로 갱신된다(PO 최종 결정 5)', () => {

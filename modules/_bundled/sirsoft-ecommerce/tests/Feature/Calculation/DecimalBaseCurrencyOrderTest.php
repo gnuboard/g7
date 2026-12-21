@@ -2,12 +2,16 @@
 
 namespace Modules\Sirsoft\Ecommerce\Tests\Feature\Calculation;
 
+use Illuminate\Http\Request;
+use Modules\Sirsoft\Ecommerce\Database\Factories\OrderFactory;
+use Modules\Sirsoft\Ecommerce\Database\Factories\OrderOptionFactory;
 use Modules\Sirsoft\Ecommerce\Enums\ChargePolicyEnum;
 use Modules\Sirsoft\Ecommerce\Enums\ClaimReasonFaultTypeEnum;
 use Modules\Sirsoft\Ecommerce\Enums\ClaimTypeEnum;
 use Modules\Sirsoft\Ecommerce\Enums\CouponIssueMethod;
 use Modules\Sirsoft\Ecommerce\Enums\CouponTargetType;
 use Modules\Sirsoft\Ecommerce\Enums\OrderStatusEnum;
+use Modules\Sirsoft\Ecommerce\Http\Resources\OrderOptionResource;
 use Modules\Sirsoft\Ecommerce\Models\Coupon;
 use Modules\Sirsoft\Ecommerce\Models\ExhibitionDiscount;
 use Modules\Sirsoft\Ecommerce\Models\Order;
@@ -17,6 +21,7 @@ use Modules\Sirsoft\Ecommerce\Services\AutoCouponResolver;
 use Modules\Sirsoft\Ecommerce\Services\ClaimShippingFeeService;
 use Modules\Sirsoft\Ecommerce\Services\EcommerceSettingsService;
 use Modules\Sirsoft\Ecommerce\Services\OrderCalculationService;
+use Modules\Sirsoft\Ecommerce\Services\OrderExchangeService;
 use Modules\Sirsoft\Ecommerce\Services\ProductService;
 use Modules\Sirsoft\Ecommerce\Services\SaleDiscount\DiscountConditionEvaluator;
 use Modules\Sirsoft\Ecommerce\Support\BaseMoney;
@@ -294,5 +299,39 @@ class DecimalBaseCurrencyOrderTest extends ModuleTestCase
             'values' => [['id' => $saved->id, 'name' => ['ko' => '각인', 'en' => 'Add'], 'price_adjustment' => 3.05]],
         ]]]);
         $this->assertSame(3.05, $saved->fresh()->getPriceAdjustment(), '고친 선택지');
+    }
+
+    /**
+     * 주문에 동결된 추가옵션 추가금이 주문 화면(OrderOptionResource)과 교환 신청 스냅샷에서도 센트를 지킨다(18차 R18-C3·C4).
+     * 정수로 잘라 $1.25 가 +$1.00, $0.50 이 0(줄 숨김)으로 보이거나 교환 새 옵션 합계가 2 로 굳던 것을 막는다.
+     *
+     * @scenario case=dollar_base_frozen_additional_option_cents
+     *
+     * @effects dollar_base_frozen_additional_option_cents
+     *
+     * @return void 반환값 없음
+     */
+    public function test_frozen_additional_option_cents_survive_order_display_and_exchange_snapshot(): void
+    {
+        $order = OrderFactory::new()->create();
+        OrderOptionFactory::new()->forOrder($order)->create([
+            'additional_options_snapshot' => [
+                ['additional_option_id' => 1, 'value_id' => 10, 'name' => ['ko' => '선물 포장'], 'price_adjustment' => 1.25],
+                ['additional_option_id' => 2, 'value_id' => 20, 'name' => ['ko' => '리본'], 'price_adjustment' => 0.5],
+            ],
+        ]);
+        $rows = (new OrderOptionResource($order->fresh(['options'])->options->first()))->toArray(Request::create('/'))['additional_options'];
+        $this->assertSame([1.25, 0.5], array_map(fn ($r) => (float) $r['price_adjustment'], $rows), '주문 화면 줄 추가금');
+        $this->assertGreaterThan(0, $rows[1]['price_adjustment'], '50센트 줄이 0 으로 숨지 않는다');
+
+        $service = app(OrderExchangeService::class);
+        $build = (fn (array $plan) => $this->buildNewOptionSnapshot($plan))->bindTo($service, $service);
+        $snapshot = $build([
+            'is_option_change' => false,
+            'custom_options' => null,
+            'new_additional_options_snapshot' => [['additional_option_id' => 1, 'value_id' => 10, 'name' => ['ko' => '선물 포장'], 'price_adjustment' => 2.5]],
+            'new_additional_options_total' => 2.5,
+        ]);
+        $this->assertSame(2.5, (float) $snapshot['additional_options_total'], '교환 새 옵션 추가옵션 합계');
     }
 }

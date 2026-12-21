@@ -2780,7 +2780,7 @@ class OrderExchangeService
         // 과 같은 형태·같은 해석기를 쓴다.
         if (($plan['new_additional_options_snapshot'] ?? []) !== []) {
             $snapshot['additional_options_snapshot'] = $plan['new_additional_options_snapshot'];
-            $snapshot['additional_options_total'] = (int) ($plan['new_additional_options_total'] ?? 0);
+            $snapshot['additional_options_total'] = BaseMoney::tidy($plan['new_additional_options_total'] ?? 0);
         }
 
         return $snapshot === [] ? null : $snapshot;

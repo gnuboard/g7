@@ -2,7 +2,7 @@
   작업본은 `_global.memberGradeEvaluate` { phase: loading|preview|running|done|error, preview, run, error }.
   실행 응답이 `completed` 면(소규모 동기 실행) 바로 끝, `queued` 면 run_id 로 3초마다 진행 상태를 묻고(`member_grade_evaluate_poll` 이
   화면의 `memberGradeEvaluateRun` 데이터 소스를 다시 받는다) 끝나면 멈춘다. 이미 실행 중이면 서버가 409 를 준다 — 그 문구를 그대로 보인다. 진행 중에 창을 닫아도 서버 작업은 계속된다.
-  큐 작업을 받을 워커가 없으면(`run.worker_missing` — 실행 응답과 진행 조회가 지금 값으로 준다) 진행 중 칸에 경고를 보인다. 워커가 뜨면 사라진다. -->
+  큐 작업을 받을 워커가 없으면(`run.worker_missing` — 실행 응답과 진행 조회가 지금 값으로 준다) 진행 중 칸에 경고를 보인다. 워커가 뜨면 사라진다 — 진행 조회는 run 에 덧붙여 합치고 서버는 queued 일 때만 이 값을 실으므로, 작업이 집혀 queued 를 벗어나면 남은 값과 상관없이 숨긴다. -->
 <partial description="Member Grade Index - Evaluate Modal">
   <modal data-type="composite" data-ref="member_grade_evaluate_modal" title="$t:sirsoft-ecommerce.admin.member_grade.evaluate.title" size="md">
     <div class="ecommerce:space-y-4">
@@ -51,7 +51,7 @@
         <div class="ecommerce:w-full ecommerce:h-2 ecommerce:rounded-full ecommerce:bg-gray-200 ecommerce:dark:bg-gray-700 ecommerce:overflow-hidden">
           <div class="ecommerce:h-2 ecommerce:bg-blue-600 ecommerce:dark:bg-blue-400" style="{{ { width: (Number(_global.memberGradeEvaluate?.run?.total ?? 0) &gt; 0 ? Math.floor(Number(_global.memberGradeEvaluate?.run?.processed ?? 0) * 100 / Number(_global.memberGradeEvaluate.run.total)) : 0) + '%' } }}"/>
         </div>
-        <div data-ref="member_grade_evaluate_worker_missing" data-if="{{_global.memberGradeEvaluate?.run?.worker_missing === true}}" role="alert" class="ecommerce-alert-warning">
+        <div data-ref="member_grade_evaluate_worker_missing" data-if="{{_global.memberGradeEvaluate?.run?.worker_missing === true &amp;&amp; (_global.memberGradeEvaluate?.run?.status ?? 'queued') === 'queued'}}" role="alert" class="ecommerce-alert-warning">
           <icon name="triangle-exclamation" class="ecommerce:shrink-0"/>
           <span>$t:sirsoft-ecommerce.admin.member_grade.evaluate.worker_missing</span>
         </div>
