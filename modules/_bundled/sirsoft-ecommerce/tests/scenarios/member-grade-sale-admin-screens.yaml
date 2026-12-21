@@ -118,6 +118,12 @@ axes:
     - list_order_drag_grade_index
     - list_order_drag_grade_rules
     - list_order_drag_time_sale_products
+    - list_align_grade_items_center
+    - list_align_grade_drag_handle
+    - list_align_grade_arrows_kept
+    - badge_time_sale_status_no_stretch
+    - badge_grade_chip_md
+    - badge_flex_col_chip_guard
 
 effects:
   # adminMemberGradeIndex.test.ts
@@ -325,6 +331,18 @@ effects:
   - list_order_drag_grade_rules
   # 타임세일 대상 상품 끌어 놓기 → 작업본 상품 순서, 저장 대기
   - list_order_drag_time_sale_products
+  # 등급 표는 DataGrid 가 아닌 sortable 목록, 줄·칸 items-center, 머리 줄과 같은 칸 너비
+  - list_align_grade_items_center
+  # 손잡이는 수정 권한일 때만, aria-hidden, touch-none
+  - list_align_grade_drag_handle
+  # ↑↓ 단추(키보드 대체) 유지
+  - list_align_grade_arrows_kept
+  # 타임세일 상태 칸 items-start, 칩 sm
+  - badge_time_sale_status_no_stretch
+  # 등급 칩은 목록·현황 모두 md
+  - badge_grade_chip_md
+  # 관리자 레이아웃 전수 — 세로 flex 안 칩은 items-*·w-fit·self-* 로 늘어남을 막는다
+  - badge_flex_col_chip_guard
 
 test_files:
   - modules/_bundled/sirsoft-ecommerce/resources/js/__tests__/layouts/adminSettingsPromotionStackPolicy.test.ts

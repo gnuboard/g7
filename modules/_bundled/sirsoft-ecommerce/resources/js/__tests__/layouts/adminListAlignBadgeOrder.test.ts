@@ -15,6 +15,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { resolve, join, relative } from 'node:path';
 import { describe, it, expect } from 'vitest';
 import { evaluateSafeExpression } from '@core/template-engine/SafeExpressionEvaluator';
+import { actionsOf } from '@core/template-engine/__tests__/utils/layoutShapeUtils';
 
 import tabGrades from '../../../layouts/admin/partials/admin_ecommerce_member_grade_index/_tab_grades.json';
 import tabStats from '../../../layouts/admin/partials/admin_ecommerce_member_grade_index/_tab_stats.json';
@@ -42,6 +43,11 @@ const isChip = (n: Node) =>
 describe('회원등급 표 — 끌어 놓기 목록(세로 가운데)', () => {
   const sortable = byId(tabGrades, 'member_grades_sortable');
 
+  /**
+   * @scenario case=list_align_grade_items_center
+   *
+   * @effects list_align_grade_items_center
+   */
   it('DataGrid(칸 align-top) 대신 sortable 목록이고, 줄이 items-center 라 칸 내용이 세로 가운데다', () => {
     expect(findAll(tabGrades, (n) => n.name === 'DataGrid')).toHaveLength(0);
     expect(sortable.sortable).toMatchObject({ source: '{{_computed.gradeRows ?? []}}', itemVar: 'row', itemKey: 'id', handle: '[data-drag-handle]' });
@@ -57,6 +63,11 @@ describe('회원등급 표 — 끌어 놓기 목록(세로 가운데)', () => {
     }
   });
 
+  /**
+   * @scenario case=list_align_grade_drag_handle
+   *
+   * @effects list_align_grade_drag_handle
+   */
   it('손잡이는 수정 권한이 있을 때만 놓이고, 휴대폰 손가락 끌기를 위해 터치 동작을 끈다', () => {
     const handle = findAll(sortable, (n) => n.props?.['data-drag-handle'] === true)[0];
     expect(handle.if).toBe('{{_computed.canUpdateGrade}}');
@@ -64,6 +75,11 @@ describe('회원등급 표 — 끌어 놓기 목록(세로 가운데)', () => {
     expect(cls(handle)).toContain('ecommerce:touch-none');
   });
 
+  /**
+   * @scenario case=list_align_grade_arrows_kept
+   *
+   * @effects list_align_grade_arrows_kept
+   */
   it('↑↓(키보드 대체)는 그대로 남는다', () => {
     const labels = findAll(sortable, (n) => n.name === 'Button').map((b) => String(b.props?.['aria-label'] ?? ''));
     expect(labels.some((l) => l.includes('move_up'))).toBe(true);
@@ -76,7 +92,7 @@ describe('회원등급 표 — 끌어 놓기 목록(세로 가운데)', () => {
    * @effects list_order_drag_grade_index
    */
   it('@scenario 끌어 놓으면 화면 순서(gradeOrder)만 바뀌고 [순서 저장]이 그 순서를 보낸다 @effects onSortEnd gradeOrder', () => {
-    const action = (sortable.actions ?? []).find((a: Node) => a.event === 'onSortEnd');
+    const action = actionsOf(sortable).find((a: Node) => a.event === 'onSortEnd');
     expect(action).toMatchObject({ handler: 'setState', params: { target: 'local' } });
     const sorted = [{ id: 3 }, { id: 9 }, { id: 1 }];
     expect(evalExpr(action.params.gradeOrder, { $sortedItems: sorted })).toEqual([3, 9, 1]);
@@ -98,7 +114,7 @@ describe('순서 조정이 있는 새 화면 — 손잡이 + ↑↓', () => {
     const rules = [{ id: 5, name: 'a' }, { name: 'b' }, { id: 7, name: 'c' }];
     const items = evalExpr(tbody.sortable.source, { _local: { form: { discount_rules: rules } } });
     expect(items.map((r: Node) => r._key)).toEqual(['r5', 'n1', 'r7']);
-    const action = tbody.actions.find((a: Node) => a.event === 'onSortEnd');
+    const action = actionsOf(tbody).find((a: Node) => a.event === 'onSortEnd');
     const next = evalExpr(action.params['form.discount_rules'], { $sortedItems: [items[2], items[0], items[1]], _local: { form: { discount_rules: rules } } });
     expect(next).toEqual([rules[2], rules[0], rules[1]]);
     expect(next.some((r: Node) => '_key' in r || '_ri' in r)).toBe(false);
@@ -120,7 +136,7 @@ describe('순서 조정이 있는 새 화면 — 손잡이 + ↑↓', () => {
     expect(list.sortable).toMatchObject({ itemVar: 'tsp', itemKey: 'product_id', handle: '[data-drag-handle]' });
     const products = [{ product_id: 11 }, { product_id: 12 }, { product_id: 13 }];
     const items = evalExpr(list.sortable.source, { _local: { form: { products } } });
-    const action = list.actions.find((a: Node) => a.event === 'onSortEnd');
+    const action = actionsOf(list).find((a: Node) => a.event === 'onSortEnd');
     const next = evalExpr(action.params['form.products'], { $sortedItems: [items[1], items[2], items[0]], _local: { form: { products } } });
     expect(next).toEqual([products[1], products[2], products[0]]);
     expect(action.params.hasChanges).toBe(true);
@@ -129,6 +145,11 @@ describe('순서 조정이 있는 새 화면 — 손잡이 + ↑↓', () => {
 });
 
 describe('상태·등급 뱃지 규격', () => {
+  /**
+   * @scenario case=badge_time_sale_status_no_stretch
+   *
+   * @effects badge_time_sale_status_no_stretch
+   */
   it('타임세일 상태 칩은 세로 칸에서 늘어나지 않는다(기획전 목록과 같은 sm 글자 폭)', () => {
     const status = findAll(timeSaleGrid, (n) => n.field === 'status_label' && Array.isArray(n.cellChildren))[0];
     const wrap = status.cellChildren[0];
@@ -137,12 +158,22 @@ describe('상태·등급 뱃지 규격', () => {
     expect(wrap.children[0]).toMatchObject({ name: 'Badge', props: { size: 'sm' } });
   });
 
+  /**
+   * @scenario case=badge_grade_chip_md
+   *
+   * @effects badge_grade_chip_md
+   */
   it('등급 칩은 목록·현황 모두 md 다', () => {
     const gradeChips = [...findAll(tabGrades, (n) => n.name === 'Badge'), ...findAll(tabStats, (n) => n.name === 'Badge')];
     expect(gradeChips.length).toBeGreaterThanOrEqual(2);
     for (const b of gradeChips) expect(b.props.size).toBe('md');
   });
 
+  /**
+   * @scenario case=badge_flex_col_chip_guard
+   *
+   * @effects badge_flex_col_chip_guard
+   */
   it('관리자 이커머스 레이아웃 전수 — 세로 flex 에 칩을 담으면 items-* 로 늘어남을 막는다', () => {
     const root = resolve(__dirname, '../../../layouts/admin');
     const files: string[] = [];
