@@ -12,6 +12,7 @@ use Tests\TestCase;
  *
  * 화면 정의의 바인딩 표기(`{{error.errors…}}`)는 엔진 ErrorContext 의 `errors` 를 가리키는 올바른 표기라 대상이 아니다.
  * 확장 목록을 열거하지 않는다 — `_bundled` 를 스캔하므로 새 확장의 API 문서도 자동으로 검사된다.
+ * 코어 백엔드 문서(`docs/backend/**`)도 함께 본다 — API 문서 작성 가이드의 생성 블록 예시가 새 문서의 본보기가 되기 때문이다.
  */
 class ApiDocErrorsEnvelopeKeyTest extends TestCase
 {
@@ -26,8 +27,16 @@ class ApiDocErrorsEnvelopeKeyTest extends TestCase
      */
     public function test_api_docs_use_top_level_errors_key(): void
     {
+        $backend = [];
+        $iterator = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(base_path('docs/backend'), \FilesystemIterator::SKIP_DOTS));
+        foreach ($iterator as $entry) {
+            if ($entry->isFile() && $entry->getExtension() === 'md') {
+                $backend[] = $entry->getPathname();
+            }
+        }
+
         $files = array_merge(
-            glob(base_path('docs/backend/api/*.md')) ?: [],
+            $backend,
             glob(base_path('modules/_bundled/*/docs/api/*.md')) ?: [],
             glob(base_path('plugins/_bundled/*/docs/api/*.md')) ?: [],
         );
