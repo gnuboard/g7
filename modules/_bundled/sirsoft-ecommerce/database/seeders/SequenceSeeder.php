@@ -93,6 +93,7 @@ class SequenceSeeder extends Seeder
             SequenceType::EXCHANGE => __('sirsoft-ecommerce::messages.seeders.sequence.types.exchange'),
             SequenceType::ORDER_RETURN => __('sirsoft-ecommerce::messages.seeders.sequence.types.order_return'),
             SequenceType::CLAIM_PAYMENT => __('sirsoft-ecommerce::messages.seeders.sequence.types.claim_payment'),
+            SequenceType::PERSONAL_PAYMENT => __('sirsoft-ecommerce::messages.seeders.sequence.types.personal_payment'),
         };
     }
 }

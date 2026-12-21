@@ -87,6 +87,25 @@
       </default>
     </error-handling>
   </data-source>
+  <!-- 이 주문에 연결된 개인결제 — 「추가 결제」 구역과 주문 취소 창의 안내 줄이 읽는다. 게이트(personal-payments.read)가 화면 라우트(orders.read)보다 좁아 권한이 없는 운영자에게는 403 이므로 끊고 fallback 의 빈 목록으로 구역을 숨긴다. 한 구역의 실패가 주문 화면 전체를 막지 않게 그 밖의 실패도 끊는다. -->
+  <data-source id="orderPersonalPayments" label_key="$t:sirsoft-ecommerce.editor.data_source.orderPersonalPayments" type="api" endpoint="/api/modules/sirsoft-ecommerce/admin/orders/{{route.orderNumber}}/personal-payments" method="GET" :auto_fetch="true" :auth_required="true" loading_strategy="background">
+    <fallback>
+      <field name="data">
+        <field name="data" :value="[]"/>
+        <field name="paid_count" :value="0"/>
+      </field>
+    </fallback>
+    <error-handling>
+      <on-code code="403">
+        <!-- 개인결제 열람 권한이 없는 주문 담당자에게는 정상 응답이다 — 전파하면 주문 화면 전체가 오류 페이지가 된다. -->
+        <suppress/>
+      </on-code>
+      <default>
+        <!-- 500·네트워크 실패도 이 구역만 숨긴다. -->
+        <suppress/>
+      </default>
+    </error-handling>
+  </data-source>
   <!-- 관리자 직권 접수 문맥 (§3-11) — 선택 바 [교환 접수]·[반품 접수]·[취소·환불 접수] 가 켜지는 물리 게이트(D5) 상태 목록과 접수 창의 사유·청구 방식 선택지. 게이트(claims.create)가 화면 라우트(orders.read)보다 좁아 권한이 없는 운영자에게는 403 이다 — suppress 로 끊고 fallback 의 빈 게이트로 세 버튼이 꺼진 채 선다. 게이트 computed(`claimRequestGate*`)는 고른 상품이 **모두** 그 유형의 상태 목록에 있어야 참이다 — 화면이 목록을 적으면 서버 판정과 갈린다. -->
   <data-source id="claimRequestContext" label_key="$t:sirsoft-ecommerce.editor.data_source.claimRequestContext" type="api" endpoint="/api/modules/sirsoft-ecommerce/admin/orders/{{route.orderNumber}}/claims/request-context" method="GET" :auto_fetch="true" :auth_required="true">
     <fallback>
@@ -195,15 +214,29 @@
               </on>
               $t:sirsoft-ecommerce.common.list
             </a>
+            <!-- 개인결제 만들기 — 이 주문에 연결한 추가 결제를 만든다. 작성 화면이 `?order=` 로 받는 사람·내용을 채운다. 개인결제 작성 권한이 있을 때만 보인다(서버도 같은 권한으로 막는다). -->
+            <a data-ref="create_personal_payment_button" data-if="{{current_user?.data?.is_super === true || (current_user?.data?.permissions ?? []).some(p =&gt; (p?.identifier ?? p) === 'sirsoft-ecommerce.personal-payments.update')}}" href="/admin/ecommerce/personal-payment-create?order={{order.data.order_number}}" class="ecommerce-button ecommerce-btn ecommerce-btn-outline ecommerce:shrink-0 ecommerce:whitespace-nowrap">
+              <on type="click">
+                <!-- 링크의 주소(작성 화면 + ?order=)로 SPA 이동한다 — 가운데 클릭·Ctrl+클릭은 새 탭으로 연다 -->
+                <navigate/>
+              </on>
+              <icon name="link" size="sm"/>
+              <span>$t:sirsoft-ecommerce.admin.order.detail.personal_payments.create_button</span>
+            </a>
           </div>
         </div>
         <include src="partials/admin_ecommerce_order_detail/_partial_order_progress.g7.html"/>
-        <!-- 탭 클릭·스크롤 추적은 컴포넌트가 제 상태로 맡는다 — `onChange` 는 TabNavigationScroll 에 없는 이벤트라 걸어도 돌지 않고, `onTabChange` 를 걸면 내부 활성 탭 갱신이 꺼져(`activeTabId` 는 초기값 전용) 누른 탭 표시가 따라오지 않는다. -->
-        <tab-navigation-scroll data-type="composite" data-ref="tab_navigation" activeTabId="{{_local.activeOrderTab ?? 'order_info'}}" :enableScrollSpy="true" :scrollSpyOffset="120" sectionIdPrefix="section_" tabs="{{_computed.orderDetailTabs ?? []}}"/>
       </div>
+      <!-- 탭 클릭·스크롤 추적은 컴포넌트가 제 상태로 맡는다 — `onChange` 는 TabNavigationScroll 에 없는 이벤트라 걸어도 돌지 않고, `onTabChange` 를 걸면 내부 활성 탭 갱신이 꺼져(`activeTabId` 는 초기값 전용) 누른 탭 표시가 따라오지 않는다.
+        탭 막대는 머리 묶음(page_header_section) **밖**에 두고 `sticky-tab-nav` 로 스크롤 영역(right_content_area — 관리자 상단 바 바로 아래) 맨 위에 붙인다(클레임 상세·상품 폼과 같은 형태) — 머리 묶음 안에서는 sticky 가 부모 경계에 막혀 탭이 스크롤과 함께 사라졌다.
+        스크롤 영역을 `scrollContainerId` 로 알려 스크롤 추적이 그 영역의 스크롤로 돈다. 클릭 이동 오프셋은 고정 탭 높이(넓은 화면 탭 줄 약 40px, 좁은 화면 「섹션 이동」 상자 약 66px) + 여백으로 맞춘다 — 종전 120 은 고정 탭 아래 약 80px 빈 틈을 남겼다. -->
+      <tab-navigation-scroll data-type="composite" data-ref="tab_navigation" class="ecommerce-sticky-tab-nav ecommerce-tab-nav-default ecommerce:mb-6" activeTabId="{{_local.activeOrderTab ?? 'order_info'}}" :enableScrollSpy="true" scrollContainerId="right_content_area" :scrollOffset="56" :scrollSpyOffset="56" sectionIdPrefix="section_" tabs="{{_computed.orderDetailTabs ?? []}}">
+        <responsive on="-767" :scrollOffset="84" :scrollSpyOffset="80"/>
+      </tab-navigation-scroll>
       <div data-ref="tab_content_area" class="ecommerce-tab-content">
         <include src="partials/admin_ecommerce_order_detail/_partial_order_info.g7.html"/>
         <include src="partials/admin_ecommerce_order_detail/_partial_payment_info.g7.html"/>
+        <include src="partials/admin_ecommerce_order_detail/_partial_personal_payments.g7.html"/>
         <include src="partials/admin_ecommerce_order_detail/_partial_claim_history.g7.html"/>
         <include src="partials/admin_ecommerce_order_detail/_partial_activity_log.g7.html"/>
       </div>
@@ -211,8 +244,6 @@
   </slot>
   <!-- 선택한 주문상품들의 주문상태·운송장을 한꺼번에 바꾸기 전 확인 -->
   <modal src="partials/admin_ecommerce_order_detail/_modal_batch_change_confirm.g7.html"/>
-  <!-- 주문자에게 SMS 안내 발송 -->
-  <modal src="partials/admin_ecommerce_order_detail/_modal_send_sms.g7.html"/>
   <!-- 주문자에게 메일 안내 발송 -->
   <modal src="partials/admin_ecommerce_order_detail/_modal_send_email.g7.html"/>
   <!-- 취소/환불 — 취소할 옵션과 수량을 고르면 환불 예상액을 서버에서 다시 계산해 보여 준다 -->

@@ -159,6 +159,12 @@ export interface TagOption {
   group?: string;
   /** 상세 설명 (옵션 아래에 작은 글씨로 표시) */
   description?: string;
+  /**
+   * 이 선택지의 색 — 드롭다운 행 이름 글자색과 고른 태그(칩) 색에 함께 쓴다. 없으면 종전대로(행은 기본 글자색,
+   * 칩은 tagVariants → defaultVariant). tagVariants 에 같은 값이 있으면 칩은 tagVariants 가 우선한다.
+   * 예: 결제수단 필터의 켜진 수단 blue·꺼진 수단 gray.
+   */
+  variant?: TagVariant;
 }
 
 export interface GroupedOption {
@@ -272,6 +278,16 @@ const STYLES = {
     focused: 'bg-gray-100 dark:bg-gray-700',
     default: 'bg-white dark:bg-gray-800',
   },
+  // 선택지에 variant 를 준 행의 이름 글자색 — 칩 글자색(multiValueLabel)과 같은 색조라 메뉴와 칩이 같은 뜻으로 읽힌다.
+  // gray 는 흰 바탕·포커스 바탕(gray-100) 위에서도 4.5:1 이상인 600 을 쓴다.
+  optionLabel: {
+    blue: 'text-blue-700 dark:text-blue-300',
+    green: 'text-green-700 dark:text-green-300',
+    amber: 'text-amber-700 dark:text-amber-300',
+    red: 'text-red-700 dark:text-red-300',
+    purple: 'text-purple-700 dark:text-purple-300',
+    gray: 'text-gray-600 dark:text-gray-400',
+  },
   noOptionsMessage: 'px-3 py-2 text-muted text-[13px]',
   checkbox: {
     base: 'w-4 h-4 rounded border flex items-center justify-center text-white text-[10px] shrink-0',
@@ -291,7 +307,7 @@ const CustomOption = (props: any) => {
         </span>
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-1">
-            <span className="text-[13px]">{data.label}</span>
+            <span className={data.variant && STYLES.optionLabel[data.variant as TagVariant] ? `text-[13px] ${STYLES.optionLabel[data.variant as TagVariant]}` : 'text-[13px]'}>{data.label}</span>
             {data.count !== undefined && data.count > 0 && (
               <span className="text-muted text-[10px]">({data.count})</span>
             )}
@@ -789,11 +805,14 @@ export const TagInput: React.FC<TagInputProps> = ({
     [value, inputValue, creatable, isMulti, maxItems, onChange, createFakeEvent, handleMenuClose, hideBlankMenu]
   );
 
-  // 태그 variant 가져오기 헬퍼
+  // 태그 variant 가져오기 헬퍼 — tagVariants(값별 맵) → 선택지의 variant → defaultVariant 순
   const getTagVariant = useCallback(
-    (tagValue: string | number): TagVariant => {
+    (tagValue: string | number, option?: Partial<TagOption>): TagVariant => {
       if (tagVariants && tagVariants[tagValue]) {
         return tagVariants[tagValue];
+      }
+      if (option?.variant && option.variant in STYLES.multiValue) {
+        return option.variant;
       }
       return defaultVariant;
     },
@@ -805,15 +824,15 @@ export const TagInput: React.FC<TagInputProps> = ({
     control: () => `${STYLES.control} ${className} ${disabled ? 'opacity-60 cursor-not-allowed' : ''}`,
     valueContainer: () => STYLES.valueContainer,
     multiValue: (state: any) => {
-      const variant = getTagVariant(state.data.value);
+      const variant = getTagVariant(state.data.value, state.data);
       return state.isFocused ? `${STYLES.multiValue[variant]} ${STYLES.multiValueFocused}` : STYLES.multiValue[variant];
     },
     multiValueLabel: (state: any) => {
-      const variant = getTagVariant(state.data.value);
+      const variant = getTagVariant(state.data.value, state.data);
       return STYLES.multiValueLabel[variant];
     },
     multiValueRemove: (state: any) => {
-      const variant = getTagVariant(state.data.value);
+      const variant = getTagVariant(state.data.value, state.data);
       return `${STYLES.multiValueRemove[variant]} ${disabled ? 'pointer-events-none' : ''}`;
     },
     singleValue: () => 'text-gray-900 dark:text-white text-sm',

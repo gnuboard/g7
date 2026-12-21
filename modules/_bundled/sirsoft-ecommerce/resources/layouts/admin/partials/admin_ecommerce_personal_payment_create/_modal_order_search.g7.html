@@ -1,30 +1,36 @@
-<!-- 개인결제를 이어 붙일 기존 주문을 찾는 창. 검색 대상(주문번호·회원명·상품명)과 기간을 고른다.
-  **아직 시안이다** — 두 선택칸은 고른 값을 화면 상태에 담아 단추에 보이기만 하고 검색어와 함께 검색에는
-  쓰이지 않는다. 결과 건수("7개의 주문이…")와
-  목록은 마크업에 박힌 예시다. 행을 눌러도 고른 주문이 폼으로 전달되지 않는다.
-  옆의 회원 검색 창과 짝이고 상태도 같다. -->
+<!-- 개인결제를 이어 붙일 기존 주문을 찾는 창 (S14·S20). 관리자 주문 목록 API 를 그대로 불러 검색 대상·검색어·주문일
+  기간으로 좁히고, 행을 누르면 그 주문을 연결한다. 검색 조건과 결과는 이 창의 지역 상태에만 두고, 고른 주문은
+  페이지에 이벤트로 알린다 — 창이 페이지 폼을 직접 고치면 저장 본문에 실리지 않는 경우가 있어(모달 미러 정책)
+  페이지가 자기 `_local.form` 을 고치게 한다. -->
 <partial description="Personal Payment Create - Order Search Modal">
   <modal data-type="composite" data-ref="modal_order_search" title="$t:sirsoft-ecommerce.admin.personal_payment_create.modal.order_search.title" size="lg">
     <div data-ref="order_search_filters" class="ecommerce:space-y-3 ecommerce:mb-4">
       <div data-ref="search_field_row" class="ecommerce:flex ecommerce:gap-2">
-        <select class="ecommerce:w-32 ecommerce:flex-shrink-0" aria-label="$t:sirsoft-ecommerce.admin.personal_payment_create.modal.order_search.search_field" value="{{_local.orderSearchField ?? ''}}">
+        <responsive on="mobile" class-merge="ecommerce:flex-col"/>
+        <select data-ref="order_search_field_select" class="ecommerce:w-32 ecommerce:flex-shrink-0" aria-label="$t:sirsoft-ecommerce.admin.personal_payment_create.modal.order_search.search_field" value="{{_local.orderSearchField ?? ''}}">
           <on type="change">
-            <!-- 검색 대상 — 시안 단계라 아직 검색에 쓰이지 않는다. 목록형 선택칸은 값을 스스로 들고 있지 않으므로 고른 값을 담아 둬야 단추에 남는다 -->
+            <!-- 검색 대상 — 목록형 선택칸은 값을 스스로 들고 있지 않으므로 고른 값을 담아 둬야 단추에 남고 검색 요청이 읽는다 -->
             <set-state target="local" orderSearchField="{{$event.target.value}}"/>
           </on>
           <options>
             <option value="">$t:sirsoft-ecommerce.admin.personal_payment_create.modal.order_search.search_field_all</option>
             <option value="order_number">$t:sirsoft-ecommerce.admin.personal_payment_create.modal.order_search.search_field_order_number</option>
-            <option value="member_name">$t:sirsoft-ecommerce.admin.personal_payment_create.modal.order_search.search_field_member_name</option>
+            <option value="orderer_name">$t:sirsoft-ecommerce.admin.personal_payment_create.modal.order_search.search_field_orderer_name</option>
             <option value="product_name">$t:sirsoft-ecommerce.admin.personal_payment_create.modal.order_search.search_field_product_name</option>
           </options>
         </select>
-        <input type="text" class="ecommerce-input ecommerce:flex-1" placeholder="$t:sirsoft-ecommerce.admin.personal_payment_create.modal.order_search.search_placeholder"/>
-      </div>
-      <div data-ref="order_date_row">
-        <select class="ecommerce:w-full" aria-label="$t:sirsoft-ecommerce.admin.personal_payment_create.modal.order_search.order_date" value="{{_local.orderSearchPeriod ?? ''}}">
+        <input data-ref="order_search_keyword_input" type="text" class="ecommerce-input ecommerce:flex-1" aria-label="$t:sirsoft-ecommerce.admin.personal_payment_create.modal.order_search.search_placeholder" placeholder="$t:sirsoft-ecommerce.admin.personal_payment_create.modal.order_search.search_placeholder" value="{{_local.orderSearchKeyword ?? ''}}">
           <on type="change">
-            <!-- 주문 기간 — 검색 대상과 같이 아직 검색에 쓰이지 않고, 고른 값을 담아 단추에 남긴다 -->
+            <!-- 검색어는 [검색]·Enter 때 읽도록 담기만 한다 — 글자마다 주문 목록을 부르지 않는다 -->
+            <set-state target="local" orderSearchKeyword="{{$event.target.value}}"/>
+          </on>
+        </input>
+      </div>
+      <div data-ref="order_date_row" class="ecommerce:flex ecommerce:gap-2">
+        <responsive on="mobile" class-merge="ecommerce:flex-col"/>
+        <select data-ref="order_search_period_select" class="ecommerce:flex-1" aria-label="$t:sirsoft-ecommerce.admin.personal_payment_create.modal.order_search.order_date" value="{{_local.orderSearchPeriod ?? ''}}">
+          <on type="change">
+            <!-- 주문일 기간 — 며칠 전부터인지(빈 값 = 전체 기간)만 담고, 시작일은 검색할 때 계산한다 -->
             <set-state target="local" orderSearchPeriod="{{$event.target.value}}"/>
           </on>
           <options>
@@ -34,78 +40,110 @@
             <option value="90">$t:sirsoft-ecommerce.admin.personal_payment_create.modal.order_search.order_date_last_90_days</option>
           </options>
         </select>
+        <button data-ref="order_search_submit_button" type="button" class="ecommerce-btn ecommerce-btn-primary ecommerce:flex-shrink-0" disabled="{{_local.orderSearchLoading === true}}">
+          <on type="click">
+            <!-- 주문 검색 — 관리자 주문 목록 API 의 첫 쪽(10건, 주문일 최신순). 기간을 고르면 그 날수만큼 앞선 날을 시작일로 보낸다. 실패하면 지난 결과를 남기지 않고 비운 뒤 실패 문구를 보인다 -->
+            <sequence>
+              <set-state target="local" :orderSearchLoading="true" :orderSearchFailed="false" :orderSearchPage="1"/>
+              <api-call :auth_required="true" target="/api/modules/sirsoft-ecommerce/admin/orders" method="GET">
+                <query :page="1" :per_page="10" sort_by="ordered_at" sort_order="desc" search_field="{{_local.orderSearchField || 'all'}}" search_keyword="{{String(_local.orderSearchKeyword ?? '').trim() || null}}" date_type="{{_local.orderSearchPeriod ? 'ordered_at' : null}}" start_date="{{_local.orderSearchPeriod ? new Date(Date.now() - Number(_local.orderSearchPeriod) * 86400000).toISOString().slice(0, 10) : null}}"/>
+                <success>
+                  <set-state target="local" :orderSearchLoading="false" :orderSearched="true" orderSearchRows="{{response.data?.data ?? []}}" orderSearchPagination="{{response.data?.pagination ?? null}}"/>
+                </success>
+                <fail>
+                  <set-state target="local" :orderSearchLoading="false" :orderSearched="true" :orderSearchFailed="true" :orderSearchRows="[]" :orderSearchPagination="null"/>
+                </fail>
+              </api-call>
+            </sequence>
+          </on>
+          <icon data-if="{{_local.orderSearchLoading === true}}" name="spinner" class="ecommerce:animate-spin"/>
+          <span>$t:sirsoft-ecommerce.admin.personal_payment_create.modal.order_search.search</span>
+        </button>
       </div>
     </div>
-    <div data-ref="order_search_result_count" class="ecommerce:text-sm ecommerce-text-secondary ecommerce:mb-3">$t:sirsoft-ecommerce.admin.sample.fmt.orders_found|count=7</div>
-    <div data-ref="order_search_results" class="ecommerce-card-stack">
-      <button type="button" data-ref="order_item_1" class="ecommerce:w-full ecommerce:justify-start ecommerce:text-left ecommerce-flex-start ecommerce:gap-3 ecommerce:p-3 ecommerce:rounded-lg ecommerce:hover:bg-gray-50 ecommerce:dark:hover:bg-gray-700 ecommerce:cursor-pointer ecommerce:transition-colors ecommerce:border ecommerce:border-gray-200 ecommerce:dark:border-gray-700">
+    <p data-ref="order_search_hint" data-if="{{_local.orderSearched !== true}}" class="ecommerce-text-secondary ecommerce:text-sm">$t:sirsoft-ecommerce.admin.personal_payment_create.modal.order_search.pick_hint</p>
+    <p data-ref="order_search_failed" data-if="{{_local.orderSearchFailed === true}}" class="ecommerce-tone-error-soft ecommerce:text-sm">$t:sirsoft-ecommerce.admin.personal_payment_create.modal.order_search.load_failed</p>
+    <p data-ref="order_search_empty" data-if="{{_local.orderSearched === true &amp;&amp; _local.orderSearchFailed !== true &amp;&amp; (_local.orderSearchRows ?? []).length === 0}}" class="ecommerce-text-secondary ecommerce:text-sm">$t:sirsoft-ecommerce.admin.personal_payment_create.modal.order_search.empty</p>
+    <div data-ref="order_search_result_count" data-if="{{(_local.orderSearchRows ?? []).length &gt; 0}}" class="ecommerce:text-sm ecommerce-text-secondary ecommerce:mb-3">$t:sirsoft-ecommerce.admin.personal_payment_create.modal.order_search.result_count|count={{_local.orderSearchPagination?.total ?? (_local.orderSearchRows ?? []).length}}</div>
+    <div data-ref="order_search_results" data-if="{{(_local.orderSearchRows ?? []).length &gt; 0}}" class="ecommerce-card-stack">
+      <button data-ref="order_search_row_{{rowIdx}}" data-each="row, rowIdx in _local.orderSearchRows ?? []" type="button" class="ecommerce:w-full ecommerce:justify-start ecommerce:text-left ecommerce-flex-start ecommerce:gap-3 ecommerce:p-3 ecommerce:rounded-lg ecommerce:hover:bg-gray-50 ecommerce:dark:hover:bg-gray-700 ecommerce:cursor-pointer ecommerce:transition-colors ecommerce:border ecommerce:border-gray-200 ecommerce:dark:border-gray-700">
         <on type="click">
-          <close-modal/>
+          <!-- 이 주문을 연결 — 창을 닫고 페이지에 주문 요약(번호·주문자·금액·주문일)을 알린다. 페이지가 폼의 주문번호와 연결 카드를 고친다 -->
+          <sequence>
+            <close-modal/>
+            <emit-event event="sirsoft-ecommerce:personal-payment-order-picked">
+              <field name="data">
+                <field name="order_number" value="{{row.order_number}}"/>
+                <field name="orderer_name" value="{{row.address?.orderer_name ?? row.user?.name ?? ''}}"/>
+                <field name="total_amount" value="{{row.total_amount}}"/>
+                <field name="total_amount_formatted" value="{{row.total_amount_formatted ?? ''}}"/>
+                <field name="ordered_at" value="{{row.ordered_at_formatted ?? ''}}"/>
+              </field>
+            </emit-event>
+          </sequence>
         </on>
         <span class="ecommerce-flex-center ecommerce:w-10 ecommerce:h-10 ecommerce:bg-gray-100 ecommerce:dark:bg-gray-700 ecommerce:rounded-lg ecommerce:justify-center ecommerce:flex-shrink-0">
           <icon name="file-text" class="ecommerce:text-xl ecommerce-text-muted"/>
         </span>
         <span class="ecommerce:block ecommerce:flex-1 ecommerce:min-w-0">
           <span class="ecommerce-flex-center ecommerce:gap-2 ecommerce:mb-1">
-            <span class="ecommerce:font-medium ecommerce-text-heading">ORD20251027-1234</span>
-            <span class="ecommerce-badge ecommerce-badge-yellow">$t:sirsoft-ecommerce.admin.personal_payment.status.pending</span>
+            <span class="ecommerce:font-medium ecommerce-text-heading">{{row.order_number}}</span>
+            <span data-if="{{!!row.order_status_label}}" class="ecommerce-badge ecommerce-badge-gray">{{row.order_status_label}}</span>
           </span>
-          <span class="ecommerce:block ecommerce-text-secondary ecommerce:text-sm">$t:sirsoft-ecommerce.admin.sample.fmt.date_name|date=2025-10-27|name=$t:sirsoft-ecommerce.admin.sample.people.kim_cheolsu</span>
-          <span class="ecommerce:block ecommerce-text-secondary ecommerce:text-sm ecommerce:truncate">$t:sirsoft-ecommerce.admin.sample.products.premium_membership_1y</span>
+          <span class="ecommerce:block ecommerce-text-secondary ecommerce:text-sm">{{row.ordered_at_formatted ?? ''}} · {{row.address?.orderer_name ?? row.user?.name ?? ''}}</span>
+          <span data-if="{{!!row.first_option?.product_name}}" class="ecommerce:block ecommerce-text-secondary ecommerce:text-sm ecommerce:truncate">{{typeof row.first_option?.product_name === 'object' ? $localized(row.first_option.product_name) : row.first_option?.product_name}}</span>
         </span>
-        <span class="ecommerce:block ecommerce-text-heading ecommerce:font-medium ecommerce:flex-shrink-0">₩120,000</span>
-      </button>
-      <button type="button" data-ref="order_item_2" class="ecommerce:w-full ecommerce:justify-start ecommerce:text-left ecommerce-flex-start ecommerce:gap-3 ecommerce:p-3 ecommerce:rounded-lg ecommerce:hover:bg-gray-50 ecommerce:dark:hover:bg-gray-700 ecommerce:cursor-pointer ecommerce:transition-colors ecommerce:border ecommerce:border-gray-200 ecommerce:dark:border-gray-700">
-        <on type="click">
-          <close-modal/>
-        </on>
-        <span class="ecommerce-flex-center ecommerce:w-10 ecommerce:h-10 ecommerce:bg-gray-100 ecommerce:dark:bg-gray-700 ecommerce:rounded-lg ecommerce:justify-center ecommerce:flex-shrink-0">
-          <icon name="file-text" class="ecommerce:text-xl ecommerce-text-muted"/>
-        </span>
-        <span class="ecommerce:block ecommerce:flex-1 ecommerce:min-w-0">
-          <span class="ecommerce-flex-center ecommerce:gap-2 ecommerce:mb-1">
-            <span class="ecommerce:font-medium ecommerce-text-heading">ORD20251027-1235</span>
-            <span class="ecommerce-badge ecommerce-badge-yellow">$t:sirsoft-ecommerce.admin.personal_payment.status.pending</span>
-          </span>
-          <span class="ecommerce:block ecommerce-text-secondary ecommerce:text-sm">$t:sirsoft-ecommerce.admin.sample.fmt.date_name|date=2025-10-27|name=$t:sirsoft-ecommerce.admin.sample.people.lee_younghee</span>
-          <span class="ecommerce:block ecommerce-text-secondary ecommerce:text-sm ecommerce:truncate">$t:sirsoft-ecommerce.admin.sample.products.standard_plan_6m</span>
-        </span>
-        <span class="ecommerce:block ecommerce-text-heading ecommerce:font-medium ecommerce:flex-shrink-0">₩50,000</span>
-      </button>
-      <button type="button" data-ref="order_item_3" class="ecommerce:w-full ecommerce:justify-start ecommerce:text-left ecommerce-flex-start ecommerce:gap-3 ecommerce:p-3 ecommerce:rounded-lg ecommerce:hover:bg-gray-50 ecommerce:dark:hover:bg-gray-700 ecommerce:cursor-pointer ecommerce:transition-colors ecommerce:border ecommerce:border-gray-200 ecommerce:dark:border-gray-700">
-        <on type="click">
-          <close-modal/>
-        </on>
-        <span class="ecommerce-flex-center ecommerce:w-10 ecommerce:h-10 ecommerce:bg-gray-100 ecommerce:dark:bg-gray-700 ecommerce:rounded-lg ecommerce:justify-center ecommerce:flex-shrink-0">
-          <icon name="file-text" class="ecommerce:text-xl ecommerce-text-muted"/>
-        </span>
-        <span class="ecommerce:block ecommerce:flex-1 ecommerce:min-w-0">
-          <span class="ecommerce-flex-center ecommerce:gap-2 ecommerce:mb-1">
-            <span class="ecommerce:font-medium ecommerce-text-heading">ORD20251026-9876</span>
-            <span class="ecommerce-badge ecommerce-badge-green">$t:sirsoft-ecommerce.admin.personal_payment.status.completed</span>
-          </span>
-          <span class="ecommerce:block ecommerce-text-secondary ecommerce:text-sm">$t:sirsoft-ecommerce.admin.sample.fmt.date_name|date=2025-10-26|name=$t:sirsoft-ecommerce.admin.sample.people.park_minsu</span>
-          <span class="ecommerce:block ecommerce-text-secondary ecommerce:text-sm ecommerce:truncate">$t:sirsoft-ecommerce.admin.sample.products.basic_plan_3m</span>
-        </span>
-        <span class="ecommerce:block ecommerce-text-heading ecommerce:font-medium ecommerce:flex-shrink-0">₩30,000</span>
-      </button>
-      <button type="button" data-ref="order_item_4" class="ecommerce:w-full ecommerce:justify-start ecommerce:text-left ecommerce-flex-start ecommerce:gap-3 ecommerce:p-3 ecommerce:rounded-lg ecommerce:hover:bg-gray-50 ecommerce:dark:hover:bg-gray-700 ecommerce:cursor-pointer ecommerce:transition-colors ecommerce:border ecommerce:border-gray-200 ecommerce:dark:border-gray-700">
-        <on type="click">
-          <close-modal/>
-        </on>
-        <span class="ecommerce-flex-center ecommerce:w-10 ecommerce:h-10 ecommerce:bg-gray-100 ecommerce:dark:bg-gray-700 ecommerce:rounded-lg ecommerce:justify-center ecommerce:flex-shrink-0">
-          <icon name="file-text" class="ecommerce:text-xl ecommerce-text-muted"/>
-        </span>
-        <span class="ecommerce:block ecommerce:flex-1 ecommerce:min-w-0">
-          <span class="ecommerce-flex-center ecommerce:gap-2 ecommerce:mb-1">
-            <span class="ecommerce:font-medium ecommerce-text-heading">ORD20251026-5432</span>
-            <span class="ecommerce-badge ecommerce-badge-yellow">$t:sirsoft-ecommerce.admin.personal_payment.status.pending</span>
-          </span>
-          <span class="ecommerce:block ecommerce-text-secondary ecommerce:text-sm">$t:sirsoft-ecommerce.admin.sample.fmt.date_name|date=2025-10-26|name=$t:sirsoft-ecommerce.admin.sample.people.jung_sujin</span>
-          <span class="ecommerce:block ecommerce-text-secondary ecommerce:text-sm ecommerce:truncate">$t:sirsoft-ecommerce.admin.sample.products.professional_plan_1y</span>
-        </span>
-        <span class="ecommerce:block ecommerce-text-heading ecommerce:font-medium ecommerce:flex-shrink-0">₩200,000</span>
+        <span class="ecommerce:block ecommerce-text-heading ecommerce:font-medium ecommerce:flex-shrink-0">{{row.total_amount_formatted ?? ''}}</span>
       </button>
     </div>
+    <div data-ref="order_search_pagination" data-if="{{(_local.orderSearchPagination?.current_page ?? 1) &gt; 1 || _local.orderSearchPagination?.has_more_pages === true}}" class="ecommerce-flex-center ecommerce:justify-center ecommerce:gap-3 ecommerce:mt-4">
+      <button data-ref="order_search_prev_button" type="button" class="ecommerce-btn ecommerce-btn-outline" aria-label="$t:sirsoft-ecommerce.admin.personal_payment_create.modal.order_search.prev" disabled="{{_local.orderSearchLoading === true || (_local.orderSearchPagination?.current_page ?? 1) &lt;= 1}}">
+        <on type="click">
+          <!-- 앞 쪽 — 지금 검색 조건 그대로 쪽 번호만 하나 줄여 다시 부른다 -->
+          <sequence>
+            <set-state target="local" :orderSearchLoading="true"/>
+            <api-call :auth_required="true" target="/api/modules/sirsoft-ecommerce/admin/orders" method="GET">
+              <query page="{{(_local.orderSearchPagination?.current_page ?? 2) - 1}}" :per_page="10" sort_by="ordered_at" sort_order="desc" search_field="{{_local.orderSearchField || 'all'}}" search_keyword="{{String(_local.orderSearchKeyword ?? '').trim() || null}}" date_type="{{_local.orderSearchPeriod ? 'ordered_at' : null}}" start_date="{{_local.orderSearchPeriod ? new Date(Date.now() - Number(_local.orderSearchPeriod) * 86400000).toISOString().slice(0, 10) : null}}"/>
+              <success>
+                <set-state target="local" :orderSearchLoading="false" orderSearchRows="{{response.data?.data ?? []}}" orderSearchPagination="{{response.data?.pagination ?? null}}"/>
+              </success>
+              <fail>
+                <set-state target="local" :orderSearchLoading="false"/>
+                <toast type="error" message="$t:sirsoft-ecommerce.admin.personal_payment_create.modal.order_search.load_failed"/>
+              </fail>
+            </api-call>
+          </sequence>
+        </on>
+        <icon name="chevron-left"/>
+      </button>
+      <span class="ecommerce-text-secondary ecommerce:text-sm">$t:sirsoft-ecommerce.admin.personal_payment_create.modal.order_search.page|current={{_local.orderSearchPagination?.current_page ?? 1}}|last={{_local.orderSearchPagination?.last_page ?? '…'}}</span>
+      <button data-ref="order_search_next_button" type="button" class="ecommerce-btn ecommerce-btn-outline" aria-label="$t:sirsoft-ecommerce.admin.personal_payment_create.modal.order_search.next" disabled="{{_local.orderSearchLoading === true || _local.orderSearchPagination?.has_more_pages !== true}}">
+        <on type="click">
+          <!-- 다음 쪽 — 지금 검색 조건 그대로 쪽 번호만 하나 늘려 다시 부른다 -->
+          <sequence>
+            <set-state target="local" :orderSearchLoading="true"/>
+            <api-call :auth_required="true" target="/api/modules/sirsoft-ecommerce/admin/orders" method="GET">
+              <query page="{{(_local.orderSearchPagination?.current_page ?? 0) + 1}}" :per_page="10" sort_by="ordered_at" sort_order="desc" search_field="{{_local.orderSearchField || 'all'}}" search_keyword="{{String(_local.orderSearchKeyword ?? '').trim() || null}}" date_type="{{_local.orderSearchPeriod ? 'ordered_at' : null}}" start_date="{{_local.orderSearchPeriod ? new Date(Date.now() - Number(_local.orderSearchPeriod) * 86400000).toISOString().slice(0, 10) : null}}"/>
+              <success>
+                <set-state target="local" :orderSearchLoading="false" orderSearchRows="{{response.data?.data ?? []}}" orderSearchPagination="{{response.data?.pagination ?? null}}"/>
+              </success>
+              <fail>
+                <set-state target="local" :orderSearchLoading="false"/>
+                <toast type="error" message="$t:sirsoft-ecommerce.admin.personal_payment_create.modal.order_search.load_failed"/>
+              </fail>
+            </api-call>
+          </sequence>
+        </on>
+        <icon name="chevron-right"/>
+      </button>
+    </div>
+    <footer>
+      <button data-ref="order_search_close_button" type="button" class="ecommerce-btn ecommerce-btn-outline">
+        <on type="click">
+          <close-modal/>
+        </on>
+        <span>$t:sirsoft-ecommerce.admin.personal_payment_create.modal.order_search.close</span>
+      </button>
+    </footer>
   </modal>
 </partial>

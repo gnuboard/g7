@@ -30,7 +30,7 @@ return new class extends Migration
             $table->string('to_number', 20)->comment('수신 전화번호 (숫자만)');
             $table->string('to_name', 100)->nullable()->comment('수신자명 (발송 시점 스냅샷)');
             $table->foreignId('to_user_id')->nullable()->comment('회원이면 users FK, 비회원이면 null')
-                ->constrained('users', indexName: 'bizppurio_dispatch_user_fk')->nullOnDelete();
+                ->constrained('users', indexName: DB::getTablePrefix().'bizppurio_dispatch_user_fk')->nullOnDelete();
             $table->text('content')->comment('발송 본문(SMS) 또는 템플릿 참조(알림톡)');
             $table->json('request_payload')->nullable()->comment('실제 비즈뿌리오 API 전송 요청 payload (개인식별 정보 제외 — to/refkey/type/본문 텍스트는 다른 컬럼과 중복이라 제외, account/from/senderkey/templatecode/버튼 등 요소만 저장)');
             $table->string('notification_type', 100)->nullable()->comment('코어 notification_definitions.type 참조 (어느 알림). 수동발송 시 null');

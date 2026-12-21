@@ -109,7 +109,6 @@
   "stock_mismatch_warning": "옵션 재고 합계와 불일치합니다",
   "selected_count": "{count}개 선택됨",
   "total_count": "총 {count}개",
-  "excel_download": "엑셀 다운로드",
   "sort": {
     "latest": "최신순",
     "oldest": "오래된순",
@@ -143,7 +142,6 @@
       "price_desc": "가격 높은순"
     },
     "per_page": "{{count}}개",
-    "excel_download": "엑셀 다운로드",
     "column": {
       "image": "이미지",
       "product_name": "상품명",
@@ -256,8 +254,7 @@
       "languages": {
         "ko": "한국어",
         "en": "English"
-      },
-      "add_language": "언어 추가"
+      }
     },
     "description_edit": "상품 정보를 수정합니다",
     "basic_info": {
@@ -513,9 +510,6 @@
       }
     },
     "modal": {
-      "add_language": {
-        "title": "언어 추가"
-      },
       "label_period": {
         "title": "라벨 기간 설정",
         "description": "라벨의 표시 기간을 설정합니다.",
@@ -614,14 +608,6 @@
     "bulk_placeholder": {
       "sales_status": "판매 상태 선택",
       "display_status": "전시 상태 선택"
-    },
-    "excel_download": {
-      "title": "엑셀 다운로드",
-      "option_search": "현재 검색 조건으로 다운로드",
-      "option_search_desc": "총 {{count}}개의 상품이 다운로드됩니다.",
-      "option_selected": "선택한 상품만 다운로드",
-      "option_selected_desc": "{{count}}개의 상품만 다운로드됩니다.",
-      "download": "다운로드"
     },
     "common": {
       "cancel": "취소",

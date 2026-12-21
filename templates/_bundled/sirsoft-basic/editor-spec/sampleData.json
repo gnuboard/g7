@@ -10894,6 +10894,116 @@
           "can_manage": false
         }
       }
+    },
+    "personalPayments": {
+      "data": {
+        "data": [
+          {
+            "payment_number": "PP20261220-0001",
+            "title": "추가 배송비 (제주)",
+            "amount": 5000,
+            "amount_formatted": "5,000원",
+            "status": "pending",
+            "status_label": "결제 대기",
+            "status_variant": "warning",
+            "created_at": "2026-12-20T10:00:00+09:00",
+            "expires_at": "2026-12-26T23:59:59+09:00",
+            "paid_at": null,
+            "refunded_amount": 0,
+            "payment_method_label": null,
+            "receipt_url": null,
+            "mileage_used": 0,
+            "mileage_earned": 0,
+            "link_url": "/shop/personal-payment/sample"
+          },
+          {
+            "payment_number": "PP20261218-0003",
+            "title": "옵션 변경 차액",
+            "amount": 12000,
+            "amount_formatted": "12,000원",
+            "status": "paid",
+            "status_label": "결제 완료",
+            "status_variant": "success",
+            "created_at": "2026-12-18T09:30:00+09:00",
+            "expires_at": "2026-12-25T23:59:59+09:00",
+            "paid_at": "2026-12-18T11:02:00+09:00",
+            "refunded_amount": 0,
+            "payment_method_label": "신용카드",
+            "receipt_url": "https://example.com/receipt",
+            "mileage_used": 3000,
+            "mileage_earned": 90,
+            "link_url": "/shop/personal-payment/sample2"
+          }
+        ],
+        "pagination": {
+          "current_page": 1,
+          "last_page": 1,
+          "per_page": 10,
+          "total": 2
+        }
+      }
+    },
+    "personalPayment": {
+      "data": {
+        "shop_name": "그누보드 쇼핑몰",
+        "payment_number": "PP20261220-0001",
+        "title": "추가 배송비 (제주)",
+        "content": "제주 지역 추가 배송비입니다.",
+        "amount": 5000,
+        "currency": "KRW",
+        "tax_type": "taxable",
+        "status": "pending",
+        "status_label": "결제 대기",
+        "expires_at": "2026-12-26T23:59:59+09:00",
+        "is_expired": false,
+        "can_pay": true,
+        "recipient_name_masked": "홍*동",
+        "payment_methods": [
+          {
+            "id": "card",
+            "name": "신용카드",
+            "cash_receipt": false
+          },
+          {
+            "id": "bank",
+            "name": "계좌이체",
+            "cash_receipt": true
+          },
+          {
+            "id": "dbank",
+            "name": "무통장입금",
+            "cash_receipt": true
+          }
+        ],
+        "bank_accounts": [
+          {
+            "bank_name": "국민은행",
+            "account_number": "123-456-789012",
+            "account_holder": "그누보드",
+            "is_default": true
+          }
+        ],
+        "cash_receipt": {
+          "available": true,
+          "self_issue": false
+        },
+        "mileage": {
+          "enabled": true,
+          "allowed": true,
+          "login_required": false,
+          "other_account": false,
+          "earn_amount": 50,
+          "balance": 12000,
+          "max_usable": 5000,
+          "min_use": 1000,
+          "use_unit": 100
+        },
+        "paid": null,
+        "deposit": null,
+        "refunded_amount": 0,
+        "cash_receipt_issued": null,
+        "can_request_cash_receipt": false
+      }
     }
   },
   "byEndpointPattern": {

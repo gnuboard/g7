@@ -5,7 +5,7 @@
 ## 발행 훅
 
 <!-- @generated:hooks-published START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
-발행 훅 734종 / 호출 지점 864곳. 이 중 686종은 `getHooks()` 선언에 없어 소스에서 자동 감지한 것입니다 — 선언에 추가하면 유형과 설명이 함께 실립니다. 훅 이름이 상수·변수로 조립된 호출이 23곳 있어 호출 위치가 표에 다 실리지 않을 수 있습니다.
+발행 훅 767종 / 호출 지점 900곳. 이 중 687종은 `getHooks()` 선언에 없어 소스에서 자동 감지한 것입니다 — 선언에 추가하면 유형과 설명이 함께 실립니다. 훅 이름이 상수·변수로 조립된 호출이 23곳 있어 호출 위치가 표에 다 실리지 않을 수 있습니다.
 
 | 훅 이름 | 유형 | 설명 | 발행 위치 |
 |---|---|---|---|
@@ -309,7 +309,7 @@
 | `sirsoft-ecommerce.export.before_request` | action | 내보내기 요청 저장 전 | `src/Services/ExportService.php:393` |
 | `sirsoft-ecommerce.export.bulk_delete_validation_rules` | filter | 선택 삭제 검증 규칙 | `src/Http/Requests/Admin/ExportBulkDeleteRequest.php:38` |
 | `sirsoft-ecommerce.export.catalog_validation_rules` | filter | 창 카탈로그 검증 규칙 | `src/Http/Requests/Admin/ExportCatalogRequest.php:50` |
-| `sirsoft-ecommerce.export.declarations` | filter | 모델 내보내기 선언 추가·교체 | `src/Exports/Declarations/ModelDeclarationRegistry.php:60` |
+| `sirsoft-ecommerce.export.declarations` | filter | 모델 내보내기 선언 추가·교체 | `src/Exports/Declarations/ModelDeclarationRegistry.php:61` |
 | `sirsoft-ecommerce.export.destroy_validation_rules` | filter | 삭제 검증 규칙 | `src/Http/Requests/Admin/DestroyExportRequest.php:33` |
 | `sirsoft-ecommerce.export.download_by_token_validation_rules` | filter | 일회용 다운로드 주소 검증 규칙 | `src/Http/Requests/DownloadByTokenRequest.php:43` |
 | `sirsoft-ecommerce.export.download_validation_rules` | filter | 파일 다운로드 검증 규칙 | `src/Http/Requests/Admin/DownloadExportRequest.php:33` |
@@ -319,9 +319,10 @@
 | `sirsoft-ecommerce.export.list_validation_rules` | filter | 관리 목록 검증 규칙 | `src/Http/Requests/Admin/ExportListRequest.php:69` |
 | `sirsoft-ecommerce.export.mileage.fields` | filter | 마일리지 내역 내보내기 필드 추가 | `src/Exports/Types/MileageExportType.php:125` |
 | `sirsoft-ecommerce.export.orders.fields` | filter | 주문내역 내보내기 필드 추가 | `src/Exports/Types/OrderExportType.php:180` |
+| `sirsoft-ecommerce.export.personal_payments.fields` | filter | — | `src/Exports/Types/PersonalPaymentExportType.php:138` |
 | `sirsoft-ecommerce.export.products.fields` | filter | 상품내역 내보내기 필드 추가 | `src/Exports/Types/ProductExportType.php:158` |
 | `sirsoft-ecommerce.export.registered_formats` | filter | 파일 형식 추가 (예: XLSX 플러그인) | `src/Exports/ExportFormatRegistry.php:38` |
-| `sirsoft-ecommerce.export.registered_types` | filter | 내보내기 유형 추가 | `src/Exports/ExportTypeRegistry.php:44` |
+| `sirsoft-ecommerce.export.registered_types` | filter | 내보내기 유형 추가 | `src/Exports/ExportTypeRegistry.php:45` |
 | `sirsoft-ecommerce.export.request_denied` | action | 내보내기 요청 거부 | `src/Http/Controllers/Admin/ExportController.php:110` 외 1곳 |
 | `sirsoft-ecommerce.export.request_validation_rules` | filter | 내보내기 요청·예상 건수 검증 규칙 | `src/Http/Requests/Admin/StoreExportRequest.php:145` |
 | `sirsoft-ecommerce.export.retry_validation_rules` | filter | 다시 요청 검증 규칙 | `src/Http/Requests/Admin/RetryExportRequest.php:38` |
@@ -382,11 +383,11 @@
 | `sirsoft-ecommerce.label.filter_show_result` | filter | — | `src/Services/ProductLabelService.php:67` |
 | `sirsoft-ecommerce.label.filter_update_data` | filter | — | `src/Services/ProductLabelService.php:163` |
 | `sirsoft-ecommerce.label.reorder_validation_rules` | filter | — | `src/Http/Requests/Admin/ReorderProductLabelsRequest.php:37` |
-| `sirsoft-ecommerce.mileage.after_admin_deduct` | action | 관리자 마일리지 차감 후 | `src/Services/UserMileageService.php:1074` |
-| `sirsoft-ecommerce.mileage.after_balance_change` | action | 마일리지 잔액이 바뀐 거래 1건마다 (적립·사용·복원·소멸·차감·관리자 조정 전부, 커밋 뒤) — 장부 연동용, 알림 없음 | `src/Services/UserMileageService.php:1184` |
-| `sirsoft-ecommerce.mileage.after_earn` | action | 마일리지 적립 확정 후 (구매·관리자 지급·가입, 탈퇴 소멸 경로 제외) | `src/Services/UserMileageService.php:1120` |
-| `sirsoft-ecommerce.mileage.after_expire` | action | 마일리지 유효기간 소멸 후 (적립 묶음 1건마다, 탈퇴·회원 삭제 몰수 제외) — 고객 알림 mileage_expired | `src/Services/UserMileageService.php:1256` |
-| `sirsoft-ecommerce.mileage.after_restore` | action | 마일리지 복원 후 (취소·환불 복원, 환불의 마일리지 지급, 결제 실패 복원, 클레임 추가결제 환급) — 고객 알림 mileage_restored | `src/Services/UserMileageService.php:1215` |
+| `sirsoft-ecommerce.mileage.after_admin_deduct` | action | 관리자 마일리지 차감 후 | `src/Services/UserMileageService.php:1078` |
+| `sirsoft-ecommerce.mileage.after_balance_change` | action | 마일리지 잔액이 바뀐 거래 1건마다 (적립·사용·복원·소멸·차감·관리자 조정 전부, 커밋 뒤) — 장부 연동용, 알림 없음 | `src/Services/UserMileageService.php:1188` |
+| `sirsoft-ecommerce.mileage.after_earn` | action | 마일리지 적립 확정 후 (구매·관리자 지급·가입, 탈퇴 소멸 경로 제외) | `src/Services/UserMileageService.php:1124` |
+| `sirsoft-ecommerce.mileage.after_expire` | action | 마일리지 유효기간 소멸 후 (적립 묶음 1건마다, 탈퇴·회원 삭제 몰수 제외) — 고객 알림 mileage_expired | `src/Services/UserMileageService.php:1260` |
+| `sirsoft-ecommerce.mileage.after_restore` | action | 마일리지 복원 후 (취소·환불 복원, 환불의 마일리지 지급, 결제 실패 복원, 클레임 추가결제 환급) — 고객 알림 mileage_restored | `src/Services/UserMileageService.php:1219` |
 | `sirsoft-ecommerce.mileage.earn` | action | — | `src/Services/OrderProcessingService.php:432` 외 1곳 |
 | `sirsoft-ecommerce.mileage.max_usable_validation_rules` | filter | — | `src/Http/Requests/User/UserMileageMaxUsableRequest.php:36` |
 | `sirsoft-ecommerce.mileage.notify_expiring` | action | — | `src/Console/Commands/NotifyExpiringMileageCommand.php:89` |
@@ -463,8 +464,40 @@
 | `sirsoft-ecommerce.payment.close_vbank` | filter | — | `src/Services/UnpaidVbankCloser.php:74` |
 | `sirsoft-ecommerce.payment.get_client_config` | filter | — | `src/Http/Controllers/Shop/PaymentConfigController.php:26` |
 | `sirsoft-ecommerce.payment.refund` | filter | — | `src/Services/RefundExecutionService.php:720` |
-| `sirsoft-ecommerce.payment.registered_pg_providers` | filter | — | `src/Services/Bridge/EcommercePaymentGatewayBridge.php:1248` 외 2곳 |
+| `sirsoft-ecommerce.payment.registered_pg_providers` | filter | — | `src/Services/Bridge/EcommercePaymentGatewayBridge.php:1256` 외 2곳 |
 | `sirsoft-ecommerce.payment.supports_partial_cancel` | filter | — | `src/Services/PaymentMethodResolver.php:71` |
+| `sirsoft-ecommerce.personal_payment.after_bulk` | action | 일괄 처리 뒤 | `src/Services/PersonalPaymentService.php:972` |
+| `sirsoft-ecommerce.personal_payment.after_cancel` | action | 결제 전 취소 뒤 | `src/Services/PersonalPaymentService.php:602` |
+| `sirsoft-ecommerce.personal_payment.after_cash_receipt` | action | 현금영수증 발급·취소 뒤 | `src/Services/PersonalPaymentCashReceiptService.php:351` 외 1곳 |
+| `sirsoft-ecommerce.personal_payment.after_confirm_deposit` | action | 무통장 입금 확인 뒤 | `src/Services/PersonalPaymentCheckoutService.php:922` |
+| `sirsoft-ecommerce.personal_payment.after_create` | action | 개인결제 만든 뒤 | `src/Services/PersonalPaymentService.php:304` |
+| `sirsoft-ecommerce.personal_payment.after_delete` | action | 삭제 뒤 | `src/Services/PersonalPaymentService.php:674` |
+| `sirsoft-ecommerce.personal_payment.after_deposit_after_close` | action | 기한·취소 뒤 입금이 들어왔을 때 | `src/Services/PersonalPaymentCheckoutService.php:878` |
+| `sirsoft-ecommerce.personal_payment.after_deposit_awaiting` | action | 가상계좌 발급·무통장 선택 뒤 (입금 대기) | `src/Services/PersonalPaymentCheckoutService.php:319` 외 1곳 |
+| `sirsoft-ecommerce.personal_payment.after_expire` | action | 기한 만료 처리 뒤 (상태가 바뀐 순간 1회) | `src/Services/PersonalPaymentService.php:1092` |
+| `sirsoft-ecommerce.personal_payment.after_payment_complete` | action | 결제 완료 뒤 | `src/Services/PersonalPaymentCheckoutService.php:620` |
+| `sirsoft-ecommerce.personal_payment.after_payment_start` | action | 고객이 결제를 시작한 뒤 | `src/Services/PersonalPaymentCheckoutService.php:304` |
+| `sirsoft-ecommerce.personal_payment.after_refund` | action | 환불 완료 뒤 | `src/Services/PersonalPaymentRefundService.php:219` |
+| `sirsoft-ecommerce.personal_payment.after_refund_failed` | action | PG 환불 실패 뒤 | `src/Services/PersonalPaymentRefundService.php:162` |
+| `sirsoft-ecommerce.personal_payment.after_regenerate_link` | action | 결제 링크를 다시 만든 뒤 | `src/Services/PersonalPaymentService.php:734` |
+| `sirsoft-ecommerce.personal_payment.after_send` | action | 결제 링크를 보낸 뒤 (채널별 결과) | `src/Services/PersonalPaymentService.php:849` |
+| `sirsoft-ecommerce.personal_payment.after_update` | action | 개인결제 고친 뒤 (바뀐 칸 전→후) | `src/Services/PersonalPaymentService.php:369` 외 1곳 |
+| `sirsoft-ecommerce.personal_payment.after_update_memo` | action | 관리 메모를 고친 뒤 | `src/Services/PersonalPaymentService.php:755` |
+| `sirsoft-ecommerce.personal_payment.after_void_approval` | action | 승인 취소(이중 승인·금액 불일치) 뒤 | `src/Services/PersonalPaymentCheckoutService.php:663` |
+| `sirsoft-ecommerce.personal_payment.approve` | filter | PG 승인 (결제 플러그인 구현) | `src/Services/PersonalPaymentCheckoutService.php:462` |
+| `sirsoft-ecommerce.personal_payment.before_create` | action | 개인결제 만들기 전 | `src/Services/PersonalPaymentService.php:287` |
+| `sirsoft-ecommerce.personal_payment.before_payment_complete` | action | 결제 완료 직전 (잠금 안, 예외를 던지면 완료를 되돌림) | `src/Services/PersonalPaymentCheckoutService.php:576` |
+| `sirsoft-ecommerce.personal_payment.before_update` | action | 개인결제 고치기 전 | `src/Services/PersonalPaymentService.php:324` |
+| `sirsoft-ecommerce.personal_payment.cash_receipt_cancel` | filter | 현금영수증 취소 (공급자 플러그인 구현) | `src/Services/PersonalPaymentCashReceiptService.php:405` |
+| `sirsoft-ecommerce.personal_payment.cash_receipt_issue` | filter | 현금영수증 발급 (공급자 플러그인 구현) | `src/Services/PersonalPaymentCashReceiptService.php:324` |
+| `sirsoft-ecommerce.personal_payment.close_vbank` | filter | 가상계좌 닫기 (결제 플러그인 구현) | `src/Services/PersonalPaymentService.php:626` |
+| `sirsoft-ecommerce.personal_payment.list_validation_rules` | filter | 목록 검증 규칙 | `src/Http/Requests/Admin/PersonalPayment/PersonalPaymentListRequest.php:47` |
+| `sirsoft-ecommerce.personal_payment.refund` | filter | PG 환불 (결제 플러그인 구현) | `src/Services/PersonalPaymentRefundService.php:239` |
+| `sirsoft-ecommerce.personal_payment.store_validation_rules` | filter | 만들기 검증 규칙 | `src/Http/Requests/Admin/PersonalPayment/StorePersonalPaymentRequest.php:33` |
+| `sirsoft-ecommerce.personal_payment.supports_partial_cancel` | filter | 부분 취소 가능 여부 | `src/Services/PersonalPaymentRefundService.php:324` |
+| `sirsoft-ecommerce.personal_payment.supports_vbank_refund` | filter | 가상계좌 PG 환불 지원 여부 | `src/Services/PersonalPaymentRefundService.php:300` |
+| `sirsoft-ecommerce.personal_payment.update_validation_rules` | filter | 수정 검증 규칙 | `src/Http/Requests/Admin/PersonalPayment/UpdatePersonalPaymentRequest.php:33` |
+| `sirsoft-ecommerce.personal_payment.void_approval` | filter | 승인 뒤 거절한 결제의 PG 취소 (결제 플러그인 구현) | `src/Services/PersonalPaymentCheckoutService.php:641` |
 | `sirsoft-ecommerce.preset.after_create` | action | — | `src/Services/SearchPresetService.php:60` |
 | `sirsoft-ecommerce.preset.after_delete` | action | — | `src/Services/SearchPresetService.php:118` |
 | `sirsoft-ecommerce.preset.after_update` | action | — | `src/Services/SearchPresetService.php:93` |
@@ -734,9 +767,9 @@
 | `sirsoft-ecommerce.user_coupon.filter_list_result` | filter | — | `src/Services/UserCouponService.php:66` |
 | `sirsoft-ecommerce.user_coupon.filter_product_downloadable_result` | filter | — | `src/Services/UserCouponService.php:759` |
 | `sirsoft-ecommerce.user_coupon.filter_public_downloadable_result` | filter | — | `src/Services/UserCouponService.php:331` |
-| `sirsoft-ecommerce.user_mileage.after_balance` | action | — | `src/Services/UserMileageService.php:170` |
-| `sirsoft-ecommerce.user_mileage.before_balance` | action | — | `src/Services/UserMileageService.php:152` |
-| `sirsoft-ecommerce.user_mileage.filter_balance` | filter | — | `src/Services/UserMileageService.php:168` |
+| `sirsoft-ecommerce.user_mileage.after_balance` | action | — | `src/Services/UserMileageService.php:174` |
+| `sirsoft-ecommerce.user_mileage.before_balance` | action | — | `src/Services/UserMileageService.php:156` |
+| `sirsoft-ecommerce.user_mileage.filter_balance` | filter | — | `src/Services/UserMileageService.php:172` |
 | `sirsoft-ecommerce.wishlist.after_bulk_delete` | action | — | `src/Services/ProductWishlistService.php:200` |
 | `sirsoft-ecommerce.wishlist.after_toggle` | action | — | `src/Services/ProductWishlistService.php:43` |
 | `sirsoft-ecommerce.wishlist.before_bulk_delete` | action | — | `src/Services/ProductWishlistService.php:196` |
@@ -790,6 +823,7 @@ FormRequest 쪽 `{동작}_validation_rules`(filter). `brand.*` 19종을 한 번 
 | `payment.supports_partial_cancel` | 1 | 이 결제가 부분취소를 지원하는가(filter). 제약을 아는 자리는 PG 플러그인이므로 코어가 수단·PG 조합표를 들지 않습니다 |
 | `claim_payment.approve` · `claim_payment.refund` · `claim_payment.void_approval` | 3 | 클레임 추가결제(`CP` 채번)의 PG 승인·환급, 그리고 PG 는 승인했지만 모듈이 금액 불일치로 거절한 승인의 망취소 보상(`void_approval` — 선택 구현, `ClaimPaymentService`) — 결제 플러그인이 구현하는 필터. 계약(인자·반환 키·멱등 규칙)의 단일 출처는 `modules/_bundled/sirsoft-ecommerce/docs/api/claim-payments.md` |
 | `claim-image.*` | 3 | 첨부 업로드 파일 검사(filter)와 업로드·삭제 후처리 |
+| `personal_payment.*` | 31 | 개인결제(`PP` 채번)의 작성·발송·결제·환불·현금영수증·만료 액션 20개, 검증 규칙 필터 3개, 그리고 결제 플러그인이 구현하는 PG 필터 8개(`approve`·`void_approval`·`refund`·`close_vbank`·`supports_partial_cancel`·`supports_vbank_refund`·`cash_receipt_issue`·`cash_receipt_cancel`). 계약(인자·반환 키·멱등 규칙)의 단일 출처는 `modules/_bundled/sirsoft-ecommerce/docs/api/personal-payments.md` |
 
 ### 재고 변동 이벤트 — `stock.after_change` (1.4.2)
 
@@ -1418,6 +1452,23 @@ public function getFields(): array
 | `sirsoft-ecommerce.order_option.after_status_change` | action (미선언) | `OrderActivityLogListener` | `handleOrderOptionAfterStatusChange` | 20 |
 | `sirsoft-ecommerce.order_option.after_sync_status` | action (미선언) | `OrderActivityLogListener` | `handleOrderOptionAfterSyncStatus` | 20 |
 | `sirsoft-ecommerce.order_shipping.tracking_updated` | action (미선언) | `OrderActivityLogListener` | `handleOrderShippingTrackingUpdated` | 20 |
+| `sirsoft-ecommerce.personal_payment.after_cancel` | action (미선언) | `PersonalPaymentActivityLogListener` | - | - |
+| `sirsoft-ecommerce.personal_payment.after_cash_receipt` | action (미선언) | `PersonalPaymentActivityLogListener` | - | - |
+| `sirsoft-ecommerce.personal_payment.after_confirm_deposit` | action (미선언) | `PersonalPaymentActivityLogListener` | - | - |
+| `sirsoft-ecommerce.personal_payment.after_create` | action (미선언) | `PersonalPaymentActivityLogListener` | - | - |
+| `sirsoft-ecommerce.personal_payment.after_delete` | action (미선언) | `PersonalPaymentActivityLogListener` | - | - |
+| `sirsoft-ecommerce.personal_payment.after_deposit_after_close` | action (미선언) | `PersonalPaymentActivityLogListener` | - | - |
+| `sirsoft-ecommerce.personal_payment.after_deposit_awaiting` | action (미선언) | `PersonalPaymentActivityLogListener` | - | - |
+| `sirsoft-ecommerce.personal_payment.after_expire` | action (미선언) | `PersonalPaymentActivityLogListener` | - | - |
+| `sirsoft-ecommerce.personal_payment.after_payment_complete` | action (미선언) | `PersonalPaymentActivityLogListener` | - | - |
+| `sirsoft-ecommerce.personal_payment.after_payment_start` | action (미선언) | `PersonalPaymentActivityLogListener` | - | - |
+| `sirsoft-ecommerce.personal_payment.after_refund` | action (미선언) | `PersonalPaymentActivityLogListener` | - | - |
+| `sirsoft-ecommerce.personal_payment.after_refund_failed` | action (미선언) | `PersonalPaymentActivityLogListener` | - | - |
+| `sirsoft-ecommerce.personal_payment.after_regenerate_link` | action (미선언) | `PersonalPaymentActivityLogListener` | - | - |
+| `sirsoft-ecommerce.personal_payment.after_send` | action (미선언) | `PersonalPaymentActivityLogListener` | - | - |
+| `sirsoft-ecommerce.personal_payment.after_update` | action (미선언) | `PersonalPaymentActivityLogListener` | - | - |
+| `sirsoft-ecommerce.personal_payment.after_update_memo` | action (미선언) | `PersonalPaymentActivityLogListener` | - | - |
+| `sirsoft-ecommerce.personal_payment.after_void_approval` | action (미선언) | `PersonalPaymentActivityLogListener` | - | - |
 | `sirsoft-ecommerce.product-common-info.after_create` | action (미선언) | `EcommerceAdminActivityLogListener` | `handleCommonInfoAfterCreate` | 20 |
 | `sirsoft-ecommerce.product-common-info.after_delete` | action (미선언) | `EcommerceAdminActivityLogListener` | `handleCommonInfoAfterDelete` | 20 |
 | `sirsoft-ecommerce.product-common-info.after_update` | action (미선언) | `EcommerceAdminActivityLogListener` | `handleCommonInfoAfterUpdate` | 20 |
@@ -1589,6 +1640,7 @@ API 서빙 주소에 `?size=` 를 붙이면 서버가 썸네일을 만들고, �
 | `NotifySellersOnNewOrderListener` | 1개 | 명시 등록 | ✅ | `src/Listeners/NotifySellersOnNewOrderListener.php` |
 | `OrderActivityLogListener` | 27개 | 명시 등록 | ✅ | `src/Listeners/OrderActivityLogListener.php` |
 | `OrderStatusNotificationListener` | 1개 | 명시 등록 | ✅ | `src/Listeners/OrderStatusNotificationListener.php` |
+| `PersonalPaymentActivityLogListener` | 17개 | 명시 등록 | ✅ | `src/Listeners/PersonalPaymentActivityLogListener.php` |
 | `PrivacyRetentionListener` | 2개 | 명시 등록 | ✅ | `src/Listeners/PrivacyRetentionListener.php` |
 | `ProductActivityLogListener` | 8개 | 명시 등록 | ✅ | `src/Listeners/ProductActivityLogListener.php` |
 | `ProductInquiryBoardListener` | 7개 | 명시 등록 | ✅ | `src/Listeners/ProductInquiryBoardListener.php` |
@@ -1899,17 +1951,18 @@ NHN KCP·나이스페이먼츠·토스페이먼츠)은 이 표식으로만 항�
 
 | 계약 | 하는 일 | 주요 메서드 |
 |---|---|---|
-| `Contracts\Payment\PaymentGatewayBridge` | 아래 네 계약을 묶은 것. 보통 이것 하나를 주입받는다 | (하위 계약 전부) |
+| `Contracts\Payment\PaymentGatewayBridge` | 아래 다섯 계약(`PaymentLookup`·`OrderAccess`·`ClaimPaymentLookup`·`PaymentLifecycle`·`PersonalPaymentLookup`)을 묶은 것. 보통 이것 하나를 주입받는다 | (하위 계약 전부) |
 | `Contracts\Payment\PaymentLookup` | 결제 행 조회와 금액 계산 | `isTransactionPaid`, `findPaymentByTransactionId`, `findPaymentByOrderNumber`, `listEscrowPayments`, `listPaymentsByProvider`, `listPaymentBriefsByProvider`, `findReceiptPayment`, `latestRefund`, `resolveChargeAmount`, `pgTaxSplit`, `earliestRefundTaxSplit`(1.4.3), `describePayment`, `defaultPgProvider` |
 | `Contracts\Payment\OrderAccess` | 주문 조회, 구매자 연락처, 비회원 조회 토큰, 관리자 권한 범위 판정 | `findOrderByNumber`, `findOrderModel`, `getShippingAddress`, `findBuyerContact`, `getOrderMeta`, `verifyGuestOrderToken`, `issueGuestOrderToken`, `isOrderWithinScope`, `isTransactionWithinScope`, `orderNumbersWithinScope` |
 | `Contracts\Payment\ClaimPaymentLookup` | 클레임(교환, 반품) 추가 결제 건 조회 | `isClaimPaymentNumber`, `findClaimPayment`, `findClaimPaymentModel`, `describeClaimPayment`, `resolveClaimCharge`, `claimPaymentTotals` |
+| `Contracts\Payment\PersonalPaymentLookup` | 개인결제(`PP` 채번) 조회와 입금·결제창 닫힘 기록 — 계약은 [api/personal-payments.md](api/personal-payments.md#결제-플러그인-연동-계약) | `isPersonalPaymentNumber`, `findPersonalPaymentModel`, `describePersonalPayment`, `resolvePersonalPaymentCharge`, `recordPersonalPaymentDeposit`, `recordPersonalPaymentDepositAfterClose`, `markPersonalPaymentWindowClosed` |
 | `Contracts\Payment\PaymentLifecycle` | 결제 상태 쓰기 | `completePayment`, `failPayment`, `recordPaymentCancellation`, `recordPaymentFailure`, `markPaymentWindowClosed`, `onVbankAccountIssued`, `expireAwaitingDeposit`, `recordDepositAfterCancel`, `cancelOrderForVbankRefund`, `restoreForRetry`, `recordPgAttributes`, `mergePaymentMeta`, `mutatePaymentMetaWithLock`, `scrubPaymentMetaKeys`, `mutateOrderMetaWithLock` |
 | `Contracts\Payment\PaymentSampleProvisioner` | API 문서 실측용 샘플 주문과 결제 행 생성(개발 환경 전용) | `ensureSamplePayment` |
 | `Contracts\Currency\PriceFormatter` | 쇼핑몰 통화 설정대로 금액 문자열 만들기 | `format` |
 | `Contracts\Catalog\ProductProvisioner` | 기본 옵션 1개짜리 상품 만들기(시험 상품 등) | `createSimpleProduct` |
 
 값은 `Contracts\Payment\Data` 와 `Contracts\Catalog\Data` 의 읽기 전용 객체(`PaymentRecord`, `OrderRecord`, `ShippingAddress`,
-`RefundRecord`, `ClaimPaymentRecord`, `ClaimPaymentTotals`, `ChargeAmount`, `TaxSplit`, `PaymentFilters`, `ReceiptRequester`,
+`RefundRecord`, `ClaimPaymentRecord`, `ClaimPaymentTotals`, `PersonalPaymentRecord`, `ChargeAmount`, `TaxSplit`, `PaymentFilters`, `ReceiptRequester`,
 `PaymentCompletion`, `PaymentOutcome`, `PaymentFailure`, `WindowClosure`, `VbankIssuance`, `RetryRestoreRequest`, `RetryRestoreResult`,
 `SamplePaymentSpec`, `SimpleProductSpec`, `ProvisionedProduct`, `PaymentBrief`, `BuyerContact`, 열거 `MetaEncoding`)로 주고받는다. 이 객체의 `fromModel()` 같은
 생성 도우미는 이 모듈 내부용이라 쓰지 않는다. 공개 예외 메시지는 이 모듈 언어 파일(`exceptions.payment_contract.*`)의 문구이며 로그용이다 —
@@ -2085,6 +2138,7 @@ _등록하는 브로드캐스트 채널이 없습니다._
 | `aggregate-stats` | `0 * * * *` | 판매 현황 집계 |
 | `prune-pending-claim-images` | `0 0 * * *` | 클레임 임시 첨부 삭제 |
 | `cancel-orphan-claim-payments` | `0 0 * * *` | 고아 클레임 결제 취소 |
+| `expire-personal-payments` | `*/10 * * * *` | 개인결제 기한 만료 |
 | `notify-overdue-collections` | `0 0 * * *` | 회수 지연 알림 |
 | `prune-exports` | `0 * * * *` | 내보내기 파일 정리 |
 <!-- @generated:schedules END -->
@@ -2215,6 +2269,13 @@ _등록하는 브로드캐스트 채널이 없습니다._
 | `exchange_redelivery_tracking_registered` | `mail`, `database` |
 | `return_collection_tracking_registered` | `mail`, `database` |
 | `exchange_collection_overdue` | `mail`, `database` |
+| `personal_payment_requested` | `mail`, `database` |
+| `personal_payment_awaiting_deposit` | `mail`, `database` |
+| `personal_payment_paid` | `mail`, `database` |
+| `personal_payment_paid_admin` | `mail`, `database` |
+| `personal_payment_refunded` | `mail`, `database` |
+| `personal_payment_expired` | `mail`, `database` |
+| `personal_payment_expired_admin` | `mail`, `database` |
 <!-- @generated:notifications END -->
 
 <!-- @intent START -->
@@ -2265,7 +2326,7 @@ _등록하는 브로드캐스트 채널이 없습니다._
 
 ## 활동 로그 훅
 
-> 이 확장이 코어 활동 로그(`activity_logs`)에 기록을 남기기 위해 구독하는 훅 **164종**(등록 166건)입니다
+> 이 확장이 코어 활동 로그(`activity_logs`)에 기록을 남기기 위해 구독하는 훅 **181종**(등록 183건)입니다
 > (등록이 2건 많은 것은 `order.after_create` 와 `order-option.after_confirm` 을 관리자 관점과
 > 구매자 관점 두 리스너가 각각 구독하기 때문입니다).
 > 코어 `docs/backend/activity-log-hooks.md` 에 있던 목록을 이 확장 소유로 옮긴 것입니다 —
@@ -2280,7 +2341,33 @@ _등록하는 브로드캐스트 채널이 없습니다._
 ### 이커머스 모듈 훅
 
 **모듈**: `sirsoft-ecommerce`
-**등록 166건 / 훅 164종** (10개 Listener)
+**등록 183건 / 훅 181종** (11개 Listener)
+
+#### PersonalPaymentActivityLogListener (17훅)
+
+**파일**: `modules/_bundled/sirsoft-ecommerce/src/Listeners/PersonalPaymentActivityLogListener.php`
+
+개인결제 — 관리자 작업은 관리자, 고객 결제·PG 통보·스케줄은 그 주체로 남는다(`ResolvesActivityLogType`). 휴대폰·이메일은 가린 값만 남긴다.
+
+| 훅 이름 | Listener 메서드 | Action (DB) | LogType | Loggable |
+|---------|----------------|-------------|---------|----------|
+| `sirsoft-ecommerce.personal_payment.after_create` | `handleCreated` | `personal_payment.create` | 요청 주체 | PersonalPayment |
+| `sirsoft-ecommerce.personal_payment.after_update` | `handleUpdated` | `personal_payment.update` | 요청 주체 | PersonalPayment |
+| `sirsoft-ecommerce.personal_payment.after_update_memo` | `handleMemoUpdated` | `personal_payment.memo_update` | 요청 주체 | PersonalPayment |
+| `sirsoft-ecommerce.personal_payment.after_regenerate_link` | `handleLinkRegenerated` | `personal_payment.regenerate_link` | 요청 주체 | PersonalPayment |
+| `sirsoft-ecommerce.personal_payment.after_send` | `handleSent` | `personal_payment.send` | 요청 주체 | PersonalPayment |
+| `sirsoft-ecommerce.personal_payment.after_cancel` | `handleCancelled` | `personal_payment.cancel` | 요청 주체 | PersonalPayment |
+| `sirsoft-ecommerce.personal_payment.after_delete` | `handleDeleted` | `personal_payment.delete` | 요청 주체 | PersonalPayment |
+| `sirsoft-ecommerce.personal_payment.after_payment_start` | `handlePaymentStarted` | `personal_payment.payment_start` | 요청 주체 | PersonalPayment |
+| `sirsoft-ecommerce.personal_payment.after_deposit_awaiting` | `handleDepositAwaiting` | `personal_payment.deposit_awaiting` | 요청 주체 | PersonalPayment |
+| `sirsoft-ecommerce.personal_payment.after_payment_complete` | `handlePaid` | `personal_payment.paid` | 요청 주체 | PersonalPayment |
+| `sirsoft-ecommerce.personal_payment.after_confirm_deposit` | `handleDepositConfirmed` | `personal_payment.deposit_confirm` | 요청 주체 | PersonalPayment |
+| `sirsoft-ecommerce.personal_payment.after_deposit_after_close` | `handleDepositAfterClose` | `personal_payment.deposit_after_close` | 요청 주체 | PersonalPayment |
+| `sirsoft-ecommerce.personal_payment.after_void_approval` | `handleVoided` | `personal_payment.void` · `personal_payment.void_failed` | 요청 주체 | PersonalPayment |
+| `sirsoft-ecommerce.personal_payment.after_refund` | `handleRefunded` | `personal_payment.refund` | 요청 주체 | PersonalPayment |
+| `sirsoft-ecommerce.personal_payment.after_refund_failed` | `handleRefundFailed` | `personal_payment.refund_failed` | 요청 주체 | PersonalPayment |
+| `sirsoft-ecommerce.personal_payment.after_cash_receipt` | `handleCashReceipt` | `personal_payment.cash_receipt_` | 요청 주체 | PersonalPayment |
+| `sirsoft-ecommerce.personal_payment.after_expire` | `handleExpired` | `personal_payment.expire` | 요청 주체 | PersonalPayment |
 
 #### OrderActivityLogListener (27훅)
 

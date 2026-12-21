@@ -14,7 +14,8 @@
     "shipping_ready": "배송준비 {{count}}건",
     "shipping": "배송중 {{count}}건",
     "cancellations": "취소 {{count}}건",
-    "returns": "반품 {{count}}건"
+    "returns": "반품 {{count}}건",
+    "personal_payment": "오늘 개인결제 {{count}}건 / {{amount}}"
   },
   "community": {
     "sales_graph": "판매 현황",
@@ -30,6 +31,9 @@
     "no_inquiries": "미답변 문의가 없습니다",
     "updated_at": "최근 갱신: {{time}}",
     "anonymous": "익명",
-    "pending_reviews": "승인 대기 {{count}}건"
+    "pending_reviews": "승인 대기 {{count}}건",
+    "personal_payment_amount": "개인결제",
+    "total_personal_payment": "개인결제 합계",
+    "total_personal_payment_value": "{{amount}} ({{count}}건)"
   }
 }

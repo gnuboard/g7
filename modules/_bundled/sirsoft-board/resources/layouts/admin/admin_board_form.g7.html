@@ -134,7 +134,10 @@
           <p class="board-page-description">$t:sirsoft-board.admin.form.description</p>
         </div>
       </div>
-      <tab-navigation-scroll data-type="composite" data-ref="tab_navigation" class="board-sticky-tab-nav board-tab-nav-default" activeTabId="{{_local.activeTab ?? 'section_basic_card'}}" :enableScrollSpy="true" :scrollSpyOffset="56" sectionIdPrefix="">
+      <!-- 탭 막대는 스크롤 영역(right_content_area — 관리자 상단 바 바로 아래) 맨 위에 고정된다. 클릭 이동 오프셋은 고정 탭 높이(넓은 화면 탭 줄 약 40px,
+           좁은 화면 「섹션 이동」 상자 약 66px) + 여백으로 맞춘다 — 부품 기본값 120 은 고정 탭 아래 약 80px 빈 틈을 남겼다. 이커머스 상세·상품 폼과 같은 값이다. -->
+      <tab-navigation-scroll data-type="composite" data-ref="tab_navigation" class="board-sticky-tab-nav board-tab-nav-default" activeTabId="{{_local.activeTab ?? 'section_basic_card'}}" :enableScrollSpy="true" scrollContainerId="right_content_area" :scrollOffset="56" :scrollSpyOffset="56" sectionIdPrefix="">
+        <responsive on="-767" :scrollOffset="84" :scrollSpyOffset="80"/>
         <prop name="tabs">
           <item id="section_basic_card" label="$t:sirsoft-board.admin.form.tabs.basic"/>
           <item id="section_permissions_card" label="$t:sirsoft-board.admin.form.tabs.permissions"/>

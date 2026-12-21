@@ -756,6 +756,40 @@ class MileageTransactionRepository implements MileageTransactionRepositoryInterf
     }
 
     /**
+     * {@inheritDoc}
+     */
+    public function sumAbsForPersonalPayment(int $personalPaymentId, string $type): float
+    {
+        return abs((float) MileageTransaction::query()
+            ->where('personal_payment_id', $personalPaymentId)
+            ->where('type', $type)
+            ->sum('amount'));
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function existsForPersonalPaymentRefund(int $personalPaymentRefundId, string $type): bool
+    {
+        return MileageTransaction::query()
+            ->where('personal_payment_refund_id', $personalPaymentRefundId)
+            ->where('type', $type)
+            ->exists();
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function listForPersonalPayment(int $personalPaymentId): \Illuminate\Support\Collection
+    {
+        return MileageTransaction::query()
+            ->where('personal_payment_id', $personalPaymentId)
+            ->orderBy('id')
+            // audit:allow query-unbounded-get reason: 개인결제 한 건의 마일리지 거래(사용·적립·환불별 복원·회수)만이라 행 수가 그 건의 결제·환불 횟수에 묶인다
+            ->get();
+    }
+
+    /**
      * 주문에 딸린 마일리지 거래 행의 칸을 모델 이벤트·수정 시각 갱신 없이 덮어씁니다. (개인정보 보유기간 삭제)
      *
      * @param  int  $orderId  주문 ID

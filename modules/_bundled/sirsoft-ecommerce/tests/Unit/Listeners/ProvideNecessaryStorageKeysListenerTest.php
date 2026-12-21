@@ -36,6 +36,9 @@ class ProvideNecessaryStorageKeysListenerTest extends PureTestCase
             'g7_guest_order_number',
             'g7_guest_order_expires_at',
         ],
+        'cookie' => [
+            'g7_pp_return',
+        ],
     ];
 
     /** @var array<string, string> 키 => 그 키를 실제로 저장하는 소스 (이 확장 루트 기준) */
@@ -49,6 +52,8 @@ class ProvideNecessaryStorageKeysListenerTest extends PureTestCase
         'g7_guest_order_token' => '../../../templates/_bundled/sirsoft-basic/src/handlers/storageHandlers.ts',
         'g7_guest_order_number' => '../../../templates/_bundled/sirsoft-basic/src/handlers/storageHandlers.ts',
         'g7_guest_order_expires_at' => '../../../templates/_bundled/sirsoft-basic/src/handlers/storageHandlers.ts',
+        // 개인결제 복귀 표 — 결제 시작 응답이 심는 HttpOnly 쿠키
+        'g7_pp_return' => 'src/Support/PersonalPaymentReturnTicket.php',
     ];
 
     /**
@@ -97,7 +102,7 @@ class ProvideNecessaryStorageKeysListenerTest extends PureTestCase
         }
         $this->assertContains('other_ext_key', $result['localStorage']);
         $this->assertContains('other_ext.pending', $result['sessionStorage']);
-        $this->assertSame(['other_cookie'], $result['cookie']);
+        $this->assertContains('other_cookie', $result['cookie']);
         $this->assertSame(1, count(array_keys($result['localStorage'], $firstKey, true)));
     }
 

@@ -190,6 +190,14 @@ class PaymentCallbackController
             // authenticated close-report path records real window closures.
 
             // 클레임 추가결제(CP 채번)는 체크아웃이 아니라 신청서 상세로 돌려보낸다.
+            if ($this->bridge->isPersonalPaymentNumber($ordrIdxx)) {
+                $personalRedirect = $this->redirectPersonalWindowFailure($ordrIdxx, $isCancelled ? null : $resCd);
+
+                if ($personalRedirect !== null) {
+                    return $personalRedirect;
+                }
+            }
+
             if ($this->bridge->isClaimPaymentNumber($ordrIdxx)) {
                 $claimRedirect = $this->redirectClaimWindowFailure($ordrIdxx, $isCancelled ? null : $resCd);
 
@@ -207,7 +215,7 @@ class PaymentCallbackController
                 'error' => $resCd,
                 // 결제 건을 못 찾은 CP 콜백이 여기까지 떨어질 수 있다. PG 원문은 상점 사이트코드·내부
                 // 상태를 담고 이 경로는 비인증 브라우저 리다이렉트이므로, CP 번호일 때는 코드만 싣는다.
-                'message' => $this->bridge->isClaimPaymentNumber($ordrIdxx) ? null : $resMsg,
+                'message' => ($this->bridge->isClaimPaymentNumber($ordrIdxx) || $this->bridge->isPersonalPaymentNumber($ordrIdxx)) ? null : $resMsg,
                 'orderId' => $ordrIdxx,
             ]));
         }
@@ -223,6 +231,17 @@ class PaymentCallbackController
         // 클레임 추가결제(CP 채번)는 주문이 아니다 — 주문 분기를 태우면 order_not_found 로 끝난다.
         // 승인은 모듈 위임(필터 발화 → 이 플러그인의 승인 리스너)이고, 승인 금액 불일치는 KCP
         // 승인이 확정된 뒤의 거절이므로 취소 API 로 보상한다.
+        // 개인결제(PP 채번) — 승인은 모듈 위임(PersonalPaymentCallback), 결제번호 단위 락으로 직렬화한다.
+        if ($this->bridge->isPersonalPaymentNumber($ordrIdxx)) {
+            $personal = $this->findPersonalPaymentModel($ordrIdxx);
+
+            if (! $personal) {
+                return redirect($this->resolveFailUrl(['error' => 'personal_payment_not_found', 'orderId' => $ordrIdxx]));
+            }
+
+            return $this->approvePersonalPaymentSerialized('authCallback', $personal, $validated + ['cust_ip' => $custIp]);
+        }
+
         if ($this->bridge->isClaimPaymentNumber($ordrIdxx)) {
             $claimPayment = $this->findClaimPayment($ordrIdxx);
 
@@ -611,6 +630,13 @@ class PaymentCallbackController
             Log::warning('KCP: vbank deposit cancelled (op_cd=13)', [
                 'tno' => $tno, 'order_no' => $orderNo, 'noti_id' => $notiId, 'ipgm_mnyx' => $ipgmMny,
             ]);
+
+            return $this->kcpNotifyResponse();
+        }
+
+        // 개인결제(PP 채번) 입금 통보 — 발급 거래번호(tno)·금액을 모듈이 대조해 반영한다(닫힌 건은 「기한 후 입금」 기록).
+        if ($this->bridge->isPersonalPaymentNumber((string) $orderNo)) {
+            $this->bridge->recordPersonalPaymentDeposit((string) $orderNo, self::KCP_PROVIDER, (float) $ipgmMny, (string) $tno, null);
 
             return $this->kcpNotifyResponse();
         }

@@ -9,11 +9,12 @@
 import { readFileSync } from 'fs';
 import { resolve } from 'path';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { assertTrustedSdkUrl, buildInicisTaxAmounts, InicisUserFacingError, KNOWN_SDK_HOSTS, requestPaymentHandler, resolvePaymentErrorMessage } from '../../handlers/requestPayment';
+import { assertTrustedSdkUrl, buildInicisTaxAmounts, InicisUserFacingError, KNOWN_SDK_HOSTS, normalizePersonalPaymentData, requestPaymentHandler, resolvePaymentErrorMessage } from '../../handlers/requestPayment';
 import {
     clearMobilePaymentReturnPending,
     consumeMobilePaymentReturnPending,
 } from '../../paymentDomCleanup';
+import { clearStandardPaymentCloseReportContext, handleStandardPaymentWindowClosed } from '../../paymentCloseMessageListener';
 
 /** 서버(client-config)가 사이트 주소로 만들어 내려주는 결과 수신 주소의 origin */
 const SITE_ORIGIN = 'https://shop.example.test';
@@ -1237,5 +1238,140 @@ describe('resolvePaymentErrorMessage — 화면에 보일 결제 오류 문구',
         };
         expect(resolvePaymentErrorMessage(new Error('KG Inicis live standard payment is not configured.'))).toBe('Could not start the payment. Please try again in a moment.');
         expect(resolvePaymentErrorMessage(new Error('Network Error'))).toBe('Could not start the payment. Please try again in a moment.');
+    });
+});
+
+/**
+ * 개인결제(PP…) 결제 링크 복귀
+ *
+ * 서버가 개인결제 결제 데이터에 `payment_context='personal_payment'`·`return_url`(결제 링크 화면)을 싣는다. 결제창을 닫으면
+ * 체크아웃이 아니라 그 주소로 돌아가고, 결제창을 열기 전 실패는 주문서 오류 모달을 열지 않고 문구를 담아 던진다(결제 링크
+ * 화면 핸들러가 받는다). 다른 맥락의 `return_url` 은 복귀 주소로 쓰지 않는다.
+ */
+describe('requestPaymentHandler — 개인결제(PP) 결제 링크 복귀', () => {
+    const RETURN_URL = `${SITE_ORIGIN}/pay/link-token-1?pp_result=cancelled`;
+    const PP_PAYMENT = {
+        payment_method: 'card',
+        order_number: 'PP20261220000001',
+        order_name: '개인결제',
+        amount: 5000,
+        payment_context: 'personal_payment',
+        return_url: RETURN_URL,
+    };
+    const CLIENT_CONFIG = {
+        data: {
+            mid: 'INIpayTest',
+            sdk_url: 'https://stgstdpay.inicis.com/stdjs/INIStdPay.js',
+            japan_enabled: false,
+            japan_mid: '',
+            use_escrow: false,
+            use_credit_point: false,
+            callback_urls: {
+                signature: '/api/plugins/sirsoft-pay_kginicis/payment/signature',
+                close_report: `${SITE_ORIGIN}/api/plugins/sirsoft-pay_kginicis/payment/close-report`,
+                callback: `${SITE_ORIGIN}/plugins/sirsoft-pay_kginicis/payment/callback`,
+                close: `${SITE_ORIGIN}/plugins/sirsoft-pay_kginicis/payment/close`,
+            },
+        },
+    };
+
+    let originalLocation: Location;
+    let originalUserAgent: PropertyDescriptor | undefined;
+    let hrefSet: string[];
+    let apiGet: ReturnType<typeof vi.fn>;
+    let apiPost: ReturnType<typeof vi.fn>;
+    let modalOpen: ReturnType<typeof vi.fn>;
+    let paySpy: ReturnType<typeof vi.fn>;
+
+    beforeEach(() => {
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        vi.spyOn(console, 'info').mockImplementation(() => {});
+        originalLocation = window.location;
+        hrefSet = [];
+        Object.defineProperty(window, 'location', {
+            value: {
+                origin: SITE_ORIGIN,
+                pathname: '/pay/link-token-1',
+                search: '',
+                get href() { return `${SITE_ORIGIN}/pay/link-token-1`; },
+                set href(v: string) { hrefSet.push(v); },
+            },
+            configurable: true,
+            writable: true,
+        });
+        originalUserAgent = Object.getOwnPropertyDescriptor(window.navigator, 'userAgent');
+        Object.defineProperty(window.navigator, 'userAgent', {
+            value: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0)',
+            configurable: true,
+        });
+        apiGet = vi.fn().mockResolvedValue(CLIENT_CONFIG);
+        apiPost = vi.fn().mockResolvedValue({ data: { signature: 's', verification: 'v', mKey: 'm' } });
+        modalOpen = vi.fn();
+        paySpy = vi.fn();
+        (window as any).INIStdPay = { pay: paySpy };
+        (window as Record<string, unknown>).G7Core = {
+            api: { get: apiGet, post: apiPost },
+            state: { setLocal: vi.fn() },
+            modal: { open: modalOpen },
+        };
+        clearStandardPaymentCloseReportContext();
+    });
+
+    afterEach(() => {
+        Object.defineProperty(window, 'location', { value: originalLocation, configurable: true, writable: true });
+        if (originalUserAgent) {
+            Object.defineProperty(window.navigator, 'userAgent', originalUserAgent);
+        }
+        delete (window as any).INIStdPay;
+        delete (window as Record<string, unknown>).G7Core;
+        document.body.innerHTML = '';
+        clearStandardPaymentCloseReportContext();
+        vi.restoreAllMocks();
+    });
+
+    // @scenario flow=personal_payment
+    // @effects personal_payment_return_url_becomes_the_window_return
+    it('payment_context=personal_payment 일 때만 return_url 을 결제창 복귀 주소로 옮긴다', () => {
+        const pp: Record<string, unknown> = { ...PP_PAYMENT };
+        normalizePersonalPaymentData(pp as never);
+        expect(pp.claim_cancel_return_url).toBe(RETURN_URL);
+
+        const other: Record<string, unknown> = { ...PP_PAYMENT, payment_context: 'order' };
+        normalizePersonalPaymentData(other as never);
+        expect(other.claim_cancel_return_url).toBeUndefined();
+
+        const empty: Record<string, unknown> = { ...PP_PAYMENT, return_url: '' };
+        normalizePersonalPaymentData(empty as never);
+        expect(empty.claim_cancel_return_url).toBeUndefined();
+    });
+
+    // @scenario flow=personal_payment
+    // @effects personal_payment_window_close_returns_to_the_link_page
+    it('PC 결제창을 닫으면 주문 닫힘 보고 없이 결제 링크 화면(return_url)으로 돌아간다', async () => {
+        await requestPaymentHandler({ params: { pgPaymentData: { ...PP_PAYMENT } } });
+
+        expect(paySpy).toHaveBeenCalledTimes(1);
+        expect(apiPost).toHaveBeenCalledWith(
+            expect.stringContaining('/plugins/sirsoft-pay_kginicis/payment/signature'),
+            expect.objectContaining({ oid: 'PP20261220000001', price: 5000 }),
+        );
+
+        handleStandardPaymentWindowClosed('inicis-close-url');
+        await new Promise((resolve) => setTimeout(resolve, 0));
+
+        expect(hrefSet).toEqual([RETURN_URL]);
+        expect(apiPost).not.toHaveBeenCalledWith(expect.stringContaining('close-report'), expect.anything());
+    });
+
+    // @scenario flow=personal_payment
+    // @effects personal_payment_entry_failure_is_handed_to_the_link_page
+    it('결제창을 열기 전 실패는 주문서 오류 모달을 열지 않고 문구를 담아 결제 링크 화면에 넘긴다', async () => {
+        apiGet.mockResolvedValue({});
+
+        await expect(requestPaymentHandler({ params: { pgPaymentData: { ...PP_PAYMENT } } }))
+            .rejects.toThrow('결제 설정을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.');
+
+        expect(modalOpen).not.toHaveBeenCalled();
+        expect(paySpy).not.toHaveBeenCalled();
     });
 });

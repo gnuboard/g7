@@ -1,4 +1,4 @@
-// e2e:allow 결제창 수단을 서버가 저장한 결제수단으로 정하도록 바로잡은 것이다. PG 결제창은 외부 테스트 서버라 spec 으로 재현하지 않고, NHN KCP 테스트 상점에서 신용카드와 가상계좌 결제창을 실제로 열어 확인했다(단위 테스트가 결정 함수를 잠근다). 면세 금액 상한은 Vitest 단언으로 잠근다 — 마일리지를 과세분보다 많이 쓴 면세 혼합 결제는 실계약 상점에서만 재현된다. / 클레임 추가결제의 결제창 열기 전 실패를 신청서로 넘김(문구를 담아 throw) — 외부 PG 결제창이라 spec 으로 재현하지 않고 Chrome MCP 실측(이력 20261114_0354 매트릭스 T2, T4-c, T8-e~g)과 Vitest 로 고정한다.
+// e2e:allow 결제창 수단을 서버가 저장한 결제수단으로 정하도록 바로잡은 것이다. PG 결제창은 외부 테스트 서버라 spec 으로 재현하지 않고, NHN KCP 테스트 상점에서 신용카드와 가상계좌 결제창을 실제로 열어 확인했다(단위 테스트가 결정 함수를 잠근다). 면세 금액 상한은 Vitest 단언으로 잠근다 — 마일리지를 과세분보다 많이 쓴 면세 혼합 결제는 실계약 상점에서만 재현된다. / 클레임 추가결제의 결제창 열기 전 실패를 신청서로 넘김(문구를 담아 throw) — 외부 PG 결제창이라 spec 으로 재현하지 않고 Chrome MCP 실측(이력 20261114_0354 매트릭스 T2, T4-c, T8-e~g)과 Vitest 로 고정한다. / 개인결제(PP) 결제창 복귀·닫힘 보고(normalizePersonalPaymentData·reportPersonalPaymentClosed) — 외부 PG 결제창이라 spec 대신 헤드리스 실측과 Vitest 로 고정한다.
 /**
  * 토스페이먼츠 결제창 호출 핸들러
  *
@@ -53,6 +53,10 @@ interface PgPaymentData {
     claim_type?: string;
     claim_number?: string | null;
     claim_cancel_return_url?: string;
+    // 개인결제(PP…)에만 실린다 — 서버가 결제창을 닫았을 때 돌아갈 결제 링크 주소와 시도 닫기 보고 주소를 만들어 준다.
+    payment_context?: string;
+    return_url?: string;
+    close_report_url?: string;
 }
 
 interface RequestPaymentParams {
@@ -389,6 +393,38 @@ function reportPaymentError(G7Core: any, pgPaymentData: PgPaymentData, message: 
 }
 
 /**
+ * 개인결제(PP…) 결제 데이터를 클레임 추가결제와 같은 복귀 경로로 맞춥니다.
+ *
+ * 개인결제도 주문서가 아닌 화면(결제 링크 화면)에서 열리고, 결제창을 닫으면 그 화면으로 돌아가야 한다 — 클레임 추가결제와 같다.
+ * 서버가 준 복귀 주소(`return_url`)를 클레임 복귀 키에 옮겨 담아, 결제창 닫힘·시작 전 실패 처리를 그 경로 그대로 탄다.
+ *
+ * @param pgPaymentData 결제 데이터 (제자리에서 고친다)
+ */
+export function normalizePersonalPaymentData(pgPaymentData: PgPaymentData): void {
+    if (pgPaymentData.payment_context === 'personal_payment' && typeof pgPaymentData.return_url === 'string' && pgPaymentData.return_url !== '') {
+        pgPaymentData.claim_cancel_return_url = pgPaymentData.return_url;
+    }
+}
+
+/**
+ * 개인결제 결제창을 닫았음을 서버에 알립니다. (그 시도만 닫고 보류 마일리지를 돌려준다 — 실패해도 복귀는 막지 않는다)
+ *
+ * @param G7Core 코어 전역
+ * @param pgPaymentData 결제 데이터
+ */
+export async function reportPersonalPaymentClosed(G7Core: any, pgPaymentData: PgPaymentData): Promise<void> {
+    if (pgPaymentData.payment_context !== 'personal_payment' || !pgPaymentData.close_report_url) {
+        return;
+    }
+
+    try {
+        await G7Core?.api?.post?.(pgPaymentData.close_report_url, { code: 'USER_CANCEL' });
+    } catch (e) {
+        console.warn('[sirsoft-tosspayments] personal payment close report failed', e);
+    }
+}
+
+/**
  * 토스페이먼츠 결제창 호출 핸들러
  *
  * ActionDispatcher는 커스텀 핸들러를 (action, context) 시그니처로 호출합니다.
@@ -405,6 +441,8 @@ export async function requestPaymentHandler(action: any, _context?: any): Promis
         console.error('[sirsoft-tosspayments] pgPaymentData is required');
         return;
     }
+
+    normalizePersonalPaymentData(pgPaymentData);
 
     const G7Core = (window as any).G7Core;
 
@@ -569,6 +607,7 @@ export async function requestPaymentHandler(action: any, _context?: any): Promis
                 G7Core?.state?.setLocal?.({ isSubmittingOrder: false });
                 // 서버가 주는 신청서 상세 주소는 앱 내 경로(`/mypage/...`)라 사이트 마운트 접두사를 붙여 이동한다
                 // (절대 URL·이미 접두사가 붙은 값은 그대로 — 멱등).
+                await reportPersonalPaymentClosed(G7Core, pgPaymentData);
                 window.location.href = sitePath(claimReturnUrl);
 
                 return;

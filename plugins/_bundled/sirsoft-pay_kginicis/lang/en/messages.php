@@ -7,6 +7,7 @@ return [
     'vbank_close_reason' => 'Order cancelled before deposit',
     'errors' => [
         'cash_receipt_issue_failed' => 'Failed to issue cash receipt.',
+        'cash_receipt_buyer_email_required' => 'An email address is required to issue a cash receipt. Enter the recipient email or the email in the shop basic information.',
         'order_not_found' => 'Order not found.',
         'cbt_failed' => 'Failed to process the cross-border payment.',
         'payment_failed' => 'Payment could not be completed. Please try again in a moment.',
@@ -167,6 +168,8 @@ return [
         'cbt_not_configured' => 'Japan CBT payment is not configured.',
         'cbt_token_invalid' => 'CBT checkout token verification failed. Please start the payment again.',
         'claim_amount_mismatch' => 'Payment amount does not match the claim payment amount.',
+        'personal_payment_not_found' => 'Personal payment not found.',
+        'personal_payment_not_payable' => 'This personal payment is not awaiting payment.',
         'claim_payment_not_found' => 'Claim payment not found.',
         'claim_payment_not_payable' => 'This claim payment cannot be paid.',
         'credentials_not_configured' => 'KG Inicis payment credentials are not configured.',
@@ -177,5 +180,8 @@ return [
         'ownership_verification_failed' => 'Order ownership verification failed.',
         'timestamp_stale' => 'The request timestamp is stale or invalid. Please start the payment again.',
         'too_many_requests' => 'Too many requests. Please try again later.',
+    ],
+    'personal_payment' => [
+        'cbt_not_supported' => 'Overseas (JPY) payment is not available for personal payments.',
     ],
 ];

@@ -83,6 +83,9 @@ const GUEST_SCOPE_LINK_EXCEPTIONS: Array<{ file: string; href: string; reason: s
     href: "{{(_local.claimDetailPathBase ?? '') + '/' + (claim.claim_number ?? '')}}",
     reason: '새 창 상세 번호 링크 — `claimDetailLinkMode: new_window` 는 회원 주문 상세 셸만 세우고 비회원 셸은 same_window(단추)',
   },
+  // 주문 상세 「추가 결제」 칸 — 결제 링크 화면은 링크 토큰이 권한인 공개 화면이라 비회원 조회 토큰과 무관하다(새 탭으로 열어도 그대로 열린다).
+  { file: 'partials/mypage/personal_payments/_row.json', href: '{{pp.link_url}}', reason: '개인결제 결제 링크(링크 토큰이 권한인 공개 화면) — 조회 토큰과 무관' },
+  { file: 'partials/mypage/personal_payments/_row.json', href: '{{pp.receipt_url}}', reason: '결제사 영수증(바깥 사이트, 새 창) — 조회 토큰과 무관' },
 ];
 
 /**

@@ -307,6 +307,16 @@
       }
     },
     {
+      "_comment": "개인결제 결제 링크 — 운영자가 보낸 링크로 로그인 없이 결제한다. 링크 토큰(추측 불가 43자)이 권한이라 auth_required 는 false 다. 주소 모양은 서버측 SSoT(PersonalPaymentUrl::link)와 같아야 한다.",
+      "path": "/{{_global.modules?.['sirsoft-ecommerce']?.basic_info?.no_route ? '' : (_global.modules?.['sirsoft-ecommerce']?.basic_info?.route_path ?? 'shop')}}/personal-payment/:token",
+      "layout": "shop/personal_payment",
+      "requires": {"modules": ["sirsoft-ecommerce"]},
+      "auth_required": false,
+      "meta": {
+        "title": "$t:user.shop.personal_payment_title"
+      }
+    },
+    {
       "path": "/{{_global.modules?.['sirsoft-ecommerce']?.basic_info?.no_route ? '' : (_global.modules?.['sirsoft-ecommerce']?.basic_info?.route_path ?? 'shop')}}/reorder/:id",
       "layout": "shop/reorder",
       "requires": {"modules": ["sirsoft-ecommerce"]},
@@ -413,6 +423,16 @@
       "auth_required": true,
       "meta": {
         "title": "$t:user.mypage.claim_detail_title"
+      }
+    },
+    {
+      "_comment": "개인결제 목록 — 마이페이지 탭 '개인결제' 의 목적지. 상태 고르기는 ?status= 로 왕복한다. 주소는 서버측 SSoT(PersonalPaymentUrl::mypage)와 같아야 한다.",
+      "path": "/mypage/personal-payments",
+      "layout": "mypage/personal_payments",
+      "requires": {"modules": ["sirsoft-ecommerce"]},
+      "auth_required": true,
+      "meta": {
+        "title": "$t:user.mypage.personal_payments_title"
       }
     },
     {

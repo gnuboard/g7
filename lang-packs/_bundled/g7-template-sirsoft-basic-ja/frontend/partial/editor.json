@@ -1343,6 +1343,8 @@
     "label": "ラベル",
     "shop_labels": "ラベルチップ一覧",
     "boardGroup": "掲示板グループ",
-    "groupLatest": "グループ掲示板の最新投稿"
+    "groupLatest": "グループ掲示板の最新投稿",
+    "personalPayment": "個別決済の決済画面",
+    "personalPayments": "個別決済一覧"
   }
 }

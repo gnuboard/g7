@@ -1,0 +1,28 @@
+<!-- 주문 상세의 「추가 결제(개인결제)」 구역. 이 주문에 연결해 만든 개인결제를 따로 보여 준다 —
+  원 주문의 금액·환불 계산에는 합치지 않는다. 연결된 건이 없거나 개인결제 열람 권한이 없으면(403 → 빈 목록) 구역 전체를 그리지 않는다.
+  줄을 누르면 그 개인결제의 관리자 상세로 간다. -->
+<partial description="Order Detail - Linked Personal Payments">
+  <div data-ref="section_personal_payments" data-if="{{(orderPersonalPayments?.data?.data ?? []).length &gt; 0}}" data-section-id="personal_payments">
+    <div data-ref="personal_payments_card" class="ecommerce-admin-card ecommerce:mt-6">
+      <div class="ecommerce-flex-between ecommerce:gap-3 ecommerce:flex-wrap ecommerce:mb-4">
+        <h2 class="ecommerce:text-lg ecommerce:font-bold ecommerce:text-gray-900 ecommerce:dark:text-gray-100">$t:sirsoft-ecommerce.admin.order.detail.personal_payments.title</h2>
+        <span class="ecommerce-text-hint">$t:sirsoft-ecommerce.admin.order.detail.personal_payments.notice</span>
+      </div>
+      <div data-ref="personal_payments_rows" class="ecommerce-stack-tight">
+        <!-- 연결 개인결제 한 줄 — 번호·내용·금액·상태·만든 날. 줄 전체가 상세로 가는 링크다. -->
+        <a data-each="ppRow, ppIdx in {{orderPersonalPayments?.data?.data ?? []}}" data-testid="{{'order-personal-payment-row-' + ppRow.payment_number}}" href="{{'/admin/ecommerce/personal-payment/' + ppRow.payment_number}}" class="ecommerce:flex ecommerce:flex-col ecommerce:gap-2 ecommerce:border ecommerce:border-gray-200 ecommerce:dark:border-gray-700 ecommerce:rounded-lg ecommerce:p-3 ecommerce:hover:bg-gray-50 ecommerce:dark:hover:bg-gray-700/50">
+          <responsive on="641-" class-merge="ecommerce:flex-row ecommerce:items-center ecommerce:gap-4"/>
+          <on type="click">
+            <navigate path="{{'/admin/ecommerce/personal-payment/' + ppRow.payment_number}}"/>
+          </on>
+          <span class="ecommerce:font-semibold ecommerce:text-gray-900 ecommerce:dark:text-gray-100 ecommerce:whitespace-nowrap">{{ppRow.payment_number}}</span>
+          <span class="ecommerce:flex-1 ecommerce:min-w-0 ecommerce:truncate ecommerce:text-gray-700 ecommerce:dark:text-gray-300">{{ppRow.title}}</span>
+          <span class="ecommerce:font-medium ecommerce:text-gray-900 ecommerce:dark:text-gray-100 ecommerce:whitespace-nowrap">{{ppRow.amount_formatted}}</span>
+          <!-- 서버 변이(status_variant) 중 배지가 모르는 neutral 은 기본 회색으로(개인결제 목록과 같은 정규화) -->
+          <status-badge data-type="composite" status="{{ppRow.status_variant === 'neutral' ? 'default' : (ppRow.status_variant || 'default')}}" label="{{ppRow.status_label || ppRow.status || ''}}" :showIcon="false"/>
+          <span class="ecommerce-text-hint ecommerce:whitespace-nowrap">{{ppRow.created_at}}</span>
+        </a>
+      </div>
+    </div>
+  </div>
+</partial>

@@ -1,4 +1,4 @@
-// e2e:allow 스크롤 추적 탭 판정(맨 위 첫 탭·기준선 판정·스크롤바 끌기 고정 해제) — 라이브 검증은 Chrome MCP T1~T7 매트릭스(대시보드 맨 위·구역 머리 5곳·맨 아래·스크롤바·탭 클릭 4회, 이력 문서), 단위 회귀는 TabNavigationScroll.test.tsx 「스크롤 영역 맨 위」·「기준선」·「스크롤바 끌기」.
+// e2e:allow 스크롤 추적 탭 판정(맨 위 첫 탭·기준선 판정·스크롤바 끌기 고정 해제) — 라이브 검증은 Chrome MCP T1~T7 매트릭스(대시보드 맨 위·구역 머리 5곳·맨 아래·스크롤바·탭 클릭 4회, 이력 문서), 단위 회귀는 TabNavigationScroll.test.tsx 「스크롤 영역 맨 위」·「기준선」·「스크롤바 끌기」·「고정 막대 실제 높이」.
 import { describe, it, expect, vi, beforeEach, afterEach, type Mock } from 'vitest';
 import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
 import { TabNavigationScroll, Tab } from '../TabNavigationScroll';
@@ -1236,6 +1236,121 @@ describe('TabNavigationScroll', () => {
       fireEvent.click(screen.getByRole('button', { name: /목록설정/ }));
       expect(screen.getByText('기본정보 ●')).toBeInTheDocument();
       expect(screen.queryByText('목록설정 ●')).not.toBeInTheDocument();
+    });
+  });
+
+  /**
+   * 고정 탭 막대의 실제 높이 — 탭이 줄을 넘겨 막대가 높아지면(회원 상세 1440 두 줄 85px·1024 세 줄 131px)
+   * 레이아웃의 고정 오프셋으로는 구역 머리가 막대 밑에 가리거나 멀리 선다. 막대가 스스로 고정이면 부품이 높이를 재서
+   * 「막대 아래끝 + 17px」보다 작게 서지 않게 하고, 레이아웃 값은 하한으로 남긴다(이중 가산 없음).
+   */
+  describe('고정 막대 실제 높이', () => {
+    const stickBar = (bar: HTMLElement, height: number) => {
+      bar.getBoundingClientRect = () => ({ top: 0, bottom: height, height, left: 0, right: 0, width: 0, x: 0, y: 0, toJSON: () => ({}) }) as DOMRect;
+    };
+
+    /**
+     * @scenario case=c42
+     * @effects tab_navigation_scrolls, tab_nav_sticky_bar_measured_offset
+     */
+    it('스스로 고정된 막대가 두 줄(85px)이면 이동 오프셋은 막대 아래끝 + 17 = 102', () => {
+      render(<TabNavigationScroll tabs={mockTabs} scrollOffset={56} style={{ position: 'sticky', top: 0 }} />);
+      stickBar(screen.getByRole('tablist'), 85);
+
+      fireEvent.click(getTabButton('목록설정')!);
+
+      expect(scrollHandler.scrollToSectionHandler).toHaveBeenCalledWith(
+        { params: expect.objectContaining({ targetId: 'tab_content_list', offset: 102 }) },
+        {}
+      );
+    });
+
+    /**
+     * @scenario case=c43
+     * @effects tab_navigation_scrolls, tab_nav_sticky_bar_measured_offset
+     */
+    it('한 줄(39px) 고정 막대는 레이아웃 값 56 그대로 — 측정값(56)과 더해지지 않는다', () => {
+      render(<TabNavigationScroll tabs={mockTabs} scrollOffset={56} style={{ position: 'sticky', top: 0 }} />);
+      stickBar(screen.getByRole('tablist'), 39);
+
+      fireEvent.click(getTabButton('목록설정')!);
+
+      expect(scrollHandler.scrollToSectionHandler).toHaveBeenCalledWith(
+        { params: expect.objectContaining({ offset: 56 }) },
+        {}
+      );
+    });
+
+    /**
+     * 부모 sticky_header 안 하위 탭(환경설정·게시판 설정·GDPR)은 막대 자신이 고정이 아니다 — 레이아웃 값만 쓴다.
+     *
+     * @scenario case=c44
+     * @effects tab_navigation_scrolls, tab_nav_sticky_bar_measured_offset
+     */
+    it('막대 자신이 고정이 아니면 높이와 무관하게 레이아웃 값(180)을 쓴다', () => {
+      render(<TabNavigationScroll tabs={mockTabs} scrollOffset={180} />);
+      stickBar(screen.getByRole('tablist'), 131);
+
+      fireEvent.click(getTabButton('목록설정')!);
+
+      expect(scrollHandler.scrollToSectionHandler).toHaveBeenCalledWith(
+        { params: expect.objectContaining({ offset: 180 }) },
+        {}
+      );
+    });
+
+    /**
+     * @scenario case=c45
+     * @effects tab_navigation_scrolls, tab_nav_sticky_bar_measured_offset
+     */
+    it('좁은 화면 「섹션 이동」 상자(65px)도 재서, 레이아웃 값 56 보다 큰 82 로 선다', () => {
+      setMobile();
+      const { container } = render(<TabNavigationScroll tabs={mockTabs} scrollOffset={56} style={{ position: 'sticky', top: 0 }} />);
+      stickBar(container.firstElementChild as HTMLElement, 65);
+
+      fireEvent.click(screen.getByRole('button', { name: /기본정보/ }));
+      fireEvent.click(screen.getByText('목록설정'));
+
+      expect(scrollHandler.scrollToSectionHandler).toHaveBeenCalledWith(
+        { params: expect.objectContaining({ targetId: 'tab_content_list', offset: 82 }) },
+        {}
+      );
+    });
+
+    /**
+     * 스크롤 추적 기준선도 막대 아래끝부터 잰다 — 세 줄(131px) 막대면 기준선 = 131 + 160 = 291.
+     * 레이아웃 값 56 으로만 재면 기준선 216 이라 막대 밑 250 에 머리가 온 구역을 놓친다.
+     *
+     * @scenario case=c46
+     * @effects tab_nav_scroll_spy_activates_visible_section, tab_nav_sticky_bar_measured_offset
+     */
+    it('스크롤 추적 기준선이 고정 막대의 실제 아래끝을 따른다', async () => {
+      const container = document.createElement('div');
+      container.id = 'spy_container_bar';
+      Object.defineProperty(container, 'scrollTop', { value: 800, configurable: true });
+      Object.defineProperty(container, 'scrollHeight', { value: 3000, configurable: true });
+      Object.defineProperty(container, 'clientHeight', { value: 800, configurable: true });
+      container.getBoundingClientRect = () => ({ top: 0, bottom: 800, height: 800 }) as DOMRect;
+      document.body.appendChild(container);
+      const rects: Record<string, Partial<DOMRect>> = {
+        tab_content_basic: { top: -600, bottom: 250, height: 850 },
+        tab_content_list: { top: 250, bottom: 900, height: 650 },
+        tab_content_permissions: { top: 900, bottom: 1800, height: 900 },
+      };
+      (global.document.getElementById as Mock).mockImplementation((id: string) => {
+        if (rects[id]) {
+          return { id, getBoundingClientRect: () => rects[id] } as unknown as HTMLElement;
+        }
+        return realGetElementById(id) ?? ({ id } as HTMLElement);
+      });
+
+      render(<TabNavigationScroll tabs={mockTabs} enableScrollSpy={true} activeTabId="basic" scrollContainerId="spy_container_bar" scrollSpyOffset={56} style={{ position: 'sticky', top: 0 }} />);
+      stickBar(screen.getByRole('tablist'), 131);
+
+      container.dispatchEvent(new Event('scroll'));
+      await waitFor(() => expect(getTabButton('목록설정')).toHaveClass('tab-btn-default-active'));
+
+      container.remove();
     });
   });
 });

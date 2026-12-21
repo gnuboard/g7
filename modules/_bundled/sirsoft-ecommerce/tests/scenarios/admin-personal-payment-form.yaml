@@ -1,0 +1,42 @@
+feature: 관리자 개인결제 만들기·수정 화면
+
+description: |
+  개인결제 작성 화면은 `route.id` 유무로 만들기/수정을 겸한다. 만들기는 작성 기본값(form-meta)과
+  `?order=`(주문에서 만들기)·`?copy=`(복제) prefill 로 폼을 심고, 수정은 상세 응답으로 폼과 원본을 함께 심어
+  바뀐 칸을 표시한다. 받는 사람은 회원(코어 회원 검색 드롭다운 + 스냅숏) 또는 비회원(이름·휴대폰 필수)이고,
+  결제수단은 개인결제 설정에서 고른 수단 중 지금 켜진 것만 고른다(S8). 수정할 수 없는 상태·409 는 폼 대신
+  사유별 안내 상자다(H-2c).
+
+  조용히 깨지는 지점:
+    - 기한을 날짜·시각으로 나눈 채 합치지 않으면 서버가 사이트 시간대 'Y-m-d H:i' 를 받지 못한다.
+    - 비회원으로 바꾼 뒤에도 회원 uuid·마일리지 값이 본문에 남으면 앞 사람의 적립·사용 허용이 따라간다.
+    - 지금 고를 수 없는 저장 수단을 체크 상태로 두면 저장이 422 로 막힌다 — 잠금 줄로만 보이고 본문에서 빠져야 한다.
+    - 바뀐 칸이 0개인데 [저장] 이 열려 있으면 의미 없는 수정 로그·재발송 안내가 생긴다.
+    - 409 stale 뒤 [다시 불러오기] 가 입력을 남기면 옛 값으로 다시 덮어쓴다.
+
+axes:
+  # 화면 모드(create·edit·copy)와 구역을 한 축으로 묶는다 — 구역마다 의미 있는 모드가 정해져 있어 교차곱은 대부분 빈 조합이다
+  area: [create_recipient, create_defaults, copy_defaults, create_methods, create_mileage, create_order_link, create_save, edit_save, edit_defaults, edit_changes, edit_blocked]
+
+effects:
+  - member_guest_branch_fields                      # 회원/비회원에 따라 칸이 갈리고 전환 시 회원·마일리지 값을 비운다
+  - member_dropdown_searches_core_users             # 회원 드롭다운이 코어 회원 검색을 부르고 고르면 스냅숏을 채운다
+  - create_defaults_from_form_meta                  # 작성 기본값(수단 전부·기본 기한)으로 폼을 심는다
+  - order_prefill_fills_form                        # ?order= prefill 과 「주문에서 만들고 있습니다」 안내
+  - copy_prefill_fills_form                         # ?copy= prefill(고를 수 없는 수단 제외)과 복제 안내
+  - no_creatable_method_locks_save                  # 작성 가능 수단 0개 → 경고 + 설정 바로가기 + 저장 잠금
+  - mileage_fields_only_for_member                  # 마일리지 칸은 회원 + 사이트 마일리지 켜짐일 때만, 기본 적립 재계산 조건
+  - order_link_and_unlink                           # [주문 연결] 창 → 페이지 폼 반영, [해제]
+  - order_search_modal_uses_admin_order_api         # 주문 찾기 창이 관리자 주문 목록 API 로 검색·행 선택
+  - save_body_shape                                 # 저장 본문(기한 합치기·비회원 값 정리·PUT 낙관적 잠금)
+  - field_errors_from_422                           # 422 칸 오류와 오류 코드 문구
+  - after_save_navigates_to_detail                  # 저장 뒤 상세로, 다시 보내기 안내 조건 전달
+  - edit_fills_saved_values                         # 수정 모드 저장값 채움과 빠진 수단 잠금 줄
+  - changed_fields_marked_and_save_locked_without_changes # 바뀐 칸 표시, 0개면 저장 잠금
+  - leave_confirm_when_changed                      # [취소] 나가기 확인 창
+  - not_editable_info_box_per_reason                # 수정 불가 사유별 안내 상자와 다음 행동
+  - stale_conflict_reload                           # 409 stale·not_editable → 안내 상자 + 다시 불러오기
+  - no_sample_values_or_member_modal                # 예시 값·회원 검색 창 제거, 새 권한
+
+test_files:
+  - modules/_bundled/sirsoft-ecommerce/resources/js/__tests__/layouts/admin-personal-payment-form.test.tsx

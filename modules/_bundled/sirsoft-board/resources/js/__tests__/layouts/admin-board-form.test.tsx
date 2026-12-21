@@ -592,3 +592,24 @@ describe('admin_board_form/_tab_permissions.json', () => {
         expect(expr).toContain('u.uuid');
     });
 });
+
+/**
+ * 탭 막대 이동 오프셋 — 탭 막대는 이미 스크롤 영역 맨 위에 고정(board-sticky-tab-nav)이지만, 이동 오프셋이 부품 기본값 120 이라
+ * 탭을 누르면 구역 머리가 고정 탭 아래 약 80px 떨어져 섰다(1440 실측 81px). 이커머스 상세·상품 폼과 같은 값으로 맞춘다.
+ */
+describe('admin_board_form.json 탭 막대 이동 오프셋', () => {
+    // @scenario case=tab_navigation_offset
+    // @effects board_form_tab_jump_lands_below_sticky_nav
+    it('스크롤 영역을 알리고 이동·추적 오프셋이 고정 탭 높이에 맞다 (넓은 화면 56/56, 767 이하 84/80)', () => {
+        const nav = findById(boardForm, 'tab_navigation');
+        expect(nav).not.toBeNull();
+        expect(nav.name).toBe('TabNavigationScroll');
+        expect(String(nav.props?.className ?? '').split(/\s+/)).toContain('board-sticky-tab-nav');
+        // 스크롤은 관리자 상단 바 아래 right_content_area 가 한다 — 추적·이동 모두 그 영역 기준
+        expect(nav.props?.scrollContainerId).toBe('right_content_area');
+        // 넓은 화면 탭 줄 약 40px → 56, 좁은 화면 「섹션 이동」 상자 약 66px → 84/80 (종전 120 은 고정 탭 아래 80px 틈)
+        expect(nav.props?.scrollOffset).toBe(56);
+        expect(nav.props?.scrollSpyOffset).toBe(56);
+        expect(nav.responsive?.['-767']?.props).toEqual({ scrollOffset: 84, scrollSpyOffset: 80 });
+    });
+});

@@ -780,7 +780,8 @@ class NotificationHookListener implements HookListenerInterface
 
         $guest = $context['guest_recipient'] ?? null;
         if (is_array($guest) && trim((string) ($guest['email'] ?? '')) === '') {
-            return 'guest_email_empty';
+            // 휴대폰 키를 싣는 확장(7.2.3+)은 이메일·휴대폰이 모두 없을 때만 여기에 온다 — 휴대폰이 있으면 수신자가 만들어진다.
+            return array_key_exists('phone', $guest) ? 'guest_contact_empty' : 'guest_email_empty';
         }
 
         return 'no_recipient_resolved';

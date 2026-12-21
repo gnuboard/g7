@@ -7,16 +7,16 @@
  *     - _tab_language_currency.json: default_language picker 의 value fallback
  *
  * (2) 정적 ko/en/ja 3버튼 구조: 새 언어팩(ja/zh 등) 추가 시 미반영
- *     - _partial_common_info_form.json / _partial_common_info_detail.json
- *       (메인 배너 시안 화면의 같은 가드는 그 화면을 지우며 함께 뺐다)
- *     → $locales iteration 으로 동적 그리도록 재구조화 (참조: sirsoft-page admin_page_detail unified_lang_tabs)
+ *     - 이 가드가 지키던 공통정보 옛 폼·상세 조각(지금은 `_panel_form`·`_panel_view` 가 대신한다)은 어떤 레이아웃도
+ *       포함하지 않는 고아라 지웠다(메인 배너 시안 화면의 같은 가드도 그 화면을 지우며 뺐다).
+ *     → 지금은 이커머스 레이아웃 전체를 모집단으로 정적 activeLanguageTab === ko/en/ja 분기가 되살아나지 않는지만 잰다.
  */
 
 import { describe, it, expect } from 'vitest';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { join, relative, resolve } from 'node:path';
 
 import tabLanguageCurrency from '../../../layouts/admin/partials/admin_ecommerce_settings/_tab_language_currency.json';
-import commonInfoForm from '../../../layouts/admin/partials/admin_ecommerce_product_common_info_index/_partial_common_info_form.json';
-import commonInfoDetail from '../../../layouts/admin/partials/admin_ecommerce_product_common_info_index/_partial_common_info_detail.json';
 
 describe('이커머스 모듈 — 단순 locale fallback 회귀 가드', () => {
     // @scenario case=default_language_fallback
@@ -28,33 +28,24 @@ describe('이커머스 모듈 — 단순 locale fallback 회귀 가드', () => {
     });
 });
 
-describe('이커머스 모듈 — 정적 ko/en/ja 언어 탭 → $locales iteration 회귀 가드', () => {
-    const dynamicTabLayouts: Array<[string, unknown]> = [
-        ['_partial_common_info_form.json', commonInfoForm],
-        ['_partial_common_info_detail.json', commonInfoDetail],
-    ];
+describe('이커머스 모듈 — 정적 ko/en/ja 언어 탭 분기 회귀 가드', () => {
+    const LAYOUTS = resolve(__dirname, '../../../layouts');
+
+    /** 레이아웃 디렉터리 아래 굽기 산출 `.json` 전부 */
+    const jsonFiles = (dir: string): string[] =>
+        readdirSync(dir).flatMap((name) => {
+            const path = join(dir, name);
+            if (statSync(path).isDirectory()) return jsonFiles(path);
+            return name.endsWith('.json') ? [path] : [];
+        });
 
     // @scenario case=static_tab_branches
     // @effects language_tabs_follow_locales
-    it.each(dynamicTabLayouts)(
-        '%s — 정적 activeLanguageTab === ko/en/ja 분기를 사용하지 않음 (iteration 으로 그려야 함)',
-        (_name, layout) => {
-            const layoutStr = JSON.stringify(layout);
-            // 정적 분기 패턴 금지 — ja 외 신규 언어팩이 추가되어도 동적 반영되어야 함
-            expect(layoutStr).not.toMatch(/_local\.activeLanguageTab === 'ko'/);
-            expect(layoutStr).not.toMatch(/_local\.activeLanguageTab === 'en'/);
-            expect(layoutStr).not.toMatch(/_local\.activeLanguageTab === 'ja'/);
-        }
-    );
-
-    // @scenario case=locales_iteration
-    // @effects language_tabs_follow_locales
-    it.each(dynamicTabLayouts)(
-        '%s — 언어 탭 버튼이 $locales iteration 으로 그려짐',
-        (_name, layout) => {
-            const layoutStr = JSON.stringify(layout);
-            // iteration source 가 $locales 이고, item_var 로 활성 비교를 수행하는 패턴이 존재해야 함
-            expect(layoutStr).toMatch(/"source":\s*"\$locales"/);
-        }
-    );
+    it('어떤 레이아웃도 정적 activeLanguageTab === ko/en/ja 분기를 쓰지 않는다 (언어 탭은 $locales 로 그려야 함)', () => {
+        const files = jsonFiles(LAYOUTS);
+        expect(files.length).toBeGreaterThan(100);
+        const offenders = files.filter((path) => /_local\.activeLanguageTab === '(ko|en|ja)'/.test(readFileSync(path, 'utf-8')))
+            .map((path) => relative(LAYOUTS, path));
+        expect(offenders).toEqual([]);
+    });
 });

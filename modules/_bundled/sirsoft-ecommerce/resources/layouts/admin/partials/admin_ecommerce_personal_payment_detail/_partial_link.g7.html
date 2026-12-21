@@ -1,0 +1,67 @@
+<!-- 개인결제 상세의 결제 링크 카드 — 주소 표시·[복사]·[열기]·[다시 만들기]·[보내기].
+  [다시 만들기] 는 옛 링크를 무효로 만든다(이미 보낸 링크로는 더 열리지 않는다). 그래서 확인을 받는다.
+  결제가 끝났거나 닫힌 건(`can_send`·`can_regenerate_link` 거짓)은 주소만 남기고 보내기·다시 만들기를 감춘다. -->
+<partial description="Personal Payment Detail - Payment Link Card">
+  <div data-ref="link_card" class="ecommerce-admin-card">
+    <h2 class="ecommerce:text-lg ecommerce:font-semibold ecommerce-text-heading ecommerce:mb-4">$t:sirsoft-ecommerce.admin.personal_payment_detail.link.title</h2>
+    <div data-ref="link_url_box" class="ecommerce:rounded-lg ecommerce:border ecommerce:border-gray-200 ecommerce:dark:border-gray-700 ecommerce:bg-gray-50 ecommerce:dark:bg-gray-900 ecommerce:p-3 ecommerce:text-sm ecommerce-text-primary ecommerce:break-all ecommerce:mb-3">{{personalPayment?.data?.link_url ?? '-'}}</div>
+    <div class="ecommerce:flex ecommerce:flex-wrap ecommerce:gap-2">
+      <button data-ref="link_copy_button" type="button" class="ecommerce-btn ecommerce-btn-outline ecommerce-btn-sm" disabled="{{!personalPayment?.data?.link_url}}">
+        <on type="click">
+          <!-- 링크 복사 — 브라우저가 복사를 거절하면 핸들러가 false 를 돌려주므로 그 값으로 성공·실패 안내를 가른다(늘 성공이라 하면 빈 클립보드를 붙여넣는다) -->
+          <action handler="sirsoft-ecommerce.copyToClipboard" text="{{personalPayment?.data?.link_url ?? ''}}">
+            <success>
+              <conditions>
+                <when if="{{result === true}}">
+                  <toast type="success" message="$t:sirsoft-ecommerce.admin.personal_payment_detail.link.copied"/>
+                </when>
+                <else>
+                  <toast type="error" message="$t:sirsoft-ecommerce.admin.personal_payment_detail.link.copy_failed"/>
+                </else>
+              </conditions>
+            </success>
+          </action>
+        </on>
+        <icon name="copy" size="sm"/>
+        <span>$t:sirsoft-ecommerce.admin.personal_payment_detail.link.copy</span>
+      </button>
+      <a data-ref="link_open_button" data-if="{{!!personalPayment?.data?.link_url}}" href="{{personalPayment?.data?.link_url}}" target="_blank" rel="noopener noreferrer" class="ecommerce-btn ecommerce-btn-outline ecommerce-btn-sm">
+        <icon name="arrow-up-right-from-square" size="sm"/>
+        <span>$t:sirsoft-ecommerce.admin.personal_payment_detail.link.open</span>
+      </a>
+      <button data-ref="link_regenerate_button" data-if="{{personalPayment?.data?.abilities?.can_regenerate_link === true}}" type="button" class="ecommerce-btn ecommerce-btn-outline ecommerce-btn-sm" disabled="{{_local.isBusy === true}}">
+        <on type="click">
+          <!-- 링크 다시 만들기 — 옛 토큰이 무효가 되므로 확인 뒤 부르고, 새 주소를 보이도록 상세를 다시 받는다 -->
+          <sequence confirm="$t:sirsoft-ecommerce.admin.personal_payment_detail.confirm.regenerate_link">
+            <set-state target="local" :isBusy="true"/>
+            <api-call target="/api/modules/sirsoft-ecommerce/admin/personal-payments/{{route.id}}/regenerate-link" method="POST" :auth_required="true">
+              <success>
+                <set-state target="local" :isBusy="false"/>
+                <refetch-data-source dataSourceId="personalPayment"/>
+                <refetch-data-source dataSourceId="personalPaymentLogs"/>
+                <toast type="success" message="$t:sirsoft-ecommerce.admin.personal_payment_detail.link.regenerated"/>
+              </success>
+              <fail>
+                <set-state target="local" :isBusy="false"/>
+                <toast type="error" message="{{error.message}}"/>
+              </fail>
+            </api-call>
+          </sequence>
+        </on>
+        <icon name="rotate" size="sm"/>
+        <span>$t:sirsoft-ecommerce.admin.personal_payment_detail.link.regenerate</span>
+      </button>
+      <button data-ref="link_send_button" data-if="{{personalPayment?.data?.abilities?.can_send === true}}" type="button" class="ecommerce-btn ecommerce-btn-primary ecommerce-btn-sm">
+        <on type="click">
+          <!-- 보내기 — 처음 보내는 발송이라 「바뀐 내용」 머리줄을 끈다 -->
+          <sequence>
+            <set-state target="global" ppSend="{{ { isUpdated: false } }}"/>
+            <action-ref name="openSendModal"/>
+          </sequence>
+        </on>
+        <icon name="paper-plane" size="sm"/>
+        <span>$t:sirsoft-ecommerce.admin.personal_payment_detail.link.send</span>
+      </button>
+    </div>
+  </div>
+</partial>

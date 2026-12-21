@@ -241,17 +241,15 @@ $t:sirsoft-ecommerce.admin.order.filter.delivery_method</span>
         <span data-ref="f_090_payment_method_label" class="ecommerce:text-sm ecommerce:text-gray-600 ecommerce:block ecommerce:mb-2 ecommerce:dark:text-gray-400 ecommerce:w-20">
           <responsive on="768-" class="ecommerce:text-sm ecommerce:text-gray-600 ecommerce:dark:text-gray-400 ecommerce:mb-0 ecommerce:shrink-0 ecommerce:flex ecommerce:items-center ecommerce:w-20"/>
 $t:sirsoft-ecommerce.admin.order.filter.payment_method</span>
-        <div class="ecommerce-filter-options">
-          <!-- F-091 동적 결제수단 체크박스 -->
-          <label data-each="method in _computed.availablePaymentMethods" class="ecommerce-filter-option ecommerce-text-label">
-            <input type="checkbox" class="ecommerce-checkbox" checked="{{(_local.filter.paymentMethods || []).includes(method.id)}}">
-              <on type="change">
-                <!-- 결제수단은 활성화된 것만 내려오므로 목록이 설치마다 다르다. 값에 이름이 아니라 id 를 담는 이유는 이름이 언어에 따라 바뀌기 때문이다. -->
-                <action handler="sirsoft-ecommerce.toggleArrayValue" target="_local" path="filter.paymentMethods" value="{{method.id}}"/>
-              </on>
-            </input>
-            <span>{{method.name}}</span>
-          </label>
+        <div class="ecommerce:flex-1 ecommerce:min-w-0 ecommerce:w-full">
+          <!-- F-091 결제수단 다중 선택(TagInput) — 개인결제 목록과 같은 기준: 선택지는 목록 응답 payment_methods
+            (고객 선택 가능 후보 수단 전부, 꺼진 수단은 is_active=false)이고 꺼진 수단은 이름 뒤에 「(꺼짐)」을 붙인다 — 지금 꺼진 수단으로 받은 지난 주문도
+            찾을 수 있어야 한다. 값은 이름이 아니라 id 다(이름은 언어에 따라 바뀐다). 목록 응답 전에는 URL 에서 되읽은 값만큼 「…」 태그로 두고 입력을 잠근다 -->
+          <tag-input data-type="composite" data-ref="payment_method_tag_input" name="paymentMethods" aria-label="$t:sirsoft-ecommerce.admin.order.filter.payment_method" value="{{_local.filter.paymentMethods || []}}" options="{{_computed.paymentMethodOptions ?? []}}" disabled="{{!orders?.data?.payment_methods}}" placeholder="$t:sirsoft-ecommerce.admin.order.filter.payment_method_placeholder" noOptionsMessage="$t:sirsoft-ecommerce.admin.order.filter.payment_method_no_options" :isMulti="true" :isClearable="true" :isSearchable="true" class="ecommerce:w-full" defaultVariant="blue">
+            <on type="change">
+              <set-state target="_local" filter.paymentMethods="{{($event.target.value ?? []).map(String)}}"/>
+            </on>
+          </tag-input>
         </div>
       </div>
       <!-- F-100 ~ F-105 상품카테고리 필터 -->
@@ -840,7 +838,11 @@ $t:sirsoft-ecommerce.admin.order.filter.claim.requested_at</span>
     <div data-ref="preset_row" class="ecommerce-flex-center ecommerce:flex-wrap ecommerce:gap-3 ecommerce:mb-4">
       <button type="button" class="ecommerce-flex-center ecommerce:gap-2 ecommerce-text-muted ecommerce:cursor-pointer ecommerce:hover:text-gray-700 ecommerce:dark:hover:text-gray-200">
         <on type="click">
-          <open-modal target="modal_preset_manage"/>
+          <!-- 관리 창의 [새로 추가]는 저장 창을 바로 여는데, 창은 별도 컨텍스트라 이 필터의 `_local` 을 못 본다 — 지금 조건을 `_global` 에 먼저 옮겨 담는다 -->
+          <sequence>
+            <set-state target="global" savingPresetConditions="{{_local.filter}}"/>
+            <open-modal target="modal_preset_manage"/>
+          </sequence>
         </on>
         <icon name="sliders" class="ecommerce:text-base"/>
         <span class="ecommerce:text-sm ecommerce:font-medium">$t:sirsoft-ecommerce.admin.order.preset.label</span>

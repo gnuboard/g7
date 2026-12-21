@@ -10,7 +10,7 @@ description: |
   있을 때 tax_amount·vat_amount 를 함께 싣고, 받지 못하면(구버전 서버) 기본 세율로 나눈다.
 
 axes:
-  area: [entry_guard, currency, client_config, payment_method_source, frame_close, tax_split, easy_pay_fields, pc_pay_method, sdk_host, claim_window]
+  area: [entry_guard, currency, client_config, payment_method_source, frame_close, tax_split, easy_pay_fields, pc_pay_method, sdk_host, claim_window, personal_payment_window]
 
 effects:
   - early_return_without_payment_data
@@ -28,6 +28,9 @@ effects:
   - order_payment_runs_retry_prep                # 주문 결제는 재시도 준비를 부름
   - claim_window_cancel_returns_to_claim_detail  # 클레임 결제창 취소 → 닫힘 보고 없이 claim_cancel_return_url
   - order_window_cancel_reports_close            # 주문 결제창 취소 → 닫힘 보고, 이동 없음
+  - personal_payment_return_url_normalized       # 개인결제(payment_context=personal_payment)의 return_url → 결제창 복귀 주소
+  - personal_payment_window_cancel_returns_to_link  # 개인결제 결제창 취소 → 닫힘 보고 없이 return_url 로 이동
+  - personal_payment_failure_is_thrown_to_link_page # 결제창 열기 전 실패 → 모달 없이 던짐, 재시도 준비 미호출
 
 test_files:
   - plugins/_bundled/sirsoft-pay_nhnkcp/resources/js/__tests__/handlers/requestPayment.test.ts

@@ -42,6 +42,8 @@
                     "days": [],
                     "total_quantity": 0,
                     "total_sales": 0,
+                    "total_personal_payment_amount": 0,
+                    "total_personal_payment_count": 0,
                     "quantity_change": null,
                     "sales_change": null,
                     "updated_at": null,
@@ -361,6 +363,24 @@
                                                     "text": "$t:sirsoft-ecommerce.admin.dashboard.today_badges.returns|count={{commerce_overview?.data?.returns ?? 0}}"
                                                 },
                                                 {
+                                                    "comment": "오늘 개인결제 n건 / 금액 — 개인결제 열람 권한이 있을 때만 서버가 두 값을 싣는다. 값이 없으면 배지를 그리지 않는다. 누르면 오늘 결제된 개인결제 목록으로 간다.",
+                                                    "id": "today_personal_payment_badge",
+                                                    "type": "basic",
+                                                    "name": "A",
+                                                    "if": "{{commerce_overview?.data?.today_personal_payment_count !== undefined && commerce_overview?.data?.today_personal_payment_count !== null}}",
+                                                    "actions": [
+                                                        {
+                                                            "type": "click",
+                                                            "handler": "navigate"
+                                                        }
+                                                    ],
+                                                    "props": {
+                                                        "href": "/admin/ecommerce/personal-payment?date_type=paid_at&start_date={{new Date().toLocaleDateString('sv-SE', { timeZone: _global.settings?.general?.timezone || undefined })}}&end_date={{new Date().toLocaleDateString('sv-SE', { timeZone: _global.settings?.general?.timezone || undefined })}}",
+                                                        "className": "ecommerce:px-2 ecommerce:py-1 ecommerce:text-xs ecommerce:font-medium ecommerce:rounded-full ecommerce:bg-amber-100 ecommerce:text-amber-800 ecommerce:dark:bg-amber-900/30 ecommerce:dark:text-amber-200 ecommerce:cursor-pointer ecommerce:hover:opacity-80 ecommerce:transition-colors"
+                                                    },
+                                                    "text": "$t:sirsoft-ecommerce.admin.dashboard.today_badges.personal_payment|count={{commerce_overview?.data?.today_personal_payment_count ?? 0}}|amount={{commerce_overview?.data?.today_personal_payment_amount_formatted ?? Number(commerce_overview?.data?.today_personal_payment_amount ?? 0).toLocaleString()}}"
+                                                },
+                                                {
                                                     "id": "commerce_section_badge",
                                                     "type": "composite",
                                                     "name": "ExtensionBadge",
@@ -477,6 +497,34 @@
                                                                                 "className": "ecommerce:text-sm ecommerce:text-slate-600 ecommerce:dark:text-slate-400"
                                                                             },
                                                                             "text": "$t:sirsoft-ecommerce.admin.dashboard.community.sales_amount"
+                                                                        }
+                                                                    ]
+                                                                },
+                                                                {
+                                                                    "comment": "개인결제 계열 범례 — 주문 매출과 따로 쌓은 개인결제 결제액 막대.",
+                                                                    "id": "personal_payment_legend_item",
+                                                                    "type": "basic",
+                                                                    "name": "Div",
+                                                                    "props": {
+                                                                        "className": "ecommerce:flex ecommerce:items-center ecommerce:gap-2"
+                                                                    },
+                                                                    "children": [
+                                                                        {
+                                                                            "id": "personal_payment_legend_dot",
+                                                                            "type": "basic",
+                                                                            "name": "Span",
+                                                                            "props": {
+                                                                                "className": "ecommerce:w-3 ecommerce:h-3 ecommerce:rounded-full ecommerce:bg-amber-600"
+                                                                            }
+                                                                        },
+                                                                        {
+                                                                            "id": "personal_payment_legend_label",
+                                                                            "type": "basic",
+                                                                            "name": "Span",
+                                                                            "props": {
+                                                                                "className": "ecommerce:text-sm ecommerce:text-slate-600 ecommerce:dark:text-slate-400"
+                                                                            },
+                                                                            "text": "$t:sirsoft-ecommerce.admin.dashboard.community.personal_payment_amount"
                                                                         }
                                                                     ]
                                                                 }
@@ -604,12 +652,42 @@
                                                     ]
                                                 },
                                                 {
+                                                    "comment": "기간 개인결제 합계 — 주문 매출 합계와 따로 보인다. 응답에 값이 없는 옛 서버에서는 숨긴다.",
+                                                    "id": "total_personal_payment_stat",
+                                                    "type": "basic",
+                                                    "name": "Div",
+                                                    "if": "{{commerce_sales_graph?.data?.total_personal_payment_amount !== undefined}}",
+                                                    "props": {
+                                                        "className": "ecommerce:mb-4"
+                                                    },
+                                                    "children": [
+                                                        {
+                                                            "id": "total_personal_payment_label",
+                                                            "type": "basic",
+                                                            "name": "P",
+                                                            "props": {
+                                                                "className": "ecommerce:text-sm ecommerce:text-slate-600 ecommerce:dark:text-slate-400 ecommerce:mb-1"
+                                                            },
+                                                            "text": "$t:sirsoft-ecommerce.admin.dashboard.community.total_personal_payment"
+                                                        },
+                                                        {
+                                                            "id": "total_personal_payment_value",
+                                                            "type": "basic",
+                                                            "name": "Span",
+                                                            "props": {
+                                                                "className": "ecommerce:text-lg ecommerce:font-bold ecommerce:text-slate-900 ecommerce:dark:text-white"
+                                                            },
+                                                            "text": "$t:sirsoft-ecommerce.admin.dashboard.community.total_personal_payment_value|amount={{commerce_sales_graph?.data?.total_personal_payment_amount_formatted ?? Number(commerce_sales_graph?.data?.total_personal_payment_amount ?? 0).toLocaleString()}}|count={{commerce_sales_graph?.data?.total_personal_payment_count ?? 0}}"
+                                                        }
+                                                    ]
+                                                },
+                                                {
                                                     "id": "sales_graph_chart",
                                                     "type": "composite",
                                                     "name": "BarChart",
                                                     "props": {
                                                         "labels": "{{(commerce_sales_graph?.data?.days ?? []).map(d => (d.date ?? '').slice(5).replace('-', '/'))}}",
-                                                        "datasets": "{{[{label: $t('sirsoft-ecommerce.admin.dashboard.community.quantity'), data: (commerce_sales_graph?.data?.days ?? []).map(d => d.sales_quantity ?? 0), backgroundColor: '#7C3AED', yAxisID: 'y'}, {label: $t('sirsoft-ecommerce.admin.dashboard.community.sales_amount'), data: (commerce_sales_graph?.data?.days ?? []).map(d => d.sales_amount ?? 0), backgroundColor: '#DDD6FE', yAxisID: 'y1'}]}}",
+                                                        "datasets": "{{[{label: $t('sirsoft-ecommerce.admin.dashboard.community.quantity'), data: (commerce_sales_graph?.data?.days ?? []).map(d => d.sales_quantity ?? 0), backgroundColor: '#7C3AED', yAxisID: 'y'}, {label: $t('sirsoft-ecommerce.admin.dashboard.community.sales_amount'), data: (commerce_sales_graph?.data?.days ?? []).map(d => d.sales_amount ?? 0), backgroundColor: '#DDD6FE', yAxisID: 'y1'}, {label: $t('sirsoft-ecommerce.admin.dashboard.community.personal_payment_amount'), data: (commerce_sales_graph?.data?.days ?? []).map(d => d.personal_payment_amount ?? 0), backgroundColor: '#D97706', yAxisID: 'y1'}]}}",
                                                         "height": 180,
                                                         "showYGrid": true,
                                                         "showYAxis": true

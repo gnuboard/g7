@@ -1,0 +1,131 @@
+{
+    "comment": "주문 상세의 「추가 결제」 칸 — 이 주문에 연결된 개인결제(운영자가 추가로 청구한 금액)를 보인다. 회원 주문 상세와 비회원 주문 상세가 같은 조각을 쓴다(클레임 칸과 같은 방식).\n     데이터는 주문 상세 응답의 `personal_payments[]` 다 — 주문 「결제 정보」 칸의 금액에는 합치지 않는다(D4). 연결 건이 없으면 칸을 그리지 않는다.\n     회원·비회원 판단은 셸이 세운 `_local.isGuest` 로만 한다 — 비회원에게는 마이페이지 개인결제 탭이 없어 그 링크를 세우지 않는다.",
+    "meta": {
+        "is_partial": true,
+        "description": "주문 상세 - 추가 결제 (연결 개인결제)"
+    },
+    "id": "order_personal_payments_panel",
+    "type": "basic",
+    "name": "Div",
+    "if": "{{(order?.data?.personal_payments ?? []).length > 0}}",
+    "responsive": {
+        "portable": {
+            "props": {
+                "className": "bg-white dark:bg-gray-800 rounded-lg p-4"
+            }
+        }
+    },
+    "props": {
+        "className": "bg-white dark:bg-gray-800 rounded-lg p-6"
+    },
+    "children": [
+        {
+            "comment": "섹션 제목 — 「추가 결제 · n건」",
+            "type": "basic",
+            "name": "Div",
+            "responsive": {
+                "portable": {
+                    "props": {
+                        "className": "flex items-center gap-2 mb-3 pb-3 border-b border-gray-200 dark:border-gray-700"
+                    }
+                }
+            },
+            "props": {
+                "className": "flex items-center gap-2 mb-4 pb-4 border-b border-gray-200 dark:border-gray-700"
+            },
+            "children": [
+                {
+                    "type": "basic",
+                    "name": "Icon",
+                    "props": {
+                        "name": "receipt",
+                        "className": "text-xl text-gray-700 dark:text-gray-300"
+                    }
+                },
+                {
+                    "type": "basic",
+                    "name": "H3",
+                    "responsive": {
+                        "portable": {
+                            "props": {
+                                "className": "text-base font-semibold text-gray-900 dark:text-white"
+                            }
+                        }
+                    },
+                    "props": {
+                        "className": "text-lg font-semibold text-gray-900 dark:text-white"
+                    },
+                    "text": "{{$t('mypage.personal_payments.order_card.title', { count: (order?.data?.personal_payments ?? []).length })}}"
+                }
+            ]
+        },
+        {
+            "type": "basic",
+            "name": "Div",
+            "props": {
+                "className": "space-y-3"
+            },
+            "children": [
+                {
+                    "type": "basic",
+                    "name": "Div",
+                    "iteration": {
+                        "source": "{{order?.data?.personal_payments ?? []}}",
+                        "item_var": "pp",
+                        "index_var": "ppIdx"
+                    },
+                    "children": [
+                        {
+                            "partial": "partials/mypage/personal_payments/_row.json"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "comment": "개인결제 탭으로 — 회원만(비회원은 마이페이지가 없다)",
+            "id": "order_personal_payments_tab_link",
+            "type": "basic",
+            "name": "Div",
+            "if": "{{!_local.isGuest}}",
+            "props": {
+                "className": "flex justify-end mt-4"
+            },
+            "children": [
+                {
+                    "type": "basic",
+                    "name": "A",
+                    "actions": [
+                        {
+                            "comment": "audit:allow layout-list-context-navigate-merge-query 마이페이지 개인결제 탭으로 — 주문 상세를 떠나는 이동이라 이 화면의 쿼리를 물려주지 않는다",
+                            "type": "click",
+                            "handler": "navigate",
+                            "params": {
+                                "path": "/mypage/personal-payments"
+                            }
+                        }
+                    ],
+                    "props": {
+                        "href": "/mypage/personal-payments",
+                        "className": "inline-flex items-center gap-1 text-sm text-gray-700 dark:text-gray-300 hover:underline cursor-pointer"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "text": "$t:mypage.personal_payments.order_card.tab_link"
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Icon",
+                            "props": {
+                                "name": "chevron-right",
+                                "className": "text-xs"
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

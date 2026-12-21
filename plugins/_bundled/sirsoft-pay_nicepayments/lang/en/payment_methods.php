@@ -2,20 +2,20 @@
 
 return [
     'naverpay' => [
-        'name' => 'Naver' . "\u{200B}" . ' Pay (NicePayments)',
-        'description' => 'Pay with Naver' . "\u{200B}" . ' Pay (NicePayments)',
+        'name' => 'Naver Pay (NicePayments)',
+        'description' => 'Pay with Naver Pay (NicePayments)',
         // 결제 기록·주문 화면의 간편결제 이름(결제 시점에 지원 언어 전부로 남긴다)
         'label' => 'NaverPay',
     ],
     'kakaopay' => [
-        'name' => 'Kakao' . "\u{200B}" . ' Pay (NicePayments)',
-        'description' => 'Pay with Kakao' . "\u{200B}" . ' Pay (NicePayments)',
+        'name' => 'Kakao Pay (NicePayments)',
+        'description' => 'Pay with Kakao Pay (NicePayments)',
         // 결제 기록·주문 화면의 간편결제 이름(결제 시점에 지원 언어 전부로 남긴다)
         'label' => 'KakaoPay',
     ],
     'samsungpay' => [
-        'name' => 'Samsung' . "\u{200B}" . ' Pay (NicePayments)',
-        'description' => 'Pay with Samsung' . "\u{200B}" . ' Pay (NicePayments)',
+        'name' => 'Samsung Pay (NicePayments)',
+        'description' => 'Pay with Samsung Pay (NicePayments)',
         // 결제 기록·주문 화면의 간편결제 이름(결제 시점에 지원 언어 전부로 남긴다)
         'label' => 'Samsung Pay',
     ],
@@ -44,8 +44,8 @@ return [
         'label' => 'SSG PAY',
     ],
     'lpay' => [
-        'name' => 'L.' . "\u{200B}" . 'pay (NicePayments)',
-        'description' => 'Pay with L.' . "\u{200B}" . 'pay (NicePayments)',
+        'name' => 'L.pay (NicePayments)',
+        'description' => 'Pay with L.pay (NicePayments)',
         // 결제 기록·주문 화면의 간편결제 이름(결제 시점에 지원 언어 전부로 남긴다)
         'label' => 'L.pay',
     ],

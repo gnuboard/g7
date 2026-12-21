@@ -786,6 +786,60 @@ describe('클레임 추가결제 창 닫힘 → 신청서 상세 복귀', () => 
 
         expect(hrefSet).toEqual([]);
     });
+
+    // 개인결제(PP) — 서버가 `payment_context='personal_payment'`·`return_url`(결제 링크 화면)을 실어 보낸다.
+    // 결제창 닫힘·결제창 실패는 그 주소로 돌아가고, 결제창을 열기 전 실패는 토스트 대신 문구를 담아 던진다(결제 링크 화면이 받는다).
+    const PP_RETURN = 'https://shop.example.test/pay/pp-link-token?pp_result=cancelled';
+
+    // @scenario case=pp_window_close_return
+    // @effects pp_nice_window_close_returns_to_the_link
+    it('개인결제 결제창을 닫으면 return_url(결제 링크)로 이동한다', async () => {
+        await requestPaymentHandler({ params: { pgPaymentData: { ...PG_PAYMENT, order_number: 'PP20261220000001', payment_context: 'personal_payment', return_url: PP_RETURN } } });
+
+        expect((window as Record<string, unknown>).goPay).toHaveBeenCalledTimes(1);
+        (window as unknown as { nicepayClose: (c: string, m: string) => void }).nicepayClose('', '');
+        await Promise.resolve();
+
+        expect(hrefSet).toEqual([PP_RETURN]);
+    });
+
+    // @scenario case=pp_window_failure_return
+    // @effects pp_nice_window_failure_returns_to_the_link
+    it('개인결제 결제창이 실패 코드로 닫혀도 토스트 없이 return_url 로 이동한다', async () => {
+        await requestPaymentHandler({ params: { pgPaymentData: { ...PG_PAYMENT, order_number: 'PP20261220000001', payment_context: 'personal_payment', return_url: PP_RETURN } } });
+
+        (window as unknown as { nicepayClose: (c: string, m: string) => void }).nicepayClose('9999', '카드사 승인 실패');
+        await Promise.resolve();
+
+        expect(hrefSet).toEqual([PP_RETURN]);
+        const g7 = (window as unknown as { G7Core: { toast: { error: ReturnType<typeof vi.fn> } } }).G7Core;
+        expect(g7.toast.error).not.toHaveBeenCalled();
+    });
+
+    // @scenario case=pp_entry_failure_throws
+    // @effects pp_nice_entry_failure_is_handed_to_the_link_screen
+    it('개인결제 결제창을 열기 전 실패는 토스트 대신 문구를 담아 던진다', async () => {
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        const g7 = (window as unknown as { G7Core: { api: { get: ReturnType<typeof vi.fn> }; toast: { error: ReturnType<typeof vi.fn> } } }).G7Core;
+        g7.api.get.mockRejectedValue(new Error('Network error'));
+
+        await expect(requestPaymentHandler({ params: { pgPaymentData: { ...PG_PAYMENT, order_number: 'PP20261220000001', payment_context: 'personal_payment', return_url: PP_RETURN } } }))
+            .rejects.toThrow('결제 중 오류가 발생');
+
+        expect(g7.toast.error).not.toHaveBeenCalled();
+        expect(hrefSet).toEqual([]);
+    });
+
+    // @scenario case=pp_context_required
+    // @effects pp_nice_return_url_needs_personal_context
+    it('payment_context 가 개인결제가 아니면 return_url 이 있어도 주문 결제처럼 머문다', async () => {
+        await requestPaymentHandler({ params: { pgPaymentData: { ...PG_PAYMENT, return_url: PP_RETURN } } });
+
+        (window as unknown as { nicepayClose: (c: string, m: string) => void }).nicepayClose('', '');
+        await Promise.resolve();
+
+        expect(hrefSet).toEqual([]);
+    });
 });
 
 describe('SDK URL 신뢰 호스트 게이트', () => {

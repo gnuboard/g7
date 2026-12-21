@@ -1,0 +1,253 @@
+{
+    "comment": "개인결제 목록 — 일괄 동작 줄(D10). 동작은 링크 보내기·취소·삭제·기한 연장 넷이고 일괄 환불은 없다(환불은 상세에서 한 건씩).\n  [적용] 은 곧바로 실행하지 않는다 — 서버 미리보기(preview)로 「고른 N건 중 대상 M건 · 건너뛸 건과 사유」를 받아 확인 창에 보인 뒤 실행한다.\n  창은 별도 컨텍스트라 동작·결제번호·채널·기한을 `_global.ppBulk` 로 옮겨 담고 연다. 일괄 삭제는 삭제 권한(abilities.can_delete)이 없으면 목록에서 빠진다.",
+    "meta": {
+        "is_partial": true,
+        "description": "Personal Payment List - Bulk Action Section"
+    },
+    "id": "bulk_action_section",
+    "type": "basic",
+    "name": "Div",
+    "if": "{{personal_payments?.data?.abilities?.can_update === true || personal_payments?.data?.abilities?.can_delete === true}}",
+    "props": {
+        "className": "ecommerce-flex-center ecommerce:bg-gray-100 ecommerce:dark:bg-gray-700/50 ecommerce:border ecommerce:border-gray-200 ecommerce:dark:border-gray-600 ecommerce:rounded-lg ecommerce:p-3 ecommerce:mt-6 ecommerce:mb-4 ecommerce:flex-wrap ecommerce:gap-3"
+    },
+    "children": [
+        {
+            "id": "bulk_selected_count",
+            "type": "basic",
+            "name": "Span",
+            "props": {
+                "className": "ecommerce-text-body ecommerce:font-medium ecommerce:whitespace-nowrap"
+            },
+            "text": "$t:sirsoft-ecommerce.admin.personal_payment.bulk.selected_count|count={{(_local.selectedItems || []).length}}"
+        },
+        {
+            "comment": "동작 선택지 — 등록·수정 권한이 있으면 보내기·취소·기한 연장, 삭제 권한이 있으면 삭제",
+            "id": "bulk_action_select",
+            "type": "basic",
+            "name": "Select",
+            "actions": [
+                {
+                    "type": "change",
+                    "handler": "setState",
+                    "params": {
+                        "target": "_local",
+                        "bulkAction": "{{$event.target.value}}"
+                    }
+                }
+            ],
+            "props": {
+                "name": "bulkAction",
+                "aria-label": "$t:sirsoft-ecommerce.admin.personal_payment.bulk.action_placeholder",
+                "className": "ecommerce:w-48",
+                "value": "{{_local.bulkAction || ''}}",
+                "placeholder": "$t:sirsoft-ecommerce.admin.personal_payment.bulk.action_placeholder",
+                "options": "{{[...(personal_payments?.data?.abilities?.can_update === true ? [{ value: 'send', label: $t('sirsoft-ecommerce.admin.personal_payment.bulk.action.send') }, { value: 'cancel', label: $t('sirsoft-ecommerce.admin.personal_payment.bulk.action.cancel') }, { value: 'extend', label: $t('sirsoft-ecommerce.admin.personal_payment.bulk.action.extend') }] : []), ...(personal_payments?.data?.abilities?.can_delete === true ? [{ value: 'delete', label: $t('sirsoft-ecommerce.admin.personal_payment.bulk.action.delete') }] : [])]}}"
+            }
+        },
+        {
+            "comment": "링크 보내기 — 보낼 채널을 같은 줄에서 고른다. 채널마다 받는 주소·켜진 템플릿이 없는 건은 서버가 건너뛴다",
+            "id": "bulk_channels",
+            "type": "basic",
+            "name": "Div",
+            "if": "{{_local.bulkAction === 'send'}}",
+            "props": {
+                "role": "group",
+                "aria-label": "$t:sirsoft-ecommerce.admin.personal_payment.bulk.channels",
+                "className": "ecommerce-flex-center ecommerce:flex-wrap ecommerce:gap-3"
+            },
+            "children": [
+                {
+                    "type": "basic",
+                    "name": "Span",
+                    "props": {
+                        "className": "ecommerce-text-label ecommerce:whitespace-nowrap"
+                    },
+                    "text": "$t:sirsoft-ecommerce.admin.personal_payment.bulk.channels"
+                },
+                {
+                    "type": "basic",
+                    "name": "Label",
+                    "iteration": {
+                        "source": "['mail', 'sms', 'alimtalk']",
+                        "item_var": "channel"
+                    },
+                    "props": {
+                        "className": "ecommerce-filter-option ecommerce-text-label"
+                    },
+                    "children": [
+                        {
+                            "comment": "보낼 채널 켜고 끄기 — 고른 채널만 일괄 발송 요청에 실린다",
+                            "type": "basic",
+                            "name": "Input",
+                            "actions": [
+                                {
+                                    "type": "change",
+                                    "handler": "sirsoft-ecommerce.toggleArrayValue",
+                                    "params": {
+                                        "target": "_local",
+                                        "path": "bulkChannels",
+                                        "value": "{{channel}}"
+                                    }
+                                }
+                            ],
+                            "props": {
+                                "type": "checkbox",
+                                "className": "ecommerce-checkbox",
+                                "checked": "{{(_local.bulkChannels || []).includes(channel)}}"
+                            }
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "text": "{{$t('sirsoft-ecommerce.admin.personal_payment.common.channel.' + channel)}}"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "comment": "기한 연장 — 새 기한(사이트 시간대 날짜·시각)을 같은 줄에서 고른다",
+            "id": "bulk_extend_fields",
+            "type": "basic",
+            "name": "Div",
+            "if": "{{_local.bulkAction === 'extend'}}",
+            "props": {
+                "className": "ecommerce-flex-center ecommerce:gap-2"
+            },
+            "children": [
+                {
+                    "type": "basic",
+                    "name": "Span",
+                    "props": {
+                        "className": "ecommerce-text-label ecommerce:whitespace-nowrap"
+                    },
+                    "text": "$t:sirsoft-ecommerce.admin.personal_payment.bulk.expires_at"
+                },
+                {
+                    "comment": "일괄 기한 연장의 새 날짜",
+                    "id": "bulk_expires_date",
+                    "type": "basic",
+                    "name": "Input",
+                    "actions": [
+                        {
+                            "type": "change",
+                            "handler": "setState",
+                            "params": {
+                                "target": "_local",
+                                "bulkExpiresDate": "{{$event.target.value}}"
+                            }
+                        }
+                    ],
+                    "props": {
+                        "type": "date",
+                        "name": "bulkExpiresDate",
+                        "aria-label": "$t:sirsoft-ecommerce.admin.personal_payment.bulk.expires_date",
+                        "value": "{{_local.bulkExpiresDate || ''}}",
+                        "className": "ecommerce-input ecommerce:w-36"
+                    }
+                },
+                {
+                    "comment": "일괄 기한 연장의 새 시각 — 기본 하루 끝(23:59)",
+                    "id": "bulk_expires_time",
+                    "type": "basic",
+                    "name": "Input",
+                    "actions": [
+                        {
+                            "type": "change",
+                            "handler": "setState",
+                            "params": {
+                                "target": "_local",
+                                "bulkExpiresTime": "{{$event.target.value}}"
+                            }
+                        }
+                    ],
+                    "props": {
+                        "type": "time",
+                        "name": "bulkExpiresTime",
+                        "aria-label": "$t:sirsoft-ecommerce.admin.personal_payment.bulk.expires_time",
+                        "value": "{{_local.bulkExpiresTime || '23:59'}}",
+                        "className": "ecommerce-input ecommerce:w-28"
+                    }
+                }
+            ]
+        },
+        {
+            "type": "basic",
+            "name": "Div",
+            "props": {
+                "className": "ecommerce:flex-1"
+            }
+        },
+        {
+            "id": "bulk_apply_button",
+            "type": "basic",
+            "name": "Button",
+            "responsive": {
+                "portable": {
+                    "classMerge": "ecommerce:w-full"
+                }
+            },
+            "actions": [
+                {
+                    "comment": "미리보기 — 창을 먼저 열어 「확인하는 중」을 보이고, 서버가 대상·건너뛸 건을 세어 오면 창이 그 값을 그린다",
+                    "type": "click",
+                    "handler": "sequence",
+                    "actions": [
+                        {
+                            "handler": "setState",
+                            "params": {
+                                "target": "global",
+                                "ppBulk": "{{ { action: _local.bulkAction, payment_numbers: _computed.selectedPaymentNumbers, channels: _local.bulkAction === 'send' ? (_local.bulkChannels ?? []) : [], expires_at: _local.bulkAction === 'extend' ? (_local.bulkExpiresDate + ' ' + (_local.bulkExpiresTime || '23:59')) : null } }}",
+                                "ppBulkPreview": null,
+                                "ppBulkPreviewError": null,
+                                "ppBulkPreviewLoading": true,
+                                "ppBulkProcessing": false
+                            }
+                        },
+                        {
+                            "handler": "openModal",
+                            "target": "modal_pp_bulk_confirm"
+                        },
+                        {
+                            "handler": "apiCall",
+                            "target": "/api/modules/sirsoft-ecommerce/admin/personal-payments/bulk/{{_local.bulkAction}}",
+                            "auth_required": true,
+                            "params": {
+                                "method": "POST",
+                                "body": {
+                                    "payment_numbers": "{{_computed.selectedPaymentNumbers}}",
+                                    "channels": "{{_local.bulkAction === 'send' ? (_local.bulkChannels ?? []) : []}}",
+                                    "expires_at": "{{_local.bulkAction === 'extend' ? (_local.bulkExpiresDate + ' ' + (_local.bulkExpiresTime || '23:59')) : null}}",
+                                    "preview": true
+                                }
+                            },
+                            "onSuccess": {
+                                "handler": "setState",
+                                "params": {
+                                    "target": "global",
+                                    "ppBulkPreview": "{{response.data}}",
+                                    "ppBulkPreviewLoading": false
+                                }
+                            },
+                            "onError": {
+                                "handler": "setState",
+                                "params": {
+                                    "target": "global",
+                                    "ppBulkPreviewError": "{{error.message}}",
+                                    "ppBulkPreviewLoading": false
+                                }
+                            }
+                        }
+                    ]
+                }
+            ],
+            "props": {
+                "type": "button",
+                "className": "ecommerce-btn ecommerce-btn-primary",
+                "disabled": "{{_computed.bulkApplyDisabled}}"
+            },
+            "text": "$t:sirsoft-ecommerce.admin.personal_payment.bulk.apply"
+        }
+    ]
+}

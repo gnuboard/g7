@@ -12,6 +12,7 @@
     "language_currency": "언어/통화",
     "seo": "SEO 설정",
     "order_settings": "주문설정",
+    "personal_payment": "개인결제",
     "claim": "클레임",
     "shipping": "배송설정",
     "review_settings": "리뷰 설정",
@@ -316,6 +317,23 @@
       "window_days_prefix": "선택 가능 기간",
       "window_days_suffix": "일",
       "field_hint": "사용 여부와 필수 여부는 아래 주문서 항목 표의 희망배송일 줄에서 정합니다."
+    },
+    "personal_payment": {
+      "title": "개인결제",
+      "description": "개인결제(결제 링크)에서 고객이 고를 수 있는 결제수단과 기본 유효 기간을 정합니다.",
+      "select_all": "모두 선택",
+      "select_none": "모두 해제",
+      "help": "여기서 고른 수단만 개인결제 만들기 화면에 나옵니다. 이미 보낸 결제 링크에서도 뺀 수단은 사라집니다.",
+      "methods_label": "사용 결제수단",
+      "inactive_badge": "주문 결제수단에서 꺼져 있음",
+      "orphaned_badge": "연결 끊김",
+      "remove": "빼기",
+      "pg_default": "기본 PG",
+      "no_candidates": "개인결제에 쓸 수 있는 결제수단이 없습니다. 위 결제수단 카드에서 결제수단을 등록하세요.",
+      "default_expire_days_label": "기본 유효 기간",
+      "default_expire_days_suffix": "일",
+      "default_expire_days_hint": "개인결제를 만들 때 유효 기한의 기본값입니다. 오늘부터 이 일수 뒤 23:59 까지입니다(1~90일).",
+      "alimtalk_notice": "알림톡으로 결제 링크를 보내려면 카카오에서 승인받은 알림톡 템플릿이 있어야 합니다. 승인 전에는 메일·문자로 보내거나 링크를 복사해 전달하세요."
     }
   },
   "claim": {
@@ -731,7 +749,14 @@
       "new_order_admin": "신규 주문 (관리자)",
       "inquiry_received": "상품 문의 접수 (관리자)",
       "inquiry_replied": "상품 문의 답변",
-      "mileage_expiring_soon": "마일리지 소멸 예정"
+      "mileage_expiring_soon": "마일리지 소멸 예정",
+      "personal_payment_requested": "개인결제 요청",
+      "personal_payment_awaiting_deposit": "개인결제 입금 안내",
+      "personal_payment_paid": "개인결제 결제 완료",
+      "personal_payment_paid_admin": "개인결제 결제 완료 (관리자)",
+      "personal_payment_refunded": "개인결제 환불",
+      "personal_payment_expired": "개인결제 기한 만료",
+      "personal_payment_expired_admin": "개인결제 기한 만료 (관리자)"
     },
     "btn_search": "검색",
     "btn_reset_filter": "초기화",

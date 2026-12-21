@@ -20,6 +20,8 @@ use Modules\Sirsoft\Ecommerce\Helpers\DeviceDetector;
 use Modules\Sirsoft\Ecommerce\Models\ClaimPayment;
 use Modules\Sirsoft\Ecommerce\Support\ClaimPaymentCallback;
 use Modules\Sirsoft\Ecommerce\Support\ClaimPaymentRedirect;
+use Modules\Sirsoft\Ecommerce\Support\PersonalPaymentCallback;
+use Modules\Sirsoft\Ecommerce\Support\PersonalPaymentRedirect;
 use Plugins\Sirsoft\Tosspayments\Concerns\RecordsPaymentWindowClosure;
 use Plugins\Sirsoft\Tosspayments\Concerns\SerializesPaymentCallbacks;
 use Plugins\Sirsoft\Tosspayments\Concerns\VerifiesTossApprovedAmount;
@@ -103,6 +105,11 @@ class PaymentCallbackController
         // 클레임 추가결제(CP 채번)는 주문이 아니다 — 주문 분기를 태우면 order_not_found 로 끝난다.
         if ($this->bridge->isClaimPaymentNumber($orderId)) {
             return $this->handleClaimPaymentSuccess($orderId, $validated);
+        }
+
+        // 개인결제(PP 채번)도 주문이 아니다 — 승인·리다이렉트는 공개 Support(PersonalPaymentCallback)가 맡는다.
+        if ($this->bridge->isPersonalPaymentNumber($orderId)) {
+            return $this->handlePersonalPaymentSuccess($orderId, $validated);
         }
 
         // 토스 승인이 성립했는지 — 승인 뒤의 거절은 토스 취소로 되돌려야 한다.
@@ -380,6 +387,22 @@ class PaymentCallbackController
         // 여기서는 주문 상태를 바꾸지 않고 기록과 안내만 한다.
         // 실제 결제 성립은 success() 의 서버 confirm 이, 결제완료 후 취소는 서명 검증된 웹훅이 담당한다.
 
+        // 개인결제(PP 채번) — 결제창 닫힘·실패는 그 시도만 닫고 결제 링크 화면으로 돌려보낸다(결제 대기로 남아 다시 결제한다).
+        // 이 GET 은 서명이 없어 누구나 만들 수 있다 — 시도 닫기는 결제 상태를 바꾸지 않으므로(보류 마일리지 복원뿐) 받아도 된다.
+        if ($orderId && $this->bridge->isPersonalPaymentNumber($orderId)) {
+            $personal = $this->bridge->findPersonalPaymentModel($orderId, self::TOSS_PROVIDER);
+
+            if ($personal) {
+                $this->bridge->markPersonalPaymentWindowClosed($orderId, self::TOSS_PROVIDER, $code);
+
+                return $code === 'PAY_PROCESS_CANCELED'
+                    ? redirect(ScreenUrl::toAbsolute(PersonalPaymentRedirect::cancelled($personal)))
+                    : redirect(ScreenUrl::toAbsolute(PersonalPaymentRedirect::fail($personal, $code)));
+            }
+
+            return redirect($this->resolveFailUrl(['error' => $code, 'orderId' => $orderId]));
+        }
+
         // 클레임 추가결제(CP 채번)도 같은 원칙이다 — 결제 건의 상태를 바꾸지 않고 신청서 상세로
         // 돌려보내기만 한다. 결제 건은 결제 대기로 남아 신청서 상세에서 재시도한다.
         if ($orderId && $this->bridge->isClaimPaymentNumber($orderId)) {
@@ -443,6 +466,44 @@ class PaymentCallbackController
             return ClaimPaymentCallback::approveAndRedirect($payment, $callback);
         } catch (LockTimeoutException) {
             return redirect(ScreenUrl::toAbsolute($this->redirectBusyClaimCallback($payment)));
+        } finally {
+            $this->releaseOrderCallbackLock($lock);
+        }
+    }
+
+    /**
+     * 개인결제(PP 채번) 성공 콜백을 처리합니다.
+     *
+     * 승인은 모듈의 `PersonalPaymentCallback::approveAndRedirect()` 에 맡긴다 — 그 안에서 `personal_payment.approve` 필터가
+     * 발화해 이 플러그인의 `PersonalPaymentListener` 가 Confirm 을 부른다. 같은 콜백이 겹쳐 들어오면(새로고침) 결제번호 단위
+     * 락으로 직렬화한다 — 뒤 요청은 앞 요청이 끝난 뒤 「이미 결제됨」으로 성공 화면에 간다.
+     *
+     * @param  string  $paymentNumber  개인결제 번호
+     * @param  array<string, mixed>  $callback  검증된 콜백 파라미터
+     * @return RedirectResponse 결제 링크 화면으로 리다이렉트
+     */
+    private function handlePersonalPaymentSuccess(string $paymentNumber, array $callback): RedirectResponse
+    {
+        $payment = $this->bridge->findPersonalPaymentModel($paymentNumber, self::TOSS_PROVIDER);
+
+        if (! $payment) {
+            Log::error('TossPayments: personal payment not found', ['orderId' => $paymentNumber]);
+
+            return redirect($this->resolveFailUrl(['error' => 'personal_payment_not_found', 'orderId' => $paymentNumber]));
+        }
+
+        $lock = null;
+
+        try {
+            $lock = $this->acquireOrderCallbackLock('success', $paymentNumber);
+
+            return PersonalPaymentCallback::approveAndRedirect($payment, $callback);
+        } catch (LockTimeoutException) {
+            $latest = $this->bridge->findPersonalPaymentModel($paymentNumber, self::TOSS_PROVIDER) ?? $payment;
+
+            return redirect(ScreenUrl::toAbsolute($this->bridge->describePersonalPayment($latest)->isPaid
+                ? PersonalPaymentRedirect::success($latest)
+                : PersonalPaymentRedirect::fail($latest, 'callback_locked')));
         } finally {
             $this->releaseOrderCallbackLock($lock);
         }

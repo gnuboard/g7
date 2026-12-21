@@ -1,0 +1,387 @@
+{
+    "comment": "개인결제 상세의 활동 로그 구역(S21) — 생성·수정(바뀐 칸 전→후)·링크 재발급·발송·취소·결제·입금 확인·환불·현금영수증·메모를\n  시간순으로 보인다. 주문 상세 활동 로그와 같은 방식이다: 정렬·쪽당 건수·쪽 번호를 **지역 상태**에 두고(상세 화면의 주소를 다투지 않게)\n  값을 바꾼 뒤 데이터소스를 직접 다시 부른다. 정렬과 쪽당 건수는 쪽 번호를 1 로 되돌린다.\n  [접기]/[펼치기] 로 표를 감출 수 있다(로그가 길 때 위 카드로 돌아가기 쉽게).",
+    "meta": {
+        "is_partial": true,
+        "description": "Personal Payment Detail - Activity Log"
+    },
+    "id": "activity_log_card",
+    "type": "basic",
+    "name": "Div",
+    "props": {
+        "className": "ecommerce-admin-card"
+    },
+    "children": [
+        {
+            "type": "basic",
+            "name": "Div",
+            "props": {
+                "className": "ecommerce-flex-between ecommerce:flex-wrap ecommerce:gap-3 ecommerce:mb-4"
+            },
+            "children": [
+                {
+                    "type": "basic",
+                    "name": "H2",
+                    "props": {
+                        "className": "ecommerce:text-lg ecommerce:font-semibold ecommerce-text-heading"
+                    },
+                    "text": "$t:sirsoft-ecommerce.admin.personal_payment_detail.log.title"
+                },
+                {
+                    "id": "log_filters",
+                    "type": "basic",
+                    "name": "Div",
+                    "props": {
+                        "className": "ecommerce-flex-center ecommerce:flex-wrap ecommerce:gap-3"
+                    },
+                    "children": [
+                        {
+                            "id": "log_sort_select",
+                            "type": "basic",
+                            "name": "Select",
+                            "actions": [
+                                {
+                                    "comment": "정렬 변경 — 쪽 번호를 1 로 되돌리고 다시 받는다",
+                                    "type": "change",
+                                    "handler": "sequence",
+                                    "actions": [
+                                        {
+                                            "handler": "setState",
+                                            "params": {
+                                                "target": "local",
+                                                "logsSort": "{{$event.target.value}}",
+                                                "logsPage": 1
+                                            }
+                                        },
+                                        {
+                                            "handler": "refetchDataSource",
+                                            "params": {
+                                                "dataSourceId": "personalPaymentLogs"
+                                            }
+                                        }
+                                    ]
+                                }
+                            ],
+                            "props": {
+                                "value": "{{_local.logsSort ?? 'date_desc'}}",
+                                "aria-label": "$t:sirsoft-ecommerce.admin.personal_payment_detail.log.sort",
+                                "className": "ecommerce:w-auto ecommerce:min-w-40",
+                                "options": [
+                                    {
+                                        "value": "date_desc",
+                                        "label": "$t:sirsoft-ecommerce.admin.personal_payment_detail.log.sort_desc"
+                                    },
+                                    {
+                                        "value": "date_asc",
+                                        "label": "$t:sirsoft-ecommerce.admin.personal_payment_detail.log.sort_asc"
+                                    }
+                                ]
+                            }
+                        },
+                        {
+                            "id": "log_per_page_select",
+                            "type": "basic",
+                            "name": "Select",
+                            "actions": [
+                                {
+                                    "comment": "쪽당 건수 — 선택칸 글자를 숫자로 바꿔 담고 쪽 번호를 1 로 되돌린다",
+                                    "type": "change",
+                                    "handler": "sequence",
+                                    "actions": [
+                                        {
+                                            "handler": "setState",
+                                            "params": {
+                                                "target": "local",
+                                                "logsPerPage": "{{Number($event.target.value)}}",
+                                                "logsPage": 1
+                                            }
+                                        },
+                                        {
+                                            "handler": "refetchDataSource",
+                                            "params": {
+                                                "dataSourceId": "personalPaymentLogs"
+                                            }
+                                        }
+                                    ]
+                                }
+                            ],
+                            "props": {
+                                "value": "{{String(_local.logsPerPage ?? 10)}}",
+                                "aria-label": "$t:sirsoft-ecommerce.admin.personal_payment_detail.log.per_page",
+                                "className": "ecommerce:w-auto ecommerce:min-w-20",
+                                "options": [
+                                    {
+                                        "value": "10",
+                                        "label": "$t:sirsoft-ecommerce.admin.personal_payment_detail.log.per_page_option|count=10"
+                                    },
+                                    {
+                                        "value": "20",
+                                        "label": "$t:sirsoft-ecommerce.admin.personal_payment_detail.log.per_page_option|count=20"
+                                    },
+                                    {
+                                        "value": "50",
+                                        "label": "$t:sirsoft-ecommerce.admin.personal_payment_detail.log.per_page_option|count=50"
+                                    }
+                                ]
+                            }
+                        },
+                        {
+                            "id": "log_toggle_button",
+                            "type": "basic",
+                            "name": "Button",
+                            "actions": [
+                                {
+                                    "comment": "접기·펼치기 — 화면 표시만 바꾼다",
+                                    "type": "click",
+                                    "handler": "setState",
+                                    "params": {
+                                        "target": "local",
+                                        "logsCollapsed": "{{_local.logsCollapsed !== true}}"
+                                    }
+                                }
+                            ],
+                            "props": {
+                                "type": "button",
+                                "className": "ecommerce-btn ecommerce-btn-outline ecommerce-btn-sm",
+                                "aria-expanded": "{{_local.logsCollapsed === true ? 'false' : 'true'}}"
+                            },
+                            "text": "{{_local.logsCollapsed === true ? $t('sirsoft-ecommerce.admin.personal_payment_detail.log.expand') : $t('sirsoft-ecommerce.admin.personal_payment_detail.log.collapse')}}"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "log_body",
+            "type": "basic",
+            "name": "Div",
+            "if": "{{_local.logsCollapsed !== true}}",
+            "children": [
+                {
+                    "comment": "받기 실패 안내 — 실패하면 엔진이 데이터소스를 null 로 둔다. 실패를 「로그 없음」 으로 보이면 기록이 없는 줄 안다",
+                    "id": "log_load_failed",
+                    "type": "basic",
+                    "name": "Div",
+                    "if": "{{personalPaymentLogs === null}}",
+                    "props": {
+                        "role": "alert",
+                        "className": "ecommerce:py-12 ecommerce:text-center ecommerce:text-sm ecommerce:text-red-600 ecommerce:dark:text-red-400"
+                    },
+                    "text": "$t:sirsoft-ecommerce.common.error.list_load_failed"
+                },
+                {
+                    "id": "log_empty",
+                    "type": "basic",
+                    "name": "Div",
+                    "if": "{{personalPaymentLogs !== undefined && personalPaymentLogs !== null && (personalPaymentLogs.data?.data ?? []).length === 0}}",
+                    "props": {
+                        "className": "ecommerce:py-12 ecommerce:text-center ecommerce-text-muted"
+                    },
+                    "text": "$t:sirsoft-ecommerce.admin.personal_payment_detail.log.empty"
+                },
+                {
+                    "id": "log_table_header",
+                    "type": "basic",
+                    "name": "Div",
+                    "responsive": {
+                        "768-": {
+                            "classMerge": "ecommerce:block"
+                        }
+                    },
+                    "props": {
+                        "className": "ecommerce:hidden ecommerce:py-3 ecommerce:px-2 ecommerce:border-b ecommerce:border-gray-200 ecommerce:dark:border-gray-700"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Div",
+                            "props": {
+                                "className": "ecommerce-text-tertiary ecommerce:flex ecommerce:gap-4 ecommerce:font-medium"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "props": {
+                                        "className": "ecommerce:w-40 ecommerce:shrink-0"
+                                    },
+                                    "text": "$t:sirsoft-ecommerce.admin.personal_payment_detail.log.columns.date"
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "props": {
+                                        "className": "ecommerce:w-32 ecommerce:shrink-0"
+                                    },
+                                    "text": "$t:sirsoft-ecommerce.admin.personal_payment_detail.log.columns.actor"
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "props": {
+                                        "className": "ecommerce:flex-1"
+                                    },
+                                    "text": "$t:sirsoft-ecommerce.admin.personal_payment_detail.log.columns.event"
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "id": "log_rows_{{logIdx}}",
+                    "type": "basic",
+                    "name": "Div",
+                    "iteration": {
+                        "source": "{{personalPaymentLogs?.data?.data ?? []}}",
+                        "item_var": "log",
+                        "index_var": "logIdx"
+                    },
+                    "props": {
+                        "className": "ecommerce:py-3 ecommerce:px-2 ecommerce:border-b ecommerce:border-gray-100 ecommerce:dark:border-gray-800"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Div",
+                            "responsive": {
+                                "768-": {
+                                    "props": {
+                                        "className": "ecommerce:flex ecommerce:flex-row ecommerce:gap-4"
+                                    }
+                                }
+                            },
+                            "props": {
+                                "className": "ecommerce:flex ecommerce:flex-col ecommerce:gap-1"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "props": {
+                                        "className": "ecommerce:w-40 ecommerce:shrink-0 ecommerce-text-tertiary ecommerce:text-sm"
+                                    },
+                                    "text": "{{log.created_at ?? ''}}"
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "props": {
+                                        "className": "ecommerce:w-32 ecommerce:shrink-0 ecommerce-text-primary ecommerce:text-sm"
+                                    },
+                                    "text": "{{log.user?.name ?? $t('sirsoft-ecommerce.admin.personal_payment_detail.log.system')}}"
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Div",
+                                    "props": {
+                                        "className": "ecommerce:flex-1 ecommerce:min-w-0"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "props": {
+                                                "className": "ecommerce:text-sm ecommerce-text-primary"
+                                            },
+                                            "text": "{{log.localized_description ?? ''}}"
+                                        },
+                                        {
+                                            "comment": "바뀐 칸 전→후 — 휴대폰·이메일은 서버가 가린 값으로 남긴다",
+                                            "type": "basic",
+                                            "name": "Div",
+                                            "if": "{{log.changes && log.changes.length > 0}}",
+                                            "props": {
+                                                "className": "ecommerce-toggle-group ecommerce:mt-2"
+                                            },
+                                            "children": [
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Div",
+                                                    "iteration": {
+                                                        "source": "{{log.changes ?? []}}",
+                                                        "item_var": "change",
+                                                        "index_var": "changeIdx"
+                                                    },
+                                                    "props": {
+                                                        "className": "ecommerce:px-3 ecommerce:py-1.5 ecommerce:text-xs ecommerce:flex ecommerce:gap-3 ecommerce:border-t ecommerce:border-gray-100 ecommerce:dark:border-gray-700"
+                                                    },
+                                                    "children": [
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Span",
+                                                            "props": {
+                                                                "className": "ecommerce:flex-1 ecommerce:font-medium ecommerce:text-gray-700 ecommerce:dark:text-gray-300"
+                                                            },
+                                                            "text": "{{change.label ?? change.field}}"
+                                                        },
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Span",
+                                                            "props": {
+                                                                "className": "ecommerce:w-28 ecommerce:text-center ecommerce:text-red-600 ecommerce:dark:text-red-400 ecommerce:break-all"
+                                                            },
+                                                            "text": "{{change.old_label ?? change.old ?? '-'}}"
+                                                        },
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Span",
+                                                            "props": {
+                                                                "className": "ecommerce:w-28 ecommerce:text-center ecommerce:text-green-700 ecommerce:dark:text-green-400 ecommerce:break-all"
+                                                            },
+                                                            "text": "{{change.new_label ?? change.new ?? '-'}}"
+                                                        }
+                                                    ]
+                                                }
+                                            ]
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "id": "log_pagination",
+                    "type": "basic",
+                    "name": "Div",
+                    "props": {
+                        "className": "ecommerce:flex ecommerce:justify-center ecommerce:pt-4"
+                    },
+                    "children": [
+                        {
+                            "type": "composite",
+                            "name": "Pagination",
+                            "actions": [
+                                {
+                                    "comment": "쪽 이동 — 쪽 번호만 바꿔 다시 받는다",
+                                    "event": "onPageChange",
+                                    "handler": "sequence",
+                                    "actions": [
+                                        {
+                                            "handler": "setState",
+                                            "params": {
+                                                "target": "local",
+                                                "logsPage": "{{$args[0]}}"
+                                            }
+                                        },
+                                        {
+                                            "handler": "refetchDataSource",
+                                            "params": {
+                                                "dataSourceId": "personalPaymentLogs"
+                                            }
+                                        }
+                                    ]
+                                }
+                            ],
+                            "props": {
+                                "currentPage": "{{personalPaymentLogs?.data?.meta?.current_page ?? 1}}",
+                                "totalPages": "{{personalPaymentLogs?.data?.meta?.last_page ?? null}}",
+                                "hasMorePages": "{{personalPaymentLogs?.data?.meta?.has_more_pages ?? false}}",
+                                "showFirstLast": true
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

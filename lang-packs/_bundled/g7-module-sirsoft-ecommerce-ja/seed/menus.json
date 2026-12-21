@@ -26,6 +26,9 @@
   "sirsoft-ecommerce-claims": {
     "name": "キャンセル/返品/交換管理"
   },
+  "sirsoft-ecommerce-personal-payments": {
+    "name": "個人決済管理"
+  },
   "sirsoft-ecommerce-promotion-coupons": {
     "name": "クーポン管理"
   },

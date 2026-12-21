@@ -457,6 +457,7 @@ return [
                 'purchase' => '구매 적립',
                 'admin' => '관리자 지급',
                 'signup' => '가입 적립',
+                'personal_payment' => '개인결제 적립',
             ],
             'restore_reason' => [
                 'cancel' => '주문 취소',
@@ -464,6 +465,7 @@ return [
                 'refund_credit' => '환불 마일리지 지급',
                 'failed_payment' => '결제 실패',
                 'claim_payment' => '추가결제 환급',
+                'personal_payment' => '개인결제 환불',
             ],
         ],
         'balance_fetched' => '마일리지 잔액을 조회했습니다.',
@@ -1472,6 +1474,8 @@ return [
             'orderer' => '주문자',
             'status' => '주문 상태',
             'closed_at' => '종결일',
+            'personal_payment_number' => '개인결제 번호',
+            'recipient' => '받는 사람',
         ],
         'notice_section' => [
             'title' => '주문 정보',
@@ -1479,6 +1483,7 @@ return [
             'after_anonymize' => '구매확정 또는 취소로 종결된 주문은 종결 후 :years년이 지나면 주문자·수령인 정보를 알아볼 수 없게 익명화합니다.',
             'after_delete' => '구매확정 또는 취소로 종결된 주문은 종결 후 :years년이 지나면 주문 기록과 함께 삭제합니다.',
         ],
+        'personal_payment_handler_label' => '이커머스 종결 개인결제 개인정보',
     ],
 
     // 대시보드
@@ -1754,6 +1759,9 @@ return [
             'start' => '마일리지 잔액 캐시 재산출 시작...',
             'done' => '마일리지 잔액 캐시 재산출 완료.',
         ],
+        'expire_personal_payments' => [
+            'done' => '개인결제 만료 :expired건 · 미룸 :deferred건 · 실패 :failed건',
+        ],
     ],
     // 시더 콘솔 출력 (module:install·module:seed)
     'seeders' => [
@@ -1837,6 +1845,7 @@ return [
                 'exchange' => '교환',
                 'order_return' => '반품',
                 'claim_payment' => '클레임 추가결제',
+                'personal_payment' => '개인결제',
             ],
         ],
         'cart' => [
@@ -2105,5 +2114,36 @@ return [
     ],
     'guest_purchase' => [
         'login_required' => '로그인 후 이용할 수 있습니다.',
+    ],
+    'personal_payment' => [
+        'list_retrieved' => '개인결제 목록을 조회했습니다.',
+        'retrieved' => '개인결제를 조회했습니다.',
+        'form_meta_retrieved' => '개인결제 작성 정보를 조회했습니다.',
+        'preview_retrieved' => '기본 적립 마일리지를 계산했습니다.',
+        'created' => '개인결제를 만들었습니다.',
+        'updated' => '개인결제를 수정했습니다.',
+        'deleted' => '개인결제를 삭제했습니다.',
+        'cancelled' => '개인결제를 취소했습니다.',
+        'link_regenerated' => '결제 링크를 다시 만들었습니다. 이전 링크는 더 이상 열리지 않습니다.',
+        'channels_retrieved' => '발송 채널을 조회했습니다.',
+        'sent' => '결제 링크 발송을 처리했습니다.',
+        'memo_updated' => '관리 메모를 저장했습니다.',
+        'deposit_confirmed' => '입금을 확인했습니다.',
+        'refund_estimated' => '환불 가능액을 계산했습니다.',
+        'refunded' => '환불했습니다.',
+        'cash_receipt_issued' => '현금영수증을 발급했습니다.',
+        'cash_receipt_cancelled' => '현금영수증을 취소했습니다.',
+        'cash_receipt_reissued' => '현금영수증을 다시 발급했습니다.',
+        'cash_receipt_failed' => '현금영수증 처리에 실패했습니다. :message',
+        'logs_retrieved' => '활동 로그를 조회했습니다.',
+        'bulk_previewed' => '일괄 처리 대상을 확인했습니다.',
+        'bulk_done' => '처리 :processed건 · 건너뜀 :skipped건',
+        'pay_started' => '결제를 시작합니다.',
+        'not_found' => '개인결제를 찾을 수 없습니다.',
+        'link_not_found' => '결제 링크를 찾을 수 없습니다. 주소를 다시 확인해 주세요.',
+        'server_error' => '개인결제를 처리하는 중 오류가 발생했습니다.',
+        'order_default_title' => '주문 :order_number 추가 결제',
+        'mileage_payment' => '마일리지 결제',
+        'updated_notice' => '요청 내용이 바뀌었습니다.',
     ],
 ];

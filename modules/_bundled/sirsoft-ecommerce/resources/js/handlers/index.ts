@@ -311,6 +311,9 @@ import {
     payClaimOutstandingHandler,
 } from './claimListHandlers';
 
+// 개인결제 결제 링크 화면 (로그인 불필요 — 링크 토큰이 권한)
+import { payPersonalPaymentHandler } from './personalPaymentHandlers';
+
 // 배송정책 폼 핸들러
 import {
     initShippingPolicyFormHandler,
@@ -658,6 +661,9 @@ export const handlerMap = {
     closeClaimWithdraw: closeClaimWithdrawHandler,
     withdrawClaim: withdrawClaimHandler,
     payClaimOutstanding: payClaimOutstandingHandler,
+
+    // ===== 개인결제 결제 링크 (로그인 불필요) =====
+    payPersonalPayment: payPersonalPaymentHandler,
 
     // ===== 회원 목록 확장 필터 (관리자 회원 목록 필터 확장점) =====
     setUserFilterExt: setUserFilterExtHandler,

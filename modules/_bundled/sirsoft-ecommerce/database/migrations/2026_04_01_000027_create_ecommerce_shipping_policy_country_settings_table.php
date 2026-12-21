@@ -37,7 +37,7 @@ return new class extends Migration
             $table->index('country_code', 'idx_cs_country_code');
             $table->index('is_active');
             $table->index(['shipping_policy_id', 'is_active'], 'idx_policy_active');
-            $table->foreign('shipping_policy_id', 'fk_cs_shipping_policy_id')->references('id')->on('ecommerce_shipping_policies')->cascadeOnDelete();
+            $table->foreign('shipping_policy_id', DB::getTablePrefix().'fk_cs_shipping_policy_id')->references('id')->on('ecommerce_shipping_policies')->cascadeOnDelete();
         });
 
         if (DB::getDriverName() === 'mysql') {

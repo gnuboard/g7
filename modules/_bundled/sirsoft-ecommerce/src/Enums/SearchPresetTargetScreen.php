@@ -11,6 +11,7 @@ enum SearchPresetTargetScreen: string
     case ORDERS = 'orders';         // 주문 목록
     case CUSTOMERS = 'customers';   // 고객 목록
     case CLAIMS = 'claims';         // 취소/반품/교환 목록
+    case PERSONAL_PAYMENTS = 'personal_payments'; // 개인결제 목록
 
     /**
      * 다국어 라벨을 반환합니다.

@@ -17,8 +17,7 @@
  * 관측된 경로는 앱이 떠 있는 채로 레이아웃만 바뀌는 SPA 이동이므로, 메뉴 클릭과 같은 경로인
  * 라우터 navigate 를 쓴다.
  *
- * // @scenario transition=layout_switch, origin=order_list
- * // @effects previous_page_keys_absent_in_global_local, destination_visible_columns_kept, datagrid_header_not_collapsed, no_page_errors
+ * 조합·효과 표식은 각 test 앞 주석이 정본이다(파일 머리말에 두면 어느 시험이 재는지 가리키지 않는다).
  */
 import { test, expect, issueToken, authenticatePage, type Page } from '../../fixtures/auth';
 
@@ -29,7 +28,7 @@ const PERMISSIONS = [
 ];
 
 /** 주문 목록 레이아웃(state)에만 있는 `_local` 키 — 다른 목록에 남아 있으면 유출이다. */
-const ORDER_LIST_ONLY_KEYS = ['ordererSearchResults', 'bulkCourier', 'bulkTrackingNumber', 'excelDownloadType'];
+const ORDER_LIST_ONLY_KEYS = ['ordererSearchResults', 'bulkCourier', 'bulkTrackingNumber'];
 
 /** 쿠폰 목록 레이아웃(state)에만 있는 `_local` 키. */
 const COUPON_LIST_ONLY_KEYS = ['creatorSearchResults'];

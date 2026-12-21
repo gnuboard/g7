@@ -390,7 +390,7 @@ HTML 태그를 래핑하는 최소 단위 컴포넌트입니다. 모든 Basic �
 | 컴포넌트 | 설명 | 주요 Props | 바인딩 |
 |----------|------|-----------|--------|
 | `Input` | 텍스트 입력 | label, error | checkable |
-| `Select` | 선택 박스. 선택지의 `iconClass` 는 라벨 앞 그림(국기 등)으로 목록과 닫힌 상자에 그린다. `options` 를 주면 커스텀 드롭다운으로 그리며 펼침 목록은 트리거 폭을 하한으로 항목이 한 줄에 들어갈 만큼 넓어지고(상한 320px·화면 오른쪽 여유), 스크롤바 자리를 미리 확보한다. 목록형 키보드: 단추에서 ↓(고른 값·없으면 첫 항목)·↑(고른 값·없으면 마지막 항목)로 열고 항목에 초점, 목록 안 ↓/↑(잠긴 항목 건너뛰며 순환)·Home·End, Enter·Space 로 고름, Esc 는 목록만 닫고 단추로(바깥 창 Esc 로 번지지 않음), Tab 은 닫고 단추 다음 칸으로, 펼쳤을 때만 단추 `aria-controls` 가 목록을 가리킨다 — 사용자 템플릿 Basic 의 Select 와 같은 계약. 회귀 테스트: `src/components/basic/__tests__/Select.keyboard.test.tsx` | label, error, options, searchable | - |
+| `Select` | 선택 박스. 선택지의 `iconClass` 는 라벨 앞 그림(국기 등)으로 목록과 닫힌 상자에 그린다. `options` 를 주면 커스텀 드롭다운으로 그리며 펼침 목록은 트리거 폭을 하한으로 항목이 한 줄에 들어갈 만큼 넓어지고(상한 320px·펼치는 쪽 화면 여유 — 오른쪽 여유가 좁은 트리거는 오른쪽 끝을 맞춰 왼쪽으로 펼친다), 스크롤바 자리를 미리 확보한다. 목록형 키보드: 단추에서 ↓(고른 값·없으면 첫 항목)·↑(고른 값·없으면 마지막 항목)로 열고 항목에 초점, 목록 안 ↓/↑(잠긴 항목 건너뛰며 순환)·Home·End, Enter·Space 로 고름, Esc 는 목록만 닫고 단추로(바깥 창 Esc 로 번지지 않음), Tab 은 닫고 단추 다음 칸으로, 펼쳤을 때만 단추 `aria-controls` 가 목록을 가리킨다 — 사용자 템플릿 Basic 의 Select 와 같은 계약. 회귀 테스트: `src/components/basic/__tests__/Select.keyboard.test.tsx` | label, error, options, searchable | - |
 | `Option` | Select 내부 옵션 | value | - |
 | `Optgroup` | Select 옵션 그룹화 | label | - |
 | `Textarea` | 텍스트 영역 | label, error | - |
@@ -618,6 +618,7 @@ HTML 태그를 래핑하는 최소 단위 컴포넌트입니다. 모든 Basic �
 
 - `TabNavigationScroll` 의 `tabs` 항목에 `if` 를 실을 수 있다. 엔진이 `{{…}}` 를 값으로 풀어 넘기면 컴포넌트가 **키가 있고 값이 거짓인 항목**을 탭 버튼, 좁은 화면 선택 목록, 화살표 이동, Scroll Spy 에서 모두 뺀다(키가 없으면 늘 보인다). 확장이 `inject_props` 로 덧붙이는 탭(회원 상세 「반응」 등)이 데이터나 권한이 없을 때 버튼만 남지 않게 하는 용도다. `ActionMenu` 의 `items[].if` 는 `false` 일 때만 뺀다.
 - `TabNavigationScroll` 은 `enableScrollSpy` 일 때 **누른 탭을 사용자가 직접 스크롤(휠·터치·스크롤 키)할 때까지 활성으로 고정**한다. 스크롤 이동이 길거나 섹션이 맨 위까지 오지 못하는 페이지 바닥에서도 Scroll Spy 가 다른 탭으로 바꾸지 않는다. `onTabChange`·항목 `onClick` 을 줘도 Scroll Spy 를 쓰면 누른 탭을 바로 활성으로 그린다.
+- `TabNavigationScroll` 막대가 스스로 고정(`position: sticky`·`fixed`, 예: `sticky-tab-nav`)이면 탭 이동과 Scroll Spy 판정 때 막대의 실제 높이를 잰다. 이동 오프셋은 「고정 위치(`top`) + 막대 높이 + 17px」보다 작아지지 않고, 감지 오프셋은 막대 아래끝보다 작아지지 않는다. `scrollOffset`·`scrollSpyOffset` 은 그 하한으로 남으므로 한 줄 막대(39px)에 맞춘 `56`·좁은 화면 `84`/`80` 은 그대로 동작하고(더해지지 않는다), 탭이 줄을 넘겨 막대가 높아지면 그만큼 아래에 선다. 막대를 감싼 부모가 고정인 하위 탭(`sticky_header` 안)은 재지 않고 레이아웃 값만 쓴다. 탭 단추는 `data-tab-id` 에 탭 id 를 싣는다.
 - `ActionMenu` 는 WAI-ARIA 메뉴 버튼이다. children 으로 넘긴 트리거(목록의 회원 이름 등)도 `role="button"`·`tabindex=0`·`aria-haspopup="menu"`·`aria-expanded` 를 받고 Enter·Space·아래 화살표로 열린다. 키보드로 열면 첫 항목에 초점이 가고, 항목(`role="menuitem"`, 잠긴 항목은 `aria-disabled`)은 위아래 화살표·Home·End 로 옮겨 Enter·Space 로 고르며 Escape 로 닫고 트리거로 초점을 돌린다. children 트리거 안에 버튼·링크를 넣지 않는다(초점 자리가 겹친다). 글자 없는 아이콘 트리거(`triggerLabel=""`)는 `triggerAriaLabel`(같은 뜻의 `ariaLabel` 도 받는다)을 이름으로 달고, 주지 않으면 공용 문구 `common.more_actions`(엔진 밖 대체 `More actions`)로 채운다. 잠긴 항목은 위험 색을 빼고 회색으로 흐리게 그린다. DataGrid 행 메뉴(…)는 작업 열 머리말 문구(`actionsColumnHeader`)를 넘긴다.
 
 #### 모달/다이얼로그

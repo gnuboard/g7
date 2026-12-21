@@ -118,7 +118,7 @@ const TAB_VARIANTS: Record<string, readonly string[]> = {
     'identity_policies', 'privacy_retention', 'schedules',
   ],
   '/admin/ecommerce/settings': [
-    'basic_info', 'language_currency', 'product_display', 'order_settings', 'shipping', 'claim', 'mileage',
+    'basic_info', 'language_currency', 'product_display', 'order_settings', 'personal_payment', 'shipping', 'claim', 'mileage',
     'review_settings', 'seo', 'notification_definitions', 'notification_definitions&channel=alimtalk', 'identity_policies', 'privacy_retention', 'schedules',
   ],
   '/admin/analytics/actions': ['search', 'events', 'downloads', 'outlinks', 'goals', 'dimensions'],
@@ -140,7 +140,8 @@ type ParamKey =
   | 'category_slug' | 'order_number' | 'claim_number' | 'shipping_policy_id' | 'coupon_id' | 'shop_base'
   | 'page_id' | 'page_slug' | 'popup_id' | 'hero_banner_id' | 'memo_id' | 'visitor_key' | 'form_uuid'
   | 'form_slug' | 'form_submission_uuid' | 'notification_hub_plan_id' | 'notification_hub_attempt_id'
-  | 'notification_hub_dead_letter_id' | 'module_identifier' | 'plugin_identifier' | 'user_template_identifier';
+  | 'notification_hub_dead_letter_id' | 'module_identifier' | 'plugin_identifier' | 'user_template_identifier'
+  | 'personal_payment_number' | 'personal_payment_token';
 
 /** fixture 출력 */
 interface CrawlParams {
@@ -192,6 +193,9 @@ const PARAM_RULES: Record<string, ParamRule> = {
   '/admin/ecommerce/orders/:orderNumber': { keys: { orderNumber: 'order_number' } },
   '/admin/ecommerce/claims/:claimNumber': { keys: { claimNumber: 'claim_number' } },
   '/admin/ecommerce/shipping-policies/:id/edit': { keys: { id: 'shipping_policy_id' } },
+  // 개인결제 — 주소의 :id 는 결제번호(PP…)다
+  '/admin/ecommerce/personal-payment/:id': { keys: { id: 'personal_payment_number' } },
+  '/admin/ecommerce/personal-payment/:id/edit': { keys: { id: 'personal_payment_number' } },
   '/admin/pages/:id/edit': { keys: { id: 'page_id' } },
   '/admin/pages/:id': { keys: { id: 'page_id' } },
   // 관리자 — 플러그인
@@ -204,6 +208,8 @@ const PARAM_RULES: Record<string, ParamRule> = {
   '/board/:slug/:id/edit': { keys: { slug: 'board_slug', id: 'board_post_id' } },
   '{shop}/category/:slug': { keys: { slug: 'category_slug' } },
   '{shop}/products/:product_code': { keys: { product_code: 'product_code' } },
+  // 개인결제 결제 화면 — 링크 토큰 원문(저장값은 암호화 캐스트)으로 연다. 비로그인으로도 열리는 공개 화면이다
+  '{shop}/personal-payment/:token': { keys: { token: 'personal_payment_token' } },
   '{shop}/orders/:id/complete': { skip: OWNER_ONLY },
   '{shop}/reorder/:id': { skip: OWNER_ONLY },
   '{shop}/guest/orders/:order_number': { skip: GUEST_ONLY },

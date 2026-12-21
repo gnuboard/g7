@@ -19,7 +19,7 @@
 | `Coupon` | `ecommerce_promotion_coupons` | 25 | issues→CouponIssue, products→Product, includedProducts→Product, excludedProducts→Product, categories→Category, includedCategories→Category, 외 2개 | SoftDeletes, 검색 색인 |
 | `CouponIssue` | `ecommerce_promotion_coupon_issues` | 13 | coupon→Coupon, user→User, sourceOrder→Order, order→Order | - |
 | `EcommerceAttachment` | `ecommerce_attachments` | 14 | - | SoftDeletes |
-| `EcommerceStat` | `ecommerce_stats` | 4 | - | - |
+| `EcommerceStat` | `ecommerce_stats` | 8 | - | - |
 | `EcommerceUserProfile` | `ecommerce_user_profiles` | 3 | user→User | - |
 | `Exhibition` | `ecommerce_exhibitions` | 11 | category→ExhibitionCategory, tabs→ExhibitionTab, sections→ExhibitionSection, productLinks→ExhibitionProduct, images→ExhibitionImage | - |
 | `ExhibitionCategory` | `ecommerce_exhibition_categories` | 3 | exhibitions→Exhibition | - |
@@ -33,7 +33,7 @@
 | `ExtraFeeTemplate` | `ecommerce_shipping_policy_extra_fee_templates` | 7 | creator→User, updater→User | - |
 | `HasDirectAssetUrl` | (규약) | - | - | - |
 | `MileageBalance` | `ecommerce_mileage_balances` | 9 | user→User | - |
-| `MileageTransaction` | `ecommerce_mileage_transactions` | 18 | user→User, order→Order, claimPayment→ClaimPayment, orderOption→OrderOption, grantedByUser→User, sourceTransaction→self | - |
+| `MileageTransaction` | `ecommerce_mileage_transactions` | 20 | user→User, order→Order, claimPayment→ClaimPayment, personalPayment→PersonalPayment, orderOption→OrderOption, grantedByUser→User, 외 1개 | - |
 | `OptionStockAdjustment` | `ecommerce_option_stock_adjustments` | 5 | - | - |
 | `Order` | `ecommerce_orders` | 68 | user→User, options→OrderOption, firstOption→OrderOption, addresses→OrderAddress, shippingAddress→OrderAddress, billingAddress→OrderAddress, 외 11개 | SoftDeletes |
 | `OrderAddress` | `ecommerce_order_addresses` | 23 | order→Order | - |
@@ -50,6 +50,10 @@
 | `OrderReturnOption` | `ecommerce_order_return_options` | 19 | orderReturn→OrderReturn, order→Order, orderOption→OrderOption, collectionCarrier→ShippingCarrier, refund→OrderRefund, processedByUser→User | - |
 | `OrderShipping` | `ecommerce_order_shippings` | 28 | order→Order, orderOption→OrderOption, shippingPolicy→ShippingPolicy, carrier→ShippingCarrier | - |
 | `OrderTaxInvoice` | `ecommerce_order_tax_invoices` | 21 | order→Order, payment→OrderPayment | - |
+| `PersonalPayment` | `ecommerce_personal_payments` | 33 | transactions→PersonalPaymentTransaction, refunds→PersonalPaymentRefund, cashReceipts→PersonalPaymentCashReceipt, mileageTransactions→MileageTransaction, order→Order, user→User, 외 1개 | SoftDeletes |
+| `PersonalPaymentCashReceipt` | `ecommerce_personal_payment_cash_receipts` | 18 | personalPayment→PersonalPayment | - |
+| `PersonalPaymentRefund` | `ecommerce_personal_payment_refunds` | 18 | personalPayment→PersonalPayment, transaction→PersonalPaymentTransaction, processor→User | - |
+| `PersonalPaymentTransaction` | `ecommerce_personal_payment_transactions` | 25 | personalPayment→PersonalPayment | - |
 | `Product` | `ecommerce_products` | 42 | options→ProductOption, images→ProductImage, categories→Category, brand→Brand, commonInfo→ProductCommonInfo, shippingPolicy→ShippingPolicy, 외 7개 | SoftDeletes, 검색 색인 |
 | `ProductAdditionalOption` | `ecommerce_product_additional_options` | 4 | product→Product, values→ProductAdditionalOptionValue | - |
 | `ProductAdditionalOptionValue` | `ecommerce_product_additional_option_values` | 8 | additionalOption→ProductAdditionalOption | - |
@@ -318,6 +322,10 @@
 | `ecommerce_order_shippings` | `OrderShipping` |
 | `ecommerce_order_tax_invoices` | `OrderTaxInvoice` |
 | `ecommerce_orders` | `Order` |
+| `ecommerce_personal_payment_cash_receipts` | `PersonalPaymentCashReceipt` |
+| `ecommerce_personal_payment_refunds` | `PersonalPaymentRefund` |
+| `ecommerce_personal_payment_transactions` | `PersonalPaymentTransaction` |
+| `ecommerce_personal_payments` | `PersonalPayment` |
 | `ecommerce_product_additional_option_values` | `ProductAdditionalOptionValue` |
 | `ecommerce_product_additional_options` | `ProductAdditionalOption` |
 | `ecommerce_product_categories` | - |
@@ -394,7 +402,7 @@ NULL 로 끊습니다(nullOnDelete 와 같은 결과를 명시적으로). 새 �
 ## 마이그레이션
 
 <!-- @generated:migrations START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
-마이그레이션 160개.
+마이그레이션 166개.
 
 | 파일 | 생성 테이블 | 변경 테이블 | down() |
 |---|---|---|---|
@@ -558,6 +566,12 @@ NULL 로 끊습니다(nullOnDelete 와 같은 결과를 명시적으로). 새 �
 | `2026_12_18_000003_add_view_count_to_ecommerce_products_table.php` | - | `ecommerce_products` | ✅ |
 | `2026_12_18_000004_add_maker_origin_model_to_ecommerce_products_table.php` | - | `ecommerce_products` | ✅ |
 | `2026_12_18_000005_create_ecommerce_category_managers_table.php` | `ecommerce_category_managers` | - | ✅ |
+| `2026_12_20_000001_create_ecommerce_personal_payments_table.php` | `ecommerce_personal_payments` | - | ✅ |
+| `2026_12_20_000002_create_ecommerce_personal_payment_transactions_table.php` | `ecommerce_personal_payment_transactions` | - | ✅ |
+| `2026_12_20_000003_create_ecommerce_personal_payment_refunds_table.php` | `ecommerce_personal_payment_refunds` | - | ✅ |
+| `2026_12_20_000004_create_ecommerce_personal_payment_cash_receipts_table.php` | `ecommerce_personal_payment_cash_receipts` | - | ✅ |
+| `2026_12_20_000005_add_personal_payment_columns_to_ecommerce_mileage_transactions_table.php` | - | `ecommerce_mileage_transactions` | ✅ |
+| `2026_12_20_000006_add_personal_payment_columns_to_ecommerce_stats_table.php` | - | `ecommerce_stats` | ✅ |
 <!-- @generated:migrations END -->
 
 <!-- @intent START -->
@@ -632,14 +646,19 @@ NULL 로 끊습니다(nullOnDelete 와 같은 결과를 명시적으로). 새 �
 | `ExhibitionSectionType` | `string` | 4 | `content`, `image`, `products`, `coupons` |
 | `ExhibitionStatus` | `string` | 3 | `scheduled`, `ongoing`, `ended` |
 | `ExportStatusEnum` | `string` | 5 | `pending`, `processing`, `completed`, `failed`, `expired` |
-| `ExportTypeEnum` | `string` | 3 | `orders`, `products`, `mileage` |
+| `ExportTypeEnum` | `string` | 4 | `orders`, `products`, `mileage`, `personal_payments` |
 | `MileageEarnTriggerEnum` | `string` | 2 | `delivered`, `confirmed` |
-| `MileageTransactionTypeEnum` | `string` | 10 | `purchase_earn`, `admin_earn`, `order_use`, `admin_deduct`, `expired`, `refund_restore`, `order_cancel_restore`, `earn_cancel`, `외 2개` |
+| `MileageTransactionTypeEnum` | `string` | 14 | `purchase_earn`, `admin_earn`, `order_use`, `admin_deduct`, `expired`, `refund_restore`, `order_cancel_restore`, `earn_cancel`, `외 6개` |
 | `OrderDateTypeEnum` | `string` | 5 | `ordered_at`, `paid_at`, `confirmed_at`, `delivered_at`, `cancelled_at` |
 | `OrderOptionSourceTypeEnum` | `string` | 3 | `order`, `exchange`, `split` |
 | `OrderStatusEnum` | `string` | 14 | `pending_order`, `pending_payment`, `payment_complete`, `shipping_hold`, `preparing`, `shipping_ready`, `shipping`, `delivered`, `외 6개` |
 | `PaymentMethodEnum` | `string` | 8 | `card`, `vbank`, `dbank`, `bank`, `phone`, `point`, `deposit`, `free` |
 | `PaymentStatusEnum` | `string` | 8 | `ready`, `in_progress`, `waiting_deposit`, `paid`, `partial_cancelled`, `cancelled`, `failed`, `expired` |
+| `PersonalPaymentRefundMethodEnum` | `string` | 3 | `pg`, `manual_transfer`, `mileage` |
+| `PersonalPaymentRefundStatusEnum` | `string` | 3 | `pending`, `completed`, `failed` |
+| `PersonalPaymentStatusEnum` | `string` | 7 | `pending`, `waiting_deposit`, `paid`, `partial_refunded`, `refunded`, `expired`, `cancelled` |
+| `PersonalPaymentTaxTypeEnum` | `string` | 2 | `taxable`, `tax_free` |
+| `PersonalPaymentTransactionStatusEnum` | `string` | 6 | `in_progress`, `waiting_deposit`, `paid`, `failed`, `cancelled`, `expired` |
 | `ProductDateType` | `string` | 2 | `created_at`, `updated_at` |
 | `ProductDisplayStatus` | `string` | 2 | `visible`, `hidden` |
 | `ProductImageCollection` | `string` | 3 | `main`, `detail`, `additional` |
@@ -654,9 +673,9 @@ NULL 로 끊습니다(nullOnDelete 와 같은 결과를 명시적으로). 새 �
 | `RelatedProductOrder` | `string` | 4 | `random`, `sales`, `reviews`, `latest` |
 | `ReturnStatusEnum` | `string` | 11 | `requested`, `payment_pending`, `paid`, `approved`, `on_hold`, `rejected`, `collection_ready`, `collecting`, `외 3개` |
 | `ReviewStatus` | `string` | 4 | `visible`, `hidden`, `pending`, `rejected` |
-| `SearchPresetTargetScreen` | `string` | 4 | `products`, `orders`, `customers`, `claims` |
+| `SearchPresetTargetScreen` | `string` | 5 | `products`, `orders`, `customers`, `claims`, `personal_payments` |
 | `SequenceAlgorithm` | `string` | 5 | `hybrid`, `sequential`, `daily`, `timestamp`, `nanoid` |
-| `SequenceType` | `string` | 8 | `product`, `order`, `shipping`, `cancel`, `refund`, `exchange`, `order_return`, `claim_payment` |
+| `SequenceType` | `string` | 9 | `product`, `order`, `shipping`, `cancel`, `refund`, `exchange`, `order_return`, `claim_payment`, `외 1개` |
 | `ShippingApiAuthType` | `string` | 3 | `none`, `bearer`, `custom_header` |
 | `ShippingApiHttpMethod` | `string` | 2 | `GET`, `POST` |
 | `ShippingApiRequestField` | `string` | 5 | `policy_id`, `country_code`, `items`, `group_total`, `total_quantity` |
@@ -787,6 +806,8 @@ Enum 49종이 이 도메인의 **어휘 전체**입니다. 상태·분류를 문
 | `PaginatesBuyerClaimList` | 구현 | 구매자 클레임 목록 페이지네이션 공용 트레이트 (회원 신청내역 · 비회원 주문상세 섹션) |
 | `PaymentGatewayRepository` | 구현 | 결제사 플러그인 공개 계약 구현 전용 저장소 |
 | `PaymentGatewayRepositoryInterface` | 인터페이스 | 결제사 플러그인 공개 계약(PaymentGatewayBridge) 구현 전용 저장소 |
+| `PersonalPaymentRepository` | 구현 | 개인결제 Repository |
+| `PersonalPaymentRepositoryInterface` | 인터페이스 | 개인결제 Repository 인터페이스 |
 | `ProductAdditionalOptionValueRepository` | 구현 | 상품 추가옵션 선택지 Repository 구현체 |
 | `ProductAdditionalOptionValueRepositoryInterface` | 인터페이스 | 상품 추가옵션 선택지 Repository 인터페이스 |
 | `ProductCommonInfoRepository` | 구현 | 공통정보 Repository 구현체 |

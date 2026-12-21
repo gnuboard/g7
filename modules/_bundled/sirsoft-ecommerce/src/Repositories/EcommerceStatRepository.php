@@ -59,4 +59,20 @@ class EcommerceStatRepository implements EcommerceStatRepositoryInterface
     {
         return EcommerceStat::query()->where('date', $date)->first();
     }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function upsertPersonalPaymentForDate(string $date, int $count, float $amount, float $refundAmount, float $mileageUsed): void
+    {
+        EcommerceStat::updateOrCreate(
+            ['date' => $date],
+            [
+                'personal_payment_count' => $count,
+                'personal_payment_amount' => $amount,
+                'personal_payment_refund_amount' => $refundAmount,
+                'personal_payment_mileage_used' => $mileageUsed,
+            ],
+        );
+    }
 }

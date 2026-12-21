@@ -7,7 +7,7 @@ description: |
   수정 이력: 이커머스 전수 실측 S5 (2026-10-07). 시험 하나가 시나리오 하나다 — 각 case 는 아래 주석의 시험 이름과 짝이다.
 
 axes:
-  case: [c01, c02, c03, c04, c05, c06, c07, c08, c09, c10, c11, c12, c13, c14, c15, c16, c17, c18, c19, c20, c21, c22, c23, c24, c25, c26, c27, c28, c29, c30, c31, c32, c33, c34, c35, c36, c37, c38, c39, c40, c41]
+  case: [c01, c02, c03, c04, c05, c06, c07, c08, c09, c10, c11, c12, c13, c14, c15, c16, c17, c18, c19, c20, c21, c22, c23, c24, c25, c26, c27, c28, c29, c30, c31, c32, c33, c34, c35, c36, c37, c38, c39, c40, c41, c42, c43, c44, c45, c46]
   # c01: 모든 탭을 렌더링해야 함
   # c02: div 요소로 렌더링되어야 함
   # c03: 첫 번째 탭이 기본 활성화되어야 함
@@ -49,11 +49,18 @@ axes:
   # c39: 모바일 선택 목록에도 if 가 false 인 탭은 없다
   # c40: 모바일 모양도 레이아웃이 준 className 의 좌우 여백을 따른다(게시판 설정 하위 탭 막대 24px)
   # c41: 모바일 판정은 렌더 폭(useRenderWidth)으로 한다 — 767 모바일, 768 데스크톱
+  # c42: 스스로 고정된 막대가 두 줄(85px)이면 이동 오프셋은 막대 아래끝 + 17 = 102
+  # c43: 한 줄(39px) 고정 막대는 레이아웃 값 56 그대로 — 측정값(56)과 더해지지 않는다
+  # c44: 막대 자신이 고정이 아니면 높이와 무관하게 레이아웃 값(180)을 쓴다
+  # c45: 좁은 화면 「섹션 이동」 상자(65px)도 재서, 레이아웃 값 56 보다 큰 82 로 선다
+  # c46: 스크롤 추적 기준선이 고정 막대의 실제 아래끝을 따른다
 
 effects:
   - tab_navigation_scrolls
   - tab_nav_mobile_select_fallback
   - tab_nav_mobile_keeps_layout_padding   # 640 이하 선택 상자 모양에서도 레이아웃 className 여백을 쓴다
+  - tab_nav_sticky_bar_measured_offset    # 스스로 고정된 막대는 실제 높이를 재서 이동·추적 오프셋의 하한으로 쓴다(회원 상세 줄바꿈 막대)
 
 test_files:
   - templates/_bundled/sirsoft-admin_basic/src/components/composite/__tests__/TabNavigationScroll.test.tsx
+  - templates/_bundled/sirsoft-admin_basic/tests/Playwright/specs/admin/user-detail-tab-offset.spec.ts

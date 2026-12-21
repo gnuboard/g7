@@ -231,7 +231,6 @@ import orderInfoPartial from '../../../layouts/admin/partials/admin_ecommerce_or
 import paymentInfoPartial from '../../../layouts/admin/partials/admin_ecommerce_order_detail/_partial_payment_info.json';
 import activityLogPartial from '../../../layouts/admin/partials/admin_ecommerce_order_detail/_partial_activity_log.json';
 import batchChangeModal from '../../../layouts/admin/partials/admin_ecommerce_order_detail/_modal_batch_change_confirm.json';
-import smsModal from '../../../layouts/admin/partials/admin_ecommerce_order_detail/_modal_send_sms.json';
 import emailModal from '../../../layouts/admin/partials/admin_ecommerce_order_detail/_modal_send_email.json';
 import resetGuestPasswordModal from '../../../layouts/admin/partials/admin_ecommerce_order_detail/_modal_reset_guest_password.json';
 import adminClaimRequestModal from '../../../layouts/admin/partials/admin_ecommerce_order_detail/_modal_admin_claim_request.json';
@@ -465,7 +464,6 @@ describe('admin_ecommerce_order_detail.json (메인 레이아웃)', () => {
             expect(new Set(partialPaths)).toEqual(
                 new Set([
                     'partials/admin_ecommerce_order_detail/_modal_batch_change_confirm.json',
-                    'partials/admin_ecommerce_order_detail/_modal_send_sms.json',
                     'partials/admin_ecommerce_order_detail/_modal_send_email.json',
                     'partials/admin_ecommerce_order_detail/_modal_cancel_order.json',
                     'partials/admin_ecommerce_order_detail/_modal_issue_cash_receipt.json',
@@ -590,21 +588,6 @@ describe('admin_ecommerce_order_detail.json (메인 레이아웃)', () => {
 
             testUtils.openModal('modal_batch_change_confirm');
             expect(testUtils.getModalStack()).toContain('modal_batch_change_confirm');
-        });
-
-        /**
-         * @scenario surface=shell
-         * @effects shell_modals_open_by_id
-         */
-        it('SMS 모달을 열 수 있다', async () => {
-            testUtils.mockApi('order', {
-                response: { data: mockOrderData },
-            });
-
-            await testUtils.render();
-
-            testUtils.openModal('modal_send_sms');
-            expect(testUtils.getModalStack()).toContain('modal_send_sms');
         });
 
         /**
@@ -1422,16 +1405,7 @@ describe('Partial 레이아웃 구조 검증', () => {
 
         /**
          * @scenario surface=modals
-         * @effects sms_and_email_modals_bind_their_recipient_fields
-         */
-        it('SMS 모달에 smsPhone 바인딩이 있다', () => {
-            const json = JSON.stringify(smsModal);
-            expect(json).toContain('smsPhone');
-        });
-
-        /**
-         * @scenario surface=modals
-         * @effects sms_and_email_modals_bind_their_recipient_fields
+         * @effects email_modal_binds_its_recipient_field
          */
         it('이메일 모달에 emailAddress 바인딩이 있다', () => {
             const json = JSON.stringify(emailModal);

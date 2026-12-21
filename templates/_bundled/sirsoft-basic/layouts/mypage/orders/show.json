@@ -381,6 +381,10 @@
                                         "partial": "partials/mypage/orders/_payment.json"
                                     },
                                     {
+                                        "comment": "추가 결제 — 이 주문에 연결된 개인결제. 회원·비회원 주문 상세가 같은 조각을 쓴다. 결제 정보 칸 금액에는 합치지 않는다.",
+                                        "partial": "partials/mypage/orders/_personal_payments.json"
+                                    },
+                                    {
                                         "partial": "partials/mypage/orders/_history.json"
                                     },
                                     {

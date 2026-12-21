@@ -14,7 +14,8 @@
     "shipping_ready": "Ready {{count}}",
     "shipping": "Shipping {{count}}",
     "cancellations": "Cancelled {{count}}",
-    "returns": "Returns {{count}}"
+    "returns": "Returns {{count}}",
+    "personal_payment": "Personal payments today: {{count}} / {{amount}}"
   },
   "community": {
     "sales_graph": "Sales Overview",
@@ -30,6 +31,9 @@
     "no_inquiries": "No unanswered inquiries",
     "updated_at": "Updated: {{time}}",
     "anonymous": "Anonymous",
-    "pending_reviews": "{{count}} pending approval"
+    "pending_reviews": "{{count}} pending approval",
+    "personal_payment_amount": "Personal payments",
+    "total_personal_payment": "Personal payments total",
+    "total_personal_payment_value": "{{amount}} ({{count}})"
   }
 }

@@ -453,6 +453,7 @@ return [
                 'purchase' => 'Purchase reward',
                 'admin' => 'Granted by administrator',
                 'signup' => 'Signup reward',
+                'personal_payment' => 'Personal payment',
             ],
             'restore_reason' => [
                 'cancel' => 'Order cancellation',
@@ -460,6 +461,7 @@ return [
                 'refund_credit' => 'Refund paid as mileage',
                 'failed_payment' => 'Failed payment',
                 'claim_payment' => 'Additional payment refund',
+                'personal_payment' => 'Personal payment refund',
             ],
         ],
         'balance_fetched' => 'Mileage balance retrieved successfully.',
@@ -1483,6 +1485,8 @@ return [
             'orderer' => 'Orderer',
             'status' => 'Order status',
             'closed_at' => 'Closed on',
+            'personal_payment_number' => 'Personal payment no.',
+            'recipient' => 'Recipient',
         ],
         'notice_section' => [
             'title' => 'Order information',
@@ -1490,6 +1494,7 @@ return [
             'after_anonymize' => 'For orders closed by purchase confirmation or cancellation, the orderer and recipient information is anonymized :years year after closing.|For orders closed by purchase confirmation or cancellation, the orderer and recipient information is anonymized :years years after closing.',
             'after_delete' => 'Orders closed by purchase confirmation or cancellation are deleted together with their records :years year after closing.|Orders closed by purchase confirmation or cancellation are deleted together with their records :years years after closing.',
         ],
+        'personal_payment_handler_label' => 'Closed personal payments (ecommerce)',
     ],
 
     // Dashboard
@@ -1763,6 +1768,9 @@ return [
         'reconcile_mileage_balance' => [
             'start' => 'Recalculating the mileage balance cache...',
             'done' => 'Mileage balance cache recalculation complete.',
+        ],
+        'expire_personal_payments' => [
+            'done' => 'Personal payments expired :expired · deferred :deferred · failed :failed',
         ],
     ],
     // Seeder console output (module:install, module:seed)
@@ -2115,5 +2123,36 @@ return [
     ],
     'guest_purchase' => [
         'login_required' => 'Please sign in to continue.',
+    ],
+    'personal_payment' => [
+        'list_retrieved' => 'Personal payments retrieved.',
+        'retrieved' => 'Personal payment retrieved.',
+        'form_meta_retrieved' => 'Form information retrieved.',
+        'preview_retrieved' => 'Default mileage calculated.',
+        'created' => 'Personal payment created.',
+        'updated' => 'Personal payment updated.',
+        'deleted' => 'Personal payment deleted.',
+        'cancelled' => 'Personal payment cancelled.',
+        'link_regenerated' => 'Payment link regenerated. The previous link no longer opens.',
+        'channels_retrieved' => 'Channels retrieved.',
+        'sent' => 'Payment link sending processed.',
+        'memo_updated' => 'Admin memo saved.',
+        'deposit_confirmed' => 'Deposit confirmed.',
+        'refund_estimated' => 'Refundable amount calculated.',
+        'refunded' => 'Refunded.',
+        'cash_receipt_issued' => 'Cash receipt issued.',
+        'cash_receipt_cancelled' => 'Cash receipt cancelled.',
+        'cash_receipt_reissued' => 'Cash receipt reissued.',
+        'cash_receipt_failed' => 'Cash receipt processing failed. :message',
+        'logs_retrieved' => 'Activity log retrieved.',
+        'bulk_previewed' => 'Bulk targets checked.',
+        'bulk_done' => 'Processed :processed · Skipped :skipped',
+        'pay_started' => 'Starting payment.',
+        'not_found' => 'Personal payment not found.',
+        'link_not_found' => 'Payment link not found. Please check the address.',
+        'server_error' => 'An error occurred while processing the personal payment.',
+        'order_default_title' => 'Additional payment for order :order_number',
+        'mileage_payment' => 'Mileage',
+        'updated_notice' => 'The request has been updated.',
     ],
 ];

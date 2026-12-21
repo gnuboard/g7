@@ -24,6 +24,7 @@ return [
     'channel_disabled_by_extension' => '확장 환경설정에서 해당 채널이 비활성화되어 있어 발송을 건너뛰었습니다.',
     'channel_guest_not_allowed' => '해당 채널은 비회원 발송을 허용하지 않아 발송을 건너뛰었습니다.',
     'recipient_email_undeliverable' => '메일을 보낼 수 없는 수신 주소(대체 이메일)라 메일 발송을 건너뛰었습니다.',
+    'channel_guest_email_empty' => '비회원 수신자의 이메일이 없어 메일 발송을 건너뛰었습니다. 문자·알림톡은 휴대폰 번호로 보냅니다.',
     'channel_unavailable' => '해당 채널을 제공하는 확장이 비활성 또는 삭제되어 발송을 건너뛰었습니다.',
 
     // 알림 템플릿
@@ -81,6 +82,7 @@ return [
     'skipped' => [
         'no_recipient_resolved' => '수신자 규칙으로 받을 사람을 찾지 못해 발송하지 않았습니다. 적용 규칙: :rule_names (규칙 코드: :rules)',
         'guest_email_empty' => '비회원 수신자의 이메일이 없어 발송하지 않았습니다. (수신자 규칙: :rules)',
+        'guest_contact_empty' => '비회원 수신자의 이메일과 휴대폰이 모두 없어 발송하지 않았습니다. (수신자 규칙: :rules)',
         'withdrawn_recipient' => '탈퇴한 회원이라 바깥 채널(메일·SMS·알림톡)로는 발송하지 않았습니다. 탈퇴 시 연락처가 익명화되어 받을 수 있는 주소가 없습니다.',
         'member_account_missing' => '알림 대상 회원의 계정이 삭제되어 발송하지 않았습니다. 다른 기록에 남은 연락처로 대신 보내지 않습니다. (수신자 규칙: :rules)',
     ],

@@ -350,7 +350,9 @@
           </a>
         </div>
       </div>
-      <tab-navigation-scroll data-type="composite" data-ref="tab_navigation" class="ecommerce-sticky-tab-nav ecommerce-tab-nav-default ecommerce:mb-6" activeTabId="{{_local.activeTab ?? 'basic'}}" :enableScrollSpy="true" :scrollSpyOffset="120" sectionIdPrefix="">
+      <!-- 스크롤 영역(right_content_area — 관리자 상단 바 바로 아래)을 `scrollContainerId` 로 알리고, 클릭 이동 오프셋은 고정 탭 높이(넓은 화면 탭 줄 약 40px, 좁은 화면 「섹션 이동」 상자 약 66px) + 여백으로 맞춘다(주문·개인결제 상세와 같은 값) — 종전 120 은 고정 탭 아래 약 80px 빈 틈을 남겼다. -->
+      <tab-navigation-scroll data-type="composite" data-ref="tab_navigation" class="ecommerce-sticky-tab-nav ecommerce-tab-nav-default ecommerce:mb-6" activeTabId="{{_local.activeTab ?? 'basic'}}" :enableScrollSpy="true" scrollContainerId="right_content_area" :scrollOffset="56" :scrollSpyOffset="56" sectionIdPrefix="">
+        <responsive on="-767" :scrollOffset="84" :scrollSpyOffset="80"/>
         <prop name="tabs">
           <item id="basic" label="$t:sirsoft-ecommerce.admin.product.tabs.basic"/>
           <item id="sales" label="$t:sirsoft-ecommerce.admin.product.tabs.sales"/>
@@ -515,8 +517,6 @@
       </div>
     </div>
   </slot>
-  <!-- 언어 추가 — 상품명·설명을 어느 언어까지 입력할지 고른다 -->
-  <modal src="partials/admin_ecommerce_product_form/_modal_add_language.g7.html"/>
   <!-- 라벨 만들기·고치기 — 상품 폼을 벗어나지 않고 라벨 자체를 관리한다 -->
   <modal src="partials/admin_ecommerce_product_form/_modal_label_form.g7.html"/>
   <!-- 라벨 삭제 확인 — 이 라벨을 쓰는 다른 상품에서도 함께 떨어진다 -->

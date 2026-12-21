@@ -28,6 +28,7 @@ use Modules\Sirsoft\Ecommerce\Http\Controllers\Admin\IdentityPolicyController as
 use Modules\Sirsoft\Ecommerce\Http\Controllers\Admin\MileageTransactionController;
 use Modules\Sirsoft\Ecommerce\Http\Controllers\Admin\OrderClaimController;
 use Modules\Sirsoft\Ecommerce\Http\Controllers\Admin\OrderController;
+use Modules\Sirsoft\Ecommerce\Http\Controllers\Admin\PersonalPaymentController as AdminPersonalPaymentController;
 use Modules\Sirsoft\Ecommerce\Http\Controllers\Admin\ProductCommonInfoController;
 use Modules\Sirsoft\Ecommerce\Http\Controllers\Admin\ProductController as AdminProductController;
 use Modules\Sirsoft\Ecommerce\Http\Controllers\Admin\ProductInquiryController as AdminProductInquiryController;
@@ -50,6 +51,7 @@ use Modules\Sirsoft\Ecommerce\Http\Controllers\Public\ExhibitionController as Pu
 use Modules\Sirsoft\Ecommerce\Http\Controllers\Public\ExhibitionImageController;
 use Modules\Sirsoft\Ecommerce\Http\Controllers\Public\GuestClaimController;
 use Modules\Sirsoft\Ecommerce\Http\Controllers\Public\OrderController as PublicOrderController;
+use Modules\Sirsoft\Ecommerce\Http\Controllers\Public\PersonalPaymentController as PublicPersonalPaymentController;
 use Modules\Sirsoft\Ecommerce\Http\Controllers\Public\ProductController as PublicProductController;
 use Modules\Sirsoft\Ecommerce\Http\Controllers\Public\ProductImageController;
 use Modules\Sirsoft\Ecommerce\Http\Controllers\Public\ProductInquiryController as PublicProductInquiryController;
@@ -64,6 +66,7 @@ use Modules\Sirsoft\Ecommerce\Http\Controllers\User\ClaimController as UserClaim
 use Modules\Sirsoft\Ecommerce\Http\Controllers\User\ClaimImageController;
 use Modules\Sirsoft\Ecommerce\Http\Controllers\User\ClaimPaymentController as UserClaimPaymentController;
 use Modules\Sirsoft\Ecommerce\Http\Controllers\User\OrderController as UserOrderController;
+use Modules\Sirsoft\Ecommerce\Http\Controllers\User\PersonalPaymentController as UserPersonalPaymentController;
 use Modules\Sirsoft\Ecommerce\Http\Controllers\User\ProductInquiryController as UserProductInquiryController;
 use Modules\Sirsoft\Ecommerce\Http\Controllers\User\ProductReviewController as UserProductReviewController;
 use Modules\Sirsoft\Ecommerce\Http\Controllers\User\ReviewImageController;
@@ -558,6 +561,26 @@ Route::get('claim-image/{hash}', [ClaimImageDownloadController::class, 'download
 Route::get('payments/client-config/{provider}', [PaymentConfigController::class, 'clientConfig'])
     ->name('payments.client-config');
 
+// 개인결제 결제 링크 공개 API (로그인 불필요 — 링크 토큰이 권한, 토큰 추측 방지 throttle 30/분)
+// GET  /api/modules/sirsoft-ecommerce/personal-payments/{token} - 결제 화면 데이터
+// POST /api/modules/sirsoft-ecommerce/personal-payments/{token}/pay - 결제 시작
+// POST /api/modules/sirsoft-ecommerce/personal-payments/{token}/cash-receipt - 결제 완료 뒤 현금영수증 신청
+// POST /api/modules/sirsoft-ecommerce/personal-payments/{token}/window-closed - 결제창 닫힘 보고 (시도만 닫음)
+Route::prefix('personal-payments/{token}')
+    ->middleware(['optional.sanctum', 'throttle:30,1'])
+    ->where(['token' => '[A-Za-z0-9_\-]{16,128}'])
+    ->group(function () {
+        Route::get('/', [PublicPersonalPaymentController::class, 'show'])
+            ->name('personal-payments.show');
+        Route::post('/pay', [PublicPersonalPaymentController::class, 'pay'])
+            ->name('personal-payments.pay');
+        Route::post('/cash-receipt', [PublicPersonalPaymentController::class, 'cashReceipt'])
+            ->name('personal-payments.cash-receipt');
+        // 결제창을 닫았을 때 그 시도만 닫는다(보류 마일리지 복원) — 결제 플러그인 결제창 스크립트가 부른다
+        Route::post('/window-closed', [PublicPersonalPaymentController::class, 'windowClosed'])
+            ->name('personal-payments.window-closed');
+    });
+
 /*
 |--------------------------------------------------------------------------
 | Authenticated User API Routes (인증 사용자)
@@ -749,6 +772,12 @@ Route::prefix('user')->middleware('auth:sanctum')->group(function () {
             ->middleware('permission:user,sirsoft-ecommerce.user-claims.withdraw')
             ->name('user.claims.withdraw');
     });
+
+    // 마이페이지 개인결제 목록 (본인 것만)
+    // GET /api/modules/sirsoft-ecommerce/user/personal-payments
+    Route::get('/personal-payments', [UserPersonalPaymentController::class, 'index'])
+        ->middleware('permission:user,sirsoft-ecommerce.user-personal-payments.read')
+        ->name('user.personal-payments.index');
 
     // 클레임 추가결제 API (인증 사용자)
     // POST /api/modules/sirsoft-ecommerce/user/claim-payments/{paymentNumber}/pay - 결제 시작 (결제 수단 확정)
@@ -1546,25 +1575,25 @@ Route::prefix('admin')->middleware(['auth:sanctum', 'admin'])->group(function ()
     // POST   /api/modules/sirsoft-ecommerce/admin/presets - 프리셋 생성
     // PUT    /api/modules/sirsoft-ecommerce/admin/presets/{preset} - 프리셋 수정
     // DELETE /api/modules/sirsoft-ecommerce/admin/presets/{preset} - 프리셋 삭제
-    // 클레임·주문 목록 화면도 프리셋을 쓰므로 각 화면의 조회 권한으로도 연다(셋 중 하나, OR) — 상품 권한만 받으면
+    // 클레임·주문·개인결제 목록 화면도 프리셋을 쓰므로 각 화면의 조회 권한으로도 연다(넷 중 하나, OR) — 상품 권한만 받으면
     // 클레임·주문 권한만 가진 운영자가 그 목록에 들어갈 때마다 403 오류 알림을 받는다. 프리셋은 운영자
     // 본인의 조회 조건(소유권은 서비스가 검사)이라 넓혀도 남의 데이터가 열리지 않는다.
     Route::prefix('presets')->group(function () {
         Route::get('/', [SearchPresetController::class, 'index'])
-            ->middleware('permission:admin,sirsoft-ecommerce.products.read|sirsoft-ecommerce.claims.read|sirsoft-ecommerce.orders.read,false')
+            ->middleware('permission:admin,sirsoft-ecommerce.products.read|sirsoft-ecommerce.claims.read|sirsoft-ecommerce.orders.read|sirsoft-ecommerce.personal-payments.read,false')
             ->name('admin.presets.index');
 
         Route::post('/', [SearchPresetController::class, 'store'])
-            ->middleware('permission:admin,sirsoft-ecommerce.products.update|sirsoft-ecommerce.claims.read|sirsoft-ecommerce.orders.read,false')
+            ->middleware('permission:admin,sirsoft-ecommerce.products.update|sirsoft-ecommerce.claims.read|sirsoft-ecommerce.orders.read|sirsoft-ecommerce.personal-payments.read,false')
             ->name('admin.presets.store');
 
         Route::put('/{preset}', [SearchPresetController::class, 'update'])
-            ->middleware('permission:admin,sirsoft-ecommerce.products.update|sirsoft-ecommerce.claims.read|sirsoft-ecommerce.orders.read,false')
+            ->middleware('permission:admin,sirsoft-ecommerce.products.update|sirsoft-ecommerce.claims.read|sirsoft-ecommerce.orders.read|sirsoft-ecommerce.personal-payments.read,false')
             ->whereNumber('preset')
             ->name('admin.presets.update');
 
         Route::delete('/{preset}', [SearchPresetController::class, 'destroy'])
-            ->middleware('permission:admin,sirsoft-ecommerce.products.update|sirsoft-ecommerce.claims.read|sirsoft-ecommerce.orders.read,false')
+            ->middleware('permission:admin,sirsoft-ecommerce.products.update|sirsoft-ecommerce.claims.read|sirsoft-ecommerce.orders.read|sirsoft-ecommerce.personal-payments.read,false')
             ->whereNumber('preset')
             ->name('admin.presets.destroy');
     });
@@ -1731,6 +1760,12 @@ Route::prefix('admin')->middleware(['auth:sanctum', 'admin'])->group(function ()
             ->middleware('permission:admin,sirsoft-ecommerce.orders.delete')
             ->name('admin.orders.destroy');
 
+        // 원 주문의 연결 개인결제 (주문 상세 「추가 결제」 카드)
+        // GET /api/modules/sirsoft-ecommerce/admin/orders/{order}/personal-payments
+        Route::get('/{order}/personal-payments', [AdminPersonalPaymentController::class, 'forOrder'])
+            ->middleware('permission:admin,sirsoft-ecommerce.personal-payments.read')
+            ->name('admin.orders.personal-payments');
+
         // 주문 활동 로그 조회
         // GET /api/modules/sirsoft-ecommerce/admin/orders/{order}/logs
         Route::get('/{order}/logs', [OrderController::class, 'logs'])
@@ -1837,6 +1872,95 @@ Route::prefix('admin')->middleware(['auth:sanctum', 'admin'])->group(function ()
         Route::get('/{order}/claims', [AdminClaimController::class, 'orderClaims'])
             ->middleware('permission:admin,sirsoft-ecommerce.claims.read')
             ->name('admin.claims.order-claims');
+    });
+
+    // 개인결제 API (관리자)
+    // GET    /api/modules/sirsoft-ecommerce/admin/personal-payments - 목록
+    // GET    /api/modules/sirsoft-ecommerce/admin/personal-payments/form-meta - 작성·수정 화면 기본값
+    // GET    /api/modules/sirsoft-ecommerce/admin/personal-payments/mileage-earn-preview - 기본 적립 마일리지
+    // POST   /api/modules/sirsoft-ecommerce/admin/personal-payments - 생성
+    // POST   /api/modules/sirsoft-ecommerce/admin/personal-payments/bulk/{action} - 일괄 (send·cancel·delete·extend)
+    // GET    /api/modules/sirsoft-ecommerce/admin/personal-payments/{paymentNumber} - 상세
+    // PUT    /api/modules/sirsoft-ecommerce/admin/personal-payments/{paymentNumber} - 수정
+    // DELETE /api/modules/sirsoft-ecommerce/admin/personal-payments/{paymentNumber} - 삭제
+    // POST   /api/modules/sirsoft-ecommerce/admin/personal-payments/{paymentNumber}/cancel - 결제 전 취소
+    // POST   /api/modules/sirsoft-ecommerce/admin/personal-payments/{paymentNumber}/regenerate-link - 링크 다시 만들기
+    // GET    /api/modules/sirsoft-ecommerce/admin/personal-payments/{paymentNumber}/send-channels - 발송 창 채널
+    // POST   /api/modules/sirsoft-ecommerce/admin/personal-payments/{paymentNumber}/send - 링크 보내기
+    // PATCH  /api/modules/sirsoft-ecommerce/admin/personal-payments/{paymentNumber}/memo - 관리 메모
+    // POST   /api/modules/sirsoft-ecommerce/admin/personal-payments/{paymentNumber}/confirm-deposit - 무통장 입금 확인
+    // GET    /api/modules/sirsoft-ecommerce/admin/personal-payments/{paymentNumber}/refund-estimate - 환불 가능액
+    // POST   /api/modules/sirsoft-ecommerce/admin/personal-payments/{paymentNumber}/refunds - 환불
+    // POST   /api/modules/sirsoft-ecommerce/admin/personal-payments/{paymentNumber}/cash-receipt - 현금영수증 발급
+    // DELETE /api/modules/sirsoft-ecommerce/admin/personal-payments/{paymentNumber}/cash-receipt - 현금영수증 취소
+    // POST   /api/modules/sirsoft-ecommerce/admin/personal-payments/{paymentNumber}/cash-receipt/reissue - 현금영수증 재발급
+    // GET    /api/modules/sirsoft-ecommerce/admin/personal-payments/{paymentNumber}/logs - 활동 로그
+    Route::prefix('personal-payments')->group(function () {
+        Route::get('/', [AdminPersonalPaymentController::class, 'index'])
+            ->middleware('permission:admin,sirsoft-ecommerce.personal-payments.read')
+            ->name('admin.personal-payments.index');
+        Route::get('/form-meta', [AdminPersonalPaymentController::class, 'formMeta'])
+            ->middleware('permission:admin,sirsoft-ecommerce.personal-payments.update')
+            ->name('admin.personal-payments.form-meta');
+        Route::get('/mileage-earn-preview', [AdminPersonalPaymentController::class, 'mileageEarnPreview'])
+            ->middleware('permission:admin,sirsoft-ecommerce.personal-payments.update')
+            ->name('admin.personal-payments.mileage-earn-preview');
+        Route::post('/', [AdminPersonalPaymentController::class, 'store'])
+            ->middleware('permission:admin,sirsoft-ecommerce.personal-payments.update')
+            ->name('admin.personal-payments.store');
+        Route::post('/bulk/delete', [AdminPersonalPaymentController::class, 'bulk'])
+            ->middleware('permission:admin,sirsoft-ecommerce.personal-payments.delete')
+            ->defaults('action', 'delete')
+            ->name('admin.personal-payments.bulk-delete');
+        Route::post('/bulk/{action}', [AdminPersonalPaymentController::class, 'bulk'])
+            ->middleware('permission:admin,sirsoft-ecommerce.personal-payments.update')
+            ->where('action', 'send|cancel|extend')
+            ->name('admin.personal-payments.bulk');
+        Route::get('/{paymentNumber}', [AdminPersonalPaymentController::class, 'show'])
+            ->middleware('permission:admin,sirsoft-ecommerce.personal-payments.read')
+            ->name('admin.personal-payments.show');
+        Route::put('/{paymentNumber}', [AdminPersonalPaymentController::class, 'update'])
+            ->middleware('permission:admin,sirsoft-ecommerce.personal-payments.update')
+            ->name('admin.personal-payments.update');
+        Route::delete('/{paymentNumber}', [AdminPersonalPaymentController::class, 'destroy'])
+            ->middleware('permission:admin,sirsoft-ecommerce.personal-payments.delete')
+            ->name('admin.personal-payments.destroy');
+        Route::post('/{paymentNumber}/cancel', [AdminPersonalPaymentController::class, 'cancel'])
+            ->middleware('permission:admin,sirsoft-ecommerce.personal-payments.update')
+            ->name('admin.personal-payments.cancel');
+        Route::post('/{paymentNumber}/regenerate-link', [AdminPersonalPaymentController::class, 'regenerateLink'])
+            ->middleware('permission:admin,sirsoft-ecommerce.personal-payments.update')
+            ->name('admin.personal-payments.regenerate-link');
+        Route::get('/{paymentNumber}/send-channels', [AdminPersonalPaymentController::class, 'sendChannels'])
+            ->middleware('permission:admin,sirsoft-ecommerce.personal-payments.read')
+            ->name('admin.personal-payments.send-channels');
+        Route::post('/{paymentNumber}/send', [AdminPersonalPaymentController::class, 'send'])
+            ->middleware('permission:admin,sirsoft-ecommerce.personal-payments.update')
+            ->name('admin.personal-payments.send');
+        Route::patch('/{paymentNumber}/memo', [AdminPersonalPaymentController::class, 'memo'])
+            ->middleware('permission:admin,sirsoft-ecommerce.personal-payments.update')
+            ->name('admin.personal-payments.memo');
+        Route::post('/{paymentNumber}/confirm-deposit', [AdminPersonalPaymentController::class, 'confirmDeposit'])
+            ->middleware('permission:admin,sirsoft-ecommerce.personal-payments.update')
+            ->name('admin.personal-payments.confirm-deposit');
+        Route::get('/{paymentNumber}/refund-estimate', [AdminPersonalPaymentController::class, 'refundEstimate'])
+            ->middleware('permission:admin,sirsoft-ecommerce.personal-payments.refund')
+            ->name('admin.personal-payments.refund-estimate');
+        Route::post('/{paymentNumber}/refunds', [AdminPersonalPaymentController::class, 'refund'])
+            ->middleware('permission:admin,sirsoft-ecommerce.personal-payments.refund')
+            ->name('admin.personal-payments.refunds.store');
+        Route::post('/{paymentNumber}/cash-receipt', [AdminPersonalPaymentController::class, 'issueCashReceipt'])
+            ->middleware('permission:admin,sirsoft-ecommerce.personal-payments.update')
+            ->name('admin.personal-payments.cash-receipt.store');
+        Route::delete('/{paymentNumber}/cash-receipt', [AdminPersonalPaymentController::class, 'cancelCashReceipt'])
+            ->middleware('permission:admin,sirsoft-ecommerce.personal-payments.update')
+            ->name('admin.personal-payments.cash-receipt.destroy');
+        Route::post('/{paymentNumber}/cash-receipt/reissue', [AdminPersonalPaymentController::class, 'reissueCashReceipt'])
+            ->middleware('permission:admin,sirsoft-ecommerce.personal-payments.update')
+            ->name('admin.personal-payments.cash-receipt.reissue');
+        Route::get('/{paymentNumber}/logs', [AdminPersonalPaymentController::class, 'logs'])
+            ->middleware('permission:admin,sirsoft-ecommerce.personal-payments.read')
+            ->name('admin.personal-payments.logs');
     });
 
     // 클레임(취소/반품/교환) 관리 API

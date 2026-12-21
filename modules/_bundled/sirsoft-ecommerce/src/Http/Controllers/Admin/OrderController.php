@@ -44,6 +44,7 @@ use Modules\Sirsoft\Ecommerce\Services\OrderCancellationService;
 use Modules\Sirsoft\Ecommerce\Services\OrderOptionService;
 use Modules\Sirsoft\Ecommerce\Services\OrderProcessingService;
 use Modules\Sirsoft\Ecommerce\Services\OrderService;
+use Modules\Sirsoft\Ecommerce\Services\PersonalPaymentMethodPolicy;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 
 /**
@@ -76,9 +77,10 @@ class OrderController extends AdminBaseController
      * 필터링된 주문 목록을 조회합니다.
      *
      * @param  OrderListRequest  $request  주문 목록 요청 데이터
+     * @param  PersonalPaymentMethodPolicy  $methodPolicy  결제수단 필터 선택지 (개인결제 목록과 같은 기준)
      * @return JsonResponse 주문 목록과 통계 정보를 포함한 JSON 응답
      */
-    public function index(OrderListRequest $request): JsonResponse
+    public function index(OrderListRequest $request, PersonalPaymentMethodPolicy $methodPolicy): JsonResponse
     {
         try {
             $filters = $request->validated();
@@ -86,11 +88,15 @@ class OrderController extends AdminBaseController
             $statistics = $this->orderService->getStatistics();
 
             $collection = new OrderCollection($orders);
+            $payload = $collection->withStatistics($statistics);
+            // 결제수단 필터 선택지 — 고객 선택 가능 후보 수단 전부 + 꺼짐 표시.
+            // 쇼핑몰 설정 API 는 설정 권한 게이트라 주문 조회 권한만 가진 운영자에게 비므로 목록 응답이 싣는다
+            $payload['payment_methods'] = $methodPolicy->listFilterOptions();
 
             return ResponseHelper::moduleSuccess(
                 'sirsoft-ecommerce',
                 'messages.orders.fetch_success',
-                $collection->withStatistics($statistics)
+                $payload
             );
         } catch (AccessDeniedHttpException $e) {
             return ResponseHelper::forbidden('auth.scope_denied');

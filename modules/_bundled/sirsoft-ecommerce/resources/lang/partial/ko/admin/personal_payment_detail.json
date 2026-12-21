@@ -1,66 +1,243 @@
 {
   "title": "개인결제 상세",
+  "description": "결제 링크 한 건의 받는 사람·결제·환불·현금영수증·활동 로그를 봅니다",
   "meta": {
-    "payment_number": "결제번호",
-    "created_at": "생성일시",
-    "status": "상태"
+    "created_at": "만든 날"
   },
   "actions": {
     "list": "목록",
+    "copy": "복제해서 새로 만들기",
     "edit": "수정",
+    "edit_no_permission": "개인결제 수정 권한이 없습니다.",
+    "cancel": "취소",
     "delete": "삭제"
   },
-  "product_info": {
-    "paid_at": "결제일시",
-    "payment_method": "결제수단",
-    "payer_name": "결제자명",
-    "approval_number": "승인번호",
-    "transaction_id": "거래ID",
-    "view_receipt": "영수증 확인"
+  "tabs": {
+    "basic_info": "기본정보",
+    "payment_info": "결제정보",
+    "refunds": "환불내역",
+    "activity_log": "활동 로그"
   },
-  "status_message": {
-    "pending": "결제 대기중입니다.",
-    "completed": "결제가 완료되었습니다.",
-    "expired": "결제가 만료되었습니다."
+  "confirm": {
+    "cancel": "이 개인결제를 취소할까요? 고객은 더 이상 이 링크로 결제할 수 없습니다.",
+    "delete": "이 개인결제를 삭제할까요? 되돌릴 수 없습니다.",
+    "regenerate_link": "링크를 다시 만들까요? 이미 보낸 링크로는 더 이상 결제할 수 없습니다."
   },
-  "member_info": {
-    "title": "회원 정보",
-    "buyer_title": "구매자 정보",
-    "name": "회원명",
-    "buyer_name": "이름",
-    "member_id": "회원 ID",
-    "email": "이메일",
-    "phone": "연락처"
+  "toast": {
+    "cancelled": "개인결제를 취소했습니다.",
+    "deleted": "개인결제를 삭제했습니다."
   },
-  "payment_detail": {
-    "title": "개인결제 상세",
+  "after_banner": {
+    "created": "개인결제를 만들었습니다. 고객에게 결제 링크를 보낼까요?",
+    "updated_customer": "바뀐 내용을 고객에게 다시 보낼까요?",
+    "updated_recipient": "받는 사람이 바뀌었습니다. 새 받는 사람에게 링크를 보내세요.",
+    "send_now": "링크 보내기",
+    "send_again": "링크 다시 보내기",
+    "close": "닫기"
+  },
+  "basic": {
+    "title": "기본 정보",
     "payment_number": "결제번호",
-    "order_number": "주문번호",
-    "created_at": "생성일시",
-    "expired_at": "만료예정"
+    "tax_type": "과세 구분",
+    "expires_at": "유효 기한",
+    "past_due": "기한 지남",
+    "updated_at": "마지막 수정",
+    "paid_at": "결제일시",
+    "refunded_at": "환불일시",
+    "cancelled_at": "취소일시",
+    "creator": "만든 사람",
+    "allowed_methods": "허용 결제수단",
+    "order": "원 주문"
   },
-  "payment_link": {
+  "recipient": {
+    "title": "받는 사람",
+    "name": "이름",
+    "phone": "휴대폰",
+    "email": "이메일",
+    "locale": "알림 언어",
+    "member": "회원"
+  },
+  "link": {
     "title": "결제 링크",
     "copy": "복사",
-    "open": "열기"
+    "copied": "결제 링크를 복사했습니다.",
+    "copy_failed": "복사하지 못했습니다. 주소를 직접 선택해 복사하세요.",
+    "open": "열기",
+    "regenerate": "다시 만들기",
+    "regenerated": "새 결제 링크를 만들었습니다.",
+    "send": "보내기"
+  },
+  "payment": {
+    "title": "결제 정보",
+    "empty": "아직 결제 시도가 없습니다.",
+    "method": "결제수단",
+    "status": "결제 상태",
+    "pg_provider": "PG",
+    "pg_amount": "결제 금액",
+    "mileage_amount": "마일리지 사용",
+    "paid_at": "결제일시",
+    "transaction_id": "거래번호",
+    "approval_number": "승인번호",
+    "card": "카드",
+    "installment": "{{months}}개월 할부",
+    "deposit_account": "입금 계좌",
+    "deposit_due": "입금 기한 {{date}}",
+    "depositor": "입금자명 {{name}}",
+    "pg_error": "PG 오류 코드: {{code}}",
+    "view_receipt": "영수증 보기",
+    "confirm_deposit": "입금 확인",
+    "attempts": "결제 시도"
+  },
+  "refunds": {
+    "title": "환불 내역",
+    "summary": "결제 {{paid}} · 환불 {{refunded}} · 환불 가능 {{refundable}}",
+    "refund": "환불",
+    "empty": "환불 내역이 없습니다.",
+    "mileage_restored": "마일리지 복원 {{amount}}P",
+    "mileage_reclaimed": "적립 회수 {{amount}}P",
+    "columns": {
+      "refund_number": "환불번호",
+      "amount": "금액",
+      "method": "방식",
+      "reason": "사유",
+      "status": "상태",
+      "refunded_at": "처리일시"
+    }
+  },
+  "refund": {
+    "title": "환불",
+    "loading": "환불 가능액을 불러오는 중입니다.",
+    "pending_warning": "처리 중인 환불이 있습니다. 끝난 뒤 다시 시도하세요.",
+    "refundable": "환불 가능액",
+    "pg_remaining": "PG 결제분 잔액",
+    "mileage_remaining": "마일리지 잔액",
+    "amount": "환불 금액",
+    "full": "전액",
+    "partial_unsupported": "이 결제수단은 부분 취소를 지원하지 않아 PG 결제분 전액만 환불할 수 있습니다.",
+    "mileage_restore": "마일리지로 돌려줄 몫",
+    "mileage_restore_hint": "PG로 환불할 금액: {{pg}}",
+    "method": "환불 방식",
+    "method_pg": "PG 결제 취소",
+    "method_manual": "수동 송금 (직접 계좌로 보냄)",
+    "bank_name": "은행",
+    "bank_account": "계좌번호",
+    "bank_holder": "예금주",
+    "confirm_transferred": "고객 계좌로 송금했습니다.",
+    "reason": "사유",
+    "reason_placeholder": "환불 사유를 적으세요",
+    "cancel": "닫기",
+    "submit": "환불하기",
+    "confirm": "입력한 금액을 환불할까요? 되돌릴 수 없습니다.",
+    "done": "환불했습니다.",
+    "pg_failed_switch": "PG가 환불을 거절했습니다({{message}}). 수동 송금으로 처리하려면 계좌를 적고 다시 환불하세요."
+  },
+  "deposit": {
+    "title": "입금 확인",
+    "description": "통장에 찍힌 실제 입금액을 적으세요. 청구액과 같으면 결제 완료로 바뀌고 고객에게 알림이 갑니다.",
+    "due_amount": "청구액",
+    "depositor_name": "입금자명",
+    "amount": "실제 입금액",
+    "mismatch": "청구액과 다릅니다. 금액을 다시 확인하세요.",
+    "cancel": "닫기",
+    "submit": "입금 확인",
+    "done": "입금을 확인했습니다."
+  },
+  "cash_receipt": {
+    "title": "현금영수증",
+    "issued": "발급됨",
+    "requested": "고객 신청: {{type}} · {{identifier}}",
+    "not_issued": "발급된 현금영수증이 없습니다.",
+    "purpose": "용도",
+    "type_income": "소득공제",
+    "type_expense": "지출증빙",
+    "amount": "발급 금액",
+    "identifier": "번호",
+    "identifier_type": "발급수단",
+    "identifier_phone": "휴대폰 번호",
+    "identifier_card": "현금영수증 카드",
+    "identifier_business": "사업자등록번호",
+    "identifier_placeholder": "숫자만 입력하세요",
+    "issue_number": "승인번호",
+    "view": "영수증 보기",
+    "issue": "발급",
+    "issue_title": "현금영수증 발급",
+    "issued_toast": "현금영수증을 발급했습니다.",
+    "reissue": "재발급",
+    "reissue_confirm": "지금 영수증을 취소하고 남은 금액으로 다시 발급할까요?",
+    "reissued": "현금영수증을 다시 발급했습니다.",
+    "cancel": "발급 취소",
+    "cancel_confirm": "현금영수증 발급을 취소할까요?",
+    "cancelled": "현금영수증 발급을 취소했습니다.",
+    "modal_cancel": "닫기",
+    "history": "발급 이력",
+    "transaction_issue": "발급",
+    "transaction_cancel": "취소",
+    "status_in_progress": "처리 중",
+    "status_completed": "완료",
+    "status_failed": "실패"
+  },
+  "mileage": {
+    "title": "마일리지",
+    "history_link": "마일리지 내역",
+    "allow_use": "마일리지 사용 허용",
+    "allowed": "허용",
+    "not_allowed": "허용 안 함",
+    "earn_amount": "적립 예정",
+    "earned_amount": "적립",
+    "earn_reclaimed_amount": "적립 회수",
+    "used_amount": "사용",
+    "use_restored_amount": "사용 복원",
+    "earn_notice": "결제가 끝나면 바로 적립하고, 환불하면 환불 비율만큼 회수합니다. 주문의 구매확정 뒤 적립은 적용하지 않습니다.",
+    "use_status": {
+      "held": "보류",
+      "confirmed": "확정",
+      "restored": "복원"
+    },
+    "use_status_hint": {
+      "held": "결제가 끝나기 전(입금 대기 포함)이라 차감해 두었습니다. 기한 만료·취소 때 돌려줍니다.",
+      "confirmed": "결제가 끝나 사용이 확정되었습니다.",
+      "restored": "결제 없이 끝나 모두 돌려주었습니다."
+    },
+    "earn_skipped": {
+      "no_earn_payment_method": "적립하지 않는 결제수단으로 결제해 적립하지 않았습니다.",
+      "points_used": "마일리지를 사용한 결제라 적립하지 않았습니다(마일리지 사용 시 적립 제외 설정)."
+    },
+    "transaction_link": "마일리지 내역에서 이 거래 보기"
   },
   "memo": {
-    "title": "메모",
-    "edit": "수정"
+    "title": "관리 메모",
+    "edit": "편집",
+    "empty": "메모가 없습니다.",
+    "placeholder": "운영자만 보는 메모입니다",
+    "cancel": "취소",
+    "save": "저장",
+    "saved": "메모를 저장했습니다."
+  },
+  "send": {
+    "title": "결제 링크 보내기",
+    "description": "보낼 채널을 고르세요. 바로 발송합니다.",
+    "description_updated": "바뀐 요청 내용을 다시 보냅니다. 알림 첫 줄에 「요청 내용이 바뀌었습니다」가 붙습니다.",
+    "loading": "보낼 수 있는 채널을 확인하는 중입니다.",
+    "no_channel": "지금 보낼 수 있는 채널이 없습니다. 링크를 복사해 직접 전달하세요.",
+    "close": "닫기",
+    "submit": "보내기",
+    "done": "결제 링크를 보냈습니다."
   },
   "log": {
-    "title": "처리로그",
-    "count": "{{count}}개",
+    "title": "활동 로그",
     "sort": "정렬",
-    "sort_options": {
-      "latest": "처리일시 최신순",
-      "oldest": "처리일시 오래된순"
-    },
-    "per_page": "페이지당",
+    "sort_desc": "최신순",
+    "sort_asc": "오래된순",
+    "per_page": "쪽당 건수",
+    "per_page_option": "{{count}}개씩",
+    "collapse": "접기",
+    "expand": "펼치기",
+    "empty": "활동 로그가 없습니다.",
+    "system": "시스템",
     "columns": {
-      "processed_at": "처리일시",
-      "processor": "처리자",
-      "event": "이벤트"
+      "date": "일시",
+      "actor": "처리자",
+      "event": "내용"
     }
   }
 }

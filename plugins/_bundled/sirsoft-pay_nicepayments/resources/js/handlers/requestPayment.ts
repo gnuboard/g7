@@ -1,4 +1,4 @@
-// e2e:allow 결제창은 외부 나이스페이먼츠 테스트 결제창으로 이어져 공용 E2E 로 재현하지 않는다. 대체 검증: Vitest 바이트 절단 단언 2건 + 브라우저 실측(한글 6자 주문자 → 결제창 예금주명 5자 「남궁홍길동」, 주문 입금대기), 과세 필드는 Vitest 합계·필드명 단언(복합과세 협의 MID 가 없어 나이스 매출 구분은 실측 불가) / 클레임 추가결제의 결제창 열기 전 실패를 신청서로 넘김(문구를 담아 throw) — 외부 PG 결제창이라 spec 으로 재현하지 않고 Chrome MCP 실측(이력 20261114_0354 매트릭스 T2, T4-c, T8-e~g)과 Vitest 로 고정한다.
+// e2e:allow 결제창은 외부 나이스페이먼츠 테스트 결제창으로 이어져 공용 E2E 로 재현하지 않는다. 대체 검증: Vitest 바이트 절단 단언 2건 + 브라우저 실측(한글 6자 주문자 → 결제창 예금주명 5자 「남궁홍길동」, 주문 입금대기), 과세 필드는 Vitest 합계·필드명 단언(복합과세 협의 MID 가 없어 나이스 매출 구분은 실측 불가) / 클레임 추가결제의 결제창 열기 전 실패를 신청서로 넘김(문구를 담아 throw) — 외부 PG 결제창이라 spec 으로 재현하지 않고 Chrome MCP 실측(이력 20261114_0354 매트릭스 T2, T4-c, T8-e~g)과 Vitest 로 고정한다. / 개인결제(PP) 결제창 복귀 정규화(normalizePersonalPaymentData) — 외부 PG 결제창이라 spec 대신 헤드리스 실측과 Vitest 로 고정한다.
 import { sitePath } from '../apiUrl';
 import { buildGuestOrderTokenHeaders } from '../guestOrderToken';
 import { reportPaymentWindowClosed } from '../paymentCloseReport';
@@ -51,6 +51,10 @@ interface PgPaymentData {
      * (`ClaimPaymentRedirect::cancelled` — 회원/비회원 경로·`?claim_payment=cancelled` 포함).
      */
     claim_cancel_return_url?: string;
+    // 개인결제(PP…)에만 실린다 — 결제창을 닫거나 실패했을 때 돌아갈 결제 링크 주소(서버가 만든다).
+    payment_context?: string;
+    return_url?: string;
+    close_report_url?: string;
     /**
      * 가상계좌 주문의 입금 기한(쇼핑몰 자동취소 기한 — ISO 8601, 한국 시각). 결제창에 계좌 만료 시각으로 넘긴다.
      * 없으면 나이스 기본 기한으로 계좌가 열린다.
@@ -388,6 +392,21 @@ function reportPaymentError(
 }
 
 /**
+ * 개인결제(PP…) 결제 데이터를 클레임 추가결제와 같은 복귀 경로로 맞춥니다.
+ *
+ * 개인결제도 주문서가 아닌 화면(결제 링크 화면)에서 열리고, 결제창을 닫으면 그 화면으로 돌아가야 한다 — 클레임 추가결제와 같다.
+ * 서버가 준 복귀 주소(`return_url`)를 클레임 복귀 키에 옮겨 담아 결제창 닫힘·시작 전 실패 처리를 그 경로 그대로 탄다.
+ * 그 시도를 닫는 보고는 결제 링크 화면이 `pp_result=cancelled|failed` 로 돌아왔을 때 스스로 한다(링크 토큰 범위).
+ *
+ * @param pgPaymentData 결제 데이터 (제자리에서 고친다)
+ */
+export function normalizePersonalPaymentData(pgPaymentData: PgPaymentData): void {
+    if (pgPaymentData.payment_context === 'personal_payment' && typeof pgPaymentData.return_url === 'string' && pgPaymentData.return_url !== '') {
+        pgPaymentData.claim_cancel_return_url = pgPaymentData.return_url;
+    }
+}
+
+/**
  * 나이스페이먼츠 결제창 호출 핸들러 (나이스페이 구형 API, goPay 방식)
  *
  * 체크아웃 레이아웃에서 주문 생성 API 성공 후 호출됩니다:
@@ -418,6 +437,8 @@ export async function requestPaymentHandler(action: PaymentAction, _context?: un
         console.error('[sirsoft-pay_nicepayments] pgPaymentData is required');
         return;
     }
+
+    normalizePersonalPaymentData(pgPaymentData);
 
     const G7Core = window.G7Core;
 

@@ -32,6 +32,10 @@ return [
         'earn_cancel' => '적립 회수',
         'refund_credit' => '환불 지급',
         'signup_earn' => '가입 적립',
+        'personal_payment_earn' => '개인결제 적립',
+        'personal_payment_use' => '개인결제 사용',
+        'personal_payment_use_restore' => '개인결제 사용 복원',
+        'personal_payment_earn_cancel' => '개인결제 적립 회수',
     ],
 
     // 마일리지 적립 시점 (MileageEarnTriggerEnum 값과 일치)
@@ -65,6 +69,7 @@ return [
         'orders' => '주문 목록',
         'customers' => '고객 목록',
         'claims' => '취소/반품/교환 목록',
+        'personal_payments' => '개인결제 목록',
     ],
     'date_type' => [
         'created_at' => '등록일',
@@ -505,6 +510,7 @@ return [
         'orders' => '주문내역',
         'products' => '상품내역',
         'mileage' => '마일리지 내역',
+        'personal_payments' => '개인결제 내역',
     ],
     'related_fill_mode' => [
         'manual_then_auto' => '직접 고른 것 먼저 + 남은 칸 자동',
@@ -524,5 +530,36 @@ return [
         'image' => '이미지',
         'products' => '상품 묶음',
         'coupons' => '쿠폰',
+    ],
+    'personal_payment_status' => [
+        'pending' => '결제 대기',
+        'waiting_deposit' => '입금 대기',
+        'paid' => '결제 완료',
+        'partial_refunded' => '부분 환불',
+        'refunded' => '환불 완료',
+        'expired' => '기한 만료',
+        'cancelled' => '취소',
+    ],
+    'personal_payment_transaction_status' => [
+        'in_progress' => '결제 진행 중',
+        'waiting_deposit' => '입금 대기',
+        'paid' => '결제 완료',
+        'failed' => '실패',
+        'cancelled' => '취소',
+        'expired' => '기한 만료',
+    ],
+    'personal_payment_refund_status' => [
+        'pending' => '처리 중',
+        'completed' => '완료',
+        'failed' => '실패',
+    ],
+    'personal_payment_refund_method' => [
+        'pg' => 'PG 결제 취소',
+        'manual_transfer' => '계좌 송금',
+        'mileage' => '마일리지 복원',
+    ],
+    'personal_payment_tax_type' => [
+        'taxable' => '과세',
+        'tax_free' => '면세',
     ],
 ];

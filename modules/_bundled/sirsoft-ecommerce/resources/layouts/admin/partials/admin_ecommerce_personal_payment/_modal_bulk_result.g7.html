@@ -1,0 +1,32 @@
+<!-- 개인결제 목록 — 일괄 동작 결과 창. 「처리 N건 · 건너뜀 M건」과 건너뛴 건의 결제번호·사유를 보인다(D10). 값은 확인 창이 실행 뒤 `_global.ppBulkResult` 에 담아 둔다.
+     사유는 이 모듈의 코드면 번역하고, 코어 발송 보고처럼 서버가 이미 문장으로 준 사유는 그대로 보인다. 일괄 발송에서 한 채널만 건너뛴 건(다른 채널은 나감)은 처리에 들고 아래 「채널만 건너뜀」 목록에 따로 보인다 -->
+<partial description="Personal Payment List - Bulk Result Modal">
+  <modal data-type="composite" data-ref="modal_pp_bulk_result" title="$t:sirsoft-ecommerce.admin.personal_payment.bulk.result_title" size="md">
+    <div class="ecommerce-stack-tight">
+      <p data-ref="bulk_result_summary" class="ecommerce-text-body ecommerce:font-medium">$t:sirsoft-ecommerce.admin.personal_payment.bulk.result_summary|processed={{_global.ppBulkResult?.processed ?? 0}}|skipped={{(_global.ppBulkResult?.skipped ?? []).length}}</p>
+      <div data-ref="bulk_result_skipped" data-if="{{(_global.ppBulkResult?.skipped ?? []).length > 0}}" class="ecommerce:max-h-64 ecommerce:overflow-y-auto ecommerce:border ecommerce:border-gray-200 ecommerce:dark:border-gray-700 ecommerce:rounded-lg">
+        <div data-each="skippedRow in _global.ppBulkResult?.skipped ?? []" class="ecommerce-flex-between ecommerce:gap-3 ecommerce:px-3 ecommerce:py-2 ecommerce:border-b ecommerce:border-gray-100 ecommerce:dark:border-gray-700 ecommerce:text-sm">
+          <span class="ecommerce:font-medium ecommerce:text-gray-900 ecommerce:dark:text-gray-100">{{skippedRow.payment_number}}</span>
+          <span class="ecommerce-text-muted">{{['not_pending', 'not_cancellable', 'in_progress', 'has_payment', 'expired', 'waiting_deposit', 'pg_close_failed', 'not_found', 'no_recipient_mail', 'no_recipient_sms', 'no_recipient_alimtalk', 'channel_unavailable', 'template_inactive', 'send_failed', 'not_extendable', 'not_deletable', 'unknown_action', 'status_waiting_deposit', 'status_paid', 'status_partial_refunded', 'status_refunded', 'status_expired', 'status_cancelled'].includes(skippedRow.reason) ? $t('sirsoft-ecommerce.admin.personal_payment.bulk.skip_reason.' + skippedRow.reason) : skippedRow.reason}}</span>
+        </div>
+      </div>
+      <div data-ref="bulk_result_channel_skipped" data-if="{{(_global.ppBulkResult?.channel_skipped ?? []).length > 0}}" class="ecommerce-stack-tight">
+        <p class="ecommerce:text-sm ecommerce-text-muted">$t:sirsoft-ecommerce.admin.personal_payment.bulk.channel_skipped_title|count={{(_global.ppBulkResult?.channel_skipped ?? []).length}}</p>
+        <div class="ecommerce:max-h-40 ecommerce:overflow-y-auto ecommerce:border ecommerce:border-gray-200 ecommerce:dark:border-gray-700 ecommerce:rounded-lg">
+          <div data-each="channelRow in _global.ppBulkResult?.channel_skipped ?? []" class="ecommerce-flex-between ecommerce:gap-3 ecommerce:px-3 ecommerce:py-2 ecommerce:border-b ecommerce:border-gray-100 ecommerce:dark:border-gray-700 ecommerce:text-sm">
+            <span class="ecommerce:font-medium ecommerce:text-gray-900 ecommerce:dark:text-gray-100">{{channelRow.payment_number}}</span>
+            <span class="ecommerce-text-muted">{{$t('sirsoft-ecommerce.admin.personal_payment.bulk.skip_reason.' + channelRow.reason)}}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <footer>
+      <button data-ref="bulk_result_close" type="button" class="ecommerce-btn ecommerce-btn-primary">
+        <on type="click">
+          <close-modal/>
+        </on>
+        <span>$t:common.close</span>
+      </button>
+    </footer>
+  </modal>
+</partial>

@@ -1,0 +1,261 @@
+{
+    "comment": "개인결제 상세의 마일리지 카드(N-3) — 회원 받는 사람 건에만 있다(비회원은 적립·사용 모두 없음).\n  사용 허용 여부·적립 예정·사용(보류/확정)·복원·적립·회수와 이 건의 마일리지 거래를 보인다.\n  적립은 결제 완료 즉시 일어나고 주문의 「구매확정 뒤 적립」 은 적용되지 않는다 — 운영자가 주문과 헷갈리지 않게 안내 한 줄을 둔다.\n  [마일리지 내역] 은 회원 마일리지 내역 화면을 이 회원 이메일로 걸러 연다(새 창). 거래 한 줄마다 같은 화면을 그 거래로 걸러 여는\n  링크를 단다(회원 번호·유형 분류·그날 하루 — 그 화면 필터에 거래 번호 칸이 없다).\n  사용은 보류(결제 전·입금 대기 중 차감해 둠)/확정(결제 완료)/복원(결제 없이 전부 돌려줌)을 구분하고, 결제가 끝났는데 적립하지\n  않았으면 서버가 판정한 사유(적립 제외 수단·마일리지 사용 건 적립 제외)를 적는다.",
+    "meta": {
+        "is_partial": true,
+        "description": "Personal Payment Detail - Mileage Card"
+    },
+    "id": "mileage_card",
+    "type": "basic",
+    "name": "Div",
+    "if": "{{personalPayment?.data?.mileage?.is_member === true}}",
+    "props": {
+        "className": "ecommerce-admin-card"
+    },
+    "children": [
+        {
+            "type": "basic",
+            "name": "Div",
+            "props": {
+                "className": "ecommerce-flex-between ecommerce:mb-4"
+            },
+            "children": [
+                {
+                    "type": "basic",
+                    "name": "H2",
+                    "props": {
+                        "className": "ecommerce:text-lg ecommerce:font-semibold ecommerce-text-heading"
+                    },
+                    "text": "$t:sirsoft-ecommerce.admin.personal_payment_detail.mileage.title"
+                },
+                {
+                    "id": "mileage_history_link",
+                    "type": "basic",
+                    "name": "A",
+                    "if": "{{!!personalPayment?.data?.recipient?.user_email}}",
+                    "props": {
+                        "href": "/admin/ecommerce/mileage-transactions?search_field=email&search_keyword={{encodeURIComponent(personalPayment?.data?.recipient?.user_email ?? '')}}",
+                        "target": "_blank",
+                        "rel": "noopener noreferrer",
+                        "className": "ecommerce-text-link ecommerce:text-sm"
+                    },
+                    "text": "$t:sirsoft-ecommerce.admin.personal_payment_detail.mileage.history_link"
+                }
+            ]
+        },
+        {
+            "type": "basic",
+            "name": "Div",
+            "props": {
+                "className": "ecommerce:grid ecommerce:grid-cols-2 ecommerce:gap-x-4 ecommerce:gap-y-2 ecommerce:text-sm"
+            },
+            "children": [
+                {
+                    "type": "basic",
+                    "name": "Div",
+                    "props": {
+                        "className": "ecommerce-text-tertiary"
+                    },
+                    "text": "$t:sirsoft-ecommerce.admin.personal_payment_detail.mileage.allow_use"
+                },
+                {
+                    "id": "mileage_allow_use",
+                    "type": "basic",
+                    "name": "Div",
+                    "props": {
+                        "className": "ecommerce-text-primary ecommerce:text-right"
+                    },
+                    "text": "{{personalPayment?.data?.mileage?.allow_use === true ? $t('sirsoft-ecommerce.admin.personal_payment_detail.mileage.allowed') : $t('sirsoft-ecommerce.admin.personal_payment_detail.mileage.not_allowed')}}"
+                },
+                {
+                    "type": "basic",
+                    "name": "Div",
+                    "props": {
+                        "className": "ecommerce-text-tertiary"
+                    },
+                    "text": "$t:sirsoft-ecommerce.admin.personal_payment_detail.mileage.earn_amount"
+                },
+                {
+                    "type": "basic",
+                    "name": "Div",
+                    "props": {
+                        "className": "ecommerce-text-primary ecommerce:text-right"
+                    },
+                    "text": "{{Number(personalPayment?.data?.mileage?.earn_amount ?? 0).toLocaleString()}}P"
+                },
+                {
+                    "type": "basic",
+                    "name": "Div",
+                    "props": {
+                        "className": "ecommerce-text-tertiary"
+                    },
+                    "text": "$t:sirsoft-ecommerce.admin.personal_payment_detail.mileage.earned_amount"
+                },
+                {
+                    "type": "basic",
+                    "name": "Div",
+                    "props": {
+                        "className": "ecommerce-text-primary ecommerce:text-right"
+                    },
+                    "text": "{{Number(personalPayment?.data?.mileage?.earned_amount ?? 0).toLocaleString()}}P"
+                },
+                {
+                    "id": "mileage_earn_skipped_reason",
+                    "type": "basic",
+                    "name": "P",
+                    "if": "{{!!personalPayment?.data?.mileage?.earn_skipped_reason}}",
+                    "props": {
+                        "className": "ecommerce:col-span-2 ecommerce-text-warning-soft ecommerce:text-xs"
+                    },
+                    "text": "{{$t('sirsoft-ecommerce.admin.personal_payment_detail.mileage.earn_skipped.' + (personalPayment?.data?.mileage?.earn_skipped_reason ?? ''))}}"
+                },
+                {
+                    "type": "basic",
+                    "name": "Div",
+                    "props": {
+                        "className": "ecommerce-text-tertiary"
+                    },
+                    "text": "$t:sirsoft-ecommerce.admin.personal_payment_detail.mileage.earn_reclaimed_amount"
+                },
+                {
+                    "type": "basic",
+                    "name": "Div",
+                    "props": {
+                        "className": "ecommerce-text-primary ecommerce:text-right"
+                    },
+                    "text": "{{Number(personalPayment?.data?.mileage?.earn_reclaimed_amount ?? 0).toLocaleString()}}P"
+                },
+                {
+                    "type": "basic",
+                    "name": "Div",
+                    "props": {
+                        "className": "ecommerce-text-tertiary"
+                    },
+                    "text": "$t:sirsoft-ecommerce.admin.personal_payment_detail.mileage.used_amount"
+                },
+                {
+                    "type": "basic",
+                    "name": "Div",
+                    "props": {
+                        "className": "ecommerce:flex ecommerce:items-center ecommerce:justify-end ecommerce:gap-2"
+                    },
+                    "children": [
+                        {
+                            "id": "mileage_use_status",
+                            "type": "basic",
+                            "name": "Span",
+                            "if": "{{!!personalPayment?.data?.mileage?.use_status}}",
+                            "props": {
+                                "title": "{{$t('sirsoft-ecommerce.admin.personal_payment_detail.mileage.use_status_hint.' + (personalPayment?.data?.mileage?.use_status ?? ''))}}"
+                            },
+                            "children": [
+                                {
+                                    "type": "composite",
+                                    "name": "Badge",
+                                    "props": {
+                                        "variant": "{{personalPayment?.data?.mileage?.use_status === 'confirmed' ? 'success' : (personalPayment?.data?.mileage?.use_status === 'held' ? 'warning' : 'secondary')}}"
+                                    },
+                                    "text": "{{$t('sirsoft-ecommerce.admin.personal_payment_detail.mileage.use_status.' + (personalPayment?.data?.mileage?.use_status ?? ''))}}"
+                                }
+                            ]
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "props": {
+                                "className": "ecommerce-text-primary"
+                            },
+                            "text": "{{Number(personalPayment?.data?.mileage?.used_amount ?? 0).toLocaleString()}}P"
+                        }
+                    ]
+                },
+                {
+                    "type": "basic",
+                    "name": "Div",
+                    "props": {
+                        "className": "ecommerce-text-tertiary"
+                    },
+                    "text": "$t:sirsoft-ecommerce.admin.personal_payment_detail.mileage.use_restored_amount"
+                },
+                {
+                    "type": "basic",
+                    "name": "Div",
+                    "props": {
+                        "className": "ecommerce-text-primary ecommerce:text-right"
+                    },
+                    "text": "{{Number(personalPayment?.data?.mileage?.use_restored_amount ?? 0).toLocaleString()}}P"
+                }
+            ]
+        },
+        {
+            "type": "basic",
+            "name": "P",
+            "props": {
+                "className": "ecommerce-text-hint ecommerce:mt-3"
+            },
+            "text": "$t:sirsoft-ecommerce.admin.personal_payment_detail.mileage.earn_notice"
+        },
+        {
+            "id": "mileage_transactions",
+            "type": "basic",
+            "name": "Div",
+            "if": "{{(personalPayment?.data?.mileage?.transactions ?? []).length > 0}}",
+            "props": {
+                "className": "ecommerce:mt-4 ecommerce:pt-4 ecommerce:border-t ecommerce:border-gray-200 ecommerce:dark:border-gray-700 ecommerce:space-y-2"
+            },
+            "children": [
+                {
+                    "type": "basic",
+                    "name": "Div",
+                    "iteration": {
+                        "source": "{{personalPayment?.data?.mileage?.transactions ?? []}}",
+                        "item_var": "tx",
+                        "index_var": "txIdx"
+                    },
+                    "props": {
+                        "className": "ecommerce-flex-between ecommerce:gap-2 ecommerce:text-xs"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Div",
+                            "props": {
+                                "className": "ecommerce:flex ecommerce:flex-col ecommerce:min-w-0"
+                            },
+                            "children": [
+                                {
+                                    "id": "mileage_transaction_link_{{tx.id}}",
+                                    "type": "basic",
+                                    "name": "A",
+                                    "props": {
+                                        "href": "/admin/ecommerce/mileage-transactions?search_field=member_id&search_keyword={{personalPayment?.data?.mileage?.user_id ?? ''}}&type={{tx.category ?? ''}}&start_date={{tx.date ?? ''}}&end_date={{tx.date ?? ''}}",
+                                        "target": "_blank",
+                                        "rel": "noopener noreferrer",
+                                        "title": "$t:sirsoft-ecommerce.admin.personal_payment_detail.mileage.transaction_link",
+                                        "className": "ecommerce-text-link ecommerce:font-medium"
+                                    },
+                                    "text": "{{tx.type_label ?? tx.type}}"
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "props": {
+                                        "className": "ecommerce-text-tertiary"
+                                    },
+                                    "text": "{{tx.created_at ?? ''}}"
+                                }
+                            ]
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "props": {
+                                "className": "{{Number(tx.amount ?? 0) < 0 ? 'ecommerce:text-red-600 ecommerce:dark:text-red-400 ecommerce:font-medium' : 'ecommerce:text-green-700 ecommerce:dark:text-green-400 ecommerce:font-medium'}}"
+                            },
+                            "text": "{{Number(tx.amount ?? 0).toLocaleString()}}P"
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

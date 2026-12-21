@@ -204,7 +204,7 @@ Monaco 를 올릴 때는 `templates/_bundled/sirsoft-admin_basic/tests/Playwrigh
 |---|---|---|
 | PHPUnit | 0개 | — |
 | Vitest | 622개 | `vitest.config.ts` |
-| Playwright | 42개 | `tests/Playwright` |
+| Playwright | 43개 | `tests/Playwright` |
 | 시나리오 매니페스트 | 259개 | `tests/scenarios` |
 
 ```bash

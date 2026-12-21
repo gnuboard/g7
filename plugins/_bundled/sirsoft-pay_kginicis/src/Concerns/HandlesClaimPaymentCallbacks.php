@@ -15,8 +15,11 @@ use Modules\Sirsoft\Ecommerce\Contracts\Payment\ClaimPaymentLookup;
 use Modules\Sirsoft\Ecommerce\Contracts\Payment\Data\ClaimPaymentRecord;
 use Modules\Sirsoft\Ecommerce\Contracts\Payment\Data\OrderRecord;
 use Modules\Sirsoft\Ecommerce\Models\ClaimPayment;
+use Modules\Sirsoft\Ecommerce\Models\PersonalPayment;
 use Modules\Sirsoft\Ecommerce\Support\ClaimPaymentCallback;
 use Modules\Sirsoft\Ecommerce\Support\ClaimPaymentRedirect;
+use Modules\Sirsoft\Ecommerce\Support\PersonalPaymentCallback;
+use Modules\Sirsoft\Ecommerce\Support\PersonalPaymentRedirect;
 
 /**
  * PC/모바일 콜백 컨트롤러의 클레임 결제(CP 채번) 공용 분기입니다.
@@ -189,6 +192,109 @@ trait HandlesClaimPaymentCallbacks
         $order = $this->claimPaymentOrder($payment);
         if (! $order || ! $this->requestMatchesOrderBuyer($request, $order)) {
             return ResponseHelper::pluginError('sirsoft-pay_kginicis', 'messages.responses.buyer_verification_failed', 403);
+        }
+
+        if ($price !== $charge->minorUnitAmount) {
+            return ResponseHelper::pluginError('sirsoft-pay_kginicis', 'messages.responses.claim_amount_mismatch', 422);
+        }
+
+        return null;
+    }
+
+    // ─────────────────────────────────────────────────────────────────────
+    // 개인결제(PP 채번) — 클레임 결제와 같은 자리에 같은 모양의 분기를 둔다
+    // ─────────────────────────────────────────────────────────────────────
+
+    /**
+     * 공개 Support 에 넘길 개인결제 Model 을 되찾습니다(읽기 전용).
+     *
+     * @param  string  $paymentNumber  개인결제 번호 (PP 채번)
+     * @return PersonalPayment|null 개인결제
+     */
+    protected function findPersonalPaymentModel(string $paymentNumber): ?PersonalPayment
+    {
+        return $this->bridge->findPersonalPaymentModel($paymentNumber, 'kginicis');
+    }
+
+    /**
+     * 개인결제 승인을 결제번호 단위 콜백 락 안에서 수행하고 결제 링크 화면으로 돌려보냅니다.
+     *
+     * @param  string  $context  콜백 문맥 (락 키 구분자)
+     * @param  PersonalPayment  $payment  개인결제 (읽기 전용)
+     * @param  array  $callback  모듈 승인에 넘길 콜백 파라미터
+     * @return RedirectResponse 결제 링크 화면으로 리다이렉트
+     */
+    protected function approvePersonalPaymentSerialized(string $context, PersonalPayment $payment, array $callback): RedirectResponse
+    {
+        $lock = null;
+
+        try {
+            $lock = $this->acquireOrderCallbackLock($context, (string) $payment->payment_number);
+
+            return PersonalPaymentCallback::approveAndRedirect($payment, $callback);
+        } catch (LockTimeoutException) {
+            $latest = $this->findPersonalPaymentModel((string) $payment->payment_number) ?? $payment;
+
+            return redirect(ScreenUrl::toAbsolute($this->bridge->describePersonalPayment($latest)->isPaid
+                ? PersonalPaymentRedirect::success($latest)
+                : PersonalPaymentRedirect::fail($latest, 'callback_locked')));
+        } finally {
+            $this->releaseOrderCallbackLock($lock);
+        }
+    }
+
+    /**
+     * 결제창 단계 실패(승인 이전)를 결제 링크 화면으로 돌려보내고 그 시도를 닫습니다.
+     *
+     * @param  string  $paymentNumber  개인결제 번호
+     * @param  string|null  $errorCode  실패 코드 (null 이면 사용자 취소)
+     * @return RedirectResponse|null 리다이렉트 (못 찾으면 null)
+     */
+    protected function redirectPersonalWindowFailure(string $paymentNumber, ?string $errorCode): ?RedirectResponse
+    {
+        $payment = $this->findPersonalPaymentModel($paymentNumber);
+
+        if (! $payment) {
+            Log::error('KG Inicis: personal payment not found on window failure', ['payment_number' => $paymentNumber, 'error_code' => $errorCode]);
+
+            return null;
+        }
+
+        $this->bridge->markPersonalPaymentWindowClosed($paymentNumber, 'kginicis', $errorCode ?? 'USER_CANCEL');
+
+        return $errorCode === null
+            ? redirect(ScreenUrl::toAbsolute(PersonalPaymentRedirect::cancelled($payment)))
+            : redirect(ScreenUrl::toAbsolute(PersonalPaymentRedirect::fail($payment, $errorCode)));
+    }
+
+    /**
+     * 서명 발급 요청의 개인결제 맥락을 검증합니다. (결제 대기·원화·금액 일치)
+     *
+     * 개인결제에는 구매자 대조 축이 없다 — 링크 토큰이 권한이고, 결제 시작 API 가 이미 그 시도를 만들었다. 금액은 그 시도의
+     * PG 청구액(마일리지를 뺀 몫)과 대조한다.
+     *
+     * @param  mixed  $request  서명 요청
+     * @param  string  $paymentNumber  개인결제 번호
+     * @param  int  $price  클라이언트가 보낸 결제 금액
+     * @return JsonResponse|null 거절 응답 (통과 시 null)
+     */
+    protected function validatePersonalPaymentContext($request, string $paymentNumber, int $price)
+    {
+        $payment = $this->findPersonalPaymentModel($paymentNumber);
+
+        if (! $payment) {
+            return ResponseHelper::pluginError('sirsoft-pay_kginicis', 'messages.responses.personal_payment_not_found', 404);
+        }
+
+        $record = $this->bridge->describePersonalPayment($payment);
+        if ($record->status !== 'pending') {
+            return ResponseHelper::pluginError('sirsoft-pay_kginicis', 'messages.responses.personal_payment_not_payable', 422);
+        }
+
+        $charge = $this->bridge->resolvePersonalPaymentCharge($payment);
+
+        if (strtoupper($charge->currency) !== 'KRW') {
+            return ResponseHelper::pluginError('sirsoft-pay_kginicis', 'messages.responses.krw_only', 422);
         }
 
         if ($price !== $charge->minorUnitAmount) {

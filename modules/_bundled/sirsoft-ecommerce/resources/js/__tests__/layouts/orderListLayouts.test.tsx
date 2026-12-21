@@ -531,15 +531,26 @@ describe('주문 목록 동적 필터 검증', () => {
      */
     // @scenario area=dynamic_filters
     // @effects dynamic_filters_iterate_server_options
-    it('결제수단 필터가 iteration으로 동적 렌더링되어야 함', () => {
+    it('결제수단 필터는 체크박스 나열이 아니라 TagInput 다중 선택이다 — 개인결제 목록과 같은 기준', () => {
         const paymentRow = findNodes(filterSection, (n: any) => n.id === 'paymentMethod_filter_row')[0];
         expect(paymentRow).toBeDefined();
 
-        const iterationLabels = findNodes(paymentRow, (n: any) =>
-            n.name === 'Label' && n.iteration?.source?.includes('availablePaymentMethods')
-        );
-        expect(iterationLabels.length).toBe(1);
-        expect(iterationLabels[0].iteration.item_var).toBe('method');
+        // 반복 체크박스가 남아 있지 않다
+        expect(findNodes(paymentRow, (n: any) => typeof n.iteration?.source === 'string' && /aymentMethod/.test(n.iteration.source))).toHaveLength(0);
+        const tag = findNodes(paymentRow, (n: any) => n.id === 'payment_method_tag_input')[0];
+        expect(tag.name).toBe('TagInput');
+        expect(tag.props.isMulti).toBe(true);
+        expect(tag.props.options).toBe('{{_computed.paymentMethodOptions ?? []}}');
+        expect(tag.props.noOptionsMessage).toBe('$t:sirsoft-ecommerce.admin.order.filter.payment_method_no_options');
+        const ev = (expr: string, ctx: Record<string, unknown>) =>
+            // eslint-disable-next-line no-new-func
+            new Function(...Object.keys(ctx), `return (${expr.replace(/^\{\{/, '').replace(/\}\}$/, '')});`)(...Object.values(ctx));
+        expect(ev(tag.props.value, { _local: { filter: { paymentMethods: ['card'] } } })).toEqual(['card']);
+        expect(ev(tag.props.disabled, { orders: undefined })).toBe(true);
+        expect(ev(tag.props.disabled, { orders: { data: { payment_methods: [] } } })).toBe(false);
+        const change = tag.actions.find((a: any) => a.type === 'change');
+        expect(change.handler).toBe('setState');
+        expect(ev(change.params['filter.paymentMethods'], { $event: { target: { value: ['card', 'vbank'] } } })).toEqual(['card', 'vbank']);
     });
 
     /**
@@ -574,11 +585,26 @@ describe('주문 목록 동적 필터 검증', () => {
      */
     // @scenario area=dynamic_filters
     // @effects dynamic_filters_iterate_server_options
-    it('computed에 availablePaymentMethods가 정의되어야 함', () => {
+    it('결제수단 선택지는 목록 응답 payment_methods(고객 선택 가능 후보 전부)이고 꺼진 수단은 이름 뒤에 (꺼짐)·회색, 켜진 수단은 파랑 — 켜진 것만 거르지 않는다', () => {
         const computed = (orderList as any).computed;
-        expect(computed.availablePaymentMethods).toBeDefined();
-        expect(computed.availablePaymentMethods).toContain('is_active');
-        expect(computed.availablePaymentMethods).toContain('payment_methods');
+        expect(computed.availablePaymentMethods).toBeUndefined();
+        // 쇼핑몰 설정 API(설정 권한 게이트)가 아니라 주문 목록 응답에서 온다
+        expect(computed.paymentMethodOptions).not.toContain('ecommerce_settings');
+        const ev = (ctx: Record<string, unknown>) => {
+            const scope: Record<string, unknown> = { $t: (k: string) => k, ...ctx };
+            // eslint-disable-next-line no-new-func
+            return new Function(...Object.keys(scope), `return (${computed.paymentMethodOptions.replace(/^\{\{/, '').replace(/\}\}$/, '')});`)(...Object.values(scope));
+        };
+        expect(ev({
+            orders: { data: { payment_methods: [{ id: 'card', name: '신용카드', is_active: false }, { id: 'dbank', name: '무통장입금', is_active: true }] } },
+            _local: { filter: {} },
+        })).toEqual([
+            { value: 'card', label: '신용카드 sirsoft-ecommerce.admin.order.filter.payment_method_inactive', variant: 'gray' },
+            { value: 'dbank', label: '무통장입금', variant: 'blue' },
+        ]);
+        // 꺼짐/켜짐 색(gray/blue)은 TagInput 선택지 variant 로 메뉴 글자·고른 칩에 함께 쓰인다. 순서는 응답 그대로(켜진 수단 먼저 정렬은 서버)
+        // 목록 응답 전 — URL 에서 되읽은 값만큼 「…」
+        expect(ev({ orders: undefined, _local: { filter: { paymentMethods: ['vbank'] } } })).toEqual([{ value: 'vbank', label: '…' }]);
     });
 });
 

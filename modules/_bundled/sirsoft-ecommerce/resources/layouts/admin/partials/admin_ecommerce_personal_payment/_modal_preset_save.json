@@ -1,0 +1,177 @@
+{
+    "comment": "개인결제 목록 — 지금 걸린 검색 조건을 프리셋으로 저장하는 창. 저장할 조건 묶음은 필터 영역이 창을 열기 전에\n  `_global.savingPresetConditions` 로 옮겨 담아 둔다. 비어 있는 조건도 키를 남긴다 — 키가 빠지면 불러올 때 그 자리가 직전 검색값으로 남는다.\n  대상 화면 personal_payments 로 저장해 주문·상품 목록의 프리셋과 섞이지 않는다(이름 중복 검사도 화면별).",
+    "meta": {
+        "is_partial": true,
+        "description": "Personal Payment List - Preset Save Modal"
+    },
+    "id": "modal_preset_save",
+    "type": "composite",
+    "name": "Modal",
+    "props": {
+        "title": "$t:sirsoft-ecommerce.admin.personal_payment.preset.modal.save_title",
+        "size": "sm",
+        "footer": [
+            {
+                "type": "basic",
+                "name": "Button",
+                "actions": [
+                    {
+                        "type": "click",
+                        "handler": "closeModal"
+                    }
+                ],
+                "props": {
+                    "type": "button",
+                    "className": "ecommerce:px-4 ecommerce:py-2 ecommerce-text-body ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:rounded-lg ecommerce:hover:bg-gray-50 ecommerce:dark:hover:bg-gray-700 ecommerce:disabled:opacity-50 ecommerce:disabled:cursor-not-allowed",
+                    "disabled": "{{_global.isSaving}}"
+                },
+                "children": [
+                    {
+                        "type": "basic",
+                        "name": "Span",
+                        "text": "$t:common.cancel"
+                    }
+                ]
+            },
+            {
+                "type": "basic",
+                "name": "Button",
+                "actions": [
+                    {
+                        "comment": "저장. 조건을 통째로 넘기지 않고 `<field>` 트리로 하나씩 펴는 이유는 두 가지다 — 화면이\n            쓰지 않는 키가 섞여 들어가지 않고, 조건이 하나 늘 때 고칠 자리가 여기 한 곳으로 보인다.\n            성공 사슬에서 이름 비우기가 창 닫기보다 앞이다(같은 창을 다시 열면 이전 이름이 남는다).",
+                        "type": "click",
+                        "handler": "sequence",
+                        "actions": [
+                            {
+                                "handler": "setState",
+                                "params": {
+                                    "target": "global",
+                                    "isSaving": true
+                                }
+                            },
+                            {
+                                "handler": "apiCall",
+                                "target": "/api/modules/sirsoft-ecommerce/admin/presets",
+                                "auth_required": true,
+                                "params": {
+                                    "method": "POST",
+                                    "body": {
+                                        "target_screen": "personal_payments",
+                                        "name": "{{_local.presetName}}",
+                                        "conditions": {
+                                            "searchField": "{{_global.savingPresetConditions.searchField || 'all'}}",
+                                            "searchKeyword": "{{_global.savingPresetConditions.searchKeyword || ''}}",
+                                            "dateType": "{{_global.savingPresetConditions.dateType || 'created_at'}}",
+                                            "startDate": "{{_global.savingPresetConditions.startDate || ''}}",
+                                            "endDate": "{{_global.savingPresetConditions.endDate || ''}}",
+                                            "dateQuick": "{{_global.savingPresetConditions.dateQuick || ''}}",
+                                            "status": "{{_global.savingPresetConditions.status || []}}",
+                                            "paymentMethods": "{{_global.savingPresetConditions.paymentMethods || []}}",
+                                            "minAmount": "{{_global.savingPresetConditions.minAmount || ''}}",
+                                            "maxAmount": "{{_global.savingPresetConditions.maxAmount || ''}}",
+                                            "userUuid": "{{_global.savingPresetConditions.userUuid || ''}}",
+                                            "orderLink": "{{_global.savingPresetConditions.orderLink || ''}}",
+                                            "recipientType": "{{_global.savingPresetConditions.recipientType || ''}}"
+                                        }
+                                    }
+                                },
+                                "onSuccess": [
+                                    {
+                                        "handler": "setState",
+                                        "params": {
+                                            "target": "global",
+                                            "isSaving": false
+                                        }
+                                    },
+                                    {
+                                        "handler": "setState",
+                                        "params": {
+                                            "target": "local",
+                                            "presetName": ""
+                                        }
+                                    },
+                                    {
+                                        "handler": "refetchDataSource",
+                                        "params": {
+                                            "dataSourceId": "presets"
+                                        }
+                                    },
+                                    {
+                                        "handler": "toast",
+                                        "params": {
+                                            "type": "success",
+                                            "message": "$t:sirsoft-ecommerce.messages.presets.created"
+                                        }
+                                    },
+                                    {
+                                        "handler": "closeModal"
+                                    }
+                                ],
+                                "onError": [
+                                    {
+                                        "handler": "setState",
+                                        "params": {
+                                            "target": "global",
+                                            "isSaving": false
+                                        }
+                                    },
+                                    {
+                                        "handler": "toast",
+                                        "params": {
+                                            "type": "error",
+                                            "message": "{{error.message}}"
+                                        }
+                                    }
+                                ]
+                            }
+                        ]
+                    }
+                ],
+                "props": {
+                    "type": "button",
+                    "className": "ecommerce-flex-center ecommerce-btn ecommerce-btn-primary",
+                    "disabled": "{{!_local.presetName || _local.presetName.trim() === '' || _global.isSaving}}"
+                },
+                "children": [
+                    {
+                        "type": "basic",
+                        "name": "Icon",
+                        "if": "{{_global.isSaving}}",
+                        "props": {
+                            "name": "spinner",
+                            "className": "ecommerce-spinner-sm"
+                        }
+                    },
+                    {
+                        "type": "basic",
+                        "name": "Span",
+                        "text": "{{_global.isSaving ? '$t:common.saving' : '$t:sirsoft-ecommerce.admin.personal_payment.preset.modal.save'}}"
+                    }
+                ]
+            }
+        ]
+    },
+    "children": [
+        {
+            "type": "basic",
+            "name": "Input",
+            "actions": [
+                {
+                    "comment": "이름만 이 창의 `_local` 에 둔다 — 저장할 조건은 이미 `_global` 에 담겨 왔고, 이름은 저장이 끝나면 비워 다음 저장에 남지 않게 한다.",
+                    "type": "input",
+                    "handler": "setState",
+                    "params": {
+                        "target": "local",
+                        "presetName": "{{$event.target.value}}"
+                    }
+                }
+            ],
+            "props": {
+                "type": "text",
+                "placeholder": "$t:sirsoft-ecommerce.admin.personal_payment.preset.modal.name_placeholder",
+                "className": "ecommerce-input",
+                "value": "{{_local.presetName}}"
+            }
+        }
+    ]
+}

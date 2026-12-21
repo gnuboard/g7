@@ -12,8 +12,7 @@
  * `navigate` 이고 `replace` 가 아니며 확인 창(`confirm`)이 없고, 경로가 그 화면 자신의 라우트가 아닌 것이다 — 자기 화면을
  * 다시 부르는 새로고침·필터·검색·초기화(W6)와 저장·삭제 뒤 이동(sequence·apiCall 안쪽, D13)은 링크 대상이 아니다.
  *
- * @scenario surface=admin_layout
- * @effects screen_moves_are_links
+ * 시나리오 마킹은 각 시험(it) 바로 앞 주석에 있다(소유 시나리오 navigation-links.yaml).
  *
  * @vitest-environment node
  */
@@ -336,6 +335,11 @@ const EXCLUDE: { file: string; reason: string; match: (n: any, a: any) => boolea
         file: 'layouts/admin/partials/admin_ecommerce_category_index/_modal_editing_confirm.json',
         reason: 'D13 — 편집 중 이탈 확인 창의 「취소하고 이동」(대기 분류로 선택·주소를 옮긴다 — 확인 창이 뜨는 이동. 새 탭 링크는 트리의 itemHref 가 맡는다)',
         match: (_n, a) => /pendingCategoryId/.test(JSON.stringify(a)),
+    },
+    {
+        file: 'layouts/admin/partials/admin_ecommerce_personal_payment_create/_modal_leave_confirm.json',
+        reason: 'D13 — 개인결제 수정 [취소] 의 나가기 확인 창 「저장하지 않고 나가기」(확인 창이 뜨는 이동. 새 탭 링크는 화면 아래 [취소] 링크가 맡는다)',
+        match: (_n, a) => /personalPaymentLeaveTarget/.test(JSON.stringify(a)),
     },
     // 목록-편집 패널의 항목 고르기(replaceUrl ?id&mode)는 한때 「같은 화면 안 패널 선택」으로 뺐으나 결정
     // (2026-10-15)으로 이번에 링크화 — 제외하지 않는다(①''''' 가 링크인지 본다).

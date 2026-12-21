@@ -738,5 +738,118 @@
     "cart_item": "Phone inquiry only",
     "not_addable": "This product is available by phone inquiry only and cannot be added to the cart.",
     "exchange_blocked": "This product is now phone inquiry only, so it cannot be exchanged."
+  },
+  "personal_payment": {
+    "page_title": "Payment request",
+    "heading": "Payment request",
+    "won": " KRW",
+    "recipient": "Recipient",
+    "payment_number": "Request no.",
+    "amount": "Amount",
+    "due": "Pay by",
+    "amount_changed": "The payment amount has changed. Please check the new amount and pay again.",
+    "consent": "I have checked the payment details above and agree to pay.",
+    "pay_button": "Pay {{amount}}",
+    "pay_with_mileage": "Pay with mileage",
+    "paying": "Processing payment…",
+    "result": {
+      "success": "Payment completed.",
+      "success_pending": "We are confirming your payment. Please refresh in a moment.",
+      "success_waiting_deposit": "Your virtual account has been issued. The payment completes once you deposit to the account below by the due date.",
+      "failed": "The payment was not completed.",
+      "cancelled": "You cancelled the payment. You can pay again.",
+      "error_code": "Error code {{code}}",
+      "retry_hint": "You can pay again below. If it keeps failing, please try another payment method."
+    },
+    "summary": {
+      "title": "Payment Amount",
+      "request_amount": "Requested amount",
+      "mileage_used": "Mileage used",
+      "charge": "Total",
+      "earn": "Mileage to be earned"
+    },
+    "mileage": {
+      "title": "Mileage",
+      "balance": "Available",
+      "login_required": "Log in to use your mileage.",
+      "login": "Log in",
+      "other_account": "You need to log in with the recipient's account to use mileage.",
+      "max_usable": "Up to {{amount}}P usable",
+      "min_use": "minimum {{amount}}P",
+      "use_unit": "in units of {{unit}}P",
+      "input_label": "Mileage to use",
+      "input_placeholder": "Mileage to use",
+      "use_all": "Use all",
+      "apply": "Apply",
+      "empty": "You have no mileage to use.",
+      "summary": "Mileage used −{{used}}P · Amount to pay {{charge}} · Mileage to be earned {{earn}}P",
+      "full_notice": "The full amount will be paid with mileage. No payment method is needed."
+    },
+    "method": {
+      "title": "Payment method",
+      "none": "No payment method is available right now. Please contact the shop.",
+      "vbank_info": "A virtual account will be issued when you click Pay. Please deposit by the payment due date."
+    },
+    "dbank": {
+      "info": "Choose an account and enter the depositor name. The payment will not proceed unless you deposit by the due date.",
+      "select_account": "Deposit account",
+      "depositor_name": "Depositor name",
+      "depositor_placeholder": "Leave blank to use the recipient's name"
+    },
+    "cash_receipt": {
+      "request": "Request a cash receipt",
+      "purpose": "Purpose",
+      "income": "Income deduction",
+      "expense": "Proof of expense",
+      "identifier_type": "Issue with",
+      "phone": "Mobile number",
+      "business": "Business registration number",
+      "card": "Cash receipt card",
+      "identifier": "Number",
+      "identifier_placeholder": "Digits only",
+      "issued_title": "Cash receipt",
+      "amount": "Issued amount",
+      "issue_number": "Approval no.",
+      "view": "View cash receipt",
+      "submit": "Request",
+      "submitting": "Requesting…",
+      "issued_toast": "The cash receipt has been issued.",
+      "failed": "Could not issue the cash receipt."
+    },
+    "deposit": {
+      "title": "Waiting for your deposit",
+      "bank": "Bank",
+      "account_number": "Account number",
+      "holder": "Account holder",
+      "depositor": "Depositor",
+      "amount": "Amount to deposit",
+      "due": "Deposit by",
+      "copy": "Copy account",
+      "copied": "Account number copied.",
+      "notice": "The payment completes once your deposit is confirmed. Deposits are not accepted after the due date."
+    },
+    "paid": {
+      "title": "Payment completed",
+      "title_partial": "Partially refunded",
+      "title_refunded": "Refund completed",
+      "paid_at": "Paid at",
+      "method": "Payment method",
+      "method_mileage": "Mileage",
+      "installment": "{{months}}-month installment",
+      "lump_sum": "Single payment",
+      "mileage_used": "Mileage used",
+      "pg_amount": "Paid by payment method",
+      "mileage_earned": "Mileage earned",
+      "refunded_amount": "Refunded",
+      "receipt": "View receipt"
+    },
+    "expired": {
+      "title": "This payment request has expired",
+      "body": "Please contact the shop to pay again."
+    },
+    "cancelled": {
+      "title": "This payment request was cancelled",
+      "body": "Please contact the shop if you have any questions."
+    }
   }
 }

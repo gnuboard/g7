@@ -1,0 +1,45 @@
+<!-- 개인결제 상세의 마일리지 카드(N-3) — 회원 받는 사람 건에만 있다(비회원은 적립·사용 모두 없음).
+  사용 허용 여부·적립 예정·사용(보류/확정)·복원·적립·회수와 이 건의 마일리지 거래를 보인다.
+  적립은 결제 완료 즉시 일어나고 주문의 「구매확정 뒤 적립」 은 적용되지 않는다 — 운영자가 주문과 헷갈리지 않게 안내 한 줄을 둔다.
+  [마일리지 내역] 은 회원 마일리지 내역 화면을 이 회원 이메일로 걸러 연다(새 창). 거래 한 줄마다 같은 화면을 그 거래로 걸러 여는
+  링크를 단다(회원 번호·유형 분류·그날 하루 — 그 화면 필터에 거래 번호 칸이 없다).
+  사용은 보류(결제 전·입금 대기 중 차감해 둠)/확정(결제 완료)/복원(결제 없이 전부 돌려줌)을 구분하고, 결제가 끝났는데 적립하지
+  않았으면 서버가 판정한 사유(적립 제외 수단·마일리지 사용 건 적립 제외)를 적는다. -->
+<partial description="Personal Payment Detail - Mileage Card">
+  <div data-ref="mileage_card" data-if="{{personalPayment?.data?.mileage?.is_member === true}}" class="ecommerce-admin-card">
+    <div class="ecommerce-flex-between ecommerce:mb-4">
+      <h2 class="ecommerce:text-lg ecommerce:font-semibold ecommerce-text-heading">$t:sirsoft-ecommerce.admin.personal_payment_detail.mileage.title</h2>
+      <a data-ref="mileage_history_link" data-if="{{!!personalPayment?.data?.recipient?.user_email}}" href="/admin/ecommerce/mileage-transactions?search_field=email&amp;search_keyword={{encodeURIComponent(personalPayment?.data?.recipient?.user_email ?? '')}}" target="_blank" rel="noopener noreferrer" class="ecommerce-text-link ecommerce:text-sm">$t:sirsoft-ecommerce.admin.personal_payment_detail.mileage.history_link</a>
+    </div>
+    <div class="ecommerce:grid ecommerce:grid-cols-2 ecommerce:gap-x-4 ecommerce:gap-y-2 ecommerce:text-sm">
+      <div class="ecommerce-text-tertiary">$t:sirsoft-ecommerce.admin.personal_payment_detail.mileage.allow_use</div>
+      <div data-ref="mileage_allow_use" class="ecommerce-text-primary ecommerce:text-right">{{personalPayment?.data?.mileage?.allow_use === true ? $t('sirsoft-ecommerce.admin.personal_payment_detail.mileage.allowed') : $t('sirsoft-ecommerce.admin.personal_payment_detail.mileage.not_allowed')}}</div>
+      <div class="ecommerce-text-tertiary">$t:sirsoft-ecommerce.admin.personal_payment_detail.mileage.earn_amount</div>
+      <div class="ecommerce-text-primary ecommerce:text-right">{{Number(personalPayment?.data?.mileage?.earn_amount ?? 0).toLocaleString()}}P</div>
+      <div class="ecommerce-text-tertiary">$t:sirsoft-ecommerce.admin.personal_payment_detail.mileage.earned_amount</div>
+      <div class="ecommerce-text-primary ecommerce:text-right">{{Number(personalPayment?.data?.mileage?.earned_amount ?? 0).toLocaleString()}}P</div>
+      <p data-ref="mileage_earn_skipped_reason" data-if="{{!!personalPayment?.data?.mileage?.earn_skipped_reason}}" class="ecommerce:col-span-2 ecommerce-text-warning-soft ecommerce:text-xs">{{$t('sirsoft-ecommerce.admin.personal_payment_detail.mileage.earn_skipped.' + (personalPayment?.data?.mileage?.earn_skipped_reason ?? ''))}}</p>
+      <div class="ecommerce-text-tertiary">$t:sirsoft-ecommerce.admin.personal_payment_detail.mileage.earn_reclaimed_amount</div>
+      <div class="ecommerce-text-primary ecommerce:text-right">{{Number(personalPayment?.data?.mileage?.earn_reclaimed_amount ?? 0).toLocaleString()}}P</div>
+      <div class="ecommerce-text-tertiary">$t:sirsoft-ecommerce.admin.personal_payment_detail.mileage.used_amount</div>
+      <div class="ecommerce:flex ecommerce:items-center ecommerce:justify-end ecommerce:gap-2">
+        <span data-ref="mileage_use_status" data-if="{{!!personalPayment?.data?.mileage?.use_status}}" title="{{$t('sirsoft-ecommerce.admin.personal_payment_detail.mileage.use_status_hint.' + (personalPayment?.data?.mileage?.use_status ?? ''))}}">
+          <badge data-type="composite" variant="{{personalPayment?.data?.mileage?.use_status === 'confirmed' ? 'success' : (personalPayment?.data?.mileage?.use_status === 'held' ? 'warning' : 'secondary')}}">{{$t('sirsoft-ecommerce.admin.personal_payment_detail.mileage.use_status.' + (personalPayment?.data?.mileage?.use_status ?? ''))}}</badge>
+        </span>
+        <span class="ecommerce-text-primary">{{Number(personalPayment?.data?.mileage?.used_amount ?? 0).toLocaleString()}}P</span>
+      </div>
+      <div class="ecommerce-text-tertiary">$t:sirsoft-ecommerce.admin.personal_payment_detail.mileage.use_restored_amount</div>
+      <div class="ecommerce-text-primary ecommerce:text-right">{{Number(personalPayment?.data?.mileage?.use_restored_amount ?? 0).toLocaleString()}}P</div>
+    </div>
+    <p class="ecommerce-text-hint ecommerce:mt-3">$t:sirsoft-ecommerce.admin.personal_payment_detail.mileage.earn_notice</p>
+    <div data-ref="mileage_transactions" data-if="{{(personalPayment?.data?.mileage?.transactions ?? []).length > 0}}" class="ecommerce:mt-4 ecommerce:pt-4 ecommerce:border-t ecommerce:border-gray-200 ecommerce:dark:border-gray-700 ecommerce:space-y-2">
+      <div data-each="tx, txIdx in {{personalPayment?.data?.mileage?.transactions ?? []}}" class="ecommerce-flex-between ecommerce:gap-2 ecommerce:text-xs">
+        <div class="ecommerce:flex ecommerce:flex-col ecommerce:min-w-0">
+          <a data-ref="mileage_transaction_link_{{tx.id}}" href="/admin/ecommerce/mileage-transactions?search_field=member_id&amp;search_keyword={{personalPayment?.data?.mileage?.user_id ?? ''}}&amp;type={{tx.category ?? ''}}&amp;start_date={{tx.date ?? ''}}&amp;end_date={{tx.date ?? ''}}" target="_blank" rel="noopener noreferrer" title="$t:sirsoft-ecommerce.admin.personal_payment_detail.mileage.transaction_link" class="ecommerce-text-link ecommerce:font-medium">{{tx.type_label ?? tx.type}}</a>
+          <span class="ecommerce-text-tertiary">{{tx.created_at ?? ''}}</span>
+        </div>
+        <span class="{{Number(tx.amount ?? 0) &lt; 0 ? 'ecommerce:text-red-600 ecommerce:dark:text-red-400 ecommerce:font-medium' : 'ecommerce:text-green-700 ecommerce:dark:text-green-400 ecommerce:font-medium'}}">{{Number(tx.amount ?? 0).toLocaleString()}}P</span>
+      </div>
+    </div>
+  </div>
+</partial>

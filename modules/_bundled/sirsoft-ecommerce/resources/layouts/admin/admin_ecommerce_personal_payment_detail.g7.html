@@ -1,276 +1,253 @@
-<!-- 개인결제 상세 (운영자) — 결제요청 한 건의 진행 상태와 처리 이력을 본다. 아직 데이터소스를 붙이지
-  않아 화면 값이 예시로 박혀 있는 골격 단계이고, 배선은 개인결제 목록 화면과 같은 API 를 쓴다. -->
+<!-- 개인결제 상세 (운영자) — 결제 링크 한 건의 받는 사람·링크·결제·환불·현금영수증·마일리지·메모·활동 로그를
+  주문 상세와 같은 탭 구조(기본정보 · 결제정보 · 환불내역 · 활동 로그)로 나눠 한 화면에 이어 붙인다 — 탭을 누르면 그 구역으로
+  스크롤하고, 스크롤하면 보이는 구역의 탭이 켜진다. 주소의 `:id` 는 결제번호(PP…)다.
+  버튼은 서버가 건마다 내려 주는 `abilities` 로만 켜고 끈다 — 상태별 규칙(결제 대기만 수정, 결제 기록이 없을 때만 삭제,
+  무통장 입금 대기만 입금 확인, 결제 완료·부분 환불만 환불)을 화면이 다시 계산하면 서버 판정과 갈린다.
+  [수정] 은 숨기지 않고 잠근 채 이유를 보인다(왜 못 고치는지 운영자가 알게, S4).
+  작성·수정 화면에서 넘어올 때 `?after=` 로 「링크를 보낼까요?」 안내를, 목록 행 메뉴 「보내기」 에서 넘어올 때 `?open=send` 로
+  발송 창을 바로 연다. -->
 <layout name="admin_ecommerce_personal_payment_detail" version="1.0.0" extends="_admin_base">
-  <meta title="$t:sirsoft-ecommerce.admin.personal_payment_detail.title" description="$t:sirsoft-ecommerce.admin.personal_payment_detail.title"/>
-  <init-local>
-    <field name="logSortBy" value="latest"/>
-    <field name="logPerPage" :value="10"/>
-    <field name="logExpanded" :value="true"/>
-  </init-local>
+  <meta title="$t:sirsoft-ecommerce.admin.personal_payment_detail.title" description="$t:sirsoft-ecommerce.admin.personal_payment_detail.description"/>
+  <!-- 개인결제 본체. 아래 모든 카드가 이 응답 위에 서므로 blocking 이다. 없는 번호·삭제된 건은 404, 권한이 없으면 403 오류 화면 -->
+  <data-source id="personalPayment" type="api" endpoint="/api/modules/sirsoft-ecommerce/admin/personal-payments/{{route.id}}" method="GET" :auto_fetch="true" :auth_required="true" loading_strategy="blocking">
+    <error-handling>
+      <on-code code="403">
+        <show-error-page target="content"/>
+      </on-code>
+      <on-code code="404">
+        <show-error-page target="content"/>
+      </on-code>
+      <default>
+        <!-- 처음 받기 실패는 본문 오류 화면, 처리 뒤 다시 받기 실패는 보던 값을 두고 알린다 -->
+        <conditions>
+          <when if="{{error.refetch}}">
+            <toast type="error" message="$t:core.errors.refresh_failed"/>
+          </when>
+          <else>
+            <show-error-page errorCode="{{error.status}}" target="content"/>
+          </else>
+        </conditions>
+      </default>
+    </error-handling>
+  </data-source>
+  <!-- 활동 로그 구역 전용. 쪽수·정렬을 _local 에서 읽고 바뀔 때마다 서버에서 다시 받는다(주문 상세 활동 로그와 같은 방식) -->
+  <data-source id="personalPaymentLogs" type="api" endpoint="/api/modules/sirsoft-ecommerce/admin/personal-payments/{{route.id}}/logs" method="GET" :auto_fetch="true" :auth_required="true">
+    <params per_page="{{_local.logsPerPage ?? 10}}" page="{{_local.logsPage ?? 1}}" sort_order="{{_local.logsSort === 'date_asc' ? 'asc' : 'desc'}}"/>
+    <error-handling>
+      <default>
+        <!-- 로그 한 구역의 실패가 상세 전체를 막지 않게 끊는다 — 구역이 「불러오지 못했습니다」 를 말한다 -->
+        <suppress/>
+      </default>
+    </error-handling>
+  </data-source>
+  <!-- 발송 창을 여는 한 벌. 부르는 쪽이 먼저 `_global.ppSend.isUpdated` 를 정해 둔다(수정 뒤 다시 보내기면 참).
+       창을 먼저 열고 채널 목록을 받는다 — 채널마다 「켜진 템플릿 + 채널 사용 가능 + 받는 주소」 판정은 서버 몫이다(S17). -->
+  <action name="openSendModal">
+    <sequence>
+      <set-state target="global" ppSend.loading="{{true}}" :ppSend.channels="[]" :ppSend.selected="[]" :ppSend.results="null" :ppSend.error="null" :ppSend.sending="false"/>
+      <open-modal target="modal_pp_send"/>
+      <api-call target="/api/modules/sirsoft-ecommerce/admin/personal-payments/{{route.id}}/send-channels" method="GET" :auth_required="true">
+        <success>
+          <!-- 고를 수 있는 채널은 모두 미리 체크해 둔다 — 운영자는 뺄 것만 고르면 된다 -->
+          <set-state target="global" :ppSend.loading="false" ppSend.channels="{{response?.data?.channels ?? []}}" ppSend.selected="{{(response?.data?.channels ?? []).filter(c => c.available).map(c => c.channel)}}"/>
+        </success>
+        <fail>
+          <set-state target="global" :ppSend.loading="false" ppSend.error="{{error.message}}"/>
+        </fail>
+      </api-call>
+    </sequence>
+  </action>
+  <init>
+    <set-state target="local" activeDetailTab="basic_info" :logsPage="1" :logsPerPage="10" logsSort="date_desc" :afterBannerClosed="false" afterNotice="{{['created', 'updated_customer', 'updated_recipient'].includes(query.after) ? query.after : ''}}" :memoEditing="false" memoDraft="" :memoErrors="null" :isMemoSaving="false" :isBusy="false"/>
+    <!-- 목록 행 메뉴 「보내기」 로 들어오면 발송 창을 바로 연다 -->
+    <conditions>
+      <when if="{{query.open === 'send'}}">
+        <set-state target="global" ppSend="{{ { isUpdated: false } }}"/>
+        <action-ref name="openSendModal"/>
+      </when>
+    </conditions>
+  </init>
+  <computed name="ppRefundsVisible">{{['paid', 'partial_refunded', 'refunded'].includes(personalPayment?.data?.status) || (personalPayment?.data?.refunds ?? []).length &gt; 0}}</computed>
+  <computed name="ppDetailTabs">{{[{ id: 'basic_info', label: $t('sirsoft-ecommerce.admin.personal_payment_detail.tabs.basic_info') }, { id: 'payment_info', label: $t('sirsoft-ecommerce.admin.personal_payment_detail.tabs.payment_info') }, ...(_computed.ppRefundsVisible ? [{ id: 'refunds', label: $t('sirsoft-ecommerce.admin.personal_payment_detail.tabs.refunds') + ((personalPayment?.data?.refunds ?? []).length &gt; 0 ? ' (' + (personalPayment?.data?.refunds ?? []).length + ')' : '') }] : []), { id: 'activity_log', label: $t('sirsoft-ecommerce.admin.personal_payment_detail.tabs.activity_log') }]}}</computed>
   <permissions>
-    <permission>sirsoft-ecommerce.orders.read</permission>
+    <permission>sirsoft-ecommerce.personal-payments.read</permission>
   </permissions>
+  <transition-overlay>
+    <wait-for>personalPayment</wait-for>
+  </transition-overlay>
   <slot name="content">
     <div data-ref="personal_payment_detail_content" class="ecommerce-admin-page-content">
       <responsive on="portable" class="ecommerce-admin-page-content-compact"/>
-      <div data-ref="page_header" class="ecommerce-flex-start ecommerce:justify-between ecommerce:gap-4 ecommerce:mb-6">
+      <!-- 머리: 번호·상태와 화면 단위 동작 -->
+      <div data-ref="page_header" class="ecommerce:flex ecommerce:flex-col ecommerce:items-start ecommerce:gap-4 ecommerce:mb-6">
+        <responsive on="1024-" class-merge="ecommerce:flex-row ecommerce:justify-between"/>
         <div data-ref="page_header_left">
           <h1 class="ecommerce:text-xl ecommerce:font-semibold ecommerce:text-gray-900 ecommerce:dark:text-white ecommerce:mb-2"><responsive on="640-" class-merge="ecommerce:text-2xl"/>$t:sirsoft-ecommerce.admin.personal_payment_detail.title</h1>
           <div class="ecommerce-flex-center ecommerce:flex-wrap ecommerce:gap-2 ecommerce:text-sm ecommerce-text-secondary">
-            <span>$t:sirsoft-ecommerce.admin.personal_payment_detail.meta.payment_number:</span>
-            <span class="ecommerce:font-medium ecommerce-text-primary">PP20251028-005</span>
+            <span data-ref="header_payment_number" class="ecommerce:font-semibold ecommerce-text-primary">{{personalPayment?.data?.payment_number ?? ''}}</span>
+            <badge data-ref="header_status_badge" data-type="composite" variant="{{personalPayment?.data?.status_variant === 'neutral' ? 'secondary' : (personalPayment?.data?.status_variant ?? 'secondary')}}">{{personalPayment?.data?.status_label ?? ''}}</badge>
             <span class="ecommerce-text-muted">|</span>
-            <span>$t:sirsoft-ecommerce.admin.personal_payment_detail.meta.created_at:</span>
-            <span class="ecommerce:font-medium ecommerce-text-primary">2025-10-28 09:15:30</span>
-            <span class="ecommerce-text-muted">|</span>
-            <span>$t:sirsoft-ecommerce.admin.personal_payment_detail.meta.status:</span>
-            <span class="ecommerce-badge ecommerce-badge-yellow">$t:sirsoft-ecommerce.admin.personal_payment.status.pending</span>
+            <span>$t:sirsoft-ecommerce.admin.personal_payment_detail.meta.created_at</span>
+            <span class="ecommerce-text-primary">{{personalPayment?.data?.created_at ?? '-'}}</span>
+            <span data-if="{{!!personalPayment?.data?.creator_name}}" class="ecommerce-text-muted">·</span>
+            <span data-if="{{!!personalPayment?.data?.creator_name}}" class="ecommerce-text-primary">{{personalPayment?.data?.creator_name ?? ''}}</span>
           </div>
         </div>
-        <div data-ref="page_header_actions" class="ecommerce-flex-center ecommerce:gap-2 ecommerce:flex-shrink-0">
-          <button type="button" class="ecommerce-btn ecommerce-btn-outline">$t:sirsoft-ecommerce.admin.personal_payment_detail.actions.list</button>
-          <button type="button" class="ecommerce-btn ecommerce-btn-outline">$t:sirsoft-ecommerce.admin.personal_payment_detail.actions.edit</button>
-          <button type="button" class="ecommerce-btn ecommerce-btn-primary ecommerce:bg-red-600 ecommerce:dark:bg-red-700 ecommerce:hover:bg-red-700 ecommerce:dark:hover:bg-red-800 ecommerce:text-white ecommerce:dark:text-white">$t:sirsoft-ecommerce.admin.personal_payment_detail.actions.delete</button>
-        </div>
-      </div>
-      <div data-ref="product_info_card" class="ecommerce-admin-card ecommerce:mb-6">
-        <div data-ref="product_header" class="ecommerce-flex-start ecommerce:justify-between ecommerce:mb-4">
-          <div>
-            <div class="ecommerce:text-lg ecommerce:font-semibold ecommerce-text-heading">$t:sirsoft-ecommerce.admin.sample.products.standard_membership_6m</div>
-            <div class="ecommerce:text-xl ecommerce:font-bold ecommerce-text-heading ecommerce:mt-1">₩60,000</div>
-          </div>
-          <span class="ecommerce-badge ecommerce-badge-yellow">$t:sirsoft-ecommerce.admin.personal_payment.status.pending</span>
-        </div>
-        <div data-ref="payment_info_grid" class="ecommerce:border-t ecommerce:border-gray-200 ecommerce:dark:border-gray-700 ecommerce:pt-4">
-          <div class="ecommerce:flex ecommerce:flex-wrap ecommerce:gap-x-8 ecommerce:gap-y-2 ecommerce:text-sm ecommerce:mb-2">
-            <div class="ecommerce-flex-center ecommerce:gap-2">
-              <span class="ecommerce-text-secondary">$t:sirsoft-ecommerce.admin.personal_payment_detail.product_info.paid_at</span>
-              <span class="ecommerce-tone-error ecommerce:font-medium">2025-10-27 16:50:10</span>
-            </div>
-            <div class="ecommerce-flex-center ecommerce:gap-2">
-              <span class="ecommerce-text-secondary">$t:sirsoft-ecommerce.admin.personal_payment_detail.product_info.payment_method</span>
-              <span class="ecommerce-text-heading">$t:sirsoft-ecommerce.admin.personal_payment.filter.kakao_pay</span>
-            </div>
-            <div class="ecommerce-flex-center ecommerce:gap-2">
-              <span class="ecommerce-text-secondary">$t:sirsoft-ecommerce.admin.personal_payment_detail.product_info.payer_name</span>
-              <span class="ecommerce-text-heading">$t:sirsoft-ecommerce.admin.sample.people.kim_jiyoung</span>
-            </div>
-          </div>
-          <div class="ecommerce:flex ecommerce:flex-wrap ecommerce:gap-x-8 ecommerce:gap-y-2 ecommerce:text-sm ecommerce:mb-3">
-            <div class="ecommerce-flex-center ecommerce:gap-2">
-              <span class="ecommerce-text-secondary">$t:sirsoft-ecommerce.admin.personal_payment_detail.product_info.approval_number</span>
-              <span class="ecommerce-text-heading">45678912</span>
-            </div>
-            <div class="ecommerce-flex-center ecommerce:gap-2">
-              <span class="ecommerce-text-secondary">$t:sirsoft-ecommerce.admin.personal_payment_detail.product_info.transaction_id</span>
-              <span class="ecommerce-text-heading">TID20251027165234567</span>
-            </div>
-          </div>
-          <span class="ecommerce-flex-center ecommerce:text-sm ecommerce:text-blue-600 ecommerce:dark:text-blue-400 ecommerce:hover:underline ecommerce:gap-1">
-            <icon name="file-text" class="ecommerce:text-base"/>
-            <span>$t:sirsoft-ecommerce.admin.personal_payment_detail.product_info.view_receipt</span>
+        <div data-ref="page_header_actions" class="ecommerce:flex ecommerce:flex-wrap ecommerce:items-center ecommerce:gap-2">
+          <a data-ref="list_button" href="/admin/ecommerce/personal-payment" :mergeQuery="true" class="ecommerce-btn ecommerce-btn-outline ecommerce:whitespace-nowrap">
+            <on type="click">
+              <!-- 목록으로 — 주소를 href 로 가진 링크라 새 탭 열기도 같은 곳으로 간다. 목록에서 이고 온 쪽·필터를 그대로 돌려준다 -->
+              <navigate :mergeQuery="true">
+                <query/>
+              </navigate>
+            </on>
+            $t:sirsoft-ecommerce.admin.personal_payment_detail.actions.list
+          </a>
+          <a data-ref="copy_button" data-if="{{personalPayment?.data?.abilities?.can_copy === true}}" href="/admin/ecommerce/personal-payment-create?copy={{personalPayment?.data?.payment_number}}" class="ecommerce-btn ecommerce-btn-outline ecommerce:whitespace-nowrap">
+            <on type="click">
+              <!-- 복제해서 새로 만들기 — 작성 화면이 `?copy=` 로 받는 사람·내용·금액·수단·원 주문을 채우고 기한은 기본값으로 둔다(만료·취소 건을 되살리지 않고 새로 받는 길) -->
+              <navigate/>
+            </on>
+            $t:sirsoft-ecommerce.admin.personal_payment_detail.actions.copy
+          </a>
+          <!-- [수정] 은 늘 보인다. 고칠 수 없으면 잠그고 이유를 툴팁(title)으로 보인다 — 잠긴 버튼은 마우스 이벤트를 받지 않아 이유를 감싸는 칸에 단다 -->
+          <span data-ref="edit_button_wrapper" title="{{personalPayment?.data?.abilities?.can_edit === true ? '' : (personalPayment?.data?.edit_block_reason ? $t('sirsoft-ecommerce.admin.personal_payment.common.edit_block_reason.' + personalPayment.data.edit_block_reason) : $t('sirsoft-ecommerce.admin.personal_payment_detail.actions.edit_no_permission'))}}" class="ecommerce:inline-flex">
+            <a data-ref="edit_button" href="/admin/ecommerce/personal-payment/{{personalPayment?.data?.payment_number}}/edit" :mergeQuery="true" class="ecommerce-button ecommerce-btn ecommerce-btn-outline ecommerce:whitespace-nowrap ecommerce:aria-disabled:opacity-50 ecommerce:aria-disabled:cursor-not-allowed" disabled="{{personalPayment?.data?.abilities?.can_edit !== true}}">
+              <on type="click">
+                <!-- 수정 화면으로(링크의 주소). 같은 작성 레이아웃이 `route.id` 로 수정 모드가 된다 -->
+                <navigate :mergeQuery="true">
+                  <query/>
+                </navigate>
+              </on>
+              <icon data-if="{{personalPayment?.data?.abilities?.can_edit !== true}}" name="lock" size="sm"/>
+              <span>$t:sirsoft-ecommerce.admin.personal_payment_detail.actions.edit</span>
+            </a>
           </span>
-        </div>
-        <div data-ref="status_alert" class="ecommerce-alert-warning">
-          <icon name="clock" class="ecommerce:text-xl ecommerce:text-yellow-700 ecommerce:dark:text-yellow-400 ecommerce:flex-shrink-0"/>
-          <span class="ecommerce-tone-warning-soft ecommerce:text-xs">$t:sirsoft-ecommerce.admin.personal_payment_detail.status_message.pending</span>
-        </div>
-      </div>
-      <div data-ref="info_cards_grid" class="ecommerce:grid ecommerce:grid-cols-1 ecommerce:gap-4 ecommerce:mb-6">
-        <responsive on="768-" class="ecommerce:grid ecommerce:grid-cols-2 ecommerce:gap-4 ecommerce:mb-6"/>
-        <div data-ref="member_info_card" class="ecommerce-admin-card">
-          <div class="ecommerce-flex-center ecommerce:gap-2 ecommerce:mb-4">
-            <icon name="user" class="ecommerce:text-xl ecommerce-icon-muted ecommerce-text-muted"/>
-            <h3 class="ecommerce-card-title">$t:sirsoft-ecommerce.admin.personal_payment_detail.member_info.title</h3>
-          </div>
-          <div class="ecommerce-grid-2col">
-            <div>
-              <div class="ecommerce-text-label-subtle ecommerce:text-xs ecommerce:mb-1">$t:sirsoft-ecommerce.admin.personal_payment_detail.member_info.name</div>
-              <div class="ecommerce-text-heading">$t:sirsoft-ecommerce.admin.sample.people.jung_sujin</div>
-            </div>
-            <div>
-              <div class="ecommerce-text-label-subtle ecommerce:text-xs ecommerce:mb-1">$t:sirsoft-ecommerce.admin.personal_payment_detail.member_info.member_id</div>
-              <div class="ecommerce-flex-center ecommerce:gap-1">
-                <span class="ecommerce:text-blue-600 ecommerce:dark:text-blue-400 ecommerce:hover:underline">user005</span>
-                <icon name="external-link" class="ecommerce:text-xs ecommerce:text-blue-600 ecommerce:dark:text-blue-400"/>
-              </div>
-            </div>
-            <div>
-              <div class="ecommerce-text-label-subtle ecommerce:text-xs ecommerce:mb-1">$t:sirsoft-ecommerce.admin.personal_payment_detail.member_info.email</div>
-              <div class="ecommerce-text-heading">jung@example.com</div>
-            </div>
-            <div>
-              <div class="ecommerce-text-label-subtle ecommerce:text-xs ecommerce:mb-1">$t:sirsoft-ecommerce.admin.personal_payment_detail.member_info.phone</div>
-              <div class="ecommerce-text-heading">010-5678-9012</div>
-            </div>
-          </div>
-        </div>
-        <div data-ref="payment_detail_card" class="ecommerce-admin-card">
-          <div class="ecommerce-flex-center ecommerce:gap-2 ecommerce:mb-4">
-            <icon name="globe" class="ecommerce:text-xl ecommerce-icon-muted ecommerce-text-muted"/>
-            <h3 class="ecommerce-card-title">$t:sirsoft-ecommerce.admin.personal_payment_detail.payment_detail.title</h3>
-          </div>
-          <div class="ecommerce-grid-2col">
-            <div>
-              <div class="ecommerce-text-label-subtle ecommerce:text-xs ecommerce:mb-1">$t:sirsoft-ecommerce.admin.personal_payment_detail.payment_detail.payment_number</div>
-              <div class="ecommerce-text-heading">PP20251028-005</div>
-            </div>
-            <div>
-              <div class="ecommerce-text-label-subtle ecommerce:text-xs ecommerce:mb-1">$t:sirsoft-ecommerce.admin.personal_payment_detail.payment_detail.order_number</div>
-              <div class="ecommerce-flex-center ecommerce:gap-1">
-                <span class="ecommerce:text-blue-600 ecommerce:dark:text-blue-400 ecommerce:hover:underline">ORD20251028-5678</span>
-                <icon name="external-link" class="ecommerce:text-xs ecommerce:text-blue-600 ecommerce:dark:text-blue-400"/>
-              </div>
-            </div>
-            <div>
-              <div class="ecommerce-text-label-subtle ecommerce:text-xs ecommerce:mb-1">$t:sirsoft-ecommerce.admin.personal_payment_detail.payment_detail.created_at</div>
-              <div class="ecommerce-text-heading">2025-10-28 09:15:30</div>
-            </div>
-            <div>
-              <div class="ecommerce-text-label-subtle ecommerce:text-xs ecommerce:mb-1">$t:sirsoft-ecommerce.admin.personal_payment_detail.payment_detail.expired_at</div>
-              <div class="ecommerce-text-heading">2025-11-04 09:15:30</div>
-            </div>
-          </div>
+          <button data-ref="cancel_button" data-if="{{personalPayment?.data?.abilities?.can_cancel === true}}" type="button" class="ecommerce-btn ecommerce-btn-outline ecommerce:whitespace-nowrap" disabled="{{_local.isBusy === true}}">
+            <on type="click">
+              <!-- 결제 전 취소 — 가상계좌 입금 대기면 서버가 PG 계좌 닫기를 함께 한다. 되돌릴 수 없어 확인을 받는다 -->
+              <sequence confirm="$t:sirsoft-ecommerce.admin.personal_payment_detail.confirm.cancel">
+                <set-state target="local" :isBusy="true"/>
+                <api-call target="/api/modules/sirsoft-ecommerce/admin/personal-payments/{{route.id}}/cancel" method="POST" :auth_required="true">
+                  <success>
+                    <set-state target="local" :isBusy="false"/>
+                    <refetch-data-source dataSourceId="personalPayment"/>
+                    <refetch-data-source dataSourceId="personalPaymentLogs"/>
+                    <toast type="success" message="{{response?.message ?? '$t:sirsoft-ecommerce.admin.personal_payment_detail.toast.cancelled'}}"/>
+                  </success>
+                  <fail>
+                    <set-state target="local" :isBusy="false"/>
+                    <toast type="error" message="{{error.message}}"/>
+                  </fail>
+                </api-call>
+              </sequence>
+            </on>
+            $t:sirsoft-ecommerce.admin.personal_payment_detail.actions.cancel
+          </button>
+          <button data-ref="delete_button" data-if="{{personalPayment?.data?.abilities?.can_delete === true}}" type="button" class="ecommerce-btn ecommerce-btn-danger ecommerce:whitespace-nowrap" disabled="{{_local.isBusy === true}}">
+            <on type="click">
+              <!-- 삭제 — 결제 기록이 한 번도 없는 건만 서버가 허락한다(S5). 지운 뒤에는 볼 것이 없으니 목록으로 간다 -->
+              <sequence confirm="$t:sirsoft-ecommerce.admin.personal_payment_detail.confirm.delete">
+                <set-state target="local" :isBusy="true"/>
+                <api-call target="/api/modules/sirsoft-ecommerce/admin/personal-payments/{{route.id}}" method="DELETE" :auth_required="true">
+                  <success>
+                    <toast type="success" message="{{response?.message ?? '$t:sirsoft-ecommerce.admin.personal_payment_detail.toast.deleted'}}"/>
+                    <navigate path="/admin/ecommerce/personal-payment" :replace="true" :mergeQuery="true">
+                      <query/>
+                    </navigate>
+                  </success>
+                  <fail>
+                    <set-state target="local" :isBusy="false"/>
+                    <toast type="error" message="{{error.message}}"/>
+                  </fail>
+                </api-call>
+              </sequence>
+            </on>
+            $t:sirsoft-ecommerce.admin.personal_payment_detail.actions.delete
+          </button>
         </div>
       </div>
-      <div data-ref="link_memo_cards_grid" class="ecommerce:grid ecommerce:grid-cols-1 ecommerce:gap-4 ecommerce:mb-6">
-        <responsive on="768-" class="ecommerce:grid ecommerce:grid-cols-2 ecommerce:gap-4 ecommerce:mb-6"/>
-        <div data-ref="payment_link_card" class="ecommerce-admin-card">
-          <div class="ecommerce-flex-center ecommerce:gap-2 ecommerce:mb-4">
-            <icon name="link" class="ecommerce:text-xl ecommerce-icon-muted ecommerce-text-muted"/>
-            <h3 class="ecommerce-card-title">$t:sirsoft-ecommerce.admin.personal_payment_detail.payment_link.title</h3>
-          </div>
-          <div class="ecommerce-flex-center ecommerce:gap-2">
-            <input type="text" class="ecommerce-input-readonly ecommerce:flex-1" value="https://pay.example.com/pp-jk1789mno123pqr456" aria-label="$t:sirsoft-ecommerce.admin.personal_payment_detail.payment_link.title" :readOnly="true"/>
-            <button type="button" class="ecommerce-btn ecommerce-btn-icon" title="$t:sirsoft-ecommerce.admin.personal_payment_detail.payment_link.copy">
-              <icon name="copy" class="ecommerce:text-xl"/>
-            </button>
-            <button aria-label="$t:sirsoft-ecommerce.admin.personal_payment_detail.payment_link.open" title="$t:sirsoft-ecommerce.admin.personal_payment_detail.payment_link.open" type="button" class="ecommerce-btn ecommerce-btn-primary ecommerce-btn-icon ecommerce:text-white ecommerce:dark:text-gray-900 ecommerce:hover:bg-gray-800 ecommerce:dark:hover:bg-gray-100">
-              <icon name="external-link" class="ecommerce:text-xl"/>
-            </button>
-          </div>
-        </div>
-        <div data-ref="memo_card" class="ecommerce-admin-card">
-          <div class="ecommerce-flex-between ecommerce:mb-4">
-            <div class="ecommerce-flex-center ecommerce:gap-2">
-              <icon name="file-text" class="ecommerce:text-xl ecommerce-icon-muted ecommerce-text-muted"/>
-              <h3 class="ecommerce-card-title">$t:sirsoft-ecommerce.admin.personal_payment_detail.memo.title</h3>
-            </div>
-            <button type="button" class="ecommerce-flex-center ecommerce:text-sm ecommerce:text-blue-600 ecommerce:dark:text-blue-400 ecommerce:hover:underline ecommerce:gap-1">
-              <icon name="pen" class="ecommerce:text-base"/>
-              <span>$t:sirsoft-ecommerce.admin.personal_payment_detail.memo.edit</span>
-            </button>
-          </div>
-          <div class="ecommerce:bg-gray-50 ecommerce:dark:bg-gray-800 ecommerce:rounded-lg ecommerce:p-3 ecommerce:text-sm ecommerce-text-secondary ecommerce:min-h-[60px]">$t:sirsoft-ecommerce.admin.sample.misc.vbank_issued_waiting</div>
+      <!-- 고칠 수 없는 이유 — 툴팁만으로는 터치 화면에서 보이지 않아 머리 아래 한 줄로도 적는다 -->
+      <p data-ref="edit_block_hint" data-if="{{!!personalPayment?.data?.edit_block_reason &amp;&amp; personalPayment?.data?.abilities?.can_update === true}}" class="ecommerce-text-hint ecommerce:mb-4">{{$t('sirsoft-ecommerce.admin.personal_payment.common.edit_block_reason.' + (personalPayment?.data?.edit_block_reason ?? ''))}}</p>
+      <!-- 작성·수정 뒤 안내 줄(H-2b). 진입 때 `query.after` 를 지역 상태로 옮겨 두고 그 값으로 그린다. 고객이 보는 값이 바뀌었으면 「다시 보낼까요?」, 받는 사람만 바뀌었으면 「새 받는 사람에게」, 새로 만들었으면 「링크를 보낼까요?」. 메모·원 주문만 바뀌면 작성 화면이 `after` 를 싣지 않는다 -->
+      <div data-ref="after_save_banner" data-if="{{!!_local.afterNotice &amp;&amp; _local.afterBannerClosed !== true &amp;&amp; personalPayment?.data?.abilities?.can_send === true}}" role="status" class="ecommerce-alert-info ecommerce:flex ecommerce:flex-col ecommerce:gap-3 ecommerce:mb-6">
+        <responsive on="768-" class-merge="ecommerce:flex-row ecommerce:items-center ecommerce:justify-between"/>
+        <span class="ecommerce:text-sm">{{$t('sirsoft-ecommerce.admin.personal_payment_detail.after_banner.' + (_local.afterNotice || 'created'))}}</span>
+        <div class="ecommerce:flex ecommerce:gap-2 ecommerce:shrink-0">
+          <button data-ref="after_banner_send_button" type="button" class="ecommerce-btn ecommerce-btn-primary ecommerce-btn-sm">
+            <on type="click">
+              <!-- 발송 창 — 수정 뒤 다시 보내기면 알림 머리줄 「요청 내용이 바뀌었습니다」 를 붙이도록 is_updated 를 켠다 -->
+              <sequence>
+                <set-state target="global" ppSend="{{ { isUpdated: _local.afterNotice === 'updated_customer' } }}"/>
+                <action-ref name="openSendModal"/>
+              </sequence>
+            </on>
+            {{$t('sirsoft-ecommerce.admin.personal_payment_detail.after_banner.send_' + (_local.afterNotice === 'updated_customer' ? 'again' : 'now'))}}
+          </button>
+          <button data-ref="after_banner_close_button" type="button" class="ecommerce-btn ecommerce-btn-outline ecommerce-btn-sm">
+            <on type="click">
+              <!-- 닫기 — 이 화면에 있는 동안만 숨긴다 -->
+              <set-state target="local" :afterBannerClosed="true"/>
+            </on>
+            $t:sirsoft-ecommerce.admin.personal_payment_detail.after_banner.close
+          </button>
         </div>
       </div>
-      <div data-ref="log_section" class="ecommerce-admin-card">
-        <div data-ref="log_header" class="ecommerce-flex-between ecommerce:cursor-pointer">
-          <div class="ecommerce-flex-center ecommerce:gap-3">
-            <icon name="calendar" class="ecommerce:text-xl ecommerce-icon-muted ecommerce-text-muted"/>
-            <h3 class="ecommerce-card-title">$t:sirsoft-ecommerce.admin.personal_payment_detail.log.title</h3>
-            <span class="ecommerce-badge ecommerce-badge-gray">$t:sirsoft-ecommerce.admin.sample.fmt.items|count=5</span>
+      <!-- 상세 탭 — 주문 상세(주문정보 · 결제정보 · 클레임내역 · 활동 로그)와 같은 순서·같은 부품(_computed.ppDetailTabs). 환불내역은 주문의
+        클레임내역 자리이고 건수를 붙인다. 탭 배열과 구역 존재는 같은 조건(_computed.ppRefundsVisible = 환불 카드의 표시 조건)으로 가른다 —
+        탭만 남으면 눌러도 갈 곳이 없고, 구역만 남으면 스크롤 추적이 없는 탭을 켜려다 무시된다.
+        탭 클릭·스크롤 추적은 컴포넌트가 제 상태로 맡는다(주문 상세와 같은 방식) — `activeTabId` 는 처음 켤 탭일 뿐이다.
+        탭 막대는 `sticky-tab-nav` 로 스크롤 영역(right_content_area — 관리자 상단 바 바로 아래) 맨 위에 붙인다(주문·클레임 상세와 같은 형태).
+        이 화면 감싸개는 1023px 이하에서 여백이 16px(compact)이라 그 구간에서는 막대의 좌우 당김·안쪽 여백도 16px 로 맞춘다 — 24px 그대로면 막대가 감싸개 밖으로 8px 씩 넘친다.
+        클릭 이동 오프셋은 고정 탭 높이(넓은 화면 탭 줄 약 40px, 좁은 화면 「섹션 이동」 상자 약 66px) + 여백이다(주문 상세와 같은 값) -->
+      <tab-navigation-scroll data-type="composite" data-ref="tab_navigation" class="ecommerce-sticky-tab-nav ecommerce-tab-nav-default" activeTabId="{{_local.activeDetailTab ?? 'basic_info'}}" :enableScrollSpy="true" scrollContainerId="right_content_area" :scrollOffset="56" :scrollSpyOffset="56" sectionIdPrefix="section_" tabs="{{_computed.ppDetailTabs ?? []}}">
+        <responsive on="-767" class-merge="ecommerce:-mx-4 ecommerce:px-4" :scrollOffset="84" :scrollSpyOffset="80"/>
+        <responsive on="768-1023" class-merge="ecommerce:-mx-4 ecommerce:px-4"/>
+      </tab-navigation-scroll>
+      <div data-ref="tab_content_area" class="ecommerce-tab-content ecommerce:flex ecommerce:flex-col">
+        <!-- 기본정보 — 요청 내용·금액·기한과 관리 메모(왼쪽 넓은 칸), 받는 사람·결제 링크(오른쪽 칸). 주문 상세 주문정보 탭이 관리자 메모를 본문 칸에 두는 것과 같다. 카드 사이 간격은 카드 자신의 아래 여백(mb-6) 하나로 둔다 — 칸에 gap 을 함께 주면 48px 로 겹친다 -->
+        <div data-ref="section_basic_info" data-section-id="basic_info" class="ecommerce:grid ecommerce:grid-cols-1 ecommerce:gap-x-6">
+          <responsive on="1024-" class-merge="ecommerce:grid-cols-3"/>
+          <div data-ref="basic_info_main_column" class="ecommerce:flex ecommerce:flex-col ecommerce:min-w-0">
+            <responsive on="1024-" class-merge="ecommerce:col-span-2"/>
+            <include src="partials/admin_ecommerce_personal_payment_detail/_partial_basic_info.g7.html"/>
+            <!-- 관리 메모 — 주문 상세처럼 기본 정보 아래(본문 칸)에 둔다. 오른쪽 칸(받는 사람·결제 링크)과 높이가 맞는다 -->
+            <include src="partials/admin_ecommerce_personal_payment_detail/_partial_memo.g7.html"/>
           </div>
-          <icon name="chevron-down" class="ecommerce:text-xl ecommerce:text-gray-500 ecommerce:dark:text-gray-500"/>
+          <div data-ref="basic_info_side_column" class="ecommerce:flex ecommerce:flex-col ecommerce:min-w-0">
+            <include src="partials/admin_ecommerce_personal_payment_detail/_partial_recipient.g7.html"/>
+            <include src="partials/admin_ecommerce_personal_payment_detail/_partial_link.g7.html"/>
+          </div>
         </div>
-        <div data-ref="log_content" class="ecommerce:mt-4 ecommerce:border-t ecommerce:border-gray-200 ecommerce:dark:border-gray-700 ecommerce:pt-4">
-          <div data-ref="log_controls" class="ecommerce-flex-center ecommerce:flex-wrap ecommerce:justify-end ecommerce:gap-3 ecommerce:mb-4">
-            <div class="ecommerce-flex-center ecommerce:gap-2">
-              <span class="ecommerce:text-sm ecommerce-text-secondary">$t:sirsoft-ecommerce.admin.personal_payment_detail.log.sort:</span>
-              <select class="ecommerce:w-40" value="{{_local.logSortBy}}" aria-label="$t:sirsoft-ecommerce.admin.personal_payment_detail.log.sort">
-                <options>
-                  <option value="latest">$t:sirsoft-ecommerce.admin.personal_payment_detail.log.sort_options.latest</option>
-                  <option value="oldest">$t:sirsoft-ecommerce.admin.personal_payment_detail.log.sort_options.oldest</option>
-                </options>
-              </select>
-            </div>
-            <div class="ecommerce-flex-center ecommerce:gap-2">
-              <span class="ecommerce:text-sm ecommerce-text-secondary">$t:sirsoft-ecommerce.admin.personal_payment_detail.log.per_page:</span>
-              <select class="ecommerce:w-20" value="{{_local.logPerPage}}" aria-label="$t:sirsoft-ecommerce.admin.personal_payment_detail.log.per_page">
-                <options>
-                  <option :value="10">$t:sirsoft-ecommerce.admin.sample.fmt.items|count=10</option>
-                  <option :value="20">$t:sirsoft-ecommerce.admin.sample.fmt.items|count=20</option>
-                  <option :value="50">$t:sirsoft-ecommerce.admin.sample.fmt.items|count=50</option>
-                </options>
-              </select>
-            </div>
+        <!-- 결제정보 — 결제 수단·승인·입금 확인(왼쪽), 마일리지 사용·적립과 현금영수증(오른쪽). 두 카드는 해당 건에만 그려진다 -->
+        <div data-ref="section_payment_info" data-section-id="payment_info" class="ecommerce:grid ecommerce:grid-cols-1 ecommerce:gap-x-6">
+          <responsive on="1024-" class-merge="ecommerce:grid-cols-3"/>
+          <div data-ref="payment_info_main_column" class="ecommerce:flex ecommerce:flex-col ecommerce:min-w-0">
+            <responsive on="1024-" class-merge="ecommerce:col-span-2"/>
+            <include src="partials/admin_ecommerce_personal_payment_detail/_partial_payment_info.g7.html"/>
           </div>
-          <div data-ref="log_table_desktop" class="ecommerce-table-container ecommerce:overflow-x-auto">
-            <responsive on="portable" class="ecommerce:hidden ecommerce-hidden"/>
-            <table class="ecommerce-log-table">
-              <thead>
-                <tr>
-                  <th class="ecommerce:w-44">$t:sirsoft-ecommerce.admin.personal_payment_detail.log.columns.processed_at</th>
-                  <th class="ecommerce:w-36">$t:sirsoft-ecommerce.admin.personal_payment_detail.log.columns.processor</th>
-                  <th>$t:sirsoft-ecommerce.admin.personal_payment_detail.log.columns.event</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td>2025-10-28 10:30:25</td>
-                  <td>
-                    <span class="ecommerce-log-table-actor">$t:sirsoft-ecommerce.admin.sample.fmt.member_with_id|name=$t:sirsoft-ecommerce.admin.sample.people.admin|id=admin</span>
-                  </td>
-                  <td>$t:sirsoft-ecommerce.admin.sample.misc.resend_payment_link</td>
-                </tr>
-                <tr>
-                  <td>2025-10-28 09:15:30</td>
-                  <td>
-                    <span class="ecommerce-log-table-actor">$t:sirsoft-ecommerce.admin.sample.people.system</span>
-                  </td>
-                  <td>$t:sirsoft-ecommerce.admin.sample.misc.create_payment_link</td>
-                </tr>
-                <tr>
-                  <td>2025-10-28 09:15:00</td>
-                  <td>
-                    <span class="ecommerce-log-table-actor">$t:sirsoft-ecommerce.admin.sample.fmt.member_with_id|name=$t:sirsoft-ecommerce.admin.sample.people.admin|id=admin</span>
-                  </td>
-                  <td>$t:sirsoft-ecommerce.admin.sample.misc.register_payment_request</td>
-                </tr>
-              </tbody>
-            </table>
+          <div data-ref="payment_info_side_column" class="ecommerce:flex ecommerce:flex-col ecommerce:min-w-0">
+            <include src="partials/admin_ecommerce_personal_payment_detail/_partial_mileage.g7.html"/>
+            <include src="partials/admin_ecommerce_personal_payment_detail/_partial_cash_receipt.g7.html"/>
           </div>
-          <div data-ref="log_cards_mobile" class="ecommerce:hidden ecommerce-hidden">
-            <responsive on="portable" class="ecommerce-row-stack"/>
-            <div class="ecommerce-log-card">
-              <div class="ecommerce-log-card-header">
-                <span class="ecommerce-log-table-actor">$t:sirsoft-ecommerce.admin.sample.fmt.member_with_id|name=$t:sirsoft-ecommerce.admin.sample.people.admin|id=admin</span>
-                <span class="ecommerce-text-tertiary ecommerce:text-sm">2025-10-28 10:30:25</span>
-              </div>
-              <div class="ecommerce-log-card-body">$t:sirsoft-ecommerce.admin.sample.misc.resend_payment_link</div>
-            </div>
-            <div class="ecommerce-log-card">
-              <div class="ecommerce-log-card-header">
-                <span class="ecommerce-log-table-actor">$t:sirsoft-ecommerce.admin.sample.people.system</span>
-                <span class="ecommerce-text-tertiary ecommerce:text-sm">2025-10-28 09:15:30</span>
-              </div>
-              <div class="ecommerce-log-card-body">$t:sirsoft-ecommerce.admin.sample.misc.create_payment_link</div>
-            </div>
-            <div class="ecommerce-log-card">
-              <div class="ecommerce-log-card-header">
-                <span class="ecommerce-log-table-actor">$t:sirsoft-ecommerce.admin.sample.fmt.member_with_id|name=$t:sirsoft-ecommerce.admin.sample.people.admin|id=admin</span>
-                <span class="ecommerce-text-tertiary ecommerce:text-sm">2025-10-28 09:15:00</span>
-              </div>
-              <div class="ecommerce-log-card-body">$t:sirsoft-ecommerce.admin.sample.misc.register_payment_request</div>
-            </div>
-          </div>
-          <div data-ref="pagination" class="ecommerce-flex-center ecommerce:justify-center ecommerce:gap-1 ecommerce:mt-4 ecommerce:pt-4">
-            <button aria-label="$t:common.first_page" type="button" class="ecommerce-btn ecommerce-btn-icon" :disabled="true">
-              <icon name="angles-left" class="ecommerce:text-base"/>
-            </button>
-            <button aria-label="$t:common.prev_page" type="button" class="ecommerce-btn ecommerce-btn-icon" :disabled="true">
-              <icon name="chevron-left" class="ecommerce:text-base"/>
-            </button>
-            <button type="button" class="ecommerce-flex-center ecommerce:w-8 ecommerce:h-8 ecommerce-btn ecommerce-btn-primary ecommerce:rounded-md">1</button>
-            <button aria-label="$t:common.next_page" type="button" class="ecommerce-btn ecommerce-btn-icon">
-              <icon name="chevron-right" class="ecommerce:text-base"/>
-            </button>
-            <button aria-label="$t:common.last_page" type="button" class="ecommerce-btn ecommerce-btn-icon">
-              <icon name="angles-right" class="ecommerce:text-base"/>
-            </button>
-          </div>
+        </div>
+        <!-- 환불내역 — 결제가 된 적 있는 건에만(탭과 같은 조건) -->
+        <div data-ref="section_refunds" data-if="{{_computed.ppRefundsVisible}}" data-section-id="refunds">
+          <include src="partials/admin_ecommerce_personal_payment_detail/_partial_refunds.g7.html"/>
+        </div>
+        <!-- 활동 로그 -->
+        <div data-ref="section_activity_log" data-section-id="activity_log">
+          <include src="partials/admin_ecommerce_personal_payment_detail/_partial_activity_log.g7.html"/>
         </div>
       </div>
     </div>
   </slot>
+  <!-- 링크 보내기 — 채널(메일·문자·알림톡) 골라 즉시 발송 -->
+  <modal src="partials/admin_ecommerce_personal_payment_detail/_modal_send.g7.html"/>
+  <!-- 환불 — 환불 가능액을 서버에서 받아 금액·마일리지 몫·방식을 정한다 -->
+  <modal src="partials/admin_ecommerce_personal_payment_detail/_modal_refund.g7.html"/>
+  <!-- 무통장 입금 확인 — 실제 입금액을 대조해 결제 완료로 넘긴다 -->
+  <modal src="partials/admin_ecommerce_personal_payment_detail/_modal_confirm_deposit.g7.html"/>
+  <!-- 현금영수증 발급 — 현금성 결제 건을 운영자가 대신 발급한다 -->
+  <modal src="partials/admin_ecommerce_personal_payment_detail/_modal_cash_receipt.g7.html"/>
 </layout>

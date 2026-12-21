@@ -162,7 +162,7 @@ trait ResolvesEasyPayDisplay
      *
      * 이 플러그인의 간편결제 id(코어 결제수단이 아닌 자기 id)로 저장된 결제는 원시 id 대신 PG 이름을 쓴다 —
      * 표시 라벨이 「카카오페이 (nicepay_kakaopay)」 가 아니라 「카카오페이 (PG 이름)」 이 된다.
-     * 카탈로그 `_cached_name` 은 쓰지 않는다 — PG 마다 이름 형식(폭 없는 공백·PG 꼬리)이 달라 라벨 모양이 어긋난다.
+     * 카탈로그 `_cached_name` 은 쓰지 않는다 — PG 마다 이름 형식(PG 꼬리)이 달라 라벨 모양이 어긋난다.
      *
      * @param  string|null  $method  결제수단 코드
      * @return string|null 라벨 (코드가 비면 null)

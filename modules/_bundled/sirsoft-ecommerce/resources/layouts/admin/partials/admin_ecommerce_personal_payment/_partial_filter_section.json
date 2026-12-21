@@ -1,0 +1,1809 @@
+{
+    "comment": "개인결제 목록 — 검색 필터 영역. 주문 목록 필터와 같은 두 겹 구조다.\n  ⓐ 필터 행은 화면 밖 등록 영역(`slot_registration_area`)에 한 번만 정의하고, 각 행의 `data-slot` 이 「기본 필터」와\n     「상세 필터」 중 어디로 갈지를 정한다. 필터를 보이고 숨겨도 행이 다시 만들어지지 않고 자리만 옮긴다.\n  ⓑ 어떤 필터를 기본에 둘지는 운영자별 취향이라 브라우저에 남긴다 — 필터 표시 선택기가 자기 id 와 로그인 사용자로 키를 만들어 저장한다.\n  ⓒ 입력 중인 값은 `_local.filter` 에 모이지만 검색은 URL 로 나간다 — 재진입·뒤로가기·주소 공유에서 같은 목록이 선다.",
+    "meta": {
+        "is_partial": true,
+        "description": "Personal Payment List - Filter Section"
+    },
+    "id": "filter_card",
+    "type": "basic",
+    "name": "Div",
+    "dataKey": "filter",
+    "props": {
+        "className": "ecommerce-admin-card"
+    },
+    "children": [
+        {
+            "comment": "필터 표시/숨김 컨트롤",
+            "id": "filter_visibility_selector",
+            "type": "composite",
+            "name": "FilterVisibilitySelector",
+            "actions": [
+                {
+                    "type": "change",
+                    "event": "onFilterVisibilityChange",
+                    "handler": "setState",
+                    "params": {
+                        "target": "_local",
+                        "visibleFilters": "{{$args[0]}}"
+                    }
+                }
+            ],
+            "props": {
+                "id": "admin_ecommerce_personal_payment_filters",
+                "visibleFilters": "{{_local.visibleFilters}}",
+                "defaultFilters": [
+                    "searchField",
+                    "searchKeyword",
+                    "status",
+                    "paymentMethod",
+                    "date"
+                ]
+            }
+        },
+        {
+            "comment": "슬롯 등록 영역 - 모든 필터 행 정의 (hidden)",
+            "id": "slot_registration_area",
+            "type": "basic",
+            "name": "Div",
+            "props": {
+                "className": "ecommerce:hidden ecommerce-hidden ecommerce-filter-grid",
+                "aria-hidden": "true"
+            },
+            "children": [
+                {
+                    "comment": "기간 — 날짜 종류(생성일·기한·결제일)와 시작·끝 날짜, 빠른 기간",
+                    "id": "date_filter_row",
+                    "type": "basic",
+                    "name": "Div",
+                    "slot": "{{(_local.visibleFilters || []).includes('date') ? 'basic_filters' : 'detail_filters'}}",
+                    "slotOrder": 2,
+                    "responsive": {
+                        "portable": {
+                            "props": {
+                                "className": "ecommerce:flex ecommerce:gap-2 ecommerce:flex-col ecommerce:items-start"
+                            }
+                        }
+                    },
+                    "props": {
+                        "className": "ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-center"
+                    },
+                    "children": [
+                        {
+                            "comment": "편집 모드 체크박스 — 기간 필터를 기본 줄에 둘지 정한다",
+                            "type": "basic",
+                            "name": "Input",
+                            "actions": [
+                                {
+                                    "type": "change",
+                                    "handler": "setState",
+                                    "params": {
+                                        "target": "_local",
+                                        "visibleFilters": "{{(_local.visibleFilters || []).includes('date') ? (_local.visibleFilters || []).filter(f => f !== 'date') : [...(_local.visibleFilters || []), 'date']}}"
+                                    }
+                                }
+                            ],
+                            "props": {
+                                "type": "checkbox",
+                                "aria-label": "$t:sirsoft-ecommerce.admin.personal_payment.filter.period",
+                                "className": "{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2' : 'ecommerce:hidden ecommerce-hidden'}}",
+                                "checked": "{{(_local.visibleFilters || []).includes('date')}}"
+                            }
+                        },
+                        {
+                            "id": "date_filter_row_label",
+                            "type": "basic",
+                            "name": "Span",
+                            "responsive": {
+                                "768-": {
+                                    "props": {
+                                        "className": "ecommerce:text-sm ecommerce:text-gray-600 ecommerce:dark:text-gray-400 ecommerce:mb-0 ecommerce:shrink-0 ecommerce:flex ecommerce:items-center ecommerce:w-20"
+                                    }
+                                }
+                            },
+                            "props": {
+                                "className": "ecommerce:text-sm ecommerce:text-gray-600 ecommerce:block ecommerce:mb-2 ecommerce:dark:text-gray-400 ecommerce:w-20"
+                            },
+                            "text": "$t:sirsoft-ecommerce.admin.personal_payment.filter.period"
+                        },
+                        {
+                            "comment": "날짜 종류(생성일·기한·결제일) — 검색 때 date_type 으로 나간다",
+                            "id": "date_type_select",
+                            "type": "basic",
+                            "name": "Select",
+                            "actions": [
+                                {
+                                    "type": "change",
+                                    "handler": "setState",
+                                    "params": {
+                                        "target": "_local",
+                                        "filter.dateType": "{{$event.target.value}}"
+                                    }
+                                }
+                            ],
+                            "props": {
+                                "name": "dateType",
+                                "aria-label": "$t:sirsoft-ecommerce.admin.personal_payment.filter.date_type_label",
+                                "className": "ecommerce:w-28",
+                                "value": "{{_local.filter.dateType || 'created_at'}}",
+                                "options": [
+                                    {
+                                        "value": "created_at",
+                                        "label": "$t:sirsoft-ecommerce.admin.personal_payment.filter.date_type.created_at"
+                                    },
+                                    {
+                                        "value": "expires_at",
+                                        "label": "$t:sirsoft-ecommerce.admin.personal_payment.filter.date_type.expires_at"
+                                    },
+                                    {
+                                        "value": "paid_at",
+                                        "label": "$t:sirsoft-ecommerce.admin.personal_payment.filter.date_type.paid_at"
+                                    }
+                                ]
+                            }
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Div",
+                            "props": {
+                                "className": "ecommerce-flex-center ecommerce:gap-2"
+                            },
+                            "children": [
+                                {
+                                    "comment": "시작 날짜 — 손으로 고치면 빠른 기간 표시를 끈다",
+                                    "id": "start_date_input",
+                                    "type": "basic",
+                                    "name": "Input",
+                                    "actions": [
+                                        {
+                                            "type": "change",
+                                            "handler": "setState",
+                                            "params": {
+                                                "target": "_local",
+                                                "filter.startDate": "{{$event.target.value}}",
+                                                "filter.dateQuick": ""
+                                            }
+                                        }
+                                    ],
+                                    "props": {
+                                        "aria-label": "$t:common.range_start|label={{$t('sirsoft-ecommerce.admin.personal_payment.filter.period')}}",
+                                        "type": "date",
+                                        "name": "startDate",
+                                        "value": "{{_local.filter.startDate || ''}}",
+                                        "className": "ecommerce-input ecommerce:w-36"
+                                    }
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "props": {
+                                        "className": "ecommerce-text-secondary"
+                                    },
+                                    "text": "~"
+                                },
+                                {
+                                    "comment": "끝 날짜 — 손으로 고치면 빠른 기간 표시를 끈다",
+                                    "id": "end_date_input",
+                                    "type": "basic",
+                                    "name": "Input",
+                                    "actions": [
+                                        {
+                                            "type": "change",
+                                            "handler": "setState",
+                                            "params": {
+                                                "target": "_local",
+                                                "filter.endDate": "{{$event.target.value}}",
+                                                "filter.dateQuick": ""
+                                            }
+                                        }
+                                    ],
+                                    "props": {
+                                        "aria-label": "$t:common.range_end|label={{$t('sirsoft-ecommerce.admin.personal_payment.filter.period')}}",
+                                        "type": "date",
+                                        "name": "endDate",
+                                        "value": "{{_local.filter.endDate || ''}}",
+                                        "className": "ecommerce-input ecommerce:w-36"
+                                    }
+                                }
+                            ]
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Div",
+                            "props": {
+                                "className": "ecommerce-flex-center ecommerce:gap-1"
+                            },
+                            "children": [
+                                {
+                                    "comment": "빠른 기간 [오늘] — 핸들러가 사이트 시간대 날짜를 계산해 시작·끝을 채운다",
+                                    "id": "quick_today",
+                                    "type": "basic",
+                                    "name": "Button",
+                                    "actions": [
+                                        {
+                                            "type": "click",
+                                            "handler": "sequence",
+                                            "actions": [
+                                                {
+                                                    "handler": "sirsoft-ecommerce.setDateRange",
+                                                    "params": {
+                                                        "preset": "today"
+                                                    }
+                                                },
+                                                {
+                                                    "handler": "setState",
+                                                    "params": {
+                                                        "target": "_local",
+                                                        "filter.dateQuick": "{{$prev.preset}}",
+                                                        "filter.startDate": "{{$prev.startDate}}",
+                                                        "filter.endDate": "{{$prev.endDate}}"
+                                                    }
+                                                }
+                                            ]
+                                        }
+                                    ],
+                                    "props": {
+                                        "type": "button",
+                                        "className": "{{_local.filter.dateQuick === 'today' ? 'ecommerce-btn-date ecommerce-active' : 'ecommerce-btn-date ecommerce:cursor-pointer'}}",
+                                        "aria-pressed": "{{_local.filter.dateQuick === 'today'}}"
+                                    },
+                                    "text": "$t:sirsoft-ecommerce.admin.personal_payment.filter.date_quick.today"
+                                },
+                                {
+                                    "comment": "빠른 기간 [1주일]",
+                                    "id": "quick_week",
+                                    "type": "basic",
+                                    "name": "Button",
+                                    "actions": [
+                                        {
+                                            "type": "click",
+                                            "handler": "sequence",
+                                            "actions": [
+                                                {
+                                                    "handler": "sirsoft-ecommerce.setDateRange",
+                                                    "params": {
+                                                        "preset": "week"
+                                                    }
+                                                },
+                                                {
+                                                    "handler": "setState",
+                                                    "params": {
+                                                        "target": "_local",
+                                                        "filter.dateQuick": "{{$prev.preset}}",
+                                                        "filter.startDate": "{{$prev.startDate}}",
+                                                        "filter.endDate": "{{$prev.endDate}}"
+                                                    }
+                                                }
+                                            ]
+                                        }
+                                    ],
+                                    "props": {
+                                        "type": "button",
+                                        "className": "{{_local.filter.dateQuick === 'week' ? 'ecommerce-btn-date ecommerce-active' : 'ecommerce-btn-date ecommerce:cursor-pointer'}}",
+                                        "aria-pressed": "{{_local.filter.dateQuick === 'week'}}"
+                                    },
+                                    "text": "$t:sirsoft-ecommerce.admin.personal_payment.filter.date_quick.week"
+                                },
+                                {
+                                    "comment": "빠른 기간 [1개월]",
+                                    "id": "quick_month",
+                                    "type": "basic",
+                                    "name": "Button",
+                                    "actions": [
+                                        {
+                                            "type": "click",
+                                            "handler": "sequence",
+                                            "actions": [
+                                                {
+                                                    "handler": "sirsoft-ecommerce.setDateRange",
+                                                    "params": {
+                                                        "preset": "month"
+                                                    }
+                                                },
+                                                {
+                                                    "handler": "setState",
+                                                    "params": {
+                                                        "target": "_local",
+                                                        "filter.dateQuick": "{{$prev.preset}}",
+                                                        "filter.startDate": "{{$prev.startDate}}",
+                                                        "filter.endDate": "{{$prev.endDate}}"
+                                                    }
+                                                }
+                                            ]
+                                        }
+                                    ],
+                                    "props": {
+                                        "type": "button",
+                                        "className": "{{_local.filter.dateQuick === 'month' ? 'ecommerce-btn-date ecommerce-active' : 'ecommerce-btn-date ecommerce:cursor-pointer'}}",
+                                        "aria-pressed": "{{_local.filter.dateQuick === 'month'}}"
+                                    },
+                                    "text": "$t:sirsoft-ecommerce.admin.personal_payment.filter.date_quick.month"
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "comment": "상태 칩",
+                    "id": "status_filter_row",
+                    "type": "basic",
+                    "name": "Div",
+                    "slot": "{{(_local.visibleFilters || []).includes('status') ? 'basic_filters' : 'detail_filters'}}",
+                    "slotOrder": 3,
+                    "responsive": {
+                        "portable": {
+                            "props": {
+                                "className": "ecommerce:flex ecommerce:gap-2 ecommerce:flex-col ecommerce:items-start"
+                            }
+                        }
+                    },
+                    "props": {
+                        "className": "ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-center"
+                    },
+                    "children": [
+                        {
+                            "comment": "편집 모드 체크박스 — 상태 필터를 기본 줄에 둘지 정한다",
+                            "type": "basic",
+                            "name": "Input",
+                            "actions": [
+                                {
+                                    "type": "change",
+                                    "handler": "setState",
+                                    "params": {
+                                        "target": "_local",
+                                        "visibleFilters": "{{(_local.visibleFilters || []).includes('status') ? (_local.visibleFilters || []).filter(f => f !== 'status') : [...(_local.visibleFilters || []), 'status']}}"
+                                    }
+                                }
+                            ],
+                            "props": {
+                                "type": "checkbox",
+                                "aria-label": "$t:sirsoft-ecommerce.admin.personal_payment.filter.status",
+                                "className": "{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2' : 'ecommerce:hidden ecommerce-hidden'}}",
+                                "checked": "{{(_local.visibleFilters || []).includes('status')}}"
+                            }
+                        },
+                        {
+                            "id": "status_filter_row_label",
+                            "type": "basic",
+                            "name": "Span",
+                            "responsive": {
+                                "768-": {
+                                    "props": {
+                                        "className": "ecommerce:text-sm ecommerce:text-gray-600 ecommerce:dark:text-gray-400 ecommerce:mb-0 ecommerce:shrink-0 ecommerce:flex ecommerce:items-center ecommerce:w-20"
+                                    }
+                                }
+                            },
+                            "props": {
+                                "className": "ecommerce:text-sm ecommerce:text-gray-600 ecommerce:block ecommerce:mb-2 ecommerce:dark:text-gray-400 ecommerce:w-20"
+                            },
+                            "text": "$t:sirsoft-ecommerce.admin.personal_payment.filter.status"
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Div",
+                            "props": {
+                                "className": "ecommerce-flex-center ecommerce:flex-wrap ecommerce:gap-2"
+                            },
+                            "children": [
+                                {
+                                    "comment": "「전체」 칩 — 상태 조건을 비운다. 숫자는 상태 조건을 뺀 나머지 조건으로 센 전체 건수다",
+                                    "id": "status_chip_all",
+                                    "type": "composite",
+                                    "name": "ChipCheckbox",
+                                    "actions": [
+                                        {
+                                            "type": "change",
+                                            "handler": "setState",
+                                            "params": {
+                                                "target": "_local",
+                                                "filter.status": []
+                                            }
+                                        }
+                                    ],
+                                    "props": {
+                                        "value": "all",
+                                        "checked": "{{(_local.filter.status || []).length === 0}}",
+                                        "label": "$t:sirsoft-ecommerce.admin.personal_payment.filter.chip_with_count|label={{$t('sirsoft-ecommerce.admin.personal_payment.filter.all')}}|count={{personal_payments?.data?.meta?.status_counts?.all ?? 0}}",
+                                        "variant": "blue"
+                                    }
+                                },
+                                {
+                                    "comment": "상태 칩 일곱 — 숫자는 목록 응답의 상태별 건수(meta.status_counts). 상태 이름은 다른 화면과 같은 공용 키(common.status.*)",
+                                    "id": "status_chip_{{statusChip.value}}",
+                                    "type": "composite",
+                                    "name": "ChipCheckbox",
+                                    "iteration": {
+                                        "source": "[{ value: 'pending', icon: 'clock', variant: 'orange' }, { value: 'waiting_deposit', icon: 'clock', variant: 'yellow' }, { value: 'paid', icon: 'check', variant: 'green' }, { value: 'partial_refunded', icon: 'arrows-rotate', variant: 'blue' }, { value: 'refunded', icon: 'arrows-rotate', variant: 'gray' }, { value: 'expired', icon: 'clock', variant: 'gray' }, { value: 'cancelled', icon: 'x', variant: 'gray' }]",
+                                        "item_var": "statusChip"
+                                    },
+                                    "actions": [
+                                        {
+                                            "type": "change",
+                                            "handler": "sirsoft-ecommerce.toggleArrayValue",
+                                            "params": {
+                                                "target": "_local",
+                                                "path": "filter.status",
+                                                "value": "{{statusChip.value}}"
+                                            }
+                                        }
+                                    ],
+                                    "props": {
+                                        "value": "{{statusChip.value}}",
+                                        "checked": "{{(_local.filter.status || []).includes(statusChip.value)}}",
+                                        "icon": "{{statusChip.icon}}",
+                                        "label": "$t:sirsoft-ecommerce.admin.personal_payment.filter.chip_with_count|label={{$t('sirsoft-ecommerce.admin.personal_payment.common.status.' + statusChip.value)}}|count={{personal_payments?.data?.meta?.status_counts?.[statusChip.value] ?? 0}}",
+                                        "variant": "{{statusChip.variant}}"
+                                    }
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "comment": "결제수단 칩 — 주문 결제수단 목록에서 동적으로",
+                    "id": "payment_method_filter_row",
+                    "type": "basic",
+                    "name": "Div",
+                    "slot": "{{(_local.visibleFilters || []).includes('paymentMethod') ? 'basic_filters' : 'detail_filters'}}",
+                    "slotOrder": 4,
+                    "responsive": {
+                        "portable": {
+                            "props": {
+                                "className": "ecommerce:flex ecommerce:gap-2 ecommerce:flex-col ecommerce:items-start"
+                            }
+                        }
+                    },
+                    "props": {
+                        "className": "ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-start"
+                    },
+                    "children": [
+                        {
+                            "comment": "편집 모드 체크박스 — 결제수단 필터를 기본 줄에 둘지 정한다",
+                            "type": "basic",
+                            "name": "Input",
+                            "actions": [
+                                {
+                                    "type": "change",
+                                    "handler": "setState",
+                                    "params": {
+                                        "target": "_local",
+                                        "visibleFilters": "{{(_local.visibleFilters || []).includes('paymentMethod') ? (_local.visibleFilters || []).filter(f => f !== 'paymentMethod') : [...(_local.visibleFilters || []), 'paymentMethod']}}"
+                                    }
+                                }
+                            ],
+                            "props": {
+                                "type": "checkbox",
+                                "aria-label": "$t:sirsoft-ecommerce.admin.personal_payment.filter.payment_method",
+                                "className": "{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2' : 'ecommerce:hidden ecommerce-hidden'}}",
+                                "checked": "{{(_local.visibleFilters || []).includes('paymentMethod')}}"
+                            }
+                        },
+                        {
+                            "id": "payment_method_filter_row_label",
+                            "type": "basic",
+                            "name": "Span",
+                            "responsive": {
+                                "768-": {
+                                    "props": {
+                                        "className": "ecommerce:text-sm ecommerce:text-gray-600 ecommerce:dark:text-gray-400 ecommerce:mb-0 ecommerce:shrink-0 ecommerce:flex ecommerce:items-center ecommerce:w-20"
+                                    }
+                                }
+                            },
+                            "props": {
+                                "className": "ecommerce:text-sm ecommerce:text-gray-600 ecommerce:block ecommerce:mb-2 ecommerce:dark:text-gray-400 ecommerce:w-20"
+                            },
+                            "text": "$t:sirsoft-ecommerce.admin.personal_payment.filter.payment_method"
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Div",
+                            "props": {
+                                "className": "ecommerce:flex-1 ecommerce:min-w-0 ecommerce:w-full"
+                            },
+                            "children": [
+                                {
+                                    "comment": "결제수단 다중 선택(TagInput) — 수단이 20여 개라 체크박스 나열 대신 태그로 고른다.\n            선택지는 목록 응답 meta.payment_methods(고객 선택 가능 후보 수단 전부, 꺼진 수단은 is_active=false)이고 꺼진 수단은 이름 뒤에 「(꺼짐)」을 붙인다.\n            값은 이름이 아니라 id 다 — 이름은 언어에 따라 바뀐다. 목록 응답이 오기 전에는 URL 에서 되읽은 값만큼 「…」 태그로 두고 입력을 잠근다",
+                                    "id": "payment_method_tag_input",
+                                    "type": "composite",
+                                    "name": "TagInput",
+                                    "actions": [
+                                        {
+                                            "type": "change",
+                                            "handler": "setState",
+                                            "params": {
+                                                "target": "_local",
+                                                "filter.paymentMethods": "{{($event.target.value ?? []).map(String)}}"
+                                            }
+                                        }
+                                    ],
+                                    "props": {
+                                        "name": "paymentMethods",
+                                        "aria-label": "$t:sirsoft-ecommerce.admin.personal_payment.filter.payment_method",
+                                        "value": "{{_local.filter.paymentMethods || []}}",
+                                        "options": "{{_computed.paymentMethodOptions ?? []}}",
+                                        "disabled": "{{personal_payments?.data?.meta == null}}",
+                                        "placeholder": "$t:sirsoft-ecommerce.admin.personal_payment.filter.payment_method_placeholder",
+                                        "noOptionsMessage": "$t:sirsoft-ecommerce.admin.personal_payment.filter.payment_method_no_options",
+                                        "isMulti": true,
+                                        "isClearable": true,
+                                        "isSearchable": true,
+                                        "className": "ecommerce:w-full",
+                                        "defaultVariant": "blue"
+                                    }
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "comment": "금액 범위",
+                    "id": "amount_filter_row",
+                    "type": "basic",
+                    "name": "Div",
+                    "slot": "{{(_local.visibleFilters || []).includes('amount') ? 'basic_filters' : 'detail_filters'}}",
+                    "slotOrder": 5,
+                    "responsive": {
+                        "portable": {
+                            "props": {
+                                "className": "ecommerce:flex ecommerce:gap-2 ecommerce:flex-col ecommerce:items-start"
+                            }
+                        }
+                    },
+                    "props": {
+                        "className": "ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-center"
+                    },
+                    "children": [
+                        {
+                            "comment": "편집 모드 체크박스 — 금액 필터를 기본 줄에 둘지 정한다",
+                            "type": "basic",
+                            "name": "Input",
+                            "actions": [
+                                {
+                                    "type": "change",
+                                    "handler": "setState",
+                                    "params": {
+                                        "target": "_local",
+                                        "visibleFilters": "{{(_local.visibleFilters || []).includes('amount') ? (_local.visibleFilters || []).filter(f => f !== 'amount') : [...(_local.visibleFilters || []), 'amount']}}"
+                                    }
+                                }
+                            ],
+                            "props": {
+                                "type": "checkbox",
+                                "aria-label": "$t:sirsoft-ecommerce.admin.personal_payment.filter.amount",
+                                "className": "{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2' : 'ecommerce:hidden ecommerce-hidden'}}",
+                                "checked": "{{(_local.visibleFilters || []).includes('amount')}}"
+                            }
+                        },
+                        {
+                            "id": "amount_filter_row_label",
+                            "type": "basic",
+                            "name": "Span",
+                            "responsive": {
+                                "768-": {
+                                    "props": {
+                                        "className": "ecommerce:text-sm ecommerce:text-gray-600 ecommerce:dark:text-gray-400 ecommerce:mb-0 ecommerce:shrink-0 ecommerce:flex ecommerce:items-center ecommerce:w-20"
+                                    }
+                                }
+                            },
+                            "props": {
+                                "className": "ecommerce:text-sm ecommerce:text-gray-600 ecommerce:block ecommerce:mb-2 ecommerce:dark:text-gray-400 ecommerce:w-20"
+                            },
+                            "text": "$t:sirsoft-ecommerce.admin.personal_payment.filter.amount"
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Div",
+                            "props": {
+                                "className": "ecommerce-flex-center ecommerce:gap-2"
+                            },
+                            "children": [
+                                {
+                                    "comment": "최소 금액",
+                                    "id": "min_amount_input",
+                                    "type": "basic",
+                                    "name": "Input",
+                                    "actions": [
+                                        {
+                                            "type": "change",
+                                            "handler": "setState",
+                                            "params": {
+                                                "target": "_local",
+                                                "filter.minAmount": "{{$event.target.value}}"
+                                            }
+                                        }
+                                    ],
+                                    "props": {
+                                        "type": "number",
+                                        "min": "0",
+                                        "step": "100",
+                                        "name": "minAmount",
+                                        "value": "{{_local.filter.minAmount}}",
+                                        "placeholder": "$t:sirsoft-ecommerce.admin.personal_payment.filter.min_amount",
+                                        "aria-label": "$t:sirsoft-ecommerce.admin.personal_payment.filter.min_amount",
+                                        "className": "ecommerce-input ecommerce:w-32 ecommerce:text-right"
+                                    }
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "props": {
+                                        "className": "ecommerce-text-secondary"
+                                    },
+                                    "text": "~"
+                                },
+                                {
+                                    "comment": "최대 금액",
+                                    "id": "max_amount_input",
+                                    "type": "basic",
+                                    "name": "Input",
+                                    "actions": [
+                                        {
+                                            "type": "change",
+                                            "handler": "setState",
+                                            "params": {
+                                                "target": "_local",
+                                                "filter.maxAmount": "{{$event.target.value}}"
+                                            }
+                                        }
+                                    ],
+                                    "props": {
+                                        "type": "number",
+                                        "min": "0",
+                                        "step": "100",
+                                        "name": "maxAmount",
+                                        "value": "{{_local.filter.maxAmount}}",
+                                        "placeholder": "$t:sirsoft-ecommerce.admin.personal_payment.filter.max_amount",
+                                        "aria-label": "$t:sirsoft-ecommerce.admin.personal_payment.filter.max_amount",
+                                        "className": "ecommerce-input ecommerce:w-32 ecommerce:text-right"
+                                    }
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "comment": "받는 회원 — 회원 검색 드롭다운(주문 목록 주문자 필터와 같은 코어 API)",
+                    "id": "member_filter_row",
+                    "type": "basic",
+                    "name": "Div",
+                    "slot": "{{(_local.visibleFilters || []).includes('member') ? 'basic_filters' : 'detail_filters'}}",
+                    "slotOrder": 6,
+                    "responsive": {
+                        "portable": {
+                            "props": {
+                                "className": "ecommerce:flex ecommerce:gap-2 ecommerce:flex-col ecommerce:items-start"
+                            }
+                        }
+                    },
+                    "props": {
+                        "className": "ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-center"
+                    },
+                    "children": [
+                        {
+                            "comment": "편집 모드 체크박스 — 회원 필터를 기본 줄에 둘지 정한다",
+                            "type": "basic",
+                            "name": "Input",
+                            "actions": [
+                                {
+                                    "type": "change",
+                                    "handler": "setState",
+                                    "params": {
+                                        "target": "_local",
+                                        "visibleFilters": "{{(_local.visibleFilters || []).includes('member') ? (_local.visibleFilters || []).filter(f => f !== 'member') : [...(_local.visibleFilters || []), 'member']}}"
+                                    }
+                                }
+                            ],
+                            "props": {
+                                "type": "checkbox",
+                                "aria-label": "$t:sirsoft-ecommerce.admin.personal_payment.filter.member",
+                                "className": "{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2' : 'ecommerce:hidden ecommerce-hidden'}}",
+                                "checked": "{{(_local.visibleFilters || []).includes('member')}}"
+                            }
+                        },
+                        {
+                            "id": "member_filter_row_label",
+                            "type": "basic",
+                            "name": "Span",
+                            "responsive": {
+                                "768-": {
+                                    "props": {
+                                        "className": "ecommerce:text-sm ecommerce:text-gray-600 ecommerce:dark:text-gray-400 ecommerce:mb-0 ecommerce:shrink-0 ecommerce:flex ecommerce:items-center ecommerce:w-20"
+                                    }
+                                }
+                            },
+                            "props": {
+                                "className": "ecommerce:text-sm ecommerce:text-gray-600 ecommerce:block ecommerce:mb-2 ecommerce:dark:text-gray-400 ecommerce:w-20"
+                            },
+                            "text": "$t:sirsoft-ecommerce.admin.personal_payment.filter.member"
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Div",
+                            "props": {
+                                "className": "ecommerce-flex-center ecommerce:gap-2 ecommerce:flex-1"
+                            },
+                            "children": [
+                                {
+                                    "id": "member_searchable_dropdown",
+                                    "type": "composite",
+                                    "name": "SearchableDropdown",
+                                    "actions": [
+                                        {
+                                            "comment": "받는 회원 검색 — 회원 수가 많아 입력할 때마다 코어 회원 검색 API 를 친다(300ms 로 묶는다). 빈 검색어는 부르지 않는다(422)",
+                                            "event": "onSearch",
+                                            "handler": "apiCall",
+                                            "target": "/api/admin/users/search",
+                                            "if": "{{String($args[0] ?? '').trim() !== ''}}",
+                                            "auth_required": true,
+                                            "params": {
+                                                "method": "GET",
+                                                "query": {
+                                                    "keyword": "{{$args[0]}}"
+                                                }
+                                            },
+                                            "debounce": 300,
+                                            "onSuccess": {
+                                                "handler": "setState",
+                                                "params": {
+                                                    "target": "local",
+                                                    "memberSearchResults": "{{(response.data ?? []).map(u => ({ value: u.uuid, label: u.name, description: u.email }))}}"
+                                                }
+                                            },
+                                            "onError": {
+                                                "handler": "setState",
+                                                "params": {
+                                                    "target": "local",
+                                                    "memberSearchResults": []
+                                                }
+                                            }
+                                        },
+                                        {
+                                            "comment": "고른 회원은 uuid 로 담는다 — 동명이인·개명에도 저장해 둔 프리셋이 같은 사람을 가리킨다",
+                                            "type": "change",
+                                            "event": "onChange",
+                                            "handler": "setState",
+                                            "params": {
+                                                "target": "local",
+                                                "filter.userUuid": "{{$args[0]}}"
+                                            }
+                                        }
+                                    ],
+                                    "props": {
+                                        "aria-label": "$t:sirsoft-ecommerce.admin.personal_payment.filter.member",
+                                        "options": "{{_local.memberSearchResults ?? []}}",
+                                        "value": "{{_local.filter.userUuid || ''}}",
+                                        "triggerLabel": "$t:sirsoft-ecommerce.admin.personal_payment.filter.member_select",
+                                        "searchPlaceholder": "$t:sirsoft-ecommerce.admin.personal_payment.filter.member_search_placeholder",
+                                        "noResultsText": "$t:common.no_results",
+                                        "initialText": "$t:sirsoft-ecommerce.admin.personal_payment.filter.member_search_initial",
+                                        "className": "ecommerce:w-64"
+                                    }
+                                },
+                                {
+                                    "comment": "고른 회원 지우기 — 검색 결과 목록도 함께 비운다",
+                                    "id": "member_clear_button",
+                                    "type": "basic",
+                                    "name": "Button",
+                                    "if": "{{!!_local.filter.userUuid}}",
+                                    "actions": [
+                                        {
+                                            "type": "click",
+                                            "handler": "setState",
+                                            "params": {
+                                                "target": "local",
+                                                "filter.userUuid": "",
+                                                "memberSearchResults": []
+                                            }
+                                        }
+                                    ],
+                                    "props": {
+                                        "type": "button",
+                                        "className": "ecommerce-text-muted ecommerce:hover:text-gray-600 ecommerce:dark:hover:text-gray-300",
+                                        "aria-label": "$t:common.remove"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Icon",
+                                            "props": {
+                                                "name": "xmark",
+                                                "className": "ecommerce:text-base"
+                                            }
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "comment": "원 주문 연결 여부",
+                    "id": "order_link_filter_row",
+                    "type": "basic",
+                    "name": "Div",
+                    "slot": "{{(_local.visibleFilters || []).includes('orderLink') ? 'basic_filters' : 'detail_filters'}}",
+                    "slotOrder": 7,
+                    "responsive": {
+                        "portable": {
+                            "props": {
+                                "className": "ecommerce:flex ecommerce:gap-2 ecommerce:flex-col ecommerce:items-start"
+                            }
+                        }
+                    },
+                    "props": {
+                        "className": "ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-center"
+                    },
+                    "children": [
+                        {
+                            "comment": "편집 모드 체크박스 — 주문 연결 필터를 기본 줄에 둘지 정한다",
+                            "type": "basic",
+                            "name": "Input",
+                            "actions": [
+                                {
+                                    "type": "change",
+                                    "handler": "setState",
+                                    "params": {
+                                        "target": "_local",
+                                        "visibleFilters": "{{(_local.visibleFilters || []).includes('orderLink') ? (_local.visibleFilters || []).filter(f => f !== 'orderLink') : [...(_local.visibleFilters || []), 'orderLink']}}"
+                                    }
+                                }
+                            ],
+                            "props": {
+                                "type": "checkbox",
+                                "aria-label": "$t:sirsoft-ecommerce.admin.personal_payment.filter.order_link",
+                                "className": "{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2' : 'ecommerce:hidden ecommerce-hidden'}}",
+                                "checked": "{{(_local.visibleFilters || []).includes('orderLink')}}"
+                            }
+                        },
+                        {
+                            "id": "order_link_filter_row_label",
+                            "type": "basic",
+                            "name": "Span",
+                            "responsive": {
+                                "768-": {
+                                    "props": {
+                                        "className": "ecommerce:text-sm ecommerce:text-gray-600 ecommerce:dark:text-gray-400 ecommerce:mb-0 ecommerce:shrink-0 ecommerce:flex ecommerce:items-center ecommerce:w-20"
+                                    }
+                                }
+                            },
+                            "props": {
+                                "className": "ecommerce:text-sm ecommerce:text-gray-600 ecommerce:block ecommerce:mb-2 ecommerce:dark:text-gray-400 ecommerce:w-20"
+                            },
+                            "text": "$t:sirsoft-ecommerce.admin.personal_payment.filter.order_link"
+                        },
+                        {
+                            "comment": "주문 연결 여부(전체·연결·미연결)",
+                            "id": "order_link_select",
+                            "type": "basic",
+                            "name": "Select",
+                            "actions": [
+                                {
+                                    "type": "change",
+                                    "handler": "setState",
+                                    "params": {
+                                        "target": "_local",
+                                        "filter.orderLink": "{{$event.target.value}}"
+                                    }
+                                }
+                            ],
+                            "props": {
+                                "name": "orderLink",
+                                "aria-label": "$t:sirsoft-ecommerce.admin.personal_payment.filter.order_link",
+                                "className": "ecommerce:w-32",
+                                "value": "{{_local.filter.orderLink || ''}}",
+                                "options": [
+                                    {
+                                        "value": "",
+                                        "label": "$t:sirsoft-ecommerce.admin.personal_payment.filter.order_link_option.all"
+                                    },
+                                    {
+                                        "value": "linked",
+                                        "label": "$t:sirsoft-ecommerce.admin.personal_payment.filter.order_link_option.linked"
+                                    },
+                                    {
+                                        "value": "unlinked",
+                                        "label": "$t:sirsoft-ecommerce.admin.personal_payment.filter.order_link_option.unlinked"
+                                    }
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "comment": "받는 사람 구분(회원·비회원)",
+                    "id": "recipient_type_filter_row",
+                    "type": "basic",
+                    "name": "Div",
+                    "slot": "{{(_local.visibleFilters || []).includes('recipientType') ? 'basic_filters' : 'detail_filters'}}",
+                    "slotOrder": 8,
+                    "responsive": {
+                        "portable": {
+                            "props": {
+                                "className": "ecommerce:flex ecommerce:gap-2 ecommerce:flex-col ecommerce:items-start"
+                            }
+                        }
+                    },
+                    "props": {
+                        "className": "ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-center"
+                    },
+                    "children": [
+                        {
+                            "comment": "편집 모드 체크박스 — 받는 사람 유형 필터를 기본 줄에 둘지 정한다",
+                            "type": "basic",
+                            "name": "Input",
+                            "actions": [
+                                {
+                                    "type": "change",
+                                    "handler": "setState",
+                                    "params": {
+                                        "target": "_local",
+                                        "visibleFilters": "{{(_local.visibleFilters || []).includes('recipientType') ? (_local.visibleFilters || []).filter(f => f !== 'recipientType') : [...(_local.visibleFilters || []), 'recipientType']}}"
+                                    }
+                                }
+                            ],
+                            "props": {
+                                "type": "checkbox",
+                                "aria-label": "$t:sirsoft-ecommerce.admin.personal_payment.filter.recipient_type",
+                                "className": "{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2' : 'ecommerce:hidden ecommerce-hidden'}}",
+                                "checked": "{{(_local.visibleFilters || []).includes('recipientType')}}"
+                            }
+                        },
+                        {
+                            "id": "recipient_type_filter_row_label",
+                            "type": "basic",
+                            "name": "Span",
+                            "responsive": {
+                                "768-": {
+                                    "props": {
+                                        "className": "ecommerce:text-sm ecommerce:text-gray-600 ecommerce:dark:text-gray-400 ecommerce:mb-0 ecommerce:shrink-0 ecommerce:flex ecommerce:items-center ecommerce:w-20"
+                                    }
+                                }
+                            },
+                            "props": {
+                                "className": "ecommerce:text-sm ecommerce:text-gray-600 ecommerce:block ecommerce:mb-2 ecommerce:dark:text-gray-400 ecommerce:w-20"
+                            },
+                            "text": "$t:sirsoft-ecommerce.admin.personal_payment.filter.recipient_type"
+                        },
+                        {
+                            "comment": "받는 사람 유형(전체·회원·비회원)",
+                            "id": "recipient_type_select",
+                            "type": "basic",
+                            "name": "Select",
+                            "actions": [
+                                {
+                                    "type": "change",
+                                    "handler": "setState",
+                                    "params": {
+                                        "target": "_local",
+                                        "filter.recipientType": "{{$event.target.value}}"
+                                    }
+                                }
+                            ],
+                            "props": {
+                                "name": "recipientType",
+                                "aria-label": "$t:sirsoft-ecommerce.admin.personal_payment.filter.recipient_type",
+                                "className": "ecommerce:w-32",
+                                "value": "{{_local.filter.recipientType || ''}}",
+                                "options": [
+                                    {
+                                        "value": "",
+                                        "label": "$t:sirsoft-ecommerce.admin.personal_payment.filter.recipient_type_option.all"
+                                    },
+                                    {
+                                        "value": "member",
+                                        "label": "$t:sirsoft-ecommerce.admin.personal_payment.filter.recipient_type_option.member"
+                                    },
+                                    {
+                                        "value": "guest",
+                                        "label": "$t:sirsoft-ecommerce.admin.personal_payment.filter.recipient_type_option.guest"
+                                    }
+                                ]
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "comment": "프리셋 영역 — 저장해 둔 검색 조건 묶음",
+            "id": "preset_row",
+            "type": "basic",
+            "name": "Div",
+            "props": {
+                "className": "ecommerce-flex-center ecommerce:flex-wrap ecommerce:gap-3 ecommerce:mb-4"
+            },
+            "children": [
+                {
+                    "id": "preset_manage_button",
+                    "type": "basic",
+                    "name": "Button",
+                    "actions": [
+                        {
+                            "comment": "관리 창의 [새로 추가] 가 같은 저장 창을 연다 — 그 창은 이 필터의 `_local` 을 보지 못하므로 [검색 조건 저장] 처럼 지금 조건을 먼저 옮겨 담는다",
+                            "type": "click",
+                            "handler": "sequence",
+                            "actions": [
+                                {
+                                    "handler": "setState",
+                                    "params": {
+                                        "target": "global",
+                                        "savingPresetConditions": "{{_local.filter}}"
+                                    }
+                                },
+                                {
+                                    "handler": "openModal",
+                                    "target": "modal_preset_manage"
+                                }
+                            ]
+                        }
+                    ],
+                    "props": {
+                        "type": "button",
+                        "className": "ecommerce-flex-center ecommerce:gap-2 ecommerce-text-muted ecommerce:cursor-pointer ecommerce:hover:text-gray-700 ecommerce:dark:hover:text-gray-200"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Icon",
+                            "props": {
+                                "name": "sliders",
+                                "className": "ecommerce:text-base"
+                            }
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "props": {
+                                "className": "ecommerce:text-sm ecommerce:font-medium"
+                            },
+                            "text": "$t:sirsoft-ecommerce.admin.personal_payment.preset.label"
+                        }
+                    ]
+                },
+                {
+                    "comment": "프리셋 버튼. 누르면 저장된 조건 세트를 통째로 갈아끼운다 — 지금 걸린 조건과 섞지 않는다",
+                    "id": "preset_button_{{presetIdx}}",
+                    "type": "basic",
+                    "name": "Button",
+                    "iteration": {
+                        "source": "presets.data || []",
+                        "item_var": "preset",
+                        "index_var": "presetIdx"
+                    },
+                    "actions": [
+                        {
+                            "type": "click",
+                            "handler": "sequence",
+                            "actions": [
+                                {
+                                    "handler": "setState",
+                                    "params": {
+                                        "target": "_local",
+                                        "merge": "shallow",
+                                        "filter": {
+                                            "selectedPreset": "{{preset.id}}",
+                                            "searchField": "{{preset.conditions?.searchField || 'all'}}",
+                                            "searchKeyword": "{{preset.conditions?.searchKeyword || ''}}",
+                                            "dateType": "{{preset.conditions?.dateType || 'created_at'}}",
+                                            "startDate": "{{preset.conditions?.startDate || ''}}",
+                                            "endDate": "{{preset.conditions?.endDate || ''}}",
+                                            "dateQuick": "{{preset.conditions?.dateQuick || ''}}",
+                                            "status": "{{preset.conditions?.status || []}}",
+                                            "paymentMethods": "{{preset.conditions?.paymentMethods || []}}",
+                                            "minAmount": "{{preset.conditions?.minAmount || ''}}",
+                                            "maxAmount": "{{preset.conditions?.maxAmount || ''}}",
+                                            "userUuid": "{{preset.conditions?.userUuid || ''}}",
+                                            "orderLink": "{{preset.conditions?.orderLink || ''}}",
+                                            "recipientType": "{{preset.conditions?.recipientType || ''}}"
+                                        }
+                                    }
+                                },
+                                {
+                                    "comment": "audit:allow layout-list-context-navigate-merge-query 프리셋 적용 — 조건 세트를 통째로 갈아끼우므로 병합하면 직전 조건이 보이지 않는 채로 남는다. 정렬·쪽 크기만 이어 간다",
+                                    "handler": "navigate",
+                                    "params": {
+                                        "path": "/admin/ecommerce/personal-payment",
+                                        "replace": true,
+                                        "mergeQuery": false,
+                                        "transition_overlay_target": "personal_payment_datagrid__body",
+                                        "query": {
+                                            "page": 1,
+                                            "preset_id": "{{preset.id}}",
+                                            "search_field": "{{(preset.conditions?.searchField || 'all') !== 'all' ? preset.conditions?.searchField : null}}",
+                                            "search_keyword": "{{preset.conditions?.searchKeyword || null}}",
+                                            "date_type": "{{(preset.conditions?.dateType || 'created_at') !== 'created_at' ? preset.conditions?.dateType : null}}",
+                                            "start_date": "{{preset.conditions?.startDate || null}}",
+                                            "end_date": "{{preset.conditions?.endDate || null}}",
+                                            "status[]": "{{(preset.conditions?.status || []).length > 0 ? preset.conditions?.status : null}}",
+                                            "payment_method[]": "{{(preset.conditions?.paymentMethods || []).length > 0 ? preset.conditions?.paymentMethods : null}}",
+                                            "min_amount": "{{preset.conditions?.minAmount || null}}",
+                                            "max_amount": "{{preset.conditions?.maxAmount || null}}",
+                                            "user_uuid": "{{preset.conditions?.userUuid || null}}",
+                                            "order_link": "{{preset.conditions?.orderLink || null}}",
+                                            "recipient_type": "{{preset.conditions?.recipientType || null}}",
+                                            "sort": "{{query.sort || null}}",
+                                            "per_page": "{{query.per_page || null}}"
+                                        }
+                                    }
+                                },
+                                {
+                                    "handler": "toast",
+                                    "params": {
+                                        "type": "info",
+                                        "message": "$t:sirsoft-ecommerce.admin.personal_payment.preset.applied|name={{preset.name}}"
+                                    }
+                                }
+                            ]
+                        }
+                    ],
+                    "props": {
+                        "type": "button",
+                        "className": "{{query.preset_id === String(preset.id) ? 'ecommerce-btn-preset ecommerce:ring-1 ecommerce:ring-gray-400 ecommerce:dark:ring-gray-500 ecommerce:bg-gray-900 ecommerce:text-white ecommerce:dark:bg-white ecommerce:dark:text-gray-900' : 'ecommerce-btn-preset ecommerce:cursor-pointer'}}",
+                        "aria-pressed": "{{query.preset_id === String(preset.id)}}"
+                    },
+                    "text": "{{preset.name}}"
+                }
+            ]
+        },
+        {
+            "comment": "검색 영역 — 검색 필드·검색어, 열 선택·상세검색",
+            "id": "search_row_wrapper",
+            "type": "basic",
+            "name": "Div",
+            "responsive": {
+                "768-": {
+                    "props": {
+                        "className": "ecommerce:flex ecommerce:flex-row ecommerce:items-center ecommerce:gap-3"
+                    }
+                }
+            },
+            "props": {
+                "className": "ecommerce:flex ecommerce:flex-col ecommerce:gap-3"
+            },
+            "children": [
+                {
+                    "id": "search_row_line1",
+                    "type": "basic",
+                    "name": "Div",
+                    "props": {
+                        "className": "ecommerce:flex-1 ecommerce-flex-center ecommerce:gap-2"
+                    },
+                    "children": [
+                        {
+                            "comment": "검색 항목 — 결제번호·받는 사람·회원 이메일·제목·주문번호 중 검색어를 댈 칸",
+                            "id": "search_field_select",
+                            "type": "basic",
+                            "name": "Select",
+                            "responsive": {
+                                "portable": {
+                                    "props": {
+                                        "className": "ecommerce:w-24 ecommerce:shrink-0"
+                                    }
+                                }
+                            },
+                            "actions": [
+                                {
+                                    "type": "change",
+                                    "handler": "setState",
+                                    "params": {
+                                        "target": "_local",
+                                        "filter.searchField": "{{$event.target.value}}"
+                                    }
+                                }
+                            ],
+                            "props": {
+                                "name": "searchField",
+                                "aria-label": "$t:common.search_field",
+                                "className": "ecommerce:w-40 ecommerce:shrink-0",
+                                "value": "{{_local.filter.searchField}}",
+                                "options": [
+                                    {
+                                        "value": "all",
+                                        "label": "$t:sirsoft-ecommerce.admin.personal_payment.search.field.all"
+                                    },
+                                    {
+                                        "value": "payment_number",
+                                        "label": "$t:sirsoft-ecommerce.admin.personal_payment.search.field.payment_number"
+                                    },
+                                    {
+                                        "value": "recipient_name",
+                                        "label": "$t:sirsoft-ecommerce.admin.personal_payment.search.field.recipient_name"
+                                    },
+                                    {
+                                        "value": "recipient_phone",
+                                        "label": "$t:sirsoft-ecommerce.admin.personal_payment.search.field.recipient_phone"
+                                    },
+                                    {
+                                        "value": "member_email",
+                                        "label": "$t:sirsoft-ecommerce.admin.personal_payment.search.field.member_email"
+                                    },
+                                    {
+                                        "value": "title",
+                                        "label": "$t:sirsoft-ecommerce.admin.personal_payment.search.field.title"
+                                    },
+                                    {
+                                        "value": "order_number",
+                                        "label": "$t:sirsoft-ecommerce.admin.personal_payment.search.field.order_number"
+                                    }
+                                ]
+                            }
+                        },
+                        {
+                            "id": "search_keyword_wrapper",
+                            "type": "basic",
+                            "name": "Div",
+                            "responsive": {
+                                "portable": {
+                                    "props": {
+                                        "className": "ecommerce:flex-1 ecommerce:min-w-0 ecommerce:relative"
+                                    }
+                                }
+                            },
+                            "props": {
+                                "className": "ecommerce:flex-1 ecommerce:min-w-[280px] ecommerce:relative"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Input",
+                                    "actions": [
+                                        {
+                                            "comment": "타이핑은 300ms 묶어서 담기만 한다. 실제 조회는 Enter 나 검색 버튼이다",
+                                            "type": "change",
+                                            "handler": "setState",
+                                            "params": {
+                                                "target": "_local",
+                                                "filter.searchKeyword": "{{$event.target.value}}"
+                                            },
+                                            "debounce": 300
+                                        },
+                                        {
+                                            "comment": "Enter 는 묶지 않고 즉시 담은 뒤 검색한다 — 묶음이 안 끝났으면 방금 친 글자가 빠진다",
+                                            "type": "keypress",
+                                            "key": "Enter",
+                                            "handler": "sequence",
+                                            "actions": [
+                                                {
+                                                    "handler": "setState",
+                                                    "params": {
+                                                        "target": "_local",
+                                                        "filter.searchKeyword": "{{$event.target.value}}"
+                                                    }
+                                                },
+                                                {
+                                                    "actionRef": "searchPersonalPayments"
+                                                }
+                                            ]
+                                        }
+                                    ],
+                                    "props": {
+                                        "id": "personal_payment_filter_keyword",
+                                        "type": "text",
+                                        "aria-label": "$t:sirsoft-ecommerce.admin.personal_payment.search.placeholder",
+                                        "placeholder": "$t:sirsoft-ecommerce.admin.personal_payment.search.placeholder",
+                                        "className": "ecommerce-input ecommerce:w-full ecommerce:pr-10",
+                                        "value": "{{_local.filter.searchKeyword}}"
+                                    }
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Icon",
+                                    "props": {
+                                        "name": "search",
+                                        "className": "ecommerce:text-base ecommerce:absolute ecommerce:right-3 ecommerce:top-1/2 ecommerce:-translate-y-1/2 ecommerce-icon-muted ecommerce-text-muted ecommerce:pointer-events-none"
+                                    }
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "id": "search_row_line2",
+                    "type": "basic",
+                    "name": "Div",
+                    "responsive": {
+                        "portable": {
+                            "props": {
+                                "className": "ecommerce-flex-center ecommerce:gap-2 ecommerce:w-full"
+                            }
+                        }
+                    },
+                    "props": {
+                        "className": "ecommerce-flex-center ecommerce:gap-2 ecommerce:ml-auto"
+                    },
+                    "children": [
+                        {
+                            "comment": "열 선택. id 가 저장 키(g7_columns_{id}_{uuid})를 만들고, 마운트 때 저장값을 되살리며 아래 콜백을 부른다",
+                            "id": "column_selector",
+                            "type": "composite",
+                            "name": "ColumnSelector",
+                            "actions": [
+                                {
+                                    "type": "change",
+                                    "event": "onColumnVisibilityChange",
+                                    "handler": "setState",
+                                    "params": {
+                                        "target": "_local",
+                                        "visibleColumns": "{{$args[0]}}"
+                                    }
+                                }
+                            ],
+                            "props": {
+                                "id": "admin_ecommerce_personal_payment_columns",
+                                "visibleColumns": "{{_local.visibleColumns}}",
+                                "triggerLabel": "$t:sirsoft-ecommerce.admin.personal_payment.search.column_select",
+                                "menuTitle": "$t:common.column_selector_title",
+                                "menuDescription": "$t:common.column_selector_description",
+                                "position": "right",
+                                "columns": [
+                                    {
+                                        "field": "payment_number",
+                                        "header": "$t:sirsoft-ecommerce.admin.personal_payment.columns.payment_number",
+                                        "required": true
+                                    },
+                                    {
+                                        "field": "status",
+                                        "header": "$t:sirsoft-ecommerce.admin.personal_payment.columns.status",
+                                        "required": true
+                                    },
+                                    {
+                                        "field": "recipient",
+                                        "header": "$t:sirsoft-ecommerce.admin.personal_payment.columns.recipient"
+                                    },
+                                    {
+                                        "field": "title",
+                                        "header": "$t:sirsoft-ecommerce.admin.personal_payment.columns.title",
+                                        "required": true
+                                    },
+                                    {
+                                        "field": "amount",
+                                        "header": "$t:sirsoft-ecommerce.admin.personal_payment.columns.amount",
+                                        "required": true
+                                    },
+                                    {
+                                        "field": "order",
+                                        "header": "$t:sirsoft-ecommerce.admin.personal_payment.columns.order"
+                                    },
+                                    {
+                                        "field": "created_at",
+                                        "header": "$t:sirsoft-ecommerce.admin.personal_payment.columns.created_at"
+                                    },
+                                    {
+                                        "field": "expires_at",
+                                        "header": "$t:sirsoft-ecommerce.admin.personal_payment.columns.expires_at"
+                                    },
+                                    {
+                                        "field": "payment_method",
+                                        "header": "$t:sirsoft-ecommerce.admin.personal_payment.columns.payment_method"
+                                    },
+                                    {
+                                        "field": "paid_at",
+                                        "header": "$t:sirsoft-ecommerce.admin.personal_payment.columns.paid_at"
+                                    },
+                                    {
+                                        "field": "refunded_amount",
+                                        "header": "$t:sirsoft-ecommerce.admin.personal_payment.columns.refunded_amount"
+                                    },
+                                    {
+                                        "field": "pg_provider",
+                                        "header": "$t:sirsoft-ecommerce.admin.personal_payment.columns.pg_provider"
+                                    },
+                                    {
+                                        "field": "transaction_id",
+                                        "header": "$t:sirsoft-ecommerce.admin.personal_payment.columns.transaction_id"
+                                    },
+                                    {
+                                        "field": "creator",
+                                        "header": "$t:sirsoft-ecommerce.admin.personal_payment.columns.creator"
+                                    },
+                                    {
+                                        "field": "tax_type",
+                                        "header": "$t:sirsoft-ecommerce.admin.personal_payment.columns.tax_type"
+                                    },
+                                    {
+                                        "field": "mileage_used",
+                                        "header": "$t:sirsoft-ecommerce.admin.personal_payment.columns.mileage_used"
+                                    },
+                                    {
+                                        "field": "mileage_earn",
+                                        "header": "$t:sirsoft-ecommerce.admin.personal_payment.columns.mileage_earn"
+                                    },
+                                    {
+                                        "field": "actions",
+                                        "header": "$t:sirsoft-ecommerce.admin.personal_payment.columns.actions",
+                                        "required": true
+                                    }
+                                ],
+                                "defaultColumns": [
+                                    "payment_number",
+                                    "status",
+                                    "recipient",
+                                    "title",
+                                    "amount",
+                                    "order",
+                                    "created_at",
+                                    "expires_at",
+                                    "payment_method",
+                                    "paid_at",
+                                    "actions"
+                                ]
+                            }
+                        },
+                        {
+                            "comment": "[상세검색] — 상세 필터 줄을 펼치고 접는다",
+                            "id": "detail_search_button",
+                            "type": "basic",
+                            "name": "Button",
+                            "actions": [
+                                {
+                                    "type": "click",
+                                    "handler": "setState",
+                                    "params": {
+                                        "target": "_local",
+                                        "showDetailFilter": "{{!_local.showDetailFilter}}"
+                                    }
+                                }
+                            ],
+                            "props": {
+                                "type": "button",
+                                "className": "{{_local.showDetailFilter ? 'ecommerce-btn ecommerce-btn-primary' : 'ecommerce-btn ecommerce-btn-outline'}}",
+                                "aria-expanded": "{{_local.showDetailFilter === true}}"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Icon",
+                                    "props": {
+                                        "name": "filter",
+                                        "className": "ecommerce:text-base"
+                                    }
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "text": "$t:sirsoft-ecommerce.admin.personal_payment.search.detail_search"
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Icon",
+                                    "props": {
+                                        "name": "{{_local.showDetailFilter ? 'chevron-up' : 'chevron-down'}}",
+                                        "className": "ecommerce:text-base"
+                                    }
+                                }
+                            ]
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "comment": "기본 필터 영역",
+            "id": "basic_filter_section",
+            "type": "basic",
+            "name": "Div",
+            "props": {
+                "className": "ecommerce:flex ecommerce:flex-col ecommerce:p-4"
+            },
+            "children": [
+                {
+                    "id": "basic_filters_slot",
+                    "type": "composite",
+                    "name": "SlotContainer",
+                    "props": {
+                        "slotId": "basic_filters",
+                        "className": "ecommerce-filter-grid"
+                    }
+                }
+            ]
+        },
+        {
+            "comment": "상세 필터 영역 — 상세검색을 펼쳤을 때",
+            "id": "detail_filter_wrapper",
+            "type": "basic",
+            "name": "Div",
+            "if": "{{_local.showDetailFilter}}",
+            "props": {
+                "className": "ecommerce:border-t ecommerce:border-gray-200 ecommerce:dark:border-gray-700 ecommerce:pt-4 ecommerce:mx-4"
+            },
+            "children": [
+                {
+                    "type": "basic",
+                    "name": "Span",
+                    "props": {
+                        "className": "ecommerce-text-body ecommerce:font-medium ecommerce:mb-2 ecommerce:block"
+                    },
+                    "text": "$t:sirsoft-ecommerce.admin.personal_payment.filter.detail_title"
+                },
+                {
+                    "id": "detail_filters_slot",
+                    "type": "composite",
+                    "name": "SlotContainer",
+                    "props": {
+                        "slotId": "detail_filters",
+                        "className": "ecommerce-filter-grid"
+                    }
+                }
+            ]
+        },
+        {
+            "comment": "필터 액션 버튼",
+            "id": "filter_actions",
+            "type": "basic",
+            "name": "Div",
+            "responsive": {
+                "portable": {
+                    "props": {
+                        "className": "ecommerce-row-stack ecommerce:border-t ecommerce:border-gray-200 ecommerce:dark:border-gray-700 ecommerce:pt-4 ecommerce:mt-4"
+                    }
+                }
+            },
+            "props": {
+                "className": "ecommerce-flex-center ecommerce:border-t ecommerce:border-gray-200 ecommerce:dark:border-gray-700 ecommerce:pt-4 ecommerce:mt-4"
+            },
+            "children": [
+                {
+                    "id": "filter_actions_row1",
+                    "type": "basic",
+                    "name": "Div",
+                    "responsive": {
+                        "portable": {
+                            "props": {
+                                "className": "ecommerce:flex ecommerce:gap-2 ecommerce:w-full"
+                            }
+                        }
+                    },
+                    "props": {
+                        "className": "ecommerce:contents"
+                    },
+                    "children": [
+                        {
+                            "id": "edit_search_button_wrapper",
+                            "type": "basic",
+                            "name": "Div",
+                            "responsive": {
+                                "portable": {
+                                    "props": {
+                                        "className": "ecommerce:hidden ecommerce-hidden"
+                                    }
+                                }
+                            },
+                            "props": {
+                                "className": "ecommerce:flex-1"
+                            },
+                            "children": [
+                                {
+                                    "id": "edit_search_button",
+                                    "type": "basic",
+                                    "name": "Button",
+                                    "actions": [
+                                        {
+                                            "comment": "검색편집을 켜면 상세 필터를 펼친다 — 숨겨 둔 필터를 다시 꺼내려면 그것이 보여야 한다",
+                                            "type": "click",
+                                            "handler": "setState",
+                                            "params": {
+                                                "target": "_local",
+                                                "isEditMode": "{{!_local.isEditMode}}",
+                                                "showDetailFilter": "{{!_local.isEditMode ? true : _local.showDetailFilter}}"
+                                            }
+                                        }
+                                    ],
+                                    "props": {
+                                        "type": "button",
+                                        "className": "{{_local.isEditMode ? 'ecommerce-btn ecommerce-btn-primary' : 'ecommerce-btn ecommerce-btn-outline'}}"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Icon",
+                                            "props": {
+                                                "name": "sliders",
+                                                "className": "ecommerce:text-base"
+                                            }
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "text": "$t:sirsoft-ecommerce.admin.personal_payment.search.edit_search"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Div",
+                            "responsive": {
+                                "portable": {
+                                    "props": {
+                                        "className": "ecommerce:contents"
+                                    }
+                                }
+                            },
+                            "props": {
+                                "className": "ecommerce-flex-center ecommerce:flex-1 ecommerce:justify-center ecommerce:gap-2"
+                            },
+                            "children": [
+                                {
+                                    "id": "search_button",
+                                    "type": "basic",
+                                    "name": "Button",
+                                    "responsive": {
+                                        "portable": {
+                                            "classMerge": "ecommerce:flex-1"
+                                        }
+                                    },
+                                    "actions": [
+                                        {
+                                            "type": "click",
+                                            "actionRef": "searchPersonalPayments"
+                                        }
+                                    ],
+                                    "props": {
+                                        "type": "button",
+                                        "className": "ecommerce-btn ecommerce-btn-primary"
+                                    },
+                                    "text": "$t:sirsoft-ecommerce.admin.personal_payment.search.search"
+                                },
+                                {
+                                    "comment": "[초기화] — 필터 값을 기본으로 되돌리고 조건 없는 주소로 다시 연다(걸려 있던 조건 전부 해제)",
+                                    "id": "reset_button",
+                                    "type": "basic",
+                                    "name": "Button",
+                                    "responsive": {
+                                        "portable": {
+                                            "classMerge": "ecommerce:flex-1"
+                                        }
+                                    },
+                                    "actions": [
+                                        {
+                                            "type": "click",
+                                            "handler": "sequence",
+                                            "actions": [
+                                                {
+                                                    "handler": "setState",
+                                                    "params": {
+                                                        "target": "_local",
+                                                        "merge": "shallow",
+                                                        "memberSearchResults": [],
+                                                        "filter": {
+                                                            "selectedPreset": "",
+                                                            "searchField": "all",
+                                                            "searchKeyword": "",
+                                                            "dateType": "created_at",
+                                                            "startDate": "",
+                                                            "endDate": "",
+                                                            "dateQuick": "",
+                                                            "status": [],
+                                                            "paymentMethods": [],
+                                                            "minAmount": "",
+                                                            "maxAmount": "",
+                                                            "userUuid": "",
+                                                            "orderLink": "",
+                                                            "recipientType": ""
+                                                        }
+                                                    }
+                                                },
+                                                {
+                                                    "comment": "audit:allow layout-list-context-navigate-merge-query 필터 초기화 — 걸려 있던 조건을 전부 비우는 것이 이 버튼의 목적이다",
+                                                    "handler": "navigate",
+                                                    "params": {
+                                                        "path": "/admin/ecommerce/personal-payment",
+                                                        "mergeQuery": false,
+                                                        "query": {}
+                                                    }
+                                                }
+                                            ]
+                                        }
+                                    ],
+                                    "props": {
+                                        "type": "button",
+                                        "className": "ecommerce-btn ecommerce-btn-outline"
+                                    },
+                                    "text": "$t:sirsoft-ecommerce.admin.personal_payment.search.reset"
+                                },
+                                {
+                                    "id": "preset_save_button",
+                                    "type": "basic",
+                                    "name": "Button",
+                                    "responsive": {
+                                        "portable": {
+                                            "props": {
+                                                "className": "ecommerce:hidden ecommerce-hidden"
+                                            }
+                                        }
+                                    },
+                                    "actions": [
+                                        {
+                                            "comment": "프리셋 저장 창은 별도 컨텍스트라 이 필터의 `_local` 을 보지 못한다 — 지금 조건을 `_global` 에 옮겨 담고 연다",
+                                            "type": "click",
+                                            "handler": "sequence",
+                                            "actions": [
+                                                {
+                                                    "handler": "setState",
+                                                    "params": {
+                                                        "target": "global",
+                                                        "savingPresetConditions": "{{_local.filter}}"
+                                                    }
+                                                },
+                                                {
+                                                    "handler": "openModal",
+                                                    "target": "modal_preset_save"
+                                                }
+                                            ]
+                                        }
+                                    ],
+                                    "props": {
+                                        "type": "button",
+                                        "className": "ecommerce-btn ecommerce-btn-outline"
+                                    },
+                                    "text": "$t:sirsoft-ecommerce.admin.personal_payment.preset.save"
+                                }
+                            ]
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Div",
+                            "responsive": {
+                                "portable": {
+                                    "props": {
+                                        "className": "ecommerce:hidden ecommerce-hidden"
+                                    }
+                                }
+                            },
+                            "props": {
+                                "className": "ecommerce:flex-1"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "id": "filter_actions_row2_mobile",
+                    "type": "basic",
+                    "name": "Div",
+                    "responsive": {
+                        "portable": {
+                            "props": {
+                                "className": "ecommerce:flex ecommerce:gap-2 ecommerce:w-full"
+                            }
+                        }
+                    },
+                    "props": {
+                        "className": "ecommerce:hidden ecommerce-hidden"
+                    },
+                    "children": [
+                        {
+                            "id": "preset_save_button_mobile",
+                            "type": "basic",
+                            "name": "Button",
+                            "actions": [
+                                {
+                                    "comment": "좁은 화면용 짝 버튼(위 [검색 조건 저장]은 넓은 화면에서만 보인다)",
+                                    "type": "click",
+                                    "handler": "sequence",
+                                    "actions": [
+                                        {
+                                            "handler": "setState",
+                                            "params": {
+                                                "target": "global",
+                                                "savingPresetConditions": "{{_local.filter}}"
+                                            }
+                                        },
+                                        {
+                                            "handler": "openModal",
+                                            "target": "modal_preset_save"
+                                        }
+                                    ]
+                                }
+                            ],
+                            "props": {
+                                "type": "button",
+                                "className": "ecommerce-btn ecommerce-btn-outline ecommerce:flex-1"
+                            },
+                            "text": "$t:sirsoft-ecommerce.admin.personal_payment.preset.save"
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

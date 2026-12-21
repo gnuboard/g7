@@ -32,6 +32,10 @@ return [
         'earn_cancel' => 'Earn Cancel',
         'refund_credit' => 'Refund Credit',
         'signup_earn' => 'Signup Bonus',
+        'personal_payment_earn' => 'Personal payment earn',
+        'personal_payment_use' => 'Personal payment use',
+        'personal_payment_use_restore' => 'Personal payment use restored',
+        'personal_payment_earn_cancel' => 'Personal payment earn reclaimed',
     ],
 
     // Mileage earn trigger (matches MileageEarnTriggerEnum values)
@@ -65,6 +69,7 @@ return [
         'orders' => 'Orders',
         'customers' => 'Customers',
         'claims' => 'Claims',
+        'personal_payments' => 'Personal payments',
     ],
     'date_type' => [
         'created_at' => 'Created Date',
@@ -503,6 +508,7 @@ return [
         'orders' => 'Orders',
         'products' => 'Products',
         'mileage' => 'Mileage history',
+        'personal_payments' => 'Personal Payments',
     ],
     'related_fill_mode' => [
         'manual_then_auto' => 'Picked first, then fill automatically',
@@ -522,5 +528,36 @@ return [
         'image' => 'Image',
         'products' => 'Product group',
         'coupons' => 'Coupons',
+    ],
+    'personal_payment_status' => [
+        'pending' => 'Awaiting payment',
+        'waiting_deposit' => 'Awaiting deposit',
+        'paid' => 'Paid',
+        'partial_refunded' => 'Partially refunded',
+        'refunded' => 'Refunded',
+        'expired' => 'Expired',
+        'cancelled' => 'Cancelled',
+    ],
+    'personal_payment_transaction_status' => [
+        'in_progress' => 'In progress',
+        'waiting_deposit' => 'Awaiting deposit',
+        'paid' => 'Paid',
+        'failed' => 'Failed',
+        'cancelled' => 'Cancelled',
+        'expired' => 'Expired',
+    ],
+    'personal_payment_refund_status' => [
+        'pending' => 'Processing',
+        'completed' => 'Completed',
+        'failed' => 'Failed',
+    ],
+    'personal_payment_refund_method' => [
+        'pg' => 'PG cancellation',
+        'manual_transfer' => 'Bank transfer',
+        'mileage' => 'Mileage restore',
+    ],
+    'personal_payment_tax_type' => [
+        'taxable' => 'Taxable',
+        'tax_free' => 'Tax-free',
     ],
 ];

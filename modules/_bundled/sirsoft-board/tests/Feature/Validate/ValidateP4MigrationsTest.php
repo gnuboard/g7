@@ -2,6 +2,7 @@
 
 namespace Modules\Sirsoft\Board\Tests\Feature\Validate;
 
+use Illuminate\Support\Facades\DB;
 use Modules\Sirsoft\Board\Tests\ModuleTestCase;
 use Tests\Support\RecordingSchemaBuilder;
 
@@ -110,7 +111,7 @@ class ValidateP4MigrationsTest extends ModuleTestCase
 
         $this->assertCount(1, $operations, '빠진 외래키 한 건만 만들어야 합니다');
         $this->assertSame([], $operations[0]['added'], '이미 있는 컬럼을 다시 추가하려 했습니다');
-        $this->assertSame([['name' => 'foreign', 'index' => 'fk_reaction_type_icon_attachment']], $operations[0]['commands']);
+        $this->assertSame([['name' => 'foreign', 'index' => DB::getTablePrefix().'fk_reaction_type_icon_attachment']], $operations[0]['commands']);
 
         $schema->resetOperations();
         $this->assertSame([], $schema->run($this->app, $this->migrationPath(self::REACTION_ICON)), '두 번째 실행이 DDL 을 냈습니다');

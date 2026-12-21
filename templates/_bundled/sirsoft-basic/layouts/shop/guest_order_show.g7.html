@@ -114,6 +114,8 @@
           <include src="partials/mypage/orders/_shipping.g7.html"/>
           <include src="partials/mypage/orders/_extra_fields_edit.g7.html"/>
           <include src="partials/mypage/orders/_payment.g7.html"/>
+          <!-- 추가 결제 — 이 주문에 연결된 개인결제. 회원·비회원 주문 상세가 같은 조각을 쓴다. 결제 정보 칸 금액에는 합치지 않는다. -->
+          <include src="partials/mypage/orders/_personal_payments.g7.html"/>
           <include src="partials/mypage/orders/_history.g7.html"/>
           <!-- 이 주문의 클레임 — 비회원에게는 주문을 가로지르는 신청내역 화면이 없으므로(§5-1-3) 이 섹션이 곧 비회원의 목록이다. 회원 신청내역과 **같은 partial** 을 무수정으로 쓴다 — 복제하면 카드 규칙이 두 벌이 되어 한쪽만 낡는다. 서브탭·페이지 왕복 주소는 셸이 준 _local.claimListPath(이 화면 자신)다. -->
           <div class="bg-white dark:bg-gray-800 rounded-lg p-6">

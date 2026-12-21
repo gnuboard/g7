@@ -19,6 +19,7 @@
     "inquiries": "商品問い合わせ",
     "mileage": "マイレージ",
     "claims": "キャンセル·返品·交換",
+    "personal_payments": "個別決済",
     "coupons": "クーポン",
     "reviews": "レビュー",
     "activity": "アクティビティ"
@@ -622,6 +623,34 @@
       "confirm_button": "ログアウト",
       "success": "すべての端末からログアウトしました。",
       "failed": "ログアウトできませんでした。しばらくしてからもう一度お試しください。"
+    }
+  },
+  "personal_payments": {
+    "total": "全 {{count}} 件",
+    "filter_label": "状態",
+    "status": {
+      "all": "すべての状態",
+      "pending": "お支払い待ち",
+      "waiting_deposit": "入金待ち",
+      "paid": "お支払い済み",
+      "partial_refunded": "一部返金",
+      "refunded": "返金済み",
+      "expired": "期限切れ",
+      "cancelled": "取消"
+    },
+    "due": "お支払い期限 {{date}}",
+    "paid_at": "お支払い日 {{date}}",
+    "mileage_used": "マイレージ {{amount}}P 利用",
+    "mileage_earned": "{{amount}}P 獲得",
+    "refunded": "返金 {{amount}}",
+    "pay": "支払う",
+    "deposit_guide": "入金案内を見る",
+    "receipt": "領収書",
+    "empty": "お支払いのご依頼はありません。",
+    "empty_filtered": "この状態のお支払いのご依頼はありません。",
+    "order_card": {
+      "title": "追加決済 · {{count}} 件",
+      "tab_link": "個別決済タブへ"
     }
   }
 }

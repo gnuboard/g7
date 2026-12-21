@@ -11,7 +11,7 @@
         "ko": "그누보드7 이커머스 모듈 - 상품, 주문, 결제 관리",
         "en": "Gnuboard7 Ecommerce Module - Product, Order, Payment Management"
     },
-    "g7_version": ">=7.2.2",
+    "g7_version": ">=7.2.3",
     "dependencies": {
         "modules": {},
         "plugins": {}
@@ -33,6 +33,8 @@
             "Modules\\Sirsoft\\Ecommerce\\Support\\ShopPathResolver",
             "Modules\\Sirsoft\\Ecommerce\\Support\\ClaimPaymentCallback",
             "Modules\\Sirsoft\\Ecommerce\\Support\\ClaimPaymentRedirect",
+            "Modules\\Sirsoft\\Ecommerce\\Support\\PersonalPaymentCallback",
+            "Modules\\Sirsoft\\Ecommerce\\Support\\PersonalPaymentRedirect",
             "Modules\\Sirsoft\\Ecommerce\\Support\\EcommerceScreenUrl",
             "Modules\\Sirsoft\\Ecommerce\\Helpers\\DeviceDetector",
             "Modules\\Sirsoft\\Ecommerce\\Exceptions\\PaymentAmountMismatchException",
@@ -44,7 +46,10 @@
             "Modules\\Sirsoft\\Ecommerce\\Models\\Order",
             "Modules\\Sirsoft\\Ecommerce\\Models\\OrderPayment",
             "Modules\\Sirsoft\\Ecommerce\\Models\\ClaimPayment",
-            "Modules\\Sirsoft\\Ecommerce\\Models\\OrderRefund"
+            "Modules\\Sirsoft\\Ecommerce\\Models\\OrderRefund",
+            "Modules\\Sirsoft\\Ecommerce\\Models\\PersonalPayment",
+            "Modules\\Sirsoft\\Ecommerce\\Models\\PersonalPaymentTransaction",
+            "Modules\\Sirsoft\\Ecommerce\\Models\\PersonalPaymentRefund"
         ]
     },
     "github_url": "https://github.com/gnuboard/g7-module-sirsoft-ecommerce",

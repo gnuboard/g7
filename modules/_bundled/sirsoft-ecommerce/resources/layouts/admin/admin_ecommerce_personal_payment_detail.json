@@ -1,19 +1,184 @@
 {
-    "comment": "개인결제 상세 (운영자) — 결제요청 한 건의 진행 상태와 처리 이력을 본다. 아직 데이터소스를 붙이지\n  않아 화면 값이 예시로 박혀 있는 골격 단계이고, 배선은 개인결제 목록 화면과 같은 API 를 쓴다.",
+    "comment": "개인결제 상세 (운영자) — 결제 링크 한 건의 받는 사람·링크·결제·환불·현금영수증·마일리지·메모·활동 로그를\n  주문 상세와 같은 탭 구조(기본정보 · 결제정보 · 환불내역 · 활동 로그)로 나눠 한 화면에 이어 붙인다 — 탭을 누르면 그 구역으로\n  스크롤하고, 스크롤하면 보이는 구역의 탭이 켜진다. 주소의 `:id` 는 결제번호(PP…)다.\n  버튼은 서버가 건마다 내려 주는 `abilities` 로만 켜고 끈다 — 상태별 규칙(결제 대기만 수정, 결제 기록이 없을 때만 삭제,\n  무통장 입금 대기만 입금 확인, 결제 완료·부분 환불만 환불)을 화면이 다시 계산하면 서버 판정과 갈린다.\n  [수정] 은 숨기지 않고 잠근 채 이유를 보인다(왜 못 고치는지 운영자가 알게, S4).\n  작성·수정 화면에서 넘어올 때 `?after=` 로 「링크를 보낼까요?」 안내를, 목록 행 메뉴 「보내기」 에서 넘어올 때 `?open=send` 로\n  발송 창을 바로 연다.",
     "version": "1.0.0",
     "layout_name": "admin_ecommerce_personal_payment_detail",
     "extends": "_admin_base",
     "meta": {
         "title": "$t:sirsoft-ecommerce.admin.personal_payment_detail.title",
-        "description": "$t:sirsoft-ecommerce.admin.personal_payment_detail.title"
+        "description": "$t:sirsoft-ecommerce.admin.personal_payment_detail.description"
     },
-    "initLocal": {
-        "logSortBy": "latest",
-        "logPerPage": 10,
-        "logExpanded": true
+    "data_sources": [
+        {
+            "id": "personalPayment",
+            "type": "api",
+            "endpoint": "/api/modules/sirsoft-ecommerce/admin/personal-payments/{{route.id}}",
+            "method": "GET",
+            "auto_fetch": true,
+            "auth_required": true,
+            "loading_strategy": "blocking",
+            "errorHandling": {
+                "403": {
+                    "handler": "showErrorPage",
+                    "params": {
+                        "target": "content"
+                    }
+                },
+                "404": {
+                    "handler": "showErrorPage",
+                    "params": {
+                        "target": "content"
+                    }
+                },
+                "default": {
+                    "comment": "처음 받기 실패는 본문 오류 화면, 처리 뒤 다시 받기 실패는 보던 값을 두고 알린다",
+                    "handler": "conditions",
+                    "conditions": [
+                        {
+                            "if": "{{error.refetch}}",
+                            "then": {
+                                "handler": "toast",
+                                "params": {
+                                    "type": "error",
+                                    "message": "$t:core.errors.refresh_failed"
+                                }
+                            }
+                        },
+                        {
+                            "then": {
+                                "handler": "showErrorPage",
+                                "params": {
+                                    "errorCode": "{{error.status}}",
+                                    "target": "content"
+                                }
+                            }
+                        }
+                    ]
+                }
+            },
+            "comment": "개인결제 본체. 아래 모든 카드가 이 응답 위에 서므로 blocking 이다. 없는 번호·삭제된 건은 404, 권한이 없으면 403 오류 화면"
+        },
+        {
+            "id": "personalPaymentLogs",
+            "type": "api",
+            "endpoint": "/api/modules/sirsoft-ecommerce/admin/personal-payments/{{route.id}}/logs",
+            "method": "GET",
+            "auto_fetch": true,
+            "auth_required": true,
+            "params": {
+                "per_page": "{{_local.logsPerPage ?? 10}}",
+                "page": "{{_local.logsPage ?? 1}}",
+                "sort_order": "{{_local.logsSort === 'date_asc' ? 'asc' : 'desc'}}"
+            },
+            "errorHandling": {
+                "default": {
+                    "comment": "로그 한 구역의 실패가 상세 전체를 막지 않게 끊는다 — 구역이 「불러오지 못했습니다」 를 말한다",
+                    "handler": "suppress"
+                }
+            },
+            "comment": "활동 로그 구역 전용. 쪽수·정렬을 _local 에서 읽고 바뀔 때마다 서버에서 다시 받는다(주문 상세 활동 로그와 같은 방식)"
+        }
+    ],
+    "computed": {
+        "ppRefundsVisible": "{{['paid', 'partial_refunded', 'refunded'].includes(personalPayment?.data?.status) || (personalPayment?.data?.refunds ?? []).length > 0}}",
+        "ppDetailTabs": "{{[{ id: 'basic_info', label: $t('sirsoft-ecommerce.admin.personal_payment_detail.tabs.basic_info') }, { id: 'payment_info', label: $t('sirsoft-ecommerce.admin.personal_payment_detail.tabs.payment_info') }, ...(_computed.ppRefundsVisible ? [{ id: 'refunds', label: $t('sirsoft-ecommerce.admin.personal_payment_detail.tabs.refunds') + ((personalPayment?.data?.refunds ?? []).length > 0 ? ' (' + (personalPayment?.data?.refunds ?? []).length + ')' : '') }] : []), { id: 'activity_log', label: $t('sirsoft-ecommerce.admin.personal_payment_detail.tabs.activity_log') }]}}"
     },
     "permissions": [
-        "sirsoft-ecommerce.orders.read"
+        "sirsoft-ecommerce.personal-payments.read"
+    ],
+    "transition_overlay": {
+        "wait_for": [
+            "personalPayment"
+        ]
+    },
+    "named_actions": {
+        "openSendModal": {
+            "comment": "발송 창을 여는 한 벌. 부르는 쪽이 먼저 `_global.ppSend.isUpdated` 를 정해 둔다(수정 뒤 다시 보내기면 참).\n       창을 먼저 열고 채널 목록을 받는다 — 채널마다 「켜진 템플릿 + 채널 사용 가능 + 받는 주소」 판정은 서버 몫이다(S17).",
+            "handler": "sequence",
+            "actions": [
+                {
+                    "handler": "setState",
+                    "params": {
+                        "target": "global",
+                        "ppSend.loading": "{{true}}",
+                        "ppSend.channels": [],
+                        "ppSend.selected": [],
+                        "ppSend.results": null,
+                        "ppSend.error": null,
+                        "ppSend.sending": false
+                    }
+                },
+                {
+                    "handler": "openModal",
+                    "target": "modal_pp_send"
+                },
+                {
+                    "handler": "apiCall",
+                    "target": "/api/modules/sirsoft-ecommerce/admin/personal-payments/{{route.id}}/send-channels",
+                    "auth_required": true,
+                    "params": {
+                        "method": "GET"
+                    },
+                    "onSuccess": {
+                        "comment": "고를 수 있는 채널은 모두 미리 체크해 둔다 — 운영자는 뺄 것만 고르면 된다",
+                        "handler": "setState",
+                        "params": {
+                            "target": "global",
+                            "ppSend.loading": false,
+                            "ppSend.channels": "{{response?.data?.channels ?? []}}",
+                            "ppSend.selected": "{{(response?.data?.channels ?? []).filter(c => c.available).map(c => c.channel)}}"
+                        }
+                    },
+                    "onError": {
+                        "handler": "setState",
+                        "params": {
+                            "target": "global",
+                            "ppSend.loading": false,
+                            "ppSend.error": "{{error.message}}"
+                        }
+                    }
+                }
+            ]
+        }
+    },
+    "init_actions": [
+        {
+            "handler": "setState",
+            "params": {
+                "target": "local",
+                "activeDetailTab": "basic_info",
+                "logsPage": 1,
+                "logsPerPage": 10,
+                "logsSort": "date_desc",
+                "afterBannerClosed": false,
+                "afterNotice": "{{['created', 'updated_customer', 'updated_recipient'].includes(query.after) ? query.after : ''}}",
+                "memoEditing": false,
+                "memoDraft": "",
+                "memoErrors": null,
+                "isMemoSaving": false,
+                "isBusy": false
+            }
+        },
+        {
+            "comment": "목록 행 메뉴 「보내기」 로 들어오면 발송 창을 바로 연다",
+            "handler": "conditions",
+            "conditions": [
+                {
+                    "if": "{{query.open === 'send'}}",
+                    "then": [
+                        {
+                            "handler": "setState",
+                            "params": {
+                                "target": "global",
+                                "ppSend": "{{ { isUpdated: false } }}"
+                            }
+                        },
+                        {
+                            "actionRef": "openSendModal"
+                        }
+                    ]
+                }
+            ]
+        }
     ],
     "slots": {
         "content": [
@@ -33,11 +198,17 @@
                 },
                 "children": [
                     {
+                        "comment": "머리: 번호·상태와 화면 단위 동작",
                         "id": "page_header",
                         "type": "basic",
                         "name": "Div",
+                        "responsive": {
+                            "1024-": {
+                                "classMerge": "ecommerce:flex-row ecommerce:justify-between"
+                            }
+                        },
                         "props": {
-                            "className": "ecommerce-flex-start ecommerce:justify-between ecommerce:gap-4 ecommerce:mb-6"
+                            "className": "ecommerce:flex ecommerce:flex-col ecommerce:items-start ecommerce:gap-4 ecommerce:mb-6"
                         },
                         "children": [
                             {
@@ -66,38 +237,22 @@
                                         },
                                         "children": [
                                             {
-                                                "type": "basic",
-                                                "name": "Span",
-                                                "text": "$t:sirsoft-ecommerce.admin.personal_payment_detail.meta.payment_number:"
-                                            },
-                                            {
+                                                "id": "header_payment_number",
                                                 "type": "basic",
                                                 "name": "Span",
                                                 "props": {
-                                                    "className": "ecommerce:font-medium ecommerce-text-primary"
+                                                    "className": "ecommerce:font-semibold ecommerce-text-primary"
                                                 },
-                                                "text": "PP20251028-005"
+                                                "text": "{{personalPayment?.data?.payment_number ?? ''}}"
                                             },
                                             {
-                                                "type": "basic",
-                                                "name": "Span",
+                                                "id": "header_status_badge",
+                                                "type": "composite",
+                                                "name": "Badge",
                                                 "props": {
-                                                    "className": "ecommerce-text-muted"
+                                                    "variant": "{{personalPayment?.data?.status_variant === 'neutral' ? 'secondary' : (personalPayment?.data?.status_variant ?? 'secondary')}}"
                                                 },
-                                                "text": "|"
-                                            },
-                                            {
-                                                "type": "basic",
-                                                "name": "Span",
-                                                "text": "$t:sirsoft-ecommerce.admin.personal_payment_detail.meta.created_at:"
-                                            },
-                                            {
-                                                "type": "basic",
-                                                "name": "Span",
-                                                "props": {
-                                                    "className": "ecommerce:font-medium ecommerce-text-primary"
-                                                },
-                                                "text": "2025-10-28 09:15:30"
+                                                "text": "{{personalPayment?.data?.status_label ?? ''}}"
                                             },
                                             {
                                                 "type": "basic",
@@ -110,15 +265,33 @@
                                             {
                                                 "type": "basic",
                                                 "name": "Span",
-                                                "text": "$t:sirsoft-ecommerce.admin.personal_payment_detail.meta.status:"
+                                                "text": "$t:sirsoft-ecommerce.admin.personal_payment_detail.meta.created_at"
                                             },
                                             {
                                                 "type": "basic",
                                                 "name": "Span",
                                                 "props": {
-                                                    "className": "ecommerce-badge ecommerce-badge-yellow"
+                                                    "className": "ecommerce-text-primary"
                                                 },
-                                                "text": "$t:sirsoft-ecommerce.admin.personal_payment.status.pending"
+                                                "text": "{{personalPayment?.data?.created_at ?? '-'}}"
+                                            },
+                                            {
+                                                "type": "basic",
+                                                "name": "Span",
+                                                "if": "{{!!personalPayment?.data?.creator_name}}",
+                                                "props": {
+                                                    "className": "ecommerce-text-muted"
+                                                },
+                                                "text": "·"
+                                            },
+                                            {
+                                                "type": "basic",
+                                                "name": "Span",
+                                                "if": "{{!!personalPayment?.data?.creator_name}}",
+                                                "props": {
+                                                    "className": "ecommerce-text-primary"
+                                                },
+                                                "text": "{{personalPayment?.data?.creator_name ?? ''}}"
                                             }
                                         ]
                                     }
@@ -129,33 +302,248 @@
                                 "type": "basic",
                                 "name": "Div",
                                 "props": {
-                                    "className": "ecommerce-flex-center ecommerce:gap-2 ecommerce:flex-shrink-0"
+                                    "className": "ecommerce:flex ecommerce:flex-wrap ecommerce:items-center ecommerce:gap-2"
                                 },
                                 "children": [
                                     {
+                                        "id": "list_button",
                                         "type": "basic",
-                                        "name": "Button",
+                                        "name": "A",
+                                        "actions": [
+                                            {
+                                                "comment": "목록으로 — 주소를 href 로 가진 링크라 새 탭 열기도 같은 곳으로 간다. 목록에서 이고 온 쪽·필터를 그대로 돌려준다",
+                                                "type": "click",
+                                                "handler": "navigate",
+                                                "params": {
+                                                    "mergeQuery": true,
+                                                    "query": {}
+                                                }
+                                            }
+                                        ],
                                         "props": {
-                                            "type": "button",
-                                            "className": "ecommerce-btn ecommerce-btn-outline"
+                                            "href": "/admin/ecommerce/personal-payment",
+                                            "mergeQuery": true,
+                                            "className": "ecommerce-btn ecommerce-btn-outline ecommerce:whitespace-nowrap"
                                         },
                                         "text": "$t:sirsoft-ecommerce.admin.personal_payment_detail.actions.list"
                                     },
                                     {
+                                        "id": "copy_button",
                                         "type": "basic",
-                                        "name": "Button",
+                                        "name": "A",
+                                        "if": "{{personalPayment?.data?.abilities?.can_copy === true}}",
+                                        "actions": [
+                                            {
+                                                "comment": "복제해서 새로 만들기 — 작성 화면이 `?copy=` 로 받는 사람·내용·금액·수단·원 주문을 채우고 기한은 기본값으로 둔다(만료·취소 건을 되살리지 않고 새로 받는 길)",
+                                                "type": "click",
+                                                "handler": "navigate"
+                                            }
+                                        ],
                                         "props": {
-                                            "type": "button",
-                                            "className": "ecommerce-btn ecommerce-btn-outline"
+                                            "href": "/admin/ecommerce/personal-payment-create?copy={{personalPayment?.data?.payment_number}}",
+                                            "className": "ecommerce-btn ecommerce-btn-outline ecommerce:whitespace-nowrap"
                                         },
-                                        "text": "$t:sirsoft-ecommerce.admin.personal_payment_detail.actions.edit"
+                                        "text": "$t:sirsoft-ecommerce.admin.personal_payment_detail.actions.copy"
                                     },
                                     {
+                                        "comment": "[수정] 은 늘 보인다. 고칠 수 없으면 잠그고 이유를 툴팁(title)으로 보인다 — 잠긴 버튼은 마우스 이벤트를 받지 않아 이유를 감싸는 칸에 단다",
+                                        "id": "edit_button_wrapper",
+                                        "type": "basic",
+                                        "name": "Span",
+                                        "props": {
+                                            "title": "{{personalPayment?.data?.abilities?.can_edit === true ? '' : (personalPayment?.data?.edit_block_reason ? $t('sirsoft-ecommerce.admin.personal_payment.common.edit_block_reason.' + personalPayment.data.edit_block_reason) : $t('sirsoft-ecommerce.admin.personal_payment_detail.actions.edit_no_permission'))}}",
+                                            "className": "ecommerce:inline-flex"
+                                        },
+                                        "children": [
+                                            {
+                                                "id": "edit_button",
+                                                "type": "basic",
+                                                "name": "A",
+                                                "actions": [
+                                                    {
+                                                        "comment": "수정 화면으로(링크의 주소). 같은 작성 레이아웃이 `route.id` 로 수정 모드가 된다",
+                                                        "type": "click",
+                                                        "handler": "navigate",
+                                                        "params": {
+                                                            "mergeQuery": true,
+                                                            "query": {}
+                                                        }
+                                                    }
+                                                ],
+                                                "props": {
+                                                    "href": "/admin/ecommerce/personal-payment/{{personalPayment?.data?.payment_number}}/edit",
+                                                    "mergeQuery": true,
+                                                    "className": "ecommerce-button ecommerce-btn ecommerce-btn-outline ecommerce:whitespace-nowrap ecommerce:aria-disabled:opacity-50 ecommerce:aria-disabled:cursor-not-allowed",
+                                                    "disabled": "{{personalPayment?.data?.abilities?.can_edit !== true}}"
+                                                },
+                                                "children": [
+                                                    {
+                                                        "type": "basic",
+                                                        "name": "Icon",
+                                                        "if": "{{personalPayment?.data?.abilities?.can_edit !== true}}",
+                                                        "props": {
+                                                            "name": "lock",
+                                                            "size": "sm"
+                                                        }
+                                                    },
+                                                    {
+                                                        "type": "basic",
+                                                        "name": "Span",
+                                                        "text": "$t:sirsoft-ecommerce.admin.personal_payment_detail.actions.edit"
+                                                    }
+                                                ]
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "id": "cancel_button",
                                         "type": "basic",
                                         "name": "Button",
+                                        "if": "{{personalPayment?.data?.abilities?.can_cancel === true}}",
+                                        "actions": [
+                                            {
+                                                "comment": "결제 전 취소 — 가상계좌 입금 대기면 서버가 PG 계좌 닫기를 함께 한다. 되돌릴 수 없어 확인을 받는다",
+                                                "type": "click",
+                                                "handler": "sequence",
+                                                "actions": [
+                                                    {
+                                                        "handler": "setState",
+                                                        "params": {
+                                                            "target": "local",
+                                                            "isBusy": true
+                                                        }
+                                                    },
+                                                    {
+                                                        "handler": "apiCall",
+                                                        "target": "/api/modules/sirsoft-ecommerce/admin/personal-payments/{{route.id}}/cancel",
+                                                        "auth_required": true,
+                                                        "params": {
+                                                            "method": "POST"
+                                                        },
+                                                        "onSuccess": [
+                                                            {
+                                                                "handler": "setState",
+                                                                "params": {
+                                                                    "target": "local",
+                                                                    "isBusy": false
+                                                                }
+                                                            },
+                                                            {
+                                                                "handler": "refetchDataSource",
+                                                                "params": {
+                                                                    "dataSourceId": "personalPayment"
+                                                                }
+                                                            },
+                                                            {
+                                                                "handler": "refetchDataSource",
+                                                                "params": {
+                                                                    "dataSourceId": "personalPaymentLogs"
+                                                                }
+                                                            },
+                                                            {
+                                                                "handler": "toast",
+                                                                "params": {
+                                                                    "type": "success",
+                                                                    "message": "{{response?.message ?? '$t:sirsoft-ecommerce.admin.personal_payment_detail.toast.cancelled'}}"
+                                                                }
+                                                            }
+                                                        ],
+                                                        "onError": [
+                                                            {
+                                                                "handler": "setState",
+                                                                "params": {
+                                                                    "target": "local",
+                                                                    "isBusy": false
+                                                                }
+                                                            },
+                                                            {
+                                                                "handler": "toast",
+                                                                "params": {
+                                                                    "type": "error",
+                                                                    "message": "{{error.message}}"
+                                                                }
+                                                            }
+                                                        ]
+                                                    }
+                                                ],
+                                                "confirm": "$t:sirsoft-ecommerce.admin.personal_payment_detail.confirm.cancel"
+                                            }
+                                        ],
                                         "props": {
                                             "type": "button",
-                                            "className": "ecommerce-btn ecommerce-btn-primary ecommerce:bg-red-600 ecommerce:dark:bg-red-700 ecommerce:hover:bg-red-700 ecommerce:dark:hover:bg-red-800 ecommerce:text-white ecommerce:dark:text-white"
+                                            "className": "ecommerce-btn ecommerce-btn-outline ecommerce:whitespace-nowrap",
+                                            "disabled": "{{_local.isBusy === true}}"
+                                        },
+                                        "text": "$t:sirsoft-ecommerce.admin.personal_payment_detail.actions.cancel"
+                                    },
+                                    {
+                                        "id": "delete_button",
+                                        "type": "basic",
+                                        "name": "Button",
+                                        "if": "{{personalPayment?.data?.abilities?.can_delete === true}}",
+                                        "actions": [
+                                            {
+                                                "comment": "삭제 — 결제 기록이 한 번도 없는 건만 서버가 허락한다(S5). 지운 뒤에는 볼 것이 없으니 목록으로 간다",
+                                                "type": "click",
+                                                "handler": "sequence",
+                                                "actions": [
+                                                    {
+                                                        "handler": "setState",
+                                                        "params": {
+                                                            "target": "local",
+                                                            "isBusy": true
+                                                        }
+                                                    },
+                                                    {
+                                                        "handler": "apiCall",
+                                                        "target": "/api/modules/sirsoft-ecommerce/admin/personal-payments/{{route.id}}",
+                                                        "auth_required": true,
+                                                        "params": {
+                                                            "method": "DELETE"
+                                                        },
+                                                        "onSuccess": [
+                                                            {
+                                                                "handler": "toast",
+                                                                "params": {
+                                                                    "type": "success",
+                                                                    "message": "{{response?.message ?? '$t:sirsoft-ecommerce.admin.personal_payment_detail.toast.deleted'}}"
+                                                                }
+                                                            },
+                                                            {
+                                                                "handler": "navigate",
+                                                                "params": {
+                                                                    "path": "/admin/ecommerce/personal-payment",
+                                                                    "replace": true,
+                                                                    "mergeQuery": true,
+                                                                    "query": {}
+                                                                }
+                                                            }
+                                                        ],
+                                                        "onError": [
+                                                            {
+                                                                "handler": "setState",
+                                                                "params": {
+                                                                    "target": "local",
+                                                                    "isBusy": false
+                                                                }
+                                                            },
+                                                            {
+                                                                "handler": "toast",
+                                                                "params": {
+                                                                    "type": "error",
+                                                                    "message": "{{error.message}}"
+                                                                }
+                                                            }
+                                                        ]
+                                                    }
+                                                ],
+                                                "confirm": "$t:sirsoft-ecommerce.admin.personal_payment_detail.confirm.delete"
+                                            }
+                                        ],
+                                        "props": {
+                                            "type": "button",
+                                            "className": "ecommerce-btn ecommerce-btn-danger ecommerce:whitespace-nowrap",
+                                            "disabled": "{{_local.isBusy === true}}"
                                         },
                                         "text": "$t:sirsoft-ecommerce.admin.personal_payment_detail.actions.delete"
                                     }
@@ -164,1304 +552,269 @@
                         ]
                     },
                     {
-                        "id": "product_info_card",
+                        "comment": "고칠 수 없는 이유 — 툴팁만으로는 터치 화면에서 보이지 않아 머리 아래 한 줄로도 적는다",
+                        "id": "edit_block_hint",
                         "type": "basic",
-                        "name": "Div",
+                        "name": "P",
+                        "if": "{{!!personalPayment?.data?.edit_block_reason && personalPayment?.data?.abilities?.can_update === true}}",
                         "props": {
-                            "className": "ecommerce-admin-card ecommerce:mb-6"
+                            "className": "ecommerce-text-hint ecommerce:mb-4"
                         },
-                        "children": [
-                            {
-                                "id": "product_header",
-                                "type": "basic",
-                                "name": "Div",
-                                "props": {
-                                    "className": "ecommerce-flex-start ecommerce:justify-between ecommerce:mb-4"
-                                },
-                                "children": [
-                                    {
-                                        "type": "basic",
-                                        "name": "Div",
-                                        "children": [
-                                            {
-                                                "type": "basic",
-                                                "name": "Div",
-                                                "props": {
-                                                    "className": "ecommerce:text-lg ecommerce:font-semibold ecommerce-text-heading"
-                                                },
-                                                "text": "$t:sirsoft-ecommerce.admin.sample.products.standard_membership_6m"
-                                            },
-                                            {
-                                                "type": "basic",
-                                                "name": "Div",
-                                                "props": {
-                                                    "className": "ecommerce:text-xl ecommerce:font-bold ecommerce-text-heading ecommerce:mt-1"
-                                                },
-                                                "text": "₩60,000"
-                                            }
-                                        ]
-                                    },
-                                    {
-                                        "type": "basic",
-                                        "name": "Span",
-                                        "props": {
-                                            "className": "ecommerce-badge ecommerce-badge-yellow"
-                                        },
-                                        "text": "$t:sirsoft-ecommerce.admin.personal_payment.status.pending"
-                                    }
-                                ]
-                            },
-                            {
-                                "id": "payment_info_grid",
-                                "type": "basic",
-                                "name": "Div",
-                                "props": {
-                                    "className": "ecommerce:border-t ecommerce:border-gray-200 ecommerce:dark:border-gray-700 ecommerce:pt-4"
-                                },
-                                "children": [
-                                    {
-                                        "type": "basic",
-                                        "name": "Div",
-                                        "props": {
-                                            "className": "ecommerce:flex ecommerce:flex-wrap ecommerce:gap-x-8 ecommerce:gap-y-2 ecommerce:text-sm ecommerce:mb-2"
-                                        },
-                                        "children": [
-                                            {
-                                                "type": "basic",
-                                                "name": "Div",
-                                                "props": {
-                                                    "className": "ecommerce-flex-center ecommerce:gap-2"
-                                                },
-                                                "children": [
-                                                    {
-                                                        "type": "basic",
-                                                        "name": "Span",
-                                                        "props": {
-                                                            "className": "ecommerce-text-secondary"
-                                                        },
-                                                        "text": "$t:sirsoft-ecommerce.admin.personal_payment_detail.product_info.paid_at"
-                                                    },
-                                                    {
-                                                        "type": "basic",
-                                                        "name": "Span",
-                                                        "props": {
-                                                            "className": "ecommerce-tone-error ecommerce:font-medium"
-                                                        },
-                                                        "text": "2025-10-27 16:50:10"
-                                                    }
-                                                ]
-                                            },
-                                            {
-                                                "type": "basic",
-                                                "name": "Div",
-                                                "props": {
-                                                    "className": "ecommerce-flex-center ecommerce:gap-2"
-                                                },
-                                                "children": [
-                                                    {
-                                                        "type": "basic",
-                                                        "name": "Span",
-                                                        "props": {
-                                                            "className": "ecommerce-text-secondary"
-                                                        },
-                                                        "text": "$t:sirsoft-ecommerce.admin.personal_payment_detail.product_info.payment_method"
-                                                    },
-                                                    {
-                                                        "type": "basic",
-                                                        "name": "Span",
-                                                        "props": {
-                                                            "className": "ecommerce-text-heading"
-                                                        },
-                                                        "text": "$t:sirsoft-ecommerce.admin.personal_payment.filter.kakao_pay"
-                                                    }
-                                                ]
-                                            },
-                                            {
-                                                "type": "basic",
-                                                "name": "Div",
-                                                "props": {
-                                                    "className": "ecommerce-flex-center ecommerce:gap-2"
-                                                },
-                                                "children": [
-                                                    {
-                                                        "type": "basic",
-                                                        "name": "Span",
-                                                        "props": {
-                                                            "className": "ecommerce-text-secondary"
-                                                        },
-                                                        "text": "$t:sirsoft-ecommerce.admin.personal_payment_detail.product_info.payer_name"
-                                                    },
-                                                    {
-                                                        "type": "basic",
-                                                        "name": "Span",
-                                                        "props": {
-                                                            "className": "ecommerce-text-heading"
-                                                        },
-                                                        "text": "$t:sirsoft-ecommerce.admin.sample.people.kim_jiyoung"
-                                                    }
-                                                ]
-                                            }
-                                        ]
-                                    },
-                                    {
-                                        "type": "basic",
-                                        "name": "Div",
-                                        "props": {
-                                            "className": "ecommerce:flex ecommerce:flex-wrap ecommerce:gap-x-8 ecommerce:gap-y-2 ecommerce:text-sm ecommerce:mb-3"
-                                        },
-                                        "children": [
-                                            {
-                                                "type": "basic",
-                                                "name": "Div",
-                                                "props": {
-                                                    "className": "ecommerce-flex-center ecommerce:gap-2"
-                                                },
-                                                "children": [
-                                                    {
-                                                        "type": "basic",
-                                                        "name": "Span",
-                                                        "props": {
-                                                            "className": "ecommerce-text-secondary"
-                                                        },
-                                                        "text": "$t:sirsoft-ecommerce.admin.personal_payment_detail.product_info.approval_number"
-                                                    },
-                                                    {
-                                                        "type": "basic",
-                                                        "name": "Span",
-                                                        "props": {
-                                                            "className": "ecommerce-text-heading"
-                                                        },
-                                                        "text": "45678912"
-                                                    }
-                                                ]
-                                            },
-                                            {
-                                                "type": "basic",
-                                                "name": "Div",
-                                                "props": {
-                                                    "className": "ecommerce-flex-center ecommerce:gap-2"
-                                                },
-                                                "children": [
-                                                    {
-                                                        "type": "basic",
-                                                        "name": "Span",
-                                                        "props": {
-                                                            "className": "ecommerce-text-secondary"
-                                                        },
-                                                        "text": "$t:sirsoft-ecommerce.admin.personal_payment_detail.product_info.transaction_id"
-                                                    },
-                                                    {
-                                                        "type": "basic",
-                                                        "name": "Span",
-                                                        "props": {
-                                                            "className": "ecommerce-text-heading"
-                                                        },
-                                                        "text": "TID20251027165234567"
-                                                    }
-                                                ]
-                                            }
-                                        ]
-                                    },
-                                    {
-                                        "type": "basic",
-                                        "name": "Span",
-                                        "props": {
-                                            "className": "ecommerce-flex-center ecommerce:text-sm ecommerce:text-blue-600 ecommerce:dark:text-blue-400 ecommerce:hover:underline ecommerce:gap-1"
-                                        },
-                                        "children": [
-                                            {
-                                                "type": "basic",
-                                                "name": "Icon",
-                                                "props": {
-                                                    "name": "file-text",
-                                                    "className": "ecommerce:text-base"
-                                                }
-                                            },
-                                            {
-                                                "type": "basic",
-                                                "name": "Span",
-                                                "text": "$t:sirsoft-ecommerce.admin.personal_payment_detail.product_info.view_receipt"
-                                            }
-                                        ]
-                                    }
-                                ]
-                            },
-                            {
-                                "id": "status_alert",
-                                "type": "basic",
-                                "name": "Div",
-                                "props": {
-                                    "className": "ecommerce-alert-warning"
-                                },
-                                "children": [
-                                    {
-                                        "type": "basic",
-                                        "name": "Icon",
-                                        "props": {
-                                            "name": "clock",
-                                            "className": "ecommerce:text-xl ecommerce:text-yellow-700 ecommerce:dark:text-yellow-400 ecommerce:flex-shrink-0"
-                                        }
-                                    },
-                                    {
-                                        "type": "basic",
-                                        "name": "Span",
-                                        "props": {
-                                            "className": "ecommerce-tone-warning-soft ecommerce:text-xs"
-                                        },
-                                        "text": "$t:sirsoft-ecommerce.admin.personal_payment_detail.status_message.pending"
-                                    }
-                                ]
-                            }
-                        ]
+                        "text": "{{$t('sirsoft-ecommerce.admin.personal_payment.common.edit_block_reason.' + (personalPayment?.data?.edit_block_reason ?? ''))}}"
                     },
                     {
-                        "id": "info_cards_grid",
+                        "comment": "작성·수정 뒤 안내 줄(H-2b). 진입 때 `query.after` 를 지역 상태로 옮겨 두고 그 값으로 그린다. 고객이 보는 값이 바뀌었으면 「다시 보낼까요?」, 받는 사람만 바뀌었으면 「새 받는 사람에게」, 새로 만들었으면 「링크를 보낼까요?」. 메모·원 주문만 바뀌면 작성 화면이 `after` 를 싣지 않는다",
+                        "id": "after_save_banner",
                         "type": "basic",
                         "name": "Div",
+                        "if": "{{!!_local.afterNotice && _local.afterBannerClosed !== true && personalPayment?.data?.abilities?.can_send === true}}",
                         "responsive": {
                             "768-": {
-                                "props": {
-                                    "className": "ecommerce:grid ecommerce:grid-cols-2 ecommerce:gap-4 ecommerce:mb-6"
-                                }
+                                "classMerge": "ecommerce:flex-row ecommerce:items-center ecommerce:justify-between"
                             }
                         },
                         "props": {
-                            "className": "ecommerce:grid ecommerce:grid-cols-1 ecommerce:gap-4 ecommerce:mb-6"
+                            "role": "status",
+                            "className": "ecommerce-alert-info ecommerce:flex ecommerce:flex-col ecommerce:gap-3 ecommerce:mb-6"
                         },
                         "children": [
                             {
-                                "id": "member_info_card",
                                 "type": "basic",
-                                "name": "Div",
+                                "name": "Span",
                                 "props": {
-                                    "className": "ecommerce-admin-card"
+                                    "className": "ecommerce:text-sm"
                                 },
-                                "children": [
-                                    {
-                                        "type": "basic",
-                                        "name": "Div",
-                                        "props": {
-                                            "className": "ecommerce-flex-center ecommerce:gap-2 ecommerce:mb-4"
-                                        },
-                                        "children": [
-                                            {
-                                                "type": "basic",
-                                                "name": "Icon",
-                                                "props": {
-                                                    "name": "user",
-                                                    "className": "ecommerce:text-xl ecommerce-icon-muted ecommerce-text-muted"
-                                                }
-                                            },
-                                            {
-                                                "type": "basic",
-                                                "name": "H3",
-                                                "props": {
-                                                    "className": "ecommerce-card-title"
-                                                },
-                                                "text": "$t:sirsoft-ecommerce.admin.personal_payment_detail.member_info.title"
-                                            }
-                                        ]
-                                    },
-                                    {
-                                        "type": "basic",
-                                        "name": "Div",
-                                        "props": {
-                                            "className": "ecommerce-grid-2col"
-                                        },
-                                        "children": [
-                                            {
-                                                "type": "basic",
-                                                "name": "Div",
-                                                "children": [
-                                                    {
-                                                        "type": "basic",
-                                                        "name": "Div",
-                                                        "props": {
-                                                            "className": "ecommerce-text-label-subtle ecommerce:text-xs ecommerce:mb-1"
-                                                        },
-                                                        "text": "$t:sirsoft-ecommerce.admin.personal_payment_detail.member_info.name"
-                                                    },
-                                                    {
-                                                        "type": "basic",
-                                                        "name": "Div",
-                                                        "props": {
-                                                            "className": "ecommerce-text-heading"
-                                                        },
-                                                        "text": "$t:sirsoft-ecommerce.admin.sample.people.jung_sujin"
-                                                    }
-                                                ]
-                                            },
-                                            {
-                                                "type": "basic",
-                                                "name": "Div",
-                                                "children": [
-                                                    {
-                                                        "type": "basic",
-                                                        "name": "Div",
-                                                        "props": {
-                                                            "className": "ecommerce-text-label-subtle ecommerce:text-xs ecommerce:mb-1"
-                                                        },
-                                                        "text": "$t:sirsoft-ecommerce.admin.personal_payment_detail.member_info.member_id"
-                                                    },
-                                                    {
-                                                        "type": "basic",
-                                                        "name": "Div",
-                                                        "props": {
-                                                            "className": "ecommerce-flex-center ecommerce:gap-1"
-                                                        },
-                                                        "children": [
-                                                            {
-                                                                "type": "basic",
-                                                                "name": "Span",
-                                                                "props": {
-                                                                    "className": "ecommerce:text-blue-600 ecommerce:dark:text-blue-400 ecommerce:hover:underline"
-                                                                },
-                                                                "text": "user005"
-                                                            },
-                                                            {
-                                                                "type": "basic",
-                                                                "name": "Icon",
-                                                                "props": {
-                                                                    "name": "external-link",
-                                                                    "className": "ecommerce:text-xs ecommerce:text-blue-600 ecommerce:dark:text-blue-400"
-                                                                }
-                                                            }
-                                                        ]
-                                                    }
-                                                ]
-                                            },
-                                            {
-                                                "type": "basic",
-                                                "name": "Div",
-                                                "children": [
-                                                    {
-                                                        "type": "basic",
-                                                        "name": "Div",
-                                                        "props": {
-                                                            "className": "ecommerce-text-label-subtle ecommerce:text-xs ecommerce:mb-1"
-                                                        },
-                                                        "text": "$t:sirsoft-ecommerce.admin.personal_payment_detail.member_info.email"
-                                                    },
-                                                    {
-                                                        "type": "basic",
-                                                        "name": "Div",
-                                                        "props": {
-                                                            "className": "ecommerce-text-heading"
-                                                        },
-                                                        "text": "jung@example.com"
-                                                    }
-                                                ]
-                                            },
-                                            {
-                                                "type": "basic",
-                                                "name": "Div",
-                                                "children": [
-                                                    {
-                                                        "type": "basic",
-                                                        "name": "Div",
-                                                        "props": {
-                                                            "className": "ecommerce-text-label-subtle ecommerce:text-xs ecommerce:mb-1"
-                                                        },
-                                                        "text": "$t:sirsoft-ecommerce.admin.personal_payment_detail.member_info.phone"
-                                                    },
-                                                    {
-                                                        "type": "basic",
-                                                        "name": "Div",
-                                                        "props": {
-                                                            "className": "ecommerce-text-heading"
-                                                        },
-                                                        "text": "010-5678-9012"
-                                                    }
-                                                ]
-                                            }
-                                        ]
-                                    }
-                                ]
+                                "text": "{{$t('sirsoft-ecommerce.admin.personal_payment_detail.after_banner.' + (_local.afterNotice || 'created'))}}"
                             },
                             {
-                                "id": "payment_detail_card",
                                 "type": "basic",
                                 "name": "Div",
                                 "props": {
-                                    "className": "ecommerce-admin-card"
+                                    "className": "ecommerce:flex ecommerce:gap-2 ecommerce:shrink-0"
                                 },
                                 "children": [
                                     {
+                                        "id": "after_banner_send_button",
                                         "type": "basic",
-                                        "name": "Div",
-                                        "props": {
-                                            "className": "ecommerce-flex-center ecommerce:gap-2 ecommerce:mb-4"
-                                        },
-                                        "children": [
+                                        "name": "Button",
+                                        "actions": [
                                             {
-                                                "type": "basic",
-                                                "name": "Icon",
-                                                "props": {
-                                                    "name": "globe",
-                                                    "className": "ecommerce:text-xl ecommerce-icon-muted ecommerce-text-muted"
-                                                }
-                                            },
-                                            {
-                                                "type": "basic",
-                                                "name": "H3",
-                                                "props": {
-                                                    "className": "ecommerce-card-title"
-                                                },
-                                                "text": "$t:sirsoft-ecommerce.admin.personal_payment_detail.payment_detail.title"
+                                                "comment": "발송 창 — 수정 뒤 다시 보내기면 알림 머리줄 「요청 내용이 바뀌었습니다」 를 붙이도록 is_updated 를 켠다",
+                                                "type": "click",
+                                                "handler": "sequence",
+                                                "actions": [
+                                                    {
+                                                        "handler": "setState",
+                                                        "params": {
+                                                            "target": "global",
+                                                            "ppSend": "{{ { isUpdated: _local.afterNotice === 'updated_customer' } }}"
+                                                        }
+                                                    },
+                                                    {
+                                                        "actionRef": "openSendModal"
+                                                    }
+                                                ]
                                             }
-                                        ]
+                                        ],
+                                        "props": {
+                                            "type": "button",
+                                            "className": "ecommerce-btn ecommerce-btn-primary ecommerce-btn-sm"
+                                        },
+                                        "text": "{{$t('sirsoft-ecommerce.admin.personal_payment_detail.after_banner.send_' + (_local.afterNotice === 'updated_customer' ? 'again' : 'now'))}}"
                                     },
                                     {
+                                        "id": "after_banner_close_button",
                                         "type": "basic",
-                                        "name": "Div",
-                                        "props": {
-                                            "className": "ecommerce-grid-2col"
-                                        },
-                                        "children": [
+                                        "name": "Button",
+                                        "actions": [
                                             {
-                                                "type": "basic",
-                                                "name": "Div",
-                                                "children": [
-                                                    {
-                                                        "type": "basic",
-                                                        "name": "Div",
-                                                        "props": {
-                                                            "className": "ecommerce-text-label-subtle ecommerce:text-xs ecommerce:mb-1"
-                                                        },
-                                                        "text": "$t:sirsoft-ecommerce.admin.personal_payment_detail.payment_detail.payment_number"
-                                                    },
-                                                    {
-                                                        "type": "basic",
-                                                        "name": "Div",
-                                                        "props": {
-                                                            "className": "ecommerce-text-heading"
-                                                        },
-                                                        "text": "PP20251028-005"
-                                                    }
-                                                ]
-                                            },
-                                            {
-                                                "type": "basic",
-                                                "name": "Div",
-                                                "children": [
-                                                    {
-                                                        "type": "basic",
-                                                        "name": "Div",
-                                                        "props": {
-                                                            "className": "ecommerce-text-label-subtle ecommerce:text-xs ecommerce:mb-1"
-                                                        },
-                                                        "text": "$t:sirsoft-ecommerce.admin.personal_payment_detail.payment_detail.order_number"
-                                                    },
-                                                    {
-                                                        "type": "basic",
-                                                        "name": "Div",
-                                                        "props": {
-                                                            "className": "ecommerce-flex-center ecommerce:gap-1"
-                                                        },
-                                                        "children": [
-                                                            {
-                                                                "type": "basic",
-                                                                "name": "Span",
-                                                                "props": {
-                                                                    "className": "ecommerce:text-blue-600 ecommerce:dark:text-blue-400 ecommerce:hover:underline"
-                                                                },
-                                                                "text": "ORD20251028-5678"
-                                                            },
-                                                            {
-                                                                "type": "basic",
-                                                                "name": "Icon",
-                                                                "props": {
-                                                                    "name": "external-link",
-                                                                    "className": "ecommerce:text-xs ecommerce:text-blue-600 ecommerce:dark:text-blue-400"
-                                                                }
-                                                            }
-                                                        ]
-                                                    }
-                                                ]
-                                            },
-                                            {
-                                                "type": "basic",
-                                                "name": "Div",
-                                                "children": [
-                                                    {
-                                                        "type": "basic",
-                                                        "name": "Div",
-                                                        "props": {
-                                                            "className": "ecommerce-text-label-subtle ecommerce:text-xs ecommerce:mb-1"
-                                                        },
-                                                        "text": "$t:sirsoft-ecommerce.admin.personal_payment_detail.payment_detail.created_at"
-                                                    },
-                                                    {
-                                                        "type": "basic",
-                                                        "name": "Div",
-                                                        "props": {
-                                                            "className": "ecommerce-text-heading"
-                                                        },
-                                                        "text": "2025-10-28 09:15:30"
-                                                    }
-                                                ]
-                                            },
-                                            {
-                                                "type": "basic",
-                                                "name": "Div",
-                                                "children": [
-                                                    {
-                                                        "type": "basic",
-                                                        "name": "Div",
-                                                        "props": {
-                                                            "className": "ecommerce-text-label-subtle ecommerce:text-xs ecommerce:mb-1"
-                                                        },
-                                                        "text": "$t:sirsoft-ecommerce.admin.personal_payment_detail.payment_detail.expired_at"
-                                                    },
-                                                    {
-                                                        "type": "basic",
-                                                        "name": "Div",
-                                                        "props": {
-                                                            "className": "ecommerce-text-heading"
-                                                        },
-                                                        "text": "2025-11-04 09:15:30"
-                                                    }
-                                                ]
+                                                "comment": "닫기 — 이 화면에 있는 동안만 숨긴다",
+                                                "type": "click",
+                                                "handler": "setState",
+                                                "params": {
+                                                    "target": "local",
+                                                    "afterBannerClosed": true
+                                                }
                                             }
-                                        ]
+                                        ],
+                                        "props": {
+                                            "type": "button",
+                                            "className": "ecommerce-btn ecommerce-btn-outline ecommerce-btn-sm"
+                                        },
+                                        "text": "$t:sirsoft-ecommerce.admin.personal_payment_detail.after_banner.close"
                                     }
                                 ]
                             }
                         ]
                     },
                     {
-                        "id": "link_memo_cards_grid",
-                        "type": "basic",
-                        "name": "Div",
+                        "comment": "상세 탭 — 주문 상세(주문정보 · 결제정보 · 클레임내역 · 활동 로그)와 같은 순서·같은 부품(_computed.ppDetailTabs). 환불내역은 주문의\n        클레임내역 자리이고 건수를 붙인다. 탭 배열과 구역 존재는 같은 조건(_computed.ppRefundsVisible = 환불 카드의 표시 조건)으로 가른다 —\n        탭만 남으면 눌러도 갈 곳이 없고, 구역만 남으면 스크롤 추적이 없는 탭을 켜려다 무시된다.\n        탭 클릭·스크롤 추적은 컴포넌트가 제 상태로 맡는다(주문 상세와 같은 방식) — `activeTabId` 는 처음 켤 탭일 뿐이다.\n        탭 막대는 `sticky-tab-nav` 로 스크롤 영역(right_content_area — 관리자 상단 바 바로 아래) 맨 위에 붙인다(주문·클레임 상세와 같은 형태).\n        이 화면 감싸개는 1023px 이하에서 여백이 16px(compact)이라 그 구간에서는 막대의 좌우 당김·안쪽 여백도 16px 로 맞춘다 — 24px 그대로면 막대가 감싸개 밖으로 8px 씩 넘친다.\n        클릭 이동 오프셋은 고정 탭 높이(넓은 화면 탭 줄 약 40px, 좁은 화면 「섹션 이동」 상자 약 66px) + 여백이다(주문 상세와 같은 값)",
+                        "id": "tab_navigation",
+                        "type": "composite",
+                        "name": "TabNavigationScroll",
                         "responsive": {
-                            "768-": {
+                            "-767": {
+                                "classMerge": "ecommerce:-mx-4 ecommerce:px-4",
                                 "props": {
-                                    "className": "ecommerce:grid ecommerce:grid-cols-2 ecommerce:gap-4 ecommerce:mb-6"
+                                    "scrollOffset": 84,
+                                    "scrollSpyOffset": 80
                                 }
+                            },
+                            "768-1023": {
+                                "classMerge": "ecommerce:-mx-4 ecommerce:px-4"
                             }
                         },
                         "props": {
-                            "className": "ecommerce:grid ecommerce:grid-cols-1 ecommerce:gap-4 ecommerce:mb-6"
-                        },
-                        "children": [
-                            {
-                                "id": "payment_link_card",
-                                "type": "basic",
-                                "name": "Div",
-                                "props": {
-                                    "className": "ecommerce-admin-card"
-                                },
-                                "children": [
-                                    {
-                                        "type": "basic",
-                                        "name": "Div",
-                                        "props": {
-                                            "className": "ecommerce-flex-center ecommerce:gap-2 ecommerce:mb-4"
-                                        },
-                                        "children": [
-                                            {
-                                                "type": "basic",
-                                                "name": "Icon",
-                                                "props": {
-                                                    "name": "link",
-                                                    "className": "ecommerce:text-xl ecommerce-icon-muted ecommerce-text-muted"
-                                                }
-                                            },
-                                            {
-                                                "type": "basic",
-                                                "name": "H3",
-                                                "props": {
-                                                    "className": "ecommerce-card-title"
-                                                },
-                                                "text": "$t:sirsoft-ecommerce.admin.personal_payment_detail.payment_link.title"
-                                            }
-                                        ]
-                                    },
-                                    {
-                                        "type": "basic",
-                                        "name": "Div",
-                                        "props": {
-                                            "className": "ecommerce-flex-center ecommerce:gap-2"
-                                        },
-                                        "children": [
-                                            {
-                                                "type": "basic",
-                                                "name": "Input",
-                                                "props": {
-                                                    "type": "text",
-                                                    "className": "ecommerce-input-readonly ecommerce:flex-1",
-                                                    "value": "https://pay.example.com/pp-jk1789mno123pqr456",
-                                                    "aria-label": "$t:sirsoft-ecommerce.admin.personal_payment_detail.payment_link.title",
-                                                    "readOnly": true
-                                                }
-                                            },
-                                            {
-                                                "type": "basic",
-                                                "name": "Button",
-                                                "props": {
-                                                    "type": "button",
-                                                    "className": "ecommerce-btn ecommerce-btn-icon",
-                                                    "title": "$t:sirsoft-ecommerce.admin.personal_payment_detail.payment_link.copy"
-                                                },
-                                                "children": [
-                                                    {
-                                                        "type": "basic",
-                                                        "name": "Icon",
-                                                        "props": {
-                                                            "name": "copy",
-                                                            "className": "ecommerce:text-xl"
-                                                        }
-                                                    }
-                                                ]
-                                            },
-                                            {
-                                                "type": "basic",
-                                                "name": "Button",
-                                                "props": {
-                                                    "aria-label": "$t:sirsoft-ecommerce.admin.personal_payment_detail.payment_link.open",
-                                                    "title": "$t:sirsoft-ecommerce.admin.personal_payment_detail.payment_link.open",
-                                                    "type": "button",
-                                                    "className": "ecommerce-btn ecommerce-btn-primary ecommerce-btn-icon ecommerce:text-white ecommerce:dark:text-gray-900 ecommerce:hover:bg-gray-800 ecommerce:dark:hover:bg-gray-100"
-                                                },
-                                                "children": [
-                                                    {
-                                                        "type": "basic",
-                                                        "name": "Icon",
-                                                        "props": {
-                                                            "name": "external-link",
-                                                            "className": "ecommerce:text-xl"
-                                                        }
-                                                    }
-                                                ]
-                                            }
-                                        ]
-                                    }
-                                ]
-                            },
-                            {
-                                "id": "memo_card",
-                                "type": "basic",
-                                "name": "Div",
-                                "props": {
-                                    "className": "ecommerce-admin-card"
-                                },
-                                "children": [
-                                    {
-                                        "type": "basic",
-                                        "name": "Div",
-                                        "props": {
-                                            "className": "ecommerce-flex-between ecommerce:mb-4"
-                                        },
-                                        "children": [
-                                            {
-                                                "type": "basic",
-                                                "name": "Div",
-                                                "props": {
-                                                    "className": "ecommerce-flex-center ecommerce:gap-2"
-                                                },
-                                                "children": [
-                                                    {
-                                                        "type": "basic",
-                                                        "name": "Icon",
-                                                        "props": {
-                                                            "name": "file-text",
-                                                            "className": "ecommerce:text-xl ecommerce-icon-muted ecommerce-text-muted"
-                                                        }
-                                                    },
-                                                    {
-                                                        "type": "basic",
-                                                        "name": "H3",
-                                                        "props": {
-                                                            "className": "ecommerce-card-title"
-                                                        },
-                                                        "text": "$t:sirsoft-ecommerce.admin.personal_payment_detail.memo.title"
-                                                    }
-                                                ]
-                                            },
-                                            {
-                                                "type": "basic",
-                                                "name": "Button",
-                                                "props": {
-                                                    "type": "button",
-                                                    "className": "ecommerce-flex-center ecommerce:text-sm ecommerce:text-blue-600 ecommerce:dark:text-blue-400 ecommerce:hover:underline ecommerce:gap-1"
-                                                },
-                                                "children": [
-                                                    {
-                                                        "type": "basic",
-                                                        "name": "Icon",
-                                                        "props": {
-                                                            "name": "pen",
-                                                            "className": "ecommerce:text-base"
-                                                        }
-                                                    },
-                                                    {
-                                                        "type": "basic",
-                                                        "name": "Span",
-                                                        "text": "$t:sirsoft-ecommerce.admin.personal_payment_detail.memo.edit"
-                                                    }
-                                                ]
-                                            }
-                                        ]
-                                    },
-                                    {
-                                        "type": "basic",
-                                        "name": "Div",
-                                        "props": {
-                                            "className": "ecommerce:bg-gray-50 ecommerce:dark:bg-gray-800 ecommerce:rounded-lg ecommerce:p-3 ecommerce:text-sm ecommerce-text-secondary ecommerce:min-h-[60px]"
-                                        },
-                                        "text": "$t:sirsoft-ecommerce.admin.sample.misc.vbank_issued_waiting"
-                                    }
-                                ]
-                            }
-                        ]
+                            "className": "ecommerce-sticky-tab-nav ecommerce-tab-nav-default",
+                            "activeTabId": "{{_local.activeDetailTab ?? 'basic_info'}}",
+                            "enableScrollSpy": true,
+                            "scrollContainerId": "right_content_area",
+                            "scrollOffset": 56,
+                            "scrollSpyOffset": 56,
+                            "sectionIdPrefix": "section_",
+                            "tabs": "{{_computed.ppDetailTabs ?? []}}"
+                        }
                     },
                     {
-                        "id": "log_section",
+                        "id": "tab_content_area",
                         "type": "basic",
                         "name": "Div",
                         "props": {
-                            "className": "ecommerce-admin-card"
+                            "className": "ecommerce-tab-content ecommerce:flex ecommerce:flex-col"
                         },
                         "children": [
                             {
-                                "id": "log_header",
+                                "comment": "기본정보 — 요청 내용·금액·기한과 관리 메모(왼쪽 넓은 칸), 받는 사람·결제 링크(오른쪽 칸). 주문 상세 주문정보 탭이 관리자 메모를 본문 칸에 두는 것과 같다. 카드 사이 간격은 카드 자신의 아래 여백(mb-6) 하나로 둔다 — 칸에 gap 을 함께 주면 48px 로 겹친다",
+                                "id": "section_basic_info",
                                 "type": "basic",
                                 "name": "Div",
-                                "props": {
-                                    "className": "ecommerce-flex-between ecommerce:cursor-pointer"
-                                },
-                                "children": [
-                                    {
-                                        "type": "basic",
-                                        "name": "Div",
-                                        "props": {
-                                            "className": "ecommerce-flex-center ecommerce:gap-3"
-                                        },
-                                        "children": [
-                                            {
-                                                "type": "basic",
-                                                "name": "Icon",
-                                                "props": {
-                                                    "name": "calendar",
-                                                    "className": "ecommerce:text-xl ecommerce-icon-muted ecommerce-text-muted"
-                                                }
-                                            },
-                                            {
-                                                "type": "basic",
-                                                "name": "H3",
-                                                "props": {
-                                                    "className": "ecommerce-card-title"
-                                                },
-                                                "text": "$t:sirsoft-ecommerce.admin.personal_payment_detail.log.title"
-                                            },
-                                            {
-                                                "type": "basic",
-                                                "name": "Span",
-                                                "props": {
-                                                    "className": "ecommerce-badge ecommerce-badge-gray"
-                                                },
-                                                "text": "$t:sirsoft-ecommerce.admin.sample.fmt.items|count=5"
-                                            }
-                                        ]
-                                    },
-                                    {
-                                        "type": "basic",
-                                        "name": "Icon",
-                                        "props": {
-                                            "name": "chevron-down",
-                                            "className": "ecommerce:text-xl ecommerce:text-gray-500 ecommerce:dark:text-gray-500"
-                                        }
+                                "responsive": {
+                                    "1024-": {
+                                        "classMerge": "ecommerce:grid-cols-3"
                                     }
-                                ]
-                            },
-                            {
-                                "id": "log_content",
-                                "type": "basic",
-                                "name": "Div",
+                                },
                                 "props": {
-                                    "className": "ecommerce:mt-4 ecommerce:border-t ecommerce:border-gray-200 ecommerce:dark:border-gray-700 ecommerce:pt-4"
+                                    "data-section-id": "basic_info",
+                                    "className": "ecommerce:grid ecommerce:grid-cols-1 ecommerce:gap-x-6"
                                 },
                                 "children": [
                                     {
-                                        "id": "log_controls",
-                                        "type": "basic",
-                                        "name": "Div",
-                                        "props": {
-                                            "className": "ecommerce-flex-center ecommerce:flex-wrap ecommerce:justify-end ecommerce:gap-3 ecommerce:mb-4"
-                                        },
-                                        "children": [
-                                            {
-                                                "type": "basic",
-                                                "name": "Div",
-                                                "props": {
-                                                    "className": "ecommerce-flex-center ecommerce:gap-2"
-                                                },
-                                                "children": [
-                                                    {
-                                                        "type": "basic",
-                                                        "name": "Span",
-                                                        "props": {
-                                                            "className": "ecommerce:text-sm ecommerce-text-secondary"
-                                                        },
-                                                        "text": "$t:sirsoft-ecommerce.admin.personal_payment_detail.log.sort:"
-                                                    },
-                                                    {
-                                                        "type": "basic",
-                                                        "name": "Select",
-                                                        "props": {
-                                                            "className": "ecommerce:w-40",
-                                                            "value": "{{_local.logSortBy}}",
-                                                            "aria-label": "$t:sirsoft-ecommerce.admin.personal_payment_detail.log.sort",
-                                                            "options": [
-                                                                {
-                                                                    "value": "latest",
-                                                                    "label": "$t:sirsoft-ecommerce.admin.personal_payment_detail.log.sort_options.latest"
-                                                                },
-                                                                {
-                                                                    "value": "oldest",
-                                                                    "label": "$t:sirsoft-ecommerce.admin.personal_payment_detail.log.sort_options.oldest"
-                                                                }
-                                                            ]
-                                                        }
-                                                    }
-                                                ]
-                                            },
-                                            {
-                                                "type": "basic",
-                                                "name": "Div",
-                                                "props": {
-                                                    "className": "ecommerce-flex-center ecommerce:gap-2"
-                                                },
-                                                "children": [
-                                                    {
-                                                        "type": "basic",
-                                                        "name": "Span",
-                                                        "props": {
-                                                            "className": "ecommerce:text-sm ecommerce-text-secondary"
-                                                        },
-                                                        "text": "$t:sirsoft-ecommerce.admin.personal_payment_detail.log.per_page:"
-                                                    },
-                                                    {
-                                                        "type": "basic",
-                                                        "name": "Select",
-                                                        "props": {
-                                                            "className": "ecommerce:w-20",
-                                                            "value": "{{_local.logPerPage}}",
-                                                            "aria-label": "$t:sirsoft-ecommerce.admin.personal_payment_detail.log.per_page",
-                                                            "options": [
-                                                                {
-                                                                    "value": 10,
-                                                                    "label": "$t:sirsoft-ecommerce.admin.sample.fmt.items|count=10"
-                                                                },
-                                                                {
-                                                                    "value": 20,
-                                                                    "label": "$t:sirsoft-ecommerce.admin.sample.fmt.items|count=20"
-                                                                },
-                                                                {
-                                                                    "value": 50,
-                                                                    "label": "$t:sirsoft-ecommerce.admin.sample.fmt.items|count=50"
-                                                                }
-                                                            ]
-                                                        }
-                                                    }
-                                                ]
-                                            }
-                                        ]
-                                    },
-                                    {
-                                        "id": "log_table_desktop",
+                                        "id": "basic_info_main_column",
                                         "type": "basic",
                                         "name": "Div",
                                         "responsive": {
-                                            "portable": {
-                                                "props": {
-                                                    "className": "ecommerce:hidden ecommerce-hidden"
-                                                }
+                                            "1024-": {
+                                                "classMerge": "ecommerce:col-span-2"
                                             }
                                         },
                                         "props": {
-                                            "className": "ecommerce-table-container ecommerce:overflow-x-auto"
+                                            "className": "ecommerce:flex ecommerce:flex-col ecommerce:min-w-0"
                                         },
                                         "children": [
                                             {
-                                                "type": "basic",
-                                                "name": "Table",
-                                                "props": {
-                                                    "className": "ecommerce-log-table"
-                                                },
-                                                "children": [
-                                                    {
-                                                        "type": "basic",
-                                                        "name": "Thead",
-                                                        "children": [
-                                                            {
-                                                                "type": "basic",
-                                                                "name": "Tr",
-                                                                "children": [
-                                                                    {
-                                                                        "type": "basic",
-                                                                        "name": "Th",
-                                                                        "props": {
-                                                                            "className": "ecommerce:w-44"
-                                                                        },
-                                                                        "text": "$t:sirsoft-ecommerce.admin.personal_payment_detail.log.columns.processed_at"
-                                                                    },
-                                                                    {
-                                                                        "type": "basic",
-                                                                        "name": "Th",
-                                                                        "props": {
-                                                                            "className": "ecommerce:w-36"
-                                                                        },
-                                                                        "text": "$t:sirsoft-ecommerce.admin.personal_payment_detail.log.columns.processor"
-                                                                    },
-                                                                    {
-                                                                        "type": "basic",
-                                                                        "name": "Th",
-                                                                        "text": "$t:sirsoft-ecommerce.admin.personal_payment_detail.log.columns.event"
-                                                                    }
-                                                                ]
-                                                            }
-                                                        ]
-                                                    },
-                                                    {
-                                                        "type": "basic",
-                                                        "name": "Tbody",
-                                                        "children": [
-                                                            {
-                                                                "type": "basic",
-                                                                "name": "Tr",
-                                                                "children": [
-                                                                    {
-                                                                        "type": "basic",
-                                                                        "name": "Td",
-                                                                        "text": "2025-10-28 10:30:25"
-                                                                    },
-                                                                    {
-                                                                        "type": "basic",
-                                                                        "name": "Td",
-                                                                        "children": [
-                                                                            {
-                                                                                "type": "basic",
-                                                                                "name": "Span",
-                                                                                "props": {
-                                                                                    "className": "ecommerce-log-table-actor"
-                                                                                },
-                                                                                "text": "$t:sirsoft-ecommerce.admin.sample.fmt.member_with_id|name=$t:sirsoft-ecommerce.admin.sample.people.admin|id=admin"
-                                                                            }
-                                                                        ]
-                                                                    },
-                                                                    {
-                                                                        "type": "basic",
-                                                                        "name": "Td",
-                                                                        "text": "$t:sirsoft-ecommerce.admin.sample.misc.resend_payment_link"
-                                                                    }
-                                                                ]
-                                                            },
-                                                            {
-                                                                "type": "basic",
-                                                                "name": "Tr",
-                                                                "children": [
-                                                                    {
-                                                                        "type": "basic",
-                                                                        "name": "Td",
-                                                                        "text": "2025-10-28 09:15:30"
-                                                                    },
-                                                                    {
-                                                                        "type": "basic",
-                                                                        "name": "Td",
-                                                                        "children": [
-                                                                            {
-                                                                                "type": "basic",
-                                                                                "name": "Span",
-                                                                                "props": {
-                                                                                    "className": "ecommerce-log-table-actor"
-                                                                                },
-                                                                                "text": "$t:sirsoft-ecommerce.admin.sample.people.system"
-                                                                            }
-                                                                        ]
-                                                                    },
-                                                                    {
-                                                                        "type": "basic",
-                                                                        "name": "Td",
-                                                                        "text": "$t:sirsoft-ecommerce.admin.sample.misc.create_payment_link"
-                                                                    }
-                                                                ]
-                                                            },
-                                                            {
-                                                                "type": "basic",
-                                                                "name": "Tr",
-                                                                "children": [
-                                                                    {
-                                                                        "type": "basic",
-                                                                        "name": "Td",
-                                                                        "text": "2025-10-28 09:15:00"
-                                                                    },
-                                                                    {
-                                                                        "type": "basic",
-                                                                        "name": "Td",
-                                                                        "children": [
-                                                                            {
-                                                                                "type": "basic",
-                                                                                "name": "Span",
-                                                                                "props": {
-                                                                                    "className": "ecommerce-log-table-actor"
-                                                                                },
-                                                                                "text": "$t:sirsoft-ecommerce.admin.sample.fmt.member_with_id|name=$t:sirsoft-ecommerce.admin.sample.people.admin|id=admin"
-                                                                            }
-                                                                        ]
-                                                                    },
-                                                                    {
-                                                                        "type": "basic",
-                                                                        "name": "Td",
-                                                                        "text": "$t:sirsoft-ecommerce.admin.sample.misc.register_payment_request"
-                                                                    }
-                                                                ]
-                                                            }
-                                                        ]
-                                                    }
-                                                ]
+                                                "partial": "partials/admin_ecommerce_personal_payment_detail/_partial_basic_info.json"
+                                            },
+                                            {
+                                                "comment": "관리 메모 — 주문 상세처럼 기본 정보 아래(본문 칸)에 둔다. 오른쪽 칸(받는 사람·결제 링크)과 높이가 맞는다",
+                                                "partial": "partials/admin_ecommerce_personal_payment_detail/_partial_memo.json"
                                             }
                                         ]
                                     },
                                     {
-                                        "id": "log_cards_mobile",
+                                        "id": "basic_info_side_column",
+                                        "type": "basic",
+                                        "name": "Div",
+                                        "props": {
+                                            "className": "ecommerce:flex ecommerce:flex-col ecommerce:min-w-0"
+                                        },
+                                        "children": [
+                                            {
+                                                "partial": "partials/admin_ecommerce_personal_payment_detail/_partial_recipient.json"
+                                            },
+                                            {
+                                                "partial": "partials/admin_ecommerce_personal_payment_detail/_partial_link.json"
+                                            }
+                                        ]
+                                    }
+                                ]
+                            },
+                            {
+                                "comment": "결제정보 — 결제 수단·승인·입금 확인(왼쪽), 마일리지 사용·적립과 현금영수증(오른쪽). 두 카드는 해당 건에만 그려진다",
+                                "id": "section_payment_info",
+                                "type": "basic",
+                                "name": "Div",
+                                "responsive": {
+                                    "1024-": {
+                                        "classMerge": "ecommerce:grid-cols-3"
+                                    }
+                                },
+                                "props": {
+                                    "data-section-id": "payment_info",
+                                    "className": "ecommerce:grid ecommerce:grid-cols-1 ecommerce:gap-x-6"
+                                },
+                                "children": [
+                                    {
+                                        "id": "payment_info_main_column",
                                         "type": "basic",
                                         "name": "Div",
                                         "responsive": {
-                                            "portable": {
-                                                "props": {
-                                                    "className": "ecommerce-row-stack"
-                                                }
+                                            "1024-": {
+                                                "classMerge": "ecommerce:col-span-2"
                                             }
                                         },
                                         "props": {
-                                            "className": "ecommerce:hidden ecommerce-hidden"
+                                            "className": "ecommerce:flex ecommerce:flex-col ecommerce:min-w-0"
                                         },
                                         "children": [
                                             {
-                                                "type": "basic",
-                                                "name": "Div",
-                                                "props": {
-                                                    "className": "ecommerce-log-card"
-                                                },
-                                                "children": [
-                                                    {
-                                                        "type": "basic",
-                                                        "name": "Div",
-                                                        "props": {
-                                                            "className": "ecommerce-log-card-header"
-                                                        },
-                                                        "children": [
-                                                            {
-                                                                "type": "basic",
-                                                                "name": "Span",
-                                                                "props": {
-                                                                    "className": "ecommerce-log-table-actor"
-                                                                },
-                                                                "text": "$t:sirsoft-ecommerce.admin.sample.fmt.member_with_id|name=$t:sirsoft-ecommerce.admin.sample.people.admin|id=admin"
-                                                            },
-                                                            {
-                                                                "type": "basic",
-                                                                "name": "Span",
-                                                                "props": {
-                                                                    "className": "ecommerce-text-tertiary ecommerce:text-sm"
-                                                                },
-                                                                "text": "2025-10-28 10:30:25"
-                                                            }
-                                                        ]
-                                                    },
-                                                    {
-                                                        "type": "basic",
-                                                        "name": "Div",
-                                                        "props": {
-                                                            "className": "ecommerce-log-card-body"
-                                                        },
-                                                        "text": "$t:sirsoft-ecommerce.admin.sample.misc.resend_payment_link"
-                                                    }
-                                                ]
-                                            },
-                                            {
-                                                "type": "basic",
-                                                "name": "Div",
-                                                "props": {
-                                                    "className": "ecommerce-log-card"
-                                                },
-                                                "children": [
-                                                    {
-                                                        "type": "basic",
-                                                        "name": "Div",
-                                                        "props": {
-                                                            "className": "ecommerce-log-card-header"
-                                                        },
-                                                        "children": [
-                                                            {
-                                                                "type": "basic",
-                                                                "name": "Span",
-                                                                "props": {
-                                                                    "className": "ecommerce-log-table-actor"
-                                                                },
-                                                                "text": "$t:sirsoft-ecommerce.admin.sample.people.system"
-                                                            },
-                                                            {
-                                                                "type": "basic",
-                                                                "name": "Span",
-                                                                "props": {
-                                                                    "className": "ecommerce-text-tertiary ecommerce:text-sm"
-                                                                },
-                                                                "text": "2025-10-28 09:15:30"
-                                                            }
-                                                        ]
-                                                    },
-                                                    {
-                                                        "type": "basic",
-                                                        "name": "Div",
-                                                        "props": {
-                                                            "className": "ecommerce-log-card-body"
-                                                        },
-                                                        "text": "$t:sirsoft-ecommerce.admin.sample.misc.create_payment_link"
-                                                    }
-                                                ]
-                                            },
-                                            {
-                                                "type": "basic",
-                                                "name": "Div",
-                                                "props": {
-                                                    "className": "ecommerce-log-card"
-                                                },
-                                                "children": [
-                                                    {
-                                                        "type": "basic",
-                                                        "name": "Div",
-                                                        "props": {
-                                                            "className": "ecommerce-log-card-header"
-                                                        },
-                                                        "children": [
-                                                            {
-                                                                "type": "basic",
-                                                                "name": "Span",
-                                                                "props": {
-                                                                    "className": "ecommerce-log-table-actor"
-                                                                },
-                                                                "text": "$t:sirsoft-ecommerce.admin.sample.fmt.member_with_id|name=$t:sirsoft-ecommerce.admin.sample.people.admin|id=admin"
-                                                            },
-                                                            {
-                                                                "type": "basic",
-                                                                "name": "Span",
-                                                                "props": {
-                                                                    "className": "ecommerce-text-tertiary ecommerce:text-sm"
-                                                                },
-                                                                "text": "2025-10-28 09:15:00"
-                                                            }
-                                                        ]
-                                                    },
-                                                    {
-                                                        "type": "basic",
-                                                        "name": "Div",
-                                                        "props": {
-                                                            "className": "ecommerce-log-card-body"
-                                                        },
-                                                        "text": "$t:sirsoft-ecommerce.admin.sample.misc.register_payment_request"
-                                                    }
-                                                ]
+                                                "partial": "partials/admin_ecommerce_personal_payment_detail/_partial_payment_info.json"
                                             }
                                         ]
                                     },
                                     {
-                                        "id": "pagination",
+                                        "id": "payment_info_side_column",
                                         "type": "basic",
                                         "name": "Div",
                                         "props": {
-                                            "className": "ecommerce-flex-center ecommerce:justify-center ecommerce:gap-1 ecommerce:mt-4 ecommerce:pt-4"
+                                            "className": "ecommerce:flex ecommerce:flex-col ecommerce:min-w-0"
                                         },
                                         "children": [
                                             {
-                                                "type": "basic",
-                                                "name": "Button",
-                                                "props": {
-                                                    "aria-label": "$t:common.first_page",
-                                                    "type": "button",
-                                                    "className": "ecommerce-btn ecommerce-btn-icon",
-                                                    "disabled": true
-                                                },
-                                                "children": [
-                                                    {
-                                                        "type": "basic",
-                                                        "name": "Icon",
-                                                        "props": {
-                                                            "name": "angles-left",
-                                                            "className": "ecommerce:text-base"
-                                                        }
-                                                    }
-                                                ]
+                                                "partial": "partials/admin_ecommerce_personal_payment_detail/_partial_mileage.json"
                                             },
                                             {
-                                                "type": "basic",
-                                                "name": "Button",
-                                                "props": {
-                                                    "aria-label": "$t:common.prev_page",
-                                                    "type": "button",
-                                                    "className": "ecommerce-btn ecommerce-btn-icon",
-                                                    "disabled": true
-                                                },
-                                                "children": [
-                                                    {
-                                                        "type": "basic",
-                                                        "name": "Icon",
-                                                        "props": {
-                                                            "name": "chevron-left",
-                                                            "className": "ecommerce:text-base"
-                                                        }
-                                                    }
-                                                ]
-                                            },
-                                            {
-                                                "type": "basic",
-                                                "name": "Button",
-                                                "props": {
-                                                    "type": "button",
-                                                    "className": "ecommerce-flex-center ecommerce:w-8 ecommerce:h-8 ecommerce-btn ecommerce-btn-primary ecommerce:rounded-md"
-                                                },
-                                                "text": "1"
-                                            },
-                                            {
-                                                "type": "basic",
-                                                "name": "Button",
-                                                "props": {
-                                                    "aria-label": "$t:common.next_page",
-                                                    "type": "button",
-                                                    "className": "ecommerce-btn ecommerce-btn-icon"
-                                                },
-                                                "children": [
-                                                    {
-                                                        "type": "basic",
-                                                        "name": "Icon",
-                                                        "props": {
-                                                            "name": "chevron-right",
-                                                            "className": "ecommerce:text-base"
-                                                        }
-                                                    }
-                                                ]
-                                            },
-                                            {
-                                                "type": "basic",
-                                                "name": "Button",
-                                                "props": {
-                                                    "aria-label": "$t:common.last_page",
-                                                    "type": "button",
-                                                    "className": "ecommerce-btn ecommerce-btn-icon"
-                                                },
-                                                "children": [
-                                                    {
-                                                        "type": "basic",
-                                                        "name": "Icon",
-                                                        "props": {
-                                                            "name": "angles-right",
-                                                            "className": "ecommerce:text-base"
-                                                        }
-                                                    }
-                                                ]
+                                                "partial": "partials/admin_ecommerce_personal_payment_detail/_partial_cash_receipt.json"
                                             }
                                         ]
+                                    }
+                                ]
+                            },
+                            {
+                                "comment": "환불내역 — 결제가 된 적 있는 건에만(탭과 같은 조건)",
+                                "id": "section_refunds",
+                                "type": "basic",
+                                "name": "Div",
+                                "if": "{{_computed.ppRefundsVisible}}",
+                                "props": {
+                                    "data-section-id": "refunds"
+                                },
+                                "children": [
+                                    {
+                                        "partial": "partials/admin_ecommerce_personal_payment_detail/_partial_refunds.json"
+                                    }
+                                ]
+                            },
+                            {
+                                "comment": "활동 로그",
+                                "id": "section_activity_log",
+                                "type": "basic",
+                                "name": "Div",
+                                "props": {
+                                    "data-section-id": "activity_log"
+                                },
+                                "children": [
+                                    {
+                                        "partial": "partials/admin_ecommerce_personal_payment_detail/_partial_activity_log.json"
                                     }
                                 ]
                             }
@@ -1470,5 +823,23 @@
                 ]
             }
         ]
-    }
+    },
+    "modals": [
+        {
+            "comment": "링크 보내기 — 채널(메일·문자·알림톡) 골라 즉시 발송",
+            "partial": "partials/admin_ecommerce_personal_payment_detail/_modal_send.json"
+        },
+        {
+            "comment": "환불 — 환불 가능액을 서버에서 받아 금액·마일리지 몫·방식을 정한다",
+            "partial": "partials/admin_ecommerce_personal_payment_detail/_modal_refund.json"
+        },
+        {
+            "comment": "무통장 입금 확인 — 실제 입금액을 대조해 결제 완료로 넘긴다",
+            "partial": "partials/admin_ecommerce_personal_payment_detail/_modal_confirm_deposit.json"
+        },
+        {
+            "comment": "현금영수증 발급 — 현금성 결제 건을 운영자가 대신 발급한다",
+            "partial": "partials/admin_ecommerce_personal_payment_detail/_modal_cash_receipt.json"
+        }
+    ]
 }

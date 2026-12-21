@@ -7,8 +7,7 @@
  *
  * - 상품 수정 > 기본정보 > 브랜드 줄의 [해제(×)] 단추가 이렇게 그려져, 옆 회색 브랜드 상자(80px)보다 낮은 흰 카드(56px)로
  *   깨져 보였다. 같은 카드 안 분류 칩의 × 처럼 단추 자산(`btn btn-outline`)으로 그린다.
- * - 상품 폼 언어 추가 창의 언어 단추(English·日本語·中文)도 같은 클래스라, 옆 한국어 단추(py-4 px-6 가운데 정렬)와
- *   크기·정렬이 어긋났다. 한국어 단추와 같은 골격에 선택되지 않은 단추 색(`btn-secondary`)을 쓴다.
+ * - (상품 폼 언어 추가 창은 여는 곳이 없는 고아 창이라 지웠다 — 그 언어 단추 단언도 함께 걷었다.)
  *
  * 선택 카드(`admin-card-clickable`·`admin-card-selected`)는 카드 모양 자체가 의도이므로 이 검사 밖이다.
  * 소스가 아니라 **구워진 짝 `.json`**(런타임이 실제로 먹는 값)을 검사한다.
@@ -120,28 +119,4 @@ describe('관리자 화면 — 단추·작은 요소에 카드 상자 클래스�
         expect(JSON.stringify(clear.children ?? [])).toContain('"name":"xmark"');
         expect(JSON.stringify(clear.actions ?? [])).toContain('form.brand_id');
     });
-
-    /**
-     * @scenario section=card_class_on_controls
-     * @effects controls_not_styled_as_card_container
-     */
-    it.each(['lang_btn_en', 'lang_btn_ja', 'lang_btn_zh_cn', 'lang_btn_zh_tw'])(
-        '언어 추가 창 %s 단추는 한국어 단추와 같은 골격(가운데 정렬·여백)에 선택 안 된 색(btn-secondary)이다',
-        (id) => {
-            const layout = load(`${PRODUCT_FORM}/_modal_add_language`);
-            const [ko] = collect(layout, (n) => n.id === 'lang_btn_ko');
-            const [btn] = collect(layout, (n) => n.id === id);
-            expect(ko).toBeDefined();
-            expect(btn).toBeDefined();
-
-            const tokens = classTokens(btn.props?.className);
-            expect(tokens).not.toContain('ecommerce-admin-card');
-            expect(tokens).toContain('ecommerce-btn-secondary');
-            const skeleton = classTokens(ko.props?.className).filter((t) => !/^(ecommerce:)?(dark:)?(bg|text)-/.test(t));
-            expect(tokens).toEqual(expect.arrayContaining(skeleton));
-
-            // 한국어 단추처럼 언어 이름·코드 두 줄을 곧바로 품는다(구분선이 생기는 row-stack 감싸개 없음)
-            expect((btn.children ?? []).map((c: Node) => c.name)).toEqual(['Span', 'Span']);
-        },
-    );
 });

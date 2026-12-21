@@ -1,0 +1,91 @@
+<!-- 개인결제 상세의 현금영수증 카드 — 현금성 결제(계좌이체·가상계좌·무통장)이고 사이트에 발급 공급자가 있을 때만 그린다.
+  고객이 결제 화면에서 신청한 값(`request`)과 지금 유효한 영수증(`active`), 발급·취소 이력(`history`)을 보인다.
+  [발급]·[취소]·[재발급] 은 서버가 건마다 내려 주는 abilities 로만 켠다 — 부분 환불 뒤 금액이 바뀌면 재발급으로 맞춘다.
+  발급·취소·재발급은 PG 를 부르는 쓰기라 요청 중에는 세 버튼을 함께 잠근다(두 번 눌러 두 번 발급되지 않게). -->
+<partial description="Personal Payment Detail - Cash Receipt Card">
+  <div data-ref="cash_receipt_card" data-if="{{personalPayment?.data?.cash_receipt?.provider_available === true &amp;&amp; (personalPayment?.data?.cash_receipt?.eligible === true || !!personalPayment?.data?.cash_receipt?.active || (personalPayment?.data?.cash_receipt?.history ?? []).length > 0)}}" class="ecommerce-admin-card">
+    <div class="ecommerce-flex-between ecommerce:flex-wrap ecommerce:gap-2 ecommerce:mb-4">
+      <h2 class="ecommerce:text-lg ecommerce:font-semibold ecommerce-text-heading">$t:sirsoft-ecommerce.admin.personal_payment_detail.cash_receipt.title</h2>
+      <badge data-if="{{!!personalPayment?.data?.cash_receipt?.active}}" data-type="composite" variant="success">$t:sirsoft-ecommerce.admin.personal_payment_detail.cash_receipt.issued</badge>
+    </div>
+    <!-- 고객 신청 값 — 아직 발급 전이면 운영자가 이 값으로 대신 발급할 수 있다 -->
+    <div data-ref="cash_receipt_request" data-if="{{!!personalPayment?.data?.cash_receipt?.request &amp;&amp; !personalPayment?.data?.cash_receipt?.active}}" class="ecommerce:text-sm ecommerce-text-secondary ecommerce:mb-3">$t:sirsoft-ecommerce.admin.personal_payment_detail.cash_receipt.requested|type={{$t('sirsoft-ecommerce.admin.personal_payment_detail.cash_receipt.type_' + (personalPayment?.data?.cash_receipt?.request?.type ?? 'income'))}}|identifier={{personalPayment?.data?.cash_receipt?.request?.identifier_masked ?? ''}}</div>
+    <p data-ref="cash_receipt_none" data-if="{{!personalPayment?.data?.cash_receipt?.active &amp;&amp; !personalPayment?.data?.cash_receipt?.request}}" class="ecommerce:text-sm ecommerce-text-muted ecommerce:mb-3">$t:sirsoft-ecommerce.admin.personal_payment_detail.cash_receipt.not_issued</p>
+    <div data-ref="cash_receipt_active" data-if="{{!!personalPayment?.data?.cash_receipt?.active}}" class="ecommerce:grid ecommerce:grid-cols-2 ecommerce:gap-x-4 ecommerce:gap-y-1.5 ecommerce:text-sm ecommerce:mb-3">
+      <div class="ecommerce-text-tertiary">$t:sirsoft-ecommerce.admin.personal_payment_detail.cash_receipt.purpose</div>
+      <div class="ecommerce-text-primary">{{$t('sirsoft-ecommerce.admin.personal_payment_detail.cash_receipt.type_' + (personalPayment?.data?.cash_receipt?.active?.receipt_type ?? 'income'))}}</div>
+      <div class="ecommerce-text-tertiary">$t:sirsoft-ecommerce.admin.personal_payment_detail.cash_receipt.amount</div>
+      <div class="ecommerce-text-primary">{{Number(personalPayment?.data?.cash_receipt?.active?.amount ?? 0).toLocaleString()}}</div>
+      <div class="ecommerce-text-tertiary">$t:sirsoft-ecommerce.admin.personal_payment_detail.cash_receipt.identifier</div>
+      <div class="ecommerce-text-primary">{{personalPayment?.data?.cash_receipt?.active?.identifier_masked ?? '-'}}</div>
+      <div class="ecommerce-text-tertiary">$t:sirsoft-ecommerce.admin.personal_payment_detail.cash_receipt.issue_number</div>
+      <div class="ecommerce-text-primary">{{personalPayment?.data?.cash_receipt?.active?.issue_number ?? '-'}}</div>
+    </div>
+    <div data-ref="cash_receipt_actions" class="ecommerce:flex ecommerce:flex-wrap ecommerce:justify-end ecommerce:gap-2">
+      <a data-ref="cash_receipt_view_link" data-if="{{!!personalPayment?.data?.cash_receipt?.active?.receipt_url}}" href="{{personalPayment?.data?.cash_receipt?.active?.receipt_url}}" target="_blank" rel="noopener noreferrer" class="ecommerce-btn ecommerce-btn-outline ecommerce-btn-sm">$t:sirsoft-ecommerce.admin.personal_payment_detail.cash_receipt.view</a>
+      <button data-ref="cash_receipt_issue_button" data-if="{{personalPayment?.data?.abilities?.can_issue_cash_receipt === true}}" type="button" class="ecommerce-btn ecommerce-btn-primary ecommerce-btn-sm" disabled="{{_global.isPpCashReceiptBusy === true}}">
+        <on type="click">
+          <!-- 발급 창 — 고객이 신청한 용도·수단이 있으면 그 값으로 시작한다(번호는 가린 값이라 다시 받는다) -->
+          <sequence>
+            <set-state target="global" ppCashReceipt="{{ { type: personalPayment?.data?.cash_receipt?.request?.type ?? 'income', identifier_type: personalPayment?.data?.cash_receipt?.request?.identifier_type ?? 'phone', identifier: '', error: null } }}"/>
+            <open-modal target="modal_pp_cash_receipt"/>
+          </sequence>
+        </on>
+        $t:sirsoft-ecommerce.admin.personal_payment_detail.cash_receipt.issue
+      </button>
+      <button data-ref="cash_receipt_reissue_button" data-if="{{personalPayment?.data?.abilities?.can_reissue_cash_receipt === true}}" type="button" class="ecommerce-btn ecommerce-btn-outline ecommerce-btn-sm" disabled="{{_global.isPpCashReceiptBusy === true}}">
+        <on type="click">
+          <!-- 재발급 — 지금 영수증을 취소하고 남은 금액으로 다시 발급한다. PG 를 두 번 부르는 쓰기라 확인을 받는다 -->
+          <sequence confirm="$t:sirsoft-ecommerce.admin.personal_payment_detail.cash_receipt.reissue_confirm">
+            <set-state target="global" :isPpCashReceiptBusy="true"/>
+            <api-call target="/api/modules/sirsoft-ecommerce/admin/personal-payments/{{route.id}}/cash-receipt/reissue" method="POST" :auth_required="true">
+              <success>
+                <set-state target="global" :isPpCashReceiptBusy="false"/>
+                <refetch-data-source dataSourceId="personalPayment"/>
+                <refetch-data-source dataSourceId="personalPaymentLogs"/>
+                <toast type="success" message="$t:sirsoft-ecommerce.admin.personal_payment_detail.cash_receipt.reissued"/>
+              </success>
+              <fail>
+                <set-state target="global" :isPpCashReceiptBusy="false"/>
+                <toast type="error" message="{{error.errors?.message || error.message}}"/>
+              </fail>
+            </api-call>
+          </sequence>
+        </on>
+        $t:sirsoft-ecommerce.admin.personal_payment_detail.cash_receipt.reissue
+      </button>
+      <button data-ref="cash_receipt_cancel_button" data-if="{{personalPayment?.data?.abilities?.can_cancel_cash_receipt === true}}" type="button" class="ecommerce-btn ecommerce-btn-danger ecommerce-btn-sm" disabled="{{_global.isPpCashReceiptBusy === true}}">
+        <on type="click">
+          <!-- 발급 취소 — 되돌릴 수 없어 확인을 받는다 -->
+          <sequence confirm="$t:sirsoft-ecommerce.admin.personal_payment_detail.cash_receipt.cancel_confirm">
+            <set-state target="global" :isPpCashReceiptBusy="true"/>
+            <api-call target="/api/modules/sirsoft-ecommerce/admin/personal-payments/{{route.id}}/cash-receipt" method="DELETE" :auth_required="true">
+              <success>
+                <set-state target="global" :isPpCashReceiptBusy="false"/>
+                <refetch-data-source dataSourceId="personalPayment"/>
+                <refetch-data-source dataSourceId="personalPaymentLogs"/>
+                <toast type="success" message="$t:sirsoft-ecommerce.admin.personal_payment_detail.cash_receipt.cancelled"/>
+              </success>
+              <fail>
+                <set-state target="global" :isPpCashReceiptBusy="false"/>
+                <toast type="error" message="{{error.errors?.message || error.message}}"/>
+              </fail>
+            </api-call>
+          </sequence>
+        </on>
+        $t:sirsoft-ecommerce.admin.personal_payment_detail.cash_receipt.cancel
+      </button>
+    </div>
+    <!-- 발급·취소 이력 — 실패 건은 PG 오류 문구를 함께 보인다 -->
+    <div data-ref="cash_receipt_history" data-if="{{(personalPayment?.data?.cash_receipt?.history ?? []).length > 0}}" class="ecommerce:mt-4 ecommerce:pt-4 ecommerce:border-t ecommerce:border-gray-200 ecommerce:dark:border-gray-700">
+      <h3 class="ecommerce:text-sm ecommerce:font-semibold ecommerce-text-heading ecommerce:mb-2">$t:sirsoft-ecommerce.admin.personal_payment_detail.cash_receipt.history</h3>
+      <div data-each="receipt, receiptIdx in {{personalPayment?.data?.cash_receipt?.history ?? []}}" class="ecommerce:flex ecommerce:flex-wrap ecommerce:items-center ecommerce:gap-x-3 ecommerce:gap-y-1 ecommerce:text-xs ecommerce:py-1 ecommerce:border-b ecommerce:border-gray-100 ecommerce:dark:border-gray-800">
+        <span class="ecommerce-text-tertiary">{{receipt.issued_at || receipt.created_at || ''}}</span>
+        <span class="ecommerce-text-primary">{{$t('sirsoft-ecommerce.admin.personal_payment_detail.cash_receipt.transaction_' + (receipt.transaction_type ?? 'issue'))}}</span>
+        <span class="ecommerce-text-secondary">{{receipt.amount_formatted ?? ''}}</span>
+        <span class="ecommerce-text-secondary">{{$t('sirsoft-ecommerce.admin.personal_payment_detail.cash_receipt.status_' + String(receipt.issue_status ?? 'IN_PROGRESS').toLowerCase())}}</span>
+        <span data-if="{{!!receipt.error_message}}" class="ecommerce-text-danger-soft">{{receipt.error_message ?? ''}}</span>
+      </div>
+    </div>
+  </div>
+</partial>

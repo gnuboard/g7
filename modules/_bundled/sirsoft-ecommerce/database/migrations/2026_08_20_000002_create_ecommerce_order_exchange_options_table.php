@@ -2,6 +2,7 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
@@ -59,9 +60,9 @@ return new class extends Migration
             $table->index('order_option_id', 'ecommerce_order_ex_opts_option_id_index');
             $table->index('option_status', 'ecommerce_order_ex_opts_status_index');
 
-            $table->foreign('new_product_option_id', 'fk_ex_opt_new_product_option_id')
+            $table->foreign('new_product_option_id', DB::getTablePrefix().'fk_ex_opt_new_product_option_id')
                 ->references('id')->on('ecommerce_product_options')->nullOnDelete();
-            $table->foreign('new_order_option_id', 'fk_ex_opt_new_order_option_id')
+            $table->foreign('new_order_option_id', DB::getTablePrefix().'fk_ex_opt_new_order_option_id')
                 ->references('id')->on('ecommerce_order_options')->nullOnDelete();
 
             $table->comment('교환 신청 상품별 상세');

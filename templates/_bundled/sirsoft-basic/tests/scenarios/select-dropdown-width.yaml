@@ -1,0 +1,21 @@
+feature: sirsoft-basic 사용자 정의 Select — 목록 폭이 트리거 폭에 갇히지 않기
+
+description: |
+  options 를 받는 Select 는 단추 + 문서 끝 포털 목록이다. 목록 폭을 트리거 폭에 고정해, 폭을 정하지 않은 상태 고르기가 고른 값
+  글자폭으로 줄면 항목이 꺾였다(마이페이지 개인결제 「입금 / 대기」, 상품 목록 정렬, 리뷰 별점·정렬, 게시판 검색 구분, 마이페이지
+  주문 상태). 관리자 템플릿 Select 와 같이 트리거 폭을 하한으로 내용 폭(max-content)만큼 넓히고 상한은
+  max(트리거 폭, 320px)·펼치는 쪽 화면 여유로 둔다. 오른쪽 끝에 붙은 트리거는 오른쪽 끝에 맞춰 왼쪽으로 펼친다.
+  축 trigger_position 은 트리거가 놓인 자리다.
+
+axes:
+  trigger_position:
+    - left_with_room
+    - right_edge
+    - wider_than_cap
+
+effects:
+  - dropdown_width_not_locked_to_trigger
+  - dropdown_stays_in_viewport
+
+test_files:
+  - templates/_bundled/sirsoft-basic/src/components/basic/__tests__/Select.dropdownWidth.test.tsx

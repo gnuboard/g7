@@ -114,6 +114,9 @@ return [
         'desired_delivery_min_days_max' => 30,
         'desired_delivery_window_days_min' => 1,
         'desired_delivery_window_days_max' => 365,
+        // 개인결제 기본 유효 기간(일) — 결제 링크를 만들 때 기한 칸의 기본값
+        'personal_payment_default_expire_days_min' => 1,
+        'personal_payment_default_expire_days_max' => 90,
 
         // 내보내기 파일 보관 기간(일) — 개인정보가 담길 수 있는 파일이 서버에 오래 남지 않도록 상한을 둔다
         'export_retention_days_min' => 1,

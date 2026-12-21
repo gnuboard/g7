@@ -1,0 +1,264 @@
+{
+    "comment": "개인결제 목록 — 일괄 동작 확인 창. 일괄 줄이 창을 열면서 서버 미리보기(preview)를 부르고, 그 결과 「고른 N건 중 대상 M건 · 건너뛸 건 사유별 수」를 보인다.\n  대상이 0건이면 실행을 잠근다. 실행이 끝나면 목록 선택을 비우고(`$parent._local`) 목록을 다시 받은 뒤 결과 창을 연다.\n  동작·결제번호·채널·기한은 일괄 줄이 `_global.ppBulk` 에 담아 둔 값이다 — 창은 목록의 `_local` 을 보지 못한다.",
+    "meta": {
+        "is_partial": true,
+        "description": "Personal Payment List - Bulk Confirm Modal"
+    },
+    "id": "modal_pp_bulk_confirm",
+    "type": "composite",
+    "name": "Modal",
+    "props": {
+        "title": "$t:sirsoft-ecommerce.admin.personal_payment.bulk.confirm_title",
+        "size": "md",
+        "footer": [
+            {
+                "type": "basic",
+                "name": "Button",
+                "actions": [
+                    {
+                        "type": "click",
+                        "handler": "closeModal"
+                    }
+                ],
+                "props": {
+                    "type": "button",
+                    "className": "ecommerce-btn ecommerce-btn-outline",
+                    "disabled": "{{_global.ppBulkProcessing === true}}"
+                },
+                "children": [
+                    {
+                        "type": "basic",
+                        "name": "Span",
+                        "text": "$t:common.cancel"
+                    }
+                ]
+            },
+            {
+                "id": "bulk_execute_button",
+                "type": "basic",
+                "name": "Button",
+                "actions": [
+                    {
+                        "comment": "실행 — 미리보기 때와 같은 본문에서 preview 만 뺀다. 실패하면 창을 닫지 않고 서버 문구를 보인다",
+                        "type": "click",
+                        "handler": "sequence",
+                        "actions": [
+                            {
+                                "handler": "setState",
+                                "params": {
+                                    "target": "global",
+                                    "ppBulkProcessing": true
+                                }
+                            },
+                            {
+                                "handler": "apiCall",
+                                "target": "/api/modules/sirsoft-ecommerce/admin/personal-payments/bulk/{{_global.ppBulk?.action}}",
+                                "auth_required": true,
+                                "params": {
+                                    "method": "POST",
+                                    "body": {
+                                        "payment_numbers": "{{_global.ppBulk?.payment_numbers ?? []}}",
+                                        "channels": "{{_global.ppBulk?.channels ?? []}}",
+                                        "expires_at": "{{_global.ppBulk?.expires_at ?? null}}"
+                                    }
+                                },
+                                "onSuccess": [
+                                    {
+                                        "handler": "setState",
+                                        "params": {
+                                            "target": "global",
+                                            "ppBulkResult": "{{ { action: _global.ppBulk?.action, processed: response.data?.processed ?? 0, skipped: response.data?.skipped ?? [], channel_skipped: response.data?.channel_skipped ?? [] } }}",
+                                            "ppBulkProcessing": false
+                                        }
+                                    },
+                                    {
+                                        "handler": "setState",
+                                        "params": {
+                                            "target": "$parent._local",
+                                            "selectedItems": []
+                                        }
+                                    },
+                                    {
+                                        "handler": "refetchDataSource",
+                                        "params": {
+                                            "dataSourceId": "personal_payments"
+                                        }
+                                    },
+                                    {
+                                        "handler": "closeModal"
+                                    },
+                                    {
+                                        "handler": "openModal",
+                                        "target": "modal_pp_bulk_result"
+                                    }
+                                ],
+                                "onError": {
+                                    "handler": "setState",
+                                    "params": {
+                                        "target": "global",
+                                        "ppBulkProcessing": false,
+                                        "ppBulkPreviewError": "{{error.message}}"
+                                    }
+                                }
+                            }
+                        ]
+                    }
+                ],
+                "props": {
+                    "type": "button",
+                    "className": "{{_global.ppBulk?.action === 'delete' || _global.ppBulk?.action === 'cancel' ? 'ecommerce-flex-center ecommerce:gap-2 ecommerce:px-4 ecommerce:py-2 ecommerce:text-sm ecommerce:bg-red-600 ecommerce:text-white ecommerce:rounded-lg ecommerce:hover:bg-red-700 ecommerce:disabled:opacity-50 ecommerce:disabled:cursor-not-allowed' : 'ecommerce-flex-center ecommerce-btn ecommerce-btn-primary'}}",
+                    "disabled": "{{_global.ppBulkPreviewLoading === true || !!_global.ppBulkPreviewError || (_global.ppBulkPreview?.target ?? 0) === 0 || _global.ppBulkProcessing === true}}"
+                },
+                "children": [
+                    {
+                        "type": "basic",
+                        "name": "Icon",
+                        "if": "{{_global.ppBulkProcessing === true}}",
+                        "props": {
+                            "name": "spinner",
+                            "className": "ecommerce-spinner-sm"
+                        }
+                    },
+                    {
+                        "type": "basic",
+                        "name": "Span",
+                        "text": "{{_global.ppBulkProcessing === true ? '$t:common.processing' : '$t:sirsoft-ecommerce.admin.personal_payment.bulk.execute'}}"
+                    }
+                ]
+            }
+        ]
+    },
+    "children": [
+        {
+            "type": "basic",
+            "name": "Div",
+            "props": {
+                "className": "ecommerce-stack-tight"
+            },
+            "children": [
+                {
+                    "id": "bulk_confirm_action",
+                    "type": "basic",
+                    "name": "P",
+                    "props": {
+                        "className": "ecommerce-text-body ecommerce:font-medium"
+                    },
+                    "text": "{{$t('sirsoft-ecommerce.admin.personal_payment.bulk.action.' + (_global.ppBulk?.action ?? 'send'))}}"
+                },
+                {
+                    "comment": "미리보기 받는 중",
+                    "id": "bulk_preview_loading",
+                    "type": "basic",
+                    "name": "Div",
+                    "if": "{{_global.ppBulkPreviewLoading === true}}",
+                    "props": {
+                        "className": "ecommerce-flex-center ecommerce:gap-2 ecommerce-text-hint"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Icon",
+                            "props": {
+                                "name": "spinner",
+                                "className": "ecommerce:animate-spin",
+                                "size": "sm"
+                            }
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "text": "$t:sirsoft-ecommerce.admin.personal_payment.bulk.preview_loading"
+                        }
+                    ]
+                },
+                {
+                    "comment": "미리보기 실패 — 무엇이 틀렸는지(예: 기한이 과거) 서버 문구를 그대로 보인다",
+                    "id": "bulk_preview_error",
+                    "type": "basic",
+                    "name": "P",
+                    "if": "{{!!_global.ppBulkPreviewError}}",
+                    "props": {
+                        "role": "alert",
+                        "className": "ecommerce:text-sm ecommerce:text-red-600 ecommerce:dark:text-red-400"
+                    },
+                    "text": "{{_global.ppBulkPreviewError}}"
+                },
+                {
+                    "id": "bulk_preview_summary",
+                    "type": "basic",
+                    "name": "Div",
+                    "if": "{{_global.ppBulkPreviewLoading !== true && !!_global.ppBulkPreview}}",
+                    "props": {
+                        "className": "ecommerce:p-3 ecommerce:bg-gray-50 ecommerce:dark:bg-gray-800 ecommerce:rounded-lg ecommerce:space-y-2"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "P",
+                            "props": {
+                                "className": "ecommerce-text-body"
+                            },
+                            "text": "$t:sirsoft-ecommerce.admin.personal_payment.bulk.confirm_target|selected={{(_global.ppBulk?.payment_numbers ?? []).length}}|target={{_global.ppBulkPreview?.target ?? 0}}"
+                        },
+                        {
+                            "type": "basic",
+                            "name": "P",
+                            "if": "{{_global.ppBulk?.action === 'extend'}}",
+                            "props": {
+                                "className": "ecommerce-text-body"
+                            },
+                            "text": "$t:sirsoft-ecommerce.admin.personal_payment.bulk.confirm_expires_at|expires_at={{_global.ppBulk?.expires_at ?? ''}}"
+                        },
+                        {
+                            "type": "basic",
+                            "name": "P",
+                            "if": "{{_global.ppBulk?.action === 'send'}}",
+                            "props": {
+                                "className": "ecommerce-text-body"
+                            },
+                            "text": "$t:sirsoft-ecommerce.admin.personal_payment.bulk.confirm_channels|channels={{(_global.ppBulk?.channels ?? []).map(c => $t('sirsoft-ecommerce.admin.personal_payment.common.channel.' + c)).join(', ')}}"
+                        },
+                        {
+                            "comment": "건너뛸 건 — 사유별로 묶어 센다",
+                            "id": "bulk_preview_skipped",
+                            "type": "basic",
+                            "name": "Div",
+                            "if": "{{(_global.ppBulkPreview?.skipped ?? []).length > 0}}",
+                            "props": {
+                                "className": "ecommerce:space-y-1"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "P",
+                                    "props": {
+                                        "className": "ecommerce:text-sm ecommerce:text-amber-700 ecommerce:dark:text-amber-400"
+                                    },
+                                    "text": "$t:sirsoft-ecommerce.admin.personal_payment.bulk.confirm_skipped|count={{(_global.ppBulkPreview?.skipped ?? []).length}}"
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Ul",
+                                    "props": {
+                                        "className": "ecommerce:list-disc ecommerce:pl-4 ecommerce:text-xs ecommerce-text-muted"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Li",
+                                            "iteration": {
+                                                "source": "Object.entries((_global.ppBulkPreview?.skipped ?? []).reduce((acc, s) => ({ ...acc, [s.reason]: (acc[s.reason] ?? 0) + 1 }), {}))",
+                                                "item_var": "skipGroup"
+                                            },
+                                            "text": "$t:sirsoft-ecommerce.admin.personal_payment.bulk.skip_group|reason={{$t('sirsoft-ecommerce.admin.personal_payment.bulk.skip_reason.' + skipGroup[0])}}|count={{skipGroup[1]}}"
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

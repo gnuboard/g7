@@ -1,0 +1,14 @@
+feature: ecommerce_foreign_key_name_prefix
+
+description: |
+  이커머스 외래키 이름이 전부 DB 접두사를 달고, 설치기가 허용하는 최대 접두사(6자)에서도 MySQL 식별자 한도(64자)를 넘지 않는다.
+
+axes:
+  check: [names]
+
+effects:
+  - ecommerce_foreign_keys_carry_table_prefix
+  - ecommerce_foreign_keys_fit_max_prefix
+
+test_files:
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Migrations/ForeignKeyNamePrefixTest.php

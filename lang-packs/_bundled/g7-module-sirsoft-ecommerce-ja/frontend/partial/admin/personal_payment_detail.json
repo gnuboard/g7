@@ -1,66 +1,243 @@
 {
-  "title": "個別決済詳細",
+  "title": "個人決済詳細",
+  "description": "決済リンク1件の受取人・決済・返金・現金領収書・活動ログを確認します",
   "meta": {
-    "payment_number": "決済番号",
-    "created_at": "作成日時",
-    "status": "ステータス"
+    "created_at": "作成日"
   },
   "actions": {
     "list": "一覧",
-    "edit": "編集",
+    "copy": "複製して新規作成",
+    "edit": "修正",
+    "edit_no_permission": "個人決済を修正する権限がありません。",
+    "cancel": "取消",
     "delete": "削除"
   },
-  "product_info": {
-    "paid_at": "決済日時",
-    "payment_method": "決済方法",
-    "payer_name": "決済者名",
-    "approval_number": "承認番号",
-    "transaction_id": "トランザクションID",
-    "view_receipt": "領収書確認"
+  "tabs": {
+    "basic_info": "基本情報",
+    "payment_info": "決済情報",
+    "refunds": "返金履歴",
+    "activity_log": "アクティビティログ"
   },
-  "status_message": {
-    "pending": "決済待機中です。",
-    "completed": "決済が完了しました。",
-    "expired": "決済が期限切れになりました。"
+  "confirm": {
+    "cancel": "この個人決済を取り消しますか？お客様はこのリンクで決済できなくなります。",
+    "delete": "この個人決済を削除しますか？元に戻せません。",
+    "regenerate_link": "リンクを作り直しますか？送信済みのリンクでは決済できなくなります。"
   },
-  "member_info": {
-    "title": "会員情報",
-    "buyer_title": "購入者情報",
-    "name": "会員名",
-    "buyer_name": "名前",
-    "member_id": "会員ID",
-    "email": "メール",
-    "phone": "連絡先"
+  "toast": {
+    "cancelled": "個人決済を取り消しました。",
+    "deleted": "個人決済を削除しました。"
   },
-  "payment_detail": {
-    "title": "個別決済詳細",
+  "after_banner": {
+    "created": "個人決済を作成しました。お客様に決済リンクを送信しますか？",
+    "updated_customer": "変更内容をお客様に再送信しますか？",
+    "updated_recipient": "受取人が変わりました。新しい受取人にリンクを送信してください。",
+    "send_now": "リンクを送信",
+    "send_again": "リンクを再送信",
+    "close": "閉じる"
+  },
+  "basic": {
+    "title": "基本情報",
     "payment_number": "決済番号",
-    "order_number": "注文番号",
-    "created_at": "作成日時",
-    "expired_at": "期限予定"
+    "tax_type": "課税区分",
+    "expires_at": "有効期限",
+    "past_due": "期限切れ",
+    "updated_at": "最終修正",
+    "paid_at": "決済日時",
+    "refunded_at": "返金日時",
+    "cancelled_at": "取消日時",
+    "creator": "作成者",
+    "allowed_methods": "許可する決済手段",
+    "order": "元の注文"
   },
-  "payment_link": {
+  "recipient": {
+    "title": "受取人",
+    "name": "名前",
+    "phone": "携帯電話",
+    "email": "メール",
+    "locale": "通知言語",
+    "member": "会員"
+  },
+  "link": {
     "title": "決済リンク",
     "copy": "コピー",
-    "open": "開く"
+    "copied": "決済リンクをコピーしました。",
+    "copy_failed": "コピーできませんでした。アドレスを選択して直接コピーしてください。",
+    "open": "開く",
+    "regenerate": "作り直す",
+    "regenerated": "新しい決済リンクを作成しました。",
+    "send": "送信"
+  },
+  "payment": {
+    "title": "決済情報",
+    "empty": "まだ決済の試みがありません。",
+    "method": "決済手段",
+    "status": "決済状態",
+    "pg_provider": "PG",
+    "pg_amount": "決済金額",
+    "mileage_amount": "マイレージ使用",
+    "paid_at": "決済日時",
+    "transaction_id": "取引番号",
+    "approval_number": "承認番号",
+    "card": "カード",
+    "installment": "{{months}}ヶ月分割",
+    "deposit_account": "入金口座",
+    "deposit_due": "入金期限 {{date}}",
+    "depositor": "入金者名 {{name}}",
+    "pg_error": "PGエラーコード: {{code}}",
+    "view_receipt": "領収書を見る",
+    "confirm_deposit": "入金確認",
+    "attempts": "決済の試み"
+  },
+  "refunds": {
+    "title": "返金履歴",
+    "summary": "決済 {{paid}} · 返金 {{refunded}} · 返金可能 {{refundable}}",
+    "refund": "返金",
+    "empty": "返金履歴がありません。",
+    "mileage_restored": "マイレージ復元 {{amount}}P",
+    "mileage_reclaimed": "付与分回収 {{amount}}P",
+    "columns": {
+      "refund_number": "返金番号",
+      "amount": "金額",
+      "method": "方式",
+      "reason": "理由",
+      "status": "状態",
+      "refunded_at": "処理日時"
+    }
+  },
+  "refund": {
+    "title": "返金",
+    "loading": "返金可能額を読み込んでいます。",
+    "pending_warning": "処理中の返金があります。完了後に再度お試しください。",
+    "refundable": "返金可能額",
+    "pg_remaining": "PG決済分の残額",
+    "mileage_remaining": "マイレージ残額",
+    "amount": "返金金額",
+    "full": "全額",
+    "partial_unsupported": "この決済手段は部分取消に対応していないため、PG決済分の全額のみ返金できます。",
+    "mileage_restore": "マイレージで戻す分",
+    "mileage_restore_hint": "PGで返金する金額: {{pg}}",
+    "method": "返金方式",
+    "method_pg": "PG決済取消",
+    "method_manual": "手動送金（口座に直接送金）",
+    "bank_name": "銀行",
+    "bank_account": "口座番号",
+    "bank_holder": "口座名義",
+    "confirm_transferred": "お客様の口座に送金しました。",
+    "reason": "理由",
+    "reason_placeholder": "返金理由を入力してください",
+    "cancel": "閉じる",
+    "submit": "返金する",
+    "confirm": "入力した金額を返金しますか？元に戻せません。",
+    "done": "返金しました。",
+    "pg_failed_switch": "PGが返金を拒否しました（{{message}}）。手動送金で処理するには口座を入力して再度返金してください。"
+  },
+  "deposit": {
+    "title": "入金確認",
+    "description": "通帳に記録された実際の入金額を入力してください。請求額と一致すれば決済完了となり、お客様に通知が送られます。",
+    "due_amount": "請求額",
+    "depositor_name": "入金者名",
+    "amount": "実際の入金額",
+    "mismatch": "請求額と異なります。金額を再度ご確認ください。",
+    "cancel": "閉じる",
+    "submit": "入金確認",
+    "done": "入金を確認しました。"
+  },
+  "cash_receipt": {
+    "title": "現金領収書",
+    "issued": "発行済み",
+    "requested": "お客様の申請: {{type}} · {{identifier}}",
+    "not_issued": "発行された現金領収書はありません。",
+    "purpose": "用途",
+    "type_income": "所得控除",
+    "type_expense": "支出証憑",
+    "amount": "発行金額",
+    "identifier": "番号",
+    "identifier_type": "発行手段",
+    "identifier_phone": "携帯電話番号",
+    "identifier_card": "現金領収書カード",
+    "identifier_business": "事業者登録番号",
+    "identifier_placeholder": "数字のみ入力してください",
+    "issue_number": "承認番号",
+    "view": "領収書を見る",
+    "issue": "発行",
+    "issue_title": "現金領収書の発行",
+    "issued_toast": "現金領収書を発行しました。",
+    "reissue": "再発行",
+    "reissue_confirm": "現在の領収書を取り消し、残りの金額で再発行しますか？",
+    "reissued": "現金領収書を再発行しました。",
+    "cancel": "発行取消",
+    "cancel_confirm": "現金領収書の発行を取り消しますか？",
+    "cancelled": "現金領収書の発行を取り消しました。",
+    "modal_cancel": "閉じる",
+    "history": "発行履歴",
+    "transaction_issue": "発行",
+    "transaction_cancel": "取消",
+    "status_in_progress": "処理中",
+    "status_completed": "完了",
+    "status_failed": "失敗"
+  },
+  "mileage": {
+    "title": "マイレージ",
+    "history_link": "マイレージ履歴",
+    "allow_use": "マイレージ使用許可",
+    "allowed": "許可",
+    "not_allowed": "許可しない",
+    "earn_amount": "付与予定",
+    "earned_amount": "付与",
+    "earn_reclaimed_amount": "付与分回収",
+    "used_amount": "使用",
+    "use_restored_amount": "使用分復元",
+    "earn_notice": "決済が完了するとすぐに付与し、返金時は返金割合に応じて回収します。注文の購入確定後付与は適用しません。",
+    "use_status": {
+      "held": "保留",
+      "confirmed": "確定",
+      "restored": "復元"
+    },
+    "use_status_hint": {
+      "held": "決済完了前(入金待ちを含む)のため差し引いて保留しています。期限切れ・キャンセル時に戻します。",
+      "confirmed": "決済が完了し、使用が確定しました。",
+      "restored": "決済されずに終了したため、すべて戻しました。"
+    },
+    "earn_skipped": {
+      "no_earn_payment_method": "付与対象外の決済手段で決済したため付与しませんでした。",
+      "points_used": "マイレージを使用した決済のため付与しませんでした(マイレージ使用時は付与除外の設定)。"
+    },
+    "transaction_link": "マイレージ履歴でこの取引を見る"
   },
   "memo": {
-    "title": "メモ",
-    "edit": "編集"
+    "title": "管理メモ",
+    "edit": "編集",
+    "empty": "メモがありません。",
+    "placeholder": "管理者のみが見るメモです",
+    "cancel": "キャンセル",
+    "save": "保存",
+    "saved": "メモを保存しました。"
+  },
+  "send": {
+    "title": "決済リンクの送信",
+    "description": "送信するチャネルを選んでください。すぐに送信します。",
+    "description_updated": "変更された依頼内容を再送信します。通知の1行目に「依頼内容が変更されました」が付きます。",
+    "loading": "送信可能なチャネルを確認しています。",
+    "no_channel": "現在送信できるチャネルがありません。リンクをコピーして直接お伝えください。",
+    "close": "閉じる",
+    "submit": "送信",
+    "done": "決済リンクを送信しました。"
   },
   "log": {
-    "title": "処理ログ",
-    "count": "{{count}}件",
-    "sort": "並べ替え",
-    "sort_options": {
-      "latest": "処理日時最新順",
-      "oldest": "処理日時古い順"
-    },
-    "per_page": "ページあたり",
+    "title": "活動ログ",
+    "sort": "並び順",
+    "sort_desc": "新しい順",
+    "sort_asc": "古い順",
+    "per_page": "表示件数",
+    "per_page_option": "{{count}}件ずつ",
+    "collapse": "折りたたむ",
+    "expand": "展開",
+    "empty": "活動ログがありません。",
+    "system": "システム",
     "columns": {
-      "processed_at": "処理日時",
-      "processor": "処理者",
-      "event": "イベント"
+      "date": "日時",
+      "actor": "処理者",
+      "event": "内容"
     }
   }
 }

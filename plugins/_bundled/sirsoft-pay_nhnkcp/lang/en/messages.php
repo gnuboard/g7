@@ -147,6 +147,8 @@ return [
     'responses' => [
         'amount_mismatch' => 'Payment amount does not match the order amount.',
         'claim_amount_mismatch' => 'Payment amount does not match the claim payment amount.',
+        'personal_payment_not_found' => 'Personal payment not found.',
+        'personal_payment_not_payable' => 'This personal payment is not awaiting payment.',
         'claim_approval_forbidden' => 'You cannot request a NHN KCP approval key for this claim payment.',
         'order_approval_forbidden' => 'You cannot request a NHN KCP approval key for this order.',
         'approval_key_failed' => 'Failed to prepare the NHN KCP payment. :reason',

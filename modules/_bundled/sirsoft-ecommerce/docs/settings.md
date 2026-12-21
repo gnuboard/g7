@@ -298,6 +298,9 @@ inquiry: {mode, kind} }` 를 함께 싣습니다. 서버는 이 값을 설정 �
 「주문 정보」 섹션을 수신자 로케일로 기여합니다 — 법정 보존(5년) 사실을 적고, 처리를 켰다면
 방식과 기간을 덧붙입니다. 개인 식별정보는 넣지 않습니다.
 
+개인결제(`PersonalPaymentRetentionHandler`)도 같은 설정을 따릅니다. 종결된 건은 보유기간이 지나면 받는 사람 이름·휴대폰·이메일·
+현금영수증 식별번호·환불 계좌·입금자명을 가리고 금액·번호·상태는 남깁니다 — 「삭제」 방식이어도 개인결제는 가림만 합니다(결제 장부 보존).
+
 ### 내보내기 파일 보관 기간 (`basic_info.export_retention_days`)
 
 「기본 정보」 탭의 「내보내기 파일 보관 기간」이 저장하는 값입니다. 주문·상품·마일리지 목록에서 내보낸 파일을 완료 뒤
@@ -319,6 +322,13 @@ inquiry: {mode, kind} }` 를 함께 싣습니다. 서버는 이 값을 설정 �
 - **모듈 비활성화·제거**: 비활성화할 때 만료 파일을 한 번 정리하고, 제거할 때는 데이터 유지 여부와 관계없이 내보낸 파일을
   모두 지웁니다(파일을 못 지우면 제거를 멈춥니다 — 기록이 남아 있어 다시 제거하면 다시 지웁니다).
 <!-- @intent END -->
+
+### 개인결제 (`order_settings.personal_payment`)
+
+「개인결제」 탭(주문설정 탭 바로 뒤)의 「개인결제」 카드입니다. 값은 `order_settings` 구역에 있어 저장도 주문설정과 같은 요청(`_tab: order_settings`)으로 실리고, 옛 바로가기 `?tab=order_settings&focus=personal_payment` 는 이 탭으로 옮겨 갑니다. `payment_methods`(기본 `card`·`bank`·`vbank`·`dbank`·`phone`)는 개인결제에 허용할
+결제수단이고 — 주문 결제수단 중 고객이 고를 수 있는 것만 후보이며 마일리지·예치금·무료는 뺍니다 — `default_expire_days`(기본 7, 1~90)는
+새 개인결제의 기본 결제 기한입니다. 결제 화면은 건별 저장값을 **지금의** 설정으로 다시 거르므로, 수단을 빼면 이미 보낸 링크에서도
+빠집니다. 자세한 동작은 [personal-payments.md](personal-payments.md#설정) 를 보세요.
 
 ### 쿠폰 (`promotion`, 1.4.1)
 
@@ -358,6 +368,7 @@ inquiry: {mode, kind} }` 를 함께 싣습니다. 서버는 이 값을 설정 �
 |---|---|---|---|
 | `products` | 상품 관리 | `read`, `create`, `update`, `delete` | `product` |
 | `orders` | 주문 관리 | `read`, `update`, `delete` | `order` |
+| `personal-payments` | 개인결제 | `read`, `update`, `delete`, `refund` | - |
 | `claims` | 취소/반품/교환 관리 | `read`, `update-status`, `create`, `update-amounts`, `execute-refund` | `order` |
 | `categories` | 카테고리 관리 | `read`, `create`, `update`, `delete` | - |
 | `brands` | 브랜드 관리 | `read`, `create`, `update`, `delete` | `brand` |
@@ -373,6 +384,7 @@ inquiry: {mode, kind} }` 를 함께 싣습니다. 서버는 이 값을 설정 �
 | `inquiries` | 문의 관리 | `read`, `update`, `delete` | - |
 | `dashboard` | 대시보드 | `view` | - |
 | `user-products` | 사용자 상품 | `read` | - |
+| `user-personal-payments` | 사용자 개인결제 | `read` | - |
 | `user-orders` | 사용자 주문 | `create`, `cancel`, `confirm` | - |
 | `user-claims` | 사용자 클레임 | `request`, `read`, `withdraw`, `pay` | - |
 | `user-reviews` | 사용자 리뷰 | `write` | - |
@@ -426,7 +438,7 @@ inquiry: {mode, kind} }` 를 함께 싣습니다. 서버는 이 값을 설정 �
 <!-- @generated:menus START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
 | 구분 | slug | 이름 | URL | 하위 |
 |---|---|---|---|---|
-| 관리자 | `sirsoft-ecommerce` | 이커머스 | - | 19개 |
+| 관리자 | `sirsoft-ecommerce` | 이커머스 | - | 20개 |
 <!-- @generated:menus END -->
 
 <!-- @intent START -->
@@ -500,10 +512,10 @@ IDV 정책의 라우트명 인덱스가 그 라우트를 찾지 못해, 보호�
 | 확장 | 유형 | 요구 버전 |
 |---|---|---|
 | `sirsoft-koreaexim` | 플러그인 | `>=1.4.0` |
-| `sirsoft-pay_kginicis` | 플러그인 | `>=1.4.0` |
+| `sirsoft-pay_kginicis` | 플러그인 | `>=1.4.3` |
 | `sirsoft-pay_nhnkcp` | 플러그인 | `>=1.4.3` |
-| `sirsoft-pay_nicepayments` | 플러그인 | `>=1.4.0` |
-| `sirsoft-tosspayments` | 플러그인 | `>=1.4.0` |
+| `sirsoft-pay_nicepayments` | 플러그인 | `>=1.4.3` |
+| `sirsoft-tosspayments` | 플러그인 | `>=1.4.3` |
 
 **함께 쓰면 연동되는 확장** (manifest `integrations` — 없어도 이 확장은 동작합니다)
 
@@ -519,7 +531,7 @@ IDV 정책의 라우트명 인덱스가 그 라우트를 찾지 못해, 보호�
 |---|---|---|
 | `sirsoft-board` | 모듈 | `*` |
 | `sirsoft-hero_section` | 플러그인 | `>=1.4.0` |
-| `sirsoft-message_bizppurio` | 플러그인 | `*` |
+| `sirsoft-message_bizppurio` | 플러그인 | `>=1.4.3` |
 | `sirsoft-basic` | 템플릿 | `>=1.4.3` |
 <!-- @generated:dependencies END -->
 

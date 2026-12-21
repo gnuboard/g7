@@ -1596,7 +1596,7 @@
                 "layout_sync": {
                   "entries": [
                     { "template": "sirsoft-admin_basic", "name": "admin_ecommerce_product_index", "verdict": "updated" },
-                    { "template": "sirsoft-admin_basic", "name": "admin_ecommerce_order_index", "verdict": "kept" }
+                    { "template": "sirsoft-admin_basic", "name": "admin_ecommerce_order_list", "verdict": "kept" }
                   ]
                 },
                 "layout_warnings": [],

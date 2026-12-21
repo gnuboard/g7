@@ -502,10 +502,10 @@ describe('클레임 목록 필터 섹션 — 프리셋', () => {
    */
   it('프리셋 행은 카드 안 최상단이고 관리 모달은 클레임 전용 id 를 연다', () => {
     const presetRow = byId('preset_row');
-    const openManage = (presetRow.children ?? [])[0].actions![0] as any;
+    // 관리 창을 열기 전에 지금 조건을 `_global` 에 옮겨 담으므로(관리 창 [새로 추가]가 그 값을 저장) 열기는 sequence 의 끝이다
+    const sequence = (presetRow.children ?? [])[0].actions![0] as any;
 
-    expect(openManage.handler).toBe('openModal');
-    expect(openManage.target).toBe('modal_claim_preset_manage');
+    expect(sequence.actions.at(-1)).toEqual({ handler: 'openModal', target: 'modal_claim_preset_manage' });
   });
 
   /**

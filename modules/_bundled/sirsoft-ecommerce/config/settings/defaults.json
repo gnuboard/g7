@@ -139,6 +139,16 @@
             "cash_receipt_provider": "",
             "cash_receipt_self_issue": false,
             "shipping_fee_tax_policy": "proportional",
+            "personal_payment": {
+                "payment_methods": [
+                    "card",
+                    "bank",
+                    "vbank",
+                    "dbank",
+                    "phone"
+                ],
+                "default_expire_days": 7
+            },
             "payment_methods": [
                 {
                     "id": "card",

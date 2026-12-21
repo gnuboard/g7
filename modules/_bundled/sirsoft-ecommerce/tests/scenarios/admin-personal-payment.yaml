@@ -1,0 +1,110 @@
+# audit:allow test-scenario-coverage[cross_product] reason: issue:#930 |
+#   축은 서로 독립인 관심사(입력 검증·상태 전이·권한·일괄·마일리지·현금영수증)를 나열한 것이라 조합마다 별도 테스트를 두지 않는다.
+#   축의 값마다 그 값을 고정하는 테스트가 @scenario 로 묶여 있고, effects 는 면제하지 않는다 — 선언한 부수효과는 전부 테스트 마킹으로 덮인다.
+feature: admin_personal_payment
+
+description: |
+  개인결제 관리자 API — 생성·수정·삭제·취소·링크 재발급·목록·일괄 처리·권한·설정(D11), 그리고 알림·집계·내보내기·
+  보유기간·주문 연결·활동 로그·업그레이드.
+
+  조용히 깨지는 지점:
+    - 결제수단 세 겹 거르기(설정 ∩ 주문 결제수단 켜짐 ∩ 고객 선택 가능)가 한 곳만 빠지면 작성 화면과 결제 화면이 다른 목록을 보인다.
+    - 수정해도 링크(토큰)는 그대로여야 한다 — 바뀌면 이미 보낸 링크가 404 가 된다.
+    - 일괄 처리의 「처리 + 건너뜀 = 요청 수」가 어긋나면 운영자는 어떤 건이 빠졌는지 알 수 없다.
+
+axes:
+  recipient: [guest_phone_only, member]
+  order_link: [standalone, linked, member_order_detail, guest_order_lookup, order_cancelled]
+  validation: [all]
+  method_source: [settings_removed, order_inactive, none]
+  edit_state: [pending, waiting_deposit, in_progress, stale, dropped_method, expired, cancelled, paid, member_to_guest, order_link, order_unlink, activity_log_changes, copy_payload]
+  lifecycle: [delete, cancel, regenerate]
+  list_filter: [status, search, recipient_type, order_link, amount, payment_method, date_created_at, date_expires_at, date_paid_at, search_payment_number, search_recipient_name, search_recipient_phone, search_member_email, search_title, search_order_number, sort_created_at_desc, sort_created_at_asc, sort_amount_desc, sort_amount_asc, sort_expires_at_asc, per_page, max_amount, can_export]
+  permission: [read_only, no_delete, none, derived_all_routes, menu, orders_read_only]
+  bulk_action: [send, cancel, delete, extend, cancel_pg_close_failed, extend_past, activity_log_per_item, send_channel_skip, send_partial_channel_skip]
+  setting: [valid, empty, internal, unknown, inactive, days, deposit, free, days_zero, admin_api, public_api, fresh_install]
+  notification: [definitions, guest_phone_context, expired_sent_once, expired_rerun, cancelled_no_expired, staff_expired_off, staff_expired_on, refund_without_link, definition_variables]
+  send: [guest_without_email, sms_channel_unavailable, guest_phone_only_sms]
+  stats: [paid_and_refunded]
+  export: [type, from_list_filter, from_list_selected]
+  retention: [closed_due, open, pending_refund_kept, cash_receipt_identifier]
+  activity_log: [create, update, cancel, memo_update, regenerate_link, send, delete, payment_start, paid, deposit_confirm, refund, cash_receipt_issue, cash_receipt_cancel]
+  upgrade: [first_run, rerun, user_override, schema, removed_routes]
+  screen_data: [list_method_chips, detail_mileage, order_list_method_options]
+  preset: [duplicate_same_screen, same_name_other_screen, list_isolated_by_screen]
+
+effects:
+  - personal_payment_created_with_pp_number_and_token_hash
+  - personal_payment_links_member_and_order
+  - personal_payment_validation_rejects_bad_input
+  - creatable_methods_follow_settings_and_order_activation
+  - personal_payment_update_rules
+  - personal_payment_delete_cancel_regenerate
+  - personal_payment_list_filters_and_counts
+  - personal_payment_permissions_enforced
+  - personal_payment_bulk_actions
+  - personal_payment_setting_validation
+  - personal_payment_notifications_declared_and_extracted
+  - send_channels_lock_mail_without_email
+  - stats_aggregate_personal_payment_columns
+  - export_type_personal_payments
+  - retention_masks_closed_payments
+  - order_detail_lists_linked_personal_payments
+  - activity_log_rows_for_personal_payment
+  - upgrade_grants_permissions_and_seeds_setting
+  - list_meta_carries_payment_method_chips
+  - order_list_payment_methods_match_personal_payment_basis
+  - detail_mileage_use_status_and_transaction_filters
+  - detail_mileage_earn_skipped_reason
+  - personal_payment_setting_exposed_only_to_admin
+  - personal_payment_setting_fresh_install_defaults
+  - personal_payment_recipient_switch_resets_mileage
+  - personal_payment_update_links_and_unlinks_order
+  - personal_payment_update_log_records_before_after
+  - personal_payment_copy_payload_resets_expiry
+  - personal_payment_list_date_type_filters
+  - personal_payment_list_search_fields
+  - personal_payment_list_sorts
+  - personal_payment_list_page_size
+  - personal_payment_list_export_ability
+  - personal_payment_bulk_counts_balance
+  - personal_payment_bulk_cancel_skips_only_close_failure
+  - personal_payment_bulk_extend_rejects_past
+  - personal_payment_bulk_logs_each_item
+  - personal_payment_bulk_send_skips_channel_without_address
+  - personal_payment_preset_name_unique_per_screen
+  - personal_payment_presets_not_mixed_with_orders
+  - personal_payment_export_rows_follow_list_scope
+  - personal_payment_every_admin_route_requires_its_permission
+  - personal_payment_menu_follows_read_permission
+  - personal_payment_expired_notification_sent_once
+  - personal_payment_staff_expired_notification_opt_in
+  - send_channels_lock_sms_without_provider
+  - send_sms_to_guest_phone_only
+  - personal_payment_refund_notification_has_no_link
+  - personal_payment_notification_variables_declared_and_built
+  - order_cancel_leaves_personal_payment_untouched
+  - retention_skips_pending_refund
+  - retention_masks_cash_receipt_identifier
+  - activity_log_rows_per_admin_action
+  - activity_log_rows_per_payment_action
+  - activity_log_rows_per_after_payment_action
+  - upgrade_personal_payment_schema_present
+  - upgrade_removed_skeleton_routes_absent
+
+test_files:
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/PersonalPayment/AdminPersonalPaymentCrudTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/PersonalPayment/PersonalPaymentReportingTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/PersonalPayment/AdminPersonalPaymentScreenDataTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/PersonalPayment/PersonalPaymentSettingsTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/PersonalPayment/AdminPersonalPaymentUpdateTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/PersonalPayment/AdminPersonalPaymentListTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/PersonalPayment/AdminPersonalPaymentBulkTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/PersonalPayment/PersonalPaymentSearchPresetTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/PersonalPayment/PersonalPaymentExportFromListTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/PersonalPayment/AdminPersonalPaymentPermissionTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/PersonalPayment/PersonalPaymentNotificationTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/PersonalPayment/PersonalPaymentOrderLinkTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/PersonalPayment/PersonalPaymentRetentionTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/PersonalPayment/PersonalPaymentActivityLogTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Upgrade/Upgrade143PersonalPaymentTest.php

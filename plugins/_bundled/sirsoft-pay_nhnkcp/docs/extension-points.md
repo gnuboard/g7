@@ -14,9 +14,9 @@
 | `sirsoft-pay_nhnkcp.escrow.purchase_cancelled` | action | — | `src/Controllers/EscrowCommonNotifyController.php:103` |
 | `sirsoft-pay_nhnkcp.escrow.purchase_confirmed` | action | — | `src/Controllers/EscrowCommonNotifyController.php:102` |
 | `sirsoft-pay_nhnkcp.payment.after_cancel` | action | KCP 결제 취소 완료 후 | `src/Services/NhnKcpApiService.php:334` 외 1곳 |
-| `sirsoft-pay_nhnkcp.payment.after_confirm` | action | KCP 결제 승인 확인 완료 후 | `src/Controllers/PaymentCallbackController.php:345` |
+| `sirsoft-pay_nhnkcp.payment.after_confirm` | action | KCP 결제 승인 확인 완료 후 | `src/Controllers/PaymentCallbackController.php:364` |
 | `sirsoft-pay_nhnkcp.payment.before_cancel` | action | KCP 결제 취소 API 호출 전 (본인인증 등 확장 지점) | `src/Services/NhnKcpApiService.php:309` 외 1곳 |
-| `sirsoft-pay_nhnkcp.payment.before_confirm` | action | KCP 결제 승인 확인 전 | `src/Controllers/PaymentCallbackController.php:329` |
+| `sirsoft-pay_nhnkcp.payment.before_confirm` | action | KCP 결제 승인 확인 전 | `src/Controllers/PaymentCallbackController.php:348` |
 <!-- @generated:hooks-published END -->
 
 <!-- @intent START -->
@@ -49,6 +49,11 @@
 | `sirsoft-ecommerce.payment.refund` | filter | `PaymentRefundListener` | `processRefund` | 10 |
 | `sirsoft-ecommerce.payment.registered_pg_providers` | filter | `RegisterPgProviderListener` | `registerProvider` | 10 |
 | `sirsoft-ecommerce.payment.supports_partial_cancel` | filter | `PaymentRefundListener` | `supportsPartialCancel` | 10 |
+| `sirsoft-ecommerce.personal_payment.approve` | filter | `PersonalPaymentApproveListener` | `processApprove` | 10 |
+| `sirsoft-ecommerce.personal_payment.close_vbank` | filter | `PersonalPaymentListener` | `closeVbank` | 10 |
+| `sirsoft-ecommerce.personal_payment.refund` | filter | `PersonalPaymentListener` | `processRefund` | 10 |
+| `sirsoft-ecommerce.personal_payment.supports_partial_cancel` | filter | `PersonalPaymentListener` | `supportsPartialCancel` | 10 |
+| `sirsoft-ecommerce.personal_payment.void_approval` | filter | `PersonalPaymentApproveListener` | `voidApproval` | 10 |
 | `sirsoft-ecommerce.settings.filter_available_payment_methods` | filter | `RegisterEasyPayMethodsListener` | `injectEasyPayMethods` | 30 |
 | `sirsoft-gdpr.necessary_storage.filter_provided_keys` | filter | `ProvideNecessaryStorageKeysListener` | `provide` | 10 |
 <!-- @generated:hooks-subscribed END -->
@@ -100,6 +105,22 @@ PG 를 모르므로 간편결제(PAYCO·네이버페이 등)로 결제한 주문
 모두 간편결제라 NHN KCP 결제취소 API 가 그 자리에서 환불을 끝냅니다 — 전부 `true` 입니다.
 선언을 빠뜨리면(코어 기본값 `false`) 그 수단의 환불이 전부 운영자 승인 대기로 쌓입니다. 계약은
 이커머스 `modules/_bundled/sirsoft-ecommerce/docs/extension-points.md` "결제수단 능력 선언" 절이 갖습니다.
+
+### 개인결제(PP)
+
+이커머스 개인결제(`PP` 채번)의 PG 필터 `personal_payment.approve`·`void_approval` 은 `PersonalPaymentApproveListener` 가,
+`refund`·`close_vbank`·`supports_partial_cancel` 은 `PersonalPaymentListener` 가 구현합니다. 승인 본문은 클레임 추가결제 승인과 같고,
+다른 점은 **가상계좌를 받는 것**(승인 결과가 가상계좌 발급이면 입금 대기 결과를 돌려주고, 입금 통보는 `recordPersonalPaymentDeposit()` 으로 반영)과
+청구액이 이 시도의 PG 몫(마일리지를 뺀 금액)이라는 것입니다. 결제창 닫힘은 `markPersonalPaymentWindowClosed()` 로 보고합니다.
+
+가상계좌 발급의 정상 응답 코드는 `0000` 이 아니라 `V000` 이다 — 가상계좌 결제수단 응답에 은행명·계좌번호가 함께 있을 때만 발급 성공으로 받는다(주문 발급 경로와 같은 판정).
+모바일(SmartPhone Pay) 가상계좌는 서버 승인 없이 계좌를 브라우저 평문으로 돌려주므로, 승인키 발급(`MobileApprovalController`) 때 결제번호 단위 1회용 nonce 를
+확장 캐시(`Support\PersonalMobileVbankState`)에 두고 `param_opt_2` 로 실어 보낸 뒤, 콜백에서 되돌아온 값이 맞을 때만 입금 대기로 받는다.
+
+개인결제 **현금영수증은 아직 구현하지 않았습니다** — NHN KCP 현금영수증 공급자 작업 범위입니다. 그때까지 이 결제사로 받은 개인결제에는
+관리자·고객 화면에서 현금영수증을 발급할 수 없습니다. `supports_vbank_refund` 도 구현하지 않아 가상계좌 환불의 기본은 수동 송금입니다.
+
+인자·반환 키·멱등 규칙은 쇼핑몰 모듈 `modules/_bundled/sirsoft-ecommerce/docs/api/personal-payments.md` 「결제 플러그인 연동 계약」이 단일 출처입니다.
 <!-- @intent END -->
 
 ## 활동 로그 훅
@@ -138,6 +159,8 @@ PG 를 모르므로 간편결제(PAYCO·네이버페이 등)로 결제한 주문
 | `ExemptRequiredFieldsRoutesListener` | 1개 | 명시 등록 | ✅ | `src/Listeners/ExemptRequiredFieldsRoutesListener.php` |
 | `OrderScopeLedgerListener` | 1개 | 명시 등록 | ✅ | `src/Listeners/OrderScopeLedgerListener.php` |
 | `PaymentRefundListener` | 3개 | 명시 등록 | ✅ | `src/Listeners/PaymentRefundListener.php` |
+| `PersonalPaymentApproveListener` | 2개 | 명시 등록 | ✅ | `src/Listeners/PersonalPaymentApproveListener.php` |
+| `PersonalPaymentListener` | 3개 | 명시 등록 | ✅ | `src/Listeners/PersonalPaymentListener.php` |
 | `ProvideNecessaryStorageKeysListener` | 1개 | 명시 등록 | ✅ | `src/Listeners/ProvideNecessaryStorageKeysListener.php` |
 | `ProvidePaymentMethodDisplayLabelListener` | 1개 | 명시 등록 | ✅ | `src/Listeners/ProvidePaymentMethodDisplayLabelListener.php` |
 | `RegisterEasyPayMethodsListener` | 1개 | 명시 등록 | ✅ | `src/Listeners/RegisterEasyPayMethodsListener.php` |

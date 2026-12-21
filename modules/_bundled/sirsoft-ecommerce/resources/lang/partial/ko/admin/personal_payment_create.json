@@ -1,59 +1,134 @@
 {
-  "title": "개인결제 생성",
-  "description": "새로운 개인결제를 생성합니다",
-  "buyer_info": {
-    "title": "구매자 정보",
-    "required_notice": "필수 항목입니다",
-    "buyer_type": "결제 대상",
-    "member_select": "회원 선택",
-    "guest_input": "비회원 입력",
-    "selected_member": "선택된 회원",
-    "name": "이름",
-    "name_placeholder": "예: 홍길동",
-    "phone": "연락처",
-    "phone_placeholder": "예: 010-1234-5678",
-    "phone_hint": "숫자만 입력하시면 자동으로 형식이 적용됩니다",
-    "email": "이메일",
-    "email_placeholder": "예: example@email.com"
+  "title": "개인결제 만들기",
+  "edit_title": "개인결제 수정",
+  "description": "장바구니를 거치지 않는 결제를 금액·내용을 정해 링크로 받습니다",
+  "header": {
+    "back_to_detail": "{{number}} 상세",
+    "edit_meta": "만든 날 {{date}} · 만든 사람 {{name}}",
+    "from_order_notice": "주문 {{order_number}}에서 만들고 있습니다. 받는 사람과 결제 내용을 주문에서 채웠습니다.",
+    "copy_notice": "{{number}}을(를) 복제해 새로 만듭니다. 유효 기한은 기본값으로 바꿨습니다."
   },
-  "payment_detail": {
-    "title": "개인결제 상세",
-    "product_name": "상품명",
-    "product_name_placeholder": "예: 프리미엄 멤버십 1년",
-    "amount": "결제금액",
-    "amount_placeholder": "예: 100,000",
-    "amount_hint": "숫자만 입력하시면 자동으로 형식이 적용됩니다",
-    "expired_at": "만료일시",
-    "expired_at_hint": "기본값: 현재일 + 7일",
-    "order_link": "주문번호 연동",
-    "order_link_optional": "(선택사항)",
-    "search_order": "주문 검색 및 연동",
-    "search_order_hint": "기존 주문과 연동하려면 선택하세요",
-    "linked_order": "연동된 주문",
-    "linked_order_optional": "(선택사항)",
-    "memo": "관리자 메모",
-    "memo_optional": "(선택사항)",
-    "memo_placeholder": "예: 정기 멤버십 결제 - VIP 고객 특별 할인 적용\n고객 요청사항 등을 기록할 수 있습니다"
+  "section": {
+    "recipient": "받는 사람",
+    "payment": "결제 내용",
+    "methods": "결제수단",
+    "mileage": "마일리지",
+    "order": "원 주문",
+    "memo": "관리 메모"
+  },
+  "field": {
+    "recipient_type": "받는 사람 구분",
+    "member": "회원",
+    "member_select": "회원 선택",
+    "member_search_placeholder": "이름·이메일로 검색",
+    "member_search_initial": "이름이나 이메일을 입력하세요",
+    "selected_member": "선택한 회원",
+    "member_snapshot_hint": "이 개인결제에 적어 둘 이름·연락처입니다. 회원 정보는 바뀌지 않습니다.",
+    "recipient_name": "이름",
+    "recipient_name_placeholder": "받는 사람 이름",
+    "recipient_phone": "휴대폰",
+    "recipient_phone_placeholder": "010-1234-5678",
+    "recipient_email": "이메일",
+    "recipient_email_placeholder": "name@example.com",
+    "guest_email_hint": "비회원은 휴대폰이 필수이고 이메일은 선택입니다. 이메일이 없으면 메일 발송은 건너뜁니다.",
+    "title": "결제 내용",
+    "title_placeholder": "예: 추가 배송비 (제주)",
+    "content": "상세 설명",
+    "content_placeholder": "고객에게 보여 줄 설명을 적습니다",
+    "amount": "금액",
+    "amount_hint": "{{min}} ~ {{max}}",
+    "currency_unit": "원",
+    "tax_type": "과세 구분",
+    "expires_at": "유효 기한",
+    "expires_date": "기한 날짜",
+    "expires_time": "기한 시각",
+    "expires_hint": "기본값은 오늘부터 {{days}}일 뒤 23:59입니다. 기한이 지나면 고객이 결제할 수 없습니다.",
+    "allowed_payment_methods": "허용 결제수단",
+    "methods_hint": "개인결제 설정에서 고른 수단 중 지금 켜진 것만 보입니다.",
+    "settings_link": "결제수단 설정 바꾸기",
+    "method_dropped_notice": "저장하면 이 수단은 빠집니다",
+    "mileage_earn_amount": "적립 마일리지",
+    "mileage_earn_help": "결제가 끝나면 바로 적립합니다. 환불하면 환불 비율만큼 회수합니다.",
+    "mileage_earn_range": "0 ~ 결제 금액 사이로 정합니다. 금액을 바꾸면 손대지 않은 경우에만 기본 적립률로 다시 계산합니다.",
+    "allow_mileage_use": "마일리지 사용 허용",
+    "allow_mileage_use_help": "켜면 고객이 로그인한 뒤 가진 포인트로 일부 또는 전부를 결제할 수 있습니다. 최소·최대 사용 규칙은 쇼핑몰 마일리지 설정을 따릅니다.",
+    "order_link": "주문 연결",
+    "order_unlink": "해제",
+    "order_none": "연결한 주문이 없습니다. 주문 없이 단독으로 만들 수도 있습니다.",
+    "order_summary": "{{orderer}} · {{amount}} · {{date}}",
+    "admin_memo": "관리 메모",
+    "admin_memo_placeholder": "운영자만 보는 메모입니다",
+    "required": "필수"
+  },
+  "method_blocked": {
+    "removed_from_settings": "설정에서 빠짐",
+    "inactive_in_order_settings": "주문 결제수단에서 꺼짐",
+    "unavailable": "지금 쓸 수 없음"
+  },
+  "no_method": {
+    "title": "개인결제에 쓸 수 있는 결제수단이 없습니다",
+    "body": "쇼핑몰 설정의 개인결제 카드에서 결제수단을 하나 이상 고르고, 그 수단이 주문 결제수단에서 켜져 있는지 확인하세요. 그 전에는 저장할 수 없습니다.",
+    "link": "결제수단 설정으로 가기"
+  },
+  "changed": "바뀜",
+  "changed_count": "바뀐 칸 {{count}}개",
+  "no_changes": "바뀐 칸이 없습니다",
+  "button": {
+    "cancel": "취소",
+    "save": "저장",
+    "saving": "저장 중...",
+    "back_to_detail": "상세로",
+    "copy_new": "복제해서 새로 만들기",
+    "reload": "다시 불러오기"
+  },
+  "blocked": {
+    "title": "이 개인결제는 {{status}} 상태라 수정할 수 없습니다",
+    "in_progress_title": "지금은 수정할 수 없습니다",
+    "stale_title": "그 사이 다른 곳에서 이 개인결제가 바뀌었습니다",
+    "stale_body": "최신 값을 다시 불러오세요. 이 화면에서 입력한 내용은 버립니다."
+  },
+  "error_code": {
+    "no_available_payment_method": "개인결제에 쓸 수 있는 결제수단이 없습니다.",
+    "payment_method_not_allowed": "고를 수 없는 결제수단이 들어 있습니다.",
+    "payment_methods_required": "결제수단을 하나 이상 고르세요.",
+    "member_not_found": "고른 회원을 찾을 수 없습니다.",
+    "order_not_found": "연결할 주문을 찾을 수 없습니다."
+  },
+  "messages": {
+    "created": "개인결제를 만들었습니다",
+    "updated": "수정했습니다",
+    "save_failed": "저장하지 못했습니다"
+  },
+  "leave_modal": {
+    "title": "저장하지 않고 나갈까요?",
+    "body": "바꾼 내용은 저장되지 않고 사라집니다.",
+    "stay": "머무르기",
+    "leave": "나가기"
   },
   "modal": {
-    "member_search": {
-      "title": "회원 검색",
-      "search_placeholder": "회원명, ID, 이메일로 검색"
-    },
     "order_search": {
-      "title": "주문 검색 및 연동",
-      "search_field": "검색 필드",
+      "title": "주문 연결",
+      "search_field": "검색 대상",
       "search_field_all": "전체",
       "search_field_order_number": "주문번호",
-      "search_field_member_name": "고객명",
+      "search_field_orderer_name": "주문자명",
       "search_field_product_name": "상품명",
       "search_placeholder": "검색어를 입력하세요",
+      "search": "검색",
       "order_date": "주문일",
-      "order_date_all": "전체",
+      "order_date_all": "전체 기간",
       "order_date_last_7_days": "최근 7일",
       "order_date_last_30_days": "최근 30일",
       "order_date_last_90_days": "최근 90일",
-      "result_count": "{{count}}개의 주문이 검색되었습니다"
+      "result_count": "{{count}}건",
+      "empty": "조건에 맞는 주문이 없습니다",
+      "load_failed": "주문을 불러오지 못했습니다",
+      "loading": "불러오는 중...",
+      "prev": "이전 쪽",
+      "next": "다음 쪽",
+      "page": "{{current}} / {{last}}",
+      "pick_hint": "행을 누르면 그 주문을 연결합니다",
+      "close": "닫기"
     }
   }
 }

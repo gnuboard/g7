@@ -10,6 +10,7 @@ use Modules\Sirsoft\Ecommerce\Http\Resources\Traits\ExposesOrderEarnSummary;
 use Modules\Sirsoft\Ecommerce\Http\Resources\Traits\HasMultiCurrencyPrices;
 use Modules\Sirsoft\Ecommerce\Models\OrderCashReceipt;
 use Modules\Sirsoft\Ecommerce\Services\ClaimPaymentService;
+use Modules\Sirsoft\Ecommerce\Support\OrderPersonalPayments;
 use Modules\Sirsoft\Ecommerce\Support\OrderProgressSteps;
 use Modules\Sirsoft\Ecommerce\Support\ShippingPolicySnapshot;
 
@@ -210,6 +211,9 @@ class GuestOrderResource extends BaseApiResource
             'shipping_policy_applied_snapshot' => ShippingPolicySnapshot::forDisplay(
                 $this->shipping_policy_applied_snapshot
             ),
+
+            // 원 주문에 연결된 개인결제 — 주문 상세 「추가 결제」 칸. 주문 금액에는 합치지 않는다(D4).
+            'personal_payments' => OrderPersonalPayments::summaries($this->resource),
 
             // 상태 기반 허용 액션 (회원 권한이 아닌 주문 상태로만 판정)
             'abilities' => $this->guestAbilities(),

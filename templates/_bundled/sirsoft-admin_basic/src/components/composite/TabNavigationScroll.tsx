@@ -1,4 +1,4 @@
-// e2e:allow 스크롤 추적 탭 판정(맨 위 첫 탭·기준선 판정·스크롤바 끌기 고정 해제) — 라이브 검증은 Chrome MCP T1~T7 매트릭스(대시보드 맨 위·구역 머리 5곳·맨 아래·스크롤바·탭 클릭 4회, 이력 문서), 단위 회귀는 TabNavigationScroll.test.tsx 「스크롤 영역 맨 위」·「기준선」·「스크롤바 끌기」.
+// e2e:allow 스크롤 추적 탭 판정(맨 위 첫 탭·기준선 판정·스크롤바 끌기 고정 해제) — 라이브 검증은 Chrome MCP T1~T7 매트릭스(대시보드 맨 위·구역 머리 5곳·맨 아래·스크롤바·탭 클릭 4회, 이력 문서)·고정 막대 실측 오프셋은 Playwright user-detail-tab-offset.spec.ts, 단위 회귀는 TabNavigationScroll.test.tsx 「스크롤 영역 맨 위」·「기준선」·「스크롤바 끌기」.
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { Button } from '../basic/Button';
 import { Div } from '../basic/Div';
@@ -151,6 +151,37 @@ const ERROR_DOT_CLASS = 'inline-block w-2 h-2 ml-1.5 shrink-0 rounded-full bg-re
 /** 이 폭(px)부터 탭 버튼을 그린다 — 미만이면 선택 상자 하나로 바꾼다 */
 const MOBILE_MIN_DESKTOP_WIDTH = 768;
 
+/**
+ * 고정 탭 막대 아래에 구역 머리를 세울 여백(px). 기존 고정 탭 화면의 `scrollOffset 56` = 한 줄 막대 39px + 17px 와 같다.
+ */
+const STICKY_BAR_GAP = 17;
+
+/**
+ * 탭 막대가 스스로 고정(sticky·fixed)되어 있으면, 고정되었을 때 막대 아래끝이 스크롤 영역 위에서 몇 px 인지 잽니다.
+ *
+ * 막대 높이는 폭·켜진 탭 수·문구 길이에 따라 줄바꿈으로 달라진다(회원 상세 1440 85px·1024 131px) — 고정 오프셋 하나로는
+ * 구역 머리를 막대 바로 아래에 세울 수 없어 실제 높이를 잰다. 고정 위치는 계산된 `top`(고정되기 전에도 같은 값)으로 본다.
+ * 막대 자신이 고정이 아니면(부모 `sticky_header` 안 하위 탭 등) 0 — 그 화면은 레이아웃이 준 오프셋만 쓴다.
+ *
+ * @param el 탭 막대 루트 요소
+ * @returns 고정 막대 아래끝 위치(px), 고정이 아니거나 잴 수 없으면 0
+ */
+export const measureStickyBarBottom = (el: HTMLElement | null): number => {
+  if (!el || typeof window === 'undefined' || typeof window.getComputedStyle !== 'function') {
+    return 0;
+  }
+  const style = window.getComputedStyle(el);
+  if (style.position !== 'sticky' && style.position !== 'fixed') {
+    return 0;
+  }
+  const top = parseFloat(style.top);
+  const height = el.getBoundingClientRect?.().height ?? el.offsetHeight ?? 0;
+  if (!height) {
+    return 0;
+  }
+  return Math.round((Number.isFinite(top) ? top : 0) + height);
+};
+
 export const TabNavigationScroll: React.FC<TabNavigationScrollProps> = ({
   tabs: rawTabs,
   activeTabId,
@@ -196,6 +227,9 @@ export const TabNavigationScroll: React.FC<TabNavigationScrollProps> = ({
   /** 탭 버튼 DOM 참조 — 화살표 이동 시 초점을 옮기기 위해 보관한다. */
   const tabRefs = useRef<Array<HTMLElement | null>>([]);
 
+  /** 탭 막대 루트 — 고정 막대의 실제 높이를 재는 데 쓴다(넓은 화면 탭 줄·좁은 화면 선택 상자 둘 다). */
+  const barRef = useRef<HTMLDivElement | null>(null);
+
   /**
    * 탭 클릭 핸들러
    * 우선순위: 개별 탭 onClick > 공통 onTabChange > 기본 동작
@@ -236,8 +270,10 @@ export const TabNavigationScroll: React.FC<TabNavigationScrollProps> = ({
       setActiveTab(tab.id);
     }
 
-    // 개별 탭 설정 우선, 없으면 공통 설정 사용
-    const finalOffset = tab.scrollOffset ?? scrollOffset;
+    // 개별 탭 설정 우선, 없으면 공통 설정 사용. 막대가 스스로 고정이면 「막대 아래끝 + 여백」보다 작게 서지 않는다 —
+    // 레이아웃 값은 하한으로 남고(기존 56 = 39 + 17 화면은 그대로) 막대가 줄바꿈으로 높아지면 그만큼 더 내려 선다.
+    const barBottom = measureStickyBarBottom(barRef.current);
+    const finalOffset = Math.max(tab.scrollOffset ?? scrollOffset, barBottom > 0 ? barBottom + STICKY_BAR_GAP : 0);
     const finalDelay = tab.scrollDelay ?? scrollDelay;
 
     scrollToSectionHandler(
@@ -319,10 +355,14 @@ export const TabNavigationScroll: React.FC<TabNavigationScrollProps> = ({
       ? document.getElementById(scrollContainerId)
       : null;
 
+    // 감지 오프셋 — 막대가 스스로 고정이면 막대 아래끝보다 위로는 보지 않는다(줄바꿈으로 높아진 막대 밑에 가린 구역 제외).
+    // 레이아웃 값이 더 크면 그 값(하한). 판정 때마다 다시 잰다 — 폭이 바뀌면 막대 높이도 바뀐다.
+    const spyOffset = () => Math.max(scrollSpyOffset, measureStickyBarBottom(barRef.current));
+
     const observerOptions = {
       root: rootElement ?? null,
       // 상단 오프셋 + 하단 30% 여유 공간 (짧은 섹션도 감지 가능)
-      rootMargin: `-${scrollSpyOffset}px 0px -30% 0px`,
+      rootMargin: `-${spyOffset()}px 0px -30% 0px`,
       // 0.1 단위로 교차 비율 감지 (더 정밀한 감지)
       threshold: [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0],
     };
@@ -375,7 +415,7 @@ export const TabNavigationScroll: React.FC<TabNavigationScrollProps> = ({
       return scrollHeight > clientHeight && scrollTop <= 2;
     };
 
-    // 위치 판정 — 탭 줄 바로 아래 기준선(스크롤 영역 위 + scrollSpyOffset)을 지난 구역 중 마지막 구역의 탭.
+    // 위치 판정 — 탭 줄 바로 아래 기준선(스크롤 영역 위 + 감지 오프셋 — 고정 막대 아래끝 이상)을 지난 구역 중 마지막 구역의 탭.
     // 「가장 많이 보이는 구역」은 짧은 구역이 기준선에 와 있어도 그 아래 긴 구역을 골랐다(대시보드 방문자 통계 → 커뮤니티).
     // 탭 순서 = 구역 순서를 전제한다. 위치를 잴 수 없으면(크기 0) null — 교차 비율 판정으로 넘긴다.
     const pickByPosition = (): string | number | null => {
@@ -384,7 +424,7 @@ export const TabNavigationScroll: React.FC<TabNavigationScrollProps> = ({
       const viewHeight = rootRect ? rootRect.height : window.innerHeight;
       // 구역 머리가 탭 줄 아래 화면 위쪽(높이의 1/4, 최대 160px)에 들어오면 그 구역이다 — 탭 줄 바로 아래 한 줄로 잡으면
       // 구역이 막 보이기 시작해도 앞 구역 탭이 켜져 있다
-      const line = rootTop + scrollSpyOffset + Math.min(160, Math.max(0, (viewHeight || 0) * 0.25));
+      const line = rootTop + spyOffset() + Math.min(160, Math.max(0, (viewHeight || 0) * 0.25));
       let picked: string | number | null = null;
       let measured = false;
       tabs.forEach((tab) => {
@@ -576,7 +616,7 @@ export const TabNavigationScroll: React.FC<TabNavigationScrollProps> = ({
     return (
       // 감싸개는 레이아웃이 준 className 을 그대로 쓰고 선택 상자 둘레 위아래 여백만 더한다 — 종전에는 자기 클래스(px-4)로
       // 갈아 끼워 레이아웃이 준 좌우 여백(게시판 설정 하위 탭 막대 24px)이 640 이하에서 16px 로 줄었다.
-      <Div className={`${className} py-3`} style={style} id={id} {...editorAttrs}>
+      <Div ref={barRef} className={`${className} py-3`} style={style} id={id} {...editorAttrs}>
         <Select
           value={String(activeTab)}
           onChange={handleSelectChange}
@@ -600,6 +640,7 @@ export const TabNavigationScroll: React.FC<TabNavigationScrollProps> = ({
   // 데스크톱: 탭 버튼 단일 렌더
   return (
     <Div
+      ref={barRef}
       className={className}
       style={style}
       role="tablist"
@@ -618,6 +659,7 @@ export const TabNavigationScroll: React.FC<TabNavigationScrollProps> = ({
               }}
               href={sitePath(link.href)}
               role="tab"
+              data-tab-id={String(tab.id)}
               aria-selected={activeTab === tab.id}
               tabIndex={tabIndex === focusableIndex ? 0 : -1}
               className={`button ${activeTab === tab.id ? activeClassName : inactiveClassName}`}
@@ -640,6 +682,8 @@ export const TabNavigationScroll: React.FC<TabNavigationScrollProps> = ({
           }}
           type="button"
           role="tab"
+          // 탭이 가리키는 구역 id 의 뒷부분 — 브라우저 실측이 탭과 구역을 짝지을 때 쓴다
+          data-tab-id={String(tab.id)}
           aria-selected={activeTab === tab.id}
           tabIndex={tabIndex === focusableIndex ? 0 : -1}
           className={activeTab === tab.id ? activeClassName : inactiveClassName}

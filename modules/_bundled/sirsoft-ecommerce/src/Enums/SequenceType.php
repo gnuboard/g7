@@ -52,6 +52,11 @@ enum SequenceType: string
     case CLAIM_PAYMENT = 'claim_payment';
 
     /**
+     * 개인결제 번호 (PG merchant_order_id 로도 사용)
+     */
+    case PERSONAL_PAYMENT = 'personal_payment';
+
+    /**
      * 모든 타입 값을 문자열 배열로 반환
      *
      * @return array<string>
@@ -134,6 +139,13 @@ enum SequenceType: string
             self::CLAIM_PAYMENT => [
                 'algorithm' => SequenceAlgorithm::TIMESTAMP,
                 'prefix' => 'CP',
+                'pad_length' => 0,
+                'max_value' => PHP_INT_MAX,
+                'max_history_count' => 0,
+            ],
+            self::PERSONAL_PAYMENT => [
+                'algorithm' => SequenceAlgorithm::TIMESTAMP,
+                'prefix' => 'PP',
                 'pad_length' => 0,
                 'max_value' => PHP_INT_MAX,
                 'max_history_count' => 0,

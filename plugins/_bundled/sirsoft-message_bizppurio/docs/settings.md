@@ -142,7 +142,7 @@ _등록하는 메뉴가 없습니다._
 | 확장 | 유형 | 버전 제약 | 번들 |
 |---|---|---|---|
 | `sirsoft-board` | 모듈 | `*` | ✅ |
-| `sirsoft-ecommerce` | 모듈 | `*` | ✅ |
+| `sirsoft-ecommerce` | 모듈 | `>=1.4.3` | ✅ |
 <!-- @generated:dependencies END -->
 
 <!-- @intent START -->

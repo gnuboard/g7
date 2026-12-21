@@ -585,7 +585,7 @@ describe('Select 컴포넌트', () => {
 
     // @scenario case=select_c37
     // @effects select_component_contract_holds
-    it('트리거가 상한보다 넓으면 패널 상한은 트리거 폭이고, 뷰포트 오른쪽 여유가 더 작으면 그 여유가 상한이다', () => {
+    it('트리거가 상한보다 넓으면 패널 상한은 트리거 폭이고, 오른쪽 끝에 붙은 트리거는 오른쪽 끝에 맞춰 왼쪽으로 펼친다', () => {
       const wide = { top: 100, bottom: 130, left: 40, right: 440, width: 400, height: 30, x: 40, y: 100, toJSON: () => ({}) } as DOMRect;
       const spy = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(wide);
       try {
@@ -598,7 +598,8 @@ describe('Select 컴포넌트', () => {
         spy.mockRestore();
       }
 
-      // 뷰포트 오른쪽 끝에 붙은 트리거: innerWidth(1024) - left(900) - 8 = 116 < 320 → 116 이 상한, 하한은 트리거 폭
+      // 뷰포트 오른쪽 끝에 붙은 트리거: 오른쪽 여유 innerWidth(1024) - left(900) - 8 = 116 < 320, 왼쪽 여유 1000 - 8 = 992 →
+      // 트리거 오른쪽 끝(1000)에 맞춰 왼쪽으로 펼치고 상한은 320. 종전에는 116 이 상한이라 「10 / 개」처럼 꺾였다.
       const edge = { top: 100, bottom: 130, left: 900, right: 1000, width: 100, height: 30, x: 900, y: 100, toJSON: () => ({}) } as DOMRect;
       const spy2 = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(edge);
       try {
@@ -607,7 +608,9 @@ describe('Select 컴포넌트', () => {
         fireEvent.click(buttons[buttons.length - 1]);
         const listbox = screen.getAllByRole('listbox').pop()!;
         expect(listbox.style.minWidth).toBe('100px');
-        expect(listbox.style.maxWidth).toBe('116px');
+        expect(listbox.style.maxWidth).toBe('320px');
+        expect(listbox.style.right).toBe(`${window.innerWidth - 1000}px`);
+        expect(listbox.style.left).toBe('');
       } finally {
         spy2.mockRestore();
       }

@@ -59,6 +59,7 @@ import privacyTargetsModal from '../../../layouts/admin/partials/admin_ecommerce
 import extraFeeTemplateModal from '../../../layouts/admin/partials/admin_ecommerce_shipping_policy_form/_modal_extra_fee_template.json';
 import schedulesTab from '../../../layouts/admin/partials/admin_ecommerce_settings/_tab_schedules.json';
 import exportGrid from '../../../layouts/admin/partials/admin_ecommerce_export_index/_partial_datagrid.json';
+import personalPaymentGrid from '../../../layouts/admin/partials/admin_ecommerce_personal_payment/_partial_datagrid.json';
 
 type Node = Record<string, any>;
 
@@ -92,6 +93,8 @@ const CASES: GridCase[] = [
   { screen: '내보내기 관리', layout: exportGrid, source: 'exports', emptyKey: 'sirsoft-ecommerce.admin.export.table.empty' },
   // 기획전 목록 — 새 관리자 목록 화면
   { screen: '기획전 목록', layout: exhibitionGrid, source: 'exhibitions', emptyKey: 'sirsoft-ecommerce.admin.exhibition.table.empty' },
+  // 개인결제 목록 — 필터 없는 0건은 기본 빈 문구, 필터가 걸리면 empty_filtered 로 갈린다
+  { screen: '개인결제 목록', layout: personalPaymentGrid, source: 'personal_payments', emptyKey: 'sirsoft-ecommerce.admin.personal_payment.table.empty' },
 ];
 
 /** 스텁이 쓰는 기본 빈 문구 — 실제 DataGrid 의 `t('common.no_data')` 자리 */

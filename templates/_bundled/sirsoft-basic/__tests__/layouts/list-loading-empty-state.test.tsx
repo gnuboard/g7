@@ -80,6 +80,7 @@ const CASES: Case[] = [
   // 회원 화면 — 쿠폰함·내 리뷰·활동 기록·쿠폰존
   { screen: '마이페이지 · 쿠폰함', file: 'partials/mypage/coupons/_list.json', find: { id: 'coupon_empty' }, source: 'user_coupons', kind: 'node', empty: { data: { coupons: { data: [] } } }, rows: { data: { coupons: { data: [{ id: 1 }] } } } },
   { screen: '마이페이지 · 내 리뷰', file: 'partials/mypage/reviews/_list.json', find: { id: 'review_empty' }, source: 'myReviews', kind: 'node', empty: page([]), rows: page([{ id: 1 }]) },
+  { screen: '마이페이지 · 개인결제', file: 'partials/mypage/personal_payments/_list.json', find: { id: 'pp_empty' }, source: 'personalPayments', kind: 'node', empty: page([]), rows: page([{ payment_number: 'PP20261220-0001', status: 'pending' }]) },
   { screen: '마이페이지 · 활동 기록', file: 'partials/mypage/activity/_list.json', find: { id: 'activity_empty' }, source: 'myActivity', kind: 'node', empty: { data: { activities: [] } }, rows: { data: { activities: [{ id: 1 }] } } },
   { screen: '쿠폰존', file: 'partials/shop/coupons/_grid.json', find: { id: 'coupon_zone_empty' }, source: 'couponZone', kind: 'node', empty: { data: { data: [] } }, rows: { data: { data: [{ id: 1 }] } } },
   // 기획전 — 목록 빈 안내, 상세의 「준비 중인 기획전입니다」(보일 구역 0개). 상세 받기 실패는 「준비 중」이 아니다 —
@@ -351,6 +352,7 @@ describe('사용자 목록 — 전수', () => {
     { file: 'partials/mypage/claims/_list.json', match: '!!claims.data', reason: '받은 응답이 있어야 참 / 반복 항목(claim.items)' },
     { file: 'partials/search/', match: 'searchResults', reason: '`query?.q && searchResults?.data` 감싸개 안 — 받은 뒤에만 그린다' },
     { file: 'partials/shop/_checkout_payment.json', match: 'paymentSettings?.data', reason: '받은 응답이 있어야 참' },
+    { file: 'shop/personal_payment.json', match: '!!personalPayment?.data', reason: '받은 응답이 있어야 참(고를 결제수단 0개 안내)' },
     { file: 'partials/shop/detail/_purchase_card.json', match: 'product.data', reason: 'product 는 상품 상세에서 blocking' },
     { file: 'partials/shop/detail/_purchase_options.json', match: 'product.data', reason: 'product 는 상품 상세에서 blocking (구매 카드에서 떼어 낸 옵션 조각)' },
     { file: 'partials/board/show/_comment_section.json', match: 'can_write_comments', reason: '받은 응답의 댓글 작성 권한이 있어야 참' },

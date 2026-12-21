@@ -58,20 +58,20 @@ php artisan core:build                    # 기본: 템플릿 엔진만 빌드
 php artisan core:build --watch            # 파일 감시 모드
 
 # 모듈 빌드 (기본: _bundled)
-php artisan module:build sirsoft-ecommerce          # _bundled에서 빌드
-php artisan module:build --all                      # 모든 _bundled 모듈 빌드
+php artisan module:build sirsoft-ecommerce --production   # _bundled에서 빌드
+php artisan module:build --all --production   # 모든 _bundled 모듈 빌드
 php artisan module:build sirsoft-ecommerce --watch   # 활성에서 watch
 php artisan module:build sirsoft-ecommerce --active   # 활성에서 빌드
 
 # 템플릿 빌드 (기본: _bundled)
-php artisan template:build sirsoft-admin_basic        # _bundled에서 빌드
-php artisan template:build --all                      # 모든 _bundled 템플릿 빌드
+php artisan template:build sirsoft-admin_basic --production   # _bundled에서 빌드
+php artisan template:build --all --production   # 모든 _bundled 템플릿 빌드
 php artisan template:build sirsoft-admin_basic --watch # 활성에서 watch
 php artisan template:build sirsoft-admin_basic --active # 활성에서 빌드
 
 # 플러그인 빌드 (기본: _bundled)
-php artisan plugin:build sirsoft-payment              # _bundled에서 빌드
-php artisan plugin:build --all                        # 모든 _bundled 플러그인 빌드
+php artisan plugin:build sirsoft-payment --production   # _bundled에서 빌드
+php artisan plugin:build --all --production   # 모든 _bundled 플러그인 빌드
 php artisan plugin:build sirsoft-payment --watch       # 활성에서 watch
 php artisan plugin:build sirsoft-payment --active       # 활성에서 빌드
 ```
@@ -662,20 +662,20 @@ php artisan core:build                    # 기본: 템플릿 엔진만 빌드
 php artisan core:build --watch            # 파일 감시 모드
 
 # 모듈 빌드 (기본: _bundled 디렉토리)
-php artisan module:build sirsoft-ecommerce          # _bundled에서 빌드
-php artisan module:build --all                      # 모든 _bundled 모듈 빌드
+php artisan module:build sirsoft-ecommerce --production   # _bundled에서 빌드
+php artisan module:build --all --production   # 모든 _bundled 모듈 빌드
 php artisan module:build sirsoft-ecommerce --watch   # 활성 디렉토리에서 watch
 php artisan module:build sirsoft-ecommerce --active   # 활성 디렉토리에서 빌드
 
 # 템플릿 빌드 (기본: _bundled 디렉토리)
-php artisan template:build sirsoft-admin_basic        # _bundled에서 빌드
-php artisan template:build --all                      # 모든 _bundled 템플릿 빌드
+php artisan template:build sirsoft-admin_basic --production   # _bundled에서 빌드
+php artisan template:build --all --production   # 모든 _bundled 템플릿 빌드
 php artisan template:build sirsoft-admin_basic --watch # 활성 디렉토리에서 watch
 php artisan template:build sirsoft-admin_basic --active # 활성 디렉토리에서 빌드
 
 # 플러그인 빌드 (기본: _bundled 디렉토리)
-php artisan plugin:build sirsoft-payment              # _bundled에서 빌드
-php artisan plugin:build --all                        # 모든 _bundled 플러그인 빌드
+php artisan plugin:build sirsoft-payment --production   # _bundled에서 빌드
+php artisan plugin:build --all --production   # 모든 _bundled 플러그인 빌드
 php artisan plugin:build sirsoft-payment --watch       # 활성 디렉토리에서 watch
 php artisan plugin:build sirsoft-payment --active       # 활성 디렉토리에서 빌드
 ```

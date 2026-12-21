@@ -23,8 +23,7 @@
     "created_at": "Created At",
     "updated_at": "Updated At",
     "copy": "Copy",
-    "content": "Content",
-    "content_placeholder": "Content displayed here"
+    "content": "Content"
   },
   "form": {
     "title_add": "Add Common Info",
@@ -32,14 +31,7 @@
     "title_copy": "Copy Common Info",
     "name": "Common Info Name",
     "name_placeholder": "Enter common info name",
-    "set_default": "Set as default",
-    "is_active": "Status",
-    "active_label": "Active",
     "content_section": "Content",
-    "mode_text": "Text",
-    "mode_html": "HTML",
-    "preview": "Preview",
-    "placeholder_text": "Enter content",
     "placeholder_html": "Enter content in HTML format",
     "status_section": "Status Settings",
     "status_default": "Set as Default",

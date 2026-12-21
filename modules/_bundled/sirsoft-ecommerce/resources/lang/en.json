@@ -67,6 +67,7 @@
             "claim_settings": "Shipping policy claim settings",
             "claims": "Claims",
             "orderClaims": "Order Claim History",
+            "orderPersonalPayments": "Linked Personal Payments",
             "claimRequestContext": "Claim request context",
             "exports": "Export list",
             "ecommerceExportCatalog": "Export options (catalog)",
@@ -133,12 +134,6 @@
         "product_review": {
             "$partial": "partial/en/admin/product_review.json"
         },
-        "payment_failure_history": {
-            "$partial": "partial/en/admin/payment_failure_history.json"
-        },
-        "excel_download": {
-            "$partial": "partial/en/admin/excel_download.json"
-        },
         "export": {
             "$partial": "partial/en/admin/export.json"
         },
@@ -183,12 +178,6 @@
         },
         "product_notice_template": {
             "$partial": "partial/en/admin/product_notice_template.json"
-        },
-        "deposit": {
-            "$partial": "partial/en/admin/deposit.json"
-        },
-        "sample": {
-            "$partial": "partial/en/admin/sample.json"
         },
         "common_info": {
             "$partial": "partial/en/admin/common_info.json"

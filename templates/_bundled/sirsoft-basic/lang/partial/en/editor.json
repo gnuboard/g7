@@ -1343,6 +1343,8 @@
     "visitor_summary": "Visitor summary",
     "wishlist": "Wishlist",
     "boardGroup": "Board group",
-    "groupLatest": "Group board recent posts"
+    "groupLatest": "Group board recent posts",
+    "personalPayment": "Personal payment page",
+    "personalPayments": "Personal payment list"
   }
 }

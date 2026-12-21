@@ -1,0 +1,224 @@
+{
+    "comment": "개인결제 상세의 관리 메모 카드. 메모는 어느 상태든 여기서 고친다(수정 화면을 거치지 않는다, S4).\n  읽기 ↔ 편집 두 모드를 지역 상태 `memoEditing` 으로 가른다. 편집을 열 때 지금 값을 초안으로 복사하고,\n  저장하면 상세를 다시 받는다(활동 로그에 메모 수정이 남는다).",
+    "meta": {
+        "is_partial": true,
+        "description": "Personal Payment Detail - Admin Memo Card"
+    },
+    "id": "memo_card",
+    "type": "basic",
+    "name": "Div",
+    "props": {
+        "className": "ecommerce-admin-card"
+    },
+    "children": [
+        {
+            "type": "basic",
+            "name": "Div",
+            "props": {
+                "className": "ecommerce-flex-between ecommerce:mb-3"
+            },
+            "children": [
+                {
+                    "type": "basic",
+                    "name": "H2",
+                    "props": {
+                        "className": "ecommerce:text-lg ecommerce:font-semibold ecommerce-text-heading"
+                    },
+                    "text": "$t:sirsoft-ecommerce.admin.personal_payment_detail.memo.title"
+                },
+                {
+                    "id": "memo_edit_button",
+                    "type": "basic",
+                    "name": "Button",
+                    "if": "{{_local.memoEditing !== true && personalPayment?.data?.abilities?.can_update === true}}",
+                    "actions": [
+                        {
+                            "comment": "편집 열기 — 지금 메모를 초안으로 옮긴다",
+                            "type": "click",
+                            "handler": "setState",
+                            "params": {
+                                "target": "local",
+                                "memoEditing": true,
+                                "memoDraft": "{{personalPayment?.data?.admin_memo ?? ''}}",
+                                "memoErrors": null
+                            }
+                        }
+                    ],
+                    "props": {
+                        "type": "button",
+                        "className": "ecommerce-btn ecommerce-btn-outline ecommerce-btn-sm"
+                    },
+                    "text": "$t:sirsoft-ecommerce.admin.personal_payment_detail.memo.edit"
+                }
+            ]
+        },
+        {
+            "id": "memo_text",
+            "type": "basic",
+            "name": "P",
+            "if": "{{_local.memoEditing !== true}}",
+            "props": {
+                "className": "ecommerce:text-sm ecommerce-text-primary ecommerce:whitespace-pre-wrap ecommerce:break-words"
+            },
+            "text": "{{personalPayment?.data?.admin_memo || $t('sirsoft-ecommerce.admin.personal_payment_detail.memo.empty')}}"
+        },
+        {
+            "id": "memo_editor",
+            "type": "basic",
+            "name": "Div",
+            "if": "{{_local.memoEditing === true}}",
+            "children": [
+                {
+                    "id": "memo_textarea",
+                    "type": "basic",
+                    "name": "Textarea",
+                    "actions": [
+                        {
+                            "comment": "초안만 고친다 — 저장 전까지 서버 값은 그대로다",
+                            "type": "change",
+                            "handler": "setState",
+                            "params": {
+                                "target": "local",
+                                "memoDraft": "{{$event.target.value}}"
+                            }
+                        }
+                    ],
+                    "props": {
+                        "name": "admin_memo",
+                        "value": "{{_local.memoDraft ?? ''}}",
+                        "aria-label": "$t:sirsoft-ecommerce.admin.personal_payment_detail.memo.title",
+                        "placeholder": "$t:sirsoft-ecommerce.admin.personal_payment_detail.memo.placeholder",
+                        "className": "ecommerce-input ecommerce:w-full ecommerce-textarea-md"
+                    }
+                },
+                {
+                    "type": "basic",
+                    "name": "Span",
+                    "if": "{{!!_local.memoErrors?.admin_memo}}",
+                    "props": {
+                        "className": "ecommerce-form-error-xs ecommerce:mt-1 ecommerce:block"
+                    },
+                    "text": "{{_local.memoErrors?.admin_memo?.[0] ?? ''}}"
+                },
+                {
+                    "type": "basic",
+                    "name": "Div",
+                    "props": {
+                        "className": "ecommerce:flex ecommerce:justify-end ecommerce:gap-2 ecommerce:mt-3"
+                    },
+                    "children": [
+                        {
+                            "id": "memo_cancel_button",
+                            "type": "basic",
+                            "name": "Button",
+                            "actions": [
+                                {
+                                    "comment": "편집 취소 — 초안을 버린다",
+                                    "type": "click",
+                                    "handler": "setState",
+                                    "params": {
+                                        "target": "local",
+                                        "memoEditing": false,
+                                        "memoDraft": "",
+                                        "memoErrors": null
+                                    }
+                                }
+                            ],
+                            "props": {
+                                "type": "button",
+                                "className": "ecommerce-btn ecommerce-btn-outline ecommerce-btn-sm",
+                                "disabled": "{{_local.isMemoSaving === true}}"
+                            },
+                            "text": "$t:sirsoft-ecommerce.admin.personal_payment_detail.memo.cancel"
+                        },
+                        {
+                            "id": "memo_save_button",
+                            "type": "basic",
+                            "name": "Button",
+                            "actions": [
+                                {
+                                    "comment": "메모 저장 — 두 번 눌러 같은 요청이 겹치지 않게 저장 중에는 잠근다",
+                                    "type": "click",
+                                    "handler": "sequence",
+                                    "actions": [
+                                        {
+                                            "handler": "setState",
+                                            "params": {
+                                                "target": "local",
+                                                "isMemoSaving": true
+                                            }
+                                        },
+                                        {
+                                            "handler": "apiCall",
+                                            "target": "/api/modules/sirsoft-ecommerce/admin/personal-payments/{{route.id}}/memo",
+                                            "auth_required": true,
+                                            "params": {
+                                                "method": "PATCH",
+                                                "body": {
+                                                    "admin_memo": "{{_local.memoDraft ?? ''}}"
+                                                }
+                                            },
+                                            "onSuccess": [
+                                                {
+                                                    "handler": "setState",
+                                                    "params": {
+                                                        "target": "local",
+                                                        "isMemoSaving": false,
+                                                        "memoEditing": false,
+                                                        "memoErrors": null
+                                                    }
+                                                },
+                                                {
+                                                    "handler": "refetchDataSource",
+                                                    "params": {
+                                                        "dataSourceId": "personalPayment"
+                                                    }
+                                                },
+                                                {
+                                                    "handler": "refetchDataSource",
+                                                    "params": {
+                                                        "dataSourceId": "personalPaymentLogs"
+                                                    }
+                                                },
+                                                {
+                                                    "handler": "toast",
+                                                    "params": {
+                                                        "type": "success",
+                                                        "message": "$t:sirsoft-ecommerce.admin.personal_payment_detail.memo.saved"
+                                                    }
+                                                }
+                                            ],
+                                            "onError": [
+                                                {
+                                                    "handler": "setState",
+                                                    "params": {
+                                                        "target": "local",
+                                                        "isMemoSaving": false,
+                                                        "memoErrors": "{{error.errors ?? null}}"
+                                                    }
+                                                },
+                                                {
+                                                    "handler": "toast",
+                                                    "params": {
+                                                        "type": "error",
+                                                        "message": "{{error.message}}"
+                                                    }
+                                                }
+                                            ]
+                                        }
+                                    ]
+                                }
+                            ],
+                            "props": {
+                                "type": "button",
+                                "className": "ecommerce-btn ecommerce-btn-primary ecommerce-btn-sm",
+                                "disabled": "{{_local.isMemoSaving === true}}"
+                            },
+                            "text": "$t:sirsoft-ecommerce.admin.personal_payment_detail.memo.save"
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

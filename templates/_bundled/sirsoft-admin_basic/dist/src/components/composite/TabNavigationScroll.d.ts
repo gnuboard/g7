@@ -77,4 +77,15 @@ export interface TabNavigationScrollProps {
     /** 탭의 빨간 점(`errorDot`)을 보조기기가 읽을 이름 (예: 「오류가 있는 칸이 있습니다」). 없으면 공용 문구 */
     errorDotLabel?: string;
 }
+/**
+ * 탭 막대가 스스로 고정(sticky·fixed)되어 있으면, 고정되었을 때 막대 아래끝이 스크롤 영역 위에서 몇 px 인지 잽니다.
+ *
+ * 막대 높이는 폭·켜진 탭 수·문구 길이에 따라 줄바꿈으로 달라진다(회원 상세 1440 85px·1024 131px) — 고정 오프셋 하나로는
+ * 구역 머리를 막대 바로 아래에 세울 수 없어 실제 높이를 잰다. 고정 위치는 계산된 `top`(고정되기 전에도 같은 값)으로 본다.
+ * 막대 자신이 고정이 아니면(부모 `sticky_header` 안 하위 탭 등) 0 — 그 화면은 레이아웃이 준 오프셋만 쓴다.
+ *
+ * @param el 탭 막대 루트 요소
+ * @returns 고정 막대 아래끝 위치(px), 고정이 아니거나 잴 수 없으면 0
+ */
+export declare const measureStickyBarBottom: (el: HTMLElement | null) => number;
 export declare const TabNavigationScroll: React.FC<TabNavigationScrollProps>;

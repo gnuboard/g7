@@ -74,7 +74,7 @@ Authorization: Bearer {YOUR_TOKEN}
 
 **응답 필드** (`data` 내부)
 
-_목록 응답: `data.data[]` 배열 항목의 필드 + `data.pagination`. 목록 밖에 `data.desired_delivery_enabled`(boolean — 주문서 항목 「희망배송일」을 켰는지. 화면은 이 값으로 희망배송일 열을 열 선택에 올리거나 표에서 거른다)를 함께 싣는다._
+_목록 응답: `data.data[]` 배열 항목의 필드 + `data.pagination`. 목록 밖에 `data.desired_delivery_enabled`(boolean — 주문서 항목 「희망배송일」을 켰는지. 화면은 이 값으로 희망배송일 열을 열 선택에 올리거나 표에서 거른다)와 `data.payment_methods[]`(결제수단 필터 선택지 — `id`·`name`·`is_active`. 고객이 고를 수 있는 후보 수단 전부이고 꺼진 수단도 지난 주문을 찾을 수 있게 남는다. `is_active` 는 공개 결제 설정과 같은 판정이라 쓸 입금 계좌가 없는 무통장입금은 꺼짐이다. 개인결제 목록 `meta.payment_methods` 와 같은 값이고, 쇼핑몰 설정 권한이 없어도 받는다)를 함께 싣는다._
 
 | 필드 | 타입 | 실측 예시값 | 용도/설명 |
 | --- | --- | --- | --- |

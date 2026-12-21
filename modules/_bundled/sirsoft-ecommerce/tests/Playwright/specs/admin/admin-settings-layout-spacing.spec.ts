@@ -5,8 +5,7 @@
  * 렌더된 좌표(getBoundingClientRect)와 계산된 스타일(getComputedStyle)로 본다.
  * 이 파일은 설정을 읽기만 한다 — 저장하지 않는다.
  *
- * @scenario screen=claim_tab
- * @effects settings_policy_cards_keep_card_padding, settings_reason_add_button_aligned_right, settings_payment_method_rows_are_spaced, settings_payment_method_list_scrolls_within_bound, settings_business_address_rows_are_spaced
+ * 시나리오 매니페스트: tests/scenarios/admin-settings-layout-spacing.yaml — 화면 축(클레임·주문설정·기본정보 탭)과 효과는 각 test 앞 주석이 가리킨다.
  */
 import { test, expect, authenticatePage } from '../../fixtures/ecommerce-auth';
 
@@ -136,6 +135,39 @@ test.describe('쇼핑몰 환경설정 여백·정렬', () => {
     // 70vh = 844 × 0.7 ≈ 591px
     expect(Math.round(m.maxHeight)).toBe(Math.round(844 * 0.7));
     expect(m.clientHeight).toBeLessThanOrEqual(Math.round(844 * 0.7));
+  });
+
+  /**
+   * 개인결제 카드의 후보 수단 목록 — 결제수단 카드와 같은 500px 상한 안에서 스크롤하고, [모두 선택]·기본 유효 기간은
+   * 목록 밖이라 목록을 굴려도 제자리에 있다.
+   *
+   * 카드는 2026-12-21 주문설정 탭에서 「개인결제」 탭으로 옮겼다.
+   *
+   * @scenario screen=order_settings_tab
+   * @effects settings_personal_payment_method_list_scrolls_within_bound
+   */
+  test('개인결제 카드의 후보 수단 목록은 500px 안에서 스크롤되고 버튼·유효 기간은 목록 밖에 있다', async ({ page, settingsToken }) => {
+    test.setTimeout(90_000);
+    await authenticatePage(page, settingsToken);
+    await page.goto(`${SETTINGS_URL}?tab=personal_payment`);
+    const list = page.locator('#personal_payment_method_rows');
+    await expect(list.locator('[data-payment-method]').first()).toBeVisible({ timeout: 30_000 });
+
+    const m = await list.evaluate((el) => {
+      const cs = getComputedStyle(el);
+      const card = document.getElementById('personal_payment_card')!;
+      const outside = ['#personal_payment_select_all', '#personal_payment_expire_days_row'].map((sel) => {
+        const node = card.querySelector(sel);
+        return node !== null && !el.contains(node);
+      });
+      return { maxHeight: cs.maxHeight, overflowY: cs.overflowY, clientHeight: el.clientHeight, scrollHeight: el.scrollHeight, overflowX: el.scrollWidth - el.clientWidth, outside };
+    });
+
+    test.info().annotations.push({ type: 'measured', description: JSON.stringify(m) });
+    expect([m.maxHeight, m.overflowY]).toEqual(['500px', 'auto']);
+    expect(m.clientHeight).toBeLessThanOrEqual(500);
+    expect(m.overflowX, '가로 넘침 없음').toBeLessThanOrEqual(0);
+    expect(m.outside).toEqual([true, true]);
   });
 
   /**

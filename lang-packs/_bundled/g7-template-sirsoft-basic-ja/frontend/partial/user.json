@@ -80,6 +80,8 @@
     "claim_detail_title": "申請詳細",
     "claim_detail_description": "申請書の商品·配送·金額·理由を確認します。",
     "claim_edit_title": "申請内容編集",
+    "personal_payments_title": "個別決済",
+    "personal_payments_description": "ショップから届いたお支払いのご依頼を確認してお支払いします。",
     "coupons_title": "クーポンボックス",
     "reviews_title": "マイレビュー",
     "activity_title": "アクティビティ"
@@ -143,6 +145,7 @@
     "order_complete_title": "注文完了",
     "guest_order_form_title": "非会員注文照会",
     "guest_order_show_title": "非会員注文詳細",
+    "personal_payment_title": "お支払いのご依頼",
     "reviews_title": "レビュー一覧",
     "coupons_title": "クーポンゾーン",
     "exhibitions_title": "特集",
@@ -230,6 +233,9 @@
       "detail_progress": "進行段階",
       "detail_reason": "申請理由",
       "image_viewer_modal": "添付写真を表示"
+    },
+    "mypage_personal_payments": {
+      "list": "個別決済一覧"
     },
     "mypage_reviews": {
       "reviewDeleteModal": "レビュー削除の確認"

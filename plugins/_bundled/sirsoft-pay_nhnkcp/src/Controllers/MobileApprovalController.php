@@ -134,7 +134,18 @@ class MobileApprovalController
             $order = null;
 
             // 클레임 추가결제(CP 채번)는 주문이 아니다 — 결제 건 기준으로 같은 강도의 검증을 적용한다.
-            if ($this->bridge->isClaimPaymentNumber($validated['order_number'])) {
+            if ($this->bridge->isPersonalPaymentNumber($validated['order_number'])) {
+                // 개인결제(PP 채번) — 가상계좌를 받는다. 금액은 시도의 PG 청구액과 대조한다.
+                $personalError = $this->validatePersonalApprovalKeyContext(
+                    (string) $validated['order_number'],
+                    (int) $validated['amount'],
+                    $validated['currency'] ?? null,
+                );
+
+                if ($personalError !== null) {
+                    return $personalError;
+                }
+            } elseif ($this->bridge->isClaimPaymentNumber($validated['order_number'])) {
                 // 입금 대기 수단(가상계좌)은 클레임 결제 상태 모델에 대기 상태가 없어 지원하지 않는다.
                 if ($mobilePayMethod === 'VCNT') {
                     return ResponseHelper::pluginError('sirsoft-pay_nhnkcp', 'messages.responses.claim_deposit_not_supported', 422);
@@ -256,7 +267,12 @@ class MobileApprovalController
                 // nonce 를 passthrough 파라미터로 실어 보내고, 콜백에서 되돌아온 값과
                 // 대조해 그 콜백이 이 결제 세션에서 비롯됐음을 확인한다.
                 // param_opt_1 은 간편결제 수단 식별자가 점유하므로 param_opt_2 를 쓴다.
-                $mobileVbankState = $this->issueMobileVbankState($order, $useEscrow, $siteCd);
+                // 개인결제(PP)는 주문이 없다 — 같은 nonce 를 결제번호 단위로 발급한다(콜백은 PP 승인 리스너가 대조).
+                $mobileVbankState = $order !== null
+                    ? $this->issueMobileVbankState($order, $useEscrow, $siteCd)
+                    : ($this->bridge->isPersonalPaymentNumber($validated['order_number'])
+                        ? $this->issuePersonalMobileVbankState((string) $validated['order_number'], $useEscrow, $siteCd)
+                        : null);
                 if ($mobileVbankState === null) {
                     return ResponseHelper::pluginError('sirsoft-pay_nhnkcp', 'messages.responses.vbank_session_failed', 500);
                 }

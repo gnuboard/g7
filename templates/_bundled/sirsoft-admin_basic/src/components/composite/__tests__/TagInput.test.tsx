@@ -155,6 +155,47 @@ describe('TagInput 컴포넌트', () => {
     });
   });
 
+  describe('선택지별 variant', () => {
+    // 결제수단 필터: 켜진 수단 blue·꺼진 수단 gray 를 선택지에 실어 메뉴 행 글자와 고른 칩이 같은 색으로 갈린다.
+    const methodOptions: TagOption[] = [
+      { value: 'card', label: '신용카드', variant: 'blue' },
+      { value: 'vbank', label: '가상계좌 (꺼짐)', variant: 'gray' },
+      { value: 'plain', label: '색 없음' },
+    ];
+
+    // @scenario area=option_variant
+    // @effects tag_input_option_variant_colors_chip
+    it('고른 칩은 선택지의 variant 색을 쓰고, 없으면 defaultVariant, tagVariants 가 있으면 그것이 우선한다', () => {
+      const { container, rerender } = render(
+        <TagInput value={['card', 'vbank', 'plain']} options={methodOptions} onChange={() => {}} isMulti defaultVariant="purple" />
+      );
+      const chips = Array.from(container.querySelectorAll('.tag-input__multi-value')) as HTMLElement[];
+      expect(chips).toHaveLength(3);
+      expect(chips[0].className).toContain('bg-blue-100');
+      expect(chips[1].className).toContain('bg-gray-100');
+      expect(chips[2].className).toContain('bg-purple-100');
+
+      rerender(
+        <TagInput value={['card', 'vbank']} options={methodOptions} onChange={() => {}} isMulti tagVariants={{ vbank: 'red' }} />
+      );
+      const after = Array.from(container.querySelectorAll('.tag-input__multi-value')) as HTMLElement[];
+      expect(after[1].className).toContain('bg-red-100');
+    });
+
+    // @scenario area=option_variant
+    // @effects tag_input_option_variant_colors_menu_label
+    it('메뉴 행 이름 글자는 선택지의 variant 색이고, variant 가 없는 행은 종전 그대로다', async () => {
+      const user = userEvent.setup();
+      render(<TagInput value={[]} options={methodOptions} onChange={() => {}} isMulti />);
+      await user.click(screen.getByRole('combobox'));
+
+      expect((await screen.findByText('신용카드')).className).toContain('text-blue-700');
+      expect(screen.getByText('가상계좌 (꺼짐)').className).toContain('text-gray-600');
+      const plain = screen.getByText('색 없음');
+      expect(plain.className).toBe('text-[13px]');
+    });
+  });
+
   describe('onBeforeRemove 콜백', () => {
     // @scenario area=before_remove
     // @effects tag_input_before_remove_guards_removal

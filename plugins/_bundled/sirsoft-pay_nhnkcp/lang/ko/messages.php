@@ -147,6 +147,8 @@ return [
     'responses' => [
         'amount_mismatch' => '결제 금액이 주문 금액과 일치하지 않습니다.',
         'claim_amount_mismatch' => '결제 금액이 청구 결제 금액과 일치하지 않습니다.',
+        'personal_payment_not_found' => '개인결제를 찾을 수 없습니다.',
+        'personal_payment_not_payable' => '결제 대기 중인 개인결제가 아니라 결제를 진행할 수 없습니다.',
         'claim_approval_forbidden' => '이 청구 결제의 NHN KCP 승인키를 요청할 수 없습니다.',
         'order_approval_forbidden' => '이 주문의 NHN KCP 승인키를 요청할 수 없습니다.',
         'approval_key_failed' => 'NHN KCP 결제를 준비하지 못했습니다. :reason',

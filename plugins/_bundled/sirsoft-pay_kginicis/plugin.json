@@ -16,7 +16,7 @@
     "g7_version": ">=7.2.1",
     "dependencies": {
         "modules": {
-            "sirsoft-ecommerce": ">=1.4.0"
+            "sirsoft-ecommerce": ">=1.4.3"
         },
         "plugins": {}
     },
