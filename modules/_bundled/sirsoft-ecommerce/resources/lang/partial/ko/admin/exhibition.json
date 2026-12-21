@@ -305,6 +305,9 @@
     "amount_suffix": "{{currency}} / 1개",
     "max_discount_amount": "최대 할인액",
     "unlimited": "제한 없음",
+    "confirm_drop_rows": "할인 값을 비운 등급 줄({{grades}})은 저장하면 빠지고, 그 등급은 기본 줄 할인을 받습니다. 그 줄에 최대 할인액이 있으면 함께 지워집니다.",
+    "confirm_all_empty": "할인 값이 하나도 없어 할인 없이 저장됩니다.",
+    "confirm_save_anyway": "그래도 저장할까요?",
     "section_type_row": "구역 {{section}} {{grade}} 할인 방식",
     "section_max_row": "구역 {{section}} {{grade}} 최대 할인액"
   }

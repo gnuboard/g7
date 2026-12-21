@@ -438,7 +438,7 @@ NULL 로 끊습니다(nullOnDelete 와 같은 결과를 명시적으로). 새 �
 ## 마이그레이션
 
 <!-- @generated:migrations START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
-마이그레이션 173개.
+마이그레이션 174개.
 
 | 파일 | 생성 테이블 | 변경 테이블 | down() |
 |---|---|---|---|
@@ -621,6 +621,7 @@ NULL 로 끊습니다(nullOnDelete 와 같은 결과를 명시적으로). 새 �
 | `2026_12_19_000020_add_backfilled_timestamps_to_ecommerce_order_options_table.php` | - | `ecommerce_order_options` | ✅ |
 | `2026_12_20_000019_add_fixed_discount_columns_to_ecommerce_time_sale_products_table.php` | - | `ecommerce_time_sale_products` | ✅ |
 | `2026_12_20_000020_add_discount_type_to_ecommerce_time_sale_products_table.php` | - | `ecommerce_time_sale_products` | ✅ |
+| `2026_12_21_000001_change_price_adjustment_to_decimal_on_ecommerce_product_additional_option_values_table.php` | - | `ecommerce_product_additional_option_values` | ✅ |
 <!-- @generated:migrations END -->
 
 <!-- @intent START -->

@@ -79,7 +79,7 @@ HTTP/1.1 200
 
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
-| country_code | query | string | 아니오 | — | 국가 코드 (ISO 3166-1 alpha-2) |
+| country_code | query | string | 아니오 | size 2 | 국가 코드 (ISO 3166-1 alpha-2) |
 | zipcode | query | string | 아니오 | max 20 | 우편번호 |
 | region | query | string | 아니오 | max 100 | 지역/권역 |
 | city | query | string | 아니오 | max 100 | 도시명 (배송비 미리보기 산출용 배송 주소) |
@@ -123,6 +123,7 @@ _단건 응답: `data` 객체의 필드 (`CheckoutDataService::buildResponseData
 | order_fields.builtin | object | `{"orderer_email":{"enabled":true,"required":false},"address_detail":{"enabled":true,"required":true},"shipping_memo":{"enabled":true,"required":false},"desired_delivery_date":{"enabled":false,"required":false}}` | 주문자 이메일, 상세 주소, 배송 메모, 희망배송일의 사용과 필수. 희망배송일을 켠 상점은 고를 수 있는 첫날과 마지막 날 `min_date`·`max_date`(사이트 시간대, `Y-m-d`)가 함께 온다. 비회원이면 `orderer_email` 은 설정과 무관하게 `{enabled: true, required: true}` |
 | order_fields.orderer[] | array | `[]` | 주문자 구획에 그릴 추가 항목 계약(운영자가 추가한 항목, 다른 확장이 기여한 항목). 회원 항목과 같은 공용 모양이고 `name` 이 `extra_fields.{키}` 다(입력칸의 폼 경로이자 검증 오류 키). 주요 키: `key`, `name`, `type`, `renderer`, `label`, `placeholder`, `help`, `required`, `options`, `constraints`, `parts`(주소 유형) |
 | order_fields.shipping[] | array | `[]` | 배송지 구획에 그릴 추가 항목 계약(구획을 정하지 않은 항목 포함) |
+| abilities | object | `{"can_order":true}` | [결제하기] 잠금 키 맵 — `can_order` 하나만 싣는다 (`sirsoft-ecommerce.user-orders.create` 권한, 비회원은 guest 역할로 판정. `CheckoutController` 가 덧붙인다) |
 | unavailable_items | array | `[]` | 구매 불가 상품 목록 (존재할 때만 포함) |
 | has_stock_issue | boolean | `false` | 구매 불가 사유에 재고 부족이 포함되면 `true` (`unavailable_items` 존재 시에만 포함) |
 | has_status_issue | boolean | `false` | 구매 불가 사유에 판매 상태 문제가 포함되면 `true` (`unavailable_items` 존재 시에만 포함) |
@@ -264,6 +265,7 @@ _단건 응답: `data` 객체의 필드 (`CheckoutDataService::buildResponseData
 | by_currency | object | `{}` | 통화별 마일리지 내역 |
 | max_usable | integer | `0` | 이번 주문에서 사용 가능한 최대 마일리지 |
 | usable | boolean | `true` | 마일리지 "사용" 가능 여부 (기본 통화 사용 규칙 미설정 시 `false`) |
+| usage_policy | object | `{"min_use_amount":0,"use_unit":1,"max_use_amount":0,"min_product_total_for_use":0}` | 사용 정책 (`UserMileageService::getUsagePolicy()` — 최소 사용액·사용 단위·이번 주문 정책상 최대 사용액·사용 가능 최소 상품 합계) |
 
 **응답 예시**
 
@@ -380,7 +382,7 @@ _단건 응답: `data` 객체의 필드 (`CheckoutDataService::buildResponseData
 
 **설명** 현재 유효한 임시 주문을 조회하면서 최신 가격으로 실시간 재계산해 주문서 페이지 데이터를 반환합니다. `optional.sanctum`으로 회원/비회원 모두 접근하며, `CheckoutController@show`가 `TempOrderService::getTempOrderWithCalculation()`으로 재계산하고 `CheckoutDataService::buildResponseData()`가 쿠폰·마일리지·상품·구매불가 상품 정보를 포함해 응답을 구성합니다. 쿼리로 `country_code`/`zipcode`/`region` 등 배송 주소를 전달하면 해당 주소 기준 배송비가 계산되며, 우편번호 없이 배송국가만으로도 미리보기 배송비를 산출합니다. 임시 주문이 만료·미존재면 404를 반환합니다.
 
-응답의 `mileage_info` 에는 잔액(`available`)·사용 가능 최대(`max_usable`)·사용 가능 여부(`usable`)와 함께 사용 정책 `usage_policy`(`min_use_amount`, `use_unit`, `max_use_amount`)가 포함됩니다. `max_usable` 과 `usage_policy.max_use_amount` 는 저장 API 가 판정하는 기준(마일리지 차감 전 결제금액)과 동일한 기준으로 산출되므로, 입력 UI 는 이 값을 그대로 상·하한으로 사용하면 됩니다. 조회는 사용 한도를 초과한 임시 주문이 있어도 200 을 반환합니다(차단은 저장 시점에서만).
+응답의 `mileage` 에는 잔액(`available`)·사용 가능 최대(`max_usable`)·사용 가능 여부(`usable`)와 함께 사용 정책 `usage_policy`(`min_use_amount`, `use_unit`, `max_use_amount`)가 포함됩니다. `max_usable` 과 `usage_policy.max_use_amount` 는 저장 API 가 판정하는 기준(마일리지 차감 전 결제금액)과 동일한 기준으로 산출되므로, 입력 UI 는 이 값을 그대로 상·하한으로 사용하면 됩니다. 조회는 사용 한도를 초과한 임시 주문이 있어도 200 을 반환합니다(차단은 저장 시점에서만).
 
 
 ### POST /api/modules/sirsoft-ecommerce/checkout
@@ -393,9 +395,8 @@ _단건 응답: `data` 객체의 필드 (`CheckoutDataService::buildResponseData
 
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
-| item_ids | body | array | 아니오 | min 1 | item 식별자 배열 |
-| direct_items | body | array | 아니오 | min 1 | 바로 구매 항목 배열 (장바구니 미경유 — 항목별 product_id/product_option_id/quantity, item_ids와 택일) |
-| coupon_issue_ids | body | array | 아니오 | — | coupon issue 식별자 배열 |
+| item_ids | body | array | 조건부 | min 1 | 장바구니 아이템 ID 배열 (`direct_items` 를 보내지 않으면 필수) |
+| direct_items | body | array | 조건부 | min 1 | 바로 구매 항목 배열 (장바구니 미경유 — 항목별 product_id/product_option_id/quantity, item_ids와 택일) |
 | use_points | body | integer | 아니오 | min 0 | 사용할 마일리지(적립금) 포인트 |
 
 > 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`sirsoft-ecommerce.checkout.validation_rules`).
@@ -414,9 +415,6 @@ Content-Type: application/json
         "예시값"
     ],
     "direct_items": [
-        "예시값"
-    ],
-    "coupon_issue_ids": [
         "예시값"
     ],
     "use_points": 1
@@ -470,8 +468,9 @@ _단건 응답: `data` 객체의 필드 (`CheckoutController@store` 가 직접 �
 | --- | --- | --- |
 | 403 | Forbidden | 「비회원 구매 허용」(또는 「비회원 장바구니 허용」)을 끈 상점에 비회원이 요청한 경우 (`errors.code` = `guest_checkout_disabled`) |
 | 400 | Bad Request | 장바구니가 비어 있음. 메시지: `장바구니가 비어있습니다.` |
-| 422 | Unprocessable Entity | 보유 잔액을 초과하는 마일리지 사용 요청 (`error.code: mileage_exceeds_balance`). 메시지: `주문서 생성에 실패했습니다.` |
-| 422 | Unprocessable Entity | 바로 구매(`direct_items`) 항목이 지정한 옵션이 그 상품에 없음 (`error.code: option_not_found`), 또는 옵션을 지정하지 않았는데 판매 중인 옵션이 하나도 없는 상품 (`error.code: no_purchasable_option`). 메시지: `지금은 구매할 수 있는 옵션이 없는 상품입니다.` 등 사유별 문구 |
+| 400 | Bad Request | 재고 부족·판매 중지·구매 대상 제한·구매 수량 한도 위반 (`CartUnavailableException` — `errors.code: cart_unavailable`, `unavailable_items`, `has_stock_issue`, `has_status_issue`, `has_restriction_issue`, `has_min_qty_issue`, `has_max_qty_issue`) |
+| 422 | Unprocessable Entity | 보유 잔액을 초과하는 마일리지 사용 요청 (`errors.code: mileage_exceeds_balance`). 메시지: `주문서 생성에 실패했습니다.` |
+| 422 | Unprocessable Entity | 바로 구매(`direct_items`) 항목이 지정한 옵션이 그 상품에 없음 (`errors.code: option_not_found`), 또는 옵션을 지정하지 않았는데 판매 중인 옵션이 하나도 없는 상품 (`errors.code: no_purchasable_option`). 메시지: `지금은 구매할 수 있는 옵션이 없는 상품입니다.` 등 사유별 문구 |
 | 500 | Internal Server Error | 임시 주문 생성 중 예외 발생. 메시지: `주문서 생성에 실패했습니다.` |
 
 <!-- @generated:end -->
@@ -496,7 +495,7 @@ _단건 응답: `data` 객체의 필드 (`CheckoutController@store` 가 직접 �
 | shipping_coupon_issue_id | body | integer | 아니오 | — | shipping coupon issue 식별자 |
 | use_points | body | integer | 아니오 | min 0 | 사용할 마일리지(적립금) 포인트 |
 | zipcode | body | string | 아니오 | max 10 | 우편번호 |
-| country_code | body | string | 아니오 | — | 국가 코드 (ISO 3166-1 alpha-2) |
+| country_code | body | string | 아니오 | size 2 | 국가 코드 (ISO 3166-1 alpha-2) |
 | payment_method | body | string | 아니오 | max 50 | 고른 결제수단 코드(1.5.0). 임시 주문에 저장되어 이후 조회·다시 계산·주문 생성이 같은 값으로 결제수단 조건 할인과 적립 예정을 판정한다. 보내지 않으면 저장된 값을 유지한다. 결제 통화에서 고를 수 없는 수단은 고르지 않은 것(`null`)으로 본다 |
 | auto_coupon_opt_outs | body | integer[] | 아니오 | 최대 50개, 각 min 1 | 고객이 끈 자동 적용 쿠폰의 쿠폰 ID 목록(1.5.0). 임시 주문에 저장되며, 목록에 든 자동 적용 쿠폰은 계산에서 빠지고 그 자리는 고객이 고른 쿠폰만 쓴다. 보내지 않으면 저장된 값을 유지하고, 빈 배열을 보내면 모두 다시 켠다 |
 
@@ -557,6 +556,7 @@ _단건 응답: `data` 객체의 필드. GET `/api/modules/sirsoft-ecommerce/che
 | order_fields.builtin | object | `{"orderer_email":{"enabled":true,"required":false},"address_detail":{"enabled":true,"required":true},"shipping_memo":{"enabled":true,"required":false},"desired_delivery_date":{"enabled":false,"required":false}}` | 주문자 이메일, 상세 주소, 배송 메모, 희망배송일의 사용과 필수. 희망배송일을 켠 상점은 고를 수 있는 첫날과 마지막 날 `min_date`·`max_date`(사이트 시간대, `Y-m-d`)가 함께 온다. 비회원이면 `orderer_email` 은 설정과 무관하게 `{enabled: true, required: true}` |
 | order_fields.orderer[] | array | `[]` | 주문자 구획에 그릴 추가 항목 계약(운영자가 추가한 항목, 다른 확장이 기여한 항목). 회원 항목과 같은 공용 모양이고 `name` 이 `extra_fields.{키}` 다(입력칸의 폼 경로이자 검증 오류 키). 주요 키: `key`, `name`, `type`, `renderer`, `label`, `placeholder`, `help`, `required`, `options`, `constraints`, `parts`(주소 유형) |
 | order_fields.shipping[] | array | `[]` | 배송지 구획에 그릴 추가 항목 계약(구획을 정하지 않은 항목 포함) |
+| abilities | object | `{"can_order":true}` | [결제하기] 잠금 키 맵 — `can_order` 하나만 싣는다 (`sirsoft-ecommerce.user-orders.create` 권한, 비회원은 guest 역할로 판정. `CheckoutController` 가 덧붙인다) |
 
 **응답 예시**
 
@@ -620,7 +620,7 @@ _단건 응답: `data` 객체의 필드. GET `/api/modules/sirsoft-ecommerce/che
 | --- | --- | --- |
 | 403 | Forbidden | 「비회원 구매 허용」(또는 「비회원 장바구니 허용」)을 끈 상점에 비회원이 요청한 경우 (`errors.code` = `guest_checkout_disabled`) |
 | 404 | Not Found | 임시 주문이 만료되었거나 존재하지 않음 (`TempOrderNotFoundException`). 메시지: `임시 주문 정보를 찾을 수 없습니다.` |
-| 422 | Unprocessable Entity | 보유 잔액을 초과하는 마일리지 사용 요청 (`error.code: mileage_exceeds_balance`). 메시지: `주문서 수정에 실패했습니다.` |
+| 422 | Unprocessable Entity | 보유 잔액을 초과하는 마일리지 사용 요청 (`errors.code: mileage_exceeds_balance`). 메시지: `주문서 수정에 실패했습니다.` |
 | 500 | Internal Server Error | 재계산 중 예외 발생. 메시지: `주문서 수정에 실패했습니다.` |
 
 <!-- @generated:end -->

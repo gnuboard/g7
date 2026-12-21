@@ -11,10 +11,13 @@ use Modules\Sirsoft\Ecommerce\Enums\OrderStatusEnum;
 use Modules\Sirsoft\Ecommerce\Models\Coupon;
 use Modules\Sirsoft\Ecommerce\Models\ExhibitionDiscount;
 use Modules\Sirsoft\Ecommerce\Models\Order;
+use Modules\Sirsoft\Ecommerce\Models\ProductAdditionalOption;
+use Modules\Sirsoft\Ecommerce\Models\ProductAdditionalOptionValue;
 use Modules\Sirsoft\Ecommerce\Services\AutoCouponResolver;
 use Modules\Sirsoft\Ecommerce\Services\ClaimShippingFeeService;
 use Modules\Sirsoft\Ecommerce\Services\EcommerceSettingsService;
 use Modules\Sirsoft\Ecommerce\Services\OrderCalculationService;
+use Modules\Sirsoft\Ecommerce\Services\ProductService;
 use Modules\Sirsoft\Ecommerce\Services\SaleDiscount\DiscountConditionEvaluator;
 use Modules\Sirsoft\Ecommerce\Support\BaseMoney;
 use Modules\Sirsoft\Ecommerce\Tests\Concerns\BuildsSaleDiscountScenarios;
@@ -249,5 +252,47 @@ class DecimalBaseCurrencyOrderTest extends ModuleTestCase
         $summary = $this->scenarioCalc($this->scenarioInput($lines, $this->scenarioMember()->id, zipcode: '63100'))->summary;
 
         $this->assertEquals(6010, $summary->totalShipping, '3000 × 2 + 5 × 2');
+    }
+
+    /**
+     * 추가옵션 선택지 추가금이 기준 통화 자릿수(센트)까지 저장·계산된다 — 정수 칸이라 1.25 가 1 로 잘리던 것을 고쳤다(N1, PO 최종 결정 7).
+     *
+     * @scenario case=dollar_base_additional_option_price_keeps_cents
+     *
+     * @effects dollar_base_additional_option_price_keeps_cents
+     *
+     * @return void 반환값 없음
+     */
+    public function test_additional_option_price_keeps_cents(): void
+    {
+        [, $option] = $this->scenarioProduct(19.99, 'taxable', 0);
+        $group = ProductAdditionalOption::create(['product_id' => $option->product_id, 'name' => ['ko' => '포장', 'en' => 'Wrap'], 'is_required' => false, 'sort_order' => 0]);
+        $value = ProductAdditionalOptionValue::create(['additional_option_id' => $group->id, 'name' => ['ko' => '선물 포장', 'en' => 'Gift wrap'], 'price_adjustment' => 1.25, 'sort_order' => 0]);
+
+        $this->assertSame(1.25, (float) $value->fresh()->price_adjustment, '저장 칸이 센트를 담는다');
+        $this->assertSame(1.25, $value->fresh()->getPriceAdjustment());
+
+        $input = $this->scenarioInput([[$option, 2]], $this->scenarioMember()->id);
+        $input->items[0]->additionalOptionSelections = [['additional_option_id' => $group->id, 'value_id' => $value->id]];
+        $result = $this->scenarioCalc($input);
+
+        $this->assertSame(1.25, (float) $result->items[0]->additionalOptionsTotal, '1단위 추가금');
+        $this->assertSame(42.48, (float) $result->summary->subtotal, '(19.99 + 1.25) × 2');
+
+        // 관리자 저장 경로(상품 수정 — 선택지 새로 만들기·고치기)도 센트를 자르지 않는다
+        $product = $option->product;
+        $service = app(ProductService::class);
+        $service->update($product, ['additional_options' => [[
+            'name' => ['ko' => '각인', 'en' => 'Engraving'],
+            'values' => [['name' => ['ko' => '각인', 'en' => 'Add'], 'price_adjustment' => 2.75]],
+        ]]]);
+        $saved = ProductAdditionalOptionValue::query()->whereHas('additionalOption', fn ($q) => $q->where('product_id', $product->id))->latest('id')->firstOrFail();
+        $this->assertSame(2.75, $saved->getPriceAdjustment(), '새로 만든 선택지');
+        $service->update($product->fresh(), ['additional_options' => [[
+            'id' => $saved->additional_option_id,
+            'name' => ['ko' => '각인', 'en' => 'Engraving'],
+            'values' => [['id' => $saved->id, 'name' => ['ko' => '각인', 'en' => 'Add'], 'price_adjustment' => 3.05]],
+        ]]]);
+        $this->assertSame(3.05, $saved->fresh()->getPriceAdjustment(), '고친 선택지');
     }
 }

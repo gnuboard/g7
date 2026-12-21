@@ -99,6 +99,8 @@
         "products_public_notice_one": "The {{count}} product restricted to this grade will lose the restriction and become visible to everyone.",
         "products_move_notice": "The {{count}} products restricted to this grade will be restricted to the target grade instead.",
         "products_move_notice_one": "The {{count}} product restricted to this grade will be restricted to the target grade instead.",
+        "coupons_stop_notice": "The {{count}} issuing coupons that target only this grade will stop issuing so they do not open to everyone. Coupons already received stay usable.",
+        "coupons_stop_notice_one": "The {{count}} issuing coupon that targets only this grade will stop issuing so it does not open to everyone. Coupons already received stay usable.",
         "submit": "Delete",
         "submit_move": "Move and delete"
     },
@@ -117,6 +119,7 @@
         "run": "Run",
         "running": "Evaluating… {{processed}}/{{total}} ({{percent}}%)",
         "running_hint": "Evaluation continues if you close this window.",
+        "worker_missing": "No queue worker is running to process this job, so the evaluation has not started. It will continue once a queue worker is started on the server (check Settings › Drivers › Queue workers).",
         "done": "Evaluation finished — promoted {{promoted}} · demoted {{demoted}} · pending approval {{pending}}",
         "completed_toast": "Grade evaluation finished.",
         "failed": "The evaluation failed partway. Please run it again later. Grades already changed are kept.",

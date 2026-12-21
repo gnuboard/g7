@@ -1,0 +1,17 @@
+feature: 관리자 상품 폼 통화 환산 미리보기·추가옵션 추가금 소수 자릿수 (N1·N2)
+
+description: |
+  관리자 상품 폼의 통화 환산 미리보기가 정수로 반올림하지 않고 통화의 끝자리 설정·소수 자릿수를 따르는지,
+  추가옵션 선택지 추가금이 기준 통화 자릿수(센트)까지 입력·저장·계산되는지 잰다(PO 최종 결정 7·8).
+
+axes:
+  case:
+    - currency_preview_keeps_currency_decimals
+    - additional_option_preview_uses_base_unit_and_decimals
+
+effects:
+  - currency_preview_keeps_currency_decimals  # 환산 미리보기가 통화 소수 자릿수까지(정수 반올림 아님)
+  - additional_option_preview_uses_base_unit_and_decimals  # 추가옵션 환산이 기본 통화 base_unit·통화 자릿수를 따름, 입력칸 소수 허용
+
+test_files:
+  - modules/_bundled/sirsoft-ecommerce/resources/js/__tests__/handlers/currencyPreviewDecimals.test.ts

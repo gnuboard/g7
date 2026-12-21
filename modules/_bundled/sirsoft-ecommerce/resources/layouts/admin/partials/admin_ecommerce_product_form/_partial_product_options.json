@@ -2301,7 +2301,7 @@
                                                                                     "className": "{{_local.errors?.['additional_options.' + addIdx + '.values.' + addValIdx + '.price_adjustment'] ? 'ecommerce-input ecommerce-input-error ecommerce:w-full ecommerce:text-right' : 'ecommerce-input ecommerce:w-full ecommerce:text-right'}}",
                                                                                     "value": "{{addVal.price_adjustment ?? 0}}",
                                                                                     "min": "0",
-                                                                                    "step": "1",
+                                                                                    "step": "any",
                                                                                     "disabled": "{{_computed.isReadOnly}}"
                                                                                 }
                                                                             },
@@ -2316,7 +2316,7 @@
                                                                         ]
                                                                     },
                                                                     {
-                                                                        "comment": "다통화 환산값 (읽기전용 — 추가금 × 환율 / 1000, base 추가금 기준 인라인 자동 계산). 일반 상품옵션과 동일하게 추가금 0원(초기 상태)에서도 항상 표시해 row 높이를 일정하게 유지(레이아웃 정렬 보존)",
+                                                                        "comment": "다통화 환산값 (읽기전용 — 추가금 ÷ 기본 통화 base_unit × 환율 → 그 통화의 끝자리·소수 자릿수, 상품 옵션 환산과 같은 규칙. base 추가금 기준 인라인 자동 계산). 일반 상품옵션과 동일하게 추가금 0원(초기 상태)에서도 항상 표시해 row 높이를 일정하게 유지(레이아웃 정렬 보존)",
                                                                         "type": "basic",
                                                                         "name": "Div",
                                                                         "if": "{{(_global.modules?.['sirsoft-ecommerce']?.language_currency?.currencies ?? []).filter(c => !c.is_default && c.exchange_rate).length > 0}}",
@@ -2335,7 +2335,7 @@
                                                                                 "props": {
                                                                                     "className": "ecommerce:text-xs ecommerce-text-tertiary ecommerce:whitespace-nowrap"
                                                                                 },
-                                                                                "text": "{{(addValCur.symbol ?? addValCur.code) + ' ' + (Math.round(((addVal.price_adjustment ?? 0) / 1000) * addValCur.exchange_rate * 100) / 100).toLocaleString()}}"
+                                                                                "text": "{{((cur, def) => { const bu = Math.max(1, def?.base_unit ?? ({ KRW: 1000, JPY: 100 })[def?.code] ?? 1); const unit = parseFloat(cur.rounding_unit || '0.01') || 0.01; const raw = (Number(addVal.price_adjustment ?? 0) / bu) * cur.exchange_rate / unit; const m = cur.rounding_method; const dp = cur.decimal_places ?? ({ KRW: 0, JPY: 0 })[cur.code] ?? 2; const v = parseFloat(((m === 'ceil' ? Math.ceil(raw) : m === 'floor' ? Math.floor(raw) : Math.round(raw)) * unit).toFixed(dp)); return (cur.symbol ?? cur.code) + ' ' + v.toLocaleString(undefined, { minimumFractionDigits: dp, maximumFractionDigits: dp }); })(addValCur, (_global.modules?.['sirsoft-ecommerce']?.language_currency?.currencies ?? []).find(c => c.is_default))}}"
                                                                             }
                                                                         ]
                                                                     },

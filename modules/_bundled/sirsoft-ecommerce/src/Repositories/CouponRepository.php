@@ -499,17 +499,54 @@ class CouponRepository implements CouponRepositoryInterface
     public function removeTargetGrade(int $gradeId): int
     {
         $count = 0;
-        Coupon::query()->whereNotNull('target_grade_ids')->whereJsonContains('target_grade_ids', $gradeId)
-            ->select(['id', 'target_grade_ids'])
+        $this->targetingGrade($gradeId)
+            ->select(['id', 'target_grade_ids', 'issue_status'])
             ->chunkById(200, function ($coupons) use ($gradeId, &$count) {
                 foreach ($coupons as $coupon) {
                     $ids = array_values(array_filter((array) $coupon->target_grade_ids, fn ($id) => (int) $id !== $gradeId));
-                    $coupon->forceFill(['target_grade_ids' => $ids === [] ? null : $ids])->save();
+                    // 대상이 그 등급 하나뿐이면 목록이 비어 「누구나」가 된다 — 모두에게 열리지 않도록 발급을 멈춘다(N3).
+                    // 이미 받은 쿠폰은 받은 회원이 그대로 쓴다(대상 판정이 비어 있음 = 제한 없음).
+                    $values = ['target_grade_ids' => $ids === [] ? null : $ids];
+                    if ($ids === []) {
+                        $values['issue_status'] = CouponIssueStatus::STOPPED;
+                    }
+                    $coupon->forceFill($values)->save();
                     $count++;
                 }
             });
 
         return $count;
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function countSoleTargetIssuingByGrade(): array
+    {
+        $counts = [];
+        Coupon::query()->whereNotNull('target_grade_ids')->whereJsonLength('target_grade_ids', 1)
+            ->where('issue_status', CouponIssueStatus::ISSUING)
+            ->select(['id', 'target_grade_ids'])
+            ->chunkById(500, function ($coupons) use (&$counts) {
+                foreach ($coupons as $coupon) {
+                    $gradeId = (int) (((array) $coupon->target_grade_ids)[0] ?? 0);
+                    $counts[$gradeId] = ($counts[$gradeId] ?? 0) + 1;
+                }
+            });
+
+        return $counts;
+    }
+
+    /**
+     * 대상 등급 목록에 그 등급이 든 쿠폰 쿼리 — API 로 저장한 값은 문자열 번호일 수 있다.
+     *
+     * @param  int  $gradeId  등급 ID
+     * @return Builder 쿼리
+     */
+    private function targetingGrade(int $gradeId): Builder
+    {
+        return Coupon::query()->whereNotNull('target_grade_ids')
+            ->where(fn ($q) => $q->whereJsonContains('target_grade_ids', $gradeId)->orWhereJsonContains('target_grade_ids', (string) $gradeId));
     }
 
     /**

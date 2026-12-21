@@ -5,6 +5,7 @@ namespace Modules\Sirsoft\Ecommerce\Services\MemberGrade;
 use App\Contracts\Extension\CacheInterface;
 use App\Extension\HookManager;
 use App\Helpers\TimezoneHelper;
+use App\Services\Queue\QueueWorkerRegistry;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Cache\Lock;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -35,6 +36,9 @@ class MemberGradeAdminService
     private const RUN_LOCK = 'sirsoft-ecommerce:member-grade-evaluate-lock';
 
     private const RUN_STATE = 'member_grade.evaluate_run.';
+
+    /** 실행 상태 키 뒤에 붙는 잠금 소유자 키 */
+    private const RUN_OWNER_SUFFIX = '.lock_owner';
 
     /** 진행 기록이 이만큼(분) 움직이지 않은 실행은 멈춘 것으로 본다 — 큐 작업의 재시도 초과 판정과 진행 조회가 같이 쓴다 */
     public const RUN_STALLED_MINUTES = 10;
@@ -86,9 +90,12 @@ class MemberGradeAdminService
         $counts = $this->userGrades->countByGrade($signup?->id);
         // 등급 전용 상품 수 — 삭제 확인 창이 「전체 공개로 바뀔 상품 N개」를 보인다
         $productCounts = $this->grades->countProductsByMinGrade();
+        // 이 등급만 대상으로 하는 발급 중 쿠폰 수 — 삭제 확인 창이 「발급이 멈출 쿠폰 N개」를 경고한다(N3)
+        $couponCounts = $this->coupons->countSoleTargetIssuingByGrade();
 
         return $grades->each(fn (MemberGrade $g) => $g->setAttribute('member_count', (int) ($counts[(int) $g->id] ?? 0))
-            ->setAttribute('restricted_product_count', (int) ($productCounts[(int) $g->id] ?? 0)))->values();
+            ->setAttribute('restricted_product_count', (int) ($productCounts[(int) $g->id] ?? 0))
+            ->setAttribute('sole_target_coupon_count', (int) ($couponCounts[(int) $g->id] ?? 0)))->values();
     }
 
     /**
@@ -485,18 +492,22 @@ class MemberGradeAdminService
         $total = $this->userGrades->countActiveUsers();
         $this->putRunState($runId, ['status' => 'running', 'total' => $total, 'processed' => 0]);
 
+        // 이 실행의 잠금 소유자 — 진행 조회가 멈춤 실패를 알릴 때 잠금을 회수한다(화면 응답에는 싣지 않는다)
+        app(CacheInterface::class)->put(self::RUN_STATE.$runId.self::RUN_OWNER_SUFFIX, $lock->owner(), 86400);
+
         if ($total > $this->syncLimit()) {
             // 대기 상태는 넘기기 전에 쓴다 — sync 큐는 dispatch 안에서 산정이 끝나므로 뒤에 쓰면 완료 상태를 덮어 화면이 끝나지 않는다
             $this->putRunState($runId, ['status' => 'queued', 'total' => $total, 'processed' => 0]);
             EvaluateMemberGradesJob::dispatch($runId, $lock->owner());
 
-            return ['run_id' => $runId, 'status' => 'queued', 'total' => $total];
+            return ['run_id' => $runId, 'status' => 'queued', 'total' => $total, 'worker_missing' => $this->queueWorkerMissing()];
         }
 
         try {
             $summary = $this->executeRun($runId);
         } finally {
             $lock->release();
+            app(CacheInterface::class)->forget(self::RUN_STATE.$runId.self::RUN_OWNER_SUFFIX);
         }
 
         return ['run_id' => $runId, 'status' => 'completed'] + $summary;
@@ -582,6 +593,10 @@ class MemberGradeAdminService
     public function observedRunState(string $runId): ?array
     {
         $state = $this->runState($runId);
+        if ($state !== null && ($state['status'] ?? null) === 'queued') {
+            // 아직 아무 워커도 집지 않은 대기 — 이 작업을 받을 워커가 없으면 화면이 안내한다(지금 값이라 워커가 뜨면 사라진다)
+            return $state + ['worker_missing' => $this->queueWorkerMissing()];
+        }
         if ($state === null || ($state['status'] ?? null) !== 'running' || ! isset($state['updated_at'])) {
             return $state;
         }
@@ -589,7 +604,55 @@ class MemberGradeAdminService
             return $state;
         }
 
-        return ['status' => 'failed'] + $state;
+        // 멈춤 실패 — 실패를 기록으로 남기고 이 실행의 잠금을 회수한다. 큐 작업의 실패 처리(EvaluateMemberGradesJob::failed)와 같은
+        // 기준(기록이 멈춤 판정 시간만큼 멈춤)이라, 운영자가 실패 문구대로 바로 다시 실행하면 409 「이미 진행 중」이 아니라 새 실행이 시작된다.
+        $this->markRunFailed($runId);
+        $this->releaseRunOwnerLock($runId);
+
+        return $this->runState($runId) ?? (['status' => 'failed'] + $state);
+    }
+
+    /**
+     * 이 실행이 잡은 동시 실행 잠금을 풉니다 — 다른 실행이 새로 잡은 잠금은 소유자가 달라 풀리지 않는다.
+     *
+     * @param  string  $runId  실행 ID
+     * @return void 반환값 없음
+     */
+    private function releaseRunOwnerLock(string $runId): void
+    {
+        $cache = app(CacheInterface::class);
+        $owner = $cache->get(self::RUN_STATE.$runId.self::RUN_OWNER_SUFFIX);
+        if (is_string($owner) && $owner !== '') {
+            $this->releaseRunLock($owner);
+        }
+        $cache->forget(self::RUN_STATE.$runId.self::RUN_OWNER_SUFFIX);
+    }
+
+    /**
+     * 「지금 산정」 큐 작업을 받을 워커가 없는지 — 작업이 가는 연결·큐의 워커 생존 신호가 없거나 낡았으면 true.
+     *
+     * 큐 드라이버가 sync 면 요청 안에서 돌아 워커가 필요 없고(false), null 이면 작업이 버려지므로 늘 true 다.
+     * 생존 신호 기준은 코어 큐 워커 상태표(`queue.worker_registry.heartbeat_stale_seconds`)와 같다.
+     *
+     * @return bool 워커 없음
+     */
+    public function queueWorkerMissing(): bool
+    {
+        $registry = app(QueueWorkerRegistry::class);
+        $placement = $registry->longPlacement();
+        $connection = $placement['connection'] ?? $registry->defaultConnection();
+        $driver = $registry->driverOf($connection);
+        if ($driver === 'sync') {
+            return false;
+        }
+        if ($driver === null || $driver === 'null') {
+            return true;
+        }
+        $queue = $placement['queue'] ?? (string) (config('queue.connections.'.$connection.'.queue') ?: 'default');
+        $beat = $registry->lastHeartbeat($connection, $queue);
+        $stale = (int) config('queue.worker_registry.heartbeat_stale_seconds', 300);
+
+        return $beat === null || CarbonImmutable::now()->getTimestamp() - $beat > $stale;
     }
 
     /**

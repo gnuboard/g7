@@ -351,7 +351,7 @@ inquiry: {mode, kind} }` 를 함께 싣습니다. 서버는 이 값을 설정 �
 | `order_settings.auto_confirm_enabled` | `false` | 자동 구매확정 사용. 꺼져 있으면 일일 명령이 아무것도 하지 않는다 |
 | `order_settings.auto_confirm_days` | `7` | 배송완료 뒤 며칠(×24시간)이 지난 주문상품을 확정할지. 기산은 주문상품의 배송완료 시각, 없으면 배송 행의 `delivered_at`. 여러 번 나눠 배송했으면 마지막 배송완료부터 센다. 둘 다 없으면 건너뛴다 |
 | `order_settings.auto_confirm_notice_days` | `2` | 확정 며칠 전에 예고 알림(`order_auto_confirm_notice`)을 보낼지. 0 이면 예고 없음. 확정 일수보다 작아야 한다(422 `lt_days`). 배송완료 한 번에 한 번 보내고, 배송완료가 새로 잡히면 다시 보낸다 |
-| `promotion.sale_discount_stack_policy` | `stack` | 판매가 할인끼리 겹칠 때 `stack`(모두 더함) / `best_one`(가장 큰 하나만 — 최대 할인액을 적용한 뒤의 금액으로 비교). 같은 종류 안의 규칙은 겹치지 않고 큰 하나를 쓴다 |
+| `promotion.sale_discount_stack_policy` | `stack` | 판매가 할인끼리 겹칠 때 `stack`(모두 더함) / `best_one`(가장 큰 하나만 — 최대 할인액을 적용한 뒤의 금액으로 비교). 같은 종류 안의 규칙은 겹치지 않고 큰 하나를 쓴다. 한계: 주문 1건·회원 월·상품별 한도를 여러 줄이 나눠 쓰는 주문에서는 한 줄씩 바꿔 보며 합계를 키우는 방식이라, 두 줄 이상을 함께 바꿔야 더 커지는 조합은 고르지 못할 수 있다(항상 전역 최대를 보장하지 않음) |
 
 열린 교환·반품 클레임이 있는 주문상품은 자동 확정에서 빠진다. 관리자 설정 화면의 미리 보기(`GET …/admin/settings/auto-confirm-preview?days=`)가 그 일수로 지금 확정될 건수를 보여 준다.
 

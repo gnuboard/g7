@@ -68,7 +68,7 @@ HTTP/1.1 200
 
 | 상태코드 | 의미 | 발생 조건 |
 | --- | --- | --- |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`ids` 누락/빈 배열, 존재하지 않는 장바구니 ID — `error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`ids` 누락/빈 배열, 존재하지 않는 장바구니 ID — `errors` 에 필드별 메시지) |
 | 500 | Internal Server Error | 삭제 처리 중 예외 발생 (`messages.cart.delete_failed`) |
 
 <!-- @generated:end -->
@@ -111,7 +111,7 @@ _단건 응답: `data` 객체의 필드._
 | calculation | object | `{"items":[],"summary":{"subtotal":0,"subtotal_formatted":…` | 선택 아이템 기준 금액 계산 결과 (상품 소계·할인·배송비 등 — OrderCalculationResult 파생) |
 | has_unshippable_items | boolean | `false` | unshippable items 여부 |
 | selected_shipping_country | string | `KR` | 배송비 계산에 적용된 배송 국가 코드 (ResolveShippingCountry 해석 결과) |
-| abilities | object | `{"can_order":true}` | 현재 사용자가 이 리소스에 수행 가능한 작업 불리언 맵 (can_update, can_delete 등 — 권한 맵 기반) |
+| abilities | object | `{"can_order":true}` | [주문하기] 잠금 키 맵 — `can_order` 하나만 싣는다 (`sirsoft-ecommerce.user-orders.create` 권한, 비회원은 guest 역할로 판정) |
 
 **응답 예시**
 
@@ -334,14 +334,12 @@ HTTP/1.1 201
 | --- | --- | --- |
 | 403 | Forbidden | 「비회원 장바구니 허용」을 끈 상점에 비회원이 요청한 경우 (`errors.code` = `guest_cart_disabled`). 화면은 이 값으로 로그인 안내를 연다 |
 | 400 | Bad Request | 비회원인데 `X-Cart-Key` 헤더가 없거나 형식(`ck_`+32자 영숫자)이 아닌 경우 |
-| 403 | Forbidden | 타인 소유 장바구니 항목 조작 (`CartOperationException: access_denied`) |
-| 404 | Not Found | 대상 장바구니 항목 없음 (`CartOperationException: item_not_found`) |
-| 422 | Unprocessable Entity | 요청 파라미터 검증 실패 (`error.errors`) 또는 재고 부족·판매 중지·구매 대상 제한·구매 수량 한도 위반 (`CartUnavailableException` — `error` 에 `code: cart_unavailable`, `unavailable_items`, `has_stock_issue`, `has_status_issue`, `has_restriction_issue`, `has_min_qty_issue`, `has_max_qty_issue`), 옵션 없음/타상품 옵션 (`CartOperationException: option_not_found`/`invalid_option`), 옵션을 지정하지 않았는데 판매 중인 옵션이 하나도 없는 상품 (`CartOperationException: no_purchasable_option` — 메시지 `지금은 구매할 수 있는 옵션이 없는 상품입니다.`) |
+| 422 | Unprocessable Entity | 요청 파라미터 검증 실패 (`errors`) 또는 재고 부족·판매 중지·구매 대상 제한·구매 수량 한도 위반 (`CartUnavailableException` — `errors` 에 `code: cart_unavailable`, `unavailable_items`, `has_stock_issue`, `has_status_issue`, `has_restriction_issue`, `has_min_qty_issue`, `has_max_qty_issue`), 옵션 없음/타상품 옵션 (`CartOperationException: option_not_found`/`invalid_option`), 옵션을 지정하지 않았는데 판매 중인 옵션이 하나도 없는 상품 (`CartOperationException: no_purchasable_option` — 메시지 `지금은 구매할 수 있는 옵션이 없는 상품입니다.`), 장바구니 수량 상한 초과 (`CartQuantityLimitException` — `errors.code = cart_quantity_limit_exceeded`) |
 | 500 | Internal Server Error | 담기 처리 중 예외 발생 (`messages.cart.add_failed`) |
 
 <!-- @generated:end -->
 
-**설명** 하나의 상품에 대해 단일 또는 여러 옵션 조합을 `items[]` 배열로 한 번에 장바구니에 담습니다. `optional.sanctum`으로 회원/비회원 모두 접근하며, `CartController@store`가 `CartService::bulkAddToCart()`를 호출한 뒤 추가된 아이템 목록과 총 담긴 수량(`cart_count`)을 201로 반환합니다. 재고 부족·판매 중지·구매 대상 제한·구매 수량 한도 위반은 사유별 422(cart_unavailable/purchase_not_allowed), 항목/권한/옵션 문제는 404/403/422로 매핑됩니다. 비회원은 cart_key(`X-Cart-Key`) 검증을 통과해야 합니다.
+**설명** 하나의 상품에 대해 단일 또는 여러 옵션 조합을 `items[]` 배열로 한 번에 장바구니에 담습니다. `optional.sanctum`으로 회원/비회원 모두 접근하며, `CartController@store`가 `CartService::bulkAddToCart()`를 호출한 뒤 추가된 아이템 목록과 총 담긴 수량(`cart_count`)을 201로 반환합니다. 재고 부족·판매 중지·구매 대상 제한·구매 수량 한도 위반은 사유별 422(cart_unavailable/purchase_not_allowed), 옵션 문제(`option_not_found`·`no_purchasable_option`)와 장바구니 수량 상한 초과(`cart_quantity_limit_exceeded`)는 422로 매핑됩니다. 비회원은 cart_key(`X-Cart-Key`) 검증을 통과해야 합니다.
 
 
 ### DELETE /api/modules/sirsoft-ecommerce/cart/all
@@ -409,7 +407,7 @@ HTTP/1.1 200
 
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
-| selected_ids | query | array | 아니오 | — | selected 식별자 배열 |
+| selected_ids | query | array | 아니오 | — | 형식 검증(`GetCartRequest`)만 거치고 집계에는 쓰이지 않음 — 항상 전체 아이템 수를 센다 |
 
 > 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`sirsoft-ecommerce.cart.get_validation_rules`).
 
@@ -428,7 +426,7 @@ _단건 응답: `data` 객체의 필드._
 
 | 필드 | 타입 | 실측 예시값 | 용도/설명 |
 | --- | --- | --- | --- |
-| count | integer | `0` | 장바구니에 담긴 아이템 개수 (`selected_ids` 지정 시 해당 항목만 집계) |
+| count | integer | `0` | 장바구니에 담긴 전체 아이템 개수 (`selected_ids` 는 무시. 비회원 장바구니를 끈 상점에서 비회원이면 `0`) |
 
 **응답 예시**
 
@@ -454,7 +452,7 @@ HTTP/1.1 200
 
 <!-- @generated:end -->
 
-**설명** 장바구니에 담긴 아이템 개수(`count`)만 가볍게 조회합니다. `optional.sanctum`으로 회원/비회원 모두 접근하며, `CartController@count`가 `CartService::getItemCount()`를 호출합니다. 전체 목록·계산 결과가 필요 없는 헤더의 장바구니 배지 카운트 갱신 등에 사용하며, `selected_ids`로 특정 아이템만 집계할 수도 있습니다.
+**설명** 장바구니에 담긴 아이템 개수(`count`)만 가볍게 조회합니다. `optional.sanctum`으로 회원/비회원 모두 접근하며, `CartController@count`가 `CartService::getItemCount()`를 호출합니다. 전체 목록·계산 결과가 필요 없는 헤더의 장바구니 배지 카운트 갱신 등에 사용합니다. `selected_ids`를 보내도 집계에는 반영되지 않으며(항상 전체 개수), 다른 조회와 달리 비회원 cart_key 검증(400)을 하지 않습니다.
 
 
 ### POST /api/modules/sirsoft-ecommerce/cart/key
@@ -537,6 +535,7 @@ _단건 응답: `data` 객체의 필드._
 | 필드 | 타입 | 실측 예시값 | 용도/설명 |
 | --- | --- | --- | --- |
 | merged_count | integer | `2` | 비회원 장바구니에서 회원 계정으로 옮겨진 아이템 건수 (`CartService::mergeGuestCartToUser()` 반환값) |
+| adjustments | array | `[]` | 병합 중 장바구니 수량 상한 때문에 수량이 줄어든 항목 목록 (항목별 `product_id`, `product_option_id`, `requested`, `applied` — `CartService::getLastMergeAdjustments()`). 조정이 없으면 빈 배열 |
 
 **응답 예시**
 
@@ -549,7 +548,8 @@ HTTP/1.1 200
     "success": true,
     "message": "2개 상품이 장바구니로 병합되었습니다.",
     "data": {
-        "merged_count": 2
+        "merged_count": 2,
+        "adjustments": []
     }
 }
 ```
@@ -573,7 +573,7 @@ HTTP/1.1 200
 - **라우트명**: `api.modules.sirsoft-ecommerce.cart.query`
 - **컨트롤러**: `Modules\Sirsoft\Ecommerce\Http\Controllers\Public\CartController@index`
 - **인증/권한**: `optional.sanctum` (선택적 인증: 회원/비회원 모두 접근)
-- **권한 메모(1.3.0)**: 응답 `abilities.can_order`(= `sirsoft-ecommerce.user-orders.create`, 비회원은 guest 역할) — [주문하기] 잠금 키. 수량·옵션 변경 응답도 같은 키를 싣는다.
+- **권한 메모(1.3.0)**: 응답 `abilities.can_order`(= `sirsoft-ecommerce.user-orders.create`, 비회원은 guest 역할) — [주문하기] 잠금 키. 수량 변경 응답도 같은 키를 싣는다(옵션 변경 응답은 `item` 만 싣는다).
 
 **요청 파라미터**
 
@@ -611,7 +611,7 @@ _단건 응답: `data` 객체의 필드._
 | calculation | object | `{"items":[],"summary":{"subtotal":0,"subtotal_formatted":…` | 선택 아이템 기준 금액 계산 결과 (상품 소계·할인·배송비 등 — OrderCalculationResult 파생) |
 | has_unshippable_items | boolean | `false` | unshippable items 여부 |
 | selected_shipping_country | string | `KR` | 배송비 계산에 적용된 배송 국가 코드 (ResolveShippingCountry 해석 결과) |
-| abilities | object | `{"can_order":true}` | 현재 사용자가 이 리소스에 수행 가능한 작업 불리언 맵 (can_update, can_delete 등 — 권한 맵 기반) |
+| abilities | object | `{"can_order":true}` | [주문하기] 잠금 키 맵 — `can_order` 하나만 싣는다 (`sirsoft-ecommerce.user-orders.create` 권한, 비회원은 guest 역할로 판정) |
 
 **응답 예시**
 
@@ -862,7 +862,7 @@ HTTP/1.1 200
 | 403 | Forbidden | 「비회원 장바구니 허용」을 끈 상점에 비회원이 요청한 경우 (`errors.code` = `guest_cart_disabled`). 화면은 이 값으로 로그인 안내를 연다 |
 | 403 | Forbidden | 타인 소유 장바구니 항목 조작 (`CartOperationException: access_denied`) |
 | 404 | Not Found | `id` 에 해당하는 장바구니 항목이 없는 경우 (`CartOperationException: item_not_found`) |
-| 422 | Unprocessable Entity | 요청 파라미터 검증 실패(`error.errors`), 옵션 없음/타상품 옵션 지정 (`CartOperationException: option_not_found`/`invalid_option`), 재고 부족·판매 중지·구매 대상 제한·구매 수량 한도 위반 (`CartUnavailableException` — `error.code = cart_unavailable`, `unavailable_items`, `has_stock_issue`, `has_status_issue`, `has_restriction_issue`, `has_min_qty_issue`, `has_max_qty_issue`) |
+| 422 | Unprocessable Entity | 요청 파라미터 검증 실패(`errors`), 옵션 없음/타상품 옵션 지정 (`CartOperationException: option_not_found`/`invalid_option`), 재고 부족·판매 중지·구매 대상 제한·구매 수량 한도 위반 (`CartUnavailableException` — `errors.code = cart_unavailable`, `unavailable_items`, `has_stock_issue`, `has_status_issue`, `has_restriction_issue`, `has_min_qty_issue`, `has_max_qty_issue`), 장바구니 수량 상한 초과 (`CartQuantityLimitException` — `errors.code = cart_quantity_limit_exceeded`) |
 | 500 | Internal Server Error | 옵션 변경 처리 중 예외 발생 (`messages.cart.update_failed`) |
 
 <!-- @generated:end -->
@@ -882,6 +882,7 @@ HTTP/1.1 200
 | --- | --- | --- | --- | --- | --- |
 | id | path | integer | 예 | — | 대상 리소스의 식별자 |
 | quantity | body | integer | 예 | min 1, max 99 | 변경할 구매 수량 (1 ~ 관리자 설정 상한, 기본 99) |
+| selected_ids | body | array | 아니오 | — | 응답 `calculation` 에 포함할 장바구니 아이템 ID 목록 (검증 규칙 없이 그대로 사용. 미전달=전체, 빈 배열=계산 생략 — GET `/cart` 와 같은 판정) |
 
 > 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`sirsoft-ecommerce.cart.update_quantity_validation_rules`).
 
@@ -911,6 +912,7 @@ _단건 응답: `data` 객체의 필드._
 | item_ids | array | `[962]` | 장바구니 아이템 ID 목록 |
 | has_unshippable_items | boolean | `false` | 선택된 배송 국가로 보낼 수 없는 상품이 1건이라도 있으면 `true` (주문 전체 차단 플래그) |
 | selected_shipping_country | string | `KR` | 현재 선택된 배송 국가 코드 |
+| abilities | object | `{"can_order":true}` | [주문하기] 잠금 키 (`can_order` = `sirsoft-ecommerce.user-orders.create` 권한, 비회원은 guest 역할로 판정) |
 
 > 이 응답은 GET `/cart` 와 **같은 키 집합**입니다. 화면이 이 응답으로 장바구니 데이터를 통째로 교체하므로(refetch 제거), 한쪽에만 있는 키가 생기면 수량을 바꾸는 순간 그 값이 사라집니다 — 특히 `has_unshippable_items` 가 빠지면 주문 차단이 조용히 풀립니다.
 
@@ -1006,7 +1008,7 @@ HTTP/1.1 200
 | 403 | Forbidden | 「비회원 장바구니 허용」을 끈 상점에 비회원이 요청한 경우 (`errors.code` = `guest_cart_disabled`). 화면은 이 값으로 로그인 안내를 연다 |
 | 403 | Forbidden | 타인 소유 장바구니 항목 조작 (`CartOperationException: access_denied`) |
 | 404 | Not Found | `id` 에 해당하는 장바구니 항목이 없는 경우 (`CartOperationException: item_not_found`) |
-| 422 | Unprocessable Entity | 요청 파라미터 검증 실패(`quantity` 누락/범위 초과 — `error.errors`) 또는 재고 부족·판매 중지·구매 수량 한도 위반 (`CartUnavailableException` — `error.code = cart_unavailable`, `unavailable_items`, `has_stock_issue`, `has_status_issue`, `has_restriction_issue`, `has_min_qty_issue`, `has_max_qty_issue`) |
+| 422 | Unprocessable Entity | 요청 파라미터 검증 실패(`quantity` 누락/범위 초과 — `errors`) 또는 재고 부족·판매 중지·구매 수량 한도 위반 (`CartUnavailableException` — `errors.code = cart_unavailable`, `unavailable_items`, `has_stock_issue`, `has_status_issue`, `has_restriction_issue`, `has_min_qty_issue`, `has_max_qty_issue`), 장바구니 수량 상한 초과 (`CartQuantityLimitException` — `errors.code = cart_quantity_limit_exceeded`) |
 | 500 | Internal Server Error | 수량 변경 처리 중 예외 발생 (`messages.cart.update_failed`) |
 
 <!-- @generated:end -->

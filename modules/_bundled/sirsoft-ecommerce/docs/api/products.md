@@ -184,8 +184,6 @@ _목록 응답: `data.data[]` 배열 항목의 필드 + `data.pagination`._
 | has_options | boolean | `true` | options 여부 |
 | options_count | integer | `9` | options 개수 (집계) |
 | options_total_count | integer | `9` | options total 개수 (집계) |
-| review_count | integer | `0` | review 개수 (집계) |
-| rating_avg | integer | `0` | 평균 별점 (공개 리뷰 별점 평균, 소수 1자리 반올림) |
 | created_at | string | `2026-07-30 23:36:17` | 생성 일시 |
 | updated_at | string | `2026-08-05 07:27:04` | 최종 수정 일시 |
 | is_owner | boolean | `false` | 현재 인증 사용자가 이 리소스의 소유자인지 여부 (BaseApiResource 표준 메타) |
@@ -332,6 +330,11 @@ HTTP/1.1 200
 | allowed_roles | body | array | 아니오 | — | 구매 허용 역할 ID 배열 (purchase_restriction=restricted 시 필수) |
 | barcode | body | string | 아니오 | max 50 | 바코드 |
 | hs_code | body | string | 아니오 | max 20 | HS 코드 (수출입 관세 분류 코드) |
+| min_grade_id | body | integer | 아니오 | 존재하는 회원등급 ID | 구매 가능 최소 회원등급 (1.5.0). 비우면 등급 제한 없음 |
+| grade_restriction_mode | body | string | `min_grade_id` 가 있으면 예 | `visible_locked`, `hidden` | 최소 등급 미만 회원에게 보이는 방식 (1.5.0) |
+| exclude_grade_discount | body | boolean | 아니오 | — | 등급 할인 제외 여부 (1.5.0) |
+| related_products | body | array | 아니오 | max 20 | 관련상품 직접 지정 (`[{product_id, is_mutual}]`, 1.4.3) |
+| content_media_temp_key | body | string | 아니오 | UUID | 상세설명 본문 이미지 임시 업로드 세션 키 |
 
 > 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`sirsoft-ecommerce.product.store_validation_rules`).
 
@@ -474,7 +477,7 @@ _단건 응답: `data` 객체의 필드 (`ProductResource`). 성공 시 HTTP 201
 | has_options | boolean | `false` | 옵션 사용 여부 |
 | option_groups | array | `[]` | 옵션 그룹 정의 (예: `[{"name":"색상","values":["빨강","파랑"]}]`) |
 | options | array | `[]` | 생성된 옵션(SKU) 목록 (`ProductOptionResource`) |
-| additional_options | array | `[]` | 추가옵션 그룹 목록. 각 그룹의 `values[]` 는 `id`, `name`, `price_adjustment`(기본 통화 기준 추가금), `price_adjustment_formatted`, `multi_currency_price_adjustment`(통화별 추가금 — 기본 통화가 아닌 통화로 표시할 때 사용), `is_default`, `allow_custom_text` 를 가집니다 |
+| additional_options | array | `[]` | 추가옵션 그룹 목록. 각 그룹은 `id`, `name`, `is_required`, `sort_order` 와 `values[]` 를 가지며, `values[]` 는 `id`, `name`, `price_adjustment`(기본 통화 기준 추가금), `is_default`, `is_active`, `allow_custom_text`, `sort_order` 를 가집니다 (표시용 포맷·통화별 추가금은 공개 상세 응답에만 있음) |
 | created_at | string | `2026-07-08 10:44:49` | 생성 일시 |
 | updated_at | string | `2026-07-08 10:44:49` | 최종 수정 일시 |
 | abilities | object | `{"can_update":true,"can_delete":true}` | 현재 사용자가 이 상품에 수행 가능한 작업 불리언 맵 |
@@ -1016,7 +1019,7 @@ Authorization: Bearer {YOUR_TOKEN}
 
 | 필드 | 타입 | 실측 예시값 | 용도/설명 |
 | --- | --- | --- | --- |
-| (ProductResource) | object | `{"id":201,"product_code":"P-201", …}` | 상품 상세 1건. 필드 구성은 `GET /admin/products/{identifier}` 와 동일하며, 목록·옵션·이미지·상품고시·공통정보·추가옵션을 포함합니다 |
+| (ProductResource) | object | `{"id":201,"product_code":"P-201", …}` | 상품 상세 1건 (`ProductResource`). 다만 관계는 활성 옵션·카테고리·이미지만 읽으므로 `additional_options` 는 빈 배열이고 `notice_items`·`label_assignments`·`shipping_policy`·`related_products` 는 실리지 않습니다 — 전체 구성은 `GET /admin/products/{identifier}` |
 
 **응답 예시**
 
@@ -1033,7 +1036,6 @@ HTTP/1.1 200
         "product_code": "P-201",
         "name": { "ko": "티셔츠", "en": "T-Shirt" },
         "selling_price": 19000,
-        "selling_price_formatted": "19,000원",
         "sales_status": "on_sale",
         "display_status": "visible",
         "options": [],
@@ -1053,7 +1055,7 @@ HTTP/1.1 200
 
 <!-- @generated:end -->
 
-**설명** 상품코드로 단일 상품의 상세 정보를 조회합니다. `auth:sanctum` + `sirsoft-ecommerce.products.read` 권한이 필요하며, `ProductService::findByCode()`로 `code`에 해당하는 상품을 찾아 `ProductResource`로 반환합니다. ID가 아닌 판매/관리용 상품코드로 상세를 열람할 때 사용하며, 일치하는 상품이 없으면 404를 반환합니다.
+**설명** 상품코드로 단일 상품의 상세 정보를 조회합니다. `auth:sanctum` + `sirsoft-ecommerce.products.read` 권한이 필요하며, `ProductService::findForAdminRead($code, codeOnly: true)`로 `code`에 해당하는 상품을 찾아(권한 스코프 밖이면 403) `ProductResource`로 반환합니다. ID가 아닌 판매/관리용 상품코드로 상세를 열람할 때 사용하며, 일치하는 상품이 없으면 404를 반환합니다.
 
 
 ### PUT /api/modules/sirsoft-ecommerce/admin/products/by-code/{code}
@@ -1115,6 +1117,11 @@ HTTP/1.1 200
 | allowed_roles | body | array | 아니오 | — | 구매 허용 역할 ID 배열 (purchase_restriction=restricted 시 필수) |
 | barcode | body | string | 아니오 | max 50 | 바코드 |
 | hs_code | body | string | 아니오 | max 20 | HS 코드 (수출입 관세 분류 코드) |
+| min_grade_id | body | integer | 아니오 | 존재하는 회원등급 ID | 구매 가능 최소 회원등급 (1.5.0). 비우면 등급 제한 없음 |
+| grade_restriction_mode | body | string | `min_grade_id` 가 있으면 예 | `visible_locked`, `hidden` | 최소 등급 미만 회원에게 보이는 방식 (1.5.0) |
+| exclude_grade_discount | body | boolean | 아니오 | — | 등급 할인 제외 여부 (1.5.0) |
+| related_products | body | array | 아니오 | max 20 | 관련상품 직접 지정 (`[{product_id, is_mutual}]`, 자기 자신 불가, 1.4.3). 키가 없으면 지정을 건드리지 않음 |
+| content_media_temp_key | body | string | 아니오 | UUID | 상세설명 본문 이미지 임시 업로드 세션 키 |
 
 > 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`sirsoft-ecommerce.product.update_validation_rules`).
 
@@ -1257,7 +1264,7 @@ _단건 응답: `data` 객체의 필드 (`ProductResource` — 수정 후 상품
 | has_options | boolean | `false` | 옵션 사용 여부 |
 | option_groups | array | `[]` | 옵션 그룹 정의 |
 | options | array | `[]` | 옵션(SKU) 목록 (`ProductOptionResource`) |
-| additional_options | array | `[]` | 추가옵션 그룹 목록. 각 그룹의 `values[]` 는 `id`, `name`, `price_adjustment`(기본 통화 기준 추가금), `price_adjustment_formatted`, `multi_currency_price_adjustment`(통화별 추가금 — 기본 통화가 아닌 통화로 표시할 때 사용), `is_default`, `allow_custom_text` 를 가집니다 |
+| additional_options | array | `[]` | 추가옵션 그룹 목록. 각 그룹은 `id`, `name`, `is_required`, `sort_order` 와 `values[]` 를 가지며, `values[]` 는 `id`, `name`, `price_adjustment`(기본 통화 기준 추가금), `is_default`, `is_active`, `allow_custom_text`, `sort_order` 를 가집니다 (표시용 포맷·통화별 추가금은 공개 상세 응답에만 있음) |
 | created_at | string | `2026-07-08 10:44:49` | 생성 일시 |
 | updated_at | string | `2026-07-08 11:02:13` | 최종 수정 일시 (이번 수정 시각으로 갱신) |
 | abilities | object | `{"can_update":true,"can_delete":true}` | 현재 사용자가 이 상품에 수행 가능한 작업 불리언 맵 |
@@ -1411,9 +1418,9 @@ HTTP/1.1 200
 
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
-| file | body | file | 예 | max 10240 | 업로드 파일 |
+| file | body | file | 예 | 이미지(`jpeg`,`png`,`jpg`,`gif`,`webp`), max 환경설정 업로드 상한(KB, 기본 10240) | 업로드 이미지 파일 |
 | temp_key | body | string | 아니오 | UUID | 임시 업로드 세션 키 (같은 상품의 여러 이미지를 한 세션으로 묶음, 생략 시 서버가 UUID 자동 발급) |
-| collection | body | string | 아니오 | — | 첨부 컬렉션 그룹명 (첨부를 용도별로 묶는 키, 미지정 시 default) |
+| collection | body | string | 아니오 | `main`, `detail`, `additional` | 이미지 컬렉션 (main 대표 / detail 상세 / additional 추가, 미지정 시 `main`) |
 | alt_text | body | array | 아니오 | — | 이미지 대체 텍스트 (접근성/이미지 미표시 시 대체 문구) |
 | alt_text.ko | body | string | 아니오 | max 255 | 이미지 대체 텍스트 (접근성/이미지 미표시 시 대체 문구) — `ko` 로케일 값 |
 | alt_text.en | body | string | 아니오 | max 255 | 이미지 대체 텍스트 (접근성/이미지 미표시 시 대체 문구) — `en` 로케일 값 |
@@ -1430,8 +1437,8 @@ Authorization: Bearer {YOUR_TOKEN}
 Content-Type: multipart/form-data; boundary=----G7ExampleBoundary
 
 ------G7ExampleBoundary
-Content-Disposition: form-data; name="file"; filename="example.pdf"
-Content-Type: application/octet-stream
+Content-Disposition: form-data; name="file"; filename="example.jpg"
+Content-Type: image/jpeg
 
 (바이너리 파일 내용)
 ------G7ExampleBoundary
@@ -1508,15 +1515,14 @@ HTTP/1.1 201
 
 | 상태코드 | 의미 | 발생 조건 |
 | --- | --- | --- |
-| 400 | Bad Request | 파일 저장 등 업로드 처리 중 오류가 발생한 경우 (`exceptions.operation_failed`) |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.products.create\|sirsoft-ecommerce.products.update`)이 없는 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지) 또는 상품 이미지 개수 상한 초과 (`ProductImageUploadLimitException`) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) 또는 상품 이미지 개수 상한 초과 (`ProductImageUploadLimitException` → `exceptions.product_image_limit_exceeded`) |
 | 500 | Internal Server Error | 서버 내부 오류 — 도메인 규칙 위반이 아닌 예외(인프라 장애·코드 결함)는 4xx 로 뭉개지 않고 500 으로 구분한다 |
 
 <!-- @generated:end -->
 
-**설명** 상품 등록 전 이미지를 임시로 업로드합니다. `auth:sanctum` + `sirsoft-ecommerce.products.update` 권한이 필요하며, `productId` 경로가 없어 `ProductImageService::upload()`가 상품에 귀속되지 않은 임시 이미지로 저장합니다. `temp_key`를 넘기면 같은 업로드 세션으로 묶이고 생략 시 서버가 UUID를 자동 발급해 응답에 포함하므로, 이후 상품 생성/수정 요청의 `image_temp_key`로 전달해 실제 상품에 연결합니다. 컬렉션 내 첫 이미지는 자동으로 대표 이미지(`is_thumbnail`)로 지정되며, 개수 상한 초과 시 422를 반환합니다.
+**설명** 상품 등록 전 이미지를 임시로 업로드합니다. `auth:sanctum` + `sirsoft-ecommerce.products.create` 또는 `sirsoft-ecommerce.products.update` 권한이 필요하며, `productId` 경로가 없어 `ProductImageService::upload()`가 상품에 귀속되지 않은 임시 이미지로 저장합니다. `temp_key`를 넘기면 같은 업로드 세션으로 묶이고 생략 시 서버가 UUID를 자동 발급하지만 응답에는 싣지 않으므로, 여러 이미지를 묶어 상품에 연결하려면 클라이언트가 UUID 를 만들어 매 요청에 보내고 같은 값을 상품 생성/수정 요청의 `image_temp_key`로 전달해 실제 상품에 연결합니다. 컬렉션 내 첫 이미지는 자동으로 대표 이미지(`is_thumbnail`)로 지정되며, 개수 상한 초과 시 422를 반환합니다.
 
 
 ### PATCH /api/modules/sirsoft-ecommerce/admin/products/images/reorder
@@ -1571,7 +1577,6 @@ HTTP/1.1 200
 
 | 상태코드 | 의미 | 발생 조건 |
 | --- | --- | --- |
-| 400 | Bad Request | 순서 갱신 처리 중 오류가 발생한 경우 (`exceptions.operation_failed`) |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.products.update`)이 없거나, 대상 이미지가 속한 상품(하나라도)이 요청자의 **스코프 밖**인 경우 (`auth.scope_denied`) |
 | 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
@@ -1625,7 +1630,6 @@ HTTP/1.1 200
 
 | 상태코드 | 의미 | 발생 조건 |
 | --- | --- | --- |
-| 400 | Bad Request | 삭제 처리 중 오류가 발생한 경우 (`exceptions.operation_failed`) |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.products.update`)이 없거나, 대상 이미지가 속한 상품이 요청자의 **스코프 밖**인 경우 (`auth.scope_denied`) |
 | 404 | Not Found | `id` 에 해당하는 이미지가 없는 경우 (`messages.product_images.not_found`) |
@@ -1662,7 +1666,7 @@ Authorization: Bearer {YOUR_TOKEN}
 | 필드 | 타입 | 실측 예시값 | 용도/설명 |
 | --- | --- | --- | --- |
 | options | object | `{"201":[{"id":1086, …}]}` | 상품 ID(문자열 키) ⇒ 해당 상품의 옵션 목록(ProductOptionResource 배열). 조회 결과가 없어도 JSON 객체(`{}`)로 나갑니다 |
-| product_ids | array | `[201, 202]` | 요청한 상품 ID 목록 (응답의 `options` 키 순서 기준) |
+| product_ids | array | `[201, 202]` | 요청한 상품 ID 중 존재하고 권한 스코프를 통과한 ID 목록 (응답의 `options` 키 순서 기준 — 없거나 스코프 밖인 ID 는 빠짐) |
 
 **응답 예시**
 
@@ -1754,7 +1758,6 @@ HTTP/1.1 200
         "product_code": "P-201",
         "name": { "ko": "티셔츠", "en": "T-Shirt" },
         "selling_price": 19000,
-        "selling_price_formatted": "19,000원",
         "sales_status": "on_sale",
         "display_status": "visible",
         "options": [],
@@ -1792,9 +1795,9 @@ HTTP/1.1 200
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
 | productId | path | integer | 예 | — | 대상 product의 식별자 |
-| file | body | file | 예 | max 10240 | 업로드 파일 |
-| temp_key | body | string | 아니오 | UUID | 임시 업로드 세션 키 (같은 상품의 여러 이미지를 한 세션으로 묶음, 생략 시 서버가 UUID 자동 발급) |
-| collection | body | string | 아니오 | — | 첨부 컬렉션 그룹명 (첨부를 용도별로 묶는 키, 미지정 시 default) |
+| file | body | file | 예 | 이미지(`jpeg`,`png`,`jpg`,`gif`,`webp`), max 환경설정 업로드 상한(KB, 기본 10240) | 업로드 이미지 파일 |
+| temp_key | body | string | 아니오 | UUID | 이 경로에서는 쓰이지 않음 — 경로의 `productId` 상품에 바로 귀속되므로 보내도 무시된다 |
+| collection | body | string | 아니오 | `main`, `detail`, `additional` | 이미지 컬렉션 (main 대표 / detail 상세 / additional 추가, 미지정 시 `main`) |
 | alt_text | body | array | 아니오 | — | 이미지 대체 텍스트 (접근성/이미지 미표시 시 대체 문구) |
 | alt_text.ko | body | string | 아니오 | max 255 | 이미지 대체 텍스트 (접근성/이미지 미표시 시 대체 문구) — `ko` 로케일 값 |
 | alt_text.en | body | string | 아니오 | max 255 | 이미지 대체 텍스트 (접근성/이미지 미표시 시 대체 문구) — `en` 로케일 값 |
@@ -1811,8 +1814,8 @@ Authorization: Bearer {YOUR_TOKEN}
 Content-Type: multipart/form-data; boundary=----G7ExampleBoundary
 
 ------G7ExampleBoundary
-Content-Disposition: form-data; name="file"; filename="example.pdf"
-Content-Type: application/octet-stream
+Content-Disposition: form-data; name="file"; filename="example.jpg"
+Content-Type: image/jpeg
 
 (바이너리 파일 내용)
 ------G7ExampleBoundary
@@ -1889,16 +1892,14 @@ HTTP/1.1 201
 
 | 상태코드 | 의미 | 발생 조건 |
 | --- | --- | --- |
-| 400 | Bad Request | 파일 저장 등 업로드 처리 중 오류가 발생한 경우 (`exceptions.operation_failed`) |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.products.update`)이 없거나, 대상 상품이 요청자의 **스코프 밖**인 경우 (`auth.scope_denied`) |
-| 404 | Not Found | path 파라미터에 해당하는 리소스가 없는 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지) 또는 상품 이미지 개수 상한 초과 (`ProductImageUploadLimitException`) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) 또는 상품 이미지 개수 상한 초과 (`ProductImageUploadLimitException` → `exceptions.product_image_limit_exceeded`) |
 | 500 | Internal Server Error | 서버 내부 오류 — 도메인 규칙 위반이 아닌 예외(인프라 장애·코드 결함)는 4xx 로 뭉개지 않고 500 으로 구분한다 |
 
 <!-- @generated:end -->
 
-**설명** 기존 상품에 이미지 1건을 업로드해 즉시 귀속시킵니다. `auth:sanctum` + `sirsoft-ecommerce.products.update` 권한이 필요하며, 경로의 `productId`가 있어 `ProductImageService::upload()`가 임시가 아닌 해당 상품 소유 이미지로 저장하고 `collection`별 마지막 순서에 추가합니다. 상품 편집 화면에서 이미지를 추가할 때 사용하며, 컬렉션의 첫 이미지는 자동으로 대표 이미지로 지정됩니다. 개수 상한 초과 시 422, 상품이 없으면 404를 반환합니다.
+**설명** 기존 상품에 이미지 1건을 업로드해 즉시 귀속시킵니다. `auth:sanctum` + `sirsoft-ecommerce.products.update` 권한이 필요하며, 경로의 `productId`가 있어 `ProductImageService::upload()`가 임시가 아닌 해당 상품 소유 이미지로 저장하고 `collection`별 마지막 순서에 추가합니다. 상품 편집 화면에서 이미지를 추가할 때 사용하며, 컬렉션의 첫 이미지는 자동으로 대표 이미지로 지정됩니다. 개수 상한 초과 시 422를 반환합니다. 존재하지 않는 `productId` 는 404 로 걸러지지 않고 저장 경로 계산에서 실패해 500 이 됩니다.
 
 
 ### PATCH /api/modules/sirsoft-ecommerce/admin/products/{productId}/images/{imageId}/thumbnail
@@ -1945,15 +1946,14 @@ HTTP/1.1 200
 
 | 상태코드 | 의미 | 발생 조건 |
 | --- | --- | --- |
-| 400 | Bad Request | 대표 이미지 설정 처리 중 오류가 발생한 경우 (`exceptions.operation_failed`) |
+| 400 | Bad Request | `imageId` 가 경로의 `productId` 상품에 속하지 않는 경우 — 상품·이미지가 없을 때 포함 (`ResourceScopeMismatchException` → `exceptions.operation_failed`) |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.products.update`)이 없거나, 대상 상품이 요청자의 **스코프 밖**인 경우 (`auth.scope_denied`) |
-| 404 | Not Found | path 파라미터에 해당하는 리소스가 없는 경우 |
 | 500 | Internal Server Error | 서버 내부 오류 — 도메인 규칙 위반이 아닌 예외(인프라 장애·코드 결함)는 4xx 로 뭉개지 않고 500 으로 구분한다 |
 
 <!-- @generated:end -->
 
-**설명** 상품의 대표(썸네일) 이미지를 지정합니다. `auth:sanctum` + `sirsoft-ecommerce.products.update` 권한이 필요하며, `ProductImageService::setThumbnail()`가 같은 상품의 기존 대표 이미지의 `is_thumbnail`을 해제하고 `imageId` 이미지에 대표 플래그를 부여합니다. 목록·상세에서 노출될 기본 이미지를 교체할 때 사용하며, 지정 대상 상품/이미지가 없으면 404를 반환합니다. `{imageId}`는 경로의 `{productId}`에 속한 이미지여야 합니다. 다른 상품의 이미지 ID를 지정하면 400을 반환하며, 두 상품의 대표 이미지 상태는 모두 그대로 유지됩니다.
+**설명** 상품의 대표(썸네일) 이미지를 지정합니다. `auth:sanctum` + `sirsoft-ecommerce.products.update` 권한이 필요하며, `ProductImageService::setThumbnail()`가 같은 상품의 기존 대표 이미지의 `is_thumbnail`을 해제하고 `imageId` 이미지에 대표 플래그를 부여합니다. 목록·상세에서 노출될 기본 이미지를 교체할 때 사용하며, `{imageId}`는 경로의 `{productId}`에 속한 이미지여야 합니다. 상품/이미지가 없거나 다른 상품의 이미지 ID를 지정하면 400을 반환하며, 두 상품의 대표 이미지 상태는 모두 그대로 유지됩니다.
 
 
 ### DELETE /api/modules/sirsoft-ecommerce/admin/products/{product}
@@ -2006,6 +2006,8 @@ HTTP/1.1 200
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.products.delete`)이 없는 경우 |
 | 404 | Not Found | path 파라미터에 해당하는 리소스가 없는 경우 |
+| 409 | Conflict | 주문 이력이 있는 상품 (`messages.products.has_order_history`, 메시지 파라미터 `count` = 관련 주문 수) |
+| 500 | Internal Server Error | 삭제 처리 중 서버 오류 (`messages.products.delete_failed`) |
 
 <!-- @generated:end -->
 
@@ -2071,6 +2073,11 @@ HTTP/1.1 200
 | allowed_roles | body | array | 아니오 | — | 구매 허용 역할 ID 배열 (purchase_restriction=restricted 시 필수) |
 | barcode | body | string | 아니오 | max 50 | 바코드 |
 | hs_code | body | string | 아니오 | max 20 | HS 코드 (수출입 관세 분류 코드) |
+| min_grade_id | body | integer | 아니오 | 존재하는 회원등급 ID | 구매 가능 최소 회원등급 (1.5.0). 비우면 등급 제한 없음 |
+| grade_restriction_mode | body | string | `min_grade_id` 가 있으면 예 | `visible_locked`, `hidden` | 최소 등급 미만 회원에게 보이는 방식 (1.5.0) |
+| exclude_grade_discount | body | boolean | 아니오 | — | 등급 할인 제외 여부 (1.5.0) |
+| related_products | body | array | 아니오 | max 20 | 관련상품 직접 지정 (`[{product_id, is_mutual}]`, 자기 자신 불가, 1.4.3). 키가 없으면 지정을 건드리지 않음 |
+| content_media_temp_key | body | string | 아니오 | UUID | 상세설명 본문 이미지 임시 업로드 세션 키 |
 
 > 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`sirsoft-ecommerce.product.update_validation_rules`).
 
@@ -2213,7 +2220,7 @@ _단건 응답: `data` 객체의 필드 (`ProductResource` — 수정 후 상품
 | has_options | boolean | `false` | 옵션 사용 여부 |
 | option_groups | array | `[]` | 옵션 그룹 정의 |
 | options | array | `[]` | 옵션(SKU) 목록 (`ProductOptionResource`) |
-| additional_options | array | `[]` | 추가옵션 그룹 목록. 각 그룹의 `values[]` 는 `id`, `name`, `price_adjustment`(기본 통화 기준 추가금), `price_adjustment_formatted`, `multi_currency_price_adjustment`(통화별 추가금 — 기본 통화가 아닌 통화로 표시할 때 사용), `is_default`, `allow_custom_text` 를 가집니다 |
+| additional_options | array | `[]` | 추가옵션 그룹 목록. 각 그룹은 `id`, `name`, `is_required`, `sort_order` 와 `values[]` 를 가지며, `values[]` 는 `id`, `name`, `price_adjustment`(기본 통화 기준 추가금), `is_default`, `is_active`, `allow_custom_text`, `sort_order` 를 가집니다 (표시용 포맷·통화별 추가금은 공개 상세 응답에만 있음) |
 | created_at | string | `2026-07-08 10:44:49` | 생성 일시 |
 | updated_at | string | `2026-07-08 11:02:13` | 최종 수정 일시 (이번 수정 시각으로 갱신) |
 | abilities | object | `{"can_update":true,"can_delete":true}` | 현재 사용자가 이 상품에 수행 가능한 작업 불리언 맵 |
@@ -2330,7 +2337,7 @@ _단건 응답: `data` 객체의 필드._
 | --- | --- | --- | --- |
 | canDelete | boolean | `false` | 삭제 가능 여부 (true 삭제 가능 / false 주문 이력 등으로 삭제 불가) |
 | reason | string | `이 상품은 8건의 주문 이력이 있어 삭제할 수 없습니다.` | 삭제 불가 사유 (canDelete=false 일 때 안내 문구) |
-| relatedData | object | `{"orders":8,"images":4,"options":3,"additionalOptions":0,…` | 연관 데이터 건수 (orders/images/options 등 상품에 연결된 하위 데이터 수) |
+| relatedData | object | `{"orders":8,"images":4,"options":3,"additionalOptions":0,…` | 연관 데이터 건수 (`orders`·`images`·`options`·`additionalOptions`·`labelAssignments`·`manualRelations`·`exhibitions`) |
 
 **응답 예시**
 
@@ -2380,17 +2387,17 @@ HTTP/1.1 200
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
 | product | path | string | 예 | — | 대상 product의 식별자 |
-| copy_images | query | boolean | 아니오 | — | 상품 이미지 복사 여부 |
-| copy_options | query | boolean | 아니오 | — | 옵션 복사 여부 |
-| copy_categories | query | boolean | 아니오 | — | 카테고리 연결 복사 여부 |
-| copy_sales_info | query | boolean | 아니오 | — | 판매 정보(가격·재고·상태) 복사 여부 |
-| copy_description | query | boolean | 아니오 | — | 상세 설명 복사 여부 |
-| copy_notice | query | boolean | 아니오 | — | 상품 공지 복사 여부 |
-| copy_common_info | query | boolean | 아니오 | — | 상품 공통정보 복사 여부 |
-| copy_other_info | query | boolean | 아니오 | — | 기타 정보 복사 여부 |
-| copy_shipping | query | boolean | 아니오 | — | 배송 정책 복사 여부 |
-| copy_seo | query | boolean | 아니오 | — | SEO 메타 복사 여부 — 메타 제목·설명은 상품마다 달라야 검색 결과에서 구분되므로 기본 제외 |
-| copy_identification | query | boolean | 아니오 | — | 식별 정보(SKU·상품코드 등) 복사 여부 |
+| copy_images | query | boolean | 아니오 | 기본 `true` | 상품 이미지 복사 여부 |
+| copy_options | query | boolean | 아니오 | 기본 `true` | 옵션 복사 여부 |
+| copy_categories | query | boolean | 아니오 | 기본 `true` | 카테고리 연결 복사 여부 |
+| copy_sales_info | query | boolean | 아니오 | 기본 `true` | 판매 정보(가격·재고·상태) 복사 여부 |
+| copy_description | query | boolean | 아니오 | 기본 `true` | 상세 설명 복사 여부 |
+| copy_notice | query | boolean | 아니오 | 기본 `true` | 상품 공지 복사 여부 |
+| copy_common_info | query | boolean | 아니오 | 기본 `true` | 상품 공통정보 복사 여부 |
+| copy_other_info | query | boolean | 아니오 | 기본 `true` | 기타 정보 복사 여부 |
+| copy_shipping | query | boolean | 아니오 | 기본 `true` | 배송 정책 복사 여부 |
+| copy_seo | query | boolean | 아니오 | 기본 `false` | SEO 메타 복사 여부 — 메타 제목·설명은 상품마다 달라야 검색 결과에서 구분되므로 기본 제외 |
+| copy_identification | query | boolean | 아니오 | 기본 `true` | 식별 정보(SKU·상품코드 등) 복사 여부 |
 
 > 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`sirsoft-ecommerce.product.show_for_copy_validation_rules`).
 
@@ -2420,7 +2427,7 @@ _단건 응답: `data` 객체의 필드._
 | selling_price | integer | `2000` | 판매가 (기본통화 기준) |
 | stock_quantity | integer | `26` | 재고 수량 (옵션 있으면 옵션 합계) |
 | safe_stock_quantity | integer | `5` | 안전재고 수량 |
-| tax_status | string | `taxable` | 과세여부: taxable(과세), tax_free(면세) |
+| tax_status | string | `taxable` | 과세여부: taxable(과세), tax_free(면세), zero_rated(영세) |
 | sales_status | string | `on_sale` | 판매상태: on_sale(판매중), suspended(판매중지), sold_out(품절), coming_soon(출시예정) |
 | display_status | string | `visible` | 전시상태: visible(전시), hidden(숨김) |
 | options | array | `[{"option_code":"CJTFHBL8SLRQ8ILM-001","option_name":{"ko…` | 복사 대상 옵션(SKU) 목록 (신규 등록 폼에 채울 옵션 정의, 다중통화 가격 포함) |
@@ -2528,7 +2535,7 @@ _단건 응답: `data` 객체의 필드._
 | selling_price | string | `3000.00` | 판매가 (기본통화 기준) |
 | stock_quantity | integer | `26` | 재고 수량 (옵션 있으면 옵션 합계) |
 | safe_stock_quantity | integer | `5` | 안전재고 수량 |
-| tax_status | string | `taxable` | 과세여부: taxable(과세), tax_free(면세) |
+| tax_status | string | `taxable` | 과세여부: taxable(과세), tax_free(면세), zero_rated(영세) |
 | sales_status | string | `on_sale` | 판매상태: on_sale(판매중), suspended(판매중지), sold_out(품절), coming_soon(출시예정) |
 | display_status | string | `visible` | 전시상태: visible(전시), hidden(숨김) |
 | options | array | `[{"id":948,"option_code":"CJTFHBL8SLRQ8ILM-001","option_n…` | 옵션(SKU) 목록 (수정 폼 바인딩용, 각 옵션의 id·코드·옵션값·가격·재고 등) |
@@ -2603,8 +2610,8 @@ HTTP/1.1 200
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
 | product | path | string | 예 | — | 대상 product의 식별자 |
-| per_page | query | integer | 아니오 | min 1, max 100 | 페이지당 로그 수 |
-| sort_order | query | string | 아니오 | — | 작성 시각 정렬 방향 |
+| per_page | query | integer | 아니오 | min 1, max 100 (기본 10) | 페이지당 로그 수 |
+| sort_order | query | string | 아니오 | `asc`, `desc` (기본 `desc`) | 작성 시각 정렬 방향 |
 
 > 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`sirsoft-ecommerce.product.logs_validation_rules`).
 
@@ -2862,7 +2869,7 @@ _목록 응답: `data.data[]` 배열 항목의 필드 + `data.pagination`._
 | min_purchase_qty | integer | `1` | 최소 구매 수량 (1회 주문 시 이 수량 이상 구매) |
 | max_purchase_qty | integer | `0` | 최대 구매 수량 (0=무제한) |
 | has_options | boolean | `true` | options 여부 |
-| labels | array | `[{"name":"베스트","color":"#F59E0B"}]` | 노출 중인 상품 라벨 목록 (각 항목: 라벨명·색상, 활성 라벨을 sort_order 순으로 정렬) |
+| labels | array | `[{"name":"베스트","color":"#F59E0B"}]` | 노출 중인 상품 라벨 목록 (각 항목: `slug`·라벨명·색상, 활성 라벨을 sort_order 순으로 정렬) |
 | short_description | string\|null | `가벼운 여름 셔츠` | 기본설명 (현재 언어로 해석한 글자) |
 | is_phone_inquiry | boolean | `false` | 전화 문의 상품 여부. `true` 면 가격 계열 필드(판매가·정가·할인율·다중 통화 가격·표시용 가격)가 모두 `null` 이다 |
 | review_count | integer | `0` | review 개수 (집계) |
@@ -2934,7 +2941,7 @@ HTTP/1.1 200
 
 <!-- @generated:end -->
 
-**설명** 쇼핑몰 프런트용 공개 상품 목록을 조회합니다. `optional.sanctum`(회원/비회원 모두 접근) + `sirsoft-ecommerce.user-products.read` 권한이 적용되며, `ProductService::getPublicList()`가 전시 중이고 판매중지가 아닌 상품만 반환합니다(품절·출시예정은 포함, 판매중지 상품은 상세 주소로만 열립니다). 카테고리/브랜드/검색어/가격 범위 필터와 `sort`(default/latest/sales/reviews/price_asc/price_desc) 정렬을 지원하고(`default` 는 분류 수동 순서 — 1.4.3)(reviews 는 노출 리뷰 수 내림차순, 같으면 최신 등록순) 결과는 `ProductCollection`으로 페이지네이션됩니다. 확장은 `sirsoft-ecommerce.product.public_list_validation_rules` 훅으로 필터를 추가할 수 있습니다. 목록의 각 상품에는 카드 단추용 값이 실립니다 — `is_wishlisted`(보는 회원의 찜 여부, 비회원은 `false`), `options_count`(활성 옵션 수), `has_additional_options`(추가옵션 그룹 유무). 인기·신상품·최근 본·관련 상품 응답과 통합검색 상품 결과에도 같은 값이 실립니다.
+**설명** 쇼핑몰 프런트용 공개 상품 목록을 조회합니다. `optional.sanctum`(회원/비회원 모두 접근) + `sirsoft-ecommerce.user-products.read` 권한이 적용되며, `ProductService::getPublicList()`가 전시 중이고 판매중지가 아닌 상품만 반환합니다(품절·출시예정은 포함, 판매중지 상품은 상세 주소로만 열립니다). 카테고리/브랜드/검색어/가격 범위 필터와 `sort`(default/latest/sales/reviews/price_asc/price_desc/views) 정렬을 지원하고(`default` 는 분류 수동 순서 — 1.4.3)(reviews 는 노출 리뷰 수 내림차순, 같으면 최신 등록순) 결과는 `ProductCollection`으로 페이지네이션됩니다. 확장은 `sirsoft-ecommerce.product.public_list_validation_rules` 훅으로 필터를 추가할 수 있습니다. 목록의 각 상품에는 카드 단추용 값이 실립니다 — `is_wishlisted`(보는 회원의 찜 여부, 비회원은 `false`), `options_count`(활성 옵션 수), `has_additional_options`(추가옵션 그룹 유무). 인기·신상품·최근 본·관련 상품 응답과 통합검색 상품 결과에도 같은 값이 실립니다.
 
 
 ### GET /api/modules/sirsoft-ecommerce/products/by-label
@@ -3059,7 +3066,7 @@ Authorization: Bearer {YOUR_TOKEN}   (optional.sanctum: 비회원은 헤더 생�
 | min_purchase_qty | integer | `1` | 최소 구매 수량 (1회 주문 시 이 수량 이상 구매) |
 | max_purchase_qty | integer | `0` | 최대 구매 수량 (0=무제한) |
 | has_options | boolean | `true` | options 여부 |
-| labels | array | `[{"name":"베스트","color":"#F59E0B"}]` | 노출 중인 상품 라벨 목록 (각 항목: 라벨명·색상, 활성 라벨을 sort_order 순으로 정렬) |
+| labels | array | `[{"name":"베스트","color":"#F59E0B"}]` | 노출 중인 상품 라벨 목록 (각 항목: `slug`·라벨명·색상, 활성 라벨을 sort_order 순으로 정렬) |
 | short_description | string\|null | `가벼운 여름 셔츠` | 기본설명 (현재 언어로 해석한 글자) |
 | is_phone_inquiry | boolean | `false` | 전화 문의 상품 여부. `true` 면 가격 계열 필드(판매가·정가·할인율·다중 통화 가격·표시용 가격)가 모두 `null` 이다 |
 | review_count | integer | `0` | review 개수 (집계) |
@@ -3209,7 +3216,7 @@ Authorization: Bearer {YOUR_TOKEN}   (optional.sanctum: 비회원은 헤더 생�
 | min_purchase_qty | integer | `1` | 최소 구매 수량 (1회 주문 시 이 수량 이상 구매) |
 | max_purchase_qty | integer | `0` | 최대 구매 수량 (0=무제한) |
 | has_options | boolean | `true` | options 여부 |
-| labels | array | `[{"name":"품절임박","color":"#F97316"}]` | 노출 중인 상품 라벨 목록 (각 항목: 라벨명·색상, 활성 라벨을 sort_order 순으로 정렬) |
+| labels | array | `[{"name":"품절임박","color":"#F97316"}]` | 노출 중인 상품 라벨 목록 (각 항목: `slug`·라벨명·색상, 활성 라벨을 sort_order 순으로 정렬) |
 | short_description | string\|null | `가벼운 여름 셔츠` | 기본설명 (현재 언어로 해석한 글자) |
 | is_phone_inquiry | boolean | `false` | 전화 문의 상품 여부. `true` 면 가격 계열 필드(판매가·정가·할인율·다중 통화 가격·표시용 가격)가 모두 `null` 이다 |
 | review_count | integer | `0` | review 개수 (집계) |
@@ -3328,7 +3335,7 @@ Accept: application/json
 ```json
 {
   "success": true,
-  "message": "상품 목록을 조회했습니다.",
+  "message": "상품 정보를 조회했습니다.",
   "data": [
     { "id": 42, "name_localized": "캠핑 의자 (국산)", "selling_price_formatted": "12,000원", "thumbnail_url": "https://cdn.example.com/p/42.jpg", "review_count": 3, "rating_avg": 4.7 }
   ]
@@ -3341,7 +3348,7 @@ Accept: application/json
 | --- | --- | --- |
 | 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.user-products.read`)이 없는 경우 |
 | 404 | Not Found | 기준 상품이 없거나 전시상태가 visible 이 아닌 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 
 <!-- @generated:end -->
 
@@ -3360,7 +3367,7 @@ Accept: application/json
 
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
-| ids | query | string | 아니오 | max 500 | 대상 리소스 식별자 배열 (대량 작업 대상) |
+| ids | query | string | 아니오 | max 500 | 최근 본 상품 ID 를 쉼표로 이은 문자열 (예: `12,34,56`) |
 
 > 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`sirsoft-ecommerce.product.public_recent_validation_rules`).
 
@@ -3447,7 +3454,7 @@ HTTP/1.1 200
 
 <!-- @generated:end -->
 
-**설명** 최근 본 상품 목록을 조회합니다. `optional.sanctum`(회원/비회원 모두 접근) + `sirsoft-ecommerce.user-products.read` 권한이 적용되며, 클라이언트가 로컬에 보관한 조회 이력 상품 ID들을 쉼표 구분 문자열(`ids`)로 전달하면 컨트롤러가 정수 배열로 파싱해 `ProductService::getProductsByIds()`로 조회한 뒤 `ProductListResource` 컬렉션을 반환합니다. `ids`가 비어 있으면 빈 배열을 반환하며, 확장은 `sirsoft-ecommerce.product.public_recent_validation_rules` 훅으로 검증 규칙을 확장할 수 있습니다. 결과에는 전시 중(`display_status=visible`)이고 판매중지(`sales_status=suspended`)가 아닌 상품만 실립니다(1.4.3부터 판매중지 제외).
+**설명** 최근 본 상품 목록을 조회합니다. `optional.sanctum`(회원/비회원 모두 접근) + `sirsoft-ecommerce.user-products.read` 권한이 적용되며, 클라이언트가 로컬에 보관한 조회 이력 상품 ID들을 쉼표 구분 문자열(`ids`)로 전달하면 컨트롤러가 정수 배열로 파싱해 `ProductService::getRecentProducts()`로 조회한 뒤 `ProductListResource` 컬렉션을 반환합니다. `ids`가 비어 있으면 빈 배열을 반환하며, 확장은 `sirsoft-ecommerce.product.public_recent_validation_rules` 훅으로 검증 규칙을 확장할 수 있습니다. 결과에는 전시 중(`display_status=visible`)이고 판매중지(`sales_status=suspended`)가 아닌 상품만 실립니다(1.4.3부터 판매중지 제외).
 
 
 ### GET /api/modules/sirsoft-ecommerce/products/{product}
@@ -3483,7 +3490,7 @@ _단건 응답: `data` 객체의 필드._
 | name_localized | string | `면 손수건 3매입 #1` | `name` 의 현재 로케일 해석 값 (다국어 필드를 표시용 문자열로 해석) |
 | product_code | string | `CJTFHBL8SLRQ8ILM` | 상품코드 |
 | sku | string | `HK-0001` | SKU |
-| categories | array | `[{"id":29,"name":{"ko":"의류","en":"Clothing"},"name_locali…` | 소속 카테고리 목록 (각 항목: id·현지화 이름·대표 여부. categories 관계 eager load 시에만 채워짐) |
+| categories | array | `[{"id":29,"name":{"ko":"의류","en":"Clothing"},"name_locali…` | 소속 카테고리 목록 (각 항목: id·name(다국어)·name_localized·slug·breadcrumb·path·is_primary. categories 관계 eager load 시에만 채워짐) |
 | category_name | string | `바지` | 대표 카테고리명 (is_primary 카테고리의 현지화 이름) |
 | list_price | integer | `5000` | 정가 (기본통화 기준) |
 | list_price_formatted | string | `5,000원` | `list_price` 값의 표시용 포맷 문자열 (통화/용량/일시 등 로케일·단위 포맷) |
@@ -3501,7 +3508,7 @@ _단건 응답: `data` 객체의 필드._
 | sales_status | string | `on_sale` | 판매상태: on_sale(판매중), suspended(판매중지), sold_out(품절), coming_soon(출시예정) |
 | sales_status_label | string | `판매중` | `sales_status` 값의 사람이 읽는 라벨 (현지화/Enum 파생) |
 | brand_name | string | `유니클로` | 브랜드명 (연관 브랜드의 현지화 이름) |
-| labels | array | `[{"name":"할인","color":"#EF4444"},{"name":"이벤트","color":"#…` | 노출 중인 상품 라벨 목록 (각 항목: 라벨명·색상, 활성 라벨을 sort_order 순으로 정렬) |
+| labels | array | `[{"name":"할인","color":"#EF4444"},{"name":"이벤트","color":"#…` | 노출 중인 상품 라벨 목록 (각 항목: `slug`·라벨명·색상, 활성 라벨을 sort_order 순으로 정렬) |
 | is_phone_inquiry | boolean | `false` | 전화 문의 상품 여부. `true` 면 상품과 옵션의 가격 계열 필드가 모두 `null` 이다 |
 | inquiry_phone | string\|null | `02-1234-5678` | 전화 문의 상품일 때 걸 번호 — 환경설정 「기본정보」의 전화번호. 정하지 않았거나 전화 문의 상품이 아니면 `null` |
 | additional_options | array | `[]` | 추가옵션 그룹 목록 (각 그룹: 그룹명·필수 여부·선택지 목록, 활성 옵션을 sort_order 순으로 정렬) |
@@ -3529,7 +3536,7 @@ _단건 응답: `data` 객체의 필드._
 | manufacturer · origin · model_name | string | `null` | 제조사·원산지·모델명 (비어 있으면 null) |
 | view_count | integer | `null` | 조회수 — 「고객 화면에 조회수 보이기」를 켠 상점만, 끄면 null |
 | is_wishlisted | boolean | `true` | wishlisted 여부 |
-| abilities | object | `{"can_update":true}` | 현재 사용자가 이 리소스에 수행 가능한 작업 불리언 맵 (can_update, can_delete 등 — 권한 맵 기반) |
+| abilities | object | `{"can_update":true,"can_order":true}` | 현재 사용자가 이 리소스에 수행 가능한 작업 불리언 맵 (`can_update` 관리자 상품 수정 권한 / `can_order` 바로 구매 가능 — `sirsoft-ecommerce.user-orders.create`) |
 
 **응답 예시**
 
@@ -3750,7 +3757,7 @@ HTTP/1.1 200
 | --- | --- | --- | --- | --- | --- |
 | product | path | string | 예 | — | 대상 product의 식별자 |
 | page | query | integer | 아니오 | min 1 | 조회할 페이지 번호 (1부터 시작) |
-| per_page | query | integer | 아니오 | min 1, max 100 | 페이지당 항목 수 |
+| per_page | query | integer | 아니오 | min 1, max 100 | 페이지당 항목 수 (기본 10) |
 | exclude_secret | query | boolean | 아니오 | — | 비밀글 제외 여부 (기본 `false` — 포함). `true` 면 비밀 문의를 목록에서 제외합니다. 쿼리 문자열 `"true"`/`"false"` 도 해석되며, 해석할 수 없는 값은 그대로 검증되어 422 가 됩니다. **보안 경계가 아니라 단순 표시 필터입니다** — 비밀 문의의 노출/마스킹은 이 값과 무관하게 서버가 요청자 신원으로 결정합니다 |
 
 **요청 예시**
@@ -3861,7 +3868,7 @@ HTTP/1.1 200
 <!-- @generated:start:api.modules.sirsoft-ecommerce.products.inquiries.store -->
 - **라우트명**: `api.modules.sirsoft-ecommerce.products.inquiries.store`
 - **컨트롤러**: `Modules\Sirsoft\Ecommerce\Http\Controllers\Public\ProductInquiryController@store`
-- **인증/권한**: `optional.sanctum` (선택적 인증: 회원/비회원 모두 접근) + `permission:sirsoft-ecommerce.user-products.read`
+- **인증/권한**: `auth:sanctum` (회원 전용 — 그룹의 `optional.sanctum` 위에 라우트가 `auth:sanctum` 을 덧건다) + `permission:sirsoft-ecommerce.user-products.read` + `throttle:sirsoft-ecommerce.inquiry-write`
 
 **요청 파라미터**
 
@@ -3882,7 +3889,7 @@ HTTP/1.1 200
 POST /api/modules/sirsoft-ecommerce/products/{product}/inquiries HTTP/1.1
 Host: api.example.com
 Accept: application/json
-Authorization: Bearer {YOUR_TOKEN}   (optional.sanctum: 비회원은 헤더 생략 가능)
+Authorization: Bearer {YOUR_TOKEN}
 Content-Type: application/json
 
 {
@@ -3922,13 +3929,16 @@ HTTP/1.1 201
 
 | 상태코드 | 의미 | 발생 조건 |
 | --- | --- | --- |
+| 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 (비회원은 작성 불가) |
 | 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.user-products.read`)이 없는 경우 |
 | 404 | Not Found | path 파라미터에 해당하는 리소스가 없는 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지) 또는 도메인 규칙 위반(문의 게시판 미설정·게시판 모듈 불가 등, `ProductInquiryOperationException` → `messages.inquiries.operation_failed_reason` 에 사유가 담김) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) 또는 도메인 규칙 위반(문의 게시판 미설정·게시판 모듈 불가 등, `ProductInquiryOperationException` → `messages.inquiries.operation_failed_reason` 에 사유가 담김) |
+| 429 | Too Many Requests | 회원당 분당 요청 제한(`throttle:sirsoft-ecommerce.inquiry-write`)을 넘은 경우 |
+| 500 | Internal Server Error | 그 밖의 서버 오류 (`messages.inquiries.create_failed`) |
 
 <!-- @generated:end -->
 
-**설명** 상품에 1:1 문의를 작성합니다. `optional.sanctum` + `sirsoft-ecommerce.user-products.read` 권한이 적용되며(선택적 인증 표면이지만 실제 작성은 인증 사용자를 전제), `ProductInquiryService::createInquiry()`가 게시판 모듈과 연동해 문의 글을 생성하고 성공 시 201과 생성된 `id`를 반환합니다. `content`는 필수, `title`/`category`/`is_secret`은 선택이며, 첨부는 사전 업로드한 `temp_key`로 연결됩니다. 도메인 규칙 위반(문의 게시판 미설정·게시판 모듈 불가 등)은 `ProductInquiryOperationException` 으로 422 를 반환하며, 예외가 들고 있는 다국어 키로 해석한 사유가 응답 문구에 포함됩니다. 그 밖의 예외는 서버 결함으로 보아 500 입니다. 상품이 숨김·삭제 상태면 본문 검증보다 먼저 `404` 로 답합니다. 회원당 분당 요청 제한(`throttle:sirsoft-ecommerce.inquiry-write`)이 걸려 있어 넘으면 `429` 입니다.
+**설명** 상품에 1:1 문의를 작성합니다. `auth:sanctum`(회원 전용 — 비회원은 401) + `sirsoft-ecommerce.user-products.read` 권한이 적용되며, `ProductInquiryService::createInquiry()`가 게시판 모듈과 연동해 문의 글을 생성하고 성공 시 201과 생성된 `id`를 반환합니다. `content`는 필수, `title`/`category`/`is_secret`은 선택이며, 첨부는 사전 업로드한 `temp_key`로 연결됩니다. 도메인 규칙 위반(문의 게시판 미설정·게시판 모듈 불가 등)은 `ProductInquiryOperationException` 으로 422 를 반환하며, 예외가 들고 있는 다국어 키로 해석한 사유가 응답 문구에 포함됩니다. 그 밖의 예외는 서버 결함으로 보아 500 입니다. 상품이 숨김·삭제 상태면 본문 검증보다 먼저 `404` 로 답합니다. 회원당 분당 요청 제한(`throttle:sirsoft-ecommerce.inquiry-write`)이 걸려 있어 넘으면 `429` 입니다.
 
 
 ### GET /api/modules/sirsoft-ecommerce/products/{product}/reviews
@@ -3942,10 +3952,10 @@ HTTP/1.1 201
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
 | product | path | string | 예 | — | 대상 product의 식별자 |
-| sort | query | string | 아니오 | `created_at_desc`, `created_at_asc`, `rating_desc`, `rating_asc` | 정렬 기준 (필드명, `-` 접두 시 내림차순) |
+| sort | query | string | 아니오 | `created_at_desc`, `created_at_asc`, `rating_desc`, `rating_asc` | 정렬 기준 (작성일/별점 × 내림/오름차순, 기본 `created_at_desc`) |
 | photo_only | query | string | 아니오 | `0`, `1`, `true`, `false` | 포토리뷰만 필터 (true 시 사진이 첨부된 리뷰만 조회) |
 | page | query | integer | 아니오 | min 1 | 조회할 페이지 번호 (1부터 시작) |
-| per_page | query | integer | 아니오 | min 1, max 50 | 페이지당 항목 수 |
+| per_page | query | integer | 아니오 | min 1, max 50 | 페이지당 항목 수 (기본 10) |
 | rating | query | integer | 아니오 | `1`, `2`, `3`, `4`, `5` | 별점 필터 (지정한 평점의 리뷰만 조회) |
 | option_filters | query | string | 아니오 | — | 옵션 조건 필터 (JSON 문자열로 전달, 서버에서 배열로 파싱해 특정 옵션 구매 리뷰만 조회) |
 

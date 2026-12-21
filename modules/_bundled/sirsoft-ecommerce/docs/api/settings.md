@@ -47,11 +47,13 @@ _단건 응답: `data` 객체의 필드._
 | order_settings | object | `{"default_pg_provider":null,"cash_receipt_provider":"toss…` | 주문/결제 설정 (기본 PG·병합된 결제수단·은행/무통장 계좌·자동취소·장바구니 만료·현금영수증 발급 제공자·자진발급·배송비 과세 방식 등) |
 | shipping | object | `{"default_country":"KR","available_countries":[{"code":"K…` | 배송 설정 (기본 국가·배송 가능 국가·무료배송·DB 관리 배송사(carriers)·배송유형(types)·계산 API 후보 필드 포함) |
 | seo | object | `{"meta_category_title":"{category_name}…` | SEO 메타 설정 (카테고리·검색·상품·쇼핑몰 인덱스별 메타 타이틀/설명 및 SEO 활성 토글) |
-| review_settings | object | `{"write_deadline_days":90,"max_images":5,"max_image_size_…` | 리뷰 정책 (작성 기한일·이미지 최대 개수·이미지 최대 용량 MB) |
-| product_display | object | `{"related_order":"random","related_cache_hours":24}` | 상품 진열 — 상품 상세 관련 상품(「이 상품은 어떠세요?」) 단계 안 순서·고른 목록 유지 시간 |
+| review_settings | object | `{"write_deadline_days":90,"max_images":5,"max_image_size_…` | 리뷰 정책 (작성 기한일·이미지 최대 개수·이미지 최대 용량 MB·작성자 이름 가림 방식 `author_name_masking`·승인 후 노출 `require_approval`) |
+| product_display | object | `{"related_order":"random","related_cache_hours":24}` | 상품 진열 — 상품 상세 관련 상품(「이 상품은 어떠세요?」) 단계 안 순서·고른 목록 유지 시간·채움 방식(`related_fill_mode`)·조회수 노출(`show_view_count`)·`content_media` |
 | inquiry | object | `{"board_slug":"inquiry"}` | 문의 연동 설정 (문의 게시판 slug) |
 | notifications | object | `{"channels":[{"id":"mail","is_active":true,"sort_order":1…` | 알림 채널 설정 (채널 ID·활성 여부·정렬 순서) |
 | mileage | object | `{"enabled":false,"default_earn_rate":1,"earn_trigger":"co…` | 마일리지 설정 (사용 여부·기본 적립률·적립 트리거·통화별 규칙·소멸/소멸 알림·실제 활성 알림 채널 포함) |
+| promotion | object | `{"birthday_field_key":null,"coupon_expiry_notification_enabled":true,…}` | 프로모션 설정 — 생일로 쓸 회원 항목(`birthday_field_key`)·쿠폰 만료 알림(`coupon_expiry_notification_enabled`, `coupon_expiry_notification_days_before`)·판매가 할인 중첩 정책(`sale_discount_stack_policy`) |
+| member_grade | object | `{"amount_basis":"discounted","min_order_amount_for_count":0,…}` | 회원등급 산정 설정(1.5.0) — 집계 금액 기준·집계 주문 최소 금액·집계 기간(`period`)·반영 시점(`timing`)·정기 평가 주기(`schedule`)·강등 방식·최소 유지 개월·강등 승인/예고·등급가 노출 등 |
 | privacy_retention | object | `{"enabled":false,"retention_years":5,"mode":"anonymize"}` | 종결 주문 개인정보 보유기간 설정 — 사용 여부(기본 false)·보유기간(년, 최소 5)·처리 방식(`anonymize`/`delete`) |
 | claim | object | `{"exchange_reasons":[…],"return_reasons":[…],"refund_reaso…` | 클레임 설정. **정책 스칼라**(신청 가능 상태 4축·신청 기간·허용 청구 방식/결제수단·자동 승인 3종·첨부 상한·완료 처리 기본값)와 **DB 관리 대상인 사유 카탈로그 3종**(`exchange_reasons`·`return_reasons`·`refund_reasons` — 각 항목은 코드·다국어명·귀책 유형·노출/활성 여부) |
 | available_pg_providers | array | `[{"id":"kginicis","name_key":"sirsoft-pay_kginicis::provi…` | 설치된 PG 플러그인이 훅으로 등록한 PG 제공자 목록 (id·name_key·지원 결제수단) |
@@ -61,8 +63,8 @@ _단건 응답: `data` 객체의 필드._
 | available_public_asset_disks | array | `[{"id":"none","label":{"ko":"사용 안 함 (스트리밍)","en":"Disabl…` | 공개 자산 직접 URL 서빙 디스크 선택지 (코어 DriverRegistryService 카탈로그 — none/public/s3 + 플러그인 훅 등록분). 기본정보 탭의 공개 자산 디스크 Select 옵션 소스 |
 | display_name | object | `{"review":{"mode":"inherit","kind":null},"inquiry":{"mode":"fixed","kind":"masked_name"}}` | 기능별 작성자 표시 이름의 저장된 설정. 키는 `review`(상품 후기), `inquiry`(상품 문의)이고 값은 `{mode, kind}` 다. `mode` 는 `inherit`(상위 영역을 따름), `fixed`(종류 하나로 고정), `member`(회원이 고른 값) 가운데 하나, `kind` 는 `fixed` 일 때만 종류 키이고 그 밖에는 `null`. 이커머스 설정 파일의 값이 아니라 코어의 표시 이름 영역 설정(`sirsoft-ecommerce:review`, `sirsoft-ecommerce:inquiry`)에서 읽는다 |
 | display_name_options | object | `{"kinds":[{"key":"name","label":"이름","preview":"홍길동","requires_nickname":false}],"effective":{"review":{…},"inquiry":{…}}}` | 표시 이름 칸이 그릴 읽기 전용 목록. `kinds[]` 는 고를 수 있는 종류(`key`, `label`, 표본 회원으로 계산한 `preview`, 닉네임이 필요한 종류인지 `requires_nickname`), `effective.{review,inquiry}` 는 상속을 다 따라간 지금 적용되는 값(`mode`, `kind`, `kind_label`, 그 값을 정한 영역의 이름 `source_label`). 저장 요청에 실려 와도 무시한다 |
-| abilities | object | `{"can_update":true}` | 현재 사용자가 이 리소스에 수행 가능한 작업 불리언 맵 (can_update, can_delete 등 — 권한 맵 기반) |
-| _meta | object | `{"limits":{"auto_cancel_days_min":1,"auto_cancel_days_max…` | 설정 화면 전용 메타. `limits` 는 숫자 입력의 경계값 맵(`config('sirsoft-ecommerce.limits')`)으로, 저장 규칙(FormRequest)과 같은 출처다 — 화면이 리터럴 경계를 들면 규칙 변경을 따라가지 못해 "화면은 받는데 저장은 422" 가 되므로 입력 min/max 는 이 값을 바인딩한다 |
+| abilities | object | `{"can_update":true}` | 현재 사용자가 설정을 저장할 수 있는지 (`can_update` 하나 — `sirsoft-ecommerce.settings.update` 권한) |
+| _meta | object | `{"limits":{"auto_cancel_days_min":1,"auto_cancel_days_max…` | 설정 화면 전용 메타. `limits` 는 숫자 입력의 경계값 맵(`config('sirsoft-ecommerce.limits')`)으로, 저장 규칙(FormRequest)과 같은 출처다 — 화면이 리터럴 경계를 들면 규칙 변경을 따라가지 못해 "화면은 받는데 저장은 422" 가 되므로 입력 min/max 는 이 값을 바인딩한다. `birthday_field_candidates` 는 쿠폰 탭 「생일로 쓸 회원 항목」 후보 `{value, label, enabled}` 목록(날짜 유형 회원 항목) |
 
 **응답 예시**
 
@@ -496,6 +498,7 @@ HTTP/1.1 200
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.settings.read`)이 없는 경우 |
+| 500 | Internal Server Error | 설정 조회 중 오류가 발생한 경우 (`messages.settings.fetch_failed`) |
 
 <!-- @generated:end -->
 
@@ -514,7 +517,7 @@ HTTP/1.1 200
 
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
-| _tab | body | string | 아니오 | `basic_info`, `language_currency`, `seo`, `order_settings`, `claim`, `shipping`, `review_settings`, `product_display`, `notification_definitions`, `notifications`, `inquiry`, `mileage`, `privacy_retention` | 저장할 설정 탭(카테고리) 지정 (탭별 부분 저장 식별용) |
+| _tab | body | string | 아니오 | `basic_info`, `language_currency`, `seo`, `order_settings`, `claim`, `shipping`, `review_settings`, `product_display`, `notification_definitions`, `notifications`, `inquiry`, `mileage`, `promotion`, `privacy_retention` | 저장할 설정 탭(카테고리) 지정 (탭별 부분 저장 식별용) |
 | display_name | body | array | 아니오 | — | 기능별 작성자 표시 이름. 리뷰 설정 탭과 기본 정보 탭이 함께 싣는다. 실려 오지 않으면 표시 이름 설정을 건드리지 않고, 한 기능만 실려 오면 그 기능만 바꾼다. 이커머스 설정 파일이 아니라 코어의 표시 이름 영역 설정에 저장하며(다른 영역의 값은 그대로 둔다), 저장하면 검색 엔진용으로 미리 그린 화면을 비운다 |
 | display_name.review.mode, display_name.inquiry.mode | body | string | 해당 기능 객체가 있으면 필수 | `inherit`, `fixed`, `member` | 표시 방식 |
 | display_name.review.kind, display_name.inquiry.kind | body | string | `mode` 가 `fixed` 면 필수 | 지금 등록된 종류 키 (`name`, `nickname`, `masked_name`, `masked_id`, `name_nickname`, `field:{항목 키}` 등) | 고정할 종류. `mode` 가 `fixed` 가 아니면 보지 않고 저장하지 않는다. 닉네임이 필요한 종류로 고정하면 회원 항목의 닉네임이 사용, 필수로 잠긴다 |
@@ -858,10 +861,13 @@ _단건 응답: `data` 객체의 필드._
 | order_settings | object | `{"default_pg_provider":null,"cash_receipt_provider":"toss…` | 주문/결제 설정 (기본 PG·병합된 결제수단·은행/무통장 계좌·자동취소·장바구니 만료·현금영수증 발급 제공자·자진발급·배송비 과세 방식 등) |
 | shipping | object | `{"default_country":"KR","available_countries":[{"code":"K…` | 배송 설정 (기본 국가·배송 가능 국가·무료배송·DB 관리 배송사(carriers)·배송유형(types)·계산 API 후보 필드 포함) |
 | seo | object | `{"meta_category_title":"{category_name}…` | SEO 메타 설정 (카테고리·검색·상품·쇼핑몰 인덱스별 메타 타이틀/설명 및 SEO 활성 토글) |
-| review_settings | object | `{"write_deadline_days":90,"max_images":5,"max_image_size_…` | 리뷰 정책 (작성 기한일·이미지 최대 개수·이미지 최대 용량 MB) |
+| review_settings | object | `{"write_deadline_days":90,"max_images":5,"max_image_size_…` | 리뷰 정책 (작성 기한일·이미지 최대 개수·이미지 최대 용량 MB·작성자 이름 가림 방식 `author_name_masking`·승인 후 노출 `require_approval`) |
+| product_display | object | `{"related_order":"random","related_cache_hours":24}` | 상품 진열 — 상품 상세 관련 상품(「이 상품은 어떠세요?」) 단계 안 순서·고른 목록 유지 시간·채움 방식(`related_fill_mode`)·조회수 노출(`show_view_count`)·`content_media` |
 | inquiry | object | `{"board_slug":"inquiry"}` | 문의 연동 설정 (문의 게시판 slug) |
 | notifications | object | `{"channels":[{"id":"mail","is_active":true,"sort_order":1…` | 알림 채널 설정 (채널 ID·활성 여부·정렬 순서) |
 | mileage | object | `{"enabled":false,"default_earn_rate":1,"earn_trigger":"co…` | 마일리지 설정 (사용 여부·기본 적립률·적립 트리거·통화별 규칙·소멸/소멸 알림·실제 활성 알림 채널 포함) |
+| promotion | object | `{"birthday_field_key":null,"coupon_expiry_notification_enabled":true,…}` | 프로모션 설정 — 생일로 쓸 회원 항목(`birthday_field_key`)·쿠폰 만료 알림(`coupon_expiry_notification_enabled`, `coupon_expiry_notification_days_before`)·판매가 할인 중첩 정책(`sale_discount_stack_policy`) |
+| member_grade | object | `{"amount_basis":"discounted","min_order_amount_for_count":0,…}` | 회원등급 산정 설정(1.5.0) — 집계 금액 기준·집계 주문 최소 금액·집계 기간(`period`)·반영 시점(`timing`)·정기 평가 주기(`schedule`)·강등 방식·최소 유지 개월·강등 승인/예고·등급가 노출 등 |
 | privacy_retention | object | `{"enabled":false,"retention_years":5,"mode":"anonymize"}` | 종결 주문 개인정보 보유기간 설정 — 사용 여부(기본 false)·보유기간(년, 최소 5)·처리 방식(`anonymize`/`delete`) |
 | claim | object | `{"exchange_reasons":[…],"return_reasons":[…],"refund_reaso…` | 클레임 설정. **정책 스칼라**(신청 가능 상태 4축·신청 기간·허용 청구 방식/결제수단·자동 승인 3종·첨부 상한·완료 처리 기본값)와 **DB 관리 대상인 사유 카탈로그 3종**(`exchange_reasons`·`return_reasons`·`refund_reasons` — 각 항목은 코드·다국어명·귀책 유형·노출/활성 여부) |
 | available_pg_providers | array | `[{"id":"kginicis","name_key":"sirsoft-pay_kginicis::provi…` | 설치된 PG 플러그인이 훅으로 등록한 PG 제공자 목록 (id·name_key·지원 결제수단) |
@@ -1301,6 +1307,7 @@ HTTP/1.1 200
 | 상태코드 | 의미 | 발생 조건 |
 | --- | --- | --- |
 | 400 | Bad Request | DB 동기화 대상이 도메인 규칙에 걸린 경우 — 주문에서 사용 중인 배송유형·배송사를 payload 에서 빼 삭제하려 한 경우, 사용 중인 **배송유형의 `code` 를 바꾸려** 한 경우, 또는 신청서에서 사용 중인 클레임 사유를 payload 에서 **빼 삭제**하거나 그 사유의 **`code` 를 바꾸려** 한 경우. `message` 에 대상 이름과 사용 건수가 담긴다. 세 카탈로그 모두 **설정 파일 쓰기 전에** 판정하므로, 이 400 을 받았을 때 같은 요청의 다른 설정도 저장되지 않았다 |
+| 400 | Bad Request | 설정 저장 결과가 실패인 경우 (`messages.settings.save_failed`) |
 
 **삭제 차단 사유의 구분** `shipping.types`·`shipping.carriers` 와 클레임 사유 카탈로그 3종(`claim.exchange_reasons`·`claim.return_reasons`·`claim.refund_reasons`)은 payload 에서 항목을 빼는 방식으로 삭제합니다. 그 항목이 사용 중이면 삭제가 거부되는데, 이때는 **400** 과 함께 사유(대상 이름·사용 건수)가 `message` 로 전달됩니다. 저장 자체가 서버 결함으로 실패한 경우의 500(일반 저장 오류 문구)과 구분되므로, 운영자는 화면 문구만으로 "내가 고칠 수 있는 일인지"를 판별할 수 있습니다.
 
@@ -1388,12 +1395,15 @@ _단건 응답: `data` 객체의 필드._
 | language_currency | object | `{"default_currency":"KRW","currencies":[{"code":"KRW","na…` | 통화 설정 (기본 통화 + 등록 통화 목록: 코드·다국어명·환율·기호·국기·반올림 규칙). `removed_default_currencies` 는 관리자가 삭제한 기본 제공 통화 코드 목록으로, 서버가 저장 시점에 도출해 기록한다 (관리자 응답 전용 — 공개 설정에는 노출되지 않음) |
 | order_settings | object | `{"default_pg_provider":null,"cash_receipt_provider":"toss…` | 주문/결제 설정 (기본 PG·병합된 결제수단·은행/무통장 계좌·자동취소·장바구니 만료·현금영수증 발급 제공자·자진발급·배송비 과세 방식 등) |
 | claim | object | `{"exchange_requestable_statuses":["delivered","confirmed"…` | 클레임 정책 설정 (신청 가능 상태, 허용 청구 방식과 결제수단, 자동 승인, 첨부 상한, 신청 기간, 선교환, 완료 처리 기본값). 원시 설정(`getAllSettings()`)이라 DB 관리 사유 카탈로그(`*_reasons`)는 싣지 않고, `instant_cancel_statuses` 는 `order_settings.cancellable_statuses` 의 별칭이다 |
-| shipping | object | `{"default_country":"KR","available_countries":[{"code":"K…` | 배송 설정 (기본 국가·배송 가능 국가·무료배송·DB 관리 배송사(carriers)·배송유형(types)·계산 API 후보 필드 포함) |
+| shipping | object | `{"default_country":"KR","available_countries":[{"code":"K…` | 배송 설정 (기본 국가·배송 가능 국가·무료배송 등). 원시 설정(`getAllSettings()`)이라 DB 관리 배송사(`carriers`)·배송유형(`types`)·계산 API 후보 필드는 싣지 않는다 |
 | seo | object | `{"meta_category_title":"{category_name}…` | SEO 메타 설정 (카테고리·검색·상품·쇼핑몰 인덱스별 메타 타이틀/설명 및 SEO 활성 토글) |
-| review_settings | object | `{"write_deadline_days":90,"max_images":5,"max_image_size_…` | 리뷰 정책 (작성 기한일·이미지 최대 개수·이미지 최대 용량 MB) |
+| review_settings | object | `{"write_deadline_days":90,"max_images":5,"max_image_size_…` | 리뷰 정책 (작성 기한일·이미지 최대 개수·이미지 최대 용량 MB·작성자 이름 가림 방식 `author_name_masking`·승인 후 노출 `require_approval`) |
+| product_display | object | `{"related_order":"random","related_cache_hours":24}` | 상품 진열 — 상품 상세 관련 상품(「이 상품은 어떠세요?」) 단계 안 순서·고른 목록 유지 시간·채움 방식(`related_fill_mode`)·조회수 노출(`show_view_count`)·`content_media` |
 | inquiry | object | `{"board_slug":"inquiry"}` | 문의 연동 설정 (문의 게시판 slug) |
 | notifications | object | `{"channels":[{"id":"mail","is_active":true,"sort_order":1…` | 알림 채널 설정 (채널 ID·활성 여부·정렬 순서) |
-| mileage | object | `{"enabled":false,"default_earn_rate":1,"earn_trigger":"co…` | 마일리지 설정 (사용 여부·기본 적립률·적립 트리거·통화별 규칙·소멸/소멸 알림·실제 활성 알림 채널 포함) |
+| mileage | object | `{"enabled":false,"default_earn_rate":1,"earn_trigger":"co…` | 마일리지 설정 (사용 여부·기본 적립률·적립 트리거·통화별 규칙·소멸/소멸 알림). 원시 설정이라 실제 활성 알림 채널(`notification_channels`)은 싣지 않는다 |
+| promotion | object | `{"birthday_field_key":null,"coupon_expiry_notification_enabled":true,…}` | 프로모션 설정 — 생일로 쓸 회원 항목(`birthday_field_key`)·쿠폰 만료 알림(`coupon_expiry_notification_enabled`, `coupon_expiry_notification_days_before`)·판매가 할인 중첩 정책(`sale_discount_stack_policy`) |
+| member_grade | object | `{"amount_basis":"discounted","min_order_amount_for_count":0,…}` | 회원등급 산정 설정(1.5.0) — 집계 금액 기준·집계 주문 최소 금액·집계 기간(`period`)·반영 시점(`timing`)·정기 평가 주기(`schedule`)·강등 방식·최소 유지 개월·강등 승인/예고·등급가 노출 등 |
 | privacy_retention | object | `{"enabled":false,"retention_years":5,"mode":"anonymize"}` | 종결 주문 개인정보 보유기간 설정 — 사용 여부(기본 false)·보유기간(년, 최소 5)·처리 방식(`anonymize`/`delete`) |
 
 **응답 예시**
@@ -1617,7 +1627,9 @@ HTTP/1.1 200
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.settings.update`)이 없는 경우 |
+| 400 | Bad Request | 저장에 실패한 경우 (`messages.settings.save_failed`) |
 | 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
+| 500 | Internal Server Error | 저장 중 오류가 발생한 경우 (`messages.settings.save_error`) |
 
 <!-- @generated:end -->
 
@@ -1660,7 +1672,7 @@ HTTP/1.1 200
 ```json
 {
     "success": true,
-    "message": "sirsoft-ecommerce::messages.settings.cache_clear_success",
+    "message": "설정 캐시가 삭제되었습니다.",
     "data": {
         "cleared": true
     }
@@ -1673,6 +1685,7 @@ HTTP/1.1 200
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.settings.update`)이 없는 경우 |
+| 500 | Internal Server Error | 캐시 삭제 중 오류가 발생한 경우 (`messages.settings.cache_clear_error`) |
 
 <!-- @generated:end -->
 
@@ -1706,7 +1719,7 @@ _단건 응답: `data` 객체의 필드._
 | --- | --- | --- | --- |
 | count | integer | `0` | 캐시된 SEO 페이지 URL 개수 |
 | size_bytes | integer | `0` | 캐시된 SEO 페이지의 지원 로케일별 HTML 총 바이트 |
-| size_formatted | string | `0 B` | `size` 값의 표시용 포맷 문자열 (통화/용량/일시 등 로케일·단위 포맷) |
+| size_formatted | string | `0 B` | `size_bytes` 값의 표시용 용량 문자열 (`B`·`KB`·`MB`·`GB`, 소수 첫째 자리) |
 
 **응답 예시**
 
@@ -1732,6 +1745,7 @@ HTTP/1.1 200
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.settings.read`)이 없는 경우 |
+| 500 | Internal Server Error | 캐시 정보 조회 중 오류가 발생한 경우 (`messages.settings.fetch_failed`) |
 
 <!-- @generated:end -->
 
@@ -1850,7 +1864,7 @@ _단건 응답: `data` 객체의 필드._
 | --- | --- | --- | --- |
 | category | string | `"basic_info"` | 조회한 설정 카테고리 (path 파라미터를 그대로 반향) |
 | settings | object | `{"shop_name":"","route_path":"shop","no_route":false}` | 해당 카테고리의 설정값. 구조는 카테고리마다 다르며 index 응답의 동명 최상위 키와 동일하다 (`order_settings` 조회 시 결제수단은 병합된 목록 — 공급 확장이 빠진 고아 항목 포함) |
-| abilities | object | `{"can_update":true}` | 현재 사용자가 이 리소스에 수행 가능한 작업 불리언 맵 (can_update — 권한 맵 기반) |
+| abilities | object | `{"can_update":true}` | 현재 사용자가 설정을 저장할 수 있는지 (`can_update` 하나 — `sirsoft-ecommerce.settings.update` 권한) |
 
 **응답 예시**
 
@@ -1882,7 +1896,9 @@ HTTP/1.1 200
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.settings.read`)이 없는 경우 |
-| 404 | Not Found | path 파라미터에 해당하는 리소스가 없는 경우 |
+| 500 | Internal Server Error | 설정 조회 중 오류가 발생한 경우 (`messages.settings.fetch_failed`) |
+
+없는 `category` 는 404 가 아니라 **200** 이며 `settings` 가 빈 배열(`[]`)로 옵니다.
 
 <!-- @generated:end -->
 
@@ -1913,8 +1929,8 @@ _단건 응답: `data` 객체의 필드._
 
 | 필드 | 타입 | 실측 예시값 | 용도/설명 |
 | --- | --- | --- | --- |
-| shipping | object | `{"default_country":"KR","available_countries":[{"code":"K…` | 체크아웃용 배송 설정 (기본 국가·배송 가능 국가·무료배송·배송유형 등) |
-| order_settings | object | `{"default_pg_provider":null,"cash_receipt_provider":"toss…` | 체크아웃용 주문/결제 설정 (기본 PG·활성 결제수단·무통장 계좌 등). `payment_methods` 는 현재 제공 가능한 결제수단만 포함하며, 공급 확장이 더 이상 제공하지 않는 결제수단(관리자 화면의 고아 항목)은 `is_active` 가 참이어도 제외된다 |
+| shipping | object | `{"default_country":"KR","available_countries":[{"code":"K…` | 체크아웃용 배송 설정 (기본 국가·배송 가능 국가·국제배송 활성 여부 세 칸만) |
+| order_settings | object | `{"default_pg_provider":null,"cash_receipt_provider":"toss…` | 체크아웃용 주문/결제 설정 (`payment_methods`·`banks`·`bank_accounts`·`auto_cancel_days`·`default_pg_provider`·`cash_receipt_provider` 만). `payment_methods` 는 현재 제공 가능한 결제수단만 포함하며, 공급 확장이 더 이상 제공하지 않는 결제수단(관리자 화면의 고아 항목)은 `is_active` 가 참이어도 제외된다 |
 
 **응답 예시**
 
@@ -1947,8 +1963,7 @@ HTTP/1.1 200
                     "is_active": true
                 }
             ],
-            "international_shipping_enabled": true,
-            "...": "(2개 키 생략, 총 7개)"
+            "international_shipping_enabled": true
         },
         "order_settings": {
             "default_pg_provider": null,
@@ -2005,8 +2020,8 @@ HTTP/1.1 200
                     "is_default": false
                 }
             ],
-            "auto_cancel_expired": true,
-            "...": "(5개 키 생략, 총 10개)"
+            "auto_cancel_days": 3,
+            "cash_receipt_provider": null
         }
     }
 }
@@ -2020,7 +2035,7 @@ HTTP/1.1 200
 
 <!-- @generated:end -->
 
-**설명** 인증 없이 접근 가능한 공개 엔드포인트로, 체크아웃 화면이 필요로 하는 배송·결제 설정을 한 번에 반환합니다. `EcommerceSettingsService::getPublicCategorySettings()` 로 `shipping` 과 `order_settings`(결제 공개 항목을 `getPublicPaymentSettings()` 로 추린 뒤) 두 섹션을 공개 키만 남겨 함께 조회하며, 개별 shipping/payment 엔드포인트를 두 번 호출하지 않도록 묶어줍니다. 비회원·회원 모두 접근하고, `logApiUsage('settings.checkout')`로 사용 로그를 남깁니다. 응답에는 설정 기본값 파일의 공개 키 목록(`public_api_schema`)에 있는 키만 실립니다 — 배송은 `default_country`·`available_countries`·`international_shipping_enabled`, 결제는 `payment_methods`·`banks`·`bank_accounts`·`auto_cancel_days`·`default_pg_provider`·`cash_receipt_provider`, 후기는 `write_deadline_days`·`max_images`·`max_image_size_mb` 입니다.
+**설명** 인증 없이 접근 가능한 공개 엔드포인트로, 체크아웃 화면이 필요로 하는 배송·결제 설정을 한 번에 반환합니다. `EcommerceSettingsService::getPublicCategorySettings()` 로 `shipping` 과 `order_settings`(결제 공개 항목을 `getPublicPaymentSettings()` 로 추린 뒤) 두 섹션을 공개 키만 남겨 함께 조회하며, 개별 shipping/payment 엔드포인트를 두 번 호출하지 않도록 묶어줍니다. 비회원·회원 모두 접근하고, `logApiUsage('settings.checkout')`로 사용 로그를 남깁니다. 응답에는 설정 기본값 파일의 공개 키 목록(`public_api_schema`)에 있는 키만 실립니다 — 배송은 `default_country`·`available_countries`·`international_shipping_enabled`, 결제는 `payment_methods`·`banks`·`bank_accounts`·`auto_cancel_days`·`default_pg_provider`·`cash_receipt_provider`, 후기는 `write_deadline_days`·`max_images`·`max_image_size_mb`·`require_approval` 입니다.
 
 
 ### GET /api/modules/sirsoft-ecommerce/settings/payment
@@ -2116,8 +2131,8 @@ HTTP/1.1 200
                     "...": "(1개 키 생략, 총 6개)"
                 }
             ],
-            "auto_cancel_expired": true,
-            "...": "(5개 키 생략, 총 10개)"
+            "auto_cancel_days": 3,
+            "cash_receipt_provider": null
         }
     }
 }
@@ -2131,7 +2146,7 @@ HTTP/1.1 200
 
 <!-- @generated:end -->
 
-**설명** 인증 없이 접근 가능한 공개 엔드포인트로, 체크아웃에서 필요한 결제 설정을 반환합니다. `EcommerceSettingsService::getPublicPaymentSettings()`가 활성화된 결제 수단과 무통장입금 설정 등 공개 가능한 항목을 추리고, `getPublicCategorySettings('order_settings', …)` 가 그중 공개 키만 남겨 `order_settings` 로 내려줍니다. 관리자 전용 민감 정보는 제외되며, 비회원·회원 모두 접근하고 `logApiUsage('settings.payment')`로 사용 로그를 남깁니다. 응답에는 설정 기본값 파일의 공개 키 목록(`public_api_schema`)에 있는 키만 실립니다 — 배송은 `default_country`·`available_countries`·`international_shipping_enabled`, 결제는 `payment_methods`·`banks`·`bank_accounts`·`auto_cancel_days`·`default_pg_provider`·`cash_receipt_provider`, 후기는 `write_deadline_days`·`max_images`·`max_image_size_mb` 입니다.
+**설명** 인증 없이 접근 가능한 공개 엔드포인트로, 체크아웃에서 필요한 결제 설정을 반환합니다. `EcommerceSettingsService::getPublicPaymentSettings()`가 활성화된 결제 수단과 무통장입금 설정 등 공개 가능한 항목을 추리고, `getPublicCategorySettings('order_settings', …)` 가 그중 공개 키만 남겨 `order_settings` 로 내려줍니다. 관리자 전용 민감 정보는 제외되며, 비회원·회원 모두 접근하고 `logApiUsage('settings.payment')`로 사용 로그를 남깁니다. 응답에는 설정 기본값 파일의 공개 키 목록(`public_api_schema`)에 있는 키만 실립니다 — 배송은 `default_country`·`available_countries`·`international_shipping_enabled`, 결제는 `payment_methods`·`banks`·`bank_accounts`·`auto_cancel_days`·`default_pg_provider`·`cash_receipt_provider`, 후기는 `write_deadline_days`·`max_images`·`max_image_size_mb`·`require_approval` 입니다.
 
 
 ### GET /api/modules/sirsoft-ecommerce/settings/review
@@ -2158,7 +2173,7 @@ _단건 응답: `data` 객체의 필드._
 
 | 필드 | 타입 | 실측 예시값 | 용도/설명 |
 | --- | --- | --- | --- |
-| review_settings | object | `{"write_deadline_days":90,"max_images":5,"max_image_size_…` | 공개 리뷰 정책 (작성 기한일·이미지 최대 개수·이미지 최대 용량 MB) |
+| review_settings | object | `{"write_deadline_days":90,"max_images":5,"max_image_size_…` | 공개 리뷰 정책 (작성 기한일·이미지 최대 개수·이미지 최대 용량 MB·관리자 승인 후 노출 여부 `require_approval`) |
 
 **응답 예시**
 
@@ -2174,7 +2189,8 @@ HTTP/1.1 200
         "review_settings": {
             "write_deadline_days": 90,
             "max_images": 5,
-            "max_image_size_mb": 10
+            "max_image_size_mb": 10,
+            "require_approval": false
         }
     }
 }
@@ -2188,7 +2204,7 @@ HTTP/1.1 200
 
 <!-- @generated:end -->
 
-**설명** 인증 없이 접근 가능한 공개 엔드포인트로, 리뷰 작성 화면이 필요로 하는 리뷰 정책을 반환합니다. `EcommerceSettingsService::getPublicCategorySettings('review_settings')`로 리뷰 이미지 최대 개수(`max_images`)·최대 용량(`max_image_size_mb`)·작성 기한(`write_deadline_days`) 세 칸만 `review_settings` 로 내려줍니다. 프론트가 이미지 업로드 제한과 작성 가능 기간을 판단하는 데 사용하며, `logApiUsage('settings.review')`로 사용 로그를 남깁니다. 응답에는 설정 기본값 파일의 공개 키 목록(`public_api_schema`)에 있는 키만 실립니다 — 배송은 `default_country`·`available_countries`·`international_shipping_enabled`, 결제는 `payment_methods`·`banks`·`bank_accounts`·`auto_cancel_days`·`default_pg_provider`·`cash_receipt_provider`, 후기는 `write_deadline_days`·`max_images`·`max_image_size_mb` 입니다.
+**설명** 인증 없이 접근 가능한 공개 엔드포인트로, 리뷰 작성 화면이 필요로 하는 리뷰 정책을 반환합니다. `EcommerceSettingsService::getPublicCategorySettings('review_settings')`로 리뷰 이미지 최대 개수(`max_images`)·최대 용량(`max_image_size_mb`)·작성 기한(`write_deadline_days`)·승인 후 노출 여부(`require_approval`) 네 칸만 `review_settings` 로 내려줍니다. 프론트가 이미지 업로드 제한과 작성 가능 기간을 판단하는 데 사용하며, `logApiUsage('settings.review')`로 사용 로그를 남깁니다. 응답에는 설정 기본값 파일의 공개 키 목록(`public_api_schema`)에 있는 키만 실립니다 — 배송은 `default_country`·`available_countries`·`international_shipping_enabled`, 결제는 `payment_methods`·`banks`·`bank_accounts`·`auto_cancel_days`·`default_pg_provider`·`cash_receipt_provider`, 후기는 `write_deadline_days`·`max_images`·`max_image_size_mb`·`require_approval` 입니다.
 
 
 ### GET /api/modules/sirsoft-ecommerce/settings/shipping
@@ -2215,7 +2231,7 @@ _단건 응답: `data` 객체의 필드._
 
 | 필드 | 타입 | 실측 예시값 | 용도/설명 |
 | --- | --- | --- | --- |
-| shipping | object | `{"default_country":"KR","available_countries":[{"code":"K…` | 공개 배송 설정 (기본 국가·배송 가능 국가·국제배송 활성 여부·배송유형·무료배송 설정) |
+| shipping | object | `{"default_country":"KR","available_countries":[{"code":"K…` | 공개 배송 설정 (기본 국가·배송 가능 국가·국제배송 활성 여부 세 칸만 — 배송유형·무료배송 같은 운영 설정은 싣지 않는다) |
 
 **응답 예시**
 
@@ -2262,7 +2278,7 @@ HTTP/1.1 200
 
 <!-- @generated:end -->
 
-**설명** 인증 없이 접근 가능한 공개 엔드포인트로, 체크아웃에서 필요한 배송 설정을 반환합니다. `EcommerceSettingsService::getPublicCategorySettings('shipping')`로 기본 배송 국가·이용 가능한 국가 목록·국제 배송 활성화 여부 세 칸만 `shipping` 으로 내려줍니다(배송 타입·무료 배송 같은 운영 설정은 싣지 않습니다). 프론트가 배송지 선택과 배송비 안내를 구성하는 데 사용하며, `logApiUsage('settings.shipping')`로 사용 로그를 남깁니다. 응답에는 설정 기본값 파일의 공개 키 목록(`public_api_schema`)에 있는 키만 실립니다 — 배송은 `default_country`·`available_countries`·`international_shipping_enabled`, 결제는 `payment_methods`·`banks`·`bank_accounts`·`auto_cancel_days`·`default_pg_provider`·`cash_receipt_provider`, 후기는 `write_deadline_days`·`max_images`·`max_image_size_mb` 입니다.
+**설명** 인증 없이 접근 가능한 공개 엔드포인트로, 체크아웃에서 필요한 배송 설정을 반환합니다. `EcommerceSettingsService::getPublicCategorySettings('shipping')`로 기본 배송 국가·이용 가능한 국가 목록·국제 배송 활성화 여부 세 칸만 `shipping` 으로 내려줍니다(배송 타입·무료 배송 같은 운영 설정은 싣지 않습니다). 프론트가 배송지 선택과 배송비 안내를 구성하는 데 사용하며, `logApiUsage('settings.shipping')`로 사용 로그를 남깁니다. 응답에는 설정 기본값 파일의 공개 키 목록(`public_api_schema`)에 있는 키만 실립니다 — 배송은 `default_country`·`available_countries`·`international_shipping_enabled`, 결제는 `payment_methods`·`banks`·`bank_accounts`·`auto_cancel_days`·`default_pg_provider`·`cash_receipt_provider`, 후기는 `write_deadline_days`·`max_images`·`max_image_size_mb`·`require_approval` 입니다.
 
 
 

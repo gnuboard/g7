@@ -29,9 +29,9 @@
 | --- | --- | --- | --- | --- | --- |
 | search_field | query | string | 아니오 | `all`, `order_number`, `orderer_name`, `recipient_name`, `orderer_phone`, `recipient_phone`, `product_name`, `sku` | 검색 대상 필드명 (검색어를 적용할 컬럼) |
 | search_keyword | query | string | 아니오 | max 200 | 검색 키워드 (부분 일치) |
-| date_type | query | string | 아니오 | — | 기간 필터 기준 일자 종류 (ordered_at 주문일 / paid_at 결제일 / confirmed_at 구매확정일 / delivered_at 배송완료일 / cancelled_at 취소일) |
+| date_type | query | string | 아니오 | `ordered_at`, `paid_at`, `confirmed_at`, `delivered_at`, `cancelled_at` | 기간 필터 기준 일자 종류 (ordered_at 주문일 / paid_at 결제일 / confirmed_at 구매확정일 / delivered_at 배송완료일 / cancelled_at 취소일) |
 | start_date | query | date | 아니오 | — | 조회 기간 시작일 (이 날짜 이후 데이터) |
-| end_date | query | date | 아니오 | — | 조회 기간 종료일 (이 날짜 이전 데이터) |
+| end_date | query | date | 아니오 | after_or_equal:start_date | 조회 기간 종료일 (이 날짜 이전 데이터) |
 | date_basis | query | string | 아니오 | `site` | 시작·종료일을 어느 시간대의 하루로 풀지. 없으면 보는 사람(로그인 계정)의 하루, `site` 면 사이트 기본 시간대의 하루 — 대시보드 「오늘」 배지 링크가 배지가 센 하루와 같은 범위로 목록을 열 때 싣는다. 그 밖의 값은 422 |
 | order_status | query | array | 아니오 | — | 주문상태 다중 선택 필터 (OrderStatusEnum 값 배열, 해당 상태의 주문만 조회) |
 | option_status | query | array | 아니오 | — | 주문옵션 상태 다중 선택 필터 (OrderStatusEnum 값 배열, 해당 옵션 상태를 가진 주문만 조회) |
@@ -41,7 +41,7 @@
 | min_amount | query | integer | 아니오 | min 0 | 주문금액 범위 필터 하한 (이 금액 이상 주문만 조회) |
 | max_amount | query | integer | 아니오 | min 0 | 주문금액 범위 필터 상한 (이 금액 이하 주문만 조회) |
 | country_codes | query | array | 아니오 | — | 배송국가 코드 다중 선택 필터 (ISO 3166-1 alpha-2 2자리 코드 배열) |
-| order_device | query | array | 아니오 | — | 주문 디바이스 다중 선택 필터 (DeviceTypeEnum 값 배열 — pc/mobile/app 등) |
+| order_device | query | array | 아니오 | — | 주문 디바이스 다중 선택 필터 (DeviceTypeEnum 값 배열 — `pc`/`mobile`/`app_ios`/`app_android`/`admin`/`api`) |
 | min_shipping_amount | query | integer | 아니오 | min 0 | 배송비 범위 필터 하한 (이 배송비 이상 주문만 조회) |
 | max_shipping_amount | query | integer | 아니오 | min 0 | 배송비 범위 필터 상한 (이 배송비 이하 주문만 조회) |
 | shipping_policy_id | query | integer | 아니오 | — | shipping policy 식별자 |
@@ -564,7 +564,7 @@ HTTP/1.1 200
 
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
-| order | path | string | 예 | — | 정렬 방향 (asc 오름차순 / desc 내림차순) |
+| order | path | string | 예 | — | 대상 주문. 숫자면 주문 ID, 아니면 주문번호(`order_number`)로 찾는다 |
 
 **요청 예시**
 
@@ -623,7 +623,7 @@ HTTP/1.1 200
 
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
-| order | path | string | 예 | — | 정렬 방향 (asc 오름차순 / desc 내림차순) |
+| order | path | string | 예 | — | 대상 주문. 숫자면 주문 ID, 아니면 주문번호(`order_number`)로 찾는다 |
 
 **요청 예시**
 
@@ -836,23 +836,23 @@ HTTP/1.1 200
 
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
-| order | path | string | 예 | — | 정렬 방향 (asc 오름차순 / desc 내림차순) |
+| order | path | string | 예 | — | 대상 주문. 숫자면 주문 ID, 아니면 주문번호(`order_number`)로 찾는다 |
 | order_status | body | string | 아니오 | — | 변경할 주문상태 (OrderStatusEnum 값, 클레임 코스 상태 4종(`exchange_in_progress`, `return_in_progress`, `exchanged`, `returned`) 제외 · 현재 상태에서 전이 가능한 값만 허용) |
 | admin_memo | body | string | 아니오 | max 2000 | 관리자 메모 (내부 관리용, 고객 비노출) |
 | recipient_name | body | string | 예 | max 50 | 수령인 이름 |
-| recipient_phone | body | string | 아니오 | max 20 | 수령인 연락처 |
+| recipient_phone | body | string | 아니오 | max 20 | 수령인 연락처 (recipient_tel 없을 때 필수) |
 | recipient_tel | body | string | 아니오 | max 20 | 수령인 일반전화 (recipient_phone 없을 때 필수) |
 | recipient_zipcode | body | string | 아니오 | max 10 | 수령인 우편번호 (국내 주소, 해외 주소 없을 때 필수) |
 | recipient_address | body | string | 아니오 | max 255 | 수령인 기본 주소 (국내 주소, 해외 주소 없을 때 필수) |
 | recipient_detail_address | body | string | 아니오 | max 255 | 수령인 상세 주소 (recipient_address 입력 시 필수) |
-| address_line_1 | body | string | 아니오 | max 255 | 주소 1행 (기본 주소) |
+| address_line_1 | body | string | 아니오 | max 255 | 주소 1행 (해외 주소, recipient_address 없을 때 필수) |
 | address_line_2 | body | string | 아니오 | max 255 | 주소 2행 (상세 주소) |
-| intl_city | body | string | 아니오 | max 100 | 도시 (국제 주소) |
+| intl_city | body | string | 아니오 | max 100 | 도시 (국제 주소, address_line_1 입력 시 필수) |
 | intl_state | body | string | 아니오 | max 100 | 주/도 (국제 주소) |
-| intl_postal_code | body | string | 아니오 | max 20 | 우편번호 (국제 주소) |
+| intl_postal_code | body | string | 아니오 | max 20 | 우편번호 (국제 주소, address_line_1 입력 시 필수) |
 | delivery_memo | body | string | 아니오 | max 500 | 배송 메모 (배송 시 요청사항) |
 | desired_delivery_date | body | date | 아니오 | `Y-m-d` | 희망배송일. 전화로 다시 맞춘 날짜를 적을 수 있게 주문서의 선택 범위와 무관하다. `null` 이면 지운다 |
-| recipient_country_code | body | string | 아니오 | — | 수령인 배송국가 코드 (ISO 3166-1 alpha-2 2자리) |
+| recipient_country_code | body | string | 아니오 | size 2 | 수령인 배송국가 코드 (ISO 3166-1 alpha-2 2자리) |
 | apply_stock_deduction | body | boolean | 아니오 | — | 수동 결제 처리 — 재고 차감 (판매 상태로 가는 전이에만 쓰임, 생략하면 켬 — Q13) |
 | apply_mileage_deduction | body | boolean | 아니오 | — | 수동 결제 처리 — 사용 마일리지 차감 (생략하면 켬. 취소 주문을 되살리면 취소 때 돌려준 마일리지를 다시 뺀다 — Q14) |
 | record_paid_amount | body | boolean | 아니오 | — | 수동 결제 처리 — 결제금액 기록 (생략하면 켬. 결제 전 주문은 결제예정금액을, 되살린 주문은 취소 때 돌려준 현금을 받은 것으로 기록한다) |
@@ -974,11 +974,13 @@ HTTP/1.1 200
 
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
-| order | path | string | 예 | — | 정렬 방향 (asc 오름차순 / desc 내림차순) |
-| type | body | string | 예 | — | 취소 유형 (full 전체취소 / partial 부분취소 — partial 이면 items 필수) |
+| order | path | string | 예 | — | 대상 주문. 숫자면 주문 ID, 아니면 주문번호(`order_number`)로 찾는다 |
+| type | body | string | 예 | `full`, `partial` | 취소 유형 (full 전체취소 / partial 부분취소 — partial 이면 items 필수) |
 | reason | body | string | 예 | — | 취소 사유 코드 (ClaimReason 의 refund·활성 코드) |
 | reason_detail | body | string | 아니오 | max 500 | 취소 사유 상세 (관리자 입력 자유 텍스트) |
-| items | body | array | 아니오 | min 1 | 처리 대상 항목 배열 |
+| items | body | array | 아니오 | min 1 | 처리 대상 항목 배열 (`type=partial` 이면 필수) |
+| items.*.order_option_id | body | integer | 아니오 | — | 취소할 주문 옵션 ID (items 입력 시 필수) |
+| items.*.cancel_quantity | body | integer | 아니오 | min 1 | 취소 수량 (items 입력 시 필수, 옵션 수량 이하) |
 | auto_advance_refund | body | boolean | 아니오 | — | 환불까지 한 번에 처리할지 (미지정 시 **false**). 켜면 환불신청서를 만든 뒤 승인·환불완료까지 자동으로 진행한다 — 계좌 환불 수단은 그래도 승인에서 멈춘다. 종전의 `cancel_pg` 는 **없앴다**: 끈 채로 카드 취소를 하면 PG 를 부르지 않고도 환불이 완료로 찍혀 고객 카드는 그대로인데 장부만 환불완료가 됐다. PG 없이 장부만 정리해야 하면 환불 수단을 계좌 환불로 바꿔 수동 처리한다 |
 | refund_priority | body | string | 아니오 | `pg_first`, `points_first` | 환불 배분 우선순위 (pg_first PG 우선 / points_first 포인트 우선, 기본 pg_first) |
 | refund_bank.bank_code | body | string | 아니오 | max 10 | 환불 계좌 은행코드. 가상계좌 + 입금완료 건은 필수(주문 시 입력된 계좌가 있으면 생략 가능). 세 필드는 전부 입력하거나 전부 비워야 함 |
@@ -995,17 +997,19 @@ Authorization: Bearer {YOUR_TOKEN}
 Content-Type: application/json
 
 {
-    "type": "예시값",
-    "reason": "예시값",
+    "type": "partial",
+    "reason": "change_of_mind",
     "reason_detail": "예시값",
     "items": [
-        "예시값"
+        {"order_option_id": 1, "cancel_quantity": 1}
     ],
     "auto_advance_refund": false,
     "refund_priority": "pg_first",
-    "refund_bank.bank_code": "예시값",
-    "refund_bank.account_number": "예시값",
-    "refund_bank.holder": "예시값"
+    "refund_bank": {
+        "bank_code": "004",
+        "account_number": "예시값",
+        "holder": "예시값"
+    }
 }
 ```
 
@@ -1027,6 +1031,7 @@ _단건 응답: `data` 객체의 필드. 취소 처리 후 재조회한 주문�
 | options | array | `[{"id":1,"option_status":"cancelled",…}]` | 주문 옵션 목록 (취소된 옵션은 `option_status: cancelled`) |
 | payments | array | `[{"payment_status":"cancelled",…}]` | 결제 이력 (PG 취소 동반 시 결제상태 반영) |
 | abilities | object | `{"can_read":true,"can_update":true,"can_cancel":false}` | 현재 사용자가 이 리소스에 수행 가능한 작업 불리언 맵 |
+| claim | object | `{"branch":"request","claim_number":"…","cancelled":false}` | 접수 결과 — 분기(`branch`: `auto` 환불까지 자동 진행 / `request` 신청서만 접수)·생성된 신청서 번호(`claim_number`)·이번 요청으로 취소가 확정됐는지(`cancelled`). `cancelled=false` 면 `message` 는 `환불신청서가 접수되었습니다. 환불이 완료되면 주문이 취소됩니다.` |
 
 > 나머지 금액/일시/다중통화 필드는 `GET /api/modules/sirsoft-ecommerce/admin/orders/{order}` 의 응답 필드 표를 참조하세요 (동일 `OrderResource`).
 
@@ -1072,7 +1077,7 @@ HTTP/1.1 200
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.orders.update`)이 없는 경우 |
 | 404 | Not Found | path 파라미터에 해당하는 리소스가 없는 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터 검증 실패, 또는 취소 도메인 규칙 위반 — 취소 불가 상태, PG 취소 실패, 가상계좌 환불계좌 정보 누락 등 (`주문 취소에 실패했습니다.`) |
+| 422 | Unprocessable Entity | 요청 파라미터 검증 실패, 또는 신청 자격·사유·수량 잠금 위반이나 취소 도메인 규칙 위반 — 취소 불가 상태, PG 취소 실패, 가상계좌 환불계좌 정보 누락 등 (`주문 취소에 실패했습니다.` + `errors.detail` 에 사유) |
 | 500 | Internal Server Error | 서버 내부 오류 (`작업 처리 중 오류가 발생했습니다.`) |
 
 <!-- @generated:end -->
@@ -1364,7 +1369,7 @@ HTTP/1.1 200
 
 발급 불가 응답의 `errors.error_code` 는 두 계열로 나뉩니다. 프론트는 이 값으로 안내 문구와 버튼 노출을 분기합니다.
 
-**① 사전 가드**(`resolveIssueBlocker`) — 프로바이더 호출 전에 판정하며 코드 6종이 고정입니다.
+**① 사전 가드**(`resolveIssueBlocker`) — 프로바이더 호출 전에 판정하며 코드 7종이 고정입니다.
 
 | error_code | 상태코드 | 의미 |
 | --- | --- | --- |
@@ -1798,10 +1803,10 @@ HTTP/1.1 200
 
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
-| order | path | string | 예 | — | 정렬 방향 (asc 오름차순 / desc 내림차순) |
+| order | path | string | 예 | — | 대상 주문. 숫자면 주문 ID, 아니면 주문번호(`order_number`)로 찾는다 |
 | amount | body | number | 예 | min 0 | 확인된 입금액 (결제예정금액과 정확히 일치해야 함, 불일치 시 422) |
 | depositor_name | body | string | 아니오 | max 100 | depositor 이름 (식별자) |
-| mark_order_complete | body | boolean | 아니오 | — | 입금확인과 동시에 주문완료 처리 여부 (미지정 시 기본 false — 결제완료 전이만) |
+| mark_order_complete | body | boolean | 아니오 | — | 입금확인과 동시에 결제완료로 전이할지 여부 (`true` 일 때만 결제완료 전이. 미지정 시 기본 false — 입금 내역만 기록하고 주문 상태는 결제대기로 유지. 이미 결제 이후 단계인 주문은 값과 무관하게 상태 유지) |
 
 **요청 예시**
 
@@ -1839,7 +1844,7 @@ _단건 응답: `data` 객체의 필드. 입금확인 후 재조회한 주문을
 | --- | --- | --- | --- |
 | id | integer | `1` | 기본 키 (내부 식별자) |
 | order_number | string | `20260706-1405449337` | 주문번호 |
-| order_status | string | `payment_complete` | 입금확인 반영된 주문상태 (`mark_order_complete` 지정 시 주문완료 상태) |
+| order_status | string | `payment_complete` | 입금확인 반영된 주문상태 (`mark_order_complete=true` 이고 미결제 주문이면 `payment_complete`, 아니면 기존 상태 유지) |
 | order_status_label | string | `결제완료` | `order_status` 값의 사람이 읽는 라벨 |
 | total_paid_amount | integer | `184000` | 입금 반영된 총 실제 결제금액 |
 | total_due_amount | integer | `0` | 입금 반영 후 남은 결제예정금액 |
@@ -1888,12 +1893,12 @@ HTTP/1.1 200
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.orders.update`)이 없는 경우 |
 | 404 | Not Found | path 파라미터에 해당하는 리소스가 없는 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터 검증 실패, 입금액 불일치(`입금액이 결제예정금액과 일치하지 않습니다.` + `errors.detail`), 또는 입금확인 처리 실패 — 무통장 결제가 아닌 주문·이미 결제완료된 주문 등 (`입금확인 처리에 실패했습니다.` + `errors.detail`) |
+| 422 | Unprocessable Entity | 요청 파라미터 검증 실패 — 취소된 주문(`취소된 주문은 입금확인할 수 없습니다.`)·무통장 결제가 아닌 주문(`무통장입금 주문만 입금확인할 수 있습니다.`)·결제 레코드가 미입금 상태가 아닌 주문(`미결제 상태의 주문만 입금확인할 수 있습니다.`)도 FormRequest 단계에서 거절되며 `message` 에 첫 사유, `errors.order`/`errors.payment_status` 에 필드별 메시지. 입금액 불일치(`입금액이 결제예정금액과 일치하지 않습니다.` + `errors.detail`), 또는 처리 중 도메인 규칙 위반·결제예정금액 변동 (`입금확인 처리에 실패했습니다.` + `errors.detail`) |
 | 500 | Internal Server Error | 서버 내부 오류 (`작업 처리 중 오류가 발생했습니다.`) |
 
 <!-- @generated:end -->
 
-**설명** 관리자가 무통장(dbank) 미결제 주문(`order`)의 입금을 확인해 결제완료로 전이합니다. `auth:sanctum` + `sirsoft-ecommerce.orders.update` 권한이 필요하며, `Admin\OrderController@confirmDeposit`가 `OrderProcessingService::confirmManualDeposit()`으로 입금자명·입금액을 기록하고 결제완료 처리합니다. 입금액(`amount`)이 결제예정금액과 정확히 일치하지 않으면 422(deposit_amount_mismatch)를 반환하며, `mark_order_complete`로 결제완료와 동시에 주문완료 처리 여부를 지정할 수 있습니다.
+**설명** 관리자가 무통장(dbank) 미결제 주문(`order`)의 입금을 확인합니다. `auth:sanctum` + `sirsoft-ecommerce.orders.update` 권한이 필요하며, `Admin\OrderController@confirmDeposit`가 `OrderProcessingService::confirmManualDeposit()`으로 입금자명·입금액을 기록합니다. 결제완료 전이는 `mark_order_complete=true` 일 때만 일어나고, 생략하거나 `false` 면 입금 내역만 기록하고 주문은 결제대기로 남습니다(이미 결제 이후 단계인 주문은 값과 무관하게 상태 유지). 입금액(`amount`)이 결제예정금액과 정확히 일치하지 않으면 422(deposit_amount_mismatch)를 반환합니다.
 
 
 ### POST /api/modules/sirsoft-ecommerce/admin/orders/{order}/estimate-refund
@@ -1907,8 +1912,10 @@ HTTP/1.1 200
 
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
-| order | path | string | 예 | — | 정렬 방향 (asc 오름차순 / desc 내림차순) |
+| order | path | string | 예 | — | 대상 주문. 숫자면 주문 ID, 아니면 주문번호(`order_number`)로 찾는다 |
 | items | body | array | 예 | min 1 | 처리 대상 항목 배열 |
+| items.*.order_option_id | body | integer | 예 | — | 취소할 주문 옵션 ID |
+| items.*.cancel_quantity | body | integer | 예 | min 1 | 취소 수량 (옵션 수량 이하) |
 | refund_priority | body | string | 아니오 | `pg_first`, `points_first` | 환불 배분 우선순위 (pg_first PG 우선 / points_first 포인트 우선, 기본 pg_first) |
 
 **요청 예시**
@@ -1922,7 +1929,7 @@ Content-Type: application/json
 
 {
     "items": [
-        "예시값"
+        {"order_option_id": 1, "cancel_quantity": 1}
     ],
     "refund_priority": "pg_first"
 }
@@ -2021,14 +2028,14 @@ HTTP/1.1 200
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.claims.create`)이 없는 경우 |
 | 404 | Not Found | path 파라미터에 해당하는 리소스가 없는 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
-| 500 | Server Error | 환불 예상금액 계산 중 오류 (`환불 예상금액 계산에 실패했습니다.`) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지). 클레임 수량 잠금 등 취소 도메인 거절도 422 (`환불 예상금액 조회에 실패했습니다.` + `errors.detail`) |
+| 500 | Server Error | 환불 예상금액 계산 중 오류 (`환불 예상금액 조회에 실패했습니다.`) |
 
 <!-- @generated:end -->
 
 **설명** 관리자가 특정 주문(`order`)의 선택 옵션(`items`) 취소 시 예상 환불 금액을 실제 취소 없이 미리 계산합니다. `auth:sanctum` + `sirsoft-ecommerce.claims.create` 권한이 필요하며, `Admin\OrderController@estimateRefund`가 `OrderCancellationService::previewRefund()`로 환불 예상값을 반환합니다. `refund_priority`에 따라 PG 우선/포인트 우선 환불 배분 결과가 달라집니다. 취소 화면에서 "환불 예정 금액"을 관리자에게 미리 보여주는 용도입니다.
 
-교환·반품·환불 신청으로 **클레임 코스에 들어간 상품**이 `items` 에 섞이면 `422` 입니다 — 미리보기와 실행(`DELETE /admin/orders/{order}`)이 같은 가드를 쓰므로 "미리보기는 되는데 실행만 막히는" 비대칭이 없습니다. 사유는 `errors.detail` 에 실립니다(`claim_option_in_course` / `claim_quantity_locked` — 관리자 전용 면의 조치 근거).
+교환·반품·환불 신청으로 **클레임 코스에 들어간 상품**이 `items` 에 섞이면 `422` 입니다 — 미리보기와 실행(`POST /admin/orders/{order}/cancel`)이 같은 가드를 쓰므로 "미리보기는 되는데 실행만 막히는" 비대칭이 없습니다. 사유는 `errors.detail` 에 실립니다(`claim_option_in_course` / `claim_quantity_locked` — 관리자 전용 면의 조치 근거).
 
 
 ### POST /api/modules/sirsoft-ecommerce/admin/orders/{order}/exchanges
@@ -2199,14 +2206,14 @@ Content-Type: application/json
 
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
-| order | path | string | 예 | — | 정렬 방향 (asc 오름차순 / desc 내림차순) |
-| per_page | query | integer | 아니오 | min 1, max 100 | 페이지당 항목 수 |
-| sort_order | query | string | 아니오 | — | 정렬 방향 (asc 오름차순 / desc 내림차순) |
+| order | path | string | 예 | — | 대상 주문. 숫자면 주문 ID, 아니면 주문번호(`order_number`)로 찾는다 |
+| per_page | query | integer | 아니오 | min 1, max 100 | 페이지당 항목 수 (기본 10) |
+| sort_order | query | string | 아니오 | `asc`, `desc` | 정렬 방향 (asc 오름차순 / desc 내림차순, 기본 desc) |
 
 **요청 예시**
 
 ```http
-GET /api/modules/sirsoft-ecommerce/admin/orders/{order}/logs?per_page=1&sort_order=%EC%98%88%EC%8B%9C%EA%B0%92 HTTP/1.1
+GET /api/modules/sirsoft-ecommerce/admin/orders/{order}/logs?per_page=10&sort_order=desc HTTP/1.1
 Host: api.example.com
 Accept: application/json
 Authorization: Bearer {YOUR_TOKEN}
@@ -2409,8 +2416,10 @@ HTTP/1.1 200
 
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
-| order | path | string | 예 | — | 정렬 방향 (asc 오름차순 / desc 내림차순) |
+| order | path | string | 예 | — | 대상 주문. 숫자면 주문 ID, 아니면 주문번호(`order_number`)로 찾는다 |
 | items | body | array | 예 | min 1 | 처리 대상 항목 배열 |
+| items.*.option_id | body | integer | 예 | — | 상태를 바꿀 주문 옵션 ID (경로의 `{order}` 에 속한 옵션만) |
+| items.*.quantity | body | integer | 예 | min 1 | 상태를 바꿀 수량 (옵션 수량보다 작으면 분할) |
 | status | body | string | 예 | — | 일괄 전환할 옵션 상태 (OrderStatusEnum 값, 클레임 코스 상태 4종(`exchange_in_progress`, `return_in_progress`, `exchanged`, `returned`) 제외 · 옵션별 전이 규칙 검증) |
 | carrier_id | body | integer | 아니오 | — | carrier 식별자 |
 | tracking_number | body | string | 아니오 | max 50 | 송장(운송장)번호 (배송 관련 상태로 전환 시 carrier_id 와 함께 필수) |
@@ -2429,9 +2438,9 @@ Content-Type: application/json
 
 {
     "items": [
-        "예시값"
+        {"option_id": 1, "quantity": 1}
     ],
-    "status": "예시값",
+    "status": "shipping",
     "carrier_id": 1,
     "tracking_number": "예시값"
 }
@@ -2515,7 +2524,7 @@ HTTP/1.1 200
 
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
-| order | path | string | 예 | — | 주문번호 |
+| order | path | string | 예 | — | 대상 주문. 숫자면 주문 ID, 아니면 주문번호(`order_number`)로 찾는다 |
 | items | body | array | 예 | min 1 | `[{option_id, quantity}]` — 바꿀 상품 행과 수량 |
 | status | body | string | 예 | — | 목표 상품 상태 |
 | carrier_id | body | integer | 아니오 | — | 택배사 ID (실행과 같은 검증) |
@@ -2659,7 +2668,7 @@ HTTP/1.1 200
 
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
-| order | path | string | 예 | — | 정렬 방향 (asc 오름차순 / desc 내림차순) |
+| order | path | string | 예 | — | 대상 주문. 숫자면 주문 ID, 아니면 주문번호(`order_number`)로 찾는다 |
 | guest_lookup_password | body | string | 예 | min 8, max 255 | 재설정할 비회원 주문 조회 비밀번호 (8자 이상, 해시로 저장 · 회원가입 정책과 동일) |
 | guest_lookup_password_confirmation | body | string | 예 | — | 조회 비밀번호 확인 (guest_lookup_password 와 일치해야 함) |
 
@@ -2818,7 +2827,7 @@ HTTP/1.1 201
 
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
-| order | path | string | 예 | — | 정렬 방향 (asc 오름차순 / desc 내림차순) |
+| order | path | string | 예 | — | 대상 주문. 숫자면 주문 ID, 아니면 주문번호(`order_number`)로 찾는다 |
 | email | body | email | 예 | max 255 | 이메일 주소 |
 | message | body | string | 예 | max 5000 | 관리자가 작성한 안내 메일 본문 |
 
@@ -2922,15 +2931,15 @@ HTTP/1.1 200
 
 | 상태코드 | 의미 | 발생 조건 |
 | --- | --- | --- |
-| 404 | Not Found | path 파라미터에 해당하는 리소스가 없는 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지). `orderNumber` 에 해당하는 주문이 없거나 접근 권한이 없는 경우도 포함 (CancelPaymentRequest 의 주문 해석 실패) |
+| 404 | Not Found | `orderNumber` 에 해당하는 주문이 없거나, 회원 주문인데 본인이 아니거나, 비회원 주문인데 `X-Guest-Order-Token` 이 없거나 일치하지 않는 경우 (CancelPaymentRequest 의 주문 해석 실패 — `주문을 찾을 수 없습니다.`) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지) |
 | 429 | Too Many Requests | 체크아웃·주문 생성과 합산한 요청이 분당 한도(기본 30회, 회원 단위·비회원은 IP 단위)를 넘은 경우 (`Retry-After` 헤더에 남은 초) — [checkout.md](checkout.md) 「요청 제한」 |
 
 <!-- @generated:end -->
 
 **설명** 회원/비회원이 PG 결제창을 닫았을 때 결제 취소 이력만 기록합니다.
 
-**비회원 요청은 `X-Guest-Order-Token` 헤더가 필요합니다.** 이 경로는 `optional.sanctum` 으로 회원/비회원이 공유하므로 소유권 판정이 분기됩니다 — 회원 주문은 로그인 본인만, 비회원 주문(`user_id` 없음)은 비회원 주문 조회에서 발급받은 토큰이 그 주문번호와 일치할 때만 통과합니다. 토큰이 없거나 만료·위조·다른 주문의 것이면 정보 노출을 막기 위해 존재하지 않는 주문과 동일하게 `404` 를 반환합니다. 토큰 발급은 비회원 주문 조회 인증(`POST /api/modules/sirsoft-ecommerce/guest/orders/authenticate`)이 담당합니다.
+**비회원 요청은 `X-Guest-Order-Token` 헤더가 필요합니다.** 이 경로는 `optional.sanctum` 으로 회원/비회원이 공유하므로 소유권 판정이 분기됩니다 — 회원 주문은 로그인 본인만, 비회원 주문(`user_id` 없음)은 비회원 주문 조회에서 발급받은 토큰이 그 주문번호와 일치할 때만 통과합니다. 토큰이 없거나 만료·위조·다른 주문의 것이면 정보 노출을 막기 위해 존재하지 않는 주문과 동일하게 `404` 를 반환합니다. 토큰 발급은 비회원 주문 조회 인증(`POST /api/modules/sirsoft-ecommerce/guest/orders/verify`)이 담당합니다.
 
 `optional.sanctum`으로 회원/비회원 모두 접근하며, `Public\OrderController@cancelPayment`가 `OrderProcessingService::recordPaymentCancellation()`으로 주문 상태는 변경하지 않고 `order_payments`에 취소창 닫힘 이력(`cancel_code`·`cancel_message`)만 남깁니다. 결제 SDK가 사용자 취소 콜백을 받았을 때 프론트가 호출해 결제 시도 이력을 추적하는 용도입니다.
 
@@ -2947,7 +2956,7 @@ HTTP/1.1 200
 | --- | --- | --- | --- | --- | --- |
 | page | query | integer | 아니오 | min 1 | 조회할 페이지 번호 (1부터 시작) |
 | per_page | query | integer | 아니오 | min 1, max 50 | 페이지당 항목 수 |
-| status | query | string | 아니오 | — | 상태 필터 (해당 상태의 항목만 조회) |
+| status | query | string | 아니오 | OrderStatusEnum 값 | 상태 필터 (해당 상태의 항목만 조회) |
 | with_items | query | boolean | 아니오 | 기본 `false` | 주문 아이템 전량을 포함할지. 기본값에서는 대표 아이템 1건과 전체 개수(`item_count`)만 내려갑니다. 주문마다 상품을 전부 나열하는 화면만 켜세요 |
 
 **목록은 경량 표현입니다.**
@@ -3079,18 +3088,18 @@ HTTP/1.1 200
 | orderer.name | body | string | 예 | max 50 | 대상의 이름/명칭 |
 | orderer.phone | body | string | 예 | max 20 | 전화번호 |
 | shipping.recipient_name | body | string | 예 | max 50 | shipping.recipient 이름 (식별자) |
-| shipping.recipient_phone | body | string | 아니오 | max 20 | 수령인 연락처 |
+| shipping.recipient_phone | body | string | 아니오 | max 20 | 수령인 연락처 (`shipping.recipient_tel` 미입력 시 필수) |
 | shipping.recipient_tel | body | string | 아니오 | max 20 | 수령인 일반전화 (`shipping.recipient_phone` 미입력 시 필수 — 둘 중 하나는 반드시 입력) |
-| shipping.country_code | body | string | 아니오 | — | 국가 코드 (ISO 3166-1 alpha-2) |
-| shipping.zipcode | body | string | 아니오 | max 10 | 우편번호 |
-| shipping.address | body | string | 아니오 | max 255 | 기본 주소 |
+| shipping.country_code | body | string | 아니오 | size 2 | 국가 코드 (ISO 3166-1 alpha-2) |
+| shipping.zipcode | body | string | 아니오 | max 10 | 우편번호 (`shipping.intl_postal_code` 미입력 시 필수) |
+| shipping.address | body | string | 아니오 | max 255 | 기본 주소 (`shipping.address_line_1` 미입력 시 필수) |
 | shipping.address_detail | body | string | 조건부 | max 255 | 상세 주소. 주문서 항목 설정을 따른다 — 기본은 사용과 필수(해외 주소 1행 `shipping.address_line_1` 이 없을 때만 필수), 선택으로 바꾸면 비워도 되고, 사용을 끄면 보내도 저장하지 않는다 |
 | shipping.address_type_code | body | string | 아니오 | `R`, `J` | 국내 주소 표기 방식 (`R` 도로명 / `J` 지번) |
-| shipping.address_line_1 | body | string | 아니오 | max 255 | 주소 1행 (기본 주소) |
+| shipping.address_line_1 | body | string | 아니오 | max 255 | 주소 1행 (해외 주소, `shipping.address` 미입력 시 필수) |
 | shipping.address_line_2 | body | string | 아니오 | max 255 | 주소 2행 (상세 주소) |
-| shipping.intl_city | body | string | 아니오 | max 100 | 도시 (국제 주소) |
+| shipping.intl_city | body | string | 아니오 | max 100 | 도시 (국제 주소, `shipping.address_line_1` 입력 시 필수) |
 | shipping.intl_state | body | string | 아니오 | max 100 | 주/도 (국제 주소) |
-| shipping.intl_postal_code | body | string | 아니오 | max 20 | 우편번호 (국제 주소) |
+| shipping.intl_postal_code | body | string | 아니오 | max 20 | 우편번호 (국제 주소, `shipping.address_line_1` 입력 시 필수) |
 | payment_method | body | string | 예 | — | 결제수단. 코어 8종(`card`/`vbank`/`dbank`/`bank`/`phone`/`point`/`deposit`/`free`) 과 PG 플러그인이 등록한 확장 결제수단 ID(예: `nhnkcp_naverpay`, `kginicis_lpay`)를 모두 허용한다. 확장 결제수단도 1급 시민으로 그대로 저장된다. 카탈로그에 없는 값은 422. 결제 통화(회원 선호 통화 → `X-Currency` → 기본 통화)에서 고를 수 없는 수단도 422(`payment_method_not_allowed_for_currency`) — 판정은 필터 훅 `sirsoft-ecommerce.checkout.filter_payment_methods_for_currency` 이고 주문서 응답의 `allowed_payment_methods` 와 같다 |
 | payment_method_id | body | string | 아니오 | max 100 | 고른 결제수단 카탈로그 id 그대로. `payment_method` 가 코어 수단으로 바뀐 값일 때(예: 간편결제 → `card`) 실제로 고른 수단을 가르는 데 쓴다 — 적립 제외 판정이 이 값을 본다. 카탈로그에서 `payment_method` 와 짝이 맞지 않으면 무시한다 |
 | expected_total_amount | body | number | 예 | min 0 | 프론트가 계산한 예상 결제금액 (서버 재계산값과 대조해 금액 위변조 검증) |
@@ -3098,7 +3107,7 @@ HTTP/1.1 200
 | desired_delivery_date | body | date | 조건부 | `Y-m-d`, 주문서 응답의 `min_date`~`max_date` | 희망배송일. 주문서 항목에서 켠 상점만 받는다 — 필수로 정했으면 없을 때 422, 꺼져 있으면 보내도 저장하지 않는다 |
 | guest_privacy_agreed | body | boolean | 조건부 | `true` | 비회원 개인정보 수집·이용 동의. 운영자가 동의 글을 적은 상점의 비회원 주문에만 필수(없거나 거짓이면 422). 동의 시각과 그때 글의 해시를 주문에 남긴다 |
 | guest_privacy_text | body | string | 아니오 | — | 구매자에게 보여 준 동의 글(주문서 응답의 `guest_privacy_consent.text` 그대로). 지금 글과 다르면 `guest_privacy_agreed` 오류로 422 — 주문서를 다시 받아 새 글에 동의를 받는다. 보내지 않으면 견주지 않는다 |
-| depositor_name | body | string | 아니오 | max 50 | depositor 이름 (식별자) |
+| depositor_name | body | string | 조건부 | max 50 | 입금자명 (`payment_method` 가 `vbank`·`dbank` 이면 필수) |
 | dbank.bank_code | body | string | 아니오 | max 10 | 수동 무통장입금 계좌의 은행코드 (`payment_method=dbank` 이면 필수) |
 | dbank.bank_name | body | string | 아니오 | max 50 | 수동 무통장입금 계좌의 은행명 (표시용) |
 | dbank.account_number | body | string | 아니오 | max 50 | 수동 무통장입금 입금 계좌번호 (`payment_method=dbank` 이면 필수) |
@@ -3107,8 +3116,8 @@ HTTP/1.1 200
 | save_shipping_address | body | boolean | 아니오 | — | 회원 주소록에 이번 배송지 저장 여부 (회원 주문 한정) |
 | save_shipping_address_id | body | integer | 아니오 | 1 이상 | **갱신할 주소록 행 ID** (회원 주문 한정). 주문서에서 저장된 배송지를 고른 뒤 그 자리에서 주소를 고쳤을 때 싣습니다 — 새 행을 만들지 않고 그 행을 갱신합니다. 배송지명(`name`)은 유지됩니다. 소유자가 아닌 행 ID 면 아무 것도 바뀌지 않고, 대체로 새로 만들지도 않습니다 |
 | cash_receipt_requested | body | boolean | 아니오 | — | 현금영수증 신청 여부 (true 면 아래 3개 필드가 필수) |
-| cash_receipt_type | body | string | 아니오 | — | 발급 용도 (`income` 소득공제 / `expense` 지출증빙) |
-| cash_receipt_identifier_type | body | string | 아니오 | — | 발급 수단 (`phone` 휴대폰번호 / `card` 현금영수증카드 / `business` 사업자등록번호 — business 는 지출증빙 전용) |
+| cash_receipt_type | body | string | 아니오 | `income`, `expense` | 발급 용도 (`income` 소득공제 / `expense` 지출증빙) |
+| cash_receipt_identifier_type | body | string | 아니오 | `phone`, `card`, `business` | 발급 수단 (`phone` 휴대폰번호 / `card` 현금영수증카드 / `business` 사업자등록번호 — business 는 지출증빙 전용) |
 | cash_receipt_identifier | body | string | 아니오 | max 30 | 발급 식별번호 (하이픈 없는 숫자. 사업자등록번호는 체크섬 검증. 마스킹 저장 + 원본은 암호화 보관) |
 | refund_bank.bank_code | body | string | 아니오 | max 10 | 환불 계좌 은행코드 (세 필드는 전부 입력하거나 전부 비워야 함) |
 | refund_bank.account_number | body | string | 아니오 | max 50 | 환불 계좌번호 |
@@ -3116,8 +3125,8 @@ HTTP/1.1 200
 | orderer.email | body | email | 조건부 | max 255 | 이메일 주소. 비회원은 늘 필수다. 회원은 주문서 항목 설정을 따른다 — 기본은 사용과 선택, 필수로 바꾸면 없을 때 422, 사용을 끄면 보내도 저장하지 않는다 |
 | extra_fields | body | object | 아니오 | — | 주문서 추가 항목 값(운영자가 추가한 항목, 다른 확장이 기여한 항목). 키는 항목 키다 |
 | extra_fields.{key} | body | 항목 유형에 따름 | 조건부 | 항목의 제한 | 추가 항목 한 건의 값. 주소 유형은 `extra_fields.{key}.zipcode`, `.address`, `.address_detail` 로 보낸다. 필수 항목을 보내지 않으면 422 이고 오류 키가 `extra_fields.{key}` 다. 사용이 꺼진 항목과 없는 항목은 보내도 무시한다 |
-| guest_lookup_password | body | string | 예 | min 8, max 255 | 비회원 주문 조회 비밀번호 (비회원만 필수, 8자 이상 · 해시로 저장) |
-| guest_lookup_password_confirmation | body | string | 예 | — | 조회 비밀번호 확인 (guest_lookup_password 와 일치해야 함) |
+| guest_lookup_password | body | string | 조건부 | min 8, max 255 | 비회원 주문 조회 비밀번호 (비회원만 필수, 8자 이상 · 해시로 저장. 회원 주문은 검증하지 않음) |
+| guest_lookup_password_confirmation | body | string | 조건부 | — | 조회 비밀번호 확인 (비회원만 필수, guest_lookup_password 와 일치해야 함) |
 
 > 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`sirsoft-ecommerce.order.create_validation_rules`).
 
@@ -3253,8 +3262,9 @@ HTTP/1.1 201
 | 상태코드 | 의미 | 발생 조건 |
 | --- | --- | --- |
 | 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.user-orders.create`)이 없는 경우 |
-| 404 | Not Found | 임시 주문(주문서)이 없거나 만료된 경우 (`주문서를 찾을 수 없습니다.` 계열 — `exceptions.temp_order_not_found`) |
-| 422 | Unprocessable Entity | 요청 파라미터 검증 실패, 예상 결제금액 불일치(`expected_total_amount` ≠ 서버 재계산값), 주문 요청의 결제수단으로 다시 계산한 금액이 주문서(임시 주문)에 저장된 금액과 다르거나 자동 적용 쿠폰 한도가 그 사이 찬 경우(1.5.0, `errors.code = amount_changed`, `stored_amount`·`recalculated_amount` 동반), 결제 통화 미지원(`errors.code = unsupported_payment_currency`), 재고 부족(`errors.insufficient_items`), 구매 불가 상품(`errors.code = cart_unavailable` — 주문서를 연 뒤 판매중지·품절·출시예정·숨김으로 바뀐 상품과 판매 중지한 옵션은 사유 `status`, 전화 문의로 바뀐 상품은 `phone_inquiry`, 구매 대상 제한은 `restricted`), 주문 확정 재계산 검증 실패(쿠폰 만료·최소주문금액 미달 등 — `errors.code = order_calculation_validation_failed`). `payment_method` 가 결제수단 카탈로그에 없는 값이면 여기서 차단된다. 필드별 메시지는 `error.errors` 에 담긴다 |
+| 403 | Forbidden | 「비회원 구매 허용」(또는 「비회원 장바구니 허용」)을 끈 상점에 비회원이 요청한 경우 (`errors.code` = `guest_checkout_disabled`) |
+| 404 | Not Found | 임시 주문(주문서)이 없거나 만료된 경우 (`임시 주문 정보를 찾을 수 없습니다.` — `exceptions.temp_order_not_found`) |
+| 422 | Unprocessable Entity | 요청 파라미터 검증 실패, 예상 결제금액 불일치(`expected_total_amount` ≠ 서버 재계산값), 주문 요청의 결제수단으로 다시 계산한 금액이 주문서(임시 주문)에 저장된 금액과 다르거나 자동 적용 쿠폰 한도가 그 사이 찬 경우(1.5.0, `errors.code = amount_changed`, `stored_amount`·`recalculated_amount` 동반), 결제 통화 미지원(`errors.code = unsupported_payment_currency`), 재고 부족(`errors.insufficient_items`), 구매 불가 상품(`errors.code = cart_unavailable` — 주문서를 연 뒤 판매중지·품절·출시예정·숨김으로 바뀐 상품과 판매 중지한 옵션은 사유 `status`, 전화 문의로 바뀐 상품은 `phone_inquiry`, 구매 대상 제한은 `restricted`), 주문 확정 재계산 검증 실패(쿠폰 만료·최소주문금액 미달 등 — `errors.code = order_calculation_validation_failed`), 타임세일 한정 수량·1인 구매 한도 초과(`errors.code = time_sale_limit_exceeded`, `limit_type`·`limit` 동반), 마일리지 사용 정책 위반(`errors.code = mileage_usage_not_allowed`). `payment_method` 가 결제수단 카탈로그에 없는 값이면 여기서 차단된다. 필드별 메시지는 `error.errors` 에 담긴다 |
 | 409 | Conflict | 적용한 쿠폰을 다른 주문이 먼저 사용한 경우 (`errors.code = coupon_already_used`, `errors.coupon_issue_id` 에 해당 발급 ID). 주문은 생성되지 않고 쿠폰도 소모되지 않으므로 그대로 재시도할 수 있습니다 |
 | 428 | Identity Verification Required | 결제 진입 본인인증(IDV) 정책이 활성이고 미인증(grace 만료)인 경우. 응답 payload 로 인증 수단·목적이 함께 내려간다 |
 | 429 | Too Many Requests | 체크아웃·주문 생성 요청이 분당 한도(기본 30회, 회원 단위·비회원은 IP 단위)를 넘은 경우 (`Retry-After` 헤더에 남은 초) — [checkout.md](checkout.md) 「요청 제한」 |
@@ -3270,7 +3280,6 @@ HTTP/1.1 201
 
 | 필드 | 타입 | 용도 |
 | --- | --- | --- |
-| 403 | Forbidden | 「비회원 구매 허용」(또는 「비회원 장바구니 허용」)을 끈 상점에 비회원이 요청한 경우 (`errors.code` = `guest_checkout_disabled`) |
 | `escrow_products` | array | 에스크로 결제(가상계좌·계좌이체)에서 필수인 상품 상세 배열. 각 원소는 `{id, name, code, unitPrice, quantity}` 형식이며 `unitPrice`는 개당가(합계 아님), `name`은 현재 로케일로 로컬라이즈됩니다. 에스크로 사용 여부는 PG 프론트에서 결정하므로 항상 조립되어 내려가고, 비에스크로 결제는 이 필드를 무시합니다. |
 
 가상계좌 주문에는 `vbank_due_at`(string, ISO 8601 · 한국 시각 `+09:00`)이 더 실립니다 — 주문이 정한 입금 기한(설정 `order_settings.auto_cancel_days`, 주문서 「입금 기한: N일 이내」와 같은 값)입니다. 결제 플러그인은 이 값을 결제사의 계좌 만료 파라미터(KG이니시스 `acceptmethod` 의 `vbank(YYYYMMDDhhmm)`·모바일 `P_VBANK_DT`/`P_VBANK_TM`, 나이스페이먼츠 `VbankExpDate`, NHN KCP `vcnt_expire_term`/`vcnt_expire_term_time`)로 넘겨, 계좌 기한·주문서 안내·자동취소 시점이 결제사와 무관하게 같게 합니다. 가상계좌가 아니면 키가 없습니다.
@@ -3506,7 +3515,9 @@ HTTP/1.1 200
 | id | path | integer | 예 | — | 대상 리소스의 식별자 |
 | reason | body | string | 예 | — | 취소 사유 코드 (ClaimReason 의 refund·활성·사용자 선택 가능 코드) |
 | reason_detail | body | string | 아니오 | max 500 | 취소 사유 상세 (회원 입력 자유 텍스트) |
-| items | body | array | 아니오 | min 1 | 처리 대상 항목 배열 |
+| items | body | array | 아니오 | min 1 | 부분취소 대상 항목 배열 (생략하면 전체취소) |
+| items.*.order_option_id | body | integer | 아니오 | — | 취소할 주문 옵션 ID (items 입력 시 필수) |
+| items.*.cancel_quantity | body | integer | 아니오 | min 1 | 취소 수량 (items 입력 시 필수) |
 | refund_priority | body | string | 아니오 | `pg_first`, `points_first` | 환불 배분 우선순위 (pg_first PG 우선 / points_first 포인트 우선, 기본 pg_first) |
 
 **요청 예시**
@@ -3522,7 +3533,7 @@ Content-Type: application/json
     "reason": "예시값",
     "reason_detail": "예시값",
     "items": [
-        "예시값"
+        {"order_option_id": 1, "cancel_quantity": 1}
     ],
     "refund_priority": "pg_first"
 }
@@ -3584,8 +3595,8 @@ HTTP/1.1 200
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.user-orders.cancel`)이 없는 경우 |
-| 404 | Not Found | path 파라미터에 해당하는 리소스가 없는 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터 검증 실패(본인 주문 아님·취소 불가 상태 포함), 또는 취소 도메인 규칙 위반 (`exceptions.order_cancel_failed`) |
+| 404 | Not Found | 주문이 없거나 본인 주문이 아닌 경우 (정보 노출 방지를 위해 권한 없음도 404 — `주문을 찾을 수 없습니다.`) |
+| 422 | Unprocessable Entity | 요청 파라미터 검증 실패(취소 불가 상태 포함 — `errors.order_status`), 또는 취소 도메인 규칙 위반 (사유 키가 있으면 그 사유, 없으면 `exceptions.order_cancel_failed`) |
 | 500 | Internal Server Error | 서버 내부 오류 (`exceptions.operation_failed`) |
 
 <!-- @generated:end -->
@@ -3783,6 +3794,8 @@ HTTP/1.1 200
 | --- | --- | --- | --- | --- | --- |
 | id | path | integer | 예 | — | 대상 리소스의 식별자 |
 | items | body | array | 예 | min 1 | 처리 대상 항목 배열 |
+| items.*.order_option_id | body | integer | 예 | — | 취소할 주문 옵션 ID |
+| items.*.cancel_quantity | body | integer | 예 | min 1 | 취소 수량 |
 | refund_priority | body | string | 아니오 | `pg_first`, `points_first` | 환불 배분 우선순위 (pg_first PG 우선 / points_first 포인트 우선, 기본 pg_first) |
 
 **요청 예시**
@@ -3796,7 +3809,7 @@ Content-Type: application/json
 
 {
     "items": [
-        "예시값"
+        {"order_option_id": 1, "cancel_quantity": 1}
     ],
     "refund_priority": "pg_first"
 }
@@ -3884,8 +3897,8 @@ HTTP/1.1 200
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.user-orders.cancel`)이 없는 경우 |
-| 404 | Not Found | path 파라미터에 해당하는 리소스가 없는 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (본인 주문 아님·취소 불가 옵션 포함) |
+| 404 | Not Found | 주문이 없거나 본인 주문이 아닌 경우 (정보 노출 방지를 위해 권한 없음도 404 — `주문을 찾을 수 없습니다.`) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (취소 불가 옵션 포함), 또는 클레임 수량 잠금 등 취소 도메인 거절 (사유 키가 있으면 그 사유, 없으면 `exceptions.order_cancel_failed`) |
 | 500 | Server Error | 환불 예상금액 계산 중 오류 (`exceptions.order_estimate_refund_failed`) |
 
 <!-- @generated:end -->
@@ -3966,7 +3979,8 @@ HTTP/1.1 200
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.user-orders.confirm`)이 없는 경우 |
-| 404 | Not Found | path 파라미터에 해당하는 리소스가 없는 경우 |
+| 404 | Not Found | 주문이나 옵션이 없거나 본인 주문이 아닌 경우 (`주문을 찾을 수 없습니다.` / `exceptions.order_option_not_found`) |
+| 422 | Unprocessable Entity | 이미 구매확정된 옵션(`exceptions.order_option_already_confirmed`)이거나 구매확정 가능 상태(`order_settings.confirmable_statuses`, 기본 `shipping`·`delivered`)가 아닌 옵션 (`errors.option_status`) |
 | 500 | Internal Server Error | 구매확정 처리 실패 (`exceptions.operation_failed`) |
 
 <!-- @generated:end -->
@@ -4035,8 +4049,8 @@ HTTP/1.1 200
 | 상태코드 | 의미 | 발생 조건 |
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
-| 404 | Not Found | path 파라미터에 해당하는 리소스가 없는 경우 |
-| 422 | Unprocessable Entity | 재주문 도메인 규칙 위반 — 장바구니 담기 불가·수량 한도 초과 등 (`재주문에 실패했습니다.`) |
+| 404 | Not Found | `id` 가 숫자가 아닌 경우 (라우트 불일치) |
+| 422 | Unprocessable Entity | 재주문 도메인 규칙 위반 — 주문이 없거나 본인 주문이 아닌 경우, 장바구니 담기 불가·수량 한도 초과 등 (`재주문에 실패했습니다.`) |
 | 429 | Too Many Requests | 장바구니 쓰기와 합산한 요청이 분당 한도(기본 120회, 회원 단위)를 넘은 경우 (`Retry-After` 헤더에 남은 초, 1.3.5) |
 | 500 | Internal Server Error | 서버 내부 오류 (`exceptions.operation_failed`) |
 
@@ -4104,18 +4118,18 @@ Content-Type: application/json
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
 | id | path | integer | 예 | — | 대상 리소스의 식별자 |
-| address_id | body | integer | 아니오 | — | address 식별자 |
-| recipient_name | body | string | 아니오 | max 50 | 수령인 이름 |
-| recipient_phone | body | string | 아니오 | max 20 | 수령인 연락처 |
-| country_code | body | string | 아니오 | — | 국가 코드 (ISO 3166-1 alpha-2) |
-| zipcode | body | string | 예 | max 10 | 우편번호 |
-| address | body | string | 예 | max 255 | 기본 주소 |
+| address_id | body | integer | 아니오 | 본인 주소록 행 | 저장된 배송지(회원 주소록) ID. 있으면 아래 직접 입력 필드는 필수가 아니다 |
+| recipient_name | body | string | 조건부 | max 50 | 수령인 이름 (`address_id` 없으면 필수) |
+| recipient_phone | body | string | 조건부 | max 20 | 수령인 연락처 (`address_id` 없으면 필수) |
+| country_code | body | string | 아니오 | size 2 | 국가 코드 (ISO 3166-1 alpha-2). 국내/해외 주소 필수 판정의 기준 — 비었거나 `KR` 이면 국내, 그 밖은 해외 |
+| zipcode | body | string | 조건부 | max 10 | 우편번호 (`address_id` 없고 국내 배송이면 필수) |
+| address | body | string | 조건부 | max 255 | 기본 주소 (`address_id` 없고 국내 배송이면 필수) |
 | address_detail | body | string | 아니오 | max 255 | 상세 주소 |
-| address_line_1 | body | string | 아니오 | max 255 | 주소 1행 (기본 주소) |
+| address_line_1 | body | string | 조건부 | max 255 | 주소 1행 (`address_id` 없고 해외 배송이면 필수) |
 | address_line_2 | body | string | 아니오 | max 255 | 주소 2행 (상세 주소) |
-| intl_city | body | string | 아니오 | max 100 | 도시 (국제 주소) |
+| intl_city | body | string | 조건부 | max 100 | 도시 (`address_id` 없고 해외 배송이면 필수) |
 | intl_state | body | string | 아니오 | max 100 | 주/도 (국제 주소) |
-| intl_postal_code | body | string | 아니오 | max 20 | 우편번호 (국제 주소) |
+| intl_postal_code | body | string | 조건부 | max 20 | 우편번호 (`address_id` 없고 해외 배송이면 필수) |
 | delivery_memo | body | string | 아니오 | max 255 | 배송 메모 (배송 시 요청사항) |
 
 > 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`sirsoft-ecommerce.order.shipping_address_validation_rules`).
@@ -4496,7 +4510,7 @@ HTTP/1.1 200
 - **라우트명**: `api.modules.sirsoft-ecommerce.admin.orders.statement`
 - **컨트롤러**: `Modules\Sirsoft\Ecommerce\Http\Controllers\Admin\OrderController@statement`
 - **인증/권한**: `auth:sanctum` + `permission:sirsoft-ecommerce.orders.read`
-- **경로**: `order` = 주문번호.
+- **경로**: `order` = 주문 ID 또는 주문번호 (숫자면 ID, 아니면 `order_number` 로 찾는다).
 
 **응답 필드** (`data` 내부) — 금액은 통화 기호 없는 숫자(기본 통화). 부분취소 뒤에는 남은 주문 기준이다.
 

@@ -305,6 +305,9 @@
     "amount_suffix": "{{currency}} / 1個",
     "max_discount_amount": "最大割引額",
     "unlimited": "制限なし",
+    "confirm_drop_rows": "割引値を空にしたランク行（{{grades}}）は保存すると削除され、そのランクには基本行の割引が適用されます。その行に最大割引額があれば一緒に消去されます。",
+    "confirm_all_empty": "割引値が一つも入力されていないため、割引なしで保存されます。",
+    "confirm_save_anyway": "このまま保存しますか？",
     "section_type_row": "セクション{{section}} {{grade}} 割引方式",
     "section_max_row": "セクション{{section}} {{grade}} 最大割引額"
   }

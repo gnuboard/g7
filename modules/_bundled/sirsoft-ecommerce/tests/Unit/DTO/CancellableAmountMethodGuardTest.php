@@ -105,4 +105,41 @@ class CancellableAmountMethodGuardTest extends PureTestCase
     {
         $this->assertFalse($this->order753AtRf37()->allowsByMethod(0, 20001));
     }
+
+    /**
+     * 소수 통화에서 한도를 1센트라도 넘으면 거절한다 — 비교 여유(+0.01)를 없앴다(PO 최종 결정 3).
+     * 합계(`allows`)와 수단별(`allowsByMethod`) 판정 모두 같다. 이진 잔차(0.1 + 0.2)는 소수 4자리 비교로 지운다.
+     *
+     * 되돌림 축: `+ 0.01` 여유를 되살리면 10.01 이 10.00 한도를 통과해 red.
+     *
+     * @scenario claim_type=refund, concurrency=sequential
+     *
+     * @effects refund_limit_compares_exactly_without_cent_slack
+     *
+     * @return void 반환값 없음
+     */
+    public function test_cent_over_the_limit_is_rejected_in_decimal_currency(): void
+    {
+        $usd = new CancellableAmount(
+            amount: 10.0,
+            domainRefundable: 10.0,
+            paymentCapacity: 10.0,
+            methods: [
+                ['type' => CancellableAmount::METHOD_PAYMENT, 'method' => 'card', 'remaining_base' => 7.5],
+                ['type' => CancellableAmount::METHOD_MILEAGE, 'method' => 'mileage', 'remaining_base' => 2.5],
+            ],
+            currency: 'USD',
+        );
+
+        $this->assertTrue($usd->allows(10.0), '한도와 같은 금액');
+        $this->assertFalse($usd->allows(10.01), '1센트 초과');
+        $this->assertFalse($usd->allowsByMethod(7.51, 0), '현금 1센트 초과');
+        $this->assertFalse($usd->allowsByMethod(0, 2.51), '마일리지 1센트 초과');
+        $this->assertTrue($usd->allowsByMethod(7.5, 2.5));
+
+        // 이진 잔차 — 0.1 + 0.2 는 0.30000000000000004 지만 0.3 한도 안이다
+        $tiny = new CancellableAmount(amount: 0.3, methods: [['type' => CancellableAmount::METHOD_PAYMENT, 'method' => 'card', 'remaining_base' => 0.3]], currency: 'USD');
+        $this->assertTrue($tiny->allows(0.1 + 0.2));
+        $this->assertTrue($tiny->allowsByMethod(0.1 + 0.2, 0));
+    }
 }

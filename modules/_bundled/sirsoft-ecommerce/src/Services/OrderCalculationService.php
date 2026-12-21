@@ -2804,7 +2804,22 @@ class OrderCalculationService
             $unitValue = 1;
         }
 
-        return $this->money->round(ceil($value / $unitValue) * (float) $baseFee);
+        return $this->money->round($this->measuredChargeUnits($value, $unitValue) * (float) $baseFee);
+    }
+
+    /**
+     * 측정값(수량·kg·L)의 부과 단위 수 — 나눈 값의 이진 잔차를 지운 뒤 올림한다.
+     *
+     * 2.1kg ÷ 0.3kg 은 부동소수로 7.000000000000001 이라 그대로 올림하면 8단위가 된다(한 단위 더). 소수 9자리 반올림으로 잔차만
+     * 지우고 올림하므로, 측정값이 단위를 실제로 넘으면(2.11kg ÷ 0.3kg = 7.03…) 종전대로 한 단위 더 붙는다.
+     *
+     * @param  int|float  $value  측정값
+     * @param  int|float  $unitValue  단위 값 (0 초과)
+     * @return int 부과 단위 수
+     */
+    protected function measuredChargeUnits(int|float $value, int|float $unitValue): int
+    {
+        return max(0, (int) ceil(round($value / $unitValue, 9)));
     }
 
     /**
@@ -2839,7 +2854,7 @@ class OrderCalculationService
 
         return $countrySetting->charge_policy === ChargePolicyEnum::PER_AMOUNT
             ? $this->amountChargeUnits($value, $unitValue)
-            : max(0, (int) ceil($value / $unitValue));
+            : $this->measuredChargeUnits($value, $unitValue);
     }
 
     /**

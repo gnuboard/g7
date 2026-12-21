@@ -71,12 +71,15 @@ _목록 응답: `data.data[]` 배열 항목의 필드 + `data.pagination`._
 | stock_quantity | integer | `100` | 재고 수량 |
 | safe_stock_quantity | integer | `10` | 안전 재고 수량 |
 | is_below_safe_stock | boolean | `false` | 재고가 안전 재고 미만인지 여부 |
-| sales_status | string | `on_sale` | 판매 상태 값 (`on_sale`/`sold_out`/`stop_sale` 등) |
+| sales_status | string | `on_sale` | 판매 상태 값 (`on_sale` 판매중 / `suspended` 판매중지 / `sold_out` 품절 / `coming_soon` 출시예정) |
 | sales_status_label | string | `판매중` | 판매 상태 라벨 (다국어) |
 | sales_status_variant | string | `success` | 판매 상태 배지 색상 변형 |
-| display_status | string | `visible` | 진열 상태 값 |
+| display_status | string | `visible` | 진열 상태 값 (찜 목록은 숨김 상품을 빼므로 늘 `visible`) |
 | display_status_label | string | `진열` | 진열 상태 라벨 (다국어) |
 | display_status_variant | string | `success` | 진열 상태 배지 색상 변형 |
+| short_description | string \| null | `가벼운 여름 셔츠` | 기본설명 (현재 언어로 해석한 글자) |
+| is_phone_inquiry | boolean | `false` | 전화 문의 상품 여부. `true` 면 가격 계열 필드가 `null` |
+| view_count | integer \| null | `120` | 조회수 — 「조회수 보이기」를 끈 상점은 `null` |
 | categories | array | `[{"id":3,"name":"의류","is_primary":true}]` | 소속 카테고리 목록 (id/name/is_primary) |
 | primary_category | string \| null | `의류` | 대표 카테고리명 |
 | categories_with_path | array | `[{"id":3,"path":[...],"path_string":"패션 > 의류","is_primary":true}]` | 카테고리 경로(브레드크럼) 포함 목록 |
@@ -85,10 +88,9 @@ _목록 응답: `data.data[]` 배열 항목의 필드 + `data.pagination`._
 | min_purchase_qty | integer | `1` | 최소 구매 수량 |
 | max_purchase_qty | integer \| null | `10` | 최대 구매 수량 (없으면 `null`) |
 | has_options | boolean | `true` | 옵션 보유 여부 |
-| options | array | `[]` | 옵션 목록 (찜 목록에서는 옵션 관계 미로드로 빈 배열) |
-| labels | array | `[{"name":"NEW","color":"#ff0000"}]` | 활성 라벨 목록 (정렬순) |
-| review_count | integer | `0` | 리뷰 수 (리뷰 집계 미로드 시 `0`) |
-| rating_avg | number | `0.0` | 평균 평점 (리뷰 집계 미로드 시 `0.0`) |
+| labels | array | `[{"slug":"new","name":"NEW","color":"#ff0000"}]` | 켜져 있고 오늘 유효한 라벨 목록 (각 항목: `slug`·`name`·`color`, 라벨 순서) |
+| review_count | integer | `0` | 노출 리뷰 수 (찜 목록은 리뷰 집계를 항상 붙인다 — 리뷰가 없으면 `0`) |
+| rating_avg | number | `0.0` | 노출 리뷰 평균 평점 (소수 1자리, 리뷰가 없으면 `0.0`) |
 | created_at | string | `2026-07-01 10:00:00` | 상품 등록 일시 (사용자 타임존 기준) |
 | updated_at | string | `2026-07-10 15:30:00` | 상품 수정 일시 (사용자 타임존 기준) |
 | is_owner | boolean | `false` | 요청자가 상품 등록자(`created_by`)인지 여부 |
@@ -181,7 +183,7 @@ HTTP/1.1 200
 | `page` | integer | - | 1 | 페이지 번호 (최소 1) |
 | `per_page` | integer | - | 20 | 페이지당 건수 (1~100). 범위를 벗어나면 422 |
 
-**설명** 로그인한 회원의 찜(위시리스트) 목록을 페이지네이션으로 조회합니다. `auth:sanctum` 인증이 필요하며, `WishlistController@index`가 `ProductWishlistService::getByUser()`로 본인 찜 목록만 가져와 `WishlistCollection`으로 반환합니다. 페이지네이션 파라미터는 `WishlistListRequest` 가 검증하며 `per_page` 는 기본 20건, 허용 범위 1~100건입니다(범위를 벗어나면 422). 소프트 삭제된 상품의 찜 행은 목록에서 제외되므로 `total` 은 찜 테이블의 행 수보다 작을 수 있습니다. 마이페이지의 찜 목록 화면에서 사용합니다.
+**설명** 로그인한 회원의 찜(위시리스트) 목록을 페이지네이션으로 조회합니다. `auth:sanctum` 인증이 필요하며, `WishlistController@index`가 `ProductWishlistService::getByUser()`로 본인 찜 목록만 가져와 `WishlistCollection`으로 반환합니다. 페이지네이션 파라미터는 `WishlistListRequest` 가 검증하며 `per_page` 는 기본 20건, 허용 범위 1~100건입니다(범위를 벗어나면 422). 소프트 삭제된 상품, 숨김(`hidden`) 상품, 보는 회원 등급에 숨긴 상품의 찜 행은 목록에서 제외되므로 `total` 은 찜 테이블의 행 수보다 작을 수 있습니다. 마이페이지의 찜 목록 화면에서 사용합니다.
 
 
 ### POST /api/modules/sirsoft-ecommerce/wishlist/toggle
@@ -244,6 +246,7 @@ HTTP/1.1 200
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
+| 429 | Too Many Requests | 회원당 분당 요청 제한(`throttle:sirsoft-ecommerce.wishlist-write`, 찜 삭제와 공유)을 넘은 경우 |
 | 500 | Internal Server Error | 서버 내부 오류 (`찜 처리에 실패했습니다.`) — 도메인 규칙 위반이 아닌 예외는 4xx 로 뭉개지 않고 500 으로 구분한다 |
 
 <!-- @generated:end -->
@@ -295,7 +298,8 @@ HTTP/1.1 200
 | 상태코드 | 의미 | 발생 조건 |
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
-| 404 | Not Found | path 파라미터에 해당하는 리소스가 없는 경우 |
+| 404 | Not Found | `id` 찜 항목이 없거나 본인 것이 아닌 경우 (`messages.wishlist.not_found`) |
+| 429 | Too Many Requests | 회원당 분당 요청 제한(`throttle:sirsoft-ecommerce.wishlist-write`, 찜 토글과 공유)을 넘은 경우 |
 | 500 | Internal Server Error | 서버 내부 오류 — 도메인 규칙 위반이 아닌 예외(인프라 장애·코드 결함)는 4xx 로 뭉개지 않고 500 으로 구분한다 |
 
 <!-- @generated:end -->

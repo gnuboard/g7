@@ -91,7 +91,7 @@
                 <on type="click">
                   <!-- 삭제 창 — 소속 회원이 있으면 옮길 등급을 고르게 한다. 옮길 후보는 이 등급을 뺀 나머지(기본값은 가입 등급) -->
                   <sequence>
-                    <set-state target="global" merge="shallow" memberGradeDelete="{{ { id: row.id, name: row.localized_name, member_count: row.member_count ?? 0, product_count: row.restricted_product_count ?? 0, rule_count: (row.discount_rules ?? []).length, move_to_grade_id: ((memberGrades?.data?.data ?? []).find(g =&gt; g.is_signup_default &amp;&amp; g.id !== row.id)?.id ?? null), options: (_computed.gradeRows ?? []).filter(g =&gt; g.id !== row.id).map(g =&gt; ({ value: g.id, label: g.localized_name })), saving: false, error: null } }}"/>
+                    <set-state target="global" merge="shallow" memberGradeDelete="{{ { id: row.id, name: row.localized_name, member_count: row.member_count ?? 0, product_count: row.restricted_product_count ?? 0, coupon_count: row.sole_target_coupon_count ?? 0, rule_count: (row.discount_rules ?? []).length, move_to_grade_id: ((memberGrades?.data?.data ?? []).find(g =&gt; g.is_signup_default &amp;&amp; g.id !== row.id)?.id ?? null), options: (_computed.gradeRows ?? []).filter(g =&gt; g.id !== row.id).map(g =&gt; ({ value: g.id, label: g.localized_name })), saving: false, error: null } }}"/>
                     <open-modal target="member_grade_delete_modal"/>
                   </sequence>
                 </on>

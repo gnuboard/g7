@@ -311,6 +311,9 @@
     "amount_suffix": "{{currency}} per item",
     "max_discount_amount": "Maximum discount",
     "unlimited": "No limit",
+    "confirm_drop_rows": "Grade rows with an empty discount value ({{grades}}) will be removed on save, and those grades will get the default row discount. Any maximum discount amount on those rows will be cleared too.",
+    "confirm_all_empty": "No discount value is entered, so it will be saved without a discount.",
+    "confirm_save_anyway": "Save anyway?",
     "section_type_row": "Section {{section}} {{grade}} type",
     "section_max_row": "Section {{section}} {{grade}} maximum discount"
   }

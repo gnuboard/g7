@@ -200,10 +200,19 @@ interface CouponRepositoryInterface
     /**
      * 쿠폰 대상 등급 목록에서 그 등급을 뺍니다.
      *
+     * 그 등급이 유일한 대상이던 쿠폰은 대상 제한이 풀려 모두에게 열리지 않도록 발급중단으로 바꿉니다.
+     *
      * @param  int  $gradeId  등급 ID
      * @return int 고친 쿠폰 수
      */
     public function removeTargetGrade(int $gradeId): int;
+
+    /**
+     * 대상 등급이 하나뿐인 발급 중 쿠폰 수를 등급별로 셉니다 — 등급 삭제 확인 창의 경고 수.
+     *
+     * @return array<int, int> 등급 ID => 쿠폰 수
+     */
+    public function countSoleTargetIssuingByGrade(): array;
 
     /**
      * 지금 적용 기간 안이고 한도가 남은 자동 적용 쿠폰.

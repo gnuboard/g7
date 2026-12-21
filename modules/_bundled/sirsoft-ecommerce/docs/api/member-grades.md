@@ -18,7 +18,7 @@
 
 권한 키: 등급 정의 `sirsoft-ecommerce.member-grades.{read|update}`, 회원 배정 `sirsoft-ecommerce.member-grade-assignments.{read|update}`. 모든 응답은 `{success, message, data}` 이다.
 
-**등급 객체**: `id`, `name`(로케일 맵), `localized_name`, `rank`, `badge_color`(#RRGGBB), `badge_icon_spec`(메뉴 아이콘과 같은 `{type, value, …}` 또는 null), `benefit_text`(로케일 맵), `is_signup_default`, `is_invite_only`, `transition_mode`(auto·approval), `condition_logic`(and·or), `conditions`(조건 키별 `{enabled, min}` — 키는 `purchase_amount`·`order_count`·`membership_days`·`review_count`(+`photo_only`)·`last_purchase_within_days`(기준은 `days`)), `earn_bonus_type`(none·percent·fixed)·`earn_bonus_value`, `shipping_benefit_type`(none·free·threshold)·`shipping_benefit_threshold`·`shipping_benefit_overseas`, `periodic_mileage`(`{amount, cycle, cycle_day, expiry_days}`), `promotion_mileage`, `discount_rules[]`(상시할인 규칙), `member_count`·`restricted_product_count`(이 등급 전용 상품 수 — 삭제 확인 창이 보인다)(목록·순서 변경 응답에만), `created_at`·`updated_at`. 규칙 수는 화면이 `discount_rules` 길이로 센다.
+**등급 객체**: `id`, `name`(로케일 맵), `localized_name`, `rank`, `badge_color`(#RRGGBB), `badge_icon_spec`(메뉴 아이콘과 같은 `{type, value, …}` 또는 null), `benefit_text`(로케일 맵), `is_signup_default`, `is_invite_only`, `transition_mode`(auto·approval), `condition_logic`(and·or), `conditions`(조건 키별 `{enabled, min}` — 키는 `purchase_amount`·`order_count`·`membership_days`·`review_count`(+`photo_only`)·`last_purchase_within_days`(기준은 `days`)), `earn_bonus_type`(none·percent·fixed)·`earn_bonus_value`, `shipping_benefit_type`(none·free·threshold)·`shipping_benefit_threshold`·`shipping_benefit_overseas`, `periodic_mileage`(`{amount, cycle, cycle_day, expiry_days}`), `promotion_mileage`, `discount_rules[]`(상시할인 규칙), `member_count`·`restricted_product_count`(이 등급 전용 상품 수 — 삭제 확인 창이 보인다)·`sole_target_coupon_count`(이 등급만 대상으로 하는 발급 중 쿠폰 수 — 삭제하면 발급중단, 삭제 확인 창이 경고한다)(목록·순서 변경 응답에만), `created_at`·`updated_at`. 규칙 수는 화면이 `discount_rules` 길이로 센다.
 
 ### GET /api/modules/sirsoft-ecommerce/admin/member-grades
 - **라우트명**: `api.modules.sirsoft-ecommerce.admin.member-grades.index`
@@ -87,7 +87,7 @@
 | --- | --- | --- | --- | --- |
 | move_to_grade_id | body | integer | 회원이 있으면 예 | 소속 회원을 옮길 등급 (회원이 없으면 보내도 쓰지 않음) |
 
-- 가입 등급 삭제는 422 `member_grade_signup_default_delete`. 회원이 있는데 옮길 등급이 없으면 422 `member_grade_move_target_required`. 이 등급의 상시할인 규칙과 배지 아이콘 첨부도 함께 지운다. 이 등급 전용 상품(최소 등급이 이 등급)은 회원을 옮기면 옮길 등급 전용으로, 회원이 없으면 제한을 풀어 전체 공개로 바꾼다 — 그 수는 목록의 `restricted_product_count` 다.
+- 가입 등급 삭제는 422 `member_grade_signup_default_delete`. 회원이 있는데 옮길 등급이 없으면 422 `member_grade_move_target_required`. 이 등급의 상시할인 규칙과 배지 아이콘 첨부도 함께 지운다. 이 등급 전용 상품(최소 등급이 이 등급)은 회원을 옮기면 옮길 등급 전용으로, 회원이 없으면 제한을 풀어 전체 공개로 바꾼다 — 그 수는 목록의 `restricted_product_count` 다. 쿠폰 대상 등급 목록에서는 이 등급을 뺀다. 이 등급만 대상이던 쿠폰은 대상이 비어 모든 회원에게 열리지 않도록 `issue_status` 를 `stopped`(발급중단)로 바꾼다(이미 받은 쿠폰은 그대로 쓴다) — 발급 중인 그런 쿠폰 수는 목록의 `sole_target_coupon_count` 다.
 
 ### PUT /api/modules/sirsoft-ecommerce/admin/member-grades/reorder
 - **라우트명**: `api.modules.sirsoft-ecommerce.admin.member-grades.reorder` · **권한**: `member-grades.update`
@@ -126,11 +126,11 @@
 
 ### POST /api/modules/sirsoft-ecommerce/admin/member-grades/evaluate/run
 - **라우트명**: `api.modules.sirsoft-ecommerce.admin.member-grades.evaluate.run` · **권한**: `member-grades.update`
-- **응답**: `run_id`·`status`. 활성 회원이 5,000명 이하면 요청 안에서 끝나 `status: completed` 와 건수(`promoted`·`demoted`·`pending` 등)를 함께 주고, 넘으면 큐 작업을 띄워 `status: queued`·`total` 을 준다. 이미 실행 중이면 409 `member_grade_evaluation_running`.
+- **응답**: `run_id`·`status`. 활성 회원이 5,000명 이하면 요청 안에서 끝나 `status: completed` 와 건수(`promoted`·`demoted`·`pending` 등)를 함께 주고, 넘으면 큐 작업을 띄워 `status: queued`·`total`·`worker_missing`(그 작업을 받을 큐 워커의 생존 신호가 없거나 낡았으면 true — 큐 드라이버 null 이면 늘 true) 을 준다. 이미 실행 중이면 409 `member_grade_evaluation_running`.
 
 ### GET /api/modules/sirsoft-ecommerce/admin/member-grades/evaluate/runs/{runId}
 - **라우트명**: `api.modules.sirsoft-ecommerce.admin.member-grades.evaluate.state` · **권한**: `member-grades.update`
-- **응답**: `status`(queued·running·completed·failed)·`processed`·`total`·`updated_at`, 끝나면 `summary`(건수 — 실행 응답과 같은 키). `failed` 는 큐 작업이 예외나 시간 초과로 끝났거나, `running` 기록이 10분 넘게 멈춘 것(워커가 죽은 실행 — 이 조회가 그렇게 알린다)이며 이미 바뀐 등급은 되돌리지 않는다. 없는 실행 404 `member_grade_run_not_found`.
+- **응답**: `status`(queued·running·completed·failed)·`processed`·`total`·`updated_at`, 끝나면 `summary`(건수 — 실행 응답과 같은 키). `failed` 는 큐 작업이 예외나 시간 초과로 끝났거나, `running` 기록이 10분 넘게 멈춘 것(워커가 죽은 실행 — 이 조회가 그렇게 알리면서 실패를 기록하고 그 실행의 동시 실행 잠금을 푼다. 그래서 바로 다시 실행해도 409 가 아니다)이며 이미 바뀐 등급은 되돌리지 않는다. `queued` 면 `worker_missing`(지금 값 — 워커가 뜨면 false)을 함께 준다. 없는 실행 404 `member_grade_run_not_found`.
 
 ### POST /api/modules/sirsoft-ecommerce/admin/member-grades/assign
 - **라우트명**: `api.modules.sirsoft-ecommerce.admin.member-grades.assign` · **권한**: `member-grade-assignments.update`

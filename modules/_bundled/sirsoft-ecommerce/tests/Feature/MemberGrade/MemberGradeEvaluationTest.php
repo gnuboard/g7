@@ -4,12 +4,20 @@ namespace Modules\Sirsoft\Ecommerce\Tests\Feature\MemberGrade;
 
 use App\Enums\PermissionType;
 use App\Extension\HookManager;
+use App\Http\Middleware\PermissionMiddleware;
 use App\Models\Permission;
 use App\Models\Role;
 use App\Models\User;
 use Modules\Sirsoft\Ecommerce\Database\Factories\ProductFactory;
+use Modules\Sirsoft\Ecommerce\Enums\CouponDiscountType;
+use Modules\Sirsoft\Ecommerce\Enums\CouponIssueCondition;
+use Modules\Sirsoft\Ecommerce\Enums\CouponIssueMethod;
+use Modules\Sirsoft\Ecommerce\Enums\CouponIssueStatus;
+use Modules\Sirsoft\Ecommerce\Enums\CouponTargetScope;
+use Modules\Sirsoft\Ecommerce\Enums\CouponTargetType;
 use Modules\Sirsoft\Ecommerce\Enums\OrderStatusEnum;
 use Modules\Sirsoft\Ecommerce\Listeners\MemberGradeImmediatePromotionListener;
+use Modules\Sirsoft\Ecommerce\Models\Coupon;
 use Modules\Sirsoft\Ecommerce\Models\Exhibition;
 use Modules\Sirsoft\Ecommerce\Models\ExhibitionDiscount;
 use Modules\Sirsoft\Ecommerce\Models\MemberGrade;
@@ -393,6 +401,72 @@ class MemberGradeEvaluationTest extends ModuleTestCase
         UserGrade::query()->create(['user_id' => $user->id, 'grade_id' => $this->silver->id, 'assigned_at' => now()]);
         $this->actingAs($admin)->deleteJson($base.'/'.$this->silver->id, ['move_to_grade_id' => $this->basic->id])->assertOk();
         $this->assertSame((int) $this->basic->id, (int) $silverOnly->fresh()->min_grade_id, '회원을 옮기면 상품도 옮길 등급 전용');
+    }
+
+    /**
+     * 대상 등급이 지우는 등급 하나뿐인 쿠폰은 대상 제한이 풀려 모두에게 열리지 않도록 발급을 멈춘다(N3, PO 최종 결정 1).
+     * 여러 등급을 대상으로 하는 쿠폰은 지우는 등급만 목록에서 빠지고 발급은 그대로다.
+     * 목록 응답의 `sole_target_coupon_count` 가 삭제 확인 창의 경고에 보일 「발급이 멈출 쿠폰 수」다.
+     *
+     * @scenario case=grade_delete_stops_sole_target_coupons
+     *
+     * @effects grade_delete_stops_sole_target_coupons
+     *
+     * @return void 반환값 없음
+     */
+    public function test_delete_stops_coupons_whose_only_target_was_the_grade(): void
+    {
+        $sole = $this->targetCoupon([$this->gold->id]);
+        $soleStopped = $this->targetCoupon([$this->gold->id], CouponIssueStatus::STOPPED);
+        $shared = $this->targetCoupon([$this->gold->id, $this->silver->id]);
+        $admin = $this->createAdminUser(['sirsoft-ecommerce.member-grades.update', 'sirsoft-ecommerce.member-grades.read']);
+        $base = '/api/modules/sirsoft-ecommerce/admin/member-grades';
+
+        $rows = collect($this->actingAs($admin)->getJson($base)->assertOk()->json('data.data'))->keyBy('id');
+        $this->assertSame(1, $rows[$this->gold->id]['sole_target_coupon_count'], '삭제 확인 창 경고 — 발급 중인 단독 대상 쿠폰 수');
+        $this->assertSame(0, $rows[$this->silver->id]['sole_target_coupon_count']);
+
+        $this->actingAs($admin)->deleteJson($base.'/'.$this->gold->id)->assertOk();
+
+        $sole->refresh();
+        $this->assertSame(CouponIssueStatus::STOPPED, $sole->issue_status, '단독 대상 쿠폰은 발급중단');
+        $this->assertSame(CouponIssueStatus::STOPPED, $soleStopped->fresh()->issue_status);
+        $shared->refresh();
+        $this->assertSame([(int) $this->silver->id], array_map('intval', $shared->target_grade_ids), '여러 등급 대상은 그 등급만 빠짐');
+        $this->assertSame(CouponIssueStatus::ISSUING, $shared->issue_status, '여러 등급 대상은 발급 유지');
+
+        // 쿠폰존 — 비회원에게도 단독 대상 쿠폰이 보이지 않는다(대상 제한 없는 쿠폰은 보이는지 함께 잰다)
+        $open = $this->targetCoupon([]);
+        $permission = Permission::firstOrCreate(
+            ['identifier' => 'sirsoft-ecommerce.user-products.read'],
+            ['name' => ['ko' => '상품 조회', 'en' => 'View Products'], 'type' => PermissionType::User]
+        );
+        Role::whereIn('identifier', ['guest', 'user'])->get()->each(fn (Role $role) => $role->permissions()->syncWithoutDetaching([$permission->id]));
+        PermissionMiddleware::clearGuestRoleCache();
+        $this->app['auth']->forgetGuards(); // 앞 요청의 관리자 로그인을 지우고 비회원으로 본다
+        $ids = collect($this->getJson('/api/modules/sirsoft-ecommerce/coupons/downloadable')->assertOk()->json('data.data'))
+            ->pluck('id')->map(fn ($id) => (int) $id)->all();
+        $this->assertContains($open->id, $ids, '대조군 — 대상 제한 없는 쿠폰');
+        $this->assertNotContains($sole->id, $ids, '지운 등급 전용 쿠폰이 모두에게 열리지 않음');
+    }
+
+    /**
+     * 대상 등급을 지정한 다운로드 쿠폰.
+     *
+     * @param  array<int, int>  $gradeIds  대상 등급
+     * @param  CouponIssueStatus  $status  발급 상태
+     * @return Coupon 쿠폰
+     */
+    private function targetCoupon(array $gradeIds, CouponIssueStatus $status = CouponIssueStatus::ISSUING): Coupon
+    {
+        return Coupon::create([
+            'name' => ['ko' => '등급 전용'], 'target_type' => CouponTargetType::ORDER_AMOUNT,
+            'discount_type' => CouponDiscountType::FIXED, 'discount_value' => 1000, 'min_order_amount' => 0,
+            'issue_method' => CouponIssueMethod::DOWNLOAD, 'issue_condition' => CouponIssueCondition::MANUAL,
+            'issue_status' => $status, 'target_scope' => CouponTargetScope::ALL,
+            'valid_type' => 'days_from_issue', 'valid_days' => 30, 'per_user_limit' => 0,
+            'target_grade_ids' => $gradeIds,
+        ]);
     }
 
     /**

@@ -30,6 +30,8 @@ axes:
     - member_grade_index_screen_19
     - member_grade_index_screen_20
     - member_grade_index_screen_21
+    - member_grade_index_screen_coupon_stop_warning
+    - member_grade_index_screen_worker_missing
     - member_grade_index_screen_22
     - member_grade_index_screen_22b
     - member_grade_index_screen_23
@@ -157,6 +159,10 @@ effects:
   - member_grade_index_screen_20
   # @scenario 삭제 창은 그 등급 전용 상품 수와 바뀌는 방향(회원 0명 = 전체 공개, 회원 이동 = 옮길 등급 전용)을 보인다
   - member_grade_index_screen_21
+  # @scenario 삭제 창은 이 등급만 대상으로 하는 발급 중 쿠폰이 있으면 발급 중단 경고를 보인다(N3)
+  - member_grade_index_screen_coupon_stop_warning
+  # @scenario 큐 실행에 워커가 없으면 산정 창 진행 칸에 워커 없음 경고를 보인다(PO 최종 결정 5)
+  - member_grade_index_screen_worker_missing
   # @scenario 등급 상시할인 정액은 1개당 금액이라 방식 선택과 규칙 표 문구가 「1개당」을 보인다
   - member_grade_index_screen_22
   # 등급 적립 정액은 주문상품마다(S26) — ko·en·ja 방식 선택 문구(15차)
@@ -278,6 +284,7 @@ effects:
   - member_grade_layouts_parse_with_engine
   - exhibition_discount_card_wired
   - exhibition_discount_saved
+  - exhibition_discount_drop_confirm  # 저장하면 빠지는 등급 줄·빈 할인은 저장 전 확인 창(N5)
   - admin_statement_print_opens_dialog
   # adminSettingsPromotionStackPolicy.test.ts
   # 판매가 할인 중복 정책 라디오(stack·best_one)·읽기 전용 잠금

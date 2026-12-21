@@ -539,4 +539,77 @@ class MemberGradeAdminApiTest extends ModuleTestCase
         $this->travel(9)->minutes();
         $this->assertSame('failed', $status(), '기록이 10분 넘게 멈추면 진행 조회가 실패를 알린다');
     }
+
+    /**
+     * 진행 조회가 멈춤 실패를 알리면 그 실행의 잠금도 회수한다 — 운영자가 실패 문구대로 바로 다시 실행하면 409 「이미 진행 중」이 아니라
+     * 새 실행이 시작된다(PO 최종 결정 4). 아직 움직이는 실행의 잠금은 건드리지 않는다.
+     *
+     * @scenario case=member_grade_stalled_run_failure_releases_lock
+     *
+     * @effects member_grade_stalled_run_failure_releases_lock
+     *
+     * @return void 반환값 없음
+     */
+    public function test_stalled_failure_report_releases_run_lock(): void
+    {
+        config(['sirsoft-ecommerce.limits.member_grade_evaluate_sync_max' => 0]);
+        Queue::fake();
+        $this->member();
+        $admin = $this->createAdminUser(['sirsoft-ecommerce.member-grades.update']);
+        $run = $this->actingAs($admin)->postJson(self::BASE.'/evaluate/run')->assertOk()->json('data');
+        $status = fn () => $this->actingAs($admin)->getJson(self::BASE.'/evaluate/runs/'.$run['run_id'])->assertOk()->json('data.status');
+
+        // 첫 실행이 한 묶음을 처리하고 진행을 남긴 뒤 워커가 죽는다(작업의 failed 도 오지 않는다)
+        app(CacheInterface::class)->put('member_grade.evaluate_run.'.$run['run_id'], ['status' => 'running', 'total' => 10, 'processed' => 5, 'updated_at' => now()->toIso8601String()], 86400);
+        $this->travel(5)->minutes();
+        $this->assertSame('running', $status());
+        $this->actingAs($admin)->postJson(self::BASE.'/evaluate/run')->assertStatus(409); // 움직일 수 있는 동안은 잠금 유지
+
+        $this->travel(6)->minutes();
+        $this->assertSame('failed', $status(), '멈춤 실패를 알린다');
+        $this->assertSame('failed', $status(), '실패는 기록으로 남아 다시 물어도 같다');
+
+        $again = $this->actingAs($admin)->postJson(self::BASE.'/evaluate/run')->assertOk()->json('data');
+        $this->assertSame('queued', $again['status'], '실패를 알린 뒤 바로 다시 실행된다(잠금 회수)');
+        $this->assertNotSame($run['run_id'], $again['run_id']);
+    }
+
+    /**
+     * 큐 산정을 받을 워커가 없으면 실행 응답과 진행 조회가 `worker_missing` 을 알린다 — [지금 산정] 창이 「0/N」에서 말없이 멈추지 않고
+     * 워커가 없다고 안내한다(PO 최종 결정 5). 워커 생존 신호가 들어오면 안내는 사라지고, null 드라이버는 늘 없음이다.
+     *
+     * @scenario case=member_grade_queued_run_reports_missing_worker
+     *
+     * @effects member_grade_queued_run_reports_missing_worker
+     *
+     * @return void 반환값 없음
+     */
+    public function test_queued_run_reports_missing_worker(): void
+    {
+        config(['sirsoft-ecommerce.limits.member_grade_evaluate_sync_max' => 0, 'queue.default' => 'database']);
+        Queue::fake();
+        $this->member();
+        $admin = $this->createAdminUser(['sirsoft-ecommerce.member-grades.update']);
+        $cache = app(CacheInterface::class);
+        $beatKey = 'queue:heartbeat:database:'.(config('queue.connections.database.queue') ?: 'default');
+        $cache->forget($beatKey);
+
+        $run = $this->actingAs($admin)->postJson(self::BASE.'/evaluate/run')->assertOk()->json('data');
+        $this->assertSame('queued', $run['status']);
+        $this->assertTrue($run['worker_missing'], '생존 신호가 없으면 워커 없음');
+        $state = fn () => $this->actingAs($admin)->getJson(self::BASE.'/evaluate/runs/'.$run['run_id'])->assertOk()->json('data');
+        $this->assertTrue($state()['worker_missing']);
+
+        // 워커가 뜨면 안내가 사라진다
+        $cache->put($beatKey, now()->getTimestamp(), 3600);
+        $this->assertFalse($state()['worker_missing'], '생존 신호가 있으면 안내 없음');
+
+        // 낡은 생존 신호(기준 초 넘김)는 없음과 같다
+        $cache->put($beatKey, now()->subSeconds((int) config('queue.worker_registry.heartbeat_stale_seconds', 300) + 1)->getTimestamp(), 3600);
+        $this->assertTrue($state()['worker_missing']);
+
+        // null 드라이버는 작업이 버려지므로 늘 없음
+        config(['queue.default' => 'null', 'queue.connections.null' => ['driver' => 'null']]);
+        $this->assertTrue($state()['worker_missing']);
+    }
 }

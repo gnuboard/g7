@@ -20,6 +20,7 @@ axes:
     - dollar_base_shipping_test_call
     - dollar_base_claim_free_threshold
     - integer_base_extra_fee_is_floored
+    - dollar_base_additional_option_price_keeps_cents
 effects:
   - base_money_integer_currency_matches_legacy_int
   - base_money_cent_math_has_no_float_residue
@@ -35,6 +36,7 @@ effects:
   - dollar_base_shipping_test_call  # 배송정책 테스트 호출이 센트까지 읽는다
   - dollar_base_min_amount_boundary
   - integer_base_extra_fee_is_floored
+  - dollar_base_additional_option_price_keeps_cents  # 추가옵션 선택지 추가금이 센트까지 저장·계산(N1, PO 최종 결정 7)
 test_files:
   - modules/_bundled/sirsoft-ecommerce/tests/Unit/Support/BaseMoneyTest.php
   - modules/_bundled/sirsoft-ecommerce/tests/Feature/Calculation/DecimalBaseCurrencyOrderTest.php

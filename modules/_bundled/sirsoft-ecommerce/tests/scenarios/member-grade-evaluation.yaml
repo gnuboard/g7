@@ -46,11 +46,14 @@ axes:
     - grade_evaluate_queued_run_completes
     - grade_evaluate_queued_run_fails
     - member_grade_stalled_running_run_reported_failed
+    - member_grade_stalled_run_failure_releases_lock
+    - member_grade_queued_run_reports_missing_worker
     - user_member_grade_guest_401
     - grade_assign_same_grade_lock_only
     - grade_before_change_hook
     - grade_delete_removes_rate_rows
     - grade_delete_releases_restricted_products
+    - grade_delete_stops_sole_target_coupons
     - grade_demotion_forecast_follows_policy
     - grade_store_limit_10
     - grade_signup_default_exactly_one
@@ -109,12 +112,15 @@ effects:
   - grade_permissions_split_403
   - grade_evaluate_queued_run_fails  # 큐 산정이 죽으면 진행 조회가 실패를 준다
   - member_grade_stalled_running_run_reported_failed  # 워커가 죽어 진행 기록이 10분 멈추면 진행 조회가 failed 를 알린다(15차)
+  - member_grade_stalled_run_failure_releases_lock  # 멈춤 실패를 알리면 잠금도 회수 — 바로 다시 실행해도 409 아님(PO 최종 결정 4)
+  - member_grade_queued_run_reports_missing_worker  # 큐 산정을 받을 워커가 없으면 실행·진행 응답이 worker_missing 으로 알린다(PO 최종 결정 5)
   - grade_evaluate_queued_run_completes
   - user_member_grade_guest_401
   - grade_assign_same_grade_lock_only
   - grade_before_change_hook
   - grade_delete_removes_rate_rows
   - grade_delete_releases_restricted_products   # 회원 0명 등급 삭제 시 전용 상품 전체 공개 + 확인 창 대상 상품 수
+  - grade_delete_stops_sole_target_coupons   # 단독 대상 등급 삭제 시 쿠폰 발급중단 + 확인 창 경고 수(N3)
   - grade_demotion_forecast_follows_policy
   - grade_store_limit_10
   - grade_signup_default_exactly_one

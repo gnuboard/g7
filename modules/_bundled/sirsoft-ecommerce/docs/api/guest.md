@@ -79,12 +79,12 @@ _단건 응답: `data` 객체의 필드._
 
 | 상태코드 | 의미 | 발생 조건 |
 | --- | --- | --- |
-| 404 | Not Found | 주문 없음 / 회원 주문 / 전화번호 불일치 / 비밀번호 오류 / 잠금 — 정보 노출 방지를 위해 모두 동일한 "주문을 찾을 수 없습니다" 로 처리 |
+| 404 | Not Found | 주문 없음 / 회원 주문 / 전화번호 불일치 / 비밀번호 오류 — 정보 노출 방지를 위해 모두 동일한 "주문을 찾을 수 없습니다" 로 처리 (N회 실패 잠금은 없고, 무차별 대입은 요청 빈도 제한이 막는다) |
 | 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 
 <!-- @generated:end -->
 
-**설명** 비회원이 주문번호·주문자 전화번호·조회 비밀번호로 본인 확인을 수행하고, 성공 시 30분 유효한 비회원 주문 조회 토큰을 발급받는 공개 엔드포인트입니다. 인증이 필요 없으며, `OrderController@verify`가 `GuestOrderAuthService::authenticate()`로 검증한 뒤 토큰과 최소 주문 요약(`order_number`, `order_status`)만 반환합니다. 주문 없음·회원 주문·전화번호 불일치·비밀번호 오류·잠금 등 모든 실패는 정보 노출 방지를 위해 동일한 404("주문을 찾을 수 없습니다")로 처리됩니다. 발급된 토큰은 이후 비회원 주문 상세/취소/환불 예상 등 후속 호출의 `X-Guest-Order-Token` 헤더로 사용합니다.
+**설명** 비회원이 주문번호·주문자 전화번호·조회 비밀번호로 본인 확인을 수행하고, 성공 시 30분 유효한 비회원 주문 조회 토큰을 발급받는 공개 엔드포인트입니다. 인증이 필요 없으며, `OrderController@verify`가 `GuestOrderAuthService::authenticate()`로 검증한 뒤 토큰과 최소 주문 요약(`order_number`, `order_status`)만 반환합니다. 주문 없음·회원 주문·전화번호 불일치·비밀번호 오류 등 모든 실패는 정보 노출 방지를 위해 동일한 404("주문을 찾을 수 없습니다")로 처리됩니다. 발급된 토큰은 이후 비회원 주문 상세/취소/환불 예상 등 후속 호출의 `X-Guest-Order-Token` 헤더로 사용합니다.
 
 
 ### POST /api/modules/sirsoft-ecommerce/guest/orders/{orderNumber}/cancel
@@ -101,6 +101,8 @@ _단건 응답: `data` 객체의 필드._
 | reason | body | string | 예 | — | 취소 사유 코드 (ClaimReason 의 refund 타입·활성·사용자 선택 가능 코드) |
 | reason_detail | body | string | 아니오 | max 500 | 사용자 입력 취소 사유 상세 |
 | items | body | array | 아니오 | min 1 | 처리 대상 항목 배열 (전달 시 부분취소, 미전달 시 전체취소) |
+| items.*.order_option_id | body | integer | 조건부 | — | 취소할 주문 옵션 ID (`items` 전달 시 필수) |
+| items.*.cancel_quantity | body | integer | 조건부 | min 1 | 취소 수량 (`items` 전달 시 필수) |
 | refund_priority | body | string | 아니오 | `pg_first`, `points_first` | 환불 배분 우선순위 (PG 우선 / 포인트 우선, 미전달 시 pg_first) |
 
 **요청 예시**
@@ -115,7 +117,10 @@ Content-Type: application/json
     "reason": "예시값",
     "reason_detail": "예시값",
     "items": [
-        "예시값"
+        {
+            "order_option_id": 34,
+            "cancel_quantity": 1
+        }
     ],
     "refund_priority": "pg_first"
 }
@@ -279,7 +284,7 @@ _단건 응답: `data` 객체의 필드 (`GuestOrderResource` — 취소 후 갱
 
 | 상태코드 | 의미 | 발생 조건 |
 | --- | --- | --- |
-| 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.user-orders.cancel`)이 없는 경우 |
+| 401 | Unauthorized | guest 역할에 요구 권한(`sirsoft-ecommerce.user-orders.cancel`)이 없는 경우 (`auth.guest_permission_denied`) |
 | 404 | Not Found | `X-Guest-Order-Token` 누락·만료·주문번호 불일치 (토큰이 지목한 주문 외에는 접근 불가) |
 | 422 | Unprocessable Entity | 요청 파라미터 검증 위반 (`error.errors` 에 필드별 메시지), 또는 취소 도메인 규칙 위반 (`주문 취소 처리에 실패했습니다.`) |
 | 500 | Internal Server Error | 서버 내부 오류 (`작업 처리 중 오류가 발생했습니다.`) |
@@ -456,7 +461,8 @@ HTTP/1.1 200
 | 상태코드 | 의미 | 발생 조건 |
 | --- | --- | --- |
 | 404 | Not Found | path 파라미터에 해당하는 리소스가 없는 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
+| 409 | Conflict | 이미 발급된 주문(`errors.error_code=ALREADY_ISSUED`) 또는 같은 주문의 다른 발급이 처리 중(`ISSUE_IN_PROGRESS`) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지), 그 밖의 발급 불가 사유(`errors.error_code`), 또는 프로바이더 발급 실패(`cash_receipt.errors.issue_failed`) |
 
 <!-- @generated:end -->
 
@@ -481,6 +487,8 @@ HTTP/1.1 200
 | --- | --- | --- | --- | --- | --- |
 | orderNumber | path | string | 예 | — | 대상 order number의 식별자 |
 | items | body | array | 예 | min 1 | 처리 대상 항목 배열 |
+| items.*.order_option_id | body | integer | 예 | — | 환불 예상 대상 주문 옵션 ID |
+| items.*.cancel_quantity | body | integer | 예 | min 1 | 취소 수량 |
 | refund_priority | body | string | 아니오 | `pg_first`, `points_first` | 환불 배분 우선순위 (PG 우선 / 포인트 우선, 미전달 시 pg_first) |
 
 **요청 예시**
@@ -493,7 +501,10 @@ Content-Type: application/json
 
 {
     "items": [
-        "예시값"
+        {
+            "order_option_id": 34,
+            "cancel_quantity": 1
+        }
     ],
     "refund_priority": "pg_first"
 }
@@ -581,7 +592,7 @@ _단건 응답: `data` 객체의 필드 (`AdjustmentResult::toPreviewArray()` �
 
 | 상태코드 | 의미 | 발생 조건 |
 | --- | --- | --- |
-| 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.user-orders.cancel`)이 없는 경우 |
+| 401 | Unauthorized | guest 역할에 요구 권한(`sirsoft-ecommerce.user-orders.cancel`)이 없는 경우 (`auth.guest_permission_denied`) |
 | 404 | Not Found | `X-Guest-Order-Token` 누락·만료·주문번호 불일치 |
 | 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 | 500 | Internal Server Error | 환불 예상금액 계산 실패 (`환불 예상금액 계산에 실패했습니다.`) |
@@ -661,13 +672,14 @@ _단건 응답: `data` 객체의 필드 (`GuestOrderResource` — 구매확정 �
 
 | 상태코드 | 의미 | 발생 조건 |
 | --- | --- | --- |
-| 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.user-orders.confirm`)이 없는 경우 |
+| 401 | Unauthorized | guest 역할에 요구 권한(`sirsoft-ecommerce.user-orders.confirm`)이 없는 경우 (`auth.guest_permission_denied`) |
 | 404 | Not Found | `X-Guest-Order-Token` 누락·만료·주문번호 불일치, 또는 `optionId` 가 해당 주문에 속하지 않는 경우 |
+| 422 | Unprocessable Entity | 이미 구매확정된 옵션(`exceptions.order_option_already_confirmed`) 또는 구매확정 가능 상태가 아닌 옵션(`exceptions.order_option_not_confirmable`) |
 | 500 | Internal Server Error | 구매확정 처리 실패 (`작업 처리 중 오류가 발생했습니다.`) |
 
 <!-- @generated:end -->
 
-**설명** 비회원이 배송 완료된 주문의 개별 옵션(`optionId`)을 구매확정합니다. 조회 토큰(`X-Guest-Order-Token`)으로 주문 소유권이 검증되며, `OrderController@confirmOption`이 토큰으로 검증된 주문에 실제 속한 옵션인지 다시 확인한 뒤 `OrderService::confirmOption()`을 호출합니다. 주문에 속하지 않은 옵션 ID면 404를 반환합니다. `OrderService::confirmOption()` 은 도메인 예외를 던지지 않으므로 그 밖의 실패는 모두 서버 내부 오류(500)로 구분됩니다. 구매확정 시 적립 포인트 확정 등 후속 처리가 서비스 계층에서 이어집니다.
+**설명** 비회원이 배송 완료된 주문의 개별 옵션(`optionId`)을 구매확정합니다. 조회 토큰(`X-Guest-Order-Token`)으로 주문 소유권이 검증되며, `OrderController@confirmOption`이 토큰으로 검증된 주문에 실제 속한 옵션인지 다시 확인한 뒤 `OrderService::confirmOption()`을 호출합니다. 주문에 속하지 않은 옵션 ID면 404를 반환합니다. 이미 확정했거나 확정할 수 없는 상태의 옵션이면 `OrderOptionNotConfirmableException` 사유 키로 422 를, 그 밖의 실패는 서버 내부 오류(500)를 반환합니다. 구매확정 시 적립 포인트 확정 등 후속 처리가 서비스 계층에서 이어집니다.
 
 
 ### PUT /api/modules/sirsoft-ecommerce/guest/orders/{orderNumber}/extra-fields
@@ -732,15 +744,15 @@ Content-Type: application/json
 | recipient_name | body | string | 예 | max 50 | 수령인 이름 |
 | recipient_phone | body | string | 예 | max 20 | 수령인 연락처 |
 | recipient_tel | body | string | 아니오 | max 20 | 수령인 일반전화 (선택 연락처) |
-| country_code | body | string | 아니오 | — | 국가 코드 (ISO 3166-1 alpha-2) |
-| zipcode | body | string | 예 | max 10 | 우편번호 |
-| address | body | string | 예 | max 255 | 기본 주소 |
+| country_code | body | string | 아니오 | size 2 | 국가 코드 (ISO 3166-1 alpha-2, 미전송 시 `KR` 로 판정) |
+| zipcode | body | string | 조건부 | max 10 | 우편번호 (국내 배송 — `country_code` 미전송·`KR` 일 때 필수) |
+| address | body | string | 조건부 | max 255 | 기본 주소 (국내 배송일 때 필수) |
 | address_detail | body | string | 아니오 | max 255 | 상세 주소 |
-| address_line_1 | body | string | 아니오 | max 255 | 주소 1행 (기본 주소) |
+| address_line_1 | body | string | 조건부 | max 255 | 주소 1행 (기본 주소, 해외 배송일 때 필수) |
 | address_line_2 | body | string | 아니오 | max 255 | 주소 2행 (상세 주소) |
-| intl_city | body | string | 아니오 | max 100 | 도시 (국제 주소) |
+| intl_city | body | string | 조건부 | max 100 | 도시 (국제 주소, 해외 배송일 때 필수) |
 | intl_state | body | string | 아니오 | max 100 | 주/도 (국제 주소) |
-| intl_postal_code | body | string | 아니오 | max 20 | 우편번호 (국제 주소) |
+| intl_postal_code | body | string | 조건부 | max 20 | 우편번호 (국제 주소, 해외 배송일 때 필수) |
 | delivery_memo | body | string | 아니오 | max 255 | 배송 메모 (배송 시 요청사항) |
 
 **요청 예시**
@@ -1401,7 +1413,7 @@ Content-Type: application/json
 
 | 대상 | 라우트 (`/guest/orders/{orderNumber}` 아래) |
 | --- | --- |
-| 센다 | `POST /cancel` · `POST /estimate-refund` · `PUT /shipping-address` · `POST /options/{optionId}/confirm` · `POST /cash-receipt` |
+| 센다 | `POST /cancel` · `POST /estimate-refund` · `PUT /shipping-address` · `PUT /extra-fields` · `POST /options/{optionId}/confirm` · `POST /cash-receipt` |
 | 세지 않는다 | `GET /cash-receipt` (조회) |
 | 별도 제한기 | 주문 조회 인증(`guest-order-verify`, 분당 20회) · 클레임 블록(`guest-claims`, 분당 120회) · 클레임 첨부 업로드(`guest-claim-uploads`, 분당 20회) — 종전 그대로 |
 

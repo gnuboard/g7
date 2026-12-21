@@ -2,6 +2,8 @@
 
 namespace Modules\Sirsoft\Ecommerce\Services\Concerns;
 
+use Modules\Sirsoft\Ecommerce\Support\BaseMoney;
+
 /**
  * 추가옵션 선택을 서버에서 재조회해 동결 스냅샷과 단위당 합계로 바꾸는 공용 규칙.
  *
@@ -23,7 +25,7 @@ trait ResolvesAdditionalOptions
      *
      * @param  int  $productId  소속을 검사할 상품 ID
      * @param  array  $selections  선택 목록 [{value_id, custom_text?}]
-     * @return array{0: int, 1: array} [단위당 추가옵션 합계, 동결 스냅샷]
+     * @return array{0: int|float, 1: array} [단위당 추가옵션 합계 (기준 통화, 소수 통화는 센트까지), 동결 스냅샷]
      */
     protected function resolveAdditionalOptions(int $productId, array $selections): array
     {
@@ -51,7 +53,7 @@ trait ResolvesAdditionalOptions
 
         $values = $this->additionalOptionValueRepository->findActiveByIds($valueIds);
 
-        $total = 0;
+        $total = 0.0;
         $snapshot = [];
         foreach ($values as $value) {
             // 소속 검증: 선택지의 그룹이 이 상품에 속해야 함 (D12)
@@ -69,22 +71,22 @@ trait ResolvesAdditionalOptions
             $snapshot[] = $entry;
         }
 
-        return [$total, $snapshot];
+        return [BaseMoney::tidy($total), $snapshot];
     }
 
     /**
      * 추가옵션 스냅샷에서 단위당 합계(기준 통화)를 산출합니다.
      *
      * @param  array  $snapshot  추가옵션 스냅샷 [{price_adjustment, ...}]
-     * @return int 단위당 추가옵션 합계
+     * @return int|float 단위당 추가옵션 합계 (기준 통화 — 소수 통화는 센트까지)
      */
-    protected function sumAdditionalOptionsSnapshot(array $snapshot): int
+    protected function sumAdditionalOptionsSnapshot(array $snapshot): int|float
     {
-        $total = 0;
+        $total = 0.0;
         foreach ($snapshot as $entry) {
-            $total += (int) ($entry['price_adjustment'] ?? 0);
+            $total += (float) ($entry['price_adjustment'] ?? 0);
         }
 
-        return $total;
+        return round($total, 4);
     }
 }

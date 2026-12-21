@@ -64,7 +64,7 @@ _목록 응답(paginator): `data.data[]` 항목은 허용 목록 리소스(`Down
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
 | status | query | string | 아니오 | `available`, `used`, `expired` | 상태 필터 (해당 상태의 항목만 조회) |
-| per_page | query | integer | 아니오 | min 1, max 50 | 페이지당 항목 수 |
+| per_page | query | integer | 아니오 | min 1, max 50 | 페이지당 항목 수 (기본 10) |
 
 > 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`sirsoft-ecommerce.coupon.user_list_validation_rules`).
 
@@ -165,7 +165,7 @@ HTTP/1.1 200
 
 <!-- @generated:end -->
 
-**설명** 로그인한 회원이 마이페이지 쿠폰함에서 자신이 발급받은 쿠폰(발급 내역)을 페이지네이션으로 조회합니다. `auth:sanctum` 인증이 필요하며, `status` 필터(available·used·expired)로 사용 가능/사용 완료/만료 쿠폰을 구분합니다. `UserCouponService::getUserCoupons()`가 조회하고 `CouponIssueCollection`으로 직렬화되므로, 여기의 항목은 쿠폰 정의(마스터)가 아니라 회원별 발급 건입니다.
+**설명** 로그인한 회원이 마이페이지 쿠폰함에서 자신이 발급받은 쿠폰(발급 내역)을 페이지네이션으로 조회합니다. `auth:sanctum` 인증이 필요하며, `status` 필터(available·used·expired)로 사용 가능/사용 완료/만료 쿠폰을 구분합니다. `UserCouponService::getUserCoupons()`가 조회하고 `UserCouponIssueCollection`으로 직렬화되므로, 여기의 항목은 쿠폰 정의(마스터)가 아니라 회원별 발급 건입니다.
 
 **적용 상품 이름 (1.4.3)**: 쿠폰 블록의 `included_product_names`·`included_product_count` 는 사용자에게 보이는 상품(전시 중·판매중지 아님)만 셉니다. 쿠폰의 실제 적용 범위·할인 계산은 바뀌지 않습니다.
 
@@ -281,7 +281,7 @@ HTTP/1.1 200
 
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
-| per_page | query | integer | 아니오 | min 1, max 50 | 페이지당 항목 수 |
+| per_page | query | integer | 아니오 | min 1, max 50 | 페이지당 항목 수 (기본 8) |
 
 > 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`sirsoft-ecommerce.coupon.user_downloadable_validation_rules`).
 
@@ -616,14 +616,13 @@ HTTP/1.1 200
 <!-- @generated:start:api.modules.sirsoft-ecommerce.user.coupons.download -->
 - **라우트명**: `api.modules.sirsoft-ecommerce.user.coupons.download`
 - **컨트롤러**: `Modules\Sirsoft\Ecommerce\Http\Controllers\User\UserCouponController@download`
-- **인증/권한**: `auth:sanctum`
+- **인증/권한**: `auth:sanctum`, `throttle:sirsoft-ecommerce.coupon-download`
 
 **요청 파라미터**
 
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
-| couponId | path | integer | 예 | — | 대상 coupon의 식별자 |
-| coupon_id | body | integer | 예 | — | coupon 식별자 |
+| couponId | path | integer | 예 | 숫자만 | 받을 쿠폰 식별자. `DownloadCouponRequest` 가 이 값을 `coupon_id` 로 옮겨 검증(존재·미삭제 쿠폰)한다 — 본문에 `coupon_id` 를 보내도 경로 값으로 덮어쓴다 |
 
 **요청 예시**
 
@@ -632,11 +631,6 @@ POST /api/modules/sirsoft-ecommerce/user/coupons/{couponId}/download HTTP/1.1
 Host: api.example.com
 Accept: application/json
 Authorization: Bearer {YOUR_TOKEN}
-Content-Type: application/json
-
-{
-    "coupon_id": 1
-}
 ```
 
 **응답 필드** (`data` 내부)
@@ -689,8 +683,8 @@ HTTP/1.1 201
 | 400 | 쿠폰 다운로드 제한 횟수를 초과했습니다. | 회원 1인당 발급 제한(`per_user_limit`) 을 이미 채운 경우 |
 | 400 | Bad Request | 발급 불가 사유(한도 초과·발급기간 종료·중복 발급 등). 사유 식별자에 대응하는 `messages.coupon.*` 문구가 `message` 에 담긴다 |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
-| 404 | Not Found | path 파라미터에 해당하는 리소스가 없는 경우 |
-| 422 | Unprocessable Entity | `coupon_id` 가 정수가 아니거나 존재하지 않는 쿠폰인 경우 (`error.errors` 에 필드별 메시지) |
+| 404 | Not Found | `couponId` 가 숫자가 아니라 라우트가 맞지 않는 경우 (`where('couponId', '[0-9]+')`) |
+| 422 | Unprocessable Entity | `couponId` 에 해당하는 쿠폰이 없거나 삭제된 경우 (`errors.coupon_id` 에 메시지) |
 | 500 | Internal Server Error | 서버 내부 오류 — 도메인 규칙 위반이 아닌 예외(인프라 장애·코드 결함)는 4xx 로 뭉개지 않고 500 으로 구분한다 |
 
 <!-- @generated:end -->
@@ -733,7 +727,7 @@ Content-Type: application/json
 | results | array | — | 쿠폰별 결과 |
 | results[].coupon_id | integer | `107` | 쿠폰 번호 |
 | results[].status | string | `issued` | `issued`(받음) 또는 `skipped`(받지 못함) |
-| results[].reason_code | string\|null | `already_downloaded` | 받지 못한 사유 코드. `already_downloaded`·`download_limit_exceeded`·`quantity_exhausted`·`issue_period_expired`·`expired`·`not_downloadable`·`validity_not_configured`·`operation_failed`. 받았으면 `null` |
+| results[].reason_code | string\|null | `already_downloaded` | 받지 못한 사유 코드. `already_downloaded`·`download_limit_exceeded`·`quantity_exhausted`·`issue_period_expired`·`expired`·`not_downloadable`·`grade_not_eligible`·`validity_not_configured`·`operation_failed`. 받았으면 `null` |
 | issued_count | integer | `1` | 새로 받은 장수 |
 | skipped_count | integer | `2` | 받지 못한 장수 |
 

@@ -370,7 +370,7 @@
                                                                 "params": {
                                                                     "target": "global",
                                                                     "merge": "shallow",
-                                                                    "memberGradeDelete": "{{ { id: row.id, name: row.localized_name, member_count: row.member_count ?? 0, product_count: row.restricted_product_count ?? 0, rule_count: (row.discount_rules ?? []).length, move_to_grade_id: ((memberGrades?.data?.data ?? []).find(g => g.is_signup_default && g.id !== row.id)?.id ?? null), options: (_computed.gradeRows ?? []).filter(g => g.id !== row.id).map(g => ({ value: g.id, label: g.localized_name })), saving: false, error: null } }}"
+                                                                    "memberGradeDelete": "{{ { id: row.id, name: row.localized_name, member_count: row.member_count ?? 0, product_count: row.restricted_product_count ?? 0, coupon_count: row.sole_target_coupon_count ?? 0, rule_count: (row.discount_rules ?? []).length, move_to_grade_id: ((memberGrades?.data?.data ?? []).find(g => g.is_signup_default && g.id !== row.id)?.id ?? null), options: (_computed.gradeRows ?? []).filter(g => g.id !== row.id).map(g => ({ value: g.id, label: g.localized_name })), saving: false, error: null } }}"
                                                                 }
                                                             },
                                                             {

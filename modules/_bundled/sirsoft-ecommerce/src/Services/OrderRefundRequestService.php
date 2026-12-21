@@ -36,6 +36,7 @@ use Modules\Sirsoft\Ecommerce\Services\Concerns\ReportsClaimRequestUpdate;
 use Modules\Sirsoft\Ecommerce\Services\Stock\StockChangeContext;
 use Modules\Sirsoft\Ecommerce\Support\BaseMoney;
 use Modules\Sirsoft\Ecommerce\Support\ClaimItemSpecs;
+use Modules\Sirsoft\Ecommerce\Support\DecimalComparator;
 use Modules\Sirsoft\Ecommerce\Support\SystemActor;
 
 /**
@@ -2213,7 +2214,7 @@ class OrderRefundRequestService
         // 어느 수단이 모자란지 **그 수단의 숫자로** 알린다 — 합계만 알려 주면 운영자가 무엇을
         // 얼마나 줄여야 하는지 알 수 없어 화면에서 고칠 수 없다.
         $remaining = $cancellable->remainingByMethod();
-        $overCash = $cash > $remaining['cash'] + 0.01;
+        $overCash = DecimalComparator::compare($cash, $remaining['cash']) > 0;
 
         throw OrderClaimException::refundExceedsMethodRemaining(
             __('sirsoft-ecommerce::messages.claims.cancellable_method.'.($overCash ? 'payment' : 'mileage')),

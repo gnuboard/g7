@@ -1302,6 +1302,48 @@ class OrderCalculationServiceTest extends ModuleTestCase
     }
 
     /**
+     * 테스트 20-b: 무게·부피 단위당 배송비 — 나눗셈 이진 잔차로 한 단위 더 붙지 않는다(PO 최종 결정 6)
+     *
+     * 2.1kg ÷ 0.3kg 은 부동소수로 7.000000000000001 이라 그대로 올림하면 8단위가 된다. 1.1L ÷ 0.1L 도 11.000000000000002 → 12.
+     * 도서산간 곱(multiply)도 같은 단위 수를 쓴다.
+     *
+     * @scenario charge_policy=per_weight, policy_grouping=single_policy
+     *
+     * @effects per_unit_policy_units_ignore_binary_residue
+     *
+     * @return void 반환값 없음
+     */
+    public function test_per_weight_and_volume_units_ignore_binary_residue(): void
+    {
+        $weight = $this->createShippingPolicy(
+            chargePolicy: ChargePolicyEnum::PER_WEIGHT,
+            baseFee: 1000,
+            ranges: ['unit_value' => 0.3],
+            extraFeeEnabled: true,
+            extraFeeSettings: [['zipcode' => '63000-63644', 'fee' => 3000]],
+            extraFeeMultiply: true
+        );
+        [$product, $option] = $this->createProductWithDimensions(20000, $weight, weight: 2100, volume: 0);
+        $result = $this->service->calculate(new CalculationInput(
+            items: [new CalculationItem(productId: $product->id, productOptionId: $option->id, quantity: 1)],
+            shippingAddress: new ShippingAddress(zipcode: '63200')
+        ));
+        $this->assertEquals(7000, $result->items[0]->appliedShippingPolicy->shippingAmount, '2.1kg ÷ 0.3kg = 7단위');
+        $this->assertEquals(21000, $result->items[0]->appliedShippingPolicy->extraShippingAmount, '도서산간도 7단위');
+
+        $volume = $this->createShippingPolicy(
+            chargePolicy: ChargePolicyEnum::PER_VOLUME,
+            baseFee: 500,
+            ranges: ['unit_value' => 0.1]
+        );
+        [$product2, $option2] = $this->createProductWithDimensions(20000, $volume, weight: 0, volume: 1100);
+        $result2 = $this->service->calculate(new CalculationInput(
+            items: [new CalculationItem(productId: $product2->id, productOptionId: $option2->id, quantity: 1)]
+        ));
+        $this->assertEquals(5500, $result2->summary->totalShipping, '1.1L ÷ 0.1L = 11단위');
+    }
+
+    /**
      * 테스트 21: PER_VOLUME 정책 - 부피당 배송비
      *
      * 입력: PER_VOLUME, base_fee: 500원, unit_value: 1L, 부피 3500cm³(=3.5L)

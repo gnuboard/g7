@@ -1,5 +1,5 @@
 {
-    "comment": "「지금 산정」 창 — 세 단계: 미리보기(같은 엔진의 dry-run 결과: 등급별 지금 → 산정 후 → 변화) → [실행] → 진행.\n  작업본은 `_global.memberGradeEvaluate` { phase: loading|preview|running|done|error, preview, run, error }.\n  실행 응답이 `completed` 면(소규모 동기 실행) 바로 끝, `queued` 면 run_id 로 3초마다 진행 상태를 묻고(`member_grade_evaluate_poll` 이\n  화면의 `memberGradeEvaluateRun` 데이터 소스를 다시 받는다) 끝나면 멈춘다. 이미 실행 중이면 서버가 409 를 준다 — 그 문구를 그대로 보인다. 진행 중에 창을 닫아도 서버 작업은 계속된다.",
+    "comment": "「지금 산정」 창 — 세 단계: 미리보기(같은 엔진의 dry-run 결과: 등급별 지금 → 산정 후 → 변화) → [실행] → 진행.\n  작업본은 `_global.memberGradeEvaluate` { phase: loading|preview|running|done|error, preview, run, error }.\n  실행 응답이 `completed` 면(소규모 동기 실행) 바로 끝, `queued` 면 run_id 로 3초마다 진행 상태를 묻고(`member_grade_evaluate_poll` 이\n  화면의 `memberGradeEvaluateRun` 데이터 소스를 다시 받는다) 끝나면 멈춘다. 이미 실행 중이면 서버가 409 를 준다 — 그 문구를 그대로 보인다. 진행 중에 창을 닫아도 서버 작업은 계속된다.\n  큐 작업을 받을 워커가 없으면(`run.worker_missing` — 실행 응답과 진행 조회가 지금 값으로 준다) 진행 중 칸에 경고를 보인다. 워커가 뜨면 사라진다.",
     "meta": {
         "is_partial": true,
         "description": "Member Grade Index - Evaluate Modal"
@@ -107,7 +107,7 @@
                                                 "params": {
                                                     "target": "global",
                                                     "merge": "shallow",
-                                                    "memberGradeEvaluate": "{{ { phase: 'running', preview: _global.memberGradeEvaluate?.preview ?? null, run: { run_id: response?.data?.run_id, total: response?.data?.total ?? 0, processed: 0 }, error: null } }}"
+                                                    "memberGradeEvaluate": "{{ { phase: 'running', preview: _global.memberGradeEvaluate?.preview ?? null, run: { run_id: response?.data?.run_id, total: response?.data?.total ?? 0, processed: 0, worker_missing: response?.data?.worker_missing === true }, error: null } }}"
                                                 }
                                             },
                                             {
@@ -422,6 +422,31 @@
                                         "className": "ecommerce:h-2 ecommerce:bg-blue-600 ecommerce:dark:bg-blue-400",
                                         "style": "{{ { width: (Number(_global.memberGradeEvaluate?.run?.total ?? 0) > 0 ? Math.floor(Number(_global.memberGradeEvaluate?.run?.processed ?? 0) * 100 / Number(_global.memberGradeEvaluate.run.total)) : 0) + '%' } }}"
                                     }
+                                }
+                            ]
+                        },
+                        {
+                            "id": "member_grade_evaluate_worker_missing",
+                            "type": "basic",
+                            "name": "Div",
+                            "if": "{{_global.memberGradeEvaluate?.run?.worker_missing === true}}",
+                            "props": {
+                                "role": "alert",
+                                "className": "ecommerce-alert-warning"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Icon",
+                                    "props": {
+                                        "name": "triangle-exclamation",
+                                        "className": "ecommerce:shrink-0"
+                                    }
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "text": "$t:sirsoft-ecommerce.admin.member_grade.evaluate.worker_missing"
                                 }
                             ]
                         },

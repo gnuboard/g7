@@ -282,3 +282,61 @@ describe('기획전 할인 방식 전환·최대 할인액·읽기 전용', () =
         expect(locked(false)).toEqual(controls.map(() => false));
     });
 });
+
+describe('기획전 할인 — 저장하면 빠지는 줄 확인 (N5)', () => {
+    const dropped = (form: Json, saved: Json = detail, readOnly = false) => ev(layout.computed.discountDroppedRows, {
+        ...helpers(), route: { id: '501' }, _computed: { discountReadOnly: readOnly }, _local: { form },
+        exhibition: { data: saved }, memberGrades: { data: { data: [{ id: 3, localized_name: '골드' }, { id: 4, localized_name: '실버' }] } },
+    });
+    const base = (discount: Json, sections: Json[] = []): Json => ({ discount: { is_active: true, rate_map: {}, type_map: {}, max_map: {}, ...discount }, sections });
+    const confirmOf = () => {
+        const save = byId(layout, 'footer_save_button');
+        const seq = findAll(save.actions, (n) => n.handler === 'sequence')[0];
+        expect(seq).toBeTruthy();
+        return seq.confirm as string;
+    };
+
+    // @scenario case=admin_exhibition_discount
+    // @effects exhibition_discount_drop_confirm
+    it('저장돼 있던 등급 줄을 비우면 그 등급 이름을 모은다 — 값이 남은 줄은 빼지 않는다', () => {
+        expect(dropped(base({ rate_map: { base: '5', '3': '' } })).grades).toEqual(['골드']);
+        expect(dropped(base({ rate_map: { base: '5', '3': '10' } })).grades).toEqual([]);
+    });
+
+    // @scenario case=admin_exhibition_discount
+    // @effects exhibition_discount_drop_confirm
+    it('최대 할인액만 남긴 등급 줄도 빠지는 줄로 센다(새 기획전 포함)', () => {
+        expect(dropped(base({ rate_map: { base: '5' }, max_map: { '4': '3000' } }), {}).grades).toEqual(['실버']);
+        expect(dropped(base({ rate_map: { base: '5' }, max_map: { '4': '' } }), {}).grades).toEqual([]);
+    });
+
+    // @scenario case=admin_exhibition_discount
+    // @effects exhibition_discount_drop_confirm
+    it('할인을 켰는데 값이 하나도 없거나, 따로 정한 구역 표가 비었으면 allEmpty', () => {
+        expect(dropped(base({ rate_map: {} }), {}).allEmpty).toBe(true);
+        expect(dropped(base({ is_active: false, rate_map: {} }), {}).allEmpty).toBe(false);
+        const sec = { key: '12', type: 'products', discount: { override: true, rate_map: { base: '' }, max_map: {} } };
+        const r = dropped(base({ rate_map: { base: '5', '3': '10' } }, [sec]));
+        expect(r.allEmpty).toBe(true);
+        expect(r.grades).toEqual(['골드']); // 저장돼 있던 구역 12 의 골드 줄
+    });
+
+    // @scenario case=admin_exhibition_discount
+    // @effects exhibition_discount_drop_confirm
+    it('할인 편집 권한이 없으면 묻지 않는다(할인 키를 싣지 않으므로)', () => {
+        expect(dropped(base({ rate_map: {} }), detail, true)).toEqual({ grades: [], allEmpty: false });
+    });
+
+    // @scenario case=admin_exhibition_discount
+    // @effects exhibition_discount_drop_confirm
+    it('저장 단추는 빠지는 줄·빈 할인이 있을 때만 확인 문구를 내고, 없으면 빈 문구(묻지 않음)', () => {
+        const msg = (rows: Json) => ev(confirmOf(), { ...helpers(), _computed: { discountDroppedRows: rows } });
+        expect(msg({ grades: [], allEmpty: false })).toBe('');
+        const one = msg({ grades: ['골드', '실버'], allEmpty: false });
+        expect(one).toContain('sirsoft-ecommerce.admin.exhibition.discount.confirm_drop_rows|{"grades":"골드, 실버"}');
+        expect(one).toContain('sirsoft-ecommerce.admin.exhibition.discount.confirm_save_anyway');
+        const both = msg({ grades: ['골드'], allEmpty: true });
+        expect(both).toContain('confirm_all_empty');
+        expect(both).toContain('confirm_drop_rows');
+    });
+});

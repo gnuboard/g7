@@ -266,6 +266,47 @@ describe('창 — 수동 지정·삭제·승인/반려·지금 산정', () => {
   });
 
   /**
+   * @scenario case=member_grade_index_screen_coupon_stop_warning
+   *
+   * @effects member_grade_index_screen_coupon_stop_warning
+   */
+  it('@scenario 삭제 창은 이 등급만 대상으로 하는 발급 중 쿠폰이 있으면 발급 중단 경고를 보인다(N3)', () => {
+    // 표의 [삭제] 가 행의 sole_target_coupon_count 를 작업본 coupon_count 로 옮긴다
+    const open = findFirst(tabGrades, (n) => typeof n?.params?.memberGradeDelete === 'string' && n.params.memberGradeDelete.includes('coupon_count'));
+    expect(open).not.toBeNull();
+    const row = { id: 3, localized_name: '골드', member_count: 0, restricted_product_count: 0, sole_target_coupon_count: 2, discount_rules: [] };
+    expect(evalExpr(open.params.memberGradeDelete, { row, memberGrades: { data: { data: grades } }, _computed: { gradeRows: grades } }).coupon_count).toBe(2);
+
+    const notice = byId(modalDelete, 'member_grade_delete_coupons_notice');
+    expect(notice).not.toBeNull();
+    const shown = (g: any) => evalExpr(notice.if, { _global: { memberGradeDelete: g } });
+    expect(shown({ coupon_count: 0 })).toBe(false);
+    expect(shown({ coupon_count: 2 })).toBe(true);
+    expect(JSON.stringify(notice)).toContain('$t:sirsoft-ecommerce.admin.member_grade.delete.coupons_stop_notice|count={{_global.memberGradeDelete?.coupon_count ?? 0}}');
+    expect((koLang as any).delete.coupons_stop_notice).toContain('{{count}}');
+    expect((enLang as any).delete.coupons_stop_notice_one).toContain('{{count}}');
+  });
+
+  /**
+   * @scenario case=member_grade_index_screen_worker_missing
+   *
+   * @effects member_grade_index_screen_worker_missing
+   */
+  it('@scenario 큐 실행에 워커가 없으면 진행 칸에 워커 없음 경고를 보이고, 진행 조회가 준 값으로 갱신된다(PO 최종 결정 5)', () => {
+    const run = byId(modalEvaluate, 'member_grade_evaluate_run_button');
+    expect(JSON.stringify(run)).toContain('worker_missing: response?.data?.worker_missing === true');
+    const notice = byId(modalEvaluate, 'member_grade_evaluate_worker_missing');
+    expect(notice).not.toBeNull();
+    const shown = (r: any) => evalExpr(notice.if, { _global: { memberGradeEvaluate: { phase: 'running', run: r } } });
+    expect(shown({ worker_missing: true })).toBe(true);
+    expect(shown({ worker_missing: false })).toBe(false);
+    expect(shown({})).toBe(false);
+    expect(JSON.stringify(notice)).toContain('$t:sirsoft-ecommerce.admin.member_grade.evaluate.worker_missing');
+    expect((koLang as any).evaluate.worker_missing).toBeTruthy();
+    expect((enLang as any).evaluate.worker_missing).toBeTruthy();
+  });
+
+  /**
    * @scenario case=member_grade_index_screen_10
    *
    * @effects member_grade_index_screen_10

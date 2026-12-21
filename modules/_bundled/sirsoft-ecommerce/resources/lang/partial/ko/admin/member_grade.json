@@ -92,6 +92,7 @@
         "rules_notice": "이 등급의 상시할인 규칙 {{count}}개도 함께 지워집니다.",
         "products_public_notice": "이 등급 전용 상품 {{count}}개는 등급 제한이 풀려 전체 공개로 바뀝니다.",
         "products_move_notice": "이 등급 전용 상품 {{count}}개는 옮길 등급의 전용 상품으로 바뀝니다.",
+        "coupons_stop_notice": "이 등급만 대상으로 하는 발급 중 쿠폰 {{count}}개는 모두에게 열리지 않도록 발급이 중단됩니다. 이미 받은 쿠폰은 그대로 쓸 수 있습니다.",
         "submit": "삭제",
         "submit_move": "옮기고 삭제"
     },
@@ -110,6 +111,7 @@
         "run": "실행",
         "running": "산정 중… {{processed}}/{{total}} ({{percent}}%)",
         "running_hint": "창을 닫아도 산정은 계속됩니다.",
+        "worker_missing": "이 작업을 처리할 큐 워커가 실행 중이 아니어서 산정이 시작되지 않고 있습니다. 서버에서 큐 워커를 실행하면 이어서 진행됩니다(환경설정 › 드라이버 › 큐 워커에서 확인).",
         "done": "산정이 끝났습니다 — 승급 {{promoted}} · 강등 {{demoted}} · 승인 대기 {{pending}}",
         "completed_toast": "등급 산정이 끝났습니다.",
         "failed": "산정이 중간에 실패했습니다. 잠시 뒤 다시 실행해 주세요. 이미 바뀐 회원 등급은 그대로 둡니다.",

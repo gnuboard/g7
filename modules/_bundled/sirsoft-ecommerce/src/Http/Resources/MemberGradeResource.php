@@ -48,6 +48,7 @@ class MemberGradeResource extends BaseApiResource
             'promotion_mileage' => $grade->promotion_mileage,
             'member_count' => $this->when($grade->getAttribute('member_count') !== null, fn () => (int) $grade->getAttribute('member_count')),
             'restricted_product_count' => $this->when($grade->getAttribute('restricted_product_count') !== null, fn () => (int) $grade->getAttribute('restricted_product_count')),
+            'sole_target_coupon_count' => $this->when($grade->getAttribute('sole_target_coupon_count') !== null, fn () => (int) $grade->getAttribute('sole_target_coupon_count')),
             'discount_rules' => $this->when($grade->relationLoaded('discountRules'), fn () => $grade->discountRules->map(fn (GradeDiscountRule $rule) => [
                 'id' => (int) $rule->id,
                 'grade_id' => (int) $rule->grade_id,

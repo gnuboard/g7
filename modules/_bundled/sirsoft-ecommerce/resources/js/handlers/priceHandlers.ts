@@ -6,6 +6,7 @@
  */
 
 import type { ActionContext } from '../types';
+import { decimalPlacesOf, toDecimalPlaces } from './calculateCurrencyPrices';
 
 // Logger 설정 (G7Core 초기화 전에도 동작하도록 폴백 포함)
 const logger = ((window as any).G7Core?.createLogger?.('Ecom:Price')) ?? {
@@ -20,6 +21,9 @@ interface Currency {
     symbol?: string;
     is_default?: boolean;
     base_unit?: number;
+    rounding_unit?: string;
+    rounding_method?: string;
+    decimal_places?: number;
 }
 
 /**
@@ -59,29 +63,29 @@ interface ActionWithParams {
 /**
  * 환율 기반 가격을 계산합니다.
  *
+ * 그 통화의 끝자리 설정(rounding_unit·rounding_method)으로 처리한 뒤 소수 자릿수(decimal_places)까지 남긴다 —
+ * 상품 옵션 환산(`convertCurrencyPrice`)·서버 환산과 같은 규칙이다. 종전에는 늘 정수로 반올림해 달러·유로 같은 소수 통화의
+ * 센트가 사라졌다(N2).
+ *
  * @param basePrice 기준 통화 가격
- * @param exchangeRate 환율
- * @param roundingMethod 반올림 방법 ('round', 'ceil', 'floor')
+ * @param currency 환산할 통화 설정
+ * @param roundingMethod 통화에 끝자리 방법이 없을 때 쓸 방법 ('round', 'ceil', 'floor')
  * @param baseUnit 기본 통화 base_unit (환율 분모)
  * @returns 변환된 가격
  */
-function calculateCurrencyPrice(
+export function calculateCurrencyPrice(
     basePrice: number,
-    exchangeRate: number,
+    currency: Currency,
     roundingMethod: string,
     baseUnit: number
 ): number {
-    const converted = (basePrice / baseUnit) * exchangeRate;
+    const converted = (basePrice / baseUnit) * (currency.exchange_rate ?? 1);
+    const unit = parseFloat(currency.rounding_unit || '0.01') || 0.01;
+    const method = currency.rounding_method || roundingMethod;
+    const divided = converted / unit;
+    const rounded = (method === 'ceil' ? Math.ceil(divided) : method === 'floor' ? Math.floor(divided) : Math.round(divided)) * unit;
 
-    switch (roundingMethod) {
-        case 'ceil':
-            return Math.ceil(converted);
-        case 'floor':
-            return Math.floor(converted);
-        case 'round':
-        default:
-            return Math.round(converted);
-    }
+    return toDecimalPlaces(rounded, decimalPlacesOf(currency));
 }
 
 /**
@@ -134,8 +138,7 @@ export function updatePriceHandler(
         const baseUnit = resolveDefaultBaseUnit(currencies, defaultCurrency);
         currencies.forEach((curr: Currency) => {
             if (curr.code !== defaultCurrency) {
-                const exchangeRate = curr.exchange_rate ?? 1;
-                const convertedValue = calculateCurrencyPrice(value, exchangeRate, roundingMethod, baseUnit);
+                const convertedValue = calculateCurrencyPrice(value, curr, roundingMethod, baseUnit);
 
                 newPrices[curr.code] = {
                     ...(newPrices[curr.code] || {}),

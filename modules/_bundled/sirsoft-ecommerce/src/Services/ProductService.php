@@ -1662,7 +1662,7 @@ class ProductService
         foreach ($values as $index => $valueData) {
             $group->values()->create([
                 'name' => $valueData['name'],
-                'price_adjustment' => max(0, (int) ($valueData['price_adjustment'] ?? 0)),
+                'price_adjustment' => max(0, (float) ($valueData['price_adjustment'] ?? 0)),
                 'is_default' => $valueData['is_default'] ?? false,
                 'is_active' => $valueData['is_active'] ?? true,
                 'allow_custom_text' => $valueData['allow_custom_text'] ?? false,
@@ -1743,7 +1743,7 @@ class ProductService
         foreach ($values as $index => $valueData) {
             $payload = [
                 'name' => $valueData['name'],
-                'price_adjustment' => max(0, (int) ($valueData['price_adjustment'] ?? 0)),
+                'price_adjustment' => max(0, (float) ($valueData['price_adjustment'] ?? 0)),
                 'is_default' => $valueData['is_default'] ?? false,
                 'is_active' => $valueData['is_active'] ?? true,
                 'allow_custom_text' => $valueData['allow_custom_text'] ?? false,

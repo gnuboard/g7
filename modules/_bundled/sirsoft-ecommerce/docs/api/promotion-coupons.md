@@ -21,7 +21,7 @@
 <!-- @generated:start:api.modules.sirsoft-ecommerce.admin.promotion-coupons.index -->
 - **라우트명**: `api.modules.sirsoft-ecommerce.admin.promotion-coupons.index`
 - **컨트롤러**: `Modules\Sirsoft\Ecommerce\Http\Controllers\Admin\CouponController@index`
-- **인증/권한**: `auth:sanctum` + `permission:sirsoft-ecommerce.promotion-coupon.read`
+- **인증/권한**: `auth:sanctum` + `admin` + `permission:admin,sirsoft-ecommerce.promotion-coupon.read`
 
 **요청 파라미터**
 
@@ -195,7 +195,7 @@ HTTP/1.1 200
 <!-- @generated:start:api.modules.sirsoft-ecommerce.admin.promotion-coupons.store -->
 - **라우트명**: `api.modules.sirsoft-ecommerce.admin.promotion-coupons.store`
 - **컨트롤러**: `Modules\Sirsoft\Ecommerce\Http\Controllers\Admin\CouponController@store`
-- **인증/권한**: `auth:sanctum` + `permission:sirsoft-ecommerce.promotion-coupon.create`
+- **인증/권한**: `auth:sanctum` + `admin` + `permission:admin,sirsoft-ecommerce.promotion-coupon.create`
 
 **요청 파라미터**
 
@@ -444,7 +444,7 @@ HTTP/1.1 201
 <!-- @generated:start:api.modules.sirsoft-ecommerce.admin.promotion-coupons.bulk-status -->
 - **라우트명**: `api.modules.sirsoft-ecommerce.admin.promotion-coupons.bulk-status`
 - **컨트롤러**: `Modules\Sirsoft\Ecommerce\Http\Controllers\Admin\CouponController@bulkUpdateStatus`
-- **인증/권한**: `auth:sanctum` + `permission:sirsoft-ecommerce.promotion-coupon.update`
+- **인증/권한**: `auth:sanctum` + `admin` + `permission:admin,sirsoft-ecommerce.promotion-coupon.update`
 
 **요청 파라미터**
 
@@ -511,7 +511,7 @@ HTTP/1.1 200
 <!-- @generated:start:api.modules.sirsoft-ecommerce.admin.promotion-coupons.destroy -->
 - **라우트명**: `api.modules.sirsoft-ecommerce.admin.promotion-coupons.destroy`
 - **컨트롤러**: `Modules\Sirsoft\Ecommerce\Http\Controllers\Admin\CouponController@destroy`
-- **인증/권한**: `auth:sanctum` + `permission:sirsoft-ecommerce.promotion-coupon.delete`
+- **인증/권한**: `auth:sanctum` + `admin` + `permission:admin,sirsoft-ecommerce.promotion-coupon.delete`
 
 **요청 파라미터**
 
@@ -555,20 +555,20 @@ HTTP/1.1 200
 | 상태코드 | 의미 | 발생 조건 |
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
-| 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.promotion-coupon.delete`)이 없는 경우 |
-| 404 | Not Found | path 파라미터에 해당하는 리소스가 없는 경우 |
+| 400 | Bad Request | `{id}` 에 해당하는 쿠폰이 없는 경우 (`CouponOperationException` — 메시지 `exceptions.operation_failed`: "작업 처리 중 오류가 발생했습니다.") |
+| 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.promotion-coupon.delete`)이 없거나, 대상 쿠폰이 요청자의 **스코프 밖**인 경우 (`auth.scope_denied`) |
 | 500 | Internal Server Error | 서버 내부 오류 — 도메인 규칙 위반이 아닌 예외(인프라 장애·코드 결함)는 4xx 로 뭉개지 않고 500 으로 구분한다 |
 
 <!-- @generated:end -->
 
-**설명** 관리자가 프로모션 쿠폰(정의) 1건을 삭제합니다. `permission:sirsoft-ecommerce.promotion-coupon.delete` 권한이 필요하며, `CouponService::deleteCoupon()`이 삭제를 수행합니다(쿠폰 모델은 소프트 삭제 대상). 이미 발급된 내역이 있는 등 도메인 제약으로 삭제가 실패하면 400 오류로 응답합니다.
+**설명** 관리자가 프로모션 쿠폰(정의) 1건을 삭제합니다. `permission:sirsoft-ecommerce.promotion-coupon.delete` 권한이 필요하며, `CouponService::deleteCoupon()`이 삭제를 수행합니다(쿠폰 모델은 소프트 삭제 대상). 대상 쿠폰이 없으면 400(`exceptions.operation_failed`)으로 응답합니다 — 발급 내역이 있어도 삭제는 막지 않으며, 연결된 상품·카테고리·기획전 쿠폰 구역 연결을 함께 지웁니다.
 
 
 ### GET /api/modules/sirsoft-ecommerce/admin/promotion-coupons/{id}
 <!-- @generated:start:api.modules.sirsoft-ecommerce.admin.promotion-coupons.show -->
 - **라우트명**: `api.modules.sirsoft-ecommerce.admin.promotion-coupons.show`
 - **컨트롤러**: `Modules\Sirsoft\Ecommerce\Http\Controllers\Admin\CouponController@show`
-- **인증/권한**: `auth:sanctum` + `permission:sirsoft-ecommerce.promotion-coupon.read`
+- **인증/권한**: `auth:sanctum` + `admin` + `permission:admin,sirsoft-ecommerce.promotion-coupon.read`
 
 **요청 파라미터**
 
@@ -635,22 +635,22 @@ _예시는 대표 필드만 발췌한 축약본입니다. 전체 필드는 생�
 <!-- @generated:start:api.modules.sirsoft-ecommerce.admin.promotion-coupons.update -->
 - **라우트명**: `api.modules.sirsoft-ecommerce.admin.promotion-coupons.update`
 - **컨트롤러**: `Modules\Sirsoft\Ecommerce\Http\Controllers\Admin\CouponController@update`
-- **인증/권한**: `auth:sanctum` + `permission:sirsoft-ecommerce.promotion-coupon.update`
+- **인증/권한**: `auth:sanctum` + `admin` + `permission:admin,sirsoft-ecommerce.promotion-coupon.update`
 
 **요청 파라미터**
 
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
 | id | path | integer | 예 | — | 대상 리소스의 식별자 |
-| name | body | array | 예 | — | 대상의 이름/명칭 |
+| name | body | array | 아니오 (보내면 필수값) | — | 대상의 이름/명칭 |
 | description | body | array | 아니오 | — | 설명 |
-| target_type | body | string | 예 | `product_amount`, `order_amount`, `shipping_fee` | 적용대상(할인 기준): 상품금액/주문금액/배송비 |
-| discount_type | body | string | 예 | `fixed`, `rate` | 혜택유형: fixed(정액 금액), rate(정률 %) |
-| discount_value | body | number | 예 | min 1 | 혜택값 (정액이면 할인 금액, 정률이면 1~100 할인율 %) |
+| target_type | body | string | 아니오 (보내면 필수값) | `product_amount`, `order_amount`, `shipping_fee` | 적용대상(할인 기준): 상품금액/주문금액/배송비 |
+| discount_type | body | string | 아니오 (보내면 필수값) | `fixed`, `rate` | 혜택유형: fixed(정액 금액), rate(정률 %) |
+| discount_value | body | number | 아니오 (보내면 필수값) | min 1 | 혜택값 (정액이면 할인 금액, 정률이면 1~100 할인율 %) |
 | discount_max_amount | body | number | 아니오 | min 0 | 최대 할인액 (정률·정액 공통 상한 금액, 비우면 무제한) |
 | min_order_amount | body | number | 아니오 | min 0 | 쿠폰 적용 최소 주문금액 (미입력 시 0=제한 없음) |
-| issue_method | body | string | 예 | `direct`, `download`, `auto`, `auto_apply` | 발급방법: direct(직접발급), download(다운로드), auto(자동 발급 — 가입·첫구매·생일·등급 조건에 맞으면 쿠폰함에 넣어 준다), auto_apply(자동 적용 — 다운로드·발급 없이 조건이 맞는 주문서에 저절로 붙는다, 1.5.0). `auto_apply` 로 만들거나 바꾸려면 권한 `sirsoft-ecommerce.promotion-coupon.auto-apply` 가 있어야 하며(없으면 422 `issue_method`), 이때 발급조건은 `manual`, 유효기간은 적용 기간(`period`)으로 채워지고 발급 알림은 꺼진다 |
-| issue_condition | body | string | 예 | `manual`, `signup`, `first_purchase`, `birthday`, `grade_periodic`, `grade_promotion` | 발급조건: manual(수동), signup(회원가입), first_purchase(첫구매), birthday(생일), grade_periodic(등급 정기 지급, 1.5.0), grade_promotion(승급 축하, 1.5.0). `grade_periodic` 은 `periodic_cycle` 이 있어야 한다 |
+| issue_method | body | string | 아니오 (보내면 필수값) | `direct`, `download`, `auto`, `auto_apply` | 발급방법: direct(직접발급), download(다운로드), auto(자동 발급 — 가입·첫구매·생일·등급 조건에 맞으면 쿠폰함에 넣어 준다), auto_apply(자동 적용 — 다운로드·발급 없이 조건이 맞는 주문서에 저절로 붙는다, 1.5.0). `auto_apply` 로 만들거나 바꾸려면 권한 `sirsoft-ecommerce.promotion-coupon.auto-apply` 가 있어야 하며(없으면 422 `issue_method`), 이때 발급조건은 `manual`, 유효기간은 적용 기간(`period`)으로 채워지고 발급 알림은 꺼진다 |
+| issue_condition | body | string | 아니오 (보내면 필수값) | `manual`, `signup`, `first_purchase`, `birthday`, `grade_periodic`, `grade_promotion` | 발급조건: manual(수동), signup(회원가입), first_purchase(첫구매), birthday(생일), grade_periodic(등급 정기 지급, 1.5.0), grade_promotion(승급 축하, 1.5.0). `grade_periodic` 은 `periodic_cycle` 이 있어야 한다 |
 | target_grade_ids | body | integer[] | 아니오 | 최대 20개, 회원 등급 ID | 대상 등급(1.5.0). 비우면 `null` = 모든 회원·비회원. 다운로드·사용·자동 적용 판정에 쓴다 |
 | conditions | body | object | 아니오 | — | 공통 사용 조건(1.5.0) — 자동 적용·일반 쿠폰 모두 주문이 이 조건에 맞을 때만 쓴다 |
 | allow_on_sale_discounted | body | boolean | 아니오 | — | 판매가 할인(타임세일·기획전·등급)이 걸린 상품에도 쓸 수 있는지(1.5.0, 기본 true). false 면 그 줄에 상품쿠폰이 붙지 않는다 |
@@ -658,10 +658,10 @@ _예시는 대표 필드만 발췌한 축약본입니다. 전체 필드는 생�
 | first_purchase_trigger_status | body | string | 아니오 | `payment_complete`, `preparing`, `shipping`, `delivered`, `confirmed` | 첫구매 쿠폰의 발급 시점 주문 상태(1.4.1). `issue_condition=first_purchase` 일 때만 의미가 있고, 등록에서 비우면 `confirmed` 로 채운다. 다른 조건이면 null 로 바뀐다 |
 | notify_enabled | body | boolean | 아니오 | — | 발급 알림 사용(1.4.1). 켜면 이 쿠폰 전용 알림 종류 `coupon_issued.{id}` 를 만든다. `issue_method=download` 면 false 로 바뀐다. 문자열 `"true"`/`"1"` 도 수용 |
 | notify_marketing_only | body | boolean | 아니오 | — | 광고성 안내(1.4.1). 켜면 제목에 「(광고) 」가 붙고 메일·문자·알림톡은 마케팅 수신 동의 회원에게만 간다(미동의 회원은 사이트 알림만). 1.4.2 부터 이 쿠폰의 발급 메일은 광고성 메일로 표시되어 원클릭 수신거부 헤더와 본문 수신거부 안내가 붙는다(마케팅 플러그인이 켜져 있을 때, 템플릿 변수 `{unsubscribe_url}`) |
-| issue_status | body | string | 예 | `issuing`, `stopped` | 발급상태: issuing(발급중), stopped(발급중단) |
+| issue_status | body | string | 아니오 (보내면 필수값) | `issuing`, `stopped` | 발급상태: issuing(발급중), stopped(발급중단) |
 | total_quantity | body | integer | 아니오 | min 1 | 총 발급 수량 (미입력 시 무제한) |
-| per_user_limit | body | integer | 예 | min 0 | 회원 1인당 발급 제한 수량 (0=무제한) |
-| valid_type | body | string | 예 | `period`, `days_from_issue` | 유효기간 유형: period(기간 지정, valid_from/valid_to 필수), days_from_issue(발급일로부터 N일, valid_days 필수) |
+| per_user_limit | body | integer | 아니오 (보내면 필수값) | min 0 | 회원 1인당 발급 제한 수량 (0=무제한) |
+| valid_type | body | string | 아니오 (보내면 필수값) | `period`, `days_from_issue` | 유효기간 유형: period(기간 지정, valid_from/valid_to 필수), days_from_issue(발급일로부터 N일, valid_days 필수) |
 | valid_days | body | integer | 아니오 | min 1 | 발급일로부터 유효 일수 (valid_type=days_from_issue 시 필수) |
 | valid_from | body | date | 아니오 | — | 유효기간 시작일 (valid_type=period 시 필수) |
 | valid_to | body | date | 아니오 | — | 유효기간 종료일 (valid_type=period 시 필수, valid_from 이후) |
@@ -874,21 +874,20 @@ HTTP/1.1 200
 | --- | --- | --- |
 | 400 | Bad Request | 수정 처리 중 예외 발생 시 (`exceptions.operation_failed`: "작업 처리 중 오류가 발생했습니다.") — 대상 쿠폰 미존재도 이 경로로 응답 |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
-| 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.promotion-coupon.update`)이 없는 경우 |
-| 404 | Not Found | path 파라미터에 해당하는 리소스가 없는 경우 |
+| 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.promotion-coupon.update`)이 없거나, 대상 쿠폰이 요청자의 **스코프 밖**인 경우 (`auth.scope_denied`) |
 | 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 | 500 | Internal Server Error | 서버 내부 오류 — 도메인 규칙 위반이 아닌 예외(인프라 장애·코드 결함)는 4xx 로 뭉개지 않고 500 으로 구분한다 |
 
 <!-- @generated:end -->
 
-**설명** 관리자가 기존 프로모션 쿠폰(정의)의 내용을 수정합니다. `permission:sirsoft-ecommerce.promotion-coupon.update` 권한이 필요하며, 생성과 동일한 필드 집합(쿠폰명·혜택·발급 조건·유효/발급 기간·적용 범위 등)을 받아 `CouponService::updateCoupon()`이 전체 갱신합니다. `target_scope` 변경 시 그에 맞는 상품/카테고리 배열을 함께 보내야 하며, 대상 쿠폰이 없으면 404, 갱신 실패 시 400 을 반환합니다. 확장은 `sirsoft-ecommerce.coupon.update_validation_rules` 필터로 검증 규칙을 추가할 수 있습니다. 다국어 `name` 에서 사이트 기본 언어(환경설정 「기본 언어」) 값을 비우면 422 오류가 칸 이름과 언어 이름을 함께 알립니다(「쿠폰명의 한국어(ko) 값은 필수입니다.」 / "The English (en) value of the Coupon Name field is required."). 자동 발급(`issue_method=auto`, 1.5.0 에서 이름을 「자동발급」→「자동 발급」으로 바꿈)은 조건이 `signup`·`first_purchase`·`birthday`·`grade_periodic`·`grade_promotion` 이어야 하고 직접·다운로드·자동 적용(`auto_apply`)은 `manual` 이어야 하며(어긋나면 422), 자동 적용 쿠폰을 만들거나 바꾸려면 권한 `sirsoft-ecommerce.promotion-coupon.auto-apply` 가 필요하고(없으면 422 `issue_method`), `grade_periodic` 은 `periodic_cycle` 이 없으면 422 이며, 자동 발급의 `per_user_limit` 은 0 으로 고정된다(1.4.1). 응답에는 `first_purchase_trigger_status`·`notify_enabled`·`notify_marketing_only`·`notification_type`(`coupon_issued.{id}`)·`birthday_field_configured`(생일 항목 지정 여부)가 실린다 — 회원용 응답에는 이 칸들이 실리지 않는다.
+**설명** 관리자가 기존 프로모션 쿠폰(정의)의 내용을 수정합니다. `permission:sirsoft-ecommerce.promotion-coupon.update` 권한이 필요하며, 생성과 동일한 필드 집합(쿠폰명·혜택·발급 조건·유효/발급 기간·적용 범위 등)을 받아 `CouponService::updateCoupon()`이 갱신합니다 — 필수 칸도 `sometimes` 규칙이라 보낸 칸만 검증·반영하며, 보낸 칸은 비울 수 없습니다. `target_scope` 변경 시 그에 맞는 상품/카테고리 배열을 함께 보내야 하며, 대상 쿠폰이 없거나 도메인 규칙 위반이면 400(`exceptions.operation_failed`)을 반환합니다. 확장은 `sirsoft-ecommerce.coupon.update_validation_rules` 필터로 검증 규칙을 추가할 수 있습니다. 다국어 `name` 에서 사이트 기본 언어(환경설정 「기본 언어」) 값을 비우면 422 오류가 칸 이름과 언어 이름을 함께 알립니다(「쿠폰명의 한국어(ko) 값은 필수입니다.」 / "The English (en) value of the Coupon Name field is required."). 자동 발급(`issue_method=auto`, 1.5.0 에서 이름을 「자동발급」→「자동 발급」으로 바꿈)은 조건이 `signup`·`first_purchase`·`birthday`·`grade_periodic`·`grade_promotion` 이어야 하고 직접·다운로드·자동 적용(`auto_apply`)은 `manual` 이어야 하며(어긋나면 422), 자동 적용 쿠폰을 만들거나 바꾸려면 권한 `sirsoft-ecommerce.promotion-coupon.auto-apply` 가 필요하고(없으면 422 `issue_method`), `grade_periodic` 은 `periodic_cycle` 이 없으면 422 이며, 자동 발급의 `per_user_limit` 은 0 으로 고정된다(1.4.1). 응답에는 `first_purchase_trigger_status`·`notify_enabled`·`notify_marketing_only`·`notification_type`(`coupon_issued.{id}`)·`birthday_field_configured`(생일 항목 지정 여부)가 실린다 — 회원용 응답에는 이 칸들이 실리지 않는다.
 
 
 ### POST /api/modules/sirsoft-ecommerce/admin/promotion-coupons/{id}/issue-direct
 <!-- @generated:start:api.modules.sirsoft-ecommerce.admin.promotion-coupons.issue-direct -->
 - **라우트명**: `api.modules.sirsoft-ecommerce.admin.promotion-coupons.issue-direct`
 - **컨트롤러**: `Modules\Sirsoft\Ecommerce\Http\Controllers\Admin\CouponController@issueDirect`
-- **인증/권한**: `auth:sanctum` + `permission:sirsoft-ecommerce.promotion-coupon.update`
+- **인증/권한**: `auth:sanctum` + `admin` + `permission:admin,sirsoft-ecommerce.promotion-coupon.update`
 
 **요청 파라미터**
 
@@ -920,9 +919,10 @@ _단건 응답: `data` 객체의 필드 (`CouponService::issueDirectly()` 반환
 | 필드 | 타입 | 실측 예시값 | 용도/설명 |
 | --- | --- | --- | --- |
 | issued | integer | `2` | 실제로 발급에 성공한 회원 수 |
-| skipped | array | `[{"user_id":15,"reason":"1인당 발급 가능 수량을 초과했습니다."}]` | 발급이 건너뛰어진 회원 목록 (전체 롤백 없이 회원 단위로 누적) |
+| skipped | array | `[{"user_id":15,"reason":"download_limit_exceeded","message":"쿠폰 다운로드 제한 횟수를 초과했습니다."}]` | 발급이 건너뛰어진 회원 목록 (전체 롤백 없이 회원 단위로 누적) |
 | skipped[].user_id | integer | `15` | 건너뛴 회원의 내부 회원 ID |
-| skipped[].reason | string | `1인당 발급 가능 수량을 초과했습니다.` | 건너뛴 사유 (발급 검증 예외 메시지 원문) |
+| skipped[].reason | string | `download_limit_exceeded` | 건너뛴 사유 코드 (`CouponNotIssuableException` 사유 식별자 — 쿠폰 일괄 받기와 같은 체계. 그 밖의 예외는 `operation_failed`) |
+| skipped[].message | string | `쿠폰 다운로드 제한 횟수를 초과했습니다.` | 건너뛴 사유 문구 (예외 메시지) |
 
 **응답 예시**
 
@@ -939,7 +939,8 @@ HTTP/1.1 200
         "skipped": [
             {
                 "user_id": 15,
-                "reason": "1인당 발급 가능 수량을 초과했습니다."
+                "reason": "download_limit_exceeded",
+                "message": "쿠폰 다운로드 제한 횟수를 초과했습니다."
             }
         ]
     }
@@ -952,10 +953,9 @@ HTTP/1.1 200
 
 | 상태코드 | 의미 | 발생 조건 |
 | --- | --- | --- |
-| 400 | Bad Request | 쿠폰 미존재 또는 쿠폰 자체가 발급 불가 상태(발급중단/기간 외/수량 소진 등)여서 전원 차단된 경우 (`exceptions.operation_failed`) |
+| 400 | Bad Request | 쿠폰 미존재(`CouponOperationException` — `exceptions.operation_failed`), 또는 쿠폰 자체가 발급 불가 상태(발급중단/기간 외/수량 소진 등)여서 전원 차단된 경우(`CouponNotIssuableException` — 사유별 `messages.coupon.{사유}` 문구) |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
-| 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.promotion-coupon.update`)이 없는 경우 |
-| 404 | Not Found | path 파라미터에 해당하는 리소스가 없는 경우 |
+| 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.promotion-coupon.update`)이 없거나, 대상 쿠폰이 요청자의 **스코프 밖**인 경우 (`auth.scope_denied`) |
 | 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 | 500 | Internal Server Error | 서버 내부 오류 — 도메인 규칙 위반이 아닌 예외(인프라 장애·코드 결함)는 4xx 로 뭉개지 않고 500 으로 구분한다 |
 
@@ -968,7 +968,7 @@ HTTP/1.1 200
 <!-- @generated:start:api.modules.sirsoft-ecommerce.admin.promotion-coupons.issues -->
 - **라우트명**: `api.modules.sirsoft-ecommerce.admin.promotion-coupons.issues`
 - **컨트롤러**: `Modules\Sirsoft\Ecommerce\Http\Controllers\Admin\CouponController@issues`
-- **인증/권한**: `auth:sanctum` + `permission:sirsoft-ecommerce.promotion-coupon.read`
+- **인증/권한**: `auth:sanctum` + `admin` + `permission:admin,sirsoft-ecommerce.promotion-coupon.read`
 
 **요청 파라미터**
 
@@ -1070,7 +1070,6 @@ HTTP/1.1 200
 | 400 | Bad Request | `{id}` 에 해당하는 쿠폰이 없는 경우 (`sirsoft-ecommerce::exceptions.coupon_not_found`) |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.promotion-coupon.read`)이 없거나, 대상 쿠폰이 요청자의 **스코프 밖**인 경우 (`auth.scope_denied`) |
-| 404 | Not Found | path 파라미터에 해당하는 리소스가 없는 경우 |
 | 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 | 500 | Internal Server Error | 서버 내부 오류 — 도메인 규칙 위반이 아닌 예외(인프라 장애·코드 결함)는 4xx 로 뭉개지 않고 500 으로 구분한다 |
 
@@ -1083,7 +1082,7 @@ HTTP/1.1 200
 <!-- @generated:start:api.modules.sirsoft-ecommerce.admin.promotion-coupons.issues.cancel -->
 - **라우트명**: `api.modules.sirsoft-ecommerce.admin.promotion-coupons.issues.cancel`
 - **컨트롤러**: `Modules\Sirsoft\Ecommerce\Http\Controllers\Admin\CouponController@cancelIssue`
-- **인증/권한**: `auth:sanctum` + `permission:sirsoft-ecommerce.promotion-coupon.update`
+- **인증/권한**: `auth:sanctum` + `admin` + `permission:admin,sirsoft-ecommerce.promotion-coupon.update`
 
 **요청 파라미터**
 
@@ -1161,14 +1160,13 @@ HTTP/1.1 200
 
 | 상태코드 | 의미 | 발생 조건 |
 | --- | --- | --- |
-| 400 | Bad Request | 발급 내역 미존재(쿠폰-발급 조합 불일치 포함) 또는 미사용(available) 상태가 아니어서 취소 불가한 경우. `error.detail` 에 사유 원문("쿠폰 발급 내역을 찾을 수 없습니다." / "미사용 상태의 발급 건만 취소할 수 있습니다.")이 담김 |
+| 400 | Bad Request | 발급 내역 미존재(쿠폰-발급 조합 불일치 포함) 또는 미사용(available) 상태가 아니어서 취소 불가한 경우. 사유 문구("쿠폰 발급 내역을 찾을 수 없습니다." / "미사용 상태의 발급 건만 취소할 수 있습니다.")가 `message` 에 담긴다 (`errors` 없음) |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.promotion-coupon.update`)이 없거나, 대상 쿠폰이 요청자의 **스코프 밖**인 경우 (`auth.scope_denied`) |
-| 404 | Not Found | path 파라미터에 해당하는 리소스가 없는 경우 |
 | 500 | Internal Server Error | 서버 내부 오류 — 도메인 규칙 위반이 아닌 예외(인프라 장애·코드 결함)는 4xx 로 뭉개지 않고 500 으로 구분한다 |
 
 <!-- @generated:end -->
 
-**설명** 관리자가 특정 쿠폰의 발급 내역 1건을 취소 처리합니다. 대상은 쿠폰 ID(`id`)와 발급 내역 ID(`issueId`) 조합으로 지정하고 `permission:sirsoft-ecommerce.promotion-coupon.update` 권한이 필요하며, `CouponService::cancelIssue()`가 미사용 발급 건만 취소합니다. 이미 사용된 발급 건 등 취소 불가 사유는 예외 메시지(`detail`)로 관리자에게 그대로 노출되어 400 으로 응답합니다.
+**설명** 관리자가 특정 쿠폰의 발급 내역 1건을 취소 처리합니다. 대상은 쿠폰 ID(`id`)와 발급 내역 ID(`issueId`) 조합으로 지정하고 `permission:sirsoft-ecommerce.promotion-coupon.update` 권한이 필요하며, `CouponService::cancelIssue()`가 미사용 발급 건만 취소합니다. 이미 사용된 발급 건 등 취소 불가 사유는 예외의 메시지 키로 번역한 문구가 응답 `message` 에 담겨 400 으로 응답합니다.
 
 

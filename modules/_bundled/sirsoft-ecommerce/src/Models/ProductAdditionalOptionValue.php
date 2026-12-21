@@ -5,12 +5,13 @@ namespace Modules\Sirsoft\Ecommerce\Models;
 use App\Support\LocalizedValue;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Modules\Sirsoft\Ecommerce\Support\BaseMoney;
 
 /**
  * 상품 추가옵션 선택지 모델
  *
  * 추가옵션 그룹(ProductAdditionalOption)의 하위 선택지로,
- * 각 선택지는 KRW 기준 추가금(price_adjustment)을 보유합니다.
+ * 각 선택지는 기본 통화 기준 추가금(price_adjustment, 소수 통화는 센트까지)을 보유합니다.
  */
 class ProductAdditionalOptionValue extends Model
 {
@@ -30,7 +31,7 @@ class ProductAdditionalOptionValue extends Model
     protected $casts = [
         'additional_option_id' => 'integer',
         'name' => 'array',
-        'price_adjustment' => 'integer',
+        'price_adjustment' => 'decimal:2',
         'mc_price_adjustment' => 'array',
         'is_default' => 'boolean',
         'is_active' => 'boolean',
@@ -73,11 +74,14 @@ class ProductAdditionalOptionValue extends Model
      * 고정된 값이 아니다. 표시통화가 기본통화와 다르면 그대로 쓰면 안 되고, 리소스의
      * `buildMultiCurrencyPriceAdjustments()` 로 환산한 값을 화면에 내보낸다.
      *
-     * @return int 기본 통화 기준 추가금
+     * 소수 통화(달러 등)의 센트까지 담는다 — 저장 칸은 decimal(15, 2).
+     *
+     * @return int|float 기본 통화 기준 추가금 (소수가 없으면 정수)
      */
-    public function getPriceAdjustment(): int
+    public function getPriceAdjustment(): int|float
     {
-        return (int) ($this->price_adjustment ?? 0);
+        // 소수 아래가 없으면 정수 형식 — 원화 스냅샷·응답이 3000.0 으로 실리지 않게(BaseMoney::tidy)
+        return BaseMoney::tidy($this->price_adjustment ?? 0);
     }
 
     /**

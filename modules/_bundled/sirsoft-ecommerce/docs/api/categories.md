@@ -21,7 +21,7 @@
 <!-- @generated:start:api.modules.sirsoft-ecommerce.admin.categories.index -->
 - **라우트명**: `api.modules.sirsoft-ecommerce.admin.categories.index`
 - **컨트롤러**: `Modules\Sirsoft\Ecommerce\Http\Controllers\Admin\CategoryController@index`
-- **인증/권한**: `auth:sanctum` + `permission:sirsoft-ecommerce.categories.read`
+- **인증/권한**: `auth:sanctum` + `admin` + `permission:admin,sirsoft-ecommerce.categories.read`
 
 **요청 파라미터**
 
@@ -182,7 +182,7 @@ HTTP/1.1 200
 <!-- @generated:start:api.modules.sirsoft-ecommerce.admin.categories.store -->
 - **라우트명**: `api.modules.sirsoft-ecommerce.admin.categories.store`
 - **컨트롤러**: `Modules\Sirsoft\Ecommerce\Http\Controllers\Admin\CategoryController@store`
-- **인증/권한**: `auth:sanctum` + `permission:sirsoft-ecommerce.categories.create`
+- **인증/권한**: `auth:sanctum` + `admin` + `permission:admin,sirsoft-ecommerce.categories.create`
 
 **요청 파라미터**
 
@@ -320,16 +320,16 @@ HTTP/1.1 201
 <!-- @generated:start:api.modules.sirsoft-ecommerce.admin.categories.images.upload-temp -->
 - **라우트명**: `api.modules.sirsoft-ecommerce.admin.categories.images.upload-temp`
 - **컨트롤러**: `Modules\Sirsoft\Ecommerce\Http\Controllers\Admin\CategoryController@uploadImage`
-- **인증/권한**: `auth:sanctum` + `permission:sirsoft-ecommerce.categories.create|sirsoft-ecommerce.categories.update`
+- **인증/권한**: `auth:sanctum` + `admin` + `permission:admin,sirsoft-ecommerce.categories.create|sirsoft-ecommerce.categories.update,false`
 - **권한 메모(1.3.0)**: 임시 업로드는 등록 화면도 쓰므로 `categories.create` 또는 `categories.update`(OR) 로 판정한다.
 
 **요청 파라미터**
 
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
-| file | body | file | 예 | max 10240 | 업로드 파일 |
+| file | body | file | 예 | 이미지(`jpeg`, `png`, `jpg`, `gif`, `webp`), max 10240 | 업로드 파일 (svg 는 422) |
 | temp_key | body | string | 아니오 | UUID | 사전 업로드한 임시 이미지를 이 카테고리에 연결하기 위한 FileUploader temp_key |
-| collection | body | string | 아니오 | max 100 | 첨부 컬렉션 그룹명 (첨부를 용도별로 묶는 키, 미지정 시 default) |
+| collection | body | string | 아니오 | max 100 | 첨부 컬렉션 그룹명 (첨부를 용도별로 묶는 키, 미지정 시 `main`) |
 | alt_text | body | array | 아니오 | — | 이미지 대체 텍스트 (접근성/이미지 미표시 시 대체 문구) |
 | alt_text.ko | body | string | 아니오 | max 255 | 이미지 대체 텍스트 (접근성/이미지 미표시 시 대체 문구) — `ko` 로케일 값 |
 | alt_text.en | body | string | 아니오 | max 255 | 이미지 대체 텍스트 (접근성/이미지 미표시 시 대체 문구) — `en` 로케일 값 |
@@ -380,12 +380,12 @@ _단건 응답: FileUploader 컴포넌트가 `response.data?.data` 형식을 기
 | 필드 | 타입 | 실측 예시값 | 용도/설명 |
 | --- | --- | --- | --- |
 | id | integer | `1` | 업로드된 카테고리 이미지의 기본 키 |
-| hash | string | `9f2c1b8e4a...` | 이미지 고유 해시 (다운로드 URL 식별자) |
+| hash | string | `9f2c1b8e4a7d` | 이미지 고유 해시 (영숫자 12자, 서빙 URL `category-image/{hash}` 식별자) |
 | original_filename | string | `banner.png` | 업로드 당시의 원본 파일명 |
 | mime_type | string | `image/png` | 파일 MIME 타입 |
 | size | integer | `102400` | 파일 크기 (바이트) |
 | size_formatted | string | `100 KB` | 사람이 읽기 쉬운 형식으로 변환한 파일 크기 |
-| download_url | string | `/api/modules/sirsoft-ecommerce/admin/categories/images/download/9f2c1b8e4a...` | 원본 URL — 공개 자산 디스크면 직접 주소(CDN), 아니면 API 서빙 경로 |
+| download_url | string | `/api/modules/sirsoft-ecommerce/category-image/9f2c1b8e4a7d` | 원본 URL — 공개 자산 디스크면 직접 주소(CDN), 아니면 API 서빙 경로 |
 | preview_url | string | `/api/modules/sirsoft-ecommerce/category-image/9f2c1b8e4a7d` | 썸네일 기준 URL — 항상 API 서빙 경로. 업로더 미리보기가 이 주소에 규격을 붙인다 |
 | order | integer | `1` | 이미지 표시 순서 (`sort_order`, 미설정 시 1) |
 | is_image | boolean | `true` | MIME 타입이 `image/` 로 시작하는지 여부 |
@@ -399,16 +399,16 @@ HTTP/1.1 201
 ```json
 {
     "success": true,
-    "message": "sirsoft-ecommerce::messages.category_images.uploaded",
+    "message": "이미지가 업로드되었습니다.",
     "data": {
         "data": {
             "id": 1,
-            "hash": "9f2c1b8e4a7d5c0361b2e8f4a9d7c015",
+            "hash": "9f2c1b8e4a7d",
             "original_filename": "banner.png",
             "mime_type": "image/png",
             "size": 102400,
             "size_formatted": "100 KB",
-            "download_url": "/api/modules/sirsoft-ecommerce/admin/categories/images/download/9f2c1b8e4a7d5c0361b2e8f4a9d7c015",
+            "download_url": "/api/modules/sirsoft-ecommerce/category-image/9f2c1b8e4a7d",
             "preview_url": "/api/modules/sirsoft-ecommerce/category-image/9f2c1b8e4a7d",
             "order": 1,
             "is_image": true
@@ -417,7 +417,7 @@ HTTP/1.1 201
 }
 ```
 
-> `message` 는 `sirsoft-ecommerce::messages.category_images.uploaded` 키를 사용하는데, 현재 모듈 `lang/ko/messages.php` 에 `category_images` 섹션이 정의되어 있지 않아 번역되지 않은 키 문자열이 그대로 반환됩니다.
+> `message` 는 `sirsoft-ecommerce::messages.category_images.uploaded` 키의 번역문(「이미지가 업로드되었습니다.」)입니다.
 
 **에러 응답**
 
@@ -426,19 +426,19 @@ HTTP/1.1 201
 | 400 | Bad Request | 파일 저장 중 도메인 규칙 위반 (대상 카테고리 부재 등 — `exceptions.category_not_found` 같은 예외별 구체 키로 응답) |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.categories.create\|sirsoft-ecommerce.categories.update`)이 없는 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지). `file` 은 필수이며 `jpeg,png,jpg,gif,svg,webp` 이미지만 허용, 최대 10MB |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지). `file` 은 필수이며 `jpeg,png,jpg,gif,webp` 이미지만 허용(`image` 규칙 — svg 는 422), 최대 10MB |
 | 500 | Internal Server Error | 서버 내부 오류 — 도메인 규칙 위반이 아닌 예외(인프라 장애·코드 결함)는 4xx 로 뭉개지 않고 500 으로 구분한다 |
 
 <!-- @generated:end -->
 
-**설명** 카테고리에 아직 귀속되지 않은 이미지를 임시로 업로드합니다. `auth:sanctum` + `sirsoft-ecommerce.categories.update` 권한이 필요하며, path에 `categoryId`가 없으므로 `CategoryImageService::upload()`가 `temp_key` 기준의 임시 이미지로 저장합니다. 카테고리 생성/수정 폼에서 저장 전에 이미지를 먼저 올릴 때 사용하며, 이후 store/update 요청에 같은 `temp_key`를 전달하면 해당 카테고리에 연결됩니다. 응답은 FileUploader 컴포넌트가 기대하는 `data.data` 형식으로 업로드 이미지의 id/hash/download_url 등을 201로 반환합니다.
+**설명** 카테고리에 아직 귀속되지 않은 이미지를 임시로 업로드합니다. `auth:sanctum` + `sirsoft-ecommerce.categories.create` 또는 `sirsoft-ecommerce.categories.update` 권한(OR)이 필요하며, path에 `categoryId`가 없으므로 `CategoryImageService::upload()`가 `temp_key` 기준의 임시 이미지로 저장합니다. 카테고리 생성/수정 폼에서 저장 전에 이미지를 먼저 올릴 때 사용하며, 이후 store/update 요청에 같은 `temp_key`를 전달하면 해당 카테고리에 연결됩니다. 응답은 FileUploader 컴포넌트가 기대하는 `data.data` 형식으로 업로드 이미지의 id/hash/download_url 등을 201로 반환합니다.
 
 
 ### PATCH /api/modules/sirsoft-ecommerce/admin/categories/images/reorder
 <!-- @generated:start:api.modules.sirsoft-ecommerce.admin.categories.images.reorder -->
 - **라우트명**: `api.modules.sirsoft-ecommerce.admin.categories.images.reorder`
 - **컨트롤러**: `Modules\Sirsoft\Ecommerce\Http\Controllers\Admin\CategoryController@reorderImages`
-- **인증/권한**: `auth:sanctum` + `permission:sirsoft-ecommerce.categories.update`
+- **인증/권한**: `auth:sanctum` + `admin` + `permission:admin,sirsoft-ecommerce.categories.update`
 
 **요청 파라미터**
 
@@ -477,11 +477,11 @@ HTTP/1.1 200
 ```json
 {
     "success": true,
-    "message": "sirsoft-ecommerce::messages.category_images.reordered"
+    "message": "이미지 순서가 변경되었습니다."
 }
 ```
 
-> `message` 는 `sirsoft-ecommerce::messages.category_images.reordered` 키를 사용하는데, 현재 모듈 `lang/ko/messages.php` 에 `category_images` 섹션이 정의되어 있지 않아 번역되지 않은 키 문자열이 그대로 반환됩니다.
+> `message` 는 `sirsoft-ecommerce::messages.category_images.reordered` 키의 번역문(「이미지 순서가 변경되었습니다.」)입니다.
 
 **에러 응답**
 
@@ -490,7 +490,7 @@ HTTP/1.1 200
 | 400 | Bad Request | 순서 갱신 처리 중 도메인 규칙 위반 (`exceptions.category_not_found` 같은 예외별 구체 키로 응답) |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.categories.update`)이 없는 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지). `order` 는 1건 이상 필수이며 각 항목에 정수 `id` 와 0 이상의 정수 `order` 가 필요 |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지). `order` 는 1건 이상 필수이며 각 항목에 정수 `id` 와 0 이상의 정수 `order` 가 필요 |
 | 500 | Internal Server Error | 서버 내부 오류 — 도메인 규칙 위반이 아닌 예외(인프라 장애·코드 결함)는 4xx 로 뭉개지 않고 500 으로 구분한다 |
 
 <!-- @generated:end -->
@@ -502,7 +502,7 @@ HTTP/1.1 200
 <!-- @generated:start:api.modules.sirsoft-ecommerce.admin.categories.images.delete -->
 - **라우트명**: `api.modules.sirsoft-ecommerce.admin.categories.images.delete`
 - **컨트롤러**: `Modules\Sirsoft\Ecommerce\Http\Controllers\Admin\CategoryController@deleteImage`
-- **인증/권한**: `auth:sanctum` + `permission:sirsoft-ecommerce.categories.update`
+- **인증/권한**: `auth:sanctum` + `admin` + `permission:admin,sirsoft-ecommerce.categories.update`
 
 **요청 파라미터**
 
@@ -532,11 +532,11 @@ HTTP/1.1 200
 ```json
 {
     "success": true,
-    "message": "sirsoft-ecommerce::messages.category_images.deleted"
+    "message": "이미지가 삭제되었습니다."
 }
 ```
 
-> `message` 는 `sirsoft-ecommerce::messages.category_images.deleted` 키를 사용하는데, 현재 모듈 `lang/ko/messages.php` 에 `category_images` 섹션이 정의되어 있지 않아 번역되지 않은 키 문자열이 그대로 반환됩니다.
+> `message` 는 `sirsoft-ecommerce::messages.category_images.deleted` 키의 번역문(「이미지가 삭제되었습니다.」)입니다.
 
 **에러 응답**
 
@@ -557,7 +557,7 @@ HTTP/1.1 200
 <!-- @generated:start:api.modules.sirsoft-ecommerce.admin.categories.reorder -->
 - **라우트명**: `api.modules.sirsoft-ecommerce.admin.categories.reorder`
 - **컨트롤러**: `Modules\Sirsoft\Ecommerce\Http\Controllers\Admin\CategoryController@reorder`
-- **인증/권한**: `auth:sanctum` + `permission:sirsoft-ecommerce.categories.update`
+- **인증/권한**: `auth:sanctum` + `admin` + `permission:admin,sirsoft-ecommerce.categories.update`
 
 **요청 파라미터**
 
@@ -604,7 +604,7 @@ HTTP/1.1 200
 }
 ```
 
-> `message` 는 `sirsoft-ecommerce::messages.categories.order_updated` 키를 사용하는데, 현재 모듈 `lang/ko/messages.php` 의 `categories` 섹션에 `order_updated` 키가 정의되어 있지 않아 번역되지 않은 키 문자열이 그대로 반환됩니다.
+> `message` 는 `sirsoft-ecommerce::messages.categories.order_updated` 키의 번역문(「카테고리 순서가 변경되었습니다.」)입니다.
 
 **에러 응답**
 
@@ -613,7 +613,7 @@ HTTP/1.1 200
 | 400 | Bad Request | 순서 갱신 트랜잭션 중 도메인 규칙 위반 (순환 참조·대상 부재 등 — 예외별 구체 키로 응답) |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.categories.update`)이 없는 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지). `parent_menus` / `child_menus` 중 최소 하나가 필요하며, 각 항목의 `id` 는 실제 존재하는 카테고리여야 하고 `order` 는 0 이상의 정수 |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지). `parent_menus` / `child_menus` 중 최소 하나가 필요하며, 각 항목의 `id` 는 실제 존재하는 카테고리여야 하고 `order` 는 0 이상의 정수 |
 | 500 | Internal Server Error | 서버 내부 오류 — 도메인 규칙 위반이 아닌 예외(인프라 장애·코드 결함)는 4xx 로 뭉개지 않고 500 으로 구분한다 |
 
 <!-- @generated:end -->
@@ -625,7 +625,7 @@ HTTP/1.1 200
 <!-- @generated:start:api.modules.sirsoft-ecommerce.admin.categories.tree -->
 - **라우트명**: `api.modules.sirsoft-ecommerce.admin.categories.tree`
 - **컨트롤러**: `Modules\Sirsoft\Ecommerce\Http\Controllers\Admin\CategoryController@tree`
-- **인증/권한**: `auth:sanctum` + `permission:sirsoft-ecommerce.categories.read`
+- **인증/권한**: `auth:sanctum` + `admin` + `permission:admin,sirsoft-ecommerce.categories.read`
 
 **요청 파라미터**
 
@@ -744,16 +744,16 @@ HTTP/1.1 200
 <!-- @generated:start:api.modules.sirsoft-ecommerce.admin.categories.images.upload -->
 - **라우트명**: `api.modules.sirsoft-ecommerce.admin.categories.images.upload`
 - **컨트롤러**: `Modules\Sirsoft\Ecommerce\Http\Controllers\Admin\CategoryController@uploadImage`
-- **인증/권한**: `auth:sanctum` + `permission:sirsoft-ecommerce.categories.update`
+- **인증/권한**: `auth:sanctum` + `admin` + `permission:admin,sirsoft-ecommerce.categories.update`
 
 **요청 파라미터**
 
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
 | categoryId | path | integer | 예 | — | 대상 category의 식별자 |
-| file | body | file | 예 | max 10240 | 업로드 파일 |
+| file | body | file | 예 | 이미지(`jpeg`, `png`, `jpg`, `gif`, `webp`), max 10240 | 업로드 파일 (svg 는 422) |
 | temp_key | body | string | 아니오 | UUID | 사전 업로드한 임시 이미지를 이 카테고리에 연결하기 위한 FileUploader temp_key |
-| collection | body | string | 아니오 | max 100 | 첨부 컬렉션 그룹명 (첨부를 용도별로 묶는 키, 미지정 시 default) |
+| collection | body | string | 아니오 | max 100 | 첨부 컬렉션 그룹명 (첨부를 용도별로 묶는 키, 미지정 시 `main`) |
 | alt_text | body | array | 아니오 | — | 이미지 대체 텍스트 (접근성/이미지 미표시 시 대체 문구) |
 | alt_text.ko | body | string | 아니오 | max 255 | 이미지 대체 텍스트 (접근성/이미지 미표시 시 대체 문구) — `ko` 로케일 값 |
 | alt_text.en | body | string | 아니오 | max 255 | 이미지 대체 텍스트 (접근성/이미지 미표시 시 대체 문구) — `en` 로케일 값 |
@@ -804,12 +804,12 @@ _단건 응답: FileUploader 컴포넌트가 `response.data?.data` 형식을 기
 | 필드 | 타입 | 실측 예시값 | 용도/설명 |
 | --- | --- | --- | --- |
 | id | integer | `1` | 업로드된 카테고리 이미지의 기본 키 |
-| hash | string | `9f2c1b8e4a...` | 이미지 고유 해시 (다운로드 URL 식별자) |
+| hash | string | `9f2c1b8e4a7d` | 이미지 고유 해시 (영숫자 12자, 서빙 URL `category-image/{hash}` 식별자) |
 | original_filename | string | `banner.png` | 업로드 당시의 원본 파일명 |
 | mime_type | string | `image/png` | 파일 MIME 타입 |
 | size | integer | `102400` | 파일 크기 (바이트) |
 | size_formatted | string | `100 KB` | 사람이 읽기 쉬운 형식으로 변환한 파일 크기 |
-| download_url | string | `/api/modules/sirsoft-ecommerce/admin/categories/images/download/9f2c1b8e4a...` | 원본 URL — 공개 자산 디스크면 직접 주소(CDN), 아니면 API 서빙 경로 |
+| download_url | string | `/api/modules/sirsoft-ecommerce/category-image/9f2c1b8e4a7d` | 원본 URL — 공개 자산 디스크면 직접 주소(CDN), 아니면 API 서빙 경로 |
 | preview_url | string | `/api/modules/sirsoft-ecommerce/category-image/9f2c1b8e4a7d` | 썸네일 기준 URL — 항상 API 서빙 경로. 업로더 미리보기가 이 주소에 규격을 붙인다 |
 | order | integer | `1` | 이미지 표시 순서 (`sort_order`, 미설정 시 1) |
 | is_image | boolean | `true` | MIME 타입이 `image/` 로 시작하는지 여부 |
@@ -823,16 +823,16 @@ HTTP/1.1 201
 ```json
 {
     "success": true,
-    "message": "sirsoft-ecommerce::messages.category_images.uploaded",
+    "message": "이미지가 업로드되었습니다.",
     "data": {
         "data": {
             "id": 2,
-            "hash": "1c47e9a5b60d38f27ea4c9d015b7e8f3",
+            "hash": "9f2c1b8e4a7d",
             "original_filename": "banner.png",
             "mime_type": "image/png",
             "size": 102400,
             "size_formatted": "100 KB",
-            "download_url": "/api/modules/sirsoft-ecommerce/admin/categories/images/download/1c47e9a5b60d38f27ea4c9d015b7e8f3",
+            "download_url": "/api/modules/sirsoft-ecommerce/category-image/9f2c1b8e4a7d",
             "preview_url": "/api/modules/sirsoft-ecommerce/category-image/9f2c1b8e4a7d",
             "order": 1,
             "is_image": true
@@ -841,7 +841,7 @@ HTTP/1.1 201
 }
 ```
 
-> `message` 는 `sirsoft-ecommerce::messages.category_images.uploaded` 키를 사용하는데, 현재 모듈 `lang/ko/messages.php` 에 `category_images` 섹션이 정의되어 있지 않아 번역되지 않은 키 문자열이 그대로 반환됩니다.
+> `message` 는 `sirsoft-ecommerce::messages.category_images.uploaded` 키의 번역문(「이미지가 업로드되었습니다.」)입니다.
 
 **에러 응답**
 
@@ -850,20 +850,20 @@ HTTP/1.1 201
 | 400 | Bad Request | 파일 저장 중 도메인 규칙 위반 (대상 카테고리 부재 등 — `exceptions.category_not_found` 같은 예외별 구체 키로 응답) |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.categories.update`)이 없는 경우 |
-| 404 | Not Found | path 파라미터에 해당하는 리소스가 없는 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지). `file` 은 필수이며 `jpeg,png,jpg,gif,svg,webp` 이미지만 허용, 최대 10MB |
+| 404 | Not Found | `categoryId` 가 숫자가 아니라 라우트가 맞지 않는 경우 (`where('categoryId', '[0-9]+')`) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지). `file` 은 필수이며 `jpeg,png,jpg,gif,webp` 이미지만 허용(`image` 규칙 — svg 는 422), 최대 10MB |
 | 500 | Internal Server Error | 서버 내부 오류 — 도메인 규칙 위반이 아닌 예외(인프라 장애·코드 결함)는 4xx 로 뭉개지 않고 500 으로 구분한다 |
 
 <!-- @generated:end -->
 
-**설명** 특정 카테고리(path의 `categoryId`)에 이미지 1건을 업로드해 즉시 귀속시킵니다. `auth:sanctum` + `sirsoft-ecommerce.categories.update` 권한이 필요하며, `CategoryImageService::upload()`가 `categoryId`와 함께 파일을 저장하므로 임시 업로드와 달리 해당 카테고리에 바로 연결됩니다. 대상 카테고리가 없으면 404를 반환하고, 응답은 FileUploader가 기대하는 `data.data` 형식으로 업로드 이미지 정보를 201로 반환합니다. 이미 존재하는 카테고리를 편집하며 이미지를 추가할 때 사용합니다.
+**설명** 특정 카테고리(path의 `categoryId`)에 이미지 1건을 업로드해 즉시 귀속시킵니다. `auth:sanctum` + `sirsoft-ecommerce.categories.update` 권한이 필요하며, `CategoryImageService::upload()`가 `categoryId`와 함께 파일을 저장하므로 임시 업로드와 달리 해당 카테고리에 바로 연결됩니다. 카테고리 존재를 따로 확인하지 않으므로 없는 `categoryId` 는 404 가 아니라 저장 단계(외래 키) 예외로 500 이 되고, 응답은 FileUploader가 기대하는 `data.data` 형식으로 업로드 이미지 정보를 201로 반환합니다. 이미 존재하는 카테고리를 편집하며 이미지를 추가할 때 사용합니다.
 
 
 ### DELETE /api/modules/sirsoft-ecommerce/admin/categories/{category}
 <!-- @generated:start:api.modules.sirsoft-ecommerce.admin.categories.destroy -->
 - **라우트명**: `api.modules.sirsoft-ecommerce.admin.categories.destroy`
 - **컨트롤러**: `Modules\Sirsoft\Ecommerce\Http\Controllers\Admin\CategoryController@destroy`
-- **인증/권한**: `auth:sanctum` + `permission:sirsoft-ecommerce.categories.delete`
+- **인증/권한**: `auth:sanctum` + `admin` + `permission:admin,sirsoft-ecommerce.categories.delete`
 
 **요청 파라미터**
 
@@ -923,7 +923,7 @@ HTTP/1.1 200
 <!-- @generated:start:api.modules.sirsoft-ecommerce.admin.categories.update -->
 - **라우트명**: `api.modules.sirsoft-ecommerce.admin.categories.update`
 - **컨트롤러**: `Modules\Sirsoft\Ecommerce\Http\Controllers\Admin\CategoryController@update`
-- **인증/권한**: `auth:sanctum` + `permission:sirsoft-ecommerce.categories.update`
+- **인증/권한**: `auth:sanctum` + `admin` + `permission:admin,sirsoft-ecommerce.categories.update`
 
 **요청 파라미터**
 
@@ -1052,20 +1052,20 @@ HTTP/1.1 200
 | 400 | Bad Request | 대상 카테고리가 없거나(`exceptions.category_not_found`) 수정 트랜잭션 중 도메인 규칙 위반 (예외별 구체 키로 응답) |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.categories.update`)이 없는 경우 |
-| 404 | Not Found | path 파라미터에 해당하는 리소스가 없는 경우 |
+| 404 | Not Found | path 파라미터 형식이 라우트에 매칭되지 않는 경우 (`whereNumber('category')`) |
 | 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 | 500 | Internal Server Error | 서버 내부 오류 — 도메인 규칙 위반이 아닌 예외(인프라 장애·코드 결함)는 4xx 로 뭉개지 않고 500 으로 구분한다 |
 
 <!-- @generated:end -->
 
-**설명** 기존 카테고리(path의 `category`)를 수정합니다. `auth:sanctum` + `sirsoft-ecommerce.categories.update` 권한이 필요하며, `CategoryService::updateCategory()`가 검증된 데이터로 갱신한 뒤 `CategoryResource`를 반환합니다. `name`과 `slug`는 필수이고, `parent_id`를 변경하면 계층 위치(path/depth)가 재계산됩니다. `temp_key`로 임시 업로드한 이미지를 이 시점에 연결할 수 있으며, 대상이 없거나 처리 중 예외가 발생하면 404 또는 400을 반환합니다. `sirsoft-ecommerce.category.update_validation_rules` 필터로 확장이 검증 규칙을 추가할 수 있습니다. `parent_id`에는 자기 자신이나 자신의 하위 카테고리를 지정할 수 없습니다 — 순환이 만들어지는 요청은 422(`parent_id`)로 거절됩니다. 다국어 `name` 에서 사이트 기본 언어(환경설정 「기본 언어」) 값을 비우면 422 오류가 칸 이름과 언어 이름을 함께 알립니다(「카테고리명의 한국어(ko) 값은 필수입니다.」 / "The English (en) value of the Category Name field is required.").
+**설명** 기존 카테고리(path의 `category`)를 수정합니다. `auth:sanctum` + `sirsoft-ecommerce.categories.update` 권한이 필요하며, `CategoryService::updateCategory()`가 검증된 데이터로 갱신한 뒤 `CategoryResource`를 반환합니다. `name`과 `slug`는 필수이고, `parent_id`를 변경하면 계층 위치(path/depth)가 재계산됩니다. `temp_key`로 임시 업로드한 이미지를 이 시점에 연결할 수 있으며, 대상이 없거나 도메인 규칙 위반이면 400(`category_not_found` 등 사유별 키), 그 밖의 예외는 500을 반환합니다. `sirsoft-ecommerce.category.update_validation_rules` 필터로 확장이 검증 규칙을 추가할 수 있습니다. `parent_id`에는 자기 자신이나 자신의 하위 카테고리를 지정할 수 없습니다 — 순환이 만들어지는 요청은 422(`parent_id`)로 거절됩니다. 다국어 `name` 에서 사이트 기본 언어(환경설정 「기본 언어」) 값을 비우면 422 오류가 칸 이름과 언어 이름을 함께 알립니다(「카테고리명의 한국어(ko) 값은 필수입니다.」 / "The English (en) value of the Category Name field is required.").
 
 
 ### GET /api/modules/sirsoft-ecommerce/admin/categories/{id}
 <!-- @generated:start:api.modules.sirsoft-ecommerce.admin.categories.show -->
 - **라우트명**: `api.modules.sirsoft-ecommerce.admin.categories.show`
 - **컨트롤러**: `Modules\Sirsoft\Ecommerce\Http\Controllers\Admin\CategoryController@show`
-- **인증/권한**: `auth:sanctum` + `permission:sirsoft-ecommerce.categories.read`
+- **인증/권한**: `auth:sanctum` + `admin` + `permission:admin,sirsoft-ecommerce.categories.read`
 
 **요청 파라미터**
 
@@ -1145,7 +1145,7 @@ HTTP/1.1 200
 <!-- @generated:start:api.modules.sirsoft-ecommerce.admin.categories.product-order.show -->
 - **라우트명**: `api.modules.sirsoft-ecommerce.admin.categories.product-order.show`
 - **컨트롤러**: `Modules\Sirsoft\Ecommerce\Http\Controllers\Admin\CategoryController@productOrder`
-- **인증/권한**: `auth:sanctum` + `permission:sirsoft-ecommerce.categories.read`
+- **인증/권한**: `auth:sanctum` + `admin` + `permission:admin,sirsoft-ecommerce.categories.read`
 
 **응답 필드** (`data[]`, 진열 순서)
 
@@ -1169,7 +1169,7 @@ HTTP/1.1 200
 <!-- @generated:start:api.modules.sirsoft-ecommerce.admin.categories.product-order.update -->
 - **라우트명**: `api.modules.sirsoft-ecommerce.admin.categories.product-order.update`
 - **컨트롤러**: `Modules\Sirsoft\Ecommerce\Http\Controllers\Admin\CategoryController@updateProductOrder`
-- **인증/권한**: `auth:sanctum` + `permission:sirsoft-ecommerce.categories.update`
+- **인증/권한**: `auth:sanctum` + `admin` + `permission:admin,sirsoft-ecommerce.categories.update`
 
 **요청 파라미터**
 
@@ -1190,7 +1190,7 @@ HTTP/1.1 200
 <!-- @generated:start:api.modules.sirsoft-ecommerce.admin.categories.toggle-status -->
 - **라우트명**: `api.modules.sirsoft-ecommerce.admin.categories.toggle-status`
 - **컨트롤러**: `Modules\Sirsoft\Ecommerce\Http\Controllers\Admin\CategoryController@toggleStatus`
-- **인증/권한**: `auth:sanctum` + `permission:sirsoft-ecommerce.categories.update`
+- **인증/권한**: `auth:sanctum` + `admin` + `permission:admin,sirsoft-ecommerce.categories.update`
 
 **요청 파라미터**
 
@@ -1405,7 +1405,25 @@ Accept: application/json
 
 **응답 필드** (`data` 내부)
 
-_단건 응답: `data` 객체의 필드 (`CategoryResource`). 필드 구성은 이 문서의 **PUT /api/modules/sirsoft-ecommerce/admin/categories/{id} (카테고리 수정)** 응답 필드 표와 동일합니다._ 공개 API 는 비활성 카테고리를 노출하지 않습니다.
+_단건 응답: `data` 객체의 필드 (`PublicCategoryDetailResource` — 관리자용 `CategoryResource` 와 다른 공개 전용 모양이다. `path`·`sort_order`·`is_active`·`seller_email`·`managers`·`abilities` 등 관리자 칸은 없다)._ 공개 API 는 비활성 카테고리를 노출하지 않습니다.
+
+| 필드 | 타입 | 예시값 | 용도/설명 |
+| --- | --- | --- | --- |
+| id | integer | `1` | 기본 키 |
+| name | object | `{"ko":"의류","en":"Clothing"}` | 이름 (로케일별 값 객체) |
+| name_localized | string | `의류` | `name` 의 현재 로케일 해석 값 |
+| description | object\|null | `null` | 설명 (로케일별 값 객체) |
+| description_localized | string\|null | `null` | `description` 의 현재 로케일 해석 값 |
+| slug | string | `clothing` | URL 친화 식별자 |
+| extra_fields | object | `{"season":"ss"}` | 분류 추가 항목 값 (1.4.3) |
+| extra_field_items | array | `[]` | 분류 추가 항목의 보기용 줄 (1.4.3) |
+| depth | integer | `0` | 계층 깊이 (0 = 최상위) |
+| parent_id | integer\|null | `null` | 상위 카테고리 ID |
+| products_count | integer | `24` | 공개 상품 수 (없으면 0) |
+| breadcrumb | array | `[{"id":1,"name":"의류","slug":"clothing"}]` | 최상위부터 자신까지의 경로 — 항목별 `id`, `name`(현재 로케일 문자열), `slug` |
+| thumbnail_url | string\|null | `null` | 첫 이미지의 `preview_url` (이미지가 없으면 `null`, 1.2.0) |
+| images | array | `[]` | 카테고리 이미지 — 항목별 `id`, `hash`, `original_filename`, `download_url`, `preview_url`, `alt_text` |
+| children | array | `[]` | 활성 직계 자식 — 항목별 `id`, `name`, `name_localized`, `slug`, `depth`, `products_count` |
 
 **응답 예시**
 
@@ -1423,28 +1441,25 @@ HTTP/1.1 200
             "ko": "API 문서 샘플 카테고리",
             "en": "API Doc Sample Category"
         },
+        "name_localized": "API 문서 샘플 카테고리",
         "description": null,
-        "localized_name": "API 문서 샘플 카테고리",
-        "parent_id": null,
-        "path": "1",
-        "depth": 0,
-        "sort_order": 0,
-        "is_active": true,
+        "description_localized": null,
         "slug": "apidoc-sample-category",
-        "url": "apidoc-sample-category",
-        "icon": "folder",
-        "meta_title": null,
-        "meta_description": null,
-        "created_at": "2026-07-08 01:44:49",
-        "updated_at": "2026-07-08 06:00:17",
-        "images": [],
+        "extra_fields": {},
+        "extra_field_items": [],
+        "depth": 0,
+        "parent_id": null,
         "products_count": 0,
-        "children_count": 0,
-        "abilities": {
-            "can_create": true,
-            "can_update": true,
-            "can_delete": true
-        }
+        "breadcrumb": [
+            {
+                "id": 1,
+                "name": "API 문서 샘플 카테고리",
+                "slug": "apidoc-sample-category"
+            }
+        ],
+        "thumbnail_url": null,
+        "images": [],
+        "children": []
     }
 }
 ```
@@ -1453,7 +1468,8 @@ HTTP/1.1 200
 
 | 상태코드 | 의미 | 발생 조건 |
 | --- | --- | --- |
-| 404 | Not Found | path 파라미터에 해당하는 리소스가 없는 경우 |
+| 404 | Not Found | 해당 slug 의 활성 카테고리가 없거나(`messages.categories.not_found`), slug 가 `[a-z0-9-]+` 형식이 아니라 라우트가 맞지 않는 경우 |
+| 500 | Internal Server Error | 조회 중 예외 발생 (`messages.categories.fetch_failed`) |
 
 <!-- @generated:end -->
 
