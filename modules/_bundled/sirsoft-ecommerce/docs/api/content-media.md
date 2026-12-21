@@ -51,7 +51,7 @@
 
 **훅**: 업로드 1건마다 코어 공용 훅 `core.content_media.before_upload`·`filter_upload_file`·`after_upload` 가 발화한다(문맥 `ContentMediaContext` — `extension = sirsoft-ecommerce`, `document_type = product|common_info`). 이 모듈의 다른 첨부 훅은 발화하지 않는다.
 
-- 상태: `201` · `403` 소유 종류 권한 없음(`auth.scope_denied`) · `422` 정책 밖 파일·임시 키 없음·같은 임시 키 업로드가 문서당 최대 × 2 초과(`errors.code = content_media_limit_exceeded`)
+- 상태: `201` · `403` 소유 종류 권한 없음(`auth.scope_denied`) · `422` 정책 밖 파일·임시 키 없음·같은 임시 키 업로드가 문서당 최대 × 2 초과(`errors.code = content_media_limit_exceeded`) · `500` 저장 실패(`messages.content_media.upload_failed` — 「본문 미디어를 올리지 못했습니다.」, `errors` 에 예외 메시지 문자열)
 <!-- @generated:end -->
 
 ---

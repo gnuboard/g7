@@ -523,9 +523,10 @@ HTTP/1.1 200
 | 상태코드 | 의미 | 발생 조건 |
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
-| 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.claims.execute-refund`)이 없는 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
-| 404 | Not Found | path 파라미터에 해당하는 리소스가 없는 경우 |
+| 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.claims.execute-refund`)이 없거나, 결제 건의 신청서가 운영자의 권한 범위 밖인 경우 (`auth.scope_denied`) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우(`resolution`, `errors` 에 필드별 메시지), 또는 결과 불명 표식이 없는 결제 건(`exceptions.claim_payment_refund_result_not_unknown`) |
+| 404 | Not Found | 결제 건 또는 그 신청서가 없는 경우 |
+| 500 | Internal Server Error | 처리 중 예외 (`messages.claims.operation_failed`, 원인 요약은 `errors.detail`) |
 
 <!-- @generated:end -->
 
@@ -1338,6 +1339,7 @@ HTTP/1.1 200
 | 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.claims.read`)이 없거나, 신청서가 속한 주문이 운영자의 권한 범위 밖인 경우 (`auth.scope_denied`) |
 | 422 | Unprocessable Entity | `per_page` 가 1~100 밖이거나 `sort_order` 가 `asc`, `desc` 가 아닌 경우 (`errors`) |
 | 404 | Not Found | 그 번호의 신청서가 없는 경우 (`exceptions.claim_not_found`) |
+| 500 | Internal Server Error | 처리 중 예외 (`messages.claims.operation_failed`, 원인 요약은 `errors.detail`) |
 
 <!-- @generated:end -->
 
