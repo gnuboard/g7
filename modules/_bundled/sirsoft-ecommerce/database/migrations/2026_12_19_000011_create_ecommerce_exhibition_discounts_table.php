@@ -2,6 +2,7 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
@@ -21,7 +22,8 @@ return new class extends Migration
             $table->id();
             $table->foreignId('exhibition_id')->comment('기획전 ID')->constrained('ecommerce_exhibitions')->cascadeOnDelete();
             $table->foreignId('exhibition_section_id')->nullable()->comment('구역 ID (null = 기획전 기본)')
-                ->constrained('ecommerce_exhibition_sections')->cascadeOnDelete();
+                // 자동 이름(60자)은 최대 접두사 6자를 더하면 식별자 한도 64자를 넘어 짧은 이름을 접두사와 함께 준다
+                ->constrained('ecommerce_exhibition_sections', 'id', DB::getTablePrefix().'ecommerce_exh_discounts_section_fk')->cascadeOnDelete();
             $table->boolean('is_active')->default(false)->comment('할인 사용');
             $table->json('rates')->nullable()->comment('등급별 할인율 표 [{grade_id: null|int, rate}] (null = 기본 줄)');
             $table->string('period_mode', 16)->default('follow')->comment('할인 기간: follow(기획전 기간), custom(직접)');

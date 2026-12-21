@@ -4418,7 +4418,7 @@
                 "tax_free": 0,
                 "zero_rated": 14001,
                 "final": 8700,
-                "mc_final_usd": "7.39"
+                "mc_final_usd": "7.40"
             }
         },
         "summary": {
@@ -7271,7 +7271,7 @@
                 "tax_free": 0,
                 "zero_rated": 0,
                 "final": 28500,
-                "mc_final_usd": "24.22"
+                "mc_final_usd": "24.23"
             },
             "9070": {
                 "subtotal": 40000,
@@ -8330,7 +8330,7 @@
                 "tax_free": 0,
                 "zero_rated": 0,
                 "final": 1500,
-                "mc_final_usd": "1.27"
+                "mc_final_usd": "1.28"
             }
         },
         "summary": {
@@ -8798,7 +8798,7 @@
                 "tax_free": 0,
                 "zero_rated": 0,
                 "final": 6500,
-                "mc_final_usd": "5.52"
+                "mc_final_usd": "5.53"
             }
         },
         "summary": {

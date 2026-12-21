@@ -476,7 +476,7 @@ inquiry: {mode, kind} }` 를 함께 싣습니다. 서버는 이 값을 설정 �
 <!-- @generated:menus START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
 | 구분 | slug | 이름 | URL | 하위 |
 |---|---|---|---|---|
-| 관리자 | `sirsoft-ecommerce` | 이커머스 | - | 21개 |
+| 관리자 | `sirsoft-ecommerce` | 이커머스 | - | 22개 |
 <!-- @generated:menus END -->
 
 <!-- @intent START -->
@@ -569,7 +569,7 @@ IDV 정책의 라우트명 인덱스가 그 라우트를 찾지 못해, 보호�
 |---|---|---|
 | `sirsoft-board` | 모듈 | `*` |
 | `sirsoft-hero_section` | 플러그인 | `>=1.4.0` |
-| `sirsoft-message_bizppurio` | 플러그인 | `*` |
+| `sirsoft-message_bizppurio` | 플러그인 | `>=1.4.3` |
 | `sirsoft-basic` | 템플릿 | `>=1.5.0` |
 <!-- @generated:dependencies END -->
 

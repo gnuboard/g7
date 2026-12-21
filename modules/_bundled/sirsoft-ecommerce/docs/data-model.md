@@ -54,6 +54,10 @@
 | `OrderReturnOption` | `ecommerce_order_return_options` | 19 | orderReturn→OrderReturn, order→Order, orderOption→OrderOption, collectionCarrier→ShippingCarrier, refund→OrderRefund, processedByUser→User | - |
 | `OrderShipping` | `ecommerce_order_shippings` | 28 | order→Order, orderOption→OrderOption, shippingPolicy→ShippingPolicy, carrier→ShippingCarrier | - |
 | `OrderTaxInvoice` | `ecommerce_order_tax_invoices` | 21 | order→Order, payment→OrderPayment | - |
+| `PersonalPayment` | `ecommerce_personal_payments` | 33 | transactions→PersonalPaymentTransaction, refunds→PersonalPaymentRefund, cashReceipts→PersonalPaymentCashReceipt, mileageTransactions→MileageTransaction, order→Order, user→User, 외 1개 | SoftDeletes |
+| `PersonalPaymentCashReceipt` | `ecommerce_personal_payment_cash_receipts` | 18 | personalPayment→PersonalPayment | - |
+| `PersonalPaymentRefund` | `ecommerce_personal_payment_refunds` | 18 | personalPayment→PersonalPayment, transaction→PersonalPaymentTransaction, processor→User | - |
+| `PersonalPaymentTransaction` | `ecommerce_personal_payment_transactions` | 25 | personalPayment→PersonalPayment | - |
 | `Product` | `ecommerce_products` | 45 | options→ProductOption, images→ProductImage, categories→Category, minGrade→MemberGrade, brand→Brand, commonInfo→ProductCommonInfo, 외 8개 | SoftDeletes, 검색 색인 |
 | `ProductAdditionalOption` | `ecommerce_product_additional_options` | 4 | product→Product, values→ProductAdditionalOptionValue | - |
 | `ProductAdditionalOptionValue` | `ecommerce_product_additional_option_values` | 8 | additionalOption→ProductAdditionalOption | - |
@@ -438,7 +442,7 @@ NULL 로 끊습니다(nullOnDelete 와 같은 결과를 명시적으로). 새 �
 ## 마이그레이션
 
 <!-- @generated:migrations START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
-마이그레이션 174개.
+마이그레이션 180개.
 
 | 파일 | 생성 테이블 | 변경 테이블 | down() |
 |---|---|---|---|
@@ -602,12 +606,6 @@ NULL 로 끊습니다(nullOnDelete 와 같은 결과를 명시적으로). 새 �
 | `2026_12_18_000003_add_view_count_to_ecommerce_products_table.php` | - | `ecommerce_products` | ✅ |
 | `2026_12_18_000004_add_maker_origin_model_to_ecommerce_products_table.php` | - | `ecommerce_products` | ✅ |
 | `2026_12_18_000005_create_ecommerce_category_managers_table.php` | `ecommerce_category_managers` | - | ✅ |
-| `2026_12_20_000001_create_ecommerce_personal_payments_table.php` | `ecommerce_personal_payments` | - | ✅ |
-| `2026_12_20_000002_create_ecommerce_personal_payment_transactions_table.php` | `ecommerce_personal_payment_transactions` | - | ✅ |
-| `2026_12_20_000003_create_ecommerce_personal_payment_refunds_table.php` | `ecommerce_personal_payment_refunds` | - | ✅ |
-| `2026_12_20_000004_create_ecommerce_personal_payment_cash_receipts_table.php` | `ecommerce_personal_payment_cash_receipts` | - | ✅ |
-| `2026_12_20_000005_add_personal_payment_columns_to_ecommerce_mileage_transactions_table.php` | - | `ecommerce_mileage_transactions` | ✅ |
-| `2026_12_20_000006_add_personal_payment_columns_to_ecommerce_stats_table.php` | - | `ecommerce_stats` | ✅ |
 | `2026_12_19_000010_create_ecommerce_member_grade_tables.php` | `ecommerce_member_grades`, `ecommerce_user_grades`, `ecommerce_user_grade_histories`, `ecommerce_user_grade_rewards`, `ecommerce_grade_discount_rules` | - | ✅ |
 | `2026_12_19_000011_create_ecommerce_exhibition_discounts_table.php` | `ecommerce_exhibition_discounts` | - | ✅ |
 | `2026_12_19_000012_create_ecommerce_time_sale_tables.php` | `ecommerce_time_sales`, `ecommerce_time_sale_products`, `ecommerce_time_sale_subscriptions` | - | ✅ |
@@ -619,6 +617,12 @@ NULL 로 끊습니다(nullOnDelete 와 같은 결과를 명시적으로). 새 �
 | `2026_12_19_000018_make_user_id_nullable_on_ecommerce_promotion_coupon_issues_table.php` | - | `ecommerce_promotion_coupon_issues` | ✅ |
 | `2026_12_19_000019_add_quoted_unit_price_to_ecommerce_carts_table.php` | - | `ecommerce_carts` | ✅ |
 | `2026_12_19_000020_add_backfilled_timestamps_to_ecommerce_order_options_table.php` | - | `ecommerce_order_options` | ✅ |
+| `2026_12_20_000001_create_ecommerce_personal_payments_table.php` | `ecommerce_personal_payments` | - | ✅ |
+| `2026_12_20_000002_create_ecommerce_personal_payment_transactions_table.php` | `ecommerce_personal_payment_transactions` | - | ✅ |
+| `2026_12_20_000003_create_ecommerce_personal_payment_refunds_table.php` | `ecommerce_personal_payment_refunds` | - | ✅ |
+| `2026_12_20_000004_create_ecommerce_personal_payment_cash_receipts_table.php` | `ecommerce_personal_payment_cash_receipts` | - | ✅ |
+| `2026_12_20_000005_add_personal_payment_columns_to_ecommerce_mileage_transactions_table.php` | - | `ecommerce_mileage_transactions` | ✅ |
+| `2026_12_20_000006_add_personal_payment_columns_to_ecommerce_stats_table.php` | - | `ecommerce_stats` | ✅ |
 | `2026_12_20_000019_add_fixed_discount_columns_to_ecommerce_time_sale_products_table.php` | - | `ecommerce_time_sale_products` | ✅ |
 | `2026_12_20_000020_add_discount_type_to_ecommerce_time_sale_products_table.php` | - | `ecommerce_time_sale_products` | ✅ |
 | `2026_12_21_000001_change_price_adjustment_to_decimal_on_ecommerce_product_additional_option_values_table.php` | - | `ecommerce_product_additional_option_values` | ✅ |
@@ -698,11 +702,11 @@ NULL 로 끊습니다(nullOnDelete 와 같은 결과를 명시적으로). 새 �
 | `ExhibitionSectionType` | `string` | 4 | `content`, `image`, `products`, `coupons` |
 | `ExhibitionStatus` | `string` | 3 | `scheduled`, `ongoing`, `ended` |
 | `ExportStatusEnum` | `string` | 5 | `pending`, `processing`, `completed`, `failed`, `expired` |
-| `ExportTypeEnum` | `string` | 4 | `orders`, `products`, `mileage`, `member_grades` |
+| `ExportTypeEnum` | `string` | 5 | `orders`, `products`, `mileage`, `personal_payments`, `member_grades` |
 | `GradeChangeReason` | `string` | 8 | `promoted`, `demoted`, `manual`, `approved`, `approval_rejected`, `grade_deleted`, `lock_expired`, `initial` |
 | `GradeRestrictionMode` | `string` | 2 | `visible_locked`, `hidden` |
 | `MileageEarnTriggerEnum` | `string` | 2 | `delivered`, `confirmed` |
-| `MileageTransactionTypeEnum` | `string` | 11 | `purchase_earn`, `admin_earn`, `order_use`, `admin_deduct`, `expired`, `refund_restore`, `order_cancel_restore`, `earn_cancel`, `외 3개` |
+| `MileageTransactionTypeEnum` | `string` | 15 | `purchase_earn`, `admin_earn`, `order_use`, `admin_deduct`, `expired`, `refund_restore`, `order_cancel_restore`, `earn_cancel`, `외 7개` |
 | `OrderDateTypeEnum` | `string` | 5 | `ordered_at`, `paid_at`, `confirmed_at`, `delivered_at`, `cancelled_at` |
 | `OrderOptionSourceTypeEnum` | `string` | 3 | `order`, `exchange`, `split` |
 | `OrderStatusEnum` | `string` | 14 | `pending_order`, `pending_payment`, `payment_complete`, `shipping_hold`, `preparing`, `shipping_ready`, `shipping`, `delivered`, `외 6개` |
@@ -728,7 +732,7 @@ NULL 로 끊습니다(nullOnDelete 와 같은 결과를 명시적으로). 새 �
 | `ReturnStatusEnum` | `string` | 11 | `requested`, `payment_pending`, `paid`, `approved`, `on_hold`, `rejected`, `collection_ready`, `collecting`, `외 3개` |
 | `ReviewStatus` | `string` | 4 | `visible`, `hidden`, `pending`, `rejected` |
 | `SaleDiscountKind` | `string` | 3 | `timesale`, `exhibition`, `grade` |
-| `SearchPresetTargetScreen` | `string` | 4 | `products`, `orders`, `customers`, `claims` |
+| `SearchPresetTargetScreen` | `string` | 5 | `products`, `orders`, `customers`, `claims`, `personal_payments` |
 | `SequenceAlgorithm` | `string` | 5 | `hybrid`, `sequential`, `daily`, `timestamp`, `nanoid` |
 | `SequenceType` | `string` | 9 | `product`, `order`, `shipping`, `cancel`, `refund`, `exchange`, `order_return`, `claim_payment`, `외 1개` |
 | `ShippingApiAuthType` | `string` | 3 | `none`, `bearer`, `custom_header` |

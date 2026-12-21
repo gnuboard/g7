@@ -3,6 +3,7 @@
 namespace Modules\Sirsoft\Ecommerce\Tests\Feature\Calculation;
 
 use App\Models\User;
+use Illuminate\Support\Facades\Config;
 use Modules\Sirsoft\Ecommerce\DTO\CalculationInput;
 use Modules\Sirsoft\Ecommerce\DTO\CalculationItem;
 use Modules\Sirsoft\Ecommerce\DTO\OrderCalculationResult;
@@ -13,6 +14,7 @@ use Modules\Sirsoft\Ecommerce\Enums\CouponTargetScope;
 use Modules\Sirsoft\Ecommerce\Enums\CouponTargetType;
 use Modules\Sirsoft\Ecommerce\Models\Coupon;
 use Modules\Sirsoft\Ecommerce\Models\CouponIssue;
+use Modules\Sirsoft\Ecommerce\Services\EcommerceSettingsService;
 use Modules\Sirsoft\Ecommerce\Services\OrderCalculationService;
 use Modules\Sirsoft\Ecommerce\Tests\ModuleTestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -27,6 +29,11 @@ use PHPUnit\Framework\Attributes\DataProvider;
  * 30개 주문 픽스처 × 후속 행위 6종(전체·수량 일부·줄 전체·연속 2회·마지막 줄만·전부 1개) = 180 케이스.
  * 동결을 다시 만들 일은 없다 — 다시 만들면 회귀 잠금이 사라진다. 만든 방법만 남긴다:
  * `G7_FREEZE_V1_SNAPSHOT=1` 로 이 테스트를 1.4.3 코드에서 돌리면 파일을 쓴다.
+ *
+ * 예외 4값(손으로 고침, 다시 동결하지 않음): `mc_final_usd` 가 반올림 모드의 정확한 .5 경계인 4케이스
+ * (TFZ|all|last_only 7.395 · TF|sc_pts|full 24.225 · TO|pc_oc_pts|two_step 1.275 · TO|sc_pts|two_step 5.525)는
+ * 1.4.3 이 이진 잔차(7.3949999…)를 내림해 굳힌 값이었다. 부채 F1(환산 이진 잔차 수정, PO 결정)로 서버·화면 모두
+ * 경계를 올림하므로 기대값을 7.40·24.23·1.28·5.53 으로 바로잡았다 — 과세·금액 칸은 그대로다.
  */
 class CalcV1RegressionSnapshotTest extends ModuleTestCase
 {
@@ -81,8 +88,8 @@ class CalcV1RegressionSnapshotTest extends ModuleTestCase
                 ['code' => 'USD', 'name' => ['ko' => 'USD', 'en' => 'USD'], 'exchange_rate' => 0.75, 'rounding_unit' => '0.01', 'rounding_method' => 'round', 'is_default' => false],
             ],
         ];
-        \Illuminate\Support\Facades\Config::set('g7_settings.modules.sirsoft-ecommerce.language_currency', $settings);
-        $settings = app(\Modules\Sirsoft\Ecommerce\Services\EcommerceSettingsService::class);
+        Config::set('g7_settings.modules.sirsoft-ecommerce.language_currency', $settings);
+        $settings = app(EcommerceSettingsService::class);
         $settings->setSetting('mileage.enabled', true);
         $settings->setSetting('mileage.default_earn_rate', 1);
     }
