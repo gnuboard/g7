@@ -4,6 +4,7 @@ namespace Modules\Sirsoft\Ecommerce\Tests\Feature\MemberGrade;
 
 use App\Contracts\Extension\CacheInterface;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Queue\MaxAttemptsExceededException;
 use Illuminate\Queue\TimeoutExceededException;
 use Illuminate\Support\Facades\Cache;
@@ -274,7 +275,7 @@ class MemberGradeAdminApiTest extends ModuleTestCase
      */
     public function test_stats_generated_at_is_formatted_in_the_viewer_timezone(): void
     {
-        $this->travelTo(\Carbon\CarbonImmutable::parse('2026-12-21 09:32:00', 'UTC'));
+        $this->travelTo(CarbonImmutable::parse('2026-12-21 09:32:00', 'UTC'));
         $admin = $this->createAdminUser(['sirsoft-ecommerce.member-grades.read']);
         $admin->forceFill(['timezone' => 'Asia/Seoul'])->save();
 

@@ -658,7 +658,7 @@ describe('완료 처리 모달 — 세 진입점 공용 (D26)', () => {
   /**
    * 건너뛴 건의 안내는 서버가 준 사유를 그대로 보인다 — 예전 문구 「N건은 조회되지 않아」는 미수납으로 건너뛴 신청서까지
    * 「찾지 못함」으로 읽게 해 운영자가 무엇이 막혔는지 몰랐다 (#1008 B2).
-   * @scenario claim_type=exchange completion_choice=not_applicable
+   * @scenario claim_type=exchange, completion_choice=not_applicable
    * @effects completion_preview_skipped_notice_shows_server_reasons
    */
   it('건너뛴 건 안내가 서버 사유(skipped[].message)를 싣고 「조회되지 않아」로 뭉뚱그리지 않는다', () => {

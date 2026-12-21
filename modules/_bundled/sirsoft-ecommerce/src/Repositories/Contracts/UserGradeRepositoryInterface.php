@@ -6,6 +6,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Query\Builder;
 use Modules\Sirsoft\Ecommerce\Models\UserGrade;
 use Modules\Sirsoft\Ecommerce\Models\UserGradeHistory;
 
@@ -206,17 +207,17 @@ interface UserGradeRepositoryInterface
      *
      * @param  array<int, int>  $gradeIds  등급 ID
      * @param  bool  $in  true 면 목록 안, false 면 목록 밖
-     * @return \Illuminate\Database\Query\Builder user_id 하나를 고르는 질의
+     * @return Builder user_id 하나를 고르는 질의
      */
-    public function userIdsWithGradeQuery(array $gradeIds, bool $in): \Illuminate\Database\Query\Builder;
+    public function userIdsWithGradeQuery(array $gradeIds, bool $in): Builder;
 
     /**
      * 지금 등급이 고정된 회원 ID 부분 질의 (회원 목록 등급 필터 「고정만」, V4) — 고정 켜짐이고 끝나는 날이 없거나 오늘 이후.
      *
-     * @param  \Carbon\CarbonImmutable  $today  오늘(사이트 날짜)
-     * @return \Illuminate\Database\Query\Builder user_id 하나를 고르는 질의
+     * @param  CarbonImmutable  $today  오늘(사이트 날짜)
+     * @return Builder user_id 하나를 고르는 질의
      */
-    public function lockedUserIdsQuery(\Carbon\CarbonImmutable $today): \Illuminate\Database\Query\Builder;
+    public function lockedUserIdsQuery(CarbonImmutable $today): Builder;
 
     /**
      * 주문 당시 등급별·월별 구매확정 금액과 판매가 할인액 — 아래 구현 독블록 참조.
