@@ -73,6 +73,9 @@ axes:
     - grade_invite_only_signup_conflict_uses_stored_value
     - grade_periodic_evaluation_shares_run_lock
     - grade_immediate_promotion_via_real_hook_arguments
+    # #1008 관문 실측 — 최소 등급 해제 저장 500, 실측 시드 정리의 끊긴 등급 줄
+    - product_grade_restriction_cleared_keeps_default_mode
+    - seed_member_grade_sale_teardown_removes_grade_rates
 
 effects:
   - grade_evaluate_promote
@@ -143,6 +146,10 @@ effects:
   - grade_invite_only_signup_conflict_uses_stored_value
   - grade_periodic_evaluation_shares_run_lock
   - grade_immediate_promotion_via_real_hook_arguments
+  # 최소 등급 없이 grade_restriction_mode null 이 오면 열 기본값 visible_locked 로 저장(500 아님)
+  - product_grade_restriction_cleared_keeps_default_mode
+  # 실측 시드 정리가 등급을 운영 삭제 서비스로 지워 기획전·타임세일 할인율 표에 끊긴 줄을 남기지 않는다
+  - seed_teardown_uses_grade_delete_service
 
 scale:
   - { n: 100000, dataset: active_members, job: EvaluateMemberGradesJob, assert: [chunked_metrics_queries_bounded, all_members_evaluated_across_chunks, bounded_peak_memory] }
@@ -156,3 +163,4 @@ test_files:
   - modules/_bundled/sirsoft-ecommerce/tests/Feature/MemberGrade/MemberGradeAdminApiTest.php
   - modules/_bundled/sirsoft-ecommerce/tests/Feature/MemberGrade/MemberGradeUserApiTest.php
   - modules/_bundled/sirsoft-ecommerce/tests/Feature/MemberGrade/MemberGradeEvaluatorTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Console/PlaywrightSeedMemberGradeSaleTeardownTest.php

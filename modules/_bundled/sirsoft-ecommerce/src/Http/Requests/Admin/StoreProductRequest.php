@@ -9,6 +9,7 @@ use App\Rules\TranslatableField;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
+use Modules\Sirsoft\Ecommerce\Enums\GradeRestrictionMode;
 use Modules\Sirsoft\Ecommerce\Enums\ProductDisplayStatus;
 use Modules\Sirsoft\Ecommerce\Enums\ProductImageCollection;
 use Modules\Sirsoft\Ecommerce\Enums\ProductSalesStatus;
@@ -403,6 +404,12 @@ class StoreProductRequest extends FormRequest
      */
     protected function prepareForValidation(): void
     {
+        // 등급 제한 방식 — 상품 폼은 최소 등급을 「제한 없음」으로 되돌릴 때 방식을 null 로 보낸다. 열은 NOT NULL(기본 visible_locked)이라
+        // 그대로 저장하면 500 이었다. 최소 등급이 없으면 방식은 쓰이지 않으므로 열 기본값으로 둔다(최소 등급이 있으면 아래 required_with 가 잡는다).
+        if ($this->exists('grade_restriction_mode') && $this->input('grade_restriction_mode') === null && $this->input('min_grade_id') === null) {
+            $this->merge(['grade_restriction_mode' => GradeRestrictionMode::VISIBLE_LOCKED->value]);
+        }
+
         // 옵션명이 비어있는 옵션 제거
         if ($this->has('options')) {
             $options = collect($this->options)

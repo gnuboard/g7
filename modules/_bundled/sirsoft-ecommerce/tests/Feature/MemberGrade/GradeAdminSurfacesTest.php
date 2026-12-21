@@ -137,6 +137,33 @@ class GradeAdminSurfacesTest extends ModuleTestCase
     }
 
     /**
+     * 상품 폼에서 최소 등급을 「제한 없음」으로 되돌리면 화면이 등급 제한 방식을 null 로 보낸다 — 열은 NOT NULL(기본 visible_locked)이라
+     * 종전에는 500(상품 수정 실패)이었다(#1008 관문 실측). 제한을 풀 때 방식은 열 기본값으로 저장한다.
+     *
+     * @scenario case=product_grade_restriction_cleared_keeps_default_mode
+     *
+     * @effects product_grade_restriction_cleared_keeps_default_mode
+     *
+     * @return void 반환값 없음
+     */
+    public function test_clearing_min_grade_with_null_mode_saves_default_mode(): void
+    {
+        $gold = MemberGrade::create(['name' => ['ko' => '골드'], 'rank' => (int) MemberGrade::max('rank') + 1]);
+        $product = Product::factory()->create(['product_code' => 'GRADE-CLEAR-01', 'min_grade_id' => $gold->id, 'grade_restriction_mode' => 'hidden']);
+        $admin = $this->createAdminUser(['sirsoft-ecommerce.products.read', 'sirsoft-ecommerce.products.update']);
+
+        $response = $this->actingAs($admin)->putJson('/api/modules/sirsoft-ecommerce/admin/products/'.$product->id, [
+            'product_code' => 'GRADE-CLEAR-01', 'min_grade_id' => null, 'grade_restriction_mode' => null,
+        ]);
+        $this->assertSame(200, $response->status(), (string) json_encode($response->json(), JSON_UNESCAPED_UNICODE));
+
+        $product->refresh();
+        $this->assertNull($product->min_grade_id, '최소 등급이 풀린다');
+        $mode = $product->grade_restriction_mode instanceof \BackedEnum ? $product->grade_restriction_mode->value : $product->grade_restriction_mode;
+        $this->assertSame('visible_locked', $mode, '제한 방식은 열 기본값으로 남는다');
+    }
+
+    /**
      * 회원 상세 등급 탭은 회원 상세 주소의 uuid 로 요청한다 — uuid·숫자 id 둘 다 받고, 등급 변경 창이 보낼 숫자 user_id 를 싣는다.
      *
      * @scenario case=admin_user_grade_tab_accepts_uuid

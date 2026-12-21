@@ -384,6 +384,7 @@
                         "serverHasMorePages": "{{!!memberGradePending?.data?.next_page_url}}",
                         "pageSize": 20,
                         "pageHref": "/admin/ecommerce/member-grades?tab=pending&page={page}",
+                        "pageHrefMergeQuery": true,
                         "alwaysShowPagination": true,
                         "columns": [
                             {

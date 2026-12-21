@@ -124,6 +124,9 @@ axes:
     - badge_time_sale_status_no_stretch
     - badge_grade_chip_md
     - badge_flex_col_chip_guard
+    # #1008 관문 실측 — 추가 화면 init 이 받은 등급 목록의 순위를 덮지 않음, 변경 대기 쪽 링크가 지금 조건을 합침
+    - member_grade_form_rank_init_order
+    - member_grade_pending_page_href_keeps_query
 
 effects:
   # adminMemberGradeIndex.test.ts
@@ -343,6 +346,10 @@ effects:
   - badge_grade_chip_md
   # 관리자 레이아웃 전수 — 세로 flex 안 칩은 items-*·w-fit·self-* 로 늘어남을 막는다
   - badge_flex_col_chip_guard
+  # 추가 진입 init 이 form.rank 를 null 로 덮지 않는다(최고 rank+1)
+  - member_grade_form_rank_survives_init
+  # 변경 대기 표 쪽 링크 pageHrefMergeQuery — per_page·direction·user_uuid 유지
+  - member_grade_pending_page_href_merges_query
 
 test_files:
   - modules/_bundled/sirsoft-ecommerce/resources/js/__tests__/layouts/adminSettingsPromotionStackPolicy.test.ts

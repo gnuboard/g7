@@ -438,6 +438,20 @@ describe('변경 대기 탭', () => {
     expect(nav.params.mergeQuery).toBe(true);
     expect(nav.params.query.page).toBe(1);
   });
+
+  /**
+   * 쪽 링크(href)가 지금 조건(쪽당 건수·방향·회원 한정)을 잃으면 새 탭·가운데 단추로 연 쪽이 기본 조건으로 돌아간다 —
+   * 형제 목록 표(주문·상품·클레임·타임세일)처럼 쪽 링크에 지금 주소 조건을 합친다(#1008 관문 실측: href 에 per_page 누락).
+   *
+   * @scenario case=member_grade_pending_page_href_keeps_query
+   *
+   * @effects member_grade_pending_page_href_merges_query
+   */
+  it('변경 대기 표의 쪽 링크는 지금 주소 조건을 합친다', () => {
+    const grid = findFirst(tabPending, (n) => n.name === 'DataGrid');
+    expect(grid.props.pageHref).toContain('tab=pending');
+    expect(grid.props.pageHrefMergeQuery).toBe(true);
+  });
 });
 
 describe('등급 폼 — 상시할인 규칙과 저장', () => {
@@ -486,6 +500,21 @@ describe('등급 폼 — 상시할인 규칙과 저장', () => {
     const ds = (formLayout as any).data_sources.find((d: any) => d.id === 'memberGradeList');
     const set = findFirst(ds, (n) => n.handler === 'setState');
     expect(evalExpr(set.params['form.rank'], { response: { data: { data: grades } } })).toBe(10);
+  });
+
+  /**
+   * 등급 목록(blocking)이 init 보다 먼저 도착하면 목록 성공 처리가 채운 순위를 init 의 작업본 기본값이 null 로 덮었다 —
+   * 추가 화면 [저장]이 늘 422(순위 필수)였다(#1008 관문 실측). init 도 같은 식으로 채우고, 목록이 아직 없을 때만 null 이다.
+   *
+   * @scenario case=member_grade_form_rank_init_order
+   *
+   * @effects member_grade_form_rank_survives_init
+   */
+  it('추가 진입 init 은 이미 받은 등급 목록으로 순위를 채우고, 목록 전이면 null 로 남겨 성공 처리에 맡긴다', () => {
+    const init = (formLayout as any).init_actions.find((a: any) => a.handler === 'setState' && a.params?.form?.badge_color);
+    const rank = init.params.form.rank;
+    expect(evalExpr(rank, { memberGradeList: { data: { data: grades } } })).toBe(10);
+    expect(evalExpr(rank, { memberGradeList: undefined })).toBeNull();
   });
 });
 

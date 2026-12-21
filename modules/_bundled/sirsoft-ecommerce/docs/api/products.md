@@ -340,7 +340,7 @@ HTTP/1.1 200
 | barcode | body | string | 아니오 | max 50 | 바코드 |
 | hs_code | body | string | 아니오 | max 20 | HS 코드 (수출입 관세 분류 코드) |
 | min_grade_id | body | integer | 아니오 | 존재하는 회원등급 ID | 구매 가능 최소 회원등급 (1.5.0). 비우면 등급 제한 없음 |
-| grade_restriction_mode | body | string | `min_grade_id` 가 있으면 예 | `visible_locked`, `hidden` | 최소 등급 미만 회원에게 보이는 방식 (1.5.0) |
+| grade_restriction_mode | body | string\|null | `min_grade_id` 가 있으면 예 | `visible_locked`, `hidden` | 최소 등급 미만 회원에게 보이는 방식 (1.5.0). `min_grade_id` 없이 null 을 보내면(최소 등급 「제한 없음」으로 되돌릴 때) 열 기본값 `visible_locked` 로 저장한다 |
 | exclude_grade_discount | body | boolean | 아니오 | — | 등급 할인 제외 여부 (1.5.0) |
 | related_products | body | array | 아니오 | max 20 | 관련상품 직접 지정 (`[{product_id, is_mutual}]`, 1.4.3) |
 | content_media_temp_key | body | string | 아니오 | UUID | 상세설명 본문 이미지 임시 업로드 세션 키 |
@@ -1133,7 +1133,7 @@ HTTP/1.1 200
 | barcode | body | string | 아니오 | max 50 | 바코드 |
 | hs_code | body | string | 아니오 | max 20 | HS 코드 (수출입 관세 분류 코드) |
 | min_grade_id | body | integer | 아니오 | 존재하는 회원등급 ID | 구매 가능 최소 회원등급 (1.5.0). 비우면 등급 제한 없음 |
-| grade_restriction_mode | body | string | `min_grade_id` 가 있으면 예 | `visible_locked`, `hidden` | 최소 등급 미만 회원에게 보이는 방식 (1.5.0) |
+| grade_restriction_mode | body | string\|null | `min_grade_id` 가 있으면 예 | `visible_locked`, `hidden` | 최소 등급 미만 회원에게 보이는 방식 (1.5.0). `min_grade_id` 없이 null 을 보내면(최소 등급 「제한 없음」으로 되돌릴 때) 열 기본값 `visible_locked` 로 저장한다 |
 | exclude_grade_discount | body | boolean | 아니오 | — | 등급 할인 제외 여부 (1.5.0) |
 | related_products | body | array | 아니오 | max 20 | 관련상품 직접 지정 (`[{product_id, is_mutual}]`, 자기 자신 불가, 1.4.3). 키가 없으면 지정을 건드리지 않음 |
 | content_media_temp_key | body | string | 아니오 | UUID | 상세설명 본문 이미지 임시 업로드 세션 키 |
@@ -2093,7 +2093,7 @@ HTTP/1.1 200
 | barcode | body | string | 아니오 | max 50 | 바코드 |
 | hs_code | body | string | 아니오 | max 20 | HS 코드 (수출입 관세 분류 코드) |
 | min_grade_id | body | integer | 아니오 | 존재하는 회원등급 ID | 구매 가능 최소 회원등급 (1.5.0). 비우면 등급 제한 없음 |
-| grade_restriction_mode | body | string | `min_grade_id` 가 있으면 예 | `visible_locked`, `hidden` | 최소 등급 미만 회원에게 보이는 방식 (1.5.0) |
+| grade_restriction_mode | body | string\|null | `min_grade_id` 가 있으면 예 | `visible_locked`, `hidden` | 최소 등급 미만 회원에게 보이는 방식 (1.5.0). `min_grade_id` 없이 null 을 보내면(최소 등급 「제한 없음」으로 되돌릴 때) 열 기본값 `visible_locked` 로 저장한다 |
 | exclude_grade_discount | body | boolean | 아니오 | — | 등급 할인 제외 여부 (1.5.0) |
 | related_products | body | array | 아니오 | max 20 | 관련상품 직접 지정 (`[{product_id, is_mutual}]`, 자기 자신 불가, 1.4.3). 키가 없으면 지정을 건드리지 않음 |
 | content_media_temp_key | body | string | 아니오 | UUID | 상세설명 본문 이미지 임시 업로드 세션 키 |

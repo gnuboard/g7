@@ -120,13 +120,14 @@
             }
         },
         {
+            "comment": "추가 진입의 작업본 기본값. 순위(rank)는 등급 목록(blocking)이 이 init 보다 먼저 도착하면 목록 성공 처리가 채운 값을 여기서 null 로 덮어\n      [저장]이 늘 422(순위 필수)였다 — 목록이 이미 있으면 같은 식(가장 높은 rank + 1)으로 채우고, 아직 없으면 null 로 두어 뒤에 오는 성공 처리가 채운다",
             "handler": "setState",
             "if": "{{!route.id}}",
             "params": {
                 "target": "local",
                 "form": {
                     "name": {},
-                    "rank": null,
+                    "rank": "{{Array.isArray(memberGradeList?.data?.data) ? Math.min(1000, Math.max(0, ...memberGradeList.data.data.map(g => Number(g.rank ?? 0))) + 1) : null}}",
                     "badge_color": "#6B7280",
                     "badge_icon_spec": null,
                     "benefit_text": {},
