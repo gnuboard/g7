@@ -2347,8 +2347,8 @@ HTTP/1.1 200
 | claim_shipping_fee | body | number | 아니오 | min 0 | 클레임 배송비 (교환, 반품 — 반품 편도, 교환 왕복). 총 청구액과 다통화 표기(주문 스냅샷의 동결 환율)가 함께 다시 계산되고, 산정 근거 스냅샷에 `admin_adjusted` 가 남는다. 청구액이 0 이 되면 청구 방식은 자동으로 비워진다 |
 | charge_method | body | string | 아니오 | — | 청구 방식 (교환, 반품 — `pay_on_request`, `pay_on_approval`, `deduct_from_refund`). 운영자 허용 목록(`claim.allowed_charge_methods`)에 있는 값만 받는다. 접수 때 청구 0원(청구 방식 없음)이던 신청서의 배송비를 양수로 올릴 때는 함께 보내야 한다 |
 | admin_memo | body | string | 아니오 | max 2000 | 관리자 메모 (교환, 반품 — 보낸 요청만 갱신) |
-| refund_amount | body | string | 아니오 | — | PG 환불액 (환불신청서만, 숫자, 0 이상, 기본 통화). 다통화 표기는 주문 스냅샷의 동결 환율로 다시 계산된다 |
-| refund_points_amount | body | string | 아니오 | — | 마일리지 환불액 (환불신청서만, 숫자, 0 이상, 비회원 주문은 422) |
+| refund_amount | body | number | 아니오 | min 0 | PG 환불액 (환불신청서만, 숫자, 0 이상, 기본 통화). 다통화 표기는 주문 스냅샷의 동결 환율로 다시 계산된다 |
+| refund_points_amount | body | number | 아니오 | min 0 | 마일리지 환불액 (환불신청서만, 숫자, 0 이상, 비회원 주문은 422) |
 | refund_method | body | string | 아니오 | — | 환불 수단 (환불신청서만 — `pg`, `bank`, `points`). 이 주문의 결제수단이 지원하는 수단이어야 한다 |
 
 **요청 예시**

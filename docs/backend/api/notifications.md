@@ -57,7 +57,7 @@ _목록 응답: `data.data[]` 배열 항목의 필드 + `data.pagination`._
 | body | string | `소경은님이 주문번호 20260713-0038038875 (결제금액:…` | 알림 본문 (알림 템플릿의 body 를 변수 치환해 렌더한 문자열) |
 | url | string | `https://example.com/admin/ecommerce/orders…` | 알림 클릭 시 이동할 URL (템플릿의 click_url 우선, 없으면 메일 CTA action_url) |
 | data | object | `{"type":"new_order_admin","subject":"새로운 주문이 접수되었습니다","bo…` | 알림 원본 페이로드 객체 (type/subject/body/click_url 과 발송 시 전달된 변수 data 를 포함) |
-| read_at | null | `null` | read 일시 |
+| read_at | string | `2026-12-20 20:55:43` | read 일시 |
 | created_at | string | `2026-07-13 09:38:04` | 생성 일시 |
 
 **응답 예시**
@@ -555,7 +555,7 @@ HTTP/1.1 200
 <!-- @generated:start:api.user.notifications.index -->
 - **라우트명**: `api.user.notifications.index`
 - **컨트롤러**: `App\Http\Controllers\Api\Auth\NotificationController@index`
-- **인증/권한**: `optional.sanctum` (선택적 인증: 회원/비회원 모두 접근) + `permission:core.user-notifications.read`
+- **인증/권한**: `auth:sanctum` + `permission:core.user-notifications.read`
 
 **요청 파라미터**
 
@@ -574,7 +574,7 @@ HTTP/1.1 200
 GET /api/user/notifications?read=unread&per_page=1&page=1&sort_order=asc HTTP/1.1
 Host: api.example.com
 Accept: application/json
-Authorization: Bearer {YOUR_TOKEN}   (optional.sanctum: 비회원은 헤더 생략 가능)
+Authorization: Bearer {YOUR_TOKEN}
 ```
 
 **응답 필드** (`data` 내부)
@@ -591,7 +591,7 @@ _목록 응답: `data.data[]` 배열 항목의 필드 + `data.pagination`._
 | body | string | `소경은님이 주문번호 20260713-0038038875 (결제금액:…` | 알림 본문 (알림 템플릿의 body 를 변수 치환해 렌더한 문자열) |
 | url | string | `https://example.com/admin/ecommerce/orders…` | 알림 클릭 시 이동할 URL (템플릿의 click_url 우선, 없으면 메일 CTA action_url) |
 | data | object | `{"type":"new_order_admin","subject":"새로운 주문이 접수되었습니다","bo…` | 알림 원본 페이로드 객체 (type/subject/body/click_url 과 발송 시 전달된 변수 data 를 포함) |
-| read_at | null | `null` | read 일시 |
+| read_at | string | `2026-12-20 20:55:43` | read 일시 |
 | created_at | string | `2026-07-13 09:38:04` | 생성 일시 |
 
 **응답 예시**
@@ -696,7 +696,7 @@ HTTP/1.1 200
 <!-- @generated:start:api.user.notifications.destroy-all -->
 - **라우트명**: `api.user.notifications.destroy-all`
 - **컨트롤러**: `App\Http\Controllers\Api\Auth\NotificationController@destroyAll`
-- **인증/권한**: `optional.sanctum` (선택적 인증: 회원/비회원 모두 접근) + `permission:core.user-notifications.delete`
+- **인증/권한**: `auth:sanctum` + `permission:core.user-notifications.delete`
 
 **요청 파라미터**
 
@@ -708,7 +708,7 @@ _요청 파라미터 없음._
 DELETE /api/user/notifications/all HTTP/1.1
 Host: api.example.com
 Accept: application/json
-Authorization: Bearer {YOUR_TOKEN}   (optional.sanctum: 비회원은 헤더 생략 가능)
+Authorization: Bearer {YOUR_TOKEN}
 ```
 
 **응답 필드** (`data` 내부)
@@ -756,7 +756,7 @@ HTTP/1.1 200
 <!-- @generated:start:api.user.notifications.read-all -->
 - **라우트명**: `api.user.notifications.read-all`
 - **컨트롤러**: `App\Http\Controllers\Api\Auth\NotificationController@markAllAsRead`
-- **인증/권한**: `optional.sanctum` (선택적 인증: 회원/비회원 모두 접근) + `permission:core.user-notifications.update`
+- **인증/권한**: `auth:sanctum` + `permission:core.user-notifications.update`
 
 **요청 파라미터**
 
@@ -768,7 +768,7 @@ _요청 파라미터 없음._
 POST /api/user/notifications/read-all HTTP/1.1
 Host: api.example.com
 Accept: application/json
-Authorization: Bearer {YOUR_TOKEN}   (optional.sanctum: 비회원은 헤더 생략 가능)
+Authorization: Bearer {YOUR_TOKEN}
 ```
 
 **응답 필드** (`data` 내부)
@@ -816,7 +816,7 @@ HTTP/1.1 200
 <!-- @generated:start:api.user.notifications.read-batch -->
 - **라우트명**: `api.user.notifications.read-batch`
 - **컨트롤러**: `App\Http\Controllers\Api\Auth\NotificationController@markBatchAsRead`
-- **인증/권한**: `optional.sanctum` (선택적 인증: 회원/비회원 모두 접근) + `permission:core.user-notifications.update`
+- **인증/권한**: `auth:sanctum` + `permission:core.user-notifications.update`
 
 **요청 파라미터**
 
@@ -832,7 +832,7 @@ HTTP/1.1 200
 POST /api/user/notifications/read-batch HTTP/1.1
 Host: api.example.com
 Accept: application/json
-Authorization: Bearer {YOUR_TOKEN}   (optional.sanctum: 비회원은 헤더 생략 가능)
+Authorization: Bearer {YOUR_TOKEN}
 Content-Type: application/json
 
 {
@@ -887,7 +887,7 @@ HTTP/1.1 200
 <!-- @generated:start:api.user.notifications.unread-count -->
 - **라우트명**: `api.user.notifications.unread-count`
 - **컨트롤러**: `App\Http\Controllers\Api\Auth\NotificationController@unreadCount`
-- **인증/권한**: `optional.sanctum` (선택적 인증: 회원/비회원 모두 접근) + `permission:core.user-notifications.read`
+- **인증/권한**: `auth:sanctum` + `permission:core.user-notifications.read`
 
 **요청 파라미터**
 
@@ -899,7 +899,7 @@ _요청 파라미터 없음._
 GET /api/user/notifications/unread-count HTTP/1.1
 Host: api.example.com
 Accept: application/json
-Authorization: Bearer {YOUR_TOKEN}   (optional.sanctum: 비회원은 헤더 생략 가능)
+Authorization: Bearer {YOUR_TOKEN}
 ```
 
 **응답 필드** (`data` 내부)
@@ -947,7 +947,7 @@ HTTP/1.1 200
 <!-- @generated:start:api.user.notifications.destroy -->
 - **라우트명**: `api.user.notifications.destroy`
 - **컨트롤러**: `App\Http\Controllers\Api\Auth\NotificationController@destroy`
-- **인증/권한**: `optional.sanctum` (선택적 인증: 회원/비회원 모두 접근) + `permission:core.user-notifications.delete`
+- **인증/권한**: `auth:sanctum` + `permission:core.user-notifications.delete`
 
 **요청 파라미터**
 
@@ -961,7 +961,7 @@ HTTP/1.1 200
 DELETE /api/user/notifications/{notification} HTTP/1.1
 Host: api.example.com
 Accept: application/json
-Authorization: Bearer {YOUR_TOKEN}   (optional.sanctum: 비회원은 헤더 생략 가능)
+Authorization: Bearer {YOUR_TOKEN}
 ```
 
 **응답 필드** (`data` 내부)
@@ -1003,7 +1003,7 @@ HTTP/1.1 200
 <!-- @generated:start:api.user.notifications.read -->
 - **라우트명**: `api.user.notifications.read`
 - **컨트롤러**: `App\Http\Controllers\Api\Auth\NotificationController@markAsRead`
-- **인증/권한**: `optional.sanctum` (선택적 인증: 회원/비회원 모두 접근) + `permission:core.user-notifications.update`
+- **인증/권한**: `auth:sanctum` + `permission:core.user-notifications.update`
 
 **요청 파라미터**
 
@@ -1017,7 +1017,7 @@ HTTP/1.1 200
 PATCH /api/user/notifications/{notification}/read HTTP/1.1
 Host: api.example.com
 Accept: application/json
-Authorization: Bearer {YOUR_TOKEN}   (optional.sanctum: 비회원은 헤더 생략 가능)
+Authorization: Bearer {YOUR_TOKEN}
 ```
 
 **응답 필드** (`data` 내부)

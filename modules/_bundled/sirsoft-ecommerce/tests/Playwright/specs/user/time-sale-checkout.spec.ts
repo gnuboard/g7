@@ -102,7 +102,8 @@ test.describe('타임세일 → 주문서 → 주문 → 마이페이지', () =>
     await page.goto(`/mypage/orders/${orderNumber}`);
     await dismissCookieBanner(page);
     await expect(page.getByText('판매가 할인').first()).toBeVisible({ timeout: 20_000 });
-    await expect(page.getByText('타임세일', { exact: true }).first()).toBeVisible();
+    // 접힌 「할인 내역」 단추 안에도 같은 글자가 숨어 있다 — 보이는 것만 고른다
+    await expect(page.getByText('타임세일', { exact: true }).locator('visible=true').first()).toBeVisible();
     await expect(page.getByText('-5,000원').first()).toBeVisible();
   });
 });

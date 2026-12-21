@@ -788,6 +788,8 @@ HTTP/1.1 200
 | role_ids | body | array\<integer\> | 예 | min 1, 존재하는 역할 ID | 더하거나 뺄 역할 ID 목록 |
 | mode | body | string | 예 | `add`, `remove` | 추가 또는 제거 |
 
+> 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`core.menu.bulk_roles_validation_rules`).
+
 **요청 예시**
 
 ```http

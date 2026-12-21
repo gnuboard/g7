@@ -70,7 +70,7 @@ HTTP/1.1 200
 
 <!-- @generated:end -->
 
-**설명** <!-- TODO: 이 엔드포인트의 용도·주의사항·예시 시나리오를 작성하세요 -->
+**설명** 관리자 주문 목록의 결제수단 셀에 「테스트 결제」 배지를 붙이려고 최근 6개월의 NHN KCP 결제 주문을 `{ "주문번호": true, ... }` 맵으로 돌려준다. 플러그인이 테스트 모드이면 그 기간의 NHN KCP 결제 주문 전부를, 라이브 모드이면 결제 meta 의 `is_test_mode` 가 참인 주문만 싣는다. 주문 범위가 좁혀진 관리자에게는 자기 범위 안 주문번호만 실리며, 해당 주문이 없으면 빈 값이 온다. `sirsoft-ecommerce.orders.read` 권한이 필요하다.
 
 
 ### GET /api/plugins/sirsoft-pay_nhnkcp/admin/orders/{orderNumber}/escrow-delivery
@@ -130,7 +130,7 @@ Authorization: Bearer {YOUR_TOKEN}
 
 <!-- @generated:end -->
 
-**설명** <!-- TODO: 이 엔드포인트의 용도·주의사항·예시 시나리오를 작성하세요 -->
+**설명** 관리자 주문 상세의 결제 조회 영역이 에스크로 배송등록 폼을 그릴 때 부른다. 주문의 NHN KCP 에스크로 결제가 있으면 거래번호(`tno`)·택배사 코드 목록(`courier_codes`)·주문 배송지로 채운 수령인 정보(`prefill`)·이미 등록한 배송 정보(`registered_delivery`, 등록 시각은 보는 사람 시간대로 바꿔 냄)를 돌려주고, 에스크로 결제가 없으면 `data` 가 `null` 이다. 권한 범위 밖 주문이면 403(`auth.scope_denied`)이다. `sirsoft-ecommerce.orders.read` 권한이 필요하다.
 
 
 ### POST /api/plugins/sirsoft-pay_nhnkcp/admin/orders/{orderNumber}/escrow-delivery
@@ -195,7 +195,7 @@ Content-Type: application/json
 
 <!-- @generated:end -->
 
-**설명** <!-- TODO: 이 엔드포인트의 용도·주의사항·예시 시나리오를 작성하세요 -->
+**설명** 에스크로 결제 주문의 상품 발송 뒤 운송장번호(`deli_numb`, 최대 30자)와 택배사 코드(`deli_corp`, 폼 데이터의 `courier_codes` 키 중 하나)를 KCP 에 배송 등록한다. 성공하면 결제 meta 의 `escrow_delivery` 에 등록 시각·송장·택배사와 정리한 KCP 응답을 저장하고 `res_cd`·`deli_numb`·`courier_name` 을 돌려준다. 에스크로 결제가 없으면 404, 입력 검증 실패는 422, 권한 범위 밖 주문은 403, KCP 요청이 실패하면 운영자용 사유를 `errors.message` 에 담은 500 이다. `sirsoft-ecommerce.orders.update` 권한이 필요하다.
 
 
 ### GET /api/plugins/sirsoft-pay_nhnkcp/admin/orders/{orderNumber}/transaction-status
@@ -262,7 +262,7 @@ Authorization: Bearer {YOUR_TOKEN}
 
 <!-- @generated:end -->
 
-**설명** <!-- TODO: 이 엔드포인트의 용도·주의사항·예시 시나리오를 작성하세요 -->
+**설명** 관리자 주문 상세의 거래 조회 버튼이 부른다. KCP API 를 실시간 호출하지 않고, 승인 때 결제 meta 에 저장한 KCP 응답(거래번호·승인번호 등)과 결제 상태·취소 금액·취소/환불 이력, 현재 테스트 모드 여부(`_is_test_mode`)를 돌려준다. 거래번호가 있는 결제가 없으면 승인 요청 뒤 결과를 받지 못한 흔적(`approval_result_unknown_at`)을 담거나 흔적도 없으면 `data` 가 `null` 이다. 권한 범위 밖 주문은 403 이며 `sirsoft-ecommerce.orders.read` 권한이 필요하다.
 
 
 ### GET /api/plugins/sirsoft-pay_nhnkcp/user/orders/{orderNumber}/receipt
@@ -322,7 +322,7 @@ Authorization: Bearer {YOUR_TOKEN}   (optional.sanctum: 비회원은 헤더 생�
 > **간편결제 id 로 저장된 결제의 라벨** — 주문서에서 고른 KCP 간편결제는 결제수단 칸에 자기 id(예: `nhnkcp_kakaopay`)로 저장될 수 있다. 이때 `payment_method_label` 은 원시 id 가 아니라 PG 이름 `NHN KCP` 이고, `payment_method_display_label` 은 `카카오페이 (NHN KCP)` 다. 결제 메타·`embedded_pg_provider` 가 비어도 결제수단 id 로 간편결제 제공자(`kakaopay`)를 찾는다.
 
 
-**설명** <!-- TODO: 이 엔드포인트의 용도·주의사항·예시 시나리오를 작성하세요 -->
+**설명** 주문 완료·주문 상세 화면의 영수증 버튼이 부르며, 결제수단에 맞는 KCP 영수증 주소(휴대폰 `mcash_bill`, 계좌이체 `acnt_bill`, 그 밖 `card_bill`)와 계좌이체·가상계좌일 때의 현금영수증 주소를 테스트/라이브 모드에 맞춰 만들어 돌려준다. 회원은 본인 주문만, 비회원은 `X-Guest-Order-Token` 헤더의 조회 토큰 또는 결제 콜백 처리 때 발급된 5분 유효 영수증 쿠키(`nhnkcp_receipt_token`, 비회원 주문만)가 맞을 때만 조회되며, 그렇지 않거나 거래번호가 있는 결제가 없으면 404 다.
 
 
 ### GET /api/plugins/sirsoft-pay_nhnkcp/user/orders/{orderNumber}/vbank-mock-deposit-info
@@ -379,5 +379,5 @@ Authorization: Bearer {YOUR_TOKEN}
 
 <!-- @generated:end -->
 
-**설명** <!-- TODO: 이 엔드포인트의 용도·주의사항·예시 시나리오를 작성하세요 -->
+**설명** 테스트 모드에서 가상계좌 입금을 시뮬레이션할 수 있도록 사용자 주문 상세 화면에 KCP 테스트 모의입금 도구용 값(거래번호·계좌번호·입금 통보 주소·KCP 모의입금 페이지 주소)을 돌려준다. 테스트 모드이고, 주문 주인 또는 관리자이며, 가상계좌가 발급됐고 아직 입금 전일 때만 `available: true` 이고, 조건이 맞지 않으면 404 대신 `data.available = false` 로 답해 화면이 도구를 감추게 한다. 로그인(`auth:sanctum`)이 필요하다.
 

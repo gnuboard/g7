@@ -48,7 +48,7 @@ Authorization: Bearer {YOUR_TOKEN}
 
 **응답 필드** (`data` 내부)
 
-_목록 응답: `data.data[]` 배열 항목의 필드._
+_목록 응답: `data.data[]` 배열 항목의 필드 + `data.pagination`._
 
 | 필드 | 타입 | 실측 예시값 | 용도/설명 |
 | --- | --- | --- | --- |
@@ -69,6 +69,7 @@ _목록 응답: `data.data[]` 배열 항목의 필드._
 | license | string | `MIT` | 라이선스 |
 | description | string | `G7 코어 일본어 언어팩 (번들)` | 언어팩 설명 (다국어) |
 | status | string | `active` | 언어팩 상태 |
+| unfinished_update | null | `null` | 끝나지 않은 업데이트 — 확장 행과 모양을 맞춘 칸. 언어팩 업데이트는 진행 기록을 남기지 않아 늘 null |
 | is_protected | boolean | `true` | protected 여부 |
 | source_type | string | `built_in` | 설치 소스 유형 (zip/github/url/bundled/bundled_with_extension) |
 | integrity_status | string\|null | `null` | 패키지 서명 검증 결과 (7.2.0) — `verified`·`unsigned`·`unverifiable`·`bundled` 중 하나. 공식 언어팩(번들·확장 내장)은 `bundled`, 7.2.0 이전 설치처럼 기록이 없으면 null. 상세 창 「패키지 서명」 배지가 읽는다 ([검증 상태](../../extension/package-signing.md#검증-상태)) |
@@ -1018,7 +1019,9 @@ HTTP/1.1 201
 
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
-| file | body | file | 예 | max 5120 | 업로드 파일 |
+| file | body | file | 예 | max 10240 | 업로드 파일 |
+
+> 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`core.language_packs.manifest_preview_validation_rules`).
 
 **요청 예시**
 
@@ -1177,7 +1180,7 @@ HTTP/1.1 200
 
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
-| id | path | string | 예 | — | 대상 리소스의 식별자 |
+| id | path | integer | 예 | — | 대상 리소스의 식별자 |
 | cascade | query | boolean | 아니오 | — | 연쇄 처리 여부 (의존 항목 함께 처리) |
 
 **요청 예시**
@@ -1321,7 +1324,7 @@ HTTP/1.1 200
 
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
-| id | path | string | 예 | — | 대상 리소스의 식별자 |
+| id | path | integer | 예 | — | 대상 리소스의 식별자 |
 
 **요청 예시**
 
@@ -1543,7 +1546,7 @@ HTTP/1.1 200
 
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
-| id | path | string | 예 | — | 대상 리소스의 식별자 |
+| id | path | integer | 예 | — | 대상 리소스의 식별자 |
 
 **요청 예시**
 
@@ -1679,11 +1682,13 @@ HTTP/1.1 200
 
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
-| id | path | string | 예 | — | 대상 리소스의 식별자 |
+| id | path | integer | 예 | — | 대상 리소스의 식별자 |
 | allow_unsigned | body | boolean | 아니오 | — | 미서명·검증 불가 패키지를 확인하고 계속 (7.2.0). 409 `package_unsigned` 경고 창의 「미서명으로 계속」이 같은 요청을 `1` 로 다시 보낸다. 「미서명 패키지 차단」이 켜져 있으면 무시 |
 | integrity_aware | body | boolean | 아니오 | — | 패키지 서명 확인을 아는 관리자 화면의 표식 (7.2.0). 7.2.0 관리자 화면은 늘 `1` 을 보낸다. 이 칸이 없는 요청은 「미서명으로 계속」을 보여 줄 수 없는 옛 관리자 화면(7.1.x 템플릿을 복사해 쓰는 화면)으로 보고, 미서명·검증 불가 패키지를 확인 없이 진행한다(서버 경고 로그, 설치 행 `integrity_status=unsigned`). 「미서명 패키지 차단」·서명 불일치·신뢰하지 않는 키는 이 칸과 관계없이 거절한다 |
 | force | body | boolean | 아니오 | — | 같은 판 재적용 (7.2.1) — 번들 원본을 다시 적용한다(터미널 `language-pack:update --force` 와 같다). 생략하면 false |
 | source | body | string | 아니오 | `auto`, `bundled`, `github` | 업데이트 소스 (7.2.1) — 터미널 `--source` 와 같다. bundled 는 번들만(강제 재적용과 같은 뜻), github 은 GitHub 만. 고른 소스가 없으면 422 — 번들이 없으면 `update_source_bundled_unavailable`, GitHub 주소가 없으면 `update_source_github_unavailable`(둘 다 없으면 소스와 상관없이 `update_no_source`). 생략하면 auto(지금 동작) |
+
+> 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`core.language_packs.perform_update_validation_rules`).
 
 **요청 예시**
 

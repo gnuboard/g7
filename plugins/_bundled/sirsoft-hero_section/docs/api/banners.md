@@ -25,12 +25,24 @@
 
 **요청 파라미터**
 
-_요청 파라미터 없음._
+| 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
+| --- | --- | --- | --- | --- | --- |
+| position | query | string | 예 | max 50 | 노출 위치 키(확장점 이름, 예 `home_hero`). 비우면 `home_hero`. 배너가 남은 등록되지 않은 위치도 열 수 있다 |
+| target_key | query | string | 아니오 | max 100 | 동적 위치의 대상 키(게시판·상품·카테고리 id). 동적 위치에서 비우면 빈 목록(통계는 실림), 정적 위치는 무시 |
+| status | query | string | 아니오 | — | 상태 필터 (해당 상태의 항목만 조회) |
+| search | query | string | 아니오 | max 100 | 검색어 (지정한 검색 대상 필드에서 부분 일치) |
+| sort_by | query | string | 아니오 | — | 정렬 기준 필드명 |
+| sort_order | query | string | 아니오 | — | 정렬 방향 (asc 오름차순 / desc 내림차순) |
+| page | query | integer | 아니오 | min 1 | 조회할 페이지 번호 (1부터 시작) |
+| per_page | query | integer | 아니오 | min 1, max 100 | 페이지당 항목 수 |
+| metrics_period | query | string | 아니오 | — | 행별 `metrics` 기간 프리셋 `7d`·`30d`·`90d`·`12m`·`all`(사이트 날짜 기준, 오늘까지). 기본 `30d` |
+| metrics_from | query | date | 아니오 | — | 행별 `metrics` 직접 지정 기간 시작일(Y-m-d) — 주면 `metrics_period` 보다 우선, 최대 3,660일 |
+| metrics_to | query | date | 아니오 | — | 행별 `metrics` 직접 지정 기간 종료일(Y-m-d, `metrics_from` 이후). 비우면 `metrics_from` 하루 |
 
 **요청 예시**
 
 ```http
-GET /api/plugins/sirsoft-hero_section/admin/banners?position=%EC%98%88%EC%8B%9C%EA%B0%92&status=%EC%98%88%EC%8B%9C%EA%B0%92&search=%EC%98%88%EC%8B%9C%EA%B0%92&sort_by=%EC%98%88%EC%8B%9C%EA%B0%92&sort_order=%EC%98%88%EC%8B%9C%EA%B0%92&page=1&per_page=1 HTTP/1.1
+GET /api/plugins/sirsoft-hero_section/admin/banners?position=%EC%98%88%EC%8B%9C%EA%B0%92&status=%EC%98%88%EC%8B%9C%EA%B0%92&search=%EC%98%88%EC%8B%9C%EA%B0%92&sort_by=%EC%98%88%EC%8B%9C%EA%B0%92&sort_order=%EC%98%88%EC%8B%9C%EA%B0%92&page=1&per_page=1&metrics_from=2026-01-01&metrics_period=%EC%98%88%EC%8B%9C%EA%B0%92&metrics_to=2026-01-01&target_key=%EC%98%88%EC%8B%9C%EA%B0%92 HTTP/1.1
 Host: api.example.com
 Accept: application/json
 Authorization: Bearer {YOUR_TOKEN}
@@ -87,110 +99,29 @@ HTTP/1.1 200
     "success": true,
     "message": "배너를 불러왔습니다.",
     "data": {
-        "data": [
-            {
-                "id": 87,
-                "position": "home_hero",
-                "is_active": true,
-                "status": "active",
-                "sort_order": 0,
-                "display_period": "always",
-                "starts_at_display": null,
-                "ends_at_display": null,
-                "title": {
-                    "ko": "이미지 저장 반영 확인"
-                },
-                "title_localized": "이미지 저장 반영 확인",
-                "title_locales": [
-                    "ko"
-                ],
-                "created_at_display": "2026-10-26 16:14:10",
-                "thumbnail": {
-                    "id": 102,
-                    "hash": "VL0wvz5dgQSGOtSArT8MjqCgmpHx74avhuuXZwJM2R4LThwPUzoKCGYnyg6yApRW",
-                    "device": "pc",
-                    "url": "/api/plugins/sirsoft-hero_section/images/VL0wvz5dgQSGOtSArT8MjqCgmpHx74avhuuXZwJM2R4LThwPUzoKCGYnyg6yApRW",
-                    "download_url": "/api/plugins/sirsoft-hero_section/images/VL0wvz5dgQSGOtSArT8MjqCgmpHx74avhuuXZwJM2R4LThwPUzoKCGYnyg6yApRW",
-                    "original_filename": "pc_green.png",
-                    "mime_type": "image/png",
-                    "size": 5206,
-                    "size_formatted": "5.08 KB",
-                    "width": 1920,
-                    "height": 640,
-                    "order": 0,
-                    "is_image": true
-                },
-                "abilities": {
-                    "can_update": true,
-                    "can_delete": true
-                }
-            },
-            {
-                "id": 161,
-                "position": "home_hero",
-                "is_active": false,
-                "status": "inactive",
-                "sort_order": 1,
-                "display_period": "always",
-                "starts_at_display": null,
-                "ends_at_display": null,
-                "title": {
-                    "ko": "배너 편집 미리보기",
-                    "en": "Editor improvement preview",
-                    "ja": "編集改善プレビュー"
-                },
-                "title_localized": "배너 편집 미리보기",
-                "title_locales": [
-                    "ko",
-                    "en",
-                    "ja"
-                ],
-                "created_at_display": "2026-10-27 11:16:40",
-                "thumbnail": {
-                    "id": 182,
-                    "hash": "K4uE5ZicA9zso2Ea42LrN7fCW744OEd0f8Hep9yoeB2JFwLcVsiFA6FAV2eTdZEG",
-                    "device": "pc",
-                    "url": "/api/plugins/sirsoft-hero_section/images/K4uE5ZicA9zso2Ea42LrN7fCW744OEd0f8Hep9yoeB2JFwLcVsiFA6FAV2eTdZEG",
-                    "download_url": "/api/plugins/sirsoft-hero_section/images/K4uE5ZicA9zso2Ea42LrN7fCW744OEd0f8Hep9yoeB2JFwLcVsiFA6FAV2eTdZEG",
-                    "original_filename": "issue810-focus.png",
-                    "mime_type": "image/png",
-                    "size": 26242,
-                    "size_formatted": "25.63 KB",
-                    "width": 1920,
-                    "height": 640,
-                    "order": 0,
-                    "is_image": true
-                },
-                "abilities": {
-                    "can_update": true,
-                    "can_delete": true
-                }
-            }
-        ],
+        "data": [],
         "abilities": {
             "can_create": true,
             "can_update": true,
             "can_delete": true
         },
         "statistics": {
-            "positions": {
-                "home_hero": 2,
-                "shop_hero": 0
-            },
+            "positions": [],
+            "targets": [],
             "statuses": {
-                "active": 1,
+                "active": 0,
                 "scheduled": 0,
                 "ended": 0,
-                "inactive": 1
+                "inactive": 0
             }
         },
         "pagination": {
             "current_page": 1,
             "last_page": 1,
             "per_page": 25,
-            "total": 2,
-            "from": 1,
-            "to": 2,
+            "total": 0,
+            "from": null,
+            "to": null,
             "has_more_pages": false
         }
     }
@@ -203,6 +134,7 @@ HTTP/1.1 200
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`sirsoft-hero_section.banners.read`)이 없는 경우 |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 
 <!-- @generated:end -->
 
@@ -219,7 +151,57 @@ HTTP/1.1 200
 
 **요청 파라미터**
 
-_요청 파라미터 없음._
+| 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
+| --- | --- | --- | --- | --- | --- |
+| position | body | string | 예 | max 50 | 노출 위치 키(확장점 이름, 등록된 위치). 수정에서 바꾸면 새 위치 맨 뒤로 간다 |
+| target_key | body | string | 아니오 | max 100 | 동적 위치의 대상 키(게시판·상품·카테고리 id) — 동적 위치는 필수이고 실제로 있는 대상이어야 한다, 정적 위치는 null 로 저장 |
+| media_type | body | string | 아니오 | — | 미디어 종류 `image`(기본)·`video`(직접 올린 MP4·WEBM). 등록에서 빼면 이미지, 수정에서 빼면 저장된 값 |
+| is_active | body | boolean | 예 | — | 활성 여부 (true 활성 / false 비활성) |
+| display_period | body | string | 예 | — | 노출 기간 방식 `always`(상시)·`range`(`starts_at`·`ends_at` 사이트 시간대로 지정, UTC 로 바꿔 저장) |
+| starts_at | body | date | 예 | — | starts 일시 |
+| ends_at | body | date | 예 | — | ends 일시 |
+| title | body | array | 예 | — | 제목 |
+| eyebrow | body | array | 아니오 | — | 언어별 머리글(제목 위 짧은 한 줄, 언어별 최대 50자) |
+| eyebrow_visible | body | boolean | 아니오 | — | 머리글 표시 여부 — 빼면 저장된 값(처음이면 보임) |
+| eyebrow_color | body | string | 아니오 | — | 머리글 색 `#RRGGBB` — 빼면 저장된 값(처음이면 `#FFFFFF`) |
+| description | body | array | 아니오 | — | 설명 |
+| button_text | body | array | 아니오 | — | 언어별 버튼 문구(언어별 최대 30자). 없으면 배너 전체가 링크 |
+| image_alt | body | array | 아니오 | — | 언어별 이미지 대체 텍스트(언어별 최대 200자) |
+| title_visible | body | boolean | 예 | — | 제목 표시 여부 |
+| title_color | body | string | 예 | — | 제목 색 `#RRGGBB` |
+| title_align | body | string | 예 | — | 제목 정렬 `left`·`center`·`right` — 머리글도 이 정렬을 따른다 |
+| description_visible | body | boolean | 예 | — | 설명 표시 여부 |
+| description_color | body | string | 예 | — | 설명 색 `#RRGGBB` |
+| description_align | body | string | 예 | — | 설명 정렬 `left`·`center`·`right` |
+| link_url | body | string | 아니오 | max 2048 | 클릭 시 이동할 주소(사이트 경로 또는 http(s)). 비우면 링크 없음 |
+| link_new_window | body | boolean | 예 | — | 링크를 새 창으로 열지 여부 |
+| presentation | body | array | 아니오 | — | 표현 설정 객체(초점·문구 자리·효과·구성). 모르는 키는 422. 등록에서 빼거나 null 이면 기본값, 수정에서 빼면 기존 값 유지·null 이면 기본값 |
+| presentation.pc_x | body | integer | 아니오 | between 0,100 | PC 이미지 초점 가로 위치(%, 기본 50) |
+| presentation.pc_y | body | integer | 아니오 | between 0,100 | PC 이미지 초점 세로 위치(%, 기본 50) |
+| presentation.mobile_x | body | integer | 아니오 | between 0,100 | 모바일 이미지 초점 가로 위치(%, 기본 50) |
+| presentation.mobile_y | body | integer | 아니오 | between 0,100 | 모바일 이미지 초점 세로 위치(%, 기본 50) |
+| presentation.text_pc_x | body | integer | 아니오 | between 0,100 | PC 문구 가로 자리(0 왼쪽 ~ 100 오른쪽, 기본 0) |
+| presentation.text_pc_y | body | integer | 아니오 | between 0,100 | PC 문구 세로 자리(0 위 ~ 100 아래, 기본 100) |
+| presentation.text_mobile_x | body | integer | 아니오 | between 0,100 | 모바일 문구 가로 자리(0 왼쪽 ~ 100 오른쪽, 기본 0) |
+| presentation.text_mobile_y | body | integer | 아니오 | between 0,100 | 모바일 문구 세로 자리(0 위 ~ 100 아래, 기본 100) |
+| presentation.overlay | body | string | 아니오 | — | 문구 뒤 그라데이션 배경 `none`(기본)·`dark`·`light` |
+| presentation.text_width | body | integer | 아니오 | between 30,100 | 문구 상자 폭(%, 기본 100) — 기기별 폭이 null 일 때 쓰는 공통값 |
+| presentation.animation | body | string | 아니오 | — | 문구 등장 효과 `none`(기본)·`rise`·`fade`·`left`·`right`·`zoom`·`blur`·`letters`·`sequence` |
+| presentation.animation_speed | body | string | 아니오 | — | 등장 효과 속도 `slow`(1초)·`normal`(0.6초, 기본)·`fast`(0.35초) |
+| presentation.animation_delay | body | number | 아니오 | between 0,2 | 첫 줄 등장 전 지연(초, 0.1초 단위, 기본 0) |
+| presentation.tone | body | string | 아니오 | — | 배너 바탕 밝기 `dark`(기본)·`light` — 메뉴 겹치기 때 상단 메뉴 글자색을 정한다 |
+| presentation.layout | body | string | 아니오 | — | 배너 구성 `background`(배경형, 기본)·`promo`(프로모션형: 바탕색 위에 문구 칸과 그림 칸을 나눔) |
+| presentation.background_color | body | string | 아니오 | — | 띠 바탕색 `#RRGGBB` 또는 null(기본) — 프로모션형 바탕, 배경형은 이미지 받기 전 바탕 |
+| presentation.text_width_pc | body | integer | 아니오 | between 30,100 | PC 문구 폭(%) — null(기본)이면 `text_width` |
+| presentation.text_width_mobile | body | integer | 아니오 | between 30,100 | 모바일 문구 폭(%) — null(기본)이면 `text_width` |
+| presentation.media_animation | body | string | 아니오 | — | 그림(미디어) 등장 효과 `none`(기본)·`fade`·`right` — 속도·지연은 문구 설정을 따른다 |
+| temp_key | body | string | 예 | max 64 | 이 화면의 임시 업로드 묶음 키 — `POST /admin/banner-images` 로 올린 이미지·영상을 `*_image_id`·`*_video_id` 로 고를 때 쓴다 |
+| pc_image_id | body | integer | 아니오 | — | pc image 식별자 |
+| mobile_image_id | body | integer | 아니오 | — | mobile image 식별자 |
+| pc_video_id | body | integer | 아니오 | — | pc video 식별자 |
+| mobile_video_id | body | integer | 아니오 | — | mobile video 식별자 |
+
+> 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`sirsoft-hero_section.banner.store_validation_rules`).
 
 **요청 예시**
 
@@ -370,6 +352,7 @@ _단건 응답: 만든 배너 상세(조회 응답과 같은 모양)._
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`sirsoft-hero_section.banners.update`)이 없는 경우 |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 
 <!-- @generated:end -->
 
@@ -386,7 +369,9 @@ _단건 응답: 만든 배너 상세(조회 응답과 같은 모양)._
 
 **요청 파라미터**
 
-_요청 파라미터 없음._
+| 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
+| --- | --- | --- | --- | --- | --- |
+| ids | query | array | 예 | min 1, max 100 | 대상 리소스 식별자 배열 (대량 작업 대상) |
 
 **요청 예시**
 
@@ -423,6 +408,7 @@ _단건 응답: 처리 건수._
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`sirsoft-hero_section.banners.delete`)이 없는 경우 |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 
 <!-- @generated:end -->
 
@@ -439,7 +425,10 @@ _단건 응답: 처리 건수._
 
 **요청 파라미터**
 
-_요청 파라미터 없음._
+| 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
+| --- | --- | --- | --- | --- | --- |
+| ids | body | array | 예 | min 1, max 100 | 대상 리소스 식별자 배열 (대량 작업 대상) |
+| is_active | body | boolean | 예 | — | 활성 여부 (true 활성 / false 비활성) |
 
 **요청 예시**
 
@@ -476,6 +465,7 @@ _단건 응답: 처리 건수._
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`sirsoft-hero_section.banners.update`)이 없는 경우 |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 
 <!-- @generated:end -->
 
@@ -492,7 +482,10 @@ _단건 응답: 처리 건수._
 
 **요청 파라미터**
 
-_요청 파라미터 없음._
+| 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
+| --- | --- | --- | --- | --- | --- |
+| position | query | string | 예 | max 50 | 순서·미리보기를 볼 노출 위치 키(등록된 위치만) |
+| target_key | query | string | 아니오 | max 100 | 동적 위치의 대상 키 — 동적 위치에서 비우면 빈 목록, 정적 위치는 무시 |
 
 **요청 예시**
 
@@ -576,6 +569,7 @@ _목록 응답: [순서 변경] 창이 쓰는 위치 전체 목록._
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`sirsoft-hero_section.banners.read`)이 없는 경우 |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 
 <!-- @generated:end -->
 
@@ -592,7 +586,11 @@ _목록 응답: [순서 변경] 창이 쓰는 위치 전체 목록._
 
 **요청 파라미터**
 
-_요청 파라미터 없음._
+| 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
+| --- | --- | --- | --- | --- | --- |
+| position | body | string | 예 | max 50 | 순서를 바꿀 노출 위치 키(등록된 위치만) |
+| target_key | body | string | 아니오 | max 100 | 동적 위치의 대상 키 — 동적 위치는 필수, 정적 위치는 무시 |
+| ids | body | array | 예 | min 1 | 대상 리소스 식별자 배열 (대량 작업 대상) |
 
 **요청 예시**
 
@@ -623,6 +621,7 @@ _본문 없음: `data` 는 `null` 이다. 성공 메시지만 돌려준다._
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`sirsoft-hero_section.banners.update`)이 없는 경우 |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 
 <!-- @generated:end -->
 
@@ -639,7 +638,10 @@ _본문 없음: `data` 는 `null` 이다. 성공 메시지만 돌려준다._
 
 **요청 파라미터**
 
-_요청 파라미터 없음._
+| 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
+| --- | --- | --- | --- | --- | --- |
+| position | query | string | 예 | max 50 | 순서·미리보기를 볼 노출 위치 키(등록된 위치만) |
+| target_key | query | string | 아니오 | max 100 | 동적 위치의 대상 키 — 동적 위치에서 비우면 빈 목록, 정적 위치는 무시 |
 
 **요청 예시**
 
@@ -756,6 +758,7 @@ _목록 응답: `data.data` 에 노출 중 배너만._
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`sirsoft-hero_section.banners.read`)이 없는 경우 |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 
 <!-- @generated:end -->
 
@@ -774,7 +777,7 @@ _목록 응답: `data.data` 에 노출 중 배너만._
 
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
-| banner | path | string | 예 | — | 대상 banner의 식별자 |
+| banner | path | integer | 예 | — | 대상 banner의 식별자 |
 
 **요청 예시**
 
@@ -827,7 +830,20 @@ _본문 없음: `data` 는 `null` 이다. 배너와 PC·모바일 이미지 파�
 | banner | path | integer | 예 | — | 배너 식별자 |
 | period | query | string | 아니오 | `7d`, `30d`, `90d`, `12m`, `all` | 기간 프리셋(사이트 날짜 기준, 오늘까지). 기본 `30d`. `12m` 은 365일, `all` 은 최대 3,660일 |
 | from · to | query | date | 아니오 | Y-m-d, `to` 는 `from` 이후 | 직접 지정 기간 — 주면 `period` 보다 우선(최대 3,660일) |
+| from | query | date | 아니오 | — | 조회 시작 값 (기간/범위 하한) |
+| to | query | date | 아니오 | — | 조회 종료 값 (기간/범위 상한) |
 | unit | query | string | 아니오 | `day`, `month` | 추이 단위. 기본 `day` |
+
+> 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`sirsoft-hero_section.banner.metrics_validation_rules`).
+
+**요청 예시**
+
+```http
+GET /api/plugins/sirsoft-hero_section/admin/banners/{banner}/metrics?period=7d&from=2026-01-01&to=2026-01-01&unit=day HTTP/1.1
+Host: api.example.com
+Accept: application/json
+Authorization: Bearer {YOUR_TOKEN}
+```
 
 **응답 필드** (`data` 내부)
 
@@ -836,6 +852,43 @@ _본문 없음: `data` 는 `null` 이다. 배너와 PC·모바일 이미지 파�
 | totals | object | `{"impressions":120,"clicks":6,"ctr":5.0}` | 기간 합계와 클릭률(%, 노출 0 이면 null) |
 | unit · from · to | string | `day` · `2026-10-30` · `2026-11-28` | 실제 단위와 기간 |
 | points[] | array | `[{"ts":"2026-11-28","impressions":4,"clicks":1,"partial":false}]` | 기간의 모든 칸(기록 없는 날·달은 0). 월 단위에서 달 전체가 기간에 들지 않으면 `partial: true` |
+
+**응답 예시**
+
+```http
+HTTP/1.1 200
+```
+
+```json
+{
+    "success": true,
+    "message": "배너 성과를 불러왔습니다.",
+    "data": {
+        "totals": {
+            "impressions": 120,
+            "clicks": 6,
+            "ctr": 5.0
+        },
+        "unit": "day",
+        "from": "2026-11-22",
+        "to": "2026-11-28",
+        "points": [
+            {
+                "ts": "2026-11-22",
+                "impressions": 0,
+                "clicks": 0,
+                "partial": false
+            },
+            {
+                "ts": "2026-11-28",
+                "impressions": 4,
+                "clicks": 1,
+                "partial": false
+            }
+        ]
+    }
+}
+```
 
 **에러 응답**
 
@@ -863,7 +916,7 @@ _본문 없음: `data` 는 `null` 이다. 배너와 PC·모바일 이미지 파�
 
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
-| banner | path | string | 예 | — | 대상 banner의 식별자 |
+| banner | path | integer | 예 | — | 대상 banner의 식별자 |
 
 **요청 예시**
 
@@ -1026,7 +1079,57 @@ HTTP/1.1 200
 
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
-| banner | path | string | 예 | — | 대상 banner의 식별자 |
+| banner | path | integer | 예 | — | 대상 banner의 식별자 |
+| position | body | string | 예 | max 50 | 노출 위치 키(확장점 이름, 등록된 위치). 수정에서 바꾸면 새 위치 맨 뒤로 간다 |
+| target_key | body | string | 아니오 | max 100 | 동적 위치의 대상 키(게시판·상품·카테고리 id) — 동적 위치는 필수이고 실제로 있는 대상이어야 한다, 정적 위치는 null 로 저장 |
+| media_type | body | string | 아니오 | — | 미디어 종류 `image`(기본)·`video`(직접 올린 MP4·WEBM). 등록에서 빼면 이미지, 수정에서 빼면 저장된 값 |
+| is_active | body | boolean | 예 | — | 활성 여부 (true 활성 / false 비활성) |
+| display_period | body | string | 예 | — | 노출 기간 방식 `always`(상시)·`range`(`starts_at`·`ends_at` 사이트 시간대로 지정, UTC 로 바꿔 저장) |
+| starts_at | body | date | 예 | — | starts 일시 |
+| ends_at | body | date | 예 | — | ends 일시 |
+| title | body | array | 예 | — | 제목 |
+| eyebrow | body | array | 아니오 | — | 언어별 머리글(제목 위 짧은 한 줄, 언어별 최대 50자) |
+| eyebrow_visible | body | boolean | 아니오 | — | 머리글 표시 여부 — 빼면 저장된 값(처음이면 보임) |
+| eyebrow_color | body | string | 아니오 | — | 머리글 색 `#RRGGBB` — 빼면 저장된 값(처음이면 `#FFFFFF`) |
+| description | body | array | 아니오 | — | 설명 |
+| button_text | body | array | 아니오 | — | 언어별 버튼 문구(언어별 최대 30자). 없으면 배너 전체가 링크 |
+| image_alt | body | array | 아니오 | — | 언어별 이미지 대체 텍스트(언어별 최대 200자) |
+| title_visible | body | boolean | 예 | — | 제목 표시 여부 |
+| title_color | body | string | 예 | — | 제목 색 `#RRGGBB` |
+| title_align | body | string | 예 | — | 제목 정렬 `left`·`center`·`right` — 머리글도 이 정렬을 따른다 |
+| description_visible | body | boolean | 예 | — | 설명 표시 여부 |
+| description_color | body | string | 예 | — | 설명 색 `#RRGGBB` |
+| description_align | body | string | 예 | — | 설명 정렬 `left`·`center`·`right` |
+| link_url | body | string | 아니오 | max 2048 | 클릭 시 이동할 주소(사이트 경로 또는 http(s)). 비우면 링크 없음 |
+| link_new_window | body | boolean | 예 | — | 링크를 새 창으로 열지 여부 |
+| presentation | body | array | 아니오 | — | 표현 설정 객체(초점·문구 자리·효과·구성). 모르는 키는 422. 등록에서 빼거나 null 이면 기본값, 수정에서 빼면 기존 값 유지·null 이면 기본값 |
+| presentation.pc_x | body | integer | 아니오 | between 0,100 | PC 이미지 초점 가로 위치(%, 기본 50) |
+| presentation.pc_y | body | integer | 아니오 | between 0,100 | PC 이미지 초점 세로 위치(%, 기본 50) |
+| presentation.mobile_x | body | integer | 아니오 | between 0,100 | 모바일 이미지 초점 가로 위치(%, 기본 50) |
+| presentation.mobile_y | body | integer | 아니오 | between 0,100 | 모바일 이미지 초점 세로 위치(%, 기본 50) |
+| presentation.text_pc_x | body | integer | 아니오 | between 0,100 | PC 문구 가로 자리(0 왼쪽 ~ 100 오른쪽, 기본 0) |
+| presentation.text_pc_y | body | integer | 아니오 | between 0,100 | PC 문구 세로 자리(0 위 ~ 100 아래, 기본 100) |
+| presentation.text_mobile_x | body | integer | 아니오 | between 0,100 | 모바일 문구 가로 자리(0 왼쪽 ~ 100 오른쪽, 기본 0) |
+| presentation.text_mobile_y | body | integer | 아니오 | between 0,100 | 모바일 문구 세로 자리(0 위 ~ 100 아래, 기본 100) |
+| presentation.overlay | body | string | 아니오 | — | 문구 뒤 그라데이션 배경 `none`(기본)·`dark`·`light` |
+| presentation.text_width | body | integer | 아니오 | between 30,100 | 문구 상자 폭(%, 기본 100) — 기기별 폭이 null 일 때 쓰는 공통값 |
+| presentation.animation | body | string | 아니오 | — | 문구 등장 효과 `none`(기본)·`rise`·`fade`·`left`·`right`·`zoom`·`blur`·`letters`·`sequence` |
+| presentation.animation_speed | body | string | 아니오 | — | 등장 효과 속도 `slow`(1초)·`normal`(0.6초, 기본)·`fast`(0.35초) |
+| presentation.animation_delay | body | number | 아니오 | between 0,2 | 첫 줄 등장 전 지연(초, 0.1초 단위, 기본 0) |
+| presentation.tone | body | string | 아니오 | — | 배너 바탕 밝기 `dark`(기본)·`light` — 메뉴 겹치기 때 상단 메뉴 글자색을 정한다 |
+| presentation.layout | body | string | 아니오 | — | 배너 구성 `background`(배경형, 기본)·`promo`(프로모션형: 바탕색 위에 문구 칸과 그림 칸을 나눔) |
+| presentation.background_color | body | string | 아니오 | — | 띠 바탕색 `#RRGGBB` 또는 null(기본) — 프로모션형 바탕, 배경형은 이미지 받기 전 바탕 |
+| presentation.text_width_pc | body | integer | 아니오 | between 30,100 | PC 문구 폭(%) — null(기본)이면 `text_width` |
+| presentation.text_width_mobile | body | integer | 아니오 | between 30,100 | 모바일 문구 폭(%) — null(기본)이면 `text_width` |
+| presentation.media_animation | body | string | 아니오 | — | 그림(미디어) 등장 효과 `none`(기본)·`fade`·`right` — 속도·지연은 문구 설정을 따른다 |
+| revision | body | integer | 아니오 | min 0 | 상세 응답의 수정 세대 값 — 다른 수정이 먼저 저장됐으면 409(수정 화면은 항상 보낸다, 생략해도 호환) |
+| temp_key | body | string | 아니오 | max 64 | 이 화면의 임시 업로드 묶음 키 — `POST /admin/banner-images` 로 올린 이미지·영상을 `*_image_id`·`*_video_id` 로 고를 때 쓴다 |
+| pc_image_id | body | integer | 아니오 | — | pc image 식별자 |
+| mobile_image_id | body | integer | 아니오 | — | mobile image 식별자 |
+| pc_video_id | body | integer | 아니오 | — | pc video 식별자 |
+| mobile_video_id | body | integer | 아니오 | — | mobile video 식별자 |
+
+> 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`sirsoft-hero_section.banner.update_validation_rules`).
 
 **요청 예시**
 
@@ -1177,6 +1280,7 @@ _단건 응답: 고친 배너 상세(조회 응답과 같은 모양)._
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`sirsoft-hero_section.banners.update`)이 없는 경우 |
 | 404 | Not Found | path 파라미터에 해당하는 리소스가 없는 경우 |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 
 <!-- @generated:end -->
 

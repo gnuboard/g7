@@ -36,11 +36,12 @@
 | with_counts | query | boolean | 아니오 | — | 지금 보고 있지 않은 탭의 배지 건수까지 셀지 여부 (기본 `true`) |
 | board_slug | query | string | 아니오 | max 100 | 검색 범위를 특정 게시판으로 한정 (게시판 모듈이 `core.search.index_validation_rules` 훅으로 추가하는 파라미터, 해당 slug의 게시판 글만 검색) |
 | category_id | query | integer | 아니오 | — | category 식별자 |
+| exclude_sold_out | query | string | 아니오 | `0`, `1` | 품절 상품 제외 (이커머스 모듈이 `core.search.index_validation_rules` 훅으로 추가하는 파라미터) — `1` 이면 재고 있는 상품만 검색한다. 공개 상품 목록과 같은 키·규칙 |
 
 **요청 예시**
 
 ```http
-GET /api/search?q=%EC%98%88%EC%8B%9C%EA%B0%92&type=%EC%98%88%EC%8B%9C%EA%B0%92&sort=relevance&page=1&per_page=1&cursor=%EC%98%88%EC%8B%9C%EA%B0%92&with_counts=1&board_slug=example-key&category_id=1 HTTP/1.1
+GET /api/search?q=%EC%98%88%EC%8B%9C%EA%B0%92&type=%EC%98%88%EC%8B%9C%EA%B0%92&sort=relevance&page=1&per_page=1&cursor=%EC%98%88%EC%8B%9C%EA%B0%92&with_counts=1&board_slug=example-key&category_id=1&exclude_sold_out=0 HTTP/1.1
 Host: api.example.com
 Accept: application/json
 Authorization: Bearer {YOUR_TOKEN}   (optional.sanctum: 비회원은 헤더 생략 가능)

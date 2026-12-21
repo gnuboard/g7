@@ -25,6 +25,12 @@ class TimeSale extends Model
 
     public const STATUS_ENDED = 'ended';
 
+    /** @var string 소진 동작 — 한정 수량이 다 팔린 상품을 세일 목록에서 숨기고 세일가를 멈춘다 (저장값은 종전 `end_sale`) */
+    public const SOLD_OUT_HIDE = 'end_sale';
+
+    /** @var string 소진 동작 — 한정 수량이 다 팔린 상품을 세일 목록에 두고 원래 가격으로 판다 */
+    public const SOLD_OUT_REGULAR_PRICE = 'regular_price';
+
     protected $table = 'ecommerce_time_sales';
 
     /**

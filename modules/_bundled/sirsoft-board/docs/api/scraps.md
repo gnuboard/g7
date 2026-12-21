@@ -363,83 +363,105 @@ HTTP/1.1 200
     "data": {
         "data": [
             {
-                "id": 718,
-                "post_id": 3224,
-                "board_id": 2,
+                "id": 27,
+                "post_id": 102,
+                "board_id": 5,
                 "member": {
-                    "uuid": "a2edf080-d821-4faf-96e9-6ac094fde724",
-                    "name": "user",
-                    "email": "user@example.com",
+                    "uuid": "a37b1f46-03d2-4314-9b99-aec5d6d54168",
+                    "name": "지후 Jones",
+                    "email": "david.moore73@example.com",
                     "is_withdrawn": false
                 },
                 "board": {
-                    "slug": "free",
-                    "name": "자유게시판",
+                    "slug": "qna",
+                    "name": "Q&A",
                     "is_active": true,
                     "use_scrap": true
                 },
-                "post_title": "평범 둘째글",
+                "post_title": "Re: 포인트 사용 방법",
                 "post_status": "published",
                 "post_status_label": "게시됨",
                 "is_deleted": false,
-                "author_name": "user",
-                "scrapped_at": "10-08",
-                "created_at": "2026-10-08 11:57:39",
+                "author_name": "관리자",
+                "author_uuid": "a37b1328-4bf5-42d3-83c9-517a1dd2096f",
+                "scrapped_at": "12-17",
+                "created_at": "2026-12-17 16:20:18",
                 "abilities": {
                     "can_delete": true
                 }
             },
             {
-                "id": 717,
-                "post_id": 3223,
-                "board_id": 2,
+                "id": 24,
+                "post_id": 101,
+                "board_id": 5,
                 "member": {
-                    "uuid": "a2edf080-d821-4faf-96e9-6ac094fde724",
-                    "name": "user",
+                    "uuid": "a37b1328-4bf5-42d3-83c9-517a1dd2096f",
+                    "name": "관리자",
                     "email": "user@example.com",
                     "is_withdrawn": false
                 },
                 "board": {
-                    "slug": "free",
-                    "name": "자유게시판",
+                    "slug": "qna",
+                    "name": "Q&A",
                     "is_active": true,
                     "use_scrap": true
                 },
-                "post_title": "평범 제목글",
+                "post_title": "포인트 사용 방법",
                 "post_status": "published",
                 "post_status_label": "게시됨",
                 "is_deleted": false,
-                "author_name": "user",
-                "scrapped_at": "10-08",
-                "created_at": "2026-10-08 11:57:39",
+                "author_name": "주원 최",
+                "author_uuid": "a37b1f45-0e43-40fd-9c8a-c2a11482a33e",
+                "scrapped_at": "12-17",
+                "created_at": "2026-12-17 16:20:18",
                 "abilities": {
                     "can_delete": true
                 }
             },
-            "... (총 11건 중 2건 표시)"
+            "... (총 25건 중 2건 표시)"
         ],
         "pagination": {
             "current_page": 1,
             "per_page": 25,
             "from": 1,
-            "to": 11,
-            "has_more_pages": false,
-            "last_page": 1,
-            "total": 11,
+            "to": 25,
+            "has_more_pages": true,
+            "last_page": 2,
+            "total": 30,
             "total_relation": "exact",
             "total_is_exact": true,
             "result_cap": 10000
         },
         "boards": [
             {
-                "id": 1008,
+                "id": 9,
                 "slug": "product-inquiry",
                 "name": "상품 문의"
+            },
+            {
+                "id": 8,
+                "slug": "archive",
+                "name": "아카이브"
+            },
+            {
+                "id": 7,
+                "slug": "inquiry",
+                "name": "1:1 문의"
+            },
+            {
+                "id": 6,
+                "slug": "members",
+                "name": "회원전용"
             },
             {
                 "id": 5,
                 "slug": "qna",
                 "name": "Q&A"
+            },
+            {
+                "id": 4,
+                "slug": "event",
+                "name": "이벤트"
             },
             {
                 "id": 3,
@@ -455,8 +477,7 @@ HTTP/1.1 200
                 "id": 1,
                 "slug": "notice",
                 "name": "공지사항"
-            },
-            "... (총 38건 중 5건 표시)"
+            }
         ],
         "abilities": {
             "can_view": true,

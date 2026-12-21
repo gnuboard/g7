@@ -370,7 +370,7 @@ _목록 응답: `data.data[]` 배열 항목의 필드._
 | grace_minutes | integer | `0` | 재인증 유예 시간(분) — 최근 N분 이내 동일 목적 인증 성공 시 재인증 생략 (0=매번 요구) |
 | enabled | boolean | `false` | 정책 사용 여부 (false 시 인증 미강제) |
 | priority | integer | `100` | 정책 우선순위 (같은 대상에 활성 정책이 여럿이면 값이 큰 정책부터 검사) |
-| conditions | array | `[]` | 추가 매칭 조건 (역할/HTTP 메서드/파라미터 매칭 조건 JSON, 없으면 빈 배열) |
+| conditions | object | `{"changed_fields":["email","phone","mobile"]}` | 추가 매칭 조건 (역할/HTTP 메서드/파라미터 매칭 조건 JSON, 없으면 빈 배열) |
 | source_type | string | `core` | 정책 출처 (core/module/plugin: 선언형 / admin: 운영자 직접 등록, IdentityPolicySourceType) |
 | source_identifier | string | `core` | 출처 식별자 (선언형 정책의 소유 확장 identifier) |
 | applies_to | string | `admin` | 적용 대상 사용자 (self: 일반 사용자 / admin: 관리자 / both: 모두, IdentityPolicyAppliesTo) |
@@ -610,7 +610,7 @@ HTTP/1.1 201
 
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
-| id | path | string | 예 | — | 대상 리소스의 식별자 |
+| id | path | integer | 예 | — | 대상 리소스의 식별자 |
 
 > 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`core.identity_policy.destroy_validation_rules`).
 
@@ -667,7 +667,7 @@ HTTP/1.1 200
 
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
-| id | path | string | 예 | — | 대상 리소스의 식별자 |
+| id | path | integer | 예 | — | 대상 리소스의 식별자 |
 | enabled | body | boolean | 아니오 | — | 사용 여부 |
 | grace_minutes | body | integer | 아니오 | min 0, max 43200 | 재인증 유예 시간(분) — 최근 N분 이내 동일 목적 인증 성공 시 재인증 생략 (0=매번 요구) |
 | provider_id | body | string | 아니오 | max 64 | **인정할 본인인증 수단**(7.1.6 — 저장 절과 같은 의미·검증). 실효 목적(입력한 `purpose`, 없으면 현재 정책의 목적)을 지원해야 한다. 단, 현재 저장된 값과 같은 값은 수단 플러그인이 꺼졌거나 제거됐어도 받아 준다 — 그런 정책도 「끄기」 저장은 할 수 있어야 하기 때문이다 |
@@ -800,7 +800,7 @@ HTTP/1.1 200
 
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
-| id | path | string | 예 | — | 대상 리소스의 식별자 |
+| id | path | integer | 예 | — | 대상 리소스의 식별자 |
 | field | body | string | 예 | `enabled`, `grace_minutes`, `provider_id`, `fail_mode`, `conditions`, `purpose`, `applies_to`, `priority` | 기본값으로 되돌릴 대상 필드명 (해당 필드의 운영자 재정의 해제 후 선언 기본값 복원) |
 
 > 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`core.identity_policy.reset_field_validation_rules`).
@@ -1050,7 +1050,7 @@ HTTP/1.1 200
 ### POST /api/identity/callback/{providerId}
 <!-- @generated:start:api.identity.callback -->
 - **라우트명**: `api.identity.callback`
-- **컨트롤러**: `\App\Http\Controllers\Api\Identity\IdentityVerificationController@callback`
+- **컨트롤러**: `App\Http\Controllers\Api\Identity\IdentityVerificationController@callback`
 - **인증/권한**: `optional.sanctum` (선택적 인증: 회원/비회원 모두 접근)
 
 **요청 파라미터**
@@ -1136,7 +1136,7 @@ Location: https://example.com/checkout?verification_token=eyJ0eXAiOiJKV1Qi...&ch
 ### POST /api/identity/challenges
 <!-- @generated:start:api.identity.challenges.request -->
 - **라우트명**: `api.identity.challenges.request`
-- **컨트롤러**: `\App\Http\Controllers\Api\Identity\IdentityVerificationController@request`
+- **컨트롤러**: `App\Http\Controllers\Api\Identity\IdentityVerificationController@request`
 - **인증/권한**: `optional.sanctum` (선택적 인증: 회원/비회원 모두 접근) + `permission:core.identity.request`
 
 **요청 파라미터**
@@ -1150,7 +1150,7 @@ Location: https://example.com/checkout?verification_token=eyJ0eXAiOiJKV1Qi...&ch
 | provider_id | body | string | 아니오 | max 64 | provider 식별자. 등록된 수단이고 `purpose` 를 지원해야 한다(7.1.6). `policy_key` 가 가리키는 정책이 수단을 지정했으면 생략 시 그 수단으로 발급되고, 다른 수단을 주면 422 `identity.errors.provider_policy_mismatch` |
 | policy_key | body | string | 아니오 | max 120 | 428 응답(`verification.policy_key`)이 알려 준 정책 키. 그 정책이 있고 켜져 있으며 `purpose` 와 목적이 같을 때만 출처 정책으로 쓰여 정책별 문구로 발송되고 이력의 `origin_policy_key` 에 남는다. 그 밖의 값은 무시(목적 문구) |
 | return_path | body | string | 아니오 | max 512 | 외부 화면을 거치는 수단(`render_hint=external_redirect` — 회사 계정 다시 로그인 등)이 확인을 마친 뒤 돌려보낼 이 사이트의 경로(7.2.0). 같은 출처 경로만 수단에 넘기고 그 밖은 버린다. 수단은 돌아올 때 `verification_token` 을 쿼리로 붙인다 |
-| scope | body | string | 아니오 | admin, user | 인증을 시작한 화면의 범위(7.2.0). `admin` 이면 메일의 확인 링크(`identity.verify`)와 사이트 링크(`{site_url}`)를 「사용자 화면 URL」 대신 사이트 주소 기준으로 만든다(사이트 자체의 확인 화면). 없으면 `user` |
+| scope | body | string | 아니오 | `admin`, `user` | 인증을 시작한 화면의 범위(7.2.0). `admin` 이면 메일의 확인 링크(`identity.verify`)와 사이트 링크(`{site_url}`)를 「사용자 화면 URL」 대신 사이트 주소 기준으로 만든다(사이트 자체의 확인 화면). 없으면 `user` |
 
 > 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`core.identity.request_validation_rules`).
 
@@ -1242,7 +1242,7 @@ HTTP/1.1 201
 ### GET /api/identity/challenges/{challenge}
 <!-- @generated:start:api.identity.challenges.show -->
 - **라우트명**: `api.identity.challenges.show`
-- **컨트롤러**: `\App\Http\Controllers\Api\Identity\IdentityVerificationController@show`
+- **컨트롤러**: `App\Http\Controllers\Api\Identity\IdentityVerificationController@show`
 - **인증/권한**: `optional.sanctum` (선택적 인증: 회원/비회원 모두 접근)
 
 **요청 파라미터**
@@ -1274,6 +1274,7 @@ _단건 응답: `data` 객체의 필드._
 | expires_at | string | `2026-07-20T20:11:14+00:00` | expires 일시 |
 | max_attempts | integer | `5` | 허용 최대 시도 횟수 (정책 상수). 누적 시도 횟수(attempts)는 잠금 직전까지 시도 횟수를 맞춰 보는 데 쓰일 수 있어 본 응답에 포함하지 않는다 |
 | public_payload | array | `[]` | 프론트 렌더에 필요한 공개 안전 페이로드 (민감 metadata 제외, 프로바이더별 UI 힌트 — 없으면 빈 배열) |
+| policy_key | string | `sirsoft-board.report.create` | 이 challenge 를 연 정책 키(`origin_policy_key`, 7.1.6). 전체화면 인증의 재전송이 같은 정책·수단으로 다시 발급하는 데 쓴다. 정책 없이 연 challenge 면 null |
 
 **응답 예시**
 
@@ -1288,14 +1289,15 @@ HTTP/1.1 200
     "success": true,
     "message": "성공적으로 처리되었습니다.",
     "data": {
-        "id": "006209fd-1b6c-40aa-a38f-9b907f1a4bca",
-        "status": "requested",
-        "provider_id": "g7:core.mail",
+        "id": "00bd28aa-9267-4eae-8a45-a16224d42187",
+        "status": "verified",
+        "provider_id": "totp",
         "purpose": "sensitive_action",
         "render_hint": "text_code",
-        "expires_at": "2026-07-20T20:11:14+00:00",
+        "expires_at": "2026-11-03T23:41:34+00:00",
         "max_attempts": 5,
-        "public_payload": []
+        "public_payload": [],
+        "policy_key": "sirsoft-board.report.create"
     }
 }
 ```
@@ -1319,7 +1321,7 @@ HTTP/1.1 200
 ### POST /api/identity/challenges/{challenge}/cancel
 <!-- @generated:start:api.identity.challenges.cancel -->
 - **라우트명**: `api.identity.challenges.cancel`
-- **컨트롤러**: `\App\Http\Controllers\Api\Identity\IdentityVerificationController@cancel`
+- **컨트롤러**: `App\Http\Controllers\Api\Identity\IdentityVerificationController@cancel`
 - **인증/권한**: `optional.sanctum` (선택적 인증: 회원/비회원 모두 접근) + `permission:core.identity.cancel`
 
 **요청 파라미터**
@@ -1371,7 +1373,7 @@ HTTP/1.1 200
 ### POST /api/identity/challenges/{challenge}/claim
 <!-- @generated:start:api.identity.challenges.claim -->
 - **라우트명**: `api.identity.challenges.claim`
-- **컨트롤러**: `\App\Http\Controllers\Api\Identity\IdentityVerificationController@claim`
+- **컨트롤러**: `App\Http\Controllers\Api\Identity\IdentityVerificationController@claim`
 - **인증/권한**: `optional.sanctum` (선택적 인증: 회원/비회원 모두 접근) + `permission:core.identity.verify`
 
 **요청 파라미터**
@@ -1438,7 +1440,7 @@ HTTP/1.1 200
 ### POST /api/identity/challenges/{challenge}/verify
 <!-- @generated:start:api.identity.challenges.verify -->
 - **라우트명**: `api.identity.challenges.verify`
-- **컨트롤러**: `\App\Http\Controllers\Api\Identity\IdentityVerificationController@verify`
+- **컨트롤러**: `App\Http\Controllers\Api\Identity\IdentityVerificationController@verify`
 - **인증/권한**: `optional.sanctum` (선택적 인증: 회원/비회원 모두 접근) + `permission:core.identity.verify`
 
 **요청 파라미터**

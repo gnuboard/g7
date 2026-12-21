@@ -39,6 +39,8 @@ Authorization: Bearer {YOUR_TOKEN}
 
 **응답 필드** (`data` 내부)
 
+_단건 응답: `data` 객체의 필드._
+
 | 필드 | 타입 | 실측 예시값 | 용도/설명 |
 | --- | --- | --- | --- |
 | duplicate_nicknames | integer | `2` | 두 회원 이상이 쓰는 닉네임의 종 수 |
@@ -63,6 +65,7 @@ Authorization: Bearer {YOUR_TOKEN}
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 환경설정 조회 권한이 없는 경우 |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 
 <!-- @generated:end -->
 
@@ -89,6 +92,8 @@ Authorization: Bearer {YOUR_TOKEN}
 ```
 
 **응답 필드** (`data` 내부)
+
+_단건 응답: `data` 객체의 필드._
 
 | 필드 | 타입 | 실측 예시값 | 용도/설명 |
 | --- | --- | --- | --- |
@@ -122,6 +127,7 @@ Authorization: Bearer {YOUR_TOKEN}
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 환경설정 조회 권한이 없는 경우 |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 
 <!-- @generated:end -->
 
@@ -149,12 +155,15 @@ Authorization: Bearer {YOUR_TOKEN}
 
 **응답 필드** (`data` 내부)
 
+_단건 응답: `data` 객체의 필드._
+
 | 필드 | 타입 | 실측 예시값 | 용도/설명 |
 | --- | --- | --- | --- |
 | nickname_empty_count | integer | `2` | 닉네임이 비어 있는 회원 수 (탈퇴 회원 제외) |
 | nickname.enabled | boolean | `true` | 닉네임 항목에 운영자가 저장해 둔 「사용」 값 |
 | nickname.required | boolean | `false` | 닉네임 항목에 운영자가 저장해 둔 「필수」 값 |
 | nickname.require_existing_members | boolean | `false` | 닉네임 항목의 「기존 회원에게도 입력 요구」 값 |
+| nickname | object | `{"enabled":true,"required":false,"require_existing_member…` | 닉네임 항목에 운영자가 저장해 둔 값 묶음. 하위 키는 위 `nickname.*` 행 참고 |
 | nickname_requirement | string | `none` | 지금 표시 이름 설정이 닉네임에 거는 요구 (`all`, `chosen`, `none`) |
 
 **응답 예시**
@@ -181,6 +190,7 @@ Authorization: Bearer {YOUR_TOKEN}
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 환경설정 조회 권한이 없는 경우 |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 
 <!-- @generated:end -->
 
@@ -208,6 +218,8 @@ Authorization: Bearer {YOUR_TOKEN}
 
 **응답 필드** (`data` 내부)
 
+_단건 응답: `data` 객체의 필드._
+
 | 필드 | 타입 | 실측 예시값 | 용도/설명 |
 | --- | --- | --- | --- |
 | kinds[] | array | — | 지금 쓸 수 있는 표시 이름 종류 (코어, 확장, 추가 항목 순) |
@@ -232,6 +244,8 @@ Authorization: Bearer {YOUR_TOKEN}
 | areas[].default | object | `{"mode":"inherit","kind":null}` | 영역의 선언 기본값 |
 | areas[].effective | object | `{"mode":"member","kind":null,"source":"core:site"}` | 상속을 다 따라간 결과와 그 값을 정한 영역 |
 | areas[].member_instances | array | `["자유게시판"]` | 이 영역의 인스턴스(게시판마다 설정 등) 가운데 방식이 「회원이 고른 값」인 것의 이름. 회원 기본 종류를 쓰는 곳 안내에 쓴다 |
+| kinds | array | `[{"key":"name","label":"이름","owner_type":"core","owner":"…` | 지금 쓸 수 있는 표시 이름 종류 배열. 원소 모양은 위 `kinds[].*` 행 참고 |
+| areas | array | `[{"key":"core:site","label":"사이트 기본","parent":null,"depth…` | 표시 이름 영역 배열. 원소 모양은 위 `areas[].*` 행 참고 |
 | selectable_kinds | array | `["name"]` | 회원이 고를 수 있는 종류 |
 | member_default_kind | string | `name` | 회원 기본 종류 |
 | sample | object | `{"name":"홍길동","nickname":"길동이","id":"gildong"}` | 미리보기에 쓴 표본 회원 (이름, 닉네임, 아이디) |
@@ -309,6 +323,7 @@ Authorization: Bearer {YOUR_TOKEN}
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 환경설정 조회 권한이 없는 경우 |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 
 <!-- @generated:end -->
 

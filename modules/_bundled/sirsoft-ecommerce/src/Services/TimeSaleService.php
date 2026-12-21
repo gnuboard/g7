@@ -295,6 +295,7 @@ class TimeSaleService
      */
     public function preparePublic(Collection $sales): void
     {
+        $hidden = $this->soldOutHiddenKeys($sales);
         $ids = $sales->flatMap(fn (TimeSale $s) => $s->products->pluck('product_id'))->map(fn ($v) => (int) $v)->unique()->values()->all();
         $products = app(ProductRepositoryInterface::class)->findByIds($ids);
         app(ProductService::class)->attachPublicListViewerContext($products);
@@ -303,11 +304,46 @@ class TimeSaleService
         foreach ($sales as $sale) {
             $sale->setAttribute('public_view', true);
             $sale->setAttribute('public_products', $sale->products
+                ->reject(fn ($row) => isset($hidden[$sale->id.':'.$row->product_id]))
                 ->map(fn ($row) => $byId->get((int) $row->product_id))
                 ->filter()
                 ->values()
                 ->all());
         }
+    }
+
+    /**
+     * 한정 수량이 다 팔려 공개 목록에서 뺄 (세일, 상품) 쌍 — 소진 동작이 「목록에서 숨김」(`end_sale`)인 세일만.
+     *
+     * 「정가로 판매」(`regular_price`)는 목록에 두고 원래 가격으로 견적한다(세일가는 두 동작 모두 소진 뒤 붙지 않는다 —
+     * TimeSaleRuleProvider). 남은 수량 = 상품별 세일 수량 − 할인 사용 원장의 활성 사용량.
+     *
+     * @param  Collection<int, TimeSale>  $sales  세일
+     * @return array<string, true> `세일ID:상품ID` → true
+     */
+    private function soldOutHiddenKeys(Collection $sales): array
+    {
+        $rows = $sales
+            ->filter(fn (TimeSale $s) => $s->quota_mode === 'limited' && $s->sold_out_action === TimeSale::SOLD_OUT_HIDE)
+            ->flatMap(fn (TimeSale $s) => $s->products->filter(fn ($row) => $row->quota !== null));
+        if ($rows->isEmpty()) {
+            return [];
+        }
+        $used = $this->usages->activeQuantityByRuleProduct(
+            DiscountUsageKind::TIMESALE_QUOTA->value,
+            $rows->pluck('time_sale_id')->map(fn ($id) => (int) $id)->unique()->values()->all(),
+            $rows->pluck('product_id')->map(fn ($id) => (int) $id)->unique()->values()->all(),
+        );
+
+        $hidden = [];
+        foreach ($rows as $row) {
+            $key = $row->time_sale_id.':'.$row->product_id;
+            if ((int) ($used[$key] ?? 0) >= (int) $row->quota) {
+                $hidden[$key] = true;
+            }
+        }
+
+        return $hidden;
     }
 
     /**

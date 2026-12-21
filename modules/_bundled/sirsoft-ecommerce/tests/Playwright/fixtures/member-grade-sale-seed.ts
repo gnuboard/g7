@@ -20,8 +20,8 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 /** 시드 결과 묶음 (커맨드 JSON 과 같은 모양). */
 export type MemberGradeSaleSeed = {
   grades: { signup_id: number; gold_id: number };
-  products: Record<'grade' | 'timesale' | 'upcoming' | 'gold_only' | 'exhibition', { id: number; code: string }>;
-  time_sales: { ongoing_id: number; upcoming_id: number };
+  products: Record<'grade' | 'timesale' | 'upcoming' | 'gold_only' | 'exhibition' | 'timesale_hidden' | 'timesale_regular', { id: number; code: string }>;
+  time_sales: { ongoing_id: number; upcoming_id: number; regular_id: number };
   exhibition: { id: number; slug: string };
   coupon_id: number;
   member: { id: number; token: string };

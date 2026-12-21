@@ -3667,7 +3667,7 @@ _단건 응답: `data` 객체의 필드._
 | grade_restriction | null | `null` | 등급 전용 상품이면 `{min_grade_name, mode, purchasable}`(`purchasable` 은 보는 사람 기준 구매 가능 여부), 아니면 null (1.5.0) |
 | server_time | string | `2026-12-21T03:16:52+00:00` | 서버 현재 시각 (Y-m-d H:i:s) |
 | upcoming_time_sale | null | `null` | 곧 시작할 타임세일 `{id, name, starts_at, starts_at_display, notify_enabled, subscribed}`(1.5.0, `subscribed` = 로그인 회원의 시작 알림 신청 여부). 예정 세일이 없으면 null |
-| time_sale_quota | null | `null` | 진행 중인 한정 수량 타임세일의 수량 상태 `{time_sale_id, quota, remaining, sold_out}`(1.5.0). 한정 수량 세일이 없으면 null — 다 팔리면 세일가가 빠진다 |
+| time_sale_quota | object\|null | `{"time_sale_id":12,"quota":50,"remaining":3,"sold_out":false}` | 진행 중인 한정 수량 타임세일의 수량 상태 `{time_sale_id, quota, remaining, sold_out}`(1.5.0). 한정 수량 세일이 없으면 null — 다 팔리면 세일가가 빠진다 |
 | stock_quantity | integer | `26` | 재고 수량 (옵션 있으면 옵션 합계) |
 | min_purchase_qty | integer | `1` | 최소 구매 수량 |
 | max_purchase_qty | integer | `0` | 최대 구매 수량 (0=무제한) |

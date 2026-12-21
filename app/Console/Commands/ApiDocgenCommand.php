@@ -76,7 +76,7 @@ class ApiDocgenCommand extends Command
         // 도메인 파일 단위로 그룹핑
         $grouped = [];
         foreach ($routes as $route) {
-            $file = $this->targetFile($route);
+            $file = $this->subResourceFile($route, $this->targetFile($route));
             $grouped[$file][] = $route;
         }
 
@@ -148,6 +148,14 @@ class ApiDocgenCommand extends Command
             }
         }
 
+        // 이번 실행이 아는 전 라우트 키 — 문서에 남은 블록 중 이 목록에 없는 것(설치본에 아직 없는 번들 라우트 등)은
+        // 병합이 원문 그대로 둔다. 다른 문서로 옮겨 간 블록과 구별하려고 실행 전체의 키를 넘긴다.
+        $knownKeys = [];
+        foreach ($routes as $route) {
+            $knownKeys[] = $scaffolder->generatedKey($route);
+            $knownKeys[] = $scaffolder->generatedKey($route, true);
+        }
+
         foreach ($grouped as $file => $items) {
             $sections = [];
             $sectionKeys = [];
@@ -171,11 +179,12 @@ class ApiDocgenCommand extends Command
             $readmeIndex[$readmeKey]['label'] = $owner['type'] === 'core'
                 ? '코어'
                 : ($owner['type'] === 'module' ? '모듈' : '플러그인')." `{$owner['id']}`";
-            $readmeIndex[$readmeKey]['entries'][] = [
-                'domain' => $items[0]['domain_group'],
+            $readmeIndex[$readmeKey]['entries'][basename($file)] = [
+                'domain' => pathinfo($file, PATHINFO_FILENAME),
                 'file' => basename($file),
                 'count' => count($items),
             ];
+            $readmeIndex[$readmeKey]['dir'] = dirname($file);
 
             foreach ($items as $route) {
                 $request = $introspector->introspect($route['controller'], $route['controller_method']);
@@ -293,7 +302,9 @@ class ApiDocgenCommand extends Command
                 }
             }
 
-            $content = $scaffolder->mergeDocument($existing, $header, $sections, $sectionKeys, $foreignDocs, $sectionMeta);
+            $content = $scaffolder->mergeDocument($existing, $header, $sections, $sectionKeys, $foreignDocs, $sectionMeta, $knownKeys);
+            // 원문 그대로 남긴 블록(이번 실행이 모르는 라우트)도 문서의 엔드포인트다 — 목차 수에 센다.
+            $readmeIndex[$readmeKey]['entries'][basename($file)]['count'] += $scaffolder->lastPreservedBlockCount();
 
             File::ensureDirectoryExists(dirname($file));
             File::put($file, $content);
@@ -314,6 +325,21 @@ class ApiDocgenCommand extends Command
             $coreReadme = $this->readmeFile(['type' => 'core', 'id' => null]);
 
             foreach ($readmeIndex as $readmePath => $meta) {
+                // 이번 실행에 라우트가 하나도 없는 문서(설치본에 아직 없는 번들 라우트만 다루는 문서)도 목차에 싣는다 —
+                // 블록 수가 그 문서의 엔드포인트 수다.
+                foreach (File::glob(($meta['dir'] ?? dirname($readmePath)).DIRECTORY_SEPARATOR.'*.md') ?: [] as $doc) {
+                    $name = basename($doc);
+                    if ($name === 'README.md' || isset($meta['entries'][$name])) {
+                        continue;
+                    }
+
+                    $blocks = substr_count(File::get($doc), '<!-- @generated:start:');
+                    if ($blocks > 0) {
+                        $meta['entries'][$name] = ['domain' => pathinfo($name, PATHINFO_FILENAME), 'file' => $name, 'count' => $blocks];
+                    }
+                }
+                $meta['entries'] = array_values($meta['entries']);
+
                 $existing = File::exists($readmePath) ? File::get($readmePath) : null;
                 // 코어 README 는 최상위 README 의 "API 레퍼런스" 진입점이므로 확장 목차를 함께 싣는다.
                 $extensions = $readmePath === $coreReadme ? $this->scanExtensionApiReadmes() : null;
@@ -928,6 +954,46 @@ class ApiDocgenCommand extends Command
         $base = $owner['type'] === 'module' ? 'modules' : 'plugins';
 
         return base_path("{$base}/_bundled/{$owner['id']}/docs/api/{$domain}.md");
+    }
+
+    /**
+     * 라우트명의 하위 리소스 이름과 같은 문서가 이미 이 라우트의 블록을 갖고 있으면 그 문서를 돌려줍니다.
+     *
+     * 도메인은 라우트명의 첫 리소스 세그먼트라(`boards.new.index` → `boards`) 하위 리소스를 따로 다루는 문서
+     * (`new.md`)의 블록이 재생성마다 상위 리소스 문서로 옮겨 갔다. 하위 리소스 문서에 블록이 이미 있으면 그 문서가
+     * 정본이다. 블록이 다른 이름의 문서에 있으면(도메인이 바뀐 라우트) 지금처럼 관례 문서로 옮긴다.
+     *
+     * @param  array<string, mixed>  $route  라우트 메타데이터
+     * @param  string  $file  관례 문서 경로
+     * @return string 블록을 둘 문서 경로
+     */
+    private function subResourceFile(array $route, string $file): string
+    {
+        $name = (string) ($route['name'] ?? '');
+
+        if ($name === '') {
+            return $file;
+        }
+
+        $domain = pathinfo($file, PATHINFO_FILENAME);
+        $segments = explode('.', $name);
+        $at = array_search($domain, $segments, true);
+
+        if ($at === false) {
+            return $file;
+        }
+
+        foreach (array_slice($segments, $at + 1) as $segment) {
+            $candidate = dirname($file).DIRECTORY_SEPARATOR.Str::slug($segment).'.md';
+
+            if ($candidate !== $file && File::exists($candidate)
+                && str_contains(File::get($candidate), '<!-- @generated:start:'.$name.' -->')
+            ) {
+                return $candidate;
+            }
+        }
+
+        return $file;
     }
 
     /**

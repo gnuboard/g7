@@ -135,6 +135,16 @@ class PlaywrightSeedMemberGradeSale extends Command
             'quota_mode' => 'limited', 'sold_out_action' => 'end_sale', 'per_user_limit' => 2, 'allow_guest' => true, 'exclusive' => false,
         ]);
         TimeSaleProduct::create(['time_sale_id' => $ongoing->id, 'product_id' => $saleProduct->id, 'sale_price' => 15000, 'quota' => 5]);
+        // 소진 동작 실측(부채 I): 「목록에서 숨김」 세일의 다 팔린 상품(수량 0)과 「정가로 판매」 세일의 다 팔린 상품
+        $hiddenProduct = $this->product('소진 숨김 상품', 18000);
+        TimeSaleProduct::create(['time_sale_id' => $ongoing->id, 'product_id' => $hiddenProduct->id, 'sale_price' => 9000, 'quota' => 0, 'sort_order' => 1]);
+        $regularProduct = $this->product('소진 정가 상품', 30000);
+        $regular = TimeSale::create([
+            'name' => ['ko' => self::MARK.' 정가 전환 세일', 'en' => self::MARK.' Regular price sale'],
+            'starts_at' => now()->subHour(), 'ends_at' => now()->addHours(3), 'is_visible' => true,
+            'quota_mode' => 'limited', 'sold_out_action' => 'regular_price', 'allow_guest' => true, 'exclusive' => false,
+        ]);
+        TimeSaleProduct::create(['time_sale_id' => $regular->id, 'product_id' => $regularProduct->id, 'sale_price' => 21000, 'quota' => 0]);
         $upcoming = TimeSale::create([
             'name' => ['ko' => self::MARK.' 예정 세일', 'en' => self::MARK.' Upcoming sale'],
             'starts_at' => now()->addDay(), 'ends_at' => now()->addDays(2), 'is_visible' => true,
@@ -184,8 +194,10 @@ class PlaywrightSeedMemberGradeSale extends Command
                 'upcoming' => $this->ref($upcomingProduct),
                 'gold_only' => $this->ref($lockedProduct),
                 'exhibition' => $this->ref($exhibitionProduct),
+                'timesale_hidden' => $this->ref($hiddenProduct),
+                'timesale_regular' => $this->ref($regularProduct),
             ],
-            'time_sales' => ['ongoing_id' => $ongoing->id, 'upcoming_id' => $upcoming->id],
+            'time_sales' => ['ongoing_id' => $ongoing->id, 'upcoming_id' => $upcoming->id, 'regular_id' => $regular->id],
             'exhibition' => ['id' => $exhibition->id, 'slug' => $exhibition->slug],
             'coupon_id' => $coupon->id,
             'member' => ['id' => $member->id, 'token' => $token],

@@ -189,7 +189,8 @@ HTTP/1.1 200
 | 422 | 검증 실패 | `user` 가 uuid 형식이 아님, `to` 가 `from` 보다 이전, `per_page` 가 1~100 밖 |
 | 429 | 요청 과다 | 분당 600회 상한 초과 |
 | 500 | 조회 실패 | 목록 조립 중 예외 (`board_new.fetch_failed`) |
-<!-- @generated:end:api.modules.sirsoft-board.boards.new.index -->
+
+<!-- @generated:end -->
 
 ### DELETE /api/modules/sirsoft-board/boards/new
 <!-- @generated:start:api.modules.sirsoft-board.boards.new.destroy -->
@@ -269,7 +270,8 @@ HTTP/1.1 200
 | 403 | 권한·스코프 거부 | `sirsoft-board.new.manage` 없음, 또는 게시판 단위 관리 스코프 밖이 섞임 — 이 경우 **아무것도 지우지 않고 전량 거부**합니다 |
 | 422 | 검증 실패 | `items` 비어 있음·100건 초과, `type` 이 `post`/`comment` 밖 |
 | 500 | 삭제 실패 | 삭제 처리 중 예외 (`board_new.delete_failed`) |
-<!-- @generated:end:api.modules.sirsoft-board.boards.new.destroy -->
+
+<!-- @generated:end -->
 
 ---
 
@@ -379,7 +381,8 @@ HTTP/1.1 200
 | 403 | 권한 거부 | 관리자 영역 진입 불가, 또는 `sirsoft-board.new.view` 없음 |
 | 422 | 검증 실패 | 사용자용 조회와 같음 |
 | 500 | 조회 실패 | 목록 조립 중 예외 |
-<!-- @generated:end:api.modules.sirsoft-board.admin.new.index -->
+
+<!-- @generated:end -->
 
 ### DELETE /api/modules/sirsoft-board/admin/new/bulk
 <!-- @generated:start:api.modules.sirsoft-board.admin.new.bulk-destroy -->
@@ -444,7 +447,8 @@ HTTP/1.1 200
 | 403 | 권한·스코프 거부 | 관리자 영역 진입 불가, `sirsoft-board.new.manage` 없음, 또는 게시판 단위 관리 스코프 밖이 섞임(전량 거부) |
 | 422 | 검증 실패 | 사용자용 삭제와 같음 |
 | 500 | 삭제 실패 | 삭제 처리 중 예외 |
-<!-- @generated:end:api.modules.sirsoft-board.admin.new.bulk-destroy -->
+
+<!-- @generated:end -->
 
 ---
 

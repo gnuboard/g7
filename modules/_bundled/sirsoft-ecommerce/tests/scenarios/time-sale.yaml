@@ -29,6 +29,9 @@ axes:
     - overlapping_products_for_picker_badge
     - quota_remaining_on_detail_and_checkout
     - regular_price_sold_out_falls_back_to_original_price
+    - sold_out_action_hides_or_keeps_product_in_public_list
+    - e2e_time_sale_sold_out_action_01
+    - e2e_time_sale_sold_out_action_02
     - auto_confirm_notice_goes_to_guest_orderer
     - auto_confirm_notice_skips_inactive_member
     - auto_confirm_notice_has_claim_url
@@ -61,6 +64,9 @@ effects:
   - process_sale_transitions_invalidates_seo_cache
   - process_sale_transitions_dry_run_skips_seo_cache
   - regular_price_sold_out_falls_back_to_original_price
+  - sold_out_action_hides_or_keeps_product_in_public_list
+  - e2e_time_sale_sold_out_action_01
+  - e2e_time_sale_sold_out_action_02
   - auto_confirm_notice_goes_to_guest_orderer
   - auto_confirm_notice_skips_inactive_member
   - auto_confirm_notice_has_claim_url
@@ -73,3 +79,4 @@ test_files:
   - modules/_bundled/sirsoft-ecommerce/tests/Feature/Notifications/SaleAndGradeNotificationsTest.php
   - modules/_bundled/sirsoft-ecommerce/tests/Feature/TimeSale/TimeSaleQuotaConcurrencyTest.php
   - modules/_bundled/sirsoft-ecommerce/tests/Feature/Console/ProcessSaleTransitionsCommandTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Playwright/specs/user/time-sale-sold-out-action.spec.ts

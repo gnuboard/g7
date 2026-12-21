@@ -362,7 +362,7 @@ Accept-Ranges: bytes
 **요청 예시**
 
 ```http
-GET /api/system/public-storage/images/a.png HTTP/1.1
+GET /api/system/public-storage/{path} HTTP/1.1
 Host: api.example.com
 Accept: application/json
 ```

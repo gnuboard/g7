@@ -77,7 +77,7 @@ _목록 응답: `data.data[]` 배열 항목의 필드 + `data.pagination`._
 | conditions | null | `null` | 공통 할인 조건 묶음 (대상·제외·기간·반복·시간대·금액·결제수단·배송 국가·기기). 조건이 없으면 `null` |
 | exclusive | boolean | `false` | 다른 할인과 중복 불가 여부 (`true` 면 기획전 할인과 함께 적용하지 않음) |
 | coupon_blocked | boolean | `false` | 쿠폰 사용 제한 여부 (`true` 면 세일 적용 줄에 쿠폰 불가) |
-| sold_out_action | string | `end_sale` | 한정 수량 소진 시 동작 (`end_sale` 세일 종료 · `regular_price` 원래 가격으로 판매) |
+| sold_out_action | string | `end_sale` | 한정 수량 소진 시 동작 (`end_sale` 목록에서 숨김 — 다 팔린 상품을 공개 세일 목록·상세 상품 카드에서 빼고 세일가 중단 · `regular_price` 정가로 판매 — 목록에 두고 원래 가격으로 판매) |
 | notify_enabled | boolean | `true` | 시작 알림 신청 받기 여부 |
 | rounding | null | `null` | 통화별 할인 금액 절사 규칙 `{통화코드: {unit, method}}`. `null` 이면 통화 설정의 끝자리 규칙 |
 | abilities | object | `{"can_update":true,"can_delete":true,"can_create":true}` | 현재 사용자가 이 리소스에 수행 가능한 작업 불리언 맵 (can_update, can_delete 등 — 권한 맵 기반) |
@@ -236,7 +236,7 @@ HTTP/1.1 200
 | exclusive | body | boolean | 아니오 | — | 다른 할인과 중복 불가. 켜면 같은 상품에 기획전 할인과 함께 적용하지 않는다 |
 | coupon_blocked | body | boolean | 아니오 | — | 쿠폰 사용 제한. 켜면 이 세일이 적용된 상품 줄에는 쿠폰을 쓸 수 없다 |
 | quota_mode | body | string | 예 | — | 수량 방식 (`none` 제한 없음 · `limited` 한정 수량 — 상품 줄마다 `quota` 필수) |
-| sold_out_action | body | string | 예 | — | 한정 수량 소진 시 동작 (`end_sale` 세일 종료 · `regular_price` 원래 가격으로 판매) |
+| sold_out_action | body | string | 예 | — | 한정 수량 소진 시 동작 (`end_sale` 목록에서 숨김 — 다 팔린 상품을 공개 세일 목록·상세 상품 카드에서 빼고 세일가 중단 · `regular_price` 정가로 판매 — 목록에 두고 원래 가격으로 판매) |
 | per_user_limit | body | integer | 아니오 | min 1, max 9999 | 1인 구매 한도(개, 세일 전체 수량 합). 비우면 제한 없음. 비회원은 비회원 키 기준으로 센다 |
 | allow_guest | body | boolean | 아니오 | — | 비회원 구매 허용. 끄면 비회원에게는 세일가를 적용하지 않는다 |
 | badge_text | body | array | 아니오 | — | 상품에 붙는 배지 문구 (다국어, 언어별 최대 20자) |
@@ -503,7 +503,7 @@ HTTP/1.1 201
 | exclusive | boolean | 아니오 | — | 다른 판매가 할인과 중복 불가 |
 | coupon_blocked | boolean | 아니오 | — | 쿠폰 사용 차단 |
 | quota_mode | string | 예 | none, limited | 한정 수량 |
-| sold_out_action | string | 예 | end_sale, regular_price | 한정 수량 소진 뒤 |
+| sold_out_action | string | 예 | end_sale, regular_price | 한정 수량 소진 뒤 — `end_sale` 은 다 팔린 상품을 공개 세일 목록·상세의 `products` 에서 뺀다(목록에서 숨김), `regular_price` 는 남기고 원래 가격으로 견적한다 |
 | per_user_limit | integer | 아니오 | 1~9999 | 1인 한도 |
 | allow_guest | boolean | 아니오 | — | 비회원 세일가 |
 | badge_text | object | 아니오 | 최대 20자 | 배지 문구 |
@@ -916,7 +916,7 @@ _단건 응답: `data` 객체의 필드 (세일 객체 — 상품 줄 `products[
 | conditions | object\|null | `null` | 공통 할인 조건 묶음 (대상·제외·기간·반복·시간대·금액·결제수단·배송 국가·기기). 없으면 `null` |
 | exclusive | boolean | `false` | 다른 판매가 할인과 중복 불가 여부 |
 | coupon_blocked | boolean | `true` | 세일 적용 줄의 쿠폰 사용 차단 여부 |
-| sold_out_action | string | `end_sale` | 한정 수량 소진 시 동작 (`end_sale` 세일 종료 · `regular_price` 원래 가격으로 판매) |
+| sold_out_action | string | `end_sale` | 한정 수량 소진 시 동작 (`end_sale` 목록에서 숨김 — 다 팔린 상품을 공개 세일 목록·상세 상품 카드에서 빼고 세일가 중단 · `regular_price` 정가로 판매 — 목록에 두고 원래 가격으로 판매) |
 | notify_enabled | boolean | `true` | 시작 알림 신청 받기 여부 |
 | rounding | object\|null | `null` | 통화별 할인 금액 절사 규칙 `{통화코드: {unit, method}}`. `null` 이면 통화 설정의 끝자리 규칙 |
 | products | array | `[{"product_id":282,…}]` | 상품 줄 목록 (정렬 순서 → ID 순) |
@@ -1050,7 +1050,7 @@ HTTP/1.1 200
 | exclusive | body | boolean | 아니오 | — | 다른 할인과 중복 불가. 켜면 같은 상품에 기획전 할인과 함께 적용하지 않는다 |
 | coupon_blocked | body | boolean | 아니오 | — | 쿠폰 사용 제한. 켜면 이 세일이 적용된 상품 줄에는 쿠폰을 쓸 수 없다 |
 | quota_mode | body | string | 예 | — | 수량 방식 (`none` 제한 없음 · `limited` 한정 수량 — 상품 줄마다 `quota` 필수) |
-| sold_out_action | body | string | 예 | — | 한정 수량 소진 시 동작 (`end_sale` 세일 종료 · `regular_price` 원래 가격으로 판매) |
+| sold_out_action | body | string | 예 | — | 한정 수량 소진 시 동작 (`end_sale` 목록에서 숨김 — 다 팔린 상품을 공개 세일 목록·상세 상품 카드에서 빼고 세일가 중단 · `regular_price` 정가로 판매 — 목록에 두고 원래 가격으로 판매) |
 | per_user_limit | body | integer | 아니오 | min 1, max 9999 | 1인 구매 한도(개, 세일 전체 수량 합). 비우면 제한 없음. 비회원은 비회원 키 기준으로 센다 |
 | allow_guest | body | boolean | 아니오 | — | 비회원 구매 허용. 끄면 비회원에게는 세일가를 적용하지 않는다 |
 | badge_text | body | array | 아니오 | — | 상품에 붙는 배지 문구 (다국어, 언어별 최대 20자) |
@@ -1416,7 +1416,7 @@ _목록 응답: `data.data[]` 배열 항목의 필드._
 | products_count | integer | `1` | products 개수 (집계) |
 | subscribed | boolean | `false` | 현재 회원의 시작 알림 신청 여부 (비회원은 `false`) |
 | notify_enabled | boolean | `true` | 시작 알림 신청 받기 여부 |
-| products | array | `[{"id":282,"name":{"ko":"E2E-1008 예정 세일 상품","en":"E2E-100…` | 세일 상품 카드 목록 (상품 목록 응답과 같은 형식, 세일을 반영한 가격 견적 포함) |
+| products | array | `[{"id":282,"name":{"ko":"E2E-1008 예정 세일 상품","en":"E2E-100…` | 세일 상품 카드 목록 (상품 목록 응답과 같은 형식, 세일을 반영한 가격 견적 포함) 소진 동작이 `end_sale`(목록에서 숨김)인 세일은 한정 수량이 다 팔린 상품을 빼고, `regular_price`(정가로 판매)는 남겨 원래 가격으로 견적한다. |
 
 **응답 예시**
 
@@ -1515,7 +1515,7 @@ _단건 응답: `data` 객체의 필드 (공개 세일 객체 + `server_time`)._
 | products_count | integer | `1` | 상품 줄 수 |
 | subscribed | boolean | `false` | 현재 회원의 시작 알림 신청 여부 (비회원은 `false`) |
 | notify_enabled | boolean | `true` | 시작 알림 신청 받기 여부 |
-| products | array | `[{"id":282,"name":{"ko":"겨울 니트 머플러",…}]` | 세일 상품 카드 (상품 목록 응답과 같은 형식, 세일을 반영한 가격 견적 `sale_price`·`sale_badges` 등 포함, 목록 노출 불가·등급 숨김 상품 제외) |
+| products | array | `[{"id":282,"name":{"ko":"겨울 니트 머플러",…}]` | 세일 상품 카드 (상품 목록 응답과 같은 형식, 세일을 반영한 가격 견적 `sale_price`·`sale_badges` 등 포함, 목록 노출 불가·등급 숨김 상품 제외) 소진 동작이 `end_sale`(목록에서 숨김)인 세일은 한정 수량이 다 팔린 상품을 빼고, `regular_price`(정가로 판매)는 남겨 원래 가격으로 견적한다. |
 | server_time | string | `2026-12-21T03:16:55+00:00` | 응답 순간의 서버 시각 (ISO 8601) — 화면이 남은 시간을 이 시각으로 센다 |
 
 **응답 예시**

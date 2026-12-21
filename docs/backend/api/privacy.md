@@ -33,6 +33,8 @@
 | page | query | integer | 아니오 | 1 이상 | 페이지 번호 (기본 1) |
 | per_page | query | integer | 아니오 | 1~100 | 페이지 크기 (기본 20) |
 
+> 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`core.privacy.target_list_validation_rules`).
+
 **요청 예시**
 
 ```http
@@ -117,7 +119,7 @@ HTTP/1.1 200
 <!-- @generated:start:api.admin.privacy.dormant-targets -->
 - **라우트명**: `api.admin.privacy.dormant-targets`
 - **컨트롤러**: `App\Http\Controllers\Api\Admin\PrivacyTargetController@dormant`
-- **인증/권한**: `auth:sanctum` + `admin` + `core.settings.read` + `core.users.read`
+- **인증/권한**: `auth:sanctum` + `permission:core.settings.read|core.users.read`
 
 **요청 파라미터**
 
@@ -127,10 +129,12 @@ HTTP/1.1 200
 | page | query | integer | 아니오 | 1 이상 | 페이지 번호 (기본 1) |
 | per_page | query | integer | 아니오 | 1~100 | 페이지 크기 (기본 20) |
 
+> 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`core.privacy.target_list_validation_rules`).
+
 **요청 예시**
 
 ```http
-GET /api/admin/privacy/dormant-targets/convert?page=1&per_page=20 HTTP/1.1
+GET /api/admin/privacy/dormant-targets/{stage}?page=1&per_page=1 HTTP/1.1
 Host: api.example.com
 Accept: application/json
 Authorization: Bearer {YOUR_TOKEN}
@@ -198,7 +202,7 @@ HTTP/1.1 200
 <!-- @generated:start:api.admin.privacy.password-expiry-targets -->
 - **라우트명**: `api.admin.privacy.password-expiry-targets`
 - **컨트롤러**: `App\Http\Controllers\Api\Admin\PrivacyTargetController@passwordExpiry`
-- **인증/권한**: `auth:sanctum` + `admin` + `core.settings.read` + `core.users.read`
+- **인증/권한**: `auth:sanctum` + `permission:core.settings.read|core.users.read`
 
 **요청 파라미터**
 
@@ -208,10 +212,12 @@ HTTP/1.1 200
 | page | query | integer | 아니오 | 1 이상 | 페이지 번호 (기본 1) |
 | per_page | query | integer | 아니오 | 1~100 | 페이지 크기 (기본 20) |
 
+> 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`core.privacy.target_list_validation_rules`).
+
 **요청 예시**
 
 ```http
-GET /api/admin/privacy/password-expiry-targets/notice?page=1&per_page=20 HTTP/1.1
+GET /api/admin/privacy/password-expiry-targets/{stage}?page=1&per_page=1 HTTP/1.1
 Host: api.example.com
 Accept: application/json
 Authorization: Bearer {YOUR_TOKEN}

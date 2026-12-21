@@ -55,6 +55,9 @@ _단건 응답: 위치 목록·위치별 슬라이더 설정·업로드 한도._
 | upload.max_mb | integer | `5` | 플러그인 설정의 이미지 최대 용량(MB) |
 | upload.server_limit_mb | integer | `2` | PHP `upload_max_filesize`·`post_max_size` 중 작은 값(MB) |
 | upload.effective_mb | integer | `2` | 실제로 받을 수 있는 크기 = 둘 중 작은 값 — 업로더 `maxSize`·안내에 쓴다 |
+| positions | array | `[{"key":"home_hero","extension_point":"home_hero","label_…` | 위치 목록(각 행은 위 `positions[]` 필드) — 등록 순서대로, 배너가 남은 등록되지 않은 위치는 끝에 붙는다 |
+| upload | object | `{"max_mb":5,"server_limit_mb":20,"effective_mb":5,"video_…` | 업로드 한도 — 이미지 `max_mb`·`server_limit_mb`·`effective_mb`, 영상 `video_max_mb`(설정)·`video_effective_mb`(서버 한도와 비교한 실제 값) |
+| editor | object | `{"timezone":"Asia\/Seoul","server_now":"2026-12-21T05:47:…` | 등록·수정 화면 메타 — 사이트 `timezone`, ISO 8601 `server_now`, `default_locale`·`locales`, 입력 범위 `focus_limits`·`text_width_limits`·`animation_delay_limits`·`max_height_limits`(저장 규칙과 같은 상수), 미리보기 틀 `preview_frame` |
 
 **응답 예시**
 
@@ -74,31 +77,53 @@ HTTP/1.1 200
                 "key": "home_hero",
                 "extension_point": "home_hero",
                 "label_key": "sirsoft-hero_section.admin.position.home_hero",
-                "settings": {
-                    "autoplay": true,
-                    "interval_seconds": 5,
-                    "effect": "slide"
-                }
+                "label": null,
+                "registered": true,
+                "...": "(4개 키 생략, 총 9개)"
             },
             {
                 "key": "shop_hero",
                 "extension_point": "shop_hero",
                 "label_key": "sirsoft-hero_section.admin.position.shop_hero",
-                "settings": {
-                    "autoplay": true,
-                    "interval_seconds": 5,
-                    "effect": "slide"
-                }
+                "label": null,
+                "registered": true,
+                "...": "(4개 키 생략, 총 9개)"
+            },
+            {
+                "key": "board_hero",
+                "extension_point": "board_hero",
+                "label_key": "sirsoft-hero_section.admin.position.board_hero",
+                "label": null,
+                "registered": true,
+                "...": "(4개 키 생략, 총 9개)"
+            },
+            {
+                "key": "product_hero",
+                "extension_point": "product_hero",
+                "label_key": "sirsoft-hero_section.admin.position.product_hero",
+                "label": null,
+                "registered": true,
+                "...": "(4개 키 생략, 총 9개)"
+            },
+            {
+                "key": "category_hero",
+                "extension_point": "category_hero",
+                "label_key": "sirsoft-hero_section.admin.position.category_hero",
+                "label": null,
+                "registered": true,
+                "...": "(4개 키 생략, 총 9개)"
             }
         ],
         "upload": {
             "max_mb": 5,
-            "server_limit_mb": 2,
-            "effective_mb": 2
+            "server_limit_mb": 20,
+            "effective_mb": 5,
+            "video_max_mb": 30,
+            "video_effective_mb": 20
         },
         "editor": {
             "timezone": "Asia/Seoul",
-            "server_now": "2026-10-27T03:51:29+00:00",
+            "server_now": "2026-12-21T05:47:15+00:00",
             "default_locale": "ko",
             "locales": [
                 "ko",
@@ -108,7 +133,8 @@ HTTP/1.1 200
             "focus_limits": {
                 "min": 0,
                 "max": 100
-            }
+            },
+            "...": "(4개 키 생략, 총 9개)"
         }
     }
 }
@@ -158,6 +184,14 @@ HTTP/1.1 200
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
 | position | path | string | 예 | — | 대상 position의 식별자 |
+| autoplay | body | boolean | 예 | — | 자동 넘김 여부 |
+| interval_seconds | body | integer | 예 | — | 자동 넘김 간격(초) `3`·`5`·`7` |
+| effect | body | string | 예 | — | 전환 효과 `slide`·`fade`·`cube`·`flip`·`coverflow`·`creative`·`none` |
+| width | body | string | 아니오 | — | 표시 폭 `content`(본문 폭)·`full`(화면 전체) — 빼면 지금 값 유지(처음이면 `content`) |
+| header_overlay | body | boolean | 아니오 | — | 메뉴 겹치기(상단 메뉴를 배너 위에 겹침, `full` 일 때만 적용) — 빼면 지금 값 유지(처음이면 false) |
+| pagination | body | string | 아니오 | — | 페이징 모양 `dots`·`progress`·`tabs`·`fraction`·`pill` — 빼면 지금 값 유지(처음이면 `dots`) |
+| max_height_pc | body | integer | 아니오 | between 160,2000 | PC·태블릿 최대 높이(px) 또는 null(비율대로) — 빼면 지금 값 유지 |
+| max_height_mobile | body | integer | 아니오 | between 160,2000 | 휴대폰 최대 높이(px) 또는 null(비율대로) — 빼면 지금 값 유지 |
 
 **요청 예시**
 
@@ -201,6 +235,7 @@ _단건 응답: 저장한 위치 설정._
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`sirsoft-hero_section.banners.update`)이 없는 경우 |
 | 404 | Not Found | path 파라미터에 해당하는 리소스가 없는 경우 |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 
 <!-- @generated:end -->
 

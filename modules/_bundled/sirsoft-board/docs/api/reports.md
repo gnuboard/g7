@@ -364,7 +364,7 @@ _단건 응답: `data` 객체의 필드._
 
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
-| report | path | string | 예 | — | 대상 report의 식별자 |
+| report | path | integer | 예 | — | 대상 report의 식별자 |
 
 **요청 예시**
 
@@ -416,7 +416,7 @@ HTTP/1.1 200
 
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
-| report | path | string | 예 | — | 대상 report의 식별자 |
+| report | path | integer | 예 | — | 대상 report의 식별자 |
 
 **요청 예시**
 
@@ -544,7 +544,7 @@ HTTP/1.1 200
 
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
-| report | path | string | 예 | — | 대상 report의 식별자 |
+| report | path | integer | 예 | — | 대상 report의 식별자 |
 | per_page | query | integer | 아니오 | min 1, max 100 | 페이지당 항목 수 |
 | page | query | integer | 아니오 | min 1 | 조회할 페이지 번호 (1부터 시작) |
 
@@ -619,7 +619,7 @@ HTTP/1.1 200
 
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
-| report | path | string | 예 | — | 대상 report의 식별자 |
+| report | path | integer | 예 | — | 대상 report의 식별자 |
 | status | body | string | 예 | — | 전환할 신고 상태 (`ReportStatus` 허용값). 현재 상태에서 전환 불가한 값(영구삭제 등)은 검증에서 422로 차단됩니다. |
 | process_note | body | string | 아니오 | max 1000 | 처리 메모 (최대 1000자). 상태 변경 사유나 조치 내용을 처리 이력에 함께 기록합니다. |
 

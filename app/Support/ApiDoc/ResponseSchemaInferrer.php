@@ -71,6 +71,18 @@ class ResponseSchemaInferrer
      */
     private function fieldsFromRow(array $row): array
     {
+        // 키가 필드 이름이 아니라 데이터(주문번호·ID)인 맵(`{"20260619-1358556131": true}`)은 키마다 행을 내면
+        // 실측 시점의 데이터만큼 표가 늘어난다 — 키 자리 한 행(`{키}`)으로 적는다.
+        if ($this->isDataKeyedMap($row)) {
+            $first = reset($row);
+
+            return [[
+                'name' => '{키}',
+                'type' => $this->typeOf($first),
+                'sample' => $this->sampleOf($first),
+            ]];
+        }
+
         $fields = [];
 
         foreach ($row as $key => $value) {
@@ -82,6 +94,34 @@ class ResponseSchemaInferrer
         }
 
         return $fields;
+    }
+
+    /**
+     * 키가 데이터 값인 맵인지 판별합니다.
+     *
+     * 모든 키가 이름 꼴(영문자·`_` 로 시작 — `site_name`, `general.site_name`, `sirsoft-board`)이 아니고(숫자로 시작하는
+     * 주문번호·ID 등) 값이 모두 같은 타입이면 맵이다. 이름 꼴 키가 하나라도 있으면 필드 객체로 본다.
+     *
+     * @param  array<string|int, mixed>  $row  응답 객체
+     * @return bool 키가 데이터인 맵이면 true
+     */
+    private function isDataKeyedMap(array $row): bool
+    {
+        if ($row === []) {
+            return false;
+        }
+
+        $types = [];
+
+        foreach ($row as $key => $value) {
+            if (preg_match('/^[A-Za-z_][A-Za-z0-9_.-]*$/', (string) $key) === 1) {
+                return false;
+            }
+
+            $types[$this->typeOf($value)] = true;
+        }
+
+        return count($types) === 1;
     }
 
     /**

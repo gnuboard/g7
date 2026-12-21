@@ -101,6 +101,8 @@ IdP 의 `require_consent` 가 켜진 상태에서 처음 온 사람을 자동 �
 | (가입 항목) | body | mixed | 항목마다 다름 | — | `fields_version` 을 실은 요청만 받는다. 가입 항목 조회가 준 폼 경로(`mobile`, `custom_fields.{키}` 등)로 보낸다 |
 | g7_sso_bind | cookie | string | 예 | — | 로그인을 시작한 브라우저의 묶음 쿠키 |
 
+> 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`core.auth.register_validation_rules`).
+
 **요청 예시**
 
 ```http

@@ -12,6 +12,7 @@
 - 거래명세서 화면, 대시보드의 회원 등급 카드, 주문 목록·상세의 등급·할인 내역, 상품의 구매 가능 등급·등급할인 제외, 할인 조건 칸, 활동 로그·내려받기 열 이름·재결제 불가 안내의 일본어 번역을 추가했습니다.
 - 관리자 주문 상세 결제 정보의 「쿠폰 할인」 합계 줄(`admin.order.detail.payment_info.coupon_discount_total`)과 레이아웃 편집기에 보이는 회원등급 창 이름 3종(`admin.member_grade.rule`·`members`·`decision` 의 `editor_label`)의 일본어 번역을 추가했습니다.
 - 회원등급 삭제 창의 쿠폰 발급중단 경고(`admin.member_grade.delete.coupons_stop_notice`), 산정 창의 큐 워커 없음 안내(`admin.member_grade.evaluate.worker_missing`), 기획전 할인 저장 전 확인 문구 3종(`admin.exhibition.discount.confirm_drop_rows`·`confirm_all_empty`·`confirm_save_anyway`)의 일본어 번역을 추가했습니다.
+- 타임세일 소진 시 처리 선택지 「一覧から非表示」·「通常価格で販売」와 그 안내 문구(`admin.time_sale.form.hint.sold_out_action`)의 일본어 번역을 추가했습니다.
 
 ### Changed
 

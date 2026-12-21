@@ -767,7 +767,7 @@
 | `sirsoft-ecommerce.temp_order.before_create` | action | — | `src/Services/TempOrderService.php:89` |
 | `sirsoft-ecommerce.temp_order.before_delete` | action | — | `src/Services/TempOrderService.php:578` 외 1곳 |
 | `sirsoft-ecommerce.temp_order.before_update` | action | — | `src/Services/TempOrderService.php:372` |
-| `sirsoft-ecommerce.time_sale.` | action | — | `src/Services/TimeSaleService.php:421` |
+| `sirsoft-ecommerce.time_sale.` | action | — | `src/Services/TimeSaleService.php:457` |
 | `sirsoft-ecommerce.time_sale.after_create` | action | — | `src/Services/TimeSaleService.php:101` |
 | `sirsoft-ecommerce.time_sale.after_delete` | action | — | `src/Services/TimeSaleService.php:153` |
 | `sirsoft-ecommerce.time_sale.after_update` | action | — | `src/Services/TimeSaleService.php:137` 외 1곳 |
@@ -776,7 +776,7 @@
 | `sirsoft-ecommerce.time_sale.before_update` | action | — | `src/Services/TimeSaleService.php:117` 외 1곳 |
 | `sirsoft-ecommerce.time_sale.filter_create_data` | filter | — | `src/Services/TimeSaleService.php:90` |
 | `sirsoft-ecommerce.time_sale.filter_update_data` | filter | — | `src/Services/TimeSaleService.php:116` 외 1곳 |
-| `sirsoft-ecommerce.time_sale.notify_started` | action | — | `src/Services/TimeSaleService.php:400` |
+| `sirsoft-ecommerce.time_sale.notify_started` | action | — | `src/Services/TimeSaleService.php:436` |
 | `sirsoft-ecommerce.time_sale.store_validation_rules` | filter | — | `src/Http/Requests/Admin/StoreTimeSaleRequest.php:103` |
 | `sirsoft-ecommerce.time_sale.update_validation_rules` | filter | — | `src/Http/Requests/Admin/UpdateTimeSaleRequest.php:21` |
 | `sirsoft-ecommerce.user_address.after_bulk_delete` | action | — | `src/Services/UserAddressService.php:415` |

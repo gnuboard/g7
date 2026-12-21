@@ -456,6 +456,55 @@ class TimeSaleTest extends ModuleTestCase
     }
 
     /**
+     * 한정 수량이 다 팔린 상품의 공개 타임세일 목록 노출이 소진 동작으로 갈린다(PO 결정, 부채 I).
+     *
+     * 「목록에서 숨김」(`end_sale`)은 그 상품을 세일 목록·상세의 상품 카드에서 뺀다. 「정가로 판매」(`regular_price`)는
+     * 목록에 두고 원래 가격으로 견적한다. 둘 다 세일가는 더 붙지 않는다. 안 팔린 상품은 두 동작 모두 그대로 보인다.
+     *
+     * @scenario case=sold_out_action_hides_or_keeps_product_in_public_list
+     *
+     * @effects sold_out_action_hides_or_keeps_product_in_public_list
+     *
+     * @return void 반환값 없음
+     */
+    public function test_sold_out_action_hides_or_keeps_product_in_public_list(): void
+    {
+        $permission = Permission::firstOrCreate(['identifier' => 'sirsoft-ecommerce.user-products.read'], ['name' => ['ko' => 'read'], 'type' => PermissionType::User]);
+        Role::firstOrCreate(['identifier' => 'guest'], ['name' => ['ko' => 'guest'], 'is_active' => true])->permissions()->syncWithoutDetaching([$permission->id]);
+        PermissionMiddleware::clearGuestRoleCache();
+
+        $make = function (string $action) {
+            $soldOut = ProductFactory::new()->onSale()->create(['selling_price' => 10000, 'list_price' => 10000]);
+            $left = ProductFactory::new()->onSale()->create(['selling_price' => 10000, 'list_price' => 10000]);
+            $sale = TimeSale::create([
+                'name' => ['ko' => $action], 'starts_at' => now()->subMinute(), 'ends_at' => now()->addHour(),
+                'is_visible' => true, 'notify_enabled' => false, 'quota_mode' => 'limited', 'sold_out_action' => $action,
+                'allow_guest' => true, 'exclusive' => false,
+            ]);
+            foreach ([$soldOut, $left] as $product) {
+                TimeSaleProduct::create(['time_sale_id' => $sale->id, 'product_id' => $product->id, 'sale_price' => 8000, 'quota' => 2]);
+            }
+            DiscountUsage::create(['kind' => 'timesale_quota', 'rule_type' => 'timesale', 'rule_id' => $sale->id, 'product_id' => $soldOut->id, 'order_id' => 0, 'quantity' => 2, 'amount' => 0, 'status' => 'active']);
+
+            return [$sale, $soldOut, $left];
+        };
+        [$hideSale, $hidden, $hideLeft] = $make('end_sale');
+        [$keepSale, $kept, $keepLeft] = $make('regular_price');
+
+        $list = collect($this->getJson('/api/modules/sirsoft-ecommerce/time-sales?status=ongoing')->assertOk()->json('data.data'))->keyBy('id');
+        $ids = fn (int $saleId): array => array_column($list[$saleId]['products'], 'id');
+
+        $this->assertSame([$hideLeft->id], $ids($hideSale->id), '「목록에서 숨김」은 다 팔린 상품을 목록에서 뺀다');
+        $this->assertEqualsCanonicalizing([$kept->id, $keepLeft->id], $ids($keepSale->id), '「정가로 판매」는 다 팔린 상품을 목록에 둔다');
+        $this->assertSame([$hideLeft->id], array_column(
+            $this->getJson('/api/modules/sirsoft-ecommerce/time-sales/'.$hideSale->id)->assertOk()->json('data.products'), 'id'
+        ), '상세의 상품 카드도 같다');
+        $this->assertSame(0, app(OrderCalculationService::class)->calculate(new CalculationInput(
+            items: [new CalculationItem(productId: $kept->id, productOptionId: ProductOptionFactory::new()->forProduct($kept)->create(['price_adjustment' => 0, 'stock_quantity' => 10, 'is_default' => true])->id, quantity: 1)],
+        ))->items[0]->timesaleDiscountAmount, '「정가로 판매」는 세일가 없이 원래 가격');
+    }
+
+    /**
      * 최대 할인액에 0 을 넣으면 빈칸(무제한)으로 저장하고, 0 보다 큰 값은 그대로 두는지 확인한다.
      *
      * @scenario case=zero_max_discount_is_saved_as_unlimited

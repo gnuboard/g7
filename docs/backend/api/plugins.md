@@ -65,6 +65,7 @@ _목록 응답: `data.data[]` 배열 항목의 필드 + `data.pagination`._
 | description | string | `CKEditor 5를 이용한 WYSIWYG 에디터 플러그인입니다. …` | 플러그인 설명 (다국어 JSON) |
 | dependencies | array | `[]` | 의존하는 확장 맵 (manifest 파생 — {modules, plugins}) |
 | integrations | array | `[]` | 함께 쓰면 연동되는(선택) 확장 목록 (manifest `integrations` 파생, 7.1.4) — 각 원소 `identifier`·`name`(현재 로케일)·`type`(module\|plugin\|template)·`is_installed`·`is_active`·`required_version`(버전 제약, 목록형·제약 없음은 `*`)·`installed_version`(미설치 null)·`is_met`(설치됨 && 제약 충족). 「버전 미달」 = `is_installed && !is_met`. 없어도 동작하므로 설치·활성화를 막지 않는다 |
+| public_api | null | `null` | 다른 확장에 공개하는 PHP 표면 (manifest `public_api` 를 정규화한 값 — `version`·`namespaces` 등). 선언이 없으면 null. 상세 창 「공개 API」 칸이 읽는다 |
 | integrated_by | array | `[]` | 이 확장을 선택 연동으로 선언한 **켜진** 확장 목록 (7.1.4) — 각 원소 `type`(module\|plugin\|template)·`identifier`·`name`(현재 로케일 문자열). 비활성화·제거 확인 창이 「연동 중인 확장」으로 보인다. 설치되지 않은 행은 빈 배열 |
 | php_extensions | object | `{"required":[],"suggested":{"soap":"모바일 결제…"},"missing_required":[],"missing_suggested":["soap"]}` | 확장 composer.json 이 선언한 PHP 확장과 서버 로드 상태 (7.1.4) — `required`(require.ext-*, 없으면 설치·활성화 422 `php_extension_missing`)·`suggested`(suggest.ext-* → 사유)·`missing_required`·`missing_suggested`(서버에 없는 것). 활성 디렉토리 → `_pending` → `_bundled` 순으로 읽는다. 목록 카드·상세 창의 PHP 확장 배지가 읽는다 |
 | permissions | array | `[]` | 연결된 권한 목록 (id/identifier/name — 역할 경유 권한 관계 파생) |
@@ -80,6 +81,7 @@ _목록 응답: `data.data[]` 배열 항목의 필드 + `data.pagination`._
 | icon_source | string | `convention` | 아이콘을 어디서 얻었는지 (`manifest` 선언 · `convention` 관례 파일 · `none` 없음) |
 | update_available | boolean | `false` | 최신 버전 대비 업데이트 가능 여부 |
 | stuck_update | boolean | `false` | 업데이트가 도중에 멈춘 상태인지 — `updating` 으로 10분이 지났고 진행 중인 업데이트 잠금이 없으면 `true`. 관리자 카드가 「업데이트 멈춤」 표시와 「정리 후 다시 업데이트」 단추를 보일 때 쓴다 |
+| unfinished_update | null | `null` | 끝나지 않은 업데이트 — 이 서버에 업데이트 진행 기록이 남아 있으면 `{started_at, from_version, to_version}`, 없으면 null. 관리자 행이 「끝나지 않은 업데이트」 배지와 [다시 업데이트(강제)] 단추를 보일 때 쓴다 |
 | update_source | null | `null` | 업데이트 감지 출처 (github, bundled 등) |
 | integrity_status | string\|null | `null` | 패키지 서명 검증 결과 (7.2.0) — `verified`·`unsigned`·`unverifiable`·`bundled` 중 하나. 7.2.0 이전 설치처럼 기록이 없으면 null. 상세 창 「패키지 서명」 배지가 읽는다 ([검증 상태](../../extension/package-signing.md#검증-상태)) |
 | integrity_key_id | string\|null | `null` | 서명한 키의 key_id (`{label}:{16 hex}`, `verified` 일 때만. 그 밖에는 null) |
@@ -91,6 +93,7 @@ _목록 응답: `data.data[]` 배열 항목의 필드 + `data.pagination`._
 | is_bundled | boolean | `false` | 코어에 선탑재된 번들 확장인지 여부 |
 | deactivated_reason | null | `null` | 비활성화 사유: manual(사용자 수동) \| incompatible_core(코어 버전 호환성) \| null(active) |
 | deactivated_at | null | `null` | deactivated 일시 |
+| core_compatible | boolean | `true` | 현재 manifest 의 코어 요구 버전(`g7_version`) 충족 여부 — 설치·활성화 가드(`CoreVersionChecker`)와 같은 판정. `false` 면 화면이 설치 단추와 켜기 스위치를 잠근다(누르면 422 `core_version_mismatch`) |
 | incompatible_required_version | null | `null` | 요구 코어 버전 미충족 시 필요한 버전 (호환되면 null) |
 | abilities | object | `{"can_install":true,"can_activate":true,"can_uninstall":t…` | 현재 사용자가 이 리소스에 수행 가능한 작업 불리언 맵 (can_update, can_delete 등 — 권한 맵 기반) |
 
@@ -930,12 +933,14 @@ _목록 응답: `data.data[]` 배열 항목의 필드._
 | description | string | `CKEditor 5를 이용한 WYSIWYG 에디터 플러그인입니다. …` | 플러그인 설명 (다국어 JSON) |
 | dependencies | array | `[]` | 의존하는 확장 맵 (manifest 파생 — {modules, plugins}) |
 | integrations | array | `[]` | 함께 쓰면 연동되는(선택) 확장 목록 (manifest `integrations` 파생, 7.1.4) — 각 원소 `identifier`·`name`(현재 로케일)·`type`(module\|plugin\|template)·`is_installed`·`is_active`·`required_version`(버전 제약, 목록형·제약 없음은 `*`)·`installed_version`(미설치 null)·`is_met`(설치됨 && 제약 충족). 「버전 미달」 = `is_installed && !is_met`. 없어도 동작하므로 설치·활성화를 막지 않는다 |
+| public_api | null | `null` | 다른 확장에 공개하는 PHP 표면 (manifest `public_api` 를 정규화한 값 — `version`·`namespaces` 등). 선언이 없으면 null. 상세 창 「공개 API」 칸이 읽는다 |
 | integrated_by | array | `[]` | 이 확장을 선택 연동으로 선언한 **켜진** 확장 목록 (7.1.4) — 각 원소 `type`(module\|plugin\|template)·`identifier`·`name`(현재 로케일 문자열). 비활성화·제거 확인 창이 「연동 중인 확장」으로 보인다. 설치되지 않은 행은 빈 배열 |
 | php_extensions | object | `{"required":[],"suggested":{"soap":"모바일 결제…"},"missing_required":[],"missing_suggested":["soap"]}` | 확장 composer.json 이 선언한 PHP 확장과 서버 로드 상태 (7.1.4) — `required`(require.ext-*, 없으면 설치·활성화 422 `php_extension_missing`)·`suggested`(suggest.ext-* → 사유)·`missing_required`·`missing_suggested`(서버에 없는 것). 활성 디렉토리 → `_pending` → `_bundled` 순으로 읽는다. 목록 카드·상세 창의 PHP 확장 배지가 읽는다 |
 | permissions | array | `[]` | 연결된 권한 목록 (id/identifier/name — 역할 경유 권한 관계 파생) |
 | roles | array | `[]` | 플러그인이 정의한 역할 목록 (manifest 파생 — 설치 시 시드되는 역할) |
 | config | array | `[]` | 플러그인 설정 값 (manifest config 정의 기반 현재 설정 맵) |
 | hooks | array | `[]` | 훅 설정 정보 |
+| stuck_update | boolean | `false` | 업데이트가 도중에 멈춰 「업데이트 중」에 남아 있는지 (10분 경과·진행 프로세스 없음) |
 | status | string | `active` | 상태 (active: 활성화, inactive: 비활성화, installing: 설치 중, uninstalling: 제거 중, updating: 업데이트 중) |
 | is_installed | boolean | `false` | installed 여부 |
 | has_settings | boolean | `true` | settings 여부 |
@@ -944,6 +949,7 @@ _목록 응답: `data.data[]` 배열 항목의 필드._
 | icon_url | string\|null | `/api/extensions/plugin/sirsoft-ckeditor5/icon?v=1.1.0` | 확장 아이콘을 내려받는 공개 주소 (없으면 null — 화면은 유형 글리프로 대체). `?v=` 는 캐시 무효화용 버전 |
 | icon_source | string | `convention` | 아이콘을 어디서 얻었는지 (`manifest` 선언 · `convention` 관례 파일 · `none` 없음) |
 | update_available | boolean | `false` | 최신 버전 대비 업데이트 가능 여부 |
+| unfinished_update | null | `null` | 끝나지 않은 업데이트 — 이 서버에 업데이트 진행 기록이 남아 있으면 `{started_at, from_version, to_version}`, 없으면 null. 관리자 행이 「끝나지 않은 업데이트」 배지와 [다시 업데이트(강제)] 단추를 보일 때 쓴다 |
 | update_source | null | `null` | 업데이트 감지 출처 (github, bundled 등) |
 | integrity_status | string\|null | `null` | 패키지 서명 검증 결과 (7.2.0) — `verified`·`unsigned`·`unverifiable`·`bundled` 중 하나. 7.2.0 이전 설치처럼 기록이 없으면 null. 상세 창 「패키지 서명」 배지가 읽는다 ([검증 상태](../../extension/package-signing.md#검증-상태)) |
 | integrity_key_id | string\|null | `null` | 서명한 키의 key_id (`{label}:{16 hex}`, `verified` 일 때만. 그 밖에는 null) |
@@ -955,6 +961,7 @@ _목록 응답: `data.data[]` 배열 항목의 필드._
 | is_bundled | boolean | `false` | 코어에 선탑재된 번들 확장인지 여부 |
 | deactivated_reason | null | `null` | 비활성화 사유: manual(사용자 수동) \| incompatible_core(코어 버전 호환성) \| null(active) |
 | deactivated_at | null | `null` | deactivated 일시 |
+| core_compatible | boolean | `true` | 현재 manifest 의 코어 요구 버전(`g7_version`) 충족 여부 — 설치·활성화 가드(`CoreVersionChecker`)와 같은 판정. `false` 면 화면이 설치 단추와 켜기 스위치를 잠근다(누르면 422 `core_version_mismatch`) |
 | incompatible_required_version | null | `null` | 요구 코어 버전 미충족 시 필요한 버전 (호환되면 null) |
 | abilities | object | `{"can_install":true,"can_activate":true,"can_uninstall":t…` | 현재 사용자가 이 리소스에 수행 가능한 작업 불리언 맵 (can_update, can_delete 등 — 권한 맵 기반) |
 
@@ -1735,6 +1742,12 @@ _단건 응답: `data` 객체의 필드._
 | popup_width | integer | `500` | 팝업 창 너비 (px) |
 | popup_height | integer | `600` | 팝업 창 높이 (px) |
 | theme_color | string | `#1D4ED8` | 테마 대표 색상 |
+| cdn_base_url | string | `` | cdn base URL |
+| distribution_id | string | `` | distribution 식별자 (연관 리소스 참조) |
+| access_key | string | `` | (`sirsoft-cdn_cloudfront` 설정) CloudFront 캐시 무효화 전용 IAM 액세스 키. 민감 필드라 암호화해 저장한다. 비워 두면 캐시 무효화를 보내지 않는다 |
+| secret_key | string | `{MASKED}` | (`sirsoft-cdn_cloudfront` 설정) 위 액세스 키의 비밀 키. 민감 필드라 암호화해 저장한다. 비워 두면 캐시 무효화를 보내지 않는다 |
+| purge_enabled | boolean | `true` | (`sirsoft-cdn_cloudfront` 설정) 캐시 자동 무효화 — 썸네일이 지워지면 CDN 무효화를 보낸다(기본 true). 배포 ID 와 무효화용 키가 모두 있어야 동작한다 |
+| abilities | object | `{"can_update":true}` | 현재 사용자가 이 리소스에 수행 가능한 작업 불리언 맵 (can_update, can_delete 등 — 권한 맵 기반) |
 
 **응답 예시**
 
@@ -1749,10 +1762,14 @@ HTTP/1.1 200
     "success": true,
     "message": "성공적으로 처리되었습니다.",
     "data": {
-        "display_mode": "layer",
-        "popup_width": 500,
-        "popup_height": 600,
-        "theme_color": "#1D4ED8"
+        "cdn_base_url": "",
+        "distribution_id": "",
+        "access_key": "",
+        "secret_key": "{MASKED}",
+        "purge_enabled": true,
+        "abilities": {
+            "can_update": true
+        }
     }
 }
 ```
@@ -1874,6 +1891,7 @@ _단건 응답: `data` 객체의 필드._
 | extends | string | `_admin_base` | 상속하는 베이스 레이아웃 이름 (미상속 시 null) |
 | meta | object | `{"title":"$t:sirsoft-daum_postcode.settings.title","descr…` | 메타 정보 객체 (title/description/seo 등) |
 | data_sources | array | `[{"id":"settings","label_key":"$t:sirsoft-daum_postcode.e…` | API 데이터 소스 정의 배열 (id/endpoint/method) |
+| computed | object | `{"isPluginReadOnly":"{{settings?.data?.abilities?.can_upd…` | 레이아웃 계산 값 정의 맵 — 키별 표현식(`{{…}}`)을 렌더 때 평가해 `_computed.<키>` 로 읽는다 (예: `isPluginReadOnly` 는 `abilities.can_update` 가 true 가 아니면 true — 읽기 전용 배너·입력 잠금) |
 | permissions | array | `[]` | 연결된 권한 목록 (id/identifier/name — 역할 경유 권한 관계 파생) |
 | slots | object | `{"content":[{"id":"plugin_settings_content","type":"basic…` | 슬롯별 삽입 콘텐츠 맵 (베이스 레이아웃의 slot 위치에 주입) |
 | pageConfig | object | `{"notice":"$t:sirsoft-daum_postcode.settings.notice","gui…` | 페이지 단위 설정 객체 |
@@ -1892,15 +1910,16 @@ HTTP/1.1 200
     "success": true,
     "message": "성공적으로 처리되었습니다.",
     "data": {
-        "comment": "다음 우편번호 플러그인 환경설정 화면 — 코어 플러그인 설정 규약을 따른다",
+        "comment": "CloudFront CDN 플러그인 환경설정 화면 — 배포 주소·무효화 자격을 저장하고, 저장된 값으로 연결을 시험하며, 실패한 무효화가 밀려 있는지 본다. 모양은 템플릿 CSS 가 아니라 이 플러그인의 순수 CSS(resources/css/main.css, cdncf-*)가 싣는다",
         "version": "1.0.0",
         "layout_name": "plugin_settings",
         "extends": "_admin_base",
         "meta": {
-            "title": "$t:sirsoft-daum_postcode.settings.title",
-            "description": "$t:sirsoft-daum_postcode.settings.description"
+            "leave_guard": "{{_local.hasChanges === true}}",
+            "title": "$t:sirsoft-cdn_cloudfront.settings.title",
+            "description": "$t:sirsoft-cdn_cloudfront.settings.description"
         },
-        "...": "(3개 키 생략, 총 8개)"
+        "...": "(4개 키 생략, 총 9개)"
     }
 }
 ```
@@ -2366,7 +2385,7 @@ _단건 응답: `data` 객체의 필드._
 | rebuild_search_index | body | boolean | 아니오 | — | 업데이트 후 색인이 누락된 검색 인덱스를 재생성할지 여부 (기본 false). 재생성 중에는 대상 인덱스가 잠기거나 재색인되므로 운영 중인 사이트에서는 접속이 적은 시간에 별도로 수행하는 것을 권장 |
 | layout_source | body | string | 아니오 | `auto`, `json` | 레이아웃 설치 소스 — 이 요청 동안만 적용 (auto: `.g7.html` 우선, json: 짝 `.json` 이 있으면 원본 JSON 으로 등록 — 문제 해결용). 생략하면 설정 `LAYOUT_INSTALL_SOURCE` 를 따른다 |
 | source | body | string | 아니오 | `auto`, `bundled`, `github` | 업데이트 소스 (7.2.1) — 터미널 `--source` 와 같다. auto(기본·지금 동작): 업데이트 확인이 고른 곳, bundled: `_bundled` 만(GitHub 우회), github: GitHub 만(번들 폴백 없음) |
-| zip_file | body | string | 아니오 | 영문·숫자·`.-_` 로 된 `*.zip` 이름 | 수동 ZIP (7.2.1) — 터미널 `--zip` 과 같은 효과(번들·GitHub 비교를 건너뛰고 ZIP 의 manifest 판으로 업데이트). 경로는 받지 않는다: 운영자가 FTP 로 `storage/app/extension_pending`(환경변수 `G7_EXTENSION_UPDATE_PENDING_PATH`)에 올린 파일 이름만 고른다(목록은 `GET …/update-sources/manual-zip`). 폴더에 없거나 폴더 밖을 가리키면 422 `errors.zip_file` |
+| zip_file | body | string | 아니오 | 영문·숫자·`.-_` 로 된 `*.zip` 이름 · max 255 | 수동 ZIP (7.2.1) — 터미널 `--zip` 과 같은 효과(번들·GitHub 비교를 건너뛰고 ZIP 의 manifest 판으로 업데이트). 경로는 받지 않는다: 운영자가 FTP 로 `storage/app/extension_pending`(환경변수 `G7_EXTENSION_UPDATE_PENDING_PATH`)에 올린 파일 이름만 고른다(목록은 `GET …/update-sources/manual-zip`). 폴더에 없거나 폴더 밖을 가리키면 422 `errors.zip_file` |
 | allow_unsigned | body | boolean | 아니오 | — | 미서명·검증 불가 패키지를 확인하고 계속 (7.2.0). 409 `package_unsigned` 경고 창의 「미서명으로 계속」이 같은 요청을 `1` 로 다시 보낸다. 「미서명 패키지 차단」이 켜져 있으면 무시 |
 | integrity_aware | body | boolean | 아니오 | — | 패키지 서명 확인을 아는 관리자 화면의 표식 (7.2.0). 7.2.0 관리자 화면은 늘 `1` 을 보낸다. 이 칸이 없는 요청은 「미서명으로 계속」을 보여 줄 수 없는 옛 관리자 화면(7.1.x 템플릿을 복사해 쓰는 화면)으로 보고, 미서명·검증 불가 패키지를 확인 없이 진행한다(서버 경고 로그, 설치 행 `integrity_status=unsigned`). 「미서명 패키지 차단」·서명 불일치·신뢰하지 않는 키는 이 칸과 관계없이 거절한다 |
 | pending_token | body | string | 아니오 | 영숫자 40자 | 업데이트 미리보기가 GitHub 에서 내려받은 새 판을 다시 쓰는 토큰 (`…/update/preview` 응답의 `pending_token`, 1시간 유효). 미리보기로 본 파일을 그대로 적용한다 |
@@ -2498,8 +2517,18 @@ _단건 응답: `data` 는 업데이트된 플러그인 리소스(PluginResource
 | --- | --- | --- | --- | --- | --- |
 | pluginName | path | string | 예 | — | 플러그인 식별자 |
 | layout_strategy | body | string | 아니오 | `keep`, `overwrite` | 판정에 쓸 처리 방식 (기본 `keep` — 창이 기본으로 보여 주는 값) |
+| vendor_mode | body | string | 아니오 | `auto`, `composer`, `bundled` | 벤더 설치 모드 (auto/composer/bundled) |
+| force | body | boolean | 아니오 | — | 강제 실행 여부 (안전 확인/선행 검사 우회) |
+| rebuild_search_index | body | boolean | 아니오 | — | 업데이트 후 검색 인덱스 재생성 여부 (실행 요청용). 업데이트 실행 요청과 같은 FormRequest 로 받지만 미리보기는 이 값을 쓰지 않는다 |
 | decisions | body | object | 아니오 | 값 `take-theirs`·`keep-ours` | 화면별 결정 |
+| source | body | string | 아니오 | `auto`, `bundled`, `github` | 업데이트 소스 `auto`·`bundled`·`github` (실행 요청용). 업데이트 실행 요청과 같은 FormRequest 로 받지만 미리보기는 이 값을 쓰지 않는다 — 미리보기는 업데이트 확인이 고른 소스로 판정한다 |
+| zip_file | body | string | 아니오 | max 255 | 수동 ZIP 파일 이름 (실행 요청용). 업데이트 실행 요청과 같은 FormRequest 로 받지만 미리보기는 이 값을 쓰지 않는다 |
+| pending_token | body | string | 아니오 | — | 미리보기가 내려받은 새 판을 재사용하는 토큰 (실행 요청용). 업데이트 실행 요청과 같은 FormRequest 로 받지만 미리보기는 이 값을 쓰지 않는다 — 토큰은 이 응답의 `pending_token` 으로 발급된다 |
 | layout_source | body | string | 아니오 | `auto`, `json` | 레이아웃 설치 소스 |
+| allow_unsigned | body | boolean | 아니오 | — | 미서명 패키지를 확인하고 계속 (실행 요청용). 업데이트 실행 요청과 같은 FormRequest 로 받지만 미리보기는 이 값을 쓰지 않는다 |
+| integrity_aware | body | boolean | 아니오 | — | 패키지 서명 확인을 아는 관리자 화면의 표식 (실행 요청용). 업데이트 실행 요청과 같은 FormRequest 로 받지만 미리보기는 이 값을 쓰지 않는다 |
+
+> 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`core.plugin.perform_update_validation_rules`).
 
 **요청 예시**
 
@@ -2511,7 +2540,15 @@ Authorization: Bearer {YOUR_TOKEN}
 Content-Type: application/json
 
 {
-    "layout_strategy": "keep"
+    "layout_strategy": "keep",
+    "allow_unsigned": true,
+    "force": true,
+    "integrity_aware": true,
+    "pending_token": "{YOUR_TOKEN}",
+    "rebuild_search_index": true,
+    "source": "auto",
+    "vendor_mode": "auto",
+    "zip_file": "예시값"
 }
 ```
 
@@ -2934,8 +2971,6 @@ Accept: application/json
 
 **응답 필드** (`data` 내부)
 
-
-
 _이 엔드포인트는 `success/message/data` 봉투를 사용하지 않습니다 — 플러그인의
 `components.json` 원문을 그대로 JSON body 로 반환합니다 (`Cache-Control: public,
 max-age=3600`). 파일이 없는 구버전 플러그인은 빈 객체(`{}`) 로 폴백합니다._
@@ -3004,8 +3039,6 @@ Accept: application/json
 ```
 
 **응답 필드** (`data` 내부)
-
-
 
 _이 엔드포인트는 `success/message/data` 봉투를 사용하지 않습니다 — 플러그인의 `components.json` 원문을 그대로 JSON body 로 반환합니다 (`Cache-Control: public, max-age=3600`). 파일이 없는 구버전 플러그인은 빈 객체(`{}`) 로 폴백합니다._
 
@@ -3079,7 +3112,7 @@ _단건 응답: `data` 객체의 필드._
 | 필드 | 타입 | 실측 예시값 | 용도/설명 |
 | --- | --- | --- | --- |
 | identifier | string | `sirsoft-daum_postcode` | 플러그인 고유 식별자 (vendor-plugin 형식) |
-| spec | null | `null` | 스펙 정의 객체 (편집기/컴포넌트 선언 스키마 등) |
+| spec | object | `{"$schema":"https:\/\/json-schema.org\/draft\/2020-12\/sc…` | 스펙 정의 객체 (편집기/컴포넌트 선언 스키마 등) |
 
 **응답 예시**
 

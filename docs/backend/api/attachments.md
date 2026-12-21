@@ -361,7 +361,7 @@ _이 엔드포인트는 데이터를 반환하지 않습니다 (`data` 는 `null
 
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
-| attachment | path | string | 예 | — | 대상 attachment의 식별자 |
+| attachment | path | integer | 예 | — | 대상 attachment의 식별자 |
 
 **요청 예시**
 

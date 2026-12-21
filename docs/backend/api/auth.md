@@ -202,6 +202,7 @@ _단건 응답: `data` 객체의 필드._
 | language_label | string | `한국어` | 언어 코드의 현지화 라벨 (user.language.{code} 번역) |
 | country | null | `null` | 국가 코드 (ISO 3166-1 alpha-2) |
 | status | string | `active` | 계정 상태 (active: 활성, inactive: 비활성, blocked: 차단, withdrawn: 탈퇴, dormant: 휴면) |
+| country_name | null | `null` | 국가 코드의 현지화 국가명 (country 값에서 파생) |
 | status_label | string | `활성` | 상태의 사람이 읽는 라벨 (상태 Enum label() 산물) |
 | status_variant | string | `success` | 상태 표시 색상/스타일 변형 키 (상태 Enum variant() 산물 — UI 배지용) |
 | is_admin | boolean | `true` | 관리자 역할 보유 여부 (User::isAdmin() — 역할 관계 기반 파생) |
@@ -226,6 +227,8 @@ _단건 응답: `data` 객체의 필드._
 | abilities | object | `{"can_read":true,"can_create":true,"can_update":true,"can…` | 현재 사용자가 이 리소스에 수행 가능한 작업 불리언 맵 (can_update, can_delete 등 — 권한 맵 기반) |
 | is_super | boolean | `true` | 본인의 최고관리자 여부 (User::isSuperAdmin() — 로그인 사용자 본인 응답에만 싣고 회원 목록 응답에는 없음) |
 | can_edit_layouts | boolean | `true` | 본인이 레이아웃 편집기에 들어갈 수 있는지 (`User::hasPermission('core.templates.layouts.edit', admin)` — 편집기 API 가드와 같은 판정, 사용 중지한 역할의 권한은 제외. 로그인 사용자 본인 응답에만 싣는다) |
+| locked_fields | array | `[]` | 외부 인증 확장이 관리해 화면에서 바꿀 수 없는 칸 이름 (7.2.0 — 필터 `core.user.locked_fields`, 허용 이름 `name`·`nickname`·`mobile`·`phone`·`language`·`email`). 관리자 화면 응답은 `admin` 표면, 사용자 화면 응답은 `profile` 표면으로 판정한다. 잠긴 칸이 없으면 빈 배열 |
+| locked_reasons | array | `[]` | 잠긴 칸마다의 잠금 사유 맵 (`칸 이름: 사유` — 예: 회사 계정 연동 `sso`, 본인인증 `identity`, 사유를 주지 않았으면 `locked`). 화면이 사유별 안내 문구를 고른다. 잠긴 칸이 없으면 빈 값 |
 | pending_required_fields | array | `[]` | 비어 있는 필수 회원 항목의 키(7.2.0). 비어 있지 않으면 사용자 화면이 추가 정보 입력 화면으로 보내고, 그 회원의 쓰기 요청은 `403` `required_fields_pending` 으로 거부됩니다 |
 | display_name | string\|null | `최고관리자` | 관리자 화면에 보이는 본인 이름(관리자 화면 영역의 표시 이름) |
 | display_name_kind | string\|null | `nickname` | 회원이 고른 표시 이름 종류. 고르지 않았으면 null (회원 기본 종류로 보인다) |
@@ -393,9 +396,42 @@ HTTP/1.1 200
 | --- | --- | --- | --- | --- | --- |
 | identifier | body | string | 예 | 최대 255자 | 관리자 로그인 칸에 적은 이메일 또는 사내 아이디 |
 
+> 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`core.auth.login_discover_validation_rules`).
+
+**요청 예시**
+
+```http
+POST /api/auth/admin/login/discover HTTP/1.1
+Host: api.example.com
+Accept: application/json
+Content-Type: application/json
+
+{
+    "identifier": "example-key"
+}
+```
+
 **응답 필드** (`data` 내부)
 
 _`POST /api/auth/login/discover` 와 같다(`method`·`label`·`redirect_url`). 확장 필터에는 `guard = admin` 이 넘어간다._
+
+**응답 예시**
+
+```http
+HTTP/1.1 200
+```
+
+```json
+{
+    "success": true,
+    "message": "로그인 방법을 확인했습니다.",
+    "data": {
+        "method": "password",
+        "label": null,
+        "redirect_url": null
+    }
+}
+```
 
 **에러 응답**
 
@@ -422,9 +458,42 @@ _`POST /api/auth/login/discover` 와 같다(`method`·`label`·`redirect_url`). 
 | --- | --- | --- | --- | --- | --- |
 | code | body | string | 예 | 최대 128자 | 외부 인증 확장이 `LoginHandoffService::issue($user, $context, 'admin')` 로 발급해 `/admin/login?login_handoff=` 로 넘긴 일회용 코드 |
 
+> 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`core.auth.login_handoff_validation_rules`).
+
+**요청 예시**
+
+```http
+POST /api/auth/admin/login/handoff HTTP/1.1
+Host: api.example.com
+Accept: application/json
+Content-Type: application/json
+
+{
+    "code": "예시값"
+}
+```
+
 **응답 필드** (`data` 내부)
 
 _`POST /api/auth/admin/login` 과 **같은 세 형태**다 — 인증 완료(`user`·`token`·`token_type`), 2단계 인증(`two_factor_required`·`challenge_id`·`provider_id`·`expires_at`), 비밀번호 변경(`password_change_required`·…)._
+
+**응답 예시**
+
+```http
+HTTP/1.1 200
+```
+
+```json
+{
+    "success": true,
+    "message": "관리자 로그인이 성공했습니다.",
+    "data": {
+        "user": { "uuid": "0d6f…", "name": "홍길동", "is_admin": true },
+        "token": "12|a1b2c3…",
+        "token_type": "Bearer"
+    }
+}
+```
 
 **에러 응답**
 
@@ -708,6 +777,8 @@ HTTP/1.1 200
 | --- | --- | --- | --- | --- | --- |
 | challenge_id | body | string | 예 | uuid | 관리자 로그인 응답이 돌려준 challenge 식별자 |
 
+> 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`core.auth.two_factor_resend_validation_rules`).
+
 **요청 예시**
 
 ```http
@@ -853,7 +924,7 @@ HTTP/1.1 200
 
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
-| email | body | email | 예 | — | 이메일 주소 |
+| email | body | email | 예 | max 255 | 이메일 주소 |
 | redirect_prefix | body | string | 아니오 | `admin` | 재설정 링크가 향할 화면 구분값 — `admin` 전달 시 관리자 재설정 화면, 미지정 시 사용자 화면 |
 
 > 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`core.auth.forgot_password_validation_rules`).
@@ -1463,6 +1534,8 @@ challenge 의 `purpose` 가 `login` 인지 먼저 대조한다 — 대조하지 
 | --- | --- | --- | --- | --- | --- |
 | challenge_id | body | string | 예 | uuid | 로그인 응답이 돌려준 challenge 식별자 |
 
+> 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`core.auth.two_factor_resend_validation_rules`).
+
 **요청 예시**
 
 ```http
@@ -1610,6 +1683,8 @@ Accept-Language: ko
 
 **응답 필드** (`data` 내부)
 
+_단건 응답: `data` 객체의 필드._
+
 | 필드 | 타입 | 실측 예시값 | 용도/설명 |
 | --- | --- | --- | --- |
 | fields[] | array | — | 가입 화면이 그릴 항목. 표시 순서대로 옵니다 |
@@ -1637,7 +1712,9 @@ Accept-Language: ko
 | fields[].display_icon_class | string\|null | `null` | 고른 선택지의 그림 클래스(가입에서는 항상 null) |
 | fields[].files | array\|null | `null` | 파일, 이미지 항목에 올라가 있는 파일(가입에서는 빈 배열). 그 밖의 유형은 null |
 | fields[].file_rules | object\|null | `null` | 파일, 이미지 항목의 업로드 제한(`extensions`, `max_count`, `max_size_mb`). 그 밖의 유형은 null |
+| fields | array | `[{"key":"name","name":"name","type":"text","renderer":"bu…` | 가입 화면에 그릴 회원 항목 목록 (가입 화면 표시를 켠 항목, 순서대로). 원소 필드는 위 `fields[].*` 행 |
 | fields_version | string | `55e0c42db93a` | 항목 정의 버전. 가입 요청에 실어 보냅니다 |
+| display_name | object | `{"can_choose":false,"value":null,"value_unavailable":fals…` | 표시 이름 종류 선택 칸 정보. 하위 필드는 아래 `display_name.*` 행 |
 | verified_claims | object\|null | `{"status":"applied","filled":["name","mobile"],"locked":["name"]}` | 본인인증 채움 결과. `verification_token` 없이 부르거나 가입 전 본인인증 정책이 꺼져 있으면 null(정책이 꺼진 사이트는 가입 요청의 본인인증 결과를 쓰지 않는다). `status` 는 `applied`(채움), `no_claims`(이 수단은 인증 값을 주지 않음), `expired`(만료됐거나 이미 쓴 토큰), `invalid`(알 수 없는 토큰). `applied` 가 아니면 `filled`, `locked` 는 빈 배열이고 항목은 잠기지 않습니다. 화면은 `expired`, `invalid` 를 칸에 속하지 않는 오류로 안내합니다 |
 | display_name.can_choose | boolean | `true` | 종류 선택 칸을 보일지 (권한이 있고 고를 종류가 둘 이상) |
 | display_name.value | string\|null | `nickname` | 회원이 고른 종류. 고르지 않았거나 고른 종류가 허용에서 빠졌으면 null (가입 화면은 항상 null) |
@@ -1731,7 +1808,7 @@ Accept-Language: ko
 | --- | --- | --- | --- | --- | --- |
 | name | body | string | 항목 설정에 따름 (기본값 예) | max 255 | 이름. 회원 항목이라 운영자가 환경설정 > 회원에서 사용과 필수를 정한다. 기본 설정은 사용, 필수다. 사용을 끄면 보내도 저장하지 않는다 |
 | nickname | body | string | 항목 설정에 따름 (기본값 아니오) | max 50 | 닉네임. 닉네임 정책(중복 금지, 금지어)에 걸리면 422. 표시 이름 설정이 닉네임을 요구하면 필수가 된다 |
-| display_name_kind | body | string | 아니오 | 운영자가 허용한 종류 | 표시 이름 종류 선택. 고를 권한이 없거나 허용하지 않은 종류면 422. 닉네임이 필요한 종류를 고르면 닉네임이 필수가 된다 |
+| display_name_kind | body | string | 아니오 | 운영자가 허용한 종류 · max 120 | 표시 이름 종류 선택. 고를 권한이 없거나 허용하지 않은 종류면 422. 닉네임이 필요한 종류를 고르면 닉네임이 필수가 된다 |
 | email | body | string | 예 | max 255 | 이메일 주소. 항목이 아닌 고정 칸이라 늘 필수다 |
 | password | body | string | 예 | 보안 설정의 작성 규칙 | 비밀번호 — 길이·특수문자와 운영자가 켠 조합·추측 방지 규칙(아이디 포함·반복·연속)을 따른다. 고정 칸이라 늘 필수다 |
 | password_confirmation | body | string | 예 | `password` 와 같은 값 | 비밀번호 확인 |
@@ -1749,6 +1826,10 @@ Accept-Language: ko
 | info_disclosure | body | boolean | 아니오 | — | 개인정보 이용 안내 동의 (sirsoft-marketing. 옛 키 `agree_info_disclosure`) |
 | ecommerce_preferred_currency | body | string | 아니오 | 고를 수 있는 통화 | 결제 통화 (sirsoft-ecommerce 가 선언한 회원 항목. 옛 키 `preferred_currency` 도 받는다) |
 | ecommerce_preferred_shipping_country | body | string | 아니오 | 배송 가능 국가 | 배송국가 (sirsoft-ecommerce. 옛 키 `preferred_shipping_country` 도 받는다) |
+| agree_marketing_consent | body | boolean | 아니오 | — | 옛 가입 키 — `marketing_consent` 와 같은 값으로 받는다 (sirsoft-marketing 이 정식 키 규칙이 있을 때만 `nullable`·`boolean` 규칙을 더함). 코어 가입 요청이 정식 키로 복사해 저장한다 |
+| agree_email_subscription | body | boolean | 아니오 | — | 옛 가입 키 — `email_subscription` 과 같은 값으로 받는다 (sirsoft-marketing, 정식 키로 복사해 저장) |
+| agree_third_party_consent | body | boolean | 아니오 | — | 옛 가입 키 — `third_party_consent` 와 같은 값으로 받는다 (sirsoft-marketing, 정식 키로 복사해 저장) |
+| agree_info_disclosure | body | boolean | 아니오 | — | 옛 가입 키 — `info_disclosure` 와 같은 값으로 받는다 (sirsoft-marketing, 정식 키로 복사해 저장) |
 
 > 받는 키와 필수 여부는 운영자의 회원 항목 설정에서 옵니다. 이 표는 기본 설정과 번들 확장을 기준으로 적은 것이고, 지금 사이트가 받는 항목은 `GET /api/auth/register/fields` 가 알려 줍니다.
 >
@@ -1782,7 +1863,11 @@ Content-Type: application/json
     "third_party_consent": true,
     "info_disclosure": true,
     "ecommerce_preferred_currency": "KRW",
-    "ecommerce_preferred_shipping_country": "KR"
+    "ecommerce_preferred_shipping_country": "KR",
+    "agree_email_subscription": true,
+    "agree_info_disclosure": true,
+    "agree_marketing_consent": true,
+    "agree_third_party_consent": true
 }
 ```
 
@@ -1886,7 +1971,7 @@ HTTP/1.1 201
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
 | token | body | string | 예 | — | 인증/검증 토큰 |
-| email | body | email | 예 | — | 이메일 주소 |
+| email | body | email | 예 | max 255 | 이메일 주소 |
 | password | body | string | 예 | 보안 설정의 작성 규칙 | 새 비밀번호 — 작성 규칙(길이·특수문자·조합·추측 방지)을 따르고, 재사용 금지가 켜져 있으면 최근 N개를 거부한다. 재사용 판정은 **토큰이 유효할 때만** 한다(추측 오라클 차단). 성공하면 모든 기기가 로그아웃된다 |
 | redirect_prefix | body | string | 아니오 | `admin` | 재설정 화면 구분값 — `admin` 전달 시 관리자 재설정 화면으로 보고 비밀번호 인증 정책을 관리자 경로로 판정한다(거절 응답의 `redirect_url` 이 관리자 로그인), 미지정 시 사용자 화면 |
 
@@ -1977,6 +2062,7 @@ _단건 응답: `data` 객체의 필드._
 | language_label | string | `한국어` | 언어 코드의 현지화 라벨 (user.language.{code} 번역) |
 | country | null | `null` | 국가 코드 (ISO 3166-1 alpha-2) |
 | status | string | `active` | 계정 상태 (active: 활성, inactive: 비활성, blocked: 차단, withdrawn: 탈퇴, dormant: 휴면) |
+| country_name | null | `null` | 국가 코드의 현지화 국가명 (country 값에서 파생) |
 | status_label | string | `활성` | 상태의 사람이 읽는 라벨 (상태 Enum label() 산물) |
 | status_variant | string | `success` | 상태 표시 색상/스타일 변형 키 (상태 Enum variant() 산물 — UI 배지용) |
 | is_admin | boolean | `true` | 관리자 역할 보유 여부 (User::isAdmin() — 역할 관계 기반 파생) |
@@ -2009,6 +2095,8 @@ _단건 응답: `data` 객체의 필드._
 | is_owner | boolean | `true` | 현재 인증 사용자가 이 리소스의 소유자인지 여부 (BaseApiResource 표준 메타) |
 | abilities | object | `{"can_read":true,"can_create":true,"can_update":true,"can…` | 현재 사용자가 이 리소스에 수행 가능한 작업 불리언 맵 (can_update, can_delete 등 — 권한 맵 기반) |
 | can_edit_layouts | boolean | `false` | 본인이 레이아웃 편집기에 들어갈 수 있는지 (`User::hasPermission('core.templates.layouts.edit', admin)` — 편집기 API 가드와 같은 판정. 사용자 사이트의 편집 진입 단추가 읽는다) |
+| locked_fields | array | `[]` | 외부 인증 확장이 관리해 화면에서 바꿀 수 없는 칸 이름 (7.2.0 — 필터 `core.user.locked_fields`, 허용 이름 `name`·`nickname`·`mobile`·`phone`·`language`·`email`). 관리자 화면 응답은 `admin` 표면, 사용자 화면 응답은 `profile` 표면으로 판정한다. 잠긴 칸이 없으면 빈 배열 |
+| locked_reasons | array | `[]` | 잠긴 칸마다의 잠금 사유 맵 (`칸 이름: 사유` — 예: 회사 계정 연동 `sso`, 본인인증 `identity`, 사유를 주지 않았으면 `locked`). 화면이 사유별 안내 문구를 고른다. 잠긴 칸이 없으면 빈 값 |
 | pending_required_fields | array | `[]` | 비어 있는 필수 회원 항목의 키(7.2.0). 비어 있지 않으면 사용자 화면이 추가 정보 입력 화면으로 보내고, 그 회원의 쓰기 요청은 `403` `required_fields_pending` 으로 거부됩니다 |
 | display_name | string\|null | `길동이` | 다른 회원에게 보이는 이름(사이트 기본 영역). `name`, `nickname` 은 원본 그대로이고 이 값이 더해진다 |
 | display_name_kind | string\|null | `nickname` | 회원이 고른 표시 이름 종류. 고르지 않았으면 null (회원 기본 종류로 보인다) |
@@ -2043,9 +2131,15 @@ _단건 응답: `data` 객체의 필드._
 | channels | array | `[{"key":"email_subscription","label":"광고성 이메일 수신","enable…` | 관리자 정의 전체 마케팅 채널 목록 (원소 key/label/enabled/terms_slug — marketing 플러그인 주입) |
 | consent_histories | array | `[]` | 동의 변경 이력 (원소 channel_key/action/source/created_at — marketing 플러그인 주입) |
 | ecommerce_mileage | object | `{"enabled":false}` | 마일리지 정보 (enabled/잔액 — ecommerce 모듈 주입, 모듈 비활성 시 enabled=false) |
+| ecommerce_member_grade | object | `{"id":1,"name":"일반","color":"#6B7280"}` | 이커머스 현재 회원 등급 (`id`, `name`, `color` 배지 색). 등급이 없으면 null, 등급 배정 열람 권한이 없으면 키가 없다 (sirsoft-ecommerce 모듈 주입) |
+| ecommerce_default_address | null | `null` | 기본 배송지 한 줄 요약 (sirsoft-ecommerce 모듈 주입, 사용자 화면 응답에만). 기본 배송지가 없으면 null — 화면은 「아직 등록하지 않음」으로 그린다 |
 | ecommerce_preferred_currency | string | `KRW` | 선호 결제 통화 (ecommerce 모듈 주입, 미설정 시 null) |
+| ecommerce_currency_can_manage | boolean | `true` | 요청자에게 `sirsoft-ecommerce.user-currency.manage` 권한(관리자가 다른 회원의 결제 통화를 바꾸는 권한)이 있는지 — 관리자 화면은 false 면 결제 통화 칸을 잠근다. 본인 값 변경에는 필요 없다 (sirsoft-ecommerce 모듈 주입) |
 | ecommerce_preferred_shipping_country | null | `null` | 선호 배송 국가 코드 (ecommerce 모듈 주입, 미설정 시 null) |
 | ecommerce_preferred_shipping_country_name | null | `null` | 선호 배송 국가 이름 (국가 코드에서 현지화 파생 — ecommerce 모듈 주입, 미설정 시 null) |
+| ecommerce_shipping_country_can_manage | boolean | `true` | 요청자에게 `sirsoft-ecommerce.user-shipping-country.manage` 권한(관리자가 다른 회원의 배송 국가를 바꾸는 권한)이 있는지. 본인 값 변경에는 필요 없다 (sirsoft-ecommerce 모듈 주입) |
+| social_providers | array | `[]` | 연결된 소셜 로그인 제공자 목록 (`key`, `label`, `brand`). 연결이 없으면 빈 배열 (sirsoft-social_login 플러그인 주입) |
+| sso | object | `{"accounts":[],"attributes":[],"mapped_roles":[]}` | SSO 연결 정보 — 연결된 IdP 계정(`accounts`), IdP 추가 속성(`attributes`), 매핑으로 붙은 역할 식별자(`mapped_roles`). 요청자에게 회원 연결 열람 권한(`sirsoft-sso.accounts.view`)이 없으면 키가 없다 (sirsoft-sso 플러그인 주입) |
 
 **응답 예시**
 
@@ -2371,15 +2465,70 @@ _단건 응답: `data` 객체의 필드. 컨트롤러 메서드가 공용 `GET /
 | uuid | string | `a234c2b1-cde8-437f-b28b-23323be2b98d` | 외부 노출용 UUID (URL/API 식별자, 내부 id 비노출) |
 | name | string | `API 문서 샘플 사용자` | 사용자 이름 |
 | nickname | string \| null | `song.hyunji` | 닉네임 (미설정 시 null) |
+| display_name | string | `관리자` | 다른 회원에게 보이는 이름(사이트 기본 영역의 표시 이름). `name`, `nickname` 은 원본 그대로이고 이 값이 더해진다 |
 | email | string | `apidoc-sample-user@example.com` | 이메일 주소 |
+| avatar | null | `null` | 아바타 이미지 URL (미등록 시 null) |
 | language | string | `ko` | 사용자 언어 설정 |
+| language_label | string | `한국어` | 언어 코드의 현지화 라벨 (user.language.{code} 번역) |
+| country | null | `null` | 국가 코드 (ISO 3166-1 alpha-2) |
+| country_name | null | `null` | 국가 코드의 현지화 국가명 (country 값에서 파생) |
 | status | string | `active` | 계정 상태 (active / inactive / blocked / withdrawn / pending_verification / dormant) |
+| status_label | string | `활성` | 상태의 사람이 읽는 라벨 (상태 Enum label() 산물) |
+| status_variant | string | `success` | 상태 표시 색상/스타일 변형 키 (상태 Enum variant() 산물 — UI 배지용) |
 | is_admin | boolean | `false` | 관리자 역할 보유 여부 |
+| has_password | boolean | `true` | password 여부 |
+| email_deliverable | boolean | `true` | 이메일로 메일(인증번호 등)을 받을 수 있는지 — false 면 대체 이메일(`…@social.invalid`) 회원이라 본인 재확인 화면이 메일 대신 다른 수단을 보인다 (주소 자체는 이 값에 싣지 않음) |
+| homepage | null | `null` | 홈페이지 URL |
+| mobile | null | `null` | 휴대폰 번호 |
+| phone | null | `null` | 전화번호 |
+| zipcode | null | `null` | 우편번호 |
+| address | null | `null` | 기본 주소 |
+| address_detail | null | `null` | 상세 주소 |
+| signature | null | `null` | 서명 |
+| bio | null | `null` | 자기소개 |
+| last_login_at | string | `2026-12-21 09:39:49` | last login 일시 |
+| email_verified_at | string | `2026-12-17 15:46:16` | email verified 일시 |
+| timezone | string | `Asia/Seoul` | 사용자 시간대 (예: Asia/Seoul, UTC) |
 | roles | array | `[{"id":2,"identifier":"user","name":"일반회원"}]` | 부여된 역할 목록 (id/identifier/name) |
 | permissions | array | `[{"id":81,"identifier":"sirsoft-ecommerce.user-products.read","name":"상품 조회"}]` | 역할 경유 권한 목록 (id/identifier/name) |
+| created_at | string | `2026-12-17 15:46:17` | 생성 일시 |
+| updated_at | string | `2026-12-21 09:39:49` | 최종 수정 일시 |
 | is_owner | boolean | `true` | 현재 인증 사용자가 이 리소스의 소유자인지 여부 (BaseApiResource 표준 메타) |
 | abilities | object | `{"can_read":true,"can_update":true, …}` | 이 리소스에 수행 가능한 작업 불리언 맵 |
 | (확장 병합 필드) | — | `notify_*`, `marketing_consent*`, `ecommerce_*` 등 | marketing 플러그인·ecommerce 모듈이 `core.user.filter_resource_data` 필터로 병합 — 전수는 `GET /api/auth/user` 응답 필드 표 참조 |
+| locked_fields | array | `[]` | 외부 인증 확장이 관리해 화면에서 바꿀 수 없는 칸 이름 (7.2.0 — 필터 `core.user.locked_fields`, 허용 이름 `name`·`nickname`·`mobile`·`phone`·`language`·`email`). 관리자 화면 응답은 `admin` 표면, 사용자 화면 응답은 `profile` 표면으로 판정한다. 잠긴 칸이 없으면 빈 배열 |
+| locked_reasons | array | `[]` | 잠긴 칸마다의 잠금 사유 맵 (`칸 이름: 사유` — 예: 회사 계정 연동 `sso`, 본인인증 `identity`, 사유를 주지 않았으면 `locked`). 화면이 사유별 안내 문구를 고른다. 잠긴 칸이 없으면 빈 값 |
+| can_edit_layouts | boolean | `true` | edit layouts 수행 가능 여부 (권한 기반) |
+| pending_required_fields | array | `[]` | 비어 있는 필수 회원 항목의 키(7.2.0). 비어 있지 않으면 사용자 화면이 추가 정보 입력 화면으로 보내고, 그 회원의 쓰기 요청은 `403` `required_fields_pending` 으로 거부됩니다 |
+| display_name_kind | null | `null` | 회원이 고른 표시 이름 종류 (name\|nickname\|masked_name\|masked_id\|name_nickname\|field:{키}\|확장 종류) — NULL 이면 회원 기본 종류 |
+| can_choose_display_name | boolean | `false` | choose display name 수행 가능 여부 (권한 기반) |
+| profile_public | boolean | `true` | 공개 프로필 공개 여부 (회원이 고름) |
+| profile_public_next_changeable_at | null | `null` | profile public next changeable 일시 |
+| can_upload_avatar | boolean | `true` | upload avatar 수행 가능 여부 (권한 기반) |
+| notify_post_complete | boolean | `false` | 내가 쓴 게시글의 처리가 완료되면 알림을 받을지 (sirsoft-board 모듈 주입, 설정 행이 없으면 false) |
+| notify_post_reply | boolean | `false` | 내가 쓴 게시글에 답변글이 달리면 알림을 받을지 (sirsoft-board 모듈 주입, 설정 행이 없으면 false) |
+| notify_comment | boolean | `false` | 내가 쓴 게시글에 댓글이 달리면 알림을 받을지 (sirsoft-board 모듈 주입, 설정 행이 없으면 false) |
+| notify_reply_comment | boolean | `false` | 내가 쓴 댓글에 답글이 달리면 알림을 받을지 (sirsoft-board 모듈 주입, 설정 행이 없으면 false) |
+| marketing_consent | boolean | `false` | 마케팅 정보 수신 전체 동의 여부 (sirsoft-marketing 플러그인 마스터 키, 동의 기록이 없으면 false) |
+| marketing_consent_at | null | `null` | marketing consent 일시 |
+| email_subscription | boolean | `false` | 광고성 이메일 수신 동의 여부 (sirsoft-marketing 플러그인 채널 동의, 동의 기록이 없으면 false) |
+| email_subscription_at | null | `null` | email subscription 일시 |
+| third_party_consent | boolean | `false` | 제3자 정보 제공 동의 여부 (sirsoft-marketing 플러그인 주입, 동의 기록이 없으면 false) |
+| third_party_consent_at | null | `null` | third party consent 일시 |
+| info_disclosure | boolean | `false` | 정보 공개 동의 여부 — 프로필 정보를 다른 사용자에게 공개 (sirsoft-marketing 플러그인 주입, 동의 기록이 없으면 false) |
+| info_disclosure_at | null | `null` | info disclosure 일시 |
+| channels | array | `[{"key":"email_subscription","label":"광고성 이메일 수신","enable…` | 마케팅 동의 채널 목록 (원소 `key`/`label`/`enabled`, 끈 채널 포함) — 동의 이력 표가 채널 키를 이름으로 바꿀 때 읽는다 (sirsoft-marketing 플러그인 주입) |
+| consent_histories | array | `[]` | 동의 변경 이력 (원소 `channel_key`/`action`/`source`/`created_at` — 보는 사람 시간대, sirsoft-marketing 플러그인 주입). 이력이 없으면 빈 배열 |
+| ecommerce_mileage | object | `{"enabled":false,"refund_credit_available":0}` | 마일리지 요약 (sirsoft-ecommerce 모듈 주입). 마일리지 기능이 꺼져 있으면 `enabled: false` 와 `refund_credit_available`(현금 환불을 마일리지로 받고 남은 금액 — 탈퇴하면 소멸)만, 켜져 있으면 잔액 캐시(`available`·`pending`·`total_earned`·`total_used`·`expiring_soon` 등)가 더해진다 |
+| ecommerce_member_grade | object | `{"id":1,"name":"일반","color":"#6B7280"}` | 이커머스 현재 회원 등급 (`id`, `name`, `color` 배지 색). 등급이 없으면 null, 등급 배정 열람 권한이 없으면 키가 없다 (sirsoft-ecommerce 모듈 주입) |
+| ecommerce_default_address | null | `null` | 기본 배송지 한 줄 요약 (sirsoft-ecommerce 모듈 주입, 사용자 화면 응답에만). 기본 배송지가 없으면 null — 화면은 「아직 등록하지 않음」으로 그린다 |
+| ecommerce_preferred_currency | null | `null` | 선호 결제 통화 코드 (sirsoft-ecommerce 모듈 주입, 미설정 시 null — 화면은 기본 통화로 폴백) |
+| ecommerce_currency_can_manage | boolean | `true` | 요청자에게 `sirsoft-ecommerce.user-currency.manage` 권한(관리자가 다른 회원의 결제 통화를 바꾸는 권한)이 있는지 — 관리자 화면은 false 면 결제 통화 칸을 잠근다. 본인 값 변경에는 필요 없다 (sirsoft-ecommerce 모듈 주입) |
+| ecommerce_preferred_shipping_country | null | `null` | 선호 배송 국가 코드 (sirsoft-ecommerce 모듈 주입, 미설정 시 null — 화면은 GeoIP → 기본값으로 폴백) |
+| ecommerce_preferred_shipping_country_name | null | `null` | 선호 배송 국가의 현지화 이름 (국가 코드에서 파생, sirsoft-ecommerce 모듈 주입, 미설정 시 null) |
+| ecommerce_shipping_country_can_manage | boolean | `true` | 요청자에게 `sirsoft-ecommerce.user-shipping-country.manage` 권한(관리자가 다른 회원의 배송 국가를 바꾸는 권한)이 있는지. 본인 값 변경에는 필요 없다 (sirsoft-ecommerce 모듈 주입) |
+| social_providers | array | `[]` | 연결된 소셜 로그인 제공자 목록 (`key`, `label`, `brand`). 연결이 없으면 빈 배열 (sirsoft-social_login 플러그인 주입) |
+| sso | object | `{"accounts":[],"attributes":[],"mapped_roles":[]}` | SSO 연결 정보 — 연결된 IdP 계정(`accounts`), IdP 추가 속성(`attributes`), 매핑으로 붙은 역할 식별자(`mapped_roles`). 요청자에게 회원 연결 열람 권한(`sirsoft-sso.accounts.view`)이 없으면 키가 없다 (sirsoft-sso 플러그인 주입) |
 
 > 필드 전수(코어 + 확장 병합)는 `GET /api/auth/user` 의 응답 필드 표와 동일하므로 그 표를 SSoT 로 참조합니다. 비로그인 요청은 `auth:sanctum` 에서 401 입니다(7.2.0 — 그 전에는 선언된 적 없는 `core.auth.user` 권한 판정으로 모든 요청이 막혔습니다).
 

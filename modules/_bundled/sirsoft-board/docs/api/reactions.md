@@ -465,30 +465,100 @@ HTTP/1.1 200
     "data": {
         "data": [
             {
-                "id": 1855,
-                "reacted_at": "10-08",
-                "created_at": "2026-10-08 12:46:12",
-                "target_type": "post",
-                "target_type_label": "게시글",
-                "...": "(13개 키 생략, 총 18개)"
+                "id": 206,
+                "reacted_at": "12-17",
+                "created_at": "2026-12-17 16:20:18",
+                "target_type": "comment",
+                "target_type_label": "댓글",
+                "target_id": 654,
+                "post_id": 214,
+                "comment_id": 654,
+                "member": {
+                    "uuid": "a37b1f45-a274-4dae-8e35-f46ca0e9c508",
+                    "name": "도윤 임",
+                    "email": "elizabeth.anderson51@example.com",
+                    "is_withdrawn": false
+                },
+                "board": {
+                    "id": 8,
+                    "slug": "archive",
+                    "name": "아카이브",
+                    "is_active": false,
+                    "use_reaction": true,
+                    "use_comment_reaction": true
+                },
+                "target_title": "2023년 서비스 운영 회고",
+                "target_excerpt": "계속해서 좋은 글 부탁드립니다.",
+                "target_status": "published",
+                "target_status_label": "게시됨",
+                "is_target_deleted": false,
+                "author_name": "Isabella 이",
+                "reaction_type": {
+                    "id": 1,
+                    "code": "like",
+                    "name": "추천",
+                    "icon_name": "fa-thumbs-up",
+                    "icon_url": null,
+                    "is_active": true
+                },
+                "abilities": {
+                    "can_delete": true
+                }
             },
             {
-                "id": 1854,
-                "reacted_at": "10-08",
-                "created_at": "2026-10-08 11:57:39",
-                "target_type": "post",
-                "target_type_label": "게시글",
-                "...": "(13개 키 생략, 총 18개)"
+                "id": 205,
+                "reacted_at": "12-17",
+                "created_at": "2026-12-17 16:20:18",
+                "target_type": "comment",
+                "target_type_label": "댓글",
+                "target_id": 654,
+                "post_id": 214,
+                "comment_id": 654,
+                "member": {
+                    "uuid": "a37b1f45-9e15-4973-b774-e55e7f7081b7",
+                    "name": "David Johnson",
+                    "email": "charlotte.johnson50@example.com",
+                    "is_withdrawn": false
+                },
+                "board": {
+                    "id": 8,
+                    "slug": "archive",
+                    "name": "아카이브",
+                    "is_active": false,
+                    "use_reaction": true,
+                    "use_comment_reaction": true
+                },
+                "target_title": "2023년 서비스 운영 회고",
+                "target_excerpt": "계속해서 좋은 글 부탁드립니다.",
+                "target_status": "published",
+                "target_status_label": "게시됨",
+                "is_target_deleted": false,
+                "author_name": "Isabella 이",
+                "reaction_type": {
+                    "id": 1,
+                    "code": "like",
+                    "name": "추천",
+                    "icon_name": "fa-thumbs-up",
+                    "icon_url": null,
+                    "is_active": true
+                },
+                "abilities": {
+                    "can_delete": true
+                }
             },
-            "... (총 15건 중 2건 표시)"
+            "... (총 25건 중 2건 표시)"
         ],
         "pagination": {
             "current_page": 1,
             "per_page": 25,
             "from": 1,
-            "to": 15,
-            "has_more_pages": false,
-            "...": "(5개 키 생략, 총 10개)"
+            "to": 25,
+            "has_more_pages": true,
+            "last_page": 9,
+            "total": 214,
+            "total_relation": "exact",
+            "total_is_exact": true,
+            "result_cap": 10000
         },
         "reaction_types": [
             {
@@ -497,27 +567,47 @@ HTTP/1.1 200
                 "name": "추천",
                 "icon_name": "fa-thumbs-up",
                 "icon_url": null,
-                "...": "(1개 키 생략, 총 6개)"
+                "is_active": true
             },
             {
                 "id": 2,
                 "code": "dislike",
-                "name": "비추천1",
+                "name": "비추천",
                 "icon_name": "fa-thumbs-down",
                 "icon_url": null,
-                "...": "(1개 키 생략, 총 6개)"
+                "is_active": true
             }
         ],
         "boards": [
             {
-                "id": 1008,
+                "id": 9,
                 "slug": "product-inquiry",
                 "name": "상품 문의"
+            },
+            {
+                "id": 8,
+                "slug": "archive",
+                "name": "아카이브"
+            },
+            {
+                "id": 7,
+                "slug": "inquiry",
+                "name": "1:1 문의"
+            },
+            {
+                "id": 6,
+                "slug": "members",
+                "name": "회원전용"
             },
             {
                 "id": 5,
                 "slug": "qna",
                 "name": "Q&A"
+            },
+            {
+                "id": 4,
+                "slug": "event",
+                "name": "이벤트"
             },
             {
                 "id": 3,
@@ -533,8 +623,7 @@ HTTP/1.1 200
                 "id": 1,
                 "slug": "notice",
                 "name": "공지사항"
-            },
-            "... (총 38건 중 5건 표시)"
+            }
         ],
         "abilities": {
             "can_view": true,

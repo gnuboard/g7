@@ -50,6 +50,7 @@ _단건 응답: `data` 객체의 필드._
 | app_config | object | `{"supportedTimezones":[…]}` | 앱 상수 (지원 타임존·로케일 등). 셸 `G7Config.appConfig` 와 같다. `runtime_role`(`live`·`stage`, 7.2.0) 도 싣는다 — 관리자 화면이 검수 서버 띠·수명주기 버튼 잠금에 쓴다 |
 | websocket | object\|null | `null` | 실시간 연결 설정 (방송이 꺼져 있으면 null) |
 | custom_routes | object | `{"user":[],"admin":[]}` | `routes/custom.php` 의 GET 주소 패턴 (범위별, `*` = 제약 없는 한 구간, `{정규식}` = 라우트 where 제약이 걸린 구간). 엔진은 이 주소로 갈 때 전체 페이지 이동 |
+| runtime_role | string | `live` | 이 서버의 실행 역할 — `live`(운영, 기본) 또는 `stage`(검수, 7.2.0). 서버 로컬 `.env` 의 `G7_RUNTIME_ROLE` 로 정한다. 관리자 화면이 검수 서버 띠를 그리고 수명주기 버튼을 끄는 데 쓴다(서버 측 차단은 `DenyOnStageRole`) |
 | consent_initial | object | `{"contract_version":1,"status":"unknown",…}` | 쿠키 동의 초기 상태 (사용자 범위에만) |
 
 **응답 예시**
@@ -123,7 +124,7 @@ _응답 예시는 실측 응답에서 `settings`·`modules`·`plugins`·`app_con
 <!-- @generated:start:api.admin.frontend-config -->
 - **라우트명**: `api.admin.frontend-config`
 - **컨트롤러**: `App\Http\Controllers\Api\Admin\FrontendConfigController@show`
-- **인증/권한**: 관리자 인증 (관리자 API 그룹)
+- **인증/권한**: `auth:sanctum`
 
 **요청 파라미터**
 
@@ -135,7 +136,7 @@ _요청 파라미터 없음._
 GET /api/admin/frontend-config HTTP/1.1
 Host: api.example.com
 Accept: application/json
-Authorization: Bearer {token}
+Authorization: Bearer {YOUR_TOKEN}
 ```
 
 **응답 필드** (`data` 내부)
@@ -153,6 +154,7 @@ _단건 응답: `data` 객체의 필드. 키는 사용자 범위와 같고 `cons
 | app_config | object | `{…}` | 앱 상수 |
 | websocket | object\|null | `null` | 실시간 연결 설정 |
 | custom_routes | object | `{"user":[],"admin":[]}` | `routes/custom.php` 의 GET 주소 패턴 (범위별) |
+| runtime_role | string | `live` | 이 서버의 실행 역할 — `live`(운영, 기본) 또는 `stage`(검수, 7.2.0). 서버 로컬 `.env` 의 `G7_RUNTIME_ROLE` 로 정한다. 관리자 화면이 검수 서버 띠를 그리고 수명주기 버튼을 끄는 데 쓴다(서버 측 차단은 `DenyOnStageRole`) |
 
 **응답 예시**
 

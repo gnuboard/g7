@@ -211,3 +211,5 @@ Content-Type: application/json
 `notifications` 는 Laravel 표준 테이블이라 인덱스가 `(notifiable_type, notifiable_id)` 하나뿐입니다.
 관리자 목록은 회원을 특정하지 않고 `created_at` 으로 정렬하므로
 `2026_09_14_000002_add_admin_indexes_to_notifications_table` 이 두 인덱스를 더합니다.
+
+
