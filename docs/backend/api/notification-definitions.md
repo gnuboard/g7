@@ -70,7 +70,7 @@ _목록 응답: `data.data[]` 배열 항목의 필드 + `data.pagination`._
 | channels | array | `["mail","database"]` | 활성 채널 (["mail", "database"]) |
 | hooks | array | `["sirsoft-board.comment.after_create"]` | 트리거 훅 목록 (["core.auth.after_register"]). 본인인증 정의는 훅으로 발송하지 않으므로 빈 배열 |
 | relations | array | `[]` | 「관련 사용자」 수신자로 고를 수 있는 관계 키 목록 (정의 선언 `relations`). 비면 화면이 수신자 타입 「관련 사용자」를 감추고, 템플릿 저장 때 `relation` 값이 이 목록 안에 있는지 검증한다 |
-| relation_labels | array | `[]` | 관계 키 → 운영자가 읽을 이름 맵 (`relations` 의 각 키). 확장 알림은 `{식별자}::messages.notification_relations.{관계}`, 코어는 `notification.relations.{관계}` 에서 찾고, 이름이 없으면 키를 그대로 싣는다. 관계가 없으면 빈 배열 |
+| relation_labels | object | `{"seller":"판매자"}` | 관계 키 → 운영자가 읽을 이름 맵 (`relations` 의 각 키). 확장 알림은 `{식별자}::messages.notification_relations.{관계}`, 코어는 `notification.relations.{관계}` 에서 찾고, 이름이 없으면 키를 그대로 싣는다. 관계가 없으면 빈 배열 관계가 없으면 빈 배열 `[]` 로 온다. |
 | is_active | boolean | `true` | active 여부 |
 | is_default | boolean | `true` | default 여부 |
 | has_customized_templates | boolean | `false` | 기본값에서 수정된 템플릿이 하나라도 있는지. `template_channel` 로 좁혀도 **모든 채널**을 기준으로 판정하므로, 지금 보고 있지 않은 채널만 수정된 경우에도 true 다 (되돌리기 버튼 노출 조건) |
@@ -300,7 +300,7 @@ _단건 응답: `data` 객체의 필드._
 | channels | array | `["mail","database"]` | 활성 채널 (["mail", "database"]) |
 | hooks | array | `["sirsoft-board.comment.after_create"]` | 트리거 훅 목록 (["core.auth.after_register"]) |
 | relations | array | `[]` | 이 정의가 지원하는 관련 사용자 relation 키 목록 (선언이 없으면 화면이 「관련 사용자」를 감춘다) |
-| relation_labels | array | `[]` | 관계 키 → 운영자가 읽을 이름 맵 (`relations` 의 각 키). 확장 알림은 `{식별자}::messages.notification_relations.{관계}`, 코어는 `notification.relations.{관계}` 에서 찾고, 이름이 없으면 키를 그대로 싣는다. 관계가 없으면 빈 배열 |
+| relation_labels | object | `{"seller":"판매자"}` | 관계 키 → 운영자가 읽을 이름 맵 (`relations` 의 각 키). 확장 알림은 `{식별자}::messages.notification_relations.{관계}`, 코어는 `notification.relations.{관계}` 에서 찾고, 이름이 없으면 키를 그대로 싣는다. 관계가 없으면 빈 배열 관계가 없으면 빈 배열 `[]` 로 온다. |
 | is_active | boolean | `true` | active 여부 |
 | is_default | boolean | `true` | default 여부 |
 | templates | array | `[{"id":2,"definition_id":1,"channel":"database","subject"…` | 채널별 알림 템플릿 목록 (templates 관계 로드 시 NotificationTemplateResource 배열, 미로드 시 null) |

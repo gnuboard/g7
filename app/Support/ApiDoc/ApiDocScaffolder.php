@@ -2800,6 +2800,8 @@ class ApiDocScaffolder
                         || ($cols[1] !== '' && $cols[1] !== 'null' && (str_starts_with($plainPrevious, $cols[1].'|') || str_starts_with($plainPrevious, $cols[1].'<')))
                         // 사람이 원소 타입까지 적은 배열(`integer[]`)은 실측 `array` 의 더 구체적인 표기다.
                         || ($cols[1] === 'array' && str_ends_with($previousType, '[]'))
+                        // PHP 는 빈 맵을 `[]` 로 내보낸다 — 빈 표본의 array 는 사람이 적은 object 를 뒤집지 못한다.
+                        || ($cols[1] === 'array' && trim($cols[2], '`') === '[]' && str_starts_with($plainPrevious, 'object'))
                         || ($observedNothing && $previousType !== 'null')
                         || (in_array($previousType, $numeric, true) && in_array($cols[1], $numeric, true))
                         || $environmental);

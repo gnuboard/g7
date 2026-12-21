@@ -68,7 +68,7 @@ _단건 응답: `data` 객체의 필드 (`UserResource::toProfileArray()` 산물
 | is_admin | boolean | `false` | 관리자 역할 보유 여부 (`User::isAdmin()` 파생) |
 | has_password | boolean | `true` | password 여부 |
 | locked_fields | array | `[]` | 외부 인증 확장이 관리해 화면에서 바꿀 수 없는 칸 이름 (7.2.0 — 필터 `core.user.locked_fields`, 허용 이름 `name`·`nickname`·`mobile`·`phone`·`language`·`email`). 관리자 화면 응답은 `admin` 표면, 사용자 화면 응답은 `profile` 표면으로 판정한다. 잠긴 칸이 없으면 빈 배열 |
-| locked_reasons | array | `[]` | 잠긴 칸마다의 잠금 사유 맵 (`칸 이름: 사유` — 예: 회사 계정 연동 `sso`, 본인인증 `identity`, 사유를 주지 않았으면 `locked`). 화면이 사유별 안내 문구를 고른다. 잠긴 칸이 없으면 빈 값 |
+| locked_reasons | object | `{}` | 잠긴 칸마다의 잠금 사유 맵 (`칸 이름: 사유` — 예: 회사 계정 연동 `sso`, 본인인증 `identity`, 사유를 주지 않았으면 `locked`). 화면이 사유별 안내 문구를 고른다. 잠긴 칸이 없으면 빈 값 |
 | email_deliverable | boolean | `true` | 이메일로 메일(인증번호 등)을 받을 수 있는지 — false 면 대체 이메일(`…@social.invalid`) 회원이라 본인 재확인 화면이 메일 대신 다른 수단을 보인다 (주소 자체는 이 값에 싣지 않음) |
 | can_set_password | boolean | `true` | set password 수행 가능 여부 (권한 기반) |
 | password_set_blocked_message | null | `null` | `can_set_password` 가 false 일 때 보일 안내 문구 — 저장 403 의 문구와 같다. 만들 수 있으면 null (7.2.0) |

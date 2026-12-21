@@ -141,7 +141,7 @@ _단건 응답: `data` 객체의 필드._
 | address | null | `null` | 기본 주소 |
 | address_detail | null | `null` | 상세 주소 |
 | locked_fields | array | `[]` | 외부 인증 확장이 관리해 화면에서 바꿀 수 없는 칸 이름 (7.2.0 — 필터 `core.user.locked_fields`, 허용 이름 `name`·`nickname`·`mobile`·`phone`·`language`·`email`). 관리자 화면 응답은 `admin` 표면, 사용자 화면 응답은 `profile` 표면으로 판정한다. 잠긴 칸이 없으면 빈 배열 |
-| locked_reasons | array | `[]` | 잠긴 칸마다의 잠금 사유 맵 (`칸 이름: 사유` — 예: 회사 계정 연동 `sso`, 본인인증 `identity`, 사유를 주지 않았으면 `locked`). 화면이 사유별 안내 문구를 고른다. 잠긴 칸이 없으면 빈 값 |
+| locked_reasons | object | `{}` | 잠긴 칸마다의 잠금 사유 맵 (`칸 이름: 사유` — 예: 회사 계정 연동 `sso`, 본인인증 `identity`, 사유를 주지 않았으면 `locked`). 화면이 사유별 안내 문구를 고른다. 잠긴 칸이 없으면 빈 값 |
 | signature | null | `null` | 서명 |
 | bio | null | `null` | 자기소개 |
 | is_super | boolean | `true` | super 여부 |

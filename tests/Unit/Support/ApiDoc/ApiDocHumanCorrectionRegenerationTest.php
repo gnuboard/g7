@@ -338,6 +338,40 @@ class ApiDocHumanCorrectionRegenerationTest extends TestCase
     }
 
     /**
+     * PHP 는 빈 맵을 `[]` 로 내보낸다 — 빈 표본의 `array` 는 사람이 적은 `object` 를 뒤집을 근거가 아니다.
+     * 값이 든 `[...]` 표본이 오면 실제 배열이므로 갱신한다.
+     *
+     * @scenario stage=regeneration_merge
+     *
+     * @effects human_prose_preserved_on_regeneration
+     *
+     * @return void 반환값 없음
+     */
+    #[Test]
+    public function 빈_배열_표본은_사람이_적은_object_타입을_되돌리지_않는다(): void
+    {
+        $scaffolder = new ApiDocScaffolder;
+        $header = "# P\n";
+        $keys = ['api.p.show'];
+        $route = [
+            'method' => 'GET', 'uri' => '/api/p', 'name' => 'api.p.show',
+            'controller' => 'P', 'controller_method' => 'show', 'permission' => null,
+            'middleware' => ['api'], 'path_params' => [],
+        ];
+        $request = ['request_class' => null, 'params' => [], 'hook_filters' => []];
+        $schemaWith = fn (string $sample) => ['envelope' => ['data'], 'shape' => 'object', 'fields' => [['name' => 'locked_reasons', 'type' => 'array', 'sample' => $sample]], 'pagination' => false];
+        $empty = $scaffolder->endpointSection($route, $request, $schemaWith('[]'), ['status' => 200, 'skipped_reason' => null]);
+        $first = $scaffolder->mergeDocument(null, $header, [$empty], $keys);
+        $this->assertStringContainsString('| locked_reasons | array | `[]` |', $first, '사전 조건: 응답 필드 행');
+
+        $existing = str_replace('| locked_reasons | array | `[]` |', '| locked_reasons | object | `{}` |', $first);
+        $this->assertSame($existing, $scaffolder->mergeDocument($existing, $header, [$empty], $keys), '빈 표본 `[]` 이 사람이 적은 `object` 를 `array` 로 되돌렸다');
+
+        $filled = $scaffolder->endpointSection($route, $request, $schemaWith('["a"]'), ['status' => 200, 'skipped_reason' => null]);
+        $this->assertStringContainsString('| locked_reasons | array | `["a"]` |', $scaffolder->mergeDocument($existing, $header, [$filled], $keys), '값이 든 배열 표본은 갱신해야 한다');
+    }
+
+    /**
      * `sometimes|required` 는 「보내면 비울 수 없다」 이지 필수가 아니다 — 필수 열은 아니오다.
      *
      * @scenario stage=request_params_extraction

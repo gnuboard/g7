@@ -1377,7 +1377,7 @@ _단건 응답: `data` 객체의 필드._
 | sso | object | `{"accounts":[],"attributes":[],"mapped_roles":[]}` | 회원 상세 「SSO」 탭 데이터 — 연결된 IdP 계정(`accounts`), IdP 추가 속성(`attributes`), 매핑으로 붙은 역할 식별자(`mapped_roles`). 회원 연결 열람 권한(`sirsoft-sso.accounts.view`)이 없으면 키가 없다 (sirsoft-sso 플러그인 주입) |
 | ecommerce_preferred_currency | string | `KRW` | 선호 결제 통화 (sirsoft-ecommerce 모듈 주입, 미설정 시 null) |
 | ecommerce_preferred_shipping_country | null | `null` | 선호 배송 국가 코드 (sirsoft-ecommerce 모듈 주입, 미설정 시 null) |
-| locked_reasons | array | `[]` | 잠긴 칸마다의 잠금 사유 (`칸 이름: 사유` — 예: 회사 계정 연동 `sso`, 본인인증 `identity`, 사유가 없으면 `locked`). 잠긴 칸이 없으면 빈 값 |
+| locked_reasons | object | `{}` | 잠긴 칸마다의 잠금 사유 (`칸 이름: 사유` — 예: 회사 계정 연동 `sso`, 본인인증 `identity`, 사유가 없으면 `locked`). 잠긴 칸이 없으면 빈 값 |
 | ecommerce_preferred_shipping_country_name | null | `null` | 선호 배송 국가명 (배송 국가 코드에서 파생, sirsoft-ecommerce 모듈 주입) |
 | custom_fields | array | `[]` | 운영자 추가 항목의 값 (`항목 키: 값` — 관리자만 열람 항목 포함, 요청 키 `custom_fields.{키}` 와 같은 모양). 추가 항목이 없으면 빈 배열 |
 
@@ -1743,7 +1743,9 @@ Authorization: Bearer {YOUR_TOKEN}
 {
     "success": true,
     "message": "그 회원을 모든 기기에서 로그아웃시켰습니다.",
-    "data": null
+    "data": {
+        "revoked_count": 3
+    }
 }
 ```
 
