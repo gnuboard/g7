@@ -54,6 +54,13 @@ function resetThenSeed(actions: any[]): any {
 
 // ========== 쿠폰 다운로드 모달 구조 검증 ==========
 
+/** 카드 본문 칸의 자식 — 카드는 혜택 머리 조각과 본문 칸으로 나뉘고 단추는 본문 칸에 있다 */
+const cardBody = (card: any): any[] => {
+    const body = [card?.children].flat().find((c: any) => c?.name === 'Div');
+
+    return [body?.children ?? []].flat();
+};
+
 describe('쿠폰 다운로드 모달 (_modal_coupon_download.json)', () => {
     // @scenario source=static
     // @effects coupon_modal_registered_as_partial
@@ -125,7 +132,7 @@ describe('쿠폰 다운로드 모달 (_modal_coupon_download.json)', () => {
     // @scenario source=static
     // @effects card_button_three_states
     it('쿠폰 카드에 3가지 버튼 상태가 있다 (다운로드완료/진행중/가능)', () => {
-        const cardChildren = asArray(couponCard?.children); // U10: 오버레이 제거 → 카드가 그리드 첫 자식
+        const cardChildren = cardBody(couponCard); // U10: 오버레이 제거 → 카드가 그리드 첫 자식
         expect(cardChildren.length).toBeGreaterThan(0);
 
         // is_downloaded 버튼
@@ -153,7 +160,7 @@ describe('쿠폰 다운로드 모달 (_modal_coupon_download.json)', () => {
     // @scenario source=static
     // @effects download_button_posts_coupon_id
     it('다운로드 버튼이 apiCall을 호출한다', () => {
-        const cardChildren = asArray(couponCard?.children); // U10: 오버레이 제거 → 카드가 그리드 첫 자식
+        const cardChildren = cardBody(couponCard); // U10: 오버레이 제거 → 카드가 그리드 첫 자식
         expect(cardChildren.length).toBeGreaterThan(0);
         const downloadBtn = cardChildren.find(isDownloadableButton);
 
@@ -177,7 +184,7 @@ describe('쿠폰 다운로드 모달 (_modal_coupon_download.json)', () => {
     // @scenario source=static
     // @effects download_success_marks_downloaded
     it('다운로드 성공 시 is_downloaded를 true로 업데이트한다', () => {
-        const cardChildren = asArray(couponCard?.children); // U10: 오버레이 제거 → 카드가 그리드 첫 자식
+        const cardChildren = cardBody(couponCard); // U10: 오버레이 제거 → 카드가 그리드 첫 자식
         expect(cardChildren.length).toBeGreaterThan(0);
         const downloadBtn = cardChildren.find(isDownloadableButton);
         const apiCallAction = asArray(asArray(downloadBtn?.actions)[0]?.actions).find((a: any) => a.handler === 'apiCall');

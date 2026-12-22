@@ -295,7 +295,7 @@ HTTP/1.1 200
 
 **적용 상품 이름 (1.4.3)**: 쿠폰 블록의 `included_product_names`·`included_product_count` 는 사용자에게 보이는 상품(전시 중·판매중지 아님)만 셉니다. 쿠폰의 실제 적용 범위·할인 계산은 바뀌지 않습니다.
 
-**등급 전용 쿠폰·적용 범위 (1.5.0)**: 쿠폰함·쿠폰존·상품별 받기 목록의 쿠폰은 `target_grade_names`(등급 전용이면 그 등급 이름 목록, 누구나 쓰면 빈 배열)를 싣습니다. 받기 목록에도 쿠폰함과 같은 `included_product_names`(최대 3개)·`included_product_count`·`included_category_names`·`included_category_count` 가 있습니다.
+**등급 전용 쿠폰·적용 범위 (1.5.0)**: 쿠폰함·쿠폰존·상품별 받기 목록의 쿠폰은 `target_grade_names`(등급 전용이면 그 등급 이름 목록, 누구나 쓰면 빈 배열)와 `target_grade_badges`(같은 등급의 `{name, badge_color, badge_icon_spec}` 목록 — 등급 엠블럼을 그리는 값)를 싣습니다. 상품별 받기 목록은 `discount_type`·`discount_value`·`discount_max_amount` 와 통화별 환산 맵(`multi_currency_discount_value`·`multi_currency_discount_max_amount`)도 싣습니다. 받기 목록에도 쿠폰함과 같은 `included_product_names`(최대 3개)·`included_product_count`·`included_category_names`·`included_category_count` 가 있습니다.
 
 
 ### GET /api/modules/sirsoft-ecommerce/user/coupons/available

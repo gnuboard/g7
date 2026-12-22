@@ -290,6 +290,8 @@
                                         "issueHistoryCoupon": {
                                             "id": "{{$args[1].id}}",
                                             "name": "{{$args[1].localized_name}}",
+                                            "target_type": "{{$args[1].target_type}}",
+                                            "benefit_formatted": "{{$args[1].benefit_formatted}}",
                                             "can_update": "{{$args[1].abilities?.can_update === true}}"
                                         }
                                     }
@@ -413,13 +415,15 @@
                     {
                         "field": "target_type_label",
                         "header": "$t:sirsoft-ecommerce.admin.promotion_coupon.table.columns.target_type",
-                        "width": "80px",
+                        "width": "110px",
                         "cellChildren": [
                             {
+                                "comment": "혜택 종류 — 고객 쿠폰 화면과 같은 색·아이콘",
                                 "type": "composite",
                                 "name": "Badge",
                                 "props": {
                                     "color": "{{row.target_type_badge_color}}",
+                                    "icon": "{{row.target_type === 'shipping_fee' ? 'truck' : (row.target_type === 'order_amount' ? 'receipt' : 'tag')}}",
                                     "text": "{{row.target_type_label}}"
                                 }
                             }
@@ -463,6 +467,33 @@
                                     "className": "ecommerce:text-blue-600 ecommerce:dark:text-blue-400 ecommerce:hover:underline ecommerce:cursor-pointer ecommerce:font-medium"
                                 },
                                 "text": "{{row.localized_name}}"
+                            },
+                            {
+                                "comment": "등급 전용 쿠폰",
+                                "type": "basic",
+                                "name": "Div",
+                                "if": "{{(row.target_grade_badges ?? []).length > 0}}",
+                                "props": {
+                                    "data-testid": "coupon-grade-only",
+                                    "className": "ecommerce:flex ecommerce:flex-wrap ecommerce:items-center ecommerce:gap-1 ecommerce:mt-1"
+                                },
+                                "children": [
+                                    {
+                                        "type": "composite",
+                                        "name": "GradeEmblem",
+                                        "iteration": {
+                                            "source": "(row.target_grade_badges ?? [])",
+                                            "item_var": "gradeBadge"
+                                        },
+                                        "props": {
+                                            "name": "{{gradeBadge.name}}",
+                                            "color": "{{gradeBadge.badge_color}}",
+                                            "iconSpec": "{{gradeBadge.badge_icon_spec}}",
+                                            "size": "xs",
+                                            "namePlacement": "right"
+                                        }
+                                    }
+                                ]
                             }
                         ]
                     },
@@ -475,21 +506,39 @@
                                 "type": "basic",
                                 "name": "Div",
                                 "props": {
-                                    "className": "ecommerce:flex ecommerce:items-center ecommerce:gap-1"
+                                    "className": "ecommerce:flex ecommerce:flex-wrap ecommerce:items-center ecommerce:gap-1"
                                 },
                                 "children": [
                                     {
-                                        "type": "composite",
-                                        "name": "Badge",
+                                        "comment": "할인 형태 — 정율은 둥근 칩, 정액은 네모 칩. 종류 색과 헷갈리지 않게 무채색",
+                                        "type": "basic",
+                                        "name": "Span",
                                         "props": {
-                                            "color": "{{row.discount_type === 'fixed' ? 'blue' : 'teal'}}",
-                                            "text": "{{row.discount_type_label}}",
-                                            "size": "sm"
-                                        }
+                                            "data-testid": "coupon-discount-type",
+                                            "className": "{{row.discount_type === 'fixed' ? 'ecommerce:inline-flex ecommerce:shrink-0 ecommerce:items-center ecommerce:gap-1 ecommerce:px-2 ecommerce:py-0.5 ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:text-xs ecommerce:font-medium ecommerce:whitespace-nowrap ecommerce:text-gray-700 ecommerce:dark:text-gray-300 ecommerce:rounded' : 'ecommerce:inline-flex ecommerce:shrink-0 ecommerce:items-center ecommerce:gap-1 ecommerce:px-2 ecommerce:py-0.5 ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:text-xs ecommerce:font-medium ecommerce:whitespace-nowrap ecommerce:text-gray-700 ecommerce:dark:text-gray-300 ecommerce:rounded-full'}}"
+                                        },
+                                        "children": [
+                                            {
+                                                "type": "basic",
+                                                "name": "Icon",
+                                                "props": {
+                                                    "name": "{{row.discount_type === 'fixed' ? 'coins' : 'percent'}}",
+                                                    "className": "ecommerce:text-[10px]"
+                                                }
+                                            },
+                                            {
+                                                "type": "basic",
+                                                "name": "Span",
+                                                "text": "{{row.discount_type_label}}"
+                                            }
+                                        ]
                                     },
                                     {
                                         "type": "basic",
                                         "name": "Span",
+                                        "props": {
+                                            "className": "ecommerce:font-semibold"
+                                        },
                                         "text": "{{row.benefit_formatted}}"
                                     }
                                 ]
@@ -532,6 +581,8 @@
                                                     "issueHistoryCoupon": {
                                                         "id": "{{row.id}}",
                                                         "name": "{{row.localized_name}}",
+                                                        "target_type": "{{row.target_type}}",
+                                                        "benefit_formatted": "{{row.benefit_formatted}}",
                                                         "can_update": "{{row.abilities?.can_update === true}}"
                                                     }
                                                 }

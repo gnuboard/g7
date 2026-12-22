@@ -262,6 +262,7 @@
         "TagSelect",
         "IconSelect",
         "MenuIcon",
+        "GradeEmblem",
         "MenuIconField",
         "ChipCheckbox",
         "MultilingualInput",
@@ -538,6 +539,7 @@
         "RichSelect",
         "IconSelect",
         "MenuIcon",
+        "GradeEmblem",
         "MenuIconField",
         "ChipCheckbox",
         "DynamicFieldList"
@@ -562,6 +564,7 @@
         "RichSelect",
         "IconSelect",
         "MenuIcon",
+        "GradeEmblem",
         "MenuIconField"
       ]
     },

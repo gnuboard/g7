@@ -194,6 +194,8 @@ export { MenuIcon } from './MenuIcon';
 export type { MenuIconProps, MenuIconSpecData } from './MenuIcon';
 export { MenuIconField } from './MenuIconField';
 export type { MenuIconFieldProps } from './MenuIconField';
+export { GradeEmblem } from './GradeEmblem';
+export type { GradeEmblemProps, GradeEmblemSize } from './GradeEmblem';
 
 export { Accordion } from './Accordion';
 export type { AccordionProps } from './Accordion';

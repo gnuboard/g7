@@ -95,6 +95,7 @@ class UserCouponIssueResource extends CouponIssueResource
             ...CouponScopeSummary::of($coupon),
             // 등급 전용 쿠폰이면 그 등급 이름 (누구나 쓰는 쿠폰은 빈 목록)
             'target_grade_names' => app(MemberGradeService::class)->namesOf($coupon->target_grade_ids),
+            'target_grade_badges' => app(MemberGradeService::class)->badgesOf($coupon->target_grade_ids),
             'valid_period_formatted' => $coupon->valid_period_formatted,
         ];
     }

@@ -1,4 +1,5 @@
 import { default as React } from 'react';
+import { GradeIconSpec } from './GradeEmblem';
 import { EditorAttrs } from '../../types';
 interface CurrencyPrice {
     /** 환산 금액 — 상품 응답은 price 로 싣는다 */
@@ -6,12 +7,20 @@ interface CurrencyPrice {
     value?: number;
     formatted: string;
 }
+/** 등급 엠블럼을 그리는 값 (서버 MemberGrade::badge) */
+export interface GradeBadge {
+    name?: string | null;
+    badge_color?: string | null;
+    badge_icon_spec?: GradeIconSpec | null;
+}
 /** 판매가 할인 배지 — type 은 timesale·exhibition·grade */
 export interface SaleBadge {
     type: 'timesale' | 'exhibition' | 'grade' | string;
     label?: string | null;
     /** 등급이라서 받은 할인이면 그 등급 이름 (로그인 회원 응답에만) */
     grade_label?: string | null;
+    /** 그 등급의 엠블럼 값 (등급과 무관하거나 지워진 등급이면 null) */
+    grade_badge?: GradeBadge | null;
     /** 운영자가 정한 타임세일 배지 문구 (비었으면 기본 「타임세일」) */
     badge_text?: string | null;
     ends_at?: string | null;
@@ -28,6 +37,7 @@ export declare const saleBadgeText: (badge: SaleBadge) => string;
 /** 등급 전용 상품 표시 (PurchaseEligibilityService::gradeRestrictionOf) */
 export interface GradeRestriction {
     min_grade_name?: string | null;
+    min_grade_badge?: GradeBadge | null;
     mode?: 'visible_locked' | 'hidden' | string;
     purchasable?: boolean;
 }

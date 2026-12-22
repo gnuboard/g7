@@ -379,9 +379,29 @@
                                                                     "type": "basic",
                                                                     "name": "Span",
                                                                     "props": {
-                                                                        "className": "ecommerce:block"
+                                                                        "className": "ecommerce:flex ecommerce:items-center ecommerce:gap-1.5"
                                                                     },
-                                                                    "text": "{{grade.localized_name ?? $localized(grade.name)}}"
+                                                                    "children": [
+                                                                        {
+                                                                            "type": "composite",
+                                                                            "name": "GradeEmblem",
+                                                                            "props": {
+                                                                                "name": "{{grade.localized_name ?? $localized(grade.name)}}",
+                                                                                "color": "{{grade.badge_color}}",
+                                                                                "iconSpec": "{{grade.badge_icon}}",
+                                                                                "size": "sm",
+                                                                                "textMode": "initial"
+                                                                            }
+                                                                        },
+                                                                        {
+                                                                            "type": "basic",
+                                                                            "name": "Span",
+                                                                            "props": {
+                                                                                "className": "ecommerce:min-w-0"
+                                                                            },
+                                                                            "text": "{{grade.localized_name ?? $localized(grade.name)}}"
+                                                                        }
+                                                                    ]
                                                                 },
                                                                 {
                                                                     "type": "basic",

@@ -216,7 +216,24 @@
                         {
                             "type": "basic",
                             "name": "Span",
-                            "text": "$t:shop.checkout.order_coupon_select"
+                            "props": {
+                                "className": "inline-flex items-center gap-1.5"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Icon",
+                                    "props": {
+                                        "name": "receipt",
+                                        "className": "shrink-0 text-sm text-blue-600 dark:text-blue-400"
+                                    }
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "text": "$t:shop.checkout.order_coupon_select"
+                                }
+                            ]
                         },
                         {
                             "type": "basic",
@@ -332,7 +349,7 @@
                     "name": "Div",
                     "if": "{{_local.checkout?.order_coupon_issue_id && (checkoutData.data.calculation?.summary?.order_coupon_discount ?? 0) > 0}}",
                     "props": {
-                        "className": "mt-2 text-sm text-green-700 dark:text-green-400 flex items-center gap-1"
+                        "className": "mt-2 text-sm font-medium text-blue-700 dark:text-blue-300 flex items-center gap-1"
                     },
                     "children": [
                         {
@@ -378,14 +395,31 @@
                         {
                             "type": "basic",
                             "name": "Span",
-                            "text": "$t:shop.checkout.shipping_coupon_select"
+                            "props": {
+                                "className": "inline-flex items-center gap-1.5"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Icon",
+                                    "props": {
+                                        "name": "truck",
+                                        "className": "shrink-0 text-sm text-orange-600 dark:text-orange-400"
+                                    }
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "text": "$t:shop.checkout.shipping_coupon_select"
+                                }
+                            ]
                         },
                         {
                             "type": "basic",
                             "name": "Span",
                             "if": "{{(checkoutData.data.available_coupons ?? []).filter(c => c.target_type === 'shipping_fee').length > 0}}",
                             "props": {
-                                "className": "ml-2 text-xs text-blue-600 dark:text-blue-400"
+                                "className": "ml-2 text-xs text-orange-600 dark:text-orange-400"
                             },
                             "text": "({{(checkoutData.data.available_coupons ?? []).filter(c => c.target_type === 'shipping_fee').length}}$t:shop.checkout.coupon_count_suffix)"
                         }
@@ -494,7 +528,7 @@
                     "name": "Div",
                     "if": "{{_local.checkout?.shipping_coupon_issue_id && (checkoutData.data.calculation?.summary?.shipping_discount ?? 0) > 0}}",
                     "props": {
-                        "className": "mt-2 text-sm text-green-700 dark:text-green-400 flex items-center gap-1"
+                        "className": "mt-2 text-sm font-medium text-orange-700 dark:text-orange-300 flex items-center gap-1"
                     },
                     "children": [
                         {

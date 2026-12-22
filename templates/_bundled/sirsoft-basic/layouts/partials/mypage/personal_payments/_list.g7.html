@@ -36,7 +36,7 @@
       </p>
     </div>
     <!-- 페이지네이션 -->
-    <pagination pageHref="/mypage/personal-payments?page={page}" :pageHrefMergeQuery="true" data-type="composite" data-if="{{((personalPayments?.data?.pagination?.last_page ?? 0) &gt; 1) || (personalPayments?.data?.pagination?.has_more_pages === true) || ((personalPayments?.data?.pagination?.current_page ?? 1) &gt; 1)}}" currentPage="{{personalPayments?.data?.pagination?.current_page}}" totalPages="{{personalPayments?.data?.pagination?.last_page ?? null}}" hasMorePages="{{personalPayments?.data?.pagination?.has_more_pages ?? false}}" class="mt-4">
+    <pagination pageHref="/mypage/personal-payments?page={page}" :pageHrefMergeQuery="true" data-type="composite" data-if="{{((personalPayments?.data?.pagination?.last_page ?? 0) &gt; 1) || (personalPayments?.data?.pagination?.has_more_pages === true) || ((personalPayments?.data?.pagination?.current_page ?? 1) &gt; 1)}}" currentPage="{{personalPayments?.data?.pagination?.current_page}}" totalPages="{{personalPayments?.data?.pagination?.last_page ?? null}}" hasMorePages="{{personalPayments?.data?.pagination?.has_more_pages ?? false}}" class="mt-4 justify-center">
       <responsive on="portable" currentPage="{{personalPayments?.data?.pagination?.current_page}}" totalPages="{{personalPayments?.data?.pagination?.last_page ?? null}}" hasMorePages="{{personalPayments?.data?.pagination?.has_more_pages ?? false}}" class="mt-3"/>
       <on event="onPageChange">
         <!-- 쪽 이동 — 상태 고르기는 주소에 남아 있으므로 함께 실린다 -->

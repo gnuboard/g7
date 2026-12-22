@@ -379,7 +379,7 @@
         "filterMinShippingFee": "{{_local.filter.minShippingFee ?? query.min_shipping_amount ?? ''}}",
         "filterMaxShippingFee": "{{_local.filter.maxShippingFee ?? query.max_shipping_amount ?? ''}}",
         "shippingTypeOptions": "{{(ecommerce_settings?.data?.shipping?.types ?? []).filter(t => t.is_active).map(t => ({value: t.code, label: $localized(t.name) || t.code}))}}",
-        "memberGradeOptions": "{{(memberGrades?.data?.data ?? []).map(g => ({ id: Number(g.id), name: g.localized_name ?? $localized(g.name) ?? String(g.id), color: g.badge_color ?? null }))}}"
+        "memberGradeOptions": "{{(memberGrades?.data?.data ?? []).map(g => ({ id: Number(g.id), name: g.localized_name ?? $localized(g.name) ?? String(g.id), color: g.badge_color ?? null, icon: g.badge_icon ?? null }))}}"
     },
     "permissions": [
         "sirsoft-ecommerce.orders.read"

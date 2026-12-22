@@ -30,7 +30,7 @@ class AdjustmentResult
      * @param  RefundPriorityEnum  $refundPriority  환불 우선순위
      * @param  float  $remainingPgBalance  환불 후 잔여 PG 잔액
      * @param  float  $remainingPointsBalance  환불 후 잔여 포인트 잔액
-     * @param  array  $restoredCoupons  복원 쿠폰 정보 [{coupon_name, discount_amount}]
+     * @param  array  $restoredCoupons  복원 쿠폰 정보 [{coupon_name, target_type, discount_amount}]
      * @param  array  $shippingDetails  배송비 정책별 상세 [{policy_name, base_difference, extra_difference, total_difference}]
      * @param  array|null  $mcRefundAmount  다통화 PG 환불금액 {통화코드 => 금액}
      * @param  array|null  $mcRefundPointsAmount  다통화 마일리지 환불금액 {통화코드 => 금액}

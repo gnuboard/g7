@@ -114,9 +114,26 @@
                             "type": "basic",
                             "name": "Span",
                             "props": {
-                                "className": "min-w-0 flex-1 text-sm text-gray-900 dark:text-white wrap-anywhere"
+                                "className": "flex min-w-0 flex-1 items-start gap-1 text-sm text-gray-900 dark:text-white wrap-anywhere"
                             },
-                            "text": "{{autoCoupon.name}}"
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Icon",
+                                    "props": {
+                                        "name": "{{autoCoupon.target_type === 'shipping_fee' ? 'truck' : (autoCoupon.target_type === 'order_amount' ? 'receipt' : 'tag')}}",
+                                        "className": "{{autoCoupon.target_type === 'shipping_fee' ? 'shrink-0 text-xs mt-0.5 text-orange-600 dark:text-orange-400' : (autoCoupon.target_type === 'order_amount' ? 'shrink-0 text-xs mt-0.5 text-blue-600 dark:text-blue-400' : 'shrink-0 text-xs mt-0.5 text-teal-600 dark:text-teal-400')}}"
+                                    }
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "props": {
+                                        "className": "min-w-0 wrap-anywhere"
+                                    },
+                                    "text": "{{autoCoupon.name}}"
+                                }
+                            ]
                         },
                         {
                             "type": "basic",
@@ -140,7 +157,7 @@
                                             "params": {
                                                 "target": "local",
                                                 "checkout": "{{Object.assign({}, _local.checkout, { auto_coupon_opt_outs: [...(_local.checkout?.auto_coupon_opt_outs ?? []).filter(id => id !== autoCoupon.coupon_id), autoCoupon.coupon_id] })}}",
-                                                "autoCouponOffList": "{{[...(_local.autoCouponOffList ?? []).filter(o => o.coupon_id !== autoCoupon.coupon_id), { coupon_id: autoCoupon.coupon_id, name: autoCoupon.name }]}}",
+                                                "autoCouponOffList": "{{[...(_local.autoCouponOffList ?? []).filter(o => o.coupon_id !== autoCoupon.coupon_id), { coupon_id: autoCoupon.coupon_id, name: autoCoupon.name, target_type: autoCoupon.target_type }]}}",
                                                 "checkoutRecalculating": true
                                             }
                                         },
@@ -238,9 +255,26 @@
                             "type": "basic",
                             "name": "Span",
                             "props": {
-                                "className": "min-w-0 flex-1 text-sm text-muted wrap-anywhere line-through"
+                                "className": "flex min-w-0 flex-1 items-start gap-1 text-sm text-muted wrap-anywhere line-through"
                             },
-                            "text": "{{offCoupon.name}}"
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Icon",
+                                    "props": {
+                                        "name": "{{offCoupon.target_type === 'shipping_fee' ? 'truck' : (offCoupon.target_type === 'order_amount' ? 'receipt' : 'tag')}}",
+                                        "className": "{{offCoupon.target_type === 'shipping_fee' ? 'shrink-0 text-xs mt-0.5 text-orange-600 dark:text-orange-400' : (offCoupon.target_type === 'order_amount' ? 'shrink-0 text-xs mt-0.5 text-blue-600 dark:text-blue-400' : 'shrink-0 text-xs mt-0.5 text-teal-600 dark:text-teal-400')}}"
+                                    }
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "props": {
+                                        "className": "min-w-0 wrap-anywhere"
+                                    },
+                                    "text": "{{offCoupon.name}}"
+                                }
+                            ]
                         },
                         {
                             "type": "basic",

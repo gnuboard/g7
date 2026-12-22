@@ -4,14 +4,17 @@
 <partial description="쿠폰 적용가·적립 예정·결제수단별·수량별 금액 (상품 상세)">
   <div data-if="{{!_computed.isPhoneInquiry &amp;&amp; !_computed.gradeHidden &amp;&amp; ((product.data?.coupon_discount_amount ?? 0) > 0 || (product.data?.points_earning ?? 0) > 0 || (product.data?.payment_prices ?? []).length > 0 || (product.data?.quantity_prices ?? []).length > 0)}}" data-ref="product_benefit_price" class="mt-2 space-y-2">
     <!-- 쿠폰 적용가 — 가진 쿠폰과 자동 적용 쿠폰을 가장 유리하게 쓴 금액, 아래에 쓴 쿠폰을 한 줄씩 -->
-    <div data-if="{{(product.data?.coupon_discount_amount ?? 0) > 0}}" data-testid="product-coupon-price" class="px-3 py-2 rounded-lg border border-orange-200 dark:border-orange-800 bg-orange-50 dark:bg-orange-900/20">
+    <div data-if="{{(product.data?.coupon_discount_amount ?? 0) > 0}}" data-testid="product-coupon-price" class="px-3 py-2 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-700/50">
       <div class="flex flex-wrap items-baseline justify-between gap-2">
-        <span class="text-sm font-semibold text-orange-800 dark:text-orange-300">$t:shop.sale.coupon_price</span>
-        <span data-testid="product-coupon-price-value" class="text-xl font-bold text-orange-800 dark:text-orange-300">{{product.data?.multi_currency_coupon_price?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? product.data?.coupon_price_formatted}}</span>
+        <span class="text-sm font-semibold text-gray-900 dark:text-white">$t:shop.sale.coupon_price</span>
+        <span data-testid="product-coupon-price-value" class="text-xl font-bold text-gray-900 dark:text-white">{{product.data?.multi_currency_coupon_price?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? product.data?.coupon_price_formatted}}</span>
       </div>
       <ul class="mt-1 space-y-0.5">
         <li data-each="benefitCoupon in {{product.data?.coupon_applied ?? []}}" data-testid="product-coupon-price-row" class="flex items-baseline justify-between gap-2 text-xs text-gray-700 dark:text-gray-300">
-          <span class="min-w-0 wrap-anywhere">{{benefitCoupon.name}}{{benefitCoupon.auto_applied ? ' (' + $t('shop.sale.coupon_applied_auto') + ')' : ''}}</span>
+          <span class="flex min-w-0 items-start gap-1 min-w-0 wrap-anywhere">
+            <icon name="{{benefitCoupon.target_type === 'shipping_fee' ? 'truck' : (benefitCoupon.target_type === 'order_amount' ? 'receipt' : 'tag')}}" class="{{benefitCoupon.target_type === 'shipping_fee' ? 'shrink-0 text-xs mt-0.5 text-orange-600 dark:text-orange-400' : (benefitCoupon.target_type === 'order_amount' ? 'shrink-0 text-xs mt-0.5 text-blue-600 dark:text-blue-400' : 'shrink-0 text-xs mt-0.5 text-teal-600 dark:text-teal-400')}}"/>
+            <span class="min-w-0 wrap-anywhere">{{benefitCoupon.name}}{{benefitCoupon.auto_applied ? ' (' + $t('shop.sale.coupon_applied_auto') + ')' : ''}}</span>
+          </span>
           <span class="shrink-0">-{{benefitCoupon?.multi_currency_discount_amount?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? benefitCoupon?.discount_amount_formatted}}</span>
         </li>
       </ul>

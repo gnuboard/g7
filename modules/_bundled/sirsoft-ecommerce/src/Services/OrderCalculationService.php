@@ -2118,6 +2118,8 @@ class OrderCalculationService
                     ? true
                     : ($this->saleDiscountMeta['depends_on_payment_method'] ?? null),
                 'user_grade_snapshot' => $this->gradeSnapshot,
+                // 장바구니·주문서 요약이 등급 엠블럼을 그리는 값 — 주문에는 남기지 않는다
+                'user_grade_badge' => $this->gradeSnapshot === null ? null : app(MemberGradeService::class)->badgeOf($this->gradeSnapshot['id'] ?? null),
                 'auto_coupons' => $this->autoCouponMeta,
             ], fn ($v) => $v !== null),
         );

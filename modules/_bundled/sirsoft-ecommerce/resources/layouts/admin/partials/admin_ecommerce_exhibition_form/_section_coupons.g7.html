@@ -12,7 +12,7 @@
           <api-call :debounce="300" :auth_required="true" if="{{String($args[0] ?? '').trim() !== ''}}" target="/api/modules/sirsoft-ecommerce/admin/promotion-coupons" method="GET">
             <query issue_method="download" issue_condition="manual" search_field="name" search_keyword="{{$args[0]}}" :per_page="20"/>
             <success>
-              <set-state target="local" ui.couponSearchResults="{{(response?.data?.data ?? []).map(c =&gt; ({ value: c.id, label: c.localized_name ?? c.name, description: c.benefit_formatted ?? '', issue_status: c.issue_status_label ?? '' }))}}"/>
+              <set-state target="local" ui.couponSearchResults="{{(response?.data?.data ?? []).map(c =&gt; ({ value: c.id, label: c.localized_name ?? c.name, description: c.benefit_formatted ?? '', issue_status: c.issue_status_label ?? '', target_type: c.target_type ?? null }))}}"/>
             </success>
             <fail>
               <set-state target="local" :ui.couponSearchResults="[]"/>
@@ -21,7 +21,7 @@
         </on>
         <on type="change" event="onChange">
           <!-- 고른 쿠폰 반영 — 이미 담긴 쿠폰은 순서를 지키고, 새로 고른 것은 끝에 붙인다. 10개를 넘으면 잘라 담는다 -->
-          <set-state target="local" form.sections="{{(_local.form?.sections ?? []).map(s =&gt; { if (s.key !== sec.key) return s; const ids = ($args[0] ?? []).map(v =&gt; Number(v)); const kept = (s.coupons ?? []).filter(c =&gt; ids.includes(Number(c.coupon_id))); const added = ids.filter(id =&gt; !kept.some(c =&gt; Number(c.coupon_id) === id)).map(id =&gt; { const o = (_local.ui?.couponSearchResults ?? []).find(r =&gt; Number(r.value) === id); return o ? { coupon_id: id, name: o.label, benefit_formatted: o.description, issue_status: o.issue_status ?? '' } : null; }).filter(Boolean); return { ...s, coupons: [...kept, ...added].slice(0, 10) }; })}}" :hasChanges="true"/>
+          <set-state target="local" form.sections="{{(_local.form?.sections ?? []).map(s =&gt; { if (s.key !== sec.key) return s; const ids = ($args[0] ?? []).map(v =&gt; Number(v)); const kept = (s.coupons ?? []).filter(c =&gt; ids.includes(Number(c.coupon_id))); const added = ids.filter(id =&gt; !kept.some(c =&gt; Number(c.coupon_id) === id)).map(id =&gt; { const o = (_local.ui?.couponSearchResults ?? []).find(r =&gt; Number(r.value) === id); return o ? { coupon_id: id, name: o.label, benefit_formatted: o.description, issue_status: o.issue_status ?? '', target_type: o.target_type ?? null } : null; }).filter(Boolean); return { ...s, coupons: [...kept, ...added].slice(0, 10) }; })}}" :hasChanges="true"/>
         </on>
       </searchable-dropdown>
     </div>
@@ -36,7 +36,8 @@
           <div data-if="{{!_computed.isReadOnly}}" :data-drag-handle="true" aria-hidden="true" class="ecommerce:flex ecommerce:items-center ecommerce:cursor-grab ecommerce:text-gray-400 ecommerce:hover:text-gray-600 ecommerce:dark:text-gray-500 ecommerce:dark:hover:text-gray-300">
             <icon name="grip-vertical" class="ecommerce:text-sm"/>
           </div>
-          <icon name="ticket" class="ecommerce-text-muted"/>
+          <!-- 혜택 종류 — 쿠폰 목록과 같은 색·아이콘 -->
+          <icon name="{{cpn.target_type === 'shipping_fee' ? 'truck' : (cpn.target_type === 'order_amount' ? 'receipt' : 'tag')}}" class="{{cpn.target_type === 'shipping_fee' ? 'ecommerce:shrink-0 ecommerce:text-sm ecommerce:text-orange-600 ecommerce:dark:text-orange-400' : (cpn.target_type === 'order_amount' ? 'ecommerce:shrink-0 ecommerce:text-sm ecommerce:text-blue-600 ecommerce:dark:text-blue-400' : 'ecommerce:shrink-0 ecommerce:text-sm ecommerce:text-teal-600 ecommerce:dark:text-teal-400')}}"/>
           <div class="ecommerce:flex-1 ecommerce:min-w-0">
             <span class="ecommerce:block ecommerce:truncate ecommerce-text-primary ecommerce:text-sm">{{cpn.name}}</span>
             <span class="ecommerce:block ecommerce:text-xs ecommerce-text-muted">{{[cpn.benefit_formatted, cpn.issue_status].filter(Boolean).join(' · ')}}</span>

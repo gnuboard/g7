@@ -273,7 +273,7 @@
                                     "currentPage": "{{exhibitions?.data?.pagination?.current_page}}",
                                     "totalPages": "{{exhibitions?.data?.pagination?.last_page ?? null}}",
                                     "hasMorePages": "{{(exhibitions?.data?.pagination?.current_page ?? 1) < (exhibitions?.data?.pagination?.last_page ?? 0)}}",
-                                    "className": "mt-8"
+                                    "className": "mt-8 justify-center"
                                 }
                             }
                         ]

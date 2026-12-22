@@ -172,7 +172,7 @@ class PurchaseEligibilityService
      *
      * @param  Product  $product  상품
      * @param  int|null  $userId  회원 ID
-     * @return array{min_grade_name: string, mode: string, purchasable: bool}|null 제한 (없으면 null)
+     * @return array{min_grade_name: string, min_grade_badge: array<string, mixed>, mode: string, purchasable: bool}|null 제한 (없으면 null)
      */
     public function gradeRestrictionOf(Product $product, ?int $userId): ?array
     {
@@ -183,6 +183,7 @@ class PurchaseEligibilityService
 
         return [
             'min_grade_name' => $minGrade->getLocalizedName(),
+            'min_grade_badge' => $minGrade->badge(),
             'mode' => (string) ($product->grade_restriction_mode ?? 'visible_locked'),
             'purchasable' => $this->gradeAllows($product, $userId),
         ];

@@ -26,10 +26,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const baseDir = path.resolve(__dirname, '../..');
-const modalText = fs.readFileSync(
-  path.resolve(baseDir, 'layouts/partials/shop/_modal_coupon_download.json'),
-  'utf8'
-);
+// 받기 창 — 혜택 머리는 쿠폰존 카드와 함께 쓰는 조각이라 이어 붙여 읽는다
+const modalText = ['_modal_coupon_download', 'coupons/_benefit_head']
+  .map((name) => fs.readFileSync(path.resolve(baseDir, `layouts/partials/shop/${name}.json`), 'utf8'))
+  .join('\n');
 
 describe('A1-④ — 쿠폰 모달 다통화 환산', () => {
   // @scenario surface=download_modal
@@ -163,7 +163,15 @@ describe('쿠폰존·받기 창 카드의 최대 할인액', () => {
   const shown = (node: Record<string, any>, coupon: Record<string, unknown>, global: Record<string, unknown>) => {
     const scope = { coupon, _global: global, $t };
 
-    return evaluate(node.if, scope) ? evaluate(node.text, scope) : null;
+    return evaluate(node.if, scope) ? evaluate(node.children.find((c: Record<string, any>) => c.text).text, scope) : null;
+  };
+
+  // 혜택 머리는 두 화면이 함께 쓰는 조각이다 — 화면이 그 조각을 넣는지 보고, 식은 조각에서 읽는다
+  const HEAD = 'partials/shop/coupons/_benefit_head.json';
+  const headOf = (file: string) => {
+    expect(JSON.stringify(readJson(file))).toContain(`"partial":"${HEAD}"`);
+
+    return find(readJson(`layouts/${HEAD}`))!;
   };
 
   for (const [label, , file] of cases) {
@@ -171,7 +179,7 @@ describe('쿠폰존·받기 창 카드의 최대 할인액', () => {
     // @scenario surface=download_modal
     // @effects coupon_card_shows_max_discount
     it(`${label} — 상한이 있으면 정율·정액 모두 「최대 N」을 선택 통화로, 맵이 없으면 기본 통화로 보인다`, () => {
-      const node = find(readJson(file))!;
+      const node = headOf(file);
       expect(node).toBeDefined();
       const max = { discount_max_amount: '3000.00', multi_currency_discount_max_amount: { KRW: { formatted: '3,000원' }, USD: { formatted: '$2.19' } } };
       for (const type of ['rate', 'fixed']) {
@@ -184,7 +192,7 @@ describe('쿠폰존·받기 창 카드의 최대 할인액', () => {
     // @scenario surface=download_modal
     // @effects coupon_card_hides_unlimited_max
     it(`${label} — 상한이 없거나 0(무제한)이면 줄을 그리지 않고, 혜택 문구만 오는 목록은 문구에 든 상한을 되풀이하지 않는다`, () => {
-      const node = find(readJson(file))!;
+      const node = headOf(file);
       expect(shown(node, { discount_type: 'rate', discount_max_amount: null }, USD_GLOBAL)).toBeNull();
       expect(shown(node, { discount_type: 'rate', discount_max_amount: 0 }, USD_GLOBAL)).toBeNull();
       expect(shown(node, { discount_max_amount: 3000, benefit_formatted: '10% 할인 (최대 3,000원)' }, USD_GLOBAL)).toBeNull();
@@ -268,7 +276,8 @@ describe('7.1.1 — 주문서 상품 줄의 상품 쿠폰 선택칸 1·2', () =>
 });
 
 describe('7.1.1 — 쿠폰 받기 창의 할인 종류 없는 목록(상품 상세) 혜택 문구', () => {
-  const downloadModal = readJson('layouts/partials/shop/_modal_coupon_download.json');
+  // 받기 창 카드의 혜택 머리(쿠폰존 카드와 함께 쓰는 조각)
+  const downloadModal = readJson('layouts/partials/shop/coupons/_benefit_head.json');
 
   /**
    * 굽기 산출물에서 조건(if)에 `!coupon.discount_type` 이 든 노드를 찾는다.

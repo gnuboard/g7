@@ -75,6 +75,7 @@ class UserListGradeColumnListener implements HookListenerInterface
                 'id' => (int) $grade->id,
                 'name' => $grade->getLocalizedName(),
                 'color' => $grade->badge_color,
+                'icon_spec' => $grade->badgeIcon(),
                 'locked' => (bool) ($assigned->get($ids[$index] ?? 0)?->locked ?? false),
             ];
         }

@@ -95,8 +95,11 @@ describe('마이페이지 내 등급 — 배지 카드·다음 산정일', () =>
    * @effects mypage_grade_screen_01
    */
   it('배지 카드는 지금 등급 이름·배지 색·혜택 안내문을, 옆에 다음 산정일을 보인다', () => {
-    expect(render(badge.text, ctx(gold()))).toBe('골드');
-    expect(render(badge.props.style, ctx(gold()))).toBe('background-color: #D97706');
+    const emblem = findOne(badge, (n) => n.name === 'GradeEmblem');
+    expect(evaluate(emblem.props.name, ctx(gold()))).toBe('골드');
+    expect(evaluate(emblem.props.color, ctx(gold()))).toBe('#D97706');
+    expect(emblem.props.size).toBe('xl');
+    expect(emblem.props.namePlacement).toBe('right');
 
     expect(evaluate(benefit.if, ctx(gold()))).toBe(true);
     expect(render(benefit.text, ctx(gold()))).toBe('골드 회원은 B1 브랜드 5% 할인');
@@ -227,6 +230,42 @@ describe('마이페이지 내 등급 — 강등 예상', () => {
   });
 });
 
+describe('마이페이지 내 등급 — 단계 줄', () => {
+  const steps = byId(layout, 'my_grade_steps');
+  const item = findOne(steps, (n) => n.name === 'Li' && n.iteration);
+  const grades = [
+    { id: 9, name: 'VIP', rank: 3 },
+    { id: 3, name: '골드', rank: 2 },
+    { id: 1, name: '일반', rank: 1 },
+  ];
+  const withSteps = (data: Record<string, unknown>) => {
+    const base = ctx(data);
+    const _computed: Record<string, unknown> = {};
+    for (const key of ['gradeSteps', 'myGradeStage']) _computed[key] = evaluate((layout as any).computed[key], base);
+
+    return { ...base, _computed };
+  };
+
+  /**
+   * @scenario case=mypage_grade_screen_11
+   *
+   * @effects mypage_grade_screen_11
+   */
+  it('응답 순서와 관계없이 낮은 등급부터 단계를 세고, 내 등급은 더 크게 그리며, 등급이 하나뿐이면 줄을 그리지 않는다', () => {
+    const c = withSteps(gold({ grades }));
+    expect((evaluate(item.iteration.source, c) as any[]).map((g) => g.name)).toEqual(['일반', '골드', 'VIP']);
+    expect((c._computed as any).myGradeStage).toBe(2);
+    expect(evaluate(steps.if, c)).toBe(true);
+    expect(evaluate(steps.if, withSteps(gold({ grades: [grades[2]] })))).toBe(false);
+
+    const emblem = findOne(item, (n) => n.name === 'GradeEmblem');
+    const sizes = [grades[2], grades[1], grades[0]].map((stepGrade) => evaluate(emblem.props.size, { ...c, stepGrade }));
+    expect(sizes).toEqual(['md', 'lg', 'md']);
+    const stage = findOne(byId(layout, 'my_grade_card'), (n) => n.props?.['data-testid'] === 'my-grade-stage');
+    expect(render(stage.text, c)).toBe('$t:mypage.grade.stage_of|n=2|total=3');
+  });
+});
+
 describe('마이페이지 내 등급 — 전체 등급표', () => {
   const card = byId(layout, 'my_grade_table');
   const toggle = findOne(card, (n) => n.name === 'Button');
@@ -284,6 +323,8 @@ describe('마이페이지 내 등급 — 전체 등급표', () => {
     // 혜택 칸 — 안내문 · 무료배송
     expect(render(cells[2].text, rowCtx(goldRow))).toBe('골드 회원은 B1 브랜드 5% 할인 · mypage.grade.shipping_free');
     expect(render(cells[2].text, rowCtx(silver))).toBe('-');
+    // 등급 칸 — 큰 엠블럼
+    expect(findOne(cells[0], (n) => n.name === 'GradeEmblem').props.size).toBe('lg');
     // 내 등급 표시
     expect(evaluate(mine.if, rowCtx(goldRow))).toBe(true);
     expect(evaluate(mine.if, rowCtx(silver))).toBe(false);

@@ -72,7 +72,7 @@
           <p class="text-muted">$t:shop.exhibitions.empty</p>
         </div>
         <!-- 쪽 번호 — 분류는 그대로 두고 쪽수만 바꾼다. 쪽이 하나뿐이면 숨기되, 범위 밖 쪽(?page=9)에 들어와도 앞 쪽으로 돌아갈 수 있게 현재 쪽도 본다 -->
-        <pagination pageHref="{{route.path + '?page={page}'}}" :pageHrefMergeQuery="true" data-type="composite" data-if="{{((exhibitions?.data?.pagination?.last_page ?? 0) > 1) || ((exhibitions?.data?.pagination?.current_page ?? 1) > 1)}}" currentPage="{{exhibitions?.data?.pagination?.current_page}}" totalPages="{{exhibitions?.data?.pagination?.last_page ?? null}}" hasMorePages="{{(exhibitions?.data?.pagination?.current_page ?? 1) &lt; (exhibitions?.data?.pagination?.last_page ?? 0)}}" class="mt-8">
+        <pagination pageHref="{{route.path + '?page={page}'}}" :pageHrefMergeQuery="true" data-type="composite" data-if="{{((exhibitions?.data?.pagination?.last_page ?? 0) > 1) || ((exhibitions?.data?.pagination?.current_page ?? 1) > 1)}}" currentPage="{{exhibitions?.data?.pagination?.current_page}}" totalPages="{{exhibitions?.data?.pagination?.last_page ?? null}}" hasMorePages="{{(exhibitions?.data?.pagination?.current_page ?? 1) &lt; (exhibitions?.data?.pagination?.last_page ?? 0)}}" class="mt-8 justify-center">
           <on event="onPageChange">
             <navigate path="{{route.path}}" :mergeQuery="true">
               <query page="{{$args[0]}}"/>

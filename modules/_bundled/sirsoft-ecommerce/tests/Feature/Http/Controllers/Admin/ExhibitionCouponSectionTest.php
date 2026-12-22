@@ -49,6 +49,8 @@ class ExhibitionCouponSectionTest extends ModuleTestCase
         ])->assertStatus(201);
 
         $sectionId = $res->json('data.sections.0.id');
+        // 구역 쿠폰 줄이 혜택 종류를 실어 화면이 종류 색·아이콘으로 가른다
+        $this->assertSame([$second->target_type->value, $first->target_type->value], $res->json('data.sections.0.coupons.*.target_type'));
         $this->assertSame([$second->id, $first->id], ExhibitionCoupon::query()->where('exhibition_section_id', $sectionId)->orderBy('sort_order')->pluck('coupon_id')->all());
 
         $this->actingAs($admin);

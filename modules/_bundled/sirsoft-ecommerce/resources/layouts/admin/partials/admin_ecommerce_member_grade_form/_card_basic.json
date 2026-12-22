@@ -133,27 +133,18 @@
                                     "type": "basic",
                                     "name": "Div",
                                     "props": {
-                                        "className": "ecommerce:flex ecommerce:items-center ecommerce:gap-1.5 ecommerce:max-w-[12rem]"
+                                        "className": "ecommerce:flex ecommerce:items-center ecommerce:gap-1.5 ecommerce:max-w-[16rem]"
                                     },
                                     "children": [
                                         {
                                             "type": "composite",
-                                            "name": "MenuIcon",
-                                            "if": "{{!!_local.form?.badge_icon_spec?.type}}",
+                                            "name": "GradeEmblem",
                                             "props": {
-                                                "spec": "{{_local.form?.badge_icon_spec}}",
-                                                "className": "ecommerce:w-4 ecommerce:h-4 ecommerce:text-gray-600 ecommerce:dark:text-gray-300"
+                                                "name": "{{$localized(_local.form?.name) || $t('sirsoft-ecommerce.admin.member_grade.form.preview')}}",
+                                                "color": "{{_local.form?.badge_color}}",
+                                                "iconSpec": "{{_local.form?.badge_icon_spec}}",
+                                                "size": "lg"
                                             }
-                                        },
-                                        {
-                                            "type": "composite",
-                                            "name": "Badge",
-                                            "props": {
-                                                "size": "md",
-                                                "customColor": "{{(_local.form?.badge_color ?? '').startsWith('#') && (_local.form?.badge_color ?? '').length === 7 ? _local.form.badge_color : '#6B7280'}}",
-                                                "customColorStyle": "solid"
-                                            },
-                                            "text": "{{$localized(_local.form?.name) || $t('sirsoft-ecommerce.admin.member_grade.form.preview')}}"
                                         }
                                     ]
                                 }

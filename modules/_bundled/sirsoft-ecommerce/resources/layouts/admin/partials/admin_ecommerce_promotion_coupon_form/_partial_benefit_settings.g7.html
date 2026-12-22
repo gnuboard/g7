@@ -7,6 +7,23 @@
   <div data-ref="benefit_settings_section" class="ecommerce-admin-card">
     <h2 class="ecommerce-card-title">$t:sirsoft-ecommerce.admin.promotion_coupon.form.section.benefit_settings</h2>
     <div class="ecommerce:space-y-5">
+      <!-- 혜택 미리보기 — 고객 쿠폰 카드 머리와 같은 색·아이콘·칩 모양으로, 고르는 대로 바뀐다 -->
+      <div data-ref="coupon_benefit_preview" data-testid="coupon-benefit-preview">
+        <class-map base="ecommerce:flex ecommerce:flex-wrap ecommerce:items-center ecommerce:gap-x-3 ecommerce:gap-y-1 ecommerce:px-4 ecommerce:py-3 ecommerce:rounded-lg ecommerce:border ecommerce:border-dashed" key="{{_local.form?.target_type ?? 'product_amount'}}" default="ecommerce:border-teal-200 ecommerce:dark:border-teal-800 ecommerce:bg-teal-50 ecommerce:dark:bg-teal-900/20 ecommerce:text-teal-700 ecommerce:dark:text-teal-300">
+          <variant when="order_amount">ecommerce:border-blue-200 ecommerce:dark:border-blue-800 ecommerce:bg-blue-50 ecommerce:dark:bg-blue-900/20 ecommerce:text-blue-700 ecommerce:dark:text-blue-300</variant>
+          <variant when="shipping_fee">ecommerce:border-orange-200 ecommerce:dark:border-orange-800 ecommerce:bg-orange-50 ecommerce:dark:bg-orange-900/20 ecommerce:text-orange-700 ecommerce:dark:text-orange-300</variant>
+        </class-map>
+        <span class="ecommerce:inline-flex ecommerce:items-center ecommerce:gap-1.5 ecommerce:text-sm ecommerce:font-semibold">
+          <icon name="{{_local.form?.target_type === 'shipping_fee' ? 'truck' : (_local.form?.target_type === 'order_amount' ? 'receipt' : 'tag')}}"/>
+          <span>{{_local.form?.target_type === 'shipping_fee' ? $t('sirsoft-ecommerce.admin.promotion_coupon.form.option.target_type_shipping_fee') : (_local.form?.target_type === 'order_amount' ? $t('sirsoft-ecommerce.admin.promotion_coupon.form.option.target_type_order_amount') : $t('sirsoft-ecommerce.admin.promotion_coupon.form.option.target_type_product_amount'))}}</span>
+        </span>
+        <span class="ecommerce:text-xl ecommerce:font-bold">{{Number(_local.form?.discount_value ?? 0).toLocaleString() + (_local.form?.discount_type === 'rate' ? $t('sirsoft-ecommerce.admin.promotion_coupon.form.option.discount_type_rate') : $t('sirsoft-ecommerce.admin.promotion_coupon.form.option.discount_type_fixed'))}}</span>
+        <span class="{{_local.form?.discount_type === 'rate' ? 'ecommerce:inline-flex ecommerce:items-center ecommerce:gap-1 ecommerce:px-2 ecommerce:py-0.5 ecommerce:border ecommerce:border-current ecommerce:text-xs ecommerce:font-medium ecommerce:rounded-full' : 'ecommerce:inline-flex ecommerce:items-center ecommerce:gap-1 ecommerce:px-2 ecommerce:py-0.5 ecommerce:border ecommerce:border-current ecommerce:text-xs ecommerce:font-medium ecommerce:rounded'}}">
+          <icon name="{{_local.form?.discount_type === 'rate' ? 'percent' : 'coins'}}" class="ecommerce:text-[10px]"/>
+          <span>{{_local.form?.discount_type === 'rate' ? $t('sirsoft-ecommerce.admin.promotion_coupon.benefit_type.rate') : $t('sirsoft-ecommerce.admin.promotion_coupon.benefit_type.fixed')}}</span>
+        </span>
+        <span data-if="{{Number(_local.form?.discount_max_amount ?? 0) > 0}}" class="ecommerce:text-xs ecommerce:font-medium">{{$t('sirsoft-ecommerce.admin.promotion_coupon.form.hint.max_prefix') + ' ' + Number(_local.form?.discount_max_amount).toLocaleString() + $t('sirsoft-ecommerce.admin.promotion_coupon.form.option.discount_type_fixed')}}</span>
+      </div>
       <!-- 혜택금액 (Input + Select 같은 줄) -->
       <form-field data-type="composite" data-ref="field_benefit_amount" label="$t:sirsoft-ecommerce.admin.promotion_coupon.form.field.benefit_amount" :required="true" error="{{_local.errors?.discount_value?.[0] ?? _local.errors?.discount_type?.[0] ?? ''}}">
         <div class="ecommerce-flex-center ecommerce:gap-2">

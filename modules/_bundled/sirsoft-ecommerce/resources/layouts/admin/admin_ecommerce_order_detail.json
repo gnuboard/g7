@@ -467,14 +467,16 @@
                                                     },
                                                     {
                                                         "id": "order_user_grade_badge",
-                                                        "type": "basic",
-                                                        "name": "Span",
+                                                        "type": "composite",
+                                                        "name": "GradeEmblem",
                                                         "if": "{{!!order.data?.user_grade?.name}}",
                                                         "props": {
-                                                            "className": "ecommerce:inline-flex ecommerce:items-center ecommerce:px-2 ecommerce:py-0.5 ecommerce:rounded-full ecommerce:text-xs ecommerce:font-medium ecommerce:whitespace-nowrap ecommerce:text-white",
-                                                            "style": "{{'background-color:' + (order.data?.user_grade?.color || '#6b7280')}}"
-                                                        },
-                                                        "text": "{{order.data?.user_grade?.name}}"
+                                                            "name": "{{order.data?.user_grade?.name}}",
+                                                            "color": "{{order.data?.user_grade?.color}}",
+                                                            "iconSpec": "{{order.data?.user_grade?.icon_spec}}",
+                                                            "size": "sm",
+                                                            "namePlacement": "right"
+                                                        }
                                                     }
                                                 ]
                                             }

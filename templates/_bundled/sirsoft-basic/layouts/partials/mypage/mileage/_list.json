@@ -853,7 +853,7 @@
                 "currentPage": "{{mileage_history.data.transactions.pagination.current_page}}",
                 "totalPages": "{{mileage_history.data.transactions.pagination.last_page ?? null}}",
                 "hasMorePages": "{{mileage_history.data.transactions.pagination.has_more_pages ?? false}}",
-                "className": "mt-4"
+                "className": "mt-4 justify-center"
             }
         }
     ]

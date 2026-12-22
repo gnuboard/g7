@@ -65,8 +65,9 @@
       </div>
       <!-- 판매가 할인 — 이 줄에 붙은 타임세일·기획전·등급 할인. 이름(등급 이름 포함)과 선택 통화 금액은 이 줄의 응답 sale_discounts[] 이다 -->
       <div data-if="{{(item.sale_discounts ?? []).length > 0}}" data-ref="cart_item_sale_discount_{{item.id}}" class="mt-1 space-y-0.5">
-        <p data-each="saleLine in {{item.sale_discounts ?? []}}" class="flex items-baseline gap-1 text-xs text-red-600 dark:text-red-400">
+        <p data-each="saleLine in {{item.sale_discounts ?? []}}" class="flex items-center gap-1 text-xs text-red-600 dark:text-red-400">
           <icon name="tag" size="xs" class="shrink-0"/>
+          <grade-emblem data-type="composite" data-if="{{!!saleLine.grade_badge}}" name="{{saleLine.grade_badge?.name}}" color="{{saleLine.grade_badge?.badge_color}}" iconSpec="{{saleLine.grade_badge?.badge_icon_spec}}" size="xs" textMode="initial" class="shrink-0"/>
           <span class="min-w-0 wrap-anywhere">{{(saleLine.kind === 'timesale' ? (saleLine.badge_text || $t('shop.sale.badge_timesale')) : saleLine.kind === 'exhibition' ? $t('shop.sale.summary_exhibition') : (saleLine.grade_label ? $t('shop.sale.summary_grade_named', { grade: saleLine.grade_label }) : $t('shop.sale.summary_grade'))) + (saleLine.label ? ' · ' + saleLine.label : '') + (saleLine.kind !== 'grade' &amp;&amp; saleLine.grade_label ? ' (' + $t('shop.sale.line_grade', { grade: saleLine.grade_label }) + ')' : '')}} -{{saleLine.multi_currency_amount?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? saleLine.amount_formatted ?? ''}}</span>
         </p>
       </div>
@@ -101,7 +102,10 @@
         <!-- 판매중지 표시 — 상품 판매 상태 외에 서버의 구매 가능 여부(available)도 본다: 담은 옵션이 판매 중지됐거나 전시 중지된 상품은 판매 중이어도 살 수 없다 -->
         <span data-if="{{item.unavailable_reason !== 'phone_inquiry' &amp;&amp; (item.product.sales_status !== 'on_sale' || item.available === false)}}" class="text-sm font-medium text-red-600 dark:text-red-400">$t:shop.cart.not_on_sale</span>
         <!-- 등급이 바뀌어 살 수 없게 된 줄 (V7) -->
-        <span data-if="{{item.grade_restriction?.purchasable === false}}" data-testid="cart-item-grade-locked" class="text-sm font-medium text-red-600 dark:text-red-400">$t:shop.cart.grade_locked|grade={{item.grade_restriction?.min_grade_name ?? ''}}</span>
+        <span data-if="{{item.grade_restriction?.purchasable === false}}" data-testid="cart-item-grade-locked" class="inline-flex items-center gap-1.5 text-sm font-medium text-red-600 dark:text-red-400">
+          <grade-emblem data-type="composite" data-if="{{!!item.grade_restriction?.min_grade_badge}}" name="{{item.grade_restriction?.min_grade_badge?.name}}" color="{{item.grade_restriction?.min_grade_badge?.badge_color}}" iconSpec="{{item.grade_restriction?.min_grade_badge?.badge_icon_spec}}" size="xs" textMode="initial" class="shrink-0"/>
+          <span class="min-w-0 wrap-anywhere">$t:shop.cart.grade_locked|grade={{item.grade_restriction?.min_grade_name ?? ''}}</span>
+        </span>
         <!-- 담은 뒤 전화 문의로 바뀐 상품 — 온라인으로 살 수 없다 -->
         <span data-if="{{item.unavailable_reason === 'phone_inquiry'}}" class="text-sm font-medium text-red-600 dark:text-red-400">$t:shop.phone_inquiry.cart_item</span>
         <!-- 재고부족 표시 (판매중이지만 재고 부족) -->

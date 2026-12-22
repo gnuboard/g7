@@ -151,7 +151,7 @@ class GradePriceAndExclusiveTest extends ModuleTestCase
         $eligibility = app(PurchaseEligibilityService::class);
         $this->assertFalse($eligibility->gradeAllows($locked, $basicUser->id));
         $this->assertTrue($eligibility->gradeAllows($locked, $goldUser->id));
-        $this->assertSame(['min_grade_name' => '골드', 'mode' => 'visible_locked', 'purchasable' => false],
+        $this->assertSame(['min_grade_name' => '골드', 'min_grade_badge' => ['name' => '골드', 'badge_color' => '#6B7280', 'badge_icon_spec' => null], 'mode' => 'visible_locked', 'purchasable' => false],
             $eligibility->gradeRestrictionOf($locked, $basicUser->id));
     }
 }

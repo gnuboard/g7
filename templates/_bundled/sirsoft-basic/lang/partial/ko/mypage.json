@@ -712,7 +712,10 @@
         "reason_initial": "첫 등급",
         "approval_note": "관리자 확인 뒤 바뀌어요",
         "discount_benefit": "{{label}} {{value}} 할인",
-        "discount_benefit_conditional": "{{label}} {{value}} 할인 (조건 있음)"
+        "discount_benefit_conditional": "{{label}} {{value}} 할인 (조건 있음)",
+        "stage": "{{n}}단계",
+        "stage_of": "{{n}}단계 / 총 {{total}}단계",
+        "steps_label": "등급 단계"
     },
     "statement": {
         "title": "거래명세서",

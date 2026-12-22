@@ -171,7 +171,7 @@ class MemberGradeUserService
             'name' => $grade->getLocalizedName(),
             'rank' => (int) $grade->rank,
             'badge_color' => $grade->badge_color,
-            'badge_icon_spec' => $grade->badge_icon_spec,
+            'badge_icon_spec' => $grade->badgeIcon(),
             'benefit_text' => $grade->getLocalizedBenefitText(),
             'earn_bonus_type' => $grade->earn_bonus_type,
             'earn_bonus_value' => (float) $grade->earn_bonus_value,

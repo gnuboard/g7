@@ -373,31 +373,22 @@
                                                 "text": "$t:sirsoft-ecommerce.admin.member_grade.columns.badge"
                                             },
                                             {
-                                                "comment": "배지 미리보기 — 사용자 화면과 같은 규칙: 운영자 색은 바탕에만, 글자색은 바탕과 대비가 나도록 계산. 아이콘이 있으면 앞에",
+                                                "comment": "등급 엠블럼 — 사용자 화면과 같은 그림. 아이콘이 없으면 등급 문구를 원판에 그린다",
                                                 "type": "basic",
                                                 "name": "Div",
                                                 "props": {
-                                                    "className": "ecommerce:flex ecommerce:items-center ecommerce:gap-1.5"
+                                                    "className": "ecommerce:flex ecommerce:min-w-0 ecommerce:items-center"
                                                 },
                                                 "children": [
                                                     {
                                                         "type": "composite",
-                                                        "name": "MenuIcon",
-                                                        "if": "{{!!row.badge_icon_spec?.type}}",
+                                                        "name": "GradeEmblem",
                                                         "props": {
-                                                            "spec": "{{row.badge_icon_spec}}",
-                                                            "className": "ecommerce:w-4 ecommerce:h-4 ecommerce:text-gray-600 ecommerce:dark:text-gray-300"
+                                                            "name": "{{row.localized_name}}",
+                                                            "color": "{{row.badge_color}}",
+                                                            "iconSpec": "{{row.badge_icon}}",
+                                                            "size": "md"
                                                         }
-                                                    },
-                                                    {
-                                                        "type": "composite",
-                                                        "name": "Badge",
-                                                        "props": {
-                                                            "size": "md",
-                                                            "customColor": "{{row.badge_color ?? '#6B7280'}}",
-                                                            "customColorStyle": "solid"
-                                                        },
-                                                        "text": "{{row.localized_name}}"
                                                     }
                                                 ]
                                             }

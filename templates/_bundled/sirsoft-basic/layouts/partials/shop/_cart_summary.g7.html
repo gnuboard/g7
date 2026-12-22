@@ -66,7 +66,10 @@
             <!-- 등급 배송비 혜택 — 등급 무료배송·조건부 무료배송으로 빠진 배송비. 「할인 합계」(summary.total_discount)에 들어 있으므로(4-H-3)
                  배송비 상세가 아니라 할인 상세에 둔다 — 두 자리에 두면 같은 금액이 두 번 읽힌다(주문서 요약과 같은 배치) -->
             <div data-if="{{(cartItems.data.calculation?.summary?.grade_shipping_discount ?? 0) > 0}}" data-ref="cart_grade_shipping_row" class="flex justify-between text-xs">
-              <span class="text-muted">{{cartItems.data.calculation?.metadata?.user_grade_snapshot?.name ? $t('shop.sale.summary_grade_shipping_named', { grade: $localized(cartItems.data.calculation?.metadata?.user_grade_snapshot?.name) }) : $t('shop.sale.summary_grade_shipping')}}</span>
+              <span class="flex min-w-0 items-center gap-1.5 text-muted">
+                <grade-emblem data-type="composite" data-if="{{!!cartItems.data.calculation?.metadata?.user_grade_badge}}" name="{{cartItems.data.calculation?.metadata?.user_grade_badge?.name}}" color="{{cartItems.data.calculation?.metadata?.user_grade_badge?.badge_color}}" iconSpec="{{cartItems.data.calculation?.metadata?.user_grade_badge?.badge_icon_spec}}" size="xs" textMode="initial" class="shrink-0"/>
+                <span class="min-w-0 wrap-anywhere">{{cartItems.data.calculation?.metadata?.user_grade_snapshot?.name ? $t('shop.sale.summary_grade_shipping_named', { grade: $localized(cartItems.data.calculation?.metadata?.user_grade_snapshot?.name) }) : $t('shop.sale.summary_grade_shipping')}}</span>
+              </span>
               <span class="text-red-600 dark:text-red-400">-{{cartItems.data.calculation?.summary?.multi_currency?.[_global.preferredCurrency ?? _global.defaultCurrency]?.grade_shipping_discount_formatted ?? cartItems.data.calculation?.summary?.grade_shipping_discount_formatted ?? '-'}}</span>
             </div>
             <!-- 판매가 할인 — 타임세일·기획전·등급 할인. 쿠폰과 따로 보인다. 종류별 금액도 선택 통화로 보인다 -->
@@ -84,18 +87,27 @@
                 <span class="text-muted">-{{cartItems.data.calculation?.summary?.multi_currency?.[_global.preferredCurrency ?? _global.defaultCurrency]?.exhibition_discount_formatted ?? cartItems.data.calculation?.summary?.exhibition_discount_formatted ?? '-'}}</span>
               </div>
               <div data-if="{{(cartItems.data.calculation?.summary?.grade_discount ?? 0) > 0}}" class="flex justify-between text-xs">
-                <span class="text-muted">{{cartItems.data.calculation?.metadata?.user_grade_snapshot?.name ? $t('shop.sale.summary_grade_named', { grade: $localized(cartItems.data.calculation?.metadata?.user_grade_snapshot?.name) }) : $t('shop.sale.summary_grade')}}</span>
+                <span class="flex min-w-0 items-center gap-1.5 text-muted">
+                  <grade-emblem data-type="composite" data-if="{{!!cartItems.data.calculation?.metadata?.user_grade_badge}}" name="{{cartItems.data.calculation?.metadata?.user_grade_badge?.name}}" color="{{cartItems.data.calculation?.metadata?.user_grade_badge?.badge_color}}" iconSpec="{{cartItems.data.calculation?.metadata?.user_grade_badge?.badge_icon_spec}}" size="xs" textMode="initial" class="shrink-0"/>
+                  <span class="min-w-0 wrap-anywhere">{{cartItems.data.calculation?.metadata?.user_grade_snapshot?.name ? $t('shop.sale.summary_grade_named', { grade: $localized(cartItems.data.calculation?.metadata?.user_grade_snapshot?.name) }) : $t('shop.sale.summary_grade')}}</span>
+                </span>
                 <span class="text-muted">-{{cartItems.data.calculation?.summary?.multi_currency?.[_global.preferredCurrency ?? _global.defaultCurrency]?.grade_discount_formatted ?? cartItems.data.calculation?.summary?.grade_discount_formatted ?? '-'}}</span>
               </div>
             </div>
             <div data-if="{{(cartItems.data.calculation?.summary?.product_coupon_discount ?? 0) > 0}}" class="flex justify-between text-xs">
-              <span class="text-muted">$t:shop.cart.coupon_discount</span>
+              <span class="flex min-w-0 items-center gap-1 text-muted">
+                <icon name="tag" class="shrink-0 text-xs text-teal-600 dark:text-teal-400"/>
+                <span>$t:shop.cart.coupon_discount</span>
+              </span>
               <span class="text-red-600 dark:text-red-400">-{{cartItems.data.calculation?.summary?.multi_currency?.[_global.preferredCurrency ?? _global.defaultCurrency]?.product_coupon_discount_formatted ?? '-'}}</span>
             </div>
             <!-- 적용된 쿠폰 이름 — 어느 쿠폰이 얼마인지(주문서 요약과 같은 줄) -->
             <div data-if="{{(cartItems.data.calculation?.promotions?.product_promotions?.coupons ?? []).length > 0}}" class="ml-3 space-y-0.5">
               <div data-each="cartCoupon in {{cartItems.data.calculation?.promotions?.product_promotions?.coupons ?? []}}" class="flex justify-between text-xs">
-                <span class="min-w-0 text-muted wrap-anywhere mr-2">{{cartCoupon.name}}{{cartCoupon.auto_applied ? ' · ' + $t('shop.sale.auto_coupon_mark') : ''}}</span>
+                <span class="flex min-w-0 items-start gap-1 min-w-0 text-muted wrap-anywhere mr-2">
+                  <icon name="{{cartCoupon.target_type === 'shipping_fee' ? 'truck' : (cartCoupon.target_type === 'order_amount' ? 'receipt' : 'tag')}}" class="{{cartCoupon.target_type === 'shipping_fee' ? 'shrink-0 text-xs mt-0.5 text-orange-600 dark:text-orange-400' : (cartCoupon.target_type === 'order_amount' ? 'shrink-0 text-xs mt-0.5 text-blue-600 dark:text-blue-400' : 'shrink-0 text-xs mt-0.5 text-teal-600 dark:text-teal-400')}}"/>
+                  <span class="min-w-0 wrap-anywhere">{{cartCoupon.name}}{{cartCoupon.auto_applied ? ' · ' + $t('shop.sale.auto_coupon_mark') : ''}}</span>
+                </span>
                 <span class="text-muted shrink-0">-{{cartCoupon.total_discount_formatted}}</span>
               </div>
             </div>
@@ -104,13 +116,19 @@
               <span class="text-red-600 dark:text-red-400">-{{cartItems.data.calculation?.summary?.multi_currency?.[_global.preferredCurrency ?? _global.defaultCurrency]?.code_discount_formatted ?? '-'}}</span>
             </div>
             <div data-if="{{(cartItems.data.calculation?.summary?.order_coupon_discount ?? 0) > 0}}" class="flex justify-between text-xs">
-              <span class="text-muted">$t:shop.cart.order_discount</span>
+              <span class="flex min-w-0 items-center gap-1 text-muted">
+                <icon name="receipt" class="shrink-0 text-xs text-blue-600 dark:text-blue-400"/>
+                <span>$t:shop.cart.order_discount</span>
+              </span>
               <span class="text-red-600 dark:text-red-400">-{{cartItems.data.calculation?.summary?.multi_currency?.[_global.preferredCurrency ?? _global.defaultCurrency]?.order_coupon_discount_formatted ?? '-'}}</span>
             </div>
             <!-- 적용된 쿠폰 이름 — 어느 쿠폰이 얼마인지(주문서 요약과 같은 줄) -->
             <div data-if="{{((cartItems.data.calculation?.promotions?.order_promotions?.coupons ?? []).filter(c => c.target_type === 'order_amount')).length > 0}}" class="ml-3 space-y-0.5">
               <div data-each="cartOrderCoupon in {{(cartItems.data.calculation?.promotions?.order_promotions?.coupons ?? []).filter(c => c.target_type === 'order_amount')}}" class="flex justify-between text-xs">
-                <span class="min-w-0 text-muted wrap-anywhere mr-2">{{cartOrderCoupon.name}}{{cartOrderCoupon.auto_applied ? ' · ' + $t('shop.sale.auto_coupon_mark') : ''}}</span>
+                <span class="flex min-w-0 items-start gap-1 min-w-0 text-muted wrap-anywhere mr-2">
+                  <icon name="{{cartOrderCoupon.target_type === 'shipping_fee' ? 'truck' : (cartOrderCoupon.target_type === 'order_amount' ? 'receipt' : 'tag')}}" class="{{cartOrderCoupon.target_type === 'shipping_fee' ? 'shrink-0 text-xs mt-0.5 text-orange-600 dark:text-orange-400' : (cartOrderCoupon.target_type === 'order_amount' ? 'shrink-0 text-xs mt-0.5 text-blue-600 dark:text-blue-400' : 'shrink-0 text-xs mt-0.5 text-teal-600 dark:text-teal-400')}}"/>
+                  <span class="min-w-0 wrap-anywhere">{{cartOrderCoupon.name}}{{cartOrderCoupon.auto_applied ? ' · ' + $t('shop.sale.auto_coupon_mark') : ''}}</span>
+                </span>
                 <span class="text-muted shrink-0">-{{cartOrderCoupon.total_discount_formatted}}</span>
               </div>
             </div>

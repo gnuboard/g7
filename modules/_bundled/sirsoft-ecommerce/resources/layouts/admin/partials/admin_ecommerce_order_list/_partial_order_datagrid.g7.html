@@ -213,11 +213,7 @@
         <column comment="주문 당시 등급 — 주문을 넣을 때 동결한 등급 이름·배지 색(user_grade_snapshot). 지금 등급이 아니어서 등급 이름을 바꾸거나 지워도 주문 때 이름이 남는다. 비회원·등급 기능 전 주문은 null 이라 「-」" field="user_grade" header="$t:sirsoft-ecommerce.admin.order.column.user_grade" width="100px" :sortable="false" :required="false">
           <cell>
             <span data-if="{{!row.user_grade?.name}}" class="ecommerce-text-muted">-</span>
-            <span data-if="{{!!row.user_grade?.name}}" class="ecommerce:inline-flex ecommerce:items-center ecommerce:px-2 ecommerce:py-0.5 ecommerce:rounded-full ecommerce:text-xs ecommerce:font-medium ecommerce:whitespace-nowrap ecommerce:text-white">
-              <prop name="style">
-                <field name="backgroundColor" value="{{row.user_grade?.color || '#6b7280'}}"/>
-              </prop>
-              {{row.user_grade?.name}}</span>
+            <grade-emblem data-type="composite" data-if="{{!!row.user_grade?.name}}" name="{{row.user_grade?.name}}" color="{{row.user_grade?.color}}" iconSpec="{{row.user_grade?.icon_spec}}" size="sm" namePlacement="right" nameClassName="ecommerce:text-xs"/>
           </cell>
         </column>
         <column comment="할인 — 판매가 할인 + 쿠폰 할인(상품·주문 쿠폰 + 배송비 쿠폰) 합을 음수로 표기한다(total_list_discount_amount). 할인이 없으면 「-」" field="discount" header="$t:sirsoft-ecommerce.admin.order.column.discount" width="110px" :sortable="false" :required="false">

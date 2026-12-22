@@ -531,7 +531,7 @@ _단건 응답: `data` 객체의 필드 (`AdjustmentResult::toPreviewArray()` �
 | remaining_points_balance | number | `0` | 환불 후 잔여 마일리지 잔액 |
 | refund_total | number | `12000` | 총 환불 예상액 (PG 환불액 + 마일리지 환불액) |
 | refund_formatted | object | — | 환불 총액·잔액의 표기 문자열 (base 통화 + 결제 통화 병기 — 취소 모달 표기 SSoT) |
-| restored_coupons | array | — | 취소로 복원되는 쿠폰 정보 (`coupon_name`, `discount_amount`) |
+| restored_coupons | array | — | 취소로 복원되는 쿠폰 정보 (`coupon_name`, `target_type`, `discount_amount`) |
 | shipping_details | array | — | 배송비 정책별 상세 (`policy_name`, `base_difference`, `extra_difference`, `total_difference`) |
 | mc_refund_amount | object\|null | — | PG 환불 금액의 다중 통화 표기 (통화코드 → 금액) |
 | mc_refund_total | object | — | PG + 마일리지 **합계**의 다중 통화 표기. 신청내역 상세의 보조 통화 줄이 읽는 값이며 `refund_total` 과 같은 금액의 다른 표기다. 상세는 [claims.md](claims.md) |

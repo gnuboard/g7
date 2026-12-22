@@ -78,10 +78,9 @@
                   <responsive on="portable" class="ecommerce:w-20 ecommerce:shrink-0 ecommerce:text-xs ecommerce-text-muted"/>
                   $t:sirsoft-ecommerce.admin.member_grade.columns.badge
                 </span>
-                <!-- 배지 미리보기 — 사용자 화면과 같은 규칙: 운영자 색은 바탕에만, 글자색은 바탕과 대비가 나도록 계산. 아이콘이 있으면 앞에 -->
-                <div class="ecommerce:flex ecommerce:items-center ecommerce:gap-1.5">
-                  <menu-icon data-type="composite" data-if="{{!!row.badge_icon_spec?.type}}" spec="{{row.badge_icon_spec}}" class="ecommerce:w-4 ecommerce:h-4 ecommerce:text-gray-600 ecommerce:dark:text-gray-300"/>
-                  <badge data-type="composite" size="md" customColor="{{row.badge_color ?? '#6B7280'}}" customColorStyle="solid">{{row.localized_name}}</badge>
+                <!-- 등급 엠블럼 — 사용자 화면과 같은 그림. 아이콘이 없으면 등급 문구를 원판에 그린다 -->
+                <div class="ecommerce:flex ecommerce:min-w-0 ecommerce:items-center">
+                  <grade-emblem data-type="composite" name="{{row.localized_name}}" color="{{row.badge_color}}" iconSpec="{{row.badge_icon}}" size="md"/>
                 </div>
               </div>
               <div data-col="conditions" class="ecommerce:min-w-0 ecommerce:break-words">

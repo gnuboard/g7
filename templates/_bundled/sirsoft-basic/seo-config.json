@@ -363,6 +363,10 @@
             "tag": "span",
             "skip": true
         },
+        "GradeEmblem": {
+            "tag": "span",
+            "skip": true
+        },
         "ImageGallery": {
             "tag": "div",
             "render": "image_gallery",

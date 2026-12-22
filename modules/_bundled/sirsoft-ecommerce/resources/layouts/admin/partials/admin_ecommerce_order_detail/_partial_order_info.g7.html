@@ -165,8 +165,8 @@
                 </div>
                 <!-- 적용 쿠폰 목록 -->
                 <div data-if="{{(row.promotions_applied_snapshot?.coupons ?? []).length > 0}}">
-                  <div data-each="coupon in {{row.promotions_applied_snapshot?.coupons ?? []}}" class="ecommerce:flex ecommerce:items-center ecommerce:justify-end ecommerce:gap-1 ecommerce:mt-0.5">
-                    <icon name="ticket" class="ecommerce:text-xs ecommerce:text-red-500 ecommerce:dark:text-red-500"/>
+                  <div data-each="coupon in {{row.promotions_applied_snapshot?.coupons ?? []}}" class="ecommerce:flex ecommerce:items-start ecommerce:justify-end ecommerce:gap-1 ecommerce:mt-0.5">
+                    <icon name="{{coupon.target_type === 'shipping_fee' ? 'truck' : (coupon.target_type === 'order_amount' ? 'receipt' : 'tag')}}" class="{{coupon.target_type === 'shipping_fee' ? 'ecommerce:shrink-0 ecommerce:text-xs ecommerce:text-orange-600 ecommerce:dark:text-orange-400' : (coupon.target_type === 'order_amount' ? 'ecommerce:shrink-0 ecommerce:text-xs ecommerce:text-blue-600 ecommerce:dark:text-blue-400' : 'ecommerce:shrink-0 ecommerce:text-xs ecommerce:text-teal-600 ecommerce:dark:text-teal-400')}}"/>
                     <span class="ecommerce-text-tertiary">{{coupon.name ?? ''}} -{{coupon.total_discount_formatted ?? ''}}</span>
                   </div>
                 </div>

@@ -611,7 +611,12 @@
     "fetch_failed": "クーポンリストの読み込みに失敗しました。",
     "download_all": "すべて受け取る",
     "max_discount": "最大{{amount}}",
-    "grade_only": "{{grades}} ランク限定"
+    "grade_only": "{{grades}} ランク限定",
+    "kind_product": "商品割引",
+    "kind_order": "注文割引",
+    "kind_shipping": "送料割引",
+    "type_rate": "定率",
+    "type_fixed": "定額"
   },
   "wishlist": {
     "title": "お気に入りリスト",

@@ -504,14 +504,15 @@
                                                             "children": [
                                                                 {
                                                                     "type": "composite",
-                                                                    "name": "Badge",
+                                                                    "name": "GradeEmblem",
                                                                     "if": "{{!!ecommerceMemberGradeUser?.data?.summary?.grade}}",
                                                                     "props": {
-                                                                        "size": "md",
-                                                                        "customColor": "{{ecommerceMemberGradeUser?.data?.summary?.grade?.badge_color ?? '#6B7280'}}",
-                                                                        "customColorStyle": "solid"
-                                                                    },
-                                                                    "text": "{{ecommerceMemberGradeUser?.data?.summary?.grade?.name ?? ''}}"
+                                                                        "name": "{{ecommerceMemberGradeUser?.data?.summary?.grade?.name}}",
+                                                                        "color": "{{ecommerceMemberGradeUser?.data?.summary?.grade?.badge_color}}",
+                                                                        "iconSpec": "{{ecommerceMemberGradeUser?.data?.summary?.grade?.badge_icon_spec}}",
+                                                                        "size": "lg",
+                                                                        "namePlacement": "right"
+                                                                    }
                                                                 },
                                                                 {
                                                                     "type": "basic",

@@ -463,7 +463,7 @@
                                                         "item_var": "saleLine"
                                                     },
                                                     "props": {
-                                                        "className": "flex items-baseline gap-1 text-xs text-red-600 dark:text-red-400"
+                                                        "className": "flex items-center gap-1 text-xs text-red-600 dark:text-red-400"
                                                     },
                                                     "children": [
                                                         {
@@ -472,6 +472,19 @@
                                                             "props": {
                                                                 "name": "tag",
                                                                 "size": "xs",
+                                                                "className": "shrink-0"
+                                                            }
+                                                        },
+                                                        {
+                                                            "type": "composite",
+                                                            "name": "GradeEmblem",
+                                                            "if": "{{!!saleLine.grade_badge}}",
+                                                            "props": {
+                                                                "name": "{{saleLine.grade_badge?.name}}",
+                                                                "color": "{{saleLine.grade_badge?.badge_color}}",
+                                                                "iconSpec": "{{saleLine.grade_badge?.badge_icon_spec}}",
+                                                                "size": "xs",
+                                                                "textMode": "initial",
                                                                 "className": "shrink-0"
                                                             }
                                                         },
@@ -511,9 +524,8 @@
                                                             "type": "basic",
                                                             "name": "Icon",
                                                             "props": {
-                                                                "name": "ticket",
-                                                                "size": "xs",
-                                                                "className": "shrink-0 text-red-500 dark:text-red-400"
+                                                                "name": "tag",
+                                                                "className": "shrink-0 text-xs text-teal-600 dark:text-teal-400"
                                                             }
                                                         },
                                                         {

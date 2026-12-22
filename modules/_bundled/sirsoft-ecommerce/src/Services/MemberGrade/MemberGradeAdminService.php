@@ -76,6 +76,7 @@ class MemberGradeAdminService
     {
         return $this->listWithCounts()->map(fn (MemberGrade $g) => array_merge($g->toArray(), [
             'localized_name' => $g->getLocalizedName(),
+            'badge_icon' => $g->badgeIcon(),
         ]))->values()->all();
     }
 
@@ -133,7 +134,7 @@ class MemberGradeAdminService
             // 집계 시각은 보는 관리자의 시간대로 서버가 표기를 만든다 — 화면이 ISO(UTC)를 잘라 보이면 9시간 어긋난다 (#1008 B7)
             'generated_at_formatted' => $generatedAt ? substr((string) TimezoneHelper::toUserDateTimeString($generatedAt), 0, 16) : null,
             'grades' => array_map(fn (array $g) => [
-                'id' => $g['id'], 'name' => $g['localized_name'], 'color' => $g['badge_color'] ?? null, 'member_count' => $g['member_count'],
+                'id' => $g['id'], 'name' => $g['localized_name'], 'color' => $g['badge_color'] ?? null, 'icon_spec' => $g['badge_icon'] ?? null, 'member_count' => $g['member_count'],
             ], $this->list()),
         ];
     }
@@ -381,14 +382,21 @@ class MemberGradeAdminService
     }
 
     /**
-     * 변경 대기 목록.
+     * 변경 대기 목록 (등급마다 화면용 아이콘 `badge_icon` 을 붙인다).
      *
      * @param  array<string, mixed>  $filters  조건
      * @return LengthAwarePaginator 대기
      */
     public function pending(array $filters): LengthAwarePaginator
     {
-        return $this->userGrades->paginatePending($filters);
+        $page = $this->userGrades->paginatePending($filters);
+        // 대기 탭은 모델을 그대로 직렬화한다 — 엠블럼이 그릴 아이콘 값을 등급에 붙인다
+        $page->getCollection()->each(function ($row): void {
+            $row->grade?->setAttribute('badge_icon', $row->grade->badgeIcon());
+            $row->pendingGrade?->setAttribute('badge_icon', $row->pendingGrade->badgeIcon());
+        });
+
+        return $page;
     }
 
     /**

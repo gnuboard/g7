@@ -82,7 +82,10 @@
         <!-- row_product_coupon — total_product_coupon_discount_amount -->
         <div class="grid grid-cols-3 gap-x-3 gap-y-1 py-0.5" data-row="total_product_coupon_discount_amount">
           <responsive on="portable" class="flex flex-wrap items-baseline justify-between gap-x-2 py-1" data-row="total_product_coupon_discount_amount"/>
-          <span class="text-sm text-muted break-keep">$t:claim.detail.comparison.row_product_coupon</span>
+          <span class="flex min-w-0 items-center gap-1 text-sm text-muted break-keep">
+            <icon name="tag" class="shrink-0 text-xs text-teal-600 dark:text-teal-400"/>
+            <span>$t:claim.detail.comparison.row_product_coupon</span>
+          </span>
           <div class="text-right">
             <span class="text-sm text-gray-900 dark:text-white">{{(claim.data?.claim?.calculation_comparison?.original?.total_product_coupon_discount_amount ?? 0) > 0 ? '-' : ''}}{{claim.data?.claim?.calculation_comparison?.original?.formatted?.total_product_coupon_discount_amount ?? ''}}</span>
           </div>
@@ -97,7 +100,10 @@
         <!-- row_order_coupon — total_order_coupon_discount_amount -->
         <div class="grid grid-cols-3 gap-x-3 gap-y-1 py-0.5" data-row="total_order_coupon_discount_amount">
           <responsive on="portable" class="flex flex-wrap items-baseline justify-between gap-x-2 py-1" data-row="total_order_coupon_discount_amount"/>
-          <span class="text-sm text-muted break-keep">$t:claim.detail.comparison.row_order_coupon</span>
+          <span class="flex min-w-0 items-center gap-1 text-sm text-muted break-keep">
+            <icon name="receipt" class="shrink-0 text-xs text-blue-600 dark:text-blue-400"/>
+            <span>$t:claim.detail.comparison.row_order_coupon</span>
+          </span>
           <div class="text-right">
             <span class="text-sm text-gray-900 dark:text-white">{{(claim.data?.claim?.calculation_comparison?.original?.total_order_coupon_discount_amount ?? 0) > 0 ? '-' : ''}}{{claim.data?.claim?.calculation_comparison?.original?.formatted?.total_order_coupon_discount_amount ?? ''}}</span>
           </div>
@@ -127,7 +133,10 @@
         <!-- row_shipping_coupon — shipping_discount_amount -->
         <div class="grid grid-cols-3 gap-x-3 gap-y-1 py-0.5" data-row="shipping_discount_amount">
           <responsive on="portable" class="flex flex-wrap items-baseline justify-between gap-x-2 py-1" data-row="shipping_discount_amount"/>
-          <span class="text-sm text-muted break-keep">$t:claim.detail.comparison.row_shipping_coupon</span>
+          <span class="flex min-w-0 items-center gap-1 text-sm text-muted break-keep">
+            <icon name="truck" class="shrink-0 text-xs text-orange-600 dark:text-orange-400"/>
+            <span>$t:claim.detail.comparison.row_shipping_coupon</span>
+          </span>
           <div class="text-right">
             <span class="text-sm text-gray-900 dark:text-white">{{(claim.data?.claim?.calculation_comparison?.original?.shipping_discount_amount ?? 0) > 0 ? '-' : ''}}{{claim.data?.claim?.calculation_comparison?.original?.formatted?.shipping_discount_amount ?? ''}}</span>
           </div>

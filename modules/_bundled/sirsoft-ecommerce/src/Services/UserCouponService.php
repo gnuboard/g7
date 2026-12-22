@@ -350,6 +350,7 @@ class UserCouponService
             : null;
         // 누가·무엇에 쓰는 쿠폰인지 — 등급 전용 쿠폰의 등급 이름과 적용 상품·분류
         $coupon->target_grade_names = $this->memberGradeService->namesOf($coupon->target_grade_ids);
+        $coupon->target_grade_badges = $this->memberGradeService->badgesOf($coupon->target_grade_ids);
         foreach (CouponScopeSummary::of($coupon) as $key => $value) {
             $coupon->setAttribute($key, $value);
         }
@@ -758,6 +759,18 @@ class UserCouponService
                 'benefit_formatted' => $coupon->benefit_formatted,
                 // 선택 통화별 베네핏 포맷 맵(D4 — 상세 쿠폰 칩 KRW 고정 해소). 정률 %는 통화 무관.
                 'multi_currency_benefit_formatted' => $coupon->buildMultiCurrencyBenefitFormatted($this->currencyConverter),
+                // 할인 형태·최대 할인액·등급 전용 — 쿠폰 받기 창이 쿠폰존 카드와 같은 모양으로 가른다
+                'discount_type' => $coupon->discount_type?->value,
+                'discount_value' => $coupon->discount_value,
+                'multi_currency_discount_value' => $coupon->discount_type === CouponDiscountType::FIXED
+                    ? $this->currencyConverter->convertToMultiCurrency(BaseMoney::tidy($coupon->discount_value ?? 0))
+                    : null,
+                'discount_max_amount' => $coupon->discount_max_amount,
+                'multi_currency_discount_max_amount' => ($coupon->discount_max_amount ?? 0) > 0
+                    ? $this->currencyConverter->convertToMultiCurrency(BaseMoney::tidy($coupon->discount_max_amount))
+                    : null,
+                'target_grade_names' => $this->memberGradeService->namesOf($coupon->target_grade_ids),
+                'target_grade_badges' => $this->memberGradeService->badgesOf($coupon->target_grade_ids),
                 'target_type' => $coupon->target_type?->value,
                 'target_type_short_label' => $coupon->target_type?->shortLabel(),
                 'valid_period_formatted' => $coupon->valid_period_formatted,

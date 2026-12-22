@@ -89,15 +89,16 @@
             </div>
             <!-- 판매가 할인 — 이 상품에 붙은 타임세일·기획전·등급 할인(이름·등급 이름·선택 통화 금액) -->
             <div data-if="{{(item.sale_discounts ?? []).length > 0}}" data-ref="checkout_item_sale_discount_{{item.product_option_id}}" class="mt-1 space-y-0.5">
-              <p data-each="saleLine in {{item.sale_discounts ?? []}}" class="flex items-baseline gap-1 text-xs text-red-600 dark:text-red-400">
+              <p data-each="saleLine in {{item.sale_discounts ?? []}}" class="flex items-center gap-1 text-xs text-red-600 dark:text-red-400">
                 <icon name="tag" size="xs" class="shrink-0"/>
+                <grade-emblem data-type="composite" data-if="{{!!saleLine.grade_badge}}" name="{{saleLine.grade_badge?.name}}" color="{{saleLine.grade_badge?.badge_color}}" iconSpec="{{saleLine.grade_badge?.badge_icon_spec}}" size="xs" textMode="initial" class="shrink-0"/>
                 <span class="min-w-0 wrap-anywhere">{{(saleLine.kind === 'timesale' ? (saleLine.badge_text || $t('shop.sale.badge_timesale')) : saleLine.kind === 'exhibition' ? $t('shop.sale.summary_exhibition') : (saleLine.grade_label ? $t('shop.sale.summary_grade_named', { grade: saleLine.grade_label }) : $t('shop.sale.summary_grade'))) + (saleLine.label ? ' · ' + saleLine.label : '') + (saleLine.kind !== 'grade' &amp;&amp; saleLine.grade_label ? ' (' + $t('shop.sale.line_grade', { grade: saleLine.grade_label }) + ')' : '')}} -{{saleLine.multi_currency_amount?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? saleLine.amount_formatted ?? ''}}</span>
               </p>
             </div>
             <!-- 적용된 상품 쿠폰 상세 목록 -->
             <div data-if="{{(item.product_coupon_discount_amount ?? 0) > 0}}" class="mt-1 space-y-0.5">
               <div data-each="appliedCoupon in {{(checkoutData.data.calculation?.promotions?.product_promotions?.coupons ?? []).filter(c => (c.applied_items ?? []).some(ai => ai.product_option_id === item.product_option_id))}}" class="flex items-baseline gap-1 text-xs">
-                <icon name="ticket" size="xs" class="shrink-0 text-red-500 dark:text-red-400"/>
+                <icon name="tag" class="shrink-0 text-xs text-teal-600 dark:text-teal-400"/>
                 <span class="min-w-0 wrap-anywhere text-red-600 dark:text-red-400">{{appliedCoupon.name}} -{{appliedCoupon.applied_items?.find(ai => ai.product_option_id === item.product_option_id)?.discount_amount_formatted ?? ''}}</span>
               </div>
             </div>

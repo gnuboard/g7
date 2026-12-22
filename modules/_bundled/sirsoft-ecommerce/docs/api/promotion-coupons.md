@@ -89,6 +89,7 @@ _목록 응답: `data.data[]` 배열 항목의 필드 + `data.pagination`._
 | issue_condition_badge_color | string | `orange` | `issue_condition` 배지 색상 (수동=orange, 회원가입=blue, 첫구매=teal, 생일=pink, 등급 정기 지급=indigo, 승급 축하=amber) |
 | issue_status | string | `issuing` | 발급상태: issuing(발급중), stopped(발급중단) |
 | target_grade_ids | integer[] | `[]` | 대상 등급 ID(1.5.0, 비면 모든 회원·비회원) |
+| target_grade_badges | array | `[]` | 대상 등급의 엠블럼 값(1.5.0) — `{name, badge_color, badge_icon_spec}` 목록, 누구나 쓰면 빈 배열 |
 | conditions | object\|null | `null` | 공통 사용 조건(1.5.0) |
 | allow_on_sale_discounted | boolean | `true` | 판매가 할인 상품에도 쓸 수 있는지(1.5.0) |
 | show_in_product_price | boolean | `true` | 상품 화면의 쿠폰 적용가에 넣는지(1.5.0) |
@@ -345,6 +346,7 @@ _단건 응답: `data` 객체의 필드 (생성된 쿠폰 = `CouponResource`, �
 | issue_condition_badge_color | string | `orange` | `issue_condition` 배지 색상 (수동=orange, 회원가입=blue, 첫구매=teal, 생일=pink, 등급 정기 지급=indigo, 승급 축하=amber) |
 | issue_status | string | `issuing` | 발급상태: issuing(발급중), stopped(발급중단) |
 | target_grade_ids | integer[] | `[]` | 대상 등급 ID(1.5.0, 비면 모든 회원·비회원) |
+| target_grade_badges | array | `[]` | 대상 등급의 엠블럼 값(1.5.0) — `{name, badge_color, badge_icon_spec}` 목록, 누구나 쓰면 빈 배열 |
 | conditions | object\|null | `null` | 공통 사용 조건(1.5.0) |
 | allow_on_sale_discounted | boolean | `true` | 판매가 할인 상품에도 쓸 수 있는지(1.5.0) |
 | show_in_product_price | boolean | `true` | 상품 화면의 쿠폰 적용가에 넣는지(1.5.0) |
@@ -818,6 +820,7 @@ _단건 응답: `data` 객체의 필드 (수정된 쿠폰 = `CouponResource`, �
 | issue_condition_badge_color | string | `orange` | `issue_condition` 배지 색상 (수동=orange, 회원가입=blue, 첫구매=teal, 생일=pink, 등급 정기 지급=indigo, 승급 축하=amber) |
 | issue_status | string | `issuing` | 발급상태: issuing(발급중), stopped(발급중단) |
 | target_grade_ids | integer[] | `[]` | 대상 등급 ID(1.5.0, 비면 모든 회원·비회원) |
+| target_grade_badges | array | `[]` | 대상 등급의 엠블럼 값(1.5.0) — `{name, badge_color, badge_icon_spec}` 목록, 누구나 쓰면 빈 배열 |
 | conditions | object\|null | `null` | 공통 사용 조건(1.5.0) |
 | allow_on_sale_discounted | boolean | `true` | 판매가 할인 상품에도 쓸 수 있는지(1.5.0) |
 | show_in_product_price | boolean | `true` | 상품 화면의 쿠폰 적용가에 넣는지(1.5.0) |

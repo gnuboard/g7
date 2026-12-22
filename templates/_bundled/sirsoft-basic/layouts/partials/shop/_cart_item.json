@@ -327,7 +327,7 @@
                                 "item_var": "saleLine"
                             },
                             "props": {
-                                "className": "flex items-baseline gap-1 text-xs text-red-600 dark:text-red-400"
+                                "className": "flex items-center gap-1 text-xs text-red-600 dark:text-red-400"
                             },
                             "children": [
                                 {
@@ -336,6 +336,19 @@
                                     "props": {
                                         "name": "tag",
                                         "size": "xs",
+                                        "className": "shrink-0"
+                                    }
+                                },
+                                {
+                                    "type": "composite",
+                                    "name": "GradeEmblem",
+                                    "if": "{{!!saleLine.grade_badge}}",
+                                    "props": {
+                                        "name": "{{saleLine.grade_badge?.name}}",
+                                        "color": "{{saleLine.grade_badge?.badge_color}}",
+                                        "iconSpec": "{{saleLine.grade_badge?.badge_icon_spec}}",
+                                        "size": "xs",
+                                        "textMode": "initial",
                                         "className": "shrink-0"
                                     }
                                 },
@@ -459,9 +472,31 @@
                             "if": "{{item.grade_restriction?.purchasable === false}}",
                             "props": {
                                 "data-testid": "cart-item-grade-locked",
-                                "className": "text-sm font-medium text-red-600 dark:text-red-400"
+                                "className": "inline-flex items-center gap-1.5 text-sm font-medium text-red-600 dark:text-red-400"
                             },
-                            "text": "$t:shop.cart.grade_locked|grade={{item.grade_restriction?.min_grade_name ?? ''}}"
+                            "children": [
+                                {
+                                    "type": "composite",
+                                    "name": "GradeEmblem",
+                                    "if": "{{!!item.grade_restriction?.min_grade_badge}}",
+                                    "props": {
+                                        "name": "{{item.grade_restriction?.min_grade_badge?.name}}",
+                                        "color": "{{item.grade_restriction?.min_grade_badge?.badge_color}}",
+                                        "iconSpec": "{{item.grade_restriction?.min_grade_badge?.badge_icon_spec}}",
+                                        "size": "xs",
+                                        "textMode": "initial",
+                                        "className": "shrink-0"
+                                    }
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "props": {
+                                        "className": "min-w-0 wrap-anywhere"
+                                    },
+                                    "text": "$t:shop.cart.grade_locked|grade={{item.grade_restriction?.min_grade_name ?? ''}}"
+                                }
+                            ]
                         },
                         {
                             "comment": "담은 뒤 전화 문의로 바뀐 상품 — 온라인으로 살 수 없다",

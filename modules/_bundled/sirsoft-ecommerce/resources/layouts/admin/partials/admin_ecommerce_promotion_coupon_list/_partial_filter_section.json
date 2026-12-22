@@ -153,6 +153,14 @@
                                         },
                                         {
                                             "type": "basic",
+                                            "name": "Icon",
+                                            "props": {
+                                                "name": "tag",
+                                                "className": "ecommerce:shrink-0 ecommerce:text-xs ecommerce:text-teal-600 ecommerce:dark:text-teal-400"
+                                            }
+                                        },
+                                        {
+                                            "type": "basic",
                                             "name": "Span",
                                             "props": {
                                                 "className": "ecommerce-text-body"
@@ -193,6 +201,14 @@
                                         },
                                         {
                                             "type": "basic",
+                                            "name": "Icon",
+                                            "props": {
+                                                "name": "receipt",
+                                                "className": "ecommerce:shrink-0 ecommerce:text-xs ecommerce:text-blue-600 ecommerce:dark:text-blue-400"
+                                            }
+                                        },
+                                        {
+                                            "type": "basic",
                                             "name": "Span",
                                             "props": {
                                                 "className": "ecommerce-text-body"
@@ -229,6 +245,14 @@
                                                 "value": "shipping_fee",
                                                 "checked": "{{_local.filter.targetType === 'shipping_fee'}}",
                                                 "className": "ecommerce-radio"
+                                            }
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Icon",
+                                            "props": {
+                                                "name": "truck",
+                                                "className": "ecommerce:shrink-0 ecommerce:text-xs ecommerce:text-orange-600 ecommerce:dark:text-orange-400"
                                             }
                                         },
                                         {

@@ -725,7 +725,10 @@
         "reason_initial": "Initial grade",
         "approval_note": "It changes after an administrator reviews it",
         "discount_benefit": "{{label}} {{value}} off",
-        "discount_benefit_conditional": "{{label}} {{value}} off (conditions apply)"
+        "discount_benefit_conditional": "{{label}} {{value}} off (conditions apply)",
+        "stage": "Level {{n}}",
+        "stage_of": "Level {{n}} of {{total}}",
+        "steps_label": "Grade levels"
     },
     "statement": {
         "title": "Transaction statement",

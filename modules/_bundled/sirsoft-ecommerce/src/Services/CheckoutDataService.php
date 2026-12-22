@@ -49,7 +49,7 @@ class CheckoutDataService
      * 임시 주문에 저장된 자동 적용 쿠폰 끄기 목록을 이름과 함께 만듭니다.
      *
      * @param  TempOrder  $tempOrder  임시 주문
-     * @return array<int, array{coupon_id: int, name: string}> 끈 쿠폰 목록(없는 쿠폰은 뺀다)
+     * @return array<int, array{coupon_id: int, name: string, target_type: string|null}> 끈 쿠폰 목록(없는 쿠폰은 뺀다)
      */
     protected function buildAutoCouponOptOuts(TempOrder $tempOrder): array
     {
@@ -65,7 +65,7 @@ class CheckoutDataService
             if ($coupon === null) {
                 continue;
             }
-            $rows[] = ['coupon_id' => $id, 'name' => (string) ($coupon->getLocalizedName() ?? '')];
+            $rows[] = ['coupon_id' => $id, 'name' => (string) ($coupon->getLocalizedName() ?? ''), 'target_type' => $coupon->target_type?->value];
         }
 
         return $rows;

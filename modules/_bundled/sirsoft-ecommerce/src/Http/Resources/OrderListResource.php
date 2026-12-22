@@ -14,6 +14,7 @@ use Modules\Sirsoft\Ecommerce\Http\Resources\Traits\SummarizesClaims;
 use Modules\Sirsoft\Ecommerce\Models\OrderPayment;
 use Modules\Sirsoft\Ecommerce\Models\OrderShipping;
 use Modules\Sirsoft\Ecommerce\Models\ShippingType;
+use Modules\Sirsoft\Ecommerce\Services\MemberGradeService;
 use Modules\Sirsoft\Ecommerce\Support\MemberDisplayName;
 
 /**
@@ -55,6 +56,8 @@ class OrderListResource extends BaseApiResource
                 'id' => $this->user_grade_snapshot['id'] ?? null,
                 'name' => LocalizedValue::pick($this->user_grade_snapshot['name'] ?? [], app()->getLocale()),
                 'color' => $this->user_grade_snapshot['badge_color'] ?? null,
+                // 아이콘은 스냅샷에 없다 — 지금 등급의 것을 쓰고, 지워진 등급이면 화면이 이름으로 그린다
+                'icon_spec' => app(MemberGradeService::class)->badgeOf($this->user_grade_snapshot['id'] ?? null)['badge_icon_spec'] ?? null,
             ] : null,
             'order_status' => $this->order_status,
             'order_status_label' => $this->order_status ? $this->order_status->label() : null,

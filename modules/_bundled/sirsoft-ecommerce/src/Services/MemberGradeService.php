@@ -67,6 +67,36 @@ class MemberGradeService implements MemberGradeDirectory
     }
 
     /**
+     * 등급 ID 목록을 엠블럼을 그리는 값으로 바꿉니다 (순위 높은 순, 지워진 등급은 뺀다).
+     *
+     * @param  mixed  $gradeIds  등급 ID 목록 (비었거나 배열이 아니면 빈 목록)
+     * @return array<int, array{name: string, badge_color: string|null, badge_icon_spec: array<string, mixed>|null}> 등급 배지
+     */
+    public function badgesOf(mixed $gradeIds): array
+    {
+        if (! is_array($gradeIds) || $gradeIds === []) {
+            return [];
+        }
+        $ids = array_map('intval', $gradeIds);
+
+        return $this->allCached()
+            ->filter(fn (MemberGrade $grade) => in_array((int) $grade->id, $ids, true))
+            ->map(fn (MemberGrade $grade) => $grade->badge())
+            ->values()->all();
+    }
+
+    /**
+     * 등급 하나의 엠블럼 값을 반환합니다.
+     *
+     * @param  mixed  $gradeId  등급 ID
+     * @return array{name: string, badge_color: string|null, badge_icon_spec: array<string, mixed>|null}|null 등급 배지 (없거나 지워진 등급이면 null)
+     */
+    public function badgeOf(mixed $gradeId): ?array
+    {
+        return is_numeric($gradeId) ? ($this->badgesOf([$gradeId])[0] ?? null) : null;
+    }
+
+    /**
      * 회원의 지금 등급을 반환합니다.
      *
      * @param  int|null  $userId  회원 ID (비회원 null)

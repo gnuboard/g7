@@ -459,9 +459,23 @@
                                     "type": "basic",
                                     "name": "Span",
                                     "props": {
-                                        "className": "text-sm text-muted break-keep"
+                                        "className": "flex min-w-0 items-center gap-1 text-sm text-muted break-keep"
                                     },
-                                    "text": "$t:claim.detail.comparison.row_product_coupon"
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Icon",
+                                            "props": {
+                                                "name": "tag",
+                                                "className": "shrink-0 text-xs text-teal-600 dark:text-teal-400"
+                                            }
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "text": "$t:claim.detail.comparison.row_product_coupon"
+                                        }
+                                    ]
                                 },
                                 {
                                     "type": "basic",
@@ -535,9 +549,23 @@
                                     "type": "basic",
                                     "name": "Span",
                                     "props": {
-                                        "className": "text-sm text-muted break-keep"
+                                        "className": "flex min-w-0 items-center gap-1 text-sm text-muted break-keep"
                                     },
-                                    "text": "$t:claim.detail.comparison.row_order_coupon"
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Icon",
+                                            "props": {
+                                                "name": "receipt",
+                                                "className": "shrink-0 text-xs text-blue-600 dark:text-blue-400"
+                                            }
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "text": "$t:claim.detail.comparison.row_order_coupon"
+                                        }
+                                    ]
                                 },
                                 {
                                     "type": "basic",
@@ -688,9 +716,23 @@
                                     "type": "basic",
                                     "name": "Span",
                                     "props": {
-                                        "className": "text-sm text-muted break-keep"
+                                        "className": "flex min-w-0 items-center gap-1 text-sm text-muted break-keep"
                                     },
-                                    "text": "$t:claim.detail.comparison.row_shipping_coupon"
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Icon",
+                                            "props": {
+                                                "name": "truck",
+                                                "className": "shrink-0 text-xs text-orange-600 dark:text-orange-400"
+                                            }
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "text": "$t:claim.detail.comparison.row_shipping_coupon"
+                                        }
+                                    ]
                                 },
                                 {
                                     "type": "basic",

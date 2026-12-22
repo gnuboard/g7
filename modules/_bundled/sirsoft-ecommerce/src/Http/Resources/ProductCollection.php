@@ -64,7 +64,7 @@ class ProductCollection extends BaseApiCollection
      * 관리자 목록 판(`withStatistics()` — 관리자 상품 목록)에만 싣는다. 공개 목록(`toArray()`)은 보는 사람 기준 `grade_restriction` 을 쓴다.
      *
      * @param  mixed  $product  상품 모델
-     * @return array{min_grade_name: string|null, grade_restriction_mode: string|null, exclude_grade_discount: bool} 배지 값
+     * @return array{min_grade_name: string|null, min_grade_badge: array<string, mixed>|null, grade_restriction_mode: string|null, exclude_grade_discount: bool} 배지 값
      */
     private function adminGradeFields($product): array
     {
@@ -73,6 +73,7 @@ class ProductCollection extends BaseApiCollection
 
         return [
             'min_grade_name' => $grade?->getLocalizedName(),
+            'min_grade_badge' => $grade?->badge(),
             'grade_restriction_mode' => $product->min_grade_id !== null ? $mode : null,
             'exclude_grade_discount' => (bool) $product->exclude_grade_discount,
         ];

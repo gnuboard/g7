@@ -34,7 +34,7 @@
                 "index_var": "couponIdx"
             },
             "props": {
-                "className": "flex flex-col border border-gray-200 dark:border-gray-700 rounded-xl p-4 bg-white dark:bg-gray-800 shadow-sm"
+                "className": "flex flex-col border border-gray-200 dark:border-gray-700 rounded-xl bg-white dark:bg-gray-800 shadow-sm overflow-hidden"
             },
             "children": [
                 {
@@ -44,7 +44,7 @@
                     "type": "basic",
                     "name": "Div",
                     "props": {
-                        "className": "mt-auto"
+                        "className": "mt-auto px-4 pb-4"
                     },
                     "children": [
                         {
@@ -56,7 +56,7 @@
                             "props": {
                                 "type": "button",
                                 "disabled": true,
-                                "className": "w-full py-2 text-sm font-medium text-gray-400 dark:text-gray-500 bg-gray-100 dark:bg-gray-700 rounded-md cursor-not-allowed"
+                                "className": "w-full py-2 text-sm font-medium text-gray-600 dark:text-gray-300 bg-gray-100 dark:bg-gray-700 rounded-md cursor-not-allowed"
                             },
                             "text": "$t:shop.coupon_download.already_downloaded"
                         },

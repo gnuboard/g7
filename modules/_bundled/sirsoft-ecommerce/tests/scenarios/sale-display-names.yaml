@@ -17,6 +17,8 @@ axes:
     - summaries_name_the_grade
     - coupon_card_shows_grade_only
     - grade_table_shows_discounts
+    - grade_badge_values_on_surfaces
+    - coupon_kind_values_on_admin_and_checkout
 
 effects:
   - grade_badge_has_grade_name_and_amount
@@ -30,6 +32,8 @@ effects:
   - summaries_name_the_grade
   - coupon_card_shows_grade_only
   - grade_table_shows_discounts
+  - grade_badge_values_on_surfaces
+  - coupon_kind_values_on_admin_and_checkout
 
 test_files:
   - modules/_bundled/sirsoft-ecommerce/tests/Feature/MemberGrade/SaleDisplayNamesTest.php

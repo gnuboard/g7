@@ -24,7 +24,8 @@ import { fireEvent, waitFor } from '@testing-library/react';
 
 import infoSummary from '../../../layouts/partials/shop/detail/_info_summary.json';
 import checkoutDiscount from '../../../layouts/partials/shop/_checkout_discount.json';
-import couponDownloadModal from '../../../layouts/partials/shop/_modal_coupon_download.json';
+import couponDownloadModalSource from '../../../layouts/partials/shop/_modal_coupon_download.json';
+import couponBenefitHead from '../../../layouts/partials/shop/coupons/_benefit_head.json';
 import { TemplateApp } from '@core/TemplateApp';
 import * as engine from '@core/template-engine';
 import { initializeG7CoreGlobals } from '@core/template-engine/G7CoreGlobals';
@@ -42,6 +43,20 @@ vi.mock('@core/api/ApiClient', () => ({
 }));
 
 type Node = Record<string, any>;
+
+/** 서버가 조각을 펼치듯 혜택 머리 조각을 그 자리에 넣는다 */
+const expandHead = (node: any): any => {
+    if (Array.isArray(node)) return node.map(expandHead);
+    if (!node || typeof node !== 'object') return node;
+    if (node.partial === 'partials/shop/coupons/_benefit_head.json') {
+        const { meta: _meta, ...head } = couponBenefitHead as Node;
+
+        return head;
+    }
+
+    return Object.fromEntries(Object.entries(node).map(([k, v]) => [k, expandHead(v)]));
+};
+const couponDownloadModal = expandHead(couponDownloadModalSource);
 
 /** 상품 상세 목록 항목 — `UserCouponService::getProductDownloadableCoupons` 가 만드는 모양(id·discount_type·valid_to 없음) */
 const productCoupon = (couponId: number, name: string, extra: Record<string, unknown> = {}) => ({

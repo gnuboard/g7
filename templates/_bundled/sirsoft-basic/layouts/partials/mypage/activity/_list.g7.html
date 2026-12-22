@@ -72,7 +72,7 @@
       <p class="text-muted">$t:mypage.activity.empty</p>
     </div>
     <!-- 페이지네이션 -->
-    <pagination pageHref="/mypage/activity?page={page}" :pageHrefMergeQuery="true" data-type="composite" data-if="{{((myActivity?.data?.pagination?.last_page ?? 0) > 1) || (myActivity?.data?.pagination?.has_more_pages === true) || ((myActivity?.data?.pagination?.current_page ?? 1) > 1)}}" currentPage="{{myActivity?.data?.pagination?.current_page}}" totalPages="{{myActivity?.data?.pagination?.last_page ?? null}}" hasMorePages="{{myActivity?.data?.pagination?.has_more_pages ?? false}}" class="mt-4">
+    <pagination pageHref="/mypage/activity?page={page}" :pageHrefMergeQuery="true" data-type="composite" data-if="{{((myActivity?.data?.pagination?.last_page ?? 0) > 1) || (myActivity?.data?.pagination?.has_more_pages === true) || ((myActivity?.data?.pagination?.current_page ?? 1) > 1)}}" currentPage="{{myActivity?.data?.pagination?.current_page}}" totalPages="{{myActivity?.data?.pagination?.last_page ?? null}}" hasMorePages="{{myActivity?.data?.pagination?.has_more_pages ?? false}}" class="mt-4 justify-center">
       <on event="onPageChange">
         <navigate path="/mypage/activity" :mergeQuery="true">
           <query page="{{$args[0]}}"/>

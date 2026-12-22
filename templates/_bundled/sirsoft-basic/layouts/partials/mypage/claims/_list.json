@@ -1391,7 +1391,7 @@
                 "currentPage": "{{claims.data?.pagination?.current_page}}",
                 "totalPages": "{{claims.data?.pagination?.last_page ?? null}}",
                 "hasMorePages": "{{claims.data?.pagination?.has_more_pages ?? false}}",
-                "className": "mt-4"
+                "className": "mt-4 justify-center"
             }
         }
     ]

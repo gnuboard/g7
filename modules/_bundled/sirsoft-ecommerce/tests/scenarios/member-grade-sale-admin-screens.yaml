@@ -172,7 +172,7 @@ effects:
   - member_grade_index_screen_16
   # 회원 상세 등급 탭은 탭 id 와 본문 id 가 같다
   - member_grade_index_screen_17
-  # @scenario 대시보드 회원 등급 카드는 등급 조회 권한이 없으면 그리지도 부르지도 않는다
+  # @scenario 대시보드 회원 등급 카드는 등급 조회 권한이 없으면 그리지 않고, 화면 진입 때 등급을 부른다
   - member_grade_index_screen_18
   # ko·en 키 구조가 같고 라우트 제목 키가 있다
   - member_grade_index_screen_19

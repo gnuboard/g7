@@ -386,7 +386,7 @@ Authorization: Bearer {YOUR_TOKEN}
 | 필드 | 설명 |
 | --- | --- |
 | tabs[] | `{key(문자열 ID), id, name(로케일 맵)}` 순서대로 |
-| sections[] | `{key, id, tab_key, type, type_label, title, content, initial_count, link_url, link_new_window, product_ids[], products[], coupon_ids[], coupons[], images{section_pc, section_mobile}}` — 위치·순서대로. `content` 는 운영자가 쓴 모양(원문 `<style>` + 접두사 없는 class)으로 되살린 HTML, `products[]` 는 `{product_id, product_code, name, thumbnail_url, selling_price, sales_status, sales_status_label, display_status, is_listable}`, `coupons[]` 는 `{coupon_id, name, benefit_formatted, issue_status}` |
+| sections[] | `{key, id, tab_key, type, type_label, title, content, initial_count, link_url, link_new_window, product_ids[], products[], coupon_ids[], coupons[], images{section_pc, section_mobile}}` — 위치·순서대로. `content` 는 운영자가 쓴 모양(원문 `<style>` + 접두사 없는 class)으로 되살린 HTML, `products[]` 는 `{product_id, product_code, name, thumbnail_url, selling_price, sales_status, sales_status_label, display_status, is_listable}`, `coupons[]` 는 `{coupon_id, name, benefit_formatted, target_type, issue_status}` |
 
 이미지 객체: `{id, hash, collection, original_filename, mime_type, size, download_url, preview_url, is_image}`.
 

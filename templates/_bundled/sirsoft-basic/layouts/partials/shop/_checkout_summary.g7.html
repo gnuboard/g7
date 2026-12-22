@@ -65,7 +65,10 @@
           <div data-if="{{_local.showDiscountDetails}}" class="ml-4 mt-2 space-y-1">
             <!-- 등급 배송비 혜택 — 「할인 합계」(summary.total_discount)에 들어 있으므로(4-H-3) 배송비 상세가 아니라 할인 상세에 둔다 -->
             <div data-if="{{(checkoutData.data.calculation?.summary?.grade_shipping_discount ?? 0) > 0}}" data-ref="checkout_grade_shipping_row" class="flex justify-between text-xs">
-              <span class="text-muted">{{checkoutData.data.calculation?.metadata?.user_grade_snapshot?.name ? $t('shop.sale.summary_grade_shipping_named', { grade: $localized(checkoutData.data.calculation?.metadata?.user_grade_snapshot?.name) }) : $t('shop.sale.summary_grade_shipping')}}</span>
+              <span class="flex min-w-0 items-center gap-1.5 text-muted">
+                <grade-emblem data-type="composite" data-if="{{!!checkoutData.data.calculation?.metadata?.user_grade_badge}}" name="{{checkoutData.data.calculation?.metadata?.user_grade_badge?.name}}" color="{{checkoutData.data.calculation?.metadata?.user_grade_badge?.badge_color}}" iconSpec="{{checkoutData.data.calculation?.metadata?.user_grade_badge?.badge_icon_spec}}" size="xs" textMode="initial" class="shrink-0"/>
+                <span class="min-w-0 wrap-anywhere">{{checkoutData.data.calculation?.metadata?.user_grade_snapshot?.name ? $t('shop.sale.summary_grade_shipping_named', { grade: $localized(checkoutData.data.calculation?.metadata?.user_grade_snapshot?.name) }) : $t('shop.sale.summary_grade_shipping')}}</span>
+              </span>
               <span class="text-red-600 dark:text-red-400">-{{checkoutData.data.calculation?.summary?.multi_currency?.[_global.preferredCurrency ?? _global.defaultCurrency]?.grade_shipping_discount_formatted ?? checkoutData.data.calculation?.summary?.grade_shipping_discount_formatted ?? '-'}}</span>
             </div>
             <!-- 판매가 할인 — 타임세일·기획전·등급 할인. 쿠폰과 따로 보인다(종류별 금액도 선택 통화로 보인다) -->
@@ -83,18 +86,27 @@
                 <span class="text-red-600 dark:text-red-400">-{{checkoutData.data.calculation?.summary?.multi_currency?.[_global.preferredCurrency ?? _global.defaultCurrency]?.exhibition_discount_formatted ?? checkoutData.data.calculation?.summary?.exhibition_discount_formatted ?? '-'}}</span>
               </div>
               <div data-if="{{(checkoutData.data.calculation?.summary?.grade_discount ?? 0) > 0}}" class="flex justify-between text-xs">
-                <span class="text-muted">{{checkoutData.data.calculation?.metadata?.user_grade_snapshot?.name ? $t('shop.sale.summary_grade_named', { grade: $localized(checkoutData.data.calculation?.metadata?.user_grade_snapshot?.name) }) : $t('shop.sale.summary_grade')}}</span>
+                <span class="flex min-w-0 items-center gap-1.5 text-muted">
+                  <grade-emblem data-type="composite" data-if="{{!!checkoutData.data.calculation?.metadata?.user_grade_badge}}" name="{{checkoutData.data.calculation?.metadata?.user_grade_badge?.name}}" color="{{checkoutData.data.calculation?.metadata?.user_grade_badge?.badge_color}}" iconSpec="{{checkoutData.data.calculation?.metadata?.user_grade_badge?.badge_icon_spec}}" size="xs" textMode="initial" class="shrink-0"/>
+                  <span class="min-w-0 wrap-anywhere">{{checkoutData.data.calculation?.metadata?.user_grade_snapshot?.name ? $t('shop.sale.summary_grade_named', { grade: $localized(checkoutData.data.calculation?.metadata?.user_grade_snapshot?.name) }) : $t('shop.sale.summary_grade')}}</span>
+                </span>
                 <span class="text-red-600 dark:text-red-400">-{{checkoutData.data.calculation?.summary?.multi_currency?.[_global.preferredCurrency ?? _global.defaultCurrency]?.grade_discount_formatted ?? checkoutData.data.calculation?.summary?.grade_discount_formatted ?? '-'}}</span>
               </div>
             </div>
             <div data-if="{{(checkoutData.data.calculation?.summary?.product_coupon_discount ?? 0) > 0}}" class="flex justify-between text-xs">
-              <span class="text-muted">$t:shop.cart.coupon_discount</span>
+              <span class="flex min-w-0 items-center gap-1 text-muted">
+                <icon name="tag" class="shrink-0 text-xs text-teal-600 dark:text-teal-400"/>
+                <span>$t:shop.cart.coupon_discount</span>
+              </span>
               <span class="text-red-600 dark:text-red-400">-{{checkoutData.data.calculation?.summary?.multi_currency?.[_global.preferredCurrency ?? _global.defaultCurrency]?.product_coupon_discount_formatted ?? '-'}}</span>
             </div>
             <!-- 적용된 상품 쿠폰 상세 리스트 -->
             <div data-if="{{(checkoutData.data.calculation?.promotions?.product_promotions?.coupons ?? []).length > 0}}" class="ml-4 mt-1 space-y-0.5">
               <div data-each="pCoupon in {{checkoutData.data.calculation?.promotions?.product_promotions?.coupons ?? []}}" class="flex justify-between text-xs">
-                <span class="min-w-0 text-muted wrap-anywhere mr-2">{{pCoupon.name}}{{pCoupon.auto_applied ? ' · ' + $t('shop.sale.auto_coupon_mark') : ''}}</span>
+                <span class="flex min-w-0 items-start gap-1 min-w-0 text-muted wrap-anywhere mr-2">
+                  <icon name="{{pCoupon.target_type === 'shipping_fee' ? 'truck' : (pCoupon.target_type === 'order_amount' ? 'receipt' : 'tag')}}" class="{{pCoupon.target_type === 'shipping_fee' ? 'shrink-0 text-xs mt-0.5 text-orange-600 dark:text-orange-400' : (pCoupon.target_type === 'order_amount' ? 'shrink-0 text-xs mt-0.5 text-blue-600 dark:text-blue-400' : 'shrink-0 text-xs mt-0.5 text-teal-600 dark:text-teal-400')}}"/>
+                  <span class="min-w-0 wrap-anywhere">{{pCoupon.name}}{{pCoupon.auto_applied ? ' · ' + $t('shop.sale.auto_coupon_mark') : ''}}</span>
+                </span>
                 <span class="text-red-600 dark:text-red-400 flex-shrink-0">-{{pCoupon.total_discount_formatted}}</span>
               </div>
             </div>
@@ -103,13 +115,19 @@
               <span class="text-red-600 dark:text-red-400">-{{checkoutData.data.calculation?.summary?.multi_currency?.[_global.preferredCurrency ?? _global.defaultCurrency]?.code_discount_formatted ?? '-'}}</span>
             </div>
             <div data-if="{{(checkoutData.data.calculation?.summary?.order_coupon_discount ?? 0) > 0}}" class="flex justify-between text-xs">
-              <span class="text-muted">$t:shop.cart.order_discount</span>
+              <span class="flex min-w-0 items-center gap-1 text-muted">
+                <icon name="receipt" class="shrink-0 text-xs text-blue-600 dark:text-blue-400"/>
+                <span>$t:shop.cart.order_discount</span>
+              </span>
               <span class="text-red-600 dark:text-red-400">-{{checkoutData.data.calculation?.summary?.multi_currency?.[_global.preferredCurrency ?? _global.defaultCurrency]?.order_coupon_discount_formatted ?? '-'}}</span>
             </div>
             <!-- 적용된 주문 쿠폰 상세 -->
             <div data-if="{{(checkoutData.data.calculation?.promotions?.order_promotions?.coupons ?? []).filter(c => c.target_type === 'order_amount').length > 0}}" class="ml-4 mt-1 space-y-0.5">
               <div data-each="oCoupon in {{(checkoutData.data.calculation?.promotions?.order_promotions?.coupons ?? []).filter(c => c.target_type === 'order_amount')}}" class="flex justify-between text-xs">
-                <span class="min-w-0 text-muted wrap-anywhere mr-2">{{oCoupon.name}}{{oCoupon.auto_applied ? ' · ' + $t('shop.sale.auto_coupon_mark') : ''}}</span>
+                <span class="flex min-w-0 items-start gap-1 min-w-0 text-muted wrap-anywhere mr-2">
+                  <icon name="{{oCoupon.target_type === 'shipping_fee' ? 'truck' : (oCoupon.target_type === 'order_amount' ? 'receipt' : 'tag')}}" class="{{oCoupon.target_type === 'shipping_fee' ? 'shrink-0 text-xs mt-0.5 text-orange-600 dark:text-orange-400' : (oCoupon.target_type === 'order_amount' ? 'shrink-0 text-xs mt-0.5 text-blue-600 dark:text-blue-400' : 'shrink-0 text-xs mt-0.5 text-teal-600 dark:text-teal-400')}}"/>
+                  <span class="min-w-0 wrap-anywhere">{{oCoupon.name}}{{oCoupon.auto_applied ? ' · ' + $t('shop.sale.auto_coupon_mark') : ''}}</span>
+                </span>
                 <span class="text-red-600 dark:text-red-400 flex-shrink-0">-{{oCoupon.total_discount_formatted}}</span>
               </div>
             </div>
@@ -139,7 +157,10 @@
             <!-- 적용된 배송비 쿠폰 상세 -->
             <div data-if="{{(checkoutData.data.calculation?.promotions?.order_promotions?.coupons ?? []).filter(c => c.target_type === 'shipping_fee').length > 0}}" class="ml-4 mt-1 space-y-0.5">
               <div data-each="sCoupon in {{(checkoutData.data.calculation?.promotions?.order_promotions?.coupons ?? []).filter(c => c.target_type === 'shipping_fee')}}" class="flex justify-between text-xs">
-                <span class="min-w-0 text-muted wrap-anywhere mr-2">{{sCoupon.name}}{{sCoupon.auto_applied ? ' · ' + $t('shop.sale.auto_coupon_mark') : ''}}</span>
+                <span class="flex min-w-0 items-start gap-1 min-w-0 text-muted wrap-anywhere mr-2">
+                  <icon name="{{sCoupon.target_type === 'shipping_fee' ? 'truck' : (sCoupon.target_type === 'order_amount' ? 'receipt' : 'tag')}}" class="{{sCoupon.target_type === 'shipping_fee' ? 'shrink-0 text-xs mt-0.5 text-orange-600 dark:text-orange-400' : (sCoupon.target_type === 'order_amount' ? 'shrink-0 text-xs mt-0.5 text-blue-600 dark:text-blue-400' : 'shrink-0 text-xs mt-0.5 text-teal-600 dark:text-teal-400')}}"/>
+                  <span class="min-w-0 wrap-anywhere">{{sCoupon.name}}{{sCoupon.auto_applied ? ' · ' + $t('shop.sale.auto_coupon_mark') : ''}}</span>
+                </span>
                 <span class="text-red-600 dark:text-red-400 flex-shrink-0">-{{sCoupon.total_discount_formatted}}</span>
               </div>
             </div>

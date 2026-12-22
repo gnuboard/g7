@@ -54,6 +54,7 @@ class UserGradeInfoListener implements HookListenerInterface
             'id' => (int) $grade->id,
             'name' => $grade->getLocalizedName(),
             'color' => $grade->badge_color,
+            'icon_spec' => $grade->badgeIcon(),
         ];
 
         return $data;

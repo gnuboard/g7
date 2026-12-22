@@ -5,12 +5,12 @@
 ## 제공 컴포넌트
 
 <!-- @generated:components START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
-컴포넌트 91개 (루트: `src/components`).
+컴포넌트 92개 (루트: `src/components`).
 
 | 분류 | 개수 |
 |---|---|
 | `basic` | 40개 |
-| `composite` | 44개 |
+| `composite` | 45개 |
 | `layout` | 5개 |
 | `overrides` | 2개 |
 <!-- @generated:components END -->

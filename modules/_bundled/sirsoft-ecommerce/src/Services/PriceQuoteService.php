@@ -354,13 +354,13 @@ class PriceQuoteService
     }
 
     /**
-     * 적용 규칙을 배지 목록으로 바꿉니다 (`{type, discount_display, discount_amount, label, grade_label, badge_text, ends_at, server_time}`).
+     * 적용 규칙을 배지 목록으로 바꿉니다 (`{type, discount_display, discount_amount, label, grade_label, grade_badge, badge_text, ends_at, server_time}`).
      *
      * 끝나는 시각이 있는 배지는 응답 순간의 서버 시각(`server_time`)을 함께 싣는다 — 상품 카드가 남은 시간을
      * 고객 기기 시계가 아니라 서버 시각으로 센다(상품 상세의 `server_time` 과 같은 기준).
      *
      * @param  array<int, array<string, mixed>>  $saleDiscounts  줄의 판매가 할인 기록
-     * @return array<int, array{type: string, discount_display: string, discount_amount: int|float, label: string, grade_label: string|null, badge_text: string|null, ends_at: string|null, server_time: string|null}> 배지
+     * @return array<int, array{type: string, discount_display: string, discount_amount: int|float, label: string, grade_label: string|null, grade_badge: array<string, mixed>|null, badge_text: string|null, ends_at: string|null, server_time: string|null}> 배지
      */
     private function badges(array $saleDiscounts): array
     {
@@ -372,7 +372,7 @@ class PriceQuoteService
                 // 그 규칙의 1개 할인액과 보일 방식 — 정액이 들면 금액(amount), 아니면 율(rate)
                 'discount_display' => ($entry['basis'] ?? null) === SaleDiscountRule::BASIS_FIXED || ($entry['grade_extra_basis'] ?? null) === SaleDiscountRule::BASIS_FIXED ? 'amount' : 'rate',
                 'discount_amount' => BaseMoney::tidy($entry['amount'] ?? 0),
-                // 규칙 이름(label)과, 등급이라서 받은 할인이면 그 등급 이름(grade_label)
+                // 규칙 이름(label)과, 등급이라서 받은 할인이면 그 등급 이름(grade_label)·엠블럼 값(grade_badge)
                 ...SaleDiscountLineLabel::of($entry),
                 'badge_text' => LocalizedValue::pick($entry['badge_text'] ?? null),
                 'ends_at' => $endsAt instanceof \DateTimeInterface ? $endsAt->format(DATE_ATOM) : ($endsAt !== null ? (string) $endsAt : null),

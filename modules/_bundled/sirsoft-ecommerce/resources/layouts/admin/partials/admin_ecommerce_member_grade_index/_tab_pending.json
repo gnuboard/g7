@@ -518,12 +518,25 @@
                                         },
                                         "children": [
                                             {
+                                                "type": "composite",
+                                                "name": "GradeEmblem",
+                                                "if": "{{!!row.grade}}",
+                                                "props": {
+                                                    "name": "{{$localized(row.grade?.name)}}",
+                                                    "color": "{{row.grade?.badge_color}}",
+                                                    "iconSpec": "{{row.grade?.badge_icon}}",
+                                                    "size": "sm",
+                                                    "namePlacement": "right"
+                                                }
+                                            },
+                                            {
                                                 "type": "basic",
                                                 "name": "Span",
+                                                "if": "{{!row.grade}}",
                                                 "props": {
                                                     "className": "ecommerce:text-gray-700 ecommerce:dark:text-gray-300"
                                                 },
-                                                "text": "{{row.grade ? $localized(row.grade.name) : '-'}}"
+                                                "text": "-"
                                             },
                                             {
                                                 "type": "basic",
@@ -534,12 +547,25 @@
                                                 }
                                             },
                                             {
+                                                "type": "composite",
+                                                "name": "GradeEmblem",
+                                                "if": "{{!!row.pending_grade}}",
+                                                "props": {
+                                                    "name": "{{$localized(row.pending_grade?.name)}}",
+                                                    "color": "{{row.pending_grade?.badge_color}}",
+                                                    "iconSpec": "{{row.pending_grade?.badge_icon}}",
+                                                    "size": "sm",
+                                                    "namePlacement": "right"
+                                                }
+                                            },
+                                            {
                                                 "type": "basic",
                                                 "name": "Span",
+                                                "if": "{{!row.pending_grade}}",
                                                 "props": {
                                                     "className": "ecommerce:font-medium ecommerce:text-gray-900 ecommerce:dark:text-white"
                                                 },
-                                                "text": "{{row.pending_grade ? $localized(row.pending_grade.name) : '-'}}"
+                                                "text": "-"
                                             },
                                             {
                                                 "type": "basic",

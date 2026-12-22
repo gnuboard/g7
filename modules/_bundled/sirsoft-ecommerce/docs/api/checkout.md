@@ -116,7 +116,7 @@ _단건 응답: `data` 객체의 필드 (`CheckoutDataService::buildResponseData
 | allowed_payment_methods | string[] | `["card","dbank"]` | 결제 통화에서 고를 수 있는 결제수단 id. 결제수단 화이트리스트를 필터 훅 `sirsoft-ecommerce.checkout.filter_payment_methods_for_currency` 로 거른 결과이고, 템플릿이 결제수단 버튼을 이 목록으로 거른다. 주문 생성 검증(`POST /user/orders` 의 `payment_method`)과 같은 판정이다 |
 | no_earn_payment_methods | string[] | `[]` | 고르면 구매 적립을 하지 않는 결제수단 id 목록 (환경설정 「마일리지」). 화면은 결제수단을 바꿀 때마다 `PUT /checkout` 에 `payment_method` 를 실어 다시 계산하고, 이 수단이면 적립 예정을 숨긴다 |
 | guest_privacy_consent | object\|null | `{"required":true,"text":"수집 항목: …"}` | 비회원에게 동의를 받을 개인정보 수집·이용 글. `text` 는 요청 언어로 고른 일반 글자(HTML 아님). 회원이거나 운영자가 글을 적지 않았으면 `null` 이고 동의를 묻지 않는다 |
-| auto_coupon_opt_outs | array | `[{"coupon_id":12,"name":"전 회원 1,000원 할인"}]` | 고객이 끈 자동 적용 쿠폰(1.5.0). 임시 주문에 저장된 끄기 목록을 쿠폰 이름과 함께 싣는다 — 끈 쿠폰은 계산 결과에서 빠지므로 화면이 이 목록으로 「사용 안 함」 줄을 그려 다시 켤 수 있게 한다. 지워진 쿠폰은 빠진다 |
+| auto_coupon_opt_outs | array | `[{"coupon_id":12,"name":"전 회원 1,000원 할인","target_type":"order_amount"}]` | 고객이 끈 자동 적용 쿠폰(1.5.0). 임시 주문에 저장된 끄기 목록을 쿠폰 이름과 함께 싣는다 — 끈 쿠폰은 계산 결과에서 빠지므로 화면이 이 목록으로 「사용 안 함」 줄을 그려 다시 켤 수 있게 한다. 지워진 쿠폰은 빠진다 |
 | auto_coupon_opt_out_ids | integer[] | `[12]` | `auto_coupon_opt_outs` 의 `coupon_id` 만 모은 목록(1.5.0) |
 | payment_method_discount | object\|null | `{"payment_method":"dbank","amount":500,"amount_formatted":"500원"}` | 고른 결제수단 때문에 붙은 할인 합계(1.5.0) — 줄별 적용 판매가 할인 가운데 규칙 조건에 결제수단이 걸린 것과, 조건에 결제수단이 걸린 자동 적용 쿠폰(상품·주문·배송비 쿠폰)의 할인액을 더한다. 결제수단을 고르지 않았거나 그런 할인이 없으면 `null`. 화면은 결제수단 카드 아래 「무통장입금 결제 시 500원 추가 할인」 을 보인다 |
 | order_fields | object | — | 주문서 항목 설정. 운영자가 주문 설정의 「주문서 항목」 표에서 정한 값으로, 화면이 이 값대로 칸을 그린다. 조회와 다시 계산 응답이 같은 값을 싣는다 |
@@ -549,7 +549,7 @@ _단건 응답: `data` 객체의 필드. GET `/api/modules/sirsoft-ecommerce/che
 | allowed_payment_methods | string[] | `["card","dbank"]` | 결제 통화에서 고를 수 있는 결제수단 id (조회 응답과 같은 판정) |
 | no_earn_payment_methods | string[] | `[]` | 고르면 구매 적립을 하지 않는 결제수단 id 목록 (환경설정 「마일리지」). 화면은 결제수단을 바꿀 때마다 `PUT /checkout` 에 `payment_method` 를 실어 다시 계산하고, 이 수단이면 적립 예정을 숨긴다 |
 | guest_privacy_consent | object\|null | `{"required":true,"text":"수집 항목: …"}` | 비회원에게 동의를 받을 개인정보 수집·이용 글. `text` 는 요청 언어로 고른 일반 글자(HTML 아님). 회원이거나 운영자가 글을 적지 않았으면 `null` 이고 동의를 묻지 않는다 |
-| auto_coupon_opt_outs | array | `[{"coupon_id":12,"name":"전 회원 1,000원 할인"}]` | 고객이 끈 자동 적용 쿠폰(1.5.0). 임시 주문에 저장된 끄기 목록을 쿠폰 이름과 함께 싣는다 — 끈 쿠폰은 계산 결과에서 빠지므로 화면이 이 목록으로 「사용 안 함」 줄을 그려 다시 켤 수 있게 한다. 지워진 쿠폰은 빠진다 |
+| auto_coupon_opt_outs | array | `[{"coupon_id":12,"name":"전 회원 1,000원 할인","target_type":"order_amount"}]` | 고객이 끈 자동 적용 쿠폰(1.5.0). 임시 주문에 저장된 끄기 목록을 쿠폰 이름과 함께 싣는다 — 끈 쿠폰은 계산 결과에서 빠지므로 화면이 이 목록으로 「사용 안 함」 줄을 그려 다시 켤 수 있게 한다. 지워진 쿠폰은 빠진다 |
 | auto_coupon_opt_out_ids | integer[] | `[12]` | `auto_coupon_opt_outs` 의 `coupon_id` 만 모은 목록(1.5.0) |
 | payment_method_discount | object\|null | `{"payment_method":"dbank","amount":500,"amount_formatted":"500원"}` | 고른 결제수단 때문에 붙은 할인 합계(1.5.0) — 줄별 적용 판매가 할인 가운데 규칙 조건에 결제수단이 걸린 것과, 조건에 결제수단이 걸린 자동 적용 쿠폰(상품·주문·배송비 쿠폰)의 할인액을 더한다. 결제수단을 고르지 않았거나 그런 할인이 없으면 `null`. 화면은 결제수단 카드 아래 「무통장입금 결제 시 500원 추가 할인」 을 보인다 |
 | order_fields | object | — | 주문서 항목 설정. 운영자가 주문 설정의 「주문서 항목」 표에서 정한 값으로, 화면이 이 값대로 칸을 그린다. 조회와 다시 계산 응답이 같은 값을 싣는다 |

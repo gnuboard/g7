@@ -900,16 +900,17 @@
                                         "text": "-"
                                     },
                                     {
-                                        "type": "basic",
-                                        "name": "Span",
+                                        "type": "composite",
+                                        "name": "GradeEmblem",
                                         "if": "{{!!row.user_grade?.name}}",
                                         "props": {
-                                            "className": "ecommerce:inline-flex ecommerce:items-center ecommerce:px-2 ecommerce:py-0.5 ecommerce:rounded-full ecommerce:text-xs ecommerce:font-medium ecommerce:whitespace-nowrap ecommerce:text-white",
-                                            "style": {
-                                                "backgroundColor": "{{row.user_grade?.color || '#6b7280'}}"
-                                            }
-                                        },
-                                        "text": "{{row.user_grade?.name}}"
+                                            "name": "{{row.user_grade?.name}}",
+                                            "color": "{{row.user_grade?.color}}",
+                                            "iconSpec": "{{row.user_grade?.icon_spec}}",
+                                            "size": "sm",
+                                            "namePlacement": "right",
+                                            "nameClassName": "ecommerce:text-xs"
+                                        }
                                     }
                                 ]
                             },

@@ -385,6 +385,18 @@
                                                 "children": [
                                                     {
                                                         "type": "composite",
+                                                        "name": "GradeEmblem",
+                                                        "if": "{{!!row.min_grade_name}}",
+                                                        "props": {
+                                                            "name": "{{row.min_grade_name}}",
+                                                            "color": "{{row.min_grade_badge?.badge_color}}",
+                                                            "iconSpec": "{{row.min_grade_badge?.badge_icon_spec}}",
+                                                            "size": "xs",
+                                                            "textMode": "initial"
+                                                        }
+                                                    },
+                                                    {
+                                                        "type": "composite",
                                                         "name": "Badge",
                                                         "if": "{{!!row.min_grade_name}}",
                                                         "props": {

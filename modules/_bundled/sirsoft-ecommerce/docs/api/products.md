@@ -71,7 +71,7 @@
 | multi_currency_sale_discount_amount | object | `{"KRW":{"price":4000,…}}` | 통화별 1개당 할인액 맵(1.5.0) |
 | sale_badges | array | `[{"type":"timesale","label":"주말 세일","ends_at":"…"}]` | 적용된 할인 배지 — `type` 은 `timesale`·`exhibition`·`grade`(1.5.0) |
 | multi_currency_sale_price | object | `{"KRW":{"price":16000,…}}` | 통화별 할인가 맵(1.5.0) |
-| grade_restriction | object\|null | `null` | 등급 전용 상품이면 `{min_grade_name, mode, purchasable}`, 아니면 `null`(1.5.0) |
+| grade_restriction | object\|null | `null` | 등급 전용 상품이면 `{min_grade_name, min_grade_badge, mode, purchasable}`, 아니면 `null`(1.5.0) |
 | base_price | number | `20000` | 할인 전 금액 — 판매가에 기본 옵션 추가금을 더한 값(1.5.0). `sale_price`·`coupon_price` 도 기본 옵션 1개 기준이다 |
 | coupon_price | number | `15300` | 가진 쿠폰과 자동 적용 쿠폰을 가장 유리하게 쓴 1개 금액(1.5.0). 쓸 쿠폰이 없으면 `sale_price` 와 같다. 배송비 쿠폰과 「상품 화면 표시」를 끈 쿠폰은 넣지 않는다 |
 | coupon_discount_amount | number | `700` | `sale_price` − `coupon_price` (1.5.0) |
@@ -2920,7 +2920,7 @@ _목록 응답: `data.data[]` 배열 항목의 필드 + `data.pagination`._
 | multi_currency_sale_discount_amount | object | `{"KRW":{"price":2000,"formatted":"2,000원","is_default":tr…` | 통화별 1개당 판매가 할인액 맵 (통화코드 → {price, formatted, is_default, editable}) (1.5.0) |
 | sale_badges | array | `[{"type":"exhibition","discount_display":"amount","discou…` | 적용된 판매가 할인 배지 목록 — 항목별 `type`(`timesale`·`exhibition`·`grade`)·`discount_display`·`discount_amount`·`label`·`ends_at`·`server_time`. 할인이 없으면 빈 배열 (1.5.0) |
 | multi_currency_sale_price | object | `{"KRW":{"price":18000,"formatted":"18,000원","is_default":…` | 통화별 할인가(`sale_price`) 맵 (통화코드 → {price, formatted, is_default, editable}) (1.5.0) |
-| grade_restriction | object | `{"min_grade_name":"E2E-1008 골드","mode":"visible_locked","…` | 등급 전용 상품이면 `{min_grade_name, mode, purchasable}`(`purchasable` 은 보는 사람 기준 구매 가능 여부), 아니면 null (1.5.0) |
+| grade_restriction | object | `{"min_grade_name":"E2E-1008 골드","mode":"visible_locked","…` | 등급 전용 상품이면 `{min_grade_name, min_grade_badge, mode, purchasable}`(`purchasable` 은 보는 사람 기준 구매 가능 여부), 아니면 null (1.5.0) |
 | safe_stock_quantity | integer | `18` | 안전재고 수량 (이 값 미만이면 재고 부족으로 표시) |
 | is_below_safe_stock | boolean | `false` | below safe stock 여부 |
 | sales_status | string | `on_sale` | 판매상태 값 (on_sale 판매중 / suspended 판매중지 / sold_out 품절 / coming_soon 출시예정) |
@@ -3133,7 +3133,7 @@ Authorization: Bearer {YOUR_TOKEN}   (optional.sanctum: 비회원은 헤더 생�
 | multi_currency_sale_discount_amount | object | `{"KRW":{"price":2000,"formatted":"2,000원","is_default":tr…` | 통화별 1개당 판매가 할인액 맵 (통화코드 → {price, formatted, is_default, editable}) (1.5.0) |
 | sale_badges | array | `[{"type":"exhibition","discount_display":"amount","discou…` | 적용된 판매가 할인 배지 목록 — 항목별 `type`(`timesale`·`exhibition`·`grade`)·`discount_display`·`discount_amount`·`label`·`ends_at`·`server_time`. 할인이 없으면 빈 배열 (1.5.0) |
 | multi_currency_sale_price | object | `{"KRW":{"price":18000,"formatted":"18,000원","is_default":…` | 통화별 할인가(`sale_price`) 맵 (통화코드 → {price, formatted, is_default, editable}) (1.5.0) |
-| grade_restriction | object | `{"min_grade_name":"E2E-1008 골드","mode":"visible_locked","…` | 등급 전용 상품이면 `{min_grade_name, mode, purchasable}`(`purchasable` 은 보는 사람 기준 구매 가능 여부), 아니면 null (1.5.0) |
+| grade_restriction | object | `{"min_grade_name":"E2E-1008 골드","mode":"visible_locked","…` | 등급 전용 상품이면 `{min_grade_name, min_grade_badge, mode, purchasable}`(`purchasable` 은 보는 사람 기준 구매 가능 여부), 아니면 null (1.5.0) |
 | safe_stock_quantity | integer | `18` | 안전재고 수량 (이 값 미만이면 재고 부족으로 표시) |
 | is_below_safe_stock | boolean | `false` | below safe stock 여부 |
 | sales_status | string | `on_sale` | 판매상태 값 (on_sale 판매중 / suspended 판매중지 / sold_out 품절 / coming_soon 출시예정) |
@@ -3297,7 +3297,7 @@ Authorization: Bearer {YOUR_TOKEN}   (optional.sanctum: 비회원은 헤더 생�
 | multi_currency_sale_discount_amount | object | `{"KRW":{"price":0,"formatted":"0원","is_default":true,"edi…` | 통화별 1개당 판매가 할인액 맵 (통화코드 → {price, formatted, is_default, editable}) (1.5.0) |
 | sale_badges | array | `[]` | 적용된 판매가 할인 배지 목록 — 항목별 `type`(`timesale`·`exhibition`·`grade`)·`discount_display`·`discount_amount`·`label`·`ends_at`·`server_time`. 할인이 없으면 빈 배열 (1.5.0) |
 | multi_currency_sale_price | object | `{"KRW":{"price":31000,"formatted":"31,000원","is_default":…` | 통화별 할인가(`sale_price`) 맵 (통화코드 → {price, formatted, is_default, editable}) (1.5.0) |
-| grade_restriction | null | `null` | 등급 전용 상품이면 `{min_grade_name, mode, purchasable}`(`purchasable` 은 보는 사람 기준 구매 가능 여부), 아니면 null (1.5.0) |
+| grade_restriction | null | `null` | 등급 전용 상품이면 `{min_grade_name, min_grade_badge, mode, purchasable}`(`purchasable` 은 보는 사람 기준 구매 가능 여부), 아니면 null (1.5.0) |
 | safe_stock_quantity | integer | `14` | 안전재고 수량 (이 값 미만이면 재고 부족으로 표시) |
 | is_below_safe_stock | boolean | `false` | below safe stock 여부 |
 | sales_status | string | `on_sale` | 판매상태 값 (on_sale 판매중 / suspended 판매중지 / sold_out 품절 / coming_soon 출시예정) |
@@ -3461,7 +3461,7 @@ Accept: application/json
 | multi_currency_sale_discount_amount | object | `{"KRW":{"price":0,"formatted":"0원","is_default":true,"edi…` | 통화별 1개당 판매가 할인액 맵 (통화코드 → {price, formatted, is_default, editable}) (1.5.0) |
 | sale_badges | array | `[]` | 적용된 판매가 할인 배지 목록 — 항목별 `type`(`timesale`·`exhibition`·`grade`)·`discount_display`·`discount_amount`·`label`·`ends_at`·`server_time`. 할인이 없으면 빈 배열 (1.5.0) |
 | multi_currency_sale_price | object | `{"KRW":{"price":3000,"formatted":"3,000원","is_default":tr…` | 통화별 할인가(`sale_price`) 맵 (통화코드 → {price, formatted, is_default, editable}) (1.5.0) |
-| grade_restriction | null | `null` | 등급 전용 상품이면 `{min_grade_name, mode, purchasable}`(`purchasable` 은 보는 사람 기준 구매 가능 여부), 아니면 null (1.5.0) |
+| grade_restriction | null | `null` | 등급 전용 상품이면 `{min_grade_name, min_grade_badge, mode, purchasable}`(`purchasable` 은 보는 사람 기준 구매 가능 여부), 아니면 null (1.5.0) |
 | stock_quantity | integer | `38` | 재고 수량 (옵션 있으면 옵션 합계) |
 | safe_stock_quantity | integer | `15` | 안전재고 수량 |
 | is_below_safe_stock | boolean | `false` | below safe stock 여부 |
@@ -3673,7 +3673,7 @@ _단건 응답: `data` 객체의 필드._
 | multi_currency_sale_discount_amount | object | `{"KRW":{"price":0,"formatted":"0원","is_default":true,"edi…` | 통화별 1개당 판매가 할인액 맵 (통화코드 → {price, formatted, is_default, editable}) (1.5.0) |
 | sale_badges | array | `[]` | 적용된 판매가 할인 배지 목록 — 항목별 `type`(`timesale`·`exhibition`·`grade`)·`discount_display`·`discount_amount`·`label`·`ends_at`·`server_time`. 할인이 없으면 빈 배열 (1.5.0) |
 | multi_currency_sale_price | object | `{"KRW":{"price":2000,"formatted":"2,000원","is_default":tr…` | 통화별 할인가(`sale_price`) 맵 (통화코드 → {price, formatted, is_default, editable}) (1.5.0) |
-| grade_restriction | null | `null` | 등급 전용 상품이면 `{min_grade_name, mode, purchasable}`(`purchasable` 은 보는 사람 기준 구매 가능 여부), 아니면 null (1.5.0) |
+| grade_restriction | null | `null` | 등급 전용 상품이면 `{min_grade_name, min_grade_badge, mode, purchasable}`(`purchasable` 은 보는 사람 기준 구매 가능 여부), 아니면 null (1.5.0) |
 | server_time | string | `2026-12-21T03:16:52+00:00` | 서버 현재 시각 (Y-m-d H:i:s) |
 | upcoming_time_sale | null | `null` | 곧 시작할 타임세일 `{id, name, starts_at, starts_at_display, notify_enabled, subscribed}`(1.5.0, `subscribed` = 로그인 회원의 시작 알림 신청 여부). 예정 세일이 없으면 null |
 | time_sale_quota | object\|null | `{"time_sale_id":12,"quota":50,"remaining":3,"sold_out":false}` | 진행 중인 한정 수량 타임세일의 수량 상태 `{time_sale_id, quota, remaining, sold_out}`(1.5.0). 한정 수량 세일이 없으면 null — 다 팔리면 세일가가 빠진다 |

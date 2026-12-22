@@ -213,7 +213,7 @@
               </a>
             </div>
           </div>
-          <!-- 회원 등급 카드 — 등급별 회원 수와 변경 대기 건수. 등급 조회 권한(member-grades.read)이 없으면 그리지 않는다(데이터소스도 부르지 않는다).
+          <!-- 회원 등급 카드 — 등급별 회원 수와 변경 대기 건수. 등급 조회 권한(member-grades.read)이 없으면 그리지 않는다.
             변경 대기가 0건이면 승인 링크를 숨긴다. 받기에 실패하면 오류 문구와 [다시 시도]를 보인다 -->
           <div data-ref="member_grades_card" data-if="{{(current_user?.data?.permissions ?? []).some(p =&gt; (p?.identifier ?? p) === 'sirsoft-ecommerce.member-grades.read')}}" class="ecommerce:bg-slate-100 ecommerce:dark:bg-slate-800 ecommerce:p-4 ecommerce:rounded-xl ecommerce:h-full ecommerce:flex ecommerce:flex-col">
             <responsive on="768-" class="ecommerce:bg-slate-100 ecommerce:dark:bg-slate-800 ecommerce:p-6 ecommerce:rounded-2xl ecommerce:h-full ecommerce:flex ecommerce:flex-col"/>
@@ -237,7 +237,7 @@
             </div>
             <ul data-ref="member_grades_card_list" data-if="{{_global.ecommerceMemberGradesFailed !== true}}" class="ecommerce:divide-y ecommerce:divide-slate-200 ecommerce:dark:divide-slate-700">
               <li data-each="g, i in [...(commerce_member_grades?.data?.data ?? [])].sort((a, b) =&gt; (b.rank ?? 0) - (a.rank ?? 0))" data-ref="member_grades_card_row_{{i}}" class="ecommerce-flex-between ecommerce:py-2 ecommerce:gap-2">
-                <badge data-type="composite" size="sm" customColor="{{g.badge_color ?? '#6B7280'}}" customColorStyle="solid">{{g.localized_name}}</badge>
+                <grade-emblem data-type="composite" name="{{g.localized_name}}" color="{{g.badge_color}}" iconSpec="{{g.badge_icon}}" size="sm" namePlacement="right"/>
                 <span class="ecommerce:text-sm ecommerce:font-medium ecommerce:text-slate-900 ecommerce:dark:text-white ecommerce:tabular-nums">$t:sirsoft-ecommerce.admin.dashboard.member_grades.count|count={{Number(g.member_count ?? 0).toLocaleString()}}</span>
               </li>
             </ul>
@@ -336,9 +336,10 @@
       </on-code>
     </error-handling>
   </data-source>
-  <!-- 회원 등급 카드 — 등급 목록 API(등급별 회원 수·변경 대기 건수)를 그대로 쓴다. 등급 조회 권한이 없으면 부르지 않고, 403 은 삼킨다.
+  <!-- 회원 등급 카드 — 등급 목록 API(등급별 회원 수·변경 대기 건수)를 그대로 쓴다. 등급 조회 권한이 없을 때의 403 은 삼킨다.
+    데이터소스 조건은 화면 진입 때 고르고 그때는 `current_user` 응답이 아직 없으므로, 권한을 조건(`if`)으로 걸지 않는다 — 걸면 권한이 있어도 부르지 않아 카드가 흐린 채 멈춘다.
     그 밖의 실패는 카드에 오류와 [다시 시도]를 띄우도록 전역 깃발을 세운다 -->
-  <data-source id="commerce_member_grades" type="api" endpoint="/api/modules/sirsoft-ecommerce/admin/member-grades" method="GET" :auto_fetch="true" :auth_required="true" loading_strategy="progressive" if="{{(current_user?.data?.permissions ?? []).some(p =&gt; (p?.identifier ?? p) === 'sirsoft-ecommerce.member-grades.read')}}">
+  <data-source id="commerce_member_grades" type="api" endpoint="/api/modules/sirsoft-ecommerce/admin/member-grades" method="GET" :auto_fetch="true" :auth_required="true" loading_strategy="progressive">
     <fallback>
       <field name="data">
         <field name="data" :value="[]"/>

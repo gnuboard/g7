@@ -1140,6 +1140,57 @@
         }
       },
       {
+        "name": "GradeEmblem",
+        "type": "composite",
+        "description": "회원등급 엠블럼 — 등급 배지 아이콘을 등급 색 원판에 크게 그리고, 아이콘이 없거나 깨지면 등급 문구를 같은 원판에 그린다",
+        "path": "src/components/composite/GradeEmblem.tsx",
+        "props": {
+          "name": {
+            "type": "string",
+            "required": false,
+            "description": "등급 이름 (현재 언어)"
+          },
+          "color": {
+            "type": "string",
+            "required": false,
+            "description": "등급 색 (#RRGGBB)"
+          },
+          "iconSpec": {
+            "type": "object",
+            "required": false,
+            "description": "등급 배지 아이콘 badge_icon_spec ({type:'class',value} | {type:'image',url} | {type:'svg',value})"
+          },
+          "size": {
+            "type": "string",
+            "required": false,
+            "default": "md",
+            "description": "원판 크기 — xs 20 · sm 28 · md 40 · lg 56 · xl 80px"
+          },
+          "textMode": {
+            "type": "string",
+            "required": false,
+            "default": "full",
+            "description": "아이콘이 없을 때 원판 글자 — full(등급 이름 전체) | initial(첫 글자, 이름이 옆에 있는 자리)"
+          },
+          "namePlacement": {
+            "type": "string",
+            "required": false,
+            "default": "none",
+            "description": "아이콘 옆 등급 이름 자리 — none | right | below. 원판에 이름 전체가 들어가면 되풀이하지 않는다"
+          },
+          "nameClassName": {
+            "type": "string",
+            "required": false,
+            "description": "이름 글자 클래스"
+          },
+          "className": {
+            "type": "string",
+            "required": false,
+            "description": "사용자 정의 클래스"
+          }
+        }
+      },
+      {
         "name": "MenuIconField",
         "type": "composite",
         "description": "관리자 메뉴 아이콘 입력 필드 — 미리보기·유형 라벨 + 선택/직접 입력/업로드/SVG 코드 탭. 값은 icon_spec 객체",

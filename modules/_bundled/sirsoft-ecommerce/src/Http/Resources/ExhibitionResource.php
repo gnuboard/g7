@@ -146,6 +146,7 @@ class ExhibitionResource extends BaseApiResource
                 'coupon_id' => (int) $link->coupon_id,
                 'name' => $link->coupon->getLocalizedName(),
                 'benefit_formatted' => $link->coupon->benefit_formatted,
+                'target_type' => $link->coupon->target_type?->value,
                 'issue_status' => $link->coupon->issue_status?->value,
             ])->values()->all(),
             'images' => [

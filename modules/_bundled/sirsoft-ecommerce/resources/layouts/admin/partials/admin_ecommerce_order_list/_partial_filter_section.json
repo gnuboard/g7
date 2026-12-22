@@ -2109,6 +2109,17 @@
                                             }
                                         },
                                         {
+                                            "type": "composite",
+                                            "name": "GradeEmblem",
+                                            "props": {
+                                                "name": "{{grade.name}}",
+                                                "color": "{{grade.color}}",
+                                                "iconSpec": "{{grade.icon}}",
+                                                "size": "xs",
+                                                "textMode": "initial"
+                                            }
+                                        },
+                                        {
                                             "type": "basic",
                                             "name": "Span",
                                             "text": "{{grade.name}}"

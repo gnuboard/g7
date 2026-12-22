@@ -23,13 +23,16 @@
     <ul class="divide-y divide-gray-100 dark:divide-gray-700">
       <!-- 적용 중인 자동 쿠폰 — 쿠폰 ID 하나에 한 줄(상품 쿠폰이 여러 줄에 붙어도) -->
       <li data-each="autoCoupon in {{[...(checkoutData?.data?.calculation?.promotions?.product_promotions?.coupons ?? []), ...(checkoutData?.data?.calculation?.promotions?.order_promotions?.coupons ?? [])].filter(c => c.auto_applied).filter((c, i, arr) => arr.findIndex(x => x.coupon_id === c.coupon_id) === i)}}" data-testid="checkout-auto-coupon-{{autoCoupon.coupon_id}}" class="flex items-center justify-between gap-3 py-2">
-        <span class="min-w-0 flex-1 text-sm text-gray-900 dark:text-white wrap-anywhere">{{autoCoupon.name}}</span>
+        <span class="flex min-w-0 flex-1 items-start gap-1 text-sm text-gray-900 dark:text-white wrap-anywhere">
+          <icon name="{{autoCoupon.target_type === 'shipping_fee' ? 'truck' : (autoCoupon.target_type === 'order_amount' ? 'receipt' : 'tag')}}" class="{{autoCoupon.target_type === 'shipping_fee' ? 'shrink-0 text-xs mt-0.5 text-orange-600 dark:text-orange-400' : (autoCoupon.target_type === 'order_amount' ? 'shrink-0 text-xs mt-0.5 text-blue-600 dark:text-blue-400' : 'shrink-0 text-xs mt-0.5 text-teal-600 dark:text-teal-400')}}"/>
+          <span class="min-w-0 wrap-anywhere">{{autoCoupon.name}}</span>
+        </span>
         <span class="shrink-0 text-sm font-medium text-red-600 dark:text-red-400">-{{autoCoupon.total_discount_formatted ?? ''}}</span>
         <button type="button" role="switch" aria-checked="true" aria-label="$t:shop.sale.auto_coupon_use|name={{autoCoupon.name}}" disabled="{{!!_local.checkoutRecalculating}}" class="relative inline-flex h-6 w-11 shrink-0 items-center justify-start p-0.5 rounded-full transition-colors bg-blue-600 dark:bg-blue-500 cursor-pointer disabled:opacity-50">
           <on type="click">
             <!-- 끈다 — 끈 쿠폰 ID 를 주문서 상태에 넣고 이름을 남긴 뒤 다시 계산한다 -->
             <sequence>
-              <set-state target="local" checkout="{{Object.assign({}, _local.checkout, { auto_coupon_opt_outs: [...(_local.checkout?.auto_coupon_opt_outs ?? []).filter(id => id !== autoCoupon.coupon_id), autoCoupon.coupon_id] })}}" autoCouponOffList="{{[...(_local.autoCouponOffList ?? []).filter(o => o.coupon_id !== autoCoupon.coupon_id), { coupon_id: autoCoupon.coupon_id, name: autoCoupon.name }]}}" :checkoutRecalculating="true"/>
+              <set-state target="local" checkout="{{Object.assign({}, _local.checkout, { auto_coupon_opt_outs: [...(_local.checkout?.auto_coupon_opt_outs ?? []).filter(id => id !== autoCoupon.coupon_id), autoCoupon.coupon_id] })}}" autoCouponOffList="{{[...(_local.autoCouponOffList ?? []).filter(o => o.coupon_id !== autoCoupon.coupon_id), { coupon_id: autoCoupon.coupon_id, name: autoCoupon.name, target_type: autoCoupon.target_type }]}}" :checkoutRecalculating="true"/>
               <api-call target="/api/modules/sirsoft-ecommerce/checkout" auth_mode="optional" method="PUT" body="{{_local.checkout}}">
                 <success>
                   <update-data-source dataSourceId="checkoutData" data="{{response}}"/>
@@ -51,7 +54,10 @@
       </li>
       <!-- 끈 자동 쿠폰 — 다시 켤 수 있다 -->
       <li data-each="offCoupon in {{(_local.autoCouponOffList ?? []).filter(o => ![...(checkoutData?.data?.calculation?.promotions?.product_promotions?.coupons ?? []), ...(checkoutData?.data?.calculation?.promotions?.order_promotions?.coupons ?? [])].some(c => c.auto_applied &amp;&amp; c.coupon_id === o.coupon_id))}}" data-testid="checkout-auto-coupon-off-{{offCoupon.coupon_id}}" class="flex items-center justify-between gap-3 py-2">
-        <span class="min-w-0 flex-1 text-sm text-muted wrap-anywhere line-through">{{offCoupon.name}}</span>
+        <span class="flex min-w-0 flex-1 items-start gap-1 text-sm text-muted wrap-anywhere line-through">
+          <icon name="{{offCoupon.target_type === 'shipping_fee' ? 'truck' : (offCoupon.target_type === 'order_amount' ? 'receipt' : 'tag')}}" class="{{offCoupon.target_type === 'shipping_fee' ? 'shrink-0 text-xs mt-0.5 text-orange-600 dark:text-orange-400' : (offCoupon.target_type === 'order_amount' ? 'shrink-0 text-xs mt-0.5 text-blue-600 dark:text-blue-400' : 'shrink-0 text-xs mt-0.5 text-teal-600 dark:text-teal-400')}}"/>
+          <span class="min-w-0 wrap-anywhere">{{offCoupon.name}}</span>
+        </span>
         <span class="shrink-0 text-xs text-muted">$t:shop.sale.auto_coupon_off</span>
         <button type="button" role="switch" aria-checked="false" aria-label="$t:shop.sale.auto_coupon_use|name={{offCoupon.name}}" disabled="{{!!_local.checkoutRecalculating}}" class="relative inline-flex h-6 w-11 shrink-0 items-center justify-start p-0.5 rounded-full transition-colors bg-gray-300 dark:bg-gray-600 cursor-pointer disabled:opacity-50">
           <on type="click">

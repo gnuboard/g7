@@ -33,6 +33,8 @@ class MemberGradeResource extends BaseApiResource
             'rank' => (int) $grade->rank,
             'badge_color' => $grade->badge_color,
             'badge_icon_spec' => $grade->badge_icon_spec,
+            // 화면에 그리는 값 — 저장값(badge_icon_spec)은 수정 폼이 그대로 되돌려 보내는 왕복용이라 표시 주소가 없을 수 있다
+            'badge_icon' => $grade->badgeIcon(),
             'benefit_text' => $grade->benefit_text,
             'is_signup_default' => (bool) $grade->is_signup_default,
             'is_invite_only' => (bool) $grade->is_invite_only,

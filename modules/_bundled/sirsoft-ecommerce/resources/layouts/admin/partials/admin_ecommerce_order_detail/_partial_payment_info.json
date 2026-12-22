@@ -362,9 +362,23 @@
                                                     "type": "basic",
                                                     "name": "Span",
                                                     "props": {
-                                                        "className": "ecommerce-text-muted"
+                                                        "className": "ecommerce:flex ecommerce:min-w-0 ecommerce:items-center ecommerce:gap-1 ecommerce-text-muted"
                                                     },
-                                                    "text": "$t:sirsoft-ecommerce.admin.order.detail.modal.cancel.shipping_coupon_discount"
+                                                    "children": [
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Icon",
+                                                            "props": {
+                                                                "name": "truck",
+                                                                "className": "ecommerce:shrink-0 ecommerce:text-xs ecommerce:text-orange-600 ecommerce:dark:text-orange-400"
+                                                            }
+                                                        },
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Span",
+                                                            "text": "$t:sirsoft-ecommerce.admin.order.detail.modal.cancel.shipping_coupon_discount"
+                                                        }
+                                                    ]
                                                 },
                                                 {
                                                     "type": "basic",
@@ -561,6 +575,14 @@
                                                             "children": [
                                                                 {
                                                                     "type": "basic",
+                                                                    "name": "Icon",
+                                                                    "props": {
+                                                                        "name": "tag",
+                                                                        "className": "ecommerce:shrink-0 ecommerce:text-xs ecommerce:text-teal-600 ecommerce:dark:text-teal-400"
+                                                                    }
+                                                                },
+                                                                {
+                                                                    "type": "basic",
                                                                     "name": "Span",
                                                                     "text": "$t:sirsoft-ecommerce.admin.order.detail.modal.cancel.product_coupon_discount"
                                                                 },
@@ -601,6 +623,14 @@
                                                                 "className": "ecommerce-text-muted ecommerce-flex-center ecommerce:gap-1"
                                                             },
                                                             "children": [
+                                                                {
+                                                                    "type": "basic",
+                                                                    "name": "Icon",
+                                                                    "props": {
+                                                                        "name": "receipt",
+                                                                        "className": "ecommerce:shrink-0 ecommerce:text-xs ecommerce:text-blue-600 ecommerce:dark:text-blue-400"
+                                                                    }
+                                                                },
                                                                 {
                                                                     "type": "basic",
                                                                     "name": "Span",
@@ -647,6 +677,14 @@
                                                                 "className": "ecommerce-text-muted ecommerce-flex-center ecommerce:gap-1"
                                                             },
                                                             "children": [
+                                                                {
+                                                                    "type": "basic",
+                                                                    "name": "Icon",
+                                                                    "props": {
+                                                                        "name": "truck",
+                                                                        "className": "ecommerce:shrink-0 ecommerce:text-xs ecommerce:text-orange-600 ecommerce:dark:text-orange-400"
+                                                                    }
+                                                                },
                                                                 {
                                                                     "type": "basic",
                                                                     "name": "Span",

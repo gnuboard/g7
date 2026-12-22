@@ -71,7 +71,7 @@ describe('주문 목록 — 주문 당시 등급', () => {
         expect(JSON.stringify(ds.errorHandling)).toContain('suppress');
         const computed = (listLayout as Json).computed.memberGradeOptions;
         expect(ev(computed, ctx({ memberGrades: { data: { data: [{ id: '3', localized_name: '골드', badge_color: '#f59e0b' }] } } })))
-            .toEqual([{ id: 3, name: '골드', color: '#f59e0b' }]);
+            .toEqual([{ id: 3, name: '골드', color: '#f59e0b', icon: null }]);
         const row = byId(listFilter, 'user_grade_filter_row');
         expect(ev(row.if, ctx({ _computed: { memberGradeOptions: [] } }))).toBe(false);
         expect(ev(row.if, ctx({ _computed: { memberGradeOptions: [{ id: 3 }] } }))).toBe(true);
@@ -92,9 +92,11 @@ describe('주문 목록 — 주문 당시 등급', () => {
         expect((listLayout as Json).initLocal.visibleColumns).toContain('user_grade');
         const [empty, badge] = col.cellChildren;
         expect(ev(empty.if, ctx({ row: { user_grade: null } }))).toBe(true);
-        // 반복 칸은 문자열 style 을 객체로 바꾸지 않는다 — 객체 style 의 값 식만 계산한다
-        expect(ev(badge.props.style.backgroundColor, ctx({ row: { user_grade: { name: '골드', color: '#f59e0b' } } }))).toBe('#f59e0b');
-        expect(ev(badge.text, ctx({ row: { user_grade: { name: '골드', color: null } } }))).toBe('골드');
+        const shown = ctx({ row: { user_grade: { name: '골드', color: '#f59e0b', icon_spec: { type: 'class', value: 'fa-crown' } } } });
+        expect(badge.name).toBe('GradeEmblem');
+        expect(ev(badge.props.name, shown)).toBe('골드');
+        expect(ev(badge.props.color, shown)).toBe('#f59e0b');
+        expect(ev(badge.props.iconSpec, shown)).toEqual({ type: 'class', value: 'fa-crown' });
     });
 
     /**
@@ -131,7 +133,10 @@ describe('주문 상세 — 할인 줄·등급·거래명세서', () => {
     it('주문 당시 등급 배지는 등급이 있을 때만', () => {
         const badge = byId(detailLayout, 'order_user_grade_badge');
         expect(ev(badge.if, ctx({ order: { data: { user_grade: null } } }))).toBe(false);
-        expect(ev(badge.text, ctx({ order: { data: { user_grade: { name: 'VIP', color: '#000' } } } }))).toBe('VIP');
+        const shown = ctx({ order: { data: { user_grade: { name: 'VIP', color: '#000', icon_spec: null } } } });
+        expect(badge.name).toBe('GradeEmblem');
+        expect(ev(badge.props.name, shown)).toBe('VIP');
+        expect(ev(badge.props.color, shown)).toBe('#000');
     });
 
     /**

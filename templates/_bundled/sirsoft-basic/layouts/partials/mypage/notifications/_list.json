@@ -557,7 +557,7 @@
                         "currentPage": "{{userNotifications.data.current_page}}",
                         "totalPages": "{{userNotifications.data.last_page ?? null}}",
                         "hasMorePages": "{{userNotifications.data.has_more_pages ?? false}}",
-                        "className": "p-4 border-t border-gray-200 dark:border-gray-700"
+                        "className": "p-4 border-t border-gray-200 dark:border-gray-700 justify-center"
                     }
                 }
             ]

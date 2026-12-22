@@ -57,7 +57,10 @@
               </div>
               <!-- 배송비 쿠폰 할인 — 총 할인에 들지 않아 따로 그린다(주문 상세 결제정보와 같은 줄) -->
               <div data-if="{{(claim?.data?.order?.shipping_discount_amount ?? 0) > 0}}" class="ecommerce:flex ecommerce:justify-between ecommerce:text-xs ecommerce:pl-4">
-                <span class="ecommerce-text-muted">$t:sirsoft-ecommerce.admin.order.detail.modal.cancel.shipping_coupon_discount</span>
+                <span class="ecommerce:flex ecommerce:min-w-0 ecommerce:items-center ecommerce:gap-1 ecommerce-text-muted">
+                  <icon name="truck" class="ecommerce:shrink-0 ecommerce:text-xs ecommerce:text-orange-600 ecommerce:dark:text-orange-400"/>
+                  <span>$t:sirsoft-ecommerce.admin.order.detail.modal.cancel.shipping_coupon_discount</span>
+                </span>
                 <span class="ecommerce-text-muted">-{{claim?.data?.order?.shipping_discount_amount_formatted}}</span>
               </div>
               <div data-if="{{claim?.data?.order?.total_discount_amount > 0}}">
@@ -66,11 +69,17 @@
                   <span class="ecommerce:text-red-600 ecommerce:dark:text-red-400">-{{claim?.data?.order?.total_discount_amount_formatted}}</span>
                 </div>
                 <div data-if="{{claim?.data?.order?.total_product_coupon_discount_amount > 0}}" class="ecommerce:flex ecommerce:justify-between ecommerce:text-xs ecommerce:pl-4">
-                  <span class="ecommerce-text-muted">$t:sirsoft-ecommerce.admin.order.detail.modal.cancel.product_coupon_discount</span>
+                  <span class="ecommerce:flex ecommerce:min-w-0 ecommerce:items-center ecommerce:gap-1 ecommerce-text-muted">
+                    <icon name="tag" class="ecommerce:shrink-0 ecommerce:text-xs ecommerce:text-teal-600 ecommerce:dark:text-teal-400"/>
+                    <span>$t:sirsoft-ecommerce.admin.order.detail.modal.cancel.product_coupon_discount</span>
+                  </span>
                   <span class="ecommerce-text-muted">-{{claim?.data?.order?.total_product_coupon_discount_amount_formatted}}</span>
                 </div>
                 <div data-if="{{(claim?.data?.order?.total_order_coupon_discount_amount ?? 0) > 0}}" class="ecommerce:flex ecommerce:justify-between ecommerce:text-xs ecommerce:pl-4">
-                  <span class="ecommerce-text-muted">$t:sirsoft-ecommerce.admin.order.detail.modal.cancel.order_coupon_discount</span>
+                  <span class="ecommerce:flex ecommerce:min-w-0 ecommerce:items-center ecommerce:gap-1 ecommerce-text-muted">
+                    <icon name="receipt" class="ecommerce:shrink-0 ecommerce:text-xs ecommerce:text-blue-600 ecommerce:dark:text-blue-400"/>
+                    <span>$t:sirsoft-ecommerce.admin.order.detail.modal.cancel.order_coupon_discount</span>
+                  </span>
                   <span class="ecommerce-text-muted">-{{claim?.data?.order?.total_order_coupon_discount_amount_formatted}}</span>
                 </div>
                 <div data-if="{{claim?.data?.order?.total_code_discount_amount > 0}}" class="ecommerce:flex ecommerce:justify-between ecommerce:text-xs ecommerce:pl-4">

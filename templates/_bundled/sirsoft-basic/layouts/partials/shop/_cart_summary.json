@@ -329,9 +329,31 @@
                                                     "type": "basic",
                                                     "name": "Span",
                                                     "props": {
-                                                        "className": "text-muted"
+                                                        "className": "flex min-w-0 items-center gap-1.5 text-muted"
                                                     },
-                                                    "text": "{{cartItems.data.calculation?.metadata?.user_grade_snapshot?.name ? $t('shop.sale.summary_grade_shipping_named', { grade: $localized(cartItems.data.calculation?.metadata?.user_grade_snapshot?.name) }) : $t('shop.sale.summary_grade_shipping')}}"
+                                                    "children": [
+                                                        {
+                                                            "type": "composite",
+                                                            "name": "GradeEmblem",
+                                                            "if": "{{!!cartItems.data.calculation?.metadata?.user_grade_badge}}",
+                                                            "props": {
+                                                                "name": "{{cartItems.data.calculation?.metadata?.user_grade_badge?.name}}",
+                                                                "color": "{{cartItems.data.calculation?.metadata?.user_grade_badge?.badge_color}}",
+                                                                "iconSpec": "{{cartItems.data.calculation?.metadata?.user_grade_badge?.badge_icon_spec}}",
+                                                                "size": "xs",
+                                                                "textMode": "initial",
+                                                                "className": "shrink-0"
+                                                            }
+                                                        },
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Span",
+                                                            "props": {
+                                                                "className": "min-w-0 wrap-anywhere"
+                                                            },
+                                                            "text": "{{cartItems.data.calculation?.metadata?.user_grade_snapshot?.name ? $t('shop.sale.summary_grade_shipping_named', { grade: $localized(cartItems.data.calculation?.metadata?.user_grade_snapshot?.name) }) : $t('shop.sale.summary_grade_shipping')}}"
+                                                        }
+                                                    ]
                                                 },
                                                 {
                                                     "type": "basic",
@@ -443,9 +465,31 @@
                                                             "type": "basic",
                                                             "name": "Span",
                                                             "props": {
-                                                                "className": "text-muted"
+                                                                "className": "flex min-w-0 items-center gap-1.5 text-muted"
                                                             },
-                                                            "text": "{{cartItems.data.calculation?.metadata?.user_grade_snapshot?.name ? $t('shop.sale.summary_grade_named', { grade: $localized(cartItems.data.calculation?.metadata?.user_grade_snapshot?.name) }) : $t('shop.sale.summary_grade')}}"
+                                                            "children": [
+                                                                {
+                                                                    "type": "composite",
+                                                                    "name": "GradeEmblem",
+                                                                    "if": "{{!!cartItems.data.calculation?.metadata?.user_grade_badge}}",
+                                                                    "props": {
+                                                                        "name": "{{cartItems.data.calculation?.metadata?.user_grade_badge?.name}}",
+                                                                        "color": "{{cartItems.data.calculation?.metadata?.user_grade_badge?.badge_color}}",
+                                                                        "iconSpec": "{{cartItems.data.calculation?.metadata?.user_grade_badge?.badge_icon_spec}}",
+                                                                        "size": "xs",
+                                                                        "textMode": "initial",
+                                                                        "className": "shrink-0"
+                                                                    }
+                                                                },
+                                                                {
+                                                                    "type": "basic",
+                                                                    "name": "Span",
+                                                                    "props": {
+                                                                        "className": "min-w-0 wrap-anywhere"
+                                                                    },
+                                                                    "text": "{{cartItems.data.calculation?.metadata?.user_grade_snapshot?.name ? $t('shop.sale.summary_grade_named', { grade: $localized(cartItems.data.calculation?.metadata?.user_grade_snapshot?.name) }) : $t('shop.sale.summary_grade')}}"
+                                                                }
+                                                            ]
                                                         },
                                                         {
                                                             "type": "basic",
@@ -471,9 +515,23 @@
                                                     "type": "basic",
                                                     "name": "Span",
                                                     "props": {
-                                                        "className": "text-muted"
+                                                        "className": "flex min-w-0 items-center gap-1 text-muted"
                                                     },
-                                                    "text": "$t:shop.cart.coupon_discount"
+                                                    "children": [
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Icon",
+                                                            "props": {
+                                                                "name": "tag",
+                                                                "className": "shrink-0 text-xs text-teal-600 dark:text-teal-400"
+                                                            }
+                                                        },
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Span",
+                                                            "text": "$t:shop.cart.coupon_discount"
+                                                        }
+                                                    ]
                                                 },
                                                 {
                                                     "type": "basic",
@@ -509,9 +567,26 @@
                                                             "type": "basic",
                                                             "name": "Span",
                                                             "props": {
-                                                                "className": "min-w-0 text-muted wrap-anywhere mr-2"
+                                                                "className": "flex min-w-0 items-start gap-1 min-w-0 text-muted wrap-anywhere mr-2"
                                                             },
-                                                            "text": "{{cartCoupon.name}}{{cartCoupon.auto_applied ? ' · ' + $t('shop.sale.auto_coupon_mark') : ''}}"
+                                                            "children": [
+                                                                {
+                                                                    "type": "basic",
+                                                                    "name": "Icon",
+                                                                    "props": {
+                                                                        "name": "{{cartCoupon.target_type === 'shipping_fee' ? 'truck' : (cartCoupon.target_type === 'order_amount' ? 'receipt' : 'tag')}}",
+                                                                        "className": "{{cartCoupon.target_type === 'shipping_fee' ? 'shrink-0 text-xs mt-0.5 text-orange-600 dark:text-orange-400' : (cartCoupon.target_type === 'order_amount' ? 'shrink-0 text-xs mt-0.5 text-blue-600 dark:text-blue-400' : 'shrink-0 text-xs mt-0.5 text-teal-600 dark:text-teal-400')}}"
+                                                                    }
+                                                                },
+                                                                {
+                                                                    "type": "basic",
+                                                                    "name": "Span",
+                                                                    "props": {
+                                                                        "className": "min-w-0 wrap-anywhere"
+                                                                    },
+                                                                    "text": "{{cartCoupon.name}}{{cartCoupon.auto_applied ? ' · ' + $t('shop.sale.auto_coupon_mark') : ''}}"
+                                                                }
+                                                            ]
                                                         },
                                                         {
                                                             "type": "basic",
@@ -563,9 +638,23 @@
                                                     "type": "basic",
                                                     "name": "Span",
                                                     "props": {
-                                                        "className": "text-muted"
+                                                        "className": "flex min-w-0 items-center gap-1 text-muted"
                                                     },
-                                                    "text": "$t:shop.cart.order_discount"
+                                                    "children": [
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Icon",
+                                                            "props": {
+                                                                "name": "receipt",
+                                                                "className": "shrink-0 text-xs text-blue-600 dark:text-blue-400"
+                                                            }
+                                                        },
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Span",
+                                                            "text": "$t:shop.cart.order_discount"
+                                                        }
+                                                    ]
                                                 },
                                                 {
                                                     "type": "basic",
@@ -601,9 +690,26 @@
                                                             "type": "basic",
                                                             "name": "Span",
                                                             "props": {
-                                                                "className": "min-w-0 text-muted wrap-anywhere mr-2"
+                                                                "className": "flex min-w-0 items-start gap-1 min-w-0 text-muted wrap-anywhere mr-2"
                                                             },
-                                                            "text": "{{cartOrderCoupon.name}}{{cartOrderCoupon.auto_applied ? ' · ' + $t('shop.sale.auto_coupon_mark') : ''}}"
+                                                            "children": [
+                                                                {
+                                                                    "type": "basic",
+                                                                    "name": "Icon",
+                                                                    "props": {
+                                                                        "name": "{{cartOrderCoupon.target_type === 'shipping_fee' ? 'truck' : (cartOrderCoupon.target_type === 'order_amount' ? 'receipt' : 'tag')}}",
+                                                                        "className": "{{cartOrderCoupon.target_type === 'shipping_fee' ? 'shrink-0 text-xs mt-0.5 text-orange-600 dark:text-orange-400' : (cartOrderCoupon.target_type === 'order_amount' ? 'shrink-0 text-xs mt-0.5 text-blue-600 dark:text-blue-400' : 'shrink-0 text-xs mt-0.5 text-teal-600 dark:text-teal-400')}}"
+                                                                    }
+                                                                },
+                                                                {
+                                                                    "type": "basic",
+                                                                    "name": "Span",
+                                                                    "props": {
+                                                                        "className": "min-w-0 wrap-anywhere"
+                                                                    },
+                                                                    "text": "{{cartOrderCoupon.name}}{{cartOrderCoupon.auto_applied ? ' · ' + $t('shop.sale.auto_coupon_mark') : ''}}"
+                                                                }
+                                                            ]
                                                         },
                                                         {
                                                             "type": "basic",

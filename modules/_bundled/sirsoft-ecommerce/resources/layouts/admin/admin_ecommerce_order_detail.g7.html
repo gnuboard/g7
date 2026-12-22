@@ -205,7 +205,7 @@
               <!-- 주문 당시 등급 — 주문을 넣을 때 동결한 등급 이름·배지 색이다(지금 등급이 아니다). 비회원·등급 기능 전 주문은 없다 -->
               <span data-ref="order_user_grade_label" data-if="{{!!order.data?.user_grade?.name}}" class="ecommerce-text-muted">|</span>
               <span data-if="{{!!order.data?.user_grade?.name}}" class="ecommerce-text-secondary">$t:sirsoft-ecommerce.admin.order.detail.user_grade:</span>
-              <span data-ref="order_user_grade_badge" data-if="{{!!order.data?.user_grade?.name}}" class="ecommerce:inline-flex ecommerce:items-center ecommerce:px-2 ecommerce:py-0.5 ecommerce:rounded-full ecommerce:text-xs ecommerce:font-medium ecommerce:whitespace-nowrap ecommerce:text-white" style="{{'background-color:' + (order.data?.user_grade?.color || '#6b7280')}}">{{order.data?.user_grade?.name}}</span>
+              <grade-emblem data-type="composite" data-ref="order_user_grade_badge" data-if="{{!!order.data?.user_grade?.name}}" name="{{order.data?.user_grade?.name}}" color="{{order.data?.user_grade?.color}}" iconSpec="{{order.data?.user_grade?.icon_spec}}" size="sm" namePlacement="right"/>
             </div>
           </div>
           <div class="ecommerce:flex ecommerce:flex-wrap ecommerce:items-center ecommerce:gap-3 ecommerce:justify-start ecommerce:w-full">

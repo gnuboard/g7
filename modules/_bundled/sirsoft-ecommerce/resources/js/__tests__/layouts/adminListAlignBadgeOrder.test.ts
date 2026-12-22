@@ -163,8 +163,8 @@ describe('상태·등급 뱃지 규격', () => {
    *
    * @effects badge_grade_chip_md
    */
-  it('등급 칩은 목록·현황 모두 md 다', () => {
-    const gradeChips = [...findAll(tabGrades, (n) => n.name === 'Badge'), ...findAll(tabStats, (n) => n.name === 'Badge')];
+  it('등급 엠블럼은 목록·현황 모두 md 다', () => {
+    const gradeChips = [...findAll(tabGrades, (n) => n.name === 'GradeEmblem'), ...findAll(tabStats, (n) => n.name === 'GradeEmblem')];
     expect(gradeChips.length).toBeGreaterThanOrEqual(2);
     for (const b of gradeChips) expect(b.props.size).toBe('md');
   });

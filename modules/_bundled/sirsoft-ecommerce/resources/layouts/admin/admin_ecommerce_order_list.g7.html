@@ -195,7 +195,7 @@
   <computed name="filterMinShippingFee">{{_local.filter.minShippingFee ?? query.min_shipping_amount ?? ''}}</computed>
   <computed name="filterMaxShippingFee">{{_local.filter.maxShippingFee ?? query.max_shipping_amount ?? ''}}</computed>
   <computed name="shippingTypeOptions">{{(ecommerce_settings?.data?.shipping?.types ?? []).filter(t => t.is_active).map(t => ({value: t.code, label: $localized(t.name) || t.code}))}}</computed>
-  <computed name="memberGradeOptions">{{(memberGrades?.data?.data ?? []).map(g => ({ id: Number(g.id), name: g.localized_name ?? $localized(g.name) ?? String(g.id), color: g.badge_color ?? null }))}}</computed>
+  <computed name="memberGradeOptions">{{(memberGrades?.data?.data ?? []).map(g => ({ id: Number(g.id), name: g.localized_name ?? $localized(g.name) ?? String(g.id), color: g.badge_color ?? null, icon: g.badge_icon ?? null }))}}</computed>
   <permissions>
     <permission>sirsoft-ecommerce.orders.read</permission>
   </permissions>

@@ -78,7 +78,7 @@ admin/`)이 이 템플릿의 베이스(`_admin_base`)를 extends 하고 이 템�
 <!-- @generated:extension-points-summary START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
 | 확장점 | 수 | 상세 |
 |---|---|---|
-| 제공 컴포넌트 | 137개 | [제공 컴포넌트](docs/components.md#제공-컴포넌트) |
+| 제공 컴포넌트 | 138개 | [제공 컴포넌트](docs/components.md#제공-컴포넌트) |
 | 레이아웃 | 230개 | [레이아웃 목록](docs/layouts.md#레이아웃-목록) |
 | 전용 핸들러 | 34개 | [템플릿 전용 핸들러](docs/handlers.md#템플릿-전용-핸들러) |
 | 확장 오버라이드 | 0개 | [확장 오버라이드](docs/layouts.md#확장-오버라이드) |
@@ -203,7 +203,7 @@ Monaco 를 올릴 때는 `templates/_bundled/sirsoft-admin_basic/tests/Playwrigh
 | 종류 | 개수 | 위치 |
 |---|---|---|
 | PHPUnit | 0개 | — |
-| Vitest | 622개 | `vitest.config.ts` |
+| Vitest | 623개 | `vitest.config.ts` |
 | Playwright | 43개 | `tests/Playwright` |
 | 시나리오 매니페스트 | 259개 | `tests/scenarios` |
 

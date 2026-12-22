@@ -703,9 +703,31 @@
                                                                         "item_var": "saleLine"
                                                                     },
                                                                     "props": {
-                                                                        "className": "text-xs text-muted wrap-anywhere"
+                                                                        "className": "flex items-start gap-1.5 text-xs text-muted"
                                                                     },
-                                                                    "text": "{{saleLine.kind === 'grade' && saleLine.grade_label ? $t('mypage.order_detail.grade_discount_named', { grade: saleLine.grade_label }) : $t('mypage.order_detail.sale_kind_' + (saleLine.kind ?? 'grade'))}} · {{saleLine.label || $localized(saleLine.rule_name) || '-'}}{{saleLine.kind !== 'grade' && saleLine.grade_label ? ' (' + $t('shop.sale.line_grade', { grade: saleLine.grade_label }) + ')' : ''}} -{{saleLine.amount_formatted ?? Number(saleLine.amount ?? 0).toLocaleString()}}"
+                                                                    "children": [
+                                                                        {
+                                                                            "type": "composite",
+                                                                            "name": "GradeEmblem",
+                                                                            "if": "{{!!saleLine.grade_badge}}",
+                                                                            "props": {
+                                                                                "name": "{{saleLine.grade_badge?.name}}",
+                                                                                "color": "{{saleLine.grade_badge?.badge_color}}",
+                                                                                "iconSpec": "{{saleLine.grade_badge?.badge_icon_spec}}",
+                                                                                "size": "xs",
+                                                                                "textMode": "initial",
+                                                                                "className": "shrink-0"
+                                                                            }
+                                                                        },
+                                                                        {
+                                                                            "type": "basic",
+                                                                            "name": "Span",
+                                                                            "props": {
+                                                                                "className": "min-w-0 wrap-anywhere"
+                                                                            },
+                                                                            "text": "{{saleLine.kind === 'grade' && saleLine.grade_label ? $t('mypage.order_detail.grade_discount_named', { grade: saleLine.grade_label }) : $t('mypage.order_detail.sale_kind_' + (saleLine.kind ?? 'grade'))}} · {{saleLine.label || $localized(saleLine.rule_name) || '-'}}{{saleLine.kind !== 'grade' && saleLine.grade_label ? ' (' + $t('shop.sale.line_grade', { grade: saleLine.grade_label }) + ')' : ''}} -{{saleLine.amount_formatted ?? Number(saleLine.amount ?? 0).toLocaleString()}}"
+                                                                        }
+                                                                    ]
                                                                 }
                                                             ]
                                                         }
@@ -737,9 +759,8 @@
                                                                     "type": "basic",
                                                                     "name": "Icon",
                                                                     "props": {
-                                                                        "name": "ticket",
-                                                                        "className": "text-red-500 dark:text-red-400",
-                                                                        "size": "xs"
+                                                                        "name": "{{coupon.target_type === 'shipping_fee' ? 'truck' : (coupon.target_type === 'order_amount' ? 'receipt' : 'tag')}}",
+                                                                        "className": "{{coupon.target_type === 'shipping_fee' ? 'shrink-0 text-xs text-orange-600 dark:text-orange-400' : (coupon.target_type === 'order_amount' ? 'shrink-0 text-xs text-blue-600 dark:text-blue-400' : 'shrink-0 text-xs text-teal-600 dark:text-teal-400')}}"
                                                                     }
                                                                 },
                                                                 {

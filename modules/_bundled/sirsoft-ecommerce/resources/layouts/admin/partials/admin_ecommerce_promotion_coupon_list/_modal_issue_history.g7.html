@@ -8,6 +8,12 @@
   창도 같은 값을 읽어야 하기 때문이다(창끼리는 서로의 `_local` 을 보지 못한다). -->
 <partial description="Coupon - Issue History Modal">
   <modal data-type="composite" data-ref="modal_issue_history" title="$t:sirsoft-ecommerce.admin.promotion_coupon.modal.issue_history.title" width="920px">
+    <!-- 어느 쿠폰의 내역인지 — 목록과 같은 종류 색·아이콘 -->
+    <div data-if="{{!!_global.issueHistoryCoupon?.id}}" data-testid="issue-history-coupon" class="ecommerce:flex ecommerce:flex-wrap ecommerce:items-center ecommerce:gap-2 ecommerce:mb-3">
+      <icon name="{{_global.issueHistoryCoupon?.target_type === 'shipping_fee' ? 'truck' : (_global.issueHistoryCoupon?.target_type === 'order_amount' ? 'receipt' : 'tag')}}" class="{{_global.issueHistoryCoupon?.target_type === 'shipping_fee' ? 'ecommerce:shrink-0 ecommerce:text-orange-600 ecommerce:dark:text-orange-400' : (_global.issueHistoryCoupon?.target_type === 'order_amount' ? 'ecommerce:shrink-0 ecommerce:text-blue-600 ecommerce:dark:text-blue-400' : 'ecommerce:shrink-0 ecommerce:text-teal-600 ecommerce:dark:text-teal-400')}}"/>
+      <span class="ecommerce:min-w-0 ecommerce:break-words ecommerce:font-medium ecommerce-text-primary">{{_global.issueHistoryCoupon?.name ?? ''}}</span>
+      <span class="ecommerce:font-semibold ecommerce-text-secondary">{{_global.issueHistoryCoupon?.benefit_formatted ?? ''}}</span>
+    </div>
     <div class="ecommerce-flex-between ecommerce:mb-4">
       <div class="ecommerce-flex-center ecommerce:gap-2">
         <!-- 총건수 — 받기에 실패하면 앞 쿠폰의 건수가 남으므로 감춘다(실패 표시는 번역 인자가 아니라 표시 조건으로 읽는다 — 번역 인자는 창 상태 표본이 담는 값만 읽는다) -->

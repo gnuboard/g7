@@ -20,6 +20,9 @@ export type { BrandMarkProps, BrandMarkData } from './BrandMark';
 // 타임세일 카운트다운 — 서버 시각(server_time)으로 시차를 보정해 1초마다 센다
 export { SaleCountdown } from './SaleCountdown';
 export type { SaleCountdownProps } from './SaleCountdown';
+// 회원등급 엠블럼 — 배지 아이콘을 크게, 아이콘이 없으면 등급 문구를 같은 원판에 그린다
+export { GradeEmblem } from './GradeEmblem';
+export type { GradeEmblemProps, GradeEmblemSize, GradeIconSpec } from './GradeEmblem';
 export { default as ImageGallery } from './ImageGallery';
 export { default as ProductImageViewer } from './ProductImageViewer';
 export { default as QuantitySelector } from './QuantitySelector';
@@ -110,6 +113,7 @@ export const compositeComponents = {
   BrandMark: () => import('./BrandMark'),
   // 타임세일 카운트다운 — 등록맵에 없으면 편집기 캔버스 번들에서 빠진다
   SaleCountdown: () => import('./SaleCountdown'),
+  GradeEmblem: () => import('./GradeEmblem'),
   ImageGallery: () => import('./ImageGallery'),
   ProductImageViewer: () => import('./ProductImageViewer'),
   QuantitySelector: () => import('./QuantitySelector'),

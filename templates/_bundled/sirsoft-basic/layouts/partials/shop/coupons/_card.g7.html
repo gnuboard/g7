@@ -1,28 +1,26 @@
-<!-- 쿠폰 카드 본문 — 혜택(최대 할인액)·쿠폰명·적용 대상과 최소 주문·유효기간. 쿠폰존 격자와 기획전 쿠폰 구역이 함께 쓴다(표시식은 쿠폰 받기 창의 카드와 같다 — 선택 통화 환산 → 폴백).
+<!-- 쿠폰 카드 본문 — 혜택 머리(`_benefit_head`: 종류·할인 형태·최대 할인액·받음)·등급 전용·쿠폰명·적용 대상과 최소 주문·유효기간. 쿠폰존 격자와 기획전 쿠폰 구역이 함께 쓴다(표시식은 쿠폰 받기 창의 카드와 같다 — 선택 통화 환산 → 폴백).
      넣는 자리의 반복 변수 이름은 `coupon` 이어야 한다. 감싸개 없이(Fragment) 카드 안에 그대로 놓여 카드의 DOM 구조(자식 수·flex 배치)가 바뀌지 않는다.
      [받기] 단추는 이 조각에 넣지 않는다 — 받은 뒤 할 일이 화면마다 달라서다(쿠폰존은 목록을 다시 받고, 기획전은 상세를 다시 받지 않고 「받음」 표시만 바꾼다). -->
 <partial description="쿠폰 카드 본문 (혜택·이름·대상·유효기간) — 쿠폰존·기획전 공용">
   <fragment>
-    <!-- 혜택 -->
-    <div class="mb-2">
-      <span data-if="{{coupon.discount_type === 'rate'}}" class="text-2xl font-bold text-blue-600 dark:text-blue-400">{{Number(coupon.discount_value)}}%</span>
-      <span data-if="{{coupon.discount_type === 'fixed' &amp;&amp; coupon.multi_currency_discount_value?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted}}" class="text-2xl font-bold text-blue-600 dark:text-blue-400">{{coupon.multi_currency_discount_value?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted}}</span>
-      <span data-if="{{coupon.discount_type === 'fixed' &amp;&amp; !coupon.multi_currency_discount_value?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted}}" class="text-2xl font-bold text-blue-600 dark:text-blue-400">{{Number(coupon.discount_value).toLocaleString()}}$t:shop.coupon_download.currency_unit</span>
-      <!-- 최대 할인액 — 받기 전에 상한을 알 수 있게 혜택 바로 아래에 둔다(정율·정액 공통). 비었거나 0 이면 무제한이라 그리지 않는다 -->
-      <span data-if="{{!!coupon.discount_type &amp;&amp; Number(coupon.discount_max_amount ?? 0) > 0}}" data-testid="coupon-max-discount" class="block text-xs text-muted">{{$t('shop.coupon_download.max_discount', { amount: coupon.multi_currency_discount_max_amount?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? (Number(coupon.discount_max_amount).toLocaleString() + $t('shop.coupon_download.currency_unit')) })}}</span>
+    <include src="partials/shop/coupons/_benefit_head.g7.html"/>
+    <div class="px-4 pt-3">
+      <!-- 등급 전용 쿠폰 — 그 등급 회원에게만 보이므로 어느 등급이라서 받는지 엠블럼과 함께 알린다 -->
+      <p data-if="{{(coupon.target_grade_names ?? []).length > 0}}" data-testid="coupon-grade-only" class="flex flex-wrap items-center gap-1.5 mb-2 px-2 py-1 rounded-lg border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-900/20 text-xs font-semibold text-amber-800 dark:text-amber-300">
+        <grade-emblem data-type="composite" data-each="gradeBadge in {{coupon.target_grade_badges ?? []}}" name="{{gradeBadge.name}}" color="{{gradeBadge.badge_color}}" iconSpec="{{gradeBadge.badge_icon_spec}}" size="xs" textMode="initial"/>
+        <span class="min-w-0 wrap-anywhere">$t:shop.coupon_download.grade_only|grades={{(coupon.target_grade_names ?? []).join(', ')}}</span>
+      </p>
+      <!-- 쿠폰명 -->
+      <p class="text-base font-semibold text-gray-900 dark:text-white mb-1 line-clamp-2">{{coupon.localized_name ?? ''}}</p>
+      <!-- 적용 대상·최소 주문 -->
+      <p class="text-xs text-muted mb-1">
+        <span>{{coupon.target_type_short_label ?? ''}}</span>
+        <span data-if="{{coupon.min_order_amount > 0}}"> · $t:shop.coupon_download.min_order_amount {{coupon.multi_currency_min_order_amount?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? (Number(coupon.min_order_amount).toLocaleString() + $t('shop.coupon_download.currency_unit'))}}</span>
+      </p>
+      <!-- 적용 범위 — 전체 상품·특정 상품·특정 분류(쿠폰함과 같은 문구) -->
+      <p data-testid="coupon-scope" class="text-xs text-muted mb-1 wrap-anywhere">{{coupon.target_scope === 'products' ? $t('mypage.coupons.scope_products', {names: (coupon.included_product_names ?? []).join(', ')}) + ((coupon.included_product_count ?? 0) > 3 ? ' ' + $t('mypage.coupons.and_more', {count: (coupon.included_product_count ?? 0) - 3}) : '') : (coupon.target_scope === 'categories' ? $t('mypage.coupons.scope_categories', {names: (coupon.included_category_names ?? []).join(', ')}) + ((coupon.included_category_count ?? 0) > 3 ? ' ' + $t('mypage.coupons.and_more', {count: (coupon.included_category_count ?? 0) - 3}) : '') : $t('mypage.coupons.scope_all'))}}</p>
+      <!-- 유효기간 -->
+      <p class="text-xs text-muted mb-4">{{coupon.valid_to ? '$t:shop.coupon_download.valid_until ' + coupon.valid_to.split('T')[0] : (coupon.valid_period_formatted &amp;&amp; coupon.valid_period_formatted !== '-' ? coupon.valid_period_formatted : '$t:shop.coupon_download.no_expiry')}}</p>
     </div>
-    <!-- 쿠폰명 -->
-    <p class="text-sm font-semibold text-gray-900 dark:text-white mb-1 line-clamp-2">{{coupon.localized_name ?? ''}}</p>
-    <!-- 적용 대상·최소 주문 -->
-    <p class="text-xs text-muted mb-1">
-      <span>{{coupon.target_type_short_label ?? ''}}</span>
-      <span data-if="{{coupon.min_order_amount > 0}}"> · $t:shop.coupon_download.min_order_amount {{coupon.multi_currency_min_order_amount?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? (Number(coupon.min_order_amount).toLocaleString() + $t('shop.coupon_download.currency_unit'))}}</span>
-    </p>
-    <!-- 적용 범위 — 전체 상품·특정 상품·특정 분류(쿠폰함과 같은 문구) -->
-    <p data-testid="coupon-scope" class="text-xs text-muted mb-1 wrap-anywhere">{{coupon.target_scope === 'products' ? $t('mypage.coupons.scope_products', {names: (coupon.included_product_names ?? []).join(', ')}) + ((coupon.included_product_count ?? 0) > 3 ? ' ' + $t('mypage.coupons.and_more', {count: (coupon.included_product_count ?? 0) - 3}) : '') : (coupon.target_scope === 'categories' ? $t('mypage.coupons.scope_categories', {names: (coupon.included_category_names ?? []).join(', ')}) + ((coupon.included_category_count ?? 0) > 3 ? ' ' + $t('mypage.coupons.and_more', {count: (coupon.included_category_count ?? 0) - 3}) : '') : $t('mypage.coupons.scope_all'))}}</p>
-    <!-- 등급 전용 쿠폰 — 그 등급 회원에게만 보이므로 어느 등급이라서 받는지 알린다 -->
-    <p data-if="{{(coupon.target_grade_names ?? []).length > 0}}" data-testid="coupon-grade-only" class="text-xs font-medium text-amber-800 dark:text-amber-300 mb-1 wrap-anywhere">$t:shop.coupon_download.grade_only|grades={{(coupon.target_grade_names ?? []).join(', ')}}</p>
-    <!-- 유효기간 -->
-    <p class="text-xs text-muted mb-4">{{coupon.valid_to ? '$t:shop.coupon_download.valid_until ' + coupon.valid_to.split('T')[0] : (coupon.valid_period_formatted &amp;&amp; coupon.valid_period_formatted !== '-' ? coupon.valid_period_formatted : '$t:shop.coupon_download.no_expiry')}}</p>
   </fragment>
 </partial>

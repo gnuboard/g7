@@ -17,6 +17,7 @@ axes:
     - mypage_grade_screen_08
     - mypage_grade_screen_09
     - mypage_grade_screen_10
+    - mypage_grade_screen_11
 
 effects:
   # mypage-grade-screen.test.ts
@@ -40,6 +41,8 @@ effects:
   - mypage_grade_screen_09
   # 등급 이력 [더 보기] — 다음 쪽 있을 때만, 10건씩 받아 목록 뒤에 붙인다
   - mypage_grade_screen_10
+  # 단계 줄 — 낮은 등급부터 1단계, 내 등급은 크게, 등급이 하나뿐이면 없음
+  - mypage_grade_screen_11
 
 test_files:
   - templates/_bundled/sirsoft-basic/__tests__/layouts/mypage-grade-screen.test.ts

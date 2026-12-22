@@ -625,7 +625,12 @@
     "confirm_message": "Would you like to download this coupon?",
     "fetch_failed": "Failed to load coupon list.",
     "download_all": "Download all",
-    "grade_only": "{{grades}} grade only"
+    "grade_only": "{{grades}} grade only",
+    "kind_product": "Product discount",
+    "kind_order": "Order discount",
+    "kind_shipping": "Shipping discount",
+    "type_rate": "Percentage",
+    "type_fixed": "Fixed amount"
   },
   "wishlist": {
     "title": "Wishlist",

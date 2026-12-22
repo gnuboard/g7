@@ -26,6 +26,86 @@
             },
             "children": [
                 {
+                    "comment": "혜택 미리보기 — 고객 쿠폰 카드 머리와 같은 색·아이콘·칩 모양으로, 고르는 대로 바뀐다",
+                    "id": "coupon_benefit_preview",
+                    "type": "basic",
+                    "name": "Div",
+                    "classMap": {
+                        "base": "ecommerce:flex ecommerce:flex-wrap ecommerce:items-center ecommerce:gap-x-3 ecommerce:gap-y-1 ecommerce:px-4 ecommerce:py-3 ecommerce:rounded-lg ecommerce:border ecommerce:border-dashed",
+                        "key": "{{_local.form?.target_type ?? 'product_amount'}}",
+                        "variants": {
+                            "order_amount": "ecommerce:border-blue-200 ecommerce:dark:border-blue-800 ecommerce:bg-blue-50 ecommerce:dark:bg-blue-900/20 ecommerce:text-blue-700 ecommerce:dark:text-blue-300",
+                            "shipping_fee": "ecommerce:border-orange-200 ecommerce:dark:border-orange-800 ecommerce:bg-orange-50 ecommerce:dark:bg-orange-900/20 ecommerce:text-orange-700 ecommerce:dark:text-orange-300"
+                        },
+                        "default": "ecommerce:border-teal-200 ecommerce:dark:border-teal-800 ecommerce:bg-teal-50 ecommerce:dark:bg-teal-900/20 ecommerce:text-teal-700 ecommerce:dark:text-teal-300"
+                    },
+                    "props": {
+                        "data-testid": "coupon-benefit-preview"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "props": {
+                                "className": "ecommerce:inline-flex ecommerce:items-center ecommerce:gap-1.5 ecommerce:text-sm ecommerce:font-semibold"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Icon",
+                                    "props": {
+                                        "name": "{{_local.form?.target_type === 'shipping_fee' ? 'truck' : (_local.form?.target_type === 'order_amount' ? 'receipt' : 'tag')}}"
+                                    }
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "text": "{{_local.form?.target_type === 'shipping_fee' ? $t('sirsoft-ecommerce.admin.promotion_coupon.form.option.target_type_shipping_fee') : (_local.form?.target_type === 'order_amount' ? $t('sirsoft-ecommerce.admin.promotion_coupon.form.option.target_type_order_amount') : $t('sirsoft-ecommerce.admin.promotion_coupon.form.option.target_type_product_amount'))}}"
+                                }
+                            ]
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "props": {
+                                "className": "ecommerce:text-xl ecommerce:font-bold"
+                            },
+                            "text": "{{Number(_local.form?.discount_value ?? 0).toLocaleString() + (_local.form?.discount_type === 'rate' ? $t('sirsoft-ecommerce.admin.promotion_coupon.form.option.discount_type_rate') : $t('sirsoft-ecommerce.admin.promotion_coupon.form.option.discount_type_fixed'))}}"
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "props": {
+                                "className": "{{_local.form?.discount_type === 'rate' ? 'ecommerce:inline-flex ecommerce:items-center ecommerce:gap-1 ecommerce:px-2 ecommerce:py-0.5 ecommerce:border ecommerce:border-current ecommerce:text-xs ecommerce:font-medium ecommerce:rounded-full' : 'ecommerce:inline-flex ecommerce:items-center ecommerce:gap-1 ecommerce:px-2 ecommerce:py-0.5 ecommerce:border ecommerce:border-current ecommerce:text-xs ecommerce:font-medium ecommerce:rounded'}}"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Icon",
+                                    "props": {
+                                        "name": "{{_local.form?.discount_type === 'rate' ? 'percent' : 'coins'}}",
+                                        "className": "ecommerce:text-[10px]"
+                                    }
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "text": "{{_local.form?.discount_type === 'rate' ? $t('sirsoft-ecommerce.admin.promotion_coupon.benefit_type.rate') : $t('sirsoft-ecommerce.admin.promotion_coupon.benefit_type.fixed')}}"
+                                }
+                            ]
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "if": "{{Number(_local.form?.discount_max_amount ?? 0) > 0}}",
+                            "props": {
+                                "className": "ecommerce:text-xs ecommerce:font-medium"
+                            },
+                            "text": "{{$t('sirsoft-ecommerce.admin.promotion_coupon.form.hint.max_prefix') + ' ' + Number(_local.form?.discount_max_amount).toLocaleString() + $t('sirsoft-ecommerce.admin.promotion_coupon.form.option.discount_type_fixed')}}"
+                        }
+                    ]
+                },
+                {
                     "comment": "혜택금액 (Input + Select 같은 줄)",
                     "id": "field_benefit_amount",
                     "type": "composite",

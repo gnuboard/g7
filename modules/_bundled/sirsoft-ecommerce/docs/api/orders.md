@@ -82,7 +82,7 @@ _목록 응답: `data.data[]` 배열 항목의 필드 + `data.pagination`. 목�
 | number | integer | `100` | 목록에서의 순번 (페이지네이션 반영 행 번호 — HasRowNumber 파생) |
 | id | integer | `1408` | 기본 키 (내부 식별자) |
 | order_number | string | `20260730-1436301187` | 주문번호 (사용자 노출용 고유 식별 코드) |
-| user_grade | object\|null | `{"id":2,"name":"골드","color":"amber"}` | 주문 당시 회원 등급(1.5.0, 주문 목록 「등급」 열). 없으면 `null` |
+| user_grade | object\|null | `{"id":2,"name":"골드","color":"#D4A017","icon_spec":null}` | 주문 당시 회원 등급(1.5.0, `icon_spec` 은 지금 등급의 배지 아이콘, 주문 목록 「등급」 열). 없으면 `null` |
 | total_list_discount_amount | number | `2300` | 주문 목록 「할인」 열(1.5.0) — 판매가 할인 + 쿠폰 할인(상품·주문·배송비 쿠폰) + 등급 배송비 할인 합계(주문 상세의 할인 합계와 같다). 화면은 음수로 보인다. `_formatted` 동반 |
 | order_status | string | `pending_payment` | 주문상태 (OrderStatusEnum 값 — 결제대기/결제완료/배송중 등) |
 | order_status_label | string | `결제대기` | `order_status` 값의 사람이 읽는 라벨 (현지화/Enum 파생) |
@@ -673,7 +673,7 @@ _단건 응답: `data` 객체의 필드._
 | total_sale_discount_amount_formatted | string | `0원` | `total_sale_discount_amount` 값의 표시용 포맷 문자열 (통화/용량/일시 등 로케일·단위 포맷) |
 | total_grade_shipping_discount_amount | number | `0` | 등급 배송비 혜택으로 줄어든 배송비(1.5.0). `_formatted` 동반 |
 | total_grade_shipping_discount_amount_formatted | string | `0원` | `total_grade_shipping_discount_amount` 값의 표시용 포맷 문자열 (통화/용량/일시 등 로케일·단위 포맷) |
-| user_grade | object\|null | `{"id":2,"name":"골드","color":"amber"}` | 주문 당시 회원 등급(1.5.0, 주문 때 스냅샷 — 등급 이름을 바꾸거나 지워도 주문 때 이름). 등급 없이 만든 주문·비회원·1.5.0 이전 주문은 `null` |
+| user_grade | object\|null | `{"id":2,"name":"골드","color":"#D4A017","icon_spec":null}` | 주문 당시 회원 등급(1.5.0, `icon_spec` 은 지금 등급의 배지 아이콘, 주문 때 스냅샷 — 등급 이름을 바꾸거나 지워도 주문 때 이름). 등급 없이 만든 주문·비회원·1.5.0 이전 주문은 `null` |
 | total_shipping_amount | integer | `0` | 총 배송비 |
 | total_shipping_amount_formatted | string | `¥0` | `total_shipping_amount` 값의 표시용 포맷 문자열 (통화/용량/일시 등 로케일·단위 포맷) |
 | total_amount | integer | `176000` | 최종 주문금액 (subtotal - discount + shipping) |
@@ -1969,7 +1969,7 @@ _단건 응답: `data` 객체의 필드 (`AdjustmentResult::toPreviewArray()` �
 | remaining_points_balance | number | `0` | 환불 후 잔여 포인트 잔액 |
 | refund_total | number | `31000` | 총 환불 예상금액 (PG 환불액 + 포인트 환불액) |
 | refund_formatted | object | `{"refund_total":"31,000원", …}` | 환불 총액·잔액의 base 통화 포맷 문자열 + 결제 통화 병기 (취소 모달 표기 SSoT) |
-| restored_coupons | array | `[{"coupon_name":"첫구매 무료배송","discount_amount":0}]` | 취소로 복원되는 쿠폰 정보 |
+| restored_coupons | array | `[{"coupon_name":"첫구매 무료배송","target_type":"shipping_fee","discount_amount":0}]` | 취소로 복원되는 쿠폰 정보 |
 | shipping_details | array | `[{"policy_name":"기본 배송정책","base_difference":0,"extra_difference":0,"total_difference":0}]` | 배송정책별 배송비 차액 상세 |
 | mc_refund_amount | object \| null | `{"KRW":{"amount":31000,"formatted":"31,000원"}, …}` | PG 환불금액 다중 통화 |
 | mc_refund_points_amount | object \| null | `{"KRW":{"amount":0,"formatted":"0원"}, …}` | 포인트 환불금액 다중 통화 |
@@ -3356,7 +3356,7 @@ _단건 응답: `data` 객체의 필드._
 | total_grade_discount_amount | number | `400` | 등급 상시할인 합계(1.5.0). `_formatted` 동반 |
 | total_sale_discount_amount | number | `2400` | 판매가 할인 합계(타임세일 + 기획전 + 등급, 1.5.0). `total_discount_amount` 와 별개 칸이다. `_formatted` 동반 |
 | total_grade_shipping_discount_amount | number | `0` | 등급 배송비 혜택으로 줄어든 배송비(1.5.0). `_formatted` 동반 |
-| user_grade | object\|null | `{"id":2,"name":"골드","color":"amber"}` | 주문 당시 회원 등급(1.5.0, 주문 때 스냅샷 — 등급 이름을 바꾸거나 지워도 주문 때 이름). 등급 없이 만든 주문·비회원·1.5.0 이전 주문은 `null` |
+| user_grade | object\|null | `{"id":2,"name":"골드","color":"#D4A017","icon_spec":null}` | 주문 당시 회원 등급(1.5.0, `icon_spec` 은 지금 등급의 배지 아이콘, 주문 때 스냅샷 — 등급 이름을 바꾸거나 지워도 주문 때 이름). 등급 없이 만든 주문·비회원·1.5.0 이전 주문은 `null` |
 | total_shipping_amount | integer | `3000` | 총 배송비 |
 | total_shipping_amount_formatted | string | `3,000원` | `total_shipping_amount` 값의 표시용 포맷 문자열 (통화/용량/일시 등 로케일·단위 포맷) |
 | total_amount | integer | `327327` | 최종 주문금액 (subtotal - discount + shipping) |
@@ -4283,7 +4283,7 @@ _단건 응답: `data` 객체의 필드._
 | total_grade_discount_amount | number | `400` | 등급 상시할인 합계(1.5.0). `_formatted` 동반 |
 | total_sale_discount_amount | number | `2400` | 판매가 할인 합계(타임세일 + 기획전 + 등급, 1.5.0). `total_discount_amount` 와 별개 칸이다. `_formatted` 동반 |
 | total_grade_shipping_discount_amount | number | `0` | 등급 배송비 혜택으로 줄어든 배송비(1.5.0). `_formatted` 동반 |
-| user_grade | object\|null | `{"id":2,"name":"골드","color":"amber"}` | 주문 당시 회원 등급(1.5.0, 주문 때 스냅샷 — 등급 이름을 바꾸거나 지워도 주문 때 이름). 등급 없이 만든 주문·비회원·1.5.0 이전 주문은 `null` |
+| user_grade | object\|null | `{"id":2,"name":"골드","color":"#D4A017","icon_spec":null}` | 주문 당시 회원 등급(1.5.0, `icon_spec` 은 지금 등급의 배지 아이콘, 주문 때 스냅샷 — 등급 이름을 바꾸거나 지워도 주문 때 이름). 등급 없이 만든 주문·비회원·1.5.0 이전 주문은 `null` |
 | total_shipping_amount | integer | `3000` | 총 배송비 |
 | total_shipping_amount_formatted | string | `3,000원` | `total_shipping_amount` 값의 표시용 포맷 문자열 (통화/용량/일시 등 로케일·단위 포맷) |
 | total_amount | integer | `327327` | 최종 주문금액 (subtotal - discount + shipping) |

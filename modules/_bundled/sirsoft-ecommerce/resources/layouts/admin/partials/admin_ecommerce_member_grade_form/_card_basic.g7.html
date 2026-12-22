@@ -23,9 +23,8 @@
           </input>
           <input type="text" name="badge_color" aria-label="$t:sirsoft-ecommerce.admin.member_grade.form.badge_color" value="{{_local.form?.badge_color ?? ''}}" placeholder="#2563EB" :maxLength="7" class="{{_local.errors?.badge_color ? 'ecommerce-input ecommerce-input-error ecommerce:w-36 ecommerce:font-mono' : 'ecommerce-input ecommerce:w-36 ecommerce:font-mono'}}" disabled="{{_computed.isReadOnly}}"/>
           <!-- 미리보기 -->
-          <div data-ref="member_grade_badge_preview" class="ecommerce:flex ecommerce:items-center ecommerce:gap-1.5 ecommerce:max-w-[12rem]">
-            <menu-icon data-type="composite" data-if="{{!!_local.form?.badge_icon_spec?.type}}" spec="{{_local.form?.badge_icon_spec}}" class="ecommerce:w-4 ecommerce:h-4 ecommerce:text-gray-600 ecommerce:dark:text-gray-300"/>
-            <badge data-type="composite" size="md" customColor="{{(_local.form?.badge_color ?? '').startsWith('#') &amp;&amp; (_local.form?.badge_color ?? '').length === 7 ? _local.form.badge_color : '#6B7280'}}" customColorStyle="solid">{{$localized(_local.form?.name) || $t('sirsoft-ecommerce.admin.member_grade.form.preview')}}</badge>
+          <div data-ref="member_grade_badge_preview" class="ecommerce:flex ecommerce:items-center ecommerce:gap-1.5 ecommerce:max-w-[16rem]">
+            <grade-emblem data-type="composite" name="{{$localized(_local.form?.name) || $t('sirsoft-ecommerce.admin.member_grade.form.preview')}}" color="{{_local.form?.badge_color}}" iconSpec="{{_local.form?.badge_icon_spec}}" size="lg"/>
           </div>
         </div>
         <span data-if="{{!!_local.errors?.badge_color}}" class="ecommerce-form-error-xs">{{_local.errors?.badge_color?.[0] ?? ''}}</span>

@@ -127,9 +127,30 @@
                     },
                     "props": {
                         "data-testid": "product-sale-badge",
-                        "className": "{{saleBadge.type === 'timesale' ? 'inline-flex items-center max-w-full wrap-anywhere px-1.5 py-0.5 rounded text-xs font-semibold bg-red-50 dark:bg-red-900/30 text-red-700 dark:text-red-300' : saleBadge.type === 'grade' ? 'inline-flex items-center max-w-full wrap-anywhere px-1.5 py-0.5 rounded text-xs font-semibold bg-amber-50 dark:bg-amber-900/30 text-amber-800 dark:text-amber-300' : 'inline-flex items-center max-w-full wrap-anywhere px-1.5 py-0.5 rounded text-xs font-semibold bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300'}}"
+                        "className": "{{saleBadge.type === 'timesale' ? 'inline-flex items-center gap-1 max-w-full wrap-anywhere px-1.5 py-0.5 rounded text-xs font-semibold bg-red-50 dark:bg-red-900/30 text-red-700 dark:text-red-300' : saleBadge.type === 'grade' ? 'inline-flex items-center gap-1 max-w-full wrap-anywhere px-1.5 py-0.5 rounded text-xs font-semibold bg-amber-50 dark:bg-amber-900/30 text-amber-800 dark:text-amber-300' : 'inline-flex items-center gap-1 max-w-full wrap-anywhere px-1.5 py-0.5 rounded text-xs font-semibold bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300'}}"
                     },
-                    "text": "{{saleBadge.type === 'grade' ? (saleBadge.grade_label ? $t('shop.sale.badge_grade_named', { grade: saleBadge.grade_label }) : (saleBadge.label || $t('shop.sale.badge_grade'))) : ((saleBadge.type === 'timesale' ? (saleBadge.badge_text || $t('shop.sale.badge_timesale')) : (saleBadge.label || $t('shop.sale.badge_exhibition'))) + (saleBadge.grade_label ? ' · ' + $t('shop.sale.line_grade', { grade: saleBadge.grade_label }) : ''))}}"
+                    "children": [
+                        {
+                            "type": "composite",
+                            "name": "GradeEmblem",
+                            "if": "{{!!saleBadge.grade_badge}}",
+                            "props": {
+                                "name": "{{saleBadge.grade_badge?.name}}",
+                                "color": "{{saleBadge.grade_badge?.badge_color}}",
+                                "iconSpec": "{{saleBadge.grade_badge?.badge_icon_spec}}",
+                                "size": "xs",
+                                "textMode": "initial"
+                            }
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "props": {
+                                "className": "min-w-0 wrap-anywhere"
+                            },
+                            "text": "{{saleBadge.type === 'grade' ? (saleBadge.grade_label ? $t('shop.sale.badge_grade_named', { grade: saleBadge.grade_label }) : (saleBadge.label || $t('shop.sale.badge_grade'))) : ((saleBadge.type === 'timesale' ? (saleBadge.badge_text || $t('shop.sale.badge_timesale')) : (saleBadge.label || $t('shop.sale.badge_exhibition'))) + (saleBadge.grade_label ? ' · ' + $t('shop.sale.line_grade', { grade: saleBadge.grade_label }) : ''))}}"
+                        }
+                    ]
                 }
             ]
         },
@@ -204,9 +225,30 @@
             "if": "{{_computed.saleActive && (product.data?.sale_badges ?? []).some(b => !!b.grade_label)}}",
             "props": {
                 "data-testid": "product-grade-price-note",
-                "className": "text-sm font-medium text-amber-800 dark:text-amber-300"
+                "className": "flex items-center gap-1.5 text-sm font-medium text-amber-800 dark:text-amber-300"
             },
-            "text": "$t:shop.sale.grade_price_named|grade={{(product.data?.sale_badges ?? []).find(b => !!b.grade_label)?.grade_label ?? ''}}|price={{product.data?.multi_currency_sale_price?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? product.data?.sale_price_formatted ?? ''}}"
+            "children": [
+                {
+                    "type": "composite",
+                    "name": "GradeEmblem",
+                    "if": "{{!!(product.data?.sale_badges ?? []).find(b => !!b.grade_label)?.grade_badge}}",
+                    "props": {
+                        "name": "{{(product.data?.sale_badges ?? []).find(b => !!b.grade_label)?.grade_badge?.name}}",
+                        "color": "{{(product.data?.sale_badges ?? []).find(b => !!b.grade_label)?.grade_badge?.badge_color}}",
+                        "iconSpec": "{{(product.data?.sale_badges ?? []).find(b => !!b.grade_label)?.grade_badge?.badge_icon_spec}}",
+                        "size": "sm",
+                        "textMode": "initial"
+                    }
+                },
+                {
+                    "type": "basic",
+                    "name": "Span",
+                    "props": {
+                        "className": "min-w-0 wrap-anywhere"
+                    },
+                    "text": "$t:shop.sale.grade_price_named|grade={{(product.data?.sale_badges ?? []).find(b => !!b.grade_label)?.grade_label ?? ''}}|price={{product.data?.multi_currency_sale_price?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? product.data?.sale_price_formatted ?? ''}}"
+                }
+            ]
         },
         {
             "comment": "할인 내역 — 어느 할인이 얼마인지 이름과 1개 할인액을 한 줄씩(타임세일·기획전·등급). 값은 응답 sale_badges[] 그대로다",
@@ -235,9 +277,30 @@
                             "type": "basic",
                             "name": "Span",
                             "props": {
-                                "className": "min-w-0 wrap-anywhere text-gray-600 dark:text-gray-400"
+                                "className": "flex min-w-0 items-start gap-1.5 text-gray-600 dark:text-gray-400"
                             },
-                            "text": "{{(saleLine.type === 'timesale' ? (saleLine.badge_text || $t('shop.sale.badge_timesale')) : saleLine.type === 'exhibition' ? $t('shop.sale.summary_exhibition') : (saleLine.grade_label ? $t('shop.sale.summary_grade_named', { grade: saleLine.grade_label }) : $t('shop.sale.summary_grade'))) + (saleLine.label ? ' · ' + saleLine.label : '') + (saleLine.type !== 'grade' && saleLine.grade_label ? ' (' + $t('shop.sale.line_grade', { grade: saleLine.grade_label }) + ')' : '')}}"
+                            "children": [
+                                {
+                                    "type": "composite",
+                                    "name": "GradeEmblem",
+                                    "if": "{{!!saleLine.grade_badge}}",
+                                    "props": {
+                                        "name": "{{saleLine.grade_badge?.name}}",
+                                        "color": "{{saleLine.grade_badge?.badge_color}}",
+                                        "iconSpec": "{{saleLine.grade_badge?.badge_icon_spec}}",
+                                        "size": "xs",
+                                        "textMode": "initial"
+                                    }
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "props": {
+                                        "className": "min-w-0 wrap-anywhere"
+                                    },
+                                    "text": "{{(saleLine.type === 'timesale' ? (saleLine.badge_text || $t('shop.sale.badge_timesale')) : saleLine.type === 'exhibition' ? $t('shop.sale.summary_exhibition') : (saleLine.grade_label ? $t('shop.sale.summary_grade_named', { grade: saleLine.grade_label }) : $t('shop.sale.summary_grade'))) + (saleLine.label ? ' · ' + saleLine.label : '') + (saleLine.type !== 'grade' && saleLine.grade_label ? ' (' + $t('shop.sale.line_grade', { grade: saleLine.grade_label }) + ')' : '')}}"
+                                }
+                            ]
                         },
                         {
                             "type": "basic",
@@ -394,6 +457,19 @@
                     "props": {
                         "name": "lock",
                         "className": "text-sm shrink-0 text-gray-700 dark:text-gray-300 mt-[3px]"
+                    }
+                },
+                {
+                    "type": "composite",
+                    "name": "GradeEmblem",
+                    "if": "{{!!product.data?.grade_restriction?.min_grade_badge}}",
+                    "props": {
+                        "name": "{{product.data?.grade_restriction?.min_grade_badge?.name}}",
+                        "color": "{{product.data?.grade_restriction?.min_grade_badge?.badge_color}}",
+                        "iconSpec": "{{product.data?.grade_restriction?.min_grade_badge?.badge_icon_spec}}",
+                        "size": "md",
+                        "textMode": "initial",
+                        "className": "shrink-0"
                     }
                 },
                 {

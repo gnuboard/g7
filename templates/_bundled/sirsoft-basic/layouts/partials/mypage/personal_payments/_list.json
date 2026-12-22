@@ -196,7 +196,7 @@
                 "currentPage": "{{personalPayments?.data?.pagination?.current_page}}",
                 "totalPages": "{{personalPayments?.data?.pagination?.last_page ?? null}}",
                 "hasMorePages": "{{personalPayments?.data?.pagination?.has_more_pages ?? false}}",
-                "className": "mt-4"
+                "className": "mt-4 justify-center"
             }
         }
     ]

@@ -23,6 +23,7 @@ import { Button } from '../basic/Button';
 import { Span } from '../basic/Span';
 import { H3 } from '../basic/H3';
 import { Img } from '../basic/Img';
+import { GradeEmblem, type GradeIconSpec } from './GradeEmblem';
 import { Icon } from '../basic/Icon';
 import type { EditorAttrs } from '../../types';
 import { LinkButton } from '../../support/LinkButton';
@@ -60,12 +61,21 @@ interface CurrencyPrice {
   formatted: string;
 }
 
+/** 등급 엠블럼을 그리는 값 (서버 MemberGrade::badge) */
+export interface GradeBadge {
+  name?: string | null;
+  badge_color?: string | null;
+  badge_icon_spec?: GradeIconSpec | null;
+}
+
 /** 판매가 할인 배지 — type 은 timesale·exhibition·grade */
 export interface SaleBadge {
   type: 'timesale' | 'exhibition' | 'grade' | string;
   label?: string | null;
   /** 등급이라서 받은 할인이면 그 등급 이름 (로그인 회원 응답에만) */
   grade_label?: string | null;
+  /** 그 등급의 엠블럼 값 (등급과 무관하거나 지워진 등급이면 null) */
+  grade_badge?: GradeBadge | null;
   /** 운영자가 정한 타임세일 배지 문구 (비었으면 기본 「타임세일」) */
   badge_text?: string | null;
   ends_at?: string | null;
@@ -87,9 +97,16 @@ export const saleBadgeText = (badge: SaleBadge): string => {
   return badge.grade_label ? `${name} · ${t('shop.sale.line_grade', { grade: badge.grade_label })}` : name;
 };
 
+/** 배지·잠금 띠의 글자 앞에 두는 작은 등급 엠블럼 (이름은 옆 글자에 있다) */
+const BadgeEmblem: React.FC<{ badge?: GradeBadge | null; size?: 'xs' | 'sm' }> = ({ badge, size = 'xs' }) =>
+  badge ? (
+    <GradeEmblem name={badge.name} color={badge.badge_color} iconSpec={badge.badge_icon_spec} size={size} textMode="initial" className="shrink-0" />
+  ) : null;
+
 /** 등급 전용 상품 표시 (PurchaseEligibilityService::gradeRestrictionOf) */
 export interface GradeRestriction {
   min_grade_name?: string | null;
+  min_grade_badge?: GradeBadge | null;
   mode?: 'visible_locked' | 'hidden' | string;
   purchasable?: boolean;
 }
@@ -627,6 +644,7 @@ const ProductCard: React.FC<ProductCardProps> = ({
         {gradeLocked && (
           <Div data-grade-locked="" className="absolute inset-x-0 bottom-0 flex items-center gap-1.5 px-3 py-2 bg-gray-900/85 dark:bg-gray-950/85 text-white dark:text-white text-xs font-medium">
             <Icon name="lock" />
+            <BadgeEmblem badge={product.grade_restriction?.min_grade_badge} size="sm" />
             <Span className="min-w-0 truncate">
               {t('shop.sale.grade_locked', { grade: product.grade_restriction?.min_grade_name ?? '' })}
             </Span>
@@ -662,17 +680,21 @@ const ProductCard: React.FC<ProductCardProps> = ({
                   badge.type === 'timesale'
                     ? 'inline-flex items-center gap-1 max-w-full text-xs font-semibold px-1.5 py-0.5 rounded bg-red-50 dark:bg-red-900/30 text-red-700 dark:text-red-300'
                     : badge.type === 'grade'
-                      ? 'inline-flex items-center max-w-full wrap-anywhere text-xs font-semibold px-1.5 py-0.5 rounded bg-amber-50 dark:bg-amber-900/30 text-amber-800 dark:text-amber-300'
-                      : 'inline-flex items-center max-w-full wrap-anywhere text-xs font-semibold px-1.5 py-0.5 rounded bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300'
+                      ? 'inline-flex items-center gap-1 max-w-full wrap-anywhere text-xs font-semibold px-1.5 py-0.5 rounded bg-amber-50 dark:bg-amber-900/30 text-amber-800 dark:text-amber-300'
+                      : 'inline-flex items-center gap-1 max-w-full wrap-anywhere text-xs font-semibold px-1.5 py-0.5 rounded bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300'
                 }
               >
                 {badge.type === 'timesale' ? (
                   <>
+                    <BadgeEmblem badge={badge.grade_badge} />
                     <Span>{saleBadgeText(badge)}</Span>
                     {badge.ends_at && <SaleCountdown endsAt={badge.ends_at} serverTime={badge.server_time} showIcon={false} expiredText={t('shop.sale.ended_short')} />}
                   </>
                 ) : (
-                  saleBadgeText(badge)
+                  <>
+                    <BadgeEmblem badge={badge.grade_badge} />
+                    <Span className="min-w-0 wrap-anywhere">{saleBadgeText(badge)}</Span>
+                  </>
                 )}
               </Span>
             ))}
@@ -747,7 +769,7 @@ const ProductCard: React.FC<ProductCardProps> = ({
         {/* 쿠폰 적용가 배지 */}
         {couponPrice && (
           <Div className="mt-1">
-            <Span data-coupon-price="" className="inline-flex items-center max-w-full text-xs font-semibold px-1.5 py-0.5 rounded bg-orange-50 dark:bg-orange-900/30 text-orange-800 dark:text-orange-300">
+            <Span data-coupon-price="" className="inline-flex items-center max-w-full text-xs font-semibold px-1.5 py-0.5 rounded bg-gray-100 dark:bg-gray-700 text-gray-800 dark:text-gray-200">
               {t('shop.sale.coupon_price_badge', { price: couponPrice })}
             </Span>
           </Div>

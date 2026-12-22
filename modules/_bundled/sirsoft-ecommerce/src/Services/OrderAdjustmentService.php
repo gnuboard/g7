@@ -2209,6 +2209,7 @@ class OrderAdjustmentService
 
             $restoredCoupons[] = [
                 'coupon_name' => $issue->coupon?->getLocalizedName() ?? '',
+                'target_type' => $issue->coupon?->target_type?->value,
                 'discount_amount' => $discountAmount,
                 'discount_amount_formatted' => $this->currencyService->formatPrice($discountAmount, $baseCurrency, $currencySnapshot),
             ];

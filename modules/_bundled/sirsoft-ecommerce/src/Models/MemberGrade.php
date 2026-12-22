@@ -4,8 +4,11 @@ namespace Modules\Sirsoft\Ecommerce\Models;
 
 use App\Casts\AsUnicodeJson;
 use App\Support\LocalizedValue;
+use App\Support\MenuIcon\MenuIconPresenter;
+use App\Support\MenuIcon\MenuIconSpec;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Arr;
 
 /**
  * 회원등급 모델
@@ -86,6 +89,37 @@ class MemberGrade extends Model
     public function getLocalizedBenefitText(?string $locale = null): ?string
     {
         return LocalizedValue::pick($this->benefit_text, $locale ?? app()->getLocale(), anyAsLast: false);
+    }
+
+    /**
+     * 화면에 그릴 배지 아이콘을 반환합니다.
+     *
+     * 이미지의 표시 주소(url)는 저장값을 믿지 않고 응답 때 만든다. 첨부 번호·해시 같은 관리 값은 싣지 않는다.
+     *
+     * @return array{type: string, value?: string|null, url?: string|null}|null 아이콘 (없거나 해석할 수 없으면 null)
+     */
+    public function badgeIcon(): ?array
+    {
+        $spec = is_array($this->badge_icon_spec) ? MenuIconSpec::fromArray($this->badge_icon_spec) : null;
+        if ($spec === null) {
+            return null;
+        }
+
+        return Arr::only((array) MenuIconPresenter::present($spec->toStored(), null, null)['icon_spec'], ['type', 'value', 'url']);
+    }
+
+    /**
+     * 등급 엠블럼을 그리는 값을 반환합니다 — 상품 배지·장바구니·주문서·쿠폰·관리자 목록이 같은 모양으로 쓴다.
+     *
+     * @return array{name: string, badge_color: string|null, badge_icon_spec: array<string, mixed>|null} 등급 배지
+     */
+    public function badge(): array
+    {
+        return [
+            'name' => $this->getLocalizedName(),
+            'badge_color' => $this->badge_color,
+            'badge_icon_spec' => $this->badgeIcon(),
+        ];
     }
 
     /**

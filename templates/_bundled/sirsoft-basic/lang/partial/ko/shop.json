@@ -614,7 +614,12 @@
     "confirm_message": "이 쿠폰을 다운로드하시겠습니까?",
     "fetch_failed": "쿠폰 목록을 불러오는데 실패했습니다.",
     "download_all": "모두 받기",
-    "grade_only": "{{grades}} 등급 전용"
+    "grade_only": "{{grades}} 등급 전용",
+    "kind_product": "상품 할인",
+    "kind_order": "주문 할인",
+    "kind_shipping": "배송비 할인",
+    "type_rate": "정율",
+    "type_fixed": "정액"
   },
   "wishlist": {
     "title": "찜 목록",

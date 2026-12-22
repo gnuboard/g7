@@ -9,18 +9,22 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Modules\Sirsoft\Ecommerce\Database\Factories\ProductFactory;
 use Modules\Sirsoft\Ecommerce\Database\Factories\ProductOptionFactory;
+use Modules\Sirsoft\Ecommerce\Http\Resources\CouponResource;
 use Modules\Sirsoft\Ecommerce\Http\Resources\DownloadableCouponResource;
 use Modules\Sirsoft\Ecommerce\Http\Resources\ProductListResource;
 use Modules\Sirsoft\Ecommerce\Models\Coupon;
 use Modules\Sirsoft\Ecommerce\Models\GradeDiscountRule;
 use Modules\Sirsoft\Ecommerce\Models\MemberGrade;
 use Modules\Sirsoft\Ecommerce\Models\Product;
+use Modules\Sirsoft\Ecommerce\Models\TempOrder;
 use Modules\Sirsoft\Ecommerce\Models\TimeSale;
 use Modules\Sirsoft\Ecommerce\Models\TimeSaleProduct;
 use Modules\Sirsoft\Ecommerce\Models\UserGrade;
+use Modules\Sirsoft\Ecommerce\Services\CheckoutDataService;
 use Modules\Sirsoft\Ecommerce\Services\EcommerceSettingsService;
 use Modules\Sirsoft\Ecommerce\Services\MemberGradeService;
 use Modules\Sirsoft\Ecommerce\Services\PriceQuoteService;
+use Modules\Sirsoft\Ecommerce\Services\PurchaseEligibilityService;
 use Modules\Sirsoft\Ecommerce\Services\SaleDiscount\SaleDiscountRule;
 use Modules\Sirsoft\Ecommerce\Services\UserCouponService;
 use Modules\Sirsoft\Ecommerce\Support\SaleDiscountLineLabel;
@@ -137,7 +141,7 @@ class SaleDisplayNamesTest extends ModuleTestCase
         $this->assertSame(['ko' => '옛 골드'], $named->extra['grade_name']);
         $this->assertArrayNotHasKey('grade_name', SaleDiscountRule::fromSnapshot($line, [])->extra);
 
-        $this->assertSame(['label' => '우대 할인', 'grade_label' => null], SaleDiscountLineLabel::of($line));
+        $this->assertSame(['label' => '우대 할인', 'grade_label' => null, 'grade_badge' => null], SaleDiscountLineLabel::of($line));
         $this->assertSame('옛 골드', SaleDiscountLineLabel::of($line + ['grade_name' => ['ko' => '옛 골드']])['grade_label']);
     }
 
@@ -228,5 +232,61 @@ class SaleDisplayNamesTest extends ModuleTestCase
 
         $settings->setSetting('order_settings.bank_accounts', []);
         $this->assertSame([], $methods());
+    }
+
+    /**
+     * 등급 엠블럼 값 — 할인 배지·등급 전용 상품·쿠폰·상품 상세 쿠폰이 지금 등급의 색·아이콘을 싣고, 지워진 등급은 비운다.
+     *
+     * @scenario case=grade_badge_values_on_surfaces
+     *
+     * @effects grade_badge_values_on_surfaces
+     *
+     * @return void 반환값 없음
+     */
+    public function test_grade_badge_values_are_carried_on_every_surface(): void
+    {
+        $this->gold->update(['badge_color' => '#D97706', 'badge_icon_spec' => ['type' => 'class', 'value' => 'fa-solid fa-crown']]);
+        app(MemberGradeService::class)->forget();
+        $badge = ['name' => '골드', 'badge_color' => '#D97706', 'badge_icon_spec' => ['type' => 'class', 'value' => 'fa-solid fa-crown']];
+
+        $line = ['kind' => 'grade', 'rule_name' => ['ko' => '우대'], 'grade_name' => ['ko' => '옛 골드'], 'grade_id' => $this->gold->id];
+        $this->assertEquals($badge, SaleDiscountLineLabel::of($line)['grade_badge']);
+        $this->assertSame('옛 골드', SaleDiscountLineLabel::of($line)['grade_label']);
+        $this->assertNull(SaleDiscountLineLabel::of(['grade_id' => 999999] + $line)['grade_badge']);
+
+        $product = ProductFactory::new()->onSale()->create(['min_grade_id' => $this->gold->id, 'grade_restriction_mode' => 'visible_locked']);
+        $this->assertEquals($badge, app(PurchaseEligibilityService::class)->gradeRestrictionOf($product, $this->member->id)['min_grade_badge']);
+
+        $coupon = Coupon::create(['name' => ['ko' => '골드 쿠폰'], 'target_type' => 'shipping_fee', 'discount_type' => 'rate', 'discount_value' => 10, 'discount_max_amount' => 3000, 'min_order_amount' => 0, 'per_user_limit' => 1, 'issued_count' => 0, 'valid_type' => 'period', 'valid_from' => now()->subDay(), 'valid_to' => now()->addDay(), 'issue_method' => 'download', 'issue_condition' => 'manual', 'issue_status' => 'issuing', 'issue_from' => now()->subDay(), 'issue_to' => now()->addDay(), 'total_quantity' => null, 'target_grade_ids' => [$this->gold->id], 'target_scope' => 'all']);
+        $rows = collect(app(UserCouponService::class)->getProductDownloadableCoupons($product->id, $this->member->id))->keyBy('coupon_id');
+        $row = $rows[$coupon->id];
+        $this->assertSame('rate', $row['discount_type']);
+        $this->assertEquals(3000, $row['discount_max_amount']);
+        $this->assertSame(['골드'], $row['target_grade_names']);
+        $this->assertEquals([$badge], $row['target_grade_badges']);
+        // 등급 전용 쿠폰은 비회원 목록에 없다 — 등급 이름·엠블럼도 새지 않는다
+        $this->assertNotContains($coupon->id, array_column(app(UserCouponService::class)->getProductDownloadableCoupons($product->id, null), 'coupon_id'));
+    }
+
+    /**
+     * 관리자 쿠폰·주문서의 끈 자동 쿠폰이 혜택 종류와 등급 전용 엠블럼 값을 싣는다.
+     *
+     * @scenario case=coupon_kind_values_on_admin_and_checkout
+     *
+     * @effects coupon_kind_values_on_admin_and_checkout
+     *
+     * @return void 반환값 없음
+     */
+    public function test_coupon_kind_and_grade_badges_are_carried_to_admin_and_checkout(): void
+    {
+        $coupon = Coupon::create(['name' => ['ko' => '골드 배송비'], 'target_type' => 'shipping_fee', 'discount_type' => 'fixed', 'discount_value' => 1000, 'min_order_amount' => 0, 'per_user_limit' => 0, 'issued_count' => 0, 'valid_type' => 'period', 'issue_method' => 'auto_apply', 'issue_condition' => 'manual', 'issue_status' => 'issuing', 'target_grade_ids' => [$this->gold->id], 'target_scope' => 'all']);
+
+        $row = (new CouponResource($coupon->fresh()))->toArray(Request::create('/'));
+        $this->assertSame(['골드'], array_column($row['target_grade_badges'], 'name'));
+        $this->assertSame('orange', $row['target_type_badge_color']);
+
+        $build = new \ReflectionMethod(CheckoutDataService::class, 'buildAutoCouponOptOuts');
+        $temp = new TempOrder(['calculation_input' => ['auto_coupon_opt_outs' => [$coupon->id]]]);
+        $this->assertSame([['coupon_id' => $coupon->id, 'name' => '골드 배송비', 'target_type' => 'shipping_fee']], $build->invoke(app(CheckoutDataService::class), $temp));
     }
 }

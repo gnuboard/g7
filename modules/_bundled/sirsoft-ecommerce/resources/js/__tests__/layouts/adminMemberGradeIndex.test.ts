@@ -562,13 +562,16 @@ describe('회원 목록·상세 확장과 대시보드 카드', () => {
    *
    * @effects member_grade_index_screen_18
    */
-  it('@scenario 대시보드 회원 등급 카드는 등급 조회 권한이 없으면 그리지도 부르지도 않는다', () => {
+  it('@scenario 대시보드 회원 등급 카드는 등급 조회 권한이 없으면 그리지 않고, 화면 진입 때 등급을 부른다', () => {
     const card = byId(dashboardExt, 'member_grades_card');
     const perms = (list: string[]) => ({ current_user: { data: { permissions: list.map((identifier) => ({ identifier })) } } });
     expect(evalExpr(card.if, perms([]))).toBe(false);
     expect(evalExpr(card.if, perms(['sirsoft-ecommerce.member-grades.read']))).toBe(true);
     const ds = (dashboardExt as any).data_sources.find((d: any) => d.id === 'commerce_member_grades');
-    expect(evalExpr(ds.if, perms([]))).toBe(false);
+    // 데이터소스 조건은 화면 진입 때 한 번만 고른다 — 그때는 current_user 응답이 아직 없다. 권한을 조건으로 걸면
+    // 권한이 있어도 부르지 않아 카드가 흐린 채 멈춘다. 권한이 없는 관리자의 403 은 삼킨다
+    expect(ds.if === undefined || evalExpr(ds.if, { _global: {} }) === true).toBe(true);
+    expect(ds.errorHandling['403']).toEqual({ handler: 'suppress' });
     const pending = byId(dashboardExt, 'member_grades_card_pending');
     expect(evalExpr(pending.if, { _global: {}, commerce_member_grades: { data: { pending_count: 0 } } })).toBe(false);
     expect(evalExpr(pending.if, { _global: {}, commerce_member_grades: { data: { pending_count: 2 } } })).toBe(true);

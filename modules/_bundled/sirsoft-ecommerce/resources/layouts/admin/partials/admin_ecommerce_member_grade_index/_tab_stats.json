@@ -167,16 +167,17 @@
                     },
                     "children": [
                         {
-                            "comment": "등급 칩 — 카드(ecommerce-admin-card)가 세로 flex 라 칩이 카드 폭으로 늘어나지 않게 제 폭만 쓴다",
+                            "comment": "등급 엠블럼 — 카드(ecommerce-admin-card)가 세로 flex 라 엠블럼이 카드 폭으로 늘어나지 않게 제 폭만 쓴다",
                             "type": "composite",
-                            "name": "Badge",
+                            "name": "GradeEmblem",
                             "props": {
+                                "name": "{{$localized(g.name)}}",
+                                "color": "{{g.color}}",
+                                "iconSpec": "{{g.icon_spec}}",
                                 "size": "md",
-                                "customColor": "{{g.color ?? '#6B7280'}}",
-                                "customColorStyle": "solid",
+                                "namePlacement": "right",
                                 "className": "ecommerce:self-start"
-                            },
-                            "text": "{{$localized(g.name)}}"
+                            }
                         },
                         {
                             "type": "basic",

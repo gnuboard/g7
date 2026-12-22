@@ -51,6 +51,7 @@ _목록 응답: `data.data[]` 배열 항목의 필드._
 | rank | integer | `2` | 등급 순서 (클수록 높은 등급, 등급마다 고유) |
 | badge_color | string | `#d4a017` | 배지 색 (`#RRGGBB`) |
 | badge_icon_spec | null | `null` | 배지 아이콘 (코어 메뉴 아이콘과 같은 `{type, value, …}` 구조 — class·image·svg). 없으면 null |
+| badge_icon | object\|null | `null` | 화면에 그릴 아이콘(1.5.0) — `badge_icon_spec` 에서 관리 값을 빼고 이미지 표시 주소(`url`)를 채운 값 |
 | benefit_text | null | `null` | 고객용 혜택 안내문 (로케일별 값 객체, 마이페이지 등급 카드에 표시). 없으면 null |
 | is_signup_default | boolean | `false` | signup default 여부 |
 | is_invite_only | boolean | `true` | invite only 여부 |
@@ -352,6 +353,7 @@ _단건 응답: `data` 객체의 필드 (만든 등급 — 목록 항목과 같�
 | rank | integer | `3` | 등급 순서 (클수록 높은 등급, 등급마다 고유) |
 | badge_color | string | `#9CA3AF` | 배지 색 (`#RRGGBB`) |
 | badge_icon_spec | object\|null | `{"type":"class","value":"fas fa-medal"}` | 배지 아이콘 (코어 메뉴 아이콘과 같은 `{type, value, …}` 구조 — class·image·svg). 없으면 null |
+| badge_icon | object\|null | `null` | 화면에 그릴 아이콘(1.5.0) — `badge_icon_spec` 에서 관리 값을 빼고 이미지 표시 주소(`url`)를 채운 값 |
 | benefit_text | object\|null | `{"ko":"구매 적립 1% 추가"}` | 고객용 혜택 안내문 (로케일별 값 객체). 없으면 null |
 | is_signup_default | boolean | `false` | 가입 등급 여부 (전체에서 하나) |
 | is_invite_only | boolean | `false` | 초대 전용 여부 (산정 대상 아님, 수동 지정만) |
@@ -515,6 +517,7 @@ _단건 응답: `data` 객체의 필드 (등급 하나 — 할인 규칙 포함,
 | rank | integer | `3` | 등급 순서 (클수록 높은 등급, 등급마다 고유) |
 | badge_color | string | `#9CA3AF` | 배지 색 (`#RRGGBB`) |
 | badge_icon_spec | object\|null | `{"type":"class","value":"fas fa-medal"}` | 배지 아이콘 (코어 메뉴 아이콘과 같은 `{type, value, …}` 구조 — class·image·svg). 없으면 null |
+| badge_icon | object\|null | `null` | 화면에 그릴 아이콘(1.5.0) — `badge_icon_spec` 에서 관리 값을 빼고 이미지 표시 주소(`url`)를 채운 값 |
 | benefit_text | object\|null | `{"ko":"구매 적립 1% 추가"}` | 고객용 혜택 안내문 (로케일별 값 객체). 없으면 null |
 | is_signup_default | boolean | `false` | 가입 등급 여부 (전체에서 하나) |
 | is_invite_only | boolean | `false` | 초대 전용 여부 (산정 대상 아님, 수동 지정만) |
@@ -757,6 +760,7 @@ _단건 응답: `data` 객체의 필드 (고친 등급 — 조회 응답과 같�
 | rank | integer | `3` | 등급 순서 (클수록 높은 등급, 등급마다 고유) |
 | badge_color | string | `#9CA3AF` | 배지 색 (`#RRGGBB`) |
 | badge_icon_spec | object\|null | `{"type":"class","value":"fas fa-medal"}` | 배지 아이콘 (코어 메뉴 아이콘과 같은 `{type, value, …}` 구조 — class·image·svg). 없으면 null |
+| badge_icon | object\|null | `null` | 화면에 그릴 아이콘(1.5.0) — `badge_icon_spec` 에서 관리 값을 빼고 이미지 표시 주소(`url`)를 채운 값 |
 | benefit_text | object\|null | `{"ko":"구매 적립 1% 추가"}` | 고객용 혜택 안내문 (로케일별 값 객체). 없으면 null |
 | is_signup_default | boolean | `false` | 가입 등급 여부 (전체에서 하나) |
 | is_invite_only | boolean | `false` | 초대 전용 여부 (산정 대상 아님, 수동 지정만) |
@@ -962,6 +966,7 @@ _목록 응답: `data.data[]` 배열 항목의 필드 (순서를 바꾼 뒤의 �
 | rank | integer | `3` | 등급 순서 (클수록 높은 등급, 등급마다 고유) |
 | badge_color | string | `#9CA3AF` | 배지 색 (`#RRGGBB`) |
 | badge_icon_spec | object\|null | `{"type":"class","value":"fas fa-medal"}` | 배지 아이콘 (코어 메뉴 아이콘과 같은 `{type, value, …}` 구조 — class·image·svg). 없으면 null |
+| badge_icon | object\|null | `null` | 화면에 그릴 아이콘(1.5.0) — `badge_icon_spec` 에서 관리 값을 빼고 이미지 표시 주소(`url`)를 채운 값 |
 | benefit_text | object\|null | `{"ko":"구매 적립 1% 추가"}` | 고객용 혜택 안내문 (로케일별 값 객체). 없으면 null |
 | is_signup_default | boolean | `false` | 가입 등급 여부 (전체에서 하나) |
 | is_invite_only | boolean | `false` | 초대 전용 여부 (산정 대상 아님, 수동 지정만) |

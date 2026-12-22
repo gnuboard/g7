@@ -1156,7 +1156,7 @@ describe('couponFormLayouts', () => {
         // 사용 조건은 6개: 중복/판매가 할인 상품 허용/상품 화면 표시(배송비 쿠폰이면 숨김)/적용 대상/특정 상품/특정 분류
         const cases: Array<[string, any, number]> = [
             ['기본 정보', basicInfoPartial, 14],
-            ['혜택 설정', benefitSettingsPartial, 4],
+            ['혜택 설정', benefitSettingsPartial, 5],
             ['발급 설정', issueSettingsPartial, 5],
             ['사용 조건', usageConditionsPartial, 6],
         ];

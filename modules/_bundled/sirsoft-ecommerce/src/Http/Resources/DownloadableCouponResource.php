@@ -31,6 +31,7 @@ class DownloadableCouponResource extends BaseApiResource
             'target_type_short_label' => $this->target_type?->shortLabel(),
             'target_scope' => $this->target_scope?->value,
             'target_grade_names' => $this->target_grade_names ?? [],
+            'target_grade_badges' => $this->target_grade_badges ?? [],
             'included_product_names' => $this->included_product_names ?? [],
             'included_product_count' => (int) ($this->included_product_count ?? 0),
             'included_category_names' => $this->included_category_names ?? [],

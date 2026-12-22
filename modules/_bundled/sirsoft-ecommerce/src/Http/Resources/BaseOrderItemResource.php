@@ -210,7 +210,7 @@ abstract class BaseOrderItemResource extends BaseApiResource
      * 판매가 할인 줄을 화면이 그대로 쓰는 값으로 만듭니다.
      *
      * @param  array<int, array<string, mixed>>  $lines  계산 결과의 할인 줄 (sale_discounts)
-     * @return array<int, array{kind: string, label: string, grade_label: string|null, amount: int|float, amount_formatted: string, multi_currency_amount: array<string, mixed>}> 표시용 할인 줄
+     * @return array<int, array{kind: string, label: string, grade_label: string|null, grade_badge: array<string, mixed>|null, amount: int|float, amount_formatted: string, multi_currency_amount: array<string, mixed>}> 표시용 할인 줄
      */
     protected function formatSaleDiscountLines(array $lines): array
     {
