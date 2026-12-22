@@ -26,7 +26,7 @@
             "name": "Div",
             "if": "{{_global.packageIntegrity?.status === 'unsigned' || _global.packageIntegrity?.status === 'unverifiable'}}",
             "props": {
-                "className": "alert-warning mb-3",
+                "className": "alert-warning mb-3 items-start",
                 "role": "alert"
             },
             "children": [

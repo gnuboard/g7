@@ -1431,7 +1431,7 @@
                                     "name": "Div",
                                     "if": "{{(_local.form?.upload?.thumbnail_disk_public ?? 'thumbnails') !== 'thumbnails'}}",
                                     "props": {
-                                        "className": "alert-info",
+                                        "className": "alert-info items-start",
                                         "data-testid": "thumbnail-cdn-purge-notice"
                                     },
                                     "children": [

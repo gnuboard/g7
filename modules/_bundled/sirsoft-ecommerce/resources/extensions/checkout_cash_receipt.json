@@ -73,7 +73,7 @@
                     "name": "Div",
                     "if": "{{!!_local.cashReceiptRequested && !!_local.checkoutExtraPayload?.cash_receipt_requested}}",
                     "props": {
-                        "className": "ecommerce:mt-3 ecommerce:space-y-3"
+                        "className": "ecommerce:mt-3 ecommerce:pl-6 ecommerce:space-y-3"
                     },
                     "children": [
                         {

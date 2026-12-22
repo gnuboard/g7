@@ -15,7 +15,7 @@
     <div data-ref="slot_registration_area" class="hidden filter-grid" aria-hidden="true">
       <div data-ref="owner_filter_row" data-slot="{{(_local.visibleFilters || []).includes('owner') ? 'basic_filters' : 'detail_filters'}}" data-slot-order="1" class="flex flex-row gap-2 items-start">
         <responsive on="portable" class="flex gap-2 flex-col items-start"/>
-        <input type="checkbox" class="{{_local.isEditMode ? 'checkbox mr-2' : 'hidden'}}" checked="{{(_local.visibleFilters || []).includes('owner')}}" aria-label="$t:admin.schedules.filter.show_in_basic|label=$t:admin.schedules.filter.owner">
+        <input type="checkbox" class="{{_local.isEditMode ? 'checkbox mr-2 mt-0.5' : 'hidden'}}" checked="{{(_local.visibleFilters || []).includes('owner')}}" aria-label="$t:admin.schedules.filter.show_in_basic|label=$t:admin.schedules.filter.owner">
           <on type="change">
             <!-- 소유 필터 노출 스위치. 어떤 필터를 기본에 둘지는 운영자 취향이라 브라우저에 남긴다 — 여기서는 상태만 바꾸고 저장은 필터 표시 선택기가 한다. -->
             <set-state target="_local" visibleFilters="{{(_local.visibleFilters || []).includes('owner') ? (_local.visibleFilters || []).filter(f => f !== 'owner') : [...(_local.visibleFilters || []), 'owner']}}"/>
@@ -90,7 +90,7 @@
       </div>
       <div data-ref="type_filter_row" data-slot="{{(_local.visibleFilters || []).includes('type') ? 'basic_filters' : 'detail_filters'}}" data-slot-order="2" class="flex flex-row gap-2 items-start">
         <responsive on="portable" class="flex gap-2 flex-col items-start"/>
-        <input type="checkbox" class="{{_local.isEditMode ? 'checkbox mr-2' : 'hidden'}}" checked="{{(_local.visibleFilters || []).includes('type')}}" aria-label="$t:admin.schedules.filter.show_in_basic|label=$t:admin.schedules.filter.type">
+        <input type="checkbox" class="{{_local.isEditMode ? 'checkbox mr-2 mt-0.5' : 'hidden'}}" checked="{{(_local.visibleFilters || []).includes('type')}}" aria-label="$t:admin.schedules.filter.show_in_basic|label=$t:admin.schedules.filter.type">
           <on type="change">
             <!-- 작업 유형 필터 노출 스위치. -->
             <set-state target="_local" visibleFilters="{{(_local.visibleFilters || []).includes('type') ? (_local.visibleFilters || []).filter(f => f !== 'type') : [...(_local.visibleFilters || []), 'type']}}"/>
@@ -147,7 +147,7 @@
       </div>
       <div data-ref="status_filter_row" data-slot="{{(_local.visibleFilters || []).includes('status') ? 'basic_filters' : 'detail_filters'}}" data-slot-order="3" class="flex flex-row gap-2 items-start">
         <responsive on="portable" class="flex gap-2 flex-col items-start"/>
-        <input type="checkbox" class="{{_local.isEditMode ? 'checkbox mr-2' : 'hidden'}}" checked="{{(_local.visibleFilters || []).includes('status')}}" aria-label="$t:admin.schedules.filter.show_in_basic|label=$t:admin.schedules.filter.status">
+        <input type="checkbox" class="{{_local.isEditMode ? 'checkbox mr-2 mt-0.5' : 'hidden'}}" checked="{{(_local.visibleFilters || []).includes('status')}}" aria-label="$t:admin.schedules.filter.show_in_basic|label=$t:admin.schedules.filter.status">
           <on type="change">
             <!-- 상태 필터 노출 스위치. -->
             <set-state target="_local" visibleFilters="{{(_local.visibleFilters || []).includes('status') ? (_local.visibleFilters || []).filter(f => f !== 'status') : [...(_local.visibleFilters || []), 'status']}}"/>
@@ -186,7 +186,7 @@
       </div>
       <div data-ref="last_result_filter_row" data-slot="{{(_local.visibleFilters || []).includes('lastResult') ? 'basic_filters' : 'detail_filters'}}" data-slot-order="4" class="flex flex-row gap-2 items-start">
         <responsive on="portable" class="flex gap-2 flex-col items-start"/>
-        <input type="checkbox" class="{{_local.isEditMode ? 'checkbox mr-2' : 'hidden'}}" checked="{{(_local.visibleFilters || []).includes('lastResult')}}" aria-label="$t:admin.schedules.filter.show_in_basic|label=$t:admin.schedules.filter.last_result">
+        <input type="checkbox" class="{{_local.isEditMode ? 'checkbox mr-2 mt-0.5' : 'hidden'}}" checked="{{(_local.visibleFilters || []).includes('lastResult')}}" aria-label="$t:admin.schedules.filter.show_in_basic|label=$t:admin.schedules.filter.last_result">
           <on type="change">
             <!-- 최근 결과 필터 노출 스위치. -->
             <set-state target="_local" visibleFilters="{{(_local.visibleFilters || []).includes('lastResult') ? (_local.visibleFilters || []).filter(f => f !== 'lastResult') : [...(_local.visibleFilters || []), 'lastResult']}}"/>
@@ -243,7 +243,7 @@
       </div>
       <div data-ref="frequency_filter_row" data-slot="{{(_local.visibleFilters || []).includes('frequency') ? 'basic_filters' : 'detail_filters'}}" data-slot-order="5" class="flex flex-row gap-2 items-start">
         <responsive on="portable" class="flex gap-2 flex-col items-start"/>
-        <input type="checkbox" class="{{_local.isEditMode ? 'checkbox mr-2' : 'hidden'}}" checked="{{(_local.visibleFilters || []).includes('frequency')}}" aria-label="$t:admin.schedules.filter.show_in_basic|label=$t:admin.schedules.filter.frequency">
+        <input type="checkbox" class="{{_local.isEditMode ? 'checkbox mr-2 mt-0.5' : 'hidden'}}" checked="{{(_local.visibleFilters || []).includes('frequency')}}" aria-label="$t:admin.schedules.filter.show_in_basic|label=$t:admin.schedules.filter.frequency">
           <on type="change">
             <!-- 실행 주기 필터 노출 스위치. -->
             <set-state target="_local" visibleFilters="{{(_local.visibleFilters || []).includes('frequency') ? (_local.visibleFilters || []).filter(f => f !== 'frequency') : [...(_local.visibleFilters || []), 'frequency']}}"/>
@@ -327,7 +327,7 @@
       </div>
       <div data-ref="dispatch_mode_filter_row" data-slot="{{(_local.visibleFilters || []).includes('dispatchMode') ? 'basic_filters' : 'detail_filters'}}" data-slot-order="6" class="flex flex-row gap-2 items-start">
         <responsive on="portable" class="flex gap-2 flex-col items-start"/>
-        <input type="checkbox" class="{{_local.isEditMode ? 'checkbox mr-2' : 'hidden'}}" checked="{{(_local.visibleFilters || []).includes('dispatchMode')}}" aria-label="$t:admin.schedules.filter.show_in_basic|label=$t:admin.schedules.filter.dispatch_mode">
+        <input type="checkbox" class="{{_local.isEditMode ? 'checkbox mr-2 mt-0.5' : 'hidden'}}" checked="{{(_local.visibleFilters || []).includes('dispatchMode')}}" aria-label="$t:admin.schedules.filter.show_in_basic|label=$t:admin.schedules.filter.dispatch_mode">
           <on type="change">
             <!-- 실행 방식 필터 노출 스위치. -->
             <set-state target="_local" visibleFilters="{{(_local.visibleFilters || []).includes('dispatchMode') ? (_local.visibleFilters || []).filter(f => f !== 'dispatchMode') : [...(_local.visibleFilters || []), 'dispatchMode']}}"/>
@@ -366,7 +366,7 @@
       </div>
       <div data-ref="overlap_filter_row" data-slot="{{(_local.visibleFilters || []).includes('overlap') ? 'basic_filters' : 'detail_filters'}}" data-slot-order="7" class="flex flex-row gap-2 items-start">
         <responsive on="portable" class="flex gap-2 flex-col items-start"/>
-        <input type="checkbox" class="{{_local.isEditMode ? 'checkbox mr-2' : 'hidden'}}" checked="{{(_local.visibleFilters || []).includes('overlap')}}" aria-label="$t:admin.schedules.filter.show_in_basic|label=$t:admin.schedules.filter.without_overlapping">
+        <input type="checkbox" class="{{_local.isEditMode ? 'checkbox mr-2 mt-0.5' : 'hidden'}}" checked="{{(_local.visibleFilters || []).includes('overlap')}}" aria-label="$t:admin.schedules.filter.show_in_basic|label=$t:admin.schedules.filter.without_overlapping">
           <on type="change">
             <!-- 중복 실행 방지 필터 노출 스위치. -->
             <set-state target="_local" visibleFilters="{{(_local.visibleFilters || []).includes('overlap') ? (_local.visibleFilters || []).filter(f => f !== 'overlap') : [...(_local.visibleFilters || []), 'overlap']}}"/>
@@ -405,7 +405,7 @@
       </div>
       <div data-ref="history_mode_filter_row" data-slot="{{(_local.visibleFilters || []).includes('historyMode') ? 'basic_filters' : 'detail_filters'}}" data-slot-order="8" class="flex flex-row gap-2 items-start">
         <responsive on="portable" class="flex gap-2 flex-col items-start"/>
-        <input type="checkbox" class="{{_local.isEditMode ? 'checkbox mr-2' : 'hidden'}}" checked="{{(_local.visibleFilters || []).includes('historyMode')}}" aria-label="$t:admin.schedules.filter.show_in_basic|label=$t:admin.schedules.filter.history_mode">
+        <input type="checkbox" class="{{_local.isEditMode ? 'checkbox mr-2 mt-0.5' : 'hidden'}}" checked="{{(_local.visibleFilters || []).includes('historyMode')}}" aria-label="$t:admin.schedules.filter.show_in_basic|label=$t:admin.schedules.filter.history_mode">
           <on type="change">
             <!-- 실행 이력 필터 노출 스위치. -->
             <set-state target="_local" visibleFilters="{{(_local.visibleFilters || []).includes('historyMode') ? (_local.visibleFilters || []).filter(f => f !== 'historyMode') : [...(_local.visibleFilters || []), 'historyMode']}}"/>

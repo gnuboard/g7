@@ -14,7 +14,7 @@
       <set-state target="global" :packageIntegrity="null" :packageIntegrityMessage="null"/>
     </on>
     <!-- 서명 없음·이 서버에서 검증 불가(409) — 정책이 허용하면 실행 버튼이 「미서명으로 계속」으로 바뀐다는 것을 함께 알린다 -->
-    <div data-if="{{_global.packageIntegrity?.status === 'unsigned' || _global.packageIntegrity?.status === 'unverifiable'}}" class="alert-warning mb-3" role="alert">
+    <div data-if="{{_global.packageIntegrity?.status === 'unsigned' || _global.packageIntegrity?.status === 'unverifiable'}}" class="alert-warning mb-3 items-start" role="alert">
       <icon name="triangle-exclamation" class="text-xl text-amber-600 dark:text-amber-400 flex-shrink-0 mt-0.5" aria-hidden="true"/>
       <div class="min-w-0 space-y-1">
         <p data-if="{{_global.packageIntegrity?.status === 'unsigned'}}" class="text-sm font-medium text-warning-soft">$t:admin.package_integrity.unsigned_title</p>

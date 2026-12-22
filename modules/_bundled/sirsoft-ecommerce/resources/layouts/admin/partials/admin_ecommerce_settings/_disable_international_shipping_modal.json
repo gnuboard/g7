@@ -108,7 +108,7 @@
                     "type": "basic",
                     "name": "Div",
                     "props": {
-                        "className": "ecommerce-alert-warning"
+                        "className": "ecommerce-alert-warning ecommerce:items-start"
                     },
                     "children": [
                         {

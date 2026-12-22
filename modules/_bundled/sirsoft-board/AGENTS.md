@@ -246,9 +246,9 @@ CRUD 흐름 자체를 **자기 도메인으로 대체**하는 가장 무거운 �
 | 종류 | 개수 | 위치 |
 |---|---|---|
 | PHPUnit | 413개 | `modules/_bundled/sirsoft-board/tests` |
-| Vitest | 147개 | `vitest.config.ts` |
+| Vitest | 148개 | `vitest.config.ts` |
 | Playwright | 59개 | `tests/Playwright` |
-| 시나리오 매니페스트 | 295개 | `tests/scenarios` |
+| 시나리오 매니페스트 | 296개 | `tests/scenarios` |
 
 기저 TestCase: `tests/ModuleTestCase.php` — 확장 테스트는 이 클래스를 상속합니다 (`Tests\TestCase` 직접 상속 금지).
 

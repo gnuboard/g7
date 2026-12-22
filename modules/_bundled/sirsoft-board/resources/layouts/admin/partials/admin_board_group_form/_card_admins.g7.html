@@ -33,7 +33,7 @@
         </on>
       </tag-input>
       <span data-if="{{!!_local.errors?.admin_uuids || !!Object.keys(_local.errors ?? {}).find(k =&gt; k.startsWith('admin_uuids.'))}}" class="board-form-error-xs board:mt-1">{{_local.errors?.admin_uuids?.[0] ?? Object.entries(_local.errors ?? {}).find(([k]) =&gt; k.startsWith('admin_uuids.'))?.[1]?.[0] ?? ''}}</span>
-      <div class="board-alert-info board:text-xs">
+      <div class="board-alert-info board:text-xs board:items-start">
         <icon name="fa-solid fa-circle-info" class="board:mt-0.5 board:shrink-0"/>
         <span class="board:leading-relaxed">$t:sirsoft-board.admin.groups.form.admins_delegate_notice</span>
       </div>

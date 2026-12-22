@@ -127,7 +127,7 @@
           <h1 class="gpp:text-xl gpp:font-semibold gpp:text-gray-900 gpp:dark:text-white"><responsive on="640-" class="gpp:text-2xl gpp:font-semibold gpp:text-gray-900 gpp:dark:text-white"/>{{_local.form?.id ? '$t:sirsoft-popup.admin.form.edit_title' : '$t:sirsoft-popup.admin.form.create_title'}}</h1>
         </div>
       </div>
-      <div id="popup_form_errors" data-ref="validation_error_banner" data-if="{{_local.errors}}" role="alert" class="g7pp-alert-danger">
+      <div id="popup_form_errors" data-ref="validation_error_banner" data-if="{{_local.errors}}" role="alert" class="g7pp-alert-danger gpp:items-start">
         <icon name="triangle-exclamation" class="gpp:text-red-600 gpp:dark:text-red-400 gpp:flex-shrink-0 gpp:mt-0.5" size="md"/>
         <div>
           <h3 class="gpp:text-sm gpp:font-medium gpp:text-red-800 gpp:dark:text-red-200">$t:sirsoft-popup.admin.form.validation_error</h3>

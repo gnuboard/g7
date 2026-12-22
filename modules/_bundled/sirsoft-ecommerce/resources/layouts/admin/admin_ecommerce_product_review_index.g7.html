@@ -195,7 +195,7 @@
         <div data-ref="slot_registration_area" class="ecommerce:hidden ecommerce-hidden ecommerce-filter-grid" aria-hidden="true">
           <div data-ref="filter_reply_status_row" data-slot="{{(_local.visibleFilters || []).includes('replyStatus') ? 'basic_filters' : 'detail_filters'}}" data-slot-order="1" class="ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-start">
             <responsive on="portable" class="ecommerce:flex ecommerce:gap-2 ecommerce:flex-col ecommerce:items-start"/>
-            <input type="checkbox" aria-label="$t:sirsoft-ecommerce.admin.product_review.filter.reply_status" class="{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2' : 'ecommerce:hidden ecommerce-hidden'}}" checked="{{(_local.visibleFilters || []).includes('replyStatus')}}">
+            <input type="checkbox" aria-label="$t:sirsoft-ecommerce.admin.product_review.filter.reply_status" class="{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2 ecommerce:mt-0.5' : 'ecommerce:hidden ecommerce-hidden'}}" checked="{{(_local.visibleFilters || []).includes('replyStatus')}}">
               <on type="change">
                 <!-- 답변 상태 필터 노출 스위치. 상태만 바꾸고, 저장은 필터 표시 선택기가 브라우저에 남긴다 -->
                 <set-state target="_local" visibleFilters="{{(_local.visibleFilters || []).includes('replyStatus') ? (_local.visibleFilters || []).filter(f => f !== 'replyStatus') : [...(_local.visibleFilters || []), 'replyStatus']}}"/>
@@ -236,7 +236,7 @@
           </div>
           <div data-ref="filter_review_status_row" data-slot="{{(_local.visibleFilters || []).includes('status') ? 'basic_filters' : 'detail_filters'}}" data-slot-order="2" class="ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-start">
             <responsive on="portable" class="ecommerce:flex ecommerce:gap-2 ecommerce:flex-col ecommerce:items-start"/>
-            <input type="checkbox" aria-label="$t:sirsoft-ecommerce.admin.product_review.filter.review_status" class="{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2' : 'ecommerce:hidden ecommerce-hidden'}}" checked="{{(_local.visibleFilters || []).includes('status')}}">
+            <input type="checkbox" aria-label="$t:sirsoft-ecommerce.admin.product_review.filter.review_status" class="{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2 ecommerce:mt-0.5' : 'ecommerce:hidden ecommerce-hidden'}}" checked="{{(_local.visibleFilters || []).includes('status')}}">
               <on type="change">
                 <!-- 노출 상태 필터 노출 스위치. 상태만 바꾸고, 저장은 필터 표시 선택기가 브라우저에 남긴다 -->
                 <set-state target="_local" visibleFilters="{{(_local.visibleFilters || []).includes('status') ? (_local.visibleFilters || []).filter(f => f !== 'status') : [...(_local.visibleFilters || []), 'status']}}"/>
@@ -295,7 +295,7 @@
           </div>
           <div data-ref="filter_date_row" data-slot="{{(_local.visibleFilters || []).includes('date') ? 'basic_filters' : 'detail_filters'}}" data-slot-order="3" class="ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-start">
             <responsive on="portable" class="ecommerce:flex ecommerce:gap-2 ecommerce:flex-col ecommerce:items-start"/>
-            <input type="checkbox" aria-label="$t:sirsoft-ecommerce.admin.product_review.filter.date_range" class="{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2' : 'ecommerce:hidden ecommerce-hidden'}}" checked="{{(_local.visibleFilters || []).includes('date')}}">
+            <input type="checkbox" aria-label="$t:sirsoft-ecommerce.admin.product_review.filter.date_range" class="{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2 ecommerce:mt-0.5' : 'ecommerce:hidden ecommerce-hidden'}}" checked="{{(_local.visibleFilters || []).includes('date')}}">
               <on type="change">
                 <!-- 작성일 필터 노출 스위치. 상태만 바꾸고, 저장은 필터 표시 선택기가 브라우저에 남긴다 -->
                 <set-state target="_local" visibleFilters="{{(_local.visibleFilters || []).includes('date') ? (_local.visibleFilters || []).filter(f => f !== 'date') : [...(_local.visibleFilters || []), 'date']}}"/>
@@ -370,7 +370,7 @@
           </div>
           <div data-ref="filter_rating_row" data-slot="{{(_local.visibleFilters || []).includes('rating') ? 'basic_filters' : 'detail_filters'}}" data-slot-order="4" class="ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-start">
             <responsive on="portable" class="ecommerce:flex ecommerce:gap-2 ecommerce:flex-col ecommerce:items-start"/>
-            <input type="checkbox" aria-label="$t:sirsoft-ecommerce.admin.product_review.filter.rating" class="{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2' : 'ecommerce:hidden ecommerce-hidden'}}" checked="{{(_local.visibleFilters || []).includes('rating')}}">
+            <input type="checkbox" aria-label="$t:sirsoft-ecommerce.admin.product_review.filter.rating" class="{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2 ecommerce:mt-0.5' : 'ecommerce:hidden ecommerce-hidden'}}" checked="{{(_local.visibleFilters || []).includes('rating')}}">
               <on type="change">
                 <!-- 별점 필터 노출 스위치. 상태만 바꾸고, 저장은 필터 표시 선택기가 브라우저에 남긴다 -->
                 <set-state target="_local" visibleFilters="{{(_local.visibleFilters || []).includes('rating') ? (_local.visibleFilters || []).filter(f => f !== 'rating') : [...(_local.visibleFilters || []), 'rating']}}"/>
@@ -438,7 +438,7 @@
           </div>
           <div data-ref="filter_photo_row" data-slot="{{(_local.visibleFilters || []).includes('photo') ? 'basic_filters' : 'detail_filters'}}" data-slot-order="5" class="ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-start">
             <responsive on="portable" class="ecommerce:flex ecommerce:gap-2 ecommerce:flex-col ecommerce:items-start"/>
-            <input type="checkbox" aria-label="$t:sirsoft-ecommerce.admin.product_review.filter.photo" class="{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2' : 'ecommerce:hidden ecommerce-hidden'}}" checked="{{(_local.visibleFilters || []).includes('photo')}}">
+            <input type="checkbox" aria-label="$t:sirsoft-ecommerce.admin.product_review.filter.photo" class="{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2 ecommerce:mt-0.5' : 'ecommerce:hidden ecommerce-hidden'}}" checked="{{(_local.visibleFilters || []).includes('photo')}}">
               <on type="change">
                 <!-- 사진 유무 필터 노출 스위치. 상태만 바꾸고, 저장은 필터 표시 선택기가 브라우저에 남긴다 -->
                 <set-state target="_local" visibleFilters="{{(_local.visibleFilters || []).includes('photo') ? (_local.visibleFilters || []).filter(f => f !== 'photo') : [...(_local.visibleFilters || []), 'photo']}}"/>

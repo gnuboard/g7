@@ -54,7 +54,7 @@
                             ],
                             "props": {
                                 "type": "checkbox",
-                                "className": "{{_local.isEditMode ? 'checkbox mr-2' : 'hidden'}}",
+                                "className": "{{_local.isEditMode ? 'checkbox mr-2 mt-0.5' : 'hidden'}}",
                                 "checked": "{{(_local.visibleFilters || []).includes('owner')}}",
                                 "aria-label": "$t:admin.schedules.filter.show_in_basic|label=$t:admin.schedules.filter.owner"
                             }
@@ -398,7 +398,7 @@
                             ],
                             "props": {
                                 "type": "checkbox",
-                                "className": "{{_local.isEditMode ? 'checkbox mr-2' : 'hidden'}}",
+                                "className": "{{_local.isEditMode ? 'checkbox mr-2 mt-0.5' : 'hidden'}}",
                                 "checked": "{{(_local.visibleFilters || []).includes('type')}}",
                                 "aria-label": "$t:admin.schedules.filter.show_in_basic|label=$t:admin.schedules.filter.type"
                             }
@@ -660,7 +660,7 @@
                             ],
                             "props": {
                                 "type": "checkbox",
-                                "className": "{{_local.isEditMode ? 'checkbox mr-2' : 'hidden'}}",
+                                "className": "{{_local.isEditMode ? 'checkbox mr-2 mt-0.5' : 'hidden'}}",
                                 "checked": "{{(_local.visibleFilters || []).includes('status')}}",
                                 "aria-label": "$t:admin.schedules.filter.show_in_basic|label=$t:admin.schedules.filter.status"
                             }
@@ -842,7 +842,7 @@
                             ],
                             "props": {
                                 "type": "checkbox",
-                                "className": "{{_local.isEditMode ? 'checkbox mr-2' : 'hidden'}}",
+                                "className": "{{_local.isEditMode ? 'checkbox mr-2 mt-0.5' : 'hidden'}}",
                                 "checked": "{{(_local.visibleFilters || []).includes('lastResult')}}",
                                 "aria-label": "$t:admin.schedules.filter.show_in_basic|label=$t:admin.schedules.filter.last_result"
                             }
@@ -1104,7 +1104,7 @@
                             ],
                             "props": {
                                 "type": "checkbox",
-                                "className": "{{_local.isEditMode ? 'checkbox mr-2' : 'hidden'}}",
+                                "className": "{{_local.isEditMode ? 'checkbox mr-2 mt-0.5' : 'hidden'}}",
                                 "checked": "{{(_local.visibleFilters || []).includes('frequency')}}",
                                 "aria-label": "$t:admin.schedules.filter.show_in_basic|label=$t:admin.schedules.filter.frequency"
                             }
@@ -1486,7 +1486,7 @@
                             ],
                             "props": {
                                 "type": "checkbox",
-                                "className": "{{_local.isEditMode ? 'checkbox mr-2' : 'hidden'}}",
+                                "className": "{{_local.isEditMode ? 'checkbox mr-2 mt-0.5' : 'hidden'}}",
                                 "checked": "{{(_local.visibleFilters || []).includes('dispatchMode')}}",
                                 "aria-label": "$t:admin.schedules.filter.show_in_basic|label=$t:admin.schedules.filter.dispatch_mode"
                             }
@@ -1668,7 +1668,7 @@
                             ],
                             "props": {
                                 "type": "checkbox",
-                                "className": "{{_local.isEditMode ? 'checkbox mr-2' : 'hidden'}}",
+                                "className": "{{_local.isEditMode ? 'checkbox mr-2 mt-0.5' : 'hidden'}}",
                                 "checked": "{{(_local.visibleFilters || []).includes('overlap')}}",
                                 "aria-label": "$t:admin.schedules.filter.show_in_basic|label=$t:admin.schedules.filter.without_overlapping"
                             }
@@ -1850,7 +1850,7 @@
                             ],
                             "props": {
                                 "type": "checkbox",
-                                "className": "{{_local.isEditMode ? 'checkbox mr-2' : 'hidden'}}",
+                                "className": "{{_local.isEditMode ? 'checkbox mr-2 mt-0.5' : 'hidden'}}",
                                 "checked": "{{(_local.visibleFilters || []).includes('historyMode')}}",
                                 "aria-label": "$t:admin.schedules.filter.show_in_basic|label=$t:admin.schedules.filter.history_mode"
                             }

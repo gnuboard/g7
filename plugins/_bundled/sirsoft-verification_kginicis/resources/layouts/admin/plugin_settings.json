@@ -659,7 +659,7 @@
                                                                     }
                                                                 ],
                                                                 "props": {
-                                                                    "className": "verification-kginicis-inline-clickable verification-kginicis-text-body"
+                                                                    "className": "verification-kginicis-inline-clickable verificationkginicis:items-start verification-kginicis-text-body"
                                                                 },
                                                                 "children": [
                                                                     {
@@ -686,7 +686,7 @@
                                                                             "name": "duplicate_field",
                                                                             "value": "di",
                                                                             "checked": "{{(_local.form?.duplicate_field ?? 'di') === 'di'}}",
-                                                                            "className": "verification-kginicis-radio",
+                                                                            "className": "verification-kginicis-radio verificationkginicis:mt-0.5",
                                                                             "disabled": "{{_computed.isPluginReadOnly}}"
                                                                         }
                                                                     },
@@ -717,7 +717,7 @@
                                                                     }
                                                                 ],
                                                                 "props": {
-                                                                    "className": "verification-kginicis-inline-clickable verification-kginicis-text-body"
+                                                                    "className": "verification-kginicis-inline-clickable verificationkginicis:items-start verification-kginicis-text-body"
                                                                 },
                                                                 "children": [
                                                                     {
@@ -744,7 +744,7 @@
                                                                             "name": "duplicate_field",
                                                                             "value": "ci",
                                                                             "checked": "{{_local.form?.duplicate_field === 'ci'}}",
-                                                                            "className": "verification-kginicis-radio",
+                                                                            "className": "verification-kginicis-radio verificationkginicis:mt-0.5",
                                                                             "disabled": "{{_computed.isPluginReadOnly}}"
                                                                         }
                                                                     },

@@ -28,7 +28,7 @@
                     "props": {
                         "type": "checkbox",
                         "name": "enabled",
-                        "className": "sl:mt-1 sl:h-4 sl:w-4 sl:rounded sl:text-blue-600"
+                        "className": "sl:mt-0.5 sl:flex-shrink-0 sl:h-4 sl:w-4 sl:rounded sl:text-blue-600"
                     }
                 },
                 {
@@ -680,7 +680,7 @@
                             "props": {
                                 "type": "checkbox",
                                 "name": "signup_allowed",
-                                "className": "sl:mt-1 sl:h-4 sl:w-4 sl:rounded sl:text-blue-600"
+                                "className": "sl:mt-0.5 sl:flex-shrink-0 sl:h-4 sl:w-4 sl:rounded sl:text-blue-600"
                             }
                         },
                         {
@@ -721,7 +721,7 @@
                             "props": {
                                 "type": "checkbox",
                                 "name": "webhook_ip_allowlist_enabled",
-                                "className": "sl:mt-1 sl:h-4 sl:w-4 sl:rounded sl:text-blue-600"
+                                "className": "sl:mt-0.5 sl:flex-shrink-0 sl:h-4 sl:w-4 sl:rounded sl:text-blue-600"
                             }
                         },
                         {

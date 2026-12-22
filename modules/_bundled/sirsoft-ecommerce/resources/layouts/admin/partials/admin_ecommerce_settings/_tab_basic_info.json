@@ -161,7 +161,7 @@
                             "type": "basic",
                             "name": "Div",
                             "props": {
-                                "className": "ecommerce-flex-center ecommerce:gap-2"
+                                "className": "ecommerce-flex-start ecommerce:gap-2"
                             },
                             "children": [
                                 {
@@ -171,7 +171,7 @@
                                         "aria-label": "$t:sirsoft-ecommerce.admin.settings.basic_info.shop_info.no_route",
                                         "type": "checkbox",
                                         "name": "basic_info.no_route",
-                                        "className": "ecommerce-checkbox",
+                                        "className": "ecommerce-checkbox ecommerce:flex-shrink-0 ecommerce:mt-0.5",
                                         "disabled": "{{_computed.isReadOnly}}"
                                     }
                                 },

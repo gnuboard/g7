@@ -306,60 +306,60 @@
                             "children": [
                                 {
                                     "type": "basic",
-                                    "name": "Div",
+                                    "name": "Label",
                                     "props": {
-                                        "className": "board:px-3 board:py-2"
+                                        "className": "board-flex-start board:gap-2 board-text-body board:font-medium board:cursor-pointer board:mb-2"
                                     },
                                     "children": [
                                         {
                                             "type": "basic",
-                                            "name": "Label",
+                                            "name": "Input",
+                                            "actions": [
+                                                {
+                                                    "comment": "「올릴 수 있는 확장자 목록」을 일괄 적용 대상에 넣었다 뺐다 한다",
+                                                    "type": "change",
+                                                    "handler": "setState",
+                                                    "params": {
+                                                        "target": "local",
+                                                        "bulkApplyFields": "{{(_local.bulkApplyFields ?? []).includes('allowed_extensions') ? (_local.bulkApplyFields ?? []).filter(f => f !== 'allowed_extensions') : [...(_local.bulkApplyFields ?? []), 'allowed_extensions']}}"
+                                                    }
+                                                }
+                                            ],
                                             "props": {
-                                                "className": "board-flex-start board:gap-2 board-text-body board:font-medium board:cursor-pointer board:mb-2"
-                                            },
+                                                "type": "checkbox",
+                                                "className": "board-checkbox-aligned",
+                                                "checked": "{{(_local.bulkApplyFields ?? []).includes('allowed_extensions')}}",
+                                                "disabled": "{{!_computed.canBulkApply}}"
+                                            }
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Div",
                                             "children": [
                                                 {
                                                     "type": "basic",
-                                                    "name": "Input",
-                                                    "actions": [
-                                                        {
-                                                            "comment": "「올릴 수 있는 확장자 목록」을 일괄 적용 대상에 넣었다 뺐다 한다",
-                                                            "type": "change",
-                                                            "handler": "setState",
-                                                            "params": {
-                                                                "target": "local",
-                                                                "bulkApplyFields": "{{(_local.bulkApplyFields ?? []).includes('allowed_extensions') ? (_local.bulkApplyFields ?? []).filter(f => f !== 'allowed_extensions') : [...(_local.bulkApplyFields ?? []), 'allowed_extensions']}}"
-                                                            }
-                                                        }
-                                                    ],
-                                                    "props": {
-                                                        "type": "checkbox",
-                                                        "className": "board-checkbox-aligned",
-                                                        "checked": "{{(_local.bulkApplyFields ?? []).includes('allowed_extensions')}}",
-                                                        "disabled": "{{!_computed.canBulkApply}}"
-                                                    }
+                                                    "name": "Span",
+                                                    "text": "$t:sirsoft-board.admin.settings.fields.allowed_extensions"
                                                 },
                                                 {
                                                     "type": "basic",
-                                                    "name": "Div",
-                                                    "children": [
-                                                        {
-                                                            "type": "basic",
-                                                            "name": "Span",
-                                                            "text": "$t:sirsoft-board.admin.settings.fields.allowed_extensions"
-                                                        },
-                                                        {
-                                                            "type": "basic",
-                                                            "name": "P",
-                                                            "props": {
-                                                                "className": "board-text-field-hint"
-                                                            },
-                                                            "text": "$t:sirsoft-board.admin.settings.fields.descriptions.allowed_extensions"
-                                                        }
-                                                    ]
+                                                    "name": "P",
+                                                    "props": {
+                                                        "className": "board-text-field-hint"
+                                                    },
+                                                    "text": "$t:sirsoft-board.admin.settings.fields.descriptions.allowed_extensions"
                                                 }
                                             ]
-                                        },
+                                        }
+                                    ]
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Div",
+                                    "props": {
+                                        "className": "board-row-content-indent"
+                                    },
+                                    "children": [
                                         {
                                             "type": "composite",
                                             "name": "TagInput",

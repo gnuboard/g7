@@ -6,7 +6,7 @@
   <modal data-type="composite" data-ref="ecommerce_export_request_modal" title="$t:sirsoft-ecommerce.admin.export.modal.title|type={{_global.ecommerceExportContext?.label ?? ''}}" size="large">
       <div class="ecommerce:flex ecommerce:flex-col ecommerce:gap-5">
         <!-- 설치 경고 — sync 큐·공개 디스크는 허용하되 창 맨 위에 알린다(운영자 책임) -->
-        <div data-each="code in _global.ecommerceExportCatalog?.warnings ?? []" class="ecommerce-alert-warning">
+        <div data-each="code in _global.ecommerceExportCatalog?.warnings ?? []" class="ecommerce-alert-warning ecommerce:items-start">
           <icon name="triangle-exclamation" class="ecommerce:text-xl ecommerce:text-amber-600 ecommerce:dark:text-amber-400 ecommerce:flex-shrink-0 ecommerce:mt-0.5"/>
           <div class="ecommerce:text-xs ecommerce:text-yellow-700 ecommerce:dark:text-yellow-300">
             <p class="ecommerce:font-medium">{{$t('sirsoft-ecommerce.admin.export.warnings.' + code + '.title')}}</p>
@@ -18,7 +18,7 @@
           <span>$t:sirsoft-ecommerce.admin.export.modal.loading</span>
         </div>
         <!-- 서버 검증 오류 — 항목·기간·사유 오류는 그 칸 아래에 보이고, 나머지(작업 유형·동시 요청 수 등 칸이 없는 오류)만 위에 모은다 -->
-        <div data-if="{{Object.entries(_global.ecommerceExportErrors || []).some(e => !['fields', 'screen_columns', 'reason'].includes(e[0]) &amp;&amp; !e[0].startsWith('period') &amp;&amp; (e[1] ?? []).length > 0)}}" class="ecommerce-alert-danger">
+        <div data-if="{{Object.entries(_global.ecommerceExportErrors || []).some(e => !['fields', 'screen_columns', 'reason'].includes(e[0]) &amp;&amp; !e[0].startsWith('period') &amp;&amp; (e[1] ?? []).length > 0)}}" class="ecommerce-alert-danger ecommerce:items-start">
           <icon name="circle-exclamation" class="ecommerce:text-xl ecommerce:text-red-600 ecommerce:dark:text-red-400 ecommerce:flex-shrink-0 ecommerce:mt-0.5"/>
           <div class="ecommerce:flex ecommerce:flex-col ecommerce:gap-1 ecommerce:text-sm ecommerce:text-red-700 ecommerce:dark:text-red-300">
             <p data-each="message in Object.entries(_global.ecommerceExportErrors || []).filter(e => !['fields', 'screen_columns', 'reason'].includes(e[0]) &amp;&amp; !e[0].startsWith('period')).flatMap(e => e[1])">{{message}}</p>
@@ -335,7 +335,7 @@
                필수·오류 상태(aria-invalid)를 보조기술에 알린다 -->
           <div data-ref="export_reason_section" data-if="{{(((_global.ecommerceExportForm?.column_mode ?? 'current') === 'custom') ? (_global.ecommerceExportForm?.fields ?? []) : (_global.ecommerceExportForm?.screen_columns ?? []).flatMap(sc => _global.ecommerceExportCatalog?.screen_column_fields?.[_global.ecommerceExportForm?.row_unit ?? _global.ecommerceExportCatalog?.default_row_unit]?.[sc] ?? [])).some(k => (_global.ecommerceExportCatalog?.fields?.[_global.ecommerceExportForm?.row_unit ?? _global.ecommerceExportCatalog?.default_row_unit] ?? []).some(f => f.key === k &amp;&amp; f.personal))}}" class="ecommerce:flex ecommerce:flex-col ecommerce:gap-2">
             <span class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.export.modal.reason</span>
-            <textarea name="exportReason" rows="2" maxlength="500" :required="true" aria-label="$t:sirsoft-ecommerce.admin.export.modal.reason" aria-invalid="{{((_global.ecommerceExportErrors || []).reason ?? []).length > 0 ? 'true' : 'false'}}" placeholder="$t:sirsoft-ecommerce.admin.export.modal.reason_placeholder" class="ecommerce-input ecommerce:w-full {{((_global.ecommerceExportErrors || []).reason ?? []).length > 0 ? 'ecommerce-input-error' : ''}}" value="{{_global.ecommerceExportForm?.reason ?? ''}}">
+            <textarea name="exportReason" rows="2" :maxLength="500" :required="true" aria-label="$t:sirsoft-ecommerce.admin.export.modal.reason" aria-invalid="{{((_global.ecommerceExportErrors || []).reason ?? []).length > 0 ? 'true' : 'false'}}" placeholder="$t:sirsoft-ecommerce.admin.export.modal.reason_placeholder" class="ecommerce-input ecommerce:w-full {{((_global.ecommerceExportErrors || []).reason ?? []).length > 0 ? 'ecommerce-input-error' : ''}}" value="{{_global.ecommerceExportForm?.reason ?? ''}}">
               <on type="change">
                 <!-- 사유를 적으면 사유 칸 오류를 지운다 — 비었는지는 요청 때 서버가 다시 본다 -->
                 <sequence>

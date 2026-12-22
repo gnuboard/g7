@@ -276,7 +276,7 @@
                         "props": {
                             "id": "popup_form_errors",
                             "role": "alert",
-                            "className": "g7pp-alert-danger"
+                            "className": "g7pp-alert-danger gpp:items-start"
                         },
                         "children": [
                             {

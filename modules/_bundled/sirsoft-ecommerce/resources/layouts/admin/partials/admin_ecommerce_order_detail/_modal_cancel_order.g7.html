@@ -389,7 +389,7 @@
             <span class="ecommerce:text-right {{(_local.refundEstimate?.original_snapshot?.total_earned_points_amount ?? 0) !== (_local.refundEstimate?.recalculated_snapshot?.total_earned_points_amount ?? 0) ? 'ecommerce:text-red-600 ecommerce:dark:text-red-400 ecommerce:font-semibold' : 'ecommerce:text-gray-900 ecommerce:dark:text-gray-100'}}">{{(_local.refundEstimate?.recalculated_snapshot?.total_earned_points_amount ?? 0).toLocaleString()}}P</span>
           </div>
           <!-- 취소 불가 경고 배너 — 쿠폰 조건 미달로 결제금액 증가 시 -->
-          <div data-if="{{_local.refundEstimate?.cancel_blocked}}" class="ecommerce-alert-danger">
+          <div data-if="{{_local.refundEstimate?.cancel_blocked}}" class="ecommerce-alert-danger ecommerce:items-start">
             <icon name="circle-exclamation" class="ecommerce:text-red-600 ecommerce:dark:text-red-400 ecommerce:mt-0.5" size="sm"/>
             <span class="ecommerce-tone-error-soft ecommerce:text-xs">{{_local.refundEstimate?.cancel_blocked_reason ?? ''}}</span>
           </div>

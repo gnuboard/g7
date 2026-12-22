@@ -110,7 +110,7 @@
       <div data-ref="queue_slot_registration_area" class="hidden filter-grid" aria-hidden="true">
         <div data-ref="queue_name_filter_row" data-slot="{{(_local.queueVisibleFilters || []).includes('queue') ? 'queue_basic_filters' : 'queue_detail_filters'}}" data-slot-order="1" class="flex flex-row gap-2 items-start">
           <responsive on="portable" class="flex gap-2 flex-col items-start"/>
-          <input type="checkbox" class="{{_local.isQueueEditMode ? 'checkbox mr-2' : 'hidden'}}" checked="{{(_local.queueVisibleFilters || []).includes('queue')}}" aria-label="$t:admin.schedules.filter.show_in_basic|label=$t:admin.schedules.queue.filter.queue">
+          <input type="checkbox" class="{{_local.isQueueEditMode ? 'checkbox mr-2 mt-0.5' : 'hidden'}}" checked="{{(_local.queueVisibleFilters || []).includes('queue')}}" aria-label="$t:admin.schedules.filter.show_in_basic|label=$t:admin.schedules.queue.filter.queue">
             <on type="change">
               <!-- 큐 필터 노출 스위치. 상태만 바꾸고 저장은 필터 표시 선택기가 한다. -->
               <set-state target="_local" queueVisibleFilters="{{(_local.queueVisibleFilters || []).includes('queue') ? (_local.queueVisibleFilters || []).filter(f => f !== 'queue') : [...(_local.queueVisibleFilters || []), 'queue']}}"/>
@@ -161,7 +161,7 @@
         </div>
         <div data-ref="queue_status_filter_row" data-if="{{query.view === 'logs'}}" data-slot="{{(_local.queueVisibleFilters || []).includes('status') ? 'queue_basic_filters' : 'queue_detail_filters'}}" data-slot-order="3" class="flex flex-row gap-2 items-start">
           <responsive on="portable" class="flex gap-2 flex-col items-start"/>
-          <input type="checkbox" class="{{_local.isQueueEditMode ? 'checkbox mr-2' : 'hidden'}}" checked="{{(_local.queueVisibleFilters || []).includes('status')}}" aria-label="$t:admin.schedules.filter.show_in_basic|label=$t:admin.schedules.queue.filter.result">
+          <input type="checkbox" class="{{_local.isQueueEditMode ? 'checkbox mr-2 mt-0.5' : 'hidden'}}" checked="{{(_local.queueVisibleFilters || []).includes('status')}}" aria-label="$t:admin.schedules.filter.show_in_basic|label=$t:admin.schedules.queue.filter.result">
             <on type="change">
               <!-- 처리 결과 필터 노출 스위치(처리 기록 하위 탭에만 있다). -->
               <set-state target="_local" queueVisibleFilters="{{(_local.queueVisibleFilters || []).includes('status') ? (_local.queueVisibleFilters || []).filter(f => f !== 'status') : [...(_local.queueVisibleFilters || []), 'status']}}"/>
