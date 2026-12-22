@@ -78,8 +78,7 @@ class EvaluateMemberGradesCommand extends Command
             return Command::SUCCESS;
         }
 
-        // 기준 시각 = 그 날 0시 직전(전날 끝까지의 실적) — 「직전 달력 기간」과 같은 경계
-        $at = $day->subSecond();
+        $at = $this->policy->evaluationCutoff($day);
         $dryRun = (bool) $this->option('dry-run');
         $evaluate = fn (): array => $this->evaluator->evaluate(null, MemberGradeEvaluator::MODE_PERIODIC, $dryRun, $at);
         try {

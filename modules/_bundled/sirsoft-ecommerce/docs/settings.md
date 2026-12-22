@@ -364,7 +364,7 @@ inquiry: {mode, kind} }` 를 함께 싣습니다. 서버는 이 값을 설정 �
 | --- | --- | --- |
 | `member_grade.amount_basis` | `discounted` | 구매 금액 기준 `discounted`(할인 뒤 상품 금액) / `paid`(결제 금액) / `list`(정가). 구매확정한 주문상품만 센다 |
 | `member_grade.min_order_amount_for_count` | `0` | 주문 수에 넣을 최소 주문 금액 |
-| `member_grade.period.type` | `lifetime` | 실적 기간 `lifetime` / `rolling`(최근 N `rolling_unit`) / `calendar`(올해·반기·분기·이번 달 `calendar_unit`) |
+| `member_grade.period.type` | `lifetime` | 실적 기간 `lifetime` / `rolling`(최근 N `rolling_unit`) / `calendar`(직전 해·반기·분기·달 `calendar_unit` — 기간이 끝난 다음 날 한 번 산정) |
 | `member_grade.timing` | `promote_immediately` | `promote_immediately`(구매확정 때 승급만 바로, 강등은 정기 산정) / `periodic_only` |
 | `member_grade.schedule.*` | `monthly`, 1일 | 정기 산정 주기 `cycle`(daily·weekly·monthly·yearly)과 요일·일(1~28)·월 |
 | `member_grade.demotion_mode` | `direct` | 강등 방식 `direct`(조건에 맞는 등급으로 바로) / `step`(한 번에 한 단계) |

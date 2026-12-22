@@ -80,8 +80,9 @@ class MemberGradeUserService
         // step 이면 한 단계 아래, 승인제면 운영자 승인 뒤 바뀐다는 표시(`requires_approval`)
         $forecast = null;
         if ($grade !== null) {
-            $target = $this->evaluator->targetGradeFor($userId, $this->evaluator->metricsFor([$userId], $nextEvaluation)[$userId], $grades);
-            $decision = $this->evaluator->decide($grade, $target, $row, $grades, MemberGradeEvaluator::MODE_PERIODIC, $nextEvaluation);
+            $cutoff = $this->policy->evaluationCutoff($nextEvaluation);
+            $target = $this->evaluator->targetGradeFor($userId, $this->evaluator->metricsFor([$userId], $cutoff)[$userId], $grades);
+            $decision = $this->evaluator->decide($grade, $target, $row, $grades, MemberGradeEvaluator::MODE_PERIODIC, $cutoff);
             if ($decision['direction'] === 'down' && $decision['to'] instanceof MemberGrade) {
                 $forecast = [
                     'grade' => $this->gradeCard($decision['to']),

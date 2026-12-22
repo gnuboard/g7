@@ -71,7 +71,7 @@ class NotifyGradeDemotionCommand extends Command
         $grades = $this->grades->all();
         $signup = $this->grades->signupDefault();
         $byId = $grades->keyBy('id');
-        $at = $evaluationDate->subSecond();
+        $at = $this->policy->evaluationCutoff($evaluationDate);
         $sent = 0;
 
         $this->userGrades->chunkActiveUserIds(MemberGradeEvaluator::CHUNK, function (array $ids) use ($grades, $byId, $signup, $at, $evaluationDate, &$sent) {

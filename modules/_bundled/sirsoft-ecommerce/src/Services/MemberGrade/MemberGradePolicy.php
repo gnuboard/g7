@@ -123,7 +123,23 @@ class MemberGradePolicy
     }
 
     /**
-     * 집계 기간 (D3). 평생이면 [null, 기준 시각].
+     * 정기 산정의 기준 시각 — 산정일 전날 23:59:59.
+     *
+     * 정기 산정과 그 결과를 미리 세는 곳(강등 예고·대시보드 예정 인원·고객 강등 예상)은 모두 이 시각을 쓴다.
+     *
+     * @param  CarbonImmutable  $evaluationDay  산정일 0시 (사이트 시간대)
+     * @return CarbonImmutable 기준 시각
+     */
+    public function evaluationCutoff(CarbonImmutable $evaluationDay): CarbonImmutable
+    {
+        return $evaluationDay->startOfDay()->subSecond();
+    }
+
+    /**
+     * 집계 기간 (D3). 평생이면 [null, 기준 시각]. 시작과 끝을 모두 포함한다.
+     *
+     * 기준 시각은 집계에 드는 마지막 순간이다. 정기 산정은 전날 23:59:59 를 넘기므로, 기간은 그 다음 순간(산정일 0시)에서
+     * 거꾸로 잡는다. 기준 시각에서 바로 빼면 방금 끝난 달력 기간을 놓치고, 말일에서 개월을 뺄 때 하루가 빠지거나 더해진다.
      *
      * @param  CarbonImmutable  $at  기준 시각 (사이트 시간대)
      * @return array{0: CarbonImmutable|null, 1: CarbonImmutable} [시작, 끝]
@@ -131,16 +147,17 @@ class MemberGradePolicy
     public function period(CarbonImmutable $at): array
     {
         $type = (string) $this->get('period.type', 'lifetime');
+        $next = $at->addSecond();
 
         if ($type === 'rolling') {
             $value = max(1, (int) $this->get('period.rolling_value', 12));
-            $from = $this->get('period.rolling_unit', 'month') === 'day' ? $at->subDays($value) : $at->subMonths($value);
+            $from = $this->get('period.rolling_unit', 'month') === 'day' ? $next->subDays($value) : $next->subMonthsNoOverflow($value);
 
             return [$from, $at];
         }
 
         if ($type === 'calendar') {
-            [$start, $end] = $this->previousCalendarPeriod($at->startOfDay());
+            [$start, $end] = $this->previousCalendarPeriod($next->startOfDay());
 
             return [$start, $end];
         }

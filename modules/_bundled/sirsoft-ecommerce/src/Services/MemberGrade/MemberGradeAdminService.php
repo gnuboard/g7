@@ -551,7 +551,7 @@ class MemberGradeAdminService
      */
     private function computeForecast(CarbonImmutable $next): array
     {
-        return $this->evaluator->forecast($next->subSecond()) + ['calculated_at' => now()->toIso8601String()];
+        return $this->evaluator->forecast(app(MemberGradePolicy::class)->evaluationCutoff($next)) + ['calculated_at' => now()->toIso8601String()];
     }
 
     /**

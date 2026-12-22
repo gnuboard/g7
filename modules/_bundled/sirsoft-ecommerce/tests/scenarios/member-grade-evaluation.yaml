@@ -38,6 +38,9 @@ axes:
     - evaluator_membership_last_purchase_logic
     - evaluator_invite_only_and_floor
     - evaluator_periods
+    - grade_period_boundaries_on_evaluation_day
+    - grade_period_for_manual_run
+    - grade_forecasts_share_evaluation_period
     - evaluator_skips_dormant
     - grade_assign_bulk_limit_500
     - grade_evaluate_preview_equals_run
@@ -111,6 +114,10 @@ effects:
   - evaluator_membership_last_purchase_logic
   - evaluator_invite_only_and_floor
   - evaluator_periods
+  - grade_period_boundaries_on_evaluation_day  # 집계 기간 설정 전 종류의 첫날·마지막 날 경계
+  - grade_period_for_manual_run
+  - grade_forecasts_share_evaluation_period  # 예정 인원·강등 예고·고객 강등 예상 = 실제 산정
+  - grade_user_forecast_uses_evaluation_cutoff
   - evaluator_skips_dormant
   - grade_assign_bulk_limit_500
   - grade_evaluate_preview_equals_run
@@ -163,4 +170,5 @@ test_files:
   - modules/_bundled/sirsoft-ecommerce/tests/Feature/MemberGrade/MemberGradeAdminApiTest.php
   - modules/_bundled/sirsoft-ecommerce/tests/Feature/MemberGrade/MemberGradeUserApiTest.php
   - modules/_bundled/sirsoft-ecommerce/tests/Feature/MemberGrade/MemberGradeEvaluatorTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/MemberGrade/MemberGradeEvaluationPeriodTest.php
   - modules/_bundled/sirsoft-ecommerce/tests/Feature/Console/PlaywrightSeedMemberGradeSaleTeardownTest.php
