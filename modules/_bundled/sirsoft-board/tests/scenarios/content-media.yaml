@@ -63,6 +63,7 @@ effects:
   - signed_content_image_accepts_thumbnail_param
   - content_media_route_is_thumbnail_pattern
   - content_image_counted_once_by_attachment_provider
+  - content_media_follows_read_scope
 
 test_files:
   - modules/_bundled/sirsoft-board/tests/Feature/User/ContentMediaUploadTest.php

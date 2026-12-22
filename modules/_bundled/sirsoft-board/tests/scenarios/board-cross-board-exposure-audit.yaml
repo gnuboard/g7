@@ -17,7 +17,8 @@ description: |
     `AttachmentService` 가 각자 들고 있어 한 곳을 고치면 나머지가 어긋났다. 판정의 집을
     `Support\PostContentGate` 한 곳으로 모은다 — **규칙 자체는 바꾸지 않는** 행위 보존 리팩터링이라,
     그 축의 시험은 추출 전에 초록인지 확인하고 추출 뒤 같은 시험이 그대로 초록인지 본다.
-  - ⑤ 게시판 최근글 쌍둥이 메서드(`board_recent_posts`) 중 slug 판본에만 읽기 스코프가 빠져 있었다.
+  - ⑤ 게시판 최근글 쌍둥이 메서드(`board_recent_posts`) 중 slug 판본에만 읽기 스코프가 빠져 있었다. 부르는 곳이 없던
+    slug 판본은 1.3.4 에서 지웠고, 남은 ID 판본의 범위를 잰다.
   - ⑥ `posts_count`·`comments_count` 가 블라인드·삭제 대기·답글을 다 세어 「공개 글 수」가 아니었다.
     보이는 숫자가 바뀌므로 CHANGELOG `### Changed` 에 적는다.
 
@@ -43,7 +44,7 @@ effects:
   - my_comments_content_follows_blinded_gate
   - my_comments_parent_title_follows_blinded_gate
   - blinded_and_deleted_gate_has_single_source
-  - board_recent_posts_slug_and_id_variants_match
+  - board_recent_posts_follow_self_scope
   - board_counts_count_published_root_posts_only
   - group_restricted_boards_follow_cross_board_gate
 

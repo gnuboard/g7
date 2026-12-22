@@ -353,7 +353,7 @@
                                     "name": "Div",
                                     "if": "{{!post?.thumbnail}}",
                                     "props": {
-                                        "className": "w-full h-full bg-gray-700 dark:bg-gray-800 flex items-center justify-center"
+                                        "className": "w-full h-full bg-gray-700 dark:bg-gray-800 flex items-center justify-center gap-2"
                                     },
                                     "children": [
                                         {
@@ -364,6 +364,14 @@
                                                 "size": "2x",
                                                 "className": "text-gray-400 dark:text-gray-500"
                                             }
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "props": {
+                                                "className": "text-xs text-gray-300 dark:text-gray-400"
+                                            },
+                                            "text": "$t:userinfo.no_image"
                                         }
                                     ]
                                 }

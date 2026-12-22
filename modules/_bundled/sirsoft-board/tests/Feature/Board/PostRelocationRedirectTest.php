@@ -4,6 +4,8 @@ namespace Modules\Sirsoft\Board\Tests\Feature\Board;
 
 require_once __DIR__.'/../../ModuleTestCase.php';
 
+use App\Models\Permission;
+use App\Models\Role;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Modules\Sirsoft\Board\Tests\BoardTestCase;
@@ -105,6 +107,22 @@ class PostRelocationRedirectTest extends BoardTestCase
 
         $response = $this->visitOld($id)->assertNotFound();
         $this->assertStringNotContainsString($this->target->slug, $response->getContent());
+
+        // 1.3.4 — 새 게시판의 목록 보기만 있는 비회원에게도 넘기지 않는다(「분리 뒤 = 읽기」)
+        $guest = Role::where('identifier', 'guest')->firstOrFail();
+        $list = Permission::firstOrCreate(
+            ['identifier' => "sirsoft-board.{$this->target->slug}.posts.list"],
+            ['name' => ['ko' => 'posts.list', 'en' => 'posts.list'], 'type' => 'user']
+        );
+        $guest->permissions()->syncWithoutDetaching([$list->id]);
+        $this->resetPermissionMiddlewareCache();
+
+        $listOnly = $this->visitOld($id)->assertNotFound()->assertJsonMissingPath('errors.redirect_to');
+        $this->assertStringNotContainsString($this->target->slug, $listOnly->getContent());
+
+        // 대조 — 글 읽기까지 주면 넘긴다(위 단언이 권한 아닌 다른 이유로 통과하지 않음을 보인다)
+        $this->grantGuestReadOn($this->target->slug);
+        $this->visitOld($id)->assertNotFound()->assertJsonPath('errors.redirect_to', "/board/{$this->target->slug}/{$id}");
     }
 
     /**

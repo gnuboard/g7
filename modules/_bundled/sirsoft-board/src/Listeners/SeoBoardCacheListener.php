@@ -211,6 +211,12 @@ class SeoBoardCacheListener implements HookListenerInterface
                 'priority' => 20,
                 'sync' => true,
             ],
+            // 글 포함 복사(1.3.4)가 끝나 복사본이 폼에서 고른 활성 상태가 되면 게시판 주소 색인을 맞춘다
+            'sirsoft-board.board.after_copy' => [
+                'method' => 'onBoardCopied',
+                'priority' => 20,
+                'sync' => true,
+            ],
         ];
     }
 
@@ -429,29 +435,7 @@ class SeoBoardCacheListener implements HookListenerInterface
             }
 
             try {
-                $cache = app(SeoCacheManagerInterface::class);
-
-                // 해당 게시판 목록 페이지 (title/description 직접 노출).
-                // 봇 캐시 키는 쿼리스트링 변종(`?`, `?page=2`, `?_escaped_fragment_=` 등)을
-                // 포함해 저장되므로(SeoMiddleware::buildCacheUrl), 와일드카드로 변종까지 무효화한다.
-                // matchesPattern 이 ^...$ 정확 매칭이라 와일드카드 없이는 `/board/{slug}?` 가 누락된다.
-                $listPath = BoardScreenUrl::defaultPath(BoardScreenUrl::LIST, ['slug' => $slug]);
-                $cache->invalidateByUrl($listPath);
-                $cache->invalidateByUrl($listPath.'?*');
-
-                // 그 게시판의 글 상세 (게시판 이름을 렌더한다)
-                $cache->invalidateByUrl($listPath.'/*');
-
-                // 게시판 인덱스 페이지 (게시판명 목록 노출 가능)
-                $cache->invalidateByUrl(BoardScreenUrl::INDEX);
-                $cache->invalidateByUrl(BoardScreenUrl::INDEX.'?*');
-
-                // 홈 / 검색 페이지 (게시판명이 함께 노출될 수 있음)
-                $cache->invalidateByLayout('home');
-                $cache->invalidateByLayout('search/index');
-
-                // Sitemap 캐시 무효화 (게시판 lastmod 갱신 반영)
-                app(CacheInterface::class)->forget('seo.sitemap');
+                $this->invalidateBoardScreens((string) $slug);
 
                 Log::debug('[SEO] Board cache invalidated on board update', [
                     'board_slug' => $slug,
@@ -465,6 +449,39 @@ class SeoBoardCacheListener implements HookListenerInterface
 
             $this->syncBoardSitemapIndex($board);
         });
+    }
+
+    /**
+     * 한 게시판이 보이는 봇용 화면(목록·글 상세·게시판 모음·홈·검색)과 사이트맵 캐시를 비웁니다.
+     *
+     * @param  string  $slug  게시판 슬러그
+     * @return void 반환값 없음
+     */
+    private function invalidateBoardScreens(string $slug): void
+    {
+        $cache = app(SeoCacheManagerInterface::class);
+
+        // 해당 게시판 목록 페이지 (title/description 직접 노출).
+        // 봇 캐시 키는 쿼리스트링 변종(`?`, `?page=2`, `?_escaped_fragment_=` 등)을
+        // 포함해 저장되므로(SeoMiddleware::buildCacheUrl), 와일드카드로 변종까지 무효화한다.
+        // matchesPattern 이 ^...$ 정확 매칭이라 와일드카드 없이는 `/board/{slug}?` 가 누락된다.
+        $listPath = BoardScreenUrl::defaultPath(BoardScreenUrl::LIST, ['slug' => $slug]);
+        $cache->invalidateByUrl($listPath);
+        $cache->invalidateByUrl($listPath.'?*');
+
+        // 그 게시판의 글 상세 (게시판 이름을 렌더한다)
+        $cache->invalidateByUrl($listPath.'/*');
+
+        // 게시판 인덱스 페이지 (게시판명 목록 노출 가능)
+        $cache->invalidateByUrl(BoardScreenUrl::INDEX);
+        $cache->invalidateByUrl(BoardScreenUrl::INDEX.'?*');
+
+        // 홈 / 검색 페이지 (게시판명이 함께 노출될 수 있음)
+        $cache->invalidateByLayout('home');
+        $cache->invalidateByLayout('search/index');
+
+        // Sitemap 캐시 무효화 (게시판 lastmod 갱신 반영)
+        app(CacheInterface::class)->forget('seo.sitemap');
     }
 
     /**
@@ -717,9 +734,9 @@ class SeoBoardCacheListener implements HookListenerInterface
     }
 
     /**
-     * 역할 권한이 바뀌면 게시판 읽기 권한이 달라진 게시판의 사이트맵 색인을 다시 평가합니다.
+     * 역할 권한이 바뀌면 게시판 읽기 권한이 달라진 게시판의 봇용 화면 캐시를 비우고 사이트맵 색인을 다시 평가합니다.
      *
-     * 사이트맵 판정은 비회원 기준이므로(S13) 비회원 역할의 `sirsoft-board.*.posts.read` 가
+     * 사이트맵 판정은 비회원 기준이므로(S13) 비회원 역할의 `sirsoft-board.*.posts.read`·`posts.list`(1.3.4) 가
      * 붙거나 떨어진 게시판만 다시 본다 — 역할 이름 변경 같은 무관한 수정에 전수 재평가를 걸지 않는다.
      * 여기서는 게시판 행 하나만 맞추고(저비용·동기), 그 게시판 글의 대량 재색인은
      * {@see SeoBoardRegenerateListener::onRolePermissionsSynced()}(큐)가 맡는다 — 게시판
@@ -742,7 +759,8 @@ class SeoBoardCacheListener implements HookListenerInterface
         $slugs = [];
 
         foreach ($changed as $identifier) {
-            if (preg_match('/^sirsoft-board\.([^.]+)\.posts\.read$/', (string) $identifier, $matches) === 1) {
+            // 게시판 주소는 목록 보기(posts.list), 글 주소는 글 읽기(posts.read)로 판정한다(1.3.4) — 둘 다 다시 본다(결함 ⑫)
+            if (preg_match('/^sirsoft-board\.([^.]+)\.posts\.(?:read|list)$/', (string) $identifier, $matches) === 1) {
                 $slugs[$matches[1]] = true;
             }
         }
@@ -765,6 +783,8 @@ class SeoBoardCacheListener implements HookListenerInterface
                         continue;
                     }
 
+                    // 봇용 화면은 비회원 권한으로 그린다 — 권한이 바뀌면 이미 만들어 둔 화면도 비워야 옛 본문이 남지 않는다
+                    $this->invalidateBoardScreens((string) $slug);
                     $this->syncBoardSitemapIndex($board);
                 }
             } catch (\Throwable $e) {
@@ -776,7 +796,21 @@ class SeoBoardCacheListener implements HookListenerInterface
     }
 
     /**
-     * 게시판 쪽에서 글 읽기 권한의 역할이 바뀌었을 때 그 게시판 주소의 사이트맵 색인을 맞춥니다.
+     * 게시판 복사(1.3.4)가 끝나면 복사본 게시판의 봇용 화면 캐시를 비우고 사이트맵 색인을 맞춥니다.
+     *
+     * 훅은 복사가 끝난 뒤에 난다. 판정은 비회원 고정이다({@see BoardSitemapVisibility}).
+     *
+     * @param  mixed  ...$args  훅 인자 (원본 게시판, 복사본 게시판, 복사 범위, 복사한 수)
+     * @return void 반환값 없음
+     */
+    public function onBoardCopied(...$args): void
+    {
+        // 인자: 원본 게시판, 복사본 게시판, 복사 범위, 복사한 수 — 복사본의 게시판 주소 색인을 맞춘다(설정만 복사도 같다)
+        $this->onBoardReadRolesChanged($args[1] ?? null);
+    }
+
+    /**
+     * 게시판 쪽에서 글 읽기·목록 권한의 역할이 바뀌었을 때 그 게시판의 봇용 화면 캐시를 비우고 사이트맵 색인을 맞춥니다.
      *
      * 훅은 저장이 확정된 뒤에 난다(권한 서비스가 커밋 뒤에 낸다). 판정은 비회원 고정이다({@see BoardSitemapVisibility}).
      *
@@ -798,6 +832,7 @@ class SeoBoardCacheListener implements HookListenerInterface
             $current = app(BoardRepositoryInterface::class)->findBySlug((string) $board->slug);
 
             if ($current !== null) {
+                $this->invalidateBoardScreens((string) $current->slug);
                 $this->syncBoardSitemapIndex($current);
             }
         } catch (\Throwable $e) {
@@ -828,8 +863,8 @@ class SeoBoardCacheListener implements HookListenerInterface
 
             $visible = (bool) ($board->is_active ?? false)
                 && (bool) g7_module_settings('sirsoft-board', 'seo.seo_board', true)
-                // 비회원이 읽을 수 없는 게시판은 사이트맵에 싣지 않는다.
-                && BoardSitemapVisibility::readableByGuest((string) $board->slug);
+                // 비회원이 목록을 볼 수 없는 게시판은 사이트맵에 싣지 않는다(게시판 주소는 목록 판정 — 1.3.4).
+                && BoardSitemapVisibility::listableByGuest((string) $board->slug);
 
             if ($visible) {
                 $indexer->indexResource('board', $board->id, 'sirsoft-board', [[

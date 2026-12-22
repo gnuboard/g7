@@ -176,10 +176,21 @@ class BoardScopeLedgerListener implements HookListenerInterface
                     "{$svc}PostService::bulkAction",
                 ],
             ],
-            'sirsoft-board.{slug}.posts.read' => [
+            // 목록 보기(1.3.4) — 목록 라우트·목록 쿼리는 「본인 글만 목록」 범위를 이 키로 건다(BoardReadScope::resolve 의 action)
+            'sirsoft-board.{slug}.posts.list' => [
                 'mode' => ScopedPermissionEnforcement::MODE_SERVICE,
                 'routes' => [
                     "{$r}boards.posts.index",
+                ],
+                'paths' => [
+                    "{$repo}PostRepository::buildSortedPostList",
+                    "{$sup}BoardReadScope::resolve",
+                    "{$sup}BoardReadScope::effectiveScope",
+                ],
+            ],
+            'sirsoft-board.{slug}.posts.read' => [
+                'mode' => ScopedPermissionEnforcement::MODE_SERVICE,
+                'routes' => [
                     "{$r}boards.posts.show",
                     "{$r}boards.posts.navigation",
                     "{$r}boards.posts.verify-password",
@@ -191,9 +202,11 @@ class BoardScopeLedgerListener implements HookListenerInterface
                     "{$r}boards.posts.scrap.toggle",
                     "{$r}boards.posts.react",
                     "{$r}boards.comments.react",
+                    // 1.3.4 — 댓글 목록·첨부 내려받기는 글 읽기와 함께 판정한다(AND, 결함 ①②)
+                    "{$r}boards.posts.comments.index",
+                    "{$r}boards.attachment.download",
                 ],
                 'paths' => [
-                    "{$repo}PostRepository::buildSortedPostList",
                     "{$svc}PostService::getPostWithCounts",
                     "{$svc}PostService::getPost",
                     "{$repo}PostRepository::getAdjacentPosts",
@@ -262,17 +275,29 @@ class BoardScopeLedgerListener implements HookListenerInterface
                     "{$r}admin.boards.thumbnails.estimate",
                     // 글쓰기 양식 목록 — 게시판 설정의 일부라 게시판 읽기 범위로 판정한다
                     "{$r}admin.boards.post-templates.index",
+                    // 글 포함 복사 작업 목록(1.3.4) — 본인이 시작했거나 원본을 볼 수 있는 작업만
+                    "{$r}admin.board-copy-jobs.index",
                 ],
                 'paths' => [
                     "{$repo}BoardRepository::paginate",
+                    "{$svc}BoardCopyService::activeJobs",
+                    // 작업 가시성 — 시작한 본인이거나 원본(없으면 대상) 게시판을 볼 수 있는 범위(checkScopeAccess)
+                    "{$svc}BoardCopyService::isVisibleToActor",
                     "{$svc}BoardService::getBoardBySlug",
                 ],
             ],
             // 생성 권한은 범위로 좁힐 기존 자원이 없다 — 게시판 생성·게시판 유형 관리(유형은 게시판 소유자와 무관한 설정)
             'sirsoft-board.boards.create' => [
-                'mode' => ScopedPermissionEnforcement::MODE_ROUTE,
-                'routes' => [],
-                'paths' => [],
+                'mode' => ScopedPermissionEnforcement::MODE_SERVICE,
+                'routes' => [
+                    // 복사 요약·실패 띠 닫기(1.3.4) — 원본 게시판의 조회 범위(summaryFor → canViewSource)·작업 가시성(isVisibleToActor)을 서비스가 다시 본다
+                    "{$r}admin.boards.copy-summary",
+                    "{$r}admin.board-copy-jobs.dismiss",
+                ],
+                'paths' => [
+                    "{$svc}BoardCopyService::canViewSource",
+                    "{$svc}BoardCopyService::dismiss",
+                ],
                 'exempt' => [
                     "{$r}admin.boards.store" => '새 게시판 생성 — 범위로 좁힐 기존 게시판이 없다',
                     "{$r}admin.board-types.*" => '게시판 유형은 개별 게시판·작성자와 무관한 전역 설정이다(소유자 없음)',

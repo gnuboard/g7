@@ -1,0 +1,102 @@
+feature: 게시판 복사 — 설정과 글 데이터
+
+description: |
+  관리자 게시판 목록의 [복사]는 「설정만」과 「설정과 글 데이터」 중 하나를 고른다. 글 데이터는 큐 작업이 원글 묶음 50개씩
+  복사본 게시판으로 옮기고(휴지통 글 제외·숫자 0 에서 시작·비밀글 유지), 끝나면 숫자를 다시 세고 요청한 활성 상태로
+  돌린다. 복사본 첨부를 지워도 원본 파일은 남는다(수용 기준 3). 원본이 사라지면 복사본을 지우고 `failed`(source_deleted)
+  로 남긴다. 원본 글 관리 권한(전체 범위)이 없으면 글 데이터 복사가 잠기고 저장은 403 이다.
+
+axes:
+  mode: [settings, with_posts]
+  ability: [allowed, locked]
+  outcome: [completed, failed]
+
+exclusions:
+  - mode: settings
+    outcome: failed
+    reason: "설정만 복사는 큐 작업이 없어 실패 경로가 없다"
+  - mode: settings
+    ability: locked
+    reason: "잠금은 글 데이터 방식에만 걸린다"
+
+effects:
+  - copy_summary_reports_amounts
+  - with_posts_copies_content_and_recounts
+  - deleting_copy_keeps_source_files
+  - settings_copy_has_no_posts_and_zero_counts
+  - with_posts_requires_source_post_permission
+  - source_deleted_fails_and_removes_target
+  - copy_modal_offers_two_modes
+  - copy_with_posts_locked_without_ability
+  - copy_modal_sync_notice
+  # 규모 응답은 요청한 게시판의 창에만 — 앞 게시판의 늦은 응답이 다른 창에 들어가지 않는다
+  - copy_summary_ignores_stale_response
+  # sync 실패의 사유 코드를 만들기 화면 입력 오류 상자에 그대로 보이지 않는다
+  - copy_failure_code_not_shown_in_error_box
+  - copy_progress_polls_every_5s
+  - copy_finished_refreshes_board_list
+  - copy_failed_band_dismiss
+  - copy_running_locks_card_actions
+  - board_form_copy_band
+  - copy_jobs_list_follows_board_read_scope
+  # 8절 보강 — 글 포함 복사 결과(BoardCopyWithPostsTest)
+  - with_posts_keeps_flags_and_zeroes_counters
+  - with_posts_no_board_new_no_notification
+  - with_posts_copies_permissions_managers_group
+  - board_copy_keeps_role_scopes
+  - with_posts_activity_logged
+  - deleting_source_keeps_copy_files
+  - snapshot_excludes_later_posts
+  # S17·S18 실패·취소·멈춤·sync 완주(BoardCopyJobFailureTest)
+  - chunk_exception_fails_and_removes_target_files
+  - copy_failed_activity_logged
+  - source_deleted_mid_run_fails_job
+  - target_deleted_mid_run_cancels_job
+  - job_cancelled_mid_run_stops
+  - stalled_job_failed_by_progress_api
+  - queued_job_waits_behind_running_copy
+  - sync_driver_completes_within_request
+  - sync_driver_failure_returns_error_with_reason
+  - target_locked_while_copying
+  # 결함 ⑤·S15·D23 원본 범위(BoardCopyScopeTest)
+  - copy_store_checks_source_read_scope
+  - can_copy_with_posts_truth_table
+  - with_posts_store_denied_message_when_ability_false
+  # 결함 ⑥ 게시판 삭제 파일은 커밋 뒤(BoardDeleteFileAfterCommitTest)
+  - board_delete_rollback_keeps_files
+  - board_delete_commit_removes_files
+  # S23 설정만 복사(BoardCloneTest) — 결함 ⑦ 효과는 board-clone.yaml 에 있다
+  - settings_copy_fires_after_copy_hook_once
+  - settings_copy_activity_logged
+  # 큰 원본 — 원글을 키셋 50개 묶음으로만 읽는다(CopyBoardPostsJob → BoardCopyService::run)
+  - copy_job_runs_in_keyset_chunks
+  # 복사본의 충실도와 훅 횟수(BoardCopyFidelityTest)
+  - with_posts_keeps_author_identity
+  - with_posts_fires_hooks_once
+  - inactive_source_copy_stays_inactive
+  - copy_job_is_unique_without_retry
+  # 마무리·실패 경계(BoardCopyJobFailureTest)
+  - complete_is_atomic
+  - late_error_keeps_first_reason
+  - dispatch_failure_fails_job
+  - failed_cleanup_reports_left_behind_target
+  - copying_board_skipped_by_bulk
+  # 원본 범위와 분류 안내(BoardCopyScopeTest)
+  - copy_store_requires_source_read_permission
+  - copy_form_reports_used_categories
+  - admin_post_list_out_of_scope_is_403
+  - activity_log_board_name_falls_back
+
+scale:
+  - { n: 100000, dataset: board_posts (CopyBoardPostsJob 원본 원글), assert: [keyset_chunk_bounded_reads, all_roots_copied_across_chunks] }
+
+test_files:
+  - modules/_bundled/sirsoft-board/tests/Feature/Copy/BoardCopyWithPostsTest.php
+  - modules/_bundled/sirsoft-board/tests/Feature/Copy/BoardCopyJobFailureTest.php
+  - modules/_bundled/sirsoft-board/tests/Feature/Copy/BoardCopyScopeTest.php
+  - modules/_bundled/sirsoft-board/tests/Feature/Board/BoardDeleteFileAfterCommitTest.php
+  - modules/_bundled/sirsoft-board/tests/Feature/BoardCloneTest.php
+  - modules/_bundled/sirsoft-board/resources/js/__tests__/layouts/admin-board-copy-with-posts.test.ts
+  - modules/_bundled/sirsoft-board/resources/js/__tests__/layouts/admin-board-copy-stale-response.test.ts
+  - modules/_bundled/sirsoft-board/tests/Playwright/specs/admin/board-copy-with-posts.spec.ts
+  - modules/_bundled/sirsoft-board/tests/Feature/Copy/BoardCopyFidelityTest.php

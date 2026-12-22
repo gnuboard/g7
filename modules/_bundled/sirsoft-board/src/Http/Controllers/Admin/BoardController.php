@@ -10,6 +10,8 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
+use Modules\Sirsoft\Board\Exceptions\BoardCopyFailedException;
+use Modules\Sirsoft\Board\Exceptions\BoardCopyInProgressException;
 use Modules\Sirsoft\Board\Exceptions\MenuAlreadyExistsException;
 use Modules\Sirsoft\Board\Http\Requests\Admin\BulkBoardMembersRequest;
 use Modules\Sirsoft\Board\Http\Requests\Admin\IndexBoardRequest;
@@ -21,6 +23,7 @@ use Modules\Sirsoft\Board\Http\Resources\BoardResource;
 use Modules\Sirsoft\Board\Http\Resources\BoardTypeResource;
 use Modules\Sirsoft\Board\Http\Resources\PostResource;
 use Modules\Sirsoft\Board\Models\Board;
+use Modules\Sirsoft\Board\Services\BoardCopyService;
 use Modules\Sirsoft\Board\Services\BoardGroupService;
 use Modules\Sirsoft\Board\Services\BoardService;
 use Modules\Sirsoft\Board\Services\BoardTypeService;
@@ -164,6 +167,14 @@ class BoardController extends AdminBaseController
                 new BoardResource($board),
                 201
             );
+        } catch (BoardCopyFailedException $e) {
+            // 도메인 예외는 키를 들고 다닌다 — 번역문이 아니라 키와 치환 파라미터를 넘긴다(exceptions.md 「응답에는 메시지 키」)
+            $messageKey = $e->getMessageKey();
+
+            return $this->error($messageKey, 500, ['copy_failed' => $e->errorCode], $e->getMessageParams());
+        } catch (BoardCopyInProgressException $e) {
+            // 원본으로 고른 게시판이 아직 글 포함 복사로 채워지는 중이다(S17)
+            return $this->error($e->getMessageKey(), 409);
         } catch (PermissionEscalationException $e) {
             // 보유하지 않은 게시판 권한을 역할에 붙이거나 그 권한을 가진 담당자를 지정하려 한 요청
             return $this->error('exceptions.cannot_grant_unheld_permission', 403);
@@ -194,6 +205,9 @@ class BoardController extends AdminBaseController
             return $this->notFound('sirsoft-board::messages.boards.error_404');
         } catch (AccessDeniedHttpException $e) {
             return $this->error('auth.scope_denied', 403);
+        } catch (BoardCopyInProgressException $e) {
+            // 글 포함 복사 진행 중인 복사본(S17) — 끝난 뒤 다시 시도하도록 충돌로 돌려준다
+            return $this->error($e->getMessageKey(), 409);
         } catch (PermissionEscalationException $e) {
             // 보유하지 않은 게시판 권한을 역할에 붙이거나 그 권한을 가진 담당자를 지정하려 한 요청
             return $this->error('exceptions.cannot_grant_unheld_permission', 403);
@@ -223,6 +237,9 @@ class BoardController extends AdminBaseController
             return $this->notFound('sirsoft-board::messages.boards.error_404');
         } catch (AccessDeniedHttpException $e) {
             return $this->error('auth.scope_denied', 403);
+        } catch (BoardCopyInProgressException $e) {
+            // 글 포함 복사 진행 중인 복사본(S17) — 끝난 뒤 지운다
+            return $this->error($e->getMessageKey(), 409);
         } catch (\Exception $e) {
             return $this->error('sirsoft-board::messages.boards.delete_failed', 500, $e->getMessage());
         }
@@ -264,6 +281,9 @@ class BoardController extends AdminBaseController
                 if (($data['allowed_extensions'] ?? []) === []) {
                     $data['allowed_extensions'] = array_values($basicDefaults['allowed_extensions'] ?? []);
                 }
+
+                // 글 포함 복사로 채워지는 중인 복사본(S17) — 수정 화면이 읽기 전용 띠를 보이고 저장을 잠근다(서버도 409 로 막는다)
+                $data['copy_in_progress'] = app(BoardCopyService::class)->activeJobForTarget((int) $board->id) !== null;
             }
             // 복사 모드
             elseif ($request->filled('copy_id')) {
@@ -284,6 +304,21 @@ class BoardController extends AdminBaseController
                 $copyData['permissions'] = BoardResource::formatPermissionsForFrontend(
                     $copyData['permissions'] ?? []
                 );
+
+                // 복사 범위(1.3.4) — 확인 창에서 고른 값을 폼이 이어받는다. 글 포함 복사를 할 수 없는 액터(D23)는 「설정만」으로
+                // 내리고 폼의 라디오도 같은 값으로 잠근다(저장 요청은 이 값과 별개로 다시 판정한다)
+                $source = $this->boardService->getBoard((int) $request->copy_id);
+                $canCopyWithPosts = app(BoardCopyService::class)->canCopyWithPosts($source);
+                $copyData['copy_mode'] = $request->query('copy_mode') === BoardCopyService::MODE_WITH_POSTS && $canCopyWithPosts
+                    ? BoardCopyService::MODE_WITH_POSTS
+                    : BoardCopyService::MODE_SETTINGS;
+                $copyData['copy_source'] = [
+                    'id' => (int) $source->id,
+                    'name' => $source->getLocalizedName(),
+                    'can_copy_with_posts' => $canCopyWithPosts,
+                    // 원본 글이 쓰는 분류 — 폼에서 지운 분류의 글은 분류 없이 복사된다고 저장 전에 알린다
+                    'used_categories' => $canCopyWithPosts ? app(BoardCopyService::class)->usedCategories($source) : [],
+                ];
 
                 $data = $copyData;
             }
@@ -477,6 +512,9 @@ class BoardController extends AdminBaseController
         } catch (PermissionEscalationException $e) {
             // 고른 게시판 중 액터가 부여할 수 없는 게시판 역할 — 전체 롤백됨(「모든 게시판」 은 그 게시판만 not_grantable 로 건너뛴다)
             return $this->error('exceptions.cannot_grant_unheld_permission', 403);
+        } catch (BoardCopyInProgressException $e) {
+            // 고른 게시판 중 글 포함 복사로 채워지는 중인 것이 있다(S17) — 아무것도 바꾸지 않았다
+            return $this->error($e->getMessageKey(), 409);
         } catch (ValidationException $e) {
             return $this->validationError($e->errors(), 'sirsoft-board::messages.boards.bulk_members_failed');
         } catch (\Exception $e) {

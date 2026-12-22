@@ -58,7 +58,7 @@ effects:
   - mypage_my_comments_excludes_comment_disabled_board
   - mypage_activities_commented_excludes_comment_disabled_board
   # 남이 보는 작성글 조회 — 비밀글·블라인드 글은 본문으로 걸리지 않는다 (KVE-2026-3719)
-  - other_viewer_activity_search_skips_unreadable_body
+  - other_viewer_activity_ignores_search
   # 레이아웃 — 두 탭의 축이 다르다
   - mypage_posts_search_field_offers_three_targets
   - mypage_comments_search_field_offers_content_and_post_title

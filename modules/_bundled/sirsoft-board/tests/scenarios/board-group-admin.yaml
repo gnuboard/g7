@@ -50,6 +50,7 @@ effects:
   - group_boards_card_restriction_block_422
   - board_admin_roles_can_view_site_notifications
   - group_boards_card_group_admin_blocked
+  - group_boards_locked_while_copying
 
 test_files:
   - modules/_bundled/sirsoft-board/tests/Feature/BoardGroup/BoardGroupCrudTest.php

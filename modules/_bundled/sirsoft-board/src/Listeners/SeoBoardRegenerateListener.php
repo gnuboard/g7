@@ -77,6 +77,11 @@ class SeoBoardRegenerateListener implements HookListenerInterface
                 'method' => 'onBoardReadRolesChanged',
                 'priority' => 20,
             ],
+            // 글 포함 복사(1.3.4)가 끝나면 복사본 게시판의 글 색인을 한 번에 맞추고 사이트맵을 한 번 다시 만든다(S16)
+            'sirsoft-board.board.after_copy' => [
+                'method' => 'onBoardCopied',
+                'priority' => 20,
+            ],
         ];
     }
 
@@ -207,7 +212,8 @@ class SeoBoardRegenerateListener implements HookListenerInterface
         $slugs = [];
 
         foreach ($changed as $identifier) {
-            if (preg_match('/^sirsoft-board\.([^.]+)\.posts\.read$/', (string) $identifier, $matches) === 1) {
+            // 글 주소는 글 읽기, 게시판 주소는 목록 보기로 판정한다(1.3.4) — 둘 중 하나가 바뀌어도 다시 본다(결함 ⑫)
+            if (preg_match('/^sirsoft-board\.([^.]+)\.posts\.(?:read|list)$/', (string) $identifier, $matches) === 1) {
                 $slugs[$matches[1]] = true;
             }
         }
@@ -277,6 +283,21 @@ class SeoBoardRegenerateListener implements HookListenerInterface
                 'board_id' => $board->id,
             ]);
         }
+    }
+
+    /**
+     * 글 포함 복사가 끝난 복사본 게시판의 글 색인을 맞춥니다 (1.3.4 S16 — 묶음마다가 아니라 끝에 한 번).
+     *
+     * @param  mixed  ...$args  훅 인자 (원본 게시판, 복사본 게시판, 복사 범위, 복사한 수)
+     * @return void 반환값 없음
+     */
+    public function onBoardCopied(...$args): void
+    {
+        if (($args[2] ?? null) !== 'with_posts') {
+            return;
+        }
+
+        $this->onBoardReadRolesChanged($args[1] ?? null);
     }
 
     /**

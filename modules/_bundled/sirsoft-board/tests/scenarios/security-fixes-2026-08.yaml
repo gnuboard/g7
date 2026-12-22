@@ -19,7 +19,7 @@ description: |
   - ⑧: 검색 하이라이트가 원문을 이스케이프하지 않던 문제 — 코어 SearchHighlighter 위임.
 
 axes:
-  case: [recent_readable_filter, popular_readable_filter, popular_boards_readable, available_boards_guest, available_boards_member, available_boards_bearer_http, dashboard_permission_gate, dashboard_recent_visibility, pending_reports_scope, comment_token_lifecycle, search_highlight_escape, board_directory_readable_filter]
+  case: [recent_readable_filter, popular_readable_filter, popular_boards_readable, available_boards_guest, available_boards_member, available_boards_bearer_http, dashboard_permission_gate, dashboard_recent_visibility, pending_reports_scope, comment_token_lifecycle, search_highlight_escape, search_board_permission, search_listener_contract, board_directory_readable_filter]
 
 exclusions: []
 
@@ -37,6 +37,10 @@ effects:
   - pending_reports_scoped_to_active_boards
   - comment_verify_token_single_use_lifecycle
   - highlighted_fields_escaped
+  - search_excludes_unreadable_boards
+  - search_listener_subscribes_filter_hooks
+  - search_skips_empty_keyword
+  - search_result_carries_both_dates
 
 test_files:
   - modules/_bundled/sirsoft-board/tests/Feature/Board/PublicRecentPostsVisibilityTest.php

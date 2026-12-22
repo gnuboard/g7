@@ -50,9 +50,10 @@ class BoardGroupAdminDelegationTest extends ModuleTestCase
         parent::setUp();
         $this->createDefaultRoles();
 
-        // 그룹 관리자 역할에 붙는 본인 범위 모듈 권한(S7) 행 — 설치 때 생기는 행을 시험에서 만든다
+        // 그룹 관리자 역할에 붙는 본인 범위 모듈 권한(S7) 행 — 설치 때 생기는 행을 시험에서 만든다.
+        // 트랜잭션 없이 도는 앞 시험이 범위 열 없는 행을 남길 수 있어, 있는 행도 범위 열을 맞춘다
         foreach (['sirsoft-board.boards.read', 'sirsoft-board.boards.update', 'sirsoft-board.board_groups.read'] as $identifier) {
-            Permission::firstOrCreate(['identifier' => $identifier], ['name' => ['ko' => $identifier, 'en' => $identifier], 'type' => 'admin', 'resource_route_key' => str_contains($identifier, 'board_groups') ? 'board_group' : 'board', 'owner_key' => 'created_by']);
+            Permission::updateOrCreate(['identifier' => $identifier], ['name' => ['ko' => $identifier, 'en' => $identifier], 'type' => 'admin', 'resource_route_key' => str_contains($identifier, 'board_groups') ? 'board_group' : 'board', 'owner_key' => 'created_by']);
         }
 
         $this->mine = $this->makeGroup('gr941-mine');

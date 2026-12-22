@@ -11,6 +11,7 @@ use App\Models\Role;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Modules\Sirsoft\Board\Models\Board;
+use Modules\Sirsoft\Board\Models\BoardCopyJob;
 use Modules\Sirsoft\Board\Models\BoardGroup;
 use Modules\Sirsoft\Board\Services\BoardGroupService;
 use Modules\Sirsoft\Board\Support\BoardGroupAccess;
@@ -147,7 +148,7 @@ class BoardGroupBoardsCardTest extends ModuleTestCase
     }
 
     /**
-     * 권한 상한(S17) — 고른 게시판 중 하나라도 18개 키를 전체 범위로 갖지 못하면 403 과 그 게시판 이름을 돌려주고,
+     * 권한 상한(S17) — 고른 게시판 중 하나라도 21개 키를 전체 범위로 갖지 못하면 403 과 그 게시판 이름을 돌려주고,
      * 앞서 편입된 게시판과 그룹 정보 수정까지 모두 되돌린다(부분 반영 없음).
      *
      * @scenario surface=group_boards_card
@@ -240,7 +241,7 @@ class BoardGroupBoardsCardTest extends ModuleTestCase
     public function test_group_admin_cannot_change_group_boards(): void
     {
         foreach (['sirsoft-board.boards.read', 'sirsoft-board.boards.update', 'sirsoft-board.board_groups.read'] as $identifier) {
-            Permission::firstOrCreate(['identifier' => $identifier], ['name' => ['ko' => $identifier, 'en' => $identifier], 'type' => 'admin', 'resource_route_key' => str_contains($identifier, 'board_groups') ? 'board_group' : 'board', 'owner_key' => 'created_by']);
+            Permission::updateOrCreate(['identifier' => $identifier], ['name' => ['ko' => $identifier, 'en' => $identifier], 'type' => 'admin', 'resource_route_key' => str_contains($identifier, 'board_groups') ? 'board_group' : 'board', 'owner_key' => 'created_by']);
         }
         $group = $this->makeGroup('gr941-card-ga');
         $mine = $this->putBoardInGroup($this->makeBoard('gr941-card-ga-board'), $group);
@@ -322,7 +323,7 @@ class BoardGroupBoardsCardTest extends ModuleTestCase
 
         $role = Role::create(['identifier' => 'gr941_card_self', 'name' => ['ko' => '본인 범위', 'en' => 'Self scope'], 'is_active' => true]);
         foreach (['sirsoft-board.board_groups.read', 'sirsoft-board.board_groups.update', 'sirsoft-board.board_groups.create'] as $identifier) {
-            $permission = Permission::firstOrCreate(['identifier' => $identifier], ['name' => ['ko' => $identifier, 'en' => $identifier], 'type' => 'admin', 'resource_route_key' => 'board_group', 'owner_key' => 'created_by']);
+            $permission = Permission::updateOrCreate(['identifier' => $identifier], ['name' => ['ko' => $identifier, 'en' => $identifier], 'type' => 'admin', 'resource_route_key' => 'board_group', 'owner_key' => 'created_by']);
             $permission->forceFill(['resource_route_key' => 'board_group', 'owner_key' => 'created_by'])->save();
             $role->permissions()->syncWithoutDetaching([$permission->id => ['scope_type' => 'self']]);
         }
@@ -353,6 +354,52 @@ class BoardGroupBoardsCardTest extends ModuleTestCase
             'board_ids' => [$other->id],
         ])->assertStatus(403);
         $this->assertSame(0, BoardGroup::where('slug', 'gr941-card-self-new')->count());
+    }
+
+    /**
+     * 글 포함 복사로 채워지는 중인 게시판은 그룹 화면에서도 소속을 바꾸지 못한다(409) — 넣기·빼기·그룹 삭제(해제·옮기기).
+     * 정보 수정도 함께 되돌린다. 소속이 그대로인 저장은 되고, 복사가 끝나면 다시 된다.
+     *
+     * @scenario surface=group_boards_card
+     *
+     * @effects group_boards_locked_while_copying
+     *
+     * @return void 반환값 없음
+     */
+    public function test_copying_board_keeps_its_group_until_copy_finishes(): void
+    {
+        $admin = $this->makeSuperAdmin();
+        $this->superAdminForGroups = $admin;
+        $group = $this->makeGroup('gr941-card-copy');
+        $other = $this->makeGroup('gr941-card-copy-b');
+        $inside = $this->putBoardInGroup($this->makeBoard('gr941-card-copy-in'), $group);
+        $outside = $this->makeBoard('gr941-card-copy-out');
+        $jobs = collect([$inside, $outside])->map(fn (Board $board) => BoardCopyJob::create([
+            'source_board_slug' => 'gr941-card-copy-src', 'target_board_id' => $board->id, 'target_board_slug' => $board->slug,
+            'status' => BoardCopyJob::STATUS_RUNNING, 'heartbeat_at' => now(),
+        ]));
+        $this->actingAs($admin)->withHeader('Accept-Language', 'ko');
+        $url = self::BASE."/{$group->id}";
+
+        foreach ([[[], $inside], [[$inside->id, $outside->id], $outside]] as [$boardIds, $blocked]) {
+            $response = $this->putJson($url, ['name' => ['ko' => '바뀌면 안 됨', 'en' => 'Must not change'], 'board_ids' => $boardIds])->assertStatus(409);
+            $this->assertSame(__('sirsoft-board::messages.board_group.board_copy_in_progress', ['board' => $blocked->getLocalizedName()], 'ko'), $response->json('message'));
+        }
+        $this->postJson(self::BASE, ['slug' => 'gr941-card-copy-new', 'name' => ['ko' => '새 그룹', 'en' => 'New'], 'board_ids' => [$outside->id]])->assertStatus(409);
+        $this->assertDatabaseMissing('board_groups', ['slug' => 'gr941-card-copy-new']);
+        $this->deleteJson($url, ['boards_action' => 'release'])->assertStatus(409);
+        $this->deleteJson($url, ['boards_action' => 'move', 'target_group_id' => $other->id])->assertStatus(409);
+
+        $this->assertSame([$group->id, null], [$inside->fresh()->board_group_id, $outside->fresh()->board_group_id]);
+        $this->assertSame('gr941-card-copy 그룹', $group->fresh()->name['ko']);
+        $this->assertSame($this->keyCount($inside), $this->linkedKeys($group, $inside), '그룹 관리자 연결도 그대로다');
+
+        $this->putJson($url, ['board_ids' => [$inside->id]])->assertOk();
+
+        $jobs->each->update(['status' => BoardCopyJob::STATUS_COMPLETED]);
+        $this->putJson($url, ['board_ids' => [$outside->id]])->assertOk();
+        $this->assertSame([null, $group->id], [$inside->fresh()->board_group_id, $outside->fresh()->board_group_id]);
+        $this->deleteJson($url, ['boards_action' => 'release'])->assertOk();
     }
 
     /**

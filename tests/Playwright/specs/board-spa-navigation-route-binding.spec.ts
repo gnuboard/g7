@@ -75,7 +75,8 @@ async function createBoard(api: APIRequestContext, admin: Record<string, string>
           'admin.posts.read': roles(['admin']), 'admin.posts.write': roles(['admin']), 'admin.posts.read-secret': roles(['admin']),
           'admin.comments.read': roles(['admin']), 'admin.comments.write': roles(['admin']), 'admin.manage': roles(['admin']),
           'admin.attachments.upload': roles(['admin']), 'admin.attachments.download': roles(['admin']),
-          'posts.read': roles(['admin', 'user', 'guest']), 'posts.write': roles(['admin']),
+          'posts.list': roles(['admin', 'user', 'guest']), 'posts.read': roles(['admin', 'user', 'guest']),
+          'posts.write': roles(['admin']), 'posts.write-reply': roles(['admin']),
           'posts.read-secret': roles(['admin']), 'posts.write-notice': roles(['admin']),
           'comments.read': roles(['admin', 'user', 'guest']), 'comments.write': roles(['admin']),
           'attachments.upload': roles(['admin']), 'attachments.download': roles(['admin', 'user', 'guest']),
@@ -139,11 +140,15 @@ const test = base.extend<{}, { seed: Seed }>({
       const postB1 = await createPost(api, admin, slugB, 'E2E B 게시판 글1');
       const postB2 = await createPost(api, admin, slugB, 'E2E B 게시판 글2');
 
-      // 회원 — admin 역할 없이 A 읽기 · B 읽기·쓰기만. 권한 식별자는 게시판 생성으로 생기므로 시드 뒤에 발급한다
+      // 회원 — admin 역할 없이 A 목록·읽기 · B 목록·읽기·쓰기·답변·첨부 올리기만(글쓰기 폼이 본문 이미지 업로드 대상을 조회한다). 권한 식별자는 게시판 생성으로 생기므로 시드 뒤에 발급한다
       const memberToken = issueScopedToken(
+        `sirsoft-board.${slugA}.posts.list`,
         `sirsoft-board.${slugA}.posts.read`,
+        `sirsoft-board.${slugB}.posts.list`,
         `sirsoft-board.${slugB}.posts.read`,
         `sirsoft-board.${slugB}.posts.write`,
+        `sirsoft-board.${slugB}.posts.write-reply`,
+        `sirsoft-board.${slugB}.attachments.upload`,
       );
 
       await use({ slugA, slugB, boardIdA, boardIdB, postA, postB1, postB2, memberToken });

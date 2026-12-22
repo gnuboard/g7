@@ -224,6 +224,7 @@ class BoardSitemapPermissionTest extends ModuleTestCase
 
         app(RoleService::class)->syncPermissions($guestRole, $payload);
         AuthServiceProvider::clearGuestRoleCache();
+        $this->mirrorSplitBoardPermissions(); // 1.3.4 — 목록 보기(posts.list)를 업그레이드 규칙으로 맞춘다(서비스를 바로 부르는 시험)
 
         $urls = $this->contributorUrls();
 
@@ -259,6 +260,7 @@ class BoardSitemapPermissionTest extends ModuleTestCase
 
         app(RoleService::class)->syncPermissions($guestRole, $remaining);
         AuthServiceProvider::clearGuestRoleCache();
+        $this->mirrorSplitBoardPermissions(); // 1.3.4 — 목록 보기(posts.list)를 업그레이드 규칙으로 맞춘다(서비스를 바로 부르는 시험)
 
         $urls = $this->contributorUrls();
 
@@ -327,5 +329,6 @@ class BoardSitemapPermissionTest extends ModuleTestCase
 
         $role->permissions()->syncWithoutDetaching([$permission->id]);
         AuthServiceProvider::clearGuestRoleCache();
+        $this->mirrorSplitBoardPermissions(); // 1.3.4 — 목록 보기(posts.list)를 업그레이드 규칙으로 맞춘다(서비스를 바로 부르는 시험)
     }
 }

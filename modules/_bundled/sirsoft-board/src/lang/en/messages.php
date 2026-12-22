@@ -11,6 +11,7 @@ return [
         'admins_saved' => 'Group admins saved.',
         'escalation_denied' => 'You cannot grant permissions wider than your own. Only admins holding every permission of the boards can assign group admins or add boards to a group.',
         'boards_escalation_denied' => 'You cannot add the ":board" board to this group because you do not hold every permission of that board. Adding a board delegates all of its permissions to the group admins, so only admins holding them all can do it. Nothing was saved.',
+        'board_copy_in_progress' => 'Posts are still being copied into the ":board" board. You can change or delete its group after the copy finishes.',
         'reorder_forbidden' => 'Only admins with full-scope group update permission can change the group order.',
     ],
 
@@ -31,6 +32,23 @@ return [
 
     // Board operation messages
     'boards' => [
+        // 글 포함 복사(1.3.4)
+        'copy_with_posts_denied' => 'You cannot copy post data because you do not have full view permission on the source board',
+        'copy_summary_retrieved' => 'Retrieved the size of the source board.',
+        'copy_jobs_retrieved' => 'Retrieved board copy jobs.',
+        'copy_job_dismissed' => 'Dismissed the copy failure notice.',
+        'copy_job_not_found' => 'Copy job not found.',
+        'copy_in_progress' => 'Posts are still being copied into this board. It cannot be edited until the copy finishes.',
+        'copy_in_progress_delete' => 'Posts are still being copied into this board. It cannot be deleted until the copy finishes.',
+        'copy_in_progress_copy' => 'Posts are still being copied into this board. You can copy it once that finishes.',
+        'copy_failed' => 'Copying ":name" failed: :reason The copied board and its files were deleted.',
+        'copy_failed_left_behind' => 'Copying ":name" failed: :reason The copied board could not be deleted. Delete it from the list.',
+        'copy_failed_reasons' => [
+            'source_deleted' => 'The source board was deleted.',
+            'stalled' => 'Copying stopped because it made no progress for over 30 minutes. Check that the queue worker is running.',
+            'copy_error' => 'An error occurred while copying (a file could not be copied).',
+            'queue_error' => 'The copy job could not be started. Check the queue settings.',
+        ],
         'reorder_success' => 'Board order saved.',
         'reorder_failed' => 'Failed to save the board order.',
         'not_found' => 'Board not found.',
@@ -263,7 +281,8 @@ return [
         'login_required' => 'Login is required for this action.',
 
         // Post permissions
-        'posts_read_denied' => 'You do not have permission to view posts.',
+        'posts_read_denied' => 'You do not have permission to read this post',
+        'posts_list_denied' => 'You do not have permission to view the post list.',
         'posts_write_denied' => 'You do not have permission to create posts.',
         'posts_update_denied' => 'You do not have permission to update posts.',
         'posts_delete_denied' => 'You do not have permission to delete posts.',
@@ -586,6 +605,12 @@ return [
         'board_group_managers' => 'Group admins',
     ],
     // Notification template editor "Available variables" descriptions — common: default per variable key, by_type: variables whose meaning differs for that notification. Missing keys fall back to the declared string.
+    // 알림 본문 가림(1.3.4 S19) — 받는 사람이 글·댓글을 읽을 수 없을 때 댓글 내용 자리에 싣는다
+    'notification_content_hidden' => '(The comment is not shown because you do not have permission to read the post.)',
+
+    // 받는 사람이 목록을 볼 수 없을 때 글 제목 자리(1.3.4 S19)
+    'notification_title_hidden' => 'a post',
+
     'notification_variables' => [
         'common' => [
             'name' => 'Recipient name',
@@ -660,6 +685,9 @@ return [
     ],
     // Board module seeder console output
     'seeders' => [
+        'board_permission_name' => [
+            'synced' => 'Synced :count board permission names.',
+        ],
         'issue162_measure' => [
             'guard' => 'The browser measurement seeder runs only from the CLI with G7_PLAYWRIGHT_BYPASS=1.',
             'member' => '  Member :email / :password',

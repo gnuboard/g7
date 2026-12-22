@@ -4,12 +4,14 @@ namespace Modules\Sirsoft\Board\Traits;
 
 use App\Enums\PermissionType;
 use App\Helpers\PermissionHelper;
+use App\Helpers\ResponseHelper;
 use App\Http\Middleware\PermissionMiddleware;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Modules\Sirsoft\Board\Models\Board;
+use Modules\Sirsoft\Board\Models\Post;
 use Modules\Sirsoft\Board\Repositories\Contracts\BoardRepositoryInterface;
 use Modules\Sirsoft\Board\Support\BoardGroupAccess;
 use Modules\Sirsoft\Board\Support\BoardPermissionCacheKeys;
@@ -194,6 +196,207 @@ trait ChecksBoardPermission
     {
         return $this->hasBoardManagePermission($slug)
             || $this->checkBoardPermission($slug, 'posts.write-link', PermissionType::User);
+    }
+
+    /**
+     * HTML 사용 권한 보유 여부를 확인합니다 (D5·S10).
+     *
+     * 사용자 화면은 HTML 사용 권한(`posts.use-html`, 그룹 접근 제한 포함)만 본다. 관리자 화면은 그것 **또는**
+     * 관리 권한(`admin.manage`)이다 — 관리자 화면은 운영자 영역이지만 「지정 역할만 HTML」이 이슈 요구라 키를 함께 본다.
+     * 글쓰기 화면의 편집기 선택(`can_use_html`)과 저장 요청의 422 판정이 이 판정 하나를 쓴다.
+     *
+     * @param  string  $slug  게시판 슬러그
+     * @param  bool  $admin  관리자 화면 판정이면 true
+     * @return bool HTML 을 쓸 수 있으면 true
+     */
+    protected function canUseHtml(string $slug, bool $admin = false): bool
+    {
+        if ($this->checkBoardPermission($slug, 'posts.use-html', PermissionType::User)) {
+            return true;
+        }
+
+        return $admin && Auth::check() && $this->checkBoardPermission($slug, 'admin.manage');
+    }
+
+    /**
+     * 사용자 화면에서 이 글에 답변을 쓸 수 있는지 권한만 판정합니다 (D4·S11).
+     *
+     * 답변 권한(`posts.write-reply`)이 있거나, 로그인 회원이 그 글 묶음의 최상위 원글 작성자면 통과한다(작성자 예외).
+     * 글쓰기 권한(`posts.write`)은 보지 않는다. 게시판 답변 사용·깊이·공지·비밀글 규칙은 이 판정 뒤에
+     * `ParentPostValidationRule`·`SecretContentGate::canWriteReply` 가 그대로 본다. 작성자 예외도 게시판 그룹의
+     * 접근 제한은 통과해야 한다.
+     *
+     * @param  string  $slug  게시판 슬러그
+     * @param  Post  $parent  답변하려는 글
+     * @return bool 답변 권한이 있으면 true
+     */
+    protected function canWriteReplyTo(string $slug, Post $parent): bool
+    {
+        if ($this->checkBoardPermission($slug, 'posts.write-reply', PermissionType::User)) {
+            return true;
+        }
+
+        return Auth::check()
+            && BoardGroupAccess::allowsSlug($slug, Auth::user())
+            && $this->isOwnThread($parent);
+    }
+
+    /**
+     * 사용자 글쓰기 경로(저장·폼 데이터·폼 메타)의 권한을 판정하고, 막히면 권한 미들웨어와 같은 모양의 거부 응답을 돌려줍니다.
+     *
+     * 새 글은 글쓰기 권한(`posts.write`), 답변(`parent_id` 있음)은 답변 판정({@see canWriteReplyTo})이다(D4·S12). 원글 작성자
+     * 예외는 권한 식별자로 나타낼 수 없어 라우트 권한 미들웨어 대신 여기서 판정한다. 응답 코드는 권한 미들웨어와 같다
+     * (비회원 401 로그인 안내·회원 403). 부모 글이 없으면 답변 권한 보유만 보고 나머지는 저장 검증이 404·422 로 답한다.
+     *
+     * @param  string  $slug  게시판 슬러그
+     * @param  mixed  $parentId  요청의 parent_id (없으면 새 글)
+     * @return JsonResponse|null 거부 응답, 통과하면 null
+     */
+    protected function writeOrReplyDenial(string $slug, mixed $parentId): ?JsonResponse
+    {
+        $isReply = $parentId !== null && $parentId !== '' && $parentId !== 'undefined' && (int) $parentId > 0;
+        $parent = null;
+
+        if (! $isReply) {
+            $allowed = $this->checkBoardPermission($slug, 'posts.write', PermissionType::User);
+            $required = "sirsoft-board.{$slug}.posts.write";
+        } else {
+            $board = Board::query()->where('slug', $slug)->first();
+            $parent = $board !== null
+                ? Post::withTrashed()->where('board_id', $board->id)->find((int) $parentId)
+                : null;
+
+            $allowed = $parent !== null
+                ? $this->canWriteReplyTo($slug, $parent)
+                : $this->checkBoardPermission($slug, 'posts.write-reply', PermissionType::User);
+            $required = "sirsoft-board.{$slug}.posts.write-reply";
+        }
+
+        if (! $allowed) {
+            return $this->permissionDenial($required);
+        }
+
+        // 글 읽기 범위 밖(본인 글만·소유역할)의 글에는 답변도 쓰지 못한다 — 폼·저장이 같은 403 이다. 자기 글 묶음 안의
+        // 글은 범위 밖이어도 연다(문의 → 운영자 답변 → 재문의, S11 작성자 예외의 목적)
+        if ($isReply && $parent !== null && ! $this->isWithinReplyReadScope($slug, $parent)) {
+            return ResponseHelper::error('auth.scope_denied', 403);
+        }
+
+        return null;
+    }
+
+    /**
+     * 이미 있는 글의 수정·삭제 경로(수정·삭제·수정용 비밀번호 확인·수정 폼)의 권한을 판정하고, 막히면 거부 응답을 돌려줍니다.
+     *
+     * 글쓰기 권한(`posts.write`)이나 게시판 관리 권한이 있으면 통과한다. 답변글은 답변 판정({@see canWriteReplyTo})으로도
+     * 통과한다 — 답변은 글쓰기 권한 없이 쓰므로(D4) 고치고 지우는 것도 같은 권한으로 열어야 한다. 자기 글인지는 이 판정 뒤에
+     * `PostModifyGate` 가 그대로 본다. 글이 없으면 글쓰기 권한 보유만 보고 나머지는 컨트롤러가 404 로 답한다.
+     *
+     * @param  string  $slug  게시판 슬러그
+     * @param  int  $postId  고치려는 글 ID
+     * @return JsonResponse|null 거부 응답, 통과하면 null
+     */
+    protected function modifyDenial(string $slug, int $postId): ?JsonResponse
+    {
+        if ($this->checkBoardPermissions($slug, ['posts.write', 'manager'], PermissionType::User)) {
+            return null;
+        }
+
+        $board = Board::query()->where('slug', $slug)->first();
+        $post = $board !== null
+            ? Post::withTrashed()->where('board_id', $board->id)->find($postId)
+            : null;
+
+        if ($post !== null && $this->canModifyAsReplier($slug, $post)) {
+            return null;
+        }
+
+        return $this->permissionDenial(
+            $post?->parent_id !== null
+                ? "sirsoft-board.{$slug}.posts.write-reply"
+                : "sirsoft-board.{$slug}.posts.write"
+        );
+    }
+
+    /**
+     * 이 글이 답변글이고, 답변 권한(또는 원글 작성자 예외)으로 고치고 지울 수 있는지 판정합니다 (작성자 확인 제외).
+     *
+     * @param  string  $slug  게시판 슬러그
+     * @param  Post  $post  대상 글
+     * @return bool 답변 권한으로 수정·삭제 경로를 열 수 있으면 true
+     */
+    protected function canModifyAsReplier(string $slug, Post $post): bool
+    {
+        return $post->parent_id !== null && $this->canWriteReplyTo($slug, $post);
+    }
+
+    /**
+     * 답변하려는 글이 글 읽기 범위 안이거나 자기 글 묶음 안의 글인지 확인합니다.
+     *
+     * 글 읽기 「보유」는 보지 않는다 — 답변 진입은 답변 권한만 요구하고, 원글 본문은 응답을 만들 때 따로 가린다(D3·D4).
+     *
+     * @param  string  $slug  게시판 슬러그
+     * @param  Post  $parent  답변하려는 글
+     * @return bool 답변 대상으로 열 수 있으면 true
+     */
+    protected function isWithinReplyReadScope(string $slug, Post $parent): bool
+    {
+        if (! Auth::check() || PermissionHelper::checkScopeAccess($parent, "sirsoft-board.{$slug}.posts.read")) {
+            return true;
+        }
+
+        return $this->isOwnThread($parent);
+    }
+
+    /**
+     * 현재 회원이 이 글이 속한 묶음의 원글 작성자인지 확인합니다.
+     *
+     * @param  Post  $post  묶음 안의 글
+     * @return bool 원글 작성자 본인이면 true
+     */
+    protected function isOwnThread(Post $post): bool
+    {
+        $userId = Auth::id();
+
+        return $userId !== null && self::threadRootAuthorId($post) === (int) $userId;
+    }
+
+    /**
+     * 권한 미들웨어와 같은 모양의 거부 응답을 만듭니다 (비회원 401·회원 403).
+     *
+     * @param  string  $required  안내할 권한 식별자
+     * @return JsonResponse 거부 응답
+     */
+    private function permissionDenial(string $required): JsonResponse
+    {
+        $params = ['required_permissions' => $required];
+
+        return Auth::check()
+            ? ResponseHelper::forbidden('auth.permission_denied', $params)
+            : ResponseHelper::unauthorized('auth.guest_permission_denied', $params);
+    }
+
+    /**
+     * 답변 묶음 최상위 원글(depth 0)의 작성 회원 ID 를 찾습니다 (비회원 원글이면 null).
+     *
+     * 묶음 깊이는 게시판 최대 답변 깊이(최대 10)를 넘지 않으므로 부모를 따라 올라간다. 삭제된 조상도 따라간다.
+     *
+     * @param  Post  $post  묶음 안의 글
+     * @return int|null 원글 작성 회원 ID
+     */
+    protected static function threadRootAuthorId(Post $post): ?int
+    {
+        $node = $post;
+
+        for ($guard = 0; $node !== null && $node->parent_id !== null && $guard < 20; $guard++) {
+            $node = Post::withTrashed()->where('board_id', $node->board_id)->find($node->parent_id, ['id', 'board_id', 'parent_id', 'user_id']);
+        }
+
+        if ($node === null || $node->parent_id !== null) {
+            return null;
+        }
+
+        return $node->user_id !== null ? (int) $node->user_id : null;
     }
 
     /**

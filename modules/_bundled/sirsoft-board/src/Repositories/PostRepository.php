@@ -41,6 +41,7 @@ use Modules\Sirsoft\Board\Models\PostScrap;
 use Modules\Sirsoft\Board\Models\Reaction;
 use Modules\Sirsoft\Board\Repositories\Concerns\AppliesCrossBoardReadScope;
 use Modules\Sirsoft\Board\Repositories\Contracts\PostRepositoryInterface;
+use Modules\Sirsoft\Board\Support\BoardReadScope;
 use Modules\Sirsoft\Board\Support\PostBodySearchScope;
 use Modules\Sirsoft\Board\Support\PostQueryExtensions;
 use Modules\Sirsoft\Board\Traits\ChecksBoardPermission;
@@ -248,18 +249,21 @@ class PostRepository implements PostRepositoryInterface
         // 제목+내용 검색: FULLTEXT 활용 (all, title_content)
         // 코어 헬퍼를 거쳐야 BOOLEAN MODE 연산자(+ - * " 등) 입력이 500 이 되지 않는다.
         if ($searchField === 'all' || $searchField === 'title_content') {
-            if ($scope->isUnrestricted()) {
+            if ($scope->bodyDenied) {
+                // 글 읽기 권한이 없는 열람자(목록 보기만) — 본문으로는 찾지 못하고 제목으로만 찾는다(1.3.4 S9)
+                $q->orWhere('title', 'like', "%{$likeKeyword}%");
+            } elseif ($scope->isUnrestricted()) {
                 KeywordSearch::apply($q, ['title', 'content'], $rawKeyword, 'or');
             } else {
                 $q->orWhere(function ($w) use ($rawKeyword, $likeKeyword, $viewerId, $scope) {
-                    // 열린 글 — 제목·본문 FULLTEXT 그대로
+                    // 읽을 수 있는 게시판(읽기 범위 포함)의 열린 글 — 제목·본문 FULLTEXT 그대로
                     $w->where(function ($open) use ($rawKeyword, $scope) {
-                        $scope->whereOpen($open);
+                        $scope->whereOpenReadable($open);
                         KeywordSearch::apply($open, ['title', 'content'], $rawKeyword, 'and');
                     });
-                    // 비밀글·블라인드 글·삭제된 글 — 제목으로는 걸리고(제목 공개 정책), 본문까지는 내 글만
+                    // 비밀글·블라인드 글·삭제된 글과 읽기 범위 밖 글 — 제목으로는 걸리고(제목 공개 정책), 본문까지는 내 글만
                     $w->orWhere(function ($closed) use ($rawKeyword, $likeKeyword, $viewerId, $scope) {
-                        $closed->whereNot(fn ($open) => $scope->whereOpen($open))->where(function ($s) use ($rawKeyword, $likeKeyword, $viewerId) {
+                        $closed->whereNot(fn ($open) => $scope->whereOpenReadable($open))->where(function ($s) use ($rawKeyword, $likeKeyword, $viewerId) {
                             $s->where('title', 'like', "%{$likeKeyword}%");
                             if ($viewerId !== null) {
                                 $s->orWhere(function ($mine) use ($rawKeyword, $viewerId) {
@@ -1875,23 +1879,18 @@ class PostRepository implements PostRepositoryInterface
             $query->whereNotIn('board_posts.board_id', $allExcludeIds);
         }
 
-        if ($search) {
+        // 검색은 본인 화면(마이페이지)에만 있다. 남이 보는 목록(회원 프로필)은 검색을 받지 않는다 — 아래 가공에서 본문을 비우는
+        // 글이 본문으로 걸리는 길을 두지 않는다(KVE-2026-3719)
+        if ($search && $isOwnView) {
             $keyword = $this->escapeLikeKeyword($search);
             $columns = match ($searchField) {
                 'title' => ['board_posts.title'],
                 'content' => ['board_posts.content'],
                 default => ['board_posts.title', 'board_posts.content'],
             };
-            // 남이 보는 목록은 아래 가공에서 본문을 비우는 글이 본문으로 걸리지도 않아야 한다(KVE-2026-3719)
-            $bodyScope = $isOwnView ? null : new PostBodySearchScope(null);
-            $query->where(function ($q) use ($columns, $keyword, $bodyScope) {
+            $query->where(function ($q) use ($columns, $keyword) {
                 foreach ($columns as $column) {
-                    $q->orWhere(function ($c) use ($column, $keyword, $bodyScope) {
-                        $c->where($column, 'like', "%{$keyword}%");
-                        if ($column === 'board_posts.content') {
-                            $bodyScope?->whereReadable($c, 'board_posts.');
-                        }
-                    });
+                    $q->orWhere($column, 'like', "%{$keyword}%");
                 }
             });
         }
@@ -2075,8 +2074,11 @@ class PostRepository implements PostRepositoryInterface
             // PostResource::getMaskedContentPreviewForList 와 같은 규칙이다.
             // (블라인드 글도 동일: 상세·목록 어느 경로에서도 본문이 나가지 않는다.)
             // 열람자 미상($viewerId === null)이면 비밀글은 전부 가린다(fail-closed).
+            // 글 읽기 범위(본인 글만·소유역할) 밖인 남의 글도 본문을 비운다 — 상세가 403 인 글의 본문이
+            // 마이페이지로 나가지 않게 한다(1.3.4 B-4, 상세·첨부·댓글과 같은 범위 판정)
             $hideContent = ((bool) $post->is_secret && (int) $post->user_id !== $viewerId)
-                || $post->status === PostStatus::Blinded;
+                || $post->status === PostStatus::Blinded
+                || ($post->board !== null && ! BoardReadScope::allowsItem((string) $post->board->slug, $post->user_id !== null ? (int) $post->user_id : null));
 
             return [
                 'id' => $post->id,
@@ -2125,61 +2127,6 @@ class PostRepository implements PostRepositoryInterface
             ->orderByDesc('id')
             ->limit($limit)
             ->get();
-    }
-
-    /**
-     * 게시판에서 키워드로 게시글을 검색합니다.
-     *
-     * 공개 게시글(published, 비밀글 제외)만 대상으로 제목/본문 LIKE 검색을 수행합니다.
-     *
-     * @param  string  $slug  게시판 슬러그
-     * @param  string  $keyword  검색 키워드
-     * @param  string  $orderBy  정렬 컬럼
-     * @param  string  $direction  정렬 방향 (asc, desc)
-     * @param  int  $perPage  페이지당 항목 수
-     * @param  int  $page  페이지 번호
-     * @param  PostQueryExtensions|null  $extensions  목록 쿼리 확장 조건 (구분값 search)
-     * @return BoundedPage 페이지 결과 (총 건수 정확도 포함)
-     */
-    public function searchByKeyword(
-        string $slug,
-        string $keyword,
-        string $orderBy = 'created_at',
-        string $direction = 'desc',
-        int $perPage = 10,
-        int $page = 1,
-        ?PostQueryExtensions $extensions = null
-    ): BoundedPage {
-        // 종전에는 같은 FULLTEXT 술어를 count() 로 한 번, get() 으로 또 한 번 실행했다.
-        // 페이지네이터 한 번으로 합치고, 총 건수에는 상한을 건다.
-        $query = $this->buildPublicSearchQuery($slug, $keyword, $extensions)
-            ->with('user')
-            ->orderBy($orderBy, $direction)
-            // 전순서 보장 — 정렬 컬럼이 비고유라 페이지 경계에서 행이 겹치거나 샐 수 있다
-            ->orderBy('id', $direction === 'asc' ? 'asc' : 'desc');
-
-        return BoundedPaginator::paginate(
-            $query,
-            perPage: $perPage,
-            page: $page,
-            resultCap: PaginationLimits::resultCap('search'),
-        );
-    }
-
-    /**
-     * 게시판에서 키워드와 일치하는 게시글 수를 조회합니다.
-     *
-     * @param  string  $slug  게시판 슬러그
-     * @param  string  $keyword  검색 키워드
-     * @param  PostQueryExtensions|null  $extensions  목록 쿼리 확장 조건 (구분값 search)
-     * @return BoundedCount 일치하는 게시글 수 (정확도 포함)
-     */
-    public function countByKeyword(string $slug, string $keyword, ?PostQueryExtensions $extensions = null): BoundedCount
-    {
-        return BoundedPaginator::count(
-            $this->buildPublicSearchQuery($slug, $keyword, $extensions),
-            PaginationLimits::resultCap('search')
-        );
     }
 
     /**
@@ -2264,29 +2211,6 @@ class PostRepository implements PostRepositoryInterface
     }
 
     /**
-     * 공개 게시글 검색용 기본 쿼리를 생성합니다.
-     *
-     * @param  string  $slug  게시판 슬러그
-     * @param  string  $keyword  검색 키워드
-     * @param  PostQueryExtensions|null  $extensions  목록 쿼리 확장 조건 (구분값 search)
-     * @return Builder
-     */
-    private function buildPublicSearchQuery(string $slug, string $keyword, ?PostQueryExtensions $extensions = null)
-    {
-        $board = Board::where('slug', $slug)->first();
-
-        $query = Post::query()
-            ->where('board_id', $board?->id)
-            ->where('status', PostStatus::Published->value)
-            ->where('is_secret', false);
-
-        $this->applyKeywordSearch($query, $keyword);
-        $extensions?->apply('search', $query);
-
-        return $query;
-    }
-
-    /**
      * 여러 게시판 ID를 대상으로 공개 게시글 검색용 기본 쿼리를 생성합니다.
      *
      * @param  array  $boardIds  게시판 ID 목록
@@ -2303,7 +2227,31 @@ class PostRepository implements PostRepositoryInterface
             ->where('is_secret', false);
 
         $this->applyCrossBoardReadScope($query, $readScope);
-        $this->applyKeywordSearch($query, $keyword);
+
+        // 글 읽기 권한이 없는 게시판(목록 보기만)의 글은 제목으로만 건다(1.3.4 S9).
+        // 글 읽기 범위가 목록 범위보다 좁은 게시판(읽기=본인 글만·소유역할)은 그 범위 밖 글도 제목으로만 건다 —
+        // 본문으로 걸리면 읽을 수 없는 글의 본문을 추측할 수 있다(S9·S3)
+        $titleOnly = array_map('intval', $readScope['title_only'] ?? []);
+        $bodyRead = $readScope['body_read'] ?? [];
+        $narrowed = array_values(array_unique(array_map('intval', array_merge($bodyRead['self'] ?? [], $bodyRead['role'] ?? []))));
+        if ($titleOnly === [] && $narrowed === []) {
+            $this->applyKeywordSearch($query, $keyword);
+        } else {
+            $likeKeyword = $this->escapeLikeKeyword($keyword);
+            $titleBoards = array_values(array_unique(array_merge($titleOnly, $narrowed)));
+            $query->where(function ($w) use ($titleOnly, $bodyRead, $titleBoards, $keyword, $likeKeyword) {
+                $w->where(function ($full) use ($titleOnly, $bodyRead, $keyword) {
+                    if ($titleOnly !== []) {
+                        $full->whereNotIn('board_id', $titleOnly);
+                    }
+                    $this->applyCrossBoardReadScope($full, $bodyRead);
+                    $this->applyKeywordSearch($full, $keyword);
+                })->orWhere(function ($title) use ($titleBoards, $likeKeyword) {
+                    $title->whereIn('board_id', $titleBoards)->where('title', 'like', "%{$likeKeyword}%");
+                });
+            });
+        }
+
         $extensions?->apply('search_across', $query);
 
         return $query;
@@ -3180,5 +3128,55 @@ class PostRepository implements PostRepositoryInterface
         $post->timestamps = $timestamps;
 
         return $post;
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function copySummary(int $boardId): array
+    {
+        $base = Post::query()->where('board_id', $boardId)->whereNull('deleted_at');
+
+        return [
+            'posts' => (int) (clone $base)->count(),
+            'roots' => (int) (clone $base)->whereNull('parent_id')->count(),
+            'max_post_id' => (int) Post::withTrashed()->where('board_id', $boardId)->max('id'),
+        ];
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function usedCategories(int $boardId): array
+    {
+        // audit:allow query-unbounded-get reason: 글마다가 아니라 서로 다른 분류 이름만 가져온다 (운영자가 정한 분류 수만큼)
+        return Post::query()
+            ->where('board_id', $boardId)
+            ->whereNull('deleted_at')
+            ->whereNotNull('category')
+            ->where('category', '!=', '')
+            ->distinct()
+            ->orderBy('category')
+            ->pluck('category')
+            ->map(fn ($category): string => (string) $category)
+            ->all();
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function rootIdsForCopy(int $boardId, int $afterId, int $maxId, int $limit): array
+    {
+        return Post::query()
+            ->where('board_id', $boardId)
+            ->whereNull('parent_id')
+            ->whereNull('deleted_at')
+            ->where('id', '>', $afterId)
+            ->where('id', '<=', $maxId)
+            ->orderBy('id')
+            ->limit($limit)
+            ->pluck('id')
+            ->map(fn ($id) => (int) $id)
+            ->all();
     }
 }

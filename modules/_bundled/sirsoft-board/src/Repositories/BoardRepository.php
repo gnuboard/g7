@@ -384,71 +384,6 @@ class BoardRepository implements BoardRepositoryInterface
     }
 
     /**
-     * 특정 게시판의 최근 게시물을 조회합니다.
-     *
-     * board_posts 단일 테이블에서 board_id 기반으로 조회합니다.
-     *
-     * @param  string  $slug  게시판 슬러그
-     * @param  int  $limit  조회 개수
-     * @param  PostQueryExtensions|null  $extensions  목록 쿼리 확장 조건 (구분값 board_recent)
-     * @return array<int, array<string, mixed>>
-     */
-    public function getBoardRecentPosts(string $slug, int $limit, ?PostQueryExtensions $extensions = null): array
-    {
-        $board = Board::where('slug', $slug)->first();
-
-        if (! $board) {
-            return [];
-        }
-
-        $posts = Post::query()
-            ->select([
-                'id',
-                'user_id',
-                'title',
-                'author_name',
-                'created_at',
-                'view_count',
-                'category',
-                'is_notice',
-                'is_secret',
-                'comments_count',
-                'reaction_counts',
-            ])
-            ->where('board_id', $board->id)
-            ->whereNull('deleted_at')
-            ->whereNull('parent_id')
-            ->where('status', 'published')
-            // 짝 메서드(getBoardRecentPostsById)와 **같은** 읽기 스코프(본인만·소유역할)를 건다.
-            // 종전에는 이 판본에만 스코프가 빠져 있어, 다음 코드가 slug 판본을 집으면 범위가 조용히
-            // 사라졌다(전수조사 ⑤).
-            ->when($board->slug, fn ($q, $slug) => PermissionHelper::applyPermissionScope($q, "sirsoft-board.{$slug}.posts.read"))
-            ->tap(fn ($q) => $extensions?->apply('board_recent', $q))
-            ->orderBy('created_at', 'desc')
-            ->limit($limit)
-            ->get();
-
-        $newHours = g7_module_settings('sirsoft-board', 'basic_defaults.new_display_hours', 24);
-
-        return $posts->map(fn ($post) => [
-            'id' => $post->id,
-            'title' => $post->title,
-            // 회원 글의 작성자 이름은 서비스가 `_author` 로 표시 이름을 계산해 채운다(비회원 글은 입력한 이름)
-            'author_name' => $post->user_id === null ? $post->author_name : null,
-            '_author' => $this->authorMarker($post, (int) $board->id),
-            'created_at' => $this->formatCreatedAt($post->created_at),
-            'created_at_formatted' => $this->formatCreatedAtFormat($post->created_at, g7_module_settings('sirsoft-board', 'display.date_display_format', 'standard')),
-            'view_count' => $post->view_count,
-            'comment_count' => $post->comments_count ?? 0,
-            'category' => $post->category,
-            ...$this->reactionTotalFor($post, $board),
-            'is_notice' => $post->is_notice,
-            'is_secret' => (bool) $post->is_secret,
-            'is_new' => $post->created_at && $post->created_at->diffInHours(now()) < $newHours,
-        ])->toArray();
-    }
-
-    /**
      * 게시판 ID로 최근 게시물을 조회합니다 (slug 재조회 없음).
      *
      * @param  int  $boardId  게시판 ID
@@ -479,8 +414,8 @@ class BoardRepository implements BoardRepositoryInterface
             ->whereNull('deleted_at')
             ->whereNull('parent_id')
             ->where('status', 'published')
-            // 게시판 디렉터리의 내장 최근글도 목록과 같은 읽기 스코프(본인만·소유역할)를 건다
-            ->when($board?->slug, fn ($q, $slug) => PermissionHelper::applyPermissionScope($q, "sirsoft-board.{$slug}.posts.read"))
+            // 게시판 디렉터리의 내장 최근글도 목록과 같은 범위(본인만·소유역할)를 건다 — 제목만 싣는 행이라 목록 보기(posts.list, 1.3.4)
+            ->when($board?->slug, fn ($q, $slug) => PermissionHelper::applyPermissionScope($q, "sirsoft-board.{$slug}.posts.list"))
             ->tap(fn ($q) => $extensions?->apply('board_recent', $q))
             ->orderBy('created_at', 'desc')
             ->limit($limit)
@@ -1038,6 +973,7 @@ class BoardRepository implements BoardRepositoryInterface
             ->whereNotNull('display_name_setting')
             ->get(['id', 'slug', 'name', 'display_name_setting']);
     }
+
     /**
      * {@inheritDoc}
      */

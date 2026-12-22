@@ -1097,27 +1097,7 @@
       "header_user": "User",
       "header_guest": "Guest",
       "select_permissions": "Select permissions",
-      "select_roles": "Select roles",
-      "permissions": {
-        "admin.posts.read": "View Posts",
-        "admin.posts.write": "Create/Edit/Delete Posts",
-        "admin.posts.read-secret": "View Secret Posts",
-        "admin.comments.read": "View Comments",
-        "admin.comments.write": "Create/Edit/Delete Comments",
-        "admin.attachments.upload": "Upload/Delete Files",
-        "admin.attachments.download": "Download Files",
-        "admin.manage": "Manage Board",
-        "posts.read": "View Posts",
-        "posts.write": "Create/Edit/Delete Posts",
-        "posts.read-secret": "View Secret Posts",
-        "posts.write-notice": "Create Notice Posts",
-        "comments.read": "View Comments",
-        "comments.write": "Create/Edit/Delete Comments",
-        "attachments.upload": "Upload/Delete Files",
-        "attachments.download": "Download Files",
-        "manager": "Manage Board",
-        "posts.write-link": "Add Links"
-      }
+      "select_roles": "Select roles"
     },
     "notification_channels": {
       "channel_mail": "Email",

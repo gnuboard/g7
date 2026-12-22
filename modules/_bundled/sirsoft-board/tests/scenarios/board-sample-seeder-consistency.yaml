@@ -17,6 +17,7 @@ axes:
 
 effects:
   - sample_boards_merge_module_defaults_and_vary_demo_settings
+  - sample_boards_split_permissions_match_origin
   - sample_posts_keep_cascade_author_time_and_count_invariants
   - sample_reactions_respect_board_settings_and_self_rule
   - sample_reports_apply_outcomes_like_report_service

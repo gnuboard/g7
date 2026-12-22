@@ -197,7 +197,7 @@
       "use_file_description": "ONにすると、新しい掲示板で添付ファイルごとに説明を入力できます。",
       "new_secret_visibility": "新しい掲示板が受け継ぐ値です。「タイトルを表示」は鍵とタイトルだけを見せ、本文プレビューを隠します。「一覧から除外」は投稿者本人にも行を外し、人によって件数が変わらないようにします。",
       "new_retention_days": "新着まとめがさかのぼる期間です。0 なら永久保存で、整理スケジュールは何も削除しません。掲示板ごとには分けません — 複数の掲示板が一つの画面に混ざる一覧なので、期間が掲示板ごとに違うと「昨日の投稿がなぜ無いのか」を説明できません。",
-      "use_rss": "新しい掲示板が受け継ぐ値です。未登録者が読めない掲示板はオンにしてもフィードが開きません。",
+      "use_rss": "新しい掲示板が受け継ぐ値です。未登録者が一覧を見られない掲示板はオンにしてもフィードが開きません。",
       "rss_include_content": "新しい掲示板が受け継ぐ値です。オフならフィードにタイトルとリンクだけを含めます。",
       "rss_item_count": "新しい掲示板が受け継ぐ値です（1〜100）。",
       "rss_content_length": "新しい掲示板が受け継ぐ値です。0 なら全文です（0〜5000）。",
@@ -331,27 +331,7 @@
     "header_user": "ユーザー",
     "header_guest": "非会員",
     "select_permissions": "権限を選択してください",
-    "select_roles": "ロールを選択してください",
-    "permissions": {
-      "admin.posts.read": "投稿閲覧",
-      "admin.posts.write": "投稿作成·編集·削除",
-      "admin.posts.read-secret": "非公開投稿閲覧",
-      "admin.comments.read": "コメント閲覧",
-      "admin.comments.write": "コメント作成·編集·削除",
-      "admin.attachments.upload": "ファイルアップロード·削除",
-      "admin.attachments.download": "ファイルダウンロード",
-      "admin.manage": "掲示板管理",
-      "posts.read": "投稿閲覧",
-      "posts.write": "投稿作成·編集·削除",
-      "posts.read-secret": "非公開投稿閲覧",
-      "comments.read": "コメント閲覧",
-      "comments.write": "コメント作成·編集·削除",
-      "attachments.upload": "ファイルアップロード·削除",
-      "attachments.download": "ファイルダウンロード",
-      "manager": "掲示板管理",
-      "posts.write-notice": "お知らせ登録",
-      "posts.write-link": "リンク入力"
-    }
+    "select_roles": "ロールを選択してください"
   },
   "notification_channels": {
     "channel_mail": "メール",
@@ -461,6 +441,7 @@
     "aborted_message_suffix": "掲示板の権限変更中にエラーが発生したため、全体の変更がキャンセルされました。",
     "aborted_message_generic": "一括適用中にエラーが発生したため、全体の変更がキャンセルされました。",
     "aborted_toast": "一括適用に失敗したため、全体の変更がキャンセルされました。",
+    "skipped_copying": "{{count}}件の掲示板は投稿データをコピー中のためスキップしました。",
     "skipped_scope": "{{count}}件の掲示板は権限範囲外のためスキップしました。"
   },
   "seo": {
@@ -721,6 +702,7 @@
     "reason_last_manager": "管理者が0名になる",
     "reason_scope": "管理権限の範囲外",
     "reason_not_grantable": "このロールを付与できない掲示板（権限不足）",
+    "reason_copying": "投稿データをコピー中",
     "reason_role_missing": "掲示板のロール情報がない（データ破損）",
     "no_permission": "管理者・スタッフを一括指定するには掲示板の編集権限が必要です。",
     "load_failed": "掲示板一覧を読み込めなかったため、一括指定を使用できません。しばらくしてから再度開いてください。",

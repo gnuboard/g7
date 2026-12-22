@@ -21,6 +21,52 @@
       </default>
     </error-handling>
   </data-source>
+  <!-- 글 포함 복사 작업(1.3.4) — 진행 중 작업과 닫지 않은 최근 실패 작업. 카드 격자는 페이지 데이터 소스를 볼 수 없어(row 만 받는다)
+       작업 목록을 전역 상태에 담아 카드가 자기 게시판 작업을 찾게 한다. 진행 중 작업이 있으면 5초 주기로 다시 받고, 다 끝나면
+       멈춘다. 게시판 목록도 주기마다 함께 다시 읽는다(복사본이 폼에서 고른 활성 상태·글 수로 바뀐다). 판정은 응답값으로만 한다
+       (이커머스 내보내기 목록과 같은 방식). 이 응답의 `data` 는 `{jobs, has_active}` 다 -->
+  <data-source id="board_copy_jobs" label_key="$t:sirsoft-board.editor.data_source.board_copy_jobs" type="api" endpoint="/api/modules/sirsoft-board/admin/board-copy-jobs" method="GET" :auto_fetch="true" :auth_required="true" :refetchOnMount="true" loading_strategy="progressive">
+    <success>
+      <!-- 데이터소스 성공 핸들러의 response 는 응답 봉투를 한 겹 더 감싼다(response.data = 봉투, response.data.data = 본문) — 내보내기 목록 폴링과 같은 모양 -->
+      <set-state target="global" boardCopyJobs="{{response?.data?.data?.jobs ?? []}}"/>
+      <start-interval if="{{response?.data?.data?.has_active === true}}" id="board_copy_poll" :intervalMs="5000">
+        <actions>
+          <refetch-data-source dataSourceId="board_copy_jobs_poll"/>
+        </actions>
+      </start-interval>
+      <stop-interval if="{{response?.data?.data?.has_active !== true}}" id="board_copy_poll"/>
+    </success>
+    <error-handling>
+      <default>
+        <!-- 진행 조회 실패는 목록 화면을 막지 않는다 -->
+        <suppress/>
+      </default>
+    </error-handling>
+  </data-source>
+  <!-- 5초 주기 조회 전용(진행 중 작업이 있을 때만 위 소스가 주기를 켠다). 첫 조회와 나눈 이유: 복사가 하나 끝날 때마다(완료·실패) 다른 복사가
+       남아 있어도 게시판 목록을 다시 읽어야 카드의 활성 상태·글 수가 맞는데, 성공 핸들러 식에는 `_global` 이 없어(엔진 — 늘 undefined)
+       「앞 응답에서 진행 중이던 작업」과 견줄 수 없다. 그래서 주기 응답마다 목록을 다시 읽는다. 마지막 회차가 완료 뒤의 목록을 받는다.
+       틱에서 바로 `boards` 를 부르지 않는다 — 화면을 떠난 뒤 같은 이름의 소스를 가진 다른 화면(게시판 만들기)을 다시 읽게 된다 -->
+  <data-source id="board_copy_jobs_poll" label_key="$t:sirsoft-board.editor.data_source.board_copy_jobs" type="api" endpoint="/api/modules/sirsoft-board/admin/board-copy-jobs" method="GET" :auto_fetch="false" :auth_required="true" loading_strategy="progressive">
+    <success>
+      <set-state target="global" boardCopyJobs="{{response?.data?.data?.jobs ?? []}}"/>
+      <stop-interval if="{{response?.data?.data?.has_active !== true}}" id="board_copy_poll"/>
+      <refetch-data-source dataSourceId="boards"/>
+    </success>
+    <error-handling>
+      <on-code code="401">
+        <!-- 로그인이 끊기거나 권한을 잃으면 다시 불러도 같은 답이라 주기 조회를 멈춘다 -->
+        <stop-interval id="board_copy_poll"/>
+      </on-code>
+      <on-code code="403">
+        <stop-interval id="board_copy_poll"/>
+      </on-code>
+      <default>
+        <!-- 그 밖의 진행 조회 실패(끊김·서버 오류)는 주기 조회를 이어 간다 — 멈추면 복사가 끝나도 배지와 잠금이 새로고침 전까지 남는다 -->
+        <suppress/>
+      </default>
+    </error-handling>
+  </data-source>
   <permissions>
     <permission>sirsoft-board.boards.read</permission>
   </permissions>
@@ -29,6 +75,10 @@
   </transition-overlay>
   <slot name="content">
     <div data-ref="board_list_content" class="board:p-4 board:bg-gray-50 board:dark:bg-gray-900">
+      <on event="unmount">
+        <!-- 화면을 떠나면 복사 진행 주기 조회를 멈춘다 — 엔진은 화면을 옮겨도 타이머를 멈추지 않는다 -->
+        <stop-interval id="board_copy_poll"/>
+      </on>
       <responsive on="640-1023" class="board:p-6 board:bg-gray-50 board:dark:bg-gray-900"/>
       <responsive on="1024-" class="board:p-8 board:bg-gray-50 board:dark:bg-gray-900"/>
       <page-header data-type="composite" data-ref="page_header" title="$t:sirsoft-board.admin.board.index.title" description="$t:sirsoft-board.admin.board.index.description">
@@ -126,6 +176,25 @@
           <icon name="fa-solid fa-circle-info" class="board:mt-0.5 board:shrink-0"/>
           <span class="board:leading-relaxed">$t:sirsoft-board.admin.board.index.group_scoped_notice</span>
         </div>
+        <!-- 글 포함 복사 실패 띠(1.3.4 S17·D21 (b)) — 이름은 원본 게시판(와이어프레임 5-2). 실패 작업마다 한 줄. [닫기]는 그 작업의 띠만 닫는다(72시간이 지나면 저절로 빠진다) -->
+        <div data-ref="copy_failed_band_{{failedJob.id}}" data-each="failedJob, failedIdx in {{(_global.boardCopyJobs ?? []).filter(j =&gt; j.status === 'failed')}}" data-testid="board-copy-failed-{{failedJob.id}}" role="alert" class="board-alert-error board:mb-4 board:text-sm board:items-start">
+          <icon name="fa-solid fa-triangle-exclamation" class="board:mt-0.5 board:shrink-0"/>
+          <span class="board:leading-relaxed board:flex-1">{{$t(failedJob.target_left_behind === true ? 'sirsoft-board.admin.board.index.copy_failed_band_left_behind' : 'sirsoft-board.admin.board.index.copy_failed_band', { name: failedJob.source_board_name, reason: $t('sirsoft-board.admin.board.index.copy_failed_reason.' + (failedJob.error_code ?? 'copy_error')) })}}</span>
+          <!-- [닫기]는 만들기 권한(닫기 API 와 같은 권한)이 있을 때만 — 조회 권한만 있는 관리자에게 누르면 403 인 단추를 보이지 않는다(띠는 72시간이 지나면 저절로 빠진다) -->
+          <button data-if="{{boards?.data?.abilities?.can_create === true}}" type="button" data-testid="board-copy-failed-dismiss-{{failedJob.id}}" class="board-btn board-btn-secondary board:shrink-0 board:text-xs board:px-2 board:py-1" aria-label="$t:sirsoft-board.admin.board.index.copy_dismiss">
+            <on type="click">
+              <api-call :auth_required="true" target="/api/modules/sirsoft-board/admin/board-copy-jobs/{{failedJob.id}}/dismiss" method="POST">
+                <success>
+                  <refetch-data-source dataSourceId="board_copy_jobs"/>
+                </success>
+                <fail>
+                  <toast type="error" message="{{error.message}}"/>
+                </fail>
+              </api-call>
+            </on>
+            $t:sirsoft-board.admin.board.index.copy_dismiss
+          </button>
+        </div>
         <!-- 목록 두 갈래(그룹별 구획·카드 그리드)를 한 노드로 감싸 흐림을 여기에 둔다 — 갈래마다 흐림을 두면 갈래끼리 모양이 달라진다 -->
         <div data-ref="boards_list_area"><blur-until-loaded sources="boards"/>
           <!-- 「그룹별로 묶기」 구획 — 지금 쪽의 게시판을 그룹 머리(폴더 아이콘·이름·개수·제한 칩·「그룹 메인 열기」)로 나눈다. 서버가 그룹 순서 → 게시판 순서로 정렬해 주므로 연속한 같은 그룹을 한 구획으로 모으면 된다. 그룹 없는 게시판은 마지막 「그룹 없음」 구획이다 -->
@@ -175,7 +244,7 @@
     </div>
   </slot>
   <modal>
-    <!-- 복제 확인 — 복제가 무엇을 가져오고 무엇을 빼는지(글·slug) 먼저 알린 뒤, 실제 복제는 생성 화면에 `copy_id` 를 달아 넘기는 것으로 끝난다. 이 모달 자체는 아무것도 저장하지 않는다 -->
+    <!-- 복제 확인 — 복제가 무엇을 가져오는지 알리고 복사 범위(설정만·설정과 글 데이터, 1.3.4)를 고른다. 「설정과 글 데이터」는 원본 규모(copy-summary)를 받아 보인 뒤에야 [복사]가 열리고, 원본 전체 조회 권한이 없으면 잠긴다(D23). 실제 복제는 생성 화면에 `copy_id`·`copy_mode` 를 달아 넘기는 것으로 끝난다. 이 모달 자체는 아무것도 저장하지 않는다 -->
     <modal data-type="composite" data-ref="copy_confirm_modal" title="$t:sirsoft-board.admin.modals.copy.title" size="sm">
       <div data-ref="copy_modal_content" class="board-row-stack">
         <p data-ref="copy_board_name" class="board-text-primary board:font-medium">$t:sirsoft-board.admin.modals.copy.message|name={{_global.modal_data.name}}</p>
@@ -184,15 +253,115 @@
             <span class="board-text-tertiary">·</span>
             <span>$t:sirsoft-board.admin.modals.copy.info_copied</span>
           </p>
-          <p data-ref="copy_info_excluded" class="board-text-label board:flex board:items-start board:gap-2 board:mt-1">
-            <span class="board-text-tertiary">·</span>
-            <span>$t:sirsoft-board.admin.modals.copy.info_excluded</span>
-          </p>
           <p data-ref="copy_info_slug" class="board-text-label board:flex board:items-start board:gap-2 board:mt-1">
             <span class="board-text-tertiary">·</span>
             <span>$t:sirsoft-board.admin.modals.copy.info_slug</span>
           </p>
         </div>
+        <div data-ref="copy_scope" role="radiogroup" aria-label="$t:sirsoft-board.admin.modals.copy.scope_label" class="board:flex board:flex-col board:gap-2">
+          <p class="board-text-label board:font-medium">$t:sirsoft-board.admin.modals.copy.scope_label</p>
+          <div data-ref="copy_scope_settings" data-testid="board-copy-mode-settings" class="{{_global.boardCopy?.mode !== 'with_posts' ? 'board:p-3 board:rounded-lg board:border-2 board:border-blue-500 board:bg-blue-50 board:dark:bg-blue-900/20 board:cursor-pointer' : 'board:p-3 board:rounded-lg board:border-2 board:border-gray-200 board:dark:border-gray-700 board:bg-white board:dark:bg-gray-800 board:cursor-pointer board:hover:border-gray-300 board:dark:hover:border-gray-600'}}">
+            <on type="click">
+              <!-- 장 어디를 눌러도 고른다 -->
+              <set-state if="{{_global.boardCopy?.mode === 'with_posts'}}" :preventDefault="false" target="global">
+                <field name="boardCopy">
+                  <field name="mode" value="settings"/>
+                  <field name="summary" :value="null"/>
+                  <field name="loading" :value="false"/>
+                  <field name="error" :value="false"/>
+                </field>
+              </set-state>
+            </on>
+            <div class="board-flex-center board:gap-2">
+              <input type="radio" :autoBinding="false" name="_boardCopyMode" id="board_copy_mode_settings" value="settings" aria-label="$t:sirsoft-board.admin.modals.copy.mode_settings" class="board-radio" checked="{{_global.boardCopy?.mode !== 'with_posts'}}" aria-describedby="board_copy_settings_hint">
+                <on type="change">
+                  <!-- 라디오 자체(키보드 화살표 포함)로 골라도 같은 값 -->
+                  <set-state if="{{_global.boardCopy?.mode === 'with_posts'}}" target="global">
+                    <field name="boardCopy">
+                      <field name="mode" value="settings"/>
+                      <field name="summary" :value="null"/>
+                      <field name="loading" :value="false"/>
+                      <field name="error" :value="false"/>
+                    </field>
+                  </set-state>
+                </on>
+              </input>
+              <span class="board-text-primary board:text-sm board:font-semibold">$t:sirsoft-board.admin.modals.copy.mode_settings</span>
+            </div>
+            <p id="board_copy_settings_hint" class="board-text-tertiary board:mt-1 board:ml-6">$t:sirsoft-board.admin.modals.copy.mode_settings_hint</p>
+          </div>
+          <div data-ref="copy_scope_with_posts" data-testid="board-copy-mode-with-posts" class="{{_global.modal_data?.abilities?.can_copy_with_posts !== true ? 'board:p-3 board:rounded-lg board:border-2 board:border-gray-200 board:dark:border-gray-700 board:bg-gray-50 board:dark:bg-gray-800/60 board:cursor-not-allowed' : (_global.boardCopy?.mode === 'with_posts' ? 'board:p-3 board:rounded-lg board:border-2 board:border-blue-500 board:bg-blue-50 board:dark:bg-blue-900/20 board:cursor-pointer' : 'board:p-3 board:rounded-lg board:border-2 board:border-gray-200 board:dark:border-gray-700 board:bg-white board:dark:bg-gray-800 board:cursor-pointer board:hover:border-gray-300 board:dark:hover:border-gray-600')}}">
+            <on type="click">
+              <!-- 장 어디를 눌러도 고른다 — 잠겼으면(D23) 아무것도 하지 않는다. 라디오를 직접 누른 클릭은 라디오 change 가 이미 처리하므로
+                   여기서 다시 받지 않는다(둘 다 바뀌기 전 상태를 읽어 copy-summary 를 두 번 부르던 문제).
+                   규모 응답은 요청한 게시판(`$prev` = 바로 앞 set-state 의 값)이 지금 창의 게시판(`_global`)과 같을 때만 담는다 — 창을 닫고 다른 게시판을
+                   열면 앞 게시판의 늦은 응답이 그 창에 들어가 건수가 틀리고 [복사]가 일찍 풀렸다.
+                   같은 게시판을 다시 골라 조회가 둘이면 하나라도 성공한 건수를 보인다 — 성공은 앞 실패 표시를 지우고, 늦은 실패는 받은 건수를 덮지 않는다 -->
+              <sequence if="{{!(_global.modal_data?.abilities?.can_copy_with_posts !== true) &amp;&amp; _global.boardCopy?.mode !== 'with_posts' &amp;&amp; $event?.target?.name !== '_boardCopyMode'}}" :preventDefault="false">
+                <set-state target="global">
+                  <field name="boardCopy">
+                    <field name="mode" value="with_posts"/>
+                    <field name="board_id" value="{{_global.modal_data?.id}}"/>
+                    <field name="summary" :value="null"/>
+                    <field name="loading" :value="true"/>
+                    <field name="error" :value="false"/>
+                  </field>
+                </set-state>
+                <api-call target="/api/modules/sirsoft-board/admin/boards/{{_global.modal_data?.id}}/copy-summary" :auth_required="true" method="GET">
+                  <success>
+                    <set-state target="global" boardCopy.summary="{{$prev?.boardCopy?.board_id === _global.boardCopy?.board_id ? (response?.data ?? null) : (_global.boardCopy?.summary ?? null)}}" boardCopy.loading="{{$prev?.boardCopy?.board_id === _global.boardCopy?.board_id ? false : (_global.boardCopy?.loading ?? false)}}" boardCopy.error="{{$prev?.boardCopy?.board_id === _global.boardCopy?.board_id ? false : (_global.boardCopy?.error ?? false)}}"/>
+                  </success>
+                  <fail>
+                    <set-state target="global" boardCopy.loading="{{$prev?.boardCopy?.board_id === _global.boardCopy?.board_id ? false : (_global.boardCopy?.loading ?? false)}}" boardCopy.error="{{$prev?.boardCopy?.board_id === _global.boardCopy?.board_id ? (_global.boardCopy?.summary == null) : (_global.boardCopy?.error ?? false)}}"/>
+                  </fail>
+                </api-call>
+              </sequence>
+            </on>
+            <div class="board-flex-center board:gap-2">
+              <input type="radio" :autoBinding="false" name="_boardCopyMode" id="board_copy_mode_with_posts" value="with_posts" aria-label="$t:sirsoft-board.admin.modals.copy.mode_with_posts" class="board-radio" checked="{{_global.boardCopy?.mode === 'with_posts'}}" disabled="{{_global.modal_data?.abilities?.can_copy_with_posts !== true}}" aria-describedby="{{_global.modal_data?.abilities?.can_copy_with_posts !== true ? 'board_copy_with_posts_locked' : 'board_copy_with_posts_hint'}}">
+                <on type="change">
+                  <!-- 라디오 자체(키보드 화살표 포함)로 골라도 같은 값 — 잠긴 라디오는 disabled 라 바뀌지 않는다 -->
+                  <sequence if="{{_global.boardCopy?.mode !== 'with_posts'}}">
+                    <set-state target="global">
+                      <field name="boardCopy">
+                        <field name="mode" value="with_posts"/>
+                        <field name="board_id" value="{{_global.modal_data?.id}}"/>
+                        <field name="summary" :value="null"/>
+                        <field name="loading" :value="true"/>
+                        <field name="error" :value="false"/>
+                      </field>
+                    </set-state>
+                    <api-call target="/api/modules/sirsoft-board/admin/boards/{{_global.modal_data?.id}}/copy-summary" :auth_required="true" method="GET">
+                      <success>
+                        <set-state target="global" boardCopy.summary="{{$prev?.boardCopy?.board_id === _global.boardCopy?.board_id ? (response?.data ?? null) : (_global.boardCopy?.summary ?? null)}}" boardCopy.loading="{{$prev?.boardCopy?.board_id === _global.boardCopy?.board_id ? false : (_global.boardCopy?.loading ?? false)}}" boardCopy.error="{{$prev?.boardCopy?.board_id === _global.boardCopy?.board_id ? false : (_global.boardCopy?.error ?? false)}}"/>
+                      </success>
+                      <fail>
+                        <set-state target="global" boardCopy.loading="{{$prev?.boardCopy?.board_id === _global.boardCopy?.board_id ? false : (_global.boardCopy?.loading ?? false)}}" boardCopy.error="{{$prev?.boardCopy?.board_id === _global.boardCopy?.board_id ? (_global.boardCopy?.summary == null) : (_global.boardCopy?.error ?? false)}}"/>
+                      </fail>
+                    </api-call>
+                  </sequence>
+                </on>
+              </input>
+              <span class="board-text-primary board:text-sm board:font-semibold">$t:sirsoft-board.admin.modals.copy.mode_with_posts</span>
+            </div>
+            <p id="board_copy_with_posts_hint" class="board-text-tertiary board:mt-1 board:ml-6">$t:sirsoft-board.admin.modals.copy.mode_with_posts_hint</p>
+            <p data-if="{{_global.modal_data?.abilities?.can_copy_with_posts !== true}}" id="board_copy_with_posts_locked" data-testid="board-copy-with-posts-locked" class="board-text-tertiary board:mt-1 board:ml-6 board:flex board:items-start board:gap-1.5">
+              <icon name="lock" class="board:text-sm board:mt-0.5 board:shrink-0" aria-hidden="true"/>
+              <span>$t:sirsoft-board.admin.modals.copy.with_posts_locked</span>
+            </p>
+          </div>
+        </div>
+        <div data-ref="copy_summary" data-if="{{_global.boardCopy?.mode === 'with_posts'}}" role="status" aria-live="polite" data-testid="board-copy-summary" class="board-row-stack">
+          <p data-if="{{_global.boardCopy?.loading === true}}" class="board-text-tertiary board:flex board:items-center board:gap-2">
+            <icon name="spinner" class="board-spinner-sm" aria-hidden="true"/>
+            <span>$t:sirsoft-board.admin.modals.copy.summary_loading</span>
+          </p>
+          <p data-if="{{_global.boardCopy?.error === true}}" class="board:text-sm board:text-red-600 board:dark:text-red-400">$t:sirsoft-board.admin.modals.copy.summary_failed</p>
+          <p data-if="{{_global.boardCopy?.summary != null}}" class="board-text-primary board:text-sm board:font-medium">$t:sirsoft-board.admin.modals.copy.summary|posts={{Number(_global.boardCopy?.summary?.posts ?? 0).toLocaleString()}}|comments={{Number(_global.boardCopy?.summary?.comments ?? 0).toLocaleString()}}|attachments={{Number(_global.boardCopy?.summary?.attachments ?? 0).toLocaleString()}}|size={{_global.boardCopy?.summary?.attachments_size_formatted ?? '0 B'}}</p>
+          <p data-if="{{_global.boardCopy?.summary?.queue_sync === true}}" data-testid="board-copy-sync-notice" class="board:rounded-lg board:border board:border-amber-200 board:dark:border-amber-800 board:bg-amber-50 board:dark:bg-amber-900/20 board:px-3 board:py-2 board:text-sm board:text-amber-800 board:dark:text-amber-200">$t:sirsoft-board.admin.modals.copy.sync_notice</p>
+        </div>
+        <!-- 어느 방식이든 반응·스크랩·신고·조회수는 복사하지 않는다(5-1 와이어프레임, D7) -->
+        <p data-ref="copy_info_not_copied" data-testid="board-copy-not-copied" class="board-text-tertiary board:text-sm">$t:sirsoft-board.admin.modals.copy.info_not_copied</p>
       </div>
       <footer>
         <button type="button" data-ref="copy_cancel_button" class="board:px-4 board:py-2 board-text-body board:font-medium board:bg-white board:dark:bg-gray-700 board:border board:border-gray-300 board:dark:border-gray-600 board:rounded-lg board:hover:bg-gray-50 board:dark:hover:bg-gray-600 board:focus:outline-none board:focus:ring-2 board:focus:ring-offset-2 board:focus:ring-gray-500 board:dark:focus:ring-gray-400">
@@ -201,14 +370,14 @@
           </on>
           $t:common.cancel
         </button>
-        <button type="button" data-ref="copy_confirm_button" class="board-btn board-btn-primary board:focus:outline-none board:focus:ring-2 board:focus:ring-offset-2 board:focus:ring-blue-500 board:dark:focus:ring-blue-400">
+        <button type="button" data-ref="copy_confirm_button" class="board-btn board-btn-primary board:focus:outline-none board:focus:ring-2 board:focus:ring-offset-2 board:focus:ring-blue-500 board:dark:focus:ring-blue-400" disabled="{{_global.boardCopy?.mode === 'with_posts' &amp;&amp; (_global.boardCopy?.summary == null)}}">
           <on type="click">
             <close-modal target="copy_confirm_modal"/>
           </on>
           <on type="click">
             <!-- 복사 생성 폼으로 이동 — copy_id 는 query 로 넘긴다. mergeQuery 는 path 의 인라인 쿼리스트링을 버리므로 path 에 붙여두면 사라진다 (공개 #75). -->
             <navigate path="/admin/boards/create" :mergeQuery="true">
-              <query copy_id="{{_global.modal_data.id}}"/>
+              <query copy_id="{{_global.modal_data.id}}" copy_mode="{{_global.boardCopy?.mode === 'with_posts' ? 'with_posts' : 'settings'}}"/>
             </navigate>
           </on>
           $t:sirsoft-board.admin.board.actions.copy

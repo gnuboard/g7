@@ -67,6 +67,8 @@ class BoardFeedHeadLinkTest extends ModuleTestCase
         }
 
         PermissionMiddleware::clearGuestRoleCache();
+        // 리스너를 바로 부르는 시험이라 HTTP 요청 전 비추기가 돌지 않는다 — 1.3.4 목록 보기(posts.list)를 업그레이드 규칙으로 맞춘다
+        $this->mirrorSplitBoardPermissions();
 
         return $board;
     }

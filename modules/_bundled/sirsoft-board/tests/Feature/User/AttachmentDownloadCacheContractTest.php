@@ -384,7 +384,8 @@ class AttachmentDownloadCacheContractTest extends BoardTestCase
     public function test_user_download_of_a_secret_post_is_private(): void
     {
         $row = $this->uploadTextAttachment();
-        $owner = $this->createAdminUser(["sirsoft-board.{$this->board->slug}.attachments.download"]);
+        // 1.3.4 — 첨부 내려받기는 글 읽기와 함께 판정한다(결함 ②)
+        $owner = $this->createAdminUser(["sirsoft-board.{$this->board->slug}.attachments.download", "sirsoft-board.{$this->board->slug}.posts.read"]);
         DB::table('board_posts')->where('id', $row->post_id)->update(['is_secret' => true, 'user_id' => $owner->id]);
 
         $this->app['env'] = 'production';

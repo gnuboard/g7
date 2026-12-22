@@ -28,6 +28,7 @@ use Modules\Sirsoft\Board\Repositories\Contracts\BoardRepositoryInterface;
 use Modules\Sirsoft\Board\Services\Concerns\ResolvesRowStorage;
 use Modules\Sirsoft\Board\Services\ContentMedia\BoardContentMediaService;
 use Modules\Sirsoft\Board\Support\BoardCounterDedupe;
+use Modules\Sirsoft\Board\Support\BoardReadGate;
 use Modules\Sirsoft\Board\Support\GuestUploadOwnerCookie;
 use Modules\Sirsoft\Board\Support\PostContentGate;
 use Modules\Sirsoft\Board\Support\SecretContentGate;
@@ -1300,6 +1301,15 @@ class AttachmentService
         }
 
         $post = $this->gatePost($slug, $attachment);
+
+        // 글 읽기 범위 — 다운로드 라우트는 글 읽기와 다운로드 권한을 함께 요구한다(1.3.4, 결함 ②). 읽기 범위가 본인 글만·
+        // 소유역할이면 열 수 없는 글의 첨부는 해시를 알아도 받지 못한다(상세 조회와 같은 범위 판정)
+        if ($context !== 'admin' && $post !== null) {
+            $board = $post->board ?? $this->boardRepository->findBySlug($slug);
+            if ($board !== null && ! BoardReadGate::canOpen($board, $post)) {
+                throw new AccessDeniedHttpException(__('auth.scope_denied'));
+            }
+        }
 
         // 삭제된 게시글의 첨부파일은 관리 권한자만 접근
         $this->assertDeletedPostAttachmentAccess($slug, $post);

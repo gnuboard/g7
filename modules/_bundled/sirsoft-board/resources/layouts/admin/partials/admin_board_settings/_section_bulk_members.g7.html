@@ -106,7 +106,7 @@
           <li data-each="skip in {{[...(_global.boardBulkMembers?.result?.skipped ?? [])].sort((a, b) => (a.reason === 'scope' ? 1 : 0) - (b.reason === 'scope' ? 1 : 0)).slice(0, 5)}}" class="board:flex board:justify-between board:gap-3 board:text-gray-600 board:dark:text-gray-400">
             <!-- 이름은 서버가 함께 싣는 board_name 을 먼저 쓴다 — 관리 범위 밖 게시판은 이 화면 선택지(boardOptions)에 없어 번호만 보였다 -->
             <span class="board:truncate">{{skip.board_name || (_computed.boardOptions ?? []).find(o => o.value == skip.board_id)?.label || skip.board_id}}</span>
-            <span class="board:flex-shrink-0">{{skip.reason === 'not_grantable' ? $t:sirsoft-board.admin.settings.bulk_members.reason_not_grantable : (skip.reason === 'last_manager' ? $t:sirsoft-board.admin.settings.bulk_members.reason_last_manager : (skip.reason === 'role_missing' ? $t:sirsoft-board.admin.settings.bulk_members.reason_role_missing : $t:sirsoft-board.admin.settings.bulk_members.reason_scope))}}</span>
+            <span class="board:flex-shrink-0">{{skip.reason === 'not_grantable' ? $t:sirsoft-board.admin.settings.bulk_members.reason_not_grantable : (skip.reason === 'last_manager' ? $t:sirsoft-board.admin.settings.bulk_members.reason_last_manager : (skip.reason === 'role_missing' ? $t:sirsoft-board.admin.settings.bulk_members.reason_role_missing : (skip.reason === 'copying' ? $t:sirsoft-board.admin.settings.bulk_members.reason_copying : $t:sirsoft-board.admin.settings.bulk_members.reason_scope)))}}</span>
           </li>
         </ul>
       </div>

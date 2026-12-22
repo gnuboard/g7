@@ -48,6 +48,7 @@ effects:
   - rss_xml_emits_self_link
   - rss_head_link_announced_for_enabled_public_board
   - rss_head_link_absent_when_feed_is_unavailable
+  - rss_combined_etag_follows_body_visibility
 
 test_files:
   - modules/_bundled/sirsoft-board/tests/Feature/Feed/BoardRssFeedTest.php

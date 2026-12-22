@@ -7,7 +7,6 @@ use App\Http\Controllers\Api\Base\AdminBaseController;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Auth;
-use Modules\Sirsoft\Board\Enums\PostStatus;
 use Modules\Sirsoft\Board\Exceptions\AttachmentLimitExceededException;
 use Modules\Sirsoft\Board\Exceptions\BoardNotFoundException;
 use Modules\Sirsoft\Board\Exceptions\DeletedContentBlindException;
@@ -28,6 +27,7 @@ use Modules\Sirsoft\Board\Http\Resources\PostCollection;
 use Modules\Sirsoft\Board\Http\Resources\PostResource;
 use Modules\Sirsoft\Board\Http\Resources\PostTemplateResource;
 use Modules\Sirsoft\Board\Models\Post;
+use Modules\Sirsoft\Board\Rules\ParentPostValidationRule;
 use Modules\Sirsoft\Board\Services\BoardService;
 use Modules\Sirsoft\Board\Services\PostContentMediaService;
 use Modules\Sirsoft\Board\Services\PostRelocationService;
@@ -35,6 +35,7 @@ use Modules\Sirsoft\Board\Services\PostService;
 use Modules\Sirsoft\Board\Services\PostTemplateService;
 use Modules\Sirsoft\Board\Services\ReactionService;
 use Modules\Sirsoft\Board\Services\ReportService;
+use Modules\Sirsoft\Board\Support\PostBodyHtml;
 use Modules\Sirsoft\Board\Support\PostModifyGate;
 use Modules\Sirsoft\Board\Traits\ChecksBoardPermission;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
@@ -122,6 +123,9 @@ class PostController extends AdminBaseController
             );
         } catch (BoardNotFoundException|PostNotFoundException $e) {
             throw $e;
+        } catch (AccessDeniedHttpException $e) {
+            // 게시판 조회 범위(본인만·역할) 밖 — 서버 오류가 아니라 권한 거부다
+            return $this->error('auth.scope_denied', 403);
         } catch (\Exception $e) {
             return $this->error('sirsoft-board::messages.posts.fetch_failed', 500, $e->getMessage());
         }
@@ -569,6 +573,11 @@ class PostController extends AdminBaseController
                 $parentId = (int) $request->get('parent_id');
                 $parentPost = $this->postService->getPost($slug, $parentId);
 
+                // 저장 검증(ParentPostValidationRule)과 같은 판정으로 폼 진입을 막는다 — 블라인드·삭제·비밀 조상·공지·깊이(결함 ④)
+                if ($reason = ParentPostValidationRule::replyBlockReason($board, $parentPost)) {
+                    return $this->error($reason, 403);
+                }
+
                 // 답변글 기본값 설정 — 기본 양식을 본문에 미리 깐다
                 $default = app(PostTemplateService::class)->defaultContentFor($board);
 
@@ -606,6 +615,11 @@ class PostController extends AdminBaseController
                     ->map(fn ($template) => (new PostTemplateResource($template))->toUserArray())
                     ->values()
                     ->all();
+
+            // HTML 사용 권한(관리자 화면은 posts.use-html 또는 admin.manage)이 없으면 글자 모드로 내린다(D5·D6·S10)
+            if (! $this->canUseHtml($slug, true)) {
+                $formData = PostBodyHtml::downgradeFormData($formData);
+            }
 
             return $this->success('sirsoft-board::messages.posts.form_data_retrieved', $formData);
         } catch (ModelNotFoundException $e) {
@@ -694,12 +708,14 @@ class PostController extends AdminBaseController
                 $parentId = (int) $request->get('parent_id');
                 $parentPost = $this->postService->getPost($slug, $parentId);
 
-                // 블라인드 또는 삭제된 게시글에는 답글 작성 불가
-                if ($parentPost->status === PostStatus::Blinded) {
-                    return $this->error('sirsoft-board::validation.post.parent_id.blinded', 403);
+                // 답글 기능이 꺼진 게시판은 폼 데이터와 같이 막는다
+                if (! $board->use_reply) {
+                    return $this->error('sirsoft-board::validation.post.reply_not_allowed', 404);
                 }
-                if ($parentPost->status === PostStatus::Deleted) {
-                    return $this->error('sirsoft-board::validation.post.parent_id.deleted', 403);
+
+                // 저장 검증(ParentPostValidationRule)과 같은 판정 — 블라인드·삭제·비밀 조상·공지·깊이(결함 ④)
+                if ($reason = ParentPostValidationRule::replyBlockReason($board, $parentPost)) {
+                    return $this->error($reason, 403);
                 }
 
                 $parentPostResource = new PostResource($parentPost);

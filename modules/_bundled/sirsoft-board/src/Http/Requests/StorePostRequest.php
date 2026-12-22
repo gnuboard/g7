@@ -10,6 +10,7 @@ use Modules\Sirsoft\Board\Enums\PostStatus;
 use Modules\Sirsoft\Board\Http\Requests\Concerns\ProvidesFallbackRuleMessages;
 use Modules\Sirsoft\Board\Http\Requests\Concerns\ResolvesAllowedExtensions;
 use Modules\Sirsoft\Board\Http\Requests\Concerns\ValidatesAttachmentCount;
+use Modules\Sirsoft\Board\Http\Requests\Concerns\ValidatesHtmlPermission;
 use Modules\Sirsoft\Board\Http\Requests\Concerns\ValidatesPostFields;
 use Modules\Sirsoft\Board\Http\Requests\Concerns\ValidatesPostLinks;
 use Modules\Sirsoft\Board\Http\Requests\Concerns\ValidatesTempKey;
@@ -18,15 +19,18 @@ use Modules\Sirsoft\Board\Repositories\Contracts\BoardRepositoryInterface;
 use Modules\Sirsoft\Board\Rules\BlockedKeywordsRule;
 use Modules\Sirsoft\Board\Rules\CooldownRule;
 use Modules\Sirsoft\Board\Rules\ParentPostValidationRule;
+use Modules\Sirsoft\Board\Traits\ChecksBoardPermission;
 
 /**
  * 게시글 생성 요청 폼 검증
  */
 class StorePostRequest extends FormRequest
 {
+    use ChecksBoardPermission;
     use ProvidesFallbackRuleMessages;
     use ResolvesAllowedExtensions;
     use ValidatesAttachmentCount;
+    use ValidatesHtmlPermission;
     use ValidatesPostFields;
     use ValidatesPostLinks;
     use ValidatesTempKey;
@@ -218,6 +222,7 @@ class StorePostRequest extends FormRequest
         $validator->after(function (Validator $validator) {
             $board = app(BoardRepositoryInterface::class)->findBySlug((string) $this->route('slug'));
             $this->validateAttachmentTotal($validator, $board);
+            $this->validateHtmlPermission($validator, (string) $this->route('slug'), true);
         });
     }
 }

@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\Base\AdminBaseController;
 use App\Support\SafeExceptionMessage;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Validation\ValidationException;
+use Modules\Sirsoft\Board\Exceptions\BoardCopyInProgressException;
 use Modules\Sirsoft\Board\Http\Requests\Admin\StorePostTemplateRequest;
 use Modules\Sirsoft\Board\Http\Requests\Admin\UpdatePostTemplateRequest;
 use Modules\Sirsoft\Board\Http\Resources\PostTemplateResource;
@@ -93,6 +94,9 @@ class PostTemplateController extends AdminBaseController
             throw $e;
         } catch (AccessDeniedHttpException $e) {
             return $this->error('auth.scope_denied', 403);
+        } catch (BoardCopyInProgressException $e) {
+            // 글 포함 복사로 채워지는 중인 게시판(S17)
+            return $this->error($e->getMessageKey(), 409);
         } catch (\Exception $e) {
             return $this->error('common.error_occurred', 500, ['error' => SafeExceptionMessage::for($e, ['operation' => __METHOD__])]);
         }
@@ -129,6 +133,9 @@ class PostTemplateController extends AdminBaseController
             );
         } catch (AccessDeniedHttpException $e) {
             return $this->error('auth.scope_denied', 403);
+        } catch (BoardCopyInProgressException $e) {
+            // 글 포함 복사로 채워지는 중인 게시판(S17)
+            return $this->error($e->getMessageKey(), 409);
         } catch (\Exception $e) {
             return $this->error('common.error_occurred', 500, ['error' => SafeExceptionMessage::for($e, ['operation' => __METHOD__])]);
         }
@@ -161,6 +168,9 @@ class PostTemplateController extends AdminBaseController
             return $this->success('sirsoft-board::messages.post_templates.delete_success');
         } catch (AccessDeniedHttpException $e) {
             return $this->error('auth.scope_denied', 403);
+        } catch (BoardCopyInProgressException $e) {
+            // 글 포함 복사로 채워지는 중인 게시판(S17)
+            return $this->error($e->getMessageKey(), 409);
         } catch (\Exception $e) {
             return $this->error('common.error_occurred', 500, ['error' => SafeExceptionMessage::for($e, ['operation' => __METHOD__])]);
         }

@@ -1,0 +1,90 @@
+{
+  "board": {
+    "name": ":name 掲示板",
+    "description": ":name 掲示板の権限"
+  },
+  "admin.posts.read": {
+    "name": "投稿の閲覧（管理者）",
+    "description": "管理画面で投稿を閲覧"
+  },
+  "admin.posts.write": {
+    "name": "投稿の作成・編集・削除（管理者）",
+    "description": "管理画面で投稿を作成・編集・削除"
+  },
+  "admin.posts.read-secret": {
+    "name": "非公開投稿の閲覧（管理者）",
+    "description": "管理画面で非公開投稿を閲覧"
+  },
+  "admin.comments.read": {
+    "name": "コメントの閲覧（管理者）",
+    "description": "管理画面でコメントを閲覧"
+  },
+  "admin.comments.write": {
+    "name": "コメントの作成・編集・削除（管理者）",
+    "description": "管理画面でコメントを作成・編集・削除"
+  },
+  "admin.attachments.upload": {
+    "name": "ファイルのアップロード・削除（管理者）",
+    "description": "管理画面でファイルをアップロード・削除"
+  },
+  "admin.attachments.download": {
+    "name": "ファイルのダウンロード（管理者）",
+    "description": "管理画面でファイルをダウンロード"
+  },
+  "admin.manage": {
+    "name": "掲示板の管理（管理者）",
+    "description": "他の人の投稿・コメントの管理、ブラインド、復元、お知らせの設定"
+  },
+  "posts.list": {
+    "name": "一覧の表示",
+    "description": "投稿一覧でタイトル・投稿者・日付を表示します。本文を開くには「投稿を読む」も必要です"
+  },
+  "posts.read": {
+    "name": "投稿を読む",
+    "description": "投稿の詳細（本文・添付・コメント）を表示します"
+  },
+  "posts.write": {
+    "name": "投稿の作成・編集・削除",
+    "description": "投稿の作成と本人の投稿の編集・削除"
+  },
+  "posts.write-reply": {
+    "name": "返信投稿の作成",
+    "description": "返信投稿を書きます。会員である元の投稿者は、この権限がなくても自分のスレッドに返信できます"
+  },
+  "posts.read-secret": {
+    "name": "非公開投稿の閲覧",
+    "description": "非公開投稿を閲覧"
+  },
+  "posts.write-notice": {
+    "name": "お知らせの登録",
+    "description": "投稿をお知らせに登録・解除"
+  },
+  "posts.write-link": {
+    "name": "リンクの入力",
+    "description": "投稿にリンクを入力（掲示板でリンクの使用がオンのとき）"
+  },
+  "posts.use-html": {
+    "name": "HTMLの使用",
+    "description": "投稿・返信の本文をHTMLエディターで書きます。ない場合はテキストエディターだけが表示され、HTMLの保存は拒否されます"
+  },
+  "comments.read": {
+    "name": "コメントの閲覧",
+    "description": "コメント一覧を閲覧"
+  },
+  "comments.write": {
+    "name": "コメントの作成・編集・削除",
+    "description": "コメントの作成と本人のコメントの編集・削除"
+  },
+  "attachments.upload": {
+    "name": "ファイルのアップロード・削除",
+    "description": "投稿にファイルを添付・削除"
+  },
+  "attachments.download": {
+    "name": "ファイルのダウンロード",
+    "description": "添付ファイルをダウンロード"
+  },
+  "manager": {
+    "name": "掲示板の管理（ユーザー）",
+    "description": "ユーザー画面で掲示板を管理"
+  }
+}

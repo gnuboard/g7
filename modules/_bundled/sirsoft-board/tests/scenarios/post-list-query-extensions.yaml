@@ -11,7 +11,7 @@ description: |
 
 axis_notes:
   case: |
-    목록 구분값($context['context']) 15개마다 「리스너가 category=EN 만 남긴다」를 확인하고, 계약 케이스를 더한다 —
+    목록 구분값($context['context']) 14개마다 「리스너가 category=EN 만 남긴다」를 확인하고, 계약 케이스를 더한다 —
     리스너 없음(지금과 같은 결과·쿼리 수), 호출할 수 없는 반환(버리고 경고), 넘기는 맥락 값, 관리자 맥락 구분,
     리스너 등록 경로(HookListenerRegistrar).
 
@@ -23,7 +23,6 @@ axes:
     - thread
     - count
     - adjacent
-    - search
     - search_across
     - recent
     - popular

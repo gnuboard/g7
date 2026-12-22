@@ -16,8 +16,9 @@ use Modules\Sirsoft\Board\Upgrades\Upgrade_1_3_4;
 
 /**
  * 1.3.4 업그레이드(게시판 그룹) — 스키마는 일반 마이그레이션, 권한·알림 정의는 코어 동기화가 넣는지 고정한다.
- * 1.3.4 업그레이드 스텝(`Upgrade_1_3_4`)은 기존 게시판·그룹 관리자 역할에 알림 권한을 붙이는 일만 한다 — 실제 스텝을 두 번
- * 돌리는 시험은 BoardAdminNotificationPermissionTest 와 아래 `test_upgrade_step_runs_twice_without_side_effects` 가 맡는다.
+ * 1.3.4 업그레이드 스텝(`Upgrade_1_3_4`) 가운데 이 파일은 기존 게시판·그룹 관리자 역할에 알림 권한을 붙이는 01 만 다룬다(02·03 은
+ * Upgrade134SplitPermissionTest, 04 는 BoardLanguagePackSeederTriggerTest) — 실제 스텝을 두 번 돌리는 시험은
+ * BoardAdminNotificationPermissionTest 와 아래 `test_upgrade_step_runs_twice_without_side_effects` 가 맡는다.
  *
  * - 새 테이블·컬럼이 있고 기존 게시판은 `board_group_id = NULL`(그룹 없음)이다 — 수용 기준 1
  * - 새 권한 카테고리 `board_groups` 가 기본 역할 선언과 함께 선언된다(코어 권한 동기화가 역할에 붙인다)

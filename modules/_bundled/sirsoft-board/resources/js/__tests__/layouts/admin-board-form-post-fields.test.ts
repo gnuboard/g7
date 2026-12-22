@@ -78,6 +78,17 @@ describe('「추가 항목」 구역', () => {
         expect(text).toContain('count: Number(_local.form?.post_field_copy_count');
     });
 
+    // @scenario case=new_board
+    // @effects copy_shows_copied_count
+    it('「설정과 글 데이터」로 복사할 때는 입력된 값도 함께 복사된다고 알린다 — 「설정만」 안내(값은 복사 안 됨)를 쓰지 않는다', () => {
+        const text = byId(tab, 'post_fields_requires_save_text').text;
+        const withPosts = evaluate(text, { _local: { form: { post_field_copy_count: 3, copy_mode: 'with_posts' } }, $t });
+        expect(withPosts).toContain('copy_notice_with_posts');
+        const settings = evaluate(text, { _local: { form: { post_field_copy_count: 3, copy_mode: 'settings' } }, $t });
+        expect(settings).toContain('copy_notice');
+        expect(settings).not.toContain('copy_notice_with_posts');
+    });
+
     // @scenario case=data_source
     // @effects defs_fetched_for_this_board_set, removed_sort_field_resets_form_order
     it('표는 이 게시판의 집합에서 받고, 기본 정렬이던 항목이 사라지면 폼의 정렬 값도 되돌린다', () => {

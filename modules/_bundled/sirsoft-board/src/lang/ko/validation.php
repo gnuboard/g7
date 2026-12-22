@@ -275,6 +275,10 @@ return [
 
     // 게시글 검증
     'post' => [
+        // 본문 HTML 사용 권한(1.3.4, posts.use-html)
+        'content_mode' => [
+            'html_denied' => 'HTML 을 사용할 권한이 없습니다',
+        ],
         'search_field' => [
             'in' => '유효하지 않은 검색 대상입니다.',
         ],
@@ -406,6 +410,7 @@ return [
         'allow_post_template_choice' => '회원 양식 고르기 허용',
         // 복사 폼이 되돌려 보내는 원본 게시판 번호 (양식 복제용)
         'copy_from_board_id' => '복사할 원본 게시판',
+        'copy_mode' => '복사 범위',
     ],
 
     // 게시판 양식
@@ -870,11 +875,14 @@ return [
             ],
         ],
         'posts' => [
-            'read' => '게시글 조회',
+            'list' => '목록 보기',
+            'read' => '글 읽기',
             'write' => '게시글 작성',
+            'write-reply' => '답변글 작성',
             'read-secret' => '비밀글 조회',
             'write-notice' => '공지 등록',
             'write-link' => '링크 입력',
+            'use-html' => 'HTML 사용',
         ],
         'comments' => [
             'read' => '댓글 조회',

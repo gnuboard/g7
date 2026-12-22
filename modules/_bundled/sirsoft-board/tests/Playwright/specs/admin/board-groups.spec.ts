@@ -2,7 +2,7 @@
  * 게시판 그룹 — 관리자가 만들고 제한을 켜면 명단 밖 회원에게 그룹 게시판이 막힌다.
  *
  * 흐름: 관리자 화면에서 그룹을 만든다 → 그룹 수정 화면의 「소속 게시판」 카드로 하나를 넣는다 → 시험 게시판 둘을 그룹에 넣는다 → 그룹 수정 화면에서 접근 제한을 켜고 저장한다
- *       → 게시판 읽기 권한만 가진(명단 밖) 회원 컨텍스트에서 `/boards`·`/board/{slug}`·`/boards/group/{slug}` 가 막힌다.
+ *       → 게시판 목록 보기·읽기 권한만 가진(명단 밖) 회원 컨텍스트에서 `/boards`·`/board/{slug}`·`/boards/group/{slug}` 가 막힌다.
  * 제한을 켜기 전에는 같은 회원에게 열려 있는지 먼저 잰다 — 거부만 재면 경로가 통째로 닫혀도 초록이 된다.
  *
  * 공유 개발 DB 에서 돌릴 때는 `G7_PLAYWRIGHT_GC_HOURS=0` 으로 다른 작업자의 시험 계정 정리를 끈다.
@@ -134,7 +134,7 @@ test.describe.serial('게시판 그룹 — 접근 제한 흐름', () => {
       expect(moved.status, '게시판을 그룹에 넣는다').toBe(200);
     }
 
-    const outsider = issueScopedToken(...BOARD_SLUGS.map((s) => `sirsoft-board.${s}.posts.read`));
+    const outsider = issueScopedToken(...BOARD_SLUGS.flatMap((s) => [`sirsoft-board.${s}.posts.list`, `sirsoft-board.${s}.posts.read`]));
     const res = await api(request, outsider, 'GET', `${API}/boards/${BOARD_SLUGS[0]}/posts`);
     expect(res.status).toBe(200);
 
@@ -163,7 +163,7 @@ test.describe.serial('게시판 그룹 — 접근 제한 흐름', () => {
     const group = await api(request, adminToken, 'GET', `${API}/admin/board-groups/${groupId}`);
     expect(group.json.data.use_access_restriction).toBe(true);
 
-    const outsider = issueScopedToken(...BOARD_SLUGS.map((s) => `sirsoft-board.${s}.posts.read`));
+    const outsider = issueScopedToken(...BOARD_SLUGS.flatMap((s) => [`sirsoft-board.${s}.posts.list`, `sirsoft-board.${s}.posts.read`]));
     expect((await api(request, outsider, 'GET', `${API}/boards/${BOARD_SLUGS[0]}/posts`)).status).toBe(403);
     expect((await api(request, outsider, 'GET', `${API}/boards/groups/${GROUP_SLUG}`)).status).toBe(403);
     const list = await api(request, outsider, 'GET', `${API}/boards`);
