@@ -1,4 +1,4 @@
-// e2e:allow _localInit 은퇴 슬롯 미적용(engine-v1.88.0) — 전환 경합 경로라 Chrome MCP 실제 키 재실측과 DynamicRenderer.localInitStaleScreenReapply 시험으로 잠근다.
+// e2e:allow 자동바인딩 지연 쓰기 바탕(engine-v1.102.1)은 DynamicRenderer.autoBindingDebounceInterleave 시험과 개발 서버 S1~S8·지연 폼 8화면 재실측으로 잠근다 · _localInit 은퇴 슬롯 미적용(engine-v1.88.0) — 전환 경합 경로라 Chrome MCP 실제 키 재실측과 DynamicRenderer.localInitStaleScreenReapply 시험으로 잠근다.
 /**
  * NOTE: @since versions (engine-v1.x.x) refer to internal template engine
  * development iterations, not G7 platform release versions.
@@ -2078,6 +2078,15 @@ const DynamicRenderer: React.FC<DynamicRendererProps> = memo(
     // prop으로 전달된 것이 있으면 우선 사용 (useMemo 타이밍 문제 해결)
     const contextFormContext = useFormContext();
     const parentFormContext = parentFormContextProp ?? contextFormContext;
+    /**
+     * 자동바인딩 쓰기 바탕 — 마지막으로 그린 렌더의 폼 상태 (engine-v1.102.1, 사례 59)
+     *
+     * 지연 칸(data-debounce)의 예약 쓰기는 예약 때 만든 클로저라 그 렌더의 parentFormContext.state 를 잡는다. 실행은 입력 뒤 300ms 이므로
+     * 그 사이 다른 칸이 쓴 값(그 쓰기가 부른 다시 그리기로 이 렌더러도 다시 그려짐)을 읽으려면 실행 시점의 최신 렌더 값을 봐야 한다.
+     * latestLocalStateRef 와 같은 방식(렌더 중 대입)이다.
+     */
+    const parentFormStateRef = useRef<Record<string, any> | undefined>(undefined);
+    parentFormStateRef.current = parentFormContext?.state;
 
     // 반응형 상태 구독
     const { width: responsiveWidth } = useResponsive();
@@ -4649,7 +4658,15 @@ const DynamicRenderer: React.FC<DynamicRendererProps> = memo(
 
         // 중요: prev (localDynamicState) 대신 parentFormContext.state (extendedDataContext._local)를 기반으로 사용
         // 그래야 init_actions로 설정된 API 데이터가 손실되지 않음
-        const baseState = parentFormContext.state || {};
+        //
+        // engine-v1.102.1 (사례 59 — `c7c6cd4791`(2026-02-05) 부터의 결함): 바탕은 **실행 시점에 커밋된 최신 렌더**의
+        // parentFormContext.state 다(parentFormStateRef). 종전에는 이 함수를 만든 렌더(지연 칸이면 예약 때)의 스냅샷을 잡아, 디바운스
+        // 창(300ms) 안에 바뀐 다른 칸(스위치·다른 지연 칸·선택상자)을 예약 때 값으로 되돌렸다 — A 는 깊은 병합으로, B 는 아래 setLocal 이
+        // `pendingState || baseLocal` 로 그 사본을 채택해. 그 칸의 쓰기는 A·B 에 쓰고 render:true 로 승격돼 다시 그려지므로, 창이 끝날
+        // 때의 최신 렌더 스냅샷은 그 값을 담고 있다. 바탕의 계열(A 우선 = dataContext._local → A → forced)·pending·저장소 A 경로는
+        // 종전과 같다 — B 바탕으로 바꾸면 handleLocalSetState 의 effectivePrev 가 A 전용 값을 B 초기값으로 덮는다(사례 22·39·40),
+        // A 경로 바탕을 B 로 바꾼 것은 2026-04-22 로그인 email 손실로 철회된 수정이다.
+        const baseState = parentFormStateRef.current || parentFormContext.state || {};
         const update = setNestedValue(baseState, fullPath, newValue);
 
         // trackChanges가 true이면 hasChanges도 설정
