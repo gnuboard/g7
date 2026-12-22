@@ -886,7 +886,7 @@
                                 "comment": "주문 당시 등급 — 주문을 넣을 때 동결한 등급 이름·배지 색(user_grade_snapshot). 지금 등급이 아니어서 등급 이름을 바꾸거나 지워도 주문 때 이름이 남는다. 비회원·등급 기능 전 주문은 null 이라 「-」",
                                 "field": "user_grade",
                                 "header": "$t:sirsoft-ecommerce.admin.order.column.user_grade",
-                                "width": "100px",
+                                "width": "150px",
                                 "sortable": false,
                                 "required": false,
                                 "cellChildren": [

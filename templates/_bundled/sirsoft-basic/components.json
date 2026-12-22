@@ -1688,7 +1688,7 @@
       {
         "name": "GradeEmblem",
         "type": "composite",
-        "description": "회원등급 엠블럼 — 등급 배지 아이콘을 등급 색 원판에 크게 그리고, 아이콘이 없거나 깨지면 등급 문구를 같은 원판에 그린다",
+        "description": "회원등급 엠블럼 — 등급 색을 바탕으로 한 고정 크기 원. 안에 아이콘을, 없거나 깨지면 이름 첫 글자를 그린다",
         "path": "src/components/composite/GradeEmblem.tsx",
         "props": {
           "name": {
@@ -1710,19 +1710,13 @@
             "type": "string",
             "required": false,
             "default": "md",
-            "description": "원판 크기 — xs 20 · sm 28 · md 40 · lg 56 · xl 80px"
-          },
-          "textMode": {
-            "type": "string",
-            "required": false,
-            "default": "full",
-            "description": "아이콘이 없을 때 원판 글자 — full(등급 이름 전체) | initial(첫 글자, 이름이 옆에 있는 자리)"
+            "description": "원 지름 — xs 20 · sm 28 · md 40 · lg 56 · xl 80px"
           },
           "namePlacement": {
             "type": "string",
             "required": false,
             "default": "none",
-            "description": "아이콘 옆 등급 이름 자리 — none | right | below. 원판에 이름 전체가 들어가면 되풀이하지 않는다"
+            "description": "등급 이름 자리 — none | right | below. none 이면 배지 옆에 이름을 글자로 따로 둔다"
           },
           "nameClassName": {
             "type": "string",

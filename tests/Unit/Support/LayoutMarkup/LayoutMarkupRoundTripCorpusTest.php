@@ -1215,9 +1215,11 @@ class LayoutMarkupRoundTripCorpusTest extends LayoutMarkupTestCase
         'templates/_bundled/sirsoft-basic/layouts/mypage/grade.g7.html',
         'templates/_bundled/sirsoft-basic/layouts/mypage/orders/statement.g7.html',
         'templates/_bundled/sirsoft-basic/layouts/partials/shop/_checkout_auto_coupons.g7.html',
+        'templates/_bundled/sirsoft-basic/layouts/partials/shop/detail/_benefit_price.g7.html',
         'templates/_bundled/sirsoft-basic/layouts/partials/shop/detail/_sale_price.g7.html',
         'templates/_bundled/sirsoft-basic/layouts/shop/time_sales.g7.html',
         // 기획전 사용자 화면(목록·상세·구역 조각 4개)과 쿠폰존·기획전이 함께 쓰는 쿠폰 카드 본문 조각(사용자 템플릿)
+        'templates/_bundled/sirsoft-basic/layouts/partials/shop/coupons/_benefit_head.g7.html',
         'templates/_bundled/sirsoft-basic/layouts/partials/shop/coupons/_card.g7.html',
         'templates/_bundled/sirsoft-basic/layouts/partials/shop/exhibitions/_card.g7.html',
         'templates/_bundled/sirsoft-basic/layouts/partials/shop/exhibitions/_section_content.g7.html',

@@ -66,6 +66,35 @@ describe('할인 표시 이름', () => {
   });
 
   /**
+   * @scenario case=emblem_rows_align_to_first_line
+   *
+   * @effects emblem_rows_align_to_first_line
+   */
+  it('장바구니·주문서 할인 줄 — 글이 두 줄로 접혀도 꼬리표·등급 배지·글이 첫 줄에 맞는다', () => {
+    for (const layout of [cartItem, checkoutItems]) {
+      const [row] = findAll(layout, (n) => n.iteration?.item_var === 'saleLine');
+      expect(row.props.className).toContain('items-start');
+      const [tagBox, emblem, text] = row.children;
+      // Font Awesome 의 display·line-height 가 유틸리티를 이겨, 높이는 아이콘이 아니라 감싸개가 정한다
+      expect(tagBox.name).toBe('Span');
+      expect(tagBox.props.className).toMatch(/\bh-5\b.*\bitems-center\b/);
+      expect(tagBox.children[0].name).toBe('Icon');
+      expect(emblem.props.size).toBe('xs');
+      expect(text.props.className).toMatch(/\bleading-5\b.*\bbreak-keep\b/);
+    }
+  });
+
+  /**
+   * @scenario case=emblem_locked_notice_is_centered
+   *
+   * @effects emblem_locked_notice_is_centered
+   */
+  it('상품 상세 등급 제한 안내 — 자물쇠·배지·글을 세로 가운데로 맞춘다', () => {
+    const [box] = findAll(salePrice, (n) => n.props?.['data-testid'] === 'product-grade-locked');
+    expect(box.props.className).toContain('items-center');
+  });
+
+  /**
    * @scenario case=cart_and_checkout_lines_name_each_discount
    *
    * @effects cart_and_checkout_lines_name_each_discount

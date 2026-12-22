@@ -327,17 +327,25 @@
                                 "item_var": "saleLine"
                             },
                             "props": {
-                                "className": "flex items-center gap-1 text-xs text-red-600 dark:text-red-400"
+                                "className": "flex items-start gap-1 text-xs text-red-600 dark:text-red-400"
                             },
                             "children": [
                                 {
                                     "type": "basic",
-                                    "name": "Icon",
+                                    "name": "Span",
                                     "props": {
-                                        "name": "tag",
-                                        "size": "xs",
-                                        "className": "shrink-0"
-                                    }
+                                        "className": "inline-flex h-5 shrink-0 items-center"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Icon",
+                                            "props": {
+                                                "name": "tag",
+                                                "size": "xs"
+                                            }
+                                        }
+                                    ]
                                 },
                                 {
                                     "type": "composite",
@@ -348,7 +356,6 @@
                                         "color": "{{saleLine.grade_badge?.badge_color}}",
                                         "iconSpec": "{{saleLine.grade_badge?.badge_icon_spec}}",
                                         "size": "xs",
-                                        "textMode": "initial",
                                         "className": "shrink-0"
                                     }
                                 },
@@ -356,7 +363,7 @@
                                     "type": "basic",
                                     "name": "Span",
                                     "props": {
-                                        "className": "min-w-0 wrap-anywhere"
+                                        "className": "min-w-0 leading-5 break-keep wrap-anywhere"
                                     },
                                     "text": "{{(saleLine.kind === 'timesale' ? (saleLine.badge_text || $t('shop.sale.badge_timesale')) : saleLine.kind === 'exhibition' ? $t('shop.sale.summary_exhibition') : (saleLine.grade_label ? $t('shop.sale.summary_grade_named', { grade: saleLine.grade_label }) : $t('shop.sale.summary_grade'))) + (saleLine.label ? ' · ' + saleLine.label : '') + (saleLine.kind !== 'grade' && saleLine.grade_label ? ' (' + $t('shop.sale.line_grade', { grade: saleLine.grade_label }) + ')' : '')}} -{{saleLine.multi_currency_amount?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? saleLine.amount_formatted ?? ''}}"
                                 }
@@ -484,7 +491,6 @@
                                         "color": "{{item.grade_restriction?.min_grade_badge?.badge_color}}",
                                         "iconSpec": "{{item.grade_restriction?.min_grade_badge?.badge_icon_spec}}",
                                         "size": "xs",
-                                        "textMode": "initial",
                                         "className": "shrink-0"
                                     }
                                 },

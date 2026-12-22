@@ -715,7 +715,6 @@
                                                                                 "color": "{{saleLine.grade_badge?.badge_color}}",
                                                                                 "iconSpec": "{{saleLine.grade_badge?.badge_icon_spec}}",
                                                                                 "size": "xs",
-                                                                                "textMode": "initial",
                                                                                 "className": "shrink-0"
                                                                             }
                                                                         },
@@ -723,7 +722,7 @@
                                                                             "type": "basic",
                                                                             "name": "Span",
                                                                             "props": {
-                                                                                "className": "min-w-0 wrap-anywhere"
+                                                                                "className": "min-w-0 leading-5 wrap-anywhere"
                                                                             },
                                                                             "text": "{{saleLine.kind === 'grade' && saleLine.grade_label ? $t('mypage.order_detail.grade_discount_named', { grade: saleLine.grade_label }) : $t('mypage.order_detail.sale_kind_' + (saleLine.kind ?? 'grade'))}} · {{saleLine.label || $localized(saleLine.rule_name) || '-'}}{{saleLine.kind !== 'grade' && saleLine.grade_label ? ' (' + $t('shop.sale.line_grade', { grade: saleLine.grade_label }) + ')' : ''}} -{{saleLine.amount_formatted ?? Number(saleLine.amount ?? 0).toLocaleString()}}"
                                                                         }

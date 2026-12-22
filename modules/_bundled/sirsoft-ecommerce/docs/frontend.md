@@ -474,6 +474,8 @@
 ### 회원등급·타임세일·판매가 할인 화면 (1.5.0)
 
 - **회원등급**(`admin_ecommerce_member_grade_index`): 탭 4개(등급·등급 정책·변경 대기·현황). 등급 정의는 `member-grades.update`, 회원 등급 변경·승인은 `member-grade-assignments.update` 로 나뉘며 화면은 응답 `abilities.can_update`·`can_assign`·`can_export` 로 버튼을 잠근다. [지금 산정] 은 미리보기(건수) → 실행(진행 조회) 두 단계다. 등급 폼(`admin_ecommerce_member_grade_form`)의 배지 아이콘은 관리자 템플릿의 메뉴 아이콘 입력 부품을 그대로 쓰고 값은 `{type, value, …}` 꼴로 저장한다(서버 규칙도 코어 메뉴 아이콘 규칙).
+- **등급 배지**: 목록·현황·폼 미리보기를 비롯해 등급이 보이는 자리는 모두 템플릿의 `GradeEmblem` 으로 그린다. 등급마다 같은 크기의 원이므로 아이콘 유무로 칸 폭을 달리 잡지 않고, 이름은 배지 옆 글자로 둔다.
+- **혜택 안내문**(`benefit_text`): 적으면 고객의 「내 등급」 화면에 그 글만 보이고, 비우면 할인·적립·배송비 설정으로 만든 문구가 보인다.
 - **순서 조정(끌어 놓기)**: 회원등급 등급 표는 DataGrid 가 아니라 상품 라벨 목록과 같은 `sortable` 목록이다 — 줄이 `items-center` 그리드라 칸 내용이 세로 가운데에 놓이고, 768 미만은 칸 이름을 붙인 카드로 접는다. 줄 앞 손잡이(`data-drag-handle`, 수정 권한이 있을 때만)를 끌거나 ↑·↓ 단추(키보드 대체)로 화면 순서(`_local.gradeOrder`)만 바꾸고 [순서 저장] 이 `PUT member-grades/reorder` 로 보낸다. 등급 폼 상시할인 규칙 표(`tbody` sortable, `wrapperElement: tr`)와 타임세일 폼 대상 상품 목록도 같은 손잡이로 작업본(`form.discount_rules`·`form.products`)의 순서를 바꾸고 [저장] 이 보낸다. 손잡이는 `touch-none` 이라 휴대폰 손가락 끌기가 화면 밀기로 빠지지 않는다. `sortable` 노드는 자기 상자를 그리지 않고 줄을 부모에 바로 붙이므로 구분선(`divide-y`)은 부모에 둔다.
 - **편집기 라벨**: 제목이 표현식(`{{...}}`)인 모달 조각(규칙 창·등급 회원 창·승인/반려 창)은 `<partial editor_label="…editor_label">` 로 정적 라벨을 단다 — 편집기 트리에 표현식이 그대로 보이지 않게 한다.
 - **회원 화면 확장**: 회원 목록 등급 열·등급 필터 칩, 회원 상세 「등급」 탭은 관리자 템플릿 확장점에 끼우는 조각(`resources/extensions/admin-user-*`)이다. 회원 상세 주소는 uuid 라 등급 탭은 uuid 로 요청하고, 등급 변경 창은 응답의 숫자 `user_id` 를 보낸다.

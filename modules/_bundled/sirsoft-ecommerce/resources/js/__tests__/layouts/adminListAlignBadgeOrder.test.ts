@@ -19,6 +19,7 @@ import { actionsOf } from '@core/template-engine/__tests__/utils/layoutShapeUtil
 
 import tabGrades from '../../../layouts/admin/partials/admin_ecommerce_member_grade_index/_tab_grades.json';
 import tabStats from '../../../layouts/admin/partials/admin_ecommerce_member_grade_index/_tab_stats.json';
+import cardBasic from '../../../layouts/admin/partials/admin_ecommerce_member_grade_form/_card_basic.json';
 import cardRules from '../../../layouts/admin/partials/admin_ecommerce_member_grade_form/_card_discount_rules.json';
 import timeSaleGrid from '../../../layouts/admin/partials/admin_ecommerce_time_sale_list/_partial_datagrid.json';
 import timeSaleProducts from '../../../layouts/admin/partials/admin_ecommerce_time_sale_form/_partial_products.json';
@@ -167,6 +168,22 @@ describe('상태·등급 뱃지 규격', () => {
     const gradeChips = [...findAll(tabGrades, (n) => n.name === 'GradeEmblem'), ...findAll(tabStats, (n) => n.name === 'GradeEmblem')];
     expect(gradeChips.length).toBeGreaterThanOrEqual(2);
     for (const b of gradeChips) expect(b.props.size).toBe('md');
+    // 목록은 배지 칸 바로 다음이 이름 칸이다(머리 칸도 같은 순서)
+    const cols = findAll(tabGrades, (n) => typeof n.props?.['data-col'] === 'string').map((n) => n.props['data-col']);
+    expect(cols.slice(0, 3)).toEqual(['order', 'badge', 'localized_name']);
+    const heads = findAll(tabGrades, (n) => n.name === 'Span' && /member_grade\.columns\.(badge|name)$/.test(n.text ?? '') && !n.responsive && !String(n.props?.className ?? '').includes('hidden')).map((n) => n.text.split('.').pop());
+    expect(heads).toEqual(['badge', 'name']);
+  });
+
+  /**
+   * @scenario case=emblem_form_preview_same_disc
+   *
+   * @effects emblem_form_preview_same_disc
+   */
+  it('등록·수정 미리보기도 같은 원에 그리고, 이름은 배지 옆 글자로 둔다', () => {
+    const [preview] = findAll(cardBasic, (n) => n.name === 'GradeEmblem');
+    expect(preview.props).toMatchObject({ size: 'lg', namePlacement: 'right' });
+    expect(preview.props.textMode).toBeUndefined();
   });
 
   /**

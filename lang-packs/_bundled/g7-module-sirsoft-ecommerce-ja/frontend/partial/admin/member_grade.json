@@ -269,7 +269,7 @@
     "badge_icon_no_results": "該当するアイコンがありません。",
     "benefit_text": "特典の案内文",
     "benefit_text_placeholder": "マイページのランクカードに表示する案内",
-    "benefit_text_hint": "空欄にすると、下の特典設定から案内文を作成します。",
+    "benefit_text_hint": "入力するとこの文だけが表示され、空欄にすると下の特典設定から案内文を作成します。",
     "is_signup_default": "登録時ランク",
     "is_signup_default_hint": "新しく登録した会員に付くランクです。1つだけ指定できます。",
     "is_invite_only": "招待限定",

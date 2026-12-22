@@ -32,8 +32,8 @@
     <!-- 판매가 할인 배지 (타임세일·기획전·내 등급가) -->
     <div data-if="{{_computed.saleActive &amp;&amp; (product.data?.sale_badges ?? []).length > 0}}" class="flex flex-wrap items-center gap-1">
       <span data-each="saleBadge in {{product.data?.sale_badges ?? []}}" data-testid="product-sale-badge" class="{{saleBadge.type === 'timesale' ? 'inline-flex items-center gap-1 max-w-full wrap-anywhere px-1.5 py-0.5 rounded text-xs font-semibold bg-red-50 dark:bg-red-900/30 text-red-700 dark:text-red-300' : saleBadge.type === 'grade' ? 'inline-flex items-center gap-1 max-w-full wrap-anywhere px-1.5 py-0.5 rounded text-xs font-semibold bg-amber-50 dark:bg-amber-900/30 text-amber-800 dark:text-amber-300' : 'inline-flex items-center gap-1 max-w-full wrap-anywhere px-1.5 py-0.5 rounded text-xs font-semibold bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300'}}">
-        <grade-emblem data-type="composite" data-if="{{!!saleBadge.grade_badge}}" name="{{saleBadge.grade_badge?.name}}" color="{{saleBadge.grade_badge?.badge_color}}" iconSpec="{{saleBadge.grade_badge?.badge_icon_spec}}" size="xs" textMode="initial"/>
-        <span class="min-w-0 wrap-anywhere">{{saleBadge.type === 'grade' ? (saleBadge.grade_label ? $t('shop.sale.badge_grade_named', { grade: saleBadge.grade_label }) : (saleBadge.label || $t('shop.sale.badge_grade'))) : ((saleBadge.type === 'timesale' ? (saleBadge.badge_text || $t('shop.sale.badge_timesale')) : (saleBadge.label || $t('shop.sale.badge_exhibition'))) + (saleBadge.grade_label ? ' · ' + $t('shop.sale.line_grade', { grade: saleBadge.grade_label }) : ''))}}</span>
+        <grade-emblem data-type="composite" data-if="{{!!saleBadge.grade_badge}}" name="{{saleBadge.grade_badge?.name}}" color="{{saleBadge.grade_badge?.badge_color}}" iconSpec="{{saleBadge.grade_badge?.badge_icon_spec}}" size="xs"/>
+        <span class="min-w-0 break-keep wrap-anywhere">{{saleBadge.type === 'grade' ? (saleBadge.grade_label ? $t('shop.sale.badge_grade_named', { grade: saleBadge.grade_label }) : (saleBadge.label || $t('shop.sale.badge_grade'))) : ((saleBadge.type === 'timesale' ? (saleBadge.badge_text || $t('shop.sale.badge_timesale')) : (saleBadge.label || $t('shop.sale.badge_exhibition'))) + (saleBadge.grade_label ? ' · ' + $t('shop.sale.line_grade', { grade: saleBadge.grade_label }) : ''))}}</span>
       </span>
     </div>
     <!-- 취소선 — 정가가 판매가보다 높으면 정가, 아니면 판매가 -->
@@ -51,14 +51,14 @@
     </div>
     <!-- 내 등급가 안내 — 등급이라서 받은 할인(등급 상시할인·기획전 등급 줄·타임세일 등급 추가)이 들어간 가격일 때만. 등급 이름은 로그인 회원 응답에만 실린다(S29) -->
     <p data-if="{{_computed.saleActive &amp;&amp; (product.data?.sale_badges ?? []).some(b => !!b.grade_label)}}" data-testid="product-grade-price-note" class="flex items-center gap-1.5 text-sm font-medium text-amber-800 dark:text-amber-300">
-      <grade-emblem data-type="composite" data-if="{{!!(product.data?.sale_badges ?? []).find(b => !!b.grade_label)?.grade_badge}}" name="{{(product.data?.sale_badges ?? []).find(b => !!b.grade_label)?.grade_badge?.name}}" color="{{(product.data?.sale_badges ?? []).find(b => !!b.grade_label)?.grade_badge?.badge_color}}" iconSpec="{{(product.data?.sale_badges ?? []).find(b => !!b.grade_label)?.grade_badge?.badge_icon_spec}}" size="sm" textMode="initial"/>
+      <grade-emblem data-type="composite" data-if="{{!!(product.data?.sale_badges ?? []).find(b => !!b.grade_label)?.grade_badge}}" name="{{(product.data?.sale_badges ?? []).find(b => !!b.grade_label)?.grade_badge?.name}}" color="{{(product.data?.sale_badges ?? []).find(b => !!b.grade_label)?.grade_badge?.badge_color}}" iconSpec="{{(product.data?.sale_badges ?? []).find(b => !!b.grade_label)?.grade_badge?.badge_icon_spec}}" size="sm"/>
       <span class="min-w-0 wrap-anywhere">$t:shop.sale.grade_price_named|grade={{(product.data?.sale_badges ?? []).find(b => !!b.grade_label)?.grade_label ?? ''}}|price={{product.data?.multi_currency_sale_price?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? product.data?.sale_price_formatted ?? ''}}</span>
     </p>
     <!-- 할인 내역 — 어느 할인이 얼마인지 이름과 1개 할인액을 한 줄씩(타임세일·기획전·등급). 값은 응답 sale_badges[] 그대로다 -->
     <ul data-if="{{_computed.saleActive &amp;&amp; (product.data?.sale_badges ?? []).length > 0}}" data-testid="product-sale-lines" aria-label="$t:shop.sale.discount_lines_title" class="space-y-1">
       <li data-each="saleLine in {{product.data?.sale_badges ?? []}}" data-testid="product-sale-line" class="flex items-start justify-between gap-3 text-sm">
         <span class="flex min-w-0 items-start gap-1.5 text-gray-600 dark:text-gray-400">
-          <grade-emblem data-type="composite" data-if="{{!!saleLine.grade_badge}}" name="{{saleLine.grade_badge?.name}}" color="{{saleLine.grade_badge?.badge_color}}" iconSpec="{{saleLine.grade_badge?.badge_icon_spec}}" size="xs" textMode="initial"/>
+          <grade-emblem data-type="composite" data-if="{{!!saleLine.grade_badge}}" name="{{saleLine.grade_badge?.name}}" color="{{saleLine.grade_badge?.badge_color}}" iconSpec="{{saleLine.grade_badge?.badge_icon_spec}}" size="xs"/>
           <span class="min-w-0 wrap-anywhere">{{(saleLine.type === 'timesale' ? (saleLine.badge_text || $t('shop.sale.badge_timesale')) : saleLine.type === 'exhibition' ? $t('shop.sale.summary_exhibition') : (saleLine.grade_label ? $t('shop.sale.summary_grade_named', { grade: saleLine.grade_label }) : $t('shop.sale.summary_grade'))) + (saleLine.label ? ' · ' + saleLine.label : '') + (saleLine.type !== 'grade' &amp;&amp; saleLine.grade_label ? ' (' + $t('shop.sale.line_grade', { grade: saleLine.grade_label }) + ')' : '')}}</span>
         </span>
         <span class="shrink-0 font-medium text-red-600 dark:text-red-400">-{{saleLine.multi_currency_discount_amount?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? saleLine.discount_amount_formatted ?? ''}}</span>
@@ -100,9 +100,9 @@
       </button>
     </div>
     <!-- 등급 전용 — 보이되 구매 불가(visible_locked). 숨김 상품을 주소로 직접 연 경우(hidden)는 가격 없이 이 상자만 -->
-    <div data-if="{{_computed.gradeLocked}}" data-testid="product-grade-locked" class="flex items-start gap-2 px-3 py-3 rounded-lg border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-700/50">
-      <icon name="lock" class="text-sm shrink-0 text-gray-700 dark:text-gray-300 mt-[3px]"/>
-      <grade-emblem data-type="composite" data-if="{{!!product.data?.grade_restriction?.min_grade_badge}}" name="{{product.data?.grade_restriction?.min_grade_badge?.name}}" color="{{product.data?.grade_restriction?.min_grade_badge?.badge_color}}" iconSpec="{{product.data?.grade_restriction?.min_grade_badge?.badge_icon_spec}}" size="md" textMode="initial" class="shrink-0"/>
+    <div data-if="{{_computed.gradeLocked}}" data-testid="product-grade-locked" class="flex items-center gap-2 px-3 py-3 rounded-lg border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-700/50">
+      <icon name="lock" class="text-sm shrink-0 text-gray-700 dark:text-gray-300"/>
+      <grade-emblem data-type="composite" data-if="{{!!product.data?.grade_restriction?.min_grade_badge}}" name="{{product.data?.grade_restriction?.min_grade_badge?.name}}" color="{{product.data?.grade_restriction?.min_grade_badge?.badge_color}}" iconSpec="{{product.data?.grade_restriction?.min_grade_badge?.badge_icon_spec}}" size="md" class="shrink-0"/>
       <div class="min-w-0 space-y-1">
         <p class="text-sm font-semibold text-gray-900 dark:text-white wrap-anywhere">{{_computed.gradeHidden ? $t('shop.sale.grade_hidden', { grade: product.data?.grade_restriction?.min_grade_name ?? '' }) : $t('shop.sale.grade_locked', { grade: product.data?.grade_restriction?.min_grade_name ?? '' })}}</p>
         <p data-if="{{_computed.gradeHidden}}" class="text-xs text-muted">$t:shop.sale.grade_hidden_desc</p>

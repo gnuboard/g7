@@ -48,7 +48,7 @@
             <div class="flex items-center gap-1.5">
               <icon name="truck" class="text-sm text-red-500 dark:text-red-500"/>
               <span class="flex min-w-0 items-center gap-1.5 text-sm text-muted">
-                <grade-emblem data-type="composite" data-if="{{!!order.data.user_grade?.name}}" name="{{order.data.user_grade?.name}}" color="{{order.data.user_grade?.color}}" iconSpec="{{order.data.user_grade?.icon_spec}}" size="xs" textMode="initial" class="shrink-0"/>
+                <grade-emblem data-type="composite" data-if="{{!!order.data.user_grade?.name}}" name="{{order.data.user_grade?.name}}" color="{{order.data.user_grade?.color}}" iconSpec="{{order.data.user_grade?.icon_spec}}" size="xs" class="shrink-0"/>
                 <span class="min-w-0 wrap-anywhere">{{order.data.user_grade?.name ? $t('mypage.order_detail.grade_shipping_discount_named', { grade: order.data.user_grade.name }) : $t('mypage.order_detail.grade_shipping_discount')}}</span>
               </span>
             </div>
@@ -73,7 +73,7 @@
             </div>
             <div data-if="{{Number(order.data.total_grade_discount_amount ?? 0) > 0}}" class="flex items-center justify-between">
               <span class="flex min-w-0 items-center gap-1.5 text-xs text-muted">
-                <grade-emblem data-type="composite" data-if="{{!!order.data.user_grade?.name}}" name="{{order.data.user_grade?.name}}" color="{{order.data.user_grade?.color}}" iconSpec="{{order.data.user_grade?.icon_spec}}" size="xs" textMode="initial" class="shrink-0"/>
+                <grade-emblem data-type="composite" data-if="{{!!order.data.user_grade?.name}}" name="{{order.data.user_grade?.name}}" color="{{order.data.user_grade?.color}}" iconSpec="{{order.data.user_grade?.icon_spec}}" size="xs" class="shrink-0"/>
                 <span class="min-w-0 wrap-anywhere">{{order.data.user_grade?.name ? $t('mypage.order_detail.grade_discount_named', { grade: order.data.user_grade.name }) : $t('mypage.order_detail.grade_discount')}}</span>
               </span>
               <span class="text-xs text-red-600 dark:text-red-400">-{{order.data.total_grade_discount_amount_formatted ?? ''}}</span>

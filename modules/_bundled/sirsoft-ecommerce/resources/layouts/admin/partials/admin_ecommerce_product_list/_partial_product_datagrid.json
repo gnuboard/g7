@@ -380,7 +380,7 @@
                                                 "name": "Div",
                                                 "if": "{{!!row.min_grade_name || row.exclude_grade_discount === true}}",
                                                 "props": {
-                                                    "className": "ecommerce:flex ecommerce:flex-wrap ecommerce:gap-1 ecommerce:mt-1"
+                                                    "className": "ecommerce:flex ecommerce:flex-wrap ecommerce:items-center ecommerce:gap-1 ecommerce:mt-1"
                                                 },
                                                 "children": [
                                                     {
@@ -391,8 +391,7 @@
                                                             "name": "{{row.min_grade_name}}",
                                                             "color": "{{row.min_grade_badge?.badge_color}}",
                                                             "iconSpec": "{{row.min_grade_badge?.badge_icon_spec}}",
-                                                            "size": "xs",
-                                                            "textMode": "initial"
+                                                            "size": "xs"
                                                         }
                                                     },
                                                     {

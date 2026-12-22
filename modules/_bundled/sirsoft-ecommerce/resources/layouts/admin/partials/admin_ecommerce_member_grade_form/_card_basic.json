@@ -1,5 +1,5 @@
 {
-    "comment": "등급 폼 — 기본 정보 카드. 이름(다국어 ko 필수)·배지 색·아이콘·혜택 안내문(다국어)·가입 등급·초대 전용.\n  배지 미리보기는 사용자 화면과 같은 규칙(운영자 색은 바탕, 글자색은 계산)이다.\n  가입 등급은 하나뿐이라 켜면 서버가 기존 가입 등급을 끈다. 가입 등급을 끄는 일은 이 화면에서 못 한다(다른 등급을 가입 등급으로 켜야 넘어간다).\n  초대 전용은 산정 대상이 아니라 운영자 지정으로만 들어온다 — 켜면 승급 조건 카드가 잠긴다.",
+    "comment": "등급 폼 — 기본 정보 카드. 이름(다국어 ko 필수)·배지 색·아이콘·혜택 안내문(다국어)·가입 등급·초대 전용.\n  배지 미리보기는 사용자 화면과 같은 틀(고정 원 · 바탕은 등급 색 · 안은 아이콘 또는 첫 글자 · 이름은 옆 글자)이다.\n  가입 등급은 하나뿐이라 켜면 서버가 기존 가입 등급을 끈다. 가입 등급을 끄는 일은 이 화면에서 못 한다(다른 등급을 가입 등급으로 켜야 넘어간다).\n  초대 전용은 산정 대상이 아니라 운영자 지정으로만 들어온다 — 켜면 승급 조건 카드가 잠긴다.",
     "meta": {
         "is_partial": true,
         "description": "Member Grade Form - Basic Card"
@@ -86,7 +86,7 @@
                             "type": "basic",
                             "name": "Div",
                             "props": {
-                                "className": "ecommerce:flex ecommerce:items-center ecommerce:gap-2"
+                                "className": "ecommerce:flex ecommerce:flex-wrap ecommerce:items-center ecommerce:gap-2"
                             },
                             "children": [
                                 {
@@ -143,7 +143,8 @@
                                                 "name": "{{$localized(_local.form?.name) || $t('sirsoft-ecommerce.admin.member_grade.form.preview')}}",
                                                 "color": "{{_local.form?.badge_color}}",
                                                 "iconSpec": "{{_local.form?.badge_icon_spec}}",
-                                                "size": "lg"
+                                                "size": "lg",
+                                                "namePlacement": "right"
                                             }
                                         }
                                     ]

@@ -67,7 +67,7 @@
                  배송비 상세가 아니라 할인 상세에 둔다 — 두 자리에 두면 같은 금액이 두 번 읽힌다(주문서 요약과 같은 배치) -->
             <div data-if="{{(cartItems.data.calculation?.summary?.grade_shipping_discount ?? 0) > 0}}" data-ref="cart_grade_shipping_row" class="flex justify-between text-xs">
               <span class="flex min-w-0 items-center gap-1.5 text-muted">
-                <grade-emblem data-type="composite" data-if="{{!!cartItems.data.calculation?.metadata?.user_grade_badge}}" name="{{cartItems.data.calculation?.metadata?.user_grade_badge?.name}}" color="{{cartItems.data.calculation?.metadata?.user_grade_badge?.badge_color}}" iconSpec="{{cartItems.data.calculation?.metadata?.user_grade_badge?.badge_icon_spec}}" size="xs" textMode="initial" class="shrink-0"/>
+                <grade-emblem data-type="composite" data-if="{{!!cartItems.data.calculation?.metadata?.user_grade_badge}}" name="{{cartItems.data.calculation?.metadata?.user_grade_badge?.name}}" color="{{cartItems.data.calculation?.metadata?.user_grade_badge?.badge_color}}" iconSpec="{{cartItems.data.calculation?.metadata?.user_grade_badge?.badge_icon_spec}}" size="xs" class="shrink-0"/>
                 <span class="min-w-0 wrap-anywhere">{{cartItems.data.calculation?.metadata?.user_grade_snapshot?.name ? $t('shop.sale.summary_grade_shipping_named', { grade: $localized(cartItems.data.calculation?.metadata?.user_grade_snapshot?.name) }) : $t('shop.sale.summary_grade_shipping')}}</span>
               </span>
               <span class="text-red-600 dark:text-red-400">-{{cartItems.data.calculation?.summary?.multi_currency?.[_global.preferredCurrency ?? _global.defaultCurrency]?.grade_shipping_discount_formatted ?? cartItems.data.calculation?.summary?.grade_shipping_discount_formatted ?? '-'}}</span>
@@ -88,7 +88,7 @@
               </div>
               <div data-if="{{(cartItems.data.calculation?.summary?.grade_discount ?? 0) > 0}}" class="flex justify-between text-xs">
                 <span class="flex min-w-0 items-center gap-1.5 text-muted">
-                  <grade-emblem data-type="composite" data-if="{{!!cartItems.data.calculation?.metadata?.user_grade_badge}}" name="{{cartItems.data.calculation?.metadata?.user_grade_badge?.name}}" color="{{cartItems.data.calculation?.metadata?.user_grade_badge?.badge_color}}" iconSpec="{{cartItems.data.calculation?.metadata?.user_grade_badge?.badge_icon_spec}}" size="xs" textMode="initial" class="shrink-0"/>
+                  <grade-emblem data-type="composite" data-if="{{!!cartItems.data.calculation?.metadata?.user_grade_badge}}" name="{{cartItems.data.calculation?.metadata?.user_grade_badge?.name}}" color="{{cartItems.data.calculation?.metadata?.user_grade_badge?.badge_color}}" iconSpec="{{cartItems.data.calculation?.metadata?.user_grade_badge?.badge_icon_spec}}" size="xs" class="shrink-0"/>
                   <span class="min-w-0 wrap-anywhere">{{cartItems.data.calculation?.metadata?.user_grade_snapshot?.name ? $t('shop.sale.summary_grade_named', { grade: $localized(cartItems.data.calculation?.metadata?.user_grade_snapshot?.name) }) : $t('shop.sale.summary_grade')}}</span>
                 </span>
                 <span class="text-muted">-{{cartItems.data.calculation?.summary?.multi_currency?.[_global.preferredCurrency ?? _global.defaultCurrency]?.grade_discount_formatted ?? cartItems.data.calculation?.summary?.grade_discount_formatted ?? '-'}}</span>

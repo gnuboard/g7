@@ -16,11 +16,11 @@
       <responsive on="portable" class="ecommerce:rounded-lg ecommerce:border ecommerce:border-gray-200 ecommerce:dark:border-gray-700 ecommerce:bg-white ecommerce:dark:bg-gray-800"/>
       <div data-ref="member_grades_table" class="ecommerce:min-w-[58rem] ecommerce:divide-y ecommerce:divide-gray-200 ecommerce:dark:divide-gray-700">
         <responsive on="portable" class="ecommerce:min-w-0 ecommerce:divide-y ecommerce:divide-gray-200 ecommerce:dark:divide-gray-700"/>
-        <div data-ref="member_grades_head" aria-hidden="true" class="ecommerce:grid ecommerce:grid-cols-[6.5rem_minmax(8rem,1.2fr)_8rem_minmax(10rem,2fr)_5.5rem_4.5rem_8.5rem] ecommerce:items-center ecommerce:gap-3 ecommerce:px-4 ecommerce:py-3 ecommerce:text-sm ecommerce:font-semibold ecommerce:text-gray-900 ecommerce:dark:text-white">
+        <div data-ref="member_grades_head" aria-hidden="true" class="ecommerce:grid ecommerce:grid-cols-[6.5rem_3rem_minmax(8rem,1.2fr)_minmax(10rem,2fr)_5.5rem_4.5rem_8.5rem] ecommerce:items-center ecommerce:gap-3 ecommerce:px-4 ecommerce:py-3 ecommerce:text-sm ecommerce:font-semibold ecommerce:text-gray-900 ecommerce:dark:text-white">
           <responsive on="portable" class="ecommerce:hidden"/>
           <span>$t:sirsoft-ecommerce.admin.member_grade.columns.order</span>
-          <span>$t:sirsoft-ecommerce.admin.member_grade.columns.name</span>
           <span>$t:sirsoft-ecommerce.admin.member_grade.columns.badge</span>
+          <span>$t:sirsoft-ecommerce.admin.member_grade.columns.name</span>
           <span>$t:sirsoft-ecommerce.admin.member_grade.columns.conditions</span>
           <span>$t:sirsoft-ecommerce.admin.member_grade.columns.transition</span>
           <span>$t:sirsoft-ecommerce.admin.member_grade.columns.member_count</span>
@@ -30,7 +30,7 @@
         <div data-ref="member_grades_sortable">
           <sortable source="{{_computed.gradeRows ?? []}}" item-var="row" item-key="id" index-var="rowIdx" strategy="verticalList" handle="[data-drag-handle]"/>
           <item-template>
-            <div role="group" aria-label="{{row.localized_name}}" data-testid="member-grade-row-{{row.id}}" class="ecommerce:grid ecommerce:grid-cols-[6.5rem_minmax(8rem,1.2fr)_8rem_minmax(10rem,2fr)_5.5rem_4.5rem_8.5rem] ecommerce:items-center ecommerce:gap-3 ecommerce:px-4 ecommerce:bg-white ecommerce:dark:bg-gray-800 ecommerce:py-3 ecommerce:text-sm ecommerce:text-gray-900 ecommerce:dark:text-gray-200">
+            <div role="group" aria-label="{{row.localized_name}}" data-testid="member-grade-row-{{row.id}}" class="ecommerce:grid ecommerce:grid-cols-[6.5rem_3rem_minmax(8rem,1.2fr)_minmax(10rem,2fr)_5.5rem_4.5rem_8.5rem] ecommerce:items-center ecommerce:gap-3 ecommerce:px-4 ecommerce:bg-white ecommerce:dark:bg-gray-800 ecommerce:py-3 ecommerce:text-sm ecommerce:text-gray-900 ecommerce:dark:text-gray-200">
               <!-- 카드 — 칸마다 한 줄, 칸 이름을 앞에 붙인다 -->
               <responsive on="portable" class="ecommerce:flex ecommerce:flex-col ecommerce:gap-2 ecommerce:bg-white ecommerce:dark:bg-gray-800 ecommerce:px-4 ecommerce:py-4 ecommerce:text-sm ecommerce:text-gray-900 ecommerce:dark:text-gray-200"/>
               <div data-col="order" class="ecommerce:flex ecommerce:items-center ecommerce:gap-2 ecommerce:min-w-0">
@@ -60,6 +60,17 @@
                   </button>
                 </div>
               </div>
+              <div data-col="badge" class="ecommerce:flex ecommerce:items-center ecommerce:gap-1.5 ecommerce:min-w-0">
+                <!-- 카드에서는 열 머리가 없으므로 칸 이름을 앞에 붙인다 -->
+                <span class="ecommerce:hidden">
+                  <responsive on="portable" class="ecommerce:w-20 ecommerce:shrink-0 ecommerce:text-xs ecommerce-text-muted"/>
+                  $t:sirsoft-ecommerce.admin.member_grade.columns.badge
+                </span>
+                <!-- 등급 엠블럼 — 사용자 화면과 같은 고정 원. 이름은 바로 옆 칸에 있다 -->
+                <div class="ecommerce:flex ecommerce:min-w-0 ecommerce:items-center">
+                  <grade-emblem data-type="composite" name="{{row.localized_name}}" color="{{row.badge_color}}" iconSpec="{{row.badge_icon}}" size="md"/>
+                </div>
+              </div>
               <div data-col="localized_name" class="ecommerce:flex ecommerce:items-center ecommerce:gap-1.5 ecommerce:min-w-0">
                 <!-- 카드에서는 열 머리가 없으므로 칸 이름을 앞에 붙인다 -->
                 <span class="ecommerce:hidden">
@@ -72,19 +83,8 @@
                   <span data-if="{{row.is_invite_only === true}}" class="ecommerce:inline-flex ecommerce:items-center ecommerce:px-2 ecommerce:py-0.5 ecommerce:rounded-full ecommerce:whitespace-nowrap ecommerce:text-xs ecommerce:font-medium ecommerce:bg-violet-100 ecommerce:text-violet-700 ecommerce:dark:bg-violet-900/30 ecommerce:dark:text-violet-300">$t:sirsoft-ecommerce.admin.member_grade.invite_only_badge</span>
                 </div>
               </div>
-              <div data-col="badge" class="ecommerce:flex ecommerce:items-center ecommerce:gap-1.5 ecommerce:min-w-0">
-                <!-- 카드에서는 열 머리가 없으므로 칸 이름을 앞에 붙인다 -->
-                <span class="ecommerce:hidden">
-                  <responsive on="portable" class="ecommerce:w-20 ecommerce:shrink-0 ecommerce:text-xs ecommerce-text-muted"/>
-                  $t:sirsoft-ecommerce.admin.member_grade.columns.badge
-                </span>
-                <!-- 등급 엠블럼 — 사용자 화면과 같은 그림. 아이콘이 없으면 등급 문구를 원판에 그린다 -->
-                <div class="ecommerce:flex ecommerce:min-w-0 ecommerce:items-center">
-                  <grade-emblem data-type="composite" name="{{row.localized_name}}" color="{{row.badge_color}}" iconSpec="{{row.badge_icon}}" size="md"/>
-                </div>
-              </div>
               <div data-col="conditions" class="ecommerce:min-w-0 ecommerce:break-words">
-                <responsive on="portable" class-merge="ecommerce:flex ecommerce:items-center ecommerce:gap-2"/>
+                <responsive on="portable" class-merge="ecommerce:flex ecommerce:items-center ecommerce:gap-1.5"/>
                 <!-- 카드에서는 열 머리가 없으므로 칸 이름을 앞에 붙인다 -->
                 <span class="ecommerce:hidden">
                   <responsive on="portable" class="ecommerce:w-20 ecommerce:shrink-0 ecommerce:text-xs ecommerce-text-muted"/>

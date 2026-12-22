@@ -808,8 +808,7 @@
                                                                         "name": "{{grade.localized_name ?? $localized(grade.name)}}",
                                                                         "color": "{{grade.badge_color}}",
                                                                         "iconSpec": "{{grade.badge_icon}}",
-                                                                        "size": "sm",
-                                                                        "textMode": "initial"
+                                                                        "size": "sm"
                                                                     }
                                                                 },
                                                                 {

@@ -38,8 +38,7 @@
                                 "name": "{{gradeBadge.name}}",
                                 "color": "{{gradeBadge.badge_color}}",
                                 "iconSpec": "{{gradeBadge.badge_icon_spec}}",
-                                "size": "xs",
-                                "textMode": "initial"
+                                "size": "xs"
                             }
                         },
                         {

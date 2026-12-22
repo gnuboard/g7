@@ -2115,8 +2115,7 @@
                                                 "name": "{{grade.name}}",
                                                 "color": "{{grade.color}}",
                                                 "iconSpec": "{{grade.icon}}",
-                                                "size": "xs",
-                                                "textMode": "initial"
+                                                "size": "xs"
                                             }
                                         },
                                         {

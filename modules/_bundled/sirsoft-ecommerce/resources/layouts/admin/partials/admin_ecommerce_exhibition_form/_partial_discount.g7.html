@@ -79,7 +79,7 @@
               <tr data-each="grade in {{memberGrades?.data?.data ?? []}}">
                 <td class="ecommerce:px-3 ecommerce:py-2 ecommerce-text-primary">
                   <span class="ecommerce:flex ecommerce:items-center ecommerce:gap-1.5">
-                    <grade-emblem data-type="composite" name="{{grade.localized_name ?? $localized(grade.name)}}" color="{{grade.badge_color}}" iconSpec="{{grade.badge_icon}}" size="sm" textMode="initial"/>
+                    <grade-emblem data-type="composite" name="{{grade.localized_name ?? $localized(grade.name)}}" color="{{grade.badge_color}}" iconSpec="{{grade.badge_icon}}" size="sm"/>
                     <span class="ecommerce:min-w-0">{{grade.localized_name ?? $localized(grade.name)}}</span>
                   </span>
                   <span data-if="{{!!_local.discountRowErrors?.['discount|' + String(grade.id) + '|grade']}}" class="ecommerce-form-error-xs ecommerce:block ecommerce:mt-1">{{_local.discountRowErrors?.['discount|' + String(grade.id) + '|grade'] ?? ''}}</span>

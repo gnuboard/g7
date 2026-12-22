@@ -324,7 +324,6 @@
                                                                 "color": "{{checkoutData.data.calculation?.metadata?.user_grade_badge?.badge_color}}",
                                                                 "iconSpec": "{{checkoutData.data.calculation?.metadata?.user_grade_badge?.badge_icon_spec}}",
                                                                 "size": "xs",
-                                                                "textMode": "initial",
                                                                 "className": "shrink-0"
                                                             }
                                                         },
@@ -460,7 +459,6 @@
                                                                         "color": "{{checkoutData.data.calculation?.metadata?.user_grade_badge?.badge_color}}",
                                                                         "iconSpec": "{{checkoutData.data.calculation?.metadata?.user_grade_badge?.badge_icon_spec}}",
                                                                         "size": "xs",
-                                                                        "textMode": "initial",
                                                                         "className": "shrink-0"
                                                                     }
                                                                 },

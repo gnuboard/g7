@@ -1,5 +1,5 @@
 <!-- 등급 폼 — 기본 정보 카드. 이름(다국어 ko 필수)·배지 색·아이콘·혜택 안내문(다국어)·가입 등급·초대 전용.
-  배지 미리보기는 사용자 화면과 같은 규칙(운영자 색은 바탕, 글자색은 계산)이다.
+  배지 미리보기는 사용자 화면과 같은 틀(고정 원 · 바탕은 등급 색 · 안은 아이콘 또는 첫 글자 · 이름은 옆 글자)이다.
   가입 등급은 하나뿐이라 켜면 서버가 기존 가입 등급을 끈다. 가입 등급을 끄는 일은 이 화면에서 못 한다(다른 등급을 가입 등급으로 켜야 넘어간다).
   초대 전용은 산정 대상이 아니라 운영자 지정으로만 들어온다 — 켜면 승급 조건 카드가 잠긴다. -->
 <partial description="Member Grade Form - Basic Card">
@@ -14,7 +14,7 @@
       <responsive on="768-" class="ecommerce:grid ecommerce:grid-cols-2 ecommerce:gap-4"/>
       <div>
         <span class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.member_grade.form.badge_color</span>
-        <div class="ecommerce:flex ecommerce:items-center ecommerce:gap-2">
+        <div class="ecommerce:flex ecommerce:flex-wrap ecommerce:items-center ecommerce:gap-2">
           <input type="color" :autoBinding="false" aria-label="$t:sirsoft-ecommerce.admin.member_grade.form.badge_color_picker" value="{{(_local.form?.badge_color ?? '').startsWith('#') &amp;&amp; (_local.form?.badge_color ?? '').length === 7 ? _local.form.badge_color : '#6B7280'}}" class="ecommerce:w-12 ecommerce:h-10 ecommerce:p-1 ecommerce:rounded ecommerce:cursor-pointer" disabled="{{_computed.isReadOnly}}">
             <on type="change">
               <!-- 색 고르개 — 옆 글자 칸과 같은 값을 나눠 쓴다 -->
@@ -24,7 +24,7 @@
           <input type="text" name="badge_color" aria-label="$t:sirsoft-ecommerce.admin.member_grade.form.badge_color" value="{{_local.form?.badge_color ?? ''}}" placeholder="#2563EB" :maxLength="7" class="{{_local.errors?.badge_color ? 'ecommerce-input ecommerce-input-error ecommerce:w-36 ecommerce:font-mono' : 'ecommerce-input ecommerce:w-36 ecommerce:font-mono'}}" disabled="{{_computed.isReadOnly}}"/>
           <!-- 미리보기 -->
           <div data-ref="member_grade_badge_preview" class="ecommerce:flex ecommerce:items-center ecommerce:gap-1.5 ecommerce:max-w-[16rem]">
-            <grade-emblem data-type="composite" name="{{$localized(_local.form?.name) || $t('sirsoft-ecommerce.admin.member_grade.form.preview')}}" color="{{_local.form?.badge_color}}" iconSpec="{{_local.form?.badge_icon_spec}}" size="lg"/>
+            <grade-emblem data-type="composite" name="{{$localized(_local.form?.name) || $t('sirsoft-ecommerce.admin.member_grade.form.preview')}}" color="{{_local.form?.badge_color}}" iconSpec="{{_local.form?.badge_icon_spec}}" size="lg" namePlacement="right"/>
           </div>
         </div>
         <span data-if="{{!!_local.errors?.badge_color}}" class="ecommerce-form-error-xs">{{_local.errors?.badge_color?.[0] ?? ''}}</span>

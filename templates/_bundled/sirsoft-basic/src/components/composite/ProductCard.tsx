@@ -100,7 +100,7 @@ export const saleBadgeText = (badge: SaleBadge): string => {
 /** 배지·잠금 띠의 글자 앞에 두는 작은 등급 엠블럼 (이름은 옆 글자에 있다) */
 const BadgeEmblem: React.FC<{ badge?: GradeBadge | null; size?: 'xs' | 'sm' }> = ({ badge, size = 'xs' }) =>
   badge ? (
-    <GradeEmblem name={badge.name} color={badge.badge_color} iconSpec={badge.badge_icon_spec} size={size} textMode="initial" className="shrink-0" />
+    <GradeEmblem name={badge.name} color={badge.badge_color} iconSpec={badge.badge_icon_spec} size={size} className="shrink-0" />
   ) : null;
 
 /** 등급 전용 상품 표시 (PurchaseEligibilityService::gradeRestrictionOf) */
@@ -687,13 +687,13 @@ const ProductCard: React.FC<ProductCardProps> = ({
                 {badge.type === 'timesale' ? (
                   <>
                     <BadgeEmblem badge={badge.grade_badge} />
-                    <Span>{saleBadgeText(badge)}</Span>
+                    <Span className="min-w-0 break-keep wrap-anywhere">{saleBadgeText(badge)}</Span>
                     {badge.ends_at && <SaleCountdown endsAt={badge.ends_at} serverTime={badge.server_time} showIcon={false} expiredText={t('shop.sale.ended_short')} />}
                   </>
                 ) : (
                   <>
                     <BadgeEmblem badge={badge.grade_badge} />
-                    <Span className="min-w-0 wrap-anywhere">{saleBadgeText(badge)}</Span>
+                    <Span className="min-w-0 break-keep wrap-anywhere">{saleBadgeText(badge)}</Span>
                   </>
                 )}
               </Span>

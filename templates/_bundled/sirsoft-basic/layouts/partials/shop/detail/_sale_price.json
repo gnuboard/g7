@@ -138,15 +138,14 @@
                                 "name": "{{saleBadge.grade_badge?.name}}",
                                 "color": "{{saleBadge.grade_badge?.badge_color}}",
                                 "iconSpec": "{{saleBadge.grade_badge?.badge_icon_spec}}",
-                                "size": "xs",
-                                "textMode": "initial"
+                                "size": "xs"
                             }
                         },
                         {
                             "type": "basic",
                             "name": "Span",
                             "props": {
-                                "className": "min-w-0 wrap-anywhere"
+                                "className": "min-w-0 break-keep wrap-anywhere"
                             },
                             "text": "{{saleBadge.type === 'grade' ? (saleBadge.grade_label ? $t('shop.sale.badge_grade_named', { grade: saleBadge.grade_label }) : (saleBadge.label || $t('shop.sale.badge_grade'))) : ((saleBadge.type === 'timesale' ? (saleBadge.badge_text || $t('shop.sale.badge_timesale')) : (saleBadge.label || $t('shop.sale.badge_exhibition'))) + (saleBadge.grade_label ? ' · ' + $t('shop.sale.line_grade', { grade: saleBadge.grade_label }) : ''))}}"
                         }
@@ -236,8 +235,7 @@
                         "name": "{{(product.data?.sale_badges ?? []).find(b => !!b.grade_label)?.grade_badge?.name}}",
                         "color": "{{(product.data?.sale_badges ?? []).find(b => !!b.grade_label)?.grade_badge?.badge_color}}",
                         "iconSpec": "{{(product.data?.sale_badges ?? []).find(b => !!b.grade_label)?.grade_badge?.badge_icon_spec}}",
-                        "size": "sm",
-                        "textMode": "initial"
+                        "size": "sm"
                     }
                 },
                 {
@@ -288,8 +286,7 @@
                                         "name": "{{saleLine.grade_badge?.name}}",
                                         "color": "{{saleLine.grade_badge?.badge_color}}",
                                         "iconSpec": "{{saleLine.grade_badge?.badge_icon_spec}}",
-                                        "size": "xs",
-                                        "textMode": "initial"
+                                        "size": "xs"
                                     }
                                 },
                                 {
@@ -448,7 +445,7 @@
             "if": "{{_computed.gradeLocked}}",
             "props": {
                 "data-testid": "product-grade-locked",
-                "className": "flex items-start gap-2 px-3 py-3 rounded-lg border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-700/50"
+                "className": "flex items-center gap-2 px-3 py-3 rounded-lg border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-700/50"
             },
             "children": [
                 {
@@ -456,7 +453,7 @@
                     "name": "Icon",
                     "props": {
                         "name": "lock",
-                        "className": "text-sm shrink-0 text-gray-700 dark:text-gray-300 mt-[3px]"
+                        "className": "text-sm shrink-0 text-gray-700 dark:text-gray-300"
                     }
                 },
                 {
@@ -468,7 +465,6 @@
                         "color": "{{product.data?.grade_restriction?.min_grade_badge?.badge_color}}",
                         "iconSpec": "{{product.data?.grade_restriction?.min_grade_badge?.badge_icon_spec}}",
                         "size": "md",
-                        "textMode": "initial",
                         "className": "shrink-0"
                     }
                 },

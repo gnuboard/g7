@@ -281,7 +281,7 @@
         "badge_icon_no_results": "No matching icons.",
         "benefit_text": "Benefit description",
         "benefit_text_placeholder": "Shown on the grade card in My Page",
-        "benefit_text_hint": "Leave empty to build the description from the benefit settings below.",
+        "benefit_text_hint": "If filled in, only this text is shown. Leave empty to build the description from the benefit settings below.",
         "is_signup_default": "Sign-up grade",
         "is_signup_default_hint": "New members receive this grade. Only one grade can be the sign-up grade.",
         "is_invite_only": "Invite only",

@@ -196,7 +196,6 @@
                                                                 "color": "{{order.data.user_grade?.color}}",
                                                                 "iconSpec": "{{order.data.user_grade?.icon_spec}}",
                                                                 "size": "xs",
-                                                                "textMode": "initial",
                                                                 "className": "shrink-0"
                                                             }
                                                         },
@@ -351,7 +350,6 @@
                                                                 "color": "{{order.data.user_grade?.color}}",
                                                                 "iconSpec": "{{order.data.user_grade?.icon_spec}}",
                                                                 "size": "xs",
-                                                                "textMode": "initial",
                                                                 "className": "shrink-0"
                                                             }
                                                         },

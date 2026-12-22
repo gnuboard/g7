@@ -148,19 +148,19 @@
                                                 },
                                                 "children": [
                                                     {
+                                                        "comment": "배지(고정 원) 옆에 이름, 이름 아래에 단계·고정·변경 확인 중 — 표시가 늘어도 이름 줄이 밀리지 않는다",
                                                         "type": "basic",
                                                         "name": "Div",
                                                         "props": {
-                                                            "className": "flex min-w-0 flex-wrap items-center gap-3"
+                                                            "className": "flex min-w-0 items-center gap-4"
                                                         },
                                                         "children": [
                                                             {
-                                                                "comment": "등급 엠블럼 — 아이콘을 크게, 아이콘이 없으면 등급 문구를 같은 원판에 그린다",
                                                                 "type": "basic",
                                                                 "name": "Div",
                                                                 "props": {
                                                                     "data-testid": "my-grade-badge",
-                                                                    "className": "min-w-0 max-w-full"
+                                                                    "className": "shrink-0"
                                                                 },
                                                                 "children": [
                                                                     {
@@ -170,53 +170,79 @@
                                                                             "name": "{{memberGrade?.data?.grade?.name ?? $t('mypage.grade.no_grade')}}",
                                                                             "color": "{{memberGrade?.data?.grade?.badge_color}}",
                                                                             "iconSpec": "{{memberGrade?.data?.grade?.badge_icon_spec}}",
-                                                                            "size": "xl",
-                                                                            "namePlacement": "right"
+                                                                            "size": "xl"
                                                                         }
                                                                     }
                                                                 ]
                                                             },
                                                             {
                                                                 "type": "basic",
-                                                                "name": "Span",
-                                                                "if": "{{(_computed.gradeSteps ?? []).length > 1 && _computed.myGradeStage > 0}}",
+                                                                "name": "Div",
                                                                 "props": {
-                                                                    "data-testid": "my-grade-stage",
-                                                                    "className": "inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200"
-                                                                },
-                                                                "text": "$t:mypage.grade.stage_of|n={{_computed.myGradeStage}}|total={{(_computed.gradeSteps ?? []).length}}"
-                                                            },
-                                                            {
-                                                                "type": "basic",
-                                                                "name": "Span",
-                                                                "if": "{{memberGrade?.data?.locked}}",
-                                                                "props": {
-                                                                    "className": "inline-flex items-center gap-1 text-xs text-muted"
+                                                                    "className": "min-w-0"
                                                                 },
                                                                 "children": [
                                                                     {
                                                                         "type": "basic",
-                                                                        "name": "Icon",
+                                                                        "name": "P",
                                                                         "props": {
-                                                                            "name": "lock",
-                                                                            "size": "xs"
-                                                                        }
+                                                                            "data-testid": "my-grade-name",
+                                                                            "className": "text-2xl font-semibold text-gray-900 dark:text-white break-keep wrap-anywhere"
+                                                                        },
+                                                                        "text": "{{memberGrade?.data?.grade?.name ?? $t('mypage.grade.no_grade')}}"
                                                                     },
                                                                     {
                                                                         "type": "basic",
-                                                                        "name": "Span",
-                                                                        "text": "$t:mypage.grade.locked_badge"
+                                                                        "name": "Div",
+                                                                        "props": {
+                                                                            "className": "mt-1 flex flex-wrap items-center gap-2"
+                                                                        },
+                                                                        "children": [
+                                                                            {
+                                                                                "type": "basic",
+                                                                                "name": "Span",
+                                                                                "if": "{{(_computed.gradeSteps ?? []).length > 1 && _computed.myGradeStage > 0}}",
+                                                                                "props": {
+                                                                                    "data-testid": "my-grade-stage",
+                                                                                    "className": "inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200"
+                                                                                },
+                                                                                "text": "$t:mypage.grade.stage_of|n={{_computed.myGradeStage}}|total={{(_computed.gradeSteps ?? []).length}}"
+                                                                            },
+                                                                            {
+                                                                                "type": "basic",
+                                                                                "name": "Span",
+                                                                                "if": "{{memberGrade?.data?.locked}}",
+                                                                                "props": {
+                                                                                    "className": "inline-flex items-center gap-1 text-xs text-muted"
+                                                                                },
+                                                                                "children": [
+                                                                                    {
+                                                                                        "type": "basic",
+                                                                                        "name": "Icon",
+                                                                                        "props": {
+                                                                                            "name": "lock",
+                                                                                            "size": "xs"
+                                                                                        }
+                                                                                    },
+                                                                                    {
+                                                                                        "type": "basic",
+                                                                                        "name": "Span",
+                                                                                        "text": "$t:mypage.grade.locked_badge"
+                                                                                    }
+                                                                                ]
+                                                                            },
+                                                                            {
+                                                                                "type": "basic",
+                                                                                "name": "Span",
+                                                                                "if": "{{memberGrade?.data?.pending}}",
+                                                                                "props": {
+                                                                                    "className": "inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300"
+                                                                                },
+                                                                                "text": "$t:mypage.grade.pending_badge"
+                                                                            }
+                                                                        ]
                                                                     }
                                                                 ]
-                                                            },
-                                                            {
-                                                                "type": "basic",
-                                                                "name": "Span",
-                                                                "if": "{{memberGrade?.data?.pending}}",
-                                                                "props": {
-                                                                    "className": "inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300"
-                                                                },
-                                                                "text": "$t:mypage.grade.pending_badge"
                                                             }
                                                         ]
                                                     },
@@ -241,10 +267,12 @@
                                                 "text": "{{memberGrade?.data?.grade?.benefit_text}}"
                                             },
                                             {
-                                                "comment": "혜택 칩 — 상시할인·추가 적립·배송비",
+                                                "comment": "혜택 칩 — 상시할인·추가 적립·배송비. 운영자가 적은 안내문이 있으면 그 글이 같은 혜택을 말하므로 칩을 두지 않는다",
                                                 "type": "basic",
                                                 "name": "Div",
+                                                "if": "{{!memberGrade?.data?.grade?.benefit_text}}",
                                                 "props": {
+                                                    "data-testid": "my-grade-benefit-chips",
                                                     "className": "mt-3 flex flex-wrap gap-2"
                                                 },
                                                 "children": [
@@ -291,21 +319,26 @@
                                                 ]
                                             },
                                             {
-                                                "comment": "등급 단계 줄 — 낮은 등급부터 순서대로, 지나온 구간은 진한 선, 내 등급은 크게. 좁은 화면은 가로로 민다",
+                                                "comment": "등급 단계 줄 — 낮은 등급부터 순서대로, 지나온 구간은 진한 선. 배지는 등급마다 같은 크기의 원이고 내 등급은 테두리로 가른다.\n                 넓은 화면은 가로로 같은 폭, 좁은 화면은 세로로 늘어놓아 등급이 몇 개든 옆으로 밀지 않고 내 등급이 보인다",
                                                 "id": "my_grade_steps",
                                                 "type": "basic",
                                                 "name": "Div",
                                                 "if": "{{(_computed.gradeSteps ?? []).length > 1}}",
                                                 "props": {
-                                                    "className": "mt-5 pt-4 border-t border-gray-200 dark:border-gray-700 overflow-x-auto"
+                                                    "className": "mt-5 pt-5 border-t border-gray-200 dark:border-gray-700"
                                                 },
                                                 "children": [
                                                     {
                                                         "type": "basic",
                                                         "name": "Ul",
+                                                        "responsive": {
+                                                            "mobile": {
+                                                                "classMerge": "flex-col items-stretch gap-4"
+                                                            }
+                                                        },
                                                         "props": {
                                                             "aria-label": "$t:mypage.grade.steps_label",
-                                                            "className": "flex min-w-max items-start"
+                                                            "className": "flex items-start"
                                                         },
                                                         "children": [
                                                             {
@@ -316,71 +349,89 @@
                                                                     "item_var": "stepGrade",
                                                                     "index_var": "stepIdx"
                                                                 },
+                                                                "responsive": {
+                                                                    "mobile": {
+                                                                        "classMerge": "flex-none flex-row gap-4 px-0 text-left"
+                                                                    }
+                                                                },
                                                                 "props": {
                                                                     "aria-current": "{{stepGrade.id === memberGrade?.data?.grade?.id ? 'step' : undefined}}",
-                                                                    "className": "relative flex min-w-28 flex-1 flex-col items-center px-2 text-center"
+                                                                    "className": "relative flex min-w-0 flex-1 flex-col items-center gap-2 px-1 text-center"
                                                                 },
                                                                 "children": [
                                                                     {
-                                                                        "comment": "앞 단계와 잇는 선",
+                                                                        "comment": "앞 단계와 잇는 선 — 배지 가운데(20px)를 지난다. 세로는 위 배지까지, 가로는 왼쪽 배지까지",
                                                                         "type": "basic",
                                                                         "name": "Span",
                                                                         "if": "{{stepIdx > 0}}",
+                                                                        "responsive": {
+                                                                            "mobile": {
+                                                                                "classMerge": "left-5 right-auto top-auto bottom-1/2 h-[calc(100%+1rem)] w-0.5 -translate-x-1/2 translate-y-0"
+                                                                            }
+                                                                        },
                                                                         "props": {
                                                                             "aria-hidden": "true",
-                                                                            "className": "{{stepIdx < _computed.myGradeStage ? 'absolute top-7 right-1/2 h-0.5 w-full bg-gray-900 dark:bg-white' : 'absolute top-7 right-1/2 h-0.5 w-full bg-gray-200 dark:bg-gray-700'}}"
+                                                                            "className": "{{stepIdx < _computed.myGradeStage ? 'absolute right-1/2 top-5 h-0.5 w-full -translate-y-1/2 bg-gray-900 dark:bg-white' : 'absolute right-1/2 top-5 h-0.5 w-full -translate-y-1/2 bg-gray-200 dark:bg-gray-700'}}"
                                                                         }
                                                                     },
                                                                     {
+                                                                        "comment": "바탕을 깐 원 — 흐리게 그린 다음 단계 배지 뒤로 선이 비치지 않게 한다",
                                                                         "type": "basic",
                                                                         "name": "Span",
                                                                         "props": {
-                                                                            "className": "{{_computed.myGradeStage > 0 && stepIdx + 1 > _computed.myGradeStage ? 'relative z-10 flex h-14 max-w-28 items-center justify-center opacity-60' : 'relative z-10 flex h-14 max-w-28 items-center justify-center'}}"
+                                                                            "data-testid": "grade-step-badge",
+                                                                            "className": "{{stepGrade.id === memberGrade?.data?.grade?.id ? 'relative z-10 flex shrink-0 rounded-full bg-white dark:bg-gray-800 ring-2 ring-offset-2 ring-gray-900 ring-offset-white dark:ring-white dark:ring-offset-gray-800' : 'relative z-10 flex shrink-0 rounded-full bg-white dark:bg-gray-800'}}"
                                                                         },
                                                                         "children": [
                                                                             {
-                                                                                "type": "basic",
-                                                                                "name": "Span",
+                                                                                "type": "composite",
+                                                                                "name": "GradeEmblem",
                                                                                 "props": {
-                                                                                    "className": "inline-flex max-w-full rounded-full bg-white dark:bg-gray-800"
-                                                                                },
-                                                                                "children": [
-                                                                                    {
-                                                                                        "type": "composite",
-                                                                                        "name": "GradeEmblem",
-                                                                                        "props": {
-                                                                                            "name": "{{stepGrade.name}}",
-                                                                                            "color": "{{stepGrade.badge_color}}",
-                                                                                            "iconSpec": "{{stepGrade.badge_icon_spec}}",
-                                                                                            "size": "{{stepGrade.id === memberGrade?.data?.grade?.id ? 'lg' : 'md'}}"
-                                                                                        }
-                                                                                    }
-                                                                                ]
+                                                                                    "name": "{{stepGrade.name}}",
+                                                                                    "color": "{{stepGrade.badge_color}}",
+                                                                                    "iconSpec": "{{stepGrade.badge_icon_spec}}",
+                                                                                    "size": "md",
+                                                                                    "className": "{{_computed.myGradeStage > 0 && stepIdx + 1 > _computed.myGradeStage ? 'opacity-60' : ''}}"
+                                                                                }
                                                                             }
                                                                         ]
                                                                     },
                                                                     {
                                                                         "type": "basic",
                                                                         "name": "Span",
-                                                                        "props": {
-                                                                            "className": "{{stepGrade.id === memberGrade?.data?.grade?.id ? 'mt-2 max-w-full text-sm font-bold text-gray-900 dark:text-white wrap-anywhere' : 'mt-2 max-w-full text-sm text-gray-600 dark:text-gray-400 wrap-anywhere'}}"
+                                                                        "responsive": {
+                                                                            "mobile": {
+                                                                                "classMerge": "w-auto flex-1 items-start"
+                                                                            }
                                                                         },
-                                                                        "text": "{{stepGrade.name}}"
-                                                                    },
-                                                                    {
-                                                                        "type": "basic",
-                                                                        "name": "Span",
                                                                         "props": {
-                                                                            "className": "text-xs text-muted"
+                                                                            "className": "flex w-full min-w-0 flex-col items-center"
                                                                         },
-                                                                        "text": "$t:mypage.grade.stage|n={{stepIdx + 1}}"
+                                                                        "children": [
+                                                                            {
+                                                                                "type": "basic",
+                                                                                "name": "Span",
+                                                                                "props": {
+                                                                                    "className": "text-xs text-muted"
+                                                                                },
+                                                                                "text": "$t:mypage.grade.stage|n={{stepIdx + 1}}"
+                                                                            },
+                                                                            {
+                                                                                "type": "basic",
+                                                                                "name": "Span",
+                                                                                "props": {
+                                                                                    "className": "{{stepGrade.id === memberGrade?.data?.grade?.id ? 'max-w-full text-sm font-bold text-gray-900 dark:text-white break-keep wrap-anywhere' : 'max-w-full text-sm text-gray-600 dark:text-gray-400 break-keep wrap-anywhere'}}"
+                                                                                },
+                                                                                "text": "{{stepGrade.name}}"
+                                                                            }
+                                                                        ]
                                                                     },
                                                                     {
                                                                         "type": "basic",
                                                                         "name": "Span",
                                                                         "if": "{{stepGrade.id === memberGrade?.data?.grade?.id}}",
                                                                         "props": {
-                                                                            "className": "mt-1 inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-gray-900 text-white dark:bg-white dark:text-gray-900"
+                                                                            "className": "inline-flex shrink-0 items-center px-2 py-0.5 rounded-full text-xs font-medium bg-gray-900 text-white dark:bg-white dark:text-gray-900"
                                                                         },
                                                                         "text": "$t:mypage.grade.mine"
                                                                     }
@@ -450,7 +501,6 @@
                                                                     "color": "{{memberGrade?.data?.progress?.next_grade?.badge_color}}",
                                                                     "iconSpec": "{{memberGrade?.data?.progress?.next_grade?.badge_icon_spec}}",
                                                                     "size": "md",
-                                                                    "textMode": "initial",
                                                                     "className": "shrink-0"
                                                                 }
                                                             },
@@ -668,7 +718,7 @@
                                         ]
                                     },
                                     {
-                                        "comment": "전체 등급 보기 — 처음 접힘(V10). 등급표는 좁은 화면에서도 표 그대로 두고 가로 스크롤(V13)",
+                                        "comment": "혜택 칸은 운영자가 적은 안내문이 있으면 그 글만, 없으면 혜택 설정으로 만든 문구를 보인다(같은 혜택을 두 번 적지 않는다).\n               전체 등급 보기 — 처음 접힘(V10). 등급표는 좁은 화면에서도 표 그대로 두고 가로 스크롤(V13)",
                                         "id": "my_grade_table",
                                         "type": "basic",
                                         "name": "Div",
@@ -684,6 +734,11 @@
                                                     {
                                                         "type": "basic",
                                                         "name": "Button",
+                                                        "responsive": {
+                                                            "portable": {
+                                                                "classMerge": "px-4"
+                                                            }
+                                                        },
                                                         "actions": [
                                                             {
                                                                 "comment": "전체 등급표를 접었다 편다",
@@ -722,6 +777,11 @@
                                                 "type": "basic",
                                                 "name": "Div",
                                                 "if": "{{!!_local.gradeTableOpen}}",
+                                                "responsive": {
+                                                    "portable": {
+                                                        "classMerge": "px-4"
+                                                    }
+                                                },
                                                 "props": {
                                                     "className": "overflow-x-auto px-6 pb-4"
                                                 },
@@ -730,7 +790,7 @@
                                                         "type": "basic",
                                                         "name": "Table",
                                                         "props": {
-                                                            "className": "w-full min-w-[40rem] text-sm"
+                                                            "className": "w-full min-w-[44rem] text-sm"
                                                         },
                                                         "children": [
                                                             {
@@ -748,7 +808,7 @@
                                                                                 "type": "basic",
                                                                                 "name": "Th",
                                                                                 "props": {
-                                                                                    "className": "py-2 pl-2 pr-3 font-medium"
+                                                                                    "className": "py-2 pl-2 pr-4 font-medium"
                                                                                 },
                                                                                 "text": "$t:mypage.grade.col_grade"
                                                                             },
@@ -756,7 +816,7 @@
                                                                                 "type": "basic",
                                                                                 "name": "Th",
                                                                                 "props": {
-                                                                                    "className": "py-2 pr-3 font-medium"
+                                                                                    "className": "py-2 pr-4 font-medium"
                                                                                 },
                                                                                 "text": "$t:mypage.grade.col_conditions"
                                                                             },
@@ -788,19 +848,28 @@
                                                                         },
                                                                         "children": [
                                                                             {
+                                                                                "comment": "단계 · 배지 · 이름을 고정 폭 칸에 둔다 — 이름 길이나 「내 등급」 표시가 달라도 줄마다 같은 자리에서 시작한다",
                                                                                 "type": "basic",
                                                                                 "name": "Td",
                                                                                 "props": {
-                                                                                    "className": "py-3 pl-2 pr-3"
+                                                                                    "className": "py-3 pl-2 pr-4 align-middle"
                                                                                 },
                                                                                 "children": [
                                                                                     {
                                                                                         "type": "basic",
                                                                                         "name": "Div",
                                                                                         "props": {
-                                                                                            "className": "flex max-w-60 items-center gap-3"
+                                                                                            "className": "flex items-center gap-3"
                                                                                         },
                                                                                         "children": [
+                                                                                            {
+                                                                                                "type": "basic",
+                                                                                                "name": "Span",
+                                                                                                "props": {
+                                                                                                    "className": "w-12 shrink-0 whitespace-nowrap text-xs text-muted"
+                                                                                                },
+                                                                                                "text": "$t:mypage.grade.stage|n={{(_computed.gradeSteps ?? []).findIndex(g => g.id === gradeRow.id) + 1}}"
+                                                                                            },
                                                                                             {
                                                                                                 "type": "composite",
                                                                                                 "name": "GradeEmblem",
@@ -808,25 +877,25 @@
                                                                                                     "name": "{{gradeRow.name}}",
                                                                                                     "color": "{{gradeRow.badge_color}}",
                                                                                                     "iconSpec": "{{gradeRow.badge_icon_spec}}",
-                                                                                                    "size": "lg",
-                                                                                                    "namePlacement": "right",
-                                                                                                    "nameClassName": "text-sm"
+                                                                                                    "size": "md",
+                                                                                                    "className": "shrink-0"
                                                                                                 }
                                                                                             },
                                                                                             {
                                                                                                 "type": "basic",
                                                                                                 "name": "Div",
                                                                                                 "props": {
-                                                                                                    "className": "flex shrink-0 flex-col items-start gap-1"
+                                                                                                    "className": "flex w-32 shrink-0 flex-col items-start gap-1"
                                                                                                 },
                                                                                                 "children": [
                                                                                                     {
                                                                                                         "type": "basic",
                                                                                                         "name": "Span",
                                                                                                         "props": {
-                                                                                                            "className": "text-xs text-muted"
+                                                                                                            "data-testid": "grade-row-name",
+                                                                                                            "className": "max-w-full text-sm font-semibold text-gray-900 dark:text-white break-keep wrap-anywhere"
                                                                                                         },
-                                                                                                        "text": "$t:mypage.grade.stage|n={{(_computed.gradeSteps ?? []).findIndex(g => g.id === gradeRow.id) + 1}}"
+                                                                                                        "text": "{{gradeRow.name}}"
                                                                                                     },
                                                                                                     {
                                                                                                         "type": "basic",
@@ -847,7 +916,7 @@
                                                                                 "type": "basic",
                                                                                 "name": "Td",
                                                                                 "props": {
-                                                                                    "className": "py-2 pr-3 text-gray-700 dark:text-gray-300 break-words"
+                                                                                    "className": "py-3 pr-4 align-middle text-gray-700 dark:text-gray-300 break-words"
                                                                                 },
                                                                                 "text": "{{Object.entries(gradeRow.conditions ?? {}).filter(([k, c]) => c && c.enabled).map(([k, c]) => $t('mypage.grade.cond_' + k, { value: k === 'purchase_amount' ? (gradeRow.purchase_amount_min_formatted ?? '') : Number(c.min ?? c.days ?? 0).toLocaleString() })).join(gradeRow.condition_logic === 'or' ? $t('mypage.grade.logic_or') : $t('mypage.grade.logic_and')) || '-'}}"
                                                                             },
@@ -855,9 +924,9 @@
                                                                                 "type": "basic",
                                                                                 "name": "Td",
                                                                                 "props": {
-                                                                                    "className": "py-2 text-gray-700 dark:text-gray-300 break-words"
+                                                                                    "className": "py-3 pr-2 align-middle text-gray-700 dark:text-gray-300 break-words"
                                                                                 },
-                                                                                "text": "{{[gradeRow.benefit_text, ...(gradeRow.discounts ?? []).map(d => $t(d.conditional ? 'mypage.grade.discount_benefit_conditional' : 'mypage.grade.discount_benefit', { label: d.label, value: d.value_formatted })), (gradeRow.earn_bonus_value ?? 0) > 0 ? (gradeRow.earn_bonus_type === 'percent' ? $t('mypage.grade.earn_bonus_rate', { value: gradeRow.earn_bonus_value }) : $t('mypage.grade.earn_bonus_fixed', { value: gradeRow.earn_bonus_value_formatted ?? '' })) : null, gradeRow.shipping_benefit_type === 'free' ? $t('mypage.grade.shipping_free') : gradeRow.shipping_benefit_type === 'threshold' ? $t('mypage.grade.shipping_threshold', { amount: gradeRow.shipping_benefit_threshold_formatted ?? '' }) : null].filter(Boolean).join(' · ') || '-'}}"
+                                                                                "text": "{{gradeRow.benefit_text || [...(gradeRow.discounts ?? []).map(d => $t(d.conditional ? 'mypage.grade.discount_benefit_conditional' : 'mypage.grade.discount_benefit', { label: d.label, value: d.value_formatted })), (gradeRow.earn_bonus_value ?? 0) > 0 ? (gradeRow.earn_bonus_type === 'percent' ? $t('mypage.grade.earn_bonus_rate', { value: gradeRow.earn_bonus_value }) : $t('mypage.grade.earn_bonus_fixed', { value: gradeRow.earn_bonus_value_formatted ?? '' })) : null, gradeRow.shipping_benefit_type === 'free' ? $t('mypage.grade.shipping_free') : gradeRow.shipping_benefit_type === 'threshold' ? $t('mypage.grade.shipping_threshold', { amount: gradeRow.shipping_benefit_threshold_formatted ?? '' }) : null].filter(Boolean).join(' · ') || '-'}}"
                                                                             }
                                                                         ]
                                                                     }

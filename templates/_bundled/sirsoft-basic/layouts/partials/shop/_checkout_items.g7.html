@@ -89,10 +89,12 @@
             </div>
             <!-- 판매가 할인 — 이 상품에 붙은 타임세일·기획전·등급 할인(이름·등급 이름·선택 통화 금액) -->
             <div data-if="{{(item.sale_discounts ?? []).length > 0}}" data-ref="checkout_item_sale_discount_{{item.product_option_id}}" class="mt-1 space-y-0.5">
-              <p data-each="saleLine in {{item.sale_discounts ?? []}}" class="flex items-center gap-1 text-xs text-red-600 dark:text-red-400">
-                <icon name="tag" size="xs" class="shrink-0"/>
-                <grade-emblem data-type="composite" data-if="{{!!saleLine.grade_badge}}" name="{{saleLine.grade_badge?.name}}" color="{{saleLine.grade_badge?.badge_color}}" iconSpec="{{saleLine.grade_badge?.badge_icon_spec}}" size="xs" textMode="initial" class="shrink-0"/>
-                <span class="min-w-0 wrap-anywhere">{{(saleLine.kind === 'timesale' ? (saleLine.badge_text || $t('shop.sale.badge_timesale')) : saleLine.kind === 'exhibition' ? $t('shop.sale.summary_exhibition') : (saleLine.grade_label ? $t('shop.sale.summary_grade_named', { grade: saleLine.grade_label }) : $t('shop.sale.summary_grade'))) + (saleLine.label ? ' · ' + saleLine.label : '') + (saleLine.kind !== 'grade' &amp;&amp; saleLine.grade_label ? ' (' + $t('shop.sale.line_grade', { grade: saleLine.grade_label }) + ')' : '')}} -{{saleLine.multi_currency_amount?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? saleLine.amount_formatted ?? ''}}</span>
+              <p data-each="saleLine in {{item.sale_discounts ?? []}}" class="flex items-start gap-1 text-xs text-red-600 dark:text-red-400">
+                <span class="inline-flex h-5 shrink-0 items-center">
+                  <icon name="tag" size="xs"/>
+                </span>
+                <grade-emblem data-type="composite" data-if="{{!!saleLine.grade_badge}}" name="{{saleLine.grade_badge?.name}}" color="{{saleLine.grade_badge?.badge_color}}" iconSpec="{{saleLine.grade_badge?.badge_icon_spec}}" size="xs" class="shrink-0"/>
+                <span class="min-w-0 leading-5 break-keep wrap-anywhere">{{(saleLine.kind === 'timesale' ? (saleLine.badge_text || $t('shop.sale.badge_timesale')) : saleLine.kind === 'exhibition' ? $t('shop.sale.summary_exhibition') : (saleLine.grade_label ? $t('shop.sale.summary_grade_named', { grade: saleLine.grade_label }) : $t('shop.sale.summary_grade'))) + (saleLine.label ? ' · ' + saleLine.label : '') + (saleLine.kind !== 'grade' &amp;&amp; saleLine.grade_label ? ' (' + $t('shop.sale.line_grade', { grade: saleLine.grade_label }) + ')' : '')}} -{{saleLine.multi_currency_amount?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? saleLine.amount_formatted ?? ''}}</span>
               </p>
             </div>
             <!-- 적용된 상품 쿠폰 상세 목록 -->

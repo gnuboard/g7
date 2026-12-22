@@ -1,16 +1,20 @@
 feature: 쿠폰 카드 구분·등급 엠블럼·쪽 나누기 정렬
 
 description: |
-  쿠폰 카드가 혜택 종류를 색·아이콘으로, 할인 형태를 칩 모양으로, 받은 쿠폰을 회색으로 가르는지, 등급 엠블럼이 아이콘을 크게 그리고
-  아이콘이 없으면 등급 문구를 같은 원판에 그리는지, 쿠폰이 나오는 장바구니·주문서·주문 상세·관리자 화면이 같은 색·아이콘을 쓰는지, 사용자 화면의 쪽 나누기가 가운데인지 잰다.
+  쿠폰 카드가 혜택 종류를 색·아이콘으로, 할인 형태를 칩 모양으로, 받은 쿠폰을 회색으로 가르는지, 등급 엠블럼이 아이콘·색·이름과
+  관계없이 같은 크기의 원이고 아이콘이 없으면 첫 글자를 넣는지, 쿠폰이 나오는 장바구니·주문서·주문 상세·관리자 화면이 같은 색·아이콘을 쓰는지, 사용자 화면의 쪽 나누기가 가운데인지 잰다.
 
 axes:
   case:
-    - emblem_icon_is_large
-    - emblem_text_when_no_icon
-    - emblem_initial_beside_name
+    - emblem_same_disc_for_every_grade
+    - emblem_uses_admin_color
+    - emblem_initial_when_no_icon
+    - emblem_name_beside_disc
     - emblem_broken_image_falls_back
     - emblem_svg_is_sanitized
+    - emblem_rows_align_to_first_line
+    - emblem_locked_notice_is_centered
+    - emblem_form_preview_same_disc
     - coupon_kind_has_own_color
     - coupon_discount_type_has_own_shape
     - coupon_downloaded_is_gray
@@ -21,11 +25,15 @@ axes:
     - pagination_is_centered
 
 effects:
-  - emblem_icon_is_large
-  - emblem_text_when_no_icon
-  - emblem_initial_beside_name
+  - emblem_same_disc_for_every_grade
+  - emblem_uses_admin_color
+  - emblem_initial_when_no_icon
+  - emblem_name_beside_disc
   - emblem_broken_image_falls_back
   - emblem_svg_is_sanitized
+  - emblem_rows_align_to_first_line
+  - emblem_locked_notice_is_centered
+  - emblem_form_preview_same_disc
   - coupon_kind_has_own_color
   - coupon_discount_type_has_own_shape
   - coupon_downloaded_is_gray
@@ -39,3 +47,5 @@ test_files:
   - templates/_bundled/sirsoft-basic/src/components/composite/__tests__/GradeEmblem.test.tsx
   - templates/_bundled/sirsoft-admin_basic/src/components/composite/__tests__/GradeEmblem.test.tsx
   - templates/_bundled/sirsoft-basic/__tests__/layouts/coupon-card-and-pagination.test.ts
+  - templates/_bundled/sirsoft-basic/__tests__/layouts/sale-display-names.test.ts
+  - modules/_bundled/sirsoft-ecommerce/resources/js/__tests__/layouts/adminListAlignBadgeOrder.test.ts
