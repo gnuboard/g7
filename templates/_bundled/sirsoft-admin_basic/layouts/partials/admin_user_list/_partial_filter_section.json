@@ -54,7 +54,7 @@
                             ],
                             "props": {
                                 "type": "checkbox",
-                                "className": "{{_local.isEditMode ? 'checkbox mr-2' : 'hidden'}}",
+                                "className": "{{_local.isEditMode ? 'checkbox mr-2 mt-0.5' : 'hidden'}}",
                                 "checked": "{{(_local.visibleFilters || []).includes('status')}}",
                                 "aria-label": "$t:admin.users.filter.show_in_basic|label=$t:admin.users.filter.status"
                             }
@@ -1033,7 +1033,7 @@
                             ],
                             "props": {
                                 "type": "checkbox",
-                                "className": "{{_local.isEditMode ? 'checkbox mr-2' : 'hidden'}}",
+                                "className": "{{_local.isEditMode ? 'checkbox mr-2 mt-0.5' : 'hidden'}}",
                                 "checked": "{{(_local.visibleFilters || []).includes('adminScope')}}",
                                 "aria-label": "$t:admin.users.filter.show_in_basic|label=$t:admin.users.filter.admin_scope"
                             }
@@ -1215,7 +1215,7 @@
                             ],
                             "props": {
                                 "type": "checkbox",
-                                "className": "{{_local.isEditMode ? 'checkbox mr-2' : 'hidden'}}",
+                                "className": "{{_local.isEditMode ? 'checkbox mr-2 mt-0.5' : 'hidden'}}",
                                 "checked": "{{(_local.visibleFilters || []).includes('lockState')}}",
                                 "aria-label": "$t:admin.users.filter.show_in_basic|label=$t:admin.users.filter.lock_state"
                             }
@@ -1889,7 +1889,7 @@
                             ],
                             "props": {
                                 "type": "checkbox",
-                                "className": "{{_local.isEditMode ? 'checkbox mr-2' : 'hidden'}}",
+                                "className": "{{_local.isEditMode ? 'checkbox mr-2 mt-0.5' : 'hidden'}}",
                                 "checked": "{{(_local.visibleFilters || []).includes('emailVerified')}}",
                                 "aria-label": "$t:admin.users.filter.show_in_basic|label=$t:admin.users.filter.email_verified"
                             }
@@ -2071,7 +2071,7 @@
                             ],
                             "props": {
                                 "type": "checkbox",
-                                "className": "{{_local.isEditMode ? 'checkbox mr-2' : 'hidden'}}",
+                                "className": "{{_local.isEditMode ? 'checkbox mr-2 mt-0.5' : 'hidden'}}",
                                 "checked": "{{(_local.visibleFilters || []).includes('identityVerified')}}",
                                 "aria-label": "$t:admin.users.filter.show_in_basic|label=$t:admin.users.filter.identity_verified"
                             }

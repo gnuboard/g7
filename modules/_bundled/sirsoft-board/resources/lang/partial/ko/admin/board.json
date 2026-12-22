@@ -35,10 +35,23 @@
     "group_all": "전체 그룹",
     "group_by": "그룹별로 묶기",
     "open_group_main": "그룹 메인 열기",
-    "group_scoped_notice": "그룹 관리자로 들어왔습니다. 관리하는 그룹의 게시판만 보입니다. 그룹 변경·순서 변경·새 게시판은 최고 관리자가 합니다."
+    "group_scoped_notice": "그룹 관리자로 들어왔습니다. 관리하는 그룹의 게시판만 보입니다. 그룹 변경·순서 변경·새 게시판은 최고 관리자가 합니다.",
+    "copy_badge": "복사 중",
+    "copy_badge_label": "게시판 복사 진행률",
+    "copy_failed_band": "「{{name}}」 복사에 실패했습니다: {{reason}} 복사본 게시판과 파일은 지웠습니다.",
+    "copy_failed_band_left_behind": "「{{name}}」 복사에 실패했습니다: {{reason}} 복사본 게시판을 지우지 못했으니 목록에서 직접 삭제하세요.",
+    "copy_failed_reason": {
+      "source_deleted": "원본 게시판이 삭제되었습니다.",
+      "stalled": "복사가 30분 넘게 멈춰 중단했습니다. 큐 작업자가 켜져 있는지 확인하세요.",
+      "copy_error": "복사 중 오류가 났습니다(파일을 복사하지 못했습니다).",
+      "queue_error": "복사 작업을 시작하지 못했습니다. 큐 설정을 확인하세요."
+    },
+    "copy_dismiss": "닫기",
+    "copy_locked_menu": "복사가 끝날 때까지 수정·삭제·복사할 수 없습니다."
   },
   "create": {
-    "title": "게시판 생성"
+    "title": "게시판 생성",
+    "copy_band": "「{{name}}」 게시판을 복사해 새 게시판을 만듭니다. 저장하기 전에 새 슬러그를 확인하세요."
   },
   "edit": {
     "title": "게시판 수정"

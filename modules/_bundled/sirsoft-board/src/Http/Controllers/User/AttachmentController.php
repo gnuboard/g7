@@ -3,6 +3,7 @@
 namespace Modules\Sirsoft\Board\Http\Controllers\User;
 
 use App\Helpers\InlineMediaPolicy;
+use App\Helpers\PermissionHelper;
 use App\Http\Controllers\Api\Base\PublicBaseController;
 use App\Thumbnails\ThumbnailQuery;
 use App\Thumbnails\ThumbnailResponder;
@@ -73,8 +74,11 @@ class AttachmentController extends PublicBaseController
     public function download(string $slug, string $hash): StreamedResponse|Response|JsonResponse
     {
         try {
-            // 게시판 존재 여부 확인
-            $this->boardService->getBoardBySlug($slug, checkScope: false);
+            // 「사용 안 함」으로 끈 게시판은 없는 게시판이다 — 관리자 화면의 내려받기는 관리자 권한으로 열린다
+            $board = $this->boardService->getBoardBySlug($slug, checkScope: false);
+            if ($board !== null && ! $board->is_active && ! PermissionHelper::check("sirsoft-board.{$slug}.admin.attachments.download")) {
+                return $this->notFound('sirsoft-board::messages.boards.not_found');
+            }
 
             // 해시로 첨부파일 조회
             $attachment = $this->attachmentService->getByHash($slug, $hash);
@@ -498,7 +502,7 @@ class AttachmentController extends PublicBaseController
      * @param  Request  $request  HTTP 요청 (비회원 검증 토큰)
      * @param  string  $slug  게시판 슬러그
      * @param  array<int, int|string>  $attachmentIds  대상 첨부 ID 목록
-     * @return void
+     * @return void 반환값 없음
      *
      * @throws PostCommentLockedException 대상 글이 수정 임계값의 댓글 수 잠금에 걸린 경우
      */

@@ -148,7 +148,9 @@
     "admin_delete_modal_message_pending": "You are about to delete an unanswered inquiry. The inquiry will be permanently deleted and cannot be recovered.",
     "admin_delete_modal_message_answered": "You are about to delete an answered inquiry. Both the inquiry and its reply will be permanently deleted and cannot be recovered.",
     "updated": "Your inquiry has been updated.",
-    "update_failed": "Failed to update the inquiry."
+    "update_failed": "Failed to update the inquiry.",
+    "list_denied": "You do not have permission to view inquiries",
+    "content_hidden": "You do not have permission to view this inquiry"
   },
   "tabs": {
     "detail_info": "Product Info",

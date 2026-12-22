@@ -6,6 +6,7 @@ use App\Http\Middleware\PermissionMiddleware;
 use App\Models\Permission;
 use App\Models\User;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Modules\Sirsoft\Board\Models\Board;
@@ -23,6 +24,9 @@ use Modules\Sirsoft\Board\Tests\ModuleTestCase;
  */
 class PlaywrightSeedBoardPostsCommandTest extends ModuleTestCase
 {
+    /** 시드가 나뉜 권한을 스스로 명시하는지 재므로 시험용 권한 맞추기를 끈다 */
+    protected static bool $mirrorListWithRead = false;
+
     /**
      * 옵트인 플래그를 켭니다.
      *
@@ -140,6 +144,33 @@ class PlaywrightSeedBoardPostsCommandTest extends ModuleTestCase
         $asMember = $this->listPosts($seed['board_slug'], $seed['member_token']);
         $asMember->assertOk();
         $this->assertTrue((bool) $asMember->json('data.abilities.can_write'), '시드 회원은 글쓰기 링크 갈래여야 한다');
+    }
+
+    /**
+     * 운영자가 기본 권한에서 역할을 빼 두어도 시드 게시판의 목록·글쓰기·답변·HTML 권한은 그대로다.
+     *
+     * @scenario op=seed, tag=valid
+     *
+     * @effects seed_grants_ignore_operator_default_permissions
+     *
+     * @return void 반환값 없음
+     */
+    public function test_seed_grants_do_not_follow_operator_default_permissions(): void
+    {
+        $key = 'g7_settings.modules.sirsoft-board.basic_defaults.default_board_permissions';
+        $split = ['posts.list', 'posts.read', 'posts.write', 'posts.write-reply', 'posts.use-html'];
+        Config::set($key, array_merge(config($key, []), array_fill_keys($split, ['admin'])));
+
+        [$code, $seed] = $this->runSeed(['--tag' => 'w0t7']);
+        $this->assertSame(0, $code, Artisan::output());
+
+        $this->listPosts($seed['board_slug'])->assertOk();
+
+        $asMember = $this->listPosts($seed['board_slug'], $seed['member_token']);
+        $asMember->assertOk();
+        foreach (['can_read', 'can_write', 'can_write_reply', 'can_use_html'] as $ability) {
+            $this->assertTrue((bool) $asMember->json('data.abilities.'.$ability), "시드 회원의 {$ability}");
+        }
     }
 
     /**

@@ -8,12 +8,20 @@ description: |
   실행에서만 새 활성 팩이 필터에 보이지 않아 결과가 흔들렸다. 리스너와 같은 규칙으로 캐시만 비운다.
 
 axes:
-  entity: [board_types]
+  entity: [board_types, board_permissions]
   override: [none, name_ko]
+
+exclusions:
+  - entity: board_permissions
+    override: name_ko
+    reason: "권한 이름을 화면에서 고치는 기능이 없다 — 이름은 늘 모듈·언어팩 문구로 다시 쓴다"
 
 effects:
   - lang_pack_activation_injects_ja_into_seeded_rows
   - operator_ko_edit_survives_ja_sync
+  - lang_pack_activation_injects_ja_into_board_permission_names
+  - module_upgrade_keeps_ja_board_permission_names
+  - seeder_console_messages_exist_in_every_locale
 
 test_files:
   - modules/_bundled/sirsoft-board/tests/Feature/LanguagePack/BoardLanguagePackSeederTriggerTest.php

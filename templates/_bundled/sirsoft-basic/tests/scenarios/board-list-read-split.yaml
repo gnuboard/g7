@@ -1,0 +1,34 @@
+feature: 게시판 목록 보기·글 읽기 분리와 답변·HTML·문의 권한의 사용자 화면 (게시판 모듈 1.3.4)
+
+description: |
+  - 글 상세 403 은 공통 오류 화면 대신 게시판 거부 조각에 서버 문구를 싣고, 목록 보기가 있으면(`list_only`) [목록] 둘째 줄을 보인다.
+  - 글 보기 아래 목록(siblingPosts)·[목록] 버튼은 목록 보기(`abilities.can_list`)가 있을 때만.
+  - [답변] 버튼은 답변글 작성(`can_write_reply`)으로 판정한다.
+  - 글쓰기 화면: HTML 사용 권한(`can_use_html`)이 없으면 글자 편집기, 강등된 글에는 경고 띠.
+  - 상품 상세 문의 탭: 목록 보기가 없으면 「문의를 볼 권한이 없습니다」, 글 읽기가 없으면 남의 문의 내용 대신 안내.
+  - 목록 3종(기본·카드·갤러리)은 빈 미리보기를 이미 숨기고 「이미지 없음」 자리를 유지하므로 바꾸지 않는다(D19).
+    그 조건식을 board-list-only-fields 가 잠근다(카드·갤러리 썸네일 칸 유지, 기본형은 자리 없음).
+  - 글 상세 `navigation`·`siblingPosts` 받기 실패는 지역 상태만 남기고 공통 오류 처리로 번지지 않는다(결함 ⑪).
+  - 글쓰기 HTML 편집기는 권한 정보(`form_meta`)를 받기 전에 세우지 않는다(편집기 경합 가드).
+
+axes:
+  surface: [board_show, board_form, shop_qna, board_list]
+  access: [allowed, denied]
+
+effects:
+  - board_show_403_server_message
+  - board_show_list_gate
+  - board_reply_button_uses_write_reply
+  - board_form_text_editor_without_html_permission
+  - qna_list_denied_notice
+  - qna_content_hidden_notice
+  - board_list_only_hides_empty_preview
+  - board_list_card_gallery_keep_thumbnail_slot
+  - board_list_basic_no_thumbnail_slot
+  - board_show_sibling_sources_fail_silently
+  - board_form_editor_waits_for_form_meta
+
+test_files:
+  - templates/_bundled/sirsoft-basic/__tests__/layouts/board-list-read-split.test.ts
+  - templates/_bundled/sirsoft-basic/__tests__/layouts/board-list-only-fields.test.ts
+  - templates/_bundled/sirsoft-basic/__tests__/layouts/board-show-list-gate.test.ts

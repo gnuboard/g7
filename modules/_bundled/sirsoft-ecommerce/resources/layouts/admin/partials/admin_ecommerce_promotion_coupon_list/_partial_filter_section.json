@@ -55,7 +55,7 @@
                             "props": {
                                 "type": "checkbox",
                                 "aria-label": "$t:sirsoft-ecommerce.admin.promotion_coupon.filter.target_type",
-                                "className": "{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2' : 'ecommerce:hidden ecommerce-hidden'}}",
+                                "className": "{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2 ecommerce:mt-0.5' : 'ecommerce:hidden ecommerce-hidden'}}",
                                 "checked": "{{(_local.visibleFilters || []).includes('targetType')}}"
                             }
                         },
@@ -279,7 +279,7 @@
                             "props": {
                                 "type": "checkbox",
                                 "aria-label": "$t:sirsoft-ecommerce.admin.promotion_coupon.filter.issue_status",
-                                "className": "{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2' : 'ecommerce:hidden ecommerce-hidden'}}",
+                                "className": "{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2 ecommerce:mt-0.5' : 'ecommerce:hidden ecommerce-hidden'}}",
                                 "checked": "{{(_local.visibleFilters || []).includes('issueStatus')}}"
                             }
                         },
@@ -936,7 +936,7 @@
                             "props": {
                                 "type": "checkbox",
                                 "aria-label": "$t:sirsoft-ecommerce.admin.promotion_coupon.filter.issue_method",
-                                "className": "{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2' : 'ecommerce:hidden ecommerce-hidden'}}",
+                                "className": "{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2 ecommerce:mt-0.5' : 'ecommerce:hidden ecommerce-hidden'}}",
                                 "checked": "{{(_local.visibleFilters || []).includes('issueMethod')}}"
                             }
                         },
@@ -1160,7 +1160,7 @@
                             "props": {
                                 "type": "checkbox",
                                 "aria-label": "$t:sirsoft-ecommerce.admin.promotion_coupon.filter.issue_condition",
-                                "className": "{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2' : 'ecommerce:hidden ecommerce-hidden'}}",
+                                "className": "{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2 ecommerce:mt-0.5' : 'ecommerce:hidden ecommerce-hidden'}}",
                                 "checked": "{{(_local.visibleFilters || []).includes('issueCondition')}}"
                             }
                         },

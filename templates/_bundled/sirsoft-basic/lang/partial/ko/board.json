@@ -220,7 +220,8 @@
       "replace_title": "양식 바꾸기",
       "replace_message": "쓴 내용이 지워집니다. 괜찮으세요?",
       "replace_confirm": "바꾸기"
-    }
+    },
+    "html_downgraded": "HTML 사용 권한이 없어 글자 모드로 고칩니다. 저장하면 서식이 사라집니다."
   },
   "popular": {
     "title": "인기글",
@@ -367,5 +368,8 @@
     "no_posts": "아직 글이 없습니다.",
     "etc": "기타",
     "main_link": "그룹 메인"
+  },
+  "access_denied": {
+    "list_only": "이 게시판은 목록만 볼 수 있습니다."
   }
 }

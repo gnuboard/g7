@@ -18,8 +18,6 @@
  *
  * @scenario board-list-context-round-trip
  * @axes leg=enter leg=back leg=prev leg=next
- * @effects navigation_preserves_list_query,
- *          list_return_preserves_query
  */
 import { test, expect } from '@playwright/test';
 
@@ -39,15 +37,16 @@ function queryOf(url: string): URLSearchParams {
 /**
  * 목록의 게시글 행 로케이터.
  *
- * basic 형 목록의 행은 상세 주소를 가진 링크(`<a href>` + 경로 없는 navigate)이며, 접근성 이름이
- * "번호 제목 … 작성일 조회수" 형태다. 페이지 번호 링크("1")와 구분하기 위해
- * 번호로 시작하는 이름만 고른다.
+ * basic 형 목록의 행은 카드 전체를 덮는 빈 링크이고 접근성 이름은 글 제목뿐이다. 이름으로는 다른 링크와
+ * 구분할 수 없으므로 상세 주소(`/board/{slug}/{번호}`)를 가진 링크만 고른다.
  *
  * @param page Playwright 페이지
  * @returns 행 로케이터
  */
 function postRows(page: import('@playwright/test').Page) {
-    return page.getByRole('link', { name: /^\d+\s+\S/ });
+    return page.locator(
+        ['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((d) => `a[aria-label][href^="/board/${BOARD_SLUG}/${d}"]:visible`).join(', '),
+    );
 }
 
 /**

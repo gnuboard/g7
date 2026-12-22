@@ -37,6 +37,7 @@ effects:
   - gate_ledger_complete
   - read_change_announced_per_board
   - public_cache_tags_flushed
+  - gate_denial_names_route_permission
 
 test_files:
   - modules/_bundled/sirsoft-board/tests/Feature/BoardGroup/BoardGroupAccessGateTest.php

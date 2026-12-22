@@ -2,12 +2,24 @@
   "copy": {
     "title": "Copy Board",
     "message": "Would you like to copy '{{name}}' board?",
-    "info_copied": "Settings, permissions, and the manager list are copied together.",
-    "info_excluded": "Posts and comments are not copied.",
+    "info_copied": "Settings, permissions, the manager list, categories, post templates, and extra field definitions are copied together.",
     "info_slug": "Check the new slug in the form before saving.",
+    "info_not_copied": "Reactions, scraps, reports, and view counts are not copied.",
     "new_slug_label": "New Slug",
     "new_slug_placeholder": "e.g., notice-copy",
-    "confirm": "Copy"
+    "confirm": "Copy",
+    "scope_label": "Copy scope",
+    "mode_settings": "Settings only",
+    "mode_settings_hint": "Posts and comments are not copied.",
+    "mode_with_posts": "Settings and post data",
+    "mode_with_posts_hint": "Posts, comments, and attachments are copied too. The new board stays inactive until copying finishes.",
+    "summary": "{{posts}} posts · {{comments}} comments · {{attachments}} attachments ({{size}})",
+    "summary_loading": "Checking the size of the source board…",
+    "summary_failed": "Could not check the size of the source board. Close this window and try again.",
+    "with_posts_locked": "You cannot copy post data because you do not have full view permission on the source board",
+    "category_cleared": "Posts in a category missing from the category list are copied without a category: {{categories}}",
+    "secret_skipped": "With secret mode set to disabled, threads that contain a secret post are not copied (including their replies and comments).",
+    "sync_notice": "This site runs without a queue worker (sync). With many posts, saving takes a long time, so keep a queue worker (php artisan queue:work) running."
   },
   "delete": {
     "title": "Delete Board",

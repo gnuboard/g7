@@ -140,7 +140,7 @@
                             "props": {
                                 "type": "checkbox",
                                 "aria-label": "$t:sirsoft-ecommerce.admin.exhibition.filter.status",
-                                "className": "{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2' : 'ecommerce:hidden ecommerce-hidden'}}",
+                                "className": "{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2 ecommerce:mt-0.5' : 'ecommerce:hidden ecommerce-hidden'}}",
                                 "checked": "{{(_local.visibleFilters || []).includes('status')}}"
                             }
                         },
@@ -249,7 +249,7 @@
                             "props": {
                                 "type": "checkbox",
                                 "aria-label": "$t:sirsoft-ecommerce.admin.exhibition.filter.visibility",
-                                "className": "{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2' : 'ecommerce:hidden ecommerce-hidden'}}",
+                                "className": "{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2 ecommerce:mt-0.5' : 'ecommerce:hidden ecommerce-hidden'}}",
                                 "checked": "{{(_local.visibleFilters || []).includes('visibility')}}"
                             }
                         },
@@ -358,7 +358,7 @@
                             "props": {
                                 "type": "checkbox",
                                 "aria-label": "$t:sirsoft-ecommerce.admin.exhibition.filter.after_end",
-                                "className": "{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2' : 'ecommerce:hidden ecommerce-hidden'}}",
+                                "className": "{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2 ecommerce:mt-0.5' : 'ecommerce:hidden ecommerce-hidden'}}",
                                 "checked": "{{(_local.visibleFilters || []).includes('afterEnd')}}"
                             }
                         },

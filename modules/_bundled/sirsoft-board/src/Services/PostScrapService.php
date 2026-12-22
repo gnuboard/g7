@@ -153,8 +153,8 @@ class PostScrapService
     /**
      * 회원의 스크랩 목록을 최근 스크랩순으로 조회합니다.
      *
-     * 담은 뒤 읽기 권한을 잃은 게시판의 스크랩은 뺀다 — 「내가 댓글 단 글」과 같은 판정
-     * ({@see BoardService::getUnreadableActiveBoardIds()})을 쓴다.
+     * 담은 뒤 목록 보기 권한을 잃은 게시판의 스크랩은 뺀다(1.3.4 — 행은 목록 판정) — 「내가 댓글 단 글」과 같은 판정
+     * ({@see BoardService::getUnlistableActiveBoardIds()})을 쓴다.
      * 개수 배지는 이 응답의 `pagination.total` 을 그대로 읽으므로 목록과 숫자가 함께 맞는다.
      *
      * @param  int  $userId  회원 ID
@@ -169,7 +169,7 @@ class PostScrapService
         ?string $search = null,
         string $searchField = PostScrapRepositoryInterface::SEARCH_FIELD_DEFAULT
     ): LengthAwarePaginator {
-        $excludedBoardIds = $this->boardService->getUnreadableActiveBoardIds();
+        $excludedBoardIds = $this->boardService->getUnlistableActiveBoardIds();
 
         $bodyScope = $search !== null && trim($search) !== '' ? $this->boardService->myListBodySearchScope() : null;
 

@@ -275,6 +275,10 @@ return [
 
     // Post validation
     'post' => [
+        // 본문 HTML 사용 권한(1.3.4, posts.use-html)
+        'content_mode' => [
+            'html_denied' => 'You do not have permission to use HTML',
+        ],
         'search_field' => [
             'in' => 'Invalid search target.',
         ],
@@ -406,6 +410,7 @@ return [
         'allow_post_template_choice' => 'Allow Members to Pick a Template',
         // Source board id echoed back by the copy form (used to clone templates)
         'copy_from_board_id' => 'Source Board to Copy',
+        'copy_mode' => 'Copy Scope',
     ],
 
     // Board post templates
@@ -870,11 +875,14 @@ return [
             ],
         ],
         'posts' => [
-            'read' => 'View Posts',
+            'list' => 'View List',
+            'read' => 'Read Posts',
             'write' => 'Create Posts',
+            'write-reply' => 'Write Replies',
             'read-secret' => 'View Secret Posts',
             'write-notice' => 'Create Notice Posts',
             'write-link' => 'Add Links',
+            'use-html' => 'Use HTML',
         ],
         'comments' => [
             'read' => 'View Comments',

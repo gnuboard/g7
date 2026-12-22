@@ -5,7 +5,7 @@
 <partial description="템플릿 강제 활성화 확인 모달" editor_label="$t:admin.modal_label.admin_template_list.template_force_activate_modal">
   <modal data-type="composite" data-ref="template_force_activate_modal" title="$t:admin.templates.modals.activate_warning_title" size="sm">
     <div class="py-2">
-      <div class="alert-warning">
+      <div class="alert-warning items-start">
         <icon name="warning" class="text-xl text-yellow-700 dark:text-yellow-500 flex-shrink-0 mt-0.5"/>
         <div>
           <p class="text-warning-soft">$t:admin.templates.modals.activate_warning_message</p>
@@ -36,7 +36,7 @@
         </div>
       </div>
       <p class="mt-4 text-label">$t:admin.templates.modals.force_activate_description</p>
-      <div data-ref="force_activate_503_warning" class="alert-warning mt-3">
+      <div data-ref="force_activate_503_warning" class="alert-warning mt-3 items-start">
         <icon name="warning" class="text-xl text-yellow-700 dark:text-yellow-500 flex-shrink-0 mt-0.5"/>
         <div>
           <p data-if="{{(_global.activateWarningData?.template_type ?? _global.selectedTemplate?.type) !== 'admin'}}" class="text-warning-soft">$t:admin.templates.force_activate.warning_user_503</p>

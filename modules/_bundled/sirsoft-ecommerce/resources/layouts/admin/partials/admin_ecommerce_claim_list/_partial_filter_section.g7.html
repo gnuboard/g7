@@ -329,7 +329,7 @@ $t:sirsoft-ecommerce.admin.claim.filter.claim_status</span>
       <div data-ref="faultType_filter_row" data-slot="{{(_local.visibleFilters || []).includes('faultType') ? 'basic_filters' : 'detail_filters'}}" data-slot-order="4" data-if="{{(query.type || 'exchange') !== 'cancel'}}" class="ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-start">
         <responsive on="portable" class="ecommerce:flex ecommerce:gap-2 ecommerce:flex-col ecommerce:items-start"/>
         <!-- 편집모드 체크박스 — faultType -->
-        <input type="checkbox" aria-label="$t:sirsoft-ecommerce.admin.claim.filter.fault_type" class="{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2' : 'ecommerce:hidden ecommerce-hidden'}}" checked="{{(_local.visibleFilters || []).includes('faultType')}}">
+        <input type="checkbox" aria-label="$t:sirsoft-ecommerce.admin.claim.filter.fault_type" class="{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2 ecommerce:mt-0.5' : 'ecommerce:hidden ecommerce-hidden'}}" checked="{{(_local.visibleFilters || []).includes('faultType')}}">
           <on type="change">
             <set-state target="_local" visibleFilters="{{(_local.visibleFilters || []).includes('faultType') ? (_local.visibleFilters || []).filter(f => f !== 'faultType') : [...(_local.visibleFilters || []), 'faultType']}}"/>
           </on>
@@ -371,7 +371,7 @@ $t:sirsoft-ecommerce.admin.claim.filter.fault_type</span>
       <div data-ref="chargeMethod_filter_row" data-slot="{{(_local.visibleFilters || []).includes('chargeMethod') ? 'basic_filters' : 'detail_filters'}}" data-slot-order="5" data-if="{{(query.type || 'exchange') === 'exchange' || (query.type || 'exchange') === 'return'}}" class="ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-start">
         <responsive on="portable" class="ecommerce:flex ecommerce:gap-2 ecommerce:flex-col ecommerce:items-start"/>
         <!-- 편집모드 체크박스 — chargeMethod -->
-        <input type="checkbox" aria-label="$t:sirsoft-ecommerce.admin.claim.filter.charge_method" class="{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2' : 'ecommerce:hidden ecommerce-hidden'}}" checked="{{(_local.visibleFilters || []).includes('chargeMethod')}}">
+        <input type="checkbox" aria-label="$t:sirsoft-ecommerce.admin.claim.filter.charge_method" class="{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2 ecommerce:mt-0.5' : 'ecommerce:hidden ecommerce-hidden'}}" checked="{{(_local.visibleFilters || []).includes('chargeMethod')}}">
           <on type="change">
             <set-state target="_local" visibleFilters="{{(_local.visibleFilters || []).includes('chargeMethod') ? (_local.visibleFilters || []).filter(f => f !== 'chargeMethod') : [...(_local.visibleFilters || []), 'chargeMethod']}}"/>
           </on>
@@ -490,7 +490,7 @@ $t:sirsoft-ecommerce.admin.claim.filter.amount</span>
       <div data-ref="chargePaymentMethod_filter_row" data-slot="{{(_local.visibleFilters || []).includes('chargePaymentMethod') ? 'basic_filters' : 'detail_filters'}}" data-slot-order="9" data-if="{{(query.type || 'exchange') === 'exchange' || (query.type || 'exchange') === 'return'}}" class="ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-start">
         <responsive on="portable" class="ecommerce:flex ecommerce:gap-2 ecommerce:flex-col ecommerce:items-start"/>
         <!-- 편집모드 체크박스 — chargePaymentMethod -->
-        <input type="checkbox" aria-label="$t:sirsoft-ecommerce.admin.claim.filter.charge_payment_method" class="{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2' : 'ecommerce:hidden ecommerce-hidden'}}" checked="{{(_local.visibleFilters || []).includes('chargePaymentMethod')}}">
+        <input type="checkbox" aria-label="$t:sirsoft-ecommerce.admin.claim.filter.charge_payment_method" class="{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2 ecommerce:mt-0.5' : 'ecommerce:hidden ecommerce-hidden'}}" checked="{{(_local.visibleFilters || []).includes('chargePaymentMethod')}}">
           <on type="change">
             <set-state target="_local" visibleFilters="{{(_local.visibleFilters || []).includes('chargePaymentMethod') ? (_local.visibleFilters || []).filter(f => f !== 'chargePaymentMethod') : [...(_local.visibleFilters || []), 'chargePaymentMethod']}}"/>
           </on>
@@ -516,7 +516,8 @@ $t:sirsoft-ecommerce.admin.claim.filter.charge_payment_method</span>
       <div data-ref="claimFlags_filter_row" data-slot="{{(_local.visibleFilters || []).includes('claimFlags') ? 'basic_filters' : 'detail_filters'}}" data-slot-order="10" data-if="{{(query.type || 'exchange') !== 'cancel'}}" class="ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-start">
         <responsive on="portable" class="ecommerce:flex ecommerce:gap-2 ecommerce:flex-col ecommerce:items-start"/>
         <!-- 편집모드 체크박스 — claimFlags -->
-        <input type="checkbox" aria-label="$t:sirsoft-ecommerce.admin.claim.filter.claim_flags" class="{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2' : 'ecommerce:hidden ecommerce-hidden'}}" checked="{{(_local.visibleFilters || []).includes('claimFlags')}}">
+        <input type="checkbox" aria-label="$t:sirsoft-ecommerce.admin.claim.filter.claim_flags" class="{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2 ecommerce:mt-3' : 'ecommerce:hidden ecommerce-hidden'}}" checked="{{(_local.visibleFilters || []).includes('claimFlags')}}">
+          <responsive on="portable" class="{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2' : 'ecommerce:hidden ecommerce-hidden'}}"/>
           <on type="change">
             <set-state target="_local" visibleFilters="{{(_local.visibleFilters || []).includes('claimFlags') ? (_local.visibleFilters || []).filter(f => f !== 'claimFlags') : [...(_local.visibleFilters || []), 'claimFlags']}}"/>
           </on>

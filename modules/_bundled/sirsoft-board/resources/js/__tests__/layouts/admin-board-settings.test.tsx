@@ -1747,9 +1747,12 @@ describe('_bulk_apply_modal.json - 일괄 적용 확인 모달', () => {
         // body는 _global.bulkApplySnapshot을 사용
         expect(bulkApiCall.params.body).toContain('bulkApplySnapshot');
 
-        // bulk-apply onSuccess: 공통(진행해제) + 성공분기(if !rolled_back) 4개 + 범위 밖 건너뜀 경고(1.3.4, 건너뛴 게시판이 있을 때만) 1개
-        // + 롤백분기(if rolled_back) 2개 = 8개
-        expect(bulkApiCall.onSuccess).toHaveLength(8);
+        // bulk-apply onSuccess: 공통(진행해제) + 성공분기(if !rolled_back) 4개 + 건너뜀 경고(1.3.4 — 범위 밖·복사 중, 건너뛴 게시판이 있을 때만) 2개
+        // + 롤백분기(if rolled_back) 2개 = 9개
+        expect(bulkApiCall.onSuccess).toHaveLength(9);
+        const copyingToast = asArray(bulkApiCall?.onSuccess).find((a: any) => String(a.params?.message ?? '').includes('skipped_copying'));
+        expect(copyingToast?.params?.type).toBe('warning');
+        expect(copyingToast?.if).toContain("reason === 'copying'");
         const skippedToast = asArray(bulkApiCall?.onSuccess).find((a: any) => String(a.params?.message ?? '').includes('skipped_scope'));
         expect(skippedToast?.params?.type).toBe('warning');
         expect(skippedToast?.if).toContain('!response?.data?.rolled_back');

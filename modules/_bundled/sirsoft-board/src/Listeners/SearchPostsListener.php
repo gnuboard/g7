@@ -7,6 +7,7 @@ use App\Search\SearchCategoryPayload;
 use App\Search\SearchHighlighter;
 use Illuminate\Support\Facades\Log;
 use Modules\Sirsoft\Board\DisplayName\BoardDisplayNames;
+use Modules\Sirsoft\Board\Models\Post;
 use Modules\Sirsoft\Board\Services\BoardService;
 use Modules\Sirsoft\Board\Services\PostService;
 use Modules\Sirsoft\Board\Support\BoardReadGate;
@@ -111,9 +112,10 @@ class SearchPostsListener implements HookListenerInterface
                 ! empty($boardSlug) ? $boardSlug : null
             );
 
-            // 게시판별 읽기 권한 필터링 — 권한 없는 게시판·그룹 접근 제한 게시판 제외(판정은 BoardReadGate 한 곳)
+            // 게시판별 목록 보기 권한 필터링 — 권한 없는 게시판·그룹 접근 제한 게시판 제외(판정은 BoardReadGate 한 곳).
+            // 검색 결과 행은 목록 판정이고, 본문으로 걸리는지·미리보기는 글 읽기 판정이다(1.3.4 S9)
             $user = $context['user'] ?? null;
-            $boards = $boards->filter(fn ($board) => BoardReadGate::canRead($board, $user));
+            $boards = $boards->filter(fn ($board) => BoardReadGate::canList($board, $user));
 
             if ($boards->isEmpty()) {
                 return $isRelevantTab ? $results : $this->withEmptyPostsResult($results);
@@ -122,7 +124,7 @@ class SearchPostsListener implements HookListenerInterface
             if (! $isRelevantTab) {
                 // 배지를 그리지 않는 화면은 건수 자체를 요청하지 않는다 — 그 경우 집계를 생략한다.
                 return ($context['include_inactive_counts'] ?? true)
-                    ? $this->withCountOnlyResult($results, $boards, $q, BoardReadScope::resolve($boards, $user))
+                    ? $this->withCountOnlyResult($results, $boards, $q, $this->searchScope($boards, $user))
                     : $this->withEmptyPostsResult($results);
             }
 
@@ -224,7 +226,7 @@ class SearchPostsListener implements HookListenerInterface
         $boardIds = collect($boards)->pluck('id')->all();
         // 읽기 권한의 스코프(본인만·소유역할)는 게시판마다 다르므로 저장소가 게시판별 작성자 조건으로 건다 —
         // 보유만 보면 「본인 글만」 회원에게 남의 글 제목·본문 미리보기가 검색 결과로 나간다.
-        $readScope = BoardReadScope::resolve($boards, $context['user'] ?? null);
+        $readScope = $this->searchScope($boards, $context['user'] ?? null);
         // available_boards(필터 드롭다운)는 검색 결과 필터와 동일하게 읽기 권한을 통과한
         // 게시판만 담는다 — 권한 없는 게시판이 필터 목록으로 노출되지 않도록 컨텍스트 사용자를 전달.
         $extra = ['available_boards' => $this->boardService->getActiveBoardsListForFilter($context['user'] ?? null)];
@@ -324,6 +326,31 @@ class SearchPostsListener implements HookListenerInterface
         return $response;
     }
 
+    /**
+     * 검색 쿼리에 걸 범위 명세를 만듭니다 (1.3.4 S9).
+     *
+     * 행 범위는 목록 보기 권한(posts.list)의 범위(본인만·소유역할)다. 글 읽기 권한이 없는 게시판은 `title_only` 로 실어
+     * 저장소가 그 게시판 글을 제목으로만 걸게 한다(본문 FULLTEXT 로 걸리면 본문 내용을 추측할 수 있다).
+     *
+     * @param  iterable<Board>  $boards  목록을 볼 수 있는 게시판
+     * @param  mixed  $user  열람자
+     * @return array<string, mixed> 범위 명세 (BoardReadScope::resolve() + title_only)
+     */
+    private function searchScope(iterable $boards, $user): array
+    {
+        $spec = BoardReadScope::resolve($boards, $user, 'posts.list');
+        $spec['title_only'] = collect($boards)
+            ->reject(fn ($board) => BoardReadGate::canRead($board, $user))
+            ->pluck('id')
+            ->map(fn ($id) => (int) $id)
+            ->values()
+            ->all();
+        // 본문 매칭은 글 읽기 범위 안의 글만(목록 범위보다 좁을 수 있다 — 읽기=본인 글만 등)
+        $spec['body_read'] = BoardReadScope::resolve($boards, $user, 'posts.read');
+
+        return $spec;
+    }
+
     // ─── 프레젠테이션 유틸리티 ────────────────────────────
 
     /**
@@ -336,7 +363,10 @@ class SearchPostsListener implements HookListenerInterface
     private function formatPostResult(object $post, string $keyword): array
     {
         $contentMode = $post->content_mode ?? 'text';
-        $contentPreview = $this->extractContentPreview($post->content, $keyword, 150, $contentMode);
+        // 글 읽기 권한·범위가 없는 글은 미리보기를 싣지 않는다(1.3.4 — 목록 보기만이면 제목만)
+        $contentPreview = $post instanceof Post && $post->board !== null && ! BoardReadGate::canOpen($post->board, $post)
+            ? ''
+            : $this->extractContentPreview($post->content, $keyword, 150, $contentMode);
         $boardSlug = $post->board?->slug ?? '';
 
         // 하이라이트 필드는 소비 측이 HTML 로 렌더하므로, 공유 헬퍼가 원문을 이스케이프한 뒤

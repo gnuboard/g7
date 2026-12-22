@@ -17,9 +17,11 @@
     },
     "children": [
         {
-            "comment": "목록으로 버튼 — 상세 URL 에 실린 목록 상태(category/search/page/del/filters)를 그대로 목록으로 복귀 (45-1). shrink-0: 게시판명이 길어도 눌리지 않는다.",
+            "comment": "목록으로 버튼 — 목록 보기 권한(can_list)이 없으면 그리지 않는다(글 읽기만 받은 회원). 상세 URL 에 실린 목록 상태(category/search/page/del/filters)를 그대로 목록으로 복귀 (45-1). shrink-0: 게시판명이 길어도 눌리지 않는다.",
+            "id": "nav_list_button",
             "type": "basic",
             "name": "A",
+            "if": "{{post?.data?.abilities?.can_list !== false}}",
             "actions": [
                 {
                     "type": "click",

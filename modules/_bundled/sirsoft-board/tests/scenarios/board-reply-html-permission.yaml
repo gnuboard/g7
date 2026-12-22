@@ -1,0 +1,55 @@
+feature: 답변글 작성·HTML 사용 권한
+
+description: |
+  답변은 `posts.write-reply` 로, 새 글은 `posts.write` 로 판정한다. 회원인 원글 작성자는 답변 권한이 없어도 자기 글 묶음에
+  답변할 수 있다. 공지에는 답변할 수 없다(폼 데이터 단계에서 403). HTML 본문 저장은 `posts.use-html` 이 있어야 하고(없으면
+  422 `content_mode`), 수정은 요청의 `content_mode` 가 먼저고 없으면 저장된 글의 모드다. 폼 데이터는 권한 없는 작성자의 HTML 글을 글자로 내리고
+  `html_downgraded` 를 싣는다. 저장되는 HTML 은 script·on*·javascript: 를 걷어 낸다. 관리자 글쓰기 화면은 권한이 없으면
+  글자 편집기를 그리고, 권한 탭의 설명은 역할 입력칸 아래에 둔다(D17).
+
+axes:
+  surface: [store, update, modify, form_data, post_ability, admin_post_form, board_form_permissions, board_settings_permissions]
+  access: [allowed, denied]
+
+exclusions:
+  - surface: board_form_permissions
+    reason: "권한 탭은 판정이 아니라 배치(설명 위치·안내 줄)만 본다 — access 축이 성립하지 않는다"
+  - surface: board_settings_permissions
+    reason: "기본 권한 탭은 배치만 본다"
+
+effects:
+  - write_without_write_reply_cannot_reply
+  - write_reply_without_write_can_reply_only
+  - root_author_can_reply_without_write_reply
+  - notice_cannot_be_replied
+  - html_store_requires_use_html
+  - html_store_is_sanitized
+  - update_uses_stored_mode
+  - form_data_downgrades_html_post
+  - admin_post_form_text_editor_without_html_permission
+  - admin_post_form_html_downgraded_alert
+  - permission_desc_below_taginput
+  - permission_tab_list_read_notice
+  - permission_tab_new_key_labels
+  - admin_reply_form_guard_blocks_unreplyable_parent
+  - user_reply_form_blocks_depth_exceeded
+  - reply_truth_table_three_paths_agree
+  - guest_root_has_no_author_exception
+  - reply_rules_apply_after_permission
+  - admin_html_store_requires_use_html_or_manage
+  - html_template_downgraded_without_permission
+  - ckeditor_formatting_survives_sanitize
+  - text_mode_store_not_sanitized
+  - stored_posts_unchanged_by_sanitize
+  - html_downgrade_keeps_block_boundaries
+  - reply_form_parent_body_requires_read
+  - edit_form_body_requires_read
+  - update_checks_effective_mode
+  - replier_can_modify_own_reply
+
+test_files:
+  - modules/_bundled/sirsoft-board/tests/Feature/Reply/ReplyPermissionTest.php
+  - modules/_bundled/sirsoft-board/tests/Feature/Html/HtmlPermissionTest.php
+  - modules/_bundled/sirsoft-board/resources/js/__tests__/layouts/admin-board-split-permissions.test.ts
+  - modules/_bundled/sirsoft-board/tests/Feature/Reply/AdminReplyFormGuardTest.php
+  - modules/_bundled/sirsoft-board/tests/Feature/Html/PostBodyHtmlSanitizeTest.php

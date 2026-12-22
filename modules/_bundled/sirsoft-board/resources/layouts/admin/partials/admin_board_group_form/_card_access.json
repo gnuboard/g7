@@ -245,7 +245,7 @@
                     "type": "basic",
                     "name": "Div",
                     "props": {
-                        "className": "board-alert-info board:text-xs"
+                        "className": "board-alert-info board:text-xs board:items-start"
                     },
                     "children": [
                         {

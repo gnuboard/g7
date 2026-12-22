@@ -172,7 +172,7 @@
           <div class="board:flex board:flex-col board:gap-2">
             <div data-each="reactionType, reactionIdx in {{reactionTypes?.data?.reaction_types ?? []}}">
               <label class="board-flex-center board:gap-2 board:cursor-pointer">
-                <input type="checkbox" class="board-checkbox-aligned" disabled="{{_computed.isReadOnly}}" checked="{{(_local.form?.active_reaction_types ?? []).includes(reactionType.code)}}">
+                <input type="checkbox" class="board-checkbox board:flex-shrink-0" disabled="{{_computed.isReadOnly}}" checked="{{(_local.form?.active_reaction_types ?? []).includes(reactionType.code)}}">
                   <on type="change">
                     <!-- 사용 반응 유형 토글 — 코드 배열에 넣고 빼며 새 배열로 갈아 끼운다(제자리 수정은 변경 감지를 비껴간다) -->
                     <set-state target="local" form.active_reaction_types="{{(_local.form?.active_reaction_types ?? []).includes(reactionType.code) ? (_local.form?.active_reaction_types ?? []).filter(c => c !== reactionType.code) : [...(_local.form?.active_reaction_types ?? []), reactionType.code]}}" :hasChanges="true"/>
@@ -245,7 +245,7 @@
                 <!-- IP 표시를 끄면 이 줄은 눌러도 반응하지 않는다 — 꺼진 것이 눈에 보이게 라벨까지 함께 흐리고 커서를 바꾼다
                   (실측 2026-12-03: disabled 만 두면 opacity 1·cursor pointer 라 누를 수 있는 것처럼 보였다). -->
                 <label class="board-flex-center board:gap-2 {{(_computed.isReadOnly || _local.form?.use_ip_view !== true) ? 'board:opacity-50 board:cursor-not-allowed' : 'board:cursor-pointer'}}">
-                  <input type="checkbox" class="board-checkbox-aligned board:disabled:cursor-not-allowed" data-testid="board-form-ip-view-target-{{ipTarget}}" disabled="{{_computed.isReadOnly || _local.form?.use_ip_view !== true}}" checked="{{(_local.form?.ip_view_targets ?? ['post', 'reply', 'comment']).includes(ipTarget)}}">
+                  <input type="checkbox" class="board-checkbox board:flex-shrink-0 board:disabled:cursor-not-allowed" data-testid="board-form-ip-view-target-{{ipTarget}}" disabled="{{_computed.isReadOnly || _local.form?.use_ip_view !== true}}" checked="{{(_local.form?.ip_view_targets ?? ['post', 'reply', 'comment']).includes(ipTarget)}}">
                     <on type="change">
                       <!-- 보여 줄 자리 넣고 빼기 — 이미 있으면 뺀 새 배열, 없으면 더한 새 배열로 갈아 끼운다 -->
                       <set-state target="local" form.ip_view_targets="{{(_local.form?.ip_view_targets ?? ['post', 'reply', 'comment']).includes(ipTarget) ? (_local.form?.ip_view_targets ?? ['post', 'reply', 'comment']).filter(t => t !== ipTarget) : [...(_local.form?.ip_view_targets ?? ['post', 'reply', 'comment']), ipTarget]}}" :hasChanges="true"/>

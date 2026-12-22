@@ -9,7 +9,7 @@
       <div class="flex-1 overflow-y-auto min-h-0 pr-2">
         <div data-if="{{!language_pack_detail?.data}}" class="p-8 text-center text-muted">$t:admin.language_packs.modal.detail.loading</div>
         <div data-if="{{language_pack_detail?.data}}" class="row-stack">
-          <div data-ref="built_in_notice" data-if="{{language_pack_detail?.data?.source_type === 'built_in'}}" class="alert-info">
+          <div data-ref="built_in_notice" data-if="{{language_pack_detail?.data?.source_type === 'built_in'}}" class="alert-info items-start">
             <icon name="fas fa-info-circle" class="text-xl text-blue-600 dark:text-blue-400 flex-shrink-0 mt-0.5"/>
             <div>
               <p class="text-sm font-medium text-info-soft">$t:admin.language_packs.modal.detail.built_in_title</p>

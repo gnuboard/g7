@@ -35,10 +35,23 @@
     "group_all": "All groups",
     "group_by": "Group boards by group",
     "open_group_main": "Open group main",
-    "group_scoped_notice": "You are signed in as a group admin. Only boards in the groups you manage are listed. Changing groups, reordering and creating boards are done by a super admin."
+    "group_scoped_notice": "You are signed in as a group admin. Only boards in the groups you manage are listed. Changing groups, reordering and creating boards are done by a super admin.",
+    "copy_badge": "Copying",
+    "copy_badge_label": "Board copy progress",
+    "copy_failed_band": "Copying \"{{name}}\" failed: {{reason}} The copied board and its files were deleted.",
+    "copy_failed_band_left_behind": "Copying \"{{name}}\" failed: {{reason}} The copied board could not be deleted. Delete it from the list.",
+    "copy_failed_reason": {
+      "source_deleted": "The source board was deleted.",
+      "stalled": "Copying stopped because it made no progress for over 30 minutes. Check that the queue worker is running.",
+      "copy_error": "An error occurred while copying (a file could not be copied).",
+      "queue_error": "The copy job could not be started. Check the queue settings."
+    },
+    "copy_dismiss": "Close",
+    "copy_locked_menu": "You cannot edit, delete, or copy this board until copying finishes."
   },
   "create": {
-    "title": "Create Board"
+    "title": "Create Board",
+    "copy_band": "You are creating a new board by copying \"{{name}}\". Check the new slug before saving."
   },
   "edit": {
     "title": "Edit Board"

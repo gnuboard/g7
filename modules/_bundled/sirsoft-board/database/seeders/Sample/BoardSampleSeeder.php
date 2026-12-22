@@ -100,6 +100,8 @@ class BoardSampleSeeder extends Seeder implements TranslatableSeederInterface
             // 기본값: posts_write = ['admin', 'user'] → user 제거 (관리자만 글쓰기)
             'permissions' => [
                 'posts_write' => ['roles' => ['admin']],
+                'posts_write-reply' => ['roles' => ['admin']],
+                'posts_use-html' => ['roles' => ['admin']],
             ],
         ],
 
@@ -150,6 +152,8 @@ class BoardSampleSeeder extends Seeder implements TranslatableSeederInterface
             // 기본값: posts_write = ['admin', 'user'] → guest 추가 (비회원도 글쓰기/댓글)
             'permissions' => [
                 'posts_write' => ['roles' => ['admin', 'user', 'guest']],
+                'posts_write-reply' => ['roles' => ['admin', 'user', 'guest']],
+                'posts_use-html' => ['roles' => ['admin', 'user', 'guest']],
                 'comments_write' => ['roles' => ['admin', 'user', 'guest']],
             ],
         ],
@@ -221,6 +225,8 @@ class BoardSampleSeeder extends Seeder implements TranslatableSeederInterface
             // 기본값: posts_write = ['admin', 'user'] → user 제거 (관리자만 등록)
             'permissions' => [
                 'posts_write' => ['roles' => ['admin']],
+                'posts_write-reply' => ['roles' => ['admin']],
+                'posts_use-html' => ['roles' => ['admin']],
             ],
         ],
 
@@ -302,8 +308,9 @@ class BoardSampleSeeder extends Seeder implements TranslatableSeederInterface
             'active_reaction_types' => ['like'],
             // 금지어: 모듈 기본 목록 대신 스팸 특화 커스텀
             'blocked_keywords' => ['스팸', 'advertisement'],
-            // 기본값: posts.read = ['admin', 'user', 'guest'] → guest 제거 (비회원 읽기 차단)
+            // 기본값: posts.list·posts.read = ['admin', 'user', 'guest'] → guest 제거 (비회원 목록·읽기 차단)
             'permissions' => [
+                'posts_list' => ['roles' => ['admin', 'user']],
                 'posts_read' => ['roles' => ['admin', 'user']],
                 'comments_read' => ['roles' => ['admin', 'user']],
                 'attachments_download' => ['roles' => ['admin', 'user']],
@@ -341,6 +348,8 @@ class BoardSampleSeeder extends Seeder implements TranslatableSeederInterface
             // 기본값: posts_write = ['admin', 'user'] → guest 추가 (비회원도 문의 가능)
             'permissions' => [
                 'posts_write' => ['roles' => ['admin', 'user', 'guest']],
+                'posts_write-reply' => ['roles' => ['admin', 'user', 'guest']],
+                'posts_use-html' => ['roles' => ['admin', 'user', 'guest']],
                 'attachments_upload' => ['roles' => ['admin', 'user', 'guest']],
             ],
         ],

@@ -34,7 +34,7 @@
         <icon name="triangle-exclamation" class="board:text-amber-600 board:dark:text-amber-400 board:flex-shrink-0" size="sm"/>
         <span class="board:text-xs board-tone-warning">{{$t('sirsoft-board.admin.groups.form.boards_release_notice', {boards: (_local.form?.boards ?? []).filter(b =&gt; !(_local.form?.board_ids ?? []).map(Number).includes(Number(b.id))).map(b =&gt; b.name).join(', ')})}}</span>
       </div>
-      <div class="board-alert-info board:text-xs">
+      <div class="board-alert-info board:text-xs board:items-start">
         <icon name="fa-solid fa-circle-info" class="board:mt-0.5 board:shrink-0"/>
         <span class="board:leading-relaxed">$t:sirsoft-board.admin.groups.form.boards_rules_notice</span>
       </div>

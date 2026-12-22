@@ -458,7 +458,7 @@
                         "props": {
                             "id": "hero_form_errors",
                             "role": "alert",
-                            "className": "hs-alert-danger"
+                            "className": "hs-alert-danger hs:items-start"
                         },
                         "children": [
                             {

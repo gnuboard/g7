@@ -1074,27 +1074,7 @@
       "header_user": "ユーザー",
       "header_guest": "非会員",
       "select_permissions": "権限を選択してください",
-      "select_roles": "ロールを選択してください",
-      "permissions": {
-        "admin.posts.read": "投稿閲覧",
-        "admin.posts.write": "投稿作成/編集/削除",
-        "admin.posts.read-secret": "非公開投稿閲覧",
-        "admin.comments.read": "コメント閲覧",
-        "admin.comments.write": "コメント作成/編集/削除",
-        "admin.attachments.upload": "ファイルアップロード/削除",
-        "admin.attachments.download": "ファイルダウンロード",
-        "admin.manage": "掲示板管理",
-        "posts.read": "投稿閲覧",
-        "posts.write": "投稿作成/編集/削除",
-        "posts.read-secret": "非公開投稿閲覧",
-        "comments.read": "コメント閲覧",
-        "comments.write": "コメント作成/編集/削除",
-        "attachments.upload": "ファイルアップロード/削除",
-        "attachments.download": "ファイルダウンロード",
-        "manager": "掲示板管理",
-        "posts.write-notice": "お知らせ登録",
-        "posts.write-link": "リンク入力"
-      }
+      "select_roles": "ロールを選択してください"
     },
     "notification_channels": {
       "channel_mail": "メール",

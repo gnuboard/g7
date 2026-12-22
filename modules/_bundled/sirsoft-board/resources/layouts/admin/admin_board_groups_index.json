@@ -673,7 +673,7 @@
                         "type": "basic",
                         "name": "Div",
                         "props": {
-                            "className": "board-alert-info board:mt-4 board:text-xs"
+                            "className": "board-alert-info board:mt-4 board:text-xs board:items-start"
                         },
                         "children": [
                             {

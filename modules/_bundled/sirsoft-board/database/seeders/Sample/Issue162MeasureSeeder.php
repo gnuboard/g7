@@ -115,6 +115,8 @@ class Issue162MeasureSeeder extends Seeder
                 'secret_mode' => 'enabled',
                 'permissions' => [
                     'posts_write' => ['roles' => ['admin', 'user', 'guest']],
+                    'posts_write-reply' => ['roles' => ['admin', 'user', 'guest']],
+                    'posts_use-html' => ['roles' => ['admin', 'user', 'guest']],
                     'attachments_upload' => ['roles' => ['admin', 'user', 'guest']],
                 ],
                 'content_media_policy' => [
@@ -138,6 +140,7 @@ class Issue162MeasureSeeder extends Seeder
                 'name' => ['ko' => self::MARKER.' 회원 전용 읽기', 'en' => self::MARKER.' Members only'],
                 'use_file_upload' => true,
                 'permissions' => [
+                    'posts_list' => ['roles' => ['admin', 'user']],
                     'posts_read' => ['roles' => ['admin', 'user']],
                     'posts_write' => ['roles' => ['admin', 'user']],
                     'attachments_upload' => ['roles' => ['admin', 'user']],

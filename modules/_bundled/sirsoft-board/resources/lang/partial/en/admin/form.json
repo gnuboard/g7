@@ -191,7 +191,7 @@
     },
     "use_rss": {
       "label": "RSS feed",
-      "hint": "When on, public posts from this board can be read in an RSS reader. Secret, blinded and deleted posts are never included. Boards that guests cannot read do not serve a feed even when this is on."
+      "hint": "When on, public posts from this board can be read in an RSS reader. Secret, blinded and deleted posts are never included. Boards whose post list guests cannot view do not serve a feed even when this is on."
     },
     "rss_url": {
       "label": "Feed address",
@@ -336,7 +336,9 @@
     "steps_description": "Steps have all permissions except board management permission.",
     "auto_role_notice": "Board manager and step roles are included as default values for each permission upon creation and can be modified below.",
     "create_mode_permissions_notice": "Role-based access control can be configured in the edit screen after creating the board. Default permissions are automatically applied during creation.",
-    "group_role_notice": "This board belongs to the group “{{group}}”, so the group admin role holds every permission. That role is managed by the group and cannot be changed here."
+    "copy_mode_permissions_notice": "Role permissions are copied from the source board. You can change them in the edit screen after saving.",
+    "group_role_notice": "This board belongs to the group “{{group}}”, so the group admin role holds every permission. That role is managed by the group and cannot be changed here.",
+    "list_read_notice": "Granting only \"View List\" shows titles in the list but posts cannot be opened. To open posts, also grant \"Read Posts\"."
   },
   "menu": {
     "manual_guide": "This board can be accessed via the paths below.",
@@ -372,6 +374,8 @@
     "requires_save": "Save the board first, then add fields.",
     "copy_notice": "{{count}} extra post fields of the original board are copied as well. Posts and their values are not copied.",
     "copy_notice_one": "{{count}} extra post field of the original board is copied as well. Posts and their values are not copied.",
+    "copy_notice_with_posts": "{{count}} extra post fields of the original board are copied, along with the values entered in its posts.",
+    "copy_notice_with_posts_one": "{{count}} extra post field of the original board is copied, along with the values entered in its posts.",
     "empty": "No fields have been added yet.",
     "list_load_failed": "Could not load the fields.",
     "reload": "Reload",
@@ -575,6 +579,7 @@
   "post_templates": {
     "title": "Post Templates",
     "description": "Templates prefilled into the post body, per board. Only one template can be the default.",
+    "copy_notice": "The source board's post templates are copied too. You can change them on the edit screen after saving.",
     "requires_save": "Save the board first. Templates can be added after saving.",
     "empty": "No templates yet.",
     "load_failed": "Could not load the templates. Please reload.",

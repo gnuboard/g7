@@ -15,22 +15,6 @@
  * 단위(PHPUnit 4건)가 viewer 별 판정을, Vitest 가 안내 블록 게이트를 고정하고, 이 spec 은 실서버에서
  * 권한 시스템·라우트 미들웨어·화면 렌더가 함께 맞물리는지를 담당한다.
  * 소유 매니페스트는 `tests/scenarios/board-secret-content-bypass-paths.yaml`(test_files 로 귀속)이다.
- *
- * @axes viewer=outsider viewer=guest viewer=post_author viewer=restricted_admin viewer=owner viewer=reporter viewer=guest_author
- * @effects outsider_gets_null_secret_comment_content,
- *          guest_gets_null_secret_comment_content,
- *          post_author_sees_secret_comments_on_own_post,
- *          secret_comment_placeholder_rendered,
- *          restricted_admin_gets_null_secret_comment_content,
- *          admin_secret_comment_placeholder_rendered,
- *          guest_public_profile_excludes_unreadable_board,
- *          owner_public_profile_not_filtered,
- *          guest_secret_post_form_data_masked_without_password,
- *          reply_form_meta_blocked_for_unreadable_secret_parent,
- *          guest_secret_post_form_meta_attachments_hidden_without_password,
- *          guest_author_form_meta_attachments_after_password,
- *          guest_secret_post_editor_waits_for_body,
- *          user_report_response_omits_target_content
  */
 import type { Page } from '@playwright/test';
 import { test, expect, authenticatePage } from '../../fixtures/board-auth';
@@ -73,7 +57,8 @@ function permissions(overrides: Record<string, string[]> = {}): Record<string, {
         'admin.posts.read': ['admin'], 'admin.posts.write': ['admin'], 'admin.posts.read-secret': ['admin'],
         'admin.comments.read': ['admin'], 'admin.comments.write': ['admin'], 'admin.attachments.upload': ['admin'],
         'admin.attachments.download': ['admin'], 'admin.manage': ['admin'],
-        'posts.read': all, 'posts.write': all, 'posts.read-secret': ['admin'], 'posts.write-notice': ['admin'],
+        'posts.list': all, 'posts.read': all, 'posts.write': all, 'posts.write-reply': all, 'posts.use-html': all,
+        'posts.read-secret': ['admin'], 'posts.write-notice': ['admin'],
         'comments.read': all, 'comments.write': all, 'attachments.upload': ['admin', 'user'],
         'attachments.download': all, manager: ['admin'], ...overrides,
     };
@@ -81,7 +66,7 @@ function permissions(overrides: Record<string, string[]> = {}): Record<string, {
 }
 
 const memberPerms = (slug: string) =>
-    ['posts.read', 'posts.write', 'comments.read', 'comments.write'].map((a) => `sirsoft-board.${slug}.${a}`);
+    ['posts.list', 'posts.read', 'posts.write', 'posts.write-reply', 'comments.read', 'comments.write'].map((a) => `sirsoft-board.${slug}.${a}`);
 
 test.describe.configure({ mode: 'serial', timeout: 120_000 });
 
@@ -113,7 +98,7 @@ test.describe('비밀 콘텐츠 게이트 우회 경로 차단 (G-2)', () => {
             use_file_upload: true, allowed_extensions: ['txt'],
         })).status).toBe(201);
         expect((await api(page, admin, 'POST', `${API}/admin/boards`, board(S2, 'disabled', {
-            'posts.read': ['user', 'admin'], 'posts.write': ['user', 'admin'],
+            'posts.list': ['user', 'admin'], 'posts.read': ['user', 'admin'], 'posts.write': ['user', 'admin'],
             'comments.read': ['user', 'admin'], 'comments.write': ['user', 'admin'],
         }))).status).toBe(201);
 

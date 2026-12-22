@@ -32,7 +32,7 @@ $t:sirsoft-ecommerce.admin.exhibition.filter.category</span>
       </div>
       <div data-ref="exhibition_status_filter_row" data-slot="{{(_local.visibleFilters || []).includes('status') ? 'basic_filters' : 'detail_filters'}}" data-slot-order="2" class="ecommerce:flex ecommerce:flex-col ecommerce:gap-2">
         <responsive on="768-" class="ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-start"/>
-        <input type="checkbox" aria-label="$t:sirsoft-ecommerce.admin.exhibition.filter.status" class="{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2' : 'ecommerce:hidden ecommerce-hidden'}}" checked="{{(_local.visibleFilters || []).includes('status')}}">
+        <input type="checkbox" aria-label="$t:sirsoft-ecommerce.admin.exhibition.filter.status" class="{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2 ecommerce:mt-0.5' : 'ecommerce:hidden ecommerce-hidden'}}" checked="{{(_local.visibleFilters || []).includes('status')}}">
           <on type="change">
             <!-- 상태 필터 노출 스위치 -->
             <set-state target="local" visibleFilters="{{(_local.visibleFilters || []).includes('status') ? (_local.visibleFilters || []).filter(f =&gt; f !== 'status') : [...(_local.visibleFilters || []), 'status']}}"/>
@@ -55,7 +55,7 @@ $t:sirsoft-ecommerce.admin.exhibition.filter.status</span>
       </div>
       <div data-ref="exhibition_visibility_filter_row" data-slot="{{(_local.visibleFilters || []).includes('visibility') ? 'basic_filters' : 'detail_filters'}}" data-slot-order="3" class="ecommerce:flex ecommerce:flex-col ecommerce:gap-2">
         <responsive on="768-" class="ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-start"/>
-        <input type="checkbox" aria-label="$t:sirsoft-ecommerce.admin.exhibition.filter.visibility" class="{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2' : 'ecommerce:hidden ecommerce-hidden'}}" checked="{{(_local.visibleFilters || []).includes('visibility')}}">
+        <input type="checkbox" aria-label="$t:sirsoft-ecommerce.admin.exhibition.filter.visibility" class="{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2 ecommerce:mt-0.5' : 'ecommerce:hidden ecommerce-hidden'}}" checked="{{(_local.visibleFilters || []).includes('visibility')}}">
           <on type="change">
             <!-- 노출 필터 노출 스위치 -->
             <set-state target="local" visibleFilters="{{(_local.visibleFilters || []).includes('visibility') ? (_local.visibleFilters || []).filter(f =&gt; f !== 'visibility') : [...(_local.visibleFilters || []), 'visibility']}}"/>
@@ -78,7 +78,7 @@ $t:sirsoft-ecommerce.admin.exhibition.filter.visibility</span>
       </div>
       <div data-ref="exhibition_after_end_filter_row" data-slot="{{(_local.visibleFilters || []).includes('afterEnd') ? 'basic_filters' : 'detail_filters'}}" data-slot-order="4" class="ecommerce:flex ecommerce:flex-col ecommerce:gap-2">
         <responsive on="768-" class="ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-start"/>
-        <input type="checkbox" aria-label="$t:sirsoft-ecommerce.admin.exhibition.filter.after_end" class="{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2' : 'ecommerce:hidden ecommerce-hidden'}}" checked="{{(_local.visibleFilters || []).includes('afterEnd')}}">
+        <input type="checkbox" aria-label="$t:sirsoft-ecommerce.admin.exhibition.filter.after_end" class="{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2 ecommerce:mt-0.5' : 'ecommerce:hidden ecommerce-hidden'}}" checked="{{(_local.visibleFilters || []).includes('afterEnd')}}">
           <on type="change">
             <!-- 종료 후 처리 필터 노출 스위치 -->
             <set-state target="local" visibleFilters="{{(_local.visibleFilters || []).includes('afterEnd') ? (_local.visibleFilters || []).filter(f =&gt; f !== 'afterEnd') : [...(_local.visibleFilters || []), 'afterEnd']}}"/>

@@ -21,6 +21,34 @@
             "text": "$t:sirsoft-board.admin.form.tabs.permissions"
         },
         {
+            "comment": "목록 보기·글 읽기 분리 안내 — 「목록 보기」만 준 역할은 글을 열 수 없다는 것을 탭 머리에서 먼저 알린다. 기본 권한 탭에는 두지 않는다(시안 A02)",
+            "id": "permissions_list_read_notice",
+            "type": "basic",
+            "name": "P",
+            "props": {
+                "data-testid": "board-form-list-read-notice",
+                "className": "board-alert-info board:mb-4 board:text-xs board:items-start"
+            },
+            "children": [
+                {
+                    "type": "basic",
+                    "name": "Icon",
+                    "props": {
+                        "name": "info-circle",
+                        "className": "board:mt-0.5 board:shrink-0"
+                    }
+                },
+                {
+                    "type": "basic",
+                    "name": "Span",
+                    "props": {
+                        "className": "board:leading-relaxed"
+                    },
+                    "text": "$t:sirsoft-board.admin.form.permissions.list_read_notice"
+                }
+            ]
+        },
+        {
             "comment": "그룹 관리자 역할(보호, C-2) — 그룹에 든 게시판은 그 그룹의 관리자 역할이 모든 권한을 가진다. 이 역할은 그룹이 넣고 빼므로 아래 역할 칸에서는 숨기고(고를 수도 없다) 여기서 사실만 알린다. 저장할 때도 그 역할은 그대로 둔다",
             "id": "permissions_group_role_notice",
             "type": "basic",
@@ -28,7 +56,7 @@
             "if": "{{!!_local.form?.board_group_id && !!(_local.form?.board_groups ?? []).find(g => String(g.id) === String(_local.form?.board_group_id))}}",
             "props": {
                 "data-testid": "board-form-group-role-notice",
-                "className": "board-alert-info board:mb-4 board:text-xs"
+                "className": "board-alert-info board:mb-4 board:text-xs board:items-start"
             },
             "children": [
                 {
@@ -373,7 +401,7 @@
                                     "props": {
                                         "className": "board:text-xs board-tone-info"
                                     },
-                                    "text": "$t:sirsoft-board.admin.form.permissions.create_mode_permissions_notice"
+                                    "text": "{{_local.form?.copy_source ? '$t:sirsoft-board.admin.form.permissions.copy_mode_permissions_notice' : '$t:sirsoft-board.admin.form.permissions.create_mode_permissions_notice'}}"
                                 }
                             ]
                         },
@@ -542,14 +570,6 @@
                                                                                         "className": "board-text-heading"
                                                                                     },
                                                                                     "text": "$t:sirsoft-board.board.permissions.{{perm?.name}}"
-                                                                                },
-                                                                                {
-                                                                                    "type": "basic",
-                                                                                    "name": "P",
-                                                                                    "props": {
-                                                                                        "className": "board-text-tertiary board:mt-0.5"
-                                                                                    },
-                                                                                    "text": "$t:sirsoft-board.board.permissions.{{perm?.name}}_desc"
                                                                                 }
                                                                             ]
                                                                         },
@@ -579,6 +599,15 @@
                                                                                 "defaultVariant": "purple",
                                                                                 "disabled": "{{_computed.isReadOnly}}"
                                                                             }
+                                                                        },
+                                                                        {
+                                                                            "comment": "권한 설명은 입력칸 아래에 둔다",
+                                                                            "type": "basic",
+                                                                            "name": "P",
+                                                                            "props": {
+                                                                                "className": "board-text-tertiary board:mt-1"
+                                                                            },
+                                                                            "text": "$t:sirsoft-board.board.permissions.{{perm?.name}}_desc"
                                                                         },
                                                                         {
                                                                             "type": "basic",
@@ -716,14 +745,6 @@
                                                                                         "className": "board-text-heading"
                                                                                     },
                                                                                     "text": "$t:sirsoft-board.board.permissions.{{perm?.name}}"
-                                                                                },
-                                                                                {
-                                                                                    "type": "basic",
-                                                                                    "name": "P",
-                                                                                    "props": {
-                                                                                        "className": "board-text-tertiary board:mt-0.5"
-                                                                                    },
-                                                                                    "text": "$t:sirsoft-board.board.permissions.{{perm?.name}}_desc"
                                                                                 }
                                                                             ]
                                                                         },
@@ -753,6 +774,15 @@
                                                                                 "defaultVariant": "blue",
                                                                                 "disabled": "{{_computed.isReadOnly}}"
                                                                             }
+                                                                        },
+                                                                        {
+                                                                            "comment": "권한 설명은 입력칸 아래에 둔다",
+                                                                            "type": "basic",
+                                                                            "name": "P",
+                                                                            "props": {
+                                                                                "className": "board-text-tertiary board:mt-1"
+                                                                            },
+                                                                            "text": "$t:sirsoft-board.board.permissions.{{perm?.name}}_desc"
                                                                         },
                                                                         {
                                                                             "type": "basic",

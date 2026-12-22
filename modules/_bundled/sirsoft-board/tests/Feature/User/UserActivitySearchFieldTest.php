@@ -115,17 +115,17 @@ class UserActivitySearchFieldTest extends BoardTestCase
     }
 
     /**
-     * 작성글 조회를 남의 관점으로 부르면 비밀글·블라인드 글이 본문으로 걸리지 않고, 본인 관점이면 모두 걸린다 (KVE-2026-3719).
+     * 작성글 검색은 본인 관점에서만 걸린다 — 남의 관점은 검색어를 무시해, 비워 보낸 본문을 검색으로 맞혀 볼 수 없다 (KVE-2026-3719).
      *
-     * 공개 프로필 화면은 검색어를 받지 않지만, 저장소 함수는 검색어를 받으므로 같은 규칙을 잠근다.
+     * 공개 프로필 화면은 검색어를 받지 않는다. 저장소를 직접 부르는 코드가 검색어를 넘겨도 결과가 검색어에 따라 달라지지 않는지 잠근다.
      *
      * @scenario tab=posts,search_field=content
      *
-     * @effects other_viewer_activity_search_skips_unreadable_body
+     * @effects other_viewer_activity_ignores_search
      *
      * @return void 반환값 없음
      */
-    public function test_authored_activity_body_search_skips_unreadable_body_for_other_viewer(): void
+    public function test_authored_activity_search_is_ignored_for_other_viewer(): void
     {
         $open = $this->createMyPost(['title' => '공개 제목', 'content' => '알파 본문']);
         $secret = $this->createMyPost(['title' => '비밀 제목', 'content' => '알파 본문', 'is_secret' => true]);
@@ -142,12 +142,12 @@ class UserActivitySearchFieldTest extends BoardTestCase
 
         foreach (['content', 'title_content'] as $field) {
             foreach ([null, $this->createUser()->id] as $viewerId) {
-                $this->assertSame([$open], $ids($viewerId, '알파', $field), $field);
+                $this->assertSame([$open, $secret, $blinded], $ids($viewerId, '알파', $field), $field);
+                $this->assertSame([$open, $secret, $blinded], $ids($viewerId, '없는 낱말', $field), "{$field}: 검색어가 달라도 같다");
             }
             $this->assertSame([$open, $secret, $blinded], $ids($this->member->id, '알파', $field), "{$field}: 본인");
         }
-        $this->assertSame([$secret], $ids(null, '비밀 제목', 'title_content'));
-        $this->assertSame([$blinded], $ids(null, '블라인드 제목', 'title'));
+        $this->assertSame([$secret], $ids($this->member->id, '비밀 제목', 'title'));
     }
 
     /**

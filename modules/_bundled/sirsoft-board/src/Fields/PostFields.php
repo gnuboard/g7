@@ -666,11 +666,27 @@ class PostFields
         $service = app(FieldDefinitionService::class);
         $definitions = $this->registry->forSet(self::setKey($from));
         foreach ($definitions as $definition) {
-            $service->create($set, array_intersect_key($definition->toArray(), array_flip([
+            $copy = $service->create($set, array_intersect_key($definition->toArray(), array_flip([
                 'key', 'type', 'name', 'description', 'placeholder', 'options', 'constraints', 'ui',
                 'enabled', 'required', 'admin_list_column', 'admin_searchable',
             ])));
+
+            // 만들기 경로는 순서를 맨 끝 값으로 새로 매기고 잠금·운영자 수정 기록을 받지 않는다 — 원본과 같은 순서·잠금이
+            // 되게 그대로 옮긴다(1.3.4 결함 ⑦: 복사본의 항목 순서가 뒤섞이고 잠근 속성이 풀렸다).
+            // 이 저장은 시스템 복사라 운영자 수정 기록(HasUserOverrides — 모델 이벤트와 쿼리 빌더 양쪽)을 쌓지 않는 시더
+            // 문맥으로 저장한다. 쌓으면 순서 변경이 운영자 수정 `sort_order` 로 기록되어 원본의 수정 기록을 덮는다
+            app()->instance('user_overrides.seeding', true);
+            try {
+                $this->definitionRepository->update($copy, [
+                    'sort_order' => (int) $definition->sort_order,
+                    'locks' => $definition->locks,
+                    'user_overrides' => $definition->user_overrides,
+                ]);
+            } finally {
+                app()->forgetInstance('user_overrides.seeding');
+            }
         }
+        $this->definitionRepository->forgetMemo();
 
         return $definitions->count();
     }

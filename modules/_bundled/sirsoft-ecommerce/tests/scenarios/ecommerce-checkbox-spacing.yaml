@@ -1,0 +1,16 @@
+feature: 이커머스 화면 — 체크박스 간격·들여쓰기·세로 맞춤
+
+description: |
+  복사 항목이 붙어 보이거나, 신청 칸이 체크박스와 같은 줄에 서거나, 검색 편집 체크박스가 조건 이름과 어긋나지 않는다.
+
+axes:
+  case: [filter_edit_checkbox, copy_options, cash_receipt_fields, notice_icon]
+
+effects:
+  - filter_edit_checkbox_on_label_line
+  - copy_options_have_row_gap
+  - cash_receipt_fields_indented
+  - notice_icon_on_first_line
+
+test_files:
+  - modules/_bundled/sirsoft-ecommerce/resources/js/__tests__/layouts/ecommerce-checkbox-spacing.test.ts

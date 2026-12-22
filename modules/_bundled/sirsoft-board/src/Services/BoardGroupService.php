@@ -15,6 +15,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use Modules\Sirsoft\Board\Exceptions\BoardCopyInProgressException;
 use Modules\Sirsoft\Board\Exceptions\BoardGroupAttachDeniedException;
 use Modules\Sirsoft\Board\Models\Board;
 use Modules\Sirsoft\Board\Models\BoardGroup;
@@ -178,7 +179,8 @@ class BoardGroupService
 
         return [
             'group' => $group,
-            'boards' => BoardReadGate::filterReadable($boards),
+            // 그룹 메인은 게시판 이름·최근글 제목을 싣는다 — 목록 보기 판정(1.3.4)
+            'boards' => BoardReadGate::filterListable($boards),
         ];
     }
 
@@ -697,12 +699,15 @@ class BoardGroupService
      *
      * @throws ValidationException 옮길 그룹이 제한 중인데 다른 확장이 막을 때(S14)
      * @throws PermissionEscalationException 옮길 그룹에 넣는 것이 상한을 넘을 때(S17)
+     * @throws BoardCopyInProgressException 소속 게시판이 글 포함 복사로 채워지는 중일 때
      */
     public function delete(BoardGroup $group, string $boardsAction, ?int $targetGroupId = null): array
     {
+        $boards = $group->boards()->get();
+        $this->assertNoneCopying($boards);
+
         HookManager::doAction('sirsoft-board.group.before_delete', $group, $boardsAction, $targetGroupId);
 
-        $boards = $group->boards()->get();
         $target = $boardsAction === 'move' && $targetGroupId !== null ? $this->groupRepository->findById($targetGroupId) : null;
 
         if ($boardsAction === 'move' && ($target === null || (int) $target->id === (int) $group->id)) {
@@ -830,6 +835,7 @@ class BoardGroupService
      *
      * @throws BoardGroupAttachDeniedException 편입이 상한을 넘을 때(S17, 막힌 게시판 이름을 싣는다)
      * @throws ValidationException 접근 제한 그룹에 넣을 수 없는 게시판이 있을 때(S14)
+     * @throws BoardCopyInProgressException 넣거나 빼는 게시판이 글 포함 복사로 채워지는 중일 때
      */
     public function syncBoards(BoardGroup $group, array $boardIds): array
     {
@@ -839,6 +845,11 @@ class BoardGroupService
 
         $removed = array_values(array_diff($current, $wanted));
         $added = array_values(array_diff($wanted, $current));
+
+        $changed = [...$removed, ...$added];
+        if ($changed !== []) {
+            $this->assertNoneCopying($this->boardRepository->query()->whereIn('id', $changed)->get(['id', 'name']));
+        }
 
         foreach ($removed as $id) {
             $board = $this->boardRepository->find($id);
@@ -866,6 +877,26 @@ class BoardGroupService
         }
 
         return ['added' => $added, 'removed' => $removed];
+    }
+
+    /**
+     * 소속 그룹을 바꿀 게시판 중 글 포함 복사로 채워지는 중인 것이 있으면 막습니다.
+     *
+     * 게시판 수정은 복사가 끝날 때까지 그룹 칸까지 409 다. 그룹 화면의 저장·삭제도 같은 값을 바꾸므로 같이 막는다.
+     *
+     * @param  Collection<int, Board>  $boards  소속이 바뀔 게시판
+     * @return void 막지 않으면 그대로 돌아온다
+     *
+     * @throws BoardCopyInProgressException 복사 중인 게시판이 있을 때 (게시판 이름을 싣는다)
+     */
+    private function assertNoneCopying(Collection $boards): void
+    {
+        $copyingIds = app(BoardCopyService::class)->copyingTargetIds($boards->pluck('id')->map(fn ($id) => (int) $id)->all());
+        $copying = $boards->first(fn (Board $board) => in_array((int) $board->id, $copyingIds, true));
+
+        if ($copying !== null) {
+            throw new BoardCopyInProgressException(BoardCopyInProgressException::ACTION_GROUP, $copying->getLocalizedName());
+        }
     }
 
     /**

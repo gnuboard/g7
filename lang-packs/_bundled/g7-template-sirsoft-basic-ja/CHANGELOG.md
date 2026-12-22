@@ -21,6 +21,7 @@
 - 라벨별 상품 목록 화면과 라벨 칩 줄·라벨 뱃지 링크(`shop.label.*`·`shop.label_filter.*`·`shop.product_card.label_link`·`shop.product.label_link`), 레이아웃 편집기의 「라벨 상품 진열」 블록 컨트롤과 데이터 소스 이름(`editor.control.lb_*`)의 일본어 번역을 추가했습니다.
 - 레이아웃 편집기 홈 화면 상태의 페이지 노출 항목 이름(`editor.state.page_placements_home_*`)을 「ページ項目あり」·「ページ項目0件」·「ページ本文が空」으로 바꿨습니다 — 편집기가 처음에는 페이지 항목 없이 보이게 바뀐 데 맞췄습니다.
 - 마이페이지 주문의 적립된 마일리지 문구(`mypage.orders.points_earned`·`mypage.order_detail.points_earned`)의 일본어 번역을 추가했습니다.
+- 게시판 권한 세분화 문구의 일본어 번역을 추가했습니다 — 글 상세 거부 화면의 둘째 줄 「この掲示板は一覧のみ閲覧できます。」(`board.access_denied.*`), 글쓰기의 글자 모드 안내(`board.form.html_downgraded`), 상품 상세 문의 탭의 「お問い合わせを見る権限がありません」과 내용 가림 안내(`shop.*.list_denied`·`content_hidden`).
 
 ## [1.4.0] - 2026-12-11
 

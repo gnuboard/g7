@@ -1030,7 +1030,7 @@
                                                             ],
                                                             "props": {
                                                                 "type": "checkbox",
-                                                                "className": "board-checkbox-aligned",
+                                                                "className": "board-checkbox board:flex-shrink-0",
                                                                 "disabled": "{{_computed.isReadOnly}}",
                                                                 "checked": "{{(_local.form?.active_reaction_types ?? []).includes(reactionType.code)}}"
                                                             }
@@ -1340,7 +1340,7 @@
                                                                     ],
                                                                     "props": {
                                                                         "type": "checkbox",
-                                                                        "className": "board-checkbox-aligned board:disabled:cursor-not-allowed",
+                                                                        "className": "board-checkbox board:flex-shrink-0 board:disabled:cursor-not-allowed",
                                                                         "data-testid": "board-form-ip-view-target-{{ipTarget}}",
                                                                         "disabled": "{{_computed.isReadOnly || _local.form?.use_ip_view !== true}}",
                                                                         "checked": "{{(_local.form?.ip_view_targets ?? ['post', 'reply', 'comment']).includes(ipTarget)}}"

@@ -1074,27 +1074,7 @@
       "header_user": "사용자",
       "header_guest": "비회원",
       "select_permissions": "권한을 선택하세요",
-      "select_roles": "역할을 선택하세요",
-      "permissions": {
-        "admin.posts.read": "게시글 조회",
-        "admin.posts.write": "게시글 작성/수정/삭제",
-        "admin.posts.read-secret": "비밀글 조회",
-        "admin.comments.read": "댓글 조회",
-        "admin.comments.write": "댓글 작성/수정/삭제",
-        "admin.attachments.upload": "파일 업로드/삭제",
-        "admin.attachments.download": "파일 다운로드",
-        "admin.manage": "게시판 관리",
-        "posts.read": "게시글 조회",
-        "posts.write": "게시글 작성/수정/삭제",
-        "posts.read-secret": "비밀글 조회",
-        "posts.write-notice": "공지 등록",
-        "comments.read": "댓글 조회",
-        "comments.write": "댓글 작성/수정/삭제",
-        "attachments.upload": "파일 업로드/삭제",
-        "attachments.download": "파일 다운로드",
-        "manager": "게시판 관리",
-        "posts.write-link": "링크 입력"
-      }
+      "select_roles": "역할을 선택하세요"
     },
     "notification_channels": {
       "channel_mail": "이메일",

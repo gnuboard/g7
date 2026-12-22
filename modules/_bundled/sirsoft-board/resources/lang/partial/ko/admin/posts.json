@@ -210,7 +210,8 @@
     "link_title_label": "링크 {{n}} 표시 이름",
     "link_url_placeholder": "https://",
     "link_title_placeholder": "표시 이름 (선택)",
-    "attachment_description_placeholder": "파일 설명 (선택)"
+    "attachment_description_placeholder": "파일 설명 (선택)",
+    "html_downgraded": "HTML 사용 권한이 없어 글자 모드로 고칩니다. 저장하면 서식이 사라집니다."
   },
   "messages": {
     "create_success": "게시글이 성공적으로 작성되었습니다",

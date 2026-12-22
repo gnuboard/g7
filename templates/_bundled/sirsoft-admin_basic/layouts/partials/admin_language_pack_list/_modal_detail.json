@@ -50,7 +50,7 @@
                                     "name": "Div",
                                     "if": "{{language_pack_detail?.data?.source_type === 'built_in'}}",
                                     "props": {
-                                        "className": "alert-info"
+                                        "className": "alert-info items-start"
                                     },
                                     "children": [
                                         {

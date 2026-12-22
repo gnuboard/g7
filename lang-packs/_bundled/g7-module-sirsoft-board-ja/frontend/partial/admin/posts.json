@@ -210,7 +210,8 @@
     "link_title_label": "リンク{{n}}の表示名",
     "link_url_placeholder": "https://",
     "link_title_placeholder": "表示名（任意）",
-    "attachment_description_placeholder": "ファイルの説明（任意）"
+    "attachment_description_placeholder": "ファイルの説明（任意）",
+    "html_downgraded": "HTMLを使用する権限がないため、テキストモードで編集します。保存すると書式が失われます。"
   },
   "messages": {
     "create_success": "投稿が正常に作成されました",

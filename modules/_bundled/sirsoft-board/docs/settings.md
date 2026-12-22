@@ -180,7 +180,7 @@ _`getSettingsSchema()` 선언이 없습니다._
 기반으로 추가 생성됩니다(admin.posts.read/write, posts.read-secret 등 — 게시판마다 독립적인
 권한 묶음). 그 동적 권한은 이 표에 나타나지 않으며 `getDynamicPermissionIdentifiers()` 로만
 전수를 확인할 수 있습니다.
-`boards`/`scraps`/`reactions` 카테고리와 게시판별 `manager`·`admin.manage`·`posts.read`·`comments.read`·
+`boards`/`scraps`/`reactions` 카테고리와 게시판별 `manager`·`admin.manage`·`posts.list`·`posts.read`·`comments.read`·
 첨부 권한에는 `resource_route_key`/`owner_key` 가 붙어 있어 역할 화면에서 범위(전체·소유역할·본인만)를 고를 수 있습니다.
 게시판 라우트는 `{slug}`·`{id}` 를 써서 코어 미들웨어의 범위 검사(라우트가 그 모델을 바인딩할 때만 동작)가 돌지 않으므로,
 범위는 모두 코드 안에서 다시 판정합니다 — 게시판 관리 권한은 `ChecksBoardPermission`(게시판의 `created_by` 기준),
@@ -200,6 +200,22 @@ _`getSettingsSchema()` 선언이 없습니다._
 생성 시 그 게시판의 관리자·스텝 역할이 자동 주입됩니다. 기존 설치본은 1.2.0 업그레이드 스텝이 기존
 게시판의 권한 행과 저장된 기본 권한 설정(`basic_defaults.default_board_permissions`)을 함께 채웁니다
 — 설정이 통째로 저장되는 구조라 기본값 병합만으로는 새 키가 들어가지 않기 때문입니다.
+
+**목록 보기·글 읽기 분리와 답변·HTML 권한 (1.3.4)** — 「게시글 조회」 한 권한을 둘로 나누고 두 권한을 더해, 게시판 권한은 21개입니다.
+
+| 키 | 이름 | 판정 |
+|---|---|---|
+| `posts.list` | 목록 보기 | 목록·검색 행(제목·작성자·날짜). 여러 게시판을 모으는 경로(새글 모음·최근글·통합 검색·RSS·사이트맵·메뉴)의 「게시판이 보이는가」도 이 키다 — `BoardReadGate::canList`·`filterListable` |
+| `posts.read` | 글 읽기 | 상세·이전/다음·댓글 목록(`comments.read` 와 AND)·첨부 내려받기(`attachments.download` 와 AND)·본문 미리보기 — `canRead`·`canOpen`·`canReadBodyOf` |
+| `posts.write-reply` | 답변글 작성 | `parent_id` 가 있는 저장·폼 데이터. 회원인 원글 작성자는 없어도 자기 글 묶음에 답변한다 — `canWriteReplyTo` |
+| `posts.use-html` | HTML 사용 | `content_mode=html` 저장(없으면 422). 수정은 요청의 `content_mode` 를 먼저 보고, 보내지 않으면 저장된 글의 모드로 판정 — `canUseHtml` |
+
+목록 보기만 있으면 목록 행의 `content_preview`·`thumbnail`·`extra_fields` 가 비고(첨부 표시·비밀글 처리는 그대로) 검색은 제목과 작성자로만 찾습니다.
+기존 설치본은 1.3.4 업그레이드 스텝이 게시판 권한 행(역할·범위 그대로: `posts.list ← posts.read`, `posts.write-reply ← posts.write`,
+`posts.use-html ← posts.write`)과 저장된 기본 권한 설정을 함께 채웁니다 — 업그레이드 직후 동작은 전과 같습니다. 범위(본인만·소유역할)가
+붙은 `posts.list` 는 「본인 글만 목록」으로 걸립니다(원장 `BoardScopeLedgerListener`).
+새 게시판의 기본 역할은 `posts.list`·`posts.read` 가 `admin`·`user`·`guest`, `posts.write-reply`·`posts.use-html` 이 `admin`·`user` 입니다(`config/settings/defaults.json`).
+21개 전체 표, 경로별 목록/읽기 판정표, 원글 작성자 예외, 글 포함 복사와 알려진 한계는 [permissions.md](permissions.md)에 있습니다.
 
 `posts.write-link`(링크 입력, 1.3.2)도 같은 모양의 필드 설정 권한입니다 — 게시판 「링크 사용」이 켜졌을 때 글에 링크를 넣을 수 있는 사람을
 가립니다. 판정은 `ChecksBoardPermission::canWriteLink()`(게시판 관리 권한 또는 이 권한)이고 폼 메타의 `user_abilities.can_write_link` 가
@@ -265,7 +281,7 @@ board 의 라우트가 20개 안팎으로 한 파일에서 관리 가능한 규�
 | `sirsoft-ecommerce` | 모듈 | `*` |
 | `sirsoft-hero_section` | 플러그인 | `>=1.3.0` |
 | `sirsoft-message_bizppurio` | 플러그인 | `*` |
-| `sirsoft-basic` | 템플릿 | `>=1.3.3` |
+| `sirsoft-basic` | 템플릿 | `>=1.3.4` |
 <!-- @generated:dependencies END -->
 
 <!-- @intent START -->

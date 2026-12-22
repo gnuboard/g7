@@ -145,16 +145,6 @@ interface BoardRepositoryInterface
     ): array;
 
     /**
-     * 특정 게시판의 최근 게시물을 조회합니다.
-     *
-     * @param  string  $slug  게시판 슬러그
-     * @param  int  $limit  조회 개수
-     * @param  PostQueryExtensions|null  $extensions  목록 쿼리 확장 조건 (구분값 board_recent)
-     * @return array<int, array<string, mixed>>
-     */
-    public function getBoardRecentPosts(string $slug, int $limit, ?PostQueryExtensions $extensions = null): array;
-
-    /**
      * 게시판 ID로 최근 게시물을 조회합니다 (slug 재조회 없음).
      *
      * @param  int  $boardId  게시판 ID
@@ -336,6 +326,7 @@ interface BoardRepositoryInterface
      * @return Collection<int, Board> 게시판 목록 (id, slug, name, display_name_setting 만 조회)
      */
     public function getBoardsWithDisplayNameSetting(): Collection;
+
     /**
      * RSS 피드를 켠 게시판이 하나라도 있는지 봅니다.
      *

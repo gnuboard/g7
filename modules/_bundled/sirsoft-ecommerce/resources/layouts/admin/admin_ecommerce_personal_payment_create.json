@@ -336,7 +336,7 @@
                         "name": "Div",
                         "if": "{{!!_computed.blockReason}}",
                         "props": {
-                            "className": "ecommerce-alert-warning ecommerce:mb-6"
+                            "className": "ecommerce-alert-warning ecommerce:mb-6 ecommerce:items-start"
                         },
                         "children": [
                             {
@@ -531,7 +531,7 @@
                         "name": "Div",
                         "if": "{{!_computed.blockReason && (!!_local.errors || !!_local.errorCode)}}",
                         "props": {
-                            "className": "ecommerce-alert-danger ecommerce:mb-6"
+                            "className": "ecommerce-alert-danger ecommerce:mb-6 ecommerce:items-start"
                         },
                         "children": [
                             {
@@ -1364,7 +1364,7 @@
                                         "name": "Div",
                                         "if": "{{Number(_computed.meta?.creatable_method_count ?? 0) === 0}}",
                                         "props": {
-                                            "className": "ecommerce-alert-warning ecommerce:mb-4"
+                                            "className": "ecommerce-alert-warning ecommerce:mb-4 ecommerce:items-start"
                                         },
                                         "children": [
                                             {

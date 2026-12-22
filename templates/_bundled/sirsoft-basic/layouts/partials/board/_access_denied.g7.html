@@ -1,0 +1,31 @@
+<!-- 게시판 접근 거부(403) 조각 — 공통 403 화면(errors/403)과 같은 모양이되 첫 줄에 서버가 준 문구(글을 읽을 권한이 없습니다 · 글 목록을 볼 권한이
+     없습니다)를 싣는다. 공통 오류 화면은 문구를 받지 않아(showErrorPage 는 에러 코드로만 레이아웃을 고른다) 엔진을 고치지 않고 화면이 직접 그린다.
+     둘째 줄 「이 게시판은 목록만 볼 수 있습니다.」는 목록 권한이 있는 회원에게만 보인다(서버가 errors.list_only 로 알려 준다) — 그때만 [목록] 으로 돌아갈 길을 둔다 -->
+<partial description="Board - Access Denied (403)">
+  <div data-ref="board_access_denied" data-testid="board-access-denied" role="alert" class="min-h-[60vh] flex items-center justify-center">
+    <div class="text-center px-4">
+      <div class="text-8xl font-bold text-gray-500 dark:text-gray-500 mb-4">403</div>
+      <h1 data-ref="board_access_denied_message" class="text-2xl font-bold text-gray-900 dark:text-white mb-2">{{_local.boardDenied?.message ?? '$t:error.403.title'}}</h1>
+      <p data-ref="board_access_denied_list_only" data-if="{{_local.boardDenied?.list_only === true}}" class="text-gray-600 dark:text-gray-400 mb-2">$t:board.access_denied.list_only</p>
+      <div class="flex items-center justify-center gap-3 mt-8">
+        <a data-if="{{_local.boardDenied?.list_only === true}}" href="/board/{{route.slug}}" :mergeQuery="true" class="inline-flex items-center gap-2 px-6 py-3 text-gray-700 dark:text-white bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors cursor-pointer">
+          <on type="click">
+            <!-- 보던 목록 상태(쪽수·검색·분류)를 주소에 그대로 둔 채 게시판 목록으로 돌아간다 -->
+            <navigate :mergeQuery="true">
+              <query/>
+            </navigate>
+          </on>
+          <icon name="list" class="text-xl"/>
+          <span>$t:board.back_to_list</span>
+        </a>
+        <a href="/" class="inline-flex items-center gap-2 px-6 py-3 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors cursor-pointer">
+          <on type="click">
+            <navigate/>
+          </on>
+          <icon name="home" class="text-xl"/>
+          <span>$t:error.403.back_to_home</span>
+        </a>
+      </div>
+    </div>
+  </div>
+</partial>

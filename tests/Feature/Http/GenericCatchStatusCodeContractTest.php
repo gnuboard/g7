@@ -30,6 +30,9 @@ class GenericCatchStatusCodeContractTest extends TestCase
         'app/Http/Controllers/Api/Admin/ModuleController.php::manifestPreview' => '업로드 파일 해석 실패 = 클라이언트 입력 오류',
         'app/Http/Controllers/Api/Admin/PluginController.php::manifestPreview' => '업로드 파일 해석 실패 = 클라이언트 입력 오류',
         'app/Http/Controllers/Api/Admin/TemplateController.php::manifestPreview' => '업로드 파일 해석 실패 = 클라이언트 입력 오류',
+        // 읽기 전용 점검이고 실패는 대부분 템플릿 파일이 깨졌을 때다 — 화면이 422 일 때만 서버 안내 문구를 보인다
+        // (template-compat-check 시나리오 api_reports_failure_as_422). 원인은 오류 로그에 남긴다.
+        'app/Http/Controllers/Api/Admin/TemplateController.php::compatCheck' => '점검 대상 템플릿 파일의 문제 = 운영자가 고칠 입력',
         // 카테고리 이미지 서빙은 요청 파라미터 기반 파일 해석(검증성 로직) 비중이 크다.
         'modules/_bundled/sirsoft-ecommerce/src/Http/Controllers/Admin/CategoryController.php::downloadImage' => '검증성 로직(요청 파라미터 기반 파일 해석) 비중이 큼',
     ];

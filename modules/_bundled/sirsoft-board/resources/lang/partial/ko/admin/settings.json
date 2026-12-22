@@ -204,7 +204,7 @@
       "use_file_description": "ON 으로 설정하면 새 게시판에서 첨부 파일마다 설명을 쓸 수 있습니다.",
       "new_secret_visibility": "새 게시판이 물려받는 값입니다. 「제목 보이기」는 자물쇠와 제목만 보이고 본문 미리보기를 가립니다. 「목록에서 제외」는 작성자 본인에게도 행을 빼 사람마다 목록 건수가 달라지지 않게 합니다.",
       "new_retention_days": "새글 모음 목록이 거슬러 올라가는 기간입니다. 0 이면 영구 보존이고 정리 스케줄이 아무것도 지우지 않습니다. 게시판별로 나누지 않습니다 — 여러 게시판이 한 화면에 섞여 보이는 목록이라 기간이 게시판마다 다르면 「어제 글이 왜 없나」를 설명할 수 없습니다.",
-      "use_rss": "새 게시판이 물려받는 값입니다. 비회원이 읽을 수 없는 게시판은 켜도 피드가 열리지 않습니다.",
+      "use_rss": "새 게시판이 물려받는 값입니다. 비회원이 목록을 볼 수 없는 게시판은 켜도 피드가 열리지 않습니다.",
       "rss_include_content": "새 게시판이 물려받는 값입니다. 끄면 피드에 제목과 링크만 싣습니다.",
       "rss_item_count": "새 게시판이 물려받는 값입니다 (1~100).",
       "rss_content_length": "새 게시판이 물려받는 값입니다. 0 이면 전문 (0~5000).",
@@ -331,27 +331,7 @@
     "header_user": "사용자",
     "header_guest": "비회원",
     "select_permissions": "권한을 선택하세요",
-    "select_roles": "역할을 선택하세요",
-    "permissions": {
-      "admin.posts.read": "게시글 조회",
-      "admin.posts.write": "게시글 작성/수정/삭제",
-      "admin.posts.read-secret": "비밀글 조회",
-      "admin.comments.read": "댓글 조회",
-      "admin.comments.write": "댓글 작성/수정/삭제",
-      "admin.attachments.upload": "파일 업로드/삭제",
-      "admin.attachments.download": "파일 다운로드",
-      "admin.manage": "게시판 관리",
-      "posts.read": "게시글 조회",
-      "posts.write": "게시글 작성/수정/삭제",
-      "posts.read-secret": "비밀글 조회",
-      "posts.write-notice": "공지 등록",
-      "comments.read": "댓글 조회",
-      "comments.write": "댓글 작성/수정/삭제",
-      "attachments.upload": "파일 업로드/삭제",
-      "attachments.download": "파일 다운로드",
-      "manager": "게시판 관리",
-      "posts.write-link": "링크 입력"
-    }
+    "select_roles": "역할을 선택하세요"
   },
   "notification_channels": {
     "channel_mail": "이메일",
@@ -461,6 +441,7 @@
     "aborted_message_suffix": " 게시판의 권한 수정 중 오류가 발생하여 전체 변경이 취소되었습니다.",
     "aborted_message_generic": "일괄 적용 중 오류가 발생하여 전체 변경이 취소되었습니다.",
     "aborted_toast": "일괄 적용에 실패하여 전체 변경이 취소되었습니다.",
+    "skipped_copying": "{{count}}개 게시판은 글 데이터를 복사하는 중이라 건너뛰었습니다.",
     "skipped_scope": "{{count}}개 게시판은 권한 범위 밖이라 건너뛰었습니다."
   },
   "seo": {
@@ -721,6 +702,7 @@
     "reason_last_manager": "관리자가 0명이 됨",
     "reason_scope": "관리 권한 범위 밖",
     "reason_not_grantable": "관리자·스텝을 줄 수 없는 게시판(권한 부족)",
+    "reason_copying": "글 데이터를 복사하는 중",
     "reason_role_missing": "게시판 역할 정보가 없음(데이터 손상)",
     "no_permission": "게시판 수정 권한이 있어야 관리자·스텝을 일괄 지정할 수 있습니다.",
     "load_failed": "게시판 목록을 불러오지 못해 일괄 지정을 쓸 수 없습니다. 잠시 뒤 다시 열어 주세요.",

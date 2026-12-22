@@ -68,7 +68,7 @@
                     "type": "basic",
                     "name": "Div",
                     "props": {
-                        "className": "board-alert-info board:text-xs board:text-blue-600 board:dark:text-blue-400"
+                        "className": "board-alert-info board:text-xs board:text-blue-600 board:dark:text-blue-400 board:items-start"
                     },
                     "children": [
                         {

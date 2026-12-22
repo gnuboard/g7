@@ -543,7 +543,7 @@
           </div>
           <p class="text-hint mt-2">$t:admin.settings.drivers.search_engine.driver_desc</p>
         </div>
-        <div class="alert-info">
+        <div class="alert-info items-start">
           <icon name="circle-info" class="text-base text-blue-500 dark:text-blue-400 flex-shrink-0 mt-0.5"/>
           <p class="text-info-soft">$t:admin.settings.drivers.search_engine.plugin_notice</p>
         </div>
@@ -573,7 +573,7 @@
           </div>
           <p class="text-hint mt-2">$t:admin.settings.drivers.image.driver_desc</p>
         </div>
-        <div class="alert-info">
+        <div class="alert-info items-start">
           <icon name="circle-info" class="text-base text-blue-500 dark:text-blue-400 flex-shrink-0 mt-0.5"/>
           <p class="text-info-soft">$t:admin.settings.drivers.image.plugin_notice</p>
         </div>
@@ -981,8 +981,8 @@
               <span data-if="{{_local.errors?.['drivers.websocket_scheme']}}" class="form-error">{{_local.errors?.['drivers.websocket_scheme']?.[0] ?? ''}}</span>
             </div>
           </div>
-          <div data-ref="websocket_verify_ssl_field" class="flex-center gap-3 mt-4">
-            <input id="input_websocket_verify_ssl" type="checkbox" name="drivers.websocket_verify_ssl" disabled="{{_computed.isReadOnly || _computed.envLocked?.['drivers.websocket_verify_ssl'] === true}}" class="h-4 w-4 text-blue-600 rounded"/>
+          <div data-ref="websocket_verify_ssl_field" class="flex-start gap-3 mt-4">
+            <input id="input_websocket_verify_ssl" type="checkbox" name="drivers.websocket_verify_ssl" disabled="{{_computed.isReadOnly || _computed.envLocked?.['drivers.websocket_verify_ssl'] === true}}" class="h-4 w-4 mt-0.5 flex-shrink-0 text-blue-600 rounded"/>
             <div>
               <label for="input_websocket_verify_ssl" class="text-body font-medium cursor-pointer">
                 <span>$t:admin.settings.drivers.websocket.verify_ssl</span>

@@ -40,4 +40,18 @@ final class BoardSitemapVisibility
         // 접근 제한 그룹 게시판은 비회원에게 절대 열리지 않는다(계획 S2) — 판정은 BoardReadGate 한 곳
         return BoardReadGate::guestCanReadSlug($slug);
     }
+
+    /**
+     * 비회원이 그 게시판의 글 목록을 볼 수 있는지 판정합니다 (1.3.4, posts.list).
+     *
+     * 사이트맵의 **게시판 주소**가 쓴다. 글 주소는 {@see readableByGuest}(글 읽기)로 따로 판정한다 — 목록만 공개한
+     * 게시판은 게시판 주소만 싣고 글 주소는 싣지 않는다.
+     *
+     * @param  string  $slug  게시판 slug
+     * @return bool 비회원이 목록을 볼 수 있으면 true
+     */
+    public static function listableByGuest(string $slug): bool
+    {
+        return BoardReadGate::guestCanListSlug($slug);
+    }
 }

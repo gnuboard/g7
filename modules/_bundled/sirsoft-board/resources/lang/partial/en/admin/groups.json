@@ -98,7 +98,7 @@
         "boards_release_notice": "Saving removes these boards from this group and leaves them with no group: {{boards}}. If this group restricts access, they may become visible to more people.",
         "boards_rules_notice": "Boards in this group follow its access restriction and group admin delegation. Only admins holding every permission of a board can add it, and if any board is blocked nothing is saved, including the group details.",
         "access_empty_warning": "The list is empty. If you save now, only super admins, group admins, board managers and staff can see these boards.",
-        "access_and_notice": "Viewers must satisfy both the list and the board permissions. Listed members without board read permission cannot see the boards, and members with permission but not on the list cannot either. Super admins, group admins, board managers and staff can always see them.",
+        "access_and_notice": "Viewers must satisfy both the list and the board permissions. Listed members still need the board's View List permission to see the list and Read Posts permission to open posts. Members with permission but not on the list can do neither. Super admins, group admins, board managers and staff can always see them.",
         "admins_delegate_notice": "Delegates every permission of the group's boards. Group admins see only their own group and its boards in the admin screens.",
         "admins_ceiling_notice": "You cannot grant permissions wider than your own. Only admins who hold every permission of the group's boards can assign group admins."
     }

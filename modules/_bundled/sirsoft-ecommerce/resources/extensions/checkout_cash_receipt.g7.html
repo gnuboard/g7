@@ -17,7 +17,7 @@
          표시 상태는 조각 미러(cashReceiptRequested)와 확장 칸(checkoutExtraPayload) 양쪽이
          살아 있을 때만 참이다. 결제수단을 바꾸면 템플릿이 확장 칸만 비우므로, 미러만 읽으면
          칸은 비었는데 체크는 남아 "신청함으로 보이지만 주문에는 실리지 않는" 상태가 된다. -->
-    <div data-ref="ext_checkout_cash_receipt_fields" data-if="{{!!_local.cashReceiptRequested &amp;&amp; !!_local.checkoutExtraPayload?.cash_receipt_requested}}" class="ecommerce:mt-3 ecommerce:space-y-3">
+    <div data-ref="ext_checkout_cash_receipt_fields" data-if="{{!!_local.cashReceiptRequested &amp;&amp; !!_local.checkoutExtraPayload?.cash_receipt_requested}}" class="ecommerce:mt-3 ecommerce:pl-6 ecommerce:space-y-3">
       <!-- 용도 — 라디오 2종 (가로 → portable 세로 스택) -->
       <div>
         <label class="ecommerce-user-form-label">$t:sirsoft-ecommerce.checkout.cash_receipt.purpose</label>

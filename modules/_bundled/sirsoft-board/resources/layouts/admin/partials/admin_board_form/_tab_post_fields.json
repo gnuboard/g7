@@ -140,7 +140,7 @@
                             "props": {
                                 "className": "board-text-tertiary board:break-words board-break-words"
                             },
-                            "text": "{{Number(_local.form?.post_field_copy_count ?? 0) > 0 ? $t('sirsoft-board.admin.form.post_fields.copy_notice', { count: Number(_local.form?.post_field_copy_count ?? 0) }) : $t('sirsoft-board.admin.form.post_fields.requires_save')}}"
+                            "text": "{{Number(_local.form?.post_field_copy_count ?? 0) > 0 ? $t(_local.form?.copy_mode === 'with_posts' ? 'sirsoft-board.admin.form.post_fields.copy_notice_with_posts' : 'sirsoft-board.admin.form.post_fields.copy_notice', { count: Number(_local.form?.post_field_copy_count ?? 0) }) : $t('sirsoft-board.admin.form.post_fields.requires_save')}}"
                         }
                     ]
                 },

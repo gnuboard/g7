@@ -4,6 +4,9 @@ namespace Modules\Sirsoft\Board\Tests\Feature\User;
 
 require_once __DIR__.'/../../ModuleTestCase.php';
 
+use App\Helpers\PermissionHelper;
+use App\Models\Permission;
+use App\Models\Role;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -157,6 +160,14 @@ class ContentMediaServeGateTest extends BoardTestCase
 
         $this->setGuestPermissions(['posts.write', 'attachments.upload']);
         $this->get($this->serveUrl($hash))->assertStatus(403);
+        // 1.3.4 — 목록 보기만 있는 비회원도 본문 미디어는 열 수 없다(「분리 뒤 = 읽기」).
+        // 기반 클래스의 1.3.3 호환 비추기가 읽기 없는 목록을 지우지 않게 이 단계에서만 멈춘다
+        $this->splitMirrorPaused = true;
+        $this->setGuestPermissions(['posts.list', 'posts.write', 'attachments.upload']);
+        $this->assertTrue(Role::where('identifier', 'guest')->firstOrFail()->permissions()
+            ->where('identifier', "sirsoft-board.{$this->getTestBoardSlug()}.posts.list")->exists(), '목록만 상태가 만들어졌다');
+        $this->get($this->serveUrl($hash))->assertStatus(403);
+        $this->splitMirrorPaused = false;
         $this->setGuestPermissions(['posts.read', 'posts.write', 'attachments.upload']);
         $this->get($this->serveUrl($hash))->assertStatus(200);
 
@@ -253,5 +264,30 @@ class ContentMediaServeGateTest extends BoardTestCase
     private function uploadUrl(): string
     {
         return "/api/modules/sirsoft-board/boards/{$this->getTestBoardSlug()}/content-media";
+    }
+
+    /**
+     * 글 읽기 범위가 「본인 글만」이면 남의 글 본문 이미지를 해시로 받을 수 없다.
+     *
+     * @return void 반환값 없음
+     *
+     * @scenario case=read_permission_and_status
+     *
+     * @effects content_media_follows_read_scope
+     */
+    public function test_read_scope_blocks_media_of_others_post(): void
+    {
+        [$hash] = $this->linkedMedia(isSecret: false);
+        $this->grantUserRolePermissions(['posts.read']);
+        $viewer = $this->createUser();
+        $this->actingAs($viewer)->get($this->serveUrl($hash))->assertStatus(200);
+
+        $permission = Permission::where('identifier', "sirsoft-board.{$this->getTestBoardSlug()}.posts.read")->firstOrFail();
+        $permission->forceFill(['resource_route_key' => 'post', 'owner_key' => 'user_id'])->save();
+        DB::table('role_permissions')->where('permission_id', $permission->id)
+            ->where('role_id', Role::where('identifier', 'user')->value('id'))->update(['scope_type' => 'self']);
+        PermissionHelper::clearPermissionScopeCache();
+
+        $this->actingAs($viewer->fresh())->get($this->serveUrl($hash))->assertStatus(403);
     }
 }

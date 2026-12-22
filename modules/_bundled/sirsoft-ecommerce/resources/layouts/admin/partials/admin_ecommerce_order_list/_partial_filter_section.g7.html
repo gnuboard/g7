@@ -206,7 +206,7 @@ $t:sirsoft-ecommerce.admin.order.filter.order_status</span>
       <div data-ref="deliveryMethod_filter_row" data-slot="{{(_local.visibleFilters || []).includes('deliveryMethod') ? 'basic_filters' : 'detail_filters'}}" data-slot-order="5" class="ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-start">
         <responsive on="portable" class="ecommerce:flex ecommerce:gap-2 ecommerce:flex-col ecommerce:items-start"/>
         <!-- E-005 편집모드 체크박스 -->
-        <input type="checkbox" aria-label="$t:sirsoft-ecommerce.admin.order.filter.delivery_method" class="{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2' : 'ecommerce:hidden ecommerce-hidden'}}" checked="{{(_local.visibleFilters || []).includes('deliveryMethod')}}">
+        <input type="checkbox" aria-label="$t:sirsoft-ecommerce.admin.order.filter.delivery_method" class="{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2 ecommerce:mt-0.5' : 'ecommerce:hidden ecommerce-hidden'}}" checked="{{(_local.visibleFilters || []).includes('deliveryMethod')}}">
           <on type="change">
             <set-state target="_local" visibleFilters="{{(_local.visibleFilters || []).includes('deliveryMethod') ? (_local.visibleFilters || []).filter(f => f !== 'deliveryMethod') : [...(_local.visibleFilters || []), 'deliveryMethod']}}"/>
           </on>
@@ -232,7 +232,7 @@ $t:sirsoft-ecommerce.admin.order.filter.delivery_method</span>
       <div data-ref="paymentMethod_filter_row" data-slot="{{(_local.visibleFilters || []).includes('paymentMethod') ? 'basic_filters' : 'detail_filters'}}" data-slot-order="6" class="ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-start">
         <responsive on="portable" class="ecommerce:flex ecommerce:gap-2 ecommerce:flex-col ecommerce:items-start"/>
         <!-- E-006 편집모드 체크박스 -->
-        <input type="checkbox" aria-label="$t:sirsoft-ecommerce.admin.order.filter.payment_method" class="{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2' : 'ecommerce:hidden ecommerce-hidden'}}" checked="{{(_local.visibleFilters || []).includes('paymentMethod')}}">
+        <input type="checkbox" aria-label="$t:sirsoft-ecommerce.admin.order.filter.payment_method" class="{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2 ecommerce:mt-0.5' : 'ecommerce:hidden ecommerce-hidden'}}" checked="{{(_local.visibleFilters || []).includes('paymentMethod')}}">
           <on type="change">
             <set-state target="_local" visibleFilters="{{(_local.visibleFilters || []).includes('paymentMethod') ? (_local.visibleFilters || []).filter(f => f !== 'paymentMethod') : [...(_local.visibleFilters || []), 'paymentMethod']}}"/>
           </on>
@@ -328,7 +328,7 @@ $t:sirsoft-ecommerce.admin.order.filter.price</span>
       <div data-ref="country_filter_row" data-slot="{{(_local.visibleFilters || []).includes('country') ? 'basic_filters' : 'detail_filters'}}" data-slot-order="9" class="ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-start">
         <responsive on="portable" class="ecommerce:flex ecommerce:gap-2 ecommerce:flex-col ecommerce:items-start"/>
         <!-- E-009 편집모드 체크박스 -->
-        <input type="checkbox" aria-label="$t:sirsoft-ecommerce.admin.order.filter.country" class="{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2' : 'ecommerce:hidden ecommerce-hidden'}}" checked="{{(_local.visibleFilters || []).includes('country')}}">
+        <input type="checkbox" aria-label="$t:sirsoft-ecommerce.admin.order.filter.country" class="{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2 ecommerce:mt-0.5' : 'ecommerce:hidden ecommerce-hidden'}}" checked="{{(_local.visibleFilters || []).includes('country')}}">
           <on type="change">
             <set-state target="_local" visibleFilters="{{(_local.visibleFilters || []).includes('country') ? (_local.visibleFilters || []).filter(f => f !== 'country') : [...(_local.visibleFilters || []), 'country']}}"/>
           </on>
@@ -355,7 +355,7 @@ $t:sirsoft-ecommerce.admin.order.filter.country</span>
       <div data-ref="device_filter_row" data-slot="{{(_local.visibleFilters || []).includes('device') ? 'basic_filters' : 'detail_filters'}}" data-slot-order="10" class="ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-start">
         <responsive on="portable" class="ecommerce:flex ecommerce:gap-2 ecommerce:flex-col ecommerce:items-start"/>
         <!-- E-010 편집모드 체크박스 -->
-        <input type="checkbox" aria-label="$t:sirsoft-ecommerce.admin.order.filter.device" class="{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2' : 'ecommerce:hidden ecommerce-hidden'}}" checked="{{(_local.visibleFilters || []).includes('device')}}">
+        <input type="checkbox" aria-label="$t:sirsoft-ecommerce.admin.order.filter.device" class="{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2 ecommerce:mt-0.5' : 'ecommerce:hidden ecommerce-hidden'}}" checked="{{(_local.visibleFilters || []).includes('device')}}">
           <on type="change">
             <set-state target="_local" visibleFilters="{{(_local.visibleFilters || []).includes('device') ? (_local.visibleFilters || []).filter(f => f !== 'device') : [...(_local.visibleFilters || []), 'device']}}"/>
           </on>
@@ -512,7 +512,7 @@ $t:sirsoft-ecommerce.admin.order.filter.member_type</span>
       <div data-ref="claim_filter_row" data-slot="{{(_local.visibleFilters || []).includes('claim') ? 'basic_filters' : 'detail_filters'}}" data-slot-order="15" class="ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-start">
         <responsive on="portable" class="ecommerce:flex ecommerce:gap-2 ecommerce:flex-col ecommerce:items-start"/>
         <!-- E-003 편집모드 체크박스 -->
-        <input type="checkbox" aria-label="$t:sirsoft-ecommerce.admin.order.filter.claim.presence" class="{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2 ecommerce:mt-1' : 'ecommerce:hidden ecommerce-hidden'}}" checked="{{(_local.visibleFilters || []).includes('claim')}}">
+        <input type="checkbox" aria-label="$t:sirsoft-ecommerce.admin.order.filter.claim.presence" class="{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2 ecommerce:mt-0.5' : 'ecommerce:hidden ecommerce-hidden'}}" checked="{{(_local.visibleFilters || []).includes('claim')}}">
           <on type="change">
             <set-state target="_local" visibleFilters="{{(_local.visibleFilters || []).includes('claim') ? (_local.visibleFilters || []).filter(f => f !== 'claim') : [...(_local.visibleFilters || []), 'claim']}}"/>
           </on>

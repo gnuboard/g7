@@ -20,7 +20,7 @@
                 "item_var": "warning"
             },
             "props": {
-                "className": "ecommerce-alert-warning"
+                "className": "ecommerce-alert-warning ecommerce:items-start"
             },
             "children": [
                 {

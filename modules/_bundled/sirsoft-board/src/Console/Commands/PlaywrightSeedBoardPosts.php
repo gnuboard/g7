@@ -23,8 +23,8 @@ use Modules\Sirsoft\Board\Services\BoardPermissionService;
  * (기본 60초)에 막힌다. 이 커맨드가 쪽당 글 수를 작게 둔 임시 게시판과 글을 직접 만든다.
  *
  * 만드는 것 (게시판 `e2e-nav-{tag}` 하나 — 태그로 워커·실행을 가른다):
- *   - 게시판: 쪽당 글 수 `--per-page`(PC·모바일 같게, 기본 2). 권한은 게시판 기본 권한을 붙인 뒤 글 열람을
- *     비로그인·회원·관리자, 글쓰기를 회원·관리자로 **명시**한다 — 운영자가 바꾼 기본 권한 설정에 시험 결과가 흔들리지 않게.
+ *   - 게시판: 쪽당 글 수 `--per-page`(PC·모바일 같게, 기본 2). 권한은 게시판 기본 권한을 붙인 뒤 목록 보기·글 열람을
+ *     비로그인·회원·관리자, 글쓰기·답변글 작성·HTML 사용을 회원·관리자로 **명시**한다 — 운영자가 바꾼 기본 권한 설정에 시험 결과가 흔들리지 않게.
  *   - 게시글 `--posts`건(기본 3 — 쪽당 2 면 2쪽), 제목 「[e2e:{tag}] 시드 글 n」
  *   - 회원 `e2e-nav-{tag}@example.test` — 실제 가입처럼 기본 `user` 역할을 붙이고 토큰을 낸다. 역할 없는 토큰 계정은
  *     「회원」이 아니라서(게시판 읽기부터 403) 회원 갈래를 잴 수 없다.
@@ -48,8 +48,11 @@ class PlaywrightSeedBoardPosts extends Command
 
     /** 명시할 게시판 권한 — 권한 키 → 역할 identifier (목록에 없는 기본 역할은 뗀다) */
     private const ROLE_GRANTS = [
+        'posts.list' => ['admin', 'user', 'guest'],
         'posts.read' => ['admin', 'user', 'guest'],
         'posts.write' => ['admin', 'user'],
+        'posts.write-reply' => ['admin', 'user'],
+        'posts.use-html' => ['admin', 'user'],
     ];
 
     /** 명시 대상인 기본 역할 */

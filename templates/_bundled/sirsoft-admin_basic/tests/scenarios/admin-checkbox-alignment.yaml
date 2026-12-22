@@ -1,0 +1,15 @@
+feature: 관리자 화면 — 체크박스 세로 맞춤
+
+description: |
+  이름이 접혀도 체크박스가 첫 줄에 서고, 검색 편집 체크박스가 조건 이름과 높이가 맞는다.
+
+axes:
+  case: [filter_edit_checkbox, wrapping_label, notice_icon]
+
+effects:
+  - filter_edit_checkbox_on_label_line
+  - wrapping_label_checkbox_on_first_line
+  - notice_icon_on_first_line
+
+test_files:
+  - templates/_bundled/sirsoft-admin_basic/__tests__/layouts/admin-checkbox-alignment.test.ts

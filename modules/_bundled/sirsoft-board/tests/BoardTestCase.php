@@ -162,8 +162,8 @@ abstract class BoardTestCase extends ModuleTestCase
             ->pluck('permissions.id');
         $guestRole->permissions()->detach($boardPermIds);
 
-        // 새 권한 부여
-        foreach ($permissionKeys as $key) {
+        // 새 권한 부여 (posts.read 는 posts.list 와 함께 — withListPermission)
+        foreach (static::withListPermission($permissionKeys) as $key) {
             $perm = Permission::firstOrCreate(
                 ['identifier' => "sirsoft-board.{$slug}.{$key}"],
                 ['name' => ['ko' => $key, 'en' => $key], 'type' => 'user']
@@ -204,12 +204,14 @@ abstract class BoardTestCase extends ModuleTestCase
             return;
         }
 
-        $permission = Permission::firstOrCreate(
-            ['identifier' => "sirsoft-board.{$slug}.posts.read"],
-            ['name' => ['ko' => 'posts.read', 'en' => 'posts.read'], 'type' => 'user']
-        );
+        foreach (static::withListPermission(['posts.read']) as $key) {
+            $permission = Permission::firstOrCreate(
+                ['identifier' => "sirsoft-board.{$slug}.{$key}"],
+                ['name' => ['ko' => $key, 'en' => $key], 'type' => 'user']
+            );
 
-        $guestRole->permissions()->syncWithoutDetaching([$permission->id]);
+            $guestRole->permissions()->syncWithoutDetaching([$permission->id]);
+        }
 
         $this->resetPermissionMiddlewareCache();
     }
@@ -245,7 +247,7 @@ abstract class BoardTestCase extends ModuleTestCase
 
         $slug = $this->board->slug;
 
-        foreach ($permissionKeys as $key) {
+        foreach (static::withListPermission($permissionKeys) as $key) {
             $perm = Permission::firstOrCreate(
                 ['identifier' => "sirsoft-board.{$slug}.{$key}"],
                 ['name' => ['ko' => $key, 'en' => $key], 'type' => 'user']

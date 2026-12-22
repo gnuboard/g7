@@ -213,6 +213,10 @@ return [
         ],
     ],
     'post' => [
+        // 본문 HTML 사용 권한(1.3.4, posts.use-html)
+        'content_mode' => [
+            'html_denied' => 'HTML を使用する権限がありません',
+        ],
         'title' => [
             'required' => 'タイトルは必須です。',
             'string' => 'タイトルは文字列である必要があります。',
@@ -335,6 +339,7 @@ return [
         'use_search' => 'サイト統合検索に含める',
         'allow_post_template_choice' => '会員のテンプレート選択を許可',
         'copy_from_board_id' => 'コピー元の掲示板',
+        'copy_mode' => 'コピー範囲',
     ],
     'post_template' => [
         'max' => 'テンプレートは掲示板ごとに最大 :max件まで作成できます。',
@@ -755,11 +760,14 @@ return [
             ],
         ],
         'posts' => [
+            'list' => '一覧表示',
             'read' => '投稿閲覧',
             'write' => '投稿作成',
+            'write-reply' => '返信投稿の作成',
             'read-secret' => '非公開投稿閲覧',
             'write-notice' => 'お知らせ登録',
             'write-link' => 'リンク入力',
+            'use-html' => 'HTML使用',
         ],
         'comments' => [
             'read' => 'コメント閲覧',

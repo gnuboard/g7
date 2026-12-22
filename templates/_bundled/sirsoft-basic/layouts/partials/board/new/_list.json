@@ -486,7 +486,7 @@
                                         "data-testid": "new-select-row-m",
                                         "type": "checkbox",
                                         "aria-label": "$t:common.select_item|name={{item.title ?? ''}}",
-                                        "className": "mt-0.5 w-4 h-4 flex-shrink-0 text-blue-600 border-gray-300 dark:border-gray-600 rounded focus:ring-blue-500",
+                                        "className": "w-4 h-4 flex-shrink-0 text-blue-600 border-gray-300 dark:border-gray-600 rounded focus:ring-blue-500",
                                         "checked": "{{(_local.newSelectedKeys ?? []).includes(item.type + ':' + item.target_id)}}"
                                     }
                                 },

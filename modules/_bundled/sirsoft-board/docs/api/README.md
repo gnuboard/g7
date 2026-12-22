@@ -22,6 +22,7 @@
 | [activity-stats.md](activity-stats.md) | `activity-stats` | 1 |
 | [board.md](board.md) | `board` | 21 |
 | [board-activities.md](board-activities.md) | `board-activities` | 1 |
+| [board-copy-jobs.md](board-copy-jobs.md) | `board-copy-jobs` | 2 |
 | [board-types.md](board-types.md) | `board-types` | 4 |
 | [boards.md](boards.md) | `boards` | 45 |
 | [dashboard.md](dashboard.md) | `dashboard` | 4 |

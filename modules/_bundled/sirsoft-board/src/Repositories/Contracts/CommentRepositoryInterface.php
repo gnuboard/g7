@@ -344,4 +344,12 @@ interface CommentRepositoryInterface
      * @since 1.3.3
      */
     public function updateColumnsQuietly(int $id, array $columns): int;
+
+    /**
+     * 게시판의 살아 있는 댓글 수를 셉니다 (휴지통 글의 댓글 제외 — 글 포함 복사 요약, 1.3.4).
+     *
+     * @param  int  $boardId  게시판 ID
+     * @return int 댓글 수
+     */
+    public function countLiveByBoardId(int $boardId): int;
 }

@@ -86,19 +86,19 @@
             </div>
           </div>
           <div data-ref="field_blocked_keywords">
-            <div class="board:px-3 board:py-2">
-              <label class="board-flex-start board:gap-2 board-text-heading board:cursor-pointer board:mb-2">
-                <input type="checkbox" class="board-checkbox-aligned" checked="{{(_local.bulkApplyFields ?? []).includes('blocked_keywords')}}" disabled="{{!_computed.canBulkApply}}">
-                  <on type="change">
-                    <!-- 「금지어 목록」을 일괄 적용 대상에 넣었다 뺐다 한다 -->
-                    <set-state target="local" bulkApplyFields="{{(_local.bulkApplyFields ?? []).includes('blocked_keywords') ? (_local.bulkApplyFields ?? []).filter(f => f !== 'blocked_keywords') : [...(_local.bulkApplyFields ?? []), 'blocked_keywords']}}"/>
-                  </on>
-                </input>
-                <div>
-                  <span>$t:sirsoft-board.admin.settings.fields.blocked_keywords</span>
-                  <p class="board-text-field-hint">$t:sirsoft-board.admin.settings.fields.descriptions.blocked_keywords</p>
-                </div>
-              </label>
+            <label class="board-flex-start board:gap-2 board-text-heading board:cursor-pointer board:mb-2">
+              <input type="checkbox" class="board-checkbox-aligned" checked="{{(_local.bulkApplyFields ?? []).includes('blocked_keywords')}}" disabled="{{!_computed.canBulkApply}}">
+                <on type="change">
+                  <!-- 「금지어 목록」을 일괄 적용 대상에 넣었다 뺐다 한다 -->
+                  <set-state target="local" bulkApplyFields="{{(_local.bulkApplyFields ?? []).includes('blocked_keywords') ? (_local.bulkApplyFields ?? []).filter(f => f !== 'blocked_keywords') : [...(_local.bulkApplyFields ?? []), 'blocked_keywords']}}"/>
+                </on>
+              </input>
+              <div>
+                <span>$t:sirsoft-board.admin.settings.fields.blocked_keywords</span>
+                <p class="board-text-field-hint">$t:sirsoft-board.admin.settings.fields.descriptions.blocked_keywords</p>
+              </div>
+            </label>
+            <div class="board-row-content-indent">
               <tag-input aria-label="$t:sirsoft-board.admin.settings.fields.blocked_keywords" data-type="composite" name="basic_defaults.blocked_keywords" placeholder="$t:sirsoft-board.admin.settings.fields.blocked_keywords_placeholder" :creatable="true" class="board:w-full" disabled="{{_computed.isReadOnly}}"/>
             </div>
           </div>

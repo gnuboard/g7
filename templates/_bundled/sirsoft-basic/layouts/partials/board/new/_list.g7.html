@@ -104,7 +104,7 @@
       <div data-each="item in {{newList?.data?.data ?? []}}" data-testid="new-card-m-{{item.type}}-{{item.target_id}}" class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-3 shadow-sm">
         <div class="flex items-start gap-2 min-w-0">
           <!-- 행 선택(모바일) — PC 표와 같은 `유형:id` 키를 쓴다. 두 벌이 같은 선택 목록을 보므로 어느 쪽에서 골라도 선택 수가 함께 움직인다. -->
-          <input data-if="{{newList?.data?.abilities?.can_manage === true}}" data-testid="new-select-row-m" type="checkbox" aria-label="$t:common.select_item|name={{item.title ?? ''}}" class="mt-0.5 w-4 h-4 flex-shrink-0 text-blue-600 border-gray-300 dark:border-gray-600 rounded focus:ring-blue-500" checked="{{(_local.newSelectedKeys ?? []).includes(item.type + ':' + item.target_id)}}">
+          <input data-if="{{newList?.data?.abilities?.can_manage === true}}" data-testid="new-select-row-m" type="checkbox" aria-label="$t:common.select_item|name={{item.title ?? ''}}" class="w-4 h-4 flex-shrink-0 text-blue-600 border-gray-300 dark:border-gray-600 rounded focus:ring-blue-500" checked="{{(_local.newSelectedKeys ?? []).includes(item.type + ':' + item.target_id)}}">
             <on type="change">
               <set-state target="local" newSelectedKeys="{{(_local.newSelectedKeys ?? []).includes(item.type + ':' + item.target_id) ? (_local.newSelectedKeys ?? []).filter(v => v !== item.type + ':' + item.target_id) : [...(_local.newSelectedKeys ?? []), item.type + ':' + item.target_id]}}"/>
             </on>

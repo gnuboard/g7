@@ -56,4 +56,27 @@ class BoardPermissionRepository implements BoardPermissionRepositoryInterface
 
         return $deleted;
     }
+
+    /**
+     * 식별자가 같은 권한들의 이름·설명을 한 번에 바꿉니다.
+     *
+     * @param  array<int, string>  $identifiers  권한 식별자
+     * @param  array<string, string>  $name  언어별 이름
+     * @param  array<string, string>  $description  언어별 설명
+     * @return int 고친 권한 수
+     */
+    public function updateTexts(array $identifiers, array $name, array $description): int
+    {
+        $updated = 0;
+
+        foreach (array_chunk($identifiers, 500) as $chunk) {
+            // audit:allow repository-foreign-model-write reason: 게시판 동적 권한의 담당 저장소다 — 코어 저장소에는 여러 식별자의 이름·설명을 한 문장으로 바꾸는 메서드가 없다
+            $updated += Permission::query()->whereIn('identifier', $chunk)->update([
+                'name' => json_encode($name, JSON_UNESCAPED_UNICODE),
+                'description' => json_encode($description, JSON_UNESCAPED_UNICODE),
+            ]);
+        }
+
+        return $updated;
+    }
 }

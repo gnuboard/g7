@@ -210,7 +210,8 @@
     "link_title_label": "Link {{n}} name",
     "link_url_placeholder": "https://",
     "link_title_placeholder": "Display name (optional)",
-    "attachment_description_placeholder": "File description (optional)"
+    "attachment_description_placeholder": "File description (optional)",
+    "html_downgraded": "You do not have permission to use HTML, so you are editing in plain-text mode. Saving removes the formatting."
   },
   "messages": {
     "create_success": "Post has been successfully created",

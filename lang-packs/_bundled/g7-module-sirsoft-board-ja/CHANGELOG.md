@@ -12,15 +12,18 @@
 - 게시판 그룹 추가/수정 화면 「所属掲示板」 카드 문구의 일본어 번역을 추가했습니다 — 카드 제목·게시판 찾기·「現在 {{group}}」 표시, 다른 그룹에서 옮겨 오는 안내와 그룹에서 빠지는 안내, 편입 규칙 안내(`admin/groups.json` 의 `form.cards.boards`·`placeholders.boards`·`boards_*`), 편입이 권한 상한에 걸렸을 때의 응답(`messages.board_group.boards_escalation_denied`)과 검증 문구(`validation.board_group.board_invalid`·`attributes.board_group.boards`). 화면 설명(`form.description`)·빈 목록 안내(`boards_empty`)를 새 카드에 맞게 고치고 쓰지 않게 된 `boards_title` 을 뺐습니다.
 - 본문을 볼 수 없는 글의 스크랩이 거부될 때의 안내(`messages.scrap.content_locked`) 일본어 번역을 추가했습니다.
 - 게시판별 글 추가 항목 문구의 일본어 번역을 추가했습니다 — 게시판 수정 「추가 항목」 탭의 표·추가와 수정 창·삭제 확인 창(`admin.form.post_fields.*`·`tabs.post_fields`), 관리자 글 목록의 항목 정렬과 글쓰기 구역 이름(`admin.posts.sort.field_asc`·`field_desc`·`form.post_fields_label`), 기본 정렬 열거형(`enums.board_order_by.field`), 검증·활동 로그의 정렬 기준 항목(`order_field_key`)과 개수 상한 안내(`validation.post_fields.*`).
-
 - 비회원 작성자 항목 수정 창의 제목, 파일 항목의 옵션(허용 확장자·개수·크기)과 검증 문구(`validation.post_fields.max_files`·`not_file_field`)의 일본어 번역을 추가했습니다.
 - 게시물 이동·복사 문구의 일본어 번역을 추가했습니다 — 글 목록의 이동·복사 창(`admin.posts.relocate.*`), 건너뛴 사유와 알림·응답 문구(`messages.posts_relocate.*`), 검증 문구, 활동 로그, 게시판 설정 「移動・コピー履歴の表示」.
-
 - 이커머스 설정의 「문의 게시판 만들기」 문구의 일본어 번역을 추가했습니다.
-
 - 관리자 목록 화면의 총 건수·쪽당 개수·회원 이름 메뉴 등 새 문구의 일본어 번역을 추가했습니다.
+- 게시판 권한 세분화 문구의 일본어 번역을 추가했습니다 — 새 권한 「一覧表示」·「返信投稿の作成」·「HTML使用」의 이름·설명과 「投稿閲覧」로 바뀐 글 읽기 권한, 게시판 권한 탭의 목록 보기·글 읽기 안내, 목록·상세 거부 응답(`messages.permission.posts_list_denied`·`posts_read_denied`), 게시판 저장 검증 오류에 쓰는 권한 이름(`validation.permission_names.posts.*` 의 「一覧表示」·「投稿閲覧」·「返信投稿の作成」·「HTML使用」), HTML 사용 권한 검증 문구와 관리자 글쓰기의 글자 모드 안내, 댓글 알림의 내용·제목 가림 문구.
+- 게시판 글 데이터 복사 문구의 일본어 번역을 추가했습니다 — 복사 확인 창의 「設定のみ」·「設定と投稿データ」 선택과 규모 요약·sync 안내·권한 부족 잠금 이유·복사하지 않는 항목 안내, 게시판 목록의 진행 배지와 실패 띠·실패 사유, sync 큐 사이트의 복사 저장 실패 응답(`messages.boards.copy_failed`·`copy_failed_reasons.*`), 복사 중인 게시판 수정 거부 응답(`messages.boards.copy_in_progress`), 게시판 추가 화면의 복사 방식 띠와 글 데이터까지 복사할 때의 「追加項目」 탭 안내(`admin.form.post_fields.copy_notice_with_posts`)·「権限」 탭 안내(`admin.form.permissions.copy_mode_permissions_notice`)·비밀글 제외 안내(`admin.modals.copy.secret_skipped`), 복사 권한 거부 응답과 활동 로그(설정만 복사는 새 키 `activity_log.description.board_copy_settings`, 이전 판 복사 기록의 `board_copy` 문구는 그대로).
+- 게시판마다 만들어지는 권한 이름의 일본어 번역(`seed/board_permissions.json`)과 복사 실패·분류 안내, 복사 중인 게시판의 그룹 변경이 막힐 때의 안내(`messages.board_group.board_copy_in_progress`)의 일본어 번역을 추가했습니다.
+
 ### Changed
 
+- 게시판 그룹 접근 제한 안내(`admin.groups` 의 `access_and_notice`)를 「一覧表示」·「投稿閲覧」 두 권한에 맞게 고쳤습니다.
+- RSS 설정 안내(`admin.form` 의 RSS 안내·`admin.settings` 의 `use_rss`)를 비회원의 「一覧表示」 권한 기준으로 고쳤습니다.
 - 기본 정렬의 검증 안내(`validation.order_by.in`)를 고를 수 있는 값을 나열하지 않는 문장으로 바꿨습니다(글 추가 항목이 더해져 게시판마다 다릅니다).
 
 ## [1.2.2] - 2026-12-11

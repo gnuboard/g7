@@ -225,7 +225,8 @@
       "replace_title": "Replace Template",
       "replace_message": "What you typed will be cleared. Continue?",
       "replace_confirm": "Replace"
-    }
+    },
+    "html_downgraded": "You do not have permission to use HTML, so you are editing in plain-text mode. Saving removes the formatting."
   },
   "popular": {
     "title": "Popular Posts",
@@ -378,5 +379,8 @@
     "no_posts": "No posts yet.",
     "etc": "Others",
     "main_link": "Group main"
+  },
+  "access_denied": {
+    "list_only": "You can only view the list on this board."
   }
 }

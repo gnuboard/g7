@@ -54,7 +54,7 @@ class BoardGroupEscalationTest extends ModuleTestCase
     }
 
     /**
-     * 게시판 18개 키 중 일부만 가진 액터가 게시판을 그룹에 넣으면 403 이고, 소속·역할 연결은 바뀌지 않는다.
+     * 게시판 21개 키 중 일부만 가진 액터가 게시판을 그룹에 넣으면 403 이고, 소속·역할 연결은 바뀌지 않는다.
      *
      * @scenario surface=group_membership
      *

@@ -9,6 +9,7 @@
 |---|---|---|---|---|
 | `Attachment` | `board_attachments` | 18 | board→Board, post→Post, creator→User | SoftDeletes |
 | `Board` | `boards` | 69 | creator→User, group→BoardGroup, updater→User, posts→Post, comments→Comment, attachments→Attachment, 외 2개 | - |
+| `BoardCopyJob` | `board_copy_jobs` | 20 | - | - |
 | `BoardGroup` | `board_groups` | 8 | boards→Board, accessEntries→BoardGroupAccess, creator→User | - |
 | `BoardGroupAccess` | `board_group_access` | 4 | group→BoardGroup | - |
 | `BoardNew` | `board_new` | 5 | newable→?, board→Board | - |
@@ -43,6 +44,7 @@
 |---|---|
 | `board_attachments` | `Attachment` |
 | `board_comments` | `Comment` |
+| `board_copy_jobs` | `BoardCopyJob` |
 | `board_group_access` | `BoardGroupAccess` |
 | `board_groups` | `BoardGroup` |
 | `board_mail_templates` | - |
@@ -147,6 +149,14 @@ HTML 양식의 본문은 저장 전에 `PostTemplateHtml::sanitize()` 가 코어
 `is_active` 는 표시(목록·메뉴·그룹 메인 404)만 바꾸고 접근 제한은 그대로 둡니다.
 <!-- @intent END -->
 
+### 게시판 글 포함 복사 작업 (1.3.4)
+
+`board_copy_jobs` 는 「설정과 글 데이터」 복사 한 번에 한 행입니다. 원본·복사본의 번호·slug·이름(복사본이 지워져도 실패 띠에 이름이
+보이게 저장), `status`(queued·running·completed·failed·cancelled), 원글 묶음 진척(`total_roots`·`processed_roots`·`last_root_id`),
+시작 시점의 마지막 글 번호(`snapshot_max_post_id` — 복사 중 원본에 새로 쓴 글은 옛 원글에 단 답변글까지 따라가지 않는다), 끝나면 돌릴 활성 상태(`target_is_active`),
+건수(`counts`), 실패 사유(`error_code`: source_deleted·stalled·copy_error·queue_error), `heartbeat_at`(30분 멈춤 판정 — 대기 작업은 모든 복사 작업의 마지막 진행 시각까지 함께 본다)과 시작한 회원을 가집니다.
+실패하면 복사본 게시판을 지우고 `target_board_id` 를 비웁니다. 지우지 못했으면 `target_board_id` 를 남겨 화면이 직접 지우라고 안내합니다. 관리자가 실패 띠를 닫으면 `dismissed_at` 을 채웁니다.
+
 ### 이동·복사 기록 (1.3.3)
 
 `board_post_relocations` 는 글마다 한 행을 남깁니다(묶음의 답변글도 각각). 이동이면 그 글, 복사면 복사본의 `post_id` 입니다.
@@ -176,7 +186,7 @@ HTML 양식의 본문은 저장 전에 `PostTemplateHtml::sanitize()` 가 코어
 ## 마이그레이션
 
 <!-- @generated:migrations START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
-마이그레이션 71개.
+마이그레이션 72개.
 
 | 파일 | 생성 테이블 | 변경 테이블 | down() |
 |---|---|---|---|
@@ -251,6 +261,7 @@ HTML 양식의 본문은 저장 전에 `PostTemplateHtml::sanitize()` 가 코어
 | `2026_12_19_000001_create_board_groups_table.php` | `board_groups` | - | ✅ |
 | `2026_12_19_000002_create_board_group_access_table.php` | `board_group_access` | - | ✅ |
 | `2026_12_19_000003_add_board_group_id_to_boards_table.php` | - | `boards` | ✅ |
+| `2026_12_21_000001_create_board_copy_jobs_table.php` | `board_copy_jobs` | - | ✅ |
 <!-- @generated:migrations END -->
 
 <!-- @intent START -->
@@ -320,6 +331,8 @@ MySQL 은 DDL 을 롤백하지 않으므로 한 파일이 컬럼 → 인덱스 �
 | `AppliesCrossBoardReadScope` | 구현 | 여러 게시판을 가로지르는 쿼리에 게시판별 읽기 스코프(본인만·소유역할)를 거는 조건 조립기 |
 | `AttachmentRepository` | 구현 | 게시판 첨부파일 Repository 구현체 |
 | `AttachmentRepositoryInterface` | 인터페이스 | 게시판 첨부파일 Repository 인터페이스 |
+| `BoardCopyJobRepository` | 구현 | 게시판 글 포함 복사 작업 저장소 |
+| `BoardCopyJobRepositoryInterface` | 인터페이스 | 게시판 글 포함 복사 작업 저장소 인터페이스 |
 | `BoardGroupAccessRepository` | 구현 | 게시판 그룹 접근 명단 저장소 |
 | `BoardGroupAccessRepositoryInterface` | 인터페이스 | 게시판 그룹 접근 명단 저장소 인터페이스 |
 | `BoardGroupRepository` | 구현 | 게시판 그룹 저장소 |

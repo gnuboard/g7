@@ -6,8 +6,8 @@
  * T1(제외 여부)·T4·T6(스크랩) 과 사이트맵 T1·T2·T3·T5·T7·T8 은 앞 라운드가 덮었으므로
  * 여기서는 그 뒤를 잇는다.
  *
- * **게시판 권한을 바꾸지 않는다.** 권한 회수·복원은 개발 사이트 전체에 닿고 앞 라운드가
- * 백업·복원으로 이미 측정한 축이다. 이 spec 이 쓰는 것은 자기가 만든 스크랩뿐이고, 끝에 되돌린다.
+ * **있던 게시판의 권한·글을 건드리지 않는다.** 권한 회수·복원은 개발 사이트 전체에 닿고 앞 라운드가
+ * 백업·복원으로 이미 측정한 축이다. 전용 게시판 둘(글 넷 · 글 0건)을 스스로 만들어 쓰고 끝에 지운다.
  *
  * 축 요약(마커 아님 — 평문): scrap_list_visibility, sitemap_guest_visibility.
  * 효과 요약(마커 아님 — 평문): scrap_remove_updates_list_and_count,
@@ -16,7 +16,7 @@
  *   scrap_keeps_rows_whose_board_is_gone, sitemap_empty_section_is_valid_xml,
  *   sitemap_repeat_request_returns_the_same_urls, sitemap_ignores_the_viewer_session.
  */
-import { test, expect, issueScopedToken, authenticatePage } from '../../fixtures/auth';
+import { test, expect, issueScopedToken, issueToken, authenticatePage } from '../../fixtures/auth';
 import type { APIRequestContext, Page } from '@playwright/test';
 
 /** 내 스크랩 목록 화면. */
@@ -29,15 +29,49 @@ const ACTIVITY_PATH = '/mypage/activity';
 const SCRAP_API = '/api/modules/sirsoft-board/me/scraps';
 
 /**
- * 회원 권한 토큰 — 게시판을 읽고 스크랩할 수 있는 최소 권한.
+ * 회원 권한 토큰 — 목록(내 스크랩 행)을 보고 글을 읽어 스크랩할 수 있는 최소 권한.
  *
  * `issueToken` 은 사이트 admin 역할(전체 권한)을 함께 주므로 「평범한 회원」을 흉내 낼 수 없다.
  *
- * @param slugs 읽기·스크랩 권한을 줄 게시판 slug 목록
+ * @param slugs 목록 보기·읽기 권한을 줄 게시판 slug 목록
  * @returns 발급된 토큰
  */
 function memberToken(slugs: string[]): string {
-  return issueScopedToken(...slugs.flatMap((slug) => [`sirsoft-board.${slug}.posts.read`]));
+  return issueScopedToken(...slugs.flatMap((slug) => [
+    `sirsoft-board.${slug}.posts.list`,
+    `sirsoft-board.${slug}.posts.read`,
+  ]));
+}
+
+/** 스크랩할 글 넷을 담는 전용 게시판. */
+const SCRAP_SLUG = 'e2e-scrap-matrix';
+
+/** 글이 하나도 없는 전용 게시판 — 사이트맵 T10 의 모집단. */
+const EMPTY_SLUG = 'e2e-scrap-empty';
+
+/**
+ * 토큰을 실은 요청 헤더.
+ *
+ * @param token 인증 토큰
+ * @returns 헤더
+ */
+function bearer(token: string): Record<string, string> {
+  return { Authorization: `Bearer ${token}`, Accept: 'application/json' };
+}
+
+/**
+ * 이 spec 의 전용 게시판을 지운다 — 없으면 지나간다.
+ *
+ * @param request 요청 문맥
+ * @param token 게시판 삭제 권한 토큰
+ */
+async function deleteBoards(request: APIRequestContext, token: string): Promise<void> {
+  for (const slug of [SCRAP_SLUG, EMPTY_SLUG]) {
+    const found = await request.get(`/api/modules/sirsoft-board/admin/boards/${slug}`, { headers: bearer(token) });
+    if (found.status() !== 200) continue;
+    const removed = await request.delete(`/api/modules/sirsoft-board/admin/boards/${slug}`, { headers: bearer(token) });
+    expect(removed.status(), `${slug} 게시판 지우기 응답`).toBe(200);
+  }
 }
 
 /** 스크랩 목록에서 읽어 낸 측정값. */
@@ -145,61 +179,63 @@ test.describe('@user 전수조사 처치 — 스크랩·사이트맵 실측 매�
   /** 이 spec 이 쓰는 회원 토큰. */
   let token = '';
 
+  /** 전용 게시판을 만들고 지우는 관리자 토큰. */
+  let adminToken = '';
+
+  test.afterAll(async ({ request }) => {
+    if (adminToken !== '') await deleteBoards(request, adminToken);
+  });
+
   /**
-   * 스크랩할 공개 게시판 글 넷을 고르고, 그 게시판을 읽을 수 있는 회원 토큰을 발급한다.
+   * 스크랩할 글 넷이 든 전용 게시판과 글 0건 게시판을 만들고, 그 게시판을 읽을 수 있는 회원 토큰을 발급한다.
    *
    * @scenario action=mypage_list, actor=owner
    *
    * @effects scrap_count_matches_the_list
    */
-  test('사전 상태 — 스크랩할 글을 고르고 회원 토큰을 받는다', async ({ request }) => {
-    // 게시판마다 「스크랩 사용」 설정이 따로 있고 그 값은 공개 응답에 없다 — 눌러 보고 가린다.
-    // 그래서 후보를 넉넉히 받아 둔다(최대 50건은 이번 작업이 올린 상한이다).
-    const res = await request.get('/api/modules/sirsoft-board/boards/posts/recent?limit=50', {
-      headers: { Accept: 'application/json' },
-    });
-    expect(res.status(), '최근글 응답').toBe(200);
-    const rows = ((await res.json()).data ?? []) as Array<{
-      id?: number;
-      board_slug?: string;
-      title?: string;
-    }>;
+  test('사전 상태 — 전용 게시판에 글을 만들고 회원 토큰을 받는다', async ({ request }) => {
+    // 설치본의 최근글·글 0건 게시판에 기대면 데이터에 따라 준비 단계에서 멈춘다 — 필요한 것을 스스로 만든다.
+    adminToken = issueToken(
+      'sirsoft-board.boards.read',
+      'sirsoft-board.boards.create',
+      'sirsoft-board.boards.delete',
+    );
+    await deleteBoards(request, adminToken);
 
-    const candidates = rows
-      .filter((r) => typeof r.id === 'number' && typeof r.board_slug === 'string')
-      .map((r) => ({ slug: r.board_slug as string, postId: r.id as number, title: r.title ?? '' }));
+    const free = await request.get('/api/modules/sirsoft-board/admin/boards/free', { headers: bearer(adminToken) });
+    const managerUuid = ((await free.json()).data?.board_manager_ids ?? [])[0];
+    expect(managerUuid, '게시판 관리자로 지정할 회원을 찾지 못했다').toBeTruthy();
 
-    expect(candidates.length, '스크랩 후보 글이 없다').toBeGreaterThan(0);
-
-    token = memberToken([...new Set(candidates.map((c) => c.slug))]);
-
-    const start = await scrapApi(request, token);
-    expect(start.total, `새 회원인데 스크랩이 ${start.total}건 있다`).toBe(0);
-
-    // 스크랩을 받는 글 넷을 고른다 — 켠 것은 바로 되돌려 사전 상태를 0건으로 둔다.
-    const picked: typeof targets = [];
-    const refused: string[] = [];
-
-    for (const candidate of candidates) {
-      if (picked.length >= 4) break;
-
-      const status = await toggleScrap(request, token, candidate.slug, candidate.postId);
-      if (status === 200) {
-        picked.push(candidate);
-        await toggleScrap(request, token, candidate.slug, candidate.postId);
-      } else {
-        refused.push(`${candidate.slug}/${candidate.postId}=${status}`);
-      }
+    for (const slug of [SCRAP_SLUG, EMPTY_SLUG]) {
+      const made = await request.post('/api/modules/sirsoft-board/admin/boards', {
+        headers: bearer(adminToken),
+        data: {
+          slug,
+          name: { ko: `[검수용] ${slug}`, en: slug },
+          type: 'basic',
+          use_scrap: true,
+          show_view_count: true,
+          use_report: false,
+          board_manager_ids: [managerUuid],
+        },
+      });
+      expect(made.status(), `${slug} 게시판 만들기 응답 ${made.status() === 201 ? '' : await made.text()}`).toBe(201);
     }
 
-    targets = picked;
-    expect(
-      targets.length,
-      `스크랩을 받는 글을 넷 찾지 못했다 — 거부된 후보: ${refused.slice(0, 8).join(', ')}`,
-    ).toBe(4);
+    targets = [];
+    for (let n = 1; n <= 4; n += 1) {
+      const title = `[검수용] 스크랩 글 ${n}`;
+      const made = await request.post(`/api/modules/sirsoft-board/admin/board/${SCRAP_SLUG}/posts`, {
+        headers: bearer(adminToken),
+        data: { title, content: `${title} 본문입니다.`, content_mode: 'text', author_name: 'E2E' },
+      });
+      expect([200, 201], `글 ${n} 만들기 응답 ${made.status()}`).toContain(made.status());
+      targets.push({ slug: SCRAP_SLUG, postId: (await made.json()).data.id as number, title });
+    }
 
-    const back = await scrapApi(request, token);
-    expect(back.total, `고르기 뒤 스크랩이 ${back.total}건 남았다`).toBe(0);
+    token = memberToken([SCRAP_SLUG]);
+    const start = await scrapApi(request, token);
+    expect(start.total, `새 회원인데 스크랩이 ${start.total}건 있다`).toBe(0);
   });
 
   /**
@@ -498,12 +534,11 @@ test.describe('@user 전수조사 처치 — 스크랩·사이트맵 실측 매�
 
     const empty = list.filter((b) => typeof b.slug === 'string' && (b.posts_count ?? 0) === 0);
 
-    // 글 0건 게시판이 없으면 이 축을 잴 수 없다 — early return 으로 통과시키면 그 사실이
+    // 준비 단계가 글 0건 게시판을 만든다. 그것이 없으면 이 축을 잴 수 없다 — early return 으로 통과시키면 그 사실이
     // 가려지고 축은 영구히 미측정으로 남는다. 모집단 부재 자체를 red 로 만든다.
-    // 이 줄이 red 가 되면 9-1 픽스처에 글 0건 게시판을 하나 만들어야 한다는 뜻이다.
     expect(
       empty.length,
-      `글 0건 게시판이 없어 이 축을 잴 수 없다 — 게시판 ${list.length}개 전부 글이 있다 (9-1 픽스처에 글 0건 게시판 필요)`,
+      `글 0건 게시판이 없어 이 축을 잴 수 없다 — 준비 단계가 ${EMPTY_SLUG} 를 만들어야 한다`,
     ).toBeGreaterThan(0);
 
     const index = await request.get('/sitemap.xml');

@@ -12,8 +12,12 @@ use App\Models\Module;
 use App\Models\Permission;
 use App\Models\Role;
 use App\Models\User;
+use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Testing\TestResponse;
 use Modules\Sirsoft\Board\Models\Board;
 use Modules\Sirsoft\Board\Providers\BoardServiceProvider;
 use Modules\Sirsoft\Board\Tests\Concerns\RestoresBoardSettingsStorage;
@@ -479,13 +483,155 @@ abstract class ModuleTestCase extends TestCase
     {
         $userRole = Role::where('identifier', 'user')->first();
 
-        foreach ($permissionKeys as $key) {
+        foreach (static::withListPermission($permissionKeys) as $key) {
             $permission = Permission::firstOrCreate(
                 ['identifier' => "sirsoft-board.{$board->slug}.{$key}"],
                 ['name' => ['ko' => $key, 'en' => $key], 'type' => 'user']
             );
             $userRole->permissions()->syncWithoutDetaching([$permission->id]);
         }
+    }
+
+    /**
+     * 1.3.4 에서 「게시글 조회」가 목록 보기(posts.list)와 글 읽기(posts.read)로 나뉘었다 — 1.3.3 까지의 시험이 `posts.read` 를
+     * 주며 기대한 것은 목록과 상세 둘 다이므로, 도우미는 `posts.read` 를 받으면 `posts.list` 를 함께 준다(업그레이드 스텝이
+     * 기존 게시판에 하는 일과 같다). 분리 자체를 시험하는 클래스는 `$mirrorListWithRead = false` 로 끈다.
+     *
+     * @param  array<int, string>  $permissionKeys  권한 키
+     * @return array<int, string> posts.list 를 보탠 키 목록
+     */
+    protected static function withListPermission(array $permissionKeys): array
+    {
+        if (static::$mirrorListWithRead && in_array('posts.read', $permissionKeys, true) && ! in_array('posts.list', $permissionKeys, true)) {
+            $permissionKeys[] = 'posts.list';
+        }
+
+        return $permissionKeys;
+    }
+
+    /**
+     * `posts.read` 를 줄 때 `posts.list` 도 함께 줄지 ({@see withListPermission})
+     */
+    protected static bool $mirrorListWithRead = true;
+
+    /**
+     * 한 시험 안에서 비추기를 멈춥니다 — 「목록 보기만 있고 글 읽기는 없는」 상태를 만든 뒤 켭니다(비추기는 읽기에 맞춰 목록을 되돌린다).
+     */
+    protected bool $splitMirrorPaused = false;
+
+    /**
+     * 1.3.4 업그레이드가 기존 권한을 옮기는 규칙 — 새 키 => 원본 키 ({@see mirrorSplitBoardPermissions})
+     */
+    private const SPLIT_MIRROR = [
+        'posts.list' => 'posts.read',
+        'posts.write-reply' => 'posts.write',
+        'posts.use-html' => 'posts.write',
+    ];
+
+    /**
+     * 1.3.3 방식으로 권한을 준 시험이 1.3.4 에서도 같은 뜻으로 돌게, 업그레이드(03_SeedSplitBoardPermissions)와 같은 규칙으로
+     * 새 키의 역할·범위를 원본 키와 맞춥니다 — 목록 보기 ← 게시글 조회, 답변글 작성·HTML 사용 ← 글 작성.
+     *
+     * 시험이 권한을 주는 방법(도우미·직접 pivot)이 제각각이라, HTTP 요청과 actingAs 직전에 한 번씩 맞춘다. 원본 키가 없는 게시판은
+     * 건드리지 않는다. 분리 자체를 시험하는 클래스는 `$mirrorListWithRead = false` 로 끈다.
+     *
+     * @return void 반환값 없음
+     */
+    protected function mirrorSplitBoardPermissions(): void
+    {
+        if (! static::$mirrorListWithRead || $this->splitMirrorPaused || ! Schema::hasTable('role_permissions')) {
+            return;
+        }
+
+        $changed = false;
+        foreach (self::SPLIT_MIRROR as $targetKey => $sourceKey) {
+            $sources = DB::table('permissions')
+                ->where('identifier', 'like', 'sirsoft-board.%.'.$sourceKey)
+                ->where('identifier', 'not like', 'sirsoft-board.%.admin.%')
+                ->get(['id', 'identifier', 'resource_route_key', 'owner_key']);
+
+            foreach ($sources as $source) {
+                $targetIdentifier = substr((string) $source->identifier, 0, -strlen($sourceKey)).$targetKey;
+                $target = Permission::firstOrCreate(
+                    ['identifier' => $targetIdentifier],
+                    ['name' => ['ko' => $targetKey, 'en' => $targetKey], 'type' => 'user']
+                );
+                // 범위 메타(무엇이 본인 것인가)도 원본을 따른다 — 시험이 원본에 메타를 나중에 붙여도 맞춘다
+                if ($source->resource_route_key !== null
+                    && ($target->resource_route_key !== $source->resource_route_key || $target->owner_key !== $source->owner_key)) {
+                    $target->forceFill(['resource_route_key' => $source->resource_route_key, 'owner_key' => $source->owner_key])->save();
+                    $changed = true;
+                }
+
+                $want = DB::table('role_permissions')->where('permission_id', $source->id)
+                    ->get(['role_id', 'scope_type'])->keyBy('role_id');
+                $have = DB::table('role_permissions')->where('permission_id', $target->id)
+                    ->get(['role_id', 'scope_type'])->keyBy('role_id');
+
+                foreach ($want as $roleId => $row) {
+                    $current = $have->get($roleId);
+                    if ($current === null) {
+                        DB::table('role_permissions')->insert([
+                            'role_id' => $roleId, 'permission_id' => $target->id, 'scope_type' => $row->scope_type,
+                            'granted_at' => now(), 'created_at' => now(), 'updated_at' => now(),
+                        ]);
+                        $changed = true;
+                    } elseif ($current->scope_type !== $row->scope_type) {
+                        DB::table('role_permissions')->where('permission_id', $target->id)->where('role_id', $roleId)
+                            ->update(['scope_type' => $row->scope_type]);
+                        $changed = true;
+                    }
+                }
+                foreach ($have as $roleId => $row) {
+                    if (! $want->has($roleId)) {
+                        DB::table('role_permissions')->where('permission_id', $target->id)->where('role_id', $roleId)->delete();
+                        $changed = true;
+                    }
+                }
+            }
+        }
+
+        if ($changed) {
+            PermissionMiddleware::clearGuestRoleCache();
+            $actor = auth()->user();
+            if ($actor instanceof User) {
+                $actor->flushPermissionCaches();
+                $actor->unsetRelation('roles');
+            }
+        }
+    }
+
+    /**
+     * HTTP 요청 직전에 1.3.4 분리 권한을 맞춥니다 ({@see mirrorSplitBoardPermissions}).
+     *
+     * @param  string  $method  HTTP 메서드
+     * @param  string  $uri  요청 주소
+     * @param  array  $parameters  요청 매개변수
+     * @param  array  $cookies  쿠키
+     * @param  array  $files  업로드 파일
+     * @param  array  $server  서버 변수
+     * @param  string|null  $content  요청 본문
+     * @return TestResponse 응답
+     */
+    public function call($method, $uri, $parameters = [], $cookies = [], $files = [], $server = [], $content = null)
+    {
+        $this->mirrorSplitBoardPermissions();
+
+        return parent::call($method, $uri, $parameters, $cookies, $files, $server, $content);
+    }
+
+    /**
+     * 로그인 직전에도 맞춘다 — 서비스를 바로 부르는 시험은 HTTP 요청을 거치지 않는다.
+     *
+     * @param  Authenticatable  $user  로그인할 사용자
+     * @param  string|null  $guard  가드
+     * @return $this 현재 시험 인스턴스
+     */
+    public function actingAs(Authenticatable $user, $guard = null)
+    {
+        $this->mirrorSplitBoardPermissions();
+
+        return parent::actingAs($user, $guard);
     }
 
     /**
@@ -504,7 +650,7 @@ abstract class ModuleTestCase extends TestCase
     {
         $adminRole = Role::where('identifier', 'admin')->first();
 
-        foreach ($permissionKeys as $key) {
+        foreach (static::withListPermission($permissionKeys) as $key) {
             $permission = Permission::firstOrCreate(
                 ['identifier' => "sirsoft-board.{$board->slug}.{$key}"],
                 ['name' => ['ko' => $key, 'en' => $key], 'type' => 'admin']

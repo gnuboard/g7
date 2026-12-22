@@ -25,8 +25,11 @@ use Modules\Sirsoft\Board\Http\Requests\Concerns\ValidatesLengthRange;
 use Modules\Sirsoft\Board\Http\Requests\Concerns\ValidatesMemberFieldSettings;
 use Modules\Sirsoft\Board\Models\Board;
 use Modules\Sirsoft\Board\Models\BoardGroup;
+use Modules\Sirsoft\Board\Repositories\Contracts\BoardRepositoryInterface;
 use Modules\Sirsoft\Board\Rules\BoardTypeValidationRule;
 use Modules\Sirsoft\Board\Rules\SlugUniqueRule;
+use Modules\Sirsoft\Board\Services\BoardCopyService;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 
 class StoreBoardRequest extends FormRequest
 {
@@ -57,7 +60,7 @@ class StoreBoardRequest extends FormRequest
      * 프론트엔드에서 값이 전달되지 않은 필드에 대해
      * 모듈 환경설정의 기본값을 자동으로 설정합니다.
      *
-     * @return void
+     * @return void 반환값 없음
      */
     protected function prepareForValidation(): void
     {
@@ -328,6 +331,8 @@ class StoreBoardRequest extends FormRequest
             // 복사로 만드는 게시판의 원본 번호 — 글쓰기 양식을 복제하는 데만 쓰고 컬럼으로 저장하지 않는다.
             // 복사 폼이 그대로 되돌려 보내는 값이라 존재 검증만 한다
             'copy_from_board_id' => ['nullable', 'integer', Rule::exists(Board::class, 'id')],
+            // 복사 범위(1.3.4) — 설정만(기본)·설정과 글 데이터. 복사로 만들 때만 의미가 있다
+            'copy_mode' => ['nullable', 'string', Rule::in(['settings', 'with_posts'])],
         ];
 
         // 훅: 모듈/플러그인이 validation rules를 동적으로 추가할 수 있도록 필터 제공
@@ -340,11 +345,43 @@ class StoreBoardRequest extends FormRequest
      * 길이 제한 필드의 min ≤ max 관계를 검증합니다.
      *
      * @param  Validator  $validator  검증기
-     * @return void
+     * @return void 반환값 없음
      */
     public function withValidator(Validator $validator): void
     {
         $this->applyLengthRangeValidation($validator);
+    }
+
+    /**
+     * 복사 원본에 대한 권한을 판정합니다 (1.3.4 결함 ⑤·S15).
+     *
+     * 원본 게시판의 조회 권한(`boards.read`)과 그 범위(본인만·역할)를 통과해야 그 게시판을 복사할 수 있다 — 종전에는 존재만
+     * 검사해 범위 밖 게시판의 설정·권한·관리자 명단을 번호만으로 복제할 수 있었다. 「설정과 글 데이터」면 원본의 관리자 글
+     * 조회 권한을 전체 범위로 가져야 한다. 막히면 403 이다(확인 창의 잠금(D23)과 별개로 주소 직접 입력·응답 변조 대비).
+     *
+     * @return void 반환값 없음
+     *
+     * @throws AccessDeniedHttpException 원본에 대한 권한이 없을 때
+     */
+    protected function passedValidation(): void
+    {
+        $sourceId = $this->input('copy_from_board_id');
+        if (! is_numeric($sourceId)) {
+            return;
+        }
+
+        $source = app(BoardRepositoryInterface::class)->find((int) $sourceId);
+        if ($source === null) {
+            return;
+        }
+
+        if (! app(BoardCopyService::class)->canViewSource($source)) {
+            throw new AccessDeniedHttpException(__('auth.scope_denied'));
+        }
+
+        if ($this->input('copy_mode') === 'with_posts' && ! app(BoardCopyService::class)->canCopyWithPosts($source)) {
+            throw new AccessDeniedHttpException(__('sirsoft-board::messages.boards.copy_with_posts_denied'));
+        }
     }
 
     /**
@@ -372,6 +409,7 @@ class StoreBoardRequest extends FormRequest
             ...$this->boardOptionAttributes(),
             // 복사 원본 번호 — 트레이트에도 있지만 정적 검사가 스프레드를 따라가지 못해 명시로 한 줄 둔다
             'copy_from_board_id' => __('sirsoft-board::validation.board_option_attributes.copy_from_board_id'),
+            'copy_mode' => __('sirsoft-board::validation.board_option_attributes.copy_mode'),
         ];
 
         // 정수/설정 필드의 표시명 매핑 — 수정 요청과 같은 매핑을 쓴다. 없으면 생성 화면 오류 문구에

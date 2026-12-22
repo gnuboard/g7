@@ -6,6 +6,7 @@ use App\Enums\PermissionType;
 use App\Enums\UserStatus;
 use App\Fields\FieldRegistry;
 use App\Helpers\InlineMediaPolicy;
+use App\Helpers\PermissionHelper;
 use App\Http\Resources\BaseApiResource;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -26,6 +27,7 @@ use Modules\Sirsoft\Board\Services\PostContentMediaService;
 use Modules\Sirsoft\Board\Services\PostRelocationService;
 use Modules\Sirsoft\Board\Support\BoardIpView;
 use Modules\Sirsoft\Board\Support\BoardPermissionCacheKeys;
+use Modules\Sirsoft\Board\Support\BoardReadGate;
 use Modules\Sirsoft\Board\Support\PostContentGate;
 use Modules\Sirsoft\Board\Support\PostThumbnailUrl;
 use Modules\Sirsoft\Board\Support\SecretContentGate;
@@ -143,7 +145,7 @@ class PostResource extends BaseApiResource
         $request = $request ?? request();
         $slug = $this->getSlug($request);
 
-        return [
+        $row = [
             ...$this->getCommonFields($request, $slug),
 
             // 목록 전용: 게시판 슬러그
@@ -163,6 +165,40 @@ class PostResource extends BaseApiResource
             // 목록 전용: 목록에 보이도록 정한 글 추가 항목 값 (PostCollection 이 쪽 단위로 미리 읽어 둔다)
             'extra_fields' => $this->getExtraFieldsForList($request, $slug),
         ];
+
+        return $this->maskBodyFieldsForListOnly($row, $request);
+    }
+
+    /**
+     * 사용자 목록 행에서 글 읽기 권한이 없는 글의 본문 계열 값(미리보기·썸네일·추가 항목)을 비웁니다 (1.3.4, D3·S8).
+     *
+     * 목록은 목록 보기 권한(`posts.list`)으로 열린다. 행의 제목·작성자·날짜는 목록 판정이고, 글을 열어야 보이는 값은
+     * 글 읽기 판정({@see BoardReadGate::canReadBodyOf} — 읽기 권한·읽기 범위·비밀글·블라인드 본문 게이트)이다. 관리자 화면은
+     * 관리 권한으로 열리므로 그대로 둔다.
+     *
+     * @param  array<string, mixed>  $row  목록 행
+     * @param  Request  $request  HTTP 요청
+     * @return array<string, mixed> 가린 목록 행
+     */
+    private function maskBodyFieldsForListOnly(array $row, Request $request): array
+    {
+        if ($this->isAdminRequest($request)) {
+            return $row;
+        }
+
+        $post = $this->resolvePostModel();
+        // 목록 조회가 게시판 관계를 미리 걸어 둔다(없으면 한 번 읽는다 — 가림을 건너뛰지 않는다)
+        $board = $post?->board;
+
+        if ($post === null || $board === null || BoardReadGate::canReadBodyOf($board, $post)) {
+            return $row;
+        }
+
+        $row['content_preview'] = '';
+        $row['thumbnail'] = null;
+        $row['extra_fields'] = [];
+
+        return $row;
     }
 
     /**
@@ -465,7 +501,7 @@ class PostResource extends BaseApiResource
      * 2. 회원 항목 `signature` 가 사용 중 — 운영자가 회원 항목에서 서명을 끈 사이트에서는
      *    게시판 설정이 켜져 있어도 보이지 않는다(회원 항목 설정이 상위다)
      * 3. 회원 글(`user_id` 있음) — 비회원 글에는 서명이 없다
-     * 4. 본문을 볼 수 있는 상태 — 비밀글 미검증·삭제·블라인드면 본문과 함께 서명도 가린다
+     * 4. 본문을 볼 수 있는 상태 — 비밀글 미검증·삭제·블라인드거나 글 읽기 권한·범위 밖이면 본문과 함께 서명도 가린다
      *
      * 답변글 모음에는 붙지 않는다 — 이 메서드는 답변글에서도 조건을 보지만, 화면이
      * 답변글 모음에 서명 블록을 그리지 않는다(제품 결정).
@@ -506,6 +542,12 @@ class PostResource extends BaseApiResource
         $slug = $board->slug;
 
         if ($post === null || ! app(PostContentGate::class)->canReadBody($post, $request, $slug)) {
+            return null;
+        }
+
+        // 목록 보기만 있거나 읽기 범위 밖인 글이면 서명도 글 내용이라 싣지 않는다 — 자기 글 묶음과 관리자 화면은 본문을 여는 쪽을 따른다
+        if (! $this->isAdminRequest($request) && ! BoardReadGate::canOpen($board, $post)
+            && ! (BoardReadGate::canRead($board) && $this->isOwnThread($post))) {
             return null;
         }
 
@@ -679,7 +721,98 @@ class PostResource extends BaseApiResource
 
         $parentResource = new static($this->parent);
 
-        return $parentResource->toFormArray();
+        return $parentResource->toReplyParentFormArray(request());
+    }
+
+    /**
+     * 답변 폼에 싣는 원글을 폼 배열로 반환합니다 — 사용자 화면은 글 읽기 권한·범위로 본문을 가립니다.
+     *
+     * 답변 진입은 쓰기·답변 권한(또는 원글 작성자 예외)만 보므로, 「답변글 작성」만 있고 「글 읽기」가 없는
+     * 회원도 이 폼을 연다. 상세와 같게 본문·첨부·링크·추가 항목 값은 읽을 수 있는 사람에게만 싣는다.
+     * 제목·작성자·날짜는 목록 수준 값이라 그대로 둔다. 관리자 화면은 관리자 키로 판정한다(S10).
+     *
+     * @param  Request  $request  요청
+     * @return array<string, mixed> 원글 폼 배열
+     */
+    public function toReplyParentFormArray(Request $request): array
+    {
+        $form = $this->toFormArray($request);
+
+        if ($this->isAdminRequest($request)) {
+            return $form;
+        }
+
+        // 자기 글 묶음 안의 글은 「본인 글만」 범위에서도 싣는다 — 원글 상세의 답변 목록이 같은 본문을 보인다(D130 유지 결정)
+        $board = $this->resource->board;
+        if ($board !== null
+            && (BoardReadGate::canOpen($board, $this->resource)
+                || (BoardReadGate::canRead($board) && $this->isOwnThread($this->resource)))) {
+            return $form;
+        }
+
+        $form['content'] = null;
+        $form['attachments'] = $form['attachments'] === null ? null : [];
+        $form['links'] = [];
+        $form['post_field_values'] = new \stdClass;
+
+        return $form;
+    }
+
+    /**
+     * 사용자 수정 폼에 싣는 글을 폼 배열로 반환합니다 — 남의 글이면 글 읽기 권한·범위로 본문을 가립니다.
+     *
+     * 수정 폼 진입은 글쓰기 권한만 보고, 비회원 글은 소유 확인 없이(비밀번호 전에도) 열린다. 그래서 「글쓰기」만 있고
+     * 「글 읽기」가 없는 사람이 남의 비회원 글 원문을 받지 않게, 상세와 같이 읽을 수 있는 사람에게만 본문·첨부·링크·
+     * 추가 항목 값을 싣는다. 본인 회원 글, 비밀번호를 맞힌 비회원 작성자, 게시판 관리자(manager)는 고칠
+     * 사람이라 그대로 받는다(게시판 관리 admin.manage 보유자도 — 빈 본문 저장으로 원문이 지워지지 않게). 관리자 화면은 관리자 키로 판정한다(S10).
+     *
+     * @param  Request  $request  요청
+     * @return array<string, mixed> 수정 폼 배열
+     */
+    public function toEditFormArray(Request $request): array
+    {
+        $form = $this->toFormArray($request);
+
+        if ($this->isAdminRequest($request) || $this->canReceiveEditFormBody()) {
+            return $form;
+        }
+
+        $form['content'] = null;
+        $form['attachments'] = $form['attachments'] === null ? null : [];
+        $form['links'] = [];
+        $form['post_field_values'] = new \stdClass;
+
+        return $form;
+    }
+
+    /**
+     * 사용자 수정 폼이 본문을 받아도 되는 사람인지 판정합니다.
+     *
+     * @return bool 본인 회원 글·비밀번호 확인을 마친 비회원 작성자·글 읽기(범위 포함)·게시판 관리(admin.manage·manager)면 true
+     */
+    private function canReceiveEditFormBody(): bool
+    {
+        $post = $this->resource;
+        $userId = Auth::id();
+
+        if ($post->user_id !== null && $userId !== null && (int) $post->user_id === (int) $userId) {
+            return true;
+        }
+
+        if ($post->getAttributes()['password_verified'] ?? false) {
+            return true;
+        }
+
+        $board = $post->board;
+        if ($board === null) {
+            return false;
+        }
+
+        $slug = (string) $board->slug;
+
+        return BoardReadGate::canOpen($board, $post)
+            || $this->checkBoardPermission($slug, 'admin.manage')
+            || $this->checkBoardPermission($slug, 'manager', PermissionType::User);
     }
 
     /**
@@ -1270,13 +1403,45 @@ class PostResource extends BaseApiResource
         $cache = $request->attributes->get(BoardPermissionCacheKeys::ABILITIES, []);
 
         if (isset($cache[$cacheKey])) {
-            return $cache[$cacheKey];
+            return $this->withPostScopedAbilities($cache[$cacheKey], $slug, $isAdminRequest);
         }
 
         $abilities = $this->buildAbilities($slug, $isAdminRequest);
 
         $cache[$cacheKey] = $abilities;
         $request->attributes->set(BoardPermissionCacheKeys::ABILITIES, $cache);
+
+        return $this->withPostScopedAbilities($abilities, $slug, $isAdminRequest);
+    }
+
+    /**
+     * 게시판 단위 권한 맵에 이 글에만 해당하는 값을 얹습니다.
+     *
+     * 답변 권한(can_write_reply)은 회원인 원글 작성자 예외(D4·S11)가 글 묶음마다 달라 캐시된 게시판 값에 덮는다.
+     * can_modify 는 자기 글의 [수정]·[삭제] 를 열 권한이다 — 글쓰기 권한이거나, 답변글이면 답변 권한(서버의 수정·삭제 판정과 같다).
+     * can_open 은 이 글의 상세를 글 읽기 권한과 범위로 열 수 있는지다 — 원글 상세의 답변 목록이 열 수 없는 답변을 가려낸다.
+     *
+     * @param  array<string, bool>  $abilities  게시판 단위 권한 맵
+     * @param  string  $slug  게시판 슬러그
+     * @param  bool  $isAdminRequest  관리자 화면 요청 여부
+     * @return array<string, bool> 이 글의 권한 맵
+     */
+    private function withPostScopedAbilities(array $abilities, string $slug, bool $isAdminRequest): array
+    {
+        if ($isAdminRequest) {
+            return $abilities;
+        }
+
+        $post = $this->resolvePostModel();
+
+        if (empty($abilities['can_write_reply']) && $post !== null && Auth::check()) {
+            $abilities['can_write_reply'] = $this->canWriteReplyTo($slug, $post);
+        }
+
+        $abilities['can_modify'] = ! empty($abilities['can_write'])
+            || ($post?->parent_id !== null && ! empty($abilities['can_write_reply']));
+        $abilities['can_open'] = ! empty($abilities['can_read'])
+            && ($post === null || ! Auth::check() || PermissionHelper::checkScopeAccess($post, "sirsoft-board.{$slug}.posts.read"));
 
         return $abilities;
     }
@@ -1302,8 +1467,10 @@ class PostResource extends BaseApiResource
                 'can_manage' => "sirsoft-board.{$slug}.admin.manage",
             ]
             : [
+                'can_list' => "sirsoft-board.{$slug}.posts.list",
                 'can_read' => "sirsoft-board.{$slug}.posts.read",
                 'can_write' => "sirsoft-board.{$slug}.posts.write",
+                'can_write_reply' => "sirsoft-board.{$slug}.posts.write-reply",
                 'can_read_secret' => "sirsoft-board.{$slug}.posts.read-secret",
                 'can_read_comments' => "sirsoft-board.{$slug}.comments.read",
                 'can_write_comments' => "sirsoft-board.{$slug}.comments.write",
@@ -1317,6 +1484,15 @@ class PostResource extends BaseApiResource
                 $key => $this->checkPermissionByIdentifier($identifier),
             ])
             ->toArray();
+
+        // 관리자 화면은 목록·읽기가 같은 관리자 권한이고, 답변은 관리자 글쓰기 권한이다(S10)
+        if ($isAdminRequest) {
+            $abilities['can_list'] = $abilities['can_read'];
+            $abilities['can_write_reply'] = $abilities['can_write'];
+        }
+
+        // 편집기 선택 게이트 — 저장 요청의 422 판정(canUseHtml)과 같은 값(D5·S10)
+        $abilities['can_use_html'] = $this->canUseHtml($slug, $isAdminRequest);
 
         // 유저 상세 화면에서만: 관리자 게시판 화면 진입 게이트(Admin 타입 admin.manage).
         // Admin 요청에서는 can_manage 가 이미 admin.manage 이므로 중복 노출 불필요.

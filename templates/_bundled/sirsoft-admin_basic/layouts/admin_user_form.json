@@ -1107,7 +1107,7 @@
                                                             "autoBinding": false,
                                                             "checked": "{{_local.form?.create_without_password === true}}",
                                                             "aria-label": "$t:admin.users.form.fields.create_without_password",
-                                                            "className": "mt-0.5"
+                                                            "className": "checkbox-aligned"
                                                         }
                                                     },
                                                     {

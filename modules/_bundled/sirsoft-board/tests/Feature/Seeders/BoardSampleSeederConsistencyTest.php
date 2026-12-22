@@ -121,7 +121,7 @@ class BoardSampleSeederConsistencyTest extends ModuleTestCase
      *
      * @scenario case=fresh_seed
      *
-     * @effects sample_boards_merge_module_defaults_and_vary_demo_settings, sample_posts_keep_cascade_author_time_and_count_invariants, sample_reactions_respect_board_settings_and_self_rule, sample_reports_apply_outcomes_like_report_service
+     * @effects sample_boards_merge_module_defaults_and_vary_demo_settings, sample_boards_split_permissions_match_origin, sample_posts_keep_cascade_author_time_and_count_invariants, sample_reactions_respect_board_settings_and_self_rule, sample_reports_apply_outcomes_like_report_service
      *
      * @return void 반환값 없음
      */
@@ -134,6 +134,7 @@ class BoardSampleSeederConsistencyTest extends ModuleTestCase
             $this->runSampleSeeders();
 
             $this->assertBoardSettings();
+            $this->assertBoardPermissions();
             $this->assertPostInvariants($blocked);
             $this->assertReactionInvariants();
             $this->assertReportInvariants();
@@ -216,6 +217,31 @@ class BoardSampleSeederConsistencyTest extends ModuleTestCase
             $name = json_decode($board->name, true);
             $this->assertNotEmpty($name[$siteLocale] ?? null, "{$slug}: 사이트 기본 언어 이름이 비어 있다.");
         }
+    }
+
+    /**
+     * 나뉜 권한이 원래 권한과 같은 역할을 받는다: 목록 보기 = 글 읽기, 답변글 작성·HTML 사용 = 글 작성.
+     *
+     * 한쪽만 덮어쓴 정의가 있으면 「회원전용」 게시판의 글 제목이 비회원에게 보인다.
+     *
+     * @return void 반환값 없음
+     */
+    private function assertBoardPermissions(): void
+    {
+        $rolesOf = fn (string $slug, string $key): array => DB::table('role_permissions as rp')
+            ->join('permissions as p', 'p.id', '=', 'rp.permission_id')
+            ->join('roles as r', 'r.id', '=', 'rp.role_id')
+            ->where('p.identifier', "sirsoft-board.{$slug}.{$key}")
+            ->whereIn('r.identifier', ['admin', 'user', 'guest'])
+            ->orderBy('r.identifier')->pluck('r.identifier')->all();
+
+        foreach (DB::table('boards')->pluck('slug') as $slug) {
+            foreach (['posts.list' => 'posts.read', 'posts.write-reply' => 'posts.write', 'posts.use-html' => 'posts.write'] as $key => $origin) {
+                $this->assertSame($rolesOf($slug, $origin), $rolesOf($slug, $key), "{$slug}: {$key} 역할이 {$origin} 과 다르다.");
+            }
+        }
+
+        $this->assertSame(['admin', 'user'], $rolesOf('members', 'posts.list'), '회원전용 게시판 목록은 비회원에게 보이지 않는다.');
     }
 
     /**

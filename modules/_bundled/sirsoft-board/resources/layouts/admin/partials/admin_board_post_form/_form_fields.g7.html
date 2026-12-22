@@ -3,6 +3,11 @@
   <div data-ref="post_form_fields">
     <div data-ref="main_form_card" class="board-admin-card">
       <div class="board-row-stack">
+        <!-- HTML 로 쓴 글을 HTML 사용 권한 없이 고칠 때 — 서버가 본문을 글자로 바꿔 내려 주었음을 알린다. 저장하면 글자 글이 된다 -->
+        <div data-ref="admin_post_form_html_downgraded" data-testid="admin-post-form-html-downgraded" data-if="{{form_data?.data?.html_downgraded === true}}" role="alert" class="board-alert-warning board:text-sm board:items-start">
+          <icon name="triangle-exclamation" class="board:mt-0.5 board:flex-shrink-0"/>
+          <span>$t:sirsoft-board.admin.posts.form.html_downgraded</span>
+        </div>
         <div data-ref="author_section" data-if="{{route?.id &amp;&amp; form_meta?.data?.author}}">
           <div class="board:grid board:grid-cols-1 board:gap-4">
             <responsive on="768-" class="board:grid board:grid-cols-2 board:gap-4"/>
@@ -202,7 +207,7 @@
           바꿔도 본문이 그대로다. 자리를 둘 두고 `data-if` 로 한 번에 하나만 세운다(사용자 조각과 같은 꼴). -->
         <div data-each="contentMount in {{['a', 'b']}}" data-if="{{(_local.contentMountSlot ?? 'a') === contentMount}}">
         <!-- 편집기는 처음 세워질 때의 업로드 계약만 쓴다 — 계약을 담은 소스(표준 계약 엔드포인트 content_media_target)와 form_meta 를 받기(실패 포함) 전에는 세우지 않는다(먼저 서면 업로드 단추가 끝내 생기지 않음) -->
-        <extension-point name="html_editor" data-if="{{form_meta !== undefined &amp;&amp; form_data !== undefined &amp;&amp; content_media_target !== undefined}}" data-ref="content_section_{{contentMount}}" mediaUpload="{{content_media_target?.data ? Object.assign({}, content_media_target.data, { fields: Object.assign({}, content_media_target.data.fields ?? {}, { temp_key: _local.tempKey }) }) : null}}" placeholder="$t:sirsoft-board.admin.posts.form.content_placeholder" label="$t:sirsoft-board.admin.posts.form.content" :rows="15" :showHtmlModeToggle="true">
+        <extension-point name="html_editor" data-if="{{form_meta !== undefined &amp;&amp; form_data !== undefined &amp;&amp; content_media_target !== undefined &amp;&amp; form_meta?.data?.board?.user_abilities?.can_use_html !== false}}" data-ref="content_section_{{contentMount}}" mediaUpload="{{content_media_target?.data ? Object.assign({}, content_media_target.data, { fields: Object.assign({}, content_media_target.data.fields ?? {}, { temp_key: _local.tempKey }) }) : null}}" placeholder="$t:sirsoft-board.admin.posts.form.content_placeholder" label="$t:sirsoft-board.admin.posts.form.content" :rows="15" :showHtmlModeToggle="true">
           <prop name="name">"content"</prop>
           <default>
             <html-editor data-type="composite" name="content" content="{{raw:_local.form?.content ?? ''}}" isHtml="{{(_local.form?.content_mode ?? 'text') === 'html'}}" disabled="{{_computed.isReadOnly}}" readOnly="{{_computed.isReadOnly}}" :rows="15" placeholder="$t:sirsoft-board.admin.posts.form.content_placeholder" label="$t:sirsoft-board.admin.posts.form.content" :showHtmlModeToggle="true">
@@ -225,6 +230,16 @@
             </html-editor>
           </default>
         </extension-point>
+        <!-- HTML 사용 권한이 없는 관리자(게시판 HTML 사용 권한도 게시판 관리 권한도 없을 때) — 확장점을 세우지 않고 글자 편집기만 둔다. HTML 전환 단추도 없다 -->
+        <html-editor data-type="composite" data-if="{{form_meta !== undefined &amp;&amp; form_data !== undefined &amp;&amp; content_media_target !== undefined &amp;&amp; form_meta?.data?.board?.user_abilities?.can_use_html === false}}" data-ref="content_text_editor_{{contentMount}}" name="content" content="{{raw:_local.form?.content ?? ''}}" :isHtml="false" disabled="{{_computed.isReadOnly}}" readOnly="{{_computed.isReadOnly}}" :rows="15" placeholder="$t:sirsoft-board.admin.posts.form.content_placeholder" label="$t:sirsoft-board.admin.posts.form.content" :showHtmlModeToggle="false">
+          <on type="change" event="onChange">
+            <set-state target="local" :hasChanges="true">
+              <field name="form">
+                <field name="content" value="{{$args[0].target.value}}"/>
+              </field>
+            </set-state>
+          </on>
+        </html-editor>
         </div>
         <!-- 링크 — 게시판 「링크 사용」이 켜졌을 때만. 칸 수는 게시판 개수와 이 글에 저장된 개수 중 큰 쪽(개수를 줄여도 기존 링크가 사라지지 않게).
              값은 form.links 배열 하나로 저장 본문에 실린다. 기존 링크는 id 를 실어 되돌려 보내 클릭 수를 지킨다(주소를 바꾸면 서버가 0 으로 돌린다).

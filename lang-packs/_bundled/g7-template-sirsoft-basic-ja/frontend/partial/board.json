@@ -220,7 +220,8 @@
       "replace_title": "テンプレートの差し替え",
       "replace_message": "入力した内容が消えます。よろしいですか？",
       "replace_confirm": "差し替える"
-    }
+    },
+    "html_downgraded": "HTMLを使用する権限がないため、テキストモードで編集します。保存すると書式が失われます。"
   },
   "popular": {
     "title": "人気投稿",
@@ -367,5 +368,8 @@
     "no_posts": "まだ投稿がありません。",
     "etc": "その他",
     "main_link": "グループメイン"
+  },
+  "access_denied": {
+    "list_only": "この掲示板は一覧のみ閲覧できます。"
   }
 }

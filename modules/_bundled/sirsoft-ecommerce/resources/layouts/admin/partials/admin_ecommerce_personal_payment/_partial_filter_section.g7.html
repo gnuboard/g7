@@ -116,7 +116,7 @@ $t:sirsoft-ecommerce.admin.personal_payment.filter.status</span>
       <div data-ref="payment_method_filter_row" data-slot="{{(_local.visibleFilters || []).includes('paymentMethod') ? 'basic_filters' : 'detail_filters'}}" data-slot-order="4" class="ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-start">
         <responsive on="portable" class="ecommerce:flex ecommerce:gap-2 ecommerce:flex-col ecommerce:items-start"/>
         <!-- 편집 모드 체크박스 — 결제수단 필터를 기본 줄에 둘지 정한다 -->
-        <input type="checkbox" aria-label="$t:sirsoft-ecommerce.admin.personal_payment.filter.payment_method" class="{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2' : 'ecommerce:hidden ecommerce-hidden'}}" checked="{{(_local.visibleFilters || []).includes('paymentMethod')}}">
+        <input type="checkbox" aria-label="$t:sirsoft-ecommerce.admin.personal_payment.filter.payment_method" class="{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2 ecommerce:mt-0.5' : 'ecommerce:hidden ecommerce-hidden'}}" checked="{{(_local.visibleFilters || []).includes('paymentMethod')}}">
           <on type="change">
             <set-state target="_local" visibleFilters="{{(_local.visibleFilters || []).includes('paymentMethod') ? (_local.visibleFilters || []).filter(f => f !== 'paymentMethod') : [...(_local.visibleFilters || []), 'paymentMethod']}}"/>
           </on>
