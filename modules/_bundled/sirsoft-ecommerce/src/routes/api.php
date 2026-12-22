@@ -1100,6 +1100,8 @@ Route::prefix('admin')->middleware(['auth:sanctum', 'admin'])->group(function ()
         Route::get('/pending', [MemberGradeController::class, 'pending'])->middleware($assignRead)->name('admin.member-grades.pending');
         Route::post('/pending/approve', [MemberGradeController::class, 'approve'])->middleware($assignUpdate)->name('admin.member-grades.pending.approve');
         Route::post('/pending/reject', [MemberGradeController::class, 'reject'])->middleware($assignUpdate)->name('admin.member-grades.pending.reject');
+        // GET admin/member-grades/schedule - 대시보드 카드 (다음 산정일 · 승급·강등 예정 · 승인 대기 회원 수)
+        Route::get('/schedule', [MemberGradeController::class, 'schedule'])->middleware($read)->name('admin.member-grades.schedule');
         // GET admin/member-grades/stats - 현황 탭 (등급별 회원 수는 매번 · 월별 확정 매출·할인액은 1시간 캐시)
         Route::get('/stats', [MemberGradeController::class, 'stats'])->middleware($read)->name('admin.member-grades.stats');
         // GET admin/member-grades/users/{userId} - 회원 상세 등급 탭
@@ -2275,6 +2277,7 @@ Route::prefix('admin')->middleware(['auth:sanctum', 'admin'])->group(function ()
 
     // GET    /api/modules/sirsoft-ecommerce/admin/promotion-coupons - 쿠폰 목록 조회
     // POST   /api/modules/sirsoft-ecommerce/admin/promotion-coupons - 쿠폰 생성
+    // GET    /api/modules/sirsoft-ecommerce/admin/promotion-coupons/summary - 대시보드 쿠폰 현황 카드
     // GET    /api/modules/sirsoft-ecommerce/admin/promotion-coupons/{id} - 쿠폰 상세 조회
     // PUT    /api/modules/sirsoft-ecommerce/admin/promotion-coupons/{id} - 쿠폰 수정
     // DELETE /api/modules/sirsoft-ecommerce/admin/promotion-coupons/{id} - 쿠폰 삭제
@@ -2354,6 +2357,11 @@ Route::prefix('admin')->middleware(['auth:sanctum', 'admin'])->group(function ()
         Route::post('/', [CouponController::class, 'store'])
             ->middleware('permission:admin,sirsoft-ecommerce.promotion-coupon.create')
             ->name('admin.promotion-coupons.store');
+
+        // 대시보드 카드 — 진행 중 쿠폰 · 오늘 발급·사용 · 소진 임박 (와일드카드보다 먼저 정의)
+        Route::get('/summary', [CouponController::class, 'summary'])
+            ->middleware('permission:admin,sirsoft-ecommerce.promotion-coupon.read')
+            ->name('admin.promotion-coupons.summary');
 
         // 일괄 상태 변경 (와일드카드보다 먼저 정의)
         Route::patch('/bulk-status', [CouponController::class, 'bulkUpdateStatus'])

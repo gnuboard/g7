@@ -6,6 +6,7 @@ use App\Helpers\TimezoneHelper;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Command;
 use Illuminate\Contracts\Cache\LockTimeoutException;
+use Illuminate\Support\Facades\Log;
 use Modules\Sirsoft\Ecommerce\Services\MemberGrade\MemberGradeAdminService;
 use Modules\Sirsoft\Ecommerce\Services\MemberGrade\MemberGradeEvaluator;
 use Modules\Sirsoft\Ecommerce\Services\MemberGrade\MemberGradePolicy;
@@ -72,6 +73,7 @@ class EvaluateMemberGradesCommand extends Command
 
         if (! $this->option('force') && ! $this->policy->isEvaluationDay($day)) {
             $this->info(__('sirsoft-ecommerce::messages.console.evaluate_member_grades.not_evaluation_day'));
+            $this->refreshForecast();
 
             return Command::SUCCESS;
         }
@@ -95,7 +97,27 @@ class EvaluateMemberGradesCommand extends Command
             'demoted' => $summary['demoted'],
             'pending' => $summary['pending'],
         ]));
+        $this->refreshForecast();
 
         return Command::SUCCESS;
+    }
+
+    /**
+     * 회원이 많은 사이트의 대시보드 카드가 읽을 산정 예정 인원을 하루 한 번 세어 둡니다.
+     *
+     * 날짜를 지정했거나 시험 실행이면 건너뛴다. 실패해도 산정 결과에는 영향을 주지 않는다.
+     *
+     * @return void 반환값 없음
+     */
+    private function refreshForecast(): void
+    {
+        if ($this->option('dry-run') || $this->option('date')) {
+            return;
+        }
+        try {
+            $this->adminService->refreshDailyForecast();
+        } catch (\Throwable $e) {
+            Log::warning('EvaluateMemberGradesCommand: 산정 예정 인원 집계 실패', ['error' => $e->getMessage()]);
+        }
     }
 }

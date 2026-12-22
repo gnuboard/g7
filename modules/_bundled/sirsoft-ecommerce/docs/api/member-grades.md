@@ -1972,6 +1972,76 @@ HTTP/1.1 200
 **설명** 변경 대기 중인 회원의 등급 변경을 반려해 대기를 비우고 반려 이력(`approval_rejected`)을 남긴다 — 등급은 그대로다. 조건을 계속 만족하면 다음 산정에 다시 대기에 오른다. 응답 `count` 는 반려 건수.
 
 
+### GET /api/modules/sirsoft-ecommerce/admin/member-grades/schedule
+<!-- @generated:start:api.modules.sirsoft-ecommerce.admin.member-grades.schedule -->
+- **라우트명**: `api.modules.sirsoft-ecommerce.admin.member-grades.schedule`
+- **컨트롤러**: `Modules\Sirsoft\Ecommerce\Http\Controllers\Admin\MemberGradeController@schedule`
+- **인증/권한**: `auth:sanctum` + `permission:sirsoft-ecommerce.member-grades.read`
+
+**요청 파라미터**
+
+_요청 파라미터 없음._
+
+**요청 예시**
+
+```http
+GET /api/modules/sirsoft-ecommerce/admin/member-grades/schedule HTTP/1.1
+Host: api.example.com
+Accept: application/json
+Authorization: Bearer {YOUR_TOKEN}
+```
+
+**응답 필드** (`data` 내부)
+
+_단건 응답: `data` 객체의 필드._
+
+| 필드 | 타입 | 실측 예시값 | 용도/설명 |
+| --- | --- | --- | --- |
+| next_evaluation_date | string\|null | `2027-01-01` | 다음 정기 산정일 (사이트 표준시 `Y-m-d`) |
+| days_left | integer | `10` | 오늘부터 다음 산정일까지 남은 일수 (사이트 표준시) |
+| forecast | object\|null | `{"promoted":0,"demoted":0,"calculated_at_formatted":"2026…` | 다음 산정일에 오르고 내릴 예정 회원 수 (`promoted`·`demoted`)와 센 시각(`calculated_at_formatted`, 보는 관리자의 시간대). 아직 세지 않았으면 `null` — 0명과 구분한다 |
+| pending_count | integer | `0` | 승인을 기다리는 회원 수 |
+
+**응답 예시**
+
+<!-- @probed -->
+
+```http
+HTTP/1.1 200
+```
+
+```json
+{
+    "success": true,
+    "message": "회원등급 정보를 불러왔습니다.",
+    "data": {
+        "next_evaluation_date": "2027-01-01",
+        "days_left": 10,
+        "forecast": {
+            "promoted": 0,
+            "demoted": 0,
+            "calculated_at_formatted": "2026-12-22 20:52"
+        },
+        "pending_count": 0
+    }
+}
+```
+
+**에러 응답**
+
+| 상태코드 | 의미 | 발생 조건 |
+| --- | --- | --- |
+| 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
+| 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.member-grades.read`)이 없는 경우 |
+
+<!-- @generated:end -->
+
+**설명**
+
+- 대시보드 「등급 산정 예정·변경 대기」 카드가 쓴다 (1.5.0).
+- `forecast` 는 다음 정기 산정과 같은 기준 시각·같은 판정으로 세며 저장하지 않는다. 승인을 거칠 변경도 방향대로 넣고, 같은 등급으로 이미 승인을 기다리는 회원은 뺀다. 센 뒤의 구매로 실제 산정 결과는 달라질 수 있다.
+- 활성 회원이 `limits.member_grade_evaluate_sync_max` 이하이면 요청할 때 세어 1시간 캐시하고, 등급·정책·회원 등급이 바뀌면 다시 센다. 그보다 많으면 매일 도는 산정 명령이 센 값을 준다.
+
 ### GET /api/modules/sirsoft-ecommerce/admin/member-grades/stats
 <!-- @generated:start:api.modules.sirsoft-ecommerce.admin.member-grades.stats -->
 - **라우트명**: `api.modules.sirsoft-ecommerce.admin.member-grades.stats`

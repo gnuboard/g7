@@ -229,4 +229,33 @@ interface CouponRepositoryInterface
      * @return Coupon|null 쿠폰
      */
     public function lockForAutoApply(int $couponId): ?Coupon;
+
+    /**
+     * 진행 중 쿠폰 수를 셉니다 (쿠폰 조회 권한 범위 안).
+     *
+     * 진행 중 = 발급중이고, 발급 기간 안이고, 유효기간이 지나지 않았고, 발급 수량이 남은 쿠폰.
+     *
+     * @param  CarbonInterface  $now  기준 시각
+     * @return int 쿠폰 수
+     */
+    public function countOngoing(CarbonInterface $now): int;
+
+    /**
+     * 소진 임박 쿠폰 수를 셉니다 (쿠폰 조회 권한 범위 안).
+     *
+     * 소진 임박 = 진행 중이고 남은 수량이 총 수량의 20% 이하인 쿠폰. 수량 제한이 없는 쿠폰은 해당하지 않는다.
+     *
+     * @param  CarbonInterface  $now  기준 시각
+     * @return int 쿠폰 수
+     */
+    public function countRunningOut(CarbonInterface $now): int;
+
+    /**
+     * 소진 임박 쿠폰을 남은 비율이 적은 순으로 조회합니다 (기준은 `countRunningOut` 과 같다).
+     *
+     * @param  CarbonInterface  $now  기준 시각
+     * @param  int  $limit  최대 개수
+     * @return Collection<int, Coupon> 쿠폰 (id·name·total_quantity·issued_count 만)
+     */
+    public function getRunningOut(CarbonInterface $now, int $limit): Collection;
 }

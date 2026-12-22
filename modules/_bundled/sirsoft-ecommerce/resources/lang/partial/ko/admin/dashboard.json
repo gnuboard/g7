@@ -43,5 +43,30 @@
     "pending": "변경 대기 {{count}}명 — 승인하기 ›",
     "load_failed": "회원 등급을 불러오지 못했습니다.",
     "retry": "다시 시도"
+  },
+  "grade_schedule": {
+    "title": "등급 산정 예정·변경 대기",
+    "go_to": "등급 정책",
+    "next_date": "다음 산정일",
+    "next_date_value": "{{date}} ({{count}}일 뒤)",
+    "promoted": "승급 예정",
+    "demoted": "강등 예정",
+    "pending": "승인 대기",
+    "pending_link": "{{count}}명 — 승인하기 ›",
+    "as_of": "{{time}} 실적 기준 예정 인원",
+    "not_counted": "회원이 많아 예정 인원은 매일 새벽에 셉니다.",
+    "load_failed": "등급 산정 예정을 불러오지 못했습니다."
+  },
+  "coupon_status": {
+    "title": "쿠폰 현황",
+    "go_to": "쿠폰 관리",
+    "active": "진행 중 쿠폰",
+    "active_count": "{{count}}개",
+    "issued_today": "오늘 발급",
+    "used_today": "오늘 사용",
+    "sheets": "{{count}}장",
+    "running_out": "소진 임박",
+    "remaining": "남은 수량 {{remaining}} / {{total}}",
+    "load_failed": "쿠폰 현황을 불러오지 못했습니다."
   }
 }

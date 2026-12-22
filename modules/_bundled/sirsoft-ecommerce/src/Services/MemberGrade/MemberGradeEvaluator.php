@@ -254,6 +254,45 @@ class MemberGradeEvaluator
     }
 
     /**
+     * 기준 시각에 정기 산정을 돌리면 오르고 내릴 회원 수를 셉니다 (저장하지 않음).
+     *
+     * 산정과 같은 판정(`targetGradeFor`·`decide`)을 쓴다. `evaluate()` 의 요약은 승인을 거칠 변경을 방향 없이 `pending` 하나로
+     * 모으므로 따로 센다 — 여기서는 승인을 거칠 변경도 오름·내림으로 센다. 같은 등급으로 이미 승인을 기다리는 회원은 뺀다.
+     *
+     * @param  CarbonImmutable  $at  기준 시각 (사이트 시간대)
+     * @return array{promoted: int, demoted: int} 오를 회원 수·내릴 회원 수
+     */
+    public function forecast(CarbonImmutable $at): array
+    {
+        $grades = $this->grades->all();
+        $signup = $this->grades->signupDefault();
+        $counts = ['promoted' => 0, 'demoted' => 0];
+
+        if ($grades->isEmpty() || $signup === null) {
+            return $counts;
+        }
+        $byId = $grades->keyBy('id');
+
+        $this->userGrades->chunkActiveUserIds(self::CHUNK, function (array $ids) use ($grades, $byId, $signup, $at, &$counts) {
+            $metrics = $this->metricsFor($ids, $at);
+            $rows = $this->userGrades->findManyByUsers($ids);
+
+            foreach ($ids as $uid) {
+                $row = $rows->get($uid);
+                $current = $row !== null ? ($byId->get($row->grade_id) ?? $signup) : $signup;
+                $decision = $this->decide($current, $this->targetGradeFor($uid, $metrics[$uid], $grades), $row, $grades, self::MODE_PERIODIC, $at);
+
+                if ($decision['action'] === 'none' || ($row?->pending_grade_id !== null && (int) $row->pending_grade_id === (int) $decision['to']->id)) {
+                    continue;
+                }
+                $counts[$decision['direction'] === 'up' ? 'promoted' : 'demoted']++;
+            }
+        });
+
+        return $counts;
+    }
+
+    /**
      * 결정을 저장합니다.
      *
      * @param  int  $userId  회원 ID

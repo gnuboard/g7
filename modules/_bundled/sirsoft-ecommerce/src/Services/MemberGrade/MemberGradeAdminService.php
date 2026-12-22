@@ -41,6 +41,11 @@ class MemberGradeAdminService
     /** 실행 상태 키 뒤에 붙는 잠금 소유자 키 */
     private const RUN_OWNER_SUFFIX = '.lock_owner';
 
+    /** 회원이 많은 사이트의 산정 예정 인원 — 매일 정기 산정 명령이 채운다. 하루 걸러도 카드가 비지 않게 이틀 둔다 */
+    private const FORECAST_DAILY = 'member_grade.schedule_forecast.daily';
+
+    private const FORECAST_DAILY_TTL = 172800;
+
     /** 진행 기록이 이만큼(분) 움직이지 않은 실행은 멈춘 것으로 본다 — 큐 작업의 재시도 초과 판정과 진행 조회가 같이 쓴다 */
     public const RUN_STALLED_MINUTES = 10;
 
@@ -457,6 +462,8 @@ class MemberGradeAdminService
             $count++;
         }
 
+        $this->gradeService->forgetForecast();
+
         return $count;
     }
 
@@ -473,6 +480,78 @@ class MemberGradeAdminService
         $excluded = $this->userGrades->countNotEvaluatedByGrade($this->grades->signupDefault()?->id);
 
         return $summary + ['excluded' => array_sum($excluded), 'excluded_distribution' => $excluded, 'active_users' => $this->userGrades->countActiveUsers(), 'async' => $this->userGrades->countActiveUsers() > $this->syncLimit(), 'basis' => $this->evaluationBasis()];
+    }
+
+    /**
+     * 대시보드 「등급 산정 예정·변경 대기」 카드 값.
+     *
+     * @return array{next_evaluation_date: string, days_left: int, forecast: array{promoted: int, demoted: int, calculated_at_formatted: string|null}|null, pending_count: int} 다음 산정일·남은 날·산정 예정 인원(아직 세지 않았으면 null)·승인 대기 회원 수
+     */
+    public function scheduleSummary(): array
+    {
+        $policy = app(MemberGradePolicy::class);
+        $today = $policy->today();
+        $next = $policy->nextEvaluationDate($today);
+        $forecast = $this->scheduleForecast($next);
+
+        return [
+            // audit:allow datetime-display-user-timezone reason: 다음 산정일은 사이트 시간대 달력 날짜(policy->nextEvaluationDate) — 시각 없는 날짜라 보는 사람 시간대로 옮기지 않는다
+            'next_evaluation_date' => $next->toDateString(),
+            'days_left' => (int) $today->diffInDays($next),
+            'forecast' => $forecast === null ? null : [
+                'promoted' => $forecast['promoted'],
+                'demoted' => $forecast['demoted'],
+                'calculated_at_formatted' => substr((string) TimezoneHelper::toUserDateTimeString(Carbon::parse($forecast['calculated_at'])), 0, 16) ?: null,
+            ],
+            'pending_count' => $this->userGrades->countPending(),
+        ];
+    }
+
+    /**
+     * 산정 예정 인원을 읽습니다.
+     *
+     * 활성 회원 전체의 실적을 집계해야 하므로, 화면 요청 안에서는 「지금 산정」을 바로 돌릴 수 있는 회원 수(`syncLimit`)까지만 센다.
+     * 그보다 많으면 매일 정기 산정 명령이 세어 둔 값을 읽는다.
+     *
+     * @param  CarbonImmutable  $next  다음 산정일
+     * @return array{promoted: int, demoted: int, calculated_at: string}|null 예정 인원
+     */
+    private function scheduleForecast(CarbonImmutable $next): ?array
+    {
+        $cache = app(CacheInterface::class);
+        if ($this->userGrades->countActiveUsers() > $this->syncLimit()) {
+            $daily = $cache->get(self::FORECAST_DAILY);
+
+            return is_array($daily) ? $daily : null;
+        }
+
+        return $cache->remember(MemberGradeService::FORECAST_CACHE_KEY, fn () => $this->computeForecast($next), 3600);
+    }
+
+    /**
+     * 회원이 많은 사이트의 산정 예정 인원을 미리 세어 둡니다 (매일 정기 산정 명령이 부른다).
+     *
+     * @return bool 세었으면 true (화면에서 바로 셀 수 있는 회원 수면 false)
+     */
+    public function refreshDailyForecast(): bool
+    {
+        if ($this->userGrades->countActiveUsers() <= $this->syncLimit()) {
+            return false;
+        }
+        app(CacheInterface::class)->put(self::FORECAST_DAILY, $this->computeForecast(app(MemberGradePolicy::class)->nextEvaluationDate()), self::FORECAST_DAILY_TTL);
+
+        return true;
+    }
+
+    /**
+     * 다음 산정일의 정기 산정과 같은 기준 시각(그 날 0시 직전)으로 예정 인원을 셉니다.
+     *
+     * @param  CarbonImmutable  $next  다음 산정일
+     * @return array{promoted: int, demoted: int, calculated_at: string} 예정 인원
+     */
+    private function computeForecast(CarbonImmutable $next): array
+    {
+        return $this->evaluator->forecast($next->subSecond()) + ['calculated_at' => now()->toIso8601String()];
     }
 
     /**
@@ -553,6 +632,9 @@ class MemberGradeAdminService
             $this->putRunState($runId, ['status' => 'running', 'total' => $state['total'], 'processed' => $processed]);
         });
         $this->putRunState($runId, ['status' => 'completed', 'total' => $state['total'], 'processed' => $processed, 'summary' => $summary]);
+
+        // 승인 대기만 새로 생긴 산정은 등급 변경 경로를 지나지 않는다 — 여기서 비운다
+        $this->gradeService->forgetForecast();
 
         return $summary;
     }
@@ -706,6 +788,7 @@ class MemberGradeAdminService
         HookManager::doAction('core.module_settings.before_save', 'sirsoft-ecommerce', ['member_grade' => $merged]);
         $this->settings->setSetting('member_grade', $merged);
         HookManager::doAction('core.module_settings.after_save', 'sirsoft-ecommerce', ['member_grade' => $merged], true);
+        $this->gradeService->forgetForecast();
 
         return $merged;
     }

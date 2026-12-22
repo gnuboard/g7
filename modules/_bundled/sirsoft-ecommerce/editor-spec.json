@@ -9882,6 +9882,80 @@
             "can_delete": true
           }
         }
+      },
+      "commerce_member_grades": {
+        "data": {
+          "data": [
+            {
+              "id": 3,
+              "localized_name": "VIP",
+              "rank": 3,
+              "badge_color": "#7c3aed",
+              "badge_icon": {
+                "type": "icon",
+                "name": "award"
+              },
+              "member_count": 8
+            },
+            {
+              "id": 2,
+              "localized_name": "골드",
+              "rank": 2,
+              "badge_color": "#f59e0b",
+              "badge_icon": {
+                "type": "icon",
+                "name": "award"
+              },
+              "member_count": 34
+            },
+            {
+              "id": 1,
+              "localized_name": "일반",
+              "rank": 1,
+              "badge_color": "#9ca3af",
+              "badge_icon": {
+                "type": "icon",
+                "name": "award"
+              },
+              "member_count": 1208
+            }
+          ],
+          "pending_count": 2
+        }
+      },
+      "commerce_grade_schedule": {
+        "data": {
+          "next_evaluation_date": "2027-01-01",
+          "days_left": 10,
+          "forecast": {
+            "promoted": 12,
+            "demoted": 3,
+            "calculated_at_formatted": "2026-12-22 09:00"
+          },
+          "pending_count": 2
+        }
+      },
+      "commerce_coupon_summary": {
+        "data": {
+          "active_count": 8,
+          "issued_today": 24,
+          "used_today": 11,
+          "running_out_count": 2,
+          "running_out": [
+            {
+              "id": 3001,
+              "name": "신규회원 10% 할인",
+              "remaining": 6,
+              "total": 100
+            },
+            {
+              "id": 3002,
+              "name": "5,000원 즉시할인",
+              "remaining": 9,
+              "total": 50
+            }
+          ]
+        }
       }
     },
     "byEndpointPattern": {

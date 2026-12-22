@@ -217,4 +217,22 @@ interface CouponIssueRepositoryInterface
      * @return array<int, int> 쿠폰 ID → 건수 (사용이 없는 쿠폰은 빠진다)
      */
     public function getUserUsedCountsByCoupon(int $userId, array $couponIds): array;
+
+    /**
+     * 기간 안에 발급된 쿠폰 수를 셉니다 (쿠폰 조회 권한 범위 안, 회수·취소된 발급은 뺀다).
+     *
+     * @param  \DateTimeInterface  $from  시작 시각 (포함, UTC)
+     * @param  \DateTimeInterface  $to  끝 시각 (제외, UTC)
+     * @return int 발급 수
+     */
+    public function countIssuedBetween(\DateTimeInterface $from, \DateTimeInterface $to): int;
+
+    /**
+     * 기간 안에 사용된 쿠폰 수를 셉니다 (쿠폰 조회 권한 범위 안, 주문 취소로 되돌린 사용은 뺀다).
+     *
+     * @param  \DateTimeInterface  $from  시작 시각 (포함, UTC)
+     * @param  \DateTimeInterface  $to  끝 시각 (제외, UTC)
+     * @return int 사용 수
+     */
+    public function countUsedBetween(\DateTimeInterface $from, \DateTimeInterface $to): int;
 }

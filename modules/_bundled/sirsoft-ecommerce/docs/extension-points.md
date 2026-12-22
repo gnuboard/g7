@@ -217,35 +217,35 @@
 | `sirsoft-ecommerce.claim_reason.filter_update_data` | filter | — | `src/Services/ClaimReasonService.php:208` 외 1곳 |
 | `sirsoft-ecommerce.coupon.after_auto_issue` | action | 쿠폰 자동발급 후 (커밋 뒤) | `src/Services/CouponAutoIssueService.php:121` |
 | `sirsoft-ecommerce.coupon.after_auto_issue_revoke` | action | 첫구매 쿠폰 회수 후 (원천 주문 전체 취소·반품) | `src/Services/CouponAutoIssueService.php:228` |
-| `sirsoft-ecommerce.coupon.after_bulk_status` | action | — | `src/Services/CouponService.php:305` |
-| `sirsoft-ecommerce.coupon.after_create` | action | — | `src/Services/CouponService.php:151` |
-| `sirsoft-ecommerce.coupon.after_delete` | action | — | `src/Services/CouponService.php:258` |
-| `sirsoft-ecommerce.coupon.after_direct_issue` | action | 관리자 직접발급 1건 후 (회원별 트랜잭션 안) | `src/Services/CouponService.php:357` |
-| `sirsoft-ecommerce.coupon.after_direct_issue_batch` | action | — | `src/Services/CouponService.php:374` |
-| `sirsoft-ecommerce.coupon.after_issue_cancel` | action | — | `src/Services/CouponService.php:454` |
-| `sirsoft-ecommerce.coupon.after_issues_list` | action | — | `src/Services/CouponService.php:483` |
-| `sirsoft-ecommerce.coupon.after_list` | action | — | `src/Services/CouponService.php:64` |
+| `sirsoft-ecommerce.coupon.after_bulk_status` | action | — | `src/Services/CouponService.php:338` |
+| `sirsoft-ecommerce.coupon.after_create` | action | — | `src/Services/CouponService.php:184` |
+| `sirsoft-ecommerce.coupon.after_delete` | action | — | `src/Services/CouponService.php:291` |
+| `sirsoft-ecommerce.coupon.after_direct_issue` | action | 관리자 직접발급 1건 후 (회원별 트랜잭션 안) | `src/Services/CouponService.php:390` |
+| `sirsoft-ecommerce.coupon.after_direct_issue_batch` | action | — | `src/Services/CouponService.php:407` |
+| `sirsoft-ecommerce.coupon.after_issue_cancel` | action | — | `src/Services/CouponService.php:487` |
+| `sirsoft-ecommerce.coupon.after_issues_list` | action | — | `src/Services/CouponService.php:516` |
+| `sirsoft-ecommerce.coupon.after_list` | action | — | `src/Services/CouponService.php:97` |
 | `sirsoft-ecommerce.coupon.after_reclaim` | action | 취소된 주문·상품을 되살리면서 쿠폰을 다시 그 주문의 「사용됨」으로 회수한 뒤 (쿠폰 복원 coupon.restore 의 반대 방향, 1.4.2) | `src/Services/OrderReactivationService.php:213` |
-| `sirsoft-ecommerce.coupon.after_show` | action | — | `src/Services/CouponService.php:96` |
-| `sirsoft-ecommerce.coupon.after_update` | action | — | `src/Services/CouponService.php:214` |
-| `sirsoft-ecommerce.coupon.before_bulk_status` | action | — | `src/Services/CouponService.php:295` |
-| `sirsoft-ecommerce.coupon.before_create` | action | — | `src/Services/CouponService.php:111` |
-| `sirsoft-ecommerce.coupon.before_delete` | action | — | `src/Services/CouponService.php:236` |
-| `sirsoft-ecommerce.coupon.before_direct_issue` | action | — | `src/Services/CouponService.php:332` |
-| `sirsoft-ecommerce.coupon.before_issue_cancel` | action | — | `src/Services/CouponService.php:438` |
-| `sirsoft-ecommerce.coupon.before_issues_list` | action | — | `src/Services/CouponService.php:478` |
-| `sirsoft-ecommerce.coupon.before_list` | action | — | `src/Services/CouponService.php:53` |
-| `sirsoft-ecommerce.coupon.before_show` | action | — | `src/Services/CouponService.php:78` |
-| `sirsoft-ecommerce.coupon.before_update` | action | — | `src/Services/CouponService.php:174` |
+| `sirsoft-ecommerce.coupon.after_show` | action | — | `src/Services/CouponService.php:129` |
+| `sirsoft-ecommerce.coupon.after_update` | action | — | `src/Services/CouponService.php:247` |
+| `sirsoft-ecommerce.coupon.before_bulk_status` | action | — | `src/Services/CouponService.php:328` |
+| `sirsoft-ecommerce.coupon.before_create` | action | — | `src/Services/CouponService.php:144` |
+| `sirsoft-ecommerce.coupon.before_delete` | action | — | `src/Services/CouponService.php:269` |
+| `sirsoft-ecommerce.coupon.before_direct_issue` | action | — | `src/Services/CouponService.php:365` |
+| `sirsoft-ecommerce.coupon.before_issue_cancel` | action | — | `src/Services/CouponService.php:471` |
+| `sirsoft-ecommerce.coupon.before_issues_list` | action | — | `src/Services/CouponService.php:511` |
+| `sirsoft-ecommerce.coupon.before_list` | action | — | `src/Services/CouponService.php:86` |
+| `sirsoft-ecommerce.coupon.before_show` | action | — | `src/Services/CouponService.php:111` |
+| `sirsoft-ecommerce.coupon.before_update` | action | — | `src/Services/CouponService.php:207` |
 | `sirsoft-ecommerce.coupon.create_validation_rules` | filter | — | `src/Http/Requests/Admin/StoreCouponRequest.php:166` |
 | `sirsoft-ecommerce.coupon.filter_auto_apply_candidates` | filter | — | `src/Services/AutoCouponResolver.php:105` |
 | `sirsoft-ecommerce.coupon.filter_auto_issue_eligible` | filter | 자동발급 직전 대상 판정 (true 가 아니면 발급하지 않음) | `src/Services/CouponAutoIssueService.php:81` |
 | `sirsoft-ecommerce.coupon.filter_best_candidates` | filter | — | `src/Services/BestCouponSelector.php:61` |
-| `sirsoft-ecommerce.coupon.filter_create_data` | filter | — | `src/Services/CouponService.php:114` |
-| `sirsoft-ecommerce.coupon.filter_list_query` | filter | — | `src/Services/CouponService.php:56` |
-| `sirsoft-ecommerce.coupon.filter_list_result` | filter | — | `src/Services/CouponService.php:61` |
-| `sirsoft-ecommerce.coupon.filter_show_result` | filter | — | `src/Services/CouponService.php:93` |
-| `sirsoft-ecommerce.coupon.filter_update_data` | filter | — | `src/Services/CouponService.php:180` |
+| `sirsoft-ecommerce.coupon.filter_create_data` | filter | — | `src/Services/CouponService.php:147` |
+| `sirsoft-ecommerce.coupon.filter_list_query` | filter | — | `src/Services/CouponService.php:89` |
+| `sirsoft-ecommerce.coupon.filter_list_result` | filter | — | `src/Services/CouponService.php:94` |
+| `sirsoft-ecommerce.coupon.filter_show_result` | filter | — | `src/Services/CouponService.php:126` |
+| `sirsoft-ecommerce.coupon.filter_update_data` | filter | — | `src/Services/CouponService.php:213` |
 | `sirsoft-ecommerce.coupon.issues_list_validation_rules` | filter | — | `src/Http/Requests/Admin/CouponIssuesListRequest.php:37` |
 | `sirsoft-ecommerce.coupon.notify_expiring` | action | 쿠폰 만료 임박 알림 발송 (회원별 1회) | `src/Console/Commands/NotifyExpiringCouponsCommand.php:107` |
 | `sirsoft-ecommerce.coupon.notify_issued.{쿠폰ID}` | action | 쿠폰 발급 알림 발송 (쿠폰마다 따로 있는 훅 — 알림 종류 coupon_issued.{쿠폰ID} 가 구독) | 선언 (호출 위치 미확인) |
@@ -391,22 +391,22 @@
 | `sirsoft-ecommerce.label.filter_show_result` | filter | — | `src/Services/ProductLabelService.php:67` |
 | `sirsoft-ecommerce.label.filter_update_data` | filter | — | `src/Services/ProductLabelService.php:163` |
 | `sirsoft-ecommerce.label.reorder_validation_rules` | filter | — | `src/Http/Requests/Admin/ReorderProductLabelsRequest.php:37` |
-| `sirsoft-ecommerce.member_grade.after_change` | action | — | `src/Services/MemberGrade/MemberGradeEvaluator.php:365` |
-| `sirsoft-ecommerce.member_grade.after_create` | action | — | `src/Services/MemberGrade/MemberGradeAdminService.php:193` |
-| `sirsoft-ecommerce.member_grade.after_delete` | action | — | `src/Services/MemberGrade/MemberGradeAdminService.php:312` |
-| `sirsoft-ecommerce.member_grade.after_pending` | action | — | `src/Services/MemberGrade/MemberGradeEvaluator.php:291` |
-| `sirsoft-ecommerce.member_grade.after_reorder` | action | — | `src/Services/MemberGrade/MemberGradeAdminService.php:255` |
-| `sirsoft-ecommerce.member_grade.after_update` | action | — | `src/Services/MemberGrade/MemberGradeAdminService.php:235` |
-| `sirsoft-ecommerce.member_grade.before_change` | action | — | `src/Services/MemberGrade/MemberGradeEvaluator.php:337` |
-| `sirsoft-ecommerce.member_grade.before_create` | action | — | `src/Services/MemberGrade/MemberGradeAdminService.php:175` |
-| `sirsoft-ecommerce.member_grade.before_delete` | action | — | `src/Services/MemberGrade/MemberGradeAdminService.php:282` |
-| `sirsoft-ecommerce.member_grade.before_update` | action | — | `src/Services/MemberGrade/MemberGradeAdminService.php:215` |
+| `sirsoft-ecommerce.member_grade.after_change` | action | — | `src/Services/MemberGrade/MemberGradeEvaluator.php:404` |
+| `sirsoft-ecommerce.member_grade.after_create` | action | — | `src/Services/MemberGrade/MemberGradeAdminService.php:198` |
+| `sirsoft-ecommerce.member_grade.after_delete` | action | — | `src/Services/MemberGrade/MemberGradeAdminService.php:317` |
+| `sirsoft-ecommerce.member_grade.after_pending` | action | — | `src/Services/MemberGrade/MemberGradeEvaluator.php:330` |
+| `sirsoft-ecommerce.member_grade.after_reorder` | action | — | `src/Services/MemberGrade/MemberGradeAdminService.php:260` |
+| `sirsoft-ecommerce.member_grade.after_update` | action | — | `src/Services/MemberGrade/MemberGradeAdminService.php:240` |
+| `sirsoft-ecommerce.member_grade.before_change` | action | — | `src/Services/MemberGrade/MemberGradeEvaluator.php:376` |
+| `sirsoft-ecommerce.member_grade.before_create` | action | — | `src/Services/MemberGrade/MemberGradeAdminService.php:180` |
+| `sirsoft-ecommerce.member_grade.before_delete` | action | — | `src/Services/MemberGrade/MemberGradeAdminService.php:287` |
+| `sirsoft-ecommerce.member_grade.before_update` | action | — | `src/Services/MemberGrade/MemberGradeAdminService.php:220` |
 | `sirsoft-ecommerce.member_grade.demotion_notice` | action | — | `src/Console/Commands/NotifyGradeDemotionCommand.php:94` |
 | `sirsoft-ecommerce.member_grade.export_list_validation_rules` | filter | — | `src/Http/Requests/Admin/MemberGradeExportListRequest.php:30` |
-| `sirsoft-ecommerce.member_grade.filter_create_data` | filter | — | `src/Services/MemberGrade/MemberGradeAdminService.php:176` |
-| `sirsoft-ecommerce.member_grade.filter_update_data` | filter | — | `src/Services/MemberGrade/MemberGradeAdminService.php:216` |
+| `sirsoft-ecommerce.member_grade.filter_create_data` | filter | — | `src/Services/MemberGrade/MemberGradeAdminService.php:181` |
+| `sirsoft-ecommerce.member_grade.filter_update_data` | filter | — | `src/Services/MemberGrade/MemberGradeAdminService.php:221` |
 | `sirsoft-ecommerce.member_grade.list_validation_rules` | filter | — | `src/Http/Requests/Admin/StoreMemberGradeRequest.php:118` |
-| `sirsoft-ecommerce.member_grade.resolve` | filter | — | `src/Services/MemberGradeService.php:116` |
+| `sirsoft-ecommerce.member_grade.resolve` | filter | — | `src/Services/MemberGradeService.php:120` |
 | `sirsoft-ecommerce.member_grade.resolve_target` | filter | — | `src/Services/MemberGrade/MemberGradeEvaluator.php:136` |
 | `sirsoft-ecommerce.mileage.after_admin_deduct` | action | 관리자 마일리지 차감 후 | `src/Services/UserMileageService.php:1086` |
 | `sirsoft-ecommerce.mileage.after_balance_change` | action | 마일리지 잔액이 바뀐 거래 1건마다 (적립·사용·복원·소멸·차감·관리자 조정 전부, 커밋 뒤) — 장부 연동용, 알림 없음 | `src/Services/UserMileageService.php:1196` |
@@ -810,8 +810,8 @@
 | `sirsoft-ecommerce.user_coupon.filter_list_result` | filter | — | `src/Services/UserCouponService.php:71` |
 | `sirsoft-ecommerce.user_coupon.filter_product_downloadable_result` | filter | — | `src/Services/UserCouponService.php:797` |
 | `sirsoft-ecommerce.user_coupon.filter_public_downloadable_result` | filter | — | `src/Services/UserCouponService.php:312` |
-| `sirsoft-ecommerce.user_grade.after_assign` | action | — | `src/Services/MemberGrade/MemberGradeAdminService.php:379` |
-| `sirsoft-ecommerce.user_grade.before_assign` | action | — | `src/Services/MemberGrade/MemberGradeAdminService.php:358` |
+| `sirsoft-ecommerce.user_grade.after_assign` | action | — | `src/Services/MemberGrade/MemberGradeAdminService.php:384` |
+| `sirsoft-ecommerce.user_grade.before_assign` | action | — | `src/Services/MemberGrade/MemberGradeAdminService.php:363` |
 | `sirsoft-ecommerce.user_mileage.after_balance` | action | — | `src/Services/UserMileageService.php:174` |
 | `sirsoft-ecommerce.user_mileage.before_balance` | action | — | `src/Services/UserMileageService.php:156` |
 | `sirsoft-ecommerce.user_mileage.filter_balance` | filter | — | `src/Services/UserMileageService.php:172` |

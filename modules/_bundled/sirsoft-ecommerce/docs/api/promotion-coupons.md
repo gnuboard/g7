@@ -199,6 +199,73 @@ HTTP/1.1 200
 **설명** 관리자가 프로모션 쿠폰(쿠폰 정의/마스터) 목록을 검색·필터·정렬·페이지네이션으로 조회합니다. `permission:sirsoft-ecommerce.promotion-coupon.read` 권한이 필요하며, 이름/설명/생성자 검색, 적용대상·혜택유형·발급상태·발급방법·발급조건 필터, 혜택금액·주문금액·생성/유효/발급 기간 범위 필터를 지원합니다. `CouponService::getCoupons()`가 조회하고 `CouponCollection`으로 직렬화하며, 각 항목은 다국어 라벨·배지 색상·다중통화 혜택값 등 관리자 UI 표시용 파생 필드를 포함합니다.
 
 
+### GET /api/modules/sirsoft-ecommerce/admin/promotion-coupons/summary
+<!-- @generated:start:api.modules.sirsoft-ecommerce.admin.promotion-coupons.summary -->
+- **라우트명**: `api.modules.sirsoft-ecommerce.admin.promotion-coupons.summary`
+- **컨트롤러**: `Modules\Sirsoft\Ecommerce\Http\Controllers\Admin\CouponController@summary`
+- **인증/권한**: `auth:sanctum` + `permission:sirsoft-ecommerce.promotion-coupon.read`
+
+**요청 파라미터**
+
+_요청 파라미터 없음._
+
+**요청 예시**
+
+```http
+GET /api/modules/sirsoft-ecommerce/admin/promotion-coupons/summary HTTP/1.1
+Host: api.example.com
+Accept: application/json
+Authorization: Bearer {YOUR_TOKEN}
+```
+
+**응답 필드** (`data` 내부)
+
+_단건 응답: `data` 객체의 필드._
+
+| 필드 | 타입 | 실측 예시값 | 용도/설명 |
+| --- | --- | --- | --- |
+| active_count | integer | `55` | 진행 중 쿠폰 수 — 발급중이고 발급·유효 기간 안이며 수량이 남은 쿠폰 |
+| issued_today | integer | `12` | 오늘(사이트 표준시 하루) 발급한 장수. 회수한 발급은 뺀다 |
+| used_today | integer | `1` | 오늘 쓴 장수. 주문 취소로 되돌린 쿠폰은 뺀다 |
+| running_out_count | integer | `0` | 소진 임박 쿠폰 수 — 진행 중이고 남은 수량이 총 수량의 20% 이하 (수량 무제한 제외) |
+| running_out | array | `[]` | 소진 임박 쿠폰 최대 3개, 남은 비율이 적은 순 (`id`·`name`(현재 로케일)·`remaining`(남은 수량)·`total`(총 수량)) |
+
+**응답 예시**
+
+<!-- @probed -->
+
+```http
+HTTP/1.1 200
+```
+
+```json
+{
+    "success": true,
+    "message": "쿠폰 목록을 조회했습니다.",
+    "data": {
+        "active_count": 55,
+        "issued_today": 12,
+        "used_today": 1,
+        "running_out_count": 0,
+        "running_out": []
+    }
+}
+```
+
+**에러 응답**
+
+| 상태코드 | 의미 | 발생 조건 |
+| --- | --- | --- |
+| 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
+| 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.promotion-coupon.read`)이 없는 경우 |
+
+<!-- @generated:end -->
+
+**설명**
+
+- 대시보드 「쿠폰 현황」 카드가 쓴다 (1.5.0).
+- 쿠폰 목록과 같은 조회 범위를 적용한다 — 「본인만」 범위 관리자에게는 본인이 만든 쿠폰과 그 발급 내역만 센다.
+
 ### POST /api/modules/sirsoft-ecommerce/admin/promotion-coupons
 <!-- @generated:start:api.modules.sirsoft-ecommerce.admin.promotion-coupons.store -->
 - **라우트명**: `api.modules.sirsoft-ecommerce.admin.promotion-coupons.store`

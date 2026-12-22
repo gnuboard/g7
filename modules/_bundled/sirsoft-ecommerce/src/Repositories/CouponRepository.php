@@ -574,4 +574,64 @@ class CouponRepository implements CouponRepositoryInterface
     {
         return Coupon::query()->whereKey($couponId)->lockForUpdate()->first();
     }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function countOngoing(CarbonInterface $now): int
+    {
+        return $this->ongoingQuery($now)->count();
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function countRunningOut(CarbonInterface $now): int
+    {
+        return $this->runningOutQuery($now)->count();
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function getRunningOut(CarbonInterface $now, int $limit): Collection
+    {
+        return $this->runningOutQuery($now)
+            ->orderByRaw('issued_count / total_quantity DESC')
+            ->orderBy('id')
+            ->limit($limit)
+            ->get(['id', 'name', 'total_quantity', 'issued_count']);
+    }
+
+    /**
+     * 진행 중 쿠폰 쿼리 — 쿠폰 목록과 같은 조회 권한 범위를 건다.
+     *
+     * @param  CarbonInterface  $now  기준 시각
+     * @return Builder 쿼리
+     */
+    private function ongoingQuery(CarbonInterface $now): Builder
+    {
+        $at = $now->copy()->setTimezone(config('app.timezone'))->toDateTimeString();
+        $query = $this->model->newQuery();
+        PermissionHelper::applyPermissionScope($query, 'sirsoft-ecommerce.promotion-coupon.read');
+
+        return $query
+            ->where('issue_status', CouponIssueStatus::ISSUING->value)
+            ->where(fn ($q) => $q->whereNull('issue_from')->orWhere('issue_from', '<=', $at))
+            ->where(fn ($q) => $q->whereNull('issue_to')->orWhere('issue_to', '>=', $at))
+            ->where(fn ($q) => $q->whereNull('valid_to')->orWhere('valid_to', '>=', $at))
+            ->where(fn ($q) => $q->whereNull('total_quantity')->orWhereColumn('issued_count', '<', 'total_quantity'));
+    }
+
+    /**
+     * 소진 임박 쿠폰 쿼리 — 진행 중이고 총 수량의 80% 이상이 나간 쿠폰.
+     *
+     * @param  CarbonInterface  $now  기준 시각
+     * @return Builder 쿼리
+     */
+    private function runningOutQuery(CarbonInterface $now): Builder
+    {
+        // 두 칸 모두 부호 없는 정수라 빼지 않고 곱해서 비교한다
+        return $this->ongoingQuery($now)->whereNotNull('total_quantity')->whereRaw('issued_count * 5 >= total_quantity * 4');
+    }
 }

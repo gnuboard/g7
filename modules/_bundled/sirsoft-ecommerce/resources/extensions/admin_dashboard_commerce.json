@@ -1,5 +1,5 @@
 {
-    "comment": "관리자 대시보드의 「커머스」 구역과 그 바로가기 탭 — 오늘 주문 상태 배지 줄 · 판매 추세 그래프 · 최근 리뷰 ·\n  미답변 문의 넷을 한 덩어리로 얹는다. 대시보드는 모든 구역을 한 화면에 두고, 위쪽 바로가기 탭을 누르면 그 구역으로\n  부드럽게 스크롤한다(코어 7.2.2). 주입은 **두 군데**로 갈린다 — 탭은 `inject_props` 로 탭 목록(`dashboard_tabs`) 배열에\n  항목을 덧붙이고(`append`), 구역은 별도 앵커(`dashboard_extension_tab_content`)에 자식으로 붙인다. 둘을 잇는 것은 탭 id\n  `commerce` 와 구역의 DOM id `dashboard_section_commerce` 뿐이라 한쪽만 고치면 탭을 눌러도 갈 곳이 없다. 코어 개요 구역에\n  남은 `admin_dashboard_commerce` 지점은 탭을 모르는 예전 확장을 위한 자리라 이 모듈은 더 이상 쓰지 않는다 — 두 곳에\n  붙이면 같은 구역이 두 번 그려진다.\n  탭과 구역은 대시보드 API 와 같은 권한(`sirsoft-ecommerce.dashboard.view`)으로 숨는다. 데이터소스는\n  레이아웃에 한 번 병합돼 진입 때 받으므로, 권한이 없는 관리자가 받는 403 은 토스트 없이 삼킨다.\n  **네 데이터소스가 모두 독립**이라 하나가 느리거나 실패해도 나머지는 그린다 — 그래서 카드마다\n  `blur-until-loaded` 를 따로 걸고 데이터소스마다 `fallback` 을 둔다(응답이 없어도 0/빈 배열로\n  화면이 성립한다).\n  배지는 각각 해당 상태로 필터가 걸린 오늘자 주문 목록으로 이동한다(반품 배지는 반품 완료 조건\n  `claim_return_statuses[]=completed`). 배지 숫자는 서버가 이 링크와 같은 목록 조건으로 센 주문 수다\n  (`EcommerceDashboardService::BADGE_LIST_FILTERS` — 링크 조건을 바꾸면 그 표도 같이 바꾼다. PHPUnit\n  `DashboardBadgeOrderCountTest` 가 이 링크를 읽어 서버 표와 같은지 잠근다).\n  링크의 「오늘」은 배지가 센 하루와 같은 사이트 표준시의 날짜다(UTC 날짜를 실으면 한국 오전 9시 전에 어제 목록이 열렸다).\n  `date_basis=site` 는 목록에 그 날짜를 사이트 표준시의 하루로 거르라고 알린다 — 목록은 원래 보는 사람의 하루로 거르므로,\n  빼면 계정 시간대가 사이트와 다른 관리자에게 배지 1건 → 목록 0건이 된다.\n  탭 자리가 없는 옛 대시보드(7.2.1 이전 관리자 템플릿 복사본)에서는 코어 호환 심이 구역 자리를 채워 전처럼 한 화면에 그린다(탭만 없다).",
+    "comment": "관리자 대시보드의 「커머스」 구역과 그 바로가기 탭 — 오늘 주문 상태 배지 줄 · 판매 추세 그래프 · 최근 리뷰 ·\n  미답변 문의 넷을 한 덩어리로 얹는다. 대시보드는 모든 구역을 한 화면에 두고, 위쪽 바로가기 탭을 누르면 그 구역으로\n  부드럽게 스크롤한다(코어 7.2.2). 주입은 **두 군데**로 갈린다 — 탭은 `inject_props` 로 탭 목록(`dashboard_tabs`) 배열에\n  항목을 덧붙이고(`append`), 구역은 별도 앵커(`dashboard_extension_tab_content`)에 자식으로 붙인다. 둘을 잇는 것은 탭 id\n  `commerce` 와 구역의 DOM id `dashboard_section_commerce` 뿐이라 한쪽만 고치면 탭을 눌러도 갈 곳이 없다. 코어 개요 구역에\n  남은 `admin_dashboard_commerce` 지점은 탭을 모르는 예전 확장을 위한 자리라 이 모듈은 더 이상 쓰지 않는다 — 두 곳에\n  붙이면 같은 구역이 두 번 그려진다.\n  탭과 구역은 대시보드 API 와 같은 권한(`sirsoft-ecommerce.dashboard.view`)으로 숨는다. 데이터소스는\n  레이아웃에 한 번 병합돼 진입 때 받으므로, 권한이 없는 관리자가 받는 403 은 토스트 없이 삼킨다.\n  **데이터소스가 모두 독립**이라 하나가 느리거나 실패해도 나머지는 그린다 — 그래서 카드마다\n  `blur-until-loaded` 를 따로 걸고 데이터소스마다 `fallback` 을 둔다(응답이 없어도 0/빈 배열로\n  화면이 성립한다).\n  배지는 각각 해당 상태로 필터가 걸린 오늘자 주문 목록으로 이동한다(반품 배지는 반품 완료 조건\n  `claim_return_statuses[]=completed`). 배지 숫자는 서버가 이 링크와 같은 목록 조건으로 센 주문 수다\n  (`EcommerceDashboardService::BADGE_LIST_FILTERS` — 링크 조건을 바꾸면 그 표도 같이 바꾼다. PHPUnit\n  `DashboardBadgeOrderCountTest` 가 이 링크를 읽어 서버 표와 같은지 잠근다).\n  링크의 「오늘」은 배지가 센 하루와 같은 사이트 표준시의 날짜다(UTC 날짜를 실으면 한국 오전 9시 전에 어제 목록이 열렸다).\n  `date_basis=site` 는 목록에 그 날짜를 사이트 표준시의 하루로 거르라고 알린다 — 목록은 원래 보는 사람의 하루로 거르므로,\n  빼면 계정 시간대가 사이트와 다른 관리자에게 배지 1건 → 목록 0건이 된다.\n  탭 자리가 없는 옛 대시보드(7.2.1 이전 관리자 템플릿 복사본)에서는 코어 호환 심이 구역 자리를 채워 전처럼 한 화면에 그린다(탭만 없다).",
     "target_layout": "admin_dashboard",
     "priority": 100,
     "data_sources": [
@@ -136,6 +136,85 @@
                 }
             },
             "comment": "회원 등급 카드 — 등급 목록 API(등급별 회원 수·변경 대기 건수)를 그대로 쓴다. 등급 조회 권한이 없을 때의 403 은 삼킨다.\n    데이터소스 조건은 화면 진입 때 고르고 그때는 `current_user` 응답이 아직 없으므로, 권한을 조건(`if`)으로 걸지 않는다 — 걸면 권한이 있어도 부르지 않아 카드가 흐린 채 멈춘다.\n    그 밖의 실패는 카드에 오류와 [다시 시도]를 띄우도록 전역 깃발을 세운다"
+        },
+        {
+            "id": "commerce_grade_schedule",
+            "type": "api",
+            "endpoint": "/api/modules/sirsoft-ecommerce/admin/member-grades/schedule",
+            "method": "GET",
+            "auto_fetch": true,
+            "auth_required": true,
+            "loading_strategy": "progressive",
+            "fallback": {
+                "data": {
+                    "next_evaluation_date": null,
+                    "days_left": 0,
+                    "forecast": null,
+                    "pending_count": 0
+                }
+            },
+            "onSuccess": [
+                {
+                    "handler": "setState",
+                    "params": {
+                        "target": "global",
+                        "ecommerceGradeScheduleFailed": false
+                    }
+                }
+            ],
+            "errorHandling": {
+                "403": {
+                    "handler": "suppress"
+                },
+                "default": {
+                    "handler": "setState",
+                    "params": {
+                        "target": "global",
+                        "ecommerceGradeScheduleFailed": true
+                    }
+                }
+            },
+            "comment": "등급 산정 예정·변경 대기 카드 — 권한(403)·실패 처리는 회원 등급 카드와 같다"
+        },
+        {
+            "id": "commerce_coupon_summary",
+            "type": "api",
+            "endpoint": "/api/modules/sirsoft-ecommerce/admin/promotion-coupons/summary",
+            "method": "GET",
+            "auto_fetch": true,
+            "auth_required": true,
+            "loading_strategy": "progressive",
+            "fallback": {
+                "data": {
+                    "active_count": 0,
+                    "issued_today": 0,
+                    "used_today": 0,
+                    "running_out_count": 0,
+                    "running_out": []
+                }
+            },
+            "onSuccess": [
+                {
+                    "handler": "setState",
+                    "params": {
+                        "target": "global",
+                        "ecommerceCouponSummaryFailed": false
+                    }
+                }
+            ],
+            "errorHandling": {
+                "403": {
+                    "handler": "suppress"
+                },
+                "default": {
+                    "handler": "setState",
+                    "params": {
+                        "target": "global",
+                        "ecommerceCouponSummaryFailed": true
+                    }
+                }
+            },
+            "comment": "쿠폰 현황 카드 — 권한(403)·실패 처리는 회원 등급 카드와 같다"
         }
     ],
     "injections": [
@@ -1048,165 +1127,701 @@
                                             ]
                                         },
                                         {
-                                            "comment": "회원 등급 카드 — 등급별 회원 수와 변경 대기 건수. 등급 조회 권한(member-grades.read)이 없으면 그리지 않는다.\n            변경 대기가 0건이면 승인 링크를 숨긴다. 받기에 실패하면 오류 문구와 [다시 시도]를 보인다",
-                                            "id": "member_grades_card",
+                                            "comment": "둘째 줄 — 회원 등급·등급 산정 예정·쿠폰 현황. 격자 칸이 아니라 폭을 나눠 갖는 줄이라, 권한이 없거나 편집기에서 지워\n            카드가 빠져도 남은 카드가 줄을 채운다. 셋 다 없으면 줄째 사라진다.\n            자식 최소 폭 0 은 줄에서 준다 — 로딩 흐림 감싸개가 카드의 min-w-0 을 물려받지 않아 긴 쿠폰 이름이 줄을 밀어낸다",
+                                            "id": "commerce_member_row",
                                             "type": "basic",
                                             "name": "Div",
-                                            "if": "{{(current_user?.data?.permissions ?? []).some(p => (p?.identifier ?? p) === 'sirsoft-ecommerce.member-grades.read')}}",
-                                            "blur_until_loaded": {
-                                                "enabled": true,
-                                                "data_sources": "commerce_member_grades"
-                                            },
                                             "responsive": {
-                                                "768-": {
-                                                    "props": {
-                                                        "className": "ecommerce:bg-slate-100 ecommerce:dark:bg-slate-800 ecommerce:p-6 ecommerce:rounded-2xl ecommerce:h-full ecommerce:flex ecommerce:flex-col"
-                                                    }
+                                                "tablet": {
+                                                    "classMerge": "ecommerce:gap-4 ecommerce:col-span-2"
+                                                },
+                                                "desktop": {
+                                                    "classMerge": "ecommerce:gap-5 ecommerce:col-span-4"
                                                 }
                                             },
                                             "props": {
-                                                "className": "ecommerce:bg-slate-100 ecommerce:dark:bg-slate-800 ecommerce:p-4 ecommerce:rounded-xl ecommerce:h-full ecommerce:flex ecommerce:flex-col"
+                                                "className": "ecommerce:flex ecommerce:flex-wrap ecommerce:gap-3 ecommerce:empty:hidden ecommerce:*:min-w-0"
                                             },
                                             "children": [
                                                 {
-                                                    "id": "member_grades_card_header",
+                                                    "comment": "회원 등급 카드 — 등급별 회원 수와 변경 대기 건수. 등급 조회 권한(member-grades.read)이 없으면 서버가 카드를 뺀다.\n              권한을 `current_user` 식(`data-if`)으로 걸지 않는다 — 편집기는 샘플 관리자로 그려 식이 늘 거짓이라 카드가 편집기에서 사라진다.\n              변경 대기가 0건이면 승인 링크를 숨긴다. 받기에 실패하면 오류 문구와 [다시 시도]를 보인다",
+                                                    "id": "member_grades_card",
                                                     "type": "basic",
                                                     "name": "Div",
-                                                    "props": {
-                                                        "className": "ecommerce-flex-between ecommerce:mb-4"
+                                                    "blur_until_loaded": {
+                                                        "enabled": true,
+                                                        "data_sources": "commerce_member_grades"
                                                     },
-                                                    "children": [
-                                                        {
-                                                            "id": "member_grades_card_title",
-                                                            "type": "basic",
-                                                            "name": "H3",
-                                                            "props": {
-                                                                "className": "ecommerce:text-base ecommerce:font-semibold ecommerce:text-slate-900 ecommerce:dark:text-white"
-                                                            },
-                                                            "text": "$t:sirsoft-ecommerce.admin.dashboard.member_grades.title"
-                                                        },
-                                                        {
-                                                            "id": "member_grades_card_view_all",
-                                                            "type": "basic",
-                                                            "name": "A",
-                                                            "props": {
-                                                                "href": "/admin/ecommerce/member-grades",
-                                                                "className": "ecommerce:text-sm ecommerce:text-slate-600 ecommerce:hover:text-slate-700 ecommerce:dark:text-slate-400 ecommerce:dark:hover:text-slate-300"
-                                                            },
-                                                            "text": "$t:sirsoft-ecommerce.admin.dashboard.member_grades.go_to"
+                                                    "responsive": {
+                                                        "768-": {
+                                                            "classMerge": "ecommerce:p-6 ecommerce:rounded-2xl"
                                                         }
-                                                    ]
-                                                },
-                                                {
-                                                    "id": "member_grades_card_error",
-                                                    "type": "basic",
-                                                    "name": "Div",
-                                                    "if": "{{_global.ecommerceMemberGradesFailed === true}}",
+                                                    },
                                                     "props": {
-                                                        "role": "alert",
-                                                        "className": "ecommerce:flex ecommerce:flex-col ecommerce:items-center ecommerce:gap-2 ecommerce:py-6 ecommerce:text-sm ecommerce:text-slate-600 ecommerce:dark:text-slate-400"
+                                                        "className": "ecommerce:bg-slate-100 ecommerce:dark:bg-slate-800 ecommerce:p-4 ecommerce:rounded-xl ecommerce:h-full ecommerce:flex-1 ecommerce:basis-72 ecommerce:min-w-0 ecommerce:flex ecommerce:flex-col"
                                                     },
                                                     "children": [
                                                         {
+                                                            "id": "member_grades_card_header",
                                                             "type": "basic",
-                                                            "name": "Span",
-                                                            "text": "$t:sirsoft-ecommerce.admin.dashboard.member_grades.load_failed"
-                                                        },
-                                                        {
-                                                            "id": "member_grades_card_retry",
-                                                            "type": "basic",
-                                                            "name": "Button",
-                                                            "actions": [
-                                                                {
-                                                                    "comment": "다시 시도 — 실패 표식을 끄고 등급 카드 데이터를 다시 받는다",
-                                                                    "type": "click",
-                                                                    "handler": "sequence",
-                                                                    "actions": [
-                                                                        {
-                                                                            "handler": "setState",
-                                                                            "params": {
-                                                                                "target": "global",
-                                                                                "ecommerceMemberGradesFailed": false
-                                                                            }
-                                                                        },
-                                                                        {
-                                                                            "handler": "refetchDataSource",
-                                                                            "params": {
-                                                                                "dataSourceId": "commerce_member_grades"
-                                                                            }
-                                                                        }
-                                                                    ]
-                                                                }
-                                                            ],
+                                                            "name": "Div",
                                                             "props": {
-                                                                "type": "button",
-                                                                "className": "ecommerce-btn ecommerce-btn-outline ecommerce-btn-sm"
-                                                            },
-                                                            "text": "$t:sirsoft-ecommerce.admin.dashboard.member_grades.retry"
-                                                        }
-                                                    ]
-                                                },
-                                                {
-                                                    "id": "member_grades_card_list",
-                                                    "type": "basic",
-                                                    "name": "Ul",
-                                                    "if": "{{_global.ecommerceMemberGradesFailed !== true}}",
-                                                    "props": {
-                                                        "className": "ecommerce:divide-y ecommerce:divide-slate-200 ecommerce:dark:divide-slate-700"
-                                                    },
-                                                    "children": [
-                                                        {
-                                                            "id": "member_grades_card_row_{{i}}",
-                                                            "type": "basic",
-                                                            "name": "Li",
-                                                            "iteration": {
-                                                                "source": "[...(commerce_member_grades?.data?.data ?? [])].sort((a, b) => (b.rank ?? 0) - (a.rank ?? 0))",
-                                                                "item_var": "g",
-                                                                "index_var": "i"
-                                                            },
-                                                            "props": {
-                                                                "className": "ecommerce-flex-between ecommerce:py-2 ecommerce:gap-2"
+                                                                "className": "ecommerce-flex-between ecommerce:mb-4"
                                                             },
                                                             "children": [
                                                                 {
-                                                                    "type": "composite",
-                                                                    "name": "GradeEmblem",
+                                                                    "id": "member_grades_card_title",
+                                                                    "type": "basic",
+                                                                    "name": "H3",
                                                                     "props": {
-                                                                        "name": "{{g.localized_name}}",
-                                                                        "color": "{{g.badge_color}}",
-                                                                        "iconSpec": "{{g.badge_icon}}",
-                                                                        "size": "sm",
-                                                                        "namePlacement": "right"
-                                                                    }
+                                                                        "className": "ecommerce:text-base ecommerce:font-semibold ecommerce:text-slate-900 ecommerce:dark:text-white"
+                                                                    },
+                                                                    "text": "$t:sirsoft-ecommerce.admin.dashboard.member_grades.title"
                                                                 },
+                                                                {
+                                                                    "id": "member_grades_card_view_all",
+                                                                    "type": "basic",
+                                                                    "name": "A",
+                                                                    "props": {
+                                                                        "href": "/admin/ecommerce/member-grades",
+                                                                        "className": "ecommerce:text-sm ecommerce:text-slate-600 ecommerce:hover:text-slate-700 ecommerce:dark:text-slate-400 ecommerce:dark:hover:text-slate-300"
+                                                                    },
+                                                                    "text": "$t:sirsoft-ecommerce.admin.dashboard.member_grades.go_to"
+                                                                }
+                                                            ]
+                                                        },
+                                                        {
+                                                            "id": "member_grades_card_error",
+                                                            "type": "basic",
+                                                            "name": "Div",
+                                                            "if": "{{_global.ecommerceMemberGradesFailed === true}}",
+                                                            "props": {
+                                                                "role": "alert",
+                                                                "className": "ecommerce:flex ecommerce:flex-col ecommerce:items-center ecommerce:gap-2 ecommerce:py-6 ecommerce:text-sm ecommerce:text-slate-600 ecommerce:dark:text-slate-400"
+                                                            },
+                                                            "children": [
                                                                 {
                                                                     "type": "basic",
                                                                     "name": "Span",
+                                                                    "text": "$t:sirsoft-ecommerce.admin.dashboard.member_grades.load_failed"
+                                                                },
+                                                                {
+                                                                    "id": "member_grades_card_retry",
+                                                                    "type": "basic",
+                                                                    "name": "Button",
+                                                                    "actions": [
+                                                                        {
+                                                                            "comment": "다시 시도 — 실패 표식을 끄고 등급 카드 데이터를 다시 받는다",
+                                                                            "type": "click",
+                                                                            "handler": "sequence",
+                                                                            "actions": [
+                                                                                {
+                                                                                    "handler": "setState",
+                                                                                    "params": {
+                                                                                        "target": "global",
+                                                                                        "ecommerceMemberGradesFailed": false
+                                                                                    }
+                                                                                },
+                                                                                {
+                                                                                    "handler": "refetchDataSource",
+                                                                                    "params": {
+                                                                                        "dataSourceId": "commerce_member_grades"
+                                                                                    }
+                                                                                }
+                                                                            ]
+                                                                        }
+                                                                    ],
                                                                     "props": {
-                                                                        "className": "ecommerce:text-sm ecommerce:font-medium ecommerce:text-slate-900 ecommerce:dark:text-white ecommerce:tabular-nums"
+                                                                        "type": "button",
+                                                                        "className": "ecommerce-btn ecommerce-btn-outline ecommerce-btn-sm"
                                                                     },
-                                                                    "text": "$t:sirsoft-ecommerce.admin.dashboard.member_grades.count|count={{Number(g.member_count ?? 0).toLocaleString()}}"
+                                                                    "text": "$t:sirsoft-ecommerce.admin.dashboard.member_grades.retry"
                                                                 }
                                                             ]
+                                                        },
+                                                        {
+                                                            "id": "member_grades_card_list",
+                                                            "type": "basic",
+                                                            "name": "Ul",
+                                                            "if": "{{_global.ecommerceMemberGradesFailed !== true}}",
+                                                            "props": {
+                                                                "className": "ecommerce:divide-y ecommerce:divide-slate-200 ecommerce:dark:divide-slate-700"
+                                                            },
+                                                            "children": [
+                                                                {
+                                                                    "id": "member_grades_card_row_{{i}}",
+                                                                    "type": "basic",
+                                                                    "name": "Li",
+                                                                    "iteration": {
+                                                                        "source": "[...(commerce_member_grades?.data?.data ?? [])].sort((a, b) => (b.rank ?? 0) - (a.rank ?? 0))",
+                                                                        "item_var": "g",
+                                                                        "index_var": "i"
+                                                                    },
+                                                                    "props": {
+                                                                        "className": "ecommerce-flex-between ecommerce:py-2 ecommerce:gap-2"
+                                                                    },
+                                                                    "children": [
+                                                                        {
+                                                                            "type": "composite",
+                                                                            "name": "GradeEmblem",
+                                                                            "props": {
+                                                                                "name": "{{g.localized_name}}",
+                                                                                "color": "{{g.badge_color}}",
+                                                                                "iconSpec": "{{g.badge_icon}}",
+                                                                                "size": "sm",
+                                                                                "namePlacement": "right"
+                                                                            }
+                                                                        },
+                                                                        {
+                                                                            "type": "basic",
+                                                                            "name": "Span",
+                                                                            "props": {
+                                                                                "className": "ecommerce:text-sm ecommerce:font-medium ecommerce:text-slate-900 ecommerce:dark:text-white ecommerce:tabular-nums"
+                                                                            },
+                                                                            "text": "$t:sirsoft-ecommerce.admin.dashboard.member_grades.count|count={{Number(g.member_count ?? 0).toLocaleString()}}"
+                                                                        }
+                                                                    ]
+                                                                }
+                                                            ]
+                                                        },
+                                                        {
+                                                            "id": "member_grades_card_pending",
+                                                            "type": "basic",
+                                                            "name": "A",
+                                                            "if": "{{_global.ecommerceMemberGradesFailed !== true && (commerce_member_grades?.data?.pending_count ?? 0) > 0}}",
+                                                            "actions": [
+                                                                {
+                                                                    "type": "click",
+                                                                    "handler": "navigate"
+                                                                }
+                                                            ],
+                                                            "props": {
+                                                                "href": "/admin/ecommerce/member-grades?tab=pending",
+                                                                "className": "ecommerce:mt-3 ecommerce:text-sm ecommerce:font-medium ecommerce:text-amber-700 ecommerce:hover:text-amber-800 ecommerce:dark:text-amber-300 ecommerce:dark:hover:text-amber-200"
+                                                            },
+                                                            "text": "$t:sirsoft-ecommerce.admin.dashboard.member_grades.pending|count={{commerce_member_grades?.data?.pending_count ?? 0}}"
                                                         }
+                                                    ],
+                                                    "permissions": [
+                                                        "sirsoft-ecommerce.member-grades.read"
                                                     ]
                                                 },
                                                 {
-                                                    "id": "member_grades_card_pending",
+                                                    "comment": "등급 산정 예정·변경 대기 카드 — 다음 산정일에 오르고 내릴 회원 수와 승인을 기다리는 회원 수.\n              예정 인원은 서버가 아직 세지 않았으면 null 이다(회원이 많으면 매일 새벽에 센다) — 0명으로 뭉개지 않고 「—」 와 안내를 보인다",
+                                                    "id": "grade_schedule_card",
                                                     "type": "basic",
-                                                    "name": "A",
-                                                    "if": "{{_global.ecommerceMemberGradesFailed !== true && (commerce_member_grades?.data?.pending_count ?? 0) > 0}}",
-                                                    "actions": [
+                                                    "name": "Div",
+                                                    "blur_until_loaded": {
+                                                        "enabled": true,
+                                                        "data_sources": "commerce_grade_schedule"
+                                                    },
+                                                    "responsive": {
+                                                        "768-": {
+                                                            "classMerge": "ecommerce:p-6 ecommerce:rounded-2xl"
+                                                        }
+                                                    },
+                                                    "props": {
+                                                        "className": "ecommerce:bg-slate-100 ecommerce:dark:bg-slate-800 ecommerce:p-4 ecommerce:rounded-xl ecommerce:h-full ecommerce:flex-1 ecommerce:basis-72 ecommerce:min-w-0 ecommerce:flex ecommerce:flex-col"
+                                                    },
+                                                    "children": [
                                                         {
-                                                            "type": "click",
-                                                            "handler": "navigate"
+                                                            "id": "grade_schedule_card_header",
+                                                            "type": "basic",
+                                                            "name": "Div",
+                                                            "props": {
+                                                                "className": "ecommerce-flex-between ecommerce:gap-2 ecommerce:mb-4"
+                                                            },
+                                                            "children": [
+                                                                {
+                                                                    "id": "grade_schedule_card_title",
+                                                                    "type": "basic",
+                                                                    "name": "H3",
+                                                                    "props": {
+                                                                        "className": "ecommerce:text-base ecommerce:font-semibold ecommerce:text-slate-900 ecommerce:dark:text-white"
+                                                                    },
+                                                                    "text": "$t:sirsoft-ecommerce.admin.dashboard.grade_schedule.title"
+                                                                },
+                                                                {
+                                                                    "id": "grade_schedule_card_view_all",
+                                                                    "type": "basic",
+                                                                    "name": "A",
+                                                                    "props": {
+                                                                        "href": "/admin/ecommerce/member-grades?tab=policy",
+                                                                        "className": "ecommerce:text-sm ecommerce:text-slate-600 ecommerce:hover:text-slate-700 ecommerce:dark:text-slate-400 ecommerce:dark:hover:text-slate-300 ecommerce:shrink-0"
+                                                                    },
+                                                                    "text": "$t:sirsoft-ecommerce.admin.dashboard.grade_schedule.go_to"
+                                                                }
+                                                            ]
+                                                        },
+                                                        {
+                                                            "id": "grade_schedule_card_error",
+                                                            "type": "basic",
+                                                            "name": "Div",
+                                                            "if": "{{_global.ecommerceGradeScheduleFailed === true}}",
+                                                            "props": {
+                                                                "role": "alert",
+                                                                "className": "ecommerce:flex ecommerce:flex-col ecommerce:items-center ecommerce:gap-2 ecommerce:py-6 ecommerce:text-sm ecommerce:text-slate-600 ecommerce:dark:text-slate-400"
+                                                            },
+                                                            "children": [
+                                                                {
+                                                                    "type": "basic",
+                                                                    "name": "Span",
+                                                                    "text": "$t:sirsoft-ecommerce.admin.dashboard.grade_schedule.load_failed"
+                                                                },
+                                                                {
+                                                                    "id": "grade_schedule_card_retry",
+                                                                    "type": "basic",
+                                                                    "name": "Button",
+                                                                    "actions": [
+                                                                        {
+                                                                            "type": "click",
+                                                                            "handler": "sequence",
+                                                                            "actions": [
+                                                                                {
+                                                                                    "handler": "setState",
+                                                                                    "params": {
+                                                                                        "target": "global",
+                                                                                        "ecommerceGradeScheduleFailed": false
+                                                                                    }
+                                                                                },
+                                                                                {
+                                                                                    "handler": "refetchDataSource",
+                                                                                    "params": {
+                                                                                        "dataSourceId": "commerce_grade_schedule"
+                                                                                    }
+                                                                                }
+                                                                            ]
+                                                                        }
+                                                                    ],
+                                                                    "props": {
+                                                                        "type": "button",
+                                                                        "className": "ecommerce-btn ecommerce-btn-outline ecommerce-btn-sm"
+                                                                    },
+                                                                    "text": "$t:sirsoft-ecommerce.admin.dashboard.member_grades.retry"
+                                                                }
+                                                            ]
+                                                        },
+                                                        {
+                                                            "id": "grade_schedule_card_list",
+                                                            "type": "basic",
+                                                            "name": "Ul",
+                                                            "if": "{{_global.ecommerceGradeScheduleFailed !== true}}",
+                                                            "props": {
+                                                                "className": "ecommerce:divide-y ecommerce:divide-slate-200 ecommerce:dark:divide-slate-700"
+                                                            },
+                                                            "children": [
+                                                                {
+                                                                    "id": "grade_schedule_next",
+                                                                    "type": "basic",
+                                                                    "name": "Li",
+                                                                    "props": {
+                                                                        "className": "ecommerce-flex-between ecommerce:py-2 ecommerce:gap-2"
+                                                                    },
+                                                                    "children": [
+                                                                        {
+                                                                            "type": "basic",
+                                                                            "name": "Span",
+                                                                            "props": {
+                                                                                "className": "ecommerce:text-sm ecommerce:text-slate-600 ecommerce:dark:text-slate-400"
+                                                                            },
+                                                                            "text": "$t:sirsoft-ecommerce.admin.dashboard.grade_schedule.next_date"
+                                                                        },
+                                                                        {
+                                                                            "type": "basic",
+                                                                            "name": "Span",
+                                                                            "props": {
+                                                                                "className": "ecommerce:text-sm ecommerce:font-medium ecommerce:text-slate-900 ecommerce:dark:text-white ecommerce:tabular-nums ecommerce:text-right"
+                                                                            },
+                                                                            "text": "{{commerce_grade_schedule?.data?.next_evaluation_date ? $t('sirsoft-ecommerce.admin.dashboard.grade_schedule.next_date_value', {date: commerce_grade_schedule?.data.next_evaluation_date, count: commerce_grade_schedule?.data?.days_left ?? 0}) : '—'}}"
+                                                                        }
+                                                                    ]
+                                                                },
+                                                                {
+                                                                    "id": "grade_schedule_promoted",
+                                                                    "type": "basic",
+                                                                    "name": "Li",
+                                                                    "props": {
+                                                                        "className": "ecommerce-flex-between ecommerce:py-2 ecommerce:gap-2"
+                                                                    },
+                                                                    "children": [
+                                                                        {
+                                                                            "type": "basic",
+                                                                            "name": "Span",
+                                                                            "props": {
+                                                                                "className": "ecommerce:text-sm ecommerce:text-slate-600 ecommerce:dark:text-slate-400"
+                                                                            },
+                                                                            "text": "$t:sirsoft-ecommerce.admin.dashboard.grade_schedule.promoted"
+                                                                        },
+                                                                        {
+                                                                            "type": "basic",
+                                                                            "name": "Span",
+                                                                            "props": {
+                                                                                "className": "ecommerce:text-sm ecommerce:font-medium ecommerce:text-slate-900 ecommerce:dark:text-white ecommerce:tabular-nums ecommerce:text-right"
+                                                                            },
+                                                                            "text": "{{commerce_grade_schedule?.data?.forecast ? $t('sirsoft-ecommerce.admin.dashboard.member_grades.count', {count: Number(commerce_grade_schedule?.data?.forecast?.promoted ?? 0).toLocaleString()}) : '—'}}"
+                                                                        }
+                                                                    ]
+                                                                },
+                                                                {
+                                                                    "id": "grade_schedule_demoted",
+                                                                    "type": "basic",
+                                                                    "name": "Li",
+                                                                    "props": {
+                                                                        "className": "ecommerce-flex-between ecommerce:py-2 ecommerce:gap-2"
+                                                                    },
+                                                                    "children": [
+                                                                        {
+                                                                            "type": "basic",
+                                                                            "name": "Span",
+                                                                            "props": {
+                                                                                "className": "ecommerce:text-sm ecommerce:text-slate-600 ecommerce:dark:text-slate-400"
+                                                                            },
+                                                                            "text": "$t:sirsoft-ecommerce.admin.dashboard.grade_schedule.demoted"
+                                                                        },
+                                                                        {
+                                                                            "type": "basic",
+                                                                            "name": "Span",
+                                                                            "props": {
+                                                                                "className": "ecommerce:text-sm ecommerce:font-medium ecommerce:text-slate-900 ecommerce:dark:text-white ecommerce:tabular-nums ecommerce:text-right"
+                                                                            },
+                                                                            "text": "{{commerce_grade_schedule?.data?.forecast ? $t('sirsoft-ecommerce.admin.dashboard.member_grades.count', {count: Number(commerce_grade_schedule?.data?.forecast?.demoted ?? 0).toLocaleString()}) : '—'}}"
+                                                                        }
+                                                                    ]
+                                                                },
+                                                                {
+                                                                    "id": "grade_schedule_pending",
+                                                                    "type": "basic",
+                                                                    "name": "Li",
+                                                                    "props": {
+                                                                        "className": "ecommerce-flex-between ecommerce:py-2 ecommerce:gap-2"
+                                                                    },
+                                                                    "children": [
+                                                                        {
+                                                                            "type": "basic",
+                                                                            "name": "Span",
+                                                                            "props": {
+                                                                                "className": "ecommerce:text-sm ecommerce:text-slate-600 ecommerce:dark:text-slate-400"
+                                                                            },
+                                                                            "text": "$t:sirsoft-ecommerce.admin.dashboard.grade_schedule.pending"
+                                                                        },
+                                                                        {
+                                                                            "type": "basic",
+                                                                            "name": "Span",
+                                                                            "if": "{{(commerce_grade_schedule?.data?.pending_count ?? 0) === 0}}",
+                                                                            "props": {
+                                                                                "className": "ecommerce:text-sm ecommerce:font-medium ecommerce:text-slate-900 ecommerce:dark:text-white ecommerce:tabular-nums ecommerce:text-right"
+                                                                            },
+                                                                            "text": "$t:sirsoft-ecommerce.admin.dashboard.member_grades.count|count=0"
+                                                                        },
+                                                                        {
+                                                                            "id": "grade_schedule_pending_link",
+                                                                            "type": "basic",
+                                                                            "name": "A",
+                                                                            "if": "{{(commerce_grade_schedule?.data?.pending_count ?? 0) > 0}}",
+                                                                            "actions": [
+                                                                                {
+                                                                                    "type": "click",
+                                                                                    "handler": "navigate"
+                                                                                }
+                                                                            ],
+                                                                            "props": {
+                                                                                "href": "/admin/ecommerce/member-grades?tab=pending",
+                                                                                "className": "ecommerce:text-sm ecommerce:font-medium ecommerce:text-amber-700 ecommerce:hover:text-amber-800 ecommerce:dark:text-amber-300 ecommerce:dark:hover:text-amber-200 ecommerce:tabular-nums"
+                                                                            },
+                                                                            "text": "$t:sirsoft-ecommerce.admin.dashboard.grade_schedule.pending_link|count={{Number(commerce_grade_schedule?.data?.pending_count ?? 0).toLocaleString()}}"
+                                                                        }
+                                                                    ]
+                                                                }
+                                                            ]
+                                                        },
+                                                        {
+                                                            "id": "grade_schedule_as_of",
+                                                            "type": "basic",
+                                                            "name": "P",
+                                                            "if": "{{_global.ecommerceGradeScheduleFailed !== true && !!commerce_grade_schedule?.data?.forecast?.calculated_at_formatted}}",
+                                                            "props": {
+                                                                "className": "ecommerce:mt-3 ecommerce:text-xs ecommerce:text-slate-600 ecommerce:dark:text-slate-400"
+                                                            },
+                                                            "text": "$t:sirsoft-ecommerce.admin.dashboard.grade_schedule.as_of|time={{commerce_grade_schedule?.data?.forecast?.calculated_at_formatted ?? ''}}"
+                                                        },
+                                                        {
+                                                            "id": "grade_schedule_not_counted",
+                                                            "type": "basic",
+                                                            "name": "P",
+                                                            "if": "{{_global.ecommerceGradeScheduleFailed !== true && !!commerce_grade_schedule?.data?.next_evaluation_date && !commerce_grade_schedule?.data?.forecast}}",
+                                                            "props": {
+                                                                "className": "ecommerce:mt-3 ecommerce:text-xs ecommerce:text-slate-600 ecommerce:dark:text-slate-400"
+                                                            },
+                                                            "text": "$t:sirsoft-ecommerce.admin.dashboard.grade_schedule.not_counted"
                                                         }
                                                     ],
-                                                    "props": {
-                                                        "href": "/admin/ecommerce/member-grades?tab=pending",
-                                                        "className": "ecommerce:mt-3 ecommerce:text-sm ecommerce:font-medium ecommerce:text-amber-700 ecommerce:hover:text-amber-800 ecommerce:dark:text-amber-300 ecommerce:dark:hover:text-amber-200"
+                                                    "permissions": [
+                                                        "sirsoft-ecommerce.member-grades.read"
+                                                    ]
+                                                },
+                                                {
+                                                    "comment": "쿠폰 현황 카드 — 진행 중 쿠폰 수, 오늘(사이트 하루) 발급·사용 수, 남은 수량이 20% 이하인 쿠폰. 쿠폰 조회 권한이 없으면 서버가 카드를 뺀다",
+                                                    "id": "coupon_status_card",
+                                                    "type": "basic",
+                                                    "name": "Div",
+                                                    "blur_until_loaded": {
+                                                        "enabled": true,
+                                                        "data_sources": "commerce_coupon_summary"
                                                     },
-                                                    "text": "$t:sirsoft-ecommerce.admin.dashboard.member_grades.pending|count={{commerce_member_grades?.data?.pending_count ?? 0}}"
+                                                    "responsive": {
+                                                        "768-": {
+                                                            "classMerge": "ecommerce:p-6 ecommerce:rounded-2xl"
+                                                        }
+                                                    },
+                                                    "props": {
+                                                        "className": "ecommerce:bg-slate-100 ecommerce:dark:bg-slate-800 ecommerce:p-4 ecommerce:rounded-xl ecommerce:h-full ecommerce:flex-1 ecommerce:basis-72 ecommerce:min-w-0 ecommerce:flex ecommerce:flex-col"
+                                                    },
+                                                    "children": [
+                                                        {
+                                                            "id": "coupon_status_card_header",
+                                                            "type": "basic",
+                                                            "name": "Div",
+                                                            "props": {
+                                                                "className": "ecommerce-flex-between ecommerce:gap-2 ecommerce:mb-4"
+                                                            },
+                                                            "children": [
+                                                                {
+                                                                    "id": "coupon_status_card_title",
+                                                                    "type": "basic",
+                                                                    "name": "H3",
+                                                                    "props": {
+                                                                        "className": "ecommerce:text-base ecommerce:font-semibold ecommerce:text-slate-900 ecommerce:dark:text-white"
+                                                                    },
+                                                                    "text": "$t:sirsoft-ecommerce.admin.dashboard.coupon_status.title"
+                                                                },
+                                                                {
+                                                                    "id": "coupon_status_card_view_all",
+                                                                    "type": "basic",
+                                                                    "name": "A",
+                                                                    "props": {
+                                                                        "href": "/admin/ecommerce/promotion-coupons",
+                                                                        "className": "ecommerce:text-sm ecommerce:text-slate-600 ecommerce:hover:text-slate-700 ecommerce:dark:text-slate-400 ecommerce:dark:hover:text-slate-300 ecommerce:shrink-0"
+                                                                    },
+                                                                    "text": "$t:sirsoft-ecommerce.admin.dashboard.coupon_status.go_to"
+                                                                }
+                                                            ]
+                                                        },
+                                                        {
+                                                            "id": "coupon_status_card_error",
+                                                            "type": "basic",
+                                                            "name": "Div",
+                                                            "if": "{{_global.ecommerceCouponSummaryFailed === true}}",
+                                                            "props": {
+                                                                "role": "alert",
+                                                                "className": "ecommerce:flex ecommerce:flex-col ecommerce:items-center ecommerce:gap-2 ecommerce:py-6 ecommerce:text-sm ecommerce:text-slate-600 ecommerce:dark:text-slate-400"
+                                                            },
+                                                            "children": [
+                                                                {
+                                                                    "type": "basic",
+                                                                    "name": "Span",
+                                                                    "text": "$t:sirsoft-ecommerce.admin.dashboard.coupon_status.load_failed"
+                                                                },
+                                                                {
+                                                                    "id": "coupon_status_card_retry",
+                                                                    "type": "basic",
+                                                                    "name": "Button",
+                                                                    "actions": [
+                                                                        {
+                                                                            "type": "click",
+                                                                            "handler": "sequence",
+                                                                            "actions": [
+                                                                                {
+                                                                                    "handler": "setState",
+                                                                                    "params": {
+                                                                                        "target": "global",
+                                                                                        "ecommerceCouponSummaryFailed": false
+                                                                                    }
+                                                                                },
+                                                                                {
+                                                                                    "handler": "refetchDataSource",
+                                                                                    "params": {
+                                                                                        "dataSourceId": "commerce_coupon_summary"
+                                                                                    }
+                                                                                }
+                                                                            ]
+                                                                        }
+                                                                    ],
+                                                                    "props": {
+                                                                        "type": "button",
+                                                                        "className": "ecommerce-btn ecommerce-btn-outline ecommerce-btn-sm"
+                                                                    },
+                                                                    "text": "$t:sirsoft-ecommerce.admin.dashboard.member_grades.retry"
+                                                                }
+                                                            ]
+                                                        },
+                                                        {
+                                                            "id": "coupon_status_card_list",
+                                                            "type": "basic",
+                                                            "name": "Ul",
+                                                            "if": "{{_global.ecommerceCouponSummaryFailed !== true}}",
+                                                            "props": {
+                                                                "className": "ecommerce:divide-y ecommerce:divide-slate-200 ecommerce:dark:divide-slate-700"
+                                                            },
+                                                            "children": [
+                                                                {
+                                                                    "id": "coupon_status_active",
+                                                                    "type": "basic",
+                                                                    "name": "Li",
+                                                                    "props": {
+                                                                        "className": "ecommerce-flex-between ecommerce:py-2 ecommerce:gap-2"
+                                                                    },
+                                                                    "children": [
+                                                                        {
+                                                                            "type": "basic",
+                                                                            "name": "Span",
+                                                                            "props": {
+                                                                                "className": "ecommerce:text-sm ecommerce:text-slate-600 ecommerce:dark:text-slate-400"
+                                                                            },
+                                                                            "text": "$t:sirsoft-ecommerce.admin.dashboard.coupon_status.active"
+                                                                        },
+                                                                        {
+                                                                            "type": "basic",
+                                                                            "name": "Span",
+                                                                            "props": {
+                                                                                "className": "ecommerce:text-sm ecommerce:font-medium ecommerce:text-slate-900 ecommerce:dark:text-white ecommerce:tabular-nums ecommerce:text-right"
+                                                                            },
+                                                                            "text": "$t:sirsoft-ecommerce.admin.dashboard.coupon_status.active_count|count={{Number(commerce_coupon_summary?.data?.active_count ?? 0).toLocaleString()}}"
+                                                                        }
+                                                                    ]
+                                                                },
+                                                                {
+                                                                    "id": "coupon_status_issued_today",
+                                                                    "type": "basic",
+                                                                    "name": "Li",
+                                                                    "props": {
+                                                                        "className": "ecommerce-flex-between ecommerce:py-2 ecommerce:gap-2"
+                                                                    },
+                                                                    "children": [
+                                                                        {
+                                                                            "type": "basic",
+                                                                            "name": "Span",
+                                                                            "props": {
+                                                                                "className": "ecommerce:text-sm ecommerce:text-slate-600 ecommerce:dark:text-slate-400"
+                                                                            },
+                                                                            "text": "$t:sirsoft-ecommerce.admin.dashboard.coupon_status.issued_today"
+                                                                        },
+                                                                        {
+                                                                            "type": "basic",
+                                                                            "name": "Span",
+                                                                            "props": {
+                                                                                "className": "ecommerce:text-sm ecommerce:font-medium ecommerce:text-slate-900 ecommerce:dark:text-white ecommerce:tabular-nums ecommerce:text-right"
+                                                                            },
+                                                                            "text": "$t:sirsoft-ecommerce.admin.dashboard.coupon_status.sheets|count={{Number(commerce_coupon_summary?.data?.issued_today ?? 0).toLocaleString()}}"
+                                                                        }
+                                                                    ]
+                                                                },
+                                                                {
+                                                                    "id": "coupon_status_used_today",
+                                                                    "type": "basic",
+                                                                    "name": "Li",
+                                                                    "props": {
+                                                                        "className": "ecommerce-flex-between ecommerce:py-2 ecommerce:gap-2"
+                                                                    },
+                                                                    "children": [
+                                                                        {
+                                                                            "type": "basic",
+                                                                            "name": "Span",
+                                                                            "props": {
+                                                                                "className": "ecommerce:text-sm ecommerce:text-slate-600 ecommerce:dark:text-slate-400"
+                                                                            },
+                                                                            "text": "$t:sirsoft-ecommerce.admin.dashboard.coupon_status.used_today"
+                                                                        },
+                                                                        {
+                                                                            "type": "basic",
+                                                                            "name": "Span",
+                                                                            "props": {
+                                                                                "className": "ecommerce:text-sm ecommerce:font-medium ecommerce:text-slate-900 ecommerce:dark:text-white ecommerce:tabular-nums ecommerce:text-right"
+                                                                            },
+                                                                            "text": "$t:sirsoft-ecommerce.admin.dashboard.coupon_status.sheets|count={{Number(commerce_coupon_summary?.data?.used_today ?? 0).toLocaleString()}}"
+                                                                        }
+                                                                    ]
+                                                                },
+                                                                {
+                                                                    "id": "coupon_status_running_out",
+                                                                    "type": "basic",
+                                                                    "name": "Li",
+                                                                    "props": {
+                                                                        "className": "ecommerce-flex-between ecommerce:py-2 ecommerce:gap-2"
+                                                                    },
+                                                                    "children": [
+                                                                        {
+                                                                            "type": "basic",
+                                                                            "name": "Span",
+                                                                            "props": {
+                                                                                "className": "ecommerce:text-sm ecommerce:text-slate-600 ecommerce:dark:text-slate-400"
+                                                                            },
+                                                                            "text": "$t:sirsoft-ecommerce.admin.dashboard.coupon_status.running_out"
+                                                                        },
+                                                                        {
+                                                                            "type": "basic",
+                                                                            "name": "Span",
+                                                                            "props": {
+                                                                                "className": "ecommerce:text-sm ecommerce:font-medium ecommerce:text-slate-900 ecommerce:dark:text-white ecommerce:tabular-nums ecommerce:text-right"
+                                                                            },
+                                                                            "text": "$t:sirsoft-ecommerce.admin.dashboard.coupon_status.active_count|count={{Number(commerce_coupon_summary?.data?.running_out_count ?? 0).toLocaleString()}}"
+                                                                        }
+                                                                    ]
+                                                                }
+                                                            ]
+                                                        },
+                                                        {
+                                                            "id": "coupon_status_running_out_list",
+                                                            "type": "basic",
+                                                            "name": "Ul",
+                                                            "if": "{{_global.ecommerceCouponSummaryFailed !== true && (commerce_coupon_summary?.data?.running_out ?? []).length > 0}}",
+                                                            "props": {
+                                                                "className": "ecommerce:mt-1 ecommerce:space-y-1"
+                                                            },
+                                                            "children": [
+                                                                {
+                                                                    "id": "coupon_status_running_out_row_{{i}}",
+                                                                    "type": "basic",
+                                                                    "name": "Li",
+                                                                    "iteration": {
+                                                                        "source": "commerce_coupon_summary?.data?.running_out",
+                                                                        "item_var": "coupon",
+                                                                        "index_var": "i"
+                                                                    },
+                                                                    "props": {
+                                                                        "className": "ecommerce-flex-between ecommerce:gap-2"
+                                                                    },
+                                                                    "children": [
+                                                                        {
+                                                                            "type": "basic",
+                                                                            "name": "A",
+                                                                            "actions": [
+                                                                                {
+                                                                                    "type": "click",
+                                                                                    "handler": "navigate"
+                                                                                }
+                                                                            ],
+                                                                            "props": {
+                                                                                "href": "/admin/ecommerce/promotion-coupons/{{coupon.id}}/edit",
+                                                                                "className": "ecommerce:flex-1 ecommerce:min-w-0 ecommerce:truncate ecommerce:text-sm ecommerce:text-slate-700 ecommerce:hover:text-slate-900 ecommerce:dark:text-slate-300 ecommerce:dark:hover:text-white"
+                                                                            },
+                                                                            "text": "{{coupon.name}}"
+                                                                        },
+                                                                        {
+                                                                            "type": "basic",
+                                                                            "name": "Span",
+                                                                            "props": {
+                                                                                "className": "ecommerce:shrink-0 ecommerce:text-xs ecommerce:font-medium ecommerce:text-amber-700 ecommerce:dark:text-amber-300 ecommerce:tabular-nums"
+                                                                            },
+                                                                            "text": "$t:sirsoft-ecommerce.admin.dashboard.coupon_status.remaining|remaining={{Number(coupon.remaining ?? 0).toLocaleString()}}|total={{Number(coupon.total ?? 0).toLocaleString()}}"
+                                                                        }
+                                                                    ]
+                                                                }
+                                                            ]
+                                                        }
+                                                    ],
+                                                    "permissions": [
+                                                        "sirsoft-ecommerce.promotion-coupon.read"
+                                                    ]
                                                 }
                                             ]
                                         }

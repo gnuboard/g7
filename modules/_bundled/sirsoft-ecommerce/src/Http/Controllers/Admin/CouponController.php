@@ -55,6 +55,20 @@ class CouponController extends AdminBaseController
     }
 
     /**
+     * 대시보드 「쿠폰 현황」 카드 — 진행 중 쿠폰 수·오늘 발급·사용 수·소진 임박 쿠폰
+     *
+     * @return JsonResponse 쿠폰 현황 응답
+     */
+    public function summary(): JsonResponse
+    {
+        return ResponseHelper::moduleSuccess(
+            'sirsoft-ecommerce',
+            'messages.coupons.list_retrieved',
+            $this->couponService->getDashboardSummary()
+        );
+    }
+
+    /**
      * 쿠폰 생성
      *
      * @param  StoreCouponRequest  $request  쿠폰 생성 요청

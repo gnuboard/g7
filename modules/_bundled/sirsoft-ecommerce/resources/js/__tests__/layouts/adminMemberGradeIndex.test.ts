@@ -564,9 +564,9 @@ describe('회원 목록·상세 확장과 대시보드 카드', () => {
    */
   it('@scenario 대시보드 회원 등급 카드는 등급 조회 권한이 없으면 그리지 않고, 화면 진입 때 등급을 부른다', () => {
     const card = byId(dashboardExt, 'member_grades_card');
-    const perms = (list: string[]) => ({ current_user: { data: { permissions: list.map((identifier) => ({ identifier })) } } });
-    expect(evalExpr(card.if, perms([]))).toBe(false);
-    expect(evalExpr(card.if, perms(['sirsoft-ecommerce.member-grades.read']))).toBe(true);
+    // 권한은 서버가 거르는 <permissions> 로 건다 — current_user 식이면 편집기(샘플 관리자)에서 카드가 사라진다
+    expect(card.permissions).toEqual(['sirsoft-ecommerce.member-grades.read']);
+    expect(card.if).toBeUndefined();
     const ds = (dashboardExt as any).data_sources.find((d: any) => d.id === 'commerce_member_grades');
     // 데이터소스 조건은 화면 진입 때 한 번만 고른다 — 그때는 current_user 응답이 아직 없다. 권한을 조건으로 걸면
     // 권한이 있어도 부르지 않아 카드가 흐린 채 멈춘다. 권한이 없는 관리자의 403 은 삼킨다

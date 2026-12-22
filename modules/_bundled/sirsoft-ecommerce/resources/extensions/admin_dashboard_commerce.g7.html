@@ -7,7 +7,7 @@
   붙이면 같은 구역이 두 번 그려진다.
   탭과 구역은 대시보드 API 와 같은 권한(`sirsoft-ecommerce.dashboard.view`)으로 숨는다. 데이터소스는
   레이아웃에 한 번 병합돼 진입 때 받으므로, 권한이 없는 관리자가 받는 403 은 토스트 없이 삼킨다.
-  **네 데이터소스가 모두 독립**이라 하나가 느리거나 실패해도 나머지는 그린다 — 그래서 카드마다
+  **데이터소스가 모두 독립**이라 하나가 느리거나 실패해도 나머지는 그린다 — 그래서 카드마다
   `blur-until-loaded` 를 따로 걸고 데이터소스마다 `fallback` 을 둔다(응답이 없어도 0/빈 배열로
   화면이 성립한다).
   배지는 각각 해당 상태로 필터가 걸린 오늘자 주문 목록으로 이동한다(반품 배지는 반품 완료 조건
@@ -213,40 +213,155 @@
               </a>
             </div>
           </div>
-          <!-- 회원 등급 카드 — 등급별 회원 수와 변경 대기 건수. 등급 조회 권한(member-grades.read)이 없으면 그리지 않는다.
-            변경 대기가 0건이면 승인 링크를 숨긴다. 받기에 실패하면 오류 문구와 [다시 시도]를 보인다 -->
-          <div data-ref="member_grades_card" data-if="{{(current_user?.data?.permissions ?? []).some(p =&gt; (p?.identifier ?? p) === 'sirsoft-ecommerce.member-grades.read')}}" class="ecommerce:bg-slate-100 ecommerce:dark:bg-slate-800 ecommerce:p-4 ecommerce:rounded-xl ecommerce:h-full ecommerce:flex ecommerce:flex-col">
-            <responsive on="768-" class="ecommerce:bg-slate-100 ecommerce:dark:bg-slate-800 ecommerce:p-6 ecommerce:rounded-2xl ecommerce:h-full ecommerce:flex ecommerce:flex-col"/>
-            <blur-until-loaded sources="commerce_member_grades"/>
-            <div data-ref="member_grades_card_header" class="ecommerce-flex-between ecommerce:mb-4">
-              <h3 data-ref="member_grades_card_title" class="ecommerce:text-base ecommerce:font-semibold ecommerce:text-slate-900 ecommerce:dark:text-white">$t:sirsoft-ecommerce.admin.dashboard.member_grades.title</h3>
-              <a data-ref="member_grades_card_view_all" href="/admin/ecommerce/member-grades" class="ecommerce:text-sm ecommerce:text-slate-600 ecommerce:hover:text-slate-700 ecommerce:dark:text-slate-400 ecommerce:dark:hover:text-slate-300">$t:sirsoft-ecommerce.admin.dashboard.member_grades.go_to</a>
-            </div>
-            <div data-ref="member_grades_card_error" data-if="{{_global.ecommerceMemberGradesFailed === true}}" role="alert" class="ecommerce:flex ecommerce:flex-col ecommerce:items-center ecommerce:gap-2 ecommerce:py-6 ecommerce:text-sm ecommerce:text-slate-600 ecommerce:dark:text-slate-400">
-              <span>$t:sirsoft-ecommerce.admin.dashboard.member_grades.load_failed</span>
-              <button data-ref="member_grades_card_retry" type="button" class="ecommerce-btn ecommerce-btn-outline ecommerce-btn-sm">
+          <!-- 둘째 줄 — 회원 등급·등급 산정 예정·쿠폰 현황. 격자 칸이 아니라 폭을 나눠 갖는 줄이라, 권한이 없거나 편집기에서 지워
+            카드가 빠져도 남은 카드가 줄을 채운다. 셋 다 없으면 줄째 사라진다.
+            자식 최소 폭 0 은 줄에서 준다 — 로딩 흐림 감싸개가 카드의 min-w-0 을 물려받지 않아 긴 쿠폰 이름이 줄을 밀어낸다 -->
+          <div data-ref="commerce_member_row" class="ecommerce:flex ecommerce:flex-wrap ecommerce:gap-3 ecommerce:empty:hidden ecommerce:*:min-w-0">
+            <responsive on="tablet" class-merge="ecommerce:gap-4 ecommerce:col-span-2"/>
+            <responsive on="desktop" class-merge="ecommerce:gap-5 ecommerce:col-span-4"/>
+            <!-- 회원 등급 카드 — 등급별 회원 수와 변경 대기 건수. 등급 조회 권한(member-grades.read)이 없으면 서버가 카드를 뺀다.
+              권한을 `current_user` 식(`data-if`)으로 걸지 않는다 — 편집기는 샘플 관리자로 그려 식이 늘 거짓이라 카드가 편집기에서 사라진다.
+              변경 대기가 0건이면 승인 링크를 숨긴다. 받기에 실패하면 오류 문구와 [다시 시도]를 보인다 -->
+            <div data-ref="member_grades_card" class="ecommerce:bg-slate-100 ecommerce:dark:bg-slate-800 ecommerce:p-4 ecommerce:rounded-xl ecommerce:h-full ecommerce:flex-1 ecommerce:basis-72 ecommerce:min-w-0 ecommerce:flex ecommerce:flex-col">
+              <permissions>
+                <permission>sirsoft-ecommerce.member-grades.read</permission>
+              </permissions>
+              <responsive on="768-" class-merge="ecommerce:p-6 ecommerce:rounded-2xl"/>
+              <blur-until-loaded sources="commerce_member_grades"/>
+              <div data-ref="member_grades_card_header" class="ecommerce-flex-between ecommerce:mb-4">
+                <h3 data-ref="member_grades_card_title" class="ecommerce:text-base ecommerce:font-semibold ecommerce:text-slate-900 ecommerce:dark:text-white">$t:sirsoft-ecommerce.admin.dashboard.member_grades.title</h3>
+                <a data-ref="member_grades_card_view_all" href="/admin/ecommerce/member-grades" class="ecommerce:text-sm ecommerce:text-slate-600 ecommerce:hover:text-slate-700 ecommerce:dark:text-slate-400 ecommerce:dark:hover:text-slate-300">$t:sirsoft-ecommerce.admin.dashboard.member_grades.go_to</a>
+              </div>
+              <div data-ref="member_grades_card_error" data-if="{{_global.ecommerceMemberGradesFailed === true}}" role="alert" class="ecommerce:flex ecommerce:flex-col ecommerce:items-center ecommerce:gap-2 ecommerce:py-6 ecommerce:text-sm ecommerce:text-slate-600 ecommerce:dark:text-slate-400">
+                <span>$t:sirsoft-ecommerce.admin.dashboard.member_grades.load_failed</span>
+                <button data-ref="member_grades_card_retry" type="button" class="ecommerce-btn ecommerce-btn-outline ecommerce-btn-sm">
+                  <on type="click">
+                    <!-- 다시 시도 — 실패 표식을 끄고 등급 카드 데이터를 다시 받는다 -->
+                    <sequence>
+                      <set-state target="global" :ecommerceMemberGradesFailed="false"/>
+                      <refetch-data-source dataSourceId="commerce_member_grades"/>
+                    </sequence>
+                  </on>
+                  $t:sirsoft-ecommerce.admin.dashboard.member_grades.retry
+                </button>
+              </div>
+              <ul data-ref="member_grades_card_list" data-if="{{_global.ecommerceMemberGradesFailed !== true}}" class="ecommerce:divide-y ecommerce:divide-slate-200 ecommerce:dark:divide-slate-700">
+                <li data-each="g, i in [...(commerce_member_grades?.data?.data ?? [])].sort((a, b) =&gt; (b.rank ?? 0) - (a.rank ?? 0))" data-ref="member_grades_card_row_{{i}}" class="ecommerce-flex-between ecommerce:py-2 ecommerce:gap-2">
+                  <grade-emblem data-type="composite" name="{{g.localized_name}}" color="{{g.badge_color}}" iconSpec="{{g.badge_icon}}" size="sm" namePlacement="right"/>
+                  <span class="ecommerce:text-sm ecommerce:font-medium ecommerce:text-slate-900 ecommerce:dark:text-white ecommerce:tabular-nums">$t:sirsoft-ecommerce.admin.dashboard.member_grades.count|count={{Number(g.member_count ?? 0).toLocaleString()}}</span>
+                </li>
+              </ul>
+              <a data-ref="member_grades_card_pending" data-if="{{_global.ecommerceMemberGradesFailed !== true &amp;&amp; (commerce_member_grades?.data?.pending_count ?? 0) &gt; 0}}" href="/admin/ecommerce/member-grades?tab=pending" class="ecommerce:mt-3 ecommerce:text-sm ecommerce:font-medium ecommerce:text-amber-700 ecommerce:hover:text-amber-800 ecommerce:dark:text-amber-300 ecommerce:dark:hover:text-amber-200">
                 <on type="click">
-                  <!-- 다시 시도 — 실패 표식을 끄고 등급 카드 데이터를 다시 받는다 -->
-                  <sequence>
-                    <set-state target="global" :ecommerceMemberGradesFailed="false"/>
-                    <refetch-data-source dataSourceId="commerce_member_grades"/>
-                  </sequence>
+                  <navigate/>
                 </on>
-                $t:sirsoft-ecommerce.admin.dashboard.member_grades.retry
-              </button>
+                $t:sirsoft-ecommerce.admin.dashboard.member_grades.pending|count={{commerce_member_grades?.data?.pending_count ?? 0}}
+              </a>
             </div>
-            <ul data-ref="member_grades_card_list" data-if="{{_global.ecommerceMemberGradesFailed !== true}}" class="ecommerce:divide-y ecommerce:divide-slate-200 ecommerce:dark:divide-slate-700">
-              <li data-each="g, i in [...(commerce_member_grades?.data?.data ?? [])].sort((a, b) =&gt; (b.rank ?? 0) - (a.rank ?? 0))" data-ref="member_grades_card_row_{{i}}" class="ecommerce-flex-between ecommerce:py-2 ecommerce:gap-2">
-                <grade-emblem data-type="composite" name="{{g.localized_name}}" color="{{g.badge_color}}" iconSpec="{{g.badge_icon}}" size="sm" namePlacement="right"/>
-                <span class="ecommerce:text-sm ecommerce:font-medium ecommerce:text-slate-900 ecommerce:dark:text-white ecommerce:tabular-nums">$t:sirsoft-ecommerce.admin.dashboard.member_grades.count|count={{Number(g.member_count ?? 0).toLocaleString()}}</span>
-              </li>
-            </ul>
-            <a data-ref="member_grades_card_pending" data-if="{{_global.ecommerceMemberGradesFailed !== true &amp;&amp; (commerce_member_grades?.data?.pending_count ?? 0) &gt; 0}}" href="/admin/ecommerce/member-grades?tab=pending" class="ecommerce:mt-3 ecommerce:text-sm ecommerce:font-medium ecommerce:text-amber-700 ecommerce:hover:text-amber-800 ecommerce:dark:text-amber-300 ecommerce:dark:hover:text-amber-200">
-              <on type="click">
-                <navigate/>
-              </on>
-              $t:sirsoft-ecommerce.admin.dashboard.member_grades.pending|count={{commerce_member_grades?.data?.pending_count ?? 0}}
-            </a>
+            <!-- 등급 산정 예정·변경 대기 카드 — 다음 산정일에 오르고 내릴 회원 수와 승인을 기다리는 회원 수.
+              예정 인원은 서버가 아직 세지 않았으면 null 이다(회원이 많으면 매일 새벽에 센다) — 0명으로 뭉개지 않고 「—」 와 안내를 보인다 -->
+            <div data-ref="grade_schedule_card" class="ecommerce:bg-slate-100 ecommerce:dark:bg-slate-800 ecommerce:p-4 ecommerce:rounded-xl ecommerce:h-full ecommerce:flex-1 ecommerce:basis-72 ecommerce:min-w-0 ecommerce:flex ecommerce:flex-col">
+              <permissions>
+                <permission>sirsoft-ecommerce.member-grades.read</permission>
+              </permissions>
+              <responsive on="768-" class-merge="ecommerce:p-6 ecommerce:rounded-2xl"/>
+              <blur-until-loaded sources="commerce_grade_schedule"/>
+              <div data-ref="grade_schedule_card_header" class="ecommerce-flex-between ecommerce:gap-2 ecommerce:mb-4">
+                <h3 data-ref="grade_schedule_card_title" class="ecommerce:text-base ecommerce:font-semibold ecommerce:text-slate-900 ecommerce:dark:text-white">$t:sirsoft-ecommerce.admin.dashboard.grade_schedule.title</h3>
+                <a data-ref="grade_schedule_card_view_all" href="/admin/ecommerce/member-grades?tab=policy" class="ecommerce:text-sm ecommerce:text-slate-600 ecommerce:hover:text-slate-700 ecommerce:dark:text-slate-400 ecommerce:dark:hover:text-slate-300 ecommerce:shrink-0">$t:sirsoft-ecommerce.admin.dashboard.grade_schedule.go_to</a>
+              </div>
+              <div data-ref="grade_schedule_card_error" data-if="{{_global.ecommerceGradeScheduleFailed === true}}" role="alert" class="ecommerce:flex ecommerce:flex-col ecommerce:items-center ecommerce:gap-2 ecommerce:py-6 ecommerce:text-sm ecommerce:text-slate-600 ecommerce:dark:text-slate-400">
+                <span>$t:sirsoft-ecommerce.admin.dashboard.grade_schedule.load_failed</span>
+                <button data-ref="grade_schedule_card_retry" type="button" class="ecommerce-btn ecommerce-btn-outline ecommerce-btn-sm">
+                  <on type="click">
+                    <sequence>
+                      <set-state target="global" :ecommerceGradeScheduleFailed="false"/>
+                      <refetch-data-source dataSourceId="commerce_grade_schedule"/>
+                    </sequence>
+                  </on>
+                  $t:sirsoft-ecommerce.admin.dashboard.member_grades.retry
+                </button>
+              </div>
+              <ul data-ref="grade_schedule_card_list" data-if="{{_global.ecommerceGradeScheduleFailed !== true}}" class="ecommerce:divide-y ecommerce:divide-slate-200 ecommerce:dark:divide-slate-700">
+                <li data-ref="grade_schedule_next" class="ecommerce-flex-between ecommerce:py-2 ecommerce:gap-2">
+                  <span class="ecommerce:text-sm ecommerce:text-slate-600 ecommerce:dark:text-slate-400">$t:sirsoft-ecommerce.admin.dashboard.grade_schedule.next_date</span>
+                  <span class="ecommerce:text-sm ecommerce:font-medium ecommerce:text-slate-900 ecommerce:dark:text-white ecommerce:tabular-nums ecommerce:text-right">{{commerce_grade_schedule?.data?.next_evaluation_date ? $t('sirsoft-ecommerce.admin.dashboard.grade_schedule.next_date_value', {date: commerce_grade_schedule?.data.next_evaluation_date, count: commerce_grade_schedule?.data?.days_left ?? 0}) : '—'}}</span>
+                </li>
+                <li data-ref="grade_schedule_promoted" class="ecommerce-flex-between ecommerce:py-2 ecommerce:gap-2">
+                  <span class="ecommerce:text-sm ecommerce:text-slate-600 ecommerce:dark:text-slate-400">$t:sirsoft-ecommerce.admin.dashboard.grade_schedule.promoted</span>
+                  <span class="ecommerce:text-sm ecommerce:font-medium ecommerce:text-slate-900 ecommerce:dark:text-white ecommerce:tabular-nums ecommerce:text-right">{{commerce_grade_schedule?.data?.forecast ? $t('sirsoft-ecommerce.admin.dashboard.member_grades.count', {count: Number(commerce_grade_schedule?.data?.forecast?.promoted ?? 0).toLocaleString()}) : '—'}}</span>
+                </li>
+                <li data-ref="grade_schedule_demoted" class="ecommerce-flex-between ecommerce:py-2 ecommerce:gap-2">
+                  <span class="ecommerce:text-sm ecommerce:text-slate-600 ecommerce:dark:text-slate-400">$t:sirsoft-ecommerce.admin.dashboard.grade_schedule.demoted</span>
+                  <span class="ecommerce:text-sm ecommerce:font-medium ecommerce:text-slate-900 ecommerce:dark:text-white ecommerce:tabular-nums ecommerce:text-right">{{commerce_grade_schedule?.data?.forecast ? $t('sirsoft-ecommerce.admin.dashboard.member_grades.count', {count: Number(commerce_grade_schedule?.data?.forecast?.demoted ?? 0).toLocaleString()}) : '—'}}</span>
+                </li>
+                <li data-ref="grade_schedule_pending" class="ecommerce-flex-between ecommerce:py-2 ecommerce:gap-2">
+                  <span class="ecommerce:text-sm ecommerce:text-slate-600 ecommerce:dark:text-slate-400">$t:sirsoft-ecommerce.admin.dashboard.grade_schedule.pending</span>
+                  <span data-if="{{(commerce_grade_schedule?.data?.pending_count ?? 0) === 0}}" class="ecommerce:text-sm ecommerce:font-medium ecommerce:text-slate-900 ecommerce:dark:text-white ecommerce:tabular-nums ecommerce:text-right">$t:sirsoft-ecommerce.admin.dashboard.member_grades.count|count=0</span>
+                  <a data-ref="grade_schedule_pending_link" data-if="{{(commerce_grade_schedule?.data?.pending_count ?? 0) &gt; 0}}" href="/admin/ecommerce/member-grades?tab=pending" class="ecommerce:text-sm ecommerce:font-medium ecommerce:text-amber-700 ecommerce:hover:text-amber-800 ecommerce:dark:text-amber-300 ecommerce:dark:hover:text-amber-200 ecommerce:tabular-nums">
+                    <on type="click">
+                      <navigate/>
+                    </on>
+                    $t:sirsoft-ecommerce.admin.dashboard.grade_schedule.pending_link|count={{Number(commerce_grade_schedule?.data?.pending_count ?? 0).toLocaleString()}}
+                  </a>
+                </li>
+              </ul>
+              <p data-ref="grade_schedule_as_of" data-if="{{_global.ecommerceGradeScheduleFailed !== true &amp;&amp; !!commerce_grade_schedule?.data?.forecast?.calculated_at_formatted}}" class="ecommerce:mt-3 ecommerce:text-xs ecommerce:text-slate-600 ecommerce:dark:text-slate-400">$t:sirsoft-ecommerce.admin.dashboard.grade_schedule.as_of|time={{commerce_grade_schedule?.data?.forecast?.calculated_at_formatted ?? ''}}</p>
+              <p data-ref="grade_schedule_not_counted" data-if="{{_global.ecommerceGradeScheduleFailed !== true &amp;&amp; !!commerce_grade_schedule?.data?.next_evaluation_date &amp;&amp; !commerce_grade_schedule?.data?.forecast}}" class="ecommerce:mt-3 ecommerce:text-xs ecommerce:text-slate-600 ecommerce:dark:text-slate-400">$t:sirsoft-ecommerce.admin.dashboard.grade_schedule.not_counted</p>
+            </div>
+            <!-- 쿠폰 현황 카드 — 진행 중 쿠폰 수, 오늘(사이트 하루) 발급·사용 수, 남은 수량이 20% 이하인 쿠폰. 쿠폰 조회 권한이 없으면 서버가 카드를 뺀다 -->
+            <div data-ref="coupon_status_card" class="ecommerce:bg-slate-100 ecommerce:dark:bg-slate-800 ecommerce:p-4 ecommerce:rounded-xl ecommerce:h-full ecommerce:flex-1 ecommerce:basis-72 ecommerce:min-w-0 ecommerce:flex ecommerce:flex-col">
+              <permissions>
+                <permission>sirsoft-ecommerce.promotion-coupon.read</permission>
+              </permissions>
+              <responsive on="768-" class-merge="ecommerce:p-6 ecommerce:rounded-2xl"/>
+              <blur-until-loaded sources="commerce_coupon_summary"/>
+              <div data-ref="coupon_status_card_header" class="ecommerce-flex-between ecommerce:gap-2 ecommerce:mb-4">
+                <h3 data-ref="coupon_status_card_title" class="ecommerce:text-base ecommerce:font-semibold ecommerce:text-slate-900 ecommerce:dark:text-white">$t:sirsoft-ecommerce.admin.dashboard.coupon_status.title</h3>
+                <a data-ref="coupon_status_card_view_all" href="/admin/ecommerce/promotion-coupons" class="ecommerce:text-sm ecommerce:text-slate-600 ecommerce:hover:text-slate-700 ecommerce:dark:text-slate-400 ecommerce:dark:hover:text-slate-300 ecommerce:shrink-0">$t:sirsoft-ecommerce.admin.dashboard.coupon_status.go_to</a>
+              </div>
+              <div data-ref="coupon_status_card_error" data-if="{{_global.ecommerceCouponSummaryFailed === true}}" role="alert" class="ecommerce:flex ecommerce:flex-col ecommerce:items-center ecommerce:gap-2 ecommerce:py-6 ecommerce:text-sm ecommerce:text-slate-600 ecommerce:dark:text-slate-400">
+                <span>$t:sirsoft-ecommerce.admin.dashboard.coupon_status.load_failed</span>
+                <button data-ref="coupon_status_card_retry" type="button" class="ecommerce-btn ecommerce-btn-outline ecommerce-btn-sm">
+                  <on type="click">
+                    <sequence>
+                      <set-state target="global" :ecommerceCouponSummaryFailed="false"/>
+                      <refetch-data-source dataSourceId="commerce_coupon_summary"/>
+                    </sequence>
+                  </on>
+                  $t:sirsoft-ecommerce.admin.dashboard.member_grades.retry
+                </button>
+              </div>
+              <ul data-ref="coupon_status_card_list" data-if="{{_global.ecommerceCouponSummaryFailed !== true}}" class="ecommerce:divide-y ecommerce:divide-slate-200 ecommerce:dark:divide-slate-700">
+                <li data-ref="coupon_status_active" class="ecommerce-flex-between ecommerce:py-2 ecommerce:gap-2">
+                  <span class="ecommerce:text-sm ecommerce:text-slate-600 ecommerce:dark:text-slate-400">$t:sirsoft-ecommerce.admin.dashboard.coupon_status.active</span>
+                  <span class="ecommerce:text-sm ecommerce:font-medium ecommerce:text-slate-900 ecommerce:dark:text-white ecommerce:tabular-nums ecommerce:text-right">$t:sirsoft-ecommerce.admin.dashboard.coupon_status.active_count|count={{Number(commerce_coupon_summary?.data?.active_count ?? 0).toLocaleString()}}</span>
+                </li>
+                <li data-ref="coupon_status_issued_today" class="ecommerce-flex-between ecommerce:py-2 ecommerce:gap-2">
+                  <span class="ecommerce:text-sm ecommerce:text-slate-600 ecommerce:dark:text-slate-400">$t:sirsoft-ecommerce.admin.dashboard.coupon_status.issued_today</span>
+                  <span class="ecommerce:text-sm ecommerce:font-medium ecommerce:text-slate-900 ecommerce:dark:text-white ecommerce:tabular-nums ecommerce:text-right">$t:sirsoft-ecommerce.admin.dashboard.coupon_status.sheets|count={{Number(commerce_coupon_summary?.data?.issued_today ?? 0).toLocaleString()}}</span>
+                </li>
+                <li data-ref="coupon_status_used_today" class="ecommerce-flex-between ecommerce:py-2 ecommerce:gap-2">
+                  <span class="ecommerce:text-sm ecommerce:text-slate-600 ecommerce:dark:text-slate-400">$t:sirsoft-ecommerce.admin.dashboard.coupon_status.used_today</span>
+                  <span class="ecommerce:text-sm ecommerce:font-medium ecommerce:text-slate-900 ecommerce:dark:text-white ecommerce:tabular-nums ecommerce:text-right">$t:sirsoft-ecommerce.admin.dashboard.coupon_status.sheets|count={{Number(commerce_coupon_summary?.data?.used_today ?? 0).toLocaleString()}}</span>
+                </li>
+                <li data-ref="coupon_status_running_out" class="ecommerce-flex-between ecommerce:py-2 ecommerce:gap-2">
+                  <span class="ecommerce:text-sm ecommerce:text-slate-600 ecommerce:dark:text-slate-400">$t:sirsoft-ecommerce.admin.dashboard.coupon_status.running_out</span>
+                  <span class="ecommerce:text-sm ecommerce:font-medium ecommerce:text-slate-900 ecommerce:dark:text-white ecommerce:tabular-nums ecommerce:text-right">$t:sirsoft-ecommerce.admin.dashboard.coupon_status.active_count|count={{Number(commerce_coupon_summary?.data?.running_out_count ?? 0).toLocaleString()}}</span>
+                </li>
+              </ul>
+              <ul data-ref="coupon_status_running_out_list" data-if="{{_global.ecommerceCouponSummaryFailed !== true &amp;&amp; (commerce_coupon_summary?.data?.running_out ?? []).length &gt; 0}}" class="ecommerce:mt-1 ecommerce:space-y-1">
+                <li data-each="coupon, i in commerce_coupon_summary?.data?.running_out" data-ref="coupon_status_running_out_row_{{i}}" class="ecommerce-flex-between ecommerce:gap-2">
+                  <a href="/admin/ecommerce/promotion-coupons/{{coupon.id}}/edit" class="ecommerce:flex-1 ecommerce:min-w-0 ecommerce:truncate ecommerce:text-sm ecommerce:text-slate-700 ecommerce:hover:text-slate-900 ecommerce:dark:text-slate-300 ecommerce:dark:hover:text-white">
+                    <on type="click">
+                      <navigate/>
+                    </on>
+                    {{coupon.name}}
+                  </a>
+                  <span class="ecommerce:shrink-0 ecommerce:text-xs ecommerce:font-medium ecommerce:text-amber-700 ecommerce:dark:text-amber-300 ecommerce:tabular-nums">$t:sirsoft-ecommerce.admin.dashboard.coupon_status.remaining|remaining={{Number(coupon.remaining ?? 0).toLocaleString()}}|total={{Number(coupon.total ?? 0).toLocaleString()}}</span>
+                </li>
+              </ul>
+            </div>
           </div>
         </div>
       </div>
@@ -355,6 +470,51 @@
       </on-code>
       <default>
         <set-state target="global" :ecommerceMemberGradesFailed="true"/>
+      </default>
+    </error-handling>
+  </data-source>
+  <!-- 등급 산정 예정·변경 대기 카드 — 권한(403)·실패 처리는 회원 등급 카드와 같다 -->
+  <data-source id="commerce_grade_schedule" type="api" endpoint="/api/modules/sirsoft-ecommerce/admin/member-grades/schedule" method="GET" :auto_fetch="true" :auth_required="true" loading_strategy="progressive">
+    <fallback>
+      <field name="data">
+        <field name="next_evaluation_date" :value="null"/>
+        <field name="days_left" :value="0"/>
+        <field name="forecast" :value="null"/>
+        <field name="pending_count" :value="0"/>
+      </field>
+    </fallback>
+    <success>
+      <set-state target="global" :ecommerceGradeScheduleFailed="false"/>
+    </success>
+    <error-handling>
+      <on-code code="403">
+        <suppress/>
+      </on-code>
+      <default>
+        <set-state target="global" :ecommerceGradeScheduleFailed="true"/>
+      </default>
+    </error-handling>
+  </data-source>
+  <!-- 쿠폰 현황 카드 — 권한(403)·실패 처리는 회원 등급 카드와 같다 -->
+  <data-source id="commerce_coupon_summary" type="api" endpoint="/api/modules/sirsoft-ecommerce/admin/promotion-coupons/summary" method="GET" :auto_fetch="true" :auth_required="true" loading_strategy="progressive">
+    <fallback>
+      <field name="data">
+        <field name="active_count" :value="0"/>
+        <field name="issued_today" :value="0"/>
+        <field name="used_today" :value="0"/>
+        <field name="running_out_count" :value="0"/>
+        <field name="running_out" :value="[]"/>
+      </field>
+    </fallback>
+    <success>
+      <set-state target="global" :ecommerceCouponSummaryFailed="false"/>
+    </success>
+    <error-handling>
+      <on-code code="403">
+        <suppress/>
+      </on-code>
+      <default>
+        <set-state target="global" :ecommerceCouponSummaryFailed="true"/>
       </default>
     </error-handling>
   </data-source>

@@ -15,6 +15,7 @@ import { describe, it, expect } from 'vitest';
 
 import quickMenuExt from '../../../extensions/admin_dashboard_quick_menu.json';
 import commerceExt from '../../../extensions/admin_dashboard_commerce.json';
+import editorSpec from '../../../../editor-spec.json';
 import { actionsOf } from '@core/template-engine/__tests__/utils/layoutShapeUtils';
 
 function findById(node: any, id: string): any | null {
@@ -187,8 +188,8 @@ describe('admin_dashboard_commerce.json - 대시보드 「커머스」 탭 주�
 
     // @scenario module_state=active, user_role=admin_with_dashboard_permission, data_state=has_orders
     // @effects commerce_extension_declares_four_dashboard_data_sources
-    it('data_sources 5개(overview/sales-graph/recent-reviews/pending-inquiries/member-grades)를 정의한다', () => {
-        expect(commerceExt.data_sources).toHaveLength(5);
+    it('data_sources 7개(기존 5개 + 등급 산정 예정·쿠폰 현황)를 정의한다', () => {
+        expect(commerceExt.data_sources).toHaveLength(7);
         const ids = commerceExt.data_sources.map((d: any) => d.id);
         expect(ids).toEqual([
             'commerce_overview',
@@ -197,6 +198,8 @@ describe('admin_dashboard_commerce.json - 대시보드 「커머스」 탭 주�
             'commerce_pending_inquiries',
             // 회원 등급 카드 — 등급 목록 API 를 그대로 쓴다
             'commerce_member_grades',
+            'commerce_grade_schedule',
+            'commerce_coupon_summary',
         ]);
     });
 
@@ -210,6 +213,8 @@ describe('admin_dashboard_commerce.json - 대시보드 「커머스」 탭 주�
             '/api/modules/sirsoft-ecommerce/admin/dashboard/recent-reviews',
             '/api/modules/sirsoft-ecommerce/admin/dashboard/pending-inquiries',
             '/api/modules/sirsoft-ecommerce/admin/member-grades',
+            '/api/modules/sirsoft-ecommerce/admin/member-grades/schedule',
+            '/api/modules/sirsoft-ecommerce/admin/promotion-coupons/summary',
         ]);
     });
 
@@ -450,6 +455,83 @@ describe('admin_dashboard_commerce.json - 대시보드 「커머스」 탭 주�
                 key.startsWith('sirsoft-ecommerce.') ||
                 key === 'admin.dashboard.stats.today';
             expect(ok, `다국어 키 형식 위반: ${key}`).toBe(true);
+        }
+    });
+});
+
+describe('admin_dashboard_commerce.json - 등급·쿠폰 카드 줄', () => {
+    const CARDS: Record<string, { permission: string; source: string }> = {
+        member_grades_card: { permission: 'sirsoft-ecommerce.member-grades.read', source: 'commerce_member_grades' },
+        grade_schedule_card: { permission: 'sirsoft-ecommerce.member-grades.read', source: 'commerce_grade_schedule' },
+        coupon_status_card: { permission: 'sirsoft-ecommerce.promotion-coupon.read', source: 'commerce_coupon_summary' },
+    };
+    const run = (expr: string, ctx: Record<string, unknown>) =>
+        // eslint-disable-next-line no-new-func
+        new Function(...Object.keys(ctx), `return (${expr.slice(2, -2)});`)(...Object.values(ctx));
+
+    // @scenario card=both, viewer=layout_editor
+    // @effects dashboard_cards_visible_in_layout_editor
+    it('카드 노드에 화면 조건식이 없고 권한은 서버가 거른다 — 편집기에서 사라지지 않는다', () => {
+        for (const [id, { permission }] of Object.entries(CARDS)) {
+            const card = findById(commerceExt as any, id);
+            expect(card, id).not.toBeNull();
+            expect(card.if, id).toBeUndefined();
+            expect(card.permissions, id).toEqual([permission]);
+        }
+    });
+
+    // @scenario card=both, viewer=layout_editor
+    // @effects dashboard_cards_have_editor_samples
+    it('카드마다 편집기 표본이 있고, 카드가 읽는 값이 채워져 있다', () => {
+        const samples = (editorSpec as any).sampleData.byDataSourceId;
+        for (const { source } of Object.values(CARDS)) expect(samples[source]?.data, source).toBeTruthy();
+        expect(samples.commerce_member_grades.data.data.length).toBeGreaterThan(0);
+        expect(samples.commerce_grade_schedule.data.forecast).toMatchObject({ promoted: expect.any(Number), demoted: expect.any(Number) });
+        expect(samples.commerce_coupon_summary.data.running_out.length).toBeGreaterThan(0);
+    });
+
+    // @scenario card=both, viewer=with_permission
+    // @effects dashboard_card_row_fills_when_card_missing
+    it('세 카드는 폭을 나눠 갖는 한 줄에 놓이고, 비면 줄이 사라진다', () => {
+        const row = findById(commerceExt as any, 'commerce_member_row');
+        expect(row.children.map((c: any) => c.id)).toEqual(Object.keys(CARDS));
+        expect(row.props.className).toContain('ecommerce:flex-wrap');
+        expect(row.props.className).toContain('ecommerce:empty:hidden');
+        // 흐림 감싸개가 카드의 min-w-0 을 물려받지 않는다 — 줄에서 주지 않으면 긴 쿠폰 이름이 카드를 다음 줄로 밀어낸다
+        expect(row.props.className).toContain('ecommerce:*:min-w-0');
+        // 구간별로는 달라지는 값만 덧붙인다 — 격자 칸을 다 차지해야 한 줄이 된다
+        expect(row.responsive.tablet.classMerge).toContain('ecommerce:col-span-2');
+        expect(row.responsive.desktop.classMerge).toContain('ecommerce:col-span-4');
+        for (const card of row.children) {
+            expect(card.props.className, card.id).toContain('ecommerce:flex-1');
+            expect(card.responsive['768-'].classMerge, card.id).toBe('ecommerce:p-6 ecommerce:rounded-2xl');
+        }
+    });
+
+    // @scenario card=grade_schedule, viewer=with_permission
+    // @effects grade_schedule_unknown_forecast_is_not_zero
+    it('예정 인원을 아직 세지 않았으면 0명이 아니라 「—」 와 안내를 보인다', () => {
+        const value = findById(commerceExt as any, 'grade_schedule_promoted').children[1].text;
+        const $t = (_k: string, p: any) => `${p.count}명`;
+        expect(run(value, { commerce_grade_schedule: { data: { forecast: null } }, $t })).toBe('—');
+        expect(run(value, { commerce_grade_schedule: { data: { forecast: { promoted: 0 } } }, $t })).toBe('0명');
+        expect(run(value, { commerce_grade_schedule: { data: { forecast: { promoted: 1234 } } }, $t })).toBe('1,234명');
+        const note = findById(commerceExt as any, 'grade_schedule_not_counted').if;
+        expect(run(note, { _global: {}, commerce_grade_schedule: { data: { next_evaluation_date: '2027-01-01', forecast: null } } })).toBe(true);
+        expect(run(note, { _global: {}, commerce_grade_schedule: { data: { next_evaluation_date: '2027-01-01', forecast: { promoted: 0 } } } })).toBe(false);
+        expect(run(note, { _global: {}, commerce_grade_schedule: { data: { next_evaluation_date: null, forecast: null } } })).toBe(false);
+    });
+
+    // @scenario card=both, viewer=with_permission
+    // @effects dashboard_card_failure_shows_retry
+    it('새 카드는 받기에 실패하면 오류와 [다시 시도]를 보이고, 그때 값 목록은 숨긴다', () => {
+        for (const [id, flag] of [['grade_schedule_card', 'ecommerceGradeScheduleFailed'], ['coupon_status_card', 'ecommerceCouponSummaryFailed']]) {
+            expect(run(findById(commerceExt as any, `${id}_error`).if, { _global: { [flag]: true } })).toBe(true);
+            expect(run(findById(commerceExt as any, `${id}_error`).if, { _global: {} })).toBe(false);
+            expect(run(findById(commerceExt as any, `${id}_list`).if, { _global: { [flag]: true } })).toBe(false);
+            const ds = (commerceExt as any).data_sources.find((d: any) => d.id === CARDS[id].source);
+            expect(JSON.stringify(ds.errorHandling.default)).toContain(flag);
+            expect(JSON.stringify(findById(commerceExt as any, `${id}_retry`).actions)).toContain(CARDS[id].source);
         }
     });
 });

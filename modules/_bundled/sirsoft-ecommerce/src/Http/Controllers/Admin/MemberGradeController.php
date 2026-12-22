@@ -64,6 +64,16 @@ class MemberGradeController extends AdminBaseController
     }
 
     /**
+     * 대시보드 「등급 산정 예정·변경 대기」 카드 — 다음 산정일·승급·강등 예정·승인 대기 회원 수.
+     *
+     * @return JsonResponse 응답
+     */
+    public function schedule(): JsonResponse
+    {
+        return ResponseHelper::moduleSuccess('sirsoft-ecommerce', 'messages.member_grade.fetched', $this->service->scheduleSummary());
+    }
+
+    /**
      * 현황 탭 — 등급별 회원 수·최근 12개월 등급별 확정 매출·판매가 할인액.
      *
      * @return JsonResponse 응답

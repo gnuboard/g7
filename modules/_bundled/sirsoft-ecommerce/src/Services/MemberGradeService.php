@@ -2,6 +2,7 @@
 
 namespace Modules\Sirsoft\Ecommerce\Services;
 
+use App\Contracts\Extension\CacheInterface;
 use App\Extension\HookManager;
 use Illuminate\Support\Collection;
 use Modules\Sirsoft\Ecommerce\Contracts\MemberGradeDirectory;
@@ -17,6 +18,9 @@ use Modules\Sirsoft\Ecommerce\Repositories\Contracts\UserGradeRepositoryInterfac
  */
 class MemberGradeService implements MemberGradeDirectory
 {
+    /** 대시보드의 산정 예정 인원 캐시 키 — 등급·회원 등급·정책이 바뀌면 비운다 */
+    public const FORECAST_CACHE_KEY = 'member_grade.schedule_forecast';
+
     /** @var array<int, MemberGrade|null> 요청 캐시 */
     protected array $cache = [];
 
@@ -204,6 +208,7 @@ class MemberGradeService implements MemberGradeDirectory
      */
     public function forget(?int $userId = null): void
     {
+        $this->forgetForecast();
         if ($userId === null) {
             $this->cache = [];
             $this->signupDefault = false;
@@ -212,5 +217,15 @@ class MemberGradeService implements MemberGradeDirectory
             return;
         }
         unset($this->cache[$userId]);
+    }
+
+    /**
+     * 대시보드의 산정 예정 인원 캐시를 비웁니다 (등급·회원 등급·정책이 바뀐 뒤).
+     *
+     * @return void 반환값 없음
+     */
+    public function forgetForecast(): void
+    {
+        app(CacheInterface::class)->forget(self::FORECAST_CACHE_KEY);
     }
 }
