@@ -57,7 +57,7 @@
         <span class="board:text-xs board-tone-warning">$t:sirsoft-board.admin.groups.form.access_empty_warning</span>
       </div>
       <div data-ref="group_access_and_notice" class="board-alert-info board:text-xs">
-        <icon name="fa-solid fa-circle-info" class="board:mt-0.5 board:shrink-0"/>
+        <icon name="fa-solid fa-circle-info" class="board:mt-1 board:self-start board:shrink-0"/>
         <span class="board:leading-relaxed">$t:sirsoft-board.admin.groups.form.access_and_notice</span>
       </div>
       <span data-if="{{!!_local.errors?.use_access_restriction}}" data-testid="board-group-restriction-error" class="board-form-error-xs">{{_local.errors?.use_access_restriction?.[0] ?? ''}}</span>

@@ -25,6 +25,10 @@
 | `plugin_settings` | `admin` | 화면 | `_admin_base` |
 <!-- @generated:layouts END -->
 
+### 안내 문구 앞 아이콘
+
+여러 줄이 될 수 있는 안내 줄의 아이콘은 `size` 대신 `gdpr:text-*` 크기와 첫 줄 가운데 여백을 쓴다(`text-sm` 문구에 `text-xs` 아이콘이면 `mt-1`, `text-base` 아이콘이면 `mt-0.5`). 새 크기를 쓰면 `resources/css/g7-extension.generated.css` 를 변환기로 다시 만든 뒤 빌드한다. 전체 표는 `docs/rules/frontend-actions-binding.md` 「안내 문구 앞 아이콘」 에 있다.
+
 <!-- @intent START -->
 관리자 화면 4개뿐이고 **쿠키 배너·마이페이지 동의 탭은 이 표에 없습니다** — 그 둘은
 "레이아웃"이 아니라 "레이아웃 확장 조각"(`resources/extensions/cookie_banner.g7.html`,

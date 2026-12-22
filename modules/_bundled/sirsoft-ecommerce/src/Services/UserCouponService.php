@@ -25,6 +25,7 @@ use Modules\Sirsoft\Ecommerce\Repositories\Contracts\CouponIssueRepositoryInterf
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\CouponRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Services\Calculation\CouponRules;
 use Modules\Sirsoft\Ecommerce\Support\BaseMoney;
+use Modules\Sirsoft\Ecommerce\Support\CouponScopeSummary;
 
 /**
  * 사용자 쿠폰 서비스
@@ -347,6 +348,11 @@ class UserCouponService
         $coupon->multi_currency_discount_max_amount = ($coupon->discount_max_amount ?? 0) > 0
             ? $this->currencyConverter->convertToMultiCurrency(BaseMoney::tidy($coupon->discount_max_amount))
             : null;
+        // 누가·무엇에 쓰는 쿠폰인지 — 등급 전용 쿠폰의 등급 이름과 적용 상품·분류
+        $coupon->target_grade_names = $this->memberGradeService->namesOf($coupon->target_grade_ids);
+        foreach (CouponScopeSummary::of($coupon) as $key => $value) {
+            $coupon->setAttribute($key, $value);
+        }
         $coupon->remaining_quantity = $coupon->total_quantity !== null
             ? max(0, $coupon->total_quantity - $coupon->issued_count)
             : null;

@@ -67,13 +67,13 @@
       <div data-ref="ecommerce_notif_definitions_list">
         <div data-each="def, defIdx in {{ecommerceNotificationDefinitions?.data?.data ?? []}}" class="ecommerce-admin-card ecommerce:mb-3">
           <div class="ecommerce-flex-start ecommerce:gap-3">
-            <div class="ecommerce:flex-shrink-0 ecommerce:pt-0.5">
-              <button type="button" class="ecommerce:p-1.5 ecommerce:rounded-md ecommerce:text-gray-500 ecommerce:hover:text-gray-600 ecommerce:dark:hover:text-gray-200 ecommerce:hover:bg-gray-100 ecommerce:dark:hover:bg-gray-700 ecommerce:transition-colors" aria-label="{{(_local.expandedNotifications ?? {})[def.id] ? '$t:common.collapse' : '$t:common.expand'}}" aria-expanded="{{(_local.expandedNotifications ?? {})[def.id] ? 'true' : 'false'}}">
+            <div class="ecommerce:flex-shrink-0">
+              <button type="button" class="ecommerce:flex ecommerce:items-center ecommerce:p-1.5 ecommerce:rounded-md ecommerce:text-gray-500 ecommerce:hover:text-gray-600 ecommerce:dark:hover:text-gray-200 ecommerce:hover:bg-gray-100 ecommerce:dark:hover:bg-gray-700 ecommerce:transition-colors" aria-label="{{(_local.expandedNotifications ?? {})[def.id] ? '$t:common.collapse' : '$t:common.expand'}}" aria-expanded="{{(_local.expandedNotifications ?? {})[def.id] ? 'true' : 'false'}}">
                 <on type="click">
                   <!-- 이 알림 줄의 상세 펼침/접힘. 여러 줄을 동시에 펼칠 수 있어 id 별 참/거짓 맵으로 담는다. -->
                   <set-state target="local" expandedNotifications="{{Object.assign({}, _local.expandedNotifications ?? {}, {[def.id]: !(_local.expandedNotifications ?? {})[def.id]})}}"/>
                 </on>
-                <icon name="{{(_local.expandedNotifications ?? {})[def.id] ? 'fa-solid fa-chevron-up' : 'fa-solid fa-chevron-down'}}" size="sm"/>
+                <icon name="{{(_local.expandedNotifications ?? {})[def.id] ? 'fa-solid fa-chevron-up' : 'fa-solid fa-chevron-down'}}" class="ecommerce:text-xs"/>
               </button>
             </div>
             <div class="ecommerce:flex-1 ecommerce:min-w-0">

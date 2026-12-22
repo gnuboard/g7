@@ -86,6 +86,27 @@
             ]
         },
         {
+            "comment": "적용 범위 — 전체 상품·특정 상품·특정 분류(쿠폰함과 같은 문구)",
+            "type": "basic",
+            "name": "P",
+            "props": {
+                "data-testid": "coupon-scope",
+                "className": "text-xs text-muted mb-1 wrap-anywhere"
+            },
+            "text": "{{coupon.target_scope === 'products' ? $t('mypage.coupons.scope_products', {names: (coupon.included_product_names ?? []).join(', ')}) + ((coupon.included_product_count ?? 0) > 3 ? ' ' + $t('mypage.coupons.and_more', {count: (coupon.included_product_count ?? 0) - 3}) : '') : (coupon.target_scope === 'categories' ? $t('mypage.coupons.scope_categories', {names: (coupon.included_category_names ?? []).join(', ')}) + ((coupon.included_category_count ?? 0) > 3 ? ' ' + $t('mypage.coupons.and_more', {count: (coupon.included_category_count ?? 0) - 3}) : '') : $t('mypage.coupons.scope_all'))}}"
+        },
+        {
+            "comment": "등급 전용 쿠폰 — 그 등급 회원에게만 보이므로 어느 등급이라서 받는지 알린다",
+            "type": "basic",
+            "name": "P",
+            "if": "{{(coupon.target_grade_names ?? []).length > 0}}",
+            "props": {
+                "data-testid": "coupon-grade-only",
+                "className": "text-xs font-medium text-amber-800 dark:text-amber-300 mb-1 wrap-anywhere"
+            },
+            "text": "$t:shop.coupon_download.grade_only|grades={{(coupon.target_grade_names ?? []).join(', ')}}"
+        },
+        {
             "comment": "유효기간",
             "type": "basic",
             "name": "P",

@@ -106,7 +106,7 @@
                 <set-state target="isolated" :categoryStep="1"/>
               </on>
               <span>1</span>
-              <icon data-if="{{_isolated.selectedCategories[0]}}" name="check" class="ecommerce:ml-1 ecommerce:text-base ecommerce:text-green-700 ecommerce:dark:text-green-400"/>
+              <icon data-if="{{_isolated.selectedCategories[0]}}" name="check" class="ecommerce:ml-1 ecommerce:text-sm ecommerce:text-green-700 ecommerce:dark:text-green-400"/>
             </button>
             <button type="button" class="ecommerce-tab ecommerce:text-gray-600 ecommerce:flex-1 {{(_isolated.categoryStep ?? 1) === 2 ? 'ecommerce-active' : ''}}">
               <on type="click">
@@ -114,7 +114,7 @@
                 <set-state target="isolated" :categoryStep="2"/>
               </on>
               <span>2</span>
-              <icon data-if="{{_isolated.selectedCategories[1]}}" name="check" class="ecommerce:ml-1 ecommerce:text-base ecommerce:text-green-700 ecommerce:dark:text-green-400"/>
+              <icon data-if="{{_isolated.selectedCategories[1]}}" name="check" class="ecommerce:ml-1 ecommerce:text-sm ecommerce:text-green-700 ecommerce:dark:text-green-400"/>
             </button>
             <button type="button" class="ecommerce-tab ecommerce:text-gray-600 ecommerce:flex-1 {{(_isolated.categoryStep ?? 1) === 3 ? 'ecommerce-active' : ''}}">
               <on type="click">
@@ -122,7 +122,7 @@
                 <set-state target="isolated" :categoryStep="3"/>
               </on>
               <span>3</span>
-              <icon data-if="{{_isolated.selectedCategories[2]}}" name="check" class="ecommerce:ml-1 ecommerce:text-base ecommerce:text-green-700 ecommerce:dark:text-green-400"/>
+              <icon data-if="{{_isolated.selectedCategories[2]}}" name="check" class="ecommerce:ml-1 ecommerce:text-sm ecommerce:text-green-700 ecommerce:dark:text-green-400"/>
             </button>
             <button type="button" class="ecommerce-tab ecommerce:text-gray-600 ecommerce:flex-1 {{(_isolated.categoryStep ?? 1) === 4 ? 'ecommerce-active' : ''}}">
               <on type="click">
@@ -130,7 +130,7 @@
                 <set-state target="isolated" :categoryStep="4"/>
               </on>
               <span>4</span>
-              <icon data-if="{{_isolated.selectedCategories[3]}}" name="check" class="ecommerce:ml-1 ecommerce:text-base ecommerce:text-green-700 ecommerce:dark:text-green-400"/>
+              <icon data-if="{{_isolated.selectedCategories[3]}}" name="check" class="ecommerce:ml-1 ecommerce:text-sm ecommerce:text-green-700 ecommerce:dark:text-green-400"/>
             </button>
           </div>
           <div class="{{_local.errors?.category_ids ? 'ecommerce:border ecommerce:border-red-500 ecommerce:dark:border-red-500' : 'ecommerce:border ecommerce:border-gray-200 ecommerce:dark:border-gray-700'}} ecommerce:rounded-lg ecommerce:h-[150px] ecommerce:overflow-y-auto">
@@ -190,7 +190,7 @@
           <div class="ecommerce-flex-center ecommerce:flex-row ecommerce:flex-wrap ecommerce:gap-2">
             <div data-each="catInfo, catIdx in ((_local.selectedCategoryInfos ?? []).length > 0) ? (_local.selectedCategoryInfos ?? []) : ((_local.form?.categories ?? []).map(c => ({ id: c.id, breadcrumb: c.breadcrumb || c.name_localized || $localized(c.name) })))" class="ecommerce:inline-flex ecommerce:items-center ecommerce:flex-shrink-0 ecommerce:bg-white ecommerce:dark:bg-gray-700 ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:rounded-full ecommerce:px-3 ecommerce:py-1.5 ecommerce:text-sm">
               <span class="ecommerce:text-gray-700 ecommerce:dark:text-gray-200">{{catInfo.breadcrumb}}</span>
-              <button data-if="{{!_computed.isReadOnly}}" type="button" class="ecommerce:ml-2 ecommerce-text-muted ecommerce:hover:text-red-600 ecommerce:dark:hover:text-red-400" aria-label="$t:sirsoft-ecommerce.common.remove">
+              <button data-if="{{!_computed.isReadOnly}}" type="button" class="ecommerce:inline-flex ecommerce:items-center ecommerce:ml-2 ecommerce-text-muted ecommerce:hover:text-red-600 ecommerce:dark:hover:text-red-400" aria-label="$t:sirsoft-ecommerce.common.remove">
                 <on type="click">
                   <!-- 고른 분류 하나 떼기 -->
                   <action handler="sirsoft-ecommerce.removeCategoryFromSelection" categoryId="{{catInfo.id}}"/>

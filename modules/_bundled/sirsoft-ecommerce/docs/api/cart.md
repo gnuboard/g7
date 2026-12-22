@@ -263,6 +263,7 @@ _단건 응답: `data` 객체의 필드._
 | available | boolean | `true` | 현재 구매 가능 여부 (`Product::isPurchasable()` 이고 담은 옵션이 판매 중(`is_active`)일 때 `true`) |
 | unavailable_reason | string\|null | `sold_out` | 구매 불가 사유 (판매상태 `suspended`/`sold_out`/`coming_soon` 또는 전시상태 `hidden`, 전화 문의 상품이면 `phone_inquiry`. 상품은 판매 중이지만 담은 옵션이 판매 중지면 `suspended`. 구매 가능 시 `null`) |
 | grade_restriction | object\|null | `{"min_grade_name":"골드","mode":"visible_locked","purchasable":false}` | 등급 전용 상품(1.5.0). `purchasable=false` 면 지금 등급으로 살 수 없어 주문 때 빠진다 — 화면은 체크를 막고 「골드 등급부터 구매할 수 있어요 — 주문에서 빠집니다」 를 보인다. 최소 등급이 없으면 `null` |
+| sale_discounts | array | `[{"kind":"grade","label":"우대 할인","grade_label":"골드","amount":2000,"amount_formatted":"2,000원"}]` | 이 줄에 붙은 판매가 할인(1.5.0) — `kind`(timesale·exhibition·grade)·`label`(할인 이름)·`grade_label`(등급이라서 받은 할인이면 등급 이름, 아니면 null)·`amount`·`amount_formatted`·`multi_currency_amount`(통화별). 할인이 없으면 빈 배열 |
 | is_shippable_to_selected_country | boolean | `true` | 선택된 배송 국가로 배송 가능한지 (배송정책 기준) |
 | selected_shipping_country | string | `KR` | 판정에 사용된 배송 국가 코드 |
 | subtotal | integer | `19000` | 표시 소계 = (옵션 판매가 + 추가옵션 단위 합계) × 수량 (옵션이 로드된 경우에만 존재) |

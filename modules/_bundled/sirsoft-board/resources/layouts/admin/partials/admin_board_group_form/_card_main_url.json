@@ -121,7 +121,7 @@
                             "name": "Icon",
                             "props": {
                                 "name": "fa-solid fa-circle-info",
-                                "className": "board:mt-0.5 board:shrink-0"
+                                "className": "board:mt-1 board:self-start board:shrink-0"
                             }
                         },
                         {

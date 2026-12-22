@@ -21,7 +21,7 @@
       <!-- 스케줄로 도는 작업 안내 — 고정 시각 대신 그 작업의 다음 실행 일시(조회 권한이 있을 때)와 스케줄 관리 링크를 보인다. 끈 스케줄이면 그 사실을 알린다. -->
       <div data-ref="activity_log_schedule_notice" class="alert-info">
         <div class="flex gap-3">
-          <icon name="circle-info" class="text-xl flex-shrink-0 mt-0.5"/>
+          <icon name="circle-info" class="text-xl flex-shrink-0"/>
           <div class="min-w-0 space-y-1">
             <p class="text-label-subtle">$t:admin.settings.security.activity_log_retention.schedule_notice</p>
             <p data-ref="activity_log_schedule_notice_next_run" data-if="{{(coreSchedules?.data?.data ?? []).find(r => r.name === 'activity-log-prune')?.is_active !== false &amp;&amp; !!(coreSchedules?.data?.data ?? []).find(r => r.name === 'activity-log-prune')?.next_run_at}}" class="text-label-subtle flex-center flex-wrap gap-1">
@@ -37,7 +37,7 @@
       </div>
       <div data-ref="activity_log_retention_legal_notice" class="alert-info">
         <div class="flex gap-3">
-          <icon name="circle-info" class="text-xl flex-shrink-0 mt-0.5"/>
+          <icon name="circle-info" class="text-xl flex-shrink-0"/>
           <p class="text-label-subtle">$t:admin.settings.security.activity_log_retention.legal_notice</p>
         </div>
       </div>

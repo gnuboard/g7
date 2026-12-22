@@ -5,7 +5,7 @@
       <div class="board:flex-1 board:overflow-y-auto board:space-y-5 board:pr-1">
         <div data-ref="board_validation_error_banner" data-if="{{$parent._local.templateErrors}}" class="board-alert-danger board:items-start">
           <div class="board:flex board:items-start board:gap-3">
-            <icon name="triangle-exclamation" class="board:text-sm board:leading-5 board:text-red-600 board:dark:text-red-400 board:flex-shrink-0"/>
+            <icon name="triangle-exclamation" class="board:text-sm board:text-red-600 board:dark:text-red-400 board:flex-shrink-0 board:mt-[3px]"/>
             <div>
               <h3 class="board-text-error-strong">$t:sirsoft-board.admin.settings.mail_templates.edit_modal.validation_error</h3>
               <ul data-if="{{typeof $parent._local.templateErrors === 'object' &amp;&amp; Object.keys($parent._local.templateErrors).length > 0}}" data-each="errMsg in Object.entries($parent._local.templateErrors ?? {}).flatMap(([field, messages]) => Array.isArray(messages) ? messages : [messages])" class="board:mt-2 board:list-disc board:list-inside board:space-y-1">

@@ -257,7 +257,7 @@
                             "name": "Icon",
                             "props": {
                                 "name": "circle-exclamation",
-                                "className": "flex-shrink-0",
+                                "className": "flex-shrink-0 self-start mt-[3px]",
                                 "aria-hidden": "true"
                             }
                         },

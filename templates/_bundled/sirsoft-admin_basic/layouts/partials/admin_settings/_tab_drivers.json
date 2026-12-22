@@ -1398,7 +1398,7 @@
                                     "name": "Icon",
                                     "props": {
                                         "name": "circle-info",
-                                        "className": "text-base text-blue-500 dark:text-blue-400 flex-shrink-0 mt-0.5"
+                                        "className": "text-base text-blue-500 dark:text-blue-400 flex-shrink-0"
                                     }
                                 },
                                 {
@@ -1452,7 +1452,7 @@
                                     "name": "Icon",
                                     "props": {
                                         "name": "circle-info",
-                                        "className": "text-base text-blue-500 dark:text-blue-400 flex-shrink-0 mt-0.5"
+                                        "className": "text-base text-blue-500 dark:text-blue-400 flex-shrink-0"
                                     }
                                 },
                                 {
@@ -4639,7 +4639,7 @@
                                                     "name": "Icon",
                                                     "props": {
                                                         "name": "circle-info",
-                                                        "className": "text-xl flex-shrink-0 mt-0.5"
+                                                        "className": "text-xl flex-shrink-0"
                                                     }
                                                 },
                                                 {
@@ -5820,7 +5820,7 @@
                                                     "name": "Icon",
                                                     "props": {
                                                         "name": "triangle-exclamation",
-                                                        "className": "text-base text-amber-600 dark:text-amber-400 mt-0.5 flex-shrink-0"
+                                                        "className": "text-base text-amber-600 dark:text-amber-400 flex-shrink-0"
                                                     }
                                                 },
                                                 {

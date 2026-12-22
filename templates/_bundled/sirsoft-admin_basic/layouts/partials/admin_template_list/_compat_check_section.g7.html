@@ -54,7 +54,7 @@
         <div class="h-10 rounded-lg bg-gray-100 dark:bg-gray-700 animate-pulse"/>
       </div>
       <div data-ref="compat_check_failed" data-if="{{['error', 'missing'].includes(_global.templateCompat?.status)}}" role="alert" class="alert-error">
-        <icon name="circle-exclamation" class="flex-shrink-0" aria-hidden="true"/>
+        <icon name="circle-exclamation" class="flex-shrink-0 self-start mt-[3px]" aria-hidden="true"/>
         <div class="min-w-0">
           <p class="font-medium">{{_global.templateCompat?.status === 'missing' ? '$t:admin.templates.compat.missing_title' : '$t:admin.templates.compat.failed_title'}}</p>
           <p class="break-words">{{_global.templateCompat?.status === 'missing' ? '$t:admin.templates.compat.missing_body' : (_global.templateCompat?.message ?? '$t:admin.templates.compat.failed_body')}}</p>

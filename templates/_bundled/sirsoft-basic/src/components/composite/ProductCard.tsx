@@ -64,10 +64,28 @@ interface CurrencyPrice {
 export interface SaleBadge {
   type: 'timesale' | 'exhibition' | 'grade' | string;
   label?: string | null;
+  /** 등급이라서 받은 할인이면 그 등급 이름 (로그인 회원 응답에만) */
+  grade_label?: string | null;
+  /** 운영자가 정한 타임세일 배지 문구 (비었으면 기본 「타임세일」) */
+  badge_text?: string | null;
   ends_at?: string | null;
   /** 응답 순간의 서버 시각 — 남은 시간을 기기 시계가 아니라 서버 시각으로 센다 */
   server_time?: string | null;
 }
+
+/**
+ * 판매가 할인 배지에 보일 글자 — 등급 할인은 「골드 회원가」, 타임세일·기획전은 이름 뒤에 등급 이름을 붙인다.
+ *
+ * @param badge 응답의 `sale_badges` 한 항목
+ * @returns 배지 글자
+ */
+export const saleBadgeText = (badge: SaleBadge): string => {
+  if (badge.type === 'grade') {
+    return badge.grade_label ? t('shop.sale.badge_grade_named', { grade: badge.grade_label }) : (badge.label || t('shop.sale.badge_grade'));
+  }
+  const name = badge.type === 'timesale' ? (badge.badge_text || t('shop.sale.badge_timesale')) : (badge.label || t('shop.sale.badge_exhibition'));
+  return badge.grade_label ? `${name} · ${t('shop.sale.line_grade', { grade: badge.grade_label })}` : name;
+};
 
 /** 등급 전용 상품 표시 (PurchaseEligibilityService::gradeRestrictionOf) */
 export interface GradeRestriction {
@@ -644,19 +662,17 @@ const ProductCard: React.FC<ProductCardProps> = ({
                   badge.type === 'timesale'
                     ? 'inline-flex items-center gap-1 max-w-full text-xs font-semibold px-1.5 py-0.5 rounded bg-red-50 dark:bg-red-900/30 text-red-700 dark:text-red-300'
                     : badge.type === 'grade'
-                      ? 'inline-flex items-center max-w-32 truncate text-xs font-semibold px-1.5 py-0.5 rounded bg-amber-50 dark:bg-amber-900/30 text-amber-800 dark:text-amber-300'
-                      : 'inline-flex items-center max-w-32 truncate text-xs font-semibold px-1.5 py-0.5 rounded bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300'
+                      ? 'inline-flex items-center max-w-full wrap-anywhere text-xs font-semibold px-1.5 py-0.5 rounded bg-amber-50 dark:bg-amber-900/30 text-amber-800 dark:text-amber-300'
+                      : 'inline-flex items-center max-w-full wrap-anywhere text-xs font-semibold px-1.5 py-0.5 rounded bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300'
                 }
               >
                 {badge.type === 'timesale' ? (
                   <>
-                    <Span>{t('shop.sale.badge_timesale')}</Span>
+                    <Span>{saleBadgeText(badge)}</Span>
                     {badge.ends_at && <SaleCountdown endsAt={badge.ends_at} serverTime={badge.server_time} showIcon={false} expiredText={t('shop.sale.ended_short')} />}
                   </>
-                ) : badge.type === 'grade' ? (
-                  badge.label || t('shop.sale.badge_grade')
                 ) : (
-                  badge.label || t('shop.sale.badge_exhibition')
+                  saleBadgeText(badge)
                 )}
               </Span>
             ))}

@@ -727,7 +727,7 @@
                                                                         "props": {
                                                                             "className": "ecommerce-text-tertiary"
                                                                         },
-                                                                        "text": "{{$t('sirsoft-ecommerce.admin.order.detail.order_info.sale_kind.' + (saleLine.kind ?? 'unknown'))}} · {{saleLine.label ?? (typeof saleLine.rule_name === 'object' && saleLine.rule_name !== null ? $localized(saleLine.rule_name) : (saleLine.rule_name ?? ''))}} -{{saleLine.amount_formatted ?? Number(saleLine.amount ?? 0).toLocaleString()}}"
+                                                                        "text": "{{$t('sirsoft-ecommerce.admin.order.detail.order_info.sale_kind.' + (saleLine.kind ?? 'unknown'))}} · {{saleLine.label ?? (typeof saleLine.rule_name === 'object' && saleLine.rule_name !== null ? $localized(saleLine.rule_name) : (saleLine.rule_name ?? ''))}}{{saleLine.grade_label ? ' (' + saleLine.grade_label + ')' : ''}} -{{saleLine.amount_formatted ?? Number(saleLine.amount ?? 0).toLocaleString()}}"
                                                                     }
                                                                 ]
                                                             }

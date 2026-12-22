@@ -34,7 +34,7 @@
       </div>
       <div data-ref="validation_error" data-if="{{_local.errors}}" id="kginicis_settings_validation_error" role="alert" aria-live="assertive" :tabIndex="-1" class="pay-kginicis-alert-danger paykginicis:scroll-mt-32">
         <div class="paykginicis:flex paykginicis:gap-3">
-          <icon name="triangle-exclamation" class="paykginicis:text-xl paykginicis:leading-none paykginicis:text-red-600 paykginicis:dark:text-red-400 paykginicis:flex-shrink-0 paykginicis:mt-0.5"/>
+          <icon name="triangle-exclamation" class="paykginicis:text-xl paykginicis:text-red-600 paykginicis:dark:text-red-400 paykginicis:flex-shrink-0"/>
           <div>
             <h3 class="pay-kginicis-text-error-strong">$t:admin.plugins.settings.validation_error</h3>
             <ul data-if="{{typeof _local.errors === 'object' &amp;&amp; Object.keys(_local.errors).length > 0}}" data-each="message in Object.entries(_local.errors ?? {}).flatMap(([field, messages]) => Array.isArray(messages) ? messages : [messages])" class="paykginicis:mt-2 paykginicis:list-disc paykginicis:list-inside paykginicis:space-y-1">
@@ -56,7 +56,7 @@
       </div>
       <div data-ref="live_mode_warning" data-if="{{_local.form &amp;&amp; !_local.form.is_test_mode}}" class="paykginicis:mt-6 paykginicis:bg-amber-50 paykginicis:dark:bg-amber-900/20 paykginicis:border paykginicis:border-amber-200 paykginicis:dark:border-amber-700 paykginicis:rounded-lg paykginicis:p-4">
         <div class="paykginicis:flex paykginicis:gap-3">
-          <icon name="triangle-exclamation" class="paykginicis:text-xl paykginicis:leading-none paykginicis:text-amber-600 paykginicis:dark:text-amber-400 paykginicis:flex-shrink-0 paykginicis:mt-0.5"/>
+          <icon name="triangle-exclamation" class="paykginicis:text-xl paykginicis:text-amber-600 paykginicis:dark:text-amber-400 paykginicis:flex-shrink-0"/>
           <div>
             <h3 class="paykginicis:text-sm paykginicis:font-semibold pay-kginicis-tone-warning-strong">$t:sirsoft-pay_kginicis.settings.live_mode_warning_title</h3>
             <p class="paykginicis:mt-1 paykginicis:text-sm pay-kginicis-tone-warning">$t:sirsoft-pay_kginicis.settings.live_mode_warning_body</p>
@@ -260,7 +260,7 @@
             </div>
             <div data-ref="cbt_test_helper_card" class="paykginicis:rounded-lg paykginicis:border paykginicis:border-blue-200 paykginicis:dark:border-blue-700 paykginicis:bg-blue-50 paykginicis:dark:bg-blue-900/20 paykginicis:p-4">
               <div class="pay-kginicis-flex-start paykginicis:gap-3 paykginicis:mb-3">
-                <icon name="flask" class="paykginicis:text-xl paykginicis:leading-none paykginicis:text-blue-600 paykginicis:dark:text-blue-400 paykginicis:flex-shrink-0 paykginicis:mt-0.5"/>
+                <icon name="flask" class="paykginicis:text-xl paykginicis:text-blue-600 paykginicis:dark:text-blue-400 paykginicis:flex-shrink-0"/>
                 <div>
                   <h4 class="paykginicis:text-sm paykginicis:font-semibold paykginicis:text-blue-900 paykginicis:dark:text-blue-200">$t:sirsoft-pay_kginicis.settings.cbt_helper_title</h4>
                   <p class="paykginicis:mt-1 paykginicis:text-xs pay-kginicis-tone-info-strong paykginicis:leading-relaxed">$t:sirsoft-pay_kginicis.settings.cbt_helper_description</p>
@@ -303,7 +303,7 @@
             <!-- CBT 호스트 연결 진단 — egress IP + DNS + TCP 443 도달성 -->
             <div data-ref="cbt_connectivity_card" class="paykginicis:rounded-lg paykginicis:border paykginicis:border-amber-200 paykginicis:dark:border-amber-700 paykginicis:bg-amber-50 paykginicis:dark:bg-amber-900/20 paykginicis:p-4">
               <div class="pay-kginicis-flex-start paykginicis:gap-3 paykginicis:mb-3">
-                <icon name="shield-alt" class="paykginicis:text-xl paykginicis:leading-none paykginicis:text-amber-600 paykginicis:dark:text-amber-400 paykginicis:flex-shrink-0 paykginicis:mt-0.5"/>
+                <icon name="shield-alt" class="paykginicis:text-xl paykginicis:text-amber-600 paykginicis:dark:text-amber-400 paykginicis:flex-shrink-0"/>
                 <div>
                   <h4 class="paykginicis:text-sm paykginicis:font-semibold paykginicis:text-amber-900 paykginicis:dark:text-amber-200">$t:sirsoft-pay_kginicis.settings.cbt_connectivity_title</h4>
                   <p class="paykginicis:mt-1 paykginicis:text-xs pay-kginicis-tone-warning-strong paykginicis:leading-relaxed">$t:sirsoft-pay_kginicis.settings.cbt_connectivity_description</p>

@@ -42,7 +42,7 @@
       <div data-ref="post_fields_manage" data-if="{{!!route?.slug}}" class="board:space-y-3">
         <p data-ref="post_fields_count" data-if="{{!!post_field_defs?.data}}" class="board-form-hint">$t:sirsoft-board.admin.form.post_fields.count|current={{_computed.postFields.length}}|max={{_computed.postFieldsMax}}</p>
         <div data-ref="post_fields_loading" data-if="{{post_field_defs === undefined}}" role="status" class="board-flex-center board:gap-2 board-text-tertiary">
-          <icon name="spinner" class="board-spinner-sm"/>
+          <icon name="spinner" class="board-spinner-sm board:text-base"/>
           <span>$t:common.loading</span>
         </div>
         <!-- 목록을 받지 못했을 때 — 「아직 없음」과 구분해 알리고 다시 받게 한다 -->

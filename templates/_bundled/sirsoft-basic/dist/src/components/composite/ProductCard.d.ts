@@ -10,10 +10,21 @@ interface CurrencyPrice {
 export interface SaleBadge {
     type: 'timesale' | 'exhibition' | 'grade' | string;
     label?: string | null;
+    /** 등급이라서 받은 할인이면 그 등급 이름 (로그인 회원 응답에만) */
+    grade_label?: string | null;
+    /** 운영자가 정한 타임세일 배지 문구 (비었으면 기본 「타임세일」) */
+    badge_text?: string | null;
     ends_at?: string | null;
     /** 응답 순간의 서버 시각 — 남은 시간을 기기 시계가 아니라 서버 시각으로 센다 */
     server_time?: string | null;
 }
+/**
+ * 판매가 할인 배지에 보일 글자 — 등급 할인은 「골드 회원가」, 타임세일·기획전은 이름 뒤에 등급 이름을 붙인다.
+ *
+ * @param badge 응답의 `sale_badges` 한 항목
+ * @returns 배지 글자
+ */
+export declare const saleBadgeText: (badge: SaleBadge) => string;
 /** 등급 전용 상품 표시 (PurchaseEligibilityService::gradeRestrictionOf) */
 export interface GradeRestriction {
     min_grade_name?: string | null;

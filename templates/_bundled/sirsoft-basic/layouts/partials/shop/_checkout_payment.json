@@ -313,8 +313,7 @@
                     "name": "Icon",
                     "props": {
                         "name": "tag",
-                        "size": "sm",
-                        "className": "mt-0.5 shrink-0"
+                        "className": "text-xs shrink-0 mt-1"
                     }
                 },
                 {
@@ -339,8 +338,7 @@
                     "name": "Icon",
                     "props": {
                         "name": "circle-info",
-                        "size": "sm",
-                        "className": "mt-0.5 shrink-0"
+                        "className": "text-xs shrink-0 mt-1"
                     }
                 },
                 {

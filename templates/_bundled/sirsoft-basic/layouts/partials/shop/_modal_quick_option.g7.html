@@ -13,7 +13,7 @@
     </div>
     <!-- === 배송 불가 사전 경고 (선택 배송국가로 배송 불가 — 담기도 잠근다) === -->
     <div data-if="{{_global.quickOptionModal?.detail?.is_shippable_to_selected_country === false}}" class="flex items-start gap-2 px-3 py-2.5 mb-4 rounded-lg border bg-red-50 border-red-200 dark:bg-red-900/20 dark:border-red-800">
-      <icon name="triangle-exclamation" size="sm" class="text-red-500 dark:text-red-400 mt-0.5 shrink-0"/>
+      <icon name="triangle-exclamation" class="text-sm text-red-500 dark:text-red-400 shrink-0 mt-[3px]"/>
       <span class="text-sm font-medium text-red-700 dark:text-red-300">$t:shop.shippability.not_shippable</span>
     </div>
     <!-- === 옵션 선택 안내 (고를 조합이 둘 이상인데 아직 줄이 없을 때) === -->

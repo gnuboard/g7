@@ -30,8 +30,7 @@
                             "name": "Icon",
                             "props": {
                                 "name": "lock",
-                                "size": "sm",
-                                "className": "board:mt-0.5 board:flex-shrink-0"
+                                "className": "board:text-[10px] board:flex-shrink-0 board:mt-[3px]"
                             }
                         },
                         {
@@ -115,7 +114,7 @@
                                     "name": "Icon",
                                     "props": {
                                         "name": "circle-info",
-                                        "className": "board:text-xl board:flex-shrink-0 board:mt-0.5"
+                                        "className": "board:text-xl board:flex-shrink-0"
                                     }
                                 },
                                 {

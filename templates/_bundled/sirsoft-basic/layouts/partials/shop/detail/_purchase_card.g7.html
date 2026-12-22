@@ -12,7 +12,7 @@
   <div data-if="{{!_computed.gradeLocked}}" class="card-plain p-5">
     <!-- === 배송 불가 사전 경고 (B8 — 선택 배송국가로 배송 불가) === -->
     <div data-if="{{product.data?.is_shippable_to_selected_country === false}}" class="flex items-start gap-2 px-3 py-2.5 mb-4 rounded-lg border bg-red-50 border-red-200 dark:bg-red-900/20 dark:border-red-800">
-      <icon name="triangle-exclamation" size="sm" class="text-red-500 dark:text-red-400 mt-0.5 shrink-0"/>
+      <icon name="triangle-exclamation" class="text-sm text-red-500 dark:text-red-400 shrink-0 mt-[3px]"/>
       <span class="text-sm font-medium text-red-700 dark:text-red-300">$t:shop.shippability.not_shippable</span>
     </div>
     <!-- 옵션 선택·수량·선택한 상품 — 좁은 화면의 바텀시트와 같이 쓰는 조각(같은 화면 상태를 읽고 쓴다) -->
@@ -34,7 +34,7 @@
       <!-- === 구매할 수 있는 옵션이 없는 상품 안내 — 판매 중인 옵션이 하나도 없으면(옵션 행 없음·전부 판매 중지)
            아래 두 버튼이 잠기므로 그 이유를 먼저 보여 준다. 서버도 같은 상품의 담기·바로 구매를 422 로 거절한다 === -->
       <div data-if="{{(Array.isArray(product.data?.options) &amp;&amp; product.data.options.length === 0)}}" data-testid="no-purchasable-option" class="flex items-start gap-2 px-3 py-2.5 mb-3 rounded-lg border bg-gray-50 border-gray-200 dark:bg-gray-700/50 dark:border-gray-600">
-        <icon name="info-circle" size="sm" class="text-muted mt-0.5 shrink-0"/>
+        <icon name="info-circle" class="text-sm text-muted shrink-0 mt-[3px]"/>
         <span class="text-sm text-gray-700 dark:text-gray-300">$t:shop.product.no_purchasable_option</span>
       </div>
       <!-- === 바로구매 + 장바구니 버튼 (PC 2단, 모바일 1단) === -->

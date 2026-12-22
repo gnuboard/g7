@@ -84,7 +84,7 @@
 
 상세 응답에는 `server_time`(ISO 8601, 1.5.0)도 실린다 — 타임세일 남은 시간을 셀 때 고객 기기 시계와의 차이를 보정하는 기준이다.
 
-`sale_badges[]` 항목은 `type`·`label`(현재 언어의 할인 이름)·`ends_at`(ISO 8601, 끝이 없으면 `null`)·`server_time`(응답 순간의 서버 시각, `ends_at` 이 없으면 `null` — 상품 카드가 남은 시간을 기기 시계가 아니라 이 시각으로 센다)과 그 할인의 1개 할인액 `discount_amount`·표기 방식 `discount_display`(`rate`/`amount`)를 담는다. 판매가가 0 인 상품에는 `grade_restriction` 만 실리고, 관리자 상품 응답에는 이 값들이 없다.
+`sale_badges[]` 항목은 `type`·`label`(현재 언어의 할인 이름)·`ends_at`(ISO 8601, 끝이 없으면 `null`)·`server_time`(응답 순간의 서버 시각, `ends_at` 이 없으면 `null` — 상품 카드가 남은 시간을 기기 시계가 아니라 이 시각으로 센다)과 그 할인의 1개 할인액 `discount_amount`·표기 방식 `discount_display`(`rate`/`amount`)를 담는다. 할인액은 `discount_amount_formatted`(기본 통화 표기)·`multi_currency_discount_amount`(통화별 `{value, formatted}`)로도 싣는다. `grade_label` 은 등급이라서 받은 할인(등급 상시할인·기획전 등급 줄·타임세일 등급 추가)이면 그 등급 이름, 아니면 `null` 이다 — 비회원 응답에는 늘 `null` 이다. `badge_text` 는 타임세일에 운영자가 정한 배지 문구이고, 비웠으면 `null`(화면은 「타임세일」)이다. `payment_prices` 에는 주문서에서 고를 수 있는 결제수단만 싣는다(꺼 둔 수단, 입금 계좌가 없는 무통장입금 제외). 판매가가 0 인 상품에는 `grade_restriction` 만 실리고, 관리자 상품 응답에는 이 값들이 없다.
 
 ## 목록 응답의 리뷰 통계
 

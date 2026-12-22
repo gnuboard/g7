@@ -24,7 +24,7 @@
       </div>
     </div>
     <div data-ref="run_unmet_condition_warning" data-if="{{!_global.runResult &amp;&amp; (_global.selectedSchedule?.unmet_conditions ?? []).length &gt; 0}}" class="alert-warning mt-3">
-      <icon name="triangle-exclamation" class="text-amber-600 dark:text-amber-400 flex-shrink-0"/>
+      <icon name="triangle-exclamation" class="text-amber-600 dark:text-amber-400 flex-shrink-0 self-start mt-[3px]"/>
       <div class="min-w-0">
         <p class="text-sm font-medium">$t:admin.schedules.modals.run_unmet_warning</p>
         <p class="mt-1 text-xs font-mono text-yellow-700 dark:text-yellow-300 break-all">{{(_global.selectedSchedule?.unmet_conditions ?? []).map(c => c.key).join(', ')}}</p>

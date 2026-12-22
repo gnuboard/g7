@@ -43,6 +43,14 @@ interface SaleDiscountSourceRepositoryInterface
     public function activeGradeRules(int $gradeId): Collection;
 
     /**
+     * 여러 등급의 켜진 상시할인 규칙을 등급별로 묶어 반환합니다 (정렬 순).
+     *
+     * @param  array<int, int>  $gradeIds  등급 ID
+     * @return Collection 등급 ID => 규칙 목록
+     */
+    public function activeGradeRulesByGrade(array $gradeIds): Collection;
+
+    /**
      * 진행 중·노출 기획전에 걸린 상품 연결.
      *
      * @param  array<int, int>  $productIds  상품 ID

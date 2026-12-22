@@ -23,7 +23,7 @@
       <p class="text-sm text-red-800 dark:text-red-200">$t:mypage.profile.status_blocked_notice</p>
     </div>
     <div data-if="{{user.data?.status === 'withdrawn'}}" class="flex items-center gap-3 p-4 bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-lg">
-      <icon name="circle-xmark" size="lg" class="text-yellow-700 dark:text-yellow-400 flex-shrink-0"/>
+      <icon name="circle-xmark" class="text-xl text-yellow-700 dark:text-yellow-400 flex-shrink-0 self-start"/>
       <div class="flex flex-col gap-1">
         <p class="text-sm text-yellow-800 dark:text-yellow-200">$t:mypage.profile.status_withdrawn_notice</p>
         <p data-if="{{user.data?.withdrawn_at}}" class="text-xs text-yellow-700 dark:text-yellow-300">$t:mypage.profile.withdrawn_at: {{user.data?.withdrawn_at}}</p>
@@ -60,7 +60,7 @@
     <!-- 어느 칸에도 속하지 않는 오류만 모으는 상자 — 칸에 속한 오류는 그 칸 아래에 뜬다. 가르는 계산은 화면의 computed profileOrphanErrors. -->
     <div data-if="{{($computed.profileOrphanErrors ?? []).length > 0}}" data-ref="profile_orphan_errors" class="p-4 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg">
       <div class="flex items-start gap-3">
-        <icon name="circle-exclamation" size="lg" class="text-red-600 dark:text-red-400 flex-shrink-0 mt-0.5"/>
+        <icon name="circle-exclamation" class="text-xl text-red-600 dark:text-red-400 flex-shrink-0"/>
         <div class="flex-1">
           <h4 class="text-sm font-semibold text-red-800 dark:text-red-200 mb-2">$t:common.validation_error_title</h4>
           <ul class="list-disc list-inside space-y-1 text-sm text-red-700 dark:text-red-300">

@@ -575,7 +575,7 @@
                                                                         ],
                                                                         "props": {
                                                                             "type": "button",
-                                                                            "className": "text-warning-soft hover:underline",
+                                                                            "className": "inline-flex items-center h-5 text-warning-soft hover:underline",
                                                                             "aria-label": "$t:extensions.banner.dismiss"
                                                                         },
                                                                         "children": [
@@ -794,7 +794,7 @@
                                         ],
                                         "props": {
                                             "type": "button",
-                                            "className": "shrink-0 text-info-soft hover:underline",
+                                            "className": "inline-flex items-center h-5 shrink-0 text-info-soft hover:underline",
                                             "aria-label": "$t:extensions.unplaced_bundled.dismiss"
                                         },
                                         "children": [

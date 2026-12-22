@@ -782,7 +782,7 @@ _단건 응답: `data` 객체의 필드._
 | options[].exhibition_discount_amount | number | `0` | 이 품목의 기획전 할인(1.5.0). `_formatted` 동반 |
 | options[].grade_discount_amount | number | `400` | 이 품목의 등급 상시할인(1.5.0). `_formatted` 동반 |
 | options[].sale_discount_amount | number | `2400` | 이 품목의 판매가 할인 합계(1.5.0). `_formatted` 동반 |
-| options[].sale_discounts | array | `[{"kind":"timesale","rule_name":{"ko":"주말 세일"},"amount":2000,"label":"주말 세일","amount_formatted":"2,000원"}]` | 판매가 할인 내역(1.5.0) — 주문 때 동결한 규칙 줄(`kind`·`rule_id`·`rule_name`·`grade_id`·`basis`·`value`·`amount` 등)에 표시용 `label`(규칙 이름, 현재 언어)·`amount_formatted`(주문 통화)를 붙인다. 1.5.0 이전 주문은 빈 배열 |
+| options[].sale_discounts | array | `[{"kind":"timesale","rule_name":{"ko":"주말 세일"},"amount":2000,"label":"주말 세일","amount_formatted":"2,000원"}]` | 판매가 할인 내역(1.5.0) — 주문 때 동결한 규칙 줄(`kind`·`rule_id`·`rule_name`·`grade_id`·`basis`·`value`·`amount` 등)에 표시용 `label`(규칙 이름, 현재 언어)·`grade_label`(등급이라서 받은 할인이면 주문할 때의 등급 이름, 아니면 null)·`amount_formatted`(주문 통화)를 붙인다. 1.5.0 이전 주문은 빈 배열 |
 | options[].confirm_source | string\|null | `admin` | 구매확정 주체(1.5.0): `user`(회원)·`guest`(비회원)·`admin`(관리자)·`auto`(자동 구매확정). 확정 전이거나 1.5.0 이전 확정이면 `null` |
 | shipping_address | object | `{"id":319,"address_type":"shipping","orderer_name":"박대수",…` | 배송지 상세 (OrderAddressResource — 주문자/수령인/국내·해외 주소) |
 | billing_address | null | `null` | 청구지 상세 (OrderAddressResource, 미분리 시 null) |
@@ -3461,7 +3461,7 @@ _단건 응답: `data` 객체의 필드._
 | options[].exhibition_discount_amount | number | `0` | 이 품목의 기획전 할인(1.5.0). `_formatted` 동반 |
 | options[].grade_discount_amount | number | `400` | 이 품목의 등급 상시할인(1.5.0). `_formatted` 동반 |
 | options[].sale_discount_amount | number | `2400` | 이 품목의 판매가 할인 합계(1.5.0). `_formatted` 동반 |
-| options[].sale_discounts | array | `[{"kind":"timesale","rule_name":{"ko":"주말 세일"},"amount":2000,"label":"주말 세일","amount_formatted":"2,000원"}]` | 판매가 할인 내역(1.5.0) — 주문 때 동결한 규칙 줄(`kind`·`rule_id`·`rule_name`·`grade_id`·`basis`·`value`·`amount` 등)에 표시용 `label`(규칙 이름, 현재 언어)·`amount_formatted`(주문 통화)를 붙인다. 1.5.0 이전 주문은 빈 배열 |
+| options[].sale_discounts | array | `[{"kind":"timesale","rule_name":{"ko":"주말 세일"},"amount":2000,"label":"주말 세일","amount_formatted":"2,000원"}]` | 판매가 할인 내역(1.5.0) — 주문 때 동결한 규칙 줄(`kind`·`rule_id`·`rule_name`·`grade_id`·`basis`·`value`·`amount` 등)에 표시용 `label`(규칙 이름, 현재 언어)·`grade_label`(등급이라서 받은 할인이면 주문할 때의 등급 이름, 아니면 null)·`amount_formatted`(주문 통화)를 붙인다. 1.5.0 이전 주문은 빈 배열 |
 | options[].confirm_source | string\|null | `admin` | 구매확정 주체(1.5.0): `user`(회원)·`guest`(비회원)·`admin`(관리자)·`auto`(자동 구매확정). 확정 전이거나 1.5.0 이전 확정이면 `null` |
 | shipping_address | null | `null` | 배송지 상세 (OrderAddressResource — 주문자/수령인/국내·해외 주소) |
 | billing_address | null | `null` | 청구지 상세 (OrderAddressResource, 미분리 시 null) |
@@ -4388,7 +4388,7 @@ _단건 응답: `data` 객체의 필드._
 | options[].exhibition_discount_amount | number | `0` | 이 품목의 기획전 할인(1.5.0). `_formatted` 동반 |
 | options[].grade_discount_amount | number | `400` | 이 품목의 등급 상시할인(1.5.0). `_formatted` 동반 |
 | options[].sale_discount_amount | number | `2400` | 이 품목의 판매가 할인 합계(1.5.0). `_formatted` 동반 |
-| options[].sale_discounts | array | `[{"kind":"timesale","rule_name":{"ko":"주말 세일"},"amount":2000,"label":"주말 세일","amount_formatted":"2,000원"}]` | 판매가 할인 내역(1.5.0) — 주문 때 동결한 규칙 줄(`kind`·`rule_id`·`rule_name`·`grade_id`·`basis`·`value`·`amount` 등)에 표시용 `label`(규칙 이름, 현재 언어)·`amount_formatted`(주문 통화)를 붙인다. 1.5.0 이전 주문은 빈 배열 |
+| options[].sale_discounts | array | `[{"kind":"timesale","rule_name":{"ko":"주말 세일"},"amount":2000,"label":"주말 세일","amount_formatted":"2,000원"}]` | 판매가 할인 내역(1.5.0) — 주문 때 동결한 규칙 줄(`kind`·`rule_id`·`rule_name`·`grade_id`·`basis`·`value`·`amount` 등)에 표시용 `label`(규칙 이름, 현재 언어)·`grade_label`(등급이라서 받은 할인이면 주문할 때의 등급 이름, 아니면 null)·`amount_formatted`(주문 통화)를 붙인다. 1.5.0 이전 주문은 빈 배열 |
 | options[].confirm_source | string\|null | `admin` | 구매확정 주체(1.5.0): `user`(회원)·`guest`(비회원)·`admin`(관리자)·`auto`(자동 구매확정). 확정 전이거나 1.5.0 이전 확정이면 `null` |
 | shipping_address | null | `null` | 배송지 상세 (OrderAddressResource — 주문자/수령인/국내·해외 주소) |
 | billing_address | null | `null` | 청구지 상세 (OrderAddressResource, 미분리 시 null) |

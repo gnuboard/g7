@@ -154,7 +154,7 @@
                                         "name": "Icon",
                                         "props": {
                                             "name": "triangle-exclamation",
-                                            "className": "paykginicis:text-xl paykginicis:leading-none paykginicis:text-red-600 paykginicis:dark:text-red-400 paykginicis:flex-shrink-0 paykginicis:mt-0.5"
+                                            "className": "paykginicis:text-xl paykginicis:text-red-600 paykginicis:dark:text-red-400 paykginicis:flex-shrink-0"
                                         }
                                     },
                                     {
@@ -276,7 +276,7 @@
                                         "name": "Icon",
                                         "props": {
                                             "name": "triangle-exclamation",
-                                            "className": "paykginicis:text-xl paykginicis:leading-none paykginicis:text-amber-600 paykginicis:dark:text-amber-400 paykginicis:flex-shrink-0 paykginicis:mt-0.5"
+                                            "className": "paykginicis:text-xl paykginicis:text-amber-600 paykginicis:dark:text-amber-400 paykginicis:flex-shrink-0"
                                         }
                                     },
                                     {
@@ -1419,7 +1419,7 @@
                                                                 "name": "Icon",
                                                                 "props": {
                                                                     "name": "flask",
-                                                                    "className": "paykginicis:text-xl paykginicis:leading-none paykginicis:text-blue-600 paykginicis:dark:text-blue-400 paykginicis:flex-shrink-0 paykginicis:mt-0.5"
+                                                                    "className": "paykginicis:text-xl paykginicis:text-blue-600 paykginicis:dark:text-blue-400 paykginicis:flex-shrink-0"
                                                                 }
                                                             },
                                                             {
@@ -1637,7 +1637,7 @@
                                                                 "name": "Icon",
                                                                 "props": {
                                                                     "name": "shield-alt",
-                                                                    "className": "paykginicis:text-xl paykginicis:leading-none paykginicis:text-amber-600 paykginicis:dark:text-amber-400 paykginicis:flex-shrink-0 paykginicis:mt-0.5"
+                                                                    "className": "paykginicis:text-xl paykginicis:text-amber-600 paykginicis:dark:text-amber-400 paykginicis:flex-shrink-0"
                                                                 }
                                                             },
                                                             {

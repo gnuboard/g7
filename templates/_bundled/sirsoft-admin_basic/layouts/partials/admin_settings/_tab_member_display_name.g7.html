@@ -118,7 +118,7 @@
       </div>
       <div data-ref="member_display_name_nickname_notice" data-if="{{_computed.memberDisplayNamePending?.raised === true}}" role="alert" class="alert-warning">
         <div class="flex gap-3">
-          <icon name="triangle-exclamation" class="text-xl text-yellow-700 dark:text-yellow-400 flex-shrink-0 mt-0.5"/>
+          <icon name="triangle-exclamation" class="text-base text-yellow-700 dark:text-yellow-400 flex-shrink-0"/>
           <div class="min-w-0 flex-1">
             <p data-testid="member-display-name-nickname-message" class="text-warning-soft break-words">{{_computed.memberDisplayNamePending?.level === 'all' ? $t('admin.settings.member.display_name.nickname_notice.all') : $t('admin.settings.member.display_name.nickname_notice.chosen')}}</p>
             <p data-testid="member-display-name-nickname-empty-count" class="text-warning-soft break-words mt-1"><blur-until-loaded sources="memberNicknameEmptyCount"/>{{$t('admin.settings.member.display_name.nickname_notice.empty_count', { count: Number(memberNicknameEmptyCount?.data?.nickname_empty_count ?? 0) })}}</p>

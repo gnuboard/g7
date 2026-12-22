@@ -181,7 +181,7 @@
               <ul data-if="{{!!(_local.saleDetailOpen ?? {})[item.id]}}" class="ml-4 mt-1 space-y-0.5">
                 <!-- 규칙 줄 금액은 주문 때 남긴 원본이라 줄을 나눈 뒤에도 원래 줄 전체 기준이다 -->
                 <li class="text-xs text-muted">$t:mypage.order_detail.sale_discount_order_time_basis</li>
-                <li data-each="saleLine in {{item.sale_discounts ?? []}}" class="text-xs text-muted wrap-anywhere">{{$t('mypage.order_detail.sale_kind_' + (saleLine.kind ?? 'grade'))}} · {{$localized(saleLine.rule_name) || '-'}} -{{Number(saleLine.amount ?? 0).toLocaleString()}}</li>
+                <li data-each="saleLine in {{item.sale_discounts ?? []}}" class="text-xs text-muted wrap-anywhere">{{saleLine.kind === 'grade' &amp;&amp; saleLine.grade_label ? $t('mypage.order_detail.grade_discount_named', { grade: saleLine.grade_label }) : $t('mypage.order_detail.sale_kind_' + (saleLine.kind ?? 'grade'))}} · {{saleLine.label || $localized(saleLine.rule_name) || '-'}}{{saleLine.kind !== 'grade' &amp;&amp; saleLine.grade_label ? ' (' + $t('shop.sale.line_grade', { grade: saleLine.grade_label }) + ')' : ''}} -{{saleLine.amount_formatted ?? Number(saleLine.amount ?? 0).toLocaleString()}}</li>
               </ul>
             </div>
             <!-- 적용 프로모션 목록 (쿠폰/할인코드) -->

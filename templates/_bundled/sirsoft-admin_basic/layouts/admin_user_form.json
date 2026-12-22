@@ -444,8 +444,7 @@
                                                 "name": "Icon",
                                                 "props": {
                                                     "name": "triangle-exclamation",
-                                                    "size": "md",
-                                                    "className": "text-red-600 dark:text-red-400 flex-shrink-0"
+                                                    "className": "text-sm text-red-600 dark:text-red-400 flex-shrink-0 self-start mt-[3px]"
                                                 }
                                             },
                                             {

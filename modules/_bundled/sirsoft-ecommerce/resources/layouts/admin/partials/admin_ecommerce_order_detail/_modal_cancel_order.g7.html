@@ -18,7 +18,7 @@
       <p class="ecommerce-text-label-subtle">$t:sirsoft-ecommerce.admin.order.detail.modal.cancel.description</p>
       <!-- 부분취소 불가 안내 (P6). 어떤 수단·PG 조합은 원천적으로 전액취소만 된다 — NICE 가상계좌가 그렇다(코어 취소는 PG 가 항상 거절하고, 우회 API 는 전액취소 전용이며 이는 NICE API 자체의 제약이다). 미리 말하지 않으면 운영자는 수량을 줄여 [취소]를 누르고 원인 없는 실패를 받는다. -->
       <div data-ref="cancel_partial_unsupported_notice" data-if="{{order.data?.payment?.supports_partial_cancel === false}}" class="ecommerce:flex ecommerce:items-start ecommerce:gap-2 ecommerce:rounded-lg ecommerce:border ecommerce:border-amber-300 ecommerce:dark:border-amber-700 ecommerce:bg-amber-50 ecommerce:dark:bg-amber-900/20 ecommerce:p-3">
-        <icon name="triangle-exclamation" size="sm" class="ecommerce:text-amber-600 ecommerce:dark:text-amber-400 ecommerce:mt-0.5"/>
+        <icon name="triangle-exclamation" class="ecommerce:text-xs ecommerce:text-amber-600 ecommerce:dark:text-amber-400 ecommerce:mt-1"/>
         <!-- 사유가 입금 전 가상계좌면 그 이유를 말한다(Q17) — 발급된 입금액은 바꿀 수 없어 일부 취소 뒤에는 입금을 확인할 수 없다. -->
         <span data-if="{{order.data?.payment?.partial_cancel_block_reason === 'vbank_awaiting_deposit'}}" class="ecommerce:text-sm ecommerce:text-amber-700 ecommerce:dark:text-amber-300">$t:sirsoft-ecommerce.admin.order.detail.modal.cancel.partial_unsupported_vbank_awaiting</span>
         <!-- 그 밖의 사유(결제수단·PG 제약) -->
@@ -26,7 +26,7 @@
       </div>
       <!-- 연결 개인결제 안내 — 주문을 취소·환불해도 이 주문에 연결된 개인결제는 자동으로 환불하지 않는다. 결제 완료된 연결 건이 있을 때만 한 줄로 알린다. -->
       <div data-ref="cancel_personal_payment_notice" data-if="{{(orderPersonalPayments?.data?.paid_count ?? 0) &gt; 0}}" class="ecommerce:flex ecommerce:items-start ecommerce:gap-2 ecommerce:rounded-lg ecommerce:border ecommerce:border-amber-300 ecommerce:dark:border-amber-700 ecommerce:bg-amber-50 ecommerce:dark:bg-amber-900/20 ecommerce:p-3">
-        <icon name="circle-info" size="sm" class="ecommerce:text-amber-600 ecommerce:dark:text-amber-400 ecommerce:mt-0.5"/>
+        <icon name="circle-info" class="ecommerce:text-xs ecommerce:text-amber-600 ecommerce:dark:text-amber-400 ecommerce:mt-1"/>
         <span class="ecommerce:text-sm ecommerce:text-amber-700 ecommerce:dark:text-amber-300">$t:sirsoft-ecommerce.admin.order.detail.modal.cancel.personal_payment_notice|count={{orderPersonalPayments?.data?.paid_count ?? 0}}</span>
       </div>
       <!-- PG 에러 알림 영역 -->

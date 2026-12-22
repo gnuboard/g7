@@ -331,7 +331,7 @@
                                                     "props": {
                                                         "className": "text-muted"
                                                     },
-                                                    "text": "$t:shop.sale.summary_grade_shipping"
+                                                    "text": "{{cartItems.data.calculation?.metadata?.user_grade_snapshot?.name ? $t('shop.sale.summary_grade_shipping_named', { grade: $localized(cartItems.data.calculation?.metadata?.user_grade_snapshot?.name) }) : $t('shop.sale.summary_grade_shipping')}}"
                                                 },
                                                 {
                                                     "type": "basic",
@@ -339,12 +339,12 @@
                                                     "props": {
                                                         "className": "text-red-600 dark:text-red-400"
                                                     },
-                                                    "text": "-{{cartItems.data.calculation?.summary?.grade_shipping_discount_formatted ?? '-'}}"
+                                                    "text": "-{{cartItems.data.calculation?.summary?.multi_currency?.[_global.preferredCurrency ?? _global.defaultCurrency]?.grade_shipping_discount_formatted ?? cartItems.data.calculation?.summary?.grade_shipping_discount_formatted ?? '-'}}"
                                                 }
                                             ]
                                         },
                                         {
-                                            "comment": "판매가 할인 — 타임세일·기획전·등급 할인. 쿠폰과 따로 보인다. 종류별 금액은 기준 통화 값만 내려온다",
+                                            "comment": "판매가 할인 — 타임세일·기획전·등급 할인. 쿠폰과 따로 보인다. 종류별 금액도 선택 통화로 보인다",
                                             "id": "cart_sale_discount_row",
                                             "type": "basic",
                                             "name": "Div",
@@ -367,7 +367,7 @@
                                                     "props": {
                                                         "className": "text-red-600 dark:text-red-400"
                                                     },
-                                                    "text": "-{{cartItems.data.calculation?.summary?.sale_discount_formatted ?? '-'}}"
+                                                    "text": "-{{cartItems.data.calculation?.summary?.multi_currency?.[_global.preferredCurrency ?? _global.defaultCurrency]?.sale_discount_formatted ?? cartItems.data.calculation?.summary?.sale_discount_formatted ?? '-'}}"
                                                 }
                                             ]
                                         },
@@ -401,7 +401,7 @@
                                                             "props": {
                                                                 "className": "text-muted"
                                                             },
-                                                            "text": "-{{cartItems.data.calculation?.summary?.timesale_discount_formatted ?? '-'}}"
+                                                            "text": "-{{cartItems.data.calculation?.summary?.multi_currency?.[_global.preferredCurrency ?? _global.defaultCurrency]?.timesale_discount_formatted ?? cartItems.data.calculation?.summary?.timesale_discount_formatted ?? '-'}}"
                                                         }
                                                     ]
                                                 },
@@ -427,7 +427,7 @@
                                                             "props": {
                                                                 "className": "text-muted"
                                                             },
-                                                            "text": "-{{cartItems.data.calculation?.summary?.exhibition_discount_formatted ?? '-'}}"
+                                                            "text": "-{{cartItems.data.calculation?.summary?.multi_currency?.[_global.preferredCurrency ?? _global.defaultCurrency]?.exhibition_discount_formatted ?? cartItems.data.calculation?.summary?.exhibition_discount_formatted ?? '-'}}"
                                                         }
                                                     ]
                                                 },
@@ -445,7 +445,7 @@
                                                             "props": {
                                                                 "className": "text-muted"
                                                             },
-                                                            "text": "$t:shop.sale.summary_grade"
+                                                            "text": "{{cartItems.data.calculation?.metadata?.user_grade_snapshot?.name ? $t('shop.sale.summary_grade_named', { grade: $localized(cartItems.data.calculation?.metadata?.user_grade_snapshot?.name) }) : $t('shop.sale.summary_grade')}}"
                                                         },
                                                         {
                                                             "type": "basic",
@@ -453,7 +453,7 @@
                                                             "props": {
                                                                 "className": "text-muted"
                                                             },
-                                                            "text": "-{{cartItems.data.calculation?.summary?.grade_discount_formatted ?? '-'}}"
+                                                            "text": "-{{cartItems.data.calculation?.summary?.multi_currency?.[_global.preferredCurrency ?? _global.defaultCurrency]?.grade_discount_formatted ?? cartItems.data.calculation?.summary?.grade_discount_formatted ?? '-'}}"
                                                         }
                                                     ]
                                                 }
@@ -482,6 +482,46 @@
                                                         "className": "text-red-600 dark:text-red-400"
                                                     },
                                                     "text": "-{{cartItems.data.calculation?.summary?.multi_currency?.[_global.preferredCurrency ?? _global.defaultCurrency]?.product_coupon_discount_formatted ?? '-'}}"
+                                                }
+                                            ]
+                                        },
+                                        {
+                                            "comment": "적용된 쿠폰 이름 — 어느 쿠폰이 얼마인지(주문서 요약과 같은 줄)",
+                                            "type": "basic",
+                                            "name": "Div",
+                                            "if": "{{(cartItems.data.calculation?.promotions?.product_promotions?.coupons ?? []).length > 0}}",
+                                            "props": {
+                                                "className": "ml-3 space-y-0.5"
+                                            },
+                                            "children": [
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Div",
+                                                    "iteration": {
+                                                        "source": "{{cartItems.data.calculation?.promotions?.product_promotions?.coupons ?? []}}",
+                                                        "item_var": "cartCoupon"
+                                                    },
+                                                    "props": {
+                                                        "className": "flex justify-between text-xs"
+                                                    },
+                                                    "children": [
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Span",
+                                                            "props": {
+                                                                "className": "min-w-0 text-muted wrap-anywhere mr-2"
+                                                            },
+                                                            "text": "{{cartCoupon.name}}{{cartCoupon.auto_applied ? ' · ' + $t('shop.sale.auto_coupon_mark') : ''}}"
+                                                        },
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Span",
+                                                            "props": {
+                                                                "className": "text-muted shrink-0"
+                                                            },
+                                                            "text": "-{{cartCoupon.total_discount_formatted}}"
+                                                        }
+                                                    ]
                                                 }
                                             ]
                                         },
@@ -534,6 +574,46 @@
                                                         "className": "text-red-600 dark:text-red-400"
                                                     },
                                                     "text": "-{{cartItems.data.calculation?.summary?.multi_currency?.[_global.preferredCurrency ?? _global.defaultCurrency]?.order_coupon_discount_formatted ?? '-'}}"
+                                                }
+                                            ]
+                                        },
+                                        {
+                                            "comment": "적용된 쿠폰 이름 — 어느 쿠폰이 얼마인지(주문서 요약과 같은 줄)",
+                                            "type": "basic",
+                                            "name": "Div",
+                                            "if": "{{((cartItems.data.calculation?.promotions?.order_promotions?.coupons ?? []).filter(c => c.target_type === 'order_amount')).length > 0}}",
+                                            "props": {
+                                                "className": "ml-3 space-y-0.5"
+                                            },
+                                            "children": [
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Div",
+                                                    "iteration": {
+                                                        "source": "{{(cartItems.data.calculation?.promotions?.order_promotions?.coupons ?? []).filter(c => c.target_type === 'order_amount')}}",
+                                                        "item_var": "cartOrderCoupon"
+                                                    },
+                                                    "props": {
+                                                        "className": "flex justify-between text-xs"
+                                                    },
+                                                    "children": [
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Span",
+                                                            "props": {
+                                                                "className": "min-w-0 text-muted wrap-anywhere mr-2"
+                                                            },
+                                                            "text": "{{cartOrderCoupon.name}}{{cartOrderCoupon.auto_applied ? ' · ' + $t('shop.sale.auto_coupon_mark') : ''}}"
+                                                        },
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Span",
+                                                            "props": {
+                                                                "className": "text-muted shrink-0"
+                                                            },
+                                                            "text": "-{{cartOrderCoupon.total_discount_formatted}}"
+                                                        }
+                                                    ]
                                                 }
                                             ]
                                         }

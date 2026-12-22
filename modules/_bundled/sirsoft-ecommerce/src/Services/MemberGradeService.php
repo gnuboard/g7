@@ -48,6 +48,25 @@ class MemberGradeService implements MemberGradeDirectory
     }
 
     /**
+     * 등급 ID 목록을 현재 언어의 등급 이름으로 바꿉니다 (순위 높은 순, 지워진 등급은 뺀다).
+     *
+     * @param  mixed  $gradeIds  등급 ID 목록 (비었거나 배열이 아니면 빈 목록)
+     * @return array<int, string> 등급 이름
+     */
+    public function namesOf(mixed $gradeIds): array
+    {
+        if (! is_array($gradeIds) || $gradeIds === []) {
+            return [];
+        }
+        $ids = array_map('intval', $gradeIds);
+
+        return $this->allCached()
+            ->filter(fn (MemberGrade $grade) => in_array((int) $grade->id, $ids, true))
+            ->map(fn (MemberGrade $grade) => $grade->getLocalizedName())
+            ->values()->all();
+    }
+
+    /**
      * 회원의 지금 등급을 반환합니다.
      *
      * @param  int|null  $userId  회원 ID (비회원 null)

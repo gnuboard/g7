@@ -143,6 +143,22 @@ Icon 은 `<i>` 글리프라 박스 크기가 곧 `font-size` 다. `w-N h-N` 은 
 
 `size` prop 은 Font Awesome `fa-*` 클래스로 매핑되며 등가가 아니다 — `size="sm"` → `fa-sm` → `font-size: 0.875em`(상대값) + `line-height` 붕괴로 16px 이 12.25×0.88px 이 된다. 새 아이콘에는 써도 되지만, 기존 `w-N h-N` 의 치환용으로는 쓰지 않는다.
 
+### 안내 문구 앞 아이콘 — 글자 첫 줄에 맞추기
+
+문구가 여러 줄이 될 수 있는 안내 줄(`flex` + `items-start`, 또는 정렬을 정하지 않은 `flex`)의 아이콘에는 `size` prop 을 쓰지 않는다. `line-height` 가 무너져 글자 첫 줄보다 6~8px 위로 뜬다. `text-*` 로 크기를 정하고 `mt` 를 **(글자 줄 높이 − 아이콘 크기) ÷ 2** 로 준다. 아이콘의 줄 높이는 글자 크기와 같다(`.fas` 의 `line-height: 1`).
+
+| 문구 | 아이콘 | 여백 |
+|------|--------|------|
+| `text-xs`(줄 16px) | `text-[10px]` / `text-xs` | `mt-[3px]` / `mt-0.5` |
+| `text-sm`(줄 20px) | `text-xs` / `text-sm` / `text-base` / `text-xl` | `mt-1` / `mt-[3px]` / `mt-0.5` / 없음 |
+| `text-base`(줄 24px) | `text-base` / `text-xl` | `mt-1` / `mt-0.5` |
+
+상자가 `items-center` 를 품은 클래스(`alert-*` 등)이고 문구가 길면 아이콘에 `self-start` 를 함께 준다. 한 줄짜리 짧은 줄은 `items-center` 나 `items-baseline` 이면 된다.
+
+상자 크기를 준 아이콘(`w-5 h-5` 등)은 두 기본 템플릿의 공용 스타일이 글리프를 상자 가운데에 둔다. `flex items-center` 를 아이콘에 직접 달아도 듣지 않는다(`.fas` 의 `display` 가 이긴다).
+
+확장 레이아웃에서 아이콘에 새 `text-*` 크기를 쓰면 `node scripts/extension-css/convert-layout-classes.mjs <확장 경로>` 를 다시 돌린 뒤 빌드한다. 확장 CSS 의 아이콘 줄 높이 목록에 그 크기가 없으면 글자 크기 유틸리티의 줄 높이가 아이콘에 걸려 4px 아래로 처진다.
+
 ## 상태 관리
 
 | 금지 | 올바른 사용 |

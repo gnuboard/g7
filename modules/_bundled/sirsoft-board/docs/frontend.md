@@ -98,6 +98,10 @@
 | `_tab_spam_security` | `admin` | partial | - |
 <!-- @generated:layouts END -->
 
+### 안내 문구 앞 아이콘
+
+여러 줄이 될 수 있는 안내 줄의 아이콘은 `size` 대신 `board:text-*` 크기와 첫 줄 가운데 여백을 쓴다(`text-sm` 문구에 `text-xs` 아이콘이면 `mt-1`, `text-base` 아이콘이면 `mt-0.5`). 새 크기를 쓰면 `resources/css/g7-extension.generated.css` 를 변환기로 다시 만든 뒤 빌드한다. 전체 표는 `docs/rules/frontend-actions-binding.md` 「안내 문구 앞 아이콘」 에 있다.
+
 <!-- @intent START -->
 56개 레이아웃이 **전부** `admin` 그룹입니다 — 이것은 이 모듈이 방문자 화면을 그리지 않는다는
 증거입니다(§1, §architecture.md 참고). 새로 방문자용 게시판 화면(예: 다른 스타일의 목록)이

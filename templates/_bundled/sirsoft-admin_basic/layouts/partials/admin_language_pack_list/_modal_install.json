@@ -515,8 +515,7 @@
                                     "name": "Icon",
                                     "props": {
                                         "name": "info-circle",
-                                        "className": "text-blue-500 mt-0.5",
-                                        "size": "sm"
+                                        "className": "text-xs text-blue-500 mt-0.5"
                                     }
                                 },
                                 {
@@ -632,8 +631,7 @@
                                     "name": "Icon",
                                     "props": {
                                         "name": "info-circle",
-                                        "className": "text-blue-500 mt-0.5",
-                                        "size": "sm"
+                                        "className": "text-xs text-blue-500 mt-0.5"
                                     }
                                 },
                                 {
@@ -889,8 +887,7 @@
                                     "name": "Icon",
                                     "props": {
                                         "name": "info-circle",
-                                        "className": "text-blue-500 mt-0.5",
-                                        "size": "sm"
+                                        "className": "text-xs text-blue-500 mt-0.5"
                                     }
                                 },
                                 {

@@ -3,6 +3,7 @@
 namespace Modules\Sirsoft\Ecommerce\Services\SaleDiscount;
 
 use App\Extension\HookManager;
+use App\Support\LocalizedValue;
 use Modules\Sirsoft\Ecommerce\Contracts\SaleDiscountRuleProvider;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\DiscountUsageRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Services\CurrencyConversionService;
@@ -144,6 +145,7 @@ class SalePriceDiscountEngine
                     'rule_id' => $rule->ruleId,
                     'rule_name' => $rule->name,
                     'grade_id' => $rule->gradeId,
+                    'grade_name' => $this->gradeNameOf($rule, $context, $snapshot !== null),
                     'basis' => $rule->basis,
                     'value' => $rule->value,
                     'grade_extra_rate' => $rule->gradeExtraBasis !== SaleDiscountRule::BASIS_FIXED && $rule->gradeExtraRate > 0 ? $rule->gradeExtraRate : null,
@@ -156,6 +158,8 @@ class SalePriceDiscountEngine
                     'exclusive' => $rule->exclusive,
                     'coupon_blocked' => $rule->couponBlocked,
                     'ends_at' => $rule->extra['ends_at'] ?? null,
+                    // 타임세일의 운영자 지정 배지 문구 (비웠으면 화면이 기본 「타임세일」 을 쓴다)
+                    'badge_text' => LocalizedValue::pick($rule->extra['badge_text'] ?? null) !== null ? $rule->extra['badge_text'] : null,
                     // 타임세일 줄 방식(price·rate·fixed) — 같은 세일 안에서도 상품마다 다르다
                     'line_discount_type' => $rule->extra['line_discount_type'] ?? null,
                 ], fn ($v) => $v !== null);
@@ -177,6 +181,28 @@ class SalePriceDiscountEngine
             'stack_policy' => $policy,
             'depends_on_payment_method' => $dependsOnPayment,
         ];
+    }
+
+    /**
+     * 할인 줄에 함께 남길 등급 이름을 고릅니다 — 어느 등급이라서 받은 할인인지 화면이 이름으로 보인다.
+     *
+     * 스냅샷 재계산은 주문 때 남긴 이름만 쓴다(지금 등급 이름을 읽지 않는다, INV-10).
+     *
+     * @param  SaleDiscountRule  $rule  적용된 규칙
+     * @param  DiscountContext  $context  판정 맥락
+     * @param  bool  $fromSnapshot  스냅샷 재계산 여부
+     * @return array<string, string>|null 등급 이름(다국어). 등급과 무관한 할인·이름이 없는 옛 스냅샷은 null
+     */
+    private function gradeNameOf(SaleDiscountRule $rule, DiscountContext $context, bool $fromSnapshot): ?array
+    {
+        if ($rule->gradeId === null) {
+            return null;
+        }
+        $name = $fromSnapshot
+            ? ($rule->extra['grade_name'] ?? null)
+            : ($context->gradeId() === $rule->gradeId ? $context->grade?->name : null);
+
+        return is_array($name) && $name !== [] ? $name : null;
     }
 
     /**

@@ -281,8 +281,7 @@
                             "name": "Icon",
                             "props": {
                                 "name": "circle-info",
-                                "size": "sm",
-                                "className": "ecommerce:text-blue-500 ecommerce:dark:text-blue-400 ecommerce:flex-shrink-0 ecommerce:mt-0.5"
+                                "className": "ecommerce:text-xs ecommerce:text-blue-500 ecommerce:dark:text-blue-400 ecommerce:flex-shrink-0 ecommerce:mt-1"
                             }
                         },
                         {
@@ -310,8 +309,7 @@
                             "name": "Icon",
                             "props": {
                                 "name": "circle-info",
-                                "size": "sm",
-                                "className": "ecommerce:text-blue-500 ecommerce:dark:text-blue-400 ecommerce:flex-shrink-0 ecommerce:mt-0.5"
+                                "className": "ecommerce:text-xs ecommerce:text-blue-500 ecommerce:dark:text-blue-400 ecommerce:flex-shrink-0 ecommerce:mt-1"
                             }
                         },
                         {

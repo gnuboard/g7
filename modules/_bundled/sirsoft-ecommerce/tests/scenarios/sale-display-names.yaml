@@ -1,0 +1,36 @@
+feature: 할인 표시 이름 (등급 이름·규칙 이름·할인액·쿠폰 적용 범위)
+
+description: |
+  상품·장바구니·주문서·쿠폰·내 등급 화면이 「어느 등급이라서, 어느 할인이 얼마」 를 이름과 금액으로 보이도록
+  응답이 그 값을 싣는지, 옛 주문은 지금 등급 이름으로 채워지지 않는지 잰다.
+
+axes:
+  case:
+    - grade_badge_has_grade_name_and_amount
+    - timesale_badge_has_operator_text_without_grade
+    - snapshot_keeps_grade_name
+    - coupon_zone_has_grade_and_scope
+    - grade_table_lists_active_discounts
+    - payment_price_only_for_offered_methods
+    - detail_lines_name_each_discount
+    - cart_and_checkout_lines_name_each_discount
+    - summaries_name_the_grade
+    - coupon_card_shows_grade_only
+    - grade_table_shows_discounts
+
+effects:
+  - grade_badge_has_grade_name_and_amount
+  - timesale_badge_has_operator_text_without_grade
+  - snapshot_keeps_grade_name
+  - coupon_zone_has_grade_and_scope
+  - grade_table_lists_active_discounts
+  - payment_price_only_for_offered_methods
+  - detail_lines_name_each_discount
+  - cart_and_checkout_lines_name_each_discount
+  - summaries_name_the_grade
+  - coupon_card_shows_grade_only
+  - grade_table_shows_discounts
+
+test_files:
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/MemberGrade/SaleDisplayNamesTest.php
+  - templates/_bundled/sirsoft-basic/__tests__/layouts/sale-display-names.test.ts

@@ -4,6 +4,12 @@
 형식은 [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/)를 따르며,
 [Semantic Versioning](https://semver.org/lang/ko/)을 준수합니다.
 
+## [1.2.4] - 2026-12-22
+
+### Fixed
+
+- 설정 화면에서 안내 문구 앞 아이콘이 글자 첫 줄보다 위나 아래로 어긋나 보이던 것을 첫 줄 가운데에 맞췄습니다.
+
 ## [1.2.3] - 2026-11-27
 
 ### Changed

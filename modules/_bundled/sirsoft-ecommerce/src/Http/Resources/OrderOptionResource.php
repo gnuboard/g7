@@ -16,6 +16,7 @@ use Modules\Sirsoft\Ecommerce\Services\ClaimQuantityGuard;
 use Modules\Sirsoft\Ecommerce\Services\UserMileageService;
 use Modules\Sirsoft\Ecommerce\Support\BaseMoney;
 use Modules\Sirsoft\Ecommerce\Support\ReviewWritePolicy;
+use Modules\Sirsoft\Ecommerce\Support\SaleDiscountLineLabel;
 use Modules\Sirsoft\Ecommerce\Support\VatCalculator;
 
 /**
@@ -162,11 +163,9 @@ class OrderOptionResource extends BaseApiResource
                     $key => $this->roundToOrderCurrency((float) $this->{$key}),
                     $key.'_formatted' => $this->formatOrderCurrency((float) $this->{$key}),
                 ])->all(),
-            // 판매가 할인 내역 — 저장 스냅샷에 표시용 이름(label: 규칙 이름 현재 언어)·주문 통화 금액(amount_formatted)을 붙인다
+            // 판매가 할인 내역 — 저장 스냅샷에 표시용 이름(label: 규칙 이름, grade_label: 등급 이름 — 현재 언어)·주문 통화 금액(amount_formatted)을 붙인다
             'sale_discounts' => array_map(fn ($line) => is_array($line) ? $line + [
-                'label' => is_array($line['rule_name'] ?? null)
-                    ? ($line['rule_name'][app()->getLocale()] ?? (reset($line['rule_name']) ?: ''))
-                    : (string) ($line['rule_name'] ?? ''),
+                ...SaleDiscountLineLabel::of($line),
                 'amount_formatted' => $this->formatOrderCurrency((float) ($line['amount'] ?? 0)),
             ] : $line, array_values((array) (($this->promotions_applied_snapshot ?? [])['sale_discounts'] ?? []))),
             'confirm_source' => $this->confirm_source instanceof \BackedEnum ? $this->confirm_source->value : $this->confirm_source,

@@ -179,7 +179,7 @@
       <div class="card-description">$t:admin.settings.seo.bot_settings_desc</div>
       <div class="row-stack">
         <div data-ref="notice_bot_library" class="alert-info">
-          <icon name="info-circle" class="flex-shrink-0 mt-0.5"/>
+          <icon name="info-circle" class="flex-shrink-0 self-start mt-[3px]"/>
           <div>
             <p class="font-semibold">$t:admin.settings.seo.bot_library_notice_title</p>
             <p class="mt-1">$t:admin.settings.seo.bot_library_notice_body</p>
@@ -240,7 +240,7 @@
              안내 상자 모양은 설정 화면의 「스케줄 관리에서 변경」 안내 전부가 같다(아이콘 + 문장 + 다음 실행 + 링크). -->
         <div data-ref="field_sitemap_schedule_link" class="alert-info">
           <div class="flex gap-3">
-            <icon name="circle-info" class="text-xl flex-shrink-0 mt-0.5"/>
+            <icon name="circle-info" class="text-xl flex-shrink-0"/>
             <div class="min-w-0 space-y-1">
               <p class="text-label-subtle">$t:admin.settings.seo.sitemap_schedule_managed</p>
               <p data-ref="field_sitemap_schedule_link_next_run" data-if="{{(coreSchedules?.data?.data ?? []).find(r => r.name === 'sitemap-generate')?.is_active !== false &amp;&amp; !!(coreSchedules?.data?.data ?? []).find(r => r.name === 'sitemap-generate')?.next_run_at}}" class="text-label-subtle flex-center flex-wrap gap-1">

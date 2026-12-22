@@ -543,7 +543,7 @@
                                                     "if": "{{_isolated.selectedCategories[0]}}",
                                                     "props": {
                                                         "name": "check",
-                                                        "className": "ecommerce:ml-1 ecommerce:text-base ecommerce:text-green-700 ecommerce:dark:text-green-400"
+                                                        "className": "ecommerce:ml-1 ecommerce:text-sm ecommerce:text-green-700 ecommerce:dark:text-green-400"
                                                     }
                                                 }
                                             ]
@@ -578,7 +578,7 @@
                                                     "if": "{{_isolated.selectedCategories[1]}}",
                                                     "props": {
                                                         "name": "check",
-                                                        "className": "ecommerce:ml-1 ecommerce:text-base ecommerce:text-green-700 ecommerce:dark:text-green-400"
+                                                        "className": "ecommerce:ml-1 ecommerce:text-sm ecommerce:text-green-700 ecommerce:dark:text-green-400"
                                                     }
                                                 }
                                             ]
@@ -613,7 +613,7 @@
                                                     "if": "{{_isolated.selectedCategories[2]}}",
                                                     "props": {
                                                         "name": "check",
-                                                        "className": "ecommerce:ml-1 ecommerce:text-base ecommerce:text-green-700 ecommerce:dark:text-green-400"
+                                                        "className": "ecommerce:ml-1 ecommerce:text-sm ecommerce:text-green-700 ecommerce:dark:text-green-400"
                                                     }
                                                 }
                                             ]
@@ -648,7 +648,7 @@
                                                     "if": "{{_isolated.selectedCategories[3]}}",
                                                     "props": {
                                                         "name": "check",
-                                                        "className": "ecommerce:ml-1 ecommerce:text-base ecommerce:text-green-700 ecommerce:dark:text-green-400"
+                                                        "className": "ecommerce:ml-1 ecommerce:text-sm ecommerce:text-green-700 ecommerce:dark:text-green-400"
                                                     }
                                                 }
                                             ]
@@ -944,7 +944,7 @@
                                                     ],
                                                     "props": {
                                                         "type": "button",
-                                                        "className": "ecommerce:ml-2 ecommerce-text-muted ecommerce:hover:text-red-600 ecommerce:dark:hover:text-red-400",
+                                                        "className": "ecommerce:inline-flex ecommerce:items-center ecommerce:ml-2 ecommerce-text-muted ecommerce:hover:text-red-600 ecommerce:dark:hover:text-red-400",
                                                         "aria-label": "$t:sirsoft-ecommerce.common.remove"
                                                     },
                                                     "children": [

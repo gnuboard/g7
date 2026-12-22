@@ -17,7 +17,7 @@
     </div>
     <!-- 상태별 안내 메시지 - 탈퇴 (노란색 - warning) -->
     <div data-if="{{user.data?.status === 'withdrawn'}}" class="flex items-center gap-3 p-4 bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-lg">
-      <icon name="circle-xmark" size="lg" class="text-yellow-700 dark:text-yellow-400 flex-shrink-0"/>
+      <icon name="circle-xmark" class="text-xl text-yellow-700 dark:text-yellow-400 flex-shrink-0 self-start"/>
       <div class="flex flex-col gap-1">
         <p class="text-sm text-yellow-800 dark:text-yellow-200">$t:mypage.profile.status_withdrawn_notice</p>
         <p data-if="{{user.data?.withdrawn_at}}" class="text-xs text-yellow-700 dark:text-yellow-300">$t:mypage.profile.withdrawn_at: {{user.data?.withdrawn_at}}</p>

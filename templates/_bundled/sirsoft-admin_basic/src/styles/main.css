@@ -88,3 +88,14 @@
     transform: translateX(-100%);
   }
 }
+
+/* 상자 크기를 준 아이콘 — 글리프를 상자 가운데에 둔다.
+   FontAwesome 의 `.fas` 는 층 밖 규칙이라 `flex` 유틸리티가 듣지 않고, 상자(20px)가 글리프(14~16px)보다 크면
+   글리프가 위에 붙어 옆 글자보다 2~3px 떠 보인다. FontAwesome 이 읽는 `--fa-display` 로 표시 방식만 바꾼다. */
+@layer components {
+  :is(.fas, .far, .fab):is(.w-3.h-3, .w-3\.5.h-3\.5, .w-4.h-4, .w-5.h-5, .w-6.h-6, .w-8.h-8) {
+    --fa-display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+}

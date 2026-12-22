@@ -6,7 +6,11 @@ use App\Contracts\Repositories\UserRepositoryInterface;
 use App\Helpers\TimezoneHelper;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Collection;
+use Modules\Sirsoft\Ecommerce\Models\GradeDiscountRule;
 use Modules\Sirsoft\Ecommerce\Models\MemberGrade;
+use Modules\Sirsoft\Ecommerce\Repositories\Contracts\SaleDiscountSourceRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\UserGradeRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Services\MemberGradeService;
 use Modules\Sirsoft\Ecommerce\Support\EarnedPointsFormatter;
@@ -24,6 +28,7 @@ class MemberGradeUserService
      * @param  MemberGradePolicy  $policy  정책
      * @param  UserGradeRepositoryInterface  $userGrades  회원 등급 저장소
      * @param  UserRepositoryInterface  $users  회원 저장소
+     * @param  SaleDiscountSourceRepositoryInterface  $discountSources  등급 상시할인 규칙 저장소
      */
     public function __construct(
         private readonly MemberGradeService $gradeService,
@@ -31,6 +36,7 @@ class MemberGradeUserService
         private readonly MemberGradePolicy $policy,
         private readonly UserGradeRepositoryInterface $userGrades,
         private readonly UserRepositoryInterface $users,
+        private readonly SaleDiscountSourceRepositoryInterface $discountSources,
     ) {}
 
     /**
@@ -86,10 +92,13 @@ class MemberGradeUserService
             }
         }
 
+        $rules = $this->discountSources->activeGradeRulesByGrade($grades->pluck('id')->map(fn ($id) => (int) $id)->all());
+        $discountsOf = fn (MemberGrade $g): array => ['discounts' => $this->discountBenefits($rules->get((int) $g->id), $now)];
+
         return [
-            'grade' => $grade !== null ? $this->gradeCard($grade) : null,
+            'grade' => $grade !== null ? $this->gradeCard($grade) + $discountsOf($grade) : null,
             'grades' => $grades->filter(fn (MemberGrade $g) => ! $g->is_invite_only || (int) $g->id === (int) $grade?->id)
-                ->map(fn (MemberGrade $g) => $this->gradeCard($g) + [
+                ->map(fn (MemberGrade $g) => $this->gradeCard($g) + $discountsOf($g) + [
                     'conditions' => $g->conditions,
                     'condition_logic' => $g->condition_logic,
                     'purchase_amount_min_formatted' => ecommerce_format_price((float) (((array) $g->conditions)['purchase_amount']['min'] ?? 0)),
@@ -172,6 +181,34 @@ class MemberGradeUserService
             'shipping_benefit_threshold' => $grade->shipping_benefit_threshold !== null ? (float) $grade->shipping_benefit_threshold : null,
             'shipping_benefit_threshold_formatted' => $grade->shipping_benefit_threshold !== null ? ecommerce_format_price((float) $grade->shipping_benefit_threshold) : null,
         ];
+    }
+
+    /**
+     * 등급 상시할인 규칙을 혜택 목록으로 만듭니다 — 기간이 끝난 규칙은 뺀다.
+     *
+     * @param  Collection|null  $rules  그 등급의 켜진 규칙 (정렬 순)
+     * @param  CarbonImmutable  $now  지금 (사이트 시간대)
+     * @return array<int, array{label: string, discount_type: string, value: float, value_formatted: string, conditional: bool}> 할인 혜택 (정률은 「5%」, 정액은 금액. conditional = 대상 상품·결제수단·수량 등 조건이 있음)
+     */
+    private function discountBenefits(?Collection $rules, CarbonImmutable $now): array
+    {
+        return ($rules ?? collect())
+            ->filter(function (GradeDiscountRule $rule) use ($now): bool {
+                $until = ((array) ($rule->conditions ?? []))['period']['to'] ?? null;
+
+                return (float) $rule->discount_value > 0
+                    && (empty($until) || $now->lte(CarbonImmutable::parse((string) $until, $now->getTimezone())));
+            })
+            ->map(fn (GradeDiscountRule $rule) => [
+                'label' => $rule->getLocalizedName(),
+                'discount_type' => $rule->discount_type === 'fixed' ? 'fixed' : 'rate',
+                'value' => (float) $rule->discount_value,
+                'value_formatted' => $rule->discount_type === 'fixed'
+                    ? ecommerce_format_price((float) $rule->discount_value)
+                    : (float) $rule->discount_value.'%',
+                'conditional' => array_filter(Arr::dot(Arr::except((array) ($rule->conditions ?? []), 'period')), fn ($v) => ! empty($v)) !== [],
+            ])
+            ->values()->all();
     }
 
     /**

@@ -138,7 +138,7 @@
                                         "name": "Icon",
                                         "props": {
                                             "name": "circle-info",
-                                            "className": "verificationnhnkcp:text-xl verificationnhnkcp:leading-none verificationnhnkcp:text-blue-600 verificationnhnkcp:dark:text-blue-400 verificationnhnkcp:flex-shrink-0 verificationnhnkcp:mt-0.5"
+                                            "className": "verificationnhnkcp:text-base verificationnhnkcp:text-blue-600 verificationnhnkcp:dark:text-blue-400 verificationnhnkcp:flex-shrink-0"
                                         }
                                     },
                                     {
@@ -185,7 +185,7 @@
                                         "name": "Icon",
                                         "props": {
                                             "name": "triangle-exclamation",
-                                            "className": "verificationnhnkcp:text-xl verificationnhnkcp:leading-none verificationnhnkcp:text-red-600 verificationnhnkcp:dark:text-red-400 verificationnhnkcp:flex-shrink-0 verificationnhnkcp:mt-0.5"
+                                            "className": "verificationnhnkcp:text-xl verificationnhnkcp:text-red-600 verificationnhnkcp:dark:text-red-400 verificationnhnkcp:flex-shrink-0"
                                         }
                                     },
                                     {
@@ -307,7 +307,7 @@
                                         "name": "Icon",
                                         "props": {
                                             "name": "triangle-exclamation",
-                                            "className": "verificationnhnkcp:text-xl verificationnhnkcp:leading-none verificationnhnkcp:text-amber-600 verificationnhnkcp:dark:text-amber-400 verificationnhnkcp:flex-shrink-0 verificationnhnkcp:mt-0.5"
+                                            "className": "verificationnhnkcp:text-xl verificationnhnkcp:text-amber-600 verificationnhnkcp:dark:text-amber-400 verificationnhnkcp:flex-shrink-0"
                                         }
                                     },
                                     {

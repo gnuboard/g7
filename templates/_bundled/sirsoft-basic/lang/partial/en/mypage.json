@@ -723,7 +723,9 @@
         "reason_grade_deleted": "Grade removed",
         "reason_lock_expired": "Lock expired",
         "reason_initial": "Initial grade",
-        "approval_note": "It changes after an administrator reviews it"
+        "approval_note": "It changes after an administrator reviews it",
+        "discount_benefit": "{{label}} {{value}} off",
+        "discount_benefit_conditional": "{{label}} {{value}} off (conditions apply)"
     },
     "statement": {
         "title": "Transaction statement",

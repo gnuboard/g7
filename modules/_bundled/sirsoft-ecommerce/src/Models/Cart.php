@@ -40,6 +40,13 @@ class Cart extends Model
     public ?array $priceChange = null;
 
     /**
+     * 이 줄에 붙은 판매가 할인 줄(계산 결과의 `sale_discounts`) — 저장하지 않는 응답 전용 값.
+     *
+     * @var array<int, array<string, mixed>>
+     */
+    public array $saleDiscountLines = [];
+
+    /**
      * 회원 관계
      *
      * @return BelongsTo 회원 모델과의 관계

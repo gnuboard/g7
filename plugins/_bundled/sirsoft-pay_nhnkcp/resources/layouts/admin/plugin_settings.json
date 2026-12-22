@@ -579,7 +579,7 @@
                                         "name": "Icon",
                                         "props": {
                                             "name": "triangle-exclamation",
-                                            "className": "paynhnkcp:text-xl paynhnkcp:leading-none paynhnkcp:text-red-600 paynhnkcp:dark:text-red-400 paynhnkcp:flex-shrink-0 paynhnkcp:mt-0.5"
+                                            "className": "paynhnkcp:text-xl paynhnkcp:text-red-600 paynhnkcp:dark:text-red-400 paynhnkcp:flex-shrink-0"
                                         }
                                     },
                                     {
@@ -701,7 +701,7 @@
                                         "name": "Icon",
                                         "props": {
                                             "name": "triangle-exclamation",
-                                            "className": "paynhnkcp:text-xl paynhnkcp:leading-none paynhnkcp:text-amber-600 paynhnkcp:dark:text-amber-400 paynhnkcp:flex-shrink-0 paynhnkcp:mt-0.5"
+                                            "className": "paynhnkcp:text-xl paynhnkcp:text-amber-600 paynhnkcp:dark:text-amber-400 paynhnkcp:flex-shrink-0"
                                         }
                                     },
                                     {
@@ -894,7 +894,7 @@
                                                         "name": "Icon",
                                                         "props": {
                                                             "name": "triangle-exclamation",
-                                                            "className": "paynhnkcp:text-xl paynhnkcp:leading-none paynhnkcp:text-amber-600 paynhnkcp:dark:text-amber-400 paynhnkcp:flex-shrink-0 paynhnkcp:mt-0.5"
+                                                            "className": "paynhnkcp:text-xl paynhnkcp:text-amber-600 paynhnkcp:dark:text-amber-400 paynhnkcp:flex-shrink-0"
                                                         }
                                                     },
                                                     {
@@ -2211,7 +2211,7 @@
                                         "name": "Icon",
                                         "props": {
                                             "name": "triangle-exclamation",
-                                            "className": "paynhnkcp:text-xl paynhnkcp:leading-none paynhnkcp:text-amber-600 paynhnkcp:dark:text-amber-400 paynhnkcp:flex-shrink-0 paynhnkcp:mt-0.5"
+                                            "className": "paynhnkcp:text-xl paynhnkcp:text-amber-600 paynhnkcp:dark:text-amber-400 paynhnkcp:flex-shrink-0"
                                         }
                                     },
                                     {

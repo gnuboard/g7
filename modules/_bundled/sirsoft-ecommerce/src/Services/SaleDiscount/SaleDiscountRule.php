@@ -155,8 +155,11 @@ final class SaleDiscountRule
             gradeExtraBasis: ($line['grade_extra_basis'] ?? self::BASIS_RATE) === self::BASIS_FIXED ? self::BASIS_FIXED : self::BASIS_RATE,
             gradeExtraAmount: (float) ($line['grade_extra_amount'] ?? 0),
             gradeExtraMax: isset($line['grade_extra_max']) && is_numeric($line['grade_extra_max']) ? (float) $line['grade_extra_max'] : null,
-            // 줄 방식을 되살려 재계산 스냅샷에도 그대로 남긴다
-            extra: isset($line['line_discount_type']) ? ['line_discount_type' => (string) $line['line_discount_type']] : [],
+            // 줄 방식·등급 이름을 되살려 재계산 스냅샷에도 그대로 남긴다
+            extra: array_filter([
+                'line_discount_type' => isset($line['line_discount_type']) ? (string) $line['line_discount_type'] : null,
+                'grade_name' => is_array($line['grade_name'] ?? null) ? $line['grade_name'] : null,
+            ], fn ($v) => $v !== null),
         );
     }
 }

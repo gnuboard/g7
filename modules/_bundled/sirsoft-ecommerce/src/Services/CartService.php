@@ -368,7 +368,7 @@ class CartService
     }
 
     /**
-     * 담을 때 단가와 지금 단가를 비교해 줄에 표시값을 답니다. 기록이 없던 줄은 지금 단가를 기록한다.
+     * 담을 때 단가와 지금 단가를 비교하고, 붙은 판매가 할인 줄을 함께 줄에 표시값으로 답니다. 기록이 없던 줄은 지금 단가를 기록한다.
      *
      * @param  array<int, Cart>  $carts  계산한 장바구니 줄 (계산 입력 순서)
      * @param  array  $items  계산 결과 줄
@@ -382,6 +382,7 @@ class CartService
             if ($item === null || $item->productOptionId !== (int) $cart->product_option_id) {
                 continue;
             }
+            $cart->saleDiscountLines = $item->saleDiscounts;
             $now = $this->saleUnitPriceOf($item);
             if ($cart->quoted_unit_price === null) {
                 $missing[$cart->id] = $now;

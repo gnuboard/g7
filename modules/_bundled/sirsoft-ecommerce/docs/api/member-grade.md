@@ -142,6 +142,7 @@ HTTP/1.1 200
 | pending | boolean | 운영자 승인을 기다리는 등급 변경이 있는지(화면 「승인 대기」 배지) |
 | next_evaluation_date | string | 다음 정기 산정일(사이트 날짜 `Y-m-d`) |
 | grades[] | array | 등급표(초대 전용 등급은 빼되, 본인이 속한 초대 전용 등급은 넣는다) — 행마다 `conditions`·`condition_logic`·`purchase_amount_min_formatted`(구매확정 금액 조건 하한, 기본 통화 표기) |
+| grade.discounts[]·grades[].discounts[] | array | 그 등급이 받는 상시할인(1.5.0) — `label`(규칙 이름)·`discount_type`(rate·fixed)·`value`·`value_formatted`(「5%」 또는 금액)·`conditional`(대상 상품·결제수단·최소 수량 등 조건이 있으면 true). 꺼진 규칙과 기간이 끝난 규칙은 뺀다 |
 
 **에러 응답**: 401(비회원) · 403(권한 없음).
 

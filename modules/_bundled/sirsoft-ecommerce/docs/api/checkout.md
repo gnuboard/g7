@@ -193,7 +193,7 @@ _단건 응답: `data` 객체의 필드 (`CheckoutDataService::buildResponseData
 | exhibition_discount_amount | integer | `0` | 이 줄의 기획전 할인액 |
 | grade_discount_amount | integer | `400` | 이 줄의 등급 상시할인액 |
 | sale_discount_amount | integer | `2400` | 위 세 할인의 합(판매가 할인 합계). 쿠폰은 이 할인 뒤 금액을 기준으로 계산한다 |
-| sale_discounts | array | `[{"kind":"timesale","rule_id":3,"rule_name":{"ko":"주말 세일"},"basis":"sale_price","value":8000,"amount":2000,"exclusive":false,"coupon_blocked":false}]` | 적용된 판매가 할인 내역. 줄마다 `kind`(timesale·exhibition·grade)·`rule_id`·`rule_name`·`grade_id`·`basis`·`value`·`grade_extra_rate`·`amount`·`exclusive`·`coupon_blocked`·`ends_at`·`line_discount_type`(타임세일 줄이 실제로 쓴 방식 price·rate·fixed — 같은 세일 안에서도 상품마다 다르다)(값이 없는 키는 빠진다) |
+| sale_discounts | array | `[{"kind":"timesale","rule_id":3,"rule_name":{"ko":"주말 세일"},"basis":"sale_price","value":8000,"amount":2000,"exclusive":false,"coupon_blocked":false}]` | 적용된 판매가 할인 내역. 줄마다 `kind`(timesale·exhibition·grade)·`rule_id`·`rule_name`·`grade_id`·`basis`·`value`·`grade_extra_rate`·`amount`·`exclusive`·`coupon_blocked`·`ends_at`·`line_discount_type`(타임세일 줄이 실제로 쓴 방식 price·rate·fixed — 같은 세일 안에서도 상품마다 다르다)·`grade_name`(등급이라서 받은 할인의 등급 이름, 다국어)·`badge_text`(타임세일 배지 문구, 다국어)(값이 없는 키는 빠진다). 상품 줄(`items[].sale_discounts`)은 화면용으로 `kind`·`label`·`grade_label`·`amount`·`amount_formatted`·`multi_currency_amount` 만 싣는다 |
 | coupon_blocked | boolean | `false` | 「쿠폰 사용 불가」 판매가 할인이 걸려 이 줄에 상품쿠폰을 쓸 수 없는지 |
 
 `calculation.summary` (`Summary::toArray()`):

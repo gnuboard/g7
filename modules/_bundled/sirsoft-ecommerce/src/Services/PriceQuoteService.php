@@ -4,6 +4,7 @@ namespace Modules\Sirsoft\Ecommerce\Services;
 
 use App\Extension\HookManager;
 use App\Helpers\TimezoneHelper;
+use App\Support\LocalizedValue;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
@@ -23,6 +24,7 @@ use Modules\Sirsoft\Ecommerce\Services\Calculation\CalculationReads;
 use Modules\Sirsoft\Ecommerce\Services\SaleDiscount\DiscountContext;
 use Modules\Sirsoft\Ecommerce\Services\SaleDiscount\SaleDiscountRule;
 use Modules\Sirsoft\Ecommerce\Support\BaseMoney;
+use Modules\Sirsoft\Ecommerce\Support\SaleDiscountLineLabel;
 
 /**
  * 목록·상세 가격 — 기본 옵션 1개만 사는 주문의 상품 금액.
@@ -141,6 +143,7 @@ class PriceQuoteService
      * 결제수단 조건 할인이 있으면 그 결제수단으로 살 때의 금액을 계산합니다.
      *
      * 어느 결제수단을 볼지는 기본 계산이 만난 조건에서 안다 — 확장이 더한 할인 규칙의 결제수단도 들어온다.
+     * 주문서가 내놓지 않는 수단(꺼진 수단, 입금 계좌가 없는 무통장입금)의 금액은 싣지 않는다.
      *
      * @param  CalculationInput  $input  1개 주문 입력
      * @param  array<int, CouponIssue>  $issues  상품가에 넣을 쿠폰
@@ -152,6 +155,11 @@ class PriceQuoteService
         $resolver = app(PaymentMethodResolver::class);
         $filter = app(CheckoutPaymentMethodFilter::class);
         $methods = array_filter($input->reads->paymentMethodHints(), fn (string $m) => $resolver->isOrderable($m) && $resolver->isCustomerSelectable($m));
+        $offered = $methods === [] ? [] : array_column(array_filter(
+            (array) (app(EcommerceSettingsService::class)->getPublicPaymentSettings()['payment_methods'] ?? []),
+            fn ($method) => is_array($method) && ! empty($method['is_active'])
+        ), 'id');
+        $methods = array_intersect($methods, $offered);
         $rows = [];
         foreach ($methods === [] ? [] : $filter->allowedFor(array_values($methods), $filter->currentCurrency()) as $method) {
             $try = clone $input;
@@ -346,29 +354,27 @@ class PriceQuoteService
     }
 
     /**
-     * 적용 규칙을 배지 목록으로 바꿉니다 (`{type, discount_display, discount_amount, label, ends_at, server_time}`).
+     * 적용 규칙을 배지 목록으로 바꿉니다 (`{type, discount_display, discount_amount, label, grade_label, badge_text, ends_at, server_time}`).
      *
      * 끝나는 시각이 있는 배지는 응답 순간의 서버 시각(`server_time`)을 함께 싣는다 — 상품 카드가 남은 시간을
      * 고객 기기 시계가 아니라 서버 시각으로 센다(상품 상세의 `server_time` 과 같은 기준).
      *
      * @param  array<int, array<string, mixed>>  $saleDiscounts  줄의 판매가 할인 기록
-     * @return array<int, array{type: string, discount_display: string, discount_amount: int|float, label: string, ends_at: string|null, server_time: string|null}> 배지
+     * @return array<int, array{type: string, discount_display: string, discount_amount: int|float, label: string, grade_label: string|null, badge_text: string|null, ends_at: string|null, server_time: string|null}> 배지
      */
     private function badges(array $saleDiscounts): array
     {
         $badges = [];
         foreach ($saleDiscounts as $entry) {
-            $name = $entry['rule_name'] ?? null;
-            $label = is_array($name)
-                ? (string) ($name[app()->getLocale()] ?? $name[config('app.fallback_locale')] ?? reset($name) ?: '')
-                : (string) ($name ?? '');
             $endsAt = $entry['ends_at'] ?? null;
             $badges[] = [
                 'type' => (string) $entry['kind'],
                 // 그 규칙의 1개 할인액과 보일 방식 — 정액이 들면 금액(amount), 아니면 율(rate)
                 'discount_display' => ($entry['basis'] ?? null) === SaleDiscountRule::BASIS_FIXED || ($entry['grade_extra_basis'] ?? null) === SaleDiscountRule::BASIS_FIXED ? 'amount' : 'rate',
                 'discount_amount' => BaseMoney::tidy($entry['amount'] ?? 0),
-                'label' => $label,
+                // 규칙 이름(label)과, 등급이라서 받은 할인이면 그 등급 이름(grade_label)
+                ...SaleDiscountLineLabel::of($entry),
+                'badge_text' => LocalizedValue::pick($entry['badge_text'] ?? null),
                 'ends_at' => $endsAt instanceof \DateTimeInterface ? $endsAt->format(DATE_ATOM) : ($endsAt !== null ? (string) $endsAt : null),
                 'server_time' => $endsAt !== null ? now()->toIso8601String() : null,
             ];

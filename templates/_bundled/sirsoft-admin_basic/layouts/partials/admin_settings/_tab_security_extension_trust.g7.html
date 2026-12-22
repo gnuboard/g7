@@ -14,7 +14,7 @@
     <!-- 서명 확인 불가 — 서버가 알려 준 방식이 none 일 때만 뜬다(값을 못 받았으면 띄우지 않는다). 옛 서버 응답(방식 없음)은 sodium 값으로 판정한다 -->
     <div data-ref="extension_trust_sodium_warning" data-if="{{extensionTrustKeys?.data?.signature_backend === 'none' || (extensionTrustKeys?.data?.signature_backend === undefined &amp;&amp; extensionTrustKeys?.data?.sodium_available === false)}}" class="alert-warning">
       <div class="flex gap-3">
-        <icon name="triangle-exclamation" class="text-xl text-yellow-700 dark:text-yellow-400 flex-shrink-0 mt-0.5" aria-hidden="true"/>
+        <icon name="triangle-exclamation" class="text-base text-yellow-700 dark:text-yellow-400 flex-shrink-0" aria-hidden="true"/>
         <p class="text-warning-soft">$t:admin.settings.security.extension_trust.sodium_missing</p>
       </div>
     </div>

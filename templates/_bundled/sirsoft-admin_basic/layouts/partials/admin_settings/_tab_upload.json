@@ -537,7 +537,7 @@
                                             "name": "Icon",
                                             "props": {
                                                 "name": "triangle-exclamation",
-                                                "className": "text-xl text-yellow-700 dark:text-yellow-400 flex-shrink-0 mt-0.5"
+                                                "className": "text-base text-yellow-700 dark:text-yellow-400 flex-shrink-0"
                                             }
                                         },
                                         {
@@ -727,7 +727,7 @@
                                             "name": "Icon",
                                             "props": {
                                                 "name": "circle-info",
-                                                "className": "text-xl flex-shrink-0 mt-0.5"
+                                                "className": "text-xl flex-shrink-0"
                                             }
                                         },
                                         {
@@ -3013,7 +3013,7 @@
                                             "name": "Icon",
                                             "props": {
                                                 "name": "circle-info",
-                                                "className": "text-xl flex-shrink-0 mt-0.5"
+                                                "className": "text-xl flex-shrink-0"
                                             }
                                         },
                                         {

@@ -27,6 +27,10 @@
 표에 없는 토큰은 `fa-status-…` 로 떨어져 오류 없이 빈 네모가 그려진다 — 어휘가 늘면 이 표에
 먼저 더한다. 다른 아이콘 세트를 쓰는 템플릿은 같은 토큰을 자기 글리프로 해석하면 된다.
 
+## 아이콘 크기와 글자 줄 맞춤
+
+`w-5 h-5` 처럼 상자 크기를 준 아이콘은 `src/styles/main.css` 의 공용 규칙이 글리프를 상자 가운데에 둔다. 아이콘에 `flex items-center` 를 직접 달아도 듣지 않는다(`.fas` 의 `display` 가 이긴다). 위 맞춤 줄(`items-start`)의 아이콘은 `size` 대신 `text-*` 크기와 첫 줄 가운데 여백을 쓴다 — 표는 `docs/rules/frontend-actions-binding.md` 「안내 문구 앞 아이콘」.
+
 <!-- @intent START -->
 세 분류(basic/composite/layout)는 "얼마나 많이 조합됐는가"로 나뉩니다 — basic 은 HTML 태그를
 그대로 래핑(`Div`→`<div>`)한 최소 단위, composite 는 basic 을 여러 개 조합해 UI 패턴을 캡슐화한

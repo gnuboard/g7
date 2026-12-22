@@ -23,12 +23,12 @@
       </div>
       <!-- 등록 화면 — 알림 종류는 저장할 때 생긴다 -->
       <div data-ref="notification_create_hint" data-if="{{!route.id &amp;&amp; _local.form?.notify_enabled === true}}" class="ecommerce:flex ecommerce:items-start ecommerce:gap-2 ecommerce:p-3 ecommerce:rounded-lg ecommerce:bg-blue-50 ecommerce:dark:bg-blue-900/20 ecommerce:border ecommerce:border-blue-100 ecommerce:dark:border-blue-800">
-        <icon name="circle-info" size="sm" class="ecommerce:text-blue-500 ecommerce:dark:text-blue-400 ecommerce:flex-shrink-0 ecommerce:mt-0.5"/>
+        <icon name="circle-info" class="ecommerce:text-xs ecommerce:text-blue-500 ecommerce:dark:text-blue-400 ecommerce:flex-shrink-0 ecommerce:mt-1"/>
         <span class="ecommerce:text-sm ecommerce:text-blue-700 ecommerce:dark:text-blue-300">$t:sirsoft-ecommerce.admin.promotion_coupon.form.hint.notification_save_first</span>
       </div>
       <!-- 수정 화면 — 저장한 알림을 켰지만 아직 저장하지 않은 상태 -->
       <div data-ref="notification_unsaved_hint" data-if="{{!!route.id &amp;&amp; _local.form?.notify_enabled === true &amp;&amp; coupon?.data?.notify_enabled !== true}}" class="ecommerce:flex ecommerce:items-start ecommerce:gap-2 ecommerce:p-3 ecommerce:rounded-lg ecommerce:bg-blue-50 ecommerce:dark:bg-blue-900/20 ecommerce:border ecommerce:border-blue-100 ecommerce:dark:border-blue-800">
-        <icon name="circle-info" size="sm" class="ecommerce:text-blue-500 ecommerce:dark:text-blue-400 ecommerce:flex-shrink-0 ecommerce:mt-0.5"/>
+        <icon name="circle-info" class="ecommerce:text-xs ecommerce:text-blue-500 ecommerce:dark:text-blue-400 ecommerce:flex-shrink-0 ecommerce:mt-1"/>
         <span class="ecommerce:text-sm ecommerce:text-blue-700 ecommerce:dark:text-blue-300">$t:sirsoft-ecommerce.admin.promotion_coupon.form.hint.notification_save_first</span>
       </div>
       <!-- 수정 화면 + 저장된 알림 켬 — 이 쿠폰의 알림 종류 카드. 마일리지 알림 카드와 같은 모양이다 -->

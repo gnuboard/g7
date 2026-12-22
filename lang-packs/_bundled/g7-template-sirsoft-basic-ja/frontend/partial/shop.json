@@ -610,7 +610,8 @@
     "confirm_message": "このクーポンをダウンロードしますか？",
     "fetch_failed": "クーポンリストの読み込みに失敗しました。",
     "download_all": "すべて受け取る",
-    "max_discount": "最大{{amount}}"
+    "max_discount": "最大{{amount}}",
+    "grade_only": "{{grades}} ランク限定"
   },
   "wishlist": {
     "title": "お気に入りリスト",
@@ -897,7 +898,13 @@
     "payment_price": "{{method}}でのお支払い時",
     "quantity_price": "{{count}}個購入時",
     "quantity_price_value": "1個あたり{{unit}}（合計{{total}}）",
-    "coupons_preselected": "割引が最も大きいクーポンを選択しました。別のクーポンに変更できます。"
+    "coupons_preselected": "割引が最も大きいクーポンを選択しました。別のクーポンに変更できます。",
+    "badge_grade_named": "{{grade}} 会員価格",
+    "grade_price_named": "{{grade}} 会員価格 {{price}}",
+    "line_grade": "{{grade}} ランク",
+    "summary_grade_named": "{{grade}} ランク割引",
+    "summary_grade_shipping_named": "{{grade}} 配送料特典",
+    "discount_lines_title": "適用された割引"
   },
   "time_sales": {
     "title": "タイムセール",

@@ -383,6 +383,13 @@ class CouponPriceMatrixTest extends ModuleTestCase
      */
     public function test_payment_method_rows_match_checkout_with_that_method(): void
     {
+        // 주문서가 두 수단을 내놓는 상점 — 신용카드 사용, 입금 계좌 있음
+        $settings = app(EcommerceSettingsService::class);
+        $settings->setSetting('order_settings.payment_methods', array_map(
+            fn (array $m) => ['is_active' => in_array($m['id'], ['card', 'dbank'], true) ? true : ($m['is_active'] ?? false)] + $m,
+            $settings->getSetting('order_settings.payment_methods', [])
+        ));
+        $settings->setSetting('order_settings.bank_accounts', [['bank_code' => '004', 'account_number' => '000-00', 'account_holder' => '상점', 'is_active' => true, 'is_default' => true]]);
         $member = $this->scenarioMember();
         [$product, $option] = $this->scenarioProduct(20000);
         $this->goldRule(['payment_methods' => ['dbank']]);

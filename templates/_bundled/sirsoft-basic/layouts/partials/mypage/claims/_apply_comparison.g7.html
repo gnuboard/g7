@@ -209,7 +209,7 @@ P3-① — adjustment.cancel_blocked 면 사유 + 안내를 이 자리에 남기
       </div>
       <!-- 환불 불가 (P3-①) — 재계산 환불액이 0원 아래로 내려가는 조합. 미리보기 거절 블록과 같은 마크업. -->
       <div data-if="{{_local.claimEstimate?.adjustment?.cancel_blocked === true}}" class="flex items-start gap-2 p-3 rounded-lg bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800" data-testid="claim-comparison-blocked">
-        <icon name="circle-exclamation" class="text-base text-red-600 dark:text-red-400 flex-shrink-0"/>
+        <icon name="circle-exclamation" class="text-base text-red-600 dark:text-red-400 flex-shrink-0 mt-0.5"/>
         <div class="min-w-0">
           <p class="text-sm text-red-700 dark:text-red-300">{{_local.claimEstimate?.adjustment?.cancel_blocked_reason ?? ''}}</p>
           <p class="text-xs text-red-700 dark:text-red-400 mt-1">$t:claim.apply.comparison.blocked_hint</p>

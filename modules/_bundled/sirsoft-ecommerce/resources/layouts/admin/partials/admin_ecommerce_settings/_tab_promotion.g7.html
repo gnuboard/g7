@@ -11,7 +11,7 @@
         <p class="ecommerce:text-xs ecommerce-text-muted">$t:sirsoft-ecommerce.admin.settings.promotion.birthday.field_hint</p>
         <!-- 후보가 없다 — 회원 항목에 날짜 유형 항목을 먼저 만들어야 한다 -->
         <div data-ref="promotion_birthday_no_candidates" data-if="{{settings !== undefined &amp;&amp; (_local.form?._meta?.birthday_field_candidates ?? settings?.data?._meta?.birthday_field_candidates ?? []).length === 0}}" class="ecommerce:flex ecommerce:items-start ecommerce:gap-2 ecommerce:p-3 ecommerce:rounded-lg ecommerce:bg-amber-50 ecommerce:dark:bg-amber-900/20 ecommerce:border ecommerce:border-amber-200 ecommerce:dark:border-amber-800">
-          <icon name="triangle-exclamation" size="sm" class="ecommerce:text-amber-500 ecommerce:dark:text-amber-400 ecommerce:flex-shrink-0 ecommerce:mt-0.5"/>
+          <icon name="triangle-exclamation" class="ecommerce:text-xs ecommerce:text-amber-500 ecommerce:dark:text-amber-400 ecommerce:flex-shrink-0 ecommerce:mt-1"/>
           <div class="ecommerce:flex ecommerce:flex-wrap ecommerce:items-center ecommerce:gap-2">
             <span class="ecommerce:text-sm ecommerce:text-amber-800 ecommerce:dark:text-amber-200">$t:sirsoft-ecommerce.admin.settings.promotion.birthday.no_candidates</span>
             <a data-ref="promotion_member_fields_link" href="/admin/settings?tab=member" class="ecommerce:text-sm ecommerce:font-medium ecommerce:text-amber-900 ecommerce:dark:text-amber-100 ecommerce:underline">$t:sirsoft-ecommerce.admin.settings.promotion.birthday.go_member_fields</a>

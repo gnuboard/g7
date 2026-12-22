@@ -1,5 +1,5 @@
 {
-    "comment": "상품 상세의 판매가 할인 가격 블록. 넓은 화면(_info_summary)과 좁은 화면(_price_mobile)이 같이 쓴다.\n     값은 전부 공개 상품 응답의 견적 키(`sale_price`·`sale_badges`·`grade_restriction`)이고 화면은 계산하지 않는다 — 할인 판정은\n     상세 화면의 계산값 `saleActive`·`saleRate`·`timesaleBadge`·`gradeLocked`·`gradeHidden` 이 한 곳에서 한다.\n     「내 등급가」 줄과 등급 배지는 로그인 회원 응답에만 실린다(S29) — 비회원·검색봇에게는 비회원 가격만 보인다.\n     카운트다운이 0 이 되면 「타임세일이 끝났어요」 를 세우고 상품을 다시 받아 원래 가격으로 그린다(V9).\n     상품에서 상품으로 옮겨 가도 _local 은 남는다 — 종료 안내는 상품 ID 와 끝난 세일의 끝 시각, 알림 신청 상태는\n     세일 ID 로 구분해 다른 상품이나 바로 이어지는 다음 세일에 번지지 않게 한다.",
+    "comment": "상품 상세의 판매가 할인 가격 블록. 넓은 화면(_info_summary)과 좁은 화면(_price_mobile)이 같이 쓴다.\n     값은 전부 공개 상품 응답의 견적 키(`sale_price`·`sale_badges`·`grade_restriction`)이고 화면은 계산하지 않는다 — 할인 판정은\n     상세 화면의 계산값 `saleActive`·`saleRate`·`timesaleBadge`·`gradeLocked`·`gradeHidden` 이 한 곳에서 한다.\n     「○○ 회원가」 줄과 등급 이름은 로그인 회원 응답에만 실린다(S29) — 비회원·검색봇에게는 비회원 가격만 보인다.\n     카운트다운이 0 이 되면 「타임세일이 끝났어요」 를 세우고 상품을 다시 받아 원래 가격으로 그린다(V9).\n     상품에서 상품으로 옮겨 가도 _local 은 남는다 — 종료 안내는 상품 ID 와 끝난 세일의 끝 시각, 알림 신청 상태는\n     세일 ID 로 구분해 다른 상품이나 바로 이어지는 다음 세일에 번지지 않게 한다.",
     "meta": {
         "is_partial": true,
         "description": "판매가 할인 가격·배지·타임세일 카운트다운·등급 전용 안내 (상품 상세)"
@@ -127,9 +127,9 @@
                     },
                     "props": {
                         "data-testid": "product-sale-badge",
-                        "className": "{{saleBadge.type === 'timesale' ? 'inline-flex items-center max-w-32 truncate px-1.5 py-0.5 rounded text-xs font-semibold bg-red-50 dark:bg-red-900/30 text-red-700 dark:text-red-300' : saleBadge.type === 'grade' ? 'inline-flex items-center max-w-32 truncate px-1.5 py-0.5 rounded text-xs font-semibold bg-amber-50 dark:bg-amber-900/30 text-amber-800 dark:text-amber-300' : 'inline-flex items-center max-w-32 truncate px-1.5 py-0.5 rounded text-xs font-semibold bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300'}}"
+                        "className": "{{saleBadge.type === 'timesale' ? 'inline-flex items-center max-w-full wrap-anywhere px-1.5 py-0.5 rounded text-xs font-semibold bg-red-50 dark:bg-red-900/30 text-red-700 dark:text-red-300' : saleBadge.type === 'grade' ? 'inline-flex items-center max-w-full wrap-anywhere px-1.5 py-0.5 rounded text-xs font-semibold bg-amber-50 dark:bg-amber-900/30 text-amber-800 dark:text-amber-300' : 'inline-flex items-center max-w-full wrap-anywhere px-1.5 py-0.5 rounded text-xs font-semibold bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300'}}"
                     },
-                    "text": "{{saleBadge.type === 'timesale' ? $t('shop.sale.badge_timesale') : (saleBadge.label || (saleBadge.type === 'grade' ? $t('shop.sale.badge_grade') : $t('shop.sale.badge_exhibition')))}}"
+                    "text": "{{saleBadge.type === 'grade' ? (saleBadge.grade_label ? $t('shop.sale.badge_grade_named', { grade: saleBadge.grade_label }) : (saleBadge.label || $t('shop.sale.badge_grade'))) : ((saleBadge.type === 'timesale' ? (saleBadge.badge_text || $t('shop.sale.badge_timesale')) : (saleBadge.label || $t('shop.sale.badge_exhibition'))) + (saleBadge.grade_label ? ' · ' + $t('shop.sale.line_grade', { grade: saleBadge.grade_label }) : ''))}}"
                 }
             ]
         },
@@ -198,15 +198,58 @@
             ]
         },
         {
-            "comment": "내 등급가 안내 — 등급 상시할인이 들어간 가격일 때만(로그인 회원 응답에만 등급 배지가 실린다, S29)",
+            "comment": "내 등급가 안내 — 등급이라서 받은 할인(등급 상시할인·기획전 등급 줄·타임세일 등급 추가)이 들어간 가격일 때만. 등급 이름은 로그인 회원 응답에만 실린다(S29)",
             "type": "basic",
             "name": "P",
-            "if": "{{_computed.saleActive && (product.data?.sale_badges ?? []).some(b => b.type === 'grade')}}",
+            "if": "{{_computed.saleActive && (product.data?.sale_badges ?? []).some(b => !!b.grade_label)}}",
             "props": {
                 "data-testid": "product-grade-price-note",
                 "className": "text-sm font-medium text-amber-800 dark:text-amber-300"
             },
-            "text": "$t:shop.sale.grade_price_note|label={{(product.data?.sale_badges ?? []).find(b => b.type === 'grade')?.label || $t('shop.sale.badge_grade')}}"
+            "text": "$t:shop.sale.grade_price_named|grade={{(product.data?.sale_badges ?? []).find(b => !!b.grade_label)?.grade_label ?? ''}}|price={{product.data?.multi_currency_sale_price?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? product.data?.sale_price_formatted ?? ''}}"
+        },
+        {
+            "comment": "할인 내역 — 어느 할인이 얼마인지 이름과 1개 할인액을 한 줄씩(타임세일·기획전·등급). 값은 응답 sale_badges[] 그대로다",
+            "type": "basic",
+            "name": "Ul",
+            "if": "{{_computed.saleActive && (product.data?.sale_badges ?? []).length > 0}}",
+            "props": {
+                "data-testid": "product-sale-lines",
+                "aria-label": "$t:shop.sale.discount_lines_title",
+                "className": "space-y-1"
+            },
+            "children": [
+                {
+                    "type": "basic",
+                    "name": "Li",
+                    "iteration": {
+                        "source": "{{product.data?.sale_badges ?? []}}",
+                        "item_var": "saleLine"
+                    },
+                    "props": {
+                        "data-testid": "product-sale-line",
+                        "className": "flex items-start justify-between gap-3 text-sm"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "props": {
+                                "className": "min-w-0 wrap-anywhere text-gray-600 dark:text-gray-400"
+                            },
+                            "text": "{{(saleLine.type === 'timesale' ? (saleLine.badge_text || $t('shop.sale.badge_timesale')) : saleLine.type === 'exhibition' ? $t('shop.sale.summary_exhibition') : (saleLine.grade_label ? $t('shop.sale.summary_grade_named', { grade: saleLine.grade_label }) : $t('shop.sale.summary_grade'))) + (saleLine.label ? ' · ' + saleLine.label : '') + (saleLine.type !== 'grade' && saleLine.grade_label ? ' (' + $t('shop.sale.line_grade', { grade: saleLine.grade_label }) + ')' : '')}}"
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "props": {
+                                "className": "shrink-0 font-medium text-red-600 dark:text-red-400"
+                            },
+                            "text": "-{{saleLine.multi_currency_discount_amount?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? saleLine.discount_amount_formatted ?? ''}}"
+                        }
+                    ]
+                }
+            ]
         },
         {
             "comment": "진행 예정 타임세일 — 시작 알림 신청/취소 (회원만, 예정일 때만. 진행·종료면 버튼 없음)",
@@ -350,8 +393,7 @@
                     "name": "Icon",
                     "props": {
                         "name": "lock",
-                        "size": "sm",
-                        "className": "mt-0.5 shrink-0 text-gray-700 dark:text-gray-300"
+                        "className": "text-sm shrink-0 text-gray-700 dark:text-gray-300 mt-[3px]"
                     }
                 },
                 {

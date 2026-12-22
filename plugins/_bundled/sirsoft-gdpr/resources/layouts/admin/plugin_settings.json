@@ -2211,7 +2211,7 @@
                                                                                 "props": {
                                                                                     "name": "sliders",
                                                                                     "size": "sm",
-                                                                                    "className": "gdpr:text-emerald-600 gdpr:dark:text-emerald-400"
+                                                                                    "className": "gdpr:mb-1 gdpr:text-emerald-600 gdpr:dark:text-emerald-400"
                                                                                 }
                                                                             },
                                                                             {
@@ -2221,7 +2221,7 @@
                                                                                 "props": {
                                                                                     "name": "chart-line",
                                                                                     "size": "sm",
-                                                                                    "className": "gdpr:text-blue-600 gdpr:dark:text-blue-300"
+                                                                                    "className": "gdpr:mb-1 gdpr:text-blue-600 gdpr:dark:text-blue-300"
                                                                                 }
                                                                             },
                                                                             {
@@ -2231,7 +2231,7 @@
                                                                                 "props": {
                                                                                     "name": "bullhorn",
                                                                                     "size": "sm",
-                                                                                    "className": "gdpr:text-purple-600 gdpr:dark:text-purple-300"
+                                                                                    "className": "gdpr:mb-1 gdpr:text-purple-600 gdpr:dark:text-purple-300"
                                                                                 }
                                                                             },
                                                                             {
@@ -2435,7 +2435,7 @@
                                                                         "props": {
                                                                             "name": "hard-drive",
                                                                             "size": "sm",
-                                                                            "className": "gdpr:text-sky-600 gdpr-locked-icon"
+                                                                            "className": "gdpr:mb-1 gdpr:text-sky-600 gdpr-locked-icon"
                                                                         }
                                                                     },
                                                                     {
@@ -2654,7 +2654,7 @@
                                                                         "props": {
                                                                             "name": "clock-rotate-left",
                                                                             "size": "sm",
-                                                                            "className": "gdpr:text-amber-700 gdpr:dark:text-amber-400"
+                                                                            "className": "gdpr:mb-1 gdpr:text-amber-700 gdpr:dark:text-amber-400"
                                                                         }
                                                                     },
                                                                     {
@@ -2873,7 +2873,7 @@
                                                                         "props": {
                                                                             "name": "cookie-bite",
                                                                             "size": "sm",
-                                                                            "className": "gdpr:text-rose-600 gdpr:dark:text-rose-300"
+                                                                            "className": "gdpr:mb-1 gdpr:text-rose-600 gdpr:dark:text-rose-300"
                                                                         }
                                                                     },
                                                                     {

@@ -796,7 +796,7 @@
                                                         "name": "Icon",
                                                         "props": {
                                                             "name": "{{_local.testResult?.ok ? 'circle-check' : 'triangle-exclamation'}}",
-                                                            "className": "sl:flex-shrink-0"
+                                                            "className": "sl:flex-shrink-0 sl:self-start sl:mt-[3px]"
                                                         }
                                                     },
                                                     {

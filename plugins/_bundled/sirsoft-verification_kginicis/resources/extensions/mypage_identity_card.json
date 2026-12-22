@@ -241,7 +241,7 @@
                                     "name": "Icon",
                                     "props": {
                                         "name": "circle-info",
-                                        "className": "verificationkginicis:text-xl verificationkginicis:leading-none verificationkginicis:text-gray-500 verificationkginicis:dark:text-gray-500 verificationkginicis:flex-shrink-0 verificationkginicis:mt-0.5"
+                                        "className": "verificationkginicis:text-xl verificationkginicis:text-gray-500 verificationkginicis:dark:text-gray-500 verificationkginicis:flex-shrink-0"
                                     }
                                 },
                                 {

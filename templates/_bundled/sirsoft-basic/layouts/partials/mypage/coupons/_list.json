@@ -253,6 +253,21 @@
                                                 {
                                                     "type": "basic",
                                                     "name": "Span",
+                                                    "if": "{{(issue.coupon?.target_grade_names ?? []).length > 0}}",
+                                                    "props": {
+                                                        "className": "mx-1 text-gray-300 dark:text-gray-600"
+                                                    },
+                                                    "text": "·"
+                                                },
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Span",
+                                                    "if": "{{(issue.coupon?.target_grade_names ?? []).length > 0}}",
+                                                    "text": "$t:shop.coupon_download.grade_only|grades={{(issue.coupon?.target_grade_names ?? []).join(', ')}}"
+                                                },
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Span",
                                                     "if": "{{issue.coupon?.is_combinable}}",
                                                     "props": {
                                                         "className": "mx-1 text-gray-300 dark:text-gray-600"

@@ -613,7 +613,8 @@
     "confirm_title": "쿠폰 다운로드",
     "confirm_message": "이 쿠폰을 다운로드하시겠습니까?",
     "fetch_failed": "쿠폰 목록을 불러오는데 실패했습니다.",
-    "download_all": "모두 받기"
+    "download_all": "모두 받기",
+    "grade_only": "{{grades}} 등급 전용"
   },
   "wishlist": {
     "title": "찜 목록",
@@ -897,7 +898,13 @@
     "payment_price": "{{method}} 결제 시",
     "quantity_price": "{{count}}개 구매 시",
     "quantity_price_value": "개당 {{unit}} (총 {{total}})",
-    "coupons_preselected": "할인이 가장 큰 쿠폰을 골라 두었어요. 다른 쿠폰으로 바꿀 수 있어요."
+    "coupons_preselected": "할인이 가장 큰 쿠폰을 골라 두었어요. 다른 쿠폰으로 바꿀 수 있어요.",
+    "badge_grade_named": "{{grade}} 회원가",
+    "grade_price_named": "{{grade}} 회원가 {{price}}",
+    "line_grade": "{{grade}} 등급",
+    "summary_grade_named": "{{grade}} 등급 할인",
+    "summary_grade_shipping_named": "{{grade}} 배송비 혜택",
+    "discount_lines_title": "적용된 할인"
   },
   "time_sales": {
     "title": "타임세일",

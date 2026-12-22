@@ -139,7 +139,7 @@
                             "name": "Icon",
                             "props": {
                                 "name": "triangle-exclamation",
-                                "className": "ecommerce:text-xl ecommerce:text-red-600 ecommerce:dark:text-red-400 ecommerce:flex-shrink-0 ecommerce:mt-0.5"
+                                "className": "ecommerce:text-xl ecommerce:text-red-600 ecommerce:dark:text-red-400 ecommerce:flex-shrink-0"
                             }
                         },
                         {
@@ -344,7 +344,7 @@
                                                 "type": "text",
                                                 "name": "slug",
                                                 "placeholder": "$t:sirsoft-ecommerce.admin.brand.form.slug_placeholder",
-                                                "readonly": "{{_global.panelMode === 'edit'}}",
+                                                "readOnly": "{{_global.panelMode === 'edit'}}",
                                                 "disabled": "{{_global.panelMode === 'edit' && brands?.data?.abilities?.can_update !== true}}",
                                                 "className": "{{_global.panelMode === 'edit' ? 'ecommerce-input-readonly ecommerce:font-mono' : 'ecommerce:font-mono'}}"
                                             }

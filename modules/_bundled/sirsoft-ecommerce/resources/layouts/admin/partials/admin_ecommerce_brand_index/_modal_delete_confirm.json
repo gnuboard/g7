@@ -167,7 +167,7 @@
                                             "type": "basic",
                                             "name": "Div",
                                             "props": {
-                                                "className": "ecommerce:flex-shrink-0 ecommerce:mt-0.5"
+                                                "className": "ecommerce:flex-shrink-0"
                                             },
                                             "children": [
                                                 {

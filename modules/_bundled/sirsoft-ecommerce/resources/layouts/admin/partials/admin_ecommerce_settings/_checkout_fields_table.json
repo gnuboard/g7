@@ -133,8 +133,7 @@
                     "name": "Icon",
                     "props": {
                         "name": "lock",
-                        "size": "sm",
-                        "className": "ecommerce:mt-0.5 ecommerce:flex-shrink-0"
+                        "className": "ecommerce:text-[10px] ecommerce:flex-shrink-0 ecommerce:mt-[3px]"
                     }
                 },
                 {

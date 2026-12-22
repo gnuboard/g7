@@ -112,13 +112,13 @@
       <div data-ref="notif_definitions_list">
         <div data-each="def, defIdx in {{notificationDefinitions?.data?.data ?? []}}" class="admin-card mb-3">
           <div class="flex-start gap-3">
-            <div class="flex-shrink-0 pt-0.5">
-              <button type="button" aria-label="{{(_local.expandedNotifications ?? {})[def.id] ? '$t:common.collapse' : '$t:common.expand'}}" aria-expanded="{{!!(_local.expandedNotifications ?? {})[def.id]}}" class="p-1.5 rounded-md text-gray-500 hover:text-gray-600 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors">
+            <div class="flex-shrink-0">
+              <button type="button" aria-label="{{(_local.expandedNotifications ?? {})[def.id] ? '$t:common.collapse' : '$t:common.expand'}}" aria-expanded="{{!!(_local.expandedNotifications ?? {})[def.id]}}" class="flex items-center p-1.5 rounded-md text-gray-500 hover:text-gray-600 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors">
                 <on type="click">
                   <!-- 카드 펼치기/접기 — 펼친 카드를 id 를 키로 한 객체에 모아 여러 개를 동시에 펼 수 있다. -->
                   <set-state target="local" expandedNotifications="{{Object.assign({}, _local.expandedNotifications ?? {}, {[def.id]: !(_local.expandedNotifications ?? {})[def.id]})}}"/>
                 </on>
-                <icon name="{{(_local.expandedNotifications ?? {})[def.id] ? 'fa-solid fa-chevron-up' : 'fa-solid fa-chevron-down'}}" size="sm"/>
+                <icon name="{{(_local.expandedNotifications ?? {})[def.id] ? 'fa-solid fa-chevron-up' : 'fa-solid fa-chevron-down'}}" class="text-xs"/>
               </button>
             </div>
             <div class="flex-1 min-w-0">

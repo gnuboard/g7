@@ -33,7 +33,7 @@
     </div>
     <div data-ref="validation_error" data-if="{{_global.formErrors}}" class="alert-danger">
       <div class="flex gap-3">
-        <icon name="triangle-exclamation" size="lg" class="text-red-600 dark:text-red-400 flex-shrink-0 mt-0.5"/>
+        <icon name="triangle-exclamation" class="text-base text-red-600 dark:text-red-400 flex-shrink-0 mt-0.5"/>
         <div>
           <h3 class="text-error-strong">$t:admin.menus.form.validation_error</h3>
           <p data-if="{{typeof _global.formErrors === 'string'}}" class="text-error-soft mt-2">{{_global.formErrors}}</p>

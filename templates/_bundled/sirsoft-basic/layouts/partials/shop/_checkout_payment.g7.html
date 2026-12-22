@@ -74,12 +74,12 @@
     </grid>
     <!-- 결제수단 조건 할인이 붙었다 (V8) — 「무통장입금 결제 시 500원 추가 할인」. 서버가 고른 결제수단으로 다시 계산한 값이라 지금 고른 수단과 같을 때만 보인다 -->
     <p data-if="{{(checkoutData?.data?.payment_method_discount?.amount ?? 0) > 0 &amp;&amp; checkoutData?.data?.payment_method_discount?.payment_method === _computed.selectedPaymentMethod}}" data-ref="checkout_payment_method_discount" class="mb-2 flex items-start gap-1.5 text-sm font-medium text-red-600 dark:text-red-400">
-      <icon name="tag" size="sm" class="mt-0.5 shrink-0"/>
+      <icon name="tag" class="text-xs shrink-0 mt-1"/>
       <span>$t:shop.sale.payment_method_discount|method={{$localized((_computed.selectablePaymentMethods ?? []).find(m => m.id === _computed.selectedPaymentMethod)?._cached_name) ?? _computed.selectedPaymentMethod}}|amount={{checkoutData?.data?.payment_method_discount?.amount_formatted ?? ''}}</span>
     </p>
     <!-- 결제수단 조건 안내 — 결제수단을 조건으로 쓰는 판매가 할인·자동 적용 쿠폰이 있으면 「결제수단을 바꾸면 할인이 달라질 수 있다」 를 알린다 -->
     <p data-if="{{checkoutData?.data?.calculation?.metadata?.payment_method_affects_price === true}}" data-ref="checkout_payment_affects_price" class="mb-4 flex items-start gap-1.5 text-sm text-blue-700 dark:text-blue-300">
-      <icon name="circle-info" size="sm" class="mt-0.5 shrink-0"/>
+      <icon name="circle-info" class="text-xs shrink-0 mt-1"/>
       <span>$t:shop.sale.payment_affects_price</span>
     </p>
     <!-- 고를 결제수단이 하나도 없을 때 안내 — 서버가 주문을 받을 수 없는 수단(입금 계좌가 없는 무통장입금 등)을 걸러

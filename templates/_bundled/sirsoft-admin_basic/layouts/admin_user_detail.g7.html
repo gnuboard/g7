@@ -123,7 +123,7 @@
       </tab-navigation-scroll>
       <div data-ref="user_api_error" data-if="{{_dataSourceErrors?.user}}" class="alert-danger">
         <div class="flex-center gap-3">
-          <icon name="triangle-exclamation" class="text-xl text-red-600 dark:text-red-400 flex-shrink-0"/>
+          <icon name="triangle-exclamation" class="text-xl text-red-600 dark:text-red-400 flex-shrink-0 self-start"/>
           <div>
             <h3 class="text-error-strong">$t:admin.users.detail.error_loading_user</h3>
             <p class="text-error-soft mt-1">{{_dataSourceErrors?.user?.message ?? '$t:common.error_occurred'}}</p>

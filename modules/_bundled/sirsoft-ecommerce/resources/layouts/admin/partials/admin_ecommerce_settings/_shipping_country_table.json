@@ -212,7 +212,7 @@
                                                     ],
                                                     "props": {
                                                         "type": "button",
-                                                        "className": "ecommerce:p-1 ecommerce:text-gray-500 ecommerce:dark:text-gray-500 ecommerce:hover:text-red-600 ecommerce:dark:hover:text-red-400 ecommerce:transition-colors ecommerce:disabled:opacity-50 ecommerce:disabled:cursor-not-allowed",
+                                                        "className": "ecommerce:inline-flex ecommerce:items-center ecommerce:align-middle ecommerce:p-1 ecommerce:text-gray-500 ecommerce:dark:text-gray-500 ecommerce:hover:text-red-600 ecommerce:dark:hover:text-red-400 ecommerce:transition-colors ecommerce:disabled:opacity-50 ecommerce:disabled:cursor-not-allowed",
                                                         "title": "$t:common.delete",
                                                         "disabled": "{{_computed.isReadOnly || !(_local.form?.shipping?.international_shipping_enabled ?? false)}}"
                                                     },

@@ -38,6 +38,9 @@ class OrderItemSaleDiscountFieldsTest extends ModuleTestCase
             'grade_discount_amount' => 300,
             'sale_discount_amount' => 1800,
             'final_amount' => 8200,
+            'sale_discounts' => [
+                ['kind' => 'grade', 'rule_name' => ['ko' => '우대 할인'], 'grade_name' => ['ko' => '골드'], 'amount' => 300],
+            ],
         ]];
 
         $row = CheckoutItemResource::collectionFromArray($items, $calculation)[0];
@@ -47,6 +50,10 @@ class OrderItemSaleDiscountFieldsTest extends ModuleTestCase
         $this->assertSame(300, (int) $row['grade_discount_amount']);
         $this->assertSame(1800, (int) $row['sale_discount_amount']);
         $this->assertArrayHasKey('sale_discount_formatted', $row);
+        $line = $row['sale_discounts'][0];
+        $this->assertSame(['grade', '우대 할인', '골드'], [$line['kind'], $line['label'], $line['grade_label']], '어느 할인인지 이름으로 싣는다');
+        $this->assertSame(300, (int) $line['amount']);
+        $this->assertStringContainsString('300', $line['amount_formatted']);
     }
 
     /**

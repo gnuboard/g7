@@ -132,6 +132,29 @@ describe('ProductCard 판매가 할인 표시', () => {
   });
 
   /**
+   * @scenario case=product_card_sale_price_08c
+   *
+   * @effects product_card_sale_price_08c
+   */
+  it('배지 — 등급이라서 받은 할인은 등급 이름을 보이고, 타임세일은 운영자 문구를 먼저 쓴다', () => {
+    const { container } = draw({
+      sale_price: 8000,
+      sale_price_formatted: '8,000원',
+      sale_badges: [
+        { type: 'timesale', label: '새벽 세일', badge_text: '새벽특가', grade_label: null, ends_at: null },
+        { type: 'exhibition', label: '봄 기획전', grade_label: '골드', ends_at: null },
+        { type: 'grade', label: '우대 할인', grade_label: '골드', ends_at: null },
+      ],
+    });
+    const badges = [...container.querySelectorAll('[data-sale-badge]')];
+    expect(badges[0].textContent).toBe('새벽특가');
+    expect(badges[1].textContent).toBe('봄 기획전 · shop.sale.line_grade:{"grade":"골드"}');
+    expect(badges[2].textContent).toBe('shop.sale.badge_grade_named:{"grade":"골드"}');
+    // 이름이 길어도 잘라 숨기지 않고 줄을 바꾼다
+    badges.forEach((b) => expect(b.className).not.toContain('truncate'));
+  });
+
+  /**
    * @scenario case=product_card_sale_price_08b
    *
    * @effects product_card_sale_price_08b

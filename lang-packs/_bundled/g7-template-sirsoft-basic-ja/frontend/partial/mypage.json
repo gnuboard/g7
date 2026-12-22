@@ -710,7 +710,9 @@
     "reason_grade_deleted": "ランク削除",
     "reason_lock_expired": "固定解除",
     "reason_initial": "最初のランク",
-    "approval_note": "管理者の確認後に変わります"
+    "approval_note": "管理者の確認後に変わります",
+    "discount_benefit": "{{label}} {{value}} 割引",
+    "discount_benefit_conditional": "{{label}} {{value}} 割引（条件あり）"
   },
   "statement": {
     "title": "取引明細書",

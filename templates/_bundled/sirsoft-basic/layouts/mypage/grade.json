@@ -217,13 +217,26 @@
                                                 "text": "{{memberGrade?.data?.grade?.benefit_text}}"
                                             },
                                             {
-                                                "comment": "혜택 칩 — 추가 적립·배송비",
+                                                "comment": "혜택 칩 — 상시할인·추가 적립·배송비",
                                                 "type": "basic",
                                                 "name": "Div",
                                                 "props": {
                                                     "className": "mt-3 flex flex-wrap gap-2"
                                                 },
                                                 "children": [
+                                                    {
+                                                        "type": "basic",
+                                                        "name": "Span",
+                                                        "iteration": {
+                                                            "source": "{{memberGrade?.data?.grade?.discounts ?? []}}",
+                                                            "item_var": "gradeDiscount"
+                                                        },
+                                                        "props": {
+                                                            "data-testid": "my-grade-discount",
+                                                            "className": "inline-flex items-center max-w-full px-2 py-1 rounded bg-gray-100 dark:bg-gray-700 text-xs text-gray-800 dark:text-gray-200 wrap-anywhere"
+                                                        },
+                                                        "text": "{{$t(gradeDiscount.conditional ? 'mypage.grade.discount_benefit_conditional' : 'mypage.grade.discount_benefit', { label: gradeDiscount.label, value: gradeDiscount.value_formatted })}}"
+                                                    },
                                                     {
                                                         "type": "basic",
                                                         "name": "Span",
@@ -479,8 +492,7 @@
                                                 "name": "Icon",
                                                 "props": {
                                                     "name": "triangle-exclamation",
-                                                    "size": "sm",
-                                                    "className": "mt-0.5 shrink-0 text-amber-600 dark:text-amber-400"
+                                                    "className": "text-sm shrink-0 text-amber-600 dark:text-amber-400 mt-[3px]"
                                                 }
                                             },
                                             {
@@ -671,7 +683,7 @@
                                                                                 "props": {
                                                                                     "className": "py-2 text-gray-700 dark:text-gray-300 break-words"
                                                                                 },
-                                                                                "text": "{{[gradeRow.benefit_text, (gradeRow.earn_bonus_value ?? 0) > 0 ? (gradeRow.earn_bonus_type === 'percent' ? $t('mypage.grade.earn_bonus_rate', { value: gradeRow.earn_bonus_value }) : $t('mypage.grade.earn_bonus_fixed', { value: gradeRow.earn_bonus_value_formatted ?? '' })) : null, gradeRow.shipping_benefit_type === 'free' ? $t('mypage.grade.shipping_free') : gradeRow.shipping_benefit_type === 'threshold' ? $t('mypage.grade.shipping_threshold', { amount: gradeRow.shipping_benefit_threshold_formatted ?? '' }) : null].filter(Boolean).join(' · ') || '-'}}"
+                                                                                "text": "{{[gradeRow.benefit_text, ...(gradeRow.discounts ?? []).map(d => $t(d.conditional ? 'mypage.grade.discount_benefit_conditional' : 'mypage.grade.discount_benefit', { label: d.label, value: d.value_formatted })), (gradeRow.earn_bonus_value ?? 0) > 0 ? (gradeRow.earn_bonus_type === 'percent' ? $t('mypage.grade.earn_bonus_rate', { value: gradeRow.earn_bonus_value }) : $t('mypage.grade.earn_bonus_fixed', { value: gradeRow.earn_bonus_value_formatted ?? '' })) : null, gradeRow.shipping_benefit_type === 'free' ? $t('mypage.grade.shipping_free') : gradeRow.shipping_benefit_type === 'threshold' ? $t('mypage.grade.shipping_threshold', { amount: gradeRow.shipping_benefit_threshold_formatted ?? '' }) : null].filter(Boolean).join(' · ') || '-'}}"
                                                                             }
                                                                         ]
                                                                     }

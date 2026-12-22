@@ -624,7 +624,8 @@
     "confirm_title": "Download Coupon",
     "confirm_message": "Would you like to download this coupon?",
     "fetch_failed": "Failed to load coupon list.",
-    "download_all": "Download all"
+    "download_all": "Download all",
+    "grade_only": "{{grades}} grade only"
   },
   "wishlist": {
     "title": "Wishlist",
@@ -910,7 +911,13 @@
     "payment_price": "Pay with {{method}}",
     "quantity_price": "Buy {{count}}",
     "quantity_price_value": "{{unit}} each ({{total}} total)",
-    "coupons_preselected": "We selected the coupons with the largest discount. You can change them."
+    "coupons_preselected": "We selected the coupons with the largest discount. You can change them.",
+    "badge_grade_named": "{{grade}} price",
+    "grade_price_named": "{{grade}} member price {{price}}",
+    "line_grade": "{{grade}} grade",
+    "summary_grade_named": "{{grade}} grade discount",
+    "summary_grade_shipping_named": "{{grade}} shipping benefit",
+    "discount_lines_title": "Applied discounts"
   },
   "time_sales": {
     "title": "Time Sales",

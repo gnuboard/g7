@@ -142,7 +142,7 @@
                                 "props": {
                                     "data-drag-handle": true,
                                     "aria-hidden": "true",
-                                    "className": "ecommerce:cursor-grab ecommerce:text-gray-400 ecommerce:hover:text-gray-600 ecommerce:dark:text-gray-500 ecommerce:dark:hover:text-gray-300"
+                                    "className": "ecommerce:flex ecommerce:items-center ecommerce:cursor-grab ecommerce:text-gray-400 ecommerce:hover:text-gray-600 ecommerce:dark:text-gray-500 ecommerce:dark:hover:text-gray-300"
                                 },
                                 "children": [
                                     {

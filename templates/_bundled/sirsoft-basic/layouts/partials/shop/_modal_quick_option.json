@@ -54,8 +54,7 @@
                     "name": "Icon",
                     "props": {
                         "name": "triangle-exclamation",
-                        "size": "sm",
-                        "className": "text-red-500 dark:text-red-400 mt-0.5 shrink-0"
+                        "className": "text-sm text-red-500 dark:text-red-400 shrink-0 mt-[3px]"
                     }
                 },
                 {

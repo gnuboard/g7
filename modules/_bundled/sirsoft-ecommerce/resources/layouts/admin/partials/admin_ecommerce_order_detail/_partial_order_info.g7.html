@@ -160,7 +160,7 @@
                   <!-- 규칙 줄 금액은 주문 때 남긴 원본이라 줄을 나눈 뒤에도 원래 줄 전체 기준이다 — 줄 몫이 아님을 적는다 -->
                   <span class="ecommerce:block ecommerce-text-tertiary">$t:sirsoft-ecommerce.admin.order.detail.order_info.discount_details.order_time_basis</span>
                   <div data-each="saleLine in {{row.sale_discounts ?? []}}" class="ecommerce:flex ecommerce:items-center ecommerce:justify-end ecommerce:gap-1">
-                    <span class="ecommerce-text-tertiary">{{$t('sirsoft-ecommerce.admin.order.detail.order_info.sale_kind.' + (saleLine.kind ?? 'unknown'))}} · {{saleLine.label ?? (typeof saleLine.rule_name === 'object' &amp;&amp; saleLine.rule_name !== null ? $localized(saleLine.rule_name) : (saleLine.rule_name ?? ''))}} -{{saleLine.amount_formatted ?? Number(saleLine.amount ?? 0).toLocaleString()}}</span>
+                    <span class="ecommerce-text-tertiary">{{$t('sirsoft-ecommerce.admin.order.detail.order_info.sale_kind.' + (saleLine.kind ?? 'unknown'))}} · {{saleLine.label ?? (typeof saleLine.rule_name === 'object' &amp;&amp; saleLine.rule_name !== null ? $localized(saleLine.rule_name) : (saleLine.rule_name ?? ''))}}{{saleLine.grade_label ? ' (' + saleLine.grade_label + ')' : ''}} -{{saleLine.amount_formatted ?? Number(saleLine.amount ?? 0).toLocaleString()}}</span>
                   </div>
                 </div>
                 <!-- 적용 쿠폰 목록 -->

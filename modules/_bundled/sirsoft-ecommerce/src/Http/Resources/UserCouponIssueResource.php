@@ -7,9 +7,10 @@ use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Modules\Sirsoft\Ecommerce\Enums\CouponDiscountType;
 use Modules\Sirsoft\Ecommerce\Models\Coupon;
-use Modules\Sirsoft\Ecommerce\Models\Product;
 use Modules\Sirsoft\Ecommerce\Services\CurrencyConversionService;
+use Modules\Sirsoft\Ecommerce\Services\MemberGradeService;
 use Modules\Sirsoft\Ecommerce\Support\BaseMoney;
+use Modules\Sirsoft\Ecommerce\Support\CouponScopeSummary;
 
 /**
  * 마이페이지 쿠폰함 발급 건 리소스
@@ -20,9 +21,6 @@ use Modules\Sirsoft\Ecommerce\Support\BaseMoney;
  */
 class UserCouponIssueResource extends CouponIssueResource
 {
-    /** 적용 대상 이름을 몇 개까지 실을지 */
-    private const TARGET_NAME_LIMIT = 3;
-
     /**
      * 리소스를 배열로 변환합니다.
      *
@@ -71,12 +69,6 @@ class UserCouponIssueResource extends CouponIssueResource
         }
 
         $converter = app(CurrencyConversionService::class);
-        // 적용 상품 이름·개수는 사용자가 볼 수 있는 상품만 센다(1.4.3) — 숨김·판매중지 상품 이름이 쿠폰함에 나오지 않게.
-        // 쿠폰의 실제 적용 범위·할인 계산은 바꾸지 않는다(표시만 거른다).
-        $products = ($coupon->relationLoaded('includedProducts') ? $coupon->includedProducts : collect())
-            ->filter(fn ($product) => $product instanceof Product && $product->isListable())
-            ->values();
-        $categories = $coupon->relationLoaded('includedCategories') ? $coupon->includedCategories : collect();
 
         return [
             'id' => $coupon->id,
@@ -100,10 +92,9 @@ class UserCouponIssueResource extends CouponIssueResource
                 ? $converter->convertToMultiCurrency(BaseMoney::tidy($coupon->min_order_amount))
                 : null,
             'is_combinable' => (bool) $coupon->is_combinable,
-            'included_product_names' => $products->take(self::TARGET_NAME_LIMIT)->map(fn ($p) => $p->getLocalizedName())->values()->all(),
-            'included_product_count' => $products->count(),
-            'included_category_names' => $categories->take(self::TARGET_NAME_LIMIT)->map(fn ($c) => $c->getLocalizedName())->values()->all(),
-            'included_category_count' => $categories->count(),
+            ...CouponScopeSummary::of($coupon),
+            // 등급 전용 쿠폰이면 그 등급 이름 (누구나 쓰는 쿠폰은 빈 목록)
+            'target_grade_names' => app(MemberGradeService::class)->namesOf($coupon->target_grade_ids),
             'valid_period_formatted' => $coupon->valid_period_formatted,
         ];
     }

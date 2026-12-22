@@ -375,12 +375,9 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
               className="button flex items-center justify-start flex-1 min-w-0"
             >
               {hasMenuIcon(item.icon_spec, item.icon) && (
-                <MenuIcon
-                  spec={item.icon_spec}
-                  icon={item.icon}
-                  fallbackIcon="fas fa-circle"
-                  className={`${collapsed ? '' : 'mr-3'} w-5 h-5 flex items-center justify-center`}
-                />
+                <Div className={`admin-sidebar-icon-box ${collapsed ? '' : 'mr-2'}`}>
+                  <MenuIcon spec={item.icon_spec} icon={item.icon} fallbackIcon="fas fa-circle" />
+                </Div>
               )}
               {!collapsed && <Span className="truncate">{label}</Span>}
             </a>

@@ -33,7 +33,7 @@
       <sortable source="{{(sec.coupons ?? []).map((c, i) =&gt; ({...c, _ci: i}))}}" item-var="cpn" item-key="coupon_id" index-var="cpnIdx" strategy="verticalList" handle="[data-drag-handle]"/>
       <item-template>
         <div class="ecommerce:flex ecommerce:flex-wrap ecommerce:items-center ecommerce:gap-2 ecommerce:px-3 ecommerce:py-2 ecommerce:bg-white ecommerce:dark:bg-gray-800">
-          <div data-if="{{!_computed.isReadOnly}}" :data-drag-handle="true" aria-hidden="true" class="ecommerce:cursor-grab ecommerce:text-gray-400 ecommerce:hover:text-gray-600 ecommerce:dark:text-gray-500 ecommerce:dark:hover:text-gray-300">
+          <div data-if="{{!_computed.isReadOnly}}" :data-drag-handle="true" aria-hidden="true" class="ecommerce:flex ecommerce:items-center ecommerce:cursor-grab ecommerce:text-gray-400 ecommerce:hover:text-gray-600 ecommerce:dark:text-gray-500 ecommerce:dark:hover:text-gray-300">
             <icon name="grip-vertical" class="ecommerce:text-sm"/>
           </div>
           <icon name="ticket" class="ecommerce-text-muted"/>

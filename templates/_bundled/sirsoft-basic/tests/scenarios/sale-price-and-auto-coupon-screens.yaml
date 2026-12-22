@@ -48,6 +48,7 @@ axes:
     - product_card_sale_price_07
     - product_card_sale_price_08
     - product_card_sale_price_08b
+    - product_card_sale_price_08c
     - product_card_sale_price_09
     - product_card_sale_price_10
     - product_card_sale_price_11
@@ -159,6 +160,7 @@ effects:
   - product_card_sale_price_08
   # 배지의 남은 시간은 서버 시각으로 센다(15차)
   - product_card_sale_price_08b
+  - product_card_sale_price_08c
   # 등급 전용으로 살 수 없으면 잠금 띠를 그리고 담기 단추를 그리지 않는다
   - product_card_sale_price_09
   # 등급 전용이어도 살 수 있는 등급이면 잠금 띠가 없고 담기 단추가 있다

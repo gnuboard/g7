@@ -17,7 +17,7 @@
     <p class="mb-3 text-xs text-muted">$t:shop.sale.auto_coupons_hint</p>
     <!-- 더 큰 자동 쿠폰으로 바뀌었다는 안내 -->
     <div data-if="{{(checkoutData?.data?.calculation?.metadata?.auto_coupons?.replaced_coupon_issue_ids ?? []).length > 0}}" data-ref="checkout_auto_coupon_replaced" data-testid="checkout-auto-coupon-replaced" class="mb-3 flex items-start gap-1.5 px-3 py-2 rounded-lg bg-blue-50 dark:bg-blue-900/20 text-sm text-blue-800 dark:text-blue-300">
-      <icon name="circle-info" size="sm" class="mt-0.5 shrink-0"/>
+      <icon name="circle-info" class="text-xs shrink-0 mt-1"/>
       <span class="wrap-anywhere">$t:shop.sale.auto_coupon_replaced|name={{[...(checkoutData?.data?.calculation?.promotions?.product_promotions?.coupons ?? []), ...(checkoutData?.data?.calculation?.promotions?.order_promotions?.coupons ?? [])].filter(c => c.auto_applied).map(c => c.name).filter((n, i, arr) => arr.indexOf(n) === i).join(', ')}}</span>
     </div>
     <ul class="divide-y divide-gray-100 dark:divide-gray-700">

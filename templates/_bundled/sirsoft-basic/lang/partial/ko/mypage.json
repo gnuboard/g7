@@ -710,7 +710,9 @@
         "reason_grade_deleted": "등급 삭제",
         "reason_lock_expired": "고정 해제",
         "reason_initial": "첫 등급",
-        "approval_note": "관리자 확인 뒤 바뀌어요"
+        "approval_note": "관리자 확인 뒤 바뀌어요",
+        "discount_benefit": "{{label}} {{value}} 할인",
+        "discount_benefit_conditional": "{{label}} {{value}} 할인 (조건 있음)"
     },
     "statement": {
         "title": "거래명세서",

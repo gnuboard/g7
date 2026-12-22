@@ -52,6 +52,16 @@ class SaleDiscountSourceRepository implements SaleDiscountSourceRepositoryInterf
     /**
      * {@inheritDoc}
      */
+    public function activeGradeRulesByGrade(array $gradeIds): Collection
+    {
+        return GradeDiscountRule::query()->whereIn('grade_id', $gradeIds)->where('is_active', true)
+            ->orderBy('sort_order')->orderBy('id')->get()
+            ->groupBy(fn (GradeDiscountRule $rule) => (int) $rule->grade_id);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
     public function ongoingExhibitionLinks(array $productIds): Collection
     {
         return ExhibitionProduct::query()

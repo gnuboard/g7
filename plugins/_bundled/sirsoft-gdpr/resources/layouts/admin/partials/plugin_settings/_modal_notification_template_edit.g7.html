@@ -27,7 +27,7 @@
            내린 채 저장해도 보인다. 문구는 코어 알림 템플릿 창과 같은 키를 쓴다. -->
       <div data-ref="gdpr_template_save_warnings" data-if="{{(_global.gdpr_notification_template_form_modal?.warnings ?? []).length > 0}}" role="alert" class="gdpr:flex-shrink-0 gdpr:mb-3 gdpr:p-3 gdpr:rounded-lg gdpr:border gdpr:border-amber-300 gdpr:dark:border-amber-700 gdpr:bg-amber-50 gdpr:dark:bg-amber-900/30 gdpr:text-amber-800 gdpr:dark:text-amber-300 gdpr:text-sm">
         <div class="gdpr:flex gdpr:gap-3">
-          <icon name="triangle-exclamation" size="sm" class="gdpr:flex-shrink-0 gdpr:mt-0.5"/>
+          <icon name="triangle-exclamation" class="gdpr:text-xs gdpr:flex-shrink-0 gdpr:mt-1"/>
           <div class="gdpr:min-w-0">
             <h3 class="gdpr:font-medium">$t:admin.settings.notification_definitions.edit_modal.warnings_title</h3>
             <p class="gdpr:mt-1">$t:admin.settings.notification_definitions.edit_modal.warnings_description</p>
@@ -40,7 +40,7 @@
       <div class="gdpr:flex-1 gdpr:overflow-y-auto gdpr:space-y-5 gdpr:pr-1">
         <div data-ref="gdpr_template_validation_error" data-if="{{_global.gdpr_notification_template_form_modal?.errors}}" class="gdpr-alert-danger">
           <div class="gdpr:flex gdpr:gap-3">
-            <icon name="triangle-exclamation" size="sm" class="gdpr:text-red-600 gdpr:dark:text-red-400 gdpr:flex-shrink-0 gdpr:mt-0.5"/>
+            <icon name="triangle-exclamation" class="gdpr:text-xs gdpr:text-red-600 gdpr:dark:text-red-400 gdpr:flex-shrink-0 gdpr:mt-1"/>
             <div>
               <h3 class="gdpr-text-error-strong">$t:sirsoft-gdpr.notification_definitions.edit_modal.validation_error</h3>
               <ul data-if="{{typeof _global.gdpr_notification_template_form_modal?.errors === 'object' &amp;&amp; Object.keys(_global.gdpr_notification_template_form_modal.errors).length > 0}}" data-each="errMsg in Object.entries(_global.gdpr_notification_template_form_modal?.errors ?? {}).flatMap(([field, messages]) => Array.isArray(messages) ? messages : [messages])" class="gdpr:mt-2 gdpr:list-disc gdpr:list-inside gdpr:space-y-1">

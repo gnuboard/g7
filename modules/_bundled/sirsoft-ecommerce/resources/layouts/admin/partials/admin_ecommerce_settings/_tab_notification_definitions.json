@@ -315,7 +315,7 @@
                                             "type": "basic",
                                             "name": "Div",
                                             "props": {
-                                                "className": "ecommerce:flex-shrink-0 ecommerce:pt-0.5"
+                                                "className": "ecommerce:flex-shrink-0"
                                             },
                                             "children": [
                                                 {
@@ -334,7 +334,7 @@
                                                     ],
                                                     "props": {
                                                         "type": "button",
-                                                        "className": "ecommerce:p-1.5 ecommerce:rounded-md ecommerce:text-gray-500 ecommerce:hover:text-gray-600 ecommerce:dark:hover:text-gray-200 ecommerce:hover:bg-gray-100 ecommerce:dark:hover:bg-gray-700 ecommerce:transition-colors",
+                                                        "className": "ecommerce:flex ecommerce:items-center ecommerce:p-1.5 ecommerce:rounded-md ecommerce:text-gray-500 ecommerce:hover:text-gray-600 ecommerce:dark:hover:text-gray-200 ecommerce:hover:bg-gray-100 ecommerce:dark:hover:bg-gray-700 ecommerce:transition-colors",
                                                         "aria-label": "{{(_local.expandedNotifications ?? {})[def.id] ? '$t:common.collapse' : '$t:common.expand'}}",
                                                         "aria-expanded": "{{(_local.expandedNotifications ?? {})[def.id] ? 'true' : 'false'}}"
                                                     },
@@ -344,7 +344,7 @@
                                                             "name": "Icon",
                                                             "props": {
                                                                 "name": "{{(_local.expandedNotifications ?? {})[def.id] ? 'fa-solid fa-chevron-up' : 'fa-solid fa-chevron-down'}}",
-                                                                "size": "sm"
+                                                                "className": "ecommerce:text-xs"
                                                             }
                                                         }
                                                     ]

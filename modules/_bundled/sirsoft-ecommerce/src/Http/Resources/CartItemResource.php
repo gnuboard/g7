@@ -73,6 +73,8 @@ class CartItemResource extends BaseOrderItemResource
                 'to' => $this->roundToOrderCurrency($this->resource->priceChange['to']),
                 'to_formatted' => $this->formatOrderCurrency($this->resource->priceChange['to']),
             ] : null,
+            // 어느 할인이 얼마인지 — 줄마다 규칙 이름·등급 이름·금액(기준 통화 + 통화별)
+            'sale_discounts' => $this->formatSaleDiscountLines($this->resource->saleDiscountLines),
         ];
 
         // 계산된 값 (옵션이 로드된 경우에만)

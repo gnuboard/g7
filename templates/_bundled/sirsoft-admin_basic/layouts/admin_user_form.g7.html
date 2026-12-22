@@ -178,7 +178,7 @@
       <div data-ref="user_form_tab_content" class="tab-content">
         <div data-ref="user_api_error" data-if="{{_dataSourceErrors?.user}}" class="alert-danger">
           <div class="flex-center gap-3">
-            <icon name="triangle-exclamation" size="md" class="text-red-600 dark:text-red-400 flex-shrink-0"/>
+            <icon name="triangle-exclamation" class="text-sm text-red-600 dark:text-red-400 flex-shrink-0 self-start mt-[3px]"/>
             <div>
               <h3 class="text-error-strong">$t:admin.users.form.error_loading_user</h3>
               <p class="text-error-soft mt-1">{{_dataSourceErrors?.user?.message ?? '$t:common.error_occurred'}}</p>

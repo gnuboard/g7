@@ -32,7 +32,7 @@
       </div>
       <div data-ref="info_panel" class="verification-kginicis-alert-info">
         <div class="verificationkginicis:flex verificationkginicis:gap-3">
-          <icon name="circle-info" class="verificationkginicis:text-xl verificationkginicis:leading-none verificationkginicis:text-blue-600 verificationkginicis:dark:text-blue-400 verificationkginicis:flex-shrink-0 verificationkginicis:mt-0.5"/>
+          <icon name="circle-info" class="verificationkginicis:text-base verificationkginicis:text-blue-600 verificationkginicis:dark:text-blue-400 verificationkginicis:flex-shrink-0"/>
           <div class="verificationkginicis:space-y-1 verificationkginicis:text-xs verification-kginicis-tone-info">
             <p>$t:sirsoft-verification_kginicis.settings.info.activation</p>
             <p>$t:sirsoft-verification_kginicis.settings.info.logs</p>
@@ -41,7 +41,7 @@
       </div>
       <div data-ref="validation_error" data-if="{{_local.errors}}" class="verificationkginicis:mt-6 verification-kginicis-alert-danger">
         <div class="verificationkginicis:flex verificationkginicis:gap-3">
-          <icon name="triangle-exclamation" class="verificationkginicis:text-xl verificationkginicis:leading-none verificationkginicis:text-red-600 verificationkginicis:dark:text-red-400 verificationkginicis:flex-shrink-0 verificationkginicis:mt-0.5"/>
+          <icon name="triangle-exclamation" class="verificationkginicis:text-xl verificationkginicis:text-red-600 verificationkginicis:dark:text-red-400 verificationkginicis:flex-shrink-0"/>
           <div>
             <h3 class="verification-kginicis-text-error-strong">$t:admin.plugins.settings.validation_error</h3>
             <ul data-if="{{typeof _local.errors === 'object' &amp;&amp; Object.keys(_local.errors).length > 0}}" data-each="message in Object.entries(_local.errors ?? {}).flatMap(([field, messages]) => Array.isArray(messages) ? messages : [messages])" class="verificationkginicis:mt-2 verificationkginicis:list-disc verificationkginicis:list-inside verificationkginicis:space-y-1">
@@ -63,7 +63,7 @@
       </div>
       <div data-ref="live_mode_warning" data-if="{{_local.form &amp;&amp; !_local.form.is_test_mode}}" class="verificationkginicis:mt-6 verificationkginicis:bg-amber-50 verificationkginicis:dark:bg-amber-900/20 verificationkginicis:border verificationkginicis:border-amber-200 verificationkginicis:dark:border-amber-700 verificationkginicis:rounded-lg verificationkginicis:p-4">
         <div class="verificationkginicis:flex verificationkginicis:gap-3">
-          <icon name="triangle-exclamation" class="verificationkginicis:text-xl verificationkginicis:leading-none verificationkginicis:text-amber-600 verificationkginicis:dark:text-amber-400 verificationkginicis:flex-shrink-0 verificationkginicis:mt-0.5"/>
+          <icon name="triangle-exclamation" class="verificationkginicis:text-xl verificationkginicis:text-amber-600 verificationkginicis:dark:text-amber-400 verificationkginicis:flex-shrink-0"/>
           <div>
             <h3 class="verificationkginicis:text-sm verificationkginicis:font-semibold verification-kginicis-tone-warning">$t:sirsoft-verification_kginicis.settings.live_mode_warning_title</h3>
             <p class="verificationkginicis:mt-1 verificationkginicis:text-xs verification-kginicis-tone-warning">$t:sirsoft-verification_kginicis.settings.live_mode_warning_body</p>

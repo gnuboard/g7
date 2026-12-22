@@ -705,7 +705,7 @@
                                                                     "props": {
                                                                         "className": "text-xs text-muted wrap-anywhere"
                                                                     },
-                                                                    "text": "{{$t('mypage.order_detail.sale_kind_' + (saleLine.kind ?? 'grade'))}} · {{$localized(saleLine.rule_name) || '-'}} -{{Number(saleLine.amount ?? 0).toLocaleString()}}"
+                                                                    "text": "{{saleLine.kind === 'grade' && saleLine.grade_label ? $t('mypage.order_detail.grade_discount_named', { grade: saleLine.grade_label }) : $t('mypage.order_detail.sale_kind_' + (saleLine.kind ?? 'grade'))}} · {{saleLine.label || $localized(saleLine.rule_name) || '-'}}{{saleLine.kind !== 'grade' && saleLine.grade_label ? ' (' + $t('shop.sale.line_grade', { grade: saleLine.grade_label }) + ')' : ''}} -{{saleLine.amount_formatted ?? Number(saleLine.amount ?? 0).toLocaleString()}}"
                                                                 }
                                                             ]
                                                         }

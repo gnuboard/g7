@@ -446,6 +446,48 @@
                                             ]
                                         },
                                         {
+                                            "comment": "판매가 할인 — 이 상품에 붙은 타임세일·기획전·등급 할인(이름·등급 이름·선택 통화 금액)",
+                                            "id": "checkout_item_sale_discount_{{item.product_option_id}}",
+                                            "type": "basic",
+                                            "name": "Div",
+                                            "if": "{{(item.sale_discounts ?? []).length > 0}}",
+                                            "props": {
+                                                "className": "mt-1 space-y-0.5"
+                                            },
+                                            "children": [
+                                                {
+                                                    "type": "basic",
+                                                    "name": "P",
+                                                    "iteration": {
+                                                        "source": "{{item.sale_discounts ?? []}}",
+                                                        "item_var": "saleLine"
+                                                    },
+                                                    "props": {
+                                                        "className": "flex items-baseline gap-1 text-xs text-red-600 dark:text-red-400"
+                                                    },
+                                                    "children": [
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Icon",
+                                                            "props": {
+                                                                "name": "tag",
+                                                                "size": "xs",
+                                                                "className": "shrink-0"
+                                                            }
+                                                        },
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Span",
+                                                            "props": {
+                                                                "className": "min-w-0 wrap-anywhere"
+                                                            },
+                                                            "text": "{{(saleLine.kind === 'timesale' ? (saleLine.badge_text || $t('shop.sale.badge_timesale')) : saleLine.kind === 'exhibition' ? $t('shop.sale.summary_exhibition') : (saleLine.grade_label ? $t('shop.sale.summary_grade_named', { grade: saleLine.grade_label }) : $t('shop.sale.summary_grade'))) + (saleLine.label ? ' · ' + saleLine.label : '') + (saleLine.kind !== 'grade' && saleLine.grade_label ? ' (' + $t('shop.sale.line_grade', { grade: saleLine.grade_label }) + ')' : '')}} -{{saleLine.multi_currency_amount?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? saleLine.amount_formatted ?? ''}}"
+                                                        }
+                                                    ]
+                                                }
+                                            ]
+                                        },
+                                        {
                                             "comment": "적용된 상품 쿠폰 상세 목록",
                                             "type": "basic",
                                             "name": "Div",
@@ -462,7 +504,7 @@
                                                         "item_var": "appliedCoupon"
                                                     },
                                                     "props": {
-                                                        "className": "flex items-center gap-1"
+                                                        "className": "flex items-baseline gap-1 text-xs"
                                                     },
                                                     "children": [
                                                         {
@@ -471,14 +513,14 @@
                                                             "props": {
                                                                 "name": "ticket",
                                                                 "size": "xs",
-                                                                "className": "text-red-500 dark:text-red-400"
+                                                                "className": "shrink-0 text-red-500 dark:text-red-400"
                                                             }
                                                         },
                                                         {
                                                             "type": "basic",
                                                             "name": "Span",
                                                             "props": {
-                                                                "className": "text-xs text-red-600 dark:text-red-400"
+                                                                "className": "min-w-0 wrap-anywhere text-red-600 dark:text-red-400"
                                                             },
                                                             "text": "{{appliedCoupon.name}} -{{appliedCoupon.applied_items?.find(ai => ai.product_option_id === item.product_option_id)?.discount_amount_formatted ?? ''}}"
                                                         }
@@ -508,7 +550,7 @@
                                                     "name": "Select",
                                                     "responsive": {
                                                         "portable": {
-                                                            "classMerge": "w-full py-1.5"
+                                                            "classMerge": "max-w-full py-1.5"
                                                         }
                                                     },
                                                     "actions": [
@@ -585,7 +627,7 @@
                                                         "name": "item_coupon_1",
                                                         "aria-label": "$t:common.row_cell|row={{item.product.name ?? ''}}|column={{$t('shop.checkout.product_coupon_1')}}",
                                                         "value": "{{_local.checkout?.item_coupons?.[item.product_option_id]?.[0] ?? ''}}",
-                                                        "className": "w-48 px-2 py-1 text-xs border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-1 focus:ring-blue-500",
+                                                        "className": "w-full max-w-sm px-2 py-1 text-xs border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-1 focus:ring-blue-500",
                                                         "options": "{{[{ value: '', label: (item.available_coupons ?? []).length > 0 ? '$t:shop.checkout.product_coupon_1' : '$t:shop.checkout.coupon_no_available' }].concat((item.available_coupons ?? []).map(pc => ({ value: String(pc.id), label: (item.disabled_coupon_ids ?? []).includes(pc.id) ? '[' + pc.target_type_short_label + '] ' + pc.localized_name + ' (' + '$t:shop.checkout.coupon_already_used' + ')' : '[' + pc.target_type_short_label + '] ' + pc.localized_name + ' (' + (pc.multi_currency_benefit_formatted?.[_global.preferredCurrency ?? _global.defaultCurrency] ?? pc.benefit_formatted) + ')', disabled: _local.checkout?.item_coupons?.[item.product_option_id]?.[1] == pc.id || (item.disabled_coupon_ids ?? []).includes(pc.id) })))}}"
                                                     }
                                                 },
@@ -596,7 +638,7 @@
                                                     "if": "{{_local.checkout?.item_coupons?.[item.product_option_id]?.[0]}}",
                                                     "responsive": {
                                                         "portable": {
-                                                            "classMerge": "w-full py-1.5"
+                                                            "classMerge": "max-w-full py-1.5"
                                                         }
                                                     },
                                                     "actions": [
@@ -673,7 +715,7 @@
                                                         "name": "item_coupon_2",
                                                         "aria-label": "$t:common.row_cell|row={{item.product.name ?? ''}}|column={{$t('shop.checkout.product_coupon_2')}}",
                                                         "value": "{{_local.checkout?.item_coupons?.[item.product_option_id]?.[1] ?? ''}}",
-                                                        "className": "w-48 px-2 py-1 text-xs border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-1 focus:ring-blue-500",
+                                                        "className": "w-full max-w-sm px-2 py-1 text-xs border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-1 focus:ring-blue-500",
                                                         "options": "{{[{ value: '', label: (item.available_coupons ?? []).length > 0 ? '$t:shop.checkout.product_coupon_2' : '$t:shop.checkout.coupon_no_available' }].concat((item.available_coupons ?? []).map(pc => ({ value: String(pc.id), label: (item.disabled_coupon_ids ?? []).includes(pc.id) ? '[' + pc.target_type_short_label + '] ' + pc.localized_name + ' (' + '$t:shop.checkout.coupon_already_used' + ')' : '[' + pc.target_type_short_label + '] ' + pc.localized_name + ' (' + (pc.multi_currency_benefit_formatted?.[_global.preferredCurrency ?? _global.defaultCurrency] ?? pc.benefit_formatted) + ')', disabled: _local.checkout?.item_coupons?.[item.product_option_id]?.[0] == pc.id || (item.disabled_coupon_ids ?? []).includes(pc.id) })))}}"
                                                     }
                                                 }
@@ -707,7 +749,7 @@
                                             "comment": "원 판매금액 (할인 없을 때) - 주 통화",
                                             "type": "basic",
                                             "name": "Div",
-                                            "if": "{{(item.product_coupon_discount_amount ?? 0) === 0}}",
+                                            "if": "{{((item.product_coupon_discount_amount ?? 0) + (item.sale_discount_amount ?? 0)) === 0}}",
                                             "props": {
                                                 "className": "font-bold text-gray-900 dark:text-white"
                                             },
@@ -717,7 +759,7 @@
                                             "comment": "원 판매금액 (할인 있을 때 취소선) - 주 통화",
                                             "type": "basic",
                                             "name": "Div",
-                                            "if": "{{(item.product_coupon_discount_amount ?? 0) > 0}}",
+                                            "if": "{{((item.product_coupon_discount_amount ?? 0) + (item.sale_discount_amount ?? 0)) > 0}}",
                                             "props": {
                                                 "className": "text-sm text-muted line-through"
                                             },
@@ -727,7 +769,7 @@
                                             "comment": "할인 후 금액 - 주 통화",
                                             "type": "basic",
                                             "name": "Div",
-                                            "if": "{{(item.product_coupon_discount_amount ?? 0) > 0}}",
+                                            "if": "{{((item.product_coupon_discount_amount ?? 0) + (item.sale_discount_amount ?? 0)) > 0}}",
                                             "props": {
                                                 "className": "font-bold text-red-600 dark:text-red-400"
                                             },
@@ -737,7 +779,7 @@
                                             "comment": "원 판매금액 - 보조 통화들 (할인 없을 때)",
                                             "type": "basic",
                                             "name": "Div",
-                                            "if": "{{(item.product_coupon_discount_amount ?? 0) === 0}}",
+                                            "if": "{{((item.product_coupon_discount_amount ?? 0) + (item.sale_discount_amount ?? 0)) === 0}}",
                                             "iteration": {
                                                 "source": "{{Object.entries(item.multi_currency_subtotal ?? {}).filter(([code]) => code !== (_global.preferredCurrency ?? _global.defaultCurrency))}}",
                                                 "item_var": "subtotalCurrency"
@@ -760,7 +802,7 @@
                                             "comment": "할인 후 금액 - 보조 통화들",
                                             "type": "basic",
                                             "name": "Div",
-                                            "if": "{{(item.product_coupon_discount_amount ?? 0) > 0}}",
+                                            "if": "{{((item.product_coupon_discount_amount ?? 0) + (item.sale_discount_amount ?? 0)) > 0}}",
                                             "iteration": {
                                                 "source": "{{Object.entries(item.multi_currency_final_amount ?? {}).filter(([code]) => code !== (_global.preferredCurrency ?? _global.defaultCurrency))}}",
                                                 "item_var": "finalCurrency"

@@ -18,7 +18,7 @@ e2e:allow 항목 이름 접미사 중복 방지 표현식 2곳 — 표현식 평
       <div data-ref="gdpr_needs_renewal_banner" data-if="{{gdprMeConsents?.data?.needs_renewal === true}}" class="gdpr:mb-4 gdpr:rounded-lg gdpr:border gdpr:border-amber-300 gdpr:dark:border-amber-700 gdpr:bg-amber-50 gdpr:dark:bg-amber-900/20 gdpr:px-4 gdpr:py-3 gdpr:flex gdpr:flex-col gdpr:gap-2">
         <responsive on="640-" class-merge="gdpr:flex-row gdpr:items-center"/>
         <div class="gdpr:flex gdpr:items-center gdpr:gap-3 gdpr:flex-1">
-          <icon name="triangle-exclamation" size="sm" class="gdpr:text-amber-600 gdpr:dark:text-amber-400 gdpr:flex-shrink-0"/>
+          <icon name="triangle-exclamation" class="gdpr:text-sm gdpr:text-amber-600 gdpr:dark:text-amber-400 gdpr:flex-shrink-0 gdpr:self-start gdpr:mt-px"/>
           <div class="gdpr:flex-1">
             <!-- 현재 정책 버전을 노출하여 사용자가 어느 버전에 동의하는지 인지 (23 — informed consent). G7 표준 $t:key|param={{value}} 토큰 사용 — lang 파일의 {version} placeholder 가 치환됨. -->
             <p class="gdpr:text-xs gdpr:text-yellow-700 gdpr:dark:text-yellow-300">$t:sirsoft-gdpr.mypage.privacy.needs_renewal_with_version|version={{gdprMeConsents?.data?.current_policy_version ?? '-'}}</p>

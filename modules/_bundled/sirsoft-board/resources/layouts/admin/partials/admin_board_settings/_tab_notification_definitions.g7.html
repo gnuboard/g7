@@ -65,13 +65,13 @@
       <div data-ref="board_notif_definitions_list">
         <div data-each="def, defIdx in {{boardNotificationDefinitions?.data?.data ?? []}}" class="board-admin-card board:mb-3">
           <div class="board-flex-start board:gap-3">
-            <div class="board:flex-shrink-0 board:pt-0.5">
-              <button aria-label="{{(_local.expandedNotifications ?? {})[def.id] ? '$t:common.collapse' : '$t:common.expand'}}" aria-expanded="{{!!(_local.expandedNotifications ?? {})[def.id]}}" type="button" class="board:p-1.5 board:rounded-md board:text-gray-500 board:hover:text-gray-600 board:dark:hover:text-gray-200 board:hover:bg-gray-100 board:dark:hover:bg-gray-700 board:transition-colors">
+            <div class="board:flex-shrink-0">
+              <button aria-label="{{(_local.expandedNotifications ?? {})[def.id] ? '$t:common.collapse' : '$t:common.expand'}}" aria-expanded="{{!!(_local.expandedNotifications ?? {})[def.id]}}" type="button" class="board:flex board:items-center board:p-1.5 board:rounded-md board:text-gray-500 board:hover:text-gray-600 board:dark:hover:text-gray-200 board:hover:bg-gray-100 board:dark:hover:bg-gray-700 board:transition-colors">
                 <on type="click">
                   <!-- 이 정의의 상세를 접었다 편다. 정의마다 따로 기억해야 해서 id 를 키로 하는 객체에 담는다 -->
                   <set-state target="local" expandedNotifications="{{Object.assign({}, _local.expandedNotifications ?? {}, {[def.id]: !(_local.expandedNotifications ?? {})[def.id]})}}"/>
                 </on>
-                <icon name="{{(_local.expandedNotifications ?? {})[def.id] ? 'fa-solid fa-chevron-up' : 'fa-solid fa-chevron-down'}}" size="sm"/>
+                <icon name="{{(_local.expandedNotifications ?? {})[def.id] ? 'fa-solid fa-chevron-up' : 'fa-solid fa-chevron-down'}}" class="board:text-xs"/>
               </button>
             </div>
             <div class="board:flex-1 board:min-w-0">

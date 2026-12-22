@@ -178,7 +178,7 @@
                                     "name": "Icon",
                                     "props": {
                                         "name": "spinner",
-                                        "className": "board-spinner-sm"
+                                        "className": "board-spinner-sm board:text-base"
                                     }
                                 },
                                 {

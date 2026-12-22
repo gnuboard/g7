@@ -479,7 +479,7 @@
 - **회원 화면 확장**: 회원 목록 등급 열·등급 필터 칩, 회원 상세 「등급」 탭은 관리자 템플릿 확장점에 끼우는 조각(`resources/extensions/admin-user-*`)이다. 회원 상세 주소는 uuid 라 등급 탭은 uuid 로 요청하고, 등급 변경 창은 응답의 숫자 `user_id` 를 보낸다.
 - **타임세일**(`admin_ecommerce_time_sale_list`·`_form`): 목록의 한정 수량 칸은 응답 `quota_remaining`/`quota_total` 이 있을 때 「남은/전체」, 없으면 「한정」만 보인다. 상태 칸은 진행 중이면 `remaining_seconds` 로 남은 시간(하루 이상이면 일·시간, 아니면 시간·분)을 칩 아래에 보인다. 칩과 남은 시간을 세로로 쌓는 칸은 `items-start` 라 칩이 칸 폭으로 늘어나지 않는다(기획전 목록 상태 칩과 같은 `sm` 글자 폭).
 - **기획전 할인·쿠폰 자동 적용**: 기획전 폼의 할인 카드는 `exhibitions.discount`, 쿠폰 폼의 「자동 적용」은 `promotion-coupon.auto-apply` 권한(응답 `can_edit_discount`·`can_auto_apply`)이 없으면 읽기 전용이다.
-- **주문 상세·거래명세서**: 주문상품 줄의 「할인 내역」 펼침은 `sale_discounts[]` 의 `label`·`amount_formatted` 를 보인다. 결제 정보의 쿠폰 줄은 취소 창과 같은 이름(`admin.order.detail.modal.cancel.product_coupon_discount`·`order_coupon_discount`·`shipping_coupon_discount`)을 쓰고 합계 줄은 `payment_info.coupon_discount_total` 이다 — 클레임 상세 결제 카드가 이 카드의 키를 그대로 읽으므로 한쪽만 바꾸지 않는다. 거래명세서(`admin_ecommerce_order_statement`)는 `_admin_base` 를 상속하지 않는 단독 인쇄 화면이고 [인쇄] 는 `sirsoft-ecommerce.printPage` 가 브라우저 인쇄 창을 연다(단추는 `print:hidden`).
+- **주문 상세·거래명세서**: 주문상품 줄의 「할인 내역」 펼침은 `sale_discounts[]` 의 `label`·`amount_formatted` 를 보이고, 등급이라서 받은 할인이면 `grade_label` 을 괄호로 붙인다. 결제 정보의 쿠폰 줄은 취소 창과 같은 이름(`admin.order.detail.modal.cancel.product_coupon_discount`·`order_coupon_discount`·`shipping_coupon_discount`)을 쓰고 합계 줄은 `payment_info.coupon_discount_total` 이다 — 클레임 상세 결제 카드가 이 카드의 키를 그대로 읽으므로 한쪽만 바꾸지 않는다. 거래명세서(`admin_ecommerce_order_statement`)는 `_admin_base` 를 상속하지 않는 단독 인쇄 화면이고 [인쇄] 는 `sirsoft-ecommerce.printPage` 가 브라우저 인쇄 창을 연다(단추는 `print:hidden`).
 
 ## 액션 핸들러
 

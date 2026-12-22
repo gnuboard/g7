@@ -36,7 +36,11 @@ trait HasSaleQuote
                 'sale_discount_amount' => $this->roundToBaseCurrency((float) ($quote['sale_discount'] ?? 0)),
                 'sale_discount_amount_formatted' => $this->formatBaseCurrency((float) ($quote['sale_discount'] ?? 0)),
                 'multi_currency_sale_discount_amount' => $this->buildMultiCurrencyPrices((float) ($quote['sale_discount'] ?? 0)),
-                'sale_badges' => $quote['sale_badges'],
+                // 할인마다 이름과 1개 할인액 — 상세의 할인 내역 줄이 어느 할인이 얼마인지 보인다
+                'sale_badges' => array_map(
+                    fn (array $badge) => Arr::except($badge, 'discount_amount') + $this->quoteMoney('discount_amount', $badge['discount_amount'] ?? 0),
+                    $quote['sale_badges'] ?? []
+                ),
                 'multi_currency_sale_price' => $this->buildMultiCurrencyPrices($quote['sale_price']),
                 // 할인 전 금액 — 기본 옵션 추가금을 더한 판매가 (판매가 할인·쿠폰 적용가의 취소선)
                 ...$this->quoteMoney('base_price', $quote['base_price'] ?? $quote['sale_price']),

@@ -51,8 +51,9 @@
               <p data-if="{{!!memberGrade?.data?.next_evaluation_date}}" class="text-sm text-muted">$t:mypage.grade.next_evaluation|date={{memberGrade?.data?.next_evaluation_date ?? ''}}</p>
             </div>
             <p data-if="{{!!memberGrade?.data?.grade?.benefit_text}}" class="mt-3 text-sm text-gray-700 dark:text-gray-300 break-words">{{memberGrade?.data?.grade?.benefit_text}}</p>
-            <!-- 혜택 칩 — 추가 적립·배송비 -->
+            <!-- 혜택 칩 — 상시할인·추가 적립·배송비 -->
             <div class="mt-3 flex flex-wrap gap-2">
+              <span data-each="gradeDiscount in {{memberGrade?.data?.grade?.discounts ?? []}}" data-testid="my-grade-discount" class="inline-flex items-center max-w-full px-2 py-1 rounded bg-gray-100 dark:bg-gray-700 text-xs text-gray-800 dark:text-gray-200 wrap-anywhere">{{$t(gradeDiscount.conditional ? 'mypage.grade.discount_benefit_conditional' : 'mypage.grade.discount_benefit', { label: gradeDiscount.label, value: gradeDiscount.value_formatted })}}</span>
               <span data-if="{{(memberGrade?.data?.grade?.earn_bonus_value ?? 0) > 0}}" class="inline-flex items-center px-2 py-1 rounded bg-gray-100 dark:bg-gray-700 text-xs text-gray-800 dark:text-gray-200">{{memberGrade?.data?.grade?.earn_bonus_type === 'percent' ? $t('mypage.grade.earn_bonus_rate', { value: memberGrade?.data?.grade?.earn_bonus_value }) : $t('mypage.grade.earn_bonus_fixed', { value: memberGrade?.data?.grade?.earn_bonus_value_formatted ?? '' })}}</span>
               <span data-if="{{memberGrade?.data?.grade?.shipping_benefit_type === 'free'}}" class="inline-flex items-center px-2 py-1 rounded bg-gray-100 dark:bg-gray-700 text-xs text-gray-800 dark:text-gray-200">$t:mypage.grade.shipping_free</span>
               <span data-if="{{memberGrade?.data?.grade?.shipping_benefit_type === 'threshold'}}" class="inline-flex items-center px-2 py-1 rounded bg-gray-100 dark:bg-gray-700 text-xs text-gray-800 dark:text-gray-200">$t:mypage.grade.shipping_threshold|amount={{memberGrade?.data?.grade?.shipping_benefit_threshold_formatted ?? ''}}</span>
@@ -97,7 +98,7 @@
           </div>
           <!-- ③ 강등 예상 — 지금 실적이면 다음 산정일에 내려갈 때만 -->
           <div data-if="{{!!memberGrade?.data?.demotion_forecast}}" data-ref="my_grade_demotion" class="flex items-start gap-2 px-4 py-3 rounded-lg border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-900/20">
-            <icon name="triangle-exclamation" size="sm" class="mt-0.5 shrink-0 text-amber-600 dark:text-amber-400"/>
+            <icon name="triangle-exclamation" class="text-sm shrink-0 text-amber-600 dark:text-amber-400 mt-[3px]"/>
             <p class="text-sm text-amber-800 dark:text-amber-300 break-words">
               <span>$t:mypage.grade.demotion_forecast|date={{memberGrade?.data?.demotion_forecast?.date ?? ''}}|grade={{memberGrade?.data?.demotion_forecast?.grade?.name ?? ''}}</span>
               <!-- 강등도 승인제(정책)면 관리자 확인 뒤 바뀐다 -->
@@ -132,7 +133,7 @@
                       <span data-if="{{gradeRow.id === memberGrade?.data?.grade?.id}}" class="ml-1 text-xs text-blue-700 dark:text-blue-300">$t:mypage.grade.mine</span>
                     </td>
                     <td class="py-2 pr-3 text-gray-700 dark:text-gray-300 break-words">{{Object.entries(gradeRow.conditions ?? {}).filter(([k, c]) => c &amp;&amp; c.enabled).map(([k, c]) => $t('mypage.grade.cond_' + k, { value: k === 'purchase_amount' ? (gradeRow.purchase_amount_min_formatted ?? '') : Number(c.min ?? c.days ?? 0).toLocaleString() })).join(gradeRow.condition_logic === 'or' ? $t('mypage.grade.logic_or') : $t('mypage.grade.logic_and')) || '-'}}</td>
-                    <td class="py-2 text-gray-700 dark:text-gray-300 break-words">{{[gradeRow.benefit_text, (gradeRow.earn_bonus_value ?? 0) > 0 ? (gradeRow.earn_bonus_type === 'percent' ? $t('mypage.grade.earn_bonus_rate', { value: gradeRow.earn_bonus_value }) : $t('mypage.grade.earn_bonus_fixed', { value: gradeRow.earn_bonus_value_formatted ?? '' })) : null, gradeRow.shipping_benefit_type === 'free' ? $t('mypage.grade.shipping_free') : gradeRow.shipping_benefit_type === 'threshold' ? $t('mypage.grade.shipping_threshold', { amount: gradeRow.shipping_benefit_threshold_formatted ?? '' }) : null].filter(Boolean).join(' · ') || '-'}}</td>
+                    <td class="py-2 text-gray-700 dark:text-gray-300 break-words">{{[gradeRow.benefit_text, ...(gradeRow.discounts ?? []).map(d => $t(d.conditional ? 'mypage.grade.discount_benefit_conditional' : 'mypage.grade.discount_benefit', { label: d.label, value: d.value_formatted })), (gradeRow.earn_bonus_value ?? 0) > 0 ? (gradeRow.earn_bonus_type === 'percent' ? $t('mypage.grade.earn_bonus_rate', { value: gradeRow.earn_bonus_value }) : $t('mypage.grade.earn_bonus_fixed', { value: gradeRow.earn_bonus_value_formatted ?? '' })) : null, gradeRow.shipping_benefit_type === 'free' ? $t('mypage.grade.shipping_free') : gradeRow.shipping_benefit_type === 'threshold' ? $t('mypage.grade.shipping_threshold', { amount: gradeRow.shipping_benefit_threshold_formatted ?? '' }) : null].filter(Boolean).join(' · ') || '-'}}</td>
                   </tr>
                 </tbody>
               </table>
