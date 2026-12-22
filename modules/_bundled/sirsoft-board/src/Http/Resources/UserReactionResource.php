@@ -6,6 +6,7 @@ use App\Http\Resources\BaseApiResource;
 use Illuminate\Http\Request;
 use Modules\Sirsoft\Board\Enums\PostStatus;
 use Modules\Sirsoft\Board\Services\ReactionService;
+use Modules\Sirsoft\Board\Support\BoardReadGate;
 use Modules\Sirsoft\Board\Support\PostContentGate;
 use Modules\Sirsoft\Board\Traits\FormatsBoardDate;
 use Modules\Sirsoft\Board\Traits\ResolvesScrapAuthorName;
@@ -142,6 +143,12 @@ class UserReactionResource extends BaseApiResource
         }
 
         $post?->setRelation('board', $board);
+
+        // 남의 댓글 발췌는 글 읽기 + 댓글 조회 권한과 그 범위가 있어야 한다(1.3.4 — 행은 목록 판정, 본문은 읽기)
+        if ($board !== null && $post !== null && ! BoardReadGate::canOpenComment($board, $post, $comment)) {
+            return null;
+        }
+
         if (! app(PostContentGate::class)->canReadCommentBody($comment, $post, $request, $board?->slug)) {
             return null;
         }

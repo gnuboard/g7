@@ -24,6 +24,33 @@
                     },
                     "children": [
                         {
+                            "comment": "HTML 로 쓴 글을 HTML 사용 권한 없이 고칠 때 — 서버가 본문을 글자로 바꿔 내려 주었음을 알린다. 저장하면 글자 글이 된다",
+                            "id": "admin_post_form_html_downgraded",
+                            "type": "basic",
+                            "name": "Div",
+                            "if": "{{form_data?.data?.html_downgraded === true}}",
+                            "props": {
+                                "data-testid": "admin-post-form-html-downgraded",
+                                "role": "alert",
+                                "className": "board-alert-warning board:text-sm board:items-start"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Icon",
+                                    "props": {
+                                        "name": "triangle-exclamation",
+                                        "className": "board:mt-0.5 board:flex-shrink-0"
+                                    }
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "text": "$t:sirsoft-board.admin.posts.form.html_downgraded"
+                                }
+                            ]
+                        },
+                        {
                             "id": "author_section",
                             "type": "basic",
                             "name": "Div",
@@ -791,7 +818,7 @@
                                     "id": "content_section_{{contentMount}}",
                                     "type": "extension_point",
                                     "name": "html_editor",
-                                    "if": "{{form_meta !== undefined && form_data !== undefined && content_media_target !== undefined}}",
+                                    "if": "{{form_meta !== undefined && form_data !== undefined && content_media_target !== undefined && form_meta?.data?.board?.user_abilities?.can_use_html !== false}}",
                                     "props": {
                                         "mediaUpload": "{{content_media_target?.data ? Object.assign({}, content_media_target.data, { fields: Object.assign({}, content_media_target.data.fields ?? {}, { temp_key: _local.tempKey }) }) : null}}",
                                         "placeholder": "$t:sirsoft-board.admin.posts.form.content_placeholder",
@@ -845,6 +872,38 @@
                                             }
                                         }
                                     ]
+                                },
+                                {
+                                    "comment": "HTML 사용 권한이 없는 관리자(게시판 HTML 사용 권한도 게시판 관리 권한도 없을 때) — 확장점을 세우지 않고 글자 편집기만 둔다. HTML 전환 단추도 없다",
+                                    "id": "content_text_editor_{{contentMount}}",
+                                    "type": "composite",
+                                    "name": "HtmlEditor",
+                                    "if": "{{form_meta !== undefined && form_data !== undefined && content_media_target !== undefined && form_meta?.data?.board?.user_abilities?.can_use_html === false}}",
+                                    "actions": [
+                                        {
+                                            "type": "change",
+                                            "event": "onChange",
+                                            "handler": "setState",
+                                            "params": {
+                                                "target": "local",
+                                                "hasChanges": true,
+                                                "form": {
+                                                    "content": "{{$args[0].target.value}}"
+                                                }
+                                            }
+                                        }
+                                    ],
+                                    "props": {
+                                        "name": "content",
+                                        "content": "{{raw:_local.form?.content ?? ''}}",
+                                        "isHtml": false,
+                                        "disabled": "{{_computed.isReadOnly}}",
+                                        "readOnly": "{{_computed.isReadOnly}}",
+                                        "rows": 15,
+                                        "placeholder": "$t:sirsoft-board.admin.posts.form.content_placeholder",
+                                        "label": "$t:sirsoft-board.admin.posts.form.content",
+                                        "showHtmlModeToggle": false
+                                    }
                                 }
                             ]
                         },

@@ -44,7 +44,7 @@
             "if": "{{!!_local.policyErrors}}",
             "props": {
                 "role": "alert",
-                "className": "ecommerce-alert-danger"
+                "className": "ecommerce-alert-danger ecommerce:items-start"
             },
             "children": [
                 {

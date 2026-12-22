@@ -16,6 +16,37 @@
 
 ---
 
+## 목록 보기·글 읽기 분리와 답변·HTML 권한 (1.3.4)
+
+| 경로 | 요구 권한 |
+|---|---|
+| `GET boards/{slug}/posts` (목록·검색) | `posts.list`. 글 읽기가 없으면 행의 `content_preview`·`thumbnail`·`extra_fields` 가 비고, 검색은 제목과 작성자만 본다 |
+| `GET boards/{slug}/posts/{id}`·`navigation`·`verify-password` | `posts.read` |
+| `GET boards/{slug}/posts/{postId}/comments` | `posts.read` **그리고** `comments.read` |
+| `GET boards/{slug}/attachment/{hash}` | `posts.read` **그리고** `attachments.download` |
+| `POST boards/{slug}/posts` (`parent_id` 없음) | `posts.write` |
+| `PUT`·`DELETE boards/{slug}/posts/{id}` | `posts.write` 또는 게시판 관리(`manager`). 답변은 `posts.write-reply` 나 회원 원글 작성자로도 열린다. 자기 글이 아니면 게시판 관리만 된다 |
+| `POST boards/{slug}/posts` (`parent_id` 있음)·`form-data?parent_id=` | `posts.write-reply`. 회원인 원글 작성자는 없어도 자기 글 묶음에 답변할 수 있다 |
+| `content_mode=html` 저장 (사용자·관리자·비회원) | `posts.use-html`(관리자 화면은 `admin.manage` 로도 통과). 없으면 **422** `content_mode`(`validation.post.content_mode.html_denied`). 수정은 요청의 `content_mode` 를 먼저 보고, 보내지 않으면 저장된 글의 모드로 판정한다 |
+
+- **상세 403 문구**: 회원이 글 읽기 없이 상세를 열면 `message` 가 「글을 읽을 권한이 없습니다」이고, 목록 보기는 있을 때만
+  `errors.list_only: true` 를 싣는다(화면이 [목록] 안내를 덧붙인다). 비회원은 401. 글 읽기는 있고 범위(본인 글만 등)에서 막힌
+  회원에게는 싣지 않는다 — 자기 글은 읽을 수 있다.
+- **읽기 범위 밖**: 글 읽기 범위 밖의 글로 `form-data`·`form-meta`(`post_id`·`parent_id`)·`verify-password`·
+  `verify-password-for-modify` 를 부르면 **403**(`auth.scope_denied`)이다. 다만 회원이 **자기 글 묶음**의 글에 답변하는
+  요청(`parent_id`)은 범위 밖 글이어도 연다 — 원글 작성자가 운영자 답변에 다시 답변할 수 있다.
+- **답변 폼 차단**: 답변할 수 없는 글(공지·깊이 한도·답변 사용 꺼짐)에 `form-data`·`form-meta` 의 `parent_id` 로 부르면
+  저장 검증과 같은 사유 문구로 **403** 이다.
+- **볼 수 없는 글의 폼 메타**: 블라인드·삭제 글로 `form-meta?post_id=` 를 부르면 **404** 다(게시판 관리 권한이 있으면 열린다).
+- **꺼진 게시판**: 사용 안 함 게시판의 댓글 목록·댓글 비밀번호 확인·첨부 내려받기는 목록·상세와 같이 **404** 다(첨부는 관리자 내려받기 권한이 있으면 열린다).
+  이미지 미리보기 주소는 권한을 보지 않는 공개 주소라 게시판을 꺼도 열린다.
+- **글 응답 능력**: `abilities.can_modify`(수정·삭제 단추를 보일지 — 답변은 답변글 작성 권한이나 원글 작성자로도 참),
+  `abilities.can_open`(이 사람이 상세를 열 수 있는지).
+- **폼 데이터 강등**: HTML 권한이 없는 작성자가 html 글을 고치면 `form-data` 가 본문을 글자로 바꿔 `content_mode=text`·
+  `html_downgraded: true` 를 싣는다.
+- **HTML 정화**: html 본문은 저장 때 script·`on*` 속성·`javascript:` 주소를 걷어 낸다(서식 묶음은 남긴다).
+- 글 응답 `abilities.can_write_reply`·`can_use_html`, 게시판 응답 `user_abilities.can_list`·`can_read`(글쓰기 폼 메타도 같은 자리).
+
 ## 비밀글 서버측 게이팅 (KVE-2026-1914)
 
 비밀글(`is_secret`)의 원문은 작성자 본인 또는 게시판 관리 권한(`posts.read-secret`/`manager`)을 가진 요청에만 제공됩니다. 판정은 `SecretContentGate`(SSoT)가 담당하며 게시글 상세 외 다음 경로에도 동일하게 적용됩니다.

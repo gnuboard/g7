@@ -19,6 +19,7 @@ use Modules\Sirsoft\Board\Fields\PostFields;
 use Modules\Sirsoft\Board\Models\Board;
 use Modules\Sirsoft\Board\Models\BoardGroup;
 use Modules\Sirsoft\Board\Repositories\Contracts\ReactionTypeRepositoryInterface;
+use Modules\Sirsoft\Board\Services\BoardCopyService;
 use Modules\Sirsoft\Board\Services\PostContentMediaService;
 use Modules\Sirsoft\Board\Support\BoardFeedUrl;
 use Modules\Sirsoft\Board\Support\BoardGroupAccess;
@@ -392,9 +393,10 @@ class BoardResource extends BaseApiResource
     public function toAdminListArray(?Request $request = null): array
     {
         $request = $request ?? request();
+        $list = $this->toListArray($request);
 
         return [
-            ...$this->toListArray($request),
+            ...$list,
 
             'type' => $this->getValue('type'),
             'is_active' => (bool) $this->getValue('is_active'),
@@ -406,6 +408,14 @@ class BoardResource extends BaseApiResource
             // 관리자 목록 화면은 「등록일」 컬럼을 그린다(admin_board_index.json). `toListArray` 에는
             // 없는 값이라 여기서 명시적으로 싣는다 — 빠지면 예외도 오류도 없이 그 칸만 공란이 된다.
             'created_at' => $this->formatDateTimeStringForUser($this->created_at),
+
+            // 복사 확인 창의 「설정과 글 데이터」 라디오 잠금(1.3.4 D23·S15) — 게시판 만들기 + 원본 조회 범위 +
+            // 원본 관리자 글 조회 전체 범위. 저장 요청은 이 값과 별개로 같은 판정을 다시 한다
+            'abilities' => [
+                ...($list['abilities'] ?? []),
+                'can_copy_with_posts' => ($board = $this->underlyingBoard()) !== null
+                    && app(BoardCopyService::class)->canCopyWithPosts($board),
+            ],
         ];
     }
 
@@ -705,6 +715,21 @@ class BoardResource extends BaseApiResource
         return $result;
     }
 
+    /**
+     * 감싼 게시판 모델을 반환합니다 — 목록 컬렉션은 리소스를 한 번 더 리소스로 감싸 넘긴다(`BoardCollection`).
+     *
+     * @return Board|null 게시판 (모델이 아니면 null)
+     */
+    private function underlyingBoard(): ?Board
+    {
+        $resource = $this->resource;
+        while ($resource instanceof self) {
+            $resource = $resource->resource;
+        }
+
+        return $resource instanceof Board ? $resource : null;
+    }
+
     // =========================================================================
     // 권한 관련 메서드
     // =========================================================================
@@ -780,6 +805,8 @@ class BoardResource extends BaseApiResource
         // 컨텍스트에 맞는 permissionMap 구성 (PostResource.resolveAbilities()와 동일 키)
         $permissionMap = $isAdminRoute
             ? [
+                // 관리자 화면은 목록과 읽기가 같은 관리자 권한이다(S10)
+                'can_list' => "sirsoft-board.{$slug}.admin.posts.read",
                 'can_read' => "sirsoft-board.{$slug}.admin.posts.read",
                 'can_write' => "sirsoft-board.{$slug}.admin.posts.write",
                 'can_read_secret' => "sirsoft-board.{$slug}.admin.posts.read-secret",
@@ -790,8 +817,14 @@ class BoardResource extends BaseApiResource
                 'can_manage' => "sirsoft-board.{$slug}.admin.manage",
             ]
             : [
+                // 목록 보기(posts.list)와 글 읽기(posts.read)는 1.3.4 에서 나뉘었다 — 목록 화면·[목록] 버튼은 can_list 를 본다
+                'can_list' => "sirsoft-board.{$slug}.posts.list",
                 'can_read' => "sirsoft-board.{$slug}.posts.read",
                 'can_write' => "sirsoft-board.{$slug}.posts.write",
+                // 게시판 단위 답변 권한 — 글별 값(작성자 예외 포함)은 PostResource 의 abilities.can_write_reply
+                'can_write_reply' => "sirsoft-board.{$slug}.posts.write-reply",
+                // 글쓰기 화면의 편집기 선택 게이트 — 아래에서 서버 판정(canUseHtml)으로 다시 맞춘다
+                'can_use_html' => "sirsoft-board.{$slug}.posts.use-html",
                 'can_read_secret' => "sirsoft-board.{$slug}.posts.read-secret",
                 'can_read_comments' => "sirsoft-board.{$slug}.comments.read",
                 'can_write_comments' => "sirsoft-board.{$slug}.comments.write",
@@ -865,10 +898,15 @@ class BoardResource extends BaseApiResource
             $result['can_write_notice'] = $user !== null && $this->canSetNotice((string) $slug);
             // 관리자 글쓰기는 게시판 링크 사용이 켜져 있으면 늘 링크를 넣을 수 있다(관리자 글 저장 경로와 같은 판정)
             $result['can_write_link'] = $user !== null;
+            // 관리자 글쓰기 편집기 — HTML 사용 권한 또는 관리 권한(S10). 관리자 저장 요청의 422 판정과 같다
+            $result['can_use_html'] = $user !== null && $this->canUseHtml((string) $slug, true);
+            // 관리자 화면 답변은 관리자 글쓰기 권한이다(S10)
+            $result['can_write_reply'] = $result['can_write'] ?? false;
         } else {
             // 링크 칸 노출은 서버 저장 판정(canWriteLink: 관리 권한 또는 링크 입력 권한)과 같은 값이어야 한다 —
             // 관리 권한만 가진 게시판 관리자도 링크를 넣을 수 있다
             $result['can_write_link'] = $this->canWriteLink((string) $slug);
+            $result['can_use_html'] = $this->canUseHtml((string) $slug);
 
             // 게시판 그룹의 접근 제한 — 명단 밖이면 사용자 유형 권한(읽기·쓰기·관리)을 모두 끈다(계획 D1·S1).
             // 관리자 화면 진입 게이트(can_access_admin = admin.manage)는 관리자 유형이라 그대로 둔다.

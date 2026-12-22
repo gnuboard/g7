@@ -37,6 +37,7 @@ use Modules\Sirsoft\Board\Http\Resources\PostResource;
 use Modules\Sirsoft\Board\Http\Resources\PostTemplateResource;
 use Modules\Sirsoft\Board\Models\Board;
 use Modules\Sirsoft\Board\Models\Post;
+use Modules\Sirsoft\Board\Rules\ParentPostValidationRule;
 use Modules\Sirsoft\Board\Services\BoardService;
 use Modules\Sirsoft\Board\Services\CommentService;
 use Modules\Sirsoft\Board\Services\PostContentMediaService;
@@ -46,6 +47,8 @@ use Modules\Sirsoft\Board\Services\PostTemplateService;
 use Modules\Sirsoft\Board\Services\ReactionService;
 use Modules\Sirsoft\Board\Services\ReportService;
 use Modules\Sirsoft\Board\Services\SecretViewTokenService;
+use Modules\Sirsoft\Board\Support\BoardReadGate;
+use Modules\Sirsoft\Board\Support\PostBodyHtml;
 use Modules\Sirsoft\Board\Support\PostContentGate;
 use Modules\Sirsoft\Board\Support\PostModifyGate;
 use Modules\Sirsoft\Board\Support\SecretContentGate;
@@ -238,6 +241,11 @@ class PostController extends PublicBaseController
         }
 
         $empty = ['prev' => null, 'next' => null];
+
+        // 이전/다음 글 제목은 목록 판정이다 — 글은 읽을 수 있어도 목록 보기 권한이 없으면 빈 쌍(1.3.4, S7)
+        if (! BoardReadGate::canList($board)) {
+            return $this->success('sirsoft-board::messages.posts.fetch_success', $empty);
+        }
 
         // 공지글·존재하지 않는 글은 옆 글 없음으로 응답
         $isNotice = $this->postService->isPostNotice($slug, $id, $board->id);
@@ -646,6 +654,9 @@ class PostController extends PublicBaseController
                     'secret_view_expires_at' => $viewToken['expires_at'],
                 ])
             );
+        } catch (AccessDeniedHttpException $e) {
+            // 글 읽기 범위 밖(본인 글만·소유역할) — 서버 오류(500)가 아니라 상세와 같은 403 이다
+            return $this->error('auth.scope_denied', 403);
         } catch (ModelNotFoundException $e) {
             throw new PostNotFoundException($id);
         } catch (BoardNotFoundException|PostNotFoundException $e) {
@@ -722,7 +733,7 @@ class PostController extends PublicBaseController
     /**
      * 수정/삭제를 위한 비밀번호를 검증합니다.
      *
-     * 게시글 수정 또는 삭제 전 권한 확인용입니다. (posts.write 권한 필요)
+     * 게시글 수정 또는 삭제 전 권한 확인용입니다. (권한은 수정·삭제와 같다 — EnsurePostWriteOrReply)
      * 검증 성공 시 임시 토큰을 반환합니다.
      *
      * @param  VerifyGuestPasswordRequest  $request  비밀번호 검증 요청
@@ -765,6 +776,9 @@ class PostController extends PublicBaseController
                     'expires_at' => $tokenResult['expires_at'],
                 ]
             );
+        } catch (AccessDeniedHttpException $e) {
+            // 글 읽기 범위 밖(본인 글만·소유역할) — 서버 오류(500)가 아니라 상세와 같은 403 이다
+            return $this->error('auth.scope_denied', 403);
         } catch (ModelNotFoundException $e) {
             throw new PostNotFoundException($id);
         } catch (BoardNotFoundException|PostNotFoundException $e) {
@@ -791,6 +805,11 @@ class PostController extends PublicBaseController
             $board = $this->boardService->getBoardBySlug($slug, checkScope: false);
             if (! $board || ! $board->is_active) {
                 throw new BoardNotFoundException($slug);
+            }
+
+            // 권한 — 새 글은 글쓰기, 답변은 답변 권한 또는 회원 원글 작성자 예외, 수정은 저장(PUT)과 같은 판정(계획 D4·S12)
+            if ($denial = $this->formDenial($request, $slug)) {
+                return $denial;
             }
 
             // 공개 모양(toPublicArray)을 쓴다 — 관리자 설정 키(권한 역할 표·관리자 명단·금지어·알림 설정)는
@@ -829,6 +848,9 @@ class PostController extends PublicBaseController
                 $postId = (int) $request->get('post_id');
                 $post = $this->postService->getPost($slug, $postId, context: 'user');
 
+                // 지워진 글·블라인드 글은 사용자 경로에서 「없는 글」이다 — 상세 조회·수정 저장과 같은 404 (첨부 목록도 싣지 않는다)
+                $this->assertPostAvailableForUser($post, $slug);
+
                 // 회원 게시글이고 본인이 아닌 경우 권한 에러
                 if ($post->user_id && Auth::id() !== $post->user_id) {
                     if (! $this->hasBoardManagePermission($slug)) {
@@ -855,7 +877,7 @@ class PostController extends PublicBaseController
 
                 // 폼용 경량 변환 (abilities/IP/신고 등 불필요한 권한 체크 생략)
                 $postResource = new PostResource($post);
-                $postData = $postResource->toFormArray($request);
+                $postData = $postResource->toEditFormArray($request);
 
                 $metaData['author'] = $postData['author'] ?? null;
                 $metaData['created_at'] = $postData['created_at'] ?? null;
@@ -876,18 +898,28 @@ class PostController extends PublicBaseController
                     return $this->error('sirsoft-board::validation.post.reply_not_allowed', 403);
                 }
 
-                $parentPost = $this->postService->getPost($slug, $parentId, context: 'user');
+                // 읽기 범위는 위 권한 판정이 이미 봤다 — 자기 글 묶음 안의 남의 답변은 범위 밖이어도 열린다
+                $parentPost = $this->postService->getPost($slug, $parentId, context: 'user', checkScope: false);
 
                 // 블라인드/삭제된 부모글에는 답글 폼 진입 자체를 차단
                 // 제출 단계(ParentPostValidationRule)뿐 아니라 폼 진입 단계에서도 막아
                 // 부모글 원문(제목/본문)이 답글 폼에 노출되지 않도록 함
                 $this->assertParentReplyable($parentPost, $parentId);
 
+                // 공지·깊이 한도도 저장 검증과 같게 폼 진입에서 막는다(결함 ④)
+                if ($reason = ParentPostValidationRule::replyBlockReason($board, $parentPost)) {
+                    return $this->error($reason, 403);
+                }
+
                 $parentPostResource = new PostResource($parentPost);
-                $metaData['parent_post'] = $parentPostResource->toFormArray($request);
+                // 원글 본문은 글 읽기 권한·범위가 있을 때만 싣는다 — 답변 진입은 읽기를 요구하지 않는다
+                $metaData['parent_post'] = $parentPostResource->toReplyParentFormArray($request);
             }
 
             return $this->success('sirsoft-board::messages.posts.form_meta_retrieved', $metaData);
+        } catch (AccessDeniedHttpException $e) {
+            // 글 읽기 범위 밖(본인 글만·소유역할) — 서버 오류(500)가 아니라 상세와 같은 403 이다
+            return $this->error('auth.scope_denied', 403);
         } catch (ModelNotFoundException $e) {
             throw new PostNotFoundException((int) ($request->get('post_id') ?? $request->get('parent_id') ?? 0));
         } catch (BoardNotFoundException|PostNotFoundException $e) {
@@ -911,6 +943,11 @@ class PostController extends PublicBaseController
             $board = $this->boardService->getBoardBySlug($slug, checkScope: false);
             if (! $board || ! $board->is_active) {
                 throw new BoardNotFoundException($slug);
+            }
+
+            // 권한 — 새 글은 글쓰기, 답변은 답변 권한 또는 회원 원글 작성자 예외, 수정은 저장(PUT)과 같은 판정(계획 D4·S12)
+            if ($denial = $this->formDenial($request, $slug)) {
+                return $denial;
             }
 
             $formData = [];
@@ -951,7 +988,7 @@ class PostController extends PublicBaseController
 
                 // 폼용 경량 변환 (abilities/IP/신고 등 불필요한 권한 체크 생략)
                 $postResource = new PostResource($post);
-                $postData = $postResource->toFormArray($request);
+                $postData = $postResource->toEditFormArray($request);
 
                 $formData = [
                     'id' => $postData['id'] ?? null,
@@ -979,10 +1016,16 @@ class PostController extends PublicBaseController
                 if (! $board->use_reply) {
                     return $this->error('sirsoft-board::validation.post.reply_not_allowed', 403);
                 }
-                $parentPost = $this->postService->getPost($slug, $parentId, context: 'user');
+                // 읽기 범위는 위 권한 판정이 이미 봤다 — 자기 글 묶음 안의 남의 답변은 범위 밖이어도 열린다
+                $parentPost = $this->postService->getPost($slug, $parentId, context: 'user', checkScope: false);
 
                 // 블라인드/삭제된 부모글에는 답글 폼 진입 자체를 차단
                 $this->assertParentReplyable($parentPost, $parentId);
+
+                // 공지·깊이 한도도 저장 검증과 같게 폼 진입에서 막는다(결함 ④)
+                if ($reason = ParentPostValidationRule::replyBlockReason($board, $parentPost)) {
+                    return $this->error($reason, 403);
+                }
 
                 // 기본 양식을 본문에 미리 깐다 — 새 글과 답변글 모두 적용한다
                 $default = app(PostTemplateService::class)->defaultContentFor($board);
@@ -1018,7 +1061,16 @@ class PostController extends PublicBaseController
             // 쓰던 글을 양식으로 덮지 않는다(화면도 드롭다운을 숨긴다).
             $formData['post_templates'] = $this->userPostTemplates($board, isEditMode: isset($formData['id']));
 
+            // HTML 사용 권한이 없으면 글자 편집기로 내린다(D5·D6) — html 양식·기존 html 글을 태그를 뗀 글자로 바꿔 깐다.
+            // 수정 모드의 html 글이면 화면이 경고 띠를 그리도록 html_downgraded 를 싣는다. 저장하면 text 글이 된다
+            if (! $this->canUseHtml($slug)) {
+                $formData = PostBodyHtml::downgradeFormData($formData);
+            }
+
             return $this->success('sirsoft-board::messages.posts.form_data_retrieved', $formData);
+        } catch (AccessDeniedHttpException $e) {
+            // 글 읽기 범위 밖(본인 글만·소유역할) — 서버 오류(500)가 아니라 상세와 같은 403 이다
+            return $this->error('auth.scope_denied', 403);
         } catch (ModelNotFoundException $e) {
             throw new PostNotFoundException((int) ($request->get('post_id') ?? $request->get('parent_id') ?? 0));
         } catch (BoardNotFoundException|PostNotFoundException $e) {
@@ -1026,6 +1078,24 @@ class PostController extends PublicBaseController
         } catch (\Exception $e) {
             return $this->error('sirsoft-board::messages.posts.form_data_failed', 500, $e->getMessage());
         }
+    }
+
+    /**
+     * 글쓰기 폼(폼 데이터·폼 메타)의 권한을 판정하고, 막히면 거부 응답을 돌려줍니다.
+     *
+     * @param  Request  $request  HTTP 요청
+     * @param  string  $slug  게시판 슬러그
+     * @return JsonResponse|null 거부 응답, 통과하면 null
+     */
+    private function formDenial(Request $request, string $slug): ?JsonResponse
+    {
+        $postId = $request->get('post_id');
+
+        if ($request->filled('post_id') && (int) $postId > 0) {
+            return $this->modifyDenial($slug, (int) $postId);
+        }
+
+        return $this->writeOrReplyDenial($slug, $request->filled('post_id') ? null : $request->get('parent_id'));
     }
 
     /**
@@ -1070,7 +1140,7 @@ class PostController extends PublicBaseController
      *
      * @param  Post  $parentPost  부모 게시글 모델
      * @param  int  $parentId  부모 게시글 ID (예외 메시지용)
-     * @return void
+     * @return void 반환값 없음
      *
      * @throws PostNotFoundException 부모글이 블라인드/삭제 상태이거나, 열람할 수 없는 비밀글인 경우
      */
@@ -1293,7 +1363,7 @@ class PostController extends PublicBaseController
      * @param  Board  $board  이미 조회한 게시판 (재조회 방지)
      * @param  string  $slug  게시판 슬러그
      * @param  int  $id  게시글 ID
-     * @return void
+     * @return void 반환값 없음
      */
     private function attachComments(Request $request, Post $post, Board $board, string $slug, int $id): void
     {

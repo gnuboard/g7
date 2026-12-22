@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
 use Modules\Sirsoft\Board\Listeners\SearchPostsListener;
+use Modules\Sirsoft\Board\Models\Board;
 use Modules\Sirsoft\Board\Services\BoardService;
 use Modules\Sirsoft\Board\Services\PostService;
 use Modules\Sirsoft\Board\Tests\ModuleTestCase;
@@ -46,6 +47,11 @@ class SearchPostsListenerTest extends ModuleTestCase
 
     private BoardService $boardService;
 
+    /**
+     * 서비스를 모의 객체로 바꾼 검색 리스너를 준비합니다.
+     *
+     * @return void 반환값 없음
+     */
     protected function setUp(): void
     {
         parent::setUp();
@@ -56,6 +62,12 @@ class SearchPostsListenerTest extends ModuleTestCase
 
     /**
      * getSubscribedHooks()가 올바른 훅 목록을 반환하는지 확인
+     *
+     * @scenario case=search_listener_contract
+     *
+     * @effects search_listener_subscribes_filter_hooks
+     *
+     * @return void 반환값 없음
      */
     public function test_get_subscribed_hooks_returns_correct_hooks(): void
     {
@@ -72,6 +84,12 @@ class SearchPostsListenerTest extends ModuleTestCase
 
     /**
      * 권한 있는 게시판만 검색 결과에 포함되는지 확인
+     *
+     * @scenario case=search_board_permission
+     *
+     * @effects search_excludes_unreadable_boards
+     *
+     * @return void 반환값 없음
      */
     public function test_search_posts_filters_boards_by_permission(): void
     {
@@ -84,15 +102,15 @@ class SearchPostsListenerTest extends ModuleTestCase
             ->method('getActiveBoardsForSearch')
             ->willReturn(new Collection([$boardNotice, $boardSecret]));
 
-        // notice 게시판만 읽기 권한 허용
+        // notice 게시판만 목록·읽기 권한 허용
         Gate::before(function ($gateUser, $ability) use ($user) {
             if ($gateUser->id !== $user->id) {
                 return null;
             }
-            if ($ability === 'sirsoft-board.notice.posts.read') {
+            if (in_array($ability, ['sirsoft-board.notice.posts.list', 'sirsoft-board.notice.posts.read'], true)) {
                 return true;
             }
-            if ($ability === 'sirsoft-board.secret.posts.read') {
+            if (in_array($ability, ['sirsoft-board.secret.posts.list', 'sirsoft-board.secret.posts.read'], true)) {
                 return false;
             }
 
@@ -129,6 +147,12 @@ class SearchPostsListenerTest extends ModuleTestCase
 
     /**
      * 모든 게시판 권한이 없을 때 빈 결과를 반환하는지 확인
+     *
+     * @scenario case=search_board_permission
+     *
+     * @effects search_excludes_unreadable_boards
+     *
+     * @return void 반환값 없음
      */
     public function test_search_posts_returns_empty_when_all_boards_denied(): void
     {
@@ -162,6 +186,12 @@ class SearchPostsListenerTest extends ModuleTestCase
 
     /**
      * 빈 검색어일 때 스킵하는지 확인
+     *
+     * @scenario case=search_listener_contract
+     *
+     * @effects search_skips_empty_keyword
+     *
+     * @return void 반환값 없음
      */
     public function test_search_posts_skips_when_keyword_is_empty(): void
     {
@@ -175,6 +205,12 @@ class SearchPostsListenerTest extends ModuleTestCase
 
     /**
      * formatPostResult()가 created_at(Y-m-d H:i:s 포맷)과 created_at_formatted(표시용) 필드를 반환하는지 확인
+     *
+     * @scenario case=search_listener_contract
+     *
+     * @effects search_result_carries_both_dates
+     *
+     * @return void 반환값 없음
      */
     public function test_format_post_result_includes_created_at_and_created_at_formatted(): void
     {
@@ -231,7 +267,11 @@ class SearchPostsListenerTest extends ModuleTestCase
      * 수정 전에는 catch 가 로그만 남기고 카테고리 키를 설정하지 않아, 화면이
      * "검색 결과가 없습니다" 를 그렸다.
      *
+     * @scenario case=search_listener_contract
+     *
      * @effects failed_flag_in_response, exception_stack_logged
+     *
+     * @return void 반환값 없음
      */
     public function test_search_failure_surfaces_failed_payload_and_logs_exception(): void
     {
@@ -271,6 +311,8 @@ class SearchPostsListenerTest extends ModuleTestCase
      * @scenario case=search_highlight_escape
      *
      * @effects highlighted_fields_escaped
+     *
+     * @return void 반환값 없음
      */
     public function test_format_post_result_escapes_markup_in_highlighted_fields(): void
     {
@@ -334,30 +376,11 @@ class SearchPostsListenerTest extends ModuleTestCase
      * @param  int  $id  게시판 ID
      * @param  string  $slug  게시판 슬러그
      * @param  string  $name  게시판 이름
-     * @return object
+     * @return Board 저장하지 않은 게시판 모델
      */
-    private function createBoardStub(int $id, string $slug, string $name): object
+    private function createBoardStub(int $id, string $slug, string $name): Board
     {
-        return new class($id, $slug, $name)
-        {
-            public int $id;
-
-            public string $slug;
-
-            private string $name;
-
-            public function __construct(int $id, string $slug, string $name)
-            {
-                $this->id = $id;
-                $this->slug = $slug;
-                $this->name = $name;
-            }
-
-            public function getLocalizedName(): string
-            {
-                return $this->name;
-            }
-        };
+        return (new Board)->forceFill(['id' => $id, 'slug' => $slug, 'name' => ['ko' => $name, 'en' => $name], 'is_active' => true]);
     }
 
     /**
@@ -366,27 +389,11 @@ class SearchPostsListenerTest extends ModuleTestCase
      * @param  int  $id  게시글 ID
      * @param  string  $boardSlug  게시판 슬러그
      * @param  string  $boardName  게시판 이름
-     * @return object
+     * @return object 게시판 관계가 든 게시글 대역
      */
     private function createPostStub(int $id, string $boardSlug, string $boardName): object
     {
-        $boardStub = new class($boardSlug, $boardName)
-        {
-            public string $slug;
-
-            private string $name;
-
-            public function __construct(string $slug, string $name)
-            {
-                $this->slug = $slug;
-                $this->name = $name;
-            }
-
-            public function getLocalizedName(): string
-            {
-                return $this->name;
-            }
-        };
+        $boardStub = $this->createBoardStub(1, $boardSlug, $boardName);
 
         return (object) [
             'id' => $id,

@@ -642,8 +642,11 @@
             "has_more_pages": true
           },
           "abilities": {
+            "can_list": true,
             "can_read": true,
             "can_write": true,
+            "can_write_reply": true,
+            "can_use_html": true,
             "can_read_secret": true,
             "can_read_comments": true,
             "can_write_comments": true,
@@ -917,8 +920,13 @@
           ],
           "is_owner": false,
           "abilities": {
+            "can_list": true,
             "can_read": true,
             "can_write": true,
+            "can_write_reply": true,
+            "can_use_html": true,
+            "can_modify": true,
+            "can_open": true,
             "can_read_secret": true,
             "can_read_comments": true,
             "can_write_comments": true,
@@ -1750,6 +1758,11 @@
               "admin.manage": [
                 "admin"
               ],
+              "posts.list": [
+                "admin",
+                "user",
+                "guest"
+              ],
               "posts.read": [
                 "admin",
                 "user",
@@ -1759,11 +1772,23 @@
                 "admin",
                 "user"
               ],
+              "posts.write-reply": [
+                "admin",
+                "user"
+              ],
               "posts.read-secret": [
                 "admin"
               ],
               "posts.write-notice": [
                 "admin"
+              ],
+              "posts.write-link": [
+                "admin",
+                "user"
+              ],
+              "posts.use-html": [
+                "admin",
+                "user"
               ],
               "comments.read": [
                 "admin",
@@ -3063,6 +3088,67 @@
             "can_change_boards": true
           }
         }
+      },
+      "board_copy_jobs": {
+        "data": {
+          "jobs": [
+            {
+              "id": 1,
+              "status": "running",
+              "is_active": true,
+              "source_board_name": "자유게시판",
+              "target_board_name": "자유게시판 복사본",
+              "target_board_id": 2,
+              "target_board_slug": "free-copy",
+              "total_roots": 120,
+              "processed_roots": 50,
+              "percent": 41,
+              "counts": {
+                "posts": 63,
+                "comments": 80,
+                "attachments": 4,
+                "skipped": 0
+              },
+              "error_code": null,
+              "started_at": "2026-12-21T10:00:00+09:00",
+              "finished_at": null
+            }
+          ],
+          "has_active": true
+        }
+      },
+      "board_form_copy_poll": {
+        "data": {
+          "copy_in_progress": false
+        }
+      },
+      "board_copy_jobs_poll": {
+        "data": {
+          "jobs": [
+            {
+              "id": 1,
+              "status": "running",
+              "is_active": true,
+              "source_board_name": "자유게시판",
+              "target_board_name": "자유게시판 복사본",
+              "target_board_id": 2,
+              "target_board_slug": "free-copy",
+              "total_roots": 120,
+              "processed_roots": 50,
+              "percent": 41,
+              "counts": {
+                "posts": 63,
+                "comments": 80,
+                "attachments": 4,
+                "skipped": 0
+              },
+              "error_code": null,
+              "started_at": "2026-12-21T10:00:00+09:00",
+              "finished_at": null
+            }
+          ],
+          "has_active": true
+        }
       }
     },
     "byEndpointPattern": {
@@ -3273,8 +3359,13 @@
                     "replies": [],
                     "is_owner": false,
                     "abilities": {
+                      "can_list": true,
                       "can_read": true,
                       "can_write": true,
+                      "can_write_reply": true,
+                      "can_use_html": true,
+                      "can_modify": true,
+                      "can_open": true,
                       "can_read_secret": false,
                       "can_read_comments": true,
                       "can_write_comments": true,
@@ -3360,8 +3451,11 @@
                       "has_more_pages": false
                     },
                     "abilities": {
+                      "can_list": true,
                       "can_read": true,
                       "can_write": true,
+                      "can_write_reply": true,
+                      "can_use_html": true,
                       "can_read_secret": true,
                       "can_read_comments": true,
                       "can_write_comments": true,
@@ -4172,12 +4266,55 @@
             "initialState": {
               "global": {
                 "modal_data": {
+                  "abilities": {
+                    "can_copy_with_posts": true
+                  },
                   "author": "홍길동",
                   "id": 1,
                   "name": "샘플 제목",
                   "posts_count": 3,
                   "slug": "sample-slug",
                   "type": "reply"
+                },
+                "boardCopy": {
+                  "mode": "settings",
+                  "summary": null,
+                  "loading": false,
+                  "error": false
+                }
+              }
+            }
+          },
+          {
+            "id": "copy_with_posts",
+            "label": "$t:editor.state.with_data",
+            "initialState": {
+              "global": {
+                "modal_data": {
+                  "abilities": {
+                    "can_copy_with_posts": true
+                  },
+                  "author": "홍길동",
+                  "id": 1,
+                  "name": "샘플 제목",
+                  "posts_count": 3,
+                  "slug": "sample-slug",
+                  "type": "reply"
+                },
+                "boardCopy": {
+                  "mode": "with_posts",
+                  "summary": {
+                    "posts": 3,
+                    "roots": 2,
+                    "comments": 5,
+                    "attachments": 1,
+                    "attachments_size": 2048,
+                    "attachments_size_formatted": "2 KB",
+                    "queue_sync": false,
+                    "can_copy_with_posts": true
+                  },
+                  "loading": false,
+                  "error": false
                 }
               }
             }

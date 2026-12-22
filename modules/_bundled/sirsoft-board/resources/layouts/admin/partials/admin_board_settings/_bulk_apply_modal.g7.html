@@ -98,7 +98,9 @@
                     <close-modal if="{{!response?.data?.rolled_back}}"/>
                     <toast if="{{!response?.data?.rolled_back}}" type="success" message="$t:sirsoft-board.admin.settings.bulk_apply_modal.success|count={{response?.data?.updated_count ?? 0}}"/>
                     <!-- 권한 범위 밖이라 건너뛴 게시판(③) — 성공 안내와 따로 알린다 -->
-                    <toast if="{{!response?.data?.rolled_back &amp;&amp; (response?.data?.skipped ?? []).length &gt; 0}}" type="warning" message="$t:sirsoft-board.admin.settings.bulk_apply_modal.skipped_scope|count={{(response?.data?.skipped ?? []).length}}"/>
+                    <toast if="{{!response?.data?.rolled_back &amp;&amp; (response?.data?.skipped ?? []).some(s =&gt; s.reason !== 'copying')}}" type="warning" message="$t:sirsoft-board.admin.settings.bulk_apply_modal.skipped_scope|count={{(response?.data?.skipped ?? []).filter(s =&gt; s.reason !== 'copying').length}}"/>
+                    <!-- 글 데이터를 복사하는 중이라 건너뛴 게시판 -->
+                    <toast if="{{!response?.data?.rolled_back &amp;&amp; (response?.data?.skipped ?? []).some(s =&gt; s.reason === 'copying')}}" type="warning" message="$t:sirsoft-board.admin.settings.bulk_apply_modal.skipped_copying|count={{(response?.data?.skipped ?? []).filter(s =&gt; s.reason === 'copying').length}}"/>
                     <!-- 롤백(rolled_back=true): 전체 취소됨 → 모달 유지 + 안내 박스 표시(board 유무로 문구 분기) + warning 토스트 -->
                     <set-state if="{{response?.data?.rolled_back}}" target="$parent._local" :bulkApplyAborted="true" bulkApplyAbortedBoard="{{response?.data?.board?.name ?? null}}"/>
                     <toast if="{{response?.data?.rolled_back}}" type="error" message="$t:sirsoft-board.admin.settings.bulk_apply_modal.aborted_toast"/>

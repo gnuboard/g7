@@ -15,7 +15,7 @@
     <div data-ref="slot_registration_area" class="ecommerce:hidden ecommerce-hidden ecommerce-filter-grid" aria-hidden="true">
       <div data-ref="target_type_filter_row" data-slot="{{(_local.visibleFilters || []).includes('targetType') ? 'basic_filters' : 'detail_filters'}}" data-slot-order="1" class="ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-start">
         <responsive on="portable" class="ecommerce:flex ecommerce:gap-2 ecommerce:flex-col ecommerce:items-start"/>
-        <input type="checkbox" aria-label="$t:sirsoft-ecommerce.admin.promotion_coupon.filter.target_type" class="{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2' : 'ecommerce:hidden ecommerce-hidden'}}" checked="{{(_local.visibleFilters || []).includes('targetType')}}">
+        <input type="checkbox" aria-label="$t:sirsoft-ecommerce.admin.promotion_coupon.filter.target_type" class="{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2 ecommerce:mt-0.5' : 'ecommerce:hidden ecommerce-hidden'}}" checked="{{(_local.visibleFilters || []).includes('targetType')}}">
           <on type="change">
             <!-- 혜택 대상 필터 노출 스위치. 어떤 필터를 기본에 둘지는 운영자 취향이라 서버가 아니라 브라우저에 남긴다 — 여기서는 상태만 바꾸고, 저장은 셸의 필터 표시 선택기가 바뀐 값을 받아 브라우저에 남긴다. -->
               <set-state target="_local" visibleFilters="{{(_local.visibleFilters || []).includes('targetType') ? (_local.visibleFilters || []).filter(f => f !== 'targetType') : [...(_local.visibleFilters || []), 'targetType']}}"/>
@@ -68,7 +68,7 @@ $t:sirsoft-ecommerce.admin.promotion_coupon.filter.target_type</span>
       </div>
       <div data-ref="issue_status_filter_row" data-slot="{{(_local.visibleFilters || []).includes('issueStatus') ? 'basic_filters' : 'detail_filters'}}" data-slot-order="2" class="ecommerce:flex ecommerce:flex-col ecommerce:gap-2">
         <responsive on="768-" class="ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-start"/>
-        <input type="checkbox" aria-label="$t:sirsoft-ecommerce.admin.promotion_coupon.filter.issue_status" class="{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2' : 'ecommerce:hidden ecommerce-hidden'}}" checked="{{(_local.visibleFilters || []).includes('issueStatus')}}">
+        <input type="checkbox" aria-label="$t:sirsoft-ecommerce.admin.promotion_coupon.filter.issue_status" class="{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2 ecommerce:mt-0.5' : 'ecommerce:hidden ecommerce-hidden'}}" checked="{{(_local.visibleFilters || []).includes('issueStatus')}}">
           <on type="change">
             <!-- 발급상태 필터 노출 스위치. 발급중/중지만 가르는 짧은 행이라 기본에 두는 일이 많다. -->
               <set-state target="_local" visibleFilters="{{(_local.visibleFilters || []).includes('issueStatus') ? (_local.visibleFilters || []).filter(f => f !== 'issueStatus') : [...(_local.visibleFilters || []), 'issueStatus']}}"/>
@@ -230,7 +230,7 @@ $t:sirsoft-ecommerce.admin.promotion_coupon.filter.benefit_amount</span>
       </div>
       <div data-ref="issue_method_filter_row" data-slot="{{(_local.visibleFilters || []).includes('issueMethod') ? 'basic_filters' : 'detail_filters'}}" data-slot-order="5" class="ecommerce:flex ecommerce:flex-col ecommerce:gap-2">
         <responsive on="768-" class="ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-start"/>
-        <input type="checkbox" aria-label="$t:sirsoft-ecommerce.admin.promotion_coupon.filter.issue_method" class="{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2' : 'ecommerce:hidden ecommerce-hidden'}}" checked="{{(_local.visibleFilters || []).includes('issueMethod')}}">
+        <input type="checkbox" aria-label="$t:sirsoft-ecommerce.admin.promotion_coupon.filter.issue_method" class="{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2 ecommerce:mt-0.5' : 'ecommerce:hidden ecommerce-hidden'}}" checked="{{(_local.visibleFilters || []).includes('issueMethod')}}">
           <on type="change">
             <!-- 발급방법 필터 노출 스위치. 아래 발급조건과 짝으로 보는 일이 많아 둘을 같은 쪽에 두는 편이 낫다. -->
               <set-state target="_local" visibleFilters="{{(_local.visibleFilters || []).includes('issueMethod') ? (_local.visibleFilters || []).filter(f => f !== 'issueMethod') : [...(_local.visibleFilters || []), 'issueMethod']}}"/>
@@ -289,7 +289,7 @@ $t:sirsoft-ecommerce.admin.promotion_coupon.filter.issue_method</span>
       </div>
       <div data-ref="issue_condition_filter_row" data-slot="{{(_local.visibleFilters || []).includes('issueCondition') ? 'basic_filters' : 'detail_filters'}}" data-slot-order="6" class="ecommerce:flex ecommerce:flex-col ecommerce:gap-2">
         <responsive on="768-" class="ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-start"/>
-        <input type="checkbox" aria-label="$t:sirsoft-ecommerce.admin.promotion_coupon.filter.issue_condition" class="{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2' : 'ecommerce:hidden ecommerce-hidden'}}" checked="{{(_local.visibleFilters || []).includes('issueCondition')}}">
+        <input type="checkbox" aria-label="$t:sirsoft-ecommerce.admin.promotion_coupon.filter.issue_condition" class="{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2 ecommerce:mt-0.5' : 'ecommerce:hidden ecommerce-hidden'}}" checked="{{(_local.visibleFilters || []).includes('issueCondition')}}">
           <on type="change">
             <!-- 발급조건 필터 노출 스위치. 자동발급을 쓰지 않는 몰에서는 늘 "전체" 로 남는 행이다. -->
               <set-state target="_local" visibleFilters="{{(_local.visibleFilters || []).includes('issueCondition') ? (_local.visibleFilters || []).filter(f => f !== 'issueCondition') : [...(_local.visibleFilters || []), 'issueCondition']}}"/>

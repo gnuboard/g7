@@ -666,7 +666,7 @@
                             "props": {
                                 "type": "checkbox",
                                 "aria-label": "$t:sirsoft-ecommerce.admin.product.filter.sales_status",
-                                "className": "{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2' : 'ecommerce:hidden ecommerce-hidden'}}",
+                                "className": "{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2 ecommerce:mt-0.5' : 'ecommerce:hidden ecommerce-hidden'}}",
                                 "checked": "{{(_local.visibleFilters || []).includes('salesStatus')}}"
                             }
                         },
@@ -900,7 +900,7 @@
                             "props": {
                                 "type": "checkbox",
                                 "aria-label": "$t:sirsoft-ecommerce.admin.product.filter.display_status",
-                                "className": "{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2' : 'ecommerce:hidden ecommerce-hidden'}}",
+                                "className": "{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2 ecommerce:mt-0.5' : 'ecommerce:hidden ecommerce-hidden'}}",
                                 "checked": "{{(_local.visibleFilters || []).includes('displayStatus')}}"
                             }
                         },
@@ -1196,7 +1196,7 @@
                             "props": {
                                 "type": "checkbox",
                                 "aria-label": "$t:sirsoft-ecommerce.admin.product.filter.tax_status",
-                                "className": "{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2' : 'ecommerce:hidden ecommerce-hidden'}}",
+                                "className": "{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2 ecommerce:mt-0.5' : 'ecommerce:hidden ecommerce-hidden'}}",
                                 "checked": "{{(_local.visibleFilters || []).includes('taxStatus')}}"
                             }
                         },
@@ -1802,7 +1802,7 @@
                             "props": {
                                 "type": "checkbox",
                                 "aria-label": "$t:sirsoft-ecommerce.admin.product.filter.label",
-                                "className": "{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2' : 'ecommerce:hidden ecommerce-hidden'}}",
+                                "className": "{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2 ecommerce:mt-0.5' : 'ecommerce:hidden ecommerce-hidden'}}",
                                 "checked": "{{(_local.visibleFilters || []).includes('label')}}"
                             }
                         },

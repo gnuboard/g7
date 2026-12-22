@@ -274,6 +274,7 @@
                 <span>$t:sirsoft-ecommerce.admin.dashboard.grade_schedule.load_failed</span>
                 <button data-ref="grade_schedule_card_retry" type="button" class="ecommerce-btn ecommerce-btn-outline ecommerce-btn-sm">
                   <on type="click">
+                    <!-- 다시 시도 — 실패 표식을 끄고 등급 산정 예정 데이터를 다시 받는다 -->
                     <sequence>
                       <set-state target="global" :ecommerceGradeScheduleFailed="false"/>
                       <refetch-data-source dataSourceId="commerce_grade_schedule"/>
@@ -324,6 +325,7 @@
                 <span>$t:sirsoft-ecommerce.admin.dashboard.coupon_status.load_failed</span>
                 <button data-ref="coupon_status_card_retry" type="button" class="ecommerce-btn ecommerce-btn-outline ecommerce-btn-sm">
                   <on type="click">
+                    <!-- 다시 시도 — 실패 표식을 끄고 쿠폰 현황 데이터를 다시 받는다 -->
                     <sequence>
                       <set-state target="global" :ecommerceCouponSummaryFailed="false"/>
                       <refetch-data-source dataSourceId="commerce_coupon_summary"/>

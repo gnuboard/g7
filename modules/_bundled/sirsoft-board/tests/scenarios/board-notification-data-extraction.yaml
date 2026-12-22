@@ -23,6 +23,7 @@ axes:
 
 effects:
   - subscribes_extract_data_filter
+  - mail_templates_name_the_post
   - unknown_type_returns_default
   - new_comment_extracts_data_and_context
   - new_comment_skips_reply_comment
@@ -59,6 +60,7 @@ effects:
   - report_received_admin_skips_when_setting_off
 
 test_files:
+  - modules/_bundled/sirsoft-board/tests/Unit/Notifications/BoardNotificationLinkPolicyTest.php
   - modules/_bundled/sirsoft-board/tests/Unit/Listeners/BoardNotificationDataListenerTest.php
 
 validation:

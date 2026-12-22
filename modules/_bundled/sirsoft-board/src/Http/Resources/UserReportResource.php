@@ -5,6 +5,9 @@ namespace Modules\Sirsoft\Board\Http\Resources;
 use App\Http\Resources\BaseApiResource;
 use Illuminate\Http\Request;
 use Modules\Sirsoft\Board\Enums\ReportStatus;
+use Modules\Sirsoft\Board\Models\Board;
+use Modules\Sirsoft\Board\Models\Comment;
+use Modules\Sirsoft\Board\Support\BoardReadGate;
 use Modules\Sirsoft\Board\Support\SecretContentGate;
 use Modules\Sirsoft\Board\Traits\FormatsBoardDate;
 
@@ -65,7 +68,10 @@ class UserReportResource extends BaseApiResource
             'comment_id' => $isComment && $report !== null ? (int) $report->target_id : null,
 
             'title' => $snapshot['title'] ?? null,
-            'excerpt' => $this->isHiddenSecretComment($request) ? null : $this->buildExcerpt($snapshot['content'] ?? null),
+            // 행은 목록 보기 게시판까지 실리지만(1.3.4) 본문 발췌는 글 읽기 권한이 있을 때만 싣는다(B-3 마이페이지 「미리보기=읽기」)
+            'excerpt' => $this->isHiddenSecretComment($request) || ! $this->canReadTargetBody($board, $isComment)
+                ? null
+                : $this->buildExcerpt($snapshot['content'] ?? null),
 
             'reason_type' => $this->reason_type?->value,
             'reason_type_label' => $this->reason_type?->label(),
@@ -79,6 +85,42 @@ class UserReportResource extends BaseApiResource
             'can_cancel' => $canCancel,
             'target_deleted' => $report === null || $report->trashed(),
         ];
+    }
+
+    /**
+     * 신고한 대상의 본문 발췌를 지금 볼 수 있는지 판정합니다.
+     *
+     * 글 읽기 권한 + 그 범위(본인 글만 등, 대상 글 기준 — 댓글 신고는 부모 글)를 통과해야 하고, 댓글 신고는 댓글 조회 권한과
+     * 그 범위도 통과해야 한다(1.3.4 B-3 「미리보기=읽기」, 새글 모음·내 반응의 댓글 본문과 같은 규칙). 대상 글을 찾지 못하면(영구 삭제)
+     * 게시판 단위 판정만 한다.
+     *
+     * @param  Board|null  $board  신고 대상 게시판
+     * @param  bool  $isComment  댓글 신고 여부
+     * @return bool 볼 수 있으면 true
+     */
+    private function canReadTargetBody(?Board $board, bool $isComment): bool
+    {
+        if ($board === null) {
+            return true;
+        }
+
+        $post = $this->resource->relationLoaded('reportedTargetPost') ? $this->resource->getRelation('reportedTargetPost') : null;
+        $readable = $post !== null ? BoardReadGate::canOpen($board, $post) : BoardReadGate::canRead($board);
+
+        if (! $readable) {
+            return false;
+        }
+
+        if (! $isComment) {
+            return true;
+        }
+
+        // 댓글 조회 범위(본인 댓글만 등)까지 본다. 댓글을 찾지 못하면(영구 삭제) 게시판 단위 판정만 한다
+        $comment = $this->resource->relationLoaded('reportedComment') ? $this->resource->getRelation('reportedComment') : null;
+
+        return $post !== null && $comment instanceof Comment
+            ? BoardReadGate::canOpenComment($board, $post, $comment)
+            : BoardReadGate::can($board, 'comments.read');
     }
 
     /**

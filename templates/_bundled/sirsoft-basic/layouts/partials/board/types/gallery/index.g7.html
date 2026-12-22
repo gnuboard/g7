@@ -92,8 +92,9 @@
           <!-- 썸네일 이미지 (블라인드/삭제 여부와 관계없이 있으면 표시) -->
           <img data-if="{{post?.thumbnail}}" src="{{post?.thumbnail}}" thumbPreset="md" loading="lazy" decoding="async" alt="{{raw:post?.title}}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"/>
           <!-- 이미지가 없는 경우 — 어두운 배경 플레이스홀더 (텍스트 가독성) -->
-          <div data-if="{{!post?.thumbnail}}" class="w-full h-full bg-gray-700 dark:bg-gray-800 flex items-center justify-center">
+          <div data-if="{{!post?.thumbnail}}" class="w-full h-full bg-gray-700 dark:bg-gray-800 flex items-center justify-center gap-2">
             <icon name="image" size="2x" class="text-gray-400 dark:text-gray-500"/>
+            <span class="text-xs text-gray-300 dark:text-gray-400">$t:userinfo.no_image</span>
           </div>
         </div>
         <!-- 블라인드/삭제됨 반투명 오버레이 -->

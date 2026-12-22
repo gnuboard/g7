@@ -322,8 +322,9 @@ class BoardGroupNoGroupParityTest extends ModuleTestCase
      */
     private function revokeAllRead(Board $board): void
     {
-        $permissionId = Permission::where('identifier', "sirsoft-board.{$board->slug}.posts.read")->value('id');
-        DB::table('role_permissions')->where('permission_id', $permissionId)->delete();
+        // 1.3.4 — 목록 보기(posts.list)가 나뉘었다. 「아무도 못 보는 게시판」은 목록 보기도 함께 뗀다(사이트맵은 목록 보기로 게시판 주소를 싣는다)
+        $permissionIds = Permission::whereIn('identifier', ["sirsoft-board.{$board->slug}.posts.read", "sirsoft-board.{$board->slug}.posts.list"])->pluck('id');
+        DB::table('role_permissions')->whereIn('permission_id', $permissionIds)->delete();
         PermissionMiddleware::clearGuestRoleCache();
     }
 }

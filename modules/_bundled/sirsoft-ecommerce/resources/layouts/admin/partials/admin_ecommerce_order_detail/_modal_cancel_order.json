@@ -2051,7 +2051,7 @@
                                     "name": "Div",
                                     "if": "{{_local.refundEstimate?.cancel_blocked}}",
                                     "props": {
-                                        "className": "ecommerce-alert-danger"
+                                        "className": "ecommerce-alert-danger ecommerce:items-start"
                                     },
                                     "children": [
                                         {

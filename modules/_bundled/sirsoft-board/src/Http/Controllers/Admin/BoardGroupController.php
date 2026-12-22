@@ -5,6 +5,7 @@ namespace Modules\Sirsoft\Board\Http\Controllers\Admin;
 use App\Exceptions\PermissionEscalationException;
 use App\Http\Controllers\Api\Base\AdminBaseController;
 use Illuminate\Http\JsonResponse;
+use Modules\Sirsoft\Board\Exceptions\BoardCopyInProgressException;
 use Modules\Sirsoft\Board\Exceptions\BoardGroupAttachDeniedException;
 use Modules\Sirsoft\Board\Http\Requests\Admin\BoardGroup\BoardGroupFormDataRequest;
 use Modules\Sirsoft\Board\Http\Requests\Admin\BoardGroup\DestroyBoardGroupRequest;
@@ -112,6 +113,9 @@ class BoardGroupController extends AdminBaseController
     {
         try {
             $group = $this->groupService->create($request->validated());
+        } catch (BoardCopyInProgressException $e) {
+            // 소속이 바뀔 게시판이 글 포함 복사로 채워지는 중이다(S17) — 끝난 뒤 다시 시도하도록 충돌로 돌려준다
+            return $this->error($e->getMessageKey(), 409, null, $e->getMessageParams());
         } catch (BoardGroupAttachDeniedException $e) {
             return $this->forbidden('sirsoft-board::messages.board_group.boards_escalation_denied', ['board' => $e->boardName]);
         } catch (PermissionEscalationException) {
@@ -159,6 +163,9 @@ class BoardGroupController extends AdminBaseController
     {
         try {
             $group = $this->groupService->updateWithMembers($boardGroup, $request->validated());
+        } catch (BoardCopyInProgressException $e) {
+            // 소속이 바뀔 게시판이 글 포함 복사로 채워지는 중이다(S17) — 끝난 뒤 다시 시도하도록 충돌로 돌려준다
+            return $this->error($e->getMessageKey(), 409, null, $e->getMessageParams());
         } catch (BoardGroupAttachDeniedException $e) {
             return $this->forbidden('sirsoft-board::messages.board_group.boards_escalation_denied', ['board' => $e->boardName]);
         } catch (PermissionEscalationException) {
@@ -269,6 +276,9 @@ class BoardGroupController extends AdminBaseController
 
         try {
             $boardIds = $this->groupService->delete($boardGroup, (string) $data['boards_action'], isset($data['target_group_id']) ? (int) $data['target_group_id'] : null);
+        } catch (BoardCopyInProgressException $e) {
+            // 소속이 바뀔 게시판이 글 포함 복사로 채워지는 중이다(S17) — 끝난 뒤 다시 시도하도록 충돌로 돌려준다
+            return $this->error($e->getMessageKey(), 409, null, $e->getMessageParams());
         } catch (PermissionEscalationException) {
             return $this->forbidden('sirsoft-board::messages.board_group.escalation_denied');
         }

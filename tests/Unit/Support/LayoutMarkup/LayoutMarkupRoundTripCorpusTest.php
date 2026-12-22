@@ -790,6 +790,7 @@ class LayoutMarkupRoundTripCorpusTest extends LayoutMarkupTestCase
         'templates/_bundled/sirsoft-basic/layouts/partials/auth/_modal_terms.g7.html',
         'templates/_bundled/sirsoft-basic/layouts/partials/auth/_redirect_if_logged_in.g7.html',
         'templates/_bundled/sirsoft-basic/layouts/partials/auth/_register_form.g7.html',
+        'templates/_bundled/sirsoft-basic/layouts/partials/board/_access_denied.g7.html',
         'templates/_bundled/sirsoft-basic/layouts/partials/board/_guest_fields.g7.html',
         // 게시판별 글 추가 항목 — 글쓰기 칸과 글 보기 표.
         'templates/_bundled/sirsoft-basic/layouts/partials/board/_post_fields.g7.html',

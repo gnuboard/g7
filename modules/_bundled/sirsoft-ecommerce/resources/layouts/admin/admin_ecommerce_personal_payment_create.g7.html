@@ -144,7 +144,7 @@
         </div>
       </div>
       <!-- 수정할 수 없는 상태로 들어왔거나 저장 중 409 를 받았을 때 — 폼 대신 사유와 다음 행동(H-2c) -->
-      <div data-ref="edit_blocked_box" data-if="{{!!_computed.blockReason}}" class="ecommerce-alert-warning ecommerce:mb-6">
+      <div data-ref="edit_blocked_box" data-if="{{!!_computed.blockReason}}" class="ecommerce-alert-warning ecommerce:mb-6 ecommerce:items-start">
         <icon name="lock" class="ecommerce:text-yellow-700 ecommerce:dark:text-yellow-400 ecommerce:flex-shrink-0 ecommerce:mt-0.5"/>
         <div class="ecommerce:flex-1">
           <h3 data-ref="edit_blocked_title" class="ecommerce:text-amber-800 ecommerce:dark:text-amber-200 ecommerce:text-sm ecommerce:font-medium">{{_computed.blockReason === 'stale' ? $t('sirsoft-ecommerce.admin.personal_payment_create.blocked.stale_title') : (_computed.blockReason === 'in_progress' ? $t('sirsoft-ecommerce.admin.personal_payment_create.blocked.in_progress_title') : $t('sirsoft-ecommerce.admin.personal_payment_create.blocked.title', { status: $t('sirsoft-ecommerce.admin.personal_payment.common.status.' + String(_computed.blockReason).replace('status_', '')) }))}}</h3>

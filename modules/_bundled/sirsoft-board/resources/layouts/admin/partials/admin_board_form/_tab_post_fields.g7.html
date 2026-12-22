@@ -37,7 +37,7 @@
       <!-- 새 게시판에는 아직 집합이 없다 — 표 대신 안내를 둔다. 복사로 만드는 중이면 함께 복사될 항목 수를 알린다.
            「저장했는가」의 출처는 라우트 인자다(폼의 slug 는 주소를 입력하는 순간 채워진다). -->
       <div data-ref="post_fields_requires_save" data-if="{{!route?.slug}}" class="board:rounded-lg board:border board:border-dashed board:border-gray-300 board:dark:border-gray-600 board:p-6 board:text-center">
-        <p data-ref="post_fields_requires_save_text" class="board-text-tertiary board:break-words board-break-words">{{Number(_local.form?.post_field_copy_count ?? 0) &gt; 0 ? $t('sirsoft-board.admin.form.post_fields.copy_notice', { count: Number(_local.form?.post_field_copy_count ?? 0) }) : $t('sirsoft-board.admin.form.post_fields.requires_save')}}</p>
+        <p data-ref="post_fields_requires_save_text" class="board-text-tertiary board:break-words board-break-words">{{Number(_local.form?.post_field_copy_count ?? 0) &gt; 0 ? $t(_local.form?.copy_mode === 'with_posts' ? 'sirsoft-board.admin.form.post_fields.copy_notice_with_posts' : 'sirsoft-board.admin.form.post_fields.copy_notice', { count: Number(_local.form?.post_field_copy_count ?? 0) }) : $t('sirsoft-board.admin.form.post_fields.requires_save')}}</p>
       </div>
       <div data-ref="post_fields_manage" data-if="{{!!route?.slug}}" class="board:space-y-3">
         <p data-ref="post_fields_count" data-if="{{!!post_field_defs?.data}}" class="board-form-hint">$t:sirsoft-board.admin.form.post_fields.count|current={{_computed.postFields.length}}|max={{_computed.postFieldsMax}}</p>

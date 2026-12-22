@@ -35,7 +35,8 @@
             "latest_posts": "최신글",
             "board_groups": "게시판 그룹 목록",
             "board_group": "게시판 그룹 상세",
-            "group_form_meta": "게시판 그룹 폼 메타"
+            "group_form_meta": "게시판 그룹 폼 메타",
+            "board_copy_jobs": "게시판 복사 작업 (진행 중·최근 실패)"
         },
         "palette": {
             "group": "게시판",

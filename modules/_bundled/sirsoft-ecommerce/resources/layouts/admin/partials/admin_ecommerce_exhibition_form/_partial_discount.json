@@ -57,7 +57,7 @@
             "name": "Div",
             "if": "{{_computed.discountReadOnly && !_computed.isReadOnly}}",
             "props": {
-                "className": "ecommerce-alert-info ecommerce:mb-4"
+                "className": "ecommerce-alert-info ecommerce:mb-4 ecommerce:items-start"
             },
             "children": [
                 {

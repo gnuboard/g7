@@ -426,7 +426,7 @@
                         "name": "Div",
                         "if": "{{!!route.id && timeSale?.data?.status === 'ongoing'}}",
                         "props": {
-                            "className": "ecommerce-alert-warning ecommerce:mb-4"
+                            "className": "ecommerce-alert-warning ecommerce:mb-4 ecommerce:items-start"
                         },
                         "children": [
                             {
@@ -454,7 +454,7 @@
                         "name": "Div",
                         "if": "{{!route.id && !!query.copy}}",
                         "props": {
-                            "className": "ecommerce-alert-info ecommerce:mb-4"
+                            "className": "ecommerce-alert-info ecommerce:mb-4 ecommerce:items-start"
                         },
                         "children": [
                             {

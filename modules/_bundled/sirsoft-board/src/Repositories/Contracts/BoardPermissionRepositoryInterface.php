@@ -40,4 +40,14 @@ interface BoardPermissionRepositoryInterface
      * @return int 삭제한 권한 수
      */
     public function deleteWithRelations(iterable $permissions): int;
+
+    /**
+     * 식별자가 같은 권한들의 이름·설명을 한 번에 바꿉니다.
+     *
+     * @param  array<int, string>  $identifiers  권한 식별자
+     * @param  array<string, string>  $name  언어별 이름
+     * @param  array<string, string>  $description  언어별 설명
+     * @return int 고친 권한 수
+     */
+    public function updateTexts(array $identifiers, array $name, array $description): int;
 }

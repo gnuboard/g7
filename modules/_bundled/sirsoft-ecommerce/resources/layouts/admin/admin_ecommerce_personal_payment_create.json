@@ -336,7 +336,7 @@
                         "name": "Div",
                         "if": "{{!!_computed.blockReason}}",
                         "props": {
-                            "className": "ecommerce-alert-warning ecommerce:mb-6"
+                            "className": "ecommerce-alert-warning ecommerce:mb-6 ecommerce:items-start"
                         },
                         "children": [
                             {

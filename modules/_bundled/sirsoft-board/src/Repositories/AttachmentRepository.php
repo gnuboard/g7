@@ -1117,4 +1117,24 @@ class AttachmentRepository implements AttachmentRepositoryInterface
 
         return $copy;
     }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function liveSummaryByBoardId(int $boardId): array
+    {
+        $attachments = (new Attachment)->getTable();
+        $posts = (new Post)->getTable();
+
+        $row = Attachment::query()
+            ->where("{$attachments}.board_id", $boardId)
+            ->whereNull("{$attachments}.deleted_at")
+            ->whereExists(fn ($q) => $q->selectRaw('1')->from($posts)
+                ->whereColumn("{$posts}.id", "{$attachments}.post_id")
+                ->whereNull("{$posts}.deleted_at"))
+            ->selectRaw('COUNT(*) as c, COALESCE(SUM(size), 0) as s')
+            ->first();
+
+        return ['count' => (int) ($row->c ?? 0), 'size' => (int) ($row->s ?? 0)];
+    }
 }

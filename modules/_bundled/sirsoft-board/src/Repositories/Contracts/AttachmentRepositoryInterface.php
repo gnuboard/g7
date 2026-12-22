@@ -536,4 +536,12 @@ interface AttachmentRepositoryInterface
      * @since 1.3.3
      */
     public function duplicate(Attachment $source, array $overrides): Attachment;
+
+    /**
+     * 게시판의 살아 있는 첨부 수와 총용량을 셉니다 (휴지통 글·첨부 제외 — 글 포함 복사 요약, 1.3.4).
+     *
+     * @param  int  $boardId  게시판 ID
+     * @return array{count: int, size: int} 첨부 수·총용량(바이트)
+     */
+    public function liveSummaryByBoardId(int $boardId): array;
 }

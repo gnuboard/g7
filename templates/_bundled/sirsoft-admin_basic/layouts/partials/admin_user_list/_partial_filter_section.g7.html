@@ -23,7 +23,7 @@
     <div data-ref="slot_registration_area" class="hidden filter-grid" aria-hidden="true">
       <div data-ref="status_filter_row" data-slot="{{(_local.visibleFilters || []).includes('status') ? 'basic_filters' : 'detail_filters'}}" data-slot-order="1" class="flex flex-row gap-2 items-start">
         <responsive on="portable" class="flex gap-2 flex-col items-start"/>
-        <input type="checkbox" class="{{_local.isEditMode ? 'checkbox mr-2' : 'hidden'}}" checked="{{(_local.visibleFilters || []).includes('status')}}" aria-label="$t:admin.users.filter.show_in_basic|label=$t:admin.users.filter.status">
+        <input type="checkbox" class="{{_local.isEditMode ? 'checkbox mr-2 mt-0.5' : 'hidden'}}" checked="{{(_local.visibleFilters || []).includes('status')}}" aria-label="$t:admin.users.filter.show_in_basic|label=$t:admin.users.filter.status">
           <on type="change">
             <!-- 계정 상태 필터 노출 스위치. 어떤 필터를 기본에 둘지는 운영자 취향이라 브라우저에 남긴다 — 여기서는 상태만 바꾸고 저장은 필터 표시 선택기가 한다. -->
             <set-state target="_local" visibleFilters="{{(_local.visibleFilters || []).includes('status') ? (_local.visibleFilters || []).filter(f => f !== 'status') : [...(_local.visibleFilters || []), 'status']}}"/>
@@ -266,7 +266,7 @@
       </div>
       <div data-ref="admin_scope_filter_row" data-slot="{{(_local.visibleFilters || []).includes('adminScope') ? 'basic_filters' : 'detail_filters'}}" data-slot-order="5" class="flex flex-row gap-2 items-start">
         <responsive on="portable" class="flex gap-2 flex-col items-start"/>
-        <input type="checkbox" class="{{_local.isEditMode ? 'checkbox mr-2' : 'hidden'}}" checked="{{(_local.visibleFilters || []).includes('adminScope')}}" aria-label="$t:admin.users.filter.show_in_basic|label=$t:admin.users.filter.admin_scope">
+        <input type="checkbox" class="{{_local.isEditMode ? 'checkbox mr-2 mt-0.5' : 'hidden'}}" checked="{{(_local.visibleFilters || []).includes('adminScope')}}" aria-label="$t:admin.users.filter.show_in_basic|label=$t:admin.users.filter.admin_scope">
           <on type="change">
             <!-- 관리자 여부 필터 노출 스위치. -->
             <set-state target="_local" visibleFilters="{{(_local.visibleFilters || []).includes('adminScope') ? (_local.visibleFilters || []).filter(f => f !== 'adminScope') : [...(_local.visibleFilters || []), 'adminScope']}}"/>
@@ -305,7 +305,7 @@
       </div>
       <div data-ref="lock_state_filter_row" data-slot="{{(_local.visibleFilters || []).includes('lockState') ? 'basic_filters' : 'detail_filters'}}" data-slot-order="6" class="flex flex-row gap-2 items-start">
         <responsive on="portable" class="flex gap-2 flex-col items-start"/>
-        <input type="checkbox" class="{{_local.isEditMode ? 'checkbox mr-2' : 'hidden'}}" checked="{{(_local.visibleFilters || []).includes('lockState')}}" aria-label="$t:admin.users.filter.show_in_basic|label=$t:admin.users.filter.lock_state">
+        <input type="checkbox" class="{{_local.isEditMode ? 'checkbox mr-2 mt-0.5' : 'hidden'}}" checked="{{(_local.visibleFilters || []).includes('lockState')}}" aria-label="$t:admin.users.filter.show_in_basic|label=$t:admin.users.filter.lock_state">
           <on type="change">
             <!-- 계정 잠금 필터 노출 스위치. -->
             <set-state target="_local" visibleFilters="{{(_local.visibleFilters || []).includes('lockState') ? (_local.visibleFilters || []).filter(f => f !== 'lockState') : [...(_local.visibleFilters || []), 'lockState']}}"/>
@@ -452,7 +452,7 @@
       </div>
       <div data-ref="email_verified_filter_row" data-slot="{{(_local.visibleFilters || []).includes('emailVerified') ? 'basic_filters' : 'detail_filters'}}" data-slot-order="11" class="flex flex-row gap-2 items-start">
         <responsive on="portable" class="flex gap-2 flex-col items-start"/>
-        <input type="checkbox" class="{{_local.isEditMode ? 'checkbox mr-2' : 'hidden'}}" checked="{{(_local.visibleFilters || []).includes('emailVerified')}}" aria-label="$t:admin.users.filter.show_in_basic|label=$t:admin.users.filter.email_verified">
+        <input type="checkbox" class="{{_local.isEditMode ? 'checkbox mr-2 mt-0.5' : 'hidden'}}" checked="{{(_local.visibleFilters || []).includes('emailVerified')}}" aria-label="$t:admin.users.filter.show_in_basic|label=$t:admin.users.filter.email_verified">
           <on type="change">
             <!-- 이메일 인증 필터 노출 스위치. -->
             <set-state target="_local" visibleFilters="{{(_local.visibleFilters || []).includes('emailVerified') ? (_local.visibleFilters || []).filter(f => f !== 'emailVerified') : [...(_local.visibleFilters || []), 'emailVerified']}}"/>
@@ -491,7 +491,7 @@
       </div>
       <div data-ref="identity_verified_filter_row" data-slot="{{(_local.visibleFilters || []).includes('identityVerified') ? 'basic_filters' : 'detail_filters'}}" data-slot-order="12" class="flex flex-row gap-2 items-start">
         <responsive on="portable" class="flex gap-2 flex-col items-start"/>
-        <input type="checkbox" class="{{_local.isEditMode ? 'checkbox mr-2' : 'hidden'}}" checked="{{(_local.visibleFilters || []).includes('identityVerified')}}" aria-label="$t:admin.users.filter.show_in_basic|label=$t:admin.users.filter.identity_verified">
+        <input type="checkbox" class="{{_local.isEditMode ? 'checkbox mr-2 mt-0.5' : 'hidden'}}" checked="{{(_local.visibleFilters || []).includes('identityVerified')}}" aria-label="$t:admin.users.filter.show_in_basic|label=$t:admin.users.filter.identity_verified">
           <on type="change">
             <!-- 본인인증 필터 노출 스위치. -->
             <set-state target="_local" visibleFilters="{{(_local.visibleFilters || []).includes('identityVerified') ? (_local.visibleFilters || []).filter(f => f !== 'identityVerified') : [...(_local.visibleFilters || []), 'identityVerified']}}"/>

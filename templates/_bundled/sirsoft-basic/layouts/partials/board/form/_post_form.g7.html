@@ -15,6 +15,11 @@
     </div>
     <!-- 확장 자리 — 글쓰기 맨 위(검증 오류 상자 아래)에 확장이 입력칸을 붙인다(공개 #149). 이 폼은 게시판 유형 세 갈래에 include 되므로 data-ref 로 지목하면 basic 에만 닿는다 — 이 확장점은 세 갈래 모두에 들어간다. 조각이 _local.form.<키> 에 쓰면 저장 요청 본문에 함께 실린다 -->
     <extension-point name="board_post_form_top" data-ref="ext_board_post_form_top" class="contents" data-extension-point="board_post_form_top" mode="{{route.id ? 'edit' : ((form_data?.data?.parent_id || query?.parent_id) ? 'reply' : 'create')}}" boardSlug="{{route.slug}}" postId="{{route.id ?? null}}" board="{{form_meta?.data?.board}}"/>
+    <!-- HTML 로 쓴 글을 HTML 사용 권한 없이 고칠 때 — 서버가 본문을 글자로 바꿔 내려 주었음을 알린다. 저장하면 글자 글이 된다 -->
+    <div data-ref="post_form_html_downgraded" data-testid="post-form-html-downgraded" data-if="{{form_data?.data?.html_downgraded === true}}" role="alert" class="flex items-start gap-2 rounded-lg border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-900/20 px-3 py-2 text-sm text-amber-800 dark:text-amber-200">
+      <icon name="triangle-exclamation" size="sm" class="mt-0.5 flex-shrink-0"/>
+      <span>$t:board.form.html_downgraded</span>
+    </div>
     <!-- 수정 모드일 때 작성자 정보 표시 (Avatar + UserInfo) -->
     <div data-if="{{route.id &amp;&amp; form_data?.data?.author}}" class="flex items-center gap-3 p-4 bg-gray-50 dark:bg-gray-800/50 rounded-lg border border-gray-200 dark:border-gray-700">
       <avatar data-type="composite" author="{{form_data?.data?.author}}" size="md"/>
@@ -187,8 +192,9 @@
         한쪽을 내리고 다른 쪽을 세운다(`data-if` 로 한 번에 하나만). 선례는 관리자 알림 템플릿 창이
         언어마다 편집기를 따로 세우는 자리다. -->
       <div data-each="contentMount in {{['a', 'b']}}" data-if="{{(_local.contentMountSlot ?? 'a') === contentMount}}">
-      <!-- 내용 에디터 — 편집기는 처음 세워질 때의 업로드 계약만 쓴다. 계약을 담은 표준 계약 엔드포인트(content_media_target)를 받기(실패 포함) 전에는 세우지 않는다 -->
-      <extension-point name="html_editor" data-if="{{content_media_target !== undefined}}" data-ref="content_section_{{contentMount}}" mediaUpload="{{content_media_target?.data ? Object.assign({}, content_media_target.data, { fields: Object.assign({}, content_media_target.data.fields ?? {}, { temp_key: _local.tempKey }) }) : null}}" content="{{_local.form?.content ?? ''}}" isHtml="{{(_local.form?.content_mode ?? 'text') === 'html'}}" :rows="15" placeholder="$t:board.form.content_placeholder" label="$t:board.form.content" :showHtmlModeToggle="true">
+      <!-- 내용 에디터 — 편집기는 처음 세워질 때의 업로드 계약만 쓴다. 계약을 담은 표준 계약 엔드포인트(content_media_target)를 받기(실패 포함) 전에는 세우지 않는다.
+           HTML 사용 권한(form_meta)을 받기 전에도 세우지 않는다 — HTML 편집기(CKEditor)가 먼저 섰다 내려가면 content_mode=html 이 남아 권한 없는 회원의 저장이 422 가 된다(관리자 글 폼과 같은 조건) -->
+      <extension-point name="html_editor" data-if="{{form_meta !== undefined &amp;&amp; content_media_target !== undefined &amp;&amp; form_meta?.data?.board?.user_abilities?.can_use_html !== false}}" data-ref="content_section_{{contentMount}}" mediaUpload="{{content_media_target?.data ? Object.assign({}, content_media_target.data, { fields: Object.assign({}, content_media_target.data.fields ?? {}, { temp_key: _local.tempKey }) }) : null}}" content="{{_local.form?.content ?? ''}}" isHtml="{{(_local.form?.content_mode ?? 'text') === 'html'}}" :rows="15" placeholder="$t:board.form.content_placeholder" label="$t:board.form.content" :showHtmlModeToggle="true">
         <prop name="name">"content"</prop>
         <default>
           <html-editor data-type="composite" name="content" content="{{raw:_local.form?.content ?? ''}}" isHtml="{{(_local.form?.content_mode ?? 'text') === 'html'}}" :rows="15" placeholder="$t:board.form.content_placeholder" label="$t:board.form.content" :showHtmlModeToggle="true">
@@ -203,6 +209,9 @@
           </html-editor>
         </default>
       </extension-point>
+      <!-- HTML 사용 권한이 없는 회원 — 확장점(CKEditor 등 HTML 편집기로 바뀌는 자리)을 세우지 않고 글자 편집기만 둔다. HTML 전환 단추도 없다.
+           서버도 html 저장을 422 로 막고, 폼 데이터는 html 본문을 글자로 바꿔 내려 준다(html_downgraded) -->
+      <html-editor data-type="composite" data-if="{{content_media_target !== undefined &amp;&amp; form_meta?.data?.board?.user_abilities?.can_use_html === false}}" data-ref="content_text_editor_{{contentMount}}" name="content" content="{{raw:_local.form?.content ?? ''}}" :isHtml="false" :rows="15" placeholder="$t:board.form.content_placeholder" label="$t:board.form.content" :showHtmlModeToggle="false"/>
       </div>
     </div>
     <!-- 내용 필드 에러 메시지 -->

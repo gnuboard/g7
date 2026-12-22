@@ -5,11 +5,14 @@ namespace Modules\Sirsoft\Board\Listeners;
 use App\ActivityLog\ChangeDetector;
 use App\ActivityLog\Traits\ResolvesActivityLogType;
 use App\Contracts\Extension\HookListenerInterface;
+use App\Enums\ActivityLogType;
 use App\Models\Menu;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Modules\Sirsoft\Board\Models\Attachment;
 use Modules\Sirsoft\Board\Models\Board;
+use Modules\Sirsoft\Board\Models\BoardCopyJob;
 use Modules\Sirsoft\Board\Models\BoardType;
 use Modules\Sirsoft\Board\Models\Comment;
 use Modules\Sirsoft\Board\Models\Post;
@@ -57,6 +60,8 @@ class BoardActivityLogListener implements HookListenerInterface
             'sirsoft-board.board.after_add_to_menu' => ['method' => 'handleBoardAfterAddToMenu', 'priority' => 20],
             'sirsoft-board.board.after_remove_from_menu' => ['method' => 'handleBoardAfterRemoveFromMenu', 'priority' => 20],
             'sirsoft-board.board.after_reorder' => ['method' => 'handleBoardAfterReorder', 'priority' => 20],
+            'sirsoft-board.board.after_copy' => ['method' => 'handleBoardAfterCopy', 'priority' => 20],
+            'sirsoft-board.board.copy_failed' => ['method' => 'handleBoardCopyFailed', 'priority' => 20],
             'sirsoft-board.settings.after_bulk_apply' => ['method' => 'handleSettingsAfterBulkApply', 'priority' => 20],
             'sirsoft-board.settings.after_bulk_apply_aborted' => ['method' => 'handleSettingsAfterBulkApplyAborted', 'priority' => 20],
 
@@ -132,6 +137,69 @@ class BoardActivityLogListener implements HookListenerInterface
             'description_key' => 'sirsoft-board::activity_log.description.board_create',
             'description_params' => ['board_name' => $board->name ?? ''],
             'properties' => ['name' => $board->name, 'slug' => $board->slug ?? ''],
+        ]);
+    }
+
+    /**
+     * 게시판 복사 후 로그 기록 (1.3.4, S23 — 설정만·설정과 글 데이터 모두 한 줄)
+     *
+     * @param  Board  $source  원본 게시판
+     * @param  Board  $target  복사본 게시판
+     * @param  string  $mode  복사 범위 (settings·with_posts)
+     * @param  array  $counts  복사한 수 (posts·comments·attachments·skipped — 설정만이면 빈 배열)
+     * @param  int|null  $actorId  복사를 시작한 관리자 ID (글 포함 복사는 큐 작업에서 끝나 로그인 회원이 없다)
+     * @return void
+     */
+    public function handleBoardAfterCopy(Board $source, Board $target, string $mode, array $counts = [], ?int $actorId = null): void
+    {
+        $this->logActivity('board.copy', [
+            'log_type' => ActivityLogType::Admin,
+            'user_id' => $actorId ?? Auth::id(),
+            'loggable' => $target,
+            // 한 줄로 「원본 → 복사본, 글 N건」(D7). 설정만 복사는 글 수 대신 「설정만」. 1.3.3 까지의 `board_copy`(복사본 이름만)
+            // 문구는 이미 남은 로그 행이 그대로 읽히도록 바꾸지 않고 새 키를 쓴다
+            'description_key' => $mode === 'with_posts'
+                ? 'sirsoft-board::activity_log.description.board_copy_with_posts'
+                : 'sirsoft-board::activity_log.description.board_copy_settings',
+            'description_params' => [
+                'source_name' => $source->name ?? '',
+                'board_name' => $target->name ?? '',
+                'posts' => (int) ($counts['posts'] ?? 0),
+            ],
+            'properties' => [
+                'source_board_id' => $source->id,
+                'source_slug' => $source->slug,
+                'target_slug' => $target->slug,
+                'mode' => $mode,
+                'counts' => $counts,
+                'result' => 'completed',
+            ],
+        ]);
+    }
+
+    /**
+     * 글 포함 복사 실패 로그 기록 (1.3.4, S23)
+     *
+     * @param  BoardCopyJob  $job  실패한 복사 작업
+     * @return void
+     */
+    public function handleBoardCopyFailed(BoardCopyJob $job): void
+    {
+        $this->logActivity('board.copy_failed', [
+            'log_type' => ActivityLogType::Admin,
+            'user_id' => $job->started_by,
+            'description_key' => 'sirsoft-board::activity_log.description.board_copy_failed',
+            'description_params' => ['board_name' => $job->localizedTargetName(), 'reason' => (string) $job->error_code],
+            'properties' => [
+                'copy_job_id' => $job->id,
+                'source_board_id' => $job->source_board_id,
+                'source_slug' => $job->source_board_slug,
+                'target_slug' => $job->target_board_slug,
+                'mode' => 'with_posts',
+                'counts' => $job->counts ?? [],
+                'error_code' => $job->error_code,
+                'result' => 'failed',
+            ],
         ]);
     }
 

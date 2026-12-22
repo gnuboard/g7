@@ -418,7 +418,7 @@
                                             "props": {
                                                 "className": "board:flex-shrink-0"
                                             },
-                                            "text": "{{skip.reason === 'not_grantable' ? $t:sirsoft-board.admin.settings.bulk_members.reason_not_grantable : (skip.reason === 'last_manager' ? $t:sirsoft-board.admin.settings.bulk_members.reason_last_manager : (skip.reason === 'role_missing' ? $t:sirsoft-board.admin.settings.bulk_members.reason_role_missing : $t:sirsoft-board.admin.settings.bulk_members.reason_scope))}}"
+                                            "text": "{{skip.reason === 'not_grantable' ? $t:sirsoft-board.admin.settings.bulk_members.reason_not_grantable : (skip.reason === 'last_manager' ? $t:sirsoft-board.admin.settings.bulk_members.reason_last_manager : (skip.reason === 'role_missing' ? $t:sirsoft-board.admin.settings.bulk_members.reason_role_missing : (skip.reason === 'copying' ? $t:sirsoft-board.admin.settings.bulk_members.reason_copying : $t:sirsoft-board.admin.settings.bulk_members.reason_scope)))}}"
                                         }
                                     ]
                                 }

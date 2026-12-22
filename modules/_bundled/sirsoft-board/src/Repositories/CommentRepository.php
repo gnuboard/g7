@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Modules\Sirsoft\Board\Enums\PostStatus;
 use Modules\Sirsoft\Board\Enums\TriggerType;
@@ -857,12 +858,21 @@ class CommentRepository implements CommentRepositoryInterface
                 // 원글 제목 매칭. 위의 whereExists 가 이미 삭제글을 걸렀지만, 이 조건은
                 // 별개의 목적(검색)이라 같은 서브쿼리에 얹지 않고 독립 조건으로 둔다 —
                 // 한쪽을 고칠 때 다른 쪽 의미가 딸려 바뀌는 것을 막는다.
-                $query->whereExists(function ($q) use ($keyword) {
+                // 블라인드된 남의 글 제목은 행에서 비우므로(아래 through) 검색어로도 맞혀 볼 수 없게 뺀다
+                $managedBoardIds = $this->boardsWithVisibleBlindedPosts($userId);
+                $query->whereExists(function ($q) use ($keyword, $managedBoardIds) {
                     $q->select(DB::raw(1))
                         ->from((new Post)->getTable())
                         ->whereColumn('board_posts.id', 'board_comments.post_id')
                         ->whereNull('board_posts.deleted_at')
-                        ->where('board_posts.title', 'like', $keyword);
+                        ->where('board_posts.title', 'like', $keyword)
+                        ->where(function ($visible) use ($managedBoardIds) {
+                            $visible->where('board_posts.status', '!=', PostStatus::Blinded->value)
+                                ->orWhereIn('board_posts.board_id', $managedBoardIds);
+                            if (Auth::id() !== null) {
+                                $visible->orWhere('board_posts.user_id', Auth::id());
+                            }
+                        });
                 });
             } else {
                 $query->where('board_comments.content', 'like', $keyword);
@@ -951,6 +961,29 @@ class CommentRepository implements CommentRepositoryInterface
         }
 
         return $query->count();
+    }
+
+    /**
+     * 회원이 댓글을 단 블라인드 글이 있는 게시판 중, 열람자가 블라인드 글을 볼 수 있는 게시판 ID 를 반환합니다.
+     *
+     * @param  int  $userId  댓글 작성자 ID
+     * @return array<int, int> 게시판 ID
+     */
+    private function boardsWithVisibleBlindedPosts(int $userId): array
+    {
+        $gate = app(PostContentGate::class);
+
+        // audit:allow query-unbounded-get reason: 게시판은 운영자가 만든 수만큼만 존재한다 (글·댓글 수와 무관)
+        return Board::query()
+            ->whereIn('id', $this->userCommentsBaseQuery($userId)
+                ->join((new Post)->getTable().' as blinded', 'blinded.id', '=', 'board_comments.post_id')
+                ->where('blinded.status', PostStatus::Blinded->value)
+                ->distinct()
+                ->pluck('board_comments.board_id'))
+            ->get(['id', 'slug'])
+            ->filter(fn (Board $board) => $gate->canViewBlinded(null, request(), $board->slug))
+            ->pluck('id')
+            ->all();
     }
 
     /**
@@ -1062,5 +1095,22 @@ class CommentRepository implements CommentRepositoryInterface
     public function updateColumnsQuietly(int $id, array $columns): int
     {
         return $columns === [] ? 0 : Comment::withTrashed()->whereKey($id)->toBase()->update($columns);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function countLiveByBoardId(int $boardId): int
+    {
+        $comments = (new Comment)->getTable();
+        $posts = (new Post)->getTable();
+
+        return (int) Comment::query()
+            ->where("{$comments}.board_id", $boardId)
+            ->whereNull("{$comments}.deleted_at")
+            ->whereExists(fn ($q) => $q->selectRaw('1')->from($posts)
+                ->whereColumn("{$posts}.id", "{$comments}.post_id")
+                ->whereNull("{$posts}.deleted_at"))
+            ->count();
     }
 }

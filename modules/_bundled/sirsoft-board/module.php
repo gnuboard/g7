@@ -11,6 +11,7 @@ use App\Services\AttachmentService;
 use App\Support\AssetUrl;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Schema;
+use Modules\Sirsoft\Board\Database\Seeders\BoardPermissionNameSeeder;
 use Modules\Sirsoft\Board\Database\Seeders\BoardReactionTypeSeeder;
 use Modules\Sirsoft\Board\Database\Seeders\BoardTypeSeeder;
 use Modules\Sirsoft\Board\DisplayName\BoardDisplayNames;
@@ -20,6 +21,8 @@ use Modules\Sirsoft\Board\Fields\UserNotificationFieldHandler;
 use Modules\Sirsoft\Board\Http\Middleware\EnsureBoardExists;
 use Modules\Sirsoft\Board\Http\Middleware\EnsureBoardGroupAccess;
 use Modules\Sirsoft\Board\Http\Middleware\EnsureBoardGroupActorAbility;
+use Modules\Sirsoft\Board\Http\Middleware\EnsurePostWriteOrReply;
+use Modules\Sirsoft\Board\Http\Middleware\RewriteBoardReadDenial;
 use Modules\Sirsoft\Board\Listeners\ActivityLogDescriptionResolver;
 use Modules\Sirsoft\Board\Listeners\BoardActivityLogListener;
 use Modules\Sirsoft\Board\Listeners\BoardCommentsCountSyncListener;
@@ -172,6 +175,18 @@ class Module extends AbstractModule
                 ],
             ],
             [
+                // 목록 보기·글 읽기 분리(1.3.4) — 목록·상세의 회원 403 응답에 게시판 문구(「글을 읽을 권한이 없습니다」)와
+                // 목록만 볼 수 있다는 표식(errors.list_only)을 싣는다(계획 D18·S7). 라우트 권한 미들웨어 바깥에서 응답만 고친다.
+                // 그룹 접근 제한의 거부에도 같은 문구가 실리도록 EnsureBoardGroupAccess «앞»에 둔다(선언 순서 = 실행 순서)
+                'class' => RewriteBoardReadDenial::class,
+                'groups' => ['api'],
+                'timing' => 'after_core',
+                'targets' => [
+                    'api.modules.sirsoft-board.boards.posts.index',
+                    'api.modules.sirsoft-board.boards.posts.show',
+                ],
+            ],
+            [
                 // 게시판 그룹의 접근 제한(계획 B-3) — 사용자 API 의 `{slug}` 라우트 전부. EnsureBoardExists 뒤에 돈다.
                 // 첨부 미리보기(`boards.attachment.preview`)만 뺀다(S15) — `<img>` 요청이라 토큰이 실리지 않는다.
                 // 새 `{slug}` 라우트가 빠지지 않게 `Security/BoardGroupGateLedgerTest` 가 라우트 테이블 전수로 막는다.
@@ -185,6 +200,20 @@ class Module extends AbstractModule
                     'api.modules.sirsoft-board.boards.attachments.*',
                     'api.modules.sirsoft-board.boards.attachment.download',
                     'api.modules.sirsoft-board.boards.content-media.*',
+                ],
+            ],
+            [
+                // 사용자 글 저장·수정·삭제의 글쓰기·답변 권한(1.3.4 D4·S12) — 새 글은 posts.write, 답변은 posts.write-reply 또는 회원인
+                // 원글 작성자 예외. 쓴 답변의 수정·삭제도 같은 권한으로 연다. 작성자 예외는 권한 식별자로 나타낼 수 없어 라우트 `permission:` 대신 이 미들웨어가 판정한다.
+                // 그룹 접근 제한 뒤에 돈다(같은 after_core, 선언 순서)
+                'class' => EnsurePostWriteOrReply::class,
+                'groups' => ['api'],
+                'timing' => 'after_core',
+                'targets' => [
+                    'api.modules.sirsoft-board.boards.posts.store',
+                    'api.modules.sirsoft-board.boards.posts.update',
+                    'api.modules.sirsoft-board.boards.posts.destroy',
+                    'api.modules.sirsoft-board.boards.posts.verify-password-for-modify',
                 ],
             ],
             [
@@ -758,6 +787,7 @@ class Module extends AbstractModule
         return [
             BoardTypeSeeder::class,
             BoardReactionTypeSeeder::class,
+            BoardPermissionNameSeeder::class,
         ];
     }
 
@@ -1602,12 +1632,12 @@ class Module extends AbstractModule
                     ],
                     'body' => [
                         'ko' => '<h1>{name}님, 안녕하세요.</h1>'
-                            .'<p><strong>{board_name}</strong> 게시판의 게시글에 <strong>{comment_author}</strong>님이 댓글을 남겼습니다.</p>'
+                            .'<p><strong>{board_name}</strong> 게시판의 게시글 "<strong>{post_title}</strong>"에 <strong>{comment_author}</strong>님이 댓글을 남겼습니다.</p>'
                             .'<blockquote style="border-left: 3px solid #cbd5e0; padding-left: 12px; color: #718096;">{comment_content}</blockquote>'
                             .$this->notificationButton('게시글 보기', '{post_url}')
                             .'<p>감사합니다,<br><a href="{site_url}">{app_name}</a></p>',
                         'en' => '<h1>Hello, {name}.</h1>'
-                            .'<p><strong>{comment_author}</strong> commented on your post in <strong>{board_name}</strong>.</p>'
+                            .'<p><strong>{comment_author}</strong> commented on your post "<strong>{post_title}</strong>" in <strong>{board_name}</strong>.</p>'
                             .'<blockquote style="border-left: 3px solid #cbd5e0; padding-left: 12px; color: #718096;">{comment_content}</blockquote>'
                             .$this->notificationButton('View Post', '{post_url}')
                             .'<p>Thank you,<br><a href="{site_url}">{app_name}</a></p>',
@@ -1659,12 +1689,12 @@ class Module extends AbstractModule
                     ],
                     'body' => [
                         'ko' => '<h1>{name}님, 안녕하세요.</h1>'
-                            .'<p><strong>{board_name}</strong> 게시판에서 <strong>{comment_author}</strong>님이 댓글에 답글을 남겼습니다.</p>'
+                            .'<p><strong>{board_name}</strong> 게시판의 게시글 "<strong>{post_title}</strong>"에서 <strong>{comment_author}</strong>님이 댓글에 답글을 남겼습니다.</p>'
                             .'<blockquote style="border-left: 3px solid #cbd5e0; padding-left: 12px; color: #718096;">{comment_content}</blockquote>'
                             .$this->notificationButton('게시글 보기', '{post_url}')
                             .'<p>감사합니다,<br><a href="{site_url}">{app_name}</a></p>',
                         'en' => '<h1>Hello, {name}.</h1>'
-                            .'<p><strong>{comment_author}</strong> replied to your comment in <strong>{board_name}</strong>.</p>'
+                            .'<p><strong>{comment_author}</strong> replied to your comment on "<strong>{post_title}</strong>" in <strong>{board_name}</strong>.</p>'
                             .'<blockquote style="border-left: 3px solid #cbd5e0; padding-left: 12px; color: #718096;">{comment_content}</blockquote>'
                             .$this->notificationButton('View Post', '{post_url}')
                             .'<p>Thank you,<br><a href="{site_url}">{app_name}</a></p>',

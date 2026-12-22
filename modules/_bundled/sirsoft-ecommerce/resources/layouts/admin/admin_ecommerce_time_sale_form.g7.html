@@ -202,11 +202,11 @@
         <badge data-type="composite" data-if="{{!!route.id &amp;&amp; !!timeSale?.data?.status}}" color="{{timeSale?.data?.status === 'ongoing' ? 'green' : (timeSale?.data?.status === 'upcoming' ? 'blue' : 'gray')}}" text="{{timeSale?.data?.status_label ?? ''}}"/>
       </div>
       <!-- 진행 중 세일 수정 경고(V2) — 저장하는 즉시 고객이 보는 가격이 바뀐다 -->
-      <div data-ref="ongoing_warning" data-if="{{!!route.id &amp;&amp; timeSale?.data?.status === 'ongoing'}}" class="ecommerce-alert-warning ecommerce:mb-4">
+      <div data-ref="ongoing_warning" data-if="{{!!route.id &amp;&amp; timeSale?.data?.status === 'ongoing'}}" class="ecommerce-alert-warning ecommerce:mb-4 ecommerce:items-start">
         <icon name="triangle-exclamation" size="sm" class="ecommerce:flex-shrink-0 ecommerce:mt-0.5"/>
         <span class="ecommerce:text-sm">$t:sirsoft-ecommerce.admin.time_sale.form.ongoing_warning</span>
       </div>
-      <div data-ref="copy_notice" data-if="{{!route.id &amp;&amp; !!query.copy}}" class="ecommerce-alert-info ecommerce:mb-4">
+      <div data-ref="copy_notice" data-if="{{!route.id &amp;&amp; !!query.copy}}" class="ecommerce-alert-info ecommerce:mb-4 ecommerce:items-start">
         <icon name="circle-info" size="sm" class="ecommerce:flex-shrink-0 ecommerce:mt-0.5"/>
         <span class="ecommerce:text-sm">$t:sirsoft-ecommerce.admin.time_sale.form.copy_notice</span>
       </div>

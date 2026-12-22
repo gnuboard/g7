@@ -58,9 +58,9 @@
                             "type": "basic",
                             "name": "P",
                             "props": {
-                                "className": "board-text-tertiary"
+                                "className": "board-text-tertiary board:break-words board-break-words"
                             },
-                            "text": "$t:sirsoft-board.admin.form.post_templates.requires_save"
+                            "text": "{{query?.copy_id ? $t('sirsoft-board.admin.form.post_templates.copy_notice') : $t('sirsoft-board.admin.form.post_templates.requires_save')}}"
                         }
                     ]
                 },

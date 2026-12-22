@@ -9,6 +9,23 @@ return [
         'not_found' => 'テンプレートが見つかりません。',
     ],
     'boards' => [
+        // 글 포함 복사(1.3.4)
+        'copy_with_posts_denied' => 'コピー元掲示板の全体閲覧権限がないため、投稿データをコピーできません',
+        'copy_summary_retrieved' => 'コピー元掲示板の規模を取得しました。',
+        'copy_jobs_retrieved' => '掲示板コピー作業を取得しました。',
+        'copy_job_dismissed' => 'コピー失敗のお知らせを閉じました。',
+        'copy_job_not_found' => 'コピー作業が見つかりません。',
+        'copy_in_progress' => '投稿データをコピー中の掲示板です。コピーが終わるまで編集できません。',
+        'copy_in_progress_delete' => '投稿データをコピー中の掲示板です。コピーが終わるまで削除できません。',
+        'copy_in_progress_copy' => '投稿データをコピー中の掲示板です。コピーが終わってからコピー元に選べます。',
+        'copy_failed' => '「:name」のコピーに失敗しました: :reason コピー先の掲示板とファイルは削除しました。',
+        'copy_failed_left_behind' => '「:name」のコピーに失敗しました: :reason コピー先の掲示板を削除できませんでした。一覧から直接削除してください。',
+        'copy_failed_reasons' => [
+            'source_deleted' => 'コピー元の掲示板が削除されました。',
+            'stalled' => 'コピーが30分以上止まったため中断しました。キューワーカーが起動しているか確認してください。',
+            'copy_error' => 'コピー中にエラーが発生しました(ファイルをコピーできませんでした)。',
+            'queue_error' => 'コピー作業を開始できませんでした。キューの設定を確認してください。',
+        ],
         'reorder_success' => '掲示板の並び順を保存しました。',
         'reorder_failed' => '掲示板の並び順を保存できませんでした。',
         'not_found' => '掲示板が見つかりません。',
@@ -166,7 +183,8 @@ return [
         'denied' => 'アクセス権限がありません。',
         'insufficient_permission' => '権限が不足しています。',
         'login_required' => 'ログインが必要な機能です。',
-        'posts_read_denied' => '投稿閲覧権限がありません。',
+        'posts_read_denied' => '投稿を読む権限がありません',
+        'posts_list_denied' => '投稿一覧を見る権限がありません。',
         'posts_write_denied' => '投稿作成権限がありません。',
         'posts_update_denied' => '投稿編集権限がありません。',
         'posts_delete_denied' => '投稿削除権限がありません。',
@@ -476,6 +494,12 @@ return [
         'board_managers' => '掲示板管理者',
         'board_group_managers' => 'グループ管理者',
     ],
+    // 알림 본문 가림(1.3.4 S19) — 받는 사람이 글·댓글을 읽을 수 없을 때 댓글 내용 자리에 싣는다
+    'notification_content_hidden' => '(投稿を読む権限がないため、コメント内容は表示されません)',
+
+    // 받는 사람이 목록을 볼 수 없을 때 글 제목 자리(1.3.4 S19)
+    'notification_title_hidden' => '投稿',
+
     'notification_variables' => [
         'common' => [
             'name' => '受信者名',
@@ -548,6 +572,9 @@ return [
         ],
     ],
     'seeders' => [
+        'board_permission_name' => [
+            'synced' => '掲示板の権限名を:count件同期しました。',
+        ],
         'issue162_measure' => [
             'guard' => 'ブラウザ実測シーダーは CLI と G7_PLAYWRIGHT_BYPASS=1 でのみ実行します。',
             'member' => '  会員 :email / :password',
@@ -714,6 +741,7 @@ return [
         'admins_saved' => 'グループ管理者を保存しました。',
         'escalation_denied' => '自分が持つ権限より広い権限は付与できません。グループ管理者の指定・グループへの追加は、その掲示板の権限をすべて持つ管理者のみが行えます。',
         'boards_escalation_denied' => '「:board」掲示板の権限をすべて持っていないため、このグループに追加できません。掲示板をグループに入れるとその権限がすべてグループ管理者に委任されるため、権限をすべて持つ管理者のみ追加できます。何も保存されていません。',
+        'board_copy_in_progress' => '「:board」掲示板は投稿データをコピー中です。コピーが終わってからグループを変更または削除できます。',
         'reorder_forbidden' => 'グループの並び順は、グループ編集権限を全体範囲で持つ管理者のみが変更できます。',
     ],
 ];

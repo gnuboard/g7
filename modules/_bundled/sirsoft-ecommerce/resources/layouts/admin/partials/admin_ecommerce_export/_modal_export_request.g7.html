@@ -18,7 +18,7 @@
           <span>$t:sirsoft-ecommerce.admin.export.modal.loading</span>
         </div>
         <!-- 서버 검증 오류 — 항목·기간·사유 오류는 그 칸 아래에 보이고, 나머지(작업 유형·동시 요청 수 등 칸이 없는 오류)만 위에 모은다 -->
-        <div data-if="{{Object.entries(_global.ecommerceExportErrors || []).some(e => !['fields', 'screen_columns', 'reason'].includes(e[0]) &amp;&amp; !e[0].startsWith('period') &amp;&amp; (e[1] ?? []).length > 0)}}" class="ecommerce-alert-danger">
+        <div data-if="{{Object.entries(_global.ecommerceExportErrors || []).some(e => !['fields', 'screen_columns', 'reason'].includes(e[0]) &amp;&amp; !e[0].startsWith('period') &amp;&amp; (e[1] ?? []).length > 0)}}" class="ecommerce-alert-danger ecommerce:items-start">
           <icon name="circle-exclamation" class="ecommerce:text-xl ecommerce:text-red-600 ecommerce:dark:text-red-400 ecommerce:flex-shrink-0 ecommerce:mt-0.5"/>
           <div class="ecommerce:flex ecommerce:flex-col ecommerce:gap-1 ecommerce:text-sm ecommerce:text-red-700 ecommerce:dark:text-red-300">
             <p data-each="message in Object.entries(_global.ecommerceExportErrors || []).filter(e => !['fields', 'screen_columns', 'reason'].includes(e[0]) &amp;&amp; !e[0].startsWith('period')).flatMap(e => e[1])">{{message}}</p>

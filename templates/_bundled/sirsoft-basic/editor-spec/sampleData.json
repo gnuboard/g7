@@ -7119,8 +7119,13 @@
         ],
         "is_owner": true,
         "abilities": {
+          "can_list": true,
           "can_read": true,
           "can_write": true,
+          "can_write_reply": true,
+          "can_modify": true,
+          "can_open": true,
+          "can_use_html": false,
           "can_read_secret": false,
           "can_read_comments": true,
           "can_write_comments": true,
@@ -7411,8 +7416,11 @@
           "has_more_pages": true
         },
         "abilities": {
+          "can_list": true,
           "can_read": true,
           "can_write": true,
+          "can_write_reply": true,
+          "can_use_html": false,
           "can_read_secret": false,
           "can_read_comments": true,
           "can_write_comments": true,
@@ -7695,8 +7703,11 @@
           "has_more_pages": true
         },
         "abilities": {
+          "can_list": true,
           "can_read": true,
           "can_write": true,
+          "can_write_reply": true,
+          "can_use_html": false,
           "can_read_secret": false,
           "can_read_comments": true,
           "can_write_comments": true,

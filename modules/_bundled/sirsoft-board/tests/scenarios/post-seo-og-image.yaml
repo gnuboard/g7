@@ -8,12 +8,14 @@ description: |
 axis_notes:
   case: |
     image_attachment 는 이미지 첨부가 있는 공개 게시글이다.
+    list_only_guest 는 비회원에게 목록 보기만 있고 글 읽기는 없는 게시판의 글이다(1.3.4 목록·읽기 분리).
 
 axes:
-  case: [image_attachment]
+  case: [image_attachment, list_only_guest]
 
 effects:
   - post_seo_emits_og_image_from_attachment_preview  # og:image 가 첨부 미리보기 절대 주소로 실린다
+  - post_seo_list_only_guest_gets_no_body            # 목록만 비회원 봇 화면에 본문이 실리지 않는다(읽기가 있으면 실린다)
   # docblock 정리 때 사후 등재 — 모듈 SEO 선언 단위 테스트(BoardModuleSeoTest)의 og 기본값 단언
   - og_defaults_read_image_from_thumbnail_key        # og:image 를 PostResource 의 thumbnail 키에서 꺼낸다
   - og_defaults_omit_image_without_thumbnail         # thumbnail 이 없으면 예외 없이 image 키만 뺀다

@@ -116,4 +116,26 @@ class EnsureInquiryBoardHookTest extends ModuleTestCase
     {
         $this->assertContains(ProductInquiryBoardDefinition::ATTRIBUTES, (new BoardSampleSeeder)->getDefaults());
     }
+
+    /**
+     * 상품 문의 게시판의 답변글 작성·HTML 사용 역할은 글쓰기와 같다 (1.3.3 에서 하던 답변·HTML 저장이 막히지 않게).
+     *
+     * @scenario case=missing
+     *
+     * @effects inquiry_board_reply_html_roles_match_write
+     *
+     * @return void 반환값 없음
+     */
+    public function test_reply_and_html_roles_match_write_roles(): void
+    {
+        User::factory()->create(['is_super' => true]);
+        HookManager::applyFilters(self::HOOK, null, ['slug' => 'product-inquiry']);
+        $roles = fn (string $key) => Permission::where('identifier', "sirsoft-board.product-inquiry.{$key}")->sole()->roles()
+            ->whereIn('identifier', ['admin', 'user', 'guest'])->pluck('identifier')->sort()->values()->all();
+
+        $this->assertSame(['admin', 'guest', 'user'], $roles('posts.write'));
+        foreach (['posts.write-reply', 'posts.use-html'] as $key) {
+            $this->assertSame($roles('posts.write'), $roles($key), $key);
+        }
+    }
 }

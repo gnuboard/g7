@@ -15,6 +15,7 @@ effects:
   - sample_seeder_shares_inquiry_board_definition
   - create_button_shown_only_without_linked_board
   - create_button_selects_new_board_and_reports_failure
+  - inquiry_board_reply_html_roles_match_write
 
 test_files:
   - modules/_bundled/sirsoft-board/tests/Feature/Ecommerce/EnsureInquiryBoardHookTest.php

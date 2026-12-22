@@ -4,6 +4,7 @@ namespace Modules\Sirsoft\Board\Tests\Feature\User;
 
 require_once __DIR__.'/../../ModuleTestCase.php';
 
+use App\Helpers\PermissionHelper;
 use App\Models\Permission;
 use App\Models\Role;
 use App\Models\User;
@@ -81,7 +82,7 @@ class BodySearchVisibilityTest extends BoardTestCase
         parent::setUp();
 
         config(['scout.driver' => 'null']);
-        $this->grantUserRolePermissions(['posts.read']);
+        $this->grantUserRolePermissions(['posts.read', 'comments.read']); // 1.3.4 — 남의 댓글 발췌·검색은 댓글 조회도 본다
 
         DB::table('board_reactions')->delete();
         ReactionType::query()->delete();
@@ -280,6 +281,10 @@ class BodySearchVisibilityTest extends BoardTestCase
     public function test_my_reactions_body_search_excludes_boards_without_read_permission(): void
     {
         $commentId = $this->createTestComment($this->openId, ['user_id' => $this->author->id, 'author_name' => null, 'content' => self::WORD.' 댓글']);
+        // 글 작성자의 글에 남이 단 댓글 — 「내 글」 예외가 남의 댓글까지 열면 안 된다(B-3 「본문 검색=읽기」)
+        $othersOnMine = $this->createTestComment($this->openId, ['user_id' => $this->member->id, 'author_name' => null, 'content' => self::WORD.' 남의 댓글']);
+        $this->react($this->author, 'comment', $othersOnMine);
+        $this->assertContains($othersOnMine, $this->mypageIds($this->author, 'reactions', self::WORD, 'content', 'comment'), '읽기가 있으면 걸린다(대조군)');
         foreach ([$this->member, $this->author] as $user) {
             $this->react($user, 'post', $this->openId);
             $this->react($user, 'comment', $commentId);
@@ -290,6 +295,13 @@ class BodySearchVisibilityTest extends BoardTestCase
         foreach ([$this->member, $this->author] as $user) {
             $user->roles()->detach();
         }
+        // 1.3.4 — 목록 보기와 글 읽기가 나뉘었다. 「읽기 권한 없는 게시판」은 목록 보기만 있는 회원으로 만든다
+        // (목록 보기도 없으면 내 반응 목록에서 행 자체가 빠진다 — 계획 D7)
+        $this->splitMirrorPaused = true;
+        $listOnly = Role::create(['identifier' => 'bsv_list_only', 'name' => ['ko' => '목록만', 'en' => 'list only'], 'is_active' => true]);
+        $listOnly->permissions()->attach(Permission::where('identifier', "sirsoft-board.{$this->board->slug}.posts.list")->value('id'));
+        $this->member->roles()->attach($listOnly->id);
+        $this->author->roles()->attach($listOnly->id);
         $this->resetPermissionMiddlewareCache();
         $member = User::findOrFail($this->member->id);
         $title = (string) DB::table('board_posts')->where('id', $this->openId)->value('title');
@@ -300,6 +312,9 @@ class BodySearchVisibilityTest extends BoardTestCase
         }
         $this->assertSame([$this->openId], $this->mypageIds($member, 'reactions', $title, 'title', 'post'));
         $this->assertSame([$this->openId], $this->mypageIds(User::findOrFail($this->author->id), 'reactions', self::WORD, 'content', 'post'), '내 글');
+        foreach (['content', 'title_content'] as $field) {
+            $this->assertSame([], $this->mypageIds(User::findOrFail($this->author->id), 'reactions', self::WORD, $field, 'comment'), "내 글에 달린 댓글({$field})");
+        }
     }
 
     /**
@@ -337,6 +352,40 @@ class BodySearchVisibilityTest extends BoardTestCase
         $this->assertSame([$open], $excerpts($this->member));
         $this->assertSame([$open, ...$hidden], $excerpts($manager));
         $this->assertSame([$open, ...$hidden], $excerpts($this->author));
+    }
+
+    /**
+     * 글 읽기 범위가 「소유역할」이어도 비회원 글은 제목으로 걸리고 본문으로는 걸리지 않는다.
+     *
+     * @scenario case=board_list_role_read_scope_guest_post
+     *
+     * @effects guest_title_matched_with_role_read_scope
+     *
+     * @return void 반환값 없음
+     */
+    public function test_role_read_scope_still_matches_guest_post_title(): void
+    {
+        $guestPost = $this->createTestPost(['user_id' => null, 'author_name' => '손님', 'title' => '손님제목찾기', 'content' => '손님본문낱말']);
+        $this->splitMirrorPaused = true;
+        $reader = $this->createUser();
+        $reader->roles()->detach();
+        $role = Role::create(['identifier' => 'bsv_role_scope', 'name' => ['ko' => '소유역할', 'en' => 'role scope'], 'is_active' => true]);
+        foreach (['posts.list' => null, 'posts.read' => 'role'] as $key => $scope) {
+            $perm = Permission::where('identifier', "sirsoft-board.{$this->board->slug}.{$key}")->firstOrFail();
+            $perm->update(['resource_route_key' => 'post', 'owner_key' => 'user_id']);
+            $role->permissions()->attach($perm->id, ['scope_type' => $scope]);
+        }
+        $reader->roles()->attach($role->id);
+        $this->resetPermissionMiddlewareCache();
+        PermissionHelper::clearPermissionScopeCache();
+        $this->actingAs(User::findOrFail($reader->id));
+
+        foreach (['title', 'title_content', 'all'] as $field) {
+            $this->assertSame([$guestPost], $this->boardIds('손님제목찾기', $field), $field);
+        }
+        foreach (['content', 'title_content', 'all'] as $field) {
+            $this->assertSame([], $this->boardIds('손님본문낱말', $field), $field);
+        }
     }
 
     // =========================================================================

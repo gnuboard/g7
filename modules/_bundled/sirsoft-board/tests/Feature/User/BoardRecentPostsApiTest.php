@@ -11,6 +11,7 @@ use App\Models\Role;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Modules\Sirsoft\Board\Enums\PostStatus;
+use Modules\Sirsoft\Board\Http\Requests\User\RecentPostsRequest;
 use Modules\Sirsoft\Board\Models\Board;
 use Modules\Sirsoft\Board\Tests\ModuleTestCase;
 use PHPUnit\Framework\Attributes\Group;
@@ -121,27 +122,27 @@ class BoardRecentPostsApiTest extends ModuleTestCase
     }
 
     /**
-     * limit 최대값이 20인지 테스트
+     * limit 상한을 넘기면 상한(RecentPostsRequest::MAX_LIMIT)만큼만 준다
      *
      * @scenario listing=recent_posts, request_case=paging_parameter
      *
-     * @effects recent_posts_max_limit_is_twenty
+     * @effects recent_posts_limit_is_clamped_to_max
      *
      * @return void 반환값 없음
      */
-    public function test_recent_posts_max_limit_is_twenty(): void
+    public function test_recent_posts_limit_is_clamped_to_max(): void
     {
         // Given: 게시판과 게시글 생성
-        $this->createBoardWithPosts(30);
+        $this->createBoardWithPosts(RecentPostsRequest::MAX_LIMIT + 5);
 
         // When: limit=100으로 API 호출
         $response = $this->getJson('/api/modules/sirsoft-board/boards/posts/recent?limit=100');
 
-        // Then: 20개 이하 반환
+        // Then: 상한만큼 반환
         $response->assertStatus(200);
         $data = $response->json('data');
 
-        $this->assertLessThanOrEqual(20, count($data));
+        $this->assertCount(RecentPostsRequest::MAX_LIMIT, $data);
     }
 
     /**
@@ -216,8 +217,8 @@ class BoardRecentPostsApiTest extends ModuleTestCase
         $response1->assertStatus(200);
 
         // 캐시 키 확인 (ModuleCacheDriver 접두사 `g7:module.sirsoft-board:` + key, 게시판 이름이 언어별 값이라 키에 언어가 붙는다).
-        // v2 는 항목에 작성자 ID(읽기 범위 판정용)를 담은 뒤의 키다
-        $this->assertTrue(Cache::has('g7:module.sirsoft-board:recent_posts_v3_5_'.app()->getLocale()));
+        // 키 축은 게시판 묶음(all)·묶음 여부(g0)·개수·언어다
+        $this->assertTrue(Cache::has('g7:module.sirsoft-board:recent_posts_v4_all_g0_5_'.app()->getLocale()));
 
         // When: 두 번째 API 호출
         $response2 = $this->getJson('/api/modules/sirsoft-board/boards/posts/recent?limit=5');

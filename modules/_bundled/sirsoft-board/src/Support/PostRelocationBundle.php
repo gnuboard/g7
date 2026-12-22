@@ -56,6 +56,27 @@ final class PostRelocationBundle
     }
 
     /**
+     * 글 번호가 기준 이하인 글과 그 댓글·첨부만 남긴 묶음을 반환합니다 (게시판 글 포함 복사 — 시작 시점까지의 글만, D8).
+     *
+     * 답변글은 부모보다 번호가 늘 크므로 부모만 빠지고 답변이 남는 일은 없다.
+     *
+     * @param  int  $maxPostId  남길 글의 최대 번호
+     * @return self 묶음
+     */
+    public function upTo(int $maxPostId): self
+    {
+        $posts = $this->posts->filter(fn (Post $post) => (int) $post->id <= $maxPostId)->values();
+        $ids = $posts->mapWithKeys(fn (Post $post) => [(int) $post->id => true])->all();
+
+        return new self(
+            $this->root,
+            $posts,
+            $this->comments->filter(fn (Comment $comment) => isset($ids[(int) $comment->post_id]))->values(),
+            $this->attachments->filter(fn (Attachment $attachment) => isset($ids[(int) $attachment->post_id]))->values(),
+        );
+    }
+
+    /**
      * 묶음의 글 번호를 반환합니다.
      *
      * @return array<int, int> 글 ID 목록

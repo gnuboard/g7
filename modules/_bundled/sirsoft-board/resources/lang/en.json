@@ -35,7 +35,8 @@
             "latest_posts": "Latest posts",
             "board_groups": "Board groups",
             "board_group": "Board group detail",
-            "group_form_meta": "Board group form meta"
+            "group_form_meta": "Board group form meta",
+            "board_copy_jobs": "Board copy jobs (in progress, recent failures)"
         },
         "palette": {
             "group": "Board",

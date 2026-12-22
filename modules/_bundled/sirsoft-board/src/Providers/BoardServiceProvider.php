@@ -25,6 +25,7 @@ use Modules\Sirsoft\Board\Fields\GuestAuthorFields;
 use Modules\Sirsoft\Board\Fields\PostFields;
 use Modules\Sirsoft\Board\Models\BoardGroup;
 use Modules\Sirsoft\Board\Repositories\AttachmentRepository;
+use Modules\Sirsoft\Board\Repositories\BoardCopyJobRepository;
 use Modules\Sirsoft\Board\Repositories\BoardGroupAccessRepository;
 use Modules\Sirsoft\Board\Repositories\BoardGroupRepository;
 use Modules\Sirsoft\Board\Repositories\BoardNewRepository;
@@ -34,6 +35,7 @@ use Modules\Sirsoft\Board\Repositories\BoardStatRepository;
 use Modules\Sirsoft\Board\Repositories\BoardTypeRepository;
 use Modules\Sirsoft\Board\Repositories\CommentRepository;
 use Modules\Sirsoft\Board\Repositories\Contracts\AttachmentRepositoryInterface;
+use Modules\Sirsoft\Board\Repositories\Contracts\BoardCopyJobRepositoryInterface;
 use Modules\Sirsoft\Board\Repositories\Contracts\BoardGroupAccessRepositoryInterface;
 use Modules\Sirsoft\Board\Repositories\Contracts\BoardGroupRepositoryInterface;
 use Modules\Sirsoft\Board\Repositories\Contracts\BoardNewRepositoryInterface;
@@ -132,6 +134,7 @@ class BoardServiceProvider extends BaseModuleServiceProvider
      */
     protected array $repositories = [
         AttachmentRepositoryInterface::class => AttachmentRepository::class,
+        BoardCopyJobRepositoryInterface::class => BoardCopyJobRepository::class,
         BoardGroupAccessRepositoryInterface::class => BoardGroupAccessRepository::class,
         BoardGroupRepositoryInterface::class => BoardGroupRepository::class,
         BoardNewRepositoryInterface::class => BoardNewRepository::class,

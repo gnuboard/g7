@@ -13,6 +13,7 @@ use Modules\Sirsoft\Board\Fields\GuestAuthorFields;
 use Modules\Sirsoft\Board\Http\Requests\Concerns\ProvidesFallbackRuleMessages;
 use Modules\Sirsoft\Board\Http\Requests\Concerns\ResolvesAllowedExtensions;
 use Modules\Sirsoft\Board\Http\Requests\Concerns\ValidatesAttachmentCount;
+use Modules\Sirsoft\Board\Http\Requests\Concerns\ValidatesHtmlPermission;
 use Modules\Sirsoft\Board\Http\Requests\Concerns\ValidatesPostFields;
 use Modules\Sirsoft\Board\Http\Requests\Concerns\ValidatesPostLinks;
 use Modules\Sirsoft\Board\Http\Requests\Concerns\ValidatesTempKey;
@@ -37,12 +38,16 @@ class StorePostRequest extends FormRequest
     use ProvidesFallbackRuleMessages;
     use ResolvesAllowedExtensions;
     use ValidatesAttachmentCount;
+    use ValidatesHtmlPermission;
     use ValidatesPostFields;
     use ValidatesPostLinks;
     use ValidatesTempKey;
 
     /**
      * 사용자가 이 요청을 수행할 권한이 있는지 확인
+     *
+     * 글쓰기·답변 권한(새 글=posts.write, 답변=posts.write-reply 또는 회원 원글 작성자 예외, D4·S12)은
+     * 라우트 미들웨어 `EnsurePostWriteOrReply` 가 판정한다.
      *
      * @return bool 항상 true (권한은 미들웨어에서 검증)
      */
@@ -315,6 +320,7 @@ class StorePostRequest extends FormRequest
         $validator->after(function (Validator $validator) {
             $board = app(BoardRepositoryInterface::class)->findBySlug((string) $this->route('slug'));
             $this->validateAttachmentTotal($validator, $board);
+            $this->validateHtmlPermission($validator, (string) $this->route('slug'), false);
         });
     }
 }

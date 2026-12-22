@@ -11,6 +11,7 @@ return [
         'admins_saved' => '그룹 관리자를 저장했습니다.',
         'escalation_denied' => '내가 가진 권한보다 넓은 권한을 줄 수 없습니다. 그룹 관리자 지정·그룹 편입은 그 게시판 권한 전부를 가진 관리자만 할 수 있습니다.',
         'boards_escalation_denied' => '「:board」 게시판의 권한 전부를 가지지 않아 이 그룹에 넣을 수 없습니다. 그룹에 넣으면 그 그룹 관리자에게 게시판 권한 전부가 위임되므로 그 권한을 모두 가진 관리자만 넣을 수 있습니다. 아무것도 저장하지 않았습니다.',
+        'board_copy_in_progress' => '「:board」 게시판은 글 데이터를 복사하는 중입니다. 복사가 끝난 뒤 그룹을 바꾸거나 지울 수 있습니다.',
         'reorder_forbidden' => '그룹 순서는 그룹 수정 권한을 전체 범위로 가진 관리자만 바꿀 수 있습니다.',
     ],
 
@@ -31,6 +32,23 @@ return [
     ],
 
     'boards' => [
+        // 글 포함 복사(1.3.4)
+        'copy_with_posts_denied' => '원본 게시판 전체 조회 권한이 없어 글 데이터를 복사할 수 없습니다',
+        'copy_summary_retrieved' => '복사할 원본 게시판의 규모를 조회했습니다.',
+        'copy_jobs_retrieved' => '게시판 복사 작업을 조회했습니다.',
+        'copy_job_dismissed' => '복사 실패 안내를 닫았습니다.',
+        'copy_job_not_found' => '복사 작업을 찾을 수 없습니다.',
+        'copy_in_progress' => '글 데이터를 복사하는 중인 게시판입니다. 복사가 끝날 때까지 수정할 수 없습니다.',
+        'copy_in_progress_delete' => '글 데이터를 복사하는 중인 게시판입니다. 복사가 끝날 때까지 삭제할 수 없습니다.',
+        'copy_in_progress_copy' => '글 데이터를 복사하는 중인 게시판입니다. 복사가 끝난 뒤 원본으로 고를 수 있습니다.',
+        'copy_failed' => '「:name」 복사에 실패했습니다: :reason 복사본 게시판과 파일은 지웠습니다.',
+        'copy_failed_left_behind' => '「:name」 복사에 실패했습니다: :reason 복사본 게시판을 지우지 못했으니 목록에서 직접 삭제하세요.',
+        'copy_failed_reasons' => [
+            'source_deleted' => '원본 게시판이 삭제되었습니다.',
+            'stalled' => '복사가 30분 넘게 멈춰 중단했습니다. 큐 작업자가 켜져 있는지 확인하세요.',
+            'copy_error' => '복사 중 오류가 났습니다(파일을 복사하지 못했습니다).',
+            'queue_error' => '복사 작업을 시작하지 못했습니다. 큐 설정을 확인하세요.',
+        ],
         'reorder_success' => '게시판 순서를 저장했습니다.',
         'reorder_failed' => '게시판 순서를 저장하지 못했습니다.',
         'not_found' => '게시판을 찾을 수 없습니다.',
@@ -263,7 +281,8 @@ return [
         'login_required' => '로그인이 필요한 기능입니다.',
 
         // 게시글 권한
-        'posts_read_denied' => '게시글 조회 권한이 없습니다.',
+        'posts_read_denied' => '글을 읽을 권한이 없습니다',
+        'posts_list_denied' => '글 목록을 볼 권한이 없습니다.',
         'posts_write_denied' => '게시글 작성 권한이 없습니다.',
         'posts_update_denied' => '게시글 수정 권한이 없습니다.',
         'posts_delete_denied' => '게시글 삭제 권한이 없습니다.',
@@ -586,6 +605,12 @@ return [
         'board_group_managers' => '그룹 관리자',
     ],
     // 알림 템플릿 편집 창 「사용 가능한 변수」 설명 — common 은 변수 키별 기본, by_type 은 그 알림에서만 뜻이 다른 변수. 없는 키는 선언 문자열을 그대로 쓴다.
+    // 알림 본문 가림(1.3.4 S19) — 받는 사람이 글·댓글을 읽을 수 없을 때 댓글 내용 자리에 싣는다
+    'notification_content_hidden' => '(글을 읽을 권한이 없어 댓글 내용을 표시하지 않습니다)',
+
+    // 받는 사람이 목록을 볼 수 없을 때 글 제목 자리(1.3.4 S19)
+    'notification_title_hidden' => '게시글',
+
     'notification_variables' => [
         'common' => [
             'name' => '수신자 이름',
@@ -660,6 +685,9 @@ return [
     ],
     // 게시판 모듈 시더 콘솔 출력
     'seeders' => [
+        'board_permission_name' => [
+            'synced' => '게시판 권한 이름 :count건을 맞췄습니다.',
+        ],
         'issue162_measure' => [
             'guard' => '브라우저 실측 시더는 CLI 와 G7_PLAYWRIGHT_BYPASS=1 에서만 실행합니다.',
             'member' => '  회원 :email / :password',

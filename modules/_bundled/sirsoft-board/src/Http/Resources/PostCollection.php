@@ -320,9 +320,16 @@ class PostCollection extends BaseApiCollection
      */
     private function getAdminPermissions(string $slug): array
     {
+        $canRead = $this->checkBoardPermission($slug, 'admin.posts.read');
+        $canWrite = $this->checkBoardPermission($slug, 'admin.posts.write');
+
         return [
-            'can_read' => $this->checkBoardPermission($slug, 'admin.posts.read'),
-            'can_write' => $this->checkBoardPermission($slug, 'admin.posts.write'),
+            // 관리자 화면은 목록·읽기가 같은 관리자 권한이고, 답변은 관리자 글쓰기 권한이다(S10)
+            'can_list' => $canRead,
+            'can_read' => $canRead,
+            'can_write' => $canWrite,
+            'can_write_reply' => $canWrite,
+            'can_use_html' => $this->canUseHtml($slug, true),
             'can_read_secret' => $this->checkBoardPermission($slug, 'admin.posts.read-secret'),
             'can_read_comments' => $this->checkBoardPermission($slug, 'admin.comments.read'),
             'can_write_comments' => $this->checkBoardPermission($slug, 'admin.comments.write'),
@@ -343,8 +350,12 @@ class PostCollection extends BaseApiCollection
         $canManage = $this->checkBoardPermission($slug, 'manager', PermissionType::User);
 
         return [
+            'can_list' => $this->checkBoardPermission($slug, 'posts.list', PermissionType::User),
             'can_read' => $this->checkBoardPermission($slug, 'posts.read', PermissionType::User),
             'can_write' => $this->checkBoardPermission($slug, 'posts.write', PermissionType::User),
+            // 게시판 단위 답변 권한 — 원글 작성자 예외는 글별(PostResource abilities)로 다시 판정한다
+            'can_write_reply' => $this->checkBoardPermission($slug, 'posts.write-reply', PermissionType::User),
+            'can_use_html' => $this->canUseHtml($slug),
             'can_read_secret' => $this->checkBoardPermission($slug, 'posts.read-secret', PermissionType::User),
             'can_read_comments' => $this->checkBoardPermission($slug, 'comments.read', PermissionType::User),
             'can_write_comments' => $this->checkBoardPermission($slug, 'comments.write', PermissionType::User),

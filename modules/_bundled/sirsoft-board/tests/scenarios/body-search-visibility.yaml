@@ -24,8 +24,10 @@ axes:
     - my_reactions_hide_body_of_unreadable_board
     - admin_without_board_read_matches_no_body
     - role_scoped_admin_reader_matches_role_peers_only
+    - board_list_role_read_scope_guest_post
 
 effects:
+  - guest_title_matched_with_role_read_scope
   - blinded_body_not_matched_in_board_list
   - blinded_title_still_matched
   - list_total_matches_rows

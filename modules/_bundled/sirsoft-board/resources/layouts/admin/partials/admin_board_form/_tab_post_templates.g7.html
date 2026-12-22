@@ -12,7 +12,7 @@
         쓰면 운영자가 「기본」 탭에서 주소를 **입력하는 순간** 표가 열리고, 아직 없는 게시판으로 양식 추가
         요청이 가 404 가 된다. 같은 화면의 `postTemplates` 데이터소스도 `route?.slug` 를 쓴다. -->
       <div data-ref="post_templates_requires_save" data-if="{{!route?.slug}}" class="board:rounded-lg board:border board:border-dashed board:border-gray-300 board:dark:border-gray-600 board:p-6 board:text-center">
-        <p data-ref="post_templates_requires_save_text" class="board-text-tertiary">$t:sirsoft-board.admin.form.post_templates.requires_save</p>
+        <p data-ref="post_templates_requires_save_text" class="board-text-tertiary board:break-words board-break-words">{{query?.copy_id ? $t('sirsoft-board.admin.form.post_templates.copy_notice') : $t('sirsoft-board.admin.form.post_templates.requires_save')}}</p>
       </div>
 
       <div data-ref="post_templates_manage" data-if="{{!!route?.slug}}" class="board:space-y-4">

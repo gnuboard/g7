@@ -41,7 +41,7 @@ class ActivityLogDescriptionResolver implements HookListenerInterface
     /**
      * 훅 이벤트 처리 (기본 핸들러)
      *
-     * @param mixed ...$args 훅에서 전달된 인수들
+     * @param  mixed  ...$args  훅에서 전달된 인수들
      * @return mixed
      */
     public function handle(...$args): void
@@ -52,9 +52,9 @@ class ActivityLogDescriptionResolver implements HookListenerInterface
     /**
      * description_params에 엔티티 이름을 해석하여 추가합니다.
      *
-     * @param array $params 현재 description_params
-     * @param string $descriptionKey 번역 키
-     * @param array $properties 활동 로그 properties
+     * @param  array  $params  현재 description_params
+     * @param  string  $descriptionKey  번역 키
+     * @param  array  $properties  활동 로그 properties
      * @return array 해석된 description_params
      */
     public function resolveDescriptionParams(array $params, string $descriptionKey, array $properties): array
@@ -65,6 +65,11 @@ class ActivityLogDescriptionResolver implements HookListenerInterface
         }
 
         $keySuffix = str_replace($prefix, '', $descriptionKey);
+
+        // 글 포함 복사 실패: 저장된 사유 코드를 보는 사람의 언어로 풀어 쓴다(코드가 그대로 보이지 않게)
+        if ($keySuffix === 'board_copy_failed') {
+            $params = $this->resolveCopyFailedReason($params);
+        }
 
         return match (true) {
             // 게시판 관련: board_name 해석
@@ -82,10 +87,30 @@ class ActivityLogDescriptionResolver implements HookListenerInterface
     }
 
     /**
+     * 복사 실패 사유 코드(source_deleted·stalled·copy_error·queue_error)를 사유 문장으로 바꿉니다.
+     *
+     * 모르는 코드는 그대로 둡니다.
+     *
+     * @param  array  $params  description_params
+     * @return array 해석된 params
+     */
+    private function resolveCopyFailedReason(array $params): array
+    {
+        $code = (string) ($params['reason'] ?? '');
+        $key = 'sirsoft-board::messages.boards.copy_failed_reasons.'.$code;
+
+        if ($code !== '' && __($key) !== $key) {
+            $params['reason'] = __($key);
+        }
+
+        return $params;
+    }
+
+    /**
      * 게시판 이름을 해석합니다.
      *
-     * @param array $params description_params
-     * @param array $properties 활동 로그 properties
+     * @param  array  $params  description_params
+     * @param  array  $properties  활동 로그 properties
      * @return array 해석된 params
      */
     private function resolveBoardName(array $params, array $properties): array
@@ -114,8 +139,8 @@ class ActivityLogDescriptionResolver implements HookListenerInterface
     /**
      * 게시판 유형 이름을 해석합니다.
      *
-     * @param array $params description_params
-     * @param array $properties 활동 로그 properties
+     * @param  array  $params  description_params
+     * @param  array  $properties  활동 로그 properties
      * @return array 해석된 params
      */
     private function resolveBoardTypeName(array $params, array $properties): array
@@ -135,8 +160,8 @@ class ActivityLogDescriptionResolver implements HookListenerInterface
     /**
      * 게시물 관련 파라미터(board_name, title)를 해석합니다.
      *
-     * @param array $params description_params
-     * @param array $properties 활동 로그 properties
+     * @param  array  $params  description_params
+     * @param  array  $properties  활동 로그 properties
      * @return array 해석된 params
      */
     private function resolvePostParams(array $params, array $properties): array
@@ -157,8 +182,8 @@ class ActivityLogDescriptionResolver implements HookListenerInterface
     /**
      * 댓글 관련 파라미터(board_name)를 해석합니다.
      *
-     * @param array $params description_params
-     * @param array $properties 활동 로그 properties
+     * @param  array  $params  description_params
+     * @param  array  $properties  활동 로그 properties
      * @return array 해석된 params
      */
     private function resolveCommentParams(array $params, array $properties): array

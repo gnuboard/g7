@@ -29,13 +29,17 @@ final class PostBodySearchScope
      * @param  int|null  $viewerId  검색하는 회원 ID (비회원 null)
      * @param  bool|array<int, int>  $secretBoards  비밀글 본문까지 걸려도 되는 게시판 (true = 조회하는 게시판 전부)
      * @param  bool|array<int, int>  $blindedBoards  블라인드·삭제된 글의 본문까지 걸려도 되는 게시판 (true = 조회하는 게시판 전부)
-     * @param  array{full: array<int, int>, role: array<int, int>, role_ids: array<int, int>}|null  $readScope  글을 읽을 수 있는 게시판 명세 (BoardReadScope::resolve(), null = 호출 경로가 이미 읽기 권한을 봤다)
+     * @param  array{full: array<int, int>, self: array<int, int>, role: array<int, int>, role_ids: array<int, int>}|null  $readScope  글을 읽을 수 있는 게시판 명세 (BoardReadScope::resolve(), null = 호출 경로가 이미 읽기 권한을 봤다)
+     * @param  bool  $bodyDenied  글 읽기 권한이 없는 열람자인지 (게시판 안 검색 — 목록 보기만 있으면 제목·작성자로만 찾는다, 1.3.4 S9)
+     * @param  array{full: array<int, int>, self: array<int, int>, role: array<int, int>, role_ids: array<int, int>}|null  $commentScope  댓글을 볼 수 있는 게시판 명세 (BoardReadScope::resolve(…, 'comments.read'), null = 보지 않는다)
      */
     public function __construct(
         public readonly ?int $viewerId,
         private readonly bool|array $secretBoards = [],
         private readonly bool|array $blindedBoards = [],
         private readonly ?array $readScope = null,
+        public readonly bool $bodyDenied = false,
+        private readonly ?array $commentScope = null,
     ) {}
 
     /**
@@ -45,6 +49,10 @@ final class PostBodySearchScope
      */
     public function isUnrestricted(): bool
     {
+        if ($this->bodyDenied) {
+            return false;
+        }
+
         return $this->secretBoards === true && $this->blindedBoards === true && $this->readScope === null;
     }
 
@@ -62,6 +70,22 @@ final class PostBodySearchScope
     }
 
     /**
+     * 읽을 수 있는 게시판(읽기 범위 포함)의 열린 글만 남깁니다 (내 글은 따로 다룬다).
+     *
+     * 목록 범위보다 읽기 범위가 좁은 역할(목록 전체·읽기 본인만)이 남의 글을 본문으로 맞혀 보지 못하게,
+     * 제목+내용 검색의 「본문까지 걸리는 글」 갈래가 이 조건을 쓴다(1.3.4 S9).
+     *
+     * @param  Builder  $query  대상 쿼리
+     * @param  string  $prefix  컬럼 접두 (`테이블명.` — 조인·하위 쿼리용)
+     * @return void 반환값 없음
+     */
+    public function whereOpenReadable(Builder $query, string $prefix = ''): void
+    {
+        $this->whereOpen($query, $prefix);
+        $this->whereBoardReadable($query, $prefix);
+    }
+
+    /**
      * 읽을 수 있는 게시판의 열린 글과 내 글만 남깁니다.
      *
      * @param  Builder  $query  대상 쿼리
@@ -71,6 +95,13 @@ final class PostBodySearchScope
     public function whereReadable(Builder $query, string $prefix = ''): void
     {
         if ($this->isUnrestricted()) {
+            return;
+        }
+
+        // 글 읽기 권한이 없는 열람자(목록 보기만) — 본문 계열 값으로는 어떤 글도 찾거나 줄 세우지 못한다(S9)
+        if ($this->bodyDenied) {
+            $query->whereRaw('1 = 0');
+
             return;
         }
 
@@ -108,6 +139,8 @@ final class PostBodySearchScope
                 ->from($postsTable)
                 ->whereColumn("{$postsTable}.id", "{$commentsTable}.post_id");
             $this->whereReadable($post, "{$postsTable}.");
+            $this->whereReadGranted($post, "{$postsTable}.");
+            $this->whereCommentGranted($post, "{$commentsTable}.");
 
             $post->where(function ($q) use ($commentsTable, $postsTable) {
                 $q->where(fn ($open) => $this->whereOpen($open, "{$commentsTable}."));
@@ -153,6 +186,80 @@ final class PostBodySearchScope
     }
 
     /**
+     * 글 읽기 권한(범위 포함)으로 읽을 수 있는 게시판의 글과 내 글만 남깁니다 — 글의 공개 상태는 보지 않습니다.
+     *
+     * 신고 사본처럼 글 밖에 남은 본문을 찾을 때 쓴다. 사본은 신고 당시 본 내용이라 비밀·블라인드 판정은 따로 하고,
+     * 「지금 그 게시판의 글을 읽을 수 있는가」만 여기서 본다(1.3.4 B-3 마이페이지 「본문 검색=읽기」).
+     *
+     * @param  Builder  $query  글 쿼리
+     * @param  string  $prefix  컬럼 접두 (`테이블명.` — 하위 쿼리용)
+     * @return void 반환값 없음
+     */
+    public function whereInReadableBoard(Builder $query, string $prefix = ''): void
+    {
+        if ($this->readScope === null) {
+            return;
+        }
+
+        $query->where(function ($q) use ($prefix) {
+            $q->where(fn ($board) => $this->whereBoardReadable($board, $prefix));
+
+            if ($this->viewerId !== null) {
+                $q->orWhere($prefix.'user_id', $this->viewerId);
+            }
+        });
+    }
+
+    /**
+     * 글 읽기 권한이 있는 게시판의 글만 남깁니다 — 범위(전체·본인만·소유역할)는 보지 않습니다.
+     *
+     * 「내 글」 예외는 내가 쓴 본문을 찾게 하려는 것이라, 내 글에 달린 **남의 댓글**까지 열면 읽기 권한이 없는 게시판의 댓글을
+     * 낱말로 맞혀 볼 수 있다. 댓글 본문 검색은 이 조건을 함께 건다(1.3.4 B-3 「본문 검색=읽기」 — 발췌의 canOpen 과 같은 기준).
+     *
+     * @param  Builder  $query  글 쿼리
+     * @param  string  $prefix  컬럼 접두 (`테이블명.` — 하위 쿼리용)
+     * @return void 반환값 없음
+     */
+    public function whereReadGranted(Builder $query, string $prefix = ''): void
+    {
+        if ($this->readScope === null) {
+            return;
+        }
+
+        $query->whereIn($prefix.'board_id', [...$this->readScope['full'], ...$this->readScope['self'], ...$this->readScope['role']]);
+    }
+
+    /**
+     * 댓글 조회 권한과 그 범위(본인 댓글만·소유역할) 안의 댓글만 남깁니다.
+     *
+     * 글 상세의 댓글 목록에서 볼 수 없는 댓글의 본문을 검색어로 맞혀 보지 못하게 한다.
+     *
+     * @param  Builder  $query  댓글 테이블이 보이는 쿼리
+     * @param  string  $prefix  댓글 컬럼 접두
+     * @return void 반환값 없음
+     */
+    public function whereCommentGranted(Builder $query, string $prefix): void
+    {
+        $scope = $this->commentScope;
+        if ($scope === null) {
+            return;
+        }
+
+        $query->where(function ($q) use ($prefix, $scope) {
+            $q->whereIn($prefix.'board_id', $scope['full']);
+
+            if ($scope['self'] !== [] && $this->viewerId !== null) {
+                $q->orWhere(fn ($own) => $own->whereIn($prefix.'board_id', $scope['self'])->where($prefix.'user_id', $this->viewerId));
+            }
+
+            if ($scope['role'] !== [] && $scope['role_ids'] !== []) {
+                $q->orWhere(fn ($peer) => $peer->whereIn($prefix.'board_id', $scope['role'])
+                    ->whereIn($prefix.'user_id', fn ($sub) => $sub->select('user_id')->from('user_roles')->whereIn('role_id', $scope['role_ids'])));
+            }
+        });
+    }
+
+    /**
      * 글을 읽을 수 있는 게시판의 글만 남깁니다 (읽기 범위 「본인만」은 내 글 조건이 따로 연다).
      *
      * @param  Builder  $query  글 쿼리
@@ -170,7 +277,10 @@ final class PostBodySearchScope
 
             if ($this->readScope['role'] !== [] && $this->readScope['role_ids'] !== []) {
                 // 「소유역할」 범위 — 코어 권한 범위 판정과 같이 역할을 공유하는 회원의 글만
+                // 비회원 글(user_id 없음)은 「범위 밖」으로 확정한다 — 비워 두면 조건이 NULL 이 되어 이 조건을 뒤집어 쓰는
+                // 제목 검색 갈래에서도 빠진다
                 $q->orWhere(fn ($peer) => $peer->whereIn($prefix.'board_id', $this->readScope['role'])
+                    ->whereNotNull($prefix.'user_id')
                     ->whereIn($prefix.'user_id', fn ($sub) => $sub->select('user_id')->from('user_roles')->whereIn('role_id', $this->readScope['role_ids'])));
             }
         });

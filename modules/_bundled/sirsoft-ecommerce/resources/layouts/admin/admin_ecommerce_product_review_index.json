@@ -481,7 +481,7 @@
                                                 "props": {
                                                     "type": "checkbox",
                                                     "aria-label": "$t:sirsoft-ecommerce.admin.product_review.filter.reply_status",
-                                                    "className": "{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2' : 'ecommerce:hidden ecommerce-hidden'}}",
+                                                    "className": "{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2 ecommerce:mt-0.5' : 'ecommerce:hidden ecommerce-hidden'}}",
                                                     "checked": "{{(_local.visibleFilters || []).includes('replyStatus')}}"
                                                 }
                                             },
@@ -665,7 +665,7 @@
                                                 "props": {
                                                     "type": "checkbox",
                                                     "aria-label": "$t:sirsoft-ecommerce.admin.product_review.filter.review_status",
-                                                    "className": "{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2' : 'ecommerce:hidden ecommerce-hidden'}}",
+                                                    "className": "{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2 ecommerce:mt-0.5' : 'ecommerce:hidden ecommerce-hidden'}}",
                                                     "checked": "{{(_local.visibleFilters || []).includes('status')}}"
                                                 }
                                             },
@@ -929,7 +929,7 @@
                                                 "props": {
                                                     "type": "checkbox",
                                                     "aria-label": "$t:sirsoft-ecommerce.admin.product_review.filter.date_range",
-                                                    "className": "{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2' : 'ecommerce:hidden ecommerce-hidden'}}",
+                                                    "className": "{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2 ecommerce:mt-0.5' : 'ecommerce:hidden ecommerce-hidden'}}",
                                                     "checked": "{{(_local.visibleFilters || []).includes('date')}}"
                                                 }
                                             },
@@ -1249,7 +1249,7 @@
                                                 "props": {
                                                     "type": "checkbox",
                                                     "aria-label": "$t:sirsoft-ecommerce.admin.product_review.filter.rating",
-                                                    "className": "{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2' : 'ecommerce:hidden ecommerce-hidden'}}",
+                                                    "className": "{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2 ecommerce:mt-0.5' : 'ecommerce:hidden ecommerce-hidden'}}",
                                                     "checked": "{{(_local.visibleFilters || []).includes('rating')}}"
                                                 }
                                             },
@@ -1553,7 +1553,7 @@
                                                 "props": {
                                                     "type": "checkbox",
                                                     "aria-label": "$t:sirsoft-ecommerce.admin.product_review.filter.photo",
-                                                    "className": "{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2' : 'ecommerce:hidden ecommerce-hidden'}}",
+                                                    "className": "{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2 ecommerce:mt-0.5' : 'ecommerce:hidden ecommerce-hidden'}}",
                                                     "checked": "{{(_local.visibleFilters || []).includes('photo')}}"
                                                 }
                                             },

@@ -112,7 +112,7 @@ Accept: application/json
 | query.user_name | string 또는 null | `null` | 작성자 필터 대상 회원의 표시 이름(목록 행의 `author.name` 과 같은 규칙). 그 쪽에 행이 없어도 실립니다. 필터가 없거나 해석되지 않으면 `null` |
 | query.per_page | integer | `20` | 적용된 페이지당 항목 수 |
 | query.page | integer | `1` | 적용된 페이지 번호 |
-| available_boards[].slug | string | `sample-board` | 이 열람자가 읽을 수 있는 활성 게시판의 슬러그 (필터 선택칸용) |
+| available_boards[].slug | string | `sample-board` | 이 열람자가 목록을 볼 수 있는 활성 게시판의 슬러그 (필터 선택칸용) |
 | available_boards[].name | string | `샘플 게시판` | 그 게시판의 표시 이름 |
 | feed_url | string 또는 null | `https://example.test/modules/sirsoft-board/rss.xml` | 통합 RSS 피드 주소. RSS 를 켠 게시판이 하나도 없으면 `null` 이고, 화면은 이 값이 있을 때만 피드 아이콘을 그린다 |
 | abilities.can_manage | boolean | `false` | 「선택 삭제」 노출 여부 (`sirsoft-board.new.manage`) |

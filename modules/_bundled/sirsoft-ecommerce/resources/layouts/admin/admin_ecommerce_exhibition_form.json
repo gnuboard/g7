@@ -434,7 +434,7 @@
                         "name": "Div",
                         "if": "{{_local.errors}}",
                         "props": {
-                            "className": "ecommerce-alert-danger ecommerce:mb-4"
+                            "className": "ecommerce-alert-danger ecommerce:mb-4 ecommerce:items-start"
                         },
                         "children": [
                             {

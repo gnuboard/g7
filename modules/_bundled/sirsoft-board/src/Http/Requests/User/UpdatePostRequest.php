@@ -11,6 +11,7 @@ use Modules\Sirsoft\Board\Fields\GuestAuthorFields;
 use Modules\Sirsoft\Board\Http\Requests\Concerns\ProvidesFallbackRuleMessages;
 use Modules\Sirsoft\Board\Http\Requests\Concerns\ValidatesAttachmentCount;
 use Modules\Sirsoft\Board\Http\Requests\Concerns\ValidatesGuestFieldUpdates;
+use Modules\Sirsoft\Board\Http\Requests\Concerns\ValidatesHtmlPermission;
 use Modules\Sirsoft\Board\Http\Requests\Concerns\ValidatesPostFields;
 use Modules\Sirsoft\Board\Http\Requests\Concerns\ValidatesPostLinks;
 use Modules\Sirsoft\Board\Http\Requests\Concerns\ValidatesTempKey;
@@ -32,6 +33,7 @@ class UpdatePostRequest extends FormRequest
     use ProvidesFallbackRuleMessages;
     use ValidatesAttachmentCount;
     use ValidatesGuestFieldUpdates;
+    use ValidatesHtmlPermission;
     use ValidatesPostFields;
     use ValidatesPostLinks;
     use ValidatesTempKey;
@@ -193,6 +195,7 @@ class UpdatePostRequest extends FormRequest
             $board = app(BoardRepositoryInterface::class)->findBySlug((string) $this->route('slug'));
             $postId = $this->route('id');
             $this->validateAttachmentTotal($validator, $board, is_numeric($postId) ? (int) $postId : null);
+            $this->validateHtmlPermission($validator, (string) $this->route('slug'), false, is_numeric($postId) ? (int) $postId : null);
         });
     }
 }

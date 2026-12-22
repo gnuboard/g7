@@ -5,7 +5,8 @@ description: |
   게시판 시험 셋(게시글 행 · 2쪽 번호 · 글쓰기)이 끝까지 잴 게시판을 세운다. 설치본의 기존 게시판에 기대면 글 수가 달라
   건너뛰어 통과로 세어졌고, 화면·API 로 글을 여럿 쓰면 글 쿨다운(기본 60초)에 막혔다.
 
-  - 게시판 `e2e-nav-{tag}` — 쪽당 2건(PC·모바일), 글 3건이라 두 쪽. 권한은 글 열람 비로그인·회원·관리자, 글쓰기 회원·관리자로 명시한다.
+  - 게시판 `e2e-nav-{tag}` — 쪽당 2건(PC·모바일), 글 3건이라 두 쪽. 권한은 목록 보기·글 열람을 비로그인·회원·관리자,
+    글쓰기·답변글 작성·HTML 사용을 회원·관리자로 명시한다(운영자의 기본 권한 설정을 따르지 않는다).
   - 회원 `e2e-nav-{tag}@example.test` — 실제 가입처럼 기본 `user` 역할을 붙이고 토큰을 낸다. 역할 없는 토큰 계정은 「회원」 역할이
     없어 쓰기 권한을 받지 못해 글쓰기 링크 갈래를 잴 수 없었다.
 
@@ -29,6 +30,7 @@ effects:
   - seeds_two_page_public_board
   - seeds_member_who_can_write
   - guest_reads_but_cannot_write
+  - seed_grants_ignore_operator_default_permissions
   - reseed_same_tag_replaces_previous_set
   - teardown_by_tag_keeps_other_tags
   - teardown_without_tag_sweeps_every_seed_only

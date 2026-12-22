@@ -4,6 +4,7 @@ namespace Modules\Sirsoft\Board\Tests\Feature\Seo;
 
 use App\Enums\ExtensionStatus;
 use App\Extension\TemplateManager;
+use App\Http\Middleware\PermissionMiddleware;
 use App\Models\Module;
 use App\Models\Permission;
 use App\Models\Plugin;
@@ -168,5 +169,58 @@ class PostSeoOgImageRenderingTest extends ModuleTestCase
             $body,
             'og:image 는 절대 URL + attachment preview 경로 + og 썸네일 규격(?size=og)'
         );
+    }
+
+    /**
+     * 목록 보기만 있는 비회원(봇)이 글 주소를 열면 검색엔진용 화면에 본문(og:description 포함)이 실리지 않는다.
+     * 글 읽기까지 주면 같은 주소에 본문이 실린다(「봇 렌더·OG 는 상세 API 판정을 따른다 — 시험으로 확인」).
+     *
+     * @scenario case=list_only_guest
+     *
+     * @effects post_seo_list_only_guest_gets_no_body
+     *
+     * @return void 반환값 없음
+     */
+    public function test_list_only_guest_bot_render_has_no_post_body(): void
+    {
+        config([
+            'g7_settings.core.seo.bot_detection_enabled' => true,
+            'g7_settings.core.seo.bot_detection_library_enabled' => true,
+            'g7_settings.modules.sirsoft-board.seo.seo_post_detail' => true,
+        ]);
+
+        $board = Board::factory()->create([
+            'slug' => 'seo-list-only-'.uniqid(),
+            'is_active' => true,
+        ]);
+        $guest = Role::where('identifier', 'guest')->first();
+        $grant = function (string $key) use ($board, $guest): void {
+            $perm = Permission::firstOrCreate(
+                ['identifier' => "sirsoft-board.{$board->slug}.{$key}"],
+                ['name' => ['ko' => $key, 'en' => $key], 'type' => 'user']
+            );
+            $guest->permissions()->syncWithoutDetaching([$perm->id]);
+            PermissionMiddleware::clearGuestRoleCache();
+        };
+        $grant('posts.list');
+
+        $post = Post::create([
+            'board_id' => $board->id,
+            'title' => '봇 렌더 목록만 제목',
+            'content' => '봇렌더본문표식 문장',
+            'ip_address' => '127.0.0.1',
+            'is_secret' => false,
+            'user_id' => null,
+        ]);
+
+        $listOnly = (string) $this->withHeaders(['User-Agent' => 'facebookexternalhit/1.1'])
+            ->get("/board/{$board->slug}/{$post->id}")->getContent();
+        $this->assertStringNotContainsString('봇렌더본문표식', $listOnly, '목록만 비회원 봇 화면에 본문이 없다');
+
+        app(SeoCacheManager::class)->clearAll();
+        $grant('posts.read');
+        $reader = (string) $this->withHeaders(['User-Agent' => 'facebookexternalhit/1.1'])
+            ->get("/board/{$board->slug}/{$post->id}")->getContent();
+        $this->assertStringContainsString('봇렌더본문표식', $reader, '대조 — 글 읽기가 있으면 같은 주소에 본문이 실린다');
     }
 }

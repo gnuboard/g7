@@ -25,8 +25,8 @@
           <input type="text" name="basic_info.route_path" placeholder="shop" disabled="{{_computed.isReadOnly || _local.form?.basic_info?.no_route === true}}" class="{{_local.errors?.['basic_info.route_path'] ? 'ecommerce-input ecommerce-input-error ecommerce:w-60' : 'ecommerce-input ecommerce:w-60'}}{{_local.form?.basic_info?.no_route ? ' ecommerce:opacity-50 ecommerce:cursor-not-allowed' : ''}}"/>
           <span data-if="{{_local.errors?.['basic_info.route_path']}}" class="ecommerce-form-error">{{_local.errors?.['basic_info.route_path']?.[0] ?? ''}}</span>
         </div>
-        <div data-ref="field_no_route" class="ecommerce-flex-center ecommerce:gap-2">
-          <input aria-label="$t:sirsoft-ecommerce.admin.settings.basic_info.shop_info.no_route" type="checkbox" name="basic_info.no_route" class="ecommerce-checkbox" disabled="{{_computed.isReadOnly}}"/>
+        <div data-ref="field_no_route" class="ecommerce-flex-start ecommerce:gap-2">
+          <input aria-label="$t:sirsoft-ecommerce.admin.settings.basic_info.shop_info.no_route" type="checkbox" name="basic_info.no_route" class="ecommerce-checkbox ecommerce:flex-shrink-0 ecommerce:mt-0.5" disabled="{{_computed.isReadOnly}}"/>
           <span class="ecommerce-text-body">$t:sirsoft-ecommerce.admin.settings.basic_info.shop_info.no_route</span>
         </div>
       </div>

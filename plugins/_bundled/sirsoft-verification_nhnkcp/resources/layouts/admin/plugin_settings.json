@@ -748,7 +748,7 @@
                                                                     }
                                                                 ],
                                                                 "props": {
-                                                                    "className": "verification-nhnkcp-inline-clickable verification-nhnkcp-text-body"
+                                                                    "className": "verification-nhnkcp-inline-clickable verificationnhnkcp:items-start verification-nhnkcp-text-body"
                                                                 },
                                                                 "children": [
                                                                     {
@@ -775,7 +775,7 @@
                                                                             "name": "duplicate_field",
                                                                             "value": "di",
                                                                             "checked": "{{(_local.form?.duplicate_field ?? 'di') === 'di'}}",
-                                                                            "className": "verification-nhnkcp-radio verificationnhnkcp:pointer-events-none",
+                                                                            "className": "verification-nhnkcp-radio verificationnhnkcp:mt-0.5 verificationnhnkcp:pointer-events-none",
                                                                             "disabled": "{{_computed.isPluginReadOnly}}"
                                                                         }
                                                                     },
@@ -806,7 +806,7 @@
                                                                     }
                                                                 ],
                                                                 "props": {
-                                                                    "className": "verification-nhnkcp-inline-clickable verification-nhnkcp-text-body"
+                                                                    "className": "verification-nhnkcp-inline-clickable verificationnhnkcp:items-start verification-nhnkcp-text-body"
                                                                 },
                                                                 "children": [
                                                                     {
@@ -833,7 +833,7 @@
                                                                             "name": "duplicate_field",
                                                                             "value": "ci",
                                                                             "checked": "{{_local.form?.duplicate_field === 'ci'}}",
-                                                                            "className": "verification-nhnkcp-radio verificationnhnkcp:pointer-events-none",
+                                                                            "className": "verification-nhnkcp-radio verificationnhnkcp:mt-0.5 verificationnhnkcp:pointer-events-none",
                                                                             "disabled": "{{_computed.isPluginReadOnly}}"
                                                                         }
                                                                     },

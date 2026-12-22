@@ -35,7 +35,8 @@
       "postTemplates": "投稿テンプレート（掲示板設定「テンプレート」タブ）",
       "board_groups": "掲示板グループ一覧",
       "board_group": "掲示板グループ詳細",
-      "group_form_meta": "掲示板グループフォームメタ"
+      "group_form_meta": "掲示板グループフォームメタ",
+      "board_copy_jobs": "掲示板コピー作業(進行中・最近の失敗)"
     },
     "palette": {
       "group": "掲示板",

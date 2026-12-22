@@ -16,7 +16,7 @@ effects:
   - recent_posts_returns_correct_structure
   - recent_posts_default_limit_is_five
   - recent_posts_respects_limit_parameter
-  - recent_posts_max_limit_is_twenty
+  - recent_posts_limit_is_clamped_to_max
   - recent_posts_returns_empty_when_no_boards
   - recent_posts_sorted_by_created_at_desc
   - recent_posts_are_cached

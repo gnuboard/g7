@@ -1,0 +1,13 @@
+feature: NHN KCP 본인인증 설정 — 라디오 세로 맞춤
+
+description: |
+  선택지 이름이 두 줄로 접혀도 라디오가 첫 줄에 선다.
+
+axes:
+  case: [duplicate_field_radio]
+
+effects:
+  - radio_on_first_line
+
+test_files:
+  - plugins/_bundled/sirsoft-verification_nhnkcp/resources/js/__tests__/layouts/plugin-settings-radio-alignment.test.ts

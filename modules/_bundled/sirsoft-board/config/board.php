@@ -85,14 +85,25 @@ return [
         // ========================================
         // 사용자 권한 (type: user)
         // ========================================
+        // posts.list(목록 보기)와 posts.read(글 읽기)는 1.3.4 에서 나뉘었다.
+        // 업데이트는 정의에서 빠진 권한 행을 업그레이드 스텝보다 먼저 지우므로 키 이름을 바꾸지 않는다.
+        'posts.list' => [
+            'name' => ['ko' => '목록 보기', 'en' => 'View List'],
+            'description' => ['ko' => '게시글 목록에서 제목·작성자·날짜를 봅니다. 본문은 「글 읽기」가 있어야 열립니다', 'en' => 'See titles, authors and dates in the post list. Opening a post also needs "Read Posts"'],
+            'scope' => ['resource_route_key' => 'post', 'owner_key' => 'user_id'],
+        ],
         'posts.read' => [
-            'name' => ['ko' => '게시글 조회', 'en' => 'View Posts'],
-            'description' => ['ko' => '게시글 목록 및 상세 조회', 'en' => 'View post list and details'],
+            'name' => ['ko' => '글 읽기', 'en' => 'Read Posts'],
+            'description' => ['ko' => '게시글 상세(본문·첨부·댓글)를 봅니다', 'en' => 'View post details (body, attachments and comments)'],
             'scope' => ['resource_route_key' => 'post', 'owner_key' => 'user_id'],
         ],
         'posts.write' => [
             'name' => ['ko' => '게시글 작성/수정/삭제', 'en' => 'Create/Edit/Delete Posts'],
             'description' => ['ko' => '게시글 작성 및 본인 글 수정/삭제', 'en' => 'Create posts and edit/delete own posts'],
+        ],
+        'posts.write-reply' => [
+            'name' => ['ko' => '답변글 작성', 'en' => 'Write Replies'],
+            'description' => ['ko' => '답변글을 씁니다. 회원인 원글 작성자는 이 권한이 없어도 자기 글 묶음에 답변할 수 있습니다', 'en' => 'Write reply posts. A member who wrote the original post can reply within their own thread without this permission'],
         ],
         'posts.read-secret' => [
             'name' => ['ko' => '비밀글 조회', 'en' => 'View Secret Posts'],
@@ -106,6 +117,10 @@ return [
         'posts.write-link' => [
             'name' => ['ko' => '링크 입력', 'en' => 'Add Links'],
             'description' => ['ko' => '게시글에 링크 입력 (게시판의 링크 사용이 켜졌을 때)', 'en' => 'Add links to posts (when the board uses links)'],
+        ],
+        'posts.use-html' => [
+            'name' => ['ko' => 'HTML 사용', 'en' => 'Use HTML'],
+            'description' => ['ko' => '글·답변 본문을 HTML 편집기로 씁니다. 없으면 글자 편집기만 보이고 HTML 저장이 거부됩니다', 'en' => 'Write post and reply bodies with the HTML editor. Without it only the text editor is shown and saving HTML is refused'],
         ],
         'comments.read' => [
             'name' => ['ko' => '댓글 조회', 'en' => 'View Comments'],

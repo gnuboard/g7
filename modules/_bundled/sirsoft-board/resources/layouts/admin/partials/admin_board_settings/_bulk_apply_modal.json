@@ -124,10 +124,19 @@
                                             {
                                                 "comment": "권한 범위 밖이라 건너뛴 게시판(③) — 성공 안내와 따로 알린다",
                                                 "handler": "toast",
-                                                "if": "{{!response?.data?.rolled_back && (response?.data?.skipped ?? []).length > 0}}",
+                                                "if": "{{!response?.data?.rolled_back && (response?.data?.skipped ?? []).some(s => s.reason !== 'copying')}}",
                                                 "params": {
                                                     "type": "warning",
-                                                    "message": "$t:sirsoft-board.admin.settings.bulk_apply_modal.skipped_scope|count={{(response?.data?.skipped ?? []).length}}"
+                                                    "message": "$t:sirsoft-board.admin.settings.bulk_apply_modal.skipped_scope|count={{(response?.data?.skipped ?? []).filter(s => s.reason !== 'copying').length}}"
+                                                }
+                                            },
+                                            {
+                                                "comment": "글 데이터를 복사하는 중이라 건너뛴 게시판",
+                                                "handler": "toast",
+                                                "if": "{{!response?.data?.rolled_back && (response?.data?.skipped ?? []).some(s => s.reason === 'copying')}}",
+                                                "params": {
+                                                    "type": "warning",
+                                                    "message": "$t:sirsoft-board.admin.settings.bulk_apply_modal.skipped_copying|count={{(response?.data?.skipped ?? []).filter(s => s.reason === 'copying').length}}"
                                                 }
                                             },
                                             {

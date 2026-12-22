@@ -793,9 +793,10 @@ class PostRelocationService
      * @param  Board  $source  원 게시판
      * @param  Board  $target  대상 게시판
      * @param  string|null  $missingCategory  없는 분류 대신 쓸 분류
+     * @param  bool  $boardClone  게시판 글 포함 복사(게시판 복제 모드)인지 — true 면 글마다 복사 기록을 남기지 않고 묶음별 after_copy 대신 복사 건수를 돌려준다
      * @return \Closure 커밋 뒤 부를 후속 처리
      */
-    private function copyBundle(PostRelocationBundle $bundle, Board $source, Board $target, ?string $missingCategory): \Closure
+    private function copyBundle(PostRelocationBundle $bundle, Board $source, Board $target, ?string $missingCategory, bool $boardClone = false): \Closure
     {
         $guestFields = app(GuestAuthorFields::class);
 
@@ -859,7 +860,10 @@ class PostRelocationService
         }
         $this->rewriteComments(collect($commentCopies), $source, $target, $hashes);
 
-        $this->record(RelocationAction::Copy, array_flip($postMap), $source, $target);
+        // 게시판 복제 모드는 글마다 「복사됨」 기록을 남기지 않는다(D7·S16 ①) — 게시판 단위 활동 로그 한 줄로 갈음한다
+        if (! $boardClone) {
+            $this->record(RelocationAction::Copy, array_flip($postMap), $source, $target);
+        }
 
         $newPost = $copies[(int) $bundle->root->id];
         $context = [
@@ -871,11 +875,112 @@ class PostRelocationService
         ];
         HookManager::doAction('sirsoft-board.post.before_copy_commit', $newPost, $bundle->root, $source, $target, $context);
 
+        // 게시판 복제 모드는 묶음별 after_copy(개수 재계산·SEO·활동 로그)를 내지 않는다(S16 ②) — 작업이 끝에 한 번 한다
+        if ($boardClone) {
+            $counts = ['posts' => count($postMap), 'comments' => count($commentMap), 'attachments' => count($attachmentMap)];
+
+            return fn (): array => $counts;
+        }
+
         return function () use ($newPost, $bundle, $source, $target, $context): void {
             $this->postService->invalidatePostCaches((string) $target->slug);
             // 이동과 같은 이유로 격리한다 — 복사는 다시 시도하면 복사본이 하나 더 생긴다
             HookManager::doActionIsolated('sirsoft-board.post.after_copy', [$newPost, $bundle->root, (string) $source->slug, (string) $target->slug, $context]);
         };
+    }
+
+    /**
+     * 게시판 복제(글 포함 복사)의 한 청크를 복사합니다 (1.3.4 「게시판 복제 모드」, S16).
+     *
+     * 글 복사({@see copy})와 같은 규칙(D7)으로 묶음마다 트랜잭션 하나에 복사한다. 차이: 이동·복사 기록을 만들지 않고, 묶음별
+     * `after_copy` 훅을 내지 않으며(`before_copy_commit` 은 낸다), 활성·관리 권한 검사와 본인인증(`before_relocate`)을 건너뛴다
+     * (요청이 S15 로 대신 봤다). 삭제된 원글·다른 모듈이 막은 묶음(상품 문의 연결 등)은 건너뛴다. 한 묶음이라도 실패하면 예외를
+     * 그대로 던진다 — 작업이 복사본 게시판을 통째로 지운다(D8).
+     *
+     * @param  Board  $source  원본 게시판
+     * @param  Board  $target  복사본 게시판
+     * @param  array<int, int>  $rootIds  원글 ID 청크 (오름차순)
+     * @param  int  $maxPostId  복사를 시작할 때 원본의 최대 글 ID — 그 뒤에 달린 답변글은 옮기지 않는다(D8)
+     * @return array{posts: int, comments: int, attachments: int, skipped: int} 이 청크에서 만든 수
+     *
+     * @throws \Throwable 묶음 복사에 실패했을 때
+     */
+    public function copyForBoardClone(Board $source, Board $target, array $rootIds, int $maxPostId): array
+    {
+        $totals = ['posts' => 0, 'comments' => 0, 'attachments' => 0, 'skipped' => 0];
+
+        foreach ($rootIds as $rootId) {
+            $counts = DB::transaction(function () use ($source, $target, $rootId, $maxPostId): ?array {
+                $bundle = ($this->loadBundles($source, [(int) $rootId])[(int) $rootId] ?? null)?->upTo($maxPostId);
+                if ($bundle === null || $this->skipReason($bundle, RelocationAction::Copy, $source, $target) !== null) {
+                    return null;
+                }
+
+                return ($this->copyBundle($bundle->forAction(RelocationAction::Copy), $source, $target, null, boardClone: true))();
+            });
+
+            if ($counts === null) {
+                $totals['skipped']++;
+
+                continue;
+            }
+
+            $totals['posts'] += $counts['posts'];
+            $totals['comments'] += $counts['comments'];
+            $totals['attachments'] += $counts['attachments'];
+        }
+
+        return $totals;
+    }
+
+    /**
+     * 글쓰기 양식 본문이 가리키는 원 게시판의 본문 미디어를 대상 게시판 폴더로 복제하고 주소를 다시 씁니다 (1.3.4 결함 ⑦).
+     *
+     * 게시판 복사로 양식을 옮길 때 쓴다 — 종전에는 복사본 양식이 원 게시판 주소를 그대로 가리켜, 원 게시판을 지우면 양식의
+     * 그림이 깨졌다. 복제한 행은 원본 양식 그림과 같은 「글에 매이지 않은 행」(board_id 0·글 없음)이되 임시 키가 없어 임시 정리
+     * 대상이 아니다 — 글쓰기가 양식을 불러올 때 지금처럼 이 행을 글 소유로 복제한다. 원 게시판 폴더의 파일이 아니거나 저장소에
+     * 없는 그림은 주소를 그대로 둔다.
+     *
+     * @param  string|null  $content  양식 본문
+     * @param  Board  $from  원 게시판
+     * @param  Board  $to  대상 게시판
+     * @return string|null 주소를 바꾼 본문
+     */
+    public function copyTemplateMedia(?string $content, Board $from, Board $to): ?string
+    {
+        $fromSlug = (string) $from->slug;
+        if ($content === null || ! preg_match_all('#/boards/'.preg_quote($fromSlug, '#').'/content-media/([A-Za-z0-9]{12})(?![A-Za-z0-9])#', $content, $m)) {
+            return $content;
+        }
+
+        $hashes = [];
+        foreach (array_unique($m[1]) as $hash) {
+            $file = $this->attachments->findContentMediaByHashInAnyBoard($hash);
+            if ($file === null || ! str_starts_with((string) $file->path, $fromSlug.'/content-media/')) {
+                continue;
+            }
+
+            $source = $this->storageForRow($file->disk);
+            $filename = ContentMediaCloner::clonedFilename((string) ($file->stored_filename ?: $file->path));
+            // audit:allow datetime-display-user-timezone reason: 저장 경로(디렉터리 날짜) — 기계값
+            $path = $to->slug.'/content-media/'.date('Y/m/d').'/'.$filename;
+            if (! ContentMediaCloner::copyFile($source, self::CATEGORY, (string) $file->path, $this->storage, self::CATEGORY, $path)) {
+                Log::warning('게시판 복사: 양식 그림 파일이 저장소에 없음 — 주소를 그대로 둔다', ['attachment_id' => $file->id]);
+
+                continue;
+            }
+
+            $copy = $this->attachments->duplicate($file, [
+                'board_id' => 0,
+                'post_id' => null,
+                'stored_filename' => $filename,
+                'disk' => $this->storage->getDisk(),
+                'path' => $path,
+            ]);
+            $hashes[$hash] = (string) $copy->hash;
+        }
+
+        return PostMediaAddressRewriter::rewrite($content, $fromSlug, (string) $to->slug, $hashes);
     }
 
     /**

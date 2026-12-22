@@ -721,7 +721,7 @@
                                     "type": "basic",
                                     "name": "Label",
                                     "props": {
-                                        "className": "flex items-center gap-2 cursor-pointer text-sm text-gray-700 dark:text-gray-300"
+                                        "className": "flex items-start gap-2 cursor-pointer text-sm text-gray-700 dark:text-gray-300"
                                     },
                                     "children": [
                                         {
@@ -743,7 +743,8 @@
                                                 "name": "security.two_factor_auth",
                                                 "autoBinding": false,
                                                 "checked": "{{!!_local.form?.security?.two_factor_auth && _local.form?.security?.two_factor_auth !== '0'}}",
-                                                "disabled": "{{_computed.isReadOnly}}"
+                                                "disabled": "{{_computed.isReadOnly}}",
+                                                "className": "checkbox-aligned"
                                             }
                                         },
                                         {

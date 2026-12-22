@@ -296,7 +296,7 @@
               </button>
             </div>
           </div>          <!-- CDN 퍼지 안내 — 공개 위치를 공개 자산 디스크(public·s3·CDN)로 골랐을 때만 보인다. 비공개 thumbnails 디스크는 CDN 을 타지 않는다. -->
-          <div data-ref="thumbnail_cdn_purge_notice" data-if="{{(_local.form?.upload?.thumbnail_disk_public ?? 'thumbnails') !== 'thumbnails'}}" class="alert-info" data-testid="thumbnail-cdn-purge-notice">
+          <div data-ref="thumbnail_cdn_purge_notice" data-if="{{(_local.form?.upload?.thumbnail_disk_public ?? 'thumbnails') !== 'thumbnails'}}" class="alert-info items-start" data-testid="thumbnail-cdn-purge-notice">
             <icon name="circle-info" class="text-base text-blue-500 dark:text-blue-400 flex-shrink-0 mt-0.5"/>
             <p class="text-info-soft">$t:admin.settings.upload.thumbnail.storage.cdn_purge_notice</p>
           </div>

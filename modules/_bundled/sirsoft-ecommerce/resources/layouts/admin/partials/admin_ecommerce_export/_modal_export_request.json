@@ -303,7 +303,7 @@
                     "name": "Div",
                     "if": "{{Object.entries(_global.ecommerceExportErrors || []).some(e => !['fields', 'screen_columns', 'reason'].includes(e[0]) && !e[0].startsWith('period') && (e[1] ?? []).length > 0)}}",
                     "props": {
-                        "className": "ecommerce-alert-danger"
+                        "className": "ecommerce-alert-danger ecommerce:items-start"
                     },
                     "children": [
                         {

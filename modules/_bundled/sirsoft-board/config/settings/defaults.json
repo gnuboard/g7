@@ -194,12 +194,21 @@
                 "admin.manage": [
                     "admin"
                 ],
+                "posts.list": [
+                    "admin",
+                    "user",
+                    "guest"
+                ],
                 "posts.read": [
                     "admin",
                     "user",
                     "guest"
                 ],
                 "posts.write": [
+                    "admin",
+                    "user"
+                ],
+                "posts.write-reply": [
                     "admin",
                     "user"
                 ],
@@ -210,6 +219,10 @@
                     "admin"
                 ],
                 "posts.write-link": [
+                    "admin",
+                    "user"
+                ],
+                "posts.use-html": [
                     "admin",
                     "user"
                 ],

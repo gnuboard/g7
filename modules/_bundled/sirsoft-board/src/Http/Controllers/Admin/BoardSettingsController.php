@@ -11,6 +11,7 @@ use App\Privacy\PrivacyRetentionManager;
 use Exception;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Arr;
+use Modules\Sirsoft\Board\Exceptions\BoardCopyInProgressException;
 use Modules\Sirsoft\Board\Exceptions\BulkApplyAbortedException;
 use Modules\Sirsoft\Board\Exceptions\ReactionTypeInUseException;
 use Modules\Sirsoft\Board\Http\Requests\Admin\BulkApplySettingsRequest;
@@ -279,6 +280,9 @@ class BoardSettingsController extends AdminBaseController
         } catch (AccessDeniedHttpException $e) {
             // 직접 고른 게시판 중 범위 밖이 있으면 거부(③) — 아무것도 바꾸지 않았다
             return $this->error('auth.scope_denied', 403);
+        } catch (BoardCopyInProgressException $e) {
+            // 직접 고른 게시판 중 글 포함 복사로 채워지는 중인 것이 있다(S17) — 아무것도 바꾸지 않았다
+            return $this->error($e->getMessageKey(), 409);
         } catch (BulkApplyAbortedException $e) {
             // 일괄 적용 중 실패 → 전체 롤백됨 (의도된 정상 동작). HTTP 200 + rolled_back 플래그로
             // 프론트 onSuccess 흐름에서 안내 처리. board=null 이면 컬럼 업데이트 실패(generic).

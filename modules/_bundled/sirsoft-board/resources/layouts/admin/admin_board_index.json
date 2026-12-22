@@ -59,6 +59,109 @@
                 }
             },
             "comment": "목록 본체 — 페이지·검색어를 URL 에서 그대로 받아 서버 페이지네이션에 넘긴다. 화면에 머무는 동안 활성 토글·삭제가 이 소스를 다시 읽으므로 `refetchOnMount` 로 들어올 때도 최신을 보장한다"
+        },
+        {
+            "id": "board_copy_jobs",
+            "label_key": "$t:sirsoft-board.editor.data_source.board_copy_jobs",
+            "type": "api",
+            "endpoint": "/api/modules/sirsoft-board/admin/board-copy-jobs",
+            "method": "GET",
+            "auto_fetch": true,
+            "auth_required": true,
+            "refetchOnMount": true,
+            "loading_strategy": "progressive",
+            "onSuccess": [
+                {
+                    "comment": "데이터소스 성공 핸들러의 response 는 응답 봉투를 한 겹 더 감싼다(response.data = 봉투, response.data.data = 본문) — 내보내기 목록 폴링과 같은 모양",
+                    "handler": "setState",
+                    "params": {
+                        "target": "global",
+                        "boardCopyJobs": "{{response?.data?.data?.jobs ?? []}}"
+                    }
+                },
+                {
+                    "handler": "startInterval",
+                    "if": "{{response?.data?.data?.has_active === true}}",
+                    "params": {
+                        "id": "board_copy_poll",
+                        "intervalMs": 5000,
+                        "actions": [
+                            {
+                                "handler": "refetchDataSource",
+                                "params": {
+                                    "dataSourceId": "board_copy_jobs_poll"
+                                }
+                            }
+                        ]
+                    }
+                },
+                {
+                    "handler": "stopInterval",
+                    "if": "{{response?.data?.data?.has_active !== true}}",
+                    "params": {
+                        "id": "board_copy_poll"
+                    }
+                }
+            ],
+            "errorHandling": {
+                "default": {
+                    "comment": "진행 조회 실패는 목록 화면을 막지 않는다",
+                    "handler": "suppress"
+                }
+            },
+            "comment": "글 포함 복사 작업(1.3.4) — 진행 중 작업과 닫지 않은 최근 실패 작업. 카드 격자는 페이지 데이터 소스를 볼 수 없어(row 만 받는다)\n       작업 목록을 전역 상태에 담아 카드가 자기 게시판 작업을 찾게 한다. 진행 중 작업이 있으면 5초 주기로 다시 받고, 다 끝나면\n       멈춘다. 게시판 목록도 주기마다 함께 다시 읽는다(복사본이 폼에서 고른 활성 상태·글 수로 바뀐다). 판정은 응답값으로만 한다\n       (이커머스 내보내기 목록과 같은 방식). 이 응답의 `data` 는 `{jobs, has_active}` 다"
+        },
+        {
+            "id": "board_copy_jobs_poll",
+            "label_key": "$t:sirsoft-board.editor.data_source.board_copy_jobs",
+            "type": "api",
+            "endpoint": "/api/modules/sirsoft-board/admin/board-copy-jobs",
+            "method": "GET",
+            "auto_fetch": false,
+            "auth_required": true,
+            "loading_strategy": "progressive",
+            "onSuccess": [
+                {
+                    "handler": "setState",
+                    "params": {
+                        "target": "global",
+                        "boardCopyJobs": "{{response?.data?.data?.jobs ?? []}}"
+                    }
+                },
+                {
+                    "handler": "stopInterval",
+                    "if": "{{response?.data?.data?.has_active !== true}}",
+                    "params": {
+                        "id": "board_copy_poll"
+                    }
+                },
+                {
+                    "handler": "refetchDataSource",
+                    "params": {
+                        "dataSourceId": "boards"
+                    }
+                }
+            ],
+            "errorHandling": {
+                "401": {
+                    "comment": "로그인이 끊기거나 권한을 잃으면 다시 불러도 같은 답이라 주기 조회를 멈춘다",
+                    "handler": "stopInterval",
+                    "params": {
+                        "id": "board_copy_poll"
+                    }
+                },
+                "403": {
+                    "handler": "stopInterval",
+                    "params": {
+                        "id": "board_copy_poll"
+                    }
+                },
+                "default": {
+                    "comment": "그 밖의 진행 조회 실패(끊김·서버 오류)는 주기 조회를 이어 간다 — 멈추면 복사가 끝나도 배지와 잠금이 새로고침 전까지 남는다",
+                    "handler": "suppress"
+                }
+            },
+            "comment": "5초 주기 조회 전용(진행 중 작업이 있을 때만 위 소스가 주기를 켠다). 첫 조회와 나눈 이유: 복사가 하나 끝날 때마다(완료·실패) 다른 복사가\n       남아 있어도 게시판 목록을 다시 읽어야 카드의 활성 상태·글 수가 맞는데, 성공 핸들러 식에는 `_global` 이 없어(엔진 — 늘 undefined)\n       「앞 응답에서 진행 중이던 작업」과 견줄 수 없다. 그래서 주기 응답마다 목록을 다시 읽는다. 마지막 회차가 완료 뒤의 목록을 받는다.\n       틱에서 바로 `boards` 를 부르지 않는다 — 화면을 떠난 뒤 같은 이름의 소스를 가진 다른 화면(게시판 만들기)을 다시 읽게 된다"
         }
     ],
     "permissions": [
@@ -86,6 +189,17 @@
                             "className": "board:p-8 board:bg-gray-50 board:dark:bg-gray-900"
                         }
                     }
+                },
+                "lifecycle": {
+                    "onUnmount": [
+                        {
+                            "comment": "화면을 떠나면 복사 진행 주기 조회를 멈춘다 — 엔진은 화면을 옮겨도 타이머를 멈추지 않는다",
+                            "handler": "stopInterval",
+                            "params": {
+                                "id": "board_copy_poll"
+                            }
+                        }
+                    ]
                 },
                 "props": {
                     "className": "board:p-4 board:bg-gray-50 board:dark:bg-gray-900"
@@ -474,6 +588,77 @@
                                 ]
                             },
                             {
+                                "comment": "글 포함 복사 실패 띠(1.3.4 S17·D21 (b)) — 이름은 원본 게시판(와이어프레임 5-2). 실패 작업마다 한 줄. [닫기]는 그 작업의 띠만 닫는다(72시간이 지나면 저절로 빠진다)",
+                                "id": "copy_failed_band_{{failedJob.id}}",
+                                "type": "basic",
+                                "name": "Div",
+                                "iteration": {
+                                    "source": "{{(_global.boardCopyJobs ?? []).filter(j => j.status === 'failed')}}",
+                                    "item_var": "failedJob",
+                                    "index_var": "failedIdx"
+                                },
+                                "props": {
+                                    "data-testid": "board-copy-failed-{{failedJob.id}}",
+                                    "role": "alert",
+                                    "className": "board-alert-error board:mb-4 board:text-sm board:items-start"
+                                },
+                                "children": [
+                                    {
+                                        "type": "basic",
+                                        "name": "Icon",
+                                        "props": {
+                                            "name": "fa-solid fa-triangle-exclamation",
+                                            "className": "board:mt-0.5 board:shrink-0"
+                                        }
+                                    },
+                                    {
+                                        "type": "basic",
+                                        "name": "Span",
+                                        "props": {
+                                            "className": "board:leading-relaxed board:flex-1"
+                                        },
+                                        "text": "{{$t(failedJob.target_left_behind === true ? 'sirsoft-board.admin.board.index.copy_failed_band_left_behind' : 'sirsoft-board.admin.board.index.copy_failed_band', { name: failedJob.source_board_name, reason: $t('sirsoft-board.admin.board.index.copy_failed_reason.' + (failedJob.error_code ?? 'copy_error')) })}}"
+                                    },
+                                    {
+                                        "comment": "[닫기]는 만들기 권한(닫기 API 와 같은 권한)이 있을 때만 — 조회 권한만 있는 관리자에게 누르면 403 인 단추를 보이지 않는다(띠는 72시간이 지나면 저절로 빠진다)",
+                                        "type": "basic",
+                                        "name": "Button",
+                                        "if": "{{boards?.data?.abilities?.can_create === true}}",
+                                        "actions": [
+                                            {
+                                                "type": "click",
+                                                "handler": "apiCall",
+                                                "target": "/api/modules/sirsoft-board/admin/board-copy-jobs/{{failedJob.id}}/dismiss",
+                                                "auth_required": true,
+                                                "params": {
+                                                    "method": "POST"
+                                                },
+                                                "onSuccess": {
+                                                    "handler": "refetchDataSource",
+                                                    "params": {
+                                                        "dataSourceId": "board_copy_jobs"
+                                                    }
+                                                },
+                                                "onError": {
+                                                    "handler": "toast",
+                                                    "params": {
+                                                        "type": "error",
+                                                        "message": "{{error.message}}"
+                                                    }
+                                                }
+                                            }
+                                        ],
+                                        "props": {
+                                            "type": "button",
+                                            "data-testid": "board-copy-failed-dismiss-{{failedJob.id}}",
+                                            "className": "board-btn board-btn-secondary board:shrink-0 board:text-xs board:px-2 board:py-1",
+                                            "aria-label": "$t:sirsoft-board.admin.board.index.copy_dismiss"
+                                        },
+                                        "text": "$t:sirsoft-board.admin.board.index.copy_dismiss"
+                                    }
+                                ]
+                            },
+                            {
                                 "comment": "목록 두 갈래(그룹별 구획·카드 그리드)를 한 노드로 감싸 흐림을 여기에 둔다 — 갈래마다 흐림을 두면 갈래끼리 모양이 달라진다",
                                 "id": "boards_list_area",
                                 "type": "basic",
@@ -699,7 +884,7 @@
     },
     "modals": [
         {
-            "comment": "복제 확인 — 복제가 무엇을 가져오고 무엇을 빼는지(글·slug) 먼저 알린 뒤, 실제 복제는 생성 화면에 `copy_id` 를 달아 넘기는 것으로 끝난다. 이 모달 자체는 아무것도 저장하지 않는다",
+            "comment": "복제 확인 — 복제가 무엇을 가져오는지 알리고 복사 범위(설정만·설정과 글 데이터, 1.3.4)를 고른다. 「설정과 글 데이터」는 원본 규모(copy-summary)를 받아 보인 뒤에야 [복사]가 열리고, 원본 전체 조회 권한이 없으면 잠긴다(D23). 실제 복제는 생성 화면에 `copy_id`·`copy_mode` 를 달아 넘기는 것으로 끝난다. 이 모달 자체는 아무것도 저장하지 않는다",
             "id": "copy_confirm_modal",
             "type": "composite",
             "name": "Modal",
@@ -742,14 +927,16 @@
                                     "path": "/admin/boards/create",
                                     "mergeQuery": true,
                                     "query": {
-                                        "copy_id": "{{_global.modal_data.id}}"
+                                        "copy_id": "{{_global.modal_data.id}}",
+                                        "copy_mode": "{{_global.boardCopy?.mode === 'with_posts' ? 'with_posts' : 'settings'}}"
                                     }
                                 }
                             }
                         ],
                         "props": {
                             "type": "button",
-                            "className": "board-btn board-btn-primary board:focus:outline-none board:focus:ring-2 board:focus:ring-offset-2 board:focus:ring-blue-500 board:dark:focus:ring-blue-400"
+                            "className": "board-btn board-btn-primary board:focus:outline-none board:focus:ring-2 board:focus:ring-offset-2 board:focus:ring-blue-500 board:dark:focus:ring-blue-400",
+                            "disabled": "{{_global.boardCopy?.mode === 'with_posts' && (_global.boardCopy?.summary == null)}}"
                         },
                         "text": "$t:sirsoft-board.admin.board.actions.copy"
                     }
@@ -805,29 +992,6 @@
                                     ]
                                 },
                                 {
-                                    "id": "copy_info_excluded",
-                                    "type": "basic",
-                                    "name": "P",
-                                    "props": {
-                                        "className": "board-text-label board:flex board:items-start board:gap-2 board:mt-1"
-                                    },
-                                    "children": [
-                                        {
-                                            "type": "basic",
-                                            "name": "Span",
-                                            "props": {
-                                                "className": "board-text-tertiary"
-                                            },
-                                            "text": "·"
-                                        },
-                                        {
-                                            "type": "basic",
-                                            "name": "Span",
-                                            "text": "$t:sirsoft-board.admin.modals.copy.info_excluded"
-                                        }
-                                    ]
-                                },
-                                {
                                     "id": "copy_info_slug",
                                     "type": "basic",
                                     "name": "P",
@@ -851,6 +1015,366 @@
                                     ]
                                 }
                             ]
+                        },
+                        {
+                            "id": "copy_scope",
+                            "type": "basic",
+                            "name": "Div",
+                            "props": {
+                                "role": "radiogroup",
+                                "aria-label": "$t:sirsoft-board.admin.modals.copy.scope_label",
+                                "className": "board:flex board:flex-col board:gap-2"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "P",
+                                    "props": {
+                                        "className": "board-text-label board:font-medium"
+                                    },
+                                    "text": "$t:sirsoft-board.admin.modals.copy.scope_label"
+                                },
+                                {
+                                    "id": "copy_scope_settings",
+                                    "type": "basic",
+                                    "name": "Div",
+                                    "actions": [
+                                        {
+                                            "comment": "장 어디를 눌러도 고른다",
+                                            "type": "click",
+                                            "handler": "setState",
+                                            "if": "{{_global.boardCopy?.mode === 'with_posts'}}",
+                                            "params": {
+                                                "target": "global",
+                                                "boardCopy": {
+                                                    "mode": "settings",
+                                                    "summary": null,
+                                                    "loading": false,
+                                                    "error": false
+                                                }
+                                            },
+                                            "preventDefault": false
+                                        }
+                                    ],
+                                    "props": {
+                                        "data-testid": "board-copy-mode-settings",
+                                        "className": "{{_global.boardCopy?.mode !== 'with_posts' ? 'board:p-3 board:rounded-lg board:border-2 board:border-blue-500 board:bg-blue-50 board:dark:bg-blue-900/20 board:cursor-pointer' : 'board:p-3 board:rounded-lg board:border-2 board:border-gray-200 board:dark:border-gray-700 board:bg-white board:dark:bg-gray-800 board:cursor-pointer board:hover:border-gray-300 board:dark:hover:border-gray-600'}}"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Div",
+                                            "props": {
+                                                "className": "board-flex-center board:gap-2"
+                                            },
+                                            "children": [
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Input",
+                                                    "actions": [
+                                                        {
+                                                            "comment": "라디오 자체(키보드 화살표 포함)로 골라도 같은 값",
+                                                            "type": "change",
+                                                            "handler": "setState",
+                                                            "if": "{{_global.boardCopy?.mode === 'with_posts'}}",
+                                                            "params": {
+                                                                "target": "global",
+                                                                "boardCopy": {
+                                                                    "mode": "settings",
+                                                                    "summary": null,
+                                                                    "loading": false,
+                                                                    "error": false
+                                                                }
+                                                            }
+                                                        }
+                                                    ],
+                                                    "props": {
+                                                        "type": "radio",
+                                                        "autoBinding": false,
+                                                        "name": "_boardCopyMode",
+                                                        "id": "board_copy_mode_settings",
+                                                        "value": "settings",
+                                                        "aria-label": "$t:sirsoft-board.admin.modals.copy.mode_settings",
+                                                        "className": "board-radio",
+                                                        "checked": "{{_global.boardCopy?.mode !== 'with_posts'}}",
+                                                        "aria-describedby": "board_copy_settings_hint"
+                                                    }
+                                                },
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Span",
+                                                    "props": {
+                                                        "className": "board-text-primary board:text-sm board:font-semibold"
+                                                    },
+                                                    "text": "$t:sirsoft-board.admin.modals.copy.mode_settings"
+                                                }
+                                            ]
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "P",
+                                            "props": {
+                                                "id": "board_copy_settings_hint",
+                                                "className": "board-text-tertiary board:mt-1 board:ml-6"
+                                            },
+                                            "text": "$t:sirsoft-board.admin.modals.copy.mode_settings_hint"
+                                        }
+                                    ]
+                                },
+                                {
+                                    "id": "copy_scope_with_posts",
+                                    "type": "basic",
+                                    "name": "Div",
+                                    "actions": [
+                                        {
+                                            "comment": "장 어디를 눌러도 고른다 — 잠겼으면(D23) 아무것도 하지 않는다. 라디오를 직접 누른 클릭은 라디오 change 가 이미 처리하므로\n                   여기서 다시 받지 않는다(둘 다 바뀌기 전 상태를 읽어 copy-summary 를 두 번 부르던 문제).\n                   규모 응답은 요청한 게시판(`$prev` = 바로 앞 set-state 의 값)이 지금 창의 게시판(`_global`)과 같을 때만 담는다 — 창을 닫고 다른 게시판을\n                   열면 앞 게시판의 늦은 응답이 그 창에 들어가 건수가 틀리고 [복사]가 일찍 풀렸다.\n                   같은 게시판을 다시 골라 조회가 둘이면 하나라도 성공한 건수를 보인다 — 성공은 앞 실패 표시를 지우고, 늦은 실패는 받은 건수를 덮지 않는다",
+                                            "type": "click",
+                                            "handler": "sequence",
+                                            "if": "{{!(_global.modal_data?.abilities?.can_copy_with_posts !== true) && _global.boardCopy?.mode !== 'with_posts' && $event?.target?.name !== '_boardCopyMode'}}",
+                                            "actions": [
+                                                {
+                                                    "handler": "setState",
+                                                    "params": {
+                                                        "target": "global",
+                                                        "boardCopy": {
+                                                            "mode": "with_posts",
+                                                            "board_id": "{{_global.modal_data?.id}}",
+                                                            "summary": null,
+                                                            "loading": true,
+                                                            "error": false
+                                                        }
+                                                    }
+                                                },
+                                                {
+                                                    "handler": "apiCall",
+                                                    "target": "/api/modules/sirsoft-board/admin/boards/{{_global.modal_data?.id}}/copy-summary",
+                                                    "auth_required": true,
+                                                    "params": {
+                                                        "method": "GET"
+                                                    },
+                                                    "onSuccess": {
+                                                        "handler": "setState",
+                                                        "params": {
+                                                            "target": "global",
+                                                            "boardCopy.summary": "{{$prev?.boardCopy?.board_id === _global.boardCopy?.board_id ? (response?.data ?? null) : (_global.boardCopy?.summary ?? null)}}",
+                                                            "boardCopy.loading": "{{$prev?.boardCopy?.board_id === _global.boardCopy?.board_id ? false : (_global.boardCopy?.loading ?? false)}}",
+                                                            "boardCopy.error": "{{$prev?.boardCopy?.board_id === _global.boardCopy?.board_id ? false : (_global.boardCopy?.error ?? false)}}"
+                                                        }
+                                                    },
+                                                    "onError": {
+                                                        "handler": "setState",
+                                                        "params": {
+                                                            "target": "global",
+                                                            "boardCopy.loading": "{{$prev?.boardCopy?.board_id === _global.boardCopy?.board_id ? false : (_global.boardCopy?.loading ?? false)}}",
+                                                            "boardCopy.error": "{{$prev?.boardCopy?.board_id === _global.boardCopy?.board_id ? (_global.boardCopy?.summary == null) : (_global.boardCopy?.error ?? false)}}"
+                                                        }
+                                                    }
+                                                }
+                                            ],
+                                            "preventDefault": false
+                                        }
+                                    ],
+                                    "props": {
+                                        "data-testid": "board-copy-mode-with-posts",
+                                        "className": "{{_global.modal_data?.abilities?.can_copy_with_posts !== true ? 'board:p-3 board:rounded-lg board:border-2 board:border-gray-200 board:dark:border-gray-700 board:bg-gray-50 board:dark:bg-gray-800/60 board:cursor-not-allowed' : (_global.boardCopy?.mode === 'with_posts' ? 'board:p-3 board:rounded-lg board:border-2 board:border-blue-500 board:bg-blue-50 board:dark:bg-blue-900/20 board:cursor-pointer' : 'board:p-3 board:rounded-lg board:border-2 board:border-gray-200 board:dark:border-gray-700 board:bg-white board:dark:bg-gray-800 board:cursor-pointer board:hover:border-gray-300 board:dark:hover:border-gray-600')}}"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Div",
+                                            "props": {
+                                                "className": "board-flex-center board:gap-2"
+                                            },
+                                            "children": [
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Input",
+                                                    "actions": [
+                                                        {
+                                                            "comment": "라디오 자체(키보드 화살표 포함)로 골라도 같은 값 — 잠긴 라디오는 disabled 라 바뀌지 않는다",
+                                                            "type": "change",
+                                                            "handler": "sequence",
+                                                            "if": "{{_global.boardCopy?.mode !== 'with_posts'}}",
+                                                            "actions": [
+                                                                {
+                                                                    "handler": "setState",
+                                                                    "params": {
+                                                                        "target": "global",
+                                                                        "boardCopy": {
+                                                                            "mode": "with_posts",
+                                                                            "board_id": "{{_global.modal_data?.id}}",
+                                                                            "summary": null,
+                                                                            "loading": true,
+                                                                            "error": false
+                                                                        }
+                                                                    }
+                                                                },
+                                                                {
+                                                                    "handler": "apiCall",
+                                                                    "target": "/api/modules/sirsoft-board/admin/boards/{{_global.modal_data?.id}}/copy-summary",
+                                                                    "auth_required": true,
+                                                                    "params": {
+                                                                        "method": "GET"
+                                                                    },
+                                                                    "onSuccess": {
+                                                                        "handler": "setState",
+                                                                        "params": {
+                                                                            "target": "global",
+                                                                            "boardCopy.summary": "{{$prev?.boardCopy?.board_id === _global.boardCopy?.board_id ? (response?.data ?? null) : (_global.boardCopy?.summary ?? null)}}",
+                                                                            "boardCopy.loading": "{{$prev?.boardCopy?.board_id === _global.boardCopy?.board_id ? false : (_global.boardCopy?.loading ?? false)}}",
+                                                                            "boardCopy.error": "{{$prev?.boardCopy?.board_id === _global.boardCopy?.board_id ? false : (_global.boardCopy?.error ?? false)}}"
+                                                                        }
+                                                                    },
+                                                                    "onError": {
+                                                                        "handler": "setState",
+                                                                        "params": {
+                                                                            "target": "global",
+                                                                            "boardCopy.loading": "{{$prev?.boardCopy?.board_id === _global.boardCopy?.board_id ? false : (_global.boardCopy?.loading ?? false)}}",
+                                                                            "boardCopy.error": "{{$prev?.boardCopy?.board_id === _global.boardCopy?.board_id ? (_global.boardCopy?.summary == null) : (_global.boardCopy?.error ?? false)}}"
+                                                                        }
+                                                                    }
+                                                                }
+                                                            ]
+                                                        }
+                                                    ],
+                                                    "props": {
+                                                        "type": "radio",
+                                                        "autoBinding": false,
+                                                        "name": "_boardCopyMode",
+                                                        "id": "board_copy_mode_with_posts",
+                                                        "value": "with_posts",
+                                                        "aria-label": "$t:sirsoft-board.admin.modals.copy.mode_with_posts",
+                                                        "className": "board-radio",
+                                                        "checked": "{{_global.boardCopy?.mode === 'with_posts'}}",
+                                                        "disabled": "{{_global.modal_data?.abilities?.can_copy_with_posts !== true}}",
+                                                        "aria-describedby": "{{_global.modal_data?.abilities?.can_copy_with_posts !== true ? 'board_copy_with_posts_locked' : 'board_copy_with_posts_hint'}}"
+                                                    }
+                                                },
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Span",
+                                                    "props": {
+                                                        "className": "board-text-primary board:text-sm board:font-semibold"
+                                                    },
+                                                    "text": "$t:sirsoft-board.admin.modals.copy.mode_with_posts"
+                                                }
+                                            ]
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "P",
+                                            "props": {
+                                                "id": "board_copy_with_posts_hint",
+                                                "className": "board-text-tertiary board:mt-1 board:ml-6"
+                                            },
+                                            "text": "$t:sirsoft-board.admin.modals.copy.mode_with_posts_hint"
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "P",
+                                            "if": "{{_global.modal_data?.abilities?.can_copy_with_posts !== true}}",
+                                            "props": {
+                                                "id": "board_copy_with_posts_locked",
+                                                "data-testid": "board-copy-with-posts-locked",
+                                                "className": "board-text-tertiary board:mt-1 board:ml-6 board:flex board:items-start board:gap-1.5"
+                                            },
+                                            "children": [
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Icon",
+                                                    "props": {
+                                                        "name": "lock",
+                                                        "className": "board:text-sm board:mt-0.5 board:shrink-0",
+                                                        "aria-hidden": "true"
+                                                    }
+                                                },
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Span",
+                                                    "text": "$t:sirsoft-board.admin.modals.copy.with_posts_locked"
+                                                }
+                                            ]
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        {
+                            "id": "copy_summary",
+                            "type": "basic",
+                            "name": "Div",
+                            "if": "{{_global.boardCopy?.mode === 'with_posts'}}",
+                            "props": {
+                                "role": "status",
+                                "aria-live": "polite",
+                                "data-testid": "board-copy-summary",
+                                "className": "board-row-stack"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "P",
+                                    "if": "{{_global.boardCopy?.loading === true}}",
+                                    "props": {
+                                        "className": "board-text-tertiary board:flex board:items-center board:gap-2"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Icon",
+                                            "props": {
+                                                "name": "spinner",
+                                                "className": "board-spinner-sm",
+                                                "aria-hidden": "true"
+                                            }
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "text": "$t:sirsoft-board.admin.modals.copy.summary_loading"
+                                        }
+                                    ]
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "P",
+                                    "if": "{{_global.boardCopy?.error === true}}",
+                                    "props": {
+                                        "className": "board:text-sm board:text-red-600 board:dark:text-red-400"
+                                    },
+                                    "text": "$t:sirsoft-board.admin.modals.copy.summary_failed"
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "P",
+                                    "if": "{{_global.boardCopy?.summary != null}}",
+                                    "props": {
+                                        "className": "board-text-primary board:text-sm board:font-medium"
+                                    },
+                                    "text": "$t:sirsoft-board.admin.modals.copy.summary|posts={{Number(_global.boardCopy?.summary?.posts ?? 0).toLocaleString()}}|comments={{Number(_global.boardCopy?.summary?.comments ?? 0).toLocaleString()}}|attachments={{Number(_global.boardCopy?.summary?.attachments ?? 0).toLocaleString()}}|size={{_global.boardCopy?.summary?.attachments_size_formatted ?? '0 B'}}"
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "P",
+                                    "if": "{{_global.boardCopy?.summary?.queue_sync === true}}",
+                                    "props": {
+                                        "data-testid": "board-copy-sync-notice",
+                                        "className": "board:rounded-lg board:border board:border-amber-200 board:dark:border-amber-800 board:bg-amber-50 board:dark:bg-amber-900/20 board:px-3 board:py-2 board:text-sm board:text-amber-800 board:dark:text-amber-200"
+                                    },
+                                    "text": "$t:sirsoft-board.admin.modals.copy.sync_notice"
+                                }
+                            ]
+                        },
+                        {
+                            "comment": "어느 방식이든 반응·스크랩·신고·조회수는 복사하지 않는다(5-1 와이어프레임, D7)",
+                            "id": "copy_info_not_copied",
+                            "type": "basic",
+                            "name": "P",
+                            "props": {
+                                "data-testid": "board-copy-not-copied",
+                                "className": "board-text-tertiary board:text-sm"
+                            },
+                            "text": "$t:sirsoft-board.admin.modals.copy.info_not_copied"
                         }
                     ]
                 }

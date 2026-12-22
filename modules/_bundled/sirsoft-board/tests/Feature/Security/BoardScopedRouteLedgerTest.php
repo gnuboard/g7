@@ -115,6 +115,29 @@ class BoardScopedRouteLedgerTest extends ModuleTestCase
     }
 
     /**
+     * 목록 보기와 글 읽기가 원장에서도 나뉘어 있다 — posts.list 항목은 목록 라우트를 갖고, posts.read 항목에는 목록 라우트가 없다.
+     * 둘 다 같은 저장소 쿼리(buildSortedPostList)로 범위를 거는데, 목록 라우트를 읽기 항목에 두면 목록 보기 권한의 범위가 감사에서 빠진다.
+     *
+     * @scenario case=board_list_and_read_ledger_split
+     *
+     * @effects board_list_and_read_ledger_split
+     *
+     * @return void 반환값 없음
+     */
+    public function test_list_and_read_ledger_entries_are_split(): void
+    {
+        $list = ScopedPermissionEnforcement::ledgerEntry('sirsoft-board.{slug}.posts.list');
+        $read = ScopedPermissionEnforcement::ledgerEntry('sirsoft-board.{slug}.posts.read');
+
+        $this->assertNotNull($list, 'posts.list 원장 항목이 없다');
+        $this->assertNotNull($read, 'posts.read 원장 항목이 없다');
+        $this->assertContains('api.modules.sirsoft-board.boards.posts.index', $list['routes'] ?? []);
+        $this->assertNotContains('api.modules.sirsoft-board.boards.posts.index', $read['routes'] ?? []);
+        $this->assertContains('api.modules.sirsoft-board.boards.posts.show', $read['routes'] ?? []);
+        $this->assertNotContains('api.modules.sirsoft-board.boards.posts.show', $list['routes'] ?? []);
+    }
+
+    /**
      * 래칫 — 게시판 관리 권한(manager·admin.manage)을 PermissionHelper::check 로 직접 보는 코드가 없다.
      *
      * @scenario case=board_manage_permission_never_checked_without_board_scope

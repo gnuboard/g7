@@ -246,7 +246,7 @@
                         "if": "{{_local.errors}}",
                         "props": {
                             "role": "alert",
-                            "className": "ecommerce-alert-danger"
+                            "className": "ecommerce-alert-danger ecommerce:items-start"
                         },
                         "children": [
                             {

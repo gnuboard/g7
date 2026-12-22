@@ -171,6 +171,9 @@ class BoardDisplayOrderTest extends ModuleTestCase
         $ids = app(BoardRepositoryInterface::class)->getAllIds();
         // 원본을 맨 앞으로 — 복사본이 원본 자리(1)를 물려받으면 맨 앞에 붙는다
         $order = array_merge([$original->id, $other->id], array_values(array_diff($ids, [$original->id, $other->id])));
+        // 복사는 원본의 게시판 조회 권한을 본다 — 설치본의 관리자 역할처럼 그 권한을 준다
+        $this->createAdminUser(['sirsoft-board.boards.read']);
+        $this->superAdmin = $this->superAdmin->fresh();
         $this->actingAs($this->superAdmin);
         $this->service->reorderBoards($order);
 

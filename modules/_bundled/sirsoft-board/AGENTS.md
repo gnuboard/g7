@@ -151,11 +151,11 @@
 <!-- @generated:extension-points-summary START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
 | 확장점 | 수 | 상세 |
 |---|---|---|
-| 발행 훅 | 198개 | [발행 훅](docs/extension-points.md#발행-훅) |
-| 구독 훅 | 151개 | [구독 훅](docs/extension-points.md#구독-훅) |
+| 발행 훅 | 199개 | [발행 훅](docs/extension-points.md#발행-훅) |
+| 구독 훅 | 155개 | [구독 훅](docs/extension-points.md#구독-훅) |
 | 훅 리스너 | 31개 | [훅 리스너](docs/extension-points.md#훅-리스너) |
 | 레이아웃 확장 | 6개 | [레이아웃 확장](docs/extension-points.md#레이아웃-확장) |
-| 미들웨어 | 3개 | [미들웨어](docs/extension-points.md#미들웨어) |
+| 미들웨어 | 5개 | [미들웨어](docs/extension-points.md#미들웨어) |
 | 브로드캐스트 채널 | 0개 | [브로드캐스트 채널](docs/extension-points.md#브로드캐스트-채널) |
 | 스케줄 | 3개 | [스케줄](docs/extension-points.md#스케줄) |
 | 알림 정의 | 7개 | [알림 정의](docs/extension-points.md#알림-정의) |
@@ -204,6 +204,7 @@ CRUD 흐름 자체를 **자기 도메인으로 대체**하는 가장 무거운 �
 - [ ] 게시판 이름·글 제목처럼 입력값을 그리는 관리자 화면 글은 넘침을 막는다 — 단추·배지와 같은 flex 줄의 글은 감싼 칸 `board:min-w-0` + 글 `board:min-w-0 board:wrap-anywhere`, 카드의 한 줄 요약(게시판 · 작성자 · 시각)은 `board:truncate`. `.admin_layout_root` 가 `overflow-hidden` 이라 문서 넘침은 늘 0 이므로 `#right_content_area` 초과분으로 잰다 (공개 #143)
 - [ ] 수정 라우트와 등록 라우트가 한 레이아웃을 공유하는 폼(`admin_board_form`·`admin_board_post_form`)은 생성 조건 `init_actions` 에서 `form: null` 로 직전 레코드를 비우고, 생성 모드에서도 폼을 채우는 데이터소스(`boards` form-data·`form_data`)의 `initLocal` 은 `{"_merge":"replace","form":"{{data}}"}` 맵으로 둔다 — 문자열형 `initLocal` 은 엔진이 기존 form 과 깊은 병합해 직전 글의 id·게시판 다국어 이름이 등록 폼에 남는다(트러블슈팅 state-global 사례 7)
 - [ ] 게시판 읽기·쓰기 판정을 새로 만들면 `Support\BoardReadGate` 를 쓴다(게시판 권한과 그룹 명단의 AND, 1.3.4). 사용자 `{slug}` 라우트에는 `EnsureBoardGroupAccess` 가 붙는다 — 미들웨어 대상(targets)에서 빠진 새 라우트는 원장 테스트(`tests/Feature/Security/BoardGroupGateLedgerTest.php`)가 막는다. 코어 `hasPermission` 에는 결과 필터 훅이 없어 그룹 명단은 이 게이트로만 반영된다. 관리자 쓰기의 그룹 능력(관리자 지정·명단·소속 그룹 변경)은 라우트의 `EnsureBoardGroupActorAbility:{능력}` 이 본다
+- [ ] 글 제목 노출은 `BoardReadGate::canList`, 본문 노출은 `canRead`/`canReadBodyOf` 로 판정한다(1.3.4 목록 보기·글 읽기 분리). 게시판 권한 키를 더하면 능력 값 맵(`BoardResource` abilities)·업그레이드 백필(권한 행과 저장된 기본 권한)·`config/settings/defaults.json` 을 함께 고치고, 시험 기반 클래스의 업그레이드 비추기 규칙(`ModuleTestCase::SPLIT_MIRROR`)도 맞춘다
 - [ ] 금지 키워드 판정은 코어 `App\Rules\ForbiddenWords::firstMatch()` 가 한다(`BlockedKeywordsRule` 은 게시판 문구만 입힌다, 코어 7.2.0) — 막는 기준을 바꾸려면 코어 규칙의 다른 호출처(회원 닉네임 금지어)까지 함께 본다. 게시판만 다르게 막아야 하면 이 규칙 안에서 따로 구현하지 말고 코어 규칙에 선택 인자를 더한다
 
 ## 6. 금지 패턴
@@ -245,10 +246,10 @@ CRUD 흐름 자체를 **자기 도메인으로 대체**하는 가장 무거운 �
 <!-- @generated:test-commands START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
 | 종류 | 개수 | 위치 |
 |---|---|---|
-| PHPUnit | 391개 | `modules/_bundled/sirsoft-board/tests` |
-| Vitest | 144개 | `vitest.config.ts` |
-| Playwright | 57개 | `tests/Playwright` |
-| 시나리오 매니페스트 | 291개 | `tests/scenarios` |
+| PHPUnit | 413개 | `modules/_bundled/sirsoft-board/tests` |
+| Vitest | 148개 | `vitest.config.ts` |
+| Playwright | 59개 | `tests/Playwright` |
+| 시나리오 매니페스트 | 296개 | `tests/scenarios` |
 
 기저 TestCase: `tests/ModuleTestCase.php` — 확장 테스트는 이 클래스를 상속합니다 (`Tests\TestCase` 직접 상속 금지).
 

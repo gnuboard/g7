@@ -4,6 +4,12 @@
 형식은 [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/)를 따르며,
 [Semantic Versioning](https://semver.org/lang/ko/)을 준수합니다.
 
+## [0.2.4] - 2026-12-22
+
+### Fixed
+
+- 설정 화면의 체크박스가 항목 이름보다 조금 내려앉아 보이던 문제를 고쳤습니다.
+
 ## [0.2.3] - 2026-11-27
 
 ### Changed

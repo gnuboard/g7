@@ -210,8 +210,8 @@ class ReactionService
 
         $bodyScope = trim((string) ($filters['search'] ?? '')) !== '' ? app(BoardService::class)->myListBodySearchScope() : null;
 
-        // 읽을 수 없는 게시판(읽기 권한·그룹 접근 제한)의 반응은 빼고 보인다 — 스크랩·댓글 단 글과 같은 기준(계획 D7)
-        $filters['exclude_board_ids'] = app(BoardService::class)->getUnreadableActiveBoardIds();
+        // 목록을 볼 수 없는 게시판(목록 보기 권한·그룹 접근 제한)의 반응은 빼고 보인다 — 스크랩·댓글 단 글과 같은 기준(계획 D7)
+        $filters['exclude_board_ids'] = app(BoardService::class)->getUnlistableActiveBoardIds();
 
         $reactions = $this->reactionRepository->paginateByUser($userId, $filters, $perPage, $bodyScope);
 
@@ -432,7 +432,7 @@ class ReactionService
     /**
      * 회원 본인의 반응 수를 반환합니다 (마이페이지 게시판 활동 카드).
      *
-     * 「내 반응」 목록(paginateForUser)과 같은 기준으로 지금 읽을 수 없는 게시판(읽기 권한·그룹 접근 제한)의
+     * 「내 반응」 목록(paginateForUser)과 같은 기준으로 지금 목록을 볼 수 없는 게시판(목록 보기 권한·그룹 접근 제한)의
      * 반응은 세지 않는다 — 카드 숫자와 목록 건수가 같아야 한다(계획 D7). 관리자 회원 상세 요약은
      * summaryForUser() 를 그대로 쓴다(관리자는 회원의 전체 활동을 본다).
      *
@@ -443,7 +443,7 @@ class ReactionService
     {
         return $this->reactionRepository->summaryByUser(
             $userId,
-            app(BoardService::class)->getUnreadableActiveBoardIds()
+            app(BoardService::class)->getUnlistableActiveBoardIds()
         )['count'];
     }
 

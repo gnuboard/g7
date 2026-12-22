@@ -1320,7 +1320,7 @@
                                                         "name": "Div",
                                                         "if": "{{_local.ppCashReceiptRequested === true}}",
                                                         "props": {
-                                                            "className": "mt-3 space-y-3"
+                                                            "className": "mt-3 pl-6 space-y-3"
                                                         },
                                                         "children": [
                                                             {

@@ -92,6 +92,34 @@
             }
         },
         {
+            "comment": "HTML 로 쓴 글을 HTML 사용 권한 없이 고칠 때 — 서버가 본문을 글자로 바꿔 내려 주었음을 알린다. 저장하면 글자 글이 된다",
+            "id": "post_form_html_downgraded",
+            "type": "basic",
+            "name": "Div",
+            "if": "{{form_data?.data?.html_downgraded === true}}",
+            "props": {
+                "data-testid": "post-form-html-downgraded",
+                "role": "alert",
+                "className": "flex items-start gap-2 rounded-lg border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-900/20 px-3 py-2 text-sm text-amber-800 dark:text-amber-200"
+            },
+            "children": [
+                {
+                    "type": "basic",
+                    "name": "Icon",
+                    "props": {
+                        "name": "triangle-exclamation",
+                        "size": "sm",
+                        "className": "mt-0.5 flex-shrink-0"
+                    }
+                },
+                {
+                    "type": "basic",
+                    "name": "Span",
+                    "text": "$t:board.form.html_downgraded"
+                }
+            ]
+        },
+        {
             "comment": "수정 모드일 때 작성자 정보 표시 (Avatar + UserInfo)",
             "type": "basic",
             "name": "Div",
@@ -852,11 +880,11 @@
                     },
                     "children": [
                         {
-                            "comment": "내용 에디터 — 편집기는 처음 세워질 때의 업로드 계약만 쓴다. 계약을 담은 표준 계약 엔드포인트(content_media_target)를 받기(실패 포함) 전에는 세우지 않는다",
+                            "comment": "내용 에디터 — 편집기는 처음 세워질 때의 업로드 계약만 쓴다. 계약을 담은 표준 계약 엔드포인트(content_media_target)를 받기(실패 포함) 전에는 세우지 않는다.\n           HTML 사용 권한(form_meta)을 받기 전에도 세우지 않는다 — HTML 편집기(CKEditor)가 먼저 섰다 내려가면 content_mode=html 이 남아 권한 없는 회원의 저장이 422 가 된다(관리자 글 폼과 같은 조건)",
                             "id": "content_section_{{contentMount}}",
                             "type": "extension_point",
                             "name": "html_editor",
-                            "if": "{{content_media_target !== undefined}}",
+                            "if": "{{form_meta !== undefined && content_media_target !== undefined && form_meta?.data?.board?.user_abilities?.can_use_html !== false}}",
                             "props": {
                                 "mediaUpload": "{{content_media_target?.data ? Object.assign({}, content_media_target.data, { fields: Object.assign({}, content_media_target.data.fields ?? {}, { temp_key: _local.tempKey }) }) : null}}",
                                 "content": "{{_local.form?.content ?? ''}}",
@@ -896,6 +924,22 @@
                                     }
                                 }
                             ]
+                        },
+                        {
+                            "comment": "HTML 사용 권한이 없는 회원 — 확장점(CKEditor 등 HTML 편집기로 바뀌는 자리)을 세우지 않고 글자 편집기만 둔다. HTML 전환 단추도 없다.\n           서버도 html 저장을 422 로 막고, 폼 데이터는 html 본문을 글자로 바꿔 내려 준다(html_downgraded)",
+                            "id": "content_text_editor_{{contentMount}}",
+                            "type": "composite",
+                            "name": "HtmlEditor",
+                            "if": "{{content_media_target !== undefined && form_meta?.data?.board?.user_abilities?.can_use_html === false}}",
+                            "props": {
+                                "name": "content",
+                                "content": "{{raw:_local.form?.content ?? ''}}",
+                                "isHtml": false,
+                                "rows": 15,
+                                "placeholder": "$t:board.form.content_placeholder",
+                                "label": "$t:board.form.content",
+                                "showHtmlModeToggle": false
+                            }
                         }
                     ]
                 }

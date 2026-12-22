@@ -2904,7 +2904,7 @@
                             "type": "basic",
                             "name": "Div",
                             "props": {
-                                "className": "alert-info"
+                                "className": "alert-info items-start"
                             },
                             "children": [
                                 {
@@ -3071,7 +3071,7 @@
                             "type": "basic",
                             "name": "Div",
                             "props": {
-                                "className": "alert-info"
+                                "className": "alert-info items-start"
                             },
                             "children": [
                                 {
@@ -5538,7 +5538,7 @@
                                     "type": "basic",
                                     "name": "Div",
                                     "props": {
-                                        "className": "flex-center gap-3 mt-4"
+                                        "className": "flex-start gap-3 mt-4"
                                     },
                                     "children": [
                                         {
@@ -5549,7 +5549,7 @@
                                                 "type": "checkbox",
                                                 "name": "drivers.websocket_verify_ssl",
                                                 "disabled": "{{_computed.isReadOnly || _computed.envLocked?.['drivers.websocket_verify_ssl'] === true}}",
-                                                "className": "h-4 w-4 text-blue-600 rounded"
+                                                "className": "h-4 w-4 mt-0.5 flex-shrink-0 text-blue-600 rounded"
                                             }
                                         },
                                         {

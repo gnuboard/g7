@@ -431,7 +431,7 @@
                                     ],
                                     "props": {
                                         "type": "checkbox",
-                                        "className": "board-checkbox-aligned",
+                                        "className": "board-checkbox board:flex-shrink-0",
                                         "data-testid": "board-form-post-template-is-active",
                                         "checked": "{{_global.postTemplateEdit?.is_active !== false}}"
                                     }
@@ -467,7 +467,7 @@
                                     ],
                                     "props": {
                                         "type": "checkbox",
-                                        "className": "board-checkbox-aligned",
+                                        "className": "board-checkbox board:flex-shrink-0",
                                         "data-testid": "board-form-post-template-is-default",
                                         "checked": "{{_global.postTemplateEdit?.is_default === true}}"
                                     }

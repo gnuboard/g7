@@ -123,20 +123,28 @@ class BoardSitemapContributor extends AbstractSitemapContributor
         // 게시판의 목록·글 URL 이 실려 글의 존재와 ID 가 드러났다(전수조사 ②). 집합을 한 번만
         // 구해 게시판 스트림의 메모리 유계성을 깨지 않는다(게시판 수는 운영자가 만든 수만큼이다).
         $guestReadableBoardIds = $this->boardService->guestReadableActiveBoardIds();
+        // 게시판 주소는 비회원 목록 판정이다(1.3.4) — 목록만 공개한 게시판은 게시판 주소만 싣고 글 주소는 싣지 않는다
+        $guestListableBoardIds = $this->boardService->guestListableActiveBoards()
+            ->pluck('id')->map(fn ($id) => (int) $id)->values()->all();
 
         // 게시판별 페이지
         foreach ($this->boardRepository->streamActiveForSitemap() as $board) {
             // 사이트맵은 검색엔진(비로그인)이 읽는다 — 비회원이 읽을 수 없는 게시판은 게시판 URL 과
             // 글 URL 을 모두 건너뛴다. 판정은 비회원 고정이라 생성 시점의 로그인 상태에
             // 흔들리지 않는다.
-            // 같은 판정을 두 지점이 낸다 — RSS 피드와 같은 집합(`guestReadableActiveBoardIds()`)과 증분 색인이 쓰는
-            // 공유 지점(`BoardSitemapVisibility`). 둘 다 비회원 역할의 `posts.read` 보유를 본다.
-            if (! in_array((int) $board->id, $guestReadableBoardIds, true)
-                || ! BoardSitemapVisibility::readableByGuest((string) $board->slug)) {
+            // 같은 판정을 두 지점이 낸다 — RSS 피드와 같은 집합(`guestListableActiveBoards()`·`guestReadableActiveBoardIds()`)과
+            // 증분 색인이 쓰는 공유 지점(`BoardSitemapVisibility`). 게시판 주소는 `posts.list`, 글 주소는 `posts.read` 를 본다.
+            // 두 판정은 서로 독립이다(B-3) — 목록만 공개면 게시판 주소만, 읽기만 공개면 글 주소만(증분 색인과 같은 결과) 싣는다
+            $guestCanList = in_array((int) $board->id, $guestListableBoardIds, true)
+                && BoardSitemapVisibility::listableByGuest((string) $board->slug);
+            $guestCanReadPosts = in_array((int) $board->id, $guestReadableBoardIds, true)
+                && BoardSitemapVisibility::readableByGuest((string) $board->slug);
+
+            if (! $guestCanList && ! $guestCanReadPosts) {
                 continue;
             }
 
-            if ($seoBoard) {
+            if ($seoBoard && $guestCanList) {
                 yield [
                     'url' => BoardScreenUrl::list($board->slug),
                     'lastmod' => $board->updated_at?->toW3cString(),
@@ -147,7 +155,7 @@ class BoardSitemapContributor extends AbstractSitemapContributor
                 ];
             }
 
-            if (! $seoPostDetail) {
+            if (! $seoPostDetail || ! $guestCanReadPosts) {
                 continue;
             }
 

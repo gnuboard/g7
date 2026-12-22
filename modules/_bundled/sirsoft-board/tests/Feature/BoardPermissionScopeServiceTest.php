@@ -11,6 +11,7 @@ use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Modules\Sirsoft\Board\Models\Board;
+use Modules\Sirsoft\Board\Models\Comment;
 use Modules\Sirsoft\Board\Models\Post;
 use Modules\Sirsoft\Board\Services\AttachmentService;
 use Modules\Sirsoft\Board\Services\BoardService;
@@ -28,6 +29,8 @@ use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
  * - AttachmentService: 다운로드 접근 체크
  * - 비인증 사용자: 스코프 체크 스킵
  * - getBoardBySlug User 컨텍스트: 500 에러 방지
+ *
+ * @scenario board-permission-scope-service
  */
 class BoardPermissionScopeServiceTest extends ModuleTestCase
 {
@@ -55,12 +58,19 @@ class BoardPermissionScopeServiceTest extends ModuleTestCase
 
     /**
      * DatabaseTransactions 비활성화 유지 (수동 정리 경로 보존).
+     *
+     * @return void 반환값 없음
      */
     public function beginDatabaseTransaction(): void
     {
         // 수동 정리 모드
     }
 
+    /**
+     * 서비스 인스턴스와 스코프 시험용 사용자·역할·게시판을 준비합니다.
+     *
+     * @return void 반환값 없음
+     */
     protected function setUp(): void
     {
         parent::setUp();
@@ -96,12 +106,17 @@ class BoardPermissionScopeServiceTest extends ModuleTestCase
         // 게시판 생성
         $this->board = Board::forceCreate([
             'name' => ['ko' => '스코프 테스트', 'en' => 'Scope Test'],
-            'slug' => 'test-scope-' . uniqid(),
+            'slug' => 'test-scope-'.uniqid(),
             'created_by' => $this->scopeUser->id,
             'is_active' => true,
         ]);
     }
 
+    /**
+     * 시험이 만든 게시판·권한·역할·사용자 데이터를 수동으로 정리합니다.
+     *
+     * @return void 반환값 없음
+     */
     protected function tearDown(): void
     {
         $this->clearPermissionCache();
@@ -143,10 +158,17 @@ class BoardPermissionScopeServiceTest extends ModuleTestCase
 
     /**
      * PostService — scope=self, User 컨텍스트에서 본인 게시글만 반환되어야 합니다.
+     *
+     * @scenario case=list_self_own_only
+     *
+     * @effects post_list_follows_list_scope
+     *
+     * @return void 반환값 없음
      */
     public function test_post_list_scope_self_returns_own_posts_only(): void
     {
-        $this->createScopedPermission('posts.read', 'post', 'user_id', ScopeType::Self);
+        // 1.3.4 — 목록의 범위는 목록 보기(posts.list) 권한이 정한다(업그레이드가 posts.read 의 범위를 그대로 옮긴다)
+        $this->createScopedPermission('posts.list', 'post', 'user_id', ScopeType::Self);
 
         // 게시글 생성
         $this->createPost($this->scopeUser->id, '내 게시글');
@@ -162,10 +184,17 @@ class BoardPermissionScopeServiceTest extends ModuleTestCase
 
     /**
      * PostService — scope=role, User 컨텍스트에서 동일 역할 사용자의 게시글만 반환되어야 합니다.
+     *
+     * @scenario case=list_role_same_role
+     *
+     * @effects post_list_follows_list_scope
+     *
+     * @return void 반환값 없음
      */
     public function test_post_list_scope_role_returns_same_role_posts(): void
     {
-        $this->createScopedPermission('posts.read', 'post', 'user_id', ScopeType::Role);
+        // 1.3.4 — 목록의 범위는 목록 보기(posts.list) 권한이 정한다(업그레이드가 posts.read 의 범위를 그대로 옮긴다)
+        $this->createScopedPermission('posts.list', 'post', 'user_id', ScopeType::Role);
 
         // 게시글 생성
         $this->createPost($this->scopeUser->id, '내 게시글');
@@ -181,6 +210,12 @@ class BoardPermissionScopeServiceTest extends ModuleTestCase
 
     /**
      * PostService — scope=null, User 컨텍스트에서 전체 게시글이 반환되어야 합니다.
+     *
+     * @scenario case=list_unscoped_all
+     *
+     * @effects post_list_follows_list_scope
+     *
+     * @return void 반환값 없음
      */
     public function test_post_list_scope_null_returns_all_posts(): void
     {
@@ -202,6 +237,12 @@ class BoardPermissionScopeServiceTest extends ModuleTestCase
 
     /**
      * PostService — scope=self, User 컨텍스트에서 타인 게시글 상세 조회 시 403이어야 합니다.
+     *
+     * @scenario case=detail_self_other_denied
+     *
+     * @effects post_detail_follows_read_scope
+     *
+     * @return void 반환값 없음
      */
     public function test_post_detail_scope_self_denies_other_post(): void
     {
@@ -217,6 +258,12 @@ class BoardPermissionScopeServiceTest extends ModuleTestCase
 
     /**
      * PostService — scope=self, User 컨텍스트에서 본인 게시글 상세 조회는 허용되어야 합니다.
+     *
+     * @scenario case=detail_self_own_allowed
+     *
+     * @effects post_detail_follows_read_scope
+     *
+     * @return void 반환값 없음
      */
     public function test_post_detail_scope_self_allows_own_post(): void
     {
@@ -237,6 +284,12 @@ class BoardPermissionScopeServiceTest extends ModuleTestCase
 
     /**
      * CommentService — scope=self, User 컨텍스트에서 본인 댓글만 반환되어야 합니다.
+     *
+     * @scenario case=comment_list_self_own_only
+     *
+     * @effects comment_list_follows_read_scope
+     *
+     * @return void 반환값 없음
      */
     public function test_comment_list_scope_self_returns_own_comments_only(): void
     {
@@ -262,6 +315,12 @@ class BoardPermissionScopeServiceTest extends ModuleTestCase
 
     /**
      * 비인증 사용자는 스코프 체크가 스킵되어 정상 접근이 가능해야 합니다.
+     *
+     * @scenario case=guest_skips_scope
+     *
+     * @effects guest_has_no_scope
+     *
+     * @return void 반환값 없음
      */
     public function test_guest_user_skips_scope_and_accesses_normally(): void
     {
@@ -285,6 +344,12 @@ class BoardPermissionScopeServiceTest extends ModuleTestCase
 
     /**
      * getBoardBySlug에 checkScope:false를 전달하면 스코프 체크를 하지 않아야 합니다.
+     *
+     * @scenario case=lookup_without_scope_check
+     *
+     * @effects board_lookup_bypasses_scope_when_asked
+     *
+     * @return void 반환값 없음
      */
     public function test_get_board_by_slug_with_check_scope_false_returns_board(): void
     {
@@ -298,6 +363,12 @@ class BoardPermissionScopeServiceTest extends ModuleTestCase
 
     /**
      * User 컨트롤러에서 게시판 목록 조회 시 500 에러가 발생하지 않아야 합니다.
+     *
+     * @scenario case=board_index_no_error
+     *
+     * @effects post_list_follows_list_scope
+     *
+     * @return void 반환값 없음
      */
     public function test_user_board_index_does_not_500(): void
     {
@@ -315,6 +386,12 @@ class BoardPermissionScopeServiceTest extends ModuleTestCase
 
     /**
      * PostService — Admin 컨텍스트에서 scope=self일 때 본인 게시글만 반환되어야 합니다.
+     *
+     * @scenario case=admin_list_self
+     *
+     * @effects post_list_follows_list_scope
+     *
+     * @return void 반환값 없음
      */
     public function test_post_list_admin_context_scope_self(): void
     {
@@ -338,9 +415,9 @@ class BoardPermissionScopeServiceTest extends ModuleTestCase
      * 스코프가 적용된 동적 권한을 생성하고 역할에 할당합니다.
      *
      * @param  string  $action  권한 액션 (예: 'posts.read', 'admin.posts.read')
-     * @param  string  $routeKey  resource_route_key
-     * @param  string  $ownerKey  owner_key
-     * @param  ScopeType|null  $scopeType  scope_type
+     * @param  string  $routeKey  리소스 라우트 키 (resource_route_key)
+     * @param  string  $ownerKey  소유자 컬럼 키 (owner_key)
+     * @param  ScopeType|null  $scopeType  역할에 붙일 범위 유형 (scope_type)
      * @return Permission 생성된 권한
      */
     private function createScopedPermission(string $action, string $routeKey, string $ownerKey, ?ScopeType $scopeType): Permission
@@ -385,11 +462,11 @@ class BoardPermissionScopeServiceTest extends ModuleTestCase
      * @param  int  $postId  게시글 ID
      * @param  int  $userId  작성자 ID
      * @param  string  $content  내용
-     * @return \Modules\Sirsoft\Board\Models\Comment 생성된 댓글
+     * @return Comment 생성된 댓글
      */
-    private function createComment(int $postId, int $userId, string $content): \Modules\Sirsoft\Board\Models\Comment
+    private function createComment(int $postId, int $userId, string $content): Comment
     {
-        return \Modules\Sirsoft\Board\Models\Comment::create([
+        return Comment::create([
             'board_id' => $this->board->id,
             'post_id' => $postId,
             'content' => $content,
@@ -400,6 +477,8 @@ class BoardPermissionScopeServiceTest extends ModuleTestCase
 
     /**
      * PermissionHelper static 캐시 초기화
+     *
+     * @return void 반환값 없음
      */
     private function clearPermissionCache(): void
     {

@@ -2,6 +2,11 @@
 <partial description="Board Form - Permissions Tab Content">
   <div data-ref="section_permissions_card" class="board-admin-card">
     <h3 data-ref="section_permissions_header" class="board-card-title">$t:sirsoft-board.admin.form.tabs.permissions</h3>
+    <!-- 목록 보기·글 읽기 분리 안내 — 「목록 보기」만 준 역할은 글을 열 수 없다는 것을 탭 머리에서 먼저 알린다. 기본 권한 탭에는 두지 않는다(시안 A02) -->
+    <p data-ref="permissions_list_read_notice" data-testid="board-form-list-read-notice" class="board-alert-info board:mb-4 board:text-xs board:items-start">
+      <icon name="info-circle" class="board:mt-0.5 board:shrink-0"/>
+      <span class="board:leading-relaxed">$t:sirsoft-board.admin.form.permissions.list_read_notice</span>
+    </p>
     <!-- 그룹 관리자 역할(보호, C-2) — 그룹에 든 게시판은 그 그룹의 관리자 역할이 모든 권한을 가진다. 이 역할은 그룹이 넣고 빼므로 아래 역할 칸에서는 숨기고(고를 수도 없다) 여기서 사실만 알린다. 저장할 때도 그 역할은 그대로 둔다 -->
     <div data-ref="permissions_group_role_notice" data-testid="board-form-group-role-notice" data-if="{{!!_local.form?.board_group_id &amp;&amp; !!(_local.form?.board_groups ?? []).find(g =&gt; String(g.id) === String(_local.form?.board_group_id))}}" class="board-alert-info board:mb-4 board:text-xs">
       <icon name="shield-halved" class="board:mt-1 board:self-start board:shrink-0"/>
@@ -86,7 +91,7 @@
         </div>
         <div data-ref="permissions_create_mode_notice" data-if="{{ !route?.slug }}" class="board-alert-info">
           <icon name="info-circle" size="lg" class="board:text-blue-500 board:dark:text-blue-400 board:flex-shrink-0"/>
-          <p class="board:text-xs board-tone-info">$t:sirsoft-board.admin.form.permissions.create_mode_permissions_notice</p>
+          <p class="board:text-xs board-tone-info">{{_local.form?.copy_source ? '$t:sirsoft-board.admin.form.permissions.copy_mode_permissions_notice' : '$t:sirsoft-board.admin.form.permissions.create_mode_permissions_notice'}}</p>
         </div>
         <div data-ref="permissions_error_alert" data-if="{{ !!route?.slug &amp;&amp; (_local.errors?.permissions || Object.keys(_local.errors ?? {}).some(k => k.startsWith('permissions.'))) }}" class="board-alert-danger board:items-start board:mb-6">
           <div class="board-flex-start board:gap-3">
@@ -112,7 +117,6 @@
                   <div data-ref="admin_perm_row_{{permIdx}}" class="{{ _local.errors?.['permissions.' + perm?._key + '.roles'] ? 'board:bg-red-50 board:dark:bg-red-900/20 board:rounded-lg board:px-3 board:py-2 board:border board:border-red-300 board:dark:border-red-700' : 'board:bg-gray-50 board:dark:bg-gray-700 board:rounded-lg board:px-3 board:py-2 board:border board:border-gray-200 board:dark:border-gray-600' }}">
                     <div class="board:mb-2">
                       <span class="board-text-heading">$t:sirsoft-board.board.permissions.{{perm?.name}}</span>
-                      <p class="board-text-tertiary board:mt-0.5">$t:sirsoft-board.board.permissions.{{perm?.name}}_desc</p>
                     </div>
                     <tag-input data-type="composite" name="permissions.{{perm?._key}}.roles" value="{{ (_local.form?.permissions?.[perm?._key]?.roles ?? []).filter(r => !String(r).startsWith('sirsoft-board.groups.')) }}" options="{{ (roles?.data?.data ?? []).filter(r => !String(r?.identifier ?? '').startsWith('sirsoft-board.groups.')).map(r => ({ value: r?.identifier, label: r?.name })) }}" placeholder="$t:sirsoft-board.admin.form.permissions.select_roles" class="board:w-full" defaultVariant="purple" disabled="{{_computed.isReadOnly}}">
                       <on type="change">
@@ -124,6 +128,8 @@
                         </set-state>
                       </on>
                     </tag-input>
+                    <!-- 권한 설명은 입력칸 아래에 둔다 -->
+                    <p class="board-text-tertiary board:mt-1">$t:sirsoft-board.board.permissions.{{perm?.name}}_desc</p>
                     <span data-if="{{ _local.errors?.['permissions.' + perm?._key + '.roles'] }}" class="board-form-error">{{ _local.errors?.['permissions.' + perm?._key + '.roles']?.[0] ?? '$t:sirsoft-board.admin.form.permissions.error_roles_required' }}</span>
                   </div>
                 </div>
@@ -146,7 +152,6 @@
                   <div data-ref="user_perm_row_{{permIdx}}" class="{{ _local.errors?.['permissions.' + perm?._key + '.roles'] ? 'board:bg-red-50 board:dark:bg-red-900/20 board:rounded-lg board:px-3 board:py-2 board:border board:border-red-300 board:dark:border-red-700' : 'board:bg-gray-50 board:dark:bg-gray-700 board:rounded-lg board:px-3 board:py-2 board:border board:border-gray-200 board:dark:border-gray-600' }}">
                     <div class="board:mb-2">
                       <span class="board-text-heading">$t:sirsoft-board.board.permissions.{{perm?.name}}</span>
-                      <p class="board-text-tertiary board:mt-0.5">$t:sirsoft-board.board.permissions.{{perm?.name}}_desc</p>
                     </div>
                     <tag-input data-type="composite" name="permissions.{{perm?._key}}.roles" value="{{ (_local.form?.permissions?.[perm?._key]?.roles ?? []).filter(r => !String(r).startsWith('sirsoft-board.groups.')) }}" options="{{ (roles?.data?.data ?? []).filter(r => !String(r?.identifier ?? '').startsWith('sirsoft-board.groups.')).map(r => ({ value: r?.identifier, label: r?.name })) }}" placeholder="$t:sirsoft-board.admin.form.permissions.select_roles" class="board:w-full" defaultVariant="blue" disabled="{{_computed.isReadOnly}}">
                       <on type="change">
@@ -158,6 +163,8 @@
                         </set-state>
                       </on>
                     </tag-input>
+                    <!-- 권한 설명은 입력칸 아래에 둔다 -->
+                    <p class="board-text-tertiary board:mt-1">$t:sirsoft-board.board.permissions.{{perm?.name}}_desc</p>
                     <span data-if="{{ _local.errors?.['permissions.' + perm?._key + '.roles'] }}" class="board-form-error">{{ _local.errors?.['permissions.' + perm?._key + '.roles']?.[0] ?? '$t:sirsoft-board.admin.form.permissions.error_roles_required' }}</span>
                   </div>
                 </div>

@@ -69,7 +69,7 @@
 
       <div class="board:flex board:flex-wrap board:gap-x-4 board:gap-y-2">
         <label data-ref="post_template_is_active_field" class="board-flex-center board:gap-2 board:cursor-pointer">
-          <input type="checkbox" class="board-checkbox-aligned" data-testid="board-form-post-template-is-active" checked="{{_global.postTemplateEdit?.is_active !== false}}">
+          <input type="checkbox" class="board-checkbox board:flex-shrink-0" data-testid="board-form-post-template-is-active" checked="{{_global.postTemplateEdit?.is_active !== false}}">
             <on type="change">
               <!-- 사용 여부 뒤집기 — 값이 없을 때를 「사용」으로 보므로 false 일 때만 켠다 -->
               <set-state target="global" postTemplateEdit.is_active="{{_global.postTemplateEdit?.is_active === false}}"/>
@@ -78,7 +78,7 @@
           <span>$t:sirsoft-board.admin.form.post_templates.fields.is_active</span>
         </label>
         <label data-ref="post_template_is_default_field" class="board-flex-center board:gap-2 board:cursor-pointer">
-          <input type="checkbox" class="board-checkbox-aligned" data-testid="board-form-post-template-is-default" checked="{{_global.postTemplateEdit?.is_default === true}}">
+          <input type="checkbox" class="board-checkbox board:flex-shrink-0" data-testid="board-form-post-template-is-default" checked="{{_global.postTemplateEdit?.is_default === true}}">
             <on type="change">
               <!-- 기본 양식 뒤집기 — 값이 없을 때를 「기본 아님」으로 보므로 true 일 때만 끈다 -->
               <set-state target="global" postTemplateEdit.is_default="{{_global.postTemplateEdit?.is_default !== true}}"/>

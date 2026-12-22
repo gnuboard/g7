@@ -123,10 +123,10 @@
         </div>
         <div data-ref="field_two_factor_auth">
           <label class="form-label">$t:admin.settings.security.two_factor_auth</label>
-          <label class="flex items-center gap-2 cursor-pointer text-sm text-gray-700 dark:text-gray-300">
+          <label class="flex items-start gap-2 cursor-pointer text-sm text-gray-700 dark:text-gray-300">
             <!-- 같은 이유로 자동 바인딩을 끄고 직접 담는다 — 이 값이 빈 문자열로 굳으면 아래 「적용 범위」 칸이
                  사라지고 2단계 인증이 꺼진 것처럼 읽힌다. -->
-            <checkbox name="security.two_factor_auth" :autoBinding="false" checked="{{!!_local.form?.security?.two_factor_auth &amp;&amp; _local.form?.security?.two_factor_auth !== '0'}}" disabled="{{_computed.isReadOnly}}">
+            <checkbox name="security.two_factor_auth" :autoBinding="false" checked="{{!!_local.form?.security?.two_factor_auth &amp;&amp; _local.form?.security?.two_factor_auth !== '0'}}" disabled="{{_computed.isReadOnly}}" class="checkbox-aligned">
               <on type="change">
                 <set-state target="local" form.security.two_factor_auth="{{$event.target.checked}}" :hasChanges="true"/>
               </on>

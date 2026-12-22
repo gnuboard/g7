@@ -13,13 +13,6 @@
  * @axes screen=create screen=edit
  *       filter=status filter=enter_search filter=category
  *       page_origin=first page_origin=later
- * @effects edit_screen_shows_role_permission_sections,
- *          create_screen_hides_role_permission_sections,
- *          create_mode_notice_only_on_create,
- *          slug_input_locked_on_edit,
- *          slug_input_open_on_create,
- *          narrowing_filter_resets_page_when_merging_query,
- *          pager_navigation_keeps_its_own_page
  *
  * 이 spec 은 skip 하지 않는다 — 실제 브라우저에서 전건 통과를 확인했고, 선택자도
  * 그때 잡힌 것만 쓴다. `free` 게시판과 그 게시글은 시드가 항상 만든다.
@@ -151,9 +144,14 @@ test.describe('게시판 관리 화면 — 라우트 파라미터 · 필터 초�
 
     await openAdvancedSearch(page);
     await page.locator('input[name="status_filter"][value="blinded"]').click();
+    // 고른 값은 담기만 한다 — [검색]이 다른 조건과 함께 한 번에 적용한다
+    expect(new URL(page.url()).searchParams.get('status')).toBeNull();
+    await page.locator('#search_button').click();
+    await page.waitForURL(/[?&]status=blinded/, { timeout: 30_000 });
     await page.waitForLoadState('networkidle', { timeout: 30_000 });
 
-    expect(new URL(page.url()).searchParams.get('page')).toBe('1');
+    // [검색]은 쪽 번호를 비워 주소에서 뺀다 — 키가 없으면 1페이지다
+    expect(new URL(page.url()).searchParams.get('page') ?? '1').toBe('1');
     expect(new URL(page.url()).searchParams.get('status')).toBe('blinded');
   });
 

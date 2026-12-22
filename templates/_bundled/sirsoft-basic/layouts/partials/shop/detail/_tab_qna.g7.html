@@ -40,6 +40,11 @@
         <span>$t:shop.qna.write</span>
       </button>
     </div>
+    <!-- 문의 게시판 목록 보기 권한이 없을 때 — 남의 문의는 서버가 제목까지 비워 보내므로 행을 그리지 않고 이 안내를 둔다. 본인 문의는 그대로 보인다 -->
+    <div data-ref="qna_list_denied" data-testid="qna-list-denied" data-if="{{qna.data.meta.board_settings?.list_denied === true}}" role="status" class="mb-3 flex items-center gap-2 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 px-4 py-3 text-sm text-gray-600 dark:text-gray-300">
+      <icon name="lock" size="sm" class="flex-shrink-0"/>
+      <span>$t:shop.qna.list_denied</span>
+    </div>
     <!-- Q&A 테이블 -->
     <div class="bg-white dark:bg-gray-800 rounded-sm border border-gray-200 dark:border-gray-700 overflow-hidden">
       <!-- 테이블 헤더 -->
@@ -53,6 +58,8 @@
       <!-- 문의 행 목록 -->
       <div data-if="{{qna.data.items &amp;&amp; qna.data.items.length > 0}}" class="divide-y divide-gray-100 dark:divide-gray-700">
         <div data-each="item, idx in {{qna.data.items ?? []}}">
+          <!-- 목록 보기 권한이 없으면 남의 문의 행은 그리지 않는다 -->
+          <div data-if="{{item.is_owner || (qna.data.meta.board_settings?.list_denied !== true &amp;&amp; (item.title ?? null) !== null)}}">
           <!-- Q행 - 비밀글 비소유자: 토스트 / 그 외: 인라인 토글 -->
           <button type="button" class="justify-start w-full text-left flex items-start px-4 py-3 hover:bg-gray-100 dark:hover:bg-gray-600 transition-colors">
             <responsive on="portable" class="w-full text-left flex flex-col items-start gap-1.5 px-4 py-3 hover:bg-gray-100 dark:hover:bg-gray-600 transition-colors"/>
@@ -105,7 +112,12 @@
             </div>
           </button>
           <!-- 인라인 상세 패널 (본인, 공개글, 또는 can_update 권한자) -->
-          <div data-if="{{_local.qnaOpenId === item.id &amp;&amp; (!item.is_secret || item.is_owner || !!(qna.data.meta.abilities.can_update))}}" class="border-t border-gray-200 dark:border-gray-600">
+          <div data-ref="qna_content_hidden_{{idx}}" data-if="{{_local.qnaOpenId === item.id &amp;&amp; !item.is_owner &amp;&amp; (qna.data.meta.board_settings?.content_hidden === true || ((item.content ?? null) === null &amp;&amp; (!item.is_secret || !!(qna.data.meta.abilities.can_update))))}}" class="border-t border-gray-200 dark:border-gray-600 pl-10 pr-4 py-4 flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300">
+            <!-- 문의 게시판 글 읽기 권한이 없을 때 — 서버가 본문·답변을 비워 보낸다. 빈 본문·「답변 대기」로 보이지 않게 안내만 둔다 -->
+            <icon name="lock" size="sm" class="flex-shrink-0"/>
+            <span>$t:shop.qna.content_hidden</span>
+          </div>
+          <div data-if="{{_local.qnaOpenId === item.id &amp;&amp; (!item.is_secret || item.is_owner || !!(qna.data.meta.abilities.can_update)) &amp;&amp; !(!item.is_owner &amp;&amp; (qna.data.meta.board_settings?.content_hidden === true || ((item.content ?? null) === null &amp;&amp; (!item.is_secret || !!(qna.data.meta.abilities.can_update)))))}}" class="border-t border-gray-200 dark:border-gray-600">
             <!-- 문의 내용 -->
             <div class="pl-10 pr-4 pt-4 pb-3">
               <!-- Q 레이블 + 수정/삭제 버튼 (한 줄) -->
@@ -324,10 +336,11 @@
               </div>
             </div>
           </div>
+          </div>
         </div>
       </div>
       <!-- 문의 없음 -->
-      <div data-if="{{qna !== undefined &amp;&amp; (!qna.data.items || qna.data.items.length === 0)}}" class="py-12 text-center">
+      <div data-ref="qna_empty" data-if="{{qna !== undefined &amp;&amp; (!qna.data.items || qna.data.items.filter(i => i.is_owner || (qna.data.meta?.board_settings?.list_denied !== true &amp;&amp; (i.title ?? null) !== null)).length === 0) &amp;&amp; qna.data.meta?.board_settings?.list_denied !== true}}" class="py-12 text-center">
         <icon name="comment" size="3x" class="mx-auto text-gray-500 dark:text-gray-500 mb-3"/>
         <p class="text-muted">$t:shop.qna.empty</p>
       </div>

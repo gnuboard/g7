@@ -146,7 +146,9 @@
     "admin_delete_modal_message_pending": "미답변 문의를 삭제합니다. 작성자의 문의가 영구 삭제되며 복구할 수 없습니다.",
     "admin_delete_modal_message_answered": "답변이 완료된 문의를 삭제합니다. 문의와 답변이 함께 영구 삭제되며 복구할 수 없습니다.",
     "updated": "문의가 수정되었습니다.",
-    "update_failed": "문의 수정에 실패했습니다."
+    "update_failed": "문의 수정에 실패했습니다.",
+    "list_denied": "문의를 볼 권한이 없습니다",
+    "content_hidden": "문의 내용을 볼 권한이 없습니다"
   },
   "tabs": {
     "detail_info": "상품 정보",

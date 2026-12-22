@@ -203,38 +203,6 @@ interface PostRepositoryInterface
     public function getUserActivities(int $userId, array $filters = [], int $perPage = 20, ?PostQueryExtensions $extensions = null): LengthAwarePaginator;
 
     /**
-     * 게시판에서 키워드로 게시글을 검색합니다.
-     *
-     * @param  string  $slug  게시판 슬러그
-     * @param  string  $keyword  검색 키워드
-     * @param  string  $orderBy  정렬 컬럼
-     * @param  string  $direction  정렬 방향 (asc, desc)
-     * @param  int  $perPage  페이지당 항목 수
-     * @param  int  $page  페이지 번호
-     * @param  PostQueryExtensions|null  $extensions  목록 쿼리 확장 조건 (구분값 search)
-     * @return BoundedPage 페이지 결과 (총 건수 정확도 포함)
-     */
-    public function searchByKeyword(
-        string $slug,
-        string $keyword,
-        string $orderBy = 'created_at',
-        string $direction = 'desc',
-        int $perPage = 10,
-        int $page = 1,
-        ?PostQueryExtensions $extensions = null
-    ): BoundedPage;
-
-    /**
-     * 게시판에서 키워드와 일치하는 게시글 수를 조회합니다.
-     *
-     * @param  string  $slug  게시판 슬러그
-     * @param  string  $keyword  검색 키워드
-     * @param  PostQueryExtensions|null  $extensions  목록 쿼리 확장 조건 (구분값 search)
-     * @return BoundedCount 일치하는 게시글 수 (정확도 포함)
-     */
-    public function countByKeyword(string $slug, string $keyword, ?PostQueryExtensions $extensions = null): BoundedCount;
-
-    /**
      * 여러 게시판에서 키워드로 게시글을 검색합니다 (단일 쿼리, DB 페이지네이션).
      *
      * @param  array  $boardIds  검색 대상 게시판 ID 목록
@@ -688,4 +656,31 @@ interface PostRepositoryInterface
      * @since 1.3.3
      */
     public function saveWithoutTouching(Post $post, array $attributes): Post;
+
+    /**
+     * 글 포함 복사(1.3.4)의 대상 규모를 셉니다 — 휴지통 글은 빼고, 지금 원본 최대 글 ID 까지.
+     *
+     * @param  int  $boardId  원본 게시판 ID
+     * @return array{posts: int, roots: int, max_post_id: int} 글 수·원글 수·최대 글 ID
+     */
+    public function copySummary(int $boardId): array;
+
+    /**
+     * 게시판의 글(휴지통 제외)이 실제로 쓰는 분류를 반환합니다 — 글 포함 복사 폼이 없어질 분류를 저장 전에 알리는 데 씁니다.
+     *
+     * @param  int  $boardId  게시판 ID
+     * @return array<int, string> 분류 이름 (가나다순, 빈 값 제외)
+     */
+    public function usedCategories(int $boardId): array;
+
+    /**
+     * 글 포함 복사(1.3.4)가 다음에 처리할 원글 ID 를 오름차순으로 읽습니다 (휴지통 원글 제외).
+     *
+     * @param  int  $boardId  원본 게시판 ID
+     * @param  int  $afterId  이 ID 다음부터
+     * @param  int  $maxId  이 ID 까지 (시작 시점 스냅샷)
+     * @param  int  $limit  최대 건수
+     * @return array<int, int> 원글 ID 목록
+     */
+    public function rootIdsForCopy(int $boardId, int $afterId, int $maxId, int $limit): array;
 }

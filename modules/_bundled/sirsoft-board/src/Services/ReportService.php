@@ -26,6 +26,7 @@ use Modules\Sirsoft\Board\Repositories\Contracts\BoardRepositoryInterface;
 use Modules\Sirsoft\Board\Repositories\Contracts\CommentRepositoryInterface;
 use Modules\Sirsoft\Board\Repositories\Contracts\PostRepositoryInterface;
 use Modules\Sirsoft\Board\Repositories\Contracts\ReportRepositoryInterface;
+use Modules\Sirsoft\Board\Support\BoardReadGate;
 use Modules\Sirsoft\Board\Support\PostContentGate;
 use Modules\Sirsoft\Board\Support\ReadHookContext;
 use Modules\Sirsoft\Board\Support\SecretContentGate;
@@ -1573,7 +1574,7 @@ class ReportService
     /**
      * 신고자 본인이 남긴 신고 수를 반환합니다 (마이페이지 게시판 활동 카드).
      *
-     * 「내 신고」 목록(paginateMyReports)과 같은 기준으로 지금 읽을 수 없는 게시판(읽기 권한·그룹 접근 제한)의
+     * 「내 신고」 목록(paginateMyReports)과 같은 기준으로 지금 목록을 볼 수 없는 게시판(목록 보기 권한·그룹 접근 제한)의
      * 신고는 세지 않는다 — 카드 숫자와 목록 건수가 같아야 한다(계획 D7).
      *
      * @param  int  $reporterId  신고자 ID
@@ -1583,7 +1584,7 @@ class ReportService
     {
         return $this->reportRepository->countLogsByReporter(
             $reporterId,
-            app(BoardService::class)->getUnreadableActiveBoardIds()
+            app(BoardService::class)->getUnlistableActiveBoardIds()
         );
     }
 
@@ -1601,10 +1602,17 @@ class ReportService
 
         HookManager::doAction('sirsoft-board.report.before_user_list', $hookContext);
 
-        $bodyScope = trim((string) ($filters['search'] ?? '')) !== '' ? app(BoardService::class)->myListBodySearchScope() : null;
+        $bodyScope = null;
+        if (trim((string) ($filters['search'] ?? '')) !== '') {
+            // 사본 본문 검색은 지금 그 글을 읽을 수 있는 게시판에서만 — 댓글 신고는 댓글 조회 권한도 본다(1.3.4 B-3 「본문 검색=읽기」)
+            $bodyScope = app(BoardService::class)->myListBodySearchScope();
+            $filters['comment_body_board_ids'] = $this->boardRepository->all()
+                ->filter(fn ($board) => BoardReadGate::can($board, 'comments.read'))
+                ->pluck('id')->map(fn ($id) => (int) $id)->values()->all();
+        }
 
-        // 읽을 수 없는 게시판(읽기 권한·그룹 접근 제한)의 신고는 빼고 보인다 — 스크랩·댓글 단 글과 같은 기준(계획 D7)
-        $filters['exclude_board_ids'] = app(BoardService::class)->getUnreadableActiveBoardIds();
+        // 목록을 볼 수 없는 게시판(목록 보기 권한·그룹 접근 제한)의 신고는 빼고 보인다 — 스크랩·댓글 단 글과 같은 기준(계획 D7)
+        $filters['exclude_board_ids'] = app(BoardService::class)->getUnlistableActiveBoardIds();
 
         $reports = $this->reportRepository->paginateLogsByReporter($reporterId, $filters, $perPage, $bodyScope);
 

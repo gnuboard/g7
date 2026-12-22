@@ -427,60 +427,60 @@
                                     "children": [
                                         {
                                             "type": "basic",
-                                            "name": "Div",
+                                            "name": "Label",
                                             "props": {
-                                                "className": "board:px-3 board:py-2"
+                                                "className": "board-flex-start board:gap-2 board-text-heading board:cursor-pointer board:mb-2"
                                             },
                                             "children": [
                                                 {
                                                     "type": "basic",
-                                                    "name": "Label",
+                                                    "name": "Input",
+                                                    "actions": [
+                                                        {
+                                                            "comment": "「금지어 목록」을 일괄 적용 대상에 넣었다 뺐다 한다",
+                                                            "type": "change",
+                                                            "handler": "setState",
+                                                            "params": {
+                                                                "target": "local",
+                                                                "bulkApplyFields": "{{(_local.bulkApplyFields ?? []).includes('blocked_keywords') ? (_local.bulkApplyFields ?? []).filter(f => f !== 'blocked_keywords') : [...(_local.bulkApplyFields ?? []), 'blocked_keywords']}}"
+                                                            }
+                                                        }
+                                                    ],
                                                     "props": {
-                                                        "className": "board-flex-start board:gap-2 board-text-heading board:cursor-pointer board:mb-2"
-                                                    },
+                                                        "type": "checkbox",
+                                                        "className": "board-checkbox-aligned",
+                                                        "checked": "{{(_local.bulkApplyFields ?? []).includes('blocked_keywords')}}",
+                                                        "disabled": "{{!_computed.canBulkApply}}"
+                                                    }
+                                                },
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Div",
                                                     "children": [
                                                         {
                                                             "type": "basic",
-                                                            "name": "Input",
-                                                            "actions": [
-                                                                {
-                                                                    "comment": "「금지어 목록」을 일괄 적용 대상에 넣었다 뺐다 한다",
-                                                                    "type": "change",
-                                                                    "handler": "setState",
-                                                                    "params": {
-                                                                        "target": "local",
-                                                                        "bulkApplyFields": "{{(_local.bulkApplyFields ?? []).includes('blocked_keywords') ? (_local.bulkApplyFields ?? []).filter(f => f !== 'blocked_keywords') : [...(_local.bulkApplyFields ?? []), 'blocked_keywords']}}"
-                                                                    }
-                                                                }
-                                                            ],
-                                                            "props": {
-                                                                "type": "checkbox",
-                                                                "className": "board-checkbox-aligned",
-                                                                "checked": "{{(_local.bulkApplyFields ?? []).includes('blocked_keywords')}}",
-                                                                "disabled": "{{!_computed.canBulkApply}}"
-                                                            }
+                                                            "name": "Span",
+                                                            "text": "$t:sirsoft-board.admin.settings.fields.blocked_keywords"
                                                         },
                                                         {
                                                             "type": "basic",
-                                                            "name": "Div",
-                                                            "children": [
-                                                                {
-                                                                    "type": "basic",
-                                                                    "name": "Span",
-                                                                    "text": "$t:sirsoft-board.admin.settings.fields.blocked_keywords"
-                                                                },
-                                                                {
-                                                                    "type": "basic",
-                                                                    "name": "P",
-                                                                    "props": {
-                                                                        "className": "board-text-field-hint"
-                                                                    },
-                                                                    "text": "$t:sirsoft-board.admin.settings.fields.descriptions.blocked_keywords"
-                                                                }
-                                                            ]
+                                                            "name": "P",
+                                                            "props": {
+                                                                "className": "board-text-field-hint"
+                                                            },
+                                                            "text": "$t:sirsoft-board.admin.settings.fields.descriptions.blocked_keywords"
                                                         }
                                                     ]
-                                                },
+                                                }
+                                            ]
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Div",
+                                            "props": {
+                                                "className": "board-row-content-indent"
+                                            },
+                                            "children": [
                                                 {
                                                     "type": "composite",
                                                     "name": "TagInput",

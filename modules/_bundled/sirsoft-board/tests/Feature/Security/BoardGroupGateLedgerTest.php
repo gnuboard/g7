@@ -3,10 +3,13 @@
 namespace Modules\Sirsoft\Board\Tests\Feature\Security;
 
 require_once __DIR__.'/../../ModuleTestCase.php';
+require_once __DIR__.'/../../Concerns/BuildsBoardGroups.php';
 
 use App\Contracts\Extension\ExtensionMiddlewareRegistryInterface;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Modules\Sirsoft\Board\Http\Middleware\EnsureBoardGroupAccess;
+use Modules\Sirsoft\Board\Tests\Concerns\BuildsBoardGroups;
 use Modules\Sirsoft\Board\Tests\ModuleTestCase;
 
 /**
@@ -17,10 +20,14 @@ use Modules\Sirsoft\Board\Tests\ModuleTestCase;
  *     sprintf·같은 파일 안 변수 경유를 모두 잡는다(탐지기 표본 시험이 잠근다).
  * (b) 사용자 API 중 `{slug}` 를 가진 라우트는 모두 `EnsureBoardGroupAccess` 를 받는다. 예외는 첨부 미리보기 하나(S15)다.
  *
+ * (c) 게이트 거부 응답이 안내하는 `required_permissions` 는 그 라우트가 실제로 요구하는 키다(결함 ⑬ — 예전엔 `posts.read` 고정).
+ *
  * 새 경로를 더하는 사람이 게이트를 빠뜨리면 이 시험이 실패한다.
  */
 class BoardGroupGateLedgerTest extends ModuleTestCase
 {
+    use BuildsBoardGroups;
+
     /**
      * 게이트를 받지 않아도 되는 `{slug}` 사용자 라우트 — 이름과 사유
      *
@@ -183,5 +190,123 @@ class BoardGroupGateLedgerTest extends ModuleTestCase
 
         $this->assertGreaterThan(10, $checked, '사용자 {slug} 라우트를 찾지 못했다 — 라우트 등록을 확인한다');
         $this->assertSame([], $missing, "그룹 게이트가 없는 {slug} 사용자 라우트:\n".implode("\n", $missing));
+    }
+
+    /**
+     * (c) 라우트별 안내 키 — 목록=posts.list, 상세=posts.read, 댓글 목록=posts.read+comments.read, 첨부 내려받기=posts.read+attachments.download,
+     * 권한 미들웨어 없는 게시판 정보=posts.list(목록 보기로 안내). 게이트가 쓰는 함수(requiredPermissions)를 실제 라우트로 잰다.
+     *
+     * @scenario subject=ledger, access=denied
+     *
+     * @effects gate_denial_names_route_permission
+     *
+     * @return void 반환값 없음
+     */
+    public function test_required_permissions_follow_each_route(): void
+    {
+        $slug = 'ledger-req';
+        $p = "sirsoft-board.{$slug}.";
+        $expected = [
+            'api.modules.sirsoft-board.boards.posts.index' => [$p.'posts.list'],
+            'api.modules.sirsoft-board.boards.posts.show' => [$p.'posts.read'],
+            'api.modules.sirsoft-board.boards.posts.navigation' => [$p.'posts.read'],
+            'api.modules.sirsoft-board.boards.posts.comments.index' => [$p.'posts.read', $p.'comments.read'],
+            'api.modules.sirsoft-board.boards.attachment.download' => [$p.'posts.read', $p.'attachments.download'],
+            'api.modules.sirsoft-board.boards.show' => [$p.'posts.list'],
+            // permission: 없이 다른 곳이 판정하는 라우트 — 그 판정이 보는 키(글쓰기·답변 / 게시판 관리 / 글 읽기)
+            'api.modules.sirsoft-board.boards.posts.store' => [$p.'posts.write', $p.'posts.write-reply'],
+            'api.modules.sirsoft-board.boards.posts.form-data' => [$p.'posts.write', $p.'posts.write-reply'],
+            'api.modules.sirsoft-board.boards.posts.form-meta' => [$p.'posts.write', $p.'posts.write-reply'],
+            'api.modules.sirsoft-board.boards.posts.update' => [$p.'posts.write', $p.'posts.write-reply', $p.'manager'],
+            'api.modules.sirsoft-board.boards.posts.destroy' => [$p.'posts.write', $p.'posts.write-reply', $p.'manager'],
+            'api.modules.sirsoft-board.boards.posts.verify-password-for-modify' => [$p.'posts.write', $p.'posts.write-reply', $p.'manager'],
+            'api.modules.sirsoft-board.boards.posts.relocate' => [$p.'manager'],
+            'api.modules.sirsoft-board.boards.posts.relocate-preflight' => [$p.'manager'],
+            'api.modules.sirsoft-board.boards.posts.relocate-targets' => [$p.'manager'],
+            'api.modules.sirsoft-board.boards.content-media.show' => [$p.'posts.read'],
+        ];
+
+        $routes = Route::getRoutes();
+        foreach ($expected as $name => $keys) {
+            $route = $routes->getByName($name);
+            $this->assertNotNull($route, "라우트 {$name} 가 없다");
+            $this->assertSame($keys, EnsureBoardGroupAccess::requiredPermissions($route, $slug), $name);
+        }
+
+        // 모집단은 라우트 표에서 파생한다 — slug 를 받으면서 `permission:` 이 없는 사용자 게시판 라우트는 모두 위 기대표에 있어야 한다
+        // (새 라우트가 생기면 안내 키를 정하지 않은 채 목록 보기로 떨어지지 않게)
+        $unpermitted = collect($routes->getRoutes())
+            ->filter(fn ($route) => str_starts_with((string) $route->getName(), 'api.modules.sirsoft-board.boards.')
+                && str_contains($route->uri(), '{slug}')
+                && ! collect($route->gatherMiddleware())->contains(fn ($m) => is_string($m) && str_starts_with($m, 'permission:'))
+                && (string) $route->getName() !== 'api.modules.sirsoft-board.boards.attachment.preview')
+            ->map(fn ($route) => (string) $route->getName())
+            ->values();
+        $this->assertNotEmpty($unpermitted, '파생 모집단이 비었다');
+        foreach ($unpermitted as $name) {
+            $this->assertArrayHasKey($name, $expected, "권한 미들웨어 없는 라우트 {$name} 의 안내 키가 기대표에 없다");
+        }
+    }
+
+    /**
+     * (c) HTTP — 제한 그룹 게시판에서 명단 밖 회원(게시판 권한은 모두 있음)이 받는 403 의 required_permissions 가 라우트별 실제 키다.
+     * 비회원 401 도 같은 키를 싣는다. 회원의 목록·상세 거부는 게시판 문구(D18·S7)로 바뀌므로 그 두 줄은 문구를 재고, 키는 비회원 응답으로 잰다. 응답 문구에 키를 드러내려고 시험 안에서만 거부 문구에 자리표시자를 둔다.
+     *
+     * @scenario subject=outsider, access=denied
+     *
+     * @effects gate_denial_names_route_permission
+     *
+     * @return void 반환값 없음
+     */
+    public function test_gate_denial_response_names_route_permission(): void
+    {
+        $this->createDefaultRoles();
+        $board = $this->makeBoard('gr949-req-gate');
+        $this->grantUserRoleBoardPermissions($board, ['posts.list', 'posts.read', 'comments.read', 'attachments.download']);
+        $outsider = $this->makeMember();
+        $listed = $this->makeMember();
+        $group = $this->makeGroup('gr949-req', ['use_access_restriction' => true, 'access_user_uuids' => [$listed->uuid], 'access_role_ids' => []]);
+        $board = $this->putBoardInGroup($board, $group);
+
+        $postId = DB::table('board_posts')->insertGetId([
+            'board_id' => $board->id, 'title' => '그룹 글', 'content' => '본문', 'user_id' => null, 'author_name' => '작성자',
+            'ip_address' => '127.0.0.1', 'is_notice' => false, 'is_secret' => false, 'status' => 'published', 'trigger_type' => 'admin',
+            'view_count' => 0, 'created_at' => now(), 'updated_at' => now(),
+        ]);
+
+        foreach (['ko', 'en', 'ja'] as $locale) {
+            app('translator')->addLines([
+                'auth.permission_denied' => 'DENIED[:required_permissions]',
+                'auth.guest_permission_denied' => 'GUEST[:required_permissions]',
+            ], $locale);
+            app('translator')->addLines([
+                'messages.permission.posts_list_denied' => 'BOARD-LIST-DENIED',
+                'messages.permission.posts_read_denied' => 'BOARD-READ-DENIED',
+            ], $locale, 'sirsoft-board');
+        }
+
+        $slug = $board->slug;
+        $base = "/api/modules/sirsoft-board/boards/{$slug}";
+        $cases = [
+            "{$base}/posts" => ["sirsoft-board.{$slug}.posts.list", 'BOARD-LIST-DENIED'],
+            "{$base}/posts/{$postId}" => ["sirsoft-board.{$slug}.posts.read", 'BOARD-READ-DENIED'],
+            "{$base}/posts/{$postId}/comments" => ["sirsoft-board.{$slug}.posts.read, sirsoft-board.{$slug}.comments.read", null],
+        ];
+
+        foreach ($cases as $url => [$required, $boardMessage]) {
+            // 대조 — 같은 역할의 명단 회원은 열린다. 그러니 명단 밖 회원의 거부는 권한 미들웨어가 아니라 그룹 게이트의 응답이다
+            $this->actingAs($listed, 'sanctum')->getJson($url)->assertOk();
+
+            $member = $this->actingAs($outsider, 'sanctum')->getJson($url);
+            $member->assertStatus(403);
+            $this->assertSame($boardMessage ?? "DENIED[{$required}]", $member->json('message'), $url);
+        }
+
+        $this->app['auth']->forgetGuards();
+        foreach ($cases as $url => [$required]) {
+            $guest = $this->getJson($url);
+            $guest->assertStatus(401);
+            $this->assertSame("GUEST[{$required}]", $guest->json('message'), $url);
+        }
     }
 }

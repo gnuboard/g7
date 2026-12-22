@@ -22,6 +22,11 @@ class BoardNotificationLinkPolicyTest extends ModuleTestCase
 
     private BoardNotificationDataListener $listener;
 
+    /**
+     * 알림 데이터 리스너를 준비합니다.
+     *
+     * @return void 반환값 없음
+     */
     protected function setUp(): void
     {
         parent::setUp();
@@ -29,7 +34,11 @@ class BoardNotificationLinkPolicyTest extends ModuleTestCase
     }
 
     /**
+     * 새 글 관리자 알림의 주소는 받는 사람이 관리자면 관리자 화면, 아니면 공개 화면이다.
+     *
      * @effects new_post_admin_link_follows_the_recipient
+     *
+     * @return void 반환값 없음
      */
     public function test_new_post_admin_link_follows_the_recipient(): void
     {
@@ -61,6 +70,8 @@ class BoardNotificationLinkPolicyTest extends ModuleTestCase
      * 답글·댓글 알림의 수신자는 글쓴이 본인이므로 승격 대상이 아니다.
      *
      * @effects only_the_admin_notification_type_is_promoted
+     *
+     * @return void 반환값 없음
      */
     public function test_only_the_admin_notification_type_is_promoted(): void
     {
@@ -80,6 +91,8 @@ class BoardNotificationLinkPolicyTest extends ModuleTestCase
      * 선언이 빠지면 **관리자가 자기 글을 직권 처리했을 때 자기가 통보받는다.**
      *
      * @effects every_board_definition_excludes_the_trigger_user
+     *
+     * @return void 반환값 없음
      */
     public function test_every_board_definition_excludes_the_trigger_user(): void
     {
@@ -104,5 +117,39 @@ class BoardNotificationLinkPolicyTest extends ModuleTestCase
             "게시판 알림은 모두 \"남이 한 일\" 을 알리는 것이라 유발자 본인은 대상이 아닙니다:\n - "
             .implode("\n - ", $missing)
         );
+    }
+
+    /**
+     * 게시판 알림 메일의 기본 양식은 어느 글의 알림인지 글 제목을 제목 줄이나 본문에 싣는다 (한국어·영어·일본어 팩).
+     *
+     * @scenario notification_type=new_comment
+     * @scenario notification_type=reply_comment
+     *
+     * @effects mail_templates_name_the_post
+     *
+     * @return void 반환값 없음
+     */
+    public function test_every_mail_template_names_the_post(): void
+    {
+        $definitions = app(ModuleManager::class)->getModule('sirsoft-board')->getNotificationDefinitions();
+        $ja = json_decode((string) file_get_contents(base_path('lang-packs/_bundled/g7-module-sirsoft-board-ja/seed/notifications.json')), true);
+        $missing = [];
+
+        foreach ($definitions as $definition) {
+            $mail = collect($definition['templates'])->firstWhere('channel', 'mail');
+            $texts = [
+                'ko' => $mail['subject']['ko'].$mail['body']['ko'],
+                'en' => $mail['subject']['en'].$mail['body']['en'],
+                'ja' => implode('', $ja[$definition['type']]['templates']['mail'] ?? []),
+            ];
+            foreach ($texts as $locale => $text) {
+                if (! str_contains($text, '{post_title}')) {
+                    $missing[] = "{$definition['type']} ({$locale})";
+                }
+            }
+        }
+
+        $this->assertNotEmpty($definitions);
+        $this->assertSame([], $missing);
     }
 }

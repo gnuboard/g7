@@ -173,6 +173,9 @@
                     "id": "copy_options_section",
                     "type": "basic",
                     "name": "Div",
+                    "props": {
+                        "className": "ecommerce:space-y-2"
+                    },
                     "children": [
                         {
                             "type": "basic",

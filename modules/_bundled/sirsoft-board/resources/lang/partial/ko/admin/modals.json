@@ -2,12 +2,24 @@
   "copy": {
     "title": "게시판 복사",
     "message": "'{{name}}' 게시판을 복사하시겠습니까?",
-    "info_copied": "설정·권한·관리자 명단이 함께 복사됩니다.",
-    "info_excluded": "게시글·댓글은 복사되지 않습니다.",
+    "info_copied": "설정·권한·관리자 명단·분류·글쓰기 양식·추가 항목 정의가 함께 복사됩니다.",
     "info_slug": "저장 전 폼에서 새 슬러그를 확인하세요.",
+    "info_not_copied": "반응·스크랩·신고·조회수는 복사하지 않습니다.",
     "new_slug_label": "새 슬러그",
     "new_slug_placeholder": "예: notice-copy",
-    "confirm": "복사"
+    "confirm": "복사",
+    "scope_label": "복사 범위",
+    "mode_settings": "설정만",
+    "mode_settings_hint": "게시글·댓글은 복사되지 않습니다.",
+    "mode_with_posts": "설정과 글 데이터",
+    "mode_with_posts_hint": "게시글·댓글·첨부파일을 함께 복사합니다. 복사가 끝날 때까지 새 게시판은 사용 안 함 상태입니다.",
+    "summary": "글 {{posts}}건 · 댓글 {{comments}}건 · 첨부 {{attachments}}개({{size}})",
+    "summary_loading": "원본 게시판의 규모를 확인하는 중입니다…",
+    "summary_failed": "원본 게시판의 규모를 확인하지 못했습니다. 창을 닫고 다시 시도하세요.",
+    "with_posts_locked": "원본 게시판 전체 조회 권한이 없어 글 데이터를 복사할 수 없습니다",
+    "category_cleared": "분류 목록에 없는 분류의 글은 분류 없이 복사합니다: {{categories}}",
+    "secret_skipped": "비밀글 모드가 「사용 안 함」이면 비밀글이 들어 있는 글 묶음(원글·답변·댓글)은 복사하지 않습니다.",
+    "sync_notice": "이 사이트는 큐 작업자 없이 동작합니다(sync). 글이 많으면 저장이 오래 걸리니 큐 작업자(php artisan queue:work)를 켜 두세요."
   },
   "delete": {
     "title": "게시판 삭제",
