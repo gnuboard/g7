@@ -23,6 +23,7 @@ use Modules\Sirsoft\Ecommerce\Models\CouponIssue;
 use Modules\Sirsoft\Ecommerce\Models\Product;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\CouponIssueRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\CouponRepositoryInterface;
+use Modules\Sirsoft\Ecommerce\Services\Calculation\CouponRules;
 use Modules\Sirsoft\Ecommerce\Support\BaseMoney;
 
 /**
@@ -240,32 +241,8 @@ class UserCouponService
      */
     public function isCouponApplicableToProduct(Coupon $coupon, int $productId, array $productCategoryIds): bool
     {
-        $targetScope = $coupon->target_scope?->value ?? 'all';
-
-        if ($targetScope === 'all') {
-            return true;
-        }
-
-        if ($targetScope === 'products') {
-            $includedIds = $coupon->includedProducts?->pluck('id')->toArray() ?? [];
-            $excludedIds = $coupon->excludedProducts?->pluck('id')->toArray() ?? [];
-
-            return in_array($productId, $includedIds) && ! in_array($productId, $excludedIds);
-        }
-
-        if ($targetScope === 'categories') {
-            if (empty($productCategoryIds)) {
-                return false;
-            }
-
-            $includedCatIds = $coupon->includedCategories?->pluck('id')->toArray() ?? [];
-            $excludedCatIds = $coupon->excludedCategories?->pluck('id')->toArray() ?? [];
-
-            return ! empty(array_intersect($productCategoryIds, $includedCatIds))
-                && empty(array_intersect($productCategoryIds, $excludedCatIds));
-        }
-
-        return false;
+        // 주문 계산기와 같은 규칙 — 목록에 보인 쿠폰이 계산에서 빠지거나 그 반대가 되지 않게 한다
+        return app(CouponRules::class)->coversProduct($coupon, $productId, array_map('intval', $productCategoryIds));
     }
 
     /**

@@ -397,6 +397,7 @@ return [
         'first_purchase_trigger_status' => 'First purchase issue timing',
         'notify_enabled' => 'Issue notification',
         'notify_marketing_only' => 'Promotional notice',
+        'show_in_product_price' => 'Include in the product page coupon price',
         // Common
         'is_active' => 'Active',
         'is_default' => 'Default',

@@ -1232,6 +1232,11 @@
       "days_before": "Notice timing",
       "template_hint": "Edit the message and channels under \"Coupons Expiring Soon\" in the Notifications tab."
     },
+    "preselect_coupons": {
+      "title": "Coupon preselection at checkout",
+      "enabled": "Preselect the best coupons",
+      "enabled_hint": "When a member opens checkout, the combination of their coupons with the largest discount is selected. They can change it at checkout."
+    },
     "sale_discount_stack": {
       "title": "Sale Discount Stacking Policy",
       "label": "When several sale discounts overlap",

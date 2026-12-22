@@ -2572,6 +2572,7 @@ return [
         'meta_label_description' => 'ラベル別商品一覧の説明',
         'seo_label' => 'ラベル別商品一覧のSEO提供',
         'sale_discount_stack_policy' => '販売価格割引の重複ポリシー',
+        'preselect_best_coupons' => '注文書のクーポン自動選択',
     ],
     'user_coupon_attributes' => [
         'coupon_ids' => 'クーポン番号リスト',

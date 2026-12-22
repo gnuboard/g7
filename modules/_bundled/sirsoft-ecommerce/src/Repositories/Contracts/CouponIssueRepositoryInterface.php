@@ -208,4 +208,13 @@ interface CouponIssueRepositoryInterface
      * @return int 바뀐 행 수
      */
     public function assignOrder(array $issueIds, int $orderId): int;
+
+    /**
+     * 회원이 쿠폰별로 사용을 마친 건수를 한 번에 조회합니다.
+     *
+     * @param  int  $userId  회원 ID
+     * @param  array<int, int>  $couponIds  쿠폰 ID
+     * @return array<int, int> 쿠폰 ID → 건수 (사용이 없는 쿠폰은 빠진다)
+     */
+    public function getUserUsedCountsByCoupon(int $userId, array $couponIds): array;
 }

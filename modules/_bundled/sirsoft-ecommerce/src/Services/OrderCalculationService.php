@@ -26,7 +26,6 @@ use Modules\Sirsoft\Ecommerce\DTO\SnapshotProductOption;
 use Modules\Sirsoft\Ecommerce\DTO\Summary;
 use Modules\Sirsoft\Ecommerce\DTO\ValidationError;
 use Modules\Sirsoft\Ecommerce\Enums\ChargePolicyEnum;
-use Modules\Sirsoft\Ecommerce\Enums\CouponDiscountType;
 use Modules\Sirsoft\Ecommerce\Enums\CouponTargetScope;
 use Modules\Sirsoft\Ecommerce\Enums\CouponTargetType;
 use Modules\Sirsoft\Ecommerce\Enums\ProductTaxStatus;
@@ -39,13 +38,13 @@ use Modules\Sirsoft\Ecommerce\Models\CouponIssue;
 use Modules\Sirsoft\Ecommerce\Models\ShippingPolicy;
 use Modules\Sirsoft\Ecommerce\Models\ShippingPolicyCountrySetting;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\CouponIssueRepositoryInterface;
-use Modules\Sirsoft\Ecommerce\Repositories\Contracts\DiscountUsageRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ProductAdditionalOptionValueRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ProductOptionRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ShippingPolicyRepositoryInterface;
+use Modules\Sirsoft\Ecommerce\Services\Calculation\CalculationReads;
 use Modules\Sirsoft\Ecommerce\Services\Calculation\CalculationRules;
+use Modules\Sirsoft\Ecommerce\Services\Calculation\CouponRules;
 use Modules\Sirsoft\Ecommerce\Services\Concerns\ResolvesAdditionalOptions;
-use Modules\Sirsoft\Ecommerce\Services\SaleDiscount\DiscountConditionEvaluator;
 use Modules\Sirsoft\Ecommerce\Services\SaleDiscount\DiscountContext;
 use Modules\Sirsoft\Ecommerce\Services\SaleDiscount\SalePriceDiscountEngine;
 use Modules\Sirsoft\Ecommerce\Support\BaseMoney;
@@ -96,6 +95,12 @@ class OrderCalculationService
      */
     protected array $shippingApiFallbacks = [];
 
+    /** @var CalculationReads|null 이번 계산의 자료 보관함 */
+    protected ?CalculationReads $reads = null;
+
+    /** @var CouponRules|null 쿠폰 규칙 */
+    protected ?CouponRules $couponRules = null;
+
     /** @var CalculationRules 이번 계산의 판 규칙 */
     protected ?CalculationRules $activeRules = null;
 
@@ -115,9 +120,6 @@ class OrderCalculationService
 
     /** @var DiscountContext|null 이번 계산의 할인 판정 문맥 (쿠폰 대상 등급·조건) */
     protected ?DiscountContext $currentDiscountContext = null;
-
-    /** @var array<int, array<string, mixed>>|null 이번 계산의 쿠폰 공통 조건 판정용 상품 사실 (상품 ID → 사실, 지연 로드) */
-    protected ?array $couponFacts = null;
 
     /** @var array<int|string, int> 이번 계산의 상품옵션 ID → 상품 ID (쿠폰 공통 조건의 상품 판정) */
     protected array $optionProductMap = [];
@@ -171,6 +173,28 @@ class OrderCalculationService
     }
 
     /**
+     * 쿠폰 판정·할인액 규칙을 반환합니다 (최대 혜택 쿠폰 찾기와 같은 규칙).
+     *
+     * @return CouponRules 규칙
+     */
+    protected function couponRules(): CouponRules
+    {
+        return $this->couponRules ??= app(CouponRules::class);
+    }
+
+    /**
+     * 이번 계산의 자료 보관함으로 한 번만 읽습니다.
+     *
+     * @param  string  $key  키
+     * @param  \Closure  $load  읽기
+     * @return mixed 값
+     */
+    protected function remember(string $key, \Closure $load): mixed
+    {
+        return $this->reads !== null ? $this->reads->remember($key, $load) : $load();
+    }
+
+    /**
      * 이번 계산의 기준 통화 자릿수를 정합니다.
      *
      * 판 1(1.5.0 이전 주문 재계산)은 그때처럼 정수, 스냅샷 재계산은 주문 시점 통화 스냅샷, 새 계산은 지금 설정을 따른다.
@@ -209,13 +233,13 @@ class OrderCalculationService
     {
         // 이번 계산의 외부 배송비 API 폴백 기록을 비운다(B9) — 서비스 인스턴스가 재사용돼도 앞 계산의 기록이 섞이지 않게.
         $this->shippingApiFallbacks = [];
+        $this->reads = $input->reads ?? new CalculationReads;
         $this->activeRules = CalculationRules::forVersion($input->calculationVersion());
         $this->money = $this->resolveMoney($input);
         $this->saleDiscountMeta = null;
         $this->autoCouponMeta = null;
         $this->autoCouponDependsOnPaymentMethod = false;
         $this->currentDiscountContext = ! ($input->metadata['snapshot_mode'] ?? false) ? $this->buildDiscountContext($input) : null;
-        $this->couponFacts = null;
         $this->couponMonthCaps = [];
         $this->gradeEarnBonus = [];
         $this->gradeSnapshot = $this->resolveGradeSnapshot($input);
@@ -590,7 +614,7 @@ class OrderCalculationService
             }
 
             // 통상 모드: DB에서 상품/옵션 정보 로드
-            $productOption = $this->productOptionRepository->findWithRelations(
+            $productOption = $this->reads?->option((int) $item->productOptionId) ?? $this->productOptionRepository->findWithRelations(
                 $item->productOptionId,
                 ['product.categories', 'product.shippingPolicy']
             );
@@ -637,6 +661,19 @@ class OrderCalculationService
             return [];
         }
 
+        $ready = [];
+        if (! $includeTrashedCoupons) {
+            foreach ($couponIssueIds as $issueId) {
+                if (($issue = $this->reads?->couponIssue((int) $issueId)) !== null) {
+                    $ready[(int) $issueId] = $issue;
+                }
+            }
+            $couponIssueIds = array_values(array_filter($couponIssueIds, fn ($id) => ! isset($ready[(int) $id])));
+            if ($couponIssueIds === []) {
+                return array_values(array_filter($ready, fn (CouponIssue $issue) => $issue->coupon !== null));
+            }
+        }
+
         $with = ['coupon.includedProducts', 'coupon.excludedProducts', 'coupon.includedCategories', 'coupon.excludedCategories'];
         if ($includeTrashedCoupons) {
             // 'coupon' 제약을 중첩 관계보다 먼저 둬야 Eloquent 가 이 제약으로 쿠폰을 읽는다
@@ -644,7 +681,7 @@ class OrderCalculationService
         }
 
         return array_values(array_filter(
-            $this->couponIssueRepository->findByIdsWithRelations($couponIssueIds, $with),
+            [...array_values($ready), ...$this->couponIssueRepository->findByIdsWithRelations($couponIssueIds, $with)],
             fn (CouponIssue $issue) => $issue->coupon !== null
         ));
     }
@@ -1367,6 +1404,11 @@ class OrderCalculationService
      */
     protected function calculateShippingFee(array $preparedItems, array $discountedItems, ?ShippingAddress $shippingAddress = null, ?CalculationInput $input = null): array
     {
+        // 상품 금액만 구하는 계산(목록·상세 가격)은 배송비를 내지 않는다
+        if ($input?->priceOnly) {
+            return ['shipping_by_option' => [], 'base_shipping_total' => 0, 'extra_shipping_total' => 0, 'total_shipping' => 0, 'policy_groups' => []];
+        }
+
         // 배송정책별로 그룹화
         $policyGroups = $this->groupByShippingPolicy($preparedItems, $discountedItems, $input);
 
@@ -2039,11 +2081,13 @@ class OrderCalculationService
             autoCouponDiscount: $this->sumAutoCouponDiscount($productPromotions, $orderPromotions, $shippingPromotions),
         );
 
-        // 다통화 변환 적용
-        foreach ($items as $itemCalc) {
-            $itemCalc->multiCurrency = $this->buildItemMultiCurrency($itemCalc);
+        // 다통화 변환 적용 — 상품 금액만 볼 때는 건너뛴다(목록은 상품 수만큼 계산하고, 상품 응답이 통화별 표기를 따로 만든다)
+        if (! $input->priceOnly) {
+            foreach ($items as $itemCalc) {
+                $itemCalc->multiCurrency = $this->buildItemMultiCurrency($itemCalc);
+            }
+            $summary->multiCurrency = $this->buildSummaryMultiCurrency($summary);
         }
-        $summary->multiCurrency = $this->buildSummaryMultiCurrency($summary);
 
         // 결제 통화 선택
         if ($input->paymentCurrency !== null) {
@@ -2218,17 +2262,8 @@ class OrderCalculationService
 
         // 스냅샷 모드: 만료/유효기간 검증 스킵 (이미 적용 완료된 쿠폰)
         if (! $snapshotMode) {
-            // 만료 여부 검증 (CouponIssue의 expired_at 포함)
-            if ($couponIssue->isExpired()) {
-                return ValidationError::couponExpired($coupon->id);
-            }
-
-            // 유효기간 검증 (valid_from, valid_to)
-            $now = now();
-            if ($couponIssue->valid_from && $now->lt($couponIssue->valid_from)) {
-                return ValidationError::couponExpired($coupon->id);
-            }
-            if ($couponIssue->valid_to && $now->gt($couponIssue->valid_to)) {
+            // 만료·유효기간(valid_from, valid_to) 검증
+            if ($this->couponRules()->isOutOfPeriod($couponIssue)) {
                 return ValidationError::couponExpired($coupon->id);
             }
 
@@ -2289,24 +2324,7 @@ class OrderCalculationService
      */
     protected function findNonCombinableViolations(array $coupons): array
     {
-        // 동일 발급 ID 중복 제거 (슬롯 교차 시 같은 issueId 가 양쪽에 등장 가능 — A15/MP06)
-        $unique = [];
-        foreach ($coupons as $couponIssue) {
-            $unique[$couponIssue->id] = $couponIssue;
-        }
-
-        if (count($unique) <= 1) {
-            return [];
-        }
-
-        $violations = [];
-        foreach ($unique as $couponIssue) {
-            if (! $couponIssue->coupon->is_combinable) {
-                $violations[$couponIssue->id] = $couponIssue;
-            }
-        }
-
-        return array_values($violations);
+        return $this->couponRules()->nonCombinable($coupons);
     }
 
     /**
@@ -2341,7 +2359,7 @@ class OrderCalculationService
 
         // 축1: 과거 사용 완료 건수 (회원만 — 비회원은 0)
         $priorUsed = ($input->userId !== null)
-            ? $this->couponIssueRepository->getUserUsedCountForCoupon($input->userId, $coupon->id)
+            ? $this->remember("coupon_used:{$input->userId}:{$coupon->id}", fn (): int => $this->couponIssueRepository->getUserUsedCountForCoupon($input->userId, $coupon->id))
             : 0;
 
         // 축2: 이번 주문 내 동일 쿠폰 적용 누적
@@ -2391,24 +2409,7 @@ class OrderCalculationService
      */
     protected function calculateCouponDiscount(Coupon $coupon, int|float $amount, ?array $snapshotOverride = null, int $quantity = 1): int|float
     {
-        $discountType = $snapshotOverride['discount_type'] ?? $coupon->discount_type->value;
-        $discountValue = (float) ($snapshotOverride['discount_value'] ?? $coupon->discount_value);
-        $amount = $this->money->of($amount);
-
-        $discount = $discountType === CouponDiscountType::FIXED->value || $discountType === 'fixed'
-            // 정액 할인: 수량만큼 할인 (상품금액 쿠폰에서 수량 전달)
-            ? ($this->money->scale === 0 ? (int) $discountValue * $quantity : $this->money->floor($discountValue * $quantity))
-            // 정률 할인
-            : $this->money->floor($amount * $discountValue / 100);
-
-        // 최대 할인금액 제한 — 정률·정액 공통 (스냅샷 우선, 없으면 라이브 쿠폰 값, 0 = 무제한. 정액 할인 추가)
-        $maxDiscountAmount = $this->money->of($snapshotOverride['max_discount_amount'] ?? $coupon->discount_max_amount ?? 0);
-        if ($maxDiscountAmount > 0) {
-            $discount = min($discount, $maxDiscountAmount);
-        }
-
-        // 대상 금액을 넘는 할인은 0원까지만 (넘는 몫은 버린다)
-        return min($discount, $amount);
+        return $this->couponRules()->discountAmount($coupon, $amount, $this->money, $snapshotOverride, $quantity);
     }
 
     /**
@@ -2443,45 +2444,13 @@ class OrderCalculationService
      */
     protected function filterItemsByScope(array $preparedItems, Coupon $coupon): array
     {
-        if ($coupon->target_scope === CouponTargetScope::ALL) {
-            return $preparedItems;
-        }
+        $rules = $this->couponRules();
 
-        $includedProductIds = $coupon->includedProducts->pluck('id')->toArray();
-        $excludedProductIds = $coupon->excludedProducts->pluck('id')->toArray();
-        $includedCategoryIds = $coupon->includedCategories->pluck('id')->toArray();
-        $excludedCategoryIds = $coupon->excludedCategories->pluck('id')->toArray();
-
-        return array_filter($preparedItems, function ($item) use (
+        return array_filter($preparedItems, fn ($item) => $rules->coversProduct(
             $coupon,
-            $includedProductIds,
-            $excludedProductIds,
-            $includedCategoryIds,
-            $excludedCategoryIds
-        ) {
-            $productId = $item['product_id'];
-            $product = $item['product'];
-            $categoryIds = $product->categories->pluck('id')->toArray();
-
-            // 제외 상품/카테고리 체크
-            if (in_array($productId, $excludedProductIds)) {
-                return false;
-            }
-            if (! empty(array_intersect($categoryIds, $excludedCategoryIds))) {
-                return false;
-            }
-
-            // 포함 조건 체크
-            if ($coupon->target_scope === CouponTargetScope::PRODUCTS) {
-                return in_array($productId, $includedProductIds);
-            }
-
-            if ($coupon->target_scope === CouponTargetScope::CATEGORIES) {
-                return ! empty(array_intersect($categoryIds, $includedCategoryIds));
-            }
-
-            return true;
-        });
+            (int) $item['product_id'],
+            $coupon->target_scope === CouponTargetScope::ALL ? [] : $item['product']->categories->pluck('id')->all()
+        ));
     }
 
     /**
@@ -3456,6 +3425,19 @@ class OrderCalculationService
     }
 
     /**
+     * 이 입력을 계산할 때 쓰는 할인 판정 맥락을 반환합니다 — 계산 밖에서 같은 기준으로 판정할 때 쓴다.
+     *
+     * @param  CalculationInput  $input  계산 입력
+     * @return DiscountContext 맥락
+     */
+    public function discountContextFor(CalculationInput $input): DiscountContext
+    {
+        $this->reads = $input->reads ?? new CalculationReads;
+
+        return $this->buildDiscountContext($input);
+    }
+
+    /**
      * 계산 입력으로 판매가 할인 맥락을 만듭니다.
      *
      * @param  CalculationInput  $input  계산 입력
@@ -3465,7 +3447,8 @@ class OrderCalculationService
     {
         $userId = $input->userId ?? (isset($input->metadata['user_id']) ? (int) $input->metadata['user_id'] : null);
         $snapshotMode = (bool) ($input->metadata['snapshot_mode'] ?? false);
-        $grade = $snapshotMode ? null : app(MemberGradeService::class)->gradeOf($userId);
+        // 「상품 화면에 내 등급가 표시」를 끈 목록·상세 가격은 등급 없이 계산한다 (without_grade)
+        $grade = $snapshotMode || ! empty($input->saleDiscountContext['without_grade']) ? null : app(MemberGradeService::class)->gradeOf($userId);
         $now = isset($input->saleDiscountContext['now'])
             ? CarbonImmutable::parse((string) $input->saleDiscountContext['now'])->setTimezone(TimezoneHelper::getSiteTimezone())
             : CarbonImmutable::now(TimezoneHelper::getSiteTimezone());
@@ -3477,10 +3460,11 @@ class OrderCalculationService
             paymentMethod: $input->paymentMethod,
             shippingCountry: $input->shippingAddress?->countryCode,
             device: $input->device,
-            birthdayMonth: $snapshotMode ? null : $this->birthdayMonthOf($userId),
+            birthdayMonth: $snapshotMode ? null : $this->remember('birthday_month:'.($userId ?? 0), fn (): ?int => $this->birthdayMonthOf($userId)),
             currency: $this->currencyService->getDefaultCurrency(),
             mode: $snapshotMode ? DiscountContext::MODE_SNAPSHOT : (string) ($input->saleDiscountContext['mode'] ?? DiscountContext::MODE_CART),
             guestKey: $input->saleDiscountContext['guest_key'] ?? null,
+            reads: $this->reads,
         );
     }
 
@@ -3523,6 +3507,9 @@ class OrderCalculationService
             $snapshot = $input->saleDiscountContext['grade_snapshot'] ?? null;
 
             return is_array($snapshot) ? $snapshot : null;
+        }
+        if (! empty($input->saleDiscountContext['without_grade'])) {
+            return null;
         }
         $userId = $input->userId ?? (isset($input->metadata['user_id']) ? (int) $input->metadata['user_id'] : null);
         $service = app(MemberGradeService::class);
@@ -3634,12 +3621,7 @@ class OrderCalculationService
      */
     protected function lineBlockedForCoupon(array $line, ?Coupon $coupon, ?array $snapshot = null): bool
     {
-        if (! empty($line['coupon_blocked'])) {
-            return true;
-        }
-        $allow = $snapshot['allow_on_sale_discounted'] ?? $coupon?->allow_on_sale_discounted ?? true;
-
-        return ! $allow && (float) ($line['sale_discount'] ?? 0) > 0;
+        return $this->couponRules()->blocksLine($line, $coupon, $snapshot);
     }
 
     /**
@@ -3888,19 +3870,11 @@ class OrderCalculationService
             return true;
         }
 
-        $gradeIds = $coupon->target_grade_ids;
-        if (is_array($gradeIds) && $gradeIds !== []
-            && ($context->gradeId() === null || ! in_array($context->gradeId(), array_map('intval', $gradeIds), true))) {
+        if (! $this->couponRules()->contextMatches($coupon, $context)) {
             return false;
         }
-
-        $conditions = $coupon->conditions;
-        if ($conditions === null || $conditions === []) {
+        if ($coupon->conditions === null || $coupon->conditions === []) {
             return true;
-        }
-        $evaluator = app(DiscountConditionEvaluator::class);
-        if (! $evaluator->matchesTime($conditions, $context->now) || ! $evaluator->matchesContext($conditions, $context)) {
-            return false;
         }
 
         // 최소 금액·수량은 조건의 대상 줄 합계 (4-D-2) — 대상 줄이 하나도 없으면 이 쿠폰은 이 주문에 맞지 않는다
@@ -3916,7 +3890,7 @@ class OrderCalculationService
             $quantity += (int) ($line['quantity'] ?? 0);
         }
 
-        return $matched && $evaluator->matchesAmount($conditions, $amount, $quantity);
+        return $matched && $this->couponRules()->amountMatches($coupon, $amount, $quantity, $this->reads);
     }
 
     /**
@@ -3952,17 +3926,7 @@ class OrderCalculationService
             return true;
         }
 
-        $evaluator = app(DiscountConditionEvaluator::class);
-        $this->couponFacts ??= [];
-        if (! array_key_exists($productId, $this->couponFacts)) {
-            $this->couponFacts += $evaluator->loadFacts([$productId]) + [$productId => ['product_id' => $productId]];
-        }
-        $facts = $this->couponFacts[$productId];
-        if ((float) ($line['sale_discount'] ?? 0) > 0) {
-            $facts['is_discounted'] = true;
-        }
-
-        return $evaluator->matchesProduct($conditions, $facts);
+        return $this->couponRules()->lineMatches($coupon, $line, $productId, $this->reads);
     }
 
     /**
@@ -4018,14 +3982,7 @@ class OrderCalculationService
             }
         } elseif ((float) ($conditions['max_discount_per_member_month'] ?? 0) > 0 && $this->currentDiscountContext?->userId !== null) {
             if (! array_key_exists((int) $coupon->id, $this->couponMonthCaps)) {
-                $used = app(DiscountUsageRepositoryInterface::class)->activeMonthAmount(
-                    'coupon',
-                    (int) $coupon->id,
-                    (int) $this->currentDiscountContext->userId,
-                    // audit:allow datetime-display-user-timezone reason: 회원 월 한도 원장 키(기계값) — 문맥 now 는 사이트 시간대
-                    $this->currentDiscountContext->now->format('Y-m')
-                );
-                $this->couponMonthCaps[(int) $coupon->id] = max(0, $this->money->floor((float) $conditions['max_discount_per_member_month'] - $used));
+                $this->couponMonthCaps[(int) $coupon->id] = $this->couponRules()->monthCapLeft($coupon, $this->currentDiscountContext, $this->money);
             }
             $caps[] = $this->couponMonthCaps[(int) $coupon->id];
         }

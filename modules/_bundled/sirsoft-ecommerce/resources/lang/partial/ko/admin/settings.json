@@ -1226,6 +1226,11 @@
       "days_before": "알림 시점",
       "template_hint": "알림 문구와 채널은 알림 탭의 「쿠폰 만료 임박」에서 고칩니다."
     },
+    "preselect_coupons": {
+      "title": "주문서 쿠폰 미리 선택",
+      "enabled": "할인이 가장 큰 쿠폰을 미리 골라 두기",
+      "enabled_hint": "회원이 주문서를 열면 가진 쿠폰 중 가장 많이 할인되는 조합을 골라 둡니다. 회원은 주문서에서 바꿀 수 있습니다."
+    },
     "sale_discount_stack": {
       "title": "판매가 할인 중복 정책",
       "label": "여러 판매가 할인이 겹칠 때",

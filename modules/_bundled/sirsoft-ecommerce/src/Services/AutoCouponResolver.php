@@ -4,7 +4,7 @@ namespace Modules\Sirsoft\Ecommerce\Services;
 
 use App\Extension\HookManager;
 use Carbon\CarbonImmutable;
-use Modules\Sirsoft\Ecommerce\Enums\CouponDiscountType;
+use Illuminate\Support\Collection;
 use Modules\Sirsoft\Ecommerce\Enums\CouponIssueRecordStatus;
 use Modules\Sirsoft\Ecommerce\Enums\CouponIssueSource;
 use Modules\Sirsoft\Ecommerce\Enums\CouponTargetType;
@@ -12,6 +12,8 @@ use Modules\Sirsoft\Ecommerce\Models\Coupon;
 use Modules\Sirsoft\Ecommerce\Models\CouponIssue;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\CouponIssueRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\CouponRepositoryInterface;
+use Modules\Sirsoft\Ecommerce\Services\Calculation\CalculationReads;
+use Modules\Sirsoft\Ecommerce\Services\Calculation\CouponRules;
 use Modules\Sirsoft\Ecommerce\Services\SaleDiscount\DiscountConditionEvaluator;
 use Modules\Sirsoft\Ecommerce\Services\SaleDiscount\DiscountContext;
 use Modules\Sirsoft\Ecommerce\Support\BaseMoney;
@@ -36,11 +38,15 @@ class AutoCouponResolver
      * @param  CouponRepositoryInterface  $coupons  쿠폰 저장소
      * @param  CouponIssueRepositoryInterface  $issues  발급 저장소
      * @param  DiscountConditionEvaluator  $conditions  조건 판정
+     * @param  CouponRules  $rules  쿠폰 할인액 규칙 (계산기와 같은 것)
+     * @param  CurrencyConversionService  $currency  통화 서비스 (기준 통화 자릿수)
      */
     public function __construct(
         private readonly CouponRepositoryInterface $coupons,
         private readonly CouponIssueRepositoryInterface $issues,
         private readonly DiscountConditionEvaluator $conditions,
+        private readonly CouponRules $rules,
+        private readonly CurrencyConversionService $currency,
     ) {}
 
     /**
@@ -63,9 +69,9 @@ class AutoCouponResolver
         $orderAmount = (float) ($bases['order_amount'] ?? $bases['product_amount'] ?? array_sum($bases));
         $couponBases = [];
         // 결제수단 조건은 미뤄 판정한다 — 조건이 걸린 후보가 있었는지(4-H-4 payment_method_affects_price)를 먼저 남긴다
-        $deferred = $context->isQuote() ? $context : $context->withDeferredPaymentMethod();
+        $deferred = $context->withDeferredPaymentMethod();
         $this->dependsOnPaymentMethod = false;
-        $candidates = $this->coupons->findAutoApplyCandidates($now)
+        $candidates = $this->candidatesAt($now, $context->reads)
             ->filter(fn (Coupon $c) => ! in_array((int) $c->id, $optOuts, true))
             ->filter(fn (Coupon $c) => $this->eligible($c, $deferred, $orderAmount, $totalQuantity))
             ->filter(function (Coupon $c) use ($context) {
@@ -109,6 +115,20 @@ class AutoCouponResolver
     }
 
     /**
+     * 그 시각에 적용 기간인 자동 적용 쿠폰을 읽습니다 (회원·조건 판정 전).
+     *
+     * @param  CarbonImmutable  $now  판정 시각
+     * @param  CalculationReads|null  $reads  자료 보관함 (있으면 한 번만 읽는다)
+     * @return Collection<int, Coupon> 쿠폰
+     */
+    public function candidatesAt(CarbonImmutable $now, ?CalculationReads $reads = null): Collection
+    {
+        $read = fn (): Collection => $this->coupons->findAutoApplyCandidates($now);
+
+        return $reads?->remember('auto_coupons:'.$now->getTimestamp(), $read) ?? $read();
+    }
+
+    /**
      * 마지막 resolve() 의 후보 중 결제수단 조건이 걸린 자동 적용 쿠폰이 있었는지 반환합니다.
      *
      * 지금 고른 결제수단으로 걸러지기 전 기준이다 — 주문서가 결제수단을 바꿀 때 다시 계산할지 정한다.
@@ -139,15 +159,13 @@ class AutoCouponResolver
             return 0.0;
         }
 
-        $amount = $coupon->discount_type === CouponDiscountType::RATE
-            ? $base * (float) $coupon->discount_value / 100
-            : (float) $coupon->discount_value * ($coupon->target_type === CouponTargetType::PRODUCT_AMOUNT ? max(1, $quantity) : 1);
-        $max = (float) ($coupon->discount_max_amount ?? 0);
-        if ($max > 0) {
-            $amount = min($amount, $max);
-        }
-
-        return min($amount, $base);
+        return (float) $this->rules->discountAmount(
+            $coupon,
+            $base,
+            BaseMoney::forBaseCurrency(null, $this->currency),
+            null,
+            $coupon->target_type === CouponTargetType::PRODUCT_AMOUNT ? max(1, $quantity) : 1,
+        );
     }
 
     /**
@@ -172,15 +190,18 @@ class AutoCouponResolver
         $conditions = $coupon->conditions;
         if (! $this->conditions->matchesTime($conditions, CarbonImmutable::instance($context->now))
             || ! $this->conditions->matchesContext($conditions, $context)
-            || ! $this->conditions->matchesAmount($conditions, $amount, $quantity)) {
+            || ! $this->conditions->matchesAmount($conditions, $amount, $quantity, $context->reads)) {
             return false;
         }
 
         // 회원별 사용 한도 (발급 행 수 — S23). 비회원은 주문 1건에 1회라 여기서 막지 않는다.
         $limit = (int) $coupon->per_user_limit;
-        if ($limit > 0 && $context->userId !== null
-            && $this->issues->getUserUsedCountForCoupon($context->userId, (int) $coupon->id) >= $limit) {
-            return false;
+        if ($limit > 0 && $context->userId !== null) {
+            $read = fn (): int => $this->issues->getUserUsedCountForCoupon($context->userId, (int) $coupon->id);
+            $used = $context->reads?->remember("coupon_used:{$context->userId}:{$coupon->id}", $read) ?? $read();
+            if ($used >= $limit) {
+                return false;
+            }
         }
 
         return true;

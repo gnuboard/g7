@@ -6,6 +6,8 @@ description: |
 
 axes:
   case:
+    - coupon_show_in_product_price_form
+    - promotion_preselect_coupons_screen
     # adminMemberGradeIndex.test.ts
     - member_grade_index_screen_01
     - member_grade_index_screen_02
@@ -129,6 +131,8 @@ axes:
     - member_grade_pending_page_href_keeps_query
 
 effects:
+  - coupon_show_in_product_price_form
+  - promotion_preselect_coupons_screen
   # adminMemberGradeIndex.test.ts
   # @scenario 탭 네 개가 주소의 tab 으로 바뀐다 @effects navigate replace query.tab
   - member_grade_index_screen_01

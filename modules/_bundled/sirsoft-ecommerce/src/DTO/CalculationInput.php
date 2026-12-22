@@ -2,6 +2,8 @@
 
 namespace Modules\Sirsoft\Ecommerce\DTO;
 
+use Modules\Sirsoft\Ecommerce\Services\Calculation\CalculationReads;
+
 /**
  * 주문 계산 입력 DTO
  *
@@ -31,8 +33,10 @@ class CalculationInput
      * @param  array<string, array<int, mixed>>  $autoCoupons  자동 적용 쿠폰 [자리(product_amount·order_amount·shipping_fee) => Coupon[]]
      * @param  int[]  $autoCouponOptOuts  고객이 끈 자동 적용 쿠폰 ID
      * @param  array<string, mixed>|null  $saleDiscountContext  판매가 할인 맥락:
-     *                                                         - 새 계산: {user_id, grade_id, guest_email, now}
+     *                                                         - 새 계산: {user_id, grade_id, guest_email, now, mode, without_grade}
      *                                                         - 스냅샷 재계산: {snapshot: {rules, stack_policy, lines: {optionId => sale_discounts[]}}, grade_snapshot}
+     * @param  CalculationReads|null  $reads  미리 읽은 자료 보관함 (null 이면 계산마다 새로 읽는다)
+     * @param  bool  $priceOnly  상품 금액만 계산 — 배송비 단계를 건너뛴다(목록·상세 가격. 외부 배송비 API 를 부르지 않는다). 결과의 multiCurrency 는 null 이다
      */
     public function __construct(
         public array $items = [],
@@ -52,6 +56,8 @@ class CalculationInput
         public array $autoCoupons = [],
         public array $autoCouponOptOuts = [],
         public ?array $saleDiscountContext = null,
+        public ?CalculationReads $reads = null,
+        public bool $priceOnly = false,
     ) {}
 
     /**

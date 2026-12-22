@@ -61,7 +61,7 @@ class ExhibitionDiscountRuleProvider implements SaleDiscountRuleProvider
             $byKey[$discount->exhibition_id.':'.($discount->exhibition_section_id ?? 'base')] = $discount;
         }
 
-        $facts = $this->evaluator->loadFacts($links->pluck('product_id')->all());
+        $facts = $this->evaluator->loadFacts($links->pluck('product_id')->all(), $context->reads);
         $gradeId = $context->gradeId();
         $best = [];
         foreach ($links as $link) {

@@ -1,0 +1,40 @@
+feature: 단독 구매 기준 가격·쿠폰 적용가·주문서 쿠폰 미리 선택
+
+description: |
+  상품에 보이는 가격(판매가 할인 후·쿠폰 적용가·적립 예정·결제수단별·수량별)이 그 상품만 사는 주문서 금액과 1원 단위로 같은지 잰다.
+  쿠폰 적용가는 가진 쿠폰의 모든 조합을 계산기에 넣어 찾은 최저가와도 맞춘다(판매가 할인 15종 × 쿠폰 묶음 13종).
+
+axes:
+  case:
+    - coupon_price_sale_kind_by_coupon_set
+    - coupon_price_coupon_conditions
+    - coupon_price_birthday
+    - coupon_price_per_user_limit
+    - coupon_price_auto_coupons
+    - coupon_price_option_and_decimal_currency
+    - coupon_price_points_earning
+    - quote_payment_method_rows
+    - quote_quantity_rows
+    - coupon_price_extension_contribution
+    - coupon_price_masked_for_phone_inquiry
+    - checkout_preselect_setting
+    - checkout_preselect_multiple_products
+    - coupon_price_query_count
+    - standalone_quote_conditions
+    - standalone_quote_min_amount_per_product
+    - standalone_quote_default_option
+
+effects:
+  - coupon_price_equals_checkout_amount
+  - quote_points_equal_checkout_points
+  - quote_payment_row_equals_checkout
+  - quote_quantity_row_equals_checkout
+  - extension_contributes_to_quote_and_checkout
+  - phone_inquiry_hides_coupon_price
+  - checkout_preselects_best_coupons
+  - coupon_price_query_count_is_flat
+  - standalone_quote_matches_single_order
+
+test_files:
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Calculation/CouponPriceMatrixTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Calculation/StandalonePriceQuoteTest.php

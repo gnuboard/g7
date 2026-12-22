@@ -84,6 +84,15 @@ interface ProductCardProps {
         sale_discount_amount_formatted?: string | null;
         multi_currency_sale_discount_amount?: Record<string, CurrencyPrice> | null;
         multi_currency_sale_price?: Record<string, CurrencyPrice> | null;
+        /** 할인 전 금액 — 기본 옵션 추가금을 더한 판매가. 옛 응답에는 없다 */
+        base_price?: number | null;
+        base_price_formatted?: string | null;
+        multi_currency_base_price?: Record<string, CurrencyPrice> | null;
+        /** 가진 쿠폰·자동 적용 쿠폰을 가장 유리하게 쓴 1개 금액과 그 할인액. 옛 응답에는 없다 */
+        coupon_price?: number | null;
+        coupon_price_formatted?: string | null;
+        multi_currency_coupon_price?: Record<string, CurrencyPrice> | null;
+        coupon_discount_amount?: number | null;
         /** 적용된 판매가 할인 배지 */
         sale_badges?: SaleBadge[] | null;
         /** 등급 전용 상품이면 그 정보, 아니면 null */
@@ -121,6 +130,24 @@ interface ProductCardProps {
        */
     editorAttrs?: EditorAttrs;
 }
+/**
+ * 판매가 자리에 기본 옵션의 추가금을 더한 금액(`base_price`)을 넣은 상품을 만듭니다.
+ *
+ * 카드 가격은 기본 옵션 1개를 살 때의 금액이다. 추가금이 없거나 옛 응답이면 상품을 그대로 돌려준다. 정가 할인율은 바뀐
+ * 판매가 기준으로 다시 잰다(정가보다 비싸지면 정가 할인으로 보이지 않는다).
+ *
+ * @param product 카드 상품
+ * @returns 가격 표시에 쓸 상품
+ */
+export declare const withDefaultOptionPrice: <T extends ProductCardProps["product"]>(product: T) => T;
+/**
+ * 쿠폰을 쓰면 더 싸지는 상품의 쿠폰 적용가 표기.
+ *
+ * @param product 카드 상품
+ * @param currency 선택 통화 코드
+ * @returns 표기 (쿠폰 할인이 없거나 가격을 보이지 않는 상품이면 null)
+ */
+export declare const couponPriceText: (product: ProductCardProps["product"], currency: string) => string | null;
 /**
  * 카드 가격 줄의 판매가 할인 판정.
  *

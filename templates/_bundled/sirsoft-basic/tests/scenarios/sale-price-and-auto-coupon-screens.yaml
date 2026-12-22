@@ -5,6 +5,16 @@ description: |
 
 axes:
   case:
+    - detail_price_layout_01
+    - detail_price_layout_02
+    - detail_price_layout_03
+    - detail_price_layout_04
+    - detail_price_layout_05
+    - detail_price_layout_06
+    - detail_price_layout_07
+    - detail_price_layout_08
+    - detail_price_layout_09
+    - detail_price_layout_10
     # checkout-auto-coupons.test.ts
     - checkout_auto_coupons_screen_01
     - checkout_auto_coupons_screen_02
@@ -21,6 +31,14 @@ axes:
     - checkout_auto_coupons_screen_13
     - checkout_auto_coupons_screen_14
     # ProductCard.salePrice.test.tsx
+    - detail_coupon_price_01
+    - detail_coupon_price_02
+    - detail_coupon_price_03
+    - detail_default_option_price_01
+    - checkout_preselected_notice_01
+    - product_card_coupon_price_01
+    - product_card_coupon_price_02
+    - product_card_coupon_price_03
     - product_card_sale_price_01
     - product_card_sale_price_02
     - product_card_sale_price_03
@@ -75,6 +93,16 @@ axes:
     - sale_user_screens_next_sale_after_ended
 
 effects:
+  - detail_price_layout_01
+  - detail_price_layout_02
+  - detail_price_layout_03
+  - detail_price_layout_04
+  - detail_price_layout_05
+  - detail_price_layout_06
+  - detail_price_layout_07
+  - detail_price_layout_08
+  - detail_price_layout_09
+  - detail_price_layout_10
   # checkout-auto-coupons.test.ts
   # 회원 전용 조건 없이 자동 쿠폰이 있으면 묶음이 보인다 — 비회원도 받는다
   - checkout_auto_coupons_screen_01
@@ -106,6 +134,14 @@ effects:
   - checkout_auto_coupons_screen_14
   # ProductCard.salePrice.test.tsx
   # sale_price 가 없으면(옛 응답) 종전 정가 할인 판정 그대로
+  - detail_coupon_price_01
+  - detail_coupon_price_02
+  - detail_coupon_price_03
+  - detail_default_option_price_01
+  - checkout_preselected_notice_01
+  - product_card_coupon_price_01
+  - product_card_coupon_price_02
+  - product_card_coupon_price_03
   - product_card_sale_price_01
   # sale_price 가 판매가와 같으면 할인 없음
   - product_card_sale_price_02
@@ -195,6 +231,8 @@ effects:
   - sale_user_screens_product_switch_subscription
 
 test_files:
+  - templates/_bundled/sirsoft-basic/src/__tests__/layouts/couponBenefitPrice.test.ts
+  - templates/_bundled/sirsoft-basic/__tests__/layouts/shop-product-detail-price-responsive.test.tsx
   - templates/_bundled/sirsoft-basic/__tests__/layouts/checkout-auto-coupons.test.ts
   - templates/_bundled/sirsoft-basic/src/components/composite/__tests__/ProductCard.salePrice.test.tsx
   - templates/_bundled/sirsoft-basic/src/components/composite/__tests__/SaleCountdown.test.tsx

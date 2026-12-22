@@ -888,7 +888,16 @@
     "timesale_sold_out": "セール数量は完売しました",
     "timesale_remaining": "残り数量 {{count}}",
     "payment_method_discount": "{{method}}で決済すると{{amount}}追加割引",
-    "amount_off": "{{amount}}割引"
+    "amount_off": "{{amount}}割引",
+    "coupon_price": "クーポン適用価格",
+    "coupon_price_badge": "クーポン価格 {{price}}",
+    "coupon_applied_auto": "自動適用",
+    "coupon_price_note": "1個購入時の価格です。クーポンの上限と割引条件は注文書で再確認します。",
+    "points_earning": "獲得予定ポイント",
+    "payment_price": "{{method}}でのお支払い時",
+    "quantity_price": "{{count}}個購入時",
+    "quantity_price_value": "1個あたり{{unit}}（合計{{total}}）",
+    "coupons_preselected": "割引が最も大きいクーポンを選択しました。別のクーポンに変更できます。"
   },
   "time_sales": {
     "title": "タイムセール",

@@ -407,4 +407,24 @@ class CouponIssueRepository implements CouponIssueRepositoryInterface
 
         return CouponIssue::query()->whereIn('id', $issueIds)->update(['order_id' => $orderId]);
     }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function getUserUsedCountsByCoupon(int $userId, array $couponIds): array
+    {
+        if ($couponIds === []) {
+            return [];
+        }
+
+        return $this->model
+            ->where('user_id', $userId)
+            ->whereIn('coupon_id', $couponIds)
+            ->whereNotNull('used_at')
+            ->groupBy('coupon_id')
+            ->selectRaw('coupon_id, COUNT(*) as used_count')
+            ->pluck('used_count', 'coupon_id')
+            ->map(fn ($count) => (int) $count)
+            ->all();
+    }
 }

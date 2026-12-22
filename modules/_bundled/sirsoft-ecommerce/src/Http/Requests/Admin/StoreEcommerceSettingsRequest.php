@@ -678,6 +678,7 @@ class StoreEcommerceSettingsRequest extends FormRequest
             'promotion.coupon_expiry_notification_enabled' => ['nullable', 'boolean'],
             // 판매가 할인끼리 겹칠 때: stack(차례로 누적), best_one(가장 유리한 하나)
             'promotion.sale_discount_stack_policy' => ['sometimes', 'string', 'in:stack,best_one'],
+            'promotion.preselect_best_coupons' => ['sometimes', 'boolean'],
             'promotion.coupon_expiry_notification_days_before' => ['nullable', 'integer', 'min:'.config('sirsoft-ecommerce.limits.coupon_expiry_notification_days_before_min', 1), 'max:'.config('sirsoft-ecommerce.limits.coupon_expiry_notification_days_before_max', 30)],
 
             // mileage 섹션
@@ -789,6 +790,7 @@ class StoreEcommerceSettingsRequest extends FormRequest
             // 7.1.6 에 더한 칸 — 키별로 명시해 오류 문구에 필드 키가 노출되지 않게 한다
             'basic_info.hosting_provider' => __('sirsoft-ecommerce::validation.settings_attributes.hosting_provider'),
             'promotion.sale_discount_stack_policy' => __('sirsoft-ecommerce::validation.settings_attributes.sale_discount_stack_policy'),
+            'promotion.preselect_best_coupons' => __('sirsoft-ecommerce::validation.settings_attributes.preselect_best_coupons'),
             // 1.4.3
             'product_display.related_fill_mode' => __('sirsoft-ecommerce::validation.settings_attributes.related_fill_mode'),
             'product_display.show_view_count' => __('sirsoft-ecommerce::validation.settings_attributes.show_view_count'),

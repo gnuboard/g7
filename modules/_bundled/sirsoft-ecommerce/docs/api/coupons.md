@@ -457,6 +457,7 @@ _목록 응답: `data.data[]` 배열 항목의 필드._
 | conditions | null | `null` | 공통 할인 조건 (대상·제외·시기·주문 맥락 — 없으면 null) |
 | periodic_cycle | null | `null` | 등급 정기 지급 주기 `{type: monthly_day\|weekday\|quarter_first, day}` (정기 지급이 아니면 null) |
 | allow_on_sale_discounted | boolean | `true` | 판매가 할인(타임세일·기획전·등급)을 받은 상품에도 사용 가능 여부 (기본 true) |
+| show_in_product_price | boolean | `true` | 상품 화면의 쿠폰 적용가에 넣는지(1.5.0) |
 | is_downloaded | boolean | `true` | downloaded 여부 |
 | user_issued_count | integer | `1` | user issued 개수 (집계) |
 | coupon_id | integer | `107` | coupon 식별자 (연관 리소스 참조) |

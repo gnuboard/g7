@@ -1153,12 +1153,12 @@ describe('couponFormLayouts', () => {
         // 기본 정보는 14개: 적용대상/발급방법/발급조건(자동)/첫구매 발급시점/가입 안내/생일 항목 경고/생일 안내/
         // 발급조건(수동)/정기 지급 주기/대상 등급/자동 적용 안내/직접발급안내/쿠폰명/쿠폰설명 (안내·경고·시점·주기·등급은 조건부 직계 자식)
         // 발급 설정은 5개: 수량/기간/자동발급 「한 번만」 안내(자동일 때)/자동 적용 한도 안내/재발급(자동이 아닐 때)
-        // 사용 조건은 5개: 중복/판매가 할인 상품 허용/적용 대상/특정 상품/특정 분류
+        // 사용 조건은 6개: 중복/판매가 할인 상품 허용/상품 화면 표시(배송비 쿠폰이면 숨김)/적용 대상/특정 상품/특정 분류
         const cases: Array<[string, any, number]> = [
             ['기본 정보', basicInfoPartial, 14],
             ['혜택 설정', benefitSettingsPartial, 4],
             ['발급 설정', issueSettingsPartial, 5],
-            ['사용 조건', usageConditionsPartial, 5],
+            ['사용 조건', usageConditionsPartial, 6],
         ];
 
         // @scenario section=basic_info

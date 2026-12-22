@@ -1528,6 +1528,7 @@ return [
     // 사용자 쿠폰 조회 검증 메시지
     'settings_attributes' => [
         'sale_discount_stack_policy' => '판매가 할인 중복 정책',
+        'preselect_best_coupons' => '주문서 쿠폰 미리 선택',
         'related_fill_mode' => '관련상품 채우기',
         'show_view_count' => '고객 화면 조회수 보이기',
         'meta_exhibition_title' => '기획전 페이지 타이틀',

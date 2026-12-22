@@ -89,20 +89,23 @@ class SalePriceDiscountEngine
             }
         }
 
-        // 1. 최소 금액·수량 — 그 규칙의 대상 줄 합계(판매가 할인 전)
+        // 1. 최소 금액·수량 — 그 규칙의 대상 줄 합계(판매가 할인 전). 목록·상세 가격(quote)의 줄은 서로 다른 상품을 각각 하나만
+        // 사는 주문이라 줄마다 따로 본다 — 합치면 목록에 함께 나온 상품의 금액으로 조건이 채워진다.
+        $totalKey = fn (SaleDiscountRule $rule, int|string $lineKey): string => $rule->key().($context->isQuote() ? '@'.$lineKey : '');
         $totals = [];
         foreach ($candidates as $key => $rules) {
             $line = $lines[$key];
             foreach ($rules as $rule) {
-                $totals[$rule->key()]['amount'] = ($totals[$rule->key()]['amount'] ?? 0) + $this->base($line);
-                $totals[$rule->key()]['quantity'] = ($totals[$rule->key()]['quantity'] ?? 0) + (int) $line['quantity'];
+                $totals[$totalKey($rule, $key)]['amount'] = ($totals[$totalKey($rule, $key)]['amount'] ?? 0) + $this->base($line);
+                $totals[$totalKey($rule, $key)]['quantity'] = ($totals[$totalKey($rule, $key)]['quantity'] ?? 0) + (int) $line['quantity'];
             }
         }
         foreach ($candidates as $key => $rules) {
             $candidates[$key] = array_values(array_filter($rules, fn (SaleDiscountRule $rule) => $this->evaluator->matchesAmount(
                 $rule->conditions,
-                $totals[$rule->key()]['amount'] ?? 0,
-                (int) ($totals[$rule->key()]['quantity'] ?? 0),
+                $totals[$totalKey($rule, $key)]['amount'] ?? 0,
+                (int) ($totals[$totalKey($rule, $key)]['quantity'] ?? 0),
+                $context->reads,
             )));
         }
 
@@ -235,11 +238,13 @@ class SalePriceDiscountEngine
     {
         $productIds = array_values(array_unique(array_map(fn ($line) => (int) $line['product_id'], $lines)));
         // 공급자는 결제수단 판정을 미룬 맥락으로 부르고, 결제수단 조건 유무를 본 뒤 원래 맥락으로 거른다.
-        // 목록·상세 가격(quote)은 결제수단 조건 규칙을 넣지 않으므로 그대로 부른다.
-        $providerContext = $context->isQuote() ? $context : $context->withDeferredPaymentMethod();
+        $context->reads?->expectProducts($productIds);
         $byProduct = [];
-        foreach ($this->providers() as $provider) {
-            foreach ($provider->candidatesFor($productIds, $providerContext) as $productId => $rules) {
+        foreach ($this->providerCandidates($productIds, $context) as $candidatesByProduct) {
+            foreach ($candidatesByProduct as $productId => $rules) {
+                if (! in_array((int) $productId, $productIds, true)) {
+                    continue;
+                }
                 foreach ($rules as $rule) {
                     if ($rule instanceof SaleDiscountRule && $this->evaluator->dependsOnPaymentMethod($rule->conditions)) {
                         $dependsOnPayment = true;
@@ -263,6 +268,34 @@ class SalePriceDiscountEngine
         }
 
         return $candidates;
+    }
+
+    /**
+     * 공급자별 후보를 읽습니다 (결제수단 판정은 미룬 상태).
+     *
+     * 자료 보관함이 있으면 함께 계산할 상품 전부를 한 번에 물어 두고, 같은 맥락의 다음 계산은 그 답을 쓴다 — 목록 가격이
+     * 상품마다 계산기를 돌려도 공급자(확장 포함)는 한 번만 불린다.
+     *
+     * @param  array<int, int>  $productIds  이번 계산의 상품 ID
+     * @param  DiscountContext  $context  맥락
+     * @return array<int, array<int, array<int, SaleDiscountRule>>> 공급자 순서 → 상품 ID → 후보
+     */
+    protected function providerCandidates(array $productIds, DiscountContext $context): array
+    {
+        $deferred = $context->withDeferredPaymentMethod();
+        $ask = fn (array $ids): array => array_map(fn (SaleDiscountRuleProvider $provider) => $provider->candidatesFor($ids, $deferred), $this->providers());
+        if ($context->reads === null) {
+            return $ask($productIds);
+        }
+
+        $ids = $context->reads->expectedProductIds();
+        sort($ids);
+        $key = 'sale_candidates:'.md5(serialize([
+            $ids, $context->userId, $context->gradeId(), $context->now->getTimestamp(), $context->shippingCountry,
+            $context->device, $context->birthdayMonth, $context->currency, $context->mode, $context->guestKey,
+        ]));
+
+        return $context->reads->remember($key, fn (): array => $ask($ids));
     }
 
     /**
@@ -620,9 +653,10 @@ class SalePriceDiscountEngine
             $total = $this->money->sum(array_column($group['lines'], 2));
             $cap = $rule->maxDiscountPerOrder !== null && $rule->maxDiscountPerOrder > 0 ? $this->money->floor($rule->maxDiscountPerOrder) : null;
             if (! $snapshotMode && $context->userId !== null && $rule->maxDiscountPerMemberMonth !== null && $rule->maxDiscountPerMemberMonth > 0) {
-                $used = $this->monthUsed[$rule->key()] ??= app(DiscountUsageRepositoryInterface::class)
-                    // audit:allow datetime-display-user-timezone reason: 회원 월 한도 원장 키(기계값) — context->now 는 사이트 시간대
-                    ->activeMonthAmount($rule->kind, (int) $rule->ruleId, (int) $context->userId, $context->now->format('Y-m'));
+                // audit:allow datetime-display-user-timezone reason: 회원 월 한도 원장 키(기계값) — context->now 는 사이트 시간대
+                $period = $context->now->format('Y-m');
+                $read = fn () => app(DiscountUsageRepositoryInterface::class)->activeMonthAmount($rule->kind, (int) $rule->ruleId, (int) $context->userId, $period);
+                $used = $this->monthUsed[$rule->key()] ??= $context->reads?->remember("month_used:{$rule->key()}:{$context->userId}:{$period}", $read) ?? $read();
                 $monthLeft = max(0, $this->money->floor($rule->maxDiscountPerMemberMonth - $used));
                 $memberMonthCaps[$rule->key()] = $monthLeft;
                 $cap = $cap === null ? $monthLeft : min($cap, $monthLeft);

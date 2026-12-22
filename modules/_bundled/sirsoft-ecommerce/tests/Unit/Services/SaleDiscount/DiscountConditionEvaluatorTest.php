@@ -181,18 +181,19 @@ class DiscountConditionEvaluatorTest extends ModuleTestCase
             'birthday_month_condition_off' => [['birthday_month' => false], ['birthdayMonth' => null], true],
             'payment_not_chosen_yet' => [['payment_methods' => ['dbank']], [], false],
             'payment_plugin_id_hit' => [['payment_methods' => ['tosspayments_card']], ['paymentMethod' => 'tosspayments_card'], true],
-            'payment_in_quote_mode' => [['payment_methods' => ['dbank']], ['paymentMethod' => 'dbank', 'mode' => DiscountContext::MODE_QUOTE], false],
+            'payment_not_chosen_in_quote_mode' => [['payment_methods' => ['dbank']], ['mode' => DiscountContext::MODE_QUOTE], false],
+            'payment_given_in_quote_mode' => [['payment_methods' => ['dbank']], ['paymentMethod' => 'dbank', 'mode' => DiscountContext::MODE_QUOTE], true],
             'payment_plugin_id_miss' => [['payment_methods' => ['tosspayments_card']], ['paymentMethod' => 'kginicis_card'], false],
             'country_case_insensitive' => [['shipping_countries' => ['kr']], [], true],
             'country_miss' => [['shipping_countries' => ['US']], [], false],
             'country_unknown' => [['shipping_countries' => ['KR']], ['shippingCountry' => null], false],
-            'country_in_quote_mode' => [['shipping_countries' => ['KR']], ['mode' => DiscountContext::MODE_QUOTE], false],
+            'country_in_quote_mode' => [['shipping_countries' => ['KR']], ['mode' => DiscountContext::MODE_QUOTE], true],
             'device_hit' => [['devices' => ['mobile']], [], true],
             'device_miss' => [['devices' => ['desktop']], [], false],
             'device_unknown' => [['devices' => ['mobile']], ['device' => null], false],
-            'min_amount_excluded_in_quote' => [['min_amount' => 1000], ['mode' => DiscountContext::MODE_QUOTE], false],
+            'min_amount_left_to_engine_in_quote' => [['min_amount' => 1000], ['mode' => DiscountContext::MODE_QUOTE], true],
             'min_amount_ok_in_cart' => [['min_amount' => 1000], [], true],
-            'min_quantity_excluded_in_quote' => [['min_quantity' => 2], ['mode' => DiscountContext::MODE_QUOTE], false],
+            'min_quantity_left_to_engine_in_quote' => [['min_quantity' => 2], ['mode' => DiscountContext::MODE_QUOTE], true],
         ];
     }
 

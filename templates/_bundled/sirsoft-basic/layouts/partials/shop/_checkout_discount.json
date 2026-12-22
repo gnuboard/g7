@@ -163,6 +163,35 @@
             ]
         },
         {
+            "comment": "할인이 가장 큰 쿠폰을 미리 골라 둔 주문서 — 구매자가 쿠폰을 바꾸면 응답 값이 꺼져 안내가 사라진다",
+            "type": "basic",
+            "name": "Div",
+            "if": "{{checkoutData?.data?.coupons_preselected === true}}",
+            "props": {
+                "data-testid": "checkout-coupons-preselected",
+                "className": "mb-4 flex items-start gap-1.5 px-3 py-2 rounded-lg bg-blue-50 dark:bg-blue-900/20 text-sm text-blue-800 dark:text-blue-300"
+            },
+            "children": [
+                {
+                    "type": "basic",
+                    "name": "Icon",
+                    "props": {
+                        "name": "circle-info",
+                        "size": "sm",
+                        "className": "mt-0.5 shrink-0"
+                    }
+                },
+                {
+                    "type": "basic",
+                    "name": "Span",
+                    "props": {
+                        "className": "wrap-anywhere"
+                    },
+                    "text": "$t:shop.sale.coupons_preselected"
+                }
+            ]
+        },
+        {
             "comment": "주문 쿠폰 선택 (로그인 사용자만)",
             "type": "basic",
             "name": "Div",

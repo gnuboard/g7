@@ -5,6 +5,7 @@ description: |
 
 axes:
   case:
+    - coupon_show_in_product_price_saved
     - best_non_combinable_auto_coupon_is_applied_for_guest
     - target_grade_limits_auto_coupon_and_opt_out_removes_it
     - larger_auto_coupon_replaces_customer_coupon_in_same_slot
@@ -23,6 +24,7 @@ axes:
     - auto_apply_coupon_is_excluded_from_coupon_zone
 
 effects:
+  - coupon_show_in_product_price_saved
   - best_non_combinable_auto_coupon_is_applied_for_guest
   - target_grade_limits_auto_coupon_and_opt_out_removes_it
   - larger_auto_coupon_replaces_customer_coupon_in_same_slot

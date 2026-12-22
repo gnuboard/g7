@@ -397,6 +397,7 @@ return [
         'first_purchase_trigger_status' => '첫구매 발급 시점',
         'notify_enabled' => '발급 알림 사용',
         'notify_marketing_only' => '광고성 안내',
+        'show_in_product_price' => '상품 화면 쿠폰 적용가에 반영',
         // 공통
         'is_active' => '활성 여부',
         'is_default' => '기본값',

@@ -229,6 +229,25 @@ describe('판매가 할인 상품 허용', () => {
     });
 });
 
+describe('상품 화면 표시', () => {
+    /**
+     * @scenario case=coupon_show_in_product_price_form
+     *
+     * @effects coupon_show_in_product_price_form
+     */
+    it('체크가 boolean 으로 담기고 기본은 켜짐이며, 배송비 쿠폰에는 칸이 없다', () => {
+        const field = byId(usageConditions, 'field_show_in_product_price');
+        const box = findAll(field, (n) => n.props?.type === 'checkbox')[0];
+        expect(ev(box.props.checked, ctx({ _local: { form: {} } }))).toBe(true);
+        const s: RunState = { local: { form: { show_in_product_price: true } }, global: {} };
+        run(actionsFor(box, 'change'), s, { $event: { target: { checked: false } } });
+        expect(s.local.form.show_in_product_price).toBe(false);
+        expect((formLayout as Json).initLocal.form.show_in_product_price).toBe(true);
+        expect(ev(field.if, ctx({ _local: { form: { target_type: 'shipping_fee' } } }))).toBe(false);
+        expect(ev(field.if, ctx({ _local: { form: { target_type: 'order_amount' } } }))).toBe(true);
+    });
+});
+
 describe('쿠폰 목록 필터', () => {
     /**
      * @scenario case=coupon_auto_apply_form_screen_13

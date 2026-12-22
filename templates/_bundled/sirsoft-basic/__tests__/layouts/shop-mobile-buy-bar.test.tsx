@@ -319,6 +319,7 @@ describe('판매가 할인 상품의 가격', () => {
   const price = (product: any, _local: any, sale = true) => {
     const scope: any = { product: { data: { ...data, ...product } }, _local, _global: {}, $t };
     scope._computed = { saleActive: sale, totalAmountFormatted: '20,000원' };
+    scope._computed.regularPriceText = evaluate(show.computed.regularPriceText, scope);
     scope._computed.buyBarShowsUnitSale = evaluate(show.computed.buyBarShowsUnitSale, scope);
     return { text: evaluate(bar.props.priceText, scope), caption: evaluate(bar.props.captionText, scope) };
   };

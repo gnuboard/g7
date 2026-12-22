@@ -8328,7 +8328,7 @@ class OrderAdjustmentServiceTest extends ModuleTestCase
         $input = new CalculationInput(items: [
             new CalculationItem(productId: $productA->id, productOptionId: $optionA->id, quantity: 1),
             new CalculationItem(productId: $productB->id, productOptionId: $optionB->id, quantity: 1),
-        ]);
+        ], userId: User::factory()->create()->id); // 비회원은 적립 대상이 아니다
 
         $order = $this->createOrderFromCalculation($input);
         $originalEarnedSum = (int) $order->options->sum('subtotal_earned_points_amount');
@@ -8437,6 +8437,7 @@ class OrderAdjustmentServiceTest extends ModuleTestCase
             ],
             couponIssueIds: [$couponIssue->id],
             usePoints: 3000,
+            userId: User::factory()->create()->id, // 비회원은 적립 대상이 아니다
         );
 
         $order = $this->createOrderFromCalculation($input);

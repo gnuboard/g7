@@ -45,7 +45,7 @@
             "comment": "할인 전 금액 (취소선, 할인 있을 때)",
             "type": "basic",
             "name": "Div",
-            "if": "{{product.data?.discount_rate > 0 && !_computed.saleActive && !_computed.gradeHidden}}",
+            "if": "{{_computed.listRate > 0 && !_computed.saleActive && !_computed.gradeHidden}}",
             "props": {
                 "className": "mb-1"
             },
@@ -64,7 +64,7 @@
             "comment": "할인율 + 판매가 (할인 있을 때)",
             "type": "basic",
             "name": "Div",
-            "if": "{{product.data?.discount_rate > 0 && !_computed.saleActive && !_computed.gradeHidden}}",
+            "if": "{{_computed.listRate > 0 && !_computed.saleActive && !_computed.gradeHidden}}",
             "props": {
                 "className": "flex items-center gap-2"
             },
@@ -75,7 +75,7 @@
                     "props": {
                         "className": "text-lg font-bold text-red-600 dark:text-red-400"
                     },
-                    "text": "{{product.data?.discount_rate}}%"
+                    "text": "{{_computed.listRate}}%"
                 },
                 {
                     "type": "basic",
@@ -83,7 +83,7 @@
                     "props": {
                         "className": "text-xl font-bold text-gray-900 dark:text-white"
                     },
-                    "text": "{{product.data?.multi_currency_selling_price?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? product.data?.selling_price_formatted}}"
+                    "text": "{{_computed.regularPriceText}}"
                 }
             ]
         },
@@ -91,11 +91,15 @@
             "comment": "판매가 (할인 없을 때)",
             "type": "basic",
             "name": "Div",
-            "if": "{{!_computed.isPhoneInquiry && !_computed.saleActive && !_computed.gradeHidden && (!product.data?.discount_rate || product.data?.discount_rate <= 0)}}",
+            "if": "{{!_computed.isPhoneInquiry && !_computed.saleActive && !_computed.gradeHidden && _computed.listRate <= 0}}",
             "props": {
                 "className": "text-xl font-bold text-gray-900 dark:text-white"
             },
-            "text": "{{product.data?.multi_currency_selling_price?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? product.data?.selling_price_formatted}}"
+            "text": "{{_computed.regularPriceText}}"
+        },
+        {
+            "comment": "쿠폰 적용가·적립 예정·결제수단별·수량별 금액",
+            "partial": "partials/shop/detail/_benefit_price.json"
         },
         {
             "comment": "면세·영세 상품 표시 — 모든 옵션이 같은 과세 종류일 때만 가격 옆에 보인다. 옵션마다 다르면 고른 항목에 보인다 (좁은 화면)",

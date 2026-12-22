@@ -6,7 +6,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render } from '@testing-library/react';
-import ProductCard, { resolveSalePricing } from '../ProductCard';
+import ProductCard, { resolveSalePricing, withDefaultOptionPrice } from '../ProductCard';
 
 const BASE = {
   id: 1,
@@ -245,5 +245,46 @@ describe('정액 할인 표기', () => {
   it('율 할인(rate)은 종전대로 율을 보인다', () => {
     const { container } = draw({ sale_price: 9000, sale_price_formatted: '9,000원', sale_discount_rate: 10, sale_discount_display: 'rate' });
     expect(container.querySelector('[data-price-rate]')?.textContent).toBe('10%');
+  });
+});
+
+describe('ProductCard 쿠폰 적용가·기본 옵션 가격', () => {
+  /**
+   * @scenario case=product_card_coupon_price_01
+   *
+   * @effects product_card_coupon_price_01
+   */
+  it('쿠폰 할인이 있으면 배지가 보이고 본 가격은 판매가 할인 후 가격 그대로다', () => {
+    const { container } = draw({ sale_price: 8000, sale_price_formatted: '8,000원', base_price: 10000, base_price_formatted: '10,000원', coupon_price: 7000, coupon_price_formatted: '7,000원', coupon_discount_amount: 1000 });
+    expect(container.querySelector('[data-price-main]')?.textContent).toBe('8,000원');
+    expect(container.querySelector('[data-price-strike]')?.textContent).toBe('10,000원');
+    expect(container.querySelector('[data-coupon-price]')?.textContent).toContain('7,000원');
+  });
+
+  /**
+   * @scenario case=product_card_coupon_price_02
+   *
+   * @effects product_card_coupon_price_02
+   */
+  it('쿠폰 할인이 없거나 옛 응답이거나 전화 문의 상품이면 배지가 없다', () => {
+    for (const extra of [{}, { coupon_price: 10000, coupon_price_formatted: '10,000원', coupon_discount_amount: 0 }, { is_phone_inquiry: true, coupon_price_formatted: '7,000원', coupon_discount_amount: 3000 }]) {
+      const { container } = draw(extra);
+      expect(container.querySelector('[data-coupon-price]')).toBeNull();
+      cleanup();
+    }
+  });
+
+  /**
+   * @scenario case=product_card_coupon_price_03
+   *
+   * @effects product_card_coupon_price_03
+   */
+  it('기본 옵션 추가금이 있으면 그 금액이 판매가 자리에 오고 정가 할인율을 다시 잰다', () => {
+    const { container } = draw({ base_price: 12000, base_price_formatted: '12,000원', sale_price: 12000 });
+    expect(container.querySelector('[data-price-main]')?.textContent).toBe('12,000원');
+    const priced = withDefaultOptionPrice({ ...BASE, list_price: 15000, discount_rate: 33, base_price: 12000 } as never) as Record<string, unknown>;
+    expect([priced.selling_price, priced.discount_rate]).toEqual([12000, 20]);
+    expect((withDefaultOptionPrice({ ...BASE, list_price: 11000, discount_rate: 9, base_price: 12000 } as never) as Record<string, unknown>).discount_rate).toBe(0);
+    expect(withDefaultOptionPrice(BASE as never)).toBe(BASE);
   });
 });

@@ -627,7 +627,8 @@
             "birthday_field_key": null,
             "coupon_expiry_notification_enabled": true,
             "coupon_expiry_notification_days_before": 7,
-            "sale_discount_stack_policy": "stack"
+            "sale_discount_stack_policy": "stack",
+            "preselect_best_coupons": true
         },
         "member_grade": {
             "amount_basis": "discounted",
@@ -911,6 +912,9 @@
                     "expose": false
                 },
                 "sale_discount_stack_policy": {
+                    "expose": false
+                },
+                "preselect_best_coupons": {
                     "expose": false
                 }
             }

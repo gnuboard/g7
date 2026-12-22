@@ -88,4 +88,24 @@ class AutoApplyCouponAdminTest extends ModuleTestCase
         $this->actingAs($admin)->postJson(self::URL, $this->payload($periodic + ['periodic_cycle' => ['type' => 'monthly_day', 'day' => 1]]))
             ->assertCreated();
     }
+
+    /**
+     * 「상품 화면 표시」를 끄면 저장·응답에 남고, 보내지 않으면 켜짐이 기본이다.
+     *
+     * @scenario case=coupon_show_in_product_price_saved
+     *
+     * @effects coupon_show_in_product_price_saved
+     *
+     * @return void 반환값 없음
+     */
+    public function test_show_in_product_price_is_saved_and_defaults_to_on(): void
+    {
+        $admin = $this->createAdminUser(['sirsoft-ecommerce.promotion-coupon.read', 'sirsoft-ecommerce.promotion-coupon.create', 'sirsoft-ecommerce.promotion-coupon.auto-apply']);
+        $off = $this->actingAs($admin)->postJson(self::URL, $this->payload(['show_in_product_price' => 'false']))->assertCreated();
+        $this->assertFalse($off->json('data.show_in_product_price'));
+        $this->assertFalse(Coupon::findOrFail($off->json('data.id'))->show_in_product_price);
+
+        $default = $this->actingAs($admin)->postJson(self::URL, $this->payload([]))->assertCreated();
+        $this->assertTrue($default->json('data.show_in_product_price'));
+    }
 }

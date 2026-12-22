@@ -91,6 +91,7 @@ _목록 응답: `data.data[]` 배열 항목의 필드 + `data.pagination`._
 | target_grade_ids | integer[] | `[]` | 대상 등급 ID(1.5.0, 비면 모든 회원·비회원) |
 | conditions | object\|null | `null` | 공통 사용 조건(1.5.0) |
 | allow_on_sale_discounted | boolean | `true` | 판매가 할인 상품에도 쓸 수 있는지(1.5.0) |
+| show_in_product_price | boolean | `true` | 상품 화면의 쿠폰 적용가에 넣는지(1.5.0) |
 | periodic_cycle | object\|null | `null` | 등급 정기 지급 주기(1.5.0) |
 | issue_status_label | string | `발급중` | `issue_status` 값의 사람이 읽는 라벨 (현지화/Enum 파생) |
 | issue_status_badge_color | string | `blue` | `issue_status` 배지 색상 (발급중=blue, 발급중단=orange) |
@@ -219,6 +220,7 @@ HTTP/1.1 200
 | target_grade_ids | body | integer[] | 아니오 | 최대 20개, 회원 등급 ID | 대상 등급(1.5.0). 비우면 `null` = 모든 회원·비회원. 다운로드·사용·자동 적용 판정에 쓴다 |
 | conditions | body | object | 아니오 | — | 공통 사용 조건(1.5.0) — 자동 적용·일반 쿠폰 모두 주문이 이 조건에 맞을 때만 쓴다 |
 | allow_on_sale_discounted | body | boolean | 아니오 | — | 판매가 할인(타임세일·기획전·등급)이 걸린 상품에도 쓸 수 있는지(1.5.0, 기본 true). false 면 그 줄에 상품쿠폰이 붙지 않는다 |
+| show_in_product_price | body | boolean | 아니오 | — | 상품 화면의 쿠폰 적용가에 넣을지(1.5.0, 기본 true). false 여도 주문서에서는 쓸 수 있다 |
 | periodic_cycle | body | object | 아니오 | — | 등급 정기 지급 주기(1.5.0). `type` = `monthly_day`(매월 `day` 일, 1~31) · `weekday`(매주 `day` 요일, 1~7) · `quarter_first`(분기 첫날, `day` 불필요) |
 | first_purchase_trigger_status | body | string | 아니오 | `payment_complete`, `preparing`, `shipping`, `delivered`, `confirmed` | 첫구매 쿠폰의 발급 시점 주문 상태(1.4.1). `issue_condition=first_purchase` 일 때만 의미가 있고, 등록에서 비우면 `confirmed` 로 채운다. 다른 조건이면 null 로 바뀐다 |
 | notify_enabled | body | boolean | 아니오 | — | 발급 알림 사용(1.4.1). 켜면 이 쿠폰 전용 알림 종류 `coupon_issued.{id}` 를 만든다. `issue_method=download` 면 false 로 바뀐다. 문자열 `"true"`/`"1"` 도 수용 |
@@ -345,6 +347,7 @@ _단건 응답: `data` 객체의 필드 (생성된 쿠폰 = `CouponResource`, �
 | target_grade_ids | integer[] | `[]` | 대상 등급 ID(1.5.0, 비면 모든 회원·비회원) |
 | conditions | object\|null | `null` | 공통 사용 조건(1.5.0) |
 | allow_on_sale_discounted | boolean | `true` | 판매가 할인 상품에도 쓸 수 있는지(1.5.0) |
+| show_in_product_price | boolean | `true` | 상품 화면의 쿠폰 적용가에 넣는지(1.5.0) |
 | periodic_cycle | object\|null | `null` | 등급 정기 지급 주기(1.5.0) |
 | issue_status_label | string | `발급중` | `issue_status` 의 다국어 라벨 |
 | issue_status_badge_color | string | `blue` | `issue_status` 배지 색상 (발급중=blue, 발급중단=orange) |
@@ -690,6 +693,7 @@ _예시는 대표 필드만 발췌한 축약본입니다. 전체 필드는 생�
 | target_grade_ids | body | integer[] | 아니오 | 최대 20개, 회원 등급 ID | 대상 등급(1.5.0). 비우면 `null` = 모든 회원·비회원. 다운로드·사용·자동 적용 판정에 쓴다 |
 | conditions | body | object | 아니오 | — | 공통 사용 조건(1.5.0) — 자동 적용·일반 쿠폰 모두 주문이 이 조건에 맞을 때만 쓴다 |
 | allow_on_sale_discounted | body | boolean | 아니오 | — | 판매가 할인(타임세일·기획전·등급)이 걸린 상품에도 쓸 수 있는지(1.5.0, 기본 true). false 면 그 줄에 상품쿠폰이 붙지 않는다 |
+| show_in_product_price | body | boolean | 아니오 | — | 상품 화면의 쿠폰 적용가에 넣을지(1.5.0, 기본 true). false 여도 주문서에서는 쓸 수 있다 |
 | periodic_cycle | body | object | 아니오 | — | 등급 정기 지급 주기(1.5.0). `type` = `monthly_day`(매월 `day` 일, 1~31) · `weekday`(매주 `day` 요일, 1~7) · `quarter_first`(분기 첫날, `day` 불필요) |
 | first_purchase_trigger_status | body | string | 아니오 | `payment_complete`, `preparing`, `shipping`, `delivered`, `confirmed` | 첫구매 쿠폰의 발급 시점 주문 상태(1.4.1). `issue_condition=first_purchase` 일 때만 의미가 있고, 등록에서 비우면 `confirmed` 로 채운다. 다른 조건이면 null 로 바뀐다 |
 | notify_enabled | body | boolean | 아니오 | — | 발급 알림 사용(1.4.1). 켜면 이 쿠폰 전용 알림 종류 `coupon_issued.{id}` 를 만든다. `issue_method=download` 면 false 로 바뀐다. 문자열 `"true"`/`"1"` 도 수용 |
@@ -816,6 +820,7 @@ _단건 응답: `data` 객체의 필드 (수정된 쿠폰 = `CouponResource`, �
 | target_grade_ids | integer[] | `[]` | 대상 등급 ID(1.5.0, 비면 모든 회원·비회원) |
 | conditions | object\|null | `null` | 공통 사용 조건(1.5.0) |
 | allow_on_sale_discounted | boolean | `true` | 판매가 할인 상품에도 쓸 수 있는지(1.5.0) |
+| show_in_product_price | boolean | `true` | 상품 화면의 쿠폰 적용가에 넣는지(1.5.0) |
 | periodic_cycle | object\|null | `null` | 등급 정기 지급 주기(1.5.0) |
 | issue_status_label | string | `발급중` | `issue_status` 의 다국어 라벨 |
 | issue_status_badge_color | string | `blue` | `issue_status` 배지 색상 |

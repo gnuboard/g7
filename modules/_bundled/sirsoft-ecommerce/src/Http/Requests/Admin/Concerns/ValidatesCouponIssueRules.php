@@ -62,10 +62,12 @@ trait ValidatesCouponIssueRules
             $merge['notify_enabled'] = false;
         }
 
-        if ($this->has('allow_on_sale_discounted')) {
-            $normalized = filter_var($this->input('allow_on_sale_discounted'), FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
-            if ($normalized !== null) {
-                $merge['allow_on_sale_discounted'] = $normalized;
+        foreach (['allow_on_sale_discounted', 'show_in_product_price'] as $flag) {
+            if ($this->has($flag)) {
+                $normalized = filter_var($this->input($flag), FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
+                if ($normalized !== null) {
+                    $merge[$flag] = $normalized;
+                }
             }
         }
         // 대상 등급을 비우면 null (= 모든 회원·비회원)
@@ -99,6 +101,8 @@ trait ValidatesCouponIssueRules
             'target_grade_ids' => 'nullable|array|max:20',
             'target_grade_ids.*' => ['integer', \Illuminate\Validation\Rule::exists(\Modules\Sirsoft\Ecommerce\Models\MemberGrade::class, 'id')],
             'allow_on_sale_discounted' => 'sometimes|boolean',
+            // 상품 화면의 쿠폰 적용가에 넣을지
+            'show_in_product_price' => 'sometimes|boolean',
             'periodic_cycle' => 'nullable|array',
             'periodic_cycle.type' => 'nullable|string|in:monthly_day,weekday,quarter_first',
             'periodic_cycle.day' => 'nullable|integer|min:1|max:31',

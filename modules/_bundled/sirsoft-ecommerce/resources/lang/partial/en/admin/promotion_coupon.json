@@ -321,7 +321,8 @@
       "total_use_limit": "Total usage limit",
       "apply_period": "Apply period",
       "per_user_use_limit": "Usage limit per member",
-      "allow_on_sale_discounted": "Sale-discounted products"
+      "allow_on_sale_discounted": "Sale-discounted products",
+      "show_in_product_price": "Show on product pages"
     },
     "option": {
       "target_type_product_amount": "Product Amount",
@@ -399,7 +400,8 @@
       "max_discount_unlimited": "Leave blank for no limit. Applies to both rate and fixed discounts.",
       "auto_apply_guide": "Auto-apply coupons are attached to matching checkouts automatically during the apply period, without being issued. Customers can turn them off at checkout, and they do not appear in the coupon zone or coupon box.",
       "auto_apply_limit": "Auto-apply coupons are not issued, so the quantity works as the total usage limit, the period as the apply period, and the reissue limit as the usage limit per member. Guests get it once per order.",
-      "allow_on_sale_discounted": "Allow this coupon on products with a time sale, exhibition or grade discount"
+      "allow_on_sale_discounted": "Allow this coupon on products with a time sale, exhibition or grade discount",
+      "show_in_product_price": "Include this coupon in the coupon price on product lists and product pages. It can still be used at checkout when off"
     },
     "search": {
       "products": "Product Search",

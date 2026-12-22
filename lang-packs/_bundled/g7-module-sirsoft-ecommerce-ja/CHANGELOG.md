@@ -14,6 +14,7 @@
 - 회원등급 삭제 창의 쿠폰 발급중단 경고(`admin.member_grade.delete.coupons_stop_notice`), 산정 창의 큐 워커 없음 안내(`admin.member_grade.evaluate.worker_missing`), 기획전 할인 저장 전 확인 문구 3종(`admin.exhibition.discount.confirm_drop_rows`·`confirm_all_empty`·`confirm_save_anyway`)의 일본어 번역을 추가했습니다.
 - 타임세일 소진 시 처리 선택지 「一覧から非表示」·「通常価格で販売」와 그 안내 문구(`admin.time_sale.form.hint.sold_out_action`)의 일본어 번역을 추가했습니다.
 - 회원등급 「지금 산정」 창의 산정 제외 안내(`admin.member_grade.evaluate.excluded` — 활성이 아닌 회원은 산정하지 않고 지금 등급을 유지한다는 문구), 자동 구매확정을 켤 때 여러 번의 실행에 나눠 처리된다는 미리보기 문구(`admin.settings.order_settings.auto_confirm.preview_batched`), 미수납 청구액이 남은 클레임을 완료할 수 없다는 응답(`exceptions.claim_completion_payment_outstanding`)의 일본어 번역을 추가했습니다.
+- 쿠폰의 「상품 화면 표시」 칸과 환경설정의 「주문서에서 쿠폰 미리 선택」, 그 검증·활동 로그 문구의 일본어 번역을 추가했습니다.
 
 ### Changed
 

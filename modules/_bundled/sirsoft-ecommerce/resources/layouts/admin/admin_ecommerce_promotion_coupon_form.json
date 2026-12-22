@@ -25,6 +25,7 @@
                 "form.target_grade_ids": "{{data.target_grade_ids ?? []}}",
                 "form.discount_max_amount": "{{Number(data.discount_max_amount) > 0 ? data.discount_max_amount : null}}",
                 "form.allow_on_sale_discounted": "{{data.allow_on_sale_discounted !== false}}",
+                "form.show_in_product_price": "{{data.show_in_product_price !== false}}",
                 "issue_quantity_type": "{{data.total_quantity != null ? 'limited' : 'unlimited'}}",
                 "issue_period_type": "{{(data.issue_from != null || data.issue_to != null) ? 'limited' : 'unlimited'}}",
                 "reissue_type": "{{data.per_user_limit > 0 ? 'limited' : 'unlimited'}}"
@@ -335,6 +336,7 @@
             "periodic_cycle": null,
             "conditions": null,
             "allow_on_sale_discounted": true,
+            "show_in_product_price": true,
             "issue_status": "issuing",
             "products": [],
             "categories": []
@@ -591,7 +593,7 @@
                                                         "auth_mode": "required",
                                                         "params": {
                                                             "method": "{{route.id ? 'PUT' : 'POST'}}",
-                                                            "body": "{{(() => { const f = _local.form ?? {}; const isAutoApply = f.issue_method === 'auto_apply'; const isDownload = f.issue_method === 'download'; const isGrade = f.issue_method === 'auto' && (f.issue_condition === 'grade_periodic' || f.issue_condition === 'grade_promotion'); return Object.assign({}, f, { target_grade_ids: (isAutoApply || isDownload || isGrade) ? (f.target_grade_ids ?? []).map(Number) : [], periodic_cycle: (f.issue_method === 'auto' && f.issue_condition === 'grade_periodic') ? (f.periodic_cycle ?? null) : null, conditions: f.conditions ?? null, allow_on_sale_discounted: f.allow_on_sale_discounted !== false }, isAutoApply ? { valid_type: 'period', valid_from: null, valid_to: null, valid_days: null, notify_enabled: false } : {}); })()}}"
+                                                            "body": "{{(() => { const f = _local.form ?? {}; const isAutoApply = f.issue_method === 'auto_apply'; const isDownload = f.issue_method === 'download'; const isGrade = f.issue_method === 'auto' && (f.issue_condition === 'grade_periodic' || f.issue_condition === 'grade_promotion'); return Object.assign({}, f, { target_grade_ids: (isAutoApply || isDownload || isGrade) ? (f.target_grade_ids ?? []).map(Number) : [], periodic_cycle: (f.issue_method === 'auto' && f.issue_condition === 'grade_periodic') ? (f.periodic_cycle ?? null) : null, conditions: f.conditions ?? null, allow_on_sale_discounted: f.allow_on_sale_discounted !== false, show_in_product_price: f.show_in_product_price !== false }, isAutoApply ? { valid_type: 'period', valid_from: null, valid_to: null, valid_days: null, notify_enabled: false } : {}); })()}}"
                                                         },
                                                         "onSuccess": [
                                                             {

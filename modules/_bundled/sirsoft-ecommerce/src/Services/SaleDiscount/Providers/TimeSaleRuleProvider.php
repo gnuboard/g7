@@ -54,7 +54,7 @@ class TimeSaleRuleProvider implements SaleDiscountRuleProvider
             return [];
         }
 
-        $facts = $this->evaluator->loadFacts($rows->pluck('product_id')->all());
+        $facts = $this->evaluator->loadFacts($rows->pluck('product_id')->all(), $context->reads);
         $soldOut = $this->soldOutProducts($rows);
         $candidates = [];
         foreach ($rows as $row) {

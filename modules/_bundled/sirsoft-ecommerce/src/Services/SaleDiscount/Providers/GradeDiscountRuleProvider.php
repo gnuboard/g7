@@ -50,7 +50,7 @@ class GradeDiscountRuleProvider implements SaleDiscountRuleProvider
         }
 
         $excluded = $this->sources->excludedFromGradeDiscount($productIds);
-        $facts = $this->evaluator->loadFacts($productIds);
+        $facts = $this->evaluator->loadFacts($productIds, $context->reads);
         $candidates = [];
         foreach ($rules as $rule) {
             $conditions = is_array($rule->conditions) ? $rule->conditions : null;

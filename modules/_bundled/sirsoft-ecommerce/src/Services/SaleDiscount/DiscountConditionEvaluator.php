@@ -5,6 +5,7 @@ namespace Modules\Sirsoft\Ecommerce\Services\SaleDiscount;
 use Carbon\CarbonImmutable;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ExhibitionRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\SaleDiscountSourceRepositoryInterface;
+use Modules\Sirsoft\Ecommerce\Services\Calculation\CalculationReads;
 use Modules\Sirsoft\Ecommerce\Support\BaseMoney;
 
 /**
@@ -126,8 +127,8 @@ class DiscountConditionEvaluator
     /**
      * 주문 맥락 조건(생일 달·결제수단·배송 국가·기기)을 판정합니다.
      *
-     * 목록·상세 가격(quote)에서는 결제수단·배송 국가 조건이 있는 규칙을 넣지 않는다 — 판정할 수 없다.
-     * 결제수단을 고르기 전(null)에는 결제수단 조건이 불충족이다(4-H-4).
+     * 목록·상세 가격(quote)은 그 상품 1개만 사는 주문으로 본다 — 생일 달·배송 국가·기기는 보는 사람의 값으로 판정하고,
+     * 결제수단은 아직 고르지 않았으므로 불충족이다. 결제수단을 고르기 전(null)의 주문서도 같다(4-H-4).
      *
      * @param  array<string, mixed>|null  $conditions  조건
      * @param  DiscountContext  $context  맥락
@@ -149,16 +150,12 @@ class DiscountConditionEvaluator
         }
 
         $countries = array_values(array_filter(array_map('strtoupper', (array) ($conditions['shipping_countries'] ?? []))));
-        if ($countries !== [] && ($context->isQuote() || $context->shippingCountry === null || ! in_array(strtoupper($context->shippingCountry), $countries, true))) {
+        if ($countries !== [] && ($context->shippingCountry === null || ! in_array(strtoupper($context->shippingCountry), $countries, true))) {
             return false;
         }
 
         $devices = array_values(array_filter((array) ($conditions['devices'] ?? [])));
         if ($devices !== [] && ($context->device === null || ! in_array($context->device, $devices, true))) {
-            return false;
-        }
-
-        if ($context->isQuote() && ((float) ($conditions['min_amount'] ?? 0) > 0 || (int) ($conditions['min_quantity'] ?? 0) > 0)) {
             return false;
         }
 
@@ -171,9 +168,10 @@ class DiscountConditionEvaluator
      * @param  array<string, mixed>|null  $conditions  조건
      * @param  int|float  $amount  대상 줄 소계 합
      * @param  int  $quantity  대상 줄 수량 합
+     * @param  CalculationReads|null  $reads  자료 보관함 (모자란 최소 수량을 남긴다)
      * @return bool 충족하면 true
      */
-    public function matchesAmount(?array $conditions, int|float $amount, int $quantity): bool
+    public function matchesAmount(?array $conditions, int|float $amount, int $quantity, ?CalculationReads $reads = null): bool
     {
         if (empty($conditions)) {
             return true;
@@ -183,12 +181,20 @@ class DiscountConditionEvaluator
         $amount = BaseMoney::tidy($amount);
         $minAmount = (float) ($conditions['min_amount'] ?? 0);
         $minQuantity = (int) ($conditions['min_quantity'] ?? 0);
+        if ($reads !== null) {
+            $quantity = $reads->conditionQuantity($quantity);
+            if ($minQuantity > $quantity) {
+                $reads->hintQuantity($minQuantity);
+            }
+        }
 
         return ! (($minAmount > 0 && $amount < $minAmount) || ($minQuantity > 0 && $quantity < $minQuantity));
     }
 
     /**
-     * 결제수단 조건을 판정합니다 (비면 무관, 고르기 전·목록 가격은 불충족 — 4-D-2).
+     * 결제수단 조건을 판정합니다 (비면 무관, 고르기 전은 불충족 — 4-D-2).
+     *
+     * 목록·상세 가격은 결제수단 없이 계산하므로 불충족이고, 「○○ 결제 시」 금액은 그 결제수단을 넣어 계산한다.
      *
      * @param  array<string, mixed>|null  $conditions  조건
      * @param  DiscountContext  $context  맥락
@@ -197,8 +203,11 @@ class DiscountConditionEvaluator
     public function matchesPaymentMethod(?array $conditions, DiscountContext $context): bool
     {
         $methods = array_values(array_filter((array) ($conditions['payment_methods'] ?? [])));
+        if ($methods !== []) {
+            $context->reads?->hintPaymentMethods($methods);
+        }
 
-        return $methods === [] || (! $context->isQuote() && $context->paymentMethod !== null && in_array($context->paymentMethod, $methods, true));
+        return $methods === [] || ($context->paymentMethod !== null && in_array($context->paymentMethod, $methods, true));
     }
 
     /**
@@ -216,13 +225,17 @@ class DiscountConditionEvaluator
      * 상품 사실(분류 조상 포함·브랜드·지금 붙은 라벨·진행 중 기획전·이미 할인 중)을 한 번에 모읍니다.
      *
      * @param  array<int, int>  $productIds  상품 ID
+     * @param  CalculationReads|null  $reads  이 계산의 자료 보관함 — 주면 이미 읽은 상품은 다시 읽지 않는다
      * @return array<int, array<string, mixed>> 상품 ID → 사실
      */
-    public function loadFacts(array $productIds): array
+    public function loadFacts(array $productIds, ?CalculationReads $reads = null): array
     {
         $productIds = array_values(array_unique(array_filter(array_map('intval', $productIds))));
         if ($productIds === []) {
             return [];
+        }
+        if ($reads !== null) {
+            return $reads->facts($productIds, fn (array $ids): array => $this->loadFacts($ids));
         }
 
         $facts = [];

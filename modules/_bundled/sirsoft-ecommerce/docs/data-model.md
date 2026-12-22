@@ -16,7 +16,7 @@
 | `ClaimPayment` | `ecommerce_claim_payments` | 18 | payable→?, order→Order, mileageTransactions→MileageTransaction | - |
 | `ClaimReason` | `ecommerce_claim_reasons` | 10 | creator→User, updater→User | HasUserOverrides |
 | `ContentMedia` | `ecommerce_attachments` | - | - | - |
-| `Coupon` | `ecommerce_promotion_coupons` | 29 | issues→CouponIssue, products→Product, includedProducts→Product, excludedProducts→Product, categories→Category, includedCategories→Category, 외 2개 | SoftDeletes, 검색 색인 |
+| `Coupon` | `ecommerce_promotion_coupons` | 30 | issues→CouponIssue, products→Product, includedProducts→Product, excludedProducts→Product, categories→Category, includedCategories→Category, 외 2개 | SoftDeletes, 검색 색인 |
 | `CouponIssue` | `ecommerce_promotion_coupon_issues` | 13 | coupon→Coupon, user→User, sourceOrder→Order, order→Order | - |
 | `DiscountUsage` | `ecommerce_discount_usages` | 12 | - | - |
 | `EcommerceAttachment` | `ecommerce_attachments` | 14 | - | SoftDeletes |
@@ -442,7 +442,7 @@ NULL 로 끊습니다(nullOnDelete 와 같은 결과를 명시적으로). 새 �
 ## 마이그레이션
 
 <!-- @generated:migrations START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
-마이그레이션 180개.
+마이그레이션 181개.
 
 | 파일 | 생성 테이블 | 변경 테이블 | down() |
 |---|---|---|---|
@@ -626,6 +626,7 @@ NULL 로 끊습니다(nullOnDelete 와 같은 결과를 명시적으로). 새 �
 | `2026_12_20_000019_add_fixed_discount_columns_to_ecommerce_time_sale_products_table.php` | - | `ecommerce_time_sale_products` | ✅ |
 | `2026_12_20_000020_add_discount_type_to_ecommerce_time_sale_products_table.php` | - | `ecommerce_time_sale_products` | ✅ |
 | `2026_12_21_000001_change_price_adjustment_to_decimal_on_ecommerce_product_additional_option_values_table.php` | - | `ecommerce_product_additional_option_values` | ✅ |
+| `2026_12_22_000001_add_show_in_product_price_to_ecommerce_promotion_coupons_table.php` | - | `ecommerce_promotion_coupons` | ✅ |
 <!-- @generated:migrations END -->
 
 <!-- @intent START -->

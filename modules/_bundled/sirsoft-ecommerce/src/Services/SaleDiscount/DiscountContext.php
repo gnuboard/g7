@@ -4,6 +4,7 @@ namespace Modules\Sirsoft\Ecommerce\Services\SaleDiscount;
 
 use Carbon\CarbonImmutable;
 use Modules\Sirsoft\Ecommerce\Models\MemberGrade;
+use Modules\Sirsoft\Ecommerce\Services\Calculation\CalculationReads;
 
 /**
  * 판매가 할인 판정 맥락.
@@ -32,6 +33,7 @@ final class DiscountContext
      * @param  string  $mode  quote(목록·상세) · cart · order · snapshot
      * @param  string|null  $guestKey  비회원 1인 한도 식별 키 (주문서 이메일 소문자 해시, S15)
      * @param  bool  $deferPaymentMethod  결제수단 조건 판정을 미룸 — 후보를 모은 쪽이 결제수단 조건 유무를 알고 나서 거른다 (4-H-4)
+     * @param  CalculationReads|null  $reads  이 계산이 읽은 자료 보관함 (null 이면 그때그때 읽는다)
      */
     public function __construct(
         public readonly ?int $userId,
@@ -45,6 +47,7 @@ final class DiscountContext
         public readonly string $mode = self::MODE_CART,
         public readonly ?string $guestKey = null,
         public readonly bool $deferPaymentMethod = false,
+        public readonly ?CalculationReads $reads = null,
     ) {}
 
     /**
@@ -69,6 +72,7 @@ final class DiscountContext
             mode: $this->mode,
             guestKey: $this->guestKey,
             deferPaymentMethod: true,
+            reads: $this->reads,
         );
     }
 
@@ -91,7 +95,7 @@ final class DiscountContext
     }
 
     /**
-     * 목록·상세 가격 모드인가 — 주문 맥락 조건(최소 금액·결제수단·배송 국가)이 있는 규칙을 가격에 넣지 않는다.
+     * 목록·상세 가격 모드인가 — 줄마다 그 상품 1개만 사는 주문으로 보고 조건·한도를 판정한다.
      *
      * @return bool quote 모드면 true
      */

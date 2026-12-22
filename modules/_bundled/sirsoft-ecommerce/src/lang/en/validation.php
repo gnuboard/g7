@@ -1528,6 +1528,7 @@ return [
     // User coupon validation messages
     'settings_attributes' => [
         'sale_discount_stack_policy' => 'sale discount stacking policy',
+        'preselect_best_coupons' => 'coupon preselection at checkout',
         'related_fill_mode' => 'Related products fill mode',
         'show_view_count' => 'Show view count to customers',
         'meta_exhibition_title' => 'Exhibition Page Title',

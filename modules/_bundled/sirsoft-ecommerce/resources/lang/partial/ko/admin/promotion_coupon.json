@@ -317,7 +317,8 @@
       "total_use_limit": "전체 사용 한도",
       "apply_period": "적용 기간",
       "per_user_use_limit": "회원별 사용 한도",
-      "allow_on_sale_discounted": "판매가 할인 상품"
+      "allow_on_sale_discounted": "판매가 할인 상품",
+      "show_in_product_price": "상품 화면 표시"
     },
     "option": {
       "target_type_product_amount": "상품금액",
@@ -395,7 +396,8 @@
       "max_discount_unlimited": "비우면 무제한입니다. 정율·정액 모두에 적용됩니다.",
       "auto_apply_guide": "자동 적용 쿠폰은 발급 없이 적용 기간 동안 조건에 맞는 주문서에 저절로 붙습니다. 고객은 주문서에서 끌 수 있고, 쿠폰존·쿠폰함에는 나오지 않습니다.",
       "auto_apply_limit": "자동 적용 쿠폰은 발급하지 않으므로 수량은 전체 사용 한도, 기간은 적용 기간, 재발급 제한은 회원별 사용 한도로 쓰입니다. 비회원은 주문 1건에 한 번 적용됩니다.",
-      "allow_on_sale_discounted": "타임세일·기획전·등급 할인이 적용된 상품에도 이 쿠폰을 쓸 수 있습니다"
+      "allow_on_sale_discounted": "타임세일·기획전·등급 할인이 적용된 상품에도 이 쿠폰을 쓸 수 있습니다",
+      "show_in_product_price": "상품 목록·상세의 쿠폰 적용가에 이 쿠폰을 반영합니다. 꺼도 주문서에서는 쓸 수 있습니다"
     },
     "search": {
       "products": "상품 검색",

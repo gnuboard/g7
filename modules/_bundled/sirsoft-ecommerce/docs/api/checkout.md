@@ -103,6 +103,7 @@ _단건 응답: `data` 객체의 필드 (`CheckoutDataService::buildResponseData
 | temp_order_id | integer | `1` | 임시 주문 ID (주문 확정 시 사용) |
 | items | array | `[...]` | 주문 상품 목록 (`CheckoutItemResource` — 아래 "items[] 항목" 표) |
 | calculation | object | `{...}` | 주문 계산 결과 (`OrderCalculationResult::toArray()` — 아래 "calculation" 표) |
+| coupons_preselected | boolean | `true` | 지금 골라져 있는 쿠폰이 서버가 미리 고른 그대로인지 여부(1.5.0). 고객이 쿠폰을 바꾸면 `false` |
 | promotions | object | `{"item_coupons":{},"order_coupon_issue_id":null,"shipping_coupon_issue_id":null}` | 현재 임시 주문에 적용된 쿠폰 선택 상태 |
 | use_points | integer | `0` | 현재 사용 설정된 마일리지 포인트 |
 | shipping_address | object\|null | `{"country_code":"KR","zipcode":"06234","region":null,"city":null,"address":null}` | 배송비 계산에 사용된 배송 주소 (미전달 시 `null`) |

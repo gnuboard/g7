@@ -72,6 +72,15 @@
 | sale_badges | array | `[{"type":"timesale","label":"주말 세일","ends_at":"…"}]` | 적용된 할인 배지 — `type` 은 `timesale`·`exhibition`·`grade`(1.5.0) |
 | multi_currency_sale_price | object | `{"KRW":{"price":16000,…}}` | 통화별 할인가 맵(1.5.0) |
 | grade_restriction | object\|null | `null` | 등급 전용 상품이면 `{min_grade_name, mode, purchasable}`, 아니면 `null`(1.5.0) |
+| base_price | number | `20000` | 할인 전 금액 — 판매가에 기본 옵션 추가금을 더한 값(1.5.0). `sale_price`·`coupon_price` 도 기본 옵션 1개 기준이다 |
+| coupon_price | number | `15300` | 가진 쿠폰과 자동 적용 쿠폰을 가장 유리하게 쓴 1개 금액(1.5.0). 쓸 쿠폰이 없으면 `sale_price` 와 같다. 배송비 쿠폰과 「상품 화면 표시」를 끈 쿠폰은 넣지 않는다 |
+| coupon_discount_amount | number | `700` | `sale_price` − `coupon_price` (1.5.0) |
+| coupon_applied | array | `[{"coupon_id":3,"name":"3,000원 쿠폰","target_type":"product_amount","auto_applied":false,"discount_amount":3000}]` | 쿠폰 적용가에 쓴 쿠폰과 할인액(1.5.0) |
+| points_earning | integer | `153` | 쿠폰 적용가로 샀을 때의 적립 예정(1.5.0). 비회원은 0. `points_earning_formatted` 동반 |
+| payment_prices | array | `[{"method":"dbank","label":"무통장입금","price":18000,"discount_amount":2000}]` | 결제수단 조건 할인이 있을 때 그 결제수단으로 산 금액(1.5.0, 상품 상세에만) |
+| quantity_prices | array | `[{"quantity":3,"total":54000,"unit_price":18000,"discount_amount":6000}]` | 최소 수량 조건 할인이 있을 때 그 수량의 금액, 적은 수량부터 최대 3줄(1.5.0, 상품 상세에만) |
+
+`base_price`·`coupon_price`·`coupon_discount_amount` 와 세 배열 안의 금액에는 `_formatted` 와 `multi_currency_` 짝이 함께 실린다.
 
 상세 응답에는 `server_time`(ISO 8601, 1.5.0)도 실린다 — 타임세일 남은 시간을 셀 때 고객 기기 시계와의 차이를 보정하는 기준이다.
 

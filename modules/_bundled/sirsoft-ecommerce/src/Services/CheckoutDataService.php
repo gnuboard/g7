@@ -179,6 +179,9 @@ class CheckoutDataService
         $response['auto_coupon_opt_outs'] = $this->buildAutoCouponOptOuts($tempOrder);
         $response['auto_coupon_opt_out_ids'] = array_column($response['auto_coupon_opt_outs'], 'coupon_id');
 
+        // 가장 많이 깎이는 쿠폰을 미리 골라 두었고 구매자가 바꾸지 않았는가
+        $response['coupons_preselected'] = ($tempOrder->calculation_input['coupons_preselected'] ?? false) === true;
+
         // 구매불가 상품이 있는 경우에만 포함
         if (! empty($unavailableItems)) {
             $response['unavailable_items'] = $unavailableItems;

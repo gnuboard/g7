@@ -5974,7 +5974,9 @@ class OrderCalculationServiceTest extends ModuleTestCase
         $input = new CalculationInput(
             items: [
                 new CalculationItem(productId: $product->id, productOptionId: $option->id, quantity: 1),
-            ]
+            ],
+            // 비회원은 적립 대상이 아니다
+            userId: User::factory()->create()->id
         );
 
         // When
@@ -9757,7 +9759,8 @@ class OrderCalculationServiceTest extends ModuleTestCase
             items: [
                 new CalculationItem(productId: $product->id, productOptionId: $option->id, quantity: 2),
                 new CalculationItem(productId: $product->id, productOptionId: $option->id, quantity: 1),
-            ]
+            ],
+            userId: User::factory()->create()->id
         ));
 
         $this->assertEquals(300, $result->items[0]->pointsEarning);

@@ -141,6 +141,15 @@ interface ProductCardProps {
     sale_discount_amount_formatted?: string | null;
     multi_currency_sale_discount_amount?: Record<string, CurrencyPrice> | null;
     multi_currency_sale_price?: Record<string, CurrencyPrice> | null;
+    /** 할인 전 금액 — 기본 옵션 추가금을 더한 판매가. 옛 응답에는 없다 */
+    base_price?: number | null;
+    base_price_formatted?: string | null;
+    multi_currency_base_price?: Record<string, CurrencyPrice> | null;
+    /** 가진 쿠폰·자동 적용 쿠폰을 가장 유리하게 쓴 1개 금액과 그 할인액. 옛 응답에는 없다 */
+    coupon_price?: number | null;
+    coupon_price_formatted?: string | null;
+    multi_currency_coupon_price?: Record<string, CurrencyPrice> | null;
+    coupon_discount_amount?: number | null;
     /** 적용된 판매가 할인 배지 */
     sale_badges?: SaleBadge[] | null;
     /** 등급 전용 상품이면 그 정보, 아니면 null */
@@ -225,6 +234,41 @@ const getStarTypes = (avg: number): Array<'full' | 'half' | 'empty'> => {
     return 'empty';
   });
 };
+
+/**
+ * 판매가 자리에 기본 옵션의 추가금을 더한 금액(`base_price`)을 넣은 상품을 만듭니다.
+ *
+ * 카드 가격은 기본 옵션 1개를 살 때의 금액이다. 추가금이 없거나 옛 응답이면 상품을 그대로 돌려준다. 정가 할인율은 바뀐
+ * 판매가 기준으로 다시 잰다(정가보다 비싸지면 정가 할인으로 보이지 않는다).
+ *
+ * @param product 카드 상품
+ * @returns 가격 표시에 쓸 상품
+ */
+export const withDefaultOptionPrice = <T extends ProductCardProps['product']>(product: T): T => {
+  const base = product.base_price;
+  if (typeof base !== 'number' || base === Number(product.selling_price ?? 0)) return product;
+  const list = Number(product.list_price ?? 0);
+
+  return {
+    ...product,
+    selling_price: base,
+    selling_price_formatted: product.base_price_formatted ?? product.selling_price_formatted,
+    multi_currency_selling_price: product.multi_currency_base_price ?? undefined,
+    discount_rate: (product.discount_rate ?? 0) > 0 && list > base ? Math.round(((list - base) / list) * 100) : 0,
+  };
+};
+
+/**
+ * 쿠폰을 쓰면 더 싸지는 상품의 쿠폰 적용가 표기.
+ *
+ * @param product 카드 상품
+ * @param currency 선택 통화 코드
+ * @returns 표기 (쿠폰 할인이 없거나 가격을 보이지 않는 상품이면 null)
+ */
+export const couponPriceText = (product: ProductCardProps['product'], currency: string): string | null =>
+  product.is_phone_inquiry !== true && Number(product.coupon_discount_amount ?? 0) > 0
+    ? (product.multi_currency_coupon_price?.[currency]?.formatted ?? product.coupon_price_formatted ?? null)
+    : null;
 
 /**
  * 카드 가격 줄의 판매가 할인 판정.
@@ -449,27 +493,30 @@ const ProductCard: React.FC<ProductCardProps> = ({
   // 쿼리만 바꾸는 같은 화면 이동 뒤에도 링크 href 가 새 쿼리를 합치도록 주소를 구독한다(props 가 같아 엔진이 다시 그리지 않는다)
   useLocationSearch(preserveListQuery && !onClick);
   const preferredCurrency = usePreferredCurrency();
+  // 가격 줄은 기본 옵션 추가금을 더한 금액으로 그린다
+  const priced = withDefaultOptionPrice(product);
+  const couponPrice = couponPriceText(product, preferredCurrency);
 
   /**
    * 다중 통화 가격을 가져옵니다.
    * 선호 통화가 없으면 기본 포맷 가격을 반환합니다.
    */
   const getPrice = (field: 'selling_price' | 'list_price' | 'sale_price'): string | undefined => {
-    const multiCurrencyField = `multi_currency_${field}` as keyof typeof product;
-    const multiCurrencyData = product[multiCurrencyField] as Record<string, CurrencyPrice> | undefined;
+    const multiCurrencyField = `multi_currency_${field}` as keyof typeof priced;
+    const multiCurrencyData = priced[multiCurrencyField] as Record<string, CurrencyPrice> | undefined;
 
     if (multiCurrencyData && multiCurrencyData[preferredCurrency]) {
       return multiCurrencyData[preferredCurrency].formatted;
     }
 
-    const formattedField = `${field}_formatted` as keyof typeof product;
-    return product[formattedField] as string | undefined;
+    const formattedField = `${field}_formatted` as keyof typeof priced;
+    return priced[formattedField] as string | undefined;
   };
 
   const displayName = product.name_localized
     ?? (typeof product.name === 'string' ? product.name : '')
     ?? '';
-  const pricing = resolveSalePricing(product);
+  const pricing = resolveSalePricing(priced);
   const sellingPrice = getPrice('selling_price');
   const listPrice = getPrice('list_price');
   // 판매가 할인이 있으면 본 가격은 할인 후 단가, 취소선은 정가(없으면 판매가)
@@ -479,7 +526,7 @@ const ProductCard: React.FC<ProductCardProps> = ({
   // 취소선이 정가면 이번 할인액이 아니라 취소선과의 차이를 보인다 (Q12) — 정율 배지(resolveSalePricing)와 같은 기준이다
   const discountAmountText = pricing.hasSale && product.sale_discount_display === 'amount'
     ? (pricing.strikeBase === 'list_price'
-      ? listPriceGapText(product, preferredCurrency)
+      ? listPriceGapText(priced, preferredCurrency)
       : (product.multi_currency_sale_discount_amount?.[preferredCurrency]?.formatted ?? product.sale_discount_amount_formatted ?? null))
     : null;
   const hasDiscount = pricing.rate > 0 || !!discountAmountText;
@@ -681,6 +728,14 @@ const ProductCard: React.FC<ProductCardProps> = ({
             </Span>
           )}
         </Div>
+        {/* 쿠폰 적용가 배지 */}
+        {couponPrice && (
+          <Div className="mt-1">
+            <Span data-coupon-price="" className="inline-flex items-center max-w-full text-xs font-semibold px-1.5 py-0.5 rounded bg-orange-50 dark:bg-orange-900/30 text-orange-800 dark:text-orange-300">
+              {t('shop.sale.coupon_price_badge', { price: couponPrice })}
+            </Span>
+          </Div>
+        )}
       </Div>
     </>
   );

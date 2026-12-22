@@ -58,6 +58,7 @@ class Coupon extends Model implements FulltextSearchable
         'first_purchase_trigger_status' => ['label_key' => 'sirsoft-ecommerce::activity_log.fields.first_purchase_trigger_status', 'type' => 'enum', 'enum' => CouponFirstPurchaseTrigger::class],
         'notify_enabled' => ['label_key' => 'sirsoft-ecommerce::activity_log.fields.notify_enabled', 'type' => 'boolean'],
         'notify_marketing_only' => ['label_key' => 'sirsoft-ecommerce::activity_log.fields.notify_marketing_only', 'type' => 'boolean'],
+        'show_in_product_price' => ['label_key' => 'sirsoft-ecommerce::activity_log.fields.show_in_product_price', 'type' => 'boolean'],
     ];
 
     /** 쿠폰별 발급 알림 종류의 접두 */
@@ -94,6 +95,7 @@ class Coupon extends Model implements FulltextSearchable
         'conditions',
         'periodic_cycle',
         'allow_on_sale_discounted',
+        'show_in_product_price',
         'created_by',
     ];
 
@@ -109,6 +111,7 @@ class Coupon extends Model implements FulltextSearchable
         'first_purchase_trigger_status',
         'notify_enabled',
         'notify_marketing_only',
+        'show_in_product_price',
     ];
 
     protected $casts = [
@@ -138,6 +141,7 @@ class Coupon extends Model implements FulltextSearchable
         'conditions' => 'array',
         'periodic_cycle' => 'array',
         'allow_on_sale_discounted' => 'boolean',
+        'show_in_product_price' => 'boolean',
     ];
 
     /**

@@ -609,6 +609,7 @@ HTTP/1.1 200
 | order_settings.auto_confirm_days | body | integer | 아니오 | min 1, max 90 | 배송완료 후 자동 구매확정까지 일수(1.5.0, 기본 7) |
 | order_settings.auto_confirm_notice_days | body | integer | 아니오 | min 0, `auto_confirm_days − 1` 이하 | 자동 구매확정 예고 알림을 확정 며칠 전에 보낼지(1.5.0, 기본 2, 0 이면 예고 없음). 확정 일수 이상이면 422 |
 | promotion.sale_discount_stack_policy | body | string | 아니오 | `stack`, `best_one` | 판매가 할인(타임세일·기획전·등급)끼리 겹칠 때 — `stack` 차례로 누적(기본) / `best_one` 고객에게 가장 유리한 하나만(1.5.0) |
+| promotion.preselect_best_coupons | body | boolean | 아니오 | — | 회원이 주문서를 열 때 할인이 가장 큰 쿠폰을 미리 골라 둘지(1.5.0, 기본 true) |
 | claim | body | array | 아니오 | — | 클레임 설정 섹션 (정책 스칼라 + 사유 카탈로그 3종. 카탈로그는 DB 동기화 대상으로 분리 저장) |
 | claim.exchange_requestable_statuses | body | array | 아니오 | — | 교환을 신청할 수 있는 **주문옵션(상품) 상태** 목록. 허용 `payment_complete`·`preparing`·`shipping_ready`·`shipping`·`delivered`·`confirmed` (기본 `delivered`, `confirmed`). 키를 보내면 값이 있어야 한다(`null` 은 422) |
 | claim.return_requestable_statuses | body | array | 아니오 | — | 반품을 신청할 수 있는 **주문옵션(상품) 상태** 목록. 허용 `payment_complete`·`preparing`·`shipping_ready`·`shipping`·`delivered`·`confirmed` (기본 `delivered`, `confirmed`). 키를 보내면 값이 있어야 한다(`null` 은 422) |

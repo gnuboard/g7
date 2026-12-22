@@ -18,6 +18,7 @@
       <field name="form.target_grade_ids" value="{{data.target_grade_ids ?? []}}"/>
       <field name="form.discount_max_amount" value="{{Number(data.discount_max_amount) &gt; 0 ? data.discount_max_amount : null}}"/>
       <field name="form.allow_on_sale_discounted" value="{{data.allow_on_sale_discounted !== false}}"/>
+      <field name="form.show_in_product_price" value="{{data.show_in_product_price !== false}}"/>
       <field name="issue_quantity_type" value="{{data.total_quantity != null ? 'limited' : 'unlimited'}}"/>
       <field name="issue_period_type" value="{{(data.issue_from != null || data.issue_to != null) ? 'limited' : 'unlimited'}}"/>
       <field name="reissue_type" value="{{data.per_user_limit > 0 ? 'limited' : 'unlimited'}}"/>
@@ -185,6 +186,7 @@
       <field name="periodic_cycle" :value="null"/>
       <field name="conditions" :value="null"/>
       <field name="allow_on_sale_discounted" :value="true"/>
+      <field name="show_in_product_price" :value="true"/>
       <field name="issue_status" value="issuing"/>
       <field name="products" :value="[]"/>
       <field name="categories" :value="[]"/>
@@ -268,7 +270,7 @@
                 자동 적용이면 유효기간을 비워 서버가 적용 기간으로 채우게 하고 발급 알림을 끈다 -->
               <sequence>
                 <set-state target="_local" :isSaving="true" :errors="null"/>
-                <api-call auth_mode="required" target="{{route.id ? '/api/modules/sirsoft-ecommerce/admin/promotion-coupons/' + route.id : '/api/modules/sirsoft-ecommerce/admin/promotion-coupons'}}" method="{{route.id ? 'PUT' : 'POST'}}" body="{{(() =&gt; { const f = _local.form ?? {}; const isAutoApply = f.issue_method === 'auto_apply'; const isDownload = f.issue_method === 'download'; const isGrade = f.issue_method === 'auto' &amp;&amp; (f.issue_condition === 'grade_periodic' || f.issue_condition === 'grade_promotion'); return Object.assign({}, f, { target_grade_ids: (isAutoApply || isDownload || isGrade) ? (f.target_grade_ids ?? []).map(Number) : [], periodic_cycle: (f.issue_method === 'auto' &amp;&amp; f.issue_condition === 'grade_periodic') ? (f.periodic_cycle ?? null) : null, conditions: f.conditions ?? null, allow_on_sale_discounted: f.allow_on_sale_discounted !== false }, isAutoApply ? { valid_type: 'period', valid_from: null, valid_to: null, valid_days: null, notify_enabled: false } : {}); })()}}">
+                <api-call auth_mode="required" target="{{route.id ? '/api/modules/sirsoft-ecommerce/admin/promotion-coupons/' + route.id : '/api/modules/sirsoft-ecommerce/admin/promotion-coupons'}}" method="{{route.id ? 'PUT' : 'POST'}}" body="{{(() =&gt; { const f = _local.form ?? {}; const isAutoApply = f.issue_method === 'auto_apply'; const isDownload = f.issue_method === 'download'; const isGrade = f.issue_method === 'auto' &amp;&amp; (f.issue_condition === 'grade_periodic' || f.issue_condition === 'grade_promotion'); return Object.assign({}, f, { target_grade_ids: (isAutoApply || isDownload || isGrade) ? (f.target_grade_ids ?? []).map(Number) : [], periodic_cycle: (f.issue_method === 'auto' &amp;&amp; f.issue_condition === 'grade_periodic') ? (f.periodic_cycle ?? null) : null, conditions: f.conditions ?? null, allow_on_sale_discounted: f.allow_on_sale_discounted !== false, show_in_product_price: f.show_in_product_price !== false }, isAutoApply ? { valid_type: 'period', valid_from: null, valid_to: null, valid_days: null, notify_enabled: false } : {}); })()}}">
                   <success>
                     <set-state target="_local" :isSaving="false"/>
                     <toast type="success" message="{{route.id ? '$t:sirsoft-ecommerce.admin.promotion_coupon.messages.updated' : '$t:sirsoft-ecommerce.admin.promotion_coupon.messages.created'}}"/>

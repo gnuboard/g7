@@ -63,6 +63,7 @@ class MergeGradeAndAutoConfirmSettingsDefaults implements DataMigration
             ->addField('order_settings.auto_confirm_days', 7)
             ->addField('order_settings.auto_confirm_notice_days', 2)
             ->addField('promotion.sale_discount_stack_policy', 'stack')
+            ->addField('promotion.preselect_best_coupons', true)
             ->addCategory('member_grade', self::MEMBER_GRADE_DEFAULTS)
             ->apply();
 

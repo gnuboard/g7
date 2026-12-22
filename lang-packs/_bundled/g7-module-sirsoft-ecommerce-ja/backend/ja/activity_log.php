@@ -345,6 +345,7 @@ return [
         'first_purchase_trigger_status' => '初回購入の発行タイミング',
         'notify_enabled' => '発行通知の使用',
         'notify_marketing_only' => '広告性のお知らせ',
+        'show_in_product_price' => '商品画面のクーポン適用価格に反映',
         'website' => 'ウェブサイト',
         'is_active' => '有効化否か',
         'is_default' => 'デフォルト',

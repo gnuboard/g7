@@ -100,3 +100,23 @@ describe('프로모션 탭 — 판매가 할인 중복 정책', () => {
     }
   });
 });
+
+describe('프로모션 탭 — 주문서 쿠폰 미리 선택', () => {
+  /**
+   * @scenario case=promotion_preselect_coupons_screen
+   *
+   * @effects promotion_preselect_coupons_screen
+   */
+  it('토글이 설정 칸에 묶이고 기본은 켜짐이며, 공개하지 않고, 문구가 ko·en 에 있다', () => {
+    const toggle = findAll(byId(promotionTab, 'promotion_preselect_coupons_card'), (n) => n.name === 'Toggle')[0];
+    expect(toggle.props.name).toBe('promotion.preselect_best_coupons');
+    expect(evalExpr(toggle.props.value, { _local: { form: {} } })).toBe(true);
+    expect(evalExpr(toggle.props.value, { _local: { form: { promotion: { preselect_best_coupons: false } } } })).toBe(false);
+    const values = findAll(defaults, (n) => 'preselect_best_coupons' in n).map((n) => n.preselect_best_coupons);
+    expect(values).toContain(true);
+    expect(values).toContainEqual({ expose: false });
+    for (const lang of [koSettings, enSettings] as any[]) {
+      for (const key of ['title', 'enabled', 'enabled_hint']) expect(lang.promotion.preselect_coupons[key]).toBeTruthy();
+    }
+  });
+});

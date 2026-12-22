@@ -440,11 +440,12 @@ class ProductService
      * 등급 가격은 로그인 회원에게만 싣는다(S29) — 비회원·검색봇은 비회원 가격만.
      *
      * @param  Collection  $products  상품 컬렉션
+     * @param  bool  $withVariants  결제수단별·수량별 금액도 싣는다 (상품 상세)
      * @return void 반환값 없음
      */
-    public function attachPriceQuotes(\Illuminate\Support\Collection $products): void
+    public function attachPriceQuotes(\Illuminate\Support\Collection $products, bool $withVariants = false): void
     {
-        app(PriceQuoteService::class)->attach($products, Auth::id() !== null ? (int) Auth::id() : null);
+        app(PriceQuoteService::class)->attach($products, Auth::id() !== null ? (int) Auth::id() : null, $withVariants);
     }
 
     /**

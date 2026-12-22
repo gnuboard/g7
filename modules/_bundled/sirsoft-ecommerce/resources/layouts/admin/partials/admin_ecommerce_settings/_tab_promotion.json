@@ -243,6 +243,66 @@
             ]
         },
         {
+            "comment": "주문서 쿠폰 미리 선택 — 켜면 회원이 주문서를 열 때 가진 쿠폰 중 가장 많이 깎이는 조합을 골라 둔다",
+            "id": "promotion_preselect_coupons_card",
+            "type": "basic",
+            "name": "Div",
+            "props": {
+                "className": "ecommerce-admin-card"
+            },
+            "children": [
+                {
+                    "type": "basic",
+                    "name": "H3",
+                    "props": {
+                        "className": "ecommerce-section-heading ecommerce:mb-4"
+                    },
+                    "text": "$t:sirsoft-ecommerce.admin.settings.promotion.preselect_coupons.title"
+                },
+                {
+                    "type": "basic",
+                    "name": "Div",
+                    "props": {
+                        "className": "ecommerce-flex-between ecommerce:py-3"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Div",
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "props": {
+                                        "className": "ecommerce:block ecommerce:text-sm ecommerce:font-medium ecommerce:text-gray-900 ecommerce:dark:text-white"
+                                    },
+                                    "text": "$t:sirsoft-ecommerce.admin.settings.promotion.preselect_coupons.enabled"
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "props": {
+                                        "className": "ecommerce:block ecommerce:text-xs ecommerce-text-muted ecommerce:mt-0.5"
+                                    },
+                                    "text": "$t:sirsoft-ecommerce.admin.settings.promotion.preselect_coupons.enabled_hint"
+                                }
+                            ]
+                        },
+                        {
+                            "type": "composite",
+                            "name": "Toggle",
+                            "props": {
+                                "name": "promotion.preselect_best_coupons",
+                                "ariaLabel": "$t:sirsoft-ecommerce.admin.settings.promotion.preselect_coupons.enabled",
+                                "value": "{{_local.form?.promotion?.preselect_best_coupons ?? true}}",
+                                "disabled": "{{_computed.isReadOnly}}"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
             "comment": "판매가 할인 중복 정책 — 한 상품에 판매가 할인(타임세일·기획전·등급 상시할인)이 여럿 걸릴 때.\n      「누적」 은 타임세일 → 기획전 → 등급 순으로 앞 할인 뒤 금액에 다음 할인율을 얹고, 「가장 유리한 하나」 는 가장 큰 하나만 쓴다.\n      어느 쪽이든 「중복 적용 불가」 규칙은 단독 금액과 겨룬다 — 기본값(타임세일·기획전은 서로 배타, 등급 상시할인은 함께)은 규칙 종류별 고정값이라 안내만 한다",
             "id": "promotion_sale_discount_stack_card",
             "type": "basic",

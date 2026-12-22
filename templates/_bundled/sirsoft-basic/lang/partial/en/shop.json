@@ -901,7 +901,16 @@
     "timesale_sold_out": "The sale quantity has sold out",
     "timesale_remaining": "{{count}} left",
     "payment_method_discount": "Extra {{amount}} off when paying with {{method}}",
-    "amount_off": "{{amount}} off"
+    "amount_off": "{{amount}} off",
+    "coupon_price": "Price with coupons",
+    "coupon_price_badge": "With coupons {{price}}",
+    "coupon_applied_auto": "Automatic",
+    "coupon_price_note": "For one item. Coupon limits and discount conditions are checked again at checkout.",
+    "points_earning": "Points to earn",
+    "payment_price": "Pay with {{method}}",
+    "quantity_price": "Buy {{count}}",
+    "quantity_price_value": "{{unit}} each ({{total}} total)",
+    "coupons_preselected": "We selected the coupons with the largest discount. You can change them."
   },
   "time_sales": {
     "title": "Time Sales",

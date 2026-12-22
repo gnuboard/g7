@@ -888,7 +888,16 @@
     "timesale_sold_out": "세일 수량이 모두 팔렸어요",
     "timesale_remaining": "남은 수량 {{count}}",
     "payment_method_discount": "{{method}} 결제 시 {{amount}} 추가 할인",
-    "amount_off": "{{amount}} 할인"
+    "amount_off": "{{amount}} 할인",
+    "coupon_price": "쿠폰 적용가",
+    "coupon_price_badge": "쿠폰가 {{price}}",
+    "coupon_applied_auto": "자동 적용",
+    "coupon_price_note": "1개 구매 기준이에요. 쿠폰 한도와 할인 조건은 주문서에서 다시 확인해요.",
+    "points_earning": "적립 예정",
+    "payment_price": "{{method}} 결제 시",
+    "quantity_price": "{{count}}개 구매 시",
+    "quantity_price_value": "개당 {{unit}} (총 {{total}})",
+    "coupons_preselected": "할인이 가장 큰 쿠폰을 골라 두었어요. 다른 쿠폰으로 바꿀 수 있어요."
   },
   "time_sales": {
     "title": "타임세일",

@@ -121,6 +121,7 @@ class CouponResource extends BaseApiResource
             'target_grade_ids' => $this->target_grade_ids ?? [],
             'conditions' => $this->conditions,
             'allow_on_sale_discounted' => (bool) ($this->allow_on_sale_discounted ?? true),
+            'show_in_product_price' => (bool) ($this->show_in_product_price ?? true),
             'periodic_cycle' => $this->periodic_cycle,
             'target_scope' => $this->target_scope?->value,
             'target_scope_label' => $this->target_scope?->label(),

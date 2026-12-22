@@ -128,6 +128,59 @@
                     ]
                 },
                 {
+                    "comment": "상품 화면 표시 — 끄면 상품 목록·상세의 쿠폰 적용가 계산에서 빠진다. 주문서에서는 그대로 쓸 수 있다. 배송비 쿠폰은 상품 가격에 넣지 않으므로 칸을 숨긴다",
+                    "id": "field_show_in_product_price",
+                    "type": "composite",
+                    "name": "FormField",
+                    "if": "{{_local.form?.target_type !== 'shipping_fee'}}",
+                    "props": {
+                        "label": "$t:sirsoft-ecommerce.admin.promotion_coupon.form.field.show_in_product_price",
+                        "error": "{{_local.errors?.show_in_product_price?.[0] ?? ''}}"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Label",
+                            "props": {
+                                "className": "ecommerce:flex ecommerce:items-start ecommerce:gap-2"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Input",
+                                    "actions": [
+                                        {
+                                            "comment": "상품 화면 표시 — 켜고 끌 때마다 폼 변경 표식을 켠다",
+                                            "type": "change",
+                                            "handler": "setState",
+                                            "params": {
+                                                "target": "local",
+                                                "form.show_in_product_price": "{{$event.target.checked === true}}",
+                                                "hasChanges": true
+                                            }
+                                        }
+                                    ],
+                                    "props": {
+                                        "type": "checkbox",
+                                        "autoBinding": false,
+                                        "className": "ecommerce-checkbox ecommerce:mt-0.5",
+                                        "checked": "{{_local.form?.show_in_product_price !== false}}",
+                                        "disabled": "{{_computed.isReadOnly}}"
+                                    }
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "props": {
+                                        "className": "ecommerce-text-body"
+                                    },
+                                    "text": "$t:sirsoft-ecommerce.admin.promotion_coupon.form.hint.show_in_product_price"
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
                     "comment": "적용 대상",
                     "id": "field_target_scope",
                     "type": "composite",
