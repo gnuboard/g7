@@ -34,7 +34,8 @@
     "reviews": "レビュー",
     "coupons": "クーポン",
     "new": "新着",
-    "exhibitions": "特集"
+    "exhibitions": "特集",
+    "time_sales": "タイムセール"
   },
   "footer": {
     "info": "情報",
@@ -84,7 +85,9 @@
     "personal_payments_description": "ショップから届いたお支払いのご依頼を確認してお支払いします。",
     "coupons_title": "クーポンボックス",
     "reviews_title": "マイレビュー",
-    "activity_title": "アクティビティ"
+    "activity_title": "アクティビティ",
+    "grade_title": "マイランク",
+    "order_statement_title": "取引明細書"
   },
   "identity": {
     "challenge": {
@@ -150,7 +153,8 @@
     "coupons_title": "クーポンゾーン",
     "exhibitions_title": "特集",
     "exhibition_title": "特集詳細",
-    "label_title": "ラベル別商品一覧"
+    "label_title": "ラベル別商品一覧",
+    "time_sales_title": "タイムセール"
   },
   "search": {
     "page_title": "検索"

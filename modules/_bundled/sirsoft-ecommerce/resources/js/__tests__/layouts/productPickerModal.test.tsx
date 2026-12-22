@@ -219,4 +219,13 @@ describe('공용 상품 찾기 창', () => {
         expect(modal.responsive['-767'].props.width).toBe('100vw');
         expect(byId(root, 'product_picker_table_wrap').props.className).toContain('ecommerce:overflow-x-auto');
     });
+
+    // @scenario case=product_picker_modal
+    // @effects product_picker_selection_added
+    it('표의 줄마다 그려지는 「다른 세일과 기간 겹침」 배지는 줄 번호로 id 가 달라 같은 HTML id 가 겹치지 않는다', () => {
+        const each = findAll(root, (n) => n.iteration?.item_var === 'row')[0];
+        expect(each.iteration.index_var).toBe('rowIndex');
+        const badges = findAll(each, (n) => typeof n.id === 'string' && n.id.startsWith('product_picker_overlap_badge'));
+        expect(badges.map((n) => n.id)).toEqual(['product_picker_overlap_badge_{{rowIndex}}']);
+    });
 });

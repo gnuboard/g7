@@ -41,7 +41,7 @@ class CashReceiptMigrationRoundTripTest extends ModuleTestCase
      */
     protected function tearDown(): void
     {
-        foreach ($this->migrations() as $path) {
+        foreach ([...$this->migrations(), ...$this->laterColumnMigrations()] as $path) {
             $this->load($path)->up();
         }
         $after = StructureChecksum::compute(DB::connection(), DB::connection()->getDatabaseName());
@@ -67,6 +67,20 @@ class CashReceiptMigrationRoundTripTest extends ModuleTestCase
             'identifier_encrypted' => self::MIGRATION_DIR.'/2026_07_09_000003_add_cash_receipt_identifier_encrypted_to_ecommerce_order_payments_table.php',
             'identifier_type' => self::MIGRATION_DIR.'/2026_07_09_000004_add_cash_receipt_identifier_type_to_ecommerce_order_payments_table.php',
             'active_slot_keys' => self::MIGRATION_DIR.'/2026_11_13_000001_add_active_slot_keys_to_ecommerce_order_cash_receipts_table.php',
+        ];
+    }
+
+    /**
+     * 현금성 금액 칸보다 나중에 주문·주문옵션 테이블 끝에 칸을 붙이는 마이그레이션을 올리는 순서로 돌려준다.
+     *
+     * @return array<int, string> 저장소 상대 파일 경로
+     */
+    private function laterColumnMigrations(): array
+    {
+        return [
+            self::MIGRATION_DIR.'/2026_12_19_000014_add_sale_discount_columns_to_ecommerce_order_options_table.php',
+            self::MIGRATION_DIR.'/2026_12_19_000015_add_sale_discount_columns_to_ecommerce_orders_table.php',
+            self::MIGRATION_DIR.'/2026_12_19_000020_add_backfilled_timestamps_to_ecommerce_order_options_table.php',
         ];
     }
 
@@ -208,6 +222,10 @@ class CashReceiptMigrationRoundTripTest extends ModuleTestCase
     {
         $migration = $this->load($this->migrations()['cash_equivalent']);
 
+        // 실제 롤백처럼 나중에 붙은 칸부터 내린다 — 이 마이그레이션만 내리면 다시 올린 칸이 뒤로 밀려 순서가 바뀐다
+        foreach (array_reverse($this->laterColumnMigrations()) as $path) {
+            $this->load($path)->down();
+        }
         $migration->down();
         $this->assertFalse(Schema::hasColumn('ecommerce_orders', 'total_cash_equivalent_amount'));
         $this->assertFalse(Schema::hasColumn('ecommerce_order_options', 'subtotal_cash_equivalent_amount'));

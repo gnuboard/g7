@@ -263,6 +263,32 @@ class OrderController extends PublicBaseController
     }
 
     /**
+     * 거래명세서 — 회원/비회원 공유. 판정은 주문 상세 조회와 같다(로그인 = 본인 주문, 비로그인 = 비회원 조회 토큰).
+     *
+     * @param  string  $orderNumber  주문번호
+     * @param  \Modules\Sirsoft\Ecommerce\Services\OrderStatementService  $statements  명세서 서비스
+     * @return JsonResponse 명세서
+     */
+    public function statement(string $orderNumber, \Modules\Sirsoft\Ecommerce\Services\OrderStatementService $statements): JsonResponse
+    {
+        $this->logApiUsage('user.orders.statement');
+
+        if (Auth::check()) {
+            $order = $this->orderService->getByOrderNumber($orderNumber);
+            if (! $order || $order->user_id !== Auth::id()) {
+                return ResponseHelper::error('sirsoft-ecommerce::exceptions.order_not_found', 404, ['redirect_to' => EcommerceScreenUrl::mypageOrders()]);
+            }
+        } else {
+            $order = $this->guestOrderAuthService->verifyToken(request()->header('X-Guest-Order-Token'), $orderNumber);
+            if (! $order) {
+                return ResponseHelper::error('sirsoft-ecommerce::exceptions.order_not_found', 404, ['redirect_to' => EcommerceScreenUrl::guestOrders()]);
+            }
+        }
+
+        return ResponseHelper::success('sirsoft-ecommerce::messages.orders.retrieved', $statements->build($this->orderService->getDetail($order->id)));
+    }
+
+    /**
      * 결제 취소 기록 (결제창 닫기) — 회원/비회원 공유
      *
      * 유저가 PG 결제창을 닫았을 때 호출됩니다.

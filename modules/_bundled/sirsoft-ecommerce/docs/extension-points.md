@@ -5,16 +5,16 @@
 ## 발행 훅
 
 <!-- @generated:hooks-published START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
-발행 훅 767종 / 호출 지점 900곳. 이 중 687종은 `getHooks()` 선언에 없어 소스에서 자동 감지한 것입니다 — 선언에 추가하면 유형과 설명이 함께 실립니다. 훅 이름이 상수·변수로 조립된 호출이 23곳 있어 호출 위치가 표에 다 실리지 않을 수 있습니다.
+발행 훅 812종 / 호출 지점 952곳. 이 중 732종은 `getHooks()` 선언에 없어 소스에서 자동 감지한 것입니다 — 선언에 추가하면 유형과 설명이 함께 실립니다. 훅 이름이 상수·변수로 조립된 호출이 24곳 있어 호출 위치가 표에 다 실리지 않을 수 있습니다.
 
 | 훅 이름 | 유형 | 설명 | 발행 위치 |
 |---|---|---|---|
-| `core.module_settings.after_save` | action | — | `src/Http/Controllers/Admin/EcommerceSettingsController.php:195` 외 1곳 |
-| `core.module_settings.before_save` | action | — | `src/Http/Controllers/Admin/EcommerceSettingsController.php:139` 외 1곳 |
-| `core.module_settings.filter_save_data` | filter | — | `src/Http/Controllers/Admin/EcommerceSettingsController.php:140` 외 1곳 |
+| `core.module_settings.after_save` | action | — | `src/Http/Controllers/Admin/EcommerceSettingsController.php:197` 외 2곳 |
+| `core.module_settings.before_save` | action | — | `src/Http/Controllers/Admin/EcommerceSettingsController.php:141` 외 2곳 |
+| `core.module_settings.filter_save_data` | filter | — | `src/Http/Controllers/Admin/EcommerceSettingsController.php:142` 외 1곳 |
 | `core.notification_definition.after_delete` | action | — | `src/Services/CouponNotificationDefinitionService.php:222` |
 | `core.notification_definition.before_delete` | action | — | `src/Services/CouponNotificationDefinitionService.php:213` |
-| `sirsoft-ecommerce.adjustment.filter_restore_promotions` | filter | — | `src/Services/OrderAdjustmentService.php:940` |
+| `sirsoft-ecommerce.adjustment.filter_restore_promotions` | filter | — | `src/Services/OrderAdjustmentService.php:1016` |
 | `sirsoft-ecommerce.admin.user_currency.changed` | action | — | `src/Services/UserCurrencyService.php:72` |
 | `sirsoft-ecommerce.admin.user_shipping_country.changed` | action | — | `src/Services/UserShippingCountryService.php:74` |
 | `sirsoft-ecommerce.admin_claim.update_on_behalf_validation_rules` | filter | — | `src/Http/Requests/Admin/UpdateClaimRequestOnBehalfRequest.php:48` |
@@ -38,49 +38,52 @@
 | `sirsoft-ecommerce.brand.filter_show_result` | filter | — | `src/Services/BrandService.php:73` |
 | `sirsoft-ecommerce.brand.filter_update_data` | filter | — | `src/Services/BrandService.php:137` |
 | `sirsoft-ecommerce.brand.update_validation_rules` | filter | — | `src/Http/Requests/Admin/UpdateBrandRequest.php:42` |
-| `sirsoft-ecommerce.calculation.after_final_result` | filter | — | `src/Services/OrderCalculationService.php:386` |
-| `sirsoft-ecommerce.calculation.after_item_subtotals` | filter | — | `src/Services/OrderCalculationService.php:183` |
-| `sirsoft-ecommerce.calculation.after_order_discount` | filter | — | `src/Services/OrderCalculationService.php:287` |
-| `sirsoft-ecommerce.calculation.after_payment_amount` | filter | — | `src/Services/OrderCalculationService.php:310` |
-| `sirsoft-ecommerce.calculation.after_points_earning` | filter | — | `src/Services/OrderCalculationService.php:339` |
-| `sirsoft-ecommerce.calculation.after_points_usage` | filter | — | `src/Services/OrderCalculationService.php:324` |
-| `sirsoft-ecommerce.calculation.after_product_discount` | filter | — | `src/Services/OrderCalculationService.php:207` |
-| `sirsoft-ecommerce.calculation.after_shipping_discount` | filter | — | `src/Services/OrderCalculationService.php:264` |
-| `sirsoft-ecommerce.calculation.after_shipping_fee` | filter | — | `src/Services/OrderCalculationService.php:242` |
-| `sirsoft-ecommerce.calculation.after_tax_classification` | filter | — | `src/Services/OrderCalculationService.php:217` |
-| `sirsoft-ecommerce.calculation.before_final_result` | filter | — | `src/Services/OrderCalculationService.php:350` |
-| `sirsoft-ecommerce.calculation.before_item_subtotals` | filter | — | `src/Services/OrderCalculationService.php:176` |
-| `sirsoft-ecommerce.calculation.before_order_discount` | filter | — | `src/Services/OrderCalculationService.php:274` |
-| `sirsoft-ecommerce.calculation.before_payment_amount` | filter | — | `src/Services/OrderCalculationService.php:297` |
-| `sirsoft-ecommerce.calculation.before_product_discount` | filter | — | `src/Services/OrderCalculationService.php:192` |
-| `sirsoft-ecommerce.calculation.before_shipping_discount` | filter | — | `src/Services/OrderCalculationService.php:252` |
-| `sirsoft-ecommerce.calculation.before_shipping_fee` | filter | — | `src/Services/OrderCalculationService.php:226` |
-| `sirsoft-ecommerce.calculation.filter_promotions_snapshot` | filter | — | `src/Services/OrderAdjustmentService.php:1639` 외 1곳 |
-| `sirsoft-ecommerce.cart.after_add` | action | — | `src/Services/CartService.php:298` |
-| `sirsoft-ecommerce.cart.after_bulk_delete` | action | — | `src/Services/CartService.php:1262` |
-| `sirsoft-ecommerce.cart.after_change_option` | action | — | `src/Services/CartService.php:512` |
-| `sirsoft-ecommerce.cart.after_delete` | action | — | `src/Services/CartService.php:545` |
-| `sirsoft-ecommerce.cart.after_delete_all` | action | — | `src/Services/CartService.php:912` |
-| `sirsoft-ecommerce.cart.after_delete_multiple` | action | — | `src/Services/CartService.php:577` 외 1곳 |
-| `sirsoft-ecommerce.cart.after_list` | action | — | `src/Services/CartService.php:111` |
-| `sirsoft-ecommerce.cart.after_merge` | action | — | `src/Services/CartService.php:772` |
-| `sirsoft-ecommerce.cart.after_reorder` | action | — | `src/Services/CartService.php:866` |
-| `sirsoft-ecommerce.cart.after_update_quantity` | action | — | `src/Services/CartService.php:419` |
-| `sirsoft-ecommerce.cart.before_add` | action | — | `src/Services/CartService.php:229` |
-| `sirsoft-ecommerce.cart.before_bulk_delete` | action | — | `src/Services/CartService.php:1258` |
-| `sirsoft-ecommerce.cart.before_change_option` | action | — | `src/Services/CartService.php:491` |
-| `sirsoft-ecommerce.cart.before_delete` | action | — | `src/Services/CartService.php:539` |
-| `sirsoft-ecommerce.cart.before_delete_all` | action | — | `src/Services/CartService.php:900` |
-| `sirsoft-ecommerce.cart.before_delete_multiple` | action | — | `src/Services/CartService.php:560` 외 1곳 |
-| `sirsoft-ecommerce.cart.before_list` | action | — | `src/Services/CartService.php:99` |
-| `sirsoft-ecommerce.cart.before_merge` | action | — | `src/Services/CartService.php:654` |
-| `sirsoft-ecommerce.cart.before_reorder` | action | — | `src/Services/CartService.php:805` |
-| `sirsoft-ecommerce.cart.before_update_quantity` | action | — | `src/Services/CartService.php:413` |
+| `sirsoft-ecommerce.calculation.after_final_result` | filter | — | `src/Services/OrderCalculationService.php:562` |
+| `sirsoft-ecommerce.calculation.after_item_subtotals` | filter | — | `src/Services/OrderCalculationService.php:278` |
+| `sirsoft-ecommerce.calculation.after_order_discount` | filter | — | `src/Services/OrderCalculationService.php:444` |
+| `sirsoft-ecommerce.calculation.after_payment_amount` | filter | — | `src/Services/OrderCalculationService.php:471` |
+| `sirsoft-ecommerce.calculation.after_points_earning` | filter | — | `src/Services/OrderCalculationService.php:515` |
+| `sirsoft-ecommerce.calculation.after_points_usage` | filter | — | `src/Services/OrderCalculationService.php:486` |
+| `sirsoft-ecommerce.calculation.after_product_discount` | filter | — | `src/Services/OrderCalculationService.php:359` |
+| `sirsoft-ecommerce.calculation.after_sale_discount` | filter | — | `src/Services/OrderCalculationService.php:288` |
+| `sirsoft-ecommerce.calculation.after_shipping_discount` | filter | — | `src/Services/OrderCalculationService.php:421` |
+| `sirsoft-ecommerce.calculation.after_shipping_fee` | filter | — | `src/Services/OrderCalculationService.php:394` |
+| `sirsoft-ecommerce.calculation.after_tax_classification` | filter | — | `src/Services/OrderCalculationService.php:369` |
+| `sirsoft-ecommerce.calculation.after_tax_finalization` | filter | — | `src/Services/OrderCalculationService.php:498` |
+| `sirsoft-ecommerce.calculation.before_final_result` | filter | — | `src/Services/OrderCalculationService.php:526` |
+| `sirsoft-ecommerce.calculation.before_item_subtotals` | filter | — | `src/Services/OrderCalculationService.php:271` |
+| `sirsoft-ecommerce.calculation.before_order_discount` | filter | — | `src/Services/OrderCalculationService.php:431` |
+| `sirsoft-ecommerce.calculation.before_payment_amount` | filter | — | `src/Services/OrderCalculationService.php:458` |
+| `sirsoft-ecommerce.calculation.before_product_discount` | filter | — | `src/Services/OrderCalculationService.php:344` |
+| `sirsoft-ecommerce.calculation.before_sale_discount` | filter | — | `src/Services/SaleDiscount/SalePriceDiscountEngine.php:286` |
+| `sirsoft-ecommerce.calculation.before_shipping_discount` | filter | — | `src/Services/OrderCalculationService.php:409` |
+| `sirsoft-ecommerce.calculation.before_shipping_fee` | filter | — | `src/Services/OrderCalculationService.php:378` |
+| `sirsoft-ecommerce.calculation.filter_promotions_snapshot` | filter | — | `src/Services/OrderAdjustmentService.php:1900` 외 1곳 |
+| `sirsoft-ecommerce.cart.after_add` | action | — | `src/Services/CartService.php:313` |
+| `sirsoft-ecommerce.cart.after_bulk_delete` | action | — | `src/Services/CartService.php:1373` |
+| `sirsoft-ecommerce.cart.after_change_option` | action | — | `src/Services/CartService.php:611` |
+| `sirsoft-ecommerce.cart.after_delete` | action | — | `src/Services/CartService.php:644` |
+| `sirsoft-ecommerce.cart.after_delete_all` | action | — | `src/Services/CartService.php:1011` |
+| `sirsoft-ecommerce.cart.after_delete_multiple` | action | — | `src/Services/CartService.php:676` 외 1곳 |
+| `sirsoft-ecommerce.cart.after_list` | action | — | `src/Services/CartService.php:114` |
+| `sirsoft-ecommerce.cart.after_merge` | action | — | `src/Services/CartService.php:871` |
+| `sirsoft-ecommerce.cart.after_reorder` | action | — | `src/Services/CartService.php:965` |
+| `sirsoft-ecommerce.cart.after_update_quantity` | action | — | `src/Services/CartService.php:518` |
+| `sirsoft-ecommerce.cart.before_add` | action | — | `src/Services/CartService.php:240` |
+| `sirsoft-ecommerce.cart.before_bulk_delete` | action | — | `src/Services/CartService.php:1369` |
+| `sirsoft-ecommerce.cart.before_change_option` | action | — | `src/Services/CartService.php:590` |
+| `sirsoft-ecommerce.cart.before_delete` | action | — | `src/Services/CartService.php:638` |
+| `sirsoft-ecommerce.cart.before_delete_all` | action | — | `src/Services/CartService.php:999` |
+| `sirsoft-ecommerce.cart.before_delete_multiple` | action | — | `src/Services/CartService.php:659` 외 1곳 |
+| `sirsoft-ecommerce.cart.before_list` | action | — | `src/Services/CartService.php:102` |
+| `sirsoft-ecommerce.cart.before_merge` | action | — | `src/Services/CartService.php:753` |
+| `sirsoft-ecommerce.cart.before_reorder` | action | — | `src/Services/CartService.php:904` |
+| `sirsoft-ecommerce.cart.before_update_quantity` | action | — | `src/Services/CartService.php:512` |
 | `sirsoft-ecommerce.cart.bulk_add_validation_rules` | filter | — | `src/Http/Requests/Public/BulkAddToCartRequest.php:51` |
 | `sirsoft-ecommerce.cart.change_option_validation_rules` | filter | — | `src/Http/Requests/Public/ChangeCartOptionRequest.php:46` |
 | `sirsoft-ecommerce.cart.delete_items_validation_rules` | filter | — | `src/Http/Requests/Public/DeleteCartItemsRequest.php:35` |
-| `sirsoft-ecommerce.cart.filter_add_data` | filter | — | `src/Services/CartService.php:231` |
-| `sirsoft-ecommerce.cart.filter_list_result` | filter | — | `src/Services/CartService.php:109` |
+| `sirsoft-ecommerce.cart.filter_add_data` | filter | — | `src/Services/CartService.php:242` |
+| `sirsoft-ecommerce.cart.filter_list_result` | filter | — | `src/Services/CartService.php:112` |
 | `sirsoft-ecommerce.cart.get_validation_rules` | filter | — | `src/Http/Requests/Public/GetCartRequest.php:35` |
 | `sirsoft-ecommerce.cart.update_quantity_validation_rules` | filter | — | `src/Http/Requests/Public/UpdateCartQuantityRequest.php:37` |
 | `sirsoft-ecommerce.cash_receipt.cancel` | filter | — | `src/Services/CashReceiptService.php:310` |
@@ -129,68 +132,68 @@
 | `sirsoft-ecommerce.category.product_order_validation_rules` | filter | — | `src/Http/Requests/Admin/UpdateCategoryProductOrderRequest.php:53` |
 | `sirsoft-ecommerce.category.reorder_validation_rules` | filter | — | `src/Http/Requests/Admin/ReorderCategoriesRequest.php:50` |
 | `sirsoft-ecommerce.category.update_validation_rules` | filter | — | `src/Http/Requests/Admin/UpdateCategoryRequest.php:106` |
-| `sirsoft-ecommerce.checkout.before_payment` | action | — | `src/Http/Controllers/Traits/HandlesOrderCreation.php:87` |
+| `sirsoft-ecommerce.checkout.before_payment` | action | — | `src/Http/Controllers/Traits/HandlesOrderCreation.php:90` |
 | `sirsoft-ecommerce.checkout.filter_payment_methods_for_currency` | filter | 결제 통화에서 고를 수 있는 결제수단 (뺄 수만 있음) | `src/Services/CheckoutPaymentMethodFilter.php:48` |
-| `sirsoft-ecommerce.checkout.filter_response_data` | filter | — | `src/Services/CheckoutDataService.php:158` |
-| `sirsoft-ecommerce.checkout.update_validation_rules` | filter | — | `src/Http/Requests/Public/UpdateCheckoutRequest.php:63` |
+| `sirsoft-ecommerce.checkout.filter_response_data` | filter | — | `src/Services/CheckoutDataService.php:198` |
+| `sirsoft-ecommerce.checkout.update_validation_rules` | filter | — | `src/Http/Requests/Public/UpdateCheckoutRequest.php:66` |
 | `sirsoft-ecommerce.checkout.validation_rules` | filter | — | `src/Http/Requests/Public/CheckoutRequest.php:74` |
 | `sirsoft-ecommerce.claim-image.after_delete` | action | — | `src/Services/ClaimAttachmentService.php:353` |
 | `sirsoft-ecommerce.claim-image.after_upload` | action | — | `src/Services/ClaimAttachmentService.php:768` |
 | `sirsoft-ecommerce.claim-image.before_upload` | action | — | `src/Services/ClaimAttachmentService.php:705` |
 | `sirsoft-ecommerce.claim-image.filter_upload_file` | filter | — | `src/Services/ClaimAttachmentService.php:713` |
 | `sirsoft-ecommerce.claim.` | action | — | `src/Services/ClaimPaymentService.php:801` 외 2곳 |
-| `sirsoft-ecommerce.claim.cancel.option_status_changed` | action | — | `src/Services/OrderCancellationService.php:851` |
-| `sirsoft-ecommerce.claim.cancel.requested` | action | — | `src/Services/OrderCancellationService.php:703` |
-| `sirsoft-ecommerce.claim.cancel.status_changed` | action | — | `src/Services/OrderCancellationService.php:832` |
-| `sirsoft-ecommerce.claim.exchange.after_mode_change` | action | — | `src/Services/OrderExchangeService.php:1162` |
-| `sirsoft-ecommerce.claim.exchange.after_tracking_deliver` | action | — | `src/Services/OrderExchangeService.php:1344` |
-| `sirsoft-ecommerce.claim.exchange.before_complete` | action | — | `src/Services/OrderExchangeService.php:1885` |
-| `sirsoft-ecommerce.claim.exchange.before_mode_change` | action | — | `src/Services/OrderExchangeService.php:1133` |
-| `sirsoft-ecommerce.claim.exchange.before_option_status_change` | action | — | `src/Services/OrderExchangeService.php:870` |
-| `sirsoft-ecommerce.claim.exchange.before_request` | action | — | `src/Services/OrderExchangeService.php:311` |
-| `sirsoft-ecommerce.claim.exchange.before_status_change` | action | — | `src/Services/OrderExchangeService.php:616` 외 1곳 |
-| `sirsoft-ecommerce.claim.exchange.before_update_request` | action | — | `src/Services/OrderExchangeService.php:4285` |
-| `sirsoft-ecommerce.claim.exchange.before_withdraw` | action | — | `src/Services/OrderExchangeService.php:507` |
-| `sirsoft-ecommerce.claim.exchange.collection_overdue` | action | — | `src/Services/OrderExchangeService.php:1218` |
-| `sirsoft-ecommerce.claim.exchange.filter_complete_options` | filter | — | `src/Services/OrderExchangeService.php:1887` |
-| `sirsoft-ecommerce.claim.exchange.filter_request_data` | filter | — | `src/Services/OrderExchangeService.php:314` |
-| `sirsoft-ecommerce.claim.exchange.filter_status_change_data` | filter | — | `src/Services/OrderExchangeService.php:619` 외 1곳 |
-| `sirsoft-ecommerce.claim.exchange.filter_update_request_data` | filter | — | `src/Services/OrderExchangeService.php:4288` |
-| `sirsoft-ecommerce.claim.exchange.option_status_changed` | action | — | `src/Services/OrderExchangeService.php:1025` 외 2곳 |
-| `sirsoft-ecommerce.claim.exchange.request_updated` | action | — | `src/Services/OrderExchangeService.php:4419` |
-| `sirsoft-ecommerce.claim.exchange.requested` | action | — | `src/Services/OrderExchangeService.php:425` |
-| `sirsoft-ecommerce.claim.exchange.status_changed` | action | — | `src/Services/OrderExchangeService.php:3332` |
+| `sirsoft-ecommerce.claim.cancel.option_status_changed` | action | — | `src/Services/OrderCancellationService.php:859` |
+| `sirsoft-ecommerce.claim.cancel.requested` | action | — | `src/Services/OrderCancellationService.php:704` |
+| `sirsoft-ecommerce.claim.cancel.status_changed` | action | — | `src/Services/OrderCancellationService.php:840` |
+| `sirsoft-ecommerce.claim.exchange.after_mode_change` | action | — | `src/Services/OrderExchangeService.php:1168` |
+| `sirsoft-ecommerce.claim.exchange.after_tracking_deliver` | action | — | `src/Services/OrderExchangeService.php:1350` |
+| `sirsoft-ecommerce.claim.exchange.before_complete` | action | — | `src/Services/OrderExchangeService.php:1895` |
+| `sirsoft-ecommerce.claim.exchange.before_mode_change` | action | — | `src/Services/OrderExchangeService.php:1139` |
+| `sirsoft-ecommerce.claim.exchange.before_option_status_change` | action | — | `src/Services/OrderExchangeService.php:876` |
+| `sirsoft-ecommerce.claim.exchange.before_request` | action | — | `src/Services/OrderExchangeService.php:316` |
+| `sirsoft-ecommerce.claim.exchange.before_status_change` | action | — | `src/Services/OrderExchangeService.php:622` 외 1곳 |
+| `sirsoft-ecommerce.claim.exchange.before_update_request` | action | — | `src/Services/OrderExchangeService.php:4355` |
+| `sirsoft-ecommerce.claim.exchange.before_withdraw` | action | — | `src/Services/OrderExchangeService.php:513` |
+| `sirsoft-ecommerce.claim.exchange.collection_overdue` | action | — | `src/Services/OrderExchangeService.php:1224` |
+| `sirsoft-ecommerce.claim.exchange.filter_complete_options` | filter | — | `src/Services/OrderExchangeService.php:1897` |
+| `sirsoft-ecommerce.claim.exchange.filter_request_data` | filter | — | `src/Services/OrderExchangeService.php:319` |
+| `sirsoft-ecommerce.claim.exchange.filter_status_change_data` | filter | — | `src/Services/OrderExchangeService.php:625` 외 1곳 |
+| `sirsoft-ecommerce.claim.exchange.filter_update_request_data` | filter | — | `src/Services/OrderExchangeService.php:4358` |
+| `sirsoft-ecommerce.claim.exchange.option_status_changed` | action | — | `src/Services/OrderExchangeService.php:1031` 외 2곳 |
+| `sirsoft-ecommerce.claim.exchange.request_updated` | action | — | `src/Services/OrderExchangeService.php:4490` |
+| `sirsoft-ecommerce.claim.exchange.requested` | action | — | `src/Services/OrderExchangeService.php:431` |
+| `sirsoft-ecommerce.claim.exchange.status_changed` | action | — | `src/Services/OrderExchangeService.php:3398` |
 | `sirsoft-ecommerce.claim.payment_cancelled` | action | — | `src/Services/ClaimPaymentService.php:1275` |
 | `sirsoft-ecommerce.claim.preview_validation_rules` | filter | — | `src/Http/Requests/User/ClaimPreviewRequest.php:70` |
-| `sirsoft-ecommerce.claim.refund.before_complete` | action | — | `src/Services/OrderRefundRequestService.php:1270` |
-| `sirsoft-ecommerce.claim.refund.before_option_status_change` | action | — | `src/Services/OrderRefundRequestService.php:2465` |
-| `sirsoft-ecommerce.claim.refund.before_request` | action | — | `src/Services/OrderRefundRequestService.php:351` |
-| `sirsoft-ecommerce.claim.refund.before_status_change` | action | — | `src/Services/OrderRefundRequestService.php:2295` 외 1곳 |
-| `sirsoft-ecommerce.claim.refund.before_update_request` | action | — | `src/Services/OrderRefundRequestService.php:1008` |
-| `sirsoft-ecommerce.claim.refund.before_withdraw` | action | — | `src/Services/OrderRefundRequestService.php:978` |
-| `sirsoft-ecommerce.claim.refund.completed` | action | — | `src/Services/OrderRefundRequestService.php:1311` |
-| `sirsoft-ecommerce.claim.refund.filter_request_data` | filter | — | `src/Services/OrderRefundRequestService.php:354` |
-| `sirsoft-ecommerce.claim.refund.filter_status_change_data` | filter | — | `src/Services/OrderRefundRequestService.php:2298` 외 1곳 |
-| `sirsoft-ecommerce.claim.refund.filter_update_request_data` | filter | — | `src/Services/OrderRefundRequestService.php:1011` |
-| `sirsoft-ecommerce.claim.refund.option_status_changed` | action | — | `src/Services/OrderRefundRequestService.php:1295` 외 3곳 |
-| `sirsoft-ecommerce.claim.refund.request_updated` | action | — | `src/Services/OrderRefundRequestService.php:1057` |
-| `sirsoft-ecommerce.claim.refund.requested` | action | — | `src/Services/OrderExchangeService.php:4016` 외 2곳 |
-| `sirsoft-ecommerce.claim.refund.status_changed` | action | — | `src/Services/OrderRefundRequestService.php:1304` 외 2곳 |
-| `sirsoft-ecommerce.claim.return.after_tracking_deliver` | action | — | `src/Services/OrderReturnService.php:1125` |
-| `sirsoft-ecommerce.claim.return.before_complete` | action | — | `src/Services/OrderReturnService.php:1541` |
-| `sirsoft-ecommerce.claim.return.before_option_status_change` | action | — | `src/Services/OrderReturnService.php:830` |
-| `sirsoft-ecommerce.claim.return.before_request` | action | — | `src/Services/OrderReturnService.php:336` |
-| `sirsoft-ecommerce.claim.return.before_status_change` | action | — | `src/Services/OrderReturnService.php:612` 외 1곳 |
-| `sirsoft-ecommerce.claim.return.before_update_request` | action | — | `src/Services/OrderReturnService.php:3267` |
-| `sirsoft-ecommerce.claim.return.before_withdraw` | action | — | `src/Services/OrderReturnService.php:514` |
-| `sirsoft-ecommerce.claim.return.filter_complete_options` | filter | — | `src/Services/OrderReturnService.php:1543` |
-| `sirsoft-ecommerce.claim.return.filter_request_data` | filter | — | `src/Services/OrderReturnService.php:339` |
-| `sirsoft-ecommerce.claim.return.filter_status_change_data` | filter | — | `src/Services/OrderReturnService.php:615` 외 1곳 |
-| `sirsoft-ecommerce.claim.return.filter_update_request_data` | filter | — | `src/Services/OrderReturnService.php:3270` |
-| `sirsoft-ecommerce.claim.return.option_status_changed` | action | — | `src/Services/OrderReturnService.php:980` 외 2곳 |
-| `sirsoft-ecommerce.claim.return.request_updated` | action | — | `src/Services/OrderReturnService.php:3374` |
-| `sirsoft-ecommerce.claim.return.requested` | action | — | `src/Services/OrderReturnService.php:420` |
-| `sirsoft-ecommerce.claim.return.status_changed` | action | — | `src/Services/OrderReturnService.php:2567` |
+| `sirsoft-ecommerce.claim.refund.before_complete` | action | — | `src/Services/OrderRefundRequestService.php:1272` |
+| `sirsoft-ecommerce.claim.refund.before_option_status_change` | action | — | `src/Services/OrderRefundRequestService.php:2470` |
+| `sirsoft-ecommerce.claim.refund.before_request` | action | — | `src/Services/OrderRefundRequestService.php:353` |
+| `sirsoft-ecommerce.claim.refund.before_status_change` | action | — | `src/Services/OrderRefundRequestService.php:2300` 외 1곳 |
+| `sirsoft-ecommerce.claim.refund.before_update_request` | action | — | `src/Services/OrderRefundRequestService.php:1010` |
+| `sirsoft-ecommerce.claim.refund.before_withdraw` | action | — | `src/Services/OrderRefundRequestService.php:980` |
+| `sirsoft-ecommerce.claim.refund.completed` | action | — | `src/Services/OrderRefundRequestService.php:1313` |
+| `sirsoft-ecommerce.claim.refund.filter_request_data` | filter | — | `src/Services/OrderRefundRequestService.php:356` |
+| `sirsoft-ecommerce.claim.refund.filter_status_change_data` | filter | — | `src/Services/OrderRefundRequestService.php:2303` 외 1곳 |
+| `sirsoft-ecommerce.claim.refund.filter_update_request_data` | filter | — | `src/Services/OrderRefundRequestService.php:1013` |
+| `sirsoft-ecommerce.claim.refund.option_status_changed` | action | — | `src/Services/OrderRefundRequestService.php:1297` 외 3곳 |
+| `sirsoft-ecommerce.claim.refund.request_updated` | action | — | `src/Services/OrderRefundRequestService.php:1059` |
+| `sirsoft-ecommerce.claim.refund.requested` | action | — | `src/Services/OrderExchangeService.php:4085` 외 2곳 |
+| `sirsoft-ecommerce.claim.refund.status_changed` | action | — | `src/Services/OrderRefundRequestService.php:1306` 외 2곳 |
+| `sirsoft-ecommerce.claim.return.after_tracking_deliver` | action | — | `src/Services/OrderReturnService.php:1129` |
+| `sirsoft-ecommerce.claim.return.before_complete` | action | — | `src/Services/OrderReturnService.php:1549` |
+| `sirsoft-ecommerce.claim.return.before_option_status_change` | action | — | `src/Services/OrderReturnService.php:834` |
+| `sirsoft-ecommerce.claim.return.before_request` | action | — | `src/Services/OrderReturnService.php:339` |
+| `sirsoft-ecommerce.claim.return.before_status_change` | action | — | `src/Services/OrderReturnService.php:616` 외 1곳 |
+| `sirsoft-ecommerce.claim.return.before_update_request` | action | — | `src/Services/OrderReturnService.php:3279` |
+| `sirsoft-ecommerce.claim.return.before_withdraw` | action | — | `src/Services/OrderReturnService.php:518` |
+| `sirsoft-ecommerce.claim.return.filter_complete_options` | filter | — | `src/Services/OrderReturnService.php:1551` |
+| `sirsoft-ecommerce.claim.return.filter_request_data` | filter | — | `src/Services/OrderReturnService.php:342` |
+| `sirsoft-ecommerce.claim.return.filter_status_change_data` | filter | — | `src/Services/OrderReturnService.php:619` 외 1곳 |
+| `sirsoft-ecommerce.claim.return.filter_update_request_data` | filter | — | `src/Services/OrderReturnService.php:3282` |
+| `sirsoft-ecommerce.claim.return.option_status_changed` | action | — | `src/Services/OrderReturnService.php:984` 외 2곳 |
+| `sirsoft-ecommerce.claim.return.request_updated` | action | — | `src/Services/OrderReturnService.php:3387` |
+| `sirsoft-ecommerce.claim.return.requested` | action | — | `src/Services/OrderReturnService.php:424` |
+| `sirsoft-ecommerce.claim.return.status_changed` | action | — | `src/Services/OrderReturnService.php:2579` |
 | `sirsoft-ecommerce.claim.update_validation_rules` | filter | — | `src/Http/Requests/User/UpdateClaimRequest.php:117` |
 | `sirsoft-ecommerce.claim_payment.approve` | filter | — | `src/Services/ClaimPaymentService.php:428` |
 | `sirsoft-ecommerce.claim_payment.refund` | filter | — | `src/Services/ClaimPaymentService.php:1463` |
@@ -214,40 +217,42 @@
 | `sirsoft-ecommerce.claim_reason.filter_update_data` | filter | — | `src/Services/ClaimReasonService.php:208` 외 1곳 |
 | `sirsoft-ecommerce.coupon.after_auto_issue` | action | 쿠폰 자동발급 후 (커밋 뒤) | `src/Services/CouponAutoIssueService.php:121` |
 | `sirsoft-ecommerce.coupon.after_auto_issue_revoke` | action | 첫구매 쿠폰 회수 후 (원천 주문 전체 취소·반품) | `src/Services/CouponAutoIssueService.php:228` |
-| `sirsoft-ecommerce.coupon.after_bulk_status` | action | — | `src/Services/CouponService.php:305` |
-| `sirsoft-ecommerce.coupon.after_create` | action | — | `src/Services/CouponService.php:151` |
-| `sirsoft-ecommerce.coupon.after_delete` | action | — | `src/Services/CouponService.php:258` |
-| `sirsoft-ecommerce.coupon.after_direct_issue` | action | 관리자 직접발급 1건 후 (회원별 트랜잭션 안) | `src/Services/CouponService.php:357` |
-| `sirsoft-ecommerce.coupon.after_direct_issue_batch` | action | — | `src/Services/CouponService.php:374` |
-| `sirsoft-ecommerce.coupon.after_issue_cancel` | action | — | `src/Services/CouponService.php:454` |
-| `sirsoft-ecommerce.coupon.after_issues_list` | action | — | `src/Services/CouponService.php:483` |
-| `sirsoft-ecommerce.coupon.after_list` | action | — | `src/Services/CouponService.php:64` |
+| `sirsoft-ecommerce.coupon.after_bulk_status` | action | — | `src/Services/CouponService.php:338` |
+| `sirsoft-ecommerce.coupon.after_create` | action | — | `src/Services/CouponService.php:184` |
+| `sirsoft-ecommerce.coupon.after_delete` | action | — | `src/Services/CouponService.php:291` |
+| `sirsoft-ecommerce.coupon.after_direct_issue` | action | 관리자 직접발급 1건 후 (회원별 트랜잭션 안) | `src/Services/CouponService.php:390` |
+| `sirsoft-ecommerce.coupon.after_direct_issue_batch` | action | — | `src/Services/CouponService.php:407` |
+| `sirsoft-ecommerce.coupon.after_issue_cancel` | action | — | `src/Services/CouponService.php:487` |
+| `sirsoft-ecommerce.coupon.after_issues_list` | action | — | `src/Services/CouponService.php:516` |
+| `sirsoft-ecommerce.coupon.after_list` | action | — | `src/Services/CouponService.php:97` |
 | `sirsoft-ecommerce.coupon.after_reclaim` | action | 취소된 주문·상품을 되살리면서 쿠폰을 다시 그 주문의 「사용됨」으로 회수한 뒤 (쿠폰 복원 coupon.restore 의 반대 방향, 1.4.2) | `src/Services/OrderReactivationService.php:213` |
-| `sirsoft-ecommerce.coupon.after_show` | action | — | `src/Services/CouponService.php:96` |
-| `sirsoft-ecommerce.coupon.after_update` | action | — | `src/Services/CouponService.php:214` |
-| `sirsoft-ecommerce.coupon.before_bulk_status` | action | — | `src/Services/CouponService.php:295` |
-| `sirsoft-ecommerce.coupon.before_create` | action | — | `src/Services/CouponService.php:111` |
-| `sirsoft-ecommerce.coupon.before_delete` | action | — | `src/Services/CouponService.php:236` |
-| `sirsoft-ecommerce.coupon.before_direct_issue` | action | — | `src/Services/CouponService.php:332` |
-| `sirsoft-ecommerce.coupon.before_issue_cancel` | action | — | `src/Services/CouponService.php:438` |
-| `sirsoft-ecommerce.coupon.before_issues_list` | action | — | `src/Services/CouponService.php:478` |
-| `sirsoft-ecommerce.coupon.before_list` | action | — | `src/Services/CouponService.php:53` |
-| `sirsoft-ecommerce.coupon.before_show` | action | — | `src/Services/CouponService.php:78` |
-| `sirsoft-ecommerce.coupon.before_update` | action | — | `src/Services/CouponService.php:174` |
-| `sirsoft-ecommerce.coupon.create_validation_rules` | filter | — | `src/Http/Requests/Admin/StoreCouponRequest.php:154` |
+| `sirsoft-ecommerce.coupon.after_show` | action | — | `src/Services/CouponService.php:129` |
+| `sirsoft-ecommerce.coupon.after_update` | action | — | `src/Services/CouponService.php:247` |
+| `sirsoft-ecommerce.coupon.before_bulk_status` | action | — | `src/Services/CouponService.php:328` |
+| `sirsoft-ecommerce.coupon.before_create` | action | — | `src/Services/CouponService.php:144` |
+| `sirsoft-ecommerce.coupon.before_delete` | action | — | `src/Services/CouponService.php:269` |
+| `sirsoft-ecommerce.coupon.before_direct_issue` | action | — | `src/Services/CouponService.php:365` |
+| `sirsoft-ecommerce.coupon.before_issue_cancel` | action | — | `src/Services/CouponService.php:471` |
+| `sirsoft-ecommerce.coupon.before_issues_list` | action | — | `src/Services/CouponService.php:511` |
+| `sirsoft-ecommerce.coupon.before_list` | action | — | `src/Services/CouponService.php:86` |
+| `sirsoft-ecommerce.coupon.before_show` | action | — | `src/Services/CouponService.php:111` |
+| `sirsoft-ecommerce.coupon.before_update` | action | — | `src/Services/CouponService.php:207` |
+| `sirsoft-ecommerce.coupon.create_validation_rules` | filter | — | `src/Http/Requests/Admin/StoreCouponRequest.php:166` |
+| `sirsoft-ecommerce.coupon.filter_auto_apply_candidates` | filter | — | `src/Services/AutoCouponResolver.php:105` |
 | `sirsoft-ecommerce.coupon.filter_auto_issue_eligible` | filter | 자동발급 직전 대상 판정 (true 가 아니면 발급하지 않음) | `src/Services/CouponAutoIssueService.php:81` |
-| `sirsoft-ecommerce.coupon.filter_create_data` | filter | — | `src/Services/CouponService.php:114` |
-| `sirsoft-ecommerce.coupon.filter_list_query` | filter | — | `src/Services/CouponService.php:56` |
-| `sirsoft-ecommerce.coupon.filter_list_result` | filter | — | `src/Services/CouponService.php:61` |
-| `sirsoft-ecommerce.coupon.filter_show_result` | filter | — | `src/Services/CouponService.php:93` |
-| `sirsoft-ecommerce.coupon.filter_update_data` | filter | — | `src/Services/CouponService.php:180` |
+| `sirsoft-ecommerce.coupon.filter_best_candidates` | filter | — | `src/Services/BestCouponSelector.php:61` |
+| `sirsoft-ecommerce.coupon.filter_create_data` | filter | — | `src/Services/CouponService.php:147` |
+| `sirsoft-ecommerce.coupon.filter_list_query` | filter | — | `src/Services/CouponService.php:89` |
+| `sirsoft-ecommerce.coupon.filter_list_result` | filter | — | `src/Services/CouponService.php:94` |
+| `sirsoft-ecommerce.coupon.filter_show_result` | filter | — | `src/Services/CouponService.php:126` |
+| `sirsoft-ecommerce.coupon.filter_update_data` | filter | — | `src/Services/CouponService.php:213` |
 | `sirsoft-ecommerce.coupon.issues_list_validation_rules` | filter | — | `src/Http/Requests/Admin/CouponIssuesListRequest.php:37` |
 | `sirsoft-ecommerce.coupon.notify_expiring` | action | 쿠폰 만료 임박 알림 발송 (회원별 1회) | `src/Console/Commands/NotifyExpiringCouponsCommand.php:107` |
 | `sirsoft-ecommerce.coupon.notify_issued.{쿠폰ID}` | action | 쿠폰 발급 알림 발송 (쿠폰마다 따로 있는 훅 — 알림 종류 coupon_issued.{쿠폰ID} 가 구독) | 선언 (호출 위치 미확인) |
 | `sirsoft-ecommerce.coupon.public_zone_validation_rules` | filter | — | `src/Http/Requests/Public/PublicCouponZoneRequest.php:37` |
-| `sirsoft-ecommerce.coupon.restore` | action | — | `src/Services/OrderProcessingService.php:2438` 외 2곳 |
-| `sirsoft-ecommerce.coupon.update_validation_rules` | filter | — | `src/Http/Requests/Admin/UpdateCouponRequest.php:156` |
-| `sirsoft-ecommerce.coupon.use` | action | — | `src/Services/OrderProcessingService.php:291` 외 1곳 |
+| `sirsoft-ecommerce.coupon.restore` | action | — | `src/Services/OrderProcessingService.php:2575` 외 2곳 |
+| `sirsoft-ecommerce.coupon.update_validation_rules` | filter | — | `src/Http/Requests/Admin/UpdateCouponRequest.php:168` |
+| `sirsoft-ecommerce.coupon.use` | action | — | `src/Services/OrderProcessingService.php:311` 외 1곳 |
 | `sirsoft-ecommerce.coupon.user_available_validation_rules` | filter | — | `src/Http/Requests/User/UserCouponAvailableRequest.php:35` |
 | `sirsoft-ecommerce.coupon.user_downloadable_validation_rules` | filter | — | `src/Http/Requests/User/UserCouponDownloadableRequest.php:34` |
 | `sirsoft-ecommerce.coupon.user_list_validation_rules` | filter | — | `src/Http/Requests/User/UserCouponListRequest.php:35` |
@@ -260,31 +265,31 @@
 | `sirsoft-ecommerce.exhibition-image.before_upload` | action | — | `src/Services/ExhibitionImageService.php:61` |
 | `sirsoft-ecommerce.exhibition-image.filter_upload_file` | filter | — | `src/Services/ExhibitionImageService.php:62` |
 | `sirsoft-ecommerce.exhibition-image.upload_validation_rules` | filter | — | `src/Http/Requests/Admin/UploadExhibitionImageRequest.php:44` |
-| `sirsoft-ecommerce.exhibition.after_bulk_delete` | action | — | `src/Services/ExhibitionService.php:243` |
-| `sirsoft-ecommerce.exhibition.after_bulk_update` | action | — | `src/Services/ExhibitionService.php:214` |
-| `sirsoft-ecommerce.exhibition.after_create` | action | — | `src/Services/ExhibitionService.php:135` |
-| `sirsoft-ecommerce.exhibition.after_delete` | action | — | `src/Services/ExhibitionService.php:190` |
-| `sirsoft-ecommerce.exhibition.after_list` | action | — | `src/Services/ExhibitionService.php:85` |
-| `sirsoft-ecommerce.exhibition.after_public_list` | action | — | `src/Services/ExhibitionService.php:306` |
-| `sirsoft-ecommerce.exhibition.after_update` | action | — | `src/Services/ExhibitionService.php:169` |
-| `sirsoft-ecommerce.exhibition.before_bulk_delete` | action | — | `src/Services/ExhibitionService.php:233` |
-| `sirsoft-ecommerce.exhibition.before_bulk_update` | action | — | `src/Services/ExhibitionService.php:207` |
-| `sirsoft-ecommerce.exhibition.before_create` | action | — | `src/Services/ExhibitionService.php:119` |
-| `sirsoft-ecommerce.exhibition.before_delete` | action | — | `src/Services/ExhibitionService.php:184` |
-| `sirsoft-ecommerce.exhibition.before_list` | action | — | `src/Services/ExhibitionService.php:80` |
-| `sirsoft-ecommerce.exhibition.before_public_list` | action | — | `src/Services/ExhibitionService.php:297` |
-| `sirsoft-ecommerce.exhibition.before_update` | action | — | `src/Services/ExhibitionService.php:151` |
+| `sirsoft-ecommerce.exhibition.after_bulk_delete` | action | — | `src/Services/ExhibitionService.php:254` |
+| `sirsoft-ecommerce.exhibition.after_bulk_update` | action | — | `src/Services/ExhibitionService.php:225` |
+| `sirsoft-ecommerce.exhibition.after_create` | action | — | `src/Services/ExhibitionService.php:144` |
+| `sirsoft-ecommerce.exhibition.after_delete` | action | — | `src/Services/ExhibitionService.php:201` |
+| `sirsoft-ecommerce.exhibition.after_list` | action | — | `src/Services/ExhibitionService.php:90` |
+| `sirsoft-ecommerce.exhibition.after_public_list` | action | — | `src/Services/ExhibitionService.php:320` |
+| `sirsoft-ecommerce.exhibition.after_update` | action | — | `src/Services/ExhibitionService.php:180` |
+| `sirsoft-ecommerce.exhibition.before_bulk_delete` | action | — | `src/Services/ExhibitionService.php:244` |
+| `sirsoft-ecommerce.exhibition.before_bulk_update` | action | — | `src/Services/ExhibitionService.php:218` |
+| `sirsoft-ecommerce.exhibition.before_create` | action | — | `src/Services/ExhibitionService.php:126` |
+| `sirsoft-ecommerce.exhibition.before_delete` | action | — | `src/Services/ExhibitionService.php:195` |
+| `sirsoft-ecommerce.exhibition.before_list` | action | — | `src/Services/ExhibitionService.php:85` |
+| `sirsoft-ecommerce.exhibition.before_public_list` | action | — | `src/Services/ExhibitionService.php:309` |
+| `sirsoft-ecommerce.exhibition.before_update` | action | — | `src/Services/ExhibitionService.php:160` |
 | `sirsoft-ecommerce.exhibition.bulk_delete_validation_rules` | filter | — | `src/Http/Requests/Admin/BulkDeleteExhibitionsRequest.php:42` |
 | `sirsoft-ecommerce.exhibition.bulk_visibility_validation_rules` | filter | — | `src/Http/Requests/Admin/BulkUpdateExhibitionVisibilityRequest.php:43` |
-| `sirsoft-ecommerce.exhibition.filter_create_data` | filter | — | `src/Services/ExhibitionService.php:120` |
-| `sirsoft-ecommerce.exhibition.filter_public_list_result` | filter | — | `src/Services/ExhibitionService.php:305` |
-| `sirsoft-ecommerce.exhibition.filter_update_data` | filter | — | `src/Services/ExhibitionService.php:153` |
+| `sirsoft-ecommerce.exhibition.filter_create_data` | filter | — | `src/Services/ExhibitionService.php:127` |
+| `sirsoft-ecommerce.exhibition.filter_public_list_result` | filter | — | `src/Services/ExhibitionService.php:319` |
+| `sirsoft-ecommerce.exhibition.filter_update_data` | filter | — | `src/Services/ExhibitionService.php:162` |
 | `sirsoft-ecommerce.exhibition.list_validation_rules` | filter | — | `src/Http/Requests/Admin/ExhibitionListRequest.php:51` |
 | `sirsoft-ecommerce.exhibition.public_list_validation_rules` | filter | — | `src/Http/Requests/Public/PublicExhibitionListRequest.php:36` |
 | `sirsoft-ecommerce.exhibition.public_show_validation_rules` | filter | — | `src/Http/Requests/Public/PublicExhibitionShowRequest.php:36` |
 | `sirsoft-ecommerce.exhibition.section_products_validation_rules` | filter | — | `src/Http/Requests/Public/PublicExhibitionSectionProductsRequest.php:35` |
-| `sirsoft-ecommerce.exhibition.store_validation_rules` | filter | — | `src/Http/Requests/Admin/StoreExhibitionRequest.php:125` |
-| `sirsoft-ecommerce.exhibition.update_validation_rules` | filter | — | `src/Http/Requests/Admin/StoreExhibitionRequest.php:128` |
+| `sirsoft-ecommerce.exhibition.store_validation_rules` | filter | — | `src/Http/Requests/Admin/StoreExhibitionRequest.php:163` |
+| `sirsoft-ecommerce.exhibition.update_validation_rules` | filter | — | `src/Http/Requests/Admin/StoreExhibitionRequest.php:166` |
 | `sirsoft-ecommerce.exhibition_category.after_create` | action | — | `src/Services/ExhibitionCategoryService.php:66` |
 | `sirsoft-ecommerce.exhibition_category.after_delete` | action | — | `src/Services/ExhibitionCategoryService.php:113` |
 | `sirsoft-ecommerce.exhibition_category.after_reorder` | action | — | `src/Services/ExhibitionCategoryService.php:128` |
@@ -297,6 +302,8 @@
 | `sirsoft-ecommerce.exhibition_category.filter_update_data` | filter | — | `src/Services/ExhibitionCategoryService.php:82` |
 | `sirsoft-ecommerce.exhibition_category.reorder_validation_rules` | filter | — | `src/Http/Requests/Admin/ReorderExhibitionCategoriesRequest.php:37` |
 | `sirsoft-ecommerce.exhibition_category.validation_rules` | filter | — | `src/Http/Requests/Admin/StoreExhibitionCategoryRequest.php:37` |
+| `sirsoft-ecommerce.exhibition_discount.after_` | action | — | `src/Services/ExhibitionDiscountService.php:118` |
+| `sirsoft-ecommerce.exhibition_discount.after_save` | action | — | `src/Services/ExhibitionDiscountService.php:63` |
 | `sirsoft-ecommerce.export.after_complete` | action | 내보내기 파일 생성 완료 후 (완료 알림 발송) | `src/Services/ExportService.php:720` |
 | `sirsoft-ecommerce.export.after_delete` | action | 내보내기 작업 삭제 후 | `src/Services/ExportService.php:1094` |
 | `sirsoft-ecommerce.export.after_download` | action | 내보내기 파일 다운로드 후 | `src/Services/ExportService.php:1066` |
@@ -309,7 +316,7 @@
 | `sirsoft-ecommerce.export.before_request` | action | 내보내기 요청 저장 전 | `src/Services/ExportService.php:393` |
 | `sirsoft-ecommerce.export.bulk_delete_validation_rules` | filter | 선택 삭제 검증 규칙 | `src/Http/Requests/Admin/ExportBulkDeleteRequest.php:38` |
 | `sirsoft-ecommerce.export.catalog_validation_rules` | filter | 창 카탈로그 검증 규칙 | `src/Http/Requests/Admin/ExportCatalogRequest.php:50` |
-| `sirsoft-ecommerce.export.declarations` | filter | 모델 내보내기 선언 추가·교체 | `src/Exports/Declarations/ModelDeclarationRegistry.php:61` |
+| `sirsoft-ecommerce.export.declarations` | filter | 모델 내보내기 선언 추가·교체 | `src/Exports/Declarations/ModelDeclarationRegistry.php:62` |
 | `sirsoft-ecommerce.export.destroy_validation_rules` | filter | 삭제 검증 규칙 | `src/Http/Requests/Admin/DestroyExportRequest.php:33` |
 | `sirsoft-ecommerce.export.download_by_token_validation_rules` | filter | 일회용 다운로드 주소 검증 규칙 | `src/Http/Requests/DownloadByTokenRequest.php:43` |
 | `sirsoft-ecommerce.export.download_validation_rules` | filter | 파일 다운로드 검증 규칙 | `src/Http/Requests/Admin/DownloadExportRequest.php:33` |
@@ -317,12 +324,13 @@
 | `sirsoft-ecommerce.export.filter_request_data` | filter | 요청 본문 가공(저장 전) | `src/Services/ExportService.php:394` |
 | `sirsoft-ecommerce.export.filter_row` | filter | 파일 한 행의 셀 가공 | `src/Services/ExportService.php:663` |
 | `sirsoft-ecommerce.export.list_validation_rules` | filter | 관리 목록 검증 규칙 | `src/Http/Requests/Admin/ExportListRequest.php:69` |
+| `sirsoft-ecommerce.export.member_grades.fields` | filter | — | `src/Exports/Types/MemberGradeExportType.php:132` |
 | `sirsoft-ecommerce.export.mileage.fields` | filter | 마일리지 내역 내보내기 필드 추가 | `src/Exports/Types/MileageExportType.php:125` |
 | `sirsoft-ecommerce.export.orders.fields` | filter | 주문내역 내보내기 필드 추가 | `src/Exports/Types/OrderExportType.php:180` |
 | `sirsoft-ecommerce.export.personal_payments.fields` | filter | — | `src/Exports/Types/PersonalPaymentExportType.php:138` |
 | `sirsoft-ecommerce.export.products.fields` | filter | 상품내역 내보내기 필드 추가 | `src/Exports/Types/ProductExportType.php:158` |
 | `sirsoft-ecommerce.export.registered_formats` | filter | 파일 형식 추가 (예: XLSX 플러그인) | `src/Exports/ExportFormatRegistry.php:38` |
-| `sirsoft-ecommerce.export.registered_types` | filter | 내보내기 유형 추가 | `src/Exports/ExportTypeRegistry.php:45` |
+| `sirsoft-ecommerce.export.registered_types` | filter | 내보내기 유형 추가 | `src/Exports/ExportTypeRegistry.php:46` |
 | `sirsoft-ecommerce.export.request_denied` | action | 내보내기 요청 거부 | `src/Http/Controllers/Admin/ExportController.php:110` 외 1곳 |
 | `sirsoft-ecommerce.export.request_validation_rules` | filter | 내보내기 요청·예상 건수 검증 규칙 | `src/Http/Requests/Admin/StoreExportRequest.php:145` |
 | `sirsoft-ecommerce.export.retry_validation_rules` | filter | 다시 요청 검증 규칙 | `src/Http/Requests/Admin/RetryExportRequest.php:38` |
@@ -383,84 +391,104 @@
 | `sirsoft-ecommerce.label.filter_show_result` | filter | — | `src/Services/ProductLabelService.php:67` |
 | `sirsoft-ecommerce.label.filter_update_data` | filter | — | `src/Services/ProductLabelService.php:163` |
 | `sirsoft-ecommerce.label.reorder_validation_rules` | filter | — | `src/Http/Requests/Admin/ReorderProductLabelsRequest.php:37` |
-| `sirsoft-ecommerce.mileage.after_admin_deduct` | action | 관리자 마일리지 차감 후 | `src/Services/UserMileageService.php:1078` |
-| `sirsoft-ecommerce.mileage.after_balance_change` | action | 마일리지 잔액이 바뀐 거래 1건마다 (적립·사용·복원·소멸·차감·관리자 조정 전부, 커밋 뒤) — 장부 연동용, 알림 없음 | `src/Services/UserMileageService.php:1188` |
-| `sirsoft-ecommerce.mileage.after_earn` | action | 마일리지 적립 확정 후 (구매·관리자 지급·가입, 탈퇴 소멸 경로 제외) | `src/Services/UserMileageService.php:1124` |
-| `sirsoft-ecommerce.mileage.after_expire` | action | 마일리지 유효기간 소멸 후 (적립 묶음 1건마다, 탈퇴·회원 삭제 몰수 제외) — 고객 알림 mileage_expired | `src/Services/UserMileageService.php:1260` |
-| `sirsoft-ecommerce.mileage.after_restore` | action | 마일리지 복원 후 (취소·환불 복원, 환불의 마일리지 지급, 결제 실패 복원, 클레임 추가결제 환급) — 고객 알림 mileage_restored | `src/Services/UserMileageService.php:1219` |
-| `sirsoft-ecommerce.mileage.earn` | action | — | `src/Services/OrderProcessingService.php:432` 외 1곳 |
+| `sirsoft-ecommerce.member_grade.after_change` | action | — | `src/Services/MemberGrade/MemberGradeEvaluator.php:404` |
+| `sirsoft-ecommerce.member_grade.after_create` | action | — | `src/Services/MemberGrade/MemberGradeAdminService.php:198` |
+| `sirsoft-ecommerce.member_grade.after_delete` | action | — | `src/Services/MemberGrade/MemberGradeAdminService.php:317` |
+| `sirsoft-ecommerce.member_grade.after_pending` | action | — | `src/Services/MemberGrade/MemberGradeEvaluator.php:330` |
+| `sirsoft-ecommerce.member_grade.after_reorder` | action | — | `src/Services/MemberGrade/MemberGradeAdminService.php:260` |
+| `sirsoft-ecommerce.member_grade.after_update` | action | — | `src/Services/MemberGrade/MemberGradeAdminService.php:240` |
+| `sirsoft-ecommerce.member_grade.before_change` | action | — | `src/Services/MemberGrade/MemberGradeEvaluator.php:376` |
+| `sirsoft-ecommerce.member_grade.before_create` | action | — | `src/Services/MemberGrade/MemberGradeAdminService.php:180` |
+| `sirsoft-ecommerce.member_grade.before_delete` | action | — | `src/Services/MemberGrade/MemberGradeAdminService.php:287` |
+| `sirsoft-ecommerce.member_grade.before_update` | action | — | `src/Services/MemberGrade/MemberGradeAdminService.php:220` |
+| `sirsoft-ecommerce.member_grade.demotion_notice` | action | — | `src/Console/Commands/NotifyGradeDemotionCommand.php:94` |
+| `sirsoft-ecommerce.member_grade.export_list_validation_rules` | filter | — | `src/Http/Requests/Admin/MemberGradeExportListRequest.php:30` |
+| `sirsoft-ecommerce.member_grade.filter_create_data` | filter | — | `src/Services/MemberGrade/MemberGradeAdminService.php:181` |
+| `sirsoft-ecommerce.member_grade.filter_update_data` | filter | — | `src/Services/MemberGrade/MemberGradeAdminService.php:221` |
+| `sirsoft-ecommerce.member_grade.list_validation_rules` | filter | — | `src/Http/Requests/Admin/StoreMemberGradeRequest.php:118` |
+| `sirsoft-ecommerce.member_grade.resolve` | filter | — | `src/Services/MemberGradeService.php:120` |
+| `sirsoft-ecommerce.member_grade.resolve_target` | filter | — | `src/Services/MemberGrade/MemberGradeEvaluator.php:136` |
+| `sirsoft-ecommerce.mileage.after_admin_deduct` | action | 관리자 마일리지 차감 후 | `src/Services/UserMileageService.php:1086` |
+| `sirsoft-ecommerce.mileage.after_balance_change` | action | 마일리지 잔액이 바뀐 거래 1건마다 (적립·사용·복원·소멸·차감·관리자 조정 전부, 커밋 뒤) — 장부 연동용, 알림 없음 | `src/Services/UserMileageService.php:1196` |
+| `sirsoft-ecommerce.mileage.after_earn` | action | 마일리지 적립 확정 후 (구매·관리자 지급·가입, 탈퇴 소멸 경로 제외) | `src/Services/UserMileageService.php:1132` |
+| `sirsoft-ecommerce.mileage.after_expire` | action | 마일리지 유효기간 소멸 후 (적립 묶음 1건마다, 탈퇴·회원 삭제 몰수 제외) — 고객 알림 mileage_expired | `src/Services/UserMileageService.php:1268` |
+| `sirsoft-ecommerce.mileage.after_restore` | action | 마일리지 복원 후 (취소·환불 복원, 환불의 마일리지 지급, 결제 실패 복원, 클레임 추가결제 환급) — 고객 알림 mileage_restored | `src/Services/UserMileageService.php:1227` |
+| `sirsoft-ecommerce.mileage.earn` | action | — | `src/Services/OrderProcessingService.php:452` 외 1곳 |
 | `sirsoft-ecommerce.mileage.max_usable_validation_rules` | filter | — | `src/Http/Requests/User/UserMileageMaxUsableRequest.php:36` |
 | `sirsoft-ecommerce.mileage.notify_expiring` | action | — | `src/Console/Commands/NotifyExpiringMileageCommand.php:89` |
 | `sirsoft-ecommerce.mileage.refund_credit` | action | — | `src/Services/RefundExecutionService.php:920` |
 | `sirsoft-ecommerce.mileage.restore` | action | — | `src/Services/RefundExecutionService.php:871` |
-| `sirsoft-ecommerce.mileage.use` | action | — | `src/Services/OrderProcessingService.php:3052` 외 1곳 |
+| `sirsoft-ecommerce.mileage.use` | action | — | `src/Services/OrderProcessingService.php:3193` 외 1곳 |
 | `sirsoft-ecommerce.option.after_bulk_update` | action | — | `src/Services/ProductOptionService.php:391` |
 | `sirsoft-ecommerce.option.before_bulk_update` | action | — | `src/Services/ProductOptionService.php:275` |
 | `sirsoft-ecommerce.option.bulk_update_validation_rules` | filter | — | `src/Http/Requests/Admin/BulkUpdateOptionsRequest.php:73` |
 | `sirsoft-ecommerce.option.filter_bulk_update_data` | filter | — | `src/Services/ProductOptionService.php:278` |
-| `sirsoft-ecommerce.order-option.after_confirm` | action | — | `src/Services/OrderOptionService.php:365` 외 1곳 |
-| `sirsoft-ecommerce.order-option.before_confirm` | action | — | `src/Services/OrderService.php:1484` |
-| `sirsoft-ecommerce.order.after_admin_notify` | action | — | `src/Services/OrderProcessingService.php:334` 외 2곳 |
+| `sirsoft-ecommerce.order-option.after_confirm` | action | — | `src/Services/OrderOptionService.php:412` 외 1곳 |
+| `sirsoft-ecommerce.order-option.before_confirm` | action | — | `src/Services/PurchaseConfirmationService.php:60` |
+| `sirsoft-ecommerce.order.after_admin_notify` | action | — | `src/Services/OrderProcessingService.php:354` 외 2곳 |
 | `sirsoft-ecommerce.order.after_anonymize` | action | — | `src/Services/OrderPrivacyRetentionService.php:149` |
-| `sirsoft-ecommerce.order.after_bulk_shipping_update` | action | — | `src/Services/OrderService.php:895` 외 1곳 |
-| `sirsoft-ecommerce.order.after_bulk_status_update` | action | — | `src/Services/OrderService.php:892` 외 1곳 |
-| `sirsoft-ecommerce.order.after_bulk_update` | action | — | `src/Services/OrderService.php:888` |
+| `sirsoft-ecommerce.order.after_auto_confirm` | action | — | `src/Services/AutoPurchaseConfirmationService.php:170` |
+| `sirsoft-ecommerce.order.after_bulk_shipping_update` | action | — | `src/Services/OrderService.php:957` 외 1곳 |
+| `sirsoft-ecommerce.order.after_bulk_status_update` | action | — | `src/Services/OrderService.php:954` 외 1곳 |
+| `sirsoft-ecommerce.order.after_bulk_update` | action | — | `src/Services/OrderService.php:950` |
 | `sirsoft-ecommerce.order.after_cancel` | action | 주문 전체 취소 확정 후 | 선언 (호출 위치 미확인) |
-| `sirsoft-ecommerce.order.after_confirm` | action | — | `src/Services/OrderProcessingService.php:440` 외 1곳 |
-| `sirsoft-ecommerce.order.after_create` | action | — | `src/Services/OrderProcessingService.php:326` |
+| `sirsoft-ecommerce.order.after_confirm` | action | — | `src/Services/OrderProcessingService.php:460` 외 1곳 |
+| `sirsoft-ecommerce.order.after_create` | action | — | `src/Services/OrderProcessingService.php:346` |
 | `sirsoft-ecommerce.order.after_delete` | action | — | `src/Services/OrderPrivacyRetentionService.php:288` 외 1곳 |
-| `sirsoft-ecommerce.order.after_deposit_recorded` | action | — | `src/Services/OrderProcessingService.php:2277` |
-| `sirsoft-ecommerce.order.after_manual_paid_effects` | action | — | `src/Services/OrderOptionService.php:889` 외 1곳 |
+| `sirsoft-ecommerce.order.after_deposit_recorded` | action | — | `src/Services/OrderProcessingService.php:2411` |
+| `sirsoft-ecommerce.order.after_manual_paid_effects` | action | — | `src/Services/OrderOptionService.php:979` 외 1곳 |
 | `sirsoft-ecommerce.order.after_partial_cancel` | action | 주문 부분 취소 확정 후 | 선언 (호출 위치 미확인) |
-| `sirsoft-ecommerce.order.after_payment_complete` | action | — | `src/Services/OrderProcessingService.php:439` 외 2곳 |
+| `sirsoft-ecommerce.order.after_payment_complete` | action | — | `src/Services/OrderProcessingService.php:459` 외 2곳 |
 | `sirsoft-ecommerce.order.after_prune` | action | — | `src/Privacy/OrderRetentionHandler.php:259` |
-| `sirsoft-ecommerce.order.after_purchase_confirmed` | action | — | `src/Services/OrderOptionService.php:1440` 외 1곳 |
-| `sirsoft-ecommerce.order.after_reactivation_restored` | action | — | `src/Services/OrderOptionService.php:897` 외 1곳 |
-| `sirsoft-ecommerce.order.after_read` | action | — | `src/Services/OrderService.php:337` 외 1곳 |
-| `sirsoft-ecommerce.order.after_reset_guest_password` | action | — | `src/Services/OrderService.php:1574` |
+| `sirsoft-ecommerce.order.after_purchase_confirmed` | action | — | `src/Services/AutoPurchaseConfirmationService.php:166` 외 2곳 |
+| `sirsoft-ecommerce.order.after_reactivation_restored` | action | — | `src/Services/OrderOptionService.php:987` 외 1곳 |
+| `sirsoft-ecommerce.order.after_read` | action | — | `src/Services/OrderService.php:338` 외 1곳 |
+| `sirsoft-ecommerce.order.after_reset_guest_password` | action | — | `src/Services/OrderService.php:1559` |
 | `sirsoft-ecommerce.order.after_seller_notify` | action | — | `src/Services/SellerOrderNotifier.php:57` |
-| `sirsoft-ecommerce.order.after_send_email` | action | — | `src/Services/OrderService.php:1245` |
-| `sirsoft-ecommerce.order.after_status_change` | action | — | `src/Services/OrderCancellationService.php:794` 외 8곳 |
-| `sirsoft-ecommerce.order.after_status_sync` | action | — | `src/Services/OrderOptionService.php:1434` 외 1곳 |
-| `sirsoft-ecommerce.order.after_update` | action | — | `src/Services/OrderService.php:562` |
-| `sirsoft-ecommerce.order.after_update_extra_fields` | action | — | `src/Services/OrderService.php:1443` |
-| `sirsoft-ecommerce.order.after_update_shipping_address` | action | — | `src/Services/OrderService.php:573` 외 1곳 |
-| `sirsoft-ecommerce.order.before_bulk_shipping_update` | action | — | `src/Services/OrderService.php:812` 외 1곳 |
-| `sirsoft-ecommerce.order.before_bulk_status_update` | action | — | `src/Services/OrderService.php:809` 외 1곳 |
-| `sirsoft-ecommerce.order.before_bulk_update` | action | — | `src/Services/OrderService.php:805` |
-| `sirsoft-ecommerce.order.before_cancel` | action | — | `src/Services/OrderCancellationService.php:352` |
-| `sirsoft-ecommerce.order.before_create` | action | — | `src/Services/OrderProcessingService.php:165` |
-| `sirsoft-ecommerce.order.before_delete` | action | — | `src/Services/OrderService.php:630` |
-| `sirsoft-ecommerce.order.before_payment_complete` | action | — | `src/Services/OrderProcessingService.php:428` 외 1곳 |
+| `sirsoft-ecommerce.order.after_send_email` | action | — | `src/Services/OrderService.php:1316` |
+| `sirsoft-ecommerce.order.after_status_change` | action | — | `src/Services/OrderCancellationService.php:802` 외 8곳 |
+| `sirsoft-ecommerce.order.after_status_sync` | action | — | `src/Services/OrderOptionService.php:1563` 외 1곳 |
+| `sirsoft-ecommerce.order.after_update` | action | — | `src/Services/OrderService.php:563` |
+| `sirsoft-ecommerce.order.after_update_extra_fields` | action | — | `src/Services/OrderService.php:1514` |
+| `sirsoft-ecommerce.order.after_update_shipping_address` | action | — | `src/Services/OrderService.php:574` 외 1곳 |
+| `sirsoft-ecommerce.order.auto_confirm_notice` | action | — | `src/Services/AutoPurchaseConfirmationService.php:219` |
+| `sirsoft-ecommerce.order.before_bulk_shipping_update` | action | — | `src/Services/OrderService.php:874` 외 1곳 |
+| `sirsoft-ecommerce.order.before_bulk_status_update` | action | — | `src/Services/OrderService.php:871` 외 1곳 |
+| `sirsoft-ecommerce.order.before_bulk_update` | action | — | `src/Services/OrderService.php:867` |
+| `sirsoft-ecommerce.order.before_cancel` | action | — | `src/Services/OrderCancellationService.php:353` |
+| `sirsoft-ecommerce.order.before_create` | action | — | `src/Services/OrderProcessingService.php:170` |
+| `sirsoft-ecommerce.order.before_delete` | action | — | `src/Services/OrderService.php:631` |
+| `sirsoft-ecommerce.order.before_payment_complete` | action | — | `src/Services/OrderProcessingService.php:448` 외 1곳 |
 | `sirsoft-ecommerce.order.before_prune` | action | — | `src/Privacy/OrderRetentionHandler.php:235` |
-| `sirsoft-ecommerce.order.before_reset_guest_password` | action | — | `src/Services/OrderService.php:1568` |
-| `sirsoft-ecommerce.order.before_update` | action | — | `src/Services/OrderService.php:378` |
-| `sirsoft-ecommerce.order.before_update_extra_fields` | action | — | `src/Services/OrderService.php:1437` |
-| `sirsoft-ecommerce.order.before_update_shipping_address` | action | — | `src/Services/OrderService.php:1352` |
+| `sirsoft-ecommerce.order.before_reset_guest_password` | action | — | `src/Services/OrderService.php:1553` |
+| `sirsoft-ecommerce.order.before_update` | action | — | `src/Services/OrderService.php:379` |
+| `sirsoft-ecommerce.order.before_update_extra_fields` | action | — | `src/Services/OrderService.php:1508` |
+| `sirsoft-ecommerce.order.before_update_shipping_address` | action | — | `src/Services/OrderService.php:1423` |
 | `sirsoft-ecommerce.order.create_validation_rules` | filter | — | `src/Http/Requests/Public/CreateOrderRequest.php:191` |
 | `sirsoft-ecommerce.order.deposit_after_cancel` | action | — | `src/Services/DepositAfterCancelRecorder.php:80` |
 | `sirsoft-ecommerce.order.extra_fields_validation_rules` | filter | — | `src/Http/Requests/Concerns/ValidatesOrderExtraFields.php:44` |
-| `sirsoft-ecommerce.order.filter_create_data` | filter | — | `src/Services/OrderProcessingService.php:779` |
+| `sirsoft-ecommerce.order.filter_create_data` | filter | — | `src/Services/OrderProcessingService.php:815` |
 | `sirsoft-ecommerce.order.filter_export_params` | filter | — | `src/Exports/Types/OrderExportType.php:292` 외 1곳 |
-| `sirsoft-ecommerce.order.filter_list_params` | filter | — | `src/Services/OrderService.php:257` |
+| `sirsoft-ecommerce.order.filter_list_params` | filter | — | `src/Services/OrderService.php:258` |
 | `sirsoft-ecommerce.order.filter_payment_method_display_label` | filter | 주문 결제수단 표시 라벨 (관리자 주문 목록·주문 상세·마이페이지 주문 상세) | `src/Models/OrderPayment.php:259` |
-| `sirsoft-ecommerce.order.filter_update_data` | filter | — | `src/Services/OrderService.php:384` |
-| `sirsoft-ecommerce.order.list_validation_messages` | filter | — | `src/Http/Requests/Admin/OrderListRequest.php:227` |
-| `sirsoft-ecommerce.order.list_validation_rules` | filter | — | `src/Http/Requests/Admin/OrderListRequest.php:135` |
-| `sirsoft-ecommerce.order.payment_failed` | action | — | `src/Services/OrderProcessingService.php:2449` |
-| `sirsoft-ecommerce.order.payment_retry_restored` | action | — | `src/Services/OrderProcessingService.php:3570` |
+| `sirsoft-ecommerce.order.filter_statement` | filter | — | `src/Services/OrderStatementService.php:111` |
+| `sirsoft-ecommerce.order.filter_update_data` | filter | — | `src/Services/OrderService.php:385` |
+| `sirsoft-ecommerce.order.list_validation_messages` | filter | — | `src/Http/Requests/Admin/OrderListRequest.php:243` |
+| `sirsoft-ecommerce.order.list_validation_rules` | filter | — | `src/Http/Requests/Admin/OrderListRequest.php:151` |
+| `sirsoft-ecommerce.order.payment_failed` | action | — | `src/Services/OrderProcessingService.php:2590` |
+| `sirsoft-ecommerce.order.payment_retry_restored` | action | — | `src/Services/OrderProcessingService.php:3735` |
 | `sirsoft-ecommerce.order.shipping_address_validation_rules` | filter | — | `src/Http/Requests/User/UpdateOrderShippingAddressRequest.php:71` |
-| `sirsoft-ecommerce.order.tax_invoice_stale_after_cancel` | action | — | `src/Services/OrderCancellationService.php:583` |
+| `sirsoft-ecommerce.order.tax_invoice_stale_after_cancel` | action | — | `src/Services/OrderCancellationService.php:584` |
 | `sirsoft-ecommerce.order.update_validation_rules` | filter | — | `src/Http/Requests/Admin/UpdateOrderRequest.php:61` |
-| `sirsoft-ecommerce.order_option.after_bulk_status_change` | action | — | `src/Services/OrderOptionService.php:759` |
-| `sirsoft-ecommerce.order_option.after_status_change` | action | — | `src/Services/OrderOptionService.php:355` |
-| `sirsoft-ecommerce.order_option.after_sync_status` | action | — | `src/Services/OrderExchangeService.php:3476` 외 3곳 |
-| `sirsoft-ecommerce.order_option.before_bulk_status_change` | action | — | `src/Services/OrderOptionService.php:687` |
-| `sirsoft-ecommerce.order_option.before_status_change` | action | — | `src/Services/OrderOptionService.php:163` |
-| `sirsoft-ecommerce.order_shipping.tracking_updated` | action | — | `src/Services/OrderOptionService.php:582` |
-| `sirsoft-ecommerce.payment.before_approve` | action | — | `src/Services/OrderService.php:822` 외 1곳 |
-| `sirsoft-ecommerce.payment.before_cancel` | action | — | `src/Services/OrderCancellationService.php:351` |
-| `sirsoft-ecommerce.payment.before_confirm_deposit` | action | — | `src/Services/OrderProcessingService.php:2155` |
+| `sirsoft-ecommerce.order_option.after_bulk_status_change` | action | — | `src/Services/OrderOptionService.php:849` |
+| `sirsoft-ecommerce.order_option.after_status_change` | action | — | `src/Services/OrderOptionService.php:400` |
+| `sirsoft-ecommerce.order_option.after_sync_status` | action | — | `src/Services/OrderExchangeService.php:3545` 외 3곳 |
+| `sirsoft-ecommerce.order_option.before_bulk_status_change` | action | — | `src/Services/OrderOptionService.php:777` |
+| `sirsoft-ecommerce.order_option.before_status_change` | action | — | `src/Services/OrderOptionService.php:178` |
+| `sirsoft-ecommerce.order_shipping.tracking_updated` | action | — | `src/Services/OrderOptionService.php:672` |
+| `sirsoft-ecommerce.payment.before_approve` | action | — | `src/Services/OrderService.php:884` 외 1곳 |
+| `sirsoft-ecommerce.payment.before_cancel` | action | — | `src/Services/OrderCancellationService.php:352` |
+| `sirsoft-ecommerce.payment.before_confirm_deposit` | action | — | `src/Services/OrderProcessingService.php:2289` |
 | `sirsoft-ecommerce.payment.close_vbank` | filter | — | `src/Services/UnpaidVbankCloser.php:74` |
 | `sirsoft-ecommerce.payment.get_client_config` | filter | — | `src/Http/Controllers/Shop/PaymentConfigController.php:26` |
 | `sirsoft-ecommerce.payment.refund` | filter | — | `src/Services/RefundExecutionService.php:720` |
@@ -508,6 +536,8 @@
 | `sirsoft-ecommerce.preset.filter_update_data` | filter | — | `src/Services/SearchPresetService.php:88` |
 | `sirsoft-ecommerce.preset.store_validation_rules` | filter | — | `src/Http/Requests/Admin/StoreSearchPresetRequest.php:51` |
 | `sirsoft-ecommerce.preset.update_validation_rules` | filter | — | `src/Http/Requests/Admin/UpdateSearchPresetRequest.php:54` |
+| `sirsoft-ecommerce.price_quote.filter_result` | filter | — | `src/Services/PriceQuoteService.php:110` |
+| `sirsoft-ecommerce.price_quote.preload` | action | — | `src/Services/PriceQuoteService.php:93` |
 | `sirsoft-ecommerce.product-common-info.after_create` | action | — | `src/Services/ProductCommonInfoService.php:141` |
 | `sirsoft-ecommerce.product-common-info.after_delete` | action | — | `src/Services/ProductCommonInfoService.php:288` |
 | `sirsoft-ecommerce.product-common-info.after_list` | action | — | `src/Services/ProductCommonInfoService.php:52` |
@@ -568,53 +598,53 @@
 | `sirsoft-ecommerce.product-review.before_user_list` | action | — | `src/Services/ProductReviewService.php:493` |
 | `sirsoft-ecommerce.product-review.filter_user_list_result` | filter | — | `src/Services/ProductReviewService.php:497` |
 | `sirsoft-ecommerce.product-review.user_list_validation_rules` | filter | — | `src/Http/Requests/User/UserReviewListRequest.php:35` |
-| `sirsoft-ecommerce.product.after_bulk_label_update` | action | — | `src/Services/ProductService.php:983` |
-| `sirsoft-ecommerce.product.after_bulk_price_update` | action | — | `src/Services/ProductService.php:950` |
-| `sirsoft-ecommerce.product.after_bulk_stock_update` | action | — | `src/Services/ProductService.php:1072` |
-| `sirsoft-ecommerce.product.after_bulk_update` | action | — | `src/Services/ProductService.php:915` 외 1곳 |
-| `sirsoft-ecommerce.product.after_create` | action | — | `src/Services/ProductService.php:546` |
-| `sirsoft-ecommerce.product.after_delete` | action | — | `src/Services/ProductService.php:771` |
-| `sirsoft-ecommerce.product.after_label_list` | action | — | `src/Services/ProductService.php:261` |
-| `sirsoft-ecommerce.product.after_new_list` | action | — | `src/Services/ProductService.php:359` |
-| `sirsoft-ecommerce.product.after_options_sync` | action | — | `src/Services/ProductService.php:1367` |
-| `sirsoft-ecommerce.product.after_popular_list` | action | — | `src/Services/ProductService.php:282` |
-| `sirsoft-ecommerce.product.after_public_list` | action | — | `src/Services/ProductService.php:234` |
-| `sirsoft-ecommerce.product.after_read` | action | — | `src/Services/ProductService.php:448` |
-| `sirsoft-ecommerce.product.after_recent_list` | action | — | `src/Services/ProductService.php:395` |
-| `sirsoft-ecommerce.product.after_related_list` | action | — | `src/Services/ProductService.php:338` |
+| `sirsoft-ecommerce.product.after_bulk_label_update` | action | — | `src/Services/ProductService.php:1042` |
+| `sirsoft-ecommerce.product.after_bulk_price_update` | action | — | `src/Services/ProductService.php:1009` |
+| `sirsoft-ecommerce.product.after_bulk_stock_update` | action | — | `src/Services/ProductService.php:1131` |
+| `sirsoft-ecommerce.product.after_bulk_update` | action | — | `src/Services/ProductService.php:974` 외 1곳 |
+| `sirsoft-ecommerce.product.after_create` | action | — | `src/Services/ProductService.php:602` |
+| `sirsoft-ecommerce.product.after_delete` | action | — | `src/Services/ProductService.php:830` |
+| `sirsoft-ecommerce.product.after_label_list` | action | — | `src/Services/ProductService.php:262` |
+| `sirsoft-ecommerce.product.after_new_list` | action | — | `src/Services/ProductService.php:368` |
+| `sirsoft-ecommerce.product.after_options_sync` | action | — | `src/Services/ProductService.php:1426` |
+| `sirsoft-ecommerce.product.after_popular_list` | action | — | `src/Services/ProductService.php:283` |
+| `sirsoft-ecommerce.product.after_public_list` | action | — | `src/Services/ProductService.php:235` |
+| `sirsoft-ecommerce.product.after_read` | action | — | `src/Services/ProductService.php:504` |
+| `sirsoft-ecommerce.product.after_recent_list` | action | — | `src/Services/ProductService.php:404` |
+| `sirsoft-ecommerce.product.after_related_list` | action | — | `src/Services/ProductService.php:347` |
 | `sirsoft-ecommerce.product.after_stock_sync` | action | — | `src/Listeners/SyncProductFromOptionListener.php:111` 외 1곳 |
-| `sirsoft-ecommerce.product.after_update` | action | — | `src/Services/ProductService.php:646` |
-| `sirsoft-ecommerce.product.before_bulk_label_update` | action | — | `src/Services/ProductService.php:975` |
-| `sirsoft-ecommerce.product.before_bulk_price_update` | action | — | `src/Services/ProductService.php:941` |
-| `sirsoft-ecommerce.product.before_bulk_stock_update` | action | — | `src/Services/ProductService.php:1039` |
-| `sirsoft-ecommerce.product.before_bulk_update` | action | — | `src/Services/ProductService.php:907` 외 1곳 |
-| `sirsoft-ecommerce.product.before_create` | action | — | `src/Services/ProductService.php:465` |
-| `sirsoft-ecommerce.product.before_create_commit` | action | — | `src/Services/ProductService.php:540` |
-| `sirsoft-ecommerce.product.before_delete` | action | — | `src/Services/ProductService.php:703` |
-| `sirsoft-ecommerce.product.before_label_list` | action | — | `src/Services/ProductService.php:251` |
-| `sirsoft-ecommerce.product.before_new_list` | action | — | `src/Services/ProductService.php:353` |
-| `sirsoft-ecommerce.product.before_popular_list` | action | — | `src/Services/ProductService.php:276` |
-| `sirsoft-ecommerce.product.before_public_list` | action | — | `src/Services/ProductService.php:228` |
-| `sirsoft-ecommerce.product.before_recent_list` | action | — | `src/Services/ProductService.php:389` |
-| `sirsoft-ecommerce.product.before_related_list` | action | — | `src/Services/ProductService.php:307` |
-| `sirsoft-ecommerce.product.before_update` | action | — | `src/Services/ProductService.php:565` |
-| `sirsoft-ecommerce.product.before_update_commit` | action | — | `src/Services/ProductService.php:640` |
+| `sirsoft-ecommerce.product.after_update` | action | — | `src/Services/ProductService.php:702` |
+| `sirsoft-ecommerce.product.before_bulk_label_update` | action | — | `src/Services/ProductService.php:1034` |
+| `sirsoft-ecommerce.product.before_bulk_price_update` | action | — | `src/Services/ProductService.php:1000` |
+| `sirsoft-ecommerce.product.before_bulk_stock_update` | action | — | `src/Services/ProductService.php:1098` |
+| `sirsoft-ecommerce.product.before_bulk_update` | action | — | `src/Services/ProductService.php:966` 외 1곳 |
+| `sirsoft-ecommerce.product.before_create` | action | — | `src/Services/ProductService.php:521` |
+| `sirsoft-ecommerce.product.before_create_commit` | action | — | `src/Services/ProductService.php:596` |
+| `sirsoft-ecommerce.product.before_delete` | action | — | `src/Services/ProductService.php:759` |
+| `sirsoft-ecommerce.product.before_label_list` | action | — | `src/Services/ProductService.php:252` |
+| `sirsoft-ecommerce.product.before_new_list` | action | — | `src/Services/ProductService.php:362` |
+| `sirsoft-ecommerce.product.before_popular_list` | action | — | `src/Services/ProductService.php:277` |
+| `sirsoft-ecommerce.product.before_public_list` | action | — | `src/Services/ProductService.php:229` |
+| `sirsoft-ecommerce.product.before_recent_list` | action | — | `src/Services/ProductService.php:398` |
+| `sirsoft-ecommerce.product.before_related_list` | action | — | `src/Services/ProductService.php:308` |
+| `sirsoft-ecommerce.product.before_update` | action | — | `src/Services/ProductService.php:621` |
+| `sirsoft-ecommerce.product.before_update_commit` | action | — | `src/Services/ProductService.php:696` |
 | `sirsoft-ecommerce.product.bulk_label_validation_rules` | filter | — | `src/Http/Requests/Admin/BulkUpdateProductLabelsRequest.php:46` |
 | `sirsoft-ecommerce.product.bulk_price_validation_rules` | filter | — | `src/Http/Requests/Admin/BulkUpdatePriceRequest.php:42` |
 | `sirsoft-ecommerce.product.bulk_status_validation_rules` | filter | — | `src/Http/Requests/Admin/BulkUpdateStatusRequest.php:52` |
 | `sirsoft-ecommerce.product.bulk_stock_validation_rules` | filter | — | `src/Http/Requests/Admin/BulkUpdateStockRequest.php:40` |
 | `sirsoft-ecommerce.product.bulk_update_validation_rules` | filter | — | `src/Http/Requests/Admin/BulkUpdateProductsRequest.php:106` |
-| `sirsoft-ecommerce.product.filter_bulk_update_data` | filter | — | `src/Services/ProductService.php:1101` |
-| `sirsoft-ecommerce.product.filter_content_thumbnail` | filter | — | `src/Models/Product.php:214` |
-| `sirsoft-ecommerce.product.filter_create_data` | filter | — | `src/Services/ProductService.php:468` |
-| `sirsoft-ecommerce.product.filter_label_list_result` | filter | — | `src/Services/ProductService.php:259` |
-| `sirsoft-ecommerce.product.filter_list_params` | filter | — | `src/Services/ProductService.php:195` |
-| `sirsoft-ecommerce.product.filter_new_list_result` | filter | — | `src/Services/ProductService.php:357` |
-| `sirsoft-ecommerce.product.filter_popular_list_result` | filter | — | `src/Services/ProductService.php:280` |
-| `sirsoft-ecommerce.product.filter_public_list_params` | filter | — | `src/Services/ProductService.php:230` |
-| `sirsoft-ecommerce.product.filter_recent_list_result` | filter | — | `src/Services/ProductService.php:393` |
-| `sirsoft-ecommerce.product.filter_related_list_result` | filter | — | `src/Services/ProductService.php:336` |
-| `sirsoft-ecommerce.product.filter_update_data` | filter | — | `src/Services/ProductService.php:576` |
+| `sirsoft-ecommerce.product.filter_bulk_update_data` | filter | — | `src/Services/ProductService.php:1160` |
+| `sirsoft-ecommerce.product.filter_content_thumbnail` | filter | — | `src/Models/Product.php:220` |
+| `sirsoft-ecommerce.product.filter_create_data` | filter | — | `src/Services/ProductService.php:524` |
+| `sirsoft-ecommerce.product.filter_label_list_result` | filter | — | `src/Services/ProductService.php:260` |
+| `sirsoft-ecommerce.product.filter_list_params` | filter | — | `src/Services/ProductService.php:196` |
+| `sirsoft-ecommerce.product.filter_new_list_result` | filter | — | `src/Services/ProductService.php:366` |
+| `sirsoft-ecommerce.product.filter_popular_list_result` | filter | — | `src/Services/ProductService.php:281` |
+| `sirsoft-ecommerce.product.filter_public_list_params` | filter | — | `src/Services/ProductService.php:231` |
+| `sirsoft-ecommerce.product.filter_recent_list_result` | filter | — | `src/Services/ProductService.php:402` |
+| `sirsoft-ecommerce.product.filter_related_list_result` | filter | — | `src/Services/ProductService.php:345` |
+| `sirsoft-ecommerce.product.filter_update_data` | filter | — | `src/Services/ProductService.php:632` |
 | `sirsoft-ecommerce.product.list_validation_messages` | filter | — | `src/Http/Requests/Admin/ProductListRequest.php:203` |
 | `sirsoft-ecommerce.product.list_validation_rules` | filter | — | `src/Http/Requests/Admin/ProductListRequest.php:136` |
 | `sirsoft-ecommerce.product.logs_validation_rules` | filter | — | `src/Http/Requests/Admin/ProductLogsRequest.php:39` |
@@ -626,7 +656,7 @@
 | `sirsoft-ecommerce.product.public_recent_validation_rules` | filter | — | `src/Http/Requests/Public/PublicProductRecentRequest.php:37` |
 | `sirsoft-ecommerce.product.related_validation_rules` | filter | — | `src/Http/Requests/Public/PublicProductRelatedRequest.php:37` |
 | `sirsoft-ecommerce.product.show_for_copy_validation_rules` | filter | — | `src/Http/Requests/Admin/ProductShowForCopyRequest.php:58` |
-| `sirsoft-ecommerce.product.store_validation_rules` | filter | — | `src/Http/Requests/Admin/StoreProductRequest.php:218` |
+| `sirsoft-ecommerce.product.store_validation_rules` | filter | — | `src/Http/Requests/Admin/StoreProductRequest.php:223` |
 | `sirsoft-ecommerce.product.update_validation_rules` | filter | — | `src/Http/Requests/Admin/UpdateProductRequest.php:77` |
 | `sirsoft-ecommerce.product_inquiry.after_bulk_delete` | action | — | `src/Services/ProductInquiryService.php:857` |
 | `sirsoft-ecommerce.product_inquiry.after_create` | action | — | `src/Services/ProductInquiryService.php:330` |
@@ -657,17 +687,18 @@
 | `sirsoft-ecommerce.review.store_validation_rules` | filter | — | `src/Http/Requests/User/StoreReviewRequest.php:41` |
 | `sirsoft-ecommerce.review.update_status_validation_messages` | filter | — | `src/Http/Requests/Admin/UpdateReviewStatusRequest.php:55` |
 | `sirsoft-ecommerce.review.update_status_validation_rules` | filter | — | `src/Http/Requests/Admin/UpdateReviewStatusRequest.php:38` |
+| `sirsoft-ecommerce.sale_discount.providers` | filter | — | `src/Services/SaleDiscount/SalePriceDiscountEngine.php:244` |
 | `sirsoft-ecommerce.search.brand.index_should_update` | filter | — | `src/Models/Brand.php:151` |
-| `sirsoft-ecommerce.search.category.index_should_update` | filter | — | `src/Models/Category.php:648` |
-| `sirsoft-ecommerce.search.coupon.index_should_update` | filter | — | `src/Models/Coupon.php:589` |
-| `sirsoft-ecommerce.search.product.index_should_update` | filter | — | `src/Models/Product.php:874` |
+| `sirsoft-ecommerce.search.category.index_should_update` | filter | — | `src/Models/Category.php:661` |
+| `sirsoft-ecommerce.search.coupon.index_should_update` | filter | — | `src/Models/Coupon.php:626` |
+| `sirsoft-ecommerce.search.product.index_should_update` | filter | — | `src/Models/Product.php:914` |
 | `sirsoft-ecommerce.search.product_common_info.index_should_update` | filter | — | `src/Models/ProductCommonInfo.php:179` |
 | `sirsoft-ecommerce.search_preset.list_validation_rules` | filter | — | `src/Http/Requests/Admin/SearchPresetListRequest.php:40` |
 | `sirsoft-ecommerce.sequence.after_generate` | action | — | `src/Services/SequenceService.php:63` 외 1곳 |
 | `sirsoft-ecommerce.sequence.before_generate` | action | — | `src/Services/SequenceService.php:50` |
-| `sirsoft-ecommerce.settings.after_save` | action | — | `src/Http/Controllers/Admin/EcommerceSettingsController.php:192` |
+| `sirsoft-ecommerce.settings.after_save` | action | — | `src/Http/Controllers/Admin/EcommerceSettingsController.php:194` |
 | `sirsoft-ecommerce.settings.filter_available_payment_methods` | filter | — | `src/Services/EcommerceSettingsService.php:1292` |
-| `sirsoft-ecommerce.shipping.calculate_fee` | filter | — | `src/Services/OrderCalculationService.php:2304` |
+| `sirsoft-ecommerce.shipping.calculate_fee` | filter | — | `src/Services/OrderCalculationService.php:2630` |
 | `sirsoft-ecommerce.shipping_carrier.after_create` | action | — | `src/Services/ShippingCarrierService.php:156` |
 | `sirsoft-ecommerce.shipping_carrier.after_delete` | action | — | `src/Services/ShippingCarrierService.php:343` |
 | `sirsoft-ecommerce.shipping_carrier.after_list` | action | — | `src/Services/ShippingCarrierService.php:73` |
@@ -731,14 +762,26 @@
 | `sirsoft-ecommerce.stock.after_restore` | action | — | `src/Services/Stock/StockChangeRecorder.php:248` 외 1곳 |
 | `sirsoft-ecommerce.stock.before_deduct` | action | — | `src/Services/Stock/StockChangeRecorder.php:141` 외 1곳 |
 | `sirsoft-ecommerce.stock.before_restore` | action | — | `src/Services/Stock/StockChangeRecorder.php:140` 외 1곳 |
-| `sirsoft-ecommerce.temp_order.after_cleanup` | action | — | `src/Services/TempOrderService.php:602` |
-| `sirsoft-ecommerce.temp_order.after_create` | action | — | `src/Services/TempOrderService.php:138` |
-| `sirsoft-ecommerce.temp_order.after_delete` | action | — | `src/Services/TempOrderService.php:560` 외 1곳 |
-| `sirsoft-ecommerce.temp_order.after_update` | action | — | `src/Services/TempOrderService.php:448` |
-| `sirsoft-ecommerce.temp_order.before_cleanup` | action | — | `src/Services/TempOrderService.php:598` |
-| `sirsoft-ecommerce.temp_order.before_create` | action | — | `src/Services/TempOrderService.php:89` |
-| `sirsoft-ecommerce.temp_order.before_delete` | action | — | `src/Services/TempOrderService.php:556` 외 1곳 |
-| `sirsoft-ecommerce.temp_order.before_update` | action | — | `src/Services/TempOrderService.php:359` |
+| `sirsoft-ecommerce.temp_order.after_cleanup` | action | — | `src/Services/TempOrderService.php:692` |
+| `sirsoft-ecommerce.temp_order.after_create` | action | — | `src/Services/TempOrderService.php:147` |
+| `sirsoft-ecommerce.temp_order.after_delete` | action | — | `src/Services/TempOrderService.php:650` 외 1곳 |
+| `sirsoft-ecommerce.temp_order.after_update` | action | — | `src/Services/TempOrderService.php:534` |
+| `sirsoft-ecommerce.temp_order.before_cleanup` | action | — | `src/Services/TempOrderService.php:688` |
+| `sirsoft-ecommerce.temp_order.before_create` | action | — | `src/Services/TempOrderService.php:92` |
+| `sirsoft-ecommerce.temp_order.before_delete` | action | — | `src/Services/TempOrderService.php:646` 외 1곳 |
+| `sirsoft-ecommerce.temp_order.before_update` | action | — | `src/Services/TempOrderService.php:436` |
+| `sirsoft-ecommerce.time_sale.` | action | — | `src/Services/TimeSaleService.php:457` |
+| `sirsoft-ecommerce.time_sale.after_create` | action | — | `src/Services/TimeSaleService.php:101` |
+| `sirsoft-ecommerce.time_sale.after_delete` | action | — | `src/Services/TimeSaleService.php:153` |
+| `sirsoft-ecommerce.time_sale.after_update` | action | — | `src/Services/TimeSaleService.php:137` 외 1곳 |
+| `sirsoft-ecommerce.time_sale.before_create` | action | — | `src/Services/TimeSaleService.php:91` |
+| `sirsoft-ecommerce.time_sale.before_delete` | action | — | `src/Services/TimeSaleService.php:151` |
+| `sirsoft-ecommerce.time_sale.before_update` | action | — | `src/Services/TimeSaleService.php:117` 외 1곳 |
+| `sirsoft-ecommerce.time_sale.filter_create_data` | filter | — | `src/Services/TimeSaleService.php:90` |
+| `sirsoft-ecommerce.time_sale.filter_update_data` | filter | — | `src/Services/TimeSaleService.php:116` 외 1곳 |
+| `sirsoft-ecommerce.time_sale.notify_started` | action | — | `src/Services/TimeSaleService.php:436` |
+| `sirsoft-ecommerce.time_sale.store_validation_rules` | filter | — | `src/Http/Requests/Admin/StoreTimeSaleRequest.php:103` |
+| `sirsoft-ecommerce.time_sale.update_validation_rules` | filter | — | `src/Http/Requests/Admin/UpdateTimeSaleRequest.php:21` |
 | `sirsoft-ecommerce.user_address.after_bulk_delete` | action | — | `src/Services/UserAddressService.php:415` |
 | `sirsoft-ecommerce.user_address.after_create` | action | — | `src/Services/UserAddressService.php:157` |
 | `sirsoft-ecommerce.user_address.after_delete` | action | — | `src/Services/UserAddressService.php:222` |
@@ -751,28 +794,30 @@
 | `sirsoft-ecommerce.user_address.before_update` | action | — | `src/Services/UserAddressService.php:178` |
 | `sirsoft-ecommerce.user_address.store_validation_rules` | filter | — | `src/Http/Requests/User/StoreUserAddressRequest.php:77` |
 | `sirsoft-ecommerce.user_address.update_validation_rules` | filter | — | `src/Http/Requests/User/UpdateUserAddressRequest.php:93` |
-| `sirsoft-ecommerce.user_coupon.after_available` | action | — | `src/Services/UserCouponService.php:88` |
-| `sirsoft-ecommerce.user_coupon.after_download` | action | — | `src/Services/UserCouponService.php:410` |
-| `sirsoft-ecommerce.user_coupon.after_downloadable_list` | action | — | `src/Services/UserCouponService.php:309` |
-| `sirsoft-ecommerce.user_coupon.after_list` | action | — | `src/Services/UserCouponService.php:68` |
-| `sirsoft-ecommerce.user_coupon.after_public_downloadable_list` | action | — | `src/Services/UserCouponService.php:333` |
-| `sirsoft-ecommerce.user_coupon.before_available` | action | — | `src/Services/UserCouponService.php:82` |
-| `sirsoft-ecommerce.user_coupon.before_download` | action | — | `src/Services/UserCouponService.php:388` |
-| `sirsoft-ecommerce.user_coupon.before_downloadable_list` | action | — | `src/Services/UserCouponService.php:300` |
-| `sirsoft-ecommerce.user_coupon.before_list` | action | — | `src/Services/UserCouponService.php:62` |
-| `sirsoft-ecommerce.user_coupon.before_public_downloadable_list` | action | — | `src/Services/UserCouponService.php:326` |
+| `sirsoft-ecommerce.user_coupon.after_available` | action | — | `src/Services/UserCouponService.php:93` |
+| `sirsoft-ecommerce.user_coupon.after_download` | action | — | `src/Services/UserCouponService.php:398` |
+| `sirsoft-ecommerce.user_coupon.after_downloadable_list` | action | — | `src/Services/UserCouponService.php:290` |
+| `sirsoft-ecommerce.user_coupon.after_list` | action | — | `src/Services/UserCouponService.php:73` |
+| `sirsoft-ecommerce.user_coupon.after_public_downloadable_list` | action | — | `src/Services/UserCouponService.php:314` |
+| `sirsoft-ecommerce.user_coupon.before_available` | action | — | `src/Services/UserCouponService.php:87` |
+| `sirsoft-ecommerce.user_coupon.before_download` | action | — | `src/Services/UserCouponService.php:375` |
+| `sirsoft-ecommerce.user_coupon.before_downloadable_list` | action | — | `src/Services/UserCouponService.php:281` |
+| `sirsoft-ecommerce.user_coupon.before_list` | action | — | `src/Services/UserCouponService.php:67` |
+| `sirsoft-ecommerce.user_coupon.before_public_downloadable_list` | action | — | `src/Services/UserCouponService.php:307` |
 | `sirsoft-ecommerce.user_coupon.bulk_download_validation_rules` | filter | — | `src/Http/Requests/User/BulkDownloadCouponRequest.php:41` |
-| `sirsoft-ecommerce.user_coupon.filter_available_result` | filter | — | `src/Services/UserCouponService.php:86` |
-| `sirsoft-ecommerce.user_coupon.filter_downloadable_result` | filter | — | `src/Services/UserCouponService.php:307` |
-| `sirsoft-ecommerce.user_coupon.filter_list_result` | filter | — | `src/Services/UserCouponService.php:66` |
-| `sirsoft-ecommerce.user_coupon.filter_product_downloadable_result` | filter | — | `src/Services/UserCouponService.php:759` |
-| `sirsoft-ecommerce.user_coupon.filter_public_downloadable_result` | filter | — | `src/Services/UserCouponService.php:331` |
+| `sirsoft-ecommerce.user_coupon.filter_available_result` | filter | — | `src/Services/UserCouponService.php:91` |
+| `sirsoft-ecommerce.user_coupon.filter_downloadable_result` | filter | — | `src/Services/UserCouponService.php:288` |
+| `sirsoft-ecommerce.user_coupon.filter_list_result` | filter | — | `src/Services/UserCouponService.php:71` |
+| `sirsoft-ecommerce.user_coupon.filter_product_downloadable_result` | filter | — | `src/Services/UserCouponService.php:797` |
+| `sirsoft-ecommerce.user_coupon.filter_public_downloadable_result` | filter | — | `src/Services/UserCouponService.php:312` |
+| `sirsoft-ecommerce.user_grade.after_assign` | action | — | `src/Services/MemberGrade/MemberGradeAdminService.php:384` |
+| `sirsoft-ecommerce.user_grade.before_assign` | action | — | `src/Services/MemberGrade/MemberGradeAdminService.php:363` |
 | `sirsoft-ecommerce.user_mileage.after_balance` | action | — | `src/Services/UserMileageService.php:174` |
 | `sirsoft-ecommerce.user_mileage.before_balance` | action | — | `src/Services/UserMileageService.php:156` |
 | `sirsoft-ecommerce.user_mileage.filter_balance` | filter | — | `src/Services/UserMileageService.php:172` |
-| `sirsoft-ecommerce.wishlist.after_bulk_delete` | action | — | `src/Services/ProductWishlistService.php:200` |
+| `sirsoft-ecommerce.wishlist.after_bulk_delete` | action | — | `src/Services/ProductWishlistService.php:208` |
 | `sirsoft-ecommerce.wishlist.after_toggle` | action | — | `src/Services/ProductWishlistService.php:43` |
-| `sirsoft-ecommerce.wishlist.before_bulk_delete` | action | — | `src/Services/ProductWishlistService.php:196` |
+| `sirsoft-ecommerce.wishlist.before_bulk_delete` | action | — | `src/Services/ProductWishlistService.php:204` |
 | `sirsoft-ecommerce.wishlist.before_toggle` | action | — | `src/Services/ProductWishlistService.php:39` |
 | `sirsoft-ecommerce.wishlist.toggle_validation_rules` | filter | — | `src/Http/Requests/Public/ToggleWishlistRequest.php:64` |
 | `sirsoft-marketing.consent.is_consented` | filter | — | `src/Support/MarketingConsentGate.php:75` |
@@ -1265,15 +1310,20 @@ public function getFields(): array
 | `core.user.before_delete` | action (미선언) | `UserMileageCleanupListener` | `handleUserDelete` | 10 |
 | `core.user.before_withdraw` | action (미선언) | `UserMileageCleanupListener` | `handleUserWithdraw` | 10 |
 | `core.user.display_name_changed` | action (미선언) | `SeoMemberDisplayNameCacheListener` | `onUserDisplayNameChanged` | 20 |
+| `core.user.filter_list_rows` | filter | `UserListGradeColumnListener` | `addColumn` | 30 |
 | `core.user.filter_resource_data` | filter | `UserCurrencyInfoListener` | `injectPreferredCurrency` | 25 |
 | `core.user.filter_resource_data` | filter | `UserEcommerceDataInfoListener` | `injectEcommerceData` | 21 |
+| `core.user.filter_resource_data` | filter | `UserGradeInfoListener` | `injectGrade` | 20 |
 | `core.user.filter_resource_data` | filter | `UserMileageInfoListener` | `injectMileageTotal` | 20 |
 | `core.user.filter_resource_data` | filter | `UserShippingCountryInfoListener` | `injectPreferredShippingCountry` | 26 |
 | `core.user.list_query_extensions` | filter | `UserListAddressFilterListener` | `addQueryExtension` | 21 |
+| `core.user.list_query_extensions` | filter | `UserListGradeFilterListener` | `addQueryExtension` | 20 |
 | `core.user.list_query_extensions` | filter | `UserListMileageFilterListener` | `addQueryExtension` | 20 |
 | `core.user.list_validation_attributes` | filter | `UserListAddressFilterListener` | `addValidationAttributes` | 21 |
+| `core.user.list_validation_attributes` | filter | `UserListGradeFilterListener` | `addValidationAttributes` | 20 |
 | `core.user.list_validation_attributes` | filter | `UserListMileageFilterListener` | `addValidationAttributes` | 20 |
 | `core.user.list_validation_rules` | filter | `UserListAddressFilterListener` | `addValidationRules` | 21 |
+| `core.user.list_validation_rules` | filter | `UserListGradeFilterListener` | `addValidationRules` | 20 |
 | `core.user.list_validation_rules` | filter | `UserListMileageFilterListener` | `addValidationRules` | 20 |
 | `hook.context.capture` | filter | `SystemActorContextListener` | `markSystemScope` | 20 |
 | `hook.context.restore` | action (미선언) | `SystemActorContextListener` | `restoreSystemScope` | 20 |
@@ -1376,6 +1426,8 @@ public function getFields(): array
 | `sirsoft-ecommerce.exhibition_category.after_delete` | action (미선언) | `ExhibitionActivityLogListener` | `handleCategoryAfterDelete` | 20 |
 | `sirsoft-ecommerce.exhibition_category.after_reorder` | action (미선언) | `ExhibitionActivityLogListener` | `handleCategoryAfterReorder` | 20 |
 | `sirsoft-ecommerce.exhibition_category.after_update` | action (미선언) | `ExhibitionActivityLogListener` | `handleCategoryAfterUpdate` | 20 |
+| `sirsoft-ecommerce.exhibition_discount.after_end` | action (미선언) | `SeoProductCacheListener` | `onSaleTransition` | 20 |
+| `sirsoft-ecommerce.exhibition_discount.after_start` | action (미선언) | `SeoProductCacheListener` | `onSaleTransition` | 20 |
 | `sirsoft-ecommerce.export.after_complete` | action (미선언) | `ExportActivityLogListener` | `handleAfterComplete` | 20 |
 | `sirsoft-ecommerce.export.after_delete` | action (미선언) | `ExportActivityLogListener` | `handleAfterDelete` | 20 |
 | `sirsoft-ecommerce.export.after_download` | action (미선언) | `ExportActivityLogListener` | `handleAfterDownload` | 20 |
@@ -1400,6 +1452,7 @@ public function getFields(): array
 | `sirsoft-ecommerce.label.after_reorder` | action (미선언) | `EcommerceAdminActivityLogListener` | `handleLabelAfterReorder` | 20 |
 | `sirsoft-ecommerce.label.after_toggle_status` | action (미선언) | `EcommerceAdminActivityLogListener` | `handleLabelAfterToggleStatus` | 20 |
 | `sirsoft-ecommerce.label.after_update` | action (미선언) | `EcommerceAdminActivityLogListener` | `handleLabelAfterUpdate` | 20 |
+| `sirsoft-ecommerce.member_grade.after_change` | action (미선언) | `MemberGradePromotionRewardListener` | `handleChange` | 20 |
 | `sirsoft-ecommerce.mileage.earn` | action (미선언) | `OrderActivityLogListener` | `handleMileageEarn` | 20 |
 | `sirsoft-ecommerce.mileage.refund_credit` | action (미선언) | `MileageTransactionListener` | `handleRefundCredit` | 10 |
 | `sirsoft-ecommerce.mileage.restore` | action (미선언) | `MileageTransactionListener` | `handleRestore` | 10 |
@@ -1415,6 +1468,7 @@ public function getFields(): array
 | `sirsoft-ecommerce.option.after_bulk_update` | action (미선언) | `SyncOptionGroupsListener` | `syncOptionGroupsFromBulkUpdate` | 10 |
 | `sirsoft-ecommerce.option.after_bulk_update` | action (미선언) | `SyncProductFromOptionListener` | `syncProductStockFromBulkUpdate` | 10 |
 | `sirsoft-ecommerce.order-option.after_confirm` | action (미선언) | `EcommerceUserActivityLogListener` | `handleOrderOptionAfterConfirm` | 20 |
+| `sirsoft-ecommerce.order-option.after_confirm` | action (미선언) | `MemberGradeImmediatePromotionListener` | `handleConfirm` | 30 |
 | `sirsoft-ecommerce.order-option.after_confirm` | action (미선언) | `MileageTransactionListener` | `handleAfterConfirm` | 10 |
 | `sirsoft-ecommerce.order-option.after_confirm` | action (미선언) | `OrderActivityLogListener` | `handleOrderOptionAfterConfirm` | 20 |
 | `sirsoft-ecommerce.order.after_admin_notify` | action (미선언) | `NotifySellersOnNewOrderListener` | `handleNewOrder` | 30 |
@@ -1482,6 +1536,7 @@ public function getFields(): array
 | `sirsoft-ecommerce.product-notice-template.after_update` | action (미선언) | `EcommerceAdminActivityLogListener` | `handleNoticeTemplateAfterUpdate` | 20 |
 | `sirsoft-ecommerce.product-review.after_bulk_delete` | action (미선언) | `EcommerceAdminActivityLogListener` | `handleReviewAfterBulkDelete` | 20 |
 | `sirsoft-ecommerce.product-review.after_create` | action (미선언) | `EcommerceAdminActivityLogListener` | `handleReviewAfterCreate` | 20 |
+| `sirsoft-ecommerce.product-review.after_create` | action (미선언) | `MemberGradeImmediatePromotionListener` | `handleReview` | 30 |
 | `sirsoft-ecommerce.product-review.after_delete` | action (미선언) | `EcommerceAdminActivityLogListener` | `handleReviewAfterDelete` | 20 |
 | `sirsoft-ecommerce.product.after_bulk_label_update` | action (미선언) | `ProductActivityLogListener` | `handleProductAfterBulkLabelUpdate` | 20 |
 | `sirsoft-ecommerce.product.after_bulk_price_update` | action (미선언) | `ProductActivityLogListener` | `handleProductAfterBulkPriceUpdate` | 20 |
@@ -1516,6 +1571,8 @@ public function getFields(): array
 | `sirsoft-ecommerce.shipping_policy.after_set_default` | action (미선언) | `ShippingPolicyActivityLogListener` | `handleAfterSetDefault` | 20 |
 | `sirsoft-ecommerce.shipping_policy.after_toggle_active` | action (미선언) | `ShippingPolicyActivityLogListener` | `handleAfterToggleActive` | 20 |
 | `sirsoft-ecommerce.shipping_policy.after_update` | action (미선언) | `ShippingPolicyActivityLogListener` | `handleAfterUpdate` | 20 |
+| `sirsoft-ecommerce.time_sale.after_end` | action (미선언) | `SeoProductCacheListener` | `onSaleTransition` | 20 |
+| `sirsoft-ecommerce.time_sale.after_start` | action (미선언) | `SeoProductCacheListener` | `onSaleTransition` | 20 |
 | `sirsoft-ecommerce.user_address.after_bulk_delete` | action (미선언) | `EcommerceAdminActivityLogListener` | `handleUserAddressAfterBulkDelete` | 20 |
 | `sirsoft-ecommerce.user_coupon.after_download` | action (미선언) | `EcommerceUserActivityLogListener` | `handleUserCouponAfterDownload` | 20 |
 | `sirsoft-ecommerce.wishlist.after_bulk_delete` | action (미선언) | `EcommerceAdminActivityLogListener` | `handleWishlistAfterBulkDelete` | 20 |
@@ -1635,6 +1692,8 @@ API 서빙 주소에 `?size=` 를 붙이면 서버가 썸네일을 만들고, �
 | `GrantSignupMileageListener` | 2개 | 명시 등록 | ✅ | `src/Listeners/GrantSignupMileageListener.php` |
 | `InjectAppConfigDeviceListener` | 1개 | 명시 등록 | ✅ | `src/Listeners/InjectAppConfigDeviceListener.php` |
 | `IssueCashReceiptOnDepositListener` | 2개 | 명시 등록 | ✅ | `src/Listeners/IssueCashReceiptOnDepositListener.php` |
+| `MemberGradeImmediatePromotionListener` | 2개 | 명시 등록 | ✅ | `src/Listeners/MemberGradeImmediatePromotionListener.php` |
+| `MemberGradePromotionRewardListener` | 1개 | 명시 등록 | ✅ | `src/Listeners/MemberGradePromotionRewardListener.php` |
 | `MergeCartOnLoginListener` | 1개 | 명시 등록 | ✅ | `src/Listeners/MergeCartOnLoginListener.php` |
 | `MileageTransactionListener` | 6개 | 명시 등록 | ✅ | `src/Listeners/MileageTransactionListener.php` |
 | `NotifySellersOnNewOrderListener` | 1개 | 명시 등록 | ✅ | `src/Listeners/NotifySellersOnNewOrderListener.php` |
@@ -1651,7 +1710,7 @@ API 서빙 주소에 `?size=` 를 붙이면 서버가 썸네일을 만들고, �
 | `SeoCategoryCacheListener` | 4개 | 명시 등록 | ✅ | `src/Listeners/SeoCategoryCacheListener.php` |
 | `SeoExhibitionCacheListener` | 0개 | 명시 등록 | ✅ | `src/Listeners/SeoExhibitionCacheListener.php` |
 | `SeoMemberDisplayNameCacheListener` | 1개 | 명시 등록 | ✅ | `src/Listeners/SeoMemberDisplayNameCacheListener.php` |
-| `SeoProductCacheListener` | 5개 | 명시 등록 | ✅ | `src/Listeners/SeoProductCacheListener.php` |
+| `SeoProductCacheListener` | 9개 | 명시 등록 | ✅ | `src/Listeners/SeoProductCacheListener.php` |
 | `SeoProductDetailRegenerateListener` | 2개 | 명시 등록 | ✅ | `src/Listeners/SeoProductDetailRegenerateListener.php` |
 | `SeoProductLabelCacheListener` | 0개 | 명시 등록 | ✅ | `src/Listeners/SeoProductLabelCacheListener.php` |
 | `SeoSettingsCacheListener` | 1개 | 명시 등록 | ✅ | `src/Listeners/SeoSettingsCacheListener.php` |
@@ -1664,7 +1723,10 @@ API 서빙 주소에 `?size=` 를 붙이면 서버가 썸네일을 만들고, �
 | `ThumbnailSourcesListener` | 2개 | 명시 등록 | ✅ | `src/Listeners/ThumbnailSourcesListener.php` |
 | `UserCurrencyInfoListener` | 1개 | 명시 등록 | ✅ | `src/Listeners/UserCurrencyInfoListener.php` |
 | `UserEcommerceDataInfoListener` | 1개 | 명시 등록 | ✅ | `src/Listeners/UserEcommerceDataInfoListener.php` |
+| `UserGradeInfoListener` | 1개 | 명시 등록 | ✅ | `src/Listeners/UserGradeInfoListener.php` |
 | `UserListAddressFilterListener` | 3개 | 명시 등록 | ✅ | `src/Listeners/UserListAddressFilterListener.php` |
+| `UserListGradeColumnListener` | 1개 | 명시 등록 | ✅ | `src/Listeners/UserListGradeColumnListener.php` |
+| `UserListGradeFilterListener` | 3개 | 명시 등록 | ✅ | `src/Listeners/UserListGradeFilterListener.php` |
 | `UserListMileageFilterListener` | 3개 | 명시 등록 | ✅ | `src/Listeners/UserListMileageFilterListener.php` |
 | `UserMileageCleanupListener` | 2개 | 명시 등록 | ✅ | `src/Listeners/UserMileageCleanupListener.php` |
 | `UserMileageInfoListener` | 1개 | 명시 등록 | ✅ | `src/Listeners/UserMileageInfoListener.php` |
@@ -1777,8 +1839,11 @@ scoped 인스턴스만 비우므로 싱글톤이면 재시작 전까지 옛 값�
 | 대상 | 설명 |
 |---|---|
 | `resources/extensions/admin-user-ecommerce-data-tab.g7.html` | 다른 확장/템플릿 레이아웃에 주입되는 조각 — 대상 레이아웃 `admin_user_detail` |
+| `resources/extensions/admin-user-grade-tab.g7.html` | 다른 확장/템플릿 레이아웃에 주입되는 조각 — 대상 레이아웃 `admin_user_detail` |
 | `resources/extensions/admin-user-list-filter-address.g7.html` | 다른 확장/템플릿 레이아웃에 주입되는 조각 — 확장점 `admin_user_list_filters` |
+| `resources/extensions/admin-user-list-filter-grade.g7.html` | 다른 확장/템플릿 레이아웃에 주입되는 조각 — 확장점 `admin_user_list_filters` |
 | `resources/extensions/admin-user-list-filter-mileage.g7.html` | 다른 확장/템플릿 레이아웃에 주입되는 조각 — 확장점 `admin_user_list_filters` |
+| `resources/extensions/admin-user-list-grade-column.g7.html` | 다른 확장/템플릿 레이아웃에 주입되는 조각 — 대상 레이아웃 `admin_user_list` |
 | `resources/extensions/admin-user-mileage-tab.g7.html` | 다른 확장/템플릿 레이아웃에 주입되는 조각 — 대상 레이아웃 `admin_user_detail` |
 | `resources/extensions/admin_dashboard_commerce.g7.html` | 다른 확장/템플릿 레이아웃에 주입되는 조각 — 대상 레이아웃 `admin_dashboard` |
 | `resources/extensions/admin_dashboard_quick_menu.g7.html` | 다른 확장/템플릿 레이아웃에 주입되는 조각 — 확장점 `admin_dashboard_quick_menu` |
@@ -1881,6 +1946,43 @@ scoped 인스턴스만 비우므로 싱글톤이면 재시작 전까지 옛 값�
 + 영세)·`vat_amount`(과세 몫에 든 부가세)를 싣는다. `vat_amount` 는 주문 부가세를 과세 몫(영세 제외) 비율로 나눈 값이라 5% 세율
 상품이나 영세가 섞여도 맞는다 — 공급가액·부가세를 나눠 받는 프로바이더는 과세 몫/11 로 다시 계산하지 말고 이 값을 쓴다(KG이니시스).
 면세 금액만 받는 프로바이더(토스)는 무시한다. 현금영수증 이력 행의 `tax_free_amount` 도 같은 뜻(면세 + 영세)이다.
+
+### 판매가 할인 · 과세 확정 훅 (계산 판 2, 1.5.0)
+
+새 주문(`order_meta.calculation_version=2`)의 계산은 단계 1-b 판매가 할인과 7-b 과세 확정을 더 지난다. 판이 없는 기존 주문의 재계산은 두 단계를 건너뛴다.
+
+| 훅 | 종류 | 인자 | 쓰는 자리 |
+| --- | --- | --- | --- |
+| `sirsoft-ecommerce.sale_discount.providers` | filter | 공급자 배열(`SaleDiscountRuleProvider` 구현체: 타임세일·기획전·등급) | 새 판매가 할인 종류를 더한다. 구현체가 아닌 값은 버린다 |
+| `sirsoft-ecommerce.calculation.before_sale_discount` | filter | 상품별 후보 규칙, 줄, 할인 문맥(회원·등급·결제수단·국가·기기·견적 여부) | 엔진이 규칙을 고르기 전에 후보를 빼거나 더한다. 상세·목록 견적에서도 발화한다 |
+| `sirsoft-ecommerce.calculation.after_sale_discount` | filter | 줄별 소계(`sale_discount`·`sale_discounts`·`coupon_blocked` 포함), 준비된 줄, 계산 입력 | 판매가 할인 결과를 고친다. 계산기에서만 발화(견적 아님) |
+| `sirsoft-ecommerce.calculation.after_tax_finalization` | filter | 과세 분류, 준비된 줄, 주문쿠폰 뒤 줄, 적립금 사용 결과, 계산 입력 | 모든 공제 뒤 과세·면세·영세 금액과 부가세가 확정된 자리 |
+
+**상품 가격도 같은 계산기를 지난다.** 목록·검색·상세의 가격은 기본 옵션 1개짜리 주문을 계산기에 넣은 결과라, 위 훅과 `calculation.*` 훅이 모두 상품 가격에도 걸린다(상품마다, 쿠폰 조합을 견줄 때는 조합마다 여러 번). 상품 가격 계산인지는 할인 문맥의 `isQuote()` 나 계산 입력의 `priceOnly` 로 가른다. 훅 안에서 상품마다 조회하지 말고 `$input->reads->remember('확장식별자.키', fn () => …)` 로 한 번만 읽는다. 상품 가격 계산(`$input->priceOnly`)의 결과에는 통화별 표기(`multiCurrency`)가 없다(null) — 훅에서 읽기 전에 확인한다.
+
+| 훅 | 종류 | 인자 | 쓰는 자리 |
+| --- | --- | --- | --- |
+| `sirsoft-ecommerce.price_quote.preload` | action | 자료 보관함(`CalculationReads`), 상품 컬렉션, 보는 회원 ID | 상품 가격을 계산하기 전에 확장 자료를 한 번에 읽어 보관함에 담는다 |
+| `sirsoft-ecommerce.coupon.filter_best_candidates` | filter | 회원이 가진 발급 배열, 계산 입력 | 쿠폰 적용가와 주문서 미리 선택의 후보를 빼거나 더한다 |
+| `sirsoft-ecommerce.price_quote.filter_result` | filter | 견적 배열, 상품, 계산 결과, 보는 회원 ID | 상품에 붙는 견적을 고친다. 금액을 바꾸려면 이 훅이 아니라 계산기 훅을 쓴다 — 여기서 바꾼 금액은 주문서에 반영되지 않는다 |
+
+결제수단 조건·최소 수량 조건을 단 할인 규칙을 공급자로 더하면 상품 상세의 결제수단별·수량별 금액 줄도 따라 생긴다.
+
+**판 2 에서 `calculation.after_tax_classification` 의 금액은 잠정값이다.** 2-b 는 과세 종류만 정하고, 금액은 7-b 가 「소계 − 판매가 할인 − 상품쿠폰 − 주문쿠폰 몫 − 적립금 몫」으로 다시 낸다. 과세 금액을 고치는 리스너는 `after_tax_finalization` 으로 옮긴다. `calculation.after_points_usage` 로 적립금 뒤에 공제(예치금 등)를 더하는 확장은 그 금액이 7-b 에 들어가지 않으므로 `after_tax_finalization` 에서 과세 금액도 함께 줄여야 한다 — 그렇지 않으면 현금영수증·PG 과세 구분이 실제 결제보다 크게 나간다.
+
+### 구매확정 훅의 확정 문맥 (1.5.0)
+
+`sirsoft-ecommerce.order-option.after_confirm` 은 네 번째 인자로 확정 문맥 `['source' => 'user'|'guest'|'admin'|'auto', 'actor_id' => ?int]` 를 받는다(세 인자만 받는 기존 리스너는 그대로 동작한다). 고객·관리자·자동 확정이 모두 같은 경로를 지나므로 확정 뒤 처리(적립금·등급 즉시 승급·활동 로그)는 이 훅 하나에 건다. 자동 확정은 주문마다 `sirsoft-ecommerce.order.after_auto_confirm`(주문, 확정한 주문상품 목록, 확정 문맥)을 한 번 더 내고, 예고는 `sirsoft-ecommerce.order.auto_confirm_notice` 로 나간다.
+
+### 회원등급 · 타임세일 · 거래명세서 훅 (1.5.0)
+
+- `sirsoft-ecommerce.member_grade.resolve`(filter): 회원의 지금 등급을 정하는 자리 — 외부 등급 체계와 잇는다. `member_grade.resolve_target`(filter)은 산정 결과 대상 등급을 바꾼다.
+- `sirsoft-ecommerce.member_grade.before_change`(action): 등급이 바뀌기 직전(회원 ID, 이전·다음 등급, 사유, 문맥 `{direction, actor_id, reason}`) — 아직 이전 등급 행이 그대로다. 같은 등급 재지정(고정만 걸기)은 변경이 아니라 나지 않는다.
+- `sirsoft-ecommerce.member_grade.after_change`(action): 등급이 실제로 바뀐 뒤(이전·다음 등급, 사유). 알림·혜택 지급이 이 훅을 구독한다. 승인 대기로 남으면 `after_pending`. 같은 등급 재지정은 나지 않는다.
+- `sirsoft-ecommerce.user_grade.before_assign`·`after_assign`: 관리자 수동 지정 전후.
+- `sirsoft-ecommerce.time_sale.after_start`·`after_end`, `exhibition_discount.after_start`·`after_end`: 전환 명령이 시작·종료를 처리한 뒤(가격 캐시·SEO 비움에 쓴다). `time_sale.notify_started`(action)는 알림을 신청한 회원마다 한 번(세일, 회원) 나간다 — 시작 알림이 이 훅을 구독한다.
+- `sirsoft-ecommerce.coupon.filter_auto_apply_candidates`(filter): 주문서에 붙일 자동 적용 쿠폰 후보.
+- `sirsoft-ecommerce.order.filter_statement`(filter): 거래명세서 응답 배열(공급자·줄·합계·할인 내역)을 고친다.
 
 ### 과세 분류 결과 필터의 값 (1.3.3)
 
@@ -2020,6 +2122,12 @@ NHN KCP·나이스페이먼츠·토스페이먼츠)은 이 표식으로만 항�
   없으면(만료·회수·다른 주문이 사용) 복구 자체를 막는다 — 사유 `coupon_unavailable`(`InvalidPaymentTransition::COUPON_UNAVAILABLE`).
   쿠폰 할인이 든 금액 그대로 재결제가 승인된 뒤에 쿠폰 예외로 돈만 빠지는 상태를 막기 위해서다. 1.4.2 전에 실패해 쿠폰이 이 주문의
   「사용됨」으로 남은 주문은 그대로 복구된다. 예외 문구의 사유는 사람이 읽는 문장이고, 코드는 `reason` 속성에 있다.
+- 결제 실패는 주문이 잡은 판매가 할인 원장(타임세일 한정 수량·1인 한도·월 한도)도 푼다. 복구 때 같은 규칙으로 다시 잡는데, 그사이
+  다른 주문이 한도를 가져가 다 다시 잡지 못하면 복구 자체를 막는다 — 사유 `discount_limit_exhausted`
+  (`InvalidPaymentTransition::DISCOUNT_LIMIT_EXHAUSTED`, 1.5.0). 한도 밖에서 할인가로 결제되지 않게 하기 위해서다.
+- 고객이 할 일이 있는 사유(`coupon_unavailable`·`discount_limit_exhausted`)는 `InvalidPaymentTransition::customerMessage()` 가
+  고객에게 보일 안내(쿠폰 없이·일반가로 새로 주문)를 돌려준다(그 밖의 사유는 null, 1.5.0). 결제사는 재결제 준비 실패 응답에 그 문구를
+  실어 결제 화면이 보이게 한다.
 - 주문은 결제 취소 → 주문 대기, 결제 행은 대기로 되돌리고, 결제 실패 처리가 취소로 바꾼 주문 상품도 주문 대기로 되돌린다
   (되돌리지 않으면 재결제가 성공해도 상품이 취소로 남는다).
 - 주문 meta 에 `{metaPrefix}_retry_failures`(직전 실패 최근 5건), `{metaPrefix}_retry_count`, `{metaPrefix}_retry_started_at` 를,
@@ -2125,6 +2233,13 @@ _등록하는 브로드캐스트 채널이 없습니다._
 | 스케줄 | 주기 | 설명 |
 |---|---|---|
 | `cancel-pending-orders` | `0 0 * * *` | 입금 기한 만료 주문 취소 |
+| `auto-confirm-purchases` | `0 * * * *` | 자동 구매확정 |
+| `notify-auto-confirm` | `0 9 * * *` | 자동 구매확정 예고 |
+| `expire-grade-locks` | `0 3 * * *` | 회원등급 고정 만료 |
+| `process-sale-transitions` | `*/5 * * * *` | 판매가 할인 시작·종료 처리 |
+| `grant-grade-benefits` | `20 0 * * *` | 회원등급 정기 혜택 지급 |
+| `evaluate-member-grades` | `30 3 * * *` | 회원등급 정기 산정 |
+| `notify-grade-demotion` | `0 10 * * *` | 등급 강등 예고 |
 | `prune-expired-carts` | `0 0 * * *` | 만료 장바구니 삭제 |
 | `prune-temp-product-images` | `0 0 * * *` | 임시 상품 이미지 삭제 |
 | `prune-temp-category-images` | `0 0 * * *` | 임시 카테고리 이미지 삭제 |
@@ -2227,6 +2342,12 @@ _등록하는 브로드캐스트 채널이 없습니다._
 | `review_rejected` | `mail`, `database` |
 | `order_custom_email` | `mail` |
 | `identity.purpose.checkout_verification` | `mail` |
+| `order_auto_confirm_notice` | `mail`, `database` |
+| `order_auto_confirmed` | `mail`, `database` |
+| `member_grade_promoted` | `mail`, `database` |
+| `member_grade_demoted` | `mail`, `database` |
+| `member_grade_demotion_notice` | `mail`, `database` |
+| `time_sale_started` | `mail`, `database` |
 | `export_completed` | `database` |
 | `export_failed` | `database` |
 | `exchange_requested` | `mail`, `database` |
@@ -2306,6 +2427,14 @@ _등록하는 브로드캐스트 채널이 없습니다._
 `refund_cash_amount` · `refund_points_amount` 도 함께 실립니다. 「마일리지로 환불」은 현금분도 마일리지로 지급되므로
 마일리지 한 줄로 합쳐집니다.
 <!-- @intent END -->
+
+### 주문 알림의 판매가 할인 변수 (1.5.0)
+
+주문 알림(입금 안내·결제 완료·구매 확정과 운영자용 신규 주문·결제완료·구매확정·취소 주문 입금)은 판매가 할인(타임세일·기획전·회원등급)을
+받은 주문에 `sale_discount_amount`(결제 통화로 적은 할인 합계)와 `sale_discount_note`(받는 사람 언어의 안내 문구)를 싣는다.
+할인이 없으면 둘 다 빈 값이다. 안내 문구는 앞에 공백이 붙어 있어 `{total_amount}{sale_discount_note}` 처럼 금액 바로 뒤에 붙여 쓴다 —
+따로 줄을 만들면 할인이 없는 주문에 빈 줄이 남는다. 모듈을 업데이트해도 운영자가 고친 본문은 바뀌지 않으므로, 고친 본문에는 변수를
+직접 넣는다.
 
 ### 알림 변수의 날짜·시각은 사이트 시간대
 

@@ -82,6 +82,7 @@ X-Content-Type-Options: nosniff
 | --- | --- | --- |
 | 400 | Bad Request | 스트리밍 처리 중 예외 발생 (`exceptions.operation_failed` → "작업 처리 중 오류가 발생했습니다.") |
 | 404 | Not Found | `hash` 에 해당하는 카테고리 이미지 레코드가 없거나, 레코드는 있으나 스토리지에 실제 파일이 없는 경우 (`CategoryImageService::download()` 가 `null` 반환) |
+| 500 | Internal Server Error | 처리 중 예기치 않은 예외가 난 경우 (`exceptions.operation_failed` — 「작업 처리 중 오류가 발생했습니다.」) |
 
 <!-- @generated:end -->
 

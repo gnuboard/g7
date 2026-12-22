@@ -7,7 +7,7 @@
     "id": "notification_settings_section",
     "type": "basic",
     "name": "Div",
-    "if": "{{_local.form?.issue_method !== 'download'}}",
+    "if": "{{_local.form?.issue_method !== 'download' && _local.form?.issue_method !== 'auto_apply'}}",
     "props": {
         "className": "ecommerce-admin-card"
     },
@@ -127,8 +127,7 @@
                             "name": "Icon",
                             "props": {
                                 "name": "circle-info",
-                                "size": "sm",
-                                "className": "ecommerce:text-blue-500 ecommerce:dark:text-blue-400 ecommerce:flex-shrink-0 ecommerce:mt-0.5"
+                                "className": "ecommerce:text-xs ecommerce:text-blue-500 ecommerce:dark:text-blue-400 ecommerce:flex-shrink-0 ecommerce:mt-1"
                             }
                         },
                         {
@@ -156,8 +155,7 @@
                             "name": "Icon",
                             "props": {
                                 "name": "circle-info",
-                                "size": "sm",
-                                "className": "ecommerce:text-blue-500 ecommerce:dark:text-blue-400 ecommerce:flex-shrink-0 ecommerce:mt-0.5"
+                                "className": "ecommerce:text-xs ecommerce:text-blue-500 ecommerce:dark:text-blue-400 ecommerce:flex-shrink-0 ecommerce:mt-1"
                             }
                         },
                         {

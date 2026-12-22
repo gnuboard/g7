@@ -16,17 +16,24 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\RateLimiter;
 use Modules\Sirsoft\Ecommerce\Console\Commands\AggregateEcommerceStatsCommand;
+use Modules\Sirsoft\Ecommerce\Console\Commands\AutoConfirmPurchasesCommand;
 use Modules\Sirsoft\Ecommerce\Console\Commands\CancelOrphanClaimPaymentsCommand;
 use Modules\Sirsoft\Ecommerce\Console\Commands\CancelPendingPaymentOrdersCommand;
 use Modules\Sirsoft\Ecommerce\Console\Commands\EarnMileageCommand;
+use Modules\Sirsoft\Ecommerce\Console\Commands\EvaluateMemberGradesCommand;
+use Modules\Sirsoft\Ecommerce\Console\Commands\ExpireGradeLocksCommand;
 use Modules\Sirsoft\Ecommerce\Console\Commands\ExpireMileageCommand;
 use Modules\Sirsoft\Ecommerce\Console\Commands\ExpirePersonalPaymentsCommand;
+use Modules\Sirsoft\Ecommerce\Console\Commands\GrantGradeBenefitsCommand;
 use Modules\Sirsoft\Ecommerce\Console\Commands\IssueBirthdayCouponsCommand;
+use Modules\Sirsoft\Ecommerce\Console\Commands\NotifyAutoConfirmCommand;
 use Modules\Sirsoft\Ecommerce\Console\Commands\NotifyExpiringCouponsCommand;
 use Modules\Sirsoft\Ecommerce\Console\Commands\NotifyExpiringMileageCommand;
+use Modules\Sirsoft\Ecommerce\Console\Commands\NotifyGradeDemotionCommand;
 use Modules\Sirsoft\Ecommerce\Console\Commands\NotifyOverdueCollectionsCommand;
 use Modules\Sirsoft\Ecommerce\Console\Commands\PlaywrightSeedClaimDetail;
 use Modules\Sirsoft\Ecommerce\Console\Commands\PlaywrightSeedMemberData;
+use Modules\Sirsoft\Ecommerce\Console\Commands\PlaywrightSeedMemberGradeSale;
 use Modules\Sirsoft\Ecommerce\Console\Commands\PlaywrightSeedOrderRetention;
 use Modules\Sirsoft\Ecommerce\Console\Commands\PlaywrightSeedSiteDayOrders;
 use Modules\Sirsoft\Ecommerce\Console\Commands\PruneExpiredCartsCommand;
@@ -42,6 +49,7 @@ use Modules\Sirsoft\Ecommerce\Contracts\Catalog\ProductDirectory;
 use Modules\Sirsoft\Ecommerce\Contracts\Catalog\ProductProvisioner;
 use Modules\Sirsoft\Ecommerce\Contracts\Currency\ExchangeRateGateway;
 use Modules\Sirsoft\Ecommerce\Contracts\Currency\PriceFormatter;
+use Modules\Sirsoft\Ecommerce\Contracts\MemberGradeDirectory;
 use Modules\Sirsoft\Ecommerce\Contracts\Payment\ClaimPaymentLookup;
 use Modules\Sirsoft\Ecommerce\Contracts\Payment\OrderAccess;
 use Modules\Sirsoft\Ecommerce\Contracts\Payment\PaymentGatewayBridge;
@@ -90,6 +98,7 @@ use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ExhibitionSectionRepository
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ExportDownloadRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ExportRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ExtraFeeTemplateRepositoryInterface;
+use Modules\Sirsoft\Ecommerce\Repositories\Contracts\MemberGradeRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\MileageBalanceRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\MileageTransactionRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\OptionStockAdjustmentRepositoryInterface;
@@ -129,6 +138,8 @@ use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ShippingPolicyRepositoryInt
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ShippingTypeRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\TempOrderRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\UserAddressRepositoryInterface;
+use Modules\Sirsoft\Ecommerce\Repositories\Contracts\UserGradeRepositoryInterface;
+use Modules\Sirsoft\Ecommerce\Repositories\Contracts\UserGradeRewardRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\CouponIssueRepository;
 use Modules\Sirsoft\Ecommerce\Repositories\CouponRepository;
 use Modules\Sirsoft\Ecommerce\Repositories\EcommerceStatRepository;
@@ -140,6 +151,7 @@ use Modules\Sirsoft\Ecommerce\Repositories\ExhibitionSectionRepository;
 use Modules\Sirsoft\Ecommerce\Repositories\ExportDownloadRepository;
 use Modules\Sirsoft\Ecommerce\Repositories\ExportRepository;
 use Modules\Sirsoft\Ecommerce\Repositories\ExtraFeeTemplateRepository;
+use Modules\Sirsoft\Ecommerce\Repositories\MemberGradeRepository;
 use Modules\Sirsoft\Ecommerce\Repositories\MileageBalanceRepository;
 use Modules\Sirsoft\Ecommerce\Repositories\MileageTransactionRepository;
 use Modules\Sirsoft\Ecommerce\Repositories\OptionStockAdjustmentRepository;
@@ -179,6 +191,8 @@ use Modules\Sirsoft\Ecommerce\Repositories\ShippingPolicyRepository;
 use Modules\Sirsoft\Ecommerce\Repositories\ShippingTypeRepository;
 use Modules\Sirsoft\Ecommerce\Repositories\TempOrderRepository;
 use Modules\Sirsoft\Ecommerce\Repositories\UserAddressRepository;
+use Modules\Sirsoft\Ecommerce\Repositories\UserGradeRepository;
+use Modules\Sirsoft\Ecommerce\Repositories\UserGradeRewardRepository;
 use Modules\Sirsoft\Ecommerce\Seo\EcommerceSitemapContributor;
 use Modules\Sirsoft\Ecommerce\Services\Bridge\EcommerceCategoryDirectory;
 use Modules\Sirsoft\Ecommerce\Services\Bridge\EcommerceExchangeRateGateway;
@@ -196,6 +210,7 @@ use Modules\Sirsoft\Ecommerce\Services\CurrencyConversionService;
 use Modules\Sirsoft\Ecommerce\Services\EcommerceSettingsService;
 use Modules\Sirsoft\Ecommerce\Services\ExhibitionImageService;
 use Modules\Sirsoft\Ecommerce\Services\ExportService;
+use Modules\Sirsoft\Ecommerce\Services\MemberGradeService;
 use Modules\Sirsoft\Ecommerce\Services\PaymentMethodResolver;
 use Modules\Sirsoft\Ecommerce\Services\ProductImageService;
 use Modules\Sirsoft\Ecommerce\Services\ProductReviewImageService;
@@ -272,6 +287,13 @@ class EcommerceServiceProvider extends BaseModuleServiceProvider
     protected array $repositories = [
         BirthdayMemberRepositoryInterface::class => BirthdayMemberRepository::class,
         BrandRepositoryInterface::class => BrandRepository::class,
+        MemberGradeRepositoryInterface::class => MemberGradeRepository::class,
+        UserGradeRepositoryInterface::class => UserGradeRepository::class,
+        UserGradeRewardRepositoryInterface::class => UserGradeRewardRepository::class,
+        \Modules\Sirsoft\Ecommerce\Repositories\Contracts\DiscountUsageRepositoryInterface::class => \Modules\Sirsoft\Ecommerce\Repositories\DiscountUsageRepository::class,
+        \Modules\Sirsoft\Ecommerce\Repositories\Contracts\TimeSaleRepositoryInterface::class => \Modules\Sirsoft\Ecommerce\Repositories\TimeSaleRepository::class,
+        \Modules\Sirsoft\Ecommerce\Repositories\Contracts\SaleDiscountSourceRepositoryInterface::class => \Modules\Sirsoft\Ecommerce\Repositories\SaleDiscountSourceRepository::class,
+        \Modules\Sirsoft\Ecommerce\Repositories\Contracts\ExhibitionDiscountRepositoryInterface::class => \Modules\Sirsoft\Ecommerce\Repositories\ExhibitionDiscountRepository::class,
         CartRepositoryInterface::class => CartRepository::class,
         CategoryRepositoryInterface::class => CategoryRepository::class,
         CategoryImageRepositoryInterface::class => CategoryImageRepository::class,
@@ -348,6 +370,13 @@ class EcommerceServiceProvider extends BaseModuleServiceProvider
         ExpireMileageCommand::class,
         IssueBirthdayCouponsCommand::class,
         NotifyExpiringCouponsCommand::class,
+        AutoConfirmPurchasesCommand::class,
+        NotifyAutoConfirmCommand::class,
+        EvaluateMemberGradesCommand::class,
+        ExpireGradeLocksCommand::class,
+        GrantGradeBenefitsCommand::class,
+        \Modules\Sirsoft\Ecommerce\Console\Commands\ProcessSaleTransitionsCommand::class,
+        NotifyGradeDemotionCommand::class,
         NotifyExpiringMileageCommand::class,
         NotifyOverdueCollectionsCommand::class,
         // E2E·실측 시드 — 3중 가드(CLI · G7_PLAYWRIGHT_BYPASS · APP_DEBUG)가 커맨드 안에 있다.
@@ -355,6 +384,7 @@ class EcommerceServiceProvider extends BaseModuleServiceProvider
         PlaywrightSeedMemberData::class,
         PlaywrightSeedOrderRetention::class,
         PlaywrightSeedSiteDayOrders::class,
+        PlaywrightSeedMemberGradeSale::class,
         PruneExpiredCartsCommand::class,
         PruneExpiredTempOrdersCommand::class,
         PrunePendingClaimImagesCommand::class,
@@ -393,6 +423,10 @@ class EcommerceServiceProvider extends BaseModuleServiceProvider
         $this->app->scoped(EcommerceSettingsService::class);
 
         // 내보내기 유형·형식 레지스트리 — 확장 필터 훅을 요청(작업)당 한 번만 해석한다
+        // 회원 등급 조회 — 요청(작업) 안 회원별 캐시 공유, 공개 읽기 창구(S31)도 같은 인스턴스
+        $this->app->scoped(MemberGradeService::class);
+        $this->app->scoped(MemberGradeDirectory::class, fn ($app) => $app->make(MemberGradeService::class));
+
         $this->app->scoped(ExportTypeRegistry::class);
         $this->app->scoped(ExportFormatRegistry::class);
 

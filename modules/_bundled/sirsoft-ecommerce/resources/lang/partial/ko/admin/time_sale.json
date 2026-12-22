@@ -1,0 +1,187 @@
+{
+    "title": "타임세일",
+    "description": "기간 한정 세일가를 정하고 한정 수량·1인 한도·등급 추가 할인을 관리합니다.",
+    "actions": {
+        "create": "타임세일 등록",
+        "edit": "수정",
+        "copy": "복사",
+        "delete": "삭제"
+    },
+    "status": {
+        "all": "전체",
+        "upcoming": "예정",
+        "ongoing": "진행",
+        "ended": "종료"
+    },
+    "filter": {
+        "status": "상태",
+        "search": "이름 검색",
+        "search_placeholder": "타임세일 이름",
+        "reset": "초기화"
+    },
+    "table": {
+        "total_count": "총 {{count}}개",
+        "column_select": "열 선택",
+        "empty": "타임세일이 없습니다.",
+        "remaining_days": "남은 시간 {{days}}일 {{hours}}시간",
+        "remaining_hours": "남은 시간 {{hours}}시간 {{minutes}}분",
+        "quota_limited": "한정 수량",
+        "quota_none": "제한 없음",
+        "visible_on": "노출",
+        "visible_off": "숨김",
+        "columns": {
+            "name": "이름",
+            "status": "상태",
+            "period": "기간",
+            "products_count": "상품 수",
+            "quota": "한정 수량",
+            "visible": "노출",
+            "actions": "관리",
+            "subscribers": "알림 신청"
+        }
+    },
+    "delete_modal": {
+        "title": "타임세일 삭제",
+        "message": "「{{name}}」 타임세일을 삭제할까요?",
+        "ongoing_warning": "진행 중인 세일입니다. 지우는 즉시 상품 가격이 원래대로 돌아갑니다.",
+        "warning": "상품 목록·알림 신청도 함께 지워지며 되돌릴 수 없습니다. 이미 주문된 할인 기록은 주문에 남습니다."
+    },
+    "messages": {
+        "created": "타임세일을 등록했습니다.",
+        "updated": "타임세일을 저장했습니다.",
+        "deleted": "타임세일을 삭제했습니다."
+    },
+    "form": {
+        "title_create": "타임세일 등록",
+        "title_edit": "타임세일 수정",
+        "description_create": "기간과 상품별 세일가를 정해 새 타임세일을 만듭니다.",
+        "description_edit": "타임세일의 기간·상품·한도를 고칩니다.",
+        "ongoing_warning": "진행 중인 세일입니다. 저장하는 즉시 고객이 보는 가격과 수량이 바뀝니다.",
+        "copy_notice": "복사한 세일입니다. 기간을 새로 정한 뒤 저장하세요.",
+        "section": {
+            "basic_info": "기본 정보",
+            "products": "상품",
+            "grade_rates": "등급 추가 할인",
+            "limits": "수량·한도",
+            "options": "기타"
+        },
+        "field": {
+            "name": "이름",
+            "badge_text": "배지 문구",
+            "description": "설명",
+            "period": "기간",
+            "starts_at": "시작 일시",
+            "ends_at": "종료 일시",
+            "is_visible": "노출",
+            "discount_type": "기본 할인 방식",
+            "quota_mode": "한정 수량",
+            "sold_out_action": "수량 소진 시",
+            "per_user_limit": "1인 구매 한도",
+            "allow_guest": "비회원 구매 허용",
+            "exclusive": "중복 적용 불가",
+            "coupon_blocked": "쿠폰 사용 불가",
+            "notify_enabled": "시작 알림 신청 받기",
+            "rounding": "끝자리 ({{currency}})",
+            "rounding_unit": "끝자리 단위",
+            "rounding_method": "끝자리 처리 방식"
+        },
+        "placeholder": {
+            "name": "예: 주말 반짝 세일",
+            "badge_text": "예: 반짝 세일",
+            "description": "타임세일 페이지에 보일 설명",
+            "per_user_limit": "한도 없음"
+        },
+        "hint": {
+            "badge_text": "비우면 기본 「타임세일」 배지를 씁니다. 20자까지.",
+            "period": "시작·종료 모두 필요합니다. 같은 상품이 기간이 겹치는 다른 세일에 들어 있으면 저장할 수 없습니다.",
+            "is_visible": "끄면 타임세일 페이지에 보이지 않고 가격 할인도 적용되지 않습니다.",
+            "grade_rates": "상품 줄의 기본 할인 뒤 금액에 등급별 추가 할인을 얹습니다. 줄마다 정율(%)과 1개당 정액을 고를 수 있습니다. 예: 세일가 8,000원 + 골드 5% → 7,600원, 골드 1개당 500원 → 7,500원. 최대 할인액은 그 등급이 주문 한 건에서 받는 추가 할인의 상한이고 비우면 제한이 없습니다. 표에 없는 등급과 비회원은 기본 할인만 받습니다.",
+            "quota_mode": "한정 수량이면 상품마다 수량을 적습니다. 결제 대기 주문도 수량을 잡고, 취소되면 돌려놓습니다.",
+            "sold_out_action": "다 팔린 상품의 세일가는 두 방식 모두 멈춥니다. 「목록에서 숨김」은 그 상품을 타임세일 목록에서 빼고, 「정가로 판매」는 목록에 둔 채 원래 가격으로 팝니다.",
+            "per_user_limit": "회원은 회원 기준, 비회원은 주문서 이메일 기준으로 주문을 나눠도 합산합니다. 비우면 한도 없음.",
+            "allow_guest": "끄면 비회원은 원래 가격으로 삽니다.",
+            "exclusive": "켜면 기획전 할인과 겹칠 때 할인이 큰 것 하나만 적용됩니다. 등급 상시할인은 함께 적용됩니다.",
+            "coupon_blocked": "켜면 세일가가 적용된 상품에는 쿠폰 할인이 적용되지 않습니다.",
+            "notify_enabled": "회원이 시작 전 세일에 알림을 신청하면 시작할 때 알림을 보냅니다.",
+            "rounding": "할인 후 금액의 끝자리를 정합니다. 「쇼핑몰 기본」 이면 기준통화 반올림 설정을 따릅니다.",
+            "discount_type": "상품마다 할인 방식을 따로 고를 수 있고, 고르지 않은 상품은 기본 할인 방식을 따릅니다. 정액은 상품 1개당 깎는 금액이라 수량만큼 곱하고, 판매가를 넘으면 0원까지만 할인합니다. 정율·정액이면 상품마다 최대 할인액(이 상품이 주문 한 건에서 받는 상한)을 적을 수 있고, 비우면 제한이 없습니다."
+        },
+        "option": {
+            "discount_type_price": "세일가",
+            "discount_type_rate": "정율(%)",
+            "quota_none": "수량 제한 없음",
+            "quota_limited": "한정 수량",
+            "sold_out_end_sale": "목록에서 숨김",
+            "sold_out_regular_price": "정가로 판매",
+            "rounding_default": "쇼핑몰 기본",
+            "rounding_floor": "내림",
+            "rounding_round": "반올림",
+            "rounding_ceil": "올림",
+            "discount_type_fixed": "정액(1개당)"
+        },
+        "products": {
+            "count": "상품 {{count}}개",
+            "add": "상품 추가",
+            "bulk_price": "세일가 일괄",
+            "bulk_rate": "정율 일괄(%)",
+            "bulk_apply": "선택 상품에 적용",
+            "remove_selected": "선택 빼기",
+            "empty": "[상품 추가] 로 세일할 상품을 담으세요.",
+            "select_all": "전체 선택",
+            "check_row": "{{name}} 선택",
+            "selling_price": "판매가 {{amount}}",
+            "sale_price": "세일가",
+            "discount_rate": "정율(%)",
+            "quota": "한정 수량",
+            "rate_preview": "→ 약 {{amount}}",
+            "order_group": "{{name}} 순서",
+            "move_up": "{{name}} 위로",
+            "move_down": "{{name}} 아래로",
+            "remove": "{{name}} 빼기",
+            "bulk_amount": "정액 일괄(1개당)",
+            "discount_amount": "정액(1개당)",
+            "max_discount_amount": "최대 할인액",
+            "max_placeholder": "최대 할인액",
+            "line_type": "할인 방식",
+            "line_type_inherit": "기본 방식 따름",
+            "bulk_type": "일괄 할인 방식",
+            "bulk_type_keep": "방식 그대로"
+        },
+        "grade_rates": {
+            "grade": "등급",
+            "rate": "추가 할인 값",
+            "empty": "등급 추가 할인이 없습니다. 모든 회원이 같은 세일가를 받습니다.",
+            "select_grade": "등급 선택",
+            "add": "등급 추가",
+            "remove": "{{name}} 빼기",
+            "unavailable": "등급 목록을 불러올 수 없어 등급을 더할 수 없습니다(회원등급 읽기 권한 필요).",
+            "type": "추가 할인 방식",
+            "type_rate": "정율(%)",
+            "type_fixed": "정액(1개당)",
+            "amount": "추가 정액(1개당)",
+            "amount_suffix": "{{currency}} / 1개",
+            "max_discount_amount": "최대 할인액",
+            "unlimited": "제한 없음"
+        },
+        "button": {
+            "list": "목록",
+            "save": "저장",
+            "saving": "저장 중..."
+        }
+    },
+    "bulk": {
+        "selected_count": "{{count}}개 선택",
+        "select_action": "일괄 변경",
+        "show": "노출 켜기",
+        "hide": "노출 끄기",
+        "delete": "삭제",
+        "apply": "적용"
+    },
+    "bulk_modal": {
+        "title": "타임세일 일괄 변경",
+        "message_show": "고른 타임세일 {{count}}개를 사용자 화면에 노출합니다.",
+        "message_hide": "고른 타임세일 {{count}}개를 사용자 화면에서 숨깁니다. 숨긴 세일은 가격에도 적용되지 않습니다.",
+        "message_delete": "고른 타임세일 {{count}}개를 삭제합니다. 상품 목록·알림 신청도 함께 지워지며 되돌릴 수 없습니다.",
+        "confirm": "적용"
+    }
+}

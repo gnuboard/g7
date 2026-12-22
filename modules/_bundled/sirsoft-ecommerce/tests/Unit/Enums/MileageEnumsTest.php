@@ -30,7 +30,9 @@ class MileageEnumsTest extends ModuleTestCase
         $this->assertSame('personal_payment_use', MileageTransactionTypeEnum::PERSONAL_PAYMENT_USE->value);
         $this->assertSame('personal_payment_use_restore', MileageTransactionTypeEnum::PERSONAL_PAYMENT_USE_RESTORE->value);
         $this->assertSame('personal_payment_earn_cancel', MileageTransactionTypeEnum::PERSONAL_PAYMENT_EARN_CANCEL->value);
-        $this->assertCount(14, MileageTransactionTypeEnum::cases());
+        // 회원등급 혜택 적립 1종이 더해져 15종이다
+        $this->assertSame('grade_earn', MileageTransactionTypeEnum::GRADE_EARN->value);
+        $this->assertCount(15, MileageTransactionTypeEnum::cases());
 
         foreach (MileageTransactionTypeEnum::cases() as $case) {
             $this->assertIsString($case->label());

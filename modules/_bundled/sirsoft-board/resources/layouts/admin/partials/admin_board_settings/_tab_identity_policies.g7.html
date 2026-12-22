@@ -4,7 +4,7 @@
     <!-- 본인인증 정책 조회 권한(`sirsoft-board.identity.policies.read`)이 없으면 목록이 403 이다 — 탭 내용 대신 이유를 보인다 -->
     <div data-ref="identity_policies_no_permission" data-if="{{_computed.identityPoliciesNoReadPermission}}" class="board-admin-card">
       <div class="board:flex board:gap-2 board-text-tertiary">
-        <icon name="lock" size="sm" class="board:mt-0.5 board:flex-shrink-0"/>
+        <icon name="lock" class="board:text-[10px] board:flex-shrink-0 board:mt-[3px]"/>
         <span>$t:sirsoft-board.admin.settings.identity.no_read_permission</span>
       </div>
     </div>

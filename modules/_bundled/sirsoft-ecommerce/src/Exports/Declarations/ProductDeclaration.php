@@ -2,6 +2,7 @@
 
 namespace Modules\Sirsoft\Ecommerce\Exports\Declarations;
 
+use Modules\Sirsoft\Ecommerce\Enums\GradeRestrictionMode;
 use Modules\Sirsoft\Ecommerce\Exports\ExportExclusion;
 use Modules\Sirsoft\Ecommerce\Models\Product;
 
@@ -55,6 +56,11 @@ final class ProductDeclaration implements ModelDeclaration
             'admin_memo' => ['type' => 'string', 'personal' => false],
             'created_at' => ['type' => 'datetime', 'personal' => false],
             'updated_at' => ['type' => 'datetime', 'personal' => false],
+            'view_count' => ['type' => 'integer', 'personal' => false],
+            'use_default_common_info' => ['type' => 'boolean', 'personal' => false],
+            // 회원등급
+            'exclude_grade_discount' => ['type' => 'boolean', 'personal' => false],
+            'grade_restriction_mode' => ['type' => 'enum', 'personal' => false, 'enum' => GradeRestrictionMode::class],
         ];
     }
 
@@ -81,6 +87,7 @@ final class ProductDeclaration implements ModelDeclaration
             'created_by' => ExportExclusion::FOREIGN_KEY,
             'updated_by' => ExportExclusion::FOREIGN_KEY,
             'deleted_at' => ExportExclusion::SOFT_DELETE,
+            'min_grade_id' => ExportExclusion::FOREIGN_KEY,
         ];
     }
 }

@@ -51,6 +51,85 @@
 관리자 설정 조회·저장 응답(`GET`·`POST /api/admin/settings`)에도 공개 설정의 계산 값(`frontend_schema` 의 `computed: true` — `general.site_logo_url`·`upload.allowed_extensions_formatted`·`seo.og_image_default_url`·`content.render_policy`)이 공개 설정과 같은 계산으로 실립니다. 저장 응답은 저장 뒤 값으로 계산하므로 화면이 새로고침 없이 전역 설정을 갱신할 수 있고, 저장 요청에 계산 값이 되돌아와도 서버가 버립니다.
 
 ### POST /api/admin/settings/content/embed-preview
+<!-- @generated:start:api.admin.settings.content.embed-preview -->
+- **라우트명**: `api.admin.settings.content.embed-preview`
+- **컨트롤러**: `App\Http\Controllers\Api\Admin\SettingsController@embedProviderPreview`
+- **인증/권한**: `auth:sanctum` + `permission:core.settings.read`
+
+**요청 파라미터**
+
+| 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
+| --- | --- | --- | --- | --- | --- |
+| provider | body | object | 예 | — | 저장 전 서비스 입력값 |
+| provider.url_patterns | body | array | 예 | 1~5개, 각 255자 이내 | 주소 형식(`*`·`{id}`) |
+| provider.player_url | body | string | 예 | 255자 이내 | 플레이어 주소(`https://`, `{id}` 1개) |
+| provider.id_rule | body | string | 아니오 | `alnum`·`alnum_dash`·`digits` · max 20 | id 글자 규칙 |
+| sample_url | body | string | 예 | 500자 이내 | 확인할 예시 주소 |
+
+> 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`core.settings.embed_preview_validation_rules`).
+
+**요청 예시**
+
+```http
+POST /api/admin/settings/content/embed-preview HTTP/1.1
+Host: api.example.com
+Accept: application/json
+Authorization: Bearer {YOUR_TOKEN}
+Content-Type: application/json
+
+{
+    "provider": [
+        "예시값"
+    ],
+    "provider.url_patterns": [
+        "https://example.com"
+    ],
+    "provider.player_url": "https://example.com",
+    "provider.id_rule": "예시값",
+    "sample_url": "https://example.com"
+}
+```
+
+**응답 필드** (`data` 내부)
+
+| 필드 | 타입 | 예시값 | 용도/설명 |
+| --- | --- | --- | --- |
+| matched | boolean | `true` | 예시 주소가 입력한 주소 형식(`provider.url_patterns`) 중 하나에 맞았는지. 입력값 자체에 오류가 있으면(`errors` 가 비어 있지 않으면) 항상 false |
+| id | string\|null | `abc123` | 예시 주소에서 꺼낸 영상 id. 맞지 않았거나 입력 오류가 있으면 null |
+| player_url | string\|null | `https://player.example.com/embed/abc123` | 꺼낸 id 를 `provider.player_url` 의 `{id}` 자리에 넣어 만든 플레이어 주소. 맞지 않았거나 입력 오류가 있으면 null |
+| errors | object | `{}` | 저장 때와 같은 서비스 입력 검사(`EmbedCustomProviderRule::validateEntry`)가 낸 오류 문구. 순번 키(`"0"`, `"1"` …) → 문구 객체이며, 오류가 없으면 빈 객체 |
+
+**응답 예시**
+
+```http
+HTTP/1.1 200
+Content-Type: application/json
+```
+
+```json
+{
+    "success": true,
+    "message": "성공적으로 처리되었습니다.",
+    "data": {
+        "matched": true,
+        "id": "abc123",
+        "player_url": "https://player.example.com/embed/abc123",
+        "errors": {}
+    }
+}
+```
+
+**에러 응답**
+
+| 상태코드 | 의미 | 발생 조건 |
+| --- | --- | --- |
+| 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
+| 403 | Forbidden | 요구 권한(`core.settings.read`)이 없는 경우 |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
+
+<!-- @generated:end -->
+
+**설명**
 
 외부 영상 서비스 추가 창의 예시 주소 확인입니다. 저장하지 않고, 저장 때와 같은 컴파일 규칙으로 예시 주소에서 꺼낸 id 와 만들어질
 플레이어 주소를 돌려줍니다. 권한: `core.settings.read`.
@@ -188,8 +267,11 @@ _단건 응답: `data` 객체의 필드._
 | notifications | object | `{"channels":[{"id":"mail","is_active":true,"sort_order":1…` | 알림 탭 설정 그룹. channels 는 알림 채널 목록으로 각 원소가 id(채널 식별자)·is_active(활성 여부)·sort_order(표시 순서)를 가짐 |
 | identity | object | `{"default_provider":"g7:core.mail","purpose_providers":{"…` | 본인인증(IDV) 탭 설정 그룹 (기본 provider·목적별 provider 매핑(purpose_providers)·챌린지 유효시간(분)·최대 시도 횟수) |
 | pagination | object | `{"pagination_result_cap":10000,"pagination_max_page":1000}` | 목록 한계값 카테고리 — 총 건수를 정확히 세는 상한과 직접 요청할 수 있는 최대 페이지 번호 |
+| analytics | object | `{"enabled":true,"privacy_mode":"full","respect_dnt":true,…` | 방문자 통계 탭 설정 그룹 (수집 사용·개인정보 수준·DNT 존중·IP 마스킹·제외 규칙·무엇을 셀지·보존 기간·집계·화면 동작·리포트·사용자 화면 공개 노출). 키별 의미는 `POST /api/admin/settings` 의 `analytics.*` 행. 통계 화면의 `GET /api/admin/analytics/settings` 와 같은 저장값이다 |
 | system | object | `{"execution_mode":"auto","cron_mode":"auto","cron_allowed…` | 실행 방식·예약 작업 카테고리 — 커맨드 실행 모드와 웹 크론 설정. 호출 번호(토큰)는 이 응답에 실리지 않는다 |
 | privacy | object | `{"withdrawn_retention_enabled":false,"withdrawn_retention_…` | 개인정보 탭 설정 그룹 (탈퇴 회원 잔여정보 2차 파기 사용 여부·보유일, 휴면 전환 사용 여부·전환 기준일·사전 통지 선행일, 휴면 후 자동 탈퇴 사용 여부·기준일). 전 항목 기본 꺼짐 |
+| content | object | `{"allow_figure_caption":true,"allow_uploaded_video":false…` | 본문 내용 |
+| member | object | `{"nickname_unique":false,"nickname_banned_words":[],"nick…` | 회원 탭 설정 그룹 (닉네임 중복 금지·금지어·변경 주기, 프로필 공개 재변경 기간, 표시 이름 최대 글자 수·고를 수 있는 종류·회원 기본 종류·영역별 설정, 프로필 이미지 표시·용량·크기). 키별 의미는 위 「회원 (`member` 탭)」 절과 `POST /api/admin/settings` 의 `member.*` 행 |
 | available_drivers | object | `{"storage":[{"id":"local","label":{"ko":"로컬","en":"Local"…` | 드라이버 선택지 카탈로그 (DriverRegistryService 산물). 종류별(storage/public_asset/cache/session/queue 등) 선택 가능한 드라이버 목록을 id/다국어 label 형태로 제공. `public_asset` 은 공개 자산 직접 URL 서빙 디스크 선택지 (코어 none/public/s3 + 플러그인 훅 등록분), `file_delegation` 은 웹서버 파일 위임 방식 선택지 (none/x-sendfile/x-accel-redirect) |
 | scheduler_enabled_on_this_server | boolean | `true` | 이 요청을 처리한 서버가 스케줄을 실행하는지(`RuntimeRole::schedulerEnabled()` — `G7_SCHEDULER=off` 이거나 검수 서버면 false). 서버마다 다를 수 있다 — 환경설정 화면은 false 일 때 「이 서버는 스케줄 실행이 꺼져 있다」 안내 띠를 띄운다. 공유 설정 `system.cron_mode` 와의 차이는 [스케줄 문서](../scheduling.md) 「5. 중복 방지·다중 서버·점검 모드」 참조 |
 | _meta | object | `{"limits":{"upload_max_file_size_min":1,"upload_max_file_…` | 설정값이 아니라 화면이 쓰는 메타. 조회(GET)와 저장(POST) 응답이 같은 모양으로 동봉한다. 아래 필드로 구성 |
@@ -210,6 +292,7 @@ _단건 응답: `data` 객체의 필드._
 | _meta.search_scopes | array | `[{"scope":"core.site","owner":"core","owner_label":"코어","label":"통합 검색","default_max_count":10,"default_retention_days":0}]` | 개인정보 탭 「최근 검색어」 카드의 범위 메타(7.1.5) — 코어 `core.site` + 활성 모듈·플러그인이 manifest `search_scopes` 로 선언한 범위, 선언 순서. `owner` 는 `core`·`module:{id}`·`plugin:{id}`, `label`·`owner_label` 은 요청 언어 글자, `default_*` 는 선언값(없으면 10개·0=기한 없음) |
 | _meta.file_delegation | object | `{"mode":"none","base_path":"/var/www/g7","accel_prefix":"/_g7_sendfile/","accel_mapping":"/var/www/g7/=/_g7_sendfile/","nginx_alias_path":"/var/www/g7"}` | 드라이버 탭 「웹서버 파일 위임」 카드가 읽는 메타. `mode`: **지금 적용 중인** 위임 방식(저장값이 아니라 `.env` 잠금까지 반영한 `core.file_serving.delegation`) · `base_path`: 설치 위치 실경로(심볼릭 링크를 푼 값 — Apache `XSendFilePath`·nginx `alias` 안내에 쓴다) · `accel_prefix`: nginx internal 위치 접두사 · `accel_mapping`: 앱이 만드는 `X-Accel-Mapping` 값(`<실경로>/=<접두사>`) · `nginx_alias_path`: nginx `alias` 안내에 쓰는 실경로(구분자를 `/` 로 바꾼 값 — Windows 경로도 nginx 문법대로 적히게). 상세: [file-serving-delegation.md](../file-serving-delegation.md) |
 | abilities | object | `{"can_update":true}` | 현재 사용자가 이 리소스에 수행 가능한 작업 불리언 맵 (can_update, can_delete 등 — 권한 맵 기반) |
+| runtime_role | string | `live` | 이 요청을 처리한 서버의 실행 역할(`RuntimeRole::current()`) — `live`(운영, 기본) 또는 `stage`(검수 서버, 서버 로컬 `.env` 의 `G7_RUNTIME_ROLE`). 공유 설정이 아니라 서버마다 다를 수 있다 |
 
 **응답 예시**
 
@@ -225,25 +308,25 @@ HTTP/1.1 200
     "message": "설정을 성공적으로 가져왔습니다.",
     "data": {
         "general": {
-            "site_name": "그누보드7",
+            "site_name": "dev",
             "site_url": "https://api.example.com",
-            "site_description": null,
-            "admin_email": "admin@example.com",
-            "timezone": "Asia/Seoul",
-            "...": "(5개 키 생략, 총 10개)"
+            "user_screen_url": "",
+            "site_description": "",
+            "admin_email": "user@example.com",
+            "...": "(9개 키 생략, 총 14개)"
         },
         "security": {
             "force_https": false,
+            "registration_enabled": true,
             "login_attempt_enabled": true,
             "auth_token_lifetime": "{MASKED}",
             "max_login_attempts": 5,
-            "login_lockout_time": 5,
-            "...": "(4개 키 생략, 총 9개)"
+            "...": "(38개 키 생략, 총 43개)"
         },
         "mail": {
-            "mailer": "smtp",
-            "host": "",
-            "port": 587,
+            "mailer": "log",
+            "host": "127.0.0.1",
+            "port": "2525",
             "username": "",
             "password": "{MASKED}",
             "...": "(9개 키 생략, 총 14개)"
@@ -258,20 +341,26 @@ HTTP/1.1 200
                 "webp",
                 "... (총 11건 중 5건 표시)"
             ],
+            "layout_attachment_extensions": [
+                "jpg",
+                "jpeg",
+                "png",
+                "gif",
+                "webp"
+            ],
             "image_max_width": 2000,
             "image_max_height": 2000,
-            "image_quality": 85,
-            "...": "(2개 키 생략, 총 7개)"
+            "...": "(20개 키 생략, 총 25개)"
         },
         "seo": {
-            "meta_title_suffix": "| 그누보드7",
-            "meta_description": "그누보드7 데모 사이트 — 커뮤니티와 쇼핑몰을 한 곳에서 만나보세요.",
-            "meta_keywords": "그누보드7, 커뮤니티, 쇼핑몰, 오픈소스 CMS",
-            "google_analytics_id": null,
-            "google_site_verification": null,
-            "...": "(24개 키 생략, 총 29개)"
+            "meta_title_suffix": "",
+            "meta_description": "",
+            "meta_keywords": "",
+            "google_analytics_id": "",
+            "google_site_verification": "",
+            "...": "(23개 키 생략, 총 28개)"
         },
-        "...": "(13개 키 생략, 총 18개)"
+        "...": "(19개 키 생략, 총 24개)"
     }
 }
 ```
@@ -312,17 +401,40 @@ HTTP/1.1 200
 | advanced | body | array | 아니오 | — | 고급 탭 설정 묶음 (캐시·디버그·코어 업데이트·GeoIP 설정) |
 | notifications | body | array | 아니오 | — | 알림 탭 설정 묶음. channels 배열로 각 알림 채널의 id·is_active(활성 여부)·sort_order(표시 순서)를 저장 |
 | identity | body | array | 아니오 | — | 본인인증(IDV) 탭 설정 묶음 (기본 provider·목적별 provider 매핑·챌린지 유효시간·최대 시도 횟수) |
+| analytics | body | array | 아니오 | — | 방문자 통계 탭 설정 묶음 (수집 동작·개인정보 장치·제외 규칙·보존·집계·화면 동작·리포트·공개 노출). 키별 규칙은 아래 `analytics.*` 행이며 통계 화면 전용 API(`PUT /api/admin/analytics/settings`)와 같은 규칙(`HasAnalyticsSettingsRules`)으로 검증한다 |
 | system | body | array | 아니오 | — | 시스템 탭 컨테이너 — 실행 방식·예약 작업 설정을 담는다 |
 | member | body | array | 아니오 | — | 회원 탭 설정 묶음 (닉네임 중복 금지, 금지어, 변경 주기, 표시 이름의 고를 수 있는 종류, 회원 기본 종류, 영역별 설정). 키별 규칙은 위 「회원 (`member` 탭)」 절 |
+| content | body | array | 아니오 | — | 본문 내용 |
 | privacy | body | array | 아니오 | — | 개인정보 탭 설정 묶음 (탈퇴 회원 잔여정보 파기·휴면 전환·휴면 후 자동 탈퇴의 사용 여부와 기간) |
+| member.nickname_unique | body | boolean | 아니오 | — | 닉네임 중복 금지 (기본 false). 전각·반각, 대소문자, 공백 차이는 같은 닉네임으로 본다. 값이 바뀌면 중복 검사용 키 재계산 작업이 큐에 들어간다 |
+| member.nickname_banned_words | body | array | 아니오 | max 500 | 닉네임 금지어 목록 (기본 `[]`). 원소는 50자 이하 문자열이고 서로 달라야 한다 |
+| member.nickname_change_interval_days | body | integer | 아니오 | min 0, max 3650 | 닉네임 변경 주기(일, 기본 0 = 제한 없음). 본인 수정에만 걸리고 관리자 수정은 제한을 받지 않는다 |
+| member.profile_visibility_change_interval_days | body | integer | 아니오 | min 0, max 3650 | 프로필 공개 여부를 바꾼 뒤 다시 바꿀 수 있기까지의 일수 (기본 0 = 제한 없음, 7.2.2). 바꾼 기록이 없는 회원은 제한이 없다 |
+| member.display_name_max_length | body | integer | 아니오 | min 0, max 50 | 남에게 보이는 이름의 최대 글자 수 (기본 0 = 자르지 않음, 7.2.2) |
+| member.avatar_max_size_kb | body | integer | 아니오 | min 64, max 10240 | 회원이 올릴 수 있는 프로필 이미지 한 장의 최대 용량(KB, 기본 2048) |
+| member.avatar_max_width | body | integer | 아니오 | min 0, max 4000 | 프로필 이미지 최대 가로(px, 기본 0). 0 이면 업로드 설정의 이미지 상한을 따르고, 넘는 이미지는 비율을 지켜 자동으로 줄인다 |
+| member.avatar_max_height | body | integer | 아니오 | min 0, max 4000 | 프로필 이미지 최대 세로(px, 기본 0). 0 이면 업로드 설정의 이미지 상한을 따르고, 넘는 이미지는 비율을 지켜 자동으로 줄인다 |
+| member.avatar_icon_enabled | body | boolean | 아니오 | — | 다른 회원 이름 옆에 프로필 이미지를 표시할지 (기본 true). 꺼도 내 계정의 이미지와 공개 프로필의 큰 이미지는 그대로 보인다 |
+| member.display_name_selectable_kinds | body | array | 아니오 | min 1, max 50 | 회원이 고를 수 있는 표시 이름 종류 키 목록 (기본 `["name"]`). 1개 이상, 지금 등록된 종류여야 한다 |
+| member.display_name_member_default_kind | body | string | 아니오 | max 120 | 회원이 고르지 않았을 때의 표시 이름 종류 (기본 `name`). 함께 보낸 고를 수 있는 종류 가운데 하나여야 한다 |
+| member.display_name_areas | body | array | 아니오 | — | 영역별 표시 이름 설정 `{영역 키: {mode, kind}}`. `mode` 는 `inherit`·`fixed`·`member`, `fixed` 면 `kind` 필수, 사이트 기본 영역(`core:site`)은 `inherit` 불가. 화면이 보내지 않은 영역의 기존 값은 보존된다 |
+| member.nickname_require_existing_members | body | boolean | 아니오 | — | 저장하지 않는 지시 값. true 로 보내면 닉네임 항목의 「기존 회원에게도 입력 요구」를 함께 켠다 |
+| content.allow_figure_caption | body | boolean | 아니오 | — | 본문 그림 캡션(`figure`·`figcaption`) 허용 (기본 true). 끄면 표시 화면에서 캡션을 내용째 지운다(저장 원문은 유지) |
+| content.allow_uploaded_video | body | boolean | 아니오 | — | 본문에 올린 동영상(`video`·`source`·`track`) 허용 (기본 false). 확장 정책과 관계없이 꺼져 있으면 동영상 업로드·표시를 막는다 |
+| content.allow_uploaded_audio | body | boolean | 아니오 | — | 본문에 올린 오디오(`audio`·`source`) 허용 (기본 false) |
+| content.allow_external_embed | body | boolean | 아니오 | — | 외부 영상 서비스 삽입(`oembed`) 허용 (기본 true). 끄면 켜진 외부 영상 서비스 목록이 비고 표시 화면에 플레이어를 그리지 않는다 |
+| content.embed_presets | body | array | 아니오 | — | 외부 영상 서비스 켜기 맵 `{서비스 id: boolean}` (기본 youtube·vimeo 켬, tiktok 끔). 키는 내장 프리셋 id 또는 확장 제공분 `ext:{확장}:{id}` — 그 밖의 키는 422 (`validation.settings.embed_preset_unknown`) |
+| content.embed_custom_providers | body | array | 아니오 | — | 운영자가 직접 추가한 외부 영상 서비스 목록 (기본 `[]`). 원소마다 주소 형식·플레이어 주소·id 규칙을 `EmbedCustomProviderRule` 로 검사하며, 저장 전 확인은 `POST /api/admin/settings/content/embed-preview` |
+| content.custom_tags | body | array | 아니오 | — | 운영자가 본문에 추가로 허용할 태그 목록 (기본 `[]`). 거절 목록 태그는 막고 나머지는 경고 후 허용한다(`ContentCustomTagsRule`) |
+| content.media_url_ttl_minutes | body | integer | 아니오 | min 5, max 1440 | 본문 미디어 서명 주소의 유효 시간(분, 기본 240) |
 | notifications.channels | body | array | 아니오 | — | 알림 채널 목록. 각 원소는 `id`(채널 식별자, 필수·최대 50자)·`is_active`(활성 여부, 필수 boolean)·`sort_order`(표시 순서, 0 이상 정수) 로 구성 |
-| general.site_name | body | string | 예 | max 100 | general.site 이름 (식별자) |
-| general.site_url | body | string | 예 | max 255 | 사이트 기본 URL |
+| general.site_name | body | string | 아니오 | max 100 | general.site 이름 (식별자) |
+| general.site_url | body | string | 아니오 | max 255 | 사이트 기본 URL |
 | general.user_screen_url | body | string | 아니오 | url:http,https · max 255 | 사용자 화면 URL (7.2.0). 회원 화면을 외부 사이트(Next.js 등)가 그릴 때 그 주소. 비우면 사이트 주소를 쓴다. 앞뒤 공백·끝 슬래시는 저장 전에 지운다. 알림 메일·비밀번호 재설정·결제 복귀 링크가 이 주소로 바뀐다 |
 | general.site_description | body | string | 아니오 | max 500 | 사이트 설명 |
 | general.admin_email | body | email | 예 | max 255 | 관리자 이메일 주소 |
 | general.timezone | body | string | 예 | — | 타임존 식별자 |
-| general.language | body | string | 예 | — | 언어 코드 |
+| general.language | body | string | 아니오 | — | 언어 코드 |
 | general.currency | body | string | 아니오 | max 10 | 통화 코드 (ISO 4217 — 예: KRW) |
 | general.asset_url_mode | body | string | 아니오 | — | 자산 URL 형태 — `auto` / `extension`(확장자 형태) / `extensionless`(확장자 없는 형태). 확장자로 끝나는 동적 응답을 서버의 정적 최적화 블록이 가로채는 환경에서 후자를 쓴다 |
 | general.layout_edit_button_enabled | body | boolean | 아니오 | `true` | 운영 화면 오른쪽 아래 「레이아웃 편집」 단추 표시(7.2.0). 끄면 레이아웃 편집 권한이 있어도 단추가 보이지 않는다. 공개 설정(`G7Config.settings.general`)에도 실린다 |
@@ -369,9 +481,9 @@ HTTP/1.1 200
 | upload.thumbnail_presets.*.pregenerate | body | boolean | 아니오 | — | 원본 등록 직후 미리 만들지 |
 | upload.thumbnail_presets.*.numeric | body | boolean | 아니오 | — | `?w=` 숫자 요청의 후보인지 |
 | upload.thumbnail_presets.*.enabled | body | boolean | 아니오 | — | 규격 사용 여부 |
-| upload.thumbnail_content_preset | body | string | 아니오 | 저장 뒤 켜져 있을 규격 이름 (같은 요청의 표 기준) | 본문 이미지에 쓸 규격 (기본 lg) |
-| upload.thumbnail_disk_public | body | string | 아니오 | `_meta.thumbnail_disk_options.public` 의 id | 공개 이미지 썸네일 저장 디스크 (기본 thumbnails). 공개 자산 디스크를 고르면 302 로 직접 URL 을 낸다 |
-| upload.thumbnail_disk_gated | body | string | 아니오 | `_meta.thumbnail_disk_options.gated` 의 id (thumbnails, s3, 비공개 첨부 저장소 선택지 디스크. 공개 자산 디스크는 s3 를 빼고 422) | 권한이 걸린 이미지 썸네일 저장 디스크 (기본 thumbnails). 늘 서버를 거쳐 스트림으로 낸다. 공개 자산 디스크도 s3 이면 저장 응답 `warnings` 에 같은 버킷 경고(키 `upload.thumbnail_disk_gated`) |
+| upload.thumbnail_content_preset | body | string | 아니오 | 저장 뒤 켜져 있을 규격 이름 (같은 요청의 표 기준) · max 100 | 본문 이미지에 쓸 규격 (기본 lg) |
+| upload.thumbnail_disk_public | body | string | 아니오 | `_meta.thumbnail_disk_options.public` 의 id · max 100 | 공개 이미지 썸네일 저장 디스크 (기본 thumbnails). 공개 자산 디스크를 고르면 302 로 직접 URL 을 낸다 |
+| upload.thumbnail_disk_gated | body | string | 아니오 | `_meta.thumbnail_disk_options.gated` 의 id (thumbnails, s3, 비공개 첨부 저장소 선택지 디스크. 공개 자산 디스크는 s3 를 빼고 422) · max 100 | 권한이 걸린 이미지 썸네일 저장 디스크 (기본 thumbnails). 늘 서버를 거쳐 스트림으로 낸다. 공개 자산 디스크도 s3 이면 저장 응답 `warnings` 에 같은 버킷 경고(키 `upload.thumbnail_disk_gated`) |
 | upload.thumbnail_prune_enabled | body | boolean | 아니오 | — | 썸네일 정리 스케줄(`thumbnails:prune --scheduled`, 매일 05:20) 사용 여부 (기본 true) |
 | upload.thumbnail_animated_original | body | boolean | 아니오 | — | 움직이는 이미지(GIF·WebP·APNG)를 썸네일 대신 원본으로 낼지 (기본 true, 끄면 첫 프레임 썸네일. 확장 필터 `core.thumbnail.filter_animated_original` 가 바꿀 수 있다) |
 | upload.thumbnail_generate_per_minute | body | integer | 아니오 | min 1, max 10000 | IP 하나가 1분에 새로 만들게 할 수 있는 썸네일 수. 비우면(null) `.env` 의 `G7_THUMBNAIL_GENERATE_PER_MINUTE` 또는 120. 범위는 `settings_limits.upload_thumbnail_*`, `.env` 우선 모드에서 `.env` 가 정한 키는 저장에서 빠지고 `_meta.env_locked` 에 실린다 |
@@ -409,7 +521,7 @@ HTTP/1.1 200
 | security.registration_enabled | body | boolean | 아니오 | — | 일반 회원가입 받기(7.2.0, 기본 true). 끄면 공개 가입 API 가 403 `auth.registration_disabled` 이고 소셜 로그인 플러그인의 신규 가입도 닫힌다. 관리자 추가·외부 인증 확장의 회원 생성은 계속된다. 다른 보안 칸 없이 보내도 된다(부분 저장) |
 | security.registration_blocked_email_domains | body | array | 아니오 | max 500 | 가입 금지 메일 도메인(7.2.2, 기본 `[]`). 하위 도메인까지 막는다. 공개 가입·소셜·SSO·SCIM·관리자 회원 추가·관리자 메일 변경에 적용되고 기존 회원은 그대로다. 저장 전에 앞뒤 공백·앞 `@`·앞 `*.`·끝 점을 떼고 소문자로 바꾸며 중복을 합친다 |
 | security.registration_blocked_email_domains.* | body | string | 아니오 | 도메인 형식(라벨 1~63자, 전체 253자, 점 1개 이상), `.invalid` 로 끝나면 422 | 금지 도메인 |
-| security.registration_extra_role | body | string\|null | 아니오 | 빈 값 또는 후보 역할 식별자 | 가입 시 추가로 줄 역할(7.2.2, 기본 `""` = 없음). 후보는 관리자 권한이 하나도 없는 활성 역할(`user`·`guest` 제외) — 조회 응답 `_meta.registration_role_options`. 후보 밖이면 422. 다만 저장돼 있던 역할이 뒤에 꺼지거나 지워져 후보에서 빠진 경우, 그 값을 그대로 다시 보내면 빈 값(없음)으로 저장합니다 — 보안 탭의 다른 설정 저장을 막지 않습니다 |
+| security.registration_extra_role | body | string\|null | 아니오 | 빈 값 또는 후보 역할 식별자 · max 100 | 가입 시 추가로 줄 역할(7.2.2, 기본 `""` = 없음). 후보는 관리자 권한이 하나도 없는 활성 역할(`user`·`guest` 제외) — 조회 응답 `_meta.registration_role_options`. 후보 밖이면 422. 다만 저장돼 있던 역할이 뒤에 꺼지거나 지워져 후보에서 빠진 경우, 그 값을 그대로 다시 보내면 빈 값(없음)으로 저장합니다 — 보안 탭의 다른 설정 저장을 막지 않습니다 |
 | security.register_check_rate_limit_per_minute | body | integer | 아니오 | 1~1000 (`_meta.limits.security_register_check_rate_limit_per_minute_*`) | 실시간 중복 확인(`POST /api/auth/availability`)의 같은 IP 분당 허용 수(7.2.2, 기본 30) |
 | security.force_https | body | boolean | 아니오 | — | HTTPS 강제 리다이렉트 여부 |
 | security.login_attempt_enabled | body | boolean | 아니오 | — | 로그인 시도 제한 사용 여부 |
@@ -446,6 +558,7 @@ HTTP/1.1 200
 | security.password_block_repeated_chars | body | boolean | 아니오 | — | 같은 문자가 연속으로 반복되는 비밀번호 거부 (기본 false) |
 | security.password_repeated_chars_length | body | integer | 아니오 | min 3, max 6 | 반복 금지가 거부하기 시작하는 글자 수 (기본 4) |
 | security.password_block_sequential_chars | body | boolean | 아니오 | — | 연속 문자(숫자 `1234`·영문 `abcd`·자판 행 `qwer`, 오름·내림) 거부 (기본 false) |
+| security.two_factor_scope | body | string | 아니오 | `all`, `admin` | 2단계 인증 적용 범위 — `all`(전체 회원) 또는 `admin`(관리자만). 보내지 않으면 기존 값(기본 `all`)을 유지하며, `admin` 이면 일반 회원은 비밀번호만으로 로그인한다 |
 | security.password_sequential_chars_length | body | integer | 아니오 | min 3, max 6 | 연속 문자 금지가 거부하기 시작하는 글자 수 (기본 4) |
 | security.password_reuse_prevention_enabled | body | boolean | 아니오 | — | 최근 비밀번호 재사용 금지 (기본 false). 관리자를 포함한 전 회원, 관리자가 **다른 회원**의 비밀번호를 정할 때는 검사하지 않는다 |
 | security.password_reuse_count | body | integer | 아니오 | min 1, max 10 | 다시 쓸 수 없는 최근 비밀번호 개수 — 현재 비밀번호 포함 (기본 3) |
@@ -518,6 +631,7 @@ HTTP/1.1 200
 | drivers.log_level | body | string | 아니오 | — | 로그 레벨 (debug/info/warning/error 등) |
 | drivers.log_days | body | integer | 아니오 | min 1, max 365 | 로그 파일 보관 일수 |
 | drivers.public_asset_disk | body | string | 아니오 | max 100 | 공개 자산 직접 URL 서빙 디스크 (none/public/s3 + 플러그인 훅 등록 디스크). 카탈로그(`available_drivers.public_asset`)에 없는 값은 422 |
+| drivers.private_attachment_disk | body | string | 아니오 | max 100 | 비공개 첨부 저장소 디스크 — 권한 확인 뒤 서버가 내려주는 파일(코어·게시판·페이지 첨부, 클레임 이미지, 본문 미디어, 내보내기 파일)을 저장할 디스크. `default`(빈 값)면 사이트 스토리지 드라이버를 따른다. 카탈로그(`available_drivers.private_attachment`)에 없는 값은 422 (`validation.settings.private_attachment_disk_invalid`). 바꾼 뒤 올린 파일만 새 디스크에 저장된다 |
 | drivers.public_asset_extensions | body | string | 아니오 | 500자 이하 | 공개 디스크로 내보낼 확장자 (콤마 문자열 또는 배열, 기본 `jpg,jpeg,png,gif,webp,avif`). 이 목록 밖의 파일은 공개 디스크에 저장하지 않는다. 빈 목록은 422 |
 | drivers.file_delegation | body | string | 아니오 | max 50, `available_drivers.file_delegation` 의 id (none/x-sendfile/x-accel-redirect) | 웹서버 파일 위임 방식 (기본 none). 로컬 파일 응답의 본문을 웹서버가 보내게 한다. 카탈로그에 없는 값은 422(`validation.settings.file_delegation_invalid`). `.env` 의 `G7_FILE_DELEGATION` 과 짝이며, `.env` 우선 모드에서 그 값이 있으면 저장에서 빠지고 `_meta.env_locked` 에 실린다 |
 | drivers.file_delegation_accel_prefix | body | string | `drivers.file_delegation` 이 `x-accel-redirect` 면 예 | max 255, `/` 로 시작하고 끝나며 세그먼트는 영숫자와 `._-` (점만으로 된 세그먼트 불가) | nginx internal 위치 접두사 (기본 `/_g7_sendfile/`). 앞뒤 공백을 떼고 끝 `/` 를 붙여 저장한다. 누락은 `validation.settings.file_delegation_accel_prefix_required`, 형식 오류는 `validation.settings.file_delegation_accel_prefix_format` 로 422. `.env` 의 `G7_FILE_DELEGATION_ACCEL_PREFIX` 와 짝 |
@@ -525,7 +639,7 @@ HTTP/1.1 200
 | identity.purpose_providers | body | array | 아니오 | — | 본인인증 목적(Purpose)별 프로바이더 매핑. 미지정 목적은 기본 프로바이더를 사용 |
 | identity.challenge_ttl_minutes | body | integer | 아니오 | min 1, max 1440 | 발급된 인증 코드/링크(challenge)의 유효시간 (분) |
 | identity.max_attempts | body | integer | 아니오 | min 1, max 20 | challenge 최대 시도 횟수 (연속 실패 시 잠금 — 재전송 필요) |
-| privacy.consent_provider | body | string | 아니오 | 빈 값 · 등록된 동의 제공자 id · 현재 저장값 | 방문자 동의를 판단할 동의 관리 제공자. 빈 값이면 자동(수집 중인 제공자 1개면 그것, 2개 이상이면 고르기 전까지 모든 방문자 「확인 불가」). 저장값을 허용하는 이유: 고른 제공자가 비활성화된 상태에서 다른 칸만 고쳐 저장할 때 화면이 옛 id 를 다시 보낸다. 그 밖의 값은 422 |
+| privacy.consent_provider | body | string | 아니오 | 빈 값 · 등록된 동의 제공자 id · 현재 저장값 · max 100 | 방문자 동의를 판단할 동의 관리 제공자. 빈 값이면 자동(수집 중인 제공자 1개면 그것, 2개 이상이면 고르기 전까지 모든 방문자 「확인 불가」). 저장값을 허용하는 이유: 고른 제공자가 비활성화된 상태에서 다른 칸만 고쳐 저장할 때 화면이 옛 id 를 다시 보낸다. 그 밖의 값은 422 |
 | privacy.withdrawn_retention_enabled | body | boolean | 아니오 | — | 탈퇴 회원 잔여 개인정보의 2차 파기 사용 여부 (기본 false). 켜면 매일 배치가 보유기간이 지난 탈퇴 회원의 연락처·주소·본인인증 식별자를 되돌릴 수 없게 지운다 |
 | privacy.withdrawn_retention_days | body | integer | 아니오 | min 1, max 3650 | 탈퇴 시점부터 잔여 정보를 보유할 일수 (기본 365). 경과분만 파기 대상 |
 | privacy.dormant_enabled | body | boolean | 아니오 | — | 장기 미접속 회원의 휴면 전환 사용 여부 (기본 false). 활동 기준은 `max(users.last_login_at, personal_access_tokens.last_used_at)` |
@@ -538,8 +652,57 @@ HTTP/1.1 200
 | privacy.search_history_scopes.*.scope | body | string | 예 | 지금 선언된 범위 id, 목록 안 중복 불가 | 범위 id (`core.site` · `{확장 식별자}.{이름}`). 선언되지 않은 범위는 422 (`validation.settings.privacy_search_history_scope_unknown`) |
 | privacy.search_history_scopes.*.max_count | body | integer | 예 | min 1, max 50 (`settings_limits.search_history_max_count_*`) | 범위별 보관 개수 — 넘치는 옛 검색어는 기록 때 지운다. 숫자 문자열도 정수로 정규화 |
 | privacy.search_history_scopes.*.retention_days | body | integer | 예 | min 0, max 3650 | 범위별 보관 기한(일). 0 = 기한 없음. 1 이상이면 보유기간 핸들러 `search-history` 가 지난 검색어를 지운다 |
+| analytics.enabled | body | boolean | 아니오 | — | 사용 여부 |
+| analytics.privacy_mode | body | string | 아니오 | — | 개인정보 수집 모드 — `full`(쿠키로 방문자 구분, 마스킹한 IP 저장, 기본)·`consent`(동의한 방문자만 수집, 동의 출처가 없으면 익명으로 내려감)·`anonymous`(쿠키·IP 없이 날마다 바뀌는 해시로만 구분). 그 밖의 값은 422 |
+| analytics.respect_dnt | body | boolean | 아니오 | — | 브라우저의 추적 거부(DNT) 신호를 존중해 수집하지 않을지 (기본 true) |
+| analytics.visit_timeout_minutes | body | integer | 아니오 | min 5, max 120 | 같은 방문으로 이어 볼 최대 무활동 시간(분, 기본 30). 넘으면 새 방문으로 센다 |
+| analytics.max_actions_per_visit | body | integer | 아니오 | min 50, max 10000 | 한 방문에 기록할 최대 액션 수 (기본 500). 넘는 액션은 「방문당 액션 상한 초과」로 제외된다 |
+| analytics.ip_mask_octets | body | integer | 아니오 | min 0, max 3 | IP 마스킹 옥텟 수 (0~3, 기본 0 = 가리지 않음). 저장 IP 의 뒤 옥텟을 이만큼 가린다 |
+| analytics.geo_before_mask | body | boolean | 아니오 | — | 마스킹 전 원래 IP 로 지역(국가)을 조회한 뒤 마스킹할지 (기본 true). 끄면 마스킹한 IP 로 조회한다 |
+| analytics.anonymize_referrer | body | string | 아니오 | — | 유입 URL 익명화 — `none`(원본 그대로, 기본) 또는 `domain_only`(도메인까지만 저장하고 경로는 버림). 그 밖의 값은 422 |
+| analytics.pseudonymize_user_id | body | boolean | 아니오 | — | pseudonymize user 식별자 |
+| analytics.visitor_cookie_days | body | integer | 아니오 | min 1, max 730 | 방문자 구분 쿠키 보관일 (기본 395) |
+| analytics.excluded_url_patterns | body | array | 아니오 | — | 수집에서 뺄 경로 글로브 목록 (기본 `/admin*`·`/_boost*`·`/health*`, 원소 255자 이하) |
+| analytics.excluded_ips | body | array | 아니오 | — | 수집에서 뺄 IP·대역 목록 (기본 `[]`, 원소 64자 이하). `ip_allowlist` 에 든 주소에는 적용하지 않는다 |
+| analytics.excluded_user_agents | body | array | 아니오 | — | 수집에서 뺄 User-Agent 부분 문자열 목록 (기본 `[]`, 원소 255자 이하) |
+| analytics.ip_allowlist | body | array | 아니오 | — | 제외 규칙을 건너뛸 IP·대역 목록 (기본 `[]`, 원소 64자 이하). 여기 든 주소는 IP·UA·자동화 브라우저·클라우드 대역·국가 규칙을 적용하지 않는다(봇 판정은 그대로) |
+| analytics.block_headless | body | boolean | 아니오 | — | 자동화(헤드리스) 브라우저 요청을 수집에서 뺄지 (기본 true) |
+| analytics.block_cloud_ip_ranges | body | boolean | 아니오 | — | 클라우드 사업자 IP 대역에서 온 요청을 수집에서 뺄지 (기본 false) |
+| analytics.cloud_ip_ranges_updated_at | body | string | 아니오 | max 64 | cloud ip ranges updated 일시 |
+| analytics.country_filter_mode | body | string | 아니오 | — | 국가 필터 방식 — `none`(기본)·`include`(`country_filter_codes` 의 국가만 수집)·`exclude`(그 국가를 제외). 그 밖의 값은 422 |
+| analytics.country_filter_codes | body | array | 아니오 | — | 국가 필터 대상 2글자 국가 코드 목록 (기본 `[]`). 읽을 때 대문자로 맞춘다 |
+| analytics.exclude_prefetch | body | boolean | 아니오 | — | 브라우저의 미리 가져오기(prefetch) 요청을 수집에서 뺄지 (기본 true) |
+| analytics.bot_detector_enabled | body | boolean | 아니오 | — | 봇 판별 사용 여부 (기본 true). 켜면 SEO 봇 감지 판정과 User-Agent 판정으로 봇을 가려 사람 방문에서 뺀다 |
+| analytics.bot_tracking_enabled | body | boolean | 아니오 | — | 봇 요청을 별도 원장에 기록할지 (기본 true) |
+| analytics.site_search_enabled | body | boolean | 아니오 | — | 사이트 내부 검색어를 수집할지 (기본 true) |
+| analytics.track_downloads | body | boolean | 아니오 | — | 파일 내려받기 클릭을 수집할지 (기본 true) |
+| analytics.track_outlinks | body | boolean | 아니오 | — | 외부 링크 클릭을 수집할지 (기본 true) |
+| analytics.download_extensions | body | array | 아니오 | — | 내려받기로 볼 파일 확장자 목록 (기본 pdf·zip·hwp 등, 원소 16자 이하). 읽을 때 소문자로 맞춘다 |
+| analytics.retention_days | body | integer | 아니오 | min 7, max 3650 | 방문·액션 원장 보존일 (기본 90). 지난 원장은 정리 때 지운다 |
+| analytics.hourly_retention_days | body | integer | 아니오 | min 7, max 3650 | 시간 단위 집계 보존일 (기본 90) |
+| analytics.bot_hits_retention_days | body | integer | 아니오 | min 1, max 365 | 봇 요청 기록 보존일 (기본 30) |
+| analytics.failure_log_retention_days | body | integer | 아니오 | min 1, max 365 | 수집 실패 로그·집계 실행 이력 보존일 (기본 30) |
+| analytics.ledger_warning_actions | body | integer | 아니오 | min 1000 | 액션 원장 경고 행수 (기본 2,000,000). 액션 원장이 이 값 이상이거나 방문 원장이 `ledger_warning_visits` 이상이면 관리자 화면이 「기록이 많이 쌓였습니다」 경고를 띄운다 |
+| analytics.ledger_warning_visits | body | integer | 아니오 | min 1000 | 방문 원장 경고 행수 (기본 500,000). `ledger_warning_actions` 와 함께 원장 규모 경고를 판정한다 |
+| analytics.archive_chunk_size | body | integer | 아니오 | min 500, max 50000 | 집계 때 한 번에 읽는 방문 수 (기본 5000) |
+| analytics.archive_on_view_enabled | body | boolean | 아니오 | — | 통계 화면을 열 때 오래된 집계를 다시 계산할지 (기본 true) |
+| analytics.archive_on_view_max_visits | body | integer | 아니오 | min 1000, max 1000000 | 화면 열 때 집계를 건너뛸 오늘 방문 건수 상한 (기본 50,000). 넘으면 요청 안에서 집계하지 않는다 |
+| analytics.duration_bucket_bounds | body | string | 아니오 | max 200 | 체류시간 구간 리포트 경계(초) 콤마 문자열 (기본 `10,30,60,180,600,1800`). 최대 15개, 1~86400 순증가 |
+| analytics.pages_bucket_bounds | body | string | 아니오 | max 200 | 본 페이지 수 구간 리포트 경계 콤마 문자열 (기본 `1,2,3,4,5,7,10,14,20`). 최대 15개, 1~1000 순증가 |
+| analytics.realtime_poll_seconds | body | integer | 아니오 | min 10, max 300 | 실시간 화면 폴링 주기(초, 기본 30) |
+| analytics.realtime_window_minutes | body | integer | 아니오 | min 1, max 60 | 현재 접속자로 셀 최근 시간 창(분, 기본 5) |
+| analytics.top_n_overview | body | integer | 아니오 | min 3, max 100 | 개요 화면 상위 목록 건수 (기본 5) |
+| analytics.top_n_dashboard | body | integer | 아니오 | min 3, max 100 | 대시보드 위젯 상위 목록 건수 (기본 5). 공개 인기검색어 API 의 기본 개수에도 쓴다 |
+| analytics.top_n_detail | body | integer | 아니오 | min 3, max 100 | 상세 화면 상위 목록 건수 (기본 25) |
+| analytics.report_weekly_enabled | body | boolean | 아니오 | — | 주간 리포트 메일 발송 여부 (기본 false) |
+| analytics.report_monthly_enabled | body | boolean | 아니오 | — | 월간 리포트 메일 발송 여부 (기본 false) |
+| analytics.public_summary_enabled | body | boolean | 아니오 | — | 사용자 화면 방문자 카운터(공개 요약 API·위젯) 사용 여부 (기본 true) |
+| analytics.public_online_enabled | body | boolean | 아니오 | — | 사용자 화면 현재 접속자 수(공개 API·카운터 「현재」 칸) 사용 여부 (기본 false) |
+| analytics.public_popular_search_enabled | body | boolean | 아니오 | — | 사용자 화면 인기검색어(공개 API·조각) 표시 여부 |
+| analytics.search_blocked_words | body | array | 아니오 | max 500 | 인기검색어 노출 금지어 목록 (원소 50자 이하, 중복 불가). 수집 차단과 노출 필터 양쪽에 쓴다 |
+| analytics.search_retention_days | body | integer | 아니오 | min 0, max 3650 | 검색어 집계 보존일 (기본 0 = 영구) |
 
-> 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`core.settings.save_validation_rules`, `core.search.engine_drivers`).
+> 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`core.settings.save_validation_rules`, `core.search.engine_drivers`, `core.settings.save_validation_attributes`).
 
 > 로그인 보안 정수 키(`security.auth_token_lifetime`·`security.max_login_attempts`·`security.login_lockout_time`), 비밀번호 정책 정수 키(최소 길이 `security.password_min_length` 포함)와 `security.activity_log_retention_days` 는 `"5"` 처럼 문자열로 보내도 정수로 정규화해 저장한다. 그래서 `security.auth_token_lifetime` 의 `"0"`(무한대)도 `0` 으로 받아들인다. 만료 기준 시작일(`security.password_expiry_started_at`)은 서버가 기록하는 값이라 이 요청으로 보내도 저장되지 않는다.
 
@@ -626,7 +789,20 @@ Content-Type: application/json
     "upload.orphan_retention_days": 1,
     "upload.thumbnail_enabled": true,
     "upload.thumbnail_presets": [
-        {"name": "xs", "source": "core", "width": 64, "height": 64, "fit": "cover", "anchor": "center", "quality": null, "format": "original", "upscale": false, "pregenerate": false, "numeric": false, "enabled": true}
+        {
+            "name": "xs",
+            "source": "core",
+            "width": 64,
+            "height": 64,
+            "fit": "cover",
+            "anchor": "center",
+            "quality": null,
+            "format": "original",
+            "upscale": false,
+            "pregenerate": false,
+            "numeric": false,
+            "enabled": true
+        }
     ],
     "upload.thumbnail_content_preset": "lg",
     "upload.thumbnail_disk_public": "thumbnails",
@@ -683,7 +859,9 @@ Content-Type: application/json
     "security.ip_restriction_rules": [
         {
             "pattern": "/api/admin/users*",
-            "ips": ["203.0.113.0/24"],
+            "ips": [
+                "203.0.113.0/24"
+            ],
             "memo": "본사망만",
             "enabled": true
         }
@@ -727,8 +905,19 @@ Content-Type: application/json
     "drivers.session_driver": "예시값",
     "drivers.session_lifetime": 1,
     "drivers.queue_driver": "예시값",
-    "drivers.queue_connections": ["database", "database-long"],
-    "drivers.queue_names": {"database": ["default", "notifications"], "database-long": ["long"]},
+    "drivers.queue_connections": [
+        "database",
+        "database-long"
+    ],
+    "drivers.queue_names": {
+        "database": [
+            "default",
+            "notifications"
+        ],
+        "database-long": [
+            "long"
+        ]
+    },
     "drivers.websocket_enabled": true,
     "drivers.websocket_app_id": "예시값",
     "drivers.websocket_app_key": "예시값",
@@ -753,7 +942,13 @@ Content-Type: application/json
         "예시값"
     ],
     "identity.challenge_ttl_minutes": 1,
-    "identity.max_attempts": 1
+    "identity.max_attempts": 1,
+    "analytics": [
+        "예시값"
+    ],
+    "content": [
+        "예시 내용입니다."
+    ]
 }
 ```
 
@@ -815,7 +1010,7 @@ _단건 응답: `data` 객체의 필드._
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`core.settings.update`)이 없는 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지). 보안 탭에서는 **저장하면 요청자 자신이 잠기는 IP 접근 제한**(현재 IP 가 관리자 영역 허용 목록 밖이거나, 설정 화면 경로를 막는 규칙에 걸림)도 422 — `security.admin_allowed_ips` 또는 `security.ip_restriction_rules` 에 현재 IP 가 담긴 문구 |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지). 보안 탭에서는 **저장하면 요청자 자신이 잠기는 IP 접근 제한**(현재 IP 가 관리자 영역 허용 목록 밖이거나, 설정 화면 경로를 막는 규칙에 걸림)도 422 — `security.admin_allowed_ips` 또는 `security.ip_restriction_rules` 에 현재 IP 가 담긴 문구 |
 
 <!-- @generated:end -->
 
@@ -854,6 +1049,8 @@ _단건 응답: `data` 객체의 필드._
 
 _요청 파라미터 없음._
 
+> 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`core.settings.privacy_preview_validation_rules`).
+
 **요청 예시**
 
 ```http
@@ -880,6 +1077,7 @@ _단건 응답: `data` 객체의 필드._
 | dormant.convert | integer | `0` | 휴면 전환 대상 건수 (안내 후 통지 기간 경과분만) |
 | dormant.withdraw_notice | integer | `0` | 탈퇴 예정 안내 대상 건수 (자동 탈퇴가 꺼져 있어도 센다) |
 | dormant.withdraw | integer | `0` | 탈퇴 처리 대상 건수 (자동 탈퇴가 꺼져 있어도 센다) |
+| dormant | object | `{"enabled":false,"withdraw_enabled":false,"can_view_targe…` | 휴면 처리 미리보기 묶음 — 위 `dormant.*` 필드(휴면·자동 탈퇴 사용 여부, 대상 목록 권한, 단계별 대상 건수)를 담는다 |
 
 **응답 예시**
 
@@ -918,6 +1116,7 @@ HTTP/1.1 200
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`core.settings.read`)이 없는 경우 |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 
 <!-- @generated:end -->
 
@@ -1397,7 +1596,7 @@ _단건 응답: `data` 객체의 필드._
 | --- | --- | --- |
 | 401 | Unauthorized | 본문 `password` 가 요청자 본인의 비밀번호와 일치하지 않는 경우 (`settings.invalid_password`) |
 | 403 | Forbidden | 요구 권한(`core.settings.update`)이 없거나, 최고관리자(`is_super`)가 아닌 관리자인 경우 (`auth.super_admin_required`) |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 | 428 | Precondition Required | 비밀번호가 없는 관리자가 `password` 로 확인하려 한 경우 (`error_code`: `identity_verification_required`) — 확인 뒤 `?verification_token=` 을 붙여 같은 요청을 다시 보낸다 (7.2.0) |
 | 500 | Internal Server Error | `.env` 기록/config 캐시 재생성 실패 (`settings.app_key_regenerate_failed`) |
 
@@ -1459,7 +1658,7 @@ _이 엔드포인트는 `data` 를 반환하지 않습니다 (성공 메시지�
 | 400 | Bad Request | 복원이 수행되지 않은 경우 (`settings.restore_failed`) |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`core.settings.update`)이 없는 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 | 422 | Unprocessable Entity | 서버에 PHP `zip` 확장이 없어 백업을 풀 수 없는 경우 (`settings.errors.zip_extension_required`, 7.1.4) |
 | 500 | Internal Server Error | 백업 파일을 읽을 수 없는 등 복원 중 예외 발생 (`settings.restore_error`) |
 
@@ -1536,79 +1735,172 @@ HTTP/1.1 200
     "success": true,
     "message": "성공적으로 처리되었습니다.",
     "data": {
-        "os_info": "Windows NT 10.0",
-        "web_server": "nginx/1.27.3",
-        "php_version": "8.3.26",
-        "mysql_version": "Mysql 8.4.3",
-        "g7_version": "7.1.0",
+        "os_info": "Linux 6.8.0-149-generic",
+        "web_server": "nginx/1.30.9",
+        "php_version": "8.5.14",
+        "mysql_version": "Mysql 8.4.13",
+        "g7_version": "7.2.3",
         "g7_release_year": "2026",
-        "laravel_version": "12.62.0",
+        "laravel_version": "12.76.0",
         "environment": "production",
-        "cpu_info": "Intel(R) Core(TM) Ultra 5 225H",
+        "cpu_info": "AMD Ryzen 7 PRO 4750G with Radeon Graphics",
         "memory_usage": {
-            "total": "31.49 GB",
-            "used": "28.24 GB",
-            "free": "3.25 GB",
-            "percentage": 89.69
+            "total": "14.92 GB",
+            "used": "6.67 GB",
+            "free": "8.24 GB",
+            "percentage": 44.74
         },
         "disk_usage": {
-            "total": "474.72 GB",
-            "used": "375.43 GB",
-            "free": "99.28 GB",
-            "percentage": 79.09
+            "total": "99.04 GB",
+            "used": "57.16 GB",
+            "free": "41.88 GB",
+            "percentage": 57.71
         },
-        "php_memory_limit": "512M",
-        "max_execution_time": "36000초",
-        "upload_max_filesize": "2G",
+        "php_memory_limit": "256M",
+        "max_execution_time": "120초",
+        "upload_max_filesize": "20M",
         "opcache": {
             "loaded": true,
             "enabled": true
         },
-        "install_path": "/var/www/g7",
-        "config_path": "/var/www/g7/storage/app/settings",
-        "log_path": "/var/www/g7/storage/logs",
-        "upload_path": "/var/www/g7/storage/app/public",
+        "install_path": "<설치 경로>",
+        "config_path": "<설치 경로>/storage/app/settings",
+        "log_path": "<설치 경로>/storage/logs",
+        "upload_path": "<설치 경로>/storage/app/public",
         "php_extensions": {
             "required": {
-                "openssl": true,
-                "pdo": true,
-                "mbstring": true,
-                "tokenizer": "{MASKED}",
-                "xml": true,
+                "ctype": true,
                 "curl": true,
-                "json": true,
-                "zip": true,
+                "dom": true,
                 "fileinfo": true,
-                "bcmath": true
+                "filter": true,
+                "hash": true,
+                "json": true,
+                "mbstring": true,
+                "openssl": true,
+                "pcre": true,
+                "pdo": true,
+                "pdo_mysql": true,
+                "session": true,
+                "tokenizer": true,
+                "xml": true,
+                "zip": true
             },
             "optional": {
                 "gd": true,
-                "imagick": false,
-                "redis": true,
-                "memcached": false,
-                "sodium": true,
+                "imagick": true,
                 "exif": true,
                 "intl": true,
-                "ldap": false,
-                "zlib": true
+                "bcmath": true,
+                "redis": true,
+                "memcached": true,
+                "pcntl": false,
+                "posix": true,
+                "maxminddb": false,
+                "simplexml": true,
+                "libxml": true,
+                "sodium": true,
+                "phar": true,
+                "xmlwriter": true,
+                "zlib": true,
+                "ldap": true
+            },
+            "requested": {
+                "soap": true
+            },
+            "requested_by": {
+                "dom": [
+                    {
+                        "type": "plugin",
+                        "identifier": "sirsoft-sso",
+                        "name": "SSO 연동",
+                        "level": "require"
+                    }
+                ],
+                "hash": [
+                    {
+                        "type": "plugin",
+                        "identifier": "sirsoft-totp",
+                        "name": "인증 앱 2단계 인증 (TOTP)",
+                        "level": "require"
+                    }
+                ],
+                "json": [
+                    {
+                        "type": "plugin",
+                        "identifier": "sirsoft-gdpr",
+                        "name": "GDPR (일반 데이터 보호 규정)",
+                        "level": "require"
+                    },
+                    {
+                        "type": "plugin",
+                        "identifier": "sirsoft-message_bizppurio",
+                        "name": "비즈뿌리오 메시지 발송",
+                        "level": "require"
+                    }
+                ],
+                "ldap": [
+                    {
+                        "type": "plugin",
+                        "identifier": "sirsoft-sso",
+                        "name": "SSO 연동",
+                        "level": "suggest"
+                    }
+                ],
+                "openssl": [
+                    {
+                        "type": "plugin",
+                        "identifier": "sirsoft-social_login",
+                        "name": "소셜 로그인",
+                        "level": "require"
+                    },
+                    {
+                        "type": "plugin",
+                        "identifier": "sirsoft-sso",
+                        "name": "SSO 연동",
+                        "level": "require"
+                    },
+                    {
+                        "type": "plugin",
+                        "identifier": "sirsoft-verification_nhnkcp",
+                        "name": "NHN KCP 휴대폰 본인확인",
+                        "level": "require"
+                    }
+                ],
+                "soap": [
+                    {
+                        "type": "plugin",
+                        "identifier": "sirsoft-pay_nhnkcp",
+                        "name": "NHN KCP",
+                        "level": "suggest"
+                    }
+                ],
+                "zlib": [
+                    {
+                        "type": "plugin",
+                        "identifier": "sirsoft-sso",
+                        "name": "SSO 연동",
+                        "level": "require"
+                    }
+                ]
             }
         },
         "database_config": {
             "has_read_write_split": false,
             "write": {
-                "host": "localhost",
+                "host": "127.0.0.1",
                 "port": 3306,
-                "database": "g7",
-                "username": "g7"
+                "database": "g7_dev",
+                "username": "dev"
             },
             "read": []
         },
         "timezone": "UTC",
-        "server_time": "2026-08-13 05:00:24",
+        "server_time": "2026-12-21 05:46:47",
         "extra_sections": [],
         "artisan_commands": {
-            "reverb_start": "/usr/local/php84/bin/php artisan reverb:start",
-            "php_note": null
+            "reverb_start": "php artisan reverb:start",
+            "php_note": "(php 는 이 서버의 PHP 8.2+ 경로로 바꿔 실행하세요)"
         }
     }
 }
@@ -1931,6 +2223,8 @@ _단건 응답: 고정 JSON 파일(`resources/probes/file-delegation-probe.json`
 | 필드 | 타입 | 실측 예시값 | 용도/설명 |
 | --- | --- | --- | --- |
 | probe | string | `g7-file-delegation` | 화면이 본문 수신을 판정하는 고정 값. 이 값이 오지 않으면 미구성이다 |
+| delegated | boolean | `false` | 웹서버 위임 여부. 위임이 적용되면 웹서버가 보낸 프로브 파일 본문(`probe` 만)이 오므로 이 필드는 위임되지 않았을 때만 실리고 값은 항상 false |
+| reason | string | `inactive` | 위임되지 않은 사유 — `inactive`(적용 중인 위임 방식이 「사용 안 함」) 또는 `skipped`(위임은 켜져 있지만 프로브 파일 실경로가 nginx 매핑 밖) |
 
 **응답 예시**
 
@@ -2435,70 +2729,25 @@ HTTP/1.1 200
                 "php_binary": "php",
                 "php_probe": {
                     "status": "valid",
-                    "version": "8.3.26",
+                    "version": "8.5.14",
                     "sapi": "cli",
-                    "message": "PHP 8.3.26 (최소 요구 버전 8.2.0 충족)",
+                    "message": "PHP 8.5.14 (최소 요구 버전 8.2.0 충족)",
                     "message_key": "php_probe_ok",
-                    "message_params": {
-                        "version": "8.3.26",
-                        "min_version": "8.2.0"
-                    },
-                    "message_localized": "PHP 8.3.26 확인 (최소 요구 8.2.0)"
+                    "...": "(2개 키 생략, 총 7개)"
                 }
             }
         },
         "cron": {
-            "mode": "auto",
+            "mode": "cron",
             "min_interval_minutes": 5,
             "visit_fallback_enabled": false,
             "token_issued": true,
             "token_issued_at": "{MASKED}",
-            "last_run": {
-                "started_at": "2026-08-31T05:01:13+00:00",
-                "finished_at": "2026-08-31T05:01:16+00:00",
-                "duration_ms": 3179,
-                "due": 3,
-                "executed": 3,
-                "failed": 0,
-                "skipped": 0,
-                "truncated": false,
-                "events": [
-                    {
-                        "name": "start /b cmd /v:on /c \"(\"C:\\laragon\\bin\\php\\php-8.3.26-Win32-vs16-x64\\php.exe\" \"artisan\" dashboard:broadcast-resources & \"C:\\laragon\\bin\\php\\php-8.3.26-Win32-vs16-x64\\php.exe\" \"artisan\" schedule:finish \"framework\\schedule-2cc9df99ea408fb2532d26890a921a1250b61d8d\" ^!ERRORLEVEL^!) > \"NUL\" 2>&1\"",
-                        "expression": "* * * * *",
-                        "status": "executed"
-                    },
-                    {
-                        "name": "\"C:\\laragon\\bin\\php\\php-8.3.26-Win32-vs16-x64\\php.exe\" \"artisan\" layout-previews:cleanup > \"NUL\" 2>&1",
-                        "expression": "*/30 * * * *",
-                        "status": "executed"
-                    },
-                    {
-                        "name": "\"C:\\laragon\\bin\\php\\php-8.3.26-Win32-vs16-x64\\php.exe\" \"artisan\" identity:expire-challenges > \"NUL\" 2>&1",
-                        "expression": "0 * * * *",
-                        "status": "executed"
-                    }
-                ]
-            },
-            "last_executed_at": "2026-08-31T05:01:16+00:00",
-            "stale": false,
-            "stale_after_days": 2,
-            "recent_history": [
-                {
-                    "id": 42,
-                    "name": "sitemap:generate",
-                    "expression": "0 4 * * *",
-                    "status": "success",
-                    "trigger_type": "scheduled",
-                    "started_at": "2026-08-31T04:00:02+00:00",
-                    "duration": 3,
-                    "error_output": null
-                }
-            ],
-            "state_persist_failed": false
+            "...": "(6개 키 생략, 총 11개)"
         },
         "bootstrap_cache": {
-            "unavailable": []
+            "unavailable": [],
+            "php_note": null
         }
     }
 }
@@ -2583,8 +2832,6 @@ HTTP/1.1 200
 | websocket_server_scheme | body | string | 아니오 | — | WebSocket 서버 스킴 (http/https) — 미입력 시 클라이언트 값으로 폴백 |
 | file_delegation | body | string | 아니오 | none/x-sendfile/x-accel-redirect | 웹서버 파일 위임 방식 — 실리면 `results.file_delegation` 정적 판정을 낸다 |
 | file_delegation_accel_prefix | body | string | 아니오 | max 255, 저장 규칙과 같은 형식 | nginx internal 위치 접두사 — 비우면 적용 중인 값 |
-
-> 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`core.settings.test_driver_connection_validation_rules`).
 
 > WebSocket 테스트는 클라이언트/서버 양측 endpoint 를 모두 probe 합니다. 백엔드 broadcast 는 서버 endpoint 를 사용하므로, 서버 endpoint 실패 시 별도 메시지(`settings.websocket_server_test_failed`)로 구분 보고됩니다.
 
@@ -2673,7 +2920,7 @@ _단건 응답: `data` 객체의 필드 (DriverConnectionTester::testAll() 산�
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`core.settings.update`)이 없는 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 | 500 | Internal Server Error | 테스트 실행 중 예외가 발생한 경우 (`settings.driver_test_error`) |
 
 <!-- @generated:end -->
@@ -2699,10 +2946,10 @@ _단건 응답: `data` 객체의 필드 (DriverConnectionTester::testAll() 산�
 | --- | --- | --- | --- | --- | --- |
 | to_email | body | email | 예 | max 255 | 테스트 수신 주소 |
 | mailer | body | string | 아니오 | `smtp`, `mailgun`, `ses` | 메일 발송 드라이버 (smtp/mailgun/ses) |
-| from_address | body | email | 예 | max 255 | 발신자 주소 |
-| from_name | body | string | 예 | max 255 | 발신자 이름 |
-| host | body | string | 예 | max 255 | 호스트 주소 |
-| port | body | integer | 예 | min 1, max 65535 | 포트 번호 |
+| from_address | body | email | 아니오 | max 255 | 발신자 주소 |
+| from_name | body | string | 아니오 | max 255 | 발신자 이름 |
+| host | body | string | 아니오 | max 255 | 호스트 주소 |
+| port | body | integer | 아니오 | min 1, max 65535 | 포트 번호 |
 | username | body | string | 아니오 | max 255 | 사용자명 (로그인/인증 아이디) |
 | password | body | string | 아니오 | max 255 | 비밀번호 |
 | encryption | body | string | 아니오 | `tls`, `ssl`, `null` | 전송 암호화 방식 (tls/ssl) |
@@ -2771,7 +3018,7 @@ _단건 응답: `data` 객체의 필드 (발송 성공 시에만 반환)._
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`core.settings.update`)이 없는 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 | 500 | Internal Server Error | 발송 실패 시 — `message` 는 `테스트 메일 발송에 실패했습니다.`, `error` 에 원본 예외 메시지(SMTP 인증 실패·연결 거부 등)가 담김 |
 
 <!-- @generated:end -->
@@ -3061,7 +3308,7 @@ _이 엔드포인트는 `data` 를 반환하지 않습니다 (성공 메시지�
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`core.settings.update`)이 없는 경우 |
 | 404 | Not Found | path 파라미터에 해당하는 리소스가 없는 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지). 서버가 기록하는 키(`security.password_expiry_started_at`)는 값과 관계없이(null 포함) 422 (`validation.setting.value.server_only`) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지). 서버가 기록하는 키(`security.password_expiry_started_at`)는 값과 관계없이(null 포함) 422 (`validation.setting.value.server_only`) |
 | 500 | Internal Server Error | 저장 중 예외가 발생한 경우 (`settings.update_error`) |
 
 <!-- @generated:end -->

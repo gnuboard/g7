@@ -1,0 +1,118 @@
+<!-- 등급 폼 — 상시할인 규칙 카드(4-C). 이 등급 회원에게 판매가에서 깎아 주는 규칙 표(최대 20개). 위에서부터 적용 순서다.
+  줄마다 이름·할인(율/정액, 최대 할인액)·조건 요약·중복 불가·사용 스위치·[수정][삭제]·↑↓.
+  추가·수정은 창(_modal_discount_rule)에서 한다 — 창에는 작업 중인 규칙을 `_global.memberGradeRule` { index(-1 = 새 규칙), rule } 로 싣고,
+  창의 [적용] 이 보내는 사건(`sirsoft-ecommerce:member-grade-rule-save`)을 여기서 받아 작업본 `form.discount_rules` 를 고친다.
+  저장은 폼 전체 [저장] 이 한 번에 한다(규칙만 따로 저장하지 않는다). -->
+<partial description="Member Grade Form - Discount Rules Card">
+  <section data-ref="member_grade_rules_card" class="ecommerce-admin-card ecommerce:space-y-4">
+    <on listen="sirsoft-ecommerce:member-grade-rule-save">
+      <!-- 창의 [적용] — index 가 -1 이면 끝에 붙이고, 아니면 그 자리를 바꾼다 -->
+      <set-state target="local" form.discount_rules="{{(() =&gt; { const cur = _local.form?.discount_rules ?? []; const rule = _eventData?.rule ?? {}; const idx = Number(_eventData?.index ?? -1); return idx &lt; 0 ? (cur.length &gt;= 20 ? cur : [...cur, rule]) : cur.map((r, i) =&gt; (i === idx ? { ...r, ...rule } : r)); })()}}" :hasChanges="true"/>
+    </on>
+    <div class="ecommerce-flex-between ecommerce:gap-3 ecommerce:flex-wrap">
+      <div>
+        <h2 class="ecommerce-section-heading">$t:sirsoft-ecommerce.admin.member_grade.form.rules_title</h2>
+        <p class="ecommerce:text-xs ecommerce-text-muted ecommerce:mt-0.5">$t:sirsoft-ecommerce.admin.member_grade.form.rules_hint</p>
+      </div>
+      <button data-ref="member_grade_rule_add_button" type="button" class="ecommerce-btn ecommerce-btn-outline ecommerce-btn-sm ecommerce-flex-center ecommerce:gap-1.5 ecommerce:whitespace-nowrap" disabled="{{_computed.isReadOnly || (_local.form?.discount_rules ?? []).length &gt;= 20}}">
+        <on type="click">
+          <!-- 새 규칙 — 기본값: 율 0%, 사용, 중복 허용, 조건 없음 -->
+          <sequence>
+            <set-state target="global" merge="shallow" memberGradeRule="{{ { index: -1, rule: { name: {}, discount_type: 'rate', discount_value: 0, max_discount_amount: null, conditions: {}, exclusive: false, rounding: null, is_active: true }, error: null } }}"/>
+            <open-modal target="member_grade_rule_modal"/>
+          </sequence>
+        </on>
+        <icon name="plus" class="ecommerce:text-xs"/>
+        <span>$t:sirsoft-ecommerce.admin.member_grade.form.rule_add</span>
+      </button>
+    </div>
+    <p data-if="{{(_local.form?.discount_rules ?? []).length === 0}}" class="ecommerce:py-6 ecommerce:text-center ecommerce:text-sm ecommerce-text-muted">$t:sirsoft-ecommerce.admin.member_grade.form.rules_empty</p>
+    <div data-if="{{(_local.form?.discount_rules ?? []).length &gt; 0}}" class="ecommerce:overflow-x-auto">
+      <table aria-label="$t:sirsoft-ecommerce.admin.member_grade.form.rules_title" class="ecommerce:w-full ecommerce:text-sm">
+        <responsive on="mobile" class-merge="ecommerce-table-cards"/>
+        <thead>
+          <tr class="ecommerce:border-b ecommerce:border-gray-200 ecommerce:dark:border-gray-700 ecommerce:text-left ecommerce-text-muted">
+            <th scope="col" class="ecommerce:py-2 ecommerce:pr-3 ecommerce:font-medium ecommerce:w-20">$t:sirsoft-ecommerce.admin.member_grade.columns.order</th>
+            <th scope="col" class="ecommerce:py-2 ecommerce:pr-3 ecommerce:font-medium">$t:sirsoft-ecommerce.admin.member_grade.form.rule_columns.name</th>
+            <th scope="col" class="ecommerce:py-2 ecommerce:pr-3 ecommerce:font-medium ecommerce:whitespace-nowrap">$t:sirsoft-ecommerce.admin.member_grade.form.rule_columns.discount</th>
+            <th scope="col" class="ecommerce:py-2 ecommerce:pr-3 ecommerce:font-medium">$t:sirsoft-ecommerce.admin.member_grade.form.rule_columns.conditions</th>
+            <th scope="col" class="ecommerce:py-2 ecommerce:pr-3 ecommerce:font-medium ecommerce:whitespace-nowrap">$t:sirsoft-ecommerce.admin.member_grade.form.rule_columns.active</th>
+            <th scope="col" class="ecommerce:py-2 ecommerce:font-medium ecommerce:whitespace-nowrap">$t:common.actions</th>
+          </tr>
+        </thead>
+        <!-- 규칙 줄 — 손잡이를 끌거나 ↑↓(키보드)로 순서를 바꾼다(위가 먼저 적용, 표 순서대로 sort_order 로 저장). 회원 항목 표와 같은 tbody 정렬 틀 -->
+        <tbody data-ref="member_grade_rules_tbody">
+          <sortable source="{{(_local.form?.discount_rules ?? []).map((r, i) =&gt; ({ ...r, _key: r.id ? 'r' + r.id : 'n' + i, _ri: i }))}}" item-var="rule" item-key="_key" index-var="ri" strategy="verticalList" handle="[data-drag-handle]" wrapper-element="tr"/>
+          <item-template>
+            <fragment>
+                <td data-label="$t:sirsoft-ecommerce.admin.member_grade.columns.order" class="ecommerce:py-2 ecommerce:pr-3 ecommerce:border-b ecommerce:border-gray-100 ecommerce:dark:border-gray-800">
+                  <div class="ecommerce:flex ecommerce:items-center ecommerce:gap-1.5">
+                    <!-- 끌기 손잡이 — 읽기 전용이 아닐 때만 놓는다(키보드는 옆의 ↑↓ 가 맡는다). 휴대폰 손가락 끌기가 화면 밀기로 빠지지 않게 손잡이만 터치 동작을 끈다 -->
+                    <div data-if="{{!_computed.isReadOnly}}" :data-drag-handle="true" aria-hidden="true" data-testid="member-grade-rule-drag-handle-{{ri}}" class="ecommerce:inline-flex ecommerce:items-center ecommerce:justify-center ecommerce:w-5 ecommerce:h-7 ecommerce:shrink-0 ecommerce:cursor-grab ecommerce:touch-none ecommerce:text-gray-400 ecommerce:hover:text-gray-600 ecommerce:dark:text-gray-500 ecommerce:dark:hover:text-gray-300">
+                      <icon name="grip-vertical" class="ecommerce:text-sm"/>
+                    </div>
+                    <div role="group" aria-label="{{$t('sirsoft-ecommerce.admin.member_grade.order_group', { name: $localized(rule.name) || ('#' + (ri + 1)) })}}" class="ecommerce-btn-group">
+                      <button type="button" aria-label="{{$t('sirsoft-ecommerce.admin.member_grade.move_up', { name: $localized(rule.name) || ('#' + (ri + 1)) })}}" class="ecommerce-btn-group-item ecommerce:px-2 ecommerce:py-1 ecommerce:disabled:opacity-40" disabled="{{_computed.isReadOnly || ri === 0}}">
+                        <on type="click">
+                          <!-- 위로 — 바로 위 규칙과 자리를 바꾼다(표 순서대로 저장된다) -->
+                          <set-state target="local" form.discount_rules="{{(_local.form?.discount_rules ?? []).map((r, i, a) =&gt; i === ri - 1 ? a[ri] : (i === ri ? a[ri - 1] : r))}}" :hasChanges="true"/>
+                        </on>
+                        <icon name="arrow-up" class="ecommerce:text-xs"/>
+                      </button>
+                      <button type="button" aria-label="{{$t('sirsoft-ecommerce.admin.member_grade.move_down', { name: $localized(rule.name) || ('#' + (ri + 1)) })}}" class="ecommerce-btn-group-item ecommerce:px-2 ecommerce:py-1 ecommerce:disabled:opacity-40" disabled="{{_computed.isReadOnly || ri === (_local.form?.discount_rules ?? []).length - 1}}">
+                        <on type="click">
+                          <!-- 아래로 — 바로 아래 규칙과 자리를 바꾼다 -->
+                          <set-state target="local" form.discount_rules="{{(_local.form?.discount_rules ?? []).map((r, i, a) =&gt; i === ri ? a[ri + 1] : (i === ri + 1 ? a[ri] : r))}}" :hasChanges="true"/>
+                        </on>
+                        <icon name="arrow-down" class="ecommerce:text-xs"/>
+                      </button>
+                    </div>
+                  </div>
+                </td>
+                <th data-label="$t:sirsoft-ecommerce.admin.member_grade.form.rule_columns.name" scope="row" class="ecommerce:py-2 ecommerce:pr-3 ecommerce:font-medium ecommerce:text-left ecommerce:text-gray-900 ecommerce:dark:text-white ecommerce:border-b ecommerce:border-gray-100 ecommerce:dark:border-gray-800">
+                  <span>{{$localized(rule.name) || '-'}}</span>
+                  <span data-if="{{rule.exclusive === true}}" class="ecommerce:ml-1.5 ecommerce:inline-flex ecommerce:items-center ecommerce:px-2 ecommerce:py-0.5 ecommerce:rounded-full ecommerce:text-xs ecommerce:font-medium ecommerce:bg-amber-100 ecommerce:text-amber-800 ecommerce:dark:bg-amber-900/30 ecommerce:dark:text-amber-300">$t:sirsoft-ecommerce.admin.member_grade.form.rule_exclusive_badge</span>
+                </th>
+                <td data-label="$t:sirsoft-ecommerce.admin.member_grade.form.rule_columns.discount" class="ecommerce:py-2 ecommerce:pr-3 ecommerce:whitespace-nowrap ecommerce:border-b ecommerce:border-gray-100 ecommerce:dark:border-gray-800">{{(rule.discount_type === 'fixed' ? $t('sirsoft-ecommerce.admin.member_grade.form.rule_fixed', { value: Number(rule.discount_value ?? 0).toLocaleString() }) : $t('sirsoft-ecommerce.admin.member_grade.form.rule_rate', { value: Number(rule.discount_value ?? 0) })) + (rule.max_discount_amount ? ' · ' + $t('sirsoft-ecommerce.admin.member_grade.form.rule_max', { value: Number(rule.max_discount_amount).toLocaleString() }) : '')}}</td>
+                <td data-label="$t:sirsoft-ecommerce.admin.member_grade.form.rule_columns.conditions" class="ecommerce:py-2 ecommerce:pr-3 ecommerce:text-gray-700 ecommerce:dark:text-gray-300 ecommerce:border-b ecommerce:border-gray-100 ecommerce:dark:border-gray-800">{{(() =&gt; { const c = rule.conditions ?? {}; const p = []; if (c.exclude_already_discounted) p.push($t('sirsoft-ecommerce.admin.member_grade.form.rule_cond.exclude_discounted')); if (Number(c.min_amount ?? 0) &gt; 0) p.push($t('sirsoft-ecommerce.admin.member_grade.form.rule_cond.min_amount_short', { value: Number(c.min_amount).toLocaleString() })); if (Number(c.min_quantity ?? 0) &gt; 0) p.push($t('sirsoft-ecommerce.admin.member_grade.form.rule_cond.min_quantity_short', { value: Number(c.min_quantity) })); if (c.period?.from || c.period?.to) p.push((c.period?.from ?? '') + ' ~ ' + (c.period?.to ?? '')); const other = Object.keys(c).filter(k =&gt; !['exclude_already_discounted', 'min_amount', 'min_quantity', 'period', 'max_discount_per_order', 'max_discount_per_member_month'].includes(k) &amp;&amp; c[k] !== null &amp;&amp; c[k] !== '' &amp;&amp; !(Array.isArray(c[k]) &amp;&amp; c[k].length === 0)).length; if (other &gt; 0) p.push($t('sirsoft-ecommerce.admin.member_grade.form.rule_cond.other', { count: other })); return p.length ? p.join(' · ') : $t('sirsoft-ecommerce.admin.member_grade.form.rule_cond.none'); })()}}</td>
+                <td data-label="$t:sirsoft-ecommerce.admin.member_grade.form.rule_columns.active" class="ecommerce:py-2 ecommerce:pr-3 ecommerce:border-b ecommerce:border-gray-100 ecommerce:dark:border-gray-800">
+                  <toggle data-type="composite" ariaLabel="{{$t('sirsoft-ecommerce.admin.member_grade.form.rule_active_label', { name: $localized(rule.name) || ('#' + (ri + 1)) })}}" value="{{rule.is_active !== false}}" disabled="{{_computed.isReadOnly}}">
+                    <on type="change">
+                      <!-- 사용 여부 — 이 줄만 바꾸고 나머지 규칙은 그대로 둔다 -->
+                      <set-state target="local" form.discount_rules="{{(_local.form?.discount_rules ?? []).map((r, i) =&gt; i === ri ? { ...r, is_active: !!$event.target.checked } : r)}}" :hasChanges="true"/>
+                    </on>
+                  </toggle>
+                </td>
+                <td data-label="$t:common.actions" class="ecommerce:py-2 ecommerce:border-b ecommerce:border-gray-100 ecommerce:dark:border-gray-800">
+                  <div class="ecommerce:flex ecommerce:items-center ecommerce:gap-1.5">
+                    <button type="button" aria-label="{{$t('sirsoft-ecommerce.admin.member_grade.edit_row', { name: $localized(rule.name) || ('#' + (ri + 1)) })}}" class="ecommerce-btn ecommerce-btn-outline ecommerce-btn-sm ecommerce:whitespace-nowrap" disabled="{{_computed.isReadOnly}}">
+                      <on type="click">
+                        <!-- 수정 — 규칙 사본을 작업본에 넣고 규칙 창을 연다(창에서 취소하면 원본은 그대로다) -->
+                        <sequence>
+                          <set-state target="global" merge="shallow" memberGradeRule="{{ { index: ri, rule: JSON.parse(JSON.stringify((_local.form?.discount_rules ?? [])[ri] ?? {})), error: null } }}"/>
+                          <open-modal target="member_grade_rule_modal"/>
+                        </sequence>
+                      </on>
+                      $t:common.edit
+                    </button>
+                    <button type="button" aria-label="{{$t('sirsoft-ecommerce.admin.member_grade.delete_row', { name: $localized(rule.name) || ('#' + (ri + 1)) })}}" class="ecommerce-btn ecommerce-btn-outline ecommerce-btn-sm ecommerce:whitespace-nowrap ecommerce:text-red-600 ecommerce:dark:text-red-400" disabled="{{_computed.isReadOnly}}">
+                      <on type="click">
+                        <!-- 작업본에서만 뺀다 — [저장] 전에는 서버에 남아 있다 -->
+                        <set-state target="local" form.discount_rules="{{(_local.form?.discount_rules ?? []).filter((r, i) =&gt; i !== ri)}}" :hasChanges="true"/>
+                      </on>
+                      $t:common.delete
+                    </button>
+                  </div>
+                </td>
+            </fragment>
+          </item-template>
+          <on event="onSortEnd">
+            <!-- 끌어 놓은 순서 — 작업본의 규칙 순서만 바꾼다(정렬용 _key·_ri 는 싣지 않고 원본에서 다시 꺼낸다) -->
+            <set-state target="local" form.discount_rules="{{$sortedItems.map(s =&gt; (_local.form?.discount_rules ?? [])[s._ri]).filter(r =&gt; !!r)}}" :hasChanges="true"/>
+          </on>
+        </tbody>
+      </table>
+    </div>
+    <p class="ecommerce:text-xs ecommerce-text-muted">$t:sirsoft-ecommerce.admin.member_grade.form.rules_stack_hint</p>
+  </section>
+</partial>

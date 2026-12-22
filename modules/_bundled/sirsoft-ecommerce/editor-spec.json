@@ -1256,6 +1256,11 @@
               "id": 5101,
               "no": 1,
               "order_number": "20260601-0042",
+              "user_grade": {
+                "id": 3,
+                "name": "골드",
+                "color": "#f59e0b"
+              },
               "order_status": "preparing",
               "order_status_label": "배송준비중",
               "order_status_variant": "info",
@@ -1267,6 +1272,8 @@
               "total_paid_amount_formatted": "69,500원",
               "total_unpaid_amount": 0,
               "total_unpaid_amount_formatted": "0원",
+              "total_list_discount_amount": 5000,
+              "total_list_discount_amount_formatted": "5,000원",
               "ordered_at_formatted": "2026-06-01 19:30",
               "order_device_label": "PC",
               "is_first_order": false,
@@ -1306,6 +1313,11 @@
               "id": 5102,
               "no": 2,
               "order_number": "20260530-0118",
+              "user_grade": {
+                "id": 1,
+                "name": "일반",
+                "color": "#6b7280"
+              },
               "order_status": "shipping",
               "order_status_label": "배송중",
               "order_status_variant": "primary",
@@ -1317,6 +1329,8 @@
               "total_paid_amount_formatted": "42,000원",
               "total_unpaid_amount": 0,
               "total_unpaid_amount_formatted": "0원",
+              "total_list_discount_amount": 0,
+              "total_list_discount_amount_formatted": "0원",
               "ordered_at_formatted": "2026-05-30 13:05",
               "order_device_label": "PC",
               "is_first_order": false,
@@ -1356,6 +1370,11 @@
               "id": 5103,
               "no": 3,
               "order_number": "20260528-0096",
+              "user_grade": {
+                "id": 4,
+                "name": "VIP",
+                "color": "#7c3aed"
+              },
               "order_status": "payment_pending",
               "order_status_label": "입금대기",
               "order_status_variant": "warning",
@@ -1367,6 +1386,8 @@
               "total_paid_amount_formatted": "0원",
               "total_unpaid_amount": 128000,
               "total_unpaid_amount_formatted": "128,000원",
+              "total_list_discount_amount": 12800,
+              "total_list_discount_amount_formatted": "12,800원",
               "ordered_at_formatted": "2026-05-28 21:40",
               "order_device_label": "PC",
               "is_first_order": true,
@@ -1406,6 +1427,7 @@
               "id": 5104,
               "no": 4,
               "order_number": "20260525-0071",
+              "user_grade": null,
               "order_status": "cancelled",
               "order_status_label": "주문취소",
               "order_status_variant": "danger",
@@ -1417,6 +1439,8 @@
               "total_paid_amount_formatted": "0원",
               "total_unpaid_amount": 0,
               "total_unpaid_amount_formatted": "0원",
+              "total_list_discount_amount": 0,
+              "total_list_discount_amount_formatted": "0원",
               "ordered_at_formatted": "2026-05-25 10:12",
               "order_device_label": "PC",
               "is_first_order": false,
@@ -1497,6 +1521,21 @@
           "subtotal_amount_formatted": "76,000원",
           "total_discount_amount": 9500,
           "total_discount_amount_formatted": "9,500원",
+          "total_timesale_discount_amount": 0,
+          "total_timesale_discount_amount_formatted": "0원",
+          "total_exhibition_discount_amount": 0,
+          "total_exhibition_discount_amount_formatted": "0원",
+          "total_grade_discount_amount": 0,
+          "total_grade_discount_amount_formatted": "0원",
+          "total_sale_discount_amount": 0,
+          "total_sale_discount_amount_formatted": "0원",
+          "total_grade_shipping_discount_amount": 0,
+          "total_grade_shipping_discount_amount_formatted": "0원",
+          "user_grade": {
+            "id": 2,
+            "name": "골드",
+            "color": "amber"
+          },
           "total_shipping_amount": 3000,
           "total_shipping_amount_formatted": "3,000원",
           "total_amount": 69500,
@@ -1639,6 +1678,15 @@
               "order_coupon_discount_amount_formatted": "2,500원",
               "coupon_discount_amount": 7500,
               "coupon_discount_amount_formatted": "7,500원",
+              "timesale_discount_amount": 0,
+              "timesale_discount_amount_formatted": "0원",
+              "exhibition_discount_amount": 0,
+              "exhibition_discount_amount_formatted": "0원",
+              "grade_discount_amount": 0,
+              "grade_discount_amount_formatted": "0원",
+              "sale_discount_amount": 0,
+              "sale_discount_amount_formatted": "0원",
+              "sale_discounts": [],
               "code_discount_amount": 0,
               "code_discount_amount_formatted": "0원",
               "referral_discount_amount": 0,
@@ -1684,6 +1732,7 @@
                 }
               },
               "confirmed_at": null,
+              "confirm_source": null,
               "promotions_applied_snapshot": {
                 "coupons": [
                   {
@@ -1738,6 +1787,15 @@
               "order_coupon_discount_amount_formatted": "0원",
               "coupon_discount_amount": 0,
               "coupon_discount_amount_formatted": "0원",
+              "timesale_discount_amount": 0,
+              "timesale_discount_amount_formatted": "0원",
+              "exhibition_discount_amount": 0,
+              "exhibition_discount_amount_formatted": "0원",
+              "grade_discount_amount": 0,
+              "grade_discount_amount_formatted": "0원",
+              "sale_discount_amount": 0,
+              "sale_discount_amount_formatted": "0원",
+              "sale_discounts": [],
               "code_discount_amount": 0,
               "code_discount_amount_formatted": "0원",
               "referral_discount_amount": 0,
@@ -1783,6 +1841,7 @@
                 }
               },
               "confirmed_at": null,
+              "confirm_source": null,
               "promotions_applied_snapshot": {
                 "coupons": [],
                 "discount_codes": [],
@@ -1857,7 +1916,8 @@
               ],
               "discount_codes": [],
               "events": []
-            }
+            },
+            "stack_policy": "stack"
           },
           "shipping_policy_applied_snapshot": {
             "items": [
@@ -2255,7 +2315,8 @@
           "abilities": {
             "can_create": true,
             "can_update": true,
-            "can_delete": true
+            "can_delete": true,
+            "can_auto_apply": true
           }
         }
       },
@@ -2559,7 +2620,8 @@
           "abilities": {
             "can_create": true,
             "can_update": true,
-            "can_delete": true
+            "can_delete": true,
+            "can_auto_apply": true
           }
         }
       },
@@ -4962,6 +5024,21 @@
           "total_amount_formatted": "10,000원",
           "total_discount_amount": 10000,
           "total_discount_amount_formatted": "10,000원",
+          "total_timesale_discount_amount": 0,
+          "total_timesale_discount_amount_formatted": "0원",
+          "total_exhibition_discount_amount": 0,
+          "total_exhibition_discount_amount_formatted": "0원",
+          "total_grade_discount_amount": 0,
+          "total_grade_discount_amount_formatted": "0원",
+          "total_sale_discount_amount": 0,
+          "total_sale_discount_amount_formatted": "0원",
+          "total_grade_shipping_discount_amount": 0,
+          "total_grade_shipping_discount_amount_formatted": "0원",
+          "user_grade": {
+            "id": 2,
+            "name": "골드",
+            "color": "amber"
+          },
           "total_shipping_amount": 10000,
           "total_shipping_amount_formatted": "10,000원"
         }
@@ -6838,7 +6915,8 @@
           "abilities": {
             "can_create": true,
             "can_update": true,
-            "can_delete": true
+            "can_delete": true,
+            "can_edit_discount": true
           }
         }
       },
@@ -7899,6 +7977,1572 @@
           ]
         }
       },
+      "discountConditionCategories": {
+        "data": {
+          "abilities": {
+            "can_create": true,
+            "can_update": true
+          },
+          "data": [
+            {
+              "id": 1,
+              "name": {
+                "ko": "패션의류"
+              },
+              "localized_name": "패션의류",
+              "description": null,
+              "parent_id": null,
+              "path": "1",
+              "depth": 0,
+              "sort_order": 1,
+              "is_active": true,
+              "slug": "fashion",
+              "url": "fashion",
+              "icon": "folder",
+              "meta_title": null,
+              "meta_description": null,
+              "created_at": "2026-04-01 10:00:00",
+              "updated_at": "2026-05-01 10:00:00",
+              "children": [
+                {
+                  "id": 11,
+                  "name": {
+                    "ko": "상의"
+                  },
+                  "localized_name": "상의",
+                  "description": null,
+                  "parent_id": 1,
+                  "path": "1/11",
+                  "depth": 1,
+                  "sort_order": 11,
+                  "is_active": true,
+                  "slug": "tops",
+                  "url": "tops",
+                  "icon": "folder",
+                  "meta_title": null,
+                  "meta_description": null,
+                  "created_at": "2026-04-01 10:00:00",
+                  "updated_at": "2026-05-01 10:00:00",
+                  "children": [
+                    {
+                      "id": 111,
+                      "name": {
+                        "ko": "티셔츠"
+                      },
+                      "localized_name": "티셔츠",
+                      "description": null,
+                      "parent_id": 11,
+                      "path": "11/111",
+                      "depth": 2,
+                      "sort_order": 111,
+                      "is_active": true,
+                      "slug": "tshirts",
+                      "url": "tshirts",
+                      "icon": "folder",
+                      "meta_title": null,
+                      "meta_description": null,
+                      "created_at": "2026-04-01 10:00:00",
+                      "updated_at": "2026-05-01 10:00:00",
+                      "children": [],
+                      "seller_email": null,
+                      "default_stock_quantity": null,
+                      "extra_fields": {},
+                      "extra_field_items": [],
+                      "manager_uuids": [],
+                      "managers": []
+                    },
+                    {
+                      "id": 112,
+                      "name": {
+                        "ko": "셔츠/블라우스"
+                      },
+                      "localized_name": "셔츠/블라우스",
+                      "description": null,
+                      "parent_id": 11,
+                      "path": "11/112",
+                      "depth": 2,
+                      "sort_order": 112,
+                      "is_active": true,
+                      "slug": "shirts",
+                      "url": "shirts",
+                      "icon": "folder",
+                      "meta_title": null,
+                      "meta_description": null,
+                      "created_at": "2026-04-01 10:00:00",
+                      "updated_at": "2026-05-01 10:00:00",
+                      "children": [],
+                      "seller_email": null,
+                      "default_stock_quantity": null,
+                      "extra_fields": {},
+                      "extra_field_items": [],
+                      "manager_uuids": [],
+                      "managers": []
+                    }
+                  ],
+                  "seller_email": null,
+                  "default_stock_quantity": null,
+                  "extra_fields": {},
+                  "extra_field_items": [],
+                  "manager_uuids": [],
+                  "managers": []
+                },
+                {
+                  "id": 12,
+                  "name": {
+                    "ko": "하의"
+                  },
+                  "localized_name": "하의",
+                  "description": null,
+                  "parent_id": 1,
+                  "path": "1/12",
+                  "depth": 1,
+                  "sort_order": 12,
+                  "is_active": true,
+                  "slug": "bottoms",
+                  "url": "bottoms",
+                  "icon": "folder",
+                  "meta_title": null,
+                  "meta_description": null,
+                  "created_at": "2026-04-01 10:00:00",
+                  "updated_at": "2026-05-01 10:00:00",
+                  "children": [
+                    {
+                      "id": 121,
+                      "name": {
+                        "ko": "슬랙스"
+                      },
+                      "localized_name": "슬랙스",
+                      "description": null,
+                      "parent_id": 12,
+                      "path": "12/121",
+                      "depth": 2,
+                      "sort_order": 121,
+                      "is_active": true,
+                      "slug": "slacks",
+                      "url": "slacks",
+                      "icon": "folder",
+                      "meta_title": null,
+                      "meta_description": null,
+                      "created_at": "2026-04-01 10:00:00",
+                      "updated_at": "2026-05-01 10:00:00",
+                      "children": [],
+                      "seller_email": null,
+                      "default_stock_quantity": null,
+                      "extra_fields": {},
+                      "extra_field_items": [],
+                      "manager_uuids": [],
+                      "managers": []
+                    }
+                  ],
+                  "seller_email": null,
+                  "default_stock_quantity": null,
+                  "extra_fields": {},
+                  "extra_field_items": [],
+                  "manager_uuids": [],
+                  "managers": []
+                }
+              ],
+              "seller_email": null,
+              "default_stock_quantity": null,
+              "extra_fields": {},
+              "extra_field_items": [],
+              "manager_uuids": [],
+              "managers": []
+            },
+            {
+              "id": 2,
+              "name": {
+                "ko": "가방/잡화"
+              },
+              "localized_name": "가방/잡화",
+              "description": null,
+              "parent_id": null,
+              "path": "2",
+              "depth": 0,
+              "sort_order": 2,
+              "is_active": true,
+              "slug": "bags",
+              "url": "bags",
+              "icon": "folder",
+              "meta_title": null,
+              "meta_description": null,
+              "created_at": "2026-04-01 10:00:00",
+              "updated_at": "2026-05-01 10:00:00",
+              "children": [
+                {
+                  "id": 21,
+                  "name": {
+                    "ko": "백팩"
+                  },
+                  "localized_name": "백팩",
+                  "description": null,
+                  "parent_id": 2,
+                  "path": "2/21",
+                  "depth": 1,
+                  "sort_order": 21,
+                  "is_active": true,
+                  "slug": "backpack",
+                  "url": "backpack",
+                  "icon": "folder",
+                  "meta_title": null,
+                  "meta_description": null,
+                  "created_at": "2026-04-01 10:00:00",
+                  "updated_at": "2026-05-01 10:00:00",
+                  "children": [],
+                  "seller_email": null,
+                  "default_stock_quantity": null,
+                  "extra_fields": {},
+                  "extra_field_items": [],
+                  "manager_uuids": [],
+                  "managers": []
+                }
+              ],
+              "seller_email": null,
+              "default_stock_quantity": null,
+              "extra_fields": {},
+              "extra_field_items": [],
+              "manager_uuids": [],
+              "managers": []
+            },
+            {
+              "id": 3,
+              "name": {
+                "ko": "아우터"
+              },
+              "localized_name": "아우터",
+              "description": null,
+              "parent_id": null,
+              "path": "3",
+              "depth": 0,
+              "sort_order": 3,
+              "is_active": true,
+              "slug": "outer",
+              "url": "outer",
+              "icon": "folder",
+              "meta_title": null,
+              "meta_description": null,
+              "created_at": "2026-04-01 10:00:00",
+              "updated_at": "2026-05-01 10:00:00",
+              "children": [],
+              "seller_email": null,
+              "default_stock_quantity": null,
+              "extra_fields": {},
+              "extra_field_items": [],
+              "manager_uuids": [],
+              "managers": []
+            }
+          ],
+          "extra_field_form": {
+            "fields_version": null,
+            "fields": []
+          },
+          "can_assign_managers": true
+        }
+      },
+      "discountConditionBrands": {
+        "data": {
+          "abilities": {
+            "can_create": true,
+            "can_update": true
+          },
+          "data": [
+            {
+              "id": 1,
+              "name": {
+                "ko": "코지홈"
+              },
+              "localized_name": "코지홈",
+              "slug": "cozyhome",
+              "url": "cozyhome",
+              "website": "https://cozyhome.example.com",
+              "sort_order": 1,
+              "is_active": true,
+              "icon": "tag",
+              "description": {
+                "ko": "데일리 베이직 의류 브랜드"
+              },
+              "products_count": 42,
+              "created_at": "2026-03-01 10:00:00",
+              "updated_at": "2026-05-01 10:00:00",
+              "is_owner": false,
+              "abilities": {
+                "can_update": true,
+                "can_delete": true
+              }
+            },
+            {
+              "id": 2,
+              "name": {
+                "ko": "어반핏"
+              },
+              "localized_name": "어반핏",
+              "slug": "urbanfit",
+              "url": "urbanfit",
+              "website": null,
+              "sort_order": 2,
+              "is_active": true,
+              "icon": "tag",
+              "description": {
+                "ko": "모던 시티 캐주얼"
+              },
+              "products_count": 18,
+              "created_at": "2026-03-05 10:00:00",
+              "updated_at": "2026-05-02 10:00:00",
+              "is_owner": false,
+              "abilities": {
+                "can_update": true,
+                "can_delete": true
+              }
+            },
+            {
+              "id": 3,
+              "name": {
+                "ko": "노스벨리"
+              },
+              "localized_name": "노스벨리",
+              "slug": "northvalley",
+              "url": "northvalley",
+              "website": "https://northvalley.example.com",
+              "sort_order": 3,
+              "is_active": false,
+              "icon": "tag",
+              "description": null,
+              "products_count": 7,
+              "created_at": "2026-03-10 10:00:00",
+              "updated_at": "2026-05-03 10:00:00",
+              "is_owner": false,
+              "abilities": {
+                "can_update": true,
+                "can_delete": true
+              }
+            }
+          ]
+        }
+      },
+      "discountConditionLabels": {
+        "data": {
+          "abilities": {
+            "can_create": true,
+            "can_update": true,
+            "can_delete": true
+          },
+          "data": [
+            {
+              "id": 1,
+              "name": {
+                "ko": "BEST"
+              },
+              "color": "#ef4444",
+              "is_active": true,
+              "sort_order": 1,
+              "assignments_count": 12,
+              "created_at": "2026-03-01 10:00:00",
+              "updated_at": "2026-05-01 10:00:00",
+              "is_owner": false,
+              "abilities": {
+                "can_update": true,
+                "can_delete": true
+              }
+            },
+            {
+              "id": 2,
+              "name": {
+                "ko": "NEW"
+              },
+              "color": "#3b82f6",
+              "is_active": true,
+              "sort_order": 2,
+              "assignments_count": 8,
+              "created_at": "2026-03-02 10:00:00",
+              "updated_at": "2026-05-02 10:00:00",
+              "is_owner": false,
+              "abilities": {
+                "can_update": true,
+                "can_delete": true
+              }
+            },
+            {
+              "id": 3,
+              "name": {
+                "ko": "한정특가"
+              },
+              "color": "#f59e0b",
+              "is_active": false,
+              "sort_order": 3,
+              "assignments_count": 0,
+              "created_at": "2026-03-03 10:00:00",
+              "updated_at": "2026-05-03 10:00:00",
+              "is_owner": false,
+              "abilities": {
+                "can_update": true,
+                "can_delete": true
+              }
+            }
+          ]
+        }
+      },
+      "discountConditionSettings": {
+        "data": {
+          "order_settings": {
+            "payment_methods": [
+              {
+                "id": "card",
+                "pg_provider": null,
+                "sort_order": 1,
+                "is_active": true,
+                "min_order_amount": 0,
+                "stock_deduction_timing": "payment_complete",
+                "_cached_name": {
+                  "ko": "신용카드",
+                  "en": "Credit Card",
+                  "ja": "クレジットカード"
+                },
+                "_cached_description": {
+                  "ko": "신용카드로 안전하게 결제",
+                  "en": "Pay securely with credit card",
+                  "ja": "クレジットカードで安全に決済"
+                },
+                "_cached_icon": "credit-card",
+                "_cached_source": "builtin"
+              },
+              {
+                "id": "vbank",
+                "pg_provider": null,
+                "sort_order": 2,
+                "is_active": true,
+                "min_order_amount": 0,
+                "stock_deduction_timing": "payment_complete",
+                "_cached_name": {
+                  "ko": "가상계좌",
+                  "en": "Virtual Account",
+                  "ja": "バーチャル口座"
+                },
+                "_cached_description": {
+                  "ko": "가상계좌로 입금",
+                  "en": "Pay via virtual account",
+                  "ja": "バーチャル口座に入金"
+                },
+                "_cached_icon": "money-check",
+                "_cached_source": "builtin"
+              },
+              {
+                "id": "dbank",
+                "pg_provider": null,
+                "sort_order": 3,
+                "is_active": true,
+                "min_order_amount": 0,
+                "stock_deduction_timing": "order_placed",
+                "_cached_name": {
+                  "ko": "무통장입금",
+                  "en": "Bank Transfer",
+                  "ja": "銀行振込"
+                },
+                "_cached_description": {
+                  "ko": "지정 계좌로 직접 입금",
+                  "en": "Direct bank transfer",
+                  "ja": "指定口座に直接入金"
+                },
+                "_cached_icon": "building-columns",
+                "_cached_source": "builtin"
+              },
+              {
+                "id": "bank",
+                "pg_provider": null,
+                "sort_order": 4,
+                "is_active": false,
+                "min_order_amount": 0,
+                "stock_deduction_timing": "payment_complete",
+                "_cached_name": {
+                  "ko": "계좌이체",
+                  "en": "Account Transfer",
+                  "ja": "口座振替"
+                },
+                "_cached_description": {
+                  "ko": "실시간 계좌이체",
+                  "en": "Real-time bank transfer",
+                  "ja": "リアルタイム口座振替"
+                },
+                "_cached_icon": "building-columns",
+                "_cached_source": "builtin"
+              },
+              {
+                "id": "phone",
+                "pg_provider": null,
+                "sort_order": 5,
+                "is_active": false,
+                "min_order_amount": 0,
+                "stock_deduction_timing": "payment_complete",
+                "_cached_name": {
+                  "ko": "휴대폰결제",
+                  "en": "Mobile Payment",
+                  "ja": "携帯電話決済"
+                },
+                "_cached_description": {
+                  "ko": "휴대폰 소액결제",
+                  "en": "Mobile phone payment",
+                  "ja": "携帯電話小額決済"
+                },
+                "_cached_icon": "mobile-screen-button",
+                "_cached_source": "builtin"
+              },
+              {
+                "id": "kginicis_samsung_pay",
+                "pg_provider": null,
+                "sort_order": 6,
+                "is_active": false,
+                "min_order_amount": 0,
+                "stock_deduction_timing": "payment_complete",
+                "_cached_name": {
+                  "ko": "삼성페이 (KG이니시스)",
+                  "en": "Samsung Pay (KG Inicis)"
+                },
+                "_cached_description": {
+                  "ko": "삼성페이로 결제 — KG 이니시스를 통해 처리",
+                  "en": "Pay with Samsung Pay via KG Inicis"
+                },
+                "_cached_icon": "mobile-screen-button",
+                "_cached_source": "plugin:sirsoft-pay_kginicis"
+              },
+              {
+                "id": "kginicis_naverpay",
+                "pg_provider": null,
+                "sort_order": 7,
+                "is_active": false,
+                "min_order_amount": 0,
+                "stock_deduction_timing": "payment_complete",
+                "_cached_name": {
+                  "ko": "네이버페이 (KG이니시스)",
+                  "en": "Naver Pay (KG Inicis)"
+                },
+                "_cached_description": {
+                  "ko": "네이버페이로 결제 — KG 이니시스를 통해 처리",
+                  "en": "Pay with Naver Pay via KG Inicis"
+                },
+                "_cached_icon": "wallet",
+                "_cached_source": "plugin:sirsoft-pay_kginicis"
+              },
+              {
+                "id": "kginicis_lpay",
+                "pg_provider": null,
+                "sort_order": 8,
+                "is_active": false,
+                "min_order_amount": 0,
+                "stock_deduction_timing": "payment_complete",
+                "_cached_name": {
+                  "ko": "L.pay (KG이니시스)",
+                  "en": "L.pay (KG Inicis)"
+                },
+                "_cached_description": {
+                  "ko": "L.pay 로 결제 — KG 이니시스를 통해 처리",
+                  "en": "Pay with L.pay via KG Inicis"
+                },
+                "_cached_icon": "mobile-screen-button",
+                "_cached_source": "plugin:sirsoft-pay_kginicis"
+              },
+              {
+                "id": "kginicis_kakaopay",
+                "pg_provider": null,
+                "sort_order": 9,
+                "is_active": false,
+                "min_order_amount": 0,
+                "stock_deduction_timing": "payment_complete",
+                "_cached_name": {
+                  "ko": "카카오페이 (KG이니시스)",
+                  "en": "Kakao Pay (KG Inicis)"
+                },
+                "_cached_description": {
+                  "ko": "카카오페이로 결제 — KG 이니시스를 통해 처리",
+                  "en": "Pay with Kakao Pay via KG Inicis"
+                },
+                "_cached_icon": "mobile-screen-button",
+                "_cached_source": "plugin:sirsoft-pay_kginicis"
+              },
+              {
+                "id": "kginicis_japan_paypay",
+                "pg_provider": null,
+                "sort_order": 10,
+                "is_active": false,
+                "min_order_amount": 0,
+                "stock_deduction_timing": "payment_complete",
+                "_cached_name": {
+                  "ko": "PayPay (일본 KG이니시스)",
+                  "en": "PayPay (KG Inicis Japan)"
+                },
+                "_cached_description": {
+                  "ko": "일본 엔(JPY) 주문을 KG 이니시스 CBT PayPay로 결제",
+                  "en": "Pay JPY orders with KG Inicis CBT PayPay"
+                },
+                "_cached_icon": "wallet",
+                "_cached_source": "plugin:sirsoft-pay_kginicis"
+              },
+              {
+                "id": "point",
+                "pg_provider": null,
+                "sort_order": 10,
+                "is_active": false,
+                "min_order_amount": 0,
+                "stock_deduction_timing": "order_placed",
+                "_cached_name": {
+                  "ko": "포인트결제",
+                  "en": "Points",
+                  "ja": "ポイント決済"
+                },
+                "_cached_description": {
+                  "ko": "적립 포인트로 결제",
+                  "en": "Pay with points",
+                  "ja": "積立ポイントで決済"
+                },
+                "_cached_icon": "coins",
+                "_cached_source": "builtin"
+              },
+              {
+                "id": "kginicis_japan_cvs",
+                "pg_provider": null,
+                "sort_order": 11,
+                "is_active": false,
+                "min_order_amount": 0,
+                "stock_deduction_timing": "payment_complete",
+                "_cached_name": {
+                  "ko": "일본 편의점결제 (KG이니시스)",
+                  "en": "Japan Convenience Store (KG Inicis)"
+                },
+                "_cached_description": {
+                  "ko": "일본 엔(JPY) 주문을 KG 이니시스 CBT 편의점 결제로 접수",
+                  "en": "Accept JPY orders with KG Inicis CBT convenience store payment"
+                },
+                "_cached_icon": "store",
+                "_cached_source": "plugin:sirsoft-pay_kginicis"
+              },
+              {
+                "id": "deposit",
+                "pg_provider": null,
+                "sort_order": 11,
+                "is_active": false,
+                "min_order_amount": 0,
+                "stock_deduction_timing": "order_placed",
+                "_cached_name": {
+                  "ko": "예치금결제",
+                  "en": "Store Credit",
+                  "ja": "預金決済"
+                },
+                "_cached_description": {
+                  "ko": "예치금으로 결제",
+                  "en": "Pay with store credit",
+                  "ja": "預金で決済"
+                },
+                "_cached_icon": "wallet",
+                "_cached_source": "builtin"
+              },
+              {
+                "id": "free",
+                "pg_provider": null,
+                "sort_order": 12,
+                "is_active": false,
+                "min_order_amount": 0,
+                "stock_deduction_timing": "order_placed",
+                "_cached_name": {
+                  "ko": "무료",
+                  "en": "Free",
+                  "ja": "無料"
+                },
+                "_cached_description": {
+                  "ko": "결제 없이 주문 완료",
+                  "en": "Order without payment",
+                  "ja": "決済なしで注文完了"
+                },
+                "_cached_icon": "gift",
+                "_cached_source": "builtin"
+              }
+            ]
+          },
+          "shipping": {
+            "available_countries": [
+              {
+                "code": "KR",
+                "name": {
+                  "ko": "대한민국",
+                  "en": "South Korea",
+                  "ja": "大韓民国"
+                },
+                "is_active": true
+              },
+              {
+                "code": "US",
+                "name": {
+                  "ko": "미국",
+                  "en": "United States",
+                  "ja": "アメリカ"
+                },
+                "is_active": false
+              },
+              {
+                "code": "JP",
+                "name": {
+                  "ko": "일본",
+                  "en": "Japan",
+                  "ja": "日本"
+                },
+                "is_active": false
+              },
+              {
+                "code": "CN",
+                "name": {
+                  "ko": "중국",
+                  "en": "China",
+                  "ja": "中国"
+                },
+                "is_active": false
+              },
+              {
+                "code": "SG",
+                "name": {
+                  "ko": "싱가포르",
+                  "en": "Singapore",
+                  "ja": "シンガポール"
+                },
+                "is_active": false
+              },
+              {
+                "code": "HK",
+                "name": {
+                  "ko": "홍콩",
+                  "en": "Hong Kong",
+                  "ja": "香港"
+                },
+                "is_active": false
+              },
+              {
+                "code": "TW",
+                "name": {
+                  "ko": "대만",
+                  "en": "Taiwan",
+                  "ja": "台湾"
+                },
+                "is_active": false
+              },
+              {
+                "code": "VN",
+                "name": {
+                  "ko": "베트남",
+                  "en": "Vietnam",
+                  "ja": "ベトナム"
+                },
+                "is_active": false
+              },
+              {
+                "code": "TH",
+                "name": {
+                  "ko": "태국",
+                  "en": "Thailand",
+                  "ja": "タイ"
+                },
+                "is_active": false
+              },
+              {
+                "code": "MY",
+                "name": {
+                  "ko": "말레이시아",
+                  "en": "Malaysia",
+                  "ja": "マレーシア"
+                },
+                "is_active": false
+              }
+            ]
+          }
+        }
+      },
+      "memberGrades": {
+        "data": {
+          "data": [
+            {
+              "id": 3,
+              "name": {
+                "ko": "VIP",
+                "en": "VIP"
+              },
+              "localized_name": "VIP",
+              "rank": 1,
+              "badge_color": "#7c3aed",
+              "badge_icon_spec": {
+                "type": "icon",
+                "name": "award"
+              },
+              "benefit_text": {
+                "ko": "VIP 등급 혜택"
+              },
+              "is_signup_default": false,
+              "is_invite_only": false,
+              "transition_mode": "manual_approval",
+              "condition_logic": "and",
+              "conditions": {
+                "purchase_amount": {
+                  "min": 1000000
+                },
+                "order_count": {
+                  "min": 10
+                }
+              },
+              "earn_bonus_type": "rate",
+              "earn_bonus_value": 3,
+              "shipping_benefit_type": "free",
+              "shipping_benefit_threshold": null,
+              "shipping_benefit_overseas": false,
+              "periodic_mileage": null,
+              "promotion_mileage": null,
+              "member_count": 8,
+              "discount_rules": [
+                {
+                  "id": 1,
+                  "discount_type": "rate",
+                  "discount_value": 5
+                }
+              ]
+            },
+            {
+              "id": 2,
+              "name": {
+                "ko": "골드",
+                "en": "Gold"
+              },
+              "localized_name": "골드",
+              "rank": 2,
+              "badge_color": "#f59e0b",
+              "badge_icon_spec": {
+                "type": "icon",
+                "name": "award"
+              },
+              "benefit_text": {
+                "ko": "골드 등급 혜택"
+              },
+              "is_signup_default": false,
+              "is_invite_only": false,
+              "transition_mode": "auto",
+              "condition_logic": "and",
+              "conditions": {
+                "purchase_amount": {
+                  "min": 300000
+                }
+              },
+              "earn_bonus_type": "rate",
+              "earn_bonus_value": 1,
+              "shipping_benefit_type": "none",
+              "shipping_benefit_threshold": null,
+              "shipping_benefit_overseas": false,
+              "periodic_mileage": null,
+              "promotion_mileage": null,
+              "member_count": 34,
+              "discount_rules": [
+                {
+                  "id": 2,
+                  "discount_type": "rate",
+                  "discount_value": 3
+                }
+              ]
+            },
+            {
+              "id": 1,
+              "name": {
+                "ko": "일반",
+                "en": "Basic"
+              },
+              "localized_name": "일반",
+              "rank": 3,
+              "badge_color": "#9ca3af",
+              "badge_icon_spec": {
+                "type": "icon",
+                "name": "award"
+              },
+              "benefit_text": {
+                "ko": "일반 등급 혜택"
+              },
+              "is_signup_default": true,
+              "is_invite_only": false,
+              "transition_mode": "auto",
+              "condition_logic": "and",
+              "conditions": {},
+              "earn_bonus_type": "rate",
+              "earn_bonus_value": 0,
+              "shipping_benefit_type": "none",
+              "shipping_benefit_threshold": null,
+              "shipping_benefit_overseas": false,
+              "periodic_mileage": null,
+              "promotion_mileage": null,
+              "member_count": 1208,
+              "discount_rules": []
+            }
+          ],
+          "max": 10,
+          "pending_count": 2,
+          "abilities": {
+            "can_update": true,
+            "can_assign": true,
+            "can_export": true
+          }
+        }
+      },
+      "memberGradeList": {
+        "data": {
+          "data": [
+            {
+              "id": 3,
+              "name": {
+                "ko": "VIP",
+                "en": "VIP"
+              },
+              "localized_name": "VIP",
+              "rank": 1,
+              "badge_color": "#7c3aed",
+              "badge_icon_spec": {
+                "type": "icon",
+                "name": "award"
+              },
+              "benefit_text": {
+                "ko": "VIP 등급 혜택"
+              },
+              "is_signup_default": false,
+              "is_invite_only": false,
+              "transition_mode": "manual_approval",
+              "condition_logic": "and",
+              "conditions": {
+                "purchase_amount": {
+                  "min": 1000000
+                },
+                "order_count": {
+                  "min": 10
+                }
+              },
+              "earn_bonus_type": "rate",
+              "earn_bonus_value": 3,
+              "shipping_benefit_type": "free",
+              "shipping_benefit_threshold": null,
+              "shipping_benefit_overseas": false,
+              "periodic_mileage": null,
+              "promotion_mileage": null,
+              "member_count": 8,
+              "discount_rules": [
+                {
+                  "id": 1,
+                  "discount_type": "rate",
+                  "discount_value": 5
+                }
+              ]
+            },
+            {
+              "id": 2,
+              "name": {
+                "ko": "골드",
+                "en": "Gold"
+              },
+              "localized_name": "골드",
+              "rank": 2,
+              "badge_color": "#f59e0b",
+              "badge_icon_spec": {
+                "type": "icon",
+                "name": "award"
+              },
+              "benefit_text": {
+                "ko": "골드 등급 혜택"
+              },
+              "is_signup_default": false,
+              "is_invite_only": false,
+              "transition_mode": "auto",
+              "condition_logic": "and",
+              "conditions": {
+                "purchase_amount": {
+                  "min": 300000
+                }
+              },
+              "earn_bonus_type": "rate",
+              "earn_bonus_value": 1,
+              "shipping_benefit_type": "none",
+              "shipping_benefit_threshold": null,
+              "shipping_benefit_overseas": false,
+              "periodic_mileage": null,
+              "promotion_mileage": null,
+              "member_count": 34,
+              "discount_rules": [
+                {
+                  "id": 2,
+                  "discount_type": "rate",
+                  "discount_value": 3
+                }
+              ]
+            },
+            {
+              "id": 1,
+              "name": {
+                "ko": "일반",
+                "en": "Basic"
+              },
+              "localized_name": "일반",
+              "rank": 3,
+              "badge_color": "#9ca3af",
+              "badge_icon_spec": {
+                "type": "icon",
+                "name": "award"
+              },
+              "benefit_text": {
+                "ko": "일반 등급 혜택"
+              },
+              "is_signup_default": true,
+              "is_invite_only": false,
+              "transition_mode": "auto",
+              "condition_logic": "and",
+              "conditions": {},
+              "earn_bonus_type": "rate",
+              "earn_bonus_value": 0,
+              "shipping_benefit_type": "none",
+              "shipping_benefit_threshold": null,
+              "shipping_benefit_overseas": false,
+              "periodic_mileage": null,
+              "promotion_mileage": null,
+              "member_count": 1208,
+              "discount_rules": []
+            }
+          ],
+          "max": 10,
+          "pending_count": 2,
+          "abilities": {
+            "can_update": true,
+            "can_assign": true,
+            "can_export": true
+          }
+        }
+      },
+      "memberGrade": {
+        "data": {
+          "id": 2,
+          "name": {
+            "ko": "골드",
+            "en": "Gold"
+          },
+          "localized_name": "골드",
+          "rank": 2,
+          "badge_color": "#f59e0b",
+          "badge_icon_spec": {
+            "type": "icon",
+            "name": "award"
+          },
+          "benefit_text": {
+            "ko": "골드 등급 혜택"
+          },
+          "is_signup_default": false,
+          "is_invite_only": false,
+          "transition_mode": "auto",
+          "condition_logic": "and",
+          "conditions": {
+            "purchase_amount": {
+              "min": 300000
+            }
+          },
+          "earn_bonus_type": "rate",
+          "earn_bonus_value": 1,
+          "shipping_benefit_type": "none",
+          "shipping_benefit_threshold": null,
+          "shipping_benefit_overseas": false,
+          "periodic_mileage": null,
+          "promotion_mileage": null,
+          "discount_rules": [
+            {
+              "id": 2,
+              "member_grade_id": 2,
+              "discount_type": "rate",
+              "discount_value": 3,
+              "conditions": null
+            }
+          ]
+        }
+      },
+      "memberGradeMembers": {
+        "data": {
+          "current_page": 1,
+          "data": [
+            {
+              "id": 101,
+              "uuid": "00000000-0000-0000-0000-000000000101",
+              "name": "김하나",
+              "nickname": "하나",
+              "email": "hana@example.com",
+              "created_at": "2026-03-02 10:00:00",
+              "assigned_at": "2026-11-01 00:00:00",
+              "locked": false,
+              "locked_until": null,
+              "pending_grade_id": null
+            },
+            {
+              "id": 102,
+              "uuid": "00000000-0000-0000-0000-000000000102",
+              "name": "이두리",
+              "nickname": "두리",
+              "email": "duri@example.com",
+              "created_at": "2026-05-14 09:30:00",
+              "assigned_at": "2026-12-01 00:00:00",
+              "locked": true,
+              "locked_until": "2027-06-30",
+              "pending_grade_id": 3
+            }
+          ],
+          "first_page_url": null,
+          "from": 1,
+          "last_page": 1,
+          "last_page_url": null,
+          "next_page_url": null,
+          "path": null,
+          "per_page": 20,
+          "prev_page_url": null,
+          "to": 2,
+          "total": 2
+        }
+      },
+      "memberGradePending": {
+        "data": {
+          "current_page": 1,
+          "data": [
+            {
+              "id": 7,
+              "user_id": 102,
+              "user": {
+                "uuid": "00000000-0000-0000-0000-000000000102",
+                "name": "이두리",
+                "email": "duri@example.com"
+              },
+              "grade": {
+                "id": 2,
+                "name": "골드"
+              },
+              "pending_grade": {
+                "id": 3,
+                "name": "VIP"
+              },
+              "pending_direction": "up",
+              "pending_metrics": {
+                "purchase_amount": 1250000,
+                "order_count": 12
+              },
+              "pending_since": "2026-12-01 00:00:00",
+              "pending_rejected_at": null
+            }
+          ],
+          "first_page_url": null,
+          "from": 1,
+          "last_page": 1,
+          "last_page_url": null,
+          "next_page_url": null,
+          "path": null,
+          "per_page": 20,
+          "prev_page_url": null,
+          "to": 1,
+          "total": 1
+        }
+      },
+      "memberGradePolicy": {
+        "data": {
+          "policy": {
+            "amount_basis": "discounted",
+            "min_order_amount_for_count": 0,
+            "period": {
+              "type": "lifetime",
+              "rolling_value": 12,
+              "rolling_unit": "month",
+              "calendar_unit": "year"
+            },
+            "timing": "promote_immediately",
+            "schedule": {
+              "cycle": "monthly",
+              "weekday": 1,
+              "day": 1,
+              "month": 1
+            },
+            "demotion_mode": "direct",
+            "min_hold_months": 0,
+            "demotion_requires_approval": false,
+            "demotion_notice_days": 7,
+            "earn_bonus_on_option_value": true,
+            "show_grade_price": true
+          },
+          "next_evaluation_date": "2027-01-01",
+          "abilities": {
+            "can_update": true
+          }
+        }
+      },
+      "memberGradeStats": {
+        "data": {
+          "grades": [
+            {
+              "id": 3,
+              "name": "VIP",
+              "color": "#7c3aed",
+              "member_count": 8
+            },
+            {
+              "id": 2,
+              "name": "골드",
+              "color": "#f59e0b",
+              "member_count": 34
+            },
+            {
+              "id": 1,
+              "name": "일반",
+              "color": "#9ca3af",
+              "member_count": 1208
+            }
+          ],
+          "months": [
+            "2026-10",
+            "2026-11",
+            "2026-12"
+          ],
+          "series": [
+            {
+              "month": "2026-10",
+              "grade_id": 3,
+              "confirmed_amount": 4200000
+            },
+            {
+              "month": "2026-10",
+              "grade_id": 2,
+              "confirmed_amount": 3100000
+            },
+            {
+              "month": "2026-10",
+              "grade_id": 1,
+              "confirmed_amount": 5200000
+            },
+            {
+              "month": "2026-10",
+              "grade_id": 0,
+              "confirmed_amount": 800000
+            },
+            {
+              "month": "2026-11",
+              "grade_id": 3,
+              "confirmed_amount": 4800000
+            },
+            {
+              "month": "2026-11",
+              "grade_id": 2,
+              "confirmed_amount": 3500000
+            },
+            {
+              "month": "2026-11",
+              "grade_id": 1,
+              "confirmed_amount": 5600000
+            },
+            {
+              "month": "2026-11",
+              "grade_id": 0,
+              "confirmed_amount": 700000
+            },
+            {
+              "month": "2026-12",
+              "grade_id": 3,
+              "confirmed_amount": 5100000
+            },
+            {
+              "month": "2026-12",
+              "grade_id": 2,
+              "confirmed_amount": 3900000
+            },
+            {
+              "month": "2026-12",
+              "grade_id": 1,
+              "confirmed_amount": 6100000
+            },
+            {
+              "month": "2026-12",
+              "grade_id": 0,
+              "confirmed_amount": 650000
+            }
+          ],
+          "generated_at": "2026-12-19T09:00:00+09:00"
+        }
+      },
+      "memberGradeEvaluateRun": {
+        "data": {
+          "status": "running",
+          "total": 1250,
+          "processed": 600,
+          "updated_at": "2026-12-19T09:00:05+09:00"
+        }
+      },
+      "orderStatement": {
+        "data": {
+          "order_number": "ORD-20261219-0001",
+          "ordered_at": "2026-12-19 10:12",
+          "issued_at": "2026-12-19 15:30",
+          "currency": "KRW",
+          "supplier": {
+            "company_name": "샘플 쇼핑몰",
+            "ceo_name": "홍길동",
+            "business_number": "123-45-67890",
+            "address": "서울특별시 중구 세종대로 1",
+            "phone": "02-1234-5678"
+          },
+          "receiver": {
+            "name": "김하나",
+            "phone": "010-1234-5678"
+          },
+          "lines": [
+            {
+              "product_name": "울 블렌드 코트",
+              "option_name": "색상: 차콜 / 사이즈: M",
+              "quantity": 1,
+              "unit_price": 189000,
+              "sale_discount": 18900,
+              "coupon_discount": 10000,
+              "amount": 160100,
+              "tax_type": "taxable"
+            },
+            {
+              "product_name": "유기농 사과즙",
+              "option_name": null,
+              "quantity": 2,
+              "unit_price": 15000,
+              "sale_discount": 0,
+              "coupon_discount": 0,
+              "amount": 30000,
+              "tax_type": "tax_free"
+            }
+          ],
+          "discounts": [
+            {
+              "key": "timesale",
+              "amount": 18900
+            },
+            {
+              "key": "grade",
+              "amount": 0
+            },
+            {
+              "key": "product_coupon",
+              "amount": 10000
+            }
+          ],
+          "totals": {
+            "taxable_supply": 145545,
+            "vat": 14555,
+            "tax_free": 30000,
+            "zero_rated": 0,
+            "shipping": 3000,
+            "points_used": 1000,
+            "paid": 192100
+          },
+          "partial_cancel_dates": []
+        }
+      },
+      "timeSales": {
+        "data": {
+          "data": [
+            {
+              "id": 31,
+              "name": {
+                "ko": "주말 반짝 세일"
+              },
+              "name_localized": "주말 반짝 세일",
+              "description": null,
+              "starts_at": "2026-12-20T10:00:00+09:00",
+              "ends_at": "2026-12-22T23:59:00+09:00",
+              "starts_at_display": "2026-12-20 10:00",
+              "ends_at_display": "2026-12-22 23:59",
+              "status": "upcoming",
+              "status_label": "예정",
+              "badge_text": {
+                "ko": "타임세일"
+              },
+              "quota_mode": "none",
+              "quota_total": null,
+              "quota_remaining": null,
+              "per_user_limit": null,
+              "allow_guest": true,
+              "products_count": 3,
+              "is_visible": true,
+              "discount_type": "rate",
+              "grade_rates": [],
+              "conditions": null,
+              "exclusive": false,
+              "coupon_blocked": false,
+              "sold_out_action": "end",
+              "notify_enabled": true,
+              "rounding": "floor",
+              "can_update": true
+            },
+            {
+              "id": 30,
+              "name": {
+                "ko": "연말 한정 수량 세일"
+              },
+              "name_localized": "연말 한정 수량 세일",
+              "description": null,
+              "starts_at": "2026-12-20T10:00:00+09:00",
+              "ends_at": "2026-12-22T23:59:00+09:00",
+              "starts_at_display": "2026-12-15 00:00",
+              "ends_at_display": "2026-12-31 23:59",
+              "status": "ongoing",
+              "status_label": "진행 중",
+              "badge_text": {
+                "ko": "타임세일"
+              },
+              "quota_mode": "total",
+              "quota_total": 100,
+              "quota_remaining": 37,
+              "per_user_limit": null,
+              "allow_guest": true,
+              "products_count": 5,
+              "is_visible": true,
+              "discount_type": "rate",
+              "grade_rates": [],
+              "conditions": null,
+              "exclusive": false,
+              "coupon_blocked": false,
+              "sold_out_action": "end",
+              "notify_enabled": true,
+              "rounding": "floor",
+              "can_update": true
+            },
+            {
+              "id": 29,
+              "name": {
+                "ko": "블랙프라이데이"
+              },
+              "name_localized": "블랙프라이데이",
+              "description": null,
+              "starts_at": "2026-12-20T10:00:00+09:00",
+              "ends_at": "2026-12-22T23:59:00+09:00",
+              "starts_at_display": "2026-11-27 00:00",
+              "ends_at_display": "2026-11-30 23:59",
+              "status": "ended",
+              "status_label": "종료",
+              "badge_text": {
+                "ko": "타임세일"
+              },
+              "quota_mode": "none",
+              "quota_total": null,
+              "quota_remaining": null,
+              "per_user_limit": null,
+              "allow_guest": true,
+              "products_count": 12,
+              "is_visible": false,
+              "discount_type": "rate",
+              "grade_rates": [],
+              "conditions": null,
+              "exclusive": false,
+              "coupon_blocked": false,
+              "sold_out_action": "end",
+              "notify_enabled": true,
+              "rounding": "floor",
+              "can_update": true
+            }
+          ],
+          "pagination": {
+            "current_page": 1,
+            "last_page": 1,
+            "per_page": 20,
+            "total": 3
+          },
+          "abilities": {
+            "can_create": true,
+            "can_update": true,
+            "can_delete": true
+          }
+        }
+      },
+      "timeSale": {
+        "data": {
+          "id": 31,
+          "name": {
+            "ko": "주말 반짝 세일"
+          },
+          "name_localized": "주말 반짝 세일",
+          "description": null,
+          "starts_at": "2026-12-20T10:00:00+09:00",
+          "ends_at": "2026-12-22T23:59:00+09:00",
+          "starts_at_display": "2026-12-20 10:00",
+          "ends_at_display": "2026-12-22 23:59",
+          "status": "upcoming",
+          "status_label": "예정",
+          "badge_text": {
+            "ko": "타임세일"
+          },
+          "quota_mode": "none",
+          "quota_total": null,
+          "quota_remaining": null,
+          "per_user_limit": null,
+          "allow_guest": true,
+          "products_count": 3,
+          "is_visible": true,
+          "discount_type": "rate",
+          "grade_rates": [],
+          "conditions": null,
+          "exclusive": false,
+          "coupon_blocked": false,
+          "sold_out_action": "end",
+          "notify_enabled": true,
+          "rounding": "floor",
+          "can_update": true,
+          "products": [
+            {
+              "product_id": 1,
+              "name": "울 블렌드 코트",
+              "product_code": "P-0001",
+              "thumbnail_url": null,
+              "selling_price": 189000,
+              "sale_price": null,
+              "discount_rate": 10,
+              "quota": null,
+              "sort_order": 0
+            }
+          ]
+        }
+      },
+      "timeSaleCopy": {
+        "data": {
+          "id": 31,
+          "name": {
+            "ko": "주말 반짝 세일"
+          },
+          "name_localized": "주말 반짝 세일",
+          "description": null,
+          "starts_at": "2026-12-20T10:00:00+09:00",
+          "ends_at": "2026-12-22T23:59:00+09:00",
+          "starts_at_display": "2026-12-20 10:00",
+          "ends_at_display": "2026-12-22 23:59",
+          "status": "upcoming",
+          "status_label": "예정",
+          "badge_text": {
+            "ko": "타임세일"
+          },
+          "quota_mode": "none",
+          "quota_total": null,
+          "quota_remaining": null,
+          "per_user_limit": null,
+          "allow_guest": true,
+          "products_count": 3,
+          "is_visible": true,
+          "discount_type": "rate",
+          "grade_rates": [],
+          "conditions": null,
+          "exclusive": false,
+          "coupon_blocked": false,
+          "sold_out_action": "end",
+          "notify_enabled": true,
+          "rounding": "floor",
+          "can_update": true,
+          "products": [
+            {
+              "product_id": 1,
+              "name": "울 블렌드 코트",
+              "product_code": "P-0001",
+              "thumbnail_url": null,
+              "selling_price": 189000,
+              "sale_price": null,
+              "discount_rate": 10,
+              "quota": null,
+              "sort_order": 0
+            }
+          ]
+        }
+      },
       "personalPayment": {
         "data": {
           "shop_name": "그누보드 쇼핑몰",
@@ -8221,6 +9865,96 @@
             "count": 1,
             "paid_count": 1
           }
+        }
+      },
+      "timeSaleAbilities": {
+        "data": {
+          "data": [],
+          "pagination": {
+            "current_page": 1,
+            "last_page": 1,
+            "per_page": 1,
+            "total": 0
+          },
+          "abilities": {
+            "can_create": true,
+            "can_update": true,
+            "can_delete": true
+          }
+        }
+      },
+      "commerce_member_grades": {
+        "data": {
+          "data": [
+            {
+              "id": 3,
+              "localized_name": "VIP",
+              "rank": 3,
+              "badge_color": "#7c3aed",
+              "badge_icon": {
+                "type": "icon",
+                "name": "award"
+              },
+              "member_count": 8
+            },
+            {
+              "id": 2,
+              "localized_name": "골드",
+              "rank": 2,
+              "badge_color": "#f59e0b",
+              "badge_icon": {
+                "type": "icon",
+                "name": "award"
+              },
+              "member_count": 34
+            },
+            {
+              "id": 1,
+              "localized_name": "일반",
+              "rank": 1,
+              "badge_color": "#9ca3af",
+              "badge_icon": {
+                "type": "icon",
+                "name": "award"
+              },
+              "member_count": 1208
+            }
+          ],
+          "pending_count": 2
+        }
+      },
+      "commerce_grade_schedule": {
+        "data": {
+          "next_evaluation_date": "2027-01-01",
+          "days_left": 10,
+          "forecast": {
+            "promoted": 12,
+            "demoted": 3,
+            "calculated_at_formatted": "2026-12-22 09:00"
+          },
+          "pending_count": 2
+        }
+      },
+      "commerce_coupon_summary": {
+        "data": {
+          "active_count": 8,
+          "issued_today": 24,
+          "used_today": 11,
+          "running_out_count": 2,
+          "running_out": [
+            {
+              "id": 3001,
+              "name": "신규회원 10% 할인",
+              "remaining": 6,
+              "total": 100
+            },
+            {
+              "id": 3002,
+              "name": "5,000원 즉시할인",
+              "remaining": 9,
+              "total": 50
+            }
+          ]
         }
       }
     },
@@ -11575,6 +13309,15 @@
                         "subtotal_price": 58000,
                         "subtotal_price_formatted": "58,000원",
                         "subtotal_discount_amount": 5000,
+                        "timesale_discount_amount": 0,
+                        "timesale_discount_amount_formatted": "0원",
+                        "exhibition_discount_amount": 0,
+                        "exhibition_discount_amount_formatted": "0원",
+                        "grade_discount_amount": 0,
+                        "grade_discount_amount_formatted": "0원",
+                        "sale_discount_amount": 0,
+                        "sale_discount_amount_formatted": "0원",
+                        "sale_discounts": [],
                         "subtotal_discount_amount_formatted": "5,000원",
                         "list_price": 32000,
                         "list_price_formatted": "32,000원",
@@ -11614,6 +13357,7 @@
                           }
                         },
                         "confirmed_at": null,
+                        "confirm_source": null,
                         "can_confirm": false,
                         "can_write_review": false,
                         "has_review": false
@@ -11636,6 +13380,15 @@
                         "subtotal_price": 18000,
                         "subtotal_price_formatted": "18,000원",
                         "subtotal_discount_amount": 0,
+                        "timesale_discount_amount": 0,
+                        "timesale_discount_amount_formatted": "0원",
+                        "exhibition_discount_amount": 0,
+                        "exhibition_discount_amount_formatted": "0원",
+                        "grade_discount_amount": 0,
+                        "grade_discount_amount_formatted": "0원",
+                        "sale_discount_amount": 0,
+                        "sale_discount_amount_formatted": "0원",
+                        "sale_discounts": [],
                         "subtotal_discount_amount_formatted": "0원",
                         "list_price": 18000,
                         "list_price_formatted": "18,000원",
@@ -11675,6 +13428,7 @@
                           }
                         },
                         "confirmed_at": null,
+                        "confirm_source": null,
                         "can_confirm": false,
                         "can_write_review": false,
                         "has_review": false
@@ -11724,6 +13478,21 @@
                     "subtotal_amount_formatted": "76,000원",
                     "total_discount_amount": 5000,
                     "total_discount_amount_formatted": "5,000원",
+                    "total_timesale_discount_amount": 0,
+                    "total_timesale_discount_amount_formatted": "0원",
+                    "total_exhibition_discount_amount": 0,
+                    "total_exhibition_discount_amount_formatted": "0원",
+                    "total_grade_discount_amount": 0,
+                    "total_grade_discount_amount_formatted": "0원",
+                    "total_sale_discount_amount": 0,
+                    "total_sale_discount_amount_formatted": "0원",
+                    "total_grade_shipping_discount_amount": 0,
+                    "total_grade_shipping_discount_amount_formatted": "0원",
+                    "user_grade": {
+                      "id": 2,
+                      "name": "골드",
+                      "color": "amber"
+                    },
                     "total_shipping_amount": 0,
                     "total_shipping_amount_formatted": "0원",
                     "total_amount": 102000,
@@ -11812,6 +13581,15 @@
                         "subtotal_price": 58000,
                         "subtotal_price_formatted": "58,000원",
                         "subtotal_discount_amount": 5000,
+                        "timesale_discount_amount": 0,
+                        "timesale_discount_amount_formatted": "0원",
+                        "exhibition_discount_amount": 0,
+                        "exhibition_discount_amount_formatted": "0원",
+                        "grade_discount_amount": 0,
+                        "grade_discount_amount_formatted": "0원",
+                        "sale_discount_amount": 0,
+                        "sale_discount_amount_formatted": "0원",
+                        "sale_discounts": [],
                         "subtotal_discount_amount_formatted": "5,000원",
                         "list_price": 32000,
                         "list_price_formatted": "32,000원",
@@ -11851,6 +13629,7 @@
                           }
                         },
                         "confirmed_at": null,
+                        "confirm_source": null,
                         "can_confirm": false,
                         "can_write_review": false,
                         "has_review": false
@@ -11873,6 +13652,15 @@
                         "subtotal_price": 18000,
                         "subtotal_price_formatted": "18,000원",
                         "subtotal_discount_amount": 0,
+                        "timesale_discount_amount": 0,
+                        "timesale_discount_amount_formatted": "0원",
+                        "exhibition_discount_amount": 0,
+                        "exhibition_discount_amount_formatted": "0원",
+                        "grade_discount_amount": 0,
+                        "grade_discount_amount_formatted": "0원",
+                        "sale_discount_amount": 0,
+                        "sale_discount_amount_formatted": "0원",
+                        "sale_discounts": [],
                         "subtotal_discount_amount_formatted": "0원",
                         "list_price": 18000,
                         "list_price_formatted": "18,000원",
@@ -11912,6 +13700,7 @@
                           }
                         },
                         "confirmed_at": null,
+                        "confirm_source": null,
                         "can_confirm": false,
                         "can_write_review": false,
                         "has_review": false
@@ -11961,6 +13750,21 @@
                     "subtotal_amount_formatted": "76,000원",
                     "total_discount_amount": 5000,
                     "total_discount_amount_formatted": "5,000원",
+                    "total_timesale_discount_amount": 0,
+                    "total_timesale_discount_amount_formatted": "0원",
+                    "total_exhibition_discount_amount": 0,
+                    "total_exhibition_discount_amount_formatted": "0원",
+                    "total_grade_discount_amount": 0,
+                    "total_grade_discount_amount_formatted": "0원",
+                    "total_sale_discount_amount": 0,
+                    "total_sale_discount_amount_formatted": "0원",
+                    "total_grade_shipping_discount_amount": 0,
+                    "total_grade_shipping_discount_amount_formatted": "0원",
+                    "user_grade": {
+                      "id": 2,
+                      "name": "골드",
+                      "color": "amber"
+                    },
                     "total_shipping_amount": 0,
                     "total_shipping_amount_formatted": "0원",
                     "total_amount": 102000,
@@ -12920,6 +14724,21 @@
                     "subtotal_amount_formatted": "76,000원",
                     "total_discount_amount": 9500,
                     "total_discount_amount_formatted": "9,500원",
+                    "total_timesale_discount_amount": 0,
+                    "total_timesale_discount_amount_formatted": "0원",
+                    "total_exhibition_discount_amount": 0,
+                    "total_exhibition_discount_amount_formatted": "0원",
+                    "total_grade_discount_amount": 0,
+                    "total_grade_discount_amount_formatted": "0원",
+                    "total_sale_discount_amount": 0,
+                    "total_sale_discount_amount_formatted": "0원",
+                    "total_grade_shipping_discount_amount": 0,
+                    "total_grade_shipping_discount_amount_formatted": "0원",
+                    "user_grade": {
+                      "id": 2,
+                      "name": "골드",
+                      "color": "amber"
+                    },
                     "total_shipping_amount": 3000,
                     "total_shipping_amount_formatted": "3,000원",
                     "total_amount": 69500,
@@ -13060,6 +14879,15 @@
                         "order_coupon_discount_amount_formatted": "2,500원",
                         "coupon_discount_amount": 7500,
                         "coupon_discount_amount_formatted": "7,500원",
+                        "timesale_discount_amount": 0,
+                        "timesale_discount_amount_formatted": "0원",
+                        "exhibition_discount_amount": 0,
+                        "exhibition_discount_amount_formatted": "0원",
+                        "grade_discount_amount": 0,
+                        "grade_discount_amount_formatted": "0원",
+                        "sale_discount_amount": 0,
+                        "sale_discount_amount_formatted": "0원",
+                        "sale_discounts": [],
                         "code_discount_amount": 0,
                         "code_discount_amount_formatted": "0원",
                         "referral_discount_amount": 0,
@@ -13105,6 +14933,7 @@
                           }
                         },
                         "confirmed_at": null,
+                        "confirm_source": null,
                         "promotions_applied_snapshot": {
                           "coupons": [
                             {
@@ -13159,6 +14988,15 @@
                         "order_coupon_discount_amount_formatted": "0원",
                         "coupon_discount_amount": 0,
                         "coupon_discount_amount_formatted": "0원",
+                        "timesale_discount_amount": 0,
+                        "timesale_discount_amount_formatted": "0원",
+                        "exhibition_discount_amount": 0,
+                        "exhibition_discount_amount_formatted": "0원",
+                        "grade_discount_amount": 0,
+                        "grade_discount_amount_formatted": "0원",
+                        "sale_discount_amount": 0,
+                        "sale_discount_amount_formatted": "0원",
+                        "sale_discounts": [],
                         "code_discount_amount": 0,
                         "code_discount_amount_formatted": "0원",
                         "referral_discount_amount": 0,
@@ -13204,6 +15042,7 @@
                           }
                         },
                         "confirmed_at": null,
+                        "confirm_source": null,
                         "promotions_applied_snapshot": {
                           "coupons": [],
                           "discount_codes": [],
@@ -13278,7 +15117,8 @@
                         ],
                         "discount_codes": [],
                         "events": []
-                      }
+                      },
+                      "stack_policy": "stack"
                     },
                     "shipping_policy_applied_snapshot": {
                       "items": [
@@ -13322,6 +15162,135 @@
             "initialState": {
               "global": {
                 "tempFormForBulkChange": "샘플 값"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "comment": "등급별 회원 창이 읽는 전역 상태(memberGradeMembersQuery, memberGradeMembersSelectedIds, memberGradeMembersKeyword) — 등급 표의 회원 수 클릭이 담는 값이라, 편집기에서는 이 표본으로 담아야 제목이 빈 등급·0명으로, [등급 변경]이 잠긴 채로 열리지 않는다.",
+        "scope": {
+          "kind": "modal",
+          "match": "member_grade_members_modal"
+        },
+        "items": [
+          {
+            "id": "modal_filled",
+            "label": "$t:editor.state.modal_filled",
+            "default": true,
+            "initialState": {
+              "global": {
+                "memberGradeMembersQuery": {
+                  "grade_id": 2,
+                  "grade_name": "골드",
+                  "member_count": 2,
+                  "search": "",
+                  "page": 1,
+                  "can_assign": true,
+                  "can_export": true,
+                  "grades": [
+                    {
+                      "id": 3,
+                      "name": "VIP",
+                      "is_invite_only": false
+                    },
+                    {
+                      "id": 2,
+                      "name": "골드",
+                      "is_invite_only": false
+                    },
+                    {
+                      "id": 1,
+                      "name": "일반",
+                      "is_invite_only": false
+                    }
+                  ]
+                },
+                "memberGradeMembersSelectedIds": [
+                  101
+                ],
+                "memberGradeMembersKeyword": "",
+                "memberGradeMembersForbidden": false
+              }
+            }
+          }
+        ]
+      },
+      {
+        "comment": "회원 등급 지정 창이 읽는 전역 상태(memberGradeAssign) — 회원 목록에서 고른 회원으로 [등급 지정] 이 담는 값이라, 편집기에서는 이 표본으로 담아야 대상 인원·등급 선택이 0명·빈 목록으로 열리지 않는다.",
+        "scope": {
+          "kind": "modal",
+          "match": "member_grade_assign_modal"
+        },
+        "items": [
+          {
+            "id": "modal_filled",
+            "label": "$t:editor.state.modal_filled",
+            "default": true,
+            "initialState": {
+              "global": {
+                "memberGradeAssign": {
+                  "user_ids": [
+                    101,
+                    102
+                  ],
+                  "grade_id": 2,
+                  "lock": false,
+                  "locked_until": "",
+                  "reason": "",
+                  "grades": [
+                    {
+                      "id": 3,
+                      "name": "VIP",
+                      "is_invite_only": false
+                    },
+                    {
+                      "id": 2,
+                      "name": "골드",
+                      "is_invite_only": false
+                    },
+                    {
+                      "id": 1,
+                      "name": "일반",
+                      "is_invite_only": false
+                    }
+                  ],
+                  "saving": false,
+                  "errors": null
+                }
+              }
+            }
+          }
+        ]
+      },
+      {
+        "comment": "등급 삭제 창 본문이 읽는 전역 상태(memberGradeDelete) — 등급 표 [삭제] 클릭이 담는 값이라, 편집기에서는 이 표본으로 담아야 등급 이름·옮길 등급 선택·규칙 안내가 빈 채로 열리지 않는다.",
+        "scope": {
+          "kind": "modal",
+          "match": "member_grade_delete_modal"
+        },
+        "items": [
+          {
+            "id": "modal_filled",
+            "label": "$t:editor.state.modal_filled",
+            "default": true,
+            "initialState": {
+              "global": {
+                "memberGradeDelete": {
+                  "id": 2,
+                  "name": "실버",
+                  "member_count": 12,
+                  "rule_count": 1,
+                  "move_to_grade_id": null,
+                  "options": [
+                    {
+                      "value": 1,
+                      "label": "일반"
+                    }
+                  ],
+                  "saving": false,
+                  "error": null
+                }
               }
             }
           }
@@ -16596,6 +18565,54 @@
                   "title": "12월 윈터 세일"
                 },
                 "exhibitionDeleting": false
+              }
+            }
+          }
+        ]
+      },
+      {
+        "comment": "타임세일 삭제 확인 창이 읽는 대상(timeSaleDeleteTarget) — 목록 행 [삭제] 가 담는 값이라 편집기에서는 이 상태로 채운다.",
+        "scope": {
+          "kind": "modal",
+          "match": "time_sale_delete_modal"
+        },
+        "items": [
+          {
+            "id": "modal_filled",
+            "label": "$t:editor.state.modal_filled",
+            "default": true,
+            "initialState": {
+              "global": {
+                "timeSaleDeleteTarget": {
+                  "id": 31,
+                  "name": "주말 반짝 세일",
+                  "status": "upcoming"
+                },
+                "timeSaleDeleting": false
+              }
+            }
+          }
+        ]
+      },
+      {
+        "comment": "타임세일 일괄 변경 확인 창이 읽는 대상(timeSaleBulkIds)과 작업(timeSaleBulkAction) — 목록 체크·일괄 변경 줄이 담는 값이라 편집기에서는 이 상태로 채운다(안내 문구의 건수·작업별 문구).",
+        "scope": {
+          "kind": "modal",
+          "match": "time_sale_bulk_modal"
+        },
+        "items": [
+          {
+            "id": "modal_filled",
+            "label": "$t:editor.state.modal_filled",
+            "default": true,
+            "initialState": {
+              "global": {
+                "timeSaleBulkIds": [
+                  31,
+                  32
+                ],
+                "timeSaleBulkAction": "show",
+                "timeSaleBulkRunning": false
               }
             }
           }

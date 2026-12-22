@@ -1647,6 +1647,90 @@
         }
       },
       {
+        "name": "SaleCountdown",
+        "type": "composite",
+        "description": "타임세일 카운트다운 — 서버 시각(server_time)으로 시차를 보정해 1초마다 줄이고, 0 이 되면 종료 글을 보이며 onExpire 를 한 번 부른다",
+        "path": "src/components/composite/SaleCountdown.tsx",
+        "props": {
+          "endsAt": {
+            "type": "string",
+            "required": false,
+            "description": "끝나는 시각 (ISO 8601)"
+          },
+          "serverTime": {
+            "type": "string",
+            "required": false,
+            "description": "응답의 server_time (ISO 8601) — 브라우저 시계와의 차이를 보정"
+          },
+          "label": {
+            "type": "string",
+            "required": false,
+            "description": "앞에 붙는 글"
+          },
+          "expiredText": {
+            "type": "string",
+            "required": false,
+            "description": "0 이 된 뒤 보이는 글"
+          },
+          "showIcon": {
+            "type": "boolean",
+            "required": false,
+            "default": true,
+            "description": "시계 아이콘 표시"
+          },
+          "className": {
+            "type": "string",
+            "required": false,
+            "description": "사용자 정의 클래스"
+          }
+        }
+      },
+      {
+        "name": "GradeEmblem",
+        "type": "composite",
+        "description": "회원등급 엠블럼 — 등급 색을 바탕으로 한 고정 크기 원. 안에 아이콘을, 없거나 깨지면 이름 첫 글자를 그린다",
+        "path": "src/components/composite/GradeEmblem.tsx",
+        "props": {
+          "name": {
+            "type": "string",
+            "required": false,
+            "description": "등급 이름 (현재 언어)"
+          },
+          "color": {
+            "type": "string",
+            "required": false,
+            "description": "등급 색 (#RRGGBB)"
+          },
+          "iconSpec": {
+            "type": "object",
+            "required": false,
+            "description": "등급 배지 아이콘 badge_icon_spec ({type:'class',value} | {type:'image',url} | {type:'svg',value})"
+          },
+          "size": {
+            "type": "string",
+            "required": false,
+            "default": "md",
+            "description": "원 지름 — xs 20 · sm 28 · md 40 · lg 56 · xl 80px"
+          },
+          "namePlacement": {
+            "type": "string",
+            "required": false,
+            "default": "none",
+            "description": "등급 이름 자리 — none | right | below. none 이면 배지 옆에 이름을 글자로 따로 둔다"
+          },
+          "nameClassName": {
+            "type": "string",
+            "required": false,
+            "description": "이름 글자 클래스"
+          },
+          "className": {
+            "type": "string",
+            "required": false,
+            "description": "사용자 정의 클래스"
+          }
+        }
+      },
+      {
         "name": "HtmlEditor",
         "type": "composite",
         "description": "HTML/텍스트 에디터 (WYSIWYG, 미리보기, Form 자동 바인딩)",

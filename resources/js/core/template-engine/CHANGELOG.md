@@ -5,6 +5,12 @@
 >
 > 형식: [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/)
 
+## [engine-v1.102.1] - 2026-12-22
+
+### Fixed
+
+- (engine-v1.102.1) 지연 입력 폼(`data-key` + `data-debounce`)에서 입력칸을 친 뒤 디바운스 창(기본 300ms) 안에 다른 칸을 바꾸면, 그 변경이 창이 끝나는 순간 되돌아가던 결함을 고쳤습니다. 관리자 회원등급 추가에서 「승급 축하 적립금」을 입력하고 곧바로 「구매금액」 스위치를 켜면 300ms 뒤 스위치가 꺼졌고, 다른 숫자칸·선택상자를 바꾸면 앞 숫자가 0 으로 돌아갔으며, 그 값이 오류 없이 저장 본문에 실렸습니다(상품·배송정책·타임세일·쿠폰·개인결제·주문 상세 등 지연 폼 전부 같은 경로). 지연 칸의 예약 쓰기가 예약 때 렌더의 `_local` 전체 스냅숏을 바탕으로 저장소 A 에 깊게 병합하고 `__g7PendingLocalState` 에도 실어, 이어지는 `setLocal` 이 그 사본으로 저장소 B 를 통째로 교체했기 때문입니다. 2026-02-05 `c7c6cd4791`(바탕을 `parentFormContext.state` 로 바꿈) 부터 있던 결함으로, 같은 뿌리가 다국어 칸 원복(레이아웃 우회)·편집기 본문 되돌림(engine-v1.63.4, forced 필드만 보정)·`_global` 폼(engine-v1.81.1, 그 폼만 근본 수정)·배너 폼(레이아웃 우회 `data-debounce="0"`)으로 나왔습니다. 이제 바탕을 **실행 시점에 커밋된 최신 렌더**의 `parentFormContext.state`(렌더마다 갱신하는 `parentFormStateRef`)로 읽습니다 — 창 안의 다른 칸 쓰기는 render:true 로 승격돼 폼을 다시 그리므로 최신 렌더가 그 값을 담습니다. 바탕의 계열(렌더 스냅숏 = `dataContext._local → A → forced`)·`__g7PendingLocalState` 합성(사례 41)·저장소 A 경로·B 쓰기(사례 54)는 바꾸지 않았습니다. 바탕을 저장소 B 로 바꾸는 방식은 `handleLocalSetState` 의 `effectivePrev` 가 A 전용 값(`expandedRows` 등)을 B 초기값으로 덮어(사례 22·39·40) 기각했습니다. 회귀 잠금 `DynamicRenderer.autoBindingDebounceInterleave.test.tsx`(숫자→스위치·숫자→숫자·숫자→선택상자·배열 원소 — 수정 전 4건 red, 창 안 저장 본문·역순 대조군·렌더 계열 바탕 보호 3건) (사례 59)
+
 ## [engine-v1.102.0] - 2026-12-18
 
 ### Added

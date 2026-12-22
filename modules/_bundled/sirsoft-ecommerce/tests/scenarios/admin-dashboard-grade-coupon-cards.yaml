@@ -1,0 +1,40 @@
+feature: 관리자 대시보드 등급·쿠폰 카드 줄
+
+description: |
+  대시보드 커머스 구역의 둘째 줄. 「회원 등급」 옆에 「등급 산정 예정·변경 대기」 와 「쿠폰 현황」 을 둔다.
+    - 권한은 노드의 <permissions> 로 걸어 서버가 거른다. 화면 조건식(current_user)으로 걸면 편집기의 샘플 관리자에게 늘 거짓이라 편집기에서 사라진다.
+    - 예정 인원은 다음 산정일의 정기 산정과 같은 판정·같은 기준 시각으로 센다. 회원이 많으면 매일 도는 산정 명령이 세어 둔 값을 읽는다.
+    - 쿠폰 수는 쿠폰 목록과 같은 조회 권한 범위로 센다. 「오늘」 은 사이트 표준시의 하루다.
+
+test_files:
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Dashboard/DashboardGradeCouponCardsTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Migrations/CouponIssueUsedAtIndexMigrationTest.php
+  - modules/_bundled/sirsoft-ecommerce/resources/js/__tests__/layouts/admin_dashboard_commerce_extension.test.tsx
+
+axes:
+  card: [grade_schedule, coupon_status, both]
+  viewer: [with_permission, without_permission, self_scope, layout_editor]
+
+exclusions:
+  - { card: grade_schedule, viewer: without_permission, reason: "두 카드를 함께 확인한다(card=both)" }
+  - { card: coupon_status, viewer: without_permission, reason: "두 카드를 함께 확인한다(card=both)" }
+  - { card: grade_schedule, viewer: self_scope, reason: "등급 조회 권한에는 본인 범위가 없다" }
+  - { card: both, viewer: self_scope, reason: "본인 범위는 쿠폰에만 있다" }
+  - { card: grade_schedule, viewer: layout_editor, reason: "세 카드를 함께 확인한다(card=both)" }
+  - { card: coupon_status, viewer: layout_editor, reason: "세 카드를 함께 확인한다(card=both)" }
+
+effects:
+  - dashboard_card_apis_require_read_permission
+  - grade_schedule_counts_match_next_evaluation
+  - grade_schedule_forecast_equals_periodic_evaluation
+  - grade_schedule_forecast_refreshes_after_change
+  - grade_schedule_large_site_uses_daily_count
+  - grade_schedule_unknown_forecast_is_not_zero
+  - coupon_summary_counts_ongoing_and_running_out
+  - coupon_summary_today_is_site_day
+  - coupon_summary_respects_list_scope
+  - coupon_used_at_index_migration_round_trip
+  - dashboard_cards_visible_in_layout_editor
+  - dashboard_cards_have_editor_samples
+  - dashboard_card_row_fills_when_card_missing
+  - dashboard_card_failure_shows_retry

@@ -65,7 +65,7 @@
       <p class="text-muted">$t:mypage.reviews.empty</p>
     </div>
     <!-- 페이지네이션 -->
-    <pagination pageHref="/mypage/reviews?page={page}" :pageHrefMergeQuery="true" data-type="composite" data-if="{{((myReviews?.data?.pagination?.last_page ?? 0) > 1) || (myReviews?.data?.pagination?.has_more_pages === true) || ((myReviews?.data?.pagination?.current_page ?? 1) > 1)}}" currentPage="{{myReviews?.data?.pagination?.current_page}}" totalPages="{{myReviews?.data?.pagination?.last_page ?? null}}" hasMorePages="{{myReviews?.data?.pagination?.has_more_pages ?? false}}" class="mt-4">
+    <pagination pageHref="/mypage/reviews?page={page}" :pageHrefMergeQuery="true" data-type="composite" data-if="{{((myReviews?.data?.pagination?.last_page ?? 0) > 1) || (myReviews?.data?.pagination?.has_more_pages === true) || ((myReviews?.data?.pagination?.current_page ?? 1) > 1)}}" currentPage="{{myReviews?.data?.pagination?.current_page}}" totalPages="{{myReviews?.data?.pagination?.last_page ?? null}}" hasMorePages="{{myReviews?.data?.pagination?.has_more_pages ?? false}}" class="mt-4 justify-center">
       <on event="onPageChange">
         <navigate path="/mypage/reviews" :mergeQuery="true">
           <query page="{{$args[0]}}"/>

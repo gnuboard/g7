@@ -5,6 +5,8 @@ return [
         'tid_required' => 'TIDを入力してください。',
         'order_not_found' => '注文が見つかりません。',
         'invalid_request' => '無効なリクエストです。',
+        // 이커머스가 고객 안내 사유(쿠폰 사용 불가·할인 한도 소진)로 재결제를 막았을 때 — 이커머스의 안내 문구를 그대로 싣는다
+        'retry_blocked' => ':message',
         'invalid_amount' => 'リクエスト金額が有効ではありません。',
         'vbank_completed_requires_bank_info' => '仮想口座入金完了の場合は返金口座情報が必要です。管理者APIを通じて返金を進めてください。',
         'invalid_refund_amount' => '返金金額が有効ではありません。(リクエスト::amount)',

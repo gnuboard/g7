@@ -29,15 +29,15 @@ class ExchangeAdjustment extends OrderAdjustment
 {
     /**
      * @param  array  $exchangeItems  교환 대상 [{order_option_id, cancel_quantity}] — 근거 표시용(재계산 제외 대상 아님)
-     * @param  int  $roundTripFee  왕복 교환 배송비 (`ClaimShippingFee::$fee`)
-     * @param  int  $priceDifference  옵션 차액 합계 (신규단가 − 원단가) × 수량, 음수면 환불 대상
+     * @param  int|float  $roundTripFee  왕복 교환 배송비 (`ClaimShippingFee::$fee`)
+     * @param  int|float  $priceDifference  옵션 차액 합계 (신규단가 − 원단가) × 수량, 음수면 환불 대상
      * @param  ClaimChargeMethodEnum|null  $chargeMethod  청구 방식 (청구 0원이면 null)
      * @param  array  $substitutions  옵션 치환 입력 [order_option_id => {quantity, product_option_id, unit_price, option_snapshot, additional_options_snapshot}] — "교환 후" 열의 표시용 재계산에만 쓰인다
      */
     public function __construct(
         public array $exchangeItems = [],
-        public int $roundTripFee = 0,
-        public int $priceDifference = 0,
+        public int|float $roundTripFee = 0,
+        public int|float $priceDifference = 0,
         public ?ClaimChargeMethodEnum $chargeMethod = null,
         public array $substitutions = [],
     ) {}
@@ -127,7 +127,7 @@ class ExchangeAdjustment extends OrderAdjustment
      *
      * @param  array  $items  교환 대상 [{order_option_id, cancel_quantity}]
      * @param  ClaimShippingFee  $shippingFee  `ClaimShippingFeeService::calculate()` 결과 (왕복)
-     * @param  int  $priceDifference  옵션 차액 합계 (부호 유지)
+     * @param  int|float  $priceDifference  옵션 차액 합계 (부호 유지)
      * @param  ClaimChargeMethodEnum|null  $chargeMethod  청구 방식
      * @param  array  $substitutions  옵션 치환 입력 (`OrderExchangeService::buildSubstitutionsFromPlans()`)
      * @return self 교환 변경 DTO
@@ -135,7 +135,7 @@ class ExchangeAdjustment extends OrderAdjustment
     public static function fromShippingFee(
         array $items,
         ClaimShippingFee $shippingFee,
-        int $priceDifference = 0,
+        int|float $priceDifference = 0,
         ?ClaimChargeMethodEnum $chargeMethod = null,
         array $substitutions = [],
     ): self {

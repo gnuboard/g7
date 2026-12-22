@@ -23,7 +23,7 @@
            내린 채 저장해도 보인다. 문구는 코어 알림 템플릿 창과 같은 키를 쓴다. -->
       <div data-ref="ecommerce_template_save_warnings" data-if="{{(_global.ecommerce_notification_template_form_modal?.warnings ?? []).length > 0}}" role="alert" class="ecommerce:flex-shrink-0 ecommerce:mb-3 ecommerce:p-3 ecommerce:rounded-lg ecommerce:border ecommerce:border-amber-300 ecommerce:dark:border-amber-700 ecommerce:bg-amber-50 ecommerce:dark:bg-amber-900/30 ecommerce:text-amber-800 ecommerce:dark:text-amber-300 ecommerce:text-sm">
         <div class="ecommerce:flex ecommerce:gap-3">
-          <icon name="triangle-exclamation" size="sm" class="ecommerce:flex-shrink-0 ecommerce:mt-0.5"/>
+          <icon name="triangle-exclamation" class="ecommerce:text-xs ecommerce:flex-shrink-0 ecommerce:mt-1"/>
           <div class="ecommerce:min-w-0">
             <h3 class="ecommerce:font-medium">$t:admin.settings.notification_definitions.edit_modal.warnings_title</h3>
             <p class="ecommerce:mt-1">$t:admin.settings.notification_definitions.edit_modal.warnings_description</p>
@@ -36,7 +36,7 @@
       <div class="ecommerce:flex-1 ecommerce:overflow-y-auto ecommerce:space-y-5 ecommerce:pr-1">
         <div data-ref="ecommerce_template_validation_error" data-if="{{_global.ecommerce_notification_template_form_modal?.errors}}" class="ecommerce-alert-danger">
           <div class="ecommerce:flex ecommerce:gap-3">
-            <icon name="triangle-exclamation" size="sm" class="ecommerce:text-red-600 ecommerce:dark:text-red-400 ecommerce:flex-shrink-0 ecommerce:mt-0.5"/>
+            <icon name="triangle-exclamation" class="ecommerce:text-xs ecommerce:text-red-600 ecommerce:dark:text-red-400 ecommerce:flex-shrink-0 ecommerce:mt-1"/>
             <div>
               <h3 class="ecommerce-tone-error-strong ecommerce:text-sm ecommerce:font-medium">$t:sirsoft-ecommerce.admin.settings.notification_definitions.edit_modal.validation_error</h3>
               <ul data-if="{{typeof _global.ecommerce_notification_template_form_modal?.errors === 'object' &amp;&amp; Object.keys(_global.ecommerce_notification_template_form_modal.errors).length > 0}}" data-each="errMsg in Object.entries(_global.ecommerce_notification_template_form_modal?.errors ?? {}).flatMap(([field, messages]) => Array.isArray(messages) ? messages : [messages])" class="ecommerce:mt-2 ecommerce:list-disc ecommerce:list-inside ecommerce:space-y-1">

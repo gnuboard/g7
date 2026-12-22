@@ -128,5 +128,5 @@ HTTP/1.1 200
 
 <!-- @generated:end -->
 
-**설명** <!-- TODO: 이 엔드포인트의 용도·주의사항·예시 시나리오를 작성하세요 -->
+**설명** 관리자 플러그인 설정 화면이 불러 현재 통신 방식(`api_mode`)의 결제 사전조건을 진단한다. REST 방식이면 cURL(TLS 1.2)·OpenSSL·현재 모드의 서비스 인증서/개인키(짝·유효기간)를 보고, 기존 방식이면 PHP `exec()`·bin 디렉토리·OS 에 맞는 CLI 바이너리·공개키(pub.key)·SOAP 확장·WSDL 파일과 「2.0.0 에서 제거」 안내를 본다. CLI 바이너리에 실행 권한이 없으면 `core.plugins.update` 권한자가 부를 때만 즉시 `chmod` 로 자동 복구(`fixed`)하고, 그 밖에는 진단과 조치 안내(`remediation`)만 돌려준다. `summary.cancel_server_ip` 는 KCP 상점관리자에 등록할 취소 요청 서버 IP 후보다(외부 조회 실패 시 서버 변수·호스트명에서 찾는다).
 

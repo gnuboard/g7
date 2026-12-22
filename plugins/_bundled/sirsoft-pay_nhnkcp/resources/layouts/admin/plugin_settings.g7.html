@@ -116,7 +116,7 @@ e2e:allow KCP 연동 방식 구역(표시 조건)과 저장 뒤 시스템 점검
       </div>
       <div data-ref="validation_error" data-if="{{_local.errors}}" class="pay-nhnkcp-alert-danger">
         <div class="paynhnkcp:flex paynhnkcp:gap-3">
-          <icon name="triangle-exclamation" class="paynhnkcp:text-xl paynhnkcp:leading-none paynhnkcp:text-red-600 paynhnkcp:dark:text-red-400 paynhnkcp:flex-shrink-0 paynhnkcp:mt-0.5"/>
+          <icon name="triangle-exclamation" class="paynhnkcp:text-xl paynhnkcp:text-red-600 paynhnkcp:dark:text-red-400 paynhnkcp:flex-shrink-0"/>
           <div>
             <h3 class="pay-nhnkcp-text-error-strong">$t:admin.plugins.settings.validation_error</h3>
             <ul data-if="{{typeof _local.errors === 'object' &amp;&amp; Object.keys(_local.errors).length > 0}}" data-each="message in Object.entries(_local.errors ?? {}).flatMap(([field, messages]) => Array.isArray(messages) ? messages : [messages])" class="paynhnkcp:mt-2 paynhnkcp:list-disc paynhnkcp:list-inside paynhnkcp:space-y-1">
@@ -138,7 +138,7 @@ e2e:allow KCP 연동 방식 구역(표시 조건)과 저장 뒤 시스템 점검
       </div>
       <div data-ref="live_mode_warning" data-if="{{_local.form &amp;&amp; !_local.form.is_test_mode}}" class="paynhnkcp:mt-6 paynhnkcp:bg-amber-50 paynhnkcp:dark:bg-amber-900/20 paynhnkcp:border paynhnkcp:border-amber-200 paynhnkcp:dark:border-amber-700 paynhnkcp:rounded-lg paynhnkcp:p-4">
         <div class="paynhnkcp:flex paynhnkcp:gap-3">
-          <icon name="triangle-exclamation" class="paynhnkcp:text-xl paynhnkcp:leading-none paynhnkcp:text-amber-600 paynhnkcp:dark:text-amber-400 paynhnkcp:flex-shrink-0 paynhnkcp:mt-0.5"/>
+          <icon name="triangle-exclamation" class="paynhnkcp:text-xl paynhnkcp:text-amber-600 paynhnkcp:dark:text-amber-400 paynhnkcp:flex-shrink-0"/>
           <div>
             <h3 class="paynhnkcp:text-sm paynhnkcp:font-semibold pay-nhnkcp-tone-warning-strong">$t:sirsoft-pay_nhnkcp.settings.live_mode_warning_title</h3>
             <p class="paynhnkcp:mt-1 paynhnkcp:text-sm pay-nhnkcp-tone-warning">$t:sirsoft-pay_nhnkcp.settings.live_mode_warning_body</p>
@@ -171,7 +171,7 @@ e2e:allow KCP 연동 방식 구역(표시 조건)과 저장 뒤 시스템 점검
           </div>
           <div data-ref="legacy_deprecated_warning" data-if="{{_local.form &amp;&amp; _local.form.api_mode === 'legacy'}}" role="status" class="paynhnkcp:bg-amber-50 paynhnkcp:dark:bg-amber-900/20 paynhnkcp:border paynhnkcp:border-amber-200 paynhnkcp:dark:border-amber-700 paynhnkcp:rounded-lg paynhnkcp:p-4">
             <div class="paynhnkcp:flex paynhnkcp:gap-3">
-              <icon name="triangle-exclamation" class="paynhnkcp:text-xl paynhnkcp:leading-none paynhnkcp:text-amber-600 paynhnkcp:dark:text-amber-400 paynhnkcp:flex-shrink-0 paynhnkcp:mt-0.5"/>
+              <icon name="triangle-exclamation" class="paynhnkcp:text-xl paynhnkcp:text-amber-600 paynhnkcp:dark:text-amber-400 paynhnkcp:flex-shrink-0"/>
               <div>
                 <h4 class="paynhnkcp:text-sm paynhnkcp:font-semibold pay-nhnkcp-tone-warning-strong">$t:sirsoft-pay_nhnkcp.settings.legacy_deprecated_title</h4>
                 <p class="paynhnkcp:mt-1 paynhnkcp:text-sm pay-nhnkcp-tone-warning">$t:sirsoft-pay_nhnkcp.settings.legacy_deprecated_body</p>
@@ -412,7 +412,7 @@ e2e:allow KCP 연동 방식 구역(표시 조건)과 저장 뒤 시스템 점검
       </div>
       <div data-ref="cancel_server_ip_notice" class="paynhnkcp:mt-6 paynhnkcp:bg-amber-50 paynhnkcp:dark:bg-amber-900/20 paynhnkcp:border paynhnkcp:border-amber-200 paynhnkcp:dark:border-amber-700 paynhnkcp:rounded-lg paynhnkcp:p-4">
         <div class="paynhnkcp:flex paynhnkcp:gap-3">
-          <icon name="triangle-exclamation" class="paynhnkcp:text-xl paynhnkcp:leading-none paynhnkcp:text-amber-600 paynhnkcp:dark:text-amber-400 paynhnkcp:flex-shrink-0 paynhnkcp:mt-0.5"/>
+          <icon name="triangle-exclamation" class="paynhnkcp:text-xl paynhnkcp:text-amber-600 paynhnkcp:dark:text-amber-400 paynhnkcp:flex-shrink-0"/>
           <div class="paynhnkcp:flex-1 paynhnkcp:min-w-0">
             <h3 class="paynhnkcp:text-sm paynhnkcp:font-semibold pay-nhnkcp-tone-warning-strong">$t:sirsoft-pay_nhnkcp.settings.cancel_server_ip_title</h3>
             <p class="paynhnkcp:mt-1 paynhnkcp:text-sm pay-nhnkcp-tone-warning">$t:sirsoft-pay_nhnkcp.settings.cancel_server_ip_body</p>

@@ -269,6 +269,22 @@
       </default>
     </error-handling>
   </data-source>
+  <!-- 이커머스 회원 등급 선택지 — 판매정보 구획의 「구매 가능 등급」 이 쓴다. 등급 조회 권한(member-grades.read)이 없는
+    운영자에게는 403 이 정상이라 폼을 막지 않고 칸 아래 안내만 띄운다(fallback 의 unavailable). 다른 실패도 이 칸만 비운다 -->
+  <data-source id="memberGrades" label_key="$t:sirsoft-ecommerce.editor.data_source.memberGrades" type="api" endpoint="/api/modules/sirsoft-ecommerce/admin/member-grades" method="GET" :auto_fetch="true" :auth_required="true" loading_strategy="progressive">
+    <fallback>
+      <field name="data">
+        <field name="data" :value="[]"/>
+        <field name="unavailable" :value="true"/>
+      </field>
+    </fallback>
+    <error-handling>
+      <default>
+        <!-- 등급을 못 받아도 상품은 저장한다 — 「제한 없음」 만 남고 이미 저장된 등급은 그대로 실려 간다 -->
+        <suppress/>
+      </default>
+    </error-handling>
+  </data-source>
   <!-- 활동로그 구획 전용(수정 진입에만 있다). 쪽수·정렬을 _local 에서 읽으므로 그 값이 바뀔 때마다 서버에서 다시 받아 온다 -->
   <data-source id="activity_logs" label_key="$t:sirsoft-ecommerce.editor.data_source.activity_logs" type="api" endpoint="/api/modules/sirsoft-ecommerce/admin/products/{{route.itemCode}}/logs" method="GET" if="{{!!route.itemCode}}" :auto_fetch="true" :auth_required="true">
     <params page="{{_local.ui.logsPage ?? 1}}" per_page="{{_local.ui.activityLogPerPage ?? 10}}" sort_order="{{_local.ui.activityLogSort ?? 'desc'}}"/>
@@ -303,6 +319,9 @@
         <field name="notice_items" :value="[]"/>
         <field name="meta_keywords" :value="[]"/>
         <field name="allowed_roles" :value="[]"/>
+        <field name="exclude_grade_discount" :value="false"/>
+        <field name="min_grade_id" :value="null"/>
+        <field name="grade_restriction_mode" :value="null"/>
         <field name="seo_sync_title" :value="true"/>
         <field name="seo_sync_description" :value="true"/>
         <field name="tax_status" value="taxable"/>

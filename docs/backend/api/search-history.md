@@ -39,6 +39,8 @@
 | --- | --- | --- | --- | --- | --- |
 | scope | query | string | 아니오 | max 100 | 지울 범위. 없으면 전 범위. 지금 선언되지 않은 범위(끈 확장)의 검색어도 지울 수 있다 |
 
+> 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`core.search_history.destroy_all_validation_rules`).
+
 **요청 예시**
 
 ```http
@@ -90,6 +92,8 @@ Authorization: Bearer {YOUR_TOKEN}
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
 | scope | query | string | 예 | 지금 선언된 범위 id, max 100 | 읽을 검색 범위 |
+
+> 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`core.search_history.index_validation_rules`).
 
 **요청 예시**
 
@@ -169,6 +173,8 @@ _단건 응답: `data` 객체의 필드._
 | scope | body | string | 예 | 지금 선언된 범위 id, max 100 | 검색 범위 |
 | keyword | body | string | 예 | max 200 (저장은 정규화 후 100자) | 검색어 |
 
+> 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`core.search_history.store_validation_rules`).
+
 **요청 예시**
 
 ```http
@@ -232,10 +238,12 @@ Content-Type: application/json
 
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
-| items | body | array | 예 | max 200 | 브라우저(비회원 때)에 쌓인 검색어 |
+| items | body | array | 아니오 | max 200 | 브라우저(비회원 때)에 쌓인 검색어 |
 | items.*.scope | body | string | 예 | max 100 | 범위 id — 지금 선언되지 않은 범위의 항목은 거부하지 않고 건너뛴다 |
 | items.*.keyword | body | string | 예 | max 200 | 검색어 |
 | items.*.searched_at | body | integer | 아니오 | min 0 (밀리초 시각) | 검색 일시. 없거나 미래면 지금 |
+
+> 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`core.search_history.merge_validation_rules`).
 
 **요청 예시**
 
@@ -295,6 +303,8 @@ Content-Type: application/json
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
 | auto_save | body | boolean | 예 | — | 자동 저장 여부 |
+
+> 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`core.search_history.update_settings_validation_rules`).
 
 **요청 예시**
 

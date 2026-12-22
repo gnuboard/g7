@@ -1,0 +1,160 @@
+<!-- 상시할인 규칙 창 — 이름(다국어 ko 필수)·할인 방식(율/정액)·값·최대 할인액·중복 불가·사용, 그리고 자주 쓰는 조건
+  (이미 할인 중인 상품 제외·최소 주문금액·최소 수량·주문당 최대 할인·회원당 월 최대 할인·기간).
+  작업본은 `_global.memberGradeRule` { index, rule, error }. 대상 상품·제외·반복 요일·시간대·결제수단·배송국가·기기·끝자리 처리 같은
+  나머지 조건 키는 이 창이 고치지 않고 그대로 보존한다(규칙의 conditions 를 통째로 덮지 않고 아는 키만 바꾼다).
+  [적용] 은 사건 `sirsoft-ecommerce:member-grade-rule-save` 로 폼에 돌려준다 — 서버 저장은 폼 [저장] 이 한다. -->
+<partial description="Member Grade Form - Discount Rule Modal" editor_label="$t:sirsoft-ecommerce.admin.member_grade.rule.editor_label">
+  <modal data-type="composite" data-ref="member_grade_rule_modal" title="{{Number(_global.memberGradeRule?.index ?? -1) &lt; 0 ? $t('sirsoft-ecommerce.admin.member_grade.rule.title_create') : $t('sirsoft-ecommerce.admin.member_grade.rule.title_edit')}}" size="md">
+    <div class="ecommerce:space-y-4">
+      <div data-if="{{!!_global.memberGradeRule?.error}}" role="alert" class="ecommerce-alert-danger">
+        <icon name="triangle-exclamation" class="ecommerce:shrink-0"/>
+        <span>{{_global.memberGradeRule?.error ?? ''}}</span>
+      </div>
+      <div>
+        <label class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.member_grade.rule.name</label>
+        <multilingual-input data-type="composite" name="member_grade_rule_name" ariaLabel="$t:sirsoft-ecommerce.admin.member_grade.rule.name" value="{{_global.memberGradeRule?.rule?.name ?? {}}}" layout="tabs" inputType="text" :maxLength="100" :required="true" :autoBinding="false" placeholder="$t:sirsoft-ecommerce.admin.member_grade.rule.name_placeholder">
+          <on type="change">
+            <!-- 규칙 이름(다국어) — 작업본에만 쓰고 적용을 눌러야 폼에 들어간다 -->
+            <set-state target="global" memberGradeRule.rule.name="{{$event.target.value}}"/>
+          </on>
+        </multilingual-input>
+      </div>
+      <div class="ecommerce:flex ecommerce:flex-wrap ecommerce:items-end ecommerce:gap-3">
+        <div>
+          <label for="mg_rule_type" class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.member_grade.rule.discount_type</label>
+          <select id="mg_rule_type" aria-label="$t:sirsoft-ecommerce.admin.member_grade.rule.discount_type" value="{{_global.memberGradeRule?.rule?.discount_type ?? 'rate'}}" class="ecommerce-input ecommerce:w-32" options="{{[{ value: 'rate', label: $t('sirsoft-ecommerce.admin.member_grade.rule.type_rate') }, { value: 'fixed', label: $t('sirsoft-ecommerce.admin.member_grade.rule.type_fixed') }]}}">
+            <on type="change">
+              <!-- 할인 방식 — 율(%)이면 값 상한이 100, 정액이면 1개당 금액이다 -->
+              <set-state target="global" memberGradeRule.rule.discount_type="{{$event.target.value}}"/>
+            </on>
+          </select>
+        </div>
+        <div>
+          <label for="mg_rule_value" class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.member_grade.rule.discount_value</label>
+          <div class="ecommerce:flex ecommerce:items-center ecommerce:gap-2">
+            <input id="mg_rule_value" type="number" min="0" max="{{(_global.memberGradeRule?.rule?.discount_type ?? 'rate') === 'rate' ? 100 : undefined}}" aria-label="$t:sirsoft-ecommerce.admin.member_grade.rule.discount_value" value="{{_global.memberGradeRule?.rule?.discount_value ?? 0}}" class="ecommerce-input ecommerce:w-32">
+              <on type="input">
+                <!-- 할인 값 — 비우면 숫자 0 이 아니라 빈 값으로 둔다(빈 칸과 0 을 구분한다) -->
+                <set-state target="global" memberGradeRule.rule.discount_value="{{$event.target.value === '' ? '' : Number($event.target.value)}}"/>
+              </on>
+            </input>
+            <span class="ecommerce:text-sm ecommerce-text-muted">{{(_global.memberGradeRule?.rule?.discount_type ?? 'rate') === 'rate' ? '%' : $t('sirsoft-ecommerce.admin.member_grade.form.periodic_amount_suffix')}}</span>
+          </div>
+        </div>
+        <!-- 최대 할인액 — 율·정액 공통(정액은 1개당 × 수량이라 상한이 걸릴 수 있다). 비우면 무제한 -->
+        <div>
+          <label for="mg_rule_max" class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.member_grade.rule.max_discount_amount</label>
+          <input id="mg_rule_max" type="number" min="0" aria-label="$t:sirsoft-ecommerce.admin.member_grade.rule.max_discount_amount" value="{{_global.memberGradeRule?.rule?.max_discount_amount ?? ''}}" placeholder="$t:sirsoft-ecommerce.admin.member_grade.rule.unlimited" class="ecommerce-input ecommerce:w-36">
+            <on type="input">
+              <!-- 최대 할인액 — 비우면 null(무제한) -->
+              <set-state target="global" memberGradeRule.rule.max_discount_amount="{{$event.target.value === '' ? null : Number($event.target.value)}}"/>
+            </on>
+          </input>
+          <span class="ecommerce:block ecommerce:text-xs ecommerce-text-muted ecommerce:mt-1">$t:sirsoft-ecommerce.admin.member_grade.rule.max_discount_hint</span>
+        </div>
+      </div>
+      <div class="ecommerce:space-y-2">
+        <label class="ecommerce:flex ecommerce:items-start ecommerce:gap-2 ecommerce:cursor-pointer">
+          <input type="checkbox" aria-label="$t:sirsoft-ecommerce.admin.member_grade.rule.exclusive" checked="{{_global.memberGradeRule?.rule?.exclusive === true}}" class="ecommerce:mt-0.5">
+            <on type="change">
+              <!-- 배타 — 켜면 이 규칙이 걸린 줄에는 다른 판매가 할인을 얹지 않는다 -->
+              <set-state target="global" memberGradeRule.rule.exclusive="{{$event.target.checked}}"/>
+            </on>
+          </input>
+          <span class="ecommerce:text-sm ecommerce:text-gray-700 ecommerce:dark:text-gray-300">
+            <span class="ecommerce:block ecommerce:font-medium">$t:sirsoft-ecommerce.admin.member_grade.rule.exclusive</span>
+            <span class="ecommerce:block ecommerce:text-xs ecommerce-text-muted">$t:sirsoft-ecommerce.admin.member_grade.rule.exclusive_hint</span>
+          </span>
+        </label>
+        <label class="ecommerce:flex ecommerce:items-center ecommerce:gap-2 ecommerce:cursor-pointer">
+          <input type="checkbox" aria-label="$t:sirsoft-ecommerce.admin.member_grade.rule.is_active" checked="{{_global.memberGradeRule?.rule?.is_active !== false}}">
+            <on type="change">
+              <!-- 사용 여부 — 끄면 규칙은 남지만 계산에 쓰지 않는다 -->
+              <set-state target="global" memberGradeRule.rule.is_active="{{$event.target.checked}}"/>
+            </on>
+          </input>
+          <span class="ecommerce:text-sm ecommerce:text-gray-700 ecommerce:dark:text-gray-300">$t:sirsoft-ecommerce.admin.member_grade.rule.is_active</span>
+        </label>
+      </div>
+      <!-- 조건 — 아는 키만 바꾼다 -->
+      <div role="group" aria-label="$t:sirsoft-ecommerce.admin.member_grade.rule.conditions" class="ecommerce:space-y-3 ecommerce:border-t ecommerce:border-gray-200 ecommerce:dark:border-gray-700 ecommerce:pt-3">
+        <p class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.member_grade.rule.conditions</p>
+        <label class="ecommerce:flex ecommerce:items-center ecommerce:gap-2 ecommerce:cursor-pointer">
+          <input type="checkbox" aria-label="$t:sirsoft-ecommerce.admin.member_grade.form.rule_cond.exclude_discounted" checked="{{_global.memberGradeRule?.rule?.conditions?.exclude_already_discounted === true}}">
+            <on type="change">
+              <!-- 이미 할인된 상품 제외 — 다른 조건은 건드리지 않고 이 키만 바꾼다 -->
+              <set-state target="global" memberGradeRule.rule.conditions="{{ { ...(_global.memberGradeRule?.rule?.conditions ?? {}), exclude_already_discounted: !!$event.target.checked } }}"/>
+            </on>
+          </input>
+          <span class="ecommerce:text-sm ecommerce:text-gray-700 ecommerce:dark:text-gray-300">$t:sirsoft-ecommerce.admin.member_grade.form.rule_cond.exclude_discounted</span>
+        </label>
+        <div class="ecommerce:grid ecommerce:grid-cols-1 ecommerce:gap-3">
+          <responsive on="640-" class="ecommerce:grid ecommerce:grid-cols-2 ecommerce:gap-3"/>
+          <div data-each="ck in ['min_amount', 'min_quantity', 'max_discount_per_order', 'max_discount_per_member_month']">
+            <label class="ecommerce:block ecommerce:text-xs ecommerce-text-muted ecommerce:mb-1">{{$t('sirsoft-ecommerce.admin.member_grade.rule.cond.' + ck)}}</label>
+            <input type="number" min="0" aria-label="{{$t('sirsoft-ecommerce.admin.member_grade.rule.cond.' + ck)}}" value="{{_global.memberGradeRule?.rule?.conditions?.[ck] ?? ''}}" placeholder="$t:sirsoft-ecommerce.admin.member_grade.rule.unlimited" class="ecommerce-input ecommerce:w-full">
+              <on type="input">
+                <!-- 금액·수량 조건 — 반복 키(ck) 하나만 바꾸고, 비우면 null 로 조건을 끈다 -->
+                <set-state target="global" memberGradeRule.rule.conditions="{{ { ...(_global.memberGradeRule?.rule?.conditions ?? {}), [ck]: ($event.target.value === '' ? null : Number($event.target.value)) } }}"/>
+              </on>
+            </input>
+          </div>
+        </div>
+        <div>
+          <span class="ecommerce:block ecommerce:text-xs ecommerce-text-muted ecommerce:mb-1">$t:sirsoft-ecommerce.admin.member_grade.rule.cond.period</span>
+          <div class="ecommerce:flex ecommerce:flex-wrap ecommerce:items-center ecommerce:gap-2">
+            <input type="date" aria-label="$t:sirsoft-ecommerce.admin.member_grade.rule.cond.period_from" value="{{String(_global.memberGradeRule?.rule?.conditions?.period?.from ?? '').slice(0, 10)}}" class="ecommerce-input ecommerce:w-44">
+              <on type="change">
+                <!-- 기간 시작 — 끝 날짜는 그대로 두고 시작만 바꾼다 -->
+                <set-state target="global" memberGradeRule.rule.conditions="{{ { ...(_global.memberGradeRule?.rule?.conditions ?? {}), period: { ...(_global.memberGradeRule?.rule?.conditions?.period ?? {}), from: ($event.target.value || null) } } }}"/>
+              </on>
+            </input>
+            <span class="ecommerce-text-muted">~</span>
+            <input type="date" aria-label="$t:sirsoft-ecommerce.admin.member_grade.rule.cond.period_to" value="{{String(_global.memberGradeRule?.rule?.conditions?.period?.to ?? '').slice(0, 10)}}" class="ecommerce-input ecommerce:w-44">
+              <on type="change">
+                <!-- 기간 끝 — 시작 날짜는 그대로 두고 끝만 바꾼다 -->
+                <set-state target="global" memberGradeRule.rule.conditions="{{ { ...(_global.memberGradeRule?.rule?.conditions ?? {}), period: { ...(_global.memberGradeRule?.rule?.conditions?.period ?? {}), to: ($event.target.value ? $event.target.value + ' 23:59:59' : null) } } }}"/>
+              </on>
+            </input>
+          </div>
+        </div>
+        <p class="ecommerce:text-xs ecommerce-text-muted">$t:sirsoft-ecommerce.admin.member_grade.rule.other_conditions_hint</p>
+      </div>
+    </div>
+    <footer>
+      <button type="button" class="ecommerce-btn ecommerce-btn-secondary">
+        <on type="click">
+          <!-- 취소 — 창을 닫고 작업본을 버린다(폼의 규칙 표는 바뀌지 않는다) -->
+          <sequence>
+            <close-modal/>
+            <set-state target="global" :memberGradeRule="null"/>
+          </sequence>
+        </on>
+        $t:common.cancel
+      </button>
+      <button data-ref="member_grade_rule_apply" type="button" class="ecommerce-btn ecommerce-btn-primary">
+        <on type="click">
+          <!-- 적용 — 이름(ko)과 값이 있어야 한다. 율은 100 을 넘을 수 없다 -->
+          <conditions>
+            <when if="{{!String(_global.memberGradeRule?.rule?.name?.ko ?? '').trim() || _global.memberGradeRule?.rule?.discount_value === '' || Number(_global.memberGradeRule?.rule?.discount_value ?? 0) &lt; 0 || ((_global.memberGradeRule?.rule?.discount_type ?? 'rate') === 'rate' &amp;&amp; Number(_global.memberGradeRule?.rule?.discount_value ?? 0) &gt; 100)}}">
+              <set-state target="global" memberGradeRule.error="$t:sirsoft-ecommerce.admin.member_grade.rule.invalid"/>
+            </when>
+            <else>
+              <sequence>
+                <emit-event event="sirsoft-ecommerce:member-grade-rule-save">
+                  <field name="data">
+                    <field name="index" value="{{_global.memberGradeRule?.index ?? -1}}"/>
+                    <field name="rule" value="{{ { ...(_global.memberGradeRule?.rule ?? {}), max_discount_amount: (Number(_global.memberGradeRule?.rule?.max_discount_amount ?? 0) &gt; 0 ? Number(_global.memberGradeRule?.rule?.max_discount_amount) : null) } }}"/>
+                  </field>
+                </emit-event>
+                <close-modal/>
+                <set-state target="global" :memberGradeRule="null"/>
+              </sequence>
+            </else>
+          </conditions>
+        </on>
+        $t:sirsoft-ecommerce.admin.member_grade.rule.apply
+      </button>
+    </footer>
+  </modal>
+</partial>

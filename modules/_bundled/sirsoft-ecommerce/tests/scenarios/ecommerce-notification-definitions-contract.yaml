@@ -30,6 +30,7 @@ effects:
   - new_definitions_have_channels_variables_recipients
   - database_templates_carry_ko_and_en_subject_and_body
   - sync_creates_active_database_templates_in_db   # 선언대로 켜진 템플릿 생성 — 운영진 개인결제 만료 알림만 꺼진 템플릿으로 생성
+  - sale_discount_note_sync_keeps_customized_templates
 
 test_files:
   - modules/_bundled/sirsoft-ecommerce/tests/Unit/Notifications/EcommerceNotificationDefinitionsTest.php

@@ -142,7 +142,7 @@
                         }
                     },
                     {
-                        "comment": "머리 줄 — 목록으로 · 제목 · 상태 뱃지 / 부제 / 기간 · 조회수",
+                        "comment": "머리 줄 — 목록으로 · 제목 · 상태 뱃지 · 기획전 할인 배지 / 부제 / 기간 · 조회수",
                         "id": "exhibition_header",
                         "type": "basic",
                         "name": "Div",
@@ -200,6 +200,28 @@
                                             "className": "shrink-0 max-w-32 truncate mt-1.5 px-2 py-0.5 rounded text-xs font-semibold {{exhibition?.data?.is_ended === true ? 'bg-gray-200 text-gray-700 dark:bg-gray-700 dark:text-gray-200' : 'bg-blue-600 text-white dark:bg-blue-500'}}"
                                         },
                                         "text": "{{exhibition?.data?.status_label}}"
+                                    },
+                                    {
+                                        "comment": "기획전 할인 배지 — 보는 사람에게 적용되는 할인율의 최댓값(묶음 덮어쓰기 포함). 할인이 꺼졌거나 기간 밖이면 서버가 null 을 줘 그리지 않는다",
+                                        "id": "exhibition_discount_badge",
+                                        "type": "basic",
+                                        "name": "Span",
+                                        "if": "{{Number(exhibition?.data?.discount_badge_rate ?? 0) > 0}}",
+                                        "props": {
+                                            "className": "shrink-0 mt-1.5 px-2 py-0.5 rounded text-xs font-semibold bg-red-600 text-white dark:bg-red-500 whitespace-nowrap"
+                                        },
+                                        "text": "$t:shop.exhibitions.discount_badge|rate={{exhibition?.data?.discount_badge_rate}}"
+                                    },
+                                    {
+                                        "comment": "정액 할인 줄의 최대 1개당 금액 — 율 배지와 따로 보인다",
+                                        "id": "exhibition_discount_badge_amount",
+                                        "type": "basic",
+                                        "name": "Span",
+                                        "if": "{{Number(exhibition?.data?.discount_badge_amount ?? 0) > 0}}",
+                                        "props": {
+                                            "className": "shrink-0 mt-1.5 px-2 py-0.5 rounded text-xs font-semibold bg-red-600 text-white dark:bg-red-500 whitespace-nowrap"
+                                        },
+                                        "text": "$t:shop.exhibitions.discount_badge_amount|amount={{exhibition?.data?.discount_badge_amount_formatted ?? ''}}"
                                     }
                                 ]
                             },

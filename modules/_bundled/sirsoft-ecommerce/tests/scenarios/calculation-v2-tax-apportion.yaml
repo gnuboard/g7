@@ -1,0 +1,33 @@
+feature: 계산 v2 — 남은 금액 비례 배분과 모든 공제 뒤 과세 확정
+
+description: |
+  v1 판 주문의 결과가 그대로인지(회귀 스냅숏)와 v2 의 배분·과세 확정을 잰다.
+  v2 주문 생성 매트릭스 불변식과 PG 과세·면세 분할 합계도 잰다.
+
+axes:
+  case:
+    - v1_recalc_matches_frozen_143_values
+    - apportion_by_remaining
+    - calculation_rules_by_version
+    - v2_create_matrix_keeps_invariants
+    - tax_columns_sum_to_payment_and_vat_is_line_sum
+    - points_beyond_products_reduce_shipping_taxable
+    - v2_equals_v1_without_grade_order_coupon_points
+    - pg_tax_split_v2
+
+effects:
+  - v1_recalc_matches_frozen_143_values
+  - sum_preserved_and_capped
+  - v1_v2_branch_values
+  - v2_create_matrix_keeps_invariants
+  - tax_columns_sum_to_payment_and_vat_is_line_sum
+  - points_beyond_products_reduce_shipping_taxable
+  - v2_equals_v1_without_grade_order_coupon_points
+  - pg_tax_split_v2
+
+test_files:
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Calculation/CalcV1RegressionSnapshotTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Unit/Services/Calculation/ApportionByRemainingTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Calculation/CalcV2CreateMatrixTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Calculation/TaxFinalizationV2Test.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Payment/PgTaxSplitV2Test.php

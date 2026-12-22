@@ -290,8 +290,7 @@
                                     "name": "Icon",
                                     "props": {
                                         "name": "triangle-exclamation",
-                                        "size": "sm",
-                                        "className": "gdpr:flex-shrink-0 gdpr:mt-0.5"
+                                        "className": "gdpr:text-xs gdpr:flex-shrink-0 gdpr:mt-1"
                                     }
                                 },
                                 {
@@ -374,8 +373,7 @@
                                             "name": "Icon",
                                             "props": {
                                                 "name": "triangle-exclamation",
-                                                "size": "sm",
-                                                "className": "gdpr:text-red-600 gdpr:dark:text-red-400 gdpr:flex-shrink-0 gdpr:mt-0.5"
+                                                "className": "gdpr:text-xs gdpr:text-red-600 gdpr:dark:text-red-400 gdpr:flex-shrink-0 gdpr:mt-1"
                                             }
                                         },
                                         {

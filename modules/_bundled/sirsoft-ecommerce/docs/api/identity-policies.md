@@ -81,6 +81,7 @@ _목록 응답: `data.data[]` 배열 항목의 필드._
 | applies_to | string | `self` | 적용 대상 사용자 (self: 일반 사용자 / admin: 관리자 / both: 모두) |
 | fail_mode | string | `block` | 인증 실패 시 동작 (block: 차단 / log_only: 기록만 남기고 통과) |
 | user_overrides | array | `[]` | 운영자가 선언 기본값에서 바꾼 칸 목록 (선언형 정책만 해당, 시더를 다시 돌려도 유지) |
+| checkpoint_registered | null | `null` | 범위(`scope`)가 `custom` 일 때 대상이 활성 확장이 선언한 확장 지점인지 (false 면 어디서도 강제되지 않음). `custom` 이 아니면 null |
 | created_at | string | `2026-08-06 10:15:36` | 생성 일시 |
 | updated_at | string | `2026-08-06 10:15:36` | 최종 수정 일시 |
 | abilities | object | `{"can_update":true,"can_delete":true}` | 현재 사용자가 이 리소스에 수행 가능한 작업 불리언 맵 (can_update, can_delete 등 — 권한 맵 기반) |
@@ -320,6 +321,7 @@ _단건 응답: 고친 정책 — 목록 행과 같은 필드._
 | 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.identity.policies.update`)이 없는 경우 |
 | 404 | Not Found | 정책이 없거나 이커머스 몫이 아닌 경우 |
 | 422 | Unprocessable Entity | 검증 실패 또는 선언형 정책에 고칠 수 있는 칸이 하나도 없는 경우 |
+| 500 | Internal Server Error | 처리 중 예기치 않은 예외가 난 경우 (`common.failed` — 「처리에 실패했습니다.」) |
 
 <!-- @generated:end -->
 
@@ -371,6 +373,7 @@ _이 엔드포인트는 `data` 를 반환하지 않습니다 (성공 메시지�
 | 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.identity.policies.update`)이 없거나, 모듈이 선언한 정책을 지우려는 경우 |
 | 404 | Not Found | 정책이 없거나 이커머스 몫이 아닌 경우 |
 | 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
+| 500 | Internal Server Error | 처리 중 예기치 않은 예외가 난 경우 (`common.failed` — 「처리에 실패했습니다.」) |
 
 <!-- @generated:end -->
 

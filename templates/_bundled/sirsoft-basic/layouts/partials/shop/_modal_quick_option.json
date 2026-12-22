@@ -36,7 +36,7 @@
                     "props": {
                         "className": "mt-1 text-sm text-gray-600 dark:text-gray-400"
                     },
-                    "text": "{{_global.quickOptionModal?.detail?.multi_currency_selling_price?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? _global.quickOptionModal?.detail?.selling_price_formatted ?? ''}}"
+                    "text": "{{(_global.quickOptionModal?.detail?.is_phone_inquiry !== true && typeof _global.quickOptionModal?.detail?.sale_price === 'number' && _global.quickOptionModal?.detail.sale_price < Number(_global.quickOptionModal?.detail?.base_price ?? _global.quickOptionModal?.detail?.selling_price ?? 0)) ? (_global.quickOptionModal?.detail?.multi_currency_sale_price?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? _global.quickOptionModal?.detail?.sale_price_formatted ?? '') : (_global.quickOptionModal?.detail?.multi_currency_selling_price?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? _global.quickOptionModal?.detail?.selling_price_formatted ?? '')}}"
                 }
             ]
         },
@@ -54,8 +54,7 @@
                     "name": "Icon",
                     "props": {
                         "name": "triangle-exclamation",
-                        "size": "sm",
-                        "className": "text-red-500 dark:text-red-400 mt-0.5 shrink-0"
+                        "className": "text-sm text-red-500 dark:text-red-400 shrink-0 mt-[3px]"
                     }
                 },
                 {
@@ -529,6 +528,17 @@
                 "className": "border-t border-gray-200 dark:border-gray-700 pt-4"
             },
             "children": [
+                {
+                    "comment": "판매가 할인 상품 — 합계는 할인 전 금액이다(상품 상세 구매 카드와 같은 안내)",
+                    "type": "basic",
+                    "name": "P",
+                    "if": "{{(_global.quickOptionModal?.detail?.is_phone_inquiry !== true && typeof _global.quickOptionModal?.detail?.sale_price === 'number' && _global.quickOptionModal?.detail.sale_price < Number(_global.quickOptionModal?.detail?.base_price ?? _global.quickOptionModal?.detail?.selling_price ?? 0))}}",
+                    "props": {
+                        "data-testid": "quick-option-sale-note",
+                        "className": "mb-2 text-xs text-red-700 dark:text-red-300"
+                    },
+                    "text": "$t:shop.sale.total_before_sale_note"
+                },
                 {
                     "type": "basic",
                     "name": "Div",

@@ -34,6 +34,7 @@ class CouponCollection extends BaseApiCollection
             'can_create' => 'sirsoft-ecommerce.promotion-coupon.create',
             'can_update' => 'sirsoft-ecommerce.promotion-coupon.update',
             'can_delete' => 'sirsoft-ecommerce.promotion-coupon.delete',
+            'can_auto_apply' => 'sirsoft-ecommerce.promotion-coupon.auto-apply',
         ];
     }
 

@@ -126,6 +126,9 @@ PG 플러그인의 닫힘 보고(close-report)가 이 토큰으로 주문 소유
 - 공통 화면에서 `/api/modules/<id>/` 를 부르는 데이터소스에는 `if` 가드와 함께 404 삼킴(`<error-handling><on-code code="404"><suppress/></on-code></error-handling>`)을 단다 — 활성 목록이 없는 옛 코어에서는 가드가 늘 참이라 꺼진 모듈로 요청이 나간다.
 - `?? true` 를 빼지 않는다 — 옛 코어(키 없음)에서 모든 메뉴가 사라진다. 컴포넌트 props 기본값도 `true` 로 둔다(레이아웃을 편집기로 고쳐 keep 으로 업데이트한 사이트에는 새 바인딩이 없다).
 - `seo-config.json` 의 `if` 는 늘 값이 있는 prop 을 대체로 붙인다 — 머리글 `{boardEnabled|maxVisibleBoards}`, 꼬리말 `{pageEnabled|copyrightText}`. props 가 `false` 면 빈 값이라 숨고, props 가 아예 없는(keep 된 옛 레이아웃) 경우에는 대체 prop 으로 넘어가 보인다(사이트명은 빈 값일 수 있어 대체로 쓰지 않는다). 상점 링크 `href` 는 섞인 패턴(`{shopBase}/products`) 대신 완성된 주소 prop `{shopProductsHref}` 하나를 쓴다 — 옛 코어(7.1.3 이하)의 봇 렌더는 섞인 attrs 패턴을 치환하지 못해 중괄호째 내보낸다.
+- 타임세일 시작 알림 메일(쇼핑몰 모듈)은 타임세일 화면의 진행 중 탭으로 보내고 단추 이름을 글로 적는다 — `shop.sale.notify_subscribed` 문구나 `layouts/shop/time_sales.g7.html` 의 취소 단추를 바꾸면 모듈 메일 문구(ko·en)와 ja 언어팩도 함께 바꾼다. 회귀 가드: `__tests__/layouts/sale-user-screens-notify-cart-confirm-statement.test.ts`.
+- `SaleCountdown` 을 쓰는 자리에는 `serverTime`(응답의 `server_time`)을 넘긴다 — 없으면 고객 기기 시계로 세어 세일 중에 「끝났다」고 보일 수 있다.
+- 판매가 할인 가격을 보이는 자리를 더하면 `seo-config.json` 의 `product_card_view` 도 맞춘다 — 검색봇 카드만 할인 전 가격으로 남는다.
 - 회귀 가드: `__tests__/layouts/standalone-module-guards.test.ts`(공통 화면 전수 + 라우트가 보장하지 않는 모듈 API 데이터소스 모집단), `routes-requires.test.ts`, `address-readonly-postcode.test.ts`.
 
 ## 4. 확장점
@@ -133,9 +136,9 @@ PG 플러그인의 닫힘 보고(close-report)가 이 토큰으로 주문 소유
 <!-- @generated:extension-points-summary START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
 | 확장점 | 수 | 상세 |
 |---|---|---|
-| 제공 컴포넌트 | 90개 | [제공 컴포넌트](docs/components.md#제공-컴포넌트) |
-| 레이아웃 | 250개 | [레이아웃 목록](docs/layouts.md#레이아웃-목록) |
-| 전용 핸들러 | 44개 | [템플릿 전용 핸들러](docs/handlers.md#템플릿-전용-핸들러) |
+| 제공 컴포넌트 | 92개 | [제공 컴포넌트](docs/components.md#제공-컴포넌트) |
+| 레이아웃 | 257개 | [레이아웃 목록](docs/layouts.md#레이아웃-목록) |
+| 전용 핸들러 | 46개 | [템플릿 전용 핸들러](docs/handlers.md#템플릿-전용-핸들러) |
 | 확장 오버라이드 | 3개 | [확장 오버라이드](docs/layouts.md#확장-오버라이드) |
 <!-- @generated:extension-points-summary END -->
 
@@ -174,6 +177,7 @@ PG 플러그인의 닫힘 보고(close-report)가 이 토큰으로 주문 소유
 - [ ] 사용자 화면(봇이 그리는 화면)의 반복(`data-each`) source 식은 `{{ }}` 로 감싼다 — 봇 화면은 `{{ }}` 식과 단순 점 경로만 읽어, 중괄호 없는 식은 봇 화면에서 행이 비어 나온다
 - [ ] manifest version 상향 시 `package.json` · `package-lock.json` 동기화 + CHANGELOG 기재
 - [ ] 레이아웃은 `.g7.html` 을 고치고 `php artisan layout:decompile <경로> --sync` 로 짝 `.json` 을 다시 굽는다 (짝을 굽지 않으면 화면에 반영되지 않음) — 빌드 없이 update 만, 신규 Tailwind 클래스는 빌드된 CSS 에 존재하는지 확인
+- [ ] 직접 쓴 `<table>` 에는 휴대폰용 카드를 붙인다 — `<responsive on="mobile" class-merge="table-cards"/>` 와 칸마다 머리글과 같은 `data-label`. DataGrid 의 `responsiveBreakpoint` 를 0 으로 두지 않는다 ([표를 휴대폰에서 카드로](../../../docs/frontend/semantic-classes.md#표를-휴대폰에서-카드로))
 - [ ] TSX/TS 변경 시 `--production` 재빌드 후 `dist/` 커밋 (sourceMappingURL 잔존 금지)
 - [ ] 다국어 키 추가 시 ko·en 동시 반영 + 번들 ja 언어팩 증분 동기화
 - [ ] 화면에서 다국어 값을 고를 때는 레이아웃 `$localized(x)` · 핸들러 `G7Core.locale.pick(x)`(요청 언어 → 사이트 기본 언어 → 영어, engine-v1.81.0). `?.ko ??` 고정 대체는 강제 검사가 막는다. 언어 이름은 대문자 코드가 아니라 언어팩 이름(`appConfig.localeNames`)으로 보인다(공개 #148)
@@ -235,9 +239,9 @@ PG 플러그인의 닫힘 보고(close-report)가 이 토큰으로 주문 소유
 | 종류 | 개수 | 위치 |
 |---|---|---|
 | PHPUnit | 0개 | — |
-| Vitest | 530개 | `vitest.config.ts` |
+| Vitest | 543개 | `vitest.config.ts` |
 | Playwright | 43개 | `tests/Playwright` |
-| 시나리오 매니페스트 | 290개 | `tests/scenarios` |
+| 시나리오 매니페스트 | 296개 | `tests/scenarios` |
 
 ```bash
 # Vitest (확장 디렉토리에서) (PowerShell)

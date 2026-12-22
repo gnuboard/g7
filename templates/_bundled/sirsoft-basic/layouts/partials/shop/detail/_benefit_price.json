@@ -1,0 +1,205 @@
+{
+    "comment": "상품 상세의 쿠폰 적용가·적립 예정·결제수단별·수량별 금액. 넓은 화면(_info_summary)과 좁은 화면(_price_mobile)이 같이 쓴다.\n     값은 전부 공개 상품 응답(`coupon_price`·`coupon_applied`·`points_earning`·`payment_prices`·`quantity_prices`)이고 화면은 계산하지 않는다.\n     모두 기본 옵션 1개만 사는 주문의 금액이다(수량별 줄은 그 수량). 옛 이커머스 응답에는 키가 없어 아무것도 그리지 않는다.",
+    "meta": {
+        "is_partial": true,
+        "description": "쿠폰 적용가·적립 예정·결제수단별·수량별 금액 (상품 상세)"
+    },
+    "id": "product_benefit_price",
+    "type": "basic",
+    "name": "Div",
+    "if": "{{!_computed.isPhoneInquiry && !_computed.gradeHidden && ((product.data?.coupon_discount_amount ?? 0) > 0 || (product.data?.points_earning ?? 0) > 0 || (product.data?.payment_prices ?? []).length > 0 || (product.data?.quantity_prices ?? []).length > 0)}}",
+    "props": {
+        "className": "mt-2 space-y-2"
+    },
+    "children": [
+        {
+            "comment": "쿠폰 적용가 — 가진 쿠폰과 자동 적용 쿠폰을 가장 유리하게 쓴 금액, 아래에 쓴 쿠폰을 한 줄씩",
+            "type": "basic",
+            "name": "Div",
+            "if": "{{(product.data?.coupon_discount_amount ?? 0) > 0}}",
+            "props": {
+                "data-testid": "product-coupon-price",
+                "className": "px-3 py-2 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-700/50"
+            },
+            "children": [
+                {
+                    "type": "basic",
+                    "name": "Div",
+                    "props": {
+                        "className": "flex flex-wrap items-baseline justify-between gap-2"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "props": {
+                                "className": "text-sm font-semibold text-gray-900 dark:text-white"
+                            },
+                            "text": "$t:shop.sale.coupon_price"
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "props": {
+                                "data-testid": "product-coupon-price-value",
+                                "className": "text-xl font-bold text-gray-900 dark:text-white"
+                            },
+                            "text": "{{product.data?.multi_currency_coupon_price?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? product.data?.coupon_price_formatted}}"
+                        }
+                    ]
+                },
+                {
+                    "type": "basic",
+                    "name": "Ul",
+                    "props": {
+                        "className": "mt-1 space-y-0.5"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Li",
+                            "iteration": {
+                                "source": "{{product.data?.coupon_applied ?? []}}",
+                                "item_var": "benefitCoupon"
+                            },
+                            "props": {
+                                "data-testid": "product-coupon-price-row",
+                                "className": "flex items-baseline justify-between gap-2 text-xs text-gray-700 dark:text-gray-300"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "props": {
+                                        "className": "flex min-w-0 items-start gap-1 min-w-0 wrap-anywhere"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Icon",
+                                            "props": {
+                                                "name": "{{benefitCoupon.target_type === 'shipping_fee' ? 'truck' : (benefitCoupon.target_type === 'order_amount' ? 'receipt' : 'tag')}}",
+                                                "className": "{{benefitCoupon.target_type === 'shipping_fee' ? 'shrink-0 text-xs mt-0.5 text-orange-600 dark:text-orange-400' : (benefitCoupon.target_type === 'order_amount' ? 'shrink-0 text-xs mt-0.5 text-blue-600 dark:text-blue-400' : 'shrink-0 text-xs mt-0.5 text-teal-600 dark:text-teal-400')}}"
+                                            }
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "props": {
+                                                "className": "min-w-0 wrap-anywhere"
+                                            },
+                                            "text": "{{benefitCoupon.name}}{{benefitCoupon.auto_applied ? ' (' + $t('shop.sale.coupon_applied_auto') + ')' : ''}}"
+                                        }
+                                    ]
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "props": {
+                                        "className": "shrink-0"
+                                    },
+                                    "text": "-{{benefitCoupon?.multi_currency_discount_amount?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? benefitCoupon?.discount_amount_formatted}}"
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "type": "basic",
+                    "name": "P",
+                    "props": {
+                        "className": "mt-1 text-xs text-gray-600 dark:text-gray-400"
+                    },
+                    "text": "$t:shop.sale.coupon_price_note"
+                }
+            ]
+        },
+        {
+            "comment": "적립 예정 — 가격과 따로 보인다. 비회원은 적립 대상이 아니라 0 이다",
+            "type": "basic",
+            "name": "Div",
+            "if": "{{(product.data?.points_earning ?? 0) > 0}}",
+            "props": {
+                "data-testid": "product-points-earning",
+                "className": "flex items-baseline justify-between gap-2 text-sm text-gray-700 dark:text-gray-300"
+            },
+            "children": [
+                {
+                    "type": "basic",
+                    "name": "Span",
+                    "text": "$t:shop.sale.points_earning"
+                },
+                {
+                    "type": "basic",
+                    "name": "Span",
+                    "props": {
+                        "className": "font-medium"
+                    },
+                    "text": "{{product.data?.points_earning_formatted}}"
+                }
+            ]
+        },
+        {
+            "comment": "결제수단 조건 할인 — 위 가격에는 들어 있지 않다",
+            "type": "basic",
+            "name": "Div",
+            "iteration": {
+                "source": "{{product.data?.payment_prices ?? []}}",
+                "item_var": "paymentPrice"
+            },
+            "props": {
+                "data-testid": "product-payment-price",
+                "className": "flex items-baseline justify-between gap-2 text-sm text-gray-700 dark:text-gray-300"
+            },
+            "children": [
+                {
+                    "type": "basic",
+                    "name": "Span",
+                    "props": {
+                        "className": "min-w-0 wrap-anywhere"
+                    },
+                    "text": "$t:shop.sale.payment_price|method={{paymentPrice.label}}"
+                },
+                {
+                    "type": "basic",
+                    "name": "Span",
+                    "props": {
+                        "className": "shrink-0 font-medium"
+                    },
+                    "text": "{{paymentPrice?.multi_currency_price?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? paymentPrice?.price_formatted}}"
+                }
+            ]
+        },
+        {
+            "comment": "최소 수량 조건 할인",
+            "type": "basic",
+            "name": "Div",
+            "iteration": {
+                "source": "{{product.data?.quantity_prices ?? []}}",
+                "item_var": "quantityPrice"
+            },
+            "props": {
+                "data-testid": "product-quantity-price",
+                "className": "flex items-baseline justify-between gap-2 text-sm text-gray-700 dark:text-gray-300"
+            },
+            "children": [
+                {
+                    "type": "basic",
+                    "name": "Span",
+                    "props": {
+                        "className": "shrink-0"
+                    },
+                    "text": "$t:shop.sale.quantity_price|count={{quantityPrice.quantity}}"
+                },
+                {
+                    "type": "basic",
+                    "name": "Span",
+                    "props": {
+                        "className": "min-w-0 text-right font-medium wrap-anywhere"
+                    },
+                    "text": "$t:shop.sale.quantity_price_value|unit={{quantityPrice?.multi_currency_unit_price?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? quantityPrice?.unit_price_formatted}}|total={{quantityPrice?.multi_currency_total?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? quantityPrice?.total_formatted}}"
+                }
+            ]
+        }
+    ]
+}

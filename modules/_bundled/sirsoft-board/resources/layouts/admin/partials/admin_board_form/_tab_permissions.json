@@ -56,7 +56,7 @@
             "if": "{{!!_local.form?.board_group_id && !!(_local.form?.board_groups ?? []).find(g => String(g.id) === String(_local.form?.board_group_id))}}",
             "props": {
                 "data-testid": "board-form-group-role-notice",
-                "className": "board-alert-info board:mb-4 board:text-xs board:items-start"
+                "className": "board-alert-info board:mb-4 board:text-xs"
             },
             "children": [
                 {
@@ -64,7 +64,7 @@
                     "name": "Icon",
                     "props": {
                         "name": "shield-halved",
-                        "className": "board:mt-0.5 board:shrink-0"
+                        "className": "board:mt-1 board:self-start board:shrink-0"
                     }
                 },
                 {

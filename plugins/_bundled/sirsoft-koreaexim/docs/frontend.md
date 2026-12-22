@@ -27,6 +27,10 @@
 | `plugin_settings` | `admin` | 화면 | `_admin_base` |
 <!-- @generated:layouts END -->
 
+### 안내 문구 앞 아이콘
+
+여러 줄이 될 수 있는 안내 줄의 아이콘은 `size` 대신 `koreaexim:text-*` 크기와 첫 줄 가운데 여백을 쓴다(`text-sm` 문구에 `text-xs` 아이콘이면 `mt-1`, `text-base` 아이콘이면 `mt-0.5`). 새 크기를 쓰면 `resources/css/g7-extension.generated.css` 를 변환기로 다시 만든 뒤 빌드한다. 전체 표는 `docs/rules/frontend-actions-binding.md` 「안내 문구 앞 아이콘」 에 있다.
+
 <!-- @intent START -->
 plugin_settings 하나에 상태·설정·알림·최근 이력과 전체 이력 탭을 담습니다. tab/status/trigger/date/page를 URL에서 읽고 필터 변경은 페이지를 1로 되돌립니다. 행 펼침 시 단건 API로 통화 상세를 가져옵니다.
 

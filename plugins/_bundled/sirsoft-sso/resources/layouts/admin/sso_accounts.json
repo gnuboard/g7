@@ -1188,6 +1188,11 @@
                                     {
                                         "type": "basic",
                                         "name": "Table",
+                                        "responsive": {
+                                            "mobile": {
+                                                "classMerge": "sso-table-cards"
+                                            }
+                                        },
                                         "props": {
                                             "className": "sso:w-full sso:text-xs"
                                         },
@@ -1267,6 +1272,7 @@
                                                                 "type": "basic",
                                                                 "name": "Td",
                                                                 "props": {
+                                                                    "data-label": "$t:sirsoft-sso.admin.accounts.csv.col.line",
                                                                     "className": "sso:py-1.5 sso:pr-3 sso-text-muted"
                                                                 },
                                                                 "text": "{{row.line}}"
@@ -1275,6 +1281,7 @@
                                                                 "type": "basic",
                                                                 "name": "Td",
                                                                 "props": {
+                                                                    "data-label": "$t:sirsoft-sso.admin.accounts.csv.col.email",
                                                                     "className": "sso:py-1.5 sso:pr-3 sso:text-gray-800 sso:dark:text-gray-200 sso:break-all sso-break-all"
                                                                 },
                                                                 "text": "{{row.email}}"
@@ -1283,6 +1290,7 @@
                                                                 "type": "basic",
                                                                 "name": "Td",
                                                                 "props": {
+                                                                    "data-label": "$t:sirsoft-sso.admin.accounts.csv.col.idp",
                                                                     "className": "sso:py-1.5 sso:pr-3 sso:text-gray-800 sso:dark:text-gray-200"
                                                                 },
                                                                 "text": "{{row.idp_key}}"
@@ -1291,6 +1299,7 @@
                                                                 "type": "basic",
                                                                 "name": "Td",
                                                                 "props": {
+                                                                    "data-label": "$t:sirsoft-sso.admin.accounts.csv.col.outcome",
                                                                     "className": "sso:py-1.5 sso:pr-3 {{row.outcome === 'error' || row.outcome === 'conflict' ? 'sso:text-red-700 sso:dark:text-red-300' : 'sso:text-gray-800 sso:dark:text-gray-200'}}"
                                                                 },
                                                                 "text": "{{$t('sirsoft-sso.admin.accounts.csv.outcomes.' + row.outcome)}}"
@@ -1299,6 +1308,7 @@
                                                                 "type": "basic",
                                                                 "name": "Td",
                                                                 "props": {
+                                                                    "data-label": "$t:sirsoft-sso.admin.accounts.csv.col.reason",
                                                                     "className": "sso:py-1.5 sso:pr-3 sso:text-gray-600 sso:dark:text-gray-300"
                                                                 },
                                                                 "text": "{{row.reason ? $t('sirsoft-sso.admin.accounts.csv.reasons.' + row.reason) : ''}}"

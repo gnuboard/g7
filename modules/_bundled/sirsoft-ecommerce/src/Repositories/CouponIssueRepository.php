@@ -2,12 +2,16 @@
 
 namespace Modules\Sirsoft\Ecommerce\Repositories;
 
+use App\Helpers\PermissionHelper;
 use App\Repositories\Concerns\PaginatesWithDeferredJoin;
 use App\Support\Query\PaginationLimits;
 use Carbon\Carbon;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Modules\Sirsoft\Ecommerce\Enums\CouponIssueRecordStatus;
+use Modules\Sirsoft\Ecommerce\Enums\CouponIssueSource;
+use Modules\Sirsoft\Ecommerce\Models\Coupon;
 use Modules\Sirsoft\Ecommerce\Models\CouponIssue;
 use Modules\Sirsoft\Ecommerce\Models\Product;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\CouponIssueRepositoryInterface;
@@ -143,7 +147,9 @@ class CouponIssueRepository implements CouponIssueRepositoryInterface
         // outer 에서도 지워 관계가 로드되지 않는다.
         $query = $this->model
             ->newQuery()
-            ->where('user_id', $userId);
+            ->where('user_id', $userId)
+            // 자동 적용 쿠폰은 쿠폰함에 나오지 않는다 (주문 생성 때 사용 완료로 남긴 기록 행)
+            ->where(fn ($q) => $q->whereNull('issue_source')->orWhere('issue_source', '!=', CouponIssueSource::AUTO_APPLY->value));
 
         // 상태별 필터링
         if ($status !== null) {
@@ -391,5 +397,76 @@ class CouponIssueRepository implements CouponIssueRepositoryInterface
     public function updateColumnsQuietlyByOrderId(int $orderId, array $values): int
     {
         return $this->model->newQuery()->where('order_id', $orderId)->toBase()->update($values);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function assignOrder(array $issueIds, int $orderId): int
+    {
+        if ($issueIds === []) {
+            return 0;
+        }
+
+        return CouponIssue::query()->whereIn('id', $issueIds)->update(['order_id' => $orderId]);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function getUserUsedCountsByCoupon(int $userId, array $couponIds): array
+    {
+        if ($couponIds === []) {
+            return [];
+        }
+
+        return $this->model
+            ->where('user_id', $userId)
+            ->whereIn('coupon_id', $couponIds)
+            ->whereNotNull('used_at')
+            ->groupBy('coupon_id')
+            ->selectRaw('coupon_id, COUNT(*) as used_count')
+            ->pluck('used_count', 'coupon_id')
+            ->map(fn ($count) => (int) $count)
+            ->all();
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function countIssuedBetween(\DateTimeInterface $from, \DateTimeInterface $to): int
+    {
+        return $this->couponScopedQuery()
+            ->where('issued_at', '>=', $from)
+            ->where('issued_at', '<', $to)
+            ->where('status', '!=', CouponIssueRecordStatus::CANCELLED->value)
+            ->count();
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function countUsedBetween(\DateTimeInterface $from, \DateTimeInterface $to): int
+    {
+        return $this->couponScopedQuery()
+            ->where('used_at', '>=', $from)
+            ->where('used_at', '<', $to)
+            ->where('status', CouponIssueRecordStatus::USED->value)
+            ->count();
+    }
+
+    /**
+     * 지금 관리자가 조회할 수 있는 쿠폰의 발급 내역 쿼리 (삭제한 쿠폰의 발급 내역도 센다).
+     *
+     * @return Builder 쿼리
+     */
+    private function couponScopedQuery(): Builder
+    {
+        $coupons = Coupon::withTrashed()->select('id');
+        $unscoped = $coupons->toSql();
+        PermissionHelper::applyPermissionScope($coupons, 'sirsoft-ecommerce.promotion-coupon.read');
+
+        // 범위가 전체면 쿠폰 표를 거치지 않는다
+        return $this->model->newQuery()->when($coupons->toSql() !== $unscoped, fn (Builder $q) => $q->whereIn('coupon_id', $coupons));
     }
 }

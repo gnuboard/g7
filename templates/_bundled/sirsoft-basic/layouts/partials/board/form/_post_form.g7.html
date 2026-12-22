@@ -4,7 +4,7 @@
     <!-- 전체 에러 메시지 박스 -->
     <div data-if="{{_local.errors &amp;&amp; (typeof _local.errors === 'string' || Object.keys(_local.errors).length > 0)}}" class="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-4 mb-6">
       <div class="flex items-start gap-3">
-        <icon name="triangle-exclamation" class="text-red-600 dark:text-red-400 mt-0.5" size="lg"/>
+        <icon name="triangle-exclamation" class="text-xl text-red-600 dark:text-red-400"/>
         <div class="flex-1">
           <h3 class="text-sm font-semibold text-red-800 dark:text-red-200 mb-2">$t:common.validation_errors</h3>
           <ul data-each="message in {{typeof _local.errors === 'string' ? [_local.errors] : Object.entries(_local.errors ?? {}).flatMap(([field, messages]) => Array.isArray(messages) ? messages : [messages])}}" class="list-disc list-inside space-y-1 text-sm text-red-700 dark:text-red-300">
@@ -30,7 +30,7 @@
     </div>
     <!-- 새 글을 쓰는 회원에게 이 게시판에서 보이는 이름을 미리 알린다 — 게시판마다 작성자 표시 이름의 종류(닉네임, 가린 이름 등)가 다를 수 있다. 서버가 보이는 이름을 준 경우에만 그린다(비회원, 수정 화면에는 없다). 종류 이름이 없으면 이름만 적는다 -->
     <div data-if="{{!route.id &amp;&amp; !!_global.currentUser?.uuid &amp;&amp; !!form_meta?.data?.author_display_name}}" data-ref="board_author_display_notice" class="flex items-start gap-2 p-3 bg-gray-50 dark:bg-gray-800/50 rounded-lg border border-gray-200 dark:border-gray-700 text-sm text-gray-700 dark:text-gray-300">
-      <icon name="user" size="sm" class="mt-0.5 shrink-0 text-muted"/>
+      <icon name="user" class="text-xs shrink-0 text-muted mt-1"/>
       <span class="min-w-0 wrap-anywhere">{{form_meta?.data?.author_display_kind_label ? $t('board.author_display.notice', { name: form_meta?.data?.author_display_name, kind: form_meta?.data?.author_display_kind_label }) : $t('board.author_display.notice_without_kind', { name: form_meta?.data?.author_display_name })}}</span>
     </div>
     <!-- 게시글 옵션 (공지사항/비밀글) — 공지는 게시판 관리 또는 공지 등록 권한, 비밀글은 게시판 비밀글 모드가 켜진 경우에만 카드가 생긴다 -->

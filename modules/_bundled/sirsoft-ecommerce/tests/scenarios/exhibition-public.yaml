@@ -17,6 +17,7 @@ coverage_strategy: pairwise
 axes:
   case:
     - list             # 목록 노출·순서·분류·대표 상품
+    - list_sale_price  # 대표 상품의 판매가 할인 후 가격
     - detail_404       # 보이지 않는 기획전 404
     - banner           # 상세 배너 PC·모바일 주소(모바일 없으면 PC 것)
     - sections         # 구역 모양·제외·이동 줄·더보기
@@ -36,6 +37,7 @@ exclusions:
 
 effects:
   - exhibition_public_list
+  - exhibition_public_list_sale_price
   - exhibition_public_visibility
   - exhibition_public_banner  # 상세 응답의 배너 PC·모바일 주소
   - exhibition_public_sections

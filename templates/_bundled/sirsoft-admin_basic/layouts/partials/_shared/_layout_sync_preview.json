@@ -223,7 +223,7 @@
                     "name": "Icon",
                     "props": {
                         "name": "exclamation-circle",
-                        "className": "text-red-600 dark:text-red-400 flex-shrink-0"
+                        "className": "text-red-600 dark:text-red-400 flex-shrink-0 self-start mt-[3px]"
                     }
                 },
                 {

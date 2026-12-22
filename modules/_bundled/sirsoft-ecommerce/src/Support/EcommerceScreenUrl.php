@@ -224,6 +224,31 @@ final class EcommerceScreenUrl
     }
 
     /**
+     * 마이페이지 내 회원등급 — `/mypage/grade`.
+     *
+     * @param  bool  $absolute  절대 URL 여부
+     * @return string 주소
+     */
+    public static function mypageGrade(bool $absolute = false): string
+    {
+        return self::make('mypage.grade', '/mypage/grade', [], $absolute);
+    }
+
+    /**
+     * 타임세일 전용 페이지 — 상점 주소 하위 `time-sales`. 세일을 주면 그 세일로 스크롤하는 조각을 붙인다.
+     *
+     * @param  int|null  $timeSaleId  세일 ID
+     * @param  bool  $absolute  절대 URL 여부
+     * @return string 주소
+     */
+    public static function timeSales(?int $timeSaleId = null, bool $absolute = false): string
+    {
+        $url = self::make('ecommerce.time-sales', ShopPathResolver::path('time-sales'), [], $absolute);
+
+        return $timeSaleId !== null ? $url.'#time-sale-'.$timeSaleId : $url;
+    }
+
+    /**
      * 쿠폰존 — 상점 주소 하위 `coupons`.
      *
      * @param  bool  $absolute  절대 URL 여부

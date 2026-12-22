@@ -12,7 +12,7 @@
     <!-- 선교환 안내 — 새 상품을 먼저 보내고 헌 상품은 기한까지 받는다(D1·D2). 기한은 재발송이 나간 뒤에 정해지므로 없을 때는 기한 없는 문장을 쓴다. 기한을 넘기면 지난 일수를 함께 띄운다.
 끝난 신청서(완료·미회수 완료)에는 세우지 않는다 — 처리가 끝났는데 「보내 주세요」 가 남으면 고객이 무엇을 더 해야 하는지 헷갈린다(Chrome 실측 A-5). -->
     <div data-if="{{claim.data?.claim?.is_advance_exchange === true &amp;&amp; claim.data?.claim?.is_final !== true}}" class="flex items-start gap-2 p-3 mb-4 rounded-lg bg-indigo-50 dark:bg-indigo-900/20 border border-indigo-200 dark:border-indigo-800">
-      <icon name="circle-info" class="text-base text-indigo-600 dark:text-indigo-400 flex-shrink-0"/>
+      <icon name="circle-info" class="text-base text-indigo-600 dark:text-indigo-400 flex-shrink-0 mt-0.5"/>
       <div class="min-w-0 space-y-1">
         <p data-if="{{!!claim.data?.claim?.collection_due_date_formatted}}" class="text-sm text-indigo-800 dark:text-indigo-200">$t:claim.detail.advance_exchange_notice|date={{claim.data?.claim?.collection_due_date_formatted ?? ''}}</p>
         <p data-if="{{!claim.data?.claim?.collection_due_date_formatted}}" class="text-sm text-indigo-800 dark:text-indigo-200">$t:claim.detail.advance_exchange_notice_no_due</p>

@@ -14,9 +14,11 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\HtmlString;
+use Modules\Sirsoft\Ecommerce\DTO\ConfirmContext;
 use Modules\Sirsoft\Ecommerce\DTO\ManualPaidEffectsReport;
 use Modules\Sirsoft\Ecommerce\DTO\ManualPaidOptions;
 use Modules\Sirsoft\Ecommerce\DTO\ManualPaidTransition;
+use Modules\Sirsoft\Ecommerce\Enums\ConfirmSource;
 use Modules\Sirsoft\Ecommerce\Enums\DeliveryMemoPresetEnum;
 use Modules\Sirsoft\Ecommerce\Enums\OrderStatusEnum;
 use Modules\Sirsoft\Ecommerce\Enums\PaymentMethodEnum;
@@ -25,7 +27,6 @@ use Modules\Sirsoft\Ecommerce\Exceptions\InsufficientStockException;
 use Modules\Sirsoft\Ecommerce\Exceptions\OrderEmailChannelUnavailableException;
 use Modules\Sirsoft\Ecommerce\Exceptions\OrderMileageDeductionException;
 use Modules\Sirsoft\Ecommerce\Exceptions\OrderModificationException;
-use Modules\Sirsoft\Ecommerce\Exceptions\OrderOptionNotConfirmableException;
 use Modules\Sirsoft\Ecommerce\Exceptions\OrderProcessingException;
 use Modules\Sirsoft\Ecommerce\Exceptions\ReactivationCouponConflictException;
 use Modules\Sirsoft\Ecommerce\Fields\OrderContactFields;
@@ -730,18 +731,77 @@ class OrderService
     /**
      * 주문상품 상태를 주문 상태에 맞춰 옮기고, 옮긴 전/후 내역을 돌려줍니다.
      *
-     * 전/후는 갱신 **전에** 읽어야 하므로 읽기와 쓰기를 이 한 곳에서 순서대로 부른다. 훅은
-     * 발행하지 않는다 — 호출부가 트랜잭션이 끝난 뒤 `fireOptionStatusSynced()` 로 낸다.
+     * 전/후는 갱신 **전에** 읽어야 하므로 읽기와 쓰기를 이 한 곳에서 순서대로 부른다. raw 로 옮긴 행의
+     * 훅은 발행하지 않는다 — 호출부가 트랜잭션이 끝난 뒤 `fireOptionStatusSynced()` 로 낸다. 배송완료·구매확정은
+     * 상품 단위 경로가 자기 훅을 내므로 그 행에는 `via_option_service => true` 를 붙여 `fireOptionStatusSynced()` 가 뺀다
+     * (배송 레코드 동기화 `syncShippingRecordState()` 는 송장 갱신 뒤에 모든 행에 다시 적용한다).
      *
      * @param  array<int, int>  $ids  주문 ID 배열
      * @param  string  $status  목표 상태 값
-     * @return array<int, array{order_option_id: int, order_id: int, previous: string, new: string}> 상품별 전이 내역
+     * @return array<int, array{order_option_id: int, order_id: int, previous: string, new: string, via_option_service?: bool}> 상품별 전이 내역
      */
     private function syncOptionStatus(array $ids, string $status): array
     {
         $changes = $this->repository->collectOptionStatusSyncChanges($ids, $status);
 
+        // 배송완료·구매확정은 raw update 대신 상품 단위 경로(changeStatusWithQuantity 전량)로 옮긴다.
+        // 그래야 delivered_at·confirmed_at 기록과 order_option.after_status_change(배송완료 즉시 적립)·
+        // order-option.after_confirm(source admin) 발화가 상품 단위 경로와 같아진다. 이미 목표 상태인 행은
+        // $changes 에 없으므로 건드리지 않는다 — 고객·자동 확정 행의 confirm_source·confirmed_at 이 보존된다.
+        $target = OrderStatusEnum::tryFrom($status);
+        if (in_array($target, [OrderStatusEnum::DELIVERED, OrderStatusEnum::CONFIRMED], true)) {
+            return $this->syncOptionStatusThroughOptionService($changes, $target);
+        }
+
         $this->repository->bulkUpdateOptionStatus($ids, $status);
+
+        return $changes;
+    }
+
+    /**
+     * 배송완료·구매확정 동기화를 주문상품마다 상품 단위 상태 변경으로 처리합니다.
+     *
+     * 상품 단위 전이 규칙상 갈 수 없는 행(예: 이미 확정된 행을 배송완료로)은 종전 raw 동기화와 같게 상태만 옮긴다.
+     * 상품 단위 경로를 지난 행은 자기 훅(after_status_change)으로 활동 로그가 남으므로 `via_option_service` 표시를 붙여
+     * 호출부의 `order_option.after_sync_status` 에 다시 싣지 않게 한다.
+     *
+     * @param  array<int, array{order_option_id: int, order_id: int, previous: string, new: string}>  $changes  상품별 전이 내역
+     * @param  OrderStatusEnum  $target  목표 상태 (배송완료·구매확정)
+     * @return array<int, array{order_option_id: int, order_id: int, previous: string, new: string, via_option_service?: bool}> 상품별 전이 내역
+     */
+    private function syncOptionStatusThroughOptionService(array $changes, OrderStatusEnum $target): array
+    {
+        if ($changes === []) {
+            return [];
+        }
+
+        $optionService = app(OrderOptionService::class);
+        $options = $this->orderOptions()->findByIdsKeyed(array_column($changes, 'order_option_id'));
+        $rawOptionIds = [];
+
+        foreach ($changes as $index => $change) {
+            $option = $options->get((int) $change['order_option_id']);
+            if ($option === null) {
+                continue;
+            }
+
+            $current = $option->option_status instanceof OrderStatusEnum
+                ? $option->option_status
+                : OrderStatusEnum::tryFrom((string) $option->option_status);
+
+            if ($current instanceof OrderStatusEnum && ! $current->canTransitionTo($target)) {
+                $rawOptionIds[] = (int) $change['order_option_id'];
+
+                continue;
+            }
+
+            $optionService->changeStatusWithQuantity($option, $target, (int) $option->quantity);
+            $changes[$index]['via_option_service'] = true;
+        }
+
+        if ($rawOptionIds !== []) {
+            $this->orderOptions()->bulkSyncStatusByIds($rawOptionIds, $target->value);
+        }
 
         return $changes;
     }
@@ -758,6 +818,8 @@ class OrderService
      */
     private function fireOptionStatusSynced(array $changes): void
     {
+        // 상품 단위 경로(changeStatusWithQuantity)로 옮긴 행은 자기 훅이 이미 활동 로그를 남겼다
+        $changes = array_values(array_filter($changes, fn (array $change): bool => ! ($change['via_option_service'] ?? false)));
         if ($changes === []) {
             return;
         }
@@ -972,7 +1034,8 @@ class OrderService
 
         // 재고 재차감과 상태 변경을 동일 트랜잭션으로 묶는다 (부족 시 롤백으로 상태 변경 차단)
         $manualPaidReports = [];
-        $updatedCount = DB::transaction(function () use ($ids, $status, $snapshots, $options, &$manualPaidReports) {
+        $syncedOptionChanges = [];
+        $updatedCount = DB::transaction(function () use ($ids, $status, $snapshots, $options, &$manualPaidReports, &$syncedOptionChanges) {
             // 결제 전 → 판매, 취소 → 판매(재활성)는 세 항목과 재활성 복원 (Q13·Q14·Q26).
             // 이 경로에는 옵션 동기화가 없어, 재활성 복원이 되살리지 않으면 상품 행은 취소로 남는다.
             $manualPaidReports = $this->applyManualPaidEffectsForBulk($snapshots, $status, $options, 'bulk_update_status');
@@ -980,8 +1043,16 @@ class OrderService
             // 클레임 코스 → 판매상태 복귀 전이 주문에 대해 재고 재차감 (부족 시 예외 → 롤백)
             $this->redeductReactivatedOrders($snapshots, $status);
 
+            // 배송완료·구매확정 일괄 변경은 주문상품도 함께 옮긴다 (이 경로만 옵션 동기화가 없어
+            // 상품이 이전 상태로 남고 시각도 비었다)
+            if (in_array($status, [OrderStatusEnum::DELIVERED->value, OrderStatusEnum::CONFIRMED->value], true)) {
+                $syncedOptionChanges = $this->syncOptionStatus($ids, $status);
+            }
+
             return $this->repository->bulkUpdateStatus($ids, $status);
         });
+
+        $this->fireOptionStatusSynced($syncedOptionChanges);
 
         // after 훅 (스냅샷 전달)
         HookManager::doAction('sirsoft-ecommerce.order.after_bulk_status_update', $ids, $updatedCount, $snapshots);
@@ -1453,105 +1524,19 @@ class OrderService
      *
      * @param  Order  $order  주문 모델
      * @param  OrderOption  $option  주문 옵션 모델
+     * @param  ConfirmContext|null  $context  확정 문맥 (없으면 로그인 여부로 고객·비회원)
      * @return OrderOption 갱신된 옵션 모델
      */
-    public function confirmOption(Order $order, OrderOption $option): OrderOption
+    public function confirmOption(Order $order, OrderOption $option, ?ConfirmContext $context = null): OrderOption
     {
-        // 상태 게이트를 서비스 자체에 내장한다 — 호출자(회원 FormRequest / 비회원 컨트롤러 / 훅)와
-        // 무관하게 동일 강도로 강제한다. FormRequest 검사는 UI 조기 피드백용으로 유지되지만,
-        // 그 경로를 우회하는 호출이 이미 확정된/확정 불가 상태의 옵션을 재확정하는 것을 막는다.
-        if ($option->option_status === OrderStatusEnum::CONFIRMED) {
-            throw new OrderOptionNotConfirmableException('order_option_already_confirmed');
-        }
-
-        $confirmableStatuses = module_setting(
-            'sirsoft-ecommerce',
-            'order_settings.confirmable_statuses',
-            ['shipping', 'delivered']
+        // 본문은 구매확정 단일 경로(PurchaseConfirmationService)로 옮겼다 — 회원·비회원 컨트롤러는 그대로다.
+        // 문맥이 없으면 로그인 여부로 고객·비회원을 가른다.
+        $context ??= new ConfirmContext(
+            Auth::check() ? ConfirmSource::USER : ConfirmSource::GUEST,
+            Auth::id() !== null ? (int) Auth::id() : null,
         );
 
-        if (! in_array($option->option_status->value, $confirmableStatuses, true)) {
-            throw new OrderOptionNotConfirmableException('order_option_not_confirmable');
-        }
-
-        $previousStatus = $order->order_status?->value;
-        $purchaseConfirmed = false;
-
-        // 변경 전 상품 속성 — 구매확정 줄의 "변경 전 → 변경 후" 표가 읽는 근거다(§7-1 D).
-        $confirmSnapshot = $option->toArray();
-
-        $result = DB::transaction(function () use ($order, $option, $previousStatus, $confirmSnapshot, &$purchaseConfirmed) {
-            HookManager::doAction('sirsoft-ecommerce.order-option.before_confirm', $order, $option);
-
-            $option->update([
-                'option_status' => OrderStatusEnum::CONFIRMED,
-                'confirmed_at' => now(),
-            ]);
-
-            // 배송 기록도 배송완료로 올린다(Q9) — 관리자 일괄 변경과 같은 대응표·같은 시각(확정 시각). 배송중에서
-            // 바로 확정한 상품이 회원 주문 상세 「배송 현황」 에 배송중으로 남지 않게 한다.
-            $this->syncShippingRecordState(
-                [['order_option_id' => $option->id, 'order_id' => $order->id, 'previous' => '', 'new' => OrderStatusEnum::CONFIRMED->value]],
-                OrderStatusEnum::CONFIRMED->value
-            );
-
-            // 모든 비취소 옵션이 확정되면 주문도 CONFIRMED로 전환
-            // 취소 옵션 제외 집합은 OrderStatusEnum::syncExcludedValues() SSoT 를 따른다.
-            $hasUnconfirmed = $order->options()
-                ->whereNotIn('option_status', array_merge(
-                    OrderStatusEnum::syncExcludedValues(),
-                    [OrderStatusEnum::CONFIRMED->value],
-                ))
-                ->exists();
-
-            $orderTransitioned = false;
-            if (! $hasUnconfirmed) {
-                $orderUpdate = ['order_status' => OrderStatusEnum::CONFIRMED];
-                // 멱등: 최초 확정 시점을 보존한다 (OrderOptionService::transitionOrderStatus 와 대칭).
-                // 재확정 시 confirmed_at 을 덮어쓰면 구매확정 훅이 중복 발화하고 확정 시점이 소실된다.
-                $purchaseConfirmed = $order->confirmed_at === null;
-                if ($purchaseConfirmed) {
-                    $orderUpdate['confirmed_at'] = now();
-                }
-                $order->update($orderUpdate);
-                $orderTransitioned = true;
-            }
-
-            // 마일리지 적립용 훅 (유지) — 별개 훅
-            // 변경 전 상품 속성 — 구매확정 줄에 "변경 전 → 변경 후" 표를 세우는 근거다(§7-1 D).
-            HookManager::doAction('sirsoft-ecommerce.order-option.after_confirm', $order, $option, $confirmSnapshot ?? null);
-
-            // 주문 전체가 CONFIRMED 로 전이된 경우 구매확정 알림 발화 (A36/D10).
-            // 목표 상태(CONFIRMED)를 스칼라로 명시 전달 — 큐 지연 재로드 오매핑 방지 (N1).
-            if ($orderTransitioned && $previousStatus !== OrderStatusEnum::CONFIRMED->value) {
-                HookManager::doAction(
-                    'sirsoft-ecommerce.order.after_status_change',
-                    $order->fresh(),
-                    $previousStatus,
-                    OrderStatusEnum::CONFIRMED->value
-                );
-
-                // 파생 전이 이력 — 상품 확정에서 따라온 주문 확정을 활동 로그에 전/후와 함께
-                // 남긴다 (OrderOptionService::transitionOrderStatus 와 같은 축).
-                HookManager::doAction(
-                    'sirsoft-ecommerce.order.after_status_sync',
-                    $order->fresh(),
-                    $previousStatus,
-                    OrderStatusEnum::CONFIRMED->value
-                );
-            }
-
-            return $option->fresh();
-        });
-
-        // 구매확정 훅 — order.confirmed_at 이 최초로 세팅된 순간에만 1회 발화(멱등).
-        // 커밋 이후에 발화한다: 큐 리스너(PurgeCashReceiptIdentifierListener)가 확정 전 상태를
-        // 읽지 않도록 하고, 리스너 실패가 구매확정 트랜잭션을 롤백시키지 않게 한다.
-        if ($purchaseConfirmed) {
-            HookManager::doAction('sirsoft-ecommerce.order.after_purchase_confirmed', $order->fresh());
-        }
-
-        return $result;
+        return app(PurchaseConfirmationService::class)->confirm($order, $option, $context);
     }
 
     /**

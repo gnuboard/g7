@@ -138,7 +138,7 @@
                                         "name": "Icon",
                                         "props": {
                                             "name": "circle-info",
-                                            "className": "verificationkginicis:text-xl verificationkginicis:leading-none verificationkginicis:text-blue-600 verificationkginicis:dark:text-blue-400 verificationkginicis:flex-shrink-0 verificationkginicis:mt-0.5"
+                                            "className": "verificationkginicis:text-base verificationkginicis:text-blue-600 verificationkginicis:dark:text-blue-400 verificationkginicis:flex-shrink-0"
                                         }
                                     },
                                     {
@@ -185,7 +185,7 @@
                                         "name": "Icon",
                                         "props": {
                                             "name": "triangle-exclamation",
-                                            "className": "verificationkginicis:text-xl verificationkginicis:leading-none verificationkginicis:text-red-600 verificationkginicis:dark:text-red-400 verificationkginicis:flex-shrink-0 verificationkginicis:mt-0.5"
+                                            "className": "verificationkginicis:text-xl verificationkginicis:text-red-600 verificationkginicis:dark:text-red-400 verificationkginicis:flex-shrink-0"
                                         }
                                     },
                                     {
@@ -307,7 +307,7 @@
                                         "name": "Icon",
                                         "props": {
                                             "name": "triangle-exclamation",
-                                            "className": "verificationkginicis:text-xl verificationkginicis:leading-none verificationkginicis:text-amber-600 verificationkginicis:dark:text-amber-400 verificationkginicis:flex-shrink-0 verificationkginicis:mt-0.5"
+                                            "className": "verificationkginicis:text-xl verificationkginicis:text-amber-600 verificationkginicis:dark:text-amber-400 verificationkginicis:flex-shrink-0"
                                         }
                                     },
                                     {

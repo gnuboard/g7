@@ -23,6 +23,9 @@ use Modules\Sirsoft\Ecommerce\Models\CouponIssue;
 use Modules\Sirsoft\Ecommerce\Models\Product;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\CouponIssueRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\CouponRepositoryInterface;
+use Modules\Sirsoft\Ecommerce\Services\Calculation\CouponRules;
+use Modules\Sirsoft\Ecommerce\Support\BaseMoney;
+use Modules\Sirsoft\Ecommerce\Support\CouponScopeSummary;
 
 /**
  * 사용자 쿠폰 서비스
@@ -41,12 +44,14 @@ class UserCouponService
      * @param  CouponRepositoryInterface  $couponRepository  쿠폰 저장소
      * @param  CurrencyConversionService  $currencyConverter  통화 환산 서비스(선택 통화 표시값)
      * @param  UserRepositoryInterface  $userRepository  회원 저장소(직접 발급 대상 탈퇴 판정)
+     * @param  MemberGradeService  $memberGradeService  회원등급 서비스(대상 등급 쿠폰 다운로드 자격 판정)
      */
     public function __construct(
         protected CouponIssueRepositoryInterface $couponIssueRepository,
         protected CouponRepositoryInterface $couponRepository,
         protected CurrencyConversionService $currencyConverter,
-        protected UserRepositoryInterface $userRepository
+        protected UserRepositoryInterface $userRepository,
+        protected MemberGradeService $memberGradeService,
     ) {}
 
     /**
@@ -237,32 +242,8 @@ class UserCouponService
      */
     public function isCouponApplicableToProduct(Coupon $coupon, int $productId, array $productCategoryIds): bool
     {
-        $targetScope = $coupon->target_scope?->value ?? 'all';
-
-        if ($targetScope === 'all') {
-            return true;
-        }
-
-        if ($targetScope === 'products') {
-            $includedIds = $coupon->includedProducts?->pluck('id')->toArray() ?? [];
-            $excludedIds = $coupon->excludedProducts?->pluck('id')->toArray() ?? [];
-
-            return in_array($productId, $includedIds) && ! in_array($productId, $excludedIds);
-        }
-
-        if ($targetScope === 'categories') {
-            if (empty($productCategoryIds)) {
-                return false;
-            }
-
-            $includedCatIds = $coupon->includedCategories?->pluck('id')->toArray() ?? [];
-            $excludedCatIds = $coupon->excludedCategories?->pluck('id')->toArray() ?? [];
-
-            return ! empty(array_intersect($productCategoryIds, $includedCatIds))
-                && empty(array_intersect($productCategoryIds, $excludedCatIds));
-        }
-
-        return false;
+        // 주문 계산기와 같은 규칙 — 목록에 보인 쿠폰이 계산에서 빠지거나 그 반대가 되지 않게 한다
+        return app(CouponRules::class)->coversProduct($coupon, $productId, array_map('intval', $productCategoryIds));
     }
 
     /**
@@ -299,7 +280,7 @@ class UserCouponService
     {
         HookManager::doAction('sirsoft-ecommerce.user_coupon.before_downloadable_list', $userId);
 
-        $coupons = $this->couponRepository->getDownloadableCoupons($perPage);
+        $coupons = $this->couponRepository->getDownloadableCoupons($perPage, $this->viewerGradeId($userId));
 
         // 각 쿠폰에 사용자별 다운로드 정보 추가
         $coupons->getCollection()->transform(fn (Coupon $coupon) => $this->decorateDownloadableCoupon($coupon, $userId));
@@ -314,7 +295,7 @@ class UserCouponService
     /**
      * 비로그인 방문자도 볼 수 있는 쿠폰존 목록을 조회합니다.
      *
-     * 회원용 목록과 같은 쿠폰·같은 정렬이다. 로그인한 회원이 부르면(토큰이 있으면) 받은 여부를 함께 채우고, 비로그인이면 채우지 않는다
+     * 회원용 목록과 같은 쿠폰·같은 정렬이다(대상 등급이 정해진 쿠폰은 그 등급 회원에게만 보인다). 로그인한 회원이 부르면(토큰이 있으면) 받은 여부를 함께 채우고, 비로그인이면 채우지 않는다
      * (응답은 허용 목록 리소스가 정한다). 쿠폰존 화면이 로그인 확인 전후로 주소를 바꾸지 않게 한 주소로 둘 다 답한다.
      *
      * @param  int  $perPage  페이지당 항목 수
@@ -325,7 +306,7 @@ class UserCouponService
     {
         HookManager::doAction('sirsoft-ecommerce.user_coupon.before_public_downloadable_list', $perPage);
 
-        $coupons = $this->couponRepository->getDownloadableCoupons($perPage);
+        $coupons = $this->couponRepository->getDownloadableCoupons($perPage, $this->viewerGradeId($userId));
         $coupons->getCollection()->transform(fn (Coupon $coupon) => $this->decorateDownloadableCoupon($coupon, $userId));
 
         $coupons = HookManager::applyFilters('sirsoft-ecommerce.user_coupon.filter_public_downloadable_result', $coupons);
@@ -359,14 +340,20 @@ class UserCouponService
         // 주문서 쿠폰 받기 창이 읽는다(없으면 다른 통화로 보는 회원에게도 기본 통화 숫자 + 「원」, 7.1.1).
         $coupon->multi_currency_benefit_formatted = $coupon->buildMultiCurrencyBenefitFormatted($this->currencyConverter);
         $coupon->multi_currency_discount_value = $coupon->discount_type === CouponDiscountType::FIXED
-            ? $this->currencyConverter->convertToMultiCurrency((int) ($coupon->discount_value ?? 0))
+            ? $this->currencyConverter->convertToMultiCurrency(BaseMoney::tidy($coupon->discount_value ?? 0))
             : null;
         $coupon->multi_currency_min_order_amount = ($coupon->min_order_amount ?? 0) > 0
-            ? $this->currencyConverter->convertToMultiCurrency((int) $coupon->min_order_amount)
+            ? $this->currencyConverter->convertToMultiCurrency(BaseMoney::tidy($coupon->min_order_amount))
             : null;
         $coupon->multi_currency_discount_max_amount = ($coupon->discount_max_amount ?? 0) > 0
-            ? $this->currencyConverter->convertToMultiCurrency((int) $coupon->discount_max_amount)
+            ? $this->currencyConverter->convertToMultiCurrency(BaseMoney::tidy($coupon->discount_max_amount))
             : null;
+        // 누가·무엇에 쓰는 쿠폰인지 — 등급 전용 쿠폰의 등급 이름과 적용 상품·분류
+        $coupon->target_grade_names = $this->memberGradeService->namesOf($coupon->target_grade_ids);
+        $coupon->target_grade_badges = $this->memberGradeService->badgesOf($coupon->target_grade_ids);
+        foreach (CouponScopeSummary::of($coupon) as $key => $value) {
+            $coupon->setAttribute($key, $value);
+        }
         $coupon->remaining_quantity = $coupon->total_quantity !== null
             ? max(0, $coupon->total_quantity - $coupon->issued_count)
             : null;
@@ -397,6 +384,7 @@ class UserCouponService
             // 다운로드 경로 전용 게이트(발급 방법/조건/유효기간) — getDownloadableCoupons 목록 조건과 대칭.
             // assertIssuable 은 관리자 직접발급(CouponService::issueDirectly)과 공유하므로 여기에 두지 않는다.
             $this->assertDownloadable($coupon);
+            $this->assertGradeEligible($coupon, $userId);
 
             // 발급 가능 조건 + per_user_limit 검증 (위반 시 사유별 예외)
             $this->assertIssuable($coupon);
@@ -428,7 +416,7 @@ class UserCouponService
     {
         $takeAll = $couponIds === null;
         if ($takeAll) {
-            $couponIds = $this->couponRepository->getDownloadableCoupons()->pluck('id')->all();
+            $couponIds = $this->couponRepository->getDownloadableCoupons(null, $this->viewerGradeId($userId))->pluck('id')->all();
         }
 
         $couponIds = array_values(array_unique(array_map('intval', $couponIds)));
@@ -502,6 +490,44 @@ class UserCouponService
 
         if ($coupon->valid_to !== null && $coupon->valid_to->isPast()) {
             throw new CouponNotIssuableException('expired');
+        }
+    }
+
+    /**
+     * 받기 목록을 거를 회원 등급 ID 를 반환합니다 — 받기 검사({@see assertGradeEligible()})와 같은 등급이다.
+     *
+     * @param  int|null  $userId  회원 ID (비로그인이면 null)
+     * @return int|null 등급 ID (비회원·등급 없음 null)
+     */
+    public function viewerGradeId(?int $userId): ?int
+    {
+        $gradeId = $this->memberGradeService->gradeOf($userId)?->id;
+
+        return $gradeId !== null ? (int) $gradeId : null;
+    }
+
+    /**
+     * 대상 등급(`target_grade_ids`)이 지정된 쿠폰은 그 등급 회원만 받습니다.
+     *
+     * 비어 있으면(null·빈 배열) 모든 회원이 받는다. 주문에서 쓰는 판정(`OrderCalculationService::couponAudienceMatches`)과
+     * 같은 기준 — 회원의 지금 등급(`MemberGradeService::gradeOf`)이 목록에 있어야 한다.
+     *
+     * @param  Coupon  $coupon  다운로드 대상 쿠폰
+     * @param  int  $userId  회원 ID
+     * @return void 반환값 없음
+     *
+     * @throws CouponNotIssuableException 대상 등급이 아닐 때
+     */
+    public function assertGradeEligible(Coupon $coupon, int $userId): void
+    {
+        $gradeIds = $coupon->target_grade_ids;
+        if (! is_array($gradeIds) || $gradeIds === []) {
+            return;
+        }
+
+        $gradeId = $this->memberGradeService->gradeOf($userId)?->id;
+        if ($gradeId === null || ! in_array((int) $gradeId, array_map('intval', $gradeIds), true)) {
+            throw new CouponNotIssuableException('grade_not_eligible');
         }
     }
 
@@ -715,7 +741,7 @@ class UserCouponService
      */
     public function getProductDownloadableCoupons(int $productId, ?int $userId = null): array
     {
-        $coupons = $this->couponRepository->getDownloadableCoupons(null);
+        $coupons = $this->couponRepository->getDownloadableCoupons(null, $this->viewerGradeId($userId));
 
         // 상품 적용 범위 필터링
         $product = Product::with('categories:id')->find($productId);
@@ -733,13 +759,25 @@ class UserCouponService
                 'benefit_formatted' => $coupon->benefit_formatted,
                 // 선택 통화별 베네핏 포맷 맵(D4 — 상세 쿠폰 칩 KRW 고정 해소). 정률 %는 통화 무관.
                 'multi_currency_benefit_formatted' => $coupon->buildMultiCurrencyBenefitFormatted($this->currencyConverter),
+                // 할인 형태·최대 할인액·등급 전용 — 쿠폰 받기 창이 쿠폰존 카드와 같은 모양으로 가른다
+                'discount_type' => $coupon->discount_type?->value,
+                'discount_value' => $coupon->discount_value,
+                'multi_currency_discount_value' => $coupon->discount_type === CouponDiscountType::FIXED
+                    ? $this->currencyConverter->convertToMultiCurrency(BaseMoney::tidy($coupon->discount_value ?? 0))
+                    : null,
+                'discount_max_amount' => $coupon->discount_max_amount,
+                'multi_currency_discount_max_amount' => ($coupon->discount_max_amount ?? 0) > 0
+                    ? $this->currencyConverter->convertToMultiCurrency(BaseMoney::tidy($coupon->discount_max_amount))
+                    : null,
+                'target_grade_names' => $this->memberGradeService->namesOf($coupon->target_grade_ids),
+                'target_grade_badges' => $this->memberGradeService->badgesOf($coupon->target_grade_ids),
                 'target_type' => $coupon->target_type?->value,
                 'target_type_short_label' => $coupon->target_type?->shortLabel(),
                 'valid_period_formatted' => $coupon->valid_period_formatted,
                 'min_order_amount' => $coupon->min_order_amount,
                 'min_order_amount_formatted' => ecommerce_format_price($coupon->min_order_amount ?? 0),
                 'multi_currency_min_order_amount' => ($coupon->min_order_amount ?? 0) > 0
-                    ? $this->currencyConverter->convertToMultiCurrency((int) $coupon->min_order_amount)
+                    ? $this->currencyConverter->convertToMultiCurrency(BaseMoney::tidy($coupon->min_order_amount))
                     : null,
                 'total_quantity' => $coupon->total_quantity,
                 'remaining_quantity' => $coupon->total_quantity !== null

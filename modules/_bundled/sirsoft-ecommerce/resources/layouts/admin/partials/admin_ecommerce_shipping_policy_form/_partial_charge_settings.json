@@ -392,6 +392,13 @@
                             "type": "basic",
                             "name": "Div",
                             "if": "{{(_computed.activeCountrySetting?.ranges?.tiers ?? []).length > 0}}",
+                            "responsive": {
+                                "mobile": {
+                                    "props": {
+                                        "className": "ecommerce:w-full"
+                                    }
+                                }
+                            },
                             "props": {
                                 "className": "ecommerce-table-container"
                             },
@@ -399,6 +406,11 @@
                                 {
                                     "type": "basic",
                                     "name": "Table",
+                                    "responsive": {
+                                        "mobile": {
+                                            "classMerge": "ecommerce-table-cards"
+                                        }
+                                    },
                                     "props": {
                                         "className": "ecommerce:table ecommerce-table"
                                     },
@@ -454,6 +466,9 @@
                                                         {
                                                             "type": "basic",
                                                             "name": "Td",
+                                                            "props": {
+                                                                "data-label": "{{$t('sirsoft-ecommerce.admin.shipping_policy.form.range_min') + (_computed.rangeUnitLabel ? ' (' + _computed.rangeUnitLabel + ')' : '')}}"
+                                                            },
                                                             "children": [
                                                                 {
                                                                     "comment": "구간 시작값 — 나라 번호와 줄 번호를 **둘 다** 넘긴다(배열 안 배열이다). 빈 칸은 0 으로 굳힌다.",
@@ -484,6 +499,9 @@
                                                         {
                                                             "type": "basic",
                                                             "name": "Td",
+                                                            "props": {
+                                                                "data-label": "{{$t('sirsoft-ecommerce.admin.shipping_policy.form.range_max') + (_computed.rangeUnitLabel ? ' (' + _computed.rangeUnitLabel + ')' : '')}}"
+                                                            },
                                                             "children": [
                                                                 {
                                                                     "type": "basic",
@@ -527,6 +545,9 @@
                                                         {
                                                             "type": "basic",
                                                             "name": "Td",
+                                                            "props": {
+                                                                "data-label": "$t:sirsoft-ecommerce.admin.shipping_policy.form.range_fee"
+                                                            },
                                                             "children": [
                                                                 {
                                                                     "type": "basic",

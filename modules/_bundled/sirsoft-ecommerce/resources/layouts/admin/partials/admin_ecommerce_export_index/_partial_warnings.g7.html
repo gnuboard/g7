@@ -3,8 +3,8 @@
   「대기 지연」은 큐 워커가 멈춘 것으로 보일 때만 붙는다. 경고 코드와 문장은 목록 응답(`warnings`)이 함께 준다. -->
 <partial description="Export Index Warnings">
   <div data-ref="export_warnings" data-if="{{(exports?.data?.warnings ?? []).length > 0}}" class="ecommerce:flex ecommerce:flex-col ecommerce:gap-2 ecommerce:mb-6">
-    <div data-each="warning in exports?.data?.warnings ?? []" class="ecommerce-alert-warning ecommerce:items-start">
-      <icon name="triangle-exclamation" class="ecommerce:text-xl ecommerce:text-amber-600 ecommerce:dark:text-amber-400 ecommerce:flex-shrink-0 ecommerce:mt-0.5"/>
+    <div data-each="warning in exports?.data?.warnings ?? []" class="ecommerce-alert-warning">
+      <icon name="triangle-exclamation" class="ecommerce:text-base ecommerce:text-amber-600 ecommerce:dark:text-amber-400 ecommerce:flex-shrink-0 ecommerce:self-start"/>
       <div class="ecommerce:text-xs ecommerce:text-yellow-700 ecommerce:dark:text-yellow-300">
         <p class="ecommerce:font-medium">{{$t('sirsoft-ecommerce.admin.export.warnings.' + warning.code + '.title')}}</p>
         <p class="ecommerce:mt-1">{{warning.message}}</p>

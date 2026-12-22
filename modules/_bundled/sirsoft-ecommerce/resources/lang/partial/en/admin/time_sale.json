@@ -1,0 +1,188 @@
+{
+    "title": "Time Sales",
+    "description": "Set limited-time sale prices and manage limited quantities, per-customer limits and extra grade discounts.",
+    "actions": {
+        "create": "Create Time Sale",
+        "edit": "Edit",
+        "copy": "Copy",
+        "delete": "Delete"
+    },
+    "status": {
+        "all": "All",
+        "upcoming": "Upcoming",
+        "ongoing": "Ongoing",
+        "ended": "Ended"
+    },
+    "filter": {
+        "status": "Status",
+        "search": "Search by Name",
+        "search_placeholder": "Time sale name",
+        "reset": "Reset"
+    },
+    "table": {
+        "total_count": "{{count}} total",
+        "column_select": "Columns",
+        "empty": "No time sales.",
+        "remaining_days": "{{days}}d {{hours}}h left",
+        "remaining_hours": "{{hours}}h {{minutes}}m left",
+        "quota_limited": "Limited",
+        "quota_none": "Unlimited",
+        "visible_on": "Visible",
+        "visible_off": "Hidden",
+        "columns": {
+            "name": "Name",
+            "status": "Status",
+            "period": "Period",
+            "products_count": "Products",
+            "quota": "Quantity",
+            "visible": "Visible",
+            "actions": "Actions",
+            "subscribers": "Notify requests"
+        }
+    },
+    "delete_modal": {
+        "title": "Delete Time Sale",
+        "message": "Delete the time sale \"{{name}}\"?",
+        "ongoing_warning": "This sale is ongoing. Product prices return to normal as soon as it is deleted.",
+        "warning": "Its product list and notification requests are also deleted and cannot be restored. Discounts already in orders remain on those orders."
+    },
+    "messages": {
+        "created": "Time sale created.",
+        "updated": "Time sale saved.",
+        "deleted": "Time sale deleted."
+    },
+    "form": {
+        "title_create": "Create Time Sale",
+        "title_edit": "Edit Time Sale",
+        "description_create": "Create a new time sale by setting its period and per-product sale prices.",
+        "description_edit": "Edit the period, products and limits of this time sale.",
+        "ongoing_warning": "This sale is ongoing. Saving changes the prices and quantities customers see immediately.",
+        "copy_notice": "This is a copied sale. Set a new period before saving.",
+        "section": {
+            "basic_info": "Basic Information",
+            "products": "Products",
+            "grade_rates": "Extra Grade Discounts",
+            "limits": "Quantity & Limits",
+            "options": "Other Options"
+        },
+        "field": {
+            "name": "Name",
+            "badge_text": "Badge Text",
+            "description": "Description",
+            "period": "Period",
+            "starts_at": "Start",
+            "ends_at": "End",
+            "is_visible": "Visible",
+            "discount_type": "Default discount type",
+            "quota_mode": "Limited Quantity",
+            "sold_out_action": "When Sold Out",
+            "per_user_limit": "Per-customer Limit",
+            "allow_guest": "Allow Guest Purchases",
+            "exclusive": "Not Combinable",
+            "coupon_blocked": "No Coupons",
+            "notify_enabled": "Accept Start Notification Requests",
+            "rounding": "Rounding ({{currency}})",
+            "rounding_unit": "Rounding Unit",
+            "rounding_method": "Rounding Method"
+        },
+        "placeholder": {
+            "name": "e.g. Weekend Flash Sale",
+            "badge_text": "e.g. Flash Sale",
+            "description": "Description shown on the time sale page",
+            "per_user_limit": "No limit"
+        },
+        "hint": {
+            "badge_text": "If empty, the default \"Time Sale\" badge is used. Up to 20 characters.",
+            "period": "Both start and end are required. A product in another sale with an overlapping period cannot be saved.",
+            "is_visible": "If off, the sale is hidden from the time sale page and is not applied to prices either.",
+            "grade_rates": "Adds a grade discount on top of each product's base sale discount. Each row can use a rate (%) or a fixed amount per item. Example: sale price 8,000 + Gold 5% = 7,600, or Gold 500 per item = 7,500. The maximum discount caps the extra discount that grade takes off one order; leave it blank for no limit. Grades not in the table and guests get the base sale only.",
+            "quota_mode": "With limited quantity, enter a quantity for each product. Pending-payment orders also hold quantity and release it when cancelled.",
+            "sold_out_action": "Either way the sale price stops for a sold-out product. \"Hide from the list\" removes it from the time sale list; \"Sell at regular price\" keeps it listed at its original price.",
+            "per_user_limit": "Counted per member, or per checkout email for guests, even across split orders. Empty means no limit.",
+            "allow_guest": "If off, guests buy at the regular price.",
+            "exclusive": "If on, only the larger discount applies when it overlaps with an exhibition discount. Grade discounts still apply together.",
+            "coupon_blocked": "If on, coupons do not apply to products with this sale price.",
+            "notify_enabled": "Members who request a notification for an upcoming sale are notified when it starts.",
+            "rounding": "Sets the last digits of the discounted amount. \"Store default\" follows the base currency rounding setting.",
+            "discount_type": "You can choose a discount type for each product; products left unset use the default type. A fixed amount is taken off each item, so it is multiplied by the quantity and never takes the price below 0. With a rate or fixed amount you can set a maximum discount per product (the most that product takes off one order); leave it blank for no limit."
+        },
+        "option": {
+            "discount_type_price": "Sale price",
+            "discount_type_rate": "Rate (%)",
+            "quota_none": "No quantity limit",
+            "quota_limited": "Limited quantity",
+            "sold_out_end_sale": "Hide from the list",
+            "sold_out_regular_price": "Sell at regular price",
+            "rounding_default": "Store default",
+            "rounding_floor": "Round down",
+            "rounding_round": "Round",
+            "rounding_ceil": "Round up",
+            "discount_type_fixed": "Fixed (per item)"
+        },
+        "products": {
+            "count": "{{count}} products",
+            "count_one": "{{count}} product",
+            "add": "Add Products",
+            "bulk_price": "Bulk sale price",
+            "bulk_rate": "Bulk rate (%)",
+            "bulk_apply": "Apply to selected",
+            "remove_selected": "Remove selected",
+            "empty": "Add products for this sale with [Add Products].",
+            "select_all": "Select all",
+            "check_row": "Select {{name}}",
+            "selling_price": "Price {{amount}}",
+            "sale_price": "Sale price",
+            "discount_rate": "Rate (%)",
+            "quota": "Quantity",
+            "rate_preview": "→ about {{amount}}",
+            "order_group": "Order of {{name}}",
+            "move_up": "Move {{name}} up",
+            "move_down": "Move {{name}} down",
+            "remove": "Remove {{name}}",
+            "bulk_amount": "Bulk fixed (per item)",
+            "discount_amount": "Fixed (per item)",
+            "max_discount_amount": "Maximum discount",
+            "max_placeholder": "Max discount",
+            "line_type": "Discount type",
+            "line_type_inherit": "Use default",
+            "bulk_type": "Bulk discount type",
+            "bulk_type_keep": "Keep type"
+        },
+        "grade_rates": {
+            "grade": "Grade",
+            "rate": "Extra discount value",
+            "empty": "No extra grade discounts. All members get the same sale price.",
+            "select_grade": "Select grade",
+            "add": "Add Grade",
+            "remove": "Remove {{name}}",
+            "unavailable": "Grades could not be loaded, so grades cannot be added (member grade read permission required).",
+            "type": "Extra discount type",
+            "type_rate": "Rate (%)",
+            "type_fixed": "Fixed (per item)",
+            "amount": "Extra fixed amount (per item)",
+            "amount_suffix": "{{currency}} per item",
+            "max_discount_amount": "Maximum discount",
+            "unlimited": "No limit"
+        },
+        "button": {
+            "list": "List",
+            "save": "Save",
+            "saving": "Saving..."
+        }
+    },
+    "bulk": {
+        "selected_count": "{{count}} selected",
+        "select_action": "Bulk change",
+        "show": "Turn visibility on",
+        "hide": "Turn visibility off",
+        "delete": "Delete",
+        "apply": "Apply"
+    },
+    "bulk_modal": {
+        "title": "Bulk change time sales",
+        "message_show": "Show the selected time sales ({{count}}) on the storefront.",
+        "message_hide": "Hide the selected time sales ({{count}}) from the storefront. Hidden sales are not applied to prices either.",
+        "message_delete": "Delete the selected time sales ({{count}}). Their product lists and notification requests are deleted too, and this cannot be undone.",
+        "confirm": "Apply"
+    }
+}

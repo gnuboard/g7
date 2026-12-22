@@ -1345,6 +1345,11 @@
     "boardGroup": "게시판 그룹",
     "groupLatest": "그룹 게시판 최근 글",
     "personalPayment": "개인결제 결제 화면",
-    "personalPayments": "개인결제 목록"
+    "personalPayments": "개인결제 목록",
+    "ongoingTimeSales": "진행 중 타임세일",
+    "upcomingTimeSales": "진행 예정 타임세일",
+    "memberGrade": "내 회원 등급",
+    "memberGradeHistory": "회원 등급 이력",
+    "statement": "거래명세서"
   }
 }

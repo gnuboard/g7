@@ -1,0 +1,622 @@
+{
+    "comment": "상시할인 규칙 창 — 이름(다국어 ko 필수)·할인 방식(율/정액)·값·최대 할인액·중복 불가·사용, 그리고 자주 쓰는 조건\n  (이미 할인 중인 상품 제외·최소 주문금액·최소 수량·주문당 최대 할인·회원당 월 최대 할인·기간).\n  작업본은 `_global.memberGradeRule` { index, rule, error }. 대상 상품·제외·반복 요일·시간대·결제수단·배송국가·기기·끝자리 처리 같은\n  나머지 조건 키는 이 창이 고치지 않고 그대로 보존한다(규칙의 conditions 를 통째로 덮지 않고 아는 키만 바꾼다).\n  [적용] 은 사건 `sirsoft-ecommerce:member-grade-rule-save` 로 폼에 돌려준다 — 서버 저장은 폼 [저장] 이 한다.",
+    "meta": {
+        "is_partial": true,
+        "description": "Member Grade Form - Discount Rule Modal",
+        "editor_label": "$t:sirsoft-ecommerce.admin.member_grade.rule.editor_label"
+    },
+    "id": "member_grade_rule_modal",
+    "type": "composite",
+    "name": "Modal",
+    "props": {
+        "title": "{{Number(_global.memberGradeRule?.index ?? -1) < 0 ? $t('sirsoft-ecommerce.admin.member_grade.rule.title_create') : $t('sirsoft-ecommerce.admin.member_grade.rule.title_edit')}}",
+        "size": "md",
+        "footer": [
+            {
+                "type": "basic",
+                "name": "Button",
+                "actions": [
+                    {
+                        "comment": "취소 — 창을 닫고 작업본을 버린다(폼의 규칙 표는 바뀌지 않는다)",
+                        "type": "click",
+                        "handler": "sequence",
+                        "actions": [
+                            {
+                                "handler": "closeModal"
+                            },
+                            {
+                                "handler": "setState",
+                                "params": {
+                                    "target": "global",
+                                    "memberGradeRule": null
+                                }
+                            }
+                        ]
+                    }
+                ],
+                "props": {
+                    "type": "button",
+                    "className": "ecommerce-btn ecommerce-btn-secondary"
+                },
+                "text": "$t:common.cancel"
+            },
+            {
+                "id": "member_grade_rule_apply",
+                "type": "basic",
+                "name": "Button",
+                "actions": [
+                    {
+                        "comment": "적용 — 이름(ko)과 값이 있어야 한다. 율은 100 을 넘을 수 없다",
+                        "type": "click",
+                        "handler": "conditions",
+                        "conditions": [
+                            {
+                                "if": "{{!String(_global.memberGradeRule?.rule?.name?.ko ?? '').trim() || _global.memberGradeRule?.rule?.discount_value === '' || Number(_global.memberGradeRule?.rule?.discount_value ?? 0) < 0 || ((_global.memberGradeRule?.rule?.discount_type ?? 'rate') === 'rate' && Number(_global.memberGradeRule?.rule?.discount_value ?? 0) > 100)}}",
+                                "then": {
+                                    "handler": "setState",
+                                    "params": {
+                                        "target": "global",
+                                        "memberGradeRule.error": "$t:sirsoft-ecommerce.admin.member_grade.rule.invalid"
+                                    }
+                                }
+                            },
+                            {
+                                "then": {
+                                    "handler": "sequence",
+                                    "actions": [
+                                        {
+                                            "handler": "emitEvent",
+                                            "params": {
+                                                "event": "sirsoft-ecommerce:member-grade-rule-save",
+                                                "data": {
+                                                    "index": "{{_global.memberGradeRule?.index ?? -1}}",
+                                                    "rule": "{{ { ...(_global.memberGradeRule?.rule ?? {}), max_discount_amount: (Number(_global.memberGradeRule?.rule?.max_discount_amount ?? 0) > 0 ? Number(_global.memberGradeRule?.rule?.max_discount_amount) : null) } }}"
+                                                }
+                                            }
+                                        },
+                                        {
+                                            "handler": "closeModal"
+                                        },
+                                        {
+                                            "handler": "setState",
+                                            "params": {
+                                                "target": "global",
+                                                "memberGradeRule": null
+                                            }
+                                        }
+                                    ]
+                                }
+                            }
+                        ]
+                    }
+                ],
+                "props": {
+                    "type": "button",
+                    "className": "ecommerce-btn ecommerce-btn-primary"
+                },
+                "text": "$t:sirsoft-ecommerce.admin.member_grade.rule.apply"
+            }
+        ]
+    },
+    "children": [
+        {
+            "type": "basic",
+            "name": "Div",
+            "props": {
+                "className": "ecommerce:space-y-4"
+            },
+            "children": [
+                {
+                    "type": "basic",
+                    "name": "Div",
+                    "if": "{{!!_global.memberGradeRule?.error}}",
+                    "props": {
+                        "role": "alert",
+                        "className": "ecommerce-alert-danger"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Icon",
+                            "props": {
+                                "name": "triangle-exclamation",
+                                "className": "ecommerce:shrink-0"
+                            }
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "text": "{{_global.memberGradeRule?.error ?? ''}}"
+                        }
+                    ]
+                },
+                {
+                    "type": "basic",
+                    "name": "Div",
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Label",
+                            "props": {
+                                "className": "ecommerce-form-label"
+                            },
+                            "text": "$t:sirsoft-ecommerce.admin.member_grade.rule.name"
+                        },
+                        {
+                            "type": "composite",
+                            "name": "MultilingualInput",
+                            "actions": [
+                                {
+                                    "comment": "규칙 이름(다국어) — 작업본에만 쓰고 적용을 눌러야 폼에 들어간다",
+                                    "type": "change",
+                                    "handler": "setState",
+                                    "params": {
+                                        "target": "global",
+                                        "memberGradeRule.rule.name": "{{$event.target.value}}"
+                                    }
+                                }
+                            ],
+                            "props": {
+                                "name": "member_grade_rule_name",
+                                "ariaLabel": "$t:sirsoft-ecommerce.admin.member_grade.rule.name",
+                                "value": "{{_global.memberGradeRule?.rule?.name ?? {}}}",
+                                "layout": "tabs",
+                                "inputType": "text",
+                                "maxLength": 100,
+                                "required": true,
+                                "autoBinding": false,
+                                "placeholder": "$t:sirsoft-ecommerce.admin.member_grade.rule.name_placeholder"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "type": "basic",
+                    "name": "Div",
+                    "props": {
+                        "className": "ecommerce:flex ecommerce:flex-wrap ecommerce:items-end ecommerce:gap-3"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Div",
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Label",
+                                    "props": {
+                                        "htmlFor": "mg_rule_type",
+                                        "className": "ecommerce-form-label"
+                                    },
+                                    "text": "$t:sirsoft-ecommerce.admin.member_grade.rule.discount_type"
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Select",
+                                    "actions": [
+                                        {
+                                            "comment": "할인 방식 — 율(%)이면 값 상한이 100, 정액이면 1개당 금액이다",
+                                            "type": "change",
+                                            "handler": "setState",
+                                            "params": {
+                                                "target": "global",
+                                                "memberGradeRule.rule.discount_type": "{{$event.target.value}}"
+                                            }
+                                        }
+                                    ],
+                                    "props": {
+                                        "id": "mg_rule_type",
+                                        "aria-label": "$t:sirsoft-ecommerce.admin.member_grade.rule.discount_type",
+                                        "value": "{{_global.memberGradeRule?.rule?.discount_type ?? 'rate'}}",
+                                        "className": "ecommerce-input ecommerce:w-32",
+                                        "options": "{{[{ value: 'rate', label: $t('sirsoft-ecommerce.admin.member_grade.rule.type_rate') }, { value: 'fixed', label: $t('sirsoft-ecommerce.admin.member_grade.rule.type_fixed') }]}}"
+                                    }
+                                }
+                            ]
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Div",
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Label",
+                                    "props": {
+                                        "htmlFor": "mg_rule_value",
+                                        "className": "ecommerce-form-label"
+                                    },
+                                    "text": "$t:sirsoft-ecommerce.admin.member_grade.rule.discount_value"
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Div",
+                                    "props": {
+                                        "className": "ecommerce:flex ecommerce:items-center ecommerce:gap-2"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Input",
+                                            "actions": [
+                                                {
+                                                    "comment": "할인 값 — 비우면 숫자 0 이 아니라 빈 값으로 둔다(빈 칸과 0 을 구분한다)",
+                                                    "type": "input",
+                                                    "handler": "setState",
+                                                    "params": {
+                                                        "target": "global",
+                                                        "memberGradeRule.rule.discount_value": "{{$event.target.value === '' ? '' : Number($event.target.value)}}"
+                                                    }
+                                                }
+                                            ],
+                                            "props": {
+                                                "id": "mg_rule_value",
+                                                "type": "number",
+                                                "min": "0",
+                                                "max": "{{(_global.memberGradeRule?.rule?.discount_type ?? 'rate') === 'rate' ? 100 : undefined}}",
+                                                "aria-label": "$t:sirsoft-ecommerce.admin.member_grade.rule.discount_value",
+                                                "value": "{{_global.memberGradeRule?.rule?.discount_value ?? 0}}",
+                                                "className": "ecommerce-input ecommerce:w-32"
+                                            }
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "props": {
+                                                "className": "ecommerce:text-sm ecommerce-text-muted"
+                                            },
+                                            "text": "{{(_global.memberGradeRule?.rule?.discount_type ?? 'rate') === 'rate' ? '%' : $t('sirsoft-ecommerce.admin.member_grade.form.periodic_amount_suffix')}}"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        {
+                            "comment": "최대 할인액 — 율·정액 공통(정액은 1개당 × 수량이라 상한이 걸릴 수 있다). 비우면 무제한",
+                            "type": "basic",
+                            "name": "Div",
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Label",
+                                    "props": {
+                                        "htmlFor": "mg_rule_max",
+                                        "className": "ecommerce-form-label"
+                                    },
+                                    "text": "$t:sirsoft-ecommerce.admin.member_grade.rule.max_discount_amount"
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Input",
+                                    "actions": [
+                                        {
+                                            "comment": "최대 할인액 — 비우면 null(무제한)",
+                                            "type": "input",
+                                            "handler": "setState",
+                                            "params": {
+                                                "target": "global",
+                                                "memberGradeRule.rule.max_discount_amount": "{{$event.target.value === '' ? null : Number($event.target.value)}}"
+                                            }
+                                        }
+                                    ],
+                                    "props": {
+                                        "id": "mg_rule_max",
+                                        "type": "number",
+                                        "min": "0",
+                                        "aria-label": "$t:sirsoft-ecommerce.admin.member_grade.rule.max_discount_amount",
+                                        "value": "{{_global.memberGradeRule?.rule?.max_discount_amount ?? ''}}",
+                                        "placeholder": "$t:sirsoft-ecommerce.admin.member_grade.rule.unlimited",
+                                        "className": "ecommerce-input ecommerce:w-36"
+                                    }
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "props": {
+                                        "className": "ecommerce:block ecommerce:text-xs ecommerce-text-muted ecommerce:mt-1"
+                                    },
+                                    "text": "$t:sirsoft-ecommerce.admin.member_grade.rule.max_discount_hint"
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "type": "basic",
+                    "name": "Div",
+                    "props": {
+                        "className": "ecommerce:space-y-2"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Label",
+                            "props": {
+                                "className": "ecommerce:flex ecommerce:items-start ecommerce:gap-2 ecommerce:cursor-pointer"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Input",
+                                    "actions": [
+                                        {
+                                            "comment": "배타 — 켜면 이 규칙이 걸린 줄에는 다른 판매가 할인을 얹지 않는다",
+                                            "type": "change",
+                                            "handler": "setState",
+                                            "params": {
+                                                "target": "global",
+                                                "memberGradeRule.rule.exclusive": "{{$event.target.checked}}"
+                                            }
+                                        }
+                                    ],
+                                    "props": {
+                                        "type": "checkbox",
+                                        "aria-label": "$t:sirsoft-ecommerce.admin.member_grade.rule.exclusive",
+                                        "checked": "{{_global.memberGradeRule?.rule?.exclusive === true}}",
+                                        "className": "ecommerce:mt-0.5"
+                                    }
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "props": {
+                                        "className": "ecommerce:text-sm ecommerce:text-gray-700 ecommerce:dark:text-gray-300"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "props": {
+                                                "className": "ecommerce:block ecommerce:font-medium"
+                                            },
+                                            "text": "$t:sirsoft-ecommerce.admin.member_grade.rule.exclusive"
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "props": {
+                                                "className": "ecommerce:block ecommerce:text-xs ecommerce-text-muted"
+                                            },
+                                            "text": "$t:sirsoft-ecommerce.admin.member_grade.rule.exclusive_hint"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Label",
+                            "props": {
+                                "className": "ecommerce:flex ecommerce:items-center ecommerce:gap-2 ecommerce:cursor-pointer"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Input",
+                                    "actions": [
+                                        {
+                                            "comment": "사용 여부 — 끄면 규칙은 남지만 계산에 쓰지 않는다",
+                                            "type": "change",
+                                            "handler": "setState",
+                                            "params": {
+                                                "target": "global",
+                                                "memberGradeRule.rule.is_active": "{{$event.target.checked}}"
+                                            }
+                                        }
+                                    ],
+                                    "props": {
+                                        "type": "checkbox",
+                                        "aria-label": "$t:sirsoft-ecommerce.admin.member_grade.rule.is_active",
+                                        "checked": "{{_global.memberGradeRule?.rule?.is_active !== false}}"
+                                    }
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "props": {
+                                        "className": "ecommerce:text-sm ecommerce:text-gray-700 ecommerce:dark:text-gray-300"
+                                    },
+                                    "text": "$t:sirsoft-ecommerce.admin.member_grade.rule.is_active"
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "comment": "조건 — 아는 키만 바꾼다",
+                    "type": "basic",
+                    "name": "Div",
+                    "props": {
+                        "role": "group",
+                        "aria-label": "$t:sirsoft-ecommerce.admin.member_grade.rule.conditions",
+                        "className": "ecommerce:space-y-3 ecommerce:border-t ecommerce:border-gray-200 ecommerce:dark:border-gray-700 ecommerce:pt-3"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "P",
+                            "props": {
+                                "className": "ecommerce-form-label"
+                            },
+                            "text": "$t:sirsoft-ecommerce.admin.member_grade.rule.conditions"
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Label",
+                            "props": {
+                                "className": "ecommerce:flex ecommerce:items-center ecommerce:gap-2 ecommerce:cursor-pointer"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Input",
+                                    "actions": [
+                                        {
+                                            "comment": "이미 할인된 상품 제외 — 다른 조건은 건드리지 않고 이 키만 바꾼다",
+                                            "type": "change",
+                                            "handler": "setState",
+                                            "params": {
+                                                "target": "global",
+                                                "memberGradeRule.rule.conditions": "{{ { ...(_global.memberGradeRule?.rule?.conditions ?? {}), exclude_already_discounted: !!$event.target.checked } }}"
+                                            }
+                                        }
+                                    ],
+                                    "props": {
+                                        "type": "checkbox",
+                                        "aria-label": "$t:sirsoft-ecommerce.admin.member_grade.form.rule_cond.exclude_discounted",
+                                        "checked": "{{_global.memberGradeRule?.rule?.conditions?.exclude_already_discounted === true}}"
+                                    }
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "props": {
+                                        "className": "ecommerce:text-sm ecommerce:text-gray-700 ecommerce:dark:text-gray-300"
+                                    },
+                                    "text": "$t:sirsoft-ecommerce.admin.member_grade.form.rule_cond.exclude_discounted"
+                                }
+                            ]
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Div",
+                            "responsive": {
+                                "640-": {
+                                    "props": {
+                                        "className": "ecommerce:grid ecommerce:grid-cols-2 ecommerce:gap-3"
+                                    }
+                                }
+                            },
+                            "props": {
+                                "className": "ecommerce:grid ecommerce:grid-cols-1 ecommerce:gap-3"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Div",
+                                    "iteration": {
+                                        "source": "['min_amount', 'min_quantity', 'max_discount_per_order', 'max_discount_per_member_month']",
+                                        "item_var": "ck"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Label",
+                                            "props": {
+                                                "className": "ecommerce:block ecommerce:text-xs ecommerce-text-muted ecommerce:mb-1"
+                                            },
+                                            "text": "{{$t('sirsoft-ecommerce.admin.member_grade.rule.cond.' + ck)}}"
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Input",
+                                            "actions": [
+                                                {
+                                                    "comment": "금액·수량 조건 — 반복 키(ck) 하나만 바꾸고, 비우면 null 로 조건을 끈다",
+                                                    "type": "input",
+                                                    "handler": "setState",
+                                                    "params": {
+                                                        "target": "global",
+                                                        "memberGradeRule.rule.conditions": "{{ { ...(_global.memberGradeRule?.rule?.conditions ?? {}), [ck]: ($event.target.value === '' ? null : Number($event.target.value)) } }}"
+                                                    }
+                                                }
+                                            ],
+                                            "props": {
+                                                "type": "number",
+                                                "min": "0",
+                                                "aria-label": "{{$t('sirsoft-ecommerce.admin.member_grade.rule.cond.' + ck)}}",
+                                                "value": "{{_global.memberGradeRule?.rule?.conditions?.[ck] ?? ''}}",
+                                                "placeholder": "$t:sirsoft-ecommerce.admin.member_grade.rule.unlimited",
+                                                "className": "ecommerce-input ecommerce:w-full"
+                                            }
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Div",
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "props": {
+                                        "className": "ecommerce:block ecommerce:text-xs ecommerce-text-muted ecommerce:mb-1"
+                                    },
+                                    "text": "$t:sirsoft-ecommerce.admin.member_grade.rule.cond.period"
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Div",
+                                    "props": {
+                                        "className": "ecommerce:flex ecommerce:flex-wrap ecommerce:items-center ecommerce:gap-2"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Input",
+                                            "actions": [
+                                                {
+                                                    "comment": "기간 시작 — 끝 날짜는 그대로 두고 시작만 바꾼다",
+                                                    "type": "change",
+                                                    "handler": "setState",
+                                                    "params": {
+                                                        "target": "global",
+                                                        "memberGradeRule.rule.conditions": "{{ { ...(_global.memberGradeRule?.rule?.conditions ?? {}), period: { ...(_global.memberGradeRule?.rule?.conditions?.period ?? {}), from: ($event.target.value || null) } } }}"
+                                                    }
+                                                }
+                                            ],
+                                            "props": {
+                                                "type": "date",
+                                                "aria-label": "$t:sirsoft-ecommerce.admin.member_grade.rule.cond.period_from",
+                                                "value": "{{String(_global.memberGradeRule?.rule?.conditions?.period?.from ?? '').slice(0, 10)}}",
+                                                "className": "ecommerce-input ecommerce:w-44"
+                                            }
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "props": {
+                                                "className": "ecommerce-text-muted"
+                                            },
+                                            "text": "~"
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Input",
+                                            "actions": [
+                                                {
+                                                    "comment": "기간 끝 — 시작 날짜는 그대로 두고 끝만 바꾼다",
+                                                    "type": "change",
+                                                    "handler": "setState",
+                                                    "params": {
+                                                        "target": "global",
+                                                        "memberGradeRule.rule.conditions": "{{ { ...(_global.memberGradeRule?.rule?.conditions ?? {}), period: { ...(_global.memberGradeRule?.rule?.conditions?.period ?? {}), to: ($event.target.value ? $event.target.value + ' 23:59:59' : null) } } }}"
+                                                    }
+                                                }
+                                            ],
+                                            "props": {
+                                                "type": "date",
+                                                "aria-label": "$t:sirsoft-ecommerce.admin.member_grade.rule.cond.period_to",
+                                                "value": "{{String(_global.memberGradeRule?.rule?.conditions?.period?.to ?? '').slice(0, 10)}}",
+                                                "className": "ecommerce-input ecommerce:w-44"
+                                            }
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        {
+                            "type": "basic",
+                            "name": "P",
+                            "props": {
+                                "className": "ecommerce:text-xs ecommerce-text-muted"
+                            },
+                            "text": "$t:sirsoft-ecommerce.admin.member_grade.rule.other_conditions_hint"
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

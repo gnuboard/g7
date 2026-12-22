@@ -44,6 +44,7 @@ use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ProductOptionRepositoryInte
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ProductRelationRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ProductRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ProductWishlistRepositoryInterface;
+use Modules\Sirsoft\Ecommerce\Repositories\Contracts\TimeSaleRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Services\Concerns\PurifiesHtml;
 use Modules\Sirsoft\Ecommerce\Services\Stock\StockChangeRecorder;
 use Modules\Sirsoft\Ecommerce\Support\VatCalculator;
@@ -313,14 +314,22 @@ class ProductService
         if ($fillMode === RelatedFillMode::MANUAL_ONLY && $manualIds !== []) {
             $ids = $manualIds;
         } else {
-            // 3) 남은 칸을 자동 산정으로 채운다 — 캐시 키에 수동 지정 목록을 넣어 지정이 바뀌면 키가 바뀐다
+            // 3) 남은 칸을 자동 산정으로 채운다 — 캐시 키에 수동 지정 목록을 넣어 지정이 바뀌면 키가 바뀐다.
+            // 자동 산정은 보는 사람 등급이 볼 수 있는 상품만 고르므로(「숨기기」 등급 전용 상품, S28) 등급 집합도 키에 넣는다
             $remaining = $limit - count($manualIds);
             $resolve = fn () => $remaining > 0
                 ? $this->repository->getRelatedProductIds($product, $order, $remaining, $manualIds)
                 : [];
             $autoIds = $hours > 0
                 ? app(CacheInterface::class)->remember(
-                    sprintf('related_products.%d.%s.%d.%s', $product->id, $order->value, $limit, md5(implode(',', $manualIds))),
+                    sprintf(
+                        'related_products.%d.%s.%d.%s.%s',
+                        $product->id,
+                        $order->value,
+                        $limit,
+                        md5(implode(',', $manualIds)),
+                        app(MemberGradeService::class)->viewerScopeKey(auth()->id() !== null ? (int) auth()->id() : null)
+                    ),
                     $resolve,
                     $hours * 3600,
                     [self::RELATED_CACHE_TAG]
@@ -421,6 +430,53 @@ class ProductService
         if (Auth::id() !== null) {
             $collection->load('currentUserWishlist');
         }
+
+        $this->attachPriceQuotes($collection);
+    }
+
+    /**
+     * 공개 응답용 판매가 할인 견적·등급 제한을 붙입니다.
+     *
+     * 등급 가격은 로그인 회원에게만 싣는다(S29) — 비회원·검색봇은 비회원 가격만.
+     *
+     * @param  Collection  $products  상품 컬렉션
+     * @param  bool  $withVariants  결제수단별·수량별 금액도 싣는다 (상품 상세)
+     * @return void 반환값 없음
+     */
+    public function attachPriceQuotes(\Illuminate\Support\Collection $products, bool $withVariants = false): void
+    {
+        app(PriceQuoteService::class)->attach($products, Auth::id() !== null ? (int) Auth::id() : null, $withVariants);
+    }
+
+    /**
+     * 상품 상세에 곧 시작할 타임세일을 붙입니다 — `upcoming_time_sale` {id, starts_at, starts_at_display, notify_enabled, subscribed}.
+     *
+     * 진행 중인 세일이 있어도 다음 예정 세일은 따로 보인다(알림 신청은 예정 세일에만 된다). 없으면 null.
+     * 진행 중인 한정 수량 세일의 수량 상태 `time_sale_quota` {time_sale_id, quota, remaining, sold_out}(없으면 null)도 붙인다 —
+     * 다 팔리면 세일가가 빠지고 「세일 수량이 모두 팔렸어요」를 보인다(V9).
+     *
+     * @param  Product  $product  상품
+     * @return void
+     */
+    public function attachUpcomingTimeSale(Product $product): void
+    {
+        $product->setAttribute('time_sale_quota', app(TimeSaleService::class)->quotaStatusFor([(int) $product->id])[(int) $product->id] ?? null);
+        $repo = app(TimeSaleRepositoryInterface::class);
+        $sale = $repo->findUpcomingForProduct((int) $product->id, now());
+        if ($sale === null) {
+            $product->setAttribute('upcoming_time_sale', null);
+
+            return;
+        }
+        $userId = Auth::id();
+        $product->setAttribute('upcoming_time_sale', [
+            'id' => (int) $sale->id,
+            'name' => $sale->getLocalizedName(),
+            'starts_at' => $sale->starts_at?->toIso8601String(),
+            'starts_at_display' => TimezoneHelper::toSiteDateTimeString($sale->starts_at),
+            'notify_enabled' => (bool) $sale->notify_enabled,
+            'subscribed' => $userId !== null && in_array((int) $sale->id, $repo->subscribedSaleIds((int) $userId, [(int) $sale->id]), true),
+        ]);
     }
 
     /**
@@ -750,6 +806,9 @@ class ProductService
 
             // 4-3. 기획전 상품 묶음에서 이 상품 연결 삭제
             app(ExhibitionSectionRepositoryInterface::class)->deleteProductLinksByProductId((int) $product->id);
+
+            // 4-4. 타임세일 상품 연결 삭제 (세일 본체는 남는다)
+            app(TimeSaleRepositoryInterface::class)->deleteProductLinksByProductId((int) $product->id);
 
             // 5. 라벨 할당 삭제
             $product->labelAssignments()->delete();
@@ -1409,7 +1468,7 @@ class ProductService
             return;
         }
 
-        if ((int) $product->selling_price !== (int) $defaultOption->selling_price) {
+        if ((float) $product->selling_price !== (float) $defaultOption->selling_price) {
             $product->update(['selling_price' => $defaultOption->selling_price]);
         }
     }
@@ -1604,7 +1663,7 @@ class ProductService
         foreach ($values as $index => $valueData) {
             $group->values()->create([
                 'name' => $valueData['name'],
-                'price_adjustment' => max(0, (int) ($valueData['price_adjustment'] ?? 0)),
+                'price_adjustment' => max(0, (float) ($valueData['price_adjustment'] ?? 0)),
                 'is_default' => $valueData['is_default'] ?? false,
                 'is_active' => $valueData['is_active'] ?? true,
                 'allow_custom_text' => $valueData['allow_custom_text'] ?? false,
@@ -1685,7 +1744,7 @@ class ProductService
         foreach ($values as $index => $valueData) {
             $payload = [
                 'name' => $valueData['name'],
-                'price_adjustment' => max(0, (int) ($valueData['price_adjustment'] ?? 0)),
+                'price_adjustment' => max(0, (float) ($valueData['price_adjustment'] ?? 0)),
                 'is_default' => $valueData['is_default'] ?? false,
                 'is_active' => $valueData['is_active'] ?? true,
                 'allow_custom_text' => $valueData['allow_custom_text'] ?? false,
@@ -2212,6 +2271,10 @@ class ProductService
             'sales_product_code' => $product->sales_product_code,
             'sku' => $product->sku,
             'brand_id' => $product->brand_id,
+            // 등급 칸 — 복사 화면이 그대로 등록 요청에 싣는다
+            'exclude_grade_discount' => (bool) $product->exclude_grade_discount,
+            'min_grade_id' => $product->min_grade_id,
+            'grade_restriction_mode' => $product->grade_restriction_mode instanceof \BackedEnum ? $product->grade_restriction_mode->value : $product->grade_restriction_mode,
             'category_ids' => $product->categories->pluck('id')->toArray(),
             'primary_category_id' => $product->categories->where('pivot.is_primary', true)->first()?->id,
             // 화면 값 — 보는 사람 시간대 (상품 수정·복사 화면)

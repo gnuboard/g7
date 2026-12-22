@@ -13,6 +13,7 @@ use Modules\Sirsoft\Ecommerce\Enums\ContentMediaOwnerType;
 use Modules\Sirsoft\Ecommerce\Http\Middleware\ResolveShippingCountry;
 use Modules\Sirsoft\Ecommerce\Http\Resources\Concerns\MasksPhoneInquiryPrice;
 use Modules\Sirsoft\Ecommerce\Http\Resources\Traits\HasMultiCurrencyPrices;
+use Modules\Sirsoft\Ecommerce\Http\Resources\Traits\HasSaleQuote;
 use Modules\Sirsoft\Ecommerce\Models\Product;
 use Modules\Sirsoft\Ecommerce\Models\ProductWishlist;
 use Modules\Sirsoft\Ecommerce\Services\ContentMediaService;
@@ -28,6 +29,7 @@ use Modules\Sirsoft\Ecommerce\Support\ProductViewCountVisibility;
 class PublicProductResource extends BaseApiResource
 {
     use HasMultiCurrencyPrices;
+    use HasSaleQuote;
     use MasksPhoneInquiryPrice;
 
     /**
@@ -75,6 +77,15 @@ class PublicProductResource extends BaseApiResource
             // 다중 통화 가격
             'multi_currency_list_price' => $this->buildMultiCurrencyPrices($this->list_price),
             'multi_currency_selling_price' => $this->buildMultiCurrencyPrices($this->selling_price),
+
+            // 판매가 할인 견적·등급 제한 (견적을 붙인 공개 응답에만)
+            ...$this->saleQuoteFields(),
+            // 서버 시각 — 타임세일 남은 시간이 고객 기기 시계에 흔들리지 않게 화면이 시차를 보정한다
+            'server_time' => now()->toIso8601String(),
+            // 곧 시작할 타임세일(상세만 — 컨트롤러가 붙였을 때)
+            ...(array_key_exists('upcoming_time_sale', $this->resource->getAttributes()) ? ['upcoming_time_sale' => $this->resource->getAttribute('upcoming_time_sale')] : []),
+            // 진행 중인 한정 수량 타임세일의 수량 상태 (V9 — 다 팔리면 「세일 수량이 모두 팔렸어요」)
+            ...(array_key_exists('time_sale_quota', $this->resource->getAttributes()) ? ['time_sale_quota' => $this->resource->getAttribute('time_sale_quota')] : []),
 
             // 재고
             'stock_quantity' => $this->stock_quantity,

@@ -7,7 +7,9 @@ use App\Extension\HookManager;
 use App\Support\LocalizedValue;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Modules\Sirsoft\Ecommerce\DTO\CalculationInput;
 use Modules\Sirsoft\Ecommerce\DTO\CalculationItem;
@@ -24,6 +26,7 @@ use Modules\Sirsoft\Ecommerce\Repositories\Contracts\CartRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\OrderRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ProductOptionRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ProductRepositoryInterface;
+use Modules\Sirsoft\Ecommerce\Support\BaseMoney;
 use Modules\Sirsoft\Ecommerce\Support\GuestPurchasePolicy;
 use Modules\Sirsoft\Ecommerce\Support\MemberDisplayName;
 use Modules\Sirsoft\Ecommerce\Traits\ReappliesPermissionScope;
@@ -174,9 +177,13 @@ class CartService
 
         // 비정상 항목(판매중지/품절/출시예정/전시중지) 합계 제외 (U13②/U4 빈 안전망).
         // 응답 items 에는 남기되(2-f 플래그로 구분) 합계 계산에서만 제외한다.
+        // 지금 등급으로 살 수 없는 줄도 같은 방식으로 뺀다 —
+        // 선택 id 없이 받는 첫 조회와 선택 목록에 그 줄이 남은 경우에도 합계가 주문될 줄만 센다.
+        $eligibility = app(PurchaseEligibilityService::class);
         $itemsForCalculation = $itemsForCalculation->filter(
             fn ($cart) => $cart->product && $cart->product->isPurchasable()
                 && (! $cart->productOption || $cart->productOption->is_active)
+                && $eligibility->gradeAllows($cart->product, $userId)
         );
 
         // 비정상 항목 제외 후 계산 대상이 없으면 빈 계산 결과 반환
@@ -203,14 +210,18 @@ class CartService
         // 사용한다. 미전달 시 OrderCalculationService 가 'KR' 로 폴백해 장바구니 배송비가 항상 국내가로 계산되는
         // 회귀를 막는다(selected_shipping_country 표시와 배송비 계산 국가 일치). 우편번호 없는 미리보기이므로
         // 국가만으로 해당 국가 배송비를 산정한다(도서산간/주별 세부 차등은 결제 단계 주소 입력 시 반영).
+        // 회원 ID 를 넘겨야 등급 상시할인·등급 전용 판정이 주문서와 같아진다.
         $calculationInput = new CalculationInput(
             items: $calculationItems,
             couponIssueIds: $couponIssueIds,
             usePoints: $usePoints,
             shippingAddress: new ShippingAddress(countryCode: ResolveShippingCountry::getCountry()),
+            userId: $userId,
+            device: \Modules\Sirsoft\Ecommerce\Services\SaleDiscount\DiscountContext::requestDevice(),
         );
 
         $calculationResult = $this->orderCalculationService->calculate($calculationInput);
+        $this->markPriceChanges(array_values($itemsForCalculation->all()), $calculationResult->items);
 
         return new CartWithCalculationResult(
             items: $items,
@@ -295,9 +306,97 @@ class CartService
             ]);
         });
 
+        if (! $existingItem) {
+            $this->recordQuotedUnitPrices(collect([$cart]), isset($data['user_id']) ? (int) $data['user_id'] : null);
+        }
+
         HookManager::doAction('sirsoft-ecommerce.cart.after_add', $cart, $data);
 
         return $cart;
+    }
+
+    /**
+     * 판매가 할인 뒤 단가 = (소계 − 판매가 할인) ÷ 수량.
+     *
+     * @param  \Modules\Sirsoft\Ecommerce\DTO\ItemCalculation  $item  계산 줄
+     * @return int|float 단가 (기준 통화 최소 단위 아래는 버린다)
+     */
+    private function saleUnitPriceOf($item): int|float
+    {
+        return $item->quantity > 0 ? BaseMoney::forBaseCurrency()->floor(max(0, $item->subtotal - $item->saleDiscountAmount) / $item->quantity) : 0;
+    }
+
+    /**
+     * 장바구니 줄에 담을 때 단가를 기록합니다. 실패해도 담기는 막지 않는다.
+     *
+     * @param  \Illuminate\Support\Collection  $carts  장바구니 줄
+     * @param  int|null  $userId  회원 ID
+     * @return void 반환값 없음
+     */
+    public function recordQuotedUnitPrices(\Illuminate\Support\Collection $carts, ?int $userId): void
+    {
+        $carts = $carts->filter(fn ($c) => $c instanceof Cart)->values();
+        if ($carts->isEmpty()) {
+            return;
+        }
+        try {
+            $result = $this->orderCalculationService->calculate(new CalculationInput(
+                items: $carts->map(fn (Cart $c) => new CalculationItem(
+                    productId: $c->product_id,
+                    productOptionId: $c->product_option_id,
+                    quantity: $c->quantity,
+                    cartId: $c->id,
+                    additionalOptionSelections: $c->additional_option_selections,
+                ))->all(),
+                shippingAddress: new ShippingAddress(countryCode: ResolveShippingCountry::getCountry()),
+                userId: $userId,
+                device: \Modules\Sirsoft\Ecommerce\Services\SaleDiscount\DiscountContext::requestDevice(),
+            ));
+        } catch (\Throwable $e) {
+            Log::warning('장바구니 담을 때 단가 기록 실패', ['error' => $e->getMessage()]);
+
+            return;
+        }
+        $prices = [];
+        foreach ($carts as $i => $cart) {
+            $item = $result->items[$i] ?? null;
+            if ($item !== null && $item->productOptionId === (int) $cart->product_option_id) {
+                $prices[$cart->id] = $this->saleUnitPriceOf($item);
+            }
+        }
+        $this->cartRepository->updateQuotedUnitPrices($prices);
+    }
+
+    /**
+     * 담을 때 단가와 지금 단가를 비교하고, 붙은 판매가 할인 줄을 함께 줄에 표시값으로 답니다. 기록이 없던 줄은 지금 단가를 기록한다.
+     *
+     * @param  array<int, Cart>  $carts  계산한 장바구니 줄 (계산 입력 순서)
+     * @param  array  $items  계산 결과 줄
+     * @return void 반환값 없음
+     */
+    private function markPriceChanges(array $carts, array $items): void
+    {
+        $missing = [];
+        foreach ($carts as $i => $cart) {
+            $item = $items[$i] ?? null;
+            if ($item === null || $item->productOptionId !== (int) $cart->product_option_id) {
+                continue;
+            }
+            $cart->saleDiscountLines = $item->saleDiscounts;
+            $now = $this->saleUnitPriceOf($item);
+            if ($cart->quoted_unit_price === null) {
+                $missing[$cart->id] = $now;
+
+                continue;
+            }
+            $quoted = BaseMoney::tidy($cart->quoted_unit_price);
+            if ((float) $quoted !== (float) $now) {
+                $cart->priceChange = ['from' => $quoted, 'to' => $now];
+            }
+        }
+        if ($missing !== []) {
+            $this->cartRepository->updateQuotedUnitPrices($missing);
+        }
     }
 
     /**
@@ -1002,6 +1101,18 @@ class CartService
                 'name' => $option->product->getLocalizedName(),
                 // 상품은 살 수 있는데 옵션이 판매 중지면 판매 상태 사유다
                 'reason' => $option->product->purchaseBlockReason() ?? 'status',
+            ]]);
+        }
+
+        // 등급 전용 상품 — 담기·수량 변경도 주문과 같은 판정
+        $eligibility = app(PurchaseEligibilityService::class);
+        if (! $eligibility->gradeAllows($option->product, Auth::id() !== null ? (int) Auth::id() : null)) {
+            throw CartUnavailableException::fromItems([[
+                'product_id' => $option->product->id,
+                'product_option_id' => $productOptionId,
+                'name' => $option->product->getLocalizedName(),
+                'reason' => 'grade_restricted',
+                'min_grade_name' => $eligibility->gradeRestrictionOf($option->product, null)['min_grade_name'] ?? null,
             ]]);
         }
     }

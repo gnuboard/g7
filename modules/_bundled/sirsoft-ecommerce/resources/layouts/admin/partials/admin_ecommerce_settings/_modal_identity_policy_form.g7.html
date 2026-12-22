@@ -13,7 +13,7 @@
       <div data-ref="policy_form_body" class="ecommerce:flex-1 ecommerce:overflow-y-auto ecommerce:space-y-4 ecommerce:px-4 ecommerce:py-4 ecommerce:pr-2">
         <div data-if="{{_global.identity_policy_form_modal?.errors}}" class="ecommerce-alert-danger">
           <div class="ecommerce:flex ecommerce:gap-2">
-            <icon name="triangle-exclamation" class="ecommerce:text-xl ecommerce:text-red-600 ecommerce:dark:text-red-400 ecommerce:flex-shrink-0 ecommerce:mt-0.5"/>
+            <icon name="triangle-exclamation" class="ecommerce:text-xl ecommerce:text-red-600 ecommerce:dark:text-red-400 ecommerce:flex-shrink-0"/>
             <div class="ecommerce:flex-1">
               <p class="ecommerce-tone-error-strong ecommerce:text-sm ecommerce:font-medium">{{_global.identity_policy_form_modal?.errors?.message ?? '$t:common.validation_error'}}</p>
               <ul data-if="{{_global.identity_policy_form_modal?.errors?.errors &amp;&amp; Object.keys(_global.identity_policy_form_modal.errors.errors).length > 0}}" data-each="msg in Object.entries(_global.identity_policy_form_modal?.errors?.errors ?? {}).flatMap(([f, m]) => Array.isArray(m) ? m : [m])" class="ecommerce:mt-1 ecommerce:list-disc ecommerce:list-inside ecommerce:space-y-0.5">

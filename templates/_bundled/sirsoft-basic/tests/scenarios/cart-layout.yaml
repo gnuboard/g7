@@ -29,6 +29,8 @@ effects:
   - cart_mocked_data_renders              # 모의 응답으로 목록과 주문 단추가 그려진다
   - cart_empty_after_delete               # 삭제 뒤 빈 응답이면 빈 장바구니 안내로 바뀐다
   - cart_checkout_button_disabled_without_selection  # 주문하기 단추는 운영 레이아웃의 비활성 식을 따라 고른 상품이 없으면 비활성, 고르면 활성이다
+  - cart_grade_shipping_row_in_discount_details  # 등급 배송비 줄은 「할인 합계」 상세 안에 한 번만 있다(배송비 상세와 이중 표기 금지)
+  - cart_grade_restricted_excluded_from_selection  # 등급 제한 줄은 첫 조회 선택 목록·[주문하기] 본문에 들어가지 않는다
 
 test_files:
   - templates/_bundled/sirsoft-basic/src/__tests__/layouts/cart.test.tsx

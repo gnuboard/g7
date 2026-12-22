@@ -18,7 +18,7 @@
       <p class="ecommerce-text-label-subtle">$t:sirsoft-ecommerce.admin.order.detail.modal.cancel.description</p>
       <!-- 부분취소 불가 안내 (P6). 어떤 수단·PG 조합은 원천적으로 전액취소만 된다 — NICE 가상계좌가 그렇다(코어 취소는 PG 가 항상 거절하고, 우회 API 는 전액취소 전용이며 이는 NICE API 자체의 제약이다). 미리 말하지 않으면 운영자는 수량을 줄여 [취소]를 누르고 원인 없는 실패를 받는다. -->
       <div data-ref="cancel_partial_unsupported_notice" data-if="{{order.data?.payment?.supports_partial_cancel === false}}" class="ecommerce:flex ecommerce:items-start ecommerce:gap-2 ecommerce:rounded-lg ecommerce:border ecommerce:border-amber-300 ecommerce:dark:border-amber-700 ecommerce:bg-amber-50 ecommerce:dark:bg-amber-900/20 ecommerce:p-3">
-        <icon name="triangle-exclamation" size="sm" class="ecommerce:text-amber-600 ecommerce:dark:text-amber-400 ecommerce:mt-0.5"/>
+        <icon name="triangle-exclamation" class="ecommerce:text-xs ecommerce:text-amber-600 ecommerce:dark:text-amber-400 ecommerce:mt-1"/>
         <!-- 사유가 입금 전 가상계좌면 그 이유를 말한다(Q17) — 발급된 입금액은 바꿀 수 없어 일부 취소 뒤에는 입금을 확인할 수 없다. -->
         <span data-if="{{order.data?.payment?.partial_cancel_block_reason === 'vbank_awaiting_deposit'}}" class="ecommerce:text-sm ecommerce:text-amber-700 ecommerce:dark:text-amber-300">$t:sirsoft-ecommerce.admin.order.detail.modal.cancel.partial_unsupported_vbank_awaiting</span>
         <!-- 그 밖의 사유(결제수단·PG 제약) -->
@@ -26,7 +26,7 @@
       </div>
       <!-- 연결 개인결제 안내 — 주문을 취소·환불해도 이 주문에 연결된 개인결제는 자동으로 환불하지 않는다. 결제 완료된 연결 건이 있을 때만 한 줄로 알린다. -->
       <div data-ref="cancel_personal_payment_notice" data-if="{{(orderPersonalPayments?.data?.paid_count ?? 0) &gt; 0}}" class="ecommerce:flex ecommerce:items-start ecommerce:gap-2 ecommerce:rounded-lg ecommerce:border ecommerce:border-amber-300 ecommerce:dark:border-amber-700 ecommerce:bg-amber-50 ecommerce:dark:bg-amber-900/20 ecommerce:p-3">
-        <icon name="circle-info" size="sm" class="ecommerce:text-amber-600 ecommerce:dark:text-amber-400 ecommerce:mt-0.5"/>
+        <icon name="circle-info" class="ecommerce:text-xs ecommerce:text-amber-600 ecommerce:dark:text-amber-400 ecommerce:mt-1"/>
         <span class="ecommerce:text-sm ecommerce:text-amber-700 ecommerce:dark:text-amber-300">$t:sirsoft-ecommerce.admin.order.detail.modal.cancel.personal_payment_notice|count={{orderPersonalPayments?.data?.paid_count ?? 0}}</span>
       </div>
       <!-- PG 에러 알림 영역 -->
@@ -273,7 +273,10 @@
           <!-- 상품쿠폰 할인 -->
           <div class="ecommerce:py-1.5">
             <div class="ecommerce:grid ecommerce:grid-cols-3 ecommerce:gap-2 ecommerce:text-sm">
-              <span class="ecommerce-text-secondary">$t:sirsoft-ecommerce.admin.order.detail.modal.cancel.product_coupon_discount</span>
+              <span class="ecommerce:flex ecommerce:min-w-0 ecommerce:items-center ecommerce:gap-1 ecommerce-text-secondary">
+                <icon name="tag" class="ecommerce:shrink-0 ecommerce:text-xs ecommerce:text-teal-600 ecommerce:dark:text-teal-400"/>
+                <span>$t:sirsoft-ecommerce.admin.order.detail.modal.cancel.product_coupon_discount</span>
+              </span>
               <span class="ecommerce:text-right ecommerce:text-gray-900 ecommerce:dark:text-gray-100">-{{_local.refundEstimate?.original_snapshot?.formatted?.total_product_coupon_discount_amount ?? (_local.refundEstimate?.original_snapshot?.total_product_coupon_discount_amount ?? 0).toLocaleString()}}</span>
               <span class="ecommerce:text-right {{(_local.refundEstimate?.original_snapshot?.total_product_coupon_discount_amount ?? 0) !== (_local.refundEstimate?.recalculated_snapshot?.total_product_coupon_discount_amount ?? 0) ? 'ecommerce:text-red-600 ecommerce:dark:text-red-400 ecommerce:font-semibold' : 'ecommerce:text-gray-900 ecommerce:dark:text-gray-100'}}">-{{_local.refundEstimate?.recalculated_snapshot?.formatted?.total_product_coupon_discount_amount ?? (_local.refundEstimate?.recalculated_snapshot?.total_product_coupon_discount_amount ?? 0).toLocaleString()}}</span>
             </div>
@@ -291,7 +294,10 @@
           <!-- 주문쿠폰 할인 -->
           <div class="ecommerce:py-1.5">
             <div class="ecommerce:grid ecommerce:grid-cols-3 ecommerce:gap-2 ecommerce:text-sm">
-              <span class="ecommerce-text-secondary">$t:sirsoft-ecommerce.admin.order.detail.modal.cancel.order_coupon_discount</span>
+              <span class="ecommerce:flex ecommerce:min-w-0 ecommerce:items-center ecommerce:gap-1 ecommerce-text-secondary">
+                <icon name="receipt" class="ecommerce:shrink-0 ecommerce:text-xs ecommerce:text-blue-600 ecommerce:dark:text-blue-400"/>
+                <span>$t:sirsoft-ecommerce.admin.order.detail.modal.cancel.order_coupon_discount</span>
+              </span>
               <span class="ecommerce:text-right ecommerce:text-gray-900 ecommerce:dark:text-gray-100">-{{_local.refundEstimate?.original_snapshot?.formatted?.total_order_coupon_discount_amount ?? (_local.refundEstimate?.original_snapshot?.total_order_coupon_discount_amount ?? 0).toLocaleString()}}</span>
               <span class="ecommerce:text-right {{(_local.refundEstimate?.original_snapshot?.total_order_coupon_discount_amount ?? 0) !== (_local.refundEstimate?.recalculated_snapshot?.total_order_coupon_discount_amount ?? 0) ? 'ecommerce:text-red-600 ecommerce:dark:text-red-400 ecommerce:font-semibold' : 'ecommerce:text-gray-900 ecommerce:dark:text-gray-100'}}">-{{_local.refundEstimate?.recalculated_snapshot?.formatted?.total_order_coupon_discount_amount ?? (_local.refundEstimate?.recalculated_snapshot?.total_order_coupon_discount_amount ?? 0).toLocaleString()}}</span>
             </div>
@@ -315,7 +321,10 @@
           <!-- 배송비쿠폰 할인 -->
           <div class="ecommerce:py-1.5">
             <div class="ecommerce:grid ecommerce:grid-cols-3 ecommerce:gap-2 ecommerce:text-sm">
-              <span class="ecommerce-text-secondary">$t:sirsoft-ecommerce.admin.order.detail.modal.cancel.shipping_coupon_discount</span>
+              <span class="ecommerce:flex ecommerce:min-w-0 ecommerce:items-center ecommerce:gap-1 ecommerce-text-secondary">
+                <icon name="truck" class="ecommerce:shrink-0 ecommerce:text-xs ecommerce:text-orange-600 ecommerce:dark:text-orange-400"/>
+                <span>$t:sirsoft-ecommerce.admin.order.detail.modal.cancel.shipping_coupon_discount</span>
+              </span>
               <span class="ecommerce:text-right ecommerce:text-gray-900 ecommerce:dark:text-gray-100">-{{_local.refundEstimate?.original_snapshot?.formatted?.shipping_discount_amount ?? (_local.refundEstimate?.original_snapshot?.shipping_discount_amount ?? 0).toLocaleString()}}</span>
               <span class="ecommerce:text-right {{(_local.refundEstimate?.original_snapshot?.shipping_discount_amount ?? 0) !== (_local.refundEstimate?.recalculated_snapshot?.shipping_discount_amount ?? 0) ? 'ecommerce:text-red-600 ecommerce:dark:text-red-400 ecommerce:font-semibold' : 'ecommerce:text-gray-900 ecommerce:dark:text-gray-100'}}">-{{_local.refundEstimate?.recalculated_snapshot?.formatted?.shipping_discount_amount ?? (_local.refundEstimate?.recalculated_snapshot?.shipping_discount_amount ?? 0).toLocaleString()}}</span>
             </div>
@@ -417,7 +426,10 @@
           <div data-if="{{(_local.refundEstimate?.restored_coupons ?? []).length > 0}}" class="ecommerce:border-t ecommerce:border-gray-100 ecommerce:dark:border-gray-700">
             <span class="ecommerce-text-secondary ecommerce:text-xs ecommerce:font-medium ecommerce:block ecommerce:mb-1">$t:sirsoft-ecommerce.admin.order.detail.modal.cancel.restored_coupons_label</span>
             <div data-each="coupon, couponIdx in _local.refundEstimate?.restored_coupons ?? []" class="ecommerce:flex ecommerce:justify-between ecommerce:text-xs ecommerce:py-0.5">
-              <span class="ecommerce-text-secondary">{{coupon.coupon_name ?? ''}}</span>
+              <span class="ecommerce:flex ecommerce:min-w-0 ecommerce:items-start ecommerce:gap-1 ecommerce-text-secondary">
+                <icon name="{{coupon.target_type === 'shipping_fee' ? 'truck' : (coupon.target_type === 'order_amount' ? 'receipt' : 'tag')}}" class="{{coupon.target_type === 'shipping_fee' ? 'ecommerce:shrink-0 ecommerce:text-xs ecommerce:mt-0.5 ecommerce:text-orange-600 ecommerce:dark:text-orange-400' : (coupon.target_type === 'order_amount' ? 'ecommerce:shrink-0 ecommerce:text-xs ecommerce:mt-0.5 ecommerce:text-blue-600 ecommerce:dark:text-blue-400' : 'ecommerce:shrink-0 ecommerce:text-xs ecommerce:mt-0.5 ecommerce:text-teal-600 ecommerce:dark:text-teal-400')}}"/>
+                <span class="ecommerce:min-w-0">{{coupon.coupon_name ?? ''}}</span>
+              </span>
               <span class="ecommerce:text-gray-700 ecommerce:dark:text-gray-300">{{coupon.discount_amount_formatted ?? ''}}</span>
             </div>
             <p class="ecommerce-text-hint ecommerce:mt-1">$t:sirsoft-ecommerce.admin.order.detail.modal.cancel.restored_coupons_notice</p>

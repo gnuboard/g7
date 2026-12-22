@@ -31,6 +31,7 @@
     <p data-ref="refunds_empty" data-if="{{(personalPayment?.data?.refunds ?? []).length === 0}}" class="ecommerce:py-6 ecommerce:text-center ecommerce-text-muted ecommerce:text-sm">$t:sirsoft-ecommerce.admin.personal_payment_detail.refunds.empty</p>
     <div data-ref="refunds_table" data-if="{{(personalPayment?.data?.refunds ?? []).length > 0}}" class="ecommerce:overflow-x-auto">
       <table class="ecommerce:w-full ecommerce:text-sm ecommerce:min-w-[720px]">
+        <responsive on="mobile" class-merge="ecommerce-table-cards"/>
         <thead>
           <tr class="ecommerce:border-b ecommerce:border-gray-200 ecommerce:dark:border-gray-700">
             <th class="ecommerce-text-table-header ecommerce:text-left ecommerce:py-2 ecommerce:pr-2">$t:sirsoft-ecommerce.admin.personal_payment_detail.refunds.columns.refund_number</th>
@@ -43,19 +44,19 @@
         </thead>
         <tbody>
           <tr data-each="refund, refundIdx in {{personalPayment?.data?.refunds ?? []}}" class="ecommerce:border-b ecommerce:border-gray-100 ecommerce:dark:border-gray-800 ecommerce:align-top">
-            <td class="ecommerce-text-primary ecommerce:py-2 ecommerce:pr-2">{{refund.refund_number ?? ''}}</td>
-            <td class="ecommerce-text-primary ecommerce:py-2 ecommerce:pr-2 ecommerce:text-right">
+            <td data-label="$t:sirsoft-ecommerce.admin.personal_payment_detail.refunds.columns.refund_number" class="ecommerce-text-primary ecommerce:py-2 ecommerce:pr-2">{{refund.refund_number ?? ''}}</td>
+            <td data-label="$t:sirsoft-ecommerce.admin.personal_payment_detail.refunds.columns.amount" class="ecommerce-text-primary ecommerce:py-2 ecommerce:pr-2 ecommerce:text-right">
               <span class="ecommerce:font-medium ecommerce:block">{{refund.amount_formatted ?? ''}}</span>
               <span data-if="{{Number(refund.mileage_restore_amount ?? 0) > 0}}" class="ecommerce-text-tertiary ecommerce:block">$t:sirsoft-ecommerce.admin.personal_payment_detail.refunds.mileage_restored|amount={{Number(refund.mileage_restore_amount ?? 0).toLocaleString()}}</span>
               <span data-if="{{Number(refund.mileage_earn_reclaim_amount ?? 0) > 0}}" class="ecommerce-text-tertiary ecommerce:block">$t:sirsoft-ecommerce.admin.personal_payment_detail.refunds.mileage_reclaimed|amount={{Number(refund.mileage_earn_reclaim_amount ?? 0).toLocaleString()}}</span>
             </td>
-            <td class="ecommerce-text-secondary ecommerce:py-2 ecommerce:pr-2">{{refund.method_label ?? refund.method}}</td>
-            <td class="ecommerce-text-secondary ecommerce:py-2 ecommerce:pr-2 ecommerce:break-words">{{refund.reason || '-'}}</td>
-            <td class="ecommerce:py-2 ecommerce:pr-2">
+            <td data-label="$t:sirsoft-ecommerce.admin.personal_payment_detail.refunds.columns.method" class="ecommerce-text-secondary ecommerce:py-2 ecommerce:pr-2">{{refund.method_label ?? refund.method}}</td>
+            <td data-label="$t:sirsoft-ecommerce.admin.personal_payment_detail.refunds.columns.reason" class="ecommerce-text-secondary ecommerce:py-2 ecommerce:pr-2 ecommerce:break-words">{{refund.reason || '-'}}</td>
+            <td data-label="$t:sirsoft-ecommerce.admin.personal_payment_detail.refunds.columns.status" class="ecommerce:py-2 ecommerce:pr-2">
               <span class="ecommerce-text-primary ecommerce:block">{{refund.status_label ?? refund.status}}</span>
               <span data-if="{{!!refund.pg_error_message || !!refund.pg_error_code}}" class="ecommerce-text-danger-soft ecommerce:text-xs ecommerce:block">{{refund.pg_error_message || refund.pg_error_code}}</span>
             </td>
-            <td class="ecommerce-text-secondary ecommerce:py-2">
+            <td data-label="$t:sirsoft-ecommerce.admin.personal_payment_detail.refunds.columns.refunded_at" class="ecommerce-text-secondary ecommerce:py-2">
               <span class="ecommerce:block">{{refund.refunded_at || refund.created_at || '-'}}</span>
               <span data-if="{{!!refund.processor_name}}" class="ecommerce-text-tertiary ecommerce:text-xs ecommerce:block">{{refund.processor_name ?? ''}}</span>
             </td>

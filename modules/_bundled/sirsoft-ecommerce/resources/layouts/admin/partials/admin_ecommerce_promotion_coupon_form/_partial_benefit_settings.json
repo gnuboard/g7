@@ -1,5 +1,5 @@
 {
-    "comment": "쿠폰 폼의 혜택 설정 구역 — 할인 방식(정액/정률)과 그 값, 정률일 때의 최대 할인액.\n  방식에 따라 같은 입력칸의 뜻이 바뀌므로(원 ↔ %) 방식을 바꾸면 **입력값을 지운다** — 남겨 두면\n  10%가 10원으로 조용히 뒤바뀐다.\n  최대 할인액 칸은 정률일 때만 나타난다(정액에는 상한이라는 개념이 없다).\n  다른 조각들과 마찬가지로 값은 부모 폼의 `_local.form` 에 쌓이고 저장은 하단에서 한 번에 한다.",
+    "comment": "쿠폰 폼의 혜택 설정 구역 — 할인 방식(정액/정율)과 그 값, 최대 할인액.\n  방식에 따라 같은 입력칸의 뜻이 바뀌므로(원 ↔ %) 방식을 바꾸면 **입력값을 지운다** — 남겨 두면\n  10%가 10원으로 조용히 뒤바뀐다.\n  최대 할인액은 정율·정액 공통 상한이고 비우면 무제한이다(0 으로 저장된 값도 무제한이라 빈칸으로 보인다).\n  다른 조각들과 마찬가지로 값은 부모 폼의 `_local.form` 에 쌓이고 저장은 하단에서 한 번에 한다.",
     "meta": {
         "is_partial": true
     },
@@ -25,6 +25,86 @@
                 "className": "ecommerce:space-y-5"
             },
             "children": [
+                {
+                    "comment": "혜택 미리보기 — 고객 쿠폰 카드 머리와 같은 색·아이콘·칩 모양으로, 고르는 대로 바뀐다",
+                    "id": "coupon_benefit_preview",
+                    "type": "basic",
+                    "name": "Div",
+                    "classMap": {
+                        "base": "ecommerce:flex ecommerce:flex-wrap ecommerce:items-center ecommerce:gap-x-3 ecommerce:gap-y-1 ecommerce:px-4 ecommerce:py-3 ecommerce:rounded-lg ecommerce:border ecommerce:border-dashed",
+                        "key": "{{_local.form?.target_type ?? 'product_amount'}}",
+                        "variants": {
+                            "order_amount": "ecommerce:border-blue-200 ecommerce:dark:border-blue-800 ecommerce:bg-blue-50 ecommerce:dark:bg-blue-900/20 ecommerce:text-blue-700 ecommerce:dark:text-blue-300",
+                            "shipping_fee": "ecommerce:border-orange-200 ecommerce:dark:border-orange-800 ecommerce:bg-orange-50 ecommerce:dark:bg-orange-900/20 ecommerce:text-orange-700 ecommerce:dark:text-orange-300"
+                        },
+                        "default": "ecommerce:border-teal-200 ecommerce:dark:border-teal-800 ecommerce:bg-teal-50 ecommerce:dark:bg-teal-900/20 ecommerce:text-teal-700 ecommerce:dark:text-teal-300"
+                    },
+                    "props": {
+                        "data-testid": "coupon-benefit-preview"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "props": {
+                                "className": "ecommerce:inline-flex ecommerce:items-center ecommerce:gap-1.5 ecommerce:text-sm ecommerce:font-semibold"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Icon",
+                                    "props": {
+                                        "name": "{{_local.form?.target_type === 'shipping_fee' ? 'truck' : (_local.form?.target_type === 'order_amount' ? 'receipt' : 'tag')}}"
+                                    }
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "text": "{{_local.form?.target_type === 'shipping_fee' ? $t('sirsoft-ecommerce.admin.promotion_coupon.form.option.target_type_shipping_fee') : (_local.form?.target_type === 'order_amount' ? $t('sirsoft-ecommerce.admin.promotion_coupon.form.option.target_type_order_amount') : $t('sirsoft-ecommerce.admin.promotion_coupon.form.option.target_type_product_amount'))}}"
+                                }
+                            ]
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "props": {
+                                "className": "ecommerce:text-xl ecommerce:font-bold"
+                            },
+                            "text": "{{Number(_local.form?.discount_value ?? 0).toLocaleString() + (_local.form?.discount_type === 'rate' ? $t('sirsoft-ecommerce.admin.promotion_coupon.form.option.discount_type_rate') : $t('sirsoft-ecommerce.admin.promotion_coupon.form.option.discount_type_fixed'))}}"
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "props": {
+                                "className": "{{_local.form?.discount_type === 'rate' ? 'ecommerce:inline-flex ecommerce:items-center ecommerce:gap-1 ecommerce:px-2 ecommerce:py-0.5 ecommerce:border ecommerce:border-current ecommerce:text-xs ecommerce:font-medium ecommerce:rounded-full' : 'ecommerce:inline-flex ecommerce:items-center ecommerce:gap-1 ecommerce:px-2 ecommerce:py-0.5 ecommerce:border ecommerce:border-current ecommerce:text-xs ecommerce:font-medium ecommerce:rounded'}}"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Icon",
+                                    "props": {
+                                        "name": "{{_local.form?.discount_type === 'rate' ? 'percent' : 'coins'}}",
+                                        "className": "ecommerce:text-[10px]"
+                                    }
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "text": "{{_local.form?.discount_type === 'rate' ? $t('sirsoft-ecommerce.admin.promotion_coupon.benefit_type.rate') : $t('sirsoft-ecommerce.admin.promotion_coupon.benefit_type.fixed')}}"
+                                }
+                            ]
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "if": "{{Number(_local.form?.discount_max_amount ?? 0) > 0}}",
+                            "props": {
+                                "className": "ecommerce:text-xs ecommerce:font-medium"
+                            },
+                            "text": "{{$t('sirsoft-ecommerce.admin.promotion_coupon.form.hint.max_prefix') + ' ' + Number(_local.form?.discount_max_amount).toLocaleString() + $t('sirsoft-ecommerce.admin.promotion_coupon.form.option.discount_type_fixed')}}"
+                        }
+                    ]
+                },
                 {
                     "comment": "혜택금액 (Input + Select 같은 줄)",
                     "id": "field_benefit_amount",
@@ -60,7 +140,7 @@
                                     "name": "Select",
                                     "actions": [
                                         {
-                                            "comment": "할인 방식 변경 — 고른 값은 선택칸이 폼에 담고, 이 액션은 **입력해 둔 할인값을 지운다**. 정액(원)과 정률(%)이 같은 칸을 쓰므로 지우지 않으면 10%가 10원으로 뒤바뀐다.",
+                                            "comment": "할인 방식 변경 — 고른 값은 선택칸이 폼에 담고, 이 액션은 **입력해 둔 할인값을 지운다**. 정액(원)과 정율(%)이 같은 칸을 쓰므로 지우지 않으면 10%가 10원으로 뒤바뀐다.",
                                             "type": "change",
                                             "handler": "setState",
                                             "params": {
@@ -90,11 +170,10 @@
                     ]
                 },
                 {
-                    "comment": "최대할인금액 (% 선택 시만 표시)",
+                    "comment": "최대할인금액 — 정율·정액 공통(정액은 1개당 × 수량이라 상품금액 쿠폰에서 상한이 걸릴 수 있다), 비우면 무제한",
                     "id": "field_discount_max_amount",
                     "type": "composite",
                     "name": "FormField",
-                    "if": "{{_local.form?.discount_type === 'rate'}}",
                     "props": {
                         "label": "$t:sirsoft-ecommerce.admin.promotion_coupon.form.field.max_discount",
                         "error": "{{_local.errors?.discount_max_amount?.[0] ?? ''}}"
@@ -135,6 +214,14 @@
                                     "text": "$t:sirsoft-ecommerce.admin.promotion_coupon.form.hint.currency_won_discount"
                                 }
                             ]
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "props": {
+                                "className": "ecommerce:block ecommerce-text-tertiary ecommerce:mt-1"
+                            },
+                            "text": "$t:sirsoft-ecommerce.admin.promotion_coupon.form.hint.max_discount_unlimited"
                         }
                     ]
                 },
@@ -179,10 +266,11 @@
                     ]
                 },
                 {
-                    "comment": "유효기간 타입 RadioGroup",
+                    "comment": "유효기간 타입 RadioGroup. 자동 적용 쿠폰은 유효기간 칸을 숨긴다 — 쿠폰함에 들어가지 않으니 「받은 뒤 언제까지」 가 없고, 서버가 적용 기간으로 채운다",
                     "id": "field_valid_type",
                     "type": "composite",
                     "name": "FormField",
+                    "if": "{{_local.form?.issue_method !== 'auto_apply'}}",
                     "props": {
                         "label": "$t:sirsoft-ecommerce.admin.promotion_coupon.form.field.validity_period",
                         "required": true,

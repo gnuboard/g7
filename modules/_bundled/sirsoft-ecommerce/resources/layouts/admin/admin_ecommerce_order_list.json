@@ -41,6 +41,7 @@
                 "max_shipping_amount": "{{query.max_shipping_amount}}",
                 "orderer_uuid": "{{query.orderer_uuid}}",
                 "member_type": "{{query.member_type}}",
+                "user_grade_ids": "{{query.user_grade_ids}}",
                 "claim_presence": "{{query.claim_presence}}",
                 "claim_exchange_statuses": "{{query['claim_exchange_statuses[]']}}",
                 "claim_return_statuses": "{{query['claim_return_statuses[]']}}",
@@ -104,6 +105,25 @@
                 }
             },
             "comment": "분류 필터의 4단 선택지. 계층 전체를 한 번에 받아 두고 아래 computed 가 단계별로 잘라 쓴다 — 단계를 고를 때마다 서버를 부르지 않기 위해서다"
+        },
+        {
+            "id": "memberGrades",
+            "label_key": "$t:sirsoft-ecommerce.editor.data_source.memberGrades",
+            "type": "api",
+            "endpoint": "/api/modules/sirsoft-ecommerce/admin/member-grades",
+            "method": "GET",
+            "auto_fetch": true,
+            "auth_required": true,
+            "loading_strategy": "background",
+            "fallback": {
+                "data": null
+            },
+            "errorHandling": {
+                "default": {
+                    "handler": "suppress"
+                }
+            },
+            "comment": "회원 등급 — 「주문 당시 등급」 필터의 선택지. 등급 읽기 권한이 없는 운영자에게는 403 이 정상이라 알리지 않고 비워 두며, 비면 필터 행이 숨는다"
         },
         {
             "id": "ecommerce_settings",
@@ -298,7 +318,8 @@
             "claimCancelTypes": [],
             "claimFaultTypes": [],
             "claimRequestedFrom": "",
-            "claimRequestedTo": ""
+            "claimRequestedTo": "",
+            "userGradeIds": []
         },
         "ordererSearchResults": [],
         "selectedItems": [],
@@ -322,6 +343,8 @@
             "order_amount",
             "order_status",
             "orderer",
+            "user_grade",
+            "discount",
             "payment_method",
             "delivery_method",
             "country",
@@ -355,7 +378,8 @@
         "shippingPolicyOptions": "{{[{ value: '', label: '$t:common.all' }, ...((shipping_policies?.data || []).map(sp => ({ value: String(sp.value), label: sp.label })))]}}",
         "filterMinShippingFee": "{{_local.filter.minShippingFee ?? query.min_shipping_amount ?? ''}}",
         "filterMaxShippingFee": "{{_local.filter.maxShippingFee ?? query.max_shipping_amount ?? ''}}",
-        "shippingTypeOptions": "{{(ecommerce_settings?.data?.shipping?.types ?? []).filter(t => t.is_active).map(t => ({value: t.code, label: $localized(t.name) || t.code}))}}"
+        "shippingTypeOptions": "{{(ecommerce_settings?.data?.shipping?.types ?? []).filter(t => t.is_active).map(t => ({value: t.code, label: $localized(t.name) || t.code}))}}",
+        "memberGradeOptions": "{{(memberGrades?.data?.data ?? []).map(g => ({ id: Number(g.id), name: g.localized_name ?? $localized(g.name) ?? String(g.id), color: g.badge_color ?? null, icon: g.badge_icon ?? null }))}}"
     },
     "permissions": [
         "sirsoft-ecommerce.orders.read"
@@ -398,6 +422,7 @@
                     "max_shipping_amount": "{{_local.filter.maxShippingFee || null}}",
                     "orderer_uuid": "{{_local.filter.ordererUuid || null}}",
                     "member_type": "{{_local.filter.memberType || null}}",
+                    "user_grade_ids": "{{(_local.filter.userGradeIds || []).length > 0 ? _local.filter.userGradeIds.join(',') : null}}",
                     "claim_presence": "{{_local.filter.claimPresence || null}}",
                     "claim_exchange_statuses[]": "{{(_local.filter.claimExchangeStatuses || []).length > 0 ? _local.filter.claimExchangeStatuses : null}}",
                     "claim_return_statuses[]": "{{(_local.filter.claimReturnStatuses || []).length > 0 ? _local.filter.claimReturnStatuses : null}}",
@@ -422,6 +447,8 @@
                     "order_amount",
                     "order_status",
                     "orderer",
+                    "user_grade",
+                    "discount",
                     "payment_method",
                     "delivery_method",
                     "country",
@@ -470,7 +497,8 @@
                         "claimCancelTypes": "{{query['claim_cancel_types[]'] || []}}",
                         "claimFaultTypes": "{{query['claim_fault_types[]'] || []}}",
                         "claimRequestedFrom": "{{query.claim_requested_from || ''}}",
-                        "claimRequestedTo": "{{query.claim_requested_to || ''}}"
+                        "claimRequestedTo": "{{query.claim_requested_to || ''}}",
+                        "userGradeIds": "{{String(query.user_grade_ids ?? '').split(',').filter(v => v !== '').map(Number)}}"
                     }
                 }
             }

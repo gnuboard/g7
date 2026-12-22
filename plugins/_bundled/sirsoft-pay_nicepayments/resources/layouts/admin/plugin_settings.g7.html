@@ -34,7 +34,7 @@
       </div>
       <div data-ref="validation_error" data-if="{{_local.errors}}" class="pay-nicepayments-alert-danger">
         <div class="paynicepayments:flex paynicepayments:gap-3">
-          <icon name="triangle-exclamation" class="paynicepayments:text-xl paynicepayments:leading-none paynicepayments:text-red-600 paynicepayments:dark:text-red-400 paynicepayments:flex-shrink-0 paynicepayments:mt-0.5"/>
+          <icon name="triangle-exclamation" class="paynicepayments:text-xl paynicepayments:text-red-600 paynicepayments:dark:text-red-400 paynicepayments:flex-shrink-0"/>
           <div>
             <h3 class="pay-nicepayments-text-error-strong">$t:admin.plugins.settings.validation_error</h3>
             <ul data-if="{{typeof _local.errors === 'object' &amp;&amp; Object.keys(_local.errors).length > 0}}" data-each="message in Object.entries(_local.errors ?? {}).flatMap(([field, messages]) => Array.isArray(messages) ? messages : [messages])" class="paynicepayments:mt-2 paynicepayments:list-disc paynicepayments:list-inside paynicepayments:space-y-1">
@@ -56,7 +56,7 @@
       </div>
       <div data-ref="live_mode_warning" data-if="{{_local.form &amp;&amp; !_local.form.is_test_mode}}" class="paynicepayments:mt-6 paynicepayments:bg-amber-50 paynicepayments:dark:bg-amber-900/20 paynicepayments:border paynicepayments:border-amber-200 paynicepayments:dark:border-amber-700 paynicepayments:rounded-lg paynicepayments:p-4">
         <div class="paynicepayments:flex paynicepayments:gap-3">
-          <icon name="triangle-exclamation" class="paynicepayments:text-xl paynicepayments:leading-none paynicepayments:text-amber-600 paynicepayments:dark:text-amber-400 paynicepayments:flex-shrink-0 paynicepayments:mt-0.5"/>
+          <icon name="triangle-exclamation" class="paynicepayments:text-xl paynicepayments:text-amber-600 paynicepayments:dark:text-amber-400 paynicepayments:flex-shrink-0"/>
           <div>
             <h3 class="paynicepayments:text-sm paynicepayments:font-semibold pay-nicepayments-tone-warning-strong">$t:sirsoft-pay_nicepayments.settings.live_mode_warning_title</h3>
             <p class="paynicepayments:mt-1 paynicepayments:text-sm pay-nicepayments-tone-warning">$t:sirsoft-pay_nicepayments.settings.live_mode_warning_body</p>

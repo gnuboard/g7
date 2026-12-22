@@ -195,4 +195,20 @@ interface ProductOptionRepositoryInterface
      * @return int 합계 stock
      */
     public function sumStockByProductExcluding(int $productId, array $excludedOptionIds): int;
+
+    /**
+     * 상품마다 기본 옵션 하나를 조회합니다 — 활성 옵션 중 「기본」 표시, 없으면 정렬이 가장 앞선 것.
+     *
+     * @param  array<int, int>  $productIds  상품 ID
+     * @return Collection<int, ProductOption> 상품 ID → 옵션 (활성 옵션이 없는 상품은 빠진다)
+     */
+    public function defaultOptionsByProduct(array $productIds): Collection;
+
+    /**
+     * 주문 계산에 쓰는 관계(상품·분류·배송정책)까지 옵션을 한 번에 조회합니다.
+     *
+     * @param  array<int, int>  $ids  상품옵션 ID
+     * @return Collection<int, ProductOption> 옵션
+     */
+    public function findByIdsForCalculation(array $ids): Collection;
 }

@@ -69,6 +69,9 @@ class PaymentCallbackController
     /** 이커머스 결제 계약에 넘기는 이 플러그인의 결제사 id */
     private const PG = 'nicepayments';
 
+    /** @var string|null 마지막 재결제 복구를 계약이 고객 안내 사유(쿠폰 사용 불가·할인 한도 소진)로 거부했을 때의 안내 문구 */
+    private ?string $retryBlockedMessage = null;
+
     /** 조회 계약에 넘기는 이 플러그인 결제 행의 결제사 id(옛 식별자 포함 — 옛 id 로 발급된 가상계좌의 입금통보도 받는다) */
     private const PG_SCOPE = ['nicepayments', 'nicepay'];
 
@@ -956,6 +959,11 @@ class PaymentCallbackController
                     'ip' => $request->ip(),
                 ]);
 
+                // 쿠폰 사용 불가·할인 한도 소진이면 이커머스가 준 안내(새로 주문)를 그대로 싣는다
+                if ($this->retryBlockedMessage !== null) {
+                    return ResponseHelper::error('messages.errors.retry_blocked', 422, null, ['message' => $this->retryBlockedMessage], 'sirsoft-pay_nicepayments', ['retry_blocked' => true]);
+                }
+
                 return ResponseHelper::pluginError('sirsoft-pay_nicepayments', 'messages.errors.invalid_request', 422);
             }
         }
@@ -1388,6 +1396,7 @@ class PaymentCallbackController
      */
     private function restoreRetryableFailedOrder(OrderRecord $order, PaymentRecord $payment): bool
     {
+        $this->retryBlockedMessage = null;
         if (! $this->isRetryableNicepayFailure($order, $payment)) {
             return false;
         }
@@ -1400,6 +1409,10 @@ class PaymentCallbackController
                 new RetryRestoreRequest(metaPrefix: self::PG, expectedAmount: null, clearTransaction: false, recordFailureStage: false),
             );
         } catch (InvalidPaymentTransition|ProviderMismatch|PaymentNotFound $e) {
+            // 고객이 할 일이 있는 사유면 안내 문구를 남긴다 (이커머스 1.5.0 미만은 메서드가 없다)
+            if ($e instanceof InvalidPaymentTransition && method_exists($e, 'customerMessage')) {
+                $this->retryBlockedMessage = $e->customerMessage();
+            }
             Log::warning('NicePayments: retry restore rejected by ecommerce payment contract', [
                 'moid' => $order->orderNumber,
                 'exception_class' => $e::class,

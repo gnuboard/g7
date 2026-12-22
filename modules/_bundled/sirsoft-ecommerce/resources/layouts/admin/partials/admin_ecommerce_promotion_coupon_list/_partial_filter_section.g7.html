@@ -41,6 +41,7 @@ $t:sirsoft-ecommerce.admin.promotion_coupon.filter.target_type</span>
                 <set-state target="_local" filter.targetType="product_amount"/>
               </on>
             </input>
+            <icon name="tag" class="ecommerce:shrink-0 ecommerce:text-xs ecommerce:text-teal-600 ecommerce:dark:text-teal-400"/>
             <span class="ecommerce-text-body">$t:sirsoft-ecommerce.enums.coupon_target_type.product_amount</span>
           </label>
           <label class="ecommerce-filter-option">
@@ -50,6 +51,7 @@ $t:sirsoft-ecommerce.admin.promotion_coupon.filter.target_type</span>
                 <set-state target="_local" filter.targetType="order_amount"/>
               </on>
             </input>
+            <icon name="receipt" class="ecommerce:shrink-0 ecommerce:text-xs ecommerce:text-blue-600 ecommerce:dark:text-blue-400"/>
             <span class="ecommerce-text-body">$t:sirsoft-ecommerce.enums.coupon_target_type.order_amount</span>
           </label>
           <label class="ecommerce-filter-option">
@@ -59,6 +61,7 @@ $t:sirsoft-ecommerce.admin.promotion_coupon.filter.target_type</span>
                 <set-state target="_local" filter.targetType="shipping_fee"/>
               </on>
             </input>
+            <icon name="truck" class="ecommerce:shrink-0 ecommerce:text-xs ecommerce:text-orange-600 ecommerce:dark:text-orange-400"/>
             <span class="ecommerce-text-body">$t:sirsoft-ecommerce.enums.coupon_target_type.shipping_fee</span>
           </label>
         </div>
@@ -271,7 +274,16 @@ $t:sirsoft-ecommerce.admin.promotion_coupon.filter.issue_method</span>
                 <set-state target="_local" filter.issueMethod="auto"/>
               </on>
             </input>
-            <span class="ecommerce-text-body">$t:sirsoft-ecommerce.enums.coupon_issue_method.auto</span>
+            <span class="ecommerce-text-body">$t:sirsoft-ecommerce.admin.promotion_coupon.issue_method.auto</span>
+          </label>
+          <label class="ecommerce-filter-option">
+            <input type="radio" :autoBinding="false" name="issueMethod" value="auto_apply" checked="{{_local.filter.issueMethod === 'auto_apply'}}" class="ecommerce-radio">
+              <on type="change">
+                <!-- 자동 적용. 발급 없이 주문서에 저절로 붙는 쿠폰 — 발급조건은 늘 수동이다. -->
+                <set-state target="_local" filter.issueMethod="auto_apply"/>
+              </on>
+            </input>
+            <span class="ecommerce-text-body">$t:sirsoft-ecommerce.admin.promotion_coupon.issue_method.auto_apply</span>
           </label>
         </div>
       </div>
@@ -331,6 +343,24 @@ $t:sirsoft-ecommerce.admin.promotion_coupon.filter.issue_condition</span>
               </on>
             </input>
             <span class="ecommerce-text-body">$t:sirsoft-ecommerce.enums.coupon_issue_condition.birthday</span>
+          </label>
+          <label class="ecommerce-filter-option">
+            <input type="radio" :autoBinding="false" name="issueCondition" value="grade_periodic" checked="{{_local.filter.issueCondition === 'grade_periodic'}}" class="ecommerce-radio">
+              <on type="change">
+                <!-- 등급 정기 지급. 주기일마다 대상 등급 회원에게 나간다. -->
+                <set-state target="_local" filter.issueCondition="grade_periodic"/>
+              </on>
+            </input>
+            <span class="ecommerce-text-body">$t:sirsoft-ecommerce.admin.promotion_coupon.issue_condition.grade_periodic</span>
+          </label>
+          <label class="ecommerce-filter-option">
+            <input type="radio" :autoBinding="false" name="issueCondition" value="grade_promotion" checked="{{_local.filter.issueCondition === 'grade_promotion'}}" class="ecommerce-radio">
+              <on type="change">
+                <!-- 승급 축하. 그 등급에 처음 오른 회원에게 한 번 나간다. -->
+                <set-state target="_local" filter.issueCondition="grade_promotion"/>
+              </on>
+            </input>
+            <span class="ecommerce-text-body">$t:sirsoft-ecommerce.admin.promotion_coupon.issue_condition.grade_promotion</span>
           </label>
         </div>
       </div>

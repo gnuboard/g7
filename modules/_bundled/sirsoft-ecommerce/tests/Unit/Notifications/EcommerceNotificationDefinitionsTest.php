@@ -64,6 +64,13 @@ class EcommerceNotificationDefinitionsTest extends ModuleTestCase
         'personal_payment_refunded',
         'personal_payment_expired',
         'personal_payment_expired_admin',
+        // 자동 구매확정·회원등급·타임세일 (1.5.0)
+        'order_auto_confirm_notice',
+        'order_auto_confirmed',
+        'member_grade_promoted',
+        'member_grade_demoted',
+        'member_grade_demotion_notice',
+        'time_sale_started',
     ];
 
     /**
@@ -368,5 +375,39 @@ class EcommerceNotificationDefinitionsTest extends ModuleTestCase
                 $this->assertSame($active[$template['channel']], $template['is_active'] ?? true, "{$type} {$template['channel']}");
             }
         }
+    }
+
+    /**
+     * 이미 쓰던 몰을 업그레이드하면 운영자가 고친 메일 본문은 그대로 두고, 손대지 않은 본문과 쓸 수 있는 변수 목록만 새 선언(판매가 할인 안내)으로 바뀐다.
+     *
+     * @effects sale_discount_note_sync_keeps_customized_templates
+     *
+     * @return void 반환값 없음
+     */
+    public function test_sale_discount_note_reaches_existing_site_without_touching_customized_template(): void
+    {
+        $helper = app(NotificationSyncHelper::class);
+        $declared = collect($this->getModuleDefinitions())->keyBy('type')->only(['order_confirmed', 'order_completed']);
+        $templates = [];
+        foreach ($declared as $type => $data) {
+            $data += ['extension_type' => 'module', 'extension_identifier' => 'sirsoft-ecommerce'];
+            $old = $data;
+            $old['variables'] = array_values(array_filter($data['variables'], fn ($v) => ! str_starts_with($v['key'], 'sale_discount')));
+            $definition = $helper->syncDefinition($old);
+            $mail = collect($data['templates'])->firstWhere('channel', 'mail');
+            $mail['body'] = array_map(fn ($body) => str_replace('{sale_discount_note}', '', $body), $mail['body']);
+            $templates[$type] = $helper->syncTemplate($definition->id, $mail);
+        }
+        $mine = ['ko' => '<p>우리 가게 문구 {total_amount}</p>', 'en' => '<p>Our wording {total_amount}</p>'];
+        $templates['order_confirmed']->fresh()->update(['body' => $mine]);
+
+        foreach ($declared as $data) {
+            $definition = $helper->syncDefinition($data + ['extension_type' => 'module', 'extension_identifier' => 'sirsoft-ecommerce']);
+            $helper->syncTemplate($definition->id, collect($data['templates'])->firstWhere('channel', 'mail'));
+            $this->assertContains('sale_discount_note', array_column($definition->fresh()->variables, 'key'));
+        }
+
+        $this->assertSame($mine, $templates['order_confirmed']->fresh()->body, '운영자가 고친 본문은 그대로');
+        $this->assertStringContainsString('{total_amount}{sale_discount_note}', $templates['order_completed']->fresh()->body['ko'], '손대지 않은 본문은 새 문구');
     }
 }

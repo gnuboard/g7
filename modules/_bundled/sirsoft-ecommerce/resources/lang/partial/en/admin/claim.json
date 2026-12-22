@@ -541,7 +541,7 @@
     "summary_earn": "Reward points reversal",
     "summary_coupon": "Coupon restore",
     "summary_none": "Nothing else runs with this.",
-    "skipped_notice": "{{count}} claims could not be found and are excluded.",
+    "skipped_notice": "{{count}} claims are excluded — {{reasons}}",
     "skipped_notice_one": "{{count}} claim could not be found and is excluded.",
     "no_target": "There is no claim that can be completed.",
     "cancel": "Cancel",

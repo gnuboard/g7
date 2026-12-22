@@ -257,6 +257,12 @@ class ClaimCompletionPreviewTest extends ModuleTestCase
     {
         [, $exchange] = $this->sameOptionExchange();
 
+        // 왕복 배송비 청구가 미수납이면 완료 실행처럼 미리보기도 건너뛴다(#1008 B2) — 이 케이스는
+        // 「차액 환불 불성립」 구분만 보므로 청구를 0원으로 내려 미수납 가드를 비켜 간다.
+        $this->actingAs($this->admin)
+            ->putJson($this->base()."/exchanges/{$exchange->id}/amounts", ['claim_shipping_fee' => 0])
+            ->assertStatus(200);
+
         $response = $this->actingAs($this->admin)
             ->postJson($this->base().'/claims/completion-preview', [
                 'claim_type' => 'exchange',

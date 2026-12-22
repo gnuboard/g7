@@ -223,7 +223,7 @@
                     "name": "Icon",
                     "props": {
                         "name": "triangle-exclamation",
-                        "className": "text-amber-600 dark:text-amber-400 flex-shrink-0"
+                        "className": "text-amber-600 dark:text-amber-400 flex-shrink-0 self-start mt-[3px]"
                     }
                 },
                 {

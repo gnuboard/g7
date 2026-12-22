@@ -142,6 +142,93 @@
         </div>
       </div>
     </div>
+    <!-- 자동 구매확정 — 배송완료 뒤 N일(시각 기준 N×24시간)이 지나면 매시 정각 실행이 구매확정한다. 기본 꺼짐(P3).
+      예고 일수는 0~(N−1), 0 이면 예고 메일을 보내지 않는다. 미리보기 건수는 켤 때·일수를 고칠 때·[건수 보기] 로, 저장 전에도 지금 적은 N 으로 서버가 센다
+      (`GET admin/settings/auto-confirm-preview?days=`) — 화면은 받은 건수를 보여 줄 뿐 대상 조건을 따로 셈하지 않는다 -->
+    <div data-ref="auto_confirm_card" class="ecommerce-admin-card">
+      <h3 class="ecommerce-card-title">$t:sirsoft-ecommerce.admin.settings.order_settings.auto_confirm.title</h3>
+      <div class="ecommerce-card-description">$t:sirsoft-ecommerce.admin.settings.order_settings.auto_confirm.description</div>
+      <div class="ecommerce-row-stack">
+        <div class="ecommerce-flex-between">
+          <div>
+            <p class="ecommerce:text-sm ecommerce:font-medium ecommerce:text-gray-900 ecommerce:dark:text-gray-100">$t:sirsoft-ecommerce.admin.settings.order_settings.auto_confirm.toggle_description</p>
+            <p class="ecommerce-form-hint">$t:sirsoft-ecommerce.admin.settings.order_settings.auto_confirm.toggle_hint</p>
+          </div>
+          <toggle data-type="composite" name="order_settings.auto_confirm_enabled" ariaLabel="$t:sirsoft-ecommerce.admin.settings.order_settings.auto_confirm.toggle_label" value="{{_local.form?.order_settings?.auto_confirm_enabled ?? false}}" disabled="{{_computed.isReadOnly}}">
+            <on type="change">
+              <!-- 켤 때 지금 적힌 일수로 대상 건수를 센다(P3 「지금 켜면 다음 실행에 N건」). 끄면 미리보기를 걷는다.
+                   콜백을 달면 기본 바인딩이 사라지므로 폼 값·변경 표시를 먼저 직접 쓴다 — 빠지면 눌러도 켜지지 않았다 (#1008 B6) -->
+              <sequence>
+                <set-state target="local" form.order_settings.auto_confirm_enabled="{{$event.target.checked === true}}" :hasChanges="true"/>
+                <set-state if="{{$event.target.checked !== true}}" target="local" :autoConfirmPreview="null"/>
+                <api-call :auth_required="true" if="{{$event.target.checked === true}}" target="{{'/api/modules/sirsoft-ecommerce/admin/settings/auto-confirm-preview?days=' + Number(_local.form?.order_settings?.auto_confirm_days ?? 7)}}" method="GET">
+                <success>
+                  <set-state target="local" autoConfirmPreview="{{response?.data ?? null}}"/>
+                </success>
+                <fail>
+                  <set-state target="local" :autoConfirmPreview="null"/>
+                </fail>
+              </api-call>
+              </sequence>
+            </on>
+          </toggle>
+        </div>
+        <span data-if="{{_local.errors?.['order_settings.auto_confirm_enabled']}}" class="ecommerce-form-error-xs">{{_local.errors?.['order_settings.auto_confirm_enabled']?.[0] ?? ''}}</span>
+        <div data-ref="auto_confirm_days_row" class="ecommerce-flex-center ecommerce:gap-2 ecommerce:flex-wrap">
+          <span class="ecommerce-text-body">$t:sirsoft-ecommerce.admin.settings.order_settings.auto_confirm.days_prefix</span>
+          <input type="number" name="order_settings.auto_confirm_days" aria-label="$t:sirsoft-ecommerce.admin.settings.order_settings.auto_confirm.days_label" value="{{_local.form?.order_settings?.auto_confirm_days ?? 7}}" min="{{_local?.form?._meta?.limits?.auto_confirm_days_min ?? 1}}" max="{{_local?.form?._meta?.limits?.auto_confirm_days_max ?? 90}}" step="1" class="{{_local.errors?.['order_settings.auto_confirm_days'] ? 'ecommerce-input ecommerce-input-error ecommerce:w-20' : 'ecommerce-input ecommerce:w-20'}}" disabled="{{_computed.isReadOnly}}">
+            <on type="change">
+              <!-- 콜백을 달면 기본 바인딩이 사라지므로 폼 값·변경 표시를 곧바로 쓴다 — 빠지면 고친 일수가 저장되지 않았다 (#1008 B6).
+                   미리보기는 칸을 떠날 때 다시 센다 — 같은 입력 이벤트에 바로 실행과 멈춤(debounce)을 섞으면 멈춤이 매 입력 풀린다 -->
+              <set-state target="local" form.order_settings.auto_confirm_days="{{$event.target.value === '' ? '' : Number($event.target.value)}}" :hasChanges="true"/>
+            </on>
+            <on type="blur">
+              <!-- 켜 둔 상태에서 일수를 고치고 칸을 떠나면 그 일수로 대상 건수를 다시 센다. 범위 밖 값은 서버가 422 로 돌려 미리보기를 비운다 -->
+              <api-call :auth_required="true" if="{{(_local.form?.order_settings?.auto_confirm_enabled ?? false) === true &amp;&amp; Number($event.target.value) &gt;= 1}}" target="{{'/api/modules/sirsoft-ecommerce/admin/settings/auto-confirm-preview?days=' + Number($event.target.value)}}" method="GET">
+                <success>
+                  <set-state target="local" autoConfirmPreview="{{response?.data ?? null}}"/>
+                </success>
+                <fail>
+                  <set-state target="local" :autoConfirmPreview="null"/>
+                </fail>
+              </api-call>
+            </on>
+          </input>
+          <span class="ecommerce-text-body">$t:sirsoft-ecommerce.admin.settings.order_settings.auto_confirm.days_suffix</span>
+          <span data-if="{{_local.errors?.['order_settings.auto_confirm_days']}}" class="ecommerce-form-error-xs ecommerce:w-full ecommerce:mt-1">{{_local.errors?.['order_settings.auto_confirm_days']?.[0] ?? ''}}</span>
+        </div>
+        <div data-ref="auto_confirm_notice_days_row" class="ecommerce-flex-center ecommerce:gap-2 ecommerce:flex-wrap">
+          <span class="ecommerce-text-body">$t:sirsoft-ecommerce.admin.settings.order_settings.auto_confirm.notice_prefix</span>
+          <input type="number" name="order_settings.auto_confirm_notice_days" aria-label="$t:sirsoft-ecommerce.admin.settings.order_settings.auto_confirm.notice_label" value="{{_local.form?.order_settings?.auto_confirm_notice_days ?? 2}}" min="{{_local?.form?._meta?.limits?.auto_confirm_notice_days_min ?? 0}}" max="{{Math.max(0, Number(_local.form?.order_settings?.auto_confirm_days ?? 7) - 1)}}" step="1" class="{{_local.errors?.['order_settings.auto_confirm_notice_days'] ? 'ecommerce-input ecommerce-input-error ecommerce:w-20' : 'ecommerce-input ecommerce:w-20'}}" disabled="{{_computed.isReadOnly}}"/>
+          <span class="ecommerce-text-body">$t:sirsoft-ecommerce.admin.settings.order_settings.auto_confirm.notice_suffix</span>
+          <p class="ecommerce-form-hint ecommerce:w-full">$t:sirsoft-ecommerce.admin.settings.order_settings.auto_confirm.notice_hint</p>
+          <span data-if="{{_local.errors?.['order_settings.auto_confirm_notice_days']}}" class="ecommerce-form-error-xs ecommerce:w-full ecommerce:mt-1">{{_local.errors?.['order_settings.auto_confirm_notice_days']?.[0] ?? ''}}</span>
+        </div>
+        <p class="ecommerce-form-hint">$t:sirsoft-ecommerce.admin.settings.order_settings.auto_confirm.guide</p>
+        <!-- 미리보기 줄 — 켜는 순간·일수를 고칠 때·[건수 보기] 에서 서버가 센 건수(저장 전에도 지금 적은 일수 기준) -->
+        <div data-ref="auto_confirm_preview_row" data-if="{{(_local.form?.order_settings?.auto_confirm_enabled ?? false) === true}}" class="ecommerce-flex-center ecommerce:gap-2 ecommerce:flex-wrap ecommerce-text-label-subtle">
+          <icon name="circle-info" class="ecommerce:text-sm"/>
+          <!-- 대상이 한 번 실행 한도(서버의 per_run) 이하면 「다음 실행에 N건」, 넘으면 한도·필요 실행 횟수로 안내한다 —
+               예약 실행은 한 번에 한도만큼만 확정하므로 넘는 건수를 다음 실행에 약속하지 않는다 (#1008 B1) -->
+          <span data-if="{{_local.autoConfirmPreview?.count != null &amp;&amp; !(Number(_local.autoConfirmPreview?.count ?? 0) &gt; Number(_local.autoConfirmPreview?.per_run ?? Infinity))}}">$t:sirsoft-ecommerce.admin.settings.order_settings.auto_confirm.preview|count={{Number(_local.autoConfirmPreview?.count ?? 0).toLocaleString()}}|days={{_local.autoConfirmPreview?.days ?? (_local.form?.order_settings?.auto_confirm_days ?? 7)}}</span>
+          <span data-if="{{_local.autoConfirmPreview?.count != null &amp;&amp; Number(_local.autoConfirmPreview?.count ?? 0) &gt; Number(_local.autoConfirmPreview?.per_run ?? Infinity)}}">$t:sirsoft-ecommerce.admin.settings.order_settings.auto_confirm.preview_batched|count={{Number(_local.autoConfirmPreview?.count ?? 0).toLocaleString()}}|per_run={{Number(_local.autoConfirmPreview?.per_run ?? 0).toLocaleString()}}|runs={{Number(_local.autoConfirmPreview?.runs ?? 0).toLocaleString()}}|days={{_local.autoConfirmPreview?.days ?? (_local.form?.order_settings?.auto_confirm_days ?? 7)}}</span>
+          <button data-ref="auto_confirm_preview_button" type="button" class="ecommerce-btn ecommerce-btn-outline ecommerce-btn-sm">
+            <on type="click">
+              <!-- 건수 보기 — 지금 적힌 일수로 다시 센다 -->
+              <api-call :auth_required="true" target="{{'/api/modules/sirsoft-ecommerce/admin/settings/auto-confirm-preview?days=' + Number(_local.form?.order_settings?.auto_confirm_days ?? 7)}}" method="GET">
+                <success>
+                  <set-state target="local" autoConfirmPreview="{{response?.data ?? null}}"/>
+                </success>
+                <fail>
+                  <set-state target="local" :autoConfirmPreview="null"/>
+                </fail>
+              </api-call>
+            </on>
+            $t:sirsoft-ecommerce.admin.settings.order_settings.auto_confirm.preview_button
+          </button>
+        </div>
+      </div>
+    </div>
     <div data-ref="cancellable_statuses_card" class="ecommerce-admin-card">
       <h3 class="ecommerce-card-title">$t:sirsoft-ecommerce.admin.settings.order_settings.cancellable_statuses.title</h3>
       <div class="ecommerce-card-description">$t:sirsoft-ecommerce.admin.settings.order_settings.cancellable_statuses.description</div>

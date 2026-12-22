@@ -14,7 +14,9 @@
         <field name="order_coupon_issue_id" value="promotions.order_coupon_issue_id"/>
         <field name="shipping_coupon_issue_id" value="promotions.shipping_coupon_issue_id"/>
         <field name="use_points" value="use_points"/>
+        <field name="auto_coupon_opt_outs" value="auto_coupon_opt_out_ids"/>
       </field>
+      <field name="autoCouponOffList" value="auto_coupon_opt_outs"/>
       <field name="unavailableModal">
         <field name="items" value="unavailable_items"/>
         <field name="hasStockIssue" value="has_stock_issue"/>
@@ -143,6 +145,8 @@
       <field name="zipcode" :value="null"/>
     </field>
     <field name="isSubmittingOrder" :value="false"/>
+    <field name="checkoutRecalculating" :value="false"/>
+    <field name="autoCouponOffList" :value="[]"/>
     <field name="errors" :value="null"/>
     <field name="orderError" :value="null"/>
     <field name="selectedDbank" :value="null"/>
@@ -230,6 +234,8 @@
         <div class="col-span-2 space-y-6">
           <responsive on="portable" class="col-span-1 space-y-4"/>
           <include src="partials/shop/_checkout_items.g7.html"/>
+          <!-- 자동 적용된 할인 — 회원·비회원 모두. 쿠폰 선택 카드(회원 전용) 위에 둔다 -->
+          <include src="partials/shop/_checkout_auto_coupons.g7.html"/>
           <include src="partials/shop/_checkout_discount.g7.html"/>
           <include src="partials/shop/_checkout_mileage.g7.html"/>
           <include src="partials/shop/_checkout_orderer.g7.html"/>

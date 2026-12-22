@@ -436,6 +436,8 @@ Authorization: Bearer {YOUR_TOKEN}
 | identifier | path | string | 예 | — | 대상 확장 식별자 |
 | path | query | string | 예 | 최대 255자 | `custom/` 기준 상대 경로 (상위 이동·절대 경로 불가) |
 
+> 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`core.extension_custom_asset.read_validation_rules`).
+
 **요청 예시**
 
 ```http
@@ -495,6 +497,8 @@ Authorization: Bearer {YOUR_TOKEN}
 | identifier | path | string | 예 | — | 대상 확장 식별자 |
 | path | body | string | 예 | 최대 255자, 확장자 `css`\|`js`\|`mjs`\|`json` | 저장할 상대 경로 (없으면 새로 만든다) |
 | content | body | string | 예 (빈 문자열 허용) | 최대 524288바이트 | 파일 본문 |
+
+> 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`core.extension_custom_asset.save_validation_rules`).
 
 **요청 예시**
 
@@ -561,6 +565,8 @@ Authorization: Bearer {YOUR_TOKEN}
 | identifier | path | string | 예 | — | 대상 확장 식별자 |
 | file | body (multipart) | file | 예 | 최대 5MB, 자산 서빙 허용 확장자 | 올릴 파일 |
 | directory | body (multipart) | string | 아니오 | 최대 200자 | `custom/` 기준 하위 디렉토리 (없으면 바로 아래) |
+
+> 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`core.extension_custom_asset.upload_validation_rules`).
 
 **요청 예시**
 
@@ -721,6 +727,8 @@ Authorization: Bearer {YOUR_TOKEN}
 | type | path | string | 예 | `module` \| `plugin` \| `template` | 대상 확장 타입 |
 | identifier | path | string | 예 | — | 대상 확장 식별자 |
 | path | query | string | 예 | 최대 255자 | 삭제할 상대 경로 |
+
+> 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`core.extension_custom_asset.read_validation_rules`).
 
 **요청 예시**
 

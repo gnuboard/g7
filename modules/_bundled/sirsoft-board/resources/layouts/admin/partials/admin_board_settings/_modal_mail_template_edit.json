@@ -171,7 +171,7 @@
                                             "name": "Icon",
                                             "props": {
                                                 "name": "triangle-exclamation",
-                                                "className": "board:text-sm board:leading-5 board:text-red-600 board:dark:text-red-400 board:flex-shrink-0"
+                                                "className": "board:text-sm board:text-red-600 board:dark:text-red-400 board:flex-shrink-0 board:mt-[3px]"
                                             }
                                         },
                                         {

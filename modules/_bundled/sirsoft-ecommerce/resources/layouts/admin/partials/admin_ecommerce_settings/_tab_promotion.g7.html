@@ -1,4 +1,4 @@
-<!-- 쇼핑몰 설정 — 쿠폰 탭. 생일 쿠폰이 쓸 회원 항목과 쿠폰 만료 임박 알림을 정한다.
+<!-- 쇼핑몰 설정 — 쿠폰 탭. 생일 쿠폰이 쓸 회원 항목과 쿠폰 만료 임박 알림, 판매가 할인 중복 정책을 정한다.
   생일 항목 후보는 서버가 `_meta.birthday_field_candidates` 로 준다(회원 항목 중 날짜 유형 + 값 테이블 저장, 꺼진 항목은 「(꺼짐)」).
   값 입력은 폼 자동 바인딩이고 저장은 페이지 [저장]이 이 탭 구획(`promotion`)만 보낸다. -->
 <partial description="쇼핑몰 설정 쿠폰 탭 콘텐츠">
@@ -11,7 +11,7 @@
         <p class="ecommerce:text-xs ecommerce-text-muted">$t:sirsoft-ecommerce.admin.settings.promotion.birthday.field_hint</p>
         <!-- 후보가 없다 — 회원 항목에 날짜 유형 항목을 먼저 만들어야 한다 -->
         <div data-ref="promotion_birthday_no_candidates" data-if="{{settings !== undefined &amp;&amp; (_local.form?._meta?.birthday_field_candidates ?? settings?.data?._meta?.birthday_field_candidates ?? []).length === 0}}" class="ecommerce:flex ecommerce:items-start ecommerce:gap-2 ecommerce:p-3 ecommerce:rounded-lg ecommerce:bg-amber-50 ecommerce:dark:bg-amber-900/20 ecommerce:border ecommerce:border-amber-200 ecommerce:dark:border-amber-800">
-          <icon name="triangle-exclamation" size="sm" class="ecommerce:text-amber-500 ecommerce:dark:text-amber-400 ecommerce:flex-shrink-0 ecommerce:mt-0.5"/>
+          <icon name="triangle-exclamation" class="ecommerce:text-xs ecommerce:text-amber-500 ecommerce:dark:text-amber-400 ecommerce:flex-shrink-0 ecommerce:mt-1"/>
           <div class="ecommerce:flex ecommerce:flex-wrap ecommerce:items-center ecommerce:gap-2">
             <span class="ecommerce:text-sm ecommerce:text-amber-800 ecommerce:dark:text-amber-200">$t:sirsoft-ecommerce.admin.settings.promotion.birthday.no_candidates</span>
             <a data-ref="promotion_member_fields_link" href="/admin/settings?tab=member" class="ecommerce:text-sm ecommerce:font-medium ecommerce:text-amber-900 ecommerce:dark:text-amber-100 ecommerce:underline">$t:sirsoft-ecommerce.admin.settings.promotion.birthday.go_member_fields</a>
@@ -36,6 +36,34 @@
           <span class="ecommerce:text-sm ecommerce:text-gray-600 ecommerce:dark:text-gray-400">$t:sirsoft-ecommerce.admin.mileage_settings.notification.days_before_suffix|count={{_local.form?.promotion?.coupon_expiry_notification_days_before ?? 7}}</span>
         </div>
         <p class="ecommerce:mt-3 ecommerce:text-xs ecommerce-text-muted">$t:sirsoft-ecommerce.admin.settings.promotion.expiry.template_hint</p>
+      </div>
+    </div>
+    <!-- 주문서 쿠폰 미리 선택 — 켜면 회원이 주문서를 열 때 가진 쿠폰 중 가장 많이 깎이는 조합을 골라 둔다 -->
+    <div data-ref="promotion_preselect_coupons_card" class="ecommerce-admin-card">
+      <h3 class="ecommerce-section-heading ecommerce:mb-4">$t:sirsoft-ecommerce.admin.settings.promotion.preselect_coupons.title</h3>
+      <div class="ecommerce-flex-between ecommerce:py-3">
+        <div>
+          <span class="ecommerce:block ecommerce:text-sm ecommerce:font-medium ecommerce:text-gray-900 ecommerce:dark:text-white">$t:sirsoft-ecommerce.admin.settings.promotion.preselect_coupons.enabled</span>
+          <span class="ecommerce:block ecommerce:text-xs ecommerce-text-muted ecommerce:mt-0.5">$t:sirsoft-ecommerce.admin.settings.promotion.preselect_coupons.enabled_hint</span>
+        </div>
+        <toggle data-type="composite" name="promotion.preselect_best_coupons" ariaLabel="$t:sirsoft-ecommerce.admin.settings.promotion.preselect_coupons.enabled" value="{{_local.form?.promotion?.preselect_best_coupons ?? true}}" disabled="{{_computed.isReadOnly}}"/>
+      </div>
+    </div>
+    <!-- 판매가 할인 중복 정책 — 한 상품에 판매가 할인(타임세일·기획전·등급 상시할인)이 여럿 걸릴 때.
+      「누적」 은 타임세일 → 기획전 → 등급 순으로 앞 할인 뒤 금액에 다음 할인율을 얹고, 「가장 유리한 하나」 는 가장 큰 하나만 쓴다.
+      어느 쪽이든 「중복 적용 불가」 규칙은 단독 금액과 겨룬다 — 기본값(타임세일·기획전은 서로 배타, 등급 상시할인은 함께)은 규칙 종류별 고정값이라 안내만 한다 -->
+    <div data-ref="promotion_sale_discount_stack_card" class="ecommerce-admin-card">
+      <h3 class="ecommerce-section-heading ecommerce:mb-4">$t:sirsoft-ecommerce.admin.settings.promotion.sale_discount_stack.title</h3>
+      <div class="ecommerce:space-y-3">
+        <radio-group data-type="composite" name="promotion.sale_discount_stack_policy" label="$t:sirsoft-ecommerce.admin.settings.promotion.sale_discount_stack.label" :inline="true" size="md" disabled="{{_computed.isReadOnly}}">
+          <prop name="options">
+            <item value="stack" label="$t:sirsoft-ecommerce.admin.settings.promotion.sale_discount_stack.stack"/>
+            <item value="best_one" label="$t:sirsoft-ecommerce.admin.settings.promotion.sale_discount_stack.best_one"/>
+          </prop>
+        </radio-group>
+        <p data-ref="promotion_sale_discount_stack_hint" class="ecommerce:text-xs ecommerce-text-muted">{{(_local.form?.promotion?.sale_discount_stack_policy ?? 'stack') === 'best_one' ? '$t:sirsoft-ecommerce.admin.settings.promotion.sale_discount_stack.best_one_hint' : '$t:sirsoft-ecommerce.admin.settings.promotion.sale_discount_stack.stack_hint'}}</p>
+        <p data-ref="promotion_sale_discount_stack_default" class="ecommerce:text-xs ecommerce-text-muted">$t:sirsoft-ecommerce.admin.settings.promotion.sale_discount_stack.default_hint</p>
+        <span data-if="{{_local.errors?.['promotion.sale_discount_stack_policy']}}" class="ecommerce-form-error-xs">{{_local.errors?.['promotion.sale_discount_stack_policy']?.[0] ?? ''}}</span>
       </div>
     </div>
   </div>

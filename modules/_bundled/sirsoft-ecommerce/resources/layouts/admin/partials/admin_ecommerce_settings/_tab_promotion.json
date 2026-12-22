@@ -1,5 +1,5 @@
 {
-    "comment": "쇼핑몰 설정 — 쿠폰 탭. 생일 쿠폰이 쓸 회원 항목과 쿠폰 만료 임박 알림을 정한다.\n  생일 항목 후보는 서버가 `_meta.birthday_field_candidates` 로 준다(회원 항목 중 날짜 유형 + 값 테이블 저장, 꺼진 항목은 「(꺼짐)」).\n  값 입력은 폼 자동 바인딩이고 저장은 페이지 [저장]이 이 탭 구획(`promotion`)만 보낸다.",
+    "comment": "쇼핑몰 설정 — 쿠폰 탭. 생일 쿠폰이 쓸 회원 항목과 쿠폰 만료 임박 알림, 판매가 할인 중복 정책을 정한다.\n  생일 항목 후보는 서버가 `_meta.birthday_field_candidates` 로 준다(회원 항목 중 날짜 유형 + 값 테이블 저장, 꺼진 항목은 「(꺼짐)」).\n  값 입력은 폼 자동 바인딩이고 저장은 페이지 [저장]이 이 탭 구획(`promotion`)만 보낸다.",
     "meta": {
         "is_partial": true,
         "description": "쇼핑몰 설정 쿠폰 탭 콘텐츠"
@@ -81,8 +81,7 @@
                                     "name": "Icon",
                                     "props": {
                                         "name": "triangle-exclamation",
-                                        "size": "sm",
-                                        "className": "ecommerce:text-amber-500 ecommerce:dark:text-amber-400 ecommerce:flex-shrink-0 ecommerce:mt-0.5"
+                                        "className": "ecommerce:text-xs ecommerce:text-amber-500 ecommerce:dark:text-amber-400 ecommerce:flex-shrink-0 ecommerce:mt-1"
                                     }
                                 },
                                 {
@@ -237,6 +236,142 @@
                                 "className": "ecommerce:mt-3 ecommerce:text-xs ecommerce-text-muted"
                             },
                             "text": "$t:sirsoft-ecommerce.admin.settings.promotion.expiry.template_hint"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "comment": "주문서 쿠폰 미리 선택 — 켜면 회원이 주문서를 열 때 가진 쿠폰 중 가장 많이 깎이는 조합을 골라 둔다",
+            "id": "promotion_preselect_coupons_card",
+            "type": "basic",
+            "name": "Div",
+            "props": {
+                "className": "ecommerce-admin-card"
+            },
+            "children": [
+                {
+                    "type": "basic",
+                    "name": "H3",
+                    "props": {
+                        "className": "ecommerce-section-heading ecommerce:mb-4"
+                    },
+                    "text": "$t:sirsoft-ecommerce.admin.settings.promotion.preselect_coupons.title"
+                },
+                {
+                    "type": "basic",
+                    "name": "Div",
+                    "props": {
+                        "className": "ecommerce-flex-between ecommerce:py-3"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Div",
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "props": {
+                                        "className": "ecommerce:block ecommerce:text-sm ecommerce:font-medium ecommerce:text-gray-900 ecommerce:dark:text-white"
+                                    },
+                                    "text": "$t:sirsoft-ecommerce.admin.settings.promotion.preselect_coupons.enabled"
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "props": {
+                                        "className": "ecommerce:block ecommerce:text-xs ecommerce-text-muted ecommerce:mt-0.5"
+                                    },
+                                    "text": "$t:sirsoft-ecommerce.admin.settings.promotion.preselect_coupons.enabled_hint"
+                                }
+                            ]
+                        },
+                        {
+                            "type": "composite",
+                            "name": "Toggle",
+                            "props": {
+                                "name": "promotion.preselect_best_coupons",
+                                "ariaLabel": "$t:sirsoft-ecommerce.admin.settings.promotion.preselect_coupons.enabled",
+                                "value": "{{_local.form?.promotion?.preselect_best_coupons ?? true}}",
+                                "disabled": "{{_computed.isReadOnly}}"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "comment": "판매가 할인 중복 정책 — 한 상품에 판매가 할인(타임세일·기획전·등급 상시할인)이 여럿 걸릴 때.\n      「누적」 은 타임세일 → 기획전 → 등급 순으로 앞 할인 뒤 금액에 다음 할인율을 얹고, 「가장 유리한 하나」 는 가장 큰 하나만 쓴다.\n      어느 쪽이든 「중복 적용 불가」 규칙은 단독 금액과 겨룬다 — 기본값(타임세일·기획전은 서로 배타, 등급 상시할인은 함께)은 규칙 종류별 고정값이라 안내만 한다",
+            "id": "promotion_sale_discount_stack_card",
+            "type": "basic",
+            "name": "Div",
+            "props": {
+                "className": "ecommerce-admin-card"
+            },
+            "children": [
+                {
+                    "type": "basic",
+                    "name": "H3",
+                    "props": {
+                        "className": "ecommerce-section-heading ecommerce:mb-4"
+                    },
+                    "text": "$t:sirsoft-ecommerce.admin.settings.promotion.sale_discount_stack.title"
+                },
+                {
+                    "type": "basic",
+                    "name": "Div",
+                    "props": {
+                        "className": "ecommerce:space-y-3"
+                    },
+                    "children": [
+                        {
+                            "type": "composite",
+                            "name": "RadioGroup",
+                            "props": {
+                                "name": "promotion.sale_discount_stack_policy",
+                                "label": "$t:sirsoft-ecommerce.admin.settings.promotion.sale_discount_stack.label",
+                                "inline": true,
+                                "size": "md",
+                                "disabled": "{{_computed.isReadOnly}}",
+                                "options": [
+                                    {
+                                        "value": "stack",
+                                        "label": "$t:sirsoft-ecommerce.admin.settings.promotion.sale_discount_stack.stack"
+                                    },
+                                    {
+                                        "value": "best_one",
+                                        "label": "$t:sirsoft-ecommerce.admin.settings.promotion.sale_discount_stack.best_one"
+                                    }
+                                ]
+                            }
+                        },
+                        {
+                            "id": "promotion_sale_discount_stack_hint",
+                            "type": "basic",
+                            "name": "P",
+                            "props": {
+                                "className": "ecommerce:text-xs ecommerce-text-muted"
+                            },
+                            "text": "{{(_local.form?.promotion?.sale_discount_stack_policy ?? 'stack') === 'best_one' ? '$t:sirsoft-ecommerce.admin.settings.promotion.sale_discount_stack.best_one_hint' : '$t:sirsoft-ecommerce.admin.settings.promotion.sale_discount_stack.stack_hint'}}"
+                        },
+                        {
+                            "id": "promotion_sale_discount_stack_default",
+                            "type": "basic",
+                            "name": "P",
+                            "props": {
+                                "className": "ecommerce:text-xs ecommerce-text-muted"
+                            },
+                            "text": "$t:sirsoft-ecommerce.admin.settings.promotion.sale_discount_stack.default_hint"
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "if": "{{_local.errors?.['promotion.sale_discount_stack_policy']}}",
+                            "props": {
+                                "className": "ecommerce-form-error-xs"
+                            },
+                            "text": "{{_local.errors?.['promotion.sale_discount_stack_policy']?.[0] ?? ''}}"
                         }
                     ]
                 }

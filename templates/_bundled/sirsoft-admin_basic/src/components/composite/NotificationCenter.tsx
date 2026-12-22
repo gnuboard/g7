@@ -429,7 +429,7 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
                       {notification.iconName && (
                         <Icon
                           name={notification.iconName}
-                          className={`w-5 h-5 mt-0.5 flex-shrink-0 ${
+                          className={`w-5 h-5 flex-shrink-0 ${
                             isUnread ? 'text-blue-600 dark:text-blue-400' : 'text-gray-500 dark:text-gray-500'
                           }`}
                         />

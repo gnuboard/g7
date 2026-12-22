@@ -44,6 +44,14 @@
                   <icon name="file-lines" class="ecommerce:text-xs ecommerce:text-amber-600 ecommerce:dark:text-amber-400"/>
                 </span>
               </div>
+              <!-- 등급 배지 — 구매 가능 등급이 있으면 「○○ 이상」, 그 등급 미만에게 숨기는 방식이면 「숨김(등급)」, 등급 상시할인에서 빠지면 「등급할인 제외」.
+                   값은 관리자 목록 응답(min_grade_name·grade_restriction_mode·exclude_grade_discount)이 준다 -->
+              <div data-if="{{!!row.min_grade_name || row.exclude_grade_discount === true}}" data-ref="row_grade_badges_{{row.id}}" class="ecommerce:flex ecommerce:flex-wrap ecommerce:items-center ecommerce:gap-1 ecommerce:mt-1">
+                <grade-emblem data-type="composite" data-if="{{!!row.min_grade_name}}" name="{{row.min_grade_name}}" color="{{row.min_grade_badge?.badge_color}}" iconSpec="{{row.min_grade_badge?.badge_icon_spec}}" size="xs"/>
+                <badge data-if="{{!!row.min_grade_name}}" data-type="composite" size="sm" color="purple" text="{{$t('sirsoft-ecommerce.admin.product.table.grade_badge.min_grade', { name: row.min_grade_name })}}"/>
+                <badge data-if="{{!!row.min_grade_name &amp;&amp; row.grade_restriction_mode === 'hidden'}}" data-type="composite" size="sm" color="gray" text="$t:sirsoft-ecommerce.admin.product.table.grade_badge.hidden"/>
+                <badge data-if="{{row.exclude_grade_discount === true}}" data-type="composite" size="sm" color="orange" text="$t:sirsoft-ecommerce.admin.product.table.grade_badge.exclude_discount"/>
+              </div>
               <!-- 붙은 라벨 — 기간·사용 여부와 무관하게 전부 보이고(라벨 조건과 같은 기준), 지금 사용자 화면에 나오지 않는 것은 상태를 붙인다.
                    누르면 그 라벨이 라벨 조건에 더해진다 — 여럿이면 모두 붙은 상품만 남는다(최대 10개) -->
               <div data-if="{{(row.label_assignments ?? []).length > 0}}" data-ref="row_labels_{{row.id}}" class="ecommerce:flex ecommerce:flex-wrap ecommerce:gap-1 ecommerce:mt-1">

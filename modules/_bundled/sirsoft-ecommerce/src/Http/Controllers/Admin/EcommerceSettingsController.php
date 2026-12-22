@@ -18,11 +18,13 @@ use Illuminate\Support\Facades\Log;
 use Modules\Sirsoft\Ecommerce\Exceptions\ClaimReasonException;
 use Modules\Sirsoft\Ecommerce\Exceptions\ShippingCarrierOperationException;
 use Modules\Sirsoft\Ecommerce\Exceptions\ShippingTypeOperationException;
+use Modules\Sirsoft\Ecommerce\Http\Requests\Admin\AutoConfirmPreviewRequest;
 use Modules\Sirsoft\Ecommerce\Http\Requests\Admin\GetSettingRequest;
 use Modules\Sirsoft\Ecommerce\Http\Requests\Admin\StoreBanksRequest;
 use Modules\Sirsoft\Ecommerce\Http\Requests\Admin\StoreEcommerceSettingsRequest;
 use Modules\Sirsoft\Ecommerce\Http\Requests\Admin\UpdateSettingRequest;
 use Modules\Sirsoft\Ecommerce\Privacy\OrderRetentionHandler;
+use Modules\Sirsoft\Ecommerce\Services\AutoPurchaseConfirmationService;
 use Modules\Sirsoft\Ecommerce\Services\BirthdayFieldResolver;
 use Modules\Sirsoft\Ecommerce\Services\EcommerceDisplayNameSettingsService;
 use Modules\Sirsoft\Ecommerce\Services\EcommerceSettingsAdminService;
@@ -471,6 +473,37 @@ class EcommerceSettingsController extends AdminBaseController
                 'mode' => $handler->mode(),
                 'retention_years' => $handler->retentionYears(),
                 'can_view_targets' => $retentionManager->canViewTargets($handler, $this->getCurrentUser()),
+            ]);
+        } catch (Exception $e) {
+            return ResponseHelper::moduleError('sirsoft-ecommerce', 'messages.settings.fetch_failed', 500);
+        }
+    }
+
+    /**
+     * 자동 구매확정 미리보기 — 지금 켜면 다음 실행에 확정될 주문상품 수.
+     *
+     * 명령과 같은 대상 조건(배송완료 + N×24시간 경과 + 열린 클레임 없음)으로 센다. 꺼져 있어도 센다(켜기 전에 규모를 본다).
+     *
+     * @param  AutoConfirmPreviewRequest  $request  요청 (days 선택)
+     * @param  AutoPurchaseConfirmationService  $autoConfirm  자동 구매확정 서비스
+     * @return JsonResponse 대상 건수 JSON 응답
+     */
+    public function autoConfirmPreview(AutoConfirmPreviewRequest $request, AutoPurchaseConfirmationService $autoConfirm): JsonResponse
+    {
+        try {
+            $days = $request->validated('days');
+
+            $count = $autoConfirm->previewCount($days !== null ? (int) $days : null);
+            $perRun = max(1, $autoConfirm->runLimit());
+
+            return ResponseHelper::moduleSuccess('sirsoft-ecommerce', 'messages.settings.fetch_success', [
+                'count' => $count,
+                // 예약 실행 한 번의 확정 한도와 다 처리하는 데 필요한 실행 횟수 (매시 1회) — 안내가 「다음 실행에 N건」을
+                // 한도 너머까지 약속하지 않게 한다 (#1008 B1)
+                'per_run' => $perRun,
+                'runs' => (int) ceil($count / $perRun),
+                'days' => $autoConfirm->days($days !== null ? (int) $days : null),
+                'enabled' => $autoConfirm->enabled(),
             ]);
         } catch (Exception $e) {
             return ResponseHelper::moduleError('sirsoft-ecommerce', 'messages.settings.fetch_failed', 500);

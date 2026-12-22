@@ -153,6 +153,14 @@
                                         },
                                         {
                                             "type": "basic",
+                                            "name": "Icon",
+                                            "props": {
+                                                "name": "tag",
+                                                "className": "ecommerce:shrink-0 ecommerce:text-xs ecommerce:text-teal-600 ecommerce:dark:text-teal-400"
+                                            }
+                                        },
+                                        {
+                                            "type": "basic",
                                             "name": "Span",
                                             "props": {
                                                 "className": "ecommerce-text-body"
@@ -193,6 +201,14 @@
                                         },
                                         {
                                             "type": "basic",
+                                            "name": "Icon",
+                                            "props": {
+                                                "name": "receipt",
+                                                "className": "ecommerce:shrink-0 ecommerce:text-xs ecommerce:text-blue-600 ecommerce:dark:text-blue-400"
+                                            }
+                                        },
+                                        {
+                                            "type": "basic",
                                             "name": "Span",
                                             "props": {
                                                 "className": "ecommerce-text-body"
@@ -229,6 +245,14 @@
                                                 "value": "shipping_fee",
                                                 "checked": "{{_local.filter.targetType === 'shipping_fee'}}",
                                                 "className": "ecommerce-radio"
+                                            }
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Icon",
+                                            "props": {
+                                                "name": "truck",
+                                                "className": "ecommerce:shrink-0 ecommerce:text-xs ecommerce:text-orange-600 ecommerce:dark:text-orange-400"
                                             }
                                         },
                                         {
@@ -1118,7 +1142,47 @@
                                             "props": {
                                                 "className": "ecommerce-text-body"
                                             },
-                                            "text": "$t:sirsoft-ecommerce.enums.coupon_issue_method.auto"
+                                            "text": "$t:sirsoft-ecommerce.admin.promotion_coupon.issue_method.auto"
+                                        }
+                                    ]
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Label",
+                                    "props": {
+                                        "className": "ecommerce-filter-option"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Input",
+                                            "actions": [
+                                                {
+                                                    "comment": "자동 적용. 발급 없이 주문서에 저절로 붙는 쿠폰 — 발급조건은 늘 수동이다.",
+                                                    "type": "change",
+                                                    "handler": "setState",
+                                                    "params": {
+                                                        "target": "_local",
+                                                        "filter.issueMethod": "auto_apply"
+                                                    }
+                                                }
+                                            ],
+                                            "props": {
+                                                "type": "radio",
+                                                "autoBinding": false,
+                                                "name": "issueMethod",
+                                                "value": "auto_apply",
+                                                "checked": "{{_local.filter.issueMethod === 'auto_apply'}}",
+                                                "className": "ecommerce-radio"
+                                            }
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "props": {
+                                                "className": "ecommerce-text-body"
+                                            },
+                                            "text": "$t:sirsoft-ecommerce.admin.promotion_coupon.issue_method.auto_apply"
                                         }
                                     ]
                                 }
@@ -1383,6 +1447,86 @@
                                                 "className": "ecommerce-text-body"
                                             },
                                             "text": "$t:sirsoft-ecommerce.enums.coupon_issue_condition.birthday"
+                                        }
+                                    ]
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Label",
+                                    "props": {
+                                        "className": "ecommerce-filter-option"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Input",
+                                            "actions": [
+                                                {
+                                                    "comment": "등급 정기 지급. 주기일마다 대상 등급 회원에게 나간다.",
+                                                    "type": "change",
+                                                    "handler": "setState",
+                                                    "params": {
+                                                        "target": "_local",
+                                                        "filter.issueCondition": "grade_periodic"
+                                                    }
+                                                }
+                                            ],
+                                            "props": {
+                                                "type": "radio",
+                                                "autoBinding": false,
+                                                "name": "issueCondition",
+                                                "value": "grade_periodic",
+                                                "checked": "{{_local.filter.issueCondition === 'grade_periodic'}}",
+                                                "className": "ecommerce-radio"
+                                            }
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "props": {
+                                                "className": "ecommerce-text-body"
+                                            },
+                                            "text": "$t:sirsoft-ecommerce.admin.promotion_coupon.issue_condition.grade_periodic"
+                                        }
+                                    ]
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Label",
+                                    "props": {
+                                        "className": "ecommerce-filter-option"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Input",
+                                            "actions": [
+                                                {
+                                                    "comment": "승급 축하. 그 등급에 처음 오른 회원에게 한 번 나간다.",
+                                                    "type": "change",
+                                                    "handler": "setState",
+                                                    "params": {
+                                                        "target": "_local",
+                                                        "filter.issueCondition": "grade_promotion"
+                                                    }
+                                                }
+                                            ],
+                                            "props": {
+                                                "type": "radio",
+                                                "autoBinding": false,
+                                                "name": "issueCondition",
+                                                "value": "grade_promotion",
+                                                "checked": "{{_local.filter.issueCondition === 'grade_promotion'}}",
+                                                "className": "ecommerce-radio"
+                                            }
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "props": {
+                                                "className": "ecommerce-text-body"
+                                            },
+                                            "text": "$t:sirsoft-ecommerce.admin.promotion_coupon.issue_condition.grade_promotion"
                                         }
                                     ]
                                 }

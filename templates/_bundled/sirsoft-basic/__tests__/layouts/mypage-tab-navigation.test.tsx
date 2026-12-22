@@ -27,8 +27,9 @@ describe('마이페이지 탭 — 기능 OFF 탭 숨김', () => {
         // 스크랩(scrap)과 클레임 신청내역(claims)이 병합에서 합류해 아홉이 열이 됐다.
         // 쿠폰함(coupons)·내 리뷰(reviews)·활동 기록(activity)이 적립금 뒤에 더해져 열셋이 됐다.
         // 개인결제(personal_payments)가 취소·반품·교환 바로 뒤에 더해져 열넷이 됐다.
+        // 내 등급(grade)이 적립금 앞에 더해져 열넷이 됐다.
         expect(tabs.map((t: any) => t.id)).toEqual([
-            'profile', 'board', 'scrap', 'orders', 'claims', 'personal_payments', 'mileage', 'coupons', 'reviews', 'activity', 'wishlist', 'addresses', 'notifications', 'inquiries',
+            'profile', 'board', 'scrap', 'orders', 'claims', 'personal_payments', 'grade', 'mileage', 'coupons', 'reviews', 'activity', 'wishlist', 'addresses', 'notifications', 'inquiries',
         ]);
     });
 

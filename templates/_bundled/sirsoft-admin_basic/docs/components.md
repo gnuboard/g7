@@ -5,12 +5,12 @@
 ## 제공 컴포넌트
 
 <!-- @generated:components START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
-컴포넌트 137개 (루트: `src/components`).
+컴포넌트 138개 (루트: `src/components`).
 
 | 분류 | 개수 |
 |---|---|
 | `basic` | 39개 |
-| `composite` | 91개 |
+| `composite` | 92개 |
 | `layout` | 5개 |
 | `modals` | 1개 |
 | `shared` | 1개 |
@@ -22,10 +22,14 @@
 쇼핑몰 모듈의 클레임·주문 상태 Enum)는 특정 아이콘 글꼴을 알지 않고 `status-request` · `status-pickup`
 같은 의미 토큰만 내보내며, 그 토큰을 이 템플릿의 글리프로 바꾸는 표는
 `templates/_bundled/sirsoft-admin_basic/src/components/basic/IconTypes.ts` 의 `iconNameMap` 한 곳이다. 어휘(21종 — 클레임 15 + 주문 전용 6)와 각 토큰의 뜻은
-쇼핑몰 모듈 API 문서(`modules/_bundled/sirsoft-ecommerce/docs/api/admin-claims.md` "아이콘 의미 토큰 어휘")가 소유한다.
+쇼핑몰 모듈 API 문서(`modules/_bundled/sirsoft-ecommerce/docs/api/claims.md` "아이콘 의미 토큰 어휘")가 소유한다.
 
 표에 없는 토큰은 `fa-status-…` 로 떨어져 오류 없이 빈 네모가 그려진다 — 어휘가 늘면 이 표에
 먼저 더한다. 다른 아이콘 세트를 쓰는 템플릿은 같은 토큰을 자기 글리프로 해석하면 된다.
+
+## 아이콘 크기와 글자 줄 맞춤
+
+`w-5 h-5` 처럼 상자 크기를 준 아이콘은 `src/styles/main.css` 의 공용 규칙이 글리프를 상자 가운데에 둔다. 아이콘에 `flex items-center` 를 직접 달아도 듣지 않는다(`.fas` 의 `display` 가 이긴다). 위 맞춤 줄(`items-start`)의 아이콘은 `size` 대신 `text-*` 크기와 첫 줄 가운데 여백을 쓴다 — 표는 `docs/rules/frontend-actions-binding.md` 「안내 문구 앞 아이콘」.
 
 <!-- @intent START -->
 세 분류(basic/composite/layout)는 "얼마나 많이 조합됐는가"로 나뉩니다 — basic 은 HTML 태그를
@@ -675,6 +679,7 @@ HTML 태그를 래핑하는 최소 단위 컴포넌트입니다. 모든 Basic �
 |----------|------|-----------|
 | `TemplateCard` | 템플릿 카드 (설치/활성화) | image, imageAlt, vendor, name, version, ... |
 | `ExtensionBadge` | 확장 섹션 뱃지 (identifier로 이름 자동 조회) | type, identifier, name, installedModules, installedPlugins, ... |
+| `GradeEmblem` | 회원등급 배지. 어느 등급이든 `size` 별로 같은 크기의 원이고 바탕은 등급 색 그대로다. 안에는 아이콘(클래스·이미지·SVG)을, 없거나 못 불러오면 이름 첫 글자를 그린다. 원은 장식이라 화면 낭독기가 읽지 않으므로 이름은 `namePlacement` 나 부르는 쪽 글자로 옆에 둔다 | name, color, iconSpec, size(xs 20·sm 28·md 40·lg 56·xl 80px), namePlacement(none·right·below) |
 | `ProductCard` | 상품 카드 (이미지, 제목, 가격, 액션) | imageUrl, imageAlt, title, subtitle, description, ... |
 
 #### 고급 기능

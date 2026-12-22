@@ -221,6 +221,11 @@
                         {
                             "type": "basic",
                             "name": "Table",
+                            "responsive": {
+                                "mobile": {
+                                    "classMerge": "table-cards"
+                                }
+                            },
                             "props": {
                                 "className": "w-full text-xs"
                             },
@@ -275,6 +280,7 @@
                                                     "type": "basic",
                                                     "name": "Td",
                                                     "props": {
+                                                        "data-label": "$t:admin.extension_update.layout_sync_screen",
                                                         "className": "py-1 pr-2 font-mono break-all text-gray-700 dark:text-gray-300"
                                                     },
                                                     "text": "{{(syncEntry.template ? syncEntry.template + ' · ' : '') + (syncEntry.name ?? '')}}"
@@ -283,6 +289,7 @@
                                                     "type": "basic",
                                                     "name": "Td",
                                                     "props": {
+                                                        "data-label": "$t:admin.extension_update.layout_sync_verdict",
                                                         "className": "py-1 text-gray-700 dark:text-gray-300"
                                                     },
                                                     "text": "{{$t('admin.layout_sync_preview.verdict.' + syncEntry.verdict)}}"

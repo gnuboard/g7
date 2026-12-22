@@ -1350,7 +1350,7 @@
     <!-- 승인 취소 경고 확인 모달. 확정 시 kapi cancel_approval → draft 복귀 — status 가 approved 를 벗어나는 즉시 발송 게이트가 차단된다(대체 SMS 는 sms 채널 규칙으로 계속). 취소 후 상세를 받아 작성 모달을 이어서 연다. -->
     <modal data-type="composite" data-ref="modal_bizppurio_cancel_approval" title="$t:sirsoft-message_bizppurio.template.cancel_approval.modal_title" size="sm" :closeOnOverlayClick="false">
       <div class="bizppurio:flex bizppurio:items-start bizppurio:gap-2">
-        <icon name="triangle-exclamation" class="bizppurio:text-amber-600 bizppurio:flex-shrink-0"/>
+        <icon name="triangle-exclamation" class="bizppurio:text-amber-600 bizppurio:flex-shrink-0 bizppurio:mt-[3px]"/>
         <p class="bizppurio:text-sm bizppurio:text-gray-700 bizppurio:dark:text-gray-200">$t:sirsoft-message_bizppurio.template.cancel_approval.warning|name={{_global.bz_cancel_approval?.notification_name ?? ''}}</p>
       </div>
       <footer>

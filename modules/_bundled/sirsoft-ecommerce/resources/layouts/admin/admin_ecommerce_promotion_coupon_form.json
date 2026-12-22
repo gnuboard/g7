@@ -1,5 +1,5 @@
 {
-    "comment": "쿠폰 등록·수정 (운영자) — `route.id` 유무 하나로 등록/수정을 겸한다. 기본정보·혜택·발급·사용조건\n  네 구획이 `_local.form` 하나를 나눠 쓰고, 적용 대상 상품·분류는 별도 검색 창에서 골라 담는다.",
+    "comment": "쿠폰 등록·수정 (운영자) — `route.id` 유무 하나로 등록/수정을 겸한다. 기본정보·혜택·발급·사용조건\n  네 구획이 `_local.form` 하나를 나눠 쓰고, 적용 대상 상품·분류는 별도 검색 창에서 골라 담는다.\n  발급 방식 「자동 적용」은 다운로드·발급 없이 주문서에 저절로 붙는 쿠폰이다 — 고르면 발급 조건·유효기간·발급 알림\n  칸이 숨고(서버가 적용 기간으로 유효기간을 채운다), 대상 등급(비우면 비회원 포함 전체)이 나타난다. 이 선택지는 권한\n  `promotion-coupon.auto-apply` 가 있어야 고를 수 있다(응답 abilities.can_auto_apply). 자동 발급의 등급 조건(등급 정기 지급·승급 축하)도\n  대상 등급을 쓰고, 다운로드 쿠폰도 대상 등급을 고를 수 있다(비우면 모든 회원, 고르면 그 등급 회원에게만 보인다 — Q10). 정기 지급은 주기(`periodic_cycle`)를 쓴다. 공통 조건(`form.conditions`, 4-D-2)은 모든 쿠폰에 걸리므로\n  발급 방식과 무관하게 공용 조각(`partials/common/_discount_conditions`)으로 편집한다.",
     "version": "1.0.0",
     "layout_name": "admin_ecommerce_promotion_coupon_form",
     "extends": "_admin_base",
@@ -22,6 +22,10 @@
                 "form": "{{data}}",
                 "form.products": "{{(data.included_products ?? []).map(p => ({...p, type: 'include'})).concat((data.excluded_products ?? []).map(p => ({...p, type: 'exclude'})))}}",
                 "form.categories": "{{(data.included_categories ?? []).map(c => ({...c, type: 'include'})).concat((data.excluded_categories ?? []).map(c => ({...c, type: 'exclude'})))}}",
+                "form.target_grade_ids": "{{data.target_grade_ids ?? []}}",
+                "form.discount_max_amount": "{{Number(data.discount_max_amount) > 0 ? data.discount_max_amount : null}}",
+                "form.allow_on_sale_discounted": "{{data.allow_on_sale_discounted !== false}}",
+                "form.show_in_product_price": "{{data.show_in_product_price !== false}}",
                 "issue_quantity_type": "{{data.total_quantity != null ? 'limited' : 'unlimited'}}",
                 "issue_period_type": "{{(data.issue_from != null || data.issue_to != null) ? 'limited' : 'unlimited'}}",
                 "reissue_type": "{{data.per_user_limit > 0 ? 'limited' : 'unlimited'}}"
@@ -184,6 +188,109 @@
             "comment": "발송 수단 목록(메일·사이트 알림·문자·알림톡) — 카드의 채널 이름과 편집 창의 편집기 종류가 읽는다"
         },
         {
+            "id": "memberGrades",
+            "label_key": "$t:sirsoft-ecommerce.editor.data_source.memberGrades",
+            "type": "api",
+            "endpoint": "/api/modules/sirsoft-ecommerce/admin/member-grades",
+            "method": "GET",
+            "auto_fetch": true,
+            "auth_mode": "required",
+            "loading_strategy": "progressive",
+            "fallback": {
+                "data": null
+            },
+            "errorHandling": {
+                "default": {
+                    "comment": "등급 목록은 선택지일 뿐이다 — 받지 못해도 폼은 쓴다",
+                    "handler": "suppress"
+                }
+            },
+            "comment": "회원 등급 목록 — 대상 등급 다중 선택의 선택지(자동 적용·등급 정기 지급·승급 축하). 등급 읽기 권한이 없으면 받지 못하고,\n    그때는 선택지가 비고 이미 고른 등급은 번호로만 남는다(폼 저장은 막지 않는다)"
+        },
+        {
+            "id": "discountConditionCategories",
+            "label_key": "$t:sirsoft-ecommerce.editor.data_source.discountConditionCategories",
+            "type": "api",
+            "endpoint": "/api/modules/sirsoft-ecommerce/admin/categories/tree",
+            "method": "GET",
+            "auto_fetch": true,
+            "auth_required": true,
+            "loading_strategy": "background",
+            "fallback": {
+                "data": null
+            },
+            "errorHandling": {
+                "default": {
+                    "comment": "받지 못해도 폼은 쓴다 — 분류 칸만 빈 선택지",
+                    "handler": "suppress"
+                }
+            },
+            "comment": "공용 조건 조각(partials/common/_discount_conditions)의 선택지 넷 — 조각은 데이터소스를 품지 못해 이 레이아웃이 선언한다.\n    분류 선택지 — 계층 전체를 받아 「상위 > 하위」 이름으로 펼친다(하위 분류는 판정 때 자동 포함)"
+        },
+        {
+            "id": "discountConditionBrands",
+            "label_key": "$t:sirsoft-ecommerce.editor.data_source.discountConditionBrands",
+            "type": "api",
+            "endpoint": "/api/modules/sirsoft-ecommerce/admin/brands",
+            "method": "GET",
+            "auto_fetch": true,
+            "auth_required": true,
+            "loading_strategy": "background",
+            "params": {
+                "per_page": 100
+            },
+            "fallback": {
+                "data": null
+            },
+            "errorHandling": {
+                "default": {
+                    "comment": "받지 못해도 폼은 쓴다 — 브랜드 칸만 빈 선택지",
+                    "handler": "suppress"
+                }
+            },
+            "comment": "브랜드 선택지"
+        },
+        {
+            "id": "discountConditionLabels",
+            "label_key": "$t:sirsoft-ecommerce.editor.data_source.discountConditionLabels",
+            "type": "api",
+            "endpoint": "/api/modules/sirsoft-ecommerce/admin/product-labels",
+            "method": "GET",
+            "auto_fetch": true,
+            "auth_required": true,
+            "loading_strategy": "background",
+            "fallback": {
+                "data": null
+            },
+            "errorHandling": {
+                "default": {
+                    "comment": "받지 못해도 폼은 쓴다 — 라벨 칸만 빈 선택지",
+                    "handler": "suppress"
+                }
+            },
+            "comment": "상품 라벨 선택지 — 판정은 「지금 붙어 있는」 라벨 기준이다"
+        },
+        {
+            "id": "discountConditionSettings",
+            "label_key": "$t:sirsoft-ecommerce.editor.data_source.discountConditionSettings",
+            "type": "api",
+            "endpoint": "/api/modules/sirsoft-ecommerce/admin/settings",
+            "method": "GET",
+            "auto_fetch": true,
+            "auth_required": true,
+            "loading_strategy": "background",
+            "fallback": {
+                "data": null
+            },
+            "errorHandling": {
+                "default": {
+                    "comment": "받지 못해도 폼은 쓴다 — 결제수단·국가 칸만 빈 선택지",
+                    "handler": "suppress"
+                }
+            },
+            "comment": "결제수단·배송 국가 선택지 — 쇼핑몰 설정의 사용 중인 결제수단·배송 국가(설정 읽기 권한이 없으면 빈 선택지)"
+        },
+        {
             "id": "categories",
             "label_key": "$t:sirsoft-ecommerce.editor.data_source.categories",
             "type": "api",
@@ -225,6 +332,11 @@
             "per_user_limit": 0,
             "is_combinable": true,
             "target_scope": "all",
+            "target_grade_ids": [],
+            "periodic_cycle": null,
+            "conditions": null,
+            "allow_on_sale_discounted": true,
+            "show_in_product_price": true,
             "issue_status": "issuing",
             "products": [],
             "categories": []
@@ -251,7 +363,9 @@
         "selectedCategoryIds": []
     },
     "computed": {
-        "isReadOnly": "{{route.id ? coupon?.data?.abilities?.can_update !== true : coupon_abilities?.data?.abilities?.can_create !== true}}"
+        "isReadOnly": "{{route.id ? coupon?.data?.abilities?.can_update !== true : coupon_abilities?.data?.abilities?.can_create !== true}}",
+        "conditionsReadOnly": "{{route.id ? coupon?.data?.abilities?.can_update !== true : coupon_abilities?.data?.abilities?.can_create !== true}}",
+        "canAutoApply": "{{(route.id ? coupon?.data?.abilities?.can_auto_apply : coupon_abilities?.data?.abilities?.can_auto_apply) === true}}"
     },
     "permissions": [
         "sirsoft-ecommerce.promotion-coupon.read"
@@ -420,6 +534,10 @@
                                 "partial": "partials/admin_ecommerce_promotion_coupon_form/_partial_usage_conditions.json"
                             },
                             {
+                                "comment": "공통 조건(대상·제외·시기·주문) — 모든 쿠폰에 걸리고 위 적용 범위와 함께(AND) 판정된다",
+                                "partial": "partials/common/_discount_conditions.json"
+                            },
+                            {
                                 "comment": "취소·저장은 화면 아래 고정 줄 — 상품·배송정책 등 다른 등록 화면과 같은 자리다. 목록으로 돌아가기는 [취소] 가 맡는다",
                                 "id": "footer_buttons",
                                 "type": "basic",
@@ -457,7 +575,7 @@
                                         "name": "Button",
                                         "actions": [
                                             {
-                                                "comment": "저장 — 등록/수정 구분은 `route.id` 하나로 엔드포인트와 메서드를 함께 가른다. 성공하면 목록으로 돌아가므로 폼을 되받지 않고, 실패하면 서버 오류를 폼 위 배너로 넘긴다",
+                                                "comment": "저장 — 등록/수정 구분은 `route.id` 하나로 엔드포인트와 메서드를 함께 가른다. 성공하면 목록으로 돌아가므로 폼을 되받지 않고, 실패하면 서버 오류를 폼 위 배너로 넘긴다.\n                본문은 폼을 그대로 싣되 숨은 칸의 값을 정리한다 — 대상 등급은 자동 적용·다운로드·등급 조건일 때만(빈 배열 = 전체), 정기 주기는 등급 정기 지급일 때만,\n                자동 적용이면 유효기간을 비워 서버가 적용 기간으로 채우게 하고 발급 알림을 끈다",
                                                 "type": "click",
                                                 "handler": "sequence",
                                                 "actions": [
@@ -475,7 +593,7 @@
                                                         "auth_mode": "required",
                                                         "params": {
                                                             "method": "{{route.id ? 'PUT' : 'POST'}}",
-                                                            "body": "{{_local.form}}"
+                                                            "body": "{{(() => { const f = _local.form ?? {}; const isAutoApply = f.issue_method === 'auto_apply'; const isDownload = f.issue_method === 'download'; const isGrade = f.issue_method === 'auto' && (f.issue_condition === 'grade_periodic' || f.issue_condition === 'grade_promotion'); return Object.assign({}, f, { target_grade_ids: (isAutoApply || isDownload || isGrade) ? (f.target_grade_ids ?? []).map(Number) : [], periodic_cycle: (f.issue_method === 'auto' && f.issue_condition === 'grade_periodic') ? (f.periodic_cycle ?? null) : null, conditions: f.conditions ?? null, allow_on_sale_discounted: f.allow_on_sale_discounted !== false, show_in_product_price: f.show_in_product_price !== false }, isAutoApply ? { valid_type: 'period', valid_from: null, valid_to: null, valid_days: null, notify_enabled: false } : {}); })()}}"
                                                         },
                                                         "onSuccess": [
                                                             {

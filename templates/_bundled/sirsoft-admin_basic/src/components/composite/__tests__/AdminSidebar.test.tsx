@@ -450,14 +450,6 @@ describe('AdminSidebar — 구조형 메뉴 아이콘', () => {
     return el as HTMLElement;
   }
 
-  /** URL+하위 분기는 아이콘에 간격·크기 클래스를 붙이고, 나머지 분기는 아이콘 상자 안에 맨 클래스로 그린다 */
-  const ICON_EXTRA: Record<Branch, string> = {
-    url_parent: ' mr-3 w-5 h-5 flex items-center justify-center',
-    toggle_parent: '',
-    leaf: '',
-    no_url_leaf: '',
-  };
-
   /**
    * @scenario surface=sidebar, icon_type=class
    * @effects structured_menu_icons_render, structured_icon_renders_per_type
@@ -467,8 +459,10 @@ describe('AdminSidebar — 구조형 메뉴 아이콘', () => {
     const icons = itemElement(branch).querySelectorAll('i.fa-users');
 
     expect(icons).toHaveLength(1);
-    expect(icons[0].className).toBe(`fas fa-users${ICON_EXTRA[branch]}`);
+    expect(icons[0].className).toBe(`fas fa-users`);
     expect(icons[0].getAttribute('aria-hidden')).toBe('true');
+    // 네 분기가 같은 아이콘 상자를 써야 메뉴 글자의 시작 위치가 줄마다 같다
+    expect(icons[0].parentElement).toHaveClass('admin-sidebar-icon-box');
   });
 
   /**
@@ -497,7 +491,7 @@ describe('AdminSidebar — 구조형 메뉴 아이콘', () => {
     expect(el.querySelector('img.menu-icon-media')).toBeNull();
     const circle = el.querySelectorAll('i.fa-circle');
     expect(circle).toHaveLength(1);
-    expect(circle[0].className).toBe(`fas fa-circle${ICON_EXTRA[branch]}`);
+    expect(circle[0].className).toBe(`fas fa-circle`);
   });
 
   /**
@@ -524,7 +518,7 @@ describe('AdminSidebar — 구조형 메뉴 아이콘', () => {
     const icons = itemElement(branch).querySelectorAll('i.fa-home');
 
     expect(icons).toHaveLength(1);
-    expect(icons[0].className).toBe(`fas fa-home${ICON_EXTRA[branch]}`);
+    expect(icons[0].className).toBe(`fas fa-home`);
   });
 
   /**

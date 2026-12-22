@@ -53,7 +53,7 @@ class CategoryTreeCacheListenerTest extends ModuleTestCase
     }
 
     /**
-     * 트리 캐시 비우기 9훅이 모두 sync 다. (실패-먼저)
+     * 트리 캐시 비우기 10훅(분류 5·상품 4·등급 삭제 1)이 모두 sync 다. (실패-먼저)
      *
      * @scenario listener=category_tree, queue=sync
      *
@@ -65,7 +65,8 @@ class CategoryTreeCacheListenerTest extends ModuleTestCase
     {
         $hooks = CategoryTreeCacheListener::getSubscribedHooks();
 
-        $this->assertCount(9, $hooks);
+        $this->assertCount(10, $hooks);
+        $this->assertArrayHasKey('sirsoft-ecommerce.member_grade.after_delete', $hooks);
         foreach ($hooks as $hook => $config) {
             $this->assertTrue(($config['sync'] ?? false) === true, "{$hook} 가 sync 가 아닙니다 — 큐로 가면 워커가 돌 때까지 옛 트리가 보입니다.");
         }

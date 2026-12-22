@@ -91,7 +91,7 @@
         <!-- 엔진 없음 안내 — 서버에 GD·Imagick 이 모두 없으면 썸네일을 만들지 못하고 늘 원본을 보낸다. 켬/끔 값과 무관하게 알린다. -->
         <div data-ref="thumbnail_engine_missing_notice" data-if="{{_local.form?._meta?.thumbnail_engine_available === false}}" class="alert-warning" data-testid="thumbnail-engine-missing">
           <div class="flex gap-3">
-            <icon name="triangle-exclamation" class="text-xl text-yellow-700 dark:text-yellow-400 flex-shrink-0 mt-0.5"/>
+            <icon name="triangle-exclamation" class="text-base text-yellow-700 dark:text-yellow-400 flex-shrink-0"/>
             <p class="text-warning-soft">$t:admin.settings.upload.thumbnail.engine_missing</p>
           </div>
         </div>
@@ -125,7 +125,7 @@
         <!-- 정리 스케줄 안내 — 고아 첨부 카드와 같은 방식으로 그 작업(thumbnails-prune)의 다음 실행 일시와 스케줄 관리 링크를 보인다. -->
         <div data-ref="thumbnail_prune_schedule_notice" class="alert-info">
           <div class="flex gap-3">
-            <icon name="circle-info" class="text-xl flex-shrink-0 mt-0.5"/>
+            <icon name="circle-info" class="text-xl flex-shrink-0"/>
             <div class="min-w-0 space-y-1">
               <p class="text-label-subtle">$t:admin.settings.upload.thumbnail.prune_schedule_notice</p>
               <p data-ref="thumbnail_prune_schedule_notice_next_run" data-if="{{(coreSchedules?.data?.data ?? []).find(r => r.name === 'thumbnails-prune')?.is_active !== false &amp;&amp; !!(coreSchedules?.data?.data ?? []).find(r => r.name === 'thumbnails-prune')?.next_run_at}}" class="text-label-subtle flex-center flex-wrap gap-1">
@@ -461,6 +461,7 @@
         <span data-if="{{(_computed.thumbnailPresetErrors?.root ?? []).length > 0}}" class="form-error" data-testid="thumbnail-presets-error">{{_computed.thumbnailPresetErrors?.root?.[0] ?? ''}}</span>
         <div data-ref="thumbnail_presets_table" class="overflow-x-auto">
           <table class="w-full text-sm">
+            <responsive on="mobile" class-merge="table-cards"/>
             <thead class="bg-gray-50 dark:bg-gray-700/50">
               <tr>
                 <th class="px-2 py-2 text-left text-xs font-semibold text-gray-700 dark:text-gray-300 whitespace-nowrap">$t:admin.settings.upload.thumbnail.presets.col.name</th>
@@ -480,7 +481,7 @@
             </thead>
             <tbody>
               <tr data-each="row, rowIdx in {{_local.form?.upload?.thumbnail_presets_rows ?? []}}" data-testid="{{'thumbnail-preset-row-' + (row.name || rowIdx)}}" class="border-t border-gray-200 dark:border-gray-700 align-top">
-                <td class="px-2 py-2 min-w-[120px]">
+                <td data-label="$t:admin.settings.upload.thumbnail.presets.col.name" class="px-2 py-2 min-w-[120px]">
                   <span data-if="{{row.kind !== 'custom' &amp;&amp; !!$localized(row.label)}}" class="block text-gray-800 dark:text-gray-200 break-words" data-testid="{{'thumbnail-preset-label-' + rowIdx}}">{{$localized(row.label)}}</span>
                   <span data-if="{{row.kind !== 'custom'}}" class="{{$localized(row.label) ? 'block font-mono text-xs text-muted break-all' : 'font-mono text-gray-800 dark:text-gray-200 break-all'}}" data-testid="{{'thumbnail-preset-ident-' + rowIdx}}">{{row.name}}</span>
                   <input data-if="{{row.kind === 'custom'}}" type="text" value="{{row.name ?? ''}}" placeholder="$t:admin.settings.upload.thumbnail.presets.placeholder.name" aria-label="$t:common.row_cell|row={{row.name || $t('common.row_n', {n: rowIdx + 1})}}|column={{$t('admin.settings.upload.thumbnail.presets.col.name')}}" disabled="{{_computed.isReadOnly}}" class="input font-mono {{_computed.thumbnailPresetErrors?.rows?.[rowIdx]?.name ? 'input-error' : ''}}" data-testid="{{'thumbnail-preset-name-' + rowIdx}}">
@@ -491,10 +492,10 @@
                   </input>
                   <span data-if="{{_computed.thumbnailPresetErrors?.rows?.[rowIdx]?.name}}" class="form-error">{{_computed.thumbnailPresetErrors?.rows?.[rowIdx]?.name?.[0] ?? ''}}</span>
                 </td>
-                <td class="px-2 py-2 whitespace-nowrap">
+                <td data-label="$t:admin.settings.upload.thumbnail.presets.col.source" class="px-2 py-2 whitespace-nowrap">
                   <badge data-type="composite" text="{{row.kind === 'extension' ? row.source : $t('admin.settings.upload.thumbnail.presets.kinds.' + (row.kind ?? 'custom'))}}" variant="{{row.kind === 'custom' ? 'primary' : 'secondary'}}" size="sm"/>
                 </td>
-                <td class="px-2 py-2 min-w-[80px]">
+                <td data-label="$t:admin.settings.upload.thumbnail.presets.col.width" class="px-2 py-2 min-w-[80px]">
                   <input type="number" value="{{row.width ?? ''}}" min="{{_local?.form?._meta?.limits?.upload_thumbnail_width_min ?? 16}}" max="{{_local?.form?._meta?.limits?.upload_thumbnail_width_max ?? 4096}}" aria-label="$t:common.row_cell|row={{row.name || $t('common.row_n', {n: rowIdx + 1})}}|column={{$t('admin.settings.upload.thumbnail.presets.col.width')}}" disabled="{{_computed.isReadOnly || row.kind === 'og'}}" class="input w-24 disabled:opacity-50 {{_computed.thumbnailPresetErrors?.rows?.[rowIdx]?.width ? 'input-error' : ''}}" data-testid="{{'thumbnail-preset-width-' + rowIdx}}">
                     <on type="change">
                       <!-- 가로 칸 — 입력값은 문자열이라 숫자로 바꿔 넣고, 비우면 null 로 넣어 서버의 「가로 필수」 검사가 그 칸을 가리키게 한다. -->
@@ -503,7 +504,7 @@
                   </input>
                   <span data-if="{{_computed.thumbnailPresetErrors?.rows?.[rowIdx]?.width}}" class="form-error">{{_computed.thumbnailPresetErrors?.rows?.[rowIdx]?.width?.[0] ?? ''}}</span>
                 </td>
-                <td class="px-2 py-2 min-w-[80px]">
+                <td data-label="$t:admin.settings.upload.thumbnail.presets.col.height" class="px-2 py-2 min-w-[80px]">
                   <input type="number" value="{{row.height ?? ''}}" placeholder="$t:admin.settings.upload.thumbnail.presets.placeholder.height" min="{{_local?.form?._meta?.limits?.upload_thumbnail_height_min ?? 16}}" max="{{_local?.form?._meta?.limits?.upload_thumbnail_height_max ?? 4096}}" aria-label="$t:common.row_cell|row={{row.name || $t('common.row_n', {n: rowIdx + 1})}}|column={{$t('admin.settings.upload.thumbnail.presets.col.height')}}" disabled="{{_computed.isReadOnly || row.kind === 'og'}}" class="input w-24 disabled:opacity-50 {{_computed.thumbnailPresetErrors?.rows?.[rowIdx]?.height ? 'input-error' : ''}}" data-testid="{{'thumbnail-preset-height-' + rowIdx}}">
                     <on type="change">
                       <!-- 세로 칸 — 비우면 null 이다. 「가로만 맞춤」은 세로 없이 비율대로 줄이고, 다른 맞춤은 서버가 세로를 요구한다. -->
@@ -513,7 +514,7 @@
                   <span data-if="{{_computed.thumbnailPresetErrors?.rows?.[rowIdx]?.height}}" class="form-error">{{_computed.thumbnailPresetErrors?.rows?.[rowIdx]?.height?.[0] ?? ''}}</span>
                   <p data-if="{{row.kind === 'og'}}" class="text-hint mt-1 whitespace-nowrap" data-testid="thumbnail-preset-og-notice">$t:admin.settings.upload.thumbnail.presets.og_size_notice</p>
                 </td>
-                <td class="px-2 py-2 min-w-[120px]">
+                <td data-label="$t:admin.settings.upload.thumbnail.presets.col.fit" class="px-2 py-2 min-w-[120px]">
                   <select value="{{row.fit ?? 'width'}}" aria-label="$t:common.row_cell|row={{row.name || $t('common.row_n', {n: rowIdx + 1})}}|column={{$t('admin.settings.upload.thumbnail.presets.col.fit')}}" disabled="{{_computed.isReadOnly || row.kind === 'og'}}" class="w-28" error="{{_computed.thumbnailPresetErrors?.rows?.[rowIdx]?.fit?.[0] ?? ''}}" options="{{['cover', 'contain', 'width'].map(v => ({value: v, label: $t('admin.settings.upload.thumbnail.presets.fit.' + v)}))}}">
                     <on type="change">
                       <!-- 맞춤 방식 — 행 배열을 통째로 갈아 끼우고 「고친 것이 있다」를 켠다. 표의 모든 칸이 같은 방식이라 저장 버튼 하나로 반영된다. -->
@@ -521,7 +522,7 @@
                     </on>
                   </select>
                 </td>
-                <td class="px-2 py-2 min-w-[120px]">
+                <td data-label="$t:admin.settings.upload.thumbnail.presets.col.anchor" class="px-2 py-2 min-w-[120px]">
                   <select value="{{row.anchor ?? 'center'}}" aria-label="$t:common.row_cell|row={{row.name || $t('common.row_n', {n: rowIdx + 1})}}|column={{$t('admin.settings.upload.thumbnail.presets.col.anchor')}}" disabled="{{_computed.isReadOnly || row.kind === 'og'}}" class="w-28" error="{{_computed.thumbnailPresetErrors?.rows?.[rowIdx]?.anchor?.[0] ?? ''}}" options="{{['center', 'top', 'bottom', 'left', 'right'].map(v => ({value: v, label: $t('admin.settings.upload.thumbnail.presets.anchor.' + v)}))}}">
                     <on type="change">
                       <!-- 기준 위치 — 「잘라서 채움」일 때 어느 쪽을 남길지 정한다. 다른 맞춤에서도 값은 보존해 맞춤을 다시 바꿔도 잃지 않는다. -->
@@ -529,7 +530,7 @@
                     </on>
                   </select>
                 </td>
-                <td class="px-2 py-2 min-w-[120px]">
+                <td data-label="$t:admin.settings.upload.thumbnail.presets.col.format" class="px-2 py-2 min-w-[120px]">
                   <select value="{{row.format ?? 'original'}}" aria-label="$t:common.row_cell|row={{row.name || $t('common.row_n', {n: rowIdx + 1})}}|column={{$t('admin.settings.upload.thumbnail.presets.col.format')}}" disabled="{{_computed.isReadOnly || row.kind === 'og'}}" class="w-28" error="{{_computed.thumbnailPresetErrors?.rows?.[rowIdx]?.format?.[0] ?? ''}}" options="{{['original', 'webp', 'avif'].map(v => ({value: v, label: $t('admin.settings.upload.thumbnail.presets.format.' + v)}))}}">
                     <on type="change">
                       <!-- 출력 형식 — webp·avif 를 서버 엔진이 못 만들면 생성 때 원본 형식으로 내려가므로 여기서는 막지 않는다. -->
@@ -537,7 +538,7 @@
                     </on>
                   </select>
                 </td>
-                <td class="px-2 py-2 min-w-[80px]">
+                <td data-label="$t:admin.settings.upload.thumbnail.presets.col.quality" class="px-2 py-2 min-w-[80px]">
                   <input type="number" value="{{row.quality ?? ''}}" min="1" max="100" placeholder="{{String(_local.form?.upload?.image_quality ?? 85)}}" aria-label="$t:common.row_cell|row={{row.name || $t('common.row_n', {n: rowIdx + 1})}}|column={{$t('admin.settings.upload.thumbnail.presets.col.quality')}}" disabled="{{_computed.isReadOnly || row.kind === 'og'}}" class="input w-20 disabled:opacity-50 {{_computed.thumbnailPresetErrors?.rows?.[rowIdx]?.quality ? 'input-error' : ''}}">
                     <on type="change">
                       <!-- 품질 칸 — 비우면 null 로 넣어 업로드 탭의 이미지 품질 값을 따르게 한다(placeholder 가 그 값을 보인다). -->
@@ -546,7 +547,7 @@
                   </input>
                   <span data-if="{{_computed.thumbnailPresetErrors?.rows?.[rowIdx]?.quality}}" class="form-error">{{_computed.thumbnailPresetErrors?.rows?.[rowIdx]?.quality?.[0] ?? ''}}</span>
                 </td>
-                <td class="px-2 py-2 text-center">
+                <td data-label="$t:admin.settings.upload.thumbnail.presets.col.upscale" class="px-2 py-2 text-center">
                   <toggle data-type="composite" size="sm" checked="{{row.upscale === true}}" ariaLabel="$t:common.row_cell|row={{row.name || $t('common.row_n', {n: rowIdx + 1})}}|column={{$t('admin.settings.upload.thumbnail.presets.col.upscale')}}" disabled="{{_computed.isReadOnly || row.kind === 'og'}}">
                     <on type="change">
                       <!-- 확대 허용 — 이벤트 값을 읽지 않고 현재 행 값을 뒤집는다. 원본보다 큰 규격을 원본 크기 그대로 둘지 늘릴지를 정한다. -->
@@ -554,7 +555,7 @@
                     </on>
                   </toggle>
                 </td>
-                <td class="px-2 py-2 text-center">
+                <td data-label="$t:admin.settings.upload.thumbnail.presets.col.pregenerate" class="px-2 py-2 text-center">
                   <toggle data-type="composite" size="sm" checked="{{row.pregenerate === true}}" ariaLabel="$t:common.row_cell|row={{row.name || $t('common.row_n', {n: rowIdx + 1})}}|column={{$t('admin.settings.upload.thumbnail.presets.col.pregenerate')}}" disabled="{{_computed.isReadOnly || row.kind === 'og'}}">
                     <on type="change">
                       <!-- 등록 시 생성 — 켠 규격은 업로드 직후 미리 만들고 「기존 이미지 썸네일 만들기」 창의 기본 선택이 된다. -->
@@ -562,7 +563,7 @@
                     </on>
                   </toggle>
                 </td>
-                <td class="px-2 py-2 text-center">
+                <td data-label="$t:admin.settings.upload.thumbnail.presets.col.numeric" class="px-2 py-2 text-center">
                   <toggle data-type="composite" size="sm" checked="{{row.numeric === true}}" ariaLabel="$t:common.row_cell|row={{row.name || $t('common.row_n', {n: rowIdx + 1})}}|column={{$t('admin.settings.upload.thumbnail.presets.col.numeric')}}" disabled="{{_computed.isReadOnly || row.kind === 'og'}}">
                     <on type="change">
                       <!-- 숫자 요청 허용 — 켠 규격만 ?w= 숫자 요청이 이 규격으로 맞춰진다. 확대 허용과 같이 현재 행 값을 뒤집는다. -->
@@ -570,7 +571,7 @@
                     </on>
                   </toggle>
                 </td>
-                <td class="px-2 py-2 text-center">
+                <td data-label="$t:admin.settings.upload.thumbnail.presets.col.enabled" class="px-2 py-2 text-center">
                   <toggle data-type="composite" size="sm" checked="{{row.enabled !== false}}" ariaLabel="$t:common.row_cell|row={{row.name || $t('common.row_n', {n: rowIdx + 1})}}|column={{$t('admin.settings.upload.thumbnail.presets.col.enabled')}}" disabled="{{_computed.isReadOnly || row.kind === 'og'}}">
                     <on type="change">
                       <!-- 사용 — 기본값이 켜짐이라 enabled 가 없던 행(undefined)도 켜진 것으로 본다. 그래서 「false 였으면 true」로 뒤집는다. -->
@@ -578,7 +579,7 @@
                     </on>
                   </toggle>
                 </td>
-                <td class="px-2 py-2 text-right whitespace-nowrap">
+                <td data-label="$t:admin.settings.upload.thumbnail.presets.col.actions" class="px-2 py-2 text-right whitespace-nowrap">
                   <button data-if="{{row.kind === 'extension'}}" type="button" class="btn btn-secondary btn-sm" disabled="{{_computed.isReadOnly || !row.defaults}}" data-testid="{{'thumbnail-preset-reset-' + rowIdx}}">
                     <on type="click">
                       <!-- 기본값으로 — 확장이 등록한 값(row.defaults)으로 값 칸만 되돌린다. 이름·출처·kind 는 그대로 두고 저장 버튼으로 반영한다. -->
@@ -628,7 +629,7 @@
         <!-- 스케줄로 도는 작업 안내 — 고정 시각 대신 그 작업의 다음 실행 일시(조회 권한이 있을 때)와 스케줄 관리 링크를 보인다. 끈 스케줄이면 그 사실을 알린다. -->
         <div data-ref="orphan_cleanup_schedule_notice" class="alert-info">
           <div class="flex gap-3">
-            <icon name="circle-info" class="text-xl flex-shrink-0 mt-0.5"/>
+            <icon name="circle-info" class="text-xl flex-shrink-0"/>
             <div class="min-w-0 space-y-1">
               <p class="text-label-subtle">$t:admin.settings.upload.orphan_cleanup_schedule_notice</p>
               <p data-ref="orphan_cleanup_schedule_notice_next_run" data-if="{{(coreSchedules?.data?.data ?? []).find(r => r.name === 'attachments-prune-orphans')?.is_active !== false &amp;&amp; !!(coreSchedules?.data?.data ?? []).find(r => r.name === 'attachments-prune-orphans')?.next_run_at}}" class="text-label-subtle flex-center flex-wrap gap-1">

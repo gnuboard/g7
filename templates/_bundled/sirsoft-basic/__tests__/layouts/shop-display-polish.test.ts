@@ -92,7 +92,8 @@ describe('상점 화면 표시 다듬기', () => {
   // @scenario case=c04
   // @effects coupon_modal_rate_has_no_trailing_zero
   it('쿠폰 받기 창의 정률 할인율을 숫자로 바꿔 소수 끝 0 을 떼어 낸다', () => {
-    const text = JSON.stringify(loadJson('partials/shop/_modal_coupon_download.json'));
+    expect(JSON.stringify(loadJson('partials/shop/_modal_coupon_download.json'))).toContain('partials/shop/coupons/_benefit_head.json');
+    const text = JSON.stringify(loadJson('partials/shop/coupons/_benefit_head.json'));
     expect(text).toContain('{{Number(coupon.discount_value)}}%');
     expect(text).not.toContain('{{coupon.discount_value}}%');
   });

@@ -61,6 +61,28 @@ class ApiDocScaffolder
         '| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지) |',
     ];
 
+    /**
+     * @var array<string, string> 예전 생성 문구가 오류 행에 남긴 응답 봉투 키 → 실제 키
+     *
+     * `ResponseHelper::error()`·`validationError()` 는 필드별 메시지·상세를 최상위 `errors` 에 싣는다(`error` 아래가 아님).
+     * 키는 백틱으로 시작하는 문구만 잡는다 — 화면 바인딩 표기(`{{error.errors…}}`, 엔진 ErrorContext)는 올바른 표기라 건드리지 않는다.
+     */
+    private const LEGACY_ENVELOPE_KEYS = [
+        '`error.errors`' => '`errors`',
+        '`error.errors.' => '`errors.',
+        '`error.errors[' => '`errors[',
+    ];
+
+    /** @var list<string> 생성기가 응답 필드 표 위에 내는 안내 줄 (이와 글자까지 같지 않은 안내 줄은 사람 서술) */
+    private const GENERATED_SHAPE_NOTES = [
+        '_목록 응답: `data.data[]` 배열 항목의 필드._',
+        '_목록 응답: `data.data[]` 배열 항목의 필드 + `data.pagination`._',
+        '_단건 응답: `data` 객체의 필드._',
+    ];
+
+    /** @var string 요청 파라미터 표 아래 확장 훅 안내 줄의 머리 (생성기 몫) */
+    private const HOOK_NOTE_PREFIX = '> 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다';
+
     /** @var string 머리말의 TL;DR 헤딩 (사람 절의 앞뒤 위치 판정 기준) */
     private const TLDR_HEADING = '## TL;DR (5초 요약)';
 
@@ -89,7 +111,22 @@ class ApiDocScaffolder
      */
     private const DOC_HOST = 'api.example.com';
 
+    /** @var int 직전 mergeDocument 가 원문 그대로 남긴 블록 수 (이번 실행이 모르는 라우트) */
+    private int $lastPreservedBlocks = 0;
+
     /**
+     * 직전 {@see self::mergeDocument()} 가 원문 그대로 남긴 블록 수를 돌려줍니다 — 목차의 엔드포인트 수에 더한다.
+     *
+     * @return int 남긴 블록 수
+     */
+    public function lastPreservedBlockCount(): int
+    {
+        return $this->lastPreservedBlocks;
+    }
+
+    /**
+     * 스캐폴더를 만듭니다.
+     *
      * @param  ResourceFieldDescriber  $fieldDescriber  accessor/computed 필드 설명기
      * @param  ParameterDescriber  $paramDescriber  공통 요청 파라미터 설명기
      * @param  ApiDocExampleSanitizer  $exampleSanitizer  실측 응답 민감값·식별정보 마스킹기
@@ -155,7 +192,7 @@ class ApiDocScaffolder
         if (! empty($request['hook_filters'])) {
             $hooks = implode('`, `', $request['hook_filters']);
             $lines[] = '';
-            $lines[] = "> 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`{$hooks}`).";
+            $lines[] = self::HOOK_NOTE_PREFIX." (`{$hooks}`).";
         }
         $lines[] = '';
 
@@ -382,7 +419,7 @@ class ApiDocScaffolder
         // optional.sanctum(회원/비회원 모두 접근 — Bearer 토큰 있으면 인증, 없으면 guest)은
         // auth:sanctum(인증 필수)과 계약이 다르므로 별도 표기한다. 'sanctum' 부분일치가
         // optional.sanctum 까지 auth:sanctum 으로 오표기하던 회귀를 막는다.
-        if ($this->hasMiddleware($mw, 'optional.sanctum')) {
+        if ($this->isOptionalAuth($mw)) {
             $parts[] = '`optional.sanctum` (선택적 인증: 회원/비회원 모두 접근)';
         } elseif ($this->hasMiddleware($mw, 'sanctum')) {
             $parts[] = '`auth:sanctum`';
@@ -395,6 +432,30 @@ class ApiDocScaffolder
         }
 
         return $parts === [] ? '공개 (인증 불필요)' : implode(' + ', $parts);
+    }
+
+    /**
+     * 선택 인증(회원/비회원 모두 접근)인지 판별합니다.
+     *
+     * 그룹이 `optional.sanctum` 이어도 라우트가 `auth:sanctum` 을 덧걸면 비회원은 401 로 막힌다 — 필수 인증이다.
+     * `optional.sanctum` 만 보고 선택 인증으로 적으면 회원 전용 라우트가 비회원에게 열린 것처럼 문서화된다.
+     *
+     * @param  array<int, string>  $middleware  미들웨어 목록
+     * @return bool 선택 인증이면 true
+     */
+    private function isOptionalAuth(array $middleware): bool
+    {
+        if (! $this->hasMiddleware($middleware, 'optional.sanctum')) {
+            return false;
+        }
+
+        foreach ($middleware as $mw) {
+            if ($mw === 'auth:sanctum' || str_starts_with($mw, 'auth:sanctum,')) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**
@@ -540,7 +601,7 @@ class ApiDocScaffolder
         $rows = [];
 
         // 401: 인증 필수. optional.sanctum(선택 인증)은 미인증도 허용하므로 제외.
-        if (! $this->hasMiddleware($mw, 'optional.sanctum') && $this->hasMiddleware($mw, 'sanctum')) {
+        if (! $this->isOptionalAuth($mw) && $this->hasMiddleware($mw, 'sanctum')) {
             $rows[] = '| 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |';
         }
 
@@ -610,7 +671,7 @@ class ApiDocScaffolder
         // 인증 필요 시 Bearer 토큰 마스킹 (auth:sanctum 필수 / optional.sanctum 선택).
         $mw = $route['middleware'] ?? [];
         if ($this->hasMiddleware($mw, 'sanctum')) {
-            $optional = $this->hasMiddleware($mw, 'optional.sanctum');
+            $optional = $this->isOptionalAuth($mw);
             $suffix = $optional ? '   (optional.sanctum: 비회원은 헤더 생략 가능)' : '';
             $lines[] = 'Authorization: Bearer '.self::TOKEN_PLACEHOLDER.$suffix;
         }
@@ -1104,10 +1165,12 @@ class ApiDocScaffolder
      * @param  array<int, string>  $sectionKeys  각 섹션의 라우트명 키
      * @param  array<string, string>  $foreignDocs  이 문서에 없는 키 => 그 키의 블록을 가진 같은 디렉터리의 다른 문서 원문
      * @param  array<string, array{params_known?: bool}>  $sectionMeta  키 => 생성 근거 (`params_known`: 요청 규칙을 읽어 냈는가)
+     * @param  array<int, string>|null  $knownKeys  이번 실행이 아는 전 라우트 키 (주면 모르는 키의 기존 블록을 원문 그대로 둔다, null 이면 걷는다)
      * @return string 병합된 문서 내용
      */
-    public function mergeDocument(?string $existing, string $header, array $sections, array $sectionKeys, array $foreignDocs = [], array $sectionMeta = []): string
+    public function mergeDocument(?string $existing, string $header, array $sections, array $sectionKeys, array $foreignDocs = [], array $sectionMeta = [], ?array $knownKeys = null): string
     {
+        $this->lastPreservedBlocks = 0;
         $foreignDocs = array_intersect_key($foreignDocs, array_flip($sectionKeys));
 
         if ($existing === null && $foreignDocs === []) {
@@ -1119,6 +1182,44 @@ class ApiDocScaffolder
         // \r 이 남아 있으면 표 행이 하나도 파싱되지 않아 사람이 채운 셀이 통째로 유실된다.
         // 파싱 전에 줄 끝을 LF 로 정규화한다 (문서는 .gitattributes 가 eol=lf 로 저장한다).
         $existing = $this->normalizeEol($existing ?? '');
+
+        // 손 형식 문서(엔드포인트 제목을 `## ` 로 쓰거나 종료 표식에 키를 붙인 문서)를 표준 형식으로 읽는다.
+        // 원래 제목 줄은 키별로 들고 있다가 절을 쓸 때 되돌린다 — 수준(`##`)과 합친 제목(`GET a · PUT a`)이 그대로 남는다.
+        [$existing, $originalHeadings] = $this->normalizeHandFormat($existing);
+
+        // 한 블록이 함께 다루는 라우트(합친 제목의 다른 메서드, 라우트명 줄에 병기한 세그먼트 형태 경로)는 따로 절을
+        // 만들지 않는다 — 만들면 문서에 없는 라우트로 보여 재생성마다 끝에 덧붙는다.
+        foreach ($sections as $i => $section) {
+            if ($this->coveredByAnotherBlock($existing, $section, $sectionKeys[$i]) && ! isset($foreignDocs[$sectionKeys[$i]])) {
+                unset($sections[$i], $sectionKeys[$i]);
+            }
+        }
+        $sections = array_values($sections);
+        $sectionKeys = array_values($sectionKeys);
+
+        // 이번 실행이 모르는 라우트(설치본에 아직 없는 번들 라우트 등)의 기존 블록은 원문 그대로 제자리에 둔다 —
+        // 라우트를 못 읽었다고 문서를 지우면 설치본과 번들의 판이 다른 개발 환경에서 재생성할 때마다 그 절이 사라진다.
+        // 다른 문서로 옮겨 간 블록(이번 실행이 아는 키)은 지금처럼 이 문서에서 빠진다.
+        $preserved = [];
+        if ($knownKeys !== null && preg_match_all('/'.preg_quote(self::GEN_START, '/').'(\S+) -->/', $existing, $found)) {
+            foreach (array_unique($found[1]) as $orphanKey) {
+                if (in_array($orphanKey, $sectionKeys, true) || in_array($orphanKey, $knownKeys, true)) {
+                    continue;
+                }
+
+                $block = $this->exactGeneratedBlock($existing, $orphanKey);
+                $heading = $originalHeadings[$orphanKey] ?? null;
+
+                if ($block === null || $heading === null) {
+                    continue;
+                }
+
+                $preserved[$orphanKey] = true;
+                $sections[] = (str_starts_with($heading, '## ') ? '#'.$heading : $heading)."\n".$block."\n";
+                $sectionKeys[] = $orphanKey;
+            }
+        }
+        $this->lastPreservedBlocks = count($preserved);
 
         // 생성 블록이 아직 없는 사람 작성 절은 이번에 만들 절과 헤딩이 같을 때만 엔드포인트 절로 본다.
         $headings = [];
@@ -1156,8 +1257,17 @@ class ApiDocScaffolder
             $source = $existing;
             $sourceBoundaries = $boundaries;
             if (! str_contains($existing, self::GEN_START.$key.' -->') && isset($foreignDocs[$key])) {
-                $source = $this->normalizeEol($foreignDocs[$key]);
+                [$source, $foreignHeadings] = $this->normalizeHandFormat($this->normalizeEol($foreignDocs[$key]));
+                $originalHeadings += $foreignHeadings;
                 $sourceBoundaries = $this->endpointBoundaries($source, []);
+            }
+
+            if (isset($preserved[$key])) {
+                $final = $this->withOriginalHeading($section, (string) strtok($section, "\n"), $originalHeadings[$key] ?? null);
+                $tail = $this->existingBlockTail($source, $key, $sourceBoundaries);
+                $merged .= $tail === null ? $final : $this->withExistingHeadingGap(rtrim($final, "\n"), $source, $key).$tail;
+
+                continue;
             }
 
             // 아직 생성 블록이 없던(사람이 직접 쓴) 섹션은 헤딩으로 찾는다. 키로만 찾으면
@@ -1203,8 +1313,14 @@ class ApiDocScaffolder
                 $withErrorTable,
                 $this->extractGeneratedBlockBody($source, $key),
                 $headings[$i],
-                $sectionMeta[$key]['params_known'] ?? null
+                $sectionMeta[$key]['params_known'] ?? null,
+                str_contains($originalHeadings[$key] ?? '', ' · ')
             );
+            // 사람이 덧붙인 확장 훅 안내 줄(훅을 더 적거나 문장을 이어 씀)은 생성 줄이 말하는 훅을 다 담으면 그대로 둔다.
+            $withRequest = $this->withHumanHookNote($withRequest, $this->extractGeneratedBlockBody($source, $key));
+            // 사람이 표 대신 서술로 적은 요청 파라미터 구간은 그대로 두고, 원소 행으로만 적은 배열에 부모 행을 되붙이지 않는다.
+            $withRequest = $this->restoreProseParamSection($withRequest, $this->extractGeneratedBlockBody($source, $key));
+            $withRequest = $this->withoutParentRowsDocumentedByElements($withRequest, $this->extractGeneratedBlockBody($source, $key));
 
             // 기존 생성 블록 뒤(다음 엔드포인트 절 앞까지)는 사람 서술 자리다. 서술 안의 `### `
             // 소제목, 그 뒤의 `## ` 절, 빈 줄 수까지 원문 그대로 이어 붙인다. 블록이 없던 사람
@@ -1238,6 +1354,10 @@ class ApiDocScaffolder
                 $final = $headings[$i]."\n".$previousBlock;
             }
 
+            $final = $this->withHumanRouteNameLine($final, $this->extractGeneratedBlockBody($source, $key));
+            $final = $this->withoutDuplicateHookNote($final);
+            $final = $this->withOriginalHeading($final, $headings[$i], $originalHeadings[$key] ?? null);
+
             if ($tail === null) {
                 $merged .= $final."\n";
 
@@ -1253,6 +1373,455 @@ class ApiDocScaffolder
         }
 
         return $merged;
+    }
+
+    /**
+     * 손 형식 문서를 생성기가 읽는 표준 형식으로 바꾸고, 엔드포인트 제목 줄의 원문을 키별로 돌려줍니다.
+     *
+     * 손으로 옮겨 적은 문서는 엔드포인트 제목을 `## METHOD URI` 로 쓰거나 종료 표식에 키를 붙인다
+     * (`<!-- @generated:end:KEY -->`). 생성기는 `### ` 제목과 키 없는 종료 표식만 블록으로 알아봐, 그런 문서는
+     * 원문 전체를 머리말로 두고 절을 끝에 덧붙였다(재생성마다 늘어남). 읽을 때만 표준 형식으로 바꾸고, 제목
+     * 줄은 {@see self::withOriginalHeading()} 이 원문으로 되돌린다. 종료 표식은 키 없는 표준 표식으로 쓴다.
+     *
+     * @param  string  $document  기존 문서 (LF 정규화)
+     * @return array{0: string, 1: array<string, string>} [표준 형식 문서, 블록 키 => 원래 제목 줄]
+     */
+    private function normalizeHandFormat(string $document): array
+    {
+        $document = preg_replace('/<!-- @generated:end:[^\s>]+ -->/', self::GEN_END, $document) ?? $document;
+
+        $lines = explode("\n", $document);
+        $headings = [];
+
+        foreach ($lines as $i => $line) {
+            if (! str_starts_with($line, '## ') && ! str_starts_with($line, '### ')) {
+                continue;
+            }
+
+            $next = $i + 1;
+            while (isset($lines[$next]) && trim($lines[$next]) === '') {
+                $next++;
+            }
+
+            // 제목과 시작 표식 사이에 사람 글(인용 안내 등)을 둔 엔드포인트 절도 있다. 다음 제목·종료 표식 전에 시작 표식이
+            // 나오면 그 블록의 제목이다 — 사이 글은 제목에 실어 두었다가 절을 쓸 때 제자리에 되돌리고, 문서에서는 걷어
+            // 제목 바로 뒤에 시작 표식이 오게 한다(걷지 않으면 앞 절의 꼬리로 읽혀 같은 블록이 두 번 쓰인다).
+            $lead = null;
+            if (! str_starts_with($lines[$next] ?? '', self::GEN_START)
+                && preg_match('/^#{2,3} (?:GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS) \//', $line) === 1
+            ) {
+                $probe = $next;
+                while (isset($lines[$probe])
+                    && ! str_starts_with($lines[$probe], '#')
+                    && ! str_starts_with($lines[$probe], self::GEN_START)
+                    && ! str_starts_with($lines[$probe], self::GEN_END)
+                ) {
+                    $probe++;
+                }
+
+                if (str_starts_with($lines[$probe] ?? '', self::GEN_START)) {
+                    $lead = implode("\n", array_slice($lines, $i + 1, $probe - $i - 1));
+                    for ($k = $i + 1; $k < $probe; $k++) {
+                        $lines[$k] = null;
+                    }
+                    $next = $probe;
+                }
+            }
+
+            if (! preg_match('/^'.preg_quote(self::GEN_START, '/').'(\S+) -->/', $lines[$next] ?? '', $m)) {
+                continue;
+            }
+
+            $headings[$m[1]] = $lead === null ? $line : $line."\n".$lead;
+
+            if (str_starts_with($line, '## ')) {
+                $lines[$i] = '#'.$line;
+            }
+        }
+
+        return [implode("\n", array_filter($lines, static fn (?string $line): bool => $line !== null)), $headings];
+    }
+
+    /**
+     * 절의 제목 줄을 기존 문서의 원래 제목 줄로 되돌립니다 — 같은 라우트를 가리킬 때만.
+     *
+     * 원래 제목이 `## ` 수준이거나 여러 라우트를 합쳐 적은 제목(`GET /a · PUT /a`)이어도, 그 안에 이 절의
+     * `METHOD URI` 가 그대로 있으면 사람이 고른 제목이다. 라우트가 바뀌었으면(경로·메서드가 다름) 새 제목을 쓴다.
+     *
+     * @param  string  $section  절 (첫 줄이 생성 제목)
+     * @param  string  $heading  생성 제목 줄 (`### METHOD URI`)
+     * @param  string|null  $original  기존 문서의 제목 줄
+     * @return string 제목 줄을 맞춘 절
+     */
+    private function withOriginalHeading(string $section, string $heading, ?string $original): string
+    {
+        if ($original === null || $original === $heading || ! str_starts_with($section, $heading."\n")) {
+            return $section;
+        }
+
+        $endpoint = substr($heading, 4);
+        // 원래 제목에는 제목과 시작 표식 사이의 사람 글이 실려 있을 수 있다 — 대조는 첫 줄로 한다.
+        $titleLine = strtok($original, "\n");
+        $parts = array_map('trim', explode(' · ', preg_replace('/^#{2,3} /', '', (string) $titleLine) ?? ''));
+
+        if (! in_array($endpoint, $parts, true)) {
+            return $section;
+        }
+
+        return $original.substr($section, strlen($heading));
+    }
+
+    /** @var array<int, string> 요청 파라미터 구간의 끝 소제목 후보 */
+    private const PARAM_SECTION_TERMINATORS = ['**요청 예시**', '**응답 필드**', '**응답 예시**', '**에러 응답**'];
+
+    /**
+     * 블록의 요청 파라미터 구간이 표 없이 사람 서술로만 적혔는지 확인합니다.
+     *
+     * 같은 요청 클래스를 쓰는 형제 엔드포인트는 표를 되풀이하지 않고 「사용자용 조회와 같습니다 (…)」 처럼 적는다.
+     * 생성 산출물(표, `_요청 파라미터 없음._`, 확장 훅 안내 줄)만 있으면 서술이 아니다.
+     *
+     * @param  string|null  $block  생성 블록 본문
+     * @return bool 서술로만 적었으면 true
+     */
+    private function isProseParamSection(?string $block): bool
+    {
+        if ($block === null) {
+            return false;
+        }
+
+        $body = $this->extractSubsectionBody($block, '**요청 파라미터**', self::PARAM_SECTION_TERMINATORS);
+
+        if ($body === null) {
+            return false;
+        }
+
+        $human = array_filter(explode("\n", $body), static function (string $line): bool {
+            $trimmed = trim($line);
+
+            return $trimmed !== '' && $trimmed !== '_요청 파라미터 없음._' && ! str_starts_with($trimmed, self::HOOK_NOTE_PREFIX);
+        });
+
+        if ($human === []) {
+            return false;
+        }
+
+        foreach ($human as $line) {
+            if (str_starts_with(trim($line), '|')) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * 생성기가 요청 파라미터를 찾지 못했는데(`_요청 파라미터 없음._`) 사람이 쓴 표가 있는지 확인합니다.
+     *
+     * 규칙이 없는 경로(브라우저가 정하는 본문 형식)나 설정으로 정해지는 동적 규칙(필수 항목의 폼 경로)은 사람이
+     * 자기 머리의 표나 자리표시 이름(`{항목의 폼 경로}`)으로 적는다. 생성기가 「없음」으로 덮으면 그 표가 사라진다.
+     *
+     * @param  string  $section  새 절
+     * @param  string|null  $previous  기존 생성 블록 본문
+     * @return bool 사람이 쓴 사용자 정의 표면 true
+     */
+    private function isCustomParamTable(string $section, ?string $previous): bool
+    {
+        if ($previous === null) {
+            return false;
+        }
+
+        $new = $this->extractSubsectionBody($section, '**요청 파라미터**', self::PARAM_SECTION_TERMINATORS);
+        $old = $this->extractSubsectionBody($previous, '**요청 파라미터**', self::PARAM_SECTION_TERMINATORS);
+
+        if ($new === null || $old === null || ! str_contains($new, '_요청 파라미터 없음._') || ! str_contains($old, '| --- |')) {
+            return false;
+        }
+
+        // 생성 머리글과 다른 머리글(`| 이름 | 위치 | 타입 | 필수 | 규칙 | 설명 |`)이면 사람이 자기 표를 쓴 것이다.
+        if ($this->firstTableHeader($old) !== '| 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |') {
+            return true;
+        }
+
+        foreach (explode("\n", $old) as $line) {
+            $row = $this->parseTableRow($line);
+
+            if ($row !== null && count($row['cols']) === 6 && preg_match('/[{\s]/u', trim($row['cols'][0], '` ')) === 1) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * 사람이 인용 단락 안에 이어 적은 훅 안내가 있으면 생성기가 따로 낸 같은 안내 줄을 걷습니다.
+     *
+     * 사람은 표 아래 인용(`> 회원 항목은 …\n>\n> 이 엔드포인트는 확장이 …`)에 훅 안내를 함께 적기도 한다. 생성기는
+     * 표 바로 뒤에 같은 안내를 따로 내므로, 두 곳에 같은 사실이 실린다. 생성 줄의 훅을 모두 담은 다른 안내 줄이
+     * 요청 파라미터 구간에 있으면 생성 줄(과 그 앞 빈 줄)을 뺀다.
+     *
+     * @param  string  $section  엔드포인트 절
+     * @return string 중복 안내를 걷은 절
+     */
+    private function withoutDuplicateHookNote(string $section): string
+    {
+        $lines = explode("\n", $section);
+        $notes = [];
+
+        foreach ($lines as $i => $line) {
+            if ($line === '**요청 예시**' || str_starts_with($line, '**응답')) {
+                break;
+            }
+
+            $text = ltrim(ltrim($line, '>'));
+
+            if (str_starts_with(ltrim($line), '>') && str_starts_with('> '.$text, self::HOOK_NOTE_PREFIX)) {
+                $notes[$i] = $line;
+            }
+        }
+
+        foreach ($notes as $i => $line) {
+            $standalone = str_starts_with($line, self::HOOK_NOTE_PREFIX)
+                && trim($lines[$i - 1] ?? '') === ''
+                && ! str_starts_with(ltrim($lines[$i + 1] ?? ''), '>');
+
+            if (! $standalone) {
+                continue;
+            }
+
+            preg_match_all('/`([^`]+)`/', $line, $hooks);
+
+            foreach ($notes as $j => $other) {
+                if ($j === $i) {
+                    continue;
+                }
+
+                $covered = array_filter($hooks[1], static fn (string $hook): bool => ! str_contains($other, '`'.$hook.'`')) === [];
+
+                if ($covered) {
+                    array_splice($lines, $i - 1, 2);
+
+                    return implode("\n", $lines);
+                }
+            }
+        }
+
+        return $section;
+    }
+
+    /**
+     * 사람이 늘려 쓴 확장 훅 안내 줄을 새 절에 되돌립니다.
+     *
+     * 생성 줄이 말하는 훅을 기존 줄이 모두 담고 있으면(사람이 다른 훅을 더 적거나 뒤에 문장을 이어 씀) 기존 줄이
+     * 그 사실을 다 말한다. 생성 줄에만 있는 훅이 있으면 사실이 바뀐 것이라 생성 줄을 쓴다.
+     *
+     * @param  string  $section  새 절
+     * @param  string|null  $previous  기존 생성 블록 본문
+     * @return string 안내 줄을 맞춘 절
+     */
+    private function withHumanHookNote(string $section, ?string $previous): string
+    {
+        if ($previous === null) {
+            return $section;
+        }
+
+        $new = $this->lineStartingWith($section, self::HOOK_NOTE_PREFIX);
+        $old = $this->lineStartingWith($previous, self::HOOK_NOTE_PREFIX);
+
+        if ($new === null || $old === null || $old === $new) {
+            return $section;
+        }
+
+        preg_match_all('/`([^`]+)`/', $new, $hooks);
+
+        foreach ($hooks[1] as $hook) {
+            if (! str_contains($old, '`'.$hook.'`')) {
+                return $section;
+            }
+        }
+
+        $pos = strpos($section, $new);
+
+        return $pos === false ? $section : substr_replace($section, $old, $pos, strlen($new));
+    }
+
+    /**
+     * 사람이 서술로 적은 요청 파라미터 구간을 새 절에 되돌립니다.
+     *
+     * @param  string  $section  새 절
+     * @param  string|null  $previous  기존 생성 블록 본문
+     * @return string 구간을 되돌린 절
+     */
+    private function restoreProseParamSection(string $section, ?string $previous): string
+    {
+        if (! $this->isProseParamSection($previous) && ! $this->isCustomParamTable($section, $previous)) {
+            return $section;
+        }
+
+        $old = $this->extractSubsectionBody((string) $previous, '**요청 파라미터**', self::PARAM_SECTION_TERMINATORS);
+        $bounds = $this->locateSubsectionBody($section, '**요청 파라미터**', self::PARAM_SECTION_TERMINATORS);
+
+        if ($old === null || $bounds === null) {
+            return $section;
+        }
+
+        [$start, $end] = $bounds;
+
+        return substr_replace($section, $old, $start, $end - $start);
+    }
+
+    /**
+     * 사람이 원소 행(`items[].id`, `items.*.id`)으로만 적은 배열 파라미터에 생성 부모 행(`items`)을 되붙이지 않습니다.
+     *
+     * 기존 파라미터 표에 부모 행이 없고 원소 행만 있으면 사람이 배열을 원소 단위로 풀어 적은 것이다 — 부모 행을 더하면
+     * 같은 파라미터가 두 번 적힌다. 기존 표가 없던 블록은 건드리지 않는다.
+     *
+     * @param  string  $section  새 절
+     * @param  string|null  $previous  기존 생성 블록 본문
+     * @return string 부모 행을 걷은 절
+     */
+    private function withoutParentRowsDocumentedByElements(string $section, ?string $previous): string
+    {
+        if ($previous === null) {
+            return $section;
+        }
+
+        $oldBody = $this->extractSubsectionBody($previous, '**요청 파라미터**', self::PARAM_SECTION_TERMINATORS);
+
+        if ($oldBody === null || ! str_contains($oldBody, '| 이름 | 위치 |')) {
+            return $section;
+        }
+
+        $oldNames = [];
+        $oldLocations = [];
+        foreach (explode("\n", $oldBody) as $line) {
+            $row = $this->parseTableRow($line);
+            if ($row !== null && count($row['cols']) === 6) {
+                $oldNames[] = trim($row['cols'][0], '` ');
+                $oldLocations[trim($row['cols'][0], '` ')][] = $row['cols'][1];
+            }
+        }
+
+        $bounds = $this->locateSubsectionBody($section, '**요청 파라미터**', self::PARAM_SECTION_TERMINATORS);
+        if ($bounds === null) {
+            return $section;
+        }
+
+        [$start, $end] = $bounds;
+        $lines = explode("\n", substr($section, $start, $end - $start));
+        $kept = array_filter($lines, function (string $line) use ($oldNames, $oldLocations): bool {
+            $row = $this->parseTableRow($line);
+            if ($row === null || count($row['cols']) !== 6) {
+                return true;
+            }
+
+            $name = trim($row['cols'][0], '` ');
+            // 같은 이름을 사람이 다른 위치로 적었으면(DELETE 의 JSON 본문을 `body` 로) 사람 행이 그 파라미터다 —
+            // 생성기의 위치 기본값(`GET`·`DELETE` 는 `query`)으로 한 줄을 더 붙이지 않는다.
+            if (isset($oldLocations[$name]) && ! in_array($row['cols'][1], $oldLocations[$name], true)
+                && $row['cols'][1] !== 'path' && ! in_array('path', $oldLocations[$name], true)
+            ) {
+                return false;
+            }
+
+            if (in_array($name, $oldNames, true) || str_contains($name, '.') || str_contains($name, '[')) {
+                return true;
+            }
+
+            foreach ($oldNames as $old) {
+                if (str_starts_with($old, $name.'[]') || str_starts_with($old, $name.'.')) {
+                    return false;
+                }
+            }
+
+            return true;
+        });
+
+        return substr_replace($section, implode("\n", $kept), $start, $end - $start);
+    }
+
+    /**
+     * 같은 라우트명으로 시작하는 사람 라우트명 줄(뒤에 병기한 다른 주소 형태 등)을 유지합니다.
+     *
+     * 사람이 라우트명 줄 뒤에 같은 블록이 함께 다루는 라우트를 병기하면(`(세그먼트 형태: \`x.extensionless\`)`)
+     * 그 표기가 {@see self::coveredByAnotherBlock()} 의 근거다. 생성 줄로 덮으면 다음 재생성에 그 라우트가
+     * 문서에 없는 것으로 보여 끝에 덧붙는다.
+     *
+     * @param  string  $section  새 절
+     * @param  string|null  $previous  기존 생성 블록 본문
+     * @return string 라우트명 줄을 맞춘 절
+     */
+    private function withHumanRouteNameLine(string $section, ?string $previous): string
+    {
+        if ($previous === null) {
+            return $section;
+        }
+
+        // 라우트명 줄 뒤에 병기한 라우트, 합친 블록의 컨트롤러 줄에 이어 적은 메서드(`@index · @show`)는 사람 몫이다.
+        foreach (['- **라우트명**: ' => ' ', '- **컨트롤러**: ' => ' · '] as $prefix => $joiner) {
+            $new = $this->lineStartingWith($section, $prefix);
+            $old = $this->lineStartingWith($previous, $prefix);
+
+            if ($new === null || $old === null || $old === $new) {
+                continue;
+            }
+
+            $keep = $joiner === ' '
+                ? str_starts_with($old, $new.' ')
+                : str_starts_with($old, rtrim($new, '`').$joiner);
+            $pos = strpos($section, $new."\n");
+
+            if ($keep && $pos !== false) {
+                $section = substr_replace($section, $old, $pos, strlen($new));
+            }
+        }
+
+        return $section;
+    }
+
+    /**
+     * 이 라우트를 다른 생성 블록이 함께 다루는지 확인합니다.
+     *
+     * 손으로 쓴 문서는 같은 주소의 여러 메서드를 한 블록에 합쳐(`### GET /a · PUT /a`) 적거나, 같은 응답을 내는
+     * 다른 주소 형태를 라우트명 줄에 병기한다(`- **라우트명**: \`x\` (세그먼트 형태: \`x.extensionless\`)`).
+     * 이 라우트의 블록이 따로 없고 그런 표기에 들어 있으면 문서에 있는 라우트다.
+     *
+     * @param  string  $existing  기존 문서 (표준 형식)
+     * @param  string  $section  이 라우트의 새 절
+     * @param  string  $key  이 라우트의 생성 블록 키
+     * @return bool 다른 블록이 함께 다루면 true
+     */
+    private function coveredByAnotherBlock(string $existing, string $section, string $key): bool
+    {
+        if ($existing === '' || str_contains($existing, self::GEN_START.$key.' -->')) {
+            return false;
+        }
+
+        $heading = (string) strtok($section, "\n");
+        $endpoint = str_starts_with($heading, '### ') ? substr($heading, 4) : null;
+        $name = preg_match('/^- \*\*라우트명\*\*: `([^`]+)`/m', $section, $m) ? $m[1] : null;
+        $lines = explode("\n", $existing);
+
+        foreach ($lines as $i => $line) {
+            if ($endpoint !== null && str_starts_with($line, '### ') && str_contains($line, ' · ')) {
+                $next = $i + 1;
+                while (isset($lines[$next]) && trim($lines[$next]) === '') {
+                    $next++;
+                }
+
+                if (str_starts_with($lines[$next] ?? '', self::GEN_START)
+                    && in_array($endpoint, array_map('trim', explode(' · ', substr($line, 4))), true)
+                ) {
+                    return true;
+                }
+            }
+
+            if ($name !== null && str_starts_with($line, '- **라우트명**: ') && str_contains($line, '`'.$name.'`')) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -1756,9 +2325,10 @@ class ApiDocScaffolder
      * @param  string|null  $previous  기존 문서의 같은 생성 블록 본문 (없으면 null)
      * @param  string  $heading  섹션 헤딩 줄 (`### METHOD URI`)
      * @param  bool|null  $paramsKnown  요청 규칙을 읽어 냈는가 (null=알 수 없음)
+     * @param  bool  $combined  원래 제목이 여러 라우트를 합친 블록인가 (메서드별 권한을 나열한 인증 줄을 같은 사실로 본다)
      * @return string 인증 줄과 요청 예시가 복원된 섹션
      */
-    private function restoreAuthAndRequestExample(string $section, ?string $previous, string $heading, ?bool $paramsKnown = null): string
+    private function restoreAuthAndRequestExample(string $section, ?string $previous, string $heading, ?bool $paramsKnown = null, bool $combined = false): string
     {
         if ($previous === null) {
             return $section;
@@ -1769,7 +2339,7 @@ class ApiDocScaffolder
         $oldAuth = $this->lineStartingWith($previous, $prefix);
 
         if ($newAuth === null || $oldAuth === null
-            || ! $this->authFactsMatch(substr($oldAuth, strlen($prefix)), substr($newAuth, strlen($prefix)))
+            || ! $this->authFactsMatch(substr($oldAuth, strlen($prefix)), substr($newAuth, strlen($prefix)), $combined)
         ) {
             return $section;
         }
@@ -1798,8 +2368,10 @@ class ApiDocScaffolder
         }
 
         // 생성기가 파라미터를 하나도 내지 못했는데 규칙을 읽어 낸 것도 아니면 「없다」가 아니라 「모른다」다 —
-        // 예시의 필드를 건드리지 않는다.
-        $synced = $this->requestParamNames($section) === [] && $paramsKnown !== true
+        // 예시의 필드를 건드리지 않는다. 사람이 파라미터를 표 대신 서술로 적었으면 예시도 사람이 고른 것이다.
+        $synced = ($this->requestParamNames($section) === [] && $paramsKnown !== true)
+            || $this->isProseParamSection($previous)
+            || $this->isCustomParamTable($section, $previous)
             ? $oldBody
             : $this->syncRequestExampleFields($oldBody, $newBody, $previous, $section);
 
@@ -1988,11 +2560,13 @@ class ApiDocScaffolder
      *
      * @param  string  $old  기존 인증 줄 값 (접두 제외)
      * @param  string  $new  새로 생성된 인증 줄 값 (접두 제외)
+     * @param  bool  $combined  여러 라우트를 함께 다루는 블록인가 (그 안에 이 라우트의 권한이 있으면 같은 사실)
      * @return bool 같은 사실이면 true
      */
-    private function authFactsMatch(string $old, string $new): bool
+    private function authFactsMatch(string $old, string $new, bool $combined = false): bool
     {
-        $old = str_replace('permission:admin,', 'permission:', $old);
+        // 스코프 접두(`permission:admin,`·`permission:user,`)는 생성 줄이 적지 않는 미들웨어 인자다 — 같은 권한이다.
+        $old = preg_replace('/permission:(?:admin|user),/', 'permission:', $old) ?? $old;
 
         $kind = match (true) {
             str_contains($new, '`optional.sanctum`') => 'optional.sanctum',
@@ -2000,17 +2574,30 @@ class ApiDocScaffolder
             default => null,
         };
 
-        foreach (['optional.sanctum', 'auth:sanctum'] as $candidate) {
-            if (($candidate === $kind) !== str_contains($old, $candidate)) {
-                return false;
-            }
+        // 기존 줄의 인증 종류는 먼저 나오는 쪽이다 — 사람이 「그룹의 `optional.sanctum` 위에 `auth:sanctum` 을
+        // 덧건다」처럼 다른 쪽을 풀어 쓴 서술까지 인증 종류로 세면, 같은 사실의 줄이 매번 자동 문구로 덮인다.
+        $positions = array_filter([
+            'optional.sanctum' => strpos($old, 'optional.sanctum'),
+            'auth:sanctum' => strpos($old, 'auth:sanctum'),
+        ], static fn (int|false $pos): bool => $pos !== false);
+        asort($positions);
+        $oldKind = array_key_first($positions);
+
+        // 여러 라우트를 함께 다루는 블록(`조회 \`permission:…read\` · 삭제 \`permission:…update\``)은 인증 종류를 적지
+        // 않고 메서드별 권한을 나열하기도 한다 — 이 라우트의 권한이 그 안에 있으면 같은 사실이다.
+        if ($oldKind !== $kind && ! ($combined && $oldKind === null)) {
+            return false;
         }
 
-        $permission = preg_match('/`permission:([^`]+)`/', $new, $m) ? $m[1] : null;
+        $permission = preg_match('/`permission:(?:(?:admin|user),)?([^`]+)`/', $new, $m) ? $m[1] : null;
         // 식별자에는 경로 파라미터 자리(`{slug}`)와 OR 구분(`|`)이 들어간다. 미들웨어 인자(`,false`)와
-        // 백틱, 공백, 괄호에서 끊는다.
-        preg_match_all('/permission:([^\s`,()]+)/', $old, $found);
+        // 백틱, 공백, 괄호에서 끊는다. 다른 미들웨어 이름의 일부(`field_set.permission:read`)는 권한 미들웨어가 아니다.
+        preg_match_all('/(?<![\w.])permission:([^\s`,()]+)/', $old, $found);
         $oldPermissions = array_values(array_unique($found[1]));
+
+        if ($combined && $permission !== null) {
+            return in_array($permission, $oldPermissions, true);
+        }
 
         return $permission === null ? $oldPermissions === [] : $oldPermissions === [$permission];
     }
@@ -2205,9 +2792,16 @@ class ApiDocScaffolder
                 $environmental = ! $emptySample($previousExample)
                     && ($emptySample($cols[2]) || str_contains($cols[2], '{MASKED}'));
 
+                // 사람은 다듬은 타입을 공백·이스케이프를 섞어 적는다(`string \\| null`, `array\\<integer\\>`) — 걷어 내고 대조한다.
+                $plainPrevious = str_replace([' ', '\\'], '', $previousType);
                 $keepPrevious = $previousExample !== ''
                     && ($previousType === $cols[1]
                         || ($cols[1] !== '' && str_starts_with($previousType, $cols[1].'\\|'))
+                        || ($cols[1] !== '' && $cols[1] !== 'null' && (str_starts_with($plainPrevious, $cols[1].'|') || str_starts_with($plainPrevious, $cols[1].'<')))
+                        // 사람이 원소 타입까지 적은 배열(`integer[]`)은 실측 `array` 의 더 구체적인 표기다.
+                        || ($cols[1] === 'array' && str_ends_with($previousType, '[]'))
+                        // PHP 는 빈 맵을 `[]` 로 내보낸다 — 빈 표본의 array 는 사람이 적은 object 를 뒤집지 못한다.
+                        || ($cols[1] === 'array' && trim($cols[2], '`') === '[]' && str_starts_with($plainPrevious, 'object'))
                         || ($observedNothing && $previousType !== 'null')
                         || (in_array($previousType, $numeric, true) && in_array($cols[1], $numeric, true))
                         || $environmental);
@@ -2251,7 +2845,8 @@ class ApiDocScaffolder
      * 파라미터 표 행에서 사람이 다듬은 타입, 필수, 허용값 셀을 이어받습니다.
      *
      * 판별 규칙 (셀마다 따로):
-     *   - 타입: 기존 셀이 생성값으로 시작하면(`array` → `array\<integer\>`) 기존 셀.
+     *   - 타입: 기존 셀이 생성값으로 시작하면(`array` → `array\<integer\>`) 기존 셀. 생성값 `array` 를 원소 타입까지 적은
+     *     기존 셀(`integer[]`)도 기존 셀.
      *   - 필수: 기존 셀이 `예` / `아니오` 가 아닌 사람 문구(`조건부`, `` `x=y` 일 때 예 ``)면 기존 셀.
      *     기존 셀이 `예` / `아니오` 인데 생성값과 다르면 사실이 바뀐 것이므로 생성값.
      *   - 허용값: 생성값이 `—`(규칙에서 읽어 내지 못함)이면 기존 셀. 그 밖에는 생성값을 쉼표로 나눈
@@ -2273,8 +2868,12 @@ class ApiDocScaffolder
         $pathDefault = $cols[1] === 'path' && $cols[2] === 'string';
         // 규칙의 `array` 는 JSON 객체도 받는다 — 사람이 적은 `object` 는 더 구체적인 타입이다.
         $objectRefined = $cols[2] === 'array' && str_starts_with($previous[2], 'object');
+        // 원소 타입까지 적은 배열(`integer[]`)은 규칙의 `array` 를 더 구체적으로 적은 것이다(원소 규칙 `ids.*` 는 표에 나오지 않는다).
+        $elementRefined = $cols[2] === 'array' && str_ends_with($previous[2], '[]');
+        // 형식을 괄호로 덧붙인 타입(`string(uuid)`)은 규칙의 형식 타입(`uuid`)을 바탕 타입과 함께 적은 것이다.
+        $formatRefined = str_contains($previous[2], '('.$cols[2].')');
 
-        if ($previous[2] !== '' && ($pathDefault || $objectRefined || str_starts_with($previous[2], $cols[2]))) {
+        if ($previous[2] !== '' && ($pathDefault || $objectRefined || $elementRefined || $formatRefined || str_starts_with($previous[2], $cols[2]))) {
             $cols[2] = $previous[2];
         }
 
@@ -2324,8 +2923,30 @@ class ApiDocScaffolder
                 return str_contains($previous[4], $t);
             });
 
+            // 덮지 못한 항목이 사람 셀이 전혀 말하지 않은 규칙 종류(`max 64` 인데 셀에 최대·max 가 없음)뿐이면 사실이
+            // 바뀐 것이 아니라 사람이 그 규칙을 적지 않은 것이다 — 사람 셀(형식 설명 등)을 두고 뒤에 덧붙인다.
+            // 같은 종류를 다른 수치로 적은 셀은 사실이 바뀐 것이라 지금처럼 생성 셀을 쓴다.
+            $uncovered = array_values(array_diff($tokens, $covered));
+            $unmentioned = array_filter($uncovered, static function (string $t) use ($previous, $kindWords): bool {
+                $kind = strtolower((string) strtok($t, ' '));
+
+                if (! isset($kindWords[$kind])) {
+                    return false;
+                }
+
+                foreach ($kindWords[$kind] as $word) {
+                    if (str_contains($previous[4], $word)) {
+                        return false;
+                    }
+                }
+
+                return true;
+            });
+
             if ($cols[4] === '—' || ($tokens !== [] && count($covered) === count($tokens))) {
                 $cols[4] = $previous[4];
+            } elseif ($uncovered !== [] && count($unmentioned) === count($uncovered)) {
+                $cols[4] = $previous[4].' · '.implode(', ', $uncovered);
             }
         }
 
@@ -2434,11 +3055,47 @@ class ApiDocScaffolder
             return $section;
         }
 
+        // 오류 구간 없이 응답 서술로 상태를 적은 옛 형식 블록(「응답은 언제나 204」)에는, 근거 사실이 이미 블록에 있던
+        // 추론 행만 나온다면 오류 구간을 새로 만들지 않는다 — 사람이 그 행을 두지 않은 것이 교정이다(되살리면 문서끼리
+        // 어긋난다). 근거 사실이 새로 생긴 행이 있으면 지금처럼 구간을 만든다.
+        if (str_starts_with($previous, self::GEN_START) && ! str_contains($previous, '**에러 응답**')) {
+            $inferred = $this->errorTableRows($section);
+            $documented = array_filter(
+                $inferred,
+                fn (string $row, string|int $code): bool => $this->errorFactAlreadyDocumented((string) $code, $row, $previous),
+                ARRAY_FILTER_USE_BOTH
+            );
+
+            if (count($documented) === count($inferred)) {
+                $label = strpos($section, '**에러 응답**');
+                $end = strpos($section, self::GEN_END, (int) $label);
+
+                if ($label !== false && $end !== false) {
+                    return rtrim(substr($section, 0, $label))."\n\n".substr($section, $end);
+                }
+            }
+        }
+
         // 기존 본문이 표가 아닌 사람 서술인 경우 (자동 추론이 에러 행을 만들지 못하는 공개 조회
         // 엔드포인트에서, 사람이 `대표 에러 없음` 초안 자리를 "왜 도메인 에러가 없는지" 로 채운 것).
         // 표 행이 없다고 보존을 건너뛰면 재생성이 그 서술을 TODO 초안으로 덮는다.
         if ($previousRows === []) {
             $previousBody = $this->extractErrorTable($previous);
+
+            // 사람이 소제목 줄에 바로 서술을 붙였으면(`**에러 응답** — 401, 404(…)`) 그 꼬리는 소제목 줄로 되살아난다
+            // (restoreHumanChunks). 본문에서도 다시 쓰면 재생성마다 같은 줄이 하나씩 늘어난다 — 앞선 재생성이 쌓은
+            // 사본까지 걷어 낸다. 꼬리 말고 남는 것이 없으면 사람은 표 대신 그 한 줄을 둔 것이다.
+            $labelTail = $this->errorLabelTail($previous);
+
+            if ($labelTail !== '' && $previousBody !== null) {
+                while (str_starts_with($previousBody, $labelTail)) {
+                    $previousBody = trim(substr($previousBody, strlen($labelTail)));
+                }
+
+                if ($previousBody === '') {
+                    return str_replace($currentBody, '', $section);
+                }
+            }
 
             $previousIsHumanProse = $previousBody !== null
                 && trim($previousBody) !== ''
@@ -2458,9 +3115,19 @@ class ApiDocScaffolder
         // 그보다 큰 첫 상태코드 앞에 끼운다(없으면 끝).
         $currentRows = $this->errorTableRows($section);
         $merged = $this->errorTableRowGroups($previous);
+        // 출력 순서는 기존 표의 행 순서(상태코드 열)다 — 사람이 같은 상태코드 행 사이에 다른 행을 끼워 두었으면
+        // (422 · 409 · 422) 그대로 둔다. 상태코드별 묶음 순서로 다시 쓰면 다음 재생성이 행을 옮겨 멱등이 깨진다.
+        $sequence = $this->errorTableRowSequence($previous);
 
         foreach ($currentRows as $code => $row) {
             if (isset($merged[$code])) {
+                continue;
+            }
+
+            // 사람이 코드를 보고 지운 상태코드다 — 그 행을 낳는 사실(경로 파라미터·요구 권한·필수 인증·검증 규칙)이
+            // 기존 블록에도 이미 있었는데 표에 없다면 「일어나지 않는다」는 교정이다. 되살리면 재생성마다 교정이 풀린다.
+            // 사실이 새로 생긴 경우(경로 파라미터 추가·권한 변경)에만 넣는다.
+            if ($this->errorFactAlreadyDocumented((string) $code, $row, $previous)) {
                 continue;
             }
 
@@ -2474,6 +3141,16 @@ class ApiDocScaffolder
             }
 
             $merged = array_slice($merged, 0, $at, true) + [$code => [$row]] + array_slice($merged, $at, null, true);
+
+            // 새 상태코드 행은 기존 표에서 그보다 큰 첫 상태코드 행 앞에 끼운다(없으면 끝).
+            $seqAt = count($sequence);
+            foreach ($sequence as $n => $existingCode) {
+                if ((int) $existingCode > (int) $code) {
+                    $seqAt = $n;
+                    break;
+                }
+            }
+            array_splice($sequence, $seqAt, 0, [(string) $code]);
         }
 
         if ($merged === []) {
@@ -2492,11 +3169,17 @@ class ApiDocScaffolder
         $generatedRows = $generated === null ? $currentRows : $this->errorTableRows($generated);
 
         // 예전 생성기가 낸 문구 그대로인 행은 사람 행이 아니라 생성기 몫이다 — 이번 생성 문구로 바꾼다.
+        // 사람이 그 문구 뒤에 조건을 덧붙인 행은 사람 행이지만, 그 안의 응답 봉투 키(`error.errors`)는 예전 생성
+        // 문구가 남긴 오기다 — 실제 키(최상위 `errors`)로만 바로잡고 덧붙인 조건은 둔다.
         foreach ($merged as $code => $rows) {
             foreach ($rows as $n => $row) {
                 if (in_array($row, self::LEGACY_GENERATED_ERROR_ROWS, true) && isset($generatedRows[$code])) {
                     $merged[$code][$n] = $generatedRows[$code];
+
+                    continue;
                 }
+
+                $merged[$code][$n] = str_replace(array_keys(self::LEGACY_ENVELOPE_KEYS), array_values(self::LEGACY_ENVELOPE_KEYS), $row);
             }
         }
 
@@ -2511,14 +3194,111 @@ class ApiDocScaffolder
         }
 
         // 사람이 3열 머리 줄의 이름을 고쳐 썼으면(`| 상태 | 조건 | 비고 |`) 그 줄을 쓴다.
+        // 두 열로 적은 표(`| 상태 | 조건 |`)는 두 열로 둔다 — 머리 줄만 세 열로 바꾸면 표의 열 수가 깨진다. 새로 넣는
+        // 추론 행(`| 401 | Unauthenticated | … |`)은 의미 열을 빼 두 열로 맞춘다.
         $previousHeader = $this->firstTableHeader((string) $this->extractErrorTable($previous));
-        $header = $previousHeader !== null && count($this->splitRowCells($previousHeader)) === 3
+        $columns = $previousHeader === null ? 3 : count($this->splitRowCells($previousHeader));
+        $header = $previousHeader !== null && in_array($columns, [2, 3], true)
             ? $previousHeader
             : '| 상태코드 | 의미 | 발생 조건 |';
+        $columns = $header === $previousHeader ? $columns : 3;
 
-        $table = $header."\n| --- | --- | --- |\n".implode("\n", array_merge(...array_values($merged)));
+        $ordered = [];
+        $taken = [];
+        foreach ($sequence as $code) {
+            $n = $taken[$code] ?? 0;
+
+            if (isset($merged[$code][$n])) {
+                $ordered[] = $merged[$code][$n];
+                $taken[$code] = $n + 1;
+            }
+        }
+
+        // 순서 목록에 없는 행(방어)은 묶음 순서대로 뒤에 붙인다.
+        foreach ($merged as $code => $rows) {
+            foreach (array_slice($rows, $taken[$code] ?? 0) as $row) {
+                $ordered[] = $row;
+            }
+        }
+
+        if ($columns === 2) {
+            $ordered = array_map(function (string $row): string {
+                $cells = $this->splitRowCells($row);
+
+                return count($cells) === 3 ? '| '.trim($cells[0]).' | '.trim($cells[2]).' |' : $row;
+            }, $ordered);
+        }
+
+        $table = $header."\n".($columns === 2 ? '| --- | --- |' : '| --- | --- | --- |')."\n".implode("\n", $ordered);
 
         return str_replace($currentBody, $table, $section);
+    }
+
+    /**
+     * 자동 추론 오류 행을 낳는 사실이 기존 생성 블록에도 이미 적혀 있었는지 판별합니다.
+     *
+     * 401 은 필수 인증, 403 은 요구 권한(또는 관리자), 404 는 경로 파라미터, 422 는 요청 파라미터·확장 규칙에서
+     * 추론한다. 기존 블록의 인증 줄·요청 파라미터 표가 같은 사실을 이미 말하고 있으면 true 다.
+     *
+     * @param  string  $code  상태코드
+     * @param  string  $row  이번 회차가 추론한 행
+     * @param  string  $previous  기존 생성 블록
+     * @return bool 사실이 이미 적혀 있었으면 true
+     */
+    private function errorFactAlreadyDocumented(string $code, string $row, string $previous): bool
+    {
+        $auth = (string) $this->lineStartingWith($previous, '- **인증/권한**: ');
+        $params = (string) $this->extractSubsectionBody($previous, '**요청 파라미터**', ['**요청 예시**', '**응답 필드**', '**응답 예시**', '**에러 응답**']);
+
+        return match ($code) {
+            '401' => (static function () use ($auth): bool {
+                $required = strpos($auth, 'auth:sanctum');
+                $optional = strpos($auth, 'optional.sanctum');
+
+                return $required !== false && ($optional === false || $required < $optional);
+            })(),
+            '403' => preg_match('/요구 권한\(`(.+?)`\)/u', $row, $m) === 1
+                ? str_contains($auth, str_replace('\\|', '|', $m[1]))
+                : str_contains($auth, '`admin`'),
+            // 사람은 위치 칸을 늘려 적기도 한다(`query 또는 body`, `body (form)`).
+            '404' => preg_match('/^\|[^|\n]+\|\s*path\b[^|\n]*\|/m', $params) === 1,
+            '422' => preg_match('/^\|[^|\n]+\|\s*(?:query|body)\b[^|\n]*\|/m', $params) === 1
+                || str_contains($previous, '확장이 파라미터를 추가할 수 있습니다'),
+            default => false,
+        };
+    }
+
+    /**
+     * 에러 응답 표의 데이터 행 순서를 첫 칸(상태코드 키) 목록으로 돌려줍니다.
+     *
+     * `errorTableRowGroups()` 와 같은 키를 쓴다 — 같은 상태코드가 여러 번 나오면 그 횟수만큼 들어 있다.
+     *
+     * @param  string  $section  엔드포인트 섹션 (또는 생성 블록)
+     * @return array<int, string> 행 순서대로의 상태코드 키
+     */
+    private function errorTableRowSequence(string $section): array
+    {
+        $sequence = [];
+        $body = $this->extractErrorTable($section);
+
+        if ($body === null) {
+            return [];
+        }
+
+        $lines = explode("\n", $body);
+        $table = $this->locateTable($lines);
+
+        if ($table === null) {
+            return [];
+        }
+
+        for ($i = $table[0] + 2; $i <= $table[1]; $i++) {
+            if (preg_match('/^\|\s*([^|]+?)\s*\|/', $lines[$i], $m)) {
+                $sequence[] = (string) $m[1];
+            }
+        }
+
+        return $sequence;
     }
 
     /**
@@ -2721,6 +3501,25 @@ class ApiDocScaffolder
      *
      * @param  string  $section  엔드포인트 섹션
      * @return string|null 에러 응답 본문 (없으면 null)
+     */
+    /**
+     * 에러 응답 소제목 줄에 사람이 붙인 꼬리(`**에러 응답** — …` 의 `— …`)를 돌려줍니다.
+     *
+     * @param  string  $section  섹션
+     * @return string 꼬리 (없으면 빈 문자열)
+     */
+    private function errorLabelTail(string $section): string
+    {
+        $line = (string) $this->lineStartingWith($section, '**에러 응답**');
+
+        return trim(substr($line, strlen('**에러 응답**')));
+    }
+
+    /**
+     * 에러 응답 본문(소제목 뒤 ~ 종료 마커 앞)을 추출합니다.
+     *
+     * @param  string  $section  섹션
+     * @return string|null 본문 (없으면 null)
      */
     private function extractErrorTable(string $section): ?string
     {
@@ -3038,7 +3837,13 @@ class ApiDocScaffolder
         ];
 
         foreach ($subsections as [$label, $terminators, $isAutoGenerated]) {
+            // 옛 형식 블록은 응답 필드·응답 예시 구간 뒤에 다음 소제목 없이 끝난다(사람 표·예시·서술 뒤 바로 종료 표식) —
+            // 블록 끝을 구간 끝으로 본다. 못 찾으면 사람 표·예시가 「실측 제외」 표식으로 바뀐다.
+            // 생성 블록이 있던 응답 필드 구간에만 쓴다(블록 없던 사람 작성 절은 블록 끝이 없다).
             $previousBody = $this->extractSubsectionBody($previous, $label, $terminators);
+            if ($previousBody === null && str_starts_with($previous, self::GEN_START)) {
+                $previousBody = $this->extractSubsectionBody($previous.self::GEN_END, $label, [self::GEN_END]);
+            }
 
             if ($previousBody === null) {
                 continue;
@@ -3914,8 +4719,23 @@ class ApiDocScaffolder
         }
 
         $prose = [];
+        $block = $this->normalizeEol($oldBlock);
+        $chunks = $this->splitByAnchors($block);
 
-        foreach ($this->splitByAnchors($this->normalizeEol($oldBlock)) as $anchor => $chunk) {
+        // 소제목이 하나도 없는 옛 형식 블록(메타 줄 뒤에 사람이 표·서술을 바로 적음)은 메타 줄 뒤 전체가 사람 몫이다 —
+        // 걷지 않으면 재생성이 소제목 있는 새 블록으로 갈아 끼우며 통째로 지운다. 사람이 적은 파라미터 표는 빼고 걷는다:
+        // 그 행의 설명은 생성 파라미터 표가 이어받으므로(restoreTableDescriptions) 함께 두면 같은 표가 둘이 된다.
+        if ($chunks === []) {
+            $head = $this->headChunkProse($this->withoutParamTables($block));
+
+            if ($head !== null) {
+                $prose[self::LEAD_PREFIX] = $head;
+            }
+
+            return $prose;
+        }
+
+        foreach ($chunks as $anchor => $chunk) {
             // 첫 소제목 앞 구간은 생성 메타 줄(시작 마커, `- **...**` 목록) 뒤의 나머지 전체가 사람 몫이다.
             if ($anchor === '') {
                 $head = $this->headChunkProse($chunk);
@@ -3941,6 +4761,44 @@ class ApiDocScaffolder
         }
 
         return $prose;
+    }
+
+    /**
+     * 파라미터 표(머리 줄이 `| 이름 | 위치 |` 로 시작)와 그 뒤 빈 줄 하나를 걷어 낸 본문을 돌려줍니다.
+     *
+     * @param  string  $block  생성 블록 본문
+     * @return string 파라미터 표를 뺀 본문
+     */
+    private function withoutParamTables(string $block): string
+    {
+        $result = [];
+        $inTable = false;
+
+        foreach (explode("\n", $block) as $line) {
+            $trimmed = trim($line);
+
+            if (! $inTable && str_starts_with($trimmed, '| 이름 | 위치 |')) {
+                $inTable = true;
+
+                continue;
+            }
+
+            if ($inTable) {
+                if (str_starts_with($trimmed, '|')) {
+                    continue;
+                }
+
+                $inTable = false;
+
+                if ($trimmed === '') {
+                    continue;
+                }
+            }
+
+            $result[] = $line;
+        }
+
+        return implode("\n", $result);
     }
 
     /**
@@ -3988,6 +4846,13 @@ class ApiDocScaffolder
 
             if ($lead !== null && ! str_contains($text, $lead)) {
                 $lines = explode("\n", $text);
+
+                // 사람이 고친 응답 모양 안내 줄이 있으면 그 줄이 생성 안내 줄을 대신한다 — 둘을 겹쳐 두지 않는다.
+                if (array_filter(explode("\n", $lead), fn (string $line): bool => $this->isShapeNote($line)) !== []) {
+                    $lines = array_values(array_filter($lines, fn (string $line): bool => ! $this->isGeneratedNote($line)));
+                    $lines = $this->collapseBlankRuns($lines);
+                }
+
                 // 생성 안내 문구가 있으면 그 뒤에 둔다(원문에서 서술은 안내 문구 아래에 있었다).
                 $at = 1;
                 for ($n = 1; isset($lines[$n]) && (trim($lines[$n]) === '' || $this->isGeneratedNote($lines[$n])); $n++) {
@@ -4163,7 +5028,7 @@ class ApiDocScaffolder
 
             $trimmed = trim($line);
 
-            if (str_starts_with($trimmed, '```') || str_starts_with($trimmed, '|')) {
+            if (str_starts_with($trimmed, '```') || str_starts_with($trimmed, '|') || str_starts_with($trimmed, '<!-- 실측 제외') || str_starts_with($trimmed, '<!-- 실측 응답에 필드 없음')) {
                 $firstMachine = $i;
                 break;
             }
@@ -4192,7 +5057,41 @@ class ApiDocScaffolder
      */
     private function isGeneratedNote(string $line): bool
     {
-        return preg_match('/^_(?:단건 응답|목록 응답)[^\n]*\._$/u', trim($line)) === 1;
+        // 생성기가 내는 세 문구와 글자까지 같아야 한다. 사람이 늘려 쓴 줄(`… 목록 밖에 \`data.x\`…_`)이나 생성기가
+        // 내지 않는 모양의 줄(`_목록 응답: \`data[]\` …_`)까지 생성 문구로 보면 재생성마다 사람 서술이 지워진다.
+        return in_array(trim($line), self::GENERATED_SHAPE_NOTES, true);
+    }
+
+    /**
+     * 연달아 놓인 빈 줄을 하나로 줄입니다.
+     *
+     * @param  list<string>  $lines  줄 목록
+     * @return list<string> 빈 줄 연속을 하나로 줄인 목록
+     */
+    private function collapseBlankRuns(array $lines): array
+    {
+        $result = [];
+
+        foreach ($lines as $line) {
+            if (trim($line) === '' && $result !== [] && trim((string) end($result)) === '') {
+                continue;
+            }
+
+            $result[] = $line;
+        }
+
+        return $result;
+    }
+
+    /**
+     * 줄이 응답 모양 안내 줄(생성 문구든 사람이 고친 줄이든)인지 확인합니다.
+     *
+     * @param  string  $line  한 줄
+     * @return bool `_단건 응답…_`·`_목록 응답…_` 꼴이면 true
+     */
+    private function isShapeNote(string $line): bool
+    {
+        return preg_match('/^_(?:단건 응답|목록 응답)[^\n]*_$/u', trim($line)) === 1;
     }
 
     /**
@@ -4211,7 +5110,15 @@ class ApiDocScaffolder
             return null;
         }
 
-        $tail = trim(implode("\n", array_slice($lines, $region[1] + 1)));
+        $rest = array_slice($lines, $region[1] + 1);
+
+        // 산출물 바로 뒤의 확장 훅 안내 줄(`> 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 …`)은 생성기가 매번 내는
+        // 줄이다 — 사람 서술에 섞어 걷으면 재생성마다 한 줄씩 늘어난다(앞선 재생성이 쌓은 사본도 여기서 걷힌다).
+        while ($rest !== [] && (trim($rest[0]) === '' || str_starts_with(trim($rest[0]), self::HOOK_NOTE_PREFIX))) {
+            array_shift($rest);
+        }
+
+        $tail = trim(implode("\n", $rest));
 
         return $tail === '' ? null : $tail;
     }
@@ -4228,7 +5135,10 @@ class ApiDocScaffolder
      */
     private function machineRegion(array $lines): ?array
     {
-        $isMachineStart = static fn (string $line): bool => str_starts_with(trim($line), '```') || str_starts_with(trim($line), '|');
+        // 실측 제외 표식 줄도 생성기 산출물이다 — 표 자리에 나온 한 줄이라, 산출물로 치지 않으면 그 뒤 사람 서술을 걷지 못해
+        // 다음 재생성이 지운다.
+        $isMarker = static fn (string $line): bool => str_starts_with(trim($line), '<!-- 실측 제외') || str_starts_with(trim($line), '<!-- 실측 응답에 필드 없음');
+        $isMachineStart = static fn (string $line): bool => str_starts_with(trim($line), '```') || str_starts_with(trim($line), '|') || $isMarker($line);
 
         $start = null;
         foreach ($lines as $i => $line) {
@@ -4240,6 +5150,10 @@ class ApiDocScaffolder
 
         if ($start === null) {
             return null;
+        }
+
+        if ($isMarker($lines[$start])) {
+            return [$start, $start];
         }
 
         $end = $start;

@@ -1192,7 +1192,7 @@
                             "name": "Icon",
                             "props": {
                                 "name": "info-circle",
-                                "className": "ecommerce:text-base ecommerce:text-blue-500 ecommerce:dark:text-blue-400 ecommerce:mt-0.5 ecommerce:flex-shrink-0"
+                                "className": "ecommerce:text-base ecommerce:text-blue-500 ecommerce:dark:text-blue-400 ecommerce:flex-shrink-0"
                             }
                         },
                         {

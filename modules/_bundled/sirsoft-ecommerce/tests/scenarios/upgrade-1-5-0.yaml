@@ -1,0 +1,30 @@
+feature: 1.5.0 업그레이드 — 기본 회원등급 시드와 주문상품 시각 백필, 사이트맵 새 화면 추가
+
+description: |
+  빈 등급 표에 「일반」 1개(두 번 돌려도 1개, 있으면 그대로), 배송완료·구매확정 상태인데 시각이 빈
+  주문상품의 S37 우선순위 백필(이미 값 있는 행 불변, 적립금 거래 0건)을 잰다.
+
+axes:
+  step:
+    - seed_grade
+    - backfill_timestamps
+    - sitemap_screens
+
+effects:
+  - seed_basic_grade_into_empty_table
+  - seed_grade_idempotent
+  - seed_grade_keeps_existing
+  - backfill_priority_follows_s37
+  - backfill_keeps_existing_values
+  - backfill_creates_no_mileage
+  - backfill_blocks_immediate_earn
+  - backfilled_row_not_merged_with_normal_row
+  - sitemap_screens_added_once_to_existing_store
+  - sitemap_screens_follow_seo_toggles
+  - sitemap_screens_skip_empty_store
+
+test_files:
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Upgrade/Upgrade150SeedGradeTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Upgrade/Upgrade150BackfillTimestampsTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Upgrade/Upgrade150BackfillNoRetroEarnTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Upgrade/Upgrade150SitemapScreensTest.php

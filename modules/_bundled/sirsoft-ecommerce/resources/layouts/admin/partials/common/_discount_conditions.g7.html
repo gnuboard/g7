@@ -1,0 +1,241 @@
+<!-- 공용 할인 조건 카드 셋(대상·시기·주문) — 쿠폰 폼·타임세일 폼·기획전 할인 카드가 include 한다.
+  고치는 자리는 언제나 `_local.form.conditions` 하나다(DiscountConditionSet 모양, 처음에는 null 일 수 있다). 기획전처럼
+  조건이 다른 자리에 저장되는 화면은 불러올 때 이 칸으로 옮기고 저장할 때 제자리로 되돌린다. 잠금은 include 하는 화면이
+  정의하는 `_computed.conditionsReadOnly` 가 정한다. 칸마다 지금 값을 펼쳐 한 키만 바꿔 넣으므로, 화면에 칸이 없는 키
+  (대상 상품·대상 기획전 id 목록)는 저장된 값 그대로 남는다.
+  비어 있는 조건은 「제한 없음」 이다: 대상이 모두 비면 전체 상품, 결제수단·국가·기기가 비면 무관.
+  선택지(분류·브랜드·라벨·결제수단·배송 국가)는 include 하는 레이아웃이 같은 id 의 데이터소스 넷
+  (`discountConditionCategories`·`discountConditionBrands`·`discountConditionLabels`·`discountConditionSettings`)으로 받는다 —
+  조각은 데이터소스를 품을 수 없다. 권한이 없어 못 받으면 그 칸만 빈 선택지로 남는다. -->
+<partial description="Shared Discount Conditions">
+  <div data-ref="discount_conditions" class="ecommerce:space-y-6">
+    <!-- 대상·제외 카드 -->
+    <div data-ref="discount_conditions_target_card" class="ecommerce-admin-card">
+      <h2 class="ecommerce-card-title">$t:sirsoft-ecommerce.admin.discount_conditions.section.target</h2>
+      <p class="ecommerce-text-tertiary ecommerce:mb-4">$t:sirsoft-ecommerce.admin.discount_conditions.hint.target</p>
+      <div class="ecommerce:grid ecommerce:grid-cols-1 ecommerce:gap-4">
+        <responsive on="1024-" class="ecommerce:grid ecommerce:grid-cols-2 ecommerce:gap-4"/>
+        <div data-ref="discount_conditions_target_categories">
+          <span class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.discount_conditions.field.target_categories</span>
+          <tag-input data-type="composite" aria-label="$t:sirsoft-ecommerce.admin.discount_conditions.field.target_categories" value="{{_local.form?.conditions?.targets?.category_ids ?? []}}" options="{{(() =&gt; { const out = []; const walk = (nodes, path) =&gt; { for (const n of (nodes ?? [])) { if (!n || !n.id) continue; const label = [...path, n.localized_name || $localized(n.name) || String(n.id)]; out.push({ value: n.id, label: label.join(' &gt; ') }); walk(n.children, label); } }; walk(discountConditionCategories?.data?.data ?? discountConditionCategories?.data ?? [], []); return out; })()}}" placeholder="$t:sirsoft-ecommerce.admin.discount_conditions.placeholder.all" :isMulti="true" :isSearchable="true" disabled="{{_computed.conditionsReadOnly === true}}">
+            <on type="change">
+              <!-- 대상 분류 — 비우면 분류로 거르지 않는다 -->
+              <set-state target="local" form.conditions="{{(() =&gt; { const c = _local.form?.conditions ?? {}; return { ...c, targets: { ...(c.targets ?? {}), category_ids: ($event.target.value ?? []).map(Number) } }; })()}}" :hasChanges="true"/>
+            </on>
+          </tag-input>
+        </div>
+        <div data-ref="discount_conditions_target_brands">
+          <span class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.discount_conditions.field.target_brands</span>
+          <tag-input data-type="composite" aria-label="$t:sirsoft-ecommerce.admin.discount_conditions.field.target_brands" value="{{_local.form?.conditions?.targets?.brand_ids ?? []}}" options="{{(discountConditionBrands?.data?.data ?? []).map(b =&gt; ({ value: b.id, label: b.localized_name || $localized(b.name) || String(b.id) }))}}" placeholder="$t:sirsoft-ecommerce.admin.discount_conditions.placeholder.all" :isMulti="true" :isSearchable="true" disabled="{{_computed.conditionsReadOnly === true}}">
+            <on type="change">
+              <!-- 대상 브랜드 -->
+              <set-state target="local" form.conditions="{{(() =&gt; { const c = _local.form?.conditions ?? {}; return { ...c, targets: { ...(c.targets ?? {}), brand_ids: ($event.target.value ?? []).map(Number) } }; })()}}" :hasChanges="true"/>
+            </on>
+          </tag-input>
+        </div>
+        <div data-ref="discount_conditions_target_labels">
+          <span class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.discount_conditions.field.target_labels</span>
+          <tag-input data-type="composite" aria-label="$t:sirsoft-ecommerce.admin.discount_conditions.field.target_labels" value="{{_local.form?.conditions?.targets?.label_ids ?? []}}" options="{{(discountConditionLabels?.data?.data ?? []).map(l =&gt; ({ value: l.id, label: l.name_localized || l.localized_name || $localized(l.name) || String(l.id) }))}}" placeholder="$t:sirsoft-ecommerce.admin.discount_conditions.placeholder.all" :isMulti="true" :isSearchable="true" disabled="{{_computed.conditionsReadOnly === true}}">
+            <on type="change">
+              <!-- 대상 라벨 — 라벨이 지금 붙어 있는 상품만 대상 -->
+              <set-state target="local" form.conditions="{{(() =&gt; { const c = _local.form?.conditions ?? {}; return { ...c, targets: { ...(c.targets ?? {}), label_ids: ($event.target.value ?? []).map(Number) } }; })()}}" :hasChanges="true"/>
+            </on>
+          </tag-input>
+        </div>
+        <div data-ref="discount_conditions_exclude_categories">
+          <span class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.discount_conditions.field.exclude_categories</span>
+          <tag-input data-type="composite" aria-label="$t:sirsoft-ecommerce.admin.discount_conditions.field.exclude_categories" value="{{_local.form?.conditions?.excludes?.category_ids ?? []}}" options="{{(() =&gt; { const out = []; const walk = (nodes, path) =&gt; { for (const n of (nodes ?? [])) { if (!n || !n.id) continue; const label = [...path, n.localized_name || $localized(n.name) || String(n.id)]; out.push({ value: n.id, label: label.join(' &gt; ') }); walk(n.children, label); } }; walk(discountConditionCategories?.data?.data ?? discountConditionCategories?.data ?? [], []); return out; })()}}" placeholder="$t:sirsoft-ecommerce.admin.discount_conditions.placeholder.none" :isMulti="true" :isSearchable="true" disabled="{{_computed.conditionsReadOnly === true}}">
+            <on type="change">
+              <!-- 제외 분류 — 대상에 들어도 빠진다 -->
+              <set-state target="local" form.conditions="{{(() =&gt; { const c = _local.form?.conditions ?? {}; return { ...c, excludes: { ...(c.excludes ?? {}), category_ids: ($event.target.value ?? []).map(Number) } }; })()}}" :hasChanges="true"/>
+            </on>
+          </tag-input>
+        </div>
+        <div data-ref="discount_conditions_exclude_brands">
+          <span class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.discount_conditions.field.exclude_brands</span>
+          <tag-input data-type="composite" aria-label="$t:sirsoft-ecommerce.admin.discount_conditions.field.exclude_brands" value="{{_local.form?.conditions?.excludes?.brand_ids ?? []}}" options="{{(discountConditionBrands?.data?.data ?? []).map(b =&gt; ({ value: b.id, label: b.localized_name || $localized(b.name) || String(b.id) }))}}" placeholder="$t:sirsoft-ecommerce.admin.discount_conditions.placeholder.none" :isMulti="true" :isSearchable="true" disabled="{{_computed.conditionsReadOnly === true}}">
+            <on type="change">
+              <!-- 제외 브랜드 -->
+              <set-state target="local" form.conditions="{{(() =&gt; { const c = _local.form?.conditions ?? {}; return { ...c, excludes: { ...(c.excludes ?? {}), brand_ids: ($event.target.value ?? []).map(Number) } }; })()}}" :hasChanges="true"/>
+            </on>
+          </tag-input>
+        </div>
+        <div data-ref="discount_conditions_exclude_discounted" class="ecommerce:flex ecommerce:items-end">
+          <label class="ecommerce:flex ecommerce:items-center ecommerce:gap-2">
+            <input type="checkbox" :autoBinding="false" class="ecommerce-checkbox" checked="{{_local.form?.conditions?.exclude_already_discounted === true}}" disabled="{{_computed.conditionsReadOnly === true}}">
+              <on type="change">
+                <!-- 이미 할인 중인 상품 제외 — 정가보다 싸게 파는 상품(정가 &gt; 판매가)은 대상에서 뺀다 -->
+                <set-state target="local" form.conditions="{{({ ...(_local.form?.conditions ?? {}), exclude_already_discounted: $event.target.checked === true })}}" :hasChanges="true"/>
+              </on>
+            </input>
+            <span class="ecommerce-text-body">$t:sirsoft-ecommerce.admin.discount_conditions.field.exclude_already_discounted</span>
+          </label>
+        </div>
+      </div>
+    </div>
+    <!-- 시기 카드 -->
+    <div data-ref="discount_conditions_time_card" class="ecommerce-admin-card">
+      <h2 class="ecommerce-card-title">$t:sirsoft-ecommerce.admin.discount_conditions.section.time</h2>
+      <div class="ecommerce:grid ecommerce:grid-cols-1 ecommerce:gap-4">
+        <responsive on="1024-" class="ecommerce:grid ecommerce:grid-cols-2 ecommerce:gap-4"/>
+        <div data-ref="discount_conditions_period">
+          <span class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.discount_conditions.field.period</span>
+          <div class="ecommerce:flex ecommerce:flex-col ecommerce:gap-2">
+            <responsive on="640-" class="ecommerce:flex ecommerce:flex-row ecommerce:items-center ecommerce:gap-2"/>
+            <input type="datetime-local" :autoBinding="false" aria-label="$t:common.range_start|label={{$t('sirsoft-ecommerce.admin.discount_conditions.field.period')}}" class="ecommerce-input ecommerce:flex-1" value="{{_local.form?.conditions?.period?.from ?? ''}}" disabled="{{_computed.conditionsReadOnly === true}}">
+              <on type="change">
+                <!-- 조건 기간 시작 — 규칙 자체 기간 안에서 더 좁힐 때만 쓴다 -->
+                <set-state target="local" form.conditions="{{(() =&gt; { const c = _local.form?.conditions ?? {}; return { ...c, period: { ...(c.period ?? {}), from: $event.target.value || null } }; })()}}" :hasChanges="true"/>
+              </on>
+            </input>
+            <span class="ecommerce-text-muted">~</span>
+            <input type="datetime-local" :autoBinding="false" aria-label="$t:common.range_end|label={{$t('sirsoft-ecommerce.admin.discount_conditions.field.period')}}" class="ecommerce-input ecommerce:flex-1" value="{{_local.form?.conditions?.period?.to ?? ''}}" disabled="{{_computed.conditionsReadOnly === true}}">
+              <on type="change">
+                <!-- 조건 기간 끝 -->
+                <set-state target="local" form.conditions="{{(() =&gt; { const c = _local.form?.conditions ?? {}; return { ...c, period: { ...(c.period ?? {}), to: $event.target.value || null } }; })()}}" :hasChanges="true"/>
+              </on>
+            </input>
+          </div>
+        </div>
+        <div data-ref="discount_conditions_time_window">
+          <span class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.discount_conditions.field.time_window</span>
+          <div class="ecommerce:flex ecommerce:items-center ecommerce:gap-2">
+            <input type="time" :autoBinding="false" aria-label="$t:common.range_start|label={{$t('sirsoft-ecommerce.admin.discount_conditions.field.time_window')}}" class="ecommerce-input ecommerce:flex-1" value="{{_local.form?.conditions?.time_window?.from ?? ''}}" disabled="{{_computed.conditionsReadOnly === true}}">
+              <on type="change">
+                <!-- 하루 중 시간대 시작(사이트 시간대) -->
+                <set-state target="local" form.conditions="{{(() =&gt; { const c = _local.form?.conditions ?? {}; return { ...c, time_window: { ...(c.time_window ?? {}), from: $event.target.value || null } }; })()}}" :hasChanges="true"/>
+              </on>
+            </input>
+            <span class="ecommerce-text-muted">~</span>
+            <input type="time" :autoBinding="false" aria-label="$t:common.range_end|label={{$t('sirsoft-ecommerce.admin.discount_conditions.field.time_window')}}" class="ecommerce-input ecommerce:flex-1" value="{{_local.form?.conditions?.time_window?.to ?? ''}}" disabled="{{_computed.conditionsReadOnly === true}}">
+              <on type="change">
+                <!-- 하루 중 시간대 끝 — 시작보다 이르면 자정을 넘는 구간 -->
+                <set-state target="local" form.conditions="{{(() =&gt; { const c = _local.form?.conditions ?? {}; return { ...c, time_window: { ...(c.time_window ?? {}), to: $event.target.value || null } }; })()}}" :hasChanges="true"/>
+              </on>
+            </input>
+          </div>
+          <span class="ecommerce-text-tertiary">$t:sirsoft-ecommerce.admin.discount_conditions.hint.time_window</span>
+        </div>
+        <div data-ref="discount_conditions_recurrence">
+          <span class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.discount_conditions.field.recurrence</span>
+          <select :autoBinding="false" aria-label="$t:sirsoft-ecommerce.admin.discount_conditions.field.recurrence" class="ecommerce-input" value="{{_local.form?.conditions?.recurrence?.type ?? 'none'}}" disabled="{{_computed.conditionsReadOnly === true}}">
+            <option value="none">$t:sirsoft-ecommerce.admin.discount_conditions.recurrence.none</option>
+            <option value="monthly_days">$t:sirsoft-ecommerce.admin.discount_conditions.recurrence.monthly_days</option>
+            <option value="weekdays">$t:sirsoft-ecommerce.admin.discount_conditions.recurrence.weekdays</option>
+            <on type="change">
+              <!-- 반복 방식 — 바꾸면 고른 날은 비운다(월의 날짜와 요일 번호가 섞이지 않게) -->
+              <set-state target="local" form.conditions="{{({ ...(_local.form?.conditions ?? {}), recurrence: { type: $event.target.value || 'none', days: [] } })}}" :hasChanges="true"/>
+            </on>
+          </select>
+          <div data-if="{{_local.form?.conditions?.recurrence?.type === 'weekdays'}}" data-ref="discount_conditions_weekdays" class="ecommerce:flex ecommerce:flex-wrap ecommerce:gap-3 ecommerce:mt-2">
+            <label data-each="wd in {{[1, 2, 3, 4, 5, 6, 7]}}" class="ecommerce:flex ecommerce:items-center ecommerce:gap-1">
+              <input type="checkbox" :autoBinding="false" class="ecommerce-checkbox" checked="{{(_local.form?.conditions?.recurrence?.days ?? []).includes(wd)}}" disabled="{{_computed.conditionsReadOnly === true}}">
+                <on type="change">
+                  <!-- 요일 고르기(1=월 … 7=일) — 순서대로 정렬해 담는다 -->
+                  <set-state target="local" form.conditions="{{(() =&gt; { const c = _local.form?.conditions ?? {}; const cur = (c.recurrence?.days ?? []).filter(d =&gt; d !== wd); const days = $event.target.checked ? [...cur, wd].sort((a, b) =&gt; a - b) : cur; return { ...c, recurrence: { type: 'weekdays', days } }; })()}}" :hasChanges="true"/>
+                </on>
+              </input>
+              <span class="ecommerce-text-body">{{$t('sirsoft-ecommerce.admin.discount_conditions.weekday.' + wd)}}</span>
+            </label>
+          </div>
+          <div data-if="{{_local.form?.conditions?.recurrence?.type === 'monthly_days'}}" class="ecommerce:mt-2">
+            <input type="text" :autoBinding="false" aria-label="$t:sirsoft-ecommerce.admin.discount_conditions.field.monthly_days" placeholder="1, 15, 31" class="ecommerce-input" value="{{(_local.form?.conditions?.recurrence?.days ?? []).join(', ')}}" disabled="{{_computed.conditionsReadOnly === true}}">
+              <on type="change">
+                <!-- 매월 날짜 — 쉼표로 적은 1~31 만 남기고 겹침을 지운다 -->
+                <set-state target="local" form.conditions="{{(() =&gt; { const c = _local.form?.conditions ?? {}; const days = String($event.target.value ?? '').split(',').map(s =&gt; parseInt(s.trim(), 10)).filter(n =&gt; n &gt;= 1 &amp;&amp; n &lt;= 31).filter((n, i, a) =&gt; a.indexOf(n) === i).sort((a, b) =&gt; a - b); return { ...c, recurrence: { type: 'monthly_days', days } }; })()}}" :hasChanges="true"/>
+              </on>
+            </input>
+            <span class="ecommerce-text-tertiary ecommerce:block ecommerce:mt-1">$t:sirsoft-ecommerce.admin.discount_conditions.hint.monthly_days</span>
+          </div>
+        </div>
+        <div data-ref="discount_conditions_birthday" class="ecommerce:flex ecommerce:items-end">
+          <label class="ecommerce:flex ecommerce:items-center ecommerce:gap-2">
+            <input type="checkbox" :autoBinding="false" class="ecommerce-checkbox" checked="{{_local.form?.conditions?.birthday_month === true}}" disabled="{{_computed.conditionsReadOnly === true}}">
+              <on type="change">
+                <!-- 생일 달 회원만 — 비회원·생일 미입력 회원은 받지 못한다 -->
+                <set-state target="local" form.conditions="{{({ ...(_local.form?.conditions ?? {}), birthday_month: $event.target.checked === true })}}" :hasChanges="true"/>
+              </on>
+            </input>
+            <span class="ecommerce-text-body">$t:sirsoft-ecommerce.admin.discount_conditions.field.birthday_month</span>
+          </label>
+        </div>
+      </div>
+    </div>
+    <!-- 주문 카드 -->
+    <div data-ref="discount_conditions_order_card" class="ecommerce-admin-card">
+      <h2 class="ecommerce-card-title">$t:sirsoft-ecommerce.admin.discount_conditions.section.order</h2>
+      <p class="ecommerce-text-tertiary ecommerce:mb-4">$t:sirsoft-ecommerce.admin.discount_conditions.hint.order</p>
+      <div class="ecommerce:grid ecommerce:grid-cols-1 ecommerce:gap-4">
+        <responsive on="1024-" class="ecommerce:grid ecommerce:grid-cols-2 ecommerce:gap-4"/>
+        <div data-ref="discount_conditions_min_amount">
+          <span class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.discount_conditions.field.min_amount</span>
+          <input type="number" :min="0" :autoBinding="false" aria-label="$t:sirsoft-ecommerce.admin.discount_conditions.field.min_amount" class="ecommerce-input" value="{{_local.form?.conditions?.min_amount ?? 0}}" disabled="{{_computed.conditionsReadOnly === true}}">
+            <on type="change">
+              <!-- 대상 상품 합계 최소 금액(0 = 없음) -->
+              <set-state target="local" form.conditions="{{({ ...(_local.form?.conditions ?? {}), min_amount: Math.max(0, Number($event.target.value) || 0) })}}" :hasChanges="true"/>
+            </on>
+          </input>
+        </div>
+        <div data-ref="discount_conditions_min_quantity">
+          <span class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.discount_conditions.field.min_quantity</span>
+          <input type="number" :min="0" :autoBinding="false" aria-label="$t:sirsoft-ecommerce.admin.discount_conditions.field.min_quantity" class="ecommerce-input" value="{{_local.form?.conditions?.min_quantity ?? 0}}" disabled="{{_computed.conditionsReadOnly === true}}">
+            <on type="change">
+              <!-- 대상 상품 최소 수량(0 = 없음) -->
+              <set-state target="local" form.conditions="{{({ ...(_local.form?.conditions ?? {}), min_quantity: Math.max(0, parseInt($event.target.value, 10) || 0) })}}" :hasChanges="true"/>
+            </on>
+          </input>
+        </div>
+        <div data-ref="discount_conditions_max_per_order">
+          <span class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.discount_conditions.field.max_discount_per_order</span>
+          <input type="number" :min="0" :autoBinding="false" aria-label="$t:sirsoft-ecommerce.admin.discount_conditions.field.max_discount_per_order" placeholder="$t:sirsoft-ecommerce.admin.discount_conditions.placeholder.unlimited" class="ecommerce-input" value="{{_local.form?.conditions?.max_discount_per_order ?? ''}}" disabled="{{_computed.conditionsReadOnly === true}}">
+            <on type="change">
+              <!-- 주문 1건 최대 할인액 — 비우면 한도 없음 -->
+              <set-state target="local" form.conditions="{{({ ...(_local.form?.conditions ?? {}), max_discount_per_order: $event.target.value === '' ? null : Math.max(0, Number($event.target.value) || 0) })}}" :hasChanges="true"/>
+            </on>
+          </input>
+        </div>
+        <div data-ref="discount_conditions_max_per_member_month">
+          <span class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.discount_conditions.field.max_discount_per_member_month</span>
+          <input type="number" :min="0" :autoBinding="false" aria-label="$t:sirsoft-ecommerce.admin.discount_conditions.field.max_discount_per_member_month" placeholder="$t:sirsoft-ecommerce.admin.discount_conditions.placeholder.unlimited" class="ecommerce-input" value="{{_local.form?.conditions?.max_discount_per_member_month ?? ''}}" disabled="{{_computed.conditionsReadOnly === true}}">
+            <on type="change">
+              <!-- 회원별 월 최대 할인액 — 비우면 한도 없음(비회원에게는 이 한도가 없다) -->
+              <set-state target="local" form.conditions="{{({ ...(_local.form?.conditions ?? {}), max_discount_per_member_month: $event.target.value === '' ? null : Math.max(0, Number($event.target.value) || 0) })}}" :hasChanges="true"/>
+            </on>
+          </input>
+        </div>
+        <div data-ref="discount_conditions_payment_methods">
+          <span class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.discount_conditions.field.payment_methods</span>
+          <tag-input data-type="composite" aria-label="$t:sirsoft-ecommerce.admin.discount_conditions.field.payment_methods" value="{{_local.form?.conditions?.payment_methods ?? []}}" options="{{(discountConditionSettings?.data?.order_settings?.payment_methods ?? []).filter(m =&gt; m.is_active).map(m =&gt; ({ value: m.id, label: $localized(m._cached_name) || m.id }))}}" placeholder="$t:sirsoft-ecommerce.admin.discount_conditions.placeholder.any" :isMulti="true" :isSearchable="true" disabled="{{_computed.conditionsReadOnly === true}}">
+            <on type="change">
+              <!-- 결제수단 — 고르면 주문서에서 그 수단을 골랐을 때만 할인(목록·상세 가격에는 넣지 않는다) -->
+              <set-state target="local" form.conditions="{{({ ...(_local.form?.conditions ?? {}), payment_methods: $event.target.value ?? [] })}}" :hasChanges="true"/>
+            </on>
+          </tag-input>
+        </div>
+        <div data-ref="discount_conditions_shipping_countries">
+          <span class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.discount_conditions.field.shipping_countries</span>
+          <tag-input data-type="composite" aria-label="$t:sirsoft-ecommerce.admin.discount_conditions.field.shipping_countries" value="{{_local.form?.conditions?.shipping_countries ?? []}}" options="{{(discountConditionSettings?.data?.shipping?.available_countries ?? []).filter(c =&gt; c.is_active).map(c =&gt; ({ value: String(c.code).toUpperCase(), label: $localized(c.name) || c.code, iconClass: 'ecommerce-flag ecommerce-flag-' + (c.code ?? '').toLowerCase() }))}}" placeholder="$t:sirsoft-ecommerce.admin.discount_conditions.placeholder.any" :isMulti="true" :isSearchable="true" disabled="{{_computed.conditionsReadOnly === true}}">
+            <on type="change">
+              <!-- 배송 국가 — 대문자 국가 코드로 담는다 -->
+              <set-state target="local" form.conditions="{{({ ...(_local.form?.conditions ?? {}), shipping_countries: ($event.target.value ?? []).map(v =&gt; String(v).toUpperCase()) })}}" :hasChanges="true"/>
+            </on>
+          </tag-input>
+        </div>
+        <div data-ref="discount_conditions_devices">
+          <span class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.discount_conditions.field.devices</span>
+          <div class="ecommerce:flex ecommerce:flex-wrap ecommerce:gap-3">
+            <label data-each="dv in {{['desktop', 'mobile', 'tablet']}}" class="ecommerce:flex ecommerce:items-center ecommerce:gap-1">
+              <input type="checkbox" :autoBinding="false" class="ecommerce-checkbox" checked="{{(_local.form?.conditions?.devices ?? []).includes(dv)}}" disabled="{{_computed.conditionsReadOnly === true}}">
+                <on type="change">
+                  <!-- 기기 — 하나도 고르지 않으면 모든 기기 -->
+                  <set-state target="local" form.conditions="{{(() =&gt; { const c = _local.form?.conditions ?? {}; const cur = (c.devices ?? []).filter(d =&gt; d !== dv); return { ...c, devices: $event.target.checked ? [...cur, dv] : cur }; })()}}" :hasChanges="true"/>
+                </on>
+              </input>
+              <span class="ecommerce-text-body">{{$t('sirsoft-ecommerce.admin.discount_conditions.device.' + dv)}}</span>
+            </label>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</partial>

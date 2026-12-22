@@ -40,19 +40,22 @@ class VatCalculator
     /**
      * 과세표준에 내재된 부가세를 산출합니다.
      *
-     * @param  int  $taxableAmount  과세표준 (부가세 포함 금액)
+     * @param  int|float  $taxableAmount  과세표준 (부가세 포함 금액)
      * @param  float|null  $rate  부가세율 (%). null 이면 기본 세율
-     * @return int 부가세 (원 단위 반올림)
+     * @param  BaseMoney|null  $money  기준 통화 자릿수 (null 이면 정수 단위)
+     * @return int|float 부가세 (기준 통화 최소 단위로 반올림)
      */
-    public static function fromTaxableAmount(int $taxableAmount, ?float $rate = null): int
+    public static function fromTaxableAmount(int|float $taxableAmount, ?float $rate = null, ?BaseMoney $money = null): int|float
     {
+        $money ??= new BaseMoney;
+        $taxableAmount = $money->of($taxableAmount);
         $rate = $rate ?? self::DEFAULT_RATE;
 
         if ($taxableAmount <= 0 || $rate <= 0) {
             return 0;
         }
 
-        return (int) round($taxableAmount * $rate / (100 + $rate));
+        return $money->round($taxableAmount * $rate / (100 + $rate));
     }
 
     /**
@@ -61,26 +64,29 @@ class VatCalculator
      * 세율이 섞인 주문에서는 **옵션별 부가세의 합**만이 정확합니다. 전체 과세표준에
      * 단일 세율을 적용하면 세율이 다른 상품이 섞였을 때 값이 어긋납니다.
      *
-     * @param  array<int|string, array{taxable_amount?: int, tax_rate?: float|null, vat_amount?: int}>  $taxClassification  옵션별 과세 분류
-     * @return int 부가세 합계
+     * @param  array<int|string, array{taxable_amount?: int|float, tax_rate?: float|null, vat_amount?: int|float}>  $taxClassification  옵션별 과세 분류
+     * @param  BaseMoney|null  $money  기준 통화 자릿수 (null 이면 정수 단위)
+     * @return int|float 부가세 합계
      */
-    public static function sumFromClassification(array $taxClassification): int
+    public static function sumFromClassification(array $taxClassification, ?BaseMoney $money = null): int|float
     {
+        $money ??= new BaseMoney;
         $total = 0;
 
         foreach ($taxClassification as $tax) {
             if (isset($tax['vat_amount'])) {
-                $total += (int) $tax['vat_amount'];
+                $total += $money->of($tax['vat_amount']);
 
                 continue;
             }
 
             $total += self::fromTaxableAmount(
-                (int) ($tax['taxable_amount'] ?? 0),
-                $tax['tax_rate'] ?? null
+                $tax['taxable_amount'] ?? 0,
+                $tax['tax_rate'] ?? null,
+                $money
             );
         }
 
-        return $total;
+        return $money->of($total);
     }
 }

@@ -13,6 +13,42 @@
     },
     "children": [
         {
+            "comment": "어느 쿠폰의 내역인지 — 목록과 같은 종류 색·아이콘",
+            "type": "basic",
+            "name": "Div",
+            "if": "{{!!_global.issueHistoryCoupon?.id}}",
+            "props": {
+                "data-testid": "issue-history-coupon",
+                "className": "ecommerce:flex ecommerce:flex-wrap ecommerce:items-center ecommerce:gap-2 ecommerce:mb-3"
+            },
+            "children": [
+                {
+                    "type": "basic",
+                    "name": "Icon",
+                    "props": {
+                        "name": "{{_global.issueHistoryCoupon?.target_type === 'shipping_fee' ? 'truck' : (_global.issueHistoryCoupon?.target_type === 'order_amount' ? 'receipt' : 'tag')}}",
+                        "className": "{{_global.issueHistoryCoupon?.target_type === 'shipping_fee' ? 'ecommerce:shrink-0 ecommerce:text-orange-600 ecommerce:dark:text-orange-400' : (_global.issueHistoryCoupon?.target_type === 'order_amount' ? 'ecommerce:shrink-0 ecommerce:text-blue-600 ecommerce:dark:text-blue-400' : 'ecommerce:shrink-0 ecommerce:text-teal-600 ecommerce:dark:text-teal-400')}}"
+                    }
+                },
+                {
+                    "type": "basic",
+                    "name": "Span",
+                    "props": {
+                        "className": "ecommerce:min-w-0 ecommerce:break-words ecommerce:font-medium ecommerce-text-primary"
+                    },
+                    "text": "{{_global.issueHistoryCoupon?.name ?? ''}}"
+                },
+                {
+                    "type": "basic",
+                    "name": "Span",
+                    "props": {
+                        "className": "ecommerce:font-semibold ecommerce-text-secondary"
+                    },
+                    "text": "{{_global.issueHistoryCoupon?.benefit_formatted ?? ''}}"
+                }
+            ]
+        },
+        {
             "type": "basic",
             "name": "Div",
             "props": {

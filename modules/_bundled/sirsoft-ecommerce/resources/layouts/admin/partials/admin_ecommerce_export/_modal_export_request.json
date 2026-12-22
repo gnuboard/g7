@@ -236,7 +236,7 @@
                         "item_var": "code"
                     },
                     "props": {
-                        "className": "ecommerce-alert-warning ecommerce:items-start"
+                        "className": "ecommerce-alert-warning"
                     },
                     "children": [
                         {
@@ -244,7 +244,7 @@
                             "name": "Icon",
                             "props": {
                                 "name": "triangle-exclamation",
-                                "className": "ecommerce:text-xl ecommerce:text-amber-600 ecommerce:dark:text-amber-400 ecommerce:flex-shrink-0 ecommerce:mt-0.5"
+                                "className": "ecommerce:text-base ecommerce:text-amber-600 ecommerce:dark:text-amber-400 ecommerce:flex-shrink-0 ecommerce:self-start"
                             }
                         },
                         {

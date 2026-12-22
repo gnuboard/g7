@@ -192,7 +192,8 @@
                     "tag": "p",
                     "children": [
                         { "tag": "span", "content": "$t:shop.phone_inquiry.label", "if": "{is_phone_inquiry}" },
-                        { "tag": "span", "content": "{selling_price_formatted}" },
+                        { "tag": "span", "content": "{sale_price_formatted|selling_price_formatted}" },
+                        { "tag": "del", "content": "{selling_price_formatted}", "if": "{sale_discount_amount}" },
                         { "tag": "del", "content": "{list_price_formatted}", "if": "{discount_rate}" },
                         { "tag": "span", "content": "{discount_rate}%", "if": "{discount_rate}" }
                     ]
@@ -357,6 +358,14 @@
             "tag": "article",
             "render": "product_card_view",
             "props_source": "product"
+        },
+        "SaleCountdown": {
+            "tag": "span",
+            "skip": true
+        },
+        "GradeEmblem": {
+            "tag": "span",
+            "skip": true
         },
         "ImageGallery": {
             "tag": "div",

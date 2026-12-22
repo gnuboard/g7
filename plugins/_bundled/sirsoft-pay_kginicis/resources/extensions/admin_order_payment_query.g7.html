@@ -318,6 +318,7 @@
               <div class="paykginicis:text-xs paykginicis:font-semibold paykginicis:text-gray-700 paykginicis:dark:text-gray-300 paykginicis:mb-2">$t:sirsoft-pay_kginicis.admin.section_part_cancel_list</div>
               <div class="paykginicis:overflow-x-auto">
                 <table class="paykginicis:w-full paykginicis:text-xs paykginicis:border paykginicis:border-gray-200 paykginicis:dark:border-gray-700 paykginicis:rounded">
+                  <responsive on="mobile" class-merge="pay-kginicis-table-cards"/>
                   <thead>
                     <tr class="paykginicis:bg-gray-100 paykginicis:dark:bg-gray-800">
                       <th class="paykginicis:px-2 paykginicis:py-1.5 paykginicis:text-left paykginicis:text-gray-600 paykginicis:dark:text-gray-300 paykginicis:font-medium">#</th>
@@ -328,10 +329,10 @@
                   </thead>
                   <tbody>
                     <tr data-each="pcItem, pcIdx in {{(_local._kginicisResult ?? kginicis_status.data)?._part_cancel_list ?? []}}" class="paykginicis:border-t paykginicis:border-gray-100 paykginicis:dark:border-gray-700">
-                      <td class="paykginicis:px-2 paykginicis:py-1.5 pay-kginicis-text-muted paykginicis:font-mono">{{pcIdx + 1}}</td>
-                      <td class="paykginicis:px-2 paykginicis:py-1.5 pay-kginicis-tone-danger paykginicis:font-mono">{{pcItem.price ?? '-'}}</td>
-                      <td class="paykginicis:px-2 paykginicis:py-1.5 paykginicis:text-gray-900 paykginicis:dark:text-gray-100 paykginicis:font-mono">{{pcItem.date ?? '-'}}</td>
-                      <td class="paykginicis:px-2 paykginicis:py-1.5 paykginicis:text-gray-700 paykginicis:dark:text-gray-300">{{pcItem.msg ?? '-'}}</td>
+                      <td data-label="#" class="paykginicis:px-2 paykginicis:py-1.5 pay-kginicis-text-muted paykginicis:font-mono">{{pcIdx + 1}}</td>
+                      <td data-label="$t:sirsoft-pay_kginicis.admin.result_cancel_price" class="paykginicis:px-2 paykginicis:py-1.5 pay-kginicis-tone-danger paykginicis:font-mono">{{pcItem.price ?? '-'}}</td>
+                      <td data-label="$t:sirsoft-pay_kginicis.admin.result_cancel_date" class="paykginicis:px-2 paykginicis:py-1.5 paykginicis:text-gray-900 paykginicis:dark:text-gray-100 paykginicis:font-mono">{{pcItem.date ?? '-'}}</td>
+                      <td data-label="$t:sirsoft-pay_kginicis.admin.result_cancel_msg" class="paykginicis:px-2 paykginicis:py-1.5 paykginicis:text-gray-700 paykginicis:dark:text-gray-300">{{pcItem.msg ?? '-'}}</td>
                     </tr>
                   </tbody>
                 </table>

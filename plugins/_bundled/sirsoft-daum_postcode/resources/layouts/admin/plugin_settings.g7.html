@@ -33,13 +33,13 @@ e2e:allow 표시 방식 선택지 번역·의미 클래스 위치 교정 — 구
       </div>
       <div data-ref="notice_banner" class="daumpostcode-alert-info">
         <div class="daumpostcode:flex daumpostcode:gap-3">
-          <icon name="circle-info" class="daumpostcode:text-xl daumpostcode:leading-none daumpostcode:text-blue-600 daumpostcode:dark:text-blue-400 daumpostcode:flex-shrink-0 daumpostcode:mt-0.5"/>
+          <icon name="circle-info" class="daumpostcode:text-base daumpostcode:text-blue-600 daumpostcode:dark:text-blue-400 daumpostcode:flex-shrink-0"/>
           <p class="daumpostcode:text-xs daumpostcode:text-blue-700 daumpostcode:dark:text-blue-300">$t:sirsoft-daum_postcode.settings.notice</p>
         </div>
       </div>
       <div data-ref="validation_error" data-if="{{_local.errors}}" class="daumpostcode-alert-danger">
         <div class="daumpostcode:flex daumpostcode:gap-3">
-          <icon name="triangle-exclamation" class="daumpostcode:text-xl daumpostcode:leading-none daumpostcode:text-red-600 daumpostcode:dark:text-red-400 daumpostcode:flex-shrink-0 daumpostcode:mt-0.5"/>
+          <icon name="triangle-exclamation" class="daumpostcode:text-xl daumpostcode:text-red-600 daumpostcode:dark:text-red-400 daumpostcode:flex-shrink-0"/>
           <div>
             <h3 class="daumpostcode-text-error-strong">$t:admin.plugins.settings.validation_error</h3>
             <ul data-if="{{typeof _local.errors === 'object' &amp;&amp; Object.keys(_local.errors).length > 0}}" data-each="message in Object.entries(_local.errors ?? {}).flatMap(([field, messages]) => Array.isArray(messages) ? messages : [messages])" class="daumpostcode:mt-2 daumpostcode:list-disc daumpostcode:list-inside daumpostcode:space-y-1">

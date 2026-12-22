@@ -14,6 +14,7 @@ enum ExportTypeEnum: string
     case PRODUCTS = 'products'; // 상품내역
     case MILEAGE = 'mileage';   // 마일리지 내역
     case PERSONAL_PAYMENTS = 'personal_payments'; // 개인결제 내역
+    case MEMBER_GRADES = 'member_grades'; // 회원 등급 현황
 
     /**
      * 화면 표시 라벨을 반환합니다.

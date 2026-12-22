@@ -32,6 +32,7 @@ class ExhibitionCollection extends BaseApiCollection
             'can_create' => 'sirsoft-ecommerce.exhibitions.create',
             'can_update' => 'sirsoft-ecommerce.exhibitions.update',
             'can_delete' => 'sirsoft-ecommerce.exhibitions.delete',
+            'can_edit_discount' => 'sirsoft-ecommerce.exhibitions.discount',
         ];
     }
 

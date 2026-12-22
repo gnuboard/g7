@@ -8,8 +8,8 @@
       <span class="board:leading-relaxed">$t:sirsoft-board.admin.form.permissions.list_read_notice</span>
     </p>
     <!-- 그룹 관리자 역할(보호, C-2) — 그룹에 든 게시판은 그 그룹의 관리자 역할이 모든 권한을 가진다. 이 역할은 그룹이 넣고 빼므로 아래 역할 칸에서는 숨기고(고를 수도 없다) 여기서 사실만 알린다. 저장할 때도 그 역할은 그대로 둔다 -->
-    <div data-ref="permissions_group_role_notice" data-testid="board-form-group-role-notice" data-if="{{!!_local.form?.board_group_id &amp;&amp; !!(_local.form?.board_groups ?? []).find(g =&gt; String(g.id) === String(_local.form?.board_group_id))}}" class="board-alert-info board:mb-4 board:text-xs board:items-start">
-      <icon name="shield-halved" class="board:mt-0.5 board:shrink-0"/>
+    <div data-ref="permissions_group_role_notice" data-testid="board-form-group-role-notice" data-if="{{!!_local.form?.board_group_id &amp;&amp; !!(_local.form?.board_groups ?? []).find(g =&gt; String(g.id) === String(_local.form?.board_group_id))}}" class="board-alert-info board:mb-4 board:text-xs">
+      <icon name="shield-halved" class="board:mt-1 board:self-start board:shrink-0"/>
       <span class="board:leading-relaxed">$t:sirsoft-board.admin.form.permissions.group_role_notice|group={{(_local.form?.board_groups ?? []).find(g =&gt; String(g.id) === String(_local.form?.board_group_id))?.name ?? ''}}</span>
     </div>
     <div data-ref="section_permissions_fields" class="board-row-stack">

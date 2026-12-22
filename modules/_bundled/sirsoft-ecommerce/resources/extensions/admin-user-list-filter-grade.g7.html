@@ -1,0 +1,55 @@
+<!-- 회원관리 목록 필터에 덧붙이는 「회원 등급」 행 — 등급 칩을 여러 개 골라 그 등급 회원만 본다.
+  마일리지 필터와 같은 방식이다: 값은 URL 에 직접 싣지 않고 이 모듈의 핸들러 `sirsoft-ecommerce.setUserFilterExt` 로
+  `_local.userFilterExtraQuery` 배열에 `sirsoft-ecommerce.grade_ids=3,5` 원소를 넣고 빼면, 확장점을 연 관리자 템플릿의 검색 버튼이
+  그 배열을 `ext_filters[]` 로 보낸다. 칩의 눌림 상태도 같은 배열에서 되읽으므로 새로고침·뒤로가기에서 복원된다. 최대 20개.
+  칩 줄 끝의 「고정만」 체크(V4)는 같은 배열에 `sirsoft-ecommerce.grade_locked=1` 을 넣고 뺀다.
+  서버 쪽 규칙·조건은 `UserListGradeFilterListener` 가 맡는다(권한: 회원 등급 배정 조회). 칩 목록은 등급 목록 API 에서 받으며,
+  그 API 는 등급 조회 또는 등급 배정 조회 권한 중 하나면 열린다 — 둘 다 없으면 403 을 조용히 넘기고 행이 비어 보인다. -->
+<extension extension-point="admin_user_list_filters" mode="append" priority="190">
+  <!-- 등급 칩 목록 — 높은 등급부터. 등급 조회·등급 배정 조회 권한이 다 없으면 403 → 조용히 넘긴다(행은 안내만) -->
+  <data-source id="ecommerceUserFilterGrades" label_key="$t:sirsoft-ecommerce.editor.data_source.memberGrades" type="api" endpoint="/api/modules/sirsoft-ecommerce/admin/member-grades" method="GET" :auto_fetch="true" :auth_required="true">
+    <error-handling>
+      <on-code code="403">
+        <suppress/>
+      </on-code>
+      <default>
+        <suppress/>
+      </default>
+    </error-handling>
+  </data-source>
+  <div data-ref="ext_ecommerce_grade_filter_row" class="ecommerce:flex ecommerce:gap-2 ecommerce:flex-row ecommerce:items-center">
+    <permissions>
+      <permission>sirsoft-ecommerce.member-grade-assignments.read</permission>
+    </permissions>
+    <responsive on="portable" class="ecommerce:flex ecommerce:flex-col ecommerce:gap-2 ecommerce:items-start"/>
+    <span class="ecommerce:block ecommerce:mb-2 ecommerce:w-32 ecommerce:text-sm ecommerce:text-gray-600 ecommerce:dark:text-gray-400 ecommerce:shrink-0"><responsive on="768-" class="ecommerce:w-32 ecommerce:text-sm ecommerce:text-gray-600 ecommerce:dark:text-gray-400 ecommerce:mb-0 ecommerce:shrink-0 ecommerce:flex ecommerce:items-center"/>$t:sirsoft-ecommerce.admin.member_grade.user_filter.label</span>
+    <div role="group" aria-label="$t:sirsoft-ecommerce.admin.member_grade.user_filter.label" class="ecommerce:flex ecommerce:items-center ecommerce:flex-wrap ecommerce:gap-2">
+      <button data-each="g in [...(ecommerceUserFilterGrades?.data?.data ?? [])].sort((a, b) =&gt; (b.rank ?? 0) - (a.rank ?? 0))" type="button" aria-pressed="{{(((_local.userFilterExtraQuery || []).find(e =&gt; e.startsWith('sirsoft-ecommerce.grade_ids=')) || '').slice('sirsoft-ecommerce.grade_ids='.length).split(',').includes(String(g.id))) ? 'true' : 'false'}}" class="{{(((_local.userFilterExtraQuery || []).find(e =&gt; e.startsWith('sirsoft-ecommerce.grade_ids=')) || '').slice('sirsoft-ecommerce.grade_ids='.length).split(',').includes(String(g.id))) ? 'ecommerce:px-3 ecommerce:py-1 ecommerce:rounded-full ecommerce:text-sm ecommerce:font-medium ecommerce:bg-blue-600 ecommerce:text-white' : 'ecommerce:px-3 ecommerce:py-1 ecommerce:rounded-full ecommerce:text-sm ecommerce:font-medium ecommerce:bg-gray-100 ecommerce:text-gray-700 ecommerce:dark:bg-gray-700 ecommerce:dark:text-gray-300 ecommerce:hover:bg-gray-200 ecommerce:dark:hover:bg-gray-600'}}">
+        <on type="click">
+          <!-- 칩 누르기 — 고른 등급 id 묶음에 넣거나 뺀다. 다 빼면 핸들러가 원소를 지운다(조건에서 빠짐) -->
+          <sequence>
+            <action handler="sirsoft-ecommerce.setUserFilterExt" key="sirsoft-ecommerce.grade_ids" value="{{(() =&gt; { const cur = ((_local.userFilterExtraQuery || []).find(e =&gt; e.startsWith('sirsoft-ecommerce.grade_ids=')) || '').slice('sirsoft-ecommerce.grade_ids='.length).split(',').filter(v =&gt; v !== ''); const id = String(g.id); const next = cur.includes(id) ? cur.filter(v =&gt; v !== id) : [...cur, id].slice(0, 20); return next.join(','); })()}}" current="{{_local.userFilterExtraQuery || []}}"/>
+            <set-state target="_local" userFilterExtraQuery="{{$prev}}"/>
+          </sequence>
+        </on>
+        {{g.localized_name}}
+      </button>
+      <span data-if="{{ecommerceUserFilterGrades !== undefined &amp;&amp; (ecommerceUserFilterGrades?.data?.data ?? []).length === 0}}" class="ecommerce:text-sm ecommerce-text-muted">$t:sirsoft-ecommerce.admin.member_grade.user_filter.unavailable</span>
+      <!-- 「고정만」 (V4) — 켜면 `sirsoft-ecommerce.grade_locked=1` 원소를 넣어 지금 등급이 고정된 회원만 남긴다(칩과 함께 쓰면 둘 다 맞는 회원). 끄면 원소를 지운다 -->
+      <label data-ref="ext_ecommerce_grade_locked_only" class="ecommerce:inline-flex ecommerce:items-center ecommerce:gap-1.5 ecommerce:cursor-pointer ecommerce:text-sm ecommerce:text-gray-700 ecommerce:dark:text-gray-300">
+        <input type="checkbox" :autoBinding="false" class="ecommerce-checkbox" checked="{{(_local.userFilterExtraQuery || []).includes('sirsoft-ecommerce.grade_locked=1')}}">
+          <on type="change">
+            <!-- 「등급 고정 회원만」 — 확장 조건 목록에 키를 넣거나 빼고, 바뀐 목록을 필터 상태에 돌려준다 -->
+            <sequence>
+              <action handler="sirsoft-ecommerce.setUserFilterExt" key="sirsoft-ecommerce.grade_locked" value="{{$event.target.checked ? '1' : ''}}" current="{{_local.userFilterExtraQuery || []}}"/>
+              <set-state target="_local" userFilterExtraQuery="{{$prev}}"/>
+            </sequence>
+          </on>
+        </input>
+        <icon name="lock" class="ecommerce:text-xs ecommerce-text-muted"/>
+        <span>$t:sirsoft-ecommerce.admin.member_grade.user_filter.locked_only</span>
+      </label>
+      <extension-badge data-type="composite" type="module" identifier="sirsoft-ecommerce" installedModules="{{_global.installedModules}}"/>
+    </div>
+  </div>
+</extension>

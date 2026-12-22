@@ -336,6 +336,10 @@ class ProductController extends PublicBaseController
                 'currentUserWishlist',
             ]);
 
+            // 판매가 할인 견적·등급 제한
+            $this->productService->attachPriceQuotes(collect([$product]), withVariants: true);
+            $this->productService->attachUpcomingTimeSale($product);
+
             return ResponseHelper::moduleSuccess(
                 'sirsoft-ecommerce',
                 'messages.products.fetch_success',

@@ -4,10 +4,12 @@ namespace Modules\Sirsoft\Ecommerce\Services;
 
 use App\Extension\HookManager;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Modules\Sirsoft\Ecommerce\DTO\ManualPaidEffectsReport;
 use Modules\Sirsoft\Ecommerce\DTO\ManualPaidOptions;
 use Modules\Sirsoft\Ecommerce\DTO\ManualPaidTransition;
+use Modules\Sirsoft\Ecommerce\Enums\ConfirmSource;
 use Modules\Sirsoft\Ecommerce\Enums\OrderOptionSourceTypeEnum;
 use Modules\Sirsoft\Ecommerce\Enums\OrderStatusEnum;
 use Modules\Sirsoft\Ecommerce\Enums\PaymentMethodEnum;
@@ -20,6 +22,7 @@ use Modules\Sirsoft\Ecommerce\Exceptions\ReactivationCouponConflictException;
 use Modules\Sirsoft\Ecommerce\Exceptions\ResourceScopeMismatchException;
 use Modules\Sirsoft\Ecommerce\Models\Order;
 use Modules\Sirsoft\Ecommerce\Models\OrderOption;
+use Modules\Sirsoft\Ecommerce\Repositories\Contracts\DiscountUsageRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\MileageTransactionRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\OrderOptionRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\OrderRepositoryInterface;
@@ -36,6 +39,16 @@ use Modules\Sirsoft\Ecommerce\Support\MileageRounding;
  */
 class OrderOptionService
 {
+    /**
+     * 행 분할·병합 때 수량 비율로 나누고 합치는 판매가 할인·영세 칸. 각 칸의 `mc_` 칸도 함께 다룬다.
+     *
+     * @var array<int, string>
+     */
+    private const SALE_DISCOUNT_COLUMNS = [
+        'timesale_discount_amount', 'exhibition_discount_amount', 'grade_discount_amount',
+        'sale_discount_amount', 'subtotal_zero_rated_amount',
+    ];
+
     /**
      * 수량 분할로 복제하는 배송 행에 덮어쓸 금액 칸 (S3-D9).
      *
@@ -69,6 +82,7 @@ class OrderOptionService
      * @param  ClaimQuantityGuard  $claimQuantityGuard  클레임 수량 잠금 가드 (D15)
      * @param  CurrencyConversionService  $currencyService  통화 변환 서비스 (주문 기준 통화 해석)
      * @param  CancelReactivationRecorder  $cancelReactivationRecorder  재활성 수량의 취소신청서 귀속 기록 (Q29)
+     * @param  DiscountUsageRepositoryInterface  $discountUsageRepository  판매가 할인 사용 원장 (행 분할·병합 때 원장 이동)
      */
     public function __construct(
         protected OrderOptionRepositoryInterface $orderOptionRepository,
@@ -81,6 +95,7 @@ class OrderOptionService
         protected ClaimQuantityGuard $claimQuantityGuard,
         protected CurrencyConversionService $currencyService,
         protected CancelReactivationRecorder $cancelReactivationRecorder,
+        protected DiscountUsageRepositoryInterface $discountUsageRepository,
     ) {}
 
     /**
@@ -200,7 +215,10 @@ class OrderOptionService
             true
         );
 
-        DB::transaction(function () use ($option, $newStatus, $quantity, $metadata, $isReactivation, $revivesCancelledRow, $redeductStockOnReactivation, $shouldRestoreOnCancel, $mergeSiblings, &$result) {
+        // 확정 주체: 호출부가 준 값 > 행에 이미 있는 값 > admin
+        $confirmSource = (string) ($metadata['confirm_source'] ?? $option->confirm_source ?? ConfirmSource::ADMIN->value);
+
+        DB::transaction(function () use ($option, $newStatus, $quantity, $metadata, $isReactivation, $revivesCancelledRow, $redeductStockOnReactivation, $shouldRestoreOnCancel, $mergeSiblings, $confirmSource, &$result) {
             // 되살리는 수량이 어느 취소신청서의 취소를 되돌렸는지 분할·병합 전에 귀속한다 (Q29 재활성 배지).
             // 병합이 취소 상품의 참조를 생존 행으로 옮기고 이 행을 지우므로 뒤에서는 근거가 사라진다.
             if ($revivesCancelledRow) {
@@ -210,14 +228,23 @@ class OrderOptionService
             if ($quantity === $option->quantity) {
                 // 전체 수량 변경 → UPDATE만
                 $updateData = ['option_status' => $newStatus];
-                // 배송완료 진입 시점 기록 (지연 적립 기준)
-                if ($newStatus === OrderStatusEnum::DELIVERED && $option->delivered_at === null) {
+                // 배송완료 진입 시점 기록 (지연 적립 기준). 배송 전·배송중으로 정정했다가 다시 배송완료하면
+                // 자동 확정 기산을 새로 시작하고 예고 표식을 비운다
+                if ($newStatus === OrderStatusEnum::DELIVERED && ($option->delivered_at === null || $option->option_status?->restartsDeliveryClock())) {
                     $updateData['delivered_at'] = now();
+                    if ($option->delivered_at !== null) {
+                        $updateData['auto_confirm_notified_at'] = null;
+                    }
                 }
                 // 구매확정 진입 시점 기록 (delivered_at 과 대칭 — 지연 적립·리뷰 기한 기준).
                 // 멱등: 이미 값이 있으면 유지(상태 재진입 시 최초 확정 시점 보존).
                 if ($newStatus === OrderStatusEnum::CONFIRMED && $option->confirmed_at === null) {
                     $updateData['confirmed_at'] = now();
+                }
+                // 확정 주체 — 관리자 상품 단위·주문 단위 확정은 admin. 이미 확정 주체가 있는 행
+                // (같은 상태 재지정·반품/교환 반려로 확정 복귀)은 처음 확정한 주체를 남긴다(주문 단위 경로의 COALESCE 와 같음)
+                if ($newStatus === OrderStatusEnum::CONFIRMED) {
+                    $updateData['confirm_source'] = $confirmSource;
                 }
                 if ($revivesCancelledRow) {
                     $updateData['cancel_reason'] = null;
@@ -248,6 +275,7 @@ class OrderOptionService
                     : null;
                 $mergeCandidate = $this->guardMergeByStockFlag($mergeCandidate, $option);
                 $mergeCandidate = $this->guardMergeByActiveReviews($mergeCandidate, $option);
+                $mergeCandidate = $this->guardMergeByBackfillMark($mergeCandidate, $option);
                 if ($mergeCandidate && $mergeCandidate->id !== $option->id) {
                     $this->mergeOptions($mergeCandidate, $option);
                     $result['merged_into'] = $mergeCandidate;
@@ -271,14 +299,20 @@ class OrderOptionService
                     $splitOption->cancelled_quantity = 0;
                     $splitOption->cancel_reason = null;
                 }
-                // 배송완료로 분할 전이 시 분할 레코드에 배송완료 시점 기록
-                if ($newStatus === OrderStatusEnum::DELIVERED && $splitOption->delivered_at === null) {
+                // 배송완료로 분할 전이 시 분할 레코드에 배송완료 시점 기록 — 정정 뒤 재배송완료면 새로 기산
+                if ($newStatus === OrderStatusEnum::DELIVERED && ($splitOption->delivered_at === null || $option->option_status?->restartsDeliveryClock())) {
+                    if ($splitOption->delivered_at !== null) {
+                        $splitOption->auto_confirm_notified_at = null;
+                    }
                     $splitOption->delivered_at = now();
                 }
                 // 구매확정으로 분할 전이 시 분할 레코드에 구매확정 시점 기록 (delivered_at 과 대칭).
                 // 원본에서 replicate 로 계승한 delivered_at 은 유지한다(배송완료·구매확정은 둘 다 실제 발생한 사건).
                 if ($newStatus === OrderStatusEnum::CONFIRMED && $splitOption->confirmed_at === null) {
                     $splitOption->confirmed_at = now();
+                }
+                if ($newStatus === OrderStatusEnum::CONFIRMED) {
+                    $splitOption->confirm_source = $confirmSource;
                 }
 
                 // 분할 레코드 금액 = 원본 × ratio
@@ -293,6 +327,16 @@ class OrderOptionService
                     MileageRounding::fromOrderSnapshot($option->order?->mileage_policy_snapshot)
                 );
                 $this->orderOptionRepository->save($splitOption);
+
+                // 판매가 할인 사용 원장도 떼어 낸 수량만큼 새 행으로 — 그 행을 취소·반품할 때 풀 수 있게.
+                // 취소 행의 일부를 되살리면 풀린 원장도 따라가야 재활성이 그 수량을 다시 active 로 돌린다(P15)
+                $this->discountUsageRepository->splitOrderOption(
+                    (int) $option->id,
+                    (int) $splitOption->id,
+                    $quantity,
+                    (int) $option->quantity,
+                    $revivesCancelledRow,
+                );
 
                 // 분할 레코드에도 배송 행을 만든다 — 없으면 클레임 배송비가 0원이 된다.
                 //
@@ -341,6 +385,7 @@ class OrderOptionService
                     : null;
                 $mergeCandidate = $this->guardMergeByStockFlag($mergeCandidate, $splitOption);
                 $mergeCandidate = $this->guardMergeByActiveReviews($mergeCandidate, $splitOption);
+                $mergeCandidate = $this->guardMergeByBackfillMark($mergeCandidate, $splitOption);
                 if ($mergeCandidate && $mergeCandidate->id !== $splitOption->id) {
                     $this->mergeOptions($mergeCandidate, $splitOption);
                     $result['split'] = null;
@@ -362,7 +407,9 @@ class OrderOptionService
             // 변경 전 스냅샷을 함께 넘긴다 — 빼면 활동 로그의 구매확정 줄에 전/후 표가
             // 통째로 비어, 유저 셀프 확정(3인자 발화)과 같은 사건인데 관리자 경로에서만
             // "무엇이 무엇으로 바뀌었는지"를 읽을 수 없다(S2-D7).
-            HookManager::doAction('sirsoft-ecommerce.order-option.after_confirm', $confirmTarget->order, $confirmTarget, $snapshot);
+            // 네 번째 인자 확정 문맥
+            $confirmContext = ['source' => $confirmSource, 'actor_id' => Auth::id()];
+            HookManager::doAction('sirsoft-ecommerce.order-option.after_confirm', $confirmTarget->order, $confirmTarget, $snapshot, $confirmContext);
         }
 
         return $result;
@@ -448,6 +495,47 @@ class OrderOptionService
     }
 
     /**
+     * 1.5.0 업그레이드가 시각을 채운 행과 그렇지 않은 행은 병합하지 않습니다.
+     *
+     * 채운 시각은 적립 기준으로 쓰지 않는다(소급 적립 없음, S37). 합치면 적립 예정액이 한 줄로 더해져, 새 행의 정당한
+     * 적립이 빠지거나 업그레이드 전 행의 적립이 소급 지급된다. 두 행으로 두면 각 행이 자기 기준으로 판정된다.
+     *
+     * @param  OrderOption|null  $candidate  병합 후보
+     * @param  OrderOption  $source  병합될 행
+     * @return OrderOption|null 병합해도 되는 후보 (아니면 null)
+     */
+    private function guardMergeByBackfillMark(?OrderOption $candidate, OrderOption $source): ?OrderOption
+    {
+        if ($candidate === null) {
+            return null;
+        }
+
+        return (string) $candidate->backfilled_timestamps === (string) $source->backfilled_timestamps ? $candidate : null;
+    }
+
+    /**
+     * 나눠 배송완료한 두 행을 합칠 때 자동 구매확정 기산을 마지막 배송완료로 맞춥니다.
+     *
+     * 늦은 쪽의 배송완료 시각과 예고 표식을 함께 쓴다 — 늦은 쪽이 예고를 받지 않았으면 합친 행에 예고를 다시 보낸다.
+     * 배송완료 상태로 합칠 때만 손댄다(구매확정 뒤의 시각은 이미 끝난 사건의 기록이다).
+     *
+     * @param  OrderOption  $survivor  생존 레코드
+     * @param  OrderOption  $consumed  피흡수 레코드
+     * @return void 반환값 없음
+     */
+    private function mergeDeliveryClock(OrderOption $survivor, OrderOption $consumed): void
+    {
+        if ($survivor->option_status !== OrderStatusEnum::DELIVERED || $consumed->delivered_at === null) {
+            return;
+        }
+
+        if ($survivor->delivered_at === null || $consumed->delivered_at->gt($survivor->delivered_at)) {
+            $survivor->delivered_at = $consumed->delivered_at;
+            $survivor->auto_confirm_notified_at = $consumed->auto_confirm_notified_at;
+        }
+    }
+
+    /**
      * 주문 옵션에서 지정 수량을 **같은 상태의 새 행**으로 떼어 냅니다. (교환 후속 주문옵션 분할 — R10)
      *
      * 교환품을 이미 보낸 교환 행을 수량으로 쪼개면 그 행이 만든 후속 주문옵션도 같은 수량으로
@@ -490,6 +578,8 @@ class OrderOptionService
                 MileageRounding::fromOrderSnapshot($option->order?->mileage_policy_snapshot)
             );
             $this->orderOptionRepository->save($splitOption);
+            // 판매가 할인 사용 원장도 떼어 낸 수량만큼 새 행으로
+            $this->discountUsageRepository->splitOrderOption((int) $option->id, (int) $splitOption->id, $quantity, (int) $option->quantity);
 
             $originShipping = $this->orderShippingRepository->findFirstByOrderOptionId($option->id);
 
@@ -620,7 +710,7 @@ class OrderOptionService
             ],
             // 구매확정은 받은 것을 확인한 것이다(Q9) — 배송중에서 바로 확정해도 「배송 현황」 이 배송중에 남지 않게
             // 배송완료로 올리고 완료 시각은 확정 시각으로 남긴다. 이미 찍힌 완료 시각은 저장소가 덮지 않는다.
-            // 회원·비회원 구매확정(`OrderService::confirmOption()`)도 이 대응표를 쓴다.
+            // 고객·비회원·자동 구매확정(`PurchaseConfirmationService::confirm()`)도 이 대응표를 쓴다.
             OrderStatusEnum::DELIVERED, OrderStatusEnum::CONFIRMED => [
                 'shipping_status' => ShippingStatusEnum::DELIVERED->value,
                 'delivered_at' => now(),
@@ -942,10 +1032,10 @@ class OrderOptionService
      */
     private function captureAmounts(OrderOption $option): array
     {
-        return [
+        return self::saleDiscountAmounts($option) + [
             'subtotal_discount_amount' => $option->subtotal_discount_amount,
             'coupon_discount_amount' => $option->coupon_discount_amount,
-            // 상품·주문 쿠폰 몫 — 나누지 않으면 분할 행이 원래 줄의 몫 전부를 들고 간다
+            // 상품·주문 쿠폰 몫 — 나누지 않으면 분할 행이 원래 줄의 몫 전부를 들고 간다(거래명세서 줄 쿠폰 할인도 읽는다)
             'product_coupon_discount_amount' => $option->product_coupon_discount_amount,
             'order_coupon_discount_amount' => $option->order_coupon_discount_amount,
             'code_discount_amount' => $option->code_discount_amount,
@@ -980,6 +1070,23 @@ class OrderOptionService
     private function unitPriceWithAdditional(OrderOption $option): float
     {
         return (float) $option->unit_price + (float) ($option->additional_options_total ?? 0);
+    }
+
+    /**
+     * 판매가 할인·영세 칸과 그 다중 통화 칸을 읽습니다.
+     *
+     * @param  OrderOption  $option  주문상품
+     * @return array<string, mixed> 칸 => 값
+     */
+    private static function saleDiscountAmounts(OrderOption $option): array
+    {
+        $amounts = [];
+        foreach (self::SALE_DISCOUNT_COLUMNS as $column) {
+            $amounts[$column] = $option->{$column};
+            $amounts['mc_'.$column] = $option->{'mc_'.$column};
+        }
+
+        return $amounts;
     }
 
     /**
@@ -1030,6 +1137,12 @@ class OrderOptionService
         foreach ($mcFields as $field) {
             $splitOption->{$field} = $this->splitMcField($origAmounts[$field], $ratio);
         }
+
+        // 판매가 할인·영세 칸 — 수량 비율로 나눈다
+        foreach (self::SALE_DISCOUNT_COLUMNS as $column) {
+            $splitOption->{$column} = round((float) $origAmounts[$column] * $ratio, 2);
+            $splitOption->{'mc_'.$column} = $this->splitMcField($origAmounts['mc_'.$column], $ratio);
+        }
     }
 
     /**
@@ -1075,6 +1188,12 @@ class OrderOptionService
         foreach ($mcFields as $field) {
             $option->{$field} = $this->subtractMcField($origAmounts[$field], $splitOption->{$field});
         }
+
+        // 판매가 할인·영세 칸 — 남은 행 = 원본 − 분할
+        foreach (self::SALE_DISCOUNT_COLUMNS as $column) {
+            $option->{$column} = round((float) $origAmounts[$column] - (float) $splitOption->{$column}, 2);
+            $option->{'mc_'.$column} = $this->subtractMcField($origAmounts['mc_'.$column], $splitOption->{'mc_'.$column});
+        }
     }
 
     /**
@@ -1099,6 +1218,8 @@ class OrderOptionService
         // (S1-D6 — 실측: 환불 5건 중 4건이 신청상품 0행 → 회원 상세 「신청 상품이 없습니다.」 ·
         //  관리자 목록 신청상품 칸 `-`). 금액·상태는 신청서 헤더에 남아 어디에도 오류가 뜨지 않는다.
         $this->transferClaimOptions($consumed->id, $survivor->id);
+        // 판매가 할인 사용 원장도 생존 행으로 — 지워진 행 ID 에 남으면 반품·취소 때 풀리지 않는다
+        $this->discountUsageRepository->transferOrderOption((int) $consumed->id, (int) $survivor->id);
 
         // 2. 수량/금액 합산
         $amountFields = [
@@ -1137,6 +1258,14 @@ class OrderOptionService
         foreach ($mcFields as $field) {
             $survivor->{$field} = $this->sumMcField($survivor->{$field}, $consumed->{$field});
         }
+
+        // 판매가 할인·영세 칸 합산
+        foreach (self::SALE_DISCOUNT_COLUMNS as $column) {
+            $survivor->{$column} = round((float) $survivor->{$column} + (float) $consumed->{$column}, 2);
+            $survivor->{'mc_'.$column} = $this->sumMcField($survivor->{'mc_'.$column}, $consumed->{'mc_'.$column});
+        }
+
+        $this->mergeDeliveryClock($survivor, $consumed);
 
         $this->orderOptionRepository->save($survivor);
 
@@ -1417,7 +1546,7 @@ class OrderOptionService
         // 이 경로는 **부분취소가 누적되어 잔여 활성 옵션이 0 이 된** 경우다
         // (`syncParentOrderStatus`). 전체취소 확정 블록(`OrderCancellationService`)과는 **다른 입구**라,
         // 그쪽만 닫으면 미입금 주문이 부분취소 누적로 들어올 때 또 미수금이 남는다.
-        if ($newStatus === OrderStatusEnum::CANCELLED && (int) $order->total_due_amount > 0) {
+        if ($newStatus === OrderStatusEnum::CANCELLED && (float) $order->total_due_amount > 0) {
             $orderUpdate['total_due_amount'] = 0;
         }
 

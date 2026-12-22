@@ -16,6 +16,7 @@ test_files:
 axes:
   case:
     - views            # 세 형태
+    - sale_price       # 판매가 할인 가격·취소선
     - head             # 제목·더보기 조합
     - no_label         # 라벨 없음
     - empty            # 상품 0개·받는 중
@@ -34,6 +35,7 @@ exclusions:
 
 effects:
   - widget_draws_three_views              # 격자·가로 줄·목록
+  - widget_shows_sale_price               # 할인 후 가격과 취소선(모듈·템플릿 판본)
   - widget_head_toggles                   # 머리 줄
   - widget_head_off_when_unset            # 편집기에서 끄면 속성이 사라진다
   - widget_renders_nothing_without_label  # 방문자에게는 없음·편집기는 안내

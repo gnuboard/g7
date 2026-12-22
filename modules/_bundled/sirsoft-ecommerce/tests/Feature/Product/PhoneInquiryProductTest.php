@@ -26,6 +26,8 @@ use Modules\Sirsoft\Ecommerce\Models\ProductOption;
 use Modules\Sirsoft\Ecommerce\Models\ProductReview;
 use Modules\Sirsoft\Ecommerce\Models\ProductWishlist;
 use Modules\Sirsoft\Ecommerce\Models\ShippingPolicy;
+use Modules\Sirsoft\Ecommerce\Models\TimeSale;
+use Modules\Sirsoft\Ecommerce\Models\TimeSaleProduct;
 use Modules\Sirsoft\Ecommerce\Services\EcommerceSettingsService;
 use Modules\Sirsoft\Ecommerce\Tests\Feature\Checkout\PlacesCheckoutOrders;
 use Modules\Sirsoft\Ecommerce\Tests\Feature\Mileage\Concerns\BuildsMileagePolicyFixtures;
@@ -101,6 +103,28 @@ class PhoneInquiryProductTest extends ModuleTestCase
                 $this->assertNull($value, "{$surface}: {$key}");
             }
         });
+    }
+
+    /**
+     * 할인 배지의 1개 할인액도 가린다 — 기획전 화면의 할인율과 함께 쓰면 판매가가 나온다.
+     *
+     * @scenario case=price
+     *
+     * @effects phone_inquiry_price_absent_everywhere
+     *
+     * @return void 반환값 없음
+     */
+    public function test_badge_discount_amount_is_masked(): void
+    {
+        $sale = TimeSale::create(['name' => ['ko' => '특가', 'en' => 'Sale'], 'starts_at' => now()->subHour(), 'ends_at' => now()->addHour(), 'is_visible' => true, 'quota_mode' => 'none', 'sold_out_action' => 'end_sale']);
+        TimeSaleProduct::create(['time_sale_id' => $sale->id, 'product_id' => $this->product->id, 'sale_price' => 7000000]);
+
+        $data = $this->member()->getJson(self::API."/products/{$this->product->id}")->assertOk()->json('data');
+
+        $this->assertNotEmpty($data['sale_badges'], '배지 자체는 남는다');
+        $this->assertArrayHasKey('discount_amount', $data['sale_badges'][0]);
+        $this->assertNull($data['sale_badges'][0]['discount_amount']);
+        $this->assertStringNotContainsString('654321', json_encode($data));
     }
 
     /**

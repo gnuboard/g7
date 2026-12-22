@@ -73,6 +73,21 @@ function t(key: string): string {
 }
 
 /**
+ * 지금 등급으로 살 수 없는 장바구니 줄 id 목록
+ *
+ * 응답 줄의 `grade_restriction.purchasable === false` 인 줄이다. 이 줄은 체크가 막혀 있고 주문에서 빠지므로
+ * 선택 목록(`_local.selectedItems`)에 넣지 않는다.
+ *
+ * @returns 등급 제한 줄 id 목록 (장바구니 응답이 없으면 빈 배열)
+ */
+function gradeRestrictedCartItemIds(): number[] {
+  const items = getGlobalState().cartItems?.data?.items || [];
+  return items
+    .filter((item: any) => item?.grade_restriction?.purchasable === false)
+    .map((item: any) => item.id);
+}
+
+/**
  * 장바구니 데이터소스 재조회 헬퍼
  *
  * 선택된 상품 기준으로 계산 결과를 갱신합니다.
@@ -121,9 +136,10 @@ export function toggleCartItemSelectionHandler(
     newSelected = [...currentSelected, itemId];
   }
 
-  // 전체 선택 상태도 업데이트
+  // 전체 선택 상태도 업데이트 — 등급 제한 줄(V7)은 고를 수 없으므로 살 수 있는 줄을 모두 고르면 전체 선택이다
+  const restrictedIds = gradeRestrictedCartItemIds();
   const globalState = getGlobalState();
-  const allItems = globalState.cartItems?.data?.items || [];
+  const allItems = (globalState.cartItems?.data?.items || []).filter((item: any) => !restrictedIds.includes(item.id));
   const allSelected = allItems.length > 0 && newSelected.length === allItems.length;
 
   // 선택 개수는 selectedItems 에서 파생해 표시하므로 별도 카운터를 기록하지 않는다.
@@ -151,10 +167,12 @@ export function selectAllCartItemsHandler(
   _context?: any
 ): void {
   const { allItemIds, isSelected } = action?.params || {};
+  // 등급 제한 줄(V7 「주문에서 빠집니다」)은 고르지 않는다 — 넣으면 합계에 들어가고 [주문하기] 가 구매 불가로 막힌다
+  const restrictedIds = gradeRestrictedCartItemIds();
 
   // 선택 개수는 selectedItems 파생 (별도 카운터 미기록 — 공개 이슈 #92)
   setLocalState({
-    selectedItems: isSelected ? allItemIds : [],
+    selectedItems: isSelected ? (allItemIds || []).filter((id: number) => !restrictedIds.includes(id)) : [],
     allSelected: isSelected,
   });
 

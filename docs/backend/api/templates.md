@@ -76,6 +76,7 @@ _목록 응답: `data.data[]` 배열 항목의 필드 + `data.pagination`._
 | settings_route | string|null | `/admin/templates/sirsoft-admin_basic/settings` | 템플릿 환경설정 화면 주소 (`has_settings` 가 false 면 null) |
 | stuck_update | boolean | `false` | 업데이트가 도중에 멈춘 상태인지 — `updating` 으로 10분이 지났고 진행 중인 업데이트 잠금이 없으면 `true`. 관리자 카드가 「업데이트 멈춤」 표시와 「정리 후 다시 업데이트」 단추를 보일 때 쓴다 |
 | update_source | null | `null` | 업데이트 감지 출처 (github, bundled 등) |
+| unfinished_update | null | `null` | 이 서버에서 끝나지 않은 업데이트 (7.2.1) — 진행 기록이 남아 있으면 `started_at`·`from_version`·`to_version`, 없으면 null. 관리자 행이 「끝나지 않은 업데이트」 배지와 [다시 업데이트(강제)] 를 보일 때 쓴다 |
 | integrity_status | string\|null | `null` | 패키지 서명 검증 결과 (7.2.0) — `verified`·`unsigned`·`unverifiable`·`bundled` 중 하나. 7.2.0 이전 설치처럼 기록이 없으면 null. 상세 창 「패키지 서명」 배지가 읽는다 ([검증 상태](../../extension/package-signing.md#검증-상태)) |
 | integrity_key_id | string\|null | `null` | 서명한 키의 key_id (`{label}:{16 hex}`, `verified` 일 때만. 그 밖에는 null) |
 | latest_version | string | `1.0.4` | 감지된 최신 배포 버전 |
@@ -87,6 +88,7 @@ _목록 응답: `data.data[]` 배열 항목의 필드 + `data.pagination`._
 | deactivated_reason | null | `null` | 비활성화 사유: manual(사용자 수동) \| incompatible_core(코어 버전 호환성) \| null(active) |
 | deactivated_at | null | `null` | deactivated 일시 |
 | incompatible_required_version | null | `null` | 요구 코어 버전 미충족 시 필요한 버전 (호환되면 null) |
+| core_compatible | boolean | `true` | 설치본 manifest 의 코어 요구 버전(`g7_version`)을 지금 코어가 충족하는지 — 설치·활성 가드(`CoreVersionChecker`)와 같은 판정. false 면 화면이 설치 버튼과 켜기 스위치를 잠근다(누르면 422 `core_version_mismatch`) |
 | abilities | object | `{"can_install":true,"can_activate":true,"can_uninstall":t…` | 현재 사용자가 이 리소스에 수행 가능한 작업 불리언 맵 (can_update, can_delete 등 — 권한 맵 기반). `can_update_settings` 는 템플릿 환경설정 저장 권한(`core.templates.settings`) — 없으면 목록 「설정」 메뉴가 자물쇠·「읽기 전용」으로 보인다 |
 
 **응답 예시**
@@ -215,7 +217,7 @@ HTTP/1.1 200
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`core.templates.read`)이 없는 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 
 <!-- @generated:end -->
 
@@ -324,7 +326,7 @@ _단건 응답: `data` 객체의 필드._
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`core.templates.activate`)이 없는 경우 |
 | 409 | Conflict | 필요한 의존 모듈/플러그인이 충족되지 않은 경우 (`errors` 에 `warning`, `missing_modules`, `missing_plugins`, `template_type`, `current_active_identifier`, `message`) — 각 항목은 `{identifier, name, type, status, required_version, installed_version}` 이고 `status` 는 `not_installed`·`inactive`·`version_mismatch`(7.1.4 부터) 중 하나다. `template_type` 은 켜려던 템플릿의 타입(user\|admin), `current_active_identifier` 는 지금 켜져 있는 같은 타입 템플릿(없으면 null). `force=true` 로 우회 가능 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 | 409 | Conflict | 같은 템플릿에 다른 작업(설치·업데이트·활성화·비활성화·제거)이 진행 중인 경우 — `errors.operation_in_progress: true`, 메시지 `extensions.errors.operation_already_running` (7.1.5) |
 | 503 | Service Unavailable | 작업 잠금 저장소(캐시)를 쓸 수 없어 작업을 시작하지 않은 경우 — `errors.operation_lock_unavailable: true`, 메시지 `extensions.errors.operation_lock_unavailable`. 원본 오류(서버 경로 등)는 응답에 싣지 않는다 (7.1.5) |
 | 500 | Server Error | 활성화 처리 실패 (이미 활성 상태·미설치·코어 버전 비호환 등) |
@@ -394,7 +396,7 @@ _단건 응답: `data` 객체의 필드._
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`core.templates.install`)이 없는 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 | 500 | Server Error | 업데이트 확인 처리 실패 (GitHub API 호출 실패 등) |
 
 <!-- @generated:end -->
@@ -512,7 +514,7 @@ _단건 응답: `data` 객체의 필드 (TemplateResource)._
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`core.templates.activate`)이 없는 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 | 409 | Conflict | 같은 템플릿에 다른 작업(설치·업데이트·활성화·비활성화·제거)이 진행 중인 경우 — `errors.operation_in_progress: true`, 메시지 `extensions.errors.operation_already_running` (7.1.5) |
 | 503 | Service Unavailable | 작업 잠금 저장소(캐시)를 쓸 수 없어 작업을 시작하지 않은 경우 — `errors.operation_lock_unavailable: true`, 메시지 `extensions.errors.operation_lock_unavailable`. 원본 오류(서버 경로 등)는 응답에 싣지 않는다 (7.1.5) |
 | 500 | Server Error | 비활성화 처리 실패 (템플릿 미존재 등) |
@@ -928,7 +930,7 @@ _단건 응답: `data` 객체의 필드 (TemplateResource — 목록 응답 항�
 
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
-| attachment | path | string | 예 | — | 대상 attachment의 식별자 |
+| attachment | path | integer | 예 | — | 대상 attachment의 식별자 |
 
 **요청 예시**
 
@@ -960,7 +962,7 @@ _이 엔드포인트는 `data` 를 반환하지 않습니다 (`data`: `null`, �
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`core.templates.layouts.edit`)이 없는 경우 |
 | 404 | Not Found | path 파라미터에 해당하는 리소스가 없는 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 | 500 | Server Error | 첨부 파일 삭제 실패 (스토리지/DB 삭제 실패 — `첨부 파일 삭제에 실패했습니다.`) |
 
 <!-- @generated:end -->
@@ -1358,87 +1360,7 @@ HTTP/1.1 200
 ```json
 {
     "success": true,
-    "message": "template.fetch_success",
-    "data": {
-        "changelog": [
-            {
-                "version": "1.0.4",
-                "date": "2026-07-17",
-                "categories": [
-                    {
-                        "name": "Added",
-                        "items": [
-                            "회원 상세에 계정 잠금 상태 표시와 잠금 해제 버튼을 추가했습니다. 로그인 실패가 누적돼 잠긴 계정, 특히 무기한 잠긴 계정을 관리자가 이 화면에서 바로 풀 수 있습니다. (#81 @jiwonpapa 님께서 제보해주셨습니다.)",
-                            "환경설정 > 보안에 비밀번호 최소 길이·특수문자 필수 항목을 추가하고, 로그인 시도 제한 항목에 IP 단위 제한 계산 방식 안내를 덧붙였습니다. (#81 @jiwonpapa 님께서 제보해주셨습니다.)",
-                            "일반 설정에 에셋 파일 서빙 방식 항목을 추가했습니다. 정적 파일 최적화 규칙(nginx `location ~* \\.(js|css|json|...)$` 블록 등)이 확장자 주소를 가로채 화면이 뜨지 않을 때 확장자 없는 주소로 전환할 수 있습니다. \"자동 감지\" 버튼을 누르면 판정 결과가 항목 아래에 인라인으로 표시되며, 확장자를 가로채는 환경이면 원인이 … (생략)",
-                            "... (총 12건 중 3건 표시)"
-                        ]
-                    },
-                    {
-                        "name": "Changed",
-                        "items": [
-                            "SEO 설정의 \"지금 생성\" 버튼이 sitemap 생성을 예약하고 바로 응답합니다. 사이트 규모가 커도 화면이 멈추지 않으며, 생성 중에는 버튼이 비활성화되고 진행 상황이 화면에 표시됩니다.",
-                            "총 건수를 정확히 셀 수 없을 만큼 기록이 많은 관리자 목록에서도 페이지 이동 버튼이 사라지지 않습니다. 마지막 페이지로 바로 뛰는 버튼만 이때 감춰집니다.",
-                            "목록의 총 건수 정확도 표시를 사용하기 위해 이 템플릿은 이제 코어 7.0.6 이상이 필요합니다."
-                        ]
-                    },
-                    {
-                        "name": "Fixed",
-                        "items": [
-                            "활동 로그 목록에서 이전·다음 버튼이 모두 눌리지 않아 첫 페이지에 갇히던 문제를 수정했습니다.",
-                            "활동 로그의 총 건수가 끝까지 세지 못한 값인데도 정확한 숫자처럼 표시되던 문제를 수정했습니다. 이제 그 경우 「N건 이상」으로 표시되며, 글 번호도 「-」로 표시됩니다.",
-                            "모듈·플러그인·템플릿 관리 화면에서 '업데이트 확인'을 눌러 업데이트가 발견돼도 항상 \"모두 최신 상태입니다\"라고 안내되던 문제를 수정했습니다.",
-                            "... (총 28건 중 3건 표시)"
-                        ]
-                    },
-                    "... (총 5건 중 3건 표시)"
-                ]
-            },
-            {
-                "version": "1.0.3",
-                "date": "2026-07-14",
-                "categories": [
-                    {
-                        "name": "Fixed",
-                        "items": [
-                            "권한 관리 화면의 새로고침 버튼이 다른 관리자 화면의 새로고침 버튼과 모양이 달랐던 문제를 수정했습니다.",
-                            "환경설정 화면의 탭 줄과 게시판 설정 화면의 상단 고정 영역이 화면 여백과 어긋나 가로로 밀려 보일 수 있던 문제를 정리했습니다."
-                        ]
-                    }
-                ]
-            },
-            {
-                "version": "1.0.2",
-                "date": "2026-07-09",
-                "categories": [
-                    {
-                        "name": "Added",
-                        "items": [
-                            "환경설정 > 보안 화면에 \"내부 네트워크 주소 호출 허용\" 항목이 추가되었습니다. 예약 작업의 주소 호출이나 외부 API 연동에서 사내 서버 주소를 사용해야 할 때 켜면 됩니다. 기본값은 꺼짐입니다.",
-                            "레이아웃 편집기에서 관리자 기본 레이아웃을 편집할 때 \"모바일 메뉴 펼침\" 상태를 선택할 수 있습니다 — 모바일 메뉴 안의 언어·통화·배송국가 버튼을 캔버스에서 바로 편집할 수 있습니다."
-                        ]
-                    },
-                    {
-                        "name": "Changed",
-                        "items": [
-                            "모바일에서 언어·통화·배송국가 선택을 관리자 메뉴 안으로 옮기고, 사용자 화면과 동일하게 가로로 나열된 버튼 형태로 통일했습니다. 상단 헤더에는 테마 전환과 알림만 남습니다.",
-                            "모바일 메뉴 안의 언어와 통화·배송국가가 각각 접었다 펼치는 항목으로 바뀌어, 메뉴를 열었을 때 곧바로 관리자 메뉴가 보입니다. 접혀 있을 때도 현재 선택된 언어와 통화·배송국가가 표시되므로 펼치지 않아도 확인할 수 있으며, 두 항목은 서로 독립적으로 여닫힙니다."
-                        ]
-                    },
-                    {
-                        "name": "Fixed",
-                        "items": [
-                            "모바일에서 상단 헤더의 통화 선택 버튼이 화면 밖으로 잘려 보이던 문제를 수정했습니다. 화면이 좁을수록 심해져 320px 기기에서는 대부분이 가려졌습니다.",
-                            "관리자 메뉴에서 언어를 선택해도 언어가 바뀌지 않던 문제를 수정했습니다. 로그인·비밀번호 찾기·비밀번호 재설정 화면의 언어 선택도 함께 정리했습니다.",
-                            "좁은 화면에서 팝업 창이 화면 좌우에 빈틈 없이 붙어 보이던 문제를 수정했습니다 — 이제 양옆에 여백이 생깁니다.",
-                            "... (총 5건 중 3건 표시)"
-                        ]
-                    }
-                ]
-            },
-            "... (총 56건 중 3건 표시)"
-        ]
-    }
+    "...": "(2개 키 생략, 총 3개)"
 }
 ```
 
@@ -1449,7 +1371,7 @@ HTTP/1.1 200
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`core.templates.read`)이 없는 경우 |
 | 404 | Not Found | path 파라미터에 해당하는 리소스가 없는 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 
 <!-- @generated:end -->
 
@@ -1627,7 +1549,7 @@ HTTP/1.1 200
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`core.templates.layouts.edit`)이 없는 경우 |
 | 404 | Not Found | path 파라미터에 해당하는 리소스가 없는 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 
 <!-- @generated:end -->
 
@@ -1716,7 +1638,7 @@ HTTP/1.1 200
 
 
 
-**설명** <!-- TODO: 이 엔드포인트의 용도·주의사항·예시 시나리오를 작성하세요 -->
+**설명** `GET /api/admin/templates/{identifier}/editor/broadcast-catalog.json` 의 확장자 없는 별칭입니다 — 같은 컨트롤러·권한·응답입니다. 웹서버의 정적 파일 블록이 `.json`·`.css` 로 끝나는 주소를 가로채 PHP 에 닿지 못하는 환경(설정 `general.asset_url_mode` = `extensionless`)에서 이 주소를 씁니다(`DualExtensionRoute` 이중 등록). 동작·주의사항은 `GET /api/admin/templates/{identifier}/editor/broadcast-catalog.json` 항목을 따릅니다.
 
 
 ### GET /api/admin/templates/{identifier}/editor/broadcast-catalog.json
@@ -1778,7 +1700,7 @@ HTTP/1.1 200
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`core.templates.layouts.edit`)이 없는 경우 |
 | 404 | Not Found | path 파라미터에 해당하는 리소스가 없는 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 
 <!-- @generated:end -->
 
@@ -1833,7 +1755,7 @@ Content-Type: text/css; charset=UTF-8
 <!-- @generated:end -->
 
 
-**설명** <!-- TODO: 이 엔드포인트의 용도·주의사항·예시 시나리오를 작성하세요 -->
+**설명** `GET /api/admin/templates/{identifier}/editor/component-styles.css` 의 확장자 없는 별칭입니다 — 같은 컨트롤러·권한·응답입니다. 웹서버의 정적 파일 블록이 `.json`·`.css` 로 끝나는 주소를 가로채 PHP 에 닿지 못하는 환경(설정 `general.asset_url_mode` = `extensionless`)에서 이 주소를 씁니다(`DualExtensionRoute` 이중 등록). 동작·주의사항은 `GET /api/admin/templates/{identifier}/editor/component-styles.css` 항목을 따릅니다.
 
 
 ### GET /api/admin/templates/{identifier}/editor/component-styles.css
@@ -1885,7 +1807,7 @@ Content-Type: text/css; charset=UTF-8
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`core.templates.layouts.edit`)이 없는 경우 |
 | 404 | Not Found | path 파라미터에 해당하는 리소스가 없는 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 
 <!-- @generated:end -->
 
@@ -1957,7 +1879,7 @@ HTTP/1.1 200
 
 
 
-**설명** <!-- TODO: 이 엔드포인트의 용도·주의사항·예시 시나리오를 작성하세요 -->
+**설명** `GET /api/admin/templates/{identifier}/editor/components.json` 의 확장자 없는 별칭입니다 — 같은 컨트롤러·권한·응답입니다. 웹서버의 정적 파일 블록이 `.json`·`.css` 로 끝나는 주소를 가로채 PHP 에 닿지 못하는 환경(설정 `general.asset_url_mode` = `extensionless`)에서 이 주소를 씁니다(`DualExtensionRoute` 이중 등록). 동작·주의사항은 `GET /api/admin/templates/{identifier}/editor/components.json` 항목을 따릅니다.
 
 
 ### GET /api/admin/templates/{identifier}/editor/components.json
@@ -2018,7 +1940,7 @@ HTTP/1.1 200
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`core.templates.layouts.edit`)이 없는 경우 |
 | 404 | Not Found | path 파라미터에 해당하는 리소스가 없는 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 
 <!-- @generated:end -->
 
@@ -2234,7 +2156,7 @@ HTTP/1.1 200
 
 
 
-**설명** <!-- TODO: 이 엔드포인트의 용도·주의사항·예시 시나리오를 작성하세요 -->
+**설명** `GET /api/admin/templates/{identifier}/editor/editor-spec.json` 의 확장자 없는 별칭입니다 — 같은 컨트롤러·권한·응답입니다. 웹서버의 정적 파일 블록이 `.json`·`.css` 로 끝나는 주소를 가로채 PHP 에 닿지 못하는 환경(설정 `general.asset_url_mode` = `extensionless`)에서 이 주소를 씁니다(`DualExtensionRoute` 이중 등록). 동작·주의사항은 `GET /api/admin/templates/{identifier}/editor/editor-spec.json` 항목을 따릅니다.
 
 
 ### GET /api/admin/templates/{identifier}/editor/editor-spec.json
@@ -94120,13 +94042,13 @@ HTTP/1.1 200
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`core.templates.layouts.edit`)이 없는 경우 |
 | 404 | Not Found | path 파라미터에 해당하는 리소스가 없는 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 
 <!-- @generated:end -->
 
 
 
-**설명** <!-- TODO: 이 엔드포인트의 용도·주의사항·예시 시나리오를 작성하세요 -->
+**설명** `GET /api/admin/templates/{identifier}/editor/lang/{locale}.json` 의 확장자 없는 별칭입니다 — 같은 컨트롤러·권한·응답입니다. 웹서버의 정적 파일 블록이 `.json`·`.css` 로 끝나는 주소를 가로채 PHP 에 닿지 못하는 환경(설정 `general.asset_url_mode` = `extensionless`)에서 이 주소를 씁니다(`DualExtensionRoute` 이중 등록). 동작·주의사항은 `GET /api/admin/templates/{identifier}/editor/lang/{locale}.json` 항목을 따릅니다.
 
 
 ### GET /api/admin/templates/{identifier}/editor/lang/{locale}.json
@@ -94181,7 +94103,7 @@ _단건 응답: `data` 는 템플릿 `lang/{locale}.json` 의 내용을 그대�
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`core.templates.layouts.edit`)이 없는 경우 |
 | 404 | Not Found | path 파라미터에 해당하는 리소스가 없는 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 
 <!-- @generated:end -->
 
@@ -94269,7 +94191,7 @@ HTTP/1.1 200
 
 
 
-**설명** <!-- TODO: 이 엔드포인트의 용도·주의사항·예시 시나리오를 작성하세요 -->
+**설명** `GET /api/admin/templates/{identifier}/editor/permission-candidates.json` 의 확장자 없는 별칭입니다 — 같은 컨트롤러·권한·응답입니다. 웹서버의 정적 파일 블록이 `.json`·`.css` 로 끝나는 주소를 가로채 PHP 에 닿지 못하는 환경(설정 `general.asset_url_mode` = `extensionless`)에서 이 주소를 씁니다(`DualExtensionRoute` 이중 등록). 동작·주의사항은 `GET /api/admin/templates/{identifier}/editor/permission-candidates.json` 항목을 따릅니다.
 
 
 ### GET /api/admin/templates/{identifier}/editor/permission-candidates.json
@@ -94328,7 +94250,7 @@ HTTP/1.1 200
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`core.templates.layouts.edit`)이 없는 경우 |
 | 404 | Not Found | path 파라미터에 해당하는 리소스가 없는 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 
 <!-- @generated:end -->
 
@@ -94496,7 +94418,7 @@ HTTP/1.1 200
 
 
 
-**설명** <!-- TODO: 이 엔드포인트의 용도·주의사항·예시 시나리오를 작성하세요 -->
+**설명** `GET /api/admin/templates/{identifier}/editor/routes.json` 의 확장자 없는 별칭입니다 — 같은 컨트롤러·권한·응답입니다. 웹서버의 정적 파일 블록이 `.json`·`.css` 로 끝나는 주소를 가로채 PHP 에 닿지 못하는 환경(설정 `general.asset_url_mode` = `extensionless`)에서 이 주소를 씁니다(`DualExtensionRoute` 이중 등록). 동작·주의사항은 `GET /api/admin/templates/{identifier}/editor/routes.json` 항목을 따릅니다.
 
 
 ### GET /api/admin/templates/{identifier}/editor/routes.json
@@ -94565,7 +94487,7 @@ HTTP/1.1 200
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`core.templates.layouts.edit`)이 없는 경우 |
 | 404 | Not Found | path 파라미터에 해당하는 리소스가 없는 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 
 <!-- @generated:end -->
 
@@ -94660,7 +94582,7 @@ _단건 응답: `data` 객체의 필드._
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`core.templates.layouts.edit`)이 없는 경우 |
 | 404 | Not Found | path 파라미터에 해당하는 리소스가 없는 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 
 <!-- @generated:end -->
 
@@ -94703,7 +94625,7 @@ _단건 응답: `data` 객체의 필드._
 | identifier | string | `sirsoft-admin_basic` | 템플릿 고유 식별자 (vendor-name 형식, 예: sirsoft-admin_basic) |
 | page_types | array | `[{"value":"boards","owner":{"type":"module","id":"sirsoft…` | SEO 템플릿 키로 사용 가능한 페이지 유형 목록 |
 | toggle_settings | array | `[{"ref":"$module_settings:sirsoft-board:seo.seo_boards","…` | 토글 가능한 설정 항목 목록 |
-| vars | array | `[]` | SEO 변수 선언 맵 (데이터 소스 값의 표현식 매핑) |
+| vars | object[] | `[{"name":"site_name","source":"core_setting","owner":{"type":"module","id":"sirsoft-board"}}]` | 유효 SEO 변수 후보 목록 — 레이아웃이 선언한 확장들의 `seoVariables()` 중 공통(`_common`)과 고른 `page_type` 변수의 합집합(이름이 겹치면 먼저 나온 것). 원소 `name`·`source`·`owner{type, id}`·`required`(필수일 때만). 선언한 확장이 없으면 빈 배열 |
 | extensions | array | `[{"type":"module","id":"sirsoft-board","label":"게시판"},{"t…` | SEO 변수를 제공하는 확장 목록 (각 원소 type/id/label — 레이아웃 meta.seo.extensions 에 선언 가능한 후보) |
 
 **응답 예시**
@@ -94907,14 +94829,14 @@ HTTP/1.1 200
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`core.templates.layouts.edit`)이 없는 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 | 404 | Not Found | path 파라미터에 해당하는 리소스가 없는 경우 |
 
 <!-- @generated:end -->
 
 
 
-**설명** <!-- TODO: 이 엔드포인트의 용도·주의사항·예시 시나리오를 작성하세요 -->
+**설명** `GET /api/admin/templates/{identifier}/editor/seo-candidates.json` 의 확장자 없는 별칭입니다 — 같은 컨트롤러·권한·응답입니다. 웹서버의 정적 파일 블록이 `.json`·`.css` 로 끝나는 주소를 가로채 PHP 에 닿지 못하는 환경(설정 `general.asset_url_mode` = `extensionless`)에서 이 주소를 씁니다(`DualExtensionRoute` 이중 등록). 동작·주의사항은 `GET /api/admin/templates/{identifier}/editor/seo-candidates.json` 항목을 따릅니다.
 
 
 ### GET /api/admin/templates/{identifier}/editor/seo-candidates.json
@@ -94981,7 +94903,7 @@ HTTP/1.1 200
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`core.templates.layouts.edit`)이 없는 경우 |
 | 404 | Not Found | path 파라미터에 해당하는 리소스가 없는 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 
 <!-- @generated:end -->
 
@@ -95126,7 +95048,7 @@ _단건 응답: `data` 객체의 필드._
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`core.templates.layouts.edit`)이 없는 경우 |
 | 404 | Not Found | path 파라미터에 해당하는 리소스가 없는 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 
 <!-- @generated:end -->
 
@@ -95160,8 +95082,6 @@ Authorization: Bearer {YOUR_TOKEN}
 ```
 
 **응답 필드** (`data` 내부)
-
-
 
 _목록 응답: `data` 는 첨부 항목 배열입니다 (페이지네이션 없음). 첨부가 없으면 빈 배열._
 
@@ -95198,7 +95118,7 @@ HTTP/1.1 200
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`core.templates.layouts.edit`)이 없는 경우 |
 | 404 | Not Found | path 파라미터에 해당하는 리소스가 없는 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 
 <!-- @generated:end -->
 
@@ -95347,7 +95267,7 @@ HTTP/1.1 200
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`core.templates.read`)이 없는 경우 |
 | 404 | Not Found | path 파라미터에 해당하는 리소스가 없는 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 
 <!-- @generated:end -->
 
@@ -95475,7 +95395,7 @@ _단건 응답: `data` 객체의 필드 (TemplateResource::toDetailArray + `lang
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`core.templates.read`)이 없는 경우 |
 | 404 | Not Found | 해당 식별자의 템플릿이 없는 경우 (`템플릿을 찾을 수 없습니다.`) |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 | 500 | Server Error | 템플릿 정보 조회 처리 실패 |
 
 <!-- @generated:end -->
@@ -95524,6 +95444,7 @@ _단건 응답: 템플릿 환경설정 화면이 읽는 값과 칸 서술._
 | effective_favicon | object | `{"source": "bundled", "url": "…"}` | 이 템플릿이 켜져 있을 때 실제로 쓰일 파비콘 계층(`template`·`core`·`custom_ico`·`bundled`)과 첫 링크 주소 |
 | abilities.can_update | boolean | `true` | 저장 권한(`core.templates.settings`) 보유 여부 — false 면 화면이 읽기 전용 |
 | abilities.can_reset | boolean | `true` | 기본값으로 되돌리기 가능 여부 — 저장 권한과 같다 |
+| abilities | object | `{"can_update":true,"can_reset":true}` | 현재 사용자가 이 리소스에 수행 가능한 작업 불리언 맵 (can_update, can_delete 등 — 권한 맵 기반) |
 
 **응답 예시**
 
@@ -95636,6 +95557,8 @@ _단건 응답: 템플릿 환경설정 화면이 읽는 값과 칸 서술._
 | identifier | path | string | 예 | — | 대상 템플릿 식별자 |
 | {섹션}.{칸} | body | 선언 타입 | 선언의 `required` | 선언의 `options`·`min`·`max` 등 | 보낸 섹션만 저장되고 보내지 않은 섹션·칸은 저장값을 유지한다. 첨부·이미지 칸은 첨부 ID 배열(첨부 객체 배열도 받아 ID 로 바꾼다), 언어별 문구 칸은 `{"ko": "…", "en": "…"}`, 목록 칸은 행 객체 배열, 링크 칸은 `/` 로 시작하는 경로 또는 http·https 주소 |
 
+> 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`core.template_settings.update_validation_rules`).
+
 **요청 예시**
 
 ```http
@@ -95652,6 +95575,55 @@ Authorization: Bearer {YOUR_TOKEN}
 
 _단건 응답: 저장 후 다시 조회한 값 — 조회 응답과 같은 모양(`identifier`·`name`·`type`·`status`·`is_active`·`settings`·`sections`·`locales`·`effective_favicon`·`abilities`)._
 
+**응답 예시**
+
+```http
+HTTP/1.1 200
+```
+
+```json
+{
+    "success": true,
+    "message": "템플릿 설정을 저장했습니다.",
+    "data": {
+        "identifier": "sirsoft-admin_basic",
+        "name": "Admin Basic",
+        "type": "admin",
+        "status": "active",
+        "is_active": true,
+        "settings": {
+            "branding": {
+                "favicon": [],
+                "accent": "green",
+                "color_scheme_default": "dark",
+                "logo": [],
+                "favicon_url": null,
+                "logo_url": null
+            }
+        },
+        "sections": [
+            {
+                "key": "branding",
+                "label": "브랜딩",
+                "fields": ["…"]
+            }
+        ],
+        "locales": {
+            "available": ["ko", "en"],
+            "default": "ko"
+        },
+        "effective_favicon": {
+            "source": "bundled",
+            "url": "/assets/core/favicon/favicon.ico?v=1700000000"
+        },
+        "abilities": {
+            "can_update": true,
+            "can_reset": true
+        }
+    }
+}
+```
+
 **에러 응답**
 
 | 상태코드 | 의미 | 발생 조건 |
@@ -95661,6 +95633,7 @@ _단건 응답: 저장 후 다시 조회한 값 — 조회 응답과 같은 모�
 | 404 | Not Found | 설치되지 않았거나 설정 선언이 없는 템플릿 (`templates.settings.not_found`) |
 | 422 | Unprocessable Entity | 선언 검증 실패 — 칸 종류·범위·선택지, 링크 칸의 `javascript:`·`data:` 주소, 목록 칸 최대 행 수(`max_items`), 첨부·이미지 칸은 그 칸 컬렉션에 실재하는 ID 만(이미지 칸은 이미지 형식만)·최대 개수(`max_files`). 오류 키는 `{섹션}.{칸}` |
 | 500 | Server Error | 설정 파일 쓰기 실패 (`templates.settings.update_failed`) |
+
 <!-- @generated:end -->
 
 **설명** 템플릿 환경설정을 저장합니다. 검증 규칙은 선언의 칸 종류(`string`·`text`·`integer`·`boolean`·`enum`·`url`·`link`·`email`·`color`·`multilingual`·`list`·`attachments`·`image`·`menu`)에서 만들어지고, 확장은 필터 훅 `core.template_settings.update_validation_rules` 로 규칙을 더할 수 있습니다. 검증을 통과한 선언 칸만 섹션 파일에 병합 저장하며 계산 키(`{칸}_url`)·`abilities` 는 저장하지 않고, 비밀값(`sensitive`)은 암호화해 저장합니다(가린 값 그대로 보내면 기존 값 유지). 첨부 칸에서 빠진 첨부는 **저장이 성공한 뒤** 파일까지 파기합니다. 저장 훅은 `core.template_settings.before_save` → `filter_save_data` → `after_save` 순이며, 저장 뒤 검색엔진용 화면 캐시를 비우고 활동 로그(`template_settings.save`)를 남깁니다. 탭 아이콘(파비콘)·`<html>` 표준 속성은 다음 화면 로드부터 바뀝니다.
@@ -95680,6 +95653,8 @@ _단건 응답: 저장 후 다시 조회한 값 — 조회 응답과 같은 모�
 | identifier | path | string | 예 | — | 대상 템플릿 식별자 |
 | section | body | string | 아니오 | 선언된 섹션 키 | 되돌릴 섹션 하나 — 없으면 전체 |
 
+> 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`core.template_settings.reset_validation_rules`).
+
 **요청 예시**
 
 ```http
@@ -95696,6 +95671,55 @@ Authorization: Bearer {YOUR_TOKEN}
 
 _단건 응답: 되돌린 뒤 다시 조회한 값 — 조회 응답과 같은 모양._
 
+**응답 예시**
+
+```http
+HTTP/1.1 200
+```
+
+```json
+{
+    "success": true,
+    "message": "템플릿 설정을 기본값으로 되돌렸습니다.",
+    "data": {
+        "identifier": "sirsoft-admin_basic",
+        "name": "Admin Basic",
+        "type": "admin",
+        "status": "active",
+        "is_active": true,
+        "settings": {
+            "branding": {
+                "favicon": [],
+                "accent": "blue",
+                "color_scheme_default": "system",
+                "logo": [],
+                "favicon_url": null,
+                "logo_url": null
+            }
+        },
+        "sections": [
+            {
+                "key": "branding",
+                "label": "브랜딩",
+                "fields": ["…"]
+            }
+        ],
+        "locales": {
+            "available": ["ko", "en"],
+            "default": "ko"
+        },
+        "effective_favicon": {
+            "source": "bundled",
+            "url": "/assets/core/favicon/favicon.ico?v=1700000000"
+        },
+        "abilities": {
+            "can_update": true,
+            "can_reset": true
+        }
+    }
+}
+```
+
 **에러 응답**
 
 | 상태코드 | 의미 | 발생 조건 |
@@ -95705,6 +95729,7 @@ _단건 응답: 되돌린 뒤 다시 조회한 값 — 조회 응답과 같은 �
 | 404 | Not Found | 설치되지 않았거나 설정 선언이 없는 템플릿 (`templates.settings.not_found`) |
 | 422 | Unprocessable Entity | `section` 이 선언에 없는 섹션 |
 | 500 | Server Error | 설정 파일 삭제 실패 (`templates.settings.reset_failed`) |
+
 <!-- @generated:end -->
 
 **설명** 템플릿 환경설정을 선언 기본값으로 되돌립니다. 그 섹션(또는 전체)의 저장 파일을 지우고 그 섹션 첨부 칸의 첨부를 파일까지 파기한 뒤 설정 미러·버전을 갱신합니다. 훅은 `core.template_settings.before_reset` → `after_reset`(+ 필터 `reset_validation_rules`)이며, 검색엔진용 화면 캐시를 비우고 활동 로그(`template_settings.reset`)를 남깁니다. 관리자 화면의 「기본값으로」 단추는 본문 없이(전체) 부릅니다.
@@ -95736,10 +95761,42 @@ _단건 응답: 템플릿이 직접 쓴 설정 화면 레이아웃 JSON(sanitize
 
 | 필드 | 타입 | 실측 예시값 | 용도/설명 |
 | --- | --- | --- | --- |
+| comment | string | `sirsoft-admin_basic 템플릿 설정 화면. 이 템플릿이…` | 레이아웃 문서 루트 설명 주석 — 편집기·개발자용이며 런타임 렌더러는 읽지 않는다 |
+| version | string | `1.0.0` | 템플릿 버전 (예: 1.0.0) |
 | layout_name | string | `template_settings` | 레이아웃 이름 |
 | extends | string | `_admin_base` | 상속하는 베이스 레이아웃 |
+| meta | object | `{"leave_guard":"{{_local.hasChanges === true}}","title":"…` | 메타 정보 객체 (title/description/seo 등) |
 | data_sources | array | `[{"id": "template_settings", …}]` | 설정 조회 데이터소스 |
+| computed | object | `{"isReadOnly":"{{template_settings?.data?.abilities?.can_…` | 레이아웃 계산값 맵 — `isReadOnly`(저장 권한 `abilities.can_update` 가 없으면 읽기 전용)·`activeSection`(지금 탭의 섹션 키, 없으면 첫 섹션) |
+| permissions | array | `["core.templates.read"]` | 권한 목록 (각 원소 id/identifier/name — permissions 관계 또는 역할 경유 파생) |
+| init_actions | array | `[{"handler":"setState","params":{"target":"local","active…` | 레이아웃 로드 때 실행하는 초기화 액션 배열 — 주소의 `?tab=` 값을 `_local.activeTab` 에 세운다 |
 | slots | object | `{"content": [...]}` | 화면 본문 |
+
+**응답 예시**
+
+<!-- @probed -->
+
+```http
+HTTP/1.1 200
+```
+
+```json
+{
+    "success": true,
+    "message": "성공적으로 처리되었습니다.",
+    "data": {
+        "comment": "sirsoft-admin_basic 템플릿 설정 화면. 이 템플릿이 공급한다 — 코어가 켜진 관리자 템플릿마다 `sirsoft-admin_basic.template_settings` 로\n     교차 등록하고 `/admin/templates/sirsoft-admin_basic/settings` 라우트를 만든다. 켜진 관리자 템플릿은 `layouts/overrides/sirsoft-admin_basic/template_settings.g7.html`\n     로 이 화면을, 부품 `overrides`(target `sirsoft-admin_basic`)로 화면 부품을 덮어쓸 수 있다.\n     화면은 이 템플릿 설정 묶음 부품(`sirsoft-admin_basic.TemplateSettingsScreen`) … (생략)",
+        "version": "1.0.0",
+        "layout_name": "template_settings",
+        "extends": "_admin_base",
+        "meta": {
+            "leave_guard": "{{_local.hasChanges === true}}",
+            "title": "$t:core.template_settings.page_title_short"
+        },
+        "...": "(5개 키 생략, 총 10개)"
+    }
+}
+```
 
 **에러 응답**
 
@@ -95761,6 +95818,72 @@ _단건 응답: 템플릿이 직접 쓴 설정 화면 레이아웃 JSON(sanitize
 > 싣습니다. 번들 템플릿의 설정 CSS 는 빌드 후처리로 화면 뿌리 클래스(`.{식별자}-settings`) 안에 가둬집니다.
 
 ### GET /api/admin/templates/{identifier}/settings/lang/{locale}
+<!-- @generated:start:api.admin.templates.settings.lang.extensionless -->
+- **라우트명**: `api.admin.templates.settings.lang.extensionless`
+- **컨트롤러**: `App\Http\Controllers\Api\Admin\TemplateSettingsController@language`
+- **인증/권한**: `auth:sanctum` + `permission:core.templates.read`
+
+**요청 파라미터**
+
+| 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
+| --- | --- | --- | --- | --- | --- |
+| identifier | path | string | 예 | 영숫자·`_`·`-`·`.` (최대 100자, `..` 불가) | 설정 화면을 공급하는 템플릿 식별자. 꺼진 템플릿도 받는다 |
+| locale | path | string | 예 | BCP 47 (`ko`·`en`·`ja`·`zh-Hant`·`es-419` 등 — 언어팩 설치 규칙과 같다) | 로케일 |
+
+**요청 예시**
+
+```http
+GET /api/admin/templates/{identifier}/settings/lang/{locale} HTTP/1.1
+Host: api.example.com
+Accept: application/json
+Authorization: Bearer {YOUR_TOKEN}
+```
+
+**응답 필드** (`data` 내부)
+
+| 필드 | 타입 | 실측 예시값 | 용도/설명 |
+| --- | --- | --- | --- |
+| {식별자} | object | `{"settings":{"screen":{"choose_file":"파일 고르기"}}}` | 그 템플릿이 공급한 설정 화면 문구. 부품 매니페스트(`components.settings.json`)의 `lang` 이 밝힌 묶음만 담는다(선언이 없으면 `settings`). 그 템플릿 언어팩 오버레이가 반영된 값이다. 설정 화면을 공급하지 않는 템플릿은 `data` 가 빈 객체 |
+
+**응답 예시**
+
+```http
+HTTP/1.1 200
+```
+
+```json
+{
+    "success": true,
+    "message": "성공적으로 처리되었습니다.",
+    "data": {
+        "sirsoft-admin_basic": {
+            "settings": {
+                "sections": {
+                    "branding": {
+                        "label": "브랜딩",
+                        "hint": "관리자 화면의 아이콘·색·로고. 비운 칸은 환경설정 값(없으면 기본값)을 씁니다."
+                    }
+                },
+                "favicon": {
+                    "label": "파비콘",
+                    "hint": "이 템플릿이 켜져 있을 때 관리자 화면 브라우저 탭에 표시되는 아이콘입니다."
+                },
+                "...": "(이하 칸별 문구 생략)"
+            }
+        }
+    }
+}
+```
+
+**에러 응답**
+
+| 상태코드 | 의미 | 발생 조건 |
+| --- | --- | --- |
+| 401 | Unauthenticated | 비인증 |
+| 403 | Forbidden | `core.templates.read` 권한 없음 |
+| 404 | Not Found | 설치되지 않은 템플릿, 또는 설치·업데이트·삭제 진행 중 상태(`installing`·`updating`·`uninstalling`·`uninstalled`) — 응답이 그 템플릿을 `active`·`inactive` 중 하나로 볼 수 있을 때만 내준다 |
+
+<!-- @generated:end -->
 
 - **라우트명**: `api.admin.templates.settings.lang` (확장자 없는 형태 `…settings.lang.extensionless`)
 - **컨트롤러**: `App\Http\Controllers\Api\Admin\TemplateSettingsController@language`
@@ -96029,7 +96152,7 @@ _목록 응답: `data` 는 커스텀 다국어 키 배열입니다 (페이지네
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`core.templates.layouts.edit`)이 없는 경우 |
 | 404 | Not Found | 대상 템플릿이 존재하지 않는 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 
 <!-- @generated:end -->
 
@@ -96116,7 +96239,7 @@ _단건 응답: `data` 객체의 필드 (생성된 커스텀 다국어 키, HTTP
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`core.templates.layouts.edit`)이 없는 경우 |
 | 404 | Not Found | 대상 템플릿이 존재하지 않는 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 | 500 | Server Error | 키 생성 트랜잭션 실패 |
 
 <!-- @generated:end -->
@@ -96137,7 +96260,7 @@ _단건 응답: `data` 객체의 필드 (생성된 커스텀 다국어 키, HTTP
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
 | templateName | path | string | 예 | — | 대상 template의 이름 (식별자) |
-| id | path | string | 예 | — | 대상 리소스의 식별자 |
+| id | path | integer | 예 | — | 대상 리소스의 식별자 |
 
 **요청 예시**
 
@@ -96169,7 +96292,7 @@ _이 엔드포인트는 `data` 를 반환하지 않습니다 (`data`: `null`, �
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`core.templates.layouts.edit`)이 없는 경우 |
 | 404 | Not Found | 대상 템플릿이 없거나, 해당 키가 없거나, 그 키가 경로의 템플릿 소속이 아닌 경우 (교차 템플릿 삭제 차단) |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 | 500 | Server Error | 삭제 트랜잭션 실패 |
 
 <!-- @generated:end -->
@@ -96189,7 +96312,7 @@ _이 엔드포인트는 `data` 를 반환하지 않습니다 (`data`: `null`, �
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
 | templateName | path | string | 예 | — | 대상 template의 이름 (식별자) |
-| id | path | string | 예 | — | 대상 리소스의 식별자 |
+| id | path | integer | 예 | — | 대상 리소스의 식별자 |
 | values | body | array | 예 | — | 값 배열 |
 | expected_lock_version | body | integer | 예 | min 0 | 낙관적 잠금 버전 (동시 편집 충돌 감지) |
 
@@ -96259,7 +96382,7 @@ _단건 응답: `data` 객체의 필드 (수정된 커스텀 다국어 키)._
 | 403 | Forbidden | 요구 권한(`core.templates.layouts.edit`)이 없는 경우 |
 | 404 | Not Found | 대상 템플릿이 없거나, 해당 키가 없거나, 그 키가 경로의 템플릿 소속이 아닌 경우 |
 | 409 | Conflict | 낙관적 잠금 충돌 — 다른 사용자가 먼저 수정 (`errors`: `error=concurrent_modification`, `current_version`, `your_version`, `resource`) |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 | 500 | Server Error | 수정 트랜잭션 실패 |
 
 <!-- @generated:end -->
@@ -96388,7 +96511,7 @@ _단건 응답: `data` 객체의 필드._
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`core.templates.install`)이 없는 경우 |
 | 404 | Not Found | path 파라미터에 해당하는 리소스가 없는 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 | 500 | Server Error | 대상 템플릿을 찾을 수 없거나 프리뷰 구성 실패 |
 
 <!-- @generated:end -->
@@ -96504,7 +96627,7 @@ _목록 응답: `data` 는 출처(모듈/플러그인)별 그룹 배열입니다
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`core.templates.read`)이 없는 경우 |
 | 404 | Not Found | 대상 템플릿이 존재하지 않는 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 
 <!-- @generated:end -->
 
@@ -96524,7 +96647,7 @@ _목록 응답: `data` 는 출처(모듈/플러그인)별 그룹 배열입니다
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
 | templateName | path | string | 예 | — | 대상 template의 이름 (식별자) |
-| extensionId | path | string | 예 | — | 대상 extension의 식별자 |
+| extensionId | path | integer | 예 | — | 대상 extension의 식별자 |
 | with_markup | query | boolean | 아니오 | `1` | 코드 편집기 HTML 탭용 — `content` 를 `.g7.html` 로 역변환한 `content_markup`·`markup_escapes`·`markup_warnings`·`markup_compile_error` 를 함께 싣는다 |
 
 **요청 예시**
@@ -96608,7 +96731,7 @@ _단건 응답: `data` 객체의 필드 (LayoutExtensionResource + `host_layouts
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`core.templates.read`)이 없는 경우 |
 | 404 | Not Found | 템플릿/확장이 없거나, 확장이 경로의 템플릿 소속이 아닌 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 
 <!-- @generated:end -->
 
@@ -96628,7 +96751,7 @@ _단건 응답: `data` 객체의 필드 (LayoutExtensionResource + `host_layouts
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
 | templateName | path | string | 예 | — | 대상 template의 이름 (식별자) |
-| extensionId | path | string | 예 | — | 대상 extension의 식별자 |
+| extensionId | path | integer | 예 | — | 대상 extension의 식별자 |
 | expected_lock_version | body | integer | 예 | min 0 | 낙관적 잠금 버전 (동시 편집 충돌 감지) |
 | format | body | string | 아니오 | `json`, `markup` | 본문 형식. `markup` 이면 `content` 는 `.g7.html` 문자열이고 서버가 검증 전에 프로덕션 컴파일해 JSON 으로 바꾼다 (기본 `json`) |
 | content | body | array | 예 | — | 본문 내용 (`format=markup` 이면 `.g7.html` 문자열) |
@@ -96730,7 +96853,7 @@ _단건 응답: `data` 객체의 필드 (수정된 LayoutExtensionResource)._
 | 403 | Forbidden | 요구 권한(`core.templates.layouts.edit`)이 없는 경우 |
 | 404 | Not Found | 템플릿/확장이 없거나, 확장이 경로의 템플릿 소속이 아닌 경우 |
 | 409 | Conflict | 낙관적 잠금 충돌 — 다른 사용자가 먼저 수정 (`errors`: `error=concurrent_modification`, `current_version`, `your_version`, `resource`) |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 | 500 | Server Error | 저장 트랜잭션 실패 |
 
 <!-- @generated:end -->
@@ -96751,7 +96874,7 @@ _단건 응답: `data` 객체의 필드 (수정된 LayoutExtensionResource)._
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
 | templateName | path | string | 예 | — | 대상 template의 이름 (식별자) |
-| extensionId | path | string | 예 | — | 대상 extension의 식별자 |
+| extensionId | path | integer | 예 | — | 대상 extension의 식별자 |
 | format | body | string | 아니오 | `json`, `markup` | 본문 형식 (`markup` 이면 `content` 는 `.g7.html` 문자열 — 검증 전 프로덕션 컴파일) |
 | content | body | array | 예 | — | 본문 내용 |
 | preview_layout | body | string | 아니오 | max 255 | 미리보기에 사용할 대표 레이아웃명 (extension_point 타입 시 필수, overlay 타입은 target_layout 자체가 대표라 생략 가능) |
@@ -96829,8 +96952,10 @@ _단건 응답: `data` 객체의 필드._
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
 | templateName | path | string | 예 | — | 대상 template의 이름 (식별자) |
-| extensionId | path | string | 예 | — | 대상 extension의 식별자 (소속 정보로 lint 문맥을 정한다) |
+| extensionId | path | integer | 예 | — | 대상 extension의 식별자 (소속 정보로 lint 문맥을 정한다) |
 | markup | body | string | 예 | — | 변환할 `.g7.html` 소스 (`<extension>` 문서) |
+
+> 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`core.layout.markup_compile_validation_rules`).
 
 **요청 예시**
 
@@ -96893,7 +97018,7 @@ _단건 응답: `data` 객체의 필드._
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
 | templateName | path | string | 예 | — | 대상 template의 이름 (식별자) |
-| extensionId | path | string | 예 | — | 대상 extension의 식별자 |
+| extensionId | path | integer | 예 | — | 대상 extension의 식별자 |
 | limit | query | integer | 아니오 | min 1, max 500 | 반환할 최대 항목 수 |
 
 > 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`core.layout_version.list_validation_rules`).
@@ -96957,7 +97082,7 @@ _목록 응답: `data` 는 버전 이력 배열입니다 (페이지네이션 없
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`core.templates.read`)이 없는 경우 |
 | 404 | Not Found | 템플릿/확장이 없거나, 확장이 경로의 템플릿 소속이 아닌 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 
 <!-- @generated:end -->
 
@@ -96977,8 +97102,8 @@ _목록 응답: `data` 는 버전 이력 배열입니다 (페이지네이션 없
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
 | templateName | path | string | 예 | — | 대상 template의 이름 (식별자) |
-| extensionId | path | string | 예 | — | 대상 extension의 식별자 |
-| versionId | path | string | 예 | — | 대상 version의 식별자 |
+| extensionId | path | integer | 예 | — | 대상 extension의 식별자 |
+| versionId | path | integer | 예 | — | 대상 version의 식별자 |
 
 **요청 예시**
 
@@ -97034,7 +97159,7 @@ _단건 응답: `data` 객체의 필드 (복원 결과로 새로 기록된 버�
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`core.templates.layouts.edit`)이 없는 경우 |
 | 404 | Not Found | 템플릿/확장/버전이 없거나, 확장이 경로의 템플릿 소속이 아닌 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 | 500 | Server Error | 복원 트랜잭션 실패 |
 
 <!-- @generated:end -->
@@ -97055,8 +97180,8 @@ _단건 응답: `data` 객체의 필드 (복원 결과로 새로 기록된 버�
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
 | templateName | path | string | 예 | — | 대상 template의 이름 (식별자) |
-| extensionId | path | string | 예 | — | 대상 extension의 식별자 |
-| version | path | string | 예 | — | 대상 버전 (버전 문자열) |
+| extensionId | path | integer | 예 | — | 대상 extension의 식별자 |
+| version | path | integer | 예 | — | 대상 버전 (버전 문자열) |
 
 **요청 예시**
 
@@ -97112,7 +97237,7 @@ _단건 응답: `data` 객체의 필드 (LayoutExtensionVersionResource)._
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`core.templates.read`)이 없는 경우 |
 | 404 | Not Found | 템플릿/확장/버전이 없거나, 확장이 경로의 템플릿 소속이 아닌 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 
 <!-- @generated:end -->
 
@@ -97204,7 +97329,7 @@ Authorization: Bearer {YOUR_TOKEN}
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`core.templates.read`)이 없는 경우 |
 | 404 | Not Found | 대상 템플릿이 존재하지 않는 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 
 <!-- @generated:end -->
 
@@ -97484,7 +97609,7 @@ _단건 응답: `data` 객체의 필드 (LayoutResource)._
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`core.templates.read`)이 없는 경우 |
 | 404 | Not Found | 대상 템플릿 또는 해당 이름의 레이아웃이 없는 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 
 <!-- @generated:end -->
 
@@ -97514,6 +97639,7 @@ _단건 응답: `data` 객체의 필드 (LayoutResource)._
 | content.slots | body | array | 아니오 | — | 슬롯별 삽입 콘텐츠 맵 (베이스 레이아웃의 slot 위치에 주입) |
 | content.data_sources | body | array | 아니오 | — | API 데이터 소스 정의 배열 (id/endpoint/method) |
 | content.metadata | body | array | 아니오 | — | 레거시 메타데이터 맵 (`metadata` 키를 쓰던 구버전 레이아웃 호환) |
+| content.comment | body | string | 아니오 | — | 문서 루트 설명 주석 — 소스 `<layout>` 의 주석이 컴파일 산출의 루트 `comment` 로 남는다. 런타임은 쓰지 않지만 저장에서 떨어지지 않게 받는다 |
 | content.meta | body | array | 아니오 | — | 레이아웃 메타 정보 객체 (title/description/auth_required/seo 등 하위 키) |
 | content.meta.title | body | string | 아니오 | — | 제목 |
 | content.meta.description | body | string | 아니오 | — | 설명 |
@@ -97523,6 +97649,11 @@ _단건 응답: `data` 객체의 필드 (LayoutResource)._
 | content.meta.guest_only | body | boolean | 아니오 | — | 비로그인 전용 화면 여부 (로그인 상태면 리다이렉트, SEO/sitemap 제외 판정에도 사용) |
 | content.meta.is_error_layout | body | boolean | 아니오 | — | error layout 여부 |
 | content.meta.error_code | body | integer | 아니오 | — | 에러 레이아웃일 때 담당하는 HTTP 상태 코드 (예: 404, 500) |
+| content.meta.leave_guard | body | string | 아니오 | — | 저장하지 않은 변경 이탈 확인 식 `{{…}}` — 떠날 때 참이면 엔진이 확인 창을 띄운다 (engine-v1.82.0) |
+| content.meta.leave_message | body | string | 아니오 | — | 이탈 확인 창 문구 (`$t:키` 또는 글자). 없으면 코어 기본 문구 |
+| content.meta.icon | body | string | 아니오 | max 255 | 아이콘 |
+| content.meta.editor_label | body | string | 아니오 | max 255 | 레이아웃 편집기 트리·후보 목록의 표시 이름 (`$t:키` 허용). 없으면 `title` |
+| content.meta._e2e_allow | body | string | 아니오 | — | 작성 도구 표기(e2e:allow 설명) — 런타임은 쓰지 않지만 저장에서 떨어지면 다음 업데이트의 3자 병합이 운영자가 meta 를 고친 것으로 본다 |
 | content.meta.scroll_restoration | body | array | 아니오 | — | 뒤로/앞으로 가기·새로고침으로 돌아왔을 때의 스크롤 동작 설정 객체 (모든 하위 키 선택, 베이스→화면 깊은 병합) |
 | content.meta.scroll_restoration.mode | body | string | 아니오 | max 200 | 돌아왔을 때 동작 (`restore`, `top`, `none`, 또는 이동할 요소 선택자) |
 | content.meta.scroll_restoration.on_reload | body | boolean | 아니오 | — | 새로고침 때도 같은 동작 적용 여부 |
@@ -97546,6 +97677,9 @@ _단건 응답: `data` 객체의 필드 (LayoutResource)._
 | content.meta.seo.toggle_setting | body | string | 아니오 | — | SEO 활성화 여부를 결정하는 설정 경로 |
 | content.meta.seo.vars | body | array | 아니오 | — | SEO 변수 선언 맵 (데이터 소스 값의 표현식 매핑) |
 | content.meta.seo.extensions | body | array | 아니오 | — | 이 화면의 SEO 기본값을 제공하는 확장 목록 (`[{type, id}]` — 모듈/플러그인 declaration 적용 대상) |
+| content.meta.seo.title | body | string | 아니오 | — | SEO 메타 제목 (검색엔진/소셜 공유 표시 제목) |
+| content.meta.seo.description | body | string | 아니오 | — | SEO 메타 설명 (검색엔진/소셜 공유 표시 요약) |
+| content.meta.seo.twitter | body | array | 아니오 | — | 트위터 카드 메타태그 정의 맵 — 검색로봇 화면(SeoMetaResolver)에 나간다. 없는 칸은 Open Graph 값으로 채운다 |
 | content.modals | body | array | 아니오 | — | 모달 컴포넌트 정의 배열 |
 | content.state | body | array | 아니오 | — | 레이아웃 레벨 초기 상태 정의 맵 |
 | content.init_actions | body | array | 아니오 | — | 레이아웃 로드 시 실행할 초기화 액션 배열 |
@@ -97813,6 +97947,8 @@ _단건 응답: `data` 객체의 필드 (수정된 LayoutResource)._
 | format | body | string | 아니오 | `json`, `markup` | 본문 형식 (`markup` 이면 `content` 는 `.g7.html` 문자열 — 검증 전 프로덕션 컴파일) |
 | content | body | array | 예 | — | 본문 내용 |
 
+> 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`core.layout.store_preview_validation_rules`).
+
 **요청 예시**
 
 ```http
@@ -97862,7 +97998,7 @@ _단건 응답: `data` 객체의 필드._
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`core.templates.read`)이 없는 경우 |
 | 404 | Not Found | 대상 템플릿이 존재하지 않는 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지). `content` 가 저장측 보안 게이트(SafeLayoutExpressions·NoExternalUrls)에 걸린 경우도 여기다(`errors.content` — `format=markup` 이면 위반 값이 적힌 소스 자리를 `compile_error {code: "unsafe_content", …}` 로 함께 싣는다). `format=markup` 컴파일 실패면 최상위 `compile_error {code,message,line,column}`(같은 값이 `errors.compile_error` 에도 실린다 — 화면 정의가 `{{error.errors?.compile_error}}` 로 읽는 자리) 이 함께 실린다 |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지). `content` 가 저장측 보안 게이트(SafeLayoutExpressions·NoExternalUrls)에 걸린 경우도 여기다(`errors.content` — `format=markup` 이면 위반 값이 적힌 소스 자리를 `compile_error {code: "unsafe_content", …}` 로 함께 싣는다). `format=markup` 컴파일 실패면 최상위 `compile_error {code,message,line,column}`(같은 값이 `errors.compile_error` 에도 실린다 — 화면 정의가 `{{error.errors?.compile_error}}` 로 읽는 자리) 이 함께 실린다 |
 | 500 | Server Error | 미리보기 생성 실패 |
 
 <!-- @generated:end -->
@@ -97885,6 +98021,8 @@ _단건 응답: `data` 객체의 필드._
 | templateName | path | string | 예 | — | 대상 template의 이름 (식별자) |
 | name | path | string | 예 | — | 대상 레이아웃 이름 (소속 정보로 lint 문맥을 정한다) |
 | markup | body | string | 예 | — | 변환할 `.g7.html` 소스 |
+
+> 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`core.layout.markup_compile_validation_rules`).
 
 **요청 예시**
 
@@ -98014,7 +98152,7 @@ _목록 응답: `data` 는 버전 이력 배열입니다 (페이지네이션 없
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`core.templates.read`)이 없는 경우 |
 | 404 | Not Found | 대상 템플릿 또는 레이아웃이 없는 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 
 <!-- @generated:end -->
 
@@ -98035,7 +98173,7 @@ _목록 응답: `data` 는 버전 이력 배열입니다 (페이지네이션 없
 | --- | --- | --- | --- | --- | --- |
 | templateName | path | string | 예 | — | 대상 template의 이름 (식별자) |
 | name | path | string | 예 | — | 대상의 이름/명칭 |
-| versionId | path | string | 예 | — | 대상 version의 식별자 |
+| versionId | path | integer | 예 | — | 대상 version의 식별자 |
 
 **요청 예시**
 
@@ -98097,7 +98235,7 @@ _단건 응답: `data` 객체의 필드 (복원 결과로 새로 기록된 버�
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`core.templates.layouts.edit`)이 없는 경우 |
 | 404 | Not Found | 대상 템플릿·레이아웃·버전이 없는 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 | 500 | Server Error | 복원 트랜잭션 실패 |
 
 <!-- @generated:end -->
@@ -98119,7 +98257,7 @@ _단건 응답: `data` 객체의 필드 (복원 결과로 새로 기록된 버�
 | --- | --- | --- | --- | --- | --- |
 | templateName | path | string | 예 | — | 대상 template의 이름 (식별자) |
 | name | path | string | 예 | — | 대상의 이름/명칭 |
-| version | path | string | 예 | — | 대상 버전 (버전 문자열) |
+| version | path | integer | 예 | — | 대상 버전 (버전 문자열) |
 
 **요청 예시**
 
@@ -98187,7 +98325,7 @@ _단건 응답: `data` 객체의 필드 (LayoutVersionResource + `full_content` 
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`core.templates.read`)이 없는 경우 |
 | 404 | Not Found | 대상 템플릿·레이아웃·버전이 없는 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 
 <!-- @generated:end -->
 
@@ -98251,7 +98389,7 @@ _단건 응답: `data` 객체의 필드._
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`core.templates.uninstall`)이 없는 경우 |
 | 404 | Not Found | 해당 식별자의 템플릿이 없는 경우 (`템플릿을 찾을 수 없습니다.`) |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 | 500 | Server Error | 삭제 정보 조회 실패 |
 
 <!-- @generated:end -->
@@ -98303,7 +98441,7 @@ _단건 응답: `data` 객체의 필드._
 | force | body | boolean | 아니오 | — | 강제 실행 여부 (안전 확인/선행 검사 우회) |
 | layout_source | body | string | 아니오 | `auto`, `json` | 레이아웃 설치 소스 — 이 요청 동안만 적용 (auto: `.g7.html` 우선, json: 짝 `.json` 이 있으면 원본 JSON 으로 등록 — 문제 해결용). 생략하면 설정 `LAYOUT_INSTALL_SOURCE` 를 따른다 |
 | source | body | string | 아니오 | `auto`, `bundled`, `github` | 업데이트 소스 (7.2.1) — 터미널 `--source` 와 같다. auto(기본·지금 동작): 업데이트 확인이 고른 곳, bundled: `_bundled` 만(GitHub 우회), github: GitHub 만(번들 폴백 없음) |
-| zip_file | body | string | 아니오 | 영문·숫자·`.-_` 로 된 `*.zip` 이름 | 수동 ZIP (7.2.1) — 터미널 `--zip` 과 같은 효과(번들·GitHub 비교를 건너뛰고 ZIP 의 manifest 판으로 업데이트). 경로는 받지 않는다: 운영자가 FTP 로 `storage/app/extension_pending`(환경변수 `G7_EXTENSION_UPDATE_PENDING_PATH`)에 올린 파일 이름만 고른다(목록은 `GET …/update-sources/manual-zip`). 폴더에 없거나 폴더 밖을 가리키면 422 `errors.zip_file` |
+| zip_file | body | string | 아니오 | 영문·숫자·`.-_` 로 된 `*.zip` 이름 · max 255 | 수동 ZIP (7.2.1) — 터미널 `--zip` 과 같은 효과(번들·GitHub 비교를 건너뛰고 ZIP 의 manifest 판으로 업데이트). 경로는 받지 않는다: 운영자가 FTP 로 `storage/app/extension_pending`(환경변수 `G7_EXTENSION_UPDATE_PENDING_PATH`)에 올린 파일 이름만 고른다(목록은 `GET …/update-sources/manual-zip`). 폴더에 없거나 폴더 밖을 가리키면 422 `errors.zip_file` |
 | allow_unsigned | body | boolean | 아니오 | — | 미서명·검증 불가 패키지를 확인하고 계속 (7.2.0). 409 `package_unsigned` 경고 창의 「미서명으로 계속」이 같은 요청을 `1` 로 다시 보낸다. 「미서명 패키지 차단」이 켜져 있으면 무시 |
 | integrity_aware | body | boolean | 아니오 | — | 패키지 서명 확인을 아는 관리자 화면의 표식 (7.2.0). 7.2.0 관리자 화면은 늘 `1` 을 보낸다. 이 칸이 없는 요청은 「미서명으로 계속」을 보여 줄 수 없는 옛 관리자 화면(7.1.x 템플릿을 복사해 쓰는 화면)으로 보고, 미서명·검증 불가 패키지를 확인 없이 진행한다(서버 경고 로그, 설치 행 `integrity_status=unsigned`). 「미서명 패키지 차단」·서명 불일치·신뢰하지 않는 키는 이 칸과 관계없이 거절한다 |
 | pending_token | body | string | 아니오 | 영숫자 40자 | 업데이트 미리보기가 GitHub 에서 내려받은 새 판을 다시 쓰는 토큰 (`…/update/preview` 응답의 `pending_token`, 1시간 유효). 미리보기로 본 파일을 그대로 적용한다 |
@@ -98444,8 +98582,16 @@ _업데이트할 내용이 없거나 템플릿 정보를 다시 읽지 못한 �
 | --- | --- | --- | --- | --- | --- |
 | templateName | path | string | 예 | — | 템플릿 식별자 |
 | layout_strategy | body | string | 아니오 | `keep`, `overwrite` | 판정에 쓸 처리 방식 (기본 `keep` — 창이 기본으로 보여 주는 값) |
+| force | body | boolean | 아니오 | — | 강제 실행 여부 (안전 확인/선행 검사 우회) |
 | decisions | body | object | 아니오 | 값 `take-theirs`·`keep-ours` | 화면별 결정 |
+| source | body | string | 아니오 | `auto`, `bundled`, `github` | 업데이트 요청과 같은 검증(`PerformTemplateUpdateRequest`)이라 받지만 미리보기는 쓰지 않는다 — 출처는 늘 자동(업데이트 확인이 고른 곳)으로 판정한다 |
+| zip_file | body | string | 아니오 | max 255 | 업데이트 요청과 같은 검증이라 받지만(영문·숫자·`.-_` 로 된 `*.zip` 이름) 미리보기는 쓰지 않는다 — 수동 ZIP 업데이트는 `POST …/update` 에서 고른다 |
+| pending_token | body | string | 아니오 | — | 업데이트 요청과 같은 검증이라 받지만(영숫자 40자) 미리보기는 쓰지 않는다 — 미리보기는 응답 `pending_token` 을 새로 내주고, 이어지는 `POST …/update` 가 그 토큰을 넘겨 받아 둔 새 판을 다시 쓴다 |
 | layout_source | body | string | 아니오 | `auto`, `json` | 레이아웃 설치 소스 |
+| allow_unsigned | body | boolean | 아니오 | — | 업데이트 요청과 같은 검증이라 받지만 미리보기는 쓰지 않는다 — 미리보기는 서명 검증 결과를 응답 `integrity` 로 보여 줄 뿐이고, 미서명 정책은 실제 업데이트가 적용한다 |
+| integrity_aware | body | boolean | 아니오 | — | 업데이트 요청과 같은 검증이라 받지만 미리보기는 쓰지 않는다 — 서명 정책은 실제 업데이트(`POST …/update`)에서만 적용된다 |
+
+> 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`core.template.perform_update_validation_rules`).
 
 **요청 예시**
 
@@ -98457,7 +98603,13 @@ Authorization: Bearer {YOUR_TOKEN}
 Content-Type: application/json
 
 {
-    "layout_strategy": "keep"
+    "layout_strategy": "keep",
+    "allow_unsigned": true,
+    "force": true,
+    "integrity_aware": true,
+    "pending_token": "{YOUR_TOKEN}",
+    "source": "auto",
+    "zip_file": "예시값"
 }
 ```
 
@@ -98558,7 +98710,7 @@ Content-Type: text/javascript
 
 | 상태코드 | 의미 | 발생 조건 |
 | --- | --- | --- |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 | 404 | Not Found | path 파라미터에 해당하는 리소스가 없는 경우 |
 
 <!-- @generated:end -->
@@ -98638,8 +98790,6 @@ Accept: application/json
 
 **응답 필드** (`data` 내부)
 
-
-
 _`data` 는 템플릿의 `components.json` 내용을 그대로 담은 **컴포넌트 맵**이다 (고정 필드 집합이 아니라 컴포넌트명 → 정의 매핑)._
 
 | 필드 | 타입 | 예시값 | 용도/설명 |
@@ -98697,8 +98847,6 @@ Accept: application/json
 
 **응답 필드** (`data` 내부)
 
-
-
 _이 엔드포인트는 `success`/`message`/`data` 봉투를 사용하지 않습니다. 본문은 템플릿 `components.json` 파일의 내용을 그대로 반환한 JSON 이며 1시간 캐싱 헤더가 붙습니다._
 
 | 필드 | 타입 | 실측 예시값 | 용도/설명 |
@@ -98736,7 +98884,7 @@ HTTP/1.1 200
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`core.templates.read`)이 없는 경우 |
 | 404 | Not Found | path 파라미터에 해당하는 리소스가 없는 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 | 429 | Too Many Requests | 공개 lane 속도 제한 초과 — 비로그인은 IP, 로그인은 사용자 단위로 분당 `auth.throttle.public`(기본 600회, `.env` `THROTTLE_PUBLIC`) · 접두사 `public_ext`. `Retry-After` 헤더 동봉 (KVE-2026-2336) |
 
 <!-- @generated:end -->
@@ -98785,13 +98933,17 @@ _단건 응답: `data` 객체의 필드._
 | release_date | string | `2026-10-10` | 배포일 |
 | g7_version | string | `>=7.0.0` | 요구하는 코어 최소 버전 (manifest requires.g7_version) |
 | dependencies | object | `{"modules":[],"plugins":[]}` | 의존하는 확장 맵 (manifest 파생 — {modules, plugins}). 각 항목은 `{identifier, name, type, is_met, status, required_version, installed_version}` 이고 `name` 은 항상 문자열이다 — 미설치이거나 이름이 비어 있으면 식별자. `status` 는 `met`·`not_installed`·`inactive`·`version_mismatch` 중 하나(7.1.4), `required_version` 은 제약이 없으면(빈 값·목록형) `*`, `installed_version` 은 미설치면 null. 목록 카드가 미충족 의존을 사유와 함께 표시할 때 쓴다 |
+| necessary_storage | object | `{"localStorage":["g7_color_scheme","g7_admin_sidebar_coll…` | 동의와 무관하게 써야 하는 브라우저 저장 키 선언(`localStorage`·`sessionStorage`·`cookie` 별 목록, 끝 `*` 접두 일치, 7.1.3+). 쿠키 동의 확장이 동의 전에도 지우지 않는다 |
 | assets | object | `{"css":["assets\/css\/main.css","assets\/css\/ui-system.c…` | 프론트엔드 에셋 매니페스트 (manifest 파생 — js/css 진입점·로딩 전략) |
 | components | object | `{"basic":["a","button","checkbox","div","form","h1","h2",…` | 컴포넌트 트리 (레이아웃이 렌더할 컴포넌트 정의) |
 | preview | object | `{"thumbnail":"preview\/thumbnail.png","screenshots":["pre…` | 미리보기 정보 객체 |
+| scroll_restoration | object | `{"mode":"restore","on_reload":true,"wait":"height","timeo…` | 템플릿 제작자가 배포한 뒤로가기·새로고침 스크롤 복원 초깃값(레이아웃 `meta.scroll_restoration` 과 같은 키, engine-v1.85.0+) |
+| expose | array | `["scroll_restoration","errorHandling","error_config"]` | 화면 HTML(`G7Config.templateConfig`)에도 미리 실을 template.json 최상위 키 이름 — 엔진이 앱 시작 때 이 API 를 부르지 않게 한다(engine-v1.96.0) |
 | error_config | object | `{"layouts":{"401":"errors\/401","403":"errors\/403","404"…` | 에러 표시 설정 객체 |
 | github_url | string | `https://github.com/gnuboard/g7-templa…` | GitHub 저장소 URL |
 | github_changelog_url | string | `https://github.com/gnuboard/g7-templa…` | GitHub 변경 내역 URL |
 | externals | array | `[{"id":"fontawesome","type":"style","url":"\/api\/templat…` | 외부 의존 라이브러리 목록 (번들에서 제외되고 전역에서 해석) |
+| features | object | `{"color_scheme":{"strategy":"ancestor-class","selector":"…` | 템플릿 기능 선언 — `responsive`·`darkMode`·`rtl` 과 확장 화면 다크 판정 방식 `color_scheme`(`ancestor-class`+`selector` · `media-query` · `none`, 7.2.3+ 미선언 기본 `ancestor-class` `.dark`) |
 | cache_version | integer | `1784000969` | 에셋 캐시 무효화 버전 (번들 URL 파일명에 포함) |
 
 **응답 예시**
@@ -98965,7 +99117,7 @@ HTTP/1.1 200
 
 
 
-**설명** <!-- TODO: 이 엔드포인트의 용도·주의사항·예시 시나리오를 작성하세요 -->
+**설명** `GET /api/templates/{identifier}/config.json` 의 확장자 없는 별칭입니다 — 같은 컨트롤러·권한·응답입니다. 웹서버의 정적 파일 블록이 `.json`·`.css` 로 끝나는 주소를 가로채 PHP 에 닿지 못하는 환경(설정 `general.asset_url_mode` = `extensionless`)에서 이 주소를 씁니다(`DualExtensionRoute` 이중 등록). 동작·주의사항은 `GET /api/templates/{identifier}/config.json` 항목을 따릅니다. 인증이 필요 없습니다.
 
 
 ### GET /api/templates/{identifier}/config.json
@@ -99044,7 +99196,7 @@ HTTP/1.1 200
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`core.templates.read`)이 없는 경우 |
 | 404 | Not Found | path 파라미터에 해당하는 리소스가 없는 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 | 429 | Too Many Requests | 공개 lane 속도 제한 초과 — 비로그인은 IP, 로그인은 사용자 단위로 분당 `auth.throttle.public`(기본 600회, `.env` `THROTTLE_PUBLIC`) · 접두사 `public_ext`. `Retry-After` 헤더 동봉 (KVE-2026-2336) |
 
 <!-- @generated:end -->
@@ -99212,7 +99364,7 @@ HTTP/1.1 200
 
 | 상태코드 | 의미 | 발생 조건 |
 | --- | --- | --- |
-| 422 | Unprocessable Entity | 식별자 형식 위반(경로 구분자, `..`, 100자 초과), `modules`·`plugins` 가 배열이 아니거나 200개 초과 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | 식별자 형식 위반(경로 구분자, `..`, 100자 초과), `modules`·`plugins` 가 배열이 아니거나 200개 초과 (`errors` 에 필드별 메시지) |
 | 429 | Too Many Requests | 공개 lane 속도 제한 초과 — 비로그인은 IP, 로그인은 사용자 단위로 분당 `auth.throttle.public`(기본 600회, `.env` `THROTTLE_PUBLIC`) · 접두사 `public_ext`. `Retry-After` 헤더 동봉 (KVE-2026-2336) |
 
 <!-- @generated:end -->
@@ -191039,7 +191191,7 @@ HTTP/1.1 200
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`core.templates.read`)이 없는 경우 |
 | 404 | Not Found | path 파라미터에 해당하는 리소스가 없는 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 | 429 | Too Many Requests | 공개 lane 속도 제한 초과 — 비로그인은 IP, 로그인은 사용자 단위로 분당 `auth.throttle.public`(기본 600회, `.env` `THROTTLE_PUBLIC`) · 접두사 `public_ext`. `Retry-After` 헤더 동봉 (KVE-2026-2336) |
 
 <!-- @generated:end -->
@@ -191121,7 +191273,7 @@ _이 엔드포인트는 `success`/`message`/`data` 봉투를 사용하지 않습
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
 | identifier | path | string | 예 | — | 대상 리소스의 식별자 |
-| attachment | path | string | 예 | — | 대상 attachment의 식별자 |
+| attachment | path | integer | 예 | — | 대상 attachment의 식별자 |
 | size | query | string | 아니오 | 정의된 썸네일 규격 이름 | 래스터 이미지면 그 규격 썸네일을 낸다. `w` 보다 우선 |
 | w | query | integer | 아니오 | 1~10000 | 요청 가로 — 「숫자 요청 대상」 규격 중 가로가 이 값 이상인 가장 작은 규격으로 올려 맞춘다 |
 
@@ -191355,7 +191507,7 @@ HTTP/1.1 200
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`core.templates.read`)이 없는 경우 |
 | 404 | Not Found | path 파라미터에 해당하는 리소스가 없는 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 | 429 | Too Many Requests | 공개 lane 속도 제한 초과 — 비로그인은 IP, 로그인은 사용자 단위로 분당 `auth.throttle.public`(기본 600회, `.env` `THROTTLE_PUBLIC`) · 접두사 `public_ext`. `Retry-After` 헤더 동봉 (KVE-2026-2336) |
 
 <!-- @generated:end -->

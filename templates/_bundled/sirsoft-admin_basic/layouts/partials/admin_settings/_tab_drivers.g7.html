@@ -250,7 +250,7 @@
         </div>
         <!-- Apache 안내 — XSendFilePath 는 설치 위치 실경로(심볼릭 링크를 푼 값)다. 앱이 X-Sendfile 에 싣는 경로도 실경로라 둘이 같아야 한다. -->
         <div data-ref="file_delegation_apache_guide" data-if="{{_local.form?.drivers?.file_delegation === 'x-sendfile'}}" class="alert-info flex-start">
-          <icon name="circle-info" class="text-base text-blue-500 dark:text-blue-400 flex-shrink-0 mt-0.5"/>
+          <icon name="circle-info" class="text-base text-blue-500 dark:text-blue-400 flex-shrink-0"/>
           <div class="min-w-0">
             <p class="text-info-soft">$t:admin.settings.drivers.file_delegation.apache_guide</p>
             <p class="font-mono text-xs mt-2 break-all">XSendFile On</p>
@@ -259,7 +259,7 @@
         </div>
         <!-- nginx 안내 — 앱이 X-Accel-Mapping 을 스스로 만들므로 fastcgi_param 은 필요 없다. internal 이 빠지면 설치 위치 전체가 바깥에 열린다. -->
         <div data-ref="file_delegation_nginx_guide" data-if="{{_local.form?.drivers?.file_delegation === 'x-accel-redirect'}}" class="alert-info flex-start">
-          <icon name="circle-info" class="text-base text-blue-500 dark:text-blue-400 flex-shrink-0 mt-0.5"/>
+          <icon name="circle-info" class="text-base text-blue-500 dark:text-blue-400 flex-shrink-0"/>
           <div class="min-w-0">
             <p class="text-info-soft">$t:admin.settings.drivers.file_delegation.nginx_guide</p>
             <p data-testid="file-delegation-nginx-location" class="font-mono text-xs mt-2 break-all">{{'location ' + (_local.form?.drivers?.file_delegation_accel_prefix || _local.form?._meta?.file_delegation?.accel_prefix || '/_g7_sendfile/') + ' {'}}</p>
@@ -833,7 +833,7 @@
           <!-- 처리 기록 보기 + 정리 스케줄 안내 — 기록을 보는 곳과 지우는 스케줄을 한 상자에 둔다(예전에는 같은 경로 문구가 토글 설명과 링크에 두 번 있었다). -->
           <div data-ref="queue_records_schedule_notice" class="alert-info">
             <div class="flex gap-3">
-              <icon name="circle-info" class="text-xl flex-shrink-0 mt-0.5"/>
+              <icon name="circle-info" class="text-xl flex-shrink-0"/>
               <div class="min-w-0 space-y-1">
                 <p class="text-label-subtle">$t:admin.settings.drivers.queue.records.schedule_managed</p>
                 <p data-ref="queue_records_schedule_notice_next_run" data-if="{{(coreSchedules?.data?.data ?? []).find(r => r.name === 'queue-prune-records')?.is_active !== false &amp;&amp; !!(coreSchedules?.data?.data ?? []).find(r => r.name === 'queue-prune-records')?.next_run_at}}" class="text-label-subtle flex-center flex-wrap gap-1">
@@ -1028,7 +1028,7 @@
           </div>
           <div class="alert-warning">
             <div class="flex-start gap-2">
-              <icon name="triangle-exclamation" class="text-base text-amber-600 dark:text-amber-400 mt-0.5 flex-shrink-0"/>
+              <icon name="triangle-exclamation" class="text-base text-amber-600 dark:text-amber-400 flex-shrink-0"/>
               <div>
                 <p class="text-warning-soft">$t:admin.settings.drivers.websocket.reverb_notice</p>
                 <code data-ref="drivers_reverb_start_cmd" class="block mt-1 text-xs bg-amber-50 dark:bg-amber-900/40 px-2 py-1 rounded font-mono text-warning-soft">{{systemInfo?.data?.artisan_commands?.reverb_start ?? 'php artisan reverb:start'}}</code>

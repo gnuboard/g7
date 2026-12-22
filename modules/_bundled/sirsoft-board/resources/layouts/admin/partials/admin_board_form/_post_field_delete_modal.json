@@ -206,7 +206,7 @@
                             "name": "Icon",
                             "props": {
                                 "name": "spinner",
-                                "className": "board-spinner-sm"
+                                "className": "board-spinner-sm board:text-base"
                             }
                         },
                         {
@@ -231,7 +231,7 @@
                             "name": "Icon",
                             "props": {
                                 "name": "triangle-exclamation",
-                                "className": "board:text-red-600 board:dark:text-red-400 board:flex-shrink-0"
+                                "className": "board:text-red-600 board:dark:text-red-400 board:flex-shrink-0 board:self-start board:mt-[3px]"
                             }
                         },
                         {

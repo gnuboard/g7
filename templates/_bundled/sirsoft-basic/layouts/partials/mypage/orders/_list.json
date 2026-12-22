@@ -1079,7 +1079,7 @@
                         "currentPage": "{{orders.data.pagination.current_page}}",
                         "totalPages": "{{orders.data.pagination.last_page ?? null}}",
                         "hasMorePages": "{{orders.data.pagination.has_more_pages ?? false}}",
-                        "className": "mt-4"
+                        "className": "mt-4 justify-center"
                     }
                 }
             ]

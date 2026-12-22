@@ -39,7 +39,7 @@
               </toggle>
             </td>
             <td>
-              <button data-if="{{country.code !== (_local.form?.shipping?.default_country ?? 'KR')}}" type="button" class="ecommerce:p-1 ecommerce:text-gray-500 ecommerce:dark:text-gray-500 ecommerce:hover:text-red-600 ecommerce:dark:hover:text-red-400 ecommerce:transition-colors ecommerce:disabled:opacity-50 ecommerce:disabled:cursor-not-allowed" title="$t:common.delete" disabled="{{_computed.isReadOnly || !(_local.form?.shipping?.international_shipping_enabled ?? false)}}">
+              <button data-if="{{country.code !== (_local.form?.shipping?.default_country ?? 'KR')}}" type="button" class="ecommerce:inline-flex ecommerce:items-center ecommerce:align-middle ecommerce:p-1 ecommerce:text-gray-500 ecommerce:dark:text-gray-500 ecommerce:hover:text-red-600 ecommerce:dark:hover:text-red-400 ecommerce:transition-colors ecommerce:disabled:opacity-50 ecommerce:disabled:cursor-not-allowed" title="$t:common.delete" disabled="{{_computed.isReadOnly || !(_local.form?.shipping?.international_shipping_enabled ?? false)}}">
                 <on type="click">
                   <!-- 국가 삭제. -->
                   <set-state target="local" form.shipping.available_countries="{{(_local.form?.shipping?.available_countries ?? []).filter((_, i) => i !== country._idx)}}" :hasChanges="true"/>

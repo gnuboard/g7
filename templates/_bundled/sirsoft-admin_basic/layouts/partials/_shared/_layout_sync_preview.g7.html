@@ -47,7 +47,7 @@
       <span>$t:admin.layout_sync_preview.loading</span>
     </div>
     <div data-ref="layout_sync_preview_error" data-if="{{_global.layoutPreviewState === 'error'}}" class="alert-danger mt-3" role="alert">
-      <icon name="exclamation-circle" class="text-red-600 dark:text-red-400 flex-shrink-0"/>
+      <icon name="exclamation-circle" class="text-red-600 dark:text-red-400 flex-shrink-0 self-start mt-[3px]"/>
       <div class="flex-1 min-w-0">
         <p class="text-sm text-red-700 dark:text-red-300">$t:admin.layout_sync_preview.error</p>
         <p data-if="{{!!_global.layoutPreviewError}}" class="text-xs text-red-600 dark:text-red-400 mt-1 break-words">{{_global.layoutPreviewError}}</p>

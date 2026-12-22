@@ -163,7 +163,7 @@ HTTP/1.1 200
 | 403 | Forbidden | 관리자가 아니거나 요구 권한(`sirsoft-ecommerce.claims.execute-refund`)이 없는 경우. 권한을 「본인만」 또는 「소유역할」 범위로 받은 관리자에게 `tid` 의 주문이나 `moid` 의 주문이 범위 밖이면 `auth.scope_denied` (환불과 주문 취소를 하지 않는다) |
 | 404 | Not Found | `moid` 에 해당하는 주문이 없는 경우 (`errors.message`: 환불할 주문을 찾을 수 없습니다.) |
 | 409 | Conflict | 같은 결제의 환불이 이미 처리 중인 경우 (`errors.message`: 이미 가상계좌 환불 처리가 진행 중입니다.) |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지). 결제대행사를 부르지 않는다 |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지). 결제대행사를 부르지 않는다 |
 | 422 | Unprocessable Entity | 주문이 결제완료 상태가 아니거나 취소되지 않은 옵션이 없음, 결제가 이 플러그인의 입금 완료 가상계좌 결제가 아님, `tid` 불일치, 이미 환불됨 (`errors.message`: 환불 가능한 나이스페이먼츠 가상계좌 입금완료 결제가 아닙니다.) |
 | 422 | Unprocessable Entity | `cancel_amt` 가 취소 가능 금액과 다른 경우 (`errors.message`: 요청 환불 금액이 DB의 취소 가능 금액과 일치하지 않습니다.) |
 | 502 | Bad Gateway | 결제대행사 취소 호출이 실패했거나, 응답의 거래번호 또는 금액이 요청과 다르거나, 결제대행사 취소 후 주문 취소 반영이 실패한 경우 (`message` 는 `common.failed`, 원인은 서버 로그와 결제 메타 `vbank_refund_error` 에 남는다) |

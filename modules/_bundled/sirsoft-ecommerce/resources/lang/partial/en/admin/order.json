@@ -42,7 +42,10 @@
         "discount_code": "Discount Code",
         "referral": "Referral",
         "coupon": "Coupon",
-        "event": "Event"
+        "event": "Event",
+        "sale_discount": "Sale price discount",
+        "toggle": "Discount details {{count}}",
+        "order_time_basis": "Based on the full item at the time of order"
       },
       "price_details": {
         "taxable": "Taxable",
@@ -135,7 +138,14 @@
       "search_by_name": "Search by Orderer Name",
       "search_by_phone": "Search by Phone",
       "reset_guest_password": "Reset Lookup Password",
-      "quantity_value": "{{count}}"
+      "quantity_value": "{{count}}",
+      "sale_kind": {
+        "timesale": "Time sale",
+        "exhibition": "Exhibition",
+        "grade": "Grade discount",
+        "unknown": "Discount"
+      },
+      "auto_confirmed": "Auto-confirmed"
     },
     "tabs": {
       "order_info": "Order Info",
@@ -366,6 +376,7 @@
       "shipping_fee": "Shipping Fee",
       "total_discount": "Total Discount",
       "coupon": "Coupon",
+      "coupon_discount_total": "Coupon discount",
       "discount_code": "Discount Code",
       "event": "Event",
       "referral": "Referral",
@@ -392,7 +403,16 @@
       "refund_mileage_credit_amount": "└ Refunded as mileage (cash portion)",
       "claim_additional_paid": "Claim additional payments",
       "payment_currency": "Payment currency: {{currency}}",
-      "charged_in_payment_currency": "Charged {{amount}} in {{currency}}"
+      "charged_in_payment_currency": "Charged {{amount}} in {{currency}}",
+      "sale_discount": "Sale price discount",
+      "timesale_discount": "Time sale",
+      "exhibition_discount": "Exhibition",
+      "grade_discount": "Grade discount",
+      "product_coupon": "Product coupon",
+      "order_coupon": "Order coupon",
+      "shipping_coupon": "Shipping coupon",
+      "auto_applied": "(auto-applied)",
+      "grade_shipping_discount": "Grade shipping benefit"
     },
     "activity_log": {
       "title": "Activity Log",
@@ -469,7 +489,9 @@
       "title": "Additional payments (personal payments)",
       "notice": "Not included in the order amount or refunds. Refund them separately on the personal payment detail.",
       "create_button": "Create personal payment"
-    }
+    },
+    "user_grade": "Grade at order",
+    "statement_button": "Transaction statement"
   },
   "preset": {
     "label": "Search Preset",
@@ -588,7 +610,9 @@
       "cancel": "Cancel",
       "fault": "Fault",
       "requested_at": "Claim filed on"
-    }
+    },
+    "user_grade": "Grade at order",
+    "user_grade_none": "No grade"
   },
   "action": {
     "search": "Search",
@@ -719,7 +743,9 @@
     "claim": "Claim",
     "first_order": "First Order",
     "action": "Actions",
-    "desired_delivery_date": "Preferred Delivery Date"
+    "desired_delivery_date": "Preferred Delivery Date",
+    "user_grade": "Grade",
+    "discount": "Discount"
   },
   "device": {
     "mobile": "Mobile",

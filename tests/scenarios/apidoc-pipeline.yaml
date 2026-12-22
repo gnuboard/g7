@@ -11,7 +11,7 @@ description: |
   drift 로 보고, 실측 제외 엔드포인트는 drift 로 세지 않는다.
 
 axes:
-  stage: [route_inventory, request_params_extraction, schema_inference, section_scaffold, regeneration_merge, request_response_examples, readme_index, drift_check]
+  stage: [route_inventory, request_params_extraction, param_introspection, response_inference, schema_inference, section_scaffold, regeneration_merge, request_response_examples, readme_index, drift_check, envelope_key_contract, empty_map_field_type_contract]
 
 effects:
   - routes_collected_and_routed_by_owner
@@ -29,7 +29,16 @@ effects:
   - readme_index_regenerated_preserving_prose
   - check_reports_missing_doc_and_unfilled_marker
   - check_ignores_probe_exclusions
+  - api_docs_use_top_level_errors_key
+  - param_type_from_other_rule_branch
+  - data_keyed_map_single_row
+  - api_docs_type_empty_maps_as_object
 
 test_files:
   - tests/Unit/Support/ApiDoc/ApiDocPipelineTest.php
+  - tests/Unit/Support/ApiDoc/ApiDocHumanCorrectionRegenerationTest.php
   - tests/Feature/Console/ApiDocgenCommandTest.php
+  - tests/Feature/Documentation/ApiDocErrorsEnvelopeKeyTest.php
+  - tests/Feature/Documentation/ApiDocEmptyMapFieldTypeTest.php
+  - tests/Unit/Support/ApiDoc/FormRequestIntrospectorBranchTest.php
+  - tests/Unit/Support/ApiDoc/ResponseSchemaDataKeyedMapTest.php

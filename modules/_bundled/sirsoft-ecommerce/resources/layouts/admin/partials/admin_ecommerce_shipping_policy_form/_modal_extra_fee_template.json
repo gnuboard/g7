@@ -406,6 +406,13 @@
                     "type": "basic",
                     "name": "Div",
                     "if": "{{(_global.extraFeeTemplatesLoadFailed !== true && (extra_fee_templates?.data?.data ?? []).length > 0) || $parent._local.isAddingTemplate === true}}",
+                    "responsive": {
+                        "mobile": {
+                            "props": {
+                                "className": "ecommerce:w-full"
+                            }
+                        }
+                    },
                     "props": {
                         "className": "ecommerce:border ecommerce:border-gray-200 ecommerce:dark:border-gray-700 ecommerce:rounded-lg"
                     },
@@ -501,6 +508,11 @@
                                 {
                                     "type": "basic",
                                     "name": "Table",
+                                    "responsive": {
+                                        "mobile": {
+                                            "classMerge": "ecommerce-table-cards"
+                                        }
+                                    },
                                     "props": {
                                         "className": "ecommerce:table ecommerce-table ecommerce:whitespace-nowrap"
                                     },
@@ -608,6 +620,9 @@
                                                         {
                                                             "type": "basic",
                                                             "name": "Td",
+                                                            "props": {
+                                                                "data-label": "$t:sirsoft-ecommerce.admin.shipping_policy.modal_extra_fee.zipcode"
+                                                            },
                                                             "children": [
                                                                 {
                                                                     "type": "basic",
@@ -648,6 +663,7 @@
                                                             "type": "basic",
                                                             "name": "Td",
                                                             "props": {
+                                                                "data-label": "$t:sirsoft-ecommerce.admin.shipping_policy.modal_extra_fee.region",
                                                                 "className": "ecommerce:whitespace-normal"
                                                             },
                                                             "children": [
@@ -689,6 +705,9 @@
                                                         {
                                                             "type": "basic",
                                                             "name": "Td",
+                                                            "props": {
+                                                                "data-label": "$t:sirsoft-ecommerce.admin.shipping_policy.modal_extra_fee.fee"
+                                                            },
                                                             "children": [
                                                                 {
                                                                     "type": "basic",
@@ -734,6 +753,7 @@
                                                             "type": "basic",
                                                             "name": "Td",
                                                             "props": {
+                                                                "data-label": "$t:sirsoft-ecommerce.admin.shipping_policy.modal_extra_fee.manage",
                                                                 "className": "ecommerce:text-center"
                                                             },
                                                             "children": [
@@ -950,6 +970,9 @@
                                                         {
                                                             "type": "basic",
                                                             "name": "Td",
+                                                            "props": {
+                                                                "data-label": "$t:sirsoft-ecommerce.admin.shipping_policy.modal_extra_fee.zipcode"
+                                                            },
                                                             "children": [
                                                                 {
                                                                     "type": "basic",
@@ -1000,6 +1023,7 @@
                                                             "type": "basic",
                                                             "name": "Td",
                                                             "props": {
+                                                                "data-label": "$t:sirsoft-ecommerce.admin.shipping_policy.modal_extra_fee.region",
                                                                 "className": "ecommerce:whitespace-normal"
                                                             },
                                                             "children": [
@@ -1051,6 +1075,9 @@
                                                         {
                                                             "type": "basic",
                                                             "name": "Td",
+                                                            "props": {
+                                                                "data-label": "$t:sirsoft-ecommerce.admin.shipping_policy.modal_extra_fee.fee"
+                                                            },
                                                             "children": [
                                                                 {
                                                                     "type": "basic",
@@ -1102,6 +1129,7 @@
                                                             "type": "basic",
                                                             "name": "Td",
                                                             "props": {
+                                                                "data-label": "$t:sirsoft-ecommerce.admin.shipping_policy.modal_extra_fee.status",
                                                                 "className": "ecommerce:text-center"
                                                             },
                                                             "children": [
@@ -1151,6 +1179,7 @@
                                                             "type": "basic",
                                                             "name": "Td",
                                                             "props": {
+                                                                "data-label": "$t:sirsoft-ecommerce.admin.shipping_policy.modal_extra_fee.manage",
                                                                 "className": "ecommerce:text-center"
                                                             },
                                                             "children": [

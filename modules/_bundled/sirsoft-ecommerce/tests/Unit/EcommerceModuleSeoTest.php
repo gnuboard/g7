@@ -321,6 +321,26 @@ class EcommerceModuleSeoTest extends ModuleTestCase
     }
 
     /**
+     * 판매가 할인이 걸린 상품은 OG 가격과 구조화 데이터 가격이 할인가다. 할인 값이 없는 응답이면 판매가를 쓴다.
+     *
+     * @effects seo_price_is_the_sale_price
+     *
+     * @return void 반환값 없음
+     */
+    public function test_product_price_is_the_sale_price(): void
+    {
+        $prices = function (array $extra): array {
+            $context = ['product' => ['data' => ['name' => '에어맥스', 'selling_price' => 129000, 'sales_status' => 'on_sale'] + $extra]];
+            $og = array_column($this->module->seoOgDefaults('product', $context)['extra'], 'content', 'property');
+
+            return [(string) $og['product:price:amount'], $this->module->seoStructuredData('product', $context)['offers']['price']];
+        };
+
+        $this->assertSame(['99000', '99000'], $prices(['sale_price' => 99000]));
+        $this->assertSame(['129000', '129000'], $prices([]));
+    }
+
+    /**
      * seoOgDefaultMeta 가 데이터 경로(연결 칩) + 다국어 라벨을 선언한다.
      *
      * @effects og_default_meta_declares_data_path_and_label
@@ -369,7 +389,7 @@ class EcommerceModuleSeoTest extends ModuleTestCase
         );
 
         // 다국어 대상이 아닌 값은 점 경로를 그대로 선언한다.
-        $this->assertSame('{{product.data.selling_price}}', $meta['offers.price']['expr']);
+        $this->assertSame('{{product.data.sale_price ?? product.data.selling_price}}', $meta['offers.price']['expr']);
         $this->assertSame('{{product.data.sku}}', $meta['sku']['expr']);
     }
 

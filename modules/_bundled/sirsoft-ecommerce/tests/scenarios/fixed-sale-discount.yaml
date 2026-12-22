@@ -1,0 +1,40 @@
+feature: 정액 할인 (기획전·타임세일·등급 상시할인·쿠폰 통일)
+
+description: |
+  기획전 할인·타임세일(상품 기본 세일가/할인율/정액 + 등급별 추가 표)의 1개당 정액, 줄마다 율·정액 혼합,
+  최대 할인액(율·정액 공통, 주문 한 건 상한, 비우면 무제한), 0원 하한(옵션 추가금액이 든 줄은 줄 합계 기준),
+  부분취소 재계산, 등급 상시할인·쿠폰 정액의 최대 할인액, 가격 견적의 금액 표기, 관리자 저장·검증을 잰다.
+
+axes:
+  case:
+    - exhibition_fixed_per_unit_times_quantity
+    - exhibition_mixed_table_rate_and_fixed
+    - fixed_floors_at_zero_on_line_total
+    - max_discount_caps_rate_and_fixed
+    - timesale_fixed_base_and_grade_fixed_extra
+    - timesale_product_cap_and_grade_extra_cap
+    - timesale_base_mode_follows_sale_type
+    - grade_rule_fixed_with_max
+    - coupon_fixed_respects_max
+    - partial_cancel_recomputes_fixed_with_cap
+    - quote_marks_fixed_as_amount
+    - admin_timesale_fixed_saved_and_validated
+    - admin_exhibition_mixed_rows_saved
+    - timesale_product_cap_shared_by_option_lines
+    - exhibition_cap_apportioned_across_products
+    - timesale_fixed_partial_cancel_uses_snapshot
+    - best_one_compares_fixed_with_rate
+    - fixed_discount_in_order_currency
+
+effects:
+  - fixed_amount_multiplied_by_quantity
+  - mixed_table_row_per_grade
+  - fixed_never_below_zero
+  - max_discount_caps_both_types
+  - timesale_three_base_modes
+  - partial_cancel_apportions_fixed
+  - fixed_displayed_as_amount
+  - admin_saves_fixed_rows
+
+test_files:
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Calculation/FixedSaleDiscountTest.php

@@ -1,0 +1,174 @@
+feature: 회원등급 산정·배정·관리 표면
+
+description: |
+  정기 산정(승급·강등·고정·승인), 수동 지정, 삭제 이동, 회원 목록 열·필터, 관리자 표면, 탈퇴 파기를 잰다.
+
+axes:
+  case:
+    - grade_evaluate_promote
+    - grade_evaluate_no_row_when_unchanged
+    - grade_evaluate_demotion_periodic_only
+    - grade_evaluate_step_demotion
+    - grade_evaluate_locked
+    - grade_approval_approve
+    - grade_assign_manual
+    - grade_delete_move_members
+    - grade_store_condition_required
+    - user_member_grade_summary
+    - order_list_grade_filter_and_columns
+    - product_grade_fields_rules_and_resource
+    - admin_user_grade_tab_accepts_uuid
+    - badge_icon_upload_with_grade_permission
+    - grade_form_and_policy_roundtrip
+    - grade_zero_max_discount_is_saved_as_unlimited
+    - badge_icon_attachment_lifecycle
+    - column_filter_and_detail
+    - without_permission_nothing_is_added
+    - locked_only_filter
+    - grade_members_metrics_and_preview_basis
+    - withdraw_purges_grade_rows_and_subscriptions
+    - delete_purges_grade_rows_and_subscriptions
+    - delete_purges_all_four_grade_tables
+    - purge_keeps_order_grade_snapshot
+    - evaluation_scale_100k
+    - evaluator_amount_basis
+    - evaluator_frozen_rate_order
+    - evaluator_returns_and_min_order
+    - evaluator_reviews
+    - evaluator_membership_last_purchase_logic
+    - evaluator_invite_only_and_floor
+    - evaluator_periods
+    - grade_period_boundaries_on_evaluation_day
+    - grade_period_for_manual_run
+    - grade_forecasts_share_evaluation_period
+    - evaluator_skips_dormant
+    - grade_assign_bulk_limit_500
+    - grade_evaluate_preview_equals_run
+    - grade_evaluate_preview_same_population
+    - grade_stats_member_counts_live
+    - grade_stats_generated_at_user_timezone
+    - grade_evaluate_run_lock
+    - grade_permissions_split_403
+    - grade_evaluate_queued_run_completes
+    - grade_evaluate_queued_run_fails
+    - member_grade_stalled_running_run_reported_failed
+    - member_grade_stalled_run_failure_releases_lock
+    - member_grade_queued_run_reports_missing_worker
+    - user_member_grade_guest_401
+    - grade_assign_same_grade_lock_only
+    - grade_before_change_hook
+    - grade_delete_removes_rate_rows
+    - grade_delete_releases_restricted_products
+    - grade_delete_stops_sole_target_coupons
+    - grade_demotion_forecast_follows_policy
+    - grade_store_limit_10
+    - grade_signup_default_exactly_one
+    - grade_invite_only_rules
+    - grade_pending_reject_api
+    - grade_evaluate_lock_expiry
+    - grade_demotion_requires_approval
+    - grade_pending_requeued_after_reject
+    - grade_periodic_only_blocks_immediate_promotion
+    - user_member_grade_history
+    - member_grade_history_dates_in_user_timezone
+    - grade_delete_clears_stale_pending
+    - grade_approve_same_grade_only_clears_pending
+    - grade_invite_only_signup_conflict_uses_stored_value
+    - grade_periodic_evaluation_shares_run_lock
+    - grade_immediate_promotion_via_real_hook_arguments
+    # #1008 관문 실측 — 최소 등급 해제 저장 500, 실측 시드 정리의 끊긴 등급 줄
+    - product_grade_restriction_cleared_keeps_default_mode
+    - seed_member_grade_sale_teardown_removes_grade_rates
+
+effects:
+  - grade_evaluate_promote
+  - grade_evaluate_no_row_when_unchanged
+  - grade_evaluate_demotion_periodic_only
+  - grade_evaluate_step_demotion
+  - grade_evaluate_locked
+  - grade_approval_approve
+  - grade_assign_manual
+  - grade_delete_move_members
+  - grade_store_condition_required
+  - user_member_grade_summary
+  - order_list_grade_filter_and_columns
+  - product_grade_fields_rules_and_resource
+  - admin_user_grade_tab_accepts_uuid
+  - badge_icon_upload_with_grade_permission
+  - grade_form_and_policy_roundtrip
+  - grade_zero_max_discount_is_saved_as_unlimited
+  - badge_icon_attachment_lifecycle
+  - column_filter_and_detail
+  - without_permission_nothing_is_added
+  - locked_only_filter
+  - grade_members_metrics_and_preview_basis
+  - withdraw_purges_grade_rows_and_subscriptions
+  - delete_purges_grade_rows_and_subscriptions
+  - delete_purges_all_four_grade_tables
+  - purge_keeps_order_grade_snapshot
+  - evaluation_scale_100k
+  - evaluator_amount_basis
+  - evaluator_frozen_rate_order
+  - evaluator_returns_and_min_order
+  - evaluator_reviews
+  - evaluator_membership_last_purchase_logic
+  - evaluator_invite_only_and_floor
+  - evaluator_periods
+  - grade_period_boundaries_on_evaluation_day  # 집계 기간 설정 전 종류의 첫날·마지막 날 경계
+  - grade_period_for_manual_run
+  - grade_forecasts_share_evaluation_period  # 예정 인원·강등 예고·고객 강등 예상 = 실제 산정
+  - grade_user_forecast_uses_evaluation_cutoff
+  - evaluator_skips_dormant
+  - grade_assign_bulk_limit_500
+  - grade_evaluate_preview_equals_run
+  - grade_evaluate_preview_same_population  # 미리보기 지금·산정 후가 같은 모집단 — 활성 아닌 회원은 등급 유지로 산정 후에 포함(#1008 PO 검수)
+  - grade_stats_member_counts_match_list  # 현황 탭 회원 수는 캐시와 무관하게 등급 목록과 같음 (#1008 B4)
+  - grade_stats_generated_at_formatted_in_user_timezone  # 현황 집계 시각은 보는 관리자 시간대로 서버가 만든 표기 (#1008 B7)
+  - grade_evaluate_run_lock
+  - grade_permissions_split_403
+  - grade_evaluate_queued_run_fails  # 큐 산정이 죽으면 진행 조회가 실패를 준다
+  - member_grade_stalled_running_run_reported_failed  # 워커가 죽어 진행 기록이 10분 멈추면 진행 조회가 failed 를 알린다(15차)
+  - member_grade_stalled_run_failure_releases_lock  # 멈춤 실패를 알리면 잠금도 회수 — 바로 다시 실행해도 409 아님(PO 최종 결정 4)
+  - member_grade_queued_run_reports_missing_worker  # 큐 산정을 받을 워커가 없으면 실행·진행 응답이 worker_missing 으로 알린다(PO 최종 결정 5)
+  - grade_evaluate_queued_run_completes
+  - user_member_grade_guest_401
+  - grade_assign_same_grade_lock_only
+  - grade_before_change_hook
+  - grade_delete_removes_rate_rows
+  - grade_delete_releases_restricted_products   # 회원 0명 등급 삭제 시 전용 상품 전체 공개 + 확인 창 대상 상품 수
+  - grade_delete_stops_sole_target_coupons   # 단독 대상 등급 삭제 시 쿠폰 발급중단 + 확인 창 경고 수(N3)
+  - grade_demotion_forecast_follows_policy
+  - grade_store_limit_10
+  - grade_signup_default_exactly_one
+  - grade_invite_only_rules
+  - grade_pending_reject_api
+  - grade_evaluate_lock_expiry
+  - grade_demotion_requires_approval
+  - grade_pending_requeued_after_reject
+  - grade_periodic_only_blocks_immediate_promotion
+  - user_member_grade_history
+  - member_grade_history_dates_in_user_timezone
+  - grade_delete_clears_stale_pending
+  - grade_approve_same_grade_only_clears_pending
+  - grade_invite_only_signup_conflict_uses_stored_value
+  - grade_periodic_evaluation_shares_run_lock
+  - grade_immediate_promotion_via_real_hook_arguments
+  # 최소 등급 없이 grade_restriction_mode null 이 오면 열 기본값 visible_locked 로 저장(500 아님)
+  - product_grade_restriction_cleared_keeps_default_mode
+  # 실측 시드 정리가 등급을 운영 삭제 서비스로 지워 기획전·타임세일 할인율 표에 끊긴 줄을 남기지 않는다
+  - seed_teardown_uses_grade_delete_service
+
+scale:
+  - { n: 100000, dataset: active_members, job: EvaluateMemberGradesJob, assert: [chunked_metrics_queries_bounded, all_members_evaluated_across_chunks, bounded_peak_memory] }
+
+test_files:
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/MemberGrade/MemberGradeEvaluationTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/MemberGrade/GradeAdminSurfacesTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Listeners/UserListGradeExtensionTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/MemberGrade/GradePrivacyPurgeTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/MemberGrade/MemberGradeEvaluationScaleTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/MemberGrade/MemberGradeAdminApiTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/MemberGrade/MemberGradeUserApiTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/MemberGrade/MemberGradeEvaluatorTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/MemberGrade/MemberGradeEvaluationPeriodTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Console/PlaywrightSeedMemberGradeSaleTeardownTest.php

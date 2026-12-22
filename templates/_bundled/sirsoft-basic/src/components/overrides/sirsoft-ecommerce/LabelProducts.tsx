@@ -24,7 +24,7 @@ import { H2 } from '../../basic/H2';
 import { Img } from '../../basic/Img';
 import { P } from '../../basic/P';
 import { Span } from '../../basic/Span';
-import ProductCard from '../../composite/ProductCard';
+import ProductCard, { couponPriceText, resolveSalePricing, withDefaultOptionPrice } from '../../composite/ProductCard';
 import { ProductRail } from '../../composite/ProductRail';
 import { pickByWidth, useViewportWidth } from '../../layout/viewportWidth';
 
@@ -105,11 +105,17 @@ export interface LabelProductsProps {
 /**
  * 목록 형태의 한 줄 — 사진 64×64·이름·라벨 뱃지·가격. 줄 전체가 상세 링크라 뱃지는 글자다.
  */
-const ListRow: React.FC<{ item: LabelProductsItem; base: string; currency: string }> = ({ item, base, currency }) => {
+const ListRow: React.FC<{ item: LabelProductsItem; base: string; currency: string }> = ({ item: source, base, currency }) => {
+  const item = withDefaultOptionPrice(source);
+  const couponPrice = couponPriceText(item, currency);
   const href = `${base}/products/${item.product_code ?? item.id}`;
   const name = item.name_localized ?? (typeof item.name === 'string' ? item.name : '');
   const selling = item.multi_currency_selling_price?.[currency]?.formatted ?? item.selling_price_formatted;
   const list = item.multi_currency_list_price?.[currency]?.formatted ?? item.list_price_formatted;
+  // 판매가 할인 — 격자·가로 줄의 상품 카드와 같은 판정으로 할인 후 가격과 취소선을 고른다
+  const pricing = resolveSalePricing(item);
+  const price = pricing.hasSale ? (item.multi_currency_sale_price?.[currency]?.formatted ?? item.sale_price_formatted ?? selling) : selling;
+  const strike = pricing.strikeBase === 'selling_price' ? selling : pricing.strikeBase === 'list_price' ? list : undefined;
 
   return (
     <LinkButton
@@ -142,8 +148,13 @@ const ListRow: React.FC<{ item: LabelProductsItem; base: string; currency: strin
         )}
       </Span>
       <Span className="block shrink-0 text-right">
-        <Span className="block font-bold">{selling}</Span>
-        {Number(item.discount_rate ?? 0) > 0 && list && <Span className="block text-xs text-muted line-through">{list}</Span>}
+        <Span className="block font-bold">{price}</Span>
+        {strike && <Span className="block text-xs text-muted line-through">{strike}</Span>}
+        {couponPrice && (
+          <Span data-coupon-price="" className="block text-xs font-semibold text-orange-800 dark:text-orange-300">
+            {(window as any).G7Core?.t?.('shop.sale.coupon_price_badge', { price: couponPrice }) ?? couponPrice}
+          </Span>
+        )}
       </Span>
     </LinkButton>
   );

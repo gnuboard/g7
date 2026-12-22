@@ -312,6 +312,7 @@
         </div>
         <div data-ref="csv_rows" data-if="{{((_local.csvResult ?? _local.csvPreview)?.rows ?? []).length > 0}}" class="sso:overflow-x-auto">
           <table class="sso:w-full sso:text-xs">
+            <responsive on="mobile" class-merge="sso-table-cards"/>
             <thead>
               <tr class="sso:text-left sso-text-muted sso:border-b sso:border-gray-200 sso:dark:border-gray-700">
                 <th class="sso:py-2 sso:pr-3">$t:sirsoft-sso.admin.accounts.csv.col.line</th>
@@ -323,11 +324,11 @@
             </thead>
             <tbody>
               <tr data-each="row in (_local.csvResult ?? _local.csvPreview)?.rows ?? []" data-key="{{row.line}}" class="sso:border-b sso:border-gray-100 sso:dark:border-gray-700">
-                <td class="sso:py-1.5 sso:pr-3 sso-text-muted">{{row.line}}</td>
-                <td class="sso:py-1.5 sso:pr-3 sso:text-gray-800 sso:dark:text-gray-200 sso:break-all sso-break-all">{{row.email}}</td>
-                <td class="sso:py-1.5 sso:pr-3 sso:text-gray-800 sso:dark:text-gray-200">{{row.idp_key}}</td>
-                <td class="sso:py-1.5 sso:pr-3 {{row.outcome === 'error' || row.outcome === 'conflict' ? 'sso:text-red-700 sso:dark:text-red-300' : 'sso:text-gray-800 sso:dark:text-gray-200'}}">{{$t('sirsoft-sso.admin.accounts.csv.outcomes.' + row.outcome)}}</td>
-                <td class="sso:py-1.5 sso:pr-3 sso:text-gray-600 sso:dark:text-gray-300">{{row.reason ? $t('sirsoft-sso.admin.accounts.csv.reasons.' + row.reason) : ''}}</td>
+                <td data-label="$t:sirsoft-sso.admin.accounts.csv.col.line" class="sso:py-1.5 sso:pr-3 sso-text-muted">{{row.line}}</td>
+                <td data-label="$t:sirsoft-sso.admin.accounts.csv.col.email" class="sso:py-1.5 sso:pr-3 sso:text-gray-800 sso:dark:text-gray-200 sso:break-all sso-break-all">{{row.email}}</td>
+                <td data-label="$t:sirsoft-sso.admin.accounts.csv.col.idp" class="sso:py-1.5 sso:pr-3 sso:text-gray-800 sso:dark:text-gray-200">{{row.idp_key}}</td>
+                <td data-label="$t:sirsoft-sso.admin.accounts.csv.col.outcome" class="sso:py-1.5 sso:pr-3 {{row.outcome === 'error' || row.outcome === 'conflict' ? 'sso:text-red-700 sso:dark:text-red-300' : 'sso:text-gray-800 sso:dark:text-gray-200'}}">{{$t('sirsoft-sso.admin.accounts.csv.outcomes.' + row.outcome)}}</td>
+                <td data-label="$t:sirsoft-sso.admin.accounts.csv.col.reason" class="sso:py-1.5 sso:pr-3 sso:text-gray-600 sso:dark:text-gray-300">{{row.reason ? $t('sirsoft-sso.admin.accounts.csv.reasons.' + row.reason) : ''}}</td>
               </tr>
             </tbody>
           </table>

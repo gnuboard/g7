@@ -1,0 +1,59 @@
+<!-- 변경 대기 승인·반려 확인 창(D10) — 한 줄 또는 고른 여러 줄을 한 번에 처리한다. 사유는 선택(최대 500자)이고 이력에 남는다.
+  작업본은 `_global.memberGradeDecision` { action: approve|reject, ids(회원 id), reason, saving, error }.
+  서버 본문은 `ids` + `reason`. 반려한 회원은 다음 산정에서 다시 대기에 올라오며 「지난번 반려」 배지가 붙는다.
+  끝나면 사건 `sirsoft-ecommerce:member-grade-decided` 로 대기 탭의 선택을 비운다. -->
+<partial description="Member Grade Index - Pending Decision Modal" editor_label="$t:sirsoft-ecommerce.admin.member_grade.decision.editor_label">
+  <modal data-type="composite" data-ref="member_grade_pending_decision_modal" title="{{_global.memberGradeDecision?.action === 'reject' ? $t('sirsoft-ecommerce.admin.member_grade.decision.reject_title') : $t('sirsoft-ecommerce.admin.member_grade.decision.approve_title')}}" size="sm">
+    <div class="ecommerce:space-y-4">
+      <p class="ecommerce:text-sm ecommerce:text-gray-700 ecommerce:dark:text-gray-300">{{$t(_global.memberGradeDecision?.action === 'reject' ? 'sirsoft-ecommerce.admin.member_grade.decision.reject_confirm' : 'sirsoft-ecommerce.admin.member_grade.decision.approve_confirm', { count: (_global.memberGradeDecision?.ids ?? []).length })}}</p>
+      <div>
+        <label for="mg_decision_reason" class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.member_grade.decision.reason</label>
+        <textarea id="mg_decision_reason" aria-label="$t:sirsoft-ecommerce.admin.member_grade.decision.reason" :rows="3" :maxLength="500" value="{{_global.memberGradeDecision?.reason ?? ''}}" placeholder="$t:sirsoft-ecommerce.admin.member_grade.decision.reason_placeholder" class="ecommerce-input ecommerce:w-full">
+          <on type="input">
+            <!-- 승인·반려 사유 — 이력에 그대로 남는다 -->
+            <set-state target="global" memberGradeDecision.reason="{{$event.target.value}}"/>
+          </on>
+        </textarea>
+      </div>
+      <div data-if="{{!!_global.memberGradeDecision?.error}}" role="alert" class="ecommerce-alert-danger">
+        <icon name="triangle-exclamation" class="ecommerce:shrink-0"/>
+        <span>{{_global.memberGradeDecision?.error ?? ''}}</span>
+      </div>
+    </div>
+    <footer>
+      <button type="button" class="ecommerce-btn ecommerce-btn-secondary" disabled="{{_global.memberGradeDecision?.saving === true}}">
+        <on type="click">
+          <!-- 취소 — 창을 닫고 작업본을 비운다 -->
+          <sequence>
+            <close-modal/>
+            <set-state target="global" :memberGradeDecision="null"/>
+          </sequence>
+        </on>
+        $t:common.cancel
+      </button>
+      <button data-ref="member_grade_decision_submit" type="button" :lockRepeatClick="true" class="{{_global.memberGradeDecision?.action === 'reject' ? 'ecommerce-btn ecommerce-btn-danger ecommerce-flex-center ecommerce:gap-2' : 'ecommerce-btn ecommerce-btn-primary ecommerce-flex-center ecommerce:gap-2'}}" disabled="{{_global.memberGradeDecision?.saving === true || (_global.memberGradeDecision?.ids ?? []).length === 0}}">
+        <on type="click">
+          <!-- 확정 — 승인·반려 중 고른 쪽 API 로 대상 회원을 한 번에 보낸다. 성공하면 대기 목록을 다시 받고 창을 닫는다 -->
+          <sequence>
+            <set-state target="global" :memberGradeDecision.saving="true" :memberGradeDecision.error="null"/>
+            <api-call :auth_required="true" target="/api/modules/sirsoft-ecommerce/admin/member-grades/pending/{{_global.memberGradeDecision?.action === 'reject' ? 'reject' : 'approve'}}" method="POST" body="{{ { ids: (_global.memberGradeDecision?.ids ?? []), reason: (String(_global.memberGradeDecision?.reason ?? '').trim() || null) } }}">
+              <success>
+                <close-modal/>
+                <set-state target="global" :memberGradeDecision="null"/>
+                <toast type="success" message="{{response?.message}}"/>
+                <emit-event event="sirsoft-ecommerce:member-grade-decided"/>
+                <refetch-data-source dataSourceId="memberGradePending"/>
+                <refetch-data-source dataSourceId="memberGrades"/>
+              </success>
+              <fail>
+                <set-state target="global" :memberGradeDecision.saving="false" memberGradeDecision.error="{{error.message}}"/>
+              </fail>
+            </api-call>
+          </sequence>
+        </on>
+        <icon data-if="{{_global.memberGradeDecision?.saving === true}}" name="spinner" class="ecommerce-spinner-sm"/>
+        <span>{{_global.memberGradeDecision?.action === 'reject' ? $t('sirsoft-ecommerce.admin.member_grade.pending.reject') : $t('sirsoft-ecommerce.admin.member_grade.pending.approve')}}</span>
+      </button>
+    </footer>
+  </modal>
+</partial>

@@ -1,0 +1,672 @@
+{
+    "comment": "거래명세서 — 인쇄 전용 화면. 머리글·바닥글이 없도록 `_user_base` 를 상속하지 않는다(그래서 토스트·창을 쓰지 않는다).\n     회원(`/mypage/orders/:order_number/statement`)과 비회원 주문조회(`/{상점}/guest/orders/:order_number/statement`)가 이 레이아웃을 같이 쓴다.\n     주소에 `/guest/orders/` 가 있으면 비회원 — `guest/orders/{주문번호}/statement` 를 조회 토큰(X-Guest-Order-Token)과 함께 부르고, 아니면 회원 `user/orders/{주문번호}/statement`.\n     토큰은 상속원이 세우던 `initGuestOrderToken` 을 이 화면이 직접 부른다. 금액·과세 구분·할인 내역은 서버(OrderStatementService)가 다 계산해 준다 — 화면은 표시만 한다.\n     부분취소 뒤에는 남은 주문 기준이며 위에 「○월 ○일 부분취소 반영」 을 적는다. [인쇄]·[닫기] 단추는 인쇄물에 나오지 않는다(print:hidden).\n     좁은 화면에서는 품목 표가 가로로 스크롤된다(V13).",
+    "version": "1.0.0",
+    "layout_name": "mypage/orders/statement",
+    "meta": {
+        "title": "$t:mypage.statement.title",
+        "description": "$t:mypage.statement.title",
+        "seo": {
+            "enabled": false
+        }
+    },
+    "data_sources": [
+        {
+            "id": "statement",
+            "label_key": "$t:editor.data_source.statement",
+            "type": "api",
+            "endpoint": "/api/modules/sirsoft-ecommerce/{{String(route.path ?? '').indexOf('/guest/orders/') >= 0 ? 'guest' : 'user'}}/orders/{{route.order_number}}/statement",
+            "method": "GET",
+            "auto_fetch": true,
+            "auth_mode": "optional",
+            "loading_strategy": "progressive",
+            "cache": false,
+            "headers": {
+                "X-Guest-Order-Token": "{{String(route.path ?? '').indexOf('/guest/orders/') >= 0 ? (_global.guestOrderToken ?? '') : ''}}"
+            },
+            "fallback": {
+                "data": null
+            },
+            "errorHandling": {
+                "default": {
+                    "comment": "없는 주문·남의 주문·만료된 비회원 토큰(404) — 본문 자리에 오류 안내만 둔다(토스트 호스트가 없는 독립 화면)",
+                    "handler": "setState",
+                    "params": {
+                        "target": "local",
+                        "statementFailed": true
+                    }
+                }
+            },
+            "comment": "거래명세서 본문 — 회원/비회원을 주소로 가른다. 비회원 토큰은 비회원 주소일 때만 싣는다(회원 요청에 토큰을 보내지 않는다)"
+        }
+    ],
+    "init_actions": [
+        {
+            "comment": "비회원 조회 토큰을 _global 에 세운다 — 상속원(_user_base)이 하던 일을 이 독립 화면이 직접 한다",
+            "handler": "initGuestOrderToken"
+        }
+    ],
+    "components": [
+        {
+            "id": "statement_root",
+            "type": "basic",
+            "name": "Div",
+            "props": {
+                "className": "min-h-screen bg-white text-gray-900 print:bg-white"
+            },
+            "children": [
+                {
+                    "type": "basic",
+                    "name": "Div",
+                    "responsive": {
+                        "portable": {
+                            "props": {
+                                "className": "mx-auto max-w-3xl px-4 py-4"
+                            }
+                        }
+                    },
+                    "props": {
+                        "className": "mx-auto max-w-3xl px-6 py-8"
+                    },
+                    "children": [
+                        {
+                            "comment": "단추 줄 — 인쇄물에는 나오지 않는다",
+                            "type": "basic",
+                            "name": "Div",
+                            "props": {
+                                "className": "mb-6 flex justify-end gap-2 print:hidden"
+                            },
+                            "children": [
+                                {
+                                    "comment": "주문 상세로 돌아간다 — 주소 끝의 「/statement」(10글자)를 뗀 주소다(새 창으로 열었으면 브라우저 뒤로 가기가 없어 상세 주소로 간다)",
+                                    "id": "statement_close",
+                                    "type": "basic",
+                                    "name": "A",
+                                    "props": {
+                                        "href": "{{String(route.path ?? '').slice(0, -10)}}",
+                                        "className": "px-4 py-2 rounded-lg border border-gray-300 text-sm font-medium text-gray-700 hover:bg-gray-50"
+                                    },
+                                    "text": "$t:mypage.statement.close"
+                                },
+                                {
+                                    "id": "statement_print",
+                                    "type": "basic",
+                                    "name": "Button",
+                                    "actions": [
+                                        {
+                                            "type": "click",
+                                            "handler": "sirsoft-basic.printPage"
+                                        }
+                                    ],
+                                    "props": {
+                                        "type": "button",
+                                        "disabled": "{{!statement?.data}}",
+                                        "className": "px-4 py-2 rounded-lg bg-gray-900 text-sm font-medium text-white hover:bg-gray-800 cursor-pointer disabled:opacity-50 inline-flex items-center gap-1"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Icon",
+                                            "props": {
+                                                "name": "print",
+                                                "size": "sm"
+                                            }
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "text": "$t:mypage.statement.print"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        {
+                            "comment": "불러오기 실패",
+                            "id": "statement_error",
+                            "type": "basic",
+                            "name": "Div",
+                            "if": "{{!!_local.statementFailed}}",
+                            "props": {
+                                "className": "p-6 rounded-lg border border-red-200 bg-red-50 text-sm text-red-700"
+                            },
+                            "text": "$t:mypage.statement.load_failed"
+                        },
+                        {
+                            "id": "statement_body",
+                            "type": "basic",
+                            "name": "Div",
+                            "if": "{{!!statement?.data}}",
+                            "props": {
+                                "className": "space-y-6"
+                            },
+                            "children": [
+                                {
+                                    "comment": "머리 — 제목·주문번호·주문일·발행일",
+                                    "type": "basic",
+                                    "name": "Div",
+                                    "props": {
+                                        "className": "text-center border-b-2 border-gray-900 pb-4"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "H1",
+                                            "props": {
+                                                "className": "text-2xl font-bold tracking-widest"
+                                            },
+                                            "text": "$t:mypage.statement.title"
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "P",
+                                            "props": {
+                                                "className": "mt-2 text-sm text-gray-700"
+                                            },
+                                            "text": "$t:mypage.statement.order_number_label {{statement?.data?.order_number}}"
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "P",
+                                            "props": {
+                                                "className": "text-sm text-gray-700"
+                                            },
+                                            "text": "$t:mypage.statement.ordered_at_label {{statement?.data?.ordered_at}} · $t:mypage.statement.issued_at_label {{statement?.data?.issued_at}}"
+                                        }
+                                    ]
+                                },
+                                {
+                                    "comment": "부분취소 반영 표기 — 남은 주문 기준",
+                                    "id": "statement_partial_cancel",
+                                    "type": "basic",
+                                    "name": "P",
+                                    "if": "{{(statement?.data?.partial_cancel_dates ?? []).length > 0}}",
+                                    "props": {
+                                        "className": "px-3 py-2 rounded border border-amber-300 bg-amber-50 text-sm text-amber-800"
+                                    },
+                                    "text": "$t:mypage.statement.partial_cancel_notice|dates={{(statement?.data?.partial_cancel_dates ?? []).join(', ')}}"
+                                },
+                                {
+                                    "comment": "공급자 · 공급받는 자",
+                                    "type": "basic",
+                                    "name": "Div",
+                                    "responsive": {
+                                        "0-767": {
+                                            "props": {
+                                                "className": "grid grid-cols-1 gap-4"
+                                            }
+                                        }
+                                    },
+                                    "props": {
+                                        "className": "grid grid-cols-2 gap-4"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Div",
+                                            "props": {
+                                                "className": "rounded border border-gray-300 p-3 text-sm space-y-1"
+                                            },
+                                            "children": [
+                                                {
+                                                    "type": "basic",
+                                                    "name": "P",
+                                                    "props": {
+                                                        "className": "font-semibold"
+                                                    },
+                                                    "text": "$t:mypage.statement.supplier"
+                                                },
+                                                {
+                                                    "type": "basic",
+                                                    "name": "P",
+                                                    "props": {
+                                                        "className": "break-words"
+                                                    },
+                                                    "text": "$t:mypage.statement.company_name {{statement?.data?.supplier?.company_name || '-'}}"
+                                                },
+                                                {
+                                                    "type": "basic",
+                                                    "name": "P",
+                                                    "props": {
+                                                        "className": "break-words"
+                                                    },
+                                                    "text": "$t:mypage.statement.ceo_name {{statement?.data?.supplier?.ceo_name || '-'}}"
+                                                },
+                                                {
+                                                    "type": "basic",
+                                                    "name": "P",
+                                                    "props": {
+                                                        "className": "break-words"
+                                                    },
+                                                    "text": "$t:mypage.statement.business_number {{statement?.data?.supplier?.business_number || '-'}}"
+                                                },
+                                                {
+                                                    "type": "basic",
+                                                    "name": "P",
+                                                    "props": {
+                                                        "className": "break-words"
+                                                    },
+                                                    "text": "$t:mypage.statement.address {{statement?.data?.supplier?.address || '-'}}"
+                                                },
+                                                {
+                                                    "type": "basic",
+                                                    "name": "P",
+                                                    "props": {
+                                                        "className": "break-words"
+                                                    },
+                                                    "text": "$t:mypage.statement.phone {{statement?.data?.supplier?.phone || '-'}}"
+                                                }
+                                            ]
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Div",
+                                            "props": {
+                                                "className": "rounded border border-gray-300 p-3 text-sm space-y-1"
+                                            },
+                                            "children": [
+                                                {
+                                                    "type": "basic",
+                                                    "name": "P",
+                                                    "props": {
+                                                        "className": "font-semibold"
+                                                    },
+                                                    "text": "$t:mypage.statement.receiver"
+                                                },
+                                                {
+                                                    "type": "basic",
+                                                    "name": "P",
+                                                    "props": {
+                                                        "className": "break-words"
+                                                    },
+                                                    "text": "$t:mypage.statement.receiver_name {{statement?.data?.receiver?.name || '-'}}"
+                                                },
+                                                {
+                                                    "type": "basic",
+                                                    "name": "P",
+                                                    "props": {
+                                                        "className": "break-words"
+                                                    },
+                                                    "text": "$t:mypage.statement.phone {{statement?.data?.receiver?.phone || '-'}}"
+                                                }
+                                            ]
+                                        }
+                                    ]
+                                },
+                                {
+                                    "comment": "품목 표 — 좁은 화면은 가로 스크롤",
+                                    "type": "basic",
+                                    "name": "Div",
+                                    "props": {
+                                        "className": "overflow-x-auto"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Table",
+                                            "props": {
+                                                "className": "w-full min-w-[40rem] border-collapse text-sm"
+                                            },
+                                            "children": [
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Thead",
+                                                    "children": [
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Tr",
+                                                            "props": {
+                                                                "className": "border-y border-gray-900 bg-gray-50"
+                                                            },
+                                                            "children": [
+                                                                {
+                                                                    "type": "basic",
+                                                                    "name": "Th",
+                                                                    "props": {
+                                                                        "className": "px-2 py-2 text-left font-semibold"
+                                                                    },
+                                                                    "text": "$t:mypage.statement.col_item"
+                                                                },
+                                                                {
+                                                                    "type": "basic",
+                                                                    "name": "Th",
+                                                                    "props": {
+                                                                        "className": "px-2 py-2 text-right font-semibold"
+                                                                    },
+                                                                    "text": "$t:mypage.statement.col_quantity"
+                                                                },
+                                                                {
+                                                                    "type": "basic",
+                                                                    "name": "Th",
+                                                                    "props": {
+                                                                        "className": "px-2 py-2 text-right font-semibold"
+                                                                    },
+                                                                    "text": "$t:mypage.statement.col_unit_price"
+                                                                },
+                                                                {
+                                                                    "type": "basic",
+                                                                    "name": "Th",
+                                                                    "props": {
+                                                                        "className": "px-2 py-2 text-right font-semibold"
+                                                                    },
+                                                                    "text": "$t:mypage.statement.col_sale_discount"
+                                                                },
+                                                                {
+                                                                    "type": "basic",
+                                                                    "name": "Th",
+                                                                    "props": {
+                                                                        "className": "px-2 py-2 text-right font-semibold"
+                                                                    },
+                                                                    "text": "$t:mypage.statement.col_coupon_discount"
+                                                                },
+                                                                {
+                                                                    "type": "basic",
+                                                                    "name": "Th",
+                                                                    "props": {
+                                                                        "className": "px-2 py-2 text-right font-semibold"
+                                                                    },
+                                                                    "text": "$t:mypage.statement.col_amount"
+                                                                },
+                                                                {
+                                                                    "type": "basic",
+                                                                    "name": "Th",
+                                                                    "props": {
+                                                                        "className": "px-2 py-2 text-center font-semibold"
+                                                                    },
+                                                                    "text": "$t:mypage.statement.col_tax_type"
+                                                                }
+                                                            ]
+                                                        }
+                                                    ]
+                                                },
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Tbody",
+                                                    "children": [
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Tr",
+                                                            "iteration": {
+                                                                "source": "{{statement?.data?.lines ?? []}}",
+                                                                "item_var": "line"
+                                                            },
+                                                            "props": {
+                                                                "className": "border-b border-gray-200"
+                                                            },
+                                                            "children": [
+                                                                {
+                                                                    "type": "basic",
+                                                                    "name": "Td",
+                                                                    "props": {
+                                                                        "className": "px-2 py-2 break-words"
+                                                                    },
+                                                                    "text": "{{line.product_name}}{{line.option_name ? ' (' + line.option_name + ')' : ''}}"
+                                                                },
+                                                                {
+                                                                    "type": "basic",
+                                                                    "name": "Td",
+                                                                    "props": {
+                                                                        "className": "px-2 py-2 text-right tabular-nums"
+                                                                    },
+                                                                    "text": "{{Number(line.quantity ?? 0).toLocaleString()}}"
+                                                                },
+                                                                {
+                                                                    "type": "basic",
+                                                                    "name": "Td",
+                                                                    "props": {
+                                                                        "className": "px-2 py-2 text-right tabular-nums"
+                                                                    },
+                                                                    "text": "{{Number(line.unit_price ?? 0).toLocaleString()}}"
+                                                                },
+                                                                {
+                                                                    "type": "basic",
+                                                                    "name": "Td",
+                                                                    "props": {
+                                                                        "className": "px-2 py-2 text-right tabular-nums"
+                                                                    },
+                                                                    "text": "{{Number(line.sale_discount ?? 0) > 0 ? '-' + Number(line.sale_discount).toLocaleString() : '0'}}"
+                                                                },
+                                                                {
+                                                                    "type": "basic",
+                                                                    "name": "Td",
+                                                                    "props": {
+                                                                        "className": "px-2 py-2 text-right tabular-nums"
+                                                                    },
+                                                                    "text": "{{Number(line.coupon_discount ?? 0) > 0 ? '-' + Number(line.coupon_discount).toLocaleString() : '0'}}"
+                                                                },
+                                                                {
+                                                                    "type": "basic",
+                                                                    "name": "Td",
+                                                                    "props": {
+                                                                        "className": "px-2 py-2 text-right tabular-nums font-medium"
+                                                                    },
+                                                                    "text": "{{Number(line.amount ?? 0).toLocaleString()}}"
+                                                                },
+                                                                {
+                                                                    "type": "basic",
+                                                                    "name": "Td",
+                                                                    "props": {
+                                                                        "className": "px-2 py-2 text-center"
+                                                                    },
+                                                                    "text": "{{$t('mypage.statement.tax_type_' + (line.tax_type ?? 'taxable'))}}"
+                                                                }
+                                                            ]
+                                                        }
+                                                    ]
+                                                }
+                                            ]
+                                        }
+                                    ]
+                                },
+                                {
+                                    "comment": "할인 내역 (D37④) — 0 인 항목은 서버가 빼고 준다",
+                                    "type": "basic",
+                                    "name": "Div",
+                                    "if": "{{(statement?.data?.discounts ?? []).length > 0}}",
+                                    "props": {
+                                        "className": "text-sm"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "P",
+                                            "props": {
+                                                "className": "font-semibold mb-1"
+                                            },
+                                            "text": "$t:mypage.statement.discounts"
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "P",
+                                            "props": {
+                                                "className": "text-gray-700 break-words"
+                                            },
+                                            "text": "{{(statement?.data?.discounts ?? []).map(d => $t('mypage.statement.discount_' + d.key) + ' -' + Number(d.amount ?? 0).toLocaleString()).join(' · ')}}"
+                                        }
+                                    ]
+                                },
+                                {
+                                    "comment": "합계",
+                                    "type": "basic",
+                                    "name": "Div",
+                                    "props": {
+                                        "className": "overflow-x-auto"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Table",
+                                            "props": {
+                                                "className": "w-full min-w-[32rem] border-collapse text-sm"
+                                            },
+                                            "children": [
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Tbody",
+                                                    "children": [
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Tr",
+                                                            "props": {
+                                                                "className": "border-t border-gray-900"
+                                                            },
+                                                            "children": [
+                                                                {
+                                                                    "type": "basic",
+                                                                    "name": "Th",
+                                                                    "props": {
+                                                                        "className": "px-2 py-1.5 text-left font-normal text-gray-700"
+                                                                    },
+                                                                    "text": "$t:mypage.statement.taxable_supply"
+                                                                },
+                                                                {
+                                                                    "type": "basic",
+                                                                    "name": "Td",
+                                                                    "props": {
+                                                                        "className": "px-2 py-1.5 text-right tabular-nums"
+                                                                    },
+                                                                    "text": "{{Number(statement?.data?.totals?.taxable_supply ?? 0).toLocaleString()}}"
+                                                                },
+                                                                {
+                                                                    "type": "basic",
+                                                                    "name": "Th",
+                                                                    "props": {
+                                                                        "className": "px-2 py-1.5 text-left font-normal text-gray-700"
+                                                                    },
+                                                                    "text": "$t:mypage.statement.vat"
+                                                                },
+                                                                {
+                                                                    "type": "basic",
+                                                                    "name": "Td",
+                                                                    "props": {
+                                                                        "className": "px-2 py-1.5 text-right tabular-nums"
+                                                                    },
+                                                                    "text": "{{Number(statement?.data?.totals?.vat ?? 0).toLocaleString()}}"
+                                                                }
+                                                            ]
+                                                        },
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Tr",
+                                                            "children": [
+                                                                {
+                                                                    "type": "basic",
+                                                                    "name": "Th",
+                                                                    "props": {
+                                                                        "className": "px-2 py-1.5 text-left font-normal text-gray-700"
+                                                                    },
+                                                                    "text": "$t:mypage.statement.tax_free"
+                                                                },
+                                                                {
+                                                                    "type": "basic",
+                                                                    "name": "Td",
+                                                                    "props": {
+                                                                        "className": "px-2 py-1.5 text-right tabular-nums"
+                                                                    },
+                                                                    "text": "{{Number(statement?.data?.totals?.tax_free ?? 0).toLocaleString()}}"
+                                                                },
+                                                                {
+                                                                    "type": "basic",
+                                                                    "name": "Th",
+                                                                    "props": {
+                                                                        "className": "px-2 py-1.5 text-left font-normal text-gray-700"
+                                                                    },
+                                                                    "text": "$t:mypage.statement.zero_rated"
+                                                                },
+                                                                {
+                                                                    "type": "basic",
+                                                                    "name": "Td",
+                                                                    "props": {
+                                                                        "className": "px-2 py-1.5 text-right tabular-nums"
+                                                                    },
+                                                                    "text": "{{Number(statement?.data?.totals?.zero_rated ?? 0).toLocaleString()}}"
+                                                                }
+                                                            ]
+                                                        },
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Tr",
+                                                            "children": [
+                                                                {
+                                                                    "type": "basic",
+                                                                    "name": "Th",
+                                                                    "props": {
+                                                                        "className": "px-2 py-1.5 text-left font-normal text-gray-700"
+                                                                    },
+                                                                    "text": "$t:mypage.statement.shipping"
+                                                                },
+                                                                {
+                                                                    "type": "basic",
+                                                                    "name": "Td",
+                                                                    "props": {
+                                                                        "className": "px-2 py-1.5 text-right tabular-nums"
+                                                                    },
+                                                                    "text": "{{Number(statement?.data?.totals?.shipping ?? 0).toLocaleString()}}"
+                                                                },
+                                                                {
+                                                                    "type": "basic",
+                                                                    "name": "Th",
+                                                                    "props": {
+                                                                        "className": "px-2 py-1.5 text-left font-normal text-gray-700"
+                                                                    },
+                                                                    "text": "$t:mypage.statement.points_used"
+                                                                },
+                                                                {
+                                                                    "type": "basic",
+                                                                    "name": "Td",
+                                                                    "props": {
+                                                                        "className": "px-2 py-1.5 text-right tabular-nums"
+                                                                    },
+                                                                    "text": "{{Number(statement?.data?.totals?.points_used ?? 0) > 0 ? '-' + Number(statement?.data?.totals?.points_used).toLocaleString() : '0'}}"
+                                                                }
+                                                            ]
+                                                        },
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Tr",
+                                                            "props": {
+                                                                "className": "border-y-2 border-gray-900"
+                                                            },
+                                                            "children": [
+                                                                {
+                                                                    "type": "basic",
+                                                                    "name": "Th",
+                                                                    "props": {
+                                                                        "className": "px-2 py-2 text-left font-semibold"
+                                                                    },
+                                                                    "text": "$t:mypage.statement.paid"
+                                                                },
+                                                                {
+                                                                    "type": "basic",
+                                                                    "name": "Td",
+                                                                    "props": {
+                                                                        "colSpan": 3,
+                                                                        "className": "px-2 py-2 text-right text-base font-bold tabular-nums"
+                                                                    },
+                                                                    "text": "{{Number(statement?.data?.totals?.paid ?? 0).toLocaleString()}} {{statement?.data?.currency ?? ''}}"
+                                                                }
+                                                            ]
+                                                        }
+                                                    ]
+                                                }
+                                            ]
+                                        }
+                                    ]
+                                },
+                                {
+                                    "comment": "바닥 안내 — 법정 서식이 아니다",
+                                    "id": "statement_footer_notice",
+                                    "type": "basic",
+                                    "name": "P",
+                                    "props": {
+                                        "className": "pt-2 text-center text-xs text-gray-600"
+                                    },
+                                    "text": "$t:mypage.statement.footer_notice"
+                                }
+                            ]
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

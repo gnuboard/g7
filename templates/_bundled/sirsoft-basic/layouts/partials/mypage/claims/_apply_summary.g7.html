@@ -15,7 +15,7 @@ PC 에서 카드는 sticky(top-24) 다. 비교표가 들어가 카드가 뷰포�
     </div>
     <!-- 미리보기 거절 안내 (P13) — 미리보기는 신청과 같은 자격 가드를 타므로 여기 나온 사유가 곧 신청 거절 사유다. 제출 버튼은 아래에서 함께 잠긴다. -->
     <div data-if="{{_local.claimEstimateLoading !== true &amp;&amp; !!_local.claimEstimateError}}" class="flex items-start gap-2 p-3 rounded-lg bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800">
-      <icon name="circle-exclamation" class="text-base text-red-600 dark:text-red-400 flex-shrink-0"/>
+      <icon name="circle-exclamation" class="text-base text-red-600 dark:text-red-400 flex-shrink-0 mt-0.5"/>
       <div class="min-w-0">
         <p class="text-sm text-red-700 dark:text-red-300">{{_local.claimEstimateError ?? ''}}</p>
         <p class="text-xs text-red-700 dark:text-red-400 mt-1">$t:claim.apply.blocked_hint</p>

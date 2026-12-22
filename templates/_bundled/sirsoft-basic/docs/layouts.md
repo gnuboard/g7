@@ -7,7 +7,7 @@
 회원·비회원 주문상세의 클레임 신청 버튼은 상품 목록 바로 아래에서 환불 빨강·반품 주황·교환 파랑으로 표시한다. 공통 클레임 목록의 탭·페이지는 로컬 상태와 `replaceUrl`을 갱신한 뒤 `claims` 데이터소스만 동기 재조회하여 스크롤을 유지한다. 탭 대기 중에는 스피너와 `aria-disabled`·액션 가드를 함께 사용해 포커스와 중복 클릭 방지를 유지한다. 다른 비동기 신청·저장 버튼은 기존 `Icon` 스피너와 `disabled` 패턴을 따른다.
 
 <!-- @generated:layouts START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
-레이아웃 250개 (루트: `layouts` — 작성 지점은 `.g7.html`, 짝 `.json` 은 `php artisan layout:decompile <경로> --sync` 굽기 산출).
+레이아웃 257개 (루트: `layouts` — 작성 지점은 `.g7.html`, 짝 `.json` 은 `php artisan layout:decompile <경로> --sync` 굽기 산출).
 
 | 그룹 | 개수 |
 |---|---|
@@ -15,11 +15,11 @@
 | `auth` | 7개 |
 | `board` | 7개 |
 | `errors` | 7개 |
-| `mypage` | 20개 |
+| `mypage` | 22개 |
 | `page` | 1개 |
-| `partials` | 186개 |
+| `partials` | 190개 |
 | `search` | 1개 |
-| `shop` | 17개 |
+| `shop` | 18개 |
 | `users` | 2개 |
 
 | 레이아웃 | 그룹 | 종류 | extends |
@@ -55,11 +55,13 @@
 | `apply` | `mypage` | 화면 | `_user_base` |
 | `show` | `mypage` | 화면 | `_user_base` |
 | `coupons` | `mypage` | 화면 | `_user_base` |
+| `grade` | `mypage` | 화면 | `_user_base` |
 | `inquiries` | `mypage` | 화면 | `_user_base` |
 | `mileage` | `mypage` | 화면 | `_user_base` |
 | `notifications` | `mypage` | 화면 | `_user_base` |
 | `orders` | `mypage` | 화면 | `_user_base` |
 | `show` | `mypage` | 화면 | `_user_base` |
+| `statement` | `mypage` | 화면 | - |
 | `personal_payments` | `mypage` | 화면 | `_user_base` |
 | `profile-edit` | `mypage` | 화면 | `_user_base` |
 | `profile` | `mypage` | 화면 | `_user_base` |
@@ -204,6 +206,7 @@
 | `_cart_item` | `partials` | partial | - |
 | `_cart_list` | `partials` | partial | - |
 | `_cart_summary` | `partials` | partial | - |
+| `_checkout_auto_coupons` | `partials` | partial | - |
 | `_checkout_discount` | `partials` | partial | - |
 | `_checkout_extra_fields` | `partials` | partial | - |
 | `_checkout_items` | `partials` | partial | - |
@@ -220,10 +223,12 @@
 | `_modal_guest_purchase_login` | `partials` | partial | - |
 | `_modal_quick_option` | `partials` | partial | - |
 | `_modal_temp_order_not_found` | `partials` | partial | - |
+| `_benefit_head` | `partials` | partial | - |
 | `_card` | `partials` | partial | - |
 | `_grid` | `partials` | partial | - |
 | `_toolbar` | `partials` | partial | - |
 | `_admin_edit_link` | `partials` | partial | - |
+| `_benefit_price` | `partials` | partial | - |
 | `_header` | `partials` | partial | - |
 | `_info_summary` | `partials` | partial | - |
 | `_label_badge` | `partials` | partial | - |
@@ -238,6 +243,7 @@
 | `_purchase_card` | `partials` | partial | - |
 | `_purchase_options` | `partials` | partial | - |
 | `_review_card` | `partials` | partial | - |
+| `_sale_price` | `partials` | partial | - |
 | `_tab_detail` | `partials` | partial | - |
 | `_tab_qna` | `partials` | partial | - |
 | `_tab_reviews` | `partials` | partial | - |
@@ -272,6 +278,7 @@
 | `reorder` | `shop` | 화면 | `_user_base` |
 | `reviews` | `shop` | 화면 | `_user_base` |
 | `show` | `shop` | 화면 | `_user_base` |
+| `time_sales` | `shop` | 화면 | `_user_base` |
 | `posts` | `users` | 화면 | `_user_base` |
 | `show` | `users` | 화면 | `_user_base` |
 <!-- @generated:layouts END -->
@@ -370,6 +377,7 @@
 | `/{{_global.modules?.['sirsoft-ecommerce']?.basic_info?.no_route ? '' : (_global.modules?.['sirsoft-ecommerce']?.basic_info?.route_path ?? 'shop')}}/reviews` | `shop/reviews` | - |
 | `/{{_global.modules?.['sirsoft-ecommerce']?.basic_info?.no_route ? '' : (_global.modules?.['sirsoft-ecommerce']?.basic_info?.route_path ?? 'shop')}}/coupons` | `shop/coupons` | - |
 | `/{{_global.modules?.['sirsoft-ecommerce']?.basic_info?.no_route ? '' : (_global.modules?.['sirsoft-ecommerce']?.basic_info?.route_path ?? 'shop')}}/exhibitions` | `shop/exhibitions` | - |
+| `/{{_global.modules?.['sirsoft-ecommerce']?.basic_info?.no_route ? '' : (_global.modules?.['sirsoft-ecommerce']?.basic_info?.route_path ?? 'shop')}}/time-sales` | `shop/time_sales` | - |
 | `/{{_global.modules?.['sirsoft-ecommerce']?.basic_info?.no_route ? '' : (_global.modules?.['sirsoft-ecommerce']?.basic_info?.route_path ?? 'shop')}}/exhibition/:slug` | `shop/exhibition` | - |
 | `/{{_global.modules?.['sirsoft-ecommerce']?.basic_info?.no_route ? '' : (_global.modules?.['sirsoft-ecommerce']?.basic_info?.route_path ?? 'shop')}}/category/:slug` | `shop/category` | - |
 | `/{{_global.modules?.['sirsoft-ecommerce']?.basic_info?.no_route ? '' : (_global.modules?.['sirsoft-ecommerce']?.basic_info?.route_path ?? 'shop')}}/label/:slug` | `shop/label` | - |
@@ -379,6 +387,7 @@
 | `/{{_global.modules?.['sirsoft-ecommerce']?.basic_info?.no_route ? '' : (_global.modules?.['sirsoft-ecommerce']?.basic_info?.route_path ?? 'shop')}}/orders/:id/complete` | `shop/order_complete` | - |
 | `/{{_global.modules?.['sirsoft-ecommerce']?.basic_info?.no_route ? '' : (_global.modules?.['sirsoft-ecommerce']?.basic_info?.route_path ?? 'shop')}}/guest/orders` | `shop/guest_order_form` | - |
 | `/{{_global.modules?.['sirsoft-ecommerce']?.basic_info?.no_route ? '' : (_global.modules?.['sirsoft-ecommerce']?.basic_info?.route_path ?? 'shop')}}/guest/orders/:order_number` | `shop/guest_order_show` | - |
+| `/{{_global.modules?.['sirsoft-ecommerce']?.basic_info?.no_route ? '' : (_global.modules?.['sirsoft-ecommerce']?.basic_info?.route_path ?? 'shop')}}/guest/orders/:order_number/statement` | `mypage/orders/statement` | - |
 | `/{{_global.modules?.['sirsoft-ecommerce']?.basic_info?.no_route ? '' : (_global.modules?.['sirsoft-ecommerce']?.basic_info?.route_path ?? 'shop')}}/guest/orders/:order_number/claims/apply/:type` | `shop/guest_claim_apply` | - |
 | `/{{_global.modules?.['sirsoft-ecommerce']?.basic_info?.no_route ? '' : (_global.modules?.['sirsoft-ecommerce']?.basic_info?.route_path ?? 'shop')}}/guest/claims/:claim_number/edit` | `shop/guest_claim_apply` | - |
 | `/{{_global.modules?.['sirsoft-ecommerce']?.basic_info?.no_route ? '' : (_global.modules?.['sirsoft-ecommerce']?.basic_info?.route_path ?? 'shop')}}/guest/claims/:claim_number` | `shop/guest_claim_show` | - |
@@ -391,11 +400,13 @@
 | `/mypage/required-info` | `mypage/required-info` | - |
 | `/mypage/orders` | `mypage/orders` | - |
 | `/mypage/orders/:order_number` | `mypage/orders/show` | - |
+| `/mypage/orders/:order_number/statement` | `mypage/orders/statement` | - |
 | `/mypage/orders/:order_number/claims/apply/:type` | `mypage/claims/apply` | - |
 | `/mypage/claims` | `mypage/claims` | - |
 | `/mypage/claims/:claim_number/edit` | `mypage/claims/apply` | - |
 | `/mypage/claims/:claim_number` | `mypage/claims/show` | - |
 | `/mypage/personal-payments` | `mypage/personal_payments` | - |
+| `/mypage/grade` | `mypage/grade` | - |
 | `/mypage/mileage` | `mypage/mileage` | - |
 | `/mypage/coupons` | `mypage/coupons` | - |
 | `/mypage/reviews` | `mypage/reviews` | - |
@@ -694,9 +705,9 @@ _user_base.g7.html (베이스 레이아웃)
 │   │       ├── _empty_states.g7.html (빈 상태)
 │   │       ├── _loading_error.g7.html (로딩/에러)
 │   │       ├── _rss_link.g7.html (RSS 피드 링크 — 게시판이 RSS 를 켠 때만 뜬다)
-│   │       ├── _manage_bar.g7.html (관리자 글 관리 줄 — 고른 글 이동·복사)
-│   │       ├── _relocate_modal.g7.html (글 이동·복사 대상 게시판 고르기)
-│   │       ├── _relocate_result_modal.g7.html (이동·복사 결과)
+│   │       ├── _manage_bar.g7.html (관리 권한자의 선택 글 일괄 처리 줄)
+│   │       ├── _relocate_modal.g7.html (선택 글 이동·복사 창)
+│   │       ├── _relocate_result_modal.g7.html (이동·복사 결과 창)
 │   │       └── _write_button.g7.html (글쓰기 버튼)
 │   ├── show.g7.html (게시글 상세)
 │   │   └── partials/board/show/
@@ -763,12 +774,13 @@ _user_base.g7.html (베이스 레이아웃)
 │   │   └── partials/shop/coupons/
 │   │       ├── _toolbar.g7.html (혜택 유형 탭·정렬·[모두 받기])
 │   │       ├── _grid.g7.html (쿠폰 카드 그리드·[받기])
-│   │       └── _card.g7.html (쿠폰 카드 본문 — 쿠폰존 그리드·기획전 쿠폰 구역 공용)
+│   │       └── _card.g7.html (쿠폰 카드 본문 — 쿠폰존 그리드·기획전 쿠폰 구역 공용, 최대 할인액이 있으면 「최대 N원」 줄)
 │   ├── exhibitions.g7.html (기획전 목록 — 진행 중·종료 표시 카드, 쪽나눔)
-│   ├── exhibition.g7.html (기획전 상세 — 배너·탭·이동 줄·구역)
+│   ├── time_sales.g7.html (타임세일 목록 — 진행 중·예정 세일, 남은 시간)
+│   ├── exhibition.g7.html (기획전 상세 — 배너·「기획전 할인 최대 N%」 배지(discount_badge_rate)·탭·이동 줄·구역)
 │   │   └── partials/shop/exhibitions/
 │   │       ├── _card.g7.html (기획전 카드 — 목록 공용)
-│   │       ├── _section_products.g7.html (상품 묶음 구역 — 더보기)
+│   │       ├── _section_products.g7.html (상품 묶음 구역 — 제목 아래 그 묶음 할인 안내(section.discount_rate)·더보기)
 │   │       ├── _section_content.g7.html (본문 구역 — 가둔 스타일 파일 연결)
 │   │       ├── _section_image.g7.html (이미지 구역 — PC·모바일, 링크)
 │   │       └── _section_coupons.g7.html (쿠폰 구역 — 쿠폰 카드·[받기])
@@ -776,6 +788,7 @@ _user_base.g7.html (베이스 레이아웃)
 │   │   └── partials/shop/detail/
 │   │       ├── _header.g7.html (상품 헤더)
 │   │       ├── _label_badge.g7.html (라벨 뱃지 — 라벨별 상품 목록으로 가는 링크)
+│   │       ├── _sale_price.g7.html (판매가 할인 — 세일가·원래 가격·남은 시간·내 등급가)
 │   │       ├── _info_summary.g7.html (상품 정보 요약)
 │   │       ├── _purchase_card.g7.html (구매 카드)
 │   │       ├── _price_mobile.g7.html (모바일 가격)
@@ -809,6 +822,7 @@ _user_base.g7.html (베이스 레이아웃)
 │   │       ├── _checkout_extra_fields.g7.html (운영자가 더한 주문서 추가 항목 — 주문자, 배송 정보 구획이 함께 쓴다)
 │   │       ├── _checkout_items.g7.html (주문 상품)
 │   │       ├── _checkout_discount.g7.html (할인/쿠폰)
+│   │       ├── _checkout_auto_coupons.g7.html (자동 적용 쿠폰 — 적용·해제)
 │   │       ├── _checkout_mileage.g7.html (마일리지)
 │   │       ├── _checkout_payment.g7.html (결제 수단)
 │   │       ├── _checkout_summary.g7.html (주문 요약)
@@ -841,6 +855,7 @@ _user_base.g7.html (베이스 레이아웃)
 │   │       ├── _modal_confirm_purchase.g7.html (구매 확정)
 │   │       └── _modal_write_review.g7.html (리뷰 작성)
 │   ├── orders/show.g7.html (주문 상세)
+│   ├── orders/statement.g7.html (거래명세서 — 인쇄 전용, 라이트 고정)
 │   │   └── partials/mypage/orders/
 │   │       ├── _status_header.g7.html (주문 상태 헤더)
 │   │       ├── _items.g7.html (주문 상품)
@@ -892,6 +907,7 @@ _user_base.g7.html (베이스 레이아웃)
 │   │       ├── _modal_confirm_delete.g7.html (삭제 확인)
 │   │       └── _modal_confirm_overwrite.g7.html (덮어쓰기 확인)
 │   ├── coupons.g7.html (쿠폰함 — 상태별 탭)
+│   ├── grade.g7.html (내 회원 등급 — 지금 등급·실적·다음 등급까지)
 │   │   └── partials/mypage/coupons/
 │   │       └── _list.g7.html (쿠폰 목록 — 혜택·적용 대상·발급 경로·남은 날)
 │   ├── reviews.g7.html (내 리뷰)

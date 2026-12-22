@@ -1,0 +1,782 @@
+{
+    "meta": {
+        "is_partial": true,
+        "description": "Member Grade Index - Grades Tab",
+        "editor_label": "$t:sirsoft-ecommerce.admin.member_grade.tabs.grades"
+    },
+    "comment": "회원등급 — 「등급」 탭. 위는 등급 표(순서·이름·배지 미리보기·조건 요약·전환 방식·회원 수·[수정][삭제]), 아래는\n  회원 수를 누르면 그 등급의 회원 표가 창(`_modal_members`)으로 뜬다(일괄 선택 → [등급 변경] 창, D11).\n  순서는 화면에서만 바꿔 두었다가(`_local.gradeOrder`) [순서 저장] 이 한 번에 보낸다(위가 높은 등급).\n  가입 등급에는 [삭제]가 없다(서버도 422). 등급 표는 상품 라벨 목록과 같은 끌어 놓기 목록이다 — 손잡이를 끌거나 ↑↓(키보드)로 바꾸고, 휴대폰·태블릿에서는 카드로 접는다(V13).",
+    "id": "tab_content_grades",
+    "type": "basic",
+    "name": "Div",
+    "if": "{{(query.tab || 'grades') === 'grades'}}",
+    "props": {
+        "className": "ecommerce:space-y-6"
+    },
+    "children": [
+        {
+            "comment": "등급이 하나뿐(설치·업데이트 직후) — 할인·적립이 지금과 같다는 안내",
+            "id": "single_grade_notice",
+            "type": "basic",
+            "name": "Div",
+            "if": "{{(memberGrades?.data?.data ?? []).length === 1}}",
+            "props": {
+                "role": "status",
+                "className": "ecommerce-alert-info"
+            },
+            "children": [
+                {
+                    "type": "basic",
+                    "name": "Icon",
+                    "props": {
+                        "name": "circle-info",
+                        "className": "ecommerce:text-base ecommerce:shrink-0"
+                    }
+                },
+                {
+                    "type": "basic",
+                    "name": "Span",
+                    "text": "$t:sirsoft-ecommerce.admin.member_grade.single_grade_notice"
+                }
+            ]
+        },
+        {
+            "comment": "audit:allow layout-inline-semantic-duplicate reason: 표를 가로로 미는 감싸개 — 줄이 테두리까지 닿아야 해서 안쪽 여백을 두지 않는다.\n             데스크톱은 표, 휴대폰·태블릿(portable)은 줄마다 카드로 접는다(상품 라벨 목록과 같은 틀)",
+            "id": "grades_table_wrap",
+            "type": "basic",
+            "name": "Div",
+            "blur_until_loaded": {
+                "enabled": true,
+                "data_sources": "memberGrades"
+            },
+            "responsive": {
+                "portable": {
+                    "props": {
+                        "className": "ecommerce:rounded-lg ecommerce:border ecommerce:border-gray-200 ecommerce:dark:border-gray-700 ecommerce:bg-white ecommerce:dark:bg-gray-800"
+                    }
+                }
+            },
+            "props": {
+                "tabIndex": 0,
+                "role": "region",
+                "aria-label": "$t:sirsoft-ecommerce.admin.member_grade.tabs.grades",
+                "className": "ecommerce:overflow-x-auto ecommerce:rounded-lg ecommerce:border ecommerce:border-gray-200 ecommerce:dark:border-gray-700 ecommerce:bg-white ecommerce:dark:bg-gray-800"
+            },
+            "children": [
+                {
+                    "id": "member_grades_table",
+                    "type": "basic",
+                    "name": "Div",
+                    "responsive": {
+                        "portable": {
+                            "props": {
+                                "className": "ecommerce:min-w-0 ecommerce:divide-y ecommerce:divide-gray-200 ecommerce:dark:divide-gray-700"
+                            }
+                        }
+                    },
+                    "props": {
+                        "className": "ecommerce:min-w-[58rem] ecommerce:divide-y ecommerce:divide-gray-200 ecommerce:dark:divide-gray-700"
+                    },
+                    "children": [
+                        {
+                            "id": "member_grades_head",
+                            "type": "basic",
+                            "name": "Div",
+                            "responsive": {
+                                "portable": {
+                                    "props": {
+                                        "className": "ecommerce:hidden"
+                                    }
+                                }
+                            },
+                            "props": {
+                                "aria-hidden": "true",
+                                "className": "ecommerce:grid ecommerce:grid-cols-[6.5rem_3rem_minmax(8rem,1.2fr)_minmax(10rem,2fr)_5.5rem_4.5rem_8.5rem] ecommerce:items-center ecommerce:gap-3 ecommerce:px-4 ecommerce:py-3 ecommerce:text-sm ecommerce:font-semibold ecommerce:text-gray-900 ecommerce:dark:text-white"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "text": "$t:sirsoft-ecommerce.admin.member_grade.columns.order"
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "text": "$t:sirsoft-ecommerce.admin.member_grade.columns.badge"
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "text": "$t:sirsoft-ecommerce.admin.member_grade.columns.name"
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "text": "$t:sirsoft-ecommerce.admin.member_grade.columns.conditions"
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "text": "$t:sirsoft-ecommerce.admin.member_grade.columns.transition"
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "text": "$t:sirsoft-ecommerce.admin.member_grade.columns.member_count"
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "props": {
+                                        "className": "ecommerce:text-right"
+                                    },
+                                    "text": "$t:common.actions"
+                                }
+                            ]
+                        },
+                        {
+                            "comment": "정렬 노드 — 엔진은 이 노드의 상자 없이 줄만 부모(member_grades_table)에 붙이므로 구분선(divide-y)은 부모가 맡는다. 줄은 칸을 세로 가운데로 맞춘다(items-center)",
+                            "id": "member_grades_sortable",
+                            "type": "basic",
+                            "name": "Div",
+                            "sortable": {
+                                "source": "{{_computed.gradeRows ?? []}}",
+                                "itemVar": "row",
+                                "itemKey": "id",
+                                "indexVar": "rowIdx",
+                                "strategy": "verticalList",
+                                "handle": "[data-drag-handle]"
+                            },
+                            "itemTemplate": {
+                                "type": "basic",
+                                "name": "Div",
+                                "responsive": {
+                                    "portable": {
+                                        "comment": "카드 — 칸마다 한 줄, 칸 이름을 앞에 붙인다",
+                                        "props": {
+                                            "className": "ecommerce:flex ecommerce:flex-col ecommerce:gap-2 ecommerce:bg-white ecommerce:dark:bg-gray-800 ecommerce:px-4 ecommerce:py-4 ecommerce:text-sm ecommerce:text-gray-900 ecommerce:dark:text-gray-200"
+                                        }
+                                    }
+                                },
+                                "props": {
+                                    "role": "group",
+                                    "aria-label": "{{row.localized_name}}",
+                                    "data-testid": "member-grade-row-{{row.id}}",
+                                    "className": "ecommerce:grid ecommerce:grid-cols-[6.5rem_3rem_minmax(8rem,1.2fr)_minmax(10rem,2fr)_5.5rem_4.5rem_8.5rem] ecommerce:items-center ecommerce:gap-3 ecommerce:px-4 ecommerce:bg-white ecommerce:dark:bg-gray-800 ecommerce:py-3 ecommerce:text-sm ecommerce:text-gray-900 ecommerce:dark:text-gray-200"
+                                },
+                                "children": [
+                                    {
+                                        "type": "basic",
+                                        "name": "Div",
+                                        "props": {
+                                            "data-col": "order",
+                                            "className": "ecommerce:flex ecommerce:items-center ecommerce:gap-2 ecommerce:min-w-0"
+                                        },
+                                        "children": [
+                                            {
+                                                "comment": "카드에서는 열 머리가 없으므로 칸 이름을 앞에 붙인다",
+                                                "type": "basic",
+                                                "name": "Span",
+                                                "responsive": {
+                                                    "portable": {
+                                                        "props": {
+                                                            "className": "ecommerce:w-20 ecommerce:shrink-0 ecommerce:text-xs ecommerce-text-muted"
+                                                        }
+                                                    }
+                                                },
+                                                "props": {
+                                                    "className": "ecommerce:hidden"
+                                                },
+                                                "text": "$t:sirsoft-ecommerce.admin.member_grade.columns.order"
+                                            },
+                                            {
+                                                "comment": "끌기 손잡이 — 순서를 바꿀 권한이 있을 때만 놓는다(키보드는 옆의 ↑↓ 가 맡는다). 휴대폰 손가락 끌기가 화면 밀기로 빠지지 않게 손잡이만 터치 동작을 끈다",
+                                                "type": "basic",
+                                                "name": "Div",
+                                                "if": "{{_computed.canUpdateGrade}}",
+                                                "props": {
+                                                    "data-drag-handle": true,
+                                                    "aria-hidden": "true",
+                                                    "data-testid": "member-grade-drag-handle-{{row.id}}",
+                                                    "className": "ecommerce:inline-flex ecommerce:items-center ecommerce:justify-center ecommerce:w-6 ecommerce:h-8 ecommerce:cursor-grab ecommerce:touch-none ecommerce:text-gray-400 ecommerce:hover:text-gray-600 ecommerce:dark:text-gray-500 ecommerce:dark:hover:text-gray-300"
+                                                },
+                                                "children": [
+                                                    {
+                                                        "type": "basic",
+                                                        "name": "Icon",
+                                                        "props": {
+                                                            "name": "grip-vertical",
+                                                            "className": "ecommerce:text-sm"
+                                                        }
+                                                    }
+                                                ]
+                                            },
+                                            {
+                                                "type": "basic",
+                                                "name": "Div",
+                                                "props": {
+                                                    "role": "group",
+                                                    "aria-label": "{{$t('sirsoft-ecommerce.admin.member_grade.order_group', { name: row.localized_name })}}",
+                                                    "className": "ecommerce-btn-group ecommerce:shrink-0"
+                                                },
+                                                "children": [
+                                                    {
+                                                        "type": "basic",
+                                                        "name": "Button",
+                                                        "actions": [
+                                                            {
+                                                                "comment": "한 칸 위로(더 높은 등급으로) — 화면 순서만 바꾼다([순서 저장] 이 보낸다)",
+                                                                "type": "click",
+                                                                "handler": "setState",
+                                                                "params": {
+                                                                    "target": "local",
+                                                                    "gradeOrder": "{{(_computed.gradeRows ?? []).map((g, i, a) => (i === row._idx - 1 ? a[row._idx] : (i === row._idx ? a[row._idx - 1] : g)).id)}}"
+                                                                }
+                                                            }
+                                                        ],
+                                                        "props": {
+                                                            "type": "button",
+                                                            "aria-label": "{{$t('sirsoft-ecommerce.admin.member_grade.move_up', { name: row.localized_name })}}",
+                                                            "title": "{{$t('sirsoft-ecommerce.admin.member_grade.move_up', { name: row.localized_name })}}",
+                                                            "className": "ecommerce-btn-group-item ecommerce:px-2 ecommerce:py-1.5 ecommerce:disabled:opacity-40 ecommerce:disabled:cursor-not-allowed",
+                                                            "disabled": "{{!_computed.canUpdateGrade || row._idx === 0}}"
+                                                        },
+                                                        "children": [
+                                                            {
+                                                                "type": "basic",
+                                                                "name": "Icon",
+                                                                "props": {
+                                                                    "name": "arrow-up",
+                                                                    "className": "ecommerce:text-xs"
+                                                                }
+                                                            }
+                                                        ]
+                                                    },
+                                                    {
+                                                        "type": "basic",
+                                                        "name": "Button",
+                                                        "actions": [
+                                                            {
+                                                                "comment": "한 칸 아래로(더 낮은 등급으로)",
+                                                                "type": "click",
+                                                                "handler": "setState",
+                                                                "params": {
+                                                                    "target": "local",
+                                                                    "gradeOrder": "{{(_computed.gradeRows ?? []).map((g, i, a) => (i === row._idx ? a[row._idx + 1] : (i === row._idx + 1 ? a[row._idx] : g)).id)}}"
+                                                                }
+                                                            }
+                                                        ],
+                                                        "props": {
+                                                            "type": "button",
+                                                            "aria-label": "{{$t('sirsoft-ecommerce.admin.member_grade.move_down', { name: row.localized_name })}}",
+                                                            "title": "{{$t('sirsoft-ecommerce.admin.member_grade.move_down', { name: row.localized_name })}}",
+                                                            "className": "ecommerce-btn-group-item ecommerce:px-2 ecommerce:py-1.5 ecommerce:disabled:opacity-40 ecommerce:disabled:cursor-not-allowed",
+                                                            "disabled": "{{!_computed.canUpdateGrade || row._idx === (_computed.gradeRows ?? []).length - 1}}"
+                                                        },
+                                                        "children": [
+                                                            {
+                                                                "type": "basic",
+                                                                "name": "Icon",
+                                                                "props": {
+                                                                    "name": "arrow-down",
+                                                                    "className": "ecommerce:text-xs"
+                                                                }
+                                                            }
+                                                        ]
+                                                    }
+                                                ]
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "type": "basic",
+                                        "name": "Div",
+                                        "props": {
+                                            "data-col": "badge",
+                                            "className": "ecommerce:flex ecommerce:items-center ecommerce:gap-1.5 ecommerce:min-w-0"
+                                        },
+                                        "children": [
+                                            {
+                                                "comment": "카드에서는 열 머리가 없으므로 칸 이름을 앞에 붙인다",
+                                                "type": "basic",
+                                                "name": "Span",
+                                                "responsive": {
+                                                    "portable": {
+                                                        "props": {
+                                                            "className": "ecommerce:w-20 ecommerce:shrink-0 ecommerce:text-xs ecommerce-text-muted"
+                                                        }
+                                                    }
+                                                },
+                                                "props": {
+                                                    "className": "ecommerce:hidden"
+                                                },
+                                                "text": "$t:sirsoft-ecommerce.admin.member_grade.columns.badge"
+                                            },
+                                            {
+                                                "comment": "등급 엠블럼 — 사용자 화면과 같은 고정 원. 이름은 바로 옆 칸에 있다",
+                                                "type": "basic",
+                                                "name": "Div",
+                                                "props": {
+                                                    "className": "ecommerce:flex ecommerce:min-w-0 ecommerce:items-center"
+                                                },
+                                                "children": [
+                                                    {
+                                                        "type": "composite",
+                                                        "name": "GradeEmblem",
+                                                        "props": {
+                                                            "name": "{{row.localized_name}}",
+                                                            "color": "{{row.badge_color}}",
+                                                            "iconSpec": "{{row.badge_icon}}",
+                                                            "size": "md"
+                                                        }
+                                                    }
+                                                ]
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "type": "basic",
+                                        "name": "Div",
+                                        "props": {
+                                            "data-col": "localized_name",
+                                            "className": "ecommerce:flex ecommerce:items-center ecommerce:gap-1.5 ecommerce:min-w-0"
+                                        },
+                                        "children": [
+                                            {
+                                                "comment": "카드에서는 열 머리가 없으므로 칸 이름을 앞에 붙인다",
+                                                "type": "basic",
+                                                "name": "Span",
+                                                "responsive": {
+                                                    "portable": {
+                                                        "props": {
+                                                            "className": "ecommerce:w-20 ecommerce:shrink-0 ecommerce:text-xs ecommerce-text-muted"
+                                                        }
+                                                    }
+                                                },
+                                                "props": {
+                                                    "className": "ecommerce:hidden"
+                                                },
+                                                "text": "$t:sirsoft-ecommerce.admin.member_grade.columns.name"
+                                            },
+                                            {
+                                                "type": "basic",
+                                                "name": "Div",
+                                                "props": {
+                                                    "className": "ecommerce:flex ecommerce:flex-wrap ecommerce:items-center ecommerce:gap-1.5"
+                                                },
+                                                "children": [
+                                                    {
+                                                        "type": "basic",
+                                                        "name": "Span",
+                                                        "props": {
+                                                            "className": "ecommerce:font-medium ecommerce:text-gray-900 ecommerce:dark:text-white"
+                                                        },
+                                                        "text": "{{row.localized_name}}"
+                                                    },
+                                                    {
+                                                        "type": "basic",
+                                                        "name": "Span",
+                                                        "if": "{{row.is_signup_default === true}}",
+                                                        "props": {
+                                                            "className": "ecommerce:inline-flex ecommerce:items-center ecommerce:px-2 ecommerce:py-0.5 ecommerce:rounded-full ecommerce:whitespace-nowrap ecommerce:text-xs ecommerce:font-medium ecommerce:bg-green-100 ecommerce:text-green-800 ecommerce:dark:bg-green-900/30 ecommerce:dark:text-green-300"
+                                                        },
+                                                        "text": "$t:sirsoft-ecommerce.admin.member_grade.signup_default_badge"
+                                                    },
+                                                    {
+                                                        "type": "basic",
+                                                        "name": "Span",
+                                                        "if": "{{row.is_invite_only === true}}",
+                                                        "props": {
+                                                            "className": "ecommerce:inline-flex ecommerce:items-center ecommerce:px-2 ecommerce:py-0.5 ecommerce:rounded-full ecommerce:whitespace-nowrap ecommerce:text-xs ecommerce:font-medium ecommerce:bg-violet-100 ecommerce:text-violet-700 ecommerce:dark:bg-violet-900/30 ecommerce:dark:text-violet-300"
+                                                        },
+                                                        "text": "$t:sirsoft-ecommerce.admin.member_grade.invite_only_badge"
+                                                    }
+                                                ]
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "type": "basic",
+                                        "name": "Div",
+                                        "responsive": {
+                                            "portable": {
+                                                "classMerge": "ecommerce:flex ecommerce:items-center ecommerce:gap-1.5"
+                                            }
+                                        },
+                                        "props": {
+                                            "data-col": "conditions",
+                                            "className": "ecommerce:min-w-0 ecommerce:break-words"
+                                        },
+                                        "children": [
+                                            {
+                                                "comment": "카드에서는 열 머리가 없으므로 칸 이름을 앞에 붙인다",
+                                                "type": "basic",
+                                                "name": "Span",
+                                                "responsive": {
+                                                    "portable": {
+                                                        "props": {
+                                                            "className": "ecommerce:w-20 ecommerce:shrink-0 ecommerce:text-xs ecommerce-text-muted"
+                                                        }
+                                                    }
+                                                },
+                                                "props": {
+                                                    "className": "ecommerce:hidden"
+                                                },
+                                                "text": "$t:sirsoft-ecommerce.admin.member_grade.columns.conditions"
+                                            },
+                                            {
+                                                "type": "basic",
+                                                "name": "Span",
+                                                "props": {
+                                                    "className": "{{row._summary === '-' || row.is_invite_only ? 'ecommerce:text-sm ecommerce-text-muted' : 'ecommerce:text-sm ecommerce:text-gray-700 ecommerce:dark:text-gray-300'}}"
+                                                },
+                                                "text": "{{row._summary}}"
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "type": "basic",
+                                        "name": "Div",
+                                        "props": {
+                                            "data-col": "transition_mode",
+                                            "className": "ecommerce:flex ecommerce:items-center ecommerce:gap-1.5 ecommerce:min-w-0"
+                                        },
+                                        "children": [
+                                            {
+                                                "comment": "카드에서는 열 머리가 없으므로 칸 이름을 앞에 붙인다",
+                                                "type": "basic",
+                                                "name": "Span",
+                                                "responsive": {
+                                                    "portable": {
+                                                        "props": {
+                                                            "className": "ecommerce:w-20 ecommerce:shrink-0 ecommerce:text-xs ecommerce-text-muted"
+                                                        }
+                                                    }
+                                                },
+                                                "props": {
+                                                    "className": "ecommerce:hidden"
+                                                },
+                                                "text": "$t:sirsoft-ecommerce.admin.member_grade.columns.transition"
+                                            },
+                                            {
+                                                "type": "basic",
+                                                "name": "Span",
+                                                "if": "{{row.is_invite_only === true || row.is_signup_default === true}}",
+                                                "props": {
+                                                    "className": "ecommerce-text-muted"
+                                                },
+                                                "text": "-"
+                                            },
+                                            {
+                                                "type": "basic",
+                                                "name": "Span",
+                                                "if": "{{!row.is_invite_only && !row.is_signup_default}}",
+                                                "props": {
+                                                    "className": "{{row.transition_mode === 'approval' ? 'ecommerce:inline-flex ecommerce:items-center ecommerce:px-2 ecommerce:py-0.5 ecommerce:rounded-full ecommerce:whitespace-nowrap ecommerce:text-xs ecommerce:font-medium ecommerce:bg-blue-100 ecommerce:text-blue-700 ecommerce:dark:bg-blue-900/30 ecommerce:dark:text-blue-300' : 'ecommerce:inline-flex ecommerce:items-center ecommerce:px-2 ecommerce:py-0.5 ecommerce:rounded-full ecommerce:whitespace-nowrap ecommerce:text-xs ecommerce:font-medium ecommerce:bg-gray-100 ecommerce:text-gray-600 ecommerce:dark:bg-gray-700 ecommerce:dark:text-gray-300'}}"
+                                                },
+                                                "text": "{{row.transition_mode === 'approval' ? $t('sirsoft-ecommerce.admin.member_grade.transition.approval') : $t('sirsoft-ecommerce.admin.member_grade.transition.auto')}}"
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "type": "basic",
+                                        "name": "Div",
+                                        "props": {
+                                            "data-col": "member_count",
+                                            "className": "ecommerce:flex ecommerce:items-center ecommerce:gap-1.5 ecommerce:min-w-0"
+                                        },
+                                        "children": [
+                                            {
+                                                "comment": "카드에서는 열 머리가 없으므로 칸 이름을 앞에 붙인다",
+                                                "type": "basic",
+                                                "name": "Span",
+                                                "responsive": {
+                                                    "portable": {
+                                                        "props": {
+                                                            "className": "ecommerce:w-20 ecommerce:shrink-0 ecommerce:text-xs ecommerce-text-muted"
+                                                        }
+                                                    }
+                                                },
+                                                "props": {
+                                                    "className": "ecommerce:hidden"
+                                                },
+                                                "text": "$t:sirsoft-ecommerce.admin.member_grade.columns.member_count"
+                                            },
+                                            {
+                                                "comment": "회원 수 — 누르면 그 등급 회원 표를 창으로 띄운다(열 때마다 검색어·선택을 비우고 처음 쪽부터 받는다).\n                 창은 화면의 _computed 를 보지 못하므로 권한(can_assign·can_export)과 등급 선택지를 조회 조건에 함께 담는다",
+                                                "id": "open_members_button_{{row.id}}",
+                                                "type": "basic",
+                                                "name": "Button",
+                                                "actions": [
+                                                    {
+                                                        "type": "click",
+                                                        "handler": "sequence",
+                                                        "actions": [
+                                                            {
+                                                                "handler": "setState",
+                                                                "params": {
+                                                                    "target": "global",
+                                                                    "merge": "shallow",
+                                                                    "memberGradeMembersQuery": "{{ { grade_id: row.id, grade_name: row.localized_name, member_count: row.member_count ?? 0, search: '', page: 1, can_assign: _computed.canAssignGrade === true, can_export: _computed.canExport === true, grades: (_computed.gradeRows ?? []).map(g => ({ id: g.id, name: g.localized_name, is_invite_only: g.is_invite_only === true })) } }}",
+                                                                    "memberGradeMembersForbidden": false,
+                                                                    "memberGradeMembersSelectedIds": [],
+                                                                    "memberGradeMembersKeyword": ""
+                                                                }
+                                                            },
+                                                            {
+                                                                "handler": "refetchDataSource",
+                                                                "params": {
+                                                                    "dataSourceId": "memberGradeMembers"
+                                                                }
+                                                            },
+                                                            {
+                                                                "handler": "openModal",
+                                                                "target": "member_grade_members_modal"
+                                                            }
+                                                        ]
+                                                    }
+                                                ],
+                                                "props": {
+                                                    "type": "button",
+                                                    "aria-haspopup": "dialog",
+                                                    "aria-label": "{{$t('sirsoft-ecommerce.admin.member_grade.open_members', { name: row.localized_name, count: Number(row.member_count ?? 0).toLocaleString() })}}",
+                                                    "className": "ecommerce:font-medium ecommerce:text-blue-600 ecommerce:dark:text-blue-400 ecommerce:underline ecommerce:cursor-pointer"
+                                                },
+                                                "text": "{{Number(row.member_count ?? 0).toLocaleString()}}"
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "type": "basic",
+                                        "name": "Div",
+                                        "responsive": {
+                                            "portable": {
+                                                "props": {
+                                                    "className": "ecommerce:flex ecommerce:items-center ecommerce:gap-2 ecommerce:min-w-0"
+                                                }
+                                            }
+                                        },
+                                        "props": {
+                                            "data-col": "actions",
+                                            "className": "ecommerce:flex ecommerce:items-center ecommerce:justify-end ecommerce:gap-1.5"
+                                        },
+                                        "children": [
+                                            {
+                                                "type": "basic",
+                                                "name": "Div",
+                                                "props": {
+                                                    "className": "ecommerce:flex ecommerce:items-center ecommerce:gap-1.5"
+                                                },
+                                                "children": [
+                                                    {
+                                                        "type": "basic",
+                                                        "name": "A",
+                                                        "actions": [
+                                                            {
+                                                                "comment": "수정 — 수정 권한이 있을 때만 이동한다(없으면 버튼은 흐리게 남는다)",
+                                                                "type": "click",
+                                                                "handler": "navigate",
+                                                                "if": "{{_computed.canUpdateGrade}}",
+                                                                "params": {
+                                                                    "path": "/admin/ecommerce/member-grades/{{row.id}}/edit",
+                                                                    "mergeQuery": true,
+                                                                    "query": {}
+                                                                }
+                                                            }
+                                                        ],
+                                                        "props": {
+                                                            "href": "/admin/ecommerce/member-grades/{{row.id}}/edit",
+                                                            "aria-label": "{{$t('sirsoft-ecommerce.admin.member_grade.edit_row', { name: row.localized_name })}}",
+                                                            "className": "{{_computed.canUpdateGrade ? 'ecommerce-btn ecommerce-btn-outline ecommerce-btn-sm ecommerce:whitespace-nowrap' : 'ecommerce-btn ecommerce-btn-outline ecommerce-btn-sm ecommerce:whitespace-nowrap ecommerce:opacity-50 ecommerce:pointer-events-none'}}"
+                                                        },
+                                                        "text": "$t:common.edit"
+                                                    },
+                                                    {
+                                                        "type": "basic",
+                                                        "name": "Button",
+                                                        "if": "{{row.is_signup_default !== true}}",
+                                                        "actions": [
+                                                            {
+                                                                "comment": "삭제 창 — 소속 회원이 있으면 옮길 등급을 고르게 한다. 옮길 후보는 이 등급을 뺀 나머지(기본값은 가입 등급)",
+                                                                "type": "click",
+                                                                "handler": "sequence",
+                                                                "actions": [
+                                                                    {
+                                                                        "handler": "setState",
+                                                                        "params": {
+                                                                            "target": "global",
+                                                                            "merge": "shallow",
+                                                                            "memberGradeDelete": "{{ { id: row.id, name: row.localized_name, member_count: row.member_count ?? 0, product_count: row.restricted_product_count ?? 0, coupon_count: row.sole_target_coupon_count ?? 0, rule_count: (row.discount_rules ?? []).length, move_to_grade_id: ((memberGrades?.data?.data ?? []).find(g => g.is_signup_default && g.id !== row.id)?.id ?? null), options: (_computed.gradeRows ?? []).filter(g => g.id !== row.id).map(g => ({ value: g.id, label: g.localized_name })), saving: false, error: null } }}"
+                                                                        }
+                                                                    },
+                                                                    {
+                                                                        "handler": "openModal",
+                                                                        "target": "member_grade_delete_modal"
+                                                                    }
+                                                                ]
+                                                            }
+                                                        ],
+                                                        "props": {
+                                                            "type": "button",
+                                                            "aria-label": "{{$t('sirsoft-ecommerce.admin.member_grade.delete_row', { name: row.localized_name })}}",
+                                                            "className": "ecommerce-btn ecommerce-btn-outline ecommerce-btn-sm ecommerce:whitespace-nowrap ecommerce:text-red-600 ecommerce:border-red-300 ecommerce:hover:bg-red-50 ecommerce:dark:text-red-400 ecommerce:dark:border-red-800 ecommerce:dark:hover:bg-red-900/30",
+                                                            "disabled": "{{!_computed.canUpdateGrade}}"
+                                                        },
+                                                        "text": "$t:common.delete"
+                                                    }
+                                                ]
+                                            }
+                                        ]
+                                    }
+                                ]
+                            },
+                            "actions": [
+                                {
+                                    "comment": "끌어 놓은 순서 — 화면 순서만 바꾼다([순서 저장] 이 보낸다)",
+                                    "event": "onSortEnd",
+                                    "handler": "setState",
+                                    "params": {
+                                        "target": "local",
+                                        "gradeOrder": "{{$sortedItems.map(g => g.id)}}"
+                                    }
+                                }
+                            ]
+                        },
+                        {
+                            "id": "member_grades_empty",
+                            "type": "basic",
+                            "name": "P",
+                            "if": "{{memberGrades !== undefined && (_computed.gradeRows ?? []).length === 0}}",
+                            "props": {
+                                "className": "ecommerce:px-4 ecommerce:py-10 ecommerce:text-center ecommerce:text-sm ecommerce-text-muted"
+                            },
+                            "text": "$t:sirsoft-ecommerce.admin.member_grade.empty"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "grades_footer",
+            "type": "basic",
+            "name": "Div",
+            "responsive": {
+                "768-": {
+                    "props": {
+                        "className": "ecommerce:flex ecommerce:flex-row ecommerce:items-center ecommerce:justify-between ecommerce:gap-3"
+                    }
+                }
+            },
+            "props": {
+                "className": "ecommerce:flex ecommerce:flex-col ecommerce:gap-3"
+            },
+            "children": [
+                {
+                    "id": "grades_count_hint",
+                    "type": "basic",
+                    "name": "P",
+                    "blur_until_loaded": {
+                        "enabled": true,
+                        "data_sources": "memberGrades"
+                    },
+                    "props": {
+                        "className": "ecommerce:text-xs ecommerce-text-muted"
+                    },
+                    "text": "$t:sirsoft-ecommerce.admin.member_grade.grades_hint|count={{(memberGrades?.data?.data ?? []).length}}|max={{memberGrades?.data?.max ?? 10}}"
+                },
+                {
+                    "id": "save_grade_order_button",
+                    "type": "basic",
+                    "name": "Button",
+                    "actions": [
+                        {
+                            "comment": "순서 저장 — 화면에 보이는 순서 전체(위가 높은 등급)를 보낸다. 실패하면 바꿔 둔 순서를 남겨 다시 저장할 수 있게 한다",
+                            "type": "click",
+                            "handler": "sequence",
+                            "actions": [
+                                {
+                                    "handler": "setState",
+                                    "params": {
+                                        "target": "local",
+                                        "gradeOrderSaving": true
+                                    }
+                                },
+                                {
+                                    "handler": "apiCall",
+                                    "target": "/api/modules/sirsoft-ecommerce/admin/member-grades/reorder",
+                                    "auth_required": true,
+                                    "params": {
+                                        "method": "PUT",
+                                        "body": {
+                                            "ids": "{{(_computed.gradeRows ?? []).map(g => g.id)}}"
+                                        }
+                                    },
+                                    "onSuccess": [
+                                        {
+                                            "handler": "setState",
+                                            "params": {
+                                                "target": "local",
+                                                "gradeOrderSaving": false,
+                                                "gradeOrder": null
+                                            }
+                                        },
+                                        {
+                                            "handler": "toast",
+                                            "params": {
+                                                "type": "success",
+                                                "message": "{{response?.message}}"
+                                            }
+                                        },
+                                        {
+                                            "handler": "refetchDataSource",
+                                            "params": {
+                                                "dataSourceId": "memberGrades"
+                                            }
+                                        }
+                                    ],
+                                    "onError": [
+                                        {
+                                            "handler": "setState",
+                                            "params": {
+                                                "target": "local",
+                                                "gradeOrderSaving": false
+                                            }
+                                        },
+                                        {
+                                            "handler": "toast",
+                                            "params": {
+                                                "type": "error",
+                                                "message": "{{error.message}}"
+                                            }
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    ],
+                    "props": {
+                        "type": "button",
+                        "lockRepeatClick": true,
+                        "className": "ecommerce-btn ecommerce-btn-primary ecommerce-flex-center ecommerce:gap-2 ecommerce:shrink-0",
+                        "disabled": "{{!_computed.gradeOrderChanged || !_computed.canUpdateGrade || _local.gradeOrderSaving}}"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Icon",
+                            "if": "{{_local.gradeOrderSaving}}",
+                            "props": {
+                                "name": "spinner",
+                                "className": "ecommerce-spinner-sm"
+                            }
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "text": "$t:sirsoft-ecommerce.admin.member_grade.actions.save_order"
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

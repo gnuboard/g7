@@ -190,7 +190,7 @@ class CheckoutItemResource extends BaseOrderItemResource
 
         // calculation 데이터 병합 (할인, 최종 금액 등)
         if ($calculation !== null) {
-            $result = array_merge($result, $this->formatCalculationInfo($calculation));
+            $result = array_merge($result, $this->formatCalculationInfo($calculation), $this->formatSaleDiscountInfo($calculation));
         }
 
         // 상품별 적용 가능한 쿠폰 목록

@@ -178,7 +178,7 @@
                                     "props": {
                                         "className": "text-xs font-semibold text-gray-900 dark:text-white truncate"
                                     },
-                                    "text": "{{previewProduct.is_phone_inquiry === true ? $t('shop.phone_inquiry.label') : (previewProduct.selling_price_formatted ?? '')}}"
+                                    "text": "{{previewProduct.is_phone_inquiry === true ? $t('shop.phone_inquiry.label') : (previewProduct.sale_price_formatted ?? previewProduct.selling_price_formatted ?? '')}}"
                                 }
                             ]
                         }

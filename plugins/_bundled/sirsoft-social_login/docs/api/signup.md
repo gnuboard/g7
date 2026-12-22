@@ -37,6 +37,8 @@
 | fields_version | body | string | 아니오 | max 64 | 가입 창이 받은 회원 항목의 정의 버전(코어 `GET /api/auth/register/fields` 의 `fields_version`). 실으면 운영자가 정한 가입 항목 규칙이 걸리고 항목 값이 저장된다. 지금 버전과 다르면 409(`error_code: fields_changed`). 아래 「회원 항목을 받는 가입 창」 참조 |
 | (가입 항목) | body | mixed | 항목마다 다름 | — | `fields_version` 을 실은 요청만 받는다. 가입 항목 조회가 준 폼 경로(`mobile`, `custom_fields.{키}` 등)로 보낸다 |
 
+> 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`core.auth.register_validation_rules`).
+
 **요청 예시**
 
 ```http

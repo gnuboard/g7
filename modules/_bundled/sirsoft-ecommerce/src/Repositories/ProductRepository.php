@@ -78,8 +78,10 @@ class ProductRepository implements ProductRepositoryInterface
      */
     public function streamVisibleForSitemap(int $chunkSize = 500): iterable
     {
+        // 사이트맵은 검색봇용 — 「숨기기」 등급 전용 상품은 뺀다
         return $this->model->newQuery()
             ->visible()
+            ->visibleToViewer(0)
             ->select(['id', 'product_code', 'updated_at'])
             ->orderBy('id')
             ->lazyById($chunkSize);
@@ -123,6 +125,9 @@ class ProductRepository implements ProductRepositoryInterface
         // 상품마다 붙은 라벨 — 기간·사용 여부와 무관하게 전부 싣는다. 라벨 검색 조건(`label_id`)이 같은
         // 기준으로 거르므로, 걸러진 행에 그 라벨이 보여야 한다(예정·만료·꺼진 라벨은 화면이 상태를 붙인다)
         $listRelations[] = 'labelAssignments.label';
+
+        // 구매 가능 등급 이름 — 관리자 목록 상품명 옆 「○○ 이상」 배지
+        $listRelations[] = 'minGrade';
 
         if (! empty($filters['with_options'])) {
             $listRelations[] = 'options';

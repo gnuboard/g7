@@ -369,7 +369,7 @@
                 "currentPage": "{{myActivity?.data?.pagination?.current_page}}",
                 "totalPages": "{{myActivity?.data?.pagination?.last_page ?? null}}",
                 "hasMorePages": "{{myActivity?.data?.pagination?.has_more_pages ?? false}}",
-                "className": "mt-4"
+                "className": "mt-4 justify-center"
             }
         }
     ]

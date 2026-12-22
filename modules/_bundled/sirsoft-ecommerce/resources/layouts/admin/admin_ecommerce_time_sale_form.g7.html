@@ -1,0 +1,274 @@
+<!-- 타임세일 등록·수정 (운영자) — `route.id` 유무 하나로 등록/수정을 겸한다. 카드는 기본 정보 · 상품 ·
+  등급 추가 할인 · 수량·한도 · 공통 조건(공용 조각) · 기타 순서이고 모두 `_local.form` 하나를 나눠 쓴다.
+  폼 값: name·description·badge_text(다국어), starts_at·ends_at(datetime-local, 사이트 시간대 표기), is_visible, discount_type(price|rate|fixed —
+  기본 방식, 줄 방식을 고르지 않은 상품이 따름, fixed 는 1개당 정액), products = [{product_id, discount_type(줄 방식 price|rate|fixed, null = 기본 방식 —
+  상품별 할인 방식), name, product_code, thumbnail_url, selling_price, sale_price, discount_rate,
+  discount_amount, max_discount_amount, quota}](배열 순서 = 정렬 순서), grade_rates = [{grade_id, discount_type(rate|fixed), rate|amount,
+  max_discount_amount}](기본 할인 뒤에 「추가로」 얹는 등급별 율·1개당 정액, 4-F-2· 정액 할인 추가), conditions(공용 조각),
+  exclusive, coupon_blocked, quota_mode(none|limited), sold_out_action(end_sale|regular_price), per_user_limit, allow_guest, notify_enabled,
+  rounding({기준통화: {unit, method}} 또는 null). 저장 본문은 [저장] 이 API 모양으로 다시 짠다(줄 방식(없으면 기본 방식)에 맞지 않는 칸은 null).
+  등록 진입은 같은 레이아웃의 수정 화면에서 넘어와도 직전 값이 남지 않게 `form: null` 로 먼저 비운다. 목록의 [복사] 는
+  `?copy={id}` 로 들어와 원본을 받아 기간만 비운 채 채운다(V1). 상품은 공용 「상품 찾기」 창으로 담는다.
+  기간이 겹치는 다른 세일에 든 상품이 있으면 서버가 422(time_sale_overlap)로 막고, 그 문구를 오류 상자와 안내로 보인다. -->
+<layout name="admin_ecommerce_time_sale_form" version="1.0.0" extends="_admin_base">
+  <meta leave_guard="{{_local.hasChanges === true}}" title="{{route.id ? '$t:sirsoft-ecommerce.admin.time_sale.form.title_edit' : '$t:sirsoft-ecommerce.admin.time_sale.form.title_create'}}"/>
+  <!-- 수정 진입(route.id)은 원본을 받아 폼을 통째로 갈아 끼운다(_merge=replace — 직전 값이 깊은 병합으로 남지 않게). 기간은 사이트 시간대
+    표기(starts_at_display)를 datetime-local 모양으로 바꿔 담는다. 데이터 소스 initLocal 문맥에는 route·query 가 없어(data·_global·_local 만)
+    수정·복사를 식 안에서 가르지 못한다 — 그래서 복사 등록(query.copy)은 기간을 비우는 소스 timeSaleCopy 로 따로 받는다 -->
+  <data-source id="timeSale" label_key="$t:sirsoft-ecommerce.editor.data_source.timeSale" type="api" endpoint="/api/modules/sirsoft-ecommerce/admin/time-sales/{{route.id}}" method="GET" if="{{!!route.id}}" :refetchOnMount="true" :auto_fetch="true" :auth_required="true" loading_strategy="blocking">
+    <init-local>
+      <field name="_merge" value="replace"/>
+      <field name="form" value="{{({ name: data.name ?? {}, description: data.description ?? {}, badge_text: data.badge_text ?? {}, starts_at: String(data.starts_at_display ?? '').replace(' ', 'T').slice(0, 16), ends_at: String(data.ends_at_display ?? '').replace(' ', 'T').slice(0, 16), is_visible: data.is_visible !== false, discount_type: data.discount_type ?? 'price', grade_rates: (data.grade_rates ?? []).map(g =&gt; (g.discount_type === 'fixed' ? { grade_id: Number(g.grade_id), discount_type: 'fixed', amount: Number(g.amount ?? 0), max_discount_amount: Number(g.max_discount_amount) &gt; 0 ? Number(g.max_discount_amount) : null } : { grade_id: Number(g.grade_id), discount_type: 'rate', rate: Number(g.rate ?? 0), max_discount_amount: Number(g.max_discount_amount) &gt; 0 ? Number(g.max_discount_amount) : null })), conditions: data.conditions ?? null, exclusive: data.exclusive !== false, coupon_blocked: data.coupon_blocked === true, quota_mode: data.quota_mode ?? 'none', sold_out_action: data.sold_out_action ?? 'end_sale', per_user_limit: data.per_user_limit ?? null, allow_guest: data.allow_guest !== false, notify_enabled: data.notify_enabled === true, rounding: data.rounding ?? null, products: (data.products ?? []).map(p =&gt; ({ product_id: p.product_id, discount_type: p.discount_type ?? null, name: p.name, product_code: p.product_code, thumbnail_url: p.thumbnail_url ?? null, selling_price: p.selling_price, sale_price: p.sale_price, discount_rate: p.discount_rate, discount_amount: p.discount_amount != null ? Number(p.discount_amount) : null, max_discount_amount: Number(p.max_discount_amount) &gt; 0 ? Number(p.max_discount_amount) : null, quota: p.quota })) })}}"/>
+    </init-local>
+    <error-handling>
+      <on-code code="403">
+        <show-error-page target="content"/>
+      </on-code>
+      <on-code code="404">
+        <show-error-page target="content"/>
+      </on-code>
+      <default>
+        <!-- 받기 실패 — 빈 폼으로 저장되지 않게 본문 오류 화면. 다시 받기 실패는 받아 둔 값을 그대로 두고 알린다 -->
+        <conditions>
+          <when if="{{error.refetch}}">
+            <toast type="error" message="$t:core.errors.refresh_failed"/>
+          </when>
+          <else>
+            <show-error-page errorCode="{{error.status}}" target="content"/>
+          </else>
+        </conditions>
+      </default>
+    </error-handling>
+  </data-source>
+  <!-- 목록의 [복사] 로 들어온 등록 — 원본을 받아 기간만 비운 채 채운다(V1) -->
+  <data-source id="timeSaleCopy" label_key="$t:sirsoft-ecommerce.editor.data_source.timeSale" type="api" endpoint="/api/modules/sirsoft-ecommerce/admin/time-sales/{{query.copy}}" method="GET" if="{{!route.id &amp;&amp; !!query.copy}}" :refetchOnMount="true" :auto_fetch="true" :auth_required="true" loading_strategy="blocking">
+    <init-local>
+      <field name="_merge" value="replace"/>
+      <field name="form" value="{{({ name: data.name ?? {}, description: data.description ?? {}, badge_text: data.badge_text ?? {}, starts_at: '', ends_at: '', is_visible: data.is_visible !== false, discount_type: data.discount_type ?? 'price', grade_rates: (data.grade_rates ?? []).map(g =&gt; (g.discount_type === 'fixed' ? { grade_id: Number(g.grade_id), discount_type: 'fixed', amount: Number(g.amount ?? 0), max_discount_amount: Number(g.max_discount_amount) &gt; 0 ? Number(g.max_discount_amount) : null } : { grade_id: Number(g.grade_id), discount_type: 'rate', rate: Number(g.rate ?? 0), max_discount_amount: Number(g.max_discount_amount) &gt; 0 ? Number(g.max_discount_amount) : null })), conditions: data.conditions ?? null, exclusive: data.exclusive !== false, coupon_blocked: data.coupon_blocked === true, quota_mode: data.quota_mode ?? 'none', sold_out_action: data.sold_out_action ?? 'end_sale', per_user_limit: data.per_user_limit ?? null, allow_guest: data.allow_guest !== false, notify_enabled: data.notify_enabled === true, rounding: data.rounding ?? null, products: (data.products ?? []).map(p =&gt; ({ product_id: p.product_id, discount_type: p.discount_type ?? null, name: p.name, product_code: p.product_code, thumbnail_url: p.thumbnail_url ?? null, selling_price: p.selling_price, sale_price: p.sale_price, discount_rate: p.discount_rate, discount_amount: p.discount_amount != null ? Number(p.discount_amount) : null, max_discount_amount: Number(p.max_discount_amount) &gt; 0 ? Number(p.max_discount_amount) : null, quota: p.quota })) })}}"/>
+    </init-local>
+    <error-handling>
+      <on-code code="403">
+        <show-error-page target="content"/>
+      </on-code>
+      <on-code code="404">
+        <show-error-page target="content"/>
+      </on-code>
+      <default>
+        <!-- 받기 실패 — 빈 폼으로 저장되지 않게 본문 오류 화면. 다시 받기 실패는 받아 둔 값을 그대로 두고 알린다 -->
+        <conditions>
+          <when if="{{error.refetch}}">
+            <toast type="error" message="$t:core.errors.refresh_failed"/>
+          </when>
+          <else>
+            <show-error-page errorCode="{{error.status}}" target="content"/>
+          </else>
+        </conditions>
+      </default>
+    </error-handling>
+  </data-source>
+  <!-- 권한 — 한 건 응답에는 행 단위 권한이 없어 목록을 한 쪽만 받아 컬렉션 abilities 를 본다. 이 화면의 권한(등록 = can_create,
+    수정 = can_update)이 없으면 403 화면 -->
+  <data-source id="timeSaleAbilities" label_key="$t:sirsoft-ecommerce.editor.data_source.timeSaleAbilities" type="api" endpoint="/api/modules/sirsoft-ecommerce/admin/time-sales" method="GET" :auto_fetch="true" :auth_required="true" loading_strategy="blocking">
+    <params :per_page="1"/>
+    <error-handling>
+      <on-code code="403">
+        <show-error-page target="content"/>
+      </on-code>
+      <default>
+        <!-- 처음 받기 실패만 본문 오류 화면 -->
+        <conditions>
+          <when if="{{error.refetch}}">
+            <toast type="error" message="$t:core.errors.refresh_failed"/>
+          </when>
+          <else>
+            <show-error-page errorCode="{{error.status}}" target="content"/>
+          </else>
+        </conditions>
+      </default>
+    </error-handling>
+    <field name="errorCondition">
+      <field name="if" value="{{route.id ? response?.data?.abilities?.can_update === false : response?.data?.abilities?.can_create === false}}"/>
+      <field name="errorCode" :value="403"/>
+    </field>
+    <fallback :data="null"/>
+  </data-source>
+  <!-- 회원 등급 — 등급 추가 할인 표의 선택지. 등급 읽기 권한이 없으면 표는 지금 값만 보이고 등급을 더할 수 없다 -->
+  <data-source id="memberGrades" label_key="$t:sirsoft-ecommerce.editor.data_source.memberGrades" type="api" endpoint="/api/modules/sirsoft-ecommerce/admin/member-grades" method="GET" :auto_fetch="true" :auth_required="true" loading_strategy="progressive">
+    <fallback :data="null"/>
+    <error-handling>
+      <default>
+        <!-- 받지 못해도 폼은 쓴다 — 등급 표만 이름 대신 번호로 보인다 -->
+        <suppress/>
+      </default>
+    </error-handling>
+  </data-source>
+  <!-- 공용 할인 조건 조각의 선택지 넷 — 조각은 데이터소스를 품지 못해 이 레이아웃이 받는다 -->
+  <data-source id="discountConditionCategories" label_key="$t:sirsoft-ecommerce.editor.data_source.discountConditionCategories" type="api" endpoint="/api/modules/sirsoft-ecommerce/admin/categories/tree" method="GET" :auto_fetch="true" :auth_required="true" loading_strategy="background">
+    <fallback :data="null"/>
+    <error-handling>
+      <default>
+        <!-- 받지 못해도 폼은 쓴다 — 분류 칸만 빈 선택지 -->
+        <suppress/>
+      </default>
+    </error-handling>
+  </data-source>
+  <!-- 적용 조건의 브랜드 선택지 — 조건 칸만 쓰므로 실패해도 폼은 그대로 연다 -->
+  <data-source id="discountConditionBrands" label_key="$t:sirsoft-ecommerce.editor.data_source.discountConditionBrands" type="api" endpoint="/api/modules/sirsoft-ecommerce/admin/brands" method="GET" :auto_fetch="true" :auth_required="true" loading_strategy="background">
+    <params :per_page="100"/>
+    <fallback :data="null"/>
+    <error-handling>
+      <default>
+        <!-- 받지 못해도 폼은 쓴다 — 브랜드 칸만 빈 선택지 -->
+        <suppress/>
+      </default>
+    </error-handling>
+  </data-source>
+  <!-- 적용 조건의 상품 라벨 선택지 — 조건 칸만 쓰므로 실패해도 폼은 그대로 연다 -->
+  <data-source id="discountConditionLabels" label_key="$t:sirsoft-ecommerce.editor.data_source.discountConditionLabels" type="api" endpoint="/api/modules/sirsoft-ecommerce/admin/product-labels" method="GET" :auto_fetch="true" :auth_required="true" loading_strategy="background">
+    <fallback :data="null"/>
+    <error-handling>
+      <default>
+        <!-- 받지 못해도 폼은 쓴다 — 라벨 칸만 빈 선택지 -->
+        <suppress/>
+      </default>
+    </error-handling>
+  </data-source>
+  <!-- 적용 조건의 결제수단·국가 선택지(쇼핑몰 설정) — 조건 칸만 쓰므로 실패해도 폼은 그대로 연다 -->
+  <data-source id="discountConditionSettings" label_key="$t:sirsoft-ecommerce.editor.data_source.discountConditionSettings" type="api" endpoint="/api/modules/sirsoft-ecommerce/admin/settings" method="GET" :auto_fetch="true" :auth_required="true" loading_strategy="background">
+    <fallback :data="null"/>
+    <error-handling>
+      <default>
+        <!-- 받지 못해도 폼은 쓴다 — 결제수단·국가 칸만 빈 선택지 -->
+        <suppress/>
+      </default>
+    </error-handling>
+  </data-source>
+  <computed name="isReadOnly">{{route.id ? timeSaleAbilities?.data?.abilities?.can_update !== true : timeSaleAbilities?.data?.abilities?.can_create !== true}}</computed>
+  <computed name="conditionsReadOnly">{{route.id ? timeSaleAbilities?.data?.abilities?.can_update !== true : timeSaleAbilities?.data?.abilities?.can_create !== true}}</computed>
+  <computed name="baseCurrency">{{_global.modules?.['sirsoft-ecommerce']?.language_currency?.default_currency ?? ''}}</computed>
+  <permissions>
+    <permission>sirsoft-ecommerce.time-sales.read</permission>
+  </permissions>
+  <transition-overlay>
+    <wait-for>timeSaleAbilities</wait-for>
+  </transition-overlay>
+  <init>
+    <!-- 등록 진입: 같은 레이아웃의 수정 화면에서 넘어오면 엔진이 _local 을 비우지 않아 직전 값이 남는다 — form 을 null 로 먼저 지운다(복사 등록은 원본 데이터소스가 채운다) -->
+    <set-state if="{{!route.id &amp;&amp; !query.copy}}" target="local" :form="null"/>
+    <!-- 화면 상태 초기화 — 줄 체크·일괄 입력값은 진입마다 비운다 -->
+    <set-state target="local" :isSaving="false" :hasChanges="false" :errors="null">
+      <field name="ui">
+        <field name="productChecks" :value="[]"/>
+        <field name="bulkValue" value=""/>
+        <field name="gradeToAdd" value=""/>
+      </field>
+    </set-state>
+    <!-- 등록 진입의 기본값 — 세일가 방식, 수량 제한 없음, 소진 시 세일 종료, 비회원 허용, 중복 적용 불가 켬(4-F 기본), 시작 알림 신청 받기 켬 -->
+    <set-state if="{{!route.id &amp;&amp; !query.copy}}" target="local">
+      <field name="form">
+        <field name="name" :value="{}"/>
+        <field name="description" :value="{}"/>
+        <field name="badge_text" :value="{}"/>
+        <field name="starts_at" value=""/>
+        <field name="ends_at" value=""/>
+        <field name="is_visible" :value="true"/>
+        <field name="discount_type" value="price"/>
+        <field name="products" :value="[]"/>
+        <field name="grade_rates" :value="[]"/>
+        <field name="conditions" :value="null"/>
+        <field name="exclusive" :value="true"/>
+        <field name="coupon_blocked" :value="false"/>
+        <field name="quota_mode" value="none"/>
+        <field name="sold_out_action" value="end_sale"/>
+        <field name="per_user_limit" :value="null"/>
+        <field name="allow_guest" :value="true"/>
+        <field name="notify_enabled" :value="true"/>
+        <field name="rounding" :value="null"/>
+      </field>
+    </set-state>
+  </init>
+  <slot name="content">
+    <div data-ref="time_sale_form_container" class="ecommerce-admin-page-content">
+      <on listen="sirsoft-ecommerce:product-picker-add">
+        <!-- 상품 찾기 창이 보낸 사건 — 타임세일 몫일 때만 받는다. 이미 담긴 상품은 거르고 500개까지 끝에 붙인다(세일가·할인율은 비어 있다) -->
+        <set-state if="{{_eventData?.target === 'time_sale_products'}}" target="local" form.products="{{(() =&gt; { const cur = _local.form?.products ?? []; const room = Math.max(0, 500 - cur.length); const add = (_eventData?.items ?? []).filter(i =&gt; !cur.some(p =&gt; p.product_id === i.product_id)).slice(0, room).map(i =&gt; ({ product_id: i.product_id, discount_type: null, name: i.name, product_code: i.product_code, thumbnail_url: i.thumbnail_url ?? null, selling_price: i.selling_price ?? null, sale_price: null, discount_rate: null, discount_amount: null, max_discount_amount: null, quota: null })); return [...cur, ...add]; })()}}" :hasChanges="true"/>
+      </on>
+      <div data-ref="page_header" class="ecommerce:flex ecommerce:flex-col ecommerce:items-start ecommerce:gap-3 ecommerce:mb-6">
+        <responsive on="641-" class-merge="ecommerce:flex-row ecommerce:justify-between"/>
+        <div>
+          <h1 class="ecommerce:text-xl ecommerce:font-semibold ecommerce:text-gray-900 ecommerce:dark:text-white"><responsive on="640-" class-merge="ecommerce:text-2xl"/>{{route.id ? '$t:sirsoft-ecommerce.admin.time_sale.form.title_edit' : '$t:sirsoft-ecommerce.admin.time_sale.form.title_create'}}</h1>
+          <p class="ecommerce-page-description">{{route.id ? '$t:sirsoft-ecommerce.admin.time_sale.form.description_edit' : '$t:sirsoft-ecommerce.admin.time_sale.form.description_create'}}</p>
+        </div>
+        <badge data-type="composite" data-if="{{!!route.id &amp;&amp; !!timeSale?.data?.status}}" color="{{timeSale?.data?.status === 'ongoing' ? 'green' : (timeSale?.data?.status === 'upcoming' ? 'blue' : 'gray')}}" text="{{timeSale?.data?.status_label ?? ''}}"/>
+      </div>
+      <!-- 진행 중 세일 수정 경고(V2) — 저장하는 즉시 고객이 보는 가격이 바뀐다 -->
+      <div data-ref="ongoing_warning" data-if="{{!!route.id &amp;&amp; timeSale?.data?.status === 'ongoing'}}" class="ecommerce-alert-warning ecommerce:mb-4 ecommerce:items-start">
+        <icon name="triangle-exclamation" size="sm" class="ecommerce:flex-shrink-0 ecommerce:mt-0.5"/>
+        <span class="ecommerce:text-sm">$t:sirsoft-ecommerce.admin.time_sale.form.ongoing_warning</span>
+      </div>
+      <div data-ref="copy_notice" data-if="{{!route.id &amp;&amp; !!query.copy}}" class="ecommerce-alert-info ecommerce:mb-4 ecommerce:items-start">
+        <icon name="circle-info" size="sm" class="ecommerce:flex-shrink-0 ecommerce:mt-0.5"/>
+        <span class="ecommerce:text-sm">$t:sirsoft-ecommerce.admin.time_sale.form.copy_notice</span>
+      </div>
+      <div data-ref="validation_error_banner" data-if="{{_local.errors}}" class="ecommerce-alert-danger ecommerce:mb-4">
+        <icon name="triangle-exclamation" class="ecommerce:text-xs ecommerce:text-red-600 ecommerce:dark:text-red-400 ecommerce:flex-shrink-0 ecommerce:self-start ecommerce:mt-1"/>
+        <div>
+          <h3 class="ecommerce-tone-error-strong ecommerce:text-sm ecommerce:font-medium">$t:common.validation_error</h3>
+          <ul data-if="{{typeof _local.errors === 'object'}}" data-each="message in Object.entries(_local.errors ?? {}).flatMap(([field, messages]) =&gt; Array.isArray(messages) ? messages : [messages]).filter(message =&gt; !!message)" class="ecommerce:mt-2 ecommerce:list-disc ecommerce:list-inside ecommerce:space-y-1">
+            <li class="ecommerce-tone-error-soft ecommerce:text-sm">{{message}}</li>
+          </ul>
+        </div>
+      </div>
+      <div data-ref="form_sections" data-key="form" data-track-changes data-debounce="300" class="ecommerce:space-y-6">
+        <include src="partials/admin_ecommerce_time_sale_form/_partial_basic_info.g7.html"/>
+        <include src="partials/admin_ecommerce_time_sale_form/_partial_products.g7.html"/>
+        <include src="partials/admin_ecommerce_time_sale_form/_partial_grade_rates.g7.html"/>
+        <include src="partials/admin_ecommerce_time_sale_form/_partial_limits.g7.html"/>
+        <include src="partials/common/_discount_conditions.g7.html"/>
+        <include src="partials/admin_ecommerce_time_sale_form/_partial_options.g7.html"/>
+        <!-- 목록·저장은 화면 아래 고정 줄 — 기획전·쿠폰 등록 화면과 같은 자리다 -->
+        <div data-ref="footer_buttons" class="ecommerce-sticky-footer-buttons">
+          <a href="/admin/ecommerce/time-sales" :mergeQuery="true" data-ref="footer_list_button" class="ecommerce-button ecommerce-btn ecommerce-btn-outline">
+            <on type="click">
+              <!-- 목록으로 — 보던 검색·쪽을 이고 간다(복사 원본 id 는 떼고). 고친 것이 있으면 이탈 확인이 먼저 묻는다 -->
+              <navigate :mergeQuery="true">
+                <query :copy="null"/>
+              </navigate>
+            </on>
+            $t:sirsoft-ecommerce.admin.time_sale.form.button.list
+          </a>
+          <button data-ref="footer_save_button" type="button" disabled="{{_local.isSaving || _computed.isReadOnly}}" class="ecommerce-flex-center ecommerce-btn ecommerce-btn-primary ecommerce:gap-1.5">
+            <on type="click">
+              <!-- 저장 — 폼 값을 API 모양으로 다시 짠다: 상품 줄은 할인 방식에 맞는 칸(세일가 또는 할인율)만, 한정 수량은 「한정」 일 때만
+                싣고 정렬 순서는 배열 순서다. 등급 표는 등급을 고른 줄만. 등록은 저장 뒤 수정 화면으로 옮기고, 수정은 응답으로 폼을
+                갈아 끼운다. 기간이 겹치는 상품이 있으면 서버가 422(time_sale_overlap)로 돌려보내고 그 문구를 보인다 -->
+              <sequence>
+                <set-state target="local" :isSaving="true" :errors="null"/>
+                <api-call :auth_required="true" target="{{route.id ? '/api/modules/sirsoft-ecommerce/admin/time-sales/' + route.id : '/api/modules/sirsoft-ecommerce/admin/time-sales'}}" method="{{route.id ? 'PUT' : 'POST'}}" body="{{(() =&gt; { const f = _local.form ?? {}; const num = v =&gt; (v === null || v === undefined || v === '') ? null : Number(v); const limited = f.quota_mode === 'limited'; return { name: f.name ?? {}, description: f.description ?? {}, badge_text: f.badge_text ?? {}, starts_at: f.starts_at || null, ends_at: f.ends_at || null, is_visible: f.is_visible !== false, discount_type: f.discount_type ?? 'price', grade_rates: (f.grade_rates ?? []).filter(g =&gt; g.grade_id).map(g =&gt; (g.discount_type === 'fixed' ? { grade_id: Number(g.grade_id), discount_type: 'fixed', amount: Number(g.amount) || 0, max_discount_amount: num(g.max_discount_amount) } : { grade_id: Number(g.grade_id), discount_type: 'rate', rate: Number(g.rate) || 0, max_discount_amount: num(g.max_discount_amount) })), conditions: f.conditions ?? null, exclusive: f.exclusive !== false, coupon_blocked: f.coupon_blocked === true, quota_mode: f.quota_mode ?? 'none', sold_out_action: f.sold_out_action ?? 'end_sale', per_user_limit: num(f.per_user_limit), allow_guest: f.allow_guest !== false, notify_enabled: f.notify_enabled === true, rounding: f.rounding ?? null, products: (f.products ?? []).map((p, i) =&gt; { const lt = p.discount_type || (f.discount_type ?? 'price'); return { product_id: p.product_id, discount_type: p.discount_type || null, sale_price: lt === 'price' ? num(p.sale_price) : null, discount_rate: lt === 'rate' ? num(p.discount_rate) : null, discount_amount: lt === 'fixed' ? num(p.discount_amount) : null, max_discount_amount: lt !== 'price' ? num(p.max_discount_amount) : null, quota: limited ? num(p.quota) : null, sort_order: i }; }) }; })()}}">
+                  <success>
+                    <set-state target="local" :isSaving="false" :hasChanges="false" :errors="null"/>
+                    <toast type="success" message="{{response?.message || (route.id ? '$t:sirsoft-ecommerce.admin.time_sale.messages.updated' : '$t:sirsoft-ecommerce.admin.time_sale.messages.created')}}"/>
+                    <!-- 수정 저장 뒤에는 다시 받아 폼을 서버 값으로 갈아 끼운다(상태·정규화된 값) -->
+                    <refetch-data-source if="{{!!route.id}}" dataSourceId="timeSale"/>
+                    <!-- 신규 저장 뒤에는 수정 화면으로 — 같은 목록 묶음 안의 이동이라 목록 상태를 이고 간다(복사 원본 id 는 뗀다) -->
+                    <navigate :bypassLeaveGuard="true" if="{{!route.id}}" path="{{'/admin/ecommerce/time-sales/' + response.data.id + '/edit'}}" :mergeQuery="true">
+                      <query :copy="null"/>
+                    </navigate>
+                  </success>
+                  <fail>
+                    <set-state target="local" :isSaving="false" errors="{{error.errors ?? (error.message ? { overlap: [error.message] } : null)}}"/>
+                    <toast type="error" message="{{error.message || '$t:common.validation_error'}}"/>
+                  </fail>
+                </api-call>
+              </sequence>
+            </on>
+            <icon data-if="{{_local.isSaving}}" name="spinner" class="ecommerce-spinner-sm"/>
+            <span>{{_local.isSaving ? '$t:sirsoft-ecommerce.admin.time_sale.form.button.saving' : '$t:sirsoft-ecommerce.admin.time_sale.form.button.save'}}</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </slot>
+  <!-- 공용 상품 찾기 — 상품 카드의 [상품 추가] 가 연다(target time_sale_products) -->
+  <modal src="partials/common/_modal_product_picker.g7.html"/>
+</layout>

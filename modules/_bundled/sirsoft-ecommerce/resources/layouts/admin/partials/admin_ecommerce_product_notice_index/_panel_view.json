@@ -110,6 +110,13 @@
                         {
                             "type": "basic",
                             "name": "Div",
+                            "responsive": {
+                                "mobile": {
+                                    "props": {
+                                        "className": "ecommerce:w-full"
+                                    }
+                                }
+                            },
                             "props": {
                                 "className": "ecommerce-toggle-group"
                             },
@@ -117,6 +124,11 @@
                                 {
                                     "type": "basic",
                                     "name": "Table",
+                                    "responsive": {
+                                        "mobile": {
+                                            "classMerge": "ecommerce-table-cards"
+                                        }
+                                    },
                                     "props": {
                                         "className": "ecommerce:w-full"
                                     },
@@ -183,6 +195,7 @@
                                                             "type": "basic",
                                                             "name": "Td",
                                                             "props": {
+                                                                "data-label": "$t:sirsoft-ecommerce.admin.product_notice_template.fields.order",
                                                                 "className": "ecommerce:px-4 ecommerce:py-3 ecommerce-text-label-subtle"
                                                             },
                                                             "text": "{{fieldIndex + 1}}"
@@ -191,6 +204,7 @@
                                                             "type": "basic",
                                                             "name": "Td",
                                                             "props": {
+                                                                "data-label": "$t:sirsoft-ecommerce.admin.product_notice_template.fields.name",
                                                                 "className": "ecommerce-text-primary ecommerce:px-4 ecommerce:py-3 ecommerce:text-sm"
                                                             },
                                                             "text": "{{field.name?.[_local.viewLocale ?? $locale] ?? '-'}}"
@@ -199,6 +213,7 @@
                                                             "type": "basic",
                                                             "name": "Td",
                                                             "props": {
+                                                                "data-label": "$t:sirsoft-ecommerce.admin.product_notice_template.fields.content",
                                                                 "className": "ecommerce:px-4 ecommerce:py-3 ecommerce-text-body"
                                                             },
                                                             "text": "{{field.content?.[_local.viewLocale ?? $locale] ?? '-'}}"

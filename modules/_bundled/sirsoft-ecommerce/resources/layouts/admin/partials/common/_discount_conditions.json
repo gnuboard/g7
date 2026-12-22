@@ -1,0 +1,1083 @@
+{
+    "comment": "공용 할인 조건 카드 셋(대상·시기·주문) — 쿠폰 폼·타임세일 폼·기획전 할인 카드가 include 한다.\n  고치는 자리는 언제나 `_local.form.conditions` 하나다(DiscountConditionSet 모양, 처음에는 null 일 수 있다). 기획전처럼\n  조건이 다른 자리에 저장되는 화면은 불러올 때 이 칸으로 옮기고 저장할 때 제자리로 되돌린다. 잠금은 include 하는 화면이\n  정의하는 `_computed.conditionsReadOnly` 가 정한다. 칸마다 지금 값을 펼쳐 한 키만 바꿔 넣으므로, 화면에 칸이 없는 키\n  (대상 상품·대상 기획전 id 목록)는 저장된 값 그대로 남는다.\n  비어 있는 조건은 「제한 없음」 이다: 대상이 모두 비면 전체 상품, 결제수단·국가·기기가 비면 무관.\n  선택지(분류·브랜드·라벨·결제수단·배송 국가)는 include 하는 레이아웃이 같은 id 의 데이터소스 넷\n  (`discountConditionCategories`·`discountConditionBrands`·`discountConditionLabels`·`discountConditionSettings`)으로 받는다 —\n  조각은 데이터소스를 품을 수 없다. 권한이 없어 못 받으면 그 칸만 빈 선택지로 남는다.",
+    "meta": {
+        "is_partial": true,
+        "description": "Shared Discount Conditions"
+    },
+    "id": "discount_conditions",
+    "type": "basic",
+    "name": "Div",
+    "props": {
+        "className": "ecommerce:space-y-6"
+    },
+    "children": [
+        {
+            "comment": "대상·제외 카드",
+            "id": "discount_conditions_target_card",
+            "type": "basic",
+            "name": "Div",
+            "props": {
+                "className": "ecommerce-admin-card"
+            },
+            "children": [
+                {
+                    "type": "basic",
+                    "name": "H2",
+                    "props": {
+                        "className": "ecommerce-card-title"
+                    },
+                    "text": "$t:sirsoft-ecommerce.admin.discount_conditions.section.target"
+                },
+                {
+                    "type": "basic",
+                    "name": "P",
+                    "props": {
+                        "className": "ecommerce-text-tertiary ecommerce:mb-4"
+                    },
+                    "text": "$t:sirsoft-ecommerce.admin.discount_conditions.hint.target"
+                },
+                {
+                    "type": "basic",
+                    "name": "Div",
+                    "responsive": {
+                        "1024-": {
+                            "props": {
+                                "className": "ecommerce:grid ecommerce:grid-cols-2 ecommerce:gap-4"
+                            }
+                        }
+                    },
+                    "props": {
+                        "className": "ecommerce:grid ecommerce:grid-cols-1 ecommerce:gap-4"
+                    },
+                    "children": [
+                        {
+                            "id": "discount_conditions_target_categories",
+                            "type": "basic",
+                            "name": "Div",
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "props": {
+                                        "className": "ecommerce-form-label"
+                                    },
+                                    "text": "$t:sirsoft-ecommerce.admin.discount_conditions.field.target_categories"
+                                },
+                                {
+                                    "type": "composite",
+                                    "name": "TagInput",
+                                    "actions": [
+                                        {
+                                            "comment": "대상 분류 — 비우면 분류로 거르지 않는다",
+                                            "type": "change",
+                                            "handler": "setState",
+                                            "params": {
+                                                "target": "local",
+                                                "form.conditions": "{{(() => { const c = _local.form?.conditions ?? {}; return { ...c, targets: { ...(c.targets ?? {}), category_ids: ($event.target.value ?? []).map(Number) } }; })()}}",
+                                                "hasChanges": true
+                                            }
+                                        }
+                                    ],
+                                    "props": {
+                                        "aria-label": "$t:sirsoft-ecommerce.admin.discount_conditions.field.target_categories",
+                                        "value": "{{_local.form?.conditions?.targets?.category_ids ?? []}}",
+                                        "options": "{{(() => { const out = []; const walk = (nodes, path) => { for (const n of (nodes ?? [])) { if (!n || !n.id) continue; const label = [...path, n.localized_name || $localized(n.name) || String(n.id)]; out.push({ value: n.id, label: label.join(' > ') }); walk(n.children, label); } }; walk(discountConditionCategories?.data?.data ?? discountConditionCategories?.data ?? [], []); return out; })()}}",
+                                        "placeholder": "$t:sirsoft-ecommerce.admin.discount_conditions.placeholder.all",
+                                        "isMulti": true,
+                                        "isSearchable": true,
+                                        "disabled": "{{_computed.conditionsReadOnly === true}}"
+                                    }
+                                }
+                            ]
+                        },
+                        {
+                            "id": "discount_conditions_target_brands",
+                            "type": "basic",
+                            "name": "Div",
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "props": {
+                                        "className": "ecommerce-form-label"
+                                    },
+                                    "text": "$t:sirsoft-ecommerce.admin.discount_conditions.field.target_brands"
+                                },
+                                {
+                                    "type": "composite",
+                                    "name": "TagInput",
+                                    "actions": [
+                                        {
+                                            "comment": "대상 브랜드",
+                                            "type": "change",
+                                            "handler": "setState",
+                                            "params": {
+                                                "target": "local",
+                                                "form.conditions": "{{(() => { const c = _local.form?.conditions ?? {}; return { ...c, targets: { ...(c.targets ?? {}), brand_ids: ($event.target.value ?? []).map(Number) } }; })()}}",
+                                                "hasChanges": true
+                                            }
+                                        }
+                                    ],
+                                    "props": {
+                                        "aria-label": "$t:sirsoft-ecommerce.admin.discount_conditions.field.target_brands",
+                                        "value": "{{_local.form?.conditions?.targets?.brand_ids ?? []}}",
+                                        "options": "{{(discountConditionBrands?.data?.data ?? []).map(b => ({ value: b.id, label: b.localized_name || $localized(b.name) || String(b.id) }))}}",
+                                        "placeholder": "$t:sirsoft-ecommerce.admin.discount_conditions.placeholder.all",
+                                        "isMulti": true,
+                                        "isSearchable": true,
+                                        "disabled": "{{_computed.conditionsReadOnly === true}}"
+                                    }
+                                }
+                            ]
+                        },
+                        {
+                            "id": "discount_conditions_target_labels",
+                            "type": "basic",
+                            "name": "Div",
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "props": {
+                                        "className": "ecommerce-form-label"
+                                    },
+                                    "text": "$t:sirsoft-ecommerce.admin.discount_conditions.field.target_labels"
+                                },
+                                {
+                                    "type": "composite",
+                                    "name": "TagInput",
+                                    "actions": [
+                                        {
+                                            "comment": "대상 라벨 — 라벨이 지금 붙어 있는 상품만 대상",
+                                            "type": "change",
+                                            "handler": "setState",
+                                            "params": {
+                                                "target": "local",
+                                                "form.conditions": "{{(() => { const c = _local.form?.conditions ?? {}; return { ...c, targets: { ...(c.targets ?? {}), label_ids: ($event.target.value ?? []).map(Number) } }; })()}}",
+                                                "hasChanges": true
+                                            }
+                                        }
+                                    ],
+                                    "props": {
+                                        "aria-label": "$t:sirsoft-ecommerce.admin.discount_conditions.field.target_labels",
+                                        "value": "{{_local.form?.conditions?.targets?.label_ids ?? []}}",
+                                        "options": "{{(discountConditionLabels?.data?.data ?? []).map(l => ({ value: l.id, label: l.name_localized || l.localized_name || $localized(l.name) || String(l.id) }))}}",
+                                        "placeholder": "$t:sirsoft-ecommerce.admin.discount_conditions.placeholder.all",
+                                        "isMulti": true,
+                                        "isSearchable": true,
+                                        "disabled": "{{_computed.conditionsReadOnly === true}}"
+                                    }
+                                }
+                            ]
+                        },
+                        {
+                            "id": "discount_conditions_exclude_categories",
+                            "type": "basic",
+                            "name": "Div",
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "props": {
+                                        "className": "ecommerce-form-label"
+                                    },
+                                    "text": "$t:sirsoft-ecommerce.admin.discount_conditions.field.exclude_categories"
+                                },
+                                {
+                                    "type": "composite",
+                                    "name": "TagInput",
+                                    "actions": [
+                                        {
+                                            "comment": "제외 분류 — 대상에 들어도 빠진다",
+                                            "type": "change",
+                                            "handler": "setState",
+                                            "params": {
+                                                "target": "local",
+                                                "form.conditions": "{{(() => { const c = _local.form?.conditions ?? {}; return { ...c, excludes: { ...(c.excludes ?? {}), category_ids: ($event.target.value ?? []).map(Number) } }; })()}}",
+                                                "hasChanges": true
+                                            }
+                                        }
+                                    ],
+                                    "props": {
+                                        "aria-label": "$t:sirsoft-ecommerce.admin.discount_conditions.field.exclude_categories",
+                                        "value": "{{_local.form?.conditions?.excludes?.category_ids ?? []}}",
+                                        "options": "{{(() => { const out = []; const walk = (nodes, path) => { for (const n of (nodes ?? [])) { if (!n || !n.id) continue; const label = [...path, n.localized_name || $localized(n.name) || String(n.id)]; out.push({ value: n.id, label: label.join(' > ') }); walk(n.children, label); } }; walk(discountConditionCategories?.data?.data ?? discountConditionCategories?.data ?? [], []); return out; })()}}",
+                                        "placeholder": "$t:sirsoft-ecommerce.admin.discount_conditions.placeholder.none",
+                                        "isMulti": true,
+                                        "isSearchable": true,
+                                        "disabled": "{{_computed.conditionsReadOnly === true}}"
+                                    }
+                                }
+                            ]
+                        },
+                        {
+                            "id": "discount_conditions_exclude_brands",
+                            "type": "basic",
+                            "name": "Div",
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "props": {
+                                        "className": "ecommerce-form-label"
+                                    },
+                                    "text": "$t:sirsoft-ecommerce.admin.discount_conditions.field.exclude_brands"
+                                },
+                                {
+                                    "type": "composite",
+                                    "name": "TagInput",
+                                    "actions": [
+                                        {
+                                            "comment": "제외 브랜드",
+                                            "type": "change",
+                                            "handler": "setState",
+                                            "params": {
+                                                "target": "local",
+                                                "form.conditions": "{{(() => { const c = _local.form?.conditions ?? {}; return { ...c, excludes: { ...(c.excludes ?? {}), brand_ids: ($event.target.value ?? []).map(Number) } }; })()}}",
+                                                "hasChanges": true
+                                            }
+                                        }
+                                    ],
+                                    "props": {
+                                        "aria-label": "$t:sirsoft-ecommerce.admin.discount_conditions.field.exclude_brands",
+                                        "value": "{{_local.form?.conditions?.excludes?.brand_ids ?? []}}",
+                                        "options": "{{(discountConditionBrands?.data?.data ?? []).map(b => ({ value: b.id, label: b.localized_name || $localized(b.name) || String(b.id) }))}}",
+                                        "placeholder": "$t:sirsoft-ecommerce.admin.discount_conditions.placeholder.none",
+                                        "isMulti": true,
+                                        "isSearchable": true,
+                                        "disabled": "{{_computed.conditionsReadOnly === true}}"
+                                    }
+                                }
+                            ]
+                        },
+                        {
+                            "id": "discount_conditions_exclude_discounted",
+                            "type": "basic",
+                            "name": "Div",
+                            "props": {
+                                "className": "ecommerce:flex ecommerce:items-end"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Label",
+                                    "props": {
+                                        "className": "ecommerce:flex ecommerce:items-center ecommerce:gap-2"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Input",
+                                            "actions": [
+                                                {
+                                                    "comment": "이미 할인 중인 상품 제외 — 정가보다 싸게 파는 상품(정가 &gt; 판매가)은 대상에서 뺀다",
+                                                    "type": "change",
+                                                    "handler": "setState",
+                                                    "params": {
+                                                        "target": "local",
+                                                        "form.conditions": "{{({ ...(_local.form?.conditions ?? {}), exclude_already_discounted: $event.target.checked === true })}}",
+                                                        "hasChanges": true
+                                                    }
+                                                }
+                                            ],
+                                            "props": {
+                                                "type": "checkbox",
+                                                "autoBinding": false,
+                                                "className": "ecommerce-checkbox",
+                                                "checked": "{{_local.form?.conditions?.exclude_already_discounted === true}}",
+                                                "disabled": "{{_computed.conditionsReadOnly === true}}"
+                                            }
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "props": {
+                                                "className": "ecommerce-text-body"
+                                            },
+                                            "text": "$t:sirsoft-ecommerce.admin.discount_conditions.field.exclude_already_discounted"
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "comment": "시기 카드",
+            "id": "discount_conditions_time_card",
+            "type": "basic",
+            "name": "Div",
+            "props": {
+                "className": "ecommerce-admin-card"
+            },
+            "children": [
+                {
+                    "type": "basic",
+                    "name": "H2",
+                    "props": {
+                        "className": "ecommerce-card-title"
+                    },
+                    "text": "$t:sirsoft-ecommerce.admin.discount_conditions.section.time"
+                },
+                {
+                    "type": "basic",
+                    "name": "Div",
+                    "responsive": {
+                        "1024-": {
+                            "props": {
+                                "className": "ecommerce:grid ecommerce:grid-cols-2 ecommerce:gap-4"
+                            }
+                        }
+                    },
+                    "props": {
+                        "className": "ecommerce:grid ecommerce:grid-cols-1 ecommerce:gap-4"
+                    },
+                    "children": [
+                        {
+                            "id": "discount_conditions_period",
+                            "type": "basic",
+                            "name": "Div",
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "props": {
+                                        "className": "ecommerce-form-label"
+                                    },
+                                    "text": "$t:sirsoft-ecommerce.admin.discount_conditions.field.period"
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Div",
+                                    "responsive": {
+                                        "640-": {
+                                            "props": {
+                                                "className": "ecommerce:flex ecommerce:flex-row ecommerce:items-center ecommerce:gap-2"
+                                            }
+                                        }
+                                    },
+                                    "props": {
+                                        "className": "ecommerce:flex ecommerce:flex-col ecommerce:gap-2"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Input",
+                                            "actions": [
+                                                {
+                                                    "comment": "조건 기간 시작 — 규칙 자체 기간 안에서 더 좁힐 때만 쓴다",
+                                                    "type": "change",
+                                                    "handler": "setState",
+                                                    "params": {
+                                                        "target": "local",
+                                                        "form.conditions": "{{(() => { const c = _local.form?.conditions ?? {}; return { ...c, period: { ...(c.period ?? {}), from: $event.target.value || null } }; })()}}",
+                                                        "hasChanges": true
+                                                    }
+                                                }
+                                            ],
+                                            "props": {
+                                                "type": "datetime-local",
+                                                "autoBinding": false,
+                                                "aria-label": "$t:common.range_start|label={{$t('sirsoft-ecommerce.admin.discount_conditions.field.period')}}",
+                                                "className": "ecommerce-input ecommerce:flex-1",
+                                                "value": "{{_local.form?.conditions?.period?.from ?? ''}}",
+                                                "disabled": "{{_computed.conditionsReadOnly === true}}"
+                                            }
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "props": {
+                                                "className": "ecommerce-text-muted"
+                                            },
+                                            "text": "~"
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Input",
+                                            "actions": [
+                                                {
+                                                    "comment": "조건 기간 끝",
+                                                    "type": "change",
+                                                    "handler": "setState",
+                                                    "params": {
+                                                        "target": "local",
+                                                        "form.conditions": "{{(() => { const c = _local.form?.conditions ?? {}; return { ...c, period: { ...(c.period ?? {}), to: $event.target.value || null } }; })()}}",
+                                                        "hasChanges": true
+                                                    }
+                                                }
+                                            ],
+                                            "props": {
+                                                "type": "datetime-local",
+                                                "autoBinding": false,
+                                                "aria-label": "$t:common.range_end|label={{$t('sirsoft-ecommerce.admin.discount_conditions.field.period')}}",
+                                                "className": "ecommerce-input ecommerce:flex-1",
+                                                "value": "{{_local.form?.conditions?.period?.to ?? ''}}",
+                                                "disabled": "{{_computed.conditionsReadOnly === true}}"
+                                            }
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        {
+                            "id": "discount_conditions_time_window",
+                            "type": "basic",
+                            "name": "Div",
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "props": {
+                                        "className": "ecommerce-form-label"
+                                    },
+                                    "text": "$t:sirsoft-ecommerce.admin.discount_conditions.field.time_window"
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Div",
+                                    "props": {
+                                        "className": "ecommerce:flex ecommerce:items-center ecommerce:gap-2"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Input",
+                                            "actions": [
+                                                {
+                                                    "comment": "하루 중 시간대 시작(사이트 시간대)",
+                                                    "type": "change",
+                                                    "handler": "setState",
+                                                    "params": {
+                                                        "target": "local",
+                                                        "form.conditions": "{{(() => { const c = _local.form?.conditions ?? {}; return { ...c, time_window: { ...(c.time_window ?? {}), from: $event.target.value || null } }; })()}}",
+                                                        "hasChanges": true
+                                                    }
+                                                }
+                                            ],
+                                            "props": {
+                                                "type": "time",
+                                                "autoBinding": false,
+                                                "aria-label": "$t:common.range_start|label={{$t('sirsoft-ecommerce.admin.discount_conditions.field.time_window')}}",
+                                                "className": "ecommerce-input ecommerce:flex-1",
+                                                "value": "{{_local.form?.conditions?.time_window?.from ?? ''}}",
+                                                "disabled": "{{_computed.conditionsReadOnly === true}}"
+                                            }
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "props": {
+                                                "className": "ecommerce-text-muted"
+                                            },
+                                            "text": "~"
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Input",
+                                            "actions": [
+                                                {
+                                                    "comment": "하루 중 시간대 끝 — 시작보다 이르면 자정을 넘는 구간",
+                                                    "type": "change",
+                                                    "handler": "setState",
+                                                    "params": {
+                                                        "target": "local",
+                                                        "form.conditions": "{{(() => { const c = _local.form?.conditions ?? {}; return { ...c, time_window: { ...(c.time_window ?? {}), to: $event.target.value || null } }; })()}}",
+                                                        "hasChanges": true
+                                                    }
+                                                }
+                                            ],
+                                            "props": {
+                                                "type": "time",
+                                                "autoBinding": false,
+                                                "aria-label": "$t:common.range_end|label={{$t('sirsoft-ecommerce.admin.discount_conditions.field.time_window')}}",
+                                                "className": "ecommerce-input ecommerce:flex-1",
+                                                "value": "{{_local.form?.conditions?.time_window?.to ?? ''}}",
+                                                "disabled": "{{_computed.conditionsReadOnly === true}}"
+                                            }
+                                        }
+                                    ]
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "props": {
+                                        "className": "ecommerce-text-tertiary"
+                                    },
+                                    "text": "$t:sirsoft-ecommerce.admin.discount_conditions.hint.time_window"
+                                }
+                            ]
+                        },
+                        {
+                            "id": "discount_conditions_recurrence",
+                            "type": "basic",
+                            "name": "Div",
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "props": {
+                                        "className": "ecommerce-form-label"
+                                    },
+                                    "text": "$t:sirsoft-ecommerce.admin.discount_conditions.field.recurrence"
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Select",
+                                    "actions": [
+                                        {
+                                            "comment": "반복 방식 — 바꾸면 고른 날은 비운다(월의 날짜와 요일 번호가 섞이지 않게)",
+                                            "type": "change",
+                                            "handler": "setState",
+                                            "params": {
+                                                "target": "local",
+                                                "form.conditions": "{{({ ...(_local.form?.conditions ?? {}), recurrence: { type: $event.target.value || 'none', days: [] } })}}",
+                                                "hasChanges": true
+                                            }
+                                        }
+                                    ],
+                                    "props": {
+                                        "autoBinding": false,
+                                        "aria-label": "$t:sirsoft-ecommerce.admin.discount_conditions.field.recurrence",
+                                        "className": "ecommerce-input",
+                                        "value": "{{_local.form?.conditions?.recurrence?.type ?? 'none'}}",
+                                        "disabled": "{{_computed.conditionsReadOnly === true}}"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Option",
+                                            "props": {
+                                                "value": "none"
+                                            },
+                                            "text": "$t:sirsoft-ecommerce.admin.discount_conditions.recurrence.none"
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Option",
+                                            "props": {
+                                                "value": "monthly_days"
+                                            },
+                                            "text": "$t:sirsoft-ecommerce.admin.discount_conditions.recurrence.monthly_days"
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Option",
+                                            "props": {
+                                                "value": "weekdays"
+                                            },
+                                            "text": "$t:sirsoft-ecommerce.admin.discount_conditions.recurrence.weekdays"
+                                        }
+                                    ]
+                                },
+                                {
+                                    "id": "discount_conditions_weekdays",
+                                    "type": "basic",
+                                    "name": "Div",
+                                    "if": "{{_local.form?.conditions?.recurrence?.type === 'weekdays'}}",
+                                    "props": {
+                                        "className": "ecommerce:flex ecommerce:flex-wrap ecommerce:gap-3 ecommerce:mt-2"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Label",
+                                            "iteration": {
+                                                "source": "{{[1, 2, 3, 4, 5, 6, 7]}}",
+                                                "item_var": "wd"
+                                            },
+                                            "props": {
+                                                "className": "ecommerce:flex ecommerce:items-center ecommerce:gap-1"
+                                            },
+                                            "children": [
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Input",
+                                                    "actions": [
+                                                        {
+                                                            "comment": "요일 고르기(1=월 … 7=일) — 순서대로 정렬해 담는다",
+                                                            "type": "change",
+                                                            "handler": "setState",
+                                                            "params": {
+                                                                "target": "local",
+                                                                "form.conditions": "{{(() => { const c = _local.form?.conditions ?? {}; const cur = (c.recurrence?.days ?? []).filter(d => d !== wd); const days = $event.target.checked ? [...cur, wd].sort((a, b) => a - b) : cur; return { ...c, recurrence: { type: 'weekdays', days } }; })()}}",
+                                                                "hasChanges": true
+                                                            }
+                                                        }
+                                                    ],
+                                                    "props": {
+                                                        "type": "checkbox",
+                                                        "autoBinding": false,
+                                                        "className": "ecommerce-checkbox",
+                                                        "checked": "{{(_local.form?.conditions?.recurrence?.days ?? []).includes(wd)}}",
+                                                        "disabled": "{{_computed.conditionsReadOnly === true}}"
+                                                    }
+                                                },
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Span",
+                                                    "props": {
+                                                        "className": "ecommerce-text-body"
+                                                    },
+                                                    "text": "{{$t('sirsoft-ecommerce.admin.discount_conditions.weekday.' + wd)}}"
+                                                }
+                                            ]
+                                        }
+                                    ]
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Div",
+                                    "if": "{{_local.form?.conditions?.recurrence?.type === 'monthly_days'}}",
+                                    "props": {
+                                        "className": "ecommerce:mt-2"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Input",
+                                            "actions": [
+                                                {
+                                                    "comment": "매월 날짜 — 쉼표로 적은 1~31 만 남기고 겹침을 지운다",
+                                                    "type": "change",
+                                                    "handler": "setState",
+                                                    "params": {
+                                                        "target": "local",
+                                                        "form.conditions": "{{(() => { const c = _local.form?.conditions ?? {}; const days = String($event.target.value ?? '').split(',').map(s => parseInt(s.trim(), 10)).filter(n => n >= 1 && n <= 31).filter((n, i, a) => a.indexOf(n) === i).sort((a, b) => a - b); return { ...c, recurrence: { type: 'monthly_days', days } }; })()}}",
+                                                        "hasChanges": true
+                                                    }
+                                                }
+                                            ],
+                                            "props": {
+                                                "type": "text",
+                                                "autoBinding": false,
+                                                "aria-label": "$t:sirsoft-ecommerce.admin.discount_conditions.field.monthly_days",
+                                                "placeholder": "1, 15, 31",
+                                                "className": "ecommerce-input",
+                                                "value": "{{(_local.form?.conditions?.recurrence?.days ?? []).join(', ')}}",
+                                                "disabled": "{{_computed.conditionsReadOnly === true}}"
+                                            }
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "props": {
+                                                "className": "ecommerce-text-tertiary ecommerce:block ecommerce:mt-1"
+                                            },
+                                            "text": "$t:sirsoft-ecommerce.admin.discount_conditions.hint.monthly_days"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        {
+                            "id": "discount_conditions_birthday",
+                            "type": "basic",
+                            "name": "Div",
+                            "props": {
+                                "className": "ecommerce:flex ecommerce:items-end"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Label",
+                                    "props": {
+                                        "className": "ecommerce:flex ecommerce:items-center ecommerce:gap-2"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Input",
+                                            "actions": [
+                                                {
+                                                    "comment": "생일 달 회원만 — 비회원·생일 미입력 회원은 받지 못한다",
+                                                    "type": "change",
+                                                    "handler": "setState",
+                                                    "params": {
+                                                        "target": "local",
+                                                        "form.conditions": "{{({ ...(_local.form?.conditions ?? {}), birthday_month: $event.target.checked === true })}}",
+                                                        "hasChanges": true
+                                                    }
+                                                }
+                                            ],
+                                            "props": {
+                                                "type": "checkbox",
+                                                "autoBinding": false,
+                                                "className": "ecommerce-checkbox",
+                                                "checked": "{{_local.form?.conditions?.birthday_month === true}}",
+                                                "disabled": "{{_computed.conditionsReadOnly === true}}"
+                                            }
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "props": {
+                                                "className": "ecommerce-text-body"
+                                            },
+                                            "text": "$t:sirsoft-ecommerce.admin.discount_conditions.field.birthday_month"
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "comment": "주문 카드",
+            "id": "discount_conditions_order_card",
+            "type": "basic",
+            "name": "Div",
+            "props": {
+                "className": "ecommerce-admin-card"
+            },
+            "children": [
+                {
+                    "type": "basic",
+                    "name": "H2",
+                    "props": {
+                        "className": "ecommerce-card-title"
+                    },
+                    "text": "$t:sirsoft-ecommerce.admin.discount_conditions.section.order"
+                },
+                {
+                    "type": "basic",
+                    "name": "P",
+                    "props": {
+                        "className": "ecommerce-text-tertiary ecommerce:mb-4"
+                    },
+                    "text": "$t:sirsoft-ecommerce.admin.discount_conditions.hint.order"
+                },
+                {
+                    "type": "basic",
+                    "name": "Div",
+                    "responsive": {
+                        "1024-": {
+                            "props": {
+                                "className": "ecommerce:grid ecommerce:grid-cols-2 ecommerce:gap-4"
+                            }
+                        }
+                    },
+                    "props": {
+                        "className": "ecommerce:grid ecommerce:grid-cols-1 ecommerce:gap-4"
+                    },
+                    "children": [
+                        {
+                            "id": "discount_conditions_min_amount",
+                            "type": "basic",
+                            "name": "Div",
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "props": {
+                                        "className": "ecommerce-form-label"
+                                    },
+                                    "text": "$t:sirsoft-ecommerce.admin.discount_conditions.field.min_amount"
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Input",
+                                    "actions": [
+                                        {
+                                            "comment": "대상 상품 합계 최소 금액(0 = 없음)",
+                                            "type": "change",
+                                            "handler": "setState",
+                                            "params": {
+                                                "target": "local",
+                                                "form.conditions": "{{({ ...(_local.form?.conditions ?? {}), min_amount: Math.max(0, Number($event.target.value) || 0) })}}",
+                                                "hasChanges": true
+                                            }
+                                        }
+                                    ],
+                                    "props": {
+                                        "type": "number",
+                                        "min": 0,
+                                        "autoBinding": false,
+                                        "aria-label": "$t:sirsoft-ecommerce.admin.discount_conditions.field.min_amount",
+                                        "className": "ecommerce-input",
+                                        "value": "{{_local.form?.conditions?.min_amount ?? 0}}",
+                                        "disabled": "{{_computed.conditionsReadOnly === true}}"
+                                    }
+                                }
+                            ]
+                        },
+                        {
+                            "id": "discount_conditions_min_quantity",
+                            "type": "basic",
+                            "name": "Div",
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "props": {
+                                        "className": "ecommerce-form-label"
+                                    },
+                                    "text": "$t:sirsoft-ecommerce.admin.discount_conditions.field.min_quantity"
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Input",
+                                    "actions": [
+                                        {
+                                            "comment": "대상 상품 최소 수량(0 = 없음)",
+                                            "type": "change",
+                                            "handler": "setState",
+                                            "params": {
+                                                "target": "local",
+                                                "form.conditions": "{{({ ...(_local.form?.conditions ?? {}), min_quantity: Math.max(0, parseInt($event.target.value, 10) || 0) })}}",
+                                                "hasChanges": true
+                                            }
+                                        }
+                                    ],
+                                    "props": {
+                                        "type": "number",
+                                        "min": 0,
+                                        "autoBinding": false,
+                                        "aria-label": "$t:sirsoft-ecommerce.admin.discount_conditions.field.min_quantity",
+                                        "className": "ecommerce-input",
+                                        "value": "{{_local.form?.conditions?.min_quantity ?? 0}}",
+                                        "disabled": "{{_computed.conditionsReadOnly === true}}"
+                                    }
+                                }
+                            ]
+                        },
+                        {
+                            "id": "discount_conditions_max_per_order",
+                            "type": "basic",
+                            "name": "Div",
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "props": {
+                                        "className": "ecommerce-form-label"
+                                    },
+                                    "text": "$t:sirsoft-ecommerce.admin.discount_conditions.field.max_discount_per_order"
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Input",
+                                    "actions": [
+                                        {
+                                            "comment": "주문 1건 최대 할인액 — 비우면 한도 없음",
+                                            "type": "change",
+                                            "handler": "setState",
+                                            "params": {
+                                                "target": "local",
+                                                "form.conditions": "{{({ ...(_local.form?.conditions ?? {}), max_discount_per_order: $event.target.value === '' ? null : Math.max(0, Number($event.target.value) || 0) })}}",
+                                                "hasChanges": true
+                                            }
+                                        }
+                                    ],
+                                    "props": {
+                                        "type": "number",
+                                        "min": 0,
+                                        "autoBinding": false,
+                                        "aria-label": "$t:sirsoft-ecommerce.admin.discount_conditions.field.max_discount_per_order",
+                                        "placeholder": "$t:sirsoft-ecommerce.admin.discount_conditions.placeholder.unlimited",
+                                        "className": "ecommerce-input",
+                                        "value": "{{_local.form?.conditions?.max_discount_per_order ?? ''}}",
+                                        "disabled": "{{_computed.conditionsReadOnly === true}}"
+                                    }
+                                }
+                            ]
+                        },
+                        {
+                            "id": "discount_conditions_max_per_member_month",
+                            "type": "basic",
+                            "name": "Div",
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "props": {
+                                        "className": "ecommerce-form-label"
+                                    },
+                                    "text": "$t:sirsoft-ecommerce.admin.discount_conditions.field.max_discount_per_member_month"
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Input",
+                                    "actions": [
+                                        {
+                                            "comment": "회원별 월 최대 할인액 — 비우면 한도 없음(비회원에게는 이 한도가 없다)",
+                                            "type": "change",
+                                            "handler": "setState",
+                                            "params": {
+                                                "target": "local",
+                                                "form.conditions": "{{({ ...(_local.form?.conditions ?? {}), max_discount_per_member_month: $event.target.value === '' ? null : Math.max(0, Number($event.target.value) || 0) })}}",
+                                                "hasChanges": true
+                                            }
+                                        }
+                                    ],
+                                    "props": {
+                                        "type": "number",
+                                        "min": 0,
+                                        "autoBinding": false,
+                                        "aria-label": "$t:sirsoft-ecommerce.admin.discount_conditions.field.max_discount_per_member_month",
+                                        "placeholder": "$t:sirsoft-ecommerce.admin.discount_conditions.placeholder.unlimited",
+                                        "className": "ecommerce-input",
+                                        "value": "{{_local.form?.conditions?.max_discount_per_member_month ?? ''}}",
+                                        "disabled": "{{_computed.conditionsReadOnly === true}}"
+                                    }
+                                }
+                            ]
+                        },
+                        {
+                            "id": "discount_conditions_payment_methods",
+                            "type": "basic",
+                            "name": "Div",
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "props": {
+                                        "className": "ecommerce-form-label"
+                                    },
+                                    "text": "$t:sirsoft-ecommerce.admin.discount_conditions.field.payment_methods"
+                                },
+                                {
+                                    "type": "composite",
+                                    "name": "TagInput",
+                                    "actions": [
+                                        {
+                                            "comment": "결제수단 — 고르면 주문서에서 그 수단을 골랐을 때만 할인(목록·상세 가격에는 넣지 않는다)",
+                                            "type": "change",
+                                            "handler": "setState",
+                                            "params": {
+                                                "target": "local",
+                                                "form.conditions": "{{({ ...(_local.form?.conditions ?? {}), payment_methods: $event.target.value ?? [] })}}",
+                                                "hasChanges": true
+                                            }
+                                        }
+                                    ],
+                                    "props": {
+                                        "aria-label": "$t:sirsoft-ecommerce.admin.discount_conditions.field.payment_methods",
+                                        "value": "{{_local.form?.conditions?.payment_methods ?? []}}",
+                                        "options": "{{(discountConditionSettings?.data?.order_settings?.payment_methods ?? []).filter(m => m.is_active).map(m => ({ value: m.id, label: $localized(m._cached_name) || m.id }))}}",
+                                        "placeholder": "$t:sirsoft-ecommerce.admin.discount_conditions.placeholder.any",
+                                        "isMulti": true,
+                                        "isSearchable": true,
+                                        "disabled": "{{_computed.conditionsReadOnly === true}}"
+                                    }
+                                }
+                            ]
+                        },
+                        {
+                            "id": "discount_conditions_shipping_countries",
+                            "type": "basic",
+                            "name": "Div",
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "props": {
+                                        "className": "ecommerce-form-label"
+                                    },
+                                    "text": "$t:sirsoft-ecommerce.admin.discount_conditions.field.shipping_countries"
+                                },
+                                {
+                                    "type": "composite",
+                                    "name": "TagInput",
+                                    "actions": [
+                                        {
+                                            "comment": "배송 국가 — 대문자 국가 코드로 담는다",
+                                            "type": "change",
+                                            "handler": "setState",
+                                            "params": {
+                                                "target": "local",
+                                                "form.conditions": "{{({ ...(_local.form?.conditions ?? {}), shipping_countries: ($event.target.value ?? []).map(v => String(v).toUpperCase()) })}}",
+                                                "hasChanges": true
+                                            }
+                                        }
+                                    ],
+                                    "props": {
+                                        "aria-label": "$t:sirsoft-ecommerce.admin.discount_conditions.field.shipping_countries",
+                                        "value": "{{_local.form?.conditions?.shipping_countries ?? []}}",
+                                        "options": "{{(discountConditionSettings?.data?.shipping?.available_countries ?? []).filter(c => c.is_active).map(c => ({ value: String(c.code).toUpperCase(), label: $localized(c.name) || c.code, iconClass: 'ecommerce-flag ecommerce-flag-' + (c.code ?? '').toLowerCase() }))}}",
+                                        "placeholder": "$t:sirsoft-ecommerce.admin.discount_conditions.placeholder.any",
+                                        "isMulti": true,
+                                        "isSearchable": true,
+                                        "disabled": "{{_computed.conditionsReadOnly === true}}"
+                                    }
+                                }
+                            ]
+                        },
+                        {
+                            "id": "discount_conditions_devices",
+                            "type": "basic",
+                            "name": "Div",
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "props": {
+                                        "className": "ecommerce-form-label"
+                                    },
+                                    "text": "$t:sirsoft-ecommerce.admin.discount_conditions.field.devices"
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Div",
+                                    "props": {
+                                        "className": "ecommerce:flex ecommerce:flex-wrap ecommerce:gap-3"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Label",
+                                            "iteration": {
+                                                "source": "{{['desktop', 'mobile', 'tablet']}}",
+                                                "item_var": "dv"
+                                            },
+                                            "props": {
+                                                "className": "ecommerce:flex ecommerce:items-center ecommerce:gap-1"
+                                            },
+                                            "children": [
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Input",
+                                                    "actions": [
+                                                        {
+                                                            "comment": "기기 — 하나도 고르지 않으면 모든 기기",
+                                                            "type": "change",
+                                                            "handler": "setState",
+                                                            "params": {
+                                                                "target": "local",
+                                                                "form.conditions": "{{(() => { const c = _local.form?.conditions ?? {}; const cur = (c.devices ?? []).filter(d => d !== dv); return { ...c, devices: $event.target.checked ? [...cur, dv] : cur }; })()}}",
+                                                                "hasChanges": true
+                                                            }
+                                                        }
+                                                    ],
+                                                    "props": {
+                                                        "type": "checkbox",
+                                                        "autoBinding": false,
+                                                        "className": "ecommerce-checkbox",
+                                                        "checked": "{{(_local.form?.conditions?.devices ?? []).includes(dv)}}",
+                                                        "disabled": "{{_computed.conditionsReadOnly === true}}"
+                                                    }
+                                                },
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Span",
+                                                    "props": {
+                                                        "className": "ecommerce-text-body"
+                                                    },
+                                                    "text": "{{$t('sirsoft-ecommerce.admin.discount_conditions.device.' + dv)}}"
+                                                }
+                                            ]
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

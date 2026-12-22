@@ -1,6 +1,6 @@
 {
     "_meta": {
-        "version": "1.5.0",
+        "version": "1.6.0",
         "description": "이커머스 모듈 환경설정",
         "categories": [
             "basic_info",
@@ -15,6 +15,7 @@
             "notifications",
             "mileage",
             "promotion",
+            "member_grade",
             "privacy_retention"
         ]
     },
@@ -451,7 +452,10 @@
             "confirmable_statuses": [
                 "shipping",
                 "delivered"
-            ]
+            ],
+            "auto_confirm_enabled": false,
+            "auto_confirm_days": 7,
+            "auto_confirm_notice_days": 2
         },
         "shipping": {
             "default_country": "KR",
@@ -622,7 +626,32 @@
         "promotion": {
             "birthday_field_key": null,
             "coupon_expiry_notification_enabled": true,
-            "coupon_expiry_notification_days_before": 7
+            "coupon_expiry_notification_days_before": 7,
+            "sale_discount_stack_policy": "stack",
+            "preselect_best_coupons": true
+        },
+        "member_grade": {
+            "amount_basis": "discounted",
+            "min_order_amount_for_count": 0,
+            "period": {
+                "type": "lifetime",
+                "rolling_value": 12,
+                "rolling_unit": "month",
+                "calendar_unit": "year"
+            },
+            "timing": "promote_immediately",
+            "schedule": {
+                "cycle": "monthly",
+                "weekday": 1,
+                "day": 1,
+                "month": 1
+            },
+            "demotion_mode": "direct",
+            "min_hold_months": 0,
+            "demotion_requires_approval": false,
+            "demotion_notice_days": 7,
+            "earn_bonus_on_option_value": true,
+            "show_grade_price": true
         },
         "privacy_retention": {
             "enabled": false,
@@ -881,6 +910,51 @@
                 },
                 "coupon_expiry_notification_days_before": {
                     "expose": false
+                },
+                "sale_discount_stack_policy": {
+                    "expose": false
+                },
+                "preselect_best_coupons": {
+                    "expose": false
+                }
+            }
+        },
+        "member_grade": {
+            "expose": true,
+            "_comment": "「내 등급가」 표시 여부만 공개한다 — 사용자 상품 카드·상세가 등급가 줄을 그릴지 판정. 산정 정책은 서버 전용",
+            "fields": {
+                "amount_basis": {
+                    "expose": false
+                },
+                "min_order_amount_for_count": {
+                    "expose": false
+                },
+                "period": {
+                    "expose": false
+                },
+                "timing": {
+                    "expose": false
+                },
+                "schedule": {
+                    "expose": false
+                },
+                "demotion_mode": {
+                    "expose": false
+                },
+                "min_hold_months": {
+                    "expose": false
+                },
+                "demotion_requires_approval": {
+                    "expose": false
+                },
+                "demotion_notice_days": {
+                    "expose": false
+                },
+                "earn_bonus_on_option_value": {
+                    "expose": false
+                },
+                "show_grade_price": {
+                    "expose": true
                 }
             }
         },

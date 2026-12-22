@@ -32,6 +32,12 @@ class OrderOption extends Model
         'option_status' => ['label_key' => 'sirsoft-ecommerce::activity_log.fields.option_status', 'type' => 'enum', 'enum' => OrderStatusEnum::class],
         'quantity' => ['label_key' => 'sirsoft-ecommerce::activity_log.fields.quantity', 'type' => 'number'],
         'cancelled_quantity' => ['label_key' => 'sirsoft-ecommerce::activity_log.fields.cancelled_quantity', 'type' => 'number'],
+        // 판매가 할인 칸·영세 금액 — 부분취소·교환 재계산이 바꾸면 전/후가 남는다
+        'timesale_discount_amount' => ['label_key' => 'sirsoft-ecommerce::activity_log.fields.timesale_discount_amount', 'type' => 'currency'],
+        'exhibition_discount_amount' => ['label_key' => 'sirsoft-ecommerce::activity_log.fields.exhibition_discount_amount', 'type' => 'currency'],
+        'grade_discount_amount' => ['label_key' => 'sirsoft-ecommerce::activity_log.fields.grade_discount_amount', 'type' => 'currency'],
+        'sale_discount_amount' => ['label_key' => 'sirsoft-ecommerce::activity_log.fields.sale_discount_amount', 'type' => 'currency'],
+        'subtotal_zero_rated_amount' => ['label_key' => 'sirsoft-ecommerce::activity_log.fields.subtotal_zero_rated_amount', 'type' => 'currency'],
     ];
 
     /**
@@ -107,6 +113,19 @@ class OrderOption extends Model
         'mc_subtotal_tax_free_amount',
         'mc_final_amount',
         'mc_subtotal_cash_equivalent_amount',
+        // 판매가 할인·영세·확정 출처
+        'timesale_discount_amount',
+        'exhibition_discount_amount',
+        'grade_discount_amount',
+        'sale_discount_amount',
+        'subtotal_zero_rated_amount',
+        'mc_timesale_discount_amount',
+        'mc_exhibition_discount_amount',
+        'mc_grade_discount_amount',
+        'mc_sale_discount_amount',
+        'mc_subtotal_zero_rated_amount',
+        'confirm_source',
+        'auto_confirm_notified_at',
     ];
 
     protected $casts = [
@@ -130,6 +149,17 @@ class OrderOption extends Model
         'subtotal_cash_equivalent_amount' => 'decimal:2',
         'subtotal_tax_amount' => 'decimal:2',
         'subtotal_tax_free_amount' => 'decimal:2',
+        'timesale_discount_amount' => 'decimal:2',
+        'exhibition_discount_amount' => 'decimal:2',
+        'grade_discount_amount' => 'decimal:2',
+        'sale_discount_amount' => 'decimal:2',
+        'subtotal_zero_rated_amount' => 'decimal:2',
+        'mc_timesale_discount_amount' => 'array',
+        'mc_exhibition_discount_amount' => 'array',
+        'mc_grade_discount_amount' => 'array',
+        'mc_sale_discount_amount' => 'array',
+        'mc_subtotal_zero_rated_amount' => 'array',
+        'auto_confirm_notified_at' => 'datetime',
         'tax_status' => ProductTaxStatus::class,
         'subtotal_earned_points_amount' => 'decimal:2',
         'product_name' => 'array',

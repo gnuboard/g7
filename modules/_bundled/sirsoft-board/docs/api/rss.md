@@ -153,7 +153,7 @@ Content-Type: application/rss+xml; charset=utf-8
 | 304 | 바뀌지 않음 | `If-None-Match` 가 현재 ETag 와 같거나 `*`, 또는 `If-Modified-Since` 가 마지막 변경 시각 이후 |
 | 404 | 피드 없음 | RSS 를 켠 게시판 중 비회원이 목록을 볼 수 있는 것이 하나도 없음 |
 | 429 | 요청 과다 | 분당 120회 상한 초과 (`sirsoft-board.rss` 전용 버킷) |
-<!-- @generated:end:web.modules.sirsoft-board.rss -->
+<!-- @generated:end -->
 
 ## GET /modules/sirsoft-board/rss/{slug}.xml
 <!-- @generated:start:web.modules.sirsoft-board.rss.board -->
@@ -210,7 +210,7 @@ Last-Modified: Tue, 01 Dec 2026 01:25:36 GMT
 | 304 | 바뀌지 않음 | 조건부 요청이 현재 ETag·시각과 일치 |
 | 404 | 피드 없음 | 게시판 없음·비활성·`use_rss` 꺼짐·비회원 목록 보기 불가 (네 사유를 구별하지 않습니다) |
 | 429 | 요청 과다 | 분당 120회 상한 초과 |
-<!-- @generated:end:web.modules.sirsoft-board.rss.board -->
+<!-- @generated:end -->
 
 ---
 

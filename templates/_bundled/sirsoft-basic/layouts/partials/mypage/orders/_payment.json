@@ -156,6 +156,226 @@
                             },
                             "children": [
                                 {
+                                    "comment": "등급 배송비 혜택 — 등급 무료배송·조건부 무료배송으로 덜 낸 배송비. 총 할인(total_discount_amount)에 들어 있으므로(4-H-3)\n               배송비 아래가 아니라 할인 상세에 둔다 — 두 자리에 두면 같은 금액이 두 번 읽힌다(주문서 요약과 같은 배치)",
+                                    "id": "order_grade_shipping_row",
+                                    "type": "basic",
+                                    "name": "Div",
+                                    "if": "{{Number(order.data.total_grade_shipping_discount_amount ?? 0) > 0}}",
+                                    "props": {
+                                        "className": "flex items-center justify-between"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Div",
+                                            "props": {
+                                                "className": "flex items-center gap-1.5"
+                                            },
+                                            "children": [
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Icon",
+                                                    "props": {
+                                                        "name": "truck",
+                                                        "className": "text-sm text-red-500 dark:text-red-500"
+                                                    }
+                                                },
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Span",
+                                                    "props": {
+                                                        "className": "flex min-w-0 items-center gap-1.5 text-sm text-muted"
+                                                    },
+                                                    "children": [
+                                                        {
+                                                            "type": "composite",
+                                                            "name": "GradeEmblem",
+                                                            "if": "{{!!order.data.user_grade?.name}}",
+                                                            "props": {
+                                                                "name": "{{order.data.user_grade?.name}}",
+                                                                "color": "{{order.data.user_grade?.color}}",
+                                                                "iconSpec": "{{order.data.user_grade?.icon_spec}}",
+                                                                "size": "xs",
+                                                                "className": "shrink-0"
+                                                            }
+                                                        },
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Span",
+                                                            "props": {
+                                                                "className": "min-w-0 wrap-anywhere"
+                                                            },
+                                                            "text": "{{order.data.user_grade?.name ? $t('mypage.order_detail.grade_shipping_discount_named', { grade: order.data.user_grade.name }) : $t('mypage.order_detail.grade_shipping_discount')}}"
+                                                        }
+                                                    ]
+                                                }
+                                            ]
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "props": {
+                                                "className": "text-sm text-red-600 dark:text-red-400"
+                                            },
+                                            "text": "-{{order.data.total_grade_shipping_discount_amount_formatted ?? ''}}"
+                                        }
+                                    ]
+                                },
+                                {
+                                    "comment": "판매가 할인 — 타임세일·기획전·등급 할인 합계와 종류별 분해. 쿠폰과 따로 보인다",
+                                    "id": "order_sale_discount_row",
+                                    "type": "basic",
+                                    "name": "Div",
+                                    "if": "{{Number(order.data.total_sale_discount_amount ?? 0) > 0}}",
+                                    "props": {
+                                        "className": "flex items-center justify-between"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Div",
+                                            "props": {
+                                                "className": "flex items-center gap-1.5"
+                                            },
+                                            "children": [
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Icon",
+                                                    "props": {
+                                                        "name": "tag",
+                                                        "className": "text-sm text-red-500 dark:text-red-500"
+                                                    }
+                                                },
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Span",
+                                                    "props": {
+                                                        "className": "text-sm text-muted"
+                                                    },
+                                                    "text": "$t:mypage.order_detail.sale_discount"
+                                                }
+                                            ]
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "props": {
+                                                "className": "text-sm text-red-600 dark:text-red-400"
+                                            },
+                                            "text": "-{{order.data.total_sale_discount_amount_formatted ?? ''}}"
+                                        }
+                                    ]
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Div",
+                                    "if": "{{Number(order.data.total_sale_discount_amount ?? 0) > 0}}",
+                                    "props": {
+                                        "className": "ml-5 space-y-1"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Div",
+                                            "if": "{{Number(order.data.total_timesale_discount_amount ?? 0) > 0}}",
+                                            "props": {
+                                                "className": "flex items-center justify-between"
+                                            },
+                                            "children": [
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Span",
+                                                    "props": {
+                                                        "className": "text-xs text-muted"
+                                                    },
+                                                    "text": "$t:mypage.order_detail.timesale_discount"
+                                                },
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Span",
+                                                    "props": {
+                                                        "className": "text-xs text-red-600 dark:text-red-400"
+                                                    },
+                                                    "text": "-{{order.data.total_timesale_discount_amount_formatted ?? ''}}"
+                                                }
+                                            ]
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Div",
+                                            "if": "{{Number(order.data.total_exhibition_discount_amount ?? 0) > 0}}",
+                                            "props": {
+                                                "className": "flex items-center justify-between"
+                                            },
+                                            "children": [
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Span",
+                                                    "props": {
+                                                        "className": "text-xs text-muted"
+                                                    },
+                                                    "text": "$t:mypage.order_detail.exhibition_discount"
+                                                },
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Span",
+                                                    "props": {
+                                                        "className": "text-xs text-red-600 dark:text-red-400"
+                                                    },
+                                                    "text": "-{{order.data.total_exhibition_discount_amount_formatted ?? ''}}"
+                                                }
+                                            ]
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Div",
+                                            "if": "{{Number(order.data.total_grade_discount_amount ?? 0) > 0}}",
+                                            "props": {
+                                                "className": "flex items-center justify-between"
+                                            },
+                                            "children": [
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Span",
+                                                    "props": {
+                                                        "className": "flex min-w-0 items-center gap-1.5 text-xs text-muted"
+                                                    },
+                                                    "children": [
+                                                        {
+                                                            "type": "composite",
+                                                            "name": "GradeEmblem",
+                                                            "if": "{{!!order.data.user_grade?.name}}",
+                                                            "props": {
+                                                                "name": "{{order.data.user_grade?.name}}",
+                                                                "color": "{{order.data.user_grade?.color}}",
+                                                                "iconSpec": "{{order.data.user_grade?.icon_spec}}",
+                                                                "size": "xs",
+                                                                "className": "shrink-0"
+                                                            }
+                                                        },
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Span",
+                                                            "props": {
+                                                                "className": "min-w-0 wrap-anywhere"
+                                                            },
+                                                            "text": "{{order.data.user_grade?.name ? $t('mypage.order_detail.grade_discount_named', { grade: order.data.user_grade.name }) : $t('mypage.order_detail.grade_discount')}}"
+                                                        }
+                                                    ]
+                                                },
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Span",
+                                                    "props": {
+                                                        "className": "text-xs text-red-600 dark:text-red-400"
+                                                    },
+                                                    "text": "-{{order.data.total_grade_discount_amount_formatted ?? ''}}"
+                                                }
+                                            ]
+                                        }
+                                    ]
+                                },
+                                {
                                     "comment": "상품 쿠폰 할인",
                                     "type": "basic",
                                     "name": "Div",
@@ -175,8 +395,8 @@
                                                     "type": "basic",
                                                     "name": "Icon",
                                                     "props": {
-                                                        "name": "ticket",
-                                                        "className": "text-sm text-red-500 dark:text-red-500"
+                                                        "name": "tag",
+                                                        "className": "shrink-0 text-sm text-teal-600 dark:text-teal-400"
                                                     }
                                                 },
                                                 {
@@ -230,8 +450,8 @@
                                                             "type": "basic",
                                                             "name": "Icon",
                                                             "props": {
-                                                                "name": "ticket",
-                                                                "className": "text-xs text-red-500 dark:text-red-500"
+                                                                "name": "tag",
+                                                                "className": "shrink-0 text-xs text-teal-600 dark:text-teal-400"
                                                             }
                                                         },
                                                         {
@@ -276,8 +496,8 @@
                                                     "type": "basic",
                                                     "name": "Icon",
                                                     "props": {
-                                                        "name": "ticket",
-                                                        "className": "text-sm text-red-500 dark:text-red-500"
+                                                        "name": "receipt",
+                                                        "className": "shrink-0 text-sm text-blue-600 dark:text-blue-400"
                                                     }
                                                 },
                                                 {
@@ -331,8 +551,8 @@
                                                             "type": "basic",
                                                             "name": "Icon",
                                                             "props": {
-                                                                "name": "ticket",
-                                                                "className": "text-xs text-red-500 dark:text-red-500"
+                                                                "name": "receipt",
+                                                                "className": "shrink-0 text-xs text-blue-600 dark:text-blue-400"
                                                             }
                                                         },
                                                         {
@@ -546,8 +766,8 @@
                                             "type": "basic",
                                             "name": "Icon",
                                             "props": {
-                                                "name": "ticket",
-                                                "className": "text-sm text-red-500 dark:text-red-500"
+                                                "name": "truck",
+                                                "className": "shrink-0 text-xs text-orange-600 dark:text-orange-400"
                                             }
                                         },
                                         {

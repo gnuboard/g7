@@ -4,6 +4,25 @@
 형식은 [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/)를 따르며,
 [Semantic Versioning](https://semver.org/lang/ko/)을 준수합니다.
 
+## [1.4.0] - 2026-12-19
+
+### Added
+
+- 쇼핑몰 1.5.0 의 회원등급·판매가 할인(타임세일·기획전 할인)·자동 적용 쿠폰·자동 구매확정·거래명세서 문구의 일본어 번역을 추가했습니다 — 관리자 화면·메뉴·권한·알림 6종·스케줄 이름·API 응답·검증 문구.
+- 거래명세서 화면, 대시보드의 회원 등급 카드, 주문 목록·상세의 등급·할인 내역, 상품의 구매 가능 등급·등급할인 제외, 할인 조건 칸, 활동 로그·내려받기 열 이름·재결제 불가 안내의 일본어 번역을 추가했습니다.
+- 관리자 주문 상세 결제 정보의 「쿠폰 할인」 합계 줄(`admin.order.detail.payment_info.coupon_discount_total`)과 레이아웃 편집기에 보이는 회원등급 창 이름 3종(`admin.member_grade.rule`·`members`·`decision` 의 `editor_label`)의 일본어 번역을 추가했습니다.
+- 회원등급 삭제 창의 쿠폰 발급중단 경고(`admin.member_grade.delete.coupons_stop_notice`), 산정 창의 큐 워커 없음 안내(`admin.member_grade.evaluate.worker_missing`), 기획전 할인 저장 전 확인 문구 3종(`admin.exhibition.discount.confirm_drop_rows`·`confirm_all_empty`·`confirm_save_anyway`)의 일본어 번역을 추가했습니다.
+- 타임세일 소진 시 처리 선택지 「一覧から非表示」·「通常価格で販売」와 그 안내 문구(`admin.time_sale.form.hint.sold_out_action`)의 일본어 번역을 추가했습니다.
+- 회원등급 「지금 산정」 창의 산정 제외 안내(`admin.member_grade.evaluate.excluded` — 활성이 아닌 회원은 산정하지 않고 지금 등급을 유지한다는 문구), 자동 구매확정을 켤 때 여러 번의 실행에 나눠 처리된다는 미리보기 문구(`admin.settings.order_settings.auto_confirm.preview_batched`), 미수납 청구액이 남은 클레임을 완료할 수 없다는 응답(`exceptions.claim_completion_payment_outstanding`)의 일본어 번역을 추가했습니다.
+- 쿠폰의 「상품 화면 표시」 칸과 환경설정의 「주문서에서 쿠폰 미리 선택」, 그 검증·활동 로그 문구의 일본어 번역을 추가했습니다.
+- 회원등급 「혜택 안내문」 칸의 안내 문구를, 적으면 그 글만 보인다는 내용의 일본어 번역으로 고쳤습니다.
+- 대시보드의 「등급 산정 예정·변경 대기」·「쿠폰 현황」 카드 문구(`admin.dashboard.grade_schedule`·`admin.dashboard.coupon_status`)의 일본어 번역을 추가했습니다.
+
+### Changed
+
+- 클레임 일괄 완료에서 제외되는 건수 안내(`admin.claim.complete.skipped_notice`)가 일본어에서도 제외 사유를 함께 보입니다.
+- 주문 알림의 결제 금액 옆에 판매가 할인 안내(`{sale_discount_note}`)가 일본어에서도 붙고, 구매확정 관리자 알림의 일본어 문구가 「注文が購入確定されました」와 확정 주체 표시로 바뀌었습니다.
+
 ## [1.3.3] - 2026-12-16
 
 ### Added

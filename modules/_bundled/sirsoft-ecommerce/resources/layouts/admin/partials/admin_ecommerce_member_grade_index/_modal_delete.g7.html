@@ -1,0 +1,70 @@
+<!-- 등급 삭제 창(D13) — 소속 회원이 있으면 옮길 등급을 골라야 삭제된다(서버도 move_to_grade_id 를 요구한다). 회원이 없으면 확인만.
+  작업본은 `_global.memberGradeDelete` { id, name, member_count, product_count, coupon_count, rule_count, move_to_grade_id, options[{value,label}], saving, error }.
+  이 등급만 대상으로 하는 발급 중 쿠폰(coupon_count)은 삭제하면 발급이 중단된다는 것을 경고한다(N3 — 대상이 비면 누구나 받게 되므로).
+  이 등급의 상시할인 규칙도 함께 지워진다는 것을 알린다. 이 등급 전용 상품(product_count)은 회원이 없으면 제한이 풀려 전체 공개로,
+  회원을 옮기면 옮길 등급 전용으로 바뀐다는 것을 상품 수와 함께 알린다. 가입 등급은 표에 [삭제]가 없다(서버도 422). -->
+<partial description="Member Grade Index - Delete Modal">
+  <modal data-type="composite" data-ref="member_grade_delete_modal" title="$t:sirsoft-ecommerce.admin.member_grade.delete.title" size="sm">
+    <div class="ecommerce:space-y-4">
+      <p class="ecommerce:text-sm ecommerce:text-gray-700 ecommerce:dark:text-gray-300">$t:sirsoft-ecommerce.admin.member_grade.delete.confirm|name={{_global.memberGradeDelete?.name ?? ''}}</p>
+      <div data-if="{{Number(_global.memberGradeDelete?.member_count ?? 0) &gt; 0}}" class="ecommerce:space-y-2">
+        <div role="note" class="ecommerce-alert-warning">
+          <icon name="triangle-exclamation" class="ecommerce:shrink-0"/>
+          <span>{{$t('sirsoft-ecommerce.admin.member_grade.delete.move_notice', { count: Number(_global.memberGradeDelete?.member_count ?? 0).toLocaleString() })}}</span>
+        </div>
+        <label for="mg_delete_move_to" class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.member_grade.delete.move_to</label>
+        <select id="mg_delete_move_to" aria-label="$t:sirsoft-ecommerce.admin.member_grade.delete.move_to" value="{{String(_global.memberGradeDelete?.move_to_grade_id ?? '')}}" class="ecommerce-input ecommerce:w-full" options="{{[{ value: '', label: $t('sirsoft-ecommerce.admin.member_grade.delete.move_to_placeholder'), disabled: true }].concat((_global.memberGradeDelete?.options ?? []).map(o =&gt; ({ value: String(o.value), label: o.label })))}}">
+          <on type="change">
+            <!-- 회원을 옮길 등급 — 선택값은 문자열이라 숫자로 바꾸고, 비우면 null -->
+            <set-state target="global" memberGradeDelete.move_to_grade_id="{{$event.target.value ? Number($event.target.value) : null}}"/>
+          </on>
+        </select>
+      </div>
+      <p data-ref="member_grade_delete_products_notice" data-if="{{Number(_global.memberGradeDelete?.product_count ?? 0) &gt; 0 &amp;&amp; Number(_global.memberGradeDelete?.member_count ?? 0) === 0}}" class="ecommerce:text-xs ecommerce-text-muted">$t:sirsoft-ecommerce.admin.member_grade.delete.products_public_notice|count={{_global.memberGradeDelete?.product_count ?? 0}}</p>
+      <p data-ref="member_grade_delete_products_move_notice" data-if="{{Number(_global.memberGradeDelete?.product_count ?? 0) &gt; 0 &amp;&amp; Number(_global.memberGradeDelete?.member_count ?? 0) &gt; 0}}" class="ecommerce:text-xs ecommerce-text-muted">$t:sirsoft-ecommerce.admin.member_grade.delete.products_move_notice|count={{_global.memberGradeDelete?.product_count ?? 0}}</p>
+      <div data-ref="member_grade_delete_coupons_notice" data-if="{{Number(_global.memberGradeDelete?.coupon_count ?? 0) &gt; 0}}" role="note" class="ecommerce-alert-warning">
+        <icon name="triangle-exclamation" class="ecommerce:shrink-0"/>
+        <span>$t:sirsoft-ecommerce.admin.member_grade.delete.coupons_stop_notice|count={{_global.memberGradeDelete?.coupon_count ?? 0}}</span>
+      </div>
+      <p data-if="{{Number(_global.memberGradeDelete?.rule_count ?? 0) &gt; 0}}" class="ecommerce:text-xs ecommerce-text-muted">$t:sirsoft-ecommerce.admin.member_grade.delete.rules_notice|count={{_global.memberGradeDelete?.rule_count ?? 0}}</p>
+      <div data-if="{{!!_global.memberGradeDelete?.error}}" role="alert" class="ecommerce-alert-danger">
+        <icon name="triangle-exclamation" class="ecommerce:shrink-0"/>
+        <span>{{_global.memberGradeDelete?.error ?? ''}}</span>
+      </div>
+    </div>
+    <footer>
+      <button type="button" class="ecommerce-btn ecommerce-btn-secondary" disabled="{{_global.memberGradeDelete?.saving === true}}">
+        <on type="click">
+          <!-- 취소 — 창을 닫고 작업본을 비운다 -->
+          <sequence>
+            <close-modal/>
+            <set-state target="global" :memberGradeDelete="null"/>
+          </sequence>
+        </on>
+        $t:common.cancel
+      </button>
+      <button data-ref="member_grade_delete_submit" type="button" :lockRepeatClick="true" class="ecommerce-btn ecommerce-btn-danger ecommerce-flex-center ecommerce:gap-2" disabled="{{_global.memberGradeDelete?.saving === true || (Number(_global.memberGradeDelete?.member_count ?? 0) &gt; 0 &amp;&amp; !_global.memberGradeDelete?.move_to_grade_id)}}">
+        <on type="click">
+          <!-- 삭제 — 회원이 있으면 옮길 등급을 함께 보낸다. 끝나면 목록을 다시 받고, 그 등급 회원 표를 열어 두었으면 닫는다 -->
+          <sequence>
+            <set-state target="global" :memberGradeDelete.saving="true" :memberGradeDelete.error="null"/>
+            <api-call :auth_required="true" target="/api/modules/sirsoft-ecommerce/admin/member-grades/{{_global.memberGradeDelete?.id}}" method="DELETE" body="{{Number(_global.memberGradeDelete?.member_count ?? 0) &gt; 0 ? { move_to_grade_id: _global.memberGradeDelete?.move_to_grade_id } : {} }}">
+              <success>
+                <close-modal/>
+                <set-state if="{{_global.memberGradeMembersQuery?.grade_id === _global.memberGradeDelete?.id}}" target="global" :memberGradeMembersQuery="null"/>
+                <set-state target="global" :memberGradeDelete="null"/>
+                <toast type="success" message="{{response?.message}}"/>
+                <refetch-data-source dataSourceId="memberGrades"/>
+              </success>
+              <fail>
+                <set-state target="global" :memberGradeDelete.saving="false" memberGradeDelete.error="{{error.errors?.move_to_grade_id?.[0] ?? error.message}}"/>
+              </fail>
+            </api-call>
+          </sequence>
+        </on>
+        <icon data-if="{{_global.memberGradeDelete?.saving === true}}" name="spinner" class="ecommerce-spinner-sm"/>
+        <span>{{Number(_global.memberGradeDelete?.member_count ?? 0) &gt; 0 ? $t('sirsoft-ecommerce.admin.member_grade.delete.submit_move') : $t('sirsoft-ecommerce.admin.member_grade.delete.submit')}}</span>
+      </button>
+    </footer>
+  </modal>
+</partial>

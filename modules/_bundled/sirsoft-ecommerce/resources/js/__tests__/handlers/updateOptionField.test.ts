@@ -145,8 +145,9 @@ describe('updateOptionFieldHandler - 기본 옵션 판매가 역동기화', () =
         const product = getProduct();
         expect(product.multi_currency_selling_price).toBeDefined();
         expect(product.multi_currency_selling_price.KRW.price).toBe(4500);
-        // USD = (4500/1000) * 0.85 = 3.825 → round(382.5)/100 = 3.82 (IEEE754 round-half-to-even/floor 경계)
-        expect(product.multi_currency_selling_price.USD.price).toBeCloseTo(3.82, 2);
+        // USD = (4500/1000) * 0.85 = 3.825 → 반올림 3.83. 곱셈 결과는 3.8249999… 라 잔차를 다듬지 않으면 3.82 가 된다
+        // (서버 CurrencyConversionService::applyRounding 과 같은 값)
+        expect(product.multi_currency_selling_price.USD.price).toBeCloseTo(3.83, 2);
     });
 });
 

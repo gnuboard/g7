@@ -82,14 +82,17 @@
     "all": "すべて",
     "direct": "直接発行",
     "download": "ダウンロード",
-    "auto": "自動発行"
+    "auto": "自動発行",
+    "auto_apply": "自動適用"
   },
   "issue_condition": {
     "all": "すべて",
     "manual": "手動発行",
     "signup": "会員登録",
     "first_purchase": "初回購入",
-    "birthday": "誕生日"
+    "birthday": "誕生日",
+    "grade_periodic": "ランク定期付与",
+    "grade_promotion": "昇格祝い"
   },
   "batch": {
     "selected_count": "{{count}}個選択されました",
@@ -305,7 +308,17 @@
       "per_user_limit_label": "会員あたりの発行上限",
       "first_purchase_trigger": "発行タイミング",
       "notify_enabled": "発行通知を使用",
-      "notify_marketing_only": "広告性のお知らせ"
+      "notify_marketing_only": "広告性のお知らせ",
+      "periodic_cycle": "付与周期",
+      "periodic_cycle_type": "付与周期の種類",
+      "periodic_cycle_day": "付与日",
+      "periodic_cycle_weekday": "付与曜日",
+      "target_grades": "対象ランク",
+      "total_use_limit": "全体の使用上限",
+      "apply_period": "適用期間",
+      "per_user_use_limit": "会員別の使用上限",
+      "allow_on_sale_discounted": "販売価格割引の商品",
+      "show_in_product_price": "商品画面の表示"
     },
     "option": {
       "target_type_product_amount": "商品金額",
@@ -335,11 +348,26 @@
       "first_purchase_trigger_preparing": "商品準備中",
       "first_purchase_trigger_shipping": "配送中",
       "first_purchase_trigger_delivered": "配送完了",
-      "first_purchase_trigger_confirmed": "購入確定"
+      "first_purchase_trigger_confirmed": "購入確定",
+      "issue_method_auto_apply": "自動適用",
+      "issue_condition_grade_periodic": "ランク定期付与",
+      "issue_condition_grade_promotion": "昇格祝い",
+      "periodic_monthly_day": "毎月",
+      "periodic_weekday": "毎週",
+      "periodic_quarter_first": "四半期の初日",
+      "weekday_1": "月曜日",
+      "weekday_2": "火曜日",
+      "weekday_3": "水曜日",
+      "weekday_4": "木曜日",
+      "weekday_5": "金曜日",
+      "weekday_6": "土曜日",
+      "weekday_7": "日曜日"
     },
     "placeholder": {
       "coupon_name": "クーポン名を入力してください",
-      "coupon_description": "クーポン説明を入力してください"
+      "coupon_description": "クーポン説明を入力してください",
+      "target_grades_all_with_guest": "すべて (非会員を含む)",
+      "target_grades_all": "すべてのランク"
     },
     "hint": {
       "min_order_suffix": "円以上購入時にご利用可能",
@@ -359,7 +387,17 @@
       "notify_enabled": "クーポンが発行されたら会員に通知します。チャネルと文言は保存後に下のカードで編集します。",
       "notify_marketing_only": "オンにすると、メール・SMS・アラートトークはマーケティング受信同意者にのみ送り、未同意者にはサイト通知のみ送ります。既定の件名の {ad_prefix} に「【広告】」が付きます。",
       "notification_save_first": "保存すると、このクーポンの通知文言を編集できます。",
-      "notification_card": "チャネルのオン/オフはすぐに反映されます。文言は[編集]で変更します。"
+      "notification_card": "チャネルのオン/オフはすぐに反映されます。文言は[編集]で変更します。",
+      "auto_apply_forbidden": "自動適用クーポンを作成・変更する権限がないため、「自動適用」は選択できません。",
+      "unit_day": "日",
+      "target_grades_auto_apply": "空欄にすると、非会員を含むすべての顧客に適用されます。ランクを選択すると、そのランクの会員にのみ適用されます。",
+      "target_grades_grade_condition": "空欄にすると、すべてのランクの会員が対象になります。",
+      "target_grades_download": "空欄にすると、すべての会員が受け取れます。ランクを選択すると、そのランクの会員にのみ表示され、その会員だけが受け取れます。",
+      "max_discount_unlimited": "空欄にすると無制限です。定率・定額の両方に適用されます。",
+      "auto_apply_guide": "自動適用クーポンは発行せずに、適用期間中、条件を満たす注文書に自動で適用されます。顧客は注文書でオフにでき、クーポンゾーン・クーポンボックスには表示されません。",
+      "auto_apply_limit": "自動適用クーポンは発行しないため、数量は全体の使用上限、期間は適用期間、再発行の制限は会員別の使用上限として扱われます。非会員には注文1件につき1回適用されます。",
+      "allow_on_sale_discounted": "タイムセール・特集・ランク割引が適用された商品にもこのクーポンを使用できます",
+      "show_in_product_price": "商品一覧・詳細のクーポン適用価格にこのクーポンを反映します。オフにしても注文書では使えます"
     },
     "search": {
       "products": "商品検索",

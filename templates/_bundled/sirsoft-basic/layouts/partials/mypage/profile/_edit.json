@@ -91,8 +91,7 @@
                     "name": "Icon",
                     "props": {
                         "name": "circle-xmark",
-                        "size": "lg",
-                        "className": "text-yellow-700 dark:text-yellow-400 flex-shrink-0"
+                        "className": "text-xl text-yellow-700 dark:text-yellow-400 flex-shrink-0 self-start"
                     }
                 },
                 {
@@ -269,8 +268,7 @@
                             "name": "Icon",
                             "props": {
                                 "name": "circle-exclamation",
-                                "size": "lg",
-                                "className": "text-red-600 dark:text-red-400 flex-shrink-0 mt-0.5"
+                                "className": "text-xl text-red-600 dark:text-red-400 flex-shrink-0"
                             }
                         },
                         {

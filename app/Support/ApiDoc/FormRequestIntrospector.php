@@ -48,9 +48,16 @@ class FormRequestIntrospector
 
         $rules = $this->extractRules($requestClass);
 
+        // prepareForValidation() 이 경로 값을 옮겨 담는 키(`'coupon_id' => $this->route('couponId')`)는 본문으로 받는
+        // 값이 아니다 — 본문에 보내도 경로 값으로 덮인다. 경로 파라미터는 라우트에서 따로 적으므로 본문 행에서 뺀다.
+        $routeMerged = $this->routeMergedFields($requestClass);
+
         return [
             'request_class' => $requestClass,
-            'params' => $this->rulesToParams($rules ?? []),
+            'params' => array_values(array_filter(
+                $this->rulesToParams($this->withOtherBranchRules($rules ?? [], $requestClass)),
+                static fn (array $param): bool => ! in_array($param['name'], $routeMerged, true)
+            )),
             'hook_filters' => $this->extractHookFilters($requestClass),
             'rules_resolved' => $rules !== null,
             'referenced_names' => $this->referencedNames([$requestClass, $controller]),
@@ -107,6 +114,98 @@ class FormRequestIntrospector
     }
 
     /**
+     * 이번 정적 호출이 고른 분기에서 금지(`prohibited`)인 키에 다른 분기의 규칙을 씁니다.
+     *
+     * `rules()` 가 요청 값(클레임 종류 등)에 따라 다른 배열을 돌려주면, 요청 없이 부른 정적 호출은 한 분기만 본다. 그 분기에서
+     * 금지인 키는 다른 분기에서 실제로 받는 키다 — 금지 규칙만으로는 타입·허용값을 알 수 없어 `string`, 빈칸이 나온다.
+     * `rules()` 소스의 다른 `'키' => [...]`/`'키' => '...'` 문자열 규칙 중 타입 토큰이 있는 것을 쓴다. 다른 분기에서도
+     * 받는 경우만이 아니므로 필수는 거둔다(`required` 토큰을 뺀다). 소스를 읽지 못하면 그대로 둔다.
+     *
+     * @param  array<string, mixed>  $rules  정적 호출로 읽은 규칙
+     * @param  string  $requestClass  FormRequest 클래스명
+     * @return array<string, mixed> 금지 키를 다른 분기 규칙으로 바꾼 규칙
+     */
+    private function withOtherBranchRules(array $rules, string $requestClass): array
+    {
+        $prohibitedOnly = array_filter(
+            $rules,
+            // 규칙 객체(`Rule::forEach()` 의 NestedRules 등)는 문자열로 바꿀 수 없다 — 문자열·배열 규칙만 본다.
+            static fn (mixed $rule): bool => $rule === 'prohibited' || $rule === ['prohibited']
+        );
+
+        if ($prohibitedOnly === []) {
+            return $rules;
+        }
+
+        try {
+            $method = new ReflectionMethod($requestClass, 'rules');
+            $file = $method->getFileName();
+
+            if (! $file || ! is_readable($file)) {
+                return $rules;
+            }
+
+            $lines = file($file) ?: [];
+            $source = implode('', array_slice($lines, $method->getStartLine() - 1, $method->getEndLine() - $method->getStartLine() + 1));
+        } catch (\Throwable) {
+            return $rules;
+        }
+
+        foreach (array_keys($prohibitedOnly) as $field) {
+            $quoted = preg_quote((string) $field, '/');
+            preg_match_all('/[\'"]'.$quoted.'[\'"]\s*=>\s*(?:\[([^\]]*)\]|[\'"]([^\'"]*)[\'"])/', $source, $m, PREG_SET_ORDER);
+
+            foreach ($m as $match) {
+                $tokens = isset($match[2]) && $match[2] !== ''
+                    ? explode('|', $match[2])
+                    : (preg_match_all('/[\'"]([^\'"]+)[\'"]/', $match[1], $t) ? $t[1] : []);
+
+                if (in_array('prohibited', $tokens, true)
+                    || preg_grep('/^(integer|numeric|boolean|array|string|date|email|file|image|uuid)/', $tokens) === []
+                ) {
+                    continue;
+                }
+
+                $rules[$field] = array_values(array_filter($tokens, static fn (string $t): bool => $t !== 'required'));
+
+                break;
+            }
+        }
+
+        return $rules;
+    }
+
+    /**
+     * `prepareForValidation()` 이 경로 값을 옮겨 담는 검증 키를 찾습니다.
+     *
+     * `'키' => $this->route('경로이름')` 꼴(형 변환 `(int)` 포함)만 본다. 경로 값이 아닌 병합(정규화·기본값)은 본문
+     * 파라미터 그대로 둔다. 소스를 읽지 못하면 빈 목록이다(종전과 같은 표).
+     *
+     * @param  string  $requestClass  FormRequest 클래스명
+     * @return array<int, string> 경로 값을 담는 키 목록
+     */
+    private function routeMergedFields(string $requestClass): array
+    {
+        try {
+            $method = new ReflectionMethod($requestClass, 'prepareForValidation');
+            $file = $method->getFileName();
+
+            if (! $file || ! is_readable($file) || str_contains($file, DIRECTORY_SEPARATOR.'vendor'.DIRECTORY_SEPARATOR)) {
+                return [];
+            }
+
+            $lines = file($file) ?: [];
+            $source = implode('', array_slice($lines, $method->getStartLine() - 1, $method->getEndLine() - $method->getStartLine() + 1));
+
+            preg_match_all('/[\'"]([A-Za-z_][A-Za-z0-9_.]*)[\'"]\s*=>\s*(?:\(\w+\)\s*)?\$this->route\(\s*[\'"]/', $source, $m);
+
+            return array_values(array_unique($m[1]));
+        } catch (\Throwable) {
+            return [];
+        }
+    }
+
+    /**
      * 검증 규칙 배열을 문서용 파라미터 메타데이터로 변환합니다.
      *
      * @param  array<string, mixed>  $rules  검증 규칙 배열
@@ -142,7 +241,8 @@ class FormRequestIntrospector
                 'name' => $field,
                 'type_known' => $typeKnown,
                 'type' => $acceptLike ? 'boolean' : $this->inferType($tokens),
-                'required' => in_array('required', $tokens, true) || $accepted,
+                // `sometimes|required` 는 「보내면 비울 수 없다」 는 부분 갱신 규칙이다 — 보내지 않아도 통과하므로 필수가 아니다.
+                'required' => (in_array('required', $tokens, true) && ! in_array('sometimes', $tokens, true)) || $accepted,
                 'allowed' => $this->inferAllowed($tokens),
             ];
         }

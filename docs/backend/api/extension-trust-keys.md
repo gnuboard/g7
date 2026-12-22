@@ -27,6 +27,8 @@
 
 _요청 파라미터 없음._
 
+> 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`core.extension_trust_keys.index_validation_rules`).
+
 **요청 예시**
 
 ```http
@@ -85,7 +87,8 @@ _단건 응답: `data` 객체의 필드._
 | 상태코드 | 의미 | 발생 조건 |
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
-| 403 | Forbidden | 요구 권한(`admin,core.settings.read`)이 없는 경우 |
+| 403 | Forbidden | 요구 권한(`core.settings.read`)이 없는 경우 |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 | 500 | Internal Server Error | 목록을 읽지 못한 경우 (`extension_integrity.trust_keys.fetch_failed`) |
 
 <!-- @generated:end -->
@@ -169,7 +172,7 @@ HTTP/1.1 201
 | 상태코드 | 의미 | 발생 조건 |
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
-| 403 | Forbidden | 요구 권한(`admin,core.settings.update`)이 없는 경우 |
+| 403 | Forbidden | 요구 권한(`core.settings.update`)이 없는 경우 |
 | 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) — 공개키 형식, 서명자 이름 규칙·`sirsoft` 접두, vendor 범위 누락·형식·`sirsoft`, 이미 등록된 키(`extension_integrity.validation.duplicate_key`), 코어 내장 키와 같은 키(`extension_integrity.validation.builtin_conflict`). 비밀번호 불일치는 `errors.password`(`extension_integrity.trust_keys.password_invalid`), 무효한 인증 토큰은 `errors.verification_token`(`extension_integrity.trust_keys.reauth_invalid`) |
 | 428 | Precondition Required | 비밀번호가 없는 관리자가 `password` 로 확인하려 한 경우(아무 확인 값도 없으면 그 전에 검증이 422 로 막는다) — 본인인증 뒤 `verification_token` 을 붙여 같은 요청을 다시 보낸다 |
 | 500 | Internal Server Error | 저장 중 예기치 못한 오류 (`extension_integrity.trust_keys.create_failed`) |
@@ -238,7 +241,7 @@ _단건 응답: `data` 객체의 필드._
 | 상태코드 | 의미 | 발생 조건 |
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
-| 403 | Forbidden | 요구 권한(`admin,core.settings.update`)이 없는 경우 |
+| 403 | Forbidden | 요구 권한(`core.settings.update`)이 없는 경우 |
 | 404 | Not Found | 해당 `id` 의 제작자 키가 없는 경우 (`extension_integrity.trust_keys.not_found`). 확인 값의 형식 검증 뒤, 비밀번호 대조보다 먼저 판정한다. 코어 내장 키는 이 목록에 없으므로 지울 수 없다 |
 | 422 | Unprocessable Entity | 확인 값이 없거나(`password` 필수) 비밀번호 불일치(`errors.password`), 무효한 인증 토큰(`errors.verification_token`) |
 | 428 | Precondition Required | 비밀번호가 없는 관리자가 `password` 로 확인하려 한 경우(아무 확인 값도 없으면 그 전에 검증이 422 로 막는다) — 본인인증 뒤 `verification_token` 을 붙여 같은 요청을 다시 보낸다 |

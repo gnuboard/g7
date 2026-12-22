@@ -38,3 +38,4 @@ effects:
   - sitemap_index_follows_visibility
   - member_notification_site_url_user_screen
   - admin_notification_site_url_site
+  - sitemap_lists_time_sales_and_coupon_zone

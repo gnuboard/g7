@@ -727,13 +727,19 @@ class OrderActivityLogListener implements HookListenerInterface
      * @param  Order  $order  주문
      * @param  OrderOption  $option  확인된 주문 옵션
      * @param  array|null  $snapshot  확정 전 옵션 스냅샷
+     * @param  array{source?: string, actor_id?: int|null}  $context  확정 문맥
      * @return void 반환값 없음
      */
-    public function handleOrderOptionAfterConfirm(Order $order, OrderOption $option, ?array $snapshot = null): void
+    public function handleOrderOptionAfterConfirm(Order $order, OrderOption $option, ?array $snapshot = null, array $context = []): void
     {
-        $this->logActivity('order_option.confirm', [
+        // 자동 구매확정은 별도 action·문구
+        $isAuto = ($context['source'] ?? null) === 'auto';
+
+        $this->logActivity($isAuto ? 'order_option.auto_confirm' : 'order_option.confirm', [
             'loggable' => $option,
-            'description_key' => 'sirsoft-ecommerce::activity_log.description.order_option_confirm',
+            'description_key' => $isAuto
+                ? 'sirsoft-ecommerce::activity_log.description.order_option_auto_confirm'
+                : 'sirsoft-ecommerce::activity_log.description.order_option_confirm',
             'description_params' => ['option_id' => $option->id],
             'properties' => [
                 'order_id' => $order->id,

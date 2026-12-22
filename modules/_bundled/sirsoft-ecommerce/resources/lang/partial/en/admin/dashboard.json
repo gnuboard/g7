@@ -35,5 +35,42 @@
     "personal_payment_amount": "Personal payments",
     "total_personal_payment": "Personal payments total",
     "total_personal_payment_value": "{{amount}} ({{count}})"
+  },
+  "member_grades": {
+    "title": "Member grades",
+    "go_to": "Manage grades",
+    "count": "{{count}} members",
+    "count_one": "{{count}} member",
+    "pending": "{{count}} pending changes — Review ›",
+    "pending_one": "{{count}} pending change — Review ›",
+    "load_failed": "Could not load member grades.",
+    "retry": "Retry"
+  },
+  "grade_schedule": {
+    "title": "Upcoming grade changes",
+    "go_to": "Grade policy",
+    "next_date": "Next evaluation",
+    "next_date_value": "{{date}} (in {{count}} days)",
+    "next_date_value_one": "{{date}} (in {{count}} day)",
+    "promoted": "To be promoted",
+    "demoted": "To be demoted",
+    "pending": "Awaiting approval",
+    "pending_link": "{{count}} members — Review ›",
+    "pending_link_one": "{{count}} member — Review ›",
+    "as_of": "Estimate as of {{time}}",
+    "not_counted": "With this many members, the estimate is counted once a day, early in the morning.",
+    "load_failed": "Could not load upcoming grade changes."
+  },
+  "coupon_status": {
+    "title": "Coupon status",
+    "go_to": "Manage coupons",
+    "active": "Active coupons",
+    "active_count": "{{count}}",
+    "issued_today": "Issued today",
+    "used_today": "Used today",
+    "sheets": "{{count}}",
+    "running_out": "Running out",
+    "remaining": "{{remaining}} of {{total}} left",
+    "load_failed": "Could not load coupon status."
   }
 }

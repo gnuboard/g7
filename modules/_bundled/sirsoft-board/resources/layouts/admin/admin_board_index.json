@@ -566,7 +566,7 @@
                                 "if": "{{boards?.data?.abilities?.group_scoped === true}}",
                                 "props": {
                                     "data-testid": "board-group-scoped-notice",
-                                    "className": "board-alert-info board:mb-4 board:text-xs board:items-start"
+                                    "className": "board-alert-info board:mb-4 board:text-xs"
                                 },
                                 "children": [
                                     {
@@ -574,7 +574,7 @@
                                         "name": "Icon",
                                         "props": {
                                             "name": "fa-solid fa-circle-info",
-                                            "className": "board:mt-0.5 board:shrink-0"
+                                            "className": "board:mt-1 board:self-start board:shrink-0"
                                         }
                                     },
                                     {

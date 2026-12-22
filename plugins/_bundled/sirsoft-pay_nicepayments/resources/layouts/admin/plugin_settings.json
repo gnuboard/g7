@@ -150,7 +150,7 @@
                                         "name": "Icon",
                                         "props": {
                                             "name": "triangle-exclamation",
-                                            "className": "paynicepayments:text-xl paynicepayments:leading-none paynicepayments:text-red-600 paynicepayments:dark:text-red-400 paynicepayments:flex-shrink-0 paynicepayments:mt-0.5"
+                                            "className": "paynicepayments:text-xl paynicepayments:text-red-600 paynicepayments:dark:text-red-400 paynicepayments:flex-shrink-0"
                                         }
                                     },
                                     {
@@ -273,7 +273,7 @@
                                         "name": "Icon",
                                         "props": {
                                             "name": "triangle-exclamation",
-                                            "className": "paynicepayments:text-xl paynicepayments:leading-none paynicepayments:text-amber-600 paynicepayments:dark:text-amber-400 paynicepayments:flex-shrink-0 paynicepayments:mt-0.5"
+                                            "className": "paynicepayments:text-xl paynicepayments:text-amber-600 paynicepayments:dark:text-amber-400 paynicepayments:flex-shrink-0"
                                         }
                                     },
                                     {

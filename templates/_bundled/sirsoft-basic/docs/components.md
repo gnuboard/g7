@@ -5,12 +5,12 @@
 ## 제공 컴포넌트
 
 <!-- @generated:components START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
-컴포넌트 90개 (루트: `src/components`).
+컴포넌트 92개 (루트: `src/components`).
 
 | 분류 | 개수 |
 |---|---|
 | `basic` | 40개 |
-| `composite` | 43개 |
+| `composite` | 45개 |
 | `layout` | 5개 |
 | `overrides` | 2개 |
 <!-- @generated:components END -->
@@ -21,7 +21,7 @@
 쇼핑몰 모듈의 클레임·주문 상태 Enum)는 특정 아이콘 글꼴을 알지 않고 `status-request` · `status-pickup`
 같은 의미 토큰만 내보내며, 그 토큰을 이 템플릿의 글리프로 바꾸는 표는
 `templates/_bundled/sirsoft-basic/src/components/basic/IconTypes.ts` 의 `iconNameMap` 한 곳이다. 어휘(21종 — 클레임 15 + 주문 전용 6)와 각 토큰의 뜻은
-쇼핑몰 모듈 API 문서(`modules/_bundled/sirsoft-ecommerce/docs/api/admin-claims.md` "아이콘 의미 토큰 어휘")가 소유한다.
+쇼핑몰 모듈 API 문서(`modules/_bundled/sirsoft-ecommerce/docs/api/claims.md` "아이콘 의미 토큰 어휘")가 소유한다.
 
 표에 없는 토큰은 `fa-status-…` 로 떨어져 오류 없이 빈 네모가 그려진다 — 어휘가 늘면 이 표에
 먼저 더한다. 다른 아이콘 세트를 쓰는 템플릿은 같은 토큰을 자기 글리프로 해석하면 된다.
@@ -204,7 +204,8 @@ HTML 태그를 래핑하는 최소 단위 컴포넌트입니다.
 
 | 컴포넌트 | 설명 | 주요 Props |
 |----------|------|-----------|
-| `ProductCard` | 상품 카드 (이미지, 제목, 가격) — `onClick` 이 없으면 카드 전체가 상세 주소 링크(`preserveListQuery` 면 현재 쿼리도 href 에). 링크 밖 형제로 장바구니·찜 단추(`showActions`, 기본 켬 — 찜은 `is_wishlisted` 가 참/거짓일 때만, 담기는 판매 중이고 옵션이 있을 때만). 라벨 뱃지도 링크 밖 형제이며, `slug` 가 있는 라벨은 라벨별 상품 목록으로 가는 링크(누르는 높이 24px)다 | product, onClick, shopBase, preserveListQuery, showActions |
+| `GradeEmblem` | 회원등급 배지. 어느 등급이든 `size` 별로 같은 크기의 원이고 바탕은 등급 색 그대로다. 안에는 아이콘(클래스·이미지·SVG)을, 없거나 못 불러오면 이름 첫 글자를 그린다. 원은 장식이라 화면 낭독기가 읽지 않으므로 이름은 `namePlacement` 나 부르는 쪽 글자로 옆에 둔다 | name, color, iconSpec, size(xs 20·sm 28·md 40·lg 56·xl 80px), namePlacement(none·right·below) |
+| `ProductCard` | 상품 카드 (이미지, 제목, 가격). 할인 배지는 화면에 보이는 두 가격의 차이다 — 취소선이 정가면 정액 할인 배지도 정가 − 할인가로 적고, 선택한 통화의 값끼리 뺀다 — `onClick` 이 없으면 카드 전체가 상세 주소 링크(`preserveListQuery` 면 현재 쿼리도 href 에). 링크 밖 형제로 장바구니·찜 단추(`showActions`, 기본 켬 — 찜은 `is_wishlisted` 가 참/거짓일 때만, 담기는 판매 중이고 옵션이 있을 때만). 라벨 뱃지도 링크 밖 형제이며, `slug` 가 있는 라벨은 라벨별 상품 목록으로 가는 링크(누르는 높이 24px)다 | product, onClick, shopBase, preserveListQuery, showActions |
 | `ProductRail` | 가로 상품 줄 컨테이너 — 레이아웃이 넘긴 자식 카드를 감싸 손가락 넘김·이전/다음 단추(카드 한 장씩, 끝에서 잠김)를 맡는다. 한 화면 2·3·4장. `moreHref` 가 있으면 머리 줄 끝에 「더보기」 링크를 둔다 | title, icon, iconClassName, prevLabel, nextLabel, roleDescription, moreHref, moreLabel |
 | `LabelProducts` (`overrides`) | 이커머스 모듈 「라벨 상품 진열」 블록의 이 템플릿 판본 — 격자·가로 줄은 `ProductCard`·`ProductRail`, 목록은 사진 64px 한 줄. 속성은 모듈 판본과 같다 | label, products, view, showTitle, showMore, loading, shopBase, labels, emptyText |
 | `ChipRows` | 분류 칩 줄 — 자식 칩을 그대로 두고 폭을 재어 많으면 두 줄 가로 스크롤, 두 줄로도 넘치면 칩 여백·글자를 조금씩 줄인다 | ariaLabel |

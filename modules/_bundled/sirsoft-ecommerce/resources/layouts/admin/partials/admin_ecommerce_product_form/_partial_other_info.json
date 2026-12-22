@@ -1,5 +1,5 @@
 {
-    "comment": "상품 폼 — 기타정보 구획. 라벨(신상품·베스트 등)·구매 수량 한도·구매 대상 제한을 모았다.\n  라벨은 상품에 붙이는 일과 라벨 자체를 만들고 고치는 일이 한자리에서 일어나는데, 그 창들이\n  별도 컨텍스트라 넘길 값은 모두 _global 을 거친다.",
+    "comment": "상품 폼 — 기타정보 구획. 라벨(신상품·베스트 등)·구매 수량 한도·구매 대상 제한·등급할인 제외를 모았다.\n  라벨은 상품에 붙이는 일과 라벨 자체를 만들고 고치는 일이 한자리에서 일어나는데, 그 창들이\n  별도 컨텍스트라 넘길 값은 모두 _global 을 거친다.",
     "meta": {
         "is_partial": true,
         "description": "Product Form - Other Info Section"
@@ -911,6 +911,74 @@
                                     "text": "{{_local.errors?.allowed_roles?.[0] ?? ''}}"
                                 }
                             ]
+                        }
+                    ]
+                },
+                {
+                    "comment": "등급할인 제외 — 켜면 이 상품은 회원 등급 상시할인만 받지 않는다. 타임세일·기획전 할인은 그대로 받는다(D29)",
+                    "id": "field_exclude_grade_discount",
+                    "type": "basic",
+                    "name": "Div",
+                    "props": {
+                        "className": "ecommerce:space-y-2"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Label",
+                            "props": {
+                                "className": "ecommerce-flex-center ecommerce:gap-2 ecommerce:cursor-pointer"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Input",
+                                    "actions": [
+                                        {
+                                            "comment": "등급할인 제외 — 켜고 끌 때마다 폼 변경 표식을 켠다",
+                                            "type": "change",
+                                            "handler": "setState",
+                                            "params": {
+                                                "target": "local",
+                                                "form.exclude_grade_discount": "{{$event.target.checked === true}}",
+                                                "hasChanges": true
+                                            }
+                                        }
+                                    ],
+                                    "props": {
+                                        "type": "checkbox",
+                                        "checked": "{{_local.form.exclude_grade_discount === true}}",
+                                        "autoBinding": false,
+                                        "className": "ecommerce-checkbox",
+                                        "disabled": "{{_computed.isReadOnly}}"
+                                    }
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "props": {
+                                        "className": "ecommerce-text-body"
+                                    },
+                                    "text": "$t:sirsoft-ecommerce.admin.product.grade_discount.exclude"
+                                }
+                            ]
+                        },
+                        {
+                            "type": "basic",
+                            "name": "P",
+                            "props": {
+                                "className": "ecommerce-form-hint"
+                            },
+                            "text": "$t:sirsoft-ecommerce.admin.product.grade_discount.exclude_hint"
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "if": "{{_local.errors?.exclude_grade_discount}}",
+                            "props": {
+                                "className": "ecommerce-form-error-xs"
+                            },
+                            "text": "{{_local.errors?.exclude_grade_discount?.[0] ?? ''}}"
                         }
                     ]
                 },

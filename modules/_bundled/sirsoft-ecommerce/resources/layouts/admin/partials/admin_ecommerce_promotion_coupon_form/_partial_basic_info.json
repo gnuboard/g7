@@ -1,5 +1,5 @@
 {
-    "comment": "쿠폰 등록·수정 폼의 기본 정보 구역 — 이름·기간·발급 방식이 여기 있다.\n  발급 방식(다운로드/자동)이 **뒤따르는 화면을 좌우한다** — 자동을 고르면 발급 조건 칸이 나타나고,\n  그 초깃값도 여기서 함께 정해 준다. 폼 전체가 이 조각의 선택에 따라 자란다는 뜻이다.\n  값은 이 조각의 지역 상태가 아니라 **부모 폼의 `_local.form`** 에 쌓인다 — 저장은 화면 하단\n  한 곳에서 한 번에 하고, 조각들은 같은 그릇을 나눠 쓴다.",
+    "comment": "쿠폰 등록·수정 폼의 기본 정보 구역 — 이름·기간·발급 방식이 여기 있다.\n  발급 방식(직접/다운로드/자동 발급/자동 적용)이 **뒤따르는 화면을 좌우한다** — 자동 발급을 고르면 발급 조건 칸이 나타나고,\n  그 초깃값도 여기서 함께 정해 준다. 폼 전체가 이 조각의 선택에 따라 자란다는 뜻이다.\n  「자동 적용」은 발급 조건이 없다(서버가 수동으로 고정) — 대신 대상 등급을 고른다. 권한이 없으면 그 선택지만 잠기고 안내가 붙는다.\n  자동 발급의 등급 조건(등급 정기 지급·승급 축하, 4-C-3)도 대상 등급을 쓰고, 정기 지급은 주기(매월 N일·매주 요일·분기 첫날)를 고른다.\n  값은 이 조각의 지역 상태가 아니라 **부모 폼의 `_local.form`** 에 쌓인다 — 저장은 화면 하단\n  한 곳에서 한 번에 하고, 조각들은 같은 그릇을 나눠 쓴다.",
     "meta": {
         "is_partial": true
     },
@@ -90,7 +90,7 @@
                             },
                             "actions": [
                                 {
-                                    "comment": "발급 방식 선택. 고른 값 자체는 라디오가 폼에 담고, 이 액션은 딸린 값을 함께 맞춘다 — 자동이면 발급 조건 가입·회원당 한도 0(조건마다 1회는 서버가 발급 키로 정한다)·재발급 무제한, 다운로드면 발급 알림 끔(회원이 직접 받는 쿠폰은 알림 대상이 아니다), 자동이 아니면 첫구매 발급 시점을 비운다.",
+                                    "comment": "발급 방식 선택. 고른 값 자체는 라디오가 폼에 담고, 이 액션은 딸린 값을 함께 맞춘다 — 자동 발급이면 발급 조건 가입·회원당 한도 0(조건마다 1회는 서버가 발급 키로 정한다)·재발급 무제한, 다운로드·자동 적용이면 발급 알림 끔(회원이 직접 받거나 발급 없이 붙는 쿠폰은 알림 대상이 아니다), 자동 발급이 아니면 첫구매 발급 시점과 정기 주기를 비운다. 자동 적용은 발급 조건이 없어 수동으로 둔다(서버도 수동으로 고정).",
                                     "type": "change",
                                     "handler": "sequence",
                                     "actions": [
@@ -99,7 +99,8 @@
                                             "params": {
                                                 "target": "_local",
                                                 "form.issue_condition": "{{$event.target.value === 'auto' ? 'signup' : 'manual'}}",
-                                                "form.first_purchase_trigger_status": "{{null}}"
+                                                "form.first_purchase_trigger_status": "{{null}}",
+                                                "form.periodic_cycle": "{{null}}"
                                             }
                                         },
                                         {
@@ -114,7 +115,7 @@
                                         {
                                             "handler": "setState",
                                             "params": {
-                                                "data-if": "{{$event.target.value === 'download'}}",
+                                                "data-if": "{{$event.target.value === 'download' || $event.target.value === 'auto_apply'}}",
                                                 "target": "_local",
                                                 "form.notify_enabled": false
                                             }
@@ -125,21 +126,19 @@
                             "props": {
                                 "name": "issue_method",
                                 "inline": true,
-                                "options": [
-                                    {
-                                        "label": "$t:sirsoft-ecommerce.admin.promotion_coupon.form.option.issue_method_direct",
-                                        "value": "direct"
-                                    },
-                                    {
-                                        "label": "$t:sirsoft-ecommerce.admin.promotion_coupon.form.option.issue_method_download",
-                                        "value": "download"
-                                    },
-                                    {
-                                        "label": "$t:sirsoft-ecommerce.admin.promotion_coupon.form.option.issue_method_auto",
-                                        "value": "auto"
-                                    }
-                                ]
+                                "options": "{{[{ label: $t('sirsoft-ecommerce.admin.promotion_coupon.form.option.issue_method_direct'), value: 'direct' }, { label: $t('sirsoft-ecommerce.admin.promotion_coupon.form.option.issue_method_download'), value: 'download' }, { label: $t('sirsoft-ecommerce.admin.promotion_coupon.form.option.issue_method_auto'), value: 'auto' }, { label: $t('sirsoft-ecommerce.admin.promotion_coupon.form.option.issue_method_auto_apply'), value: 'auto_apply', disabled: _computed.canAutoApply !== true }]}}"
                             }
+                        },
+                        {
+                            "comment": "자동 적용 권한 안내 — 권한이 없으면 선택지가 잠긴 이유를 알린다",
+                            "id": "auto_apply_forbidden_hint",
+                            "type": "basic",
+                            "name": "Span",
+                            "if": "{{_computed.canAutoApply !== true}}",
+                            "props": {
+                                "className": "ecommerce:block ecommerce-text-tertiary ecommerce:mt-1"
+                            },
+                            "text": "$t:sirsoft-ecommerce.admin.promotion_coupon.form.hint.auto_apply_forbidden"
                         }
                     ]
                 },
@@ -167,12 +166,13 @@
                             },
                             "actions": [
                                 {
-                                    "comment": "자동발급 조건 선택 — 첫구매면 발급 시점 기본값(구매확정)을 세우고, 다른 조건이면 시점을 비운다(저장 본문에 남지 않게).",
+                                    "comment": "자동발급 조건 선택 — 첫구매면 발급 시점 기본값(구매확정)을 세우고, 다른 조건이면 시점을 비운다(저장 본문에 남지 않게).\n              등급 정기 지급이면 주기 기본값(매월 1일)을 세우고, 다른 조건이면 주기를 비운다",
                                     "type": "change",
                                     "handler": "setState",
                                     "params": {
                                         "target": "_local",
-                                        "form.first_purchase_trigger_status": "{{$event.target.value === 'first_purchase' ? (_local.form?.first_purchase_trigger_status ?? 'confirmed') : null}}"
+                                        "form.first_purchase_trigger_status": "{{$event.target.value === 'first_purchase' ? (_local.form?.first_purchase_trigger_status ?? 'confirmed') : null}}",
+                                        "form.periodic_cycle": "{{$event.target.value === 'grade_periodic' ? (_local.form?.periodic_cycle ?? { type: 'monthly_day', day: 1 }) : null}}"
                                     }
                                 }
                             ],
@@ -191,6 +191,14 @@
                                     {
                                         "label": "$t:sirsoft-ecommerce.admin.promotion_coupon.form.option.issue_condition_birthday",
                                         "value": "birthday"
+                                    },
+                                    {
+                                        "label": "$t:sirsoft-ecommerce.admin.promotion_coupon.form.option.issue_condition_grade_periodic",
+                                        "value": "grade_periodic"
+                                    },
+                                    {
+                                        "label": "$t:sirsoft-ecommerce.admin.promotion_coupon.form.option.issue_condition_grade_promotion",
+                                        "value": "grade_promotion"
                                     }
                                 ]
                             }
@@ -261,8 +269,7 @@
                                             "name": "Icon",
                                             "props": {
                                                 "name": "circle-info",
-                                                "size": "sm",
-                                                "className": "ecommerce:text-blue-500 ecommerce:dark:text-blue-400 ecommerce:flex-shrink-0 ecommerce:mt-0.5"
+                                                "className": "ecommerce:text-xs ecommerce:text-blue-500 ecommerce:dark:text-blue-400 ecommerce:flex-shrink-0 ecommerce:mt-1"
                                             }
                                         },
                                         {
@@ -294,8 +301,7 @@
                             "name": "Icon",
                             "props": {
                                 "name": "circle-info",
-                                "size": "sm",
-                                "className": "ecommerce:text-blue-500 ecommerce:dark:text-blue-400 ecommerce:flex-shrink-0 ecommerce:mt-0.5"
+                                "className": "ecommerce:text-xs ecommerce:text-blue-500 ecommerce:dark:text-blue-400 ecommerce:flex-shrink-0 ecommerce:mt-1"
                             }
                         },
                         {
@@ -323,8 +329,7 @@
                             "name": "Icon",
                             "props": {
                                 "name": "triangle-exclamation",
-                                "size": "sm",
-                                "className": "ecommerce:text-amber-500 ecommerce:dark:text-amber-400 ecommerce:flex-shrink-0 ecommerce:mt-0.5"
+                                "className": "ecommerce:text-xs ecommerce:text-amber-500 ecommerce:dark:text-amber-400 ecommerce:flex-shrink-0 ecommerce:mt-1"
                             }
                         },
                         {
@@ -370,8 +375,7 @@
                             "name": "Icon",
                             "props": {
                                 "name": "circle-info",
-                                "size": "sm",
-                                "className": "ecommerce:text-blue-500 ecommerce:dark:text-blue-400 ecommerce:flex-shrink-0 ecommerce:mt-0.5"
+                                "className": "ecommerce:text-xs ecommerce:text-blue-500 ecommerce:dark:text-blue-400 ecommerce:flex-shrink-0 ecommerce:mt-1"
                             }
                         },
                         {
@@ -389,7 +393,7 @@
                     "id": "field_issue_condition_manual",
                     "type": "composite",
                     "name": "FormField",
-                    "if": "{{_local.form?.issue_method !== 'auto'}}",
+                    "if": "{{_local.form?.issue_method !== 'auto' && _local.form?.issue_method !== 'auto_apply'}}",
                     "props": {
                         "label": "$t:sirsoft-ecommerce.admin.promotion_coupon.form.field.issue_condition",
                         "error": "{{_local.errors?.issue_condition?.[0] ?? ''}}"
@@ -408,6 +412,250 @@
                                     }
                                 ]
                             }
+                        }
+                    ]
+                },
+                {
+                    "comment": "등급 정기 지급 주기 — 매월 N일(1~31, 없는 날은 그 달 마지막 날이 아니라 건너뛴다) · 매주 요일(1=월~7=일) · 분기 첫날(날짜 없음).\n        매일 도는 지급 명령이 오늘이 주기일인지 보고 대상 등급의 활성 회원에게 한 번씩 발급한다",
+                    "id": "field_periodic_cycle",
+                    "type": "composite",
+                    "name": "FormField",
+                    "if": "{{_local.form?.issue_method === 'auto' && _local.form?.issue_condition === 'grade_periodic'}}",
+                    "props": {
+                        "label": "$t:sirsoft-ecommerce.admin.promotion_coupon.form.field.periodic_cycle",
+                        "required": true,
+                        "error": "{{_local.errors?.periodic_cycle?.[0] ?? _local.errors?.['periodic_cycle.day']?.[0] ?? _local.errors?.['periodic_cycle.type']?.[0] ?? ''}}"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Div",
+                            "responsive": {
+                                "mobile": {
+                                    "classMerge": "ecommerce:flex-wrap"
+                                }
+                            },
+                            "props": {
+                                "className": "ecommerce-flex-center ecommerce:gap-2"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Select",
+                                    "actions": [
+                                        {
+                                            "comment": "주기 종류 — 바꾸면 날짜를 그 종류의 첫 값으로 되돌린다(매월 31일이 요일 칸으로 넘어가 범위를 벗어나지 않게). 분기 첫날은 날짜가 없다",
+                                            "type": "change",
+                                            "handler": "setState",
+                                            "params": {
+                                                "target": "_local",
+                                                "form.periodic_cycle": "{{({ type: $event.target.value, day: $event.target.value === 'quarter_first' ? null : 1 })}}"
+                                            }
+                                        }
+                                    ],
+                                    "props": {
+                                        "aria-label": "$t:sirsoft-ecommerce.admin.promotion_coupon.form.field.periodic_cycle_type",
+                                        "autoBinding": false,
+                                        "value": "{{_local.form?.periodic_cycle?.type ?? 'monthly_day'}}",
+                                        "className": "ecommerce-input ecommerce:w-40",
+                                        "disabled": "{{_computed.isReadOnly}}",
+                                        "options": [
+                                            {
+                                                "value": "monthly_day",
+                                                "label": "$t:sirsoft-ecommerce.admin.promotion_coupon.form.option.periodic_monthly_day"
+                                            },
+                                            {
+                                                "value": "weekday",
+                                                "label": "$t:sirsoft-ecommerce.admin.promotion_coupon.form.option.periodic_weekday"
+                                            },
+                                            {
+                                                "value": "quarter_first",
+                                                "label": "$t:sirsoft-ecommerce.admin.promotion_coupon.form.option.periodic_quarter_first"
+                                            }
+                                        ]
+                                    }
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Div",
+                                    "if": "{{(_local.form?.periodic_cycle?.type ?? 'monthly_day') === 'monthly_day'}}",
+                                    "props": {
+                                        "className": "ecommerce-flex-center ecommerce:gap-2"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Input",
+                                            "actions": [
+                                                {
+                                                    "comment": "매월 며칠 — 1~31 로 자른다",
+                                                    "type": "change",
+                                                    "handler": "setState",
+                                                    "params": {
+                                                        "target": "_local",
+                                                        "form.periodic_cycle": "{{({ type: 'monthly_day', day: Math.max(1, Math.min(31, Number($event.target.value) || 1)) })}}"
+                                                    }
+                                                }
+                                            ],
+                                            "props": {
+                                                "type": "number",
+                                                "min": 1,
+                                                "max": 31,
+                                                "autoBinding": false,
+                                                "aria-label": "$t:sirsoft-ecommerce.admin.promotion_coupon.form.field.periodic_cycle_day",
+                                                "value": "{{_local.form?.periodic_cycle?.day ?? 1}}",
+                                                "className": "ecommerce-input ecommerce:w-24",
+                                                "disabled": "{{_computed.isReadOnly}}"
+                                            }
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "props": {
+                                                "className": "ecommerce-text-label"
+                                            },
+                                            "text": "$t:sirsoft-ecommerce.admin.promotion_coupon.form.hint.unit_day"
+                                        }
+                                    ]
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Select",
+                                    "if": "{{_local.form?.periodic_cycle?.type === 'weekday'}}",
+                                    "actions": [
+                                        {
+                                            "comment": "매주 무슨 요일 — 1=월 ~ 7=일",
+                                            "type": "change",
+                                            "handler": "setState",
+                                            "params": {
+                                                "target": "_local",
+                                                "form.periodic_cycle": "{{({ type: 'weekday', day: Number($event.target.value) || 1 })}}"
+                                            }
+                                        }
+                                    ],
+                                    "props": {
+                                        "aria-label": "$t:sirsoft-ecommerce.admin.promotion_coupon.form.field.periodic_cycle_weekday",
+                                        "autoBinding": false,
+                                        "value": "{{String(_local.form?.periodic_cycle?.day ?? 1)}}",
+                                        "className": "ecommerce-input ecommerce:w-32",
+                                        "disabled": "{{_computed.isReadOnly}}",
+                                        "options": [
+                                            {
+                                                "value": "1",
+                                                "label": "$t:sirsoft-ecommerce.admin.promotion_coupon.form.option.weekday_1"
+                                            },
+                                            {
+                                                "value": "2",
+                                                "label": "$t:sirsoft-ecommerce.admin.promotion_coupon.form.option.weekday_2"
+                                            },
+                                            {
+                                                "value": "3",
+                                                "label": "$t:sirsoft-ecommerce.admin.promotion_coupon.form.option.weekday_3"
+                                            },
+                                            {
+                                                "value": "4",
+                                                "label": "$t:sirsoft-ecommerce.admin.promotion_coupon.form.option.weekday_4"
+                                            },
+                                            {
+                                                "value": "5",
+                                                "label": "$t:sirsoft-ecommerce.admin.promotion_coupon.form.option.weekday_5"
+                                            },
+                                            {
+                                                "value": "6",
+                                                "label": "$t:sirsoft-ecommerce.admin.promotion_coupon.form.option.weekday_6"
+                                            },
+                                            {
+                                                "value": "7",
+                                                "label": "$t:sirsoft-ecommerce.admin.promotion_coupon.form.option.weekday_7"
+                                            }
+                                        ]
+                                    }
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "comment": "대상 등급 — 자동 적용(비우면 비회원 포함 모든 고객)·다운로드(비우면 모든 회원, 고르면 그 등급 회원에게만 목록에 보인다)·등급 조건 자동 발급(비우면 모든 등급 회원)에서만 쓴다. 선택지는 등급 목록 응답",
+                    "id": "field_target_grades",
+                    "type": "composite",
+                    "name": "FormField",
+                    "if": "{{_local.form?.issue_method === 'auto_apply' || _local.form?.issue_method === 'download' || (_local.form?.issue_method === 'auto' && (_local.form?.issue_condition === 'grade_periodic' || _local.form?.issue_condition === 'grade_promotion'))}}",
+                    "props": {
+                        "label": "$t:sirsoft-ecommerce.admin.promotion_coupon.form.field.target_grades",
+                        "error": "{{_local.errors?.target_grade_ids?.[0] ?? ''}}"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Div",
+                            "props": {
+                                "className": "ecommerce:space-y-1"
+                            },
+                            "children": [
+                                {
+                                    "id": "target_grades_taginput",
+                                    "type": "composite",
+                                    "name": "TagInput",
+                                    "actions": [
+                                        {
+                                            "comment": "대상 등급 담기 — 비우면 저장 때 null(전체)로 바뀐다",
+                                            "type": "change",
+                                            "handler": "setState",
+                                            "params": {
+                                                "target": "_local",
+                                                "form.target_grade_ids": "{{($event.target.value ?? []).map(Number)}}",
+                                                "hasChanges": true
+                                            }
+                                        }
+                                    ],
+                                    "props": {
+                                        "aria-label": "$t:sirsoft-ecommerce.admin.promotion_coupon.form.field.target_grades",
+                                        "value": "{{(_local.form?.target_grade_ids ?? []).map(Number)}}",
+                                        "options": "{{(memberGrades?.data?.data ?? []).map(g => ({ value: Number(g.id), label: g.localized_name ?? $localized(g.name) }))}}",
+                                        "placeholder": "{{_local.form?.issue_method === 'auto_apply' ? $t('sirsoft-ecommerce.admin.promotion_coupon.form.placeholder.target_grades_all_with_guest') : $t('sirsoft-ecommerce.admin.promotion_coupon.form.placeholder.target_grades_all')}}",
+                                        "isMulti": true,
+                                        "isSearchable": true,
+                                        "disabled": "{{_computed.isReadOnly}}"
+                                    }
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "props": {
+                                        "className": "ecommerce:block ecommerce-text-tertiary"
+                                    },
+                                    "text": "{{_local.form?.issue_method === 'auto_apply' ? '$t:sirsoft-ecommerce.admin.promotion_coupon.form.hint.target_grades_auto_apply' : _local.form?.issue_method === 'download' ? '$t:sirsoft-ecommerce.admin.promotion_coupon.form.hint.target_grades_download' : '$t:sirsoft-ecommerce.admin.promotion_coupon.form.hint.target_grades_grade_condition'}}"
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "comment": "자동 적용 안내 — 발급 없이 적용 기간 동안 주문서에 저절로 붙고, 고객은 주문서에서 끌 수 있다. 쿠폰존·다운로드·쿠폰함에는 나오지 않는다",
+                    "id": "auto_apply_guide",
+                    "type": "basic",
+                    "name": "Div",
+                    "if": "{{_local.form?.issue_method === 'auto_apply'}}",
+                    "props": {
+                        "className": "ecommerce:flex ecommerce:items-start ecommerce:gap-2 ecommerce:p-3 ecommerce:rounded-lg ecommerce:bg-blue-50 ecommerce:dark:bg-blue-900/20 ecommerce:border ecommerce:border-blue-100 ecommerce:dark:border-blue-800"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Icon",
+                            "props": {
+                                "name": "circle-info",
+                                "className": "ecommerce:text-xs ecommerce:text-blue-500 ecommerce:dark:text-blue-400 ecommerce:flex-shrink-0 ecommerce:mt-1"
+                            }
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "props": {
+                                "className": "ecommerce:text-sm ecommerce:text-blue-700 ecommerce:dark:text-blue-300"
+                            },
+                            "text": "$t:sirsoft-ecommerce.admin.promotion_coupon.form.hint.auto_apply_guide"
                         }
                     ]
                 },

@@ -3,6 +3,8 @@
 namespace Modules\Sirsoft\Ecommerce\Services;
 
 use App\Extension\HookManager;
+use App\Helpers\TimezoneHelper;
+use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -25,6 +27,9 @@ class CouponService
 {
     use ReappliesPermissionScope;
 
+    /** 대시보드 카드에 이름을 보일 소진 임박 쿠폰 수 */
+    private const RUNNING_OUT_LIMIT = 3;
+
     /**
      * 쿠폰 서비스를 생성합니다.
      *
@@ -39,6 +44,34 @@ class CouponService
         protected CouponIssueRepositoryInterface $issueRepository,
         protected CouponNotificationDefinitionService $notificationDefinitions
     ) {}
+
+    /**
+     * 대시보드 「쿠폰 현황」 카드 값.
+     *
+     * 쿠폰 목록과 같은 조회 권한 범위(본인·역할)의 쿠폰만 센다. 「오늘」은 사이트 표준시의 하루다(대시보드 배지와 같다).
+     *
+     * @return array{active_count: int, issued_today: int, used_today: int, running_out_count: int, running_out: array<int, array{id: int, name: string, remaining: int, total: int}>} 진행 중 쿠폰 수·오늘 발급·사용 수·소진 임박 쿠폰
+     */
+    public function getDashboardSummary(): array
+    {
+        $now = CarbonImmutable::now();
+        $dayStart = CarbonImmutable::now(TimezoneHelper::getSiteTimezone() ?: 'UTC')->startOfDay();
+        [$from, $to] = [$dayStart->utc(), $dayStart->addDay()->utc()];
+
+        return [
+            'active_count' => $this->repository->countOngoing($now),
+            'issued_today' => $this->issueRepository->countIssuedBetween($from, $to),
+            'used_today' => $this->issueRepository->countUsedBetween($from, $to),
+            'running_out_count' => $this->repository->countRunningOut($now),
+            'running_out' => $this->repository->getRunningOut($now, self::RUNNING_OUT_LIMIT)
+                ->map(fn (Coupon $coupon) => [
+                    'id' => (int) $coupon->id,
+                    'name' => $coupon->getLocalizedName(),
+                    'remaining' => (int) $coupon->total_quantity - (int) $coupon->issued_count,
+                    'total' => (int) $coupon->total_quantity,
+                ])->values()->all(),
+        ];
+    }
 
     /**
      * 쿠폰 목록 조회

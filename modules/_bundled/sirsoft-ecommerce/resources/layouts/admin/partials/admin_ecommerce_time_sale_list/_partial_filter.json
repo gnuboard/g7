@@ -1,0 +1,225 @@
+{
+    "comment": "타임세일 목록 — 검색 필터 영역. 항목이 둘(이름 검색·상태)뿐이라 기획전 목록의 슬롯·편집모드 틀은 쓰지 않고 한 카드에 펼친다.\n  입력 중인 값은 `_local.filter` 에 모이고 [검색]·검색어 Enter 가 명명 액션 `searchTimeSales` 로 URL 에 옮긴다(1쪽부터).\n  상태는 서버가 지금 시각과 기간으로 판정한다(예정 = 시작 전, 진행 = 시작 ≤ 지금 &lt; 끝, 종료).",
+    "meta": {
+        "is_partial": true,
+        "description": "Time Sale List - Filter"
+    },
+    "id": "time_sale_filter_card",
+    "type": "basic",
+    "name": "Div",
+    "props": {
+        "className": "ecommerce-admin-card"
+    },
+    "children": [
+        {
+            "type": "basic",
+            "name": "Div",
+            "props": {
+                "className": "ecommerce:flex ecommerce:flex-col ecommerce:gap-3"
+            },
+            "children": [
+                {
+                    "id": "time_sale_status_filter_row",
+                    "type": "basic",
+                    "name": "Div",
+                    "responsive": {
+                        "768-": {
+                            "props": {
+                                "className": "ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-center"
+                            }
+                        }
+                    },
+                    "props": {
+                        "className": "ecommerce:flex ecommerce:flex-col ecommerce:gap-2"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "props": {
+                                "className": "ecommerce:text-sm ecommerce:text-gray-600 ecommerce:dark:text-gray-400 ecommerce:w-28 ecommerce:shrink-0"
+                            },
+                            "text": "$t:sirsoft-ecommerce.admin.time_sale.filter.status"
+                        },
+                        {
+                            "id": "time_sale_filter_status",
+                            "type": "basic",
+                            "name": "Div",
+                            "props": {
+                                "role": "group",
+                                "aria-label": "$t:sirsoft-ecommerce.admin.time_sale.filter.status",
+                                "className": "ecommerce:flex ecommerce:flex-wrap ecommerce:gap-2"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Button",
+                                    "iteration": {
+                                        "source": "{{['', 'upcoming', 'ongoing', 'ended']}}",
+                                        "item_var": "opt"
+                                    },
+                                    "actions": [
+                                        {
+                                            "comment": "상태 칩 — 고르면 바로 조회한다(칩이 넷뿐이라 [검색] 을 다시 누르게 하지 않는다)",
+                                            "type": "click",
+                                            "handler": "sequence",
+                                            "actions": [
+                                                {
+                                                    "handler": "setState",
+                                                    "params": {
+                                                        "target": "local",
+                                                        "filter.status": "{{opt}}"
+                                                    }
+                                                },
+                                                {
+                                                    "actionRef": "searchTimeSales"
+                                                }
+                                            ]
+                                        }
+                                    ],
+                                    "props": {
+                                        "type": "button",
+                                        "aria-pressed": "{{(_local.filter?.status ?? '') === opt}}",
+                                        "className": "{{(_local.filter?.status ?? '') === opt ? 'ecommerce-btn ecommerce-btn-primary ecommerce-btn-sm' : 'ecommerce-btn ecommerce-btn-outline ecommerce-btn-sm'}}"
+                                    },
+                                    "text": "{{$t('sirsoft-ecommerce.admin.time_sale.status.' + (opt || 'all'))}}"
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "id": "time_sale_search_row",
+                    "type": "basic",
+                    "name": "Div",
+                    "responsive": {
+                        "768-": {
+                            "props": {
+                                "className": "ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-center"
+                            }
+                        }
+                    },
+                    "props": {
+                        "className": "ecommerce:flex ecommerce:flex-col ecommerce:gap-2"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "props": {
+                                "className": "ecommerce:text-sm ecommerce:text-gray-600 ecommerce:dark:text-gray-400 ecommerce:w-28 ecommerce:shrink-0"
+                            },
+                            "text": "$t:sirsoft-ecommerce.admin.time_sale.filter.search"
+                        },
+                        {
+                            "id": "time_sale_filter_search",
+                            "type": "basic",
+                            "name": "Input",
+                            "actions": [
+                                {
+                                    "comment": "검색어 — 칸을 벗어날 때 담긴다",
+                                    "type": "change",
+                                    "handler": "setState",
+                                    "params": {
+                                        "target": "local",
+                                        "filter.search": "{{$event.target.value}}"
+                                    }
+                                },
+                                {
+                                    "comment": "엔터로 바로 검색 — 방금 친 글자를 먼저 담고 필터를 적용한다",
+                                    "type": "keydown",
+                                    "key": "Enter",
+                                    "handler": "sequence",
+                                    "actions": [
+                                        {
+                                            "handler": "setState",
+                                            "params": {
+                                                "target": "local",
+                                                "filter.search": "{{$event.target.value}}"
+                                            }
+                                        },
+                                        {
+                                            "actionRef": "searchTimeSales"
+                                        }
+                                    ]
+                                }
+                            ],
+                            "props": {
+                                "type": "text",
+                                "autoBinding": false,
+                                "aria-label": "$t:sirsoft-ecommerce.admin.time_sale.filter.search",
+                                "placeholder": "$t:sirsoft-ecommerce.admin.time_sale.filter.search_placeholder",
+                                "className": "ecommerce-input ecommerce:flex-1 ecommerce:min-w-0",
+                                "value": "{{_local.filter?.search ?? ''}}"
+                            }
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Div",
+                            "props": {
+                                "className": "ecommerce:flex ecommerce:gap-2"
+                            },
+                            "children": [
+                                {
+                                    "id": "time_sale_search_button",
+                                    "type": "basic",
+                                    "name": "Button",
+                                    "actions": [
+                                        {
+                                            "type": "click",
+                                            "actionRef": "searchTimeSales"
+                                        }
+                                    ],
+                                    "props": {
+                                        "type": "button",
+                                        "className": "ecommerce-btn ecommerce-btn-primary"
+                                    },
+                                    "text": "$t:common.search"
+                                },
+                                {
+                                    "comment": "필터 초기화 버튼 — 입력값을 비우고 조건 없는 목록으로 되돌린다",
+                                    "id": "time_sale_reset_button",
+                                    "type": "basic",
+                                    "name": "Button",
+                                    "actions": [
+                                        {
+                                            "type": "click",
+                                            "handler": "sequence",
+                                            "actions": [
+                                                {
+                                                    "comment": "필터 초기화 — 입력값을 비우고 조건 없는 목록으로",
+                                                    "handler": "setState",
+                                                    "params": {
+                                                        "target": "local",
+                                                        "filter": {
+                                                            "search": "",
+                                                            "status": ""
+                                                        }
+                                                    }
+                                                },
+                                                {
+                                                    "comment": "audit:allow layout-list-context-navigate-merge-query 필터 초기화 — 걸려 있던 조건을 전부 비우는 것이 이 버튼의 목적이므로 병합하지 않는다.",
+                                                    "handler": "navigate",
+                                                    "params": {
+                                                        "path": "/admin/ecommerce/time-sales",
+                                                        "mergeQuery": false,
+                                                        "replace": true
+                                                    }
+                                                }
+                                            ]
+                                        }
+                                    ],
+                                    "props": {
+                                        "type": "button",
+                                        "className": "ecommerce-btn ecommerce-btn-outline"
+                                    },
+                                    "text": "$t:sirsoft-ecommerce.admin.time_sale.filter.reset"
+                                }
+                            ]
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

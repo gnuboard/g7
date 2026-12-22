@@ -37,6 +37,7 @@
       <div data-ref="ext_result_layout_sync" data-if="{{(_global.extUpdateResult?.layout_sync?.entries ?? []).length &gt; 0}}" class="p-3 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg">
         <p class="text-sm font-medium text-primary mb-2">$t:admin.extension_update.layout_sync_title|count={{(_global.extUpdateResult?.layout_sync?.entries ?? []).length}}</p>
         <table class="w-full text-xs">
+          <responsive on="mobile" class-merge="table-cards"/>
           <thead>
             <tr class="text-left text-muted">
               <th class="py-1 pr-2">$t:admin.extension_update.layout_sync_screen</th>
@@ -45,8 +46,8 @@
           </thead>
           <tbody>
             <tr data-each="syncEntry in _global.extUpdateResult?.layout_sync?.entries ?? []" class="border-t border-gray-200 dark:border-gray-700">
-              <td class="py-1 pr-2 font-mono break-all text-gray-700 dark:text-gray-300">{{(syncEntry.template ? syncEntry.template + ' · ' : '') + (syncEntry.name ?? '')}}</td>
-              <td class="py-1 text-gray-700 dark:text-gray-300">{{$t('admin.layout_sync_preview.verdict.' + syncEntry.verdict)}}</td>
+              <td data-label="$t:admin.extension_update.layout_sync_screen" class="py-1 pr-2 font-mono break-all text-gray-700 dark:text-gray-300">{{(syncEntry.template ? syncEntry.template + ' · ' : '') + (syncEntry.name ?? '')}}</td>
+              <td data-label="$t:admin.extension_update.layout_sync_verdict" class="py-1 text-gray-700 dark:text-gray-300">{{$t('admin.layout_sync_preview.verdict.' + syncEntry.verdict)}}</td>
             </tr>
           </tbody>
         </table>

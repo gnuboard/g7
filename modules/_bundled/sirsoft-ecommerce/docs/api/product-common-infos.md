@@ -175,6 +175,7 @@ HTTP/1.1 200
 | name | body | array | 예 | — | 대상의 이름/명칭 |
 | content | body | array | 아니오 | — | 본문 내용 |
 | content_mode | body | string | 아니오 | `text`, `html` | 내용 표시 모드 (`text` 일반 텍스트 / `html` HTML, 미지정 시 `text`) |
+| content_media_temp_key | body | string | 아니오 | — | 본문 미디어 임시 키 (UUID). 저장 전 편집기에서 올린 본문 미디어를 묶어 두었다가 저장할 때 본문이 참조한 미디어를 이 공통 정보에 연결한다 |
 | is_default | body | boolean | 아니오 | — | 기본값 지정 여부 |
 | is_active | body | boolean | 아니오 | — | 활성 여부 (true 활성 / false 비활성) |
 | sort_order | body | integer | 아니오 | min 0 | 표시 정렬 순서 값 (작을수록 우선) |
@@ -200,7 +201,8 @@ Content-Type: application/json
     "content_mode": "text",
     "is_default": true,
     "is_active": true,
-    "sort_order": 1
+    "sort_order": 1,
+    "content_media_temp_key": "예시 내용입니다."
 }
 ```
 
@@ -429,6 +431,7 @@ HTTP/1.1 200
 | name | body | array | 예 | — | 대상의 이름/명칭 |
 | content | body | array | 아니오 | — | 본문 내용 |
 | content_mode | body | string | 아니오 | `text`, `html` | 내용 표시 모드 (`text` 일반 텍스트 / `html` HTML, 미지정 시 `text`) |
+| content_media_temp_key | body | string | 아니오 | — | 본문 미디어 임시 키 (UUID). 저장 전 편집기에서 올린 본문 미디어를 묶어 두었다가 저장할 때 본문이 참조한 미디어를 이 공통 정보에 연결한다 |
 | is_default | body | boolean | 아니오 | — | 기본값 지정 여부 |
 | is_active | body | boolean | 아니오 | — | 활성 여부 (true 활성 / false 비활성) |
 | sort_order | body | integer | 아니오 | min 0 | 표시 정렬 순서 값 (작을수록 우선) |
@@ -454,7 +457,8 @@ Content-Type: application/json
     "content_mode": "text",
     "is_default": true,
     "is_active": true,
-    "sort_order": 1
+    "sort_order": 1,
+    "content_media_temp_key": "예시 내용입니다."
 }
 ```
 

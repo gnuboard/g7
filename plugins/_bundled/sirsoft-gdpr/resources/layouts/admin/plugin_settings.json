@@ -1369,6 +1369,11 @@
                                                                                     {
                                                                                         "type": "basic",
                                                                                         "name": "Table",
+                                                                                        "responsive": {
+                                                                                            "mobile": {
+                                                                                                "classMerge": "gdpr-table-cards"
+                                                                                            }
+                                                                                        },
                                                                                         "props": {
                                                                                             "className": "gdpr:w-full gdpr:text-sm"
                                                                                         },
@@ -1455,6 +1460,7 @@
                                                                                                                 "type": "basic",
                                                                                                                 "name": "Td",
                                                                                                                 "props": {
+                                                                                                                    "data-label": "$t:sirsoft-gdpr.settings.policy_version.history.col.version",
                                                                                                                     "className": "gdpr:px-3 gdpr:py-2 gdpr:font-mono gdpr:text-gray-900 gdpr:dark:text-gray-100"
                                                                                                                 },
                                                                                                                 "text": "v{{row?.version ?? '?'}}"
@@ -1463,6 +1469,7 @@
                                                                                                                 "type": "basic",
                                                                                                                 "name": "Td",
                                                                                                                 "props": {
+                                                                                                                    "data-label": "$t:sirsoft-gdpr.settings.policy_version.history.col.created_at",
                                                                                                                     "className": "gdpr:px-3 gdpr:py-2 gdpr:text-xs"
                                                                                                                 },
                                                                                                                 "text": "{{row?.created_at ?? '-'}}"
@@ -1471,6 +1478,7 @@
                                                                                                                 "type": "basic",
                                                                                                                 "name": "Td",
                                                                                                                 "props": {
+                                                                                                                    "data-label": "$t:sirsoft-gdpr.settings.policy_version.history.col.publisher",
                                                                                                                     "className": "gdpr:px-3 gdpr:py-2 gdpr:text-xs"
                                                                                                                 },
                                                                                                                 "children": [
@@ -1501,6 +1509,7 @@
                                                                                                                 "type": "basic",
                                                                                                                 "name": "Td",
                                                                                                                 "props": {
+                                                                                                                    "data-label": "$t:sirsoft-gdpr.settings.policy_version.history.col.change_type",
                                                                                                                     "className": "gdpr:px-3 gdpr:py-2 gdpr:text-xs"
                                                                                                                 },
                                                                                                                 "text": "{{row?.change_type === 'material' ? '$t:sirsoft-gdpr.settings.policy_version.change_type.material' : (row?.change_type === 'initial' ? '$t:sirsoft-gdpr.settings.policy_version.change_type.initial' : '$t:sirsoft-gdpr.settings.policy_version.change_type.non_material')}}"
@@ -1509,6 +1518,7 @@
                                                                                                                 "type": "basic",
                                                                                                                 "name": "Td",
                                                                                                                 "props": {
+                                                                                                                    "data-label": "$t:sirsoft-gdpr.settings.policy_version.history.col.memo",
                                                                                                                     "className": "gdpr:px-3 gdpr:py-2 gdpr:text-xs gdpr:text-gray-600 gdpr:dark:text-gray-300 gdpr:break-all gdpr-break-all"
                                                                                                                 },
                                                                                                                 "text": "{{row?.memo ?? '-'}}"
@@ -1518,6 +1528,7 @@
                                                                                                                 "type": "basic",
                                                                                                                 "name": "Td",
                                                                                                                 "props": {
+                                                                                                                    "data-label": "$t:sirsoft-gdpr.settings.policy_version.history.col.snapshot_action",
                                                                                                                     "className": "gdpr:px-3 gdpr:py-2 gdpr:text-xs"
                                                                                                                 },
                                                                                                                 "children": [
@@ -2211,7 +2222,7 @@
                                                                                 "props": {
                                                                                     "name": "sliders",
                                                                                     "size": "sm",
-                                                                                    "className": "gdpr:text-emerald-600 gdpr:dark:text-emerald-400"
+                                                                                    "className": "gdpr:mb-1 gdpr:text-emerald-600 gdpr:dark:text-emerald-400"
                                                                                 }
                                                                             },
                                                                             {
@@ -2221,7 +2232,7 @@
                                                                                 "props": {
                                                                                     "name": "chart-line",
                                                                                     "size": "sm",
-                                                                                    "className": "gdpr:text-blue-600 gdpr:dark:text-blue-300"
+                                                                                    "className": "gdpr:mb-1 gdpr:text-blue-600 gdpr:dark:text-blue-300"
                                                                                 }
                                                                             },
                                                                             {
@@ -2231,7 +2242,7 @@
                                                                                 "props": {
                                                                                     "name": "bullhorn",
                                                                                     "size": "sm",
-                                                                                    "className": "gdpr:text-purple-600 gdpr:dark:text-purple-300"
+                                                                                    "className": "gdpr:mb-1 gdpr:text-purple-600 gdpr:dark:text-purple-300"
                                                                                 }
                                                                             },
                                                                             {
@@ -2435,7 +2446,7 @@
                                                                         "props": {
                                                                             "name": "hard-drive",
                                                                             "size": "sm",
-                                                                            "className": "gdpr:text-sky-600 gdpr-locked-icon"
+                                                                            "className": "gdpr:mb-1 gdpr:text-sky-600 gdpr-locked-icon"
                                                                         }
                                                                     },
                                                                     {
@@ -2654,7 +2665,7 @@
                                                                         "props": {
                                                                             "name": "clock-rotate-left",
                                                                             "size": "sm",
-                                                                            "className": "gdpr:text-amber-700 gdpr:dark:text-amber-400"
+                                                                            "className": "gdpr:mb-1 gdpr:text-amber-700 gdpr:dark:text-amber-400"
                                                                         }
                                                                     },
                                                                     {
@@ -2873,7 +2884,7 @@
                                                                         "props": {
                                                                             "name": "cookie-bite",
                                                                             "size": "sm",
-                                                                            "className": "gdpr:text-rose-600 gdpr:dark:text-rose-300"
+                                                                            "className": "gdpr:mb-1 gdpr:text-rose-600 gdpr:dark:text-rose-300"
                                                                         }
                                                                     },
                                                                     {

@@ -124,6 +124,11 @@
                 {
                     "type": "basic",
                     "name": "Table",
+                    "responsive": {
+                        "mobile": {
+                            "classMerge": "ecommerce-table-cards"
+                        }
+                    },
                     "props": {
                         "className": "ecommerce:w-full ecommerce:text-sm ecommerce:min-w-[720px]"
                     },
@@ -211,6 +216,7 @@
                                             "type": "basic",
                                             "name": "Td",
                                             "props": {
+                                                "data-label": "$t:sirsoft-ecommerce.admin.personal_payment_detail.refunds.columns.refund_number",
                                                 "className": "ecommerce-text-primary ecommerce:py-2 ecommerce:pr-2"
                                             },
                                             "text": "{{refund.refund_number ?? ''}}"
@@ -219,6 +225,7 @@
                                             "type": "basic",
                                             "name": "Td",
                                             "props": {
+                                                "data-label": "$t:sirsoft-ecommerce.admin.personal_payment_detail.refunds.columns.amount",
                                                 "className": "ecommerce-text-primary ecommerce:py-2 ecommerce:pr-2 ecommerce:text-right"
                                             },
                                             "children": [
@@ -254,6 +261,7 @@
                                             "type": "basic",
                                             "name": "Td",
                                             "props": {
+                                                "data-label": "$t:sirsoft-ecommerce.admin.personal_payment_detail.refunds.columns.method",
                                                 "className": "ecommerce-text-secondary ecommerce:py-2 ecommerce:pr-2"
                                             },
                                             "text": "{{refund.method_label ?? refund.method}}"
@@ -262,6 +270,7 @@
                                             "type": "basic",
                                             "name": "Td",
                                             "props": {
+                                                "data-label": "$t:sirsoft-ecommerce.admin.personal_payment_detail.refunds.columns.reason",
                                                 "className": "ecommerce-text-secondary ecommerce:py-2 ecommerce:pr-2 ecommerce:break-words"
                                             },
                                             "text": "{{refund.reason || '-'}}"
@@ -270,6 +279,7 @@
                                             "type": "basic",
                                             "name": "Td",
                                             "props": {
+                                                "data-label": "$t:sirsoft-ecommerce.admin.personal_payment_detail.refunds.columns.status",
                                                 "className": "ecommerce:py-2 ecommerce:pr-2"
                                             },
                                             "children": [
@@ -296,6 +306,7 @@
                                             "type": "basic",
                                             "name": "Td",
                                             "props": {
+                                                "data-label": "$t:sirsoft-ecommerce.admin.personal_payment_detail.refunds.columns.refunded_at",
                                                 "className": "ecommerce-text-secondary ecommerce:py-2"
                                             },
                                             "children": [

@@ -14,7 +14,9 @@ use Modules\Sirsoft\Ecommerce\Http\Resources\Traits\HasMultiCurrencyPrices;
 use Modules\Sirsoft\Ecommerce\Models\ShippingType;
 use Modules\Sirsoft\Ecommerce\Services\ClaimQuantityGuard;
 use Modules\Sirsoft\Ecommerce\Services\UserMileageService;
+use Modules\Sirsoft\Ecommerce\Support\BaseMoney;
 use Modules\Sirsoft\Ecommerce\Support\ReviewWritePolicy;
+use Modules\Sirsoft\Ecommerce\Support\SaleDiscountLineLabel;
 use Modules\Sirsoft\Ecommerce\Support\VatCalculator;
 
 /**
@@ -155,6 +157,18 @@ class OrderOptionResource extends BaseApiResource
             'order_coupon_discount_amount_formatted' => $this->formatOrderCurrency($this->order_coupon_discount_amount),
             'coupon_discount_amount' => $this->roundToOrderCurrency($this->coupon_discount_amount),
             'coupon_discount_amount_formatted' => $this->formatOrderCurrency($this->coupon_discount_amount),
+            // 판매가 할인 종류별 + 줄별 할인 내역(주문 때 동결한 규칙 줄)
+            ...collect(['timesale_discount_amount', 'exhibition_discount_amount', 'grade_discount_amount', 'sale_discount_amount'])
+                ->flatMap(fn (string $key) => [
+                    $key => $this->roundToOrderCurrency((float) $this->{$key}),
+                    $key.'_formatted' => $this->formatOrderCurrency((float) $this->{$key}),
+                ])->all(),
+            // 판매가 할인 내역 — 저장 스냅샷에 표시용 이름(label: 규칙 이름, grade_label: 등급 이름 — 현재 언어)·주문 통화 금액(amount_formatted)을 붙인다
+            'sale_discounts' => array_map(fn ($line) => is_array($line) ? $line + [
+                ...SaleDiscountLineLabel::of($line),
+                'amount_formatted' => $this->formatOrderCurrency((float) ($line['amount'] ?? 0)),
+            ] : $line, array_values((array) (($this->promotions_applied_snapshot ?? [])['sale_discounts'] ?? []))),
+            'confirm_source' => $this->confirm_source instanceof \BackedEnum ? $this->confirm_source->value : $this->confirm_source,
             'code_discount_amount' => $this->roundToOrderCurrency($this->code_discount_amount),
             'code_discount_amount_formatted' => $this->formatOrderCurrency($this->code_discount_amount),
 
@@ -291,8 +305,8 @@ class OrderOptionResource extends BaseApiResource
                 'additional_option_id' => (int) ($entry['additional_option_id'] ?? 0),
                 'value_id' => (int) ($entry['value_id'] ?? 0),
                 'name' => (string) $name,
-                'price_adjustment' => $this->roundToOrderCurrency((int) ($entry['price_adjustment'] ?? 0)),
-                'price_adjustment_formatted' => $this->formatOrderCurrency((int) ($entry['price_adjustment'] ?? 0)),
+                'price_adjustment' => $this->roundToOrderCurrency(BaseMoney::tidy($entry['price_adjustment'] ?? 0)),
+                'price_adjustment_formatted' => $this->formatOrderCurrency(BaseMoney::tidy($entry['price_adjustment'] ?? 0)),
                 // 직접입력 텍스트 (주문 시점 동결 — 없으면 빈 문자열)
                 'custom_text' => (string) ($entry['custom_text'] ?? ''),
             ];
@@ -451,11 +465,12 @@ class OrderOptionResource extends BaseApiResource
         $productStatus = ProductTaxStatus::tryFrom((string) ($this->product_snapshot['tax_status'] ?? '')) ?? ProductTaxStatus::TAXABLE;
         $vat = $status === ProductTaxStatus::TAXABLE
             ? (float) VatCalculator::fromTaxableAmount(
-                (int) round($taxAmount),
+                $taxAmount,
                 VatCalculator::taxableRate(
                     $productStatus === ProductTaxStatus::TAXABLE,
                     isset($this->product_snapshot['tax_rate']) ? (float) $this->product_snapshot['tax_rate'] : null,
                 ),
+                $this->order !== null ? BaseMoney::forOrder($this->order) : null,
             )
             : 0.0;
 

@@ -237,7 +237,8 @@
         "batchTrackingNumber": "",
         "activeOrderTab": "order_info",
         "claimHistoryType": "",
-        "expandedCashReceiptHistory": []
+        "expandedCashReceiptHistory": [],
+        "saleDiscountOpenIds": []
     },
     "computed": {
         "claimHistoryTotal": "{{Number(orderClaims?.data?.counts?.exchange ?? 0) + Number(orderClaims?.data?.counts?.return ?? 0) + Number(orderClaims?.data?.counts?.cancel ?? 0) + Number(orderClaims?.data?.counts?.refund ?? 0)}}",
@@ -443,6 +444,39 @@
                                                             "variant": "warning"
                                                         },
                                                         "text": "$t:sirsoft-ecommerce.admin.order.detail.partial_cancelled_badge"
+                                                    },
+                                                    {
+                                                        "comment": "주문 당시 등급 — 주문을 넣을 때 동결한 등급 이름·배지 색이다(지금 등급이 아니다). 비회원·등급 기능 전 주문은 없다",
+                                                        "id": "order_user_grade_label",
+                                                        "type": "basic",
+                                                        "name": "Span",
+                                                        "if": "{{!!order.data?.user_grade?.name}}",
+                                                        "props": {
+                                                            "className": "ecommerce-text-muted"
+                                                        },
+                                                        "text": "|"
+                                                    },
+                                                    {
+                                                        "type": "basic",
+                                                        "name": "Span",
+                                                        "if": "{{!!order.data?.user_grade?.name}}",
+                                                        "props": {
+                                                            "className": "ecommerce-text-secondary"
+                                                        },
+                                                        "text": "$t:sirsoft-ecommerce.admin.order.detail.user_grade:"
+                                                    },
+                                                    {
+                                                        "id": "order_user_grade_badge",
+                                                        "type": "composite",
+                                                        "name": "GradeEmblem",
+                                                        "if": "{{!!order.data?.user_grade?.name}}",
+                                                        "props": {
+                                                            "name": "{{order.data?.user_grade?.name}}",
+                                                            "color": "{{order.data?.user_grade?.color}}",
+                                                            "iconSpec": "{{order.data?.user_grade?.icon_spec}}",
+                                                            "size": "sm",
+                                                            "namePlacement": "right"
+                                                        }
                                                     }
                                                 ]
                                             }
@@ -462,6 +496,33 @@
                                             "className": "ecommerce:flex ecommerce:flex-wrap ecommerce:items-center ecommerce:gap-3 ecommerce:justify-start ecommerce:w-full"
                                         },
                                         "children": [
+                                            {
+                                                "comment": "거래명세서 — 인쇄 전용 화면을 새 창(새 탭)으로 연다. 보던 주문 상세는 그대로 남는다",
+                                                "id": "statement_button",
+                                                "type": "basic",
+                                                "name": "A",
+                                                "props": {
+                                                    "href": "{{'/admin/ecommerce/orders/' + encodeURIComponent(order.data?.order_number ?? route.orderNumber) + '/statement'}}",
+                                                    "target": "_blank",
+                                                    "rel": "noopener noreferrer",
+                                                    "className": "ecommerce-button ecommerce-btn ecommerce-btn-outline ecommerce-flex-center ecommerce:gap-1.5 ecommerce:shrink-0 ecommerce:whitespace-nowrap"
+                                                },
+                                                "children": [
+                                                    {
+                                                        "type": "basic",
+                                                        "name": "Icon",
+                                                        "props": {
+                                                            "name": "file-invoice",
+                                                            "className": "ecommerce:text-sm"
+                                                        }
+                                                    },
+                                                    {
+                                                        "type": "basic",
+                                                        "name": "Span",
+                                                        "text": "$t:sirsoft-ecommerce.admin.order.detail.statement_button"
+                                                    }
+                                                ]
+                                            },
                                             {
                                                 "comment": "주문 목록으로. 보던 검색·상태 필터·페이지를 그대로 이고 간다 — 주문 하나를 처리하고 목록으로 돌아가는 왕복이 이 화면의 기본 동선이다",
                                                 "id": "list_button",

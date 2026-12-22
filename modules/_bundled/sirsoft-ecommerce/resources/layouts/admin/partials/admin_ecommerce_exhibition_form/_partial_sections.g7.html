@@ -17,12 +17,13 @@
       <set-state if="{{_eventData?.target === 'exhibition_section'}}" target="local" form.sections="{{(_local.form?.sections ?? []).map(s =&gt; { if (s.key !== _eventData?.targetKey) return s; const cur = s.products ?? []; const room = Math.max(0, Math.min(200 - cur.length, 1000 - (_computed.exhibitionSectionCounts?.links ?? 0))); const add = (_eventData?.items ?? []).filter(i =&gt; !cur.some(p =&gt; p.product_id === i.product_id)).slice(0, room).map(i =&gt; ({ product_id: i.product_id, product_code: i.product_code, name: i.name, thumbnail_url: i.thumbnail_url ?? null, selling_price: i.selling_price ?? null, sales_status: i.sales_status, sales_status_label: i.sales_status_label, display_status: i.display_status, is_listable: i.is_listable !== false })); return { ...s, products: [...cur, ...add] }; })}}" :hasChanges="true"/>
     </on>
     <on listen="sirsoft-ecommerce:exhibition-tab-delete">
-      <!-- 탭 삭제 확인 창의 [삭제] — 그 탭과 그 탭에 놓인 구역을 함께 지우고, 그 탭을 보고 있었으면 공통으로 돌아간다 -->
-      <set-state target="local" form.tabs="{{(_local.form?.tabs ?? []).filter(t =&gt; t.key !== _eventData?.key)}}" form.sections="{{(_local.form?.sections ?? []).filter(s =&gt; s.tab_key !== _eventData?.key)}}" ui.activePosition="{{(_local.ui?.activePosition ?? 'common') === _eventData?.key ? 'common' : (_local.ui?.activePosition ?? 'common')}}" :hasChanges="true"/>
+      <!-- 탭 삭제 확인 창의 [삭제] — 그 탭과 그 탭에 놓인 구역을 함께 지우고, 그 탭을 보고 있었으면 공통으로 돌아간다.
+      구역 오류의 열쇠는 배열 순번(`sections.N…`)이라, 구역을 빼거나 옮기는 동작은 모두 그 오류를 지운다(다른 구역에 붙지 않게 — 저장하면 다시 매겨진다) -->
+      <set-state target="local" form.tabs="{{(_local.form?.tabs ?? []).filter(t =&gt; t.key !== _eventData?.key)}}" form.sections="{{(_local.form?.sections ?? []).filter(s =&gt; s.tab_key !== _eventData?.key)}}" ui.activePosition="{{(_local.ui?.activePosition ?? 'common') === _eventData?.key ? 'common' : (_local.ui?.activePosition ?? 'common')}}" errors="{{Object.keys(_local.errors ?? []).some(k => !k.startsWith('sections.') &amp;&amp; _local.errors[k]) ? Object.fromEntries(Object.keys(_local.errors).map(k => [k, k.startsWith('sections.') ? null : _local.errors[k]])) : null}}" :hasChanges="true"/>
     </on>
     <on listen="sirsoft-ecommerce:exhibition-tabs-off">
       <!-- 「탭 사용」 끄기 확인 창의 [확인] — 탭을 지우고 모든 구역을 공통으로 옮긴다. 순서는 공통 구역 먼저, 그 뒤 탭 순서대로 각 탭의 구역 -->
-      <set-state target="local" form.sections="{{(() =&gt; { const all = _local.form?.sections ?? []; const tabs = _local.form?.tabs ?? []; const common = all.filter(s =&gt; s.tab_key == null); const byTab = tabs.flatMap(t =&gt; all.filter(s =&gt; s.tab_key === t.key)); const orphan = all.filter(s =&gt; s.tab_key != null &amp;&amp; !tabs.some(t =&gt; t.key === s.tab_key)); return [...common, ...byTab, ...orphan].map(s =&gt; ({ ...s, tab_key: null })); })()}}" :form.tabs="[]" :form.use_tabs="false" ui.activePosition="common" :hasChanges="true"/>
+      <set-state target="local" form.sections="{{(() =&gt; { const all = _local.form?.sections ?? []; const tabs = _local.form?.tabs ?? []; const common = all.filter(s =&gt; s.tab_key == null); const byTab = tabs.flatMap(t =&gt; all.filter(s =&gt; s.tab_key === t.key)); const orphan = all.filter(s =&gt; s.tab_key != null &amp;&amp; !tabs.some(t =&gt; t.key === s.tab_key)); return [...common, ...byTab, ...orphan].map(s =&gt; ({ ...s, tab_key: null })); })()}}" :form.tabs="[]" :form.use_tabs="false" ui.activePosition="common" errors="{{Object.keys(_local.errors ?? []).some(k => !k.startsWith('sections.') &amp;&amp; _local.errors[k]) ? Object.fromEntries(Object.keys(_local.errors).map(k => [k, k.startsWith('sections.') ? null : _local.errors[k]])) : null}}" :hasChanges="true"/>
     </on>
     <div data-ref="exhibition_sections_header" class="ecommerce-flex-between ecommerce:flex-wrap ecommerce:gap-3 ecommerce:mb-4">
       <h2 class="ecommerce-card-title ecommerce:mb-0">$t:sirsoft-ecommerce.admin.exhibition.form.section.sections</h2>
@@ -189,14 +190,14 @@
             <button type="button" aria-label="{{$t('sirsoft-ecommerce.admin.exhibition.sections.move_up', { n: sec._vi + 1 })}}" title="{{$t('sirsoft-ecommerce.admin.exhibition.sections.move_up', { n: sec._vi + 1 })}}" class="ecommerce-btn-group-item ecommerce:px-2 ecommerce:py-1 ecommerce:disabled:opacity-40 ecommerce:disabled:cursor-not-allowed" disabled="{{_computed.isReadOnly || sec._prev &lt; 0}}">
               <on type="click">
                 <!-- 같은 위치 안에서 한 칸 위로 — 바로 앞 같은 위치 구역과 배열 자리를 맞바꾼다(다른 위치의 구역은 그대로) -->
-                <set-state target="local" form.sections="{{(_local.form?.sections ?? []).map((s, i, a) =&gt; i === sec._prev ? a[sec._fi] : (i === sec._fi ? a[sec._prev] : s))}}" :hasChanges="true"/>
+                <set-state target="local" form.sections="{{(_local.form?.sections ?? []).map((s, i, a) =&gt; i === sec._prev ? a[sec._fi] : (i === sec._fi ? a[sec._prev] : s))}}" errors="{{Object.keys(_local.errors ?? []).some(k => !k.startsWith('sections.') &amp;&amp; _local.errors[k]) ? Object.fromEntries(Object.keys(_local.errors).map(k => [k, k.startsWith('sections.') ? null : _local.errors[k]])) : null}}" :hasChanges="true"/>
               </on>
               <icon name="arrow-up" class="ecommerce:text-xs"/>
             </button>
             <button type="button" aria-label="{{$t('sirsoft-ecommerce.admin.exhibition.sections.move_down', { n: sec._vi + 1 })}}" title="{{$t('sirsoft-ecommerce.admin.exhibition.sections.move_down', { n: sec._vi + 1 })}}" class="ecommerce-btn-group-item ecommerce:px-2 ecommerce:py-1 ecommerce:disabled:opacity-40 ecommerce:disabled:cursor-not-allowed" disabled="{{_computed.isReadOnly || sec._next &lt; 0}}">
               <on type="click">
                 <!-- 같은 위치 안에서 한 칸 아래로 -->
-                <set-state target="local" form.sections="{{(_local.form?.sections ?? []).map((s, i, a) =&gt; i === sec._next ? a[sec._fi] : (i === sec._fi ? a[sec._next] : s))}}" :hasChanges="true"/>
+                <set-state target="local" form.sections="{{(_local.form?.sections ?? []).map((s, i, a) =&gt; i === sec._next ? a[sec._fi] : (i === sec._fi ? a[sec._next] : s))}}" errors="{{Object.keys(_local.errors ?? []).some(k => !k.startsWith('sections.') &amp;&amp; _local.errors[k]) ? Object.fromEntries(Object.keys(_local.errors).map(k => [k, k.startsWith('sections.') ? null : _local.errors[k]])) : null}}" :hasChanges="true"/>
               </on>
               <icon name="arrow-down" class="ecommerce:text-xs"/>
             </button>
@@ -204,7 +205,7 @@
             <button type="button" aria-label="{{$t('sirsoft-ecommerce.admin.exhibition.sections.remove', { n: sec._vi + 1 })}}" class="ecommerce-btn ecommerce-btn-outline ecommerce-btn-sm ecommerce:text-red-600 ecommerce:border-red-300 ecommerce:hover:bg-red-50 ecommerce:dark:text-red-400 ecommerce:dark:border-red-800 ecommerce:dark:hover:bg-red-900/30" disabled="{{_computed.isReadOnly}}">
               <on type="click">
                 <!-- 구역 삭제 — 폼에서만 뺀다(저장해야 반영). 저장하면 서버가 딸린 상품·쿠폰 연결과 이미지까지 지운다 -->
-                <set-state target="local" form.sections="{{(_local.form?.sections ?? []).filter(s =&gt; s.key !== sec.key)}}" :hasChanges="true"/>
+                <set-state target="local" form.sections="{{(_local.form?.sections ?? []).filter(s =&gt; s.key !== sec.key)}}" errors="{{Object.keys(_local.errors ?? []).some(k => !k.startsWith('sections.') &amp;&amp; _local.errors[k]) ? Object.fromEntries(Object.keys(_local.errors).map(k => [k, k.startsWith('sections.') ? null : _local.errors[k]])) : null}}" :hasChanges="true"/>
               </on>
               $t:sirsoft-ecommerce.admin.exhibition.sections.remove_short
             </button>
@@ -215,7 +216,7 @@
               <select :autoBinding="false" aria-label="{{$t('sirsoft-ecommerce.admin.exhibition.sections.position_row', { n: sec._vi + 1 })}}" class="ecommerce:w-48" value="{{sec.tab_key ?? ''}}" disabled="{{_computed.isReadOnly}}" options="{{[{ value: '', label: $t('sirsoft-ecommerce.admin.exhibition.sections.position_common') }, ...(_local.form?.tabs ?? []).map((t, i) =&gt; ({ value: t.key, label: $localized(t.name) || $t('sirsoft-ecommerce.admin.exhibition.sections.tabs.unnamed', { n: i + 1 }) }))]}}">
                 <on type="change">
                   <!-- 위치 바꾸기 — 다른 위치로 옮긴 구역은 그 위치의 맨 끝으로 간다(배열 끝으로 옮긴다) -->
-                  <set-state target="local" form.sections="{{[...(_local.form?.sections ?? []).filter(s =&gt; s.key !== sec.key), { ...((_local.form?.sections ?? []).find(s =&gt; s.key === sec.key) ?? {}), tab_key: $event.target.value || null }]}}" :hasChanges="true"/>
+                  <set-state target="local" form.sections="{{[...(_local.form?.sections ?? []).filter(s =&gt; s.key !== sec.key), { ...((_local.form?.sections ?? []).find(s =&gt; s.key === sec.key) ?? {}), tab_key: $event.target.value || null }]}}" errors="{{Object.keys(_local.errors ?? []).some(k => !k.startsWith('sections.') &amp;&amp; _local.errors[k]) ? Object.fromEntries(Object.keys(_local.errors).map(k => [k, k.startsWith('sections.') ? null : _local.errors[k]])) : null}}" :hasChanges="true"/>
                 </on>
               </select>
             </div>
@@ -231,15 +232,16 @@
             <div data-if="{{sec.type === 'coupons'}}">
               <include src="_section_coupons.g7.html"/>
             </div>
-            <ul data-if="{{Object.keys(_local.errors ?? {}).some(k =&gt; k === 'sections.' + sec._fi || k.startsWith('sections.' + sec._fi + '.'))}}" class="ecommerce:list-disc ecommerce:list-inside ecommerce:space-y-1">
-              <li data-each="secErr in {{Object.entries(_local.errors ?? {}).filter(([k]) =&gt; k === 'sections.' + sec._fi || k.startsWith('sections.' + sec._fi + '.')).flatMap(([, m]) =&gt; Array.isArray(m) ? m : [m])}}" class="ecommerce-form-error-xs">{{secErr}}</li>
+            <!-- 칸 아래에 따로 보이는 오류(할인 표 줄·상품 목록)는 여기서 되풀이하지 않는다 -->
+            <ul data-if="{{Object.keys(_local.errors ?? {}).some(k =&gt; (k === 'sections.' + sec._fi || k.startsWith('sections.' + sec._fi + '.')) &amp;&amp; !k.startsWith('sections.' + sec._fi + '.discount.rates.') &amp;&amp; !k.startsWith('sections.' + sec._fi + '.product_ids'))}}" class="ecommerce:list-disc ecommerce:list-inside ecommerce:space-y-1">
+              <li data-each="secErr in {{Object.entries(_local.errors ?? {}).filter(([k]) =&gt; (k === 'sections.' + sec._fi || k.startsWith('sections.' + sec._fi + '.')) &amp;&amp; !k.startsWith('sections.' + sec._fi + '.discount.rates.') &amp;&amp; !k.startsWith('sections.' + sec._fi + '.product_ids')).flatMap(([, m]) =&gt; Array.isArray(m) ? m : [m])}}" class="ecommerce-form-error-xs">{{secErr}}</li>
             </ul>
           </div>
         </div>
       </item-template>
       <on event="onSortEnd">
         <!-- 끌어 놓은 순서를 반영한다 — 보이는 위치의 구역 자리에만 새 순서를 차례로 채우고 다른 위치의 구역은 그대로 둔다. 화면용 칸(_fi·_vi·_prev·_next)은 뗀다 -->
-        <set-state target="local" form.sections="{{(() =&gt; { const sorted = $sortedItems.map(x =&gt; { const o = { ...x }; delete o._fi; delete o._vi; delete o._prev; delete o._next; return o; }); const all = _local.form?.sections ?? []; const useTabs = _local.form?.use_tabs === true; const posKey = useTabs &amp;&amp; (_local.ui?.activePosition ?? 'common') !== 'common' ? _local.ui.activePosition : null; const pos = all.map((s, i) =&gt; (!useTabs || (s.tab_key ?? null) === posKey) ? i : -1).filter(i =&gt; i &gt;= 0); return all.map((s, i) =&gt; pos.indexOf(i) &gt;= 0 ? sorted[pos.indexOf(i)] : s); })()}}" :hasChanges="true"/>
+        <set-state target="local" form.sections="{{(() =&gt; { const sorted = $sortedItems.map(x =&gt; { const o = { ...x }; delete o._fi; delete o._vi; delete o._prev; delete o._next; return o; }); const all = _local.form?.sections ?? []; const useTabs = _local.form?.use_tabs === true; const posKey = useTabs &amp;&amp; (_local.ui?.activePosition ?? 'common') !== 'common' ? _local.ui.activePosition : null; const pos = all.map((s, i) =&gt; (!useTabs || (s.tab_key ?? null) === posKey) ? i : -1).filter(i =&gt; i &gt;= 0); return all.map((s, i) =&gt; pos.indexOf(i) &gt;= 0 ? sorted[pos.indexOf(i)] : s); })()}}" errors="{{Object.keys(_local.errors ?? []).some(k => !k.startsWith('sections.') &amp;&amp; _local.errors[k]) ? Object.fromEntries(Object.keys(_local.errors).map(k => [k, k.startsWith('sections.') ? null : _local.errors[k]])) : null}}" :hasChanges="true"/>
       </on>
     </div>
     </div>

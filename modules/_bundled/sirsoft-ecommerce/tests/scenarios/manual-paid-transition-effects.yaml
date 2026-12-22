@@ -76,6 +76,11 @@ effects:
   - first_cancellation_keeps_pre_cancel_snapshot
   - never_paid_reactivation_offers_paid_amount_record
   - merge_never_mixes_stock_deduction_flags
+  - reactivation_reactivates_discount_ledger_within_limits   # P15 — 원장 다시 active(한도 남을 때)
+  - reactivation_folds_same_key_discount_ledger              # 같은 키 원장은 한 행으로(과다 해제 방지)
+  - partial_row_revival_reactivates_its_ledger_share         # P15 — 부분 수량 재활성도 그 수량의 원장을 다시 active
+  - repeated_partial_cancel_revival_reactivates_exact_ledger_share  # 878 G — 연속 부분취소 뒤 되살림도 그 수량만큼만 원장 active
+  - whole_release_folds_into_released_same_key_row            # 878 G — 전량 해제도 같은 키 풀린 행에 합침
   # Q24 — 경고
   - reactivation_preview_warns_pg_already_cancelled
   # 미리보기
@@ -83,6 +88,7 @@ effects:
   - preview_reports_restoration_and_matches_execution
   # Q29 — 재활성이 되돌린 취소신청서에 수량·시각을 기록한다 (cancel-reactivation-badge.yaml)
   - reactivation_marks_reverted_cancel_documents
+  - reactivation_uses_order_time_coupon_month_cap
 
 test_files:
   - modules/_bundled/sirsoft-ecommerce/tests/Feature/Admin/ManualPaidTransitionEffectsTest.php

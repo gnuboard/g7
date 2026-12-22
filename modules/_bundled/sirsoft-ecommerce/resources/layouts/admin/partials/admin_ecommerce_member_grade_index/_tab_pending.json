@@ -1,0 +1,701 @@
+{
+    "comment": "회원등급 — 「변경 대기」 탭(4-B-6, D10). 승인 필요 등급으로 오르거나(전환 방식 = 승인) 승인이 필요한 강등이 생기면\n  자동으로 바뀌지 않고 여기에 쌓인다. 방향 칩(전체·승급·강등)은 주소의 `direction` 이고, 줄마다 [승인][반려], 여러 줄은\n  체크 후 일괄 승인·반려. 승인·반려 모두 사유를 받을 수 있는 확인 창(_modal_pending_decision)을 거친다.\n  지난 산정에서 반려된 적이 있으면 「지난번 반려」 배지를 단다 — 같은 회원이 다음 산정에 다시 올라오기 때문이다.\n  서버 본문은 `ids`(회원 id 묶음) + `reason`(선택)이다.",
+    "meta": {
+        "is_partial": true,
+        "description": "Member Grade Index - Pending Tab",
+        "editor_label": "$t:sirsoft-ecommerce.admin.member_grade.tabs.pending"
+    },
+    "id": "tab_content_pending",
+    "type": "basic",
+    "name": "Div",
+    "if": "{{(query.tab || 'grades') === 'pending'}}",
+    "onComponentEvent": [
+        {
+            "comment": "승인·반려 창이 끝났다 — 선택을 비운다(처리된 줄은 다시 받은 표에서 빠진다)",
+            "event": "sirsoft-ecommerce:member-grade-decided",
+            "handler": "setState",
+            "params": {
+                "target": "local",
+                "selectedPendingIds": []
+            }
+        }
+    ],
+    "props": {
+        "className": "ecommerce:space-y-4"
+    },
+    "children": [
+        {
+            "id": "pending_forbidden",
+            "type": "basic",
+            "name": "P",
+            "if": "{{_global.memberGradePendingForbidden === true}}",
+            "props": {
+                "role": "status",
+                "className": "ecommerce:text-sm ecommerce-text-muted"
+            },
+            "text": "$t:sirsoft-ecommerce.admin.member_grade.pending.forbidden"
+        },
+        {
+            "id": "pending_toolbar",
+            "type": "basic",
+            "name": "Div",
+            "if": "{{_global.memberGradePendingForbidden !== true}}",
+            "responsive": {
+                "768-": {
+                    "props": {
+                        "className": "ecommerce:flex ecommerce:flex-row ecommerce:items-center ecommerce:justify-between ecommerce:gap-3"
+                    }
+                }
+            },
+            "props": {
+                "className": "ecommerce:flex ecommerce:flex-col ecommerce:gap-3"
+            },
+            "children": [
+                {
+                    "type": "basic",
+                    "name": "Div",
+                    "props": {
+                        "role": "group",
+                        "aria-label": "$t:sirsoft-ecommerce.admin.member_grade.pending.direction_group",
+                        "className": "ecommerce:flex ecommerce:flex-wrap ecommerce:items-center ecommerce:gap-2"
+                    },
+                    "children": [
+                        {
+                            "comment": "방향 칩 — 주소의 direction 을 바꾸고 1 쪽부터 다시 받는다",
+                            "type": "basic",
+                            "name": "Button",
+                            "iteration": {
+                                "source": "[{ id: '', key: 'all' }, { id: 'up', key: 'up' }, { id: 'down', key: 'down' }]",
+                                "item_var": "chip"
+                            },
+                            "actions": [
+                                {
+                                    "type": "click",
+                                    "handler": "sequence",
+                                    "actions": [
+                                        {
+                                            "handler": "setState",
+                                            "params": {
+                                                "target": "local",
+                                                "selectedPendingIds": []
+                                            }
+                                        },
+                                        {
+                                            "handler": "navigate",
+                                            "params": {
+                                                "path": "/admin/ecommerce/member-grades",
+                                                "mergeQuery": true,
+                                                "replace": true,
+                                                "query": {
+                                                    "tab": "pending",
+                                                    "direction": "{{chip.id || undefined}}",
+                                                    "page": 1
+                                                }
+                                            }
+                                        }
+                                    ]
+                                }
+                            ],
+                            "props": {
+                                "type": "button",
+                                "aria-pressed": "{{(query.direction ?? '') === chip.id ? 'true' : 'false'}}",
+                                "className": "{{(query.direction ?? '') === chip.id ? 'ecommerce:px-3 ecommerce:py-1.5 ecommerce:rounded-full ecommerce:text-sm ecommerce:font-medium ecommerce:bg-blue-600 ecommerce:text-white' : 'ecommerce:px-3 ecommerce:py-1.5 ecommerce:rounded-full ecommerce:text-sm ecommerce:font-medium ecommerce:bg-gray-100 ecommerce:text-gray-700 ecommerce:dark:bg-gray-700 ecommerce:dark:text-gray-300 ecommerce:hover:bg-gray-200 ecommerce:dark:hover:bg-gray-600'}}"
+                            },
+                            "text": "{{$t('sirsoft-ecommerce.admin.member_grade.pending.direction.' + chip.key)}}"
+                        }
+                    ]
+                },
+                {
+                    "type": "basic",
+                    "name": "Div",
+                    "props": {
+                        "className": "ecommerce:flex ecommerce:flex-wrap ecommerce:items-center ecommerce:gap-2"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "props": {
+                                "className": "ecommerce:text-sm ecommerce-text-muted ecommerce:whitespace-nowrap"
+                            },
+                            "text": "$t:sirsoft-ecommerce.admin.member_grade.members.selected|count={{(_local.selectedPendingIds ?? []).length}}"
+                        },
+                        {
+                            "id": "pending_bulk_approve",
+                            "type": "basic",
+                            "name": "Button",
+                            "actions": [
+                                {
+                                    "comment": "선택 승인 — 고른 회원들로 승인 창을 연다",
+                                    "type": "click",
+                                    "handler": "sequence",
+                                    "actions": [
+                                        {
+                                            "handler": "setState",
+                                            "params": {
+                                                "target": "global",
+                                                "merge": "shallow",
+                                                "memberGradeDecision": "{{ { action: 'approve', ids: (_local.selectedPendingIds ?? []), reason: '', saving: false, error: null } }}"
+                                            }
+                                        },
+                                        {
+                                            "handler": "openModal",
+                                            "target": "member_grade_pending_decision_modal"
+                                        }
+                                    ]
+                                }
+                            ],
+                            "props": {
+                                "type": "button",
+                                "className": "ecommerce-btn ecommerce-btn-primary ecommerce-btn-sm ecommerce:whitespace-nowrap",
+                                "disabled": "{{!_computed.canAssignGrade || (_local.selectedPendingIds ?? []).length === 0}}"
+                            },
+                            "text": "$t:sirsoft-ecommerce.admin.member_grade.pending.bulk_approve"
+                        },
+                        {
+                            "id": "pending_bulk_reject",
+                            "type": "basic",
+                            "name": "Button",
+                            "actions": [
+                                {
+                                    "comment": "선택 반려 — 고른 회원들로 반려 창을 연다",
+                                    "type": "click",
+                                    "handler": "sequence",
+                                    "actions": [
+                                        {
+                                            "handler": "setState",
+                                            "params": {
+                                                "target": "global",
+                                                "merge": "shallow",
+                                                "memberGradeDecision": "{{ { action: 'reject', ids: (_local.selectedPendingIds ?? []), reason: '', saving: false, error: null } }}"
+                                            }
+                                        },
+                                        {
+                                            "handler": "openModal",
+                                            "target": "member_grade_pending_decision_modal"
+                                        }
+                                    ]
+                                }
+                            ],
+                            "props": {
+                                "type": "button",
+                                "className": "ecommerce-btn ecommerce-btn-outline ecommerce-btn-sm ecommerce:whitespace-nowrap",
+                                "disabled": "{{!_computed.canAssignGrade || (_local.selectedPendingIds ?? []).length === 0}}"
+                            },
+                            "text": "$t:sirsoft-ecommerce.admin.member_grade.pending.bulk_reject"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "pending_member_filter",
+            "type": "basic",
+            "name": "Div",
+            "if": "{{!!query.user_uuid && _global.memberGradePendingForbidden !== true}}",
+            "props": {
+                "role": "status",
+                "className": "ecommerce:flex ecommerce:flex-wrap ecommerce:items-center ecommerce:gap-2 ecommerce:text-sm ecommerce-text-muted"
+            },
+            "children": [
+                {
+                    "type": "basic",
+                    "name": "Span",
+                    "text": "$t:sirsoft-ecommerce.admin.member_grade.pending.member_filter_notice"
+                },
+                {
+                    "type": "basic",
+                    "name": "Button",
+                    "actions": [
+                        {
+                            "comment": "회원 한정 해제 — user_uuid 만 비우고 나머지 조건(방향·쪽당 개수)은 둔다",
+                            "type": "click",
+                            "handler": "navigate",
+                            "params": {
+                                "path": "/admin/ecommerce/member-grades",
+                                "mergeQuery": true,
+                                "replace": true,
+                                "query": {
+                                    "tab": "pending",
+                                    "user_uuid": "",
+                                    "page": 1
+                                }
+                            }
+                        }
+                    ],
+                    "props": {
+                        "type": "button",
+                        "className": "ecommerce-btn ecommerce-btn-outline ecommerce-btn-sm ecommerce:whitespace-nowrap"
+                    },
+                    "text": "$t:sirsoft-ecommerce.admin.member_grade.pending.member_filter_clear"
+                }
+            ]
+        },
+        {
+            "id": "pending_per_page_row",
+            "type": "basic",
+            "name": "Div",
+            "if": "{{_global.memberGradePendingForbidden !== true}}",
+            "props": {
+                "className": "ecommerce:flex ecommerce:items-center ecommerce:justify-between ecommerce:gap-2"
+            },
+            "children": [
+                {
+                    "type": "basic",
+                    "name": "Span",
+                    "blur_until_loaded": {
+                        "enabled": true,
+                        "data_sources": "memberGradePending"
+                    },
+                    "props": {
+                        "className": "ecommerce:text-sm ecommerce-text-muted"
+                    },
+                    "text": "$t:sirsoft-ecommerce.admin.member_grade.pending.total|count={{Number(memberGradePending?.data?.total ?? 0).toLocaleString()}}"
+                },
+                {
+                    "type": "basic",
+                    "name": "Select",
+                    "actions": [
+                        {
+                            "comment": "한 쪽에 담는 수가 달라지면 쪽 번호도 뜻을 잃으므로 1 쪽으로 되돌린다",
+                            "type": "change",
+                            "handler": "sequence",
+                            "actions": [
+                                {
+                                    "handler": "setState",
+                                    "params": {
+                                        "target": "local",
+                                        "selectedPendingIds": []
+                                    }
+                                },
+                                {
+                                    "handler": "navigate",
+                                    "params": {
+                                        "path": "/admin/ecommerce/member-grades",
+                                        "mergeQuery": true,
+                                        "replace": true,
+                                        "query": {
+                                            "tab": "pending",
+                                            "per_page": "{{$event.target.value}}",
+                                            "page": 1
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    ],
+                    "props": {
+                        "name": "pendingPerPage",
+                        "aria-label": "$t:common.per_page",
+                        "className": "ecommerce:w-32 ecommerce:text-sm",
+                        "value": "{{query.per_page || '20'}}",
+                        "options": [
+                            {
+                                "value": "10",
+                                "label": "$t:sirsoft-ecommerce.admin.member_grade.pending.per_page.10"
+                            },
+                            {
+                                "value": "20",
+                                "label": "$t:sirsoft-ecommerce.admin.member_grade.pending.per_page.20"
+                            },
+                            {
+                                "value": "50",
+                                "label": "$t:sirsoft-ecommerce.admin.member_grade.pending.per_page.50"
+                            },
+                            {
+                                "value": "100",
+                                "label": "$t:sirsoft-ecommerce.admin.member_grade.pending.per_page.100"
+                            }
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "id": "pending_grid_wrap",
+            "type": "basic",
+            "name": "Div",
+            "if": "{{_global.memberGradePendingForbidden !== true}}",
+            "props": {
+                "className": "ecommerce:overflow-hidden"
+            },
+            "children": [
+                {
+                    "id": "member_grade_pending_datagrid",
+                    "type": "composite",
+                    "name": "DataGrid",
+                    "blur_until_loaded": {
+                        "enabled": true,
+                        "data_sources": "memberGradePending"
+                    },
+                    "actions": [
+                        {
+                            "comment": "선택 — 고른 회원 id 를 그대로 담는다(일괄 승인·반려가 읽는다)",
+                            "type": "change",
+                            "event": "onSelectionChange",
+                            "handler": "setState",
+                            "params": {
+                                "target": "local",
+                                "selectedPendingIds": "{{$args[0]}}"
+                            }
+                        },
+                        {
+                            "comment": "쪽 이동 — 다른 쪽의 선택이 섞이지 않게 선택을 비우고 쿼리의 쪽 번호만 바꾼다",
+                            "type": "change",
+                            "event": "onPageChange",
+                            "handler": "sequence",
+                            "actions": [
+                                {
+                                    "handler": "setState",
+                                    "params": {
+                                        "target": "local",
+                                        "selectedPendingIds": []
+                                    }
+                                },
+                                {
+                                    "handler": "navigate",
+                                    "params": {
+                                        "path": "/admin/ecommerce/member-grades",
+                                        "mergeQuery": true,
+                                        "replace": true,
+                                        "query": {
+                                            "page": "{{$args[0]}}"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    ],
+                    "props": {
+                        "data": "{{(memberGradePending?.data?.data ?? []).map(r => ({ ...r, _member_label: (r.user?.nickname || r.user?.name || ('#' + r.user_id)) }))}}",
+                        "idField": "user_id",
+                        "rowLabelField": "_member_label",
+                        "selectable": "{{_computed.canAssignGrade}}",
+                        "selectionScope": "page",
+                        "selectedIds": "{{_local.selectedPendingIds ?? []}}",
+                        "showColumnSelector": false,
+                        "selectedCountText": "",
+                        "responsiveBreakpoint": 768,
+                        "emptyMessage": "{{memberGradePending === undefined ? '' : $t('sirsoft-ecommerce.admin.member_grade.pending.empty')}}",
+                        "pagination": true,
+                        "serverSidePagination": true,
+                        "serverCurrentPage": "{{memberGradePending?.data?.current_page ?? 1}}",
+                        "serverTotalPages": "{{memberGradePending?.data?.last_page ?? null}}",
+                        "serverHasMorePages": "{{!!memberGradePending?.data?.next_page_url}}",
+                        "pageSize": 20,
+                        "pageHref": "/admin/ecommerce/member-grades?tab=pending&page={page}",
+                        "pageHrefMergeQuery": true,
+                        "alwaysShowPagination": true,
+                        "columns": [
+                            {
+                                "field": "_member_label",
+                                "header": "$t:sirsoft-ecommerce.admin.member_grade.members.columns.member",
+                                "sortable": false,
+                                "cellChildren": [
+                                    {
+                                        "type": "basic",
+                                        "name": "Div",
+                                        "props": {
+                                            "className": "ecommerce:flex ecommerce:flex-col ecommerce:min-w-0"
+                                        },
+                                        "children": [
+                                            {
+                                                "type": "basic",
+                                                "name": "Div",
+                                                "props": {
+                                                    "className": "ecommerce:flex ecommerce:flex-wrap ecommerce:items-center ecommerce:gap-1.5"
+                                                },
+                                                "children": [
+                                                    {
+                                                        "type": "composite",
+                                                        "name": "ActionMenu",
+                                                        "if": "{{!!row.user?.uuid}}",
+                                                        "actions": [
+                                                            {
+                                                                "comment": "회원 이름 메뉴 — 「이 회원으로 검색」은 회원 한정(user_uuid)을 걸고 1 쪽부터 다시 받는다",
+                                                                "event": "onItemClick",
+                                                                "handler": "switch",
+                                                                "cases": {
+                                                                    "search_member": {
+                                                                        "handler": "sequence",
+                                                                        "actions": [
+                                                                            {
+                                                                                "handler": "setState",
+                                                                                "params": {
+                                                                                    "target": "local",
+                                                                                    "selectedPendingIds": []
+                                                                                }
+                                                                            },
+                                                                            {
+                                                                                "handler": "navigate",
+                                                                                "params": {
+                                                                                    "path": "/admin/ecommerce/member-grades",
+                                                                                    "mergeQuery": true,
+                                                                                    "replace": true,
+                                                                                    "query": {
+                                                                                        "tab": "pending",
+                                                                                        "user_uuid": "{{row.user?.uuid}}",
+                                                                                        "page": 1
+                                                                                    }
+                                                                                }
+                                                                            }
+                                                                        ]
+                                                                    }
+                                                                }
+                                                            }
+                                                        ],
+                                                        "props": {
+                                                            "position": "right",
+                                                            "items": [
+                                                                {
+                                                                    "id": "view_member",
+                                                                    "href": "/admin/users/{{row.user?.uuid}}",
+                                                                    "target": "_blank",
+                                                                    "label": "$t:sirsoft-ecommerce.admin.member_grade.members.view_member",
+                                                                    "iconName": "user"
+                                                                },
+                                                                {
+                                                                    "id": "search_member",
+                                                                    "label": "$t:sirsoft-ecommerce.admin.member_grade.members.search_member",
+                                                                    "iconName": "magnifying-glass"
+                                                                }
+                                                            ]
+                                                        },
+                                                        "children": [
+                                                            {
+                                                                "type": "basic",
+                                                                "name": "Span",
+                                                                "props": {
+                                                                    "title": "{{row.user?.email ?? ''}}",
+                                                                    "className": "ecommerce:font-medium ecommerce:whitespace-nowrap ecommerce:text-gray-900 ecommerce:dark:text-gray-100 ecommerce:cursor-pointer ecommerce:hover:underline"
+                                                                },
+                                                                "text": "{{row._member_label}}"
+                                                            }
+                                                        ]
+                                                    },
+                                                    {
+                                                        "type": "basic",
+                                                        "name": "Span",
+                                                        "if": "{{!row.user?.uuid}}",
+                                                        "props": {
+                                                            "className": "ecommerce:font-medium ecommerce:whitespace-nowrap ecommerce:text-gray-900 ecommerce:dark:text-gray-100"
+                                                        },
+                                                        "text": "{{row._member_label}}"
+                                                    },
+                                                    {
+                                                        "type": "basic",
+                                                        "name": "Span",
+                                                        "if": "{{!!row.pending_rejected_at}}",
+                                                        "props": {
+                                                            "className": "ecommerce:inline-flex ecommerce:items-center ecommerce:px-2 ecommerce:py-0.5 ecommerce:rounded-full ecommerce:whitespace-nowrap ecommerce:text-xs ecommerce:font-medium ecommerce:bg-red-100 ecommerce:text-red-700 ecommerce:dark:bg-red-900/30 ecommerce:dark:text-red-300"
+                                                        },
+                                                        "text": "$t:defer:sirsoft-ecommerce.admin.member_grade.pending.rejected_before"
+                                                    }
+                                                ]
+                                            },
+                                            {
+                                                "type": "basic",
+                                                "name": "Span",
+                                                "props": {
+                                                    "className": "ecommerce:text-xs ecommerce-text-muted ecommerce:truncate"
+                                                },
+                                                "text": "{{row.user?.email ?? ''}}"
+                                            }
+                                        ]
+                                    }
+                                ]
+                            },
+                            {
+                                "field": "change",
+                                "header": "$t:sirsoft-ecommerce.admin.member_grade.pending.columns.change",
+                                "sortable": false,
+                                "cellChildren": [
+                                    {
+                                        "type": "basic",
+                                        "name": "Div",
+                                        "props": {
+                                            "className": "ecommerce:flex ecommerce:flex-wrap ecommerce:items-center ecommerce:gap-1.5 ecommerce:text-sm"
+                                        },
+                                        "children": [
+                                            {
+                                                "type": "composite",
+                                                "name": "GradeEmblem",
+                                                "if": "{{!!row.grade}}",
+                                                "props": {
+                                                    "name": "{{$localized(row.grade?.name)}}",
+                                                    "color": "{{row.grade?.badge_color}}",
+                                                    "iconSpec": "{{row.grade?.badge_icon}}",
+                                                    "size": "sm",
+                                                    "namePlacement": "right"
+                                                }
+                                            },
+                                            {
+                                                "type": "basic",
+                                                "name": "Span",
+                                                "if": "{{!row.grade}}",
+                                                "props": {
+                                                    "className": "ecommerce:text-gray-700 ecommerce:dark:text-gray-300"
+                                                },
+                                                "text": "-"
+                                            },
+                                            {
+                                                "type": "basic",
+                                                "name": "Icon",
+                                                "props": {
+                                                    "name": "arrow-right",
+                                                    "className": "ecommerce:text-xs ecommerce-text-muted"
+                                                }
+                                            },
+                                            {
+                                                "type": "composite",
+                                                "name": "GradeEmblem",
+                                                "if": "{{!!row.pending_grade}}",
+                                                "props": {
+                                                    "name": "{{$localized(row.pending_grade?.name)}}",
+                                                    "color": "{{row.pending_grade?.badge_color}}",
+                                                    "iconSpec": "{{row.pending_grade?.badge_icon}}",
+                                                    "size": "sm",
+                                                    "namePlacement": "right"
+                                                }
+                                            },
+                                            {
+                                                "type": "basic",
+                                                "name": "Span",
+                                                "if": "{{!row.pending_grade}}",
+                                                "props": {
+                                                    "className": "ecommerce:font-medium ecommerce:text-gray-900 ecommerce:dark:text-white"
+                                                },
+                                                "text": "-"
+                                            },
+                                            {
+                                                "type": "basic",
+                                                "name": "Span",
+                                                "props": {
+                                                    "className": "{{row.pending_direction === 'down' ? 'ecommerce:inline-flex ecommerce:items-center ecommerce:px-2 ecommerce:py-0.5 ecommerce:rounded-full ecommerce:whitespace-nowrap ecommerce:text-xs ecommerce:font-medium ecommerce:bg-amber-100 ecommerce:text-amber-800 ecommerce:dark:bg-amber-900/30 ecommerce:dark:text-amber-300' : 'ecommerce:inline-flex ecommerce:items-center ecommerce:px-2 ecommerce:py-0.5 ecommerce:rounded-full ecommerce:whitespace-nowrap ecommerce:text-xs ecommerce:font-medium ecommerce:bg-green-100 ecommerce:text-green-800 ecommerce:dark:bg-green-900/30 ecommerce:dark:text-green-300'}}"
+                                                },
+                                                "text": "{{row.pending_direction === 'down' ? $t('sirsoft-ecommerce.admin.member_grade.pending.direction.down') : $t('sirsoft-ecommerce.admin.member_grade.pending.direction.up')}}"
+                                            }
+                                        ]
+                                    }
+                                ]
+                            },
+                            {
+                                "field": "pending_metrics",
+                                "header": "$t:sirsoft-ecommerce.admin.member_grade.pending.columns.metrics",
+                                "width": "200px",
+                                "sortable": false,
+                                "cellChildren": [
+                                    {
+                                        "type": "basic",
+                                        "name": "Span",
+                                        "props": {
+                                            "className": "ecommerce:text-sm ecommerce:text-gray-700 ecommerce:dark:text-gray-300"
+                                        },
+                                        "text": "{{row.pending_metrics ? $t('sirsoft-ecommerce.admin.member_grade.pending.metrics', { amount: Number(row.pending_metrics.purchase_amount ?? 0).toLocaleString(), count: Number(row.pending_metrics.order_count ?? 0).toLocaleString() }) : '-'}}"
+                                    }
+                                ]
+                            },
+                            {
+                                "field": "pending_since",
+                                "header": "$t:sirsoft-ecommerce.admin.member_grade.pending.columns.since",
+                                "width": "120px",
+                                "sortable": false,
+                                "cellChildren": [
+                                    {
+                                        "type": "basic",
+                                        "name": "Span",
+                                        "props": {
+                                            "className": "ecommerce:text-sm ecommerce-text-muted"
+                                        },
+                                        "text": "{{row.pending_since ? String(row.pending_since).slice(0, 10) : '-'}}"
+                                    }
+                                ]
+                            },
+                            {
+                                "field": "actions",
+                                "header": "$t:common.actions",
+                                "width": "150px",
+                                "sortable": false,
+                                "cellChildren": [
+                                    {
+                                        "type": "basic",
+                                        "name": "Div",
+                                        "props": {
+                                            "className": "ecommerce:flex ecommerce:items-center ecommerce:gap-1.5"
+                                        },
+                                        "children": [
+                                            {
+                                                "type": "basic",
+                                                "name": "Button",
+                                                "actions": [
+                                                    {
+                                                        "comment": "이 줄 승인 — 이 회원 한 명으로 승인 창을 연다",
+                                                        "type": "click",
+                                                        "handler": "sequence",
+                                                        "actions": [
+                                                            {
+                                                                "handler": "setState",
+                                                                "params": {
+                                                                    "target": "global",
+                                                                    "merge": "shallow",
+                                                                    "memberGradeDecision": "{{ { action: 'approve', ids: [row.user_id], reason: '', saving: false, error: null } }}"
+                                                                }
+                                                            },
+                                                            {
+                                                                "handler": "openModal",
+                                                                "target": "member_grade_pending_decision_modal"
+                                                            }
+                                                        ]
+                                                    }
+                                                ],
+                                                "props": {
+                                                    "type": "button",
+                                                    "aria-label": "{{$t('sirsoft-ecommerce.admin.member_grade.pending.approve_row', { name: row._member_label })}}",
+                                                    "className": "ecommerce-btn ecommerce-btn-primary ecommerce-btn-sm ecommerce:whitespace-nowrap",
+                                                    "disabled": "{{!_computed.canAssignGrade}}"
+                                                },
+                                                "text": "$t:defer:sirsoft-ecommerce.admin.member_grade.pending.approve"
+                                            },
+                                            {
+                                                "type": "basic",
+                                                "name": "Button",
+                                                "actions": [
+                                                    {
+                                                        "comment": "이 줄 반려 — 이 회원 한 명으로 반려 창을 연다",
+                                                        "type": "click",
+                                                        "handler": "sequence",
+                                                        "actions": [
+                                                            {
+                                                                "handler": "setState",
+                                                                "params": {
+                                                                    "target": "global",
+                                                                    "merge": "shallow",
+                                                                    "memberGradeDecision": "{{ { action: 'reject', ids: [row.user_id], reason: '', saving: false, error: null } }}"
+                                                                }
+                                                            },
+                                                            {
+                                                                "handler": "openModal",
+                                                                "target": "member_grade_pending_decision_modal"
+                                                            }
+                                                        ]
+                                                    }
+                                                ],
+                                                "props": {
+                                                    "type": "button",
+                                                    "aria-label": "{{$t('sirsoft-ecommerce.admin.member_grade.pending.reject_row', { name: row._member_label })}}",
+                                                    "className": "ecommerce-btn ecommerce-btn-outline ecommerce-btn-sm ecommerce:whitespace-nowrap",
+                                                    "disabled": "{{!_computed.canAssignGrade}}"
+                                                },
+                                                "text": "$t:defer:sirsoft-ecommerce.admin.member_grade.pending.reject"
+                                            }
+                                        ]
+                                    }
+                                ]
+                            }
+                        ]
+                    }
+                }
+            ]
+        }
+    ]
+}

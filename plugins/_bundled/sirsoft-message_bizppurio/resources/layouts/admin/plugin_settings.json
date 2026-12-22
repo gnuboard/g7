@@ -5470,7 +5470,7 @@
                             "name": "Icon",
                             "props": {
                                 "name": "triangle-exclamation",
-                                "className": "bizppurio:text-amber-600 bizppurio:flex-shrink-0"
+                                "className": "bizppurio:text-amber-600 bizppurio:flex-shrink-0 bizppurio:mt-[3px]"
                             }
                         },
                         {

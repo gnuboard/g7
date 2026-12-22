@@ -290,8 +290,7 @@
                                     "name": "Icon",
                                     "props": {
                                         "name": "triangle-exclamation",
-                                        "size": "sm",
-                                        "className": "koreaexim:flex-shrink-0 koreaexim:mt-0.5"
+                                        "className": "koreaexim:text-xs koreaexim:flex-shrink-0 koreaexim:mt-1"
                                     }
                                 },
                                 {
@@ -374,8 +373,7 @@
                                             "name": "Icon",
                                             "props": {
                                                 "name": "triangle-exclamation",
-                                                "size": "sm",
-                                                "className": "koreaexim:text-red-600 koreaexim:dark:text-red-400 koreaexim:flex-shrink-0 koreaexim:mt-0.5"
+                                                "className": "koreaexim:text-xs koreaexim:text-red-600 koreaexim:dark:text-red-400 koreaexim:flex-shrink-0 koreaexim:mt-1"
                                             }
                                         },
                                         {

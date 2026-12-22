@@ -1,0 +1,371 @@
+feature: 회원등급·타임세일·자동 적용 쿠폰 관리자 화면과 사용자 흐름 E2E
+
+description: |
+  관리자 회원등급 목록·주문 등급 필터·거래명세서·타임세일·쿠폰 자동 적용 폼·기획전 할인 카드 레이아웃 계약과,
+  관리자 거래명세서 [인쇄] 핸들러, 회원등급 산정·자동 쿠폰·타임세일 주문 Playwright 흐름을 잰다.
+
+axes:
+  case:
+    - coupon_show_in_product_price_form
+    - promotion_preselect_coupons_screen
+    # adminMemberGradeIndex.test.ts
+    - member_grade_index_screen_01
+    - member_grade_index_screen_02
+    - member_grade_index_screen_03
+    - member_grade_index_screen_04
+    - member_grade_index_screen_05
+    - member_grade_index_screen_06
+    - member_grade_index_screen_07
+    - member_grade_index_screen_08
+    - member_grade_index_screen_09
+    - member_grade_index_screen_10
+    - member_grade_wording_matches_behavior
+    - member_grade_index_screen_evaluate_failed
+    - member_grade_index_screen_evaluate_same_population
+    - grade_stats_generated_at_user_timezone
+    - member_grade_index_screen_11
+    - member_grade_index_screen_12
+    - member_grade_index_screen_13
+    - member_grade_index_screen_14
+    - member_grade_index_screen_15
+    - member_grade_index_screen_16
+    - member_grade_index_screen_17
+    - member_grade_index_screen_18
+    - member_grade_index_screen_19
+    - member_grade_index_screen_20
+    - member_grade_index_screen_21
+    - member_grade_index_screen_coupon_stop_warning
+    - member_grade_index_screen_worker_missing
+    - member_grade_index_screen_22
+    - member_grade_index_screen_22b
+    - member_grade_index_screen_23
+    - member_grade_index_screen_24
+    - member_grade_index_screen_25
+    # discountTypeNaming.test.ts
+    - discount_type_naming_01
+    - discount_type_naming_02
+    # adminOrderGradeDiscountStatement.test.ts
+    - order_grade_statement_screen_01
+    - order_grade_statement_screen_02
+    - order_grade_statement_screen_03
+    - order_grade_statement_screen_04
+    - order_grade_statement_screen_05
+    - order_grade_statement_screen_06
+    - order_grade_statement_screen_07
+    - order_grade_statement_screen_08
+    - order_grade_statement_screen_09
+    - order_grade_statement_screen_10
+    - order_grade_statement_screen_11
+    - order_grade_statement_screen_12
+    # adminTimeSaleLayouts.test.ts
+    - time_sale_admin_screen_01
+    - time_sale_admin_screen_02
+    - time_sale_admin_screen_remaining_time
+    - time_sale_admin_screen_03
+    - time_sale_admin_screen_04
+    - time_sale_admin_screen_05
+    - time_sale_admin_screen_06
+    - time_sale_admin_screen_07
+    - time_sale_admin_screen_08
+    - time_sale_admin_screen_09
+    - time_sale_admin_screen_10
+    - time_sale_admin_screen_11
+    - time_sale_admin_screen_12
+    - time_sale_admin_screen_13
+    - time_sale_admin_screen_14
+    - time_sale_admin_screen_15
+    - time_sale_admin_screen_16
+    - time_sale_admin_screen_17
+    - time_sale_admin_screen_18
+    - time_sale_admin_screen_19
+    - time_sale_admin_screen_20
+    # couponAutoApplyForm.test.ts
+    - coupon_auto_apply_form_screen_01
+    - coupon_auto_apply_form_screen_02
+    - coupon_auto_apply_form_screen_03
+    - coupon_auto_apply_form_screen_04
+    - coupon_auto_apply_form_screen_05
+    - coupon_auto_apply_form_screen_06
+    - coupon_auto_apply_form_screen_07
+    - coupon_auto_apply_form_screen_08
+    - coupon_auto_apply_form_screen_09
+    - coupon_auto_apply_form_screen_10
+    - coupon_auto_apply_form_screen_11
+    - coupon_auto_apply_form_screen_12
+    - coupon_auto_apply_form_screen_13
+    - coupon_auto_apply_form_screen_14
+    # member-grade-evaluate.spec.ts
+    - e2e_member_grade_evaluate_01
+    # auto-apply-coupon.spec.ts
+    - e2e_auto_apply_coupon_01
+    # time-sale-checkout.spec.ts
+    - e2e_time_sale_checkout_01
+    - member_grade_layouts_parse_with_engine
+    - admin_exhibition_discount
+    - print_calls_window_print
+    - print_without_window_print
+    # adminSettingsPromotionStackPolicy.test.ts
+    - promotion_stack_policy_screen_01
+    - promotion_stack_policy_screen_02
+    - promotion_stack_policy_screen_03
+    - promotion_stack_policy_screen_04
+    # productFormGradeFields.test.ts
+    - product_form_grade_fields_01
+    - product_form_grade_fields_02
+    - product_form_grade_fields_03
+    - product_form_grade_fields_04
+    - product_form_grade_fields_05
+    - member_grade_discount_rule_modal
+    # adminListAlignBadgeOrder.test.ts (#1008 표 세로 정렬·뱃지·순서 끌기)
+    - list_order_drag_grade_index
+    - list_order_drag_grade_rules
+    - list_order_drag_time_sale_products
+    - list_align_grade_items_center
+    - list_align_grade_drag_handle
+    - list_align_grade_arrows_kept
+    - badge_time_sale_status_no_stretch
+    - badge_grade_chip_md
+    - badge_flex_col_chip_guard
+    # #1008 관문 실측 — 추가 화면 init 이 받은 등급 목록의 순위를 덮지 않음, 변경 대기 쪽 링크가 지금 조건을 합침
+    - member_grade_form_rank_init_order
+    - member_grade_pending_page_href_keeps_query
+
+effects:
+  - coupon_show_in_product_price_form
+  - promotion_preselect_coupons_screen
+  # adminMemberGradeIndex.test.ts
+  # @scenario 탭 네 개가 주소의 tab 으로 바뀐다 @effects navigate replace query.tab
+  - member_grade_index_screen_01
+  # @scenario 등급 수가 응답 max 에 닿으면 [등급 추가]가 잠긴다
+  - member_grade_index_screen_02
+  # 탭마다 필요한 데이터 소스만 그 탭일 때 받는다
+  - member_grade_index_screen_03
+  # @scenario 높은 rank 가 위이고 조건 요약은 켠 조건만 묶음 말로 잇는다
+  - member_grade_index_screen_04
+  # @scenario ↑ 를 누르면 화면 순서만 바뀌고 [순서 저장]이 그 순서를 보낸다 @effects PUT reorder ids
+  - member_grade_index_screen_05
+  # 가입 등급 줄에는 [삭제] 가 없다
+  - member_grade_index_screen_06
+  # @scenario 등급 변경은 고정 끝 날짜를 고정일 때만 싣는다 @effects POST assign
+  - member_grade_index_screen_07
+  # @scenario 승인·반려 본문은 ids + reason 이다(user_ids 가 아니다) @effects POST pending/approve|reject
+  - member_grade_index_screen_08
+  # @scenario 회원이 있는 등급은 옮길 등급을 골라야 삭제된다 @effects DELETE move_to_grade_id
+  - member_grade_index_screen_09
+  # @scenario [실행] 이 queued 면 진행 조회를 시작하고, 진행 소스가 completed 를 받으면 멈춘다
+  - member_grade_index_screen_evaluate_failed  # 큐 산정이 실패하면 창이 오류 단계로 바뀐다
+  - member_grade_index_screen_evaluate_same_population  # 미리보기 표 지금·산정 후가 같은 모집단 — 승급·강등 0 이면 변화 0, 산정 제외 안내(#1008 PO 검수)
+  - grade_stats_generated_at_formatted_in_user_timezone  # 현황 집계 시각은 서버가 보는 관리자 시간대로 만든 표기 (#1008 B7)
+  - member_grade_wording_matches_behavior  # 등급 화면 문구·API 문서가 실제 선택지·계산·응답과 같다
+  - member_grade_index_screen_10
+  # @scenario 방향 칩은 주소 direction 을 바꾸고 1 쪽으로 돌아간다
+  - member_grade_index_screen_11
+  # @scenario 창의 [적용] 사건이 새 규칙은 끝에 붙이고 기존 규칙은 그 자리를 바꾼다
+  - member_grade_index_screen_12
+  # @scenario [저장] 은 추가면 POST, 수정이면 PUT 이고 규칙 순서를 sort_order 로 싣는다
+  - member_grade_index_screen_13
+  # 추가 진입은 가장 높은 rank + 1 로 순위를 채운다
+  - member_grade_index_screen_14
+  # @scenario 등급 칩은 grade_ids 묶음에 넣고 뺀다 @effects ext_filters sirsoft-ecommerce.grade_ids
+  - member_grade_index_screen_15
+  # 회원 목록에 등급 열과 열 선택기 항목을 함께 얹는다
+  - member_grade_index_screen_16
+  # 회원 상세 등급 탭은 탭 id 와 본문 id 가 같다
+  - member_grade_index_screen_17
+  # @scenario 대시보드 회원 등급 카드는 등급 조회 권한이 없으면 그리지 않고, 화면 진입 때 등급을 부른다
+  - member_grade_index_screen_18
+  # ko·en 키 구조가 같고 라우트 제목 키가 있다
+  - member_grade_index_screen_19
+  # @scenario 회원 상세 등급 탭 이력 날짜는 서버가 사용자 시간대로 만든 created_at_formatted 를 그린다
+  - member_grade_index_screen_20
+  # @scenario 삭제 창은 그 등급 전용 상품 수와 바뀌는 방향(회원 0명 = 전체 공개, 회원 이동 = 옮길 등급 전용)을 보인다
+  - member_grade_index_screen_21
+  # @scenario 삭제 창은 이 등급만 대상으로 하는 발급 중 쿠폰이 있으면 발급 중단 경고를 보인다(N3)
+  - member_grade_index_screen_coupon_stop_warning
+  # @scenario 큐 실행에 워커가 없으면 산정 창 진행 칸에 워커 없음 경고를 보인다(PO 최종 결정 5)
+  - member_grade_index_screen_worker_missing
+  - member_grade_index_screen_worker_missing_clears  # 작업이 집혀 queued 를 벗어나면 남은 worker_missing 과 상관없이 경고를 숨긴다(18차 R18-C2)
+  # @scenario 등급 상시할인 정액은 1개당 금액이라 방식 선택과 규칙 표 문구가 「1개당」을 보인다
+  - member_grade_index_screen_22
+  # 등급 적립 정액은 주문상품마다(S26) — ko·en·ja 방식 선택 문구(15차)
+  - member_grade_index_screen_22b
+  # @scenario 회원 수를 누르면 조회 조건·권한·등급 선택지를 담고 다시 받은 뒤 등급별 회원 창을 띄운다(인라인 표 제거, 회원 수 레이어)
+  - member_grade_index_screen_23
+  # @scenario 등급별 회원 창은 _global 선택으로 [등급 변경]을 켜고 화면 _local·_computed 를 읽지 않는다
+  - member_grade_index_screen_24
+  - member_grade_index_screen_25
+  # discountTypeNaming.test.ts
+  # @scenario ko 할인 방식 선택·표시 문구는 「정율」·「정액」 짝이다(등급·기획전·타임세일·쿠폰)
+  - discount_type_naming_01
+  # @scenario en 할인 방식 문구는 Rate / Fixed 짝이다
+  - discount_type_naming_02
+  # adminOrderGradeDiscountStatement.test.ts
+  # 검색 이동은 고른 등급을 쉼표로 이어 user_grade_ids 로 싣고, 비면 뺀다
+  - order_grade_statement_screen_01
+  # 데이터소스 params 와 진입 복원이 같은 쿼리를 쓴다
+  - order_grade_statement_screen_02
+  # 등급 목록 데이터소스는 실패를 알리지 않고, 선택지가 없으면 필터 행이 숨는다
+  - order_grade_statement_screen_03
+  # 「등급」 열이 표·열 선택기·기본값·initLocal 에 함께 있고 배지는 등급 색을 쓴다
+  - order_grade_statement_screen_04
+  # 프리셋 저장·적용·초기화가 등급 조건을 함께 다룬다
+  - order_grade_statement_screen_05
+  # [거래명세서] 는 명세서 주소를 새 창으로 여는 링크다
+  - order_grade_statement_screen_06
+  # 주문 당시 등급 배지는 등급이 있을 때만
+  - order_grade_statement_screen_07
+  # 판매가 할인·종류별·쿠폰·등급 배송비 줄은 금액이 있을 때만 그린다
+  - order_grade_statement_screen_08
+  # 줄별 할인 내역은 눌러 펼치고 다시 누르면 접는다, 자동 확정 줄에는 배지
+  - order_grade_statement_screen_09
+  # 라우트가 이 레이아웃을 가리키고, 사이드바 없는 단독 레이아웃이며 주문 읽기 권한을 건다
+  - order_grade_statement_screen_10
+  # 머리·부분취소 표기·표·합계·할인 내역을 응답 그대로 그린다
+  - order_grade_statement_screen_11
+  # 명세서·주문 화면 문구는 ko·en 둘 다 같은 키를 갖는다
+  - order_grade_statement_screen_12
+  # adminTimeSaleLayouts.test.ts
+  # 목록·등록·수정 세 라우트가 각 권한과 레이아웃을 가리킨다
+  - time_sale_admin_screen_01
+  # 진입 시 URL 쿼리를 필터 입력값으로 되돌려 담는다
+  - time_sale_admin_screen_02
+  - time_sale_admin_screen_remaining_time
+  # 상태 칩은 고르는 즉시 명명 액션 searchTimeSales 로 조회한다(1쪽부터)
+  - time_sale_admin_screen_03
+  # 행 권한은 컬렉션 abilities 를 행마다 옮겨 싣고 행 메뉴는 수정·복사·삭제다
+  - time_sale_admin_screen_04
+  # [복사] 는 등록 화면을 원본 id 와 함께 열고, [삭제] 는 대상을 담고 확인 창을 연다
+  - time_sale_admin_screen_05
+  # 삭제 확인 창은 DELETE 뒤 목록을 다시 받는다
+  - time_sale_admin_screen_06
+  # 등록 진입은 form 을 먼저 비운 뒤 기본값으로 시작한다(세일가·수량 제한 없음·중복 불가 켬)
+  - time_sale_admin_screen_07
+  # 복사 진입은 기본값을 쓰지 않고 원본을 받아 기간만 비운다
+  - time_sale_admin_screen_08
+  # 수정 진입은 응답을 폼 모양으로 되살린다(기간은 datetime-local, 등급 표는 숫자)
+  - time_sale_admin_screen_09
+  # 수정·등록 권한이 없으면 읽기 전용이고 403 화면 조건을 갖는다
+  - time_sale_admin_screen_10
+  # 상품 찾기 사건은 타임세일 몫만 받아 담긴 상품을 거르고 끝에 붙인다
+  - time_sale_admin_screen_11
+  # [상품 추가] 는 담긴 상품과 남은 자리(500)를 창에 넘기고 연다
+  - time_sale_admin_screen_12
+  # 일괄 입력은 체크한 줄의 지금 방식 칸만 채우고, 할인율은 100 으로 자른다
+  - time_sale_admin_screen_13
+  # 저장 본문은 할인 방식 칸만, 한정 수량일 때만 수량을, 배열 순서로 정렬을 싣는다
+  - time_sale_admin_screen_14
+  # 한정 수량·할인율 방식이면 수량과 할인율만 싣고, 수정은 PUT 뒤 다시 받는다
+  - time_sale_admin_screen_15
+  # 기간이 겹치는 422 는 오류 상자에 서버 문구를 남긴다
+  - time_sale_admin_screen_16
+  # 등급 추가는 고른 등급을 할인율 0 줄로 더하고, 표에 있는 등급은 선택지에서 빠진다
+  - time_sale_admin_screen_17
+  # 레이아웃·조각의 모든 식이 엔진 평가기로 파싱된다
+  - time_sale_admin_screen_18
+  # @scenario 상품 줄의 「→ 약」 미리보기는 판매가 줄에 있어 값 칸과 최대 할인액 칸의 세로 정렬을 밀지 않는다
+  - time_sale_admin_screen_19
+  # @scenario 1인 구매 한도 등 입력칸 설명·오류 문구는 칸 아래(block)에 놓인다
+  - time_sale_admin_screen_20
+  # couponAutoApplyForm.test.ts
+  # 권한 계산값은 등록·수정 각 응답의 abilities.can_auto_apply 가 true 일 때만 참이다
+  - coupon_auto_apply_form_screen_01
+  # 권한이 없으면 자동 적용 선택지가 잠기고 안내가 보인다
+  - coupon_auto_apply_form_screen_02
+  # 발급 조건은 수동, 발급 알림은 꺼지고 정기 주기는 비워진다
+  - coupon_auto_apply_form_screen_03
+  # 발급 조건·유효기간·발급 알림 칸이 숨고 대상 등급·안내가 보인다
+  - coupon_auto_apply_form_screen_04
+  # 발급 설정 세 칸이 전체 사용 한도·적용 기간·회원별 사용 한도로 읽힌다
+  - coupon_auto_apply_form_screen_05
+  # 대상 등급 선택지는 등급 목록 응답으로 만들고, 비울 때 안내가 비회원 포함으로 읽힌다
+  - coupon_auto_apply_form_screen_06
+  # 등급 정기 지급을 고르면 주기 기본값(매월 1일)이 서고 주기 칸·대상 등급이 보인다
+  - coupon_auto_apply_form_screen_07
+  # 자동 적용 — 대상 등급·조건·판매가 할인 허용을 싣고 유효기간을 비운다(서버가 적용 기간으로 채운다)
+  - coupon_auto_apply_form_screen_08
+  # 등급 정기 지급 — 주기를 싣는다
+  - coupon_auto_apply_form_screen_09
+  # 다운로드 쿠폰 — 숨은 대상 등급·주기는 비워 보내고 조건은 그대로 싣는다
+  - coupon_auto_apply_form_screen_10
+  # 공용 조건 조각을 사용 조건 구역 뒤에 붙인다
+  - coupon_auto_apply_form_screen_11
+  # 체크가 boolean 으로 담기고 기본은 켜짐이다
+  - coupon_auto_apply_form_screen_12
+  # 발급 방식에 자동 적용, 발급 조건에 등급 정기 지급·승급 축하가 있다
+  - coupon_auto_apply_form_screen_13
+  - coupon_auto_apply_form_screen_14
+  # member-grade-evaluate.spec.ts
+  # T1~T3 조건 등급을 만들고 미리보기·실행 뒤 회원 상세 등급 탭을 본다
+  - e2e_member_grade_evaluate_01
+  # auto-apply-coupon.spec.ts
+  # T1~T4 자동 쿠폰을 끄면 금액이 오르고, 새로 열어도 꺼진 채이며, 다시 켜면 돌아온다
+  - e2e_auto_apply_coupon_01
+  # time-sale-checkout.spec.ts
+  # T1~T3 세일 상품을 사면 상세·주문서·주문 상세에 같은 타임세일 할인이 보인다
+  - e2e_time_sale_checkout_01
+  - member_grade_layouts_parse_with_engine
+  - exhibition_discount_card_wired
+  - exhibition_discount_saved
+  - exhibition_discount_drop_confirm  # 저장하면 빠지는 등급 줄·빈 할인은 저장 전 확인 창(N5)
+  - exhibition_discount_drop_confirm_after_save  # 같은 화면에서 다시 저장하면 방금 저장한 값과 비교한다(18차 R18-C1)
+  - admin_statement_print_opens_dialog
+  # adminSettingsPromotionStackPolicy.test.ts
+  # 판매가 할인 중복 정책 라디오(stack·best_one)·읽기 전용 잠금
+  - promotion_stack_policy_screen_01
+  # 정책별 안내 문구·기본 stack 안내
+  - promotion_stack_policy_screen_02
+  # 정책 칸 서버 검증 오류 줄
+  - promotion_stack_policy_screen_03
+  # 기본값 stack·비공개·ko/en 문구 키
+  - promotion_stack_policy_screen_04
+  # productFormGradeFields.test.ts
+  # 폼 초기값 새 칸 3개
+  - product_form_grade_fields_01
+  # 구매 가능 등급 선택지·고르면 visible_locked·비우면 null
+  - product_form_grade_fields_02
+  # 낮은 등급 라디오 묶음 표시 조건·두 라디오
+  - product_form_grade_fields_03
+  # 등급 목록 미수신 안내
+  - product_form_grade_fields_04
+  # 등급할인 제외 체크·문구 키
+  - product_form_grade_fields_05
+  - member_grade_discount_rule_modal
+  - exhibition_discount_type_switch_clears_value
+  # adminListAlignBadgeOrder.test.ts
+  # 등급 표 끌어 놓기 → gradeOrder, [순서 저장] 이 그 순서를 보낸다
+  - list_order_drag_grade_index
+  # 등급 폼 할인 규칙 끌어 놓기 → 원본 규칙 순서(_key·_ri 없이), 저장 대기
+  - list_order_drag_grade_rules
+  # 타임세일 대상 상품 끌어 놓기 → 작업본 상품 순서, 저장 대기
+  - list_order_drag_time_sale_products
+  # 등급 표는 DataGrid 가 아닌 sortable 목록, 줄·칸 items-center, 머리 줄과 같은 칸 너비
+  - list_align_grade_items_center
+  # 손잡이는 수정 권한일 때만, aria-hidden, touch-none
+  - list_align_grade_drag_handle
+  # ↑↓ 단추(키보드 대체) 유지
+  - list_align_grade_arrows_kept
+  # 타임세일 상태 칸 items-start, 칩 sm
+  - badge_time_sale_status_no_stretch
+  # 등급 칩은 목록·현황 모두 md
+  - badge_grade_chip_md
+  # 관리자 레이아웃 전수 — 세로 flex 안 칩은 items-*·w-fit·self-* 로 늘어남을 막는다
+  - badge_flex_col_chip_guard
+  # 추가 진입 init 이 form.rank 를 null 로 덮지 않는다(최고 rank+1)
+  - member_grade_form_rank_survives_init
+  # 변경 대기 표 쪽 링크 pageHrefMergeQuery — per_page·direction·user_uuid 유지
+  - member_grade_pending_page_href_merges_query
+
+test_files:
+  - modules/_bundled/sirsoft-ecommerce/resources/js/__tests__/layouts/adminSettingsPromotionStackPolicy.test.ts
+  - modules/_bundled/sirsoft-ecommerce/resources/js/__tests__/layouts/productFormGradeFields.test.ts
+  - modules/_bundled/sirsoft-ecommerce/resources/js/__tests__/layouts/adminMemberGradeIndex.test.ts
+  - modules/_bundled/sirsoft-ecommerce/resources/js/__tests__/layouts/adminOrderGradeDiscountStatement.test.ts
+  - modules/_bundled/sirsoft-ecommerce/resources/js/__tests__/layouts/adminTimeSaleLayouts.test.ts
+  - modules/_bundled/sirsoft-ecommerce/resources/js/__tests__/lang/discountTypeNaming.test.ts
+  - modules/_bundled/sirsoft-ecommerce/resources/js/__tests__/layouts/couponAutoApplyForm.test.ts
+  - modules/_bundled/sirsoft-ecommerce/tests/Playwright/specs/admin/member-grade-evaluate.spec.ts
+  - modules/_bundled/sirsoft-ecommerce/tests/Playwright/specs/user/auto-apply-coupon.spec.ts
+  - modules/_bundled/sirsoft-ecommerce/tests/Playwright/specs/user/time-sale-checkout.spec.ts
+  - modules/_bundled/sirsoft-ecommerce/resources/js/__tests__/layouts/adminExhibitionDiscount.test.tsx
+  - modules/_bundled/sirsoft-ecommerce/resources/js/handlers/__tests__/printPage.test.ts
+  - modules/_bundled/sirsoft-ecommerce/resources/js/__tests__/layouts/adminListAlignBadgeOrder.test.ts

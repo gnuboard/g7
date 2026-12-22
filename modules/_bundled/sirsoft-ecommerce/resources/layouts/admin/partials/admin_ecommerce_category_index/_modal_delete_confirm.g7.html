@@ -14,7 +14,7 @@
         <p data-if="{{(_global.selectedCategory?.children_count ?? 0) > 0 || (_global.selectedCategory?.products_count ?? 0) > 0}}" class="ecommerce-text-primary ecommerce:text-base">{{$localized(_global.selectedCategory?.name)}}{{$t('sirsoft-ecommerce.admin.category.delete_modal.message_cannot_delete')}}</p>
         <div data-if="{{(_global.selectedCategory?.children_count ?? 0) > 0 || (_global.selectedCategory?.products_count ?? 0) > 0}}" class="ecommerce:bg-yellow-50 ecommerce:dark:bg-yellow-900/20 ecommerce:border ecommerce:border-yellow-200 ecommerce:dark:border-yellow-700 ecommerce:rounded-lg ecommerce:p-4">
           <div class="ecommerce-flex-start ecommerce:gap-3">
-            <div class="ecommerce:flex-shrink-0 ecommerce:mt-0.5">
+            <div class="ecommerce:flex-shrink-0">
               <icon name="exclamation-triangle" class="ecommerce:text-xl ecommerce:text-yellow-700 ecommerce:dark:text-yellow-400"/>
             </div>
             <div class="ecommerce:flex-1">

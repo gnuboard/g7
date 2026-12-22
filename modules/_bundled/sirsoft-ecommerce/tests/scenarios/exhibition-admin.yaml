@@ -63,6 +63,7 @@ axes:
     - admin_list_bulk        # 목록 일괄 바·확인 창(일괄 노출·선택 삭제)
     - admin_section_cards    # 폼 구역 카드(추가·이동·위치·탭·본문·이미지·상품·쿠폰)
     - e2e_create_to_public   # E2E: 등록 → 사용자 목록·상세 노출
+    - zero_max_discount_is_saved_as_unlimited
 
 exclusions:
   - { case: crud, reason: "제외 없음 — 단일 축" }
@@ -86,6 +87,7 @@ effects:
   - exhibition_admin_screens_wired  # 목록·분류 창·폼의 데이터 소스·액션·권한 표시
   - exhibition_section_cards_edited  # 구역 카드 편집이 저장 본문(sections)으로 모임
   - exhibition_created_visible_to_user  # 등록한 기획전이 사용자 화면에 보임
+  - zero_max_discount_is_saved_as_unlimited
 
 validation:
   audit_rule: test-scenario-reverse-mapping

@@ -58,7 +58,7 @@
       <responsive on="portable" class="py-4"/>
       <!-- 운영자 본문 스타일 파일 — 가둔 스타일이 하나라도 있을 때만 주소가 온다. 화면을 떠나거나 주소가 바뀌면 링크를 뗀다 -->
       <scoped-stylesheet data-ref="exhibition_stylesheet" data-if="{{!!exhibition?.data?.stylesheet_url}}" href="{{exhibition?.data?.stylesheet_url}}"/>
-      <!-- 머리 줄 — 목록으로 · 제목 · 상태 뱃지 / 부제 / 기간 · 조회수 -->
+      <!-- 머리 줄 — 목록으로 · 제목 · 상태 뱃지 · 기획전 할인 배지 / 부제 / 기간 · 조회수 -->
       <div data-ref="exhibition_header" class="mb-6">
         <blur-until-loaded sources="exhibition"/>
         <div class="flex items-start gap-2 min-w-0">
@@ -67,6 +67,10 @@
           </a>
           <h1 data-ref="exhibition_title" class="min-w-0 flex-1 text-2xl font-bold text-gray-900 dark:text-white wrap-anywhere">{{exhibition?.data?.title ?? ''}}</h1>
           <span data-if="{{!!exhibition?.data?.status_label}}" data-ref="exhibition_status_badge" class="shrink-0 max-w-32 truncate mt-1.5 px-2 py-0.5 rounded text-xs font-semibold {{exhibition?.data?.is_ended === true ? 'bg-gray-200 text-gray-700 dark:bg-gray-700 dark:text-gray-200' : 'bg-blue-600 text-white dark:bg-blue-500'}}">{{exhibition?.data?.status_label}}</span>
+          <!-- 기획전 할인 배지 — 보는 사람에게 적용되는 할인율의 최댓값(묶음 덮어쓰기 포함). 할인이 꺼졌거나 기간 밖이면 서버가 null 을 줘 그리지 않는다 -->
+          <span data-if="{{Number(exhibition?.data?.discount_badge_rate ?? 0) &gt; 0}}" data-ref="exhibition_discount_badge" class="shrink-0 mt-1.5 px-2 py-0.5 rounded text-xs font-semibold bg-red-600 text-white dark:bg-red-500 whitespace-nowrap">$t:shop.exhibitions.discount_badge|rate={{exhibition?.data?.discount_badge_rate}}</span>
+          <!-- 정액 할인 줄의 최대 1개당 금액 — 율 배지와 따로 보인다 -->
+          <span data-if="{{Number(exhibition?.data?.discount_badge_amount ?? 0) &gt; 0}}" data-ref="exhibition_discount_badge_amount" class="shrink-0 mt-1.5 px-2 py-0.5 rounded text-xs font-semibold bg-red-600 text-white dark:bg-red-500 whitespace-nowrap">$t:shop.exhibitions.discount_badge_amount|amount={{exhibition?.data?.discount_badge_amount_formatted ?? ''}}</span>
         </div>
         <p data-if="{{!!exhibition?.data?.subtitle}}" data-ref="exhibition_subtitle" class="mt-1 text-gray-600 dark:text-gray-400 break-words">{{exhibition?.data?.subtitle}}</p>
         <p data-if="{{exhibition !== undefined &amp;&amp; !!exhibition?.data}}" data-ref="exhibition_meta" class="mt-2 flex flex-wrap items-center gap-x-2 text-sm text-muted">

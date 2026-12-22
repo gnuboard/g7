@@ -40,12 +40,12 @@
       </div>
     </div>
     <!-- === 더보기 버튼 === -->
-    <a href="/board/{{item.slug}}" class="inline-block w-full px-4 py-3 text-center text-sm font-medium text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-colors cursor-pointer border-t border-gray-100 dark:border-gray-700">
+    <a href="/board/{{item.slug}}" class="flex items-center justify-center gap-1 w-full px-4 py-3 text-sm font-medium text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-colors cursor-pointer border-t border-gray-100 dark:border-gray-700">
       <on type="click">
         <navigate/>
       </on>
       <span>$t:common.more</span>
-      <icon name="arrow-right" class="text-base inline-block ml-1"/>
+      <icon name="arrow-right" class="text-base"/>
     </a>
   </div>
 </partial>

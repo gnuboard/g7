@@ -8,12 +8,14 @@ description: |
   PG 승인 뒤에는 쿠폰을 처리하지 않는다(결제 성공 주문은 실패 처리 자체를 건너뛴다).
 
 axes:
-  case: [fail_then_retry, coupon_expired_blocks_retry, legacy_used_by_same_order]
+  case: [fail_then_retry, coupon_expired_blocks_retry, legacy_used_by_same_order, fail_releases_sale_ledger, retry_blocked_when_sale_limit_exhausted]
 
 effects:
   - failed_payment_returns_coupon_and_retry_reuses_it
+  - failed_payment_releases_sale_ledger_and_retry_retakes_it   # 결제 실패가 판매가 할인 원장을 풀고 재결제 복구가 다시 잡는다
   - retry_blocked_when_coupon_unusable
   - retry_allows_legacy_coupon_still_used_by_same_order
+  - retry_blocked_when_sale_limit_exhausted   # 풀린 사이 한도가 소진되면 `discount_limit_exhausted` 로 막고 일반가 재주문 안내
 
 test_files:
   - modules/_bundled/sirsoft-ecommerce/tests/Feature/Contracts/PaymentFailureCouponRetryTest.php

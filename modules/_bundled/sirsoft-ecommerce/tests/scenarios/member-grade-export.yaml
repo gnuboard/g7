@@ -1,0 +1,16 @@
+feature: 회원 등급 현황 내보내기
+
+description: |
+  등급 행 없는 회원이 가입 등급으로 나가고 등급 필터가 맞는지 잰다.
+
+axes:
+  case:
+    - rows_include_rowless_members_as_signup_grade
+    - member_grade_export_requires_assignment_read
+
+effects:
+  - rows_include_rowless_members_as_signup_grade
+  - member_grade_export_requires_assignment_read
+
+test_files:
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/MemberGrade/MemberGradeExportTest.php

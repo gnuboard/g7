@@ -8,6 +8,7 @@ use Modules\Sirsoft\Ecommerce\Http\Resources\Traits\HasMultiCurrencyPrices;
 use Modules\Sirsoft\Ecommerce\Models\Product;
 use Modules\Sirsoft\Ecommerce\Models\ProductOption;
 use Modules\Sirsoft\Ecommerce\Services\ShippingPolicyResolver;
+use Modules\Sirsoft\Ecommerce\Support\SaleDiscountLineLabel;
 
 /**
  * 주문 아이템 기본 리소스 (공통 구조)
@@ -183,5 +184,42 @@ abstract class BaseOrderItemResource extends BaseApiResource
         }
 
         return $resolved;
+    }
+
+    /**
+     * 계산 결과의 판매가 할인 칸(타임세일·기획전·등급 상시할인·합)을 응답 키로 만듭니다.
+     *
+     * @param  array<string, mixed>  $calculation  줄 계산 결과 (ItemCalculation::toArray)
+     * @return array<string, mixed> 판매가 할인 칸과 합계 표시 문자열
+     */
+    protected function formatSaleDiscountInfo(array $calculation): array
+    {
+        $currency = $this->getDefaultCurrencyCode();
+        $result = [];
+        foreach (['timesale_discount_amount', 'exhibition_discount_amount', 'grade_discount_amount', 'sale_discount_amount'] as $field) {
+            $result[$field] = $this->roundToBaseCurrency($calculation[$field] ?? 0);
+        }
+        $result['sale_discount_formatted'] = $this->formatCurrencyPrice($calculation['sale_discount_amount'] ?? 0, $currency);
+        // 어느 할인이 얼마인지 — 줄마다 규칙 이름·등급 이름·금액(기준 통화 + 통화별)
+        $result['sale_discounts'] = $this->formatSaleDiscountLines((array) ($calculation['sale_discounts'] ?? []));
+
+        return $result;
+    }
+
+    /**
+     * 판매가 할인 줄을 화면이 그대로 쓰는 값으로 만듭니다.
+     *
+     * @param  array<int, array<string, mixed>>  $lines  계산 결과의 할인 줄 (sale_discounts)
+     * @return array<int, array{kind: string, label: string, grade_label: string|null, grade_badge: array<string, mixed>|null, amount: int|float, amount_formatted: string, multi_currency_amount: array<string, mixed>}> 표시용 할인 줄
+     */
+    protected function formatSaleDiscountLines(array $lines): array
+    {
+        return array_map(fn (array $line) => [
+            'kind' => (string) ($line['kind'] ?? ''),
+            ...SaleDiscountLineLabel::of($line),
+            'amount' => $this->roundToBaseCurrency($line['amount'] ?? 0),
+            'amount_formatted' => $this->formatCurrencyPrice($line['amount'] ?? 0, $this->getDefaultCurrencyCode()),
+            'multi_currency_amount' => $this->buildMultiCurrencyPrices($line['amount'] ?? 0),
+        ], array_values(array_filter($lines, 'is_array')));
     }
 }

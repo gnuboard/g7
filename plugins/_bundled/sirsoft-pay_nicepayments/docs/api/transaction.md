@@ -100,7 +100,7 @@ HTTP/1.1 200
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 관리자가 아니거나 요구 권한(`sirsoft-ecommerce.orders.read`)이 없는 경우. 권한을 「본인만」 또는 「소유역할」 범위로 받은 관리자가 범위 밖 주문의 거래번호나 이 사이트 주문에 없는 거래번호를 보낸 경우 `auth.scope_denied` |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지). 결제대행사를 부르지 않는다 |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지). 결제대행사를 부르지 않는다 |
 | 502 | Bad Gateway | 결제대행사 조회 호출이 실패한 경우 (`message` 는 `common.failed`, 원인은 서버 로그에만 남는다) |
 
 <!-- @generated:end -->

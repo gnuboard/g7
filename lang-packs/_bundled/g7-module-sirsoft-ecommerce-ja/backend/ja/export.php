@@ -37,6 +37,11 @@ return [
             'member_type' => '会員区分',
             'member_uuid' => '会員UUID',
             'desired_delivery_date' => 'お届け希望日',
+            'total_timesale_discount_amount' => 'タイムセール割引合計',
+            'total_exhibition_discount_amount' => '特集割引合計',
+            'total_grade_discount_amount' => 'ランク割引合計',
+            'total_sale_discount_amount' => '販売価格割引合計',
+            'total_grade_shipping_discount_amount' => 'ランク配送料割引',
         ],
         'order_address' => [
             'orderer_name' => '注文者名',
@@ -167,6 +172,12 @@ return [
             'subtotal_volume' => '容積小計（cm³）',
             'confirmed_at' => '商品購入確定日時',
             'delivered_at' => '商品配送完了日時',
+            'timesale_discount_amount' => 'タイムセール割引',
+            'exhibition_discount_amount' => '特集割引',
+            'grade_discount_amount' => 'ランク割引',
+            'sale_discount_amount' => '販売価格割引小計',
+            'subtotal_zero_rated_amount' => 'ゼロ税率小計',
+            'confirm_source' => '購入確定の経路',
         ],
         'option' => [
             'product_code' => '商品コード',
@@ -190,6 +201,10 @@ return [
             'is_phone_inquiry' => '電話問い合わせ商品',
             'seller_email' => '販売者メール',
             'admin_memo' => 'ショップメモ',
+            'view_count' => '閲覧数',
+            'use_default_common_info' => '基本共通情報を使用',
+            'exclude_grade_discount' => 'ランク割引の対象外',
+            'grade_restriction_mode' => 'ランク限定方式',
         ],
         'product_option' => [
             'id' => 'オプションID',
@@ -259,6 +274,22 @@ return [
             'pg_provider' => 'PG',
             'transaction_id' => '取引番号',
         ],
+        'user_grade' => [
+            'locked' => 'ランク固定',
+            'locked_until' => '固定終了日',
+            'assigned_at' => 'ランク変更日',
+            'last_promoted_at' => '最終昇格日',
+            'evaluated_at' => '最終算定日',
+        ],
+        'member_grade' => [
+            'member_uuid' => '会員ID',
+            'member_name' => '名前',
+            'member_email' => 'メール',
+            'grade_name' => 'ランク',
+            'purchase_amount' => '集計金額',
+            'order_count' => '集計注文数',
+            'last_confirmed_at' => '最終購入確定日',
+        ],
     ],
     'screen' => [
         'orders' => [
@@ -316,6 +347,13 @@ return [
             'mileage' => 'マイレージ',
             'admin_memo' => '管理メモ',
         ],
+        'member_grades' => [
+            'member' => '会員',
+            'grade' => 'ランク',
+            'lock' => '固定',
+            'metrics' => '集計',
+            'changed' => 'ランク変更日',
+        ],
     ],
     'row_units' => [
         'order' => '注文1件当たり1行',
@@ -324,6 +362,7 @@ return [
         'option' => 'オプション1個当たり1行',
         'transaction' => '取引1件当たり1行',
         'personal_payment' => '個人決済1件 = 1行',
+        'member' => '会員1人につき1行',
     ],
     'date_types' => [
         'products' => [

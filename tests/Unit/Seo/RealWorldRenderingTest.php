@@ -1084,4 +1084,29 @@ class RealWorldRenderingTest extends TestCase
 
         $this->assertStringContainsString('<select', $html);
     }
+
+    /**
+     * 상품 카드는 검색봇에게도 판매가 할인 뒤 값을 보인다 — 할인 중이면 판매가에 취소선, 할인이 없거나 할인 값이 없는 응답이면 판매가만.
+     *
+     * @effects product_card_shows_sale_price_to_bots
+     *
+     * @return void 반환값 없음
+     */
+    public function test_product_card_shows_sale_price(): void
+    {
+        $card = fn (array $extra): string => $this->render(
+            [['type' => 'composite', 'name' => 'ProductCard', 'props' => ['product' => '{{product}}']]],
+            ['product' => ['id' => 5, 'name' => '양말', 'selling_price_formatted' => '20,000원'] + $extra],
+        );
+
+        $onSale = $card(['sale_price_formatted' => '16,000원', 'sale_discount_amount' => 4000]);
+        $this->assertStringContainsString('<span>16,000원</span>', $onSale);
+        $this->assertStringContainsString('<del>20,000원</del>', $onSale);
+
+        foreach ([['sale_price_formatted' => '20,000원', 'sale_discount_amount' => 0], []] as $plain) {
+            $html = $card($plain);
+            $this->assertStringContainsString('<span>20,000원</span>', $html);
+            $this->assertStringNotContainsString('<del>', $html);
+        }
+    }
 }

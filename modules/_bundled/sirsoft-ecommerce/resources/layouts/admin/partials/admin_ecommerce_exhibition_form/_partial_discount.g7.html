@@ -1,0 +1,196 @@
+<!-- 기획전 폼 — 기획전 할인 카드. 이 기획전의 상품 묶음 구역에 든 상품에 판매가 할인을 건다.
+  폼 값: `_local.form.discount` = {is_active, rate_map, type_map, max_map, period_mode, starts_at, ends_at, exclusive, coupon_blocked, rounding_unit, rounding_method}.
+  `rate_map`·`type_map`·`max_map` 은 등급별 할인 표의 화면용 모양이다 — 열쇠 `base` 가 「기본」 줄(비회원·표에 비운 등급), 나머지 열쇠는
+  등급 id 문자열. 줄마다 방식(율 `rate` · 1개당 정액 `fixed`)·값·최대 할인액(주문 한 건 상한, 비우면 무제한)을 따로 정한다.
+  저장 때 [저장] 이 API 모양 `rates: [{grade_id: null|int, discount_type, rate|amount, max_discount_amount}]` 로 바꾸고 값을 비운 줄은 싣지
+  않는다(비운 등급은 기본 줄을 따른다).
+  끝자리는 기준통화 한 줄만 고른다 — 저장 때 `rounding: {기준통화: {unit, method}}` 로 싣고, 단위를 비우면 쇼핑몰 기준 반올림을 따른다.
+  공통 조건(대상·제외·시기·주문)은 이 카드 바로 아래에 레이아웃이 include 하는 공용 조각(카드 셋)이 `_local.form.conditions` 를
+  고치고, 저장 때 `discount.conditions` 로 옮겨 싣는다(조각이 자기 카드를 그리므로 이 카드 안에 넣지 않는다).
+  편집 권한(`exhibitions.discount`)이 없으면 카드 전체가 읽기 전용이고 저장 본문에 할인 값을 싣지 않는다(`_computed.discountReadOnly`).
+  묶음별 덮어쓰기는 상품 묶음 구역 카드(`_section_products`)에 있다. -->
+<partial description="Exhibition Form - Discount">
+  <div data-ref="exhibition_discount_card" class="ecommerce-admin-card">
+    <div class="ecommerce-flex-between ecommerce:flex-wrap ecommerce:gap-3 ecommerce:mb-4">
+      <h2 class="ecommerce-card-title ecommerce:mb-0">$t:sirsoft-ecommerce.admin.exhibition.discount.title</h2>
+      <toggle data-type="composite" data-ref="exhibition_discount_active_toggle" ariaLabel="$t:sirsoft-ecommerce.admin.exhibition.discount.is_active" label="$t:sirsoft-ecommerce.admin.exhibition.discount.is_active" checked="{{_local.form?.discount?.is_active === true}}" disabled="{{_computed.discountReadOnly}}">
+        <on type="change">
+          <!-- 할인 사용 — 끄면 기본 할인과 묶음별 덮어쓰기가 모두 멈춘다(값은 남는다) -->
+          <set-state target="local" form.discount.is_active="{{$event.target.checked}}" :hasChanges="true"/>
+        </on>
+      </toggle>
+    </div>
+    <div data-ref="exhibition_discount_readonly_notice" data-if="{{_computed.discountReadOnly &amp;&amp; !_computed.isReadOnly}}" class="ecommerce-alert-info ecommerce:mb-4 ecommerce:items-start">
+      <icon name="lock" size="sm" class="ecommerce:flex-shrink-0 ecommerce:mt-0.5"/>
+      <span class="ecommerce:text-sm">$t:sirsoft-ecommerce.admin.exhibition.discount.readonly_notice</span>
+    </div>
+    <p class="ecommerce-text-tertiary ecommerce:mb-4">$t:sirsoft-ecommerce.admin.exhibition.discount.description</p>
+    <div class="ecommerce:space-y-6">
+      <div data-ref="exhibition_discount_rates">
+        <span class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.exhibition.discount.rates</span>
+        <!-- 등급별 할인 표(방식·값·최대 할인액) — 기본 줄 + 등급 줄. 등급 목록을 못 받으면(권한 없음) 기본 줄만 보인다 -->
+        <div class="ecommerce:overflow-x-auto ecommerce:rounded-lg ecommerce:border ecommerce:border-gray-200 ecommerce:dark:border-gray-700">
+          <responsive on="mobile" class="ecommerce:w-full"/>
+          <table class="ecommerce:w-full ecommerce:text-sm">
+            <responsive on="mobile" class-merge="ecommerce-table-cards"/>
+            <thead class="ecommerce:bg-gray-50 ecommerce:dark:bg-gray-700/50">
+              <tr>
+                <th class="ecommerce:px-3 ecommerce:py-2 ecommerce:text-left ecommerce:font-medium ecommerce-text-label">$t:sirsoft-ecommerce.admin.exhibition.discount.grade</th>
+                <th class="ecommerce:px-3 ecommerce:py-2 ecommerce:text-left ecommerce:font-medium ecommerce-text-label">$t:sirsoft-ecommerce.admin.exhibition.discount.type</th>
+                <th class="ecommerce:px-3 ecommerce:py-2 ecommerce:text-left ecommerce:font-medium ecommerce-text-label">$t:sirsoft-ecommerce.admin.exhibition.discount.value</th>
+                <th class="ecommerce:px-3 ecommerce:py-2 ecommerce:text-left ecommerce:font-medium ecommerce-text-label">$t:sirsoft-ecommerce.admin.exhibition.discount.max_discount_amount</th>
+              </tr>
+            </thead>
+            <tbody class="ecommerce:divide-y ecommerce:divide-gray-200 ecommerce:dark:divide-gray-700">
+              <tr data-ref="exhibition_discount_rate_base">
+                <td data-label="$t:sirsoft-ecommerce.admin.exhibition.discount.grade" class="ecommerce:px-3 ecommerce:py-2 ecommerce-text-primary">
+                  <span class="ecommerce:block ecommerce:font-medium">$t:sirsoft-ecommerce.admin.exhibition.discount.base_row</span>
+                  <span class="ecommerce:block ecommerce:text-xs ecommerce-text-muted">$t:sirsoft-ecommerce.admin.exhibition.discount.base_row_hint</span>
+                </td>
+                <td data-label="$t:sirsoft-ecommerce.admin.exhibition.discount.type" class="ecommerce:px-3 ecommerce:py-2">
+                  <select data-ref="exhibition_discount_type_base" :autoBinding="false" aria-label="{{$t('common.row_cell', { row: $t('sirsoft-ecommerce.admin.exhibition.discount.base_row'), column: $t('sirsoft-ecommerce.admin.exhibition.discount.type') })}}" class="ecommerce:w-32" value="{{(_local.form?.discount?.type_map ?? {})['base'] ?? 'rate'}}" options="{{[{ value: 'rate', label: $t('sirsoft-ecommerce.admin.exhibition.discount.type_rate') }, { value: 'fixed', label: $t('sirsoft-ecommerce.admin.exhibition.discount.type_fixed') }]}}" disabled="{{_computed.discountReadOnly}}">
+                    <on type="change">
+                      <!-- 줄 할인 방식 — 율(%)·1개당 정액. 바꾸면 값 칸을 비운다(10%가 10원으로 뒤바뀌지 않게) -->
+                      <set-state target="local" form.discount.type_map="{{({ ...(_local.form?.discount?.type_map ?? {}), ['base']: $event.target.value })}}" form.discount.rate_map="{{({ ...(_local.form?.discount?.rate_map ?? {}), ['base']: '' })}}" :hasChanges="true"/>
+                    </on>
+                  </select>
+                  <span data-if="{{!!_local.discountRowErrors?.['discount|base|type']}}" class="ecommerce-form-error-xs ecommerce:block ecommerce:mt-1">{{_local.discountRowErrors?.['discount|base|type'] ?? ''}}</span>
+                </td>
+                <td data-label="$t:sirsoft-ecommerce.admin.exhibition.discount.value" class="ecommerce:px-3 ecommerce:py-2">
+                  <div class="ecommerce-flex-center ecommerce:gap-2">
+                    <input data-ref="exhibition_discount_rate_base_input" type="number" :min="0" max="{{(_local.form?.discount?.type_map ?? {}).base === 'fixed' ? undefined : 100}}" step="{{(_local.form?.discount?.type_map ?? {}).base === 'fixed' ? 1 : 0.1}}" :autoBinding="false" aria-label="{{$t('common.row_cell', { row: $t('sirsoft-ecommerce.admin.exhibition.discount.base_row'), column: $t('sirsoft-ecommerce.admin.exhibition.discount.value') })}}" class="ecommerce-input ecommerce:w-28" value="{{(_local.form?.discount?.rate_map ?? {}).base ?? ''}}" disabled="{{_computed.discountReadOnly}}">
+                      <on type="change">
+                        <!-- 기본 줄 할인율 — 비우면 기본 할인이 없다(비회원·표에 비운 등급은 할인 없음) -->
+                        <set-state target="local" form.discount.rate_map="{{({ ...(_local.form?.discount?.rate_map ?? {}), base: $event.target.value })}}" :hasChanges="true"/>
+                      </on>
+                    </input>
+                    <span class="ecommerce-text-muted ecommerce:whitespace-nowrap">{{(_local.form?.discount?.type_map ?? {}).base === 'fixed' ? $t('sirsoft-ecommerce.admin.exhibition.discount.amount_suffix', { currency: _computed.discountBaseCurrency ?? '' }) : '%'}}</span>
+                  </div>
+                  <span data-if="{{!!_local.discountRowErrors?.['discount|base|value']}}" class="ecommerce-form-error-xs ecommerce:block ecommerce:mt-1">{{_local.discountRowErrors?.['discount|base|value'] ?? ''}}</span>
+                </td>
+                <td data-label="$t:sirsoft-ecommerce.admin.exhibition.discount.max_discount_amount" class="ecommerce:px-3 ecommerce:py-2">
+                  <input data-ref="exhibition_discount_max_base" type="number" :min="0" :autoBinding="false" aria-label="{{$t('common.row_cell', { row: $t('sirsoft-ecommerce.admin.exhibition.discount.base_row'), column: $t('sirsoft-ecommerce.admin.exhibition.discount.max_discount_amount') })}}" placeholder="$t:sirsoft-ecommerce.admin.exhibition.discount.unlimited" class="ecommerce-input ecommerce:w-32" value="{{(_local.form?.discount?.max_map ?? {})['base'] ?? ''}}" disabled="{{_computed.discountReadOnly}}">
+                    <on type="change">
+                      <!-- 줄 최대 할인액 — 율·정액 공통, 비우면 무제한(주문 한 건 상한) -->
+                      <set-state target="local" form.discount.max_map="{{({ ...(_local.form?.discount?.max_map ?? {}), ['base']: $event.target.value })}}" :hasChanges="true"/>
+                    </on>
+                  </input>
+                  <span data-if="{{!!_local.discountRowErrors?.['discount|base|max']}}" class="ecommerce-form-error-xs ecommerce:block ecommerce:mt-1">{{_local.discountRowErrors?.['discount|base|max'] ?? ''}}</span>
+                </td>
+              </tr>
+              <tr data-each="grade in {{memberGrades?.data?.data ?? []}}">
+                <td data-label="$t:sirsoft-ecommerce.admin.exhibition.discount.grade" class="ecommerce:px-3 ecommerce:py-2 ecommerce-text-primary">
+                  <span class="ecommerce:flex ecommerce:items-center ecommerce:gap-1.5">
+                    <grade-emblem data-type="composite" name="{{grade.localized_name ?? $localized(grade.name)}}" color="{{grade.badge_color}}" iconSpec="{{grade.badge_icon}}" size="sm"/>
+                    <span class="ecommerce:min-w-0">{{grade.localized_name ?? $localized(grade.name)}}</span>
+                  </span>
+                  <span data-if="{{!!_local.discountRowErrors?.['discount|' + String(grade.id) + '|grade']}}" class="ecommerce-form-error-xs ecommerce:block ecommerce:mt-1">{{_local.discountRowErrors?.['discount|' + String(grade.id) + '|grade'] ?? ''}}</span>
+                </td>
+                <td data-label="$t:sirsoft-ecommerce.admin.exhibition.discount.type" class="ecommerce:px-3 ecommerce:py-2">
+                  <select data-ref="exhibition_discount_type_grade_{{grade.id}}" :autoBinding="false" aria-label="{{$t('common.row_cell', { row: grade.localized_name ?? $localized(grade.name), column: $t('sirsoft-ecommerce.admin.exhibition.discount.type') })}}" class="ecommerce:w-32" value="{{(_local.form?.discount?.type_map ?? {})[String(grade.id)] ?? 'rate'}}" options="{{[{ value: 'rate', label: $t('sirsoft-ecommerce.admin.exhibition.discount.type_rate') }, { value: 'fixed', label: $t('sirsoft-ecommerce.admin.exhibition.discount.type_fixed') }]}}" disabled="{{_computed.discountReadOnly}}">
+                    <on type="change">
+                      <!-- 줄 할인 방식 — 율(%)·1개당 정액. 바꾸면 값 칸을 비운다(10%가 10원으로 뒤바뀌지 않게) -->
+                      <set-state target="local" form.discount.type_map="{{({ ...(_local.form?.discount?.type_map ?? {}), [String(grade.id)]: $event.target.value })}}" form.discount.rate_map="{{({ ...(_local.form?.discount?.rate_map ?? {}), [String(grade.id)]: '' })}}" :hasChanges="true"/>
+                    </on>
+                  </select>
+                  <span data-if="{{!!_local.discountRowErrors?.['discount|' + String(grade.id) + '|type']}}" class="ecommerce-form-error-xs ecommerce:block ecommerce:mt-1">{{_local.discountRowErrors?.['discount|' + String(grade.id) + '|type'] ?? ''}}</span>
+                </td>
+                <td data-label="$t:sirsoft-ecommerce.admin.exhibition.discount.value" class="ecommerce:px-3 ecommerce:py-2">
+                  <div class="ecommerce-flex-center ecommerce:gap-2">
+                    <input data-ref="exhibition_discount_rate_grade_input_{{grade.id}}" type="number" :min="0" max="{{(_local.form?.discount?.type_map ?? {})[String(grade.id)] === 'fixed' ? undefined : 100}}" step="{{(_local.form?.discount?.type_map ?? {})[String(grade.id)] === 'fixed' ? 1 : 0.1}}" :autoBinding="false" aria-label="{{$t('common.row_cell', { row: grade.localized_name ?? $localized(grade.name), column: $t('sirsoft-ecommerce.admin.exhibition.discount.value') })}}" placeholder="{{((_local.form?.discount?.type_map ?? {})[String(grade.id)] ?? 'rate') === ((_local.form?.discount?.type_map ?? {}).base ?? 'rate') ? ((_local.form?.discount?.rate_map ?? {}).base ?? '') : ''}}" class="ecommerce-input ecommerce:w-28" value="{{(_local.form?.discount?.rate_map ?? {})[String(grade.id)] ?? ''}}" disabled="{{_computed.discountReadOnly}}">
+                      <on type="change">
+                        <!-- 등급 줄 할인율 — 비우면 기본 줄을 따른다 -->
+                        <set-state target="local" form.discount.rate_map="{{({ ...(_local.form?.discount?.rate_map ?? {}), [String(grade.id)]: $event.target.value })}}" :hasChanges="true"/>
+                      </on>
+                    </input>
+                    <span class="ecommerce-text-muted ecommerce:whitespace-nowrap">{{(_local.form?.discount?.type_map ?? {})[String(grade.id)] === 'fixed' ? $t('sirsoft-ecommerce.admin.exhibition.discount.amount_suffix', { currency: _computed.discountBaseCurrency ?? '' }) : '%'}}</span>
+                  </div>
+                  <span data-if="{{!!_local.discountRowErrors?.['discount|' + String(grade.id) + '|value']}}" class="ecommerce-form-error-xs ecommerce:block ecommerce:mt-1">{{_local.discountRowErrors?.['discount|' + String(grade.id) + '|value'] ?? ''}}</span>
+                </td>
+                <td data-label="$t:sirsoft-ecommerce.admin.exhibition.discount.max_discount_amount" class="ecommerce:px-3 ecommerce:py-2">
+                  <input data-ref="exhibition_discount_max_grade_{{grade.id}}" type="number" :min="0" :autoBinding="false" aria-label="{{$t('common.row_cell', { row: grade.localized_name ?? $localized(grade.name), column: $t('sirsoft-ecommerce.admin.exhibition.discount.max_discount_amount') })}}" placeholder="$t:sirsoft-ecommerce.admin.exhibition.discount.unlimited" class="ecommerce-input ecommerce:w-32" value="{{(_local.form?.discount?.max_map ?? {})[String(grade.id)] ?? ''}}" disabled="{{_computed.discountReadOnly}}">
+                    <on type="change">
+                      <!-- 줄 최대 할인액 — 율·정액 공통, 비우면 무제한(주문 한 건 상한) -->
+                      <set-state target="local" form.discount.max_map="{{({ ...(_local.form?.discount?.max_map ?? {}), [String(grade.id)]: $event.target.value })}}" :hasChanges="true"/>
+                    </on>
+                  </input>
+                  <span data-if="{{!!_local.discountRowErrors?.['discount|' + String(grade.id) + '|max']}}" class="ecommerce-form-error-xs ecommerce:block ecommerce:mt-1">{{_local.discountRowErrors?.['discount|' + String(grade.id) + '|max'] ?? ''}}</span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <span data-if="{{_local.errors?.['discount.rates']}}" class="ecommerce-form-error-xs">{{_local.errors?.['discount.rates']?.[0] ?? ''}}</span>
+        <span class="ecommerce:block ecommerce-text-tertiary ecommerce:mt-1">$t:sirsoft-ecommerce.admin.exhibition.discount.rates_hint</span>
+      </div>
+      <div data-ref="exhibition_discount_period">
+        <span class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.exhibition.discount.period</span>
+        <radio-group data-type="composite" name="exhibition_discount_period_mode" :autoBinding="false" :inline="true" value="{{_local.form?.discount?.period_mode ?? 'follow'}}" disabled="{{_computed.discountReadOnly}}">
+          <responsive on="mobile" :inline="false"/>
+          <prop name="options">
+            <item label="$t:sirsoft-ecommerce.admin.exhibition.discount.period_follow" value="follow"/>
+            <item label="$t:sirsoft-ecommerce.admin.exhibition.discount.period_custom" value="custom"/>
+          </prop>
+          <on type="change">
+            <!-- 할인 기간 — 기획전 기간을 따르거나 따로 정한다 -->
+            <set-state target="local" form.discount.period_mode="{{$event.target.value}}" :hasChanges="true"/>
+          </on>
+        </radio-group>
+        <div data-if="{{_local.form?.discount?.period_mode === 'custom'}}" class="ecommerce:flex ecommerce:flex-col ecommerce:gap-2 ecommerce:mt-2">
+          <responsive on="640-" class="ecommerce:flex ecommerce:flex-row ecommerce:items-center ecommerce:gap-2 ecommerce:mt-2"/>
+          <input type="datetime-local" :autoBinding="false" aria-label="$t:sirsoft-ecommerce.admin.exhibition.discount.starts_at" class="ecommerce-input ecommerce:flex-1" value="{{_local.form?.discount?.starts_at ?? ''}}" disabled="{{_computed.discountReadOnly}}">
+            <on type="change">
+              <!-- 할인 시작 일시 -->
+              <set-state target="local" form.discount.starts_at="{{$event.target.value}}" :hasChanges="true"/>
+            </on>
+          </input>
+          <span class="ecommerce-text-muted">~</span>
+          <input type="datetime-local" :autoBinding="false" aria-label="$t:sirsoft-ecommerce.admin.exhibition.discount.ends_at" class="{{_local.errors?.['discount.ends_at'] ? 'ecommerce-input ecommerce-input-error ecommerce:flex-1' : 'ecommerce-input ecommerce:flex-1'}}" value="{{_local.form?.discount?.ends_at ?? ''}}" disabled="{{_computed.discountReadOnly}}">
+            <on type="change">
+              <!-- 할인 종료 일시 -->
+              <set-state target="local" form.discount.ends_at="{{$event.target.value}}" :hasChanges="true"/>
+            </on>
+          </input>
+        </div>
+        <span data-if="{{_local.errors?.['discount.starts_at'] || _local.errors?.['discount.ends_at']}}" class="ecommerce-form-error-xs">{{_local.errors?.['discount.ends_at']?.[0] ?? _local.errors?.['discount.starts_at']?.[0] ?? ''}}</span>
+      </div>
+      <div data-ref="exhibition_discount_options" class="ecommerce:space-y-3">
+        <span class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.exhibition.discount.options</span>
+        <label class="ecommerce-flex-center ecommerce:gap-2 ecommerce:text-sm ecommerce-text-primary">
+          <input data-ref="exhibition_discount_exclusive_checkbox" type="checkbox" :autoBinding="false" class="ecommerce-checkbox" checked="{{_local.form?.discount?.exclusive !== false}}" disabled="{{_computed.discountReadOnly}}">
+            <on type="change">
+              <!-- 중복 적용 불가 — 켜면 타임세일과 겹칠 때 큰 할인 하나만 받는다(기본 켬) -->
+              <set-state target="local" form.discount.exclusive="{{$event.target.checked}}" :hasChanges="true"/>
+            </on>
+          </input>
+          <span>$t:sirsoft-ecommerce.admin.exhibition.discount.exclusive</span>
+        </label>
+        <span class="ecommerce:block ecommerce-text-tertiary">$t:sirsoft-ecommerce.admin.exhibition.discount.exclusive_hint</span>
+        <label class="ecommerce-flex-center ecommerce:gap-2 ecommerce:text-sm ecommerce-text-primary">
+          <input data-ref="exhibition_discount_coupon_blocked_checkbox" type="checkbox" :autoBinding="false" class="ecommerce-checkbox" checked="{{_local.form?.discount?.coupon_blocked === true}}" disabled="{{_computed.discountReadOnly}}">
+            <on type="change">
+              <!-- 쿠폰 사용 불가 — 켜면 이 할인을 받은 상품에는 상품·주문 쿠폰을 쓸 수 없다 -->
+              <set-state target="local" form.discount.coupon_blocked="{{$event.target.checked}}" :hasChanges="true"/>
+            </on>
+          </input>
+          <span>$t:sirsoft-ecommerce.admin.exhibition.discount.coupon_blocked</span>
+        </label>
+        <div class="ecommerce:flex ecommerce:flex-wrap ecommerce:items-center ecommerce:gap-2">
+          <span class="ecommerce-text-body">$t:sirsoft-ecommerce.admin.exhibition.discount.rounding|currency={{_computed.discountBaseCurrency}}</span>
+          <select data-ref="exhibition_discount_rounding_unit" :autoBinding="false" aria-label="$t:sirsoft-ecommerce.admin.exhibition.discount.rounding_unit" class="ecommerce:w-40" value="{{_local.form?.discount?.rounding_unit ?? ''}}" disabled="{{_computed.discountReadOnly}}" options="{{[{ value: '', label: $t('sirsoft-ecommerce.admin.exhibition.discount.rounding_default') }, ...['0.01', '0.1', '1', '10', '100', '1000'].map(u =&gt; ({ value: u, label: u }))]}}">
+            <on type="change">
+              <!-- 끝자리 단위 — 비우면 쇼핑몰 기준통화 반올림 규칙을 따른다 -->
+              <set-state target="local" form.discount.rounding_unit="{{$event.target.value}}" :hasChanges="true"/>
+            </on>
+          </select>
+          <select data-if="{{!!_local.form?.discount?.rounding_unit}}" :autoBinding="false" aria-label="$t:sirsoft-ecommerce.admin.exhibition.discount.rounding_method" class="ecommerce:w-32" value="{{_local.form?.discount?.rounding_method ?? 'floor'}}" disabled="{{_computed.discountReadOnly}}" options="{{[{ value: 'floor', label: $t('sirsoft-ecommerce.admin.exhibition.discount.rounding_floor') }, { value: 'round', label: $t('sirsoft-ecommerce.admin.exhibition.discount.rounding_round') }, { value: 'ceil', label: $t('sirsoft-ecommerce.admin.exhibition.discount.rounding_ceil') }]}}">
+            <on type="change">
+              <!-- 끝자리 방식 — 내림·반올림·올림 -->
+              <set-state target="local" form.discount.rounding_method="{{$event.target.value}}" :hasChanges="true"/>
+            </on>
+          </select>
+        </div>
+      </div>
+    </div>
+  </div>
+</partial>

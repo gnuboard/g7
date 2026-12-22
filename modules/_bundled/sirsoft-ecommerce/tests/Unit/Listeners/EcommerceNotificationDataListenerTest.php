@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Sirsoft\Ecommerce\Tests\Unit\Listeners;
 
+use App\Models\NotificationTemplate;
 use App\Models\User;
 use App\Notifications\GenericNotification;
 use App\Support\AssetUrl;
@@ -700,5 +701,39 @@ class EcommerceNotificationDataListenerTest extends ModuleTestCase
         }
 
         $this->assertSame('https://example.com/g7/mypage/orders/ORD-SUBPATH-1', $result['data']['order_url']);
+    }
+
+    /**
+     * 판매가 할인을 받은 주문의 알림에 할인 금액과 결제 금액 뒤 안내가 받는 사람 언어로 실리고, 할인이 없으면 빈 값이라 메일에 빈 줄이나 0원이 남지 않는다.
+     *
+     * @effects order_notification_sale_discount_note
+     *
+     * @return void 반환값 없음
+     */
+    public function test_order_notifications_carry_sale_discount_note(): void
+    {
+        $definitions = collect((new Module)->getNotificationDefinitions())->keyBy('type');
+        $render = function (string $type, float $discount, string $locale) use ($definitions): string {
+            $order = $this->makeMemberOrder('홍길동', 'ORD-SALE-1');
+            $order->total_sale_discount_amount = $discount;
+            $data = $this->listener->extractData($this->emptyDefault(), $type, [$order])['data'];
+            $mail = collect($definitions[$type]['templates'])->firstWhere('channel', 'mail');
+
+            return (new NotificationTemplate(['subject' => $mail['subject'], 'body' => $mail['body']]))->replaceVariables($data, $locale, true)['body'];
+        };
+
+        foreach (['order_confirmed', 'order_completed', 'new_order_admin', 'order_confirmed_admin', 'order_completed_admin'] as $type) {
+            $this->assertContains('sale_discount_amount', array_column($definitions[$type]['variables'], 'key'), $type);
+            $this->assertStringContainsString('1,000원 (판매가 할인 12,000원 적용)</p>', $render($type, 12000, 'ko'), $type);
+            $this->assertStringContainsString('1,000원 (includes 12,000원 sale discount)</p>', $render($type, 12000, 'en'), $type);
+            $plain = $render($type, 0, 'ko');
+            $this->assertStringContainsString('1,000원</p>', $plain, $type);
+            $this->assertStringNotContainsString('판매가 할인', $plain, $type);
+            $this->assertStringNotContainsString('sale_discount', $plain, $type);
+        }
+
+        $pending = $definitions['order_pending_deposit'];
+        $this->assertContains('sale_discount_note', array_column($pending['variables'], 'key'));
+        $this->assertStringContainsString('{deposit_amount}{sale_discount_note}</p>', collect($pending['templates'])->firstWhere('channel', 'mail')['body']['ko']);
     }
 }

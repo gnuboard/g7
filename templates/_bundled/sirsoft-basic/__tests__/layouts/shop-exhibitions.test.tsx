@@ -138,6 +138,14 @@ describe('기획전 목록 (shop/exhibitions)', () => {
   });
 
   // @scenario case=exhibition_list
+  // @effects exhibition_card_shows_sale_price
+  it('대표 상품 가격 — 할인 후 가격을 보이고, 값이 없는 옛 응답이면 판매가를 보인다', () => {
+    const price = collect(byId(card, 'exhibition_card_preview_{{card.id}}'), (n) => typeof n.text === 'string' && n.text.includes('sale_price_formatted'))[0];
+    expect(resolve(price.text, { previewProduct: { ...product(1), sale_price_formatted: '800원' } })).toBe('800원');
+    expect(resolve(price.text, { previewProduct: product(1) })).toBe('1000원');
+  });
+
+  // @scenario case=exhibition_list
   // @effects exhibition_list_empty_state
   it('빈 상태 문구는 받은 뒤 카드가 없을 때만 보인다', () => {
     const empty = byId(listPage, 'exhibition_list_empty');
@@ -396,7 +404,7 @@ describe('기획전 상세 (shop/exhibition) — 구역 칸 렌더', () => {
       sections: [
         { id: 11, type: 'content', html: '<p class="gx-hero">본문</p>', scope_class: 'gxs-ab12cd' },
         { id: 12, type: 'coupons', coupons: [coupon(1)] },
-        { id: 13, type: 'products', title: 'BEST', initial_count: 2, products_count: 4, has_more: true, products: [product(1), product(2)] },
+        { id: 13, type: 'products', title: 'BEST', initial_count: 2, products_count: 4, has_more: true, products: [product(1), product(2)], discount_rate: 15 },
         { id: 14, type: 'image', image_pc_url: '/pc.png', image_mobile_url: '/m.png', link_url: '/shop/products', link_new_window: false },
         { id: 15, type: 'products', title: '', initial_count: 10, products_count: 1, has_more: false, products: [product(3)] },
       ],
@@ -414,6 +422,10 @@ describe('기획전 상세 (shop/exhibition) — 구역 칸 렌더', () => {
     // 제목 있는 묶음만 제목 줄
     expect(document.getElementById('exhibition_products_title_13')?.textContent).toBe('BEST');
     expect(document.getElementById('exhibition_products_title_15')).toBeNull();
+    // 그 묶음 할인 안내(V17) — 할인율이 있는 묶음만
+    expect(document.getElementById('exhibition_products_discount_13')?.textContent).toBe('shop.exhibitions.section_discount');
+    expect(JSON.stringify(productsSection)).toContain('$t:shop.exhibitions.section_discount|rate={{section.discount_rate}}');
+    expect(document.getElementById('exhibition_products_discount_15')).toBeNull();
     // 이미지 구역 링크
     expect(document.getElementById('exhibition_image_link_14')?.getAttribute('href')).toBe('/shop/products');
     // 「더보기」는 남은 상품이 있는 묶음에만

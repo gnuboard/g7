@@ -1,0 +1,718 @@
+{
+    "comment": "타임세일 등록·수정 (운영자) — `route.id` 유무 하나로 등록/수정을 겸한다. 카드는 기본 정보 · 상품 ·\n  등급 추가 할인 · 수량·한도 · 공통 조건(공용 조각) · 기타 순서이고 모두 `_local.form` 하나를 나눠 쓴다.\n  폼 값: name·description·badge_text(다국어), starts_at·ends_at(datetime-local, 사이트 시간대 표기), is_visible, discount_type(price|rate|fixed —\n  기본 방식, 줄 방식을 고르지 않은 상품이 따름, fixed 는 1개당 정액), products = [{product_id, discount_type(줄 방식 price|rate|fixed, null = 기본 방식 —\n  상품별 할인 방식), name, product_code, thumbnail_url, selling_price, sale_price, discount_rate,\n  discount_amount, max_discount_amount, quota}](배열 순서 = 정렬 순서), grade_rates = [{grade_id, discount_type(rate|fixed), rate|amount,\n  max_discount_amount}](기본 할인 뒤에 「추가로」 얹는 등급별 율·1개당 정액, 4-F-2· 정액 할인 추가), conditions(공용 조각),\n  exclusive, coupon_blocked, quota_mode(none|limited), sold_out_action(end_sale|regular_price), per_user_limit, allow_guest, notify_enabled,\n  rounding({기준통화: {unit, method}} 또는 null). 저장 본문은 [저장] 이 API 모양으로 다시 짠다(줄 방식(없으면 기본 방식)에 맞지 않는 칸은 null).\n  등록 진입은 같은 레이아웃의 수정 화면에서 넘어와도 직전 값이 남지 않게 `form: null` 로 먼저 비운다. 목록의 [복사] 는\n  `?copy={id}` 로 들어와 원본을 받아 기간만 비운 채 채운다(V1). 상품은 공용 「상품 찾기」 창으로 담는다.\n  기간이 겹치는 다른 세일에 든 상품이 있으면 서버가 422(time_sale_overlap)로 막고, 그 문구를 오류 상자와 안내로 보인다.",
+    "version": "1.0.0",
+    "layout_name": "admin_ecommerce_time_sale_form",
+    "extends": "_admin_base",
+    "meta": {
+        "leave_guard": "{{_local.hasChanges === true}}",
+        "title": "{{route.id ? '$t:sirsoft-ecommerce.admin.time_sale.form.title_edit' : '$t:sirsoft-ecommerce.admin.time_sale.form.title_create'}}"
+    },
+    "data_sources": [
+        {
+            "id": "timeSale",
+            "label_key": "$t:sirsoft-ecommerce.editor.data_source.timeSale",
+            "type": "api",
+            "endpoint": "/api/modules/sirsoft-ecommerce/admin/time-sales/{{route.id}}",
+            "method": "GET",
+            "if": "{{!!route.id}}",
+            "refetchOnMount": true,
+            "auto_fetch": true,
+            "auth_required": true,
+            "loading_strategy": "blocking",
+            "initLocal": {
+                "_merge": "replace",
+                "form": "{{({ name: data.name ?? {}, description: data.description ?? {}, badge_text: data.badge_text ?? {}, starts_at: String(data.starts_at_display ?? '').replace(' ', 'T').slice(0, 16), ends_at: String(data.ends_at_display ?? '').replace(' ', 'T').slice(0, 16), is_visible: data.is_visible !== false, discount_type: data.discount_type ?? 'price', grade_rates: (data.grade_rates ?? []).map(g => (g.discount_type === 'fixed' ? { grade_id: Number(g.grade_id), discount_type: 'fixed', amount: Number(g.amount ?? 0), max_discount_amount: Number(g.max_discount_amount) > 0 ? Number(g.max_discount_amount) : null } : { grade_id: Number(g.grade_id), discount_type: 'rate', rate: Number(g.rate ?? 0), max_discount_amount: Number(g.max_discount_amount) > 0 ? Number(g.max_discount_amount) : null })), conditions: data.conditions ?? null, exclusive: data.exclusive !== false, coupon_blocked: data.coupon_blocked === true, quota_mode: data.quota_mode ?? 'none', sold_out_action: data.sold_out_action ?? 'end_sale', per_user_limit: data.per_user_limit ?? null, allow_guest: data.allow_guest !== false, notify_enabled: data.notify_enabled === true, rounding: data.rounding ?? null, products: (data.products ?? []).map(p => ({ product_id: p.product_id, discount_type: p.discount_type ?? null, name: p.name, product_code: p.product_code, thumbnail_url: p.thumbnail_url ?? null, selling_price: p.selling_price, sale_price: p.sale_price, discount_rate: p.discount_rate, discount_amount: p.discount_amount != null ? Number(p.discount_amount) : null, max_discount_amount: Number(p.max_discount_amount) > 0 ? Number(p.max_discount_amount) : null, quota: p.quota })) })}}"
+            },
+            "errorHandling": {
+                "403": {
+                    "handler": "showErrorPage",
+                    "params": {
+                        "target": "content"
+                    }
+                },
+                "404": {
+                    "handler": "showErrorPage",
+                    "params": {
+                        "target": "content"
+                    }
+                },
+                "default": {
+                    "comment": "받기 실패 — 빈 폼으로 저장되지 않게 본문 오류 화면. 다시 받기 실패는 받아 둔 값을 그대로 두고 알린다",
+                    "handler": "conditions",
+                    "conditions": [
+                        {
+                            "if": "{{error.refetch}}",
+                            "then": {
+                                "handler": "toast",
+                                "params": {
+                                    "type": "error",
+                                    "message": "$t:core.errors.refresh_failed"
+                                }
+                            }
+                        },
+                        {
+                            "then": {
+                                "handler": "showErrorPage",
+                                "params": {
+                                    "errorCode": "{{error.status}}",
+                                    "target": "content"
+                                }
+                            }
+                        }
+                    ]
+                }
+            },
+            "comment": "수정 진입(route.id)은 원본을 받아 폼을 통째로 갈아 끼운다(_merge=replace — 직전 값이 깊은 병합으로 남지 않게). 기간은 사이트 시간대\n    표기(starts_at_display)를 datetime-local 모양으로 바꿔 담는다. 데이터 소스 initLocal 문맥에는 route·query 가 없어(data·_global·_local 만)\n    수정·복사를 식 안에서 가르지 못한다 — 그래서 복사 등록(query.copy)은 기간을 비우는 소스 timeSaleCopy 로 따로 받는다"
+        },
+        {
+            "id": "timeSaleCopy",
+            "label_key": "$t:sirsoft-ecommerce.editor.data_source.timeSale",
+            "type": "api",
+            "endpoint": "/api/modules/sirsoft-ecommerce/admin/time-sales/{{query.copy}}",
+            "method": "GET",
+            "if": "{{!route.id && !!query.copy}}",
+            "refetchOnMount": true,
+            "auto_fetch": true,
+            "auth_required": true,
+            "loading_strategy": "blocking",
+            "initLocal": {
+                "_merge": "replace",
+                "form": "{{({ name: data.name ?? {}, description: data.description ?? {}, badge_text: data.badge_text ?? {}, starts_at: '', ends_at: '', is_visible: data.is_visible !== false, discount_type: data.discount_type ?? 'price', grade_rates: (data.grade_rates ?? []).map(g => (g.discount_type === 'fixed' ? { grade_id: Number(g.grade_id), discount_type: 'fixed', amount: Number(g.amount ?? 0), max_discount_amount: Number(g.max_discount_amount) > 0 ? Number(g.max_discount_amount) : null } : { grade_id: Number(g.grade_id), discount_type: 'rate', rate: Number(g.rate ?? 0), max_discount_amount: Number(g.max_discount_amount) > 0 ? Number(g.max_discount_amount) : null })), conditions: data.conditions ?? null, exclusive: data.exclusive !== false, coupon_blocked: data.coupon_blocked === true, quota_mode: data.quota_mode ?? 'none', sold_out_action: data.sold_out_action ?? 'end_sale', per_user_limit: data.per_user_limit ?? null, allow_guest: data.allow_guest !== false, notify_enabled: data.notify_enabled === true, rounding: data.rounding ?? null, products: (data.products ?? []).map(p => ({ product_id: p.product_id, discount_type: p.discount_type ?? null, name: p.name, product_code: p.product_code, thumbnail_url: p.thumbnail_url ?? null, selling_price: p.selling_price, sale_price: p.sale_price, discount_rate: p.discount_rate, discount_amount: p.discount_amount != null ? Number(p.discount_amount) : null, max_discount_amount: Number(p.max_discount_amount) > 0 ? Number(p.max_discount_amount) : null, quota: p.quota })) })}}"
+            },
+            "errorHandling": {
+                "403": {
+                    "handler": "showErrorPage",
+                    "params": {
+                        "target": "content"
+                    }
+                },
+                "404": {
+                    "handler": "showErrorPage",
+                    "params": {
+                        "target": "content"
+                    }
+                },
+                "default": {
+                    "comment": "받기 실패 — 빈 폼으로 저장되지 않게 본문 오류 화면. 다시 받기 실패는 받아 둔 값을 그대로 두고 알린다",
+                    "handler": "conditions",
+                    "conditions": [
+                        {
+                            "if": "{{error.refetch}}",
+                            "then": {
+                                "handler": "toast",
+                                "params": {
+                                    "type": "error",
+                                    "message": "$t:core.errors.refresh_failed"
+                                }
+                            }
+                        },
+                        {
+                            "then": {
+                                "handler": "showErrorPage",
+                                "params": {
+                                    "errorCode": "{{error.status}}",
+                                    "target": "content"
+                                }
+                            }
+                        }
+                    ]
+                }
+            },
+            "comment": "목록의 [복사] 로 들어온 등록 — 원본을 받아 기간만 비운 채 채운다(V1)"
+        },
+        {
+            "id": "timeSaleAbilities",
+            "label_key": "$t:sirsoft-ecommerce.editor.data_source.timeSaleAbilities",
+            "type": "api",
+            "endpoint": "/api/modules/sirsoft-ecommerce/admin/time-sales",
+            "method": "GET",
+            "auto_fetch": true,
+            "auth_required": true,
+            "loading_strategy": "blocking",
+            "params": {
+                "per_page": 1
+            },
+            "errorHandling": {
+                "403": {
+                    "handler": "showErrorPage",
+                    "params": {
+                        "target": "content"
+                    }
+                },
+                "default": {
+                    "comment": "처음 받기 실패만 본문 오류 화면",
+                    "handler": "conditions",
+                    "conditions": [
+                        {
+                            "if": "{{error.refetch}}",
+                            "then": {
+                                "handler": "toast",
+                                "params": {
+                                    "type": "error",
+                                    "message": "$t:core.errors.refresh_failed"
+                                }
+                            }
+                        },
+                        {
+                            "then": {
+                                "handler": "showErrorPage",
+                                "params": {
+                                    "errorCode": "{{error.status}}",
+                                    "target": "content"
+                                }
+                            }
+                        }
+                    ]
+                }
+            },
+            "errorCondition": {
+                "if": "{{route.id ? response?.data?.abilities?.can_update === false : response?.data?.abilities?.can_create === false}}",
+                "errorCode": 403
+            },
+            "fallback": {
+                "data": null
+            },
+            "comment": "권한 — 한 건 응답에는 행 단위 권한이 없어 목록을 한 쪽만 받아 컬렉션 abilities 를 본다. 이 화면의 권한(등록 = can_create,\n    수정 = can_update)이 없으면 403 화면"
+        },
+        {
+            "id": "memberGrades",
+            "label_key": "$t:sirsoft-ecommerce.editor.data_source.memberGrades",
+            "type": "api",
+            "endpoint": "/api/modules/sirsoft-ecommerce/admin/member-grades",
+            "method": "GET",
+            "auto_fetch": true,
+            "auth_required": true,
+            "loading_strategy": "progressive",
+            "fallback": {
+                "data": null
+            },
+            "errorHandling": {
+                "default": {
+                    "comment": "받지 못해도 폼은 쓴다 — 등급 표만 이름 대신 번호로 보인다",
+                    "handler": "suppress"
+                }
+            },
+            "comment": "회원 등급 — 등급 추가 할인 표의 선택지. 등급 읽기 권한이 없으면 표는 지금 값만 보이고 등급을 더할 수 없다"
+        },
+        {
+            "id": "discountConditionCategories",
+            "label_key": "$t:sirsoft-ecommerce.editor.data_source.discountConditionCategories",
+            "type": "api",
+            "endpoint": "/api/modules/sirsoft-ecommerce/admin/categories/tree",
+            "method": "GET",
+            "auto_fetch": true,
+            "auth_required": true,
+            "loading_strategy": "background",
+            "fallback": {
+                "data": null
+            },
+            "errorHandling": {
+                "default": {
+                    "comment": "받지 못해도 폼은 쓴다 — 분류 칸만 빈 선택지",
+                    "handler": "suppress"
+                }
+            },
+            "comment": "공용 할인 조건 조각의 선택지 넷 — 조각은 데이터소스를 품지 못해 이 레이아웃이 받는다"
+        },
+        {
+            "id": "discountConditionBrands",
+            "label_key": "$t:sirsoft-ecommerce.editor.data_source.discountConditionBrands",
+            "type": "api",
+            "endpoint": "/api/modules/sirsoft-ecommerce/admin/brands",
+            "method": "GET",
+            "auto_fetch": true,
+            "auth_required": true,
+            "loading_strategy": "background",
+            "params": {
+                "per_page": 100
+            },
+            "fallback": {
+                "data": null
+            },
+            "errorHandling": {
+                "default": {
+                    "comment": "받지 못해도 폼은 쓴다 — 브랜드 칸만 빈 선택지",
+                    "handler": "suppress"
+                }
+            },
+            "comment": "적용 조건의 브랜드 선택지 — 조건 칸만 쓰므로 실패해도 폼은 그대로 연다"
+        },
+        {
+            "id": "discountConditionLabels",
+            "label_key": "$t:sirsoft-ecommerce.editor.data_source.discountConditionLabels",
+            "type": "api",
+            "endpoint": "/api/modules/sirsoft-ecommerce/admin/product-labels",
+            "method": "GET",
+            "auto_fetch": true,
+            "auth_required": true,
+            "loading_strategy": "background",
+            "fallback": {
+                "data": null
+            },
+            "errorHandling": {
+                "default": {
+                    "comment": "받지 못해도 폼은 쓴다 — 라벨 칸만 빈 선택지",
+                    "handler": "suppress"
+                }
+            },
+            "comment": "적용 조건의 상품 라벨 선택지 — 조건 칸만 쓰므로 실패해도 폼은 그대로 연다"
+        },
+        {
+            "id": "discountConditionSettings",
+            "label_key": "$t:sirsoft-ecommerce.editor.data_source.discountConditionSettings",
+            "type": "api",
+            "endpoint": "/api/modules/sirsoft-ecommerce/admin/settings",
+            "method": "GET",
+            "auto_fetch": true,
+            "auth_required": true,
+            "loading_strategy": "background",
+            "fallback": {
+                "data": null
+            },
+            "errorHandling": {
+                "default": {
+                    "comment": "받지 못해도 폼은 쓴다 — 결제수단·국가 칸만 빈 선택지",
+                    "handler": "suppress"
+                }
+            },
+            "comment": "적용 조건의 결제수단·국가 선택지(쇼핑몰 설정) — 조건 칸만 쓰므로 실패해도 폼은 그대로 연다"
+        }
+    ],
+    "computed": {
+        "isReadOnly": "{{route.id ? timeSaleAbilities?.data?.abilities?.can_update !== true : timeSaleAbilities?.data?.abilities?.can_create !== true}}",
+        "conditionsReadOnly": "{{route.id ? timeSaleAbilities?.data?.abilities?.can_update !== true : timeSaleAbilities?.data?.abilities?.can_create !== true}}",
+        "baseCurrency": "{{_global.modules?.['sirsoft-ecommerce']?.language_currency?.default_currency ?? ''}}"
+    },
+    "permissions": [
+        "sirsoft-ecommerce.time-sales.read"
+    ],
+    "transition_overlay": {
+        "wait_for": [
+            "timeSaleAbilities"
+        ]
+    },
+    "init_actions": [
+        {
+            "comment": "등록 진입: 같은 레이아웃의 수정 화면에서 넘어오면 엔진이 _local 을 비우지 않아 직전 값이 남는다 — form 을 null 로 먼저 지운다(복사 등록은 원본 데이터소스가 채운다)",
+            "handler": "setState",
+            "if": "{{!route.id && !query.copy}}",
+            "params": {
+                "target": "local",
+                "form": null
+            }
+        },
+        {
+            "comment": "화면 상태 초기화 — 줄 체크·일괄 입력값은 진입마다 비운다",
+            "handler": "setState",
+            "params": {
+                "target": "local",
+                "isSaving": false,
+                "hasChanges": false,
+                "errors": null,
+                "ui": {
+                    "productChecks": [],
+                    "bulkValue": "",
+                    "gradeToAdd": ""
+                }
+            }
+        },
+        {
+            "comment": "등록 진입의 기본값 — 세일가 방식, 수량 제한 없음, 소진 시 세일 종료, 비회원 허용, 중복 적용 불가 켬(4-F 기본), 시작 알림 신청 받기 켬",
+            "handler": "setState",
+            "if": "{{!route.id && !query.copy}}",
+            "params": {
+                "target": "local",
+                "form": {
+                    "name": {},
+                    "description": {},
+                    "badge_text": {},
+                    "starts_at": "",
+                    "ends_at": "",
+                    "is_visible": true,
+                    "discount_type": "price",
+                    "products": [],
+                    "grade_rates": [],
+                    "conditions": null,
+                    "exclusive": true,
+                    "coupon_blocked": false,
+                    "quota_mode": "none",
+                    "sold_out_action": "end_sale",
+                    "per_user_limit": null,
+                    "allow_guest": true,
+                    "notify_enabled": true,
+                    "rounding": null
+                }
+            }
+        }
+    ],
+    "slots": {
+        "content": [
+            {
+                "id": "time_sale_form_container",
+                "type": "basic",
+                "name": "Div",
+                "onComponentEvent": [
+                    {
+                        "comment": "상품 찾기 창이 보낸 사건 — 타임세일 몫일 때만 받는다. 이미 담긴 상품은 거르고 500개까지 끝에 붙인다(세일가·할인율은 비어 있다)",
+                        "event": "sirsoft-ecommerce:product-picker-add",
+                        "handler": "setState",
+                        "if": "{{_eventData?.target === 'time_sale_products'}}",
+                        "params": {
+                            "target": "local",
+                            "form.products": "{{(() => { const cur = _local.form?.products ?? []; const room = Math.max(0, 500 - cur.length); const add = (_eventData?.items ?? []).filter(i => !cur.some(p => p.product_id === i.product_id)).slice(0, room).map(i => ({ product_id: i.product_id, discount_type: null, name: i.name, product_code: i.product_code, thumbnail_url: i.thumbnail_url ?? null, selling_price: i.selling_price ?? null, sale_price: null, discount_rate: null, discount_amount: null, max_discount_amount: null, quota: null })); return [...cur, ...add]; })()}}",
+                            "hasChanges": true
+                        }
+                    }
+                ],
+                "props": {
+                    "className": "ecommerce-admin-page-content"
+                },
+                "children": [
+                    {
+                        "id": "page_header",
+                        "type": "basic",
+                        "name": "Div",
+                        "responsive": {
+                            "641-": {
+                                "classMerge": "ecommerce:flex-row ecommerce:justify-between"
+                            }
+                        },
+                        "props": {
+                            "className": "ecommerce:flex ecommerce:flex-col ecommerce:items-start ecommerce:gap-3 ecommerce:mb-6"
+                        },
+                        "children": [
+                            {
+                                "type": "basic",
+                                "name": "Div",
+                                "children": [
+                                    {
+                                        "type": "basic",
+                                        "name": "H1",
+                                        "responsive": {
+                                            "640-": {
+                                                "classMerge": "ecommerce:text-2xl"
+                                            }
+                                        },
+                                        "props": {
+                                            "className": "ecommerce:text-xl ecommerce:font-semibold ecommerce:text-gray-900 ecommerce:dark:text-white"
+                                        },
+                                        "text": "{{route.id ? '$t:sirsoft-ecommerce.admin.time_sale.form.title_edit' : '$t:sirsoft-ecommerce.admin.time_sale.form.title_create'}}"
+                                    },
+                                    {
+                                        "type": "basic",
+                                        "name": "P",
+                                        "props": {
+                                            "className": "ecommerce-page-description"
+                                        },
+                                        "text": "{{route.id ? '$t:sirsoft-ecommerce.admin.time_sale.form.description_edit' : '$t:sirsoft-ecommerce.admin.time_sale.form.description_create'}}"
+                                    }
+                                ]
+                            },
+                            {
+                                "type": "composite",
+                                "name": "Badge",
+                                "if": "{{!!route.id && !!timeSale?.data?.status}}",
+                                "props": {
+                                    "color": "{{timeSale?.data?.status === 'ongoing' ? 'green' : (timeSale?.data?.status === 'upcoming' ? 'blue' : 'gray')}}",
+                                    "text": "{{timeSale?.data?.status_label ?? ''}}"
+                                }
+                            }
+                        ]
+                    },
+                    {
+                        "comment": "진행 중 세일 수정 경고(V2) — 저장하는 즉시 고객이 보는 가격이 바뀐다",
+                        "id": "ongoing_warning",
+                        "type": "basic",
+                        "name": "Div",
+                        "if": "{{!!route.id && timeSale?.data?.status === 'ongoing'}}",
+                        "props": {
+                            "className": "ecommerce-alert-warning ecommerce:mb-4 ecommerce:items-start"
+                        },
+                        "children": [
+                            {
+                                "type": "basic",
+                                "name": "Icon",
+                                "props": {
+                                    "name": "triangle-exclamation",
+                                    "size": "sm",
+                                    "className": "ecommerce:flex-shrink-0 ecommerce:mt-0.5"
+                                }
+                            },
+                            {
+                                "type": "basic",
+                                "name": "Span",
+                                "props": {
+                                    "className": "ecommerce:text-sm"
+                                },
+                                "text": "$t:sirsoft-ecommerce.admin.time_sale.form.ongoing_warning"
+                            }
+                        ]
+                    },
+                    {
+                        "id": "copy_notice",
+                        "type": "basic",
+                        "name": "Div",
+                        "if": "{{!route.id && !!query.copy}}",
+                        "props": {
+                            "className": "ecommerce-alert-info ecommerce:mb-4 ecommerce:items-start"
+                        },
+                        "children": [
+                            {
+                                "type": "basic",
+                                "name": "Icon",
+                                "props": {
+                                    "name": "circle-info",
+                                    "size": "sm",
+                                    "className": "ecommerce:flex-shrink-0 ecommerce:mt-0.5"
+                                }
+                            },
+                            {
+                                "type": "basic",
+                                "name": "Span",
+                                "props": {
+                                    "className": "ecommerce:text-sm"
+                                },
+                                "text": "$t:sirsoft-ecommerce.admin.time_sale.form.copy_notice"
+                            }
+                        ]
+                    },
+                    {
+                        "id": "validation_error_banner",
+                        "type": "basic",
+                        "name": "Div",
+                        "if": "{{_local.errors}}",
+                        "props": {
+                            "className": "ecommerce-alert-danger ecommerce:mb-4"
+                        },
+                        "children": [
+                            {
+                                "type": "basic",
+                                "name": "Icon",
+                                "props": {
+                                    "name": "triangle-exclamation",
+                                    "className": "ecommerce:text-xs ecommerce:text-red-600 ecommerce:dark:text-red-400 ecommerce:flex-shrink-0 ecommerce:self-start ecommerce:mt-1"
+                                }
+                            },
+                            {
+                                "type": "basic",
+                                "name": "Div",
+                                "children": [
+                                    {
+                                        "type": "basic",
+                                        "name": "H3",
+                                        "props": {
+                                            "className": "ecommerce-tone-error-strong ecommerce:text-sm ecommerce:font-medium"
+                                        },
+                                        "text": "$t:common.validation_error"
+                                    },
+                                    {
+                                        "type": "basic",
+                                        "name": "Ul",
+                                        "if": "{{typeof _local.errors === 'object'}}",
+                                        "iteration": {
+                                            "source": "Object.entries(_local.errors ?? {}).flatMap(([field, messages]) => Array.isArray(messages) ? messages : [messages]).filter(message => !!message)",
+                                            "item_var": "message"
+                                        },
+                                        "props": {
+                                            "className": "ecommerce:mt-2 ecommerce:list-disc ecommerce:list-inside ecommerce:space-y-1"
+                                        },
+                                        "children": [
+                                            {
+                                                "type": "basic",
+                                                "name": "Li",
+                                                "props": {
+                                                    "className": "ecommerce-tone-error-soft ecommerce:text-sm"
+                                                },
+                                                "text": "{{message}}"
+                                            }
+                                        ]
+                                    }
+                                ]
+                            }
+                        ]
+                    },
+                    {
+                        "id": "form_sections",
+                        "type": "basic",
+                        "name": "Div",
+                        "dataKey": "form",
+                        "trackChanges": true,
+                        "debounce": 300,
+                        "props": {
+                            "className": "ecommerce:space-y-6"
+                        },
+                        "children": [
+                            {
+                                "partial": "partials/admin_ecommerce_time_sale_form/_partial_basic_info.json"
+                            },
+                            {
+                                "partial": "partials/admin_ecommerce_time_sale_form/_partial_products.json"
+                            },
+                            {
+                                "partial": "partials/admin_ecommerce_time_sale_form/_partial_grade_rates.json"
+                            },
+                            {
+                                "partial": "partials/admin_ecommerce_time_sale_form/_partial_limits.json"
+                            },
+                            {
+                                "partial": "partials/common/_discount_conditions.json"
+                            },
+                            {
+                                "partial": "partials/admin_ecommerce_time_sale_form/_partial_options.json"
+                            },
+                            {
+                                "comment": "목록·저장은 화면 아래 고정 줄 — 기획전·쿠폰 등록 화면과 같은 자리다",
+                                "id": "footer_buttons",
+                                "type": "basic",
+                                "name": "Div",
+                                "props": {
+                                    "className": "ecommerce-sticky-footer-buttons"
+                                },
+                                "children": [
+                                    {
+                                        "id": "footer_list_button",
+                                        "type": "basic",
+                                        "name": "A",
+                                        "actions": [
+                                            {
+                                                "comment": "목록으로 — 보던 검색·쪽을 이고 간다(복사 원본 id 는 떼고). 고친 것이 있으면 이탈 확인이 먼저 묻는다",
+                                                "type": "click",
+                                                "handler": "navigate",
+                                                "params": {
+                                                    "mergeQuery": true,
+                                                    "query": {
+                                                        "copy": null
+                                                    }
+                                                }
+                                            }
+                                        ],
+                                        "props": {
+                                            "href": "/admin/ecommerce/time-sales",
+                                            "mergeQuery": true,
+                                            "className": "ecommerce-button ecommerce-btn ecommerce-btn-outline"
+                                        },
+                                        "text": "$t:sirsoft-ecommerce.admin.time_sale.form.button.list"
+                                    },
+                                    {
+                                        "id": "footer_save_button",
+                                        "type": "basic",
+                                        "name": "Button",
+                                        "actions": [
+                                            {
+                                                "comment": "저장 — 폼 값을 API 모양으로 다시 짠다: 상품 줄은 할인 방식에 맞는 칸(세일가 또는 할인율)만, 한정 수량은 「한정」 일 때만\n                싣고 정렬 순서는 배열 순서다. 등급 표는 등급을 고른 줄만. 등록은 저장 뒤 수정 화면으로 옮기고, 수정은 응답으로 폼을\n                갈아 끼운다. 기간이 겹치는 상품이 있으면 서버가 422(time_sale_overlap)로 돌려보내고 그 문구를 보인다",
+                                                "type": "click",
+                                                "handler": "sequence",
+                                                "actions": [
+                                                    {
+                                                        "handler": "setState",
+                                                        "params": {
+                                                            "target": "local",
+                                                            "isSaving": true,
+                                                            "errors": null
+                                                        }
+                                                    },
+                                                    {
+                                                        "handler": "apiCall",
+                                                        "target": "{{route.id ? '/api/modules/sirsoft-ecommerce/admin/time-sales/' + route.id : '/api/modules/sirsoft-ecommerce/admin/time-sales'}}",
+                                                        "auth_required": true,
+                                                        "params": {
+                                                            "method": "{{route.id ? 'PUT' : 'POST'}}",
+                                                            "body": "{{(() => { const f = _local.form ?? {}; const num = v => (v === null || v === undefined || v === '') ? null : Number(v); const limited = f.quota_mode === 'limited'; return { name: f.name ?? {}, description: f.description ?? {}, badge_text: f.badge_text ?? {}, starts_at: f.starts_at || null, ends_at: f.ends_at || null, is_visible: f.is_visible !== false, discount_type: f.discount_type ?? 'price', grade_rates: (f.grade_rates ?? []).filter(g => g.grade_id).map(g => (g.discount_type === 'fixed' ? { grade_id: Number(g.grade_id), discount_type: 'fixed', amount: Number(g.amount) || 0, max_discount_amount: num(g.max_discount_amount) } : { grade_id: Number(g.grade_id), discount_type: 'rate', rate: Number(g.rate) || 0, max_discount_amount: num(g.max_discount_amount) })), conditions: f.conditions ?? null, exclusive: f.exclusive !== false, coupon_blocked: f.coupon_blocked === true, quota_mode: f.quota_mode ?? 'none', sold_out_action: f.sold_out_action ?? 'end_sale', per_user_limit: num(f.per_user_limit), allow_guest: f.allow_guest !== false, notify_enabled: f.notify_enabled === true, rounding: f.rounding ?? null, products: (f.products ?? []).map((p, i) => { const lt = p.discount_type || (f.discount_type ?? 'price'); return { product_id: p.product_id, discount_type: p.discount_type || null, sale_price: lt === 'price' ? num(p.sale_price) : null, discount_rate: lt === 'rate' ? num(p.discount_rate) : null, discount_amount: lt === 'fixed' ? num(p.discount_amount) : null, max_discount_amount: lt !== 'price' ? num(p.max_discount_amount) : null, quota: limited ? num(p.quota) : null, sort_order: i }; }) }; })()}}"
+                                                        },
+                                                        "onSuccess": [
+                                                            {
+                                                                "handler": "setState",
+                                                                "params": {
+                                                                    "target": "local",
+                                                                    "isSaving": false,
+                                                                    "hasChanges": false,
+                                                                    "errors": null
+                                                                }
+                                                            },
+                                                            {
+                                                                "handler": "toast",
+                                                                "params": {
+                                                                    "type": "success",
+                                                                    "message": "{{response?.message || (route.id ? '$t:sirsoft-ecommerce.admin.time_sale.messages.updated' : '$t:sirsoft-ecommerce.admin.time_sale.messages.created')}}"
+                                                                }
+                                                            },
+                                                            {
+                                                                "comment": "수정 저장 뒤에는 다시 받아 폼을 서버 값으로 갈아 끼운다(상태·정규화된 값)",
+                                                                "handler": "refetchDataSource",
+                                                                "if": "{{!!route.id}}",
+                                                                "params": {
+                                                                    "dataSourceId": "timeSale"
+                                                                }
+                                                            },
+                                                            {
+                                                                "comment": "신규 저장 뒤에는 수정 화면으로 — 같은 목록 묶음 안의 이동이라 목록 상태를 이고 간다(복사 원본 id 는 뗀다)",
+                                                                "handler": "navigate",
+                                                                "if": "{{!route.id}}",
+                                                                "params": {
+                                                                    "bypassLeaveGuard": true,
+                                                                    "path": "{{'/admin/ecommerce/time-sales/' + response.data.id + '/edit'}}",
+                                                                    "mergeQuery": true,
+                                                                    "query": {
+                                                                        "copy": null
+                                                                    }
+                                                                }
+                                                            }
+                                                        ],
+                                                        "onError": [
+                                                            {
+                                                                "handler": "setState",
+                                                                "params": {
+                                                                    "target": "local",
+                                                                    "isSaving": false,
+                                                                    "errors": "{{error.errors ?? (error.message ? { overlap: [error.message] } : null)}}"
+                                                                }
+                                                            },
+                                                            {
+                                                                "handler": "toast",
+                                                                "params": {
+                                                                    "type": "error",
+                                                                    "message": "{{error.message || '$t:common.validation_error'}}"
+                                                                }
+                                                            }
+                                                        ]
+                                                    }
+                                                ]
+                                            }
+                                        ],
+                                        "props": {
+                                            "type": "button",
+                                            "disabled": "{{_local.isSaving || _computed.isReadOnly}}",
+                                            "className": "ecommerce-flex-center ecommerce-btn ecommerce-btn-primary ecommerce:gap-1.5"
+                                        },
+                                        "children": [
+                                            {
+                                                "type": "basic",
+                                                "name": "Icon",
+                                                "if": "{{_local.isSaving}}",
+                                                "props": {
+                                                    "name": "spinner",
+                                                    "className": "ecommerce-spinner-sm"
+                                                }
+                                            },
+                                            {
+                                                "type": "basic",
+                                                "name": "Span",
+                                                "text": "{{_local.isSaving ? '$t:sirsoft-ecommerce.admin.time_sale.form.button.saving' : '$t:sirsoft-ecommerce.admin.time_sale.form.button.save'}}"
+                                            }
+                                        ]
+                                    }
+                                ]
+                            }
+                        ]
+                    }
+                ]
+            }
+        ]
+    },
+    "modals": [
+        {
+            "comment": "공용 상품 찾기 — 상품 카드의 [상품 추가] 가 연다(target time_sale_products)",
+            "partial": "partials/common/_modal_product_picker.json"
+        }
+    ]
+}

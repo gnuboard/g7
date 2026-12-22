@@ -66,5 +66,33 @@
   "expire-personal-payments": {
     "label": "個人決済の期限切れ処理",
     "description": "決済期限を過ぎた個人決済を期限切れにし、期限切れ通知を送信します。"
+  },
+  "auto-confirm-purchases": {
+    "label": "購入の自動確定",
+    "description": "配送完了後に設定期間が過ぎた商品を購入確定します(注文設定で有効にした場合のみ)。"
+  },
+  "notify-auto-confirm": {
+    "label": "自動購入確定の予告",
+    "description": "まもなく自動で購入確定される注文を顧客に事前にお知らせします。"
+  },
+  "expire-grade-locks": {
+    "label": "会員ランク固定の期限切れ処理",
+    "description": "固定期限が過ぎた会員ランクの固定を解除します。"
+  },
+  "evaluate-member-grades": {
+    "label": "会員ランクの定期算定",
+    "description": "算定日に会員ランクを再算定します。"
+  },
+  "notify-grade-demotion": {
+    "label": "会員ランク降格の予告",
+    "description": "次回の算定でランクが下がる会員に事前にお知らせします。"
+  },
+  "grant-grade-benefits": {
+    "label": "会員ランク特典の定期付与",
+    "description": "本日が周期日に当たるランク定期クーポン・ポイントを付与します。"
+  },
+  "process-sale-transitions": {
+    "label": "販売価格割引の開始・終了処理",
+    "description": "開始・終了したタイムセール・特集割引のキャッシュをクリアし、開始通知を送ります。"
   }
 }

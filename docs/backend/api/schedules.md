@@ -103,6 +103,7 @@ _목록 응답: `data.data[]` 배열 항목의 필드 + `data.pagination`._
 | creator | object\|null | `null` | 생성자 정보 객체 (uuid/name — creator 관계가 로드된 경우) |
 | created_at | string\|null | `2026-10-15` | 등록일 |
 | abilities | object | `{"can_create":true,"can_update":true,"can_delete":false,"c…` | 현재 사용자가 이 행에 수행 가능한 작업 불리언 맵 — **소유 행은 `can_delete` 가 항상 false** |
+| delete_blocked_reason | string | `owned` | 삭제가 막힌 이유 — `owned`(확장·코어가 선언해 소유한 행, 권한과 무관하게 삭제 불가), `permission`(삭제 권한 없음), 막히지 않았으면 null. 화면이 삭제 단추 비활성 사유 안내에 쓴다 |
 
 `data.abilities` 는 컬렉션 권한(`can_create`·`can_update`·`can_delete`·`can_run`)이고, `data.statistics` 는 [GET /api/admin/schedules/statistics](#get-apiadminschedulesstatistics) 와 같은 집계입니다.
 
@@ -201,7 +202,7 @@ HTTP/1.1 200
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`core.schedules.read`)이 없는 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 
 <!-- @generated:end -->
 
@@ -221,7 +222,7 @@ HTTP/1.1 200
 
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
-| name | body | string | 예 | max 255 | 식별자 (기계 식별자). 생략하면 `label` 의 사이트 기본 언어 값(없으면 첫 값)에서 채운다. `label` 이 모든 언어에서 비어 있으면 `label` 오류만 내고 `name` 필수 오류는 내지 않는다 |
+| name | body | string | 아니오 | max 255 | 식별자 (기계 식별자). 생략하면 `label` 의 사이트 기본 언어 값(없으면 첫 값)에서 채운다. `label` 이 모든 언어에서 비어 있으면 `label` 오류만 내고 `name` 필수 오류는 내지 않는다 |
 | label | body | object\|string | 예 | 로케일별 max 255, 사이트 기본 언어 값 필수 | 작업명 (로케일별 값 객체). 문자열을 보내면 현재 로케일·사이트 기본 로케일 값으로 올린다. 생략하면 `name` 에서 채운다 |
 | description | body | object\|string | 아니오 | 로케일별 max 1000 | 설명 (로케일별 값 객체, 문자열이면 `label` 과 같은 방식으로 올린다) |
 | type | body | string | 예 | `artisan`, `shell`, `url`, `job` | 작업 유형: artisan(Artisan 커맨드 실행), shell(쉘 명령 실행), url(URL 호출), job(큐 Job 클래스 실행) |
@@ -537,7 +538,7 @@ HTTP/1.1 200
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`core.schedules.update`)이 없는 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 
 <!-- @generated:end -->
 
@@ -556,7 +557,7 @@ HTTP/1.1 200
 
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
-| historyId | path | string | 예 | — | 대상 history의 식별자 |
+| historyId | path | integer | 예 | — | 대상 history의 식별자 |
 
 **요청 예시**
 
@@ -592,7 +593,7 @@ HTTP/1.1 200
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`core.schedules.delete`)이 없는 경우 |
 | 404 | Not Found | 지정한 `historyId` 의 실행 이력이 존재하지 않는 경우 (`schedule.history_not_found`) |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 
 <!-- @generated:end -->
 
@@ -737,7 +738,7 @@ HTTP/1.1 200
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`core.schedules.read`)이 없는 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 
 <!-- @generated:end -->
 
@@ -1091,12 +1092,13 @@ _단건 응답: `data` 객체의 필드._
 | last_run_at | string | `2026-07-30T22:55:00+09:00` | last run 일시 |
 | last_duration | null | `null` | 마지막 실행의 소요 시간을 사람이 읽는 문자열로 포맷한 값 (예: "45초", "2분 3초" — 마지막 실행 이력의 duration 파생, 실행 이력이 없으면 null) |
 | next_run_at | string | `2026-08-01T12:00:00+09:00` | next run 일시 |
-| extension_type | null | `null` | 확장 소유 타입: core(코어), module(모듈), plugin(플러그인), NULL(사용자 정의) |
-| extension_identifier | null | `null` | 확장 식별자 (예: core, sirsoft-board, sirsoft-payment) |
+| extension_type | string | `core` | 확장 소유 타입: core(코어), module(모듈), plugin(플러그인), NULL(사용자 정의) |
+| extension_identifier | string | `core` | 확장 식별자 (예: core, sirsoft-board, sirsoft-payment) |
 | creator | object | `{"uuid":"a2640dae-e87c-4a28-b4f1-481fd961dc02","name":"AP…` | 생성자 정보 객체 (uuid/name/email — creator 관계 파생) |
 | created_at | string | `2026-07-31 22:55:00` | 생성 일시 |
 | updated_at | string | `2026-07-31 22:55:00` | 최종 수정 일시 |
 | abilities | object | `{"can_create":true,"can_update":true,"can_delete":true,"c…` | 현재 사용자가 이 리소스에 수행 가능한 작업 불리언 맵 (can_update, can_delete 등 — 권한 맵 기반) |
+| delete_blocked_reason | string | `owned` | 삭제가 막힌 이유 — `owned`(확장·코어가 선언해 소유한 행, 권한과 무관하게 삭제 불가), `permission`(삭제 권한 없음), 막히지 않았으면 null. 화면이 삭제 단추 비활성 사유 안내에 쓴다 |
 
 **응답 예시**
 
@@ -1177,7 +1179,7 @@ HTTP/1.1 200
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`core.schedules.read`)이 없는 경우 |
 | 404 | Not Found | path 파라미터에 해당하는 리소스가 없는 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 
 <!-- @generated:end -->
 
@@ -1526,7 +1528,7 @@ HTTP/1.1 201
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`core.schedules.create`)이 없는 경우 |
 | 404 | Not Found | path 파라미터에 해당하는 리소스가 없는 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 
 <!-- @generated:end -->
 
@@ -1642,7 +1644,7 @@ HTTP/1.1 200
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`core.schedules.read`)이 없는 경우 |
 | 404 | Not Found | path 파라미터에 해당하는 리소스가 없는 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 
 <!-- @generated:end -->
 

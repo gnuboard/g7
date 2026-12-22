@@ -21,21 +21,22 @@
 <!-- @generated:start:api.plugins.sirsoft-hero_section.hero.show -->
 - **라우트명**: `api.plugins.sirsoft-hero_section.hero.show`
 - **컨트롤러**: `Plugins\Sirsoft\HeroSection\Http\Controllers\Public\HeroController@show`
-- **인증/권한**: 공개 (인증 불필요)
+- **인증/권한**: `optional.sanctum` (선택적 인증: 회원/비회원 모두 접근)
 
 **요청 파라미터**
 
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
-| position | query | string | 예 | 등록된 위치 키 | 위치 키(확장점 이름) — 위치 등록 필터가 모은 목록 |
+| position | query | string | 예 | 등록된 위치 키 · max 50 | 위치 키(확장점 이름) — 위치 등록 필터가 모은 목록 |
 | target | query | string | 동적 위치면 예 | max 200 | 동적 위치의 화면 값(게시판·카테고리 slug, 상품 코드, 또는 id). slug·상품 코드를 먼저 찾고 없을 때만 숫자 id 로 찾는다(숫자 slug 가 다른 대상의 id 와 겹치면 slug 쪽). 대소문자는 모듈 화면과 같이 모듈 저장소 조회를 따른다. 정적 위치는 쓰지 않는다 |
 
 **요청 예시**
 
 ```http
-GET /api/plugins/sirsoft-hero_section/hero HTTP/1.1
+GET /api/plugins/sirsoft-hero_section/hero?position=%EC%98%88%EC%8B%9C%EA%B0%92&target=%EC%98%88%EC%8B%9C%EA%B0%92 HTTP/1.1
 Host: api.example.com
 Accept: application/json
+Authorization: Bearer {YOUR_TOKEN}   (optional.sanctum: 비회원은 헤더 생략 가능)
 ```
 
 **응답 필드** (`data` 내부)

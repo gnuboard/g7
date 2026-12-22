@@ -7,11 +7,11 @@
     <div data-ref="coupon_zone_grid" data-if="{{(couponZone?.data?.data ?? []).length > 0}}" class="grid grid-cols-4 gap-4">
       <responsive on="768-1023" class="grid grid-cols-2 gap-4"/>
       <responsive on="0-767" class="grid grid-cols-1 gap-3"/>
-      <div data-ref="coupon_zone_card_{{couponIdx}}" data-each="coupon, couponIdx in {{couponZone?.data?.data ?? []}}" class="flex flex-col border border-gray-200 dark:border-gray-700 rounded-xl p-4 bg-white dark:bg-gray-800 shadow-sm">
+      <div data-ref="coupon_zone_card_{{couponIdx}}" data-each="coupon, couponIdx in {{couponZone?.data?.data ?? []}}" class="flex flex-col border border-gray-200 dark:border-gray-700 rounded-xl bg-white dark:bg-gray-800 shadow-sm overflow-hidden">
         <include src="partials/shop/coupons/_card.g7.html"/>
-        <div class="mt-auto">
+        <div class="mt-auto px-4 pb-4">
           <!-- 받음 -->
-          <button data-ref="coupon_zone_downloaded_{{couponIdx}}" data-if="{{coupon.is_downloaded || (_local.downloadedIds ?? []).includes(coupon.coupon_id)}}" type="button" :disabled="true" class="w-full py-2 text-sm font-medium text-gray-400 dark:text-gray-500 bg-gray-100 dark:bg-gray-700 rounded-md cursor-not-allowed">$t:shop.coupon_download.already_downloaded</button>
+          <button data-ref="coupon_zone_downloaded_{{couponIdx}}" data-if="{{coupon.is_downloaded || (_local.downloadedIds ?? []).includes(coupon.coupon_id)}}" type="button" :disabled="true" class="w-full py-2 text-sm font-medium text-gray-600 dark:text-gray-300 bg-gray-100 dark:bg-gray-700 rounded-md cursor-not-allowed">$t:shop.coupon_download.already_downloaded</button>
           <!-- 받는 중 -->
           <button data-if="{{!(coupon.is_downloaded || (_local.downloadedIds ?? []).includes(coupon.coupon_id)) &amp;&amp; _local.downloadingId === coupon.coupon_id}}" type="button" :disabled="true" class="w-full py-2 text-sm font-medium text-blue-400 dark:text-blue-500 bg-blue-50 dark:bg-blue-900/20 rounded-md cursor-not-allowed">$t:shop.coupon_download.downloading</button>
           <!-- 받기 -->
@@ -52,7 +52,7 @@
       <p class="text-muted">$t:shop.coupon_download.empty</p>
     </div>
     <!-- 쪽 넘김 -->
-    <pagination pageHref="{{route.path + '?page={page}'}}" :pageHrefMergeQuery="true" data-type="composite" data-if="{{((couponZone?.data?.last_page ?? 0) > 1) || ((couponZone?.data?.current_page ?? 1) > 1) || !!couponZone?.data?.next_page_url}}" currentPage="{{couponZone?.data?.current_page}}" totalPages="{{couponZone?.data?.last_page ?? null}}" hasMorePages="{{!!couponZone?.data?.next_page_url}}" class="mt-6">
+    <pagination pageHref="{{route.path + '?page={page}'}}" :pageHrefMergeQuery="true" data-type="composite" data-if="{{((couponZone?.data?.last_page ?? 0) > 1) || ((couponZone?.data?.current_page ?? 1) > 1) || !!couponZone?.data?.next_page_url}}" currentPage="{{couponZone?.data?.current_page}}" totalPages="{{couponZone?.data?.last_page ?? null}}" hasMorePages="{{!!couponZone?.data?.next_page_url}}" class="mt-6 justify-center">
       <on event="onPageChange">
         <navigate path="{{route.path}}" :mergeQuery="true">
           <query page="{{$args[0]}}"/>

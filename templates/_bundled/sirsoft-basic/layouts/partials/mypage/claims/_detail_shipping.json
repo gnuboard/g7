@@ -59,7 +59,7 @@
                     "name": "Icon",
                     "props": {
                         "name": "circle-info",
-                        "className": "text-base text-indigo-600 dark:text-indigo-400 flex-shrink-0"
+                        "className": "text-base text-indigo-600 dark:text-indigo-400 flex-shrink-0 mt-0.5"
                     }
                 },
                 {

@@ -149,7 +149,7 @@
                             "name": "Span",
                             "if": "{{_local.errors?.slug}}",
                             "props": {
-                                "className": "ecommerce-form-error-xs"
+                                "className": "ecommerce-form-error-xs ecommerce:block ecommerce:mt-1"
                             },
                             "text": "{{_local.errors?.slug?.[0] ?? ''}}"
                         },
@@ -158,7 +158,7 @@
                             "name": "Span",
                             "if": "{{!_local.errors?.slug}}",
                             "props": {
-                                "className": "ecommerce-text-tertiary"
+                                "className": "ecommerce-text-tertiary ecommerce:block ecommerce:mt-1"
                             },
                             "text": "$t:sirsoft-ecommerce.admin.exhibition.form.hint.slug"
                         }
@@ -207,7 +207,7 @@
                             "name": "Span",
                             "if": "{{_local.errors?.exhibition_category_id}}",
                             "props": {
-                                "className": "ecommerce-form-error-xs"
+                                "className": "ecommerce-form-error-xs ecommerce:block ecommerce:mt-1"
                             },
                             "text": "{{_local.errors?.exhibition_category_id?.[0] ?? ''}}"
                         }

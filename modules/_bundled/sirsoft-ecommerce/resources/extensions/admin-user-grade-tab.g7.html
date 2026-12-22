@@ -1,0 +1,241 @@
+<!-- 관리자 회원 «상세» 화면에 「회원 등급」 탭을 얹는다. 형제 확장(마일리지·이커머스 데이터)과 같은 짜임으로 주입이 두 군데로 갈린다 —
+  탭 버튼은 `inject_props` 로 탭 목록 끝에, 본문은 `extension_tab_content` 에 붙이고 둘을 `id`(ext_member_grade) 하나로 잇는다.
+  내용: 지금 등급 배지·고정 표시·[등급 변경] / 실적 네 칸(집계 기간의 구매금액·횟수·리뷰·마지막 구매) / 다음 등급까지 남은 것 /
+  다음 산정일과 강등 예고 / 등급 이력 표(일시·변경·사유·처리자).
+  데이터는 `GET admin/member-grades/users/{회원}` 하나에서 온다(권한: 회원 등급 배정 조회 — 없으면 403 → 안내만).
+  주소의 회원 식별자는 uuid 라서 uuid 길이(36자)일 때만 부른다 — 서버 라우트는 숫자 id·uuid 둘 다 받는다.
+  [등급 변경] 은 회원등급 화면의 수동 지정 창과 같은 형식의 창을 이 조각 안에 인라인으로 둔다(확장은 별도 모달 파일을 끼울 수 없다).
+  그 요청은 숫자 회원 id 를 보내야 해서 응답의 `user_id`(서버가 uuid 를 풀어 싣는다)를 쓴다. -->
+<extension target-layout="admin_user_detail" priority="315">
+  <!-- 이 회원의 등급·고정 여부·변경 이력 — 이력은 쪽 번호(_local.ecommerceGradeHistoryPage)로 넘긴다. 권한이 없으면 403 표식만 켜고 탭 본문은 안내로 바꾼다 -->
+  <data-source id="ecommerceMemberGradeUser" label_key="$t:sirsoft-ecommerce.admin.member_grade.data_source.memberGradeUser" type="api" endpoint="/api/modules/sirsoft-ecommerce/admin/member-grades/users/{{route?.id}}" method="GET" :auto_fetch="true" :auth_required="true" if="{{route?.id?.length === 36}}">
+    <params page="{{_local.ecommerceGradeHistoryPage ?? 1}}"/>
+    <error-handling>
+      <on-code code="403">
+        <set-state target="local" :ecommerceGradeForbidden="true"/>
+      </on-code>
+      <on-code code="404">
+        <suppress/>
+      </on-code>
+      <default>
+        <suppress/>
+      </default>
+    </error-handling>
+  </data-source>
+  <inject target-id="user_detail_tabs" position="inject_props">
+    <props>
+      <prop name="tabs">
+        <append>
+          <item id="ext_member_grade" label="$t:sirsoft-ecommerce.admin.member_grade.user_tab.tab_label" iconName="crown" if="{{!!route?.id}}"/>
+        </append>
+      </prop>
+    </props>
+  </inject>
+  <inject target-id="extension_tab_content" position="append_child">
+    <div data-ref="ext_member_grade_content" data-if="{{!!route?.id}}" id="ext_member_grade" class="ecommerce:scroll-mt-32">
+      <div data-ref="section_member_grade" class="ecommerce-admin-card ecommerce:space-y-5">
+        <div class="ecommerce:flex ecommerce:items-center ecommerce:justify-between">
+          <div class="ecommerce:flex ecommerce:items-center ecommerce:gap-2">
+            <icon name="crown" class="ecommerce:text-xl ecommerce:text-gray-600 ecommerce:dark:text-gray-400"/>
+            <h3 class="ecommerce:text-lg ecommerce:font-semibold ecommerce:text-gray-900 ecommerce:dark:text-white">$t:sirsoft-ecommerce.admin.member_grade.user_tab.title</h3>
+          </div>
+          <extension-badge data-type="composite" type="module" identifier="sirsoft-ecommerce" installedModules="{{_global.installedModules}}"/>
+        </div>
+        <p data-ref="member_grade_tab_forbidden" data-if="{{_local.ecommerceGradeForbidden === true}}" class="ecommerce:text-sm ecommerce-text-muted">$t:sirsoft-ecommerce.admin.member_grade.user_tab.forbidden</p>
+        <div data-if="{{_local.ecommerceGradeForbidden !== true}}">
+          <div data-ref="member_grade_tab_body" class="ecommerce:space-y-5">
+          <blur-until-loaded sources="ecommerceMemberGradeUser"/>
+          <!-- 지금 등급 -->
+          <div data-ref="member_grade_current" class="ecommerce:flex ecommerce:flex-wrap ecommerce:items-center ecommerce:justify-between ecommerce:gap-3">
+            <div class="ecommerce:flex ecommerce:flex-wrap ecommerce:items-center ecommerce:gap-2">
+              <grade-emblem data-type="composite" data-if="{{!!ecommerceMemberGradeUser?.data?.summary?.grade}}" name="{{ecommerceMemberGradeUser?.data?.summary?.grade?.name}}" color="{{ecommerceMemberGradeUser?.data?.summary?.grade?.badge_color}}" iconSpec="{{ecommerceMemberGradeUser?.data?.summary?.grade?.badge_icon_spec}}" size="lg" namePlacement="right"/>
+              <span data-if="{{ecommerceMemberGradeUser !== undefined &amp;&amp; !ecommerceMemberGradeUser?.data?.summary?.grade}}" class="ecommerce:text-sm ecommerce-text-muted">$t:sirsoft-ecommerce.admin.member_grade.user_tab.no_grade</span>
+              <span data-if="{{ecommerceMemberGradeUser?.data?.summary?.locked === true}}" class="ecommerce:inline-flex ecommerce:items-center ecommerce:gap-1 ecommerce:px-2 ecommerce:py-0.5 ecommerce:rounded-full ecommerce:text-xs ecommerce:font-medium ecommerce:bg-amber-100 ecommerce:text-amber-800 ecommerce:dark:bg-amber-900/30 ecommerce:dark:text-amber-300">
+                <icon name="lock" class="ecommerce:text-xs"/>
+                <span>$t:sirsoft-ecommerce.admin.member_grade.members.locked</span>
+              </span>
+              <span data-if="{{ecommerceMemberGradeUser?.data?.summary?.pending === true}}" class="ecommerce:inline-flex ecommerce:items-center ecommerce:px-2 ecommerce:py-0.5 ecommerce:rounded-full ecommerce:text-xs ecommerce:font-medium ecommerce:bg-blue-100 ecommerce:text-blue-700 ecommerce:dark:bg-blue-900/30 ecommerce:dark:text-blue-300">$t:sirsoft-ecommerce.admin.member_grade.user_tab.pending</span>
+            </div>
+            <button data-ref="member_grade_tab_assign_button" data-if="{{ecommerceMemberGradeUser?.data?.abilities?.can_assign === true}}" type="button" class="ecommerce-btn ecommerce-btn-outline ecommerce-btn-sm ecommerce:whitespace-nowrap" disabled="{{!ecommerceMemberGradeUser?.data?.user_id}}">
+              <on type="click">
+                <!-- 등급 변경 창 — 등급 선택지는 이 회원에게 고를 수 있는 등급(응답 summary.grades) -->
+                <sequence>
+                  <set-state target="global" merge="shallow" ecommerceMemberGradeAssign="{{ { user_ids: [ecommerceMemberGradeUser?.data?.user_id], grade_id: (ecommerceMemberGradeUser?.data?.summary?.grade?.id ?? null), lock: ecommerceMemberGradeUser?.data?.summary?.locked === true, locked_until: '', reason: '', grades: [...(ecommerceMemberGradeUser?.data?.summary?.grades ?? [])].sort((a, b) =&gt; (b.rank ?? 0) - (a.rank ?? 0)).map(g =&gt; ({ id: g.id, name: g.name, is_invite_only: false })), saving: false, errors: null } }}"/>
+                  <open-modal target="ecommerce_user_grade_assign_modal"/>
+                </sequence>
+              </on>
+              $t:sirsoft-ecommerce.admin.member_grade.actions.assign
+            </button>
+          </div>
+          <!-- 실적 -->
+          <div data-ref="member_grade_metrics" class="ecommerce:grid ecommerce:grid-cols-2 ecommerce:gap-4">
+            <responsive on="desktop" class="ecommerce:grid ecommerce:grid-cols-4 ecommerce:gap-4"/>
+            <div class="ecommerce:p-3 ecommerce:bg-gray-50 ecommerce:dark:bg-gray-900 ecommerce:rounded-lg">
+              <span class="ecommerce:block ecommerce:text-xs ecommerce-text-muted ecommerce:mb-1">$t:sirsoft-ecommerce.admin.member_grade.user_tab.purchase_amount</span>
+              <span class="ecommerce:block ecommerce:text-lg ecommerce:font-semibold ecommerce:text-gray-900 ecommerce:dark:text-white">{{Number(ecommerceMemberGradeUser?.data?.summary?.metrics?.purchase_amount ?? 0).toLocaleString()}}</span>
+            </div>
+            <div class="ecommerce:p-3 ecommerce:bg-gray-50 ecommerce:dark:bg-gray-900 ecommerce:rounded-lg">
+              <span class="ecommerce:block ecommerce:text-xs ecommerce-text-muted ecommerce:mb-1">$t:sirsoft-ecommerce.admin.member_grade.user_tab.order_count</span>
+              <span class="ecommerce:block ecommerce:text-lg ecommerce:font-semibold ecommerce:text-gray-900 ecommerce:dark:text-white">{{Number(ecommerceMemberGradeUser?.data?.summary?.metrics?.order_count ?? 0).toLocaleString()}}</span>
+            </div>
+            <div class="ecommerce:p-3 ecommerce:bg-gray-50 ecommerce:dark:bg-gray-900 ecommerce:rounded-lg">
+              <span class="ecommerce:block ecommerce:text-xs ecommerce-text-muted ecommerce:mb-1">$t:sirsoft-ecommerce.admin.member_grade.user_tab.review_count</span>
+              <span class="ecommerce:block ecommerce:text-lg ecommerce:font-semibold ecommerce:text-gray-900 ecommerce:dark:text-white">{{$t('sirsoft-ecommerce.admin.member_grade.user_tab.review_value', { count: Number(ecommerceMemberGradeUser?.data?.summary?.metrics?.review_count ?? 0).toLocaleString(), photo: Number(ecommerceMemberGradeUser?.data?.summary?.metrics?.photo_review_count ?? 0).toLocaleString() })}}</span>
+            </div>
+            <div class="ecommerce:p-3 ecommerce:bg-gray-50 ecommerce:dark:bg-gray-900 ecommerce:rounded-lg">
+              <span class="ecommerce:block ecommerce:text-xs ecommerce-text-muted ecommerce:mb-1">$t:sirsoft-ecommerce.admin.member_grade.user_tab.last_purchase</span>
+              <span class="ecommerce:block ecommerce:text-lg ecommerce:font-semibold ecommerce:text-gray-900 ecommerce:dark:text-white">{{ecommerceMemberGradeUser?.data?.summary?.metrics?.last_purchase_days === null || ecommerceMemberGradeUser?.data?.summary?.metrics?.last_purchase_days === undefined ? '-' : $t('sirsoft-ecommerce.admin.member_grade.user_tab.days_ago', { days: ecommerceMemberGradeUser.data.summary.metrics.last_purchase_days })}}</span>
+            </div>
+          </div>
+          <p data-if="{{!!ecommerceMemberGradeUser?.data?.summary?.metrics?.period_from}}" class="ecommerce:text-xs ecommerce-text-muted">$t:sirsoft-ecommerce.admin.member_grade.user_tab.period|from={{String(ecommerceMemberGradeUser?.data?.summary?.metrics?.period_from ?? '').slice(0, 10)}}|to={{String(ecommerceMemberGradeUser?.data?.summary?.metrics?.period_to ?? '').slice(0, 10)}}</p>
+          <p data-if="{{!ecommerceMemberGradeUser?.data?.summary?.metrics?.period_from && !!ecommerceMemberGradeUser?.data?.summary?.metrics?.period_to}}" class="ecommerce:text-xs ecommerce-text-muted">$t:sirsoft-ecommerce.admin.member_grade.user_tab.period_until|to={{String(ecommerceMemberGradeUser?.data?.summary?.metrics?.period_to ?? '').slice(0, 10)}}</p>
+          <!-- 다음 등급·산정일·강등 예고 -->
+          <div data-ref="member_grade_progress" class="ecommerce:space-y-2 ecommerce:text-sm ecommerce:text-gray-700 ecommerce:dark:text-gray-300">
+            <p data-if="{{!!ecommerceMemberGradeUser?.data?.summary?.progress}}">{{$t('sirsoft-ecommerce.admin.member_grade.user_tab.next_grade', { name: ecommerceMemberGradeUser?.data?.summary?.progress?.next_grade?.name ?? '', amount: Number(ecommerceMemberGradeUser?.data?.summary?.progress?.remaining_amount ?? 0).toLocaleString(), count: Number(ecommerceMemberGradeUser?.data?.summary?.progress?.remaining_count ?? 0).toLocaleString() })}}</p>
+            <p data-if="{{!!ecommerceMemberGradeUser?.data?.summary?.next_evaluation_date}}">$t:sirsoft-ecommerce.admin.member_grade.user_tab.next_evaluation|date={{ecommerceMemberGradeUser?.data?.summary?.next_evaluation_date ?? ''}}</p>
+            <div data-if="{{!!ecommerceMemberGradeUser?.data?.summary?.demotion_forecast}}" role="note" class="ecommerce-alert-warning">
+              <icon name="triangle-exclamation" class="ecommerce:shrink-0"/>
+              <span>{{$t('sirsoft-ecommerce.admin.member_grade.user_tab.demotion_forecast', { name: ecommerceMemberGradeUser?.data?.summary?.demotion_forecast?.grade?.name ?? '', date: ecommerceMemberGradeUser?.data?.summary?.demotion_forecast?.date ?? '' })}}</span>
+            </div>
+          </div>
+          <!-- 이력 -->
+          <div data-ref="member_grade_history" class="ecommerce:space-y-2">
+            <h4 class="ecommerce:text-sm ecommerce:font-semibold ecommerce:text-gray-900 ecommerce:dark:text-white">$t:sirsoft-ecommerce.admin.member_grade.user_tab.history</h4>
+            <p data-if="{{ecommerceMemberGradeUser !== undefined &amp;&amp; (ecommerceMemberGradeUser?.data?.history?.data ?? []).length === 0}}" class="ecommerce:text-sm ecommerce-text-muted">$t:sirsoft-ecommerce.admin.member_grade.user_tab.history_empty</p>
+            <div data-if="{{(ecommerceMemberGradeUser?.data?.history?.data ?? []).length &gt; 0}}" class="ecommerce:overflow-x-auto">
+              <table aria-label="$t:sirsoft-ecommerce.admin.member_grade.user_tab.history" class="ecommerce:w-full ecommerce:text-sm">
+                <responsive on="mobile" class-merge="ecommerce-table-cards"/>
+                <thead>
+                  <tr class="ecommerce:border-b ecommerce:border-gray-200 ecommerce:dark:border-gray-700 ecommerce:text-left ecommerce-text-muted">
+                    <th scope="col" class="ecommerce:py-2 ecommerce:pr-3 ecommerce:font-medium ecommerce:whitespace-nowrap">$t:sirsoft-ecommerce.admin.member_grade.user_tab.history_columns.date</th>
+                    <th scope="col" class="ecommerce:py-2 ecommerce:pr-3 ecommerce:font-medium">$t:sirsoft-ecommerce.admin.member_grade.user_tab.history_columns.change</th>
+                    <th scope="col" class="ecommerce:py-2 ecommerce:pr-3 ecommerce:font-medium">$t:sirsoft-ecommerce.admin.member_grade.user_tab.history_columns.reason</th>
+                    <th scope="col" class="ecommerce:py-2 ecommerce:font-medium ecommerce:whitespace-nowrap">$t:sirsoft-ecommerce.admin.member_grade.user_tab.history_columns.actor</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr data-each="h in (ecommerceMemberGradeUser?.data?.history?.data ?? [])" class="ecommerce:border-b ecommerce:border-gray-100 ecommerce:dark:border-gray-800">
+                    <td data-label="$t:sirsoft-ecommerce.admin.member_grade.user_tab.history_columns.date" class="ecommerce:py-2 ecommerce:pr-3 ecommerce:whitespace-nowrap ecommerce-text-muted">{{String(h.created_at_formatted ?? '').slice(0, 16)}}</td>
+                    <td data-label="$t:sirsoft-ecommerce.admin.member_grade.user_tab.history_columns.change" class="ecommerce:py-2 ecommerce:pr-3 ecommerce:text-gray-900 ecommerce:dark:text-white">{{(h.from_grade_name ? $localized(h.from_grade_name) : '-') + ' → ' + (h.to_grade_name ? $localized(h.to_grade_name) : '-')}}</td>
+                    <td data-label="$t:sirsoft-ecommerce.admin.member_grade.user_tab.history_columns.reason" class="ecommerce:py-2 ecommerce:pr-3 ecommerce:text-gray-700 ecommerce:dark:text-gray-300">{{$t('sirsoft-ecommerce.admin.member_grade.reason_types.' + (h.reason_type ?? 'manual')) + (h.reason ? ' · ' + h.reason : '')}}</td>
+                    <td data-label="$t:sirsoft-ecommerce.admin.member_grade.user_tab.history_columns.actor" class="ecommerce:py-2 ecommerce:whitespace-nowrap ecommerce-text-muted">{{h.actor_id ? ('#' + h.actor_id) : $t('sirsoft-ecommerce.admin.member_grade.user_tab.system')}}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div data-if="{{Number(ecommerceMemberGradeUser?.data?.history?.current_page ?? 1) &gt; 1 || !!ecommerceMemberGradeUser?.data?.history?.next_page_url}}" class="ecommerce:flex ecommerce:items-center ecommerce:justify-end ecommerce:gap-2">
+              <button type="button" aria-label="$t:sirsoft-ecommerce.admin.member_grade.user_tab.prev_page" class="ecommerce-btn ecommerce-btn-outline ecommerce-btn-sm" disabled="{{Number(ecommerceMemberGradeUser?.data?.history?.current_page ?? 1) &lt;= 1}}">
+                <on type="click">
+                  <!-- 이력 이전 쪽 — 쪽 번호를 하나 줄이고 다시 받는다 -->
+                  <sequence>
+                    <set-state target="local" ecommerceGradeHistoryPage="{{Number(ecommerceMemberGradeUser?.data?.history?.current_page ?? 1) - 1}}"/>
+                    <refetch-data-source dataSourceId="ecommerceMemberGradeUser"/>
+                  </sequence>
+                </on>
+                <icon name="chevron-left" class="ecommerce:text-xs"/>
+              </button>
+              <span class="ecommerce:text-sm ecommerce-text-muted">{{(ecommerceMemberGradeUser?.data?.history?.current_page ?? 1) + (ecommerceMemberGradeUser?.data?.history?.last_page ? ' / ' + ecommerceMemberGradeUser.data.history.last_page : '')}}</span>
+              <button type="button" aria-label="$t:sirsoft-ecommerce.admin.member_grade.user_tab.next_page" class="ecommerce-btn ecommerce-btn-outline ecommerce-btn-sm" disabled="{{!ecommerceMemberGradeUser?.data?.history?.next_page_url}}">
+                <on type="click">
+                  <!-- 이력 다음 쪽 — 쪽 번호를 하나 늘리고 다시 받는다 -->
+                  <sequence>
+                    <set-state target="local" ecommerceGradeHistoryPage="{{Number(ecommerceMemberGradeUser?.data?.history?.current_page ?? 1) + 1}}"/>
+                    <refetch-data-source dataSourceId="ecommerceMemberGradeUser"/>
+                  </sequence>
+                </on>
+                <icon name="chevron-right" class="ecommerce:text-xs"/>
+              </button>
+            </div>
+          </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </inject>
+  <modal>
+    <!-- 등급 변경 창(회원등급 화면의 수동 지정 창과 같은 형식) — 작업본 `_global.ecommerceMemberGradeAssign` 에 등급·고정·고정 기한·사유를 모아 한 번에 저장한다 -->
+    <modal data-type="composite" data-ref="ecommerce_user_grade_assign_modal" title="$t:sirsoft-ecommerce.admin.member_grade.assign.title" size="md">
+      <div class="ecommerce:space-y-4">
+        <div data-if="{{!!_global.ecommerceMemberGradeAssign?.errors?.message}}" role="alert" class="ecommerce-alert-danger">
+          <icon name="triangle-exclamation" class="ecommerce:shrink-0"/>
+          <span>{{_global.ecommerceMemberGradeAssign?.errors?.message ?? ''}}</span>
+        </div>
+        <div>
+          <label for="ec_user_grade_assign_grade" class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.member_grade.assign.grade</label>
+          <select id="ec_user_grade_assign_grade" aria-label="$t:sirsoft-ecommerce.admin.member_grade.assign.grade" value="{{String(_global.ecommerceMemberGradeAssign?.grade_id ?? '')}}" class="ecommerce-input ecommerce:w-full" options="{{(_global.ecommerceMemberGradeAssign?.grades ?? []).map(g =&gt; ({ value: String(g.id), label: g.name }))}}">
+            <on type="change">
+              <!-- 옮길 등급 — 선택값은 문자열이라 숫자로 바꿔 둔다 -->
+              <set-state target="global" ecommerceMemberGradeAssign.grade_id="{{Number($event.target.value)}}"/>
+            </on>
+          </select>
+        </div>
+        <div class="ecommerce:space-y-2">
+          <label class="ecommerce:flex ecommerce:items-start ecommerce:gap-2 ecommerce:cursor-pointer">
+            <input type="checkbox" aria-label="$t:sirsoft-ecommerce.admin.member_grade.assign.lock" checked="{{_global.ecommerceMemberGradeAssign?.lock === true}}" class="ecommerce:mt-0.5">
+              <on type="change">
+                <!-- 등급 고정 — 켜면 정기 산정이 이 회원의 등급을 바꾸지 않는다 -->
+                <set-state target="global" ecommerceMemberGradeAssign.lock="{{$event.target.checked}}"/>
+              </on>
+            </input>
+            <span class="ecommerce:text-sm ecommerce:text-gray-700 ecommerce:dark:text-gray-300">
+              <span class="ecommerce:block ecommerce:font-medium">$t:sirsoft-ecommerce.admin.member_grade.assign.lock</span>
+              <span class="ecommerce:block ecommerce:text-xs ecommerce-text-muted">$t:sirsoft-ecommerce.admin.member_grade.assign.lock_hint</span>
+            </span>
+          </label>
+          <div data-if="{{_global.ecommerceMemberGradeAssign?.lock === true}}">
+            <label for="ec_user_grade_assign_until" class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.member_grade.assign.locked_until</label>
+            <input id="ec_user_grade_assign_until" type="date" aria-label="$t:sirsoft-ecommerce.admin.member_grade.assign.locked_until" value="{{_global.ecommerceMemberGradeAssign?.locked_until ?? ''}}" class="ecommerce-input ecommerce:w-48">
+              <on type="change">
+                <!-- 고정 기한 — 비우면 기한 없이 고정한다 -->
+                <set-state target="global" ecommerceMemberGradeAssign.locked_until="{{$event.target.value}}"/>
+              </on>
+            </input>
+            <span data-if="{{!!_global.ecommerceMemberGradeAssign?.errors?.errors?.locked_until}}" class="ecommerce-form-error-xs ecommerce:block ecommerce:mt-1">{{_global.ecommerceMemberGradeAssign?.errors?.errors?.locked_until?.[0] ?? ''}}</span>
+          </div>
+        </div>
+        <div>
+          <label for="ec_user_grade_assign_reason" class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.member_grade.assign.reason</label>
+          <textarea id="ec_user_grade_assign_reason" aria-label="$t:sirsoft-ecommerce.admin.member_grade.assign.reason" :rows="3" :maxLength="500" value="{{_global.ecommerceMemberGradeAssign?.reason ?? ''}}" placeholder="$t:sirsoft-ecommerce.admin.member_grade.assign.reason_placeholder" class="ecommerce-input ecommerce:w-full">
+            <on type="input">
+              <!-- 변경 사유 — 이력에 그대로 남는다 -->
+              <set-state target="global" ecommerceMemberGradeAssign.reason="{{$event.target.value}}"/>
+            </on>
+          </textarea>
+          <span data-if="{{!!_global.ecommerceMemberGradeAssign?.errors?.errors?.reason}}" class="ecommerce-form-error-xs ecommerce:block ecommerce:mt-1">{{_global.ecommerceMemberGradeAssign?.errors?.errors?.reason?.[0] ?? ''}}</span>
+        </div>
+      </div>
+      <footer>
+        <button type="button" class="ecommerce-btn ecommerce-btn-secondary" disabled="{{_global.ecommerceMemberGradeAssign?.saving === true}}">
+          <on type="click">
+            <!-- 취소 — 창을 닫고 작업본을 비워 다음에 열 때 이전 입력이 남지 않게 한다 -->
+            <sequence>
+              <close-modal/>
+              <set-state target="global" :ecommerceMemberGradeAssign="null"/>
+            </sequence>
+          </on>
+          $t:common.cancel
+        </button>
+        <button type="button" :lockRepeatClick="true" class="ecommerce-btn ecommerce-btn-primary" disabled="{{_global.ecommerceMemberGradeAssign?.saving === true || !_global.ecommerceMemberGradeAssign?.grade_id || !(_global.ecommerceMemberGradeAssign?.user_ids ?? []).every(id =&gt; !!id) || !(_global.ecommerceMemberGradeAssign?.reason ?? '').trim()}}">
+          <on type="click">
+            <!-- 저장 — 저장 중 표식을 켜고 수동 지정 API 로 보낸다. 성공하면 탭을 다시 받고, 실패하면 칸별 오류를 작업본에 싣는다 -->
+            <sequence>
+              <set-state target="global" :ecommerceMemberGradeAssign.saving="true" :ecommerceMemberGradeAssign.errors="null"/>
+              <api-call :auth_required="true" target="/api/modules/sirsoft-ecommerce/admin/member-grades/assign" method="POST" body="{{Object.fromEntries(Object.entries({ user_ids: (_global.ecommerceMemberGradeAssign?.user_ids ?? []), grade_id: _global.ecommerceMemberGradeAssign?.grade_id, lock: _global.ecommerceMemberGradeAssign?.lock === true, locked_until: (_global.ecommerceMemberGradeAssign?.lock === true &amp;&amp; _global.ecommerceMemberGradeAssign?.locked_until) ? _global.ecommerceMemberGradeAssign.locked_until : undefined, reason: String(_global.ecommerceMemberGradeAssign?.reason ?? '').trim() }).filter(([k, v]) =&gt; v !== undefined))}}">
+                <success>
+                  <close-modal/>
+                  <set-state target="global" :ecommerceMemberGradeAssign="null"/>
+                  <toast type="success" message="{{response?.message}}"/>
+                  <refetch-data-source dataSourceId="ecommerceMemberGradeUser"/>
+                </success>
+                <fail>
+                  <set-state target="global" :ecommerceMemberGradeAssign.saving="false" ecommerceMemberGradeAssign.errors="{{error}}"/>
+                </fail>
+              </api-call>
+            </sequence>
+          </on>
+          $t:sirsoft-ecommerce.admin.member_grade.assign.submit
+        </button>
+      </footer>
+    </modal>
+  </modal>
+</extension>

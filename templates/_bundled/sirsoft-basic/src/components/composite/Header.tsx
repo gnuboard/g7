@@ -80,7 +80,7 @@ interface User {
 /**
  * 헤더 메뉴 항목 — 템플릿 설정 `header.menu`. 레이아웃 계산값 `siteMenu` 가 보이기 조건·꺼진 항목을 이미 걸러서 넘긴다.
  *
- * `kind` 가 `link` 면 운영자가 적은 주소, 그 밖(`home`·`new`·`popular`·`shop`·`coupons`·`exhibitions`·`boards`)은 이 컴포넌트가 그 자리에 그리는 자동 항목이다.
+ * `kind` 가 `link` 면 운영자가 적은 주소, 그 밖(`home`·`new`·`popular`·`shop`·`coupons`·`exhibitions`·`time_sales`·`boards`)은 이 컴포넌트가 그 자리에 그리는 자동 항목이다.
  */
 export interface HeaderMenuItem {
   id?: string;
@@ -402,6 +402,12 @@ const Header: React.FC<HeaderProps> = ({
     return currentPath.startsWith(`${base}/exhibitions`) || currentPath.startsWith(`${base}/exhibition/`);
   };
 
+  // 타임세일 화면인지(진행 중·예정 탭이 같은 주소 `/time-sales` 에 있다)
+  const isTimeSalesActive = (): boolean => {
+    const base = shopBase === '/' ? '' : shopBase;
+    return currentPath.startsWith(`${base}/time-sales`);
+  };
+
   // 네비게이션 버튼 스타일
   const getNavButtonClass = (isActive: boolean): string => {
     const baseClass = 'px-3 py-2 text-sm font-medium whitespace-nowrap cursor-pointer rounded-lg transition-colors';
@@ -458,6 +464,7 @@ const Header: React.FC<HeaderProps> = ({
   const shopReviewsPath = `${shopBase === '/' ? '' : shopBase}/reviews`;
   const shopCouponsPath = `${shopBase === '/' ? '' : shopBase}/coupons`;
   const shopExhibitionsPath = `${shopBase === '/' ? '' : shopBase}/exhibitions`;
+  const shopTimeSalesPath = `${shopBase === '/' ? '' : shopBase}/time-sales`;
   const dropdownItemClass = (active: boolean) =>
     `block w-full text-left px-4 py-2 text-sm cursor-pointer ${active ? 'bg-gray-900 text-white dark:bg-white dark:text-gray-900' : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700'}`;
   const isInternalPath = (url: string) => url.startsWith('/') && !url.startsWith('//');
@@ -544,6 +551,14 @@ const Header: React.FC<HeaderProps> = ({
         return shopEnabled ? (
           <LinkButton key={key} href={shopExhibitionsPath} onNavigate={() => { navigate(shopExhibitionsPath); close(); }} className={inDropdown ? dropdownItemClass(isExhibitionsActive()) : `flex items-center gap-1 ${getNavButtonClass(isExhibitionsActive())}`} data-testid="nav-exhibitions" aria-current={isExhibitionsActive() ? 'page' : undefined}>
             {autoLabel(item, 'nav.exhibitions')}
+          </LinkButton>
+        ) : null;
+      case 'time_sales':
+        // 타임세일 — 기획전처럼 새 설치의 메뉴 설정 기본값에는 기획전 바로 뒤에 들어 있고(메뉴를 저장해 둔 사이트는 업데이트의 설정 병합이 같은 자리에 넣는다),
+        // 메뉴 설정이 아예 없을 때 쓰는 대체 메뉴(DEFAULT_HEADER_MENU)에는 없다. 쇼핑몰 모듈이 꺼져 있으면 숨긴다
+        return shopEnabled ? (
+          <LinkButton key={key} href={shopTimeSalesPath} onNavigate={() => { navigate(shopTimeSalesPath); close(); }} className={inDropdown ? dropdownItemClass(isTimeSalesActive()) : `flex items-center gap-1 ${getNavButtonClass(isTimeSalesActive())}`} data-testid="nav-time-sales" aria-current={isTimeSalesActive() ? 'page' : undefined}>
+            {autoLabel(item, 'nav.time_sales')}
           </LinkButton>
         ) : null;
       case 'boards': {

@@ -124,6 +124,13 @@
                     "comment": "은행 목록 테이블 (스크롤 영역). overflow-x-auto 명시 필수 — 좁은 뷰포트에서 표(413px)가 컨테이너(356px)를 넘는다. overflow-y 만 선언해도 CSS Overflow 명세상 다른 축이 visible 로 남을 수 없어 computed 값이 auto 가 되지만, 그 의존은 암묵적이다. 누군가 overflow-y-visible 로 바꾸는 순간 표가 잘리므로 의도를 코드에 고정한다.",
                     "type": "basic",
                     "name": "Div",
+                    "responsive": {
+                        "mobile": {
+                            "props": {
+                                "className": "ecommerce:max-h-96 ecommerce:overflow-y-auto"
+                            }
+                        }
+                    },
                     "props": {
                         "className": "ecommerce:max-h-96 ecommerce:overflow-y-auto ecommerce:overflow-x-auto ecommerce:border ecommerce:border-gray-200 ecommerce:dark:border-gray-700 ecommerce:rounded-lg"
                     },
@@ -131,6 +138,11 @@
                         {
                             "type": "basic",
                             "name": "Table",
+                            "responsive": {
+                                "mobile": {
+                                    "classMerge": "ecommerce-table-cards"
+                                }
+                            },
                             "props": {
                                 "className": "ecommerce:table ecommerce-table"
                             },
@@ -205,6 +217,7 @@
                                                     "type": "basic",
                                                     "name": "Td",
                                                     "props": {
+                                                        "data-label": "$t:sirsoft-ecommerce.admin.settings.order_settings.bank_management.code",
                                                         "className": "ecommerce:align-top"
                                                     },
                                                     "children": [
@@ -247,6 +260,7 @@
                                                     "type": "basic",
                                                     "name": "Td",
                                                     "props": {
+                                                        "data-label": "$t:sirsoft-ecommerce.admin.settings.order_settings.bank_management.name",
                                                         "className": "ecommerce:align-top"
                                                     },
                                                     "children": [
@@ -299,6 +313,7 @@
                                                     "name": "Td",
                                                     "if": "{{!$parent._computed.isReadOnly}}",
                                                     "props": {
+                                                        "data-label": "$t:sirsoft-ecommerce.admin.settings.order_settings.bank_management.delete",
                                                         "className": "ecommerce:text-center ecommerce:align-top"
                                                     },
                                                     "children": [

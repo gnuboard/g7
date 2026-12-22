@@ -101,6 +101,8 @@
         "PasswordInput",
         "Label",
         "BrandMark",
+        "SaleCountdown",
+        "GradeEmblem",
         "Footer",
         "Header",
         "NotificationCenter",
@@ -127,6 +129,7 @@
     "P": {
       "accepts": [
         "Span",
+        "GradeEmblem",
         "A",
         "Img",
         "Icon"
@@ -135,6 +138,7 @@
     "Span": {
       "accepts": [
         "Span",
+        "GradeEmblem",
         "A",
         "Img",
         "Icon"
@@ -157,6 +161,7 @@
     "Li": {
       "accepts": [
         "Span",
+        "GradeEmblem",
         "A",
         "Img",
         "Icon",

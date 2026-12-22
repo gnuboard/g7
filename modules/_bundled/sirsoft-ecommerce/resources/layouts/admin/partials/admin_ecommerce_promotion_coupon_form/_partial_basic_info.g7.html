@@ -1,6 +1,8 @@
 <!-- 쿠폰 등록·수정 폼의 기본 정보 구역 — 이름·기간·발급 방식이 여기 있다.
-  발급 방식(다운로드/자동)이 **뒤따르는 화면을 좌우한다** — 자동을 고르면 발급 조건 칸이 나타나고,
+  발급 방식(직접/다운로드/자동 발급/자동 적용)이 **뒤따르는 화면을 좌우한다** — 자동 발급을 고르면 발급 조건 칸이 나타나고,
   그 초깃값도 여기서 함께 정해 준다. 폼 전체가 이 조각의 선택에 따라 자란다는 뜻이다.
+  「자동 적용」은 발급 조건이 없다(서버가 수동으로 고정) — 대신 대상 등급을 고른다. 권한이 없으면 그 선택지만 잠기고 안내가 붙는다.
+  자동 발급의 등급 조건(등급 정기 지급·승급 축하, 4-C-3)도 대상 등급을 쓰고, 정기 지급은 주기(매월 N일·매주 요일·분기 첫날)를 고른다.
   값은 이 조각의 지역 상태가 아니라 **부모 폼의 `_local.form`** 에 쌓인다 — 저장은 화면 하단
   한 곳에서 한 번에 하고, 조각들은 같은 그릇을 나눠 쓴다. -->
 <partial>
@@ -20,22 +22,19 @@
       </form-field>
       <!-- 발급방법 RadioGroup -->
       <form-field data-type="composite" data-ref="field_issue_method" label="$t:sirsoft-ecommerce.admin.promotion_coupon.form.field.issue_method" :required="true" error="{{_local.errors?.issue_method?.[0] ?? ''}}">
-        <radio-group data-type="composite" name="issue_method" :inline="true">
+        <radio-group data-type="composite" name="issue_method" :inline="true" options="{{[{ label: $t('sirsoft-ecommerce.admin.promotion_coupon.form.option.issue_method_direct'), value: 'direct' }, { label: $t('sirsoft-ecommerce.admin.promotion_coupon.form.option.issue_method_download'), value: 'download' }, { label: $t('sirsoft-ecommerce.admin.promotion_coupon.form.option.issue_method_auto'), value: 'auto' }, { label: $t('sirsoft-ecommerce.admin.promotion_coupon.form.option.issue_method_auto_apply'), value: 'auto_apply', disabled: _computed.canAutoApply !== true }]}}">
           <responsive on="mobile" :inline="false"/>
-          <prop name="options">
-            <item label="$t:sirsoft-ecommerce.admin.promotion_coupon.form.option.issue_method_direct" value="direct"/>
-            <item label="$t:sirsoft-ecommerce.admin.promotion_coupon.form.option.issue_method_download" value="download"/>
-            <item label="$t:sirsoft-ecommerce.admin.promotion_coupon.form.option.issue_method_auto" value="auto"/>
-          </prop>
           <on type="change">
-            <!-- 발급 방식 선택. 고른 값 자체는 라디오가 폼에 담고, 이 액션은 딸린 값을 함께 맞춘다 — 자동이면 발급 조건 가입·회원당 한도 0(조건마다 1회는 서버가 발급 키로 정한다)·재발급 무제한, 다운로드면 발급 알림 끔(회원이 직접 받는 쿠폰은 알림 대상이 아니다), 자동이 아니면 첫구매 발급 시점을 비운다. -->
+            <!-- 발급 방식 선택. 고른 값 자체는 라디오가 폼에 담고, 이 액션은 딸린 값을 함께 맞춘다 — 자동 발급이면 발급 조건 가입·회원당 한도 0(조건마다 1회는 서버가 발급 키로 정한다)·재발급 무제한, 다운로드·자동 적용이면 발급 알림 끔(회원이 직접 받거나 발급 없이 붙는 쿠폰은 알림 대상이 아니다), 자동 발급이 아니면 첫구매 발급 시점과 정기 주기를 비운다. 자동 적용은 발급 조건이 없어 수동으로 둔다(서버도 수동으로 고정). -->
             <sequence>
-              <set-state target="_local" form.issue_condition="{{$event.target.value === 'auto' ? 'signup' : 'manual'}}" form.first_purchase_trigger_status="{{null}}"/>
+              <set-state target="_local" form.issue_condition="{{$event.target.value === 'auto' ? 'signup' : 'manual'}}" form.first_purchase_trigger_status="{{null}}" form.periodic_cycle="{{null}}"/>
               <set-state data-if="{{$event.target.value === 'auto'}}" target="_local" :form.per_user_limit="0" reissue_type="unlimited"/>
-              <set-state data-if="{{$event.target.value === 'download'}}" target="_local" :form.notify_enabled="false"/>
+              <set-state data-if="{{$event.target.value === 'download' || $event.target.value === 'auto_apply'}}" target="_local" :form.notify_enabled="false"/>
             </sequence>
           </on>
         </radio-group>
+        <!-- 자동 적용 권한 안내 — 권한이 없으면 선택지가 잠긴 이유를 알린다 -->
+        <span data-ref="auto_apply_forbidden_hint" data-if="{{_computed.canAutoApply !== true}}" class="ecommerce:block ecommerce-text-tertiary ecommerce:mt-1">$t:sirsoft-ecommerce.admin.promotion_coupon.form.hint.auto_apply_forbidden</span>
       </form-field>
       <!-- 발급조건 - 자동발급 선택 시: RadioGroup -->
       <form-field data-type="composite" data-ref="field_issue_condition_auto" data-if="{{_local.form?.issue_method === 'auto'}}" label="$t:sirsoft-ecommerce.admin.promotion_coupon.form.field.issue_condition" :required="true" error="{{_local.errors?.issue_condition?.[0] ?? ''}}">
@@ -45,10 +44,13 @@
             <item label="$t:sirsoft-ecommerce.admin.promotion_coupon.form.option.issue_condition_signup" value="signup"/>
             <item label="$t:sirsoft-ecommerce.admin.promotion_coupon.form.option.issue_condition_first_purchase" value="first_purchase"/>
             <item label="$t:sirsoft-ecommerce.admin.promotion_coupon.form.option.issue_condition_birthday" value="birthday"/>
+            <item label="$t:sirsoft-ecommerce.admin.promotion_coupon.form.option.issue_condition_grade_periodic" value="grade_periodic"/>
+            <item label="$t:sirsoft-ecommerce.admin.promotion_coupon.form.option.issue_condition_grade_promotion" value="grade_promotion"/>
           </prop>
           <on type="change">
-            <!-- 자동발급 조건 선택 — 첫구매면 발급 시점 기본값(구매확정)을 세우고, 다른 조건이면 시점을 비운다(저장 본문에 남지 않게). -->
-            <set-state target="_local" form.first_purchase_trigger_status="{{$event.target.value === 'first_purchase' ? (_local.form?.first_purchase_trigger_status ?? 'confirmed') : null}}"/>
+            <!-- 자동발급 조건 선택 — 첫구매면 발급 시점 기본값(구매확정)을 세우고, 다른 조건이면 시점을 비운다(저장 본문에 남지 않게).
+              등급 정기 지급이면 주기 기본값(매월 1일)을 세우고, 다른 조건이면 주기를 비운다 -->
+            <set-state target="_local" form.first_purchase_trigger_status="{{$event.target.value === 'first_purchase' ? (_local.form?.first_purchase_trigger_status ?? 'confirmed') : null}}" form.periodic_cycle="{{$event.target.value === 'grade_periodic' ? (_local.form?.periodic_cycle ?? { type: 'monthly_day', day: 1 }) : null}}"/>
           </on>
         </radio-group>
       </form-field>
@@ -65,36 +67,95 @@
             </prop>
           </select>
           <div data-ref="first_purchase_trigger_hint" class="ecommerce:flex ecommerce:items-start ecommerce:gap-2 ecommerce:p-3 ecommerce:rounded-lg ecommerce:bg-blue-50 ecommerce:dark:bg-blue-900/20 ecommerce:border ecommerce:border-blue-100 ecommerce:dark:border-blue-800">
-            <icon name="circle-info" size="sm" class="ecommerce:text-blue-500 ecommerce:dark:text-blue-400 ecommerce:flex-shrink-0 ecommerce:mt-0.5"/>
+            <icon name="circle-info" class="ecommerce:text-xs ecommerce:text-blue-500 ecommerce:dark:text-blue-400 ecommerce:flex-shrink-0 ecommerce:mt-1"/>
             <span class="ecommerce:text-sm ecommerce:text-blue-700 ecommerce:dark:text-blue-300">$t:sirsoft-ecommerce.admin.promotion_coupon.form.hint.first_purchase_trigger</span>
           </div>
         </div>
       </form-field>
       <!-- 가입 쿠폰 안내 — 스스로 가입한 회원에게 1회, 본인인증 대기 가입은 활성화될 때, 관리자가 만든 회원은 받지 않는다. -->
       <div data-ref="signup_issue_guide" data-if="{{_local.form?.issue_method === 'auto' &amp;&amp; _local.form?.issue_condition === 'signup'}}" class="ecommerce:flex ecommerce:items-start ecommerce:gap-2 ecommerce:p-3 ecommerce:rounded-lg ecommerce:bg-blue-50 ecommerce:dark:bg-blue-900/20 ecommerce:border ecommerce:border-blue-100 ecommerce:dark:border-blue-800">
-        <icon name="circle-info" size="sm" class="ecommerce:text-blue-500 ecommerce:dark:text-blue-400 ecommerce:flex-shrink-0 ecommerce:mt-0.5"/>
+        <icon name="circle-info" class="ecommerce:text-xs ecommerce:text-blue-500 ecommerce:dark:text-blue-400 ecommerce:flex-shrink-0 ecommerce:mt-1"/>
         <span class="ecommerce:text-sm ecommerce:text-blue-700 ecommerce:dark:text-blue-300">$t:sirsoft-ecommerce.admin.promotion_coupon.form.hint.signup_issue_guide</span>
       </div>
       <!-- 생일 쿠폰 — 쇼핑몰 환경설정 쿠폰 탭에서 「생일로 쓸 회원 항목」을 지정하지 않았으면 경고와 설정 링크, 지정했으면 안내(저장은 막지 않는다). -->
       <div data-ref="birthday_field_warning" data-if="{{_local.form?.issue_method === 'auto' &amp;&amp; _local.form?.issue_condition === 'birthday' &amp;&amp; (route.id ? coupon?.data?.birthday_field_configured : coupon_abilities?.data?.birthday_field_configured) === false}}" class="ecommerce:flex ecommerce:items-start ecommerce:gap-2 ecommerce:p-3 ecommerce:rounded-lg ecommerce:bg-amber-50 ecommerce:dark:bg-amber-900/20 ecommerce:border ecommerce:border-amber-200 ecommerce:dark:border-amber-800">
-        <icon name="triangle-exclamation" size="sm" class="ecommerce:text-amber-500 ecommerce:dark:text-amber-400 ecommerce:flex-shrink-0 ecommerce:mt-0.5"/>
+        <icon name="triangle-exclamation" class="ecommerce:text-xs ecommerce:text-amber-500 ecommerce:dark:text-amber-400 ecommerce:flex-shrink-0 ecommerce:mt-1"/>
         <div class="ecommerce:flex ecommerce:flex-wrap ecommerce:items-center ecommerce:gap-2">
           <span class="ecommerce:text-sm ecommerce:text-amber-800 ecommerce:dark:text-amber-200">$t:sirsoft-ecommerce.admin.promotion_coupon.form.hint.birthday_field_missing</span>
           <a data-ref="birthday_field_settings_link" href="/admin/ecommerce/settings?tab=promotion" class="ecommerce:text-sm ecommerce:font-medium ecommerce:text-amber-900 ecommerce:dark:text-amber-100 ecommerce:underline">$t:sirsoft-ecommerce.admin.promotion_coupon.form.button.open_coupon_settings</a>
         </div>
       </div>
       <div data-ref="birthday_issue_guide" data-if="{{_local.form?.issue_method === 'auto' &amp;&amp; _local.form?.issue_condition === 'birthday' &amp;&amp; (route.id ? coupon?.data?.birthday_field_configured : coupon_abilities?.data?.birthday_field_configured) !== false}}" class="ecommerce:flex ecommerce:items-start ecommerce:gap-2 ecommerce:p-3 ecommerce:rounded-lg ecommerce:bg-blue-50 ecommerce:dark:bg-blue-900/20 ecommerce:border ecommerce:border-blue-100 ecommerce:dark:border-blue-800">
-        <icon name="circle-info" size="sm" class="ecommerce:text-blue-500 ecommerce:dark:text-blue-400 ecommerce:flex-shrink-0 ecommerce:mt-0.5"/>
+        <icon name="circle-info" class="ecommerce:text-xs ecommerce:text-blue-500 ecommerce:dark:text-blue-400 ecommerce:flex-shrink-0 ecommerce:mt-1"/>
         <span class="ecommerce:text-sm ecommerce:text-blue-700 ecommerce:dark:text-blue-300">$t:sirsoft-ecommerce.admin.promotion_coupon.form.hint.birthday_issue_guide</span>
       </div>
       <!-- 발급조건 - 직접발급/다운로드 시: 수동발급 RadioGroup -->
-      <form-field data-type="composite" data-ref="field_issue_condition_manual" data-if="{{_local.form?.issue_method !== 'auto'}}" label="$t:sirsoft-ecommerce.admin.promotion_coupon.form.field.issue_condition" error="{{_local.errors?.issue_condition?.[0] ?? ''}}">
+      <form-field data-type="composite" data-ref="field_issue_condition_manual" data-if="{{_local.form?.issue_method !== 'auto' &amp;&amp; _local.form?.issue_method !== 'auto_apply'}}" label="$t:sirsoft-ecommerce.admin.promotion_coupon.form.field.issue_condition" error="{{_local.errors?.issue_condition?.[0] ?? ''}}">
         <radio-group data-type="composite" name="issue_condition" :inline="true">
           <prop name="options">
             <item label="$t:sirsoft-ecommerce.admin.promotion_coupon.form.option.issue_condition_manual" value="manual"/>
           </prop>
         </radio-group>
       </form-field>
+      <!-- 등급 정기 지급 주기 — 매월 N일(1~31, 없는 날은 그 달 마지막 날이 아니라 건너뛴다) · 매주 요일(1=월~7=일) · 분기 첫날(날짜 없음).
+        매일 도는 지급 명령이 오늘이 주기일인지 보고 대상 등급의 활성 회원에게 한 번씩 발급한다 -->
+      <form-field data-type="composite" data-ref="field_periodic_cycle" data-if="{{_local.form?.issue_method === 'auto' &amp;&amp; _local.form?.issue_condition === 'grade_periodic'}}" label="$t:sirsoft-ecommerce.admin.promotion_coupon.form.field.periodic_cycle" :required="true" error="{{_local.errors?.periodic_cycle?.[0] ?? _local.errors?.['periodic_cycle.day']?.[0] ?? _local.errors?.['periodic_cycle.type']?.[0] ?? ''}}">
+        <div class="ecommerce-flex-center ecommerce:gap-2">
+          <responsive on="mobile" class-merge="ecommerce:flex-wrap"/>
+          <select aria-label="$t:sirsoft-ecommerce.admin.promotion_coupon.form.field.periodic_cycle_type" :autoBinding="false" value="{{_local.form?.periodic_cycle?.type ?? 'monthly_day'}}" class="ecommerce-input ecommerce:w-40" disabled="{{_computed.isReadOnly}}">
+            <options>
+              <option value="monthly_day">$t:sirsoft-ecommerce.admin.promotion_coupon.form.option.periodic_monthly_day</option>
+              <option value="weekday">$t:sirsoft-ecommerce.admin.promotion_coupon.form.option.periodic_weekday</option>
+              <option value="quarter_first">$t:sirsoft-ecommerce.admin.promotion_coupon.form.option.periodic_quarter_first</option>
+            </options>
+            <on type="change">
+              <!-- 주기 종류 — 바꾸면 날짜를 그 종류의 첫 값으로 되돌린다(매월 31일이 요일 칸으로 넘어가 범위를 벗어나지 않게). 분기 첫날은 날짜가 없다 -->
+              <set-state target="_local" form.periodic_cycle="{{({ type: $event.target.value, day: $event.target.value === 'quarter_first' ? null : 1 })}}"/>
+            </on>
+          </select>
+          <div data-if="{{(_local.form?.periodic_cycle?.type ?? 'monthly_day') === 'monthly_day'}}" class="ecommerce-flex-center ecommerce:gap-2">
+            <input type="number" :min="1" :max="31" :autoBinding="false" aria-label="$t:sirsoft-ecommerce.admin.promotion_coupon.form.field.periodic_cycle_day" value="{{_local.form?.periodic_cycle?.day ?? 1}}" class="ecommerce-input ecommerce:w-24" disabled="{{_computed.isReadOnly}}">
+              <on type="change">
+                <!-- 매월 며칠 — 1~31 로 자른다 -->
+                <set-state target="_local" form.periodic_cycle="{{({ type: 'monthly_day', day: Math.max(1, Math.min(31, Number($event.target.value) || 1)) })}}"/>
+              </on>
+            </input>
+            <span class="ecommerce-text-label">$t:sirsoft-ecommerce.admin.promotion_coupon.form.hint.unit_day</span>
+          </div>
+          <select data-if="{{_local.form?.periodic_cycle?.type === 'weekday'}}" aria-label="$t:sirsoft-ecommerce.admin.promotion_coupon.form.field.periodic_cycle_weekday" :autoBinding="false" value="{{String(_local.form?.periodic_cycle?.day ?? 1)}}" class="ecommerce-input ecommerce:w-32" disabled="{{_computed.isReadOnly}}">
+            <options>
+              <option value="1">$t:sirsoft-ecommerce.admin.promotion_coupon.form.option.weekday_1</option>
+              <option value="2">$t:sirsoft-ecommerce.admin.promotion_coupon.form.option.weekday_2</option>
+              <option value="3">$t:sirsoft-ecommerce.admin.promotion_coupon.form.option.weekday_3</option>
+              <option value="4">$t:sirsoft-ecommerce.admin.promotion_coupon.form.option.weekday_4</option>
+              <option value="5">$t:sirsoft-ecommerce.admin.promotion_coupon.form.option.weekday_5</option>
+              <option value="6">$t:sirsoft-ecommerce.admin.promotion_coupon.form.option.weekday_6</option>
+              <option value="7">$t:sirsoft-ecommerce.admin.promotion_coupon.form.option.weekday_7</option>
+            </options>
+            <on type="change">
+              <!-- 매주 무슨 요일 — 1=월 ~ 7=일 -->
+              <set-state target="_local" form.periodic_cycle="{{({ type: 'weekday', day: Number($event.target.value) || 1 })}}"/>
+            </on>
+          </select>
+        </div>
+      </form-field>
+      <!-- 대상 등급 — 자동 적용(비우면 비회원 포함 모든 고객)·다운로드(비우면 모든 회원, 고르면 그 등급 회원에게만 목록에 보인다)·등급 조건 자동 발급(비우면 모든 등급 회원)에서만 쓴다. 선택지는 등급 목록 응답 -->
+      <form-field data-type="composite" data-ref="field_target_grades" data-if="{{_local.form?.issue_method === 'auto_apply' || _local.form?.issue_method === 'download' || (_local.form?.issue_method === 'auto' &amp;&amp; (_local.form?.issue_condition === 'grade_periodic' || _local.form?.issue_condition === 'grade_promotion'))}}" label="$t:sirsoft-ecommerce.admin.promotion_coupon.form.field.target_grades" error="{{_local.errors?.target_grade_ids?.[0] ?? ''}}">
+        <div class="ecommerce:space-y-1">
+          <tag-input data-type="composite" data-ref="target_grades_taginput" aria-label="$t:sirsoft-ecommerce.admin.promotion_coupon.form.field.target_grades" value="{{(_local.form?.target_grade_ids ?? []).map(Number)}}" options="{{(memberGrades?.data?.data ?? []).map(g =&gt; ({ value: Number(g.id), label: g.localized_name ?? $localized(g.name) }))}}" placeholder="{{_local.form?.issue_method === 'auto_apply' ? $t('sirsoft-ecommerce.admin.promotion_coupon.form.placeholder.target_grades_all_with_guest') : $t('sirsoft-ecommerce.admin.promotion_coupon.form.placeholder.target_grades_all')}}" :isMulti="true" :isSearchable="true" disabled="{{_computed.isReadOnly}}">
+            <on type="change">
+              <!-- 대상 등급 담기 — 비우면 저장 때 null(전체)로 바뀐다 -->
+              <set-state target="_local" form.target_grade_ids="{{($event.target.value ?? []).map(Number)}}" :hasChanges="true"/>
+            </on>
+          </tag-input>
+          <span class="ecommerce:block ecommerce-text-tertiary">{{_local.form?.issue_method === 'auto_apply' ? '$t:sirsoft-ecommerce.admin.promotion_coupon.form.hint.target_grades_auto_apply' : _local.form?.issue_method === 'download' ? '$t:sirsoft-ecommerce.admin.promotion_coupon.form.hint.target_grades_download' : '$t:sirsoft-ecommerce.admin.promotion_coupon.form.hint.target_grades_grade_condition'}}</span>
+        </div>
+      </form-field>
+      <!-- 자동 적용 안내 — 발급 없이 적용 기간 동안 주문서에 저절로 붙고, 고객은 주문서에서 끌 수 있다. 쿠폰존·다운로드·쿠폰함에는 나오지 않는다 -->
+      <div data-ref="auto_apply_guide" data-if="{{_local.form?.issue_method === 'auto_apply'}}" class="ecommerce:flex ecommerce:items-start ecommerce:gap-2 ecommerce:p-3 ecommerce:rounded-lg ecommerce:bg-blue-50 ecommerce:dark:bg-blue-900/20 ecommerce:border ecommerce:border-blue-100 ecommerce:dark:border-blue-800">
+        <icon name="circle-info" class="ecommerce:text-xs ecommerce:text-blue-500 ecommerce:dark:text-blue-400 ecommerce:flex-shrink-0 ecommerce:mt-1"/>
+        <span class="ecommerce:text-sm ecommerce:text-blue-700 ecommerce:dark:text-blue-300">$t:sirsoft-ecommerce.admin.promotion_coupon.form.hint.auto_apply_guide</span>
+      </div>
       <!-- 직접발급 선택 시: 발급 위치 안내 (쿠폰 목록의 직접발급 버튼) -->
       <div data-ref="direct_issue_guide" data-if="{{_local.form?.issue_method === 'direct'}}" class="ecommerce:flex ecommerce:items-center ecommerce:gap-2 ecommerce:p-3 ecommerce:rounded-lg ecommerce:bg-blue-50 ecommerce:dark:bg-blue-900/20 ecommerce:border ecommerce:border-blue-100 ecommerce:dark:border-blue-800">
         <icon name="info" size="sm" class="ecommerce:text-blue-500 ecommerce:dark:text-blue-400 ecommerce:flex-shrink-0"/>

@@ -52,6 +52,15 @@ export interface LabelProductsItem {
   /** 판매가 표기 */
   selling_price_formatted?: string;
 
+  /** 판매가 */
+  selling_price?: number | null;
+
+  /** 판매가 할인 후 가격 (할인이 없으면 판매가와 같다) */
+  sale_price?: number | null;
+
+  /** 판매가 할인 후 가격 표기 */
+  sale_price_formatted?: string | null;
+
   /** 정가 표기 */
   list_price_formatted?: string;
 
@@ -149,6 +158,9 @@ function productName(item: LabelProductsItem): string {
 /** 상품 한 칸 — 격자·가로 줄은 세로, 목록은 가로로 놓는다 */
 function ProductItem({ item, view, base }: { item: LabelProductsItem; view: 'grid' | 'rail' | 'list'; base: string }): React.ReactElement {
   const row = view === 'list';
+  // 판매가 할인 중이면 할인 후 가격을 보이고 판매가에 취소선을 긋는다
+  const onSale = typeof item.sale_price === 'number' && item.sale_price < Number(item.selling_price ?? 0) && !!item.sale_price_formatted;
+  const strike = onSale ? item.selling_price_formatted : Number(item.discount_rate ?? 0) > 0 ? item.list_price_formatted : null;
 
   return (
     <li className={view === 'rail' ? 'ecommerce:w-40 ecommerce:shrink-0' : 'ecommerce:min-w-0'} data-testid="lb-item">
@@ -180,10 +192,10 @@ function ProductItem({ item, view, base }: { item: LabelProductsItem; view: 'gri
             </span>
           )}
           <span className="ecommerce:flex ecommerce:flex-wrap ecommerce:items-baseline ecommerce:gap-x-2">
-            <span className="ecommerce:font-bold">{item.selling_price_formatted}</span>
-            {Number(item.discount_rate ?? 0) > 0 && item.list_price_formatted && (
+            <span className="ecommerce:font-bold">{onSale ? item.sale_price_formatted : item.selling_price_formatted}</span>
+            {strike && (
               <span className="ecommerce:text-sm ecommerce:text-gray-500 ecommerce:line-through ecommerce:dark:text-gray-400">
-                {item.list_price_formatted}
+                {strike}
               </span>
             )}
           </span>

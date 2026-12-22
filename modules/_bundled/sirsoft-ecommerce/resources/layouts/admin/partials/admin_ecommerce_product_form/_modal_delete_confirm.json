@@ -279,7 +279,7 @@
                                             "name": "Icon",
                                             "props": {
                                                 "name": "exclamation-circle",
-                                                "className": "ecommerce:text-base ecommerce:text-yellow-700 ecommerce:dark:text-yellow-400 ecommerce:flex-shrink-0 ecommerce:mt-0.5"
+                                                "className": "ecommerce:text-base ecommerce:text-yellow-700 ecommerce:dark:text-yellow-400 ecommerce:flex-shrink-0"
                                             }
                                         },
                                         {

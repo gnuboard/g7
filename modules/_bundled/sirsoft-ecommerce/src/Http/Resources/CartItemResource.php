@@ -3,12 +3,14 @@
 namespace Modules\Sirsoft\Ecommerce\Http\Resources;
 
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Modules\Sirsoft\Ecommerce\Enums\ProductDisplayStatus;
 use Modules\Sirsoft\Ecommerce\Enums\ProductSalesStatus;
 use Modules\Sirsoft\Ecommerce\Http\Middleware\ResolveShippingCountry;
 use Modules\Sirsoft\Ecommerce\Http\Resources\Concerns\MasksPhoneInquiryPrice;
 use Modules\Sirsoft\Ecommerce\Models\Product;
 use Modules\Sirsoft\Ecommerce\Models\ProductOption;
+use Modules\Sirsoft\Ecommerce\Services\PurchaseEligibilityService;
 
 /**
  * 장바구니 아이템 리소스
@@ -53,11 +55,26 @@ class CartItemResource extends BaseOrderItemResource
             'available' => $product ? ($product->isPurchasable() && (! $productOption || $productOption->is_active)) : false,
             'unavailable_reason' => $product ? $this->resolveUnavailableReason($product, $productOption) : null,
 
+            // 등급 전용 상품 — {min_grade_name, mode, purchasable}. 지금 등급으로 못 사면 주문에서 빠지고(TempOrderService
+            // grade_restricted) 화면은 체크를 막고 「○○ 등급부터 구매할 수 있어요 — 주문에서 빠집니다」 를 보인다. 최소 등급이 없으면 null
+            'grade_restriction' => $product
+                ? app(PurchaseEligibilityService::class)->gradeRestrictionOf($product, Auth::id() !== null ? (int) Auth::id() : null)
+                : null,
+
             // 선택된 배송국가로 배송 가능한지 (D1 — layer 1, 카트 표시/주문 차단 플래그)
             'is_shippable_to_selected_country' => $product
                 ? $this->isShippableToSelectedCountry($product)
                 : false,
             'selected_shipping_country' => ResolveShippingCountry::getCountry(),
+            // 담을 때와 지금 판매가 할인 뒤 단가가 다르면 {from, to} (세일이 끝나 가격이 바뀐 줄 안내)
+            'price_changed' => $this->resource->priceChange !== null ? [
+                'from' => $this->roundToOrderCurrency($this->resource->priceChange['from']),
+                'from_formatted' => $this->formatOrderCurrency($this->resource->priceChange['from']),
+                'to' => $this->roundToOrderCurrency($this->resource->priceChange['to']),
+                'to_formatted' => $this->formatOrderCurrency($this->resource->priceChange['to']),
+            ] : null,
+            // 어느 할인이 얼마인지 — 줄마다 규칙 이름·등급 이름·금액(기준 통화 + 통화별)
+            'sale_discounts' => $this->formatSaleDiscountLines($this->resource->saleDiscountLines),
         ];
 
         // 계산된 값 (옵션이 로드된 경우에만)

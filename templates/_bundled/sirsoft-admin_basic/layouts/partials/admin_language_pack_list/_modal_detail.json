@@ -50,7 +50,7 @@
                                     "name": "Div",
                                     "if": "{{language_pack_detail?.data?.source_type === 'built_in'}}",
                                     "props": {
-                                        "className": "alert-info items-start"
+                                        "className": "alert-info"
                                     },
                                     "children": [
                                         {
@@ -58,7 +58,7 @@
                                             "name": "Icon",
                                             "props": {
                                                 "name": "fas fa-info-circle",
-                                                "className": "text-xl text-blue-600 dark:text-blue-400 flex-shrink-0 mt-0.5"
+                                                "className": "text-xl text-blue-600 dark:text-blue-400 flex-shrink-0 self-start"
                                             }
                                         },
                                         {

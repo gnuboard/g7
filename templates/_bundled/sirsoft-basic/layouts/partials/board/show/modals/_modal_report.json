@@ -233,8 +233,7 @@
                                     "name": "Icon",
                                     "props": {
                                         "name": "info-circle",
-                                        "size": "lg",
-                                        "className": "text-yellow-700 dark:text-yellow-500 flex-shrink-0 mt-0.5"
+                                        "className": "text-xl text-yellow-700 dark:text-yellow-500 flex-shrink-0"
                                     }
                                 },
                                 {

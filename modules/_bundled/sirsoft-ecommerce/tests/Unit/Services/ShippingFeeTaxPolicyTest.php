@@ -4,6 +4,7 @@ namespace Modules\Sirsoft\Ecommerce\Tests\Unit\Services;
 
 use Modules\Sirsoft\Ecommerce\Enums\ShippingFeeTaxPolicy;
 use Modules\Sirsoft\Ecommerce\Services\OrderCalculationService;
+use Modules\Sirsoft\Ecommerce\Support\BaseMoney;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use ReflectionMethod;
@@ -41,9 +42,9 @@ class ShippingFeeTaxPolicyTest extends PureTestCase
             ->getMock();
 
         $service->method('resolveShippingFeeTaxPolicy')->willReturn($policy);
+        $service->usingMoney(new BaseMoney); // 생성자를 건너뛰므로 자릿수 규칙(정수 통화)을 직접 넣는다
 
         $method = new ReflectionMethod(OrderCalculationService::class, 'classifyShippingFeeTaxStatus');
-        $method->setAccessible(true);
 
         return $method->invoke($service, $netShippingFee, $productTaxable, $productTaxFree, $productZeroRated);
     }
@@ -231,12 +232,12 @@ class ShippingFeeTaxPolicyTest extends PureTestCase
     public function 배송비_할인이_반영된_실질_배송비를_사용한다(): void
     {
         $method = new ReflectionMethod(OrderCalculationService::class, 'resolveNetShippingFee');
-        $method->setAccessible(true);
 
         $service = $this->getMockBuilder(OrderCalculationService::class)
             ->disableOriginalConstructor()
             ->onlyMethods([])
             ->getMock();
+        $service->usingMoney(new BaseMoney);
 
         $this->assertSame(1000, $method->invoke($service, [
             'total_shipping' => 3000,

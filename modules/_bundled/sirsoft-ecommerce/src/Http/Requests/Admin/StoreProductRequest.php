@@ -9,6 +9,7 @@ use App\Rules\TranslatableField;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
+use Modules\Sirsoft\Ecommerce\Enums\GradeRestrictionMode;
 use Modules\Sirsoft\Ecommerce\Enums\ProductDisplayStatus;
 use Modules\Sirsoft\Ecommerce\Enums\ProductImageCollection;
 use Modules\Sirsoft\Ecommerce\Enums\ProductSalesStatus;
@@ -206,6 +207,10 @@ class StoreProductRequest extends FormRequest
 
             // 식별코드
             'barcode' => ['nullable', 'string', 'max:50'],
+            // 회원등급 — 등급할인 제외, 구매 가능 최소 등급과 제한 방식(보이되 구매 불가 / 숨김)
+            'exclude_grade_discount' => ['sometimes', 'boolean'],
+            'min_grade_id' => ['nullable', 'integer', Rule::exists(\Modules\Sirsoft\Ecommerce\Models\MemberGrade::class, 'id')],
+            'grade_restriction_mode' => ['nullable', 'required_with:min_grade_id', Rule::enum(\Modules\Sirsoft\Ecommerce\Enums\GradeRestrictionMode::class)],
             'hs_code' => ['nullable', 'string', 'max:20'],
 
             // 제조사·원산지·모델명 — 상세·검색·구조화 데이터에 쓰는 구조화된 값
@@ -363,6 +368,9 @@ class StoreProductRequest extends FormRequest
             'content_media_temp_key' => __('sirsoft-ecommerce::validation.attributes.content_media_temp_key'),
             'name' => __('sirsoft-ecommerce::validation.product.attributes.name'),
             'product_code' => __('sirsoft-ecommerce::validation.product.attributes.product_code'),
+            'exclude_grade_discount' => __('sirsoft-ecommerce::validation.product.attributes.exclude_grade_discount'),
+            'min_grade_id' => __('sirsoft-ecommerce::validation.product.attributes.min_grade_id'),
+            'grade_restriction_mode' => __('sirsoft-ecommerce::validation.product.attributes.grade_restriction_mode'),
             'short_description' => __('sirsoft-ecommerce::validation.product.attributes.short_description'),
             'is_phone_inquiry' => __('sirsoft-ecommerce::validation.product.attributes.is_phone_inquiry'),
             'seller_email' => __('sirsoft-ecommerce::validation.product.attributes.seller_email'),
@@ -396,6 +404,12 @@ class StoreProductRequest extends FormRequest
      */
     protected function prepareForValidation(): void
     {
+        // 등급 제한 방식 — 상품 폼은 최소 등급을 「제한 없음」으로 되돌릴 때 방식을 null 로 보낸다. 열은 NOT NULL(기본 visible_locked)이라
+        // 그대로 저장하면 500 이었다. 최소 등급이 없으면 방식은 쓰이지 않으므로 열 기본값으로 둔다(최소 등급이 있으면 아래 required_with 가 잡는다).
+        if ($this->exists('grade_restriction_mode') && $this->input('grade_restriction_mode') === null && $this->input('min_grade_id') === null) {
+            $this->merge(['grade_restriction_mode' => GradeRestrictionMode::VISIBLE_LOCKED->value]);
+        }
+
         // 옵션명이 비어있는 옵션 제거
         if ($this->has('options')) {
             $options = collect($this->options)

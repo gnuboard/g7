@@ -1,0 +1,382 @@
+{
+    "comment": "타임세일 폼 — 기타 카드. 중복 적용 불가(기본 켬 — 기획전 할인과는 큰 것 하나만, 등급 상시할인과는 함께. S6),\n  쿠폰 사용 불가(켜면 이 세일가가 붙은 상품 줄에는 상품·주문 쿠폰이 걸리지 않는다), 끝자리(기준통화의 단위·방식 — 비우면 쇼핑몰\n  기준통화 반올림 규칙), 시작 알림 신청 받기(회원이 예정 세일에 [알림 신청] 을 누를 수 있다).\n  끝자리 값은 `form.rounding = {기준통화: {unit, method}}` 이고 단위를 「쇼핑몰 기본」 으로 두면 null 로 저장한다.",
+    "meta": {
+        "is_partial": true,
+        "description": "Time Sale Form - Options"
+    },
+    "id": "time_sale_options_card",
+    "type": "basic",
+    "name": "Div",
+    "props": {
+        "className": "ecommerce-admin-card"
+    },
+    "children": [
+        {
+            "type": "basic",
+            "name": "H2",
+            "props": {
+                "className": "ecommerce-card-title"
+            },
+            "text": "$t:sirsoft-ecommerce.admin.time_sale.form.section.options"
+        },
+        {
+            "type": "basic",
+            "name": "Div",
+            "responsive": {
+                "1024-": {
+                    "props": {
+                        "className": "ecommerce:grid ecommerce:grid-cols-2 ecommerce:gap-4"
+                    }
+                }
+            },
+            "props": {
+                "className": "ecommerce:grid ecommerce:grid-cols-1 ecommerce:gap-4"
+            },
+            "children": [
+                {
+                    "id": "time_sale_field_exclusive",
+                    "type": "basic",
+                    "name": "Div",
+                    "props": {
+                        "className": "ecommerce:space-y-2"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Label",
+                            "props": {
+                                "className": "ecommerce:flex ecommerce:items-start ecommerce:gap-2"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Input",
+                                    "actions": [
+                                        {
+                                            "comment": "중복 적용 불가 — 켜면 기획전 할인과 겹칠 때 큰 것 하나만",
+                                            "type": "change",
+                                            "handler": "setState",
+                                            "params": {
+                                                "target": "local",
+                                                "form.exclusive": "{{$event.target.checked === true}}",
+                                                "hasChanges": true
+                                            }
+                                        }
+                                    ],
+                                    "props": {
+                                        "type": "checkbox",
+                                        "autoBinding": false,
+                                        "className": "ecommerce-checkbox ecommerce:mt-0.5",
+                                        "checked": "{{_local.form?.exclusive !== false}}",
+                                        "disabled": "{{_computed.isReadOnly}}"
+                                    }
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "props": {
+                                        "className": "ecommerce:flex ecommerce:flex-col"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "props": {
+                                                "className": "ecommerce-text-body"
+                                            },
+                                            "text": "$t:sirsoft-ecommerce.admin.time_sale.form.field.exclusive"
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "props": {
+                                                "className": "ecommerce-text-tertiary"
+                                            },
+                                            "text": "$t:sirsoft-ecommerce.admin.time_sale.form.hint.exclusive"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Label",
+                            "props": {
+                                "className": "ecommerce:flex ecommerce:items-start ecommerce:gap-2"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Input",
+                                    "actions": [
+                                        {
+                                            "comment": "쿠폰 사용 불가 — 켜면 세일가 상품 줄은 쿠폰 할인 대상에서 빠진다",
+                                            "type": "change",
+                                            "handler": "setState",
+                                            "params": {
+                                                "target": "local",
+                                                "form.coupon_blocked": "{{$event.target.checked === true}}",
+                                                "hasChanges": true
+                                            }
+                                        }
+                                    ],
+                                    "props": {
+                                        "type": "checkbox",
+                                        "autoBinding": false,
+                                        "className": "ecommerce-checkbox ecommerce:mt-0.5",
+                                        "checked": "{{_local.form?.coupon_blocked === true}}",
+                                        "disabled": "{{_computed.isReadOnly}}"
+                                    }
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "props": {
+                                        "className": "ecommerce:flex ecommerce:flex-col"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "props": {
+                                                "className": "ecommerce-text-body"
+                                            },
+                                            "text": "$t:sirsoft-ecommerce.admin.time_sale.form.field.coupon_blocked"
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "props": {
+                                                "className": "ecommerce-text-tertiary"
+                                            },
+                                            "text": "$t:sirsoft-ecommerce.admin.time_sale.form.hint.coupon_blocked"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Label",
+                            "props": {
+                                "className": "ecommerce:flex ecommerce:items-start ecommerce:gap-2"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Input",
+                                    "actions": [
+                                        {
+                                            "comment": "시작 알림 신청 받기",
+                                            "type": "change",
+                                            "handler": "setState",
+                                            "params": {
+                                                "target": "local",
+                                                "form.notify_enabled": "{{$event.target.checked === true}}",
+                                                "hasChanges": true
+                                            }
+                                        }
+                                    ],
+                                    "props": {
+                                        "type": "checkbox",
+                                        "autoBinding": false,
+                                        "className": "ecommerce-checkbox ecommerce:mt-0.5",
+                                        "checked": "{{_local.form?.notify_enabled === true}}",
+                                        "disabled": "{{_computed.isReadOnly}}"
+                                    }
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "props": {
+                                        "className": "ecommerce:flex ecommerce:flex-col"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "props": {
+                                                "className": "ecommerce-text-body"
+                                            },
+                                            "text": "$t:sirsoft-ecommerce.admin.time_sale.form.field.notify_enabled"
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "props": {
+                                                "className": "ecommerce-text-tertiary"
+                                            },
+                                            "text": "$t:sirsoft-ecommerce.admin.time_sale.form.hint.notify_enabled"
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "id": "time_sale_field_rounding",
+                    "type": "basic",
+                    "name": "Div",
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "props": {
+                                "className": "ecommerce-form-label"
+                            },
+                            "text": "$t:sirsoft-ecommerce.admin.time_sale.form.field.rounding|currency={{_computed.baseCurrency}}"
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Div",
+                            "props": {
+                                "className": "ecommerce:flex ecommerce:flex-wrap ecommerce:items-center ecommerce:gap-2"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Select",
+                                    "actions": [
+                                        {
+                                            "comment": "끝자리 단위 — 비우면 rounding 을 통째로 null 로(쇼핑몰 기준통화 규칙)",
+                                            "type": "change",
+                                            "handler": "setState",
+                                            "params": {
+                                                "target": "local",
+                                                "form.rounding": "{{$event.target.value === '' ? null : { [_computed.baseCurrency]: { unit: $event.target.value, method: (_local.form?.rounding ?? {})[_computed.baseCurrency]?.method ?? 'floor' } }}}",
+                                                "hasChanges": true
+                                            }
+                                        }
+                                    ],
+                                    "props": {
+                                        "autoBinding": false,
+                                        "aria-label": "$t:sirsoft-ecommerce.admin.time_sale.form.field.rounding_unit",
+                                        "className": "ecommerce:w-40",
+                                        "value": "{{(_local.form?.rounding ?? {})[_computed.baseCurrency]?.unit ?? ''}}",
+                                        "disabled": "{{_computed.isReadOnly}}"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Option",
+                                            "props": {
+                                                "value": ""
+                                            },
+                                            "text": "$t:sirsoft-ecommerce.admin.time_sale.form.option.rounding_default"
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Option",
+                                            "props": {
+                                                "value": "0.01"
+                                            },
+                                            "text": "0.01"
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Option",
+                                            "props": {
+                                                "value": "0.1"
+                                            },
+                                            "text": "0.1"
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Option",
+                                            "props": {
+                                                "value": "1"
+                                            },
+                                            "text": "1"
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Option",
+                                            "props": {
+                                                "value": "10"
+                                            },
+                                            "text": "10"
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Option",
+                                            "props": {
+                                                "value": "100"
+                                            },
+                                            "text": "100"
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Option",
+                                            "props": {
+                                                "value": "1000"
+                                            },
+                                            "text": "1000"
+                                        }
+                                    ]
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Select",
+                                    "actions": [
+                                        {
+                                            "comment": "끝자리 방식 — 단위를 고른 뒤에만 바꿀 수 있다",
+                                            "type": "change",
+                                            "handler": "setState",
+                                            "params": {
+                                                "target": "local",
+                                                "form.rounding": "{{({ [_computed.baseCurrency]: { unit: (_local.form?.rounding ?? {})[_computed.baseCurrency]?.unit ?? '1', method: $event.target.value } })}}",
+                                                "hasChanges": true
+                                            }
+                                        }
+                                    ],
+                                    "props": {
+                                        "autoBinding": false,
+                                        "aria-label": "$t:sirsoft-ecommerce.admin.time_sale.form.field.rounding_method",
+                                        "className": "ecommerce:w-32",
+                                        "value": "{{(_local.form?.rounding ?? {})[_computed.baseCurrency]?.method ?? 'floor'}}",
+                                        "disabled": "{{_computed.isReadOnly || !(_local.form?.rounding ?? {})[_computed.baseCurrency]?.unit}}"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Option",
+                                            "props": {
+                                                "value": "floor"
+                                            },
+                                            "text": "$t:sirsoft-ecommerce.admin.time_sale.form.option.rounding_floor"
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Option",
+                                            "props": {
+                                                "value": "round"
+                                            },
+                                            "text": "$t:sirsoft-ecommerce.admin.time_sale.form.option.rounding_round"
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Option",
+                                            "props": {
+                                                "value": "ceil"
+                                            },
+                                            "text": "$t:sirsoft-ecommerce.admin.time_sale.form.option.rounding_ceil"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "props": {
+                                "className": "ecommerce-text-tertiary"
+                            },
+                            "text": "$t:sirsoft-ecommerce.admin.time_sale.form.hint.rounding"
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

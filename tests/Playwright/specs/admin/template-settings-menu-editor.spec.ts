@@ -4,7 +4,7 @@
  * 배경: 편집기의 끌어서 놓기(dnd-kit 포인터 끌기 → 가로 거리로 깊이 결정)와 저장 → 사용자 화면 헤더는 단위 시험이 잇지 못한다.
  *
  * 검증 (sirsoft-basic, 켜진 사용자 템플릿):
- *  1. 헤더 탭 메뉴 칸은 기본 메뉴 4줄(홈·인기글·쇼핑·게시판 전체)로 시작한다
+ *  1. 헤더 탭 메뉴 칸은 기본 메뉴 8줄(홈·최신글·인기글·쇼핑·쿠폰존·기획전·타임세일·게시판 전체)로 시작한다
  *  2. 「링크 추가」로 상위 메뉴, 「하위 메뉴 추가」로 그 하위 메뉴를 만들고, 또 하나의 링크를 손잡이로 오른쪽으로 끌면 하위 메뉴가 된다
  *  3. 저장하면 헤더 섹션만 PUT 되고, 사용자 화면 `/` 의 그 상위 메뉴를 누르면 펼침 메뉴에 하위 링크 둘이 나온다
  *
@@ -24,12 +24,12 @@ test('메뉴 편집기에서 끌어서 놓아 짠 2단 메뉴가 사용자 화�
   await authenticatePage(page, token);
 
   try {
-    // 1. 헤더 탭 — 기본 메뉴 4줄
+    // 1. 헤더 탭 — 기본 메뉴 8줄
     await page.goto(`/admin/templates/${TEMPLATE}/settings?tab=header`);
     const field = page.locator('#template_settings_field_header_menu');
     await expect(field).toBeVisible({ timeout: 30_000 });
     const rows = field.getByTestId('template-menu-row');
-    await expect(rows).toHaveCount(4);
+    await expect(rows).toHaveCount(8);
 
     const editor = field.getByTestId('template-menu-editor');
     const nameInput = () => editor.locator('input[type="text"]:not([data-testid="template-menu-url"])').first();
@@ -47,7 +47,7 @@ test('메뉴 편집기에서 끌어서 놓아 짠 2단 메뉴가 사용자 화�
     await field.getByTestId('template-menu-add-link').click();
     await nameInput().fill('자유434');
     await editor.getByTestId('template-menu-url').fill('/board/free');
-    await expect(rows).toHaveCount(7);
+    await expect(rows).toHaveCount(11);
 
     const freeRow = rows.filter({ hasText: '자유434' });
     await expect(freeRow).toHaveAttribute('data-depth', '0');

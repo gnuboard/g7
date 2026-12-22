@@ -555,8 +555,7 @@
                                             "name": "Icon",
                                             "props": {
                                                 "name": "triangle-exclamation",
-                                                "size": "sm",
-                                                "className": "gdpr:text-amber-600 gdpr:dark:text-amber-400 gdpr:flex-shrink-0"
+                                                "className": "gdpr:text-sm gdpr:text-amber-600 gdpr:dark:text-amber-400 gdpr:flex-shrink-0 gdpr:self-start gdpr:mt-px"
                                             }
                                         },
                                         {

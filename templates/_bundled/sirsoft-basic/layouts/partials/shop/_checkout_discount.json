@@ -163,6 +163,34 @@
             ]
         },
         {
+            "comment": "할인이 가장 큰 쿠폰을 미리 골라 둔 주문서 — 구매자가 쿠폰을 바꾸면 응답 값이 꺼져 안내가 사라진다",
+            "type": "basic",
+            "name": "Div",
+            "if": "{{checkoutData?.data?.coupons_preselected === true}}",
+            "props": {
+                "data-testid": "checkout-coupons-preselected",
+                "className": "mb-4 flex items-start gap-1.5 px-3 py-2 rounded-lg bg-blue-50 dark:bg-blue-900/20 text-sm text-blue-800 dark:text-blue-300"
+            },
+            "children": [
+                {
+                    "type": "basic",
+                    "name": "Icon",
+                    "props": {
+                        "name": "circle-info",
+                        "className": "text-xs shrink-0 mt-1"
+                    }
+                },
+                {
+                    "type": "basic",
+                    "name": "Span",
+                    "props": {
+                        "className": "wrap-anywhere"
+                    },
+                    "text": "$t:shop.sale.coupons_preselected"
+                }
+            ]
+        },
+        {
             "comment": "주문 쿠폰 선택 (로그인 사용자만)",
             "type": "basic",
             "name": "Div",
@@ -188,7 +216,24 @@
                         {
                             "type": "basic",
                             "name": "Span",
-                            "text": "$t:shop.checkout.order_coupon_select"
+                            "props": {
+                                "className": "inline-flex items-center gap-1.5"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Icon",
+                                    "props": {
+                                        "name": "receipt",
+                                        "className": "shrink-0 text-sm text-blue-600 dark:text-blue-400"
+                                    }
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "text": "$t:shop.checkout.order_coupon_select"
+                                }
+                            ]
                         },
                         {
                             "type": "basic",
@@ -304,7 +349,7 @@
                     "name": "Div",
                     "if": "{{_local.checkout?.order_coupon_issue_id && (checkoutData.data.calculation?.summary?.order_coupon_discount ?? 0) > 0}}",
                     "props": {
-                        "className": "mt-2 text-sm text-green-700 dark:text-green-400 flex items-center gap-1"
+                        "className": "mt-2 text-sm font-medium text-blue-700 dark:text-blue-300 flex items-center gap-1"
                     },
                     "children": [
                         {
@@ -350,14 +395,31 @@
                         {
                             "type": "basic",
                             "name": "Span",
-                            "text": "$t:shop.checkout.shipping_coupon_select"
+                            "props": {
+                                "className": "inline-flex items-center gap-1.5"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Icon",
+                                    "props": {
+                                        "name": "truck",
+                                        "className": "shrink-0 text-sm text-orange-600 dark:text-orange-400"
+                                    }
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "text": "$t:shop.checkout.shipping_coupon_select"
+                                }
+                            ]
                         },
                         {
                             "type": "basic",
                             "name": "Span",
                             "if": "{{(checkoutData.data.available_coupons ?? []).filter(c => c.target_type === 'shipping_fee').length > 0}}",
                             "props": {
-                                "className": "ml-2 text-xs text-blue-600 dark:text-blue-400"
+                                "className": "ml-2 text-xs text-orange-600 dark:text-orange-400"
                             },
                             "text": "({{(checkoutData.data.available_coupons ?? []).filter(c => c.target_type === 'shipping_fee').length}}$t:shop.checkout.coupon_count_suffix)"
                         }
@@ -466,7 +528,7 @@
                     "name": "Div",
                     "if": "{{_local.checkout?.shipping_coupon_issue_id && (checkoutData.data.calculation?.summary?.shipping_discount ?? 0) > 0}}",
                     "props": {
-                        "className": "mt-2 text-sm text-green-700 dark:text-green-400 flex items-center gap-1"
+                        "className": "mt-2 text-sm font-medium text-orange-700 dark:text-orange-300 flex items-center gap-1"
                     },
                     "children": [
                         {

@@ -1349,6 +1349,88 @@
   display: flex;
 }
 
+.gdpr-table-cards,
+.gdpr-table-cards>tbody {
+  white-space: normal;
+  border: 0;
+  width: 100%;
+  min-width: 0;
+  display: block;
+}
+
+.gdpr-table-cards>thead {
+  display: none;
+}
+
+.gdpr-table-cards tr {
+  border-radius: .5rem;
+  border-style: var(--tw-border-style);
+  border-width: 1px;
+  border-color: oklch(92.8% .006 264.531);
+  padding-inline: calc(.25rem * 3);
+  padding-block: calc(.25rem * 2);
+  display: block;
+}
+
+:is(.gdpr-table-cards tr):is([data-g7-color-scheme="dark"] *, [data-g7-color-scheme="dark"]):not(:where([data-g7-color-scheme="dark"] [data-g7-color-scheme="light"] *, [data-g7-color-scheme="dark"] [data-g7-color-scheme="light"])) {
+  border-color: oklch(37.3% .034 259.733);
+}
+
+.gdpr-table-cards tr+tr,
+.gdpr-table-cards>tbody+tbody {
+  margin-top: calc(.25rem * 3);
+}
+
+.gdpr-table-cards tr>:is(td,th) {
+  width: auto;
+  max-width: none;
+  min-width: calc(.25rem * 0);
+  border-style: var(--tw-border-style);
+  padding-inline: calc(.25rem * 0);
+  padding-block: calc(.25rem * 1.5);
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  border-width: 0;
+  display: block;
+}
+
+.gdpr-table-cards tr>:is(td,th)[data-label] {
+  grid-template-columns: 5.5rem minmax(0,1fr);
+  place-items: baseline start;
+  column-gap: .75rem;
+  display: grid;
+}
+
+.gdpr-table-cards tr>:is(td,th)[data-label]:has([role=switch],input[type=checkbox]) {
+  align-items: center;
+}
+
+.gdpr-table-cards tr>:is(td,th)[data-label]:before {
+  font-size: .75rem;
+  line-height: var(--tw-leading,calc(1 / .75));
+  --tw-font-weight: 500;
+  font-weight: 500;
+  color: oklch(55.1% .027 264.364);
+  content: attr(data-label);
+  text-align: left;
+  grid-area: 1/1/span 12;
+  line-height: 1.25rem;
+}
+
+.gdpr-table-cards tr>:is(td,th)[data-label]:is([data-g7-color-scheme="dark"] *, [data-g7-color-scheme="dark"]):not(:where([data-g7-color-scheme="dark"] [data-g7-color-scheme="light"] *, [data-g7-color-scheme="dark"] [data-g7-color-scheme="light"])):before {
+  color: oklch(70.7% .022 261.325);
+}
+
+.gdpr-table-cards tr>:is(td,th)[data-label]>* {
+  grid-column: 2;
+  max-width: 100%;
+}
+
+.gdpr-table-cards tr>:is(td,th):empty {
+  display: none;
+}
+
 @media (max-width:640px) {
   .gdpr-modal-footer,
   .gdpr-modal-footer-row {

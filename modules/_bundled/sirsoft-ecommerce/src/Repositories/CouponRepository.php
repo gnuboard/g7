@@ -11,6 +11,7 @@ use App\Repositories\Concerns\ResolvesSortSpec;
 use App\Search\KeywordSearch;
 use App\Support\Query\BoundedPaginator;
 use App\Support\Query\PaginationLimits;
+use Carbon\CarbonInterface;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -268,9 +269,9 @@ class CouponRepository implements CouponRepositoryInterface
     /**
      * {@inheritDoc}
      */
-    public function getDownloadableCoupons(?int $perPage = null): LengthAwarePaginator|Collection
+    public function getDownloadableCoupons(?int $perPage = null, ?int $viewerGradeId = null): LengthAwarePaginator|Collection
     {
-        $query = $this->downloadableQuery()
+        $query = $this->downloadableQuery($viewerGradeId)
             // 정렬 마지막의 기본키는 전순서 보장용이다 (일괄 등록된 쿠폰의 created_at 동률 대비)
             ->orderBy('created_at', 'desc')
             ->orderBy('id', 'desc');
@@ -287,7 +288,7 @@ class CouponRepository implements CouponRepositoryInterface
     /**
      * {@inheritDoc}
      */
-    public function getDownloadableCouponsByIds(array $ids): Collection
+    public function getDownloadableCouponsByIds(array $ids, ?int $viewerGradeId = null): Collection
     {
         $ids = array_values(array_unique(array_map('intval', $ids)));
         if ($ids === []) {
@@ -296,7 +297,7 @@ class CouponRepository implements CouponRepositoryInterface
 
         $order = array_flip($ids);
 
-        return $this->downloadableQuery()->whereIn('id', $ids)->get()
+        return $this->downloadableQuery($viewerGradeId)->whereIn('id', $ids)->get()
             ->sortBy(fn (Coupon $coupon) => $order[$coupon->id] ?? PHP_INT_MAX)
             ->values();
     }
@@ -304,9 +305,10 @@ class CouponRepository implements CouponRepositoryInterface
     /**
      * 지금 받을 수 있는 다운로드 쿠폰 쿼리 — 쿠폰존·기획전 쿠폰 구역이 같은 조건을 쓴다.
      *
+     * @param  int|null  $viewerGradeId  보는 회원의 지금 등급 ID (비회원·등급 없음 null)
      * @return Builder 쿼리
      */
-    private function downloadableQuery()
+    private function downloadableQuery(?int $viewerGradeId)
     {
         return $this->model->newQuery()
             ->where('issue_method', CouponIssueMethod::DOWNLOAD)
@@ -316,6 +318,11 @@ class CouponRepository implements CouponRepositoryInterface
             ->where(fn ($q) => $q->whereNull('issue_to')->orWhere('issue_to', '>=', now()))
             ->where(fn ($q) => $q->whereNull('total_quantity')->orWhereColumn('issued_count', '<', 'total_quantity'))
             ->where(fn ($q) => $q->whereNull('valid_to')->orWhere('valid_to', '>=', now()))
+            // 대상 등급(target_grade_ids) — 비어 있으면 누구나, 아니면 그 등급 회원에게만 보인다. 받기 검사
+            // (`UserCouponService::assertGradeEligible`)와 같은 기준이다. API 로 저장한 값은 문자열 번호일 수 있다.
+            ->where(fn ($q) => $q->whereNull('target_grade_ids')->orWhereJsonLength('target_grade_ids', 0)
+                ->when($viewerGradeId !== null, fn ($q2) => $q2->orWhereJsonContains('target_grade_ids', $viewerGradeId)
+                    ->orWhereJsonContains('target_grade_ids', (string) $viewerGradeId)))
             ->with(['includedProducts', 'excludedProducts', 'includedCategories', 'excludedCategories']);
     }
 
@@ -484,5 +491,147 @@ class CouponRepository implements CouponRepositoryInterface
             ->where('issue_method', '!=', CouponIssueMethod::DOWNLOAD)
             ->orderBy('id')
             ->get();
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function removeTargetGrade(int $gradeId): int
+    {
+        $count = 0;
+        $this->targetingGrade($gradeId)
+            ->select(['id', 'target_grade_ids', 'issue_status'])
+            ->chunkById(200, function ($coupons) use ($gradeId, &$count) {
+                foreach ($coupons as $coupon) {
+                    $ids = array_values(array_filter((array) $coupon->target_grade_ids, fn ($id) => (int) $id !== $gradeId));
+                    // 대상이 그 등급 하나뿐이면 목록이 비어 「누구나」가 된다 — 모두에게 열리지 않도록 발급을 멈춘다(N3).
+                    // 이미 받은 쿠폰은 받은 회원이 그대로 쓴다(대상 판정이 비어 있음 = 제한 없음).
+                    $values = ['target_grade_ids' => $ids === [] ? null : $ids];
+                    if ($ids === []) {
+                        $values['issue_status'] = CouponIssueStatus::STOPPED;
+                    }
+                    $coupon->forceFill($values)->save();
+                    $count++;
+                }
+            });
+
+        return $count;
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function countSoleTargetIssuingByGrade(): array
+    {
+        $counts = [];
+        Coupon::query()->whereNotNull('target_grade_ids')->whereJsonLength('target_grade_ids', 1)
+            ->where('issue_status', CouponIssueStatus::ISSUING)
+            ->select(['id', 'target_grade_ids'])
+            ->chunkById(500, function ($coupons) use (&$counts) {
+                foreach ($coupons as $coupon) {
+                    $gradeId = (int) (((array) $coupon->target_grade_ids)[0] ?? 0);
+                    $counts[$gradeId] = ($counts[$gradeId] ?? 0) + 1;
+                }
+            });
+
+        return $counts;
+    }
+
+    /**
+     * 대상 등급 목록에 그 등급이 든 쿠폰 쿼리 — API 로 저장한 값은 문자열 번호일 수 있다.
+     *
+     * @param  int  $gradeId  등급 ID
+     * @return Builder 쿼리
+     */
+    private function targetingGrade(int $gradeId): Builder
+    {
+        return Coupon::query()->whereNotNull('target_grade_ids')
+            ->where(fn ($q) => $q->whereJsonContains('target_grade_ids', $gradeId)->orWhereJsonContains('target_grade_ids', (string) $gradeId));
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function findAutoApplyCandidates(CarbonInterface $now): \Illuminate\Support\Collection
+    {
+        $at = $now->copy()->setTimezone(config('app.timezone'))->toDateTimeString();
+
+        return Coupon::query()
+            ->with(['includedProducts', 'excludedProducts', 'includedCategories', 'excludedCategories'])
+            ->where('issue_method', CouponIssueMethod::AUTO_APPLY->value)
+            ->where('issue_status', CouponIssueStatus::ISSUING->value)
+            ->where(fn ($q) => $q->whereNull('issue_from')->orWhere('issue_from', '<=', $at))
+            ->where(fn ($q) => $q->whereNull('issue_to')->orWhere('issue_to', '>=', $at))
+            ->where(fn ($q) => $q->whereNull('total_quantity')->orWhereColumn('issued_count', '<', 'total_quantity'))
+            // audit:allow query-unbounded-get reason: 지금 발급 중인 자동 적용 쿠폰 "정의"만 — 운영자가 만든 쿠폰 수에 묶이고 발급 이력은 읽지 않는다
+            ->get();
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function lockForAutoApply(int $couponId): ?Coupon
+    {
+        return Coupon::query()->whereKey($couponId)->lockForUpdate()->first();
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function countOngoing(CarbonInterface $now): int
+    {
+        return $this->ongoingQuery($now)->count();
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function countRunningOut(CarbonInterface $now): int
+    {
+        return $this->runningOutQuery($now)->count();
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function getRunningOut(CarbonInterface $now, int $limit): Collection
+    {
+        return $this->runningOutQuery($now)
+            ->orderByRaw('issued_count / total_quantity DESC')
+            ->orderBy('id')
+            ->limit($limit)
+            ->get(['id', 'name', 'total_quantity', 'issued_count']);
+    }
+
+    /**
+     * 진행 중 쿠폰 쿼리 — 쿠폰 목록과 같은 조회 권한 범위를 건다.
+     *
+     * @param  CarbonInterface  $now  기준 시각
+     * @return Builder 쿼리
+     */
+    private function ongoingQuery(CarbonInterface $now): Builder
+    {
+        $at = $now->copy()->setTimezone(config('app.timezone'))->toDateTimeString();
+        $query = $this->model->newQuery();
+        PermissionHelper::applyPermissionScope($query, 'sirsoft-ecommerce.promotion-coupon.read');
+
+        return $query
+            ->where('issue_status', CouponIssueStatus::ISSUING->value)
+            ->where(fn ($q) => $q->whereNull('issue_from')->orWhere('issue_from', '<=', $at))
+            ->where(fn ($q) => $q->whereNull('issue_to')->orWhere('issue_to', '>=', $at))
+            ->where(fn ($q) => $q->whereNull('valid_to')->orWhere('valid_to', '>=', $at))
+            ->where(fn ($q) => $q->whereNull('total_quantity')->orWhereColumn('issued_count', '<', 'total_quantity'));
+    }
+
+    /**
+     * 소진 임박 쿠폰 쿼리 — 진행 중이고 총 수량의 80% 이상이 나간 쿠폰.
+     *
+     * @param  CarbonInterface  $now  기준 시각
+     * @return Builder 쿼리
+     */
+    private function runningOutQuery(CarbonInterface $now): Builder
+    {
+        // 두 칸 모두 부호 없는 정수라 빼지 않고 곱해서 비교한다
+        return $this->ongoingQuery($now)->whereNotNull('total_quantity')->whereRaw('issued_count * 5 >= total_quantity * 4');
     }
 }

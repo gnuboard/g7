@@ -1,0 +1,58 @@
+{
+    "section": {
+        "target": "Discount Targets",
+        "time": "Discount Timing",
+        "order": "Order Conditions"
+    },
+    "hint": {
+        "target": "If no target is selected, all products are eligible. When several kinds are selected, a product matching any of them is eligible, and excluded products are removed. Subcategories are included.",
+        "time_window": "Uses the site time zone. If the end is earlier than the start, the window crosses midnight.",
+        "monthly_days": "Enter days between 1 and 31 separated by commas. Days that do not exist in a month are skipped.",
+        "order": "Rules with minimum amount, quantity, payment method or shipping country conditions are not reflected in product list and detail prices; they apply only in the cart and checkout."
+    },
+    "field": {
+        "target_categories": "Target Categories",
+        "target_brands": "Target Brands",
+        "target_labels": "Target Labels",
+        "exclude_categories": "Excluded Categories",
+        "exclude_brands": "Excluded Brands",
+        "exclude_already_discounted": "Exclude products already on discount (sold below list price)",
+        "period": "Valid Period",
+        "time_window": "Time of Day",
+        "recurrence": "Repeat",
+        "monthly_days": "Days of Month",
+        "birthday_month": "Only members in their birthday month",
+        "min_amount": "Minimum Amount (target products total)",
+        "min_quantity": "Minimum Quantity (target products total)",
+        "max_discount_per_order": "Maximum Discount per Order",
+        "max_discount_per_member_month": "Maximum Discount per Member per Month",
+        "payment_methods": "Payment Methods",
+        "shipping_countries": "Shipping Countries",
+        "devices": "Devices"
+    },
+    "placeholder": {
+        "all": "All",
+        "none": "None",
+        "any": "No restriction",
+        "unlimited": "No limit"
+    },
+    "recurrence": {
+        "none": "No repeat",
+        "monthly_days": "Selected days every month",
+        "weekdays": "Selected weekdays every week"
+    },
+    "weekday": {
+        "1": "Mon",
+        "2": "Tue",
+        "3": "Wed",
+        "4": "Thu",
+        "5": "Fri",
+        "6": "Sat",
+        "7": "Sun"
+    },
+    "device": {
+        "desktop": "Desktop",
+        "mobile": "Mobile",
+        "tablet": "Tablet"
+    }
+}

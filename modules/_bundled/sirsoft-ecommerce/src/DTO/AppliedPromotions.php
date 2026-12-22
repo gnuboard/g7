@@ -2,6 +2,8 @@
 
 namespace Modules\Sirsoft\Ecommerce\DTO;
 
+use Modules\Sirsoft\Ecommerce\Support\BaseMoney;
+
 /**
  * 적용된 프로모션 DTO (상품별 또는 주문별)
  */
@@ -22,6 +24,7 @@ class AppliedPromotions
      * 쿠폰을 추가합니다.
      *
      * @param  CouponApplication  $coupon  쿠폰 적용 정보
+     * @return void 반환값 없음
      */
     public function addCoupon(CouponApplication $coupon): void
     {
@@ -32,6 +35,7 @@ class AppliedPromotions
      * 할인코드를 추가합니다.
      *
      * @param  DiscountCodeApplication  $discountCode  할인코드 적용 정보
+     * @return void 반환값 없음
      */
     public function addDiscountCode(DiscountCodeApplication $discountCode): void
     {
@@ -42,6 +46,7 @@ class AppliedPromotions
      * 이벤트를 추가합니다.
      *
      * @param  EventApplication  $event  이벤트 적용 정보
+     * @return void 반환값 없음
      */
     public function addEvent(EventApplication $event): void
     {
@@ -50,38 +55,46 @@ class AppliedPromotions
 
     /**
      * 쿠폰 할인 총액을 반환합니다.
+     *
+     * @return int|float 쿠폰 할인 합계
      */
-    public function getCouponDiscount(): int
+    public function getCouponDiscount(): int|float
     {
-        return array_reduce(
+        return BaseMoney::tidy(array_reduce(
             $this->coupons,
-            fn (int $sum, CouponApplication $coupon) => $sum + $coupon->totalDiscount,
+            fn (int|float $sum, CouponApplication $coupon) => $sum + $coupon->totalDiscount,
             0
-        );
+        ));
     }
 
     /**
      * 할인코드 할인 총액을 반환합니다.
+     *
+     * @return int|float 할인코드 할인 합계
      */
-    public function getCodeDiscount(): int
+    public function getCodeDiscount(): int|float
     {
-        return array_reduce(
+        return BaseMoney::tidy(array_reduce(
             $this->discountCodes,
-            fn (int $sum, DiscountCodeApplication $code) => $sum + $code->totalDiscount,
+            fn (int|float $sum, DiscountCodeApplication $code) => $sum + $code->totalDiscount,
             0
-        );
+        ));
     }
 
     /**
      * 총 할인금액을 반환합니다.
+     *
+     * @return int|float 전체 할인 합계
      */
-    public function getTotalDiscount(): int
+    public function getTotalDiscount(): int|float
     {
-        return $this->getCouponDiscount() + $this->getCodeDiscount();
+        return BaseMoney::tidy($this->getCouponDiscount() + $this->getCodeDiscount());
     }
 
     /**
      * 배열로 변환합니다.
+     *
+     * @return array 배열 표현
      */
     public function toArray(): array
     {
@@ -96,6 +109,7 @@ class AppliedPromotions
      * 배열에서 DTO를 생성합니다.
      *
      * @param  array  $data  배열 데이터
+     * @return self 복원한 객체
      */
     public static function fromArray(array $data): self
     {

@@ -2,6 +2,7 @@
 
 namespace Modules\Sirsoft\Ecommerce\Repositories\Contracts;
 
+use Carbon\CarbonInterface;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Collection;
 use Modules\Sirsoft\Ecommerce\Enums\CouponIssueCondition;
@@ -117,10 +118,13 @@ interface CouponRepositoryInterface
      * issue_method=download, issue_condition=manual, issue_status=issuing,
      * 발급기간 내, 수량 남음, valid_to 미만료 조건으로 필터링합니다.
      *
+     * 대상 등급이 정해진 쿠폰은 보는 사람의 등급이 대상일 때만 들어간다(비회원·다른 등급에게는 숨긴다).
+     *
      * @param  int|null  $perPage  페이지당 항목 수 (null이면 전체 조회)
+     * @param  int|null  $viewerGradeId  보는 회원의 지금 등급 ID (비회원·등급 없음 null)
      * @return LengthAwarePaginator|Collection
      */
-    public function getDownloadableCoupons(?int $perPage = null): LengthAwarePaginator|Collection;
+    public function getDownloadableCoupons(?int $perPage = null, ?int $viewerGradeId = null): LengthAwarePaginator|Collection;
 
     /**
      * 지정한 쿠폰 중 지금 받을 수 있는 다운로드 쿠폰만 보낸 순서로 조회합니다.
@@ -128,9 +132,10 @@ interface CouponRepositoryInterface
      * 조건은 {@see self::getDownloadableCoupons()} 와 같다.
      *
      * @param  array<int, int>  $ids  쿠폰 ID (배열 순서가 진열 순서)
+     * @param  int|null  $viewerGradeId  보는 회원의 지금 등급 ID (비회원·등급 없음 null)
      * @return Collection 쿠폰 컬렉션
      */
-    public function getDownloadableCouponsByIds(array $ids): Collection;
+    public function getDownloadableCouponsByIds(array $ids, ?int $viewerGradeId = null): Collection;
 
     /**
      * 잠금과 함께 쿠폰 조회 (동시성 처리용)
@@ -191,4 +196,66 @@ interface CouponRepositoryInterface
      * @return Collection<int, Coupon> 쿠폰 목록
      */
     public function getNotificationCoupons(array $alsoIncludeIds = []): Collection;
+
+    /**
+     * 쿠폰 대상 등급 목록에서 그 등급을 뺍니다.
+     *
+     * 그 등급이 유일한 대상이던 쿠폰은 대상 제한이 풀려 모두에게 열리지 않도록 발급중단으로 바꿉니다.
+     *
+     * @param  int  $gradeId  등급 ID
+     * @return int 고친 쿠폰 수
+     */
+    public function removeTargetGrade(int $gradeId): int;
+
+    /**
+     * 대상 등급이 하나뿐인 발급 중 쿠폰 수를 등급별로 셉니다 — 등급 삭제 확인 창의 경고 수.
+     *
+     * @return array<int, int> 등급 ID => 쿠폰 수
+     */
+    public function countSoleTargetIssuingByGrade(): array;
+
+    /**
+     * 지금 적용 기간 안이고 한도가 남은 자동 적용 쿠폰.
+     *
+     * @param  CarbonInterface  $now  기준 시각
+     * @return \Illuminate\Support\Collection<int, Coupon> 쿠폰 (대상 상품·분류 로드)
+     */
+    public function findAutoApplyCandidates(CarbonInterface $now): \Illuminate\Support\Collection;
+
+    /**
+     * 자동 적용 한도를 다시 셀 수 있게 쿠폰 행을 잠급니다 (S21).
+     *
+     * @param  int  $couponId  쿠폰 ID
+     * @return Coupon|null 쿠폰
+     */
+    public function lockForAutoApply(int $couponId): ?Coupon;
+
+    /**
+     * 진행 중 쿠폰 수를 셉니다 (쿠폰 조회 권한 범위 안).
+     *
+     * 진행 중 = 발급중이고, 발급 기간 안이고, 유효기간이 지나지 않았고, 발급 수량이 남은 쿠폰.
+     *
+     * @param  CarbonInterface  $now  기준 시각
+     * @return int 쿠폰 수
+     */
+    public function countOngoing(CarbonInterface $now): int;
+
+    /**
+     * 소진 임박 쿠폰 수를 셉니다 (쿠폰 조회 권한 범위 안).
+     *
+     * 소진 임박 = 진행 중이고 남은 수량이 총 수량의 20% 이하인 쿠폰. 수량 제한이 없는 쿠폰은 해당하지 않는다.
+     *
+     * @param  CarbonInterface  $now  기준 시각
+     * @return int 쿠폰 수
+     */
+    public function countRunningOut(CarbonInterface $now): int;
+
+    /**
+     * 소진 임박 쿠폰을 남은 비율이 적은 순으로 조회합니다 (기준은 `countRunningOut` 과 같다).
+     *
+     * @param  CarbonInterface  $now  기준 시각
+     * @param  int  $limit  최대 개수
+     * @return Collection<int, Coupon> 쿠폰 (id·name·total_quantity·issued_count 만)
+     */
+    public function getRunningOut(CarbonInterface $now, int $limit): Collection;
 }

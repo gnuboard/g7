@@ -4,6 +4,7 @@ namespace Modules\Sirsoft\Ecommerce\Services;
 
 use Modules\Sirsoft\Ecommerce\Exceptions\CurrencyConversionException;
 use Modules\Sirsoft\Ecommerce\Models\Order;
+use Modules\Sirsoft\Ecommerce\Support\BaseMoney;
 
 /**
  * 통화 변환 서비스
@@ -212,11 +213,12 @@ class CurrencyConversionService
     /**
      * 단일 금액을 다중 통화로 변환합니다.
      *
-     * @param  int  $basePrice  기본 통화 금액
+     * @param  int|float  $basePrice  기본 통화 금액
      * @return array<string, array{price: float|int, formatted: string, is_default: bool, exchange_rate?: float}> 통화별 가격 정보
      */
-    public function convertToMultiCurrency(int $basePrice): array
+    public function convertToMultiCurrency(int|float $basePrice): array
     {
+        $basePrice = BaseMoney::tidy($basePrice);
         $currencies = $this->getCurrencySettings();
         $baseUnit = $this->getDefaultBaseUnit();
         $result = [];
@@ -316,14 +318,15 @@ class CurrencyConversionService
     /**
      * 특정 통화로 단일 변환합니다 (결제용).
      *
-     * @param  int  $basePrice  기본 통화 금액
+     * @param  int|float  $basePrice  기본 통화 금액
      * @param  string  $targetCurrency  변환할 통화 코드
      * @return array{price: float|int, formatted: string, currency: string, exchange_rate?: float}
      *
      * @throws CurrencyConversionException 미지원 통화인 경우
      */
-    public function convertToCurrency(int $basePrice, string $targetCurrency): array
+    public function convertToCurrency(int|float $basePrice, string $targetCurrency): array
     {
+        $basePrice = BaseMoney::tidy($basePrice);
         $currencies = $this->getCurrencySettings();
         $currencyConfig = null;
 
@@ -483,7 +486,9 @@ class CurrencyConversionService
 
         // 음수 금액(차액·차감)은 절댓값에 같은 규칙을 적용한 뒤 부호를 되돌린다. floor(-342.3) = -343 처럼
         // 0 에서 멀어지면 같은 금액이 양수 ¥342 · 음수 ¥-343 으로 한 단위 어긋난다.
-        $divided = abs($price) / $unitValue;
+        // 환산값은 곱셈 결과라 정수여야 할 몫이 이진 잔차로 한 칸 모자라거나 넘친다(19.99 × 1300 = 25986.999999999996).
+        // 그대로 절사·올림하면 한 단위 어긋나므로 몫을 소수 9자리로 다듬은 뒤 처리한다 — 적립 절사(MileageRounding)와 같은 규칙.
+        $divided = round(abs($price) / $unitValue, 9);
 
         $rounded = match ($method) {
             'ceil' => ceil($divided),

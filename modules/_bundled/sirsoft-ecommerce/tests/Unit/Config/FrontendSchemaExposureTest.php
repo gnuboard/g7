@@ -122,6 +122,55 @@ class FrontendSchemaExposureTest extends PureTestCase
     }
 
     /**
+     * 회원등급 정책은 「내 등급가」 표시 여부(show_grade_price) 하나만 사용자 화면에 내려보낸다 — 산정 기준·기간·강등 정책은 서버 전용이다.
+     *
+     * 정책 키가 늘면 fields 에 공개 여부를 선언해야 하고(선언 누락 = 이 시험 실패), 공개 키는 하나로 묶여 있어야 한다.
+     *
+     * @effects ecommerce_exposes_only_show_grade_price_of_member_grade_policy
+     *
+     * @return void 반환값 없음
+     */
+    public function test_frontend_schema_exposes_only_show_grade_price_of_member_grade(): void
+    {
+        $schema = $this->loadFrontendSchema();
+
+        $this->assertArrayHasKey('member_grade', $schema, 'member_grade 카테고리가 없으면 카드·상세가 등급가 줄을 그릴지 판단할 값이 오지 않는다');
+        $this->assertTrue((bool) ($schema['member_grade']['expose'] ?? false), 'member_grade 블록이 expose=true 여야 show_grade_price 가 내려간다');
+
+        $fields = $schema['member_grade']['fields'] ?? null;
+        $this->assertIsArray($fields, 'fields 가 없으면 카테고리 전체(산정 정책 포함)가 공개된다');
+        $this->assertNotSame([], $fields);
+
+        $exposed = array_keys(array_filter($fields, static fn (array $field): bool => (bool) ($field['expose'] ?? false)));
+        $this->assertSame(['show_grade_price'], $exposed, '회원등급 정책 중 공개 키는 show_grade_price 하나뿐이어야 한다');
+
+        $policyKeys = array_keys($this->loadDefaults()['member_grade'] ?? []);
+        $this->assertContains('show_grade_price', $policyKeys);
+        foreach ($policyKeys as $key) {
+            $this->assertArrayHasKey($key, $fields, "member_grade.{$key} 의 공개 여부를 frontend_schema 에 선언해야 한다");
+        }
+    }
+
+    /**
+     * 1.5.0 이 더한 자동 구매확정 3키·판매가 할인 중복 정책은 사용자 화면에 내려보내지 않는다(공개 키는 show_grade_price 하나).
+     *
+     * @effects ecommerce_hides_auto_confirm_and_stack_policy_from_frontend
+     *
+     * @return void 반환값 없음
+     */
+    public function test_frontend_schema_hides_auto_confirm_and_sale_discount_stack_policy(): void
+    {
+        $schema = $this->loadFrontendSchema();
+
+        foreach (['auto_confirm_enabled', 'auto_confirm_days', 'auto_confirm_notice_days'] as $key) {
+            $this->assertFalse((bool) ($schema['order_settings']['fields'][$key]['expose'] ?? false), "order_settings.{$key} 는 내려보내지 않는다");
+        }
+        $this->assertIsArray($schema['order_settings']['fields'] ?? null, 'order_settings.fields 가 없으면 카테고리 전체가 공개된다');
+        $this->assertIsArray($schema['promotion']['fields'] ?? null, 'promotion.fields 가 없으면 카테고리 전체가 공개된다');
+        $this->assertFalse((bool) ($schema['promotion']['fields']['sale_discount_stack_policy']['expose'] ?? false), 'promotion.sale_discount_stack_policy 는 내려보내지 않는다');
+    }
+
+    /**
      * 번들 defaults.json 을 읽습니다.
      *
      * @return array<string, mixed> 디코딩된 설정 정의

@@ -1,0 +1,91 @@
+<!-- 회원등급 — 「현황」 탭(4-B-7). 위: 등급별 회원 수 카드(전체 대비 비율). 가운데: 최근 12개월 등급별 확정 매출 막대
+  (`grade_id` 0 은 등급 없이 들어온 주문). 아래: 월별 판매가 할인 종류별 표(확정 매출 · 타임세일 · 기획전 · 등급 상시할인).
+  서버가 한 시간 묶어 두는 집계라 생성 시각을 함께 보인다. [내보내기] 는 회원 등급 유형(member_grades)으로 공용 창을 연다.
+  등급 배송비 할인 합계 열은 서버 응답에 없어 그리지 않는다(백엔드 공백). -->
+<partial description="Member Grade Index - Stats Tab" editor_label="$t:sirsoft-ecommerce.admin.member_grade.tabs.stats">
+  <div data-ref="tab_content_stats" data-if="{{(query.tab || 'grades') === 'stats'}}" class="ecommerce:space-y-6">
+    <div data-ref="stats_header" class="ecommerce:flex ecommerce:flex-col ecommerce:gap-2">
+      <responsive on="768-" class="ecommerce:flex ecommerce:flex-row ecommerce:items-center ecommerce:justify-between ecommerce:gap-3"/>
+      <!-- 집계 시각은 서버가 보는 관리자 시간대로 만든 표기를 쓴다 — ISO(UTC)를 잘라 보이면 9시간 이르게 떴다 -->
+      <p class="ecommerce:text-xs ecommerce-text-muted">{{memberGradeStats?.data?.generated_at_formatted ? $t('sirsoft-ecommerce.admin.member_grade.stats.generated_at', { time: memberGradeStats.data.generated_at_formatted }) : ''}}</p>
+      <button data-ref="stats_export_button" data-if="{{_computed.canExport}}" type="button" class="ecommerce-btn ecommerce-btn-outline ecommerce-btn-sm ecommerce-flex-center ecommerce:gap-1.5 ecommerce:shrink-0 ecommerce:whitespace-nowrap">
+        <on type="click">
+          <!-- 내보내기 — 회원 등급 유형. 거름 조건 없이 전체 회원의 등급·고정·실적을 내보낸다 -->
+          <sequence>
+            <set-state target="global" merge="shallow" ecommerceExportContext="{{ { type: 'member_grades', label: $t('sirsoft-ecommerce.admin.member_grade.export_label'), filters: {}, selected_ids: [], total: (memberGradeStats?.data?.grades ?? []).reduce((s, g) =&gt; s + Number(g.member_count ?? 0), 0), screen_columns: null } }}" ecommerceExportIdempotencyKey="{{$uuid()}}" :ecommerceExportCatalog="null" :ecommerceExportEstimate="null" :ecommerceExportErrors="null" :ecommerceExportIsRequesting="false" :ecommerceExportIsEstimating="false" :ecommerceExportEstimateFailed="false"/>
+            <set-state target="global">
+              <field name="ecommerceExportForm">
+                <field name="format" :value="null"/>
+                <field name="column_mode" value="current"/>
+                <field name="screen_columns" :value="null"/>
+                <field name="fields" :value="[]"/>
+                <field name="row_unit" :value="null"/>
+                <field name="scope" value="filter"/>
+                <field name="period">
+                  <field name="mode" value="current"/>
+                  <field name="date_type" :value="null"/>
+                  <field name="start_date" value=""/>
+                  <field name="end_date" value=""/>
+                </field>
+                <field name="locale_mode" value="locale"/>
+                <field name="locale" :value="null"/>
+                <field name="include_totals" :value="false"/>
+                <field name="reason" value=""/>
+              </field>
+            </set-state>
+            <set-state target="global" :ecommerceExportPeriodDefaulted="false"/>
+            <open-modal target="ecommerce_export_request_modal"/>
+            <refetch-data-source dataSourceId="ecommerceExportCatalog"/>
+          </sequence>
+        </on>
+        <icon name="file-export" class="ecommerce:text-sm"/>
+        <span>$t:sirsoft-ecommerce.admin.export.button</span>
+      </button>
+    </div>
+    <!-- 등급별 회원 수 -->
+    <section data-ref="stats_member_counts" aria-label="$t:sirsoft-ecommerce.admin.member_grade.stats.member_counts" class="ecommerce:grid ecommerce:grid-cols-2 ecommerce:gap-3">
+      <responsive on="768-1023" class="ecommerce:grid ecommerce:grid-cols-3 ecommerce:gap-3"/>
+      <responsive on="1024-" class="ecommerce:grid ecommerce:grid-cols-5 ecommerce:gap-3"/>
+      <blur-until-loaded sources="memberGradeStats"/>
+      <div data-each="g in (memberGradeStats?.data?.grades ?? [])" class="ecommerce-admin-card ecommerce:space-y-1">
+        <!-- 등급 엠블럼 — 카드(ecommerce-admin-card)가 세로 flex 라 엠블럼이 카드 폭으로 늘어나지 않게 제 폭만 쓴다 -->
+        <grade-emblem data-type="composite" name="{{$localized(g.name)}}" color="{{g.color}}" iconSpec="{{g.icon_spec}}" size="md" namePlacement="right" class="ecommerce:self-start"/>
+        <p class="ecommerce:text-xl ecommerce:font-semibold ecommerce:text-gray-900 ecommerce:dark:text-white">{{Number(g.member_count ?? 0).toLocaleString()}}</p>
+        <p class="ecommerce:text-xs ecommerce-text-muted">{{$t('sirsoft-ecommerce.admin.member_grade.stats.share', { percent: (() =&gt; { const total = (memberGradeStats?.data?.grades ?? []).reduce((s, x) =&gt; s + Number(x.member_count ?? 0), 0); return total &gt; 0 ? (Number(g.member_count ?? 0) * 100 / total).toFixed(1) : '0.0'; })() })}}</p>
+      </div>
+    </section>
+    <!-- 최근 12개월 등급별 확정 매출 -->
+    <section data-ref="stats_sales_chart" class="ecommerce-admin-card ecommerce:space-y-3">
+      <h3 class="ecommerce-section-heading">$t:sirsoft-ecommerce.admin.member_grade.stats.sales_title</h3>
+      <bar-chart data-type="composite" data-ref="member_grade_sales_chart" labels="{{(memberGradeStats?.data?.months ?? []).map(m =&gt; String(m).replace('-', '/'))}}" datasets="{{[...(memberGradeStats?.data?.grades ?? []).map(g =&gt; ({ label: $localized(g.name), data: (memberGradeStats?.data?.months ?? []).map(m =&gt; Number((memberGradeStats?.data?.series ?? []).find(s =&gt; s.month === m &amp;&amp; s.grade_id === g.id)?.confirmed_amount ?? 0)), backgroundColor: g.color ?? '#6B7280' })), { label: $t('sirsoft-ecommerce.admin.member_grade.stats.no_grade'), data: (memberGradeStats?.data?.months ?? []).map(m =&gt; Number((memberGradeStats?.data?.series ?? []).find(s =&gt; s.month === m &amp;&amp; s.grade_id === 0)?.confirmed_amount ?? 0)), backgroundColor: '#D1D5DB' }]}}" :height="240" :showYGrid="true" :showYAxis="true"/>
+    </section>
+    <!-- 월별 판매가 할인 종류별 합계 — 등급 구분 없이 월로 합친다 -->
+    <section data-ref="stats_discount_table" class="ecommerce-admin-card ecommerce:space-y-3">
+      <h3 class="ecommerce-section-heading">$t:sirsoft-ecommerce.admin.member_grade.stats.discount_title</h3>
+      <div class="ecommerce:overflow-x-auto">
+        <table aria-label="$t:sirsoft-ecommerce.admin.member_grade.stats.discount_title" class="ecommerce:w-full ecommerce:text-sm">
+          <responsive on="mobile" class-merge="ecommerce-table-cards"/>
+          <thead>
+            <tr class="ecommerce:border-b ecommerce:border-gray-200 ecommerce:dark:border-gray-700 ecommerce:text-left ecommerce-text-muted">
+              <th scope="col" class="ecommerce:py-2 ecommerce:pr-4 ecommerce:font-medium ecommerce:whitespace-nowrap">$t:sirsoft-ecommerce.admin.member_grade.stats.columns.month</th>
+              <th scope="col" class="ecommerce:py-2 ecommerce:pr-4 ecommerce:font-medium ecommerce:text-right ecommerce:whitespace-nowrap">$t:sirsoft-ecommerce.admin.member_grade.stats.columns.confirmed_amount</th>
+              <th scope="col" class="ecommerce:py-2 ecommerce:pr-4 ecommerce:font-medium ecommerce:text-right ecommerce:whitespace-nowrap">$t:sirsoft-ecommerce.admin.member_grade.stats.columns.timesale</th>
+              <th scope="col" class="ecommerce:py-2 ecommerce:pr-4 ecommerce:font-medium ecommerce:text-right ecommerce:whitespace-nowrap">$t:sirsoft-ecommerce.admin.member_grade.stats.columns.exhibition</th>
+              <th scope="col" class="ecommerce:py-2 ecommerce:font-medium ecommerce:text-right ecommerce:whitespace-nowrap">$t:sirsoft-ecommerce.admin.member_grade.stats.columns.grade</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr data-each="m in [...(memberGradeStats?.data?.months ?? [])].reverse()" class="ecommerce:border-b ecommerce:border-gray-100 ecommerce:dark:border-gray-800">
+              <th data-label="$t:sirsoft-ecommerce.admin.member_grade.stats.columns.month" scope="row" class="ecommerce:py-2 ecommerce:pr-4 ecommerce:font-normal ecommerce:text-left ecommerce:text-gray-900 ecommerce:dark:text-white ecommerce:whitespace-nowrap">{{m}}</th>
+              <td data-label="$t:sirsoft-ecommerce.admin.member_grade.stats.columns.confirmed_amount" class="ecommerce:py-2 ecommerce:pr-4 ecommerce:text-right ecommerce:tabular-nums">{{(memberGradeStats?.data?.series ?? []).filter(s =&gt; s.month === m).reduce((t, s) =&gt; t + Number(s.confirmed_amount ?? 0), 0).toLocaleString()}}</td>
+              <td data-label="$t:sirsoft-ecommerce.admin.member_grade.stats.columns.timesale" class="ecommerce:py-2 ecommerce:pr-4 ecommerce:text-right ecommerce:tabular-nums">{{(memberGradeStats?.data?.series ?? []).filter(s =&gt; s.month === m).reduce((t, s) =&gt; t + Number(s.timesale ?? 0), 0).toLocaleString()}}</td>
+              <td data-label="$t:sirsoft-ecommerce.admin.member_grade.stats.columns.exhibition" class="ecommerce:py-2 ecommerce:pr-4 ecommerce:text-right ecommerce:tabular-nums">{{(memberGradeStats?.data?.series ?? []).filter(s =&gt; s.month === m).reduce((t, s) =&gt; t + Number(s.exhibition ?? 0), 0).toLocaleString()}}</td>
+              <td data-label="$t:sirsoft-ecommerce.admin.member_grade.stats.columns.grade" class="ecommerce:py-2 ecommerce:text-right ecommerce:tabular-nums">{{(memberGradeStats?.data?.series ?? []).filter(s =&gt; s.month === m).reduce((t, s) =&gt; t + Number(s.grade ?? 0), 0).toLocaleString()}}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p data-if="{{memberGradeStats !== undefined &amp;&amp; (memberGradeStats?.data?.months ?? []).length === 0}}" class="ecommerce:text-sm ecommerce-text-muted">$t:sirsoft-ecommerce.admin.member_grade.stats.empty</p>
+    </section>
+  </div>
+</partial>

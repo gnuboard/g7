@@ -36,8 +36,8 @@
         </div>
       </div>
       <p class="mt-4 text-label">$t:admin.templates.modals.force_activate_description</p>
-      <div data-ref="force_activate_503_warning" class="alert-warning mt-3 items-start">
-        <icon name="warning" class="text-xl text-yellow-700 dark:text-yellow-500 flex-shrink-0 mt-0.5"/>
+      <div data-ref="force_activate_503_warning" class="alert-warning mt-3">
+        <icon name="warning" class="text-base text-yellow-700 dark:text-yellow-500 flex-shrink-0 self-start"/>
         <div>
           <p data-if="{{(_global.activateWarningData?.template_type ?? _global.selectedTemplate?.type) !== 'admin'}}" class="text-warning-soft">$t:admin.templates.force_activate.warning_user_503</p>
           <p data-if="{{(_global.activateWarningData?.template_type ?? _global.selectedTemplate?.type) === 'admin'}}" class="text-warning-soft">$t:admin.templates.force_activate.warning_admin_503|identifier={{_global.activateWarningData?.current_active_identifier ?? 'sirsoft-admin_basic'}}</p>

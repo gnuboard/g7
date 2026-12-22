@@ -21,10 +21,12 @@ use Modules\Sirsoft\Ecommerce\Http\Resources\ProductListResource;
 use Modules\Sirsoft\Ecommerce\Models\Exhibition;
 use Modules\Sirsoft\Ecommerce\Models\ExhibitionSection;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\CouponRepositoryInterface;
+use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ExhibitionDiscountRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ExhibitionRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ExhibitionSectionRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ProductRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Services\Exhibition\ExhibitionContentCompiler;
+use Modules\Sirsoft\Ecommerce\Support\BaseMoney;
 use Modules\Sirsoft\Ecommerce\Support\EcommerceScreenUrl;
 use Modules\Sirsoft\Ecommerce\Traits\ReappliesPermissionScope;
 
@@ -40,6 +42,9 @@ use Modules\Sirsoft\Ecommerce\Traits\ReappliesPermissionScope;
  */
 class ExhibitionService
 {
+    /** @var array<int, array<string, mixed>|null> 이번 저장의 구역 할인 입력 */
+    private array $sectionDiscounts = [];
+
     use ReappliesPermissionScope;
 
     /** 같은 방문자의 조회를 다시 세지 않는 시간 (초) */
@@ -102,6 +107,8 @@ class ExhibitionService
 
         $this->assertWithinScope($exhibition, 'sirsoft-ecommerce.exhibitions.read');
 
+        // 응답의 `products_count` 는 목록과 같은 집계(연결 상품 줄 수)다 — 세지 않으면 상세·저장 응답에 늘 0 이 나간다.
+        $exhibition->loadCount('productLinks');
         $exhibition->setRelation('tabs', $this->sections->tabsFor($exhibition->id));
         $exhibition->setRelation('sections', $this->sections->sectionsFor($exhibition->id));
 
@@ -127,7 +134,9 @@ class ExhibitionService
                 $this->images->linkTempImages((string) $data['image_temp_key'], (int) $exhibition->id);
             }
 
+            $this->sectionDiscounts = [];
             $dropped = $this->saveComposition($exhibition, $data);
+            app(ExhibitionDiscountService::class)->saveFromPayload($exhibition, $data, $this->sectionDiscounts);
 
             return $exhibition;
         });
@@ -160,7 +169,9 @@ class ExhibitionService
                 $this->images->linkTempImages((string) $data['image_temp_key'], (int) $exhibition->id);
             }
 
+            $this->sectionDiscounts = [];
             $dropped = $this->saveComposition($exhibition, $data);
+            app(ExhibitionDiscountService::class)->saveFromPayload($exhibition, $data, $this->sectionDiscounts);
 
             return $exhibition->refresh();
         });
@@ -256,6 +267,7 @@ class ExhibitionService
     {
         $id = (int) $exhibition->id;
         $this->images->deleteForExhibition($id);
+        app(ExhibitionDiscountRepositoryInterface::class)->deleteForExhibition($id);
         $this->sections->deleteAllForExhibition($id);
         app(ContentMediaPurger::class)->purgeForOwner(ContentMediaOwnerType::Exhibition, $id);
         $this->repository->delete($exhibition);
@@ -301,6 +313,8 @@ class ExhibitionService
         foreach ($page->getCollection() as $exhibition) {
             $exhibition->setRelation('previewProducts', $this->previewProducts($exhibition));
         }
+        // 대표 상품의 판매가 할인 견적 — 같은 상품이 여러 기획전에 걸려도 규칙은 한 번에 읽는다
+        app(ProductService::class)->attachPriceQuotes($page->getCollection()->flatMap(fn (Exhibition $exhibition) => $exhibition->previewProducts));
 
         $page = HookManager::applyFilters('sirsoft-ecommerce.exhibition.filter_public_list_result', $page);
         HookManager::doAction('sirsoft-ecommerce.exhibition.after_public_list', $page);
@@ -337,8 +351,8 @@ class ExhibitionService
         $tabbed = $activeTabId === null ? collect() : $all->filter(fn (ExhibitionSection $s) => $s->exhibition_tab_id === $activeTabId)->values();
         $counts = $this->products->countExhibitionSectionProducts($all->where('type', ExhibitionSectionType::PRODUCTS)->pluck('id')->all());
 
-        $commonPayload = $this->sectionsPayload($common, $counts, $request);
-        $tabPayload = $this->sectionsPayload($tabbed, $counts, $request);
+        $commonPayload = $this->withSectionDiscountRates($this->sectionsPayload($common, $counts, $request), $exhibition, $request);
+        $tabPayload = $this->withSectionDiscountRates($this->sectionsPayload($tabbed, $counts, $request), $exhibition, $request);
 
         $images = $exhibition->relationLoaded('images') ? $exhibition->images : $exhibition->images()->get();
         $bannerPc = $images->firstWhere('collection', 'banner_pc');
@@ -357,7 +371,149 @@ class ExhibitionService
             'sections' => $commonPayload,
             'tab_sections' => $tabPayload,
             'nav' => $this->nav($tabs->isNotEmpty(), $commonPayload, $tabPayload),
+            // 머리 배지 「기획전 할인 최대 N%」 — 보는 사람 기준, 할인 꺼짐·기간 밖이면 null
+            'discount_badge_rate' => $this->discountBadgeRate($exhibition, $request),
+            ...$this->discountBadgeAmount($exhibition, $request),
         ];
+    }
+
+    /**
+     * 보는 사람에게 적용되는 기획전 할인율의 최댓값 — 기본 표와 묶음 덮어쓰기 표를 함께 보고, 표마다 보는 사람의
+     * 등급 줄(없으면 「기본」 줄)을 고른다. 할인이 꺼졌거나 할인 기간 밖인 표는 빼고, 남는 것이 없거나 0 이면 null.
+     *
+     * 상품별 공통 조건(대상·시기·주문)은 보지 않는다 — 머리 배지는 「최대」 안내이고 실제 금액은 상품 카드 견적(S30)이 정한다.
+     *
+     * @param  Exhibition  $exhibition  기획전
+     * @param  Request  $request  요청 (보는 회원)
+     * @return float|int|null 최대 할인율(%)
+     */
+    private function discountBadgeRate(Exhibition $exhibition, Request $request): float|int|null
+    {
+        $max = 0.0;
+        foreach ($this->activeDiscountRates($exhibition, $request) as $row) {
+            if ($row !== null && $row['discount_type'] === 'rate') {
+                $max = max($max, $row['value']);
+            }
+        }
+
+        return $this->presentRate($max);
+    }
+
+    /**
+     * 보는 사람에게 적용되는 기획전 정액 할인(1개당)의 최댓값 (정액은 금액으로 보인다).
+     *
+     * 율 줄은 `discount_badge_rate` 가, 정액 줄은 이 값이 맡는다(줄마다 율·정액을 섞을 수 있다). 없으면 둘 다 null.
+     *
+     * @param  Exhibition  $exhibition  기획전
+     * @param  Request  $request  요청 (보는 회원)
+     * @return array{discount_badge_amount: int|null, discount_badge_amount_formatted: string|null} 최대 정액·표기
+     */
+    private function discountBadgeAmount(Exhibition $exhibition, Request $request): array
+    {
+        $max = 0.0;
+        foreach ($this->activeDiscountRates($exhibition, $request) as $row) {
+            if ($row !== null && $row['discount_type'] === 'fixed') {
+                $max = max($max, $row['value']);
+            }
+        }
+
+        return $this->presentAmount($max, 'discount_badge_amount');
+    }
+
+    /**
+     * 정액 할인액을 응답 값으로 바꿉니다 — 0 이하면 null, 표기는 쇼핑몰 기준통화.
+     *
+     * @param  float  $amount  1개당 정액 (기준통화)
+     * @param  string  $key  응답 키 (표기는 `{key}_formatted`)
+     * @return array<string, int|float|string|null> 금액·표기
+     */
+    private function presentAmount(float $amount, string $key): array
+    {
+        if ($amount <= 0) {
+            return [$key => null, $key.'_formatted' => null];
+        }
+        $currency = app(CurrencyConversionService::class);
+
+        $amount = BaseMoney::forBaseCurrency(null, $currency)->floor($amount);
+
+        return [$key => $amount, $key.'_formatted' => $currency->formatPrice($amount, $currency->getDefaultCurrency())];
+    }
+
+    /**
+     * 상품 묶음 구역마다 보는 사람에게 적용되는 기획전 할인율을 싣습니다.
+     *
+     * 할인 엔진(ExhibitionDiscountRuleProvider)과 같은 순서로 고른다 — 구역 덮어쓰기 표가 있으면 그 표, 없으면 기획전 기본 표.
+     * 고른 표가 꺼졌거나 기간 밖이면 null(기본 표로 내려가지 않는다). 상품별 공통 조건은 보지 않는다(안내 문구, 금액은 카드 견적).
+     *
+     * @param  array<int, array<string, mixed>>  $payload  구역 공개 값 목록
+     * @param  Exhibition  $exhibition  기획전
+     * @param  Request  $request  요청 (보는 회원)
+     * @return array<int, array<string, mixed>> 상품 묶음 구역에 discount_rate·discount_amount(·_formatted) 를 더한 목록
+     */
+    private function withSectionDiscountRates(array $payload, Exhibition $exhibition, Request $request): array
+    {
+        $rates = $this->activeDiscountRates($exhibition, $request, true);
+
+        return array_map(function (array $item) use ($rates) {
+            if (($item['type'] ?? null) !== ExhibitionSectionType::PRODUCTS->value) {
+                return $item;
+            }
+            $key = array_key_exists((string) $item['id'], $rates) ? (string) $item['id'] : 'base';
+            $row = $rates[$key] ?? null;
+            // 고른 줄이 율이면 discount_rate, 1개당 정액이면 discount_amount(금액으로 보인다) — 다른 쪽은 null
+            $item['discount_rate'] = $this->presentRate($row !== null && $row['discount_type'] === 'rate' ? $row['value'] : 0.0);
+            $item += $this->presentAmount($row !== null && $row['discount_type'] === 'fixed' ? $row['value'] : 0.0, 'discount_amount');
+
+            return $item;
+        }, $payload);
+    }
+
+    /**
+     * 기획전 할인 표마다 보는 사람의 할인 줄을 구합니다 — 등급 줄(없으면 「기본」 줄). 키는 구역 ID, 기본 표는 'base'.
+     * 줄은 율 또는 1개당 정액이다(ExhibitionDiscount::ruleFor).
+     *
+     * @param  Exhibition  $exhibition  기획전
+     * @param  Request  $request  요청 (보는 회원)
+     * @param  bool  $keepInactive  꺼졌거나 기간 밖인 표도 null 로 남길지 (구역이 기본 표로 내려가지 않게)
+     * @return array<string, array{discount_type: string, value: float, max_discount_amount: float|null, grade_id: int|null}|null> 표 키 => 할인 줄 (없으면 null)
+     */
+    private function activeDiscountRates(Exhibition $exhibition, Request $request, bool $keepInactive = false): array
+    {
+        $userId = Auth::guard('sanctum')->id() ?? $request->user()?->id;
+        // 「상품 화면에 내 등급가 표시」(member_grade.show_grade_price)를 끄면 상품 가격(PriceQuoteService)과 같이 비회원 기준으로 보인다
+        $showGradePrice = (bool) module_setting('sirsoft-ecommerce', 'member_grade.show_grade_price', true);
+        $gradeId = $userId !== null && $showGradePrice ? app(MemberGradeService::class)->gradeOf((int) $userId)?->id : null;
+        $now = now();
+        $rates = [];
+        foreach (app(ExhibitionDiscountRepositoryInterface::class)->forExhibition((int) $exhibition->id) as $discount) {
+            $discount->setRelation('exhibition', $exhibition);
+            $key = $discount->exhibition_section_id !== null ? (string) $discount->exhibition_section_id : 'base';
+            if (! $discount->isActiveAt($now)) {
+                if ($keepInactive) {
+                    $rates[$key] = null;
+                }
+
+                continue;
+            }
+            $rates[$key] = $discount->ruleFor($gradeId !== null ? (int) $gradeId : null);
+        }
+
+        return $rates;
+    }
+
+    /**
+     * 할인율을 응답 값으로 바꿉니다 — 0 이하면 null, 정수면 int.
+     *
+     * @param  float  $rate  할인율
+     * @return float|int|null 응답 값
+     */
+    private function presentRate(float $rate): float|int|null
+    {
+        if ($rate <= 0) {
+            return null;
+        }
+
+        return floor($rate) === $rate ? (int) $rate : $rate;
     }
 
     /**
@@ -378,7 +534,7 @@ class ExhibitionService
         $all = $this->sections->sectionsFor($exhibition->id);
         $tabbed = $all->filter(fn (ExhibitionSection $s) => $s->exhibition_tab_id === $tabId)->values();
         $counts = $this->products->countExhibitionSectionProducts($tabbed->where('type', ExhibitionSectionType::PRODUCTS)->pluck('id')->all());
-        $payload = $this->sectionsPayload($tabbed, $counts, $request);
+        $payload = $this->withSectionDiscountRates($this->sectionsPayload($tabbed, $counts, $request), $exhibition, $request);
 
         return [
             'active_tab_id' => $tabId,
@@ -573,6 +729,10 @@ class ExhibitionService
 
             $saved = $this->sections->saveSection($exhibitionId, $section, $payload);
             $keep[] = (int) $saved->id;
+            // 묶음 할인 덮어쓰기 — 키가 있을 때만 다룬다 (null = 덮어쓰기 해제)
+            if (array_key_exists('discount', $input)) {
+                $this->sectionDiscounts[(int) $saved->id] = is_array($input['discount']) && ! empty($input['discount']['override']) ? $input['discount'] : null;
+            }
 
             if ($type === ExhibitionSectionType::PRODUCTS) {
                 $this->sections->replaceSectionProducts($exhibitionId, (int) $saved->id, (array) ($input['product_ids'] ?? []));
@@ -596,6 +756,7 @@ class ExhibitionService
                 $styleChanged = true;
             }
             $this->images->deleteForSections($removed);
+            app(ExhibitionDiscountRepositoryInterface::class)->deleteForSections($removed);
             $this->sections->deleteSections($removed);
         }
 
@@ -787,13 +948,16 @@ class ExhibitionService
     private function couponsPayload(ExhibitionSection $section, array $base, Request $request): ?array
     {
         $links = $section->relationLoaded('couponLinks') ? $section->couponLinks : $section->couponLinks()->get();
-        $coupons = $this->coupons->getDownloadableCouponsByIds($links->pluck('coupon_id')->all());
+        $userId = Auth::guard('sanctum')->id() ?? $request->user()?->id;
+        $service = app(UserCouponService::class);
+        // 대상 등급이 정해진 쿠폰은 그 등급 회원에게만 보인다 — 쿠폰존과 같은 기준
+        $coupons = $this->coupons->getDownloadableCouponsByIds(
+            $links->pluck('coupon_id')->all(),
+            $service->viewerGradeId($userId !== null ? (int) $userId : null),
+        );
         if ($coupons->isEmpty()) {
             return null;
         }
-
-        $userId = Auth::guard('sanctum')->id() ?? $request->user()?->id;
-        $service = app(UserCouponService::class);
 
         return [
             ...$base,

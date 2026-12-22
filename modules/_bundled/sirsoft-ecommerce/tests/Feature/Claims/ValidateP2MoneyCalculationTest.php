@@ -378,6 +378,54 @@ class ValidateP2MoneyCalculationTest extends ModuleTestCase
     }
 
     /**
+     * 정액 쿠폰도 치환으로 라인이 갈리면 최대 할인액을 두 라인에 나누는지 검증합니다.
+     *
+     * 정액 쿠폰에도 최대 할인액이 걸리게 된 뒤, 분배를 율 쿠폰에만 하면 두 라인이 각자 원 상한을 받아
+     * 합이 상한을 넘는다(정액 3,000 × 3개 · 최대 5,000 → 3,000 + 5,000 = 8,000).
+     *
+     * @scenario defect=substitution_fixed_coupon_cap
+     *
+     * @effects substitution_fixed_coupon_cap_split_sums_to_the_original_cap
+     *
+     * @return void 반환값 없음
+     */
+    public function test_치환_라인_정액_쿠폰_상한도_원_상한으로_나눈다(): void
+    {
+        $order = $this->deliveredClaimOrder(price: 10000, quantity: 3);
+        $option = $order->options->first();
+        $key = (int) $option->product_option_id;
+
+        $input = new CalculationInput(
+            items: [new CalculationItem(
+                productId: (int) $option->product_id,
+                productOptionId: $key,
+                quantity: 3,
+                productSnapshot: $option->product_snapshot,
+                optionSnapshot: $option->option_snapshot,
+            )],
+            itemCoupons: [$key => [78]],
+            metadata: ['coupon_snapshots' => [78 => [
+                'discount_type' => CouponDiscountType::FIXED->value,
+                'discount_value' => 3000,
+                'max_discount_amount' => 5000,
+                'applied_items' => [],
+            ]]],
+        );
+
+        $out = (new ReflectionMethod(OrderAdjustmentService::class, 'applySubstitutions'))->invoke(
+            app(OrderAdjustmentService::class),
+            $input,
+            $order,
+            [$option->id => ['quantity' => 2, 'unit_price' => 10000, 'option_snapshot' => $option->option_snapshot]],
+        );
+
+        $byLine = $out->metadata['coupon_snapshots'][78]['max_discount_amount_by_line'] ?? [];
+
+        $this->assertCount(2, $byLine, '정액 쿠폰 상한이 갈린 두 라인에 나뉘지 않았습니다.');
+        $this->assertSame(5000, array_sum($byLine));
+    }
+
+    /**
      * 같은 상품옵션을 가진 행이 여럿일 때 치환이 그 주문 행의 라인을 줄이는지 검증합니다.
      *
      * 수정 전에는 상품옵션 키로 첫 라인을 잡아, 다른 주문 행(수량 2)이 1 로 줄고 대상 행은 남았다.

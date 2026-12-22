@@ -110,6 +110,27 @@ class OrderController extends AdminBaseController
     }
 
     /**
+     * 거래명세서 — 관리자 주문 상세의 [거래명세서].
+     *
+     * @param  Order  $order  주문
+     * @param  \Modules\Sirsoft\Ecommerce\Services\OrderStatementService  $statements  명세서 서비스
+     * @return JsonResponse 명세서
+     */
+    public function statement(Order $order, \Modules\Sirsoft\Ecommerce\Services\OrderStatementService $statements): JsonResponse
+    {
+        try {
+            $detail = $this->orderService->getDetail($order->id);
+            if (! $detail) {
+                return ResponseHelper::notFound('messages.orders.not_found', [], 'sirsoft-ecommerce');
+            }
+
+            return ResponseHelper::moduleSuccess('sirsoft-ecommerce', 'messages.orders.fetch_success', $statements->build($detail));
+        } catch (AccessDeniedHttpException $e) {
+            return ResponseHelper::forbidden('auth.scope_denied');
+        }
+    }
+
+    /**
      * 특정 주문의 상세 정보를 조회합니다.
      *
      * @param  Order  $order  조회할 주문 모델

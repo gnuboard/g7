@@ -485,8 +485,7 @@
                                                     "name": "Icon",
                                                     "props": {
                                                         "name": "flag",
-                                                        "size": "sm",
-                                                        "className": "mt-0.5 flex-shrink-0"
+                                                        "className": "text-[10px] flex-shrink-0 mt-[3px]"
                                                     }
                                                 },
                                                 {

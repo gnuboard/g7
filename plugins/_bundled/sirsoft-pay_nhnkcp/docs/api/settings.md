@@ -71,5 +71,5 @@ HTTP/1.1 200
 
 <!-- @generated:end -->
 
-**설명** <!-- TODO: 이 엔드포인트의 용도·주의사항·예시 시나리오를 작성하세요 -->
+**설명** 플러그인 설정의 `is_test_mode` 값만 돌려준다(설정이 없으면 테스트 모드 `true` 로 본다). 이커머스 환경설정의 주문 설정 탭에서 이 플러그인이 데이터 소스(`nhnkcp_test_mode_status`)로 붙여 자동 조회하며, 값이 `true` 이면 그 탭에 NHN KCP 테스트 모드 안내 행을 보여 준다. `sirsoft-ecommerce.settings.read` 권한이 필요하다.
 

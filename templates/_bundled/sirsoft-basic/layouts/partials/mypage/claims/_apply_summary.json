@@ -75,7 +75,7 @@
                     "name": "Icon",
                     "props": {
                         "name": "circle-exclamation",
-                        "className": "text-base text-red-600 dark:text-red-400 flex-shrink-0"
+                        "className": "text-base text-red-600 dark:text-red-400 flex-shrink-0 mt-0.5"
                     }
                 },
                 {

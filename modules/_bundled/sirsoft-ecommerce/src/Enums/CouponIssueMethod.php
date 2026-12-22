@@ -9,7 +9,8 @@ enum CouponIssueMethod: string
 {
     case DIRECT = 'direct';       // 직접발급
     case DOWNLOAD = 'download';   // 다운로드
-    case AUTO = 'auto';           // 자동발급
+    case AUTO = 'auto';           // 자동 발급 (가입·첫구매·생일·등급 때 쿠폰함에 넣어 준다)
+    case AUTO_APPLY = 'auto_apply'; // 자동 적용 (다운로드·발급 없이 주문서에 저절로 붙는다)
 
     /**
      * 다국어 라벨을 반환합니다.
@@ -42,7 +43,18 @@ enum CouponIssueMethod: string
             self::DIRECT => 'gray',
             self::DOWNLOAD => 'teal',
             self::AUTO => 'blue',
+            self::AUTO_APPLY => 'purple',
         };
+    }
+
+    /**
+     * 발급 없이 주문서에 저절로 붙는 방식인지 반환합니다.
+     *
+     * @return bool 자동 적용이면 true
+     */
+    public function isAutoApply(): bool
+    {
+        return $this === self::AUTO_APPLY;
     }
 
     /**

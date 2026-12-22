@@ -322,250 +322,246 @@
                                 "index_var": "couponIdx"
                             },
                             "props": {
-                                "className": "relative border border-gray-200 dark:border-gray-700 rounded-lg p-4 bg-white dark:bg-gray-800 hover:shadow-sm transition-shadow"
+                                "className": "relative overflow-hidden border border-gray-200 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-800 hover:shadow-sm transition-shadow"
                             },
                             "children": [
                                 {
-                                    "comment": "할인 금액/비율",
+                                    "partial": "partials/shop/coupons/_benefit_head.json"
+                                },
+                                {
                                     "type": "basic",
                                     "name": "Div",
                                     "props": {
-                                        "className": "mb-2"
+                                        "className": "px-4 pt-3 pb-4"
                                     },
                                     "children": [
                                         {
-                                            "comment": "정율 할인",
+                                            "comment": "등급 전용 쿠폰 — 그 등급 회원에게만 보이므로 어느 등급이라서 받는지 엠블럼과 함께 알린다",
                                             "type": "basic",
-                                            "name": "Span",
-                                            "if": "{{coupon.discount_type === 'rate'}}",
+                                            "name": "P",
+                                            "if": "{{(coupon.target_grade_names ?? []).length > 0}}",
                                             "props": {
-                                                "className": "text-xl font-bold text-blue-600 dark:text-blue-400"
+                                                "data-testid": "coupon-grade-only",
+                                                "className": "flex flex-wrap items-center gap-1.5 mb-2 px-2 py-1 rounded-lg border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-900/20 text-xs font-semibold text-amber-800 dark:text-amber-300"
                                             },
-                                            "text": "{{Number(coupon.discount_value)}}%"
-                                        },
-                                        {
-                                            "comment": "정액 할인 — 선택 통화 환산 (A1-④, formatted 가 기호 포함)",
-                                            "type": "basic",
-                                            "name": "Span",
-                                            "if": "{{coupon.discount_type === 'fixed' && coupon.multi_currency_discount_value?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted}}",
-                                            "props": {
-                                                "className": "text-xl font-bold text-blue-600 dark:text-blue-400"
-                                            },
-                                            "text": "{{coupon.multi_currency_discount_value?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted}}"
-                                        },
-                                        {
-                                            "comment": "정액 할인 — 폴백(환산 부재 시 기본통화 숫자 + 단위)",
-                                            "type": "basic",
-                                            "name": "Span",
-                                            "if": "{{coupon.discount_type === 'fixed' && !coupon.multi_currency_discount_value?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted}}",
-                                            "props": {
-                                                "className": "text-xl font-bold text-blue-600 dark:text-blue-400"
-                                            },
-                                            "text": "{{Number(coupon.discount_value).toLocaleString()}}$t:shop.coupon_download.currency_unit"
-                                        },
-                                        {
-                                            "comment": "할인 종류가 없는 목록(상품 상세 — 혜택 문구만 온다): 선택 통화 혜택 문구, 없으면 기본 문구",
-                                            "type": "basic",
-                                            "name": "Span",
-                                            "if": "{{!coupon.discount_type && (coupon.multi_currency_benefit_formatted?.[_global.preferredCurrency ?? _global.defaultCurrency] ?? coupon.benefit_formatted)}}",
-                                            "props": {
-                                                "className": "text-xl font-bold text-blue-600 dark:text-blue-400"
-                                            },
-                                            "text": "{{coupon.multi_currency_benefit_formatted?.[_global.preferredCurrency ?? _global.defaultCurrency] ?? coupon.benefit_formatted}}"
-                                        }
-                                    ]
-                                },
-                                {
-                                    "comment": "쿠폰명",
-                                    "type": "basic",
-                                    "name": "P",
-                                    "props": {
-                                        "className": "text-sm font-medium text-gray-900 dark:text-white mb-1 line-clamp-1"
-                                    },
-                                    "text": "{{coupon.localized_name ?? coupon.name}}"
-                                },
-                                {
-                                    "comment": "최소 주문 금액 — 선택 통화 환산 (A1-④, formatted 가 기호 포함)",
-                                    "type": "basic",
-                                    "name": "P",
-                                    "if": "{{coupon.min_order_amount > 0 && coupon.multi_currency_min_order_amount?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted}}",
-                                    "props": {
-                                        "className": "text-xs text-muted mb-1"
-                                    },
-                                    "text": "$t:shop.coupon_download.min_order_amount {{coupon.multi_currency_min_order_amount?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted}}"
-                                },
-                                {
-                                    "comment": "최소 주문 금액 — 폴백(환산 부재 시)",
-                                    "type": "basic",
-                                    "name": "P",
-                                    "if": "{{coupon.min_order_amount > 0 && !coupon.multi_currency_min_order_amount?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted}}",
-                                    "props": {
-                                        "className": "text-xs text-muted mb-1"
-                                    },
-                                    "text": "$t:shop.coupon_download.min_order_amount {{Number(coupon.min_order_amount).toLocaleString()}}$t:shop.coupon_download.currency_unit"
-                                },
-                                {
-                                    "comment": "유효기간 — 끝 날짜가 있으면 그 날짜, 없으면 서버가 만든 기간 문구(「발급일로부터 N일」 등, 기간이 없으면 '-'), 그것도 없으면 기한 없음",
-                                    "type": "basic",
-                                    "name": "P",
-                                    "props": {
-                                        "className": "text-xs text-muted mb-3"
-                                    },
-                                    "text": "{{coupon.valid_to ? '$t:shop.coupon_download.valid_until ' + coupon.valid_to.split('T')[0] : (coupon.valid_period_formatted && coupon.valid_period_formatted !== '-' ? coupon.valid_period_formatted : '$t:shop.coupon_download.no_expiry')}}"
-                                },
-                                {
-                                    "comment": "다운로드 버튼 - 이미 받은 쿠폰",
-                                    "type": "basic",
-                                    "name": "Button",
-                                    "if": "{{coupon.is_downloaded}}",
-                                    "props": {
-                                        "type": "button",
-                                        "disabled": true,
-                                        "className": "w-full py-2 text-sm font-medium text-gray-400 dark:text-gray-500 bg-gray-100 dark:bg-gray-700 rounded-md cursor-not-allowed"
-                                    },
-                                    "text": "$t:shop.coupon_download.already_downloaded"
-                                },
-                                {
-                                    "comment": "다운로드 버튼 - 다운로드 진행 중",
-                                    "type": "basic",
-                                    "name": "Button",
-                                    "if": "{{!coupon.is_downloaded && coupon.coupon_id != null && _global.couponDownloadModal?.downloadingCouponId === coupon.coupon_id}}",
-                                    "props": {
-                                        "type": "button",
-                                        "disabled": true,
-                                        "className": "w-full py-2 text-sm font-medium text-blue-400 dark:text-blue-500 bg-blue-50 dark:bg-blue-900/20 rounded-md cursor-not-allowed"
-                                    },
-                                    "text": "$t:shop.coupon_download.downloading"
-                                },
-                                {
-                                    "comment": "다운로드 버튼 - 다운로드 가능",
-                                    "type": "basic",
-                                    "name": "Button",
-                                    "if": "{{!coupon.is_downloaded && !(coupon.coupon_id != null && _global.couponDownloadModal?.downloadingCouponId === coupon.coupon_id)}}",
-                                    "actions": [
-                                        {
-                                            "type": "click",
-                                            "handler": "sequence",
-                                            "actions": [
+                                            "children": [
                                                 {
-                                                    "comment": "쿠폰 번호는 두 목록 공통 필드 coupon_id 로 읽는다(상품 상세 목록에는 id 가 없다 — 7.1.1)",
-                                                    "handler": "setState",
-                                                    "params": {
-                                                        "target": "global",
-                                                        "couponDownloadModal.downloadingCouponId": "{{coupon.coupon_id}}"
+                                                    "type": "composite",
+                                                    "name": "GradeEmblem",
+                                                    "iteration": {
+                                                        "source": "{{coupon.target_grade_badges ?? []}}",
+                                                        "item_var": "gradeBadge"
+                                                    },
+                                                    "props": {
+                                                        "name": "{{gradeBadge.name}}",
+                                                        "color": "{{gradeBadge.badge_color}}",
+                                                        "iconSpec": "{{gradeBadge.badge_icon_spec}}",
+                                                        "size": "xs"
                                                     }
                                                 },
                                                 {
-                                                    "handler": "apiCall",
-                                                    "target": "/api/modules/sirsoft-ecommerce/user/coupons/{{coupon.coupon_id}}/download",
-                                                    "auth_mode": "required",
-                                                    "params": {
-                                                        "method": "POST"
+                                                    "type": "basic",
+                                                    "name": "Span",
+                                                    "props": {
+                                                        "className": "min-w-0 wrap-anywhere"
                                                     },
-                                                    "onSuccess": [
+                                                    "text": "$t:shop.coupon_download.grade_only|grades={{(coupon.target_grade_names ?? []).join(', ')}}"
+                                                }
+                                            ]
+                                        },
+                                        {
+                                            "comment": "쿠폰명",
+                                            "type": "basic",
+                                            "name": "P",
+                                            "props": {
+                                                "className": "text-sm font-medium text-gray-900 dark:text-white mb-1 line-clamp-1"
+                                            },
+                                            "text": "{{coupon.localized_name ?? coupon.name}}"
+                                        },
+                                        {
+                                            "comment": "최소 주문 금액 — 선택 통화 환산 (A1-④, formatted 가 기호 포함)",
+                                            "type": "basic",
+                                            "name": "P",
+                                            "if": "{{coupon.min_order_amount > 0 && coupon.multi_currency_min_order_amount?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted}}",
+                                            "props": {
+                                                "className": "text-xs text-muted mb-1"
+                                            },
+                                            "text": "$t:shop.coupon_download.min_order_amount {{coupon.multi_currency_min_order_amount?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted}}"
+                                        },
+                                        {
+                                            "comment": "최소 주문 금액 — 폴백(환산 부재 시)",
+                                            "type": "basic",
+                                            "name": "P",
+                                            "if": "{{coupon.min_order_amount > 0 && !coupon.multi_currency_min_order_amount?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted}}",
+                                            "props": {
+                                                "className": "text-xs text-muted mb-1"
+                                            },
+                                            "text": "$t:shop.coupon_download.min_order_amount {{Number(coupon.min_order_amount).toLocaleString()}}$t:shop.coupon_download.currency_unit"
+                                        },
+                                        {
+                                            "comment": "유효기간 — 끝 날짜가 있으면 그 날짜, 없으면 서버가 만든 기간 문구(「발급일로부터 N일」 등, 기간이 없으면 '-'), 그것도 없으면 기한 없음",
+                                            "type": "basic",
+                                            "name": "P",
+                                            "props": {
+                                                "className": "text-xs text-muted mb-3"
+                                            },
+                                            "text": "{{coupon.valid_to ? '$t:shop.coupon_download.valid_until ' + coupon.valid_to.split('T')[0] : (coupon.valid_period_formatted && coupon.valid_period_formatted !== '-' ? coupon.valid_period_formatted : '$t:shop.coupon_download.no_expiry')}}"
+                                        },
+                                        {
+                                            "comment": "다운로드 버튼 - 이미 받은 쿠폰",
+                                            "type": "basic",
+                                            "name": "Button",
+                                            "if": "{{coupon.is_downloaded}}",
+                                            "props": {
+                                                "type": "button",
+                                                "disabled": true,
+                                                "className": "w-full py-2 text-sm font-medium text-gray-600 dark:text-gray-300 bg-gray-100 dark:bg-gray-700 rounded-md cursor-not-allowed"
+                                            },
+                                            "text": "$t:shop.coupon_download.already_downloaded"
+                                        },
+                                        {
+                                            "comment": "다운로드 버튼 - 다운로드 진행 중",
+                                            "type": "basic",
+                                            "name": "Button",
+                                            "if": "{{!coupon.is_downloaded && coupon.coupon_id != null && _global.couponDownloadModal?.downloadingCouponId === coupon.coupon_id}}",
+                                            "props": {
+                                                "type": "button",
+                                                "disabled": true,
+                                                "className": "w-full py-2 text-sm font-medium text-blue-400 dark:text-blue-500 bg-blue-50 dark:bg-blue-900/20 rounded-md cursor-not-allowed"
+                                            },
+                                            "text": "$t:shop.coupon_download.downloading"
+                                        },
+                                        {
+                                            "comment": "다운로드 버튼 - 다운로드 가능",
+                                            "type": "basic",
+                                            "name": "Button",
+                                            "if": "{{!coupon.is_downloaded && !(coupon.coupon_id != null && _global.couponDownloadModal?.downloadingCouponId === coupon.coupon_id)}}",
+                                            "actions": [
+                                                {
+                                                    "type": "click",
+                                                    "handler": "sequence",
+                                                    "actions": [
                                                         {
-                                                            "comment": "창 목록에서 받은 쿠폰만 받음으로 표시",
+                                                            "comment": "쿠폰 번호는 두 목록 공통 필드 coupon_id 로 읽는다(상품 상세 목록에는 id 가 없다 — 7.1.1)",
                                                             "handler": "setState",
                                                             "params": {
                                                                 "target": "global",
-                                                                "couponDownloadModal.downloadingCouponId": null,
-                                                                "couponDownloadModal.coupons": "{{Object.assign({}, _global.couponDownloadModal?.coupons, { data: (_global.couponDownloadModal?.coupons?.data ?? []).map(c => c.coupon_id === coupon.coupon_id ? Object.assign({}, c, { is_downloaded: true }) : c) })}}"
+                                                                "couponDownloadModal.downloadingCouponId": "{{coupon.coupon_id}}"
                                                             }
                                                         },
                                                         {
-                                                            "comment": "상품 상세 쿠폰 목록 갱신 - 다운로드 상태 반영",
-                                                            "handler": "refetchDataSource",
+                                                            "handler": "apiCall",
+                                                            "target": "/api/modules/sirsoft-ecommerce/user/coupons/{{coupon.coupon_id}}/download",
+                                                            "auth_mode": "required",
                                                             "params": {
-                                                                "dataSourceId": "productDownloadableCoupons"
-                                                            }
-                                                        },
-                                                        {
-                                                            "handler": "toast",
-                                                            "params": {
-                                                                "type": "success",
-                                                                "message": "$t:shop.coupon_download.download_success"
-                                                            }
-                                                        },
-                                                        {
-                                                            "comment": "체크아웃 데이터 갱신 - 새로 다운로드한 쿠폰이 셀렉트박스에 반영되도록. 주문서가 없는 화면(상품 상세)에서는 보내지 않는다",
-                                                            "handler": "conditions",
-                                                            "conditions": [
+                                                                "method": "POST"
+                                                            },
+                                                            "onSuccess": [
                                                                 {
-                                                                    "if": "{{!!(_local.checkout ?? $parent._local.checkout)}}",
-                                                                    "then": {
-                                                                        "handler": "apiCall",
-                                                                        "target": "/api/modules/sirsoft-ecommerce/checkout",
-                                                                        "auth_mode": "required",
-                                                                        "params": {
-                                                                            "method": "PUT",
-                                                                            "body": "{{_local.checkout ?? $parent._local.checkout}}"
-                                                                        },
-                                                                        "onSuccess": {
-                                                                            "handler": "updateDataSource",
-                                                                            "params": {
-                                                                                "dataSourceId": "checkoutData",
-                                                                                "data": "{{response}}"
-                                                                            }
-                                                                        },
-                                                                        "onError": [
-                                                                            {
-                                                                                "comment": "추가 정보가 비어 있어 거부된 요청(403, error_code 가 required_fields_pending)이면 일반 오류 알림 대신 「추가 정보 필요」 안내 창을 연다",
-                                                                                "handler": "openModal",
-                                                                                "target": "required_info_pending_modal",
-                                                                                "if": "{{error.error_code === 'required_fields_pending'}}"
-                                                                            },
-                                                                            {
-                                                                                "comment": "비회원 장바구니·구매가 주문서를 연 뒤 꺼져 거부된 요청(403, errors.code guest_*_disabled)이면 로그인 안내 창을 연다",
-                                                                                "handler": "openModal",
-                                                                                "target": "guest_purchase_login_modal",
-                                                                                "if": "{{['guest_cart_disabled', 'guest_checkout_disabled'].includes(error.errors?.code)}}"
-                                                                            },
-                                                                            {
-                                                                                "handler": "toast",
-                                                                                "if": "{{error.error_code !== 'required_fields_pending' && !['guest_cart_disabled', 'guest_checkout_disabled'].includes(error.errors?.code)}}",
+                                                                    "comment": "창 목록에서 받은 쿠폰만 받음으로 표시",
+                                                                    "handler": "setState",
+                                                                    "params": {
+                                                                        "target": "global",
+                                                                        "couponDownloadModal.downloadingCouponId": null,
+                                                                        "couponDownloadModal.coupons": "{{Object.assign({}, _global.couponDownloadModal?.coupons, { data: (_global.couponDownloadModal?.coupons?.data ?? []).map(c => c.coupon_id === coupon.coupon_id ? Object.assign({}, c, { is_downloaded: true }) : c) })}}"
+                                                                    }
+                                                                },
+                                                                {
+                                                                    "comment": "상품 상세 쿠폰 목록 갱신 - 다운로드 상태 반영",
+                                                                    "handler": "refetchDataSource",
+                                                                    "params": {
+                                                                        "dataSourceId": "productDownloadableCoupons"
+                                                                    }
+                                                                },
+                                                                {
+                                                                    "handler": "toast",
+                                                                    "params": {
+                                                                        "type": "success",
+                                                                        "message": "$t:shop.coupon_download.download_success"
+                                                                    }
+                                                                },
+                                                                {
+                                                                    "comment": "체크아웃 데이터 갱신 - 새로 다운로드한 쿠폰이 셀렉트박스에 반영되도록. 주문서가 없는 화면(상품 상세)에서는 보내지 않는다",
+                                                                    "handler": "conditions",
+                                                                    "conditions": [
+                                                                        {
+                                                                            "if": "{{!!(_local.checkout ?? $parent._local.checkout)}}",
+                                                                            "then": {
+                                                                                "handler": "apiCall",
+                                                                                "target": "/api/modules/sirsoft-ecommerce/checkout",
+                                                                                "auth_mode": "required",
                                                                                 "params": {
-                                                                                    "type": "error",
-                                                                                    "message": "{{error.message}}"
-                                                                                }
+                                                                                    "method": "PUT",
+                                                                                    "body": "{{_local.checkout ?? $parent._local.checkout}}"
+                                                                                },
+                                                                                "onSuccess": {
+                                                                                    "handler": "updateDataSource",
+                                                                                    "params": {
+                                                                                        "dataSourceId": "checkoutData",
+                                                                                        "data": "{{response}}"
+                                                                                    }
+                                                                                },
+                                                                                "onError": [
+                                                                                    {
+                                                                                        "comment": "추가 정보가 비어 있어 거부된 요청(403, error_code 가 required_fields_pending)이면 일반 오류 알림 대신 「추가 정보 필요」 안내 창을 연다",
+                                                                                        "handler": "openModal",
+                                                                                        "target": "required_info_pending_modal",
+                                                                                        "if": "{{error.error_code === 'required_fields_pending'}}"
+                                                                                    },
+                                                                                    {
+                                                                                        "comment": "비회원 장바구니·구매가 주문서를 연 뒤 꺼져 거부된 요청(403, errors.code guest_*_disabled)이면 로그인 안내 창을 연다",
+                                                                                        "handler": "openModal",
+                                                                                        "target": "guest_purchase_login_modal",
+                                                                                        "if": "{{['guest_cart_disabled', 'guest_checkout_disabled'].includes(error.errors?.code)}}"
+                                                                                    },
+                                                                                    {
+                                                                                        "handler": "toast",
+                                                                                        "if": "{{error.error_code !== 'required_fields_pending' && !['guest_cart_disabled', 'guest_checkout_disabled'].includes(error.errors?.code)}}",
+                                                                                        "params": {
+                                                                                            "type": "error",
+                                                                                            "message": "{{error.message}}"
+                                                                                        }
+                                                                                    }
+                                                                                ]
                                                                             }
-                                                                        ]
+                                                                        }
+                                                                    ]
+                                                                }
+                                                            ],
+                                                            "onError": [
+                                                                {
+                                                                    "comment": "추가 정보가 비어 있어 거부된 요청(403, error_code 가 required_fields_pending)이면 일반 오류 알림 대신 「추가 정보 필요」 안내 창을 연다",
+                                                                    "handler": "openModal",
+                                                                    "target": "required_info_pending_modal",
+                                                                    "if": "{{error.error_code === 'required_fields_pending'}}"
+                                                                },
+                                                                {
+                                                                    "handler": "setState",
+                                                                    "params": {
+                                                                        "target": "global",
+                                                                        "couponDownloadModal.downloadingCouponId": null
+                                                                    }
+                                                                },
+                                                                {
+                                                                    "handler": "toast",
+                                                                    "if": "{{error.error_code !== 'required_fields_pending'}}",
+                                                                    "params": {
+                                                                        "type": "error",
+                                                                        "message": "{{error.message ?? '$t:shop.coupon_download.download_failed'}}"
                                                                     }
                                                                 }
                                                             ]
                                                         }
-                                                    ],
-                                                    "onError": [
-                                                        {
-                                                            "comment": "추가 정보가 비어 있어 거부된 요청(403, error_code 가 required_fields_pending)이면 일반 오류 알림 대신 「추가 정보 필요」 안내 창을 연다",
-                                                            "handler": "openModal",
-                                                            "target": "required_info_pending_modal",
-                                                            "if": "{{error.error_code === 'required_fields_pending'}}"
-                                                        },
-                                                        {
-                                                            "handler": "setState",
-                                                            "params": {
-                                                                "target": "global",
-                                                                "couponDownloadModal.downloadingCouponId": null
-                                                            }
-                                                        },
-                                                        {
-                                                            "handler": "toast",
-                                                            "if": "{{error.error_code !== 'required_fields_pending'}}",
-                                                            "params": {
-                                                                "type": "error",
-                                                                "message": "{{error.message ?? '$t:shop.coupon_download.download_failed'}}"
-                                                            }
-                                                        }
                                                     ]
                                                 }
-                                            ]
+                                            ],
+                                            "props": {
+                                                "type": "button",
+                                                "className": "w-full py-2 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 dark:bg-blue-600 dark:hover:bg-blue-700 rounded-md transition-colors"
+                                            },
+                                            "text": "$t:shop.coupon_download.download_btn"
                                         }
-                                    ],
-                                    "props": {
-                                        "type": "button",
-                                        "className": "w-full py-2 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 dark:bg-blue-600 dark:hover:bg-blue-700 rounded-md transition-colors"
-                                    },
-                                    "text": "$t:shop.coupon_download.download_btn"
+                                    ]
                                 }
                             ]
                         }

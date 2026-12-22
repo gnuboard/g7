@@ -12,6 +12,9 @@ return [
         'signup' => '가입',
         'first_purchase' => '첫구매',
         'birthday' => '생일',
+        'grade_periodic' => '등급 정기 지급',
+        'grade_promotion' => '승급 축하',
+        'auto_apply' => '자동 적용',
     ],
     'coupon_first_purchase_trigger' => [
         'payment_complete' => '결제완료',
@@ -36,6 +39,7 @@ return [
         'personal_payment_use' => '개인결제 사용',
         'personal_payment_use_restore' => '개인결제 사용 복원',
         'personal_payment_earn_cancel' => '개인결제 적립 회수',
+        'grade_earn' => '등급 혜택 적립',
     ],
 
     // 마일리지 적립 시점 (MileageEarnTriggerEnum 값과 일치)
@@ -82,6 +86,36 @@ return [
     ],
 
     // 주문상태 (OrderStatusEnum 값과 일치)
+    'grade_change_reason' => [
+        'promoted' => '승급',
+        'demoted' => '강등',
+        'manual' => '관리자 지정',
+        'approved' => '승인',
+        'approval_rejected' => '반려',
+        'grade_deleted' => '등급 삭제로 이동',
+        'lock_expired' => '고정 만료',
+        'initial' => '도입 산정',
+    ],
+    'confirm_source' => [
+        'user' => '회원',
+        'guest' => '비회원',
+        'admin' => '관리자',
+        'auto' => '자동 구매확정',
+    ],
+    'discount_usage_kind' => [
+        'member_month_cap' => '회원별 월 한도',
+        'timesale_quota' => '타임세일 한정 수량',
+        'timesale_per_user' => '타임세일 1인 한도',
+    ],
+    'grade_restriction_mode' => [
+        'visible_locked' => '보이되 구매 불가',
+        'hidden' => '숨기기',
+    ],
+    'time_sale_status' => [
+        'upcoming' => '예정',
+        'ongoing' => '진행 중',
+        'ended' => '종료',
+    ],
     'order_status' => [
         'pending_order' => '주문대기',
         'pending_payment' => '결제대기',
@@ -195,7 +229,7 @@ return [
     // 쿠폰 할인유형 (CouponDiscountType Enum 값과 일치)
     'coupon_discount_type' => [
         'fixed' => '정액할인',
-        'rate' => '정률할인',
+        'rate' => '정율할인',
     ],
 
     // 쿠폰 발급상태 (CouponIssueStatus Enum 값과 일치)
@@ -208,7 +242,8 @@ return [
     'coupon_issue_method' => [
         'direct' => '직접발급',
         'download' => '다운로드',
-        'auto' => '자동발급',
+        'auto' => '자동 발급',
+        'auto_apply' => '자동 적용',
     ],
 
     // 쿠폰 발급조건 (CouponIssueCondition Enum 값과 일치)
@@ -217,6 +252,8 @@ return [
         'signup' => '회원가입',
         'first_purchase' => '첫구매',
         'birthday' => '생일',
+        'grade_periodic' => '등급 정기 지급',
+        'grade_promotion' => '승급 축하',
     ],
 
     // 쿠폰 적용 범위 (CouponTargetScope Enum 값과 일치)
@@ -507,6 +544,7 @@ return [
         'expired' => '만료',
     ],
     'export_type' => [
+        'member_grades' => '회원 등급 현황',
         'orders' => '주문내역',
         'products' => '상품내역',
         'mileage' => '마일리지 내역',

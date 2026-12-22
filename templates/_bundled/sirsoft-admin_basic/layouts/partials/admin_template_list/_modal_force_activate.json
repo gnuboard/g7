@@ -404,7 +404,7 @@
                     "type": "basic",
                     "name": "Div",
                     "props": {
-                        "className": "alert-warning mt-3 items-start"
+                        "className": "alert-warning mt-3"
                     },
                     "children": [
                         {
@@ -412,7 +412,7 @@
                             "name": "Icon",
                             "props": {
                                 "name": "warning",
-                                "className": "text-xl text-yellow-700 dark:text-yellow-500 flex-shrink-0 mt-0.5"
+                                "className": "text-base text-yellow-700 dark:text-yellow-500 flex-shrink-0 self-start"
                             }
                         },
                         {

@@ -471,6 +471,21 @@ describe('requestPaymentHandler', () => {
             expect(getSubmittedField('SignData')).toBe('fake-sig');
         });
 
+        // @scenario concern=sign_data_member
+        // @effects sign_data_retry_blocked_shows_server_guidance
+        it('재결제를 이커머스가 할인 한도 소진으로 막으면(retry_blocked) 서버 안내 문구를 보이고, 그 밖의 거절은 일반 문구다', async () => {
+            vi.spyOn(console, 'error').mockImplementation(() => {});
+            const guidance = '이 주문에 적용된 할인의 한도가 소진되었습니다. 일반가로 새로 주문해 주세요.';
+            apiPost.mockRejectedValueOnce({ response: { status: 422, data: { success: false, message: guidance, data: { retry_blocked: true } } } });
+
+            await requestPaymentHandler({ params: { pgPaymentData: PG_PAYMENT, paymentMethod: 'card' } });
+            expect(toastErrorSpy).toHaveBeenLastCalledWith(guidance);
+
+            apiPost.mockRejectedValueOnce({ response: { status: 422, data: { success: false, message: '잘못된 요청입니다.' } } });
+            await requestPaymentHandler({ params: { pgPaymentData: PG_PAYMENT, paymentMethod: 'card' } });
+            expect(toastErrorSpy).toHaveBeenLastCalledWith(expect.stringContaining('결제 중 오류가 발생'));
+        });
+
         // @scenario concern=sign_data_guest
         // @effects sign_data_via_core_api, guest_token_read_from_public_state_contract
         it('비회원이면 SignData 요청에 공개 상태 계약의 조회 토큰을 싣는다 — 실패 주문 재결제 복구의 소유자 증명', async () => {

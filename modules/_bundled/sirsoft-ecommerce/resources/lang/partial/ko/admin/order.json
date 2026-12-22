@@ -42,7 +42,10 @@
         "discount_code": "할인코드",
         "referral": "유입경로",
         "coupon": "쿠폰",
-        "event": "이벤트"
+        "event": "이벤트",
+        "sale_discount": "판매가 할인",
+        "toggle": "할인 내역 {{count}}",
+        "order_time_basis": "주문 당시 전체 기준"
       },
       "price_details": {
         "taxable": "과세",
@@ -135,7 +138,14 @@
       "search_by_name": "주문자명으로 검색",
       "search_by_phone": "연락처로 검색",
       "reset_guest_password": "조회 비밀번호 재설정",
-      "quantity_value": "{{count}}개"
+      "quantity_value": "{{count}}개",
+      "sale_kind": {
+        "timesale": "타임세일",
+        "exhibition": "기획전",
+        "grade": "등급 상시할인",
+        "unknown": "할인"
+      },
+      "auto_confirmed": "자동 확정"
     },
     "tabs": {
       "order_info": "주문정보",
@@ -213,6 +223,7 @@
       "shipping_fee": "배송비",
       "total_discount": "총 할인",
       "coupon": "쿠폰",
+      "coupon_discount_total": "쿠폰 할인",
       "discount_code": "할인코드",
       "event": "이벤트",
       "referral": "접속경로",
@@ -239,7 +250,16 @@
       "refund_mileage_credit_amount": "└ 마일리지로 환불(현금분)",
       "claim_additional_paid": "클레임 추가결제 합계",
       "payment_currency": "결제 통화: {{currency}}",
-      "charged_in_payment_currency": "결제 통화 {{currency}} {{amount}} 청구"
+      "charged_in_payment_currency": "결제 통화 {{currency}} {{amount}} 청구",
+      "sale_discount": "판매가 할인",
+      "timesale_discount": "타임세일",
+      "exhibition_discount": "기획전",
+      "grade_discount": "등급 상시할인",
+      "product_coupon": "상품 쿠폰",
+      "order_coupon": "주문 쿠폰",
+      "shipping_coupon": "배송비 쿠폰",
+      "auto_applied": "(자동 적용)",
+      "grade_shipping_discount": "등급 배송비 혜택"
     },
     "activity_log": {
       "title": "활동 로그",
@@ -463,7 +483,9 @@
       "title": "추가 결제(개인결제)",
       "notice": "원 주문 금액·환불에는 합치지 않습니다. 환불은 개인결제 상세에서 따로 합니다.",
       "create_button": "개인결제 만들기"
-    }
+    },
+    "user_grade": "주문 당시 등급",
+    "statement_button": "거래명세서"
   },
   "preset": {
     "label": "검색 프리셋",
@@ -582,7 +604,9 @@
       "cancel": "취소",
       "fault": "귀책",
       "requested_at": "클레임 신청일"
-    }
+    },
+    "user_grade": "주문 당시 등급",
+    "user_grade_none": "등급 없음"
   },
   "action": {
     "search": "검색",
@@ -711,7 +735,9 @@
     "claim": "클레임",
     "first_order": "첫구매",
     "action": "작업",
-    "desired_delivery_date": "희망배송일"
+    "desired_delivery_date": "희망배송일",
+    "user_grade": "등급",
+    "discount": "할인"
   },
   "device": {
     "mobile": "모바일",

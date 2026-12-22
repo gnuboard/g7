@@ -69,6 +69,10 @@ import { downloadAttachmentHandler } from './downloadAttachment';
 
 // 데이터소스 onSuccess 의 「한 번만」 가드 (onSuccess 컨텍스트에는 _local 이 없다)
 import { markLocalOnceHandler } from './markLocalOnce';
+// 주소 조각(#time-sale-{id})의 칸으로 스크롤 — 타임세일 페이지
+import { scrollToLocationHashHandler } from './scrollToLocationHash';
+// 거래명세서 [인쇄] — 브라우저 인쇄 창
+import { printPageHandler } from './printPage';
 import { rememberIdentityClaimHandler, restoreIdentityTargetHandler, stashIdentityTargetHandler } from './identityLauncher';
 
 // 언어 관련 핸들러는 엔진 레벨(ActionDispatcher)에서 처리
@@ -120,6 +124,10 @@ export const handlers = {
 
   // 데이터소스 onSuccess 의 「한 번만」 가드 — 주문서 기본 배송지 채움이 목록 재조회마다 선택을 덮지 않게
   'sirsoft-basic.markLocalOnce': markLocalOnceHandler,
+  // 데이터를 받은 뒤 주소 조각의 칸으로 한 번 스크롤 — 타임세일 페이지의 #time-sale-{id}
+  'sirsoft-basic.scrollToLocationHash': scrollToLocationHashHandler,
+  // 브라우저 인쇄 창 — 거래명세서 [인쇄]
+  'sirsoft-basic.printPage': printPageHandler,
   // 본인인증 링크 방식 — [다시 보내기]가 받은 새 건의 일회용 비밀값을 처리기에 넘긴다(전역 상태에 두지 않는다).
   'sirsoft-basic.rememberIdentityClaim': rememberIdentityClaimHandler,
   // 본인인증 전체화면 — 넘어오기 전 화면이 보관한 비회원 인증 대상을 되살려 [코드 재전송] 에 싣는다.

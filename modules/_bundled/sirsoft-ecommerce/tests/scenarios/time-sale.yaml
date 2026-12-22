@@ -1,0 +1,82 @@
+feature: 타임세일과 시작 알림
+
+description: |
+  타임세일 CRUD·겹침 거절·전환·알림 신청과 알림 정의 6종 데이터를 잰다.
+
+axes:
+  case:
+    - admin_crud_and_overlap_is_rejected
+    - admin_without_permission_is_forbidden
+    - transitions_notify_subscribers_once_and_mark_processed
+    - public_list_and_subscription
+    - six_definitions_are_declared_with_hooks_and_defaults
+    - grade_change_goes_to_matching_direction_only
+    - time_sale_started_data_lists_products
+    - time_sale_rule_batch_500_active_only
+    - time_sale_rule_ended_sends_nothing
+    - time_sale_rule_hidden_then_visible
+    - time_sale_rule_rescheduled
+    - time_sale_rule_delete_and_unsubscribe
+    - time_sale_rule_consent_and_upcoming_only
+    - notification_recipient_language
+    - notification_skips_inactive_recipient
+    - limited_quota_two_transactions
+    - process_sale_transitions_invalidates_seo_cache
+    - process_sale_transitions_dry_run_skips_seo_cache
+    - product_delete_removes_sale_links_explicitly
+    - admin_period_saved_in_site_timezone
+    - admin_list_visibility_switch_and_bulk_actions
+    - overlapping_products_for_picker_badge
+    - quota_remaining_on_detail_and_checkout
+    - regular_price_sold_out_falls_back_to_original_price
+    - sold_out_action_hides_or_keeps_product_in_public_list
+    - e2e_time_sale_sold_out_action_01
+    - e2e_time_sale_sold_out_action_02
+    - auto_confirm_notice_goes_to_guest_orderer
+    - auto_confirm_notice_skips_inactive_member
+    - auto_confirm_notice_has_claim_url
+    - order_completed_admin_has_confirm_source
+    - time_sale_subscription_requires_notify_enabled
+    - zero_max_discount_is_saved_as_unlimited
+
+effects:
+  - admin_crud_and_overlap_is_rejected
+  - admin_without_permission_is_forbidden
+  - transitions_notify_subscribers_once_and_mark_processed
+  - public_list_and_subscription
+  - six_definitions_are_declared_with_hooks_and_defaults
+  - grade_change_goes_to_matching_direction_only
+  - time_sale_started_data_lists_products
+  - time_sale_rule_batch_500_active_only
+  - time_sale_rule_ended_sends_nothing
+  - time_sale_rule_hidden_then_visible
+  - time_sale_rule_rescheduled
+  - time_sale_rule_delete_and_unsubscribe
+  - time_sale_rule_consent_and_upcoming_only
+  - notification_recipient_language
+  - notification_skips_inactive_recipient
+  - product_delete_removes_sale_links_explicitly
+  - admin_period_saved_in_site_timezone
+  - admin_list_visibility_switch_and_bulk_actions
+  - overlapping_products_for_picker_badge
+  - quota_remaining_on_detail_and_checkout
+  - limited_quota_two_transactions
+  - process_sale_transitions_invalidates_seo_cache
+  - process_sale_transitions_dry_run_skips_seo_cache
+  - regular_price_sold_out_falls_back_to_original_price
+  - sold_out_action_hides_or_keeps_product_in_public_list
+  - e2e_time_sale_sold_out_action_01
+  - e2e_time_sale_sold_out_action_02
+  - auto_confirm_notice_goes_to_guest_orderer
+  - auto_confirm_notice_skips_inactive_member
+  - auto_confirm_notice_has_claim_url
+  - order_completed_admin_has_confirm_source
+  - time_sale_subscription_requires_notify_enabled
+  - zero_max_discount_is_saved_as_unlimited
+
+test_files:
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/TimeSale/TimeSaleTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Notifications/SaleAndGradeNotificationsTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/TimeSale/TimeSaleQuotaConcurrencyTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Console/ProcessSaleTransitionsCommandTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Playwright/specs/user/time-sale-sold-out-action.spec.ts

@@ -12,10 +12,15 @@ use Modules\Sirsoft\Ecommerce\Enums\MileageTransactionTypeEnum;
 use Modules\Sirsoft\Ecommerce\Enums\OrderStatusEnum;
 use Modules\Sirsoft\Ecommerce\Enums\PaymentStatusEnum;
 use Modules\Sirsoft\Ecommerce\Models\CouponIssue;
+use Modules\Sirsoft\Ecommerce\Models\DiscountUsage;
 use Modules\Sirsoft\Ecommerce\Models\MileageTransaction;
 use Modules\Sirsoft\Ecommerce\Models\Order;
 use Modules\Sirsoft\Ecommerce\Models\OrderCancel;
 use Modules\Sirsoft\Ecommerce\Models\OrderRefund;
+use Modules\Sirsoft\Ecommerce\Models\TimeSale;
+use Modules\Sirsoft\Ecommerce\Models\TimeSaleProduct;
+use Modules\Sirsoft\Ecommerce\Repositories\Contracts\DiscountUsageRepositoryInterface;
+use Modules\Sirsoft\Ecommerce\Services\DiscountUsageService;
 use Modules\Sirsoft\Ecommerce\Services\OrderService;
 use Modules\Sirsoft\Ecommerce\Tests\Concerns\BuildsManualPaidOrders;
 use Modules\Sirsoft\Ecommerce\Tests\ModuleTestCase;
@@ -698,5 +703,220 @@ class ManualPaidReactivationRestorationTest extends ModuleTestCase
         $this->assertIsArray($claim);
         $this->assertArrayNotHasKey('reactivated_at_formatted', $claim);
         $this->assertArrayNotHasKey('reactivated_quantity', $claim);
+    }
+
+    /**
+     * 취소로 풀린 판매가 할인 사용 원장이 재활성 때 한도가 남는 만큼 다시 active 가 된다 — 되살린 수량이 사용량에서 빠져
+     * 한정 수량보다 더 팔리던 결함(계획 9-5 P15 「원장 다시 active(한도 남을 때)」·INV-9). 그 사이 다른 주문이 한정 수량을
+     * 다 쓴 상품의 원장은 released 로 남는다.
+     *
+     * @return void 반환값 없음
+     *
+     * @effects reactivation_reactivates_discount_ledger_within_limits
+     */
+    public function test_reactivation_reactivates_released_discount_ledger_while_limits_remain(): void
+    {
+        $member = User::factory()->create();
+        $paid = $this->paidOrderUsingMileage(points: 0, price: 10000, quantity: 1, member: $member, extraLines: [['price' => 15000, 'quantity' => 1]]);
+        [$a, $b] = $paid->options->sortBy('id')->values()->all();
+        $sale = TimeSale::create([
+            'name' => ['ko' => '타임세일', 'en' => 'Time sale'], 'starts_at' => now()->subHour(), 'ends_at' => now()->addDay(),
+            'is_visible' => true, 'quota_mode' => 'limited',
+        ]);
+        foreach ([$a, $b] as $row) {
+            TimeSaleProduct::create(['time_sale_id' => $sale->id, 'product_id' => $row->product_id, 'sale_price' => 5000, 'quota' => 1]);
+            DiscountUsage::create([
+                'kind' => 'timesale_quota', 'rule_type' => 'timesale', 'rule_id' => $sale->id, 'product_id' => $row->product_id,
+                'user_id' => $member->id, 'order_id' => $paid->id, 'order_option_id' => $row->id, 'quantity' => 1, 'amount' => 0, 'status' => 'active',
+            ]);
+        }
+
+        $order = $this->cancelThroughAdmin($paid, 'full');
+        $this->assertSame(0, DiscountUsage::where('order_id', $order->id)->where('status', 'active')->count(), '전체취소가 원장을 푼다');
+
+        // 그 사이 다른 주문이 b 상품의 한정 수량 1개를 다 썼다
+        DiscountUsage::create([
+            'kind' => 'timesale_quota', 'rule_type' => 'timesale', 'rule_id' => $sale->id, 'product_id' => $b->product_id,
+            'user_id' => null, 'guest_key' => 'other', 'order_id' => 999999, 'order_option_id' => null, 'quantity' => 1, 'amount' => 0, 'status' => 'active',
+        ]);
+
+        $this->reviveBulk([$order->id])->assertOk();
+
+        $this->assertSame('active', DiscountUsage::where('order_id', $order->id)->where('product_id', $a->product_id)->value('status'), '한도가 남은 원장은 다시 active');
+        $this->assertSame('released', DiscountUsage::where('order_id', $order->id)->where('product_id', $b->product_id)->value('status'), '한도가 모자라면 released 로 남는다');
+        $this->assertSame(1, (int) DiscountUsage::where('rule_id', $sale->id)->where('product_id', $b->product_id)->where('status', 'active')->sum('quantity'), '한정 수량을 넘지 않는다');
+    }
+
+    /**
+     * 수량 3 줄에 한정 수량 원장을 잡아 둔 결제완료 주문을 만듭니다(재활성 원장 시험용).
+     *
+     * @return Order 결제완료 주문
+     */
+    protected function paidOrderWithQuotaLedger(): Order
+    {
+        $member = User::factory()->create();
+        $paid = $this->paidOrderUsingMileage(points: 0, price: 10000, quantity: 3, member: $member);
+        $row = $paid->options->first();
+        $sale = TimeSale::create([
+            'name' => ['ko' => '타임세일', 'en' => 'Time sale'], 'starts_at' => now()->subHour(), 'ends_at' => now()->addDay(),
+            'is_visible' => true, 'quota_mode' => 'limited',
+        ]);
+        TimeSaleProduct::create(['time_sale_id' => $sale->id, 'product_id' => $row->product_id, 'sale_price' => 5000, 'quota' => 10]);
+        DiscountUsage::create([
+            'kind' => 'timesale_quota', 'rule_type' => 'timesale', 'rule_id' => $sale->id, 'product_id' => $row->product_id,
+            'user_id' => $member->id, 'order_id' => $paid->id, 'order_option_id' => $row->id, 'quantity' => 3, 'amount' => 0, 'status' => 'active',
+        ]);
+
+        return $paid;
+    }
+
+    /**
+     * 부분취소 → 나머지 취소 → 재활성이면 한 주문상품에 같은 원장이 한 행으로 다시 잡힌다 — 같은 키 행이 둘이면 다음
+     * 부분취소가 행마다 같은 수량을 풀어 과다 해제된다(INV-9).
+     *
+     * @return void 반환값 없음
+     *
+     * @effects reactivation_folds_same_key_discount_ledger
+     */
+    public function test_reactivation_folds_same_key_ledger_into_one_active_row(): void
+    {
+        $paid = $this->paidOrderWithQuotaLedger();
+        $row = $paid->options->first();
+        $this->cancelThroughAdmin($paid, 'partial', [['order_option_id' => $row->id, 'cancel_quantity' => 1]]);
+        $order = $this->cancelThroughAdmin($paid->fresh(), 'full');
+        $this->assertSame(0, DiscountUsage::where('order_id', $order->id)->where('status', 'active')->count());
+
+        $this->reviveBulk([$order->id])->assertOk();
+
+        $active = DiscountUsage::where('order_id', $order->id)->where('status', 'active')->get();
+        $this->assertCount(1, $active, '같은 주문상품의 같은 원장은 한 행');
+        $this->assertSame(3, (int) $active->sum('quantity'));
+
+        $live = $order->fresh('options')->options->first();
+        $this->cancelThroughAdmin($order->fresh(), 'partial', [['order_option_id' => $live->id, 'cancel_quantity' => 1]]);
+        $this->assertSame(2, (int) DiscountUsage::where('order_id', $order->id)->where('status', 'active')->sum('quantity'), '1개 취소는 1개만 푼다');
+    }
+
+    /**
+     * 취소된 상품 일부 수량만 상품 일괄로 되살리면 그 수량의 원장이 다시 active 가 된다 — 계획 9-5 P15·INV-9.
+     *
+     * @return void 반환값 없음
+     *
+     * @effects partial_row_revival_reactivates_its_ledger_share
+     */
+    public function test_partial_row_revival_reactivates_ledger_share(): void
+    {
+        $paid = $this->paidOrderWithQuotaLedger();
+        $row = $paid->options->first();
+        $order = $this->cancelThroughAdmin($paid, 'partial', [['order_option_id' => $row->id, 'cancel_quantity' => 2]]);
+        $this->assertSame(1, (int) DiscountUsage::where('order_id', $order->id)->where('status', 'active')->sum('quantity'));
+        $cancelled = $order->fresh('options')->options->firstWhere('option_status', OrderStatusEnum::CANCELLED);
+        $this->assertNotNull($cancelled);
+
+        $this->actingAs($this->admin)->patchJson($this->ordersUrl()."/{$order->order_number}/options/bulk-status", [
+            'items' => [['option_id' => $cancelled->id, 'quantity' => 1]], 'status' => 'payment_complete',
+        ])->assertOk();
+
+        $this->assertSame(2, (int) DiscountUsage::where('order_id', $order->id)->where('status', 'active')->sum('quantity'), '되살린 1개의 원장이 다시 active');
+        $this->assertSame(1, (int) DiscountUsage::where('order_id', $order->id)->where('status', 'released')->sum('quantity'), '취소로 남은 1개는 released');
+    }
+
+    /**
+     * 재고를 차감하지 않은 행(확인 창에서 「재고 차감」을 끈 행 — 취소 조각끼리 재고 표식이 같아 한 행으로 합쳐짐)을
+     * 1개씩 두 번 나눠 취소한 뒤 1개만 되살리면 원장도 정확히 1개만 다시 active 가 된다 —
+     * 합칠 때 풀린 원장 행이 따로 남으면 되살릴 때 행마다 반올림해 2개가 옮겨 가던 결함(계획 878 G 「연속 부분취소 2회·
+     * 재활성」·9-5 P15·INV-9).
+     *
+     * @return void 반환값 없음
+     *
+     * @effects repeated_partial_cancel_revival_reactivates_exact_ledger_share
+     */
+    public function test_repeated_partial_cancel_then_partial_revival_moves_exact_ledger_share(): void
+    {
+        $paid = $this->paidOrderWithQuotaLedger();
+        $row = $paid->options->first();
+        $row->update(['is_stock_deducted' => false]);
+        $order = $this->cancelThroughAdmin($paid->fresh('options'), 'partial', [['order_option_id' => $row->id, 'cancel_quantity' => 1]]);
+        $live = $order->fresh('options')->options->firstWhere('option_status', '!=', OrderStatusEnum::CANCELLED);
+        $order = $this->cancelThroughAdmin($order->fresh(), 'partial', [['order_option_id' => $live->id, 'cancel_quantity' => 1]]);
+
+        $cancelled = $order->fresh('options')->options->where('option_status', OrderStatusEnum::CANCELLED)->values();
+        $this->assertCount(1, $cancelled, '두 취소 조각은 한 행으로 합쳐진다');
+        $this->assertSame(2, (int) $cancelled->first()->quantity);
+        $this->assertSame(1, DiscountUsage::where('order_option_id', $cancelled->first()->id)->where('status', 'released')->count(), '합친 취소 행에 풀린 원장은 한 행');
+
+        $this->actingAs($this->admin)->patchJson($this->ordersUrl()."/{$order->order_number}/options/bulk-status", [
+            'items' => [['option_id' => $cancelled->first()->id, 'quantity' => 1]], 'status' => 'payment_complete',
+        ])->assertOk();
+
+        $this->assertSame(2, (int) DiscountUsage::where('order_id', $order->id)->where('status', 'active')->sum('quantity'), '되살린 1개만 다시 active');
+        $this->assertSame(1, (int) DiscountUsage::where('order_id', $order->id)->where('status', 'released')->sum('quantity'), '취소로 남은 1개는 released');
+    }
+
+    /**
+     * 주문 전량 해제(전체취소·결제 실패)도 같은 주문상품에 같은 키로 이미 풀린 행이 있으면 그 행에 합친다 — 부분취소 조각과
+     * 나머지가 한 취소 행으로 합쳐진 뒤 풀린 행이 둘로 남으면, 그 행 일부를 되살릴 때 행마다 반올림해 몫이 넘친다(계획 878 G·
+     * 9-5 P15·INV-9).
+     *
+     * @return void 반환값 없음
+     *
+     * @effects whole_release_folds_into_released_same_key_row
+     */
+    public function test_whole_order_release_folds_into_released_same_key_row(): void
+    {
+        $paid = $this->paidOrderWithQuotaLedger();
+        $row = $paid->options->first();
+        $active = DiscountUsage::where('order_option_id', $row->id)->firstOrFail();
+        $active->update(['quantity' => 2]);
+        $released = $active->replicate();
+        $released->quantity = 1;
+        $released->status = 'released';
+        $released->save();
+
+        app(DiscountUsageRepositoryInterface::class)->release((int) $paid->id);
+
+        $rows = DiscountUsage::where('order_option_id', $row->id)->get();
+        $this->assertCount(1, $rows, '같은 키 풀린 행은 한 행');
+        $this->assertSame('released', $rows->first()->status);
+        $this->assertSame(3, (int) $rows->first()->quantity);
+    }
+
+    /**
+     * 다시 적용할 쿠폰의 회원 월 한도는 주문 당시 조건으로 판정한다 — 주문 뒤에 운영자가 한도를 낮추거나 없애도 판정이 바뀌지
+     * 않고, 부분취소가 다시 쓴 스냅샷보다 최초 취소 직전 스냅샷을 먼저 본다.
+     *
+     * @return void 반환값 없음
+     *
+     * @effects reactivation_uses_order_time_coupon_month_cap
+     */
+    public function test_reactivation_judges_coupon_month_cap_by_order_time_conditions(): void
+    {
+        $member = User::factory()->create();
+        $issue = $this->createManualPaidCoupon();
+        $coupon = $issue->coupon;
+        $order = $this->paidOrderUsingMileage(points: 0, price: 10000, member: $member);
+        $snapshot = fn (?float $cap): array => ['order_promotions' => ['coupons' => [[
+            'coupon_id' => $coupon->id, 'coupon_issue_id' => $issue->id, 'conditions' => $cap === null ? null : ['max_discount_per_member_month' => $cap],
+        ]]]];
+        $ledger = DiscountUsage::create([
+            'kind' => 'member_month_cap', 'rule_type' => 'coupon', 'rule_id' => $coupon->id, 'user_id' => $member->id, 'order_id' => $order->id,
+            'quantity' => 1, 'amount' => 4000, 'period_key' => now()->format('Y-m'), 'status' => 'released',
+        ]);
+        $run = function (array $attributes, ?float $liveCap) use ($order, $coupon, $issue, $ledger): string {
+            DiscountUsage::whereKey($ledger->id)->update(['status' => 'released']);
+            $coupon->update(['conditions' => $liveCap === null ? null : ['max_discount_per_member_month' => $liveCap]]);
+            $order->forceFill($attributes)->save();
+            app(DiscountUsageService::class)->reactivateForOrder($order->fresh(), [], [$issue->id]);
+
+            return (string) DiscountUsage::whereKey($ledger->id)->value('status');
+        };
+
+        $this->assertSame('active', $run(['promotions_applied_snapshot' => $snapshot(9000)], 1000), '주문 뒤 낮춘 한도는 쓰지 않는다');
+        $this->assertSame('released', $run(['promotions_applied_snapshot' => $snapshot(1000)], null), '주문 뒤 없앤 한도도 주문 당시대로');
+        $this->assertSame('active', $run([
+            'promotions_applied_snapshot' => $snapshot(1000),
+            'order_meta' => ['pre_cancel_snapshot' => ['promotions_applied_snapshot' => $snapshot(9000)]],
+        ], 1000), '최초 취소 직전 스냅샷이 먼저다');
+        $this->assertSame('released', $run(['promotions_applied_snapshot' => [], 'order_meta' => null], 1000), '스냅샷에 조건이 없으면 지금 쿠폰 조건');
     }
 }

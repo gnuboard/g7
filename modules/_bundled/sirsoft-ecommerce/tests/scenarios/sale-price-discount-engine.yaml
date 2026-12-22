@@ -1,0 +1,146 @@
+feature: 판매가 할인 엔진 (등급 상시할인·타임세일·기획전·중복 정책·등급 전용 상품·등급가)
+
+description: |
+  판매가 할인 층(1-b)이 줄마다 할인을 정하고 기록하는지, 비회원·등급 전용·견적 가격이 맞는지 잰다.
+
+axes:
+  case:
+    - grade_rate_discount_lowers_payment_and_is_recorded_per_line
+    - guest_gets_no_grade_discount
+    - timesale_price_with_grade_extra_rate_stacks_with_grade_rule
+    - best_one_policy_picks_the_largest_single_discount
+    - points_are_apportioned_by_remaining_amount_and_tax_is_finalized_after_all_deductions
+    - coupon_blocked_timesale_line_rejects_product_coupon_target_flag
+    - snapshot_recalc_without_version_skips_sale_discount_step
+    - snapshot_recalc_v2_reapplies_frozen_rule_even_after_rule_is_deleted
+    - grade_price_only_for_logged_in_member
+    - admin_style_resource_without_quote_has_no_new_keys
+    - hidden_exclusive_product_is_excluded_for_lower_grades_and_guests
+    - price_changed_after_rule_ends
+    - condition_product
+    - condition_time
+    - condition_context
+    - condition_amount
+    - condition_label_period_exhibition_ongoing
+    - all_rule_kinds_frozen
+    - grade_restricted_cart_add_422
+    - grade_restricted_cart_row_locked
+    - grade_restricted_order_create_rejected
+    - grade_restricted_exchange_rejected
+    - price_quote_query_count_bounded
+    - member_month_cap_is_frozen_for_snapshot_recalc
+    - grade_shipping_discount_is_part_of_total_discount
+    - foreign_currency_rule_rounding_applies_to_mc_amounts
+    - rate_product_coupon_applies_to_amount_after_sale_discount
+    - order_coupon_min_amount_uses_amount_after_sale_discount
+    - conditional_free_shipping_threshold_uses_amount_after_sale_discount
+    - shipping_coupon_base_is_shipping_minus_grade_shipping_discount
+    - coupon_policy_frozen_for_recalc
+    - discount_condition_rules_shared_by_four_requests
+    - grade_discount_rate_is_capped_at_100
+    - grade_price_hidden_when_setting_off
+    - checkout_item_has_sale_discount_fields
+    - order_option_activity_fields_have_sale_discounts
+    - engine_basis_amounts
+    - engine_rounding_by_currency
+    - engine_stack_policy_combinations
+    - engine_equal_amount_priority
+    - engine_grade_excluded_product
+    - engine_order_cap_apportioned
+    - engine_member_month_cap_reads_ledger
+    - engine_coupon_blocked_flag
+    - engine_excludes_additional_options
+    - engine_min_amount_uses_rule_line_total
+    - engine_matrix_matches_oracle
+    - order_persists_sale_discount_columns_snapshots_and_ledger
+    - validate_payment_amount_passes_and_rejects_mismatch
+    - usd_order_sale_discount_uses_order_time_rate
+    - multi_currency_sale_discount_matrix
+    - grade_hidden_product_zero_on_every_surface
+    - grade_hidden_product_detail_200_locked
+    - price_quote_guest_timesale_and_exhibition_base
+    - price_quote_badge_server_time
+    - engine_best_one_compares_after_caps
+    - engine_best_one_maximizes_order_total_under_shared_cap
+    - engine_exclusive_choice_after_caps_keeps_priority_on_tie
+    - engine_uses_base_currency_decimals
+    - grade_hidden_related_cache_per_viewer_grade
+    - grade_category_count_reads_bearer_token
+    - grade_delete_refreshes_category_count
+
+effects:
+  - cart_line_price_changed
+  - grade_rate_discount_lowers_payment_and_is_recorded_per_line
+  - guest_gets_no_grade_discount
+  - timesale_price_with_grade_extra_rate_stacks_with_grade_rule
+  - best_one_policy_picks_the_largest_single_discount
+  - points_are_apportioned_by_remaining_amount_and_tax_is_finalized_after_all_deductions
+  - coupon_blocked_timesale_line_rejects_product_coupon_target_flag
+  - snapshot_recalc_without_version_skips_sale_discount_step
+  - snapshot_recalc_v2_reapplies_frozen_rule_even_after_rule_is_deleted
+  - grade_price_only_for_logged_in_member
+  - admin_style_resource_without_quote_has_no_new_keys
+  - hidden_exclusive_product_is_excluded_for_lower_grades_and_guests
+  - condition_boundaries
+  - policy_snapshot_keys_complete
+  - grade_restricted_cart_add_422
+  - grade_restricted_cart_row_locked
+  - grade_restricted_cart_row_excluded_from_total  # 등급 제한 줄(V7)은 첫 조회·선택 id 에 있어도 장바구니 합계에서 빠진다
+  - grade_restricted_order_create_rejected
+  - grade_restricted_exchange_rejected
+  - price_quote_query_count_bounded
+  - member_month_cap_is_frozen_for_snapshot_recalc
+  - grade_shipping_discount_is_part_of_total_discount
+  - foreign_currency_rule_rounding_applies_to_mc_amounts
+  - rate_product_coupon_applies_to_amount_after_sale_discount
+  - order_coupon_min_amount_uses_amount_after_sale_discount
+  - conditional_free_shipping_threshold_uses_amount_after_sale_discount
+  - shipping_coupon_base_is_shipping_minus_grade_shipping_discount
+  - discount_condition_rules_shared_by_four_requests
+  - grade_discount_rate_is_capped_at_100
+  - grade_price_hidden_when_setting_off
+  - checkout_item_has_sale_discount_fields
+  - order_option_activity_fields_have_sale_discounts
+  - engine_basis_amounts
+  - engine_rounding_by_currency
+  - engine_stack_policy_combinations
+  - engine_equal_amount_priority
+  - engine_grade_excluded_product
+  - engine_order_cap_apportioned
+  - engine_member_month_cap_reads_ledger
+  - engine_coupon_blocked_flag
+  - engine_excludes_additional_options
+  - engine_min_amount_uses_rule_line_total
+  - engine_matrix_matches_oracle
+  - order_persists_sale_discount_columns_snapshots_and_ledger
+  - validate_payment_amount_passes_and_rejects_mismatch
+  - usd_order_sale_discount_uses_order_time_rate
+  - multi_currency_sale_discount_matrix
+  - grade_hidden_product_zero_on_every_surface
+  - grade_hidden_product_detail_200_locked
+  - price_quote_guest_timesale_and_exhibition_base
+  # 끝나는 시각이 있는 배지는 서버 시각을 싣는다(15차)
+  - price_quote_badge_server_time
+  - engine_best_one_compares_after_caps
+  - engine_best_one_maximizes_order_total_under_shared_cap
+  - engine_exclusive_choice_after_caps_keeps_priority_on_tie
+  - engine_uses_base_currency_decimals
+  - grade_hidden_related_cache_per_viewer_grade
+  - grade_category_count_reads_bearer_token
+  - grade_delete_refreshes_category_count
+
+test_files:
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Calculation/SaleDiscountLayerTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/MemberGrade/GradePriceAndExclusiveTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Calculation/CartPriceChangeTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Unit/Services/SaleDiscount/DiscountConditionEvaluatorTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Order/PolicySnapshotCompletenessTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Product/GradeRestrictedProductTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Product/PriceQuoteResponseTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Promotion/DiscountConditionRulesTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Unit/Resources/OrderItemSaleDiscountFieldsTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Unit/Services/SaleDiscount/SalePriceDiscountEngineTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Unit/Services/SaleDiscount/SalePriceDiscountEngineMatrixTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Order/SaleDiscountPersistenceTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Adjustment/MultiCurrencySaleDiscountTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Currency/MultiCurrencySaleDiscountMatrixTest.php

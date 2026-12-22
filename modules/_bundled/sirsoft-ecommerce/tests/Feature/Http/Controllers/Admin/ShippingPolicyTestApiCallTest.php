@@ -4,9 +4,12 @@ namespace Modules\Sirsoft\Ecommerce\Tests\Feature\Http\Controllers\Admin;
 
 use App\Models\User;
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Http;
 use Modules\Sirsoft\Ecommerce\Database\Seeders\ShippingTypeSeeder;
+use Modules\Sirsoft\Ecommerce\Services\EcommerceSettingsService;
+use Modules\Sirsoft\Ecommerce\Support\CurrencySettingsCache;
 use Modules\Sirsoft\Ecommerce\Tests\ModuleTestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
 
@@ -35,6 +38,32 @@ class ShippingPolicyTestApiCallTest extends ModuleTestCase
         $this->adminUser = $this->createAdminUser([
             'sirsoft-ecommerce.shipping-policies.update',
         ]);
+    }
+
+    /**
+     * 달러 기준 상점의 테스트 호출은 실제 주문처럼 센트까지 읽는다.
+     *
+     * @scenario case=dollar_base_shipping_test_call
+     *
+     * @effects dollar_base_shipping_test_call
+     *
+     * @return void 반환값 없음
+     */
+    public function test_test_call_reads_fee_in_base_currency_decimals(): void
+    {
+        $settings = app(EcommerceSettingsService::class);
+        $settings->setSetting('language_currency.default_currency', 'USD');
+        $settings->setSetting('language_currency.currencies', [['code' => 'USD', 'name' => ['ko' => 'USD', 'en' => 'USD'], 'exchange_rate' => null, 'rounding_unit' => '0.01', 'rounding_method' => 'floor', 'decimal_places' => 2, 'is_default' => true]]);
+        CurrencySettingsCache::clear();
+        Http::fake(['*' => Http::response(['shipping_fee' => 4.75], 200)]);
+
+        $response = $this->actingAs($this->adminUser)->postJson($this->url, [
+            'endpoint' => 'https://shipping.example.com/calc',
+            'request_fields' => ['policy_id'],
+            'config' => ['http_method' => 'POST', 'response_type' => 'json', 'response_path' => 'shipping_fee'],
+        ])->assertOk();
+
+        $this->assertContains(4.75, Arr::flatten($response->json('data')));
     }
 
     /**

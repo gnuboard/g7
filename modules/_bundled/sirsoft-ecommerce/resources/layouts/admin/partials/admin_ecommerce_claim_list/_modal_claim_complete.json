@@ -403,6 +403,7 @@
                     "text": "$t:sirsoft-ecommerce.admin.claim.complete.discard_note"
                 },
                 {
+                    "comment": "건너뛴 건 — 서버가 준 사유(찾지 못함·미수납 등)를 그대로 보인다. 「조회되지 않아」로 뭉뚱그리면 미수납으로 막힌 건을 찾지 못한 것으로 읽는다 (#1008 B2)",
                     "id": "cc_008_skipped_notice",
                     "type": "basic",
                     "name": "P",
@@ -410,7 +411,7 @@
                     "props": {
                         "className": "ecommerce:p-3 ecommerce:rounded-lg ecommerce:bg-yellow-50 ecommerce:dark:bg-yellow-900/20 ecommerce:text-sm ecommerce:text-yellow-700 ecommerce:dark:text-yellow-400"
                     },
-                    "text": "$t:sirsoft-ecommerce.admin.claim.complete.skipped_notice|count={{(_global.claimCompletePreview?.skipped ?? []).length}}"
+                    "text": "$t:sirsoft-ecommerce.admin.claim.complete.skipped_notice|count={{(_global.claimCompletePreview?.skipped ?? []).length}}|reasons={{[...new Set((_global.claimCompletePreview?.skipped ?? []).map(x => x.message).filter(Boolean))].join(' / ')}}"
                 },
                 {
                     "comment": "선교환 「미회수로 완료」(D3) — 새 물건은 보냈는데 헌 물건이 끝내 오지 않은 행. 체크하면 사유가 필수이고, 그 행은 재고를 복구하지 않으며 신청서·구매자 화면에 「미회수」 로 남는다. 후보는 미리보기(`unreturned_eligible_items`)가 준다.",

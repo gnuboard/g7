@@ -42,7 +42,9 @@
         </div>
       </div>
       <div class="ecommerce:overflow-x-auto ecommerce:border ecommerce:border-gray-200 ecommerce:dark:border-gray-700 ecommerce:rounded-lg">
+        <responsive on="mobile" class="ecommerce:w-full"/>
         <table class="ecommerce:min-w-full ecommerce:text-sm">
+          <responsive on="mobile" class-merge="ecommerce-table-cards"/>
           <thead class="ecommerce:bg-gray-50 ecommerce:dark:bg-gray-800">
             <tr>
               <th class="ecommerce:px-3 ecommerce:py-2 ecommerce:text-left ecommerce:text-xs ecommerce:font-medium ecommerce-text-muted ecommerce:w-16">$t:sirsoft-ecommerce.admin.export.modal_downloads.column.sequence</th>
@@ -53,10 +55,10 @@
           </thead>
           <tbody class="ecommerce:divide-y ecommerce:divide-gray-200 ecommerce:dark:divide-gray-700">
             <tr data-each="item in _global.ecommerceExportDownloadHistory?.data ?? []">
-              <td class="ecommerce:px-3 ecommerce:py-2 ecommerce-text-muted">{{item.sequence}}</td>
-              <td class="ecommerce:px-3 ecommerce:py-2 ecommerce:text-gray-700 ecommerce:dark:text-gray-300">{{item.user?.name ?? '-'}}</td>
-              <td class="ecommerce:px-3 ecommerce:py-2 ecommerce:text-gray-700 ecommerce:dark:text-gray-300 ecommerce:whitespace-nowrap">{{item.downloaded_at ?? '-'}}</td>
-              <td class="ecommerce:px-3 ecommerce:py-2 ecommerce:text-gray-700 ecommerce:dark:text-gray-300 ecommerce:font-mono">{{item.ip_address ?? '-'}}</td>
+              <td data-label="$t:sirsoft-ecommerce.admin.export.modal_downloads.column.sequence" class="ecommerce:px-3 ecommerce:py-2 ecommerce-text-muted">{{item.sequence}}</td>
+              <td data-label="$t:sirsoft-ecommerce.admin.export.modal_downloads.column.user" class="ecommerce:px-3 ecommerce:py-2 ecommerce:text-gray-700 ecommerce:dark:text-gray-300">{{item.user?.name ?? '-'}}</td>
+              <td data-label="$t:sirsoft-ecommerce.admin.export.modal_downloads.column.downloaded_at" class="ecommerce:px-3 ecommerce:py-2 ecommerce:text-gray-700 ecommerce:dark:text-gray-300 ecommerce:whitespace-nowrap">{{item.downloaded_at ?? '-'}}</td>
+              <td data-label="$t:sirsoft-ecommerce.admin.export.modal_downloads.column.ip" class="ecommerce:px-3 ecommerce:py-2 ecommerce:text-gray-700 ecommerce:dark:text-gray-300 ecommerce:font-mono">{{item.ip_address ?? '-'}}</td>
             </tr>
           </tbody>
         </table>

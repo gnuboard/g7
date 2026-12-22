@@ -1,0 +1,134 @@
+<!-- 거래명세서 (운영자) — 주문 상세의 [거래명세서] 가 새 창으로 여는 인쇄용 화면이다. 인쇄에 사이드바·머리글이
+  섞이지 않게 `_admin_base` 를 **상속하지 않는다**(관리자 로그인 화면과 같은 단독 레이아웃). 그래서 베이스가 주던 오류 화면 자리가 없어
+  받기 실패는 이 화면 안의 오류 상자로 알린다.
+  내용은 서버가 다 계산해 준다(`OrderStatementService::build()`) — 화면은 표시만 하고 금액을 더하거나 곱하지 않는다. 부분취소 뒤에는
+  남은 주문 기준이고, 위에 「○월 ○일 부분취소 반영」 을 적는다. 응답 금액은 통화 기호 없는 숫자라 천 단위 구분만 붙이고 통화 코드는
+  머리에 한 번 적는다(「금액 단위」). 법정 서식이 아니라 거래 사실 확인서라는 안내를 바닥에 둔다.
+  [인쇄] 는 모듈 핸들러 `sirsoft-ecommerce.printPage` 가 브라우저 인쇄 창을 연다(단추는 인쇄물에 나오지 않게 print:hidden). 바닥 안내 문구는 단축키 안내로 남긴다.
+  표는 좁은 화면에서도 표 그대로 두고 가로로 스크롤한다(V13). -->
+<layout name="admin_ecommerce_order_statement" version="1.0.0">
+  <meta title="$t:sirsoft-ecommerce.admin.order_statement.title"/>
+  <!-- 거래명세서 본문 — 주소의 주문번호로 받는다. 받기 실패(권한 없음·없는 주문 포함)는 오류 상자로 알린다 -->
+  <data-source id="orderStatement" label_key="$t:sirsoft-ecommerce.editor.data_source.orderStatement" type="api" endpoint="/api/modules/sirsoft-ecommerce/admin/orders/{{route.orderNumber}}/statement" method="GET" :auto_fetch="true" :auth_required="true" loading_strategy="blocking">
+    <fallback :data="null"/>
+    <error-handling>
+      <default>
+        <!-- 단독 레이아웃이라 본문 오류 화면 자리가 없다 — 화면 안 오류 상자를 켠다 -->
+        <set-state target="local" :loadFailed="true"/>
+      </default>
+    </error-handling>
+  </data-source>
+  <init-local>
+    <field name="loadFailed" :value="false"/>
+  </init-local>
+  <permissions>
+    <permission>sirsoft-ecommerce.orders.read</permission>
+  </permissions>
+  <div data-ref="order_statement_page" class="ecommerce:min-h-screen ecommerce:bg-white ecommerce:dark:bg-gray-900 ecommerce:px-4 ecommerce:py-6">
+    <div data-ref="order_statement_sheet" class="ecommerce:max-w-7xl ecommerce:mx-auto ecommerce:space-y-6">
+      <div data-ref="order_statement_error" data-if="{{_local.loadFailed === true}}" class="ecommerce-alert-danger ecommerce:items-start">
+        <icon name="triangle-exclamation" size="sm" class="ecommerce:text-red-600 ecommerce:dark:text-red-400 ecommerce:flex-shrink-0 ecommerce:mt-0.5"/>
+        <span class="ecommerce-tone-error-strong ecommerce:text-sm">$t:sirsoft-ecommerce.admin.order_statement.load_failed</span>
+      </div>
+      <!-- [인쇄] — 받은 뒤에만, 인쇄물에는 나오지 않는다 -->
+      <div data-ref="order_statement_actions" data-if="{{!!orderStatement?.data}}" class="ecommerce:flex ecommerce:justify-end ecommerce:print:hidden">
+        <button data-ref="order_statement_print_button" type="button" class="ecommerce-btn ecommerce-btn-primary ecommerce-btn-sm">
+          <icon name="print" size="sm"/>
+          <span>$t:sirsoft-ecommerce.admin.order_statement.print</span>
+          <on type="click">
+            <action handler="sirsoft-ecommerce.printPage"/>
+          </on>
+        </button>
+      </div>
+      <!-- 머리 — 제목·주문번호·주문일·발행일, 부분취소 반영 표기, 금액 단위 -->
+      <div data-ref="order_statement_header" data-if="{{!!orderStatement?.data}}" class="ecommerce:border-b-2 ecommerce:border-gray-900 ecommerce:dark:border-gray-100 ecommerce:pb-4">
+        <h1 class="ecommerce:text-2xl ecommerce:font-bold ecommerce:text-gray-900 ecommerce:dark:text-white ecommerce:text-center ecommerce:mb-4">$t:sirsoft-ecommerce.admin.order_statement.heading</h1>
+        <div class="ecommerce:flex ecommerce:flex-wrap ecommerce:justify-between ecommerce:gap-2 ecommerce:text-sm">
+          <div class="ecommerce:flex ecommerce:flex-wrap ecommerce:gap-x-4 ecommerce:gap-y-1">
+            <div class="ecommerce:flex ecommerce:gap-1"><span class="ecommerce-text-secondary">$t:sirsoft-ecommerce.admin.order_statement.order_number</span><span data-ref="order_statement_order_number" class="ecommerce:font-medium ecommerce:text-gray-900 ecommerce:dark:text-gray-100">{{orderStatement?.data?.order_number}}</span></div>
+            <div class="ecommerce:flex ecommerce:gap-1"><span class="ecommerce-text-secondary">$t:sirsoft-ecommerce.admin.order_statement.ordered_at</span><span class="ecommerce:font-medium ecommerce:text-gray-900 ecommerce:dark:text-gray-100">{{orderStatement?.data?.ordered_at}}</span></div>
+            <div class="ecommerce:flex ecommerce:gap-1"><span class="ecommerce-text-secondary">$t:sirsoft-ecommerce.admin.order_statement.issued_at</span><span class="ecommerce:font-medium ecommerce:text-gray-900 ecommerce:dark:text-gray-100">{{orderStatement?.data?.issued_at}}</span></div>
+          </div>
+          <span data-if="{{!!orderStatement?.data?.currency}}" class="ecommerce-text-secondary">$t:sirsoft-ecommerce.admin.order_statement.currency_unit|currency={{orderStatement?.data?.currency}}</span>
+        </div>
+        <p data-ref="order_statement_partial_cancel" data-if="{{(orderStatement?.data?.partial_cancel_dates ?? []).length &gt; 0}}" class="ecommerce:mt-2 ecommerce:text-sm ecommerce:text-orange-700 ecommerce:dark:text-orange-400">$t:sirsoft-ecommerce.admin.order_statement.partial_cancel_notice|dates={{(orderStatement?.data?.partial_cancel_dates ?? []).join(', ')}}</p>
+      </div>
+      <!-- 공급자(쇼핑몰 기본 정보)·공급받는 자(주문자) — 넓은 화면은 두 칸, 좁은 화면은 위아래 -->
+      <div data-ref="order_statement_parties" data-if="{{!!orderStatement?.data}}" class="ecommerce:grid ecommerce:grid-cols-1 ecommerce:gap-4">
+        <responsive on="768-" class="ecommerce:grid ecommerce:grid-cols-2 ecommerce:gap-4"/>
+        <div data-ref="order_statement_supplier" class="ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:rounded-lg ecommerce:p-4 ecommerce:text-sm ecommerce:space-y-1">
+          <h2 class="ecommerce:font-semibold ecommerce:text-gray-900 ecommerce:dark:text-gray-100 ecommerce:mb-2">$t:sirsoft-ecommerce.admin.order_statement.supplier</h2>
+          <div class="ecommerce:flex ecommerce:gap-2"><span class="ecommerce-text-secondary ecommerce:w-32 ecommerce:shrink-0">$t:sirsoft-ecommerce.admin.order_statement.company_name</span><span class="ecommerce:text-gray-900 ecommerce:dark:text-gray-100">{{orderStatement?.data?.supplier?.company_name || '-'}}</span></div>
+          <div class="ecommerce:flex ecommerce:gap-2"><span class="ecommerce-text-secondary ecommerce:w-32 ecommerce:shrink-0">$t:sirsoft-ecommerce.admin.order_statement.ceo_name</span><span class="ecommerce:text-gray-900 ecommerce:dark:text-gray-100">{{orderStatement?.data?.supplier?.ceo_name || '-'}}</span></div>
+          <div class="ecommerce:flex ecommerce:gap-2"><span class="ecommerce-text-secondary ecommerce:w-32 ecommerce:shrink-0">$t:sirsoft-ecommerce.admin.order_statement.business_number</span><span class="ecommerce:text-gray-900 ecommerce:dark:text-gray-100">{{orderStatement?.data?.supplier?.business_number || '-'}}</span></div>
+          <div class="ecommerce:flex ecommerce:gap-2"><span class="ecommerce-text-secondary ecommerce:w-32 ecommerce:shrink-0">$t:sirsoft-ecommerce.admin.order_statement.address</span><span class="ecommerce:text-gray-900 ecommerce:dark:text-gray-100">{{orderStatement?.data?.supplier?.address || '-'}}</span></div>
+          <div class="ecommerce:flex ecommerce:gap-2"><span class="ecommerce-text-secondary ecommerce:w-32 ecommerce:shrink-0">$t:sirsoft-ecommerce.admin.order_statement.phone</span><span class="ecommerce:text-gray-900 ecommerce:dark:text-gray-100">{{orderStatement?.data?.supplier?.phone || '-'}}</span></div>
+        </div>
+        <div data-ref="order_statement_receiver" class="ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:rounded-lg ecommerce:p-4 ecommerce:text-sm ecommerce:space-y-1">
+          <h2 class="ecommerce:font-semibold ecommerce:text-gray-900 ecommerce:dark:text-gray-100 ecommerce:mb-2">$t:sirsoft-ecommerce.admin.order_statement.receiver</h2>
+          <div class="ecommerce:flex ecommerce:gap-2"><span class="ecommerce-text-secondary ecommerce:w-32 ecommerce:shrink-0">$t:sirsoft-ecommerce.admin.order_statement.name</span><span class="ecommerce:text-gray-900 ecommerce:dark:text-gray-100">{{orderStatement?.data?.receiver?.name || '-'}}</span></div>
+          <div class="ecommerce:flex ecommerce:gap-2"><span class="ecommerce-text-secondary ecommerce:w-32 ecommerce:shrink-0">$t:sirsoft-ecommerce.admin.order_statement.phone</span><span class="ecommerce:text-gray-900 ecommerce:dark:text-gray-100">{{orderStatement?.data?.receiver?.phone || '-'}}</span></div>
+        </div>
+      </div>
+      <!-- 거래 내역 표 — 줄마다 상품·옵션·수량·단가·판매가 할인·쿠폰 할인·금액·과세 구분. 좁은 화면은 가로 스크롤(V13) -->
+      <div data-ref="order_statement_lines" data-if="{{!!orderStatement?.data}}">
+        <h2 class="ecommerce:text-sm ecommerce:font-semibold ecommerce:text-gray-900 ecommerce:dark:text-gray-100 ecommerce:mb-2">$t:sirsoft-ecommerce.admin.order_statement.lines_title</h2>
+        <div class="ecommerce:overflow-x-auto">
+          <table class="ecommerce:w-full ecommerce:min-w-[720px] ecommerce:text-sm">
+            <thead>
+              <tr class="ecommerce:bg-gray-100 ecommerce:dark:bg-gray-800">
+                <th class="ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:px-2 ecommerce:py-1.5 ecommerce:text-left">$t:sirsoft-ecommerce.admin.order_statement.columns.product_name</th>
+                <th class="ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:px-2 ecommerce:py-1.5 ecommerce:text-left">$t:sirsoft-ecommerce.admin.order_statement.columns.option_name</th>
+                <th class="ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:px-2 ecommerce:py-1.5 ecommerce:text-right">$t:sirsoft-ecommerce.admin.order_statement.columns.quantity</th>
+                <th class="ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:px-2 ecommerce:py-1.5 ecommerce:text-right">$t:sirsoft-ecommerce.admin.order_statement.columns.unit_price</th>
+                <th class="ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:px-2 ecommerce:py-1.5 ecommerce:text-right">$t:sirsoft-ecommerce.admin.order_statement.columns.sale_discount</th>
+                <th class="ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:px-2 ecommerce:py-1.5 ecommerce:text-right">$t:sirsoft-ecommerce.admin.order_statement.columns.coupon_discount</th>
+                <th class="ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:px-2 ecommerce:py-1.5 ecommerce:text-right">$t:sirsoft-ecommerce.admin.order_statement.columns.amount</th>
+                <th class="ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:px-2 ecommerce:py-1.5 ecommerce:text-center">$t:sirsoft-ecommerce.admin.order_statement.columns.tax_type</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr data-each="line, lineIdx in orderStatement?.data?.lines ?? []" data-ref="order_statement_line_{{lineIdx}}">
+                <td class="ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:px-2 ecommerce:py-1.5">{{line.product_name}}</td>
+                <td class="ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:px-2 ecommerce:py-1.5">{{line.option_name || '-'}}</td>
+                <td class="ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:px-2 ecommerce:py-1.5 ecommerce:text-right">{{Number(line.quantity ?? 0).toLocaleString()}}</td>
+                <td class="ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:px-2 ecommerce:py-1.5 ecommerce:text-right">{{Number(line.unit_price ?? 0).toLocaleString()}}</td>
+                <td class="ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:px-2 ecommerce:py-1.5 ecommerce:text-right">{{Number(line.sale_discount ?? 0) &gt; 0 ? '-' + Number(line.sale_discount).toLocaleString() : '0'}}</td>
+                <td class="ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:px-2 ecommerce:py-1.5 ecommerce:text-right">{{Number(line.coupon_discount ?? 0) &gt; 0 ? '-' + Number(line.coupon_discount).toLocaleString() : '0'}}</td>
+                <td class="ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:px-2 ecommerce:py-1.5 ecommerce:text-right ecommerce:font-medium">{{Number(line.amount ?? 0).toLocaleString()}}</td>
+                <td class="ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:px-2 ecommerce:py-1.5 ecommerce:text-center">{{$t('sirsoft-ecommerce.admin.order_statement.tax_type.' + (line.tax_type ?? 'taxable'))}}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p data-if="{{(orderStatement?.data?.lines ?? []).length === 0}}" class="ecommerce:py-4 ecommerce:text-center ecommerce:text-sm ecommerce-text-muted">$t:sirsoft-ecommerce.admin.order_statement.empty_lines</p>
+      </div>
+      <!-- 합계 + 할인 내역 — 넓은 화면은 두 칸. 할인 내역은 0 원 줄을 서버가 이미 뺐다 -->
+      <div data-ref="order_statement_summary" data-if="{{!!orderStatement?.data}}" class="ecommerce:grid ecommerce:grid-cols-1 ecommerce:gap-4">
+        <responsive on="768-" class="ecommerce:grid ecommerce:grid-cols-2 ecommerce:gap-4"/>
+        <div data-ref="order_statement_totals" class="ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:rounded-lg ecommerce:p-4 ecommerce:text-sm ecommerce:space-y-1">
+          <h2 class="ecommerce:font-semibold ecommerce:text-gray-900 ecommerce:dark:text-gray-100 ecommerce:mb-2">$t:sirsoft-ecommerce.admin.order_statement.totals_title</h2>
+          <div class="ecommerce:flex ecommerce:justify-between"><span class="ecommerce-text-secondary">$t:sirsoft-ecommerce.admin.order_statement.totals.taxable_supply</span><span>{{Number(orderStatement?.data?.totals?.taxable_supply ?? 0).toLocaleString()}}</span></div>
+          <div class="ecommerce:flex ecommerce:justify-between"><span class="ecommerce-text-secondary">$t:sirsoft-ecommerce.admin.order_statement.totals.vat</span><span>{{Number(orderStatement?.data?.totals?.vat ?? 0).toLocaleString()}}</span></div>
+          <div data-if="{{Number(orderStatement?.data?.totals?.tax_free ?? 0) &gt; 0}}" class="ecommerce:flex ecommerce:justify-between"><span class="ecommerce-text-secondary">$t:sirsoft-ecommerce.admin.order_statement.totals.tax_free</span><span>{{Number(orderStatement?.data?.totals?.tax_free ?? 0).toLocaleString()}}</span></div>
+          <div data-if="{{Number(orderStatement?.data?.totals?.zero_rated ?? 0) &gt; 0}}" class="ecommerce:flex ecommerce:justify-between"><span class="ecommerce-text-secondary">$t:sirsoft-ecommerce.admin.order_statement.totals.zero_rated</span><span>{{Number(orderStatement?.data?.totals?.zero_rated ?? 0).toLocaleString()}}</span></div>
+          <div class="ecommerce:flex ecommerce:justify-between"><span class="ecommerce-text-secondary">$t:sirsoft-ecommerce.admin.order_statement.totals.shipping</span><span>{{Number(orderStatement?.data?.totals?.shipping ?? 0).toLocaleString()}}</span></div>
+          <div data-if="{{Number(orderStatement?.data?.totals?.points_used ?? 0) &gt; 0}}" class="ecommerce:flex ecommerce:justify-between"><span class="ecommerce-text-secondary">$t:sirsoft-ecommerce.admin.order_statement.totals.points_used</span><span>-{{Number(orderStatement?.data?.totals?.points_used ?? 0).toLocaleString()}}</span></div>
+          <div data-ref="order_statement_paid" class="ecommerce:flex ecommerce:justify-between ecommerce:font-bold ecommerce:border-t ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:pt-1"><span>$t:sirsoft-ecommerce.admin.order_statement.totals.paid</span><span>{{Number(orderStatement?.data?.totals?.paid ?? 0).toLocaleString()}}</span></div>
+        </div>
+        <div data-ref="order_statement_discounts" data-if="{{(orderStatement?.data?.discounts ?? []).length &gt; 0}}" class="ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:rounded-lg ecommerce:p-4 ecommerce:text-sm ecommerce:space-y-1">
+          <h2 class="ecommerce:font-semibold ecommerce:text-gray-900 ecommerce:dark:text-gray-100 ecommerce:mb-2">$t:sirsoft-ecommerce.admin.order_statement.discounts_title</h2>
+          <div data-each="discount in orderStatement?.data?.discounts ?? []" class="ecommerce:flex ecommerce:justify-between">
+            <span class="ecommerce-text-secondary">{{$t('sirsoft-ecommerce.admin.order_statement.discounts.' + discount.key)}}</span>
+            <span>-{{Number(discount.amount ?? 0).toLocaleString()}}</span>
+          </div>
+        </div>
+      </div>
+      <!-- 바닥 — 거래 사실 확인서 안내와 인쇄 안내 -->
+      <div data-ref="order_statement_footer" data-if="{{!!orderStatement?.data}}" class="ecommerce:border-t ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:pt-3 ecommerce:space-y-1">
+        <p data-ref="order_statement_footer_notice" class="ecommerce:text-xs ecommerce-text-secondary">$t:sirsoft-ecommerce.admin.order_statement.footer_notice</p>
+        <p data-ref="order_statement_print_hint" class="ecommerce:text-xs ecommerce-text-muted">$t:sirsoft-ecommerce.admin.order_statement.print_hint</p>
+      </div>
+    </div>
+  </div>
+</layout>

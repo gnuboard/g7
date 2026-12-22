@@ -118,10 +118,10 @@ enum PaymentMethodEnum: string
      * 같은 규칙을 써야 부분환불 후 현금영수증 재발급액이 잔여 실결제액과 일치한다.
      * 이 메서드가 그 규칙의 SSoT 다.
      *
-     * @param  int  $finalAmount  마일리지·예치금 차감 후 실결제액
-     * @return int 현금성 금액 (음수 방지)
+     * @param  int|float  $finalAmount  마일리지·예치금 차감 후 실결제액
+     * @return int|float 현금성 금액 (음수 방지)
      */
-    public function resolveCashEquivalentAmount(int $finalAmount): int
+    public function resolveCashEquivalentAmount(int|float $finalAmount): int|float
     {
         if ($this !== self::DBANK) {
             return 0;

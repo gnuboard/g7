@@ -11,7 +11,10 @@ use Modules\Sirsoft\Ecommerce\Repositories\Contracts\EcommerceUserProfileReposit
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ProductWishlistRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\SearchPresetRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\TempOrderRepositoryInterface;
+use Modules\Sirsoft\Ecommerce\Repositories\Contracts\TimeSaleRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\UserAddressRepositoryInterface;
+use Modules\Sirsoft\Ecommerce\Repositories\Contracts\UserGradeRepositoryInterface;
+use Modules\Sirsoft\Ecommerce\Repositories\Contracts\UserGradeRewardRepositoryInterface;
 
 /**
  * 회원 완전 삭제 시 이커머스 회원 소유 데이터 정리 서비스
@@ -89,6 +92,8 @@ class UserDataPurgeService
             $counts['user_profiles'] = $this->userProfileRepository->deleteByUserId($userId);
             // 분류 담당 회원 연결 — 사라진 회원이 담당 목록에 남지 않게(DB CASCADE 에 기대지 않는다)
             $counts['category_managers'] = app(CategoryRepositoryInterface::class)->removeManagerFromAll($userId);
+            // 회원등급 배정·이력·보상과 타임세일 알림 신청
+            $counts += $this->purgeGradeAndSubscriptions($userId);
 
             return $counts;
         });
@@ -98,5 +103,32 @@ class UserDataPurgeService
         }
 
         return $counts;
+    }
+
+    /**
+     * 탈퇴하는 회원의 등급 이력·배정·보상과 타임세일 알림 신청을 지웁니다 (탈퇴 즉시 파기하는 다른 개인정보와 같은 시점).
+     *
+     * 주문의 `user_grade_snapshot`·할인 칸은 주문 보관 기간 동안 유지한다.
+     *
+     * @param  int  $userId  탈퇴하는 회원 ID
+     * @return array<string, int> 항목별 삭제 건수
+     */
+    public function purgeForWithdrawnUser(int $userId): array
+    {
+        return DB::transaction(fn () => $this->purgeGradeAndSubscriptions($userId));
+    }
+
+    /**
+     * 등급 행과 알림 신청을 지웁니다.
+     *
+     * @param  int  $userId  회원 ID
+     * @return array<string, int> 항목별 삭제 건수
+     */
+    private function purgeGradeAndSubscriptions(int $userId): array
+    {
+        app(UserGradeRewardRepositoryInterface::class)->deleteByUser($userId);
+        app(UserGradeRepositoryInterface::class)->purgeUser($userId);
+
+        return ['time_sale_subscriptions' => app(TimeSaleRepositoryInterface::class)->deleteSubscriptionsByUser($userId)];
     }
 }

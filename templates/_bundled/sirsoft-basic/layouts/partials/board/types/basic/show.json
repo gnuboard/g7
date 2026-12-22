@@ -626,7 +626,7 @@
                                     "type": "basic",
                                     "name": "P",
                                     "props": {
-                                        "className": "text-lg font-semibold text-gray-800 dark:text-gray-200 mb-2"
+                                        "className": "flex items-center justify-center gap-2 text-lg font-semibold text-gray-800 dark:text-gray-200 mb-2"
                                     },
                                     "children": [
                                         {
@@ -634,7 +634,7 @@
                                             "name": "Icon",
                                             "props": {
                                                 "name": "eye-slash",
-                                                "size": "2x"
+                                                "className": "text-3xl flex-shrink-0"
                                             }
                                         },
                                         {

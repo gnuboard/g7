@@ -175,8 +175,7 @@
                                         "name": "Icon",
                                         "props": {
                                             "name": "triangle-exclamation",
-                                            "size": "lg",
-                                            "className": "ckeditor:text-red-600 ckeditor:dark:text-red-400 ckeditor:flex-shrink-0"
+                                            "className": "ckeditor:text-base ckeditor:text-red-600 ckeditor:dark:text-red-400 ckeditor:flex-shrink-0 ckeditor:self-start ckeditor:mt-0.5"
                                         }
                                     },
                                     {

@@ -62,7 +62,7 @@
       </div>
       <div data-ref="member_nickname_duplicates_notice" data-if="{{!!_local.memberNicknameDuplicates}}" role="alert" class="alert-warning">
         <div class="flex gap-3">
-          <icon name="triangle-exclamation" class="text-xl text-yellow-700 dark:text-yellow-400 flex-shrink-0 mt-0.5"/>
+          <icon name="triangle-exclamation" class="text-base text-yellow-700 dark:text-yellow-400 flex-shrink-0"/>
           <div class="min-w-0 flex-1">
             <p data-testid="member-nickname-duplicates-message" class="text-warning-soft break-words">$t:admin.settings.member.nickname.duplicates_message|nicknames={{_local.memberNicknameDuplicates?.duplicate_nicknames ?? 0}}|members={{_local.memberNicknameDuplicates?.duplicate_members ?? 0}}</p>
             <p class="text-warning-soft break-words mt-1">$t:admin.settings.member.nickname.duplicates_hint</p>

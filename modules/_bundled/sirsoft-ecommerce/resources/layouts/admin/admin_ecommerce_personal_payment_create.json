@@ -531,7 +531,7 @@
                         "name": "Div",
                         "if": "{{!_computed.blockReason && (!!_local.errors || !!_local.errorCode)}}",
                         "props": {
-                            "className": "ecommerce-alert-danger ecommerce:mb-6 ecommerce:items-start"
+                            "className": "ecommerce-alert-danger ecommerce:mb-6"
                         },
                         "children": [
                             {
@@ -539,8 +539,7 @@
                                 "name": "Icon",
                                 "props": {
                                     "name": "triangle-exclamation",
-                                    "size": "sm",
-                                    "className": "ecommerce:text-red-600 ecommerce:dark:text-red-400 ecommerce:flex-shrink-0 ecommerce:mt-0.5"
+                                    "className": "ecommerce:text-xs ecommerce:text-red-600 ecommerce:dark:text-red-400 ecommerce:flex-shrink-0 ecommerce:self-start ecommerce:mt-1"
                                 }
                             },
                             {
@@ -1364,7 +1363,7 @@
                                         "name": "Div",
                                         "if": "{{Number(_computed.meta?.creatable_method_count ?? 0) === 0}}",
                                         "props": {
-                                            "className": "ecommerce-alert-warning ecommerce:mb-4 ecommerce:items-start"
+                                            "className": "ecommerce-alert-warning ecommerce:mb-4"
                                         },
                                         "children": [
                                             {
@@ -1372,7 +1371,7 @@
                                                 "name": "Icon",
                                                 "props": {
                                                     "name": "triangle-exclamation",
-                                                    "className": "ecommerce:text-yellow-700 ecommerce:dark:text-yellow-400 ecommerce:flex-shrink-0 ecommerce:mt-0.5"
+                                                    "className": "ecommerce:text-yellow-700 ecommerce:dark:text-yellow-400 ecommerce:flex-shrink-0 ecommerce:self-start ecommerce:mt-[3px]"
                                                 }
                                             },
                                             {

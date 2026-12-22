@@ -72,6 +72,39 @@ class PasswordExpiryManualRunTest extends TestCase
     }
 
     /**
+     * 확인 창 건수 응답은 이번 실행 건수와 함께 **같은 시점의** 전체 대상 수·상한을 싣는다 (#1008 B3).
+     *
+     * 창은 「전체 N명 중 이번 M명」·「남은 인원」을 보이는데, N 을 페이지를 열 때 받은 건수 배지에서 가져와 M(창을 열 때
+     * 새로 센 값)과 섞었다 — 그 사이 대상이 늘거나 줄면 둘이 다른 시점의 수라 「남은 인원」이 틀리거나 음수가 된다.
+     *
+     * @scenario stage=notice, toggle=on, batch_size=2, actor=runner
+     *
+     * @effects manual_run_preview_carries_total_and_cap_of_same_moment
+     *
+     * @return void 반환값 없음
+     */
+    #[Test]
+    public function the_preview_carries_the_total_and_cap_counted_with_the_run_count(): void
+    {
+        $this->enableExpiry(['password_expiry_batch_size' => 2]);
+        foreach ([89, 88, 84] as $days) {
+            $this->makeMember(['password_changed_at' => now()->subDays($days)]);
+        }
+        $admin = $this->makeLimitedAdmin(['core.settings.update', 'core.users.update']);
+
+        $preview = $this->actingAs($admin)->getJson('/api/admin/privacy/manual-runs/password_expiry:notice/preview')->assertOk();
+        $this->assertSame(2, $preview->json('data.count'));
+        $this->assertSame(3, $preview->json('data.total'), '전체 대상 수도 같은 응답에서 센다');
+        $this->assertSame(2, $preview->json('data.batch_size'));
+
+        // 창을 연 뒤 대상이 늘면 새 응답의 전체 수도 함께 는다 — 배지 값과 섞지 않는다
+        $this->makeMember(['password_changed_at' => now()->subDays(85)]);
+        $again = $this->actingAs($admin)->getJson('/api/admin/privacy/manual-runs/password_expiry:notice/preview')->assertOk();
+        $this->assertSame(4, $again->json('data.total'));
+        $this->assertSame(2, $again->json('data.count'));
+    }
+
+    /**
      * 만료가 꺼져 있으면 두 단계 모두 접수를 409 로 거절하고 아무도 처리하지 않는다(2026-10-03 확정).
      *
      * 꺼져 있으면 로그인 관문이 변경을 요구하지 않으므로, 처리하면 "다음 로그인 때 변경" 안내와 로그아웃만 남는다.

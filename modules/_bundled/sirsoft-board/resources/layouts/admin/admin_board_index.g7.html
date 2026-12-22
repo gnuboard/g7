@@ -172,8 +172,8 @@
           </select>
         </div>
         <!-- 그룹 관리자 안내 — 「본인만」 범위로 자기 그룹 게시판만 받는다는 것을 알린다 -->
-        <div data-ref="group_scoped_notice" data-testid="board-group-scoped-notice" data-if="{{boards?.data?.abilities?.group_scoped === true}}" class="board-alert-info board:mb-4 board:text-xs board:items-start">
-          <icon name="fa-solid fa-circle-info" class="board:mt-0.5 board:shrink-0"/>
+        <div data-ref="group_scoped_notice" data-testid="board-group-scoped-notice" data-if="{{boards?.data?.abilities?.group_scoped === true}}" class="board-alert-info board:mb-4 board:text-xs">
+          <icon name="fa-solid fa-circle-info" class="board:mt-1 board:self-start board:shrink-0"/>
           <span class="board:leading-relaxed">$t:sirsoft-board.admin.board.index.group_scoped_notice</span>
         </div>
         <!-- 글 포함 복사 실패 띠(1.3.4 S17·D21 (b)) — 이름은 원본 게시판(와이어프레임 5-2). 실패 작업마다 한 줄. [닫기]는 그 작업의 띠만 닫는다(72시간이 지나면 저절로 빠진다) -->

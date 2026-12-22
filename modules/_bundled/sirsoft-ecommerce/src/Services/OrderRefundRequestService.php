@@ -34,7 +34,9 @@ use Modules\Sirsoft\Ecommerce\Services\Concerns\FiresClaimHooksAfterCommit;
 use Modules\Sirsoft\Ecommerce\Services\Concerns\GuardsClaimFilterResults;
 use Modules\Sirsoft\Ecommerce\Services\Concerns\ReportsClaimRequestUpdate;
 use Modules\Sirsoft\Ecommerce\Services\Stock\StockChangeContext;
+use Modules\Sirsoft\Ecommerce\Support\BaseMoney;
 use Modules\Sirsoft\Ecommerce\Support\ClaimItemSpecs;
+use Modules\Sirsoft\Ecommerce\Support\DecimalComparator;
 use Modules\Sirsoft\Ecommerce\Support\SystemActor;
 
 /**
@@ -1876,6 +1878,8 @@ class OrderRefundRequestService
                 throw OrderClaimException::amountInvalid();
             }
 
+            // 반품·교환 배송비 수정과 같이 주문 통화 자릿수로 맞춘다
+            $amount = (float) BaseMoney::forOrder($order)->round($amount);
             $updates['refund_amount'] = $amount;
             // 다통화 표기도 함께 움직인다 — 환율은 주문 currency_snapshot 의 동결 환율이다.
             $updates['mc_refund_amount'] = ! empty($currencySnapshot)
@@ -1895,6 +1899,7 @@ class OrderRefundRequestService
                 throw OrderClaimException::refundPointsRequireMember();
             }
 
+            $points = (float) BaseMoney::forOrder($order)->round($points);
             $updates['refund_points_amount'] = $points;
             $updates['mc_refund_points_amount'] = $points > 0 && ! empty($currencySnapshot)
                 ? $this->currencyService->convertToMultiCurrencyWithSnapshot($points, $currencySnapshot)
@@ -2209,7 +2214,7 @@ class OrderRefundRequestService
         // 어느 수단이 모자란지 **그 수단의 숫자로** 알린다 — 합계만 알려 주면 운영자가 무엇을
         // 얼마나 줄여야 하는지 알 수 없어 화면에서 고칠 수 없다.
         $remaining = $cancellable->remainingByMethod();
-        $overCash = $cash > $remaining['cash'] + 0.01;
+        $overCash = DecimalComparator::compare($cash, $remaining['cash']) > 0;
 
         throw OrderClaimException::refundExceedsMethodRemaining(
             __('sirsoft-ecommerce::messages.claims.cancellable_method.'.($overCash ? 'payment' : 'mileage')),

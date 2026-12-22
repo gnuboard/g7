@@ -2012,6 +2012,159 @@
                     ]
                 },
                 {
+                    "comment": "F-180 ~ F-181 주문 당시 등급 필터 — 주문을 넣을 때 동결한 회원 등급으로 거른다(지금 등급이 아니다). 여러 등급을 함께 고를 수 있고\n        URL 에는 쉼표로 이어 `user_grade_ids=3,5` 로 실린다. 「등급 없음」(0)은 비회원·등급 기능 전 주문이다.\n        등급 목록을 받지 못하면(등급 읽기 권한 없음 등) 행을 숨긴다",
+                    "id": "user_grade_filter_row",
+                    "type": "basic",
+                    "name": "Div",
+                    "if": "{{(_computed.memberGradeOptions ?? []).length > 0}}",
+                    "slot": "{{(_local.visibleFilters || []).includes('userGrade') ? 'basic_filters' : 'detail_filters'}}",
+                    "slotOrder": 16,
+                    "responsive": {
+                        "portable": {
+                            "props": {
+                                "className": "ecommerce:flex ecommerce:gap-2 ecommerce:flex-col ecommerce:items-start"
+                            }
+                        }
+                    },
+                    "props": {
+                        "className": "ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-start"
+                    },
+                    "children": [
+                        {
+                            "comment": "E-016 편집모드 체크박스",
+                            "type": "basic",
+                            "name": "Input",
+                            "actions": [
+                                {
+                                    "type": "change",
+                                    "handler": "setState",
+                                    "params": {
+                                        "target": "_local",
+                                        "visibleFilters": "{{(_local.visibleFilters || []).includes('userGrade') ? (_local.visibleFilters || []).filter(f => f !== 'userGrade') : [...(_local.visibleFilters || []), 'userGrade']}}"
+                                    }
+                                }
+                            ],
+                            "props": {
+                                "type": "checkbox",
+                                "aria-label": "$t:sirsoft-ecommerce.admin.order.filter.user_grade",
+                                "className": "{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2 ecommerce:mt-0.5' : 'ecommerce:hidden ecommerce-hidden'}}",
+                                "checked": "{{(_local.visibleFilters || []).includes('userGrade')}}"
+                            }
+                        },
+                        {
+                            "comment": "F-180",
+                            "id": "f_180_user_grade_label",
+                            "type": "basic",
+                            "name": "Span",
+                            "responsive": {
+                                "768-": {
+                                    "props": {
+                                        "className": "ecommerce:text-sm ecommerce:text-gray-600 ecommerce:dark:text-gray-400 ecommerce:mb-0 ecommerce:shrink-0 ecommerce:flex ecommerce:items-center ecommerce:w-20"
+                                    }
+                                }
+                            },
+                            "props": {
+                                "className": "ecommerce:text-sm ecommerce:text-gray-600 ecommerce:block ecommerce:mb-2 ecommerce:dark:text-gray-400 ecommerce:w-20"
+                            },
+                            "text": "$t:sirsoft-ecommerce.admin.order.filter.user_grade"
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Div",
+                            "props": {
+                                "className": "ecommerce-filter-options"
+                            },
+                            "children": [
+                                {
+                                    "comment": "F-181 등급 체크박스 — 값은 등급 id(숫자). 이름은 언어마다 바뀌므로 담지 않는다",
+                                    "type": "basic",
+                                    "name": "Label",
+                                    "iteration": {
+                                        "source": "_computed.memberGradeOptions",
+                                        "item_var": "grade"
+                                    },
+                                    "props": {
+                                        "className": "ecommerce-filter-option ecommerce-text-label"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Input",
+                                            "actions": [
+                                                {
+                                                    "comment": "주문 당시 등급 — 고른 등급 id 를 필터 목록에 넣거나 뺀다",
+                                                    "type": "change",
+                                                    "handler": "sirsoft-ecommerce.toggleArrayValue",
+                                                    "params": {
+                                                        "target": "_local",
+                                                        "path": "filter.userGradeIds",
+                                                        "value": "{{grade.id}}"
+                                                    }
+                                                }
+                                            ],
+                                            "props": {
+                                                "type": "checkbox",
+                                                "className": "ecommerce-checkbox",
+                                                "checked": "{{(_local.filter.userGradeIds || []).includes(grade.id)}}"
+                                            }
+                                        },
+                                        {
+                                            "type": "composite",
+                                            "name": "GradeEmblem",
+                                            "props": {
+                                                "name": "{{grade.name}}",
+                                                "color": "{{grade.color}}",
+                                                "iconSpec": "{{grade.icon}}",
+                                                "size": "xs"
+                                            }
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "text": "{{grade.name}}"
+                                        }
+                                    ]
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Label",
+                                    "props": {
+                                        "className": "ecommerce-filter-option ecommerce-text-label"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Input",
+                                            "actions": [
+                                                {
+                                                    "comment": "등급 없음 — 비회원 주문과 등급 기능이 생기기 전 주문",
+                                                    "type": "change",
+                                                    "handler": "sirsoft-ecommerce.toggleArrayValue",
+                                                    "params": {
+                                                        "target": "_local",
+                                                        "path": "filter.userGradeIds",
+                                                        "value": 0
+                                                    }
+                                                }
+                                            ],
+                                            "props": {
+                                                "type": "checkbox",
+                                                "className": "ecommerce-checkbox",
+                                                "checked": "{{(_local.filter.userGradeIds || []).includes(0)}}"
+                                            }
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "text": "$t:sirsoft-ecommerce.admin.order.filter.user_grade_none"
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
                     "comment": "F-200 ~ F-2xx 클레임 기준 필터 (D22) — 이 주문에 접수된 클레임의 유무·유형별 상태·귀책·신청일로 주문을 거른다",
                     "id": "claim_filter_row",
                     "type": "basic",
@@ -3454,7 +3607,8 @@
                                             "claimCancelTypes": "{{preset.conditions?.claimCancelTypes || []}}",
                                             "claimFaultTypes": "{{preset.conditions?.claimFaultTypes || []}}",
                                             "claimRequestedFrom": "{{preset.conditions?.claimRequestedFrom || ''}}",
-                                            "claimRequestedTo": "{{preset.conditions?.claimRequestedTo || ''}}"
+                                            "claimRequestedTo": "{{preset.conditions?.claimRequestedTo || ''}}",
+                                            "userGradeIds": "{{preset.conditions?.userGradeIds || []}}"
                                         }
                                     }
                                 },
@@ -3490,6 +3644,7 @@
                                             "max_shipping_amount": "{{preset.conditions?.maxShippingFee || null}}",
                                             "orderer_uuid": "{{preset.conditions?.ordererUuid || null}}",
                                             "member_type": "{{preset.conditions?.memberType || null}}",
+                                            "user_grade_ids": "{{(preset.conditions?.userGradeIds || []).length > 0 ? preset.conditions.userGradeIds.join(',') : null}}",
                                             "claim_presence": "{{preset.conditions?.claimPresence || null}}",
                                             "claim_exchange_statuses[]": "{{(preset.conditions?.claimExchangeStatuses || []).length > 0 ? preset.conditions?.claimExchangeStatuses : null}}",
                                             "claim_return_statuses[]": "{{(preset.conditions?.claimReturnStatuses || []).length > 0 ? preset.conditions?.claimReturnStatuses : null}}",
@@ -3745,6 +3900,14 @@
                                         "header": "$t:sirsoft-ecommerce.admin.order.column.orderer"
                                     },
                                     {
+                                        "field": "user_grade",
+                                        "header": "$t:sirsoft-ecommerce.admin.order.column.user_grade"
+                                    },
+                                    {
+                                        "field": "discount",
+                                        "header": "$t:sirsoft-ecommerce.admin.order.column.discount"
+                                    },
+                                    {
                                         "field": "payment_method",
                                         "header": "$t:sirsoft-ecommerce.admin.order.column.payment_method"
                                     },
@@ -3772,6 +3935,8 @@
                                     "order_amount",
                                     "order_status",
                                     "orderer",
+                                    "user_grade",
+                                    "discount",
                                     "payment_method",
                                     "delivery_method",
                                     "country",
@@ -4047,7 +4212,8 @@
                                                             "claimCancelTypes": [],
                                                             "claimFaultTypes": [],
                                                             "claimRequestedFrom": "",
-                                                            "claimRequestedTo": ""
+                                                            "claimRequestedTo": "",
+                                                            "userGradeIds": []
                                                         }
                                                     }
                                                 },

@@ -265,6 +265,11 @@ class MileageTransactionListener implements HookListenerInterface
             return;
         }
 
+        // 1.5.0 업그레이드가 채운 시각은 적립 기준이 아니다 — 지연 적립(스케줄러)과 같이 즉시 적립도 소급하지 않는다(S37).
+        if (str_contains((string) $option->backfilled_timestamps, $this->earnTrigger()->timestampColumn())) {
+            return;
+        }
+
         try {
             $this->mileageService->earnForOrderOption($order, $option, MileageTransactionTypeEnum::PURCHASE_EARN);
         } catch (\Throwable $e) {

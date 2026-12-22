@@ -1,5 +1,5 @@
 {
-    "comment": "상품 폼 — 판매정보 구획. 정가·판매가·과세·판매상태·진열상태를 정한다. 재고는 여기서 못 고친다 —\n  옵션별 재고의 합이라 옵션 구획이 정한다. 좁은 화면은 배치가 달라 같은 항목을 두 벌 세우고\n  `responsive` 로 한쪽만 남긴다.",
+    "comment": "상품 폼 — 판매정보 구획. 정가·판매가·과세·판매상태·진열상태·구매 가능 등급을 정한다. 재고는 여기서 못 고친다 —\n  옵션별 재고의 합이라 옵션 구획이 정한다. 좁은 화면은 배치가 달라 같은 항목을 두 벌 세우고\n  `responsive` 로 한쪽만 남긴다.",
     "meta": {
         "is_partial": true,
         "description": "Product Form - Sales Information Section"
@@ -1133,6 +1133,229 @@
                                         "disabled": "{{_computed.isReadOnly}}"
                                     },
                                     "text": "$t:sirsoft-ecommerce.admin.product.display_status.hidden"
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "comment": "구매 가능 등급 — 비우면 누구나 산다. 등급을 고르면 그 등급 이상만 산다(이커머스 회원 등급의 순서 기준).\n        낮은 등급에게 「보이되 구매 불가」(기본) 또는 「숨기기」(목록·검색에서 빠지고 상세는 안내만). 등급을 비우면 방식도 null 로 보낸다\n        (서버는 등급이 있을 때만 방식을 요구한다). 코어 역할 기반 「구매 대상 제한」(기타정보 구획)과는 별개 판정이다",
+                    "id": "field_min_grade",
+                    "type": "basic",
+                    "name": "Div",
+                    "props": {
+                        "className": "ecommerce-form-group"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Label",
+                            "props": {
+                                "className": "ecommerce-form-label"
+                            },
+                            "text": "$t:sirsoft-ecommerce.admin.product.grade_restriction.min_grade"
+                        },
+                        {
+                            "id": "min_grade_select",
+                            "type": "basic",
+                            "name": "Select",
+                            "actions": [
+                                {
+                                    "comment": "등급 고르기 — 처음 고르면 방식은 「보이되 구매 불가」, 비우면 방식도 함께 비운다",
+                                    "type": "change",
+                                    "handler": "setState",
+                                    "params": {
+                                        "target": "local",
+                                        "form.min_grade_id": "{{$event.target.value ? Number($event.target.value) : null}}",
+                                        "form.grade_restriction_mode": "{{$event.target.value ? (_local.form.grade_restriction_mode ?? 'visible_locked') : null}}",
+                                        "hasChanges": true
+                                    }
+                                }
+                            ],
+                            "props": {
+                                "aria-label": "$t:sirsoft-ecommerce.admin.product.grade_restriction.min_grade",
+                                "value": "{{_local.form.min_grade_id != null ? String(_local.form.min_grade_id) : ''}}",
+                                "options": "{{[{ value: '', label: $t('sirsoft-ecommerce.admin.product.grade_restriction.none') }, ...(memberGrades?.data?.data ?? []).map(g => ({ value: String(g.id), label: g.localized_name ?? $localized(g.name) }))]}}",
+                                "autoBinding": false,
+                                "className": "{{_local.errors?.min_grade_id ? 'ecommerce-input ecommerce-input-error ecommerce:w-64' : 'ecommerce-input ecommerce:w-64'}}",
+                                "disabled": "{{_computed.isReadOnly}}"
+                            }
+                        },
+                        {
+                            "type": "basic",
+                            "name": "P",
+                            "props": {
+                                "className": "ecommerce-form-hint"
+                            },
+                            "text": "$t:sirsoft-ecommerce.admin.product.grade_restriction.min_grade_hint"
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "if": "{{_local.errors?.min_grade_id}}",
+                            "props": {
+                                "className": "ecommerce-form-error-xs"
+                            },
+                            "text": "{{_local.errors?.min_grade_id?.[0] ?? ''}}"
+                        },
+                        {
+                            "comment": "등급 목록을 받지 못했을 때(권한 없음 등)의 안내 — 다른 선택지 소스와 같은 처리다",
+                            "id": "min_grade_forbidden_notice",
+                            "type": "basic",
+                            "name": "Div",
+                            "if": "{{memberGrades?.data?.unavailable === true}}",
+                            "props": {
+                                "className": "ecommerce:flex ecommerce:items-center ecommerce:gap-2 ecommerce:text-sm ecommerce:text-amber-700 ecommerce:dark:text-amber-300"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Icon",
+                                    "props": {
+                                        "name": "circle-exclamation",
+                                        "className": "ecommerce:text-base"
+                                    }
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "text": "$t:sirsoft-ecommerce.admin.product.grade_restriction.forbidden"
+                                }
+                            ]
+                        },
+                        {
+                            "id": "grade_restriction_mode_group",
+                            "type": "basic",
+                            "name": "Div",
+                            "if": "{{_local.form.min_grade_id != null}}",
+                            "props": {
+                                "className": "ecommerce:mt-3 ecommerce:space-y-2"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "props": {
+                                        "className": "ecommerce-form-label"
+                                    },
+                                    "text": "$t:sirsoft-ecommerce.admin.product.grade_restriction.mode"
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Div",
+                                    "responsive": {
+                                        "portable": {
+                                            "props": {
+                                                "className": "ecommerce-row-stack"
+                                            }
+                                        }
+                                    },
+                                    "props": {
+                                        "className": "ecommerce-flex-center ecommerce:gap-6"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Label",
+                                            "props": {
+                                                "className": "ecommerce-flex-center ecommerce:gap-2 ecommerce:cursor-pointer"
+                                            },
+                                            "children": [
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Input",
+                                                    "actions": [
+                                                        {
+                                                            "comment": "보이되 구매 불가 — 목록·상세에 보이고 「○○ 등급부터 구매」 안내와 함께 담기·구매가 막힌다",
+                                                            "type": "change",
+                                                            "handler": "setState",
+                                                            "params": {
+                                                                "target": "local",
+                                                                "form.grade_restriction_mode": "visible_locked",
+                                                                "hasChanges": true
+                                                            }
+                                                        }
+                                                    ],
+                                                    "props": {
+                                                        "type": "radio",
+                                                        "name": "grade_restriction_mode",
+                                                        "value": "visible_locked",
+                                                        "checked": "{{(_local.form.grade_restriction_mode ?? 'visible_locked') === 'visible_locked'}}",
+                                                        "autoBinding": false,
+                                                        "className": "ecommerce-radio",
+                                                        "disabled": "{{_computed.isReadOnly}}"
+                                                    }
+                                                },
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Span",
+                                                    "props": {
+                                                        "className": "ecommerce-text-body"
+                                                    },
+                                                    "text": "$t:sirsoft-ecommerce.admin.product.grade_restriction.visible_locked"
+                                                }
+                                            ]
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Label",
+                                            "props": {
+                                                "className": "ecommerce-flex-center ecommerce:gap-2 ecommerce:cursor-pointer"
+                                            },
+                                            "children": [
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Input",
+                                                    "actions": [
+                                                        {
+                                                            "comment": "숨기기 — 낮은 등급·비회원의 목록·검색·기획전에서 빠진다. 주소로 들어오면 가격 대신 안내만 보인다",
+                                                            "type": "change",
+                                                            "handler": "setState",
+                                                            "params": {
+                                                                "target": "local",
+                                                                "form.grade_restriction_mode": "hidden",
+                                                                "hasChanges": true
+                                                            }
+                                                        }
+                                                    ],
+                                                    "props": {
+                                                        "type": "radio",
+                                                        "name": "grade_restriction_mode",
+                                                        "value": "hidden",
+                                                        "checked": "{{_local.form.grade_restriction_mode === 'hidden'}}",
+                                                        "autoBinding": false,
+                                                        "className": "ecommerce-radio",
+                                                        "disabled": "{{_computed.isReadOnly}}"
+                                                    }
+                                                },
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Span",
+                                                    "props": {
+                                                        "className": "ecommerce-text-body"
+                                                    },
+                                                    "text": "$t:sirsoft-ecommerce.admin.product.grade_restriction.hidden"
+                                                }
+                                            ]
+                                        }
+                                    ]
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "P",
+                                    "props": {
+                                        "className": "ecommerce-form-hint"
+                                    },
+                                    "text": "{{_local.form.grade_restriction_mode === 'hidden' ? '$t:sirsoft-ecommerce.admin.product.grade_restriction.hidden_hint' : '$t:sirsoft-ecommerce.admin.product.grade_restriction.visible_locked_hint'}}"
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "if": "{{_local.errors?.grade_restriction_mode}}",
+                                    "props": {
+                                        "className": "ecommerce-form-error-xs"
+                                    },
+                                    "text": "{{_local.errors?.grade_restriction_mode?.[0] ?? ''}}"
                                 }
                             ]
                         }

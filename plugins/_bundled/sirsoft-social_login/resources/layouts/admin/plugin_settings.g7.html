@@ -204,7 +204,7 @@
             </ul>
             <p data-ref="provider_last_status_{{provider.key}}" data-if="{{!provider.read_only}}" class="sl:text-xs sl-text-muted">{{$t('sirsoft-social_login.admin.providers.last_success') + ': ' + (provider.last_success_at ?? '-') + ' · ' + $t('sirsoft-social_login.admin.providers.last_error') + ': ' + (provider.last_error_at ? provider.last_error_at + ' (' + (provider.last_error_code ?? '') + ')' : '-')}}</p>
             <div data-ref="provider_test_result_{{provider.key}}" data-if="{{_local.testResult?.key === provider.key}}" role="status" class="{{_local.testResult?.ok ? 'sl-alert-success' : 'sl-alert-warning'}}">
-              <icon name="{{_local.testResult?.ok ? 'circle-check' : 'triangle-exclamation'}}" class="sl:flex-shrink-0"/>
+              <icon name="{{_local.testResult?.ok ? 'circle-check' : 'triangle-exclamation'}}" class="sl:flex-shrink-0 sl:self-start sl:mt-[3px]"/>
               <div class="sl:text-sm">
                 <p class="sl:font-medium">{{$t('sirsoft-social_login.admin.providers.test_results.' + (_local.testResult?.result ?? 'unexpected'))}}</p>
                 <p data-if="{{!!_local.testResult?.provider_code}}" class="sl:text-xs">{{$t('sirsoft-social_login.admin.providers.provider_code') + ': ' + _local.testResult?.provider_code}}</p>

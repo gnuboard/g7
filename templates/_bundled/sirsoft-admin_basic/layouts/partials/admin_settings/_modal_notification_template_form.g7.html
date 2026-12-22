@@ -22,7 +22,7 @@
            내린 채 저장해도 보인다. -->
       <div data-ref="template_save_warnings" data-if="{{(_global.notification_template_form_modal?.warnings ?? []).length > 0}}" role="alert" class="flex-shrink-0 mb-3 p-3 rounded-lg border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-900/30 text-amber-800 dark:text-amber-300 text-sm">
         <div class="flex gap-3">
-          <icon name="triangle-exclamation" size="sm" class="flex-shrink-0 mt-0.5"/>
+          <icon name="triangle-exclamation" class="text-xs flex-shrink-0 mt-1"/>
           <div class="min-w-0">
             <h3 class="font-medium">$t:admin.settings.notification_definitions.edit_modal.warnings_title</h3>
             <p class="mt-1">$t:admin.settings.notification_definitions.edit_modal.warnings_description</p>
@@ -35,7 +35,7 @@
       <div class="flex-1 overflow-y-auto space-y-5 pr-1">
         <div data-ref="template_validation_error" data-if="{{_global.notification_template_form_modal?.errors}}" class="alert-danger">
           <div class="flex gap-3">
-            <icon name="triangle-exclamation" size="sm" class="text-red-600 dark:text-red-400 flex-shrink-0 mt-0.5"/>
+            <icon name="triangle-exclamation" class="text-xs text-red-600 dark:text-red-400 flex-shrink-0 mt-1"/>
             <div>
               <h3 class="text-error-strong">$t:admin.settings.notification_definitions.edit_modal.validation_error</h3>
               <ul data-if="{{typeof _global.notification_template_form_modal?.errors === 'object' &amp;&amp; Object.keys(_global.notification_template_form_modal.errors).length > 0}}" data-each="errMsg in Object.entries(_global.notification_template_form_modal?.errors ?? {}).flatMap(([field, messages]) => Array.isArray(messages) ? messages : [messages])" class="mt-2 list-disc list-inside space-y-1">

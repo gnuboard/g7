@@ -51,7 +51,7 @@
                                 "handler": "setState",
                                 "params": {
                                     "target": "local",
-                                    "ui.couponSearchResults": "{{(response?.data?.data ?? []).map(c => ({ value: c.id, label: c.localized_name ?? c.name, description: c.benefit_formatted ?? '', issue_status: c.issue_status_label ?? '' }))}}"
+                                    "ui.couponSearchResults": "{{(response?.data?.data ?? []).map(c => ({ value: c.id, label: c.localized_name ?? c.name, description: c.benefit_formatted ?? '', issue_status: c.issue_status_label ?? '', target_type: c.target_type ?? null }))}}"
                                 }
                             },
                             "onError": {
@@ -69,7 +69,7 @@
                             "handler": "setState",
                             "params": {
                                 "target": "local",
-                                "form.sections": "{{(_local.form?.sections ?? []).map(s => { if (s.key !== sec.key) return s; const ids = ($args[0] ?? []).map(v => Number(v)); const kept = (s.coupons ?? []).filter(c => ids.includes(Number(c.coupon_id))); const added = ids.filter(id => !kept.some(c => Number(c.coupon_id) === id)).map(id => { const o = (_local.ui?.couponSearchResults ?? []).find(r => Number(r.value) === id); return o ? { coupon_id: id, name: o.label, benefit_formatted: o.description, issue_status: o.issue_status ?? '' } : null; }).filter(Boolean); return { ...s, coupons: [...kept, ...added].slice(0, 10) }; })}}",
+                                "form.sections": "{{(_local.form?.sections ?? []).map(s => { if (s.key !== sec.key) return s; const ids = ($args[0] ?? []).map(v => Number(v)); const kept = (s.coupons ?? []).filter(c => ids.includes(Number(c.coupon_id))); const added = ids.filter(id => !kept.some(c => Number(c.coupon_id) === id)).map(id => { const o = (_local.ui?.couponSearchResults ?? []).find(r => Number(r.value) === id); return o ? { coupon_id: id, name: o.label, benefit_formatted: o.description, issue_status: o.issue_status ?? '', target_type: o.target_type ?? null } : null; }).filter(Boolean); return { ...s, coupons: [...kept, ...added].slice(0, 10) }; })}}",
                                 "hasChanges": true
                             }
                         }
@@ -142,7 +142,7 @@
                                 "props": {
                                     "data-drag-handle": true,
                                     "aria-hidden": "true",
-                                    "className": "ecommerce:cursor-grab ecommerce:text-gray-400 ecommerce:hover:text-gray-600 ecommerce:dark:text-gray-500 ecommerce:dark:hover:text-gray-300"
+                                    "className": "ecommerce:flex ecommerce:items-center ecommerce:cursor-grab ecommerce:text-gray-400 ecommerce:hover:text-gray-600 ecommerce:dark:text-gray-500 ecommerce:dark:hover:text-gray-300"
                                 },
                                 "children": [
                                     {
@@ -156,11 +156,12 @@
                                 ]
                             },
                             {
+                                "comment": "혜택 종류 — 쿠폰 목록과 같은 색·아이콘",
                                 "type": "basic",
                                 "name": "Icon",
                                 "props": {
-                                    "name": "ticket",
-                                    "className": "ecommerce-text-muted"
+                                    "name": "{{cpn.target_type === 'shipping_fee' ? 'truck' : (cpn.target_type === 'order_amount' ? 'receipt' : 'tag')}}",
+                                    "className": "{{cpn.target_type === 'shipping_fee' ? 'ecommerce:shrink-0 ecommerce:text-sm ecommerce:text-orange-600 ecommerce:dark:text-orange-400' : (cpn.target_type === 'order_amount' ? 'ecommerce:shrink-0 ecommerce:text-sm ecommerce:text-blue-600 ecommerce:dark:text-blue-400' : 'ecommerce:shrink-0 ecommerce:text-sm ecommerce:text-teal-600 ecommerce:dark:text-teal-400')}}"
                                 }
                             },
                             {

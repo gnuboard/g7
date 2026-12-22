@@ -1,0 +1,470 @@
+{
+    "comment": "타임세일 폼 — 등급 추가 할인 카드(4-F-2). 상품 줄의 세일가·할인율·정액이 「기본」 이고, 여기 적은 등급별 추가 할인은 그 뒤\n  금액에 「추가로」 얹는다(예: 세일가 8,000원 + 골드 5% → 7,600원, 골드 1개당 500원 → 7,500원). 줄마다 율·1개당 정액을 섞을 수 있고,\n  최대 할인액은 그 등급이 주문 한 건에서 받는 추가 할인의 상한이다(비우면 무제한 — 정액 할인 추가). 행 값 =\n  {grade_id, discount_type(rate|fixed), rate|amount, max_discount_amount}. 표에 없는 등급과 비회원은 기본 세일가만 받는다. 최대 20줄.\n  등급 선택지는 `memberGrades` 데이터소스에서 오고, 이미 표에 있는 등급은 빠진다. 등급 읽기 권한이 없으면 지금 줄만 번호로 보이고\n  더할 수 없다. 줄 저장 오류(`grade_rates.N.*`)는 그 줄의 틀린 칸 아래에 둔다. 문맥 변수는 `gr`.",
+    "meta": {
+        "is_partial": true,
+        "description": "Time Sale Form - Grade Rates"
+    },
+    "id": "time_sale_grade_rates_card",
+    "type": "basic",
+    "name": "Div",
+    "props": {
+        "className": "ecommerce-admin-card"
+    },
+    "children": [
+        {
+            "type": "basic",
+            "name": "H2",
+            "props": {
+                "className": "ecommerce-card-title"
+            },
+            "text": "$t:sirsoft-ecommerce.admin.time_sale.form.section.grade_rates"
+        },
+        {
+            "type": "basic",
+            "name": "P",
+            "props": {
+                "className": "ecommerce-text-tertiary ecommerce:mb-4"
+            },
+            "text": "$t:sirsoft-ecommerce.admin.time_sale.form.hint.grade_rates"
+        },
+        {
+            "type": "basic",
+            "name": "Div",
+            "props": {
+                "className": "ecommerce:space-y-3"
+            },
+            "children": [
+                {
+                    "id": "time_sale_grade_rates_empty",
+                    "type": "basic",
+                    "name": "Div",
+                    "if": "{{(_local.form?.grade_rates ?? []).length === 0}}",
+                    "props": {
+                        "className": "ecommerce:rounded-lg ecommerce:border ecommerce:border-dashed ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:py-3 ecommerce:text-center ecommerce:text-sm ecommerce-text-muted"
+                    },
+                    "text": "$t:sirsoft-ecommerce.admin.time_sale.form.grade_rates.empty"
+                },
+                {
+                    "type": "basic",
+                    "name": "Div",
+                    "if": "{{(_local.form?.grade_rates ?? []).length > 0}}",
+                    "props": {
+                        "className": "ecommerce:overflow-x-auto"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Table",
+                            "responsive": {
+                                "mobile": {
+                                    "classMerge": "ecommerce-table-cards"
+                                }
+                            },
+                            "props": {
+                                "className": "ecommerce:w-full ecommerce:text-sm"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Thead",
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Tr",
+                                            "props": {
+                                                "className": "ecommerce:border-b ecommerce:border-gray-200 ecommerce:dark:border-gray-700"
+                                            },
+                                            "children": [
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Th",
+                                                    "props": {
+                                                        "className": "ecommerce:px-3 ecommerce:py-2 ecommerce:text-left ecommerce-text-label"
+                                                    },
+                                                    "text": "$t:sirsoft-ecommerce.admin.time_sale.form.grade_rates.grade"
+                                                },
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Th",
+                                                    "props": {
+                                                        "className": "ecommerce:px-3 ecommerce:py-2 ecommerce:text-left ecommerce-text-label"
+                                                    },
+                                                    "text": "$t:sirsoft-ecommerce.admin.time_sale.form.grade_rates.type"
+                                                },
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Th",
+                                                    "props": {
+                                                        "className": "ecommerce:px-3 ecommerce:py-2 ecommerce:text-left ecommerce-text-label"
+                                                    },
+                                                    "text": "$t:sirsoft-ecommerce.admin.time_sale.form.grade_rates.rate"
+                                                },
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Th",
+                                                    "props": {
+                                                        "className": "ecommerce:px-3 ecommerce:py-2 ecommerce:text-left ecommerce-text-label"
+                                                    },
+                                                    "text": "$t:sirsoft-ecommerce.admin.time_sale.form.grade_rates.max_discount_amount"
+                                                },
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Th",
+                                                    "props": {
+                                                        "className": "ecommerce:px-3 ecommerce:py-2"
+                                                    }
+                                                }
+                                            ]
+                                        }
+                                    ]
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Tbody",
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Tr",
+                                            "iteration": {
+                                                "source": "{{(_local.form?.grade_rates ?? []).map((g, i) => ({ ...g, _gi: i, _name: ((memberGrades?.data?.data ?? []).find(x => Number(x.id) === Number(g.grade_id))?.localized_name) || ('#' + g.grade_id) }))}}",
+                                                "item_var": "gr"
+                                            },
+                                            "props": {
+                                                "className": "ecommerce:border-b ecommerce:border-gray-100 ecommerce:dark:border-gray-700"
+                                            },
+                                            "children": [
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Td",
+                                                    "props": {
+                                                        "data-label": "$t:sirsoft-ecommerce.admin.time_sale.form.grade_rates.grade",
+                                                        "className": "ecommerce:px-3 ecommerce:py-2 ecommerce-text-primary"
+                                                    },
+                                                    "children": [
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Span",
+                                                            "props": {
+                                                                "className": "ecommerce:block"
+                                                            },
+                                                            "text": "{{gr._name}}"
+                                                        },
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Span",
+                                                            "if": "{{!!_local.errors?.['grade_rates.' + gr._gi + '.grade_id']}}",
+                                                            "props": {
+                                                                "className": "ecommerce-form-error-xs ecommerce:block ecommerce:mt-1"
+                                                            },
+                                                            "text": "{{_local.errors?.['grade_rates.' + gr._gi + '.grade_id']?.[0] ?? ''}}"
+                                                        }
+                                                    ]
+                                                },
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Td",
+                                                    "props": {
+                                                        "data-label": "$t:sirsoft-ecommerce.admin.time_sale.form.grade_rates.type",
+                                                        "className": "ecommerce:px-3 ecommerce:py-2"
+                                                    },
+                                                    "children": [
+                                                        {
+                                                            "id": "time_sale_grade_type_{{gr.grade_id}}",
+                                                            "type": "basic",
+                                                            "name": "Select",
+                                                            "actions": [
+                                                                {
+                                                                    "comment": "추가 할인 방식 — 정율(%)·1개당 정액. 바꾸면 값을 0 으로 되돌린다(5%가 5원으로 뒤바뀌지 않게)",
+                                                                    "type": "change",
+                                                                    "handler": "setState",
+                                                                    "params": {
+                                                                        "target": "local",
+                                                                        "form.grade_rates": "{{(_local.form?.grade_rates ?? []).map((g, i) => i === gr._gi ? ($event.target.value === 'fixed' ? { grade_id: g.grade_id, discount_type: 'fixed', amount: 0, max_discount_amount: g.max_discount_amount ?? null } : { grade_id: g.grade_id, discount_type: 'rate', rate: 0, max_discount_amount: g.max_discount_amount ?? null }) : g)}}",
+                                                                        "hasChanges": true
+                                                                    }
+                                                                }
+                                                            ],
+                                                            "props": {
+                                                                "autoBinding": false,
+                                                                "aria-label": "$t:common.row_cell|row={{gr._name}}|column={{$t('sirsoft-ecommerce.admin.time_sale.form.grade_rates.type')}}",
+                                                                "className": "ecommerce:w-32",
+                                                                "value": "{{gr.discount_type === 'fixed' ? 'fixed' : 'rate'}}",
+                                                                "options": "{{[{ value: 'rate', label: $t('sirsoft-ecommerce.admin.time_sale.form.grade_rates.type_rate') }, { value: 'fixed', label: $t('sirsoft-ecommerce.admin.time_sale.form.grade_rates.type_fixed') }]}}",
+                                                                "disabled": "{{_computed.isReadOnly}}"
+                                                            }
+                                                        },
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Span",
+                                                            "if": "{{!!_local.errors?.['grade_rates.' + gr._gi + '.discount_type']}}",
+                                                            "props": {
+                                                                "className": "ecommerce-form-error-xs ecommerce:block ecommerce:mt-1"
+                                                            },
+                                                            "text": "{{_local.errors?.['grade_rates.' + gr._gi + '.discount_type']?.[0] ?? ''}}"
+                                                        }
+                                                    ]
+                                                },
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Td",
+                                                    "props": {
+                                                        "data-label": "$t:sirsoft-ecommerce.admin.time_sale.form.grade_rates.rate",
+                                                        "className": "ecommerce:px-3 ecommerce:py-2"
+                                                    },
+                                                    "children": [
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Div",
+                                                            "props": {
+                                                                "className": "ecommerce:flex ecommerce:items-center ecommerce:gap-1"
+                                                            },
+                                                            "children": [
+                                                                {
+                                                                    "type": "basic",
+                                                                    "name": "Input",
+                                                                    "if": "{{gr.discount_type !== 'fixed'}}",
+                                                                    "actions": [
+                                                                        {
+                                                                            "comment": "추가 할인율(%) — 0~100",
+                                                                            "type": "change",
+                                                                            "handler": "setState",
+                                                                            "params": {
+                                                                                "target": "local",
+                                                                                "form.grade_rates": "{{(_local.form?.grade_rates ?? []).map((g, i) => i === gr._gi ? { ...g, rate: Math.max(0, Math.min(100, Number($event.target.value) || 0)) } : g)}}",
+                                                                                "hasChanges": true
+                                                                            }
+                                                                        }
+                                                                    ],
+                                                                    "props": {
+                                                                        "type": "number",
+                                                                        "min": 0,
+                                                                        "max": 100,
+                                                                        "autoBinding": false,
+                                                                        "aria-label": "$t:common.row_cell|row={{gr._name}}|column={{$t('sirsoft-ecommerce.admin.time_sale.form.grade_rates.rate')}}",
+                                                                        "className": "ecommerce-input ecommerce:w-24",
+                                                                        "value": "{{gr.rate ?? 0}}",
+                                                                        "disabled": "{{_computed.isReadOnly}}"
+                                                                    }
+                                                                },
+                                                                {
+                                                                    "type": "basic",
+                                                                    "name": "Input",
+                                                                    "if": "{{gr.discount_type === 'fixed'}}",
+                                                                    "actions": [
+                                                                        {
+                                                                            "comment": "추가 정액(1개당) — 수량만큼 곱하고 남은 금액을 넘으면 0원까지만",
+                                                                            "type": "change",
+                                                                            "handler": "setState",
+                                                                            "params": {
+                                                                                "target": "local",
+                                                                                "form.grade_rates": "{{(_local.form?.grade_rates ?? []).map((g, i) => i === gr._gi ? { ...g, amount: Math.max(0, Number($event.target.value) || 0) } : g)}}",
+                                                                                "hasChanges": true
+                                                                            }
+                                                                        }
+                                                                    ],
+                                                                    "props": {
+                                                                        "type": "number",
+                                                                        "min": 0,
+                                                                        "autoBinding": false,
+                                                                        "aria-label": "$t:common.row_cell|row={{gr._name}}|column={{$t('sirsoft-ecommerce.admin.time_sale.form.grade_rates.amount')}}",
+                                                                        "className": "ecommerce-input ecommerce:w-28",
+                                                                        "value": "{{gr.amount ?? 0}}",
+                                                                        "disabled": "{{_computed.isReadOnly}}"
+                                                                    }
+                                                                },
+                                                                {
+                                                                    "type": "basic",
+                                                                    "name": "Span",
+                                                                    "props": {
+                                                                        "className": "ecommerce-text-muted ecommerce:whitespace-nowrap"
+                                                                    },
+                                                                    "text": "{{gr.discount_type === 'fixed' ? $t('sirsoft-ecommerce.admin.time_sale.form.grade_rates.amount_suffix', { currency: _computed.baseCurrency ?? '' }) : '%'}}"
+                                                                }
+                                                            ]
+                                                        },
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Span",
+                                                            "if": "{{gr.discount_type !== 'fixed' && !!_local.errors?.['grade_rates.' + gr._gi + '.rate']}}",
+                                                            "props": {
+                                                                "className": "ecommerce-form-error-xs ecommerce:block ecommerce:mt-1"
+                                                            },
+                                                            "text": "{{_local.errors?.['grade_rates.' + gr._gi + '.rate']?.[0] ?? ''}}"
+                                                        },
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Span",
+                                                            "if": "{{gr.discount_type === 'fixed' && !!_local.errors?.['grade_rates.' + gr._gi + '.amount']}}",
+                                                            "props": {
+                                                                "className": "ecommerce-form-error-xs ecommerce:block ecommerce:mt-1"
+                                                            },
+                                                            "text": "{{_local.errors?.['grade_rates.' + gr._gi + '.amount']?.[0] ?? ''}}"
+                                                        }
+                                                    ]
+                                                },
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Td",
+                                                    "props": {
+                                                        "data-label": "$t:sirsoft-ecommerce.admin.time_sale.form.grade_rates.max_discount_amount",
+                                                        "className": "ecommerce:px-3 ecommerce:py-2"
+                                                    },
+                                                    "children": [
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Input",
+                                                            "actions": [
+                                                                {
+                                                                    "comment": "추가 할인의 최대 할인액 — 이 등급이 주문 한 건에서 받는 추가 할인의 상한, 비우면 무제한",
+                                                                    "type": "change",
+                                                                    "handler": "setState",
+                                                                    "params": {
+                                                                        "target": "local",
+                                                                        "form.grade_rates": "{{(_local.form?.grade_rates ?? []).map((g, i) => i === gr._gi ? { ...g, max_discount_amount: $event.target.value === '' ? null : Math.max(0, Number($event.target.value) || 0) } : g)}}",
+                                                                        "hasChanges": true
+                                                                    }
+                                                                }
+                                                            ],
+                                                            "props": {
+                                                                "type": "number",
+                                                                "min": 0,
+                                                                "autoBinding": false,
+                                                                "aria-label": "$t:common.row_cell|row={{gr._name}}|column={{$t('sirsoft-ecommerce.admin.time_sale.form.grade_rates.max_discount_amount')}}",
+                                                                "placeholder": "$t:sirsoft-ecommerce.admin.time_sale.form.grade_rates.unlimited",
+                                                                "className": "ecommerce-input ecommerce:w-28",
+                                                                "value": "{{gr.max_discount_amount ?? ''}}",
+                                                                "disabled": "{{_computed.isReadOnly}}"
+                                                            }
+                                                        },
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Span",
+                                                            "if": "{{!!_local.errors?.['grade_rates.' + gr._gi + '.max_discount_amount']}}",
+                                                            "props": {
+                                                                "className": "ecommerce-form-error-xs ecommerce:block ecommerce:mt-1"
+                                                            },
+                                                            "text": "{{_local.errors?.['grade_rates.' + gr._gi + '.max_discount_amount']?.[0] ?? ''}}"
+                                                        }
+                                                    ]
+                                                },
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Td",
+                                                    "props": {
+                                                        "className": "ecommerce:px-3 ecommerce:py-2 ecommerce:text-right"
+                                                    },
+                                                    "children": [
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Button",
+                                                            "actions": [
+                                                                {
+                                                                    "comment": "줄 빼기 — 그 등급은 기본 세일가만 받는다",
+                                                                    "type": "click",
+                                                                    "handler": "setState",
+                                                                    "params": {
+                                                                        "target": "local",
+                                                                        "form.grade_rates": "{{(_local.form?.grade_rates ?? []).filter((g, i) => i !== gr._gi)}}",
+                                                                        "errors": "{{Object.keys(_local.errors ?? []).some(k => !k.startsWith('grade_rates.') && _local.errors[k]) ? Object.fromEntries(Object.keys(_local.errors).map(k => [k, k.startsWith('grade_rates.') ? null : _local.errors[k]])) : null}}",
+                                                                        "hasChanges": true
+                                                                    }
+                                                                }
+                                                            ],
+                                                            "props": {
+                                                                "type": "button",
+                                                                "aria-label": "{{$t('sirsoft-ecommerce.admin.time_sale.form.grade_rates.remove', { name: gr._name })}}",
+                                                                "title": "{{$t('sirsoft-ecommerce.admin.time_sale.form.grade_rates.remove', { name: gr._name })}}",
+                                                                "className": "ecommerce-btn ecommerce-btn-icon",
+                                                                "disabled": "{{_computed.isReadOnly}}"
+                                                            },
+                                                            "children": [
+                                                                {
+                                                                    "type": "basic",
+                                                                    "name": "Icon",
+                                                                    "props": {
+                                                                        "name": "xmark",
+                                                                        "className": "ecommerce:text-sm"
+                                                                    }
+                                                                }
+                                                            ]
+                                                        }
+                                                    ]
+                                                }
+                                            ]
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "id": "time_sale_grade_add_row",
+                    "type": "basic",
+                    "name": "Div",
+                    "if": "{{!_computed.isReadOnly}}",
+                    "props": {
+                        "className": "ecommerce:flex ecommerce:flex-wrap ecommerce:items-center ecommerce:gap-2"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Select",
+                            "actions": [
+                                {
+                                    "comment": "더할 등급 — 고르기만 하고 [등급 추가] 가 줄을 만든다",
+                                    "type": "change",
+                                    "handler": "setState",
+                                    "params": {
+                                        "target": "local",
+                                        "ui.gradeToAdd": "{{$event.target.value}}"
+                                    }
+                                }
+                            ],
+                            "props": {
+                                "autoBinding": false,
+                                "aria-label": "$t:sirsoft-ecommerce.admin.time_sale.form.grade_rates.select_grade",
+                                "className": "ecommerce:w-48",
+                                "value": "{{_local.ui?.gradeToAdd ?? ''}}",
+                                "options": "{{[{ value: '', label: $t('sirsoft-ecommerce.admin.time_sale.form.grade_rates.select_grade') }, ...((memberGrades?.data?.data ?? []).filter(g => !(_local.form?.grade_rates ?? []).some(r => Number(r.grade_id) === Number(g.id))).map(g => ({ value: String(g.id), label: g.localized_name || String(g.id) })))]}}"
+                            }
+                        },
+                        {
+                            "id": "time_sale_grade_add_button",
+                            "type": "basic",
+                            "name": "Button",
+                            "actions": [
+                                {
+                                    "comment": "등급 추가 — 정율 0 인 줄을 만들고 선택을 비운다(방식은 줄에서 바꾼다)",
+                                    "type": "click",
+                                    "handler": "setState",
+                                    "params": {
+                                        "target": "local",
+                                        "form.grade_rates": "{{[...(_local.form?.grade_rates ?? []), { grade_id: Number(_local.ui?.gradeToAdd), discount_type: 'rate', rate: 0, max_discount_amount: null }]}}",
+                                        "ui.gradeToAdd": "",
+                                        "hasChanges": true
+                                    }
+                                }
+                            ],
+                            "props": {
+                                "type": "button",
+                                "className": "ecommerce-btn ecommerce-btn-outline ecommerce-btn-sm",
+                                "disabled": "{{!_local.ui?.gradeToAdd || (_local.form?.grade_rates ?? []).length >= 20}}"
+                            },
+                            "text": "$t:sirsoft-ecommerce.admin.time_sale.form.grade_rates.add"
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "if": "{{memberGrades !== undefined && memberGrades?.data == null}}",
+                            "props": {
+                                "className": "ecommerce-text-tertiary ecommerce:block ecommerce:w-full"
+                            },
+                            "text": "$t:sirsoft-ecommerce.admin.time_sale.form.grade_rates.unavailable"
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

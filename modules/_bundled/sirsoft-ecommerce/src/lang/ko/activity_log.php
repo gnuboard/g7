@@ -255,6 +255,7 @@ return [
         'product_review_delete' => '상품 리뷰 삭제 (리뷰 ID: :review_id)',
 
         // 구매확인/부분취소 (per-item)
+        'order_option_auto_confirm' => '자동 구매확정 (옵션 ID: :option_id)',
         'order_option_confirm' => '구매확인 (옵션 ID: :option_id)',
         'order_option_partial_cancel' => '주문 옵션 부분 취소 (옵션 ID: :option_id)',
 
@@ -295,6 +296,7 @@ return [
         'mileage_earn_cancel' => '마일리지 적립 회수 (:amount)',
         'mileage_admin_earn' => '관리자 마일리지 지급 (:amount)',
         'mileage_signup_earn' => '가입 적립 마일리지 지급 (:amount)',
+        'mileage_grade_earn' => '등급 혜택 적립 마일리지 지급 (:amount)',
         'mileage_admin_deduct' => '관리자 마일리지 차감 (:amount)',
         'mileage_extend_expiry' => '마일리지 유효기간 연장 (:days일)',
         'mileage_adjust' => '마일리지 적립건 수정 (:amount)',
@@ -395,6 +397,7 @@ return [
         'first_purchase_trigger_status' => '첫구매 발급 시점',
         'notify_enabled' => '발급 알림 사용',
         'notify_marketing_only' => '광고성 안내',
+        'show_in_product_price' => '상품 화면 쿠폰 적용가에 반영',
         // 공통
         'is_active' => '활성 여부',
         'is_default' => '기본값',
@@ -499,6 +502,11 @@ return [
         'tracking_number' => '운송장번호',
         'quantity' => '수량',
         'cancelled_quantity' => '취소 수량',
+        'timesale_discount_amount' => '타임세일 할인 금액',
+        'exhibition_discount_amount' => '기획전 할인 금액',
+        'grade_discount_amount' => '등급 상시할인 금액',
+        'sale_discount_amount' => '판매가 할인 합계',
+        'subtotal_zero_rated_amount' => '영세 금액',
 
         // OrderAddress
         'recipient_name' => '수령인',

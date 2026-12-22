@@ -45,6 +45,8 @@ Authorization: Bearer {YOUR_TOKEN}
 
 **응답 필드** (`data` 내부)
 
+_단건 응답: `data` 객체의 필드._
+
 | 필드 | 타입 | 실측 예시값 | 용도/설명 |
 | --- | --- | --- | --- |
 | fields[] | array | — | 내 정보 수정과 보기 화면이 그릴 항목. 표시 순서대로 옵니다. 항목의 모양은 `GET /api/auth/register/fields` 와 같고 `locked_until` 이 더 있습니다. 아래는 이 화면에서 값이 달라지는 필드입니다 |
@@ -56,6 +58,7 @@ Authorization: Bearer {YOUR_TOKEN}
 | fields[].display_icon_class | string\|null | `ecommerce-flag ecommerce-flag-kr` | 확장이 선택지에 그림을 실은 항목에서 고른 선택지의 그림 클래스. 없으면 null |
 | fields[].files[] | array\|null | `[{"id":812,"name":"biz.pdf"}]` | 파일·이미지 항목에 올라가 있는 파일. 그 밖의 유형은 null |
 | fields[].file_rules | object\|null | `{"extensions":["pdf"],"max_count":1,"max_size_mb":10}` | 파일·이미지 항목의 업로드 제한. 그 밖의 유형은 null |
+| fields | array | `[{"key":"name","name":"name","type":"text","renderer":"bu…` | 본인 정보 화면이 그릴 항목 배열 (표시 순서). 원소 모양은 위 `fields[].*` 행 참고 |
 | fields_version | string | `55e0c42db93a` | 항목 정의 버전 |
 | pending_required_fields | array | `["job"]` | `context=required` 에서만. 비어 있는 필수 항목의 키. 이때 `display_name` 묶음은 오지 않는다 |
 | display_name.can_choose | boolean | `true` | 종류 선택 칸을 보일지 (권한이 있고 고를 종류가 둘 이상) |
@@ -74,6 +77,7 @@ Authorization: Bearer {YOUR_TOKEN}
 | display_name.options[].is_default | boolean | `false` | 회원 기본 종류인지 |
 | display_name.preview_is_sample | boolean | `false` | 미리보기를 표본 회원(홍길동, 길동이)으로 계산했는지 |
 | display_name.nickname_requirement | string | `chosen` | 표시 이름 설정이 닉네임에 거는 요구 (`all` 전원 필수, `chosen` 닉네임 종류로 보이는 회원만 필수, `none`) |
+| display_name | object | `{"can_choose":false,"value":null,"value_unavailable":fals…` | 표시 이름 종류 선택 묶음. 하위 키는 위 `display_name.*` 행 참고. `context=required` 에서는 오지 않는다 |
 
 **응답 예시**
 
@@ -168,6 +172,8 @@ Authorization: Bearer {YOUR_TOKEN}
 | key | path | string | 예 | 항목 키 | 파일·이미지 항목의 키 |
 | file | body (multipart) | file | 예 | 항목이 정한 확장자와 크기 | 올릴 파일 1개 |
 
+> 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`core.user.field_file_upload_validation_rules`).
+
 **요청 예시**
 
 ```http
@@ -251,6 +257,8 @@ Content-Type: application/pdf
 | --- | --- | --- | --- | --- | --- |
 | key | path | string | 예 | 항목 키 | 파일·이미지 항목의 키 |
 | attachment_id | body | integer | 예 | 1 이상 | 지울 첨부파일 ID |
+
+> 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`core.user.field_file_delete_validation_rules`).
 
 **요청 예시**
 

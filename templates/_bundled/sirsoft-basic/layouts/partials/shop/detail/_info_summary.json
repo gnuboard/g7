@@ -55,10 +55,14 @@
                     ]
                 },
                 {
+                    "comment": "판매가 할인(타임세일·기획전·등급)·카운트다운·등급 전용 안내 — 할인이 있으면 아래 종전 가격 줄 대신 이 블록이 가격을 그린다",
+                    "partial": "partials/shop/detail/_sale_price.json"
+                },
+                {
                     "comment": "할인 전 금액 (취소선, 할인 있을 때)",
                     "type": "basic",
                     "name": "Div",
-                    "if": "{{product.data?.discount_rate > 0}}",
+                    "if": "{{_computed.listRate > 0 && !_computed.saleActive && !_computed.gradeHidden}}",
                     "props": {
                         "className": "mb-1"
                     },
@@ -77,7 +81,7 @@
                     "comment": "할인율 + 판매가 (할인 있을 때)",
                     "type": "basic",
                     "name": "Div",
-                    "if": "{{product.data?.discount_rate > 0}}",
+                    "if": "{{_computed.listRate > 0 && !_computed.saleActive && !_computed.gradeHidden}}",
                     "props": {
                         "className": "flex items-center gap-2"
                     },
@@ -88,7 +92,7 @@
                             "props": {
                                 "className": "text-lg font-bold text-red-600 dark:text-red-400"
                             },
-                            "text": "{{product.data?.discount_rate}}%"
+                            "text": "{{_computed.listRate}}%"
                         },
                         {
                             "type": "basic",
@@ -96,7 +100,7 @@
                             "props": {
                                 "className": "text-2xl font-bold text-gray-900 dark:text-white"
                             },
-                            "text": "{{product.data?.multi_currency_selling_price?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? product.data?.selling_price_formatted}}"
+                            "text": "{{_computed.regularPriceText}}"
                         }
                     ]
                 },
@@ -104,11 +108,15 @@
                     "comment": "판매가 (할인 없을 때)",
                     "type": "basic",
                     "name": "Div",
-                    "if": "{{!_computed.isPhoneInquiry && (!product.data?.discount_rate || product.data?.discount_rate <= 0)}}",
+                    "if": "{{!_computed.isPhoneInquiry && !_computed.saleActive && !_computed.gradeHidden && _computed.listRate <= 0}}",
                     "props": {
                         "className": "text-2xl font-bold text-gray-900 dark:text-white"
                     },
-                    "text": "{{product.data?.multi_currency_selling_price?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? product.data?.selling_price_formatted}}"
+                    "text": "{{_computed.regularPriceText}}"
+                },
+                {
+                    "comment": "쿠폰 적용가·적립 예정·결제수단별·수량별 금액",
+                    "partial": "partials/shop/detail/_benefit_price.json"
                 },
                 {
                     "comment": "면세·영세 상품 표시 — 모든 옵션이 같은 과세 종류일 때만 가격 옆에 보인다. 옵션마다 다르면 고른 항목에 보인다 (넓은 화면)",
@@ -144,7 +152,7 @@
                             "name": "Icon",
                             "props": {
                                 "name": "ticket",
-                                "className": "text-sm text-orange-600 dark:text-orange-400 flex-shrink-0"
+                                "className": "text-sm text-muted flex-shrink-0"
                             }
                         },
                         {
@@ -197,9 +205,27 @@
                                     "props": {
                                         "type": "button",
                                         "disabled": "{{dlCoupon.is_downloaded}}",
-                                        "className": "{{dlCoupon.is_downloaded ? 'flex-shrink-0 inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded-full border border-gray-200 dark:border-gray-700 bg-gray-100 dark:bg-gray-800 text-gray-400 dark:text-gray-500 cursor-not-allowed' : 'flex-shrink-0 inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded-full border border-orange-200 dark:border-orange-800 bg-orange-50 dark:bg-orange-900/20 text-orange-700 dark:text-orange-300 hover:bg-orange-100 dark:hover:bg-orange-900/30 transition-colors'}}"
+                                        "className": "{{dlCoupon.is_downloaded ? 'flex-shrink-0 inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded-full border border-gray-200 dark:border-gray-700 bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 cursor-not-allowed' : (dlCoupon.target_type === 'product_amount' ? 'flex-shrink-0 inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded-full border border-teal-200 dark:border-teal-800 bg-teal-50 dark:bg-teal-900/20 text-teal-700 dark:text-teal-300 hover:bg-teal-100 dark:hover:bg-teal-900/30 transition-colors' : (dlCoupon.target_type === 'shipping_fee' ? 'flex-shrink-0 inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded-full border border-orange-200 dark:border-orange-800 bg-orange-50 dark:bg-orange-900/20 text-orange-700 dark:text-orange-300 hover:bg-orange-100 dark:hover:bg-orange-900/30 transition-colors' : 'flex-shrink-0 inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded-full border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 transition-colors'))}}"
                                     },
                                     "children": [
+                                        {
+                                            "comment": "혜택 종류 — 쿠폰존 카드 머리와 같은 색·아이콘",
+                                            "type": "basic",
+                                            "name": "Icon",
+                                            "props": {
+                                                "name": "{{dlCoupon.target_type === 'product_amount' ? 'tag' : (dlCoupon.target_type === 'shipping_fee' ? 'truck' : 'receipt')}}",
+                                                "size": "xs"
+                                            }
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "if": "{{!!dlCoupon.target_type_short_label}}",
+                                            "props": {
+                                                "className": "whitespace-nowrap"
+                                            },
+                                            "text": "{{dlCoupon.target_type_short_label}}"
+                                        },
                                         {
                                             "type": "basic",
                                             "name": "Span",

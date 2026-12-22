@@ -13,9 +13,11 @@ use Modules\Sirsoft\Ecommerce\Enums\CouponIssueCondition;
 use Modules\Sirsoft\Ecommerce\Enums\CouponIssueMethod;
 use Modules\Sirsoft\Ecommerce\Enums\ExhibitionAfterEnd;
 use Modules\Sirsoft\Ecommerce\Enums\ExhibitionSectionType;
+use Modules\Sirsoft\Ecommerce\Http\Requests\Concerns\NormalizesUnlimitedDiscountCap;
 use Modules\Sirsoft\Ecommerce\Models\Coupon;
 use Modules\Sirsoft\Ecommerce\Models\Exhibition;
 use Modules\Sirsoft\Ecommerce\Models\ExhibitionCategory;
+use Modules\Sirsoft\Ecommerce\Models\MemberGrade;
 use Modules\Sirsoft\Ecommerce\Models\Product;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ExhibitionImageRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ExhibitionSectionRepositoryInterface;
@@ -34,6 +36,8 @@ use Modules\Sirsoft\Ecommerce\Services\Exhibition\ExhibitionContentCompiler;
  */
 class StoreExhibitionRequest extends FormRequest
 {
+    use NormalizesUnlimitedDiscountCap;
+
     /** 탭 상한 */
     public const MAX_TABS = 20;
 
@@ -74,6 +78,12 @@ class StoreExhibitionRequest extends FormRequest
         }
         if (is_string($this->input('slug'))) {
             $merge['slug'] = strtolower(trim($this->input('slug')));
+        }
+        // 최대 할인액 0 은 빈칸(무제한)으로 저장한다
+        foreach (['discount', 'sections'] as $key) {
+            if (is_array($this->input($key))) {
+                $merge[$key] = $this->withUnlimitedCaps($this->input($key));
+            }
         }
         $this->merge($merge);
     }
@@ -119,6 +129,34 @@ class StoreExhibitionRequest extends FormRequest
             'sections.*.link_url' => ['nullable', 'string', 'max:2048', new SafeLinkUrl],
             'sections.*.link_new_window' => ['nullable', 'boolean'],
         ];
+
+        // 기획전 할인 — 기획전 기본(discount)과 묶음 덮어쓰기(sections.*.discount)가 같은 모양
+        $amountMax = (float) config('sirsoft-ecommerce.limits.amount_max', 999999999);
+        foreach (['discount', 'sections.*.discount'] as $prefix) {
+            $rules += [
+                $prefix => ['nullable', 'array'],
+                $prefix.'.override' => ['nullable', 'boolean'],
+                $prefix.'.is_active' => ['nullable', 'boolean'],
+                $prefix.'.rates' => ['nullable', 'array', 'max:20'],
+                $prefix.'.rates.*.grade_id' => ['nullable', 'integer', Rule::exists(MemberGrade::class, 'id')],
+                // 줄마다 율(rate, %)·1개당 정액(amount)을 섞는다. 최대 할인액은 줄마다 상한(비우면 무제한) — 정액 할인 추가
+                $prefix.'.rates.*.discount_type' => ['nullable', 'string', Rule::in(['rate', 'fixed'])],
+                $prefix.'.rates.*.rate' => ['nullable', 'numeric', 'min:0', 'max:100'],
+                $prefix.'.rates.*.amount' => ['nullable', 'numeric', 'min:0', 'max:'.$amountMax],
+                $prefix.'.rates.*.max_discount_amount' => ['nullable', 'numeric', 'min:0', 'max:'.$amountMax],
+                $prefix.'.period_mode' => ['nullable', 'string', Rule::in(['follow', 'custom'])],
+                $prefix.'.starts_at' => ['nullable', 'date', 'required_if:'.$prefix.'.period_mode,custom'],
+                $prefix.'.ends_at' => ['nullable', 'date', 'required_if:'.$prefix.'.period_mode,custom', 'after:'.$prefix.'.starts_at'],
+                $prefix.'.exclusive' => ['nullable', 'boolean'],
+                $prefix.'.coupon_blocked' => ['nullable', 'boolean'],
+                $prefix.'.rounding' => ['nullable', 'array'],
+                // 끝자리는 통화별 {통화: {unit, method}} (D35 — 엔진이 기준통화 항목을 읽는다)
+                $prefix.'.rounding.*.unit' => ['nullable', 'string', 'max:10'],
+                $prefix.'.rounding.*.method' => ['nullable', 'string', Rule::in(['floor', 'round', 'ceil'])],
+            ];
+            // 공통 조건 — ID 존재·범위·형식
+            $rules += \Modules\Sirsoft\Ecommerce\Rules\DiscountConditionRules::rules($prefix.'.conditions');
+        }
 
         // 훅 이름은 조립하지 않고 통째로 적는다 — 공개 훅 목록이 이름을 그대로 찾는다
         if ($this->currentExhibitionId() === null) {
@@ -293,7 +331,33 @@ class StoreExhibitionRequest extends FormRequest
             'tabs.*.name' => __('sirsoft-ecommerce::validation.exhibition.attributes.tab_name'),
             'sections.*.title' => __('sirsoft-ecommerce::validation.exhibition.attributes.section_title'),
             'sections.*.link_url' => __('sirsoft-ecommerce::validation.exhibition.attributes.link_url'),
-        ];
+        ]
+            + $this->discountRateAttributes($a)
+            + \Modules\Sirsoft\Ecommerce\Rules\DiscountConditionRules::attributes('discount.conditions')
+            + \Modules\Sirsoft\Ecommerce\Rules\DiscountConditionRules::attributes('sections.*.discount.conditions');
+    }
+
+    /**
+     * 기획전 할인 표(기본·묶음 덮어쓰기)의 필드 이름을 반환합니다.
+     *
+     * @param  \Closure(string): string  $a  필드 이름 번역기
+     * @return array<string, string> 필드 경로 → 이름
+     */
+    private function discountRateAttributes(\Closure $a): array
+    {
+        $attributes = [];
+        foreach (['discount', 'sections.*.discount'] as $prefix) {
+            $attributes += [
+                $prefix.'.rates' => $a('discount_rates'),
+                $prefix.'.rates.*.grade_id' => $a('discount_grade'),
+                $prefix.'.rates.*.discount_type' => $a('discount_type'),
+                $prefix.'.rates.*.rate' => $a('discount_rate'),
+                $prefix.'.rates.*.amount' => $a('discount_amount'),
+                $prefix.'.rates.*.max_discount_amount' => $a('max_discount_amount'),
+            ];
+        }
+
+        return $attributes;
     }
 
     /**

@@ -51,7 +51,7 @@
 
 **훅**: 업로드 1건마다 코어 공용 훅 `core.content_media.before_upload`·`filter_upload_file`·`after_upload` 가 발화한다(문맥 `ContentMediaContext` — `extension = sirsoft-ecommerce`, `document_type = product|common_info`). 이 모듈의 다른 첨부 훅은 발화하지 않는다.
 
-- 상태: `201` · `403` 소유 종류 권한 없음 · `422` 정책 밖 파일·임시 키 없음·같은 임시 키 업로드가 문서당 최대 × 2 초과(`errors.code = content_media_limit_exceeded`)
+- 상태: `201` · `403` 소유 종류 권한 없음(`auth.scope_denied`) · `422` 정책 밖 파일·임시 키 없음·같은 임시 키 업로드가 문서당 최대 × 2 초과(`errors.code = content_media_limit_exceeded`) · `500` 저장 실패(`messages.content_media.upload_failed` — 「본문 미디어를 올리지 못했습니다.」, `errors` 에 예외 메시지 문자열)
 <!-- @generated:end -->
 
 ---
@@ -68,7 +68,7 @@
 
 **응답**: 파일 본문. 래스터 이미지는 inline, 동영상·오디오는 정책·코어 후보가 켜졌을 때 inline + `media-src 'self'` CSP, 그 밖에는 다운로드. `nosniff`·`Accept-Ranges: bytes`. `Cache-Control` 은 서명 없이 아무나 볼 수 있는 행(전시 중 상품·공통 정보)만 `public, max-age=300`, 미공개 상품(서명 주소·관리자 열람 포함)·임시 행은 `private, max-age=300`.
 
-- 상태: `200`·`206` · `403` · `404` · `416`
+- 상태: `200`·`206` · `403`(서빙 게이트를 통과하지 못함 — `auth.scope_denied`) · `404` · `416`
 <!-- @generated:end -->
 
 **썸네일 (코어 7.2.0+)**: 래스터 이미지 주소에 아래 쿼리를 붙이면 위 게이트를 지난 뒤 환경설정 > 업로드 「썸네일 규격」 크기로 줄인 이미지를 냅니다. 둘 다 없으면 원본입니다. 동영상, 오디오와 `Range` 요청은 썸네일로 바꾸지 않습니다. 본문 미디어는 상품 전시가 중단될 수 있어 썸네일을 전시 중 상품과 공통 정보에서도 항상 `Cache-Control: private` 로 내고, 게이트에 막히는 요청은 규격을 붙여도 원본과 같은 403 입니다.

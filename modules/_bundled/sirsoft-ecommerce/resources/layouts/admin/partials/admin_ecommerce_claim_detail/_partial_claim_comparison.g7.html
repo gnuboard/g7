@@ -72,7 +72,10 @@
       <!-- row_product_coupon — total_product_coupon_discount_amount -->
       <div class="ecommerce:grid ecommerce:grid-cols-3 ecommerce:gap-x-3 ecommerce:gap-y-1 ecommerce:py-0.5" data-row="total_product_coupon_discount_amount">
         <responsive on="portable" class="ecommerce:flex ecommerce:flex-wrap ecommerce:items-baseline ecommerce:justify-between ecommerce:gap-x-2 ecommerce:py-1" data-row="total_product_coupon_discount_amount"/>
-        <span class="ecommerce:text-sm ecommerce-text-secondary ecommerce:break-keep">$t:sirsoft-ecommerce.admin.claim.detail.comparison.row_product_coupon</span>
+        <span class="ecommerce:flex ecommerce:min-w-0 ecommerce:items-center ecommerce:gap-1 ecommerce:text-sm ecommerce-text-secondary ecommerce:break-keep">
+          <icon name="tag" class="ecommerce:shrink-0 ecommerce:text-xs ecommerce:text-teal-600 ecommerce:dark:text-teal-400"/>
+          <span>$t:sirsoft-ecommerce.admin.claim.detail.comparison.row_product_coupon</span>
+        </span>
         <div class="ecommerce:text-right">
           <span class="ecommerce:text-sm ecommerce:text-gray-900 ecommerce:dark:text-gray-100">{{(claim?.data?.claim?.calculation_comparison?.original?.total_product_coupon_discount_amount ?? 0) > 0 ? '-' : ''}}{{claim?.data?.claim?.calculation_comparison?.original?.formatted?.total_product_coupon_discount_amount ?? ''}}</span>
         </div>
@@ -87,7 +90,10 @@
       <!-- row_order_coupon — total_order_coupon_discount_amount -->
       <div class="ecommerce:grid ecommerce:grid-cols-3 ecommerce:gap-x-3 ecommerce:gap-y-1 ecommerce:py-0.5" data-row="total_order_coupon_discount_amount">
         <responsive on="portable" class="ecommerce:flex ecommerce:flex-wrap ecommerce:items-baseline ecommerce:justify-between ecommerce:gap-x-2 ecommerce:py-1" data-row="total_order_coupon_discount_amount"/>
-        <span class="ecommerce:text-sm ecommerce-text-secondary ecommerce:break-keep">$t:sirsoft-ecommerce.admin.claim.detail.comparison.row_order_coupon</span>
+        <span class="ecommerce:flex ecommerce:min-w-0 ecommerce:items-center ecommerce:gap-1 ecommerce:text-sm ecommerce-text-secondary ecommerce:break-keep">
+          <icon name="receipt" class="ecommerce:shrink-0 ecommerce:text-xs ecommerce:text-blue-600 ecommerce:dark:text-blue-400"/>
+          <span>$t:sirsoft-ecommerce.admin.claim.detail.comparison.row_order_coupon</span>
+        </span>
         <div class="ecommerce:text-right">
           <span class="ecommerce:text-sm ecommerce:text-gray-900 ecommerce:dark:text-gray-100">{{(claim?.data?.claim?.calculation_comparison?.original?.total_order_coupon_discount_amount ?? 0) > 0 ? '-' : ''}}{{claim?.data?.claim?.calculation_comparison?.original?.formatted?.total_order_coupon_discount_amount ?? ''}}</span>
         </div>
@@ -117,7 +123,10 @@
       <!-- row_shipping_coupon — shipping_discount_amount -->
       <div class="ecommerce:grid ecommerce:grid-cols-3 ecommerce:gap-x-3 ecommerce:gap-y-1 ecommerce:py-0.5" data-row="shipping_discount_amount">
         <responsive on="portable" class="ecommerce:flex ecommerce:flex-wrap ecommerce:items-baseline ecommerce:justify-between ecommerce:gap-x-2 ecommerce:py-1" data-row="shipping_discount_amount"/>
-        <span class="ecommerce:text-sm ecommerce-text-secondary ecommerce:break-keep">$t:sirsoft-ecommerce.admin.claim.detail.comparison.row_shipping_coupon</span>
+        <span class="ecommerce:flex ecommerce:min-w-0 ecommerce:items-center ecommerce:gap-1 ecommerce:text-sm ecommerce-text-secondary ecommerce:break-keep">
+          <icon name="truck" class="ecommerce:shrink-0 ecommerce:text-xs ecommerce:text-orange-600 ecommerce:dark:text-orange-400"/>
+          <span>$t:sirsoft-ecommerce.admin.claim.detail.comparison.row_shipping_coupon</span>
+        </span>
         <div class="ecommerce:text-right">
           <span class="ecommerce:text-sm ecommerce:text-gray-900 ecommerce:dark:text-gray-100">{{(claim?.data?.claim?.calculation_comparison?.original?.shipping_discount_amount ?? 0) > 0 ? '-' : ''}}{{claim?.data?.claim?.calculation_comparison?.original?.formatted?.shipping_discount_amount ?? ''}}</span>
         </div>

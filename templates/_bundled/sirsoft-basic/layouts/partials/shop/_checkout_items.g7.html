@@ -35,6 +35,8 @@
             </a>
             <!-- 배송 불가 표시 (선택 배송국가로 배송 불가 — D1 layer 2) -->
             <p data-if="{{item.is_shippable_to_selected_country === false}}" class="text-sm font-medium text-red-600 dark:text-red-400 mt-1">$t:shop.shippability.not_shippable</p>
+            <!-- 한정 수량 타임세일 남은 수량 (4-F S14) — 이 줄에 그 세일 할인이 들어갔을 때만 서버가 수를 싣는다 -->
+            <p data-if="{{item.time_sale_remaining !== null &amp;&amp; item.time_sale_remaining !== undefined}}" data-testid="checkout-item-timesale-remaining" class="text-xs font-medium text-red-600 dark:text-red-400 mt-1">$t:shop.sale.timesale_remaining|count={{Number(item.time_sale_remaining).toLocaleString()}}</p>
             <!-- 상품 옵션 값 (옵션이 있을 때만 표시) -->
             <p data-if="{{item.product_option &amp;&amp; Object.keys(item.product_option.option_values_localized ?? {}).length > 0}}" class="text-sm text-muted mt-1">
               <responsive on="portable" class="text-xs text-muted mt-0.5"/>
@@ -85,19 +87,29 @@
               <!-- 재고부족 표시 (판매중이지만 재고 부족) -->
               <span data-if="{{item.product.sales_status === 'on_sale' &amp;&amp; item.quantity > (item.product_option?.stock_quantity ?? 0)}}" class="text-sm font-medium text-red-600 dark:text-red-400">$t:shop.cart.insufficient_stock</span>
             </div>
+            <!-- 판매가 할인 — 이 상품에 붙은 타임세일·기획전·등급 할인(이름·등급 이름·선택 통화 금액) -->
+            <div data-if="{{(item.sale_discounts ?? []).length > 0}}" data-ref="checkout_item_sale_discount_{{item.product_option_id}}" class="mt-1 space-y-0.5">
+              <p data-each="saleLine in {{item.sale_discounts ?? []}}" class="flex items-start gap-1 text-xs text-red-600 dark:text-red-400">
+                <span class="inline-flex h-5 shrink-0 items-center">
+                  <icon name="tag" size="xs"/>
+                </span>
+                <grade-emblem data-type="composite" data-if="{{!!saleLine.grade_badge}}" name="{{saleLine.grade_badge?.name}}" color="{{saleLine.grade_badge?.badge_color}}" iconSpec="{{saleLine.grade_badge?.badge_icon_spec}}" size="xs" class="shrink-0"/>
+                <span class="min-w-0 leading-5 break-keep wrap-anywhere">{{(saleLine.kind === 'timesale' ? (saleLine.badge_text || $t('shop.sale.badge_timesale')) : saleLine.kind === 'exhibition' ? $t('shop.sale.summary_exhibition') : (saleLine.grade_label ? $t('shop.sale.summary_grade_named', { grade: saleLine.grade_label }) : $t('shop.sale.summary_grade'))) + (saleLine.label ? ' · ' + saleLine.label : '') + (saleLine.kind !== 'grade' &amp;&amp; saleLine.grade_label ? ' (' + $t('shop.sale.line_grade', { grade: saleLine.grade_label }) + ')' : '')}} -{{saleLine.multi_currency_amount?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? saleLine.amount_formatted ?? ''}}</span>
+              </p>
+            </div>
             <!-- 적용된 상품 쿠폰 상세 목록 -->
             <div data-if="{{(item.product_coupon_discount_amount ?? 0) > 0}}" class="mt-1 space-y-0.5">
-              <div data-each="appliedCoupon in {{(checkoutData.data.calculation?.promotions?.product_promotions?.coupons ?? []).filter(c => (c.applied_items ?? []).some(ai => ai.product_option_id === item.product_option_id))}}" class="flex items-center gap-1">
-                <icon name="ticket" size="xs" class="text-red-500 dark:text-red-400"/>
-                <span class="text-xs text-red-600 dark:text-red-400">{{appliedCoupon.name}} -{{appliedCoupon.applied_items?.find(ai => ai.product_option_id === item.product_option_id)?.discount_amount_formatted ?? ''}}</span>
+              <div data-each="appliedCoupon in {{(checkoutData.data.calculation?.promotions?.product_promotions?.coupons ?? []).filter(c => (c.applied_items ?? []).some(ai => ai.product_option_id === item.product_option_id))}}" class="flex items-baseline gap-1 text-xs">
+                <icon name="tag" class="shrink-0 text-xs text-teal-600 dark:text-teal-400"/>
+                <span class="min-w-0 wrap-anywhere text-red-600 dark:text-red-400">{{appliedCoupon.name}} -{{appliedCoupon.applied_items?.find(ai => ai.product_option_id === item.product_option_id)?.discount_amount_formatted ?? ''}}</span>
               </div>
             </div>
             <!-- 상품별 쿠폰 선택 영역 (회원만) -->
             <div data-if="{{_global.currentUser?.uuid}}" class="mt-2 flex flex-wrap gap-2">
               <responsive on="portable" class="mt-1.5 flex flex-col gap-1.5"/>
               <!-- 상품 쿠폰 1 -->
-              <select name="item_coupon_1" aria-label="$t:common.row_cell|row={{item.product.name ?? ''}}|column={{$t('shop.checkout.product_coupon_1')}}" value="{{_local.checkout?.item_coupons?.[item.product_option_id]?.[0] ?? ''}}" class="w-48 px-2 py-1 text-xs border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-1 focus:ring-blue-500" options="{{[{ value: '', label: (item.available_coupons ?? []).length > 0 ? '$t:shop.checkout.product_coupon_1' : '$t:shop.checkout.coupon_no_available' }].concat((item.available_coupons ?? []).map(pc => ({ value: String(pc.id), label: (item.disabled_coupon_ids ?? []).includes(pc.id) ? '[' + pc.target_type_short_label + '] ' + pc.localized_name + ' (' + '$t:shop.checkout.coupon_already_used' + ')' : '[' + pc.target_type_short_label + '] ' + pc.localized_name + ' (' + (pc.multi_currency_benefit_formatted?.[_global.preferredCurrency ?? _global.defaultCurrency] ?? pc.benefit_formatted) + ')', disabled: _local.checkout?.item_coupons?.[item.product_option_id]?.[1] == pc.id || (item.disabled_coupon_ids ?? []).includes(pc.id) })))}}">
-                <responsive on="portable" class-merge="w-full py-1.5"/>
+              <select name="item_coupon_1" aria-label="$t:common.row_cell|row={{item.product.name ?? ''}}|column={{$t('shop.checkout.product_coupon_1')}}" value="{{_local.checkout?.item_coupons?.[item.product_option_id]?.[0] ?? ''}}" class="w-full max-w-sm px-2 py-1 text-xs border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-1 focus:ring-blue-500" options="{{[{ value: '', label: (item.available_coupons ?? []).length > 0 ? '$t:shop.checkout.product_coupon_1' : '$t:shop.checkout.coupon_no_available' }].concat((item.available_coupons ?? []).map(pc => ({ value: String(pc.id), label: (item.disabled_coupon_ids ?? []).includes(pc.id) ? '[' + pc.target_type_short_label + '] ' + pc.localized_name + ' (' + '$t:shop.checkout.coupon_already_used' + ')' : '[' + pc.target_type_short_label + '] ' + pc.localized_name + ' (' + (pc.multi_currency_benefit_formatted?.[_global.preferredCurrency ?? _global.defaultCurrency] ?? pc.benefit_formatted) + ')', disabled: _local.checkout?.item_coupons?.[item.product_option_id]?.[1] == pc.id || (item.disabled_coupon_ids ?? []).includes(pc.id) })))}}">
+                <responsive on="portable" class-merge="max-w-full py-1.5"/>
                 <on type="change">
                   <set-state target="local" checkout="{{Object.assign({}, _local.checkout, { item_coupons: Object.assign({}, _local.checkout?.item_coupons ?? {}, { [item.product_option_id]: [$event.target.value || null, (_local.checkout?.item_coupons?.[item.product_option_id]?.[1] ?? null)].filter(Boolean) }) })}}"/>
                   <api-call target="/api/modules/sirsoft-ecommerce/checkout" auth_mode="optional" method="PUT" body="{{_local.checkout}}">
@@ -120,8 +132,8 @@
                 </on>
               </select>
               <!-- 상품 쿠폰 2 (첫 번째 쿠폰 선택 시에만 표시) -->
-              <select data-if="{{_local.checkout?.item_coupons?.[item.product_option_id]?.[0]}}" name="item_coupon_2" aria-label="$t:common.row_cell|row={{item.product.name ?? ''}}|column={{$t('shop.checkout.product_coupon_2')}}" value="{{_local.checkout?.item_coupons?.[item.product_option_id]?.[1] ?? ''}}" class="w-48 px-2 py-1 text-xs border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-1 focus:ring-blue-500" options="{{[{ value: '', label: (item.available_coupons ?? []).length > 0 ? '$t:shop.checkout.product_coupon_2' : '$t:shop.checkout.coupon_no_available' }].concat((item.available_coupons ?? []).map(pc => ({ value: String(pc.id), label: (item.disabled_coupon_ids ?? []).includes(pc.id) ? '[' + pc.target_type_short_label + '] ' + pc.localized_name + ' (' + '$t:shop.checkout.coupon_already_used' + ')' : '[' + pc.target_type_short_label + '] ' + pc.localized_name + ' (' + (pc.multi_currency_benefit_formatted?.[_global.preferredCurrency ?? _global.defaultCurrency] ?? pc.benefit_formatted) + ')', disabled: _local.checkout?.item_coupons?.[item.product_option_id]?.[0] == pc.id || (item.disabled_coupon_ids ?? []).includes(pc.id) })))}}">
-                <responsive on="portable" class-merge="w-full py-1.5"/>
+              <select data-if="{{_local.checkout?.item_coupons?.[item.product_option_id]?.[0]}}" name="item_coupon_2" aria-label="$t:common.row_cell|row={{item.product.name ?? ''}}|column={{$t('shop.checkout.product_coupon_2')}}" value="{{_local.checkout?.item_coupons?.[item.product_option_id]?.[1] ?? ''}}" class="w-full max-w-sm px-2 py-1 text-xs border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-1 focus:ring-blue-500" options="{{[{ value: '', label: (item.available_coupons ?? []).length > 0 ? '$t:shop.checkout.product_coupon_2' : '$t:shop.checkout.coupon_no_available' }].concat((item.available_coupons ?? []).map(pc => ({ value: String(pc.id), label: (item.disabled_coupon_ids ?? []).includes(pc.id) ? '[' + pc.target_type_short_label + '] ' + pc.localized_name + ' (' + '$t:shop.checkout.coupon_already_used' + ')' : '[' + pc.target_type_short_label + '] ' + pc.localized_name + ' (' + (pc.multi_currency_benefit_formatted?.[_global.preferredCurrency ?? _global.defaultCurrency] ?? pc.benefit_formatted) + ')', disabled: _local.checkout?.item_coupons?.[item.product_option_id]?.[0] == pc.id || (item.disabled_coupon_ids ?? []).includes(pc.id) })))}}">
+                <responsive on="portable" class-merge="max-w-full py-1.5"/>
                 <on type="change">
                   <set-state target="local" checkout="{{Object.assign({}, _local.checkout, { item_coupons: Object.assign({}, _local.checkout?.item_coupons ?? {}, { [item.product_option_id]: [(_local.checkout?.item_coupons?.[item.product_option_id]?.[0] ?? null), $event.target.value || null].filter(Boolean) }) })}}"/>
                   <api-call target="/api/modules/sirsoft-ecommerce/checkout" auth_mode="optional" method="PUT" body="{{_local.checkout}}">
@@ -151,17 +163,17 @@
             <!-- 상품 금액 라벨 -->
             <span class="text-xs text-muted">$t:shop.cart.subtotal</span>
             <!-- 원 판매금액 (할인 없을 때) - 주 통화 -->
-            <div data-if="{{(item.product_coupon_discount_amount ?? 0) === 0}}" class="font-bold text-gray-900 dark:text-white">{{item.multi_currency_subtotal?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? item.subtotal_formatted ?? '-'}}</div>
+            <div data-if="{{((item.product_coupon_discount_amount ?? 0) + (item.sale_discount_amount ?? 0)) === 0}}" class="font-bold text-gray-900 dark:text-white">{{item.multi_currency_subtotal?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? item.subtotal_formatted ?? '-'}}</div>
             <!-- 원 판매금액 (할인 있을 때 취소선) - 주 통화 -->
-            <div data-if="{{(item.product_coupon_discount_amount ?? 0) > 0}}" class="text-sm text-muted line-through">{{item.multi_currency_subtotal?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? item.subtotal_formatted ?? '-'}}</div>
+            <div data-if="{{((item.product_coupon_discount_amount ?? 0) + (item.sale_discount_amount ?? 0)) > 0}}" class="text-sm text-muted line-through">{{item.multi_currency_subtotal?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? item.subtotal_formatted ?? '-'}}</div>
             <!-- 할인 후 금액 - 주 통화 -->
-            <div data-if="{{(item.product_coupon_discount_amount ?? 0) > 0}}" class="font-bold text-red-600 dark:text-red-400">{{item.multi_currency_final_amount?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? item.final_amount_formatted}}</div>
+            <div data-if="{{((item.product_coupon_discount_amount ?? 0) + (item.sale_discount_amount ?? 0)) > 0}}" class="font-bold text-red-600 dark:text-red-400">{{item.multi_currency_final_amount?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? item.final_amount_formatted}}</div>
             <!-- 원 판매금액 - 보조 통화들 (할인 없을 때) -->
-            <div data-if="{{(item.product_coupon_discount_amount ?? 0) === 0}}" data-each="subtotalCurrency in {{Object.entries(item.multi_currency_subtotal ?? {}).filter(([code]) => code !== (_global.preferredCurrency ?? _global.defaultCurrency))}}" class="flex flex-wrap gap-x-2 justify-end">
+            <div data-if="{{((item.product_coupon_discount_amount ?? 0) + (item.sale_discount_amount ?? 0)) === 0}}" data-each="subtotalCurrency in {{Object.entries(item.multi_currency_subtotal ?? {}).filter(([code]) => code !== (_global.preferredCurrency ?? _global.defaultCurrency))}}" class="flex flex-wrap gap-x-2 justify-end">
               <span class="text-xs text-muted">{{subtotalCurrency[1]?.formatted}}</span>
             </div>
             <!-- 할인 후 금액 - 보조 통화들 -->
-            <div data-if="{{(item.product_coupon_discount_amount ?? 0) > 0}}" data-each="finalCurrency in {{Object.entries(item.multi_currency_final_amount ?? {}).filter(([code]) => code !== (_global.preferredCurrency ?? _global.defaultCurrency))}}" class="flex flex-wrap gap-x-2 justify-end">
+            <div data-if="{{((item.product_coupon_discount_amount ?? 0) + (item.sale_discount_amount ?? 0)) > 0}}" data-each="finalCurrency in {{Object.entries(item.multi_currency_final_amount ?? {}).filter(([code]) => code !== (_global.preferredCurrency ?? _global.defaultCurrency))}}" class="flex flex-wrap gap-x-2 justify-end">
               <span class="text-xs text-red-600 dark:text-red-400">{{finalCurrency[1]?.formatted}}</span>
             </div>
           </div>

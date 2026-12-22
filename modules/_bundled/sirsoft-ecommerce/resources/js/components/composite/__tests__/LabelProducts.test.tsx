@@ -95,3 +95,15 @@ describe('LabelProducts(모듈 기본 판본)', () => {
         expect([root.id, root.className, root.style.width, root.getAttribute('data-editor-path')]).toEqual(['w1', 'mt-4', '50%', '1.2']);
     });
 });
+
+describe('판매가 할인', () => {
+    // @scenario case=sale_price
+    // @effects widget_shows_sale_price
+    it('할인 중이면 할인 후 가격과 판매가 취소선, 아니면 판매가만 보인다', () => {
+        const base = { selling_price: 10000, selling_price_formatted: '10,000원', labels: [] };
+        draw({ products: [{ ...base, id: 1, name: '세일', sale_price: 8000, sale_price_formatted: '8,000원' }, { ...base, id: 2, name: '일반', selling_price: 7000, selling_price_formatted: '7,000원', sale_price: 7000, sale_price_formatted: '7,000원' }] as never });
+        expect(screen.getByText('8,000원').className).not.toContain('line-through');
+        expect(screen.getByText('10,000원').className).toContain('line-through');
+        expect(screen.getAllByText('7,000원')).toHaveLength(1);
+    });
+});

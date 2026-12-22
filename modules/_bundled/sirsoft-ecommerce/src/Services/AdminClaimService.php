@@ -969,7 +969,7 @@ class AdminClaimService
         // 그 돈은 어디에도 청구되지 않는다. 차감 방식·청구 0원은 대상이 아니다. 승인 게이트
         // (`divertApprovalToPayment()`)와 같은 층·같은 판정이다 — 운영자 지시의 입구에서 막는다.
         if ($claim->requiresAdditionalPayment() && $this->paymentService->outstandingAmount($claim) > 0) {
-            throw OrderClaimException::paymentOutstanding();
+            throw OrderClaimException::completionPaymentOutstanding();
         }
 
         return $claim instanceof OrderExchange
@@ -1439,6 +1439,17 @@ class AdminClaimService
             }
 
             $claim->loadMissing('order');
+
+            // 완료 실행(`complete()`)과 같은 미수납 가드 — 받아야 할 청구액이 남은 건은 실행이 거절되므로
+            // 미리보기도 완료 가능으로 예고하지 않고 건너뛴 건으로 돌린다(같은 거절 문구).
+            if ($claim->requiresAdditionalPayment() && $this->paymentService->outstandingAmount($claim) > 0) {
+                $skipped[] = [
+                    'id' => $id,
+                    'message' => __('sirsoft-ecommerce::exceptions.claim_completion_payment_outstanding'),
+                ];
+
+                continue;
+            }
 
             // 표기 통화는 거래 시점에 동결된 값이다 — 신청서 자신의 통화(교환·반품 컬럼)를
             // 우선하고, 없으면 주문 스냅샷의 기준 통화로 폴백한다. 자릿수·절사 규칙도

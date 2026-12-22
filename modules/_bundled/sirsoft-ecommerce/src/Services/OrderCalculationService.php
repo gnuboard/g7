@@ -2,8 +2,12 @@
 
 namespace Modules\Sirsoft\Ecommerce\Services;
 
+use App\Contracts\Repositories\FieldValueRepositoryInterface;
 use App\Extension\HookManager;
+use App\Helpers\TimezoneHelper;
+use App\Models\FieldValue;
 use App\Support\OutboundUrlValidator;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -22,7 +26,6 @@ use Modules\Sirsoft\Ecommerce\DTO\SnapshotProductOption;
 use Modules\Sirsoft\Ecommerce\DTO\Summary;
 use Modules\Sirsoft\Ecommerce\DTO\ValidationError;
 use Modules\Sirsoft\Ecommerce\Enums\ChargePolicyEnum;
-use Modules\Sirsoft\Ecommerce\Enums\CouponDiscountType;
 use Modules\Sirsoft\Ecommerce\Enums\CouponTargetScope;
 use Modules\Sirsoft\Ecommerce\Enums\CouponTargetType;
 use Modules\Sirsoft\Ecommerce\Enums\ProductTaxStatus;
@@ -38,8 +41,15 @@ use Modules\Sirsoft\Ecommerce\Repositories\Contracts\CouponIssueRepositoryInterf
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ProductAdditionalOptionValueRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ProductOptionRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ShippingPolicyRepositoryInterface;
+use Modules\Sirsoft\Ecommerce\Services\Calculation\CalculationReads;
+use Modules\Sirsoft\Ecommerce\Services\Calculation\CalculationRules;
+use Modules\Sirsoft\Ecommerce\Services\Calculation\CouponRules;
 use Modules\Sirsoft\Ecommerce\Services\Concerns\ResolvesAdditionalOptions;
+use Modules\Sirsoft\Ecommerce\Services\SaleDiscount\DiscountContext;
+use Modules\Sirsoft\Ecommerce\Services\SaleDiscount\SalePriceDiscountEngine;
+use Modules\Sirsoft\Ecommerce\Support\BaseMoney;
 use Modules\Sirsoft\Ecommerce\Support\MileageRounding;
+use Modules\Sirsoft\Ecommerce\Support\RemainingApportioner;
 use Modules\Sirsoft\Ecommerce\Support\VatCalculator;
 
 /**
@@ -85,6 +95,44 @@ class OrderCalculationService
      */
     protected array $shippingApiFallbacks = [];
 
+    /** @var CalculationReads|null 이번 계산의 자료 보관함 */
+    protected ?CalculationReads $reads = null;
+
+    /** @var CouponRules|null 쿠폰 규칙 */
+    protected ?CouponRules $couponRules = null;
+
+    /** @var CalculationRules 이번 계산의 판 규칙 */
+    protected ?CalculationRules $activeRules = null;
+
+    /** @var BaseMoney 이번 계산의 기준 통화 자릿수 (판 1 주문은 정수) */
+    protected BaseMoney $money;
+
+    /** @var array<string, mixed>|null 이번 계산의 판매가 할인 메타 (규칙 원본·중복 정책·결제수단 영향) */
+    protected ?array $saleDiscountMeta = null;
+
+    /** @var array{coupon_ids?: array<int, int>, replaced_coupon_issue_ids?: array<int, int>}|null 자동 적용 쿠폰 결과 */
+    protected ?array $autoCouponMeta = null;
+
+    /**
+     * 결제수단 조건이 걸린 자동 적용 쿠폰 후보가 있었는가
+     */
+    protected bool $autoCouponDependsOnPaymentMethod = false;
+
+    /** @var DiscountContext|null 이번 계산의 할인 판정 문맥 (쿠폰 대상 등급·조건) */
+    protected ?DiscountContext $currentDiscountContext = null;
+
+    /** @var array<int|string, int> 이번 계산의 상품옵션 ID → 상품 ID (쿠폰 공통 조건의 상품 판정) */
+    protected array $optionProductMap = [];
+
+    /** @var array<int, int|float> 이번 계산에서 쿠폰별로 쓴 회원 월 한도 잔여 (쿠폰 ID → 잔여, 스냅샷 동결용) */
+    protected array $couponMonthCaps = [];
+
+    /** @var array<int|string, array<string, mixed>> 이번 계산의 줄별 등급 추가 적립 {type, value, amount} */
+    protected array $gradeEarnBonus = [];
+
+    /** @var array<string, mixed>|null 이번 계산의 등급 정책 스냅샷 (등급 배송비·적립 혜택 판정) */
+    protected ?array $gradeSnapshot = null;
+
     use ResolvesAdditionalOptions;
 
     /**
@@ -104,7 +152,76 @@ class OrderCalculationService
         protected EcommerceSettingsService $settingsService,
         protected ProductAdditionalOptionValueRepositoryInterface $additionalOptionValueRepository,
         protected ShippingPolicyResolver $shippingPolicyResolver,
-    ) {}
+    ) {
+        $this->money = new BaseMoney;
+    }
+
+    /**
+     * 배송비·안분 메서드를 계산 밖에서 부를 때 쓸 기준 통화 자릿수를 정합니다.
+     *
+     * `calculate()` 는 입력에서 자릿수를 다시 정한다. 클레임 배송비처럼 공개 배송비 메서드만 쓰는 쪽은
+     * 그 주문의 자릿수(`BaseMoney::forOrder()`)를 먼저 넘긴다.
+     *
+     * @param  BaseMoney  $money  기준 통화 자릿수
+     * @return static 자신
+     */
+    public function usingMoney(BaseMoney $money): static
+    {
+        $this->money = $money;
+
+        return $this;
+    }
+
+    /**
+     * 쿠폰 판정·할인액 규칙을 반환합니다 (최대 혜택 쿠폰 찾기와 같은 규칙).
+     *
+     * @return CouponRules 규칙
+     */
+    protected function couponRules(): CouponRules
+    {
+        return $this->couponRules ??= app(CouponRules::class);
+    }
+
+    /**
+     * 이번 계산의 자료 보관함으로 한 번만 읽습니다.
+     *
+     * @param  string  $key  키
+     * @param  \Closure  $load  읽기
+     * @return mixed 값
+     */
+    protected function remember(string $key, \Closure $load): mixed
+    {
+        return $this->reads !== null ? $this->reads->remember($key, $load) : $load();
+    }
+
+    /**
+     * 이번 계산의 기준 통화 자릿수를 정합니다.
+     *
+     * 판 1(1.5.0 이전 주문 재계산)은 그때처럼 정수, 스냅샷 재계산은 주문 시점 통화 스냅샷, 새 계산은 지금 설정을 따른다.
+     *
+     * @param  CalculationInput  $input  계산 입력
+     * @return BaseMoney 자릿수 규칙
+     */
+    protected function resolveMoney(CalculationInput $input): BaseMoney
+    {
+        if ($input->calculationVersion() < 2) {
+            return new BaseMoney;
+        }
+        $snapshot = $input->metadata['currency_snapshot'] ?? null;
+
+        return BaseMoney::forBaseCurrency(is_array($snapshot) ? $snapshot : null, $this->currencyService);
+    }
+
+    /**
+     * 소수 통화의 합산 잔차를 지웁니다 (정수 통화는 받은 값 그대로).
+     *
+     * @param  int|float  $amount  금액
+     * @return int|float 금액
+     */
+    protected function settle(int|float $amount): int|float
+    {
+        return $this->money->scale === 0 ? $amount : $this->money->of($amount);
+    }
 
     /**
      * 주문 계산 실행 (9단계)
@@ -116,6 +233,16 @@ class OrderCalculationService
     {
         // 이번 계산의 외부 배송비 API 폴백 기록을 비운다(B9) — 서비스 인스턴스가 재사용돼도 앞 계산의 기록이 섞이지 않게.
         $this->shippingApiFallbacks = [];
+        $this->reads = $input->reads ?? new CalculationReads;
+        $this->activeRules = CalculationRules::forVersion($input->calculationVersion());
+        $this->money = $this->resolveMoney($input);
+        $this->saleDiscountMeta = null;
+        $this->autoCouponMeta = null;
+        $this->autoCouponDependsOnPaymentMethod = false;
+        $this->currentDiscountContext = ! ($input->metadata['snapshot_mode'] ?? false) ? $this->buildDiscountContext($input) : null;
+        $this->couponMonthCaps = [];
+        $this->gradeEarnBonus = [];
+        $this->gradeSnapshot = $this->resolveGradeSnapshot($input);
 
         // 아이템 데이터 준비 (상품/옵션 정보 로드 또는 스냅샷 사용)
         $preparedItems = $this->prepareItems($input->items, $input);
@@ -123,15 +250,55 @@ class OrderCalculationService
         if (empty($preparedItems)) {
             return new OrderCalculationResult;
         }
+        $this->optionProductMap = [];
+        foreach ($preparedItems as $item) {
+            $this->optionProductMap[$item['product_option_id']] = (int) ($item['product']->id ?? $item['product_id'] ?? 0);
+        }
 
         // 쿠폰 정보 로드 (주문/배송비 쿠폰)
-        $coupons = $this->loadCoupons($input->couponIssueIds);
+        // 스냅샷 재계산(부분취소·교환·반품)은 주문 뒤 삭제(soft delete)된 쿠폰도 그대로 읽는다
+        $snapshotCoupons = (bool) ($input->metadata['snapshot_mode'] ?? false);
+        $coupons = $this->loadCoupons($input->couponIssueIds, $snapshotCoupons);
 
         // 상품별 쿠폰 정보 로드
         $itemCouponIds = $this->extractCouponIdsFromItemCoupons($input->itemCoupons);
-        $itemCouponIssues = $this->loadCoupons($itemCouponIds);
+        $itemCouponIssues = $this->loadCoupons($itemCouponIds, $snapshotCoupons);
 
         $validationErrors = [];
+
+        // 단계 1: 옵션별 판매금액 계산
+        // Before: 단가/수량 조작 가능 (회원등급 할인, 프로모션 단가 등)
+        $preparedItems = HookManager::applyFilters(
+            'sirsoft-ecommerce.calculation.before_item_subtotals',
+            $preparedItems,
+            $input
+        );
+        $itemSubtotals = $this->calculateItemSubtotals($preparedItems);
+        // After: 계산된 소계 수정 가능
+        $itemSubtotals = HookManager::applyFilters(
+            'sirsoft-ecommerce.calculation.after_item_subtotals',
+            $itemSubtotals,
+            $preparedItems
+        );
+
+        // 단계 1-b: 판매가 할인 — 타임세일·기획전·등급 상시할인. v1(1.5.0 이전 주문 재계산)은 판 분기로 건너뛴다.
+        if ($this->activeRules->hasSaleDiscountStep()) {
+            $itemSubtotals = $this->applySaleDiscounts($itemSubtotals, $preparedItems, $input);
+            // After: 판매가 할인 결과 수정 가능 (줄별 sale_discount·sale_discounts·coupon_blocked)
+            $itemSubtotals = HookManager::applyFilters(
+                'sirsoft-ecommerce.calculation.after_sale_discount',
+                $itemSubtotals,
+                $preparedItems,
+                $input
+            );
+        }
+
+        // 자동 적용 쿠폰 — 판매가 할인 층이 있는 v2 계산, 스냅샷 재계산이 아닐 때만. 확정된 주문은 실제
+        // 발급 ID 로 바뀌어 있어 위 로드가 읽는다. 판매가 할인(쿠폰 사용 불가 줄·판매가 할인 받은 줄) 뒤에 골라야 후보가
+        // 쿠폰 자체 제한(적용 범위·최소 주문금액·공통 조건)을 실제 적용과 같은 줄로 판정한다.
+        if ($this->activeRules->hasSaleDiscountStep() && ! ($input->metadata['snapshot_mode'] ?? false)) {
+            [$coupons, $itemCouponIssues] = $this->injectAutoCoupons($coupons, $itemCouponIssues, $preparedItems, $input, $itemSubtotals);
+        }
 
         // 쿠폰 조합 가능 여부 검증 (is_combinable) — 전체 슬롯 통합 1회 (A15/MP06)
         // 슬롯별 독립 검증은 "상품별(false) 1개 + 주문(true) 1개" 같은 슬롯 교차 조합을
@@ -170,21 +337,6 @@ class OrderCalculationService
             }
             $input->itemCoupons = $filteredItemCoupons;
         }
-
-        // 단계 1: 옵션별 판매금액 계산
-        // Before: 단가/수량 조작 가능 (회원등급 할인, 프로모션 단가 등)
-        $preparedItems = HookManager::applyFilters(
-            'sirsoft-ecommerce.calculation.before_item_subtotals',
-            $preparedItems,
-            $input
-        );
-        $itemSubtotals = $this->calculateItemSubtotals($preparedItems);
-        // After: 계산된 소계 수정 가능
-        $itemSubtotals = HookManager::applyFilters(
-            'sirsoft-ecommerce.calculation.after_item_subtotals',
-            $itemSubtotals,
-            $preparedItems
-        );
 
         // 단계 2: 상품/카테고리 할인쿠폰 적용
         $productCoupons = $this->filterCouponsByType($coupons, CouponTargetType::PRODUCT_AMOUNT);
@@ -246,6 +398,11 @@ class OrderCalculationService
             $itemsAfterProductDiscount
         );
 
+        // 단계 3-b: 등급 배송비 혜택 — 배송비쿠폰보다 먼저, 할인 줄로(배송 행 금액은 그대로)
+        if ($this->activeRules->hasGradeShippingBenefit()) {
+            $shippingCalculation = $this->applyGradeShippingBenefit($shippingCalculation, $input);
+        }
+
         // 단계 4: 배송비 할인쿠폰 적용
         $shippingCoupons = $this->filterCouponsByType($coupons, CouponTargetType::SHIPPING_FEE);
         // Before: 배송비 쿠폰 목록 조작 가능
@@ -292,6 +449,10 @@ class OrderCalculationService
         );
         $validationErrors = array_merge($validationErrors, $orderErrors);
 
+        // 자동 적용 쿠폰은 고객이 고르지 않았다 — 실제 적용 단계에서 조건 불충족으로 빠진 자동 쿠폰은 오류가 아니라
+        // 후보에서 빠진 것이다. 오류로 남기면 주문 생성이 막힌다.
+        $validationErrors = $this->dropAutoCouponErrors($validationErrors);
+
         // 단계 6: 최종 결제금액 계산
         // Before: 결제금액 계산 전 데이터 조작 가능 (수수료 추가 등)
         $paymentContext = HookManager::applyFilters(
@@ -318,7 +479,8 @@ class OrderCalculationService
         $pointsUsageResult = $this->applyPointsUsage(
             $paymentCalculation['payment_amount'],
             $input->usePoints,
-            $itemsAfterOrderDiscount
+            $itemsAfterOrderDiscount,
+            $input
         );
         // After: 마일리지 사용 후 추가 결제 수단 처리 가능 (예치금, 상품권 등)
         $pointsUsageResult = HookManager::applyFilters(
@@ -328,6 +490,20 @@ class OrderCalculationService
             $itemsAfterOrderDiscount,
             $input
         );
+
+        // 단계 7-b: 과세 확정 — v2 는 모든 공제(판매가 할인·상품쿠폰·주문쿠폰 몫·적립금 몫) 뒤 금액으로
+        // 과세·면세·영세 금액과 부가세를 다시 낸다. 2-b 는 종류만 정한 잠정 값이다.
+        if ($this->activeRules->finalizesTaxAfterDeductions()) {
+            $taxClassification = $this->finalizeTaxClassification($taxClassification, $itemsAfterOrderDiscount, $pointsUsageResult);
+            $taxClassification = HookManager::applyFilters(
+                'sirsoft-ecommerce.calculation.after_tax_finalization',
+                $taxClassification,
+                $preparedItems,
+                $itemsAfterOrderDiscount,
+                $pointsUsageResult,
+                $input
+            );
+        }
 
         // 단계 8: 적립 마일리지 계산 (마일리지 사용 후 금액 기준)
         $pointsPerItem = $this->calculatePointsEarning(
@@ -438,7 +614,7 @@ class OrderCalculationService
             }
 
             // 통상 모드: DB에서 상품/옵션 정보 로드
-            $productOption = $this->productOptionRepository->findWithRelations(
+            $productOption = $this->reads?->option((int) $item->productOptionId) ?? $this->productOptionRepository->findWithRelations(
                 $item->productOptionId,
                 ['product.categories', 'product.shippingPolicy']
             );
@@ -472,19 +648,42 @@ class OrderCalculationService
     /**
      * 쿠폰 정보를 로드합니다.
      *
+     * 스냅샷 재계산이면 주문 뒤 삭제(soft delete)된 쿠폰도 읽는다 — 확정된 주문이 실제로 쓴 쿠폰을
+     * 현재 쿠폰 상태와 무관하게 재현해야 한다. 쿠폰 행 자체가 없는 발급은 뺀다(널 안전).
+     *
      * @param  int[]  $couponIssueIds  쿠폰 발급 ID 배열
+     * @param  bool  $includeTrashedCoupons  삭제된 쿠폰 포함 여부 (스냅샷 재계산)
      * @return CouponIssue[] 쿠폰 발급 정보 배열
      */
-    protected function loadCoupons(array $couponIssueIds): array
+    protected function loadCoupons(array $couponIssueIds, bool $includeTrashedCoupons = false): array
     {
         if (empty($couponIssueIds)) {
             return [];
         }
 
-        return $this->couponIssueRepository->findByIdsWithRelations(
-            $couponIssueIds,
-            ['coupon.includedProducts', 'coupon.excludedProducts', 'coupon.includedCategories', 'coupon.excludedCategories']
-        );
+        $ready = [];
+        if (! $includeTrashedCoupons) {
+            foreach ($couponIssueIds as $issueId) {
+                if (($issue = $this->reads?->couponIssue((int) $issueId)) !== null) {
+                    $ready[(int) $issueId] = $issue;
+                }
+            }
+            $couponIssueIds = array_values(array_filter($couponIssueIds, fn ($id) => ! isset($ready[(int) $id])));
+            if ($couponIssueIds === []) {
+                return array_values(array_filter($ready, fn (CouponIssue $issue) => $issue->coupon !== null));
+            }
+        }
+
+        $with = ['coupon.includedProducts', 'coupon.excludedProducts', 'coupon.includedCategories', 'coupon.excludedCategories'];
+        if ($includeTrashedCoupons) {
+            // 'coupon' 제약을 중첩 관계보다 먼저 둬야 Eloquent 가 이 제약으로 쿠폰을 읽는다
+            $with = ['coupon' => fn ($query) => $query->withTrashed(), ...$with];
+        }
+
+        return array_values(array_filter(
+            [...array_values($ready), ...$this->couponIssueRepository->findByIdsWithRelations($couponIssueIds, $with)],
+            fn (CouponIssue $issue) => $issue->coupon !== null
+        ));
     }
 
     /**
@@ -512,8 +711,8 @@ class OrderCalculationService
         foreach ($preparedItems as $item) {
             // 안B: unit_price 는 원옵션가 유지, 추가옵션은 단위 합계로 분리 보유.
             // subtotal = (원옵션가 + 추가옵션 단위 합계) × 수량 (D6)
-            $additionalTotal = (int) ($item['additional_options_total'] ?? 0);
-            $subtotal = ($item['unit_price'] + $additionalTotal) * $item['quantity'];
+            $additionalTotal = $this->money->of($item['additional_options_total'] ?? 0);
+            $subtotal = $this->settle(($item['unit_price'] + $additionalTotal) * $item['quantity']);
             $optionId = $item['product_option_id'];
 
             // 같은 상품옵션이 여러 아이템으로 올 수 있다 — 대입하지 말고 누적한다.
@@ -532,7 +731,7 @@ class OrderCalculationService
             // 누적이 닫힌 행까지 더해 과다 계상하는 일은 없다.
             if (isset($subtotals[$optionId])) {
                 $subtotals[$optionId]['quantity'] += $item['quantity'];
-                $subtotals[$optionId]['subtotal'] += $subtotal;
+                $subtotals[$optionId]['subtotal'] = $this->settle($subtotals[$optionId]['subtotal'] + $subtotal);
 
                 continue;
             }
@@ -596,6 +795,8 @@ class OrderCalculationService
         // per_user_limit: 이번 주문에서 동일 coupon_id 적용 누적 (축2 — 주문 내 중복).
         // 상품별 슬롯(itemCoupons)·주문레벨 상품 슬롯에서 공유한다 (U13b/MP06).
         $couponUsageCount = [];
+        // 공통 조건 한도를 쿠폰별로 누적한다
+        $itemCouponCapUsed = [];
 
         // 상품별 쿠폰 적용 (itemCoupons)
         if (! empty($itemCoupons) && ! empty($itemCouponIssues)) {
@@ -607,6 +808,11 @@ class OrderCalculationService
 
             // 각 상품옵션에 지정된 쿠폰 적용
             foreach ($itemCoupons as $optionId => $couponIds) {
+                // 이번 계산에 없는 줄(부분취소로 다 빠진 줄)의 쿠폰은 적용하지 않는다. 빈 줄에 0원으로 「적용」하면
+                // 재계산 적용 목록에 남아 쿠폰 반환(detectRestoredCoupons)에서 빠지고, 고객 쿠폰이 전체 취소 때까지 묶인다.
+                if (! isset($discountedItems[$optionId])) {
+                    continue;
+                }
                 foreach ($couponIds as $couponIssueId) {
                     if (! isset($couponIssueMap[$couponIssueId])) {
                         continue;
@@ -616,8 +822,17 @@ class OrderCalculationService
                     $coupon = $couponIssue->coupon;
                     $snapshot = $couponSnapshots[$couponIssueId] ?? null;
 
+                    // 「쿠폰 사용 불가」 판매가 할인 줄·판매가 할인 받은 줄 제외 쿠폰,
+                    // 쿠폰 공통 조건의 대상·제외·이미 할인 중 제외 (4-G 「target_scope 와 AND」)
+                    if ($this->lineBlockedForCoupon($discountedItems[$optionId] ?? [], $coupon, $snapshot)
+                        || ! $this->couponLineMatches($coupon, $discountedItems[$optionId] ?? [], $optionId, $preparedItems)) {
+                        $validationErrors[] = ValidationError::invalidTarget($coupon->id);
+
+                        continue;
+                    }
+
                     // 상품 쿠폰 min_order_amount: 적용 대상 옵션 소계 기준 (U13b/MP06)
-                    $applicableSubtotal = (int) (
+                    $applicableSubtotal = $this->money->of(
                         $discountedItems[$optionId]['discounted_subtotal']
                         ?? $discountedItems[$optionId]['subtotal']
                         ?? 0
@@ -629,7 +844,7 @@ class OrderCalculationService
                         $itemSubtotals,
                         $preparedItems,
                         $snapshotMode,
-                        (int) ($snapshot['min_order_amount'] ?? 0),
+                        $this->money->of($snapshot['min_order_amount'] ?? 0),
                         $applicableSubtotal
                     );
                     if ($error !== null) {
@@ -658,15 +873,22 @@ class OrderCalculationService
                         : 1;
 
                     $discount = $this->calculateCouponDiscount($coupon, $currentSubtotal, $this->couponSnapshotForLine($snapshot, $optionId), $itemQuantity);
+                    // 공통 조건 한도 (주문 1건·회원 월) — 같은 쿠폰이 여러 줄에 걸리면 누적으로 자른다
+                    $conditionCap = $this->couponConditionCap($coupon, $snapshot, $snapshotMode);
+                    if ($conditionCap !== null) {
+                        $discount = max(0, min($discount, $this->settle($conditionCap - ($itemCouponCapUsed[$coupon->id] ?? 0))));
+                        $itemCouponCapUsed[$coupon->id] = $this->settle(($itemCouponCapUsed[$coupon->id] ?? 0) + $discount);
+                    }
 
-                    $discountedItems[$optionId]['coupon_discount'] = ($discountedItems[$optionId]['coupon_discount'] ?? 0) + $discount;
-                    $discountedItems[$optionId]['discounted_subtotal'] = $currentSubtotal - $discount;
+                    $discountedItems[$optionId]['coupon_discount'] = $this->settle(($discountedItems[$optionId]['coupon_discount'] ?? 0) + $discount);
+                    $discountedItems[$optionId]['discounted_subtotal'] = $this->settle($currentSubtotal - $discount);
 
                     // 적용 프로모션 기록 (스냅샷 규칙 우선)
                     $defaultCurrency = $this->currencyService->getDefaultCurrency();
                     $appliedPromotions->addCoupon(new CouponApplication(
                         couponId: $coupon->id,
                         couponIssueId: $couponIssue->id,
+                        autoApplied: (bool) $couponIssue->getAttribute('auto_applied'),
                         name: $coupon->getLocalizedName(),
                         targetType: $snapshot['target_type'] ?? $coupon->target_type->value,
                         targetScope: $snapshot['target_scope'] ?? $coupon->target_scope?->value,
@@ -674,8 +896,12 @@ class OrderCalculationService
                         discountValue: (float) ($snapshot['discount_value'] ?? $coupon->discount_value),
                         totalDiscount: $discount,
                         totalDiscountFormatted: $this->currencyService->formatPrice($discount, $defaultCurrency),
-                        minOrderAmount: (int) $coupon->min_order_amount,
-                        maxDiscountAmount: (int) ($coupon->discount_max_amount ?? 0),
+                        minOrderAmount: $this->money->of($coupon->min_order_amount),
+                        maxDiscountAmount: $this->money->of($coupon->discount_max_amount ?? 0),
+                        allowOnSaleDiscounted: $this->couponPolicyValue($coupon, $snapshot, 'allow_on_sale_discounted', true),
+                        conditions: $this->couponPolicyValue($coupon, $snapshot, 'conditions'),
+                        targetGradeIds: $this->couponPolicyValue($coupon, $snapshot, 'target_grade_ids'),
+                        memberMonthCap: $this->couponMonthCapFor($coupon, $snapshot),
                         appliedItems: [
                             [
                                 'product_option_id' => $optionId,
@@ -701,7 +927,7 @@ class OrderCalculationService
                     $itemSubtotals,
                     $preparedItems,
                     $snapshotMode,
-                    (int) ($snapshot['min_order_amount'] ?? 0)
+                    $this->money->of($snapshot['min_order_amount'] ?? 0)
                 );
                 if ($error !== null) {
                     $validationErrors[] = $error;
@@ -729,6 +955,12 @@ class OrderCalculationService
                     }
                 } else {
                     $targetItems = $this->filterItemsByScope($preparedItems, $coupon);
+                    // 「쿠폰 사용 불가」 판매가 할인 줄·판매가 할인 받은 줄 제외 쿠폰
+                    $targetItems = array_filter(
+                        $targetItems,
+                        fn ($item) => ! $this->lineBlockedForCoupon($discountedItems[$item['product_option_id']] ?? [], $coupon, $snapshot)
+                            && $this->couponLineMatches($coupon, $discountedItems[$item['product_option_id']] ?? [], $item['product_option_id'], $preparedItems)
+                    );
                 }
                 if (empty($targetItems)) {
                     $validationErrors[] = ValidationError::invalidTarget($coupon->id);
@@ -742,15 +974,15 @@ class OrderCalculationService
 
                 foreach ($targetItems as $item) {
                     $optionId = $item['product_option_id'];
-                    // 원래 소계 기준으로 할인 계산 (병렬 적용)
-                    $originalSubtotal = $discountedItems[$optionId]['subtotal'] ?? 0;
+                    // 원래 소계 기준으로 할인 계산 (병렬 적용) — 판매가 할인 뒤 금액
+                    $originalSubtotal = ($discountedItems[$optionId]['subtotal'] ?? 0) - ($discountedItems[$optionId]['sale_discount'] ?? 0);
 
                     // 상품금액 쿠폰 정액할인: 수량만큼 할인
                     $itemQuantity = $discountedItems[$optionId]['quantity'] ?? 1;
 
                     $discount = $this->calculateCouponDiscount($coupon, $originalSubtotal, $this->couponSnapshotForLine($snapshot, $optionId), $itemQuantity);
 
-                    $totalDiscount += $discount;
+                    $totalDiscount = $this->settle($totalDiscount + $discount);
                     $appliedItems[] = [
                         'product_option_id' => $optionId,
                         'discount_amount' => $discount,
@@ -759,16 +991,16 @@ class OrderCalculationService
 
                 // 2단계: 글로벌 최대 할인금액 제한
                 // 복수 아이템 적용 시 per-item cap 통과해도 합계가 글로벌 cap 초과 가능
-                $maxDiscountAmount = (int) ($coupon->discount_max_amount ?? 0);
+                $maxDiscountAmount = $this->money->of($coupon->discount_max_amount ?? 0);
                 if ($maxDiscountAmount > 0 && $totalDiscount > $maxDiscountAmount) {
                     // 비례 안분: 각 아이템 할인액 비율에 따라 cap을 배분
                     $adjustedTotal = 0;
                     for ($i = 0; $i < count($appliedItems); $i++) {
                         if ($i === count($appliedItems) - 1) {
                             // 마지막 아이템: 반올림 오차 보정
-                            $appliedItems[$i]['discount_amount'] = $maxDiscountAmount - $adjustedTotal;
+                            $appliedItems[$i]['discount_amount'] = $this->money->of($maxDiscountAmount - $adjustedTotal);
                         } else {
-                            $appliedItems[$i]['discount_amount'] = (int) floor(
+                            $appliedItems[$i]['discount_amount'] = $this->money->floor(
                                 $maxDiscountAmount * $appliedItems[$i]['discount_amount'] / $totalDiscount
                             );
                             $adjustedTotal += $appliedItems[$i]['discount_amount'];
@@ -777,12 +1009,22 @@ class OrderCalculationService
                     $totalDiscount = $maxDiscountAmount;
                 }
 
+                // 공통 조건 한도 (주문 1건·회원 월) — 넘으면 줄 할인 비율로 줄인다
+                $conditionCap = $this->couponConditionCap($coupon, $snapshot, $snapshotMode);
+                if ($conditionCap !== null && $totalDiscount > $conditionCap) {
+                    $shares = RemainingApportioner::apportion(array_column($appliedItems, 'discount_amount'), $conditionCap, $this->money);
+                    foreach ($appliedItems as $i => $appliedItem) {
+                        $appliedItems[$i]['discount_amount'] = $shares[$i] ?? 0;
+                    }
+                    $totalDiscount = $this->money->sum(array_column($appliedItems, 'discount_amount'));
+                }
+
                 // 3단계: discountedItems 업데이트 (글로벌 cap 반영 후)
                 foreach ($appliedItems as $appliedItem) {
                     $optionId = $appliedItem['product_option_id'];
-                    $discountedItems[$optionId]['coupon_discount'] = ($discountedItems[$optionId]['coupon_discount'] ?? 0) + $appliedItem['discount_amount'];
-                    $originalSubtotal = $discountedItems[$optionId]['subtotal'] ?? 0;
-                    $discountedItems[$optionId]['discounted_subtotal'] = $originalSubtotal - ($discountedItems[$optionId]['coupon_discount'] ?? 0);
+                    $discountedItems[$optionId]['coupon_discount'] = $this->settle(($discountedItems[$optionId]['coupon_discount'] ?? 0) + $appliedItem['discount_amount']);
+                    $originalSubtotal = ($discountedItems[$optionId]['subtotal'] ?? 0) - ($discountedItems[$optionId]['sale_discount'] ?? 0);
+                    $discountedItems[$optionId]['discounted_subtotal'] = $this->settle($originalSubtotal - ($discountedItems[$optionId]['coupon_discount'] ?? 0));
                 }
 
                 // 적용 프로모션 기록 (스냅샷 규칙 우선)
@@ -790,6 +1032,7 @@ class OrderCalculationService
                 $appliedPromotions->addCoupon(new CouponApplication(
                     couponId: $coupon->id,
                     couponIssueId: $couponIssue->id,
+                    autoApplied: (bool) $couponIssue->getAttribute('auto_applied'),
                     name: $coupon->getLocalizedName(),
                     targetType: $snapshot['target_type'] ?? $coupon->target_type->value,
                     targetScope: $snapshot['target_scope'] ?? $coupon->target_scope?->value,
@@ -797,8 +1040,12 @@ class OrderCalculationService
                     discountValue: (float) ($snapshot['discount_value'] ?? $coupon->discount_value),
                     totalDiscount: $totalDiscount,
                     totalDiscountFormatted: $this->currencyService->formatPrice($totalDiscount, $defaultCurrency),
-                    minOrderAmount: (int) $coupon->min_order_amount,
-                    maxDiscountAmount: (int) ($coupon->discount_max_amount ?? 0),
+                    minOrderAmount: $this->money->of($coupon->min_order_amount),
+                    maxDiscountAmount: $this->money->of($coupon->discount_max_amount ?? 0),
+                    allowOnSaleDiscounted: $this->couponPolicyValue($coupon, $snapshot, 'allow_on_sale_discounted', true),
+                    conditions: $this->couponPolicyValue($coupon, $snapshot, 'conditions'),
+                    targetGradeIds: $this->couponPolicyValue($coupon, $snapshot, 'target_grade_ids'),
+                    memberMonthCap: $this->couponMonthCapFor($coupon, $snapshot),
                     appliedItems: array_map(fn ($item) => [
                         'product_option_id' => $item['product_option_id'],
                         'discount_amount' => $item['discount_amount'],
@@ -853,6 +1100,14 @@ class OrderCalculationService
                 (array) $this->settingsService->getSetting('mileage.no_earn_payment_methods', [])
             ));
 
+        // 비회원 주문은 적립 대상이 아니다 — 적립 발행(`UserMileageService::earnForOrderOption()`)이 회원 ID 없는 주문을 건너뛰므로
+        // 「적립 예정」도 0 이어야 받지 못할 적립금을 주문서·완료 화면·주문 상세에 보이지 않는다. 재계산(스냅샷 모드)은 입력에
+        // 회원 ID 를 싣지 않으므로 조정 서비스가 남긴 비회원 표시(`metadata.guest_order`)를 본다.
+        $snapshotRecalc = $input?->mileagePolicySnapshot !== null || ($input?->metadata['snapshot_mode'] ?? false);
+        $noEarnForThisOrder = $noEarnForThisOrder || ($input !== null && ($snapshotRecalc
+            ? (bool) ($input->metadata['guest_order'] ?? false)
+            : $input->userId === null));
+
         // 같은 상품옵션 라인이 여럿이면(상태·클레임 분할 뒤 재계산) 결과는 키 하나로 합쳐진다. 정액 적립은
         // 키 전체 수량에 곱해야 한다 — 라인 수량을 키에 대입하면 마지막 라인 수량만 남는다(S-Q26-c).
         $keyQuantity = [];
@@ -905,6 +1160,14 @@ class OrderCalculationService
                 // 기본 마일리지 적립율 (설정값, 기본 1%)
                 $defaultRate = (float) $this->settingsService->getSetting('mileage.default_earn_rate', 1);
                 $pointsPerItem[$optionId] = MileageRounding::apply($earnableAmount * $defaultRate / 100, $rounding);
+            }
+
+            // 등급 추가 적립 — % 는 적립 기준액 × %, 정액은 주문상품 줄마다(수량 무관). 상품별 적립값이 정해진
+            // 줄에도 얹을지는 주문 당시 설정(등급 스냅샷의 earn_bonus_on_option_value).
+            $bonus = $this->gradeEarnBonusFor($earnableAmount, $option->mileage_value !== null && $option->mileage_type !== null, $rounding);
+            if ($bonus !== null) {
+                $pointsPerItem[$optionId] += $bonus['amount'];
+                $this->gradeEarnBonus[$optionId] = $bonus;
             }
         }
 
@@ -984,7 +1247,7 @@ class OrderCalculationService
                 'tax_free_amount' => $taxStatus->isInTaxBase() ? 0 : $amount,
                 'tax_rate' => $taxRate,
                 'vat_amount' => $taxStatus === ProductTaxStatus::TAXABLE
-                    ? VatCalculator::fromTaxableAmount((int) $taxableAmount, $taxRate)
+                    ? VatCalculator::fromTaxableAmount($taxableAmount, $taxRate, $this->money)
                     : 0,
                 'tax_status' => $taxStatus->value,
             ];
@@ -1026,14 +1289,15 @@ class OrderCalculationService
      * 배송비 할인을 반영한 실질 배송비를 반환합니다.
      *
      * @param  array  $paymentCalculation  결제금액 계산 결과
-     * @return int 할인 후 배송비 (0 이상)
+     * @return int|float 할인 후 배송비 (0 이상)
      */
-    protected function resolveNetShippingFee(array $paymentCalculation): int
+    protected function resolveNetShippingFee(array $paymentCalculation): int|float
     {
-        $totalShipping = (int) ($paymentCalculation['total_shipping'] ?? 0);
-        $shippingDiscount = (int) ($paymentCalculation['shipping_discount'] ?? 0);
+        $totalShipping = $this->money->of($paymentCalculation['total_shipping'] ?? 0);
+        $shippingDiscount = $this->money->of($paymentCalculation['shipping_discount'] ?? 0);
+        $gradeShippingDiscount = $this->money->of($paymentCalculation['grade_shipping_discount'] ?? 0);
 
-        return max(0, $totalShipping - $shippingDiscount);
+        return max(0, $this->money->of($totalShipping - $shippingDiscount - $gradeShippingDiscount));
     }
 
     /**
@@ -1046,19 +1310,19 @@ class OrderCalculationService
      *
      * 상품 분류(classifyTaxStatus)와 달리 이 메서드는 배송비 할인이 확정된 뒤에 호출되어야 한다.
      *
-     * @param  int  $netShippingFee  할인 후 배송비
-     * @param  int  $productTaxable  상품 과세금액 합계 (영세 제외)
-     * @param  int  $productTaxFree  상품 면세금액 합계
-     * @param  int  $productZeroRated  상품 영세금액 합계
-     * @return array{taxable_amount: int, zero_rated_amount: int, tax_free_amount: int} 배송비 분류 (taxable 은 영세 제외)
+     * @param  int|float  $netShippingFee  할인 후 배송비
+     * @param  int|float  $productTaxable  상품 과세금액 합계 (영세 제외)
+     * @param  int|float  $productTaxFree  상품 면세금액 합계
+     * @param  int|float  $productZeroRated  상품 영세금액 합계
+     * @return array{taxable_amount: int|float, zero_rated_amount: int|float, tax_free_amount: int|float} 배송비 분류 (taxable 은 영세 제외)
      */
     protected function classifyShippingFeeTaxStatus(
-        int $netShippingFee,
-        int $productTaxable,
-        int $productTaxFree,
-        int $productZeroRated = 0,
+        int|float $netShippingFee,
+        int|float $productTaxable,
+        int|float $productTaxFree,
+        int|float $productZeroRated = 0,
     ): array {
-        $buckets = fn (int $taxable, int $zero, int $free): array => [
+        $buckets = fn (int|float $taxable, int|float $zero, int|float $free): array => [
             'taxable_amount' => $taxable,
             'zero_rated_amount' => $zero,
             'tax_free_amount' => $free,
@@ -1099,21 +1363,21 @@ class OrderCalculationService
      * 과세분을 먼저 반올림하고(종전 두 갈래 안분과 같은 순서 — 기존 주문을 재계산해도 생성 시점과 같은 값이 나온다),
      * 영세분을 반올림한 뒤 잔차를 면세 쪽에 귀속시켜 합계를 보존한다. 영세가 없으면 종전 결과와 같다.
      *
-     * @param  int  $netShippingFee  할인 후 배송비
-     * @param  int  $productTaxable  상품 과세금액 합계 (영세 제외)
-     * @param  int  $productZeroRated  상품 영세금액 합계
-     * @param  int  $productTotal  상품 총액 (과세 + 영세 + 면세)
-     * @return array{taxable_amount: int, zero_rated_amount: int, tax_free_amount: int} 안분 결과 (taxable 은 영세 제외)
+     * @param  int|float  $netShippingFee  할인 후 배송비
+     * @param  int|float  $productTaxable  상품 과세금액 합계 (영세 제외)
+     * @param  int|float  $productZeroRated  상품 영세금액 합계
+     * @param  int|float  $productTotal  상품 총액 (과세 + 영세 + 면세)
+     * @return array{taxable_amount: int|float, zero_rated_amount: int|float, tax_free_amount: int|float} 안분 결과 (taxable 은 영세 제외)
      */
-    protected function apportionShippingFeeTax(int $netShippingFee, int $productTaxable, int $productZeroRated, int $productTotal): array
+    protected function apportionShippingFeeTax(int|float $netShippingFee, int|float $productTaxable, int|float $productZeroRated, int|float $productTotal): array
     {
-        $taxableShipping = max(0, min((int) round($netShippingFee * $productTaxable / $productTotal), $netShippingFee));
-        $zeroRatedShipping = max(0, min((int) round($netShippingFee * $productZeroRated / $productTotal), $netShippingFee - $taxableShipping));
+        $taxableShipping = max(0, min($this->money->round($netShippingFee * $productTaxable / $productTotal), $netShippingFee));
+        $zeroRatedShipping = max(0, min($this->money->round($netShippingFee * $productZeroRated / $productTotal), $this->money->of($netShippingFee - $taxableShipping)));
 
         return [
             'taxable_amount' => $taxableShipping,
             'zero_rated_amount' => $zeroRatedShipping,
-            'tax_free_amount' => $netShippingFee - $taxableShipping - $zeroRatedShipping,
+            'tax_free_amount' => $this->money->of($netShippingFee - $taxableShipping - $zeroRatedShipping),
         ];
     }
 
@@ -1140,6 +1404,11 @@ class OrderCalculationService
      */
     protected function calculateShippingFee(array $preparedItems, array $discountedItems, ?ShippingAddress $shippingAddress = null, ?CalculationInput $input = null): array
     {
+        // 상품 금액만 구하는 계산(목록·상세 가격)은 배송비를 내지 않는다
+        if ($input?->priceOnly) {
+            return ['shipping_by_option' => [], 'base_shipping_total' => 0, 'extra_shipping_total' => 0, 'total_shipping' => 0, 'policy_groups' => []];
+        }
+
         // 배송정책별로 그룹화
         $policyGroups = $this->groupByShippingPolicy($preparedItems, $discountedItems, $input);
 
@@ -1199,11 +1468,11 @@ class OrderCalculationService
 
             // 기본 배송비 계산 (국가별 설정 기반)
             $shippingFee = $this->calculateCountryShippingFee($countrySetting, $group);
-            $baseShippingTotal += $shippingFee;
+            $baseShippingTotal = $this->settle($baseShippingTotal + $shippingFee);
 
             // 추가 배송비(도서산간) 계산 - KR 전용
             $extraShippingFee = $this->calculateExtraShippingFee($countrySetting, $countryCode, $zipcode, $group);
-            $extraShippingTotal += $extraShippingFee;
+            $extraShippingTotal = $this->settle($extraShippingTotal + $extraShippingFee);
 
             // 배송비를 그룹 내 아이템들에게 안분
             $apportionedShipping = $this->apportionShippingFee($groupItems, $shippingFee);
@@ -1223,15 +1492,15 @@ class OrderCalculationService
                     chargePolicy: $countrySetting->charge_policy->value,
                     shippingAmount: $baseAmount,
                     extraShippingAmount: $extraAmount,
-                    totalShippingAmount: $baseAmount + $extraAmount,
+                    totalShippingAmount: $this->settle($baseAmount + $extraAmount),
                     policySnapshot: [
                         'country_code' => $countrySetting->country_code,
                         'shipping_method' => $countrySetting->shipping_method,
                         'custom_shipping_name' => $countrySetting->custom_shipping_name,
                         'currency_code' => $countrySetting->currency_code,
                         'charge_policy' => $countrySetting->charge_policy->value,
-                        'base_fee' => (int) round((float) $countrySetting->base_fee),
-                        'free_threshold' => $countrySetting->free_threshold ? (int) $countrySetting->free_threshold : null,
+                        'base_fee' => $this->money->round((float) $countrySetting->base_fee),
+                        'free_threshold' => $countrySetting->free_threshold ? $this->money->of($countrySetting->free_threshold) : null,
                         'ranges' => $countrySetting->ranges,
                         'extra_fee_enabled' => $countrySetting->extra_fee_enabled,
                         'extra_fee_multiply' => $countrySetting->extra_fee_multiply ?? false,
@@ -1247,7 +1516,7 @@ class OrderCalculationService
             'shipping_by_option' => $shippingResults,
             'base_shipping_total' => $baseShippingTotal,
             'extra_shipping_total' => $extraShippingTotal,
-            'total_shipping' => $baseShippingTotal + $extraShippingTotal,
+            'total_shipping' => $this->settle($baseShippingTotal + $extraShippingTotal),
             'policy_groups' => $policyGroups,
         ];
     }
@@ -1259,9 +1528,9 @@ class OrderCalculationService
      * @param  string  $countryCode  수신자 국가코드
      * @param  string|null  $zipcode  우편번호
      * @param  array  $group  그룹 정보 (total_amount, total_quantity, total_weight, total_volume)
-     * @return int 추가 배송비
+     * @return int|float 추가 배송비
      */
-    public function calculateExtraShippingFee(ShippingPolicyCountrySetting $countrySetting, string $countryCode, ?string $zipcode, array $group): int
+    public function calculateExtraShippingFee(ShippingPolicyCountrySetting $countrySetting, string $countryCode, ?string $zipcode, array $group): int|float
     {
         // 도서산간 추가배송비는 KR 전용
         if ($countryCode !== 'KR') {
@@ -1273,7 +1542,7 @@ class OrderCalculationService
         }
 
         // 국가별 설정에서 우편번호 기반 추가배송비 조회
-        $extraFee = $countrySetting->getExtraFeeForZipcode($zipcode);
+        $extraFee = $this->money->of($countrySetting->getExtraFeeForZipcode($zipcode));
 
         if ($extraFee <= 0) {
             return 0;
@@ -1282,7 +1551,7 @@ class OrderCalculationService
         // per_* 정책에서 extra_fee_multiply가 true면 배송 단위 수만큼 중복 부과
         // (기본 배송비와 동일한 단위 수를 사용해야 "단위당" 의미가 어긋나지 않는다)
         if ($countrySetting->extra_fee_multiply && $this->isPerUnitPolicy($countrySetting)) {
-            return $extraFee * $this->resolveChargeUnits($countrySetting, $group);
+            return $this->settle($extraFee * $this->resolveChargeUnits($countrySetting, $group));
         }
 
         // 기본: 1회만 부과
@@ -1311,9 +1580,9 @@ class OrderCalculationService
      * @param  array  $groupItems  그룹 내 모든 아이템
      * @param  int  $targetOptionId  대상 상품옵션 ID
      * @param  string|null  $zipcode  우편번호 (추가배송비 계산용)
-     * @return int 단독 구매 시 예상 배송비
+     * @return int|float 단독 구매 시 예상 배송비
      */
-    protected function calculateStandaloneShippingFee(ShippingPolicyCountrySetting $countrySetting, string $countryCode, array $groupItems, int $targetOptionId, ?string $zipcode): int
+    protected function calculateStandaloneShippingFee(ShippingPolicyCountrySetting $countrySetting, string $countryCode, array $groupItems, int $targetOptionId, ?string $zipcode): int|float
     {
         // 대상 아이템 찾기
         $targetItem = null;
@@ -1342,7 +1611,7 @@ class OrderCalculationService
         // 추가 배송비 계산 (도서산간 - KR 전용)
         $extraShippingFee = $this->calculateExtraShippingFee($countrySetting, $countryCode, $zipcode, $standaloneGroup);
 
-        return $baseShippingFee + $extraShippingFee;
+        return $this->settle($baseShippingFee + $extraShippingFee);
     }
 
     /**
@@ -1371,25 +1640,33 @@ class OrderCalculationService
         $snapshotMode = $input->metadata['snapshot_mode'] ?? false;
         $couponSnapshots = $input->metadata['coupon_snapshots'] ?? [];
 
-        // 할인 대상은 총 배송비 (기본 + 추가)
-        $totalShipping = $shippingCalculation['total_shipping'];
+        // 할인 대상은 총 배송비 (기본 + 추가) − 등급 배송비 할인 (무료배송이 된 주문에 음수 배송비를 만들지 않게)
+        $totalShipping = $this->money->of($shippingCalculation['total_shipping'] - ($shippingCalculation['grade_shipping_discount'] ?? 0));
 
         // 최소 주문금액 판정 기준은 상품소계 — 주문쿠폰(applyShippingCoupon 다음 단계)과 같다.
         // 배송비 총액과 비교하면 최소금액이 배송비보다 큰 쿠폰은 어떤 주문에도 적용되지 않는다.
         // 할인 상한만 배송비 총액이 유지한다(calculateCouponDiscount 의 base).
         $totalOrderAmount = 0;
         foreach ($discountedItems as $item) {
-            $totalOrderAmount += $item['discounted_subtotal'] ?? $item['subtotal'] ?? 0;
+            $totalOrderAmount = $this->settle($totalOrderAmount + ($item['discounted_subtotal'] ?? $item['subtotal'] ?? 0));
         }
 
         foreach ($coupons as $couponIssue) {
             $coupon = $couponIssue->coupon;
             $snapshot = $couponSnapshots[$couponIssue->id] ?? null;
 
+            // 대상 등급·공통 조건 (모든 쿠폰, 상품쿠폰의 validateCoupon 과 같은 판정). v2 새 계산에서만 본다
+            // (스냅샷 재계산은 주문 당시 이미 충족, v1 은 그때 규칙).
+            if (! $snapshotMode && $this->activeRules?->hasSaleDiscountStep() && ! $this->couponAudienceMatches($coupon, $discountedItems)) {
+                $validationErrors[] = ValidationError::invalidTarget($coupon->id);
+
+                continue;
+            }
+
             // 최소 주문금액 검증 (스냅샷 모드에서는 스냅샷 규칙 사용)
             $minAmount = $snapshotMode && $snapshot
-                ? (int) ($snapshot['min_order_amount'] ?? 0)
-                : (int) $coupon->min_order_amount;
+                ? $this->money->of($snapshot['min_order_amount'] ?? 0)
+                : $this->money->of($coupon->min_order_amount);
 
             if ($minAmount > 0 && $totalOrderAmount < $minAmount) {
                 $validationErrors[] = ValidationError::minAmountNotMet(
@@ -1402,22 +1679,31 @@ class OrderCalculationService
             }
 
             $discount = $this->calculateCouponDiscount($coupon, $totalShipping, $snapshot);
+            $conditionCap = $this->couponConditionCap($coupon, $snapshot, (bool) $snapshotMode);
+            if ($conditionCap !== null) {
+                $discount = min($discount, $conditionCap);
+            }
 
-            $shippingResult['shipping_discount'] = ($shippingResult['shipping_discount'] ?? 0) + $discount;
-            $shippingResult['total_shipping_after_discount'] = $totalShipping - $shippingResult['shipping_discount'];
+            $shippingResult['shipping_discount'] = $this->settle(($shippingResult['shipping_discount'] ?? 0) + $discount);
+            $shippingResult['total_shipping_after_discount'] = $this->settle($totalShipping - $shippingResult['shipping_discount']);
 
             $defaultCurrency = $this->currencyService->getDefaultCurrency();
             $appliedPromotions->addCoupon(new CouponApplication(
                 couponId: $coupon->id,
                 couponIssueId: $couponIssue->id,
+                autoApplied: (bool) $couponIssue->getAttribute('auto_applied'),
                 name: $coupon->getLocalizedName(),
                 targetType: $snapshot['target_type'] ?? $coupon->target_type->value,
                 discountType: $snapshot['discount_type'] ?? $coupon->discount_type->value,
                 discountValue: (float) ($snapshot['discount_value'] ?? $coupon->discount_value),
                 totalDiscount: $discount,
                 totalDiscountFormatted: $this->currencyService->formatPrice($discount, $defaultCurrency),
-                minOrderAmount: (int) $coupon->min_order_amount,
-                maxDiscountAmount: (int) ($coupon->discount_max_amount ?? 0),
+                minOrderAmount: $this->money->of($coupon->min_order_amount),
+                maxDiscountAmount: $this->money->of($coupon->discount_max_amount ?? 0),
+                allowOnSaleDiscounted: $this->couponPolicyValue($coupon, $snapshot, 'allow_on_sale_discounted', true),
+                conditions: $this->couponPolicyValue($coupon, $snapshot, 'conditions'),
+                targetGradeIds: $this->couponPolicyValue($coupon, $snapshot, 'target_grade_ids'),
+                memberMonthCap: $this->couponMonthCapFor($coupon, $snapshot),
             ));
 
             // 배송비 쿠폰은 하나만 적용
@@ -1451,17 +1737,25 @@ class OrderCalculationService
         // 전체 주문금액 계산
         $totalOrderAmount = 0;
         foreach ($discountedItems as $item) {
-            $totalOrderAmount += $item['discounted_subtotal'] ?? $item['subtotal'] ?? 0;
+            $totalOrderAmount = $this->settle($totalOrderAmount + ($item['discounted_subtotal'] ?? $item['subtotal'] ?? 0));
         }
 
         foreach ($coupons as $couponIssue) {
             $coupon = $couponIssue->coupon;
             $snapshot = $couponSnapshots[$couponIssue->id] ?? null;
 
+            // 대상 등급·공통 조건 (모든 쿠폰, 상품쿠폰의 validateCoupon 과 같은 판정). v2 새 계산에서만 본다
+            // (스냅샷 재계산은 주문 당시 이미 충족, v1 은 그때 규칙).
+            if (! $snapshotMode && $this->activeRules?->hasSaleDiscountStep() && ! $this->couponAudienceMatches($coupon, $discountedItems)) {
+                $validationErrors[] = ValidationError::invalidTarget($coupon->id);
+
+                continue;
+            }
+
             // 최소 주문금액 검증 (스냅샷 모드에서는 스냅샷 규칙 사용)
             $minAmount = $snapshotMode && $snapshot
-                ? (int) ($snapshot['min_order_amount'] ?? 0)
-                : (int) $coupon->min_order_amount;
+                ? $this->money->of($snapshot['min_order_amount'] ?? 0)
+                : $this->money->of($coupon->min_order_amount);
 
             if ($minAmount > 0 && $totalOrderAmount < $minAmount) {
                 $validationErrors[] = ValidationError::minAmountNotMet(
@@ -1473,15 +1767,42 @@ class OrderCalculationService
                 continue;
             }
 
-            // 주문 할인 계산 (스냅샷 오버라이드)
-            $totalDiscount = $this->calculateCouponDiscount($coupon, $totalOrderAmount, $snapshot);
+            if ($this->usesRemainingApportion()) {
+                // v2: 「쿠폰 사용 불가」 줄을 빼고, 판매가 할인·상품쿠폰 뒤 남은 금액 비율로 나눈다
+                $remaining = [];
+                $frozenLines = $this->couponFrozenTargetLines($snapshotMode, $snapshot);
+                foreach ($discountedItems as $optionId => $item) {
+                    // 쿠폰 공통 조건의 대상 줄만 — 재계산은 주문 당시 적용 줄(applied_items)로
+                    $inTarget = $frozenLines !== null
+                        ? in_array((int) $optionId, $frozenLines, true)
+                        : $this->couponLineMatches($coupon, $item, $optionId, $preparedItems ?? []);
+                    if (empty($item['coupon_blocked']) && $inTarget) {
+                        $remaining[$optionId] = $this->money->of($item['discounted_subtotal'] ?? $item['subtotal'] ?? 0);
+                    }
+                }
+                if ($remaining === [] || array_sum($remaining) <= 0) {
+                    $validationErrors[] = ValidationError::invalidTarget($coupon->id);
 
-            // 각 옵션별로 안분
-            $apportioned = $this->apportionAmount($discountedItems, $totalDiscount);
+                    continue;
+                }
+                $totalDiscount = $this->calculateCouponDiscount($coupon, $this->money->sum($remaining), $snapshot);
+                $conditionCap = $this->couponConditionCap($coupon, $snapshot, $snapshotMode);
+                if ($conditionCap !== null) {
+                    $totalDiscount = min($totalDiscount, $conditionCap);
+                }
+                $apportioned = RemainingApportioner::apportion($remaining, $totalDiscount, $this->money);
+                $totalDiscount = $this->money->sum($apportioned);
+            } else {
+                // 주문 할인 계산 (스냅샷 오버라이드)
+                $totalDiscount = $this->calculateCouponDiscount($coupon, $totalOrderAmount, $snapshot);
+
+                // 각 옵션별로 안분
+                $apportioned = $this->apportionAmount($discountedItems, $totalDiscount);
+            }
             $appliedItems = [];
 
             foreach ($apportioned as $optionId => $share) {
-                $discountedItems[$optionId]['order_discount_share'] = ($discountedItems[$optionId]['order_discount_share'] ?? 0) + $share;
+                $discountedItems[$optionId]['order_discount_share'] = $this->settle(($discountedItems[$optionId]['order_discount_share'] ?? 0) + $share);
                 $appliedItems[] = [
                     'product_option_id' => $optionId,
                     'discount_amount' => $share,
@@ -1492,14 +1813,19 @@ class OrderCalculationService
             $appliedPromotions->addCoupon(new CouponApplication(
                 couponId: $coupon->id,
                 couponIssueId: $couponIssue->id,
+                autoApplied: (bool) $couponIssue->getAttribute('auto_applied'),
                 name: $coupon->getLocalizedName(),
                 targetType: $snapshot['target_type'] ?? $coupon->target_type->value,
                 discountType: $snapshot['discount_type'] ?? $coupon->discount_type->value,
                 discountValue: (float) ($snapshot['discount_value'] ?? $coupon->discount_value),
                 totalDiscount: $totalDiscount,
                 totalDiscountFormatted: $this->currencyService->formatPrice($totalDiscount, $defaultCurrency),
-                minOrderAmount: (int) $coupon->min_order_amount,
-                maxDiscountAmount: (int) ($coupon->discount_max_amount ?? 0),
+                minOrderAmount: $this->money->of($coupon->min_order_amount),
+                maxDiscountAmount: $this->money->of($coupon->discount_max_amount ?? 0),
+                allowOnSaleDiscounted: $this->couponPolicyValue($coupon, $snapshot, 'allow_on_sale_discounted', true),
+                conditions: $this->couponPolicyValue($coupon, $snapshot, 'conditions'),
+                targetGradeIds: $this->couponPolicyValue($coupon, $snapshot, 'target_grade_ids'),
+                memberMonthCap: $this->couponMonthCapFor($coupon, $snapshot),
                 appliedItems: array_map(fn ($item) => [
                     'product_option_id' => $item['product_option_id'],
                     'discount_amount' => $item['discount_amount'],
@@ -1537,44 +1863,73 @@ class OrderCalculationService
         $subtotal = 0;
         $totalCouponDiscount = 0;
         $totalOrderDiscount = 0;
+        $saleByKind = ['sale_discount' => 0, 'timesale_discount' => 0, 'exhibition_discount' => 0, 'grade_discount' => 0];
 
         foreach ($discountedItems as $item) {
             $subtotal += $item['subtotal'] ?? 0;
             $totalCouponDiscount += $item['coupon_discount'] ?? 0;
             $totalOrderDiscount += $item['order_discount_share'] ?? 0;
+            foreach ($saleByKind as $key => $sum) {
+                $saleByKind[$key] = $this->money->of($sum + ($item[$key] ?? 0));
+            }
         }
+        $gradeShippingDiscount = $this->money->of($shippingResult['grade_shipping_discount'] ?? 0);
 
         $baseShippingTotal = $shippingResult['base_shipping_total'] ?? 0;
         $extraShippingTotal = $shippingResult['extra_shipping_total'] ?? 0;
         $totalShipping = $shippingResult['total_shipping'] ?? ($baseShippingTotal + $extraShippingTotal);
         $shippingDiscount = $shippingResult['shipping_discount'] ?? 0;
 
-        $paymentAmount = $subtotal - $totalCouponDiscount - $totalOrderDiscount + $totalShipping - $shippingDiscount;
+        $paymentAmount = $subtotal - $saleByKind['sale_discount'] - $totalCouponDiscount - $totalOrderDiscount
+            + $totalShipping - $shippingDiscount - $gradeShippingDiscount;
 
         return [
-            'subtotal' => $subtotal,
-            'coupon_discount' => $totalCouponDiscount,
-            'order_discount' => $totalOrderDiscount,
+            ...$saleByKind,
+            'grade_shipping_discount' => $gradeShippingDiscount,
+            'subtotal' => $this->settle($subtotal),
+            'coupon_discount' => $this->settle($totalCouponDiscount),
+            'order_discount' => $this->settle($totalOrderDiscount),
             'base_shipping_total' => $baseShippingTotal,
             'extra_shipping_total' => $extraShippingTotal,
             'total_shipping' => $totalShipping,
             'shipping_discount' => $shippingDiscount,
-            'payment_amount' => max(0, $paymentAmount),
+            'payment_amount' => max(0, $this->settle($paymentAmount)),
         ];
     }
 
     /**
      * 단계 8: 마일리지 사용을 적용합니다.
      *
-     * @param  int  $paymentAmount  결제금액
+     * @param  int|float  $paymentAmount  결제금액
      * @param  int  $usePoints  사용할 마일리지
      * @param  array  $discountedItems  할인 후 아이템 배열
+     * @param  CalculationInput|null  $input  계산 입력 (이 본문은 읽지 않는다 — 재정의하는 하위 클래스가 주문 맥락을 읽도록 넘긴다)
      * @return array 마일리지 사용 결과
      */
-    protected function applyPointsUsage(int $paymentAmount, int $usePoints, array $discountedItems): array
+    protected function applyPointsUsage(int|float $paymentAmount, int $usePoints, array $discountedItems, ?CalculationInput $input = null): array
     {
         // 사용 가능한 마일리지는 결제금액을 초과할 수 없음
-        $actualPoints = min($usePoints, $paymentAmount);
+        $paymentAmount = $this->money->of($paymentAmount);
+        // 적립금은 정수 포인트다 — 결제금액에 소수가 있으면(달러 등) 남는 소수는 결제로 받는다
+        $actualPoints = min($usePoints, (int) floor($paymentAmount));
+
+        if ($this->usesRemainingApportion()) {
+            // v2: 상품 줄의 남은 금액(판매가 할인·상품쿠폰·주문쿠폰 몫 뒤) 비율. 상품 줄 남은 금액 합을 넘는 몫은
+            // 배송비에서 낸 것이다 — 7-b 가 배송비 과세분에서 뺀다.
+            $remaining = [];
+            foreach ($discountedItems as $optionId => $item) {
+                $remaining[$optionId] = $this->money->of($this->money->of($item['discounted_subtotal'] ?? $item['subtotal'] ?? 0) - $this->money->of($item['order_discount_share'] ?? 0));
+            }
+            $apportioned = RemainingApportioner::apportion($remaining, $actualPoints, $this->money);
+
+            return [
+                'requested_points' => $usePoints,
+                'actual_points' => $actualPoints,
+                'points_by_option' => $apportioned,
+                'points_shipping_share' => $this->money->of($actualPoints - array_sum($apportioned)),
+                'final_amount' => max(0, $this->money->of($paymentAmount - $actualPoints)),
+            ];
+        }
 
         // 마일리지를 각 옵션별로 안분
         $apportioned = $this->apportionAmount($discountedItems, $actualPoints);
@@ -1583,7 +1938,7 @@ class OrderCalculationService
             'requested_points' => $usePoints,
             'actual_points' => $actualPoints,
             'points_by_option' => $apportioned,
-            'final_amount' => max(0, $paymentAmount - $actualPoints),
+            'final_amount' => max(0, $this->money->of($paymentAmount - $actualPoints)),
         ];
     }
 
@@ -1636,17 +1991,17 @@ class OrderCalculationService
                 productId: $item['product_id'],
                 productOptionId: $optionId,
                 quantity: $item['quantity'],
-                unitPrice: $item['unit_price'],
-                additionalOptionsTotal: (int) ($item['additional_options_total'] ?? 0),
-                subtotal: $itemSubtotals[$optionId]['subtotal'] ?? 0,
-                productCouponDiscountAmount: $itemsAfterProductDiscount[$optionId]['coupon_discount'] ?? 0,
+                unitPrice: $this->money->of($item['unit_price']),
+                additionalOptionsTotal: $this->money->of($item['additional_options_total'] ?? 0),
+                subtotal: $this->money->of($itemSubtotals[$optionId]['subtotal'] ?? 0),
+                productCouponDiscountAmount: $this->money->of($itemsAfterProductDiscount[$optionId]['coupon_discount'] ?? 0),
                 codeDiscountAmount: 0,
-                orderCouponDiscountShare: $itemsAfterOrderDiscount[$optionId]['order_discount_share'] ?? 0,
-                pointsUsedShare: $pointsUsageResult['points_by_option'][$optionId] ?? 0,
+                orderCouponDiscountShare: $this->money->of($itemsAfterOrderDiscount[$optionId]['order_discount_share'] ?? 0),
+                pointsUsedShare: $this->money->of($pointsUsageResult['points_by_option'][$optionId] ?? 0),
                 pointsEarning: $pointsPerItem[$optionId] ?? 0,
-                taxableAmount: $taxClassification[$optionId]['taxable_amount'] ?? 0,
-                taxFreeAmount: $taxClassification[$optionId]['tax_free_amount'] ?? 0,
-                zeroRatedAmount: $taxClassification[$optionId]['zero_rated_amount'] ?? 0,
+                taxableAmount: $this->money->of($taxClassification[$optionId]['taxable_amount'] ?? 0),
+                taxFreeAmount: $this->money->of($taxClassification[$optionId]['tax_free_amount'] ?? 0),
+                zeroRatedAmount: $this->money->of($taxClassification[$optionId]['zero_rated_amount'] ?? 0),
                 taxStatus: $taxClassification[$optionId]['tax_status'] ?? null,
                 finalAmount: $this->calculateItemFinalAmount($optionId, $itemsAfterOrderDiscount, $pointsUsageResult),
                 appliedShippingPolicy: $shippingResult['shipping_by_option'][$optionId] ?? null,
@@ -1654,6 +2009,13 @@ class OrderCalculationService
                 productName: $item['product']->getLocalizedName(),
                 optionName: $item['product_option']->getLocalizedOptionName(),
                 additionalOptionsSnapshot: $item['additional_options_snapshot'] ?? [],
+                metadata: isset($this->gradeEarnBonus[$optionId]) ? ['grade_earn_bonus' => $this->gradeEarnBonus[$optionId]] : [],
+                timesaleDiscountAmount: $this->money->of($itemSubtotals[$optionId]['timesale_discount'] ?? 0),
+                exhibitionDiscountAmount: $this->money->of($itemSubtotals[$optionId]['exhibition_discount'] ?? 0),
+                gradeDiscountAmount: $this->money->of($itemSubtotals[$optionId]['grade_discount'] ?? 0),
+                saleDiscountAmount: $this->money->of($itemSubtotals[$optionId]['sale_discount'] ?? 0),
+                saleDiscounts: (array) ($itemSubtotals[$optionId]['sale_discounts'] ?? []),
+                couponBlocked: (bool) ($itemSubtotals[$optionId]['coupon_blocked'] ?? false),
             );
 
             $items[] = $itemCalc;
@@ -1671,13 +2033,14 @@ class OrderCalculationService
 
         // 부가세는 옵션별 부가세의 합 — 세율이 섞인 주문에서는 이것만이 정확하다
         // (전체 과세표준에 단일 세율을 적용하면 면세·영세·다른 세율 상품이 섞였을 때 어긋난다)
-        $totalVat = VatCalculator::sumFromClassification($taxClassification);
+        $totalVat = VatCalculator::sumFromClassification($taxClassification, $this->money);
 
         // 배송비 과세 분류 — 상품 분류(단계 2-b)와 달리 할인 후 최종 배송비가 확정된 이 시점에서만
         // 계산할 수 있다. 옵션별 taxable_amount 는 상품분만 담으므로 배송비는 Summary 에만 합산한다.
         // 안분 기준의 과세 갈래는 영세를 뺀 값이다(영세는 따로 한 갈래).
+        // v2: 적립금 중 상품 줄 남은 금액을 넘어 배송비로 낸 몫은 배송비 과세분에서 뺀다
         $shippingTax = $this->classifyShippingFeeTaxStatus(
-            $this->resolveNetShippingFee($paymentCalculation),
+            max(0, $this->money->of($this->resolveNetShippingFee($paymentCalculation) - ($pointsUsageResult['points_shipping_share'] ?? 0))),
             $totalTaxable - $totalZeroRated,
             $totalTaxFree,
             $totalZeroRated,
@@ -1688,33 +2051,43 @@ class OrderCalculationService
 
         // 배송비 과세분에 내재된 부가세도 합산 — 배송비는 옵션별 세율이 없으므로 기본 세율을 적용한다
         // (과세표준(taxableAmount)에 배송비가 포함되므로 부가세도 같은 기준을 따라야 정합). 영세분은 0%.
-        $totalVat += VatCalculator::fromTaxableAmount($shippingTax['taxable_amount']);
+        $totalVat += VatCalculator::fromTaxableAmount($shippingTax['taxable_amount'], null, $this->money);
 
         $summary = new Summary(
-            subtotal: $paymentCalculation['subtotal'],
-            productCouponDiscount: $paymentCalculation['coupon_discount'],
+            subtotal: $this->money->of($paymentCalculation['subtotal']),
+            productCouponDiscount: $this->money->of($paymentCalculation['coupon_discount']),
             codeDiscount: 0,
-            orderCouponDiscount: $paymentCalculation['order_discount'],
-            totalDiscount: $paymentCalculation['coupon_discount'] + $paymentCalculation['order_discount'],
-            baseShippingTotal: $paymentCalculation['base_shipping_total'],
-            extraShippingTotal: $paymentCalculation['extra_shipping_total'],
-            totalShipping: $paymentCalculation['total_shipping'],
-            shippingDiscount: $paymentCalculation['shipping_discount'],
-            taxableAmount: $totalTaxable,
-            taxFreeAmount: $totalTaxFree,
-            vatAmount: $totalVat,
-            zeroRatedAmount: $totalZeroRated,
+            orderCouponDiscount: $this->money->of($paymentCalculation['order_discount']),
+            // 총 할인 = 판매가 할인 + 상품쿠폰 + 주문쿠폰 + 등급 배송비 할인. 배송비 쿠폰은 지금처럼 shippingDiscount 따로
+            totalDiscount: $this->money->of(($paymentCalculation['sale_discount'] ?? 0) + $paymentCalculation['coupon_discount'] + $paymentCalculation['order_discount']
+                + ($paymentCalculation['grade_shipping_discount'] ?? 0)),
+            baseShippingTotal: $this->money->of($paymentCalculation['base_shipping_total']),
+            extraShippingTotal: $this->money->of($paymentCalculation['extra_shipping_total']),
+            totalShipping: $this->money->of($paymentCalculation['total_shipping']),
+            shippingDiscount: $this->money->of($paymentCalculation['shipping_discount']),
+            taxableAmount: $this->money->of($totalTaxable),
+            taxFreeAmount: $this->money->of($totalTaxFree),
+            vatAmount: $this->money->of($totalVat),
+            zeroRatedAmount: $this->money->of($totalZeroRated),
             pointsEarning: $totalPointsEarning,
             pointsUsed: $pointsUsageResult['actual_points'],
-            paymentAmount: $paymentCalculation['payment_amount'],
-            finalAmount: $pointsUsageResult['final_amount'],
+            paymentAmount: $this->money->of($paymentCalculation['payment_amount']),
+            finalAmount: $this->money->of($pointsUsageResult['final_amount']),
+            timesaleDiscount: $this->money->of($paymentCalculation['timesale_discount'] ?? 0),
+            exhibitionDiscount: $this->money->of($paymentCalculation['exhibition_discount'] ?? 0),
+            gradeDiscount: $this->money->of($paymentCalculation['grade_discount'] ?? 0),
+            saleDiscount: $this->money->of($paymentCalculation['sale_discount'] ?? 0),
+            gradeShippingDiscount: $this->money->of($paymentCalculation['grade_shipping_discount'] ?? 0),
+            autoCouponDiscount: $this->sumAutoCouponDiscount($productPromotions, $orderPromotions, $shippingPromotions),
         );
 
-        // 다통화 변환 적용
-        foreach ($items as $itemCalc) {
-            $itemCalc->multiCurrency = $this->buildItemMultiCurrency($itemCalc);
+        // 다통화 변환 적용 — 상품 금액만 볼 때는 건너뛴다(목록은 상품 수만큼 계산하고, 상품 응답이 통화별 표기를 따로 만든다)
+        if (! $input->priceOnly) {
+            foreach ($items as $itemCalc) {
+                $itemCalc->multiCurrency = $this->buildItemMultiCurrency($itemCalc);
+            }
+            $summary->multiCurrency = $this->buildSummaryMultiCurrency($summary);
         }
-        $summary->multiCurrency = $this->buildSummaryMultiCurrency($summary);
 
         // 결제 통화 선택
         if ($input->paymentCurrency !== null) {
@@ -1735,7 +2108,20 @@ class OrderCalculationService
             promotions: $promotionsSummary,
             validationErrors: $validationErrors,
             // 외부 배송비 API 가 실패해 기본 배송비로 계산한 정책(B9) — 주문 생성이 order_meta 로 남긴다.
-            metadata: $this->shippingApiFallbacks === [] ? [] : ['shipping_fee_fallback' => $this->shippingApiFallbacks],
+            metadata: array_filter([
+                'shipping_fee_fallback' => $this->shippingApiFallbacks === [] ? null : $this->shippingApiFallbacks,
+                // 계산 판·판매가 할인 규칙 원본·중복 정책·등급 스냅샷 — 주문 생성이 정책 스냅샷으로 동결한다
+                'calculation_version' => $this->activeRules?->version,
+                'sale_discount_rules' => $this->saleDiscountMeta['rules'] ?? null,
+                'sale_discount_stack_policy' => $this->saleDiscountMeta['stack_policy'] ?? null,
+                'payment_method_affects_price' => $this->autoCouponDependsOnPaymentMethod
+                    ? true
+                    : ($this->saleDiscountMeta['depends_on_payment_method'] ?? null),
+                'user_grade_snapshot' => $this->gradeSnapshot,
+                // 장바구니·주문서 요약이 등급 엠블럼을 그리는 값 — 주문에는 남기지 않는다
+                'user_grade_badge' => $this->gradeSnapshot === null ? null : app(MemberGradeService::class)->badgeOf($this->gradeSnapshot['id'] ?? null),
+                'auto_coupons' => $this->autoCouponMeta,
+            ], fn ($v) => $v !== null),
         );
     }
 
@@ -1754,9 +2140,9 @@ class OrderCalculationService
      *
      * @param  ShippingPolicyCountrySetting  $countrySetting  국가별 설정
      * @param  string  $reason  폴백 사유 (no_endpoint · http_error · unparsable · exception)
-     * @return int 기본 배송비
+     * @return int|float 기본 배송비
      */
-    protected function fallbackShippingFee(ShippingPolicyCountrySetting $countrySetting, string $reason): int
+    protected function fallbackShippingFee(ShippingPolicyCountrySetting $countrySetting, string $reason): int|float
     {
         $this->shippingApiFallbacks[] = [
             'policy_id' => (int) $countrySetting->shipping_policy_id,
@@ -1764,7 +2150,7 @@ class OrderCalculationService
             'reason' => $reason,
         ];
 
-        return (int) round((float) $countrySetting->base_fee);
+        return $this->money->round((float) $countrySetting->base_fee);
     }
 
     /**
@@ -1773,17 +2159,18 @@ class OrderCalculationService
      * @param  int  $optionId  상품 옵션 ID
      * @param  array  $discountedItems  할인 안분까지 끝난 아이템 배열 {옵션ID => {subtotal, coupon_discount, order_discount_share}}
      * @param  array  $pointsUsageResult  마일리지 사용 결과 {points_by_option, …}
-     * @return int 반환값
+     * @return int|float 반환값
      */
-    protected function calculateItemFinalAmount(int $optionId, array $discountedItems, array $pointsUsageResult): int
+    protected function calculateItemFinalAmount(int $optionId, array $discountedItems, array $pointsUsageResult): int|float
     {
         $item = $discountedItems[$optionId] ?? [];
         $subtotal = $item['subtotal'] ?? 0;
+        $saleDiscount = $item['sale_discount'] ?? 0;
         $couponDiscount = $item['coupon_discount'] ?? 0;
         $orderDiscount = $item['order_discount_share'] ?? 0;
         $pointsUsed = $pointsUsageResult['points_by_option'][$optionId] ?? 0;
 
-        return max(0, $subtotal - $couponDiscount - $orderDiscount - $pointsUsed);
+        return max(0, $this->money->of($subtotal - $saleDiscount - $couponDiscount - $orderDiscount - $pointsUsed));
     }
 
     /**
@@ -1798,6 +2185,10 @@ class OrderCalculationService
             'unit_price' => $item->unitPrice,
             'additional_options_total' => $item->additionalOptionsTotal,
             'subtotal' => $item->subtotal,
+            'timesale_discount_amount' => $item->timesaleDiscountAmount,
+            'exhibition_discount_amount' => $item->exhibitionDiscountAmount,
+            'grade_discount_amount' => $item->gradeDiscountAmount,
+            'sale_discount_amount' => $item->saleDiscountAmount,
             'product_coupon_discount_amount' => $item->productCouponDiscountAmount,
             'code_discount_amount' => $item->codeDiscountAmount,
             'order_coupon_discount_share' => $item->orderCouponDiscountShare,
@@ -1823,6 +2214,11 @@ class OrderCalculationService
     {
         $amounts = [
             'subtotal' => $summary->subtotal,
+            'timesale_discount' => $summary->timesaleDiscount,
+            'exhibition_discount' => $summary->exhibitionDiscount,
+            'grade_discount' => $summary->gradeDiscount,
+            'sale_discount' => $summary->saleDiscount,
+            'grade_shipping_discount' => $summary->gradeShippingDiscount,
             'product_coupon_discount' => $summary->productCouponDiscount,
             'code_discount' => $summary->codeDiscount,
             'order_coupon_discount' => $summary->orderCouponDiscount,
@@ -1852,8 +2248,8 @@ class OrderCalculationService
      * @param  array  $itemSubtotals  아이템 소계 배열
      * @param  array  $preparedItems  준비된 아이템 배열
      * @param  bool  $snapshotMode  스냅샷 모드 여부
-     * @param  int  $snapshotMinOrderAmount  스냅샷의 최소 주문금액
-     * @param  int|null  $applicableAmountOverride  최소 주문금액 판정에 쓸 적용 대상 금액 (null 이면 이 쿠폰의 대상 합계)
+     * @param  int|float  $snapshotMinOrderAmount  스냅샷의 최소 주문금액
+     * @param  int|float|null  $applicableAmountOverride  최소 주문금액 판정에 쓸 적용 대상 금액 (null 이면 이 쿠폰의 대상 합계)
      * @return ?ValidationError 반환값
      */
     protected function validateCoupon(
@@ -1861,24 +2257,15 @@ class OrderCalculationService
         array $itemSubtotals,
         array $preparedItems,
         bool $snapshotMode = false,
-        int $snapshotMinOrderAmount = 0,
-        ?int $applicableAmountOverride = null
+        int|float $snapshotMinOrderAmount = 0,
+        int|float|null $applicableAmountOverride = null
     ): ?ValidationError {
         $coupon = $couponIssue->coupon;
 
         // 스냅샷 모드: 만료/유효기간 검증 스킵 (이미 적용 완료된 쿠폰)
         if (! $snapshotMode) {
-            // 만료 여부 검증 (CouponIssue의 expired_at 포함)
-            if ($couponIssue->isExpired()) {
-                return ValidationError::couponExpired($coupon->id);
-            }
-
-            // 유효기간 검증 (valid_from, valid_to)
-            $now = now();
-            if ($couponIssue->valid_from && $now->lt($couponIssue->valid_from)) {
-                return ValidationError::couponExpired($coupon->id);
-            }
-            if ($couponIssue->valid_to && $now->gt($couponIssue->valid_to)) {
+            // 만료·유효기간(valid_from, valid_to) 검증
+            if ($this->couponRules()->isOutOfPeriod($couponIssue)) {
                 return ValidationError::couponExpired($coupon->id);
             }
 
@@ -1886,15 +2273,20 @@ class OrderCalculationService
             if ($couponIssue->used_at !== null) {
                 return ValidationError::alreadyUsed($coupon->id);
             }
+
+            // 대상 등급·공통 조건 (모든 쿠폰). v2 계산에서만 본다(v1 주문 재계산은 그때 규칙).
+            if ($this->activeRules?->hasSaleDiscountStep() && ! $this->couponAudienceMatches($coupon, $itemSubtotals)) {
+                return ValidationError::invalidTarget($coupon->id);
+            }
         }
 
         // 최소 주문금액 검증 (스냅샷 모드: 스냅샷 값 사용)
         // 상품 쿠폰(itemCoupons, optionId별 1:1 적용)은 적용 대상 옵션 소계 기준으로 검증한다
         // ($applicableAmountOverride). null 이면 기존 전체 합계 기준(주문/배송비 쿠폰 — U13b/MP06).
-        $minAmount = $snapshotMode ? $snapshotMinOrderAmount : (int) $coupon->min_order_amount;
+        $minAmount = $snapshotMode ? $snapshotMinOrderAmount : $this->money->of($coupon->min_order_amount);
         if ($minAmount > 0) {
             $amount = $applicableAmountOverride
-                ?? array_sum(array_column($itemSubtotals, 'subtotal'));
+                ?? $this->money->sum(array_column($itemSubtotals, 'subtotal'));
             if ($amount < $minAmount) {
                 return ValidationError::minAmountNotMet(
                     $coupon->id,
@@ -1934,24 +2326,7 @@ class OrderCalculationService
      */
     protected function findNonCombinableViolations(array $coupons): array
     {
-        // 동일 발급 ID 중복 제거 (슬롯 교차 시 같은 issueId 가 양쪽에 등장 가능 — A15/MP06)
-        $unique = [];
-        foreach ($coupons as $couponIssue) {
-            $unique[$couponIssue->id] = $couponIssue;
-        }
-
-        if (count($unique) <= 1) {
-            return [];
-        }
-
-        $violations = [];
-        foreach ($unique as $couponIssue) {
-            if (! $couponIssue->coupon->is_combinable) {
-                $violations[$couponIssue->id] = $couponIssue;
-            }
-        }
-
-        return array_values($violations);
+        return $this->couponRules()->nonCombinable($coupons);
     }
 
     /**
@@ -1986,7 +2361,7 @@ class OrderCalculationService
 
         // 축1: 과거 사용 완료 건수 (회원만 — 비회원은 0)
         $priorUsed = ($input->userId !== null)
-            ? $this->couponIssueRepository->getUserUsedCountForCoupon($input->userId, $coupon->id)
+            ? $this->remember("coupon_used:{$input->userId}:{$coupon->id}", fn (): int => $this->couponIssueRepository->getUserUsedCountForCoupon($input->userId, $coupon->id))
             : 0;
 
         // 축2: 이번 주문 내 동일 쿠폰 적용 누적
@@ -2029,31 +2404,14 @@ class OrderCalculationService
      * 스냅샷 모드에서는 쿠폰 규칙(할인유형/할인값)을 스냅샷 값으로 오버라이드합니다.
      *
      * @param  Coupon  $coupon  쿠폰
-     * @param  int  $amount  적용 대상 금액
+     * @param  int|float  $amount  적용 대상 금액
      * @param  array|null  $snapshotOverride  스냅샷 오버라이드 [discount_type, discount_value, max_discount_amount]
      * @param  int  $quantity  정액 할인에 곱할 수량 (상품금액 쿠폰의 줄 수량)
-     * @return int 할인액
+     * @return int|float 할인액
      */
-    protected function calculateCouponDiscount(Coupon $coupon, int $amount, ?array $snapshotOverride = null, int $quantity = 1): int
+    protected function calculateCouponDiscount(Coupon $coupon, int|float $amount, ?array $snapshotOverride = null, int $quantity = 1): int|float
     {
-        $discountType = $snapshotOverride['discount_type'] ?? $coupon->discount_type->value;
-        $discountValue = (float) ($snapshotOverride['discount_value'] ?? $coupon->discount_value);
-
-        if ($discountType === CouponDiscountType::FIXED->value || $discountType === 'fixed') {
-            // 정액 할인: 수량만큼 할인 (상품금액 쿠폰에서 수량 전달)
-            return min((int) $discountValue * $quantity, $amount);
-        }
-
-        // 정률 할인
-        $discount = (int) floor($amount * $discountValue / 100);
-
-        // 최대 할인금액 제한 (스냅샷 우선, 없으면 라이브 쿠폰 값)
-        $maxDiscountAmount = (int) ($snapshotOverride['max_discount_amount'] ?? $coupon->discount_max_amount ?? 0);
-        if ($maxDiscountAmount > 0) {
-            $discount = min($discount, $maxDiscountAmount);
-        }
-
-        return min($discount, $amount);
+        return $this->couponRules()->discountAmount($coupon, $amount, $this->money, $snapshotOverride, $quantity);
     }
 
     /**
@@ -2074,7 +2432,7 @@ class OrderCalculationService
             return $snapshot;
         }
 
-        $snapshot['max_discount_amount'] = (int) $snapshot['max_discount_amount_by_line'][$optionId];
+        $snapshot['max_discount_amount'] = $this->money->of($snapshot['max_discount_amount_by_line'][$optionId]);
 
         return $snapshot;
     }
@@ -2088,45 +2446,13 @@ class OrderCalculationService
      */
     protected function filterItemsByScope(array $preparedItems, Coupon $coupon): array
     {
-        if ($coupon->target_scope === CouponTargetScope::ALL) {
-            return $preparedItems;
-        }
+        $rules = $this->couponRules();
 
-        $includedProductIds = $coupon->includedProducts->pluck('id')->toArray();
-        $excludedProductIds = $coupon->excludedProducts->pluck('id')->toArray();
-        $includedCategoryIds = $coupon->includedCategories->pluck('id')->toArray();
-        $excludedCategoryIds = $coupon->excludedCategories->pluck('id')->toArray();
-
-        return array_filter($preparedItems, function ($item) use (
+        return array_filter($preparedItems, fn ($item) => $rules->coversProduct(
             $coupon,
-            $includedProductIds,
-            $excludedProductIds,
-            $includedCategoryIds,
-            $excludedCategoryIds
-        ) {
-            $productId = $item['product_id'];
-            $product = $item['product'];
-            $categoryIds = $product->categories->pluck('id')->toArray();
-
-            // 제외 상품/카테고리 체크
-            if (in_array($productId, $excludedProductIds)) {
-                return false;
-            }
-            if (! empty(array_intersect($categoryIds, $excludedCategoryIds))) {
-                return false;
-            }
-
-            // 포함 조건 체크
-            if ($coupon->target_scope === CouponTargetScope::PRODUCTS) {
-                return in_array($productId, $includedProductIds);
-            }
-
-            if ($coupon->target_scope === CouponTargetScope::CATEGORIES) {
-                return ! empty(array_intersect($categoryIds, $includedCategoryIds));
-            }
-
-            return true;
-        });
+            (int) $item['product_id'],
+            $coupon->target_scope === CouponTargetScope::ALL ? [] : $item['product']->categories->pluck('id')->all()
+        ));
     }
 
     /**
@@ -2214,20 +2540,20 @@ class OrderCalculationService
             // 같은 상품옵션 라인이 둘이면 discountedItems 는 키 합계라, 라인마다 그대로 더하면 그룹 금액이 두 배가
             // 되어 조건부무료 기준을 잘못 넘긴다(S-Q26-c 엔진 측). 키 금액을 라인 소계 비중으로 나누고 마지막 라인이
             // 나머지를 받는다. 체크아웃은 키당 한 라인이라 첫 분기(종전과 같음)만 탄다.
-            $keyAmount = (int) ($discountedItems[$optionId]['discounted_subtotal']
+            $keyAmount = $this->money->of($discountedItems[$optionId]['discounted_subtotal']
                 ?? $discountedItems[$optionId]['subtotal']
                 ?? 0);
             $keySeen[$optionId] = ($keySeen[$optionId] ?? 0) + 1;
             if ($keyLineCount[$optionId] === 1) {
                 $amount = $keyAmount;
             } elseif ($keySeen[$optionId] === $keyLineCount[$optionId]) {
-                $amount = $keyAmount - ($keyAllocated[$optionId] ?? 0);
+                $amount = $this->money->of($keyAmount - ($keyAllocated[$optionId] ?? 0));
             } else {
-                $keySubtotal = (int) ($discountedItems[$optionId]['subtotal'] ?? 0);
-                $lineSubtotal = ((int) $item['unit_price'] + (int) ($item['additional_options_total'] ?? 0)) * (int) $item['quantity'];
+                $keySubtotal = $this->money->of($discountedItems[$optionId]['subtotal'] ?? 0);
+                $lineSubtotal = ($this->money->of($item['unit_price']) + $this->money->of($item['additional_options_total'] ?? 0)) * (int) $item['quantity'];
                 $amount = $keySubtotal > 0
-                    ? intdiv($keyAmount * $lineSubtotal, $keySubtotal)
-                    : intdiv($keyAmount, $keyLineCount[$optionId]);
+                    ? $this->money->floor($keyAmount * $lineSubtotal / $keySubtotal)
+                    : $this->money->floor($keyAmount / $keyLineCount[$optionId]);
                 $keyAllocated[$optionId] = ($keyAllocated[$optionId] ?? 0) + $amount;
             }
 
@@ -2242,7 +2568,7 @@ class OrderCalculationService
                 'weight' => $itemWeight,
                 'volume' => $itemVolume,
             ];
-            $groups[$policyId]['total_amount'] += $amount;
+            $groups[$policyId]['total_amount'] = $this->settle($groups[$policyId]['total_amount'] + $amount);
             $groups[$policyId]['total_quantity'] += $item['quantity'];
             $groups[$policyId]['total_weight'] += $itemWeight;
             $groups[$policyId]['total_volume'] += $itemVolume;
@@ -2254,7 +2580,7 @@ class OrderCalculationService
                 && isset($shippingPolicySnapshots[$optionId]['shipping_amount'])
             ) {
                 $groups[$policyId]['_snapshot_shipping_fee'] = ($groups[$policyId]['_snapshot_shipping_fee'] ?? 0)
-                    + (int) $shippingPolicySnapshots[$optionId]['shipping_amount'];
+                    + $this->money->of($shippingPolicySnapshots[$optionId]['shipping_amount']);
             }
         }
 
@@ -2289,14 +2615,14 @@ class OrderCalculationService
      *
      * @param  ShippingPolicyCountrySetting  $countrySetting  국가별 설정
      * @param  array  $group  그룹 정보 (total_amount, total_quantity, total_weight, total_volume)
-     * @return int 배송비
+     * @return int|float 배송비
      */
-    public function calculateCountryShippingFee(ShippingPolicyCountrySetting $countrySetting, array &$group): int
+    public function calculateCountryShippingFee(ShippingPolicyCountrySetting $countrySetting, array &$group): int|float
     {
         // 스냅샷 모드: 원 주문 시 계산된 배송비를 직접 사용 (플러그인 훅 미호출)
         // → 플러그인 ON/OFF 무관하게 환불 정확성 보장
         if (isset($group['_snapshot_shipping_fee'])) {
-            return (int) $group['_snapshot_shipping_fee'];
+            return $this->money->of($group['_snapshot_shipping_fee']);
         }
 
         // 플러그인 우선 계산 (비스냅샷 모드: 주문 생성, 가격 미리보기 등)
@@ -2310,7 +2636,7 @@ class OrderCalculationService
         if ($pluginFee !== null) {
             $group['_hook_overridden'] = true;
 
-            return (int) $pluginFee;
+            return $this->money->of($pluginFee);
         }
 
         // 내장 정책 계산 (플러그인 미개입 시)
@@ -2330,8 +2656,8 @@ class OrderCalculationService
 
         return match ($countrySetting->charge_policy) {
             ChargePolicyEnum::FREE => 0,
-            ChargePolicyEnum::FIXED => (int) round((float) $countrySetting->base_fee),
-            ChargePolicyEnum::CONDITIONAL_FREE => $groupTotal >= $countrySetting->free_threshold ? 0 : (int) round((float) $countrySetting->base_fee),
+            ChargePolicyEnum::FIXED => $this->money->round((float) $countrySetting->base_fee),
+            ChargePolicyEnum::CONDITIONAL_FREE => $groupTotal >= $countrySetting->free_threshold ? 0 : $this->money->round((float) $countrySetting->base_fee),
             ChargePolicyEnum::RANGE_AMOUNT => $this->calculateRangeFee($countrySetting->ranges, $groupTotal, $countrySetting),
             ChargePolicyEnum::RANGE_QUANTITY => $this->calculateRangeFee($countrySetting->ranges, $groupQuantity, $countrySetting),
             ChargePolicyEnum::RANGE_WEIGHT => $this->calculateRangeFee($countrySetting->ranges, $weightKg, $countrySetting),
@@ -2341,9 +2667,9 @@ class OrderCalculationService
             ChargePolicyEnum::PER_WEIGHT => $this->calculatePerUnitFee($countrySetting->base_fee, $weightKg, $countrySetting->ranges['unit_value'] ?? 0.5),
             ChargePolicyEnum::PER_VOLUME => $this->calculatePerUnitFee($countrySetting->base_fee, $volumeLiter, $countrySetting->ranges['unit_value'] ?? 1),
             ChargePolicyEnum::PER_VOLUME_WEIGHT => $this->calculatePerUnitFee($countrySetting->base_fee, $chargeableWeightKg, $countrySetting->ranges['unit_value'] ?? 0.5),
-            ChargePolicyEnum::PER_AMOUNT => $this->calculatePerUnitFee($countrySetting->base_fee, $groupTotal, $countrySetting->ranges['unit_value'] ?? 10000),
+            ChargePolicyEnum::PER_AMOUNT => $this->money->round($this->amountChargeUnits($groupTotal, $countrySetting->ranges['unit_value'] ?? 10000) * (float) $countrySetting->base_fee),
             ChargePolicyEnum::API => $this->calculateApiShippingFee($countrySetting, $group),
-            default => (int) round((float) $countrySetting->base_fee),
+            default => $this->money->round((float) $countrySetting->base_fee),
         };
     }
 
@@ -2358,9 +2684,9 @@ class OrderCalculationService
      * @param  array|null  $ranges  구간 설정
      * @param  int|float  $value  비교 값 (금액·수량·kg·L)
      * @param  ShippingPolicyCountrySetting|null  $countrySetting  로그 맥락용 국가별 설정
-     * @return int 배송비
+     * @return int|float 배송비
      */
-    protected function calculateRangeFee(?array $ranges, int|float $value, ?ShippingPolicyCountrySetting $countrySetting = null): int
+    protected function calculateRangeFee(?array $ranges, int|float $value, ?ShippingPolicyCountrySetting $countrySetting = null): int|float
     {
         $tiers = is_array($ranges) ? ($ranges['tiers'] ?? []) : [];
 
@@ -2397,7 +2723,7 @@ class OrderCalculationService
             $max = $this->resolveTierMax($tier);
 
             if ($max === null || (float) $value <= $max) {
-                return (int) round((float) ($tier['fee'] ?? 0));
+                return $this->money->round((float) ($tier['fee'] ?? 0));
             }
         }
 
@@ -2454,15 +2780,30 @@ class OrderCalculationService
      * @param  int|float|string  $baseFee  기본 배송비 (decimal 캐스트로 문자열이 올 수 있음)
      * @param  int|float  $value  계산 기준 값 (수량, kg, L, 금액 등)
      * @param  int|float  $unitValue  단위 값
-     * @return int 배송비
+     * @return int|float 배송비
      */
-    protected function calculatePerUnitFee(int|float|string $baseFee, int|float $value, int|float $unitValue): int
+    protected function calculatePerUnitFee(int|float|string $baseFee, int|float $value, int|float $unitValue): int|float
     {
         if ($unitValue <= 0) {
             $unitValue = 1;
         }
 
-        return (int) round(ceil($value / $unitValue) * (float) $baseFee);
+        return $this->money->round($this->measuredChargeUnits($value, $unitValue) * (float) $baseFee);
+    }
+
+    /**
+     * 측정값(수량·kg·L)의 부과 단위 수 — 나눈 값의 이진 잔차를 지운 뒤 올림한다.
+     *
+     * 2.1kg ÷ 0.3kg 은 부동소수로 7.000000000000001 이라 그대로 올림하면 8단위가 된다(한 단위 더). 소수 9자리 반올림으로 잔차만
+     * 지우고 올림하므로, 측정값이 단위를 실제로 넘으면(2.11kg ÷ 0.3kg = 7.03…) 종전대로 한 단위 더 붙는다.
+     *
+     * @param  int|float  $value  측정값
+     * @param  int|float  $unitValue  단위 값 (0 초과)
+     * @return int 부과 단위 수
+     */
+    protected function measuredChargeUnits(int|float $value, int|float $unitValue): int
+    {
+        return max(0, (int) ceil(round($value / $unitValue, 9)));
     }
 
     /**
@@ -2495,7 +2836,27 @@ class OrderCalculationService
             $unitValue = 1;
         }
 
-        return max(0, (int) ceil($value / $unitValue));
+        return $countrySetting->charge_policy === ChargePolicyEnum::PER_AMOUNT
+            ? $this->amountChargeUnits($value, $unitValue)
+            : $this->measuredChargeUnits($value, $unitValue);
+    }
+
+    /**
+     * 금액 단위당 배송비의 부과 단위 수를 계산합니다.
+     *
+     * 소수 통화는 나눈 값의 이진 잔차를 먼저 지운다 — 29.85 ÷ 9.95 가 3.0000000000000004 가 되어 한 단위 더 붙지 않게 한다.
+     * 정수 통화는 종전 식 그대로다.
+     *
+     * @param  int|float  $amount  그룹 금액
+     * @param  int|float|string  $unitValue  단위 금액 (0 이하면 1)
+     * @return int 부과 단위 수
+     */
+    protected function amountChargeUnits(int|float $amount, int|float|string $unitValue): int
+    {
+        $unitValue = (float) $unitValue > 0 ? (float) $unitValue : 1.0;
+        $units = $amount / $unitValue;
+
+        return max(0, (int) ceil($this->money->scale === 0 ? $units : round($units, 9)));
     }
 
     /**
@@ -2503,9 +2864,9 @@ class OrderCalculationService
      *
      * @param  ShippingPolicyCountrySetting  $countrySetting  국가별 설정
      * @param  array  $group  그룹 정보
-     * @return int 배송비
+     * @return int|float 배송비
      */
-    protected function calculateApiShippingFee(ShippingPolicyCountrySetting $countrySetting, array $group): int
+    protected function calculateApiShippingFee(ShippingPolicyCountrySetting $countrySetting, array $group): int|float
     {
         $apiEndpoint = $countrySetting->api_endpoint;
 
@@ -2664,9 +3025,9 @@ class OrderCalculationService
      * @param  Response  $response  API 응답
      * @param  ShippingPolicyCountrySetting  $countrySetting  국가별 설정
      * @param  array  $config  api_config 설정
-     * @return int|null 추출된 배송비 (추출 실패 시 null)
+     * @return int|float|null 추출된 배송비 (추출 실패 시 null)
      */
-    protected function extractFeeFromApiResponse($response, ShippingPolicyCountrySetting $countrySetting, array $config): ?int
+    protected function extractFeeFromApiResponse($response, ShippingPolicyCountrySetting $countrySetting, array $config): int|float|null
     {
         $responseType = $config['response_type'] ?? ShippingApiResponseType::JSON->value;
 
@@ -2674,7 +3035,7 @@ class OrderCalculationService
             // 텍스트 응답: 숫자/소수점/부호만 남겨 추출 ("₩3,000" → 3000)
             $cleaned = preg_replace('/[^0-9.\-]/', '', $response->body());
 
-            return is_numeric($cleaned) ? $this->normalizeApiFee((int) $cleaned, $countrySetting) : null;
+            return is_numeric($cleaned) ? $this->normalizeApiFee($this->money->of($cleaned), $countrySetting) : null;
         }
 
         // JSON 응답: response_path 점표기 중첩 경로 추출 (없으면 기존 api_response_fee_field 폴백)
@@ -2684,7 +3045,7 @@ class OrderCalculationService
 
         $value = data_get($response->json(), $path);
 
-        return is_numeric($value) ? $this->normalizeApiFee((int) $value, $countrySetting) : null;
+        return is_numeric($value) ? $this->normalizeApiFee($this->money->of($value), $countrySetting) : null;
     }
 
     /**
@@ -2693,11 +3054,11 @@ class OrderCalculationService
      * 음수 배송비는 주문 총액을 깎아 금전 손실로 이어지므로 추출 실패로 처리해
      * 기본 배송비 폴백 경로에 태웁니다.
      *
-     * @param  int  $fee  추출된 배송비
+     * @param  int|float  $fee  추출된 배송비
      * @param  ShippingPolicyCountrySetting  $countrySetting  국가별 설정
-     * @return int|null 검증을 통과한 배송비 (음수면 null)
+     * @return int|float|null 검증을 통과한 배송비 (음수면 null)
      */
-    protected function normalizeApiFee(int $fee, ShippingPolicyCountrySetting $countrySetting): ?int
+    protected function normalizeApiFee(int|float $fee, ShippingPolicyCountrySetting $countrySetting): int|float|null
     {
         if ($fee < 0) {
             Log::warning('배송비 계산 API 가 음수 배송비를 반환해 기본 배송비로 폴백합니다', [
@@ -2726,6 +3087,8 @@ class OrderCalculationService
      */
     public function testApiCall(string $endpoint, array $config, ?array $requestFields, array $sample = []): array
     {
+        // 시험 결과도 실제 주문과 같은 기준 통화 자릿수로 읽는다
+        $this->money = BaseMoney::forBaseCurrency();
 
         // transient country setting (DB 저장 없음) — 계산 헬퍼 재사용
         $countrySetting = new ShippingPolicyCountrySetting([
@@ -2801,10 +3164,10 @@ class OrderCalculationService
      * 배송비를 그룹 내 아이템들에게 안분합니다.
      *
      * @param  array  $items  그룹 내 아이템 배열
-     * @param  int  $totalFee  총 배송비
+     * @param  int|float  $totalFee  총 배송비
      * @return array 아이템별 배송비 안분 결과
      */
-    protected function apportionShippingFee(array $items, int $totalFee): array
+    protected function apportionShippingFee(array $items, int|float $totalFee): array
     {
         // 결과는 상품옵션 키로 모은다 — 같은 키 라인이 둘이면 몫을 더한다(대입하면 앞 라인 몫이 사라진다, S-Q26-c).
         if (empty($items) || $totalFee <= 0) {
@@ -2819,14 +3182,14 @@ class OrderCalculationService
         $groupTotal = array_sum(array_column($items, 'subtotal'));
         if ($groupTotal <= 0) {
             // 균등 분배
-            $share = (int) floor($totalFee / count($items));
+            $share = $this->money->floor($totalFee / count($items));
             $result = [];
             $allocated = 0;
 
             foreach ($items as $index => $item) {
                 $isLast = ($index === count($items) - 1);
                 $result[$item['product_option_id']] = [
-                    'amount' => ($result[$item['product_option_id']]['amount'] ?? 0) + ($isLast ? ($totalFee - $allocated) : $share),
+                    'amount' => ($result[$item['product_option_id']]['amount'] ?? 0) + ($isLast ? $this->money->of($totalFee - $allocated) : $share),
                 ];
                 $allocated += $share;
             }
@@ -2842,10 +3205,10 @@ class OrderCalculationService
             $isLast = ($index === $itemCount - 1);
 
             if ($isLast) {
-                $share = $totalFee - $allocated;
+                $share = $this->money->of($totalFee - $allocated);
             } else {
                 $ratio = $item['subtotal'] / $groupTotal;
-                $share = (int) round($totalFee * $ratio);
+                $share = $this->money->round($totalFee * $ratio);
                 $allocated += $share;
             }
 
@@ -2896,6 +3259,11 @@ class OrderCalculationService
                     isExclusive: $couponApplication->isExclusive,
                     minOrderAmount: $couponApplication->minOrderAmount,
                     maxDiscountAmount: $couponApplication->maxDiscountAmount,
+                    autoApplied: $couponApplication->autoApplied,
+                    allowOnSaleDiscounted: $couponApplication->allowOnSaleDiscounted,
+                    conditions: $couponApplication->conditions,
+                    targetGradeIds: $couponApplication->targetGradeIds,
+                    memberMonthCap: $couponApplication->memberMonthCap,
                 );
 
                 $promotionsByOption[$optionId]->addCoupon($optionCouponApplication);
@@ -2911,7 +3279,7 @@ class OrderCalculationService
      * 플러그인에서 예치금, 상품권 등 추가 결제 수단의 안분 계산에 사용합니다.
      *
      * @param  array  $items  아이템 배열 [product_option_id => ['subtotal' => int, ...], ...]
-     * @param  int  $totalAmount  안분할 총 금액
+     * @param  int|float  $totalAmount  안분할 총 금액
      * @return array 아이템별 안분 금액 [product_option_id => amount]
      *
      * @example
@@ -2922,7 +3290,7 @@ class OrderCalculationService
      * );
      * // 결과: [option_1 => 3000, option_2 => 2000]
      */
-    public function apportionAmountByItems(array $items, int $totalAmount): array
+    public function apportionAmountByItems(array $items, int|float $totalAmount): array
     {
         return $this->apportionAmount($items, $totalAmount);
     }
@@ -2931,10 +3299,10 @@ class OrderCalculationService
      * 금액을 아이템별로 안분합니다.
      *
      * @param  array  $items  아이템 배열
-     * @param  int  $totalAmount  안분할 총 금액
+     * @param  int|float  $totalAmount  안분할 총 금액
      * @return array 아이템별 안분 금액 [product_option_id => amount]
      */
-    protected function apportionAmount(array $items, int $totalAmount): array
+    protected function apportionAmount(array $items, int|float $totalAmount): array
     {
         if (empty($items) || $totalAmount <= 0) {
             $result = [];
@@ -2953,14 +3321,14 @@ class OrderCalculationService
         if ($totalSubtotal <= 0) {
             // 균등 분배
             $count = count($items);
-            $share = (int) floor($totalAmount / $count);
+            $share = $this->money->floor($totalAmount / $count);
             $result = [];
             $allocated = 0;
             $index = 0;
 
             foreach ($items as $optionId => $item) {
                 $isLast = ($index === $count - 1);
-                $result[$optionId] = $isLast ? ($totalAmount - $allocated) : $share;
+                $result[$optionId] = $isLast ? $this->money->of($totalAmount - $allocated) : $share;
                 $allocated += $share;
                 $index++;
             }
@@ -2977,11 +3345,11 @@ class OrderCalculationService
             $isLast = ($index === $itemCount - 1);
 
             if ($isLast) {
-                $share = $totalAmount - $allocated;
+                $share = $this->money->of($totalAmount - $allocated);
             } else {
                 $subtotal = $item['subtotal'] ?? 0;
                 $ratio = $subtotal / $totalSubtotal;
-                $share = (int) round($totalAmount * $ratio);
+                $share = $this->money->round($totalAmount * $ratio);
                 $allocated += $share;
             }
 
@@ -2990,6 +3358,349 @@ class OrderCalculationService
         }
 
         return $result;
+    }
+
+    /**
+     * 단계 1-b: 판매가 할인을 계산해 줄에 붙입니다.
+     *
+     * 새 계산은 공급자에서 규칙을 모으고, 스냅샷 재계산은 주문 당시 규칙(`saleDiscountContext.snapshot`)만 다시 적용한다
+     * — 현재 규칙을 읽지 않는다(INV-10). 판매가 할인이 0 인 줄은 손대지 않아 종전 계산과 같다.
+     *
+     * @param  array  $itemSubtotals  옵션별 소계 {옵션ID => {unit_price, quantity, subtotal, …}}
+     * @param  array  $preparedItems  준비된 아이템
+     * @param  CalculationInput  $input  계산 입력
+     * @return array 판매가 할인이 붙은 옵션별 소계 (sale_discount·timesale_discount·exhibition_discount·grade_discount·sale_discounts·coupon_blocked·discounted_subtotal)
+     */
+    protected function applySaleDiscounts(array $itemSubtotals, array $preparedItems, CalculationInput $input): array
+    {
+        $snapshotMode = (bool) ($input->metadata['snapshot_mode'] ?? false);
+        $snapshot = $snapshotMode ? ($input->saleDiscountContext['snapshot'] ?? null) : null;
+        if ($snapshotMode && ! is_array($snapshot)) {
+            return $itemSubtotals;
+        }
+
+        $productByOption = [];
+        foreach ($preparedItems as $item) {
+            $productByOption[$item['product_option_id']] = $item;
+        }
+
+        $lines = [];
+        foreach ($itemSubtotals as $optionId => $row) {
+            $prepared = $productByOption[$optionId] ?? null;
+            if ($prepared === null) {
+                continue;
+            }
+            $lines[$optionId] = [
+                // 입력에 상품 ID 가 빠진 호출(옵션 ID 만)도 있다 — 불러온 상품의 ID 를 먼저 쓴다
+                'product_id' => (int) ($prepared['product']->id ?? $prepared['product_id']),
+                'unit_price' => (float) $row['unit_price'],
+                'quantity' => (int) $row['quantity'],
+                'selling_price' => (float) ($prepared['product']->selling_price ?? $row['unit_price']),
+            ];
+        }
+        if ($lines === []) {
+            return $itemSubtotals;
+        }
+
+        $engine = app(SalePriceDiscountEngine::class);
+        $result = $engine->apply($lines, $this->buildDiscountContext($input), $snapshot, $this->money);
+
+        foreach ($result['lines'] as $optionId => $line) {
+            $itemSubtotals[$optionId]['sale_discount'] = $line['amount'];
+            $itemSubtotals[$optionId]['timesale_discount'] = $line['timesale'];
+            $itemSubtotals[$optionId]['exhibition_discount'] = $line['exhibition'];
+            $itemSubtotals[$optionId]['grade_discount'] = $line['grade'];
+            $itemSubtotals[$optionId]['sale_discounts'] = $line['sale_discounts'];
+            $itemSubtotals[$optionId]['coupon_blocked'] = (bool) $line['coupon_blocked'];
+            if ($line['amount'] > 0) {
+                $itemSubtotals[$optionId]['discounted_subtotal'] = $this->money->of($this->money->of($itemSubtotals[$optionId]['subtotal']) - $line['amount']);
+            }
+        }
+
+        $this->saleDiscountMeta = [
+            'rules' => array_values($result['rules']),
+            'stack_policy' => $result['stack_policy'],
+            'depends_on_payment_method' => $result['depends_on_payment_method'],
+        ];
+
+        return $itemSubtotals;
+    }
+
+    /**
+     * 이 입력을 계산할 때 쓰는 할인 판정 맥락을 반환합니다 — 계산 밖에서 같은 기준으로 판정할 때 쓴다.
+     *
+     * @param  CalculationInput  $input  계산 입력
+     * @return DiscountContext 맥락
+     */
+    public function discountContextFor(CalculationInput $input): DiscountContext
+    {
+        $this->reads = $input->reads ?? new CalculationReads;
+
+        return $this->buildDiscountContext($input);
+    }
+
+    /**
+     * 계산 입력으로 판매가 할인 맥락을 만듭니다.
+     *
+     * @param  CalculationInput  $input  계산 입력
+     * @return DiscountContext 맥락
+     */
+    protected function buildDiscountContext(CalculationInput $input): DiscountContext
+    {
+        $userId = $input->userId ?? (isset($input->metadata['user_id']) ? (int) $input->metadata['user_id'] : null);
+        $snapshotMode = (bool) ($input->metadata['snapshot_mode'] ?? false);
+        // 「상품 화면에 내 등급가 표시」를 끈 목록·상세 가격은 등급 없이 계산한다 (without_grade)
+        $grade = $snapshotMode || ! empty($input->saleDiscountContext['without_grade']) ? null : app(MemberGradeService::class)->gradeOf($userId);
+        $now = isset($input->saleDiscountContext['now'])
+            ? CarbonImmutable::parse((string) $input->saleDiscountContext['now'])->setTimezone(TimezoneHelper::getSiteTimezone())
+            : CarbonImmutable::now(TimezoneHelper::getSiteTimezone());
+
+        return new DiscountContext(
+            userId: $userId,
+            grade: $grade,
+            now: $now,
+            paymentMethod: $input->paymentMethod,
+            shippingCountry: $input->shippingAddress?->countryCode,
+            device: $input->device,
+            birthdayMonth: $snapshotMode ? null : $this->remember('birthday_month:'.($userId ?? 0), fn (): ?int => $this->birthdayMonthOf($userId)),
+            currency: $this->currencyService->getDefaultCurrency(),
+            mode: $snapshotMode ? DiscountContext::MODE_SNAPSHOT : (string) ($input->saleDiscountContext['mode'] ?? DiscountContext::MODE_CART),
+            guestKey: $input->saleDiscountContext['guest_key'] ?? null,
+            reads: $this->reads,
+        );
+    }
+
+    /**
+     * 회원의 생일 달을 읽습니다 (BirthdayFieldResolver 가 가리키는 회원 항목).
+     *
+     * @param  int|null  $userId  회원 ID
+     * @return int|null 1~12 (설정·값이 없거나 비회원이면 null)
+     */
+    protected function birthdayMonthOf(?int $userId): ?int
+    {
+        if ($userId === null) {
+            return null;
+        }
+        $definition = app(BirthdayFieldResolver::class)->resolveDefinition();
+        if ($definition?->id === null) {
+            return null;
+        }
+        $value = app(FieldValueRepositoryInterface::class)
+            ->forOwners(FieldValue::OWNER_USER, [$userId], [(int) $definition->id])
+            ->first()?->value_date;
+
+        return $value !== null ? (int) CarbonImmutable::parse((string) $value)->month : null;
+    }
+
+    /**
+     * 이번 계산의 등급 정책 스냅샷을 정합니다.
+     *
+     * 스냅샷 재계산은 주문 당시 등급 스냅샷(`saleDiscountContext.grade_snapshot`)만 쓴다. 새 계산은 지금 등급.
+     *
+     * @param  CalculationInput  $input  계산 입력
+     * @return array<string, mixed>|null 등급 스냅샷 (비회원·등급 없음 null)
+     */
+    protected function resolveGradeSnapshot(CalculationInput $input): ?array
+    {
+        if ($this->activeRules === null || ! $this->activeRules->hasGradeShippingBenefit()) {
+            return null;
+        }
+        if ($input->metadata['snapshot_mode'] ?? false) {
+            $snapshot = $input->saleDiscountContext['grade_snapshot'] ?? null;
+
+            return is_array($snapshot) ? $snapshot : null;
+        }
+        if (! empty($input->saleDiscountContext['without_grade'])) {
+            return null;
+        }
+        $userId = $input->userId ?? (isset($input->metadata['user_id']) ? (int) $input->metadata['user_id'] : null);
+        $service = app(MemberGradeService::class);
+
+        return $service->snapshotOf($service->gradeOf($userId));
+    }
+
+    /**
+     * 단계 3-b: 등급 배송비 혜택을 할인 줄로 적용합니다.
+     *
+     * 무료배송 = 기본 배송비 전액, 기준금액 낮추기 = 조건부 무료 정책을 낮춘 기준으로 다시 판정해 무료가 되면 그 정책의
+     * 기본 배송비 전액. 추가배송비(도서산간)는 그대로. 해외 배송은 등급의 해외 스위치가 켜졌을 때만.
+     *
+     * @param  array  $shippingCalculation  배송비 계산 결과
+     * @param  CalculationInput  $input  계산 입력
+     * @return array grade_shipping_discount 가 붙은 배송비 계산 결과
+     */
+    protected function applyGradeShippingBenefit(array $shippingCalculation, CalculationInput $input): array
+    {
+        $shippingCalculation['grade_shipping_discount'] = 0;
+        $benefits = (array) ($this->gradeSnapshot['benefits'] ?? []);
+        $type = (string) ($benefits['shipping_benefit_type'] ?? 'none');
+        if ($type === 'none' || (float) ($shippingCalculation['base_shipping_total'] ?? 0) <= 0) {
+            return $shippingCalculation;
+        }
+        $country = strtoupper((string) ($input->shippingAddress?->countryCode ?? 'KR'));
+        if ($country !== 'KR' && empty($benefits['shipping_benefit_overseas'])) {
+            return $shippingCalculation;
+        }
+
+        // 정책별 기본 배송비·조건부 무료 판정
+        $byPolicy = [];
+        foreach ((array) ($shippingCalculation['shipping_by_option'] ?? []) as $applied) {
+            if (! $applied instanceof AppliedShippingPolicy) {
+                continue;
+            }
+            $pid = (string) $applied->policyId;
+            $byPolicy[$pid]['fee'] = ($byPolicy[$pid]['fee'] ?? 0) + $applied->shippingAmount;
+            $byPolicy[$pid]['charge_policy'] = $applied->chargePolicy;
+        }
+
+        $discount = 0;
+        foreach ($byPolicy as $pid => $row) {
+            if ($row['fee'] <= 0) {
+                continue;
+            }
+            if ($type === 'free') {
+                $discount += $row['fee'];
+
+                continue;
+            }
+            // 기준금액 낮추기: 조건부 무료 정책만, 그 정책 묶음의 할인 후 금액이 낮춘 기준 이상이면 무료
+            $threshold = (float) ($benefits['shipping_benefit_threshold'] ?? 0);
+            $group = $shippingCalculation['policy_groups'][$pid] ?? $shippingCalculation['policy_groups'][(int) $pid] ?? null;
+            if ($row['charge_policy'] === ChargePolicyEnum::CONDITIONAL_FREE->value && $threshold > 0 && is_array($group)
+                && (float) ($group['total_amount'] ?? 0) >= $threshold) {
+                $discount += $row['fee'];
+            }
+        }
+
+        $shippingCalculation['grade_shipping_discount'] = min($this->money->of($discount), $this->money->of($shippingCalculation['base_shipping_total']));
+
+        return $shippingCalculation;
+    }
+
+    /**
+     * 단계 7-b: 모든 공제 뒤 금액으로 과세를 확정합니다.
+     *
+     * 줄 과세표준 = 소계 − 판매가 할인 − 상품쿠폰 − 주문쿠폰 몫 − 적립금 몫(0 미만 0). 종류·세율은 2-b 결과를 그대로 쓴다.
+     *
+     * @param  array  $taxClassification  2-b 분류 {옵션ID => {tax_status, tax_rate, …}}
+     * @param  array  $discountedItems  주문쿠폰 안분까지 끝난 아이템
+     * @param  array  $pointsUsageResult  적립금 사용 결과
+     * @return array 확정된 분류
+     */
+    protected function finalizeTaxClassification(array $taxClassification, array $discountedItems, array $pointsUsageResult): array
+    {
+        foreach ($taxClassification as $optionId => $row) {
+            $item = $discountedItems[$optionId] ?? [];
+            $amount = max(0, $this->money->of($this->money->of($item['discounted_subtotal'] ?? $item['subtotal'] ?? 0)
+                - $this->money->of($item['order_discount_share'] ?? 0)
+                - $this->money->of($pointsUsageResult['points_by_option'][$optionId] ?? 0)));
+            $status = ProductTaxStatus::tryFrom((string) ($row['tax_status'] ?? '')) ?? ProductTaxStatus::TAXABLE;
+            $taxClassification[$optionId] = [
+                ...$row,
+                'taxable_amount' => $status->isInTaxBase() ? $amount : 0,
+                'zero_rated_amount' => $status === ProductTaxStatus::ZERO_RATED ? $amount : 0,
+                'tax_free_amount' => $status->isInTaxBase() ? 0 : $amount,
+                'vat_amount' => $status === ProductTaxStatus::TAXABLE
+                    ? VatCalculator::fromTaxableAmount($amount, $row['tax_rate'] ?? null, $this->money)
+                    : 0,
+                'finalized' => true,
+            ];
+        }
+
+        return $taxClassification;
+    }
+
+    /**
+     * 이 줄에 쿠폰을 걸 수 없는지 판정합니다.
+     *
+     * 「쿠폰 사용 불가」 판매가 할인이 걸린 줄, 또는 쿠폰이 「판매가 할인 받은 상품 제외」(allow_on_sale_discounted=false)인데
+     * 판매가 할인을 받은 줄.
+     *
+     * @param  array  $line  줄 (sale_discount·coupon_blocked)
+     * @param  Coupon|null  $coupon  쿠폰
+     * @param  array|null  $snapshot  쿠폰 스냅샷 (재계산)
+     * @return bool 걸 수 없으면 true
+     */
+    protected function lineBlockedForCoupon(array $line, ?Coupon $coupon, ?array $snapshot = null): bool
+    {
+        return $this->couponRules()->blocksLine($line, $coupon, $snapshot);
+    }
+
+    /**
+     * 쿠폰 정책 값을 읽습니다 — 재계산 스냅샷에 있으면 그 값(주문 당시), 없으면 지금 쿠폰 값.
+     *
+     * @param  Coupon  $coupon  쿠폰
+     * @param  array|null  $snapshot  쿠폰 스냅샷 (재계산)
+     * @param  string  $key  키 (allow_on_sale_discounted·conditions·target_grade_ids)
+     * @param  mixed  $default  둘 다 없을 때 값
+     * @return mixed 값 (allow_on_sale_discounted 는 bool)
+     */
+    protected function couponPolicyValue(Coupon $coupon, ?array $snapshot, string $key, mixed $default = null): mixed
+    {
+        $value = is_array($snapshot) && array_key_exists($key, $snapshot)
+            ? $snapshot[$key]
+            : ($coupon->getAttribute($key) ?? $default);
+
+        return $key === 'allow_on_sale_discounted' ? (bool) ($value ?? $default) : $value;
+    }
+
+    /**
+     * 주문쿠폰·적립금을 남은 금액 비율로 나누는가 (v2).
+     *
+     * @return bool v2 이면 true
+     */
+    protected function usesRemainingApportion(): bool
+    {
+        return ($this->activeRules?->apportioner() ?? 'remaining') === 'remaining';
+    }
+
+    /**
+     * 등급 추가 적립액을 계산합니다.
+     *
+     * @param  int|float  $earnableAmount  적립 기준액
+     * @param  bool  $hasOptionValue  상품별 적립값이 정해진 줄인가
+     * @param  array  $rounding  적립 절사 기준
+     * @return array{type: string, value: float, amount: int}|null 추가 적립 (없으면 null)
+     */
+    protected function gradeEarnBonusFor(int|float $earnableAmount, bool $hasOptionValue, array $rounding): ?array
+    {
+        if ($this->activeRules === null || $this->activeRules->version < 2) {
+            return null;
+        }
+        $benefits = (array) ($this->gradeSnapshot['benefits'] ?? []);
+        $type = (string) ($benefits['earn_bonus_type'] ?? 'none');
+        $value = (float) ($benefits['earn_bonus_value'] ?? 0);
+        if ($type === 'none' || $value <= 0) {
+            return null;
+        }
+        if ($hasOptionValue && ! ($benefits['earn_bonus_on_option_value'] ?? true)) {
+            return null;
+        }
+        $amount = $type === 'fixed'
+            ? (int) floor($value)
+            : (int) MileageRounding::apply($earnableAmount * $value / 100, $rounding);
+
+        return $amount > 0 ? ['type' => $type, 'value' => $value, 'amount' => $amount] : null;
+    }
+
+    /**
+     * 자동 적용 쿠폰 할인 합계를 구합니다 (표시용 — 이미 쿠폰 합에 들어 있다).
+     *
+     * @param  AppliedPromotions  ...$promotions  적용 프로모션
+     * @return int|float 합계
+     */
+    protected function sumAutoCouponDiscount(AppliedPromotions ...$promotions): int|float
+    {
+        $sum = 0;
+        foreach ($promotions as $promotion) {
+            foreach ($promotion->coupons as $coupon) {
+                if ($coupon->autoApplied) {
+                    $sum += $coupon->totalDiscount;
+                }
+            }
+        }
+
+        return $sum;
     }
 
     /**
@@ -3042,5 +3753,403 @@ class OrderCalculationService
             'extra_fee_settings' => $policySnapshot['extra_fee_settings'] ?? [],
             'is_active' => true,
         ]);
+    }
+
+    /**
+     * 자동 적용 쿠폰을 고객 쿠폰과 합칩니다.
+     *
+     * 같은 자리에서 고객 쿠폰과 겹치면 둘 다 중복 가능일 때만 함께 쓰고, 아니면 추정 할인액이 큰 쪽을 미리 고른다 — 자동이
+     * 크면 고객 쿠폰 선택을 풀고 `replaced_coupon_issue_ids` 로 알린다. 다른 자리의 고객 쿠폰과 중복 불가로 부딪히면 고객
+     * 선택을 지키고 자동 쿠폰을 뺀다.
+     *
+     * @param  array<int, CouponIssue>  $coupons  주문·배송비·주문 단위 상품 쿠폰
+     * @param  array<int, CouponIssue>  $itemCouponIssues  상품별 쿠폰
+     * @param  array<int, array<string, mixed>>  $preparedItems  준비된 줄
+     * @param  CalculationInput  $input  입력 (itemCoupons 를 고칠 수 있다)
+     * @param  array<int|string, array<string, mixed>>  $itemSubtotals  판매가 할인 뒤 줄별 소계 (후보의 쿠폰 자체 제한 판정, 비면 생략)
+     * @return array{0: array<int, CouponIssue>, 1: array<int, CouponIssue>} [쿠폰, 상품별 쿠폰]
+     */
+    protected function injectAutoCoupons(array $coupons, array $itemCouponIssues, array $preparedItems, CalculationInput $input, array $itemSubtotals = []): array
+    {
+        $subtotal = 0.0;
+        $quantity = 0;
+        foreach ($preparedItems as $item) {
+            $subtotal += ((float) $item['unit_price'] + (float) ($item['additional_options_total'] ?? 0)) * (int) $item['quantity'];
+            $quantity += (int) $item['quantity'];
+        }
+        // 배송비 자리는 배송비 계산 전이라 추정 기준을 넉넉히 둔다(정률 무료배송 쿠폰끼리 비교용)
+        $bases = [
+            CouponTargetType::PRODUCT_AMOUNT->value => $subtotal,
+            CouponTargetType::ORDER_AMOUNT->value => $subtotal,
+            CouponTargetType::SHIPPING_FEE->value => 100000.0,
+        ];
+
+        $resolver = app(AutoCouponResolver::class);
+        // 후보마다 쿠폰 자체 제한(적용 범위·최소 주문금액·쿠폰 사용 불가 줄)과 공통 조건을 실제 적용과 같은 줄로 판정한다 (4-G ①)
+        $applicable = $itemSubtotals !== []
+            ? fn (Coupon $coupon): ?float => $this->autoCouponBase($coupon, $itemSubtotals, $preparedItems)
+            : null;
+        // 상품금액 정액 쿠폰은 1개당 금액이라 추정에 걸리는 줄의 수량을 곱한다
+        $quantityOf = fn (Coupon $coupon): int => $this->autoCouponQuantity($coupon, $itemSubtotals, $preparedItems);
+        $selection = $input->autoCoupons !== []
+            ? $input->autoCoupons
+            : $resolver->resolve($this->buildDiscountContext($input), $bases, $quantity, $input->autoCouponOptOuts, $applicable, $quantityOf);
+        // 결제수단 조건이 걸린 자동 적용 쿠폰 후보도 결제수단 재계산 대상이다 (4-H-4)
+        if ($input->autoCoupons === [] && $resolver->dependsOnPaymentMethod()) {
+            $this->autoCouponDependsOnPaymentMethod = true;
+        }
+        if ($selection === []) {
+            return [$coupons, $itemCouponIssues];
+        }
+
+        $replaced = [];
+        $autoAll = [];
+        foreach ($selection as $slot => $autoIssues) {
+            $autoIssues = array_values(array_filter($autoIssues, fn ($i) => $i instanceof CouponIssue));
+            if ($autoIssues === []) {
+                continue;
+            }
+            $customer = array_values(array_filter($coupons, fn (CouponIssue $c) => $c->coupon->target_type->value === $slot));
+            if ($slot === CouponTargetType::PRODUCT_AMOUNT->value) {
+                $customer = array_merge($customer, $itemCouponIssues);
+            }
+
+            if ($customer !== []) {
+                $everyCombinable = collect(array_merge($customer, $autoIssues))->every(fn (CouponIssue $c) => (bool) $c->coupon->is_combinable);
+                if (! $everyCombinable) {
+                    $base = (float) ($bases[$slot] ?? 0);
+                    $autoEstimate = array_sum(array_map(fn (CouponIssue $c) => $resolver->estimate($c->coupon, $base, $quantityOf($c->coupon)), $autoIssues));
+                    $customerEstimate = array_sum(array_map(fn (CouponIssue $c) => $resolver->estimate($c->coupon, $base, $this->customerCouponQuantity($c, $input, $preparedItems, $quantityOf)), $customer));
+                    if ($autoEstimate <= $customerEstimate) {
+                        continue;
+                    }
+                    // 자동이 유리 — 그 자리의 고객 쿠폰 선택을 푼다
+                    $customerIds = array_map(fn (CouponIssue $c) => (int) $c->id, $customer);
+                    $replaced = array_merge($replaced, $customerIds);
+                    $coupons = array_values(array_filter($coupons, fn (CouponIssue $c) => ! in_array((int) $c->id, $customerIds, true)));
+                    if ($slot === CouponTargetType::PRODUCT_AMOUNT->value) {
+                        $itemCouponIssues = [];
+                        $input->itemCoupons = [];
+                    }
+                }
+            }
+            $autoAll = array_merge($autoAll, $autoIssues);
+        }
+
+        // 다른 자리의 고객 쿠폰과 중복 불가로 부딪히는 자동 쿠폰은 뺀다 (고객 선택 우선)
+        if ($autoAll !== [] && ($coupons !== [] || $itemCouponIssues !== [])) {
+            $union = array_merge($coupons, $itemCouponIssues, $autoAll);
+            $violating = array_map(fn (CouponIssue $c) => (int) $c->id, $this->findNonCombinableViolations($union));
+            if ($violating !== []) {
+                $autoAll = array_values(array_filter($autoAll, fn (CouponIssue $c) => ! in_array((int) $c->id, $violating, true) && (bool) $c->coupon->is_combinable));
+                // 중복 가능한 자동 쿠폰이라도 고객의 중복 불가 쿠폰과는 함께 쓸 수 없다
+                $customerExclusive = collect(array_merge($coupons, $itemCouponIssues))->contains(fn (CouponIssue $c) => ! $c->coupon->is_combinable);
+                if ($customerExclusive) {
+                    $autoAll = [];
+                }
+            }
+        }
+
+        $this->autoCouponMeta = [
+            'coupon_ids' => array_map(fn (CouponIssue $c) => (int) $c->coupon->id, $autoAll),
+            'replaced_coupon_issue_ids' => array_values(array_unique($replaced)),
+        ];
+
+        return [array_merge($coupons, $autoAll), $itemCouponIssues];
+    }
+
+    /**
+     * 쿠폰 대상 등급·공통 조건이 지금 주문에 맞는지.
+     *
+     * @param  Coupon  $coupon  쿠폰
+     * @param  array<int, array<string, mixed>>  $itemSubtotals  줄별 소계
+     * @return bool 맞음 여부
+     */
+    protected function couponAudienceMatches(Coupon $coupon, array $itemSubtotals): bool
+    {
+        $context = $this->currentDiscountContext;
+        if ($context === null) {
+            return true;
+        }
+
+        if (! $this->couponRules()->contextMatches($coupon, $context)) {
+            return false;
+        }
+        if ($coupon->conditions === null || $coupon->conditions === []) {
+            return true;
+        }
+
+        // 최소 금액·수량은 조건의 대상 줄 합계 (4-D-2) — 대상 줄이 하나도 없으면 이 쿠폰은 이 주문에 맞지 않는다
+        $amount = 0.0;
+        $quantity = 0;
+        $matched = false;
+        foreach ($itemSubtotals as $optionId => $line) {
+            if (! $this->couponLineMatches($coupon, $line, $optionId)) {
+                continue;
+            }
+            $matched = true;
+            $amount += (float) ($line['subtotal'] ?? 0);
+            $quantity += (int) ($line['quantity'] ?? 0);
+        }
+
+        return $matched && $this->couponRules()->amountMatches($coupon, $amount, $quantity, $this->reads);
+    }
+
+    /**
+     * 쿠폰 공통 조건의 상품 조건(대상·제외·이미 할인 중 제외)에 이 줄이 맞는지.
+     *
+     * 새 계산(v2)에서만 본다 — 스냅샷 재계산은 주문 당시 적용 줄(applied_items)을 쓰고, v1 은 그때 규칙. 「이미 할인 중」은
+     * 정가보다 싼 판매가이거나 판매가 할인을 받은 줄.
+     *
+     * @param  Coupon  $coupon  쿠폰
+     * @param  array<string, mixed>  $line  줄 소계 (sale_discount 포함)
+     * @param  int|string  $optionId  상품옵션 ID
+     * @param  array<int, array<string, mixed>>  $preparedItems  준비된 줄 (상품 ID 조회, 비면 줄의 product_id)
+     * @return bool 맞으면 true
+     */
+    protected function couponLineMatches(Coupon $coupon, array $line, int|string $optionId, array $preparedItems = []): bool
+    {
+        $conditions = $coupon->conditions;
+        if ($this->currentDiscountContext === null || ! is_array($conditions) || $conditions === []
+            || ! $this->activeRules?->hasSaleDiscountStep()) {
+            return true;
+        }
+
+        $productId = (int) ($line['product_id'] ?? $this->optionProductMap[$optionId] ?? 0);
+        if ($productId <= 0) {
+            foreach ($preparedItems as $item) {
+                if ((string) ($item['product_option_id'] ?? '') === (string) $optionId) {
+                    $productId = (int) ($item['product_id'] ?? 0);
+                    break;
+                }
+            }
+        }
+        if ($productId <= 0) {
+            return true;
+        }
+
+        return $this->couponRules()->lineMatches($coupon, $line, $productId, $this->reads);
+    }
+
+    /**
+     * 재계산에서 쿠폰의 주문 당시 적용 줄을 돌려줍니다 — 공통 조건의 상품 조건이 있는 쿠폰만.
+     *
+     * @param  bool  $snapshotMode  스냅샷 재계산 여부
+     * @param  array|null  $snapshot  쿠폰 스냅샷
+     * @return array<int, int>|null 상품옵션 ID (제한 없음 null)
+     */
+    protected function couponFrozenTargetLines(bool $snapshotMode, ?array $snapshot): ?array
+    {
+        if (! $snapshotMode || ! is_array($snapshot) || ! is_array($snapshot['applied_items'] ?? null)) {
+            return null;
+        }
+        $conditions = is_array($snapshot['conditions'] ?? null) ? $snapshot['conditions'] : [];
+        $hasProductCondition = ! empty($conditions['exclude_already_discounted'])
+            || array_filter((array) ($conditions['targets'] ?? []), fn ($ids) => ! empty($ids)) !== []
+            || array_filter((array) ($conditions['excludes'] ?? []), fn ($ids) => ! empty($ids)) !== [];
+        if (! $hasProductCondition) {
+            return null;
+        }
+
+        return array_values(array_map(fn ($row) => (int) ($row['product_option_id'] ?? 0), $snapshot['applied_items']));
+    }
+
+    /**
+     * 쿠폰 공통 조건의 한도(주문 1건 최대·회원 월 최대)를 정합니다.
+     *
+     * 새 계산은 원장의 이번 달 사용액을 뺀 잔여로 월 한도를 자르고 그 잔여를 남긴다(couponMonthCaps → 쿠폰 스냅샷
+     * `member_month_cap`). 재계산은 원장을 다시 읽지 않고 동결된 잔여로 자른다 — 주문 1건 한도와 같은 방식(S12).
+     * v1 계산은 보지 않는다.
+     *
+     * @param  Coupon  $coupon  쿠폰
+     * @param  array|null  $snapshot  쿠폰 스냅샷 (재계산)
+     * @param  bool  $snapshotMode  스냅샷 재계산 여부
+     * @return int|float|null 이 쿠폰의 이번 주문 할인 상한 (없으면 null)
+     */
+    protected function couponConditionCap(Coupon $coupon, ?array $snapshot, bool $snapshotMode): int|float|null
+    {
+        if (! $this->activeRules?->hasSaleDiscountStep()) {
+            return null;
+        }
+        $conditions = $this->couponPolicyValue($coupon, $snapshot, 'conditions');
+        $conditions = is_array($conditions) ? $conditions : [];
+        $caps = [];
+        if ((float) ($conditions['max_discount_per_order'] ?? 0) > 0) {
+            $caps[] = $this->money->floor((float) $conditions['max_discount_per_order']);
+        }
+
+        if ($snapshotMode) {
+            if (is_array($snapshot) && isset($snapshot['member_month_cap']) && is_numeric($snapshot['member_month_cap'])) {
+                $caps[] = $this->money->of($snapshot['member_month_cap']);
+            }
+        } elseif ((float) ($conditions['max_discount_per_member_month'] ?? 0) > 0 && $this->currentDiscountContext?->userId !== null) {
+            if (! array_key_exists((int) $coupon->id, $this->couponMonthCaps)) {
+                $this->couponMonthCaps[(int) $coupon->id] = $this->couponRules()->monthCapLeft($coupon, $this->currentDiscountContext, $this->money);
+            }
+            $caps[] = $this->couponMonthCaps[(int) $coupon->id];
+        }
+
+        return $caps === [] ? null : min($caps);
+    }
+
+    /**
+     * 쿠폰 적용 기록에 남길 회원 월 한도 잔여 (재계산 동결용).
+     *
+     * @param  Coupon  $coupon  쿠폰
+     * @param  array|null  $snapshot  쿠폰 스냅샷 (재계산이면 그 값을 이어 쓴다)
+     * @return int|float|null 잔여 (월 한도가 없으면 null)
+     */
+    protected function couponMonthCapFor(Coupon $coupon, ?array $snapshot): int|float|null
+    {
+        if (is_array($snapshot) && isset($snapshot['member_month_cap']) && is_numeric($snapshot['member_month_cap'])) {
+            return $this->money->of($snapshot['member_month_cap']);
+        }
+
+        return $this->couponMonthCaps[(int) $coupon->id] ?? null;
+    }
+
+    /**
+     * 쿠폰이 걸리는 줄의 수량 합 — 상품금액 정액 쿠폰 추정용. 그 밖의 쿠폰은 1.
+     *
+     * 기준액(autoCouponBase)과 같은 줄을 센다 — 적용 범위 안이고, 줄별 소계가 있으면 쿠폰 사용 불가·공통 조건을 통과한 줄.
+     *
+     * @param  Coupon  $coupon  쿠폰
+     * @param  array<int|string, array<string, mixed>>  $itemSubtotals  판매가 할인 뒤 줄별 소계 (비면 적용 범위만 본다)
+     * @param  array<int, array<string, mixed>>  $preparedItems  준비된 줄
+     * @return int 수량 (최소 1)
+     */
+    protected function autoCouponQuantity(Coupon $coupon, array $itemSubtotals, array $preparedItems): int
+    {
+        if ($coupon->target_type !== CouponTargetType::PRODUCT_AMOUNT) {
+            return 1;
+        }
+        $quantity = 0;
+        foreach ($this->filterItemsByScope($preparedItems, $coupon) as $item) {
+            $optionId = $item['product_option_id'];
+            if ($itemSubtotals !== []) {
+                $line = $itemSubtotals[$optionId] ?? [];
+                if ($this->lineBlockedForCoupon($line, $coupon) || ! $this->couponLineMatches($coupon, $line, $optionId, $preparedItems)) {
+                    continue;
+                }
+            }
+            $quantity += (int) $item['quantity'];
+        }
+
+        return max(1, $quantity);
+    }
+
+    /**
+     * 고객 쿠폰의 추정용 수량 — 상품별 쿠폰은 그 쿠폰을 지정한 줄의 수량, 그 밖은 적용 범위의 수량 합.
+     *
+     * @param  CouponIssue  $issue  고객 쿠폰 발급
+     * @param  CalculationInput  $input  입력 (itemCoupons: 상품옵션 ID => 발급 ID 목록)
+     * @param  array<int, array<string, mixed>>  $preparedItems  준비된 줄
+     * @param  callable  $quantityOf  적용 범위 수량 `fn (Coupon): int`
+     * @return int 수량
+     */
+    protected function customerCouponQuantity(CouponIssue $issue, CalculationInput $input, array $preparedItems, callable $quantityOf): int
+    {
+        if ($issue->coupon->target_type !== CouponTargetType::PRODUCT_AMOUNT) {
+            return 1;
+        }
+        foreach ($input->itemCoupons as $optionId => $issueIds) {
+            if (in_array((int) $issue->id, array_map('intval', (array) $issueIds), true)) {
+                foreach ($preparedItems as $item) {
+                    if ((string) $item['product_option_id'] === (string) $optionId) {
+                        return max(1, (int) $item['quantity']);
+                    }
+                }
+            }
+        }
+
+        return (int) $quantityOf($issue->coupon);
+    }
+
+    /**
+     * 자동 적용 쿠폰 후보의 기준액을 정합니다 — 실제 적용 단계와 같은 줄·같은 최소 주문금액 판정.
+     *
+     * @param  Coupon  $coupon  쿠폰
+     * @param  array<int|string, array<string, mixed>>  $itemSubtotals  판매가 할인 뒤 줄별 소계
+     * @param  array<int, array<string, mixed>>  $preparedItems  준비된 줄
+     * @return float|null 기준액 (이 주문에 걸 수 없으면 null)
+     */
+    protected function autoCouponBase(Coupon $coupon, array $itemSubtotals, array $preparedItems): ?float
+    {
+        if (! $this->couponAudienceMatches($coupon, $itemSubtotals)) {
+            return null;
+        }
+        $minAmount = $this->money->of($coupon->min_order_amount);
+        $discountedTotal = 0;
+        foreach ($itemSubtotals as $line) {
+            $discountedTotal = $this->settle($discountedTotal + $this->money->of($line['discounted_subtotal'] ?? $line['subtotal'] ?? 0));
+        }
+
+        $type = $coupon->target_type->value;
+        if ($type === CouponTargetType::PRODUCT_AMOUNT->value) {
+            // 주문 단위 상품 쿠폰의 최소 주문금액은 전체 소계 기준 (validateCoupon 과 같다)
+            if ($minAmount > 0 && $this->money->sum(array_column($itemSubtotals, 'subtotal')) < $minAmount) {
+                return null;
+            }
+            $base = 0;
+            $found = false;
+            foreach ($this->filterItemsByScope($preparedItems, $coupon) as $item) {
+                $optionId = $item['product_option_id'];
+                $line = $itemSubtotals[$optionId] ?? [];
+                if ($this->lineBlockedForCoupon($line, $coupon) || ! $this->couponLineMatches($coupon, $line, $optionId, $preparedItems)) {
+                    continue;
+                }
+                $found = true;
+                $base += $this->money->of($line['subtotal'] ?? 0) - $this->money->of($line['sale_discount'] ?? 0);
+            }
+
+            return $found ? (float) $base : null;
+        }
+
+        if ($minAmount > 0 && $discountedTotal < $minAmount) {
+            return null;
+        }
+        if ($type === CouponTargetType::ORDER_AMOUNT->value) {
+            $base = 0;
+            foreach ($itemSubtotals as $optionId => $line) {
+                if (empty($line['coupon_blocked']) && $this->couponLineMatches($coupon, $line, $optionId, $preparedItems)) {
+                    $base += $this->money->of($line['discounted_subtotal'] ?? $line['subtotal'] ?? 0);
+                }
+            }
+
+            return $base > 0 ? (float) $base : null;
+        }
+
+        // 배송비 자리는 배송비 계산 전이라 추정 기준을 넉넉히 둔다 (자리 기본값)
+        return 100000.0;
+    }
+
+    /**
+     * 자동 적용 쿠폰의 검증 오류를 걷어냅니다 — 적용 단계에서 빠진 자동 쿠폰은 후보에서 빠진 것으로 본다.
+     *
+     * @param  array<int, ValidationError>  $errors  검증 오류
+     * @return array<int, ValidationError> 남은 오류
+     */
+    protected function dropAutoCouponErrors(array $errors): array
+    {
+        $autoIds = array_map('intval', (array) ($this->autoCouponMeta['coupon_ids'] ?? []));
+        if ($autoIds === [] || $errors === []) {
+            return $errors;
+        }
+
+        $dropped = [];
+        $kept = [];
+        foreach ($errors as $error) {
+            if ($error instanceof ValidationError && $error->isCouponError() && in_array((int) $error->couponId, $autoIds, true)) {
+                $dropped[] = (int) $error->couponId;
+
+                continue;
+            }
+            $kept[] = $error;
+        }
+        if ($dropped !== []) {
+            $this->autoCouponMeta['coupon_ids'] = array_values(array_diff($autoIds, $dropped));
+        }
+
+        return $kept;
     }
 }

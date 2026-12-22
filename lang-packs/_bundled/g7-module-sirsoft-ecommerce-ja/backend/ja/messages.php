@@ -152,6 +152,7 @@ return [
         'direct_issued' => ':issued名にクーポンを発行しました。',
         'direct_issued_with_skip' => ':issued名に発行しました。(:skipped名は発行条件を満たしていないため除外)',
         'issue_cancelled' => 'クーポン発行がキャンセルされました。',
+        'benefit_fixed_with_max_format' => ':amount 割引 (最大 :max)',
     ],
     'order' => [
         'created' => '注文が完了しました。',
@@ -382,6 +383,7 @@ return [
         'bulk_download_all' => 'クーポンを :issued 枚受け取りました。',
         'bulk_download_none' => '新しく受け取ったクーポンはありません。',
         'operation_failed' => '処理中にエラーが発生したため受け取れませんでした。',
+        'grade_not_eligible' => '対象の会員ランクのみ受け取れるクーポンです。',
     ],
     'mileage' => [
         'notification' => [
@@ -390,6 +392,7 @@ return [
                 'admin' => '管理者付与',
                 'signup' => '会員登録ポイント',
                 'personal_payment' => '個人決済ポイント',
+                'grade' => 'ランク特典積立',
             ],
             'restore_reason' => [
                 'cancel' => '注文キャンセル',
@@ -1399,6 +1402,30 @@ return [
             'subject' => '管理者が入力した件名',
             'message' => '管理者が入力した本文（改行を保持）',
             'desired_delivery_date' => 'お届け希望日(未選択の場合は空)',
+            'sale_discount_amount' => '販売価格割引の金額 (タイムセール・特集・会員ランク割引の合計、ない場合は空の値)',
+            'sale_discount_note' => '販売価格割引の案内 — 決済金額の直後に付ける文言 (割引がない場合は空の値)',
+            'confirm_source' => '確定主体 (顧客・自動・管理者)',
+            'items_summary' => '商品の要約 (最大3個 + 他N件)',
+            'confirm_date' => '自動購入確定の予定日',
+            'days_left' => '残り日数',
+            'order_path' => '注文詳細のパス (サイトアドレスなし)',
+            'earn_points' => '付与予定ポイント',
+            'earn_when' => '積立時点 (すぐに・N日後)',
+            'review_url' => 'レビュー作成URL',
+            'grade_name' => 'ランク名',
+            'benefit_text' => 'ランク特典の案内文',
+            'grade_url' => 'マイランクURL',
+            'grade_path' => 'マイランクのパス (サイトアドレスなし)',
+            'evaluation_date' => '次回算定日',
+            'expected_grade_name' => '変更予定のランク',
+            'remaining_amount' => '維持に不足している金額',
+            'time_sale_name' => 'タイムセール名',
+            'starts_at' => '開始日時',
+            'ends_at' => '終了日時',
+            'time_sale_url' => 'タイムセールURL',
+            'time_sale_path' => 'タイムセールのパス (サイトアドレスなし)',
+            'products_summary' => '代表商品3個',
+            'unsubscribe_url' => '通知の申込取消URL (ログイン後、該当のセールで取り消し)',
         ],
         'by_type' => [
             'coupon_expiring_soon' => [
@@ -1501,6 +1528,15 @@ return [
                 'reviews_path' => 'マイレビューのパス(サイトURLなし)',
                 'reject_reason' => '却下理由(未入力の場合は空)',
             ],
+            'order_auto_confirm_notice' => [
+                'claim_url' => '交換・返品の申請URL (注文詳細)',
+            ],
+            'order_auto_confirmed' => [
+                'claim_url' => '交換・返品の申請URL (注文詳細)',
+            ],
+            'member_grade_demotion_notice' => [
+                'remaining_count' => '維持に不足している注文数',
+            ],
         ],
     ],
     'console' => [
@@ -1599,6 +1635,37 @@ return [
         ],
         'expire_personal_payments' => [
             'done' => '個人決済 期限切れ :expired件 · 延期 :deferred件 · 失敗 :failed件',
+        ],
+        'auto_confirm_purchases' => [
+            'disabled' => '自動購入確定が無効になっています。',
+            'invalid_now' => '基準時刻を読み取れません。',
+            'order_line' => '注文番号: :order_number (商品:count個)',
+            'summary' => '自動購入確定 - 注文 :orders件、商品 :options個、失敗 :failed件',
+        ],
+        'notify_auto_confirm' => [
+            'disabled' => '自動購入確定の予告が無効になっています。',
+            'invalid_date' => '日付の形式が正しくありません (YYYY-MM-DD)。',
+            'summary' => '自動購入確定の予告 - 注文 :orders件、商品 :options個',
+        ],
+        'evaluate_member_grades' => [
+            'invalid_date' => '日付の形式が正しくありません (YYYY-MM-DD)。',
+            'not_evaluation_day' => '本日はランク算定日ではありません。',
+            'already_running' => '別のランク算定が実行中のため、定期算定を実行できませんでした。終了後に --force を付けて再実行してください。',
+            'summary' => 'ランク算定 - 対象 :evaluated名、昇格 :promoted名、降格 :demoted名、承認待ち :pending名',
+        ],
+        'process_sale_transitions' => [
+            'summary' => '販売価格割引の切り替え — 開始 :started件、終了 :ended件、開始通知 :notified名',
+        ],
+        'grant_grade_benefits' => [
+            'summary' => ':date ランク定期特典 — クーポン :coupons件、ポイント :mileage件',
+        ],
+        'expire_grade_locks' => [
+            'summary' => 'ランク固定の期限切れ - :count名',
+        ],
+        'notify_grade_demotion' => [
+            'disabled' => '降格予告が無効になっています。',
+            'not_notice_day' => '本日は降格予告日ではありません。',
+            'summary' => '降格予告 - :count名',
         ],
     ],
     'seeders' => [
@@ -1918,6 +1985,10 @@ return [
                 'activity_logs' => 'アクティビティログ',
             ],
         ],
+        'member_grade' => [
+            'skipped' => '会員ランクがすでに存在するため、基本ランクは追加しません。',
+            'created' => '基本会員ランク「:name」を追加しました。',
+        ],
     ],
     'export' => [
         'download_link_issued' => 'ダウンロードアドレスを発行しました。',
@@ -2006,5 +2077,45 @@ return [
         'order_default_title' => '注文 :order_number 追加決済',
         'mileage_payment' => 'マイレージ決済',
         'updated_notice' => 'リクエスト内容が変更されました。',
+    ],
+    'notification' => [
+        'sale_discount_note' => '(販売価格割引 :amount 適用)',
+        'and_more' => '他 :count件',
+        'earn_after_days' => ':days日後に積立',
+        'earn_now' => 'すぐに積立',
+        'confirm_source' => [
+            'user' => '顧客',
+            'guest' => '顧客',
+            'admin' => '管理者',
+            'auto' => '自動',
+        ],
+    ],
+    'time_sale' => [
+        'fetched' => 'タイムセールを読み込みました。',
+        'created' => 'タイムセールを作成しました。',
+        'updated' => 'タイムセールを保存しました。',
+        'deleted' => 'タイムセールを削除しました。',
+        'visibility_updated' => 'タイムセールの表示設定を変更しました。',
+        'bulk_visibility_updated' => 'タイムセール:count件の表示設定を変更しました。',
+        'bulk_deleted' => 'タイムセール:count件を削除しました。',
+        'subscribed' => '開始通知を申し込みました。',
+        'unsubscribed' => '開始通知の申込を取り消しました。',
+    ],
+    'member_grade' => [
+        'fetched' => '会員ランク情報を読み込みました。',
+        'created' => 'ランクを追加しました。',
+        'icon_uploaded' => 'バッジアイコンをアップロードしました。ランクを保存すると反映されます。',
+        'updated' => 'ランクを保存しました。',
+        'deleted' => 'ランクを削除しました。',
+        'reordered' => 'ランクの順序を変更しました。',
+        'assigned' => ':count名のランクを変更しました。',
+        'approved' => ':count件を承認しました。',
+        'rejected' => ':count件を却下しました。',
+        'policy_saved' => 'ランクポリシーを保存しました。',
+        'benefit_memo' => [
+            'periodic_mileage' => ':grade ランクの定期ポイント',
+            'promotion_mileage' => ':grade ランクの昇格祝いポイント',
+        ],
+        'evaluated' => 'ランク算定を実行しました。',
     ],
 ];

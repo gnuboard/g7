@@ -69,6 +69,12 @@ final class OrderDeclaration implements ModelDeclaration
             'cancelled_at' => ['type' => 'datetime', 'personal' => false],
             'desired_delivery_date' => ['type' => 'date', 'personal' => false],
             'admin_memo' => ['type' => 'string', 'personal' => true],
+            // 판매가 할인·등급
+            'total_timesale_discount_amount' => ['type' => 'money', 'personal' => false, 'summable' => true],
+            'total_exhibition_discount_amount' => ['type' => 'money', 'personal' => false, 'summable' => true],
+            'total_grade_discount_amount' => ['type' => 'money', 'personal' => false, 'summable' => true],
+            'total_sale_discount_amount' => ['type' => 'money', 'personal' => false, 'summable' => true],
+            'total_grade_shipping_discount_amount' => ['type' => 'money', 'personal' => false, 'summable' => true],
         ];
     }
 
@@ -109,6 +115,13 @@ final class OrderDeclaration implements ModelDeclaration
             'mc_total_amount' => ExportExclusion::MULTI_CURRENCY,
             'mc_total_paid_amount' => ExportExclusion::MULTI_CURRENCY,
             'mc_total_cash_equivalent_amount' => ExportExclusion::MULTI_CURRENCY,
+            'mc_total_timesale_discount_amount' => ExportExclusion::MULTI_CURRENCY,
+            'mc_total_exhibition_discount_amount' => ExportExclusion::MULTI_CURRENCY,
+            'mc_total_grade_discount_amount' => ExportExclusion::MULTI_CURRENCY,
+            'mc_total_sale_discount_amount' => ExportExclusion::MULTI_CURRENCY,
+            'mc_total_grade_shipping_discount_amount' => ExportExclusion::MULTI_CURRENCY,
+            'user_grade_id' => ExportExclusion::FOREIGN_KEY,
+            'user_grade_snapshot' => ExportExclusion::SNAPSHOT,
         ];
     }
 }

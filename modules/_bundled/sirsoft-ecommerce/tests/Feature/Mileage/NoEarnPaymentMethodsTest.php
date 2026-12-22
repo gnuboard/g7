@@ -161,7 +161,9 @@ class NoEarnPaymentMethodsTest extends ModuleTestCase
         $this->assertSame(0, $earning(['payment_method' => 'dbank']));
         $this->assertSame(5000, $earning(['payment_method' => 'card']));
         $this->assertSame(0, $earning(['payment_method' => 'dbank', 'use_points' => 0]));
-        // 고른 수단은 저장하지 않는다 — 새로 연 주문서는 화면이 첫 수단부터 다시 고른다
+        // 1.5.0: 고른 수단은 임시주문에 보관하고 다시 연 주문서(show)도 그 수단으로 계산한다
+        $this->assertSame(0, (int) $this->actingAs($user, 'sanctum')->getJson($url)->json('data.calculation.summary.points_earning'));
+        $this->assertSame(5000, $earning(['payment_method' => 'card']));
         $this->assertSame(5000, (int) $this->actingAs($user, 'sanctum')->getJson($url)->json('data.calculation.summary.points_earning'));
     }
 

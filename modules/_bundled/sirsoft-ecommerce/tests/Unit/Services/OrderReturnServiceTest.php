@@ -2182,6 +2182,28 @@ class OrderReturnServiceTest extends ModuleTestCase
     }
 
     /**
+     * 운영자가 접수 뒤 고친 회수비도 접수 때의 수정처럼 주문 통화 자릿수로 맞춘다 — 원화 주문에 소수가 남지 않는다.
+     *
+     * @return void 반환값 없음
+     *
+     * @scenario quantity=full, charge_method=pay_on_request, refund_chain=none
+     *
+     * @effects return_update_amounts_moves_the_total_charge_with_the_fee
+     */
+    public function test_update_amounts_rounds_the_fee_to_the_order_currency(): void
+    {
+        $policy = $this->createClaimShippingPolicy(ChargePolicyEnum::FREE, 0);
+        $this->setReturnFixedFee($policy, 3000);
+        $order = $this->deliveredOrder(29000, 1, $policy);
+        $return = $this->service->requestReturn($order, $this->payload($order, chargeMethod: ClaimChargeMethodEnum::PAY_ON_REQUEST));
+
+        $updated = $this->service->updateAmounts($return, ['claim_shipping_fee' => 1500.4])->fresh();
+
+        $this->assertSame(1500.0, (float) $updated->claim_shipping_fee);
+        $this->assertSame(1500.0, (float) $updated->total_charge_amount);
+    }
+
+    /**
      * 음수 회수비는 금액 수정이 거절한다.
      *
      * @return void 반환값 없음

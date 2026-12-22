@@ -12,6 +12,15 @@
             "response_pg_data": "결제 데이터(응답)"
         },
         "data_source": {
+            "memberGrades": "회원 등급 목록",
+            "orderStatement": "거래명세서",
+            "timeSales": "타임세일 목록",
+            "timeSale": "타임세일",
+            "timeSaleAbilities": "타임세일 권한",
+            "discountConditionCategories": "할인 조건 분류 선택지",
+            "discountConditionBrands": "할인 조건 브랜드 선택지",
+            "discountConditionLabels": "할인 조건 라벨 선택지",
+            "discountConditionSettings": "할인 조건 결제수단·국가 선택지",
             "active_carriers": "활성 택배사",
             "activity_logs": "활동 로그",
             "availableChannels": "사용 가능 채널",
@@ -481,6 +490,18 @@
         },
         "product_label": {
             "$partial": "partial/ko/admin/product_label.json"
+        },
+        "member_grade": {
+            "$partial": "partial/ko/admin/member_grade.json"
+        },
+        "time_sale": {
+            "$partial": "partial/ko/admin/time_sale.json"
+        },
+        "order_statement": {
+            "$partial": "partial/ko/admin/order_statement.json"
+        },
+        "discount_conditions": {
+            "$partial": "partial/ko/admin/discount_conditions.json"
         }
     },
     "user": {

@@ -344,6 +344,36 @@ inquiry: {mode, kind} }` 를 함께 싣습니다. 서버는 이 값을 설정 �
 
 1.4.1 에서 화면 없이 저장만 되던 배송 키 `shipping.address_validation_enabled`·`shipping.address_api_provider` 를 기본값·저장 검증에서 뺐고, 업그레이드 단계(`upgrades/Upgrade_1_4_1.php`)가 저장된 값도 지운다.
 
+### 자동 구매확정 · 판매가 할인 겹침 (`order_settings.auto_confirm_*` · `promotion.sale_discount_stack_policy`, 1.5.0)
+
+| 키 | 기본값 | 의미 |
+| --- | --- | --- |
+| `order_settings.auto_confirm_enabled` | `false` | 자동 구매확정 사용. 꺼져 있으면 일일 명령이 아무것도 하지 않는다 |
+| `order_settings.auto_confirm_days` | `7` | 배송완료 뒤 며칠(×24시간)이 지난 주문상품을 확정할지. 기산은 주문상품의 배송완료 시각, 없으면 배송 행의 `delivered_at`. 여러 번 나눠 배송했으면 마지막 배송완료부터 센다. 둘 다 없으면 건너뛴다 |
+| `order_settings.auto_confirm_notice_days` | `2` | 확정 며칠 전에 예고 알림(`order_auto_confirm_notice`)을 보낼지. 0 이면 예고 없음. 확정 일수보다 작아야 한다(422 `lt_days`). 배송완료 한 번에 한 번 보내고, 배송완료가 새로 잡히면 다시 보낸다 |
+| `promotion.sale_discount_stack_policy` | `stack` | 판매가 할인끼리 겹칠 때 `stack`(모두 더함) / `best_one`(가장 큰 하나만 — 최대 할인액을 적용한 뒤의 금액으로 비교). 같은 종류 안의 규칙은 겹치지 않고 큰 하나를 쓴다. 한계: 주문 1건·회원 월·상품별 한도를 여러 줄이 나눠 쓰는 주문에서는 한 줄씩 바꿔 보며 합계를 키우는 방식이라, 두 줄 이상을 함께 바꿔야 더 커지는 조합은 고르지 못할 수 있다(항상 전역 최대를 보장하지 않음) |
+| `promotion.preselect_best_coupons` | `true` | 회원이 주문서를 열 때 가진 쿠폰 중 할인이 가장 큰 조합을 미리 골라 둔다. 끄면 쿠폰 칸이 비어 열린다. 상품이 여러 종류면 비싼 상품부터 차례로 고르므로 최대가 아닐 수 있다 |
+
+열린 교환·반품 클레임이 있는 주문상품은 자동 확정에서 빠진다. 관리자 설정 화면의 미리 보기(`GET …/admin/settings/auto-confirm-preview?days=`)가 그 일수로 지금 확정될 건수를 보여 준다.
+
+### 회원등급 정책 (`member_grade.*`, 1.5.0)
+
+회원등급 화면의 「산정」 탭이 저장한다(`PUT …/admin/member-grades/policy`). 환경설정 저장 요청에는 이 묶음이 없다.
+
+| 키 | 기본값 | 의미 |
+| --- | --- | --- |
+| `member_grade.amount_basis` | `discounted` | 구매 금액 기준 `discounted`(할인 뒤 상품 금액) / `paid`(결제 금액) / `list`(정가). 구매확정한 주문상품만 센다 |
+| `member_grade.min_order_amount_for_count` | `0` | 주문 수에 넣을 최소 주문 금액 |
+| `member_grade.period.type` | `lifetime` | 실적 기간 `lifetime` / `rolling`(최근 N `rolling_unit`) / `calendar`(직전 해·반기·분기·달 `calendar_unit` — 기간이 끝난 다음 날 한 번 산정) |
+| `member_grade.timing` | `promote_immediately` | `promote_immediately`(구매확정 때 승급만 바로, 강등은 정기 산정) / `periodic_only` |
+| `member_grade.schedule.*` | `monthly`, 1일 | 정기 산정 주기 `cycle`(daily·weekly·monthly·yearly)과 요일·일(1~28)·월 |
+| `member_grade.demotion_mode` | `direct` | 강등 방식 `direct`(조건에 맞는 등급으로 바로) / `step`(한 번에 한 단계) |
+| `member_grade.min_hold_months` | `0` | 승급 뒤 최소 유지 개월(그 안에는 강등하지 않음) |
+| `member_grade.demotion_requires_approval` | `false` | 켜면 강등은 승인 대기로 남고 관리자가 승인·반려한다 |
+| `member_grade.demotion_notice_days` | `7` | 정기 산정 며칠 전에 강등 예정 회원에게 알릴지(0 이면 안 알림) |
+| `member_grade.earn_bonus_on_option_value` | `true` | 상품별 적립값이 정해진 줄에도 등급 추가 적립을 얹는지 |
+| `member_grade.show_grade_price` | `true` | 상품 화면에 회원 등급가를 보일지 |
+
 ### 상품 진열 — 관련상품 채우기 (`product_display.related_fill_mode`, 1.4.3)
 
 | 값 | 뜻 |
@@ -361,6 +391,10 @@ inquiry: {mode, kind} }` 를 함께 싣습니다. 서버는 이 값을 설정 �
 
 라벨별 상품 목록 화면의 제목·설명 형식과 이 화면의 검색봇 제공·사이트맵 포함 토글이다. 라벨을 켜거나 끄거나 지우면 사이트맵에 바로 반영되고, 토글 자체를 바꾼 것은 사이트맵을 다시 만들 때 반영된다.
 
+### SEO — 타임세일 · 쿠폰존 (사이트맵, 1.5.0)
+
+타임세일 화면은 상품 상세 토글(`seo.seo_product_detail`), 쿠폰존 화면은 쇼핑몰 메인 토글(`seo.seo_shop_index`)을 따라 사이트맵에 실린다. 전용 토글은 없다.
+
 ## 권한
 
 <!-- @generated:permissions START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
@@ -375,8 +409,8 @@ inquiry: {mode, kind} }` 를 함께 싣습니다. 서버는 이 값을 설정 �
 | `product-notice-templates` | 상품정보제공고시 관리 | `read`, `create`, `update`, `delete` | - |
 | `product-common-infos` | 공통정보 관리 | `read`, `create`, `update`, `delete` | - |
 | `settings` | 환경설정 | `read`, `update` | - |
-| `promotion-coupon` | 쿠폰 관리 | `read`, `create`, `update`, `delete` | `coupon` |
-| `exhibitions` | 기획전 관리 | `read`, `create`, `update`, `delete` | `exhibition` |
+| `promotion-coupon` | 쿠폰 관리 | `read`, `create`, `update`, `delete`, `auto-apply` | `coupon` |
+| `exhibitions` | 기획전 관리 | `read`, `create`, `update`, `delete`, `discount` | `exhibition` |
 | `shipping-policies` | 배송정책 관리 | `read`, `create`, `update`, `delete` | `shippingPolicy` |
 | `product-labels` | 상품 라벨 관리 | `read`, `create`, `update`, `delete` | - |
 | `identity.policies` | 이커머스 본인인증 정책 | `read`, `update` | - |
@@ -385,6 +419,8 @@ inquiry: {mode, kind} }` 를 함께 싣습니다. 서버는 이 값을 설정 �
 | `dashboard` | 대시보드 | `view` | - |
 | `user-products` | 사용자 상품 | `read` | - |
 | `user-personal-payments` | 사용자 개인결제 | `read` | - |
+| `user-member-grade` | 내 회원등급 | `read` | - |
+| `user-time-sale-subscriptions` | 타임세일 알림 신청 | `manage` | - |
 | `user-orders` | 사용자 주문 | `create`, `cancel`, `confirm` | - |
 | `user-claims` | 사용자 클레임 | `request`, `read`, `withdraw`, `pay` | - |
 | `user-reviews` | 사용자 리뷰 | `write` | - |
@@ -392,6 +428,9 @@ inquiry: {mode, kind} }` 를 함께 싣습니다. 서버는 이 값을 설정 �
 | `carts` | 장바구니 관리 | `read`, `manage` | `cart` |
 | `user-addresses` | 회원 배송지 관리 | `read`, `manage` | `user-address` |
 | `mileage` | 마일리지 관리 | `read`, `manage` | `mileage-transaction` |
+| `member-grades` | 회원등급 관리 | `read`, `update` | - |
+| `member-grade-assignments` | 회원등급 배정 | `read`, `update` | - |
+| `time-sales` | 타임세일 관리 | `read`, `create`, `update`, `delete` | - |
 | `exports` | 내보내기 | `read`, `create`, `download`, `delete`, `personal_data` | `export` |
 | `user-currency` | 회원 결제 통화 관리 | `manage` | - |
 | `user-shipping-country` | 회원 배송국가 관리 | `manage` | - |
@@ -438,7 +477,7 @@ inquiry: {mode, kind} }` 를 함께 싣습니다. 서버는 이 값을 설정 �
 <!-- @generated:menus START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
 | 구분 | slug | 이름 | URL | 하위 |
 |---|---|---|---|---|
-| 관리자 | `sirsoft-ecommerce` | 이커머스 | - | 20개 |
+| 관리자 | `sirsoft-ecommerce` | 이커머스 | - | 22개 |
 <!-- @generated:menus END -->
 
 <!-- @intent START -->
@@ -532,7 +571,7 @@ IDV 정책의 라우트명 인덱스가 그 라우트를 찾지 못해, 보호�
 | `sirsoft-board` | 모듈 | `*` |
 | `sirsoft-hero_section` | 플러그인 | `>=1.4.0` |
 | `sirsoft-message_bizppurio` | 플러그인 | `>=1.4.3` |
-| `sirsoft-basic` | 템플릿 | `>=1.4.3` |
+| `sirsoft-basic` | 템플릿 | `>=1.5.0` |
 <!-- @generated:dependencies END -->
 
 <!-- @intent START -->

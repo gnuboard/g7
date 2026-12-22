@@ -238,7 +238,7 @@
         <blur-until-loaded sources="analytics_settings"/>
         <div data-ref="validation_error" data-if="{{!!_local.errors}}" class="alert-danger">
           <div class="flex gap-3">
-            <icon name="triangle-exclamation" class="text-xl text-red-600 dark:text-red-400 flex-shrink-0 mt-0.5"/>
+            <icon name="triangle-exclamation" class="text-xl text-red-600 dark:text-red-400 flex-shrink-0"/>
             <div>
               <!-- 머리글은 실패 종류로 가른다. 422 는 필드별 오류 객체라 「입력값을 확인하세요」가 맞지만,
                    500·네트워크 실패는 고칠 입력이 없다 — 그때 입력 탓을 하면 운영자가 없는 오타를 뒤진다(S3 라운드 11 실측).

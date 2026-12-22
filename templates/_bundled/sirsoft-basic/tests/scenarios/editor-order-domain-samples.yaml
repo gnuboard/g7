@@ -1,0 +1,17 @@
+feature: 주문 화면 편집기 표본 데이터
+
+description: |
+  레이아웃 편집기가 장바구니·주문완료·주문내역·주문상세를 그릴 때 쓰는 표본이 실제 응답 모양과 같은지 본다 — 분기 양면(재고 있음·품절,
+  할인 있음·없음)이 함께 보이고, 1.5.0 판매가 할인 칸(타임세일·기획전·등급·합계)과 할인 내역이 주문 합계·결제 금액과 맞는다.
+
+axes:
+  case:
+    - order_sample_matches_response_shape
+    - order_sample_sale_discount_cells
+
+effects:
+  - order_sample_matches_response_shape
+  - order_sample_sale_discount_cells_sum_to_order_total
+
+test_files:
+  - templates/_bundled/sirsoft-basic/__tests__/layouts/orderDomainSampleData.test.ts

@@ -118,8 +118,7 @@
                             "name": "Icon",
                             "props": {
                                 "name": "triangle-exclamation",
-                                "size": "sm",
-                                "className": "ecommerce:text-amber-600 ecommerce:dark:text-amber-400 ecommerce:mt-0.5"
+                                "className": "ecommerce:text-xs ecommerce:text-amber-600 ecommerce:dark:text-amber-400 ecommerce:mt-1"
                             }
                         },
                         {
@@ -159,8 +158,7 @@
                             "name": "Icon",
                             "props": {
                                 "name": "circle-info",
-                                "size": "sm",
-                                "className": "ecommerce:text-amber-600 ecommerce:dark:text-amber-400 ecommerce:mt-0.5"
+                                "className": "ecommerce:text-xs ecommerce:text-amber-600 ecommerce:dark:text-amber-400 ecommerce:mt-1"
                             }
                         },
                         {
@@ -1347,9 +1345,23 @@
                                                     "type": "basic",
                                                     "name": "Span",
                                                     "props": {
-                                                        "className": "ecommerce-text-secondary"
+                                                        "className": "ecommerce:flex ecommerce:min-w-0 ecommerce:items-center ecommerce:gap-1 ecommerce-text-secondary"
                                                     },
-                                                    "text": "$t:sirsoft-ecommerce.admin.order.detail.modal.cancel.product_coupon_discount"
+                                                    "children": [
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Icon",
+                                                            "props": {
+                                                                "name": "tag",
+                                                                "className": "ecommerce:shrink-0 ecommerce:text-xs ecommerce:text-teal-600 ecommerce:dark:text-teal-400"
+                                                            }
+                                                        },
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Span",
+                                                            "text": "$t:sirsoft-ecommerce.admin.order.detail.modal.cancel.product_coupon_discount"
+                                                        }
+                                                    ]
                                                 },
                                                 {
                                                     "type": "basic",
@@ -1449,9 +1461,23 @@
                                                     "type": "basic",
                                                     "name": "Span",
                                                     "props": {
-                                                        "className": "ecommerce-text-secondary"
+                                                        "className": "ecommerce:flex ecommerce:min-w-0 ecommerce:items-center ecommerce:gap-1 ecommerce-text-secondary"
                                                     },
-                                                    "text": "$t:sirsoft-ecommerce.admin.order.detail.modal.cancel.order_coupon_discount"
+                                                    "children": [
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Icon",
+                                                            "props": {
+                                                                "name": "receipt",
+                                                                "className": "ecommerce:shrink-0 ecommerce:text-xs ecommerce:text-blue-600 ecommerce:dark:text-blue-400"
+                                                            }
+                                                        },
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Span",
+                                                            "text": "$t:sirsoft-ecommerce.admin.order.detail.modal.cancel.order_coupon_discount"
+                                                        }
+                                                    ]
                                                 },
                                                 {
                                                     "type": "basic",
@@ -1587,9 +1613,23 @@
                                                     "type": "basic",
                                                     "name": "Span",
                                                     "props": {
-                                                        "className": "ecommerce-text-secondary"
+                                                        "className": "ecommerce:flex ecommerce:min-w-0 ecommerce:items-center ecommerce:gap-1 ecommerce-text-secondary"
                                                     },
-                                                    "text": "$t:sirsoft-ecommerce.admin.order.detail.modal.cancel.shipping_coupon_discount"
+                                                    "children": [
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Icon",
+                                                            "props": {
+                                                                "name": "truck",
+                                                                "className": "ecommerce:shrink-0 ecommerce:text-xs ecommerce:text-orange-600 ecommerce:dark:text-orange-400"
+                                                            }
+                                                        },
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Span",
+                                                            "text": "$t:sirsoft-ecommerce.admin.order.detail.modal.cancel.shipping_coupon_discount"
+                                                        }
+                                                    ]
                                                 },
                                                 {
                                                     "type": "basic",
@@ -2178,9 +2218,26 @@
                                                     "type": "basic",
                                                     "name": "Span",
                                                     "props": {
-                                                        "className": "ecommerce-text-secondary"
+                                                        "className": "ecommerce:flex ecommerce:min-w-0 ecommerce:items-start ecommerce:gap-1 ecommerce-text-secondary"
                                                     },
-                                                    "text": "{{coupon.coupon_name ?? ''}}"
+                                                    "children": [
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Icon",
+                                                            "props": {
+                                                                "name": "{{coupon.target_type === 'shipping_fee' ? 'truck' : (coupon.target_type === 'order_amount' ? 'receipt' : 'tag')}}",
+                                                                "className": "{{coupon.target_type === 'shipping_fee' ? 'ecommerce:shrink-0 ecommerce:text-xs ecommerce:mt-0.5 ecommerce:text-orange-600 ecommerce:dark:text-orange-400' : (coupon.target_type === 'order_amount' ? 'ecommerce:shrink-0 ecommerce:text-xs ecommerce:mt-0.5 ecommerce:text-blue-600 ecommerce:dark:text-blue-400' : 'ecommerce:shrink-0 ecommerce:text-xs ecommerce:mt-0.5 ecommerce:text-teal-600 ecommerce:dark:text-teal-400')}}"
+                                                            }
+                                                        },
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Span",
+                                                            "props": {
+                                                                "className": "ecommerce:min-w-0"
+                                                            },
+                                                            "text": "{{coupon.coupon_name ?? ''}}"
+                                                        }
+                                                    ]
                                                 },
                                                 {
                                                     "type": "basic",

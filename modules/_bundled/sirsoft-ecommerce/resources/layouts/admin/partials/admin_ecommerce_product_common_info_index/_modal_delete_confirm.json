@@ -183,7 +183,7 @@
                             "name": "Icon",
                             "props": {
                                 "name": "box",
-                                "className": "ecommerce:text-base ecommerce:text-blue-600 ecommerce:dark:text-blue-400 ecommerce:flex-shrink-0 ecommerce:mt-0.5"
+                                "className": "ecommerce:text-base ecommerce:text-blue-600 ecommerce:dark:text-blue-400 ecommerce:flex-shrink-0"
                             }
                         },
                         {

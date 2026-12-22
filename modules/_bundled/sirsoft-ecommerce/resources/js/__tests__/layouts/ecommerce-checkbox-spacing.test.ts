@@ -81,7 +81,8 @@ describe('이커머스 화면 — 체크박스 배치 계약', () => {
         const files = fs.readdirSync(LAYOUT_ROOT, { recursive: true }).map(String).filter((f) => f.endsWith('.json'));
         const wrong = files.flatMap((file) => walk(JSON.parse(fs.readFileSync(path.join(LAYOUT_ROOT, file), 'utf8')))
             .filter(([node, parent]) => node.name === 'Icon' && /(^|[\s:])mt-(0\.5|1)(\s|$)/.test(cls(node)) && /alert-(info|warning|danger|success)/.test(cls(parent)))
-            .filter(([, parent]) => !/items-(start|center)|flex-start/.test(cls(parent)))
+            // 아이콘에 직접 준 self-start 는 상자의 items-start 와 같은 결과다(docs/rules/frontend-actions-binding.md 「안내 문구 앞 아이콘」)
+            .filter(([node, parent]) => !/items-(start|center)|flex-start/.test(cls(parent)) && !/(^|[\s:])self-start(\s|$)/.test(cls(node)))
             .map(() => file));
         expect(wrong).toEqual([]);
     });

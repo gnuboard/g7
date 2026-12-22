@@ -1,0 +1,537 @@
+{
+    "comment": "타임세일 목록 — 결과 표. 열: 이름·상태(진행이면 끝나는 시각)·기간·상품 수·한정 수량·알림 신청 인원·노출 스위치, 행 메뉴(수정·복사·삭제) (V1).\n  노출 스위치는 확인 없이 곧바로 서버로 가고(수정 권한), 행 체크는 표 아래 일괄 변경 줄(노출 켜기·끄기·삭제)이 쓴다 —\n  체크한 id 는 일괄 변경 줄과 확인 창이 함께 보므로 전역(`timeSaleBulkIds`)에 둔다.\n  열 선택기(id `admin_time_sale_list_columns`)는 표 머리 줄에 있고, 좁은 화면(768px 미만)에서는 DataGrid 가 스스로 카드 보기로\n  바꿔 그린다(V13). 행 단위 권한이 응답에 없어 컬렉션 `abilities` 를 행마다 `can_update`·`can_delete` 로 옮겨 싣는다 — 행 메뉴의\n  잠금(disabledField)이 그 값을 읽는다. 쪽·쪽당 개수는 URL 쿼리로 나간다.",
+    "meta": {
+        "is_partial": true,
+        "description": "Time Sale List - DataGrid"
+    },
+    "id": "time_sale_datagrid_section",
+    "type": "basic",
+    "name": "Div",
+    "props": {
+        "className": "ecommerce:mt-6"
+    },
+    "children": [
+        {
+            "id": "time_sale_table_header_bar",
+            "type": "basic",
+            "name": "Div",
+            "props": {
+                "className": "ecommerce-flex-between ecommerce:flex-wrap ecommerce:gap-3 ecommerce:mb-4"
+            },
+            "children": [
+                {
+                    "type": "basic",
+                    "name": "Span",
+                    "props": {
+                        "className": "ecommerce-text-label"
+                    },
+                    "text": "$t:sirsoft-ecommerce.admin.time_sale.table.total_count|count={{timeSales?.data?.pagination?.total || 0}}"
+                },
+                {
+                    "type": "basic",
+                    "name": "Div",
+                    "props": {
+                        "className": "ecommerce-flex-center ecommerce:gap-3"
+                    },
+                    "children": [
+                        {
+                            "id": "time_sale_column_selector",
+                            "type": "composite",
+                            "name": "ColumnSelector",
+                            "actions": [
+                                {
+                                    "comment": "보일 열 — 저장은 컴포넌트가 브라우저에 스스로 한다",
+                                    "type": "change",
+                                    "event": "onColumnVisibilityChange",
+                                    "handler": "setState",
+                                    "params": {
+                                        "target": "local",
+                                        "visibleColumns": "{{$args[0]}}"
+                                    }
+                                }
+                            ],
+                            "props": {
+                                "id": "admin_time_sale_list_columns",
+                                "visibleColumns": "{{_local.visibleColumns}}",
+                                "triggerLabel": "$t:sirsoft-ecommerce.admin.time_sale.table.column_select",
+                                "menuTitle": "$t:common.column_selector_title",
+                                "menuDescription": "$t:common.column_selector_description",
+                                "position": "right",
+                                "columns": [
+                                    {
+                                        "field": "name_localized",
+                                        "header": "$t:sirsoft-ecommerce.admin.time_sale.table.columns.name",
+                                        "required": true
+                                    },
+                                    {
+                                        "field": "status_label",
+                                        "header": "$t:sirsoft-ecommerce.admin.time_sale.table.columns.status"
+                                    },
+                                    {
+                                        "field": "period",
+                                        "header": "$t:sirsoft-ecommerce.admin.time_sale.table.columns.period"
+                                    },
+                                    {
+                                        "field": "products_count",
+                                        "header": "$t:sirsoft-ecommerce.admin.time_sale.table.columns.products_count"
+                                    },
+                                    {
+                                        "field": "quota_mode",
+                                        "header": "$t:sirsoft-ecommerce.admin.time_sale.table.columns.quota"
+                                    },
+                                    {
+                                        "field": "subscriptions_count",
+                                        "header": "$t:sirsoft-ecommerce.admin.time_sale.table.columns.subscribers"
+                                    },
+                                    {
+                                        "field": "is_visible",
+                                        "header": "$t:sirsoft-ecommerce.admin.time_sale.table.columns.visible"
+                                    }
+                                ],
+                                "defaultColumns": [
+                                    "name_localized",
+                                    "status_label",
+                                    "period",
+                                    "products_count",
+                                    "quota_mode",
+                                    "subscriptions_count",
+                                    "is_visible"
+                                ]
+                            }
+                        },
+                        {
+                            "id": "time_sale_per_page_select",
+                            "type": "basic",
+                            "name": "Select",
+                            "actions": [
+                                {
+                                    "comment": "쪽당 개수 — 쪽을 1로 되돌린다",
+                                    "type": "change",
+                                    "handler": "navigate",
+                                    "params": {
+                                        "path": "/admin/ecommerce/time-sales",
+                                        "replace": true,
+                                        "mergeQuery": true,
+                                        "transition_overlay_target": "time_sale_data_table__body",
+                                        "query": {
+                                            "per_page": "{{$event.target.value}}",
+                                            "page": 1
+                                        }
+                                    }
+                                }
+                            ],
+                            "props": {
+                                "aria-label": "$t:common.per_page",
+                                "className": "ecommerce:w-20",
+                                "value": "{{query.per_page || '20'}}",
+                                "options": [
+                                    {
+                                        "value": "10",
+                                        "label": "10"
+                                    },
+                                    {
+                                        "value": "20",
+                                        "label": "20"
+                                    },
+                                    {
+                                        "value": "50",
+                                        "label": "50"
+                                    },
+                                    {
+                                        "value": "100",
+                                        "label": "100"
+                                    }
+                                ]
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "time_sale_data_table",
+            "type": "composite",
+            "name": "DataGrid",
+            "blur_until_loaded": {
+                "enabled": true,
+                "data_sources": "timeSales"
+            },
+            "actions": [
+                {
+                    "comment": "체크한 세일 id — 아래 일괄 변경 줄과 확인 창이 함께 본다",
+                    "type": "change",
+                    "event": "onSelectionChange",
+                    "handler": "setState",
+                    "params": {
+                        "target": "global",
+                        "timeSaleBulkIds": "{{$args[0]}}"
+                    }
+                },
+                {
+                    "comment": "쪽 이동 — 걸려 있던 조건을 유지하고 page 만 갈아 끼운다",
+                    "type": "change",
+                    "event": "onPageChange",
+                    "handler": "navigate",
+                    "params": {
+                        "path": "/admin/ecommerce/time-sales",
+                        "replace": true,
+                        "mergeQuery": true,
+                        "transition_overlay_target": "time_sale_data_table__body",
+                        "query": {
+                            "page": "{{$args[0]}}"
+                        }
+                    }
+                },
+                {
+                    "comment": "행 메뉴 — 수정은 이동, 복사는 등록 화면을 원본 id 와 함께 연다(기간은 비운다), 삭제는 대상을 전역에 담고 확인 창을 연다",
+                    "event": "onRowAction",
+                    "handler": "switch",
+                    "cases": {
+                        "edit": {
+                            "handler": "navigate",
+                            "params": {
+                                "path": "/admin/ecommerce/time-sales/{{$args[1].id}}/edit",
+                                "mergeQuery": true,
+                                "query": {}
+                            }
+                        },
+                        "copy": {
+                            "handler": "navigate",
+                            "params": {
+                                "path": "/admin/ecommerce/time-sale-create",
+                                "mergeQuery": true,
+                                "query": {
+                                    "copy": "{{$args[1].id}}"
+                                }
+                            }
+                        },
+                        "delete": {
+                            "handler": "sequence",
+                            "actions": [
+                                {
+                                    "handler": "setState",
+                                    "params": {
+                                        "target": "global",
+                                        "timeSaleDeleting": false,
+                                        "timeSaleDeleteTarget": {
+                                            "id": "{{$args[1].id}}",
+                                            "name": "{{$args[1].name_localized}}",
+                                            "status": "{{$args[1].status}}"
+                                        }
+                                    }
+                                },
+                                {
+                                    "handler": "openModal",
+                                    "target": "time_sale_delete_modal"
+                                }
+                            ]
+                        }
+                    }
+                }
+            ],
+            "props": {
+                "pageHref": "/admin/ecommerce/time-sales?page={page}",
+                "pageHrefMergeQuery": true,
+                "rowLabelField": "name_localized",
+                "idField": "id",
+                "selectable": true,
+                "selectionScope": "page",
+                "selectedIds": "{{_global.timeSaleBulkIds || []}}",
+                "selectedCountText": "",
+                "data": "{{(timeSales?.data?.data || []).map(r => ({ ...r, can_update: timeSales?.data?.abilities?.can_update === true, can_create: timeSales?.data?.abilities?.can_create === true, can_delete: timeSales?.data?.abilities?.can_delete === true }))}}",
+                "pagination": true,
+                "serverSidePagination": true,
+                "serverCurrentPage": "{{timeSales?.data?.pagination?.current_page ?? 1}}",
+                "serverTotalPages": "{{timeSales?.data?.pagination?.last_page ?? null}}",
+                "pageSize": "{{+(query.per_page || 20)}}",
+                "alwaysShowPagination": true,
+                "visibleColumns": "{{_local.visibleColumns}}",
+                "emptyMessage": "{{timeSales === undefined ? '' : $t('sirsoft-ecommerce.admin.time_sale.table.empty')}}",
+                "actionsColumnHeader": "$t:sirsoft-ecommerce.admin.time_sale.table.columns.actions",
+                "rowActions": [
+                    {
+                        "id": "edit",
+                        "href": "/admin/ecommerce/time-sales/{{row.id}}/edit",
+                        "mergeQuery": true,
+                        "label": "$t:sirsoft-ecommerce.admin.time_sale.actions.edit",
+                        "iconName": "fa-regular fa-pen-to-square",
+                        "disabledField": "can_update"
+                    },
+                    {
+                        "id": "copy",
+                        "href": "/admin/ecommerce/time-sale-create?copy={{row.id}}",
+                        "mergeQuery": true,
+                        "label": "$t:sirsoft-ecommerce.admin.time_sale.actions.copy",
+                        "iconName": "fa-regular fa-copy",
+                        "disabledField": "can_create"
+                    },
+                    {
+                        "id": "divider",
+                        "divider": true
+                    },
+                    {
+                        "id": "delete",
+                        "label": "$t:sirsoft-ecommerce.admin.time_sale.actions.delete",
+                        "iconName": "fa-regular fa-trash-can",
+                        "variant": "danger",
+                        "disabledField": "can_delete"
+                    }
+                ],
+                "columns": [
+                    {
+                        "field": "name_localized",
+                        "header": "$t:sirsoft-ecommerce.admin.time_sale.table.columns.name",
+                        "width": "160px",
+                        "cellChildren": [
+                            {
+                                "comment": "이름 — 수정 권한이 있으면 눌러 수정 화면으로(보던 목록 상태를 이고 간다), 없으면 글자만. 칸 안에서 줄을 바꾼다",
+                                "id": "time_sale_name_cell",
+                                "type": "basic",
+                                "name": "Div",
+                                "props": {
+                                    "className": "ecommerce:min-w-0 ecommerce:whitespace-normal ecommerce:break-words"
+                                },
+                                "children": [
+                                    {
+                                        "type": "basic",
+                                        "name": "A",
+                                        "if": "{{row.can_update === true}}",
+                                        "actions": [
+                                            {
+                                                "comment": "이름 — 목록 조건을 유지한 채 수정 화면으로 간다(돌아올 때 같은 조건)",
+                                                "type": "click",
+                                                "handler": "navigate",
+                                                "params": {
+                                                    "mergeQuery": true,
+                                                    "query": {}
+                                                }
+                                            }
+                                        ],
+                                        "props": {
+                                            "href": "/admin/ecommerce/time-sales/{{row.id}}/edit",
+                                            "mergeQuery": true,
+                                            "className": "ecommerce:block ecommerce:font-medium ecommerce:text-blue-600 ecommerce:dark:text-blue-400 ecommerce:hover:underline"
+                                        },
+                                        "text": "{{row.name_localized}}"
+                                    },
+                                    {
+                                        "type": "basic",
+                                        "name": "Span",
+                                        "if": "{{row.can_update !== true}}",
+                                        "props": {
+                                            "className": "ecommerce:block ecommerce:font-medium ecommerce-text-primary"
+                                        },
+                                        "text": "{{row.name_localized}}"
+                                    }
+                                ]
+                            }
+                        ]
+                    },
+                    {
+                        "field": "status_label",
+                        "header": "$t:sirsoft-ecommerce.admin.time_sale.table.columns.status",
+                        "width": "120px",
+                        "cellChildren": [
+                            {
+                                "comment": "상태 칩 — 예정 파랑·진행 초록·종료 회색. 진행이면 끝날 때까지 남은 시간(V1)을 아래 줄에 — 하루 이상이면 일·시간, 아니면 시간·분",
+                                "type": "basic",
+                                "name": "Div",
+                                "props": {
+                                    "className": "ecommerce:flex ecommerce:flex-col ecommerce:items-start ecommerce:gap-1"
+                                },
+                                "children": [
+                                    {
+                                        "type": "composite",
+                                        "name": "Badge",
+                                        "props": {
+                                            "color": "{{row.status === 'ongoing' ? 'green' : (row.status === 'upcoming' ? 'blue' : 'gray')}}",
+                                            "text": "{{row.status_label}}",
+                                            "size": "sm"
+                                        }
+                                    },
+                                    {
+                                        "id": "time_sale_remaining_days",
+                                        "type": "basic",
+                                        "name": "Span",
+                                        "if": "{{row.status === 'ongoing' && row.remaining_seconds != null && row.remaining_seconds >= 86400}}",
+                                        "props": {
+                                            "className": "ecommerce:text-xs ecommerce-text-muted ecommerce:whitespace-nowrap"
+                                        },
+                                        "text": "$t:defer:sirsoft-ecommerce.admin.time_sale.table.remaining_days|days={{Math.floor(row.remaining_seconds / 86400)}}|hours={{Math.floor((row.remaining_seconds % 86400) / 3600)}}"
+                                    },
+                                    {
+                                        "id": "time_sale_remaining_hours",
+                                        "type": "basic",
+                                        "name": "Span",
+                                        "if": "{{row.status === 'ongoing' && row.remaining_seconds != null && row.remaining_seconds < 86400}}",
+                                        "props": {
+                                            "className": "ecommerce:text-xs ecommerce-text-muted ecommerce:whitespace-nowrap"
+                                        },
+                                        "text": "$t:defer:sirsoft-ecommerce.admin.time_sale.table.remaining_hours|hours={{Math.floor(row.remaining_seconds / 3600)}}|minutes={{Math.floor((row.remaining_seconds % 3600) / 60)}}"
+                                    }
+                                ]
+                            }
+                        ]
+                    },
+                    {
+                        "field": "period",
+                        "header": "$t:sirsoft-ecommerce.admin.time_sale.table.columns.period",
+                        "width": "164px",
+                        "cellChildren": [
+                            {
+                                "comment": "기간 — 시작 한 줄 · 「~ 끝」 한 줄(초는 뺀다). 줄마다 끊지 않아 날짜 중간에서 갈라지지 않는다",
+                                "id": "time_sale_period_cell",
+                                "type": "basic",
+                                "name": "Div",
+                                "props": {
+                                    "className": "ecommerce:flex ecommerce:flex-col ecommerce:text-xs ecommerce:tabular-nums ecommerce-text-body ecommerce:whitespace-nowrap"
+                                },
+                                "children": [
+                                    {
+                                        "type": "basic",
+                                        "name": "Span",
+                                        "text": "{{String(row.starts_at_display ?? '').slice(0, 16)}}"
+                                    },
+                                    {
+                                        "type": "basic",
+                                        "name": "Span",
+                                        "text": "~ {{String(row.ends_at_display ?? '').slice(0, 16)}}"
+                                    }
+                                ]
+                            }
+                        ]
+                    },
+                    {
+                        "field": "products_count",
+                        "header": "$t:sirsoft-ecommerce.admin.time_sale.table.columns.products_count",
+                        "width": "80px",
+                        "cellChildren": [
+                            {
+                                "type": "basic",
+                                "name": "Span",
+                                "props": {
+                                    "className": "ecommerce:text-sm ecommerce:tabular-nums ecommerce-text-body"
+                                },
+                                "text": "{{Number(row.products_count ?? 0).toLocaleString()}}"
+                            }
+                        ]
+                    },
+                    {
+                        "field": "quota_mode",
+                        "header": "$t:sirsoft-ecommerce.admin.time_sale.table.columns.quota",
+                        "width": "110px",
+                        "cellChildren": [
+                            {
+                                "comment": "한정 수량 — 응답에 남은 수량(quota_remaining·quota_total)이 있으면 「남은/전체」, 없으면 한정 여부만",
+                                "type": "basic",
+                                "name": "Span",
+                                "if": "{{row.quota_mode === 'limited' && row.quota_total != null}}",
+                                "props": {
+                                    "className": "ecommerce:text-sm ecommerce:tabular-nums ecommerce-text-body"
+                                },
+                                "text": "{{Number(row.quota_remaining ?? 0).toLocaleString()}} / {{Number(row.quota_total).toLocaleString()}}"
+                            },
+                            {
+                                "type": "basic",
+                                "name": "Span",
+                                "if": "{{row.quota_mode === 'limited' && row.quota_total == null}}",
+                                "props": {
+                                    "className": "ecommerce:text-sm ecommerce-text-body"
+                                },
+                                "text": "$t:defer:sirsoft-ecommerce.admin.time_sale.table.quota_limited"
+                            },
+                            {
+                                "type": "basic",
+                                "name": "Span",
+                                "if": "{{row.quota_mode !== 'limited'}}",
+                                "props": {
+                                    "className": "ecommerce:text-sm ecommerce-text-muted"
+                                },
+                                "text": "$t:defer:sirsoft-ecommerce.admin.time_sale.table.quota_none"
+                            }
+                        ]
+                    },
+                    {
+                        "field": "subscriptions_count",
+                        "header": "$t:sirsoft-ecommerce.admin.time_sale.table.columns.subscribers",
+                        "width": "88px",
+                        "cellChildren": [
+                            {
+                                "comment": "알림 신청 인원 — 시작 알림을 신청한 회원 수",
+                                "type": "basic",
+                                "name": "Span",
+                                "props": {
+                                    "className": "ecommerce:text-sm ecommerce:tabular-nums ecommerce-text-body"
+                                },
+                                "text": "{{Number(row.subscriptions_count ?? 0).toLocaleString()}}"
+                            }
+                        ]
+                    },
+                    {
+                        "field": "is_visible",
+                        "header": "$t:sirsoft-ecommerce.admin.time_sale.table.columns.visible",
+                        "width": "72px",
+                        "cellChildren": [
+                            {
+                                "comment": "노출 스위치 — 확인 없이 곧바로 서버로 간다. 스위치는 눌린 즉시 넘어가므로 실패 갈래도 목록을 다시 받아 서버 값으로 되돌린다",
+                                "id": "time_sale_visible_toggle_{{row.id}}",
+                                "type": "composite",
+                                "name": "Toggle",
+                                "actions": [
+                                    {
+                                        "type": "change",
+                                        "handler": "apiCall",
+                                        "target": "/api/modules/sirsoft-ecommerce/admin/time-sales/{{row.id}}/visibility",
+                                        "auth_required": true,
+                                        "params": {
+                                            "method": "PATCH",
+                                            "body": {
+                                                "is_visible": "{{!row.is_visible}}"
+                                            }
+                                        },
+                                        "onSuccess": [
+                                            {
+                                                "handler": "toast",
+                                                "params": {
+                                                    "type": "success",
+                                                    "message": "{{response?.message}}"
+                                                }
+                                            },
+                                            {
+                                                "handler": "refetchDataSource",
+                                                "params": {
+                                                    "dataSourceId": "timeSales"
+                                                }
+                                            }
+                                        ],
+                                        "onError": [
+                                            {
+                                                "handler": "toast",
+                                                "params": {
+                                                    "type": "error",
+                                                    "message": "{{error.message}}"
+                                                }
+                                            },
+                                            {
+                                                "handler": "refetchDataSource",
+                                                "params": {
+                                                    "dataSourceId": "timeSales"
+                                                }
+                                            }
+                                        ]
+                                    }
+                                ],
+                                "props": {
+                                    "ariaLabel": "$t:defer:common.row_cell|row={{$rowLabel}}|column={{$t('sirsoft-ecommerce.admin.time_sale.table.columns.visible')}}",
+                                    "checked": "{{row.is_visible}}",
+                                    "size": "sm",
+                                    "disabled": "{{row.can_update !== true}}"
+                                }
+                            }
+                        ]
+                    }
+                ]
+            }
+        }
+    ]
+}

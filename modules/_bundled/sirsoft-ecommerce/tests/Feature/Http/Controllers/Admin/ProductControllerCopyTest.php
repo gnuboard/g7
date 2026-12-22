@@ -6,6 +6,7 @@ use Modules\Sirsoft\Ecommerce\Enums\SequenceType;
 use Modules\Sirsoft\Ecommerce\Models\Product;
 use Modules\Sirsoft\Ecommerce\Models\ProductOption;
 use Modules\Sirsoft\Ecommerce\Models\Sequence;
+use Modules\Sirsoft\Ecommerce\Services\ProductService;
 use Modules\Sirsoft\Ecommerce\Tests\ModuleTestCase;
 
 /**
@@ -493,5 +494,43 @@ class ProductControllerCopyTest extends ModuleTestCase
         $this->assertSame('taxable', $response->json('data.tax_status'));
         $this->assertEquals(10, $response->json('data.tax_rate'));
         $this->assertSame('on_sale', $response->json('data.sales_status'));
+    }
+
+    /**
+     * 카테고리·옵션을 복사하지 않으면 컨트롤러도 표시용 카테고리·옵션 다중통화 가격을 덧붙이지 않는다
+     *
+     * 수정 전 컨트롤러는 정의되지 않은 `$copyOptions` 를 읽어(`?? true`) 두 조건이 늘 참이었다. 서비스가 배열을 비워
+     * 지금은 드러나지 않지만, 서비스가 값을 남기면 끈 항목이 그대로 붙는다 — 서비스가 값을 남긴 상황을 세워 컨트롤러 조건만 잰다.
+     *
+     * @scenario case=c18
+     *
+     * @effects product_copy_data_filtered_by_options
+     *
+     * @return void 반환값 없음
+     */
+    public function test_show_for_copy_controller_honors_disabled_categories_and_options(): void
+    {
+        $user = $this->createAdminUser(['sirsoft-ecommerce.products.read']);
+        $product = Product::factory()->create();
+        $option = ProductOption::factory()->create(['product_id' => $product->id]);
+
+        $this->partialMock(ProductService::class, function ($mock) use ($option) {
+            $mock->shouldReceive('getDetailForCopy')
+                ->once()
+                ->withArgs(fn (int $id, array $options) => ($options['categories'] ?? null) === false && ($options['options'] ?? null) === false)
+                ->andReturn([
+                    'product_code' => 'COPY-F2',
+                    'images' => [],
+                    'category_ids' => [1],
+                    'options' => [['option_code' => $option->option_code]],
+                ]);
+        });
+
+        $response = $this->actingAs($user)
+            ->getJson("/api/modules/sirsoft-ecommerce/admin/products/{$product->id}/copy?copy_categories=0&copy_options=0");
+
+        $response->assertOk();
+        $this->assertArrayNotHasKey('categories', $response->json('data'), '카테고리를 복사하지 않으면 표시용 categories 를 붙이지 않는다');
+        $this->assertArrayNotHasKey('multi_currency_selling_price', $response->json('data.options.0'), '옵션을 복사하지 않으면 다중통화 가격을 붙이지 않는다');
     }
 }

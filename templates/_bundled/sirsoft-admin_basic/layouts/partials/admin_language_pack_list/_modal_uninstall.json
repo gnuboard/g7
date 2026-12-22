@@ -231,8 +231,7 @@
                                     "name": "Icon",
                                     "props": {
                                         "name": "fas fa-triangle-exclamation",
-                                        "size": "sm",
-                                        "className": "mt-0.5"
+                                        "className": "text-[10px] mt-[3px]"
                                     }
                                 },
                                 {

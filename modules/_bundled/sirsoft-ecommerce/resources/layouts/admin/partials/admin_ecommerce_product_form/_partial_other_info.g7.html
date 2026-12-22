@@ -1,4 +1,4 @@
-<!-- 상품 폼 — 기타정보 구획. 라벨(신상품·베스트 등)·구매 수량 한도·구매 대상 제한을 모았다.
+<!-- 상품 폼 — 기타정보 구획. 라벨(신상품·베스트 등)·구매 수량 한도·구매 대상 제한·등급할인 제외를 모았다.
   라벨은 상품에 붙이는 일과 라벨 자체를 만들고 고치는 일이 한자리에서 일어나는데, 그 창들이
   별도 컨텍스트라 넘길 값은 모두 _global 을 거친다. -->
 <partial description="Product Form - Other Info Section">
@@ -217,6 +217,20 @@
           <!-- 허용 역할 검증 에러 (구매대상제한 선택 시 역할 미선택 차단) -->
           <span data-if="{{_local.errors?.allowed_roles}}" class="ecommerce-form-error">{{_local.errors?.allowed_roles?.[0] ?? ''}}</span>
         </div>
+      </div>
+      <!-- 등급할인 제외 — 켜면 이 상품은 회원 등급 상시할인만 받지 않는다. 타임세일·기획전 할인은 그대로 받는다(D29) -->
+      <div data-ref="field_exclude_grade_discount" class="ecommerce:space-y-2">
+        <label class="ecommerce-flex-center ecommerce:gap-2 ecommerce:cursor-pointer">
+          <input type="checkbox" checked="{{_local.form.exclude_grade_discount === true}}" :autoBinding="false" class="ecommerce-checkbox" disabled="{{_computed.isReadOnly}}">
+            <on type="change">
+              <!-- 등급할인 제외 — 켜고 끌 때마다 폼 변경 표식을 켠다 -->
+              <set-state target="local" form.exclude_grade_discount="{{$event.target.checked === true}}" :hasChanges="true"/>
+            </on>
+          </input>
+          <span class="ecommerce-text-body">$t:sirsoft-ecommerce.admin.product.grade_discount.exclude</span>
+        </label>
+        <p class="ecommerce-form-hint">$t:sirsoft-ecommerce.admin.product.grade_discount.exclude_hint</p>
+        <span data-if="{{_local.errors?.exclude_grade_discount}}" class="ecommerce-form-error-xs">{{_local.errors?.exclude_grade_discount?.[0] ?? ''}}</span>
       </div>
       <!-- 판매자 이메일 — 이 상품이 주문되면 이 주소로 자기 상품만 담은 주문 알림이 간다. 비우면 대표 분류의 값을 쓴다 -->
       <div data-ref="field_seller_email" class="ecommerce:space-y-2">

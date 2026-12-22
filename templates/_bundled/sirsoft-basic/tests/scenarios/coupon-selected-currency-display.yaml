@@ -9,9 +9,9 @@ description: |
   USD 상태로 평가한다.
 
 # axis 의미:
-#   surface — 쿠폰을 보여 주는 자리(쿠폰 받기 창 / 칩 확인 창 / 주문서 상품 쿠폰 선택칸)
+#   surface — 쿠폰을 보여 주는 자리(쿠폰 받기 창 / 칩 확인 창 / 주문서 상품 쿠폰 선택칸 / 쿠폰존·기획전 카드)
 axes:
-  surface: [download_modal, download_confirm, checkout_product_coupon]
+  surface: [download_modal, download_confirm, checkout_product_coupon, coupon_zone]
 
 effects:
   - download_modal_fixed_amount_uses_selected_currency  # 받기 창 정액 할인이 선택 통화 환산값
@@ -19,6 +19,8 @@ effects:
   - download_modal_min_order_uses_selected_currency     # 받기 창 최소 주문 금액이 선택 통화 환산값
   - download_modal_rate_stays_percent                   # 정률은 % 그대로(통화 무관)
   - download_modal_benefit_without_type_uses_selected_currency  # 할인 종류 없는 목록(상품 상세)은 선택 통화 혜택 문구, 맵이 없으면 기본 문구
+  - coupon_card_shows_max_discount                      # 쿠폰존·기획전 카드와 받기 창이 「최대 N」을 선택 통화로 보인다(정율·정액)
+  - coupon_card_hides_unlimited_max                     # 상한이 없거나 0(무제한)이면 줄이 없다
   - confirm_modal_benefit_uses_selected_currency        # 칩 확인 창 혜택 문구가 선택 통화
   - confirm_modal_benefit_falls_back                    # 맵이 없으면 기본 혜택 문구, 쿠폰이 없으면 빈 글자
   - product_coupon_option_uses_selected_currency        # 주문서 상품 쿠폰 선택칸 1·2 혜택 문구가 선택 통화

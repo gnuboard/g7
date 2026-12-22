@@ -1,5 +1,5 @@
 {
-    "comment": "기획전 등록·수정 (운영자) — `route.id` 유무 하나로 등록/수정을 겸한다. 카드 셋(기본 정보·이미지·구역)이\n  `_local.form` 하나를 나눠 쓴다. 기획전 하나는 「머리(제목·부제·기간) + 배너 + 운영자가 쌓는 구역 목록」 이고(D18), 구역은\n  본문·이미지·상품 묶음·쿠폰 네 종류다. 탭을 쓰면 구역마다 위치(공통 또는 탭 하나)가 있다.\n  폼 값: `form.tabs` = [{key, name}], `form.sections` = [{key, tab_key, type, title, initial_count, link_url, link_new_window,\n  products, coupons, images}] (배열 순서 = 같은 위치 안의 순서), 본문 구역의 글은 편집기가 쓰는 자리라 `form.section_contents[열쇠]`\n  에 따로 둔다(배열 칸을 점 경로로 쓰면 배열이 객체로 바뀌기 때문이다). 저장 본문은 [저장] 이 API 모양으로 다시 짠다.\n  새 구역·새 탭의 열쇠는 `new-…` 임시 값이고, 기존 구역의 열쇠는 그 id 문자열이다 — 서버는 열쇠가 기존 id 면 그 줄을 고친다.\n  등록 진입은 같은 레이아웃의 수정 화면에서 넘어와도 직전 값이 남지 않게 `form: null` 로 먼저 비운 뒤 「본문 1 + 상품 묶음 1」\n  로 시작한다(S30). 이미지는 고르는 즉시 올라간다 — 등록에서는 임시 키(`ui.imageTempKey`)에, 수정에서는 기획전 id 에 묶인다.",
+    "comment": "기획전 등록·수정 (운영자) — `route.id` 유무 하나로 등록/수정을 겸한다. 카드 셋(기본 정보·이미지·구역)이\n  `_local.form` 하나를 나눠 쓴다. 기획전 하나는 「머리(제목·부제·기간) + 배너 + 운영자가 쌓는 구역 목록」 이고(D18), 구역은\n  본문·이미지·상품 묶음·쿠폰 네 종류다. 탭을 쓰면 구역마다 위치(공통 또는 탭 하나)가 있다.\n  폼 값: `form.tabs` = [{key, name}], `form.sections` = [{key, tab_key, type, title, initial_count, link_url, link_new_window,\n  products, coupons, images}] (배열 순서 = 같은 위치 안의 순서), 본문 구역의 글은 편집기가 쓰는 자리라 `form.section_contents[열쇠]`\n  에 따로 둔다(배열 칸을 점 경로로 쓰면 배열이 객체로 바뀌기 때문이다). 저장 본문은 [저장] 이 API 모양으로 다시 짠다.\n  새 구역·새 탭의 열쇠는 `new-…` 임시 값이고, 기존 구역의 열쇠는 그 id 문자열이다 — 서버는 열쇠가 기존 id 면 그 줄을 고친다.\n  등록 진입은 같은 레이아웃의 수정 화면에서 넘어와도 직전 값이 남지 않게 `form: null` 로 먼저 비운 뒤 「본문 1 + 상품 묶음 1」\n  로 시작한다(S30). 이미지는 고르는 즉시 올라간다 — 등록에서는 임시 키(`ui.imageTempKey`)에, 수정에서는 기획전 id 에 묶인다.\n  기획전 할인: 기본 할인은 `form.discount`(화면 모양, `_partial_discount` 머리 주석)·`form.conditions`(공용 조건 조각),\n  묶음 덮어쓰기는 `form.sections[].discount` = {override, rate_map, type_map, max_map}(줄마다 율·1개당 정액·최대 할인액). 저장 때 API 모양 `discount`·`sections[].discount` 로 바꿔 싣되,\n  할인 편집 권한이 없으면 두 키를 아예 싣지 않는다(서버도 권한 없으면 무시한다). 묶음 덮어쓰기는 표만 다르고 기간·조건·중복·끝자리·사용\n  여부는 기본 할인 값을 함께 싣는다. 잠금 `_computed.discountReadOnly`(= 폼 읽기 전용 또는 할인 편집 권한 없음 — 수정은 상세 응답\n  can_edit_discount, 등록은 목록 abilities.can_edit_discount)를 공용 조건 조각 잠금 `conditionsReadOnly` 도 그대로 쓴다.\n  끝자리 통화는 쇼핑몰 기준통화(`_computed.discountBaseCurrency`).\n  저장하면 빠지는 할인 줄(N5) `_computed.discountDroppedRows` = {grades, allEmpty}: 값을 비운 등급 줄은 저장 본문에서 빠져 그 등급이\n  기본 줄 할인을 받는다 — 저장돼 있던 등급 줄을 비웠거나 최대 할인액만 남긴 줄의 등급 이름(기본 표 + 할인을 따로 정한 상품 구역).\n  allEmpty = 할인을 켰거나 구역 할인을 따로 정했는데 값이 하나도 없는 경우. 저장 단추의 확인 문구가 읽고, 둘 다 없으면 묻지 않는다.",
     "version": "1.0.0",
     "layout_name": "admin_ecommerce_exhibition_form",
     "extends": "_admin_base",
@@ -21,7 +21,7 @@
             "loading_strategy": "blocking",
             "initLocal": {
                 "_merge": "replace",
-                "form": "{{({ slug: data.slug ?? '', exhibition_category_id: data.exhibition_category_id ?? null, title: data.title ?? {}, subtitle: data.subtitle ?? {}, starts_at: data.starts_at ?? '', ends_at: data.ends_at ?? '', after_end: data.after_end ?? 'show_ended', is_visible: data.is_visible !== false, use_tabs: (data.tabs ?? []).length > 0, tabs: (data.tabs ?? []).map(t => ({ key: String(t.key), name: t.name ?? {} })), sections: (data.sections ?? []).map(s => ({ key: String(s.key), tab_key: s.tab_key != null ? String(s.tab_key) : null, type: s.type, title: s.title ?? {}, initial_count: s.initial_count ?? 10, link_url: s.link_url ?? '', link_new_window: s.link_new_window === true, products: s.products ?? [], coupons: s.coupons ?? [], images: s.images ?? {} })), section_contents: Object.fromEntries((data.sections ?? []).filter(s => s.type === 'content').map(s => [String(s.key), s.content ?? {}])), images: data.images ?? {} })}}"
+                "form": "{{({ slug: data.slug ?? '', exhibition_category_id: data.exhibition_category_id ?? null, title: data.title ?? {}, subtitle: data.subtitle ?? {}, starts_at: data.starts_at ?? '', ends_at: data.ends_at ?? '', after_end: data.after_end ?? 'show_ended', is_visible: data.is_visible !== false, use_tabs: (data.tabs ?? []).length > 0, tabs: (data.tabs ?? []).map(t => ({ key: String(t.key), name: t.name ?? {} })), sections: (data.sections ?? []).map(s => ({ key: String(s.key), tab_key: s.tab_key != null ? String(s.tab_key) : null, type: s.type, title: s.title ?? {}, initial_count: s.initial_count ?? 10, link_url: s.link_url ?? '', link_new_window: s.link_new_window === true, products: s.products ?? [], coupons: s.coupons ?? [], discount: { override: !!s.discount, rate_map: Object.fromEntries((s.discount?.rates ?? []).map(r => [r.grade_id == null ? 'base' : String(r.grade_id), String((r.discount_type === 'fixed' ? r.amount : r.rate) ?? '')])), type_map: Object.fromEntries((s.discount?.rates ?? []).map(r => [r.grade_id == null ? 'base' : String(r.grade_id), r.discount_type === 'fixed' ? 'fixed' : 'rate'])), max_map: Object.fromEntries((s.discount?.rates ?? []).map(r => [r.grade_id == null ? 'base' : String(r.grade_id), Number(r.max_discount_amount) > 0 ? String(r.max_discount_amount) : ''])) }, images: s.images ?? {} })), section_contents: Object.fromEntries((data.sections ?? []).filter(s => s.type === 'content').map(s => [String(s.key), s.content ?? {}])), discount: ((d) => ({ is_active: d?.is_active === true, rate_map: Object.fromEntries((d?.rates ?? []).map(r => [r.grade_id == null ? 'base' : String(r.grade_id), String((r.discount_type === 'fixed' ? r.amount : r.rate) ?? '')])), type_map: Object.fromEntries((d?.rates ?? []).map(r => [r.grade_id == null ? 'base' : String(r.grade_id), r.discount_type === 'fixed' ? 'fixed' : 'rate'])), max_map: Object.fromEntries((d?.rates ?? []).map(r => [r.grade_id == null ? 'base' : String(r.grade_id), Number(r.max_discount_amount) > 0 ? String(r.max_discount_amount) : ''])), period_mode: d?.period_mode === 'custom' ? 'custom' : 'follow', starts_at: d?.starts_at ?? '', ends_at: d?.ends_at ?? '', exclusive: d ? d.exclusive !== false : true, coupon_blocked: d?.coupon_blocked === true, rounding_unit: String(((d?.rounding ?? {})[_global.modules?.['sirsoft-ecommerce']?.language_currency?.default_currency ?? ''] ?? Object.values(d?.rounding ?? {})[0])?.unit ?? ''), rounding_method: ((d?.rounding ?? {})[_global.modules?.['sirsoft-ecommerce']?.language_currency?.default_currency ?? ''] ?? Object.values(d?.rounding ?? {})[0])?.method ?? 'floor' }))(data.discount), conditions: data.discount?.conditions ?? null, images: data.images ?? {} })}}"
             },
             "errorHandling": {
                 "403": {
@@ -159,11 +159,118 @@
                 "data": null
             },
             "comment": "본문 구역 편집기의 미디어 업로드 계약(본문 미디어 소유 종류 exhibition) — 없거나 권한이 없으면 null 이라 편집기는 업로드 없이 동작한다"
+        },
+        {
+            "id": "memberGrades",
+            "label_key": "$t:sirsoft-ecommerce.editor.data_source.memberGrades",
+            "type": "api",
+            "endpoint": "/api/modules/sirsoft-ecommerce/admin/member-grades",
+            "method": "GET",
+            "auto_fetch": true,
+            "auth_required": true,
+            "loading_strategy": "background",
+            "fallback": {
+                "data": null
+            },
+            "errorHandling": {
+                "default": {
+                    "comment": "등급을 받지 못해도 폼은 쓴다 — 할인율 표가 기본 줄만 남는다",
+                    "handler": "suppress"
+                }
+            },
+            "comment": "회원 등급 목록 — 기획전 할인 등급별 할인율 표의 줄. 등급 읽기 권한이 없거나 받지 못하면 기본 줄만 보인다"
+        },
+        {
+            "id": "discountConditionCategories",
+            "label_key": "$t:sirsoft-ecommerce.editor.data_source.discountConditionCategories",
+            "type": "api",
+            "endpoint": "/api/modules/sirsoft-ecommerce/admin/categories/tree",
+            "method": "GET",
+            "auto_fetch": true,
+            "auth_required": true,
+            "loading_strategy": "background",
+            "fallback": {
+                "data": null
+            },
+            "errorHandling": {
+                "default": {
+                    "comment": "받지 못해도 폼은 쓴다 — 분류 칸만 빈 선택지",
+                    "handler": "suppress"
+                }
+            },
+            "comment": "분류 선택지 — 계층 전체를 받아 「상위 > 하위」 이름으로 펼친다(하위 분류는 판정 때 자동 포함)"
+        },
+        {
+            "id": "discountConditionBrands",
+            "label_key": "$t:sirsoft-ecommerce.editor.data_source.discountConditionBrands",
+            "type": "api",
+            "endpoint": "/api/modules/sirsoft-ecommerce/admin/brands",
+            "method": "GET",
+            "auto_fetch": true,
+            "auth_required": true,
+            "loading_strategy": "background",
+            "params": {
+                "per_page": 100
+            },
+            "fallback": {
+                "data": null
+            },
+            "errorHandling": {
+                "default": {
+                    "comment": "받지 못해도 폼은 쓴다 — 브랜드 칸만 빈 선택지",
+                    "handler": "suppress"
+                }
+            },
+            "comment": "브랜드 선택지"
+        },
+        {
+            "id": "discountConditionLabels",
+            "label_key": "$t:sirsoft-ecommerce.editor.data_source.discountConditionLabels",
+            "type": "api",
+            "endpoint": "/api/modules/sirsoft-ecommerce/admin/product-labels",
+            "method": "GET",
+            "auto_fetch": true,
+            "auth_required": true,
+            "loading_strategy": "background",
+            "fallback": {
+                "data": null
+            },
+            "errorHandling": {
+                "default": {
+                    "comment": "받지 못해도 폼은 쓴다 — 라벨 칸만 빈 선택지",
+                    "handler": "suppress"
+                }
+            },
+            "comment": "상품 라벨 선택지 — 판정은 「지금 붙어 있는」 라벨 기준이다"
+        },
+        {
+            "id": "discountConditionSettings",
+            "label_key": "$t:sirsoft-ecommerce.editor.data_source.discountConditionSettings",
+            "type": "api",
+            "endpoint": "/api/modules/sirsoft-ecommerce/admin/settings",
+            "method": "GET",
+            "auto_fetch": true,
+            "auth_required": true,
+            "loading_strategy": "background",
+            "fallback": {
+                "data": null
+            },
+            "errorHandling": {
+                "default": {
+                    "comment": "받지 못해도 폼은 쓴다 — 결제수단·국가 칸만 빈 선택지",
+                    "handler": "suppress"
+                }
+            },
+            "comment": "결제수단·배송 국가 선택지 — 쇼핑몰 설정의 사용 중인 결제수단·배송 국가(설정 읽기 권한이 없으면 빈 선택지)"
         }
     ],
     "computed": {
         "exhibitionSectionCounts": "{{(() => { const s = _local.form?.sections ?? []; const c = t => s.filter(x => x.type === t).length; return { total: s.length, content: c('content'), image: c('image'), products: c('products'), coupons: c('coupons'), links: s.reduce((n, x) => n + (x.type === 'products' ? (x.products ?? []).length : 0), 0) }; })()}}",
-        "isReadOnly": "{{route.id ? exhibition?.data?.abilities?.can_update !== true : exhibition_abilities?.data?.abilities?.can_create !== true}}"
+        "isReadOnly": "{{route.id ? exhibition?.data?.abilities?.can_update !== true : exhibition_abilities?.data?.abilities?.can_create !== true}}",
+        "discountReadOnly": "{{_computed.isReadOnly || (route.id ? exhibition?.data?.can_edit_discount !== true : exhibition_abilities?.data?.abilities?.can_edit_discount !== true)}}",
+        "conditionsReadOnly": "{{_computed.discountReadOnly}}",
+        "discountDroppedRows": "{{(() => { if (_computed.discountReadOnly) { return { grades: [], allEmpty: false }; } const filled = v => v !== '' && v != null; const names = Object.fromEntries((memberGrades?.data?.data ?? []).map(g => [String(g.id), g.localized_name ?? String(g.id)])); const savedKeys = rates => (rates ?? []).filter(r => r.grade_id != null).map(r => String(r.grade_id)); const dropped = (d, saved) => [...new Set([...Object.keys(d?.max_map ?? {}).filter(k => k !== 'base' && filled((d?.max_map ?? {})[k])), ...savedKeys(saved)])].filter(k => !filled((d?.rate_map ?? {})[k])); const none = d => !Object.values(d?.rate_map ?? {}).some(filled); const f = _local.form ?? {}; const ex = _local.savedExhibition ?? exhibition?.data ?? {}; const savedSec = Object.fromEntries((ex.sections ?? []).map(s => [String(s.key), s.discount?.rates ?? []])); const own = (f.sections ?? []).filter(s => s.type === 'products' && s.discount?.override === true); const keys = [...dropped(f.discount, ex.discount?.rates), ...own.flatMap(s => dropped(s.discount, savedSec[String(s.key)]))]; return { grades: [...new Set(keys)].map(k => names[k] ?? k), allEmpty: (f.discount?.is_active === true && none(f.discount)) || own.some(s => none(s.discount)) }; })()}}",
+        "discountBaseCurrency": "{{_global.modules?.['sirsoft-ecommerce']?.language_currency?.default_currency ?? ''}}"
     },
     "permissions": [
         "sirsoft-ecommerce.exhibitions.read"
@@ -191,6 +298,7 @@
                 "isSaving": false,
                 "hasChanges": false,
                 "errors": null,
+                "discountRowErrors": null,
                 "ui": {
                     "imageTempKey": "{{$uuid()}}",
                     "contentMediaTempKey": "{{$uuid()}}",
@@ -222,7 +330,21 @@
                     "tabs": [],
                     "sections": "{{[{ key: 'new-' + $uuid().slice(0, 8), tab_key: null, type: 'content', title: {}, initial_count: 10, link_url: '', link_new_window: false, products: [], coupons: [], images: {} }, { key: 'new-' + $uuid().slice(0, 8), tab_key: null, type: 'products', title: {}, initial_count: 10, link_url: '', link_new_window: false, products: [], coupons: [], images: {} }]}}",
                     "section_contents": {},
-                    "images": {}
+                    "images": {},
+                    "discount": {
+                        "is_active": false,
+                        "rate_map": {},
+                        "type_map": {},
+                        "max_map": {},
+                        "period_mode": "follow",
+                        "starts_at": "",
+                        "ends_at": "",
+                        "exclusive": true,
+                        "coupon_blocked": false,
+                        "rounding_unit": "",
+                        "rounding_method": "floor"
+                    },
+                    "conditions": null
                 }
             }
         }
@@ -341,7 +463,7 @@
                                         "name": "Ul",
                                         "if": "{{typeof _local.errors === 'object'}}",
                                         "iteration": {
-                                            "source": "Object.entries(_local.errors ?? {}).flatMap(([field, messages]) => Array.isArray(messages) ? messages : [messages])",
+                                            "source": "Object.entries(_local.errors ?? {}).flatMap(([field, messages]) => Array.isArray(messages) ? messages : [messages]).filter(message => !!message)",
                                             "item_var": "message"
                                         },
                                         "props": {
@@ -378,6 +500,13 @@
                             },
                             {
                                 "partial": "partials/admin_ecommerce_exhibition_form/_partial_images.json"
+                            },
+                            {
+                                "partial": "partials/admin_ecommerce_exhibition_form/_partial_discount.json"
+                            },
+                            {
+                                "comment": "기획전 할인의 공통 조건(대상·시기·주문) — 공용 조각이 form.conditions 를 고치고, 저장 때 discount.conditions 로 싣는다",
+                                "partial": "partials/common/_discount_conditions.json"
                             },
                             {
                                 "partial": "partials/admin_ecommerce_exhibition_form/_partial_sections.json"
@@ -419,7 +548,7 @@
                                         "name": "Button",
                                         "actions": [
                                             {
-                                                "comment": "저장 — 폼 값을 API 모양으로 다시 짠다: 탭을 쓰지 않으면 탭은 비우고 구역 위치는 모두 공통, 구역은 종류에 맞는 칸만\n                싣고 상품·쿠폰은 id 나열로 바꾼다. 등록은 이미지 임시 키를 함께 보내고 저장 뒤 수정 화면으로 옮긴다(새 구역 열쇠가\n                id 로 바뀌므로). 수정은 응답으로 폼을 갈아 끼운다 — 그대로 두면 다음 저장에서 새 구역이 또 만들어진다.\n                스타일이 정책에 따라 빠졌으면(warnings) 성공 안내 뒤 따로 알린다",
+                                                "comment": "저장 — 폼 값을 API 모양으로 다시 짠다: 탭을 쓰지 않으면 탭은 비우고 구역 위치는 모두 공통, 구역은 종류에 맞는 칸만\n                싣고 상품·쿠폰은 id 나열로 바꾼다. 등록은 이미지 임시 키를 함께 보내고 저장 뒤 수정 화면으로 옮긴다(새 구역 열쇠가\n                id 로 바뀌므로). 수정은 응답으로 폼을 갈아 끼운다 — 그대로 두면 다음 저장에서 새 구역이 또 만들어진다.\n                스타일이 정책에 따라 빠졌으면(warnings) 성공 안내 뒤 따로 알린다. 저장하면 빠지는 등급 줄이 있거나 할인 값이 모두 비었으면\n                먼저 확인 창으로 묻는다(N5 — `_computed.discountDroppedRows`, 문구가 비면 묻지 않는다)",
                                                 "type": "click",
                                                 "handler": "sequence",
                                                 "actions": [
@@ -428,7 +557,8 @@
                                                         "params": {
                                                             "target": "local",
                                                             "isSaving": true,
-                                                            "errors": null
+                                                            "errors": null,
+                                                            "discountRowErrors": null
                                                         }
                                                     },
                                                     {
@@ -437,7 +567,7 @@
                                                         "auth_required": true,
                                                         "params": {
                                                             "method": "{{route.id ? 'PUT' : 'POST'}}",
-                                                            "body": "{{(() => { const f = _local.form ?? {}; const useTabs = f.use_tabs === true && (f.tabs ?? []).length > 0; return Object.assign({ slug: f.slug ?? '', exhibition_category_id: f.exhibition_category_id ? Number(f.exhibition_category_id) : null, title: f.title ?? {}, subtitle: f.subtitle ?? {}, starts_at: f.starts_at || null, ends_at: f.ends_at || null, after_end: f.after_end ?? 'show_ended', is_visible: f.is_visible !== false, content_media_temp_key: _local.ui?.contentMediaTempKey ?? null, tabs: useTabs ? (f.tabs ?? []).map(t => ({ key: t.key, name: t.name ?? {} })) : [], sections: (f.sections ?? []).map(s => ({ key: s.key, tab_key: useTabs ? (s.tab_key ?? null) : null, type: s.type, title: s.type === 'products' ? (s.title ?? {}) : null, content: s.type === 'content' ? ((f.section_contents ?? {})[s.key] ?? {}) : null, initial_count: s.type === 'products' ? Number(s.initial_count ?? 10) : null, product_ids: s.type === 'products' ? (s.products ?? []).map(p => p.product_id) : [], coupon_ids: s.type === 'coupons' ? (s.coupons ?? []).map(c => c.coupon_id) : [], link_url: s.type === 'image' ? (s.link_url || null) : null, link_new_window: s.type === 'image' ? s.link_new_window === true : false })) }, route.id ? {} : { image_temp_key: _local.ui?.imageTempKey ?? null }); })()}}"
+                                                            "body": "{{(() => { const f = _local.form ?? {}; const useTabs = f.use_tabs === true && (f.tabs ?? []).length > 0; const canD = _computed?.discountReadOnly === false; const toRates = (m, t, x) => { const e = Object.entries(m ?? {}).filter(([k, v]) => v !== '' && v != null); return [...e.filter(([k]) => k === 'base'), ...e.filter(([k]) => k !== 'base')].map(([k, v]) => { const fixed = (t ?? {})[k] === 'fixed'; const mx = (x ?? {})[k]; return { grade_id: k === 'base' ? null : Number(k), discount_type: fixed ? 'fixed' : 'rate', [fixed ? 'amount' : 'rate']: Number(v), max_discount_amount: (mx === '' || mx == null) ? null : Number(mx) }; }); }; const d = f.discount ?? {}; const custom = d.period_mode === 'custom'; const cur = _computed?.discountBaseCurrency ?? ''; const baseD = { is_active: d.is_active === true, rates: toRates(d.rate_map, d.type_map, d.max_map), period_mode: custom ? 'custom' : 'follow', starts_at: custom ? (d.starts_at || null) : null, ends_at: custom ? (d.ends_at || null) : null, conditions: f.conditions ?? null, exclusive: d.exclusive !== false, coupon_blocked: d.coupon_blocked === true, rounding: d.rounding_unit && cur ? { [cur]: { unit: String(d.rounding_unit), method: d.rounding_method || 'floor' } } : null }; return Object.assign({ slug: f.slug ?? '', exhibition_category_id: f.exhibition_category_id ? Number(f.exhibition_category_id) : null, title: f.title ?? {}, subtitle: f.subtitle ?? {}, starts_at: f.starts_at || null, ends_at: f.ends_at || null, after_end: f.after_end ?? 'show_ended', is_visible: f.is_visible !== false, content_media_temp_key: _local.ui?.contentMediaTempKey ?? null, tabs: useTabs ? (f.tabs ?? []).map(t => ({ key: t.key, name: t.name ?? {} })) : [], sections: (f.sections ?? []).map(s => ({ key: s.key, tab_key: useTabs ? (s.tab_key ?? null) : null, type: s.type, title: s.type === 'products' ? (s.title ?? {}) : null, content: s.type === 'content' ? ((f.section_contents ?? {})[s.key] ?? {}) : null, initial_count: s.type === 'products' ? Number(s.initial_count ?? 10) : null, product_ids: s.type === 'products' ? (s.products ?? []).map(p => p.product_id) : [], coupon_ids: s.type === 'coupons' ? (s.coupons ?? []).map(c => c.coupon_id) : [], link_url: s.type === 'image' ? (s.link_url || null) : null, link_new_window: s.type === 'image' ? s.link_new_window === true : false, ...(canD && s.type === 'products' ? { discount: s.discount?.override === true ? { ...baseD, override: true, rates: toRates(s.discount?.rate_map, s.discount?.type_map, s.discount?.max_map) } : null } : {}) })) }, canD ? { discount: baseD } : {}, route.id ? {} : { image_temp_key: _local.ui?.imageTempKey ?? null }); })()}}"
                                                         },
                                                         "onSuccess": [
                                                             {
@@ -469,7 +599,8 @@
                                                                 "if": "{{!!route.id}}",
                                                                 "params": {
                                                                     "target": "local",
-                                                                    "form": "{{({ slug: response.data.slug ?? '', exhibition_category_id: response.data.exhibition_category_id ?? null, title: response.data.title ?? {}, subtitle: response.data.subtitle ?? {}, starts_at: response.data.starts_at ?? '', ends_at: response.data.ends_at ?? '', after_end: response.data.after_end ?? 'show_ended', is_visible: response.data.is_visible !== false, use_tabs: (response.data.tabs ?? []).length > 0, tabs: (response.data.tabs ?? []).map(t => ({ key: String(t.key), name: t.name ?? {} })), sections: (response.data.sections ?? []).map(s => ({ key: String(s.key), tab_key: s.tab_key != null ? String(s.tab_key) : null, type: s.type, title: s.title ?? {}, initial_count: s.initial_count ?? 10, link_url: s.link_url ?? '', link_new_window: s.link_new_window === true, products: s.products ?? [], coupons: s.coupons ?? [], images: s.images ?? {} })), section_contents: Object.fromEntries((response.data.sections ?? []).filter(s => s.type === 'content').map(s => [String(s.key), s.content ?? {}])), images: response.data.images ?? {} })}}",
+                                                                    "savedExhibition": "{{response.data}}",
+                                                                    "form": "{{({ slug: response.data.slug ?? '', exhibition_category_id: response.data.exhibition_category_id ?? null, title: response.data.title ?? {}, subtitle: response.data.subtitle ?? {}, starts_at: response.data.starts_at ?? '', ends_at: response.data.ends_at ?? '', after_end: response.data.after_end ?? 'show_ended', is_visible: response.data.is_visible !== false, use_tabs: (response.data.tabs ?? []).length > 0, tabs: (response.data.tabs ?? []).map(t => ({ key: String(t.key), name: t.name ?? {} })), sections: (response.data.sections ?? []).map(s => ({ key: String(s.key), tab_key: s.tab_key != null ? String(s.tab_key) : null, type: s.type, title: s.title ?? {}, initial_count: s.initial_count ?? 10, link_url: s.link_url ?? '', link_new_window: s.link_new_window === true, products: s.products ?? [], coupons: s.coupons ?? [], discount: { override: !!s.discount, rate_map: Object.fromEntries((s.discount?.rates ?? []).map(r => [r.grade_id == null ? 'base' : String(r.grade_id), String((r.discount_type === 'fixed' ? r.amount : r.rate) ?? '')])), type_map: Object.fromEntries((s.discount?.rates ?? []).map(r => [r.grade_id == null ? 'base' : String(r.grade_id), r.discount_type === 'fixed' ? 'fixed' : 'rate'])), max_map: Object.fromEntries((s.discount?.rates ?? []).map(r => [r.grade_id == null ? 'base' : String(r.grade_id), Number(r.max_discount_amount) > 0 ? String(r.max_discount_amount) : ''])) }, images: s.images ?? {} })), section_contents: Object.fromEntries((response.data.sections ?? []).filter(s => s.type === 'content').map(s => [String(s.key), s.content ?? {}])), discount: ((d) => ({ is_active: d?.is_active === true, rate_map: Object.fromEntries((d?.rates ?? []).map(r => [r.grade_id == null ? 'base' : String(r.grade_id), String((r.discount_type === 'fixed' ? r.amount : r.rate) ?? '')])), type_map: Object.fromEntries((d?.rates ?? []).map(r => [r.grade_id == null ? 'base' : String(r.grade_id), r.discount_type === 'fixed' ? 'fixed' : 'rate'])), max_map: Object.fromEntries((d?.rates ?? []).map(r => [r.grade_id == null ? 'base' : String(r.grade_id), Number(r.max_discount_amount) > 0 ? String(r.max_discount_amount) : ''])), period_mode: d?.period_mode === 'custom' ? 'custom' : 'follow', starts_at: d?.starts_at ?? '', ends_at: d?.ends_at ?? '', exclusive: d ? d.exclusive !== false : true, coupon_blocked: d?.coupon_blocked === true, rounding_unit: String(((d?.rounding ?? {})[_global.modules?.['sirsoft-ecommerce']?.language_currency?.default_currency ?? ''] ?? Object.values(d?.rounding ?? {})[0])?.unit ?? ''), rounding_method: ((d?.rounding ?? {})[_global.modules?.['sirsoft-ecommerce']?.language_currency?.default_currency ?? ''] ?? Object.values(d?.rounding ?? {})[0])?.method ?? 'floor' }))(response.data.discount), conditions: response.data.discount?.conditions ?? null, images: response.data.images ?? {} })}}",
                                                                     "hasChanges": false
                                                                 }
                                                             },
@@ -487,11 +618,13 @@
                                                         ],
                                                         "onError": [
                                                             {
+                                                                "comment": "할인 표 오류는 보낸 줄 번호로 온다 — 비운 등급은 보내지 않으므로 번호를 저장 본문과 같은 순서(기본 줄 먼저)로 등급에 되짚어\n                      `discountRowErrors['{범위}|{등급}|{칸}']` 에 둔다. 범위 = discount 또는 구역 열쇠, 등급 = base 또는 등급 id, 칸 = grade·type·value·max",
                                                                 "handler": "setState",
                                                                 "params": {
                                                                     "target": "local",
                                                                     "isSaving": false,
-                                                                    "errors": "{{error.errors}}"
+                                                                    "errors": "{{error.errors}}",
+                                                                    "discountRowErrors": "{{(() => { const f = _local.form ?? {}; const cols = { grade_id: 'grade', discount_type: 'type', rate: 'value', amount: 'value', max_discount_amount: 'max' }; const keysOf = m => { const e = Object.entries(m ?? {}).filter(([k, v]) => v !== '' && v != null).map(([k]) => k); return [...e.filter(k => k === 'base'), ...e.filter(k => k !== 'base')]; }; return Object.fromEntries(Object.entries(error.errors ?? {}).map(([path, m]) => { const p = path.split('.'); const sec = p[0] === 'sections' ? (f.sections ?? [])[Number(p[1])] : null; const q = p[0] === 'sections' ? p.slice(2) : p; const row = q[0] === 'discount' && q[1] === 'rates' ? keysOf((p[0] === 'sections' ? sec?.discount : f.discount)?.rate_map)[Number(q[2])] : undefined; return row === undefined || !cols[q[3]] ? null : [(p[0] === 'sections' ? sec?.key : 'discount') + '|' + row + '|' + cols[q[3]], Array.isArray(m) ? m[0] : m]; }).filter(e => e !== null)); })()}}"
                                                                 }
                                                             },
                                                             {
@@ -503,7 +636,8 @@
                                                             }
                                                         ]
                                                     }
-                                                ]
+                                                ],
+                                                "confirm": "{{((msgs) => msgs.length > 0 ? msgs.join(' ') + ' ' + $t('sirsoft-ecommerce.admin.exhibition.discount.confirm_save_anyway') : '')([(_computed.discountDroppedRows?.grades ?? []).length > 0 ? $t('sirsoft-ecommerce.admin.exhibition.discount.confirm_drop_rows', { grades: (_computed.discountDroppedRows?.grades ?? []).join(', ') }) : '', _computed.discountDroppedRows?.allEmpty === true ? $t('sirsoft-ecommerce.admin.exhibition.discount.confirm_all_empty') : ''].filter(m => m !== ''))}}"
                                             }
                                         ],
                                         "props": {

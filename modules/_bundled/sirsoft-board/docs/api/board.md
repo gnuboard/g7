@@ -220,7 +220,7 @@ FULLTEXT 연산자를 제거한 뒤 검색하며, 연산자만 입력한 경우�
 | file | body | file | 예 | — | 업로드 파일 |
 | post_id | body | integer | 아니오 | min 1 | post 식별자 |
 | collection | body | string | 아니오 | max 100 | 첨부 컬렉션 그룹명 (첨부를 용도별로 묶는 키, 미지정 시 default) |
-| temp_key | body | string | 아니오 | UUID 또는 `temp_<숫자>_<36진수 소문자>`(7.0.x 화면 꼴) | 게시글 작성 전 임시 업로드 세션 키(화면이 `$uuid()` 로 발급, `post_id` 와 함께 생략하면 서버가 UUID 를 발급). `post_id`가 없을 때 이 키로 첨부를 임시 보관했다가 게시글 저장 시점에 연결합니다 (쿼리스트링으로 보내면 body로 병합). |
+| temp_key | body | string | 아니오 | UUID 또는 `temp_<숫자>_<36진수 소문자>`(7.0.x 화면 꼴) · max 64 | 게시글 작성 전 임시 업로드 세션 키(화면이 `$uuid()` 로 발급, `post_id` 와 함께 생략하면 서버가 UUID 를 발급). `post_id`가 없을 때 이 키로 첨부를 임시 보관했다가 게시글 저장 시점에 연결합니다 (쿼리스트링으로 보내면 body로 병합). |
 
 > 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`sirsoft-board.attachment.upload_validation_rules`).
 
@@ -380,10 +380,55 @@ Content-Disposition: attachment; filename="apidoc-sample.png"
 | temp_key | body | string | 예 | UUID | 글쓰기 화면의 임시 키 |
 | post_id | body | integer | 아니오 | min 1 | 기존 글 편집 중이면 그 글 번호 — 관리자 글 수정과 같은 스코프 권한을 본다 |
 
+**요청 예시**
+
+```http
+POST /api/modules/sirsoft-board/admin/board/{slug}/content-media HTTP/1.1
+Host: api.example.com
+Accept: application/json
+Authorization: Bearer {YOUR_TOKEN}
+Content-Type: multipart/form-data; boundary=----G7ExampleBoundary
+
+------G7ExampleBoundary
+Content-Disposition: form-data; name="file"; filename="example.pdf"
+Content-Type: application/octet-stream
+
+(바이너리 파일 내용)
+------G7ExampleBoundary
+Content-Disposition: form-data; name="temp_key"
+
+예시값
+------G7ExampleBoundary
+Content-Disposition: form-data; name="post_id"
+
+1
+------G7ExampleBoundary--
+```
+
 **응답 필드**: 사용자 업로드(`POST boards/{slug}/content-media`)와 같다(`data.id`·`data.hash`·`data.kind`·`data.url`). 서빙은 사용자 경로 `GET boards/{slug}/content-media/{hash}` 를 함께 쓴다.
 
 - 상태: `201` · `403` 스코프 밖 글 · `404` · `422` 정책 밖 파일·임시 키 없음·업로드 상한 초과·업로드 파일 필터가 돌려준 파일이 정책 밖
 - 코어 공용 훅 `core.content_media.before_upload` → `filter_upload_file` → `after_upload` 가 발화한다(1.2.3, 코어 7.1.5). 게시판 첨부 훅(`sirsoft-board.attachment.*`)은 발화하지 않는다.
+
+**응답 예시**
+
+```http
+HTTP/1.1 201
+```
+
+```json
+{
+    "success": true,
+    "message": "본문 미디어를 올렸습니다.",
+    "data": {
+        "id": 812,
+        "hash": "Xk2pQ9rT0aLm",
+        "kind": "image",
+        "url": "/api/modules/sirsoft-board/boards/free/content-media/Xk2pQ9rT0aLm?expires=1798000000&signature=0123abcd"
+    }
+}
+```
+
 <!-- @generated:end -->
 
 ---
@@ -400,10 +445,67 @@ Content-Disposition: attachment; filename="apidoc-sample.png"
 | --- | --- | --- | --- | --- | --- |
 | slug | path | string | 예 | — | 게시판 slug |
 
+**요청 예시**
+
+```http
+GET /api/modules/sirsoft-board/admin/board/{slug}/content-media/target HTTP/1.1
+Host: api.example.com
+Accept: application/json
+Authorization: Bearer {YOUR_TOKEN}
+```
+
 **응답 필드**: 사용자 계약(`GET boards/{slug}/content-media/target`)과 같은 모양이고 `data.endpoint` 가 관리자 업로드 주소(`/api/modules/sirsoft-board/admin/board/{slug}/content-media`)다. 받는 종류가 없으면 `data: null`.
 
 - 상태: `200` · `401` 미인증 · `403` 관리자 업로드 권한 없음 · `404` 게시판 없음
 - 관리자 글쓰기 폼 메타(`GET admin/board/{slug}/posts/form-meta`)의 `data.content_media` 는 같은 값을 계속 싣는다(호환, 폐기 예정).
+
+**응답 예시**
+
+```http
+HTTP/1.1 200
+```
+
+```json
+{
+    "success": true,
+    "message": "본문 미디어 업로드 조건을 조회했습니다.",
+    "data": {
+        "version": 1,
+        "endpoint": "/api/modules/sirsoft-board/admin/board/free/content-media",
+        "fileField": "file",
+        "fields": {},
+        "headers": {},
+        "response": {
+            "urlPath": "data.url",
+            "idPath": "data.id",
+            "kindPath": "data.kind"
+        },
+        "mediaUrlPattern": "/api/modules/sirsoft-board/boards/free/content-media/(?<hash>[A-Za-z0-9]{12})",
+        "policy": {
+            "image": {
+                "enabled": true,
+                "maxSizeMb": 10,
+                "extensions": ["jpg", "jpeg", "png", "gif", "webp"],
+                "mimeTypes": ["image/jpeg", "image/png", "image/gif", "image/webp"]
+            },
+            "video": {
+                "enabled": false,
+                "maxSizeMb": 100,
+                "extensions": ["mp4", "webm"],
+                "mimeTypes": ["video/mp4", "video/webm"]
+            },
+            "audio": {
+                "enabled": false,
+                "maxSizeMb": 20,
+                "extensions": ["mp3", "m4a"],
+                "mimeTypes": ["audio/mpeg", "audio/mp4", "audio/x-m4a"]
+            },
+            "maxPerDocument": 30
+        }
+    }
+}
+```
+
 <!-- @generated:end -->
 
 **설명** 관리자 글쓰기 편집기의 본문 미디어 업로드 계약을 내는 표준 계약 엔드포인트입니다(1.2.3). 판정은 관리자 본문 미디어 업로드와 같은 `admin.attachments.upload` 권한이고, 값은 그 게시판 본문 미디어 정책입니다. 관리자 글쓰기 화면은 이 응답을 데이터소스 `content_media_target` 으로 받아 편집기 `mediaUpload` 에 넘깁니다.
@@ -849,7 +951,7 @@ HTTP/1.1 201
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`sirsoft-board.{slug}.admin.posts.write`)이 없는 경우 |
 | 404 | Not Found | path 파라미터에 해당하는 리소스가 없는 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지). 제목/본문 길이, 금지 키워드, 작성 쿨다운, 원글(`parent_id`) 유효성 위반 포함 |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지). 제목/본문 길이, 금지 키워드, 작성 쿨다운, 원글(`parent_id`) 유효성 위반 포함 |
 | 500 | Internal Server Error | 게시글 생성 처리 실패 (`게시글 등록에 실패했습니다.`) |
 
 <!-- @generated:end -->
@@ -926,7 +1028,7 @@ HTTP/1.1 200
 | 403 | Forbidden | 요구 권한(`sirsoft-board.{slug}.admin.manage`)이 없는 경우 |
 | 403 | Forbidden | 게시판 관리 권한의 범위 밖 게시판. 아무 글도 처리하지 않고 전량 거부합니다 (`auth.scope_denied`) |
 | 404 | Not Found | 슬러그에 해당하는 게시판이 없는 경우 |
-| 422 | Unprocessable Entity | `ids` 가 비었거나 100개를 넘거나, 정수가 아니거나 중복된 값이 있는 경우, `reason` 이 1000자를 넘는 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | `ids` 가 비었거나 100개를 넘거나, 정수가 아니거나 중복된 값이 있는 경우, `reason` 이 1000자를 넘는 경우 (`errors` 에 필드별 메시지) |
 | 428 | Identity Verification Required | 본인인증 정책(`sirsoft-board.post.bulk_action`)이 켜져 있고 미충족인 경우. 아무 글도 처리하지 않습니다 |
 | 500 | Internal Server Error | 일괄 처리 실패 (`게시글 일괄 처리에 실패했습니다.`) |
 
@@ -1012,7 +1114,7 @@ HTTP/1.1 200
 | 403 | Forbidden | 요구 권한(`sirsoft-board.{slug}.admin.manage`)이 없는 경우 |
 | 403 | Forbidden | 게시판 관리 권한의 범위 밖 게시판. 아무 글도 처리하지 않고 전량 거부합니다 (`auth.scope_denied`) |
 | 404 | Not Found | 슬러그에 해당하는 게시판이 없는 경우 |
-| 422 | Unprocessable Entity | `ids` 가 비었거나 100개를 넘거나, 정수가 아니거나 중복된 값이 있는 경우, `reason` 이 1000자를 넘는 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | `ids` 가 비었거나 100개를 넘거나, 정수가 아니거나 중복된 값이 있는 경우, `reason` 이 1000자를 넘는 경우 (`errors` 에 필드별 메시지) |
 | 428 | Identity Verification Required | 본인인증 정책(`sirsoft-board.post.bulk_action`)이 켜져 있고 미충족인 경우. 아무 글도 처리하지 않습니다 |
 | 500 | Internal Server Error | 일괄 처리 실패 (`게시글 일괄 처리에 실패했습니다.`) |
 
@@ -1098,7 +1200,7 @@ HTTP/1.1 200
 | 403 | Forbidden | 요구 권한(`sirsoft-board.{slug}.admin.manage`)이 없는 경우 |
 | 403 | Forbidden | 게시판 관리 권한의 범위 밖 게시판. 아무 글도 처리하지 않고 전량 거부합니다 (`auth.scope_denied`) |
 | 404 | Not Found | 슬러그에 해당하는 게시판이 없는 경우 |
-| 422 | Unprocessable Entity | `ids` 가 비었거나 100개를 넘거나, 정수가 아니거나 중복된 값이 있는 경우, `reason` 이 1000자를 넘는 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | `ids` 가 비었거나 100개를 넘거나, 정수가 아니거나 중복된 값이 있는 경우, `reason` 이 1000자를 넘는 경우 (`errors` 에 필드별 메시지) |
 | 428 | Identity Verification Required | 본인인증 정책(`sirsoft-board.post.bulk_action`)이 켜져 있고 미충족인 경우. 아무 글도 처리하지 않습니다 |
 | 500 | Internal Server Error | 일괄 처리 실패 (`게시글 일괄 처리에 실패했습니다.`) |
 
@@ -1173,7 +1275,7 @@ HTTP/1.1 200
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`sirsoft-board.{slug}.admin.posts.write`)이 없는 경우 |
 | 404 | Not Found | path 파라미터에 해당하는 리소스가 없는 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지). 제목/본문 길이, 금지 키워드, 작성 쿨다운, 원글(`parent_id`) 유효성 위반 포함 |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지). 제목/본문 길이, 금지 키워드, 작성 쿨다운, 원글(`parent_id`) 유효성 위반 포함 |
 
 <!-- @generated:end -->
 
@@ -1303,7 +1405,6 @@ HTTP/1.1 200
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`sirsoft-board.{slug}.admin.posts.write`)이 없는 경우 |
 | 404 | Not Found | path 파라미터에 해당하는 리소스가 없는 경우 |
-
 
 > **본문 미디어 업로드 계약 `data.content_media`** (1.2.3) — 관리자 업로드 권한(`admin.attachments.upload`)이 있으면 관리자 업로드 주소(`admin/board/{slug}/content-media`)를 담은 계약, 없으면 `null`. 형식은 사용자 폼 메타와 같다. 표준 계약 엔드포인트 `GET admin/board/{slug}/content-media/target` 과 같은 값이며, 옛 화면 호환으로 계속 싣는다(폐기 예정 — 새 화면은 표준 엔드포인트를 쓴다).
 
@@ -2493,10 +2594,6 @@ HTTP/1.1 200
 | slug | path | string | 예 | — | 대상 리소스의 slug (URL 친화 식별자) |
 | postId | path | integer | 예 | — | 대상 post의 식별자 |
 
-> 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`sirsoft-board.comment.store_validation_rules`).
-
-> 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`sirsoft-board.comment.store_validation_rules`).
-
 > `status` 는 요청으로 `published` 만 지정할 수 있습니다(사용자 경로와 같은 검증 규칙 공유) — 블라인드·복구는 전용 `/blind`·`/restore` 엔드포인트를 씁니다.
 
 > 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`sirsoft-board.comment.store_validation_rules`).
@@ -2595,7 +2692,7 @@ HTTP/1.1 201
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`sirsoft-board.{slug}.admin.comments.write`)이 없거나, 게시판의 댓글 기능이 꺼진 경우 (`이 게시판은 댓글 기능이 비활성화되어 있습니다.`) |
 | 404 | Not Found | 슬러그에 해당하는 게시판이 없는 경우 (`게시판을 찾을 수 없습니다.`) |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지). 댓글 길이, 금지 키워드, 작성 쿨다운, 대상 게시글·상위 댓글 유효성 위반 포함 |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지). 댓글 길이, 금지 키워드, 작성 쿨다운, 대상 게시글·상위 댓글 유효성 위반 포함 |
 | 500 | Internal Server Error | 댓글 생성 처리 실패 (`댓글 등록에 실패했습니다.`) |
 
 <!-- @generated:end -->
@@ -2671,10 +2768,6 @@ HTTP/1.1 200
 | slug | path | string | 예 | — | 대상 리소스의 slug (URL 친화 식별자) |
 | postId | path | integer | 예 | — | 대상 post의 식별자 |
 | id | path | integer | 예 | — | 대상 리소스의 식별자 |
-
-> 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`sirsoft-board.comment.update_validation_rules`).
-
-> 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`sirsoft-board.comment.update_validation_rules`).
 
 > `status` 는 요청으로 `published` 만 지정할 수 있습니다(사용자 경로와 같은 검증 규칙 공유) — 블라인드·복구는 전용 `/blind`·`/restore` 엔드포인트를 씁니다.
 

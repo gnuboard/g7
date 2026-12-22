@@ -140,6 +140,19 @@ class Order extends Model
         'mc_total_amount',
         'mc_total_paid_amount',
         'mc_total_cash_equivalent_amount',
+        // 판매가 할인·등급 배송비·주문 당시 등급
+        'total_timesale_discount_amount',
+        'total_exhibition_discount_amount',
+        'total_grade_discount_amount',
+        'total_sale_discount_amount',
+        'total_grade_shipping_discount_amount',
+        'mc_total_timesale_discount_amount',
+        'mc_total_exhibition_discount_amount',
+        'mc_total_grade_discount_amount',
+        'mc_total_sale_discount_amount',
+        'mc_total_grade_shipping_discount_amount',
+        'user_grade_id',
+        'user_grade_snapshot',
     ];
 
     /**
@@ -214,6 +227,18 @@ class Order extends Model
         'mc_total_amount' => 'array',
         'mc_total_paid_amount' => 'array',
         'mc_total_cash_equivalent_amount' => 'array',
+        'total_timesale_discount_amount' => 'decimal:2',
+        'total_exhibition_discount_amount' => 'decimal:2',
+        'total_grade_discount_amount' => 'decimal:2',
+        'total_sale_discount_amount' => 'decimal:2',
+        'total_grade_shipping_discount_amount' => 'decimal:2',
+        'mc_total_timesale_discount_amount' => 'array',
+        'mc_total_exhibition_discount_amount' => 'array',
+        'mc_total_grade_discount_amount' => 'array',
+        'mc_total_sale_discount_amount' => 'array',
+        'mc_total_grade_shipping_discount_amount' => 'array',
+        'user_grade_id' => 'integer',
+        'user_grade_snapshot' => 'array',
     ];
 
     /**

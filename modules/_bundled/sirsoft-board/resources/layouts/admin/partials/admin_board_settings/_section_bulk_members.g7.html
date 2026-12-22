@@ -16,12 +16,12 @@
       <p class="board-card-description">$t:sirsoft-board.admin.settings.bulk_members.description</p>
       <!-- 게시판 수정 권한이 없다고 판정되면(게시판 목록 응답의 abilities) 잠근 이유를 보인다 -->
       <div data-ref="bulk_members_no_permission" data-if="{{_computed.bulkMembersNoPermission}}" class="board:flex board:gap-2 board-text-tertiary board:mt-2">
-        <icon name="lock" size="sm" class="board:mt-0.5 board:flex-shrink-0"/>
+        <icon name="lock" class="board:text-[10px] board:flex-shrink-0 board:mt-[3px]"/>
         <span>$t:sirsoft-board.admin.settings.bulk_members.no_permission</span>
       </div>
       <!-- 게시판 목록 조회가 권한 밖의 이유(서버 오류 등)로 실패하면 권한 문구 대신 불러오지 못했다고 알린다 -->
       <div data-ref="bulk_members_load_failed" data-if="{{_computed.bulkMembersLoadFailed}}" class="board:flex board:gap-2 board-text-tertiary board:mt-2">
-        <icon name="triangle-exclamation" size="sm" class="board:mt-0.5 board:flex-shrink-0"/>
+        <icon name="triangle-exclamation" class="board:text-[10px] board:flex-shrink-0 board:mt-[3px]"/>
         <span>$t:sirsoft-board.admin.settings.bulk_members.load_failed</span>
       </div>
       <div class="board:grid board:grid-cols-1 board:gap-6 board:mt-4">
@@ -96,7 +96,7 @@
         </div>
       </div>
       <div data-ref="bulk_members_hint" class="board:flex board:gap-2 board-text-tertiary board:mt-4">
-        <icon name="circle-info" size="sm" class="board:mt-0.5 board:flex-shrink-0"/>
+        <icon name="circle-info" class="board:text-[10px] board:flex-shrink-0 board:mt-[3px]"/>
         <span>$t:sirsoft-board.admin.settings.bulk_members.hint</span>
       </div>
       <div data-ref="bulk_members_result" data-if="{{!!_global.boardBulkMembers?.result}}" class="board:mt-4 board:p-3 board:rounded-lg board:border board:border-gray-200 board:dark:border-gray-700 board:bg-gray-50 board:dark:bg-gray-800/50">

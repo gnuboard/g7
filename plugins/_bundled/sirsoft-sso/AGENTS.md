@@ -125,6 +125,7 @@
 - [ ] API 표면 변경 시 `php artisan api:docgen --scope=plugin:sirsoft-sso` 재실행 + `docs/api/**` 갱신 (SCIM 주소는 SCIM 응답 형식 그대로라 G7 응답 봉투를 쓰지 않는다)
 - [ ] 로그인한 회원이 부르는 쓰기 라우트(POST, PUT, PATCH, DELETE)를 더할 때 코어 필터 `core.required_fields.filter_exempt_routes` 에 보탤지 판단한다. 코어는 추가 정보를 아직 입력하지 않은 회원의 쓰기 요청을 403 `required_fields_pending` 으로 막는다. 그런 회원도 반드시 할 수 있어야 하는 요청(계정 연결과 해제처럼 로그인 수단을 다루는 요청)이면 `src/Listeners/ExemptRequiredFieldsRoutesListener.php` 의 `ROUTES` 에 라우트 이름을 더하고, 사용자 콘텐츠를 만드는 요청이면 더하지 않는다
 - [ ] 레이아웃은 `.g7.html` 을 고치고 `php artisan layout:decompile <경로> --sync` 로 짝 `.json` 을 다시 굽는다 (짝을 굽지 않으면 화면에 반영되지 않음) — 클래스는 자기 앞글자(`sso:` 접두 유틸리티 · `sso-*`)로만 쓰고, 새 클래스를 쓰면 `php artisan plugin:build sirsoft-sso --production` 으로 `dist/css/plugin.css` 를 다시 만든다(템플릿 CSS 에 기대지 않는다)
+- [ ] 직접 쓴 `<table>` 에는 휴대폰용 카드를 붙인다 — `<responsive on="mobile" class-merge="sso-table-cards"/>` 와 칸마다 머리글과 같은 `data-label`. DataGrid 의 `responsiveBreakpoint` 를 0 으로 두지 않는다 ([표를 휴대폰에서 카드로](../../../docs/frontend/semantic-classes.md#표를-휴대폰에서-카드로))
 - [ ] `composer.json` 의존성을 바꾸면 `php artisan plugin:vendor-bundle sirsoft-sso` 로 vendor-bundle 을 다시 만들고 `composer.lock` 과 함께 반영
 - [ ] 로그인 관련 변경은 코어 로그인 인계 계약(`docs/backend/authentication.md` 「외부 인증 로그인」, 「외부 인증 확장점」)과 맞는지 확인하고, `grep -rnE "createToken\(|Auth::login\(" src` 가 0 인지 확인
 - [ ] IdP 콘솔에 넣는 주소(ACS, SLS, Redirect URI, 메타데이터, back-channel, 로그아웃 복귀)는 `SiteUrl::absolute()` 로 만든다 — `url()`, `route()` 절대 주소 금지

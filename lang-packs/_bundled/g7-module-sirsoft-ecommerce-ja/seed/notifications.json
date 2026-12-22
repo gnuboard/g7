@@ -7,7 +7,7 @@
     "templates": {
       "mail": {
         "subject": "[{app_name}] 決済が完了しました (注文番号: {order_number})",
-        "body": "<div style=\"font-family:'Malgun Gothic',sans-serif;max-width:600px;margin:0 auto;padding:20px\"><h2 style=\"color:#333;border-bottom:2px solid #4F46E5;padding-bottom:10px\">決済完了</h2><p style=\"color:#555;line-height:1.6\">{name}様、決済が完了しました。ご注文いただきありがとうございます。</p><div style=\"background:#f8f9fa;padding:15px;border-radius:8px;margin:15px 0\"><p style=\"margin:5px 0\"><strong>注文番号:</strong> {order_number}</p><p style=\"margin:5px 0\"><strong>決済金額:</strong> {total_amount}</p><p style=\"margin:5px 0\"><strong>受取人:</strong> {shipping_recipient_name}</p><p style=\"margin:5px 0\"><strong>配送国:</strong> {shipping_country_name}</p><p style=\"margin:5px 0\"><strong>配送先:</strong> {shipping_address}</p></div><p style=\"color:#555;line-height:1.6\">注文詳細については、下のボタンをクリックして確認できます。</p><div style=\"text-align:center;margin:25px 0\"><a href=\"{order_url}\" style=\"display:inline-block;padding:12px 30px;background-color:#4F46E5;color:#ffffff;text-decoration:none;border-radius:6px;font-weight:bold\">注文詳細を見る</a></div><hr style=\"border:none;border-top:1px solid #eee;margin:20px 0\"><p style=\"color:#999;font-size:12px\">本メールは {app_name} から送信されました。</p></div>"
+        "body": "<div style=\"font-family:'Malgun Gothic',sans-serif;max-width:600px;margin:0 auto;padding:20px\"><h2 style=\"color:#333;border-bottom:2px solid #4F46E5;padding-bottom:10px\">決済完了</h2><p style=\"color:#555;line-height:1.6\">{name}様、決済が完了しました。ご注文いただきありがとうございます。</p><div style=\"background:#f8f9fa;padding:15px;border-radius:8px;margin:15px 0\"><p style=\"margin:5px 0\"><strong>注文番号:</strong> {order_number}</p><p style=\"margin:5px 0\"><strong>決済金額:</strong> {total_amount}{sale_discount_note}</p><p style=\"margin:5px 0\"><strong>受取人:</strong> {shipping_recipient_name}</p><p style=\"margin:5px 0\"><strong>配送国:</strong> {shipping_country_name}</p><p style=\"margin:5px 0\"><strong>配送先:</strong> {shipping_address}</p></div><p style=\"color:#555;line-height:1.6\">注文詳細については、下のボタンをクリックして確認できます。</p><div style=\"text-align:center;margin:25px 0\"><a href=\"{order_url}\" style=\"display:inline-block;padding:12px 30px;background-color:#4F46E5;color:#ffffff;text-decoration:none;border-radius:6px;font-weight:bold\">注文詳細を見る</a></div><hr style=\"border:none;border-top:1px solid #eee;margin:20px 0\"><p style=\"color:#999;font-size:12px\">本メールは {app_name} から送信されました。</p></div>"
       },
       "database": {
         "subject": "決済が完了しました",
@@ -55,7 +55,7 @@
     "templates": {
       "mail": {
         "subject": "[{app_name}] 購入が確定しました (注文番号: {order_number})",
-        "body": "<div style=\"font-family:'Malgun Gothic',sans-serif;max-width:600px;margin:0 auto;padding:20px\"><h2 style=\"color:#333;border-bottom:2px solid #4F46E5;padding-bottom:10px\">購入確定のお知らせ</h2><p style=\"color:#555;line-height:1.6\">{name}様、購入が確定しました。ご利用ありがとうございます。</p><div style=\"background:#f8f9fa;padding:15px;border-radius:8px;margin:15px 0\"><p style=\"margin:5px 0\"><strong>注文番号:</strong> {order_number}</p><p style=\"margin:5px 0\"><strong>決済金額:</strong> {total_amount}</p></div><p style=\"color:#555;line-height:1.6\">注文内容は、下のボタンをクリックして確認できます。</p><div style=\"text-align:center;margin:25px 0\"><a href=\"{order_url}\" style=\"display:inline-block;padding:12px 30px;background-color:#4F46E5;color:#ffffff;text-decoration:none;border-radius:6px;font-weight:bold\">注文内容を見る</a></div><hr style=\"border:none;border-top:1px solid #eee;margin:20px 0\"><p style=\"color:#999;font-size:12px\">本メールは {app_name} から送信されました。</p></div>"
+        "body": "<div style=\"font-family:'Malgun Gothic',sans-serif;max-width:600px;margin:0 auto;padding:20px\"><h2 style=\"color:#333;border-bottom:2px solid #4F46E5;padding-bottom:10px\">購入確定のお知らせ</h2><p style=\"color:#555;line-height:1.6\">{name}様、購入が確定しました。ご利用ありがとうございます。</p><div style=\"background:#f8f9fa;padding:15px;border-radius:8px;margin:15px 0\"><p style=\"margin:5px 0\"><strong>注文番号:</strong> {order_number}</p><p style=\"margin:5px 0\"><strong>決済金額:</strong> {total_amount}{sale_discount_note}</p></div><p style=\"color:#555;line-height:1.6\">注文内容は、下のボタンをクリックして確認できます。</p><div style=\"text-align:center;margin:25px 0\"><a href=\"{order_url}\" style=\"display:inline-block;padding:12px 30px;background-color:#4F46E5;color:#ffffff;text-decoration:none;border-radius:6px;font-weight:bold\">注文内容を見る</a></div><hr style=\"border:none;border-top:1px solid #eee;margin:20px 0\"><p style=\"color:#999;font-size:12px\">本メールは {app_name} から送信されました。</p></div>"
       },
       "database": {
         "subject": "購入が確定しました",
@@ -103,7 +103,7 @@
     "templates": {
       "mail": {
         "subject": "[{app_name}] 新規注文が受け付けられました (注文番号: {order_number})",
-        "body": "<div style=\"font-family:'Malgun Gothic',sans-serif;max-width:600px;margin:0 auto;padding:20px\"><h2 style=\"color:#333;border-bottom:2px solid #4F46E5;padding-bottom:10px\">新規注文受付</h2><p style=\"color:#555;line-height:1.6\">{name}様、新しい注文が受け付けられました。</p><div style=\"background:#f8f9fa;padding:15px;border-radius:8px;margin:15px 0\"><p style=\"margin:5px 0\"><strong>注文番号:</strong> {order_number}</p><p style=\"margin:5px 0\"><strong>注文者:</strong> {customer_name}</p><p style=\"margin:5px 0\"><strong>決済金額:</strong> {total_amount}</p></div><p style=\"color:#555;line-height:1.6\">管理者ページで注文詳細を確認してください。</p><div style=\"text-align:center;margin:25px 0\"><a href=\"{order_url}\" style=\"display:inline-block;padding:12px 30px;background-color:#4F46E5;color:#ffffff;text-decoration:none;border-radius:6px;font-weight:bold\">注文管理へ移動</a></div><hr style=\"border:none;border-top:1px solid #eee;margin:20px 0\"><p style=\"color:#999;font-size:12px\">本メールは {app_name} から送信されました。</p></div>"
+        "body": "<div style=\"font-family:'Malgun Gothic',sans-serif;max-width:600px;margin:0 auto;padding:20px\"><h2 style=\"color:#333;border-bottom:2px solid #4F46E5;padding-bottom:10px\">新規注文受付</h2><p style=\"color:#555;line-height:1.6\">{name}様、新しい注文が受け付けられました。</p><div style=\"background:#f8f9fa;padding:15px;border-radius:8px;margin:15px 0\"><p style=\"margin:5px 0\"><strong>注文番号:</strong> {order_number}</p><p style=\"margin:5px 0\"><strong>注文者:</strong> {customer_name}</p><p style=\"margin:5px 0\"><strong>決済金額:</strong> {total_amount}{sale_discount_note}</p></div><p style=\"color:#555;line-height:1.6\">管理者ページで注文詳細を確認してください。</p><div style=\"text-align:center;margin:25px 0\"><a href=\"{order_url}\" style=\"display:inline-block;padding:12px 30px;background-color:#4F46E5;color:#ffffff;text-decoration:none;border-radius:6px;font-weight:bold\">注文管理へ移動</a></div><hr style=\"border:none;border-top:1px solid #eee;margin:20px 0\"><p style=\"color:#999;font-size:12px\">本メールは {app_name} から送信されました。</p></div>"
       },
       "database": {
         "subject": "新しい注文が受け付けられました",
@@ -175,7 +175,7 @@
     "templates": {
       "mail": {
         "subject": "[{app_name}] 振込案内 (注文番号: {order_number})",
-        "body": "<div style=\"font-family:'Malgun Gothic',sans-serif;max-width:600px;margin:0 auto;padding:20px\"><h2 style=\"color:#333;border-bottom:2px solid #4F46E5;padding-bottom:10px\">振込案内</h2><p style=\"color:#555;line-height:1.6\">{name}様、ご注文ありがとうございます。以下の口座にお振込みいただくと、注文が処理されます。</p><div style=\"background:#f8f9fa;padding:15px;border-radius:8px;margin:15px 0\"><p style=\"margin:5px 0\"><strong>注文番号:</strong> {order_number}</p><p style=\"margin:5px 0\"><strong>振込金額:</strong> {deposit_amount}</p><p style=\"margin:5px 0\"><strong>振込先銀行:</strong> {bank_name}</p><p style=\"margin:5px 0\"><strong>口座番号:</strong> {account_number}</p><p style=\"margin:5px 0\"><strong>口座名義人:</strong> {account_holder}</p><p style=\"margin:5px 0\"><strong>振込人名:</strong> {depositor_name}</p><p style=\"margin:5px 0\"><strong>振込期限:</strong> {deposit_due_at}</p></div><p style=\"color:#555;line-height:1.6\">振込期限までにお振込みいただかない場合、注文が自動キャンセルされる可能性があります。</p><div style=\"text-align:center;margin:25px 0\"><a href=\"{order_url}\" style=\"display:inline-block;padding:12px 30px;background-color:#4F46E5;color:#ffffff;text-decoration:none;border-radius:6px;font-weight:bold\">注文詳細を確認</a></div><hr style=\"border:none;border-top:1px solid #eee;margin:20px 0\"><p style=\"color:#999;font-size:12px\">本メールは {app_name} から送信されました。</p></div>"
+        "body": "<div style=\"font-family:'Malgun Gothic',sans-serif;max-width:600px;margin:0 auto;padding:20px\"><h2 style=\"color:#333;border-bottom:2px solid #4F46E5;padding-bottom:10px\">振込案内</h2><p style=\"color:#555;line-height:1.6\">{name}様、ご注文ありがとうございます。以下の口座にお振込みいただくと、注文が処理されます。</p><div style=\"background:#f8f9fa;padding:15px;border-radius:8px;margin:15px 0\"><p style=\"margin:5px 0\"><strong>注文番号:</strong> {order_number}</p><p style=\"margin:5px 0\"><strong>振込金額:</strong> {deposit_amount}{sale_discount_note}</p><p style=\"margin:5px 0\"><strong>振込先銀行:</strong> {bank_name}</p><p style=\"margin:5px 0\"><strong>口座番号:</strong> {account_number}</p><p style=\"margin:5px 0\"><strong>口座名義人:</strong> {account_holder}</p><p style=\"margin:5px 0\"><strong>振込人名:</strong> {depositor_name}</p><p style=\"margin:5px 0\"><strong>振込期限:</strong> {deposit_due_at}</p></div><p style=\"color:#555;line-height:1.6\">振込期限までにお振込みいただかない場合、注文が自動キャンセルされる可能性があります。</p><div style=\"text-align:center;margin:25px 0\"><a href=\"{order_url}\" style=\"display:inline-block;padding:12px 30px;background-color:#4F46E5;color:#ffffff;text-decoration:none;border-radius:6px;font-weight:bold\">注文詳細を確認</a></div><hr style=\"border:none;border-top:1px solid #eee;margin:20px 0\"><p style=\"color:#999;font-size:12px\">本メールは {app_name} から送信されました。</p></div>"
       },
       "database": {
         "subject": "振込案内",
@@ -247,7 +247,7 @@
     "templates": {
       "mail": {
         "subject": "[{app_name}] 注文の決済が完了しました (注文番号: {order_number})",
-        "body": "<div style=\"font-family:'Malgun Gothic',sans-serif;max-width:600px;margin:0 auto;padding:20px\"><h2 style=\"color:#333;border-bottom:2px solid #4F46E5;padding-bottom:10px\">注文の決済が完了しました</h2><p style=\"color:#555;line-height:1.6\">{name}様、注文の決済が完了しました。配送準備を進めてください。</p><div style=\"background:#f8f9fa;padding:15px;border-radius:8px;margin:15px 0\"><p style=\"margin:5px 0\"><strong>注文番号:</strong> {order_number}</p><p style=\"margin:5px 0\"><strong>注文者:</strong> {customer_name}</p><p style=\"margin:5px 0\"><strong>決済金額:</strong> {total_amount}</p></div><div style=\"text-align:center;margin:25px 0\"><a href=\"{order_url}\" style=\"display:inline-block;padding:12px 30px;background-color:#4F46E5;color:#ffffff;text-decoration:none;border-radius:6px;font-weight:bold\">注文管理へ移動</a></div><hr style=\"border:none;border-top:1px solid #eee;margin:20px 0\"><p style=\"color:#999;font-size:12px\">本メールは {app_name} から送信されました。</p></div>"
+        "body": "<div style=\"font-family:'Malgun Gothic',sans-serif;max-width:600px;margin:0 auto;padding:20px\"><h2 style=\"color:#333;border-bottom:2px solid #4F46E5;padding-bottom:10px\">注文の決済が完了しました</h2><p style=\"color:#555;line-height:1.6\">{name}様、注文の決済が完了しました。配送準備を進めてください。</p><div style=\"background:#f8f9fa;padding:15px;border-radius:8px;margin:15px 0\"><p style=\"margin:5px 0\"><strong>注文番号:</strong> {order_number}</p><p style=\"margin:5px 0\"><strong>注文者:</strong> {customer_name}</p><p style=\"margin:5px 0\"><strong>決済金額:</strong> {total_amount}{sale_discount_note}</p></div><div style=\"text-align:center;margin:25px 0\"><a href=\"{order_url}\" style=\"display:inline-block;padding:12px 30px;background-color:#4F46E5;color:#ffffff;text-decoration:none;border-radius:6px;font-weight:bold\">注文管理へ移動</a></div><hr style=\"border:none;border-top:1px solid #eee;margin:20px 0\"><p style=\"color:#999;font-size:12px\">本メールは {app_name} から送信されました。</p></div>"
       },
       "database": {
         "subject": "注文の決済が完了しました",
@@ -266,24 +266,24 @@
   "order_completed_admin": {
     "definition": {
       "name": "購入確定 管理者通知",
-      "description": "顧客が購入確定すると運営者に送信"
+      "description": "注文が購入確定されると運営者に送信 (確定主体: 顧客・自動・管理者)"
     },
     "templates": {
       "mail": {
-        "subject": "[{app_name}] 顧客が購入を確定しました (注文番号: {order_number})",
-        "body": "<div style=\"font-family:'Malgun Gothic',sans-serif;max-width:600px;margin:0 auto;padding:20px\"><h2 style=\"color:#333;border-bottom:2px solid #4F46E5;padding-bottom:10px\">顧客が購入を確定しました</h2><p style=\"color:#555;line-height:1.6\">{name}様、顧客が購入を確定しました。</p><div style=\"background:#f8f9fa;padding:15px;border-radius:8px;margin:15px 0\"><p style=\"margin:5px 0\"><strong>注文番号:</strong> {order_number}</p><p style=\"margin:5px 0\"><strong>注文者:</strong> {customer_name}</p><p style=\"margin:5px 0\"><strong>決済金額:</strong> {total_amount}</p></div><div style=\"text-align:center;margin:25px 0\"><a href=\"{order_url}\" style=\"display:inline-block;padding:12px 30px;background-color:#4F46E5;color:#ffffff;text-decoration:none;border-radius:6px;font-weight:bold\">注文管理へ移動</a></div><hr style=\"border:none;border-top:1px solid #eee;margin:20px 0\"><p style=\"color:#999;font-size:12px\">本メールは {app_name} から送信されました。</p></div>"
+        "subject": "[{app_name}] 注文が購入確定されました (注文番号: {order_number})",
+        "body": "<div style=\"font-family:'Malgun Gothic',sans-serif;max-width:600px;margin:0 auto;padding:20px\"><h2 style=\"color:#333;border-bottom:2px solid #4F46E5;padding-bottom:10px\">注文が購入確定されました</h2><p style=\"color:#555;line-height:1.6\">{name}様、注文が購入確定されました。</p><div style=\"background:#f8f9fa;padding:15px;border-radius:8px;margin:15px 0\"><p style=\"margin:5px 0\"><strong>注文番号:</strong> {order_number}</p><p style=\"margin:5px 0\"><strong>注文者:</strong> {customer_name}</p><p style=\"margin:5px 0\"><strong>決済金額:</strong> {total_amount}{sale_discount_note}</p><p style=\"margin:5px 0\"><strong>確定主体:</strong> {confirm_source}</p></div><div style=\"text-align:center;margin:25px 0\"><a href=\"{order_url}\" style=\"display:inline-block;padding:12px 30px;background-color:#4F46E5;color:#ffffff;text-decoration:none;border-radius:6px;font-weight:bold\">注文管理へ移動</a></div><hr style=\"border:none;border-top:1px solid #eee;margin:20px 0\"><p style=\"color:#999;font-size:12px\">本メールは {app_name} から送信されました。</p></div>"
       },
       "database": {
-        "subject": "顧客が購入を確定しました",
-        "body": "{customer_name}様が注文({order_number})を購入確定しました。"
+        "subject": "注文が購入確定されました",
+        "body": "{customer_name}様の注文({order_number})が購入確定されました。(確定: {confirm_source})"
       },
       "sms": {
-        "subject": "顧客が購入を確定しました",
-        "body": "{customer_name}様が注文({order_number})を購入確定しました。"
+        "subject": "注文が購入確定されました",
+        "body": "{customer_name}様の注文({order_number})が購入確定されました。(確定: {confirm_source})"
       },
       "alimtalk": {
-        "subject": "顧客が購入を確定しました",
-        "body": "{customer_name}様が注文({order_number})を購入確定しました。"
+        "subject": "注文が購入確定されました",
+        "body": "{customer_name}様の注文({order_number})が購入確定されました。(確定: {confirm_source})"
       }
     }
   },
@@ -295,7 +295,7 @@
     "templates": {
       "mail": {
         "subject": "[{app_name}] キャンセル済み注文への入金が確認されました (注文番号: {order_number})",
-        "body": "<div style=\"font-family:'Malgun Gothic',sans-serif;max-width:600px;margin:0 auto;padding:20px\"><h2 style=\"color:#333;border-bottom:2px solid #4F46E5;padding-bottom:10px\">キャンセル済み注文への入金が確認されました</h2><p style=\"color:#555;line-height:1.6\">{name}様、キャンセル済み注文の仮想口座に{deposit_amount}が入金されました。自動では返金されないため、お客様に返金してください。</p><div style=\"background:#f8f9fa;padding:15px;border-radius:8px;margin:15px 0\"><p style=\"margin:5px 0\"><strong>注文番号:</strong> {order_number}</p><p style=\"margin:5px 0\"><strong>注文者:</strong> {customer_name}</p><p style=\"margin:5px 0\"><strong>決済金額:</strong> {total_amount}</p></div><div style=\"text-align:center;margin:25px 0\"><a href=\"{order_url}\" style=\"display:inline-block;padding:12px 30px;background-color:#4F46E5;color:#ffffff;text-decoration:none;border-radius:6px;font-weight:bold\">注文管理へ移動</a></div><hr style=\"border:none;border-top:1px solid #eee;margin:20px 0\"><p style=\"color:#999;font-size:12px\">本メールは {app_name} から送信されました。</p></div>"
+        "body": "<div style=\"font-family:'Malgun Gothic',sans-serif;max-width:600px;margin:0 auto;padding:20px\"><h2 style=\"color:#333;border-bottom:2px solid #4F46E5;padding-bottom:10px\">キャンセル済み注文への入金が確認されました</h2><p style=\"color:#555;line-height:1.6\">{name}様、キャンセル済み注文の仮想口座に{deposit_amount}が入金されました。自動では返金されないため、お客様に返金してください。</p><div style=\"background:#f8f9fa;padding:15px;border-radius:8px;margin:15px 0\"><p style=\"margin:5px 0\"><strong>注文番号:</strong> {order_number}</p><p style=\"margin:5px 0\"><strong>注文者:</strong> {customer_name}</p><p style=\"margin:5px 0\"><strong>決済金額:</strong> {total_amount}{sale_discount_note}</p></div><div style=\"text-align:center;margin:25px 0\"><a href=\"{order_url}\" style=\"display:inline-block;padding:12px 30px;background-color:#4F46E5;color:#ffffff;text-decoration:none;border-radius:6px;font-weight:bold\">注文管理へ移動</a></div><hr style=\"border:none;border-top:1px solid #eee;margin:20px 0\"><p style=\"color:#999;font-size:12px\">本メールは {app_name} から送信されました。</p></div>"
       },
       "database": {
         "subject": "キャンセル済み注文への入金が確認されました",
@@ -1744,6 +1744,102 @@
       "alimtalk": {
         "subject": "個人決済の期限が過ぎました",
         "body": "{recipient_name}様の個人決済({payment_number}) {amount} が期限切れになりました。"
+      }
+    }
+  },
+  "order_auto_confirm_notice": {
+    "definition": {
+      "name": "自動購入確定の予定",
+      "description": "配送完了後まもなく自動で購入確定される注文の注文者に送信"
+    },
+    "templates": {
+      "mail": {
+        "subject": "[{app_name}] {confirm_date}に購入確定される予定です",
+        "body": "<div style=\"font-family:'Malgun Gothic',Arial,sans-serif;max-width:600px;margin:0 auto;padding:20px\"><h2 style=\"color:#333;border-bottom:2px solid #4F46E5;padding-bottom:10px\">自動購入確定のお知らせ</h2><p style=\"color:#555;line-height:1.6\">{name}様、ご注文 {order_number} は {confirm_date} に自動で購入確定される予定です。交換・返品が必要な場合はそれまでにお申し込みください。</p><div style=\"background:#f8f9fa;padding:15px;border-radius:8px;margin:15px 0\"><p style=\"margin:5px 0\"><strong>商品:</strong> {items_summary}</p><p style=\"margin:5px 0\"><strong>購入確定予定日:</strong> {confirm_date}</p></div><div style=\"text-align:center;margin:25px 0\"><a href=\"{order_url}\" style=\"display:inline-block;padding:12px 30px;background-color:#4F46E5;color:#ffffff;text-decoration:none;border-radius:6px;font-weight:bold\">注文を見る</a></div><hr style=\"border:none;border-top:1px solid #eee;margin:20px 0\"><p style=\"color:#999;font-size:12px\">本メールは {app_name} から送信されました。</p></div>"
+      },
+      "database": {
+        "subject": "購入確定予定のお知らせ",
+        "body": "ご注文 {order_number} は {confirm_date} に購入確定される予定です。"
+      }
+    }
+  },
+  "order_auto_confirmed": {
+    "definition": {
+      "name": "自動購入確定の完了",
+      "description": "自動で購入確定された注文の注文者に送信（付与予定ポイント・レビュー案内）"
+    },
+    "templates": {
+      "mail": {
+        "subject": "[{app_name}] ご注文 {order_number} が購入確定されました",
+        "body": "<div style=\"font-family:'Malgun Gothic',Arial,sans-serif;max-width:600px;margin:0 auto;padding:20px\"><h2 style=\"color:#333;border-bottom:2px solid #4F46E5;padding-bottom:10px\">購入確定のお知らせ</h2><p style=\"color:#555;line-height:1.6\">{name}様、ご注文 {order_number} が自動で購入確定されました。</p><div style=\"background:#f8f9fa;padding:15px;border-radius:8px;margin:15px 0\"><p style=\"margin:5px 0\"><strong>商品:</strong> {items_summary}</p><p style=\"margin:5px 0\"><strong>付与予定:</strong> {earn_points}（{earn_when}）</p></div><div style=\"text-align:center;margin:25px 0\"><a href=\"{review_url}\" style=\"display:inline-block;padding:12px 30px;background-color:#4F46E5;color:#ffffff;text-decoration:none;border-radius:6px;font-weight:bold\">レビューを書く</a></div><hr style=\"border:none;border-top:1px solid #eee;margin:20px 0\"><p style=\"color:#999;font-size:12px\">本メールは {app_name} から送信されました。</p></div>"
+      },
+      "database": {
+        "subject": "購入確定されました",
+        "body": "ご注文 {order_number} が自動で購入確定されました。"
+      }
+    }
+  },
+  "member_grade_promoted": {
+    "definition": {
+      "name": "会員ランク昇格",
+      "description": "会員ランクが上がった会員に送信"
+    },
+    "templates": {
+      "mail": {
+        "subject": "[{app_name}] {grade_name} ランクになりました",
+        "body": "<div style=\"font-family:'Malgun Gothic',Arial,sans-serif;max-width:600px;margin:0 auto;padding:20px\"><h2 style=\"color:#333;border-bottom:2px solid #4F46E5;padding-bottom:10px\">ランク昇格のお知らせ</h2><p style=\"color:#555;line-height:1.6\">{name}様、{grade_name} ランクになりました。</p><div style=\"background:#f8f9fa;padding:15px;border-radius:8px;margin:15px 0\"><p style=\"margin:5px 0\"><strong>特典:</strong> {benefit_text}</p></div><div style=\"text-align:center;margin:25px 0\"><a href=\"{grade_url}\" style=\"display:inline-block;padding:12px 30px;background-color:#4F46E5;color:#ffffff;text-decoration:none;border-radius:6px;font-weight:bold\">マイランクを見る</a></div><hr style=\"border:none;border-top:1px solid #eee;margin:20px 0\"><p style=\"color:#999;font-size:12px\">本メールは {app_name} から送信されました。</p></div>"
+      },
+      "database": {
+        "subject": "{grade_name} ランクになりました",
+        "body": "{name}様、{grade_name} ランクになりました。{benefit_text}"
+      }
+    }
+  },
+  "member_grade_demoted": {
+    "definition": {
+      "name": "会員ランク変更（降格）",
+      "description": "定期算定で会員ランクが下がった会員に送信"
+    },
+    "templates": {
+      "mail": {
+        "subject": "[{app_name}] ランクが {grade_name} に変わりました",
+        "body": "<div style=\"font-family:'Malgun Gothic',Arial,sans-serif;max-width:600px;margin:0 auto;padding:20px\"><h2 style=\"color:#333;border-bottom:2px solid #4F46E5;padding-bottom:10px\">ランク変更のお知らせ</h2><p style=\"color:#555;line-height:1.6\">{name}様、定期算定の結果、ランクが {grade_name} に変わりました。</p><div style=\"background:#f8f9fa;padding:15px;border-radius:8px;margin:15px 0\"><p style=\"margin:5px 0\"><strong>特典:</strong> {benefit_text}</p></div><div style=\"text-align:center;margin:25px 0\"><a href=\"{grade_url}\" style=\"display:inline-block;padding:12px 30px;background-color:#4F46E5;color:#ffffff;text-decoration:none;border-radius:6px;font-weight:bold\">マイランクを見る</a></div><hr style=\"border:none;border-top:1px solid #eee;margin:20px 0\"><p style=\"color:#999;font-size:12px\">本メールは {app_name} から送信されました。</p></div>"
+      },
+      "database": {
+        "subject": "ランクが {grade_name} に変わりました",
+        "body": "定期算定の結果、ランクが {grade_name} に変わりました。"
+      }
+    }
+  },
+  "member_grade_demotion_notice": {
+    "definition": {
+      "name": "会員ランク変更の予告",
+      "description": "次回の定期算定でランクが下がる可能性のある会員に送信（休眠会員を除く）"
+    },
+    "templates": {
+      "mail": {
+        "subject": "[{app_name}] {evaluation_date} の算定でランクが変わる可能性があります",
+        "body": "<div style=\"font-family:'Malgun Gothic',Arial,sans-serif;max-width:600px;margin:0 auto;padding:20px\"><h2 style=\"color:#333;border-bottom:2px solid #4F46E5;padding-bottom:10px\">ランク変更の予告</h2><p style=\"color:#555;line-height:1.6\">{name}様、{evaluation_date} の算定でランクが {expected_grade_name} に変わる可能性があります。</p><div style=\"background:#f8f9fa;padding:15px;border-radius:8px;margin:15px 0\"><p style=\"margin:5px 0\"><strong>現在のランク:</strong> {grade_name}</p><p style=\"margin:5px 0\"><strong>維持に不足している金額:</strong> {remaining_amount}</p></div><div style=\"text-align:center;margin:25px 0\"><a href=\"{grade_url}\" style=\"display:inline-block;padding:12px 30px;background-color:#4F46E5;color:#ffffff;text-decoration:none;border-radius:6px;font-weight:bold\">マイランクを見る</a></div><hr style=\"border:none;border-top:1px solid #eee;margin:20px 0\"><p style=\"color:#999;font-size:12px\">本メールは {app_name} から送信されました。</p></div>"
+      },
+      "database": {
+        "subject": "ランク変更の予告",
+        "body": "{evaluation_date} の算定でランクが {expected_grade_name} に変わる可能性があります。維持にはあと {remaining_amount} 必要です。"
+      }
+    }
+  },
+  "time_sale_started": {
+    "definition": {
+      "name": "タイムセール開始",
+      "description": "開始通知を申し込んだ会員にタイムセールの開始時に送信"
+    },
+    "templates": {
+      "mail": {
+        "subject": "[{app_name}] {time_sale_name} タイムセールが始まりました",
+        "body": "<div style=\"font-family:'Malgun Gothic',Arial,sans-serif;max-width:600px;margin:0 auto;padding:20px\"><h2 style=\"color:#333;border-bottom:2px solid #4F46E5;padding-bottom:10px\">タイムセール開始</h2><p style=\"color:#555;line-height:1.6\">{name}様、通知を申し込まれた {time_sale_name} タイムセールが始まりました。</p><div style=\"background:#f8f9fa;padding:15px;border-radius:8px;margin:15px 0\"><p style=\"margin:5px 0\"><strong>期間:</strong> {starts_at} ~ {ends_at}</p><p style=\"margin:5px 0\"><strong>おすすめ商品:</strong> {products_summary}</p></div><div style=\"text-align:center;margin:25px 0\"><a href=\"{time_sale_url}\" style=\"display:inline-block;padding:12px 30px;background-color:#4F46E5;color:#ffffff;text-decoration:none;border-radius:6px;font-weight:bold\">今すぐ見る</a></div><hr style=\"border:none;border-top:1px solid #eee;margin:20px 0\"><p style=\"color:#999;font-size:12px\">通知が不要な場合は {unsubscribe_url} で［通知の申込を取り消す］を押してください。本メールは {app_name} から送信されました。</p></div>"
+      },
+      "database": {
+        "subject": "{time_sale_name} タイムセール開始",
+        "body": "{time_sale_name} タイムセールが始まりました。{ends_at} まで。"
       }
     }
   }

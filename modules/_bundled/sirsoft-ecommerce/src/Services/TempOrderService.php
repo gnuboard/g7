@@ -7,8 +7,10 @@ use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Modules\Sirsoft\Ecommerce\DTO\CalculationInput;
 use Modules\Sirsoft\Ecommerce\DTO\CalculationItem;
+use Modules\Sirsoft\Ecommerce\DTO\CouponSelection;
 use Modules\Sirsoft\Ecommerce\DTO\OrderCalculationResult;
 use Modules\Sirsoft\Ecommerce\DTO\ShippingAddress;
 use Modules\Sirsoft\Ecommerce\Exceptions\CartEmptyException;
@@ -16,6 +18,7 @@ use Modules\Sirsoft\Ecommerce\Exceptions\CartOperationException;
 use Modules\Sirsoft\Ecommerce\Exceptions\CartUnavailableException;
 use Modules\Sirsoft\Ecommerce\Exceptions\MileageValidationException;
 use Modules\Sirsoft\Ecommerce\Exceptions\TempOrderNotFoundException;
+use Modules\Sirsoft\Ecommerce\Http\Middleware\ResolveShippingCountry;
 use Modules\Sirsoft\Ecommerce\Models\Cart;
 use Modules\Sirsoft\Ecommerce\Models\Product;
 use Modules\Sirsoft\Ecommerce\Models\ProductOption;
@@ -66,7 +69,7 @@ class TempOrderService
      *
      * 장바구니 아이템을 받아 주문 계산 후 임시 주문을 생성합니다.
      * 동일 cart_key 또는 user_id가 존재하면 덮어씁니다.
-     * 쿠폰은 초기 생성 시 적용하지 않고, updateTempOrder에서 적용합니다.
+     * 쿠폰은 설정(`promotion.preselect_best_coupons`)이 켜져 있으면 가장 많이 깎이는 조합을 미리 골라 두고, 꺼져 있으면 비워 둡니다.
      *
      * @param  Collection  $cartItems  장바구니 아이템 컬렉션
      * @param  int|null  $userId  회원 ID
@@ -94,12 +97,20 @@ class TempOrderService
         // 장바구니 아이템을 CalculationItem으로 변환
         $calculationItems = $this->convertCartItemsToCalculationItems($cartItems);
 
-        // 주문 계산 실행 (쿠폰 없이)
+        // 주문 계산 입력 (쿠폰은 아래에서 고른다)
         $calculationInput = new CalculationInput(
             items: $calculationItems,
             usePoints: $validatedPoints,
+            // 주소를 넣기 전에는 방문자의 배송 국가로 판정한다 — 상품 가격·장바구니와 같다
+            shippingAddress: $this->visitorCountryAddress(),
             userId: $userId,
+            // 기기 조건은 주문 생성과 같은 요청 UA 로 판정한다
+            device: \Modules\Sirsoft\Ecommerce\Services\SaleDiscount\DiscountContext::requestDevice(),
         );
+
+        $coupons = $this->preselectCoupons($calculationInput, $cartItems);
+        $calculationInput->itemCoupons = $coupons->itemCoupons;
+        $calculationInput->couponIssueIds = array_values(array_filter([$coupons->orderCouponIssueId, $coupons->shippingCouponIssueId]));
 
         $calculationResult = $this->orderCalculationService->calculate($calculationInput);
 
@@ -113,18 +124,16 @@ class TempOrderService
             $userId,
             $cartKey,
             $validatedPoints,
-            $calculationResult
+            $calculationResult,
+            $coupons
         ) {
             $data = [
                 'cart_key' => $cartKey,
                 'user_id' => $userId,
                 'items' => $this->serializeCartItems($cartItems),
                 'calculation_input' => [
-                    'promotions' => [
-                        'item_coupons' => [],
-                        'order_coupon_issue_id' => null,
-                        'shipping_coupon_issue_id' => null,
-                    ],
+                    'promotions' => $coupons->toArray(),
+                    'coupons_preselected' => $coupons->issueIds() !== [],
                     'use_points' => $validatedPoints,
                     'shipping_address' => null,
                 ],
@@ -141,10 +150,67 @@ class TempOrderService
     }
 
     /**
+     * 주문서에 미리 골라 둘 쿠폰을 찾습니다.
+     *
+     * 상품 화면의 쿠폰 적용가와 같은 찾기를 쓴다 — 상품 1개만 사면 상품에서 본 금액이 주문서에 그대로 나온다. 상품 화면 반영을 끈
+     * 쿠폰도 여기서는 고른다(표시 여부는 상품 화면에만 걸린다). 찾지 못해도 주문서는 열린다.
+     *
+     * @param  CalculationInput  $input  주문 계산 입력
+     * @param  Collection  $cartItems  장바구니 아이템
+     * @return CouponSelection 고른 쿠폰 (설정이 꺼졌거나 비회원·전화 문의 상품이 있으면 빈 선택)
+     */
+    protected function preselectCoupons(CalculationInput $input, Collection $cartItems): CouponSelection
+    {
+        if ($input->userId === null
+            || ! (bool) module_setting('sirsoft-ecommerce', 'promotion.preselect_best_coupons', true)
+            || $cartItems->contains(fn ($item) => (bool) ($item->product?->is_phone_inquiry ?? false))) {
+            return new CouponSelection;
+        }
+
+        try {
+            $issues = $this->couponIssueRepository->getAvailableCouponsForUser($input->userId);
+
+            return $issues === [] ? new CouponSelection : app(BestCouponSelector::class)->select($input, $issues);
+        } catch (\Throwable $e) {
+            Log::warning('TempOrderService: 쿠폰 미리 선택 실패', ['error' => $e->getMessage()]);
+
+            return new CouponSelection;
+        }
+    }
+
+    /**
+     * 배송 주소를 넣기 전에 쓰는, 방문자의 배송 국가만 든 주소를 만듭니다.
+     *
+     * @return ShippingAddress 주소
+     */
+    private function visitorCountryAddress(): ShippingAddress
+    {
+        return new ShippingAddress(countryCode: ResolveShippingCountry::getCountry());
+    }
+
+    /**
+     * 프로모션 정보에서 쿠폰 발급 ID 를 순서 없이 꺼냅니다 (비교용).
+     *
+     * @param  array<string, mixed>  $promotions  프로모션 정보
+     * @return array<int, int> 정렬한 발급 ID
+     */
+    private function couponIdsOf(array $promotions): array
+    {
+        $ids = array_map('intval', array_filter([
+            ...array_merge([], ...array_values(array_map(fn ($row) => array_values((array) $row), (array) ($promotions['item_coupons'] ?? [])))),
+            $promotions['order_coupon_issue_id'] ?? null,
+            $promotions['shipping_coupon_issue_id'] ?? null,
+        ]));
+        sort($ids);
+
+        return $ids;
+    }
+
+    /**
      * 선택된 장바구니 아이템으로 임시 주문 생성
      *
      * 장바구니 ID 배열을 받아 해당 아이템들만 임시 주문에 포함합니다.
-     * 쿠폰은 초기 생성 시 적용하지 않고, updateTempOrder에서 적용합니다.
+     * 쿠폰 미리 선택은 createTempOrder 와 같습니다.
      *
      * @param  array  $cartIds  선택된 장바구니 ID 배열
      * @param  int|null  $userId  회원 ID
@@ -176,7 +242,12 @@ class TempOrderService
         $userRoleIds = $this->purchaseEligibilityService->resolveRoleIds(Auth::user());
         $this->validateCartItemsAvailability($authorizedItems, $userRoleIds);
 
-        return $this->createTempOrder($authorizedItems, $userId, $cartKey, $usePoints);
+        $tempOrder = $this->createTempOrder($authorizedItems, $userId, $cartKey, $usePoints);
+
+        // 주문서로 넘어가면 가격 변경 안내를 본 것으로 보고 담을 때 단가를 지금 값으로 바꾼다
+        app(CartService::class)->recordQuotedUnitPrices($authorizedItems->values(), $userId);
+
+        return $tempOrder;
     }
 
     /**
@@ -330,6 +401,7 @@ class TempOrderService
      * @param  int  $usePoints  사용할 마일리지
      * @param  ShippingAddress|null  $shippingAddress  배송 주소 정보
      * @param  string|null  $paymentMethod  구매자가 고른 결제수단 id (적립 예정 계산용, 모르면 null — 결제 통화에서 고를 수 없는 수단도 null 로 본다)
+     * @param  array|null  $autoCouponOptOuts  자동 적용 쿠폰 중 구매자가 끈 목록 (null 이면 저장된 값 유지)
      * @return TempOrder|null 수정된 임시 주문
      *
      * @throws \Exception
@@ -340,9 +412,14 @@ class TempOrderService
         array $promotions = [],
         ?int $usePoints = 0,
         ?ShippingAddress $shippingAddress = null,
-        ?string $paymentMethod = null
+        ?string $paymentMethod = null,
+        ?array $autoCouponOptOuts = null
     ): ?TempOrder {
         $tempOrder = $this->getTempOrder($userId, $cartKey);
+
+        // 결제수단·자동 적용 쿠폰 끄기: 미전송이면 보관 값 유지 (결제수단 조건 할인을 주문서·주문 생성이 같은 값으로 판정)
+        $paymentMethod ??= $tempOrder?->calculation_input['payment_method'] ?? null;
+        $autoCouponOptOuts ??= array_map('intval', (array) ($tempOrder?->calculation_input['auto_coupon_opt_outs'] ?? []));
 
         if (! $tempOrder) {
             throw new TempOrderNotFoundException(__('sirsoft-ecommerce::exceptions.temp_order_not_found'));
@@ -414,9 +491,12 @@ class TempOrderService
             couponIssueIds: $couponIssueIds,
             itemCoupons: $validatedItemCoupons,
             usePoints: $validatedPoints,
-            shippingAddress: $shippingAddress,
+            shippingAddress: $shippingAddress ?? $this->visitorCountryAddress(),
             userId: $userId,
             paymentMethod: $paymentMethod,
+            device: \Modules\Sirsoft\Ecommerce\Services\SaleDiscount\DiscountContext::requestDevice(),
+            autoCouponOptOuts: $autoCouponOptOuts,
+            saleDiscountContext: ['mode' => 'cart'],
         );
 
         $calculationResult = $this->orderCalculationService->calculate($calculationInput);
@@ -430,13 +510,19 @@ class TempOrderService
             'order_coupon_issue_id' => $validatedOrderCouponId,
             'shipping_coupon_issue_id' => $validatedShippingCouponId,
         ];
+        // 미리 고른 쿠폰을 그대로 두고 있는가 — 구매자가 하나라도 바꾸면 「골라 두었어요」 안내를 뺀다
+        $keepsPreselection = ($tempOrder->calculation_input['coupons_preselected'] ?? false) === true
+            && $this->couponIdsOf($validatedPromotions) === $this->couponIdsOf($existingPromotions);
 
-        $tempOrder = DB::transaction(function () use ($tempOrder, $validatedPromotions, $validatedPoints, $shippingAddress, $calculationResult) {
+        $tempOrder = DB::transaction(function () use ($tempOrder, $validatedPromotions, $validatedPoints, $shippingAddress, $calculationResult, $paymentMethod, $autoCouponOptOuts, $keepsPreselection) {
             $updateData = [
                 'calculation_input' => [
                     'promotions' => $validatedPromotions,
                     'use_points' => $validatedPoints,
                     'shipping_address' => $shippingAddress?->toArray(),
+                    'payment_method' => $paymentMethod,
+                    'auto_coupon_opt_outs' => array_values(array_unique($autoCouponOptOuts)),
+                    'coupons_preselected' => $keepsPreselection,
                 ],
                 'calculation_result' => $calculationResult->toArray(),
                 'expires_at' => Carbon::now()->addMinutes(self::EXPIRATION_MINUTES),
@@ -502,8 +588,12 @@ class TempOrderService
             couponIssueIds: $couponIssueIds,
             itemCoupons: $promotions['item_coupons'] ?? [],
             usePoints: $tempOrder->getUsedPoints(),
-            shippingAddress: $effectiveAddress,
+            shippingAddress: $effectiveAddress ?? $this->visitorCountryAddress(),
             userId: $userId,
+            paymentMethod: $tempOrder->calculation_input['payment_method'] ?? null,
+            device: \Modules\Sirsoft\Ecommerce\Services\SaleDiscount\DiscountContext::requestDevice(),
+            autoCouponOptOuts: array_map('intval', (array) ($tempOrder->calculation_input['auto_coupon_opt_outs'] ?? [])),
+            saleDiscountContext: ['mode' => 'cart'],
         );
 
         $calculationResult = $this->orderCalculationService->calculate($calculationInput);
@@ -893,8 +983,9 @@ class TempOrderService
             // 옵션 값 포맷 (예: "색상: 빨강, 사이즈: L")
             $formattedOption = $this->formatOptionValues($option->getLocalizedOptionValues());
 
-            // 1. 구매 대상 제한 체크 (역할 기반)
-            if (! $this->purchaseEligibilityService->isPurchasableBy($product, $userRoleIds)) {
+            // 1. 구매 대상 제한 체크 (역할 기반 + 등급 전용 상품)
+            $gradeBlocked = ! $this->purchaseEligibilityService->gradeAllows($product, Auth::id() !== null ? (int) Auth::id() : null);
+            if ($gradeBlocked || ! $this->purchaseEligibilityService->isPurchasableBy($product, $userRoleIds)) {
                 $unavailableItems[] = [
                     'cart_id' => $item->id,
                     'product_id' => $product->id,
@@ -904,7 +995,7 @@ class TempOrderService
                     'thumbnail' => $thumbnailImage?->preview_url,
                     'quantity' => $item->quantity,
                     'stock' => $option->stock_quantity ?? 0,
-                    'reason' => 'restricted',
+                    'reason' => $gradeBlocked ? 'grade_restricted' : 'restricted',
                 ];
 
                 continue;
@@ -1098,8 +1189,9 @@ class TempOrderService
             // 옵션 값 포맷 (예: "색상: 빨강, 사이즈: L")
             $formattedOption = $this->formatOptionValues($option->getLocalizedOptionValues());
 
-            // 1. 구매 대상 제한 체크 (역할 기반)
-            if (! $this->purchaseEligibilityService->isPurchasableBy($product, $userRoleIds)) {
+            // 1. 구매 대상 제한 체크 (역할 기반 + 등급 전용 상품)
+            $gradeBlocked = ! $this->purchaseEligibilityService->gradeAllows($product, $tempOrder->user_id !== null ? (int) $tempOrder->user_id : null);
+            if ($gradeBlocked || ! $this->purchaseEligibilityService->isPurchasableBy($product, $userRoleIds)) {
                 $unavailableItems[] = [
                     'cart_id' => $item['cart_id'] ?? null,
                     'product_id' => $product->id,
@@ -1109,7 +1201,7 @@ class TempOrderService
                     'thumbnail' => $thumbnailImage?->preview_url,
                     'quantity' => $quantity,
                     'stock' => $stockQuantity,
-                    'reason' => 'restricted',
+                    'reason' => $gradeBlocked ? 'grade_restricted' : 'restricted',
                 ];
 
                 continue;

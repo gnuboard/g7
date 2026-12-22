@@ -261,7 +261,7 @@ HTTP/1.1 201
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`sirsoft-board.settings.update`)이 없는 경우 |
-| 422 | Unprocessable Entity | `file` 이 없거나 이미지가 아니거나 허용 확장자가 아니거나 1MB 를 넘는 경우, `reaction_type_id` 가 없는 유형인 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | `file` 이 없거나 이미지가 아니거나 허용 확장자가 아니거나 1MB 를 넘는 경우, `reaction_type_id` 가 없는 유형인 경우 (`errors` 에 필드별 메시지) |
 | 500 | Internal Server Error | 업로드 실패 (`아이콘 업로드에 실패했습니다.`) |
 
 <!-- @generated:end -->

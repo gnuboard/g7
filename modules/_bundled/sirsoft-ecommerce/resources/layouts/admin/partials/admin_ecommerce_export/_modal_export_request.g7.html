@@ -6,8 +6,8 @@
   <modal data-type="composite" data-ref="ecommerce_export_request_modal" title="$t:sirsoft-ecommerce.admin.export.modal.title|type={{_global.ecommerceExportContext?.label ?? ''}}" size="large">
       <div class="ecommerce:flex ecommerce:flex-col ecommerce:gap-5">
         <!-- 설치 경고 — sync 큐·공개 디스크는 허용하되 창 맨 위에 알린다(운영자 책임) -->
-        <div data-each="code in _global.ecommerceExportCatalog?.warnings ?? []" class="ecommerce-alert-warning ecommerce:items-start">
-          <icon name="triangle-exclamation" class="ecommerce:text-xl ecommerce:text-amber-600 ecommerce:dark:text-amber-400 ecommerce:flex-shrink-0 ecommerce:mt-0.5"/>
+        <div data-each="code in _global.ecommerceExportCatalog?.warnings ?? []" class="ecommerce-alert-warning">
+          <icon name="triangle-exclamation" class="ecommerce:text-base ecommerce:text-amber-600 ecommerce:dark:text-amber-400 ecommerce:flex-shrink-0 ecommerce:self-start"/>
           <div class="ecommerce:text-xs ecommerce:text-yellow-700 ecommerce:dark:text-yellow-300">
             <p class="ecommerce:font-medium">{{$t('sirsoft-ecommerce.admin.export.warnings.' + code + '.title')}}</p>
             <p class="ecommerce:mt-1">{{$t('sirsoft-ecommerce.admin.export.warnings.' + code + '.message')}}</p>

@@ -1,0 +1,25 @@
+feature: 거래명세서와 등급 현황 API
+
+description: |
+  남은 주문 기준 명세서, 본인·비회원 판정, 관리자 명세서와 현황 API 를 잰다.
+
+axes:
+  case:
+    - member_gets_statement_of_remaining_lines
+    - other_member_and_guest_without_token_get_404
+    - admin_statement_and_grade_stats
+    - statement_zero_rated_line_and_pending_amount
+    - guest_with_token_gets_statement
+    - statement_sums_equal_stored_order_amounts
+    - statement_sums_with_zero_rated_line
+
+effects:
+  - member_gets_statement_of_remaining_lines
+  - other_member_and_guest_without_token_get_404
+  - admin_statement_and_grade_stats
+  - statement_zero_rated_line_and_pending_amount
+  - guest_with_token_gets_statement
+  - statement_sums_equal_stored_order_amounts
+
+test_files:
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Order/OrderStatementTest.php

@@ -587,6 +587,10 @@
     background-color: oklch(21% .034 264.665);
   }
 
+  .verificationkginicis\:\[\&_\.btn\]\:\!w-auto .verification-kginicis-btn {
+    width: auto !important;
+  }
+
   .verificationkginicis\:\[\&_\.btn\]\:w-full .verification-kginicis-btn {
     width: 100%;
   }
@@ -684,6 +688,6 @@
 }
 
 /* 아이콘(<icon>)에 단 글자 크기 유틸리티 — 템플릿 아이콘 글꼴 CSS 의 line-height:1 이 이기던 것을 보존한다 */
-i:is(.verificationkginicis\:leading-none, .verificationkginicis\:text-2xl, .verificationkginicis\:text-3xl, .verificationkginicis\:text-sm, .verificationkginicis\:text-xl) {
+i:is(.verificationkginicis\:leading-none, .verificationkginicis\:text-2xl, .verificationkginicis\:text-3xl, .verificationkginicis\:text-base, .verificationkginicis\:text-sm, .verificationkginicis\:text-xl) {
   line-height: 1;
 }

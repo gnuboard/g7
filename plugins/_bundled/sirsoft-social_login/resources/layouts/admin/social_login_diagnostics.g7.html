@@ -150,6 +150,7 @@
         <h2 class="sl:text-base sl:font-semibold sl:text-gray-900 sl:dark:text-white sl:mb-3">$t:sirsoft-social_login.admin.diagnostics.providers.title</h2>
         <div class="sl:overflow-x-auto">
           <table data-ref="providers_status_table" class="sl:w-full sl:text-sm">
+            <responsive on="mobile" class-merge="sl-table-cards"/>
             <thead>
               <tr class="sl:text-left sl:text-xs sl-text-muted sl:border-b sl:border-gray-200 sl:dark:border-gray-700">
                 <th class="sl:py-2 sl:pr-3">$t:sirsoft-social_login.admin.diagnostics.providers.provider</th>
@@ -161,13 +162,13 @@
             </thead>
             <tbody>
               <tr data-each="row in diagnostics?.data?.providers ?? []" data-key="{{row.key}}" class="sl:border-b sl:border-gray-100 sl:dark:border-gray-700">
-                <td class="sl:py-2 sl:pr-3 sl:whitespace-nowrap sl:text-gray-900 sl:dark:text-white">{{row.label}}</td>
-                <td class="sl:py-2 sl:pr-3 sl:whitespace-nowrap">
+                <td data-label="$t:sirsoft-social_login.admin.diagnostics.providers.provider" class="sl:py-2 sl:pr-3 sl:whitespace-nowrap sl:text-gray-900 sl:dark:text-white">{{row.label}}</td>
+                <td data-label="$t:sirsoft-social_login.admin.diagnostics.providers.state" class="sl:py-2 sl:pr-3 sl:whitespace-nowrap">
                   <span class="{{row.credentials_unreadable ? 'sl:text-red-700 sl:dark:text-red-300' : (row.enabled ? 'sl:text-green-700 sl:dark:text-green-300' : 'sl:text-gray-600 sl:dark:text-gray-300')}}">{{row.credentials_unreadable ? $t('sirsoft-social_login.admin.diagnostics.providers.unreadable') : (row.enabled ? $t('sirsoft-social_login.admin.providers.enabled') : (row.configured ? $t('sirsoft-social_login.admin.diagnostics.providers.configured') : $t('sirsoft-social_login.admin.diagnostics.providers.not_configured')))}}</span>
                 </td>
-                <td class="sl:py-2 sl:pr-3 sl:whitespace-nowrap sl:text-gray-700 sl:dark:text-gray-300">{{row.last_success_at ?? '-'}}</td>
-                <td class="sl:py-2 sl:pr-3 sl:whitespace-nowrap sl:text-gray-700 sl:dark:text-gray-300">{{row.last_error_at ? row.last_error_at + ' (' + (row.last_error_code ?? '') + ')' : '-'}}</td>
-                <td class="sl:py-2 sl:pr-3 sl:whitespace-nowrap sl:text-gray-700 sl:dark:text-gray-300">{{row.last_webhook_at ?? '-'}}</td>
+                <td data-label="$t:sirsoft-social_login.admin.diagnostics.providers.last_success" class="sl:py-2 sl:pr-3 sl:whitespace-nowrap sl:text-gray-700 sl:dark:text-gray-300">{{row.last_success_at ?? '-'}}</td>
+                <td data-label="$t:sirsoft-social_login.admin.diagnostics.providers.last_error" class="sl:py-2 sl:pr-3 sl:whitespace-nowrap sl:text-gray-700 sl:dark:text-gray-300">{{row.last_error_at ? row.last_error_at + ' (' + (row.last_error_code ?? '') + ')' : '-'}}</td>
+                <td data-label="$t:sirsoft-social_login.admin.diagnostics.providers.last_webhook" class="sl:py-2 sl:pr-3 sl:whitespace-nowrap sl:text-gray-700 sl:dark:text-gray-300">{{row.last_webhook_at ?? '-'}}</td>
               </tr>
             </tbody>
           </table>

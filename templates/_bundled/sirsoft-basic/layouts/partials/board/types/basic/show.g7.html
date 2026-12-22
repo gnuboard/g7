@@ -133,8 +133,8 @@
                안쪽은 `<span>` 이다 — `<p>` 안의 `<p>` 는 브라우저가 바깥 문단을 **자동으로 닫아** 아이콘과
                문구가 형제 문단으로 갈라진다(클래스가 통째로 복제돼 있던 것이 복붙 흔적). 바깥 문단이
                이미 같은 클래스를 갖고 있어 안쪽에서 되풀이할 것도 없다. -->
-          <p class="text-lg font-semibold text-gray-800 dark:text-gray-200 mb-2">
-            <icon name="eye-slash" size="2x"/>
+          <p class="flex items-center justify-center gap-2 text-lg font-semibold text-gray-800 dark:text-gray-200 mb-2">
+            <icon name="eye-slash" class="text-3xl flex-shrink-0"/>
             <span>$t:board.blinded_post</span>
           </p>
           <p data-if="{{post?.data?.trigger_type}}" class="mt-3 text-sm text-gray-600 dark:text-gray-400 font-medium">$t:board.blinded_reason.{{post?.data?.trigger_type}}</p>

@@ -32,7 +32,7 @@
       </div>
       <div data-ref="info_panel" class="verification-nhnkcp-alert-info">
         <div class="verificationnhnkcp:flex verificationnhnkcp:gap-3">
-          <icon name="circle-info" class="verificationnhnkcp:text-xl verificationnhnkcp:leading-none verificationnhnkcp:text-blue-600 verificationnhnkcp:dark:text-blue-400 verificationnhnkcp:flex-shrink-0 verificationnhnkcp:mt-0.5"/>
+          <icon name="circle-info" class="verificationnhnkcp:text-base verificationnhnkcp:text-blue-600 verificationnhnkcp:dark:text-blue-400 verificationnhnkcp:flex-shrink-0"/>
           <div class="verificationnhnkcp:space-y-1 verificationnhnkcp:text-xs verification-nhnkcp-tone-info">
             <p>$t:sirsoft-verification_nhnkcp.settings.info.activation</p>
             <p>$t:sirsoft-verification_nhnkcp.settings.info.logs</p>
@@ -41,7 +41,7 @@
       </div>
       <div data-ref="validation_error" data-if="{{_local.errors}}" class="verificationnhnkcp:mt-6 verification-nhnkcp-alert-danger">
         <div class="verificationnhnkcp:flex verificationnhnkcp:gap-3">
-          <icon name="triangle-exclamation" class="verificationnhnkcp:text-xl verificationnhnkcp:leading-none verificationnhnkcp:text-red-600 verificationnhnkcp:dark:text-red-400 verificationnhnkcp:flex-shrink-0 verificationnhnkcp:mt-0.5"/>
+          <icon name="triangle-exclamation" class="verificationnhnkcp:text-xl verificationnhnkcp:text-red-600 verificationnhnkcp:dark:text-red-400 verificationnhnkcp:flex-shrink-0"/>
           <div>
             <h3 class="verification-nhnkcp-text-error-strong">$t:admin.plugins.settings.validation_error</h3>
             <ul data-if="{{typeof _local.errors === 'object' &amp;&amp; Object.keys(_local.errors).length > 0}}" data-each="message in Object.entries(_local.errors ?? {}).flatMap(([field, messages]) => Array.isArray(messages) ? messages : [messages])" class="verificationnhnkcp:mt-2 verificationnhnkcp:list-disc verificationnhnkcp:list-inside verificationnhnkcp:space-y-1">
@@ -63,7 +63,7 @@
       </div>
       <div data-ref="live_mode_warning" data-if="{{_local.form &amp;&amp; !_local.form.is_test_mode}}" class="verificationnhnkcp:mt-6 verificationnhnkcp:bg-amber-50 verificationnhnkcp:dark:bg-amber-900/20 verificationnhnkcp:border verificationnhnkcp:border-amber-200 verificationnhnkcp:dark:border-amber-700 verificationnhnkcp:rounded-lg verificationnhnkcp:p-4">
         <div class="verificationnhnkcp:flex verificationnhnkcp:gap-3">
-          <icon name="triangle-exclamation" class="verificationnhnkcp:text-xl verificationnhnkcp:leading-none verificationnhnkcp:text-amber-600 verificationnhnkcp:dark:text-amber-400 verificationnhnkcp:flex-shrink-0 verificationnhnkcp:mt-0.5"/>
+          <icon name="triangle-exclamation" class="verificationnhnkcp:text-xl verificationnhnkcp:text-amber-600 verificationnhnkcp:dark:text-amber-400 verificationnhnkcp:flex-shrink-0"/>
           <div>
             <h3 class="verificationnhnkcp:text-sm verificationnhnkcp:font-semibold verification-nhnkcp-tone-warning">$t:sirsoft-verification_nhnkcp.settings.live_mode_warning_title</h3>
             <p class="verificationnhnkcp:mt-1 verificationnhnkcp:text-xs verification-nhnkcp-tone-warning">$t:sirsoft-verification_nhnkcp.settings.live_mode_warning_body</p>

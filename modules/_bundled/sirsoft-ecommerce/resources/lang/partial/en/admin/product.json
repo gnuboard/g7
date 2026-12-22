@@ -233,7 +233,12 @@
     "no_data": "No products found",
     "phone_inquiry": "Phone inquiry",
     "memo_mark": "Store memo: {{memo}}",
-    "label_filter": "Filter by the {{name}} label"
+    "label_filter": "Filter by the {{name}} label",
+    "grade_badge": {
+      "min_grade": "{{name}} and above",
+      "hidden": "Hidden (grade)",
+      "exclude_discount": "No grade discount"
+    }
   },
   "validation": {
     "selling_price_exceeds_list_price": "Selling price cannot exceed list price"
@@ -1279,5 +1284,20 @@
     "remove": "Remove {{name}}",
     "remove_short": "Remove",
     "help": "Manually chosen products come first. The remaining slots follow Settings > Product display \"Related product fill\". \"Link both ways\" also adds this product to the other product."
+  },
+  "grade_restriction": {
+    "min_grade": "Purchasable Grade",
+    "none": "No restriction",
+    "min_grade_hint": "Only members of the selected grade or higher can buy. Leave empty to allow everyone.",
+    "forbidden": "You do not have permission to view member grades, so a grade cannot be selected.",
+    "mode": "For lower grades",
+    "visible_locked": "Show but block purchase",
+    "hidden": "Hide",
+    "visible_locked_hint": "Shown in lists and detail, but adding to cart and buying are blocked with a \"Available from grade X\" notice.",
+    "hidden_hint": "Hidden from lists, search and exhibitions for lower grades and guests. Opening the product URL shows a notice instead of the price."
+  },
+  "grade_discount": {
+    "exclude": "Exclude from grade discounts",
+    "exclude_hint": "When on, this product does not receive member grade discounts. Time sale and exhibition discounts still apply."
   }
 }

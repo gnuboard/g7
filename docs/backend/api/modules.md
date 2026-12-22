@@ -63,8 +63,9 @@ _목록 응답: `data.data[]` 배열 항목의 필드 + `data.pagination`._
 | name | string | `게시판` | 모듈 이름 (다국어 JSON) |
 | version | string | `1.0.3` | 모듈 버전 |
 | description | string | `게시판 관리를 위한 모듈` | 모듈 설명 (다국어 JSON) |
-| dependencies | array | `[]` | 의존하는 확장 맵 (manifest 파생 — {modules, plugins}) |
+| dependencies | object[] | `[{"identifier":"sirsoft-ecommerce","name":"이커머스","type":"module","required_version":">=1.4.0","is_met":true,…}]` | 의존하는 확장 목록 — manifest 의 `dependencies` 선언(`{modules, plugins}`)을 펼친 것. 원소 `identifier`·`name`·`type`(`module`\|`plugin`)·`required_version`·`installed_version`·`is_installed`·`is_active`·`is_met`·`status`. 의존이 없으면 빈 배열 |
 | integrations | array | `[]` | 함께 쓰면 연동되는(선택) 확장 목록 (manifest `integrations` 파생, 7.1.4) — 각 원소 `identifier`·`name`(현재 로케일)·`type`(module\|plugin\|template)·`is_installed`·`is_active`·`required_version`(버전 제약, 목록형·제약 없음은 `*`)·`installed_version`(미설치 null)·`is_met`(설치됨 && 제약 충족). 「버전 미달」 = `is_installed && !is_met`. 없어도 동작하므로 설치·활성화를 막지 않는다 |
+| public_api | object | `{"version":1,"namespaces":["Modules\\Sirsoft\\Board\\Cont…` | 다른 확장에 공개하는 PHP 표면 (manifest `public_api` 를 정규화한 값 — `version`·`namespaces` 등). 선언이 없으면 null. 상세 창 「공개 API」 칸이 읽는다 |
 | integrated_by | array | `[]` | 이 확장을 선택 연동으로 선언한 **켜진** 확장 목록 (7.1.4) — 각 원소 `type`(module\|plugin\|template)·`identifier`·`name`(현재 로케일 문자열). 비활성화·제거 확인 창이 「연동 중인 확장」으로 보인다. 설치되지 않은 행은 빈 배열 |
 | php_extensions | object | `{"required":[],"suggested":{"soap":"모바일 결제…"},"missing_required":[],"missing_suggested":["soap"]}` | 확장 composer.json 이 선언한 PHP 확장과 서버 로드 상태 (7.1.4) — `required`(require.ext-*, 없으면 설치·활성화 422 `php_extension_missing`)·`suggested`(suggest.ext-* → 사유)·`missing_required`·`missing_suggested`(서버에 없는 것). 활성 디렉토리 → `_pending` → `_bundled` 순으로 읽는다. 목록 카드·상세 창의 PHP 확장 배지가 읽는다 |
 | status | string | `active` | 상태 (active: 활성화, inactive: 비활성화, installing: 설치 중, uninstalling: 제거 중, updating: 업데이트 중) |
@@ -73,6 +74,7 @@ _목록 응답: `data.data[]` 배열 항목의 필드 + `data.pagination`._
 | icon_source | string | `convention` | 아이콘을 어디서 얻었는지 (`manifest` 선언 · `convention` 관례 파일 · `none` 없음) |
 | update_available | boolean | `false` | 최신 버전 대비 업데이트 가능 여부 |
 | stuck_update | boolean | `false` | 업데이트가 도중에 멈춘 상태인지 — `updating` 으로 10분이 지났고 진행 중인 업데이트 잠금이 없으면 `true`. 관리자 카드가 「업데이트 멈춤」 표시와 「정리 후 다시 업데이트」 단추를 보일 때 쓴다 |
+| unfinished_update | null | `null` | 끝나지 않은 업데이트 — 이 서버에 업데이트 진행 기록이 남아 있으면 `{started_at, from_version, to_version}`, 없으면 null. 관리자 행이 「끝나지 않은 업데이트」 배지와 [다시 업데이트(강제)] 단추를 보일 때 쓴다 |
 | update_source | null | `null` | 업데이트 감지 출처 (github, bundled 등) |
 | integrity_status | string\|null | `null` | 패키지 서명 검증 결과 (7.2.0) — `verified`·`unsigned`·`unverifiable`·`bundled` 중 하나. 7.2.0 이전 설치처럼 기록이 없으면 null. 상세 창 「패키지 서명」 배지가 읽는다 ([검증 상태](../../extension/package-signing.md#검증-상태)) |
 | integrity_key_id | string\|null | `null` | 서명한 키의 key_id (`{label}:{16 hex}`, `verified` 일 때만. 그 밖에는 null) |
@@ -84,6 +86,7 @@ _목록 응답: `data.data[]` 배열 항목의 필드 + `data.pagination`._
 | is_bundled | boolean | `false` | 코어에 선탑재된 번들 확장인지 여부 |
 | deactivated_reason | null | `null` | 비활성화 사유: manual(사용자 수동) \| incompatible_core(코어 버전 호환성) \| null(active) |
 | deactivated_at | null | `null` | deactivated 일시 |
+| core_compatible | boolean | `true` | 현재 manifest 의 코어 요구 버전(`g7_version`) 충족 여부 — 설치·활성화 가드(`CoreVersionChecker`)와 같은 판정. `false` 면 화면이 설치 단추와 켜기 스위치를 잠근다(누르면 422 `core_version_mismatch`) |
 | incompatible_required_version | null | `null` | 요구 코어 버전 미충족 시 필요한 버전 (호환되면 null) |
 | abilities | object | `{"can_install":true,"can_activate":true,"can_uninstall":t…` | 현재 사용자가 이 리소스에 수행 가능한 작업 불리언 맵 (can_update, can_delete 등 — 권한 맵 기반) |
 
@@ -192,7 +195,7 @@ HTTP/1.1 200
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`core.modules.read\|core.menus.read`)이 없는 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 
 <!-- @generated:end -->
 
@@ -297,7 +300,7 @@ _단건 응답: `data` 객체의 필드 (`data.module` 은 목록과 동일한 `
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`core.modules.activate`)이 없는 경우 |
 | 409 | Conflict | `force` 없이 호출했고 필요한 의존 확장이 미충족인 경우 (`error` 에 `warning`, `missing_modules`, `missing_plugins` 포함) |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 | 409 | Conflict | 같은 모듈에 다른 작업(설치·업데이트·활성화·비활성화·제거)이 진행 중인 경우 — `errors.operation_in_progress: true`, 메시지 `extensions.errors.operation_already_running` (7.1.5) |
 | 503 | Service Unavailable | 작업 잠금 저장소(캐시)를 쓸 수 없어 작업을 시작하지 않은 경우 — `errors.operation_lock_unavailable: true`, 메시지 `extensions.errors.operation_lock_unavailable`. 원본 오류(서버 경로 등)는 응답에 싣지 않는다 (7.1.5) |
 | 500 | Internal Server Error | 활성화 처리 중 예외 발생 (`module.activate_failed`) |
@@ -481,7 +484,7 @@ _단건 응답: `data` 는 비활성화된 모듈의 `ModuleResource` 객체 (�
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`core.modules.activate`)이 없는 경우 |
 | 409 | Conflict | `force` 없이 호출했고 이 모듈에 의존하는 활성 확장이 있는 경우 (`error` 에 `warning`, `dependent_templates`, `dependent_modules`, `dependent_plugins` 포함) |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 | 409 | Conflict | 같은 모듈에 다른 작업(설치·업데이트·활성화·비활성화·제거)이 진행 중인 경우 — `errors.operation_in_progress: true`, 메시지 `extensions.errors.operation_already_running` (7.1.5) |
 | 503 | Service Unavailable | 작업 잠금 저장소(캐시)를 쓸 수 없어 작업을 시작하지 않은 경우 — `errors.operation_lock_unavailable: true`, 메시지 `extensions.errors.operation_lock_unavailable`. 원본 오류(서버 경로 등)는 응답에 싣지 않는다 (7.1.5) |
 | 500 | Internal Server Error | 비활성화 처리 중 예외 발생 (`module.deactivate_failed`) |
@@ -614,7 +617,7 @@ HTTP/1.1 201
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`core.modules.install`)이 없는 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터 검증 실패, 또는 설치 파이프라인이 던진 검증 오류 (의존 확장 cascade 설치 실패·이미 설치됨 등 — `error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | 요청 파라미터 검증 실패, 또는 설치 파이프라인이 던진 검증 오류 (의존 확장 cascade 설치 실패·이미 설치됨 등 — `errors` 에 필드별 메시지) |
 | 409 | Conflict | 같은 모듈에 다른 작업(설치·업데이트·활성화·비활성화·제거)이 진행 중인 경우 — `errors.operation_in_progress: true`, 메시지 `extensions.errors.operation_already_running` (7.1.5) |
 | 503 | Service Unavailable | 작업 잠금 저장소(캐시)를 쓸 수 없어 작업을 시작하지 않은 경우 — `errors.operation_lock_unavailable: true`, 메시지 `extensions.errors.operation_lock_unavailable`. 원본 오류(서버 경로 등)는 응답에 싣지 않는다 (7.1.5) |
 | 500 | Internal Server Error | 설치 처리 중 예외 발생 (`modules.installation_failed`) |
@@ -911,15 +914,18 @@ _목록 응답: `data.data[]` 배열 항목의 필드._
 | name | string | `Hello 모듈` | 모듈 이름 (다국어 JSON) |
 | version | string | `0.1.1` | 모듈 버전 |
 | description | string | `학습용 최소 샘플 모듈 (Memo CRUD)` | 모듈 설명 (다국어 JSON) |
-| dependencies | array | `[]` | 의존하는 확장 맵 (manifest 파생 — {modules, plugins}) |
+| dependencies | object[] | `[{"identifier":"sirsoft-ecommerce","name":"이커머스","type":"module","required_version":">=1.4.0","is_met":true,…}]` | 의존하는 확장 목록 — manifest 의 `dependencies` 선언(`{modules, plugins}`)을 펼친 것. 원소 `identifier`·`name`·`type`(`module`\|`plugin`)·`required_version`·`installed_version`·`is_installed`·`is_active`·`is_met`·`status`. 의존이 없으면 빈 배열 |
 | integrations | array | `[]` | 함께 쓰면 연동되는(선택) 확장 목록 (manifest `integrations` 파생, 7.1.4) — 각 원소 `identifier`·`name`(현재 로케일)·`type`(module\|plugin\|template)·`is_installed`·`is_active`·`required_version`(버전 제약, 목록형·제약 없음은 `*`)·`installed_version`(미설치 null)·`is_met`(설치됨 && 제약 충족). 「버전 미달」 = `is_installed && !is_met`. 없어도 동작하므로 설치·활성화를 막지 않는다 |
+| public_api | object | `{"version":1,"namespaces":["Modules\\Sirsoft\\Board\\Cont…` | 다른 확장에 공개하는 PHP 표면 (manifest `public_api` 를 정규화한 값 — `version`·`namespaces` 등). 선언이 없으면 null. 상세 창 「공개 API」 칸이 읽는다 |
 | integrated_by | array | `[]` | 이 확장을 선택 연동으로 선언한 **켜진** 확장 목록 (7.1.4) — 각 원소 `type`(module\|plugin\|template)·`identifier`·`name`(현재 로케일 문자열). 비활성화·제거 확인 창이 「연동 중인 확장」으로 보인다. 설치되지 않은 행은 빈 배열 |
 | php_extensions | object | `{"required":[],"suggested":{"soap":"모바일 결제…"},"missing_required":[],"missing_suggested":["soap"]}` | 확장 composer.json 이 선언한 PHP 확장과 서버 로드 상태 (7.1.4) — `required`(require.ext-*, 없으면 설치·활성화 422 `php_extension_missing`)·`suggested`(suggest.ext-* → 사유)·`missing_required`·`missing_suggested`(서버에 없는 것). 활성 디렉토리 → `_pending` → `_bundled` 순으로 읽는다. 목록 카드·상세 창의 PHP 확장 배지가 읽는다 |
+| stuck_update | boolean | `false` | 업데이트가 도중에 멈춰 「업데이트 중」에 남아 있는지 (10분 경과·진행 프로세스 없음) |
 | status | string | `active` | 상태 (active: 활성화, inactive: 비활성화, installing: 설치 중, uninstalling: 제거 중, updating: 업데이트 중) |
 | assets | object | `{"js":"\/api\/modules\/assets\/sirsoft-ecommerce?file=dis…` | 프론트엔드 에셋 매니페스트 (manifest 파생 — js/css 진입점·로딩 전략) |
 | icon_url | string\|null | `/api/extensions/module/sirsoft-board/icon?v=1.2.0` | 확장 아이콘을 내려받는 공개 주소 (없으면 null — 화면은 유형 글리프로 대체). `?v=` 는 캐시 무효화용 버전 |
 | icon_source | string | `convention` | 아이콘을 어디서 얻었는지 (`manifest` 선언 · `convention` 관례 파일 · `none` 없음) |
 | update_available | boolean | `false` | 최신 버전 대비 업데이트 가능 여부 |
+| unfinished_update | null | `null` | 끝나지 않은 업데이트 — 이 서버에 업데이트 진행 기록이 남아 있으면 `{started_at, from_version, to_version}`, 없으면 null. 관리자 행이 「끝나지 않은 업데이트」 배지와 [다시 업데이트(강제)] 단추를 보일 때 쓴다 |
 | update_source | null | `null` | 업데이트 감지 출처 (github, bundled 등) |
 | integrity_status | string\|null | `null` | 패키지 서명 검증 결과 (7.2.0) — `verified`·`unsigned`·`unverifiable`·`bundled` 중 하나. 7.2.0 이전 설치처럼 기록이 없으면 null. 상세 창 「패키지 서명」 배지가 읽는다 ([검증 상태](../../extension/package-signing.md#검증-상태)) |
 | integrity_key_id | string\|null | `null` | 서명한 키의 key_id (`{label}:{16 hex}`, `verified` 일 때만. 그 밖에는 null) |
@@ -931,6 +937,7 @@ _목록 응답: `data.data[]` 배열 항목의 필드._
 | is_bundled | boolean | `false` | 코어에 선탑재된 번들 확장인지 여부 |
 | deactivated_reason | null | `null` | 비활성화 사유: manual(사용자 수동) \| incompatible_core(코어 버전 호환성) \| null(active) |
 | deactivated_at | null | `null` | deactivated 일시 |
+| core_compatible | boolean | `true` | 현재 manifest 의 코어 요구 버전(`g7_version`) 충족 여부 — 설치·활성화 가드(`CoreVersionChecker`)와 같은 판정. `false` 면 화면이 설치 단추와 켜기 스위치를 잠근다(누르면 422 `core_version_mismatch`) |
 | incompatible_required_version | null | `null` | 요구 코어 버전 미충족 시 필요한 버전 (호환되면 null) |
 | abilities | object | `{"can_install":true,"can_activate":true,"can_uninstall":t…` | 현재 사용자가 이 리소스에 수행 가능한 작업 불리언 맵 (can_update, can_delete 등 — 권한 맵 기반) |
 
@@ -1023,7 +1030,7 @@ HTTP/1.1 200
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`core.modules.read \| core.menus.read`)이 없는 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 
 <!-- @generated:end -->
 
@@ -1360,7 +1367,7 @@ Authorization: Bearer {YOUR_TOKEN}
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`core.modules.uninstall`)이 없는 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 | 409 | Conflict | 같은 모듈에 다른 작업(설치·업데이트·활성화·비활성화·제거)이 진행 중인 경우 — `errors.operation_in_progress: true`, 메시지 `extensions.errors.operation_already_running` (7.1.5) |
 | 503 | Service Unavailable | 작업 잠금 저장소(캐시)를 쓸 수 없어 작업을 시작하지 않은 경우 — `errors.operation_lock_unavailable: true`, 메시지 `extensions.errors.operation_lock_unavailable`. 원본 오류(서버 경로 등)는 응답에 싣지 않는다 (7.1.5) |
 | 500 | Internal Server Error | 제거 처리 중 예외 발생 (`module.uninstall_failed`) |
@@ -1402,13 +1409,18 @@ _목록 응답: `data.data[]` 배열 항목의 필드._
 | name | string | `Hello 모듈` | 모듈 이름 (다국어 JSON) |
 | version | string | `0.1.0` | 모듈 버전 |
 | description | string | `학습용 최소 샘플 모듈 (Memo CRUD)` | 모듈 설명 (다국어 JSON) |
-| dependencies | array | `[]` | 의존하는 확장 맵 (manifest 파생 — {modules, plugins}) |
+| dependencies | object[] | `[{"identifier":"sirsoft-ecommerce","name":"이커머스","type":"module","required_version":">=1.4.0","is_met":true,…}]` | 의존하는 확장 목록 — manifest 의 `dependencies` 선언(`{modules, plugins}`)을 펼친 것. 원소 `identifier`·`name`·`type`(`module`\|`plugin`)·`required_version`·`installed_version`·`is_installed`·`is_active`·`is_met`·`status`. 의존이 없으면 빈 배열 |
 | integrations | array | `[]` | 함께 쓰면 연동되는(선택) 확장 목록 (manifest `integrations` 파생, 7.1.4) — 각 원소 `identifier`·`name`(현재 로케일)·`type`(module\|plugin\|template)·`is_installed`·`is_active`·`required_version`(버전 제약, 목록형·제약 없음은 `*`)·`installed_version`(미설치 null)·`is_met`(설치됨 && 제약 충족). 「버전 미달」 = `is_installed && !is_met`. 없어도 동작하므로 설치·활성화를 막지 않는다 |
+| public_api | null | `null` | 다른 확장에 공개하는 PHP 표면 (manifest `public_api` 를 정규화한 값 — `version`·`namespaces` 등). 선언이 없으면 null. 상세 창 「공개 API」 칸이 읽는다 |
 | integrated_by | array | `[]` | 이 확장을 선택 연동으로 선언한 **켜진** 확장 목록 (7.1.4) — 각 원소 `type`(module\|plugin\|template)·`identifier`·`name`(현재 로케일 문자열). 비활성화·제거 확인 창이 「연동 중인 확장」으로 보인다. 설치되지 않은 행은 빈 배열 |
 | php_extensions | object | `{"required":[],"suggested":{"soap":"모바일 결제…"},"missing_required":[],"missing_suggested":["soap"]}` | 확장 composer.json 이 선언한 PHP 확장과 서버 로드 상태 (7.1.4) — `required`(require.ext-*, 없으면 설치·활성화 422 `php_extension_missing`)·`suggested`(suggest.ext-* → 사유)·`missing_required`·`missing_suggested`(서버에 없는 것). 활성 디렉토리 → `_pending` → `_bundled` 순으로 읽는다. 목록 카드·상세 창의 PHP 확장 배지가 읽는다 |
+| stuck_update | boolean | `false` | 업데이트가 도중에 멈춰 「업데이트 중」에 남아 있는지 (10분 경과·진행 프로세스 없음) |
 | status | string | `uninstalled` | 상태 (active: 활성화, inactive: 비활성화, installing: 설치 중, uninstalling: 제거 중, updating: 업데이트 중) |
+| icon_url | string | `/api/extensions/module/gnuboard7-hell…` | 확장 아이콘을 내려받는 공개 주소 (없으면 null — 화면은 유형 글리프로 대체) |
+| icon_source | string | `convention` | 아이콘을 어디서 얻었는지 ('manifest' 선언 · 'convention' 관례 파일 · 'target' 대상 확장 · 'core' 코어 · 'none' 없음) |
 | assets | null | `null` | 프론트엔드 에셋 매니페스트 (manifest 파생 — js/css 진입점·로딩 전략) |
 | update_available | boolean | `false` | 최신 버전 대비 업데이트 가능 여부 |
+| unfinished_update | null | `null` | 끝나지 않은 업데이트 — 이 서버에 업데이트 진행 기록이 남아 있으면 `{started_at, from_version, to_version}`, 없으면 null. 관리자 행이 「끝나지 않은 업데이트」 배지와 [다시 업데이트(강제)] 단추를 보일 때 쓴다 |
 | update_source | null | `null` | 업데이트 감지 출처 (github, bundled 등) |
 | integrity_status | string\|null | `null` | 패키지 서명 검증 결과 (7.2.0) — `verified`·`unsigned`·`unverifiable`·`bundled` 중 하나. 7.2.0 이전 설치처럼 기록이 없으면 null. 상세 창 「패키지 서명」 배지가 읽는다 ([검증 상태](../../extension/package-signing.md#검증-상태)) |
 | integrity_key_id | string\|null | `null` | 서명한 키의 key_id (`{label}:{16 hex}`, `verified` 일 때만. 그 밖에는 null) |
@@ -1420,6 +1432,7 @@ _목록 응답: `data.data[]` 배열 항목의 필드._
 | is_bundled | boolean | `true` | 코어에 선탑재된 번들 확장인지 여부 |
 | deactivated_reason | null | `null` | 비활성화 사유: manual(사용자 수동) \| incompatible_core(코어 버전 호환성) \| null(active) |
 | deactivated_at | null | `null` | deactivated 일시 |
+| core_compatible | boolean | `true` | 현재 manifest 의 코어 요구 버전(`g7_version`) 충족 여부 — 설치·활성화 가드(`CoreVersionChecker`)와 같은 판정. `false` 면 화면이 설치 단추와 켜기 스위치를 잠근다(누르면 422 `core_version_mismatch`) |
 | incompatible_required_version | null | `null` | 요구 코어 버전 미충족 시 필요한 버전 (호환되면 null) |
 | abilities | object | `{"can_install":true,"can_activate":true,"can_uninstall":t…` | 현재 사용자가 이 리소스에 수행 가능한 작업 불리언 맵 (can_update, can_delete 등 — 권한 맵 기반) |
 
@@ -1456,7 +1469,7 @@ HTTP/1.1 200
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`core.modules.read`)이 없는 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 
 <!-- @generated:end -->
 
@@ -1517,7 +1530,7 @@ HTTP/1.1 200
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`core.modules.read`)이 없는 경우 |
 | 404 | Not Found | path 파라미터에 해당하는 리소스가 없는 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 
 <!-- @generated:end -->
 
@@ -1593,7 +1606,7 @@ HTTP/1.1 200
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`core.modules.read`)이 없는 경우 |
 | 404 | Not Found | path 파라미터에 해당하는 리소스가 없는 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 
 <!-- @generated:end -->
 
@@ -1654,7 +1667,7 @@ HTTP/1.1 200
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`core.modules.read`)이 없는 경우 |
 | 404 | Not Found | path 파라미터에 해당하는 리소스가 없는 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 
 <!-- @generated:end -->
 
@@ -1851,7 +1864,7 @@ _단건 응답: `data` 객체의 필드._
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`core.modules.read`)이 없는 경우 |
 | 404 | Not Found | 해당 식별자의 모듈이 활성/_pending/_bundled 어디에도 없는 경우 (`module.not_found`) |
-| 422 | Unprocessable Entity | 수정 레이아웃 확인 실패 (`modules.check_modified_layouts_failed` — `error.errors.module_name`) |
+| 422 | Unprocessable Entity | 수정 레이아웃 확인 실패 (`modules.check_modified_layouts_failed` — `errors.module_name`) |
 | 500 | Internal Server Error | 확인 처리 중 예외 발생 |
 
 <!-- @generated:end -->
@@ -2129,7 +2142,7 @@ _단건 응답: `data` 객체의 필드._
 | rebuild_search_index | body | boolean | 아니오 | — | 업데이트 후 색인이 누락된 검색 인덱스를 재생성할지 여부 (기본 false). 재생성 중에는 대상 인덱스가 잠기거나 재색인되므로 운영 중인 사이트에서는 접속이 적은 시간에 별도로 수행하는 것을 권장 |
 | layout_source | body | string | 아니오 | `auto`, `json` | 레이아웃 설치 소스 — 이 요청 동안만 적용 (auto: `.g7.html` 우선, json: 짝 `.json` 이 있으면 원본 JSON 으로 등록 — 문제 해결용). 생략하면 설정 `LAYOUT_INSTALL_SOURCE` 를 따른다 |
 | source | body | string | 아니오 | `auto`, `bundled`, `github` | 업데이트 소스 (7.2.1) — 터미널 `--source` 와 같다. auto(기본·지금 동작): 업데이트 확인이 고른 곳, bundled: `_bundled` 만(GitHub 우회), github: GitHub 만(번들 폴백 없음) |
-| zip_file | body | string | 아니오 | 영문·숫자·`.-_` 로 된 `*.zip` 이름 | 수동 ZIP (7.2.1) — 터미널 `--zip` 과 같은 효과(번들·GitHub 비교를 건너뛰고 ZIP 의 manifest 판으로 업데이트). 경로는 받지 않는다: 운영자가 FTP 로 `storage/app/extension_pending`(환경변수 `G7_EXTENSION_UPDATE_PENDING_PATH`)에 올린 파일 이름만 고른다(목록은 `GET …/update-sources/manual-zip`). 폴더에 없거나 폴더 밖을 가리키면 422 `errors.zip_file` |
+| zip_file | body | string | 아니오 | 영문·숫자·`.-_` 로 된 `*.zip` 이름 · max 255 | 수동 ZIP (7.2.1) — 터미널 `--zip` 과 같은 효과(번들·GitHub 비교를 건너뛰고 ZIP 의 manifest 판으로 업데이트). 경로는 받지 않는다: 운영자가 FTP 로 `storage/app/extension_pending`(환경변수 `G7_EXTENSION_UPDATE_PENDING_PATH`)에 올린 파일 이름만 고른다(목록은 `GET …/update-sources/manual-zip`). 폴더에 없거나 폴더 밖을 가리키면 422 `errors.zip_file` |
 | allow_unsigned | body | boolean | 아니오 | — | 미서명·검증 불가 패키지를 확인하고 계속 (7.2.0). 409 `package_unsigned` 경고 창의 「미서명으로 계속」이 같은 요청을 `1` 로 다시 보낸다. 「미서명 패키지 차단」이 켜져 있으면 무시 |
 | integrity_aware | body | boolean | 아니오 | — | 패키지 서명 확인을 아는 관리자 화면의 표식 (7.2.0). 7.2.0 관리자 화면은 늘 `1` 을 보낸다. 이 칸이 없는 요청은 「미서명으로 계속」을 보여 줄 수 없는 옛 관리자 화면(7.1.x 템플릿을 복사해 쓰는 화면)으로 보고, 미서명·검증 불가 패키지를 확인 없이 진행한다(서버 경고 로그, 설치 행 `integrity_status=unsigned`). 「미서명 패키지 차단」·서명 불일치·신뢰하지 않는 키는 이 칸과 관계없이 거절한다 |
 | pending_token | body | string | 아니오 | 영숫자 40자 | 업데이트 미리보기가 GitHub 에서 내려받은 새 판을 다시 쓰는 토큰 (`…/update/preview` 응답의 `pending_token`, 1시간 유효). 미리보기로 본 파일을 그대로 적용한다 |
@@ -2239,7 +2252,7 @@ _단건 응답: `data` 는 업데이트된 모듈의 `ModuleResource` 객체 (�
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`core.modules.install`)이 없는 경우 |
 | 404 | Not Found | 해당 식별자의 모듈을 찾을 수 없는 경우 (`module.not_found`) |
-| 422 | Unprocessable Entity | 요청 파라미터 검증 실패, 또는 업데이트 실패 (업데이트 소스 없음·다운그레이드 차단·코어 버전 비호환 — `error.errors.module_name` 에 사유) |
+| 422 | Unprocessable Entity | 요청 파라미터 검증 실패, 또는 업데이트 실패 (업데이트 소스 없음·다운그레이드 차단·코어 버전 비호환 — `errors.module_name` 에 사유) |
 | 409 | Conflict | 같은 모듈의 업데이트가 이미 진행 중인 경우 — 관리자 화면·Artisan 커맨드 공통 (`extensions.errors.update_already_running`) · 7.1.5 부터 `errors.operation_in_progress: true` 를 싣고, 같은 확장의 설치·활성화·비활성화·제거가 진행 중이어도 같은 응답이다 |
 | 409 | Conflict | 미서명·검증 불가 패키지 (7.2.0) — `errors.package_unsigned: true` 와 `errors.integrity`. `errors.integrity.can_continue` 가 true 면 같은 요청을 `allow_unsigned=1` 로 다시 보내 계속하고, 「미서명 패키지 차단」이 켜져 있으면 false. 서명 자산이 없는 릴리스는 ZIP 을 받기 전에 이 응답을 낸다 ([오류 응답](../../extension/package-signing.md#오류-응답)) |
 | 422 | Unprocessable Entity | 서명 불일치(`errors.package_signature_invalid: true`)·신뢰하지 않는 키(`errors.package_signer_untrusted: true`) — `errors.integrity.reason` 에 사유, 확인으로도 계속할 수 없다 (7.2.0) |
@@ -2265,8 +2278,18 @@ _단건 응답: `data` 는 업데이트된 모듈의 `ModuleResource` 객체 (�
 | --- | --- | --- | --- | --- | --- |
 | moduleName | path | string | 예 | — | 모듈 식별자 |
 | layout_strategy | body | string | 아니오 | `keep`, `overwrite` | 판정에 쓸 처리 방식 (기본 `keep` — 창이 기본으로 보여 주는 값) |
+| vendor_mode | body | string | 아니오 | `auto`, `composer`, `bundled` | 벤더 설치 모드 (auto/composer/bundled) |
+| force | body | boolean | 아니오 | — | 강제 실행 여부 (안전 확인/선행 검사 우회) |
+| rebuild_search_index | body | boolean | 아니오 | — | 업데이트 후 검색 인덱스 재생성 여부 (실행 요청용). 업데이트 실행 요청과 같은 FormRequest 로 받지만 미리보기는 이 값을 쓰지 않는다 |
 | decisions | body | object | 아니오 | 값 `take-theirs`·`keep-ours` | 화면별 결정 |
+| source | body | string | 아니오 | `auto`, `bundled`, `github` | 업데이트 소스 `auto`·`bundled`·`github` (실행 요청용). 업데이트 실행 요청과 같은 FormRequest 로 받지만 미리보기는 이 값을 쓰지 않는다 — 미리보기는 업데이트 확인이 고른 소스로 판정한다 |
+| zip_file | body | string | 아니오 | max 255 | 수동 ZIP 파일 이름 (실행 요청용). 업데이트 실행 요청과 같은 FormRequest 로 받지만 미리보기는 이 값을 쓰지 않는다 |
+| pending_token | body | string | 아니오 | — | 미리보기가 내려받은 새 판을 재사용하는 토큰 (실행 요청용). 업데이트 실행 요청과 같은 FormRequest 로 받지만 미리보기는 이 값을 쓰지 않는다 — 토큰은 이 응답의 `pending_token` 으로 발급된다 |
 | layout_source | body | string | 아니오 | `auto`, `json` | 레이아웃 설치 소스 |
+| allow_unsigned | body | boolean | 아니오 | — | 미서명 패키지를 확인하고 계속 (실행 요청용). 업데이트 실행 요청과 같은 FormRequest 로 받지만 미리보기는 이 값을 쓰지 않는다 |
+| integrity_aware | body | boolean | 아니오 | — | 패키지 서명 확인을 아는 관리자 화면의 표식 (실행 요청용). 업데이트 실행 요청과 같은 FormRequest 로 받지만 미리보기는 이 값을 쓰지 않는다 |
+
+> 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`core.module.perform_update_validation_rules`).
 
 **요청 예시**
 
@@ -2278,7 +2301,15 @@ Authorization: Bearer {YOUR_TOKEN}
 Content-Type: application/json
 
 {
-    "layout_strategy": "keep"
+    "layout_strategy": "keep",
+    "allow_unsigned": true,
+    "force": true,
+    "integrity_aware": true,
+    "pending_token": "{YOUR_TOKEN}",
+    "rebuild_search_index": true,
+    "source": "auto",
+    "vendor_mode": "auto",
+    "zip_file": "예시값"
 }
 ```
 
@@ -2382,13 +2413,13 @@ ETag: "9f2c…"
 | 상태코드 | 의미 | 발생 조건 |
 | --- | --- | --- |
 | 404 | Not Found | path 파라미터에 해당하는 리소스가 없는 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 
 <!-- @generated:end -->
 
 
 
-**설명** <!-- TODO: 이 엔드포인트의 용도·주의사항·예시 시나리오를 작성하세요 -->
+**설명** 모듈의 개별 프론트엔드 에셋 파일을 서빙하는 공개 엔드포인트의 **확장자 없는 형태**입니다. 파일 경로를 경로 세그먼트 대신 `?file=` 쿼리로 받으며(`DualExtensionRoute::dualAsset`), 컨트롤러·검증·캐시 동작은 `GET /api/modules/assets/{identifier}/{path}` 와 같습니다. 웹서버가 `.js`·`.css` 같은 확장자 요청을 정적 파일 블록에서 가로채는 환경에서 설정 `general.asset_url_mode=extensionless` 로 두면 서버·프론트가 이 형태의 URL 을 만듭니다(`AssetUrl`). 쿼리 값은 RFC 3986 규칙으로 읽어 세그먼트 형태와 같은 파일을 엽니다.
 
 
 ### GET /api/modules/assets/{identifier}/{path}
@@ -2586,7 +2617,7 @@ ETag: "9f2c…"
 
 
 
-**설명** <!-- TODO: 이 엔드포인트의 용도·주의사항·예시 시나리오를 작성하세요 -->
+**설명** 활성 모듈 CSS 병합 번들(`GET /api/modules/bundle.css`)의 **확장자 없는 형태**입니다. 같은 컨트롤러(`serveBundleCss`)로 들어가 응답·캐시·503 판정이 같고, 인증이 필요하지 않습니다. 웹서버가 `.css` 요청을 정적 파일 블록에서 가로채는 환경에서 설정 `general.asset_url_mode=extensionless` 로 두면 프론트가 이 URL 로 번들을 로드합니다.
 
 
 ### GET /api/modules/bundle/js
@@ -2644,7 +2675,7 @@ ETag: "9f2c…"
 
 
 
-**설명** <!-- TODO: 이 엔드포인트의 용도·주의사항·예시 시나리오를 작성하세요 -->
+**설명** 활성 모듈 IIFE JS 병합 번들(`GET /api/modules/bundle.js`)의 **확장자 없는 형태**입니다. 같은 컨트롤러(`serveBundleJs`)로 들어가 응답·캐시·503 판정이 같고, 인증이 필요하지 않습니다. 웹서버가 `.js` 요청을 정적 파일 블록에서 가로채는 환경에서 설정 `general.asset_url_mode=extensionless` 로 두면 `G7Config.bundleUrls` 가 이 URL 을 가리킵니다.
 
 
 ### GET /api/modules/{identifier}/components
@@ -2668,8 +2699,6 @@ Accept: application/json
 ```
 
 **응답 필드** (`data` 내부)
-
-
 
 _`data` 는 모듈 의 `components.json` 내용을 그대로 담은 **컴포넌트 맵**이다 (고정 필드 집합이 아니라 컴포넌트명 → 정의 매핑)._
 
@@ -2732,8 +2761,6 @@ Accept: application/json
 
 **응답 필드** (`data` 내부)
 
-
-
 _이 엔드포인트는 표준 `success/message/data` 봉투를 사용하지 않습니다 — 모듈의 `components.json` 파일 내용을 최상위 JSON 으로 그대로 반환합니다 (1시간 캐시). 파일 미생성(구버전 모듈) 시 빈 객체로 폴백._
 
 | 필드 | 타입 | 실측 예시값 | 용도/설명 |
@@ -2774,7 +2801,7 @@ HTTP/1.1 200
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`core.modules.read \| core.menus.read`)이 없는 경우 |
 | 404 | Not Found | path 파라미터에 해당하는 리소스가 없는 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 | 429 | Too Many Requests | 공개 lane 속도 제한 초과 — 비로그인은 IP, 로그인은 사용자 단위로 분당 `auth.throttle.public`(기본 600회, `.env` `THROTTLE_PUBLIC`) · 접두사 `public_ext`. `Retry-After` 헤더 동봉 (KVE-2026-2336) |
 
 <!-- @generated:end -->
@@ -2868,7 +2895,7 @@ HTTP/1.1 200
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`core.modules.read \| core.menus.read`)이 없는 경우 |
 | 404 | Not Found | path 파라미터에 해당하는 리소스가 없는 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 | 429 | Too Many Requests | 공개 lane 속도 제한 초과 — 비로그인은 IP, 로그인은 사용자 단위로 분당 `auth.throttle.public`(기본 600회, `.env` `THROTTLE_PUBLIC`) · 접두사 `public_ext`. `Retry-After` 헤더 동봉 (KVE-2026-2336) |
 
 <!-- @generated:end -->

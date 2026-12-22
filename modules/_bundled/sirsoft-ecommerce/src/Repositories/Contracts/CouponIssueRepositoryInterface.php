@@ -199,4 +199,40 @@ interface CouponIssueRepositoryInterface
      * @return int 갱신된 행 수
      */
     public function updateColumnsQuietlyByOrderId(int $orderId, array $values): int;
+
+    /**
+     * 자동 적용 발급 행에 주문을 잇습니다.
+     *
+     * @param  array<int, int>  $issueIds  발급 ID
+     * @param  int  $orderId  주문 ID
+     * @return int 바뀐 행 수
+     */
+    public function assignOrder(array $issueIds, int $orderId): int;
+
+    /**
+     * 회원이 쿠폰별로 사용을 마친 건수를 한 번에 조회합니다.
+     *
+     * @param  int  $userId  회원 ID
+     * @param  array<int, int>  $couponIds  쿠폰 ID
+     * @return array<int, int> 쿠폰 ID → 건수 (사용이 없는 쿠폰은 빠진다)
+     */
+    public function getUserUsedCountsByCoupon(int $userId, array $couponIds): array;
+
+    /**
+     * 기간 안에 발급된 쿠폰 수를 셉니다 (쿠폰 조회 권한 범위 안, 회수·취소된 발급은 뺀다).
+     *
+     * @param  \DateTimeInterface  $from  시작 시각 (포함, UTC)
+     * @param  \DateTimeInterface  $to  끝 시각 (제외, UTC)
+     * @return int 발급 수
+     */
+    public function countIssuedBetween(\DateTimeInterface $from, \DateTimeInterface $to): int;
+
+    /**
+     * 기간 안에 사용된 쿠폰 수를 셉니다 (쿠폰 조회 권한 범위 안, 주문 취소로 되돌린 사용은 뺀다).
+     *
+     * @param  \DateTimeInterface  $from  시작 시각 (포함, UTC)
+     * @param  \DateTimeInterface  $to  끝 시각 (제외, UTC)
+     * @return int 사용 수
+     */
+    public function countUsedBetween(\DateTimeInterface $from, \DateTimeInterface $to): int;
 }

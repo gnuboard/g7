@@ -108,7 +108,14 @@ Set-Cookie: g7_vid=3f2a...; Path=/; Max-Age=34128000; HttpOnly; SameSite=Lax
 
 방문자 쿠키는 **서버가** 심습니다. 브라우저에서 `document.cookie` 로 쓰면 동의 관리
 플러그인의 쿠키 차단기가 조용히 버리기 때문입니다. 익명 모드에서는 쿠키를 심지 않습니다.
-<!-- @generated:end:api.public.analytics.collect -->
+
+**에러 응답**
+
+| 상태코드 | 의미 | 발생 조건 |
+| --- | --- | --- |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
+
+<!-- @generated:end -->
 
 ---
 
@@ -174,12 +181,23 @@ Set-Cookie: g7_vid=3f2a...; Path=/; Max-Age=34128000; HttpOnly; SameSite=Lax
 
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
-| preset | query | string | 아니오 | today, yesterday, 7d, 30d, 90d, this_month, last_month, this_year, 12m, all | 기간 프리셋. 기본 `7d`. `12m` 은 11개월 전 1일 ~ 오늘, `all` 은 일 집계 첫날 ~ 오늘(집계가 없으면 오늘 하루) |
+| preset | query | string | 아니오 | `today`, `yesterday`, `7d`, `30d`, `90d`, `this_month`, `last_month`, `this_year`, `12m`, `all` | 기간 프리셋. 기본 `7d`. `12m` 은 11개월 전 1일 ~ 오늘, `all` 은 일 집계 첫날 ~ 오늘(집계가 없으면 오늘 하루) |
 | from | query | date | 아니오 | Y-m-d | 조회 시작일. 주면 `preset` 보다 우선한다 (주소를 공유했을 때 보던 화면이 그대로 열려야 하므로) |
 | to | query | date | 아니오 | Y-m-d, `from` 이후 | 조회 종료일. `from` 만 주면 그 하루 |
-| unit | query | string | 아니오 | auto, hour, day, week, month, year | 시계열 단위. 기본 `auto` (구간 길이로 고름) |
+| unit | query | string | 아니오 | `auto`, `hour`, `day`, `week`, `month`, `year` | 시계열 단위. 기본 `auto` (구간 길이로 고름) |
 | exclude[] | query | array | 아니오 | admin, member | 합산에서 뺄 방문자 유형. 화면의 「관리자 제외」·「회원 제외」 토글 |
+| format | query | string | 아니오 | `json`, `csv` | 공통 기간 규칙(`PeriodRequest`)이 받는 값이지만 이 엔드포인트는 CSV 를 내지 않고 늘 JSON 으로 답한다. `json`·`csv` 밖의 값은 422 |
 
+> 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`core.analytics.period_validation_rules`).
+
+**요청 예시**
+
+```http
+GET /api/admin/analytics/overview?preset=today&from=2026-01-01&to=2026-01-01&unit=auto&exclude=%EC%98%88%EC%8B%9C%EA%B0%92&format=json HTTP/1.1
+Host: api.example.com
+Accept: application/json
+Authorization: Bearer {YOUR_TOKEN}
+```
 
 **응답 필드** (`data` 내부)
 
@@ -204,7 +222,176 @@ Set-Cookie: g7_vid=3f2a...; Path=/; Max-Age=34128000; HttpOnly; SameSite=Lax
 | freshness | object | [집계 신선도](#집계-신선도--화면-열-때-집계와-datafreshness) |
 
 > 화면 첫 장이 한 번에 받아 가는 응답입니다 — 이걸 여섯 번 나눠 부르면 첫 화면에서 요청이 여섯 번 나갑니다.
-<!-- @generated:end:api.admin.analytics.overview -->
+
+**응답 예시**
+
+<!-- @probed -->
+
+```http
+HTTP/1.1 200
+```
+
+```json
+{
+    "success": true,
+    "message": "방문자 통계 개요를 불러왔습니다.",
+    "data": {
+        "kpi": {
+            "today": 4,
+            "yesterday": 3,
+            "max": {
+                "value": 14,
+                "date": "2026-12-17"
+            },
+            "total": 35,
+            "change_pct": 33.3
+        },
+        "series": {
+            "unit": "day",
+            "unit_downgraded": false,
+            "points": [
+                {
+                    "ts": "2026-12-15",
+                    "visits": 0,
+                    "visitors": 0,
+                    "pageviews": 0,
+                    "bounces": 0,
+                    "...": "(7개 키 생략, 총 12개)"
+                },
+                {
+                    "ts": "2026-12-16",
+                    "visits": 0,
+                    "visitors": 0,
+                    "pageviews": 0,
+                    "bounces": 0,
+                    "...": "(7개 키 생략, 총 12개)"
+                },
+                {
+                    "ts": "2026-12-17",
+                    "visits": 25,
+                    "visitors": 14,
+                    "pageviews": 200,
+                    "bounces": 13,
+                    "...": "(7개 키 생략, 총 12개)"
+                },
+                {
+                    "ts": "2026-12-18",
+                    "visits": 35,
+                    "visitors": 10,
+                    "pageviews": 108,
+                    "bounces": 21,
+                    "...": "(7개 키 생략, 총 12개)"
+                },
+                {
+                    "ts": "2026-12-19",
+                    "visits": 7,
+                    "visitors": 4,
+                    "pageviews": 59,
+                    "bounces": 3,
+                    "...": "(7개 키 생략, 총 12개)"
+                },
+                "... (총 7건 중 5건 표시)"
+            ]
+        },
+        "top": {
+            "pages": [
+                {
+                    "label": "example.com/",
+                    "label_display": "/",
+                    "visits": 18,
+                    "hits": 64,
+                    "entries": 0,
+                    "...": "(5개 키 생략, 총 10개)"
+                },
+                {
+                    "label": "example.com/shop/label/955-new",
+                    "label_display": "/shop/label/955-new",
+                    "visits": 11,
+                    "hits": 35,
+                    "entries": 0,
+                    "...": "(5개 키 생략, 총 10개)"
+                },
+                {
+                    "label": "example.com/shop/products",
+                    "label_display": "/shop/products",
+                    "visits": 9,
+                    "hits": 18,
+                    "entries": 0,
+                    "...": "(5개 키 생략, 총 10개)"
+                },
+                {
+                    "label": "127.0.0.1:8099/",
+                    "label_display": "127.0.0.1:8099/",
+                    "visits": 7,
+                    "hits": 11,
+                    "entries": 0,
+                    "...": "(5개 키 생략, 총 10개)"
+                },
+                {
+                    "label": "example.com/shop/time-sales",
+                    "label_display": "/shop/time-sales",
+                    "visits": 6,
+                    "hits": 14,
+                    "entries": 0,
+                    "...": "(5개 키 생략, 총 10개)"
+                }
+            ],
+            "referrers": [
+                {
+                    "label": "127.0.0.1",
+                    "label_display": "127.0.0.1",
+                    "visits": 10,
+                    "hits": 9,
+                    "entries": 0,
+                    "...": "(5개 키 생략, 총 10개)"
+                },
+                {
+                    "label": "l.meta.ai",
+                    "label_display": "l.meta.ai",
+                    "visits": 4,
+                    "hits": 33,
+                    "entries": 0,
+                    "...": "(5개 키 생략, 총 10개)"
+                }
+            ],
+            "countries": [
+                {
+                    "label": "KR",
+                    "label_display": "한국",
+                    "visits": 36,
+                    "hits": 335,
+                    "entries": 0,
+                    "...": "(5개 키 생략, 총 10개)"
+                },
+                {
+                    "label": "US",
+                    "label_display": "미국",
+                    "visits": 3,
+                    "hits": 24,
+                    "entries": 0,
+                    "...": "(5개 키 생략, 총 10개)"
+                }
+            ]
+        },
+        "realtime": {
+            "count": 0,
+            "window_minutes": 5,
+            "visitors": []
+        },
+        "meta": {
+            "from": "2026-12-15",
+            "to": "2026-12-21",
+            "mode": "full",
+            "consent_source": "provider",
+            "consent_selection": "auto",
+            "...": "(5개 키 생략, 총 10개)"
+        },
+        "...": "(1개 키 생략, 총 6개)"
+    }
+}
+```
+
+<!-- @generated:end -->
 
 ---
 
@@ -241,7 +428,7 @@ avg_time_seconds, pages_per_visit, new_visitors, returning_visitors, partial` �
 `1`, 아니면 `0` 입니다(시간·일 칸은 늘 `0`). 화면의 그래프를 운영자가 스프레드시트에서
 자기 방식대로 다시 그릴 수 있어야 하기 때문입니다. BOM·CRLF 규약은 목록 내려받기와 같고
 파일명은 `analytics-series-{from}_{to}.csv` 입니다.
-<!-- @generated:end:api.admin.analytics.series -->
+<!-- @generated:end -->
 
 ---
 
@@ -316,7 +503,7 @@ pages_per_visit`) 뒤에 **그 리포트의 부가 열**이 붙습니다. 내부
 없는 리포트 이름은 **404** 입니다. `ext:` 이름은 지금 등록된 것이거나 집계 행이 남아 있는
 것만 받습니다 — 확장을 끄거나 데이터를 남기고 지워도 쌓인 집계는 원값 라벨로 읽히고, 등록도
 집계도 없는 이름은 404 입니다.
-<!-- @generated:end:api.admin.analytics.reports.show -->
+<!-- @generated:end -->
 
 ---
 
@@ -331,10 +518,25 @@ pages_per_visit`) 뒤에 **그 리포트의 부가 열**이 붙습니다. 내부
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
 | report | path | string | 예 | 리포트 이름 또는 별칭 | [상위 목록](#get-apiadminanalyticsreportsreport)과 같은 이름 규약 |
+| preset | query | string | 아니오 | `today`, `yesterday`, `7d`, `30d`, `90d`, `this_month`, `last_month`, `this_year`, `12m`, `all` | 기간 프리셋. 기본 `7d`. `from` 을 주면 `from` 이 우선한다 — 값 뜻은 [개요](#get-apiadminanalyticsoverview)의 `preset` 행과 같다 |
+| from | query | date | 아니오 | — | 조회 시작 값 (기간/범위 하한) |
+| to | query | date | 아니오 | — | 조회 종료 값 (기간/범위 상한) |
 | label | query | string | 예 | 최대 512자 | 목록 행의 **저장 라벨**(`data[].label`) — 화면용 `label_display` 가 아니다 |
 | preset · from · to | query | — | 아니오 | 기간 규약 | 목록과 같다 |
-| unit | query | string | 아니오 | auto, hour, day, week, month, year | 기본 `auto` — 92일까지 `day`, 730일까지 `week`, 그 뒤 `month`. `hour` 는 차원 집계가 일 단위뿐이라 `day` 로 낮춘다 |
+| format | query | string | 아니오 | `json`, `csv` | 공통 기간 규칙(`PeriodRequest`)이 받는 값이지만 이 엔드포인트는 CSV 를 내지 않고 늘 JSON 으로 답한다. `json`·`csv` 밖의 값은 422 |
+| unit | query | string | 아니오 | `auto`, `hour`, `day`, `week`, `month`, `year` | 기본 `auto` — 92일까지 `day`, 730일까지 `week`, 그 뒤 `month`. `hour` 는 차원 집계가 일 단위뿐이라 `day` 로 낮춘다 |
 | exclude[] | query | array | 아니오 | admin, member | 목록과 같다 — 봇 리포트는 목록처럼 제외 토글을 적용하지 않고 봇 유형 행만 읽는다(통계 화면에서 켠 토글이 봇 화면으로 따라와도 추이가 비지 않게) |
+
+> 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`core.analytics.row_series_validation_rules`).
+
+**요청 예시**
+
+```http
+GET /api/admin/analytics/reports/{report}/series?preset=today&from=2026-01-01&to=2026-01-01&unit=auto&exclude=%EC%98%88%EC%8B%9C%EA%B0%92&format=json&label=%EC%98%88%EC%8B%9C%EA%B0%92 HTTP/1.1
+Host: api.example.com
+Accept: application/json
+Authorization: Bearer {YOUR_TOKEN}
+```
 
 **응답 필드** (`data` 내부)
 
@@ -349,7 +551,48 @@ pages_per_visit`) 뒤에 **그 리포트의 부가 열**이 붙습니다. 내부
 | freshness | object | [집계 신선도](#집계-신선도--화면-열-때-집계와-datafreshness) |
 
 없는 리포트 이름은 **404**, `label` 이 없으면 **422** 입니다.
-<!-- @generated:end:api.admin.analytics.reports.series -->
+
+**응답 예시**
+
+```http
+HTTP/1.1 200
+```
+
+```json
+{
+    "success": true,
+    "message": "추이를 불러왔습니다.",
+    "data": {
+        "report": "country",
+        "label": "KR",
+        "label_display": "대한민국",
+        "from": "2026-12-15",
+        "to": "2026-12-21",
+        "unit": "day",
+        "unit_downgraded": false,
+        "points": [
+            {
+                "ts": "2026-12-15",
+                "visits": 3,
+                "hits": 5,
+                "bounces": 1,
+                "total_time_seconds": 240,
+                "bounce_rate": 33.3,
+                "avg_time": 80
+            }
+        ],
+        "freshness": {
+            "last_run_at": "2026-12-21 14:46:30",
+            "last_run_trigger": "on_view",
+            "is_today": true,
+            "lag_minutes": 0,
+            "stale": false
+        }
+    }
+}
+```
+
+<!-- @generated:end -->
 
 ---
 
@@ -366,6 +609,20 @@ pages_per_visit`) 뒤에 **그 리포트의 부가 열**이 붙습니다. 내부
 | report | path | string | 예 | `site_search` | 검색어 리포트만 받는다 — 검색 탭(`search_tab`)을 비롯한 다른 리포트는 **422** |
 | labels[] | query | array | 예 | 1~50개, 각 최대 512자 | 삭제 범위에 들 **저장 라벨** 목록 |
 | from · to | query | string | 아니오 | `Y-m-d` | 생략하면 전 기간 |
+| from | query | date | 아니오 | — | 조회 시작 값 (기간/범위 하한) |
+| to | query | date | 아니오 | — | 조회 종료 값 (기간/범위 상한) |
+| also_block | query | boolean | 아니오 | — | 삭제(`DELETE …/labels`)와 같은 요청 규칙을 써서 받지만 건수 조회에는 쓰지 않는다 — 삭제 때 지운 단어를 노출 금지어(`analytics.search_blocked_words`)에도 넣을지 |
+
+> 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`core.analytics.report_label_delete_validation_rules`).
+
+**요청 예시**
+
+```http
+GET /api/admin/analytics/reports/{report}/labels/count?labels=%EC%98%88%EC%8B%9C%EA%B0%92&from=2026-01-01&to=2026-01-01&also_block=1 HTTP/1.1
+Host: api.example.com
+Accept: application/json
+Authorization: Bearer {YOUR_TOKEN}
+```
 
 **응답 필드** (`data` 내부)
 
@@ -378,7 +635,26 @@ pages_per_visit`) 뒤에 **그 리포트의 부가 열**이 붙습니다. 내부
 삭제 확인 창이 「무엇을 얼마나 지우는가」를 보이는 데 쓰는 읽기 전용 경로입니다. 아무것도
 지우지 않으므로 조회 권한으로 엽니다 — 되돌릴 수 없는 삭제에서 운영자가 범위를 눈으로
 확인하지 못하면 확인 창이 형식이 됩니다.
-<!-- @generated:end:api.admin.analytics.reports.labels.count -->
+
+**응답 예시**
+
+```http
+HTTP/1.1 200
+```
+
+```json
+{
+    "success": true,
+    "message": "리포트를 불러왔습니다.",
+    "data": {
+        "report": "site_search",
+        "labels": 2,
+        "rows": 14
+    }
+}
+```
+
+<!-- @generated:end -->
 
 ---
 
@@ -451,7 +727,7 @@ pages_per_visit`) 뒤에 **그 리포트의 부가 열**이 붙습니다. 내부
 「알 수 없는 리포트」 404 가 됩니다.
 
 없는 리포트 이름은 **404**, 검색어가 아닌 리포트는 **422** 입니다.
-<!-- @generated:end:api.admin.analytics.reports.labels.destroy -->
+<!-- @generated:end -->
 
 ---
 
@@ -464,6 +740,15 @@ pages_per_visit`) 뒤에 **그 리포트의 부가 열**이 붙습니다. 내부
 **요청 파라미터**
 
 _없음._
+
+**요청 예시**
+
+```http
+GET /api/admin/analytics/registered HTTP/1.1
+Host: api.example.com
+Accept: application/json
+Authorization: Bearer {YOUR_TOKEN}
+```
 
 **응답 필드** (`data` 내부)
 
@@ -488,7 +773,52 @@ _없음._
 관리자 › 방문자 통계 › 검색어·다운로드·전환 화면의 「확장별 분류」·「전환」 탭이 선택지로 씁니다. 등록부는 DB 에 적재하지 않고
 활성 확장에서 매번 모으므로, 확장을 끄면 그 목표는 목록에서 빠집니다. 분류 기준은 집계가 남아 있으면
 `inactive: true` 로 계속 실려 쌓인 수치를 고를 수 있습니다.
-<!-- @generated:end:api.admin.analytics.registered -->
+
+**응답 예시**
+
+<!-- @probed -->
+
+```http
+HTTP/1.1 200
+```
+
+```json
+{
+    "success": true,
+    "message": "리포트를 불러왔습니다.",
+    "data": {
+        "dimensions": [],
+        "goals": [
+            {
+                "key": "core.user_registered",
+                "owner_type": "core",
+                "owner_identifier": "core",
+                "label": "회원가입",
+                "description": "회원가입이 완료된 시점",
+                "category": "signup",
+                "dedupe": "once_per_visitor",
+                "attributes": [],
+                "attribution_window_days": 30,
+                "dimensions": []
+            },
+            {
+                "key": "core.user_logged_in",
+                "owner_type": "core",
+                "owner_identifier": "core",
+                "label": "로그인",
+                "description": "로그인에 성공한 시점",
+                "category": "engagement",
+                "dedupe": "once_per_visit",
+                "attributes": [],
+                "attribution_window_days": 30,
+                "dimensions": []
+            }
+        ]
+    }
+}
+```
+
+<!-- @generated:end -->
 
 ---
 
@@ -505,10 +835,27 @@ _없음._
 
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
+| preset | query | string | 아니오 | `today`, `yesterday`, `7d`, `30d`, `90d`, `this_month`, `last_month`, `this_year`, `12m`, `all` | 기간 프리셋. 기본 `7d`. `from` 을 주면 `from` 이 우선한다 — 값 뜻은 [개요](#get-apiadminanalyticsoverview)의 `preset` 행과 같다 |
+| from | query | date | 아니오 | — | 조회 시작 값 (기간/범위 하한) |
+| to | query | date | 아니오 | — | 조회 종료 값 (기간/범위 상한) |
+| unit | query | string | 아니오 | `auto`, `hour`, `day`, `week`, `month`, `year` | 공통 기간 규칙이 받는 값이지만 이 목록은 시계열이 아니라 쓰지 않는다 |
+| exclude | query | array | 아니오 | — | 합산에서 뺄 방문자 유형(`admin`, `member`). 보내면 그 유형의 방문을 빼고 주소별로 센다 |
+| format | query | string | 아니오 | `json`, `csv` | 공통 기간 규칙(`PeriodRequest`)이 받는 값이지만 이 엔드포인트는 CSV 를 내지 않고 늘 JSON 으로 답한다. `json`·`csv` 밖의 값은 422 (내려받기는 유입 사이트 리포트가 맡는다) |
 | host | query | string | 예 | max 100 | 유입 사이트 목록 행의 이름(`referrer_name`) 그대로 |
 | from / to / preset / exclude | query | — | 아니오 | 기간 규약과 같음(최대 366일) | 조회 기간·제외 유형 |
 | page | query | integer | 아니오 | min 1 | 쪽 번호 |
 | per_page | query | integer | 아니오 | 1~100 | 쪽당 건수(없으면 `top_n_detail`) |
+
+> 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`core.analytics.referrer_urls_validation_rules`).
+
+**요청 예시**
+
+```http
+GET /api/admin/analytics/referrer-urls?preset=today&from=2026-01-01&to=2026-01-01&unit=auto&exclude=%EC%98%88%EC%8B%9C%EA%B0%92&format=json&host=%EC%98%88%EC%8B%9C%EA%B0%92&page=1&per_page=1 HTTP/1.1
+Host: api.example.com
+Accept: application/json
+Authorization: Bearer {YOUR_TOKEN}
+```
 
 **응답 필드** (`data` 내부)
 
@@ -522,7 +869,38 @@ _없음._
 
 호스트가 없으면 **422** 입니다 — 호스트 없이 원장 전체를 주소별로 묶는 질의가 되지 않게 합니다.
 CSV 는 제공하지 않습니다(내려받기는 사이트 목록 리포트가 맡습니다).
-<!-- @generated:end:api.admin.analytics.referrer-urls -->
+
+**응답 예시**
+
+```http
+HTTP/1.1 200
+```
+
+```json
+{
+    "success": true,
+    "message": "리포트를 불러왔습니다.",
+    "data": {
+        "host": "search.example.com",
+        "from": "2026-12-15",
+        "to": "2026-12-21",
+        "data": [
+            {
+                "url": "https://search.example.com/search?q=example",
+                "visits": 4,
+                "hits": 9
+            }
+        ],
+        "pagination": {
+            "page": 1,
+            "per_page": 25,
+            "has_more": false
+        }
+    }
+}
+```
+
+<!-- @generated:end -->
 
 ---
 
@@ -536,12 +914,23 @@ CSV 는 제공하지 않습니다(내려받기는 사이트 목록 리포트가 
 
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
-| preset | query | string | 아니오 | today, yesterday, 7d, 30d, 90d, this_month, last_month, this_year, 12m, all | 기간 프리셋. 기본 `7d`. `12m` 은 11개월 전 1일 ~ 오늘, `all` 은 일 집계 첫날 ~ 오늘(집계가 없으면 오늘 하루) |
+| preset | query | string | 아니오 | `today`, `yesterday`, `7d`, `30d`, `90d`, `this_month`, `last_month`, `this_year`, `12m`, `all` | 기간 프리셋. 기본 `7d`. `12m` 은 11개월 전 1일 ~ 오늘, `all` 은 일 집계 첫날 ~ 오늘(집계가 없으면 오늘 하루) |
 | from | query | date | 아니오 | Y-m-d | 조회 시작일. 주면 `preset` 보다 우선한다 (주소를 공유했을 때 보던 화면이 그대로 열려야 하므로) |
 | to | query | date | 아니오 | Y-m-d, `from` 이후 | 조회 종료일. `from` 만 주면 그 하루 |
-| unit | query | string | 아니오 | auto, hour, day, week, month, year | 시계열 단위. 기본 `auto` (구간 길이로 고름) |
+| unit | query | string | 아니오 | `auto`, `hour`, `day`, `week`, `month`, `year` | 시계열 단위. 기본 `auto` (구간 길이로 고름) |
 | exclude[] | query | array | 아니오 | admin, member | 합산에서 뺄 방문자 유형. 화면의 「관리자 제외」·「회원 제외」 토글 |
+| format | query | string | 아니오 | `json`, `csv` | 공통 기간 규칙(`PeriodRequest`)이 받는 값이지만 이 엔드포인트는 CSV 를 내지 않고 늘 JSON 으로 답한다. `json`·`csv` 밖의 값은 422 |
 
+> 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`core.analytics.period_validation_rules`).
+
+**요청 예시**
+
+```http
+GET /api/admin/analytics/patterns?preset=today&from=2026-01-01&to=2026-01-01&unit=auto&exclude=%EC%98%88%EC%8B%9C%EA%B0%92&format=json HTTP/1.1
+Host: api.example.com
+Accept: application/json
+Authorization: Bearer {YOUR_TOKEN}
+```
 
 **응답 필드** (`data` 내부)
 
@@ -557,7 +946,266 @@ CSV 는 제공하지 않습니다(내려받기는 사이트 목록 리포트가 
 > 합계만으로는 월요일이 더 붐비는 것처럼 보이기 때문입니다. `days` 가 그 나눈 횟수입니다.
 >
 > 시간대 패턴은 시간 집계의 보존기간 안에서만 나옵니다 — 그 밖은 재료가 이미 지워졌습니다.
-<!-- @generated:end:api.admin.analytics.patterns -->
+
+**응답 예시**
+
+<!-- @probed -->
+
+```http
+HTTP/1.1 200
+```
+
+```json
+{
+    "success": true,
+    "message": "이용 패턴을 불러왔습니다.",
+    "data": {
+        "from": "2026-12-15",
+        "to": "2026-12-21",
+        "weekday": [
+            {
+                "dow": 0,
+                "days": 1,
+                "visits": 5,
+                "visitors": 3,
+                "pageviews": 22
+            },
+            {
+                "dow": 1,
+                "days": 1,
+                "visits": 5,
+                "visitors": 4,
+                "pageviews": 39
+            },
+            {
+                "dow": 2,
+                "days": 0,
+                "visits": 0,
+                "visitors": 0,
+                "pageviews": 0
+            },
+            {
+                "dow": 3,
+                "days": 0,
+                "visits": 0,
+                "visitors": 0,
+                "pageviews": 0
+            },
+            {
+                "dow": 4,
+                "days": 1,
+                "visits": 25,
+                "visitors": 14,
+                "pageviews": 200
+            },
+            {
+                "dow": 5,
+                "days": 1,
+                "visits": 35,
+                "visitors": 10,
+                "pageviews": 108
+            },
+            {
+                "dow": 6,
+                "days": 1,
+                "visits": 7,
+                "visitors": 4,
+                "pageviews": 59
+            }
+        ],
+        "hour": [
+            {
+                "hour": 0,
+                "days": 1,
+                "visits": 8,
+                "visitors": 5,
+                "pageviews": 26
+            },
+            {
+                "hour": 1,
+                "days": 1,
+                "visits": 17,
+                "visitors": 6,
+                "pageviews": 27
+            },
+            {
+                "hour": 2,
+                "days": 1,
+                "visits": 2,
+                "visitors": 2,
+                "pageviews": 24
+            },
+            {
+                "hour": 3,
+                "days": 1,
+                "visits": 1,
+                "visitors": 1,
+                "pageviews": 7
+            },
+            {
+                "hour": 4,
+                "days": 2,
+                "visits": 2,
+                "visitors": 2,
+                "pageviews": 12
+            },
+            {
+                "hour": 5,
+                "days": 0,
+                "visits": 0,
+                "visitors": 0,
+                "pageviews": 0
+            },
+            {
+                "hour": 6,
+                "days": 0,
+                "visits": 0,
+                "visitors": 0,
+                "pageviews": 0
+            },
+            {
+                "hour": 7,
+                "days": 0,
+                "visits": 0,
+                "visitors": 0,
+                "pageviews": 0
+            },
+            {
+                "hour": 8,
+                "days": 0,
+                "visits": 0,
+                "visitors": 0,
+                "pageviews": 0
+            },
+            {
+                "hour": 9,
+                "days": 1,
+                "visits": 2,
+                "visitors": 2,
+                "pageviews": 22
+            },
+            {
+                "hour": 10,
+                "days": 2,
+                "visits": 2.5,
+                "visitors": 3,
+                "pageviews": 10.5
+            },
+            {
+                "hour": 11,
+                "days": 2,
+                "visits": 1.5,
+                "visitors": 1.5,
+                "pageviews": 5
+            },
+            {
+                "hour": 12,
+                "days": 0,
+                "visits": 0,
+                "visitors": 0,
+                "pageviews": 0
+            },
+            {
+                "hour": 13,
+                "days": 0,
+                "visits": 0,
+                "visitors": 0,
+                "pageviews": 0
+            },
+            {
+                "hour": 14,
+                "days": 0,
+                "visits": 0,
+                "visitors": 0,
+                "pageviews": 0
+            },
+            {
+                "hour": 15,
+                "days": 0,
+                "visits": 0,
+                "visitors": 0,
+                "pageviews": 0
+            },
+            {
+                "hour": 16,
+                "days": 1,
+                "visits": 3,
+                "visitors": 3,
+                "pageviews": 25
+            },
+            {
+                "hour": 17,
+                "days": 1,
+                "visits": 2,
+                "visitors": 2,
+                "pageviews": 5
+            },
+            {
+                "hour": 18,
+                "days": 2,
+                "visits": 5,
+                "visitors": 4.5,
+                "pageviews": 28.5
+            },
+            {
+                "hour": 19,
+                "days": 2,
+                "visits": 8.5,
+                "visitors": 6,
+                "pageviews": 87
+            },
+            {
+                "hour": 20,
+                "days": 1,
+                "visits": 1,
+                "visitors": 1,
+                "pageviews": 2
+            },
+            {
+                "hour": 21,
+                "days": 2,
+                "visits": 1,
+                "visitors": 1,
+                "pageviews": 2
+            },
+            {
+                "hour": 22,
+                "days": 0,
+                "visits": 0,
+                "visitors": 0,
+                "pageviews": 0
+            },
+            {
+                "hour": 23,
+                "days": 0,
+                "visits": 0,
+                "visitors": 0,
+                "pageviews": 0
+            }
+        ],
+        "hourly_available_from": "2026-09-22",
+        "freshness": {
+            "last_run_at": "2026-12-21 14:46:30",
+            "last_run_trigger": "on_view",
+            "is_today": true,
+            "lag_minutes": 0,
+            "stale": false,
+            "scheduler": {
+                "alive": true,
+                "last_run_at": "2026-12-21 14:05:00"
+            },
+            "on_view": {
+                "enabled": true,
+                "status": "throttled",
+                "today_visits": 5,
+                "max_visits": 50000
+            }
+        }
+    }
+}
+```
+
+<!-- @generated:end -->
 
 ---
 
@@ -571,17 +1219,27 @@ CSV 는 제공하지 않습니다(내려받기는 사이트 목록 리포트가 
 
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
-| preset | query | string | 아니오 | today, yesterday, 7d, 30d, 90d, this_month, last_month, this_year, 12m, all | 기간 프리셋. 기본 `7d`. `12m` 은 11개월 전 1일 ~ 오늘, `all` 은 일 집계 첫날 ~ 오늘(집계가 없으면 오늘 하루) |
+| preset | query | string | 아니오 | `today`, `yesterday`, `7d`, `30d`, `90d`, `this_month`, `last_month`, `this_year`, `12m`, `all` | 기간 프리셋. 기본 `7d`. `12m` 은 11개월 전 1일 ~ 오늘, `all` 은 일 집계 첫날 ~ 오늘(집계가 없으면 오늘 하루) |
 | from | query | date | 아니오 | Y-m-d | 조회 시작일. 주면 `preset` 보다 우선한다 (주소를 공유했을 때 보던 화면이 그대로 열려야 하므로) |
 | to | query | date | 아니오 | Y-m-d, `from` 이후 | 조회 종료일. `from` 만 주면 그 하루 |
-| unit | query | string | 아니오 | auto, hour, day, week, month, year | 시계열 단위. 기본 `auto` (구간 길이로 고름) |
+| unit | query | string | 아니오 | `auto`, `hour`, `day`, `week`, `month`, `year` | 시계열 단위. 기본 `auto` (구간 길이로 고름) |
 | exclude[] | query | array | 아니오 | admin, member | 합산에서 뺄 방문자 유형. 화면의 「관리자 제외」·「회원 제외」 토글. **봇 리포트(`bot_name`·`bot_pages`)에는 적용되지 않습니다** — 봇 행에는 뺄 사람 유형이 없어, 적용하면 목록이 통째로 비어 버립니다 |
 | page | query | integer | 아니오 | 1 이상 | 쪽 번호. 기본 1 |
 | per_page | query | integer | 아니오 | 1~100 | 한 쪽에 담을 행 수. 기본값은 설정의 `top_n_detail` |
-| sort | query | string | 아니오 | visits, hits, entries, exits | 정렬 기준 열 |
-| q | query | string | 아니오 | — | 라벨 검색어 |
-| format | query | string | 아니오 | json, csv | `csv` 면 집계 표를 파일로 내려받습니다 |
+| sort | query | string | 아니오 | `visits`, `hits`, `entries`, `exits` | 정렬 기준 열 |
+| q | query | string | 아니오 | max 255 | 라벨 검색어 |
+| format | query | string | 아니오 | `json`, `csv` | `csv` 면 집계 표를 파일로 내려받습니다 |
 
+> 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`core.analytics.report_validation_rules`).
+
+**요청 예시**
+
+```http
+GET /api/admin/analytics/bots?preset=today&from=2026-01-01&to=2026-01-01&unit=auto&exclude=%EC%98%88%EC%8B%9C%EA%B0%92&format=json&page=1&per_page=1&sort=visits&q=%EC%98%88%EC%8B%9C%EA%B0%92 HTTP/1.1
+Host: api.example.com
+Accept: application/json
+Authorization: Bearer {YOUR_TOKEN}
+```
 
 **응답 필드** (`data` 내부)
 
@@ -596,7 +1254,53 @@ CSV 는 제공하지 않습니다(내려받기는 사이트 목록 리포트가 
 | recent_hits[] | array | **고른 기간 안의** 최근 봇 요청 50건(최신순, 사이트 표준시 하루 경계) — `id`(행 식별자)·`bot_name`·`url`·`ip`·`cache_status`·`occurred_at`. 화면의 다른 숫자와 같은 기간을 따른다. 집계는 「어느 봇이 얼마나」까지만 답하므로, 어떤 주소를 언제 긁어 갔는지를 함께 보여 운영자가 차단 여부를 판단할 수 있게 한다 |
 
 `format=csv` 로 받을 때는 집계 표만 나갑니다 — 내려받기는 원장 목록을 싣지 않습니다.
-<!-- @generated:end:api.admin.analytics.bots -->
+
+**응답 예시**
+
+<!-- @probed -->
+
+```http
+HTTP/1.1 200
+```
+
+```json
+{
+    "success": true,
+    "message": "리포트를 불러왔습니다.",
+    "data": {
+        "report": "bot_name",
+        "from": "2026-12-15",
+        "to": "2026-12-21",
+        "data": [
+            {
+                "label": "curl",
+                "label_display": "curl",
+                "visits": 7,
+                "hits": 41,
+                "entries": 0,
+                "...": "(5개 키 생략, 총 10개)"
+            },
+            {
+                "label": "Headless",
+                "label_display": "Headless",
+                "visits": 6,
+                "hits": 108,
+                "entries": 0,
+                "...": "(5개 키 생략, 총 10개)"
+            },
+            "... (총 5건 중 2건 표시)"
+        ],
+        "pagination": {
+            "page": 1,
+            "per_page": 25,
+            "has_more": false
+        },
+        "...": "(3개 키 생략, 총 8개)"
+    }
+}
+```
+
+<!-- @generated:end -->
 
 ---
 
@@ -612,6 +1316,16 @@ CSV 는 제공하지 않습니다(내려받기는 사이트 목록 리포트가 
 | --- | --- | --- | --- | --- | --- |
 | minutes | query | integer | 아니오 | min 1, max 60 | 「지금」으로 볼 구간(분). 기본은 설정 `realtime_window_minutes` |
 
+> 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`core.analytics.realtime_validation_rules`).
+
+**요청 예시**
+
+```http
+GET /api/admin/analytics/realtime?minutes=1 HTTP/1.1
+Host: api.example.com
+Accept: application/json
+Authorization: Bearer {YOUR_TOKEN}
+```
 
 **응답 필드** (`data` 내부)
 
@@ -628,7 +1342,28 @@ CSV 는 제공하지 않습니다(내려받기는 사이트 목록 리포트가 
 | visitors[].extensions | object | 확장이 `core.analytics.realtime_fields` 필터로 이 방문에 붙인 값 (`{식별자: 값}`). 코어 필드를 덮지 못하게 한 칸 아래에 둔다 |
 
 > 집계 표가 아니라 원장을 직접 읽습니다 — 집계는 한 시간에 한 번 도는데, 지금 누가 있는지는 그 사이를 기다릴 수 없습니다.
-<!-- @generated:end:api.admin.analytics.realtime -->
+
+**응답 예시**
+
+<!-- @probed -->
+
+```http
+HTTP/1.1 200
+```
+
+```json
+{
+    "success": true,
+    "message": "현재 접속자를 불러왔습니다.",
+    "data": {
+        "count": 0,
+        "window_minutes": 5,
+        "visitors": []
+    }
+}
+```
+
+<!-- @generated:end -->
 
 ---
 
@@ -641,6 +1376,15 @@ CSV 는 제공하지 않습니다(내려받기는 사이트 목록 리포트가 
 **요청 파라미터**
 
 _없음._
+
+**요청 예시**
+
+```http
+GET /api/admin/analytics/diagnostics HTTP/1.1
+Host: api.example.com
+Accept: application/json
+Authorization: Bearer {YOUR_TOKEN}
+```
 
 **응답 필드** (`data` 내부)
 
@@ -670,7 +1414,209 @@ _없음._
 | failures_24h | integer | 최근 24시간 적재 실패 건수 |
 | declaration_warnings | string[] | 확장이 잘못 선언해 버려진 목표·분류 기준의 사유(없으면 빈 배열). 진단 화면 맨 위 경고 줄이 읽는다 |
 | extensions | object | 확장이 `core.analytics.diagnostics_sections` 필터로 붙인 자기 섹션 (`{식별자: 섹션}`). 코어 섹션은 덮지 못한다 — 화면은 확장이 레이아웃 확장 지점에 둔 조각으로 읽는다 |
-<!-- @generated:end:api.admin.analytics.diagnostics -->
+
+**응답 예시**
+
+<!-- @probed -->
+
+```http
+HTTP/1.1 200
+```
+
+```json
+{
+    "success": true,
+    "message": "수집 진단 결과를 불러왔습니다.",
+    "data": {
+        "collection": {
+            "enabled": true,
+            "mode": "full",
+            "effective_mode": "full",
+            "anonymous_fallback_reason": "consent_plugin_blocks_cookies",
+            "consent_source": "provider",
+            "consent_selection": "auto",
+            "consent_provider_label": "쿠키 동의 배너 (sirsoft-gdpr)",
+            "ip_mask_octets": 0,
+            "last_tracked_at": "2026-12-21 10:19:53",
+            "tracked_today": 4,
+            "excluded_today": {
+                "disabled": 0,
+                "prefetch": 0,
+                "dnt": 0,
+                "opt_out": 0,
+                "url_pattern": 1,
+                "ip_rule": 0,
+                "ua_rule": 0,
+                "headless": 41,
+                "cloud_ip": 0,
+                "country": 0,
+                "bot": 1,
+                "consent": 0,
+                "consent_revoked": 0
+            },
+            "excluded_yesterday": {
+                "disabled": 0,
+                "prefetch": 0,
+                "dnt": 0,
+                "opt_out": 0,
+                "url_pattern": 6,
+                "ip_rule": 0,
+                "ua_rule": 0,
+                "headless": 2,
+                "cloud_ip": 0,
+                "country": 0,
+                "bot": 0,
+                "consent": 0,
+                "consent_revoked": 0
+            },
+            "excluded_reason_labels": []
+        },
+        "queue": {
+            "pending_jobs": 0,
+            "failed_jobs": 0,
+            "countable": false,
+            "connection": "redis",
+            "backlogged": false,
+            "worker_hint": false
+        },
+        "archive": {
+            "last_hour_run": "2026-12-21 14:46:30",
+            "last_day_run": "2026-12-21 00:15:00",
+            "lag_hours": 0,
+            "running_run_id": null,
+            "scheduler": {
+                "alive": true,
+                "last_run_at": "2026-12-21 14:05:00"
+            },
+            "on_view_enabled": true
+        },
+        "storage": {
+            "tables": [
+                {
+                    "table": "analytics_visits",
+                    "label": "방문 기록",
+                    "rows": 77,
+                    "data_bytes": 49152,
+                    "index_bytes": 114688
+                },
+                {
+                    "table": "analytics_actions",
+                    "label": "페이지뷰·이벤트 기록",
+                    "rows": 460,
+                    "data_bytes": 65536,
+                    "index_bytes": 65536
+                },
+                {
+                    "table": "analytics_action_names",
+                    "label": "페이지·이벤트 이름",
+                    "rows": 140,
+                    "data_bytes": 49152,
+                    "index_bytes": 16384
+                },
+                {
+                    "table": "analytics_conversions",
+                    "label": "전환 기록",
+                    "rows": 18,
+                    "data_bytes": 16384,
+                    "index_bytes": 49152
+                },
+                {
+                    "table": "analytics_bot_hits",
+                    "label": "봇 방문 기록",
+                    "rows": 124,
+                    "data_bytes": 65536,
+                    "index_bytes": 32768
+                },
+                {
+                    "table": "analytics_stats_hourly",
+                    "label": "시간별 집계",
+                    "rows": 57,
+                    "data_bytes": 16384,
+                    "index_bytes": 16384
+                },
+                {
+                    "table": "analytics_stats_daily",
+                    "label": "일별 집계",
+                    "rows": 14,
+                    "data_bytes": 16384,
+                    "index_bytes": 32768
+                },
+                {
+                    "table": "analytics_dimension_stats",
+                    "label": "확장별 분류 집계",
+                    "rows": 533,
+                    "data_bytes": 131072,
+                    "index_bytes": 98304
+                },
+                {
+                    "table": "analytics_salts",
+                    "label": "익명 키 재료",
+                    "rows": 1,
+                    "data_bytes": 16384,
+                    "index_bytes": 0
+                },
+                {
+                    "table": "analytics_archive_runs",
+                    "label": "집계 실행 이력",
+                    "rows": 103,
+                    "data_bytes": 16384,
+                    "index_bytes": 49152
+                },
+                {
+                    "table": "analytics_collect_failures",
+                    "label": "수집 실패 기록",
+                    "rows": 0,
+                    "data_bytes": 16384,
+                    "index_bytes": 0
+                }
+            ],
+            "exact": {
+                "analytics_visits": 77,
+                "analytics_actions": 460
+            },
+            "over_limit": false,
+            "driver_supported": true
+        },
+        "geoip": {
+            "enabled": false,
+            "db_present": false
+        },
+        "trusted_proxy": {
+            "forwarded_headers": [],
+            "trusted_configured": false,
+            "configured_proxies": null,
+            "is_secure": true,
+            "client_ip": "203.0.113.10",
+            "remote_addr": "203.0.113.10",
+            "status": "ok"
+        },
+        "broadcasting": {
+            "configured": true
+        },
+        "cloud_ranges": {
+            "enabled": false,
+            "present": false,
+            "count": 0,
+            "updated_at": null
+        },
+        "failures_24h": 0,
+        "timezone": "Asia/Seoul",
+        "timezone_differs": false,
+        "declaration_warnings": [],
+        "extensions": []
+    }
+}
+```
+
+**에러 응답**
+
+| 상태코드 | 의미 | 발생 조건 |
+| --- | --- | --- |
+| 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
+| 403 | Forbidden | 요구 권한(`core.analytics.read`)이 없는 경우 |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
+
+<!-- @generated:end -->
 
 ---
 
@@ -688,6 +1634,16 @@ _없음._
 | page | query | integer | 아니오 | min 1 | 쪽 번호 |
 | per_page | query | integer | 아니오 | min 1, max 100 | 쪽당 건수 |
 
+> 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`core.analytics.collect_failures_validation_rules`).
+
+**요청 예시**
+
+```http
+GET /api/admin/analytics/collect-failures?reason=%EC%98%88%EC%8B%9C%EA%B0%92&page=1&per_page=1 HTTP/1.1
+Host: api.example.com
+Accept: application/json
+Authorization: Bearer {YOUR_TOKEN}
+```
 
 **응답 필드** (`data` 내부)
 
@@ -695,7 +1651,32 @@ _없음._
 | --- | --- | --- |
 | data[] | array | 실패 기록 (사유·메시지·주소·요청 IP·브라우저 문자열·발생 시각). 페이로드 발췌는 목록에 싣지 않습니다 — 행이 커져 목록 조회가 느려집니다. 요청 IP 는 `core.analytics.privacy` 권한이 있을 때만 채워지고 없으면 `null` 입니다(현재 접속자와 같은 경계). 행마다 `ip_masked`(그 주소가 지금 마스킹 설정대로 가려진 값인가 — `true`·`false`, 마스킹이 꺼졌거나 주소가 없으면 `null`)가 붙습니다. 설정을 켜며 소급을 건너뛴 기존 행은 `false` 입니다 |
 | pagination | object | 쪽 정보 |
-<!-- @generated:end:api.admin.analytics.collect-failures -->
+
+**응답 예시**
+
+<!-- @probed -->
+
+```http
+HTTP/1.1 200
+```
+
+```json
+{
+    "success": true,
+    "message": "적재 실패 기록을 불러왔습니다.",
+    "data": {
+        "data": [],
+        "pagination": {
+            "current_page": 1,
+            "last_page": 1,
+            "per_page": 25,
+            "total": 0
+        }
+    }
+}
+```
+
+<!-- @generated:end -->
 
 ---
 
@@ -713,7 +1694,19 @@ _없음._
 | status | query | string | 아니오 | running, success, failed, skipped | 상태 필터 |
 | page / per_page | query | integer | 아니오 | min 1 / max 100 | 쪽 정보 |
 | run | path | integer | 예 (단건) | — | 실행 이력 ID |
+| page | query | integer | 아니오 | min 1 | 조회할 페이지 번호 (1부터 시작) |
+| per_page | query | integer | 아니오 | min 1, max 100 | 페이지당 항목 수 |
 
+> 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`core.analytics.archive_runs_validation_rules`).
+
+**요청 예시**
+
+```http
+GET /api/admin/analytics/archive-runs?run_type=%EC%98%88%EC%8B%9C%EA%B0%92&status=%EC%98%88%EC%8B%9C%EA%B0%92&page=1&per_page=1 HTTP/1.1
+Host: api.example.com
+Accept: application/json
+Authorization: Bearer {YOUR_TOKEN}
+```
 
 **응답 필드** (`data` 내부)
 
@@ -728,7 +1721,68 @@ _없음._
 | skip_reason | string\|null | 건너뛴 이유 코드 — `locked`(같은 기간을 다른 집계가 돌리는 중) · `finalized`(이미 확정된 날) · `beyond_retention`(원장 보존 기간 밖). 건너뜀이 아니면 `null` |
 
 > 단건 조회는 없는 ID 에 **404** 를 돌려줍니다.
-<!-- @generated:end:api.admin.analytics.archive-runs.index -->
+
+**응답 예시**
+
+<!-- @probed -->
+
+```http
+HTTP/1.1 200
+```
+
+```json
+{
+    "success": true,
+    "message": "집계 실행 이력을 불러왔습니다.",
+    "data": {
+        "data": [
+            {
+                "id": 141,
+                "run_type": "hour",
+                "period_start": "2026-12-21 00:00:00",
+                "period_end": "2026-12-22 00:00:00",
+                "trigger": "on_view",
+                "status": "success",
+                "processed_visits": 5,
+                "processed_actions": 43,
+                "chunks": 1,
+                "progress_percent": 100,
+                "started_at": "2026-12-21 14:41:37",
+                "finished_at": "2026-12-21 14:41:37",
+                "triggered_by": null,
+                "error": null,
+                "skip_reason": null
+            },
+            {
+                "id": 140,
+                "run_type": "hour",
+                "period_start": "2026-12-21 00:00:00",
+                "period_end": "2026-12-22 00:00:00",
+                "trigger": "on_view",
+                "status": "success",
+                "processed_visits": 5,
+                "processed_actions": 43,
+                "chunks": 1,
+                "progress_percent": 100,
+                "started_at": "2026-12-21 14:39:39",
+                "finished_at": "2026-12-21 14:39:39",
+                "triggered_by": null,
+                "error": null,
+                "skip_reason": null
+            },
+            "... (총 25건 중 2건 표시)"
+        ],
+        "pagination": {
+            "current_page": 1,
+            "last_page": 6,
+            "per_page": 25,
+            "total": 141
+        }
+    }
+}
+```
+
+<!-- @generated:end -->
 
 **진행률 방송** — 실행 이력의 `progress_percent`·`status` 가 바뀔 때마다(시작 0% · 청크마다 ·
 성공 100% · 실패) 관리자 채널 `core.admin.analytics` 로 `analytics.archive.progress` 이벤트가
@@ -750,11 +1804,29 @@ _없음._
 
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
-| run_type | body | string | 예 | hour, day, reaggregate | 무엇을 집계할지 |
+| run_type | body | string | 예 | `hour`, `day`, `reaggregate` | 무엇을 집계할지 |
 | from | body | date | `reaggregate` 일 때 예 | Y-m-d | 재집계 시작일 |
 | to | body | date | `reaggregate` 일 때 예 | Y-m-d, `from` 이후 | 재집계 종료일 |
 | force | body | boolean | 아니오 | — | 이미 확정된 날도 다시 집계 |
 
+> 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`core.analytics.archive_run_validation_rules`).
+
+**요청 예시**
+
+```http
+POST /api/admin/analytics/archive-runs HTTP/1.1
+Host: api.example.com
+Accept: application/json
+Authorization: Bearer {YOUR_TOKEN}
+Content-Type: application/json
+
+{
+    "run_type": "hour",
+    "from": "2026-01-01",
+    "to": "2026-01-01",
+    "force": true
+}
+```
 
 **응답 필드** (`data` 내부)
 
@@ -766,7 +1838,28 @@ _없음._
 응답은 **202 Accepted** 입니다. 같은 기간을 이미 집계 중이면 새 실행은 `skipped` 이력만 남기고 집계 표를 건드리지 않습니다.
 원장 보존 기간이 지난 날(`오늘 − 보존일` 이전)도 `skipped` 로 남깁니다 — 원장이 이미 지워져 다시 계산하면
 영구 보존되는 일·리포트별 집계를 빈 값으로 덮어쓰기 때문입니다. `force` 도 이 경계를 넘지 못합니다.
-<!-- @generated:end:api.admin.analytics.archive-runs.store -->
+
+**응답 예시**
+
+```http
+HTTP/1.1 202
+```
+
+```json
+{
+    "success": true,
+    "message": "집계를 시작했습니다.",
+    "data": {
+        "run_id": 128,
+        "status": "success",
+        "queued": false
+    }
+}
+```
+
+`reaggregate` 는 `data` 가 `{"queued": true}` 뿐입니다.
+
+<!-- @generated:end -->
 
 ---
 
@@ -787,6 +1880,14 @@ _없음._
 `pages_bucket_bounds`(페이지 수 경계, 기본 `1,2,3,4,5,7,10,14,20`, 1~1000). 경계는 숫자와 쉼표만(공백 없음),
 최대 15개, **작은 것부터 겹치지 않게** 적어야 저장된다(`validation.analytics.bucket_bounds`).
 
+**요청 예시**
+
+```http
+GET /api/admin/analytics/settings HTTP/1.1
+Host: api.example.com
+Accept: application/json
+Authorization: Bearer {YOUR_TOKEN}
+```
 
 **응답 필드** (`data` 내부)
 
@@ -804,7 +1905,104 @@ _없음._
 
 저장은 활동 로그에 남고 `core.analytics.settings_updated` 훅을, 모드가 바뀌면
 `core.analytics.privacy_mode_changed` 훅을 함께 발화합니다.
-<!-- @generated:end:api.admin.analytics.settings.show -->
+
+**응답 예시**
+
+<!-- @probed -->
+
+```http
+HTTP/1.1 200
+```
+
+```json
+{
+    "success": true,
+    "message": "방문자 통계 설정을 불러왔습니다.",
+    "data": {
+        "settings": {
+            "enabled": true,
+            "privacy_mode": "full",
+            "respect_dnt": true,
+            "ip_mask_octets": 0,
+            "geo_before_mask": true,
+            "anonymize_referrer": "none",
+            "pseudonymize_user_id": false,
+            "visit_timeout_minutes": 30,
+            "max_actions_per_visit": 500,
+            "excluded_url_patterns": [
+                "/admin*",
+                "/_boost*",
+                "/health*"
+            ],
+            "excluded_ips": [],
+            "excluded_user_agents": [],
+            "block_headless": true,
+            "block_cloud_ip_ranges": false,
+            "cloud_ip_ranges_updated_at": null,
+            "country_filter_mode": "none",
+            "country_filter_codes": [],
+            "ip_allowlist": [],
+            "exclude_prefetch": true,
+            "bot_detector_enabled": true,
+            "bot_tracking_enabled": true,
+            "site_search_enabled": true,
+            "track_downloads": true,
+            "track_outlinks": true,
+            "download_extensions": [
+                "pdf",
+                "zip",
+                "hwp",
+                "hwpx",
+                "doc",
+                "docx",
+                "xls",
+                "xlsx",
+                "ppt",
+                "pptx",
+                "txt",
+                "csv",
+                "7z",
+                "rar",
+                "tar",
+                "gz",
+                "exe",
+                "dmg",
+                "apk",
+                "mp3",
+                "mp4",
+                "avi",
+                "mov"
+            ],
+            "retention_days": 90,
+            "hourly_retention_days": 90,
+            "bot_hits_retention_days": 30,
+            "failure_log_retention_days": 30,
+            "ledger_warning_actions": 2000000,
+            "ledger_warning_visits": 500000,
+            "archive_chunk_size": 5000,
+            "archive_on_view_enabled": true,
+            "archive_on_view_max_visits": 50000,
+            "duration_bucket_bounds": "10,30,60,180,600,1800",
+            "pages_bucket_bounds": "1,2,3,4,5,7,10,14,20",
+            "realtime_poll_seconds": 30,
+            "realtime_window_minutes": 5,
+            "top_n_overview": 5,
+            "top_n_dashboard": 5,
+            "top_n_detail": 25,
+            "report_weekly_enabled": false,
+            "report_monthly_enabled": false,
+            "public_summary_enabled": true,
+            "public_online_enabled": false,
+            "public_popular_search_enabled": true,
+            "search_blocked_words": [],
+            "search_retention_days": 0,
+            "visitor_cookie_days": 395
+        }
+    }
+}
+```
+
+<!-- @generated:end -->
 
 ---
 
@@ -817,6 +2015,15 @@ _없음._
 **요청 파라미터**
 
 _없음._
+
+**요청 예시**
+
+```http
+GET /api/admin/analytics/opt-out HTTP/1.1
+Host: api.example.com
+Accept: application/json
+Authorization: Bearer {YOUR_TOKEN}
+```
 
 **응답 필드** (`data` 내부)
 
@@ -831,7 +2038,34 @@ _없음._
 쓰기를 가로채므로 화면에서 직접 심으면 조용히 사라집니다. 다만 사용자 화면의 트래커가 이
 값을 읽고 스스로 멈춰야 하므로 스크립트가 못 읽는 쿠키로 만들지는 않습니다 — 담긴 값은
 「제외됨」이라는 사실 하나뿐입니다.
-<!-- @generated:end:api.admin.analytics.opt-out.show -->
+
+**응답 예시**
+
+<!-- @probed -->
+
+```http
+HTTP/1.1 200
+```
+
+```json
+{
+    "success": true,
+    "message": "수집 제외 상태를 불러왔습니다.",
+    "data": {
+        "opted_out": false
+    }
+}
+```
+
+**에러 응답**
+
+| 상태코드 | 의미 | 발생 조건 |
+| --- | --- | --- |
+| 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
+| 403 | Forbidden | 요구 권한(`core.analytics.update`)이 없는 경우 |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
+
+<!-- @generated:end -->
 
 ---
 
@@ -847,6 +2081,14 @@ _없음._
 | --- | --- | --- | --- | --- | --- |
 | confirm | body | boolean | 삭제 시 예 | accepted | 되돌릴 수 없음을 확인. 화면의 체크박스 |
 
+**요청 예시**
+
+```http
+GET /api/admin/analytics/data HTTP/1.1
+Host: api.example.com
+Accept: application/json
+Authorization: Bearer {YOUR_TOKEN}
+```
 
 **응답 필드** (`data` 내부)
 
@@ -864,7 +2106,117 @@ _없음._
 남깁니다. 확장이 통계용으로 둔 표는 `core.analytics.purge_all` 필터가 **코어보다 먼저**
 한 트랜잭션으로 지웁니다 — 코어 원장은 청크로 지우므로 한 트랜잭션에 담지 못하는 대신,
 확장이 실패하면 코어 행을 하나도 건드리기 전에 멈춥니다.
-<!-- @generated:end:api.admin.analytics.data.show -->
+
+**응답 예시**
+
+<!-- @probed -->
+
+```http
+HTTP/1.1 200
+```
+
+```json
+{
+    "success": true,
+    "message": "저장 용량 현황을 불러왔습니다.",
+    "data": {
+        "tables": [
+            {
+                "table": "analytics_visits",
+                "label": "방문 기록",
+                "rows": 77,
+                "data_bytes": 49152,
+                "index_bytes": 114688
+            },
+            {
+                "table": "analytics_actions",
+                "label": "페이지뷰·이벤트 기록",
+                "rows": 460,
+                "data_bytes": 65536,
+                "index_bytes": 65536
+            },
+            {
+                "table": "analytics_action_names",
+                "label": "페이지·이벤트 이름",
+                "rows": 140,
+                "data_bytes": 49152,
+                "index_bytes": 16384
+            },
+            {
+                "table": "analytics_conversions",
+                "label": "전환 기록",
+                "rows": 18,
+                "data_bytes": 16384,
+                "index_bytes": 49152
+            },
+            {
+                "table": "analytics_bot_hits",
+                "label": "봇 방문 기록",
+                "rows": 124,
+                "data_bytes": 65536,
+                "index_bytes": 32768
+            },
+            {
+                "table": "analytics_stats_hourly",
+                "label": "시간별 집계",
+                "rows": 57,
+                "data_bytes": 16384,
+                "index_bytes": 16384
+            },
+            {
+                "table": "analytics_stats_daily",
+                "label": "일별 집계",
+                "rows": 14,
+                "data_bytes": 16384,
+                "index_bytes": 32768
+            },
+            {
+                "table": "analytics_dimension_stats",
+                "label": "확장별 분류 집계",
+                "rows": 533,
+                "data_bytes": 131072,
+                "index_bytes": 98304
+            },
+            {
+                "table": "analytics_salts",
+                "label": "익명 키 재료",
+                "rows": 1,
+                "data_bytes": 16384,
+                "index_bytes": 0
+            },
+            {
+                "table": "analytics_archive_runs",
+                "label": "집계 실행 이력",
+                "rows": 103,
+                "data_bytes": 16384,
+                "index_bytes": 49152
+            },
+            {
+                "table": "analytics_collect_failures",
+                "label": "수집 실패 기록",
+                "rows": 0,
+                "data_bytes": 16384,
+                "index_bytes": 0
+            }
+        ],
+        "exact": {
+            "analytics_visits": 77,
+            "analytics_actions": 460
+        },
+        "over_limit": false,
+        "driver_supported": true
+    }
+}
+```
+
+**에러 응답**
+
+| 상태코드 | 의미 | 발생 조건 |
+| --- | --- | --- |
+| 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
+| 403 | Forbidden | 요구 권한(`core.analytics.read`)이 없는 경우 |
+
+<!-- @generated:end -->
 
 ---
 
@@ -895,7 +2247,7 @@ _없음._
 
 **집계 표는 건드리지 않습니다.** 집계에는 개인을 가리키는 값이 없어 지울 것이 없고,
 함께 지우면 그 기간 통계가 통째로 사라집니다.
-<!-- @generated:end:api.admin.analytics.privacy.anonymize -->
+<!-- @generated:end -->
 
 ---
 
@@ -946,7 +2298,7 @@ _없음._
 실패하면 코어 삭제도 함께 되돌아가고 요청은 오류로 끝납니다(일부만 지워지고 완료로 보이지 않게).
 코어 원장에 방문이 없어도 확장 단계는 돕니다. 삭제·내보내기 필터는 요청의 `from`·`to`(없으면 `null`)도
 받아, 방문 ID 로 묶이지 않는 확장 표도 코어와 같은 기간만 다룹니다.
-<!-- @generated:end:api.admin.analytics.privacy.subjects -->
+<!-- @generated:end -->
 
 ---
 
@@ -963,9 +2315,28 @@ _없음._
 
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
+| preset | query | string | 아니오 | `today`, `yesterday`, `7d`, `30d`, `90d`, `this_month`, `last_month`, `this_year`, `12m`, `all` | 기간 프리셋. 기본 `7d`. `from` 을 주면 `from` 이 우선한다 — 값 뜻은 [개요](#get-apiadminanalyticsoverview)의 `preset` 행과 같다 |
+| from | query | date | 아니오 | — | 조회 시작 값 (기간/범위 하한) |
+| to | query | date | 아니오 | — | 조회 종료 값 (기간/범위 상한) |
+| unit | query | string | 아니오 | `auto`, `hour`, `day`, `week`, `month`, `year` | 공통 기간 규칙이 받는 값이지만 방문자 목록은 쓰지 않는다 |
+| exclude | query | array | 아니오 | — | 공통 기간 규칙이 받는 값이지만 방문자 목록은 쓰지 않는다 — 유형으로 좁히려면 `type` 을 쓴다 |
+| format | query | string | 아니오 | `json`, `csv` | 공통 기간 규칙(`PeriodRequest`)이 받는 값이지만 이 엔드포인트는 CSV 를 내지 않고 늘 JSON 으로 답한다. `json`·`csv` 밖의 값은 422 (활동 내역 CSV 는 `GET /api/admin/analytics/visitors/{visitorKey}?format=csv`) |
 | q | query | string | 아니오 | max 64 | 방문자 키 앞자리·주소·회원 번호 중 무엇으로 찾을지 미리 고르지 않는다 — 한 칸에 넣은 값을 셋 모두에 대 본다. `#123` 처럼 `#` 을 붙이면 그 회원 번호의 방문만 찾는다(숫자만 넣으면 키가 같은 숫자로 시작하는 방문도 걸린다) |
 | type | query | string | 아니오 | guest, member, admin, bot | 방문자 유형 필터 |
 | page / per_page | query | integer | 아니오 | min 1 / max 100 | 쪽 정보 |
+| page | query | integer | 아니오 | min 1 | 조회할 페이지 번호 (1부터 시작) |
+| per_page | query | integer | 아니오 | min 1, max 100 | 페이지당 항목 수 |
+
+> 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`core.analytics.visitor_index_validation_rules`).
+
+**요청 예시**
+
+```http
+GET /api/admin/analytics/visitors?preset=today&from=2026-01-01&to=2026-01-01&unit=auto&exclude=%EC%98%88%EC%8B%9C%EA%B0%92&format=json&q=%EC%98%88%EC%8B%9C%EA%B0%92&type=%EC%98%88%EC%8B%9C%EA%B0%92&page=1&per_page=1 HTTP/1.1
+Host: api.example.com
+Accept: application/json
+Authorization: Bearer {YOUR_TOKEN}
+```
 
 **응답 필드** (`data` 내부)
 
@@ -985,7 +2356,65 @@ _없음._
 
 > 방문자 화면의 **첫 걸음**입니다. 여기서 한 사람을 고르면 아래 단건 조회가 그 사람의
 > 활동을 시간순으로 펼칩니다 — 목록이 없으면 운영자는 방문자 키를 어디서도 얻을 수 없습니다.
-<!-- @generated:end:api.admin.analytics.visitors.index -->
+
+**응답 예시**
+
+<!-- @probed -->
+
+```http
+HTTP/1.1 200
+```
+
+```json
+{
+    "success": true,
+    "message": "방문자 목록을 불러왔습니다.",
+    "data": {
+        "from": "2026-12-15",
+        "to": "2026-12-21",
+        "data": [
+            {
+                "visitor_key": "df0eed57f8851b44d2afda36b0b2520b",
+                "visitor_type": "guest",
+                "visits": 1,
+                "pageviews": 1,
+                "last_action_at": "2026-12-21 10:19:53",
+                "country_code": null,
+                "country_name": null,
+                "device_type": "other",
+                "device_type_label": "기타",
+                "browser_name": "Other",
+                "user_id": null,
+                "user": null
+            },
+            {
+                "visitor_key": "dd511facd4f103ba69339534e66bd099",
+                "visitor_type": "guest",
+                "visits": 2,
+                "pageviews": 28,
+                "last_action_at": "2026-12-21 04:48:56",
+                "country_code": "KR",
+                "country_name": "한국",
+                "device_type": "desktop",
+                "device_type_label": "데스크톱",
+                "browser_name": "Chrome",
+                "user_id": null,
+                "user": null
+            },
+            "... (총 25건 중 2건 표시)"
+        ],
+        "pagination": {
+            "page": 1,
+            "per_page": 25,
+            "has_more": true
+        },
+        "mode": "full",
+        "mode_notice": null
+    }
+}
+```
+
+<!-- @generated:end -->
 
 ---
 
@@ -1025,7 +2454,7 @@ action_type, action_name, time_spent_seconds`). 시각 열(`first_action_at`·`l
 이 모양입니다. 액션이 없는 방문도 한 줄로 남습니다 — 방문했다는 사실 자체가 기록이기
 때문입니다. 파일명은 `analytics-visitor-{visitorKey}-{from}_{to}.csv`(기간을 주지 않았으면 `analytics-visitor-{visitorKey}.csv`)이고 — 같은 사람을 두 기간으로 받으면 앞 파일을 덮지 않게 — 내려받기도 목록과 같은
 `core.analytics.privacy` 권한을 요구합니다.
-<!-- @generated:end:api.admin.analytics.visitors.show -->
+<!-- @generated:end -->
 
 ---
 
@@ -1039,6 +2468,15 @@ action_type, action_name, time_spent_seconds`). 시각 열(`first_action_at`·`l
 
 _없음._
 
+**요청 예시**
+
+```http
+POST /api/admin/analytics/cloud-ranges/refresh HTTP/1.1
+Host: api.example.com
+Accept: application/json
+Authorization: Bearer {YOUR_TOKEN}
+```
+
 **응답 필드** (`data` 내부)
 
 | 필드 | 타입 | 용도/설명 |
@@ -1050,7 +2488,30 @@ _없음._
 
 하나도 받아 오지 못하면 **502** 이고 **기존 파일은 그대로 둡니다** — 새 목록이 없다고
 옛 목록을 버리면 그 순간부터 모든 데이터센터 요청이 사람으로 집계됩니다.
-<!-- @generated:end:api.admin.analytics.cloud-ranges.refresh -->
+
+**응답 예시**
+
+```http
+HTTP/1.1 200
+```
+
+```json
+{
+    "success": true,
+    "message": "클라우드 IP 대역 목록을 갱신했습니다.",
+    "data": {
+        "count": 8421,
+        "updated_at": "2026-12-21 15:00:00",
+        "sources": {
+            "aws": 6012,
+            "gcp": 2409
+        },
+        "failed": []
+    }
+}
+```
+
+<!-- @generated:end -->
 
 ---
 
@@ -1064,6 +2525,14 @@ _없음._
 
 _없음._
 
+**요청 예시**
+
+```http
+GET /api/analytics/summary HTTP/1.1
+Host: api.example.com
+Accept: application/json
+```
+
 **응답 필드** (`data` 내부)
 
 | 필드 | 타입 | 용도/설명 |
@@ -1075,7 +2544,29 @@ _없음._
 아니라 「없는 것」으로 답합니다 — 위젯이 0 을 보고 아무도 오지 않았다고 그리면 안 됩니다).
 
 로그인 없이 누구나 부르므로 응답을 60초 캐시합니다.
-<!-- @generated:end:api.public.analytics.summary -->
+
+**응답 예시**
+
+<!-- @probed -->
+
+```http
+HTTP/1.1 200
+```
+
+```json
+{
+    "success": true,
+    "message": "방문자 요약을 불러왔습니다.",
+    "data": {
+        "today": 4,
+        "yesterday": 3,
+        "max": 14,
+        "total": 35
+    }
+}
+```
+
+<!-- @generated:end -->
 
 ---
 
@@ -1089,6 +2580,14 @@ _없음._
 
 _없음._
 
+**요청 예시**
+
+```http
+GET /api/analytics/online HTTP/1.1
+Host: api.example.com
+Accept: application/json
+```
+
 **응답 필드** (`data` 내부)
 
 | 필드 | 타입 | 용도/설명 |
@@ -1098,7 +2597,24 @@ _없음._
 사용자 화면 방문자 카운터의 「현재」 칸이 읽는 값입니다 — 숫자 하나뿐입니다. 설정 `public_online_enabled`(기본
 `false`)가 꺼져 있으면 **404** 입니다(`public_summary_enabled` 와 같은 이유 — 꺼진 값을 0 으로 답하면 위젯이 「아무도
 없음」으로 그린다). 응답을 15초 캐시합니다.
-<!-- @generated:end:api.public.analytics.online -->
+
+**응답 예시**
+
+```http
+HTTP/1.1 200
+```
+
+```json
+{
+    "success": true,
+    "message": "현재 접속자 수를 불러왔습니다.",
+    "data": {
+        "count": 3
+    }
+}
+```
+
+<!-- @generated:end -->
 
 ---
 
@@ -1137,7 +2653,7 @@ _없음._
 응답을 60초 캐시합니다. 캐시 키에 종료일을 넣어 자정을 넘긴 뒤 「오늘」이 어제 목록을 들고 있지
 않게 합니다. 59초까지는 같은 목록이 그대로 나오고, 60초가 지난 첫 요청이 새 집계를 읽습니다 —
 그 사이에 쌓인 검색어는 다음 요청에 반영됩니다.
-<!-- @generated:end:api.public.analytics.popular-searches -->
+<!-- @generated:end -->
 
 ---
 
@@ -1166,7 +2682,7 @@ _없음._
 멈춥니다. 서버는 그 방문자의 **열린 방문 하나**의 `last_seen_at` 만 지금으로 당깁니다 — 방문을 새로 열거나
 페이지뷰·액션·체류 시간·일 집계는 바꾸지 않으므로 통계 수치는 신호로 늘지 않습니다. 동의 모드에서 동의를 거부한
 방문자는 바꾸지 않습니다. 검증 규칙은 `core.analytics.ping_validation_rules` 필터로 확장합니다.
-<!-- @generated:end:api.public.analytics.ping -->
+<!-- @generated:end -->
 
 
 ---

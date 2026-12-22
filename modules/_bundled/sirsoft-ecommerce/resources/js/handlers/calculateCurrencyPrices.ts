@@ -90,7 +90,9 @@ function applyRounding(price: number, unit: string, method: string): number {
         return price;
     }
 
-    const divided = price / unitValue;
+    // 환산값은 곱셈 결과라 정수여야 할 몫이 이진 잔차로 한 칸 모자라거나 넘친다(19.99 × 1300 = 25986.999999999996).
+    // 몫을 소수 9자리로 다듬은 뒤 절사·올림한다 — 서버 CurrencyConversionService::applyRounding 과 같은 규칙.
+    const divided = parseFloat((price / unitValue).toFixed(9));
     let rounded: number;
 
     switch (method) {
@@ -105,6 +107,27 @@ function applyRounding(price: number, unit: string, method: string): number {
     }
 
     return rounded * unitValue;
+}
+
+/**
+ * 통화의 소수 자릿수 — 설정(decimal_places) → 코드 폴백(KRW·JPY 0) → 2.
+ *
+ * @param currency 통화 설정
+ * @returns 소수 자릿수
+ */
+export function decimalPlacesOf(currency: { code: string; decimal_places?: number | null }): number {
+    return currency.decimal_places ?? DECIMAL_PLACES_FALLBACK[currency.code] ?? 2;
+}
+
+/**
+ * 금액을 소수 자릿수까지 반올림합니다 (이진 잔차 제거).
+ *
+ * @param value 금액
+ * @param places 소수 자릿수
+ * @returns 자릿수까지 반올림한 금액
+ */
+export function toDecimalPlaces(value: number, places: number): number {
+    return parseFloat(value.toFixed(Math.max(0, places)));
 }
 
 /**
@@ -243,10 +266,11 @@ export function calculateCurrencyPricesHandler(
         const isDefault = currency.is_default ?? false;
 
         if (isDefault) {
-            // 기본 통화
+            // 기본 통화 — 기준 통화 자릿수까지만 (USD 는 센트, KRW 는 정수)
+            const basePrice = toDecimalPlaces(price, decimalPlacesOf(currency));
             result[code] = {
-                price,
-                formatted: formatCurrency(price, currency),
+                price: basePrice,
+                formatted: formatCurrency(basePrice, currency),
                 is_default: true,
                 editable: true,
             };
@@ -254,11 +278,12 @@ export function calculateCurrencyPricesHandler(
             // 외화: 환율 기반 계산
             // 계산: (기본통화가격 / 기본통화.base_unit) * exchange_rate
             const convertedPrice = (price / baseUnit) * currency.exchange_rate;
-            const roundedPrice = applyRounding(
+            // 끝자리 처리 뒤 그 통화의 소수 자릿수로 자른다 — 단위 곱셈의 이진 잔차(2.7600000000000002)를 지우고, 정수 통화는 정수로
+            const roundedPrice = toDecimalPlaces(applyRounding(
                 convertedPrice,
                 currency.rounding_unit || '0.01',
                 currency.rounding_method || 'round'
-            );
+            ), decimalPlacesOf(currency));
 
             result[code] = {
                 price: roundedPrice,

@@ -18,6 +18,7 @@
       <div data-ref="post_templates_manage" data-if="{{!!route?.slug}}" class="board:space-y-4">
         <div class="board:overflow-x-auto">
           <table data-ref="post_templates_table" class="board:w-full board:text-sm">
+            <responsive on="mobile" class-merge="board-table-cards"/>
             <thead>
               <tr class="board:border-b board:border-gray-200 board:dark:border-gray-700">
                 <th class="board:py-2 board:px-2 board:text-left board-text-heading">$t:sirsoft-board.admin.form.post_templates.columns.is_active</th>
@@ -30,17 +31,17 @@
             </thead>
             <tbody>
               <tr data-each="tpl, tplIdx in {{postTemplates?.data?.items ?? []}}" data-ref="post_template_row_{{tplIdx}}" class="board:border-b board:border-gray-200 board:dark:border-gray-700">
-                <td class="board:py-2 board:px-2">
+                <td data-label="$t:sirsoft-board.admin.form.post_templates.columns.is_active" class="board:py-2 board:px-2">
                   <icon name="{{tpl.is_active ? 'check' : 'xmark'}}" size="sm" class="{{tpl.is_active ? 'board:text-green-600 board:dark:text-green-400' : 'board:text-gray-400'}}"/>
                 </td>
-                <td class="board:py-2 board:px-2">
+                <td data-label="$t:sirsoft-board.admin.form.post_templates.columns.is_default" class="board:py-2 board:px-2">
                   <icon data-if="{{tpl.is_default}}" name="circle-check" size="sm" class="board:text-blue-600 board:dark:text-blue-400"/>
                   <span data-if="{{!tpl.is_default}}" class="board-text-tertiary">-</span>
                 </td>
-                <td data-ref="post_template_row_name_{{tplIdx}}" class="board:py-2 board:px-2 board-text-heading">{{tpl.localized_name}}</td>
-                <td class="board:py-2 board:px-2 board-text-tertiary">{{tpl.content_mode === 'html' ? '$t:sirsoft-board.admin.form.post_templates.content_mode.html' : '$t:sirsoft-board.admin.form.post_templates.content_mode.text'}}</td>
-                <td class="board:py-2 board:px-2 board-text-tertiary">{{tpl.sort_order}}</td>
-                <td class="board:py-2 board:px-2 board:text-right">
+                <td data-label="$t:sirsoft-board.admin.form.post_templates.columns.name" data-ref="post_template_row_name_{{tplIdx}}" class="board:py-2 board:px-2 board-text-heading">{{tpl.localized_name}}</td>
+                <td data-label="$t:sirsoft-board.admin.form.post_templates.columns.content_mode" class="board:py-2 board:px-2 board-text-tertiary">{{tpl.content_mode === 'html' ? '$t:sirsoft-board.admin.form.post_templates.content_mode.html' : '$t:sirsoft-board.admin.form.post_templates.content_mode.text'}}</td>
+                <td data-label="$t:sirsoft-board.admin.form.post_templates.columns.sort_order" class="board:py-2 board:px-2 board-text-tertiary">{{tpl.sort_order}}</td>
+                <td data-label="$t:sirsoft-board.admin.form.post_templates.columns.actions" class="board:py-2 board:px-2 board:text-right">
                   <div class="board:inline-flex board:gap-1">
                     <button data-ref="post_template_edit_btn_{{tplIdx}}" data-testid="board-form-post-template-edit" type="button" disabled="{{_computed.isReadOnly}}" class="board-btn board-btn-sm">
                       <on type="click">

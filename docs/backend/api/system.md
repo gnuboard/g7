@@ -239,7 +239,7 @@ HTTP/1.1 200
 | --- | --- | --- |
 | 401 | 호출 번호가 없거나 저장된 번호와 다름 (번호 미발급 사이트 포함) | `schedule.cron.invalid_token` |
 | 403 | 허용 주소 목록이 설정되어 있고 호출자 IP 가 그 밖 | `schedule.cron.ip_not_allowed` |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 
 <!-- @generated:end -->
 
@@ -362,7 +362,7 @@ Accept-Ranges: bytes
 **요청 예시**
 
 ```http
-GET /api/system/public-storage/images/a.png HTTP/1.1
+GET /api/system/public-storage/{path} HTTP/1.1
 Host: api.example.com
 Accept: application/json
 ```

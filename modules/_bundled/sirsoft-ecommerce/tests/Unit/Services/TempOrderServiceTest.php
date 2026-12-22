@@ -65,9 +65,13 @@ class TempOrderServiceTest extends ModuleTestCase
         // 기본값: 모든 상품 구매 가능 (구매 대상 제한 검사 통과)
         $this->mockPurchaseEligibilityService->shouldReceive('resolveRoleIds')->andReturn([])->byDefault();
         $this->mockPurchaseEligibilityService->shouldReceive('isPurchasableBy')->andReturn(true)->byDefault();
+        $this->mockPurchaseEligibilityService->shouldReceive('gradeAllows')->andReturn(true)->byDefault();
 
         // 기본값: 주문서에 전화 문의 상품이 없다 (마일리지를 보낸 그대로 쓴다)
         $this->mockProductOptionRepository->shouldReceive('findByIdsWithProduct')->andReturn(new Collection)->byDefault();
+
+        // 기본값: 가진 쿠폰이 없다 (쿠폰 미리 선택을 건너뛴다)
+        $this->mockCouponIssueRepository->shouldReceive('getAvailableCouponsForUser')->andReturn([])->byDefault();
 
         // 마일리지 검증은 advisory — 기본적으로 사용 가능으로 통과
         $mockUserMileageService = Mockery::mock(UserMileageService::class);

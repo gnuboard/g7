@@ -7,11 +7,11 @@
     <div class="board:space-y-3">
       <p data-testid="post-field-delete-message" class="board-text-body board:break-words board-break-words">$t:sirsoft-board.admin.form.post_fields.delete.message|name={{_global.postFieldDelete?.label ?? ''}}</p>
       <div data-ref="post_field_delete_loading" data-if="{{_global.postFieldDelete?.loading === true}}" role="status" class="board-flex-center board:gap-2 board-text-tertiary">
-        <icon name="spinner" class="board-spinner-sm"/>
+        <icon name="spinner" class="board-spinner-sm board:text-base"/>
         <span>$t:common.loading</span>
       </div>
       <div data-ref="post_field_delete_warning" data-if="{{_global.postFieldDelete?.loading !== true}}" role="alert" class="board-alert-danger board:items-start">
-        <icon name="triangle-exclamation" class="board:text-red-600 board:dark:text-red-400 board:flex-shrink-0"/>
+        <icon name="triangle-exclamation" class="board:text-red-600 board:dark:text-red-400 board:flex-shrink-0 board:self-start board:mt-[3px]"/>
         <div class="board:min-w-0 board:space-y-1">
           <p data-testid="post-field-delete-values" class="board-text-error-soft board:break-words board-break-words">{{_global.postFieldDelete?.loadFailed === true ? $t('sirsoft-board.admin.form.post_fields.delete.values_unknown') : (Number(_global.postFieldDelete?.values_count ?? 0) &gt; 0 ? $t('sirsoft-board.admin.form.post_fields.delete.values_warning', { count: Number(_global.postFieldDelete?.values_count ?? 0) }) : $t('sirsoft-board.admin.form.post_fields.delete.no_values_warning'))}}</p>
           <p data-testid="post-field-delete-sort" data-if="{{_global.postFieldDelete?.usedForSort === true}}" class="board-text-error-soft board:break-words board-break-words">$t:sirsoft-board.admin.form.post_fields.delete.sort_warning</p>

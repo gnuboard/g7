@@ -12,6 +12,10 @@ export type { NotificationCenterProps, NotificationItem } from './NotificationCe
 export { default as ProductCard } from './ProductCard';
 export { BrandMark } from './BrandMark';
 export type { BrandMarkProps, BrandMarkData } from './BrandMark';
+export { SaleCountdown } from './SaleCountdown';
+export type { SaleCountdownProps } from './SaleCountdown';
+export { GradeEmblem } from './GradeEmblem';
+export type { GradeEmblemProps, GradeEmblemSize, GradeIconSpec } from './GradeEmblem';
 export { default as ImageGallery } from './ImageGallery';
 export { default as ProductImageViewer } from './ProductImageViewer';
 export { default as QuantitySelector } from './QuantitySelector';
@@ -75,6 +79,8 @@ export declare const compositeComponents: {
     NotificationCenter: () => Promise<typeof import("./NotificationCenter")>;
     ProductCard: () => Promise<typeof import("./ProductCard")>;
     BrandMark: () => Promise<typeof import("./BrandMark")>;
+    SaleCountdown: () => Promise<typeof import("./SaleCountdown")>;
+    GradeEmblem: () => Promise<typeof import("./GradeEmblem")>;
     ImageGallery: () => Promise<typeof import("./ImageGallery")>;
     ProductImageViewer: () => Promise<typeof import("./ProductImageViewer")>;
     QuantitySelector: () => Promise<typeof import("./QuantitySelector")>;

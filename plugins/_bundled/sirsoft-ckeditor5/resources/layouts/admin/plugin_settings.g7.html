@@ -39,7 +39,7 @@ e2e:allow 의미 클래스 위치 교정(입력 줄 3열 그리드·섹션 제�
       </div>
       <div data-ref="validation_error" data-if="{{_local.errors}}" class="ckeditor-alert-danger">
         <div class="ckeditor-flex-center ckeditor:gap-3">
-          <icon name="triangle-exclamation" size="lg" class="ckeditor:text-red-600 ckeditor:dark:text-red-400 ckeditor:flex-shrink-0"/>
+          <icon name="triangle-exclamation" class="ckeditor:text-base ckeditor:text-red-600 ckeditor:dark:text-red-400 ckeditor:flex-shrink-0 ckeditor:self-start ckeditor:mt-0.5"/>
           <div>
             <h3 class="ckeditor-text-error-strong">$t:admin.plugins.settings.validation_error</h3>
             <ul data-if="{{typeof _local.errors === 'object' &amp;&amp; Object.keys(_local.errors).length > 0}}" data-each="message in Object.entries(_local.errors ?? {}).flatMap(([field, messages]) => Array.isArray(messages) ? messages : [messages])" class="ckeditor:mt-2 ckeditor:list-disc ckeditor:list-inside ckeditor:space-y-1">

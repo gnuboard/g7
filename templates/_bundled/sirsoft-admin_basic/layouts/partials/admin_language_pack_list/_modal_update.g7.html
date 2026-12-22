@@ -16,7 +16,7 @@
       </span><span data-if="{{_global.extUpdateReinstall === true}}">$t:admin.extension_update.reinstall_body_version|version={{_local.updateCurrent}}</span><span data-if="{{_global.extUpdateReinstall !== true &amp;&amp; _global.extUpdateRetry === true}}">$t:admin.extension_update.retry_body_version|current={{_local.updateCurrent}}|latest={{_local.updateLatest}}</span><span data-if="{{_global.extUpdateReinstall !== true &amp;&amp; _global.extUpdateRetry !== true}}">$t:admin.language_packs.modal.update.body|current={{_local.updateCurrent}}|latest={{_local.updateLatest}}</span></p>
       <div class="text-secondary rounded-md border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 px-3 py-2 text-xs">
         <div class="flex-start gap-2">
-          <icon name="fas fa-info-circle" size="sm" class="mt-0.5"/>
+          <icon name="fas fa-info-circle" class="text-[10px] mt-[3px]"/>
           <span>$t:admin.language_packs.modal.update.user_overrides_notice</span>
         </div>
       </div>

@@ -61,6 +61,13 @@
                     "type": "basic",
                     "name": "Div",
                     "if": "{{(privacyTargets?.data?.data ?? []).length > 0}}",
+                    "responsive": {
+                        "mobile": {
+                            "props": {
+                                "className": "gdpr:w-full"
+                            }
+                        }
+                    },
                     "props": {
                         "className": "gdpr:border gdpr:border-gray-200 gdpr:dark:border-gray-700 gdpr:rounded-lg"
                     },
@@ -155,6 +162,11 @@
                                 {
                                     "type": "basic",
                                     "name": "Table",
+                                    "responsive": {
+                                        "mobile": {
+                                            "classMerge": "gdpr-table-cards"
+                                        }
+                                    },
                                     "props": {
                                         "className": "gdpr:table gdpr-table gdpr:whitespace-nowrap"
                                     },
@@ -215,6 +227,9 @@
                                                         {
                                                             "type": "basic",
                                                             "name": "Td",
+                                                            "props": {
+                                                                "data-label": "{{privacyTargets?.data?.columns?.title ?? ''}}"
+                                                            },
                                                             "children": [
                                                                 {
                                                                     "type": "basic",
@@ -239,12 +254,18 @@
                                                             "type": "basic",
                                                             "name": "Td",
                                                             "if": "{{privacyTargets?.data?.columns?.subtitle}}",
+                                                            "props": {
+                                                                "data-label": "{{privacyTargets?.data?.columns?.subtitle ?? ''}}"
+                                                            },
                                                             "text": "{{target.subtitle ?? ''}}"
                                                         },
                                                         {
                                                             "type": "basic",
                                                             "name": "Td",
                                                             "if": "{{privacyTargets?.data?.columns?.context}}",
+                                                            "props": {
+                                                                "data-label": "{{privacyTargets?.data?.columns?.context ?? ''}}"
+                                                            },
                                                             "text": "{{target.context ?? ''}}"
                                                         },
                                                         {
@@ -252,6 +273,7 @@
                                                             "name": "Td",
                                                             "if": "{{privacyTargets?.data?.columns?.date}}",
                                                             "props": {
+                                                                "data-label": "{{privacyTargets?.data?.columns?.date ?? ''}}",
                                                                 "className": "gdpr:tabular-nums"
                                                             },
                                                             "text": "{{target.date ?? ''}}"

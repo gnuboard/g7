@@ -1497,7 +1497,7 @@ export const DataGrid: React.FC<DataGridProps> = ({
           {expandable && isRowExpandable(row) && (
             <Button
               onClick={() => handleExpandToggle(rowId)}
-              className="p-1.5 rounded-md hover:bg-gray-100 dark:hover:bg-gray-600 transition-colors mr-2"
+              className="p-1.5 rounded-md hover:bg-gray-100 dark:hover:bg-gray-600 transition-colors mr-2 -mt-[3px]"
               aria-label={expanded ? t('common.collapse') : t('common.expand')}
             >
               <Icon
@@ -1847,7 +1847,7 @@ export const DataGrid: React.FC<DataGridProps> = ({
                       {/* 확장 버튼 */}
                       {expandable && (
                         <Td
-                          className="px-2 py-4 text-center"
+                          className="px-2 py-3 text-center align-top"
                           onClick={(e: React.MouseEvent) => e.stopPropagation()}
                         >
                           {isRowExpandable(row) ? (

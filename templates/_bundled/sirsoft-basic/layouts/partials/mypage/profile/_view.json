@@ -92,8 +92,7 @@
                     "name": "Icon",
                     "props": {
                         "name": "circle-xmark",
-                        "size": "lg",
-                        "className": "text-yellow-700 dark:text-yellow-400 flex-shrink-0"
+                        "className": "text-xl text-yellow-700 dark:text-yellow-400 flex-shrink-0 self-start"
                     }
                 },
                 {

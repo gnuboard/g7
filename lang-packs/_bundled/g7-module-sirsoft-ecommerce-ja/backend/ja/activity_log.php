@@ -329,6 +329,8 @@ return [
         'product_bulk_label_attach' => '商品ラベル一括付与(ラベル :count件)',
         'product_bulk_label_detach' => '商品ラベル一括解除(ラベル :count件)',
         'label_reorder' => '商品ラベルの順序保存',
+        'order_option_auto_confirm' => '自動購入確定 (オプションID: :option_id)',
+        'mileage_grade_earn' => 'ランク特典の積立マイレージ付与 (:amount)',
     ],
     'manual_paid' => [
         'items' => [
@@ -343,6 +345,7 @@ return [
         'first_purchase_trigger_status' => '初回購入の発行タイミング',
         'notify_enabled' => '発行通知の使用',
         'notify_marketing_only' => '広告性のお知らせ',
+        'show_in_product_price' => '商品画面のクーポン適用価格に反映',
         'website' => 'ウェブサイト',
         'is_active' => '有効化否か',
         'is_default' => 'デフォルト',
@@ -466,6 +469,11 @@ return [
         'default_stock_quantity' => '基本在庫',
         'category_managers' => '担当会員',
         'desired_delivery_date' => 'お届け希望日',
+        'timesale_discount_amount' => 'タイムセール割引金額',
+        'exhibition_discount_amount' => '特集割引金額',
+        'grade_discount_amount' => 'ランク常時割引金額',
+        'sale_discount_amount' => '販売価格割引合計',
+        'subtotal_zero_rated_amount' => 'ゼロ税率金額',
     ],
     'entity_id_fallback' => 'ID: :id',
     'values' => [

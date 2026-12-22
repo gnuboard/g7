@@ -10,17 +10,21 @@
         <span class="text-2xl font-bold text-gray-900 dark:text-white">$t:shop.phone_inquiry.label</span>
         <a data-if="{{!!product.data?.inquiry_phone}}" href="tel:{{product.data?.inquiry_phone}}" class="text-base font-medium text-blue-600 dark:text-blue-400 hover:underline">{{product.data?.inquiry_phone}}</a>
       </div>
+      <!-- 판매가 할인(타임세일·기획전·등급)·카운트다운·등급 전용 안내 — 할인이 있으면 아래 종전 가격 줄 대신 이 블록이 가격을 그린다 -->
+      <include src="partials/shop/detail/_sale_price.g7.html"/>
       <!-- 할인 전 금액 (취소선, 할인 있을 때) -->
-      <div data-if="{{product.data?.discount_rate > 0}}" class="mb-1">
+      <div data-if="{{_computed.listRate > 0 &amp;&amp; !_computed.saleActive &amp;&amp; !_computed.gradeHidden}}" class="mb-1">
         <span class="text-sm text-muted line-through">{{product.data?.multi_currency_list_price?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? product.data?.list_price_formatted}}</span>
       </div>
       <!-- 할인율 + 판매가 (할인 있을 때) -->
-      <div data-if="{{product.data?.discount_rate > 0}}" class="flex items-center gap-2">
-        <span class="text-lg font-bold text-red-600 dark:text-red-400">{{product.data?.discount_rate}}%</span>
-        <span class="text-2xl font-bold text-gray-900 dark:text-white">{{product.data?.multi_currency_selling_price?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? product.data?.selling_price_formatted}}</span>
+      <div data-if="{{_computed.listRate > 0 &amp;&amp; !_computed.saleActive &amp;&amp; !_computed.gradeHidden}}" class="flex items-center gap-2">
+        <span class="text-lg font-bold text-red-600 dark:text-red-400">{{_computed.listRate}}%</span>
+        <span class="text-2xl font-bold text-gray-900 dark:text-white">{{_computed.regularPriceText}}</span>
       </div>
       <!-- 판매가 (할인 없을 때) -->
-      <div data-if="{{!_computed.isPhoneInquiry &amp;&amp; (!product.data?.discount_rate || product.data?.discount_rate <= 0)}}" class="text-2xl font-bold text-gray-900 dark:text-white">{{product.data?.multi_currency_selling_price?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? product.data?.selling_price_formatted}}</div>
+      <div data-if="{{!_computed.isPhoneInquiry &amp;&amp; !_computed.saleActive &amp;&amp; !_computed.gradeHidden &amp;&amp; _computed.listRate <= 0}}" class="text-2xl font-bold text-gray-900 dark:text-white">{{_computed.regularPriceText}}</div>
+      <!-- 쿠폰 적용가·적립 예정·결제수단별·수량별 금액 -->
+      <include src="partials/shop/detail/_benefit_price.g7.html"/>
       <!-- 면세·영세 상품 표시 — 모든 옵션이 같은 과세 종류일 때만 가격 옆에 보인다. 옵션마다 다르면 고른 항목에 보인다 (넓은 화면) -->
       <span data-if="{{!_computed.isPhoneInquiry &amp;&amp; ['tax_free', 'zero_rated'].includes((product.data?.options?.[0]?.tax_status ?? product.data?.tax_status)) &amp;&amp; (product.data?.options ?? []).every(o => (o.tax_status ?? product.data?.tax_status) === (product.data?.options?.[0]?.tax_status ?? product.data?.tax_status))}}" class="inline-flex items-center mt-1 px-2 py-0.5 rounded-full text-xs font-medium {{(product.data?.options?.[0]?.tax_status ?? product.data?.tax_status) === 'zero_rated' ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400' : 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400'}}">{{product.data?.options?.[0]?.tax_status_label ?? product.data?.tax_status_label}}</span>
     </div>
@@ -28,9 +32,9 @@
     <div data-if="{{(productDownloadableCoupons.data?.data ?? []).length > 0}}" class="border-t border-gray-200 dark:border-gray-700 pt-3 mt-3">
       <!-- 쿠폰 배지 목록 (좁은 화면에서 여러 줄로 줄바꿈 — 칩 라벨 자체는 whitespace-nowrap 으로 한 줄 유지) -->
       <div class="flex flex-wrap items-center gap-2 pb-1">
-        <icon name="ticket" class="text-sm text-orange-600 dark:text-orange-400 flex-shrink-0"/>
+        <icon name="ticket" class="text-sm text-muted flex-shrink-0"/>
         <div data-each="dlCoupon, dlCouponIdx in {{(productDownloadableCoupons.data?.data ?? []).slice(0, 3)}}">
-          <button type="button" disabled="{{dlCoupon.is_downloaded}}" class="{{dlCoupon.is_downloaded ? 'flex-shrink-0 inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded-full border border-gray-200 dark:border-gray-700 bg-gray-100 dark:bg-gray-800 text-gray-400 dark:text-gray-500 cursor-not-allowed' : 'flex-shrink-0 inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded-full border border-orange-200 dark:border-orange-800 bg-orange-50 dark:bg-orange-900/20 text-orange-700 dark:text-orange-300 hover:bg-orange-100 dark:hover:bg-orange-900/30 transition-colors'}}">
+          <button type="button" disabled="{{dlCoupon.is_downloaded}}" class="{{dlCoupon.is_downloaded ? 'flex-shrink-0 inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded-full border border-gray-200 dark:border-gray-700 bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 cursor-not-allowed' : (dlCoupon.target_type === 'product_amount' ? 'flex-shrink-0 inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded-full border border-teal-200 dark:border-teal-800 bg-teal-50 dark:bg-teal-900/20 text-teal-700 dark:text-teal-300 hover:bg-teal-100 dark:hover:bg-teal-900/30 transition-colors' : (dlCoupon.target_type === 'shipping_fee' ? 'flex-shrink-0 inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded-full border border-orange-200 dark:border-orange-800 bg-orange-50 dark:bg-orange-900/20 text-orange-700 dark:text-orange-300 hover:bg-orange-100 dark:hover:bg-orange-900/30 transition-colors' : 'flex-shrink-0 inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded-full border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 transition-colors'))}}">
             <on type="click">
               <!-- 쿠폰 칩 — 회원이면 받기 확인 창으로, 비회원이면 로그인 안내로. 이미 받은 쿠폰은 버튼이 꺼져 있다 -->
               <conditions>
@@ -46,6 +50,9 @@
                 </else>
               </conditions>
             </on>
+            <!-- 혜택 종류 — 쿠폰존 카드 머리와 같은 색·아이콘 -->
+            <icon name="{{dlCoupon.target_type === 'product_amount' ? 'tag' : (dlCoupon.target_type === 'shipping_fee' ? 'truck' : 'receipt')}}" size="xs"/>
+            <span data-if="{{!!dlCoupon.target_type_short_label}}" class="whitespace-nowrap">{{dlCoupon.target_type_short_label}}</span>
             <span class="whitespace-nowrap">{{dlCoupon.multi_currency_benefit_formatted?.[_global.preferredCurrency ?? _global.defaultCurrency] ?? dlCoupon.benefit_formatted}}</span>
             <icon data-if="{{!dlCoupon.is_downloaded}}" name="download" size="xs"/>
             <icon data-if="{{dlCoupon.is_downloaded}}" name="check" size="xs"/>

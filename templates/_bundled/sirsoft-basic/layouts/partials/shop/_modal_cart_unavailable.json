@@ -199,6 +199,16 @@
                                                         "className": "text-xs text-red-600 dark:text-red-400"
                                                     },
                                                     "text": "$t:shop.cart.restricted_item"
+                                                },
+                                                {
+                                                    "comment": "등급 전용 상품 — 회원 등급이 모자라 담거나 살 수 없다",
+                                                    "type": "basic",
+                                                    "name": "P",
+                                                    "if": "{{unavailableItem.reason === 'grade_restricted'}}",
+                                                    "props": {
+                                                        "className": "text-xs text-red-600 dark:text-red-400"
+                                                    },
+                                                    "text": "{{unavailableItem.min_grade_name ? $t('shop.sale.grade_locked', { grade: unavailableItem.min_grade_name }) : $t('shop.sale.grade_locked_generic')}}"
                                                 }
                                             ]
                                         }

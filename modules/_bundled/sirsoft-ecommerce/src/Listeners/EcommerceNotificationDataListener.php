@@ -3,6 +3,8 @@
 namespace Modules\Sirsoft\Ecommerce\Listeners;
 
 use App\Contracts\Extension\HookListenerInterface;
+use App\Contracts\Repositories\UserRepositoryInterface;
+use App\Enums\UserStatus;
 use App\Extension\ModuleManager;
 use App\Helpers\TimezoneHelper;
 use App\Listeners\NotificationHookListener;
@@ -13,14 +15,17 @@ use App\Services\NotificationRecipientCapability;
 use App\Support\LocalizedValue;
 use App\Support\ScreenUrl;
 use App\Support\SiteUrl;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
+use Modules\Sirsoft\Ecommerce\Enums\ConfirmSource;
 use Modules\Sirsoft\Ecommerce\Enums\CouponIssueSource;
 use Modules\Sirsoft\Ecommerce\Enums\DeliveryMemoPresetEnum;
 use Modules\Sirsoft\Ecommerce\Enums\PaymentMethodEnum;
 use Modules\Sirsoft\Ecommerce\Enums\ReviewStatus;
 use Modules\Sirsoft\Ecommerce\Models\Coupon;
 use Modules\Sirsoft\Ecommerce\Models\CouponIssue;
+use Modules\Sirsoft\Ecommerce\Models\MemberGrade;
 use Modules\Sirsoft\Ecommerce\Models\Order;
 use Modules\Sirsoft\Ecommerce\Models\OrderCancel;
 use Modules\Sirsoft\Ecommerce\Models\OrderOption;
@@ -29,9 +34,11 @@ use Modules\Sirsoft\Ecommerce\Models\PersonalPaymentRefund;
 use Modules\Sirsoft\Ecommerce\Models\PersonalPaymentTransaction;
 use Modules\Sirsoft\Ecommerce\Models\ProductInquiry;
 use Modules\Sirsoft\Ecommerce\Models\ProductReview;
+use Modules\Sirsoft\Ecommerce\Models\TimeSale;
 use Modules\Sirsoft\Ecommerce\Module;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\OrderCancelRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Services\CurrencyConversionService;
+use Modules\Sirsoft\Ecommerce\Services\EcommerceSettingsService;
 use Modules\Sirsoft\Ecommerce\Support\CountryNames;
 use Modules\Sirsoft\Ecommerce\Support\EcommerceScreenUrl;
 use Modules\Sirsoft\Ecommerce\Support\MarketingConsentGate;
@@ -90,6 +97,32 @@ class EcommerceNotificationDataListener implements HookListenerInterface
 
             return $this->currencyConversionService->formatPrice($baseAmount, $baseCurrency);
         }
+    }
+
+    /**
+     * 판매가 할인(타임세일·기획전·회원등급) 알림 변수를 만듭니다.
+     *
+     * 할인이 없는 주문은 둘 다 빈 값이다. 안내 문구는 결제 금액 바로 뒤에 붙이는 형태라, 할인이 없을 때 메일에
+     * 빈 줄이나 「0원」 이 남지 않는다. 문구는 받는 사람 언어로 나가도록 언어별 묶음으로 준다.
+     *
+     * @param  Order  $order  주문
+     * @return array{sale_discount_amount: string, sale_discount_note: string|array<string, string>} 알림 변수
+     */
+    private function saleDiscountVariables(Order $order): array
+    {
+        $discount = (float) $order->total_sale_discount_amount;
+        if ($discount <= 0) {
+            return ['sale_discount_amount' => '', 'sale_discount_note' => ''];
+        }
+
+        $amount = $this->formatOrderChargeAmount($order, $discount);
+
+        return [
+            'sale_discount_amount' => $amount,
+            'sale_discount_note' => LocalizedValue::translateAll(
+                fn () => ' '.__('sirsoft-ecommerce::messages.notification.sale_discount_note', ['amount' => $amount])
+            ),
+        ];
     }
 
     /**
@@ -191,7 +224,8 @@ class EcommerceNotificationDataListener implements HookListenerInterface
             'order_completed' => $this->extractOrderCompleted($args),
             'order_cancelled' => $this->extractOrderCancelled($args),
             // 결제완료·구매확정 관리자 알림은 신규 주문 관리자 알림과 변수가 같다(module.php 공통 빌더).
-            'new_order_admin', 'order_confirmed_admin', 'order_completed_admin' => $this->extractNewOrderAdmin($args),
+            'new_order_admin', 'order_confirmed_admin' => $this->extractNewOrderAdmin($args),
+            'order_completed_admin' => $this->extractOrderCompletedAdmin($args),
             'new_order_seller' => $this->extractNewOrderSeller($args),
             'deposit_after_cancel_admin' => $this->extractDepositAfterCancelAdmin($args),
             'inquiry_received' => $this->extractInquiryReceived($args),
@@ -210,6 +244,13 @@ class EcommerceNotificationDataListener implements HookListenerInterface
             'personal_payment_requested', 'personal_payment_awaiting_deposit', 'personal_payment_paid',
             'personal_payment_refunded', 'personal_payment_expired' => $this->extractPersonalPayment($type, $args, false),
             'personal_payment_paid_admin', 'personal_payment_expired_admin' => $this->extractPersonalPayment($type, $args, true),
+            // 자동 구매확정·회원등급·타임세일
+            'order_auto_confirm_notice' => $this->extractAutoConfirm($args, false),
+            'order_auto_confirmed' => $this->extractAutoConfirm($args, true),
+            'member_grade_promoted' => $this->extractGradeChange($args, 'up'),
+            'member_grade_demoted' => $this->extractGradeChange($args, 'down'),
+            'member_grade_demotion_notice' => $this->extractDemotionNotice($args),
+            'time_sale_started' => $this->extractTimeSaleStarted($args),
             default => str_starts_with($type, Coupon::NOTIFICATION_TYPE_PREFIX) ? $this->extractCouponIssued($args) : $default,
         };
     }
@@ -354,6 +395,11 @@ class EcommerceNotificationDataListener implements HookListenerInterface
             return $this->emptyResult();
         }
 
+        // 자동 구매확정은 order_auto_confirmed 가 고객에게 간다 — 같은 사건으로 두 통 보내지 않는다
+        if ((($args[1] ?? [])['auto'] ?? false) === true) {
+            return $this->emptyResult();
+        }
+
         return [
             'notifiable' => null,
             'notifiables' => null,
@@ -431,6 +477,7 @@ class EcommerceNotificationDataListener implements HookListenerInterface
                     $order,
                     (float) $order->total_paid_amount > 0 ? (float) $order->total_paid_amount : (float) $order->total_amount
                 ),
+                ...$this->saleDiscountVariables($order),
                 // 기본값은 **가장 안전한 쪽**(구매자 주소)이다. 운영자에게 보낼 관리자 주소는
                 // 수신자가 정해진 뒤 personalize 가 올린다 — 운영자가 이 알림의 수신자를
                 // 「주문자」로 바꿔도 고객에게 관리자 주소가 가지 않게 한다.
@@ -440,6 +487,37 @@ class EcommerceNotificationDataListener implements HookListenerInterface
             ],
             'context' => $this->buildOrderContext($order),
         ];
+    }
+
+    /**
+     * 운영자용 구매확정 알림 데이터를 추출합니다 — 공통 주문 변수 + 확정 주체 문구 `confirm_source`.
+     *
+     * 주체는 훅 문맥(`after_complete` 두 번째 인자)을 먼저 읽고, 없으면(관리자 주문 단위 변경 등) 그 주문의
+     * 마지막으로 확정된 주문상품의 `confirm_source` 를 읽는다.
+     *
+     * @param  array  $args  훅 인수 [$order, ['auto' => bool, 'confirm_source' => string]?]
+     * @return array 추출 결과
+     */
+    private function extractOrderCompletedAdmin(array $args): array
+    {
+        $result = $this->extractNewOrderAdmin($args);
+        $order = $args[0] ?? null;
+        if (! $order instanceof Order) {
+            return $result;
+        }
+
+        $source = (string) (((array) ($args[1] ?? []))['confirm_source'] ?? '');
+        if ($source === '') {
+            $latest = $order->loadMissing('options')->options
+                ->filter(fn ($option) => $option->confirm_source !== null)
+                ->sortByDesc(fn ($option) => [$option->confirmed_at?->getTimestamp() ?? 0, (int) $option->id])
+                ->first();
+            $source = (string) ($latest?->confirm_source ?? ConfirmSource::ADMIN->value);
+        }
+        $result['data']['confirm_source'] = (string) __('sirsoft-ecommerce::messages.notification.confirm_source.'
+            .(ConfirmSource::tryFrom($source)?->value ?? ConfirmSource::ADMIN->value));
+
+        return $result;
     }
 
     /**
@@ -698,6 +776,7 @@ class EcommerceNotificationDataListener implements HookListenerInterface
             'app_name' => config('app.name'),
             'order_number' => $order->order_number,
             'total_amount' => $this->formatOrderChargeAmount($order, $baseAmount),
+            ...$this->saleDiscountVariables($order),
             'order_url' => $orderUrl,
             'site_url' => $baseUrl,
             // 배송지 변수 (B6)
@@ -1212,6 +1291,206 @@ class EcommerceNotificationDataListener implements HookListenerInterface
         $supported = (array) config('app.supported_locales', []);
 
         return $language !== '' && in_array($language, $supported, true) ? $language : app()->getLocale();
+    }
+
+    /**
+     * 자동 구매확정 예고·완료 알림 데이터.
+     *
+     * 수신 규칙은 `order_delivered` 와 같다(4-A-4) — 회원 주문은 주문자(`trigger_user`), 비회원 주문은 주문 문맥의
+     * `guest_recipient`(주문자 연락처)로 간다. 회원이 active 가 아니면(휴면·차단) 보내지 않는다(4-J-1-b).
+     *
+     * 예고 훅 인수: [$order, $options, ['confirm_at', 'days_left']] · 완료 훅 인수: [$order, $options, $context]
+     *
+     * @param  array  $args  훅 인수
+     * @param  bool  $confirmed  완료 알림이면 true
+     * @return array 추출 결과
+     */
+    private function extractAutoConfirm(array $args, bool $confirmed): array
+    {
+        $order = $args[0] ?? null;
+        if (! $order instanceof Order) {
+            return $this->emptyResult();
+        }
+        $user = null;
+        if (! $order->isGuestOrder()) {
+            $user = app(UserRepositoryInterface::class)->findById((int) $order->user_id);
+            if (! $user instanceof User || ! $this->isActiveMember($user)) {
+                return $this->skipResult();
+            }
+        }
+
+        $locale = $user instanceof User ? $this->recipientLocale($user) : ($order->getOrdererLocale() ?: app()->getLocale());
+        $options = collect($args[1] ?? [])->filter(fn ($o) => $o instanceof OrderOption)->values();
+        $names = $options->map(fn (OrderOption $o) => LocalizedValue::pick($o->product_name, $locale) ?? '')->filter()->values();
+        $summary = $names->take(3)->implode(', ').($names->count() > 3 ? ' '.__('sirsoft-ecommerce::messages.notification.and_more', ['count' => $names->count() - 3], $locale) : '');
+        $orderPath = EcommerceScreenUrl::mypageOrderDetail((string) $order->order_number);
+        $context = (array) ($args[2] ?? []);
+
+        $data = [
+            'name' => '{recipient_name}',
+            'order_number' => (string) $order->order_number,
+            'items_summary' => $summary,
+            'confirm_date' => isset($context['confirm_at']) ? (string) TimezoneHelper::toSiteDateString(Carbon::parse((string) $context['confirm_at'])) : '',
+            'days_left' => (string) (int) ($context['days_left'] ?? 0),
+            // 비회원은 비회원 주문 조회 화면으로 간다(order_delivered 와 같은 주소 규칙)
+            'order_url' => $this->customerOrderUrl($order),
+            // 교환·반품 신청 위치 — 마이페이지(비회원은 비회원 주문 조회) 주문상세 (4-A-4)
+            'claim_url' => $this->customerOrderUrl($order),
+            'order_path' => $orderPath,
+            'app_name' => config('app.name'),
+            'site_url' => ScreenUrl::userLinkBase(),
+        ];
+        if ($confirmed) {
+            $points = (float) $options->sum(fn (OrderOption $o) => (float) $o->subtotal_earned_points_amount);
+            $delay = (int) (app(EcommerceSettingsService::class)->getSetting('mileage.earn_delay_days', 0));
+            $data += [
+                'earn_points' => $this->currencyConversionService->formatPrice($points, $this->currencyConversionService->getDefaultCurrency()),
+                'earn_when' => $delay > 0
+                    ? __('sirsoft-ecommerce::messages.notification.earn_after_days', ['days' => $delay], $locale)
+                    : __('sirsoft-ecommerce::messages.notification.earn_now', [], $locale),
+                'review_url' => $this->customerOrderUrl($order),
+            ];
+        }
+
+        return [
+            'notifiable' => null,
+            'notifiables' => null,
+            'data' => $data,
+            'context' => $user instanceof User
+                ? ['trigger_user_id' => $user->id, 'trigger_user' => $user]
+                : $this->buildOrderContext($order),
+        ];
+    }
+
+    /**
+     * 받는 회원이 active 인가 — 휴면·차단 회원에게는 등급·자동 확정 알림을 보내지 않는다.
+     *
+     * @param  User  $user  회원
+     * @return bool active 여부
+     */
+    private function isActiveMember(User $user): bool
+    {
+        $status = $user->status instanceof UserStatus ? $user->status : UserStatus::tryFrom((string) $user->status);
+
+        return $status === UserStatus::Active;
+    }
+
+    /**
+     * 등급 승급·강등 알림 데이터. 훅 인수: [$userId, $from, $to, $reason, ['direction', ...]]
+     *
+     * @param  array  $args  훅 인수
+     * @param  string  $direction  up|down — 이 알림의 방향이 아니면 건너뛴다
+     * @return array 추출 결과
+     */
+    private function extractGradeChange(array $args, string $direction): array
+    {
+        $context = (array) ($args[4] ?? []);
+        $to = $args[2] ?? null;
+        if (($context['direction'] ?? null) !== $direction || ! $to instanceof MemberGrade) {
+            return $this->skipResult();
+        }
+
+        return $this->gradeResult((int) ($args[0] ?? 0), $to, []);
+    }
+
+    /**
+     * 등급 강등 예고 알림 데이터. 훅 인수: [$userId, $current, $expected, ['evaluation_date', 'remaining_amount', 'remaining_count']]
+     *
+     * @param  array  $args  훅 인수
+     * @return array 추출 결과
+     */
+    private function extractDemotionNotice(array $args): array
+    {
+        $current = $args[1] ?? null;
+        $expected = $args[2] ?? null;
+        if (! $current instanceof MemberGrade) {
+            return $this->emptyResult();
+        }
+        $context = (array) ($args[3] ?? []);
+        $currency = $this->currencyConversionService->getDefaultCurrency();
+
+        return $this->gradeResult((int) ($args[0] ?? 0), $current, [
+            'evaluation_date' => (string) ($context['evaluation_date'] ?? ''),
+            'expected_grade_name' => $expected instanceof MemberGrade ? '{expected_grade_name}' : '',
+            '__expected' => $expected,
+            'remaining_amount' => isset($context['remaining_amount']) ? $this->currencyConversionService->formatPrice((float) $context['remaining_amount'], $currency) : '',
+            'remaining_count' => isset($context['remaining_count']) ? (string) (int) $context['remaining_count'] : '',
+        ]);
+    }
+
+    /**
+     * 등급 알림 공통 결과 (받는 회원 언어로 등급 이름·혜택 문구).
+     *
+     * @param  int  $userId  회원 ID
+     * @param  MemberGrade  $grade  등급
+     * @param  array<string, mixed>  $extra  추가 변수
+     * @return array 추출 결과
+     */
+    private function gradeResult(int $userId, MemberGrade $grade, array $extra): array
+    {
+        $user = $userId > 0 ? app(UserRepositoryInterface::class)->findById($userId) : null;
+        if (! $user instanceof User || ! $this->isActiveMember($user)) {
+            return $this->skipResult();
+        }
+        $locale = $this->recipientLocale($user);
+        $expected = $extra['__expected'] ?? null;
+        unset($extra['__expected']);
+        if ($expected instanceof MemberGrade) {
+            $extra['expected_grade_name'] = $expected->getLocalizedName($locale);
+        }
+
+        return [
+            'notifiable' => null,
+            'notifiables' => null,
+            'data' => array_merge([
+                'name' => '{recipient_name}',
+                'grade_name' => $grade->getLocalizedName($locale),
+                'benefit_text' => (string) ($grade->getLocalizedBenefitText($locale) ?? ''),
+                'grade_url' => ScreenUrl::toAbsoluteForLinks(EcommerceScreenUrl::mypageGrade()),
+                'grade_path' => EcommerceScreenUrl::mypageGrade(),
+                'app_name' => config('app.name'),
+                'site_url' => ScreenUrl::userLinkBase(),
+            ], $extra),
+            'context' => ['trigger_user_id' => $user->id, 'trigger_user' => $user],
+        ];
+    }
+
+    /**
+     * 타임세일 시작 알림 데이터. 훅 인수: [$timeSale, $user]
+     *
+     * @param  array  $args  훅 인수
+     * @return array 추출 결과
+     */
+    private function extractTimeSaleStarted(array $args): array
+    {
+        $sale = $args[0] ?? null;
+        $user = $args[1] ?? null;
+        if (! $sale instanceof TimeSale || ! $user instanceof User) {
+            return $this->emptyResult();
+        }
+        $locale = $this->recipientLocale($user);
+        $names = $sale->products()->with('product')->orderBy('sort_order')->limit(3)->get()
+            ->map(fn ($row) => $row->product?->getLocalizedName($locale))->filter()->values();
+        $path = EcommerceScreenUrl::timeSales((int) $sale->id);
+
+        return [
+            'notifiable' => null,
+            'notifiables' => null,
+            'data' => [
+                'name' => '{recipient_name}',
+                'time_sale_name' => $sale->getLocalizedName($locale),
+                'starts_at' => TimezoneHelper::toSiteDateTimeString($sale->starts_at),
+                'ends_at' => TimezoneHelper::toSiteDateTimeString($sale->ends_at),
+                'time_sale_url' => ScreenUrl::toAbsoluteForLinks($path),
+                'time_sale_path' => $path,
+                'products_summary' => $names->implode(', '),
+                // 신청 취소는 로그인 뒤 타임세일 화면의 그 세일에서 [알림 신청 취소] (서명 링크를 따로 만들지 않는다)
+                'unsubscribe_url' => ScreenUrl::toAbsoluteForLinks($path),
+                'app_name' => config('app.name'),
+                'site_url' => ScreenUrl::userLinkBase(),
+            ],
+            'context' => ['trigger_user_id' => $user->id, 'trigger_user' => $user],
+        ];
     }
 
     /**

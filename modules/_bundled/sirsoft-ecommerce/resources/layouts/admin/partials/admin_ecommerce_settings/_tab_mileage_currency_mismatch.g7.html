@@ -6,7 +6,7 @@
   다른 줄은 순서대로 두고, 저장은 운영자가 확인한 뒤 저장 단추로 한다. 규칙이 하나도 없으면 맞출 것이 없어 보이지 않는다. -->
 <partial description="마일리지 통화 규칙 — 기본 통화 어긋남 안내와 복구">
   <div data-ref="mileage_currency_mismatch_notice" data-testid="mileage-currency-mismatch" data-if="{{(_local.form?.mileage?.currency_rules ?? []).length > 0 &amp;&amp; !!_local.form?.language_currency?.default_currency &amp;&amp; String(_local.form.mileage.currency_rules[0]?.currency_code ?? '').toUpperCase() !== String(_local.form.language_currency.default_currency).toUpperCase()}}" class="ecommerce-alert-warning ecommerce:mb-4 ecommerce:flex-wrap ecommerce:items-center ecommerce:gap-3">
-    <icon name="triangle-exclamation" class="ecommerce:text-amber-600 ecommerce:dark:text-amber-400 ecommerce:text-lg ecommerce:mt-0.5 ecommerce:shrink-0"/>
+    <icon name="triangle-exclamation" class="ecommerce:text-base ecommerce:text-amber-600 ecommerce:dark:text-amber-400 ecommerce:shrink-0 ecommerce:self-start ecommerce:mt-0.5"/>
     <div class="ecommerce:flex-1 ecommerce:min-w-0 ecommerce:space-y-1">
       <p class="ecommerce-tone-warning-soft ecommerce:text-sm">$t:sirsoft-ecommerce.admin.mileage_settings.currency.mismatch_notice|current={{String(_local.form?.mileage?.currency_rules?.[0]?.currency_code ?? '').toUpperCase()}}|base={{String(_local.form?.language_currency?.default_currency ?? '').toUpperCase()}}</p>
       <p class="ecommerce-tone-warning-soft ecommerce:text-xs">$t:sirsoft-ecommerce.admin.mileage_settings.currency.align_hint|base={{String(_local.form?.language_currency?.default_currency ?? '').toUpperCase()}}</p>

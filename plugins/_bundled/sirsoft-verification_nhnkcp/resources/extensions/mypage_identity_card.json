@@ -306,7 +306,7 @@
                                     "name": "Icon",
                                     "props": {
                                         "name": "circle-info",
-                                        "className": "verificationnhnkcp:text-xl verificationnhnkcp:leading-none verificationnhnkcp:text-gray-500 verificationnhnkcp:dark:text-gray-500 verificationnhnkcp:flex-shrink-0 verificationnhnkcp:mt-0.5"
+                                        "className": "verificationnhnkcp:text-xl verificationnhnkcp:text-gray-500 verificationnhnkcp:dark:text-gray-500 verificationnhnkcp:flex-shrink-0"
                                     }
                                 },
                                 {

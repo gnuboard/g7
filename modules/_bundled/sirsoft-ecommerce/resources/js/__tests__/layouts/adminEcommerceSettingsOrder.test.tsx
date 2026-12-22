@@ -168,6 +168,7 @@ describe('주문설정 탭 구조 검증 (_tab_order_settings.json)', () => {
                 // 개인결제 카드는 2026-12-21 「개인결제」 탭으로 옮겼다(_tab_personal_payment) — 여기 다시 들어오면 실패한다.
                 'bank_accounts_card',
                 'auto_cancel_card',
+                'auto_confirm_card',
                 'cancellable_statuses_card',
                 'confirmable_statuses_card',
                 'cart_expiry_card',
@@ -375,6 +376,91 @@ describe('주문설정 탭 구조 검증 (_tab_order_settings.json)', () => {
                 n?.name === 'Input' && n?.props?.name === 'order_settings.dbank_due_days',
             );
             expect(dbankInput).toBeNull();
+        });
+    });
+
+    describe('자동 구매확정 카드', () => {
+        const card = findById(tab, 'auto_confirm_card');
+        const toggle = findFirst(card, (n: any) => n?.name === 'Toggle' && n?.props?.name === 'order_settings.auto_confirm_enabled');
+        const daysInput = findFirst(card, (n: any) => n?.name === 'Input' && n?.props?.name === 'order_settings.auto_confirm_days');
+        const noticeInput = findFirst(card, (n: any) => n?.name === 'Input' && n?.props?.name === 'order_settings.auto_confirm_notice_days');
+
+        /**
+         * @scenario partial=tab
+         * @effects auto_confirm_card_bound
+         */
+        it('스위치·일수·예고 일수가 폼 자동바인딩 이름을 쓰고 기본값이 꺼짐·7·2 다', () => {
+            expect(toggle).not.toBeNull();
+            expect(String(toggle.props.value)).toContain('?? false');
+            expect(String(daysInput.props.value)).toContain('?? 7');
+            expect(String(noticeInput.props.value)).toContain('?? 2');
+        });
+
+        /**
+         * @scenario partial=tab
+         * @effects numeric_bounds_bound_to_server_limits
+         */
+        it('일수는 서버 한계값(1~90)을, 예고 일수 상한은 「일수 − 1」 을 따른다', () => {
+            expect(String(daysInput.props.min)).toContain('_meta?.limits?.auto_confirm_days_min');
+            expect(String(daysInput.props.max)).toContain('_meta?.limits?.auto_confirm_days_max');
+            expect(String(daysInput.props.max)).toContain('?? 90');
+            expect(String(noticeInput.props.min)).toContain('_meta?.limits?.auto_confirm_notice_days_min');
+            expect(String(noticeInput.props.max)).toContain('auto_confirm_days ?? 7) - 1');
+        });
+
+        /**
+         * @scenario partial=tab
+         * @effects auto_confirm_preview_counted_by_server
+         */
+        it('켤 때·일수를 고칠 때·[건수 보기] 가 미리보기 API 를 지금 일수로 부르고 결과를 autoConfirmPreview 에 담는다', () => {
+            const calls = [toggle, daysInput, findById(card, 'auto_confirm_preview_button')]
+                .map((n: any) => JSON.stringify(n.actions ?? []));
+            for (const c of calls) {
+                expect(c).toContain('/api/modules/sirsoft-ecommerce/admin/settings/auto-confirm-preview?days=');
+                expect(c).toContain('autoConfirmPreview');
+            }
+            // 켤 때만 부르고 끄면 미리보기를 걷는다
+            expect(calls[0]).toContain('$event.target.checked === true');
+            const row = findById(card, 'auto_confirm_preview_row');
+            expect(row.if).toContain('auto_confirm_enabled');
+        });
+
+        describe('[case:components-form-change-action-drops-form-write] change 동작을 단 입력이 폼 값을 쓴다', () => {
+            /**
+             * 콜백(`change`)을 단 입력은 기본 바인딩이 사라진다 — 켜기 토글·일수 칸이 미리보기 API 만 부르고 폼 값을 쓰지 않아
+             * 화면에서 켜지지 않고(누르면 미리보기만 나가고 꺼진 채) 일수도 저장되지 않았다 (#1008 B6 실측: 클레임 탭 토글은 켜짐).
+             * @scenario partial=tab
+             * @effects auto_confirm_inputs_write_the_form
+             */
+            it('자동 구매확정 켜기 토글·일수 칸의 change 가 폼 값과 hasChanges 를 쓴다 (#1008 B6)', () => {
+                const toggleActs = JSON.stringify(toggle.actions ?? []);
+                expect(toggleActs).toContain('form.order_settings.auto_confirm_enabled');
+                expect(toggleActs).toContain('$event.target.checked');
+                expect(toggleActs).toContain('hasChanges');
+                const daysActs = JSON.stringify(daysInput.actions ?? []);
+                expect(daysActs).toContain('form.order_settings.auto_confirm_days');
+                expect(daysActs).toContain('hasChanges');
+            });
+        });
+
+        /**
+         * @scenario partial=tab
+         * @effects auto_confirm_preview_reports_per_run_limit
+         */
+        it('대상이 한 번 실행 한도를 넘으면 「다음 실행에 N건」 대신 한도·필요 실행 횟수 안내로 바뀐다 (#1008 B1)', () => {
+            const row = findById(card, 'auto_confirm_preview_row');
+            const texts = JSON.stringify(row);
+            const spans = (row.children ?? []).filter((n: any) => n?.name === 'Span' || n?.type === 'basic' && /preview/.test(JSON.stringify(n.text ?? '')));
+            const single = spans.find((n: any) => /auto_confirm\.preview\|/.test(String(n.text ?? '')));
+            const batched = spans.find((n: any) => /auto_confirm\.preview_batched\|/.test(String(n.text ?? '')));
+            expect(single, '한도 이하 안내 줄').toBeTruthy();
+            expect(batched, '한도 초과 안내 줄').toBeTruthy();
+            // 두 줄은 서버가 준 한도(per_run)로 갈린다 — 화면이 한도를 지어내지 않는다
+            expect(String(single.if)).toContain('per_run');
+            expect(String(batched.if)).toContain('per_run');
+            expect(String(batched.text)).toContain('per_run=');
+            expect(String(batched.text)).toContain('runs=');
+            expect(texts).not.toContain('500');
         });
     });
 

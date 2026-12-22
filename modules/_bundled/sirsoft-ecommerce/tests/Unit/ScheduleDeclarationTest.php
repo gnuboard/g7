@@ -3,6 +3,7 @@
 namespace Modules\Sirsoft\Ecommerce\Tests\Unit;
 
 use App\Enums\ExtensionOwnerType;
+use App\Extension\Helpers\ExtensionScheduleSyncHelper;
 use Modules\Sirsoft\Ecommerce\Module;
 use Modules\Sirsoft\Ecommerce\Tests\ModuleTestCase;
 use Tests\Support\Concerns\AssertsExtensionScheduleDeclarations;
@@ -47,6 +48,14 @@ class ScheduleDeclarationTest extends ModuleTestCase
     {
         $this->assertSame([
             'cancel-pending-orders' => ['sirsoft-ecommerce:cancel-pending-orders', '0 0 * * *', null, ['module_setting:order_settings.auto_cancel_expired']],
+            // 새 스케줄 7종 (아래 test_issue1008_schedules_declared 가 조건 기본값·중복 실행 방지까지 잰다)
+            'auto-confirm-purchases' => ['sirsoft-ecommerce:auto-confirm-purchases', '0 * * * *', null, ['module_setting:order_settings.auto_confirm_enabled']],
+            'notify-auto-confirm' => ['sirsoft-ecommerce:notify-auto-confirm', '0 9 * * *', null, ['module_setting:order_settings.auto_confirm_enabled']],
+            'expire-grade-locks' => ['sirsoft-ecommerce:expire-grade-locks', '0 3 * * *', null, []],
+            'process-sale-transitions' => ['sirsoft-ecommerce:process-sale-transitions', '*/5 * * * *', null, []],
+            'grant-grade-benefits' => ['sirsoft-ecommerce:grant-grade-benefits', '20 0 * * *', null, []],
+            'evaluate-member-grades' => ['sirsoft-ecommerce:evaluate-member-grades', '30 3 * * *', null, []],
+            'notify-grade-demotion' => ['sirsoft-ecommerce:notify-grade-demotion', '0 10 * * *', null, ['module_setting:member_grade.demotion_notice_days']],
             'prune-expired-carts' => ['sirsoft-ecommerce:prune-expired-carts', '0 0 * * *', null, []],
             'prune-temp-product-images' => ['sirsoft-ecommerce:prune-temp-product-images', '0 0 * * *', null, []],
             'prune-temp-category-images' => ['sirsoft-ecommerce:prune-temp-category-images', '0 0 * * *', null, []],
@@ -60,6 +69,8 @@ class ScheduleDeclarationTest extends ModuleTestCase
             'aggregate-stats' => ['sirsoft-ecommerce:aggregate-stats', '0 * * * *', null, []],
             'prune-pending-claim-images' => ['sirsoft-ecommerce:prune-pending-claim-images', '0 0 * * *', null, []],
             'cancel-orphan-claim-payments' => ['sirsoft-ecommerce:cancel-orphan-claim-payments', '0 0 * * *', null, []],
+            // 개인결제(#930)가 더한 기한 만료 스케줄
+            'expire-personal-payments' => ['sirsoft-ecommerce:expire-personal-payments', '*/10 * * * *', null, []],
             'notify-overdue-collections' => ['sirsoft-ecommerce:claims:notify-overdue-collections', '0 0 * * *', null, []],
             'prune-exports' => ['sirsoft-ecommerce:prune-exports', '0 * * * *', null, []],
         ], $this->scheduleDeclarationTable((new Module)->getSchedules()));
@@ -77,5 +88,48 @@ class ScheduleDeclarationTest extends ModuleTestCase
     public function test_legacy_rows_adopted_on_format_upgrade(): void
     {
         $this->assertLegacyRowsAdoptedOnFormatUpgrade((new Module)->getSchedules(), ExtensionOwnerType::Module, 'sirsoft-ecommerce');
+    }
+
+    /**
+     * 새 스케줄 7개의 이름·명령·cron·실행 조건(키·truthy·기본값)·중복 실행 방지가 계획서 4-J-2 표와 같은지 확인합니다.
+     *
+     * @scenario shape=new_schema
+     *
+     * @effects issue1008_schedules_declared
+     *
+     * @return void 반환값 없음
+     */
+    public function test_issue1008_schedules_declared(): void
+    {
+        $expected = [
+            'auto-confirm-purchases' => ['0 * * * *', [['order_settings.auto_confirm_enabled', 'truthy', false]]],
+            'notify-auto-confirm' => ['0 9 * * *', [['order_settings.auto_confirm_enabled', 'truthy', false]]],
+            'expire-grade-locks' => ['0 3 * * *', []],
+            'evaluate-member-grades' => ['30 3 * * *', []],
+            'notify-grade-demotion' => ['0 10 * * *', [['member_grade.demotion_notice_days', 'truthy', null]]],
+            'grant-grade-benefits' => ['20 0 * * *', []],
+            'process-sale-transitions' => ['*/5 * * * *', []],
+        ];
+        $declared = collect((new Module)->getSchedules())->keyBy('name');
+        $helper = app(ExtensionScheduleSyncHelper::class);
+
+        foreach ($expected as $name => [$cron, $conditions]) {
+            $this->assertTrue($declared->has($name), "{$name}: 선언");
+            $definition = $declared[$name];
+            $this->assertSame('artisan', $definition['type'] ?? 'artisan', "{$name}: type");
+            $this->assertSame('sirsoft-ecommerce:'.$name, $definition['command'], "{$name}: 명령");
+            $this->assertSame($cron, $definition['expression'], "{$name}: cron");
+
+            $actual = array_map(fn (array $c) => [$c['key'], $c['operator'] ?? null, $c['default'] ?? null], $definition['enabled_condition'] ?? []);
+            if ($conditions !== [] && $conditions[0][2] === null) {
+                // 기본값은 계획서가 정하지 않았다 — 키·연산자만 잰다
+                $actual = array_map(fn (array $c) => [$c[0], $c[1], null], $actual);
+            }
+            $this->assertSame($conditions, $actual, "{$name}: 실행 조건");
+
+            // 계획서 4-J-2 「without_overlapping: true」 — 새 형식 기본은 0(끔)이라 선언해야 켜진다
+            $normalized = $helper->normalizeDefinition($definition);
+            $this->assertGreaterThan(0, (int) ($normalized['without_overlapping'] ?? 0), "{$name}: 중복 실행 방지");
+        }
     }
 }

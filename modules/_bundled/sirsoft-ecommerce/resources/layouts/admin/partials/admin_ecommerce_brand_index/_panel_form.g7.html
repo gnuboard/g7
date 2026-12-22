@@ -33,7 +33,7 @@
     </div>
     <div data-ref="validation_error" data-if="{{_local.errors}}" class="ecommerce-alert-danger">
       <div class="ecommerce:flex ecommerce:gap-3">
-        <icon name="triangle-exclamation" class="ecommerce:text-xl ecommerce:text-red-600 ecommerce:dark:text-red-400 ecommerce:flex-shrink-0 ecommerce:mt-0.5"/>
+        <icon name="triangle-exclamation" class="ecommerce:text-xl ecommerce:text-red-600 ecommerce:dark:text-red-400 ecommerce:flex-shrink-0"/>
         <div>
           <h3 class="ecommerce-tone-error-strong ecommerce:text-sm ecommerce:font-medium">$t:common.validation_error</h3>
           <p data-if="{{typeof _local.errors === 'string'}}" class="ecommerce-tone-error-soft ecommerce:mt-2 ecommerce:text-sm">{{_local.errors}}</p>
@@ -75,7 +75,7 @@
               <span>$t:sirsoft-ecommerce.admin.brand.form.slug</span>
               <span class="ecommerce-text-required">*</span>
             </label>
-            <input data-ref="form_slug_input" type="text" name="slug" placeholder="$t:sirsoft-ecommerce.admin.brand.form.slug_placeholder" readonly="{{_global.panelMode === 'edit'}}" disabled="{{_global.panelMode === 'edit' &amp;&amp; brands?.data?.abilities?.can_update !== true}}" class="{{_global.panelMode === 'edit' ? 'ecommerce-input-readonly ecommerce:font-mono' : 'ecommerce:font-mono'}}"/>
+            <input data-ref="form_slug_input" type="text" name="slug" placeholder="$t:sirsoft-ecommerce.admin.brand.form.slug_placeholder" readOnly="{{_global.panelMode === 'edit'}}" disabled="{{_global.panelMode === 'edit' &amp;&amp; brands?.data?.abilities?.can_update !== true}}" class="{{_global.panelMode === 'edit' ? 'ecommerce-input-readonly ecommerce:font-mono' : 'ecommerce:font-mono'}}"/>
             <span data-if="{{_local.errors?.slug}}" class="ecommerce-form-error-xs">{{_local.errors?.slug?.[0] ?? ''}}</span>
             <span data-ref="form_slug_hint" data-if="{{!_local.errors?.slug}}" class="ecommerce-text-tertiary">$t:sirsoft-ecommerce.admin.brand.form.slug_hint</span>
           </div>

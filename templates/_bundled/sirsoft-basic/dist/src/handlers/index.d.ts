@@ -10,6 +10,8 @@ import { setThemeHandler, initThemeHandler } from './setThemeHandler';
 import { redirectToLoginWithReturnHandler } from './redirectToLoginWithReturn';
 import { downloadAttachmentHandler } from './downloadAttachment';
 import { markLocalOnceHandler } from './markLocalOnce';
+import { scrollToLocationHashHandler } from './scrollToLocationHash';
+import { printPageHandler } from './printPage';
 import { rememberIdentityClaimHandler, restoreIdentityTargetHandler, stashIdentityTargetHandler } from './identityLauncher';
 /**
  * sirsoft-basic 템플릿의 모든 커스텀 핸들러
@@ -44,6 +46,8 @@ export declare const handlers: {
     redirectToLoginWithReturn: typeof redirectToLoginWithReturnHandler;
     downloadAttachment: typeof downloadAttachmentHandler;
     'sirsoft-basic.markLocalOnce': typeof markLocalOnceHandler;
+    'sirsoft-basic.scrollToLocationHash': typeof scrollToLocationHashHandler;
+    'sirsoft-basic.printPage': typeof printPageHandler;
     'sirsoft-basic.rememberIdentityClaim': typeof rememberIdentityClaimHandler;
     'sirsoft-basic.restoreIdentityTarget': typeof restoreIdentityTargetHandler;
     'sirsoft-basic.stashIdentityTarget': typeof stashIdentityTargetHandler;
@@ -95,6 +99,8 @@ export declare const handlerMap: {
     redirectToLoginWithReturn: typeof redirectToLoginWithReturnHandler;
     downloadAttachment: typeof downloadAttachmentHandler;
     'sirsoft-basic.markLocalOnce': typeof markLocalOnceHandler;
+    'sirsoft-basic.scrollToLocationHash': typeof scrollToLocationHashHandler;
+    'sirsoft-basic.printPage': typeof printPageHandler;
     'sirsoft-basic.rememberIdentityClaim': typeof rememberIdentityClaimHandler;
     'sirsoft-basic.restoreIdentityTarget': typeof restoreIdentityTargetHandler;
     'sirsoft-basic.stashIdentityTarget': typeof stashIdentityTargetHandler;

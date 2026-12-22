@@ -584,6 +584,9 @@ class MileageTransactionRepository implements MileageTransactionRepositoryInterf
             ->whereIn('opt.option_status', (array) $triggerStatus)
             ->whereNotNull("opt.{$triggerColumn}")
             ->where("opt.{$triggerColumn}", '<=', $threshold)
+            // 1.5.0 업그레이드 백필이 채운 시각은 적립 기준으로 삼지 않는다 — 적립금 소급 지급 금지
+            ->where(fn ($q) => $q->whereNull('opt.backfilled_timestamps')
+                ->orWhere('opt.backfilled_timestamps', 'not like', '%'.$triggerColumn.'%'))
             ->where('opt.subtotal_earned_points_amount', '>', 0)
             // 금액 델타 멱등: 목표 적립액보다 기적립 purchase_earn 합계가 적은 옵션을 대상으로 삼는다.
             // (나눠 확정·병합으로 목표액이 늘어난 옵션의 잔여분까지 스케줄러가 포착)

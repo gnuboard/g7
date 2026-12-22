@@ -32,7 +32,9 @@
       </div>
       <!-- 은행 목록 테이블 (스크롤 영역). overflow-x-auto 명시 필수 — 좁은 뷰포트에서 표(413px)가 컨테이너(356px)를 넘는다. overflow-y 만 선언해도 CSS Overflow 명세상 다른 축이 visible 로 남을 수 없어 computed 값이 auto 가 되지만, 그 의존은 암묵적이다. 누군가 overflow-y-visible 로 바꾸는 순간 표가 잘리므로 의도를 코드에 고정한다. -->
       <div class="ecommerce:max-h-96 ecommerce:overflow-y-auto ecommerce:overflow-x-auto ecommerce:border ecommerce:border-gray-200 ecommerce:dark:border-gray-700 ecommerce:rounded-lg">
+        <responsive on="mobile" class="ecommerce:max-h-96 ecommerce:overflow-y-auto"/>
         <table class="ecommerce:table ecommerce-table">
+          <responsive on="mobile" class-merge="ecommerce-table-cards"/>
           <thead>
             <tr>
               <th class="ecommerce:w-28">$t:sirsoft-ecommerce.admin.settings.order_settings.bank_management.code</th>
@@ -48,7 +50,7 @@
             <!-- 은행 항목 반복 -->
             <tr data-each="bank, bankIndex in ($parent._local.form?.order_settings?.banks ?? []).map((b, i) => ({...b, _idx: i}))">
               <!-- 은행 코드 -->
-              <td class="ecommerce:align-top">
+              <td data-label="$t:sirsoft-ecommerce.admin.settings.order_settings.bank_management.code" class="ecommerce:align-top">
                 <!-- min-w-[80px] 필수 — 표가 table-layout:auto 이고 td 의 min-width 가 0 이라, 좁은 뷰포트에서 은행명 열이 은행코드 열을 56px 로 압착하면 input 이 24px(= 좌우 padding 12+12)로 줄어 텍스트 영역이 0px 이 된다(입력한 값이 보이지 않음). width 지정은 auto 레이아웃이 무시하므로 하한(min-width)을 고정해야 한다. 숫자 스케일 min-w-16 등은 safelist 에 없어 CSS 가 생성되지 않으므로 쓰면 무효다. -->
                 <input type="text" value="{{bank.code ?? ''}}" aria-label="$t:common.row_cell|row={{$t('common.row_n', {n: bank._idx + 1})}}|column={{$t('sirsoft-ecommerce.admin.settings.order_settings.bank_management.code')}}" placeholder="$t:sirsoft-ecommerce.admin.settings.order_settings.bank_management.code_placeholder" class="{{$parent._local.bankModalErrors?.['banks.' + bank._idx + '.code'] ? 'ecommerce-input ecommerce-input-error ecommerce:min-w-[80px]' : 'ecommerce-input ecommerce:min-w-[80px]'}}" disabled="{{$parent._computed.isReadOnly}}">
                   <on type="change">
@@ -58,7 +60,7 @@
                 <span data-if="{{$parent._local.bankModalErrors?.['banks.' + bank._idx + '.code']}}" class="ecommerce-form-error-xs ecommerce:mt-1 ecommerce:block">{{$parent._local.bankModalErrors?.['banks.' + bank._idx + '.code']?.[0] ?? ''}}</span>
               </td>
               <!-- 은행명 (다국어) -->
-              <td class="ecommerce:align-top">
+              <td data-label="$t:sirsoft-ecommerce.admin.settings.order_settings.bank_management.name" class="ecommerce:align-top">
                 <div class="{{Object.keys($parent._local.bankModalErrors ?? {}).some(k => k.startsWith('banks.' + bank._idx + '.name')) ? 'ecommerce:rounded ecommerce:border ecommerce:border-red-500 ecommerce:p-px' : ''}}">
                   <multilingual-input data-type="composite" value="{{typeof bank.name === 'object' ? bank.name : {ko: bank.name ?? '', en: ''}}}" ariaLabel="$t:common.row_cell|row={{bank.code || $t('common.row_n', {n: bank._idx + 1})}}|column={{$t('sirsoft-ecommerce.admin.settings.order_settings.bank_management.name')}}" layout="tabs" name="{{'bank_name_' + bank._idx}}" placeholder="$t:sirsoft-ecommerce.admin.settings.order_settings.bank_management.name_placeholder" disabled="{{$parent._computed.isReadOnly}}">
                     <on event="onChange">
@@ -70,7 +72,7 @@
                 <span data-if="{{Object.keys($parent._local.bankModalErrors ?? {}).some(k => k.startsWith('banks.' + bank._idx + '.name'))}}" class="ecommerce-form-error-xs ecommerce:mt-1 ecommerce:block">{{Object.entries($parent._local.bankModalErrors ?? {}).filter(([k]) => k.startsWith('banks.' + bank._idx + '.name')).map(([,v]) => v).flat()[0] ?? ''}}</span>
               </td>
               <!-- 삭제 버튼 -->
-              <td data-if="{{!$parent._computed.isReadOnly}}" class="ecommerce:text-center ecommerce:align-top">
+              <td data-label="$t:sirsoft-ecommerce.admin.settings.order_settings.bank_management.delete" data-if="{{!$parent._computed.isReadOnly}}" class="ecommerce:text-center ecommerce:align-top">
                 <button type="button" class="ecommerce-btn-icon ecommerce:text-red-500 ecommerce:hover:text-red-700 ecommerce:dark:text-red-400 ecommerce:dark:hover:text-red-300" aria-label="$t:sirsoft-ecommerce.admin.settings.order_settings.bank_management.delete">
                   <on type="click">
                     <!-- 은행 삭제. 이미 그 은행으로 등록된 계좌가 있어도 여기서는 막지 않는다 — 정합성 판정은 저장 시 서버가 한다. -->

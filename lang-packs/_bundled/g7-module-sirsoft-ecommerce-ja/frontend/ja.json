@@ -383,6 +383,18 @@
     },
     "product_label": {
       "$partial": "partial/admin/product_label.json"
+    },
+    "member_grade": {
+      "$partial": "partial/admin/member_grade.json"
+    },
+    "time_sale": {
+      "$partial": "partial/admin/time_sale.json"
+    },
+    "order_statement": {
+      "$partial": "partial/admin/order_statement.json"
+    },
+    "discount_conditions": {
+      "$partial": "partial/admin/discount_conditions.json"
     }
   },
   "user": {
@@ -484,7 +496,16 @@
       "productPickerCategories": "商品検索カテゴリ",
       "productPickerBrands": "商品検索ブランド",
       "product_labels_admin": "商品ラベル管理一覧",
-      "label_products": "ラベル商品の陳列"
+      "label_products": "ラベル商品の陳列",
+      "memberGrades": "会員ランク一覧",
+      "orderStatement": "取引明細書",
+      "timeSales": "タイムセール一覧",
+      "timeSale": "タイムセール",
+      "timeSaleAbilities": "タイムセールの権限",
+      "discountConditionCategories": "割引条件のカテゴリ選択肢",
+      "discountConditionBrands": "割引条件のブランド選択肢",
+      "discountConditionLabels": "割引条件のラベル選択肢",
+      "discountConditionSettings": "割引条件の決済方法・国の選択肢"
     },
     "action": {
       "request_pg_payment": {

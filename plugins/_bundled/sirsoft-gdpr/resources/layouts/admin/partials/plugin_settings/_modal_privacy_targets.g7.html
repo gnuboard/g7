@@ -9,6 +9,7 @@
         <span class="gdpr-text-label">$t:sirsoft-gdpr.annual_notice.targets.total|count={{privacyTargets?.data?.pagination?.total ?? 0}}</span>
       </div>
       <div data-ref="privacy_targets_table" data-if="{{(privacyTargets?.data?.data ?? []).length > 0}}" class="gdpr:border gdpr:border-gray-200 gdpr:dark:border-gray-700 gdpr:rounded-lg">
+        <responsive on="mobile" class="gdpr:w-full"/>
         <div data-ref="privacy_targets_list" class="gdpr:max-h-96 gdpr:overflow-y-auto gdpr:overflow-x-auto">
           <on type="scroll">
             <!-- 통지 대상 회원 무한 스크롤 — 목록 바닥에서 100px 안에 닿으면 다음 쪽(20명)을 받아 이어 붙인다. 목록 주소는
@@ -33,6 +34,7 @@
             </sequence>
           </on>
           <table class="gdpr:table gdpr-table gdpr:whitespace-nowrap">
+            <responsive on="mobile" class-merge="gdpr-table-cards"/>
             <thead class="gdpr:sticky gdpr:top-0 gdpr:z-10 gdpr:bg-white gdpr:dark:bg-gray-800">
               <tr>
                 <th>{{privacyTargets?.data?.columns?.title ?? ''}}</th>
@@ -43,13 +45,13 @@
             </thead>
             <tbody>
               <tr data-each="target in {{privacyTargets?.data?.data ?? []}}">
-                <td>
+                <td data-label="{{privacyTargets?.data?.columns?.title ?? ''}}">
                   <a data-if="{{target.url}}" href="{{target.url}}" target="_blank" class="gdpr:text-blue-600 gdpr:dark:text-blue-400 gdpr:hover:underline">{{target.title}}</a>
                   <span data-if="{{!target.url}}">{{target.title}}</span>
                 </td>
-                <td data-if="{{privacyTargets?.data?.columns?.subtitle}}">{{target.subtitle ?? ''}}</td>
-                <td data-if="{{privacyTargets?.data?.columns?.context}}">{{target.context ?? ''}}</td>
-                <td data-if="{{privacyTargets?.data?.columns?.date}}" class="gdpr:tabular-nums">{{target.date ?? ''}}</td>
+                <td data-label="{{privacyTargets?.data?.columns?.subtitle ?? ''}}" data-if="{{privacyTargets?.data?.columns?.subtitle}}">{{target.subtitle ?? ''}}</td>
+                <td data-label="{{privacyTargets?.data?.columns?.context ?? ''}}" data-if="{{privacyTargets?.data?.columns?.context}}">{{target.context ?? ''}}</td>
+                <td data-label="{{privacyTargets?.data?.columns?.date ?? ''}}" data-if="{{privacyTargets?.data?.columns?.date}}" class="gdpr:tabular-nums">{{target.date ?? ''}}</td>
               </tr>
             </tbody>
           </table>

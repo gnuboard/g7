@@ -145,3 +145,15 @@ describe('세 형태', () => {
     expect(screen.getByTestId('lb-root').style.width).toBe('50%');
   });
 });
+
+describe('판매가 할인', () => {
+  // @scenario case=sale_price
+  // @effects widget_shows_sale_price
+  it('목록 줄도 할인 후 가격을 보이고 취소선은 상품 카드와 같은 기준이다', () => {
+    const sale = { sale_price: 800, sale_price_formatted: '800원' };
+    draw({ view: 'list', products: [product(1, sale), product(2, { ...sale, list_price: 1250, discount_rate: 20, list_price_formatted: '1,250원' })] as never });
+    expect(screen.getAllByText('800원')).toHaveLength(2);
+    expect(screen.getByText('1,000원').className).toContain('line-through');
+    expect(screen.getByText('1,250원').className).toContain('line-through');
+  });
+});
