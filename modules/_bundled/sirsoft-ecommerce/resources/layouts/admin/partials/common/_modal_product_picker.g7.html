@@ -208,7 +208,9 @@
           </label>
         </div>
         <div data-ref="product_picker_table_wrap" class="ecommerce:overflow-x-auto ecommerce:rounded-lg ecommerce:border ecommerce:border-gray-200 ecommerce:dark:border-gray-700">
+          <responsive on="mobile" class="ecommerce:w-full"/>
           <table class="ecommerce:min-w-[720px] ecommerce:w-full ecommerce:text-sm">
+            <responsive on="mobile" class-merge="ecommerce-table-cards"/>
             <thead class="ecommerce:bg-gray-50 ecommerce:dark:bg-gray-800">
               <tr>
                 <th class="ecommerce:w-16 ecommerce:px-3 ecommerce:py-2 ecommerce:text-left ecommerce-text-table-header">$t:sirsoft-ecommerce.admin.product_picker.columns.select</th>
@@ -220,7 +222,7 @@
             </thead>
             <tbody class="ecommerce:divide-y ecommerce:divide-gray-200 ecommerce:dark:divide-gray-700">
               <tr data-each="row, rowIndex in {{_global.productPickerResult?.data ?? []}}" class="{{((_global.productPicker?.excludeIds ?? []).includes(row.id) || row.id === _global.productPicker?.excludeSelfId) ? 'ecommerce:opacity-50 ecommerce:bg-white ecommerce:dark:bg-gray-800' : 'ecommerce:bg-white ecommerce:dark:bg-gray-800'}}">
-                <td class="ecommerce:px-3 ecommerce:py-2">
+                <td data-label="$t:sirsoft-ecommerce.admin.product_picker.columns.select" class="ecommerce:px-3 ecommerce:py-2">
                   <span data-if="{{(_global.productPicker?.excludeIds ?? []).includes(row.id)}}" class="ecommerce:text-xs ecommerce-text-muted">$t:sirsoft-ecommerce.admin.product_picker.already_added</span>
                   <span data-if="{{row.id === _global.productPicker?.excludeSelfId}}" class="ecommerce:text-xs ecommerce-text-muted">$t:sirsoft-ecommerce.admin.product_picker.self_product</span>
                   <input data-if="{{!(_global.productPicker?.excludeIds ?? []).includes(row.id) &amp;&amp; row.id !== _global.productPicker?.excludeSelfId}}" type="checkbox" :autoBinding="false" class="ecommerce-checkbox ecommerce:disabled:opacity-40 ecommerce:disabled:cursor-not-allowed" aria-label="{{$t('sirsoft-ecommerce.admin.product_picker.select_row', { name: row.name_localized ?? row.product_code })}}" checked="{{(_global.productPicker?.selected ?? []).some(s =&gt; s.product_id === row.id)}}" disabled="{{!(_global.productPicker?.selected ?? []).some(s =&gt; s.product_id === row.id) &amp;&amp; (_global.productPicker?.selected ?? []).length &gt;= (_global.productPicker?.remaining ?? 0)}}">
@@ -230,7 +232,7 @@
                     </on>
                   </input>
                 </td>
-                <td class="ecommerce:px-3 ecommerce:py-2">
+                <td data-label="$t:sirsoft-ecommerce.admin.product_picker.columns.product" class="ecommerce:px-3 ecommerce:py-2">
                   <div class="ecommerce-flex-center ecommerce:gap-2 ecommerce:min-w-0">
                     <img data-if="{{!!row.thumbnail_url}}" src="{{row.thumbnail_url}}" thumbPreset="sm" loading="lazy" decoding="async" alt="" class="ecommerce:w-10 ecommerce:h-10 ecommerce:object-cover ecommerce:rounded ecommerce:flex-shrink-0"/>
                     <div data-if="{{!row.thumbnail_url}}" class="ecommerce-flex-center ecommerce:justify-center ecommerce:w-10 ecommerce:h-10 ecommerce:rounded ecommerce:bg-gray-100 ecommerce:dark:bg-gray-700 ecommerce:flex-shrink-0">
@@ -239,9 +241,9 @@
                     <span class="ecommerce-text-primary ecommerce:truncate">{{row.name_localized}}</span>
                   </div>
                 </td>
-                <td class="ecommerce:px-3 ecommerce:py-2 ecommerce:font-mono ecommerce-text-secondary">{{row.product_code}}</td>
-                <td class="ecommerce:px-3 ecommerce:py-2 ecommerce-text-primary">{{row.selling_price_formatted}}</td>
-                <td class="ecommerce:px-3 ecommerce:py-2">
+                <td data-label="$t:sirsoft-ecommerce.admin.product_picker.columns.product_code" class="ecommerce:px-3 ecommerce:py-2 ecommerce:font-mono ecommerce-text-secondary">{{row.product_code}}</td>
+                <td data-label="$t:sirsoft-ecommerce.admin.product_picker.columns.price" class="ecommerce:px-3 ecommerce:py-2 ecommerce-text-primary">{{row.selling_price_formatted}}</td>
+                <td data-label="$t:sirsoft-ecommerce.admin.product_picker.columns.sales_status" class="ecommerce:px-3 ecommerce:py-2">
                   <span class="ecommerce-text-body">{{row.sales_status_label}}</span>
                   <span data-if="{{row.display_status !== 'visible' || row.sales_status === 'suspended'}}" class="ecommerce:block ecommerce:text-xs ecommerce:text-amber-700 ecommerce:dark:text-amber-300">$t:sirsoft-ecommerce.admin.product_picker.hidden_from_users</span>
                   <span data-if="{{(_global.productPicker?.overlaps ?? []).some(o =&gt; o.product_id === row.id)}}" data-ref="product_picker_overlap_badge_{{rowIndex}}" title="{{((_global.productPicker?.overlaps ?? []).find(o =&gt; o.product_id === row.id) ?? {}).time_sale_name ?? ''}}" class="ecommerce:mt-1 ecommerce:inline-flex ecommerce:items-center ecommerce:rounded ecommerce:bg-amber-100 ecommerce:dark:bg-amber-900/30 ecommerce:px-1.5 ecommerce:py-0.5 ecommerce:text-xs ecommerce:font-medium ecommerce:text-amber-800 ecommerce:dark:text-amber-300">$t:sirsoft-ecommerce.admin.product_picker.overlap_badge</span>

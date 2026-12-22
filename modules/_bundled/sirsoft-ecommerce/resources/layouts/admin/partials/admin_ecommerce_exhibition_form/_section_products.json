@@ -552,6 +552,13 @@
                     "type": "basic",
                     "name": "Div",
                     "if": "{{sec.discount?.override === true}}",
+                    "responsive": {
+                        "mobile": {
+                            "props": {
+                                "className": "ecommerce:w-full"
+                            }
+                        }
+                    },
                     "props": {
                         "className": "ecommerce:overflow-x-auto ecommerce:rounded-lg ecommerce:border ecommerce:border-gray-200 ecommerce:dark:border-gray-700"
                     },
@@ -559,6 +566,11 @@
                         {
                             "type": "basic",
                             "name": "Table",
+                            "responsive": {
+                                "mobile": {
+                                    "classMerge": "ecommerce-table-cards"
+                                }
+                            },
                             "props": {
                                 "className": "ecommerce:w-full ecommerce:text-sm"
                             },
@@ -625,6 +637,7 @@
                                                     "type": "basic",
                                                     "name": "Td",
                                                     "props": {
+                                                        "data-label": "$t:sirsoft-ecommerce.admin.exhibition.discount.grade",
                                                         "className": "ecommerce:px-3 ecommerce:py-2 ecommerce-text-primary"
                                                     },
                                                     "text": "$t:sirsoft-ecommerce.admin.exhibition.discount.base_row"
@@ -633,6 +646,7 @@
                                                     "type": "basic",
                                                     "name": "Td",
                                                     "props": {
+                                                        "data-label": "$t:sirsoft-ecommerce.admin.exhibition.discount.type",
                                                         "className": "ecommerce:px-3 ecommerce:py-2"
                                                     },
                                                     "children": [
@@ -675,6 +689,7 @@
                                                     "type": "basic",
                                                     "name": "Td",
                                                     "props": {
+                                                        "data-label": "$t:sirsoft-ecommerce.admin.exhibition.discount.value",
                                                         "className": "ecommerce:px-3 ecommerce:py-2"
                                                     },
                                                     "children": [
@@ -737,6 +752,7 @@
                                                     "type": "basic",
                                                     "name": "Td",
                                                     "props": {
+                                                        "data-label": "$t:sirsoft-ecommerce.admin.exhibition.discount.max_discount_amount",
                                                         "className": "ecommerce:px-3 ecommerce:py-2"
                                                     },
                                                     "children": [
@@ -791,6 +807,7 @@
                                                     "type": "basic",
                                                     "name": "Td",
                                                     "props": {
+                                                        "data-label": "$t:sirsoft-ecommerce.admin.exhibition.discount.grade",
                                                         "className": "ecommerce:px-3 ecommerce:py-2 ecommerce-text-primary"
                                                     },
                                                     "children": [
@@ -836,6 +853,7 @@
                                                     "type": "basic",
                                                     "name": "Td",
                                                     "props": {
+                                                        "data-label": "$t:sirsoft-ecommerce.admin.exhibition.discount.type",
                                                         "className": "ecommerce:px-3 ecommerce:py-2"
                                                     },
                                                     "children": [
@@ -878,6 +896,7 @@
                                                     "type": "basic",
                                                     "name": "Td",
                                                     "props": {
+                                                        "data-label": "$t:sirsoft-ecommerce.admin.exhibition.discount.value",
                                                         "className": "ecommerce:px-3 ecommerce:py-2"
                                                     },
                                                     "children": [
@@ -941,6 +960,7 @@
                                                     "type": "basic",
                                                     "name": "Td",
                                                     "props": {
+                                                        "data-label": "$t:sirsoft-ecommerce.admin.exhibition.discount.max_discount_amount",
                                                         "className": "ecommerce:px-3 ecommerce:py-2"
                                                     },
                                                     "children": [

@@ -134,7 +134,9 @@
       </toggle>
       <span class="ecommerce:block ecommerce-text-tertiary">$t:sirsoft-ecommerce.admin.exhibition.discount.section_override_hint</span>
       <div data-if="{{sec.discount?.override === true}}" class="ecommerce:overflow-x-auto ecommerce:rounded-lg ecommerce:border ecommerce:border-gray-200 ecommerce:dark:border-gray-700">
+        <responsive on="mobile" class="ecommerce:w-full"/>
         <table class="ecommerce:w-full ecommerce:text-sm">
+          <responsive on="mobile" class-merge="ecommerce-table-cards"/>
           <thead class="ecommerce:bg-gray-50 ecommerce:dark:bg-gray-700/50">
             <tr>
               <th class="ecommerce:px-3 ecommerce:py-2 ecommerce:text-left ecommerce:font-medium ecommerce-text-label">$t:sirsoft-ecommerce.admin.exhibition.discount.grade</th>
@@ -145,8 +147,8 @@
           </thead>
           <tbody class="ecommerce:divide-y ecommerce:divide-gray-200 ecommerce:dark:divide-gray-700">
             <tr>
-              <td class="ecommerce:px-3 ecommerce:py-2 ecommerce-text-primary">$t:sirsoft-ecommerce.admin.exhibition.discount.base_row</td>
-              <td class="ecommerce:px-3 ecommerce:py-2">
+              <td data-label="$t:sirsoft-ecommerce.admin.exhibition.discount.grade" class="ecommerce:px-3 ecommerce:py-2 ecommerce-text-primary">$t:sirsoft-ecommerce.admin.exhibition.discount.base_row</td>
+              <td data-label="$t:sirsoft-ecommerce.admin.exhibition.discount.type" class="ecommerce:px-3 ecommerce:py-2">
                 <select :autoBinding="false" aria-label="{{$t('sirsoft-ecommerce.admin.exhibition.discount.section_type_row', { section: sec._vi + 1, grade: $t('sirsoft-ecommerce.admin.exhibition.discount.base_row') })}}" class="ecommerce:w-32" value="{{(sec.discount?.type_map ?? {})['base'] ?? 'rate'}}" options="{{[{ value: 'rate', label: $t('sirsoft-ecommerce.admin.exhibition.discount.type_rate') }, { value: 'fixed', label: $t('sirsoft-ecommerce.admin.exhibition.discount.type_fixed') }]}}" disabled="{{_computed.discountReadOnly}}">
                   <on type="change">
                     <!-- 묶음 줄 할인 방식 — 바꾸면 값 칸을 비운다 -->
@@ -155,7 +157,7 @@
                 </select>
                 <span data-if="{{!!_local.discountRowErrors?.[sec.key + '|base|type']}}" class="ecommerce-form-error-xs ecommerce:block ecommerce:mt-1">{{_local.discountRowErrors?.[sec.key + '|base|type'] ?? ''}}</span>
               </td>
-              <td class="ecommerce:px-3 ecommerce:py-2">
+              <td data-label="$t:sirsoft-ecommerce.admin.exhibition.discount.value" class="ecommerce:px-3 ecommerce:py-2">
                 <div class="ecommerce-flex-center ecommerce:gap-2">
                   <input type="number" :min="0" max="{{(sec.discount?.type_map ?? {}).base === 'fixed' ? undefined : 100}}" step="{{(sec.discount?.type_map ?? {}).base === 'fixed' ? 1 : 0.1}}" :autoBinding="false" aria-label="{{$t('sirsoft-ecommerce.admin.exhibition.discount.section_rate_row', { section: sec._vi + 1, grade: $t('sirsoft-ecommerce.admin.exhibition.discount.base_row') })}}" class="ecommerce-input ecommerce:w-28" value="{{(sec.discount?.rate_map ?? {}).base ?? ''}}" disabled="{{_computed.discountReadOnly}}">
                     <on type="change">
@@ -167,7 +169,7 @@
                 </div>
                 <span data-if="{{!!_local.discountRowErrors?.[sec.key + '|base|value']}}" class="ecommerce-form-error-xs ecommerce:block ecommerce:mt-1">{{_local.discountRowErrors?.[sec.key + '|base|value'] ?? ''}}</span>
               </td>
-              <td class="ecommerce:px-3 ecommerce:py-2">
+              <td data-label="$t:sirsoft-ecommerce.admin.exhibition.discount.max_discount_amount" class="ecommerce:px-3 ecommerce:py-2">
                 <input type="number" :min="0" :autoBinding="false" aria-label="{{$t('sirsoft-ecommerce.admin.exhibition.discount.section_max_row', { section: sec._vi + 1, grade: $t('sirsoft-ecommerce.admin.exhibition.discount.base_row') })}}" placeholder="$t:sirsoft-ecommerce.admin.exhibition.discount.unlimited" class="ecommerce-input ecommerce:w-32" value="{{(sec.discount?.max_map ?? {})['base'] ?? ''}}" disabled="{{_computed.discountReadOnly}}">
                   <on type="change">
                     <!-- 묶음 줄 최대 할인액 — 비우면 무제한 -->
@@ -178,14 +180,14 @@
               </td>
             </tr>
             <tr data-each="grade in {{memberGrades?.data?.data ?? []}}">
-              <td class="ecommerce:px-3 ecommerce:py-2 ecommerce-text-primary">
+              <td data-label="$t:sirsoft-ecommerce.admin.exhibition.discount.grade" class="ecommerce:px-3 ecommerce:py-2 ecommerce-text-primary">
                 <span class="ecommerce:flex ecommerce:items-center ecommerce:gap-1.5">
                   <grade-emblem data-type="composite" name="{{grade.localized_name ?? $localized(grade.name)}}" color="{{grade.badge_color}}" iconSpec="{{grade.badge_icon}}" size="sm"/>
                   <span class="ecommerce:min-w-0">{{grade.localized_name ?? $localized(grade.name)}}</span>
                 </span>
                 <span data-if="{{!!_local.discountRowErrors?.[sec.key + '|' + String(grade.id) + '|grade']}}" class="ecommerce-form-error-xs ecommerce:block ecommerce:mt-1">{{_local.discountRowErrors?.[sec.key + '|' + String(grade.id) + '|grade'] ?? ''}}</span>
               </td>
-              <td class="ecommerce:px-3 ecommerce:py-2">
+              <td data-label="$t:sirsoft-ecommerce.admin.exhibition.discount.type" class="ecommerce:px-3 ecommerce:py-2">
                 <select :autoBinding="false" aria-label="{{$t('sirsoft-ecommerce.admin.exhibition.discount.section_type_row', { section: sec._vi + 1, grade: grade.localized_name ?? $localized(grade.name) })}}" class="ecommerce:w-32" value="{{(sec.discount?.type_map ?? {})[String(grade.id)] ?? 'rate'}}" options="{{[{ value: 'rate', label: $t('sirsoft-ecommerce.admin.exhibition.discount.type_rate') }, { value: 'fixed', label: $t('sirsoft-ecommerce.admin.exhibition.discount.type_fixed') }]}}" disabled="{{_computed.discountReadOnly}}">
                   <on type="change">
                     <!-- 묶음 줄 할인 방식 — 바꾸면 값 칸을 비운다 -->
@@ -194,7 +196,7 @@
                 </select>
                 <span data-if="{{!!_local.discountRowErrors?.[sec.key + '|' + String(grade.id) + '|type']}}" class="ecommerce-form-error-xs ecommerce:block ecommerce:mt-1">{{_local.discountRowErrors?.[sec.key + '|' + String(grade.id) + '|type'] ?? ''}}</span>
               </td>
-              <td class="ecommerce:px-3 ecommerce:py-2">
+              <td data-label="$t:sirsoft-ecommerce.admin.exhibition.discount.value" class="ecommerce:px-3 ecommerce:py-2">
                 <div class="ecommerce-flex-center ecommerce:gap-2">
                   <input type="number" :min="0" max="{{(sec.discount?.type_map ?? {})[String(grade.id)] === 'fixed' ? undefined : 100}}" step="{{(sec.discount?.type_map ?? {})[String(grade.id)] === 'fixed' ? 1 : 0.1}}" :autoBinding="false" aria-label="{{$t('sirsoft-ecommerce.admin.exhibition.discount.section_rate_row', { section: sec._vi + 1, grade: grade.localized_name ?? $localized(grade.name) })}}" placeholder="{{((sec.discount?.type_map ?? {})[String(grade.id)] ?? 'rate') === ((sec.discount?.type_map ?? {}).base ?? 'rate') ? ((sec.discount?.rate_map ?? {}).base ?? '') : ''}}" class="ecommerce-input ecommerce:w-28" value="{{(sec.discount?.rate_map ?? {})[String(grade.id)] ?? ''}}" disabled="{{_computed.discountReadOnly}}">
                     <on type="change">
@@ -206,7 +208,7 @@
                 </div>
                 <span data-if="{{!!_local.discountRowErrors?.[sec.key + '|' + String(grade.id) + '|value']}}" class="ecommerce-form-error-xs ecommerce:block ecommerce:mt-1">{{_local.discountRowErrors?.[sec.key + '|' + String(grade.id) + '|value'] ?? ''}}</span>
               </td>
-              <td class="ecommerce:px-3 ecommerce:py-2">
+              <td data-label="$t:sirsoft-ecommerce.admin.exhibition.discount.max_discount_amount" class="ecommerce:px-3 ecommerce:py-2">
                 <input type="number" :min="0" :autoBinding="false" aria-label="{{$t('sirsoft-ecommerce.admin.exhibition.discount.section_max_row', { section: sec._vi + 1, grade: grade.localized_name ?? $localized(grade.name) })}}" placeholder="$t:sirsoft-ecommerce.admin.exhibition.discount.unlimited" class="ecommerce-input ecommerce:w-32" value="{{(sec.discount?.max_map ?? {})[String(grade.id)] ?? ''}}" disabled="{{_computed.discountReadOnly}}">
                   <on type="change">
                     <!-- 묶음 줄 최대 할인액 — 비우면 무제한 -->

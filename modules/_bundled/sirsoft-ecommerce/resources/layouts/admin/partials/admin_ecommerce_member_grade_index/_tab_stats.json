@@ -29,7 +29,7 @@
             },
             "children": [
                 {
-                    "comment": "집계 시각은 서버가 보는 관리자 시간대로 만든 표기를 쓴다 — ISO(UTC)를 잘라 보이면 9시간 이르게 떴다 (#1008 B7)",
+                    "comment": "집계 시각은 서버가 보는 관리자 시간대로 만든 표기를 쓴다 — ISO(UTC)를 잘라 보이면 9시간 이르게 떴다",
                     "type": "basic",
                     "name": "P",
                     "props": {
@@ -257,6 +257,11 @@
                         {
                             "type": "basic",
                             "name": "Table",
+                            "responsive": {
+                                "mobile": {
+                                    "classMerge": "ecommerce-table-cards"
+                                }
+                            },
                             "props": {
                                 "aria-label": "$t:sirsoft-ecommerce.admin.member_grade.stats.discount_title",
                                 "className": "ecommerce:w-full ecommerce:text-sm"
@@ -341,6 +346,7 @@
                                                     "type": "basic",
                                                     "name": "Th",
                                                     "props": {
+                                                        "data-label": "$t:sirsoft-ecommerce.admin.member_grade.stats.columns.month",
                                                         "scope": "row",
                                                         "className": "ecommerce:py-2 ecommerce:pr-4 ecommerce:font-normal ecommerce:text-left ecommerce:text-gray-900 ecommerce:dark:text-white ecommerce:whitespace-nowrap"
                                                     },
@@ -350,6 +356,7 @@
                                                     "type": "basic",
                                                     "name": "Td",
                                                     "props": {
+                                                        "data-label": "$t:sirsoft-ecommerce.admin.member_grade.stats.columns.confirmed_amount",
                                                         "className": "ecommerce:py-2 ecommerce:pr-4 ecommerce:text-right ecommerce:tabular-nums"
                                                     },
                                                     "text": "{{(memberGradeStats?.data?.series ?? []).filter(s => s.month === m).reduce((t, s) => t + Number(s.confirmed_amount ?? 0), 0).toLocaleString()}}"
@@ -358,6 +365,7 @@
                                                     "type": "basic",
                                                     "name": "Td",
                                                     "props": {
+                                                        "data-label": "$t:sirsoft-ecommerce.admin.member_grade.stats.columns.timesale",
                                                         "className": "ecommerce:py-2 ecommerce:pr-4 ecommerce:text-right ecommerce:tabular-nums"
                                                     },
                                                     "text": "{{(memberGradeStats?.data?.series ?? []).filter(s => s.month === m).reduce((t, s) => t + Number(s.timesale ?? 0), 0).toLocaleString()}}"
@@ -366,6 +374,7 @@
                                                     "type": "basic",
                                                     "name": "Td",
                                                     "props": {
+                                                        "data-label": "$t:sirsoft-ecommerce.admin.member_grade.stats.columns.exhibition",
                                                         "className": "ecommerce:py-2 ecommerce:pr-4 ecommerce:text-right ecommerce:tabular-nums"
                                                     },
                                                     "text": "{{(memberGradeStats?.data?.series ?? []).filter(s => s.month === m).reduce((t, s) => t + Number(s.exhibition ?? 0), 0).toLocaleString()}}"
@@ -374,6 +383,7 @@
                                                     "type": "basic",
                                                     "name": "Td",
                                                     "props": {
+                                                        "data-label": "$t:sirsoft-ecommerce.admin.member_grade.stats.columns.grade",
                                                         "className": "ecommerce:py-2 ecommerce:text-right ecommerce:tabular-nums"
                                                     },
                                                     "text": "{{(memberGradeStats?.data?.series ?? []).filter(s => s.month === m).reduce((t, s) => t + Number(s.grade ?? 0), 0).toLocaleString()}}"

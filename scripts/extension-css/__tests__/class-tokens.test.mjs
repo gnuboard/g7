@@ -162,3 +162,19 @@ describe('파일 형식별 스캐너', () => {
     expect(slots[2].after).toBe('.');
   });
 });
+
+describe('폭별 덧붙임(class-merge)', () => {
+  // @scenario case=generator_reads_class_merge
+  // @effects class_merge_value_is_scanned
+  it('.g7.html 의 class-merge 값도 클래스 자리로 본다', () => {
+    const text = '<table class="w-full">\n  <responsive on="mobile" class-merge="demo-table-cards"/>\n</table>';
+    expect(scanHtmlClassSlots(text).map((s) => text.slice(s.start, s.end))).toEqual(['w-full', 'demo-table-cards']);
+  });
+
+  // @scenario case=generator_reads_class_merge
+  // @effects class_merge_value_is_scanned
+  it('짝 JSON 의 classMerge 값도 클래스 자리로 본다', () => {
+    const text = '{"name":"Table","props":{"className":"w-full"},"responsive":{"mobile":{"classMerge":"demo-table-cards"}}}';
+    expect(scanJsonClassSlots(text).map((s) => text.slice(s.start, s.end))).toEqual(['w-full', 'demo-table-cards']);
+  });
+});

@@ -20,7 +20,9 @@
           <p data-if="{{($parent._local.coreUpdateInfo?.custom_preflight?.conflicts ?? []).length > 0}}" class="text-sm text-gray-700 dark:text-gray-300">$t:admin.settings.info.custom_preflight_desc|count={{($parent._local.coreUpdateInfo?.custom_preflight?.conflicts ?? []).length}}|version={{$parent._local.coreUpdateInfo?.custom_preflight?.to_version ?? ''}}</p>
         </div>
         <div data-if="{{($parent._local.coreUpdateInfo?.custom_preflight?.conflicts ?? []).length > 0}}" class="overflow-x-auto border border-gray-200 dark:border-gray-700 rounded-lg">
+          <responsive on="mobile" class="w-full"/>
           <table class="min-w-full text-sm">
+            <responsive on="mobile" class-merge="table-cards"/>
             <thead class="bg-gray-50 dark:bg-gray-700/50">
               <tr>
                 <th class="px-3 py-2 text-left font-medium text-gray-600 dark:text-gray-300">$t:admin.settings.info.custom_conflict_package</th>
@@ -30,15 +32,15 @@
             </thead>
             <tbody>
               <tr data-each="conflict in {{$parent._local.coreUpdateInfo?.custom_preflight?.conflicts ?? []}}" class="border-t border-gray-200 dark:border-gray-700 align-top">
-                <td class="px-3 py-2">
+                <td data-label="$t:admin.settings.info.custom_conflict_package" class="px-3 py-2">
                   <span class="block font-mono text-gray-900 dark:text-white">{{conflict.package}}</span>
                   <span class="block text-xs text-muted">$t:admin.settings.info.custom_conflict_installed|version={{conflict.installed}}</span>
                 </td>
-                <td class="px-3 py-2 text-gray-700 dark:text-gray-300">
+                <td data-label="$t:admin.settings.info.custom_conflict_reason" class="px-3 py-2 text-gray-700 dark:text-gray-300">
                   <span data-if="{{conflict.type === 'duplicate'}}">$t:admin.settings.info.custom_conflict_duplicate</span>
                   <span data-if="{{conflict.type !== 'duplicate'}}">$t:admin.settings.info.custom_conflict_constraint|requires={{conflict.requires}}|constraint={{conflict.constraint}}</span>
                 </td>
-                <td class="px-3 py-2 font-mono text-xs text-amber-700 dark:text-amber-400">{{conflict.core_package}} {{conflict.core_version}}</td>
+                <td data-label="$t:admin.settings.info.custom_conflict_core" class="px-3 py-2 font-mono text-xs text-amber-700 dark:text-amber-400">{{conflict.core_package}} {{conflict.core_version}}</td>
               </tr>
             </tbody>
           </table>

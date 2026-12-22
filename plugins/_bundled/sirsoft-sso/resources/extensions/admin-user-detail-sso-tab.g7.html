@@ -56,6 +56,7 @@
           <h4 class="sso:text-sm sso:font-semibold sso:text-gray-900 sso:dark:text-white sso:mb-2">$t:sirsoft-sso.admin.user_tab.attributes</h4>
           <div class="sso:overflow-x-auto">
             <table data-ref="admin_user_sso_attributes_table" class="sso:w-full sso:text-sm">
+              <responsive on="mobile" class-merge="sso-table-cards"/>
               <thead>
                 <tr class="sso:text-left sso:text-xs sso-text-muted sso:border-b sso:border-gray-200 sso:dark:border-gray-700">
                   <th class="sso:py-2 sso:pr-3">$t:sirsoft-sso.admin.user_tab.attribute_key</th>
@@ -65,9 +66,9 @@
               </thead>
               <tbody>
                 <tr data-each="attribute in user?.data?.sso?.attributes ?? []" data-key="{{attribute.idp_id + ':' + attribute.key}}" class="sso:border-b sso:border-gray-100 sso:dark:border-gray-700">
-                  <td class="sso:py-2 sso:pr-3 sso:whitespace-nowrap sso:text-gray-700 sso:dark:text-gray-300">{{$t('sirsoft-sso.admin.attribute_keys.' + attribute.key) === 'sirsoft-sso.admin.attribute_keys.' + attribute.key ? attribute.key : $t('sirsoft-sso.admin.attribute_keys.' + attribute.key)}}</td>
-                  <td class="sso:py-2 sso:pr-3 sso:text-gray-900 sso:dark:text-white sso:break-all sso-break-all">{{attribute.value ?? '-'}}</td>
-                  <td class="sso:py-2 sso:pr-3 sso:whitespace-nowrap sso-text-muted">{{attribute.idp_label}}</td>
+                  <td data-label="$t:sirsoft-sso.admin.user_tab.attribute_key" class="sso:py-2 sso:pr-3 sso:whitespace-nowrap sso:text-gray-700 sso:dark:text-gray-300">{{$t('sirsoft-sso.admin.attribute_keys.' + attribute.key) === 'sirsoft-sso.admin.attribute_keys.' + attribute.key ? attribute.key : $t('sirsoft-sso.admin.attribute_keys.' + attribute.key)}}</td>
+                  <td data-label="$t:sirsoft-sso.admin.user_tab.attribute_value" class="sso:py-2 sso:pr-3 sso:text-gray-900 sso:dark:text-white sso:break-all sso-break-all">{{attribute.value ?? '-'}}</td>
+                  <td data-label="$t:sirsoft-sso.admin.user_tab.attribute_idp" class="sso:py-2 sso:pr-3 sso:whitespace-nowrap sso-text-muted">{{attribute.idp_label}}</td>
                 </tr>
               </tbody>
             </table>

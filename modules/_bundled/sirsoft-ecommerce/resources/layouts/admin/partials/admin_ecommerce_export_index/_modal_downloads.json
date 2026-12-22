@@ -246,6 +246,13 @@
                 {
                     "type": "basic",
                     "name": "Div",
+                    "responsive": {
+                        "mobile": {
+                            "props": {
+                                "className": "ecommerce:w-full"
+                            }
+                        }
+                    },
                     "props": {
                         "className": "ecommerce:overflow-x-auto ecommerce:border ecommerce:border-gray-200 ecommerce:dark:border-gray-700 ecommerce:rounded-lg"
                     },
@@ -253,6 +260,11 @@
                         {
                             "type": "basic",
                             "name": "Table",
+                            "responsive": {
+                                "mobile": {
+                                    "classMerge": "ecommerce-table-cards"
+                                }
+                            },
                             "props": {
                                 "className": "ecommerce:min-w-full ecommerce:text-sm"
                             },
@@ -323,6 +335,7 @@
                                                     "type": "basic",
                                                     "name": "Td",
                                                     "props": {
+                                                        "data-label": "$t:sirsoft-ecommerce.admin.export.modal_downloads.column.sequence",
                                                         "className": "ecommerce:px-3 ecommerce:py-2 ecommerce-text-muted"
                                                     },
                                                     "text": "{{item.sequence}}"
@@ -331,6 +344,7 @@
                                                     "type": "basic",
                                                     "name": "Td",
                                                     "props": {
+                                                        "data-label": "$t:sirsoft-ecommerce.admin.export.modal_downloads.column.user",
                                                         "className": "ecommerce:px-3 ecommerce:py-2 ecommerce:text-gray-700 ecommerce:dark:text-gray-300"
                                                     },
                                                     "text": "{{item.user?.name ?? '-'}}"
@@ -339,6 +353,7 @@
                                                     "type": "basic",
                                                     "name": "Td",
                                                     "props": {
+                                                        "data-label": "$t:sirsoft-ecommerce.admin.export.modal_downloads.column.downloaded_at",
                                                         "className": "ecommerce:px-3 ecommerce:py-2 ecommerce:text-gray-700 ecommerce:dark:text-gray-300 ecommerce:whitespace-nowrap"
                                                     },
                                                     "text": "{{item.downloaded_at ?? '-'}}"
@@ -347,6 +362,7 @@
                                                     "type": "basic",
                                                     "name": "Td",
                                                     "props": {
+                                                        "data-label": "$t:sirsoft-ecommerce.admin.export.modal_downloads.column.ip",
                                                         "className": "ecommerce:px-3 ecommerce:py-2 ecommerce:text-gray-700 ecommerce:dark:text-gray-300 ecommerce:font-mono"
                                                     },
                                                     "text": "{{item.ip_address ?? '-'}}"

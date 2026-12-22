@@ -276,6 +276,13 @@
                             "type": "basic",
                             "name": "Div",
                             "if": "{{(_local.coreUpdateInfo?.custom_preflight?.conflicts ?? []).length > 0}}",
+                            "responsive": {
+                                "mobile": {
+                                    "props": {
+                                        "className": "w-full"
+                                    }
+                                }
+                            },
                             "props": {
                                 "className": "overflow-x-auto border border-gray-200 dark:border-gray-700 rounded-lg"
                             },
@@ -283,6 +290,11 @@
                                 {
                                     "type": "basic",
                                     "name": "Table",
+                                    "responsive": {
+                                        "mobile": {
+                                            "classMerge": "table-cards"
+                                        }
+                                    },
                                     "props": {
                                         "className": "min-w-full text-sm"
                                     },
@@ -345,6 +357,7 @@
                                                             "type": "basic",
                                                             "name": "Td",
                                                             "props": {
+                                                                "data-label": "$t:admin.settings.info.custom_conflict_package",
                                                                 "className": "px-3 py-2"
                                                             },
                                                             "children": [
@@ -370,6 +383,7 @@
                                                             "type": "basic",
                                                             "name": "Td",
                                                             "props": {
+                                                                "data-label": "$t:admin.settings.info.custom_conflict_reason",
                                                                 "className": "px-3 py-2 text-gray-700 dark:text-gray-300"
                                                             },
                                                             "children": [
@@ -391,6 +405,7 @@
                                                             "type": "basic",
                                                             "name": "Td",
                                                             "props": {
+                                                                "data-label": "$t:admin.settings.info.custom_conflict_core",
                                                                 "className": "px-3 py-2 font-mono text-xs text-amber-700 dark:text-amber-400"
                                                             },
                                                             "text": "{{(customConflict.core_package ?? '') + ' ' + (customConflict.core_version ?? '')}}"
@@ -1799,6 +1814,13 @@
                                 {
                                     "type": "basic",
                                     "name": "Div",
+                                    "responsive": {
+                                        "mobile": {
+                                            "props": {
+                                                "className": "w-full"
+                                            }
+                                        }
+                                    },
                                     "props": {
                                         "className": "overflow-x-auto border border-amber-200 dark:border-amber-800 rounded-lg"
                                     },
@@ -1806,6 +1828,11 @@
                                         {
                                             "type": "basic",
                                             "name": "Table",
+                                            "responsive": {
+                                                "mobile": {
+                                                    "classMerge": "table-cards"
+                                                }
+                                            },
                                             "props": {
                                                 "className": "min-w-full text-sm"
                                             },
@@ -1876,6 +1903,7 @@
                                                                     "type": "basic",
                                                                     "name": "Td",
                                                                     "props": {
+                                                                        "data-label": "$t:admin.settings.core_update.result.col_type",
                                                                         "className": "px-3 py-2"
                                                                     },
                                                                     "children": [
@@ -1893,6 +1921,7 @@
                                                                     "type": "basic",
                                                                     "name": "Td",
                                                                     "props": {
+                                                                        "data-label": "$t:admin.settings.core_update.result.col_identifier",
                                                                         "className": "px-3 py-2 font-mono text-xs text-gray-900 dark:text-white break-all"
                                                                     },
                                                                     "text": "{{failedItem.identifier ?? ''}}"
@@ -1901,6 +1930,7 @@
                                                                     "type": "basic",
                                                                     "name": "Td",
                                                                     "props": {
+                                                                        "data-label": "$t:admin.settings.core_update.result.col_reason",
                                                                         "className": "px-3 py-2 text-xs text-gray-700 dark:text-gray-300 break-words"
                                                                     },
                                                                     "text": "{{failedItem.reason ?? '-'}}"
@@ -1909,6 +1939,7 @@
                                                                     "type": "basic",
                                                                     "name": "Td",
                                                                     "props": {
+                                                                        "data-label": "$t:admin.settings.core_update.result.col_retry",
                                                                         "className": "px-3 py-2"
                                                                     },
                                                                     "children": [

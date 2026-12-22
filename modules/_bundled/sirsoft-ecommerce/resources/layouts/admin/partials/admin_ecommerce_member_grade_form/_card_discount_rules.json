@@ -120,6 +120,11 @@
                 {
                     "type": "basic",
                     "name": "Table",
+                    "responsive": {
+                        "mobile": {
+                            "classMerge": "ecommerce-table-cards"
+                        }
+                    },
                     "props": {
                         "aria-label": "$t:sirsoft-ecommerce.admin.member_grade.form.rules_title",
                         "className": "ecommerce:w-full ecommerce:text-sm"
@@ -216,6 +221,7 @@
                                         "type": "basic",
                                         "name": "Td",
                                         "props": {
+                                            "data-label": "$t:sirsoft-ecommerce.admin.member_grade.columns.order",
                                             "className": "ecommerce:py-2 ecommerce:pr-3 ecommerce:border-b ecommerce:border-gray-100 ecommerce:dark:border-gray-800"
                                         },
                                         "children": [
@@ -331,6 +337,7 @@
                                         "type": "basic",
                                         "name": "Th",
                                         "props": {
+                                            "data-label": "$t:sirsoft-ecommerce.admin.member_grade.form.rule_columns.name",
                                             "scope": "row",
                                             "className": "ecommerce:py-2 ecommerce:pr-3 ecommerce:font-medium ecommerce:text-left ecommerce:text-gray-900 ecommerce:dark:text-white ecommerce:border-b ecommerce:border-gray-100 ecommerce:dark:border-gray-800"
                                         },
@@ -355,6 +362,7 @@
                                         "type": "basic",
                                         "name": "Td",
                                         "props": {
+                                            "data-label": "$t:sirsoft-ecommerce.admin.member_grade.form.rule_columns.discount",
                                             "className": "ecommerce:py-2 ecommerce:pr-3 ecommerce:whitespace-nowrap ecommerce:border-b ecommerce:border-gray-100 ecommerce:dark:border-gray-800"
                                         },
                                         "text": "{{(rule.discount_type === 'fixed' ? $t('sirsoft-ecommerce.admin.member_grade.form.rule_fixed', { value: Number(rule.discount_value ?? 0).toLocaleString() }) : $t('sirsoft-ecommerce.admin.member_grade.form.rule_rate', { value: Number(rule.discount_value ?? 0) })) + (rule.max_discount_amount ? ' · ' + $t('sirsoft-ecommerce.admin.member_grade.form.rule_max', { value: Number(rule.max_discount_amount).toLocaleString() }) : '')}}"
@@ -363,6 +371,7 @@
                                         "type": "basic",
                                         "name": "Td",
                                         "props": {
+                                            "data-label": "$t:sirsoft-ecommerce.admin.member_grade.form.rule_columns.conditions",
                                             "className": "ecommerce:py-2 ecommerce:pr-3 ecommerce:text-gray-700 ecommerce:dark:text-gray-300 ecommerce:border-b ecommerce:border-gray-100 ecommerce:dark:border-gray-800"
                                         },
                                         "text": "{{(() => { const c = rule.conditions ?? {}; const p = []; if (c.exclude_already_discounted) p.push($t('sirsoft-ecommerce.admin.member_grade.form.rule_cond.exclude_discounted')); if (Number(c.min_amount ?? 0) > 0) p.push($t('sirsoft-ecommerce.admin.member_grade.form.rule_cond.min_amount_short', { value: Number(c.min_amount).toLocaleString() })); if (Number(c.min_quantity ?? 0) > 0) p.push($t('sirsoft-ecommerce.admin.member_grade.form.rule_cond.min_quantity_short', { value: Number(c.min_quantity) })); if (c.period?.from || c.period?.to) p.push((c.period?.from ?? '') + ' ~ ' + (c.period?.to ?? '')); const other = Object.keys(c).filter(k => !['exclude_already_discounted', 'min_amount', 'min_quantity', 'period', 'max_discount_per_order', 'max_discount_per_member_month'].includes(k) && c[k] !== null && c[k] !== '' && !(Array.isArray(c[k]) && c[k].length === 0)).length; if (other > 0) p.push($t('sirsoft-ecommerce.admin.member_grade.form.rule_cond.other', { count: other })); return p.length ? p.join(' · ') : $t('sirsoft-ecommerce.admin.member_grade.form.rule_cond.none'); })()}}"
@@ -371,6 +380,7 @@
                                         "type": "basic",
                                         "name": "Td",
                                         "props": {
+                                            "data-label": "$t:sirsoft-ecommerce.admin.member_grade.form.rule_columns.active",
                                             "className": "ecommerce:py-2 ecommerce:pr-3 ecommerce:border-b ecommerce:border-gray-100 ecommerce:dark:border-gray-800"
                                         },
                                         "children": [
@@ -401,6 +411,7 @@
                                         "type": "basic",
                                         "name": "Td",
                                         "props": {
+                                            "data-label": "$t:common.actions",
                                             "className": "ecommerce:py-2 ecommerce:border-b ecommerce:border-gray-100 ecommerce:dark:border-gray-800"
                                         },
                                         "children": [

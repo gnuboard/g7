@@ -95,6 +95,13 @@
                     "id": "bt_list_section",
                     "type": "basic",
                     "name": "Div",
+                    "responsive": {
+                        "mobile": {
+                            "props": {
+                                "className": "board:max-h-64 board:overflow-y-auto"
+                            }
+                        }
+                    },
                     "props": {
                         "className": "board:max-h-64 board:overflow-y-auto board:border board:border-gray-200 board:dark:border-gray-700 board:rounded-lg"
                     },
@@ -103,6 +110,11 @@
                             "id": "bt_table",
                             "type": "basic",
                             "name": "Table",
+                            "responsive": {
+                                "mobile": {
+                                    "classMerge": "board-table-cards"
+                                }
+                            },
                             "props": {
                                 "className": "board-divider-list board:min-w-full"
                             },
@@ -200,6 +212,7 @@
                                                     "type": "basic",
                                                     "name": "Td",
                                                     "props": {
+                                                        "data-label": "$t:sirsoft-board.admin.board_types.slug",
                                                         "className": "board:px-3 board:py-2 board:text-sm board:text-gray-900 board:dark:text-gray-100 board:font-mono"
                                                     },
                                                     "text": "{{btItem.slug}}"
@@ -209,6 +222,7 @@
                                                     "type": "basic",
                                                     "name": "Td",
                                                     "props": {
+                                                        "data-label": "$t:sirsoft-board.admin.board_types.name",
                                                         "className": "board:px-3 board:py-2 board:text-sm board:text-gray-900 board:dark:text-gray-100"
                                                     },
                                                     "text": "{{$localized(btItem.name) || btItem.slug}}"
@@ -218,6 +232,7 @@
                                                     "type": "basic",
                                                     "name": "Td",
                                                     "props": {
+                                                        "data-label": "$t:sirsoft-board.admin.board_types.actions",
                                                         "className": "board:px-3 board:py-2 board:text-center"
                                                     },
                                                     "children": [

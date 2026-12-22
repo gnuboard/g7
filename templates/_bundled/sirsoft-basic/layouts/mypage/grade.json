@@ -718,7 +718,7 @@
                                         ]
                                     },
                                     {
-                                        "comment": "혜택 칸은 운영자가 적은 안내문이 있으면 그 글만, 없으면 혜택 설정으로 만든 문구를 보인다(같은 혜택을 두 번 적지 않는다).\n               전체 등급 보기 — 처음 접힘(V10). 등급표는 좁은 화면에서도 표 그대로 두고 가로 스크롤(V13)",
+                                        "comment": "혜택 칸은 운영자가 적은 안내문이 있으면 그 글만, 없으면 혜택 설정으로 만든 문구를 보인다(같은 혜택을 두 번 적지 않는다).\n               전체 등급 보기 — 처음 접힘(V10). 휴대폰에서는 등급마다 카드로 접는다(칸 이름표는 data-label)",
                                         "id": "my_grade_table",
                                         "type": "basic",
                                         "name": "Div",
@@ -789,6 +789,11 @@
                                                     {
                                                         "type": "basic",
                                                         "name": "Table",
+                                                        "responsive": {
+                                                            "mobile": {
+                                                                "classMerge": "table-cards"
+                                                            }
+                                                        },
                                                         "props": {
                                                             "className": "w-full min-w-[44rem] text-sm"
                                                         },
@@ -916,6 +921,7 @@
                                                                                 "type": "basic",
                                                                                 "name": "Td",
                                                                                 "props": {
+                                                                                    "data-label": "$t:mypage.grade.col_conditions",
                                                                                     "className": "py-3 pr-4 align-middle text-gray-700 dark:text-gray-300 break-words"
                                                                                 },
                                                                                 "text": "{{Object.entries(gradeRow.conditions ?? {}).filter(([k, c]) => c && c.enabled).map(([k, c]) => $t('mypage.grade.cond_' + k, { value: k === 'purchase_amount' ? (gradeRow.purchase_amount_min_formatted ?? '') : Number(c.min ?? c.days ?? 0).toLocaleString() })).join(gradeRow.condition_logic === 'or' ? $t('mypage.grade.logic_or') : $t('mypage.grade.logic_and')) || '-'}}"
@@ -924,6 +930,7 @@
                                                                                 "type": "basic",
                                                                                 "name": "Td",
                                                                                 "props": {
+                                                                                    "data-label": "$t:mypage.grade.col_benefits",
                                                                                     "className": "py-3 pr-2 align-middle text-gray-700 dark:text-gray-300 break-words"
                                                                                 },
                                                                                 "text": "{{gradeRow.benefit_text || [...(gradeRow.discounts ?? []).map(d => $t(d.conditional ? 'mypage.grade.discount_benefit_conditional' : 'mypage.grade.discount_benefit', { label: d.label, value: d.value_formatted })), (gradeRow.earn_bonus_value ?? 0) > 0 ? (gradeRow.earn_bonus_type === 'percent' ? $t('mypage.grade.earn_bonus_rate', { value: gradeRow.earn_bonus_value }) : $t('mypage.grade.earn_bonus_fixed', { value: gradeRow.earn_bonus_value_formatted ?? '' })) : null, gradeRow.shipping_benefit_type === 'free' ? $t('mypage.grade.shipping_free') : gradeRow.shipping_benefit_type === 'threshold' ? $t('mypage.grade.shipping_threshold', { amount: gradeRow.shipping_benefit_threshold_formatted ?? '' }) : null].filter(Boolean).join(' · ') || '-'}}"

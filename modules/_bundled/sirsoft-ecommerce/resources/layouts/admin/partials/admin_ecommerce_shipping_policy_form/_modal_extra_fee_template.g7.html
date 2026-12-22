@@ -99,6 +99,7 @@
         </div>
       </div>
       <div data-ref="table_container" data-if="{{(_global.extraFeeTemplatesLoadFailed !== true &amp;&amp; (extra_fee_templates?.data?.data ?? []).length > 0) || $parent._local.isAddingTemplate === true}}" class="ecommerce:border ecommerce:border-gray-200 ecommerce:dark:border-gray-700 ecommerce:rounded-lg">
+        <responsive on="mobile" class="ecommerce:w-full"/>
         <!-- overflow-x-auto 명시 — 6열 표(615px)가 좁은 뷰포트 컨테이너를 넘는다. overflow-y 만 선언해도 CSS Overflow 명세상 다른 축이 visible 로 남을 수 없어 computed 가 auto 로 계산되지만 그 의존은 암묵적이다. 누군가 overflow-y-visible 로 바꾸면 즉시 표가 잘리므로 의도를 코드에 고정한다. 표는 whitespace-nowrap 이라 절단 없이 가로 스크롤된다(세로 스택 전환은 과잉 대응). -->
         <div data-ref="template_list" class="ecommerce:max-h-96 ecommerce:overflow-y-auto ecommerce:overflow-x-auto">
           <on type="scroll">
@@ -122,6 +123,7 @@
             </sequence>
           </on>
           <table class="ecommerce:table ecommerce-table ecommerce:whitespace-nowrap">
+            <responsive on="mobile" class-merge="ecommerce-table-cards"/>
             <thead class="ecommerce:sticky ecommerce:top-0 ecommerce:z-10 ecommerce:bg-white ecommerce:dark:bg-gray-800">
               <tr>
                 <th class="ecommerce:w-10 ecommerce:text-center">
@@ -142,7 +144,7 @@
             <tbody>
               <tr data-ref="new_template_row" data-if="{{$parent._local.isAddingTemplate === true}}" class="ecommerce:bg-blue-50 ecommerce:dark:bg-blue-900/20">
                 <td/>
-                <td>
+                <td data-label="$t:sirsoft-ecommerce.admin.shipping_policy.modal_extra_fee.zipcode">
                   <input id="extra_fee_template_new_zipcode" type="text" value="{{$parent._local.templateForm.zipcode ?? ''}}" placeholder="$t:sirsoft-ecommerce.admin.shipping_policy.modal_extra_fee.zipcode" class="{{$parent._local.templateFormErrors?.zipcode ? 'ecommerce-input ecommerce-input-error' : 'ecommerce-input'}}" disabled="{{$parent._computed?.isReadOnly !== false}}">
                     <on type="change">
                       <!-- 새 줄의 우편번호 — 값과 함께 그 칸의 서버 오류를 지운다. 고치는 순간 빨간 표시가 사라져야 무엇이 아직 문제인지 읽을 수 있다. 아래 저장 버튼의 잠금 조건이기도 하다(비면 저장 불가). -->
@@ -151,7 +153,7 @@
                   </input>
                   <span data-if="{{$parent._local.templateFormErrors?.zipcode}}" class="ecommerce-form-error ecommerce:text-red-700">{{$parent._local.templateFormErrors?.zipcode?.[0] ?? ''}}</span>
                 </td>
-                <td class="ecommerce:whitespace-normal">
+                <td data-label="$t:sirsoft-ecommerce.admin.shipping_policy.modal_extra_fee.region" class="ecommerce:whitespace-normal">
                   <input id="extra_fee_template_new_region" type="text" value="{{$parent._local.templateForm.region ?? ''}}" placeholder="$t:sirsoft-ecommerce.admin.shipping_policy.modal_extra_fee.region" class="{{$parent._local.templateFormErrors?.region ? 'ecommerce-input ecommerce-input-error' : 'ecommerce-input'}}" disabled="{{$parent._computed?.isReadOnly !== false}}">
                     <on type="change">
                       <!-- 새 줄의 지역 이름 — 우편번호와 같은 규약(값 + 해당 칸 오류 지우기). -->
@@ -160,7 +162,7 @@
                   </input>
                   <span data-if="{{$parent._local.templateFormErrors?.region}}" class="ecommerce-form-error ecommerce:text-red-700">{{$parent._local.templateFormErrors?.region?.[0] ?? ''}}</span>
                 </td>
-                <td>
+                <td data-label="$t:sirsoft-ecommerce.admin.shipping_policy.modal_extra_fee.fee">
                   <input id="extra_fee_template_new_fee" type="number" value="{{$parent._local.templateForm.fee ?? 3000}}" placeholder="$t:sirsoft-ecommerce.admin.shipping_policy.modal_extra_fee.fee" class="{{$parent._local.templateFormErrors?.fee ? 'ecommerce-input ecommerce-input-error' : 'ecommerce-input'}}" :min="0" disabled="{{$parent._computed?.isReadOnly !== false}}">
                     <on type="change">
                       <!-- 새 줄의 금액 — 여기서는 숫자로 바꿔 담는다(빈 칸은 0). 정책 쪽 금액 칸들이 글자 그대로 넘기는 것과 갈리는 자리다. -->
@@ -170,7 +172,7 @@
                   <span data-if="{{$parent._local.templateFormErrors?.fee}}" class="ecommerce-form-error ecommerce:text-red-700">{{$parent._local.templateFormErrors?.fee?.[0] ?? ''}}</span>
                 </td>
                 <td/>
-                <td class="ecommerce:text-center">
+                <td data-label="$t:sirsoft-ecommerce.admin.shipping_policy.modal_extra_fee.manage" class="ecommerce:text-center">
                   <div class="ecommerce-flex-center ecommerce:justify-center ecommerce:gap-1">
                     <button type="button" class="ecommerce-btn-icon ecommerce:text-green-700 ecommerce:hover:text-green-700 ecommerce:dark:text-green-400 ecommerce:dark:hover:text-green-300" disabled="{{_global.isTemplateSaving || !($parent._local.templateForm.zipcode ?? '') || $parent._computed?.isReadOnly !== false || extra_fee_templates?.data?.abilities?.can_create !== true}}" aria-label="$t:common.save">
                       <on type="click">
@@ -219,7 +221,7 @@
                     </on>
                   </input>
                 </td>
-                <td>
+                <td data-label="$t:sirsoft-ecommerce.admin.shipping_policy.modal_extra_fee.zipcode">
                   <span data-if="{{$parent._local.editingTemplate !== template.id}}" class="ecommerce-text-primary ecommerce:text-sm ecommerce:font-mono">{{template.zipcode ?? ''}}</span>
                   <input id="extra_fee_template_{{template.id}}_zipcode" data-if="{{$parent._local.editingTemplate === template.id}}" aria-label="$t:common.row_cell|row={{template.zipcode || $t('common.row_n', {n: templateIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.shipping_policy.modal_extra_fee.zipcode')}}" type="text" value="{{$parent._local.templateForm.zipcode ?? ''}}" class="{{$parent._local.templateFormErrors?.zipcode ? 'ecommerce-input ecommerce-input-error' : 'ecommerce-input'}}" disabled="{{$parent._computed?.isReadOnly !== false}}">
                     <on type="change">
@@ -229,7 +231,7 @@
                   </input>
                   <span data-if="{{$parent._local.editingTemplate === template.id &amp;&amp; $parent._local.templateFormErrors?.zipcode}}" class="ecommerce-form-error">{{$parent._local.templateFormErrors?.zipcode?.[0] ?? ''}}</span>
                 </td>
-                <td class="ecommerce:whitespace-normal">
+                <td data-label="$t:sirsoft-ecommerce.admin.shipping_policy.modal_extra_fee.region" class="ecommerce:whitespace-normal">
                   <span data-if="{{$parent._local.editingTemplate !== template.id}}" class="ecommerce-text-label ecommerce:truncate">{{template.region ?? ''}}</span>
                   <input id="extra_fee_template_{{template.id}}_region" data-if="{{$parent._local.editingTemplate === template.id}}" aria-label="$t:common.row_cell|row={{template.zipcode || $t('common.row_n', {n: templateIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.shipping_policy.modal_extra_fee.region')}}" type="text" value="{{$parent._local.templateForm.region ?? ''}}" class="{{$parent._local.templateFormErrors?.region ? 'ecommerce-input ecommerce-input-error' : 'ecommerce-input'}}" disabled="{{$parent._computed?.isReadOnly !== false}}">
                     <on type="change">
@@ -239,7 +241,7 @@
                   </input>
                   <span data-if="{{$parent._local.editingTemplate === template.id &amp;&amp; $parent._local.templateFormErrors?.region}}" class="ecommerce-form-error">{{$parent._local.templateFormErrors?.region?.[0] ?? ''}}</span>
                 </td>
-                <td>
+                <td data-label="$t:sirsoft-ecommerce.admin.shipping_policy.modal_extra_fee.fee">
                   <span data-if="{{$parent._local.editingTemplate !== template.id}}" class="ecommerce-text-primary ecommerce:text-sm">{{template.fee_formatted ?? ($t('sirsoft-ecommerce.currency.krw_prefix') + Number(template.fee ?? 0).toLocaleString() + $t('sirsoft-ecommerce.currency.krw_suffix'))}}</span>
                   <input id="extra_fee_template_{{template.id}}_fee" data-if="{{$parent._local.editingTemplate === template.id}}" aria-label="$t:common.row_cell|row={{template.zipcode || $t('common.row_n', {n: templateIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.shipping_policy.modal_extra_fee.fee')}}" type="number" value="{{$parent._local.templateForm.fee ?? 0}}" class="{{$parent._local.templateFormErrors?.fee ? 'ecommerce-input ecommerce-input-error' : 'ecommerce-input'}}" :min="0" disabled="{{$parent._computed?.isReadOnly !== false}}">
                     <on type="change">
@@ -249,7 +251,7 @@
                   </input>
                   <span data-if="{{$parent._local.editingTemplate === template.id &amp;&amp; $parent._local.templateFormErrors?.fee}}" class="ecommerce-form-error">{{$parent._local.templateFormErrors?.fee?.[0] ?? ''}}</span>
                 </td>
-                <td class="ecommerce:text-center">
+                <td data-label="$t:sirsoft-ecommerce.admin.shipping_policy.modal_extra_fee.status" class="ecommerce:text-center">
                   <span data-if="{{$parent._local.editingTemplate !== template.id &amp;&amp; template.is_active}}" class="ecommerce:inline-flex ecommerce:items-center ecommerce:px-1.5 ecommerce:py-0.5 ecommerce:rounded ecommerce:text-xs ecommerce:font-medium ecommerce:bg-green-100 ecommerce:text-green-800 ecommerce:dark:bg-green-900 ecommerce:dark:text-green-300">$t:sirsoft-ecommerce.admin.shipping_policy.modal_extra_fee.active</span>
                   <span data-if="{{$parent._local.editingTemplate !== template.id &amp;&amp; !template.is_active}}" class="ecommerce:inline-flex ecommerce:items-center ecommerce:px-1.5 ecommerce:py-0.5 ecommerce:rounded ecommerce:text-xs ecommerce:font-medium ecommerce:bg-gray-100 ecommerce:text-gray-800 ecommerce:dark:bg-gray-700 ecommerce:dark:text-gray-300">$t:sirsoft-ecommerce.admin.shipping_policy.modal_extra_fee.inactive</span>
                   <toggle data-type="composite" data-if="{{$parent._local.editingTemplate === template.id}}" ariaLabel="$t:common.row_cell|row={{template.zipcode || $t('common.row_n', {n: templateIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.shipping_policy.modal_extra_fee.status')}}" value="{{$parent._local.templateForm.is_active ?? true}}" name="is_active" disabled="{{$parent._computed?.isReadOnly !== false || extra_fee_templates?.data?.abilities?.can_update !== true}}">
@@ -259,7 +261,7 @@
                     </on>
                   </toggle>
                 </td>
-                <td class="ecommerce:text-center">
+                <td data-label="$t:sirsoft-ecommerce.admin.shipping_policy.modal_extra_fee.manage" class="ecommerce:text-center">
                   <div data-if="{{$parent._local.editingTemplate !== template.id}}" class="ecommerce-flex-center ecommerce:justify-center ecommerce:gap-1">
                     <button type="button" class="ecommerce-btn-icon ecommerce:text-blue-600 ecommerce:hover:text-blue-700 ecommerce:dark:text-blue-400 ecommerce:dark:hover:text-blue-300 ecommerce:disabled:opacity-50 ecommerce:disabled:cursor-not-allowed" disabled="{{$parent._computed?.isReadOnly !== false || extra_fee_templates?.data?.abilities?.can_update !== true}}" aria-label="$t:common.edit">
                       <on type="click">

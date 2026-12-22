@@ -61,6 +61,13 @@
                     "type": "basic",
                     "name": "Div",
                     "if": "{{_global.privacyTargets?.loadFailed !== true && (privacyTargets?.data?.data ?? []).length > 0}}",
+                    "responsive": {
+                        "mobile": {
+                            "props": {
+                                "className": "ecommerce:w-full"
+                            }
+                        }
+                    },
                     "props": {
                         "className": "ecommerce:border ecommerce:border-gray-200 ecommerce:dark:border-gray-700 ecommerce:rounded-lg"
                     },
@@ -155,6 +162,11 @@
                                 {
                                     "type": "basic",
                                     "name": "Table",
+                                    "responsive": {
+                                        "mobile": {
+                                            "classMerge": "ecommerce-table-cards"
+                                        }
+                                    },
                                     "props": {
                                         "className": "ecommerce:table ecommerce-table ecommerce:whitespace-nowrap"
                                     },
@@ -215,6 +227,9 @@
                                                         {
                                                             "type": "basic",
                                                             "name": "Td",
+                                                            "props": {
+                                                                "data-label": "{{privacyTargets?.data?.columns?.title ?? ''}}"
+                                                            },
                                                             "children": [
                                                                 {
                                                                     "type": "basic",
@@ -239,12 +254,18 @@
                                                             "type": "basic",
                                                             "name": "Td",
                                                             "if": "{{privacyTargets?.data?.columns?.subtitle}}",
+                                                            "props": {
+                                                                "data-label": "{{privacyTargets?.data?.columns?.subtitle ?? ''}}"
+                                                            },
                                                             "text": "{{target.subtitle ?? ''}}"
                                                         },
                                                         {
                                                             "type": "basic",
                                                             "name": "Td",
                                                             "if": "{{privacyTargets?.data?.columns?.context}}",
+                                                            "props": {
+                                                                "data-label": "{{privacyTargets?.data?.columns?.context ?? ''}}"
+                                                            },
                                                             "text": "{{target.context ?? ''}}"
                                                         },
                                                         {
@@ -252,6 +273,7 @@
                                                             "name": "Td",
                                                             "if": "{{privacyTargets?.data?.columns?.date}}",
                                                             "props": {
+                                                                "data-label": "{{privacyTargets?.data?.columns?.date ?? ''}}",
                                                                 "className": "ecommerce:tabular-nums"
                                                             },
                                                             "text": "{{target.date ?? ''}}"

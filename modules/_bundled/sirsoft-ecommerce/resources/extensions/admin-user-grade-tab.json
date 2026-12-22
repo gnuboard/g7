@@ -812,6 +812,11 @@
                                                                 {
                                                                     "type": "basic",
                                                                     "name": "Table",
+                                                                    "responsive": {
+                                                                        "mobile": {
+                                                                            "classMerge": "ecommerce-table-cards"
+                                                                        }
+                                                                    },
                                                                     "props": {
                                                                         "aria-label": "$t:sirsoft-ecommerce.admin.member_grade.user_tab.history",
                                                                         "className": "ecommerce:w-full ecommerce:text-sm"
@@ -887,6 +892,7 @@
                                                                                             "type": "basic",
                                                                                             "name": "Td",
                                                                                             "props": {
+                                                                                                "data-label": "$t:sirsoft-ecommerce.admin.member_grade.user_tab.history_columns.date",
                                                                                                 "className": "ecommerce:py-2 ecommerce:pr-3 ecommerce:whitespace-nowrap ecommerce-text-muted"
                                                                                             },
                                                                                             "text": "{{String(h.created_at_formatted ?? '').slice(0, 16)}}"
@@ -895,6 +901,7 @@
                                                                                             "type": "basic",
                                                                                             "name": "Td",
                                                                                             "props": {
+                                                                                                "data-label": "$t:sirsoft-ecommerce.admin.member_grade.user_tab.history_columns.change",
                                                                                                 "className": "ecommerce:py-2 ecommerce:pr-3 ecommerce:text-gray-900 ecommerce:dark:text-white"
                                                                                             },
                                                                                             "text": "{{(h.from_grade_name ? $localized(h.from_grade_name) : '-') + ' → ' + (h.to_grade_name ? $localized(h.to_grade_name) : '-')}}"
@@ -903,6 +910,7 @@
                                                                                             "type": "basic",
                                                                                             "name": "Td",
                                                                                             "props": {
+                                                                                                "data-label": "$t:sirsoft-ecommerce.admin.member_grade.user_tab.history_columns.reason",
                                                                                                 "className": "ecommerce:py-2 ecommerce:pr-3 ecommerce:text-gray-700 ecommerce:dark:text-gray-300"
                                                                                             },
                                                                                             "text": "{{$t('sirsoft-ecommerce.admin.member_grade.reason_types.' + (h.reason_type ?? 'manual')) + (h.reason ? ' · ' + h.reason : '')}}"
@@ -911,6 +919,7 @@
                                                                                             "type": "basic",
                                                                                             "name": "Td",
                                                                                             "props": {
+                                                                                                "data-label": "$t:sirsoft-ecommerce.admin.member_grade.user_tab.history_columns.actor",
                                                                                                 "className": "ecommerce:py-2 ecommerce:whitespace-nowrap ecommerce-text-muted"
                                                                                             },
                                                                                             "text": "{{h.actor_id ? ('#' + h.actor_id) : $t('sirsoft-ecommerce.admin.member_grade.user_tab.system')}}"

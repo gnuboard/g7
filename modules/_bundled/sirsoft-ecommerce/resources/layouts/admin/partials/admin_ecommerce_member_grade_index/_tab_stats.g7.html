@@ -6,7 +6,7 @@
   <div data-ref="tab_content_stats" data-if="{{(query.tab || 'grades') === 'stats'}}" class="ecommerce:space-y-6">
     <div data-ref="stats_header" class="ecommerce:flex ecommerce:flex-col ecommerce:gap-2">
       <responsive on="768-" class="ecommerce:flex ecommerce:flex-row ecommerce:items-center ecommerce:justify-between ecommerce:gap-3"/>
-      <!-- 집계 시각은 서버가 보는 관리자 시간대로 만든 표기를 쓴다 — ISO(UTC)를 잘라 보이면 9시간 이르게 떴다 (#1008 B7) -->
+      <!-- 집계 시각은 서버가 보는 관리자 시간대로 만든 표기를 쓴다 — ISO(UTC)를 잘라 보이면 9시간 이르게 떴다 -->
       <p class="ecommerce:text-xs ecommerce-text-muted">{{memberGradeStats?.data?.generated_at_formatted ? $t('sirsoft-ecommerce.admin.member_grade.stats.generated_at', { time: memberGradeStats.data.generated_at_formatted }) : ''}}</p>
       <button data-ref="stats_export_button" data-if="{{_computed.canExport}}" type="button" class="ecommerce-btn ecommerce-btn-outline ecommerce-btn-sm ecommerce-flex-center ecommerce:gap-1.5 ecommerce:shrink-0 ecommerce:whitespace-nowrap">
         <on type="click">
@@ -64,6 +64,7 @@
       <h3 class="ecommerce-section-heading">$t:sirsoft-ecommerce.admin.member_grade.stats.discount_title</h3>
       <div class="ecommerce:overflow-x-auto">
         <table aria-label="$t:sirsoft-ecommerce.admin.member_grade.stats.discount_title" class="ecommerce:w-full ecommerce:text-sm">
+          <responsive on="mobile" class-merge="ecommerce-table-cards"/>
           <thead>
             <tr class="ecommerce:border-b ecommerce:border-gray-200 ecommerce:dark:border-gray-700 ecommerce:text-left ecommerce-text-muted">
               <th scope="col" class="ecommerce:py-2 ecommerce:pr-4 ecommerce:font-medium ecommerce:whitespace-nowrap">$t:sirsoft-ecommerce.admin.member_grade.stats.columns.month</th>
@@ -75,11 +76,11 @@
           </thead>
           <tbody>
             <tr data-each="m in [...(memberGradeStats?.data?.months ?? [])].reverse()" class="ecommerce:border-b ecommerce:border-gray-100 ecommerce:dark:border-gray-800">
-              <th scope="row" class="ecommerce:py-2 ecommerce:pr-4 ecommerce:font-normal ecommerce:text-left ecommerce:text-gray-900 ecommerce:dark:text-white ecommerce:whitespace-nowrap">{{m}}</th>
-              <td class="ecommerce:py-2 ecommerce:pr-4 ecommerce:text-right ecommerce:tabular-nums">{{(memberGradeStats?.data?.series ?? []).filter(s =&gt; s.month === m).reduce((t, s) =&gt; t + Number(s.confirmed_amount ?? 0), 0).toLocaleString()}}</td>
-              <td class="ecommerce:py-2 ecommerce:pr-4 ecommerce:text-right ecommerce:tabular-nums">{{(memberGradeStats?.data?.series ?? []).filter(s =&gt; s.month === m).reduce((t, s) =&gt; t + Number(s.timesale ?? 0), 0).toLocaleString()}}</td>
-              <td class="ecommerce:py-2 ecommerce:pr-4 ecommerce:text-right ecommerce:tabular-nums">{{(memberGradeStats?.data?.series ?? []).filter(s =&gt; s.month === m).reduce((t, s) =&gt; t + Number(s.exhibition ?? 0), 0).toLocaleString()}}</td>
-              <td class="ecommerce:py-2 ecommerce:text-right ecommerce:tabular-nums">{{(memberGradeStats?.data?.series ?? []).filter(s =&gt; s.month === m).reduce((t, s) =&gt; t + Number(s.grade ?? 0), 0).toLocaleString()}}</td>
+              <th data-label="$t:sirsoft-ecommerce.admin.member_grade.stats.columns.month" scope="row" class="ecommerce:py-2 ecommerce:pr-4 ecommerce:font-normal ecommerce:text-left ecommerce:text-gray-900 ecommerce:dark:text-white ecommerce:whitespace-nowrap">{{m}}</th>
+              <td data-label="$t:sirsoft-ecommerce.admin.member_grade.stats.columns.confirmed_amount" class="ecommerce:py-2 ecommerce:pr-4 ecommerce:text-right ecommerce:tabular-nums">{{(memberGradeStats?.data?.series ?? []).filter(s =&gt; s.month === m).reduce((t, s) =&gt; t + Number(s.confirmed_amount ?? 0), 0).toLocaleString()}}</td>
+              <td data-label="$t:sirsoft-ecommerce.admin.member_grade.stats.columns.timesale" class="ecommerce:py-2 ecommerce:pr-4 ecommerce:text-right ecommerce:tabular-nums">{{(memberGradeStats?.data?.series ?? []).filter(s =&gt; s.month === m).reduce((t, s) =&gt; t + Number(s.timesale ?? 0), 0).toLocaleString()}}</td>
+              <td data-label="$t:sirsoft-ecommerce.admin.member_grade.stats.columns.exhibition" class="ecommerce:py-2 ecommerce:pr-4 ecommerce:text-right ecommerce:tabular-nums">{{(memberGradeStats?.data?.series ?? []).filter(s =&gt; s.month === m).reduce((t, s) =&gt; t + Number(s.exhibition ?? 0), 0).toLocaleString()}}</td>
+              <td data-label="$t:sirsoft-ecommerce.admin.member_grade.stats.columns.grade" class="ecommerce:py-2 ecommerce:text-right ecommerce:tabular-nums">{{(memberGradeStats?.data?.series ?? []).filter(s =&gt; s.month === m).reduce((t, s) =&gt; t + Number(s.grade ?? 0), 0).toLocaleString()}}</td>
             </tr>
           </tbody>
         </table>

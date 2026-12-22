@@ -345,6 +345,7 @@
                     <div data-if="{{gdprPolicyVersionHistory !== undefined &amp;&amp; gdprPolicyVersionHistory !== null &amp;&amp; ((gdprPolicyVersionHistory?.data?.data?.length ?? 0) === 0)}}" class="gdpr:text-center gdpr-text-label-subtle gdpr:py-6">$t:sirsoft-gdpr.settings.policy_version.history_empty</div>
                     <div data-if="{{(gdprPolicyVersionHistory?.data?.data?.length ?? 0) > 0}}" class="gdpr:overflow-x-auto">
                       <table class="gdpr:w-full gdpr:text-sm">
+                        <responsive on="mobile" class-merge="gdpr-table-cards"/>
                         <thead>
                           <tr class="gdpr-text-tertiary gdpr:uppercase gdpr:tracking-wide gdpr:border-b gdpr:border-gray-200 gdpr:dark:border-gray-700">
                             <th class="gdpr:text-left gdpr:px-3 gdpr:py-2 gdpr:font-medium">$t:sirsoft-gdpr.settings.policy_version.history.col.version</th>
@@ -357,17 +358,17 @@
                         </thead>
                         <tbody data-each="row in gdprPolicyVersionHistory?.data?.data ?? []">
                           <tr class="gdpr:border-b gdpr:border-gray-100 gdpr-row-divider gdpr:text-gray-700 gdpr:dark:text-gray-200">
-                            <td class="gdpr:px-3 gdpr:py-2 gdpr:font-mono gdpr:text-gray-900 gdpr:dark:text-gray-100">v{{row?.version ?? '?'}}</td>
-                            <td class="gdpr:px-3 gdpr:py-2 gdpr:text-xs">{{row?.created_at ?? '-'}}</td>
-                            <td class="gdpr:px-3 gdpr:py-2 gdpr:text-xs">
+                            <td data-label="$t:sirsoft-gdpr.settings.policy_version.history.col.version" class="gdpr:px-3 gdpr:py-2 gdpr:font-mono gdpr:text-gray-900 gdpr:dark:text-gray-100">v{{row?.version ?? '?'}}</td>
+                            <td data-label="$t:sirsoft-gdpr.settings.policy_version.history.col.created_at" class="gdpr:px-3 gdpr:py-2 gdpr:text-xs">{{row?.created_at ?? '-'}}</td>
+                            <td data-label="$t:sirsoft-gdpr.settings.policy_version.history.col.publisher" class="gdpr:px-3 gdpr:py-2 gdpr:text-xs">
                               <span class="gdpr:block">{{row?.publisher?.name ? (row?.publisher?.email ? row.publisher.name + ' (' + row.publisher.email + ')' : row.publisher.name) : (row?.publisher?.email ?? '$t:sirsoft-gdpr.settings.policy_version.publisher_system')}}</span>
                               <!-- 실명 보조 줄 — 회원 조회 권한이 있고 실명이 표시 이름과 다를 때만 응답에 실린다 -->
                               <span data-if="{{!!row?.publisher?.real_name}}" data-testid="real-name-sub" role="note" aria-label="{{$t('sirsoft-gdpr.common.real_name_sub', { name: row.publisher.real_name })}}" class="gdpr:block gdpr-text-tertiary">{{row.publisher.real_name}}</span>
                             </td>
-                            <td class="gdpr:px-3 gdpr:py-2 gdpr:text-xs">{{row?.change_type === 'material' ? '$t:sirsoft-gdpr.settings.policy_version.change_type.material' : (row?.change_type === 'initial' ? '$t:sirsoft-gdpr.settings.policy_version.change_type.initial' : '$t:sirsoft-gdpr.settings.policy_version.change_type.non_material')}}</td>
-                            <td class="gdpr:px-3 gdpr:py-2 gdpr:text-xs gdpr:text-gray-600 gdpr:dark:text-gray-300 gdpr:break-all gdpr-break-all">{{row?.memo ?? '-'}}</td>
+                            <td data-label="$t:sirsoft-gdpr.settings.policy_version.history.col.change_type" class="gdpr:px-3 gdpr:py-2 gdpr:text-xs">{{row?.change_type === 'material' ? '$t:sirsoft-gdpr.settings.policy_version.change_type.material' : (row?.change_type === 'initial' ? '$t:sirsoft-gdpr.settings.policy_version.change_type.initial' : '$t:sirsoft-gdpr.settings.policy_version.change_type.non_material')}}</td>
+                            <td data-label="$t:sirsoft-gdpr.settings.policy_version.history.col.memo" class="gdpr:px-3 gdpr:py-2 gdpr:text-xs gdpr:text-gray-600 gdpr:dark:text-gray-300 gdpr:break-all gdpr-break-all">{{row?.memo ?? '-'}}</td>
                             <!-- 본문 액션 셀 — 클릭 시 setState global.viewingPolicyVersion → refetch → openModal 시퀀스로 snapshot 모달 노출 -->
-                            <td class="gdpr:px-3 gdpr:py-2 gdpr:text-xs">
+                            <td data-label="$t:sirsoft-gdpr.settings.policy_version.history.col.snapshot_action" class="gdpr:px-3 gdpr:py-2 gdpr:text-xs">
                               <button type="button" class="gdpr:text-xs gdpr-tone-info gdpr:px-2 gdpr:py-1 gdpr:font-medium gdpr:bg-blue-50 gdpr:dark:bg-blue-900/30 gdpr:border gdpr:border-blue-200 gdpr:dark:border-blue-700 gdpr:rounded gdpr:hover:bg-blue-100 gdpr:dark:hover:bg-blue-900/50 gdpr:transition-colors" title="$t:sirsoft-gdpr.settings.policy_version.snapshot_modal.view_button|version={{row?.version ?? '?'}}">
                                 <on type="click">
                                   <!-- 이력 표의 그 버전 본문 보기 — 위 배지와 같은 흐름을 행 단위로 태운다 -->

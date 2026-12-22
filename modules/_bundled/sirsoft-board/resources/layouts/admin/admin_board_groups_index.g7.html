@@ -75,9 +75,9 @@
           </on>
         </select>
       </div>
-      <!-- 좁은 화면에서도 열을 접지 않고 가로로 민다(5-0 시안) — 반응형 전환 폭을 0 으로 두어 표 모양을 유지한다 -->
+      <!-- 휴대폰(768px 미만)에서는 그룹마다 카드로 보인다 — 옆으로 밀지 않아도 모든 칸이 보인다. 그보다 넓으면 표이고, 모자라면 표만 가로로 민다 -->
       <div data-ref="groups_table_frame" class="board:overflow-x-auto">
-        <data-grid data-type="composite" data-ref="board_groups_data_grid" data-testid="board-groups-grid" pageHref="/admin/boards/groups?page={page}" :pageHrefMergeQuery="true" rowLabelField="localized_name" :data-blur-until-loaded="true" data="{{board_groups?.data?.data}}" :pagination="true" :alwaysShowPagination="false" pageSize="{{Number(query.per_page || 50)}}" :serverSidePagination="true" serverCurrentPage="{{board_groups?.data?.pagination?.current_page ?? 1}}" serverTotalPages="{{board_groups?.data?.pagination?.last_page ?? null}}" serverHasMorePages="{{board_groups?.data?.pagination?.has_more_pages ?? false}}" idField="id" :showColumnSelector="false" :responsiveBreakpoint="0" emptyMessage="{{board_groups === undefined ? '' : (board_groups === null ? $t('sirsoft-board.common.list_load_failed') : $t('sirsoft-board.admin.groups.index.empty'))}}">
+        <data-grid data-type="composite" data-ref="board_groups_data_grid" data-testid="board-groups-grid" pageHref="/admin/boards/groups?page={page}" :pageHrefMergeQuery="true" rowLabelField="localized_name" :data-blur-until-loaded="true" data="{{board_groups?.data?.data}}" :pagination="true" :alwaysShowPagination="false" pageSize="{{Number(query.per_page || 50)}}" :serverSidePagination="true" serverCurrentPage="{{board_groups?.data?.pagination?.current_page ?? 1}}" serverTotalPages="{{board_groups?.data?.pagination?.last_page ?? null}}" serverHasMorePages="{{board_groups?.data?.pagination?.has_more_pages ?? false}}" idField="id" :showColumnSelector="false" :responsiveBreakpoint="768" emptyMessage="{{board_groups === undefined ? '' : (board_groups === null ? $t('sirsoft-board.common.list_load_failed') : $t('sirsoft-board.admin.groups.index.empty'))}}">
           <column field="display_order" header="$t:sirsoft-board.admin.groups.columns.order" :sortable="false">
             <cell>
               <span class="board:text-sm board:tabular-nums board-text-muted">{{row.display_order}}</span>

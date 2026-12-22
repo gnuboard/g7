@@ -55,6 +55,11 @@
                         {
                             "type": "basic",
                             "name": "Table",
+                            "responsive": {
+                                "mobile": {
+                                    "classMerge": "ecommerce-table-cards"
+                                }
+                            },
                             "props": {
                                 "className": "ecommerce:w-full ecommerce:text-sm"
                             },
@@ -132,6 +137,7 @@
                                                     "type": "basic",
                                                     "name": "Td",
                                                     "props": {
+                                                        "data-label": "$t:sirsoft-ecommerce.admin.time_sale.form.grade_rates.grade",
                                                         "className": "ecommerce:px-3 ecommerce:py-2 ecommerce-text-primary"
                                                     },
                                                     "children": [
@@ -158,6 +164,7 @@
                                                     "type": "basic",
                                                     "name": "Td",
                                                     "props": {
+                                                        "data-label": "$t:sirsoft-ecommerce.admin.time_sale.form.grade_rates.type",
                                                         "className": "ecommerce:px-3 ecommerce:py-2"
                                                     },
                                                     "children": [
@@ -201,6 +208,7 @@
                                                     "type": "basic",
                                                     "name": "Td",
                                                     "props": {
+                                                        "data-label": "$t:sirsoft-ecommerce.admin.time_sale.form.grade_rates.rate",
                                                         "className": "ecommerce:px-3 ecommerce:py-2"
                                                     },
                                                     "children": [
@@ -298,6 +306,7 @@
                                                     "type": "basic",
                                                     "name": "Td",
                                                     "props": {
+                                                        "data-label": "$t:sirsoft-ecommerce.admin.time_sale.form.grade_rates.max_discount_amount",
                                                         "className": "ecommerce:px-3 ecommerce:py-2"
                                                     },
                                                     "children": [

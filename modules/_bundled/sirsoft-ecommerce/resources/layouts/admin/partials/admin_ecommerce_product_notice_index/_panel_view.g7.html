@@ -23,7 +23,9 @@
       </tab-navigation>
       <div data-ref="tab_content">
         <div class="ecommerce-toggle-group">
+          <responsive on="mobile" class="ecommerce:w-full"/>
           <table class="ecommerce:w-full">
+            <responsive on="mobile" class-merge="ecommerce-table-cards"/>
             <thead class="ecommerce:bg-gray-50 ecommerce:dark:bg-gray-700">
               <tr>
                 <th class="ecommerce-text-tertiary ecommerce:px-4 ecommerce:py-2 ecommerce:text-left ecommerce:font-medium ecommerce:uppercase ecommerce:w-16">$t:sirsoft-ecommerce.admin.product_notice_template.fields.order</th>
@@ -33,9 +35,9 @@
             </thead>
             <tbody data-each="field, fieldIndex in {{_global.selectedTemplate?.fields ?? []}}" class="ecommerce-divider-list">
               <tr class="ecommerce:bg-white ecommerce:dark:bg-gray-800">
-                <td class="ecommerce:px-4 ecommerce:py-3 ecommerce-text-label-subtle">{{fieldIndex + 1}}</td>
-                <td class="ecommerce-text-primary ecommerce:px-4 ecommerce:py-3 ecommerce:text-sm">{{field.name?.[_local.viewLocale ?? $locale] ?? '-'}}</td>
-                <td class="ecommerce:px-4 ecommerce:py-3 ecommerce-text-body">{{field.content?.[_local.viewLocale ?? $locale] ?? '-'}}</td>
+                <td data-label="$t:sirsoft-ecommerce.admin.product_notice_template.fields.order" class="ecommerce:px-4 ecommerce:py-3 ecommerce-text-label-subtle">{{fieldIndex + 1}}</td>
+                <td data-label="$t:sirsoft-ecommerce.admin.product_notice_template.fields.name" class="ecommerce-text-primary ecommerce:px-4 ecommerce:py-3 ecommerce:text-sm">{{field.name?.[_local.viewLocale ?? $locale] ?? '-'}}</td>
+                <td data-label="$t:sirsoft-ecommerce.admin.product_notice_template.fields.content" class="ecommerce:px-4 ecommerce:py-3 ecommerce-text-body">{{field.content?.[_local.viewLocale ?? $locale] ?? '-'}}</td>
               </tr>
             </tbody>
           </table>

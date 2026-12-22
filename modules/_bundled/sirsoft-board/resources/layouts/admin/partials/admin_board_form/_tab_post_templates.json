@@ -84,6 +84,11 @@
                                     "id": "post_templates_table",
                                     "type": "basic",
                                     "name": "Table",
+                                    "responsive": {
+                                        "mobile": {
+                                            "classMerge": "board-table-cards"
+                                        }
+                                    },
                                     "props": {
                                         "className": "board:w-full board:text-sm"
                                     },
@@ -172,6 +177,7 @@
                                                             "type": "basic",
                                                             "name": "Td",
                                                             "props": {
+                                                                "data-label": "$t:sirsoft-board.admin.form.post_templates.columns.is_active",
                                                                 "className": "board:py-2 board:px-2"
                                                             },
                                                             "children": [
@@ -190,6 +196,7 @@
                                                             "type": "basic",
                                                             "name": "Td",
                                                             "props": {
+                                                                "data-label": "$t:sirsoft-board.admin.form.post_templates.columns.is_default",
                                                                 "className": "board:py-2 board:px-2"
                                                             },
                                                             "children": [
@@ -219,6 +226,7 @@
                                                             "type": "basic",
                                                             "name": "Td",
                                                             "props": {
+                                                                "data-label": "$t:sirsoft-board.admin.form.post_templates.columns.name",
                                                                 "className": "board:py-2 board:px-2 board-text-heading"
                                                             },
                                                             "text": "{{tpl.localized_name}}"
@@ -227,6 +235,7 @@
                                                             "type": "basic",
                                                             "name": "Td",
                                                             "props": {
+                                                                "data-label": "$t:sirsoft-board.admin.form.post_templates.columns.content_mode",
                                                                 "className": "board:py-2 board:px-2 board-text-tertiary"
                                                             },
                                                             "text": "{{tpl.content_mode === 'html' ? '$t:sirsoft-board.admin.form.post_templates.content_mode.html' : '$t:sirsoft-board.admin.form.post_templates.content_mode.text'}}"
@@ -235,6 +244,7 @@
                                                             "type": "basic",
                                                             "name": "Td",
                                                             "props": {
+                                                                "data-label": "$t:sirsoft-board.admin.form.post_templates.columns.sort_order",
                                                                 "className": "board:py-2 board:px-2 board-text-tertiary"
                                                             },
                                                             "text": "{{tpl.sort_order}}"
@@ -243,6 +253,7 @@
                                                             "type": "basic",
                                                             "name": "Td",
                                                             "props": {
+                                                                "data-label": "$t:sirsoft-board.admin.form.post_templates.columns.actions",
                                                                 "className": "board:py-2 board:px-2 board:text-right"
                                                             },
                                                             "children": [

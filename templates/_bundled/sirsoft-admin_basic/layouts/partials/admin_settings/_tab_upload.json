@@ -2199,6 +2199,11 @@
                                 {
                                     "type": "basic",
                                     "name": "Table",
+                                    "responsive": {
+                                        "mobile": {
+                                            "classMerge": "table-cards"
+                                        }
+                                    },
                                     "props": {
                                         "className": "w-full text-sm"
                                     },
@@ -2343,6 +2348,7 @@
                                                             "type": "basic",
                                                             "name": "Td",
                                                             "props": {
+                                                                "data-label": "$t:admin.settings.upload.thumbnail.presets.col.name",
                                                                 "className": "px-2 py-2 min-w-[120px]"
                                                             },
                                                             "children": [
@@ -2407,6 +2413,7 @@
                                                             "type": "basic",
                                                             "name": "Td",
                                                             "props": {
+                                                                "data-label": "$t:admin.settings.upload.thumbnail.presets.col.source",
                                                                 "className": "px-2 py-2 whitespace-nowrap"
                                                             },
                                                             "children": [
@@ -2425,6 +2432,7 @@
                                                             "type": "basic",
                                                             "name": "Td",
                                                             "props": {
+                                                                "data-label": "$t:admin.settings.upload.thumbnail.presets.col.width",
                                                                 "className": "px-2 py-2 min-w-[80px]"
                                                             },
                                                             "children": [
@@ -2469,6 +2477,7 @@
                                                             "type": "basic",
                                                             "name": "Td",
                                                             "props": {
+                                                                "data-label": "$t:admin.settings.upload.thumbnail.presets.col.height",
                                                                 "className": "px-2 py-2 min-w-[80px]"
                                                             },
                                                             "children": [
@@ -2524,6 +2533,7 @@
                                                             "type": "basic",
                                                             "name": "Td",
                                                             "props": {
+                                                                "data-label": "$t:admin.settings.upload.thumbnail.presets.col.fit",
                                                                 "className": "px-2 py-2 min-w-[120px]"
                                                             },
                                                             "children": [
@@ -2557,6 +2567,7 @@
                                                             "type": "basic",
                                                             "name": "Td",
                                                             "props": {
+                                                                "data-label": "$t:admin.settings.upload.thumbnail.presets.col.anchor",
                                                                 "className": "px-2 py-2 min-w-[120px]"
                                                             },
                                                             "children": [
@@ -2590,6 +2601,7 @@
                                                             "type": "basic",
                                                             "name": "Td",
                                                             "props": {
+                                                                "data-label": "$t:admin.settings.upload.thumbnail.presets.col.format",
                                                                 "className": "px-2 py-2 min-w-[120px]"
                                                             },
                                                             "children": [
@@ -2623,6 +2635,7 @@
                                                             "type": "basic",
                                                             "name": "Td",
                                                             "props": {
+                                                                "data-label": "$t:admin.settings.upload.thumbnail.presets.col.quality",
                                                                 "className": "px-2 py-2 min-w-[80px]"
                                                             },
                                                             "children": [
@@ -2667,6 +2680,7 @@
                                                             "type": "basic",
                                                             "name": "Td",
                                                             "props": {
+                                                                "data-label": "$t:admin.settings.upload.thumbnail.presets.col.upscale",
                                                                 "className": "px-2 py-2 text-center"
                                                             },
                                                             "children": [
@@ -2698,6 +2712,7 @@
                                                             "type": "basic",
                                                             "name": "Td",
                                                             "props": {
+                                                                "data-label": "$t:admin.settings.upload.thumbnail.presets.col.pregenerate",
                                                                 "className": "px-2 py-2 text-center"
                                                             },
                                                             "children": [
@@ -2729,6 +2744,7 @@
                                                             "type": "basic",
                                                             "name": "Td",
                                                             "props": {
+                                                                "data-label": "$t:admin.settings.upload.thumbnail.presets.col.numeric",
                                                                 "className": "px-2 py-2 text-center"
                                                             },
                                                             "children": [
@@ -2760,6 +2776,7 @@
                                                             "type": "basic",
                                                             "name": "Td",
                                                             "props": {
+                                                                "data-label": "$t:admin.settings.upload.thumbnail.presets.col.enabled",
                                                                 "className": "px-2 py-2 text-center"
                                                             },
                                                             "children": [
@@ -2791,6 +2808,7 @@
                                                             "type": "basic",
                                                             "name": "Td",
                                                             "props": {
+                                                                "data-label": "$t:admin.settings.upload.thumbnail.presets.col.actions",
                                                                 "className": "px-2 py-2 text-right whitespace-nowrap"
                                                             },
                                                             "children": [

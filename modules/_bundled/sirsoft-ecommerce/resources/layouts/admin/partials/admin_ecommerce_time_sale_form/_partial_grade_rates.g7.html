@@ -12,6 +12,7 @@
       <div data-ref="time_sale_grade_rates_empty" data-if="{{(_local.form?.grade_rates ?? []).length === 0}}" class="ecommerce:rounded-lg ecommerce:border ecommerce:border-dashed ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:py-3 ecommerce:text-center ecommerce:text-sm ecommerce-text-muted">$t:sirsoft-ecommerce.admin.time_sale.form.grade_rates.empty</div>
       <div data-if="{{(_local.form?.grade_rates ?? []).length &gt; 0}}" class="ecommerce:overflow-x-auto">
         <table class="ecommerce:w-full ecommerce:text-sm">
+          <responsive on="mobile" class-merge="ecommerce-table-cards"/>
           <thead>
             <tr class="ecommerce:border-b ecommerce:border-gray-200 ecommerce:dark:border-gray-700">
               <th class="ecommerce:px-3 ecommerce:py-2 ecommerce:text-left ecommerce-text-label">$t:sirsoft-ecommerce.admin.time_sale.form.grade_rates.grade</th>
@@ -23,11 +24,11 @@
           </thead>
           <tbody>
             <tr data-each="gr in {{(_local.form?.grade_rates ?? []).map((g, i) =&gt; ({ ...g, _gi: i, _name: ((memberGrades?.data?.data ?? []).find(x =&gt; Number(x.id) === Number(g.grade_id))?.localized_name) || ('#' + g.grade_id) }))}}" class="ecommerce:border-b ecommerce:border-gray-100 ecommerce:dark:border-gray-700">
-              <td class="ecommerce:px-3 ecommerce:py-2 ecommerce-text-primary">
+              <td data-label="$t:sirsoft-ecommerce.admin.time_sale.form.grade_rates.grade" class="ecommerce:px-3 ecommerce:py-2 ecommerce-text-primary">
                 <span class="ecommerce:block">{{gr._name}}</span>
                 <span data-if="{{!!_local.errors?.['grade_rates.' + gr._gi + '.grade_id']}}" class="ecommerce-form-error-xs ecommerce:block ecommerce:mt-1">{{_local.errors?.['grade_rates.' + gr._gi + '.grade_id']?.[0] ?? ''}}</span>
               </td>
-              <td class="ecommerce:px-3 ecommerce:py-2">
+              <td data-label="$t:sirsoft-ecommerce.admin.time_sale.form.grade_rates.type" class="ecommerce:px-3 ecommerce:py-2">
                 <select data-ref="time_sale_grade_type_{{gr.grade_id}}" :autoBinding="false" aria-label="$t:common.row_cell|row={{gr._name}}|column={{$t('sirsoft-ecommerce.admin.time_sale.form.grade_rates.type')}}" class="ecommerce:w-32" value="{{gr.discount_type === 'fixed' ? 'fixed' : 'rate'}}" options="{{[{ value: 'rate', label: $t('sirsoft-ecommerce.admin.time_sale.form.grade_rates.type_rate') }, { value: 'fixed', label: $t('sirsoft-ecommerce.admin.time_sale.form.grade_rates.type_fixed') }]}}" disabled="{{_computed.isReadOnly}}">
                   <on type="change">
                     <!-- 추가 할인 방식 — 정율(%)·1개당 정액. 바꾸면 값을 0 으로 되돌린다(5%가 5원으로 뒤바뀌지 않게) -->
@@ -36,7 +37,7 @@
                 </select>
                 <span data-if="{{!!_local.errors?.['grade_rates.' + gr._gi + '.discount_type']}}" class="ecommerce-form-error-xs ecommerce:block ecommerce:mt-1">{{_local.errors?.['grade_rates.' + gr._gi + '.discount_type']?.[0] ?? ''}}</span>
               </td>
-              <td class="ecommerce:px-3 ecommerce:py-2">
+              <td data-label="$t:sirsoft-ecommerce.admin.time_sale.form.grade_rates.rate" class="ecommerce:px-3 ecommerce:py-2">
                 <div class="ecommerce:flex ecommerce:items-center ecommerce:gap-1">
                   <input data-if="{{gr.discount_type !== 'fixed'}}" type="number" :min="0" :max="100" :autoBinding="false" aria-label="$t:common.row_cell|row={{gr._name}}|column={{$t('sirsoft-ecommerce.admin.time_sale.form.grade_rates.rate')}}" class="ecommerce-input ecommerce:w-24" value="{{gr.rate ?? 0}}" disabled="{{_computed.isReadOnly}}">
                     <on type="change">
@@ -55,7 +56,7 @@
                 <span data-if="{{gr.discount_type !== 'fixed' &amp;&amp; !!_local.errors?.['grade_rates.' + gr._gi + '.rate']}}" class="ecommerce-form-error-xs ecommerce:block ecommerce:mt-1">{{_local.errors?.['grade_rates.' + gr._gi + '.rate']?.[0] ?? ''}}</span>
                 <span data-if="{{gr.discount_type === 'fixed' &amp;&amp; !!_local.errors?.['grade_rates.' + gr._gi + '.amount']}}" class="ecommerce-form-error-xs ecommerce:block ecommerce:mt-1">{{_local.errors?.['grade_rates.' + gr._gi + '.amount']?.[0] ?? ''}}</span>
               </td>
-              <td class="ecommerce:px-3 ecommerce:py-2">
+              <td data-label="$t:sirsoft-ecommerce.admin.time_sale.form.grade_rates.max_discount_amount" class="ecommerce:px-3 ecommerce:py-2">
                 <input type="number" :min="0" :autoBinding="false" aria-label="$t:common.row_cell|row={{gr._name}}|column={{$t('sirsoft-ecommerce.admin.time_sale.form.grade_rates.max_discount_amount')}}" placeholder="$t:sirsoft-ecommerce.admin.time_sale.form.grade_rates.unlimited" class="ecommerce-input ecommerce:w-28" value="{{gr.max_discount_amount ?? ''}}" disabled="{{_computed.isReadOnly}}">
                   <on type="change">
                     <!-- 추가 할인의 최대 할인액 — 이 등급이 주문 한 건에서 받는 추가 할인의 상한, 비우면 무제한 -->

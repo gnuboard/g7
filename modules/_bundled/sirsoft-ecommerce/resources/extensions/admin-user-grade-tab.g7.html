@@ -104,6 +104,7 @@
             <p data-if="{{ecommerceMemberGradeUser !== undefined &amp;&amp; (ecommerceMemberGradeUser?.data?.history?.data ?? []).length === 0}}" class="ecommerce:text-sm ecommerce-text-muted">$t:sirsoft-ecommerce.admin.member_grade.user_tab.history_empty</p>
             <div data-if="{{(ecommerceMemberGradeUser?.data?.history?.data ?? []).length &gt; 0}}" class="ecommerce:overflow-x-auto">
               <table aria-label="$t:sirsoft-ecommerce.admin.member_grade.user_tab.history" class="ecommerce:w-full ecommerce:text-sm">
+                <responsive on="mobile" class-merge="ecommerce-table-cards"/>
                 <thead>
                   <tr class="ecommerce:border-b ecommerce:border-gray-200 ecommerce:dark:border-gray-700 ecommerce:text-left ecommerce-text-muted">
                     <th scope="col" class="ecommerce:py-2 ecommerce:pr-3 ecommerce:font-medium ecommerce:whitespace-nowrap">$t:sirsoft-ecommerce.admin.member_grade.user_tab.history_columns.date</th>
@@ -114,10 +115,10 @@
                 </thead>
                 <tbody>
                   <tr data-each="h in (ecommerceMemberGradeUser?.data?.history?.data ?? [])" class="ecommerce:border-b ecommerce:border-gray-100 ecommerce:dark:border-gray-800">
-                    <td class="ecommerce:py-2 ecommerce:pr-3 ecommerce:whitespace-nowrap ecommerce-text-muted">{{String(h.created_at_formatted ?? '').slice(0, 16)}}</td>
-                    <td class="ecommerce:py-2 ecommerce:pr-3 ecommerce:text-gray-900 ecommerce:dark:text-white">{{(h.from_grade_name ? $localized(h.from_grade_name) : '-') + ' → ' + (h.to_grade_name ? $localized(h.to_grade_name) : '-')}}</td>
-                    <td class="ecommerce:py-2 ecommerce:pr-3 ecommerce:text-gray-700 ecommerce:dark:text-gray-300">{{$t('sirsoft-ecommerce.admin.member_grade.reason_types.' + (h.reason_type ?? 'manual')) + (h.reason ? ' · ' + h.reason : '')}}</td>
-                    <td class="ecommerce:py-2 ecommerce:whitespace-nowrap ecommerce-text-muted">{{h.actor_id ? ('#' + h.actor_id) : $t('sirsoft-ecommerce.admin.member_grade.user_tab.system')}}</td>
+                    <td data-label="$t:sirsoft-ecommerce.admin.member_grade.user_tab.history_columns.date" class="ecommerce:py-2 ecommerce:pr-3 ecommerce:whitespace-nowrap ecommerce-text-muted">{{String(h.created_at_formatted ?? '').slice(0, 16)}}</td>
+                    <td data-label="$t:sirsoft-ecommerce.admin.member_grade.user_tab.history_columns.change" class="ecommerce:py-2 ecommerce:pr-3 ecommerce:text-gray-900 ecommerce:dark:text-white">{{(h.from_grade_name ? $localized(h.from_grade_name) : '-') + ' → ' + (h.to_grade_name ? $localized(h.to_grade_name) : '-')}}</td>
+                    <td data-label="$t:sirsoft-ecommerce.admin.member_grade.user_tab.history_columns.reason" class="ecommerce:py-2 ecommerce:pr-3 ecommerce:text-gray-700 ecommerce:dark:text-gray-300">{{$t('sirsoft-ecommerce.admin.member_grade.reason_types.' + (h.reason_type ?? 'manual')) + (h.reason ? ' · ' + h.reason : '')}}</td>
+                    <td data-label="$t:sirsoft-ecommerce.admin.member_grade.user_tab.history_columns.actor" class="ecommerce:py-2 ecommerce:whitespace-nowrap ecommerce-text-muted">{{h.actor_id ? ('#' + h.actor_id) : $t('sirsoft-ecommerce.admin.member_grade.user_tab.system')}}</td>
                   </tr>
                 </tbody>
               </table>

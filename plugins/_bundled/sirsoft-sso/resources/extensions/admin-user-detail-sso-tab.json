@@ -309,6 +309,11 @@
                                                     "id": "admin_user_sso_attributes_table",
                                                     "type": "basic",
                                                     "name": "Table",
+                                                    "responsive": {
+                                                        "mobile": {
+                                                            "classMerge": "sso-table-cards"
+                                                        }
+                                                    },
                                                     "props": {
                                                         "className": "sso:w-full sso:text-sm"
                                                     },
@@ -372,6 +377,7 @@
                                                                             "type": "basic",
                                                                             "name": "Td",
                                                                             "props": {
+                                                                                "data-label": "$t:sirsoft-sso.admin.user_tab.attribute_key",
                                                                                 "className": "sso:py-2 sso:pr-3 sso:whitespace-nowrap sso:text-gray-700 sso:dark:text-gray-300"
                                                                             },
                                                                             "text": "{{$t('sirsoft-sso.admin.attribute_keys.' + attribute.key) === 'sirsoft-sso.admin.attribute_keys.' + attribute.key ? attribute.key : $t('sirsoft-sso.admin.attribute_keys.' + attribute.key)}}"
@@ -380,6 +386,7 @@
                                                                             "type": "basic",
                                                                             "name": "Td",
                                                                             "props": {
+                                                                                "data-label": "$t:sirsoft-sso.admin.user_tab.attribute_value",
                                                                                 "className": "sso:py-2 sso:pr-3 sso:text-gray-900 sso:dark:text-white sso:break-all sso-break-all"
                                                                             },
                                                                             "text": "{{attribute.value ?? '-'}}"
@@ -388,6 +395,7 @@
                                                                             "type": "basic",
                                                                             "name": "Td",
                                                                             "props": {
+                                                                                "data-label": "$t:sirsoft-sso.admin.user_tab.attribute_idp",
                                                                                 "className": "sso:py-2 sso:pr-3 sso:whitespace-nowrap sso-text-muted"
                                                                             },
                                                                             "text": "{{attribute.idp_label}}"

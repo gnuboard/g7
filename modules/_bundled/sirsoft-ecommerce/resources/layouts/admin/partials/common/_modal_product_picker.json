@@ -707,6 +707,13 @@
                             "id": "product_picker_table_wrap",
                             "type": "basic",
                             "name": "Div",
+                            "responsive": {
+                                "mobile": {
+                                    "props": {
+                                        "className": "ecommerce:w-full"
+                                    }
+                                }
+                            },
                             "props": {
                                 "className": "ecommerce:overflow-x-auto ecommerce:rounded-lg ecommerce:border ecommerce:border-gray-200 ecommerce:dark:border-gray-700"
                             },
@@ -714,6 +721,11 @@
                                 {
                                     "type": "basic",
                                     "name": "Table",
+                                    "responsive": {
+                                        "mobile": {
+                                            "classMerge": "ecommerce-table-cards"
+                                        }
+                                    },
                                     "props": {
                                         "className": "ecommerce:min-w-[720px] ecommerce:w-full ecommerce:text-sm"
                                     },
@@ -796,6 +808,7 @@
                                                             "type": "basic",
                                                             "name": "Td",
                                                             "props": {
+                                                                "data-label": "$t:sirsoft-ecommerce.admin.product_picker.columns.select",
                                                                 "className": "ecommerce:px-3 ecommerce:py-2"
                                                             },
                                                             "children": [
@@ -847,6 +860,7 @@
                                                             "type": "basic",
                                                             "name": "Td",
                                                             "props": {
+                                                                "data-label": "$t:sirsoft-ecommerce.admin.product_picker.columns.product",
                                                                 "className": "ecommerce:px-3 ecommerce:py-2"
                                                             },
                                                             "children": [
@@ -904,6 +918,7 @@
                                                             "type": "basic",
                                                             "name": "Td",
                                                             "props": {
+                                                                "data-label": "$t:sirsoft-ecommerce.admin.product_picker.columns.product_code",
                                                                 "className": "ecommerce:px-3 ecommerce:py-2 ecommerce:font-mono ecommerce-text-secondary"
                                                             },
                                                             "text": "{{row.product_code}}"
@@ -912,6 +927,7 @@
                                                             "type": "basic",
                                                             "name": "Td",
                                                             "props": {
+                                                                "data-label": "$t:sirsoft-ecommerce.admin.product_picker.columns.price",
                                                                 "className": "ecommerce:px-3 ecommerce:py-2 ecommerce-text-primary"
                                                             },
                                                             "text": "{{row.selling_price_formatted}}"
@@ -920,6 +936,7 @@
                                                             "type": "basic",
                                                             "name": "Td",
                                                             "props": {
+                                                                "data-label": "$t:sirsoft-ecommerce.admin.product_picker.columns.sales_status",
                                                                 "className": "ecommerce:px-3 ecommerce:py-2"
                                                             },
                                                             "children": [

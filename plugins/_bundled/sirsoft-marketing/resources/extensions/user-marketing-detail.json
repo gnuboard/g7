@@ -119,6 +119,11 @@
                                                 {
                                                     "type": "basic",
                                                     "name": "Table",
+                                                    "responsive": {
+                                                        "mobile": {
+                                                            "classMerge": "marketing-table-cards"
+                                                        }
+                                                    },
                                                     "props": {
                                                         "className": "marketing-divider-list marketing:min-w-full"
                                                     },
@@ -190,6 +195,7 @@
                                                                             "type": "basic",
                                                                             "name": "Td",
                                                                             "props": {
+                                                                                "data-label": "$t:sirsoft-marketing.history_date",
                                                                                 "className": "marketing:text-gray-900 marketing:dark:text-white marketing:px-2 marketing:py-1.5 marketing:text-xs marketing:whitespace-nowrap"
                                                                             },
                                                                             "text": "{{history?.created_at ?? '-'}}"
@@ -198,6 +204,7 @@
                                                                             "type": "basic",
                                                                             "name": "Td",
                                                                             "props": {
+                                                                                "data-label": "$t:sirsoft-marketing.history_channel_key",
                                                                                 "className": "marketing:text-gray-900 marketing:dark:text-white marketing:px-2 marketing:py-1.5 marketing:text-xs"
                                                                             },
                                                                             "text": "{{history?.channel_key === 'marketing_consent' ? '$t:sirsoft-marketing.marketing_consent' : history?.channel_key === 'third_party_consent' ? '$t:sirsoft-marketing.third_party_consent' : history?.channel_key === 'info_disclosure' ? '$t:sirsoft-marketing.info_disclosure' : ((user?.data?.channels ?? []).find(ch => ch.key === history?.channel_key)?.label ?? history?.channel_key ?? '-')}}"
@@ -206,6 +213,7 @@
                                                                             "type": "basic",
                                                                             "name": "Td",
                                                                             "props": {
+                                                                                "data-label": "$t:sirsoft-marketing.history_action",
                                                                                 "className": "marketing:px-2 marketing:py-1.5 marketing:text-xs"
                                                                             },
                                                                             "children": [
@@ -224,6 +232,7 @@
                                                                             "type": "basic",
                                                                             "name": "Td",
                                                                             "props": {
+                                                                                "data-label": "$t:sirsoft-marketing.history_source",
                                                                                 "className": "marketing:px-2 marketing:py-1.5 marketing:text-xs marketing-text-muted"
                                                                             },
                                                                             "text": "{{history?.source === 'register' ? '$t:sirsoft-marketing.source_register' : history?.source === 'admin' ? '$t:sirsoft-marketing.source_admin' : history?.source === 'profile' ? '$t:sirsoft-marketing.source_profile' : history?.source === 'unsubscribe_link' ? '$t:sirsoft-marketing.source_unsubscribe_link' : (history?.source ?? '-')}}"
